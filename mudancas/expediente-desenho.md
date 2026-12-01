@@ -16,6 +16,7 @@ tipo: alteracao
 - Minhas Demandas: sem mudança. As regras novas valem só no Expediente.
 - Expediente (menu de prioridade): cores legíveis no tema escuro, teclado com Home e End, foco devolvido ao botão e aviso de erro se a sessão tiver expirado.
 - Expediente (lista, telas estreitas): as colunas somem pela largura da própria tabela, não da janela: até 960px sai o Responsável, até 780px as Metas, até 620px a Ação (o Réu/Parte fica). Até 900px de janela a tabela tem 900px, rola de lado, o cabeçalho deixa de acompanhar a rolagem e o título e o corpo da página ficam com margens menores. Substitui os cortes de 19/10; as Demandas não mudam.
+- Pasta (Documentos): confiança e contagens das sugestões com cantos de 4px; a faixa "Ganhe espaço" continua na tela durante a busca e a lista do "Revisar" abre com a entrada animada do desenho (respeita "reduzir movimento"); tamanhos na tela toda como no desenho ("380 KB" sem casa decimal a partir de 100, 1 casa abaixo); hover das linhas (#eef5fa) e dos itens da limpeza (#fffdf7) só dentro do explorador, com par no tema escuro; lápis do checklist com ícone de 12px; botão Revisar/Fechar com #a86200 (contraste 4,76:1).
 
 ## Para o cliente
 - Na lista de pastas do Expediente, as linhas ficaram um pouco mais espaçadas e fáceis de ler.
@@ -30,3 +31,6 @@ tipo: alteracao
 - A tela Minhas Demandas continua exatamente como era.
 - O menu de prioridade ficou legível no tema escuro, funciona melhor pelo teclado e avisa se a sua sessão expirou em vez de fingir que salvou.
 - Em telas mais estreitas, a lista do Expediente esconde as colunas menos importantes só quando falta espaço de verdade: primeiro o Responsável, depois as Metas e por último a Ação. Em telas bem pequenas a tabela passa a rolar de lado em vez de espremer tudo, e as margens da página ficam menores para sobrar mais espaço.
+- Na aba Documentos da pasta, o botão "Revisar" do aviso de espaço ficou um pouco mais escuro para ler melhor, e o aviso agora continua aparecendo quando você usa a busca.
+- Os tamanhos dos arquivos ficaram mais limpos: "380 KB" em vez de "380,0 KB".
+- Ao passar o mouse sobre um arquivo ou sobre um item do aviso de espaço, a cor de destaque ficou mais suave, como no desenho novo. As etiquetas de confiança das sugestões ficaram com cantos quadrados.

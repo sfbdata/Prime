@@ -48,6 +48,7 @@
     --pex-pop-rotulo:     #7b93a2;
     --pex-pop-sep:        #eef2f5;
     --pex-pop-hover:      #eef5fa;
+    --pex-linha-hover:    #eef5fa;
     --pex-pop-txt:        #243845;
     --pex-pop-ico:        #5f7684;
     --pex-pilula-bg:      #f0f4f7;
@@ -215,7 +216,8 @@
     --pex-limp-anel:      #f0d7a6;
     --pex-limp-ico:       #b46a00;
     --pex-limp-txt:       #5c3d00;
-    --pex-limp-btn:       #b46a00;
+    /* Revisar/Fechar: branco 12px/700 sobre #b46a00 dava 4,2:1; #a86200 dá 4,76:1 (mínimo 4,5:1). */
+    --pex-limp-btn:       #a86200;
     --pex-limp-btn-hover: #94570a;
     --pex-limp-x:         #8a6a30;
     --pex-limp-x-hover:   #fbecc8;
@@ -323,6 +325,7 @@
     --pex-pop-rotulo:     var(--bs-secondary-color);
     --pex-pop-sep:        var(--bs-border-color-translucent);
     --pex-pop-hover:      rgba(255,255,255,.06);
+    --pex-linha-hover:    rgba(255,255,255,.06);
     --pex-pop-txt:        var(--bs-body-color);
     --pex-pop-ico:        var(--bs-secondary-color);
     --pex-pilula-bg:      rgba(255,255,255,.08);
@@ -477,7 +480,7 @@
     --pex-limp-anel:      rgba(240,215,166,.3);
     --pex-limp-ico:       #f3c27a;
     --pex-limp-txt:       #f1dcb8;
-    --pex-limp-btn:       #b46a00;
+    --pex-limp-btn:       #a86200;
     --pex-limp-btn-hover: #cf7d0a;
     --pex-limp-x:         #e0c48f;
     --pex-limp-x-hover:   rgba(240,215,166,.14);
@@ -1080,11 +1083,9 @@
    do hover e da seleção, que a vencem com a mesma especificidade — como no desenho. */
 .pex-item.pex-item--identico { background: var(--pex-dup-linha-bg); box-shadow: inset 3px 0 0 var(--pex-dup-barra); }
 .pex-item { transition: background .18s; }
-.pex-item:hover { background: #2b7ab0 !important; color: #fff !important; box-shadow: inset 4px 0 0 #1f6f9c !important; }
-.pex-item:hover, .pex-item:hover * { color: #fff !important; }
-/* M6: o fundo claro do hover/menu aberto do ⋮ apagava o ícone branco; na linha azul ele acende em branco translúcido. */
-.pex-item:hover :is(.pex-menu:hover, .pex-menu[aria-expanded="true"]) { background: rgba(255,255,255,.2); }
-.pex-item:hover :is([class*="selo"], [class*="chip"], [class*="badge"], [class*="etiqueta"], [class*="-tag"], .badge) { background: rgba(255,255,255,.2) !important; border-color: rgba(255,255,255,.5) !important; }
+/* M9.2 (dc 01/12, hover da linha): fundo #eef5fa (`--pex-linha-hover`), sem o azul cheio do hover global; vale
+   só dentro do explorador, idêntica inclusive (a barra âmbar e o anel da seleção ficam). */
+.pex .pex-item:hover { background: var(--pex-linha-hover); }
 .pex-item:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--pex-cab-on); }
 .pex-item--pasta { cursor: pointer; }
 .pex-item--alvo { background: var(--pex-alvo-bg) !important; box-shadow: inset 0 0 0 1.5px var(--pex-alvo-anel); }
@@ -2121,7 +2122,10 @@ a.pex-lix-nome--link:focus-visible { text-decoration: underline; color: var(--bs
 .pex-limpeza-dispensar > .bi { font-size: 12px; }
 
 /* Revisar aberto (dc L2224-2233): itens brancos com anel #f1e2c4, Excluir #a3232b de 30px. */
-.pex-limpeza-lista { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.pex-limpeza-lista { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 4px; animation: pexLimpezaIn .18s both; }
+/* dc `menuIn .18s both` da lista aberta pelo Revisar. */
+@keyframes pexLimpezaIn { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pex-limpeza-lista { animation: none; } }
 .pex-limpeza-lista[hidden] { display: none; }
 .pex-limpeza-itens { display: flex; flex-direction: column; gap: 4px; }
 .pex-limpeza-item {
@@ -2139,9 +2143,8 @@ a.pex-lix-nome--link:focus-visible { text-decoration: underline; color: var(--bs
     box-shadow: inset 0 0 0 1px var(--pex-limp-item-anel);
 }
 .pex-limpeza-item { transition: background .18s; }
-.pex-limpeza-item:hover { background: #2b7ab0 !important; color: #fff !important; box-shadow: inset 4px 0 0 #1f6f9c !important; }
-.pex-limpeza-item:hover, .pex-limpeza-item:hover * { color: #fff !important; }
-.pex-limpeza-item:hover :is([class*="selo"], [class*="chip"], [class*="badge"], [class*="etiqueta"], [class*="-tag"], .badge) { background: rgba(255,255,255,.2) !important; border-color: rgba(255,255,255,.5) !important; }
+/* M9.2 (dc style-hover #fffdf7): só o fundo; vale só dentro do explorador. */
+.pex .pex-limpeza-item:hover { background: var(--pex-limp-item-hover); }
 .pex-limpeza-caixa { font-size: 14px; color: var(--pex-limp-ico); margin-top: 1px; }
 .pex-limpeza-item-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pex-limpeza-item-nome { font-size: 12.5px; font-weight: 700; color: var(--pex-limp-item-nome); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

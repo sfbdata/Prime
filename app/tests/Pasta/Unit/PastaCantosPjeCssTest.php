@@ -71,6 +71,9 @@ final class PastaCantosPjeCssTest extends TestCase
         // Guia visual v30 (19/11): contador de filtros deixa de ser pílula.
         yield 'número de filtros (guia v30)' => ['pasta-explorador.css', '.pex-selo-filtro'];
         yield 'motivos de desligar o checklist (L4178)' => ['pasta-checklist.css', '#pexChecklist .pex-ck-motivo'];
+        // M9.2 (dc de 01/12 e regra do dono "nunca pílula"): confiança e contagens da sugestão.
+        yield 'confiança da sugestão (confSt)' => ['pasta-documentos-sugeridos.css', '.ds-sug-conf'];
+        yield 'contagens da sugestão (chips)' => ['pasta-documentos-sugeridos.css', '.ds-sug-chip'];
     }
 
     #[DataProvider('quatroPixels')]
@@ -90,8 +93,6 @@ final class PastaCantosPjeCssTest extends TestCase
         yield 'status das outras metas (L3709)' => ['pasta-show.css', '.ps-mrel-outra-status'];
         yield 'sim/não do processo (flagSt L2971)' => ['pasta-show.css', '.ps-processo-selo'];
         yield 'tipo da comunicação do Push (tipoSt L5629)' => ['pasta-show.css', '.ps-push-titulo'];
-        yield 'confiança da sugestão (confSt L4156)' => ['pasta-documentos-sugeridos.css', '.ds-sug-conf'];
-        yield 'contagens da sugestão (L4159)' => ['pasta-documentos-sugeridos.css', '.ds-sug-chip'];
         yield 'interruptor do checklist (sw L4166)' => ['pasta-checklist.css', '#pexChecklist .pex-ck-interruptor-trilho'];
     }
 
