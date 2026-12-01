@@ -312,7 +312,9 @@ final class MastersDoSistemaControllerTest extends JusPrimeWebTestCase
         // Os candidatos a Master não aparecem para o secundário. O nome pode aparecer em Configurações globais, entre
         // quem pode receber o suporte (a mesma lista que todo Master já via no ⋮ do chat da tela de login; M1.2c).
         self::assertStringNotContainsString('Ana Secundária', (string) $crawler->filter('.mp-masters')->text());
-        self::assertCount(0, $crawler->filter('select[data-mp-promover-select] option[value]:not([value=""])'));
+        foreach ($crawler->filter('option') as $opcao) {
+            self::assertStringNotContainsString('Ana Secundária', (string) $opcao->textContent, 'nenhuma lista de escolha oferece o candidato');
+        }
         self::assertCount(1, $crawler->filter('.mp-tag-master:not(.mp-tag-master-sec)'));
         self::assertCount(1, $crawler->filter('.mp-master-primario i.mp-cadeado'));
     }

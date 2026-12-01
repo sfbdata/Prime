@@ -53,7 +53,7 @@ tem documentos pessoais e nunca é commitada).
 
 | Método e caminho | Nome | Quem | Corpo | Resposta |
 |---|---|---|---|---|
-| GET `/login` | `app_login` | anônimo; Master logado também vê (com as ferramentas SÓ MASTER); outro logado é redirecionado | | página |
+| GET `/login` | `app_login` | anônimo; Master logado também vê (a mesma tela do visitante desde 01/12, M1.2c); outro logado é redirecionado | | página |
 | GET `/senha/esqueci` | `auth_senha_esqueci` | anônimo | | a página de login com o passo "Recuperar senha" aberto |
 | GET `/cadastro` | `auth_cadastro` | anônimo | | a página de login com "Criar conta e escritório" aberto |
 | POST `/senha/codigo` | `auth_senha_codigo_enviar` | anônimo | JSON `{email, _token}` (CSRF `senha_codigo`) | sempre `200 {ok:true}` (resposta neutra RN02); `429` no limite |
@@ -104,7 +104,7 @@ Rótulos: 0 `''`, 1 `Fraca` `#c0392b` 25%, 2 `Média` `#c76a12` 50%, 3 `Boa` `#0
 3. **Senha por código.** Passo 1 envia e-mail "Seu código BlueJus: NNNNNN" (assunto) e vai sempre para o passo 2 (neutro). Pedir de novo derruba os anteriores. Passo 2 confere o código, a regra de senha e a confirmação; grava a senha (troca de hash já derruba as outras sessões e o "lembrar-me", ver `RedefinirSenhaUseCase`). Passo 3: "Senha alterada". O link antigo (`/senha/redefinir/{token}`) continua valendo para pedidos já enviados.
 4. **Criar conta.** Valida como o desenho; e-mail já existente → `Já existe uma conta com este e-mail. Faça login para criar o escritório por dentro.` Uma transação: User (ativo, `email_a_confirmar_desde` = agora), Tenant, bootstrap, aceite dos Termos, ciência da Política, `confirmacao_email`. Depois do commit: login programático, e-mail de confirmação (falha só registra em log), evento. O `/cadastro/confirmar/{token}` antigo continua para pendentes já enviados.
 5. **Suporte.** Grava a mensagem e avisa no sino o destinatário escolhido pelo Master (sem escolha: todos os Masters). Mensagem mostrada só na lista `/suporte/mensagens`. Honeypot e limite `suporte_entrada` (5 por hora por IP).
-6. **SÓ MASTER.** Botão direito nos links do rodapé abre "Editar link · <Nome>" com Salvar, Abrir, Restaurar e Ocultar/Mostrar no rodapé. O ⋮ do suporte mostra "QUEM RECEBE AS MENSAGENS DE SUPORTE · SÓ MASTER VÊ" com os Masters e a equipe do escritório atual do Master. Visitante comum não vê link oculto nem link vazio (LinkedIn e Instagram nascem vazios).
+6. **SÓ MASTER.** Desde 01/12 (pedido do dono, M1.2c), as duas ferramentas descritas a seguir ficam em /master > Configurações globais ("Links do rodapé da tela de entrada" e "Quem recebe as mensagens de suporte"), com as mesmas rotas; a tela de login não as mostra mais. Antes: botão direito nos links do rodapé abria "Editar link · <Nome>" com Salvar, Abrir, Restaurar e Ocultar/Mostrar no rodapé, e o ⋮ do suporte mostrava "QUEM RECEBE AS MENSAGENS DE SUPORTE · SÓ MASTER VÊ" com os Masters e a equipe do escritório atual do Master. Visitante comum não vê link oculto nem link vazio (LinkedIn e Instagram nascem vazios).
 
 ## Verificação
 
