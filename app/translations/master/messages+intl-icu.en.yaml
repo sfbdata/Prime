@@ -498,6 +498,7 @@ master:
             audit: Security and audit
             config: Global settings
             com: Sales and emails
+            te: Field work
             ind: BlueJus Referrals
             recomp: Rewards
             notif: Notification Center
@@ -1876,6 +1877,82 @@ master:
                 motivo: Turned off in Financial, Contribution page
                 erro: Could not complete. Please try again.
             erro_carregar: Could not load the financial figures. Reload the page.
+    # Field work in the Master panel (owner's request of 12/01, M1.2): the global switches that used to sit in the module screen menu.
+    te:
+        visibilidade:
+            titulo: Tab visibility
+            sub: Who sees the Field Work tab in the system.
+        central:
+            titulo: Request Center
+            sub: Whether the Center accepts new requests right now.
+        equipe:
+            titulo: Master team (secondary users)
+            sub: What the collaborators of your account can do in the tab.
+        privacidade:
+            titulo: Privacy for external accounts
+            sub: What requesters and guests can see.
+        vagas:
+            titulo: Openings and resumes
+            sub: Offers, notices and messages for openings.
+        js:
+            erro_carregar: Could not load the Field Work settings. Reload the page.
+            erro_vagas: 'Could not load the jobs and résumés options. Reload the page.'
+            erro_gravar: Could not save. Try again.
+            salvo: Change saved.
+            vis:
+                todos: Visible to everyone
+                interno: Master and team only
+                oculta: Suspended and hidden from everyone
+            motivo_rotulo: TAB SUSPENDED, REASON SHOWN TO USERS
+            motivo_dica: Optional
+            disp:
+                'on': Available
+                rest: Available with restrictions
+                'off': Temporarily suspended
+            bloquear: With the center suspended, accept only drafts of new requests
+            equipe:
+                dica: What the collaborators of your account can do in this tab.
+                ver: View the requests
+                chat: Reply in the chat
+                proposta: Draft and send proposals
+                convidar: Invite and revoke professionals
+                situacao: Change the status of requests
+                talentos: Publish openings and review resumes
+            priv:
+                nomeResp:
+                    rotulo: Show external users the name of who is handling the request
+                    dica: 'Off: "BlueJus Center" is shown.'
+                contatoConv:
+                    rotulo: Show the guest the requester contact
+                    dica: 'Off: the guest talks only through the chat.'
+                sempre: 'Always protected: internal notes, invitations, permissions and data from other accounts never appear to requesters or guests.'
+            min: '{n} min'
+            horas: '{n} hours'
+            vagas:
+                exemplo: See a sample message
+                sino_ligado: 'Job alerts on: users get the bell and the new job notice again.'
+                sino_desligado: 'Job alerts off: nobody gets the bell or the new job notice until you turn them on again.'
+                aviso: Internal setting. Users do not see the offer time or these rules; the opening simply stops showing when the time ends or it is filled.
+                dur:
+                    titulo: Default availability time of openings
+                    dica: Applies to the openings you approve or publish. It can be changed in each opening with the Adjust button.
+                    sem: No time limit (regular opening)
+                max:
+                    titulo: Maximum promotion period for firm openings
+                    dica: Limits the period a firm can choose. Requests above the limit are adjusted on approval.
+                    sem: No limit
+                    dias: '{n} days'
+                envio:
+                    titulo: Candidates sent to the firm
+                    dica: 'The firm does not see every applicant: you select and send the best ones. Default minimum per opening:'
+                    um: '{n} candidate'
+                    varios: '{n} candidates'
+                sino:
+                    rotulo: New opening bell
+                    dica: Users can turn the alert on and get a notification when an opening is published. Off, nobody gets the bell or the new opening notice.
+                motiv:
+                    rotulo: Motivational messages
+                    dica: When someone loses a contested opening, an upbeat message encourages them to keep trying.
     blog:
         js:
             secao: Blog articles

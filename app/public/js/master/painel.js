@@ -60,6 +60,7 @@
   if (EXTERNAS.com) SECS.push(['com', T('master.js.secao.com'), 'bi-megaphone']);
   if (EXTERNAS.ind) SECS.push(['ind', T('master.js.secao.ind'), 'bi-share']);
   if (EXTERNAS.recomp) SECS.push(['recomp', T('master.js.secao.recomp'), 'bi-gift']);
+  if (EXTERNAS.te) SECS.push(['te', T('master.js.secao.te'), 'bi-briefcase']);
   if (EXTERNAS.notif) SECS.push(['notif', T('master.js.secao.notif'), 'bi-bell']);
   // Artigos dos blogs (spec painel-artigos-blogs, seção 2.1; sem desenho, D1): o bloco é do blog-artigos.js. Antes da
   // Revisão de OAB, que continua a última.
