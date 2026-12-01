@@ -120,6 +120,10 @@ final class PainelCaixaDeRecompensasJsTest extends TestCase
     #[TestDox('o desenho: caixa pelo `caixa` do JSON, saldo vermelho na falta, aviso, dinheiro por BJFormato, movimentos com + verde e menos vermelho, data pelo BJFormato')]
     public function testLogicaDoDesenho(): void
     {
+        $js0 = (string) file_get_contents(__DIR__ . '/../../../public/js/master/recompensas.js');
+        // Receita nula nas respostas das mutações (só o GET e o repasse a medem): o JS mantém a já lida e refaz o repasse.
+        self::assertStringContainsString('d.caixa.receitaCentavos === null && estado && estado.caixa', $js0);
+
         $js = self::arquivo('public/js/master/recompensas.js');
 
         self::assertStringContainsString('desenharCofre(d.caixa);', $js);

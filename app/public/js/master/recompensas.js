@@ -226,6 +226,11 @@
   }
 
   function desenhar(d) {
+    // A receita do mês só vem no GET e no repasse (custa medir as contas): nas outras respostas, mantém a já lida.
+    if (d.caixa && d.caixa.receitaCentavos === null && estado && estado.caixa) {
+      d.caixa.receitaCentavos = estado.caixa.receitaCentavos;
+      d.caixa.repasseCentavos = Math.round((estado.caixa.receitaCentavos || 0) * d.caixa.pct / 100);
+    }
     estado = d;
     desenharCofre(d.caixa);
     desenharKpis(d.kpis);

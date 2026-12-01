@@ -117,6 +117,7 @@ final class CaixaDeRecompensasDoMasterTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $caixa = $this->json()['caixa'];
         self::assertSame($centavos, $caixa['saldoCentavos']);
+        self::assertSame([null, null], [$caixa['receitaCentavos'], $caixa['repasseCentavos']], 'só o GET e o repasse medem a receita');
         self::assertSame([['descricao' => 'Aporte do Master', 'tipo' => 'entrada', 'valorCentavos' => $centavos]], array_map(static fn (array $m): array => ['descricao' => $m['descricao'], 'tipo' => $m['tipo'], 'valorCentavos' => $m['valorCentavos']], $caixa['movimentos']));
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T/', $caixa['movimentos'][0]['em']);
         $linha = $this->em->getConnection()->fetchAssociative('SELECT tipo, origem, valor_centavos, criado_por_id, indicador_id FROM recompensa_caixa_movimento');

@@ -30,17 +30,18 @@ final class ConsultarCaixaDeRecompensasUseCase
     ) {
     }
 
-    public function executar(int $aPagarCentavos): CaixaDeRecompensasOutput
+    /** @param bool $comReceita falso: receita e repasse nulos (medir as contas custa; o painel só precisa no GET e no repasse) */
+    public function executar(int $aPagarCentavos, bool $comReceita = true): CaixaDeRecompensasOutput
     {
         $percentual = $this->percentual();
-        $receita = $this->receita->centavos();
+        $receita = $comReceita ? $this->receita->centavos() : null;
 
         return new CaixaDeRecompensasOutput(
             $this->movimentos->saldoCentavos(),
             $aPagarCentavos,
             $percentual,
             $receita,
-            self::repasseDe($receita, $percentual),
+            $receita === null ? null : self::repasseDe($receita, $percentual),
             $this->movimentos->ultimos(self::MOVIMENTOS_NA_TELA),
         );
     }

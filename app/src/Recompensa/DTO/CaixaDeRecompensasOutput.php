@@ -18,8 +18,8 @@ final readonly class CaixaDeRecompensasOutput
         public int $saldoCentavos,
         public int $aPagarCentavos,
         public int $percentual,
-        public int $receitaCentavos,
-        public int $repasseCentavos,
+        public ?int $receitaCentavos,
+        public ?int $repasseCentavos,
         public array $movimentos,
     ) {
     }

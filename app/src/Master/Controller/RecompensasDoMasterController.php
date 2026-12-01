@@ -74,7 +74,7 @@ final class RecompensasDoMasterController extends AbstractController
     #[Route('/master/recompensas', name: 'master_recompensas_dados', methods: ['GET'])]
     public function dados(): JsonResponse
     {
-        return $this->json($this->estado());
+        return $this->json($this->estado(comReceita: true));
     }
 
     /** As seis regras da regra geral. Corpo `{ativo, valor ("10,00"), minEscritorios, carenciaDias, alertaQtd, exigePasta}`. */
@@ -170,7 +170,7 @@ final class RecompensasDoMasterController extends AbstractController
     #[Route('/master/recompensas/caixa/receita', name: 'master_recompensas_caixa_receita', methods: ['POST'])]
     public function repassarReceita(Request $request, RepassarReceitaDoMesUseCase $repassar): JsonResponse
     {
-        return $this->mutar($request, fn () => $repassar->executar($this->ator()));
+        return $this->mutar($request, fn () => $repassar->executar($this->ator()), comReceita: true);
     }
 
     /** O percentual do "Repasse automático". Corpo `{percentual}`, inteiro de 0 a 100. */
@@ -179,7 +179,7 @@ final class RecompensasDoMasterController extends AbstractController
     {
         return $this->mutar($request, function () use ($request, $alterar): void {
             $alterar->executar(AlterarRepasseDoCaixaInput::doJson($this->ator(), self::corpo($request) ?? throw new RecompensaRecusada($this->tradutor->trans('master.recompensas.corpo_invalido'))));
-        });
+        }, comReceita: true);
     }
 
     /** O comprovante de um pagamento, só para o Master (lançamento sem comprovante ou arquivo ausente: 404). */
@@ -251,7 +251,7 @@ final class RecompensasDoMasterController extends AbstractController
     }
 
     /** CSRF, a mudança e a resposta com o estado novo; as recusas viram 404 e 422. */
-    private function mutar(Request $request, \Closure $mudanca): JsonResponse
+    private function mutar(Request $request, \Closure $mudanca, bool $comReceita = false): JsonResponse
     {
         if (!$this->isCsrfTokenValid(self::TOKEN, (string) $request->headers->get('X-CSRF-Token', ''))) {
             return $this->json(['erro' => $this->tradutor->trans('master.recompensas.token_invalido')], Response::HTTP_FORBIDDEN);
@@ -265,20 +265,21 @@ final class RecompensasDoMasterController extends AbstractController
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->json($this->estado());
+        return $this->json($this->estado($comReceita));
     }
 
     /**
      * O corpo de toda resposta: o painel e, em `caixa`, o bloco "Caixa de recompensas" (saldo, a pagar, repasse e os
-     * seis últimos movimentos). O "a pagar" é o mesmo total do KPI.
+     * seis últimos movimentos). O "a pagar" é o mesmo total do KPI. A receita do mês (que mede todas as contas) só vem
+     * no GET, no repasse e na troca do percentual; nas outras respostas vem nula e o JS mantém a que já tem.
      *
      * @return array<string, mixed>
      */
-    private function estado(): array
+    private function estado(bool $comReceita = false): array
     {
         $painel = $this->painel->executar();
 
-        return $painel->paraArray() + ['caixa' => $this->caixa->executar($painel->totalAPagarCentavos())->paraArray()];
+        return $painel->paraArray() + ['caixa' => $this->caixa->executar($painel->totalAPagarCentavos(), $comReceita)->paraArray()];
     }
 
     /** @throws RecompensaRecusada a primeira violação do #[Assert] do DTO */
