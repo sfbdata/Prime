@@ -5,7 +5,6 @@
 escritorio:
     lista:
         titulo_pagina: Tenants
-        titulo: Meu Escritório
         id: ID
         nome: Nome
         criado_em: Criado em
@@ -49,7 +48,6 @@ escritorio:
         aba_cargos: Cargos
         aba_lotacoes: Lotações
         endereco: Endereço
-        salvar_dados: Salvar Dados
         cargos_dica: Defina os cargos disponíveis para os funcionários deste escritório.
         remover: Remover
         adicionar_cargo: Adicionar Cargo
@@ -132,18 +130,31 @@ escritorio:
         alterar_nome: Alterar nome
         codigo_dica: Gerado automaticamente. Pode ser editado (letras e números).
         folha_dica: Usado na folha de ponto.
-        troca_titulo: Alterar Senha (opcional)
-        troca_dica: Preencha os campos abaixo apenas se desejar alterar a senha.
         remover: 'Remover do {termo}'
         voltar: Voltar
         salvar: Salvar
         salvar_dados: Salvar Dados Pessoais
-        acessos_titulo: Acessos específicos por item
-        acessos_vazio: Nenhum acesso específico concedido a este usuário.
-        tipo: Tipo
-        item: Item
-        permissoes: Permissões
-        remover_acesso: Remover acesso
+        acessos_vazio: Nenhum acesso específico concedido. A pessoa segue apenas o que o perfil permite.
+        # M8.2 (desenho 20): cabeçalho, seções e rodapés da edição do colaborador.
+        email_codigo: '{email} · código {codigo}'
+        ativo: Ativo
+        secao_vinculo: VÍNCULO
+        perfil_dica: Define o que a pessoa vê e faz no sistema.
+        secao_senha: ALTERAR SENHA (OPCIONAL)
+        troca_dica: Preencha apenas se quiser alterar a senha.
+        secao_identificacao: IDENTIFICAÇÃO
+        dados_nota: Dados pessoais ficam visíveis só para quem gerencia os colaboradores do escritório e para a própria pessoa, no Meu Perfil.
+        secao_acessos: ACESSOS ESPECÍFICOS POR ITEM
+        th_item: ITEM
+        th_tipo: TIPO
+        th_permissoes: PERMISSÕES
+        th_concedido_por: CONCEDIDO POR
+        th_concedido_em: CONCEDIDO EM
+        retirar: Retirar
+        retirar_confirma: Retirar este acesso específico?
+        desligar_antes: Desligar
+        desligar_depois: ' do {termo}? A pessoa perde o acesso na hora. O histórico de ponto e justificativas fica guardado.'
+        desligar: Desligar
         # Título da tabela da aba de ponto; o mês e o ano entram depois, como hoje.
         batidas_titulo: Batidas de ponto
         # E10: o "+" da ficha inclui uma batida, com motivo (P65 a).
@@ -171,8 +182,6 @@ escritorio:
         cancelar: Cancelar
         nome_completo: Nome completo
         # "Ao remover <strong>nome</strong>, ela perde...": o nome em <strong> entre as duas partes (sem |raw).
-        remocao_antes: Ao remover
-        remocao_depois: ', ela perde o acesso a este escritório e sai da sua lista de colaboradores. A conta dela continua existindo, e ela pode ser convidada de volta, voltando sem os acessos de antes.'
         substituto: Quem assume o que era dela?
         sem_responsavel: Deixar sem responsável
         substituto_dica: Se selecionado, esse colaborador assumirá todas as responsabilidades ativas de quem sair.

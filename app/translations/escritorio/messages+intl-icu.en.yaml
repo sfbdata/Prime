@@ -1,7 +1,6 @@
 escritorio:
     lista:
         titulo_pagina: Tenants
-        titulo: My Firm
         id: ID
         nome: Name
         criado_em: Created on
@@ -43,7 +42,6 @@ escritorio:
         aba_cargos: Job Titles
         aba_lotacoes: Assignments
         endereco: Address
-        salvar_dados: Save Details
         cargos_dica: Define the job titles available to the employees of this firm.
         remover: Remove
         adicionar_cargo: Add Job Title
@@ -119,18 +117,30 @@ escritorio:
         alterar_nome: Change name
         codigo_dica: Generated automatically. Can be edited (letters and numbers).
         folha_dica: Used on the timesheet.
-        troca_titulo: Change Password (optional)
-        troca_dica: Fill in the fields below only if you want to change the password.
         remover: 'Remove from {termo}'
         voltar: Back
         salvar: Save
         salvar_dados: Save Personal Details
-        acessos_titulo: Specific access by item
-        acessos_vazio: No specific access granted to this user.
-        tipo: Type
-        item: Item
-        permissoes: Permissions
-        remover_acesso: Remove access
+        acessos_vazio: No specific access granted. The person follows only what their role allows.
+        email_codigo: '{email} · code {codigo}'
+        ativo: Active
+        secao_vinculo: EMPLOYMENT
+        perfil_dica: Defines what the person sees and does in the system.
+        secao_senha: CHANGE PASSWORD (OPTIONAL)
+        troca_dica: Fill in only if you want to change the password.
+        secao_identificacao: IDENTIFICATION
+        dados_nota: Personal details are visible only to those who manage the firm's team members and to the person themselves, in My Profile.
+        secao_acessos: SPECIFIC ACCESS BY ITEM
+        th_item: ITEM
+        th_tipo: TYPE
+        th_permissoes: PERMISSIONS
+        th_concedido_por: GRANTED BY
+        th_concedido_em: GRANTED ON
+        retirar: Revoke
+        retirar_confirma: Revoke this specific access?
+        desligar_antes: Remove
+        desligar_depois: ' from the {termo}? They lose access immediately. The time clock and justification history is kept.'
+        desligar: Remove
         batidas_titulo: Time clock punches
         batida_titulo: Add punch
         batida_incluir: Add
@@ -154,8 +164,6 @@ escritorio:
         restaurar_botao: Restore
         cancelar: Cancel
         nome_completo: Full name
-        remocao_antes: When removing
-        remocao_depois: ', they lose access to this firm and leave your team member list. Their account keeps existing, and they can be invited back, returning without the previous access.'
         substituto: Who takes over what was theirs?
         sem_responsavel: Leave unassigned
         substituto_dica: If selected, this team member will take over all active responsibilities of the person leaving.

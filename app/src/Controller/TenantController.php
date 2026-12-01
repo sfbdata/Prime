@@ -731,8 +731,8 @@ final class TenantController extends AbstractController
         }
 
         // Perfil e lotação ANTES do submit: o form escreve direto no vínculo, e a regra dos primários
-        // precisa saber se a troca põe ou tira alguém do perfil de sistema.
-        [$perfilAnterior, $lotacaoAnterior] = [$userTenant->getTenantRole(), $userTenant->getLotacao()];
+        // precisa saber se a troca põe ou tira alguém do perfil de sistema. O cabeçalho do desenho 20 (M8.2) mostra os gravados.
+        [$perfilAnterior, $lotacaoAnterior, $cabecalho] = [$userTenant->getTenantRole(), $userTenant->getLotacao(), ['codigo' => $userTenant->getCodigoFuncionario(), 'perfil' => $userTenant->getTenantRole()?->getNomeExibido()]];
 
         // Spec perfis-master D4 (RegraDosPrimarios): só primário ou Master dá ou tira o perfil de
         // sistema e troca senha de primário. Para os demais o perfil de sistema nem é opção; se o
@@ -930,6 +930,7 @@ final class TenantController extends AbstractController
             'form'                   => $form->createView(),
             'user'                   => $user,
             'tenantId'               => $tenantId,
+            'cabecalho'              => $cabecalho,
             'userHasCustomEscala'    => $userHasCustomEscala,
             'registraPonto'          => $userTenant->isRegistraPonto(),
             'userAccesses'           => $userAccesses,

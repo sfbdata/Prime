@@ -14,6 +14,9 @@
 .colab .b.p{background:#0a6fa0;border-color:#0a6fa0;color:#fff}
 .colab .b.p:hover{background:#0b5f86;border-color:#0b5f86}
 .colab .b.pq{height:32px;padding:0 12px;font-size:13px}
+.colab .b.pg{color:#a3232b}
+.colab .b.pg:hover{background:#a3232b;border-color:#a3232b;color:#fff}
+.colab .b.vd{background:#1e7b45;border-color:#1e7b45;color:#fff}
 .colab .info{background:#eef6fb;border:1px solid #cfe2ee;border-radius:4px;padding:14px 18px;display:flex;gap:12px;font-size:14px;line-height:1.5;color:#1f3644}
 .colab .info > i{font-size:18px;color:#0a6fa0;flex:none}
 .colab .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
@@ -26,8 +29,9 @@
 .colab .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #e3eaef}
 .colab .bs{flex:1;min-width:200px;height:38px;display:flex;align-items:center;gap:8px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;background:#fff;margin:0;font-weight:normal}
 .colab .bs input{flex:1;min-width:0;border:none;outline:none;font:15px Arial,Helvetica,sans-serif;color:#12242f;background:transparent}
-.colab select{height:40px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;font:15px Arial,Helvetica,sans-serif;color:#0f202b;outline:none;background:#fff;width:auto;min-width:200px}
-.colab select:focus{border-color:#0a6fa0;box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.colab select,.colab .in{height:40px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;font:15px Arial,Helvetica,sans-serif;color:#0f202b;outline:none;background:#fff;width:100%}
+.colab .in:focus,.colab select:focus{border-color:#0a6fa0;box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.colab .bar select{width:auto;min-width:200px}
 .colab .th,.colab .tr{display:grid;grid-template-columns:84px minmax(0,2fr) minmax(0,2fr) minmax(0,1.3fr) 150px 150px 112px;align-items:center;gap:0 14px;padding:0 20px}
 .colab .th{height:44px;background:#f7f9fb;border-bottom:1px solid #d6e0e7;font-size:11.5px;font-weight:bold;letter-spacing:.8px;color:#34505f}
 .colab .th i{margin-right:6px;font-size:13px}
@@ -58,12 +62,67 @@
 .colab .off .av{background:#8ea2b0}
 /* Desligado ainda sem ação: o "Ver" chega com a edição (M8.2). */
 .colab .tr.off{cursor:default}
-.colab .vz{margin:16px;padding:30px 20px;text-align:center;color:#4a6373;border:1px dashed #c9d6df;border-radius:4px}
+.colab .colab-card > .vz,.colab .dsl .vz{margin:16px}
+.colab .vz{padding:30px 20px;text-align:center;color:#4a6373;border:1px dashed #c9d6df;border-radius:4px}
 .colab .vz i{font-size:26px;display:block;margin-bottom:8px;color:#7b93a2}
+/* Edição do colaborador (M8.2, parte "edição" do <style> do desenho). As abas são o mecanismo do Tab do
+   Bootstrap com a pele .tabs do desenho; o Bootstrap só alterna o aria-selected e o painel ativo. */
+.colab .cab{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 22px}
+.colab .cab .av{width:56px;height:56px;font-size:19px}
+.colab .cab-id{flex:1;min-width:220px}
+.colab .cab-nome{font-size:22px;font-weight:bold;display:flex;align-items:center;gap:8px}
+.colab .cab-sub{margin-top:3px}
+/* Lápis "Alterar nome": função do sistema que o desenho não mostra, discreto ao lado do nome. */
+.colab .cab-lapis{border:none;background:transparent;padding:0 4px;color:#4a6373;font-size:15px;cursor:pointer;line-height:1}
+.colab .cab-lapis:hover{color:#0a6fa0}
+.colab .cab-nome-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.colab .cab-nome-form .in{flex:1;min-width:200px;width:auto}
+.colab .et{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:4px;font-size:11.5px;font-weight:bold;color:#fff}
+.colab .et-ativo{background:#1e7b45}
+.colab .tabs{display:flex;gap:2px;padding:0 14px;border-top:1px solid #e3eaef;overflow-x:auto;scrollbar-width:none}
+.colab .tabs::-webkit-scrollbar{display:none}
+.colab .tabs > button{flex:none;height:46px;padding:0 14px;border:none;border-bottom:3px solid transparent;border-radius:0;background:transparent;font:bold 13.5px Arial,Helvetica,sans-serif;color:#34505f;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.colab .tabs > button:hover{color:#0a6fa0;background:#eef6fb}
+.colab .tabs > button[aria-selected=true]{color:#0a6fa0;border-bottom-color:#0a6fa0}
+.colab .sc{padding:20px 22px;display:flex;flex-direction:column;gap:18px}
+.colab .st2{font-size:11px;font-weight:bold;letter-spacing:1.4px;color:#4a6373;margin-bottom:-6px}
+.colab .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.colab label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:bold;color:#34505f;min-width:0;margin:0}
+.colab label.f small{font-weight:normal;color:#4a6373;font-size:12.5px}
+.colab label.f ul{margin:0;padding:0;list-style:none;font-weight:normal;color:#a3232b;font-size:12.5px}
+/* Chave do desenho sobre o checkbox do form: o checkbox fica invisível e o trilho mostra o estado. */
+.colab .sw{display:flex;align-items:flex-start;gap:12px;border:1px solid #e3eaef;border-radius:4px;padding:12px 14px;background:#fff;cursor:pointer;text-align:left;font:inherit;font-weight:normal;color:inherit;width:100%;margin:0;position:relative}
+.colab .sw:hover{background:#eef6fb}
+.colab .sw .sw-caixa{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.colab .sw .t{width:34px;height:18px;flex:none;border-radius:9px;position:relative;margin-top:2px;background:#9fb0bb}
+.colab .sw .t i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.colab .sw .sw-caixa:checked + .t{background:#0a6fa0}
+.colab .sw .sw-caixa:checked + .t i{left:18px}
+.colab .sw .sw-caixa:focus-visible + .t{box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.colab .sw-dica{font-size:13px}
+.colab .nota{font-size:13px}
+.colab .rod{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #e3eaef;background:#f7f9fb}
+.colab .rod-vao{flex:1}
+/* Confirmação do desligamento dentro da página (desenho: alertdialog entre o corpo e o rodapé). */
+.colab .conf{margin:0 22px 16px}
+.colab .conf-form{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fdf1f0;border:1px solid #e5b5b1;border-radius:4px;padding:12px 14px;color:#7a1a15}
+.colab .conf-texto{flex:1;min-width:220px}
+.colab .conf-campo{min-width:200px}
+.colab .tb{width:100%;border-collapse:collapse;font-size:14px}
+.colab .tb th{text-align:left;font-size:11.5px;letter-spacing:.8px;color:#34505f;background:#f7f9fb;padding:10px 12px;border-bottom:1px solid #d6e0e7}
+.colab .tb td{padding:10px 12px;border-bottom:1px solid #eef2f5}
+.colab .tb tr:nth-child(even) td{background:#f4f7f9}
+.colab .tb .tb-tipo{text-transform:capitalize}
+.colab .tb .tb-acao{text-align:right}
+.colab .tb .tb-acao form{margin:0}
 @media (max-width:900px){
     .colab{padding:18px 12px 40px}
     .colab .th{display:none}
     .colab .tr{grid-template-columns:1fr;padding:12px;gap:4px}
     .colab .tr > span{white-space:normal}
     .colab .tr > span[data-r]::before{content:attr(data-r) ": ";font-size:12px;opacity:.75}
+    .colab .cab{padding:14px}
+    .colab .sc{padding:16px 14px}
+    .colab .rod{padding:12px 14px}
+    .colab .tb{display:block;overflow-x:auto}
 }

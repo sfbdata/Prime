@@ -48,7 +48,7 @@ final class CamposClarosNoTemaClaroTest extends JusPrimeWebTestCase
         self::assertSame('light', $crawler->filter('meta[name="color-scheme"]')->attr('content'));
     }
 
-    #[TestDox('Os campos da aba Dados Pessoais têm o estilo do sistema (form-control)')]
+    #[TestDox('Os campos da aba Dados Pessoais têm o estilo claro do desenho 20 (.in, fundo branco)')]
     public function testCamposDaAbaDadosPessoaisComFormControl(): void
     {
         $crawler = $this->abrirDadosPessoais();
@@ -56,7 +56,7 @@ final class CamposClarosNoTemaClaroTest extends JusPrimeWebTestCase
         foreach (['nomeCompleto', 'cpf', 'dataNascimento', 'ctps', 'serie'] as $campo) {
             $input = $crawler->filter(sprintf('input[name$="[%s]"]', $campo));
             self::assertCount(1, $input, $campo);
-            self::assertStringContainsString('form-control', (string) $input->attr('class'), $campo);
+            self::assertContains('in', explode(' ', (string) $input->attr('class')), $campo);
         }
     }
 

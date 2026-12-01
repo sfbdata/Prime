@@ -1,350 +1,319 @@
+{#
+    Edição do colaborador (desenho 20 - Colaboradores - VS 30.11.26, pedido M8.2, spec editar-colaborador-desenho-20).
+    Etapa 1: botão de volta, cabeçalho .cab, abas .tabs, Perfil e Senha, Dados Pessoais e Acessos Específicos com os
+    componentes do desenho (CSS em public/css/colaboradores.css, sob .colab). As abas de ponto (jornada, home office,
+    batidas, justificativas, horas pagas) ainda mostram o conteúdo de antes: a pele delas é a etapa 2.
+    Mantidos do sistema, fora do desenho: o lápis "Alterar nome", o salvar por aba (D1), o "quem assume o que era dela"
+    no desligamento, o aviso de perfil restrito e as colunas tipo, permissões e concedido por dos acessos.
+    As abas continuam com o Tab do Bootstrap (só o mecanismo): os parciais do ponto esperam o shown.bs.tab.
+#}
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'escritorio.editar_usuario.titulo_pagina'|trans }}{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/colaboradores.css') }}">
+{% endblock %}
+
 {% block body %}
-<section class="content-header">
-    <div class="container-fluid">
-        <h1 class="m-0"><i class="bi bi-shield-lock me-2"></i>{{ 'escritorio.editar_usuario.titulo'|trans({nome: user.fullName}) }}</h1>
+{% set _termo = 'termos.escritorio'|trans %}
+<div class="colab colab-ed" data-colab-ed>
+    <div class="colab-topo">
+        <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.usuarios.titulo_pagina'|trans }}</a>
     </div>
-</section>
 
-<section class="content">
-    <div class="container-fluid">
-        <div class="row justify-content-center">
-            <div class="col-12 col-xxl-10">
-
-                <ul class="nav nav-tabs mb-3" id="editUserTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="tab-perfil-btn" data-bs-toggle="tab" data-bs-target="#tab-perfil" type="button" role="tab">
-                            <i class="bi bi-person me-1"></i>{{ 'escritorio.editar_usuario.aba_perfil'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-dados-pessoais-btn" data-bs-toggle="tab" data-bs-target="#tab-dados-pessoais" type="button" role="tab">
-                            <i class="bi bi-person-vcard me-1"></i>{{ 'escritorio.editar_usuario.aba_dados'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-acessos-btn" data-bs-toggle="tab" data-bs-target="#tab-acessos" type="button" role="tab">
-                            <i class="bi bi-unlock me-1"></i>{{ 'escritorio.editar_usuario.aba_acessos'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-escala-btn" data-bs-toggle="tab" data-bs-target="#tab-escala" type="button" role="tab">
-                            <i class="bi bi-clock me-1"></i>{{ 'escritorio.editar_usuario.aba_jornada'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-home-office-btn" data-bs-toggle="tab" data-bs-target="#tab-home-office" type="button" role="tab">
-                            <i class="bi bi-house-laptop me-1"></i>{{ 'escritorio.editar_usuario.aba_home_office'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-ponto-btn" data-bs-toggle="tab" data-bs-target="#tab-ponto" type="button" role="tab">
-                            <i class="bi bi-calendar-check me-1"></i>{{ 'escritorio.editar_usuario.aba_ponto'|trans }}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-justificativas-btn" data-bs-toggle="tab" data-bs-target="#tab-justificativas" type="button" role="tab">
-                            <i class="bi bi-calendar-x me-1"></i>{{ 'escritorio.editar_usuario.aba_justificativas'|trans }}
-                            {% set qtdPendentes = justificativas|filter(j => j.status == 'pendente')|length %}
-                            {% if qtdPendentes > 0 %}
-                                <span class="bjp-etiqueta bjp-etiqueta--atencao ms-1">{{ qtdPendentes }}</span>
-                            {% endif %}
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-horas-pagas-btn" data-bs-toggle="tab" data-bs-target="#tab-horas-pagas" type="button" role="tab">
-                            <i class="bi bi-cash-coin me-1"></i>{{ 'escritorio.editar_usuario.aba_horas_pagas'|trans }}
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content" id="editUserTabsContent">
-
-                    {# Aba: Perfil e Senha #}
-                    <div class="tab-pane fade show active" id="tab-perfil" role="tabpanel">
-                        <div class="bjp-painel mb-3">
-                            <div class="bjp-painel-cabeca">
-                                <h3 class="bjp-painel-titulo">
-                                    <i class="bi bi-person me-2"></i>{{ user.fullName }}
-                                    <button type="button" class="bjp-ico bjp-btn--discreto p-0 ms-1 align-baseline text-secondary" data-bs-toggle="modal" data-bs-target="#modalEditarNome" title="{{ 'escritorio.editar_usuario.alterar_nome'|trans }}">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                </h3>
-                            </div>
-                            <div class="bjp-painel-corpo">
-                                {{ form_start(form) }}
-                                    <div class="mb-4">
-                                        {{ form_label(form.codigoFuncionario, null, {'label_attr': {'class': 'form-label fw-bold'}}) }}
-                                        {{ form_widget(form.codigoFuncionario) }}
-                                        <div class="form-text text-muted">{{ 'escritorio.editar_usuario.codigo_dica'|trans }}</div>
-                                        {{ form_errors(form.codigoFuncionario) }}
-                                    </div>
-
-                                    <div class="mb-4">
-                                        {{ form_label(form.tenantRole, null, {'label_attr': {'class': 'form-label fw-bold'}}) }}
-                                        {{ form_widget(form.tenantRole) }}
-                                        {% include 'tenant_role/_rotulo_restrito.html.twig' with {perfil: form.tenantRole.vars.data} only %}
-                                        {{ form_errors(form.tenantRole) }}
-                                    </div>
-
-                                    <div class="mb-4">
-                                        {{ form_label(form.cargo, null, {'label_attr': {'class': 'form-label fw-bold'}}) }}
-                                        {{ form_widget(form.cargo) }}
-                                        <div class="form-text text-muted">{{ 'escritorio.editar_usuario.folha_dica'|trans }}</div>
-                                        {{ form_errors(form.cargo) }}
-                                    </div>
-
-                                    <div class="mb-4">
-                                        {{ form_label(form.lotacao, null, {'label_attr': {'class': 'form-label fw-bold'}}) }}
-                                        {{ form_widget(form.lotacao) }}
-                                        <div class="form-text text-muted">{{ 'escritorio.editar_usuario.folha_dica'|trans }}</div>
-                                        {{ form_errors(form.lotacao) }}
-                                    </div>
-
-                                    <div class="mb-4">
-                                        {{ form_label(form.dataAdmissao, null, {'label_attr': {'class': 'form-label fw-bold'}}) }}
-                                        {{ form_widget(form.dataAdmissao) }}
-                                        <div class="form-text text-muted">{{ 'escritorio.editar_usuario.folha_dica'|trans }}</div>
-                                        {{ form_errors(form.dataAdmissao) }}
-                                    </div>
-
-                                    {# Spec relatorio-processos-controladoria, D1: quem recebe o relatório mensal de
-                                       pastas sem processo e a cópia dos avisos à Controladoria. Só o Master ou um
-                                       primário marca: para os demais o campo não existe no form. #}
-                                    {% if form.controladoria is defined %}
-                                    <div class="mb-4">
-                                        <div class="form-check form-switch">
-                                            {{ form_widget(form.controladoria, {'attr': {'class': 'form-check-input', 'role': 'switch'}}) }}
-                                            {{ form_label(form.controladoria, null, {'label_attr': {'class': 'form-check-label fw-bold'}}) }}
-                                        </div>
-                                        <div class="form-text text-muted">{{ form.controladoria.vars.help }}</div>
-                                        {{ form_errors(form.controladoria) }}
-                                    </div>
-                                    {% endif %}
-
-                                    <hr class="my-4">
-
-                                    <h6 class="mb-3"><i class="bi bi-key me-1"></i>{{ 'escritorio.editar_usuario.troca_titulo'|trans }}</h6>
-                                    <p class="text-muted small">{{ 'escritorio.editar_usuario.troca_dica'|trans }}</p>
-
-                                    <div class="mb-3">
-                                        {{ form_label(form.newPassword.first, null, {'label_attr': {'class': 'form-label'}}) }}
-                                        {{ form_widget(form.newPassword.first, {'attr': {'class': 'form-control'}}) }}
-                                        {{ form_errors(form.newPassword.first) }}
-                                    </div>
-
-                                    <div class="mb-3">
-                                        {{ form_label(form.newPassword.second, null, {'label_attr': {'class': 'form-label'}}) }}
-                                        {{ form_widget(form.newPassword.second, {'attr': {'class': 'form-control'}}) }}
-                                        {{ form_errors(form.newPassword.second) }}
-                                    </div>
-
-                                    {{ form_errors(form.newPassword) }}
-                            </div>
-                            <div class="bjp-painel-pe">
-                                <div class="d-flex gap-2 justify-content-between align-items-center">
-                                    <div class="d-flex gap-2">
-                                        <button type="button"
-                                                class="bjp-btn bjp-btn--destrutivo"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalConfirmarRemocao">
-                                            <i class="bi bi-person-x"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: 'termos.escritorio'|trans}) }}
-                                        </button>
-                                        <a href="{{ path('app_tenant_users', {tenantId: tenantId}) }}" class="bjp-btn bjp-btn--secundario">
-                                            <i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}
-                                        </a>
-                                    </div>
-                                    <button class="bjp-btn bjp-btn--primario">
-                                        <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}
-                                    </button>
-                                </div>
-                            </div>
-                            {{ form_end(form) }}
-                        </div>
-                    </div>
-
-                    {# Aba: Dados Pessoais #}
-                    <div class="tab-pane fade" id="tab-dados-pessoais" role="tabpanel">
-                        <div class="bjp-painel mb-3">
-                            <div class="bjp-painel-cabeca">
-                                <i class="bi bi-person-vcard"></i><h3 class="bjp-painel-titulo">{{ 'escritorio.editar_usuario.aba_dados'|trans }}</h3>
-                            </div>
-                            {{ form_start(formDadosPessoais, {action: path('app_tenant_user_dados_pessoais', {tenantId: tenantId, id: user.id})}) }}
-                            <div class="bjp-painel-corpo">
-                                <div class="row g-3">
-                                    <div class="col-12">
-                                        {{ form_row(formDadosPessoais.nomeCompleto, {attr: {class: 'form-control'}, label_attr: {class: 'form-label fw-bold'}}) }}
-                                    </div>
-                                    <div class="col-md-6">
-                                        {{ form_row(formDadosPessoais.cpf, {attr: {class: 'form-control'}, label_attr: {class: 'form-label fw-bold'}}) }}
-                                    </div>
-                                    <div class="col-md-6">
-                                        {{ form_row(formDadosPessoais.dataNascimento, {attr: {class: 'form-control'}, label_attr: {class: 'form-label fw-bold'}}) }}
-                                    </div>
-                                    <div class="col-8">
-                                        {{ form_row(formDadosPessoais.ctps, {attr: {class: 'form-control'}, label_attr: {class: 'form-label fw-bold'}}) }}
-                                    </div>
-                                    <div class="col-4">
-                                        {{ form_row(formDadosPessoais.serie, {attr: {class: 'form-control'}, label_attr: {class: 'form-label fw-bold'}}) }}
-                                    </div>
-                                </div>
-                                {{ form_rest(formDadosPessoais) }}
-                            </div>
-                            <div class="bjp-painel-pe d-flex justify-content-end">
-                                <button type="submit" class="bjp-btn bjp-btn--primario">
-                                    <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar_dados'|trans }}
-                                </button>
-                            </div>
-                            {{ form_end(formDadosPessoais) }}
-                        </div>
-                    </div>
-
-                    {# Aba: Acessos específicos por item #}
-                    <div class="tab-pane fade" id="tab-acessos" role="tabpanel">
-                        <div class="bjp-painel mb-3">
-                            <div class="bjp-painel-cabeca">
-                                <i class="bi bi-unlock"></i><h3 class="bjp-painel-titulo">{{ 'escritorio.editar_usuario.acessos_titulo'|trans }}</h3>
-                            </div>
-                            <div class="bjp-painel-corpo p-0">
-                                {% if userAccesses is empty %}
-                                    <p class="text-muted small p-3 mb-0">{{ 'escritorio.editar_usuario.acessos_vazio'|trans }}</p>
-                                {% else %}
-                                    <table class="table bjp-linhas mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th>{{ 'escritorio.editar_usuario.tipo'|trans }}</th>
-                                                <th>{{ 'escritorio.editar_usuario.item'|trans }}</th>
-                                                <th>{{ 'escritorio.editar_usuario.permissoes'|trans }}</th>
-                                                <th>{{ 'escritorio.usuarios.concedido_por'|trans }}</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for ra in userAccesses %}
-                                                {% set label = resourceLabels[ra.resourceType][ra.resourceId] ?? (ra.resourceType ~ ' #' ~ ra.resourceId) %}
-                                                <tr>
-                                                    <td class="align-middle">
-                                                        <span class="bjp-etiqueta bjp-etiqueta--neutro text-capitalize">{{ ra.resourceType }}</span>
-                                                    </td>
-                                                    <td class="align-middle">{{ label }}</td>
-                                                    <td class="align-middle">
-                                                        {% if ra.canView %}
-                                                            <span class="bjp-etiqueta bjp-etiqueta--info me-1">{{ 'escritorio.usuarios.ver'|trans }}</span>
-                                                        {% endif %}
-                                                        {% if ra.canEdit %}
-                                                            <span class="bjp-etiqueta bjp-etiqueta--atencao me-1">{{ 'escritorio.usuarios.editar'|trans }}</span>
-                                                        {% endif %}
-                                                        {% if ra.canDelete %}
-                                                            <span class="bjp-etiqueta bjp-etiqueta--critico me-1">{{ 'escritorio.usuarios.excluir'|trans }}</span>
-                                                        {% endif %}
-                                                    </td>
-                                                    <td class="align-middle small text-muted">
-                                                        {% if ra.grantedBy %}
-                                                            {{ ra.grantedBy.fullName }}
-                                                        {% else %}
-                                                            {{ 'escritorio.usuarios.nao_informado'|trans }}
-                                                        {% endif %}
-                                                    </td>
-                                                    <td class="align-middle text-end">
-                                                        <form method="POST"
-                                                              action="{{ path('app_tenant_user_resource_access_remove', {tenantId: tenantId, userId: user.id, raId: ra.id}) }}"
-                                                              onsubmit="return confirm('Remover este acesso específico?')">
-                                                            <input type="hidden" name="_token" value="{{ csrf_token('remove_resource_access_' ~ ra.id) }}">
-                                                            <button type="submit" class="bjp-ico bjp-btn--destrutivo" title="{{ 'escritorio.editar_usuario.remover_acesso'|trans }}">
-                                                                <i class="bi bi-trash"></i>
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-
-                    {# Aba: Jornada Personalizada #}
-                    <div class="tab-pane fade" id="tab-escala" role="tabpanel">
-                        {% include 'tenant/_jornada_colaborador_tab.html.twig' with {
-                            tenantId: tenantId,
-                            user: user,
-                            userHasCustomEscala: userHasCustomEscala,
-                            registraPonto: registraPonto
-                        } only %}
-                    </div>
-
-                    {# Aba: Home Office #}
-                    <div class="tab-pane fade" id="tab-home-office" role="tabpanel">
-                        {% include 'tenant/_home_office_tab.html.twig' with {
-                            tenantId: tenantId,
-                            user: user
-                        } only %}
-                    </div>
-
-                    {# Aba: Batidas de Ponto. P43 (decisão B da E10): a própria batida só o primário ou o Master corrige
-                       (incluir, ajustar, desconsiderar, restaurar); os botões da folha seguem a mesma decisão da análise. #}
-                    <div class="tab-pane fade" id="tab-ponto" role="tabpanel">
-                        {% include 'ponto/_folha_table.html.twig' with {
-                            titulo: 'escritorio.editar_usuario.batidas_titulo'|trans ~ (
-                                mesCompetenciaPonto and anoCompetenciaPonto
-                                    ? ' - ' ~ ('%02d'|format(mesCompetenciaPonto)) ~ '/' ~ anoCompetenciaPonto
-                                    : ''
-                            ),
-                            folhaRows: folhaRowsPonto,
-                            competenciasPonto: competenciasPonto,
-                            competenciaSelecionada: competenciaSelecionada,
-                            competenciaFormAction: path('app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
-                            competenciaFieldId: 'competencia-ponto-user',
-                            exportarFolhaHabilitado: true,
-                            exportarFolhaParametros: {userId: user.id},
-                            mostrarBancoHoras: true,
-                            editarBatidasHabilitado: podeAnalisarJustificativas,
-                            avisoSemCorrecao: podeAnalisarJustificativas ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
-                            editarBatidasRotaAdd: 'app_tenant_user_ponto_add',
-                            editarBatidasRotaAjustar: 'app_tenant_user_ponto_ajustar',
-                            editarBatidasRotaDesconsiderar: 'app_tenant_user_ponto_desconsiderar',
-                            editarBatidasRotaRestaurar: 'app_tenant_user_ponto_restaurar',
-                            editarBatidasParametros: {tenantId: tenantId, id: user.id},
-                            desconsideradasPorDia: desconsideradasPorDia,
-                            mostrarJustificativas: true,
-                            diasComRegistroEmOutroEscritorio: dias_com_registro_em_outro_escritorio(user, tenantId, competenciaSelecionada),
-                            jornadaInfo: jornadaInfo,
-                            horasPagasMinutos: horasPagasMinutosPonto,
-                            saldoMesMinutos: saldoMesMinutosPonto,
-                            aceiteDaFolha: aceiteDaFolhaPonto
-                        } only %}
-                    </div>
-
-                    {# Aba: Justificativas #}
-                    <div class="tab-pane fade" id="tab-justificativas" role="tabpanel">
-                        {% include 'tenant/_justificativas_tab.html.twig' with {
-                            justificativas: justificativas,
-                            tenantId: tenantId,
-                            user: user,
-                            tiposJustificativa: tiposJustificativa,
-                            podeAnalisar: podeAnalisarJustificativas
-                        } only %}
-                    </div>
-
-                    {# Aba: Horas pagas #}
-                    <div class="tab-pane fade" id="tab-horas-pagas" role="tabpanel">
-                        {% include 'tenant/_horas_pagas_tab.html.twig' with {
-                            lancamentosHorasPagas: lancamentosHorasPagas,
-                            tenantId: tenantId,
-                            user: user
-                        } only %}
-                    </div>
-
-                </div>{# /tab-content #}
-
+    <section class="colab-card">
+        <div class="cab">
+            <span class="av">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span>
+            <div class="cab-id">
+                <div class="cab-nome" data-nome-ver>
+                    <span>{{ user.fullName }}</span>
+                    <button type="button" class="cab-lapis" data-nome-abrir title="{{ 'escritorio.editar_usuario.alterar_nome'|trans }}" aria-label="{{ 'escritorio.editar_usuario.alterar_nome'|trans }}"><i class="bi bi-pencil"></i></button>
+                </div>
+                <form class="cab-nome-form" method="post" action="{{ path('app_tenant_user_edit_name', {tenantId: tenantId, id: user.id}) }}" data-nome-form hidden>
+                    <input type="hidden" name="_token" value="{{ csrf_token('edit_user_name_' ~ user.id) }}">
+                    <input type="text" class="in" name="fullName" value="{{ user.fullName }}" required maxlength="255" aria-label="{{ 'escritorio.editar_usuario.nome_completo'|trans }}">
+                    <button type="submit" class="b pq p"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
+                    <button type="button" class="b pq" data-nome-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
+                </form>
+                <div class="m cab-sub">{{ 'escritorio.editar_usuario.email_codigo'|trans({email: user.email, codigo: cabecalho.codigo ?? ''}) }}</div>
             </div>
+            {% if cabecalho.perfil %}<span class="pfc">{{ cabecalho.perfil }}</span>{% endif %}
+            <span class="et et-ativo"><i class="bi bi-check-circle"></i>{{ 'escritorio.editar_usuario.ativo'|trans }}</span>
         </div>
-    </div>
-</section>
+
+        <div class="tabs" id="editUserTabs" role="tablist">
+            {% set qtdPendentes = justificativas|filter(j => j.status == 'pendente')|length %}
+            {% for aba in [
+                {id: 'perfil', icone: 'bi-person', chave: 'aba_perfil'},
+                {id: 'dados-pessoais', icone: 'bi-person-vcard', chave: 'aba_dados'},
+                {id: 'acessos', icone: 'bi-unlock', chave: 'aba_acessos'},
+                {id: 'escala', icone: 'bi-clock', chave: 'aba_jornada'},
+                {id: 'home-office', icone: 'bi-house', chave: 'aba_home_office'},
+                {id: 'ponto', icone: 'bi-calendar-check', chave: 'aba_ponto'},
+                {id: 'justificativas', icone: 'bi-calendar-x', chave: 'aba_justificativas'},
+                {id: 'horas-pagas', icone: 'bi-cash-coin', chave: 'aba_horas_pagas'}
+            ] %}
+                <button type="button" role="tab" id="tab-{{ aba.id }}-btn" data-bs-toggle="tab" data-bs-target="#tab-{{ aba.id }}"
+                        aria-controls="tab-{{ aba.id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"{% if loop.first %} class="active"{% endif %}>
+                    <i class="bi {{ aba.icone }}"></i>{{ ('escritorio.editar_usuario.' ~ aba.chave)|trans }}
+                    {% if aba.id == 'justificativas' and qtdPendentes > 0 %}
+                        <span class="bjp-etiqueta bjp-etiqueta--atencao">{{ qtdPendentes ~ '' }}</span>
+                    {% endif %}
+                </button>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="tab-content" id="editUserTabsContent">
+
+        {# Aba: Perfil e Senha. O rodapé fica fora do form: o desligamento tem form próprio entre o corpo e o rodapé,
+           como no desenho, e o Salvar aponta para o form do perfil pelo atributo form. #}
+        <div class="tab-pane show active" id="tab-perfil" role="tabpanel" aria-labelledby="tab-perfil-btn">
+            <section class="colab-card">
+                {{ form_start(form, {attr: {id: 'form-perfil-colaborador'}}) }}
+                <div class="sc">
+                    <div class="st2">{{ 'escritorio.editar_usuario.secao_vinculo'|trans }}</div>
+                    <div class="g2">
+                        <label class="f">{{ form.codigoFuncionario.vars.label|trans }}
+                            {{ form_widget(form.codigoFuncionario, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.codigo_dica'|trans }}</small>
+                            {{ form_errors(form.codigoFuncionario) }}
+                        </label>
+                        <label class="f">{{ form.tenantRole.vars.label|trans }}
+                            {{ form_widget(form.tenantRole, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.perfil_dica'|trans }}</small>
+                            {% include 'tenant_role/_rotulo_restrito.html.twig' with {perfil: form.tenantRole.vars.data} only %}
+                            {{ form_errors(form.tenantRole) }}
+                        </label>
+                        <label class="f">{{ form.cargo.vars.label|trans }}
+                            {{ form_widget(form.cargo, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.folha_dica'|trans }}</small>
+                            {{ form_errors(form.cargo) }}
+                        </label>
+                        <label class="f">{{ form.lotacao.vars.label|trans }}
+                            {{ form_widget(form.lotacao, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.folha_dica'|trans }}</small>
+                            {{ form_errors(form.lotacao) }}
+                        </label>
+                        <label class="f">{{ form.dataAdmissao.vars.label|trans }}
+                            {{ form_widget(form.dataAdmissao, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.folha_dica'|trans }}</small>
+                            {{ form_errors(form.dataAdmissao) }}
+                        </label>
+                    </div>
+
+                    {# Spec relatorio-processos-controladoria, D1: quem recebe o relatório mensal de
+                       pastas sem processo e a cópia dos avisos à Controladoria. Só o Master ou um
+                       primário marca: para os demais o campo não existe no form. A chave .sw do desenho
+                       é o próprio checkbox do form, escondido atrás do trilho. #}
+                    {% if form.controladoria is defined %}
+                        <label class="sw">
+                            {{ form_widget(form.controladoria, {attr: {class: 'sw-caixa', role: 'switch'}}) }}
+                            <span class="t"><i></i></span>
+                            <span><b>{{ form.controladoria.vars.label|trans }}</b><br><span class="m sw-dica">{{ form.controladoria.vars.help|trans }}</span></span>
+                        </label>
+                        {{ form_errors(form.controladoria) }}
+                    {% endif %}
+
+                    <div class="st2">{{ 'escritorio.editar_usuario.secao_senha'|trans }}</div>
+                    <div class="g2">
+                        <label class="f">{{ form.newPassword.first.vars.label|trans }}
+                            {{ form_widget(form.newPassword.first, {attr: {class: 'in'}}) }}
+                            <small>{{ 'escritorio.editar_usuario.troca_dica'|trans }}</small>
+                            {{ form_errors(form.newPassword.first) }}
+                        </label>
+                        <label class="f">{{ form.newPassword.second.vars.label|trans }}
+                            {{ form_widget(form.newPassword.second, {attr: {class: 'in'}}) }}
+                            {{ form_errors(form.newPassword.second) }}
+                        </label>
+                    </div>
+                    {{ form_errors(form.newPassword) }}
+                </div>
+                {{ form_end(form) }}
+
+                <div class="conf" role="alertdialog" aria-labelledby="conf-texto" data-conf hidden>
+                    <form class="conf-form" method="POST" action="{{ path('app_tenant_user_remover', {tenantId: tenantId, userId: user.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('remover_' ~ user.id) }}">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span class="conf-texto" id="conf-texto">{{ 'escritorio.editar_usuario.desligar_antes'|trans }} <b>{{ user.fullName }}</b>{{ 'escritorio.editar_usuario.desligar_depois'|trans({termo: _termo}) }}</span>
+                        <label class="f conf-campo">{{ 'escritorio.editar_usuario.substituto'|trans }}
+                            <select name="substituto_id" class="in">
+                                <option value="">{{ 'escritorio.editar_usuario.sem_responsavel'|trans }}</option>
+                                {% for colega in colegas %}
+                                    <option value="{{ colega.user.id }}">{% if colega.codigoFuncionario %}[{{ colega.codigoFuncionario }}] {% endif %}{{ colega.user.fullName }}</option>
+                                {% endfor %}
+                            </select>
+                            <small>{{ 'escritorio.editar_usuario.substituto_dica'|trans }}</small>
+                        </label>
+                        <button type="button" class="b pq" data-conf-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
+                        <button type="submit" class="b pq pg">{{ 'escritorio.editar_usuario.desligar'|trans }}</button>
+                    </form>
+                </div>
+
+                <div class="rod">
+                    <button type="button" class="b pg" data-conf-abrir><i class="bi bi-person-dash"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: _termo}) }}</button>
+                    <span class="rod-vao"></span>
+                    <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+                    <button type="submit" class="b p" form="form-perfil-colaborador"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
+                </div>
+            </section>
+        </div>
+
+        {# Aba: Dados Pessoais #}
+        <div class="tab-pane" id="tab-dados-pessoais" role="tabpanel" aria-labelledby="tab-dados-pessoais-btn">
+            <section class="colab-card">
+                {{ form_start(formDadosPessoais, {action: path('app_tenant_user_dados_pessoais', {tenantId: tenantId, id: user.id})}) }}
+                <div class="sc">
+                    <div class="st2">{{ 'escritorio.editar_usuario.secao_identificacao'|trans }}</div>
+                    <div class="g2">
+                        {% for campo in ['nomeCompleto', 'cpf', 'dataNascimento', 'ctps', 'serie'] %}
+                            <label class="f">{{ formDadosPessoais[campo].vars.label|trans }}
+                                {{ form_widget(formDadosPessoais[campo], {attr: {class: 'in'}}) }}
+                                {{ form_errors(formDadosPessoais[campo]) }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <div class="m nota"><i class="bi bi-shield-lock"></i> {{ 'escritorio.editar_usuario.dados_nota'|trans }}</div>
+                    {{ form_rest(formDadosPessoais) }}
+                </div>
+                <div class="rod">
+                    <span class="rod-vao"></span>
+                    <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+                    <button type="submit" class="b p"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
+                </div>
+                {{ form_end(formDadosPessoais) }}
+            </section>
+        </div>
+
+        {# Aba: Acessos específicos por item. Conceder pela tela fica fora (D5): o acesso nasce do pedido aprovado. #}
+        <div class="tab-pane" id="tab-acessos" role="tabpanel" aria-labelledby="tab-acessos-btn">
+            <section class="colab-card">
+                <div class="sc">
+                    <div class="st2">{{ 'escritorio.editar_usuario.secao_acessos'|trans }}</div>
+                    {% if userAccesses is empty %}
+                        <div class="vz"><i class="bi bi-unlock"></i>{{ 'escritorio.editar_usuario.acessos_vazio'|trans }}</div>
+                    {% else %}
+                        <table class="tb">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'escritorio.editar_usuario.th_item'|trans }}</th>
+                                    <th>{{ 'escritorio.editar_usuario.th_tipo'|trans }}</th>
+                                    <th>{{ 'escritorio.editar_usuario.th_permissoes'|trans }}</th>
+                                    <th>{{ 'escritorio.editar_usuario.th_concedido_por'|trans }}</th>
+                                    <th>{{ 'escritorio.editar_usuario.th_concedido_em'|trans }}</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ra in userAccesses %}
+                                    {% set _permissoes = [] %}
+                                    {% if ra.canView %}{% set _permissoes = _permissoes|merge(['escritorio.usuarios.ver'|trans]) %}{% endif %}
+                                    {% if ra.canEdit %}{% set _permissoes = _permissoes|merge(['escritorio.usuarios.editar'|trans]) %}{% endif %}
+                                    {% if ra.canDelete %}{% set _permissoes = _permissoes|merge(['escritorio.usuarios.excluir'|trans]) %}{% endif %}
+                                    <tr>
+                                        <td><b>{{ resourceLabels[ra.resourceType][ra.resourceId] ?? (ra.resourceType ~ ' #' ~ ra.resourceId) }}</b></td>
+                                        <td class="tb-tipo">{{ ra.resourceType }}</td>
+                                        <td>{{ _permissoes|join(', ') }}</td>
+                                        <td>{{ ra.grantedBy ? ra.grantedBy.fullName : 'escritorio.usuarios.nao_informado'|trans }}</td>
+                                        <td>{{ ra.grantedAt|date('d/m/Y') }}</td>
+                                        <td class="tb-acao">
+                                            <form method="POST"
+                                                  action="{{ path('app_tenant_user_resource_access_remove', {tenantId: tenantId, userId: user.id, raId: ra.id}) }}"
+                                                  data-confirma="{{ 'escritorio.editar_usuario.retirar_confirma'|trans }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('remove_resource_access_' ~ ra.id) }}">
+                                                <button type="submit" class="b pq pg"><i class="bi bi-trash3"></i>{{ 'escritorio.editar_usuario.retirar'|trans }}</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% endif %}
+                </div>
+                <div class="rod">
+                    <span class="rod-vao"></span>
+                    <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+                </div>
+            </section>
+        </div>
+
+        {# Aba: Jornada Personalizada #}
+        <div class="tab-pane" id="tab-escala" role="tabpanel">
+            {% include 'tenant/_jornada_colaborador_tab.html.twig' with {
+                tenantId: tenantId,
+                user: user,
+                userHasCustomEscala: userHasCustomEscala,
+                registraPonto: registraPonto
+            } only %}
+        </div>
+
+        {# Aba: Home Office #}
+        <div class="tab-pane" id="tab-home-office" role="tabpanel">
+            {% include 'tenant/_home_office_tab.html.twig' with {
+                tenantId: tenantId,
+                user: user
+            } only %}
+        </div>
+
+        {# Aba: Batidas de Ponto. P43 (decisão B da E10): a própria batida só o primário ou o Master corrige
+           (incluir, ajustar, desconsiderar, restaurar); os botões da folha seguem a mesma decisão da análise. #}
+        <div class="tab-pane" id="tab-ponto" role="tabpanel">
+            {% include 'ponto/_folha_table.html.twig' with {
+                titulo: 'escritorio.editar_usuario.batidas_titulo'|trans ~ (
+                    mesCompetenciaPonto and anoCompetenciaPonto
+                        ? ' - ' ~ ('%02d'|format(mesCompetenciaPonto)) ~ '/' ~ anoCompetenciaPonto
+                        : ''
+                ),
+                folhaRows: folhaRowsPonto,
+                competenciasPonto: competenciasPonto,
+                competenciaSelecionada: competenciaSelecionada,
+                competenciaFormAction: path('app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
+                competenciaFieldId: 'competencia-ponto-user',
+                exportarFolhaHabilitado: true,
+                exportarFolhaParametros: {userId: user.id},
+                mostrarBancoHoras: true,
+                editarBatidasHabilitado: podeAnalisarJustificativas,
+                avisoSemCorrecao: podeAnalisarJustificativas ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
+                editarBatidasRotaAdd: 'app_tenant_user_ponto_add',
+                editarBatidasRotaAjustar: 'app_tenant_user_ponto_ajustar',
+                editarBatidasRotaDesconsiderar: 'app_tenant_user_ponto_desconsiderar',
+                editarBatidasRotaRestaurar: 'app_tenant_user_ponto_restaurar',
+                editarBatidasParametros: {tenantId: tenantId, id: user.id},
+                desconsideradasPorDia: desconsideradasPorDia,
+                mostrarJustificativas: true,
+                diasComRegistroEmOutroEscritorio: dias_com_registro_em_outro_escritorio(user, tenantId, competenciaSelecionada),
+                jornadaInfo: jornadaInfo,
+                horasPagasMinutos: horasPagasMinutosPonto,
+                saldoMesMinutos: saldoMesMinutosPonto,
+                aceiteDaFolha: aceiteDaFolhaPonto
+            } only %}
+        </div>
+
+        {# Aba: Justificativas #}
+        <div class="tab-pane" id="tab-justificativas" role="tabpanel">
+            {% include 'tenant/_justificativas_tab.html.twig' with {
+                justificativas: justificativas,
+                tenantId: tenantId,
+                user: user,
+                tiposJustificativa: tiposJustificativa,
+                podeAnalisar: podeAnalisarJustificativas
+            } only %}
+        </div>
+
+        {# Aba: Horas pagas #}
+        <div class="tab-pane" id="tab-horas-pagas" role="tabpanel">
+            {% include 'tenant/_horas_pagas_tab.html.twig' with {
+                lancamentosHorasPagas: lancamentosHorasPagas,
+                tenantId: tenantId,
+                user: user
+            } only %}
+        </div>
+
+
+    </div>{# /tab-content #}
+</div>{# /.colab #}
 
 {# Modal: Incluir batida (E10, P65 a): o "+" da folha abre com o dia e o tipo; o motivo é opcional. #}
 <div class="modal fade" id="modalAddBatida" tabindex="-1" aria-labelledby="modalAddBatidaLabel" aria-hidden="true">
@@ -424,76 +393,6 @@
 </div>
 {% endfor %}
 
-{# Modal: alterar nome do usuário #}
-<div class="modal fade" id="modalEditarNome" tabindex="-1" aria-labelledby="modalEditarNomeLabel" aria-hidden="true">
-    <div class="modal-dialog modal-sm">
-        <div class="modal-content">
-            <form method="post" action="{{ path('app_tenant_user_edit_name', {tenantId: tenantId, id: user.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('edit_user_name_' ~ user.id) }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalEditarNomeLabel"><i class="bi bi-pencil me-2"></i>{{ 'escritorio.editar_usuario.alterar_nome'|trans }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <label for="inputFullName" class="form-label fw-bold">{{ 'escritorio.editar_usuario.nome_completo'|trans }}</label>
-                    <input type="text" class="form-control" id="inputFullName" name="fullName" value="{{ user.fullName }}" required maxlength="255" autofocus>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="bjp-btn bjp-btn--secundario" data-bs-dismiss="modal">{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
-                    <button type="submit" class="bjp-btn bjp-btn--primario"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="modalConfirmarRemocao" tabindex="-1" aria-labelledby="labelModalRemocao" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title" id="labelModalRemocao">
-                    <i class="bi bi-person-x me-2"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: 'termos.escritorio'|trans}) }}
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <form method="POST" action="{{ path('app_tenant_user_remover', {tenantId: tenantId, userId: user.id}) }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('remover_' ~ user.id) }}">
-                <div class="modal-body">
-                    <div class="alert alert-warning d-flex gap-2 align-items-start mb-4">
-                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
-                        <div>
-                            {{ 'escritorio.editar_usuario.remocao_antes'|trans }} <strong>{{ user.fullName }}</strong>{{ 'escritorio.editar_usuario.remocao_depois'|trans }}
-                        </div>
-                    </div>
-                    <div class="mb-1">
-                        <label for="substitutoSelect" class="form-label fw-bold">
-                            {{ 'escritorio.editar_usuario.substituto'|trans }}
-                            <span class="text-muted fw-normal">{{ 'escritorio.editar_usuario.opcional'|trans }}</span>
-                        </label>
-                        <select name="substituto_id" id="substitutoSelect" class="form-select">
-                            <option value="">{{ 'escritorio.editar_usuario.sem_responsavel'|trans }}</option>
-                            {% for colega in colegas %}
-                                <option value="{{ colega.user.id }}">
-                                    {% if colega.codigoFuncionario %}[{{ colega.codigoFuncionario }}] {% endif %}{{ colega.user.fullName }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <div class="form-text text-muted">
-                            {{ 'escritorio.editar_usuario.substituto_dica'|trans }}
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="bjp-btn bjp-btn--secundario" data-bs-dismiss="modal">{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
-                    <button type="submit" class="bjp-btn bjp-btn--destrutivo">
-                        <i class="bi bi-person-x"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: 'termos.escritorio'|trans}) }}
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 {% endblock %}
 
 {% block javascripts %}
@@ -534,6 +433,41 @@
             });
         });
 
+
+        // Cabeçalho (.cab): o lápis troca o nome pelo campo de edição; Cancelar volta o nome como estava.
+        var raiz = document.querySelector('[data-colab-ed]');
+        if (raiz) {
+            var nomeVer = raiz.querySelector('[data-nome-ver]');
+            var nomeForm = raiz.querySelector('[data-nome-form]');
+            var nomeCampo = nomeForm.querySelector('input[name="fullName"]');
+            raiz.querySelector('[data-nome-abrir]').addEventListener('click', function () {
+                nomeVer.hidden = true;
+                nomeForm.hidden = false;
+                nomeCampo.focus();
+            });
+            raiz.querySelector('[data-nome-cancelar]').addEventListener('click', function () {
+                nomeCampo.value = nomeCampo.defaultValue;
+                nomeForm.hidden = true;
+                nomeVer.hidden = false;
+            });
+
+            // "Remover do escritório" abre a confirmação dentro da página, entre o corpo e o rodapé (desenho).
+            var conf = raiz.querySelector('[data-conf]');
+            raiz.querySelector('[data-conf-abrir]').addEventListener('click', function () {
+                conf.hidden = false;
+                conf.querySelector('select').focus();
+            });
+            raiz.querySelector('[data-conf-cancelar]').addEventListener('click', function () {
+                conf.hidden = true;
+            });
+
+            // "Retirar" um acesso específico pede confirmação, como a lixeira de antes.
+            raiz.querySelectorAll('form[data-confirma]').forEach(function (f) {
+                f.addEventListener('submit', function (e) {
+                    if (!window.confirm(f.dataset.confirma)) { e.preventDefault(); }
+                });
+            });
+        }
 
         // Abre a janela "Incluir batida" com o dia e o tipo do "+"; a hora e o motivo começam vazios a cada abertura
         // (a hora de uma janela cancelada levaria a incluir no horário errado).
