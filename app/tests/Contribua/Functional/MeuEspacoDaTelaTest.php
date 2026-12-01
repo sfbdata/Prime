@@ -181,7 +181,7 @@ final class MeuEspacoDaTelaTest extends JusPrimeWebTestCase
         self::assertSelectorTextContains('#espaco > .ct-espaco-corpo > .ct-liberacao[hidden]', 'Visível só para você, como Master. O escritório vê estas opções quando você liberar ou quando o uso passar de 97%.');
 
         $this->abrirOPainelDoMaster();
-        $bloco = '#master-painel .mp-contribua[data-mp-contribua][hidden]';
+        $bloco = '#master-painel [data-fin] > .fin-painel[data-fin-painel="pag"] > .mp-contribua[data-mp-contribua]';
         self::assertSelectorCount(1, $bloco . ' > .ct-pedidos[data-pedidos-espaco]');
         self::assertSelectorTextContains($bloco . ' > .ct-pedidos > .ct-pedidos-cabeca > b', 'Pedidos de espaço · só Master');
         self::assertSelectorTextContains($bloco . ' > .ct-pedidos > .ct-pedidos-cabeca > .ct-pedidos-resumo', '0 pendente(s) · 0 liberado(s)');

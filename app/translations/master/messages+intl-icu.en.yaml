@@ -486,7 +486,7 @@ master:
             contas: Accounts and firms
             oab: Users and OABs
             planos: Plans and storage
-            custos: Costs and infrastructure
+            custos: Financial
             desemp: Performance
             audit: Security and audit
             config: Global settings
@@ -498,6 +498,7 @@ master:
         vazia:
             aviso: DATA NOT COLLECTED YET · INTEGRATION NOT AVAILABLE YET
             custos:
+                titulo: Costs and infrastructure
                 texto: Shows how much it costs to keep BlueJus running and the impact of each account, separating measured, vendor-imported, and estimated costs. Without a financial integration, values can be entered manually, with the source identified.
                 armazenamento: Storage
                 banco: Database
@@ -1731,6 +1732,88 @@ master:
                 medido: Measured
                 importado: Imported from the vendor
                 estimado: Estimated
+    # Financial (Farlei's request of 12/01, M1 and M10; design 05 VS 03.11.26 of 12/01, finVals): sub-tabs and Overview and projection.
+    financeiro:
+        aba:
+            visao: Overview and projection
+            custos: Costs and infrastructure
+            camp: Campaigns
+            pag: Payments and shortcuts
+        projecao:
+            titulo: 12-month profitability projection
+            sub: Simulation based on the assumptions below. Change the numbers and see the effect month by month. Not actual data.
+            restaurar: Restore assumptions
+        premissa:
+            novas:
+                rotulo: New accounts per month
+                dica: firms that join
+            conv:
+                rotulo: New accounts that subscribe to storage (%)
+                dica: the others stay on the free plan
+            ticket:
+                rotulo: Average subscription value (R$)
+                dica: per subscriber, per month
+            churn:
+                rotulo: Monthly cancellation (%)
+                dica: subscribers who leave each month
+            fixo:
+                rotulo: Fixed monthly cost (R$)
+                dica: server, services and staff
+            porConta:
+                rotulo: Cost per active account (R$)
+                dica: storage, e-mail and support
+        tabela:
+            mes: MONTH
+            contas: ACCOUNTS
+            receita_e_custo: REVENUE AND COST
+            receita: REVENUE
+            custo: COST
+            resultado: RESULT
+        legenda:
+            receita: Revenue
+            custo: Cost.
+            texto: 'Monthly revenue: storage subscribers times the average value. Subscribers grow with the new accounts that subscribe and drop with the monthly cancellation. Monthly cost: fixed cost plus the cost per account.'
+        atalho:
+            integracao:
+                titulo: Bank integration
+                texto: Receiving account, Pix and card billing and automatic payment notices.
+                botao: Open the integration
+            planos:
+                titulo: Plans and storage
+                texto: Storage package prices, alert ranges and each account's limit.
+                botao: Go to plans
+            recompensas:
+                titulo: Rewards
+                texto: Rules and statement of referral rewards.
+                botao: Go to rewards
+            indicacoes:
+                titulo: BlueJus referrals
+                texto: Who referred, who joined and the balance generated.
+                botao: Go to referrals
+            comercial:
+                titulo: Sales and e-mails
+                texto: E-mail campaigns and sales automations.
+                botao: Go to sales
+        js:
+            moeda: 'R$ {valor}'
+            kpi:
+                receita: RECURRING REVENUE TODAY
+                receita_desc: storage subscriptions and agreements
+                custo: COST OF THE MONTH
+                custo_desc: posted in Costs and infrastructure
+                resultado: RESULT OF THE MONTH
+                da_receita: '{n}% of revenue'
+                sem_receita: no revenue this month
+                contas: ACTIVE ACCOUNTS
+                custo_por_conta: '{valor} cost per account'
+            res:
+                receita: REVENUE IN 12 MONTHS
+                custo: COST IN 12 MONTHS
+                resultado: RESULT IN 12 MONTHS
+                equilibrio: BREAK-EVEN POINT
+                mes: 'month {n}'
+                nao_alcancado: not reached in 12 months
+            erro_carregar: Could not load the financial figures. Reload the page.
     blog:
         js:
             secao: Blog articles

@@ -6,8 +6,10 @@ namespace App\Tests\Tenant\Functional;
 
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
+use App\Entity\Permission\Permission;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
+use App\Entity\Tenant\TenantRolePermission;
 use App\Tenant\Controller\ContaDoEscritorioController;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Twig\TenantContextExtension;
@@ -76,6 +78,33 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         self::assertSame('equipe', trim($convites->filter('.mu-item-dir')->text()));
         self::assertSame('USUÁRIO PRIMÁRIO', trim($menu->filter('.mu-selos > .mu-selo-papel')->text()));
         self::assertCount(0, $menu->filter('.mu-grupo-master'));
+    }
+
+    #[TestDox('M7.1: quem convida sem ser primário segue achando os convites da equipe no menu do usuário')]
+    public function testConvitesParaQuemTemAPermissaoDeConvidar(): void
+    {
+        $this->darPermissao($this->perfilSecundario, 'admin.users.invite');
+        $this->em->flush();
+
+        $menu = $this->menuDe($this->secundario);
+
+        self::assertCount(1, $menu->filter('.mu-grupo > a[data-mu-convites][href="/escritorio/convites"]'));
+    }
+
+    #[TestDox('M7.1: "Convidar Amigos" é o último item do ADMIN, abre a indicação e "Convidar Usuários" saiu do menu lateral')]
+    public function testConvidarAmigosNoFimDoAdmin(): void
+    {
+        $this->logarComTenant($this->client, $this->titular, $this->tenant);
+        $crawler = $this->client->request('GET', '/perfil');
+        self::assertResponseIsSuccessful();
+
+        $ultimo = $crawler->filter('.pje-menu-list > li.pje-menu-item')->last();
+        $link   = $ultimo->filter('a.pje-menu-link[data-ind-abrir][data-menu-convidar-amigos]');
+        self::assertCount(1, $link);
+        self::assertSame('Convidar Amigos', trim($link->text()));
+        self::assertCount(1, $link->filter('i.bi-person-hearts'));
+        self::assertCount(0, $crawler->filter('.pje-menu-list a[href="/invite"]'));
+        self::assertStringNotContainsString('Convidar Usuários', $crawler->filter('.pje-menu-list')->text());
     }
 
     #[TestDox('Master: selo MASTER e seção com 8 itens; 6 levam ao painel, a Central de vagas e a Campanha por e-mail ao Trabalho Externo')]
@@ -249,6 +278,23 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         $this->em->persist($user);
 
         return $user;
+    }
+
+    private function darPermissao(TenantRole $perfil, string $codigo): void
+    {
+        $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => $codigo]);
+        if ($permissao === null) {
+            $permissao = new Permission();
+            $permissao->setCode($codigo);
+            $permissao->setDescription($codigo);
+            $permissao->setGroup(explode('.', $codigo)[0]);
+            $this->em->persist($permissao);
+        }
+        $vinculo = new TenantRolePermission();
+        $vinculo->setTenantRole($perfil);
+        $vinculo->setPermission($permissao);
+        $this->em->persist($vinculo);
+        $perfil->getTenantRolePermissions()->add($vinculo);
     }
 
     private function vincular(User $user, Tenant $tenant, TenantRole $perfil): void

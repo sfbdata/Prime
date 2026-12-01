@@ -103,8 +103,9 @@ final class CampanhaTelaTest extends JusPrimeWebTestCase
         self::assertSelectorNotExists('[data-cp-painel]', 'nem para o Master: ele usa o painel do Master');
 
         $this->abrir($this->master, '/master');
-        self::assertSelectorCount(1, '.mp-secao-externa[data-sec-externa="com"] > section#campanha.cp-painel[data-cp-painel]');
-        self::assertSelectorCount(1, '.mp-secao-externa[data-sec-externa="com"] > section#campanha:last-child', 'depois do Comercial');
+        // Desde 01/12 (pedido do Farlei, M10): sub-aba "Campanhas" do Financeiro, não mais no fim do Comercial.
+        self::assertSelectorCount(1, '.mp-secao-externa[data-sec-externa="custos"] > [data-fin] > .fin-painel[data-fin-painel="camp"] > section#campanha.cp-painel[data-cp-painel]');
+        self::assertSelectorNotExists('.mp-secao-externa[data-sec-externa="com"] section#campanha');
         self::assertSelectorTextContains('section#campanha > .cp-painel-topo > .cp-painel-titulo', 'Modo campanha: BlueJus Black');
         self::assertSelectorTextContains('#campanha .cp-painel-estado', 'No ar');
         self::assertSelectorExists('#campanha button[role="switch"][data-cp-ligar]');
