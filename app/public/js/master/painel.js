@@ -60,10 +60,11 @@
   if (EXTERNAS.com) SECS.push(['com', T('master.js.secao.com'), 'bi-megaphone']);
   if (EXTERNAS.ind) SECS.push(['ind', T('master.js.secao.ind'), 'bi-share']);
   if (EXTERNAS.recomp) SECS.push(['recomp', T('master.js.secao.recomp'), 'bi-gift']);
+  if (EXTERNAS.te) SECS.push(['te', T('master.js.secao.te'), 'bi-briefcase']);
   if (EXTERNAS.notif) SECS.push(['notif', T('master.js.secao.notif'), 'bi-bell']);
   // Artigos dos blogs (spec painel-artigos-blogs, seção 2.1; sem desenho, D1): o bloco é do blog-artigos.js. Antes da
   // Revisão de OAB, que continua a última.
-  SECS.push(['blog', T('master.blog.js.secao'), 'bi-journal-richtext']);
+  SECS.push(['blog', T('master.blog.js.secao'), 'bi-journal-text']); // ícone do SECS do desenho 05 VS 03.11.26
   // Revisão de OAB (desenho 05 VS 31.10.26, SECS): a última seção; o bloco é do revisao-oab.js, também embutido em Usuários e OABs.
   SECS.push(['roab', T('master.js.secao.roab'), 'bi-patch-check']);
   const VAZIAS = {
@@ -207,8 +208,9 @@
       + '<div class="mp-mapa-corpo"><div class="mp-uf-tab" id="mp-uf-tab"></div><iframe class="mp-mapa-iframe" id="mp-mapa-iframe" title=""></iframe></div>'
       + '<div class="mp-escala"><span>' + T('master.js.mapa.escala_menos') + '</span>' + ['#eef2f5', '#cfe3f1', '#4f8fbd', '#0a4f7a'].map(c => '<i style="--cor:' + c + '"></i>').join('')
       + '<span>' + T('master.js.mapa.escala_mais') + '</span><span class="mp-espaco"></span><span>' + T('master.js.mapa.malha') + '</span></div></div>'
-      + '<div id="mp-metas"></div>'
-      + '<div class="mp-card mp-idades" id="mp-idades"></div>';
+      // Ordem do desenho 05 VS 03.11.26 (L118, L156, L161): Mapa, Faixa etária, Metas de divulgação.
+      + '<div class="mp-card mp-idades" id="mp-idades"></div>'
+      + '<div id="mp-metas"></div>';
     renderKpis(); renderGrafico(); renderMapa(); renderIdades(); renderMetas();
   }
 
@@ -1211,10 +1213,23 @@
     + '<button type="button" class="mp-convenio-link" data-ir="contas">' + T('master.js.planos.convenio_por_estado') + ' <i class="bi bi-arrow-right"></i></button>'
     + '<button type="button" class="mp-convenio-link" data-convenios-abrir>' + T('master.js.planos.convenios_link') + ' <i class="bi bi-arrow-right"></i></button></div>';
 
+  // Faixa de 4 números do Convênio (desenho 05 VS 03.11.26, L255 e `plResumo` L1307): contas no convênio, assinaturas de
+  // espaço (contas fora do Free), a receita mensal delas (preço do plano de cada uma) e as Free com 90% ou mais do espaço.
+  function resumoDosPlanos(ativas) {
+    const preco = Object.fromEntries(D.planos.planos.map(p => [p.codigo, p.precoCentavos || 0]));
+    const pagantes = ativas.filter(c => c.espaco.planoCodigo && c.espaco.planoCodigo !== 'free');
+    const receita = pagantes.reduce((t, c) => t + (preco[c.espaco.planoCodigo] || 0), 0);
+    const perto = ativas.filter(c => c.espaco.planoCodigo === 'free' && c.espaco.percentual !== null && c.espaco.percentual >= 90).length;
+    return '<div class="mp-planos-resumo">' + [
+      ['contas', num(ativas.length)], ['assinaturas', num(pagantes.length)], ['receita', reais(receita)], ['free_90', num(perto)],
+    ].map(([k, v]) => '<div><span>' + T('master.js.planos.resumo.' + k) + '</span><b>' + esc(v) + '</b><span>' + T('master.js.planos.resumo.' + k + '_desc') + '</span></div>').join('') + '</div>';
+  }
+
   function montarPlanos() {
     const ativas = D.contas.contas.filter(c => c.situacao !== QUARENTENA), convenio = convenioAtivo();
     elSecao.innerHTML = '<div id="mp-planos-aviso"></div>' + chaveDoConvenio(convenio)
       + (convenio ? '<div class="mp-convenio-faixa"><img src="' + esc(URLS.logoOab) + '" alt="OAB"><div><b>' + T('master.js.planos.faixa_titulo') + '</b><span>' + T('master.js.planos.faixa_texto') + '</span></div></div>' : '')
+      + (convenio ? resumoDosPlanos(ativas) : '')
       + '<div class="mp-planos-rotulo">' + T('master.js.planos.rotulo') + '</div><div class="mp-planos">' + D.planos.planos.map(p => {
       const acima = ativas.filter(c => c.espaco.planoCodigo === p.codigo && pertoDaFranquia(c)).length;
       return '<div class="mp-card mp-plano" style="--cor:' + (COR_PLANO[p.codigo] || '#4a6373') + '"><div class="mp-plano-topo"><b>' + esc(nomeDoPlano(p)) + '</b>'

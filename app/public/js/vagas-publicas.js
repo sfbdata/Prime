@@ -1,7 +1,8 @@
 /*
- * Página pública de vagas (desenho `Vagas Publicas.dc.html`): troca entre "Procuro vaga" e "Quero
- * contratar", perguntas frequentes e a inscrição em "Receba vagas da sua área por e-mail".
- * Os textos e as mensagens de erro são os do desenho; quem valida de verdade é o servidor.
+ * Página pública de vagas (desenho `Vagas Publicas - VS 22.10.26.dc.html`): troca entre "Procuro
+ * vaga" e "Quero contratar", perguntas frequentes e a inscrição em "Receba vagas da sua área por
+ * e-mail". Os textos e as mensagens de erro são os do desenho, vindos do catálogo
+ * (`trabalho_externo.vagas_publicas.js.*`, pelo BJ_T); quem valida de verdade é o servidor.
  */
 (function () {
     'use strict';
@@ -11,7 +12,13 @@
         return;
     }
 
+    var T = function (chave, params) { return window.BJ_T.t('trabalho_externo.vagas_publicas.js.' + chave, params); };
+
     /* ------------------------------------------------ Procuro vaga | Quero contratar (`publicos`) */
+    // O desenho também abre em "Quero contratar" com `#p=esc` no endereço (além do `?p=esc` do servidor).
+    if (/(^#|&)p=esc(&|$)/.test(location.hash)) {
+        pagina.setAttribute('data-publico', 'esc');
+    }
     pagina.querySelectorAll('.vp-publicos [data-publico]').forEach(function (b) {
         b.addEventListener('click', function () { pagina.setAttribute('data-publico', b.getAttribute('data-publico')); });
     });
@@ -108,8 +115,10 @@
     });
 
     function textoDoAviso(email, uf) {
-        var alvo = areas.length ? 'de ' + areas.slice(0, 3).join(', ') + (uf ? ' em ' + uf : '') : (uf ? 'em ' + uf : 'nova');
-        return 'Enviaremos para ' + email + ' quando surgir vaga ' + alvo + '. Para se candidatar, crie sua conta.';
+        var alvo = areas.length
+            ? T('alvo_areas', { areas: areas.slice(0, 3).join(', ') }) + (uf ? ' ' + T('alvo_uf', { uf: uf }) : '')
+            : (uf ? T('alvo_uf', { uf: uf }) : T('alvo_nova'));
+        return T('aviso', { email: email, alvo: alvo });
     }
 
     var botao = document.getElementById('vpInscrever');
@@ -118,11 +127,11 @@
         var uf = document.getElementById('vpUf').value;
         var lgpd = document.getElementById('vpLgpd').checked;
         if (!/^\S+@\S+\.\S+$/.test(email)) {
-            mostrarErro('Informe um e-mail válido.');
+            mostrarErro(T('email_invalido'));
             return;
         }
         if (!lgpd) {
-            mostrarErro('Marque a autorização para receber os e-mails.');
+            mostrarErro(T('marque_lgpd'));
             return;
         }
         botao.disabled = true;
@@ -136,7 +145,7 @@
         }).then(function (r) {
             botao.disabled = false;
             if (!r.ok) {
-                mostrarErro(r.mensagem || 'Não foi possível concluir agora. Tente de novo.');
+                mostrarErro(r.mensagem || T('falha'));
                 return;
             }
             document.getElementById('vpLeadTxt').textContent = textoDoAviso(email, uf);
@@ -144,7 +153,7 @@
             caixa.querySelector('.vp-lead-ok').hidden = false;
         }, function () {
             botao.disabled = false;
-            mostrarErro('Não foi possível concluir agora. Tente de novo.');
+            mostrarErro(T('falha'));
         });
     });
 })();

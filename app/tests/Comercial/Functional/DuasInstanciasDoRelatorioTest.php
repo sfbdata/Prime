@@ -68,12 +68,13 @@ final class DuasInstanciasDoRelatorioTest extends KernelTestCase
         self::assertCount(1, $this->doc->filter(self::IND . ' > section.mc-rl[data-mc-relatorio="ind"]'));
     }
 
-    #[TestDox('Na seção Indicações o Relatório vem logo depois da Central; na Comercial, depois das Automações, das Datas comemorativas e do <link> dele')]
+    #[TestDox('Nas duas seções o Relatório vem logo depois da Central (na Comercial, depois do <link> dele) e, na Comercial, antes dos KPIs, das Automações e das Datas comemorativas (desenho 05 VS 03.11.26, L505-511)')]
     public function testPosicao(): void
     {
         self::assertCount(1, $this->doc->filter(self::IND . ' > section.mc-cp[data-mc-campanha] + section.mc-rl[data-mc-relatorio="ind"]'));
-        // F4: as Datas comemorativas ficam entre as Automações e o Relatório (dc 05 VS 21.10.26 L334).
-        self::assertCount(1, $this->doc->filter(self::COM . ' > section[aria-labelledby="mc-auto-titulo"] + section[data-mc-datas] + link + section.mc-rl[data-mc-relatorio="com"]'));
+        self::assertCount(1, $this->doc->filter(self::COM . ' > section.mc-cp[data-mc-campanha] + link + section.mc-rl[data-mc-relatorio="com"]'));
+        // F4: as Datas comemorativas seguem logo depois das Automações, agora depois do Relatório.
+        self::assertCount(1, $this->doc->filter(self::COM . ' > section.mc-rl[data-mc-relatorio="com"] ~ section[aria-labelledby="mc-auto-titulo"] + section[data-mc-datas]'));
     }
 
     #[TestDox('As duas instâncias têm as mesmas rotas e o mesmo arranjo (abas, barra, visualizador e menu)')]

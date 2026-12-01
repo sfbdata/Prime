@@ -14,6 +14,8 @@ use App\Indicacao\Exception\IndicacaoRecusada;
 use App\Indicacao\Service\AvisoDeDisparoAlto;
 use App\Indicacao\Service\ConviteDeIndicacaoPorEmail;
 use App\Indicacao\Service\RegistroDeIndicacao;
+use App\Indicacao\Service\TextoDoConvite;
+use App\Master\Repository\ConfiguracaoGlobalRepository;
 use App\Indicacao\UseCase\IndicarPorEmailUseCase;
 use App\Tests\Indicacao\Support\CenarioDeIndicacao;
 use App\Tests\Indicacao\Support\Pessoas;
@@ -31,6 +33,7 @@ use Twig\Loader\FilesystemLoader;
 #[CoversClass(IndicarPorEmailUseCase::class)]
 #[CoversClass(RegistroDeIndicacao::class)]
 #[CoversClass(AvisoDeDisparoAlto::class)]
+#[CoversClass(TextoDoConvite::class)]
 final class IndicarPorEmailUseCaseTest extends TestCase
 {
     use CenarioDeIndicacao;
@@ -38,6 +41,7 @@ final class IndicarPorEmailUseCaseTest extends TestCase
     /** @var list<MensagemDeEmail> */
     private array $enviadas = [];
     private string $situacaoDoEnvio = ResultadoDoEnvio::ENFILEIRADO;
+    private ?string $textoDoMaster = null;
 
     protected function setUp(): void
     {
@@ -59,7 +63,11 @@ final class IndicarPorEmailUseCaseTest extends TestCase
         CatalogoPtBr::registrarEm($tradutor);
         $twig->addExtension(new TranslationExtension($tradutor));
 
-        return new IndicarPorEmailUseCase($this->registro(), $this->indicacoes, new ConviteDeIndicacaoPorEmail($this->codigo(), $twig), $carteiro, $this->relogio);
+        $configuracoes = $this->createStub(ConfiguracaoGlobalRepository::class);
+        $configuracoes->method('textoDoConvite')->willReturnCallback(fn (): ?string => $this->textoDoMaster);
+        $texto = new TextoDoConvite($configuracoes, $tradutor);
+
+        return new IndicarPorEmailUseCase($this->registro(), $this->indicacoes, new ConviteDeIndicacaoPorEmail($this->codigo(), $twig, $texto), $carteiro, $this->relogio);
     }
 
     private function recusa(callable $acao): string
@@ -103,6 +111,31 @@ final class IndicarPorEmailUseCaseTest extends TestCase
         self::assertStringContainsString('https://bluejus.test/i/ABCD2345', $email->corpoHtml);
         self::assertStringContainsString('Olá!', $email->corpoHtml);
         self::assertStringNotContainsString('Uso o BlueJus no meu escritório', $email->corpoHtml, 'o texto livre da caixa não vai no e-mail');
+    }
+
+    #[TestDox('corpo padrão do catálogo: o nome de quem indica em negrito e os dois parágrafos')]
+    public function testCorpoPadrao(): void
+    {
+        $this->useCase()->executar(new IndicarPorEmailInput('bia@exemplo.com'), Pessoas::usuario(7, 'Ana Souza Lima'), null);
+
+        $corpo = $this->enviadas[0]->corpoHtml;
+        self::assertStringContainsString('<b>Ana Souza Lima</b> indicou o BlueJus para você. O BlueJus reúne prazos', $corpo);
+        self::assertStringContainsString('>Crie a sua conta pelo convite. Você abre o seu próprio escritório no BlueJus.</p>', $corpo);
+    }
+
+    #[TestDox('texto trocado pelo Master: vale no corpo, escapado, com o nome no lugar de {nome}; botão e link continuam')]
+    public function testCorpoDoMaster(): void
+    {
+        $this->textoDoMaster = "Oi! {nome} quer você no BlueJus <script>x</script>.\nSegunda linha.\n\nÚltimo parágrafo.";
+
+        $this->useCase()->executar(new IndicarPorEmailInput('bia@exemplo.com'), Pessoas::usuario(7, 'Ana <Lima>'), null);
+
+        $corpo = $this->enviadas[0]->corpoHtml;
+        self::assertStringContainsString('>Oi! <b>Ana &lt;Lima&gt;</b> quer você no BlueJus &lt;script&gt;x&lt;/script&gt;.<br>Segunda linha.</p>', $corpo);
+        self::assertStringContainsString('>Último parágrafo.</p>', $corpo);
+        self::assertStringNotContainsString('indicou o BlueJus para você. O BlueJus', $corpo);
+        self::assertStringContainsString('https://bluejus.test/i/ABCD2345', $corpo);
+        self::assertStringContainsString('Criar minha conta', $corpo);
     }
 
     #[TestDox('o nome digitado do convidado não entra no corpo do e-mail (sem texto livre), só na indicação')]

@@ -8,6 +8,46 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.14.0] - 2026-12-01
+
+### Adicionado
+
+- Indicação: tela "Convidar Amigos" (/indicacao/amigos), aberta pelo item "Convidar Amigos" do menu lateral, com avisos, contadores (enviados, aceitos, aguardando, expirados ou cancelados), novo convite por e-mail, cópia do link de convite e a lista "Convites enviados" com filtro por situação, Reenviar (até 3 vezes), Cancelar e Limpar (um, selecionados ou concluídos).
+- Indicação: o convite por e-mail vale 7 dias a partir do último envio. "Aceito" é quando o amigo cria a conta com aquele e-mail dentro da validade e confirma o e-mail.
+- Indicação: o mesmo e-mail não recebe outro convite enquanto houver um em aberto ou aceito (vale também para a janela "Indicar o BlueJus").
+- Banco: 4 colunas novas em indicacao (reenvios, ultimo_envio_em, cancelada_em, limpa_em), migration Version20261201120000.
+- Indicação: o corpo do e-mail de convite "Convidar Amigos" pode ser trocado pelo Master no painel (Indicações do BlueJus), com "Salvar texto" e "Voltar ao padrão". {nome} vira o nome de quem convida; o botão "Criar minha conta" e o link continuam automáticos. Quem convida segue sem texto livre.
+- Indicação: o texto fica em configuracao_global (chave indicacao.textoDoConvite), sem migration; a troca entra na Trilha de Auditoria. Limite de 1500 caracteres.
+- Aba Documentos da pasta: painel de visualização ao lado da lista de arquivos (desenho 02 - EXPEDIENTES VS 31.10.26). Mostra o conteúdo do arquivo selecionado pelo VisualizadorDocumento, com nome, tipo, tamanho e data, botão de tela cheia e fechar; liga e desliga pelo Visualizar, pelo menu de contexto e por Alt+P; nasce ligado (preferência `pex:previa`) e nunca fica junto do painel de detalhes. Até 900px vira uma folha presa ao rodapé.
+- Sedes do escritório: o campo de busca do mapa acha o lugar pelo nome (loja, escritório, fórum), além do CEP e do endereço. Com vários resultados, aparece uma lista para escolher (setas, Enter e Esc funcionam); com um só, o marcador vai direto. A busca prefere o que está perto da área aberta no mapa, sem esconder o resto.
+- A busca usa o Nominatim do OpenStreetMap, gratuito e sem chave, dentro da política de uso: no máximo um pedido por segundo (fila única em `js/sedes-busca-lugar.js`, também para o caminho do CEP), sem busca enquanto se digita e sem repetir o mesmo pedido. A máscara do CEP só vale quando o campo tem apenas números.
+- Painel do Master: a seção "Custos e infraestrutura" vira "Financeiro", com sub-abas Visão e projeção, Custos e infraestrutura, Campanhas e Pagamentos e atalhos (desenho 05 VS 03.11.26, pedido de 01/12, M10).
+- Visão e projeção: cartões de receita recorrente, custo do mês, resultado e contas ativas (do mesmo JSON de `master_dados_custos`) e projeção de rentabilidade em 12 meses com 6 premissas editáveis, calculada no navegador e sem gravar.
+- O modo campanha saiu do fim de "Comercial e e-mails" para a sub-aba Campanhas; o pagamento por cartão, os pedidos de espaço e a integração bancária saíram de "Planos e armazenamento" para a sub-aba Pagamentos e atalhos, com atalhos para Planos, Recompensas, Indicações e Comercial.
+- Os links "Analisar pedidos" (aviso de espaço) e "Configurações no painel do Master" (página Contribua) abrem direto em Financeiro > Pagamentos e atalhos (`&fin=pag`).
+- Painel do Master, Financeiro: nova sub-aba "Tela Contribuição" com um interruptor por bloco da página Contribua (campanha, convênio, perguntas, quem somos, espaço, Indique e ganhe, sugestões, apoio e suporte), pela rota `master_recurso_alternar` (pedido de 01/12, M1).
+- Catálogo de recursos: 8 chaves novas `ctb-*` no grupo "Tela Contribuição" (também aparecem na aba Telas e recursos). Nascem ligadas, sem migration.
+- Página Contribua: bloco desligado some para o usuário e o Master o vê marcado em vermelho (`bj-recurso-off`). A chave "Só Master" do Indique e ganhe saiu da página e vive só no painel do Master.
+- O link "Configurar campanha (Master)" da janela da campanha abre o painel do Master em Financeiro > Campanhas (antes levava a uma âncora da página Contribua que não existe mais).
+
+### Alterado
+
+- Escritório: a tela Colaboradores (/tenant/{id}/users) segue o desenho 20 (VS 30.11.26): título, botões "Configurar Jornada" e "Convidar colaborador", nota, contadores (ativos, desligados, em home office, sem ponto eletrônico), busca por nome, e-mail ou código, filtro por perfil e linhas com iniciais, perfil e quantidade de acessos específicos.
+- Escritório: nova seção "Desligados" no fim da lista, com quem saiu da equipe (código e perfil que tinha e data da saída). Quem voltou ao escritório não aparece ali.
+- Escritório: a linha inteira leva à edição do colaborador. A ordenação pelos títulos das colunas continua. A lista item a item dos acessos específicos fica na aba "Acessos" da edição; o botão "Voltar" saiu.
+- Menu lateral: o item "Convidar Usuários" no começo do ADMIN deu lugar a "Convidar Amigos", último item do ADMIN, que abre a janela de indicação do BlueJus (o amigo abre conta própria, separada do escritório).
+- Menu do usuário: "Convites do escritório" passa a aparecer também para quem tem a permissão de convidar usuários, não só para o titular e o Master. É o caminho dos convites da equipe.
+- Painel do Master, ajustes ao desenho 05 VS 03.11.26 (pedido de 01/12, M10.3): faixa de 4 números no Convênio de "Planos e armazenamento" (contas no convênio, assinaturas de espaço, receita mensal de espaço, Free acima de 90%).
+- Visão geral na ordem do desenho (Mapa, Faixa etária, Metas de divulgação); "Comercial e e-mails" com o Relatório de campanhas logo depois da Central de envios.
+- Rótulos do desenho: "Avançar de fase ao atingir a meta", botão "Backup" em Desempenho e ícone do Blog `bi-journal-text`.
+- Painel do Master: nova seção "Trabalho Externo" (`#sec=te`, depois de "Recompensas") com as configurações globais da Central: visibilidade da aba (e motivo da suspensão), disponibilidade da Central e "aceitar só rascunhos", permissões da Equipe do Master, privacidade para contas externas e, com a aba de vagas ativa, alertas de vagas, mensagens motivacionais, tempo padrão, divulgação máxima e candidatos enviados, com o link "Ver exemplo de mensagem", que abre o exemplo na tela do módulo (pedido de 01/12, M1.2).
+- Cada mudança grava na hora, pelo mesmo endpoint `trabalho_externo_configuracao` (só Master), e o estado é lido das rotas JSON do módulo. Sem tabela nem migration.
+- Tela do Trabalho Externo: o menu do Master perdeu as configurações (modais "Equipe e privacidade" e "Ofertas, avisos e mensagens", visibilidade, Central e alertas de vagas). Ficam "Campanha por e-mail" e "Copiar link da aba", e um link "Configurações no painel do Master" leva à nova seção. O JS e o CSS que ficaram sem uso saíram.
+
+### Corrigido
+
+- Painel do Master, seção "Custos e infraestrutura": voltou a carregar. Desde a primeira sincronização dos vínculos de convênio (25/11), a conta sem vínculo chega ao painel com o convênio vazio, e a apuração da receita recusava esse vazio com erro 500 (`ApuracaoDeCustos::convenioEmCentavos`), deixando o Mês e as tabelas em branco com o aviso "Não foi possível carregar os custos". Agora a conta sem convênio entra na receita só com o preço do plano.
+
 ## [3.13.0] - 2026-11-27
 
 ### Alterado
@@ -2670,7 +2710,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.13.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.14.0...HEAD
+[3.14.0]: https://github.com/sfbdata/Prime/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/sfbdata/Prime/compare/v3.12.0...v3.13.0
 [3.12.0]: https://github.com/sfbdata/Prime/compare/v3.11.0...v3.12.0
 [3.11.0]: https://github.com/sfbdata/Prime/compare/v3.10.0...v3.11.0

@@ -686,8 +686,14 @@
             "tenant/_home_office_tab.html.twig",
             "tenant/ponto_edit.html.twig"
         ],
-        "js": [],
+        "js": [
+            "sedes-busca-lugar.js"
+        ],
         "permitidos": [
+            "ArrowDown",
+            "ArrowUp",
+            "Enter",
+            "Escape",
             "· BlueJus",
             "(hm)"
         ]
@@ -1012,10 +1018,11 @@
             "trabalho_externo/sem_acesso.html.twig",
             "trabalho_externo/vagas_publicas.html.twig"
         ],
-        "js": [],
+        "js": ["vagas-publicas.js"],
         "permitidos": [
             "BlueJus",
             "te-body",
+            "Content-Type",
             "App\\\\Auth\\\\UseCase\\\\CriarConviteEscritorioUseCase::RECUSA_EMAIL_A_CONFIRMAR"
         ]
     },

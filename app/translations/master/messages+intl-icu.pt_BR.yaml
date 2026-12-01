@@ -249,6 +249,15 @@ master:
         token_invalido: Token CSRF inválido. Recarregue a página.
         informe_pausa: Informe se os convites ficam pausados ou liberados.
         informe_inteiros: Informe os limites em números inteiros.
+        # O texto fixo do e-mail de convite (decisão do Samuel, 01/12/2026): quem convida não escreve texto livre.
+        texto:
+            titulo: TEXTO DO E-MAIL DE CONVITE
+            dica: '{nome} vira o nome de quem convida, em negrito. Deixe uma linha em branco entre os parágrafos. O botão "Criar minha conta" e o link do convite entram sozinhos depois do texto.'
+            salvar: Salvar texto
+            padrao: Voltar ao padrão
+            informe: Informe o texto do convite.
+            # {limite} é o número já como texto (sem o ponto do milhar).
+            longo_demais: 'O texto do convite passa de {limite} caracteres.'
         quem:
             titulo: Quem indica
             busca: Nome ou escritório
@@ -525,6 +534,7 @@ master:
             audit: Segurança e auditoria
             config: Configurações globais
             com: Comercial e e-mails
+            te: Trabalho Externo
             ind: Indicações do BlueJus
             recomp: Recompensas
             notif: Central de Notificações
@@ -921,6 +931,15 @@ master:
             rotulo: PLANOS DE ESPAÇO
             faixa_titulo: Convênio OAB · BlueJus gratuito para advogados
             faixa_texto: Todos os recursos do sistema ficam liberados em todas as contas, sem limite de usuários. A cobrança existe só para quem quiser mais espaço de armazenamento, em assinatura mensal no cartão de crédito, que pode ser cancelada a qualquer momento.
+            resumo:
+                contas: CONTAS NO CONVÊNIO
+                contas_desc: todos os recursos liberados
+                assinaturas: ASSINATURAS DE ESPAÇO
+                assinaturas_desc: pagamento mensal no cartão
+                receita: RECEITA MENSAL DE ESPAÇO
+                receita_desc: assinaturas ativas
+                free_90: FREE ACIMA DE 90%
+                free_90_desc: candidatas a ampliar espaço
             # Chave geral do Convênio OAB (M2.1): só do Master, em lilás; o atalho abre o painel por estado na seção Contas.
             convenio_chave: Convênio OAB
             convenio_ligado: ligado em todo o sistema
@@ -1135,7 +1154,7 @@ master:
             ultima: 'última: {ultima} · próxima: {proxima}'
             nunca: ainda não executada
             agora: Atualizar agora
-            fase: Avançar de fase ao bater a meta
+            fase: Avançar de fase ao atingir a meta
             manual: mercado fixado manualmente · voltar a automático
             fase1: Fase 1
             fase2: Fase 2
@@ -1202,6 +1221,10 @@ master:
             erro_carregar: Não foi possível carregar as indicações. Recarregue a página.
             quem_pagina: 'Página {pagina} de {total}'
             erro_salvar: Não foi possível salvar.
+            texto_padrao: Texto padrão
+            texto_personalizado: Texto trocado no painel
+            texto_salvo: Texto do convite salvo.
+            texto_contagem: '{n} de {limite} caracteres'
         # Seção Recompensas (public/js/master/recompensas.js).
         recompensas:
             ativo: Programa ativo
@@ -1465,6 +1488,23 @@ master:
             ultima: 'Última alteração em {data}'
             erro_carregar: Não foi possível carregar as configurações. Recarregue a página.
             erro_salvar: Não foi possível salvar.
+            entrada:
+                links_titulo: 'Links do rodapé da tela de entrada'
+                links_ajuda: 'Os links que aparecem no rodapé da tela de login. Cada botão grava na hora.'
+                abrir_tela: 'Abrir a tela de entrada'
+                endereco: 'Endereço de {rotulo}'
+                salvar: 'Salvar'
+                abrir: 'Abrir'
+                restaurar: 'Restaurar'
+                ocultar: 'Ocultar do rodapé'
+                mostrar: 'Mostrar no rodapé'
+                oculto: 'Oculto no rodapé'
+                vazio: 'Sem endereço: não aparece no rodapé'
+                salvo: 'Salvo'
+                endereco_invalido: 'Informe um endereço começando com https://'
+                erro: 'Não foi possível salvar.'
+                dest_titulo: 'Quem recebe as mensagens de suporte'
+                dest_ajuda: 'Quem recebe as mensagens do botão Falar com o suporte da tela de entrada.'
             grupo:
                 identidade: Identidade
                 contas: Contas novas
@@ -1632,7 +1672,7 @@ master:
         sem_erros: Nenhum erro no período.
         limpar: Limpar registros
         abrir_incidente: Abrir incidente
-        btn_backup: Registrar backup
+        btn_backup: Backup
         btn_teste: Registrar teste
         campo_titulo: Título
         campo_categoria: Categoria
@@ -1920,6 +1960,82 @@ master:
                 motivo: Desligado em Financeiro, Tela Contribuição
                 erro: Não foi possível concluir. Tente de novo.
             erro_carregar: Não foi possível carregar os números do financeiro. Recarregue a página.
+    # Trabalho Externo no painel do Master (pedido do dono de 01/12, M1.2): as chaves globais que ficavam no menu da tela do módulo.
+    te:
+        visibilidade:
+            titulo: Visibilidade da aba
+            sub: Quem enxerga a aba Trabalho Externo no sistema.
+        central:
+            titulo: Central de Solicitações
+            sub: Se a Central recebe novas solicitações agora.
+        equipe:
+            titulo: Equipe do Master (secundários)
+            sub: O que os colaboradores da sua conta podem fazer na aba.
+        privacidade:
+            titulo: Privacidade para contas externas
+            sub: O que solicitantes e convidados enxergam.
+        vagas:
+            titulo: Vagas e currículos
+            sub: Ofertas, avisos e mensagens das vagas.
+        js:
+            erro_carregar: Não foi possível carregar as configurações do Trabalho Externo. Recarregue a página.
+            erro_vagas: 'Não foi possível carregar as opções de vagas e currículos. Recarregue a página.'
+            erro_gravar: Não foi possível salvar. Tente de novo.
+            salvo: Alteração salva.
+            vis:
+                todos: Visível para todos
+                interno: Somente Master e equipe
+                oculta: Suspensa e oculta para todos
+            motivo_rotulo: ABA SUSPENSA, MOTIVO EXIBIDO AOS USUÁRIOS
+            motivo_dica: Opcional
+            disp:
+                'on': Disponível
+                rest: Disponível com restrições
+                'off': Temporariamente suspensa
+            bloquear: Com a central suspensa, aceitar só rascunhos de novas solicitações
+            equipe:
+                dica: O que os colaboradores da sua conta podem fazer nesta aba.
+                ver: Ver as demandas
+                chat: Responder no chat
+                proposta: Elaborar e enviar propostas
+                convidar: Convidar e revogar profissionais
+                situacao: Alterar a situação das demandas
+                talentos: Publicar vagas e analisar currículos
+            priv:
+                nomeResp:
+                    rotulo: Mostrar aos externos o nome de quem atende
+                    dica: 'Desligado: aparece "Central BlueJus".'
+                contatoConv:
+                    rotulo: Mostrar ao convidado o contato do solicitante
+                    dica: 'Desligado: o convidado fala só pelo chat.'
+                sempre: 'Sempre protegido: notas internas, convites, permissões e dados de outras contas nunca aparecem para solicitantes ou convidados.'
+            min: '{n} min'
+            horas: '{n} horas'
+            vagas:
+                exemplo: Ver exemplo de mensagem
+                sino_ligado: 'Alertas de vagas ativados: os usuários voltam a receber o sininho e o aviso de vaga nova.'
+                sino_desligado: 'Alertas de vagas desativados: ninguém recebe o sininho nem o aviso de vaga nova até você ativar de novo.'
+                aviso: Configuração interna. Os usuários não veem o tempo da oferta nem estas regras; a vaga simplesmente deixa de aparecer quando o tempo acaba ou é preenchida.
+                dur:
+                    titulo: Tempo padrão de disponibilidade das vagas
+                    dica: Vale para as vagas que você aprovar ou publicar. Pode ser alterado em cada vaga pelo botão Ajustar.
+                    sem: Sem tempo (vaga comum)
+                max:
+                    titulo: Divulgação máxima para vagas de escritórios
+                    dica: Limita o período que o escritório pode escolher. Pedidos acima do limite são ajustados na aprovação.
+                    sem: Sem limite
+                    dias: '{n} dias'
+                envio:
+                    titulo: Candidatos enviados ao escritório
+                    dica: 'O escritório não vê todos os inscritos: você seleciona e envia os melhores. Padrão mínimo por vaga:'
+                    um: '{n} candidato'
+                    varios: '{n} candidatos'
+                sino:
+                    rotulo: Sininho de vaga nova
+                    dica: Os usuários podem ligar o aviso e recebem uma notificação quando uma vaga for publicada. Desligado, ninguém recebe o sininho nem o aviso de vaga nova.
+                motiv:
+                    rotulo: Mensagens motivacionais
+                    dica: Quando alguém perde uma vaga disputada, aparece uma mensagem animada incentivando a continuar tentando.
     # Artigos dos blogs (spec painel-artigos-blogs, P2): o rótulo da seção no painel, entregue ao painel.js por catalogo_js.
     blog:
         js:

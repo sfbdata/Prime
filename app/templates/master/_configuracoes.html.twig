@@ -16,5 +16,54 @@
         <button type="button" class="mcg-salvar" data-mcg-salvar disabled><i class="bi bi-check2" aria-hidden="true"></i> <span data-mcg-t="salvar"></span></button>
     </div>
     <div class="mcg-grade" data-mcg-grade aria-busy="true"></div>
+    {# Tela de entrada (pedido do dono de 01/12, M1.2c): os links do rodapé e quem recebe o suporte, que o Master editava
+       na própria tela de login (botão direito no link e o ⋮ do chat). Cada botão grava na hora, nas rotas de sempre
+       (SuporteEntradaController, só Master, CSRF `entrada_ajuste`); por isso ficam fora do Salvar da barra. #}
+    {% if entrada is defined and entrada %}
+    {% set te = 'master.js.config.entrada.' %}
+    <div class="mcg-grade mcg-grade-entrada" data-mcg-entrada
+         data-token="{{ csrf_token('entrada_ajuste') }}"
+         data-url-destinatario="{{ path('auth_suporte_destinatario') }}"
+         data-t-ocultar="{{ (te ~ 'ocultar')|trans }}" data-t-mostrar="{{ (te ~ 'mostrar')|trans }}"
+         data-t-oculto="{{ (te ~ 'oculto')|trans }}" data-t-vazio="{{ (te ~ 'vazio')|trans }}"
+         data-t-salvo="{{ (te ~ 'salvo')|trans }}" data-t-invalido="{{ (te ~ 'endereco_invalido')|trans }}"
+         data-t-erro="{{ (te ~ 'erro')|trans }}">
+        <section class="mcg-grupo" data-mcg-links>
+            <div class="mcg-grupo-titulo">{{ (te ~ 'links_titulo')|trans }}</div>
+            <div class="mcg-campos">
+                <span class="mcg-ajuda">{{ (te ~ 'links_ajuda')|trans }} <a class="mcg-link-tela" href="{{ path('app_login') }}" target="_blank" rel="noopener">{{ (te ~ 'abrir_tela')|trans }}</a></span>
+                {% for l in entrada.links %}
+                    <form class="mcg-link" data-mcg-link="{{ l.chave }}" data-url="{{ path('auth_entrada_link_salvar', {chave: l.chave}) }}" data-oculto="{{ l.oculto ? '1' : '0' }}" novalidate>
+                        <label class="mcg-campo">
+                            <span><i class="bi {{ l.icone ?: 'bi-link-45deg' }}" aria-hidden="true"></i> {{ l.rotulo }}</span>
+                            <input class="mcg-entrada" name="url" value="{{ l.url }}" placeholder="https://" autocomplete="off" aria-label="{{ (te ~ 'endereco')|trans({rotulo: l.rotulo}) }}">
+                        </label>
+                        <div class="mcg-link-botoes">
+                            <button type="submit" class="mcg-salvar">{{ (te ~ 'salvar')|trans }}</button>
+                            <button type="button" class="mcg-btn" data-lk="abrir">{{ (te ~ 'abrir')|trans }}</button>
+                            <button type="button" class="mcg-btn" data-lk="restaurar">{{ (te ~ 'restaurar')|trans }}</button>
+                            <button type="button" class="mcg-btn" data-lk="ocultar">{{ (te ~ (l.oculto ? 'mostrar' : 'ocultar'))|trans }}</button>
+                            <span class="mcg-link-estado" data-lk-estado role="status">{{ l.oculto ? (te ~ 'oculto')|trans : (l.url == '' ? (te ~ 'vazio')|trans : '') }}</span>
+                        </div>
+                        <div class="mcg-link-erro" data-lk-erro role="alert" hidden></div>
+                    </form>
+                {% endfor %}
+            </div>
+        </section>
+        <section class="mcg-grupo" data-mcg-destinatario>
+            <div class="mcg-grupo-titulo">{{ (te ~ 'dest_titulo')|trans }}</div>
+            <div class="mcg-campos">
+                <span class="mcg-ajuda">{{ (te ~ 'dest_ajuda')|trans }}</span>
+                <div class="mcg-dest-lista">
+                    {% for d in entrada.destinatarios %}
+                        <button type="button" class="mcg-dest{{ d.escolhido ? ' is-on' : '' }}" data-user-id="{{ d.id }}" aria-pressed="{{ d.escolhido ? 'true' : 'false' }}"><i class="bi {{ d.escolhido ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i><span class="mcg-dest-nome">{{ d.nome }}</span><span class="mcg-dest-cargo">{{ d.cargo }}</span></button>
+                    {% endfor %}
+                </div>
+                <span class="mcg-ajuda" data-mcg-dest-texto role="status">{{ entrada.textoDestinatario }}</span>
+            </div>
+        </section>
+    </div>
+    {% endif %}
 </div>
 <script src="{{ asset('js/master/configuracoes.js') }}"></script>
+{% if entrada is defined and entrada %}<script src="{{ asset('js/master/configuracoes-entrada.js') }}"></script>{% endif %}

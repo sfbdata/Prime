@@ -129,7 +129,10 @@ final class VagasPublicasController extends AbstractController
         ]);
         // O link carrega um token: não vai para o Referer de quem clicar para fora.
         $resposta->headers->set('Referrer-Policy', 'no-referrer');
-        $resposta->headers->set('X-Robots-Tag', 'noindex');
+        // A página geral entra no buscador (desenho VS 22.10.26); o link com token fica fora dele.
+        if ($token !== null) {
+            $resposta->headers->set('X-Robots-Tag', 'noindex');
+        }
 
         return $resposta;
     }

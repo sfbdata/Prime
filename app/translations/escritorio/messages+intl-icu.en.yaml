@@ -229,7 +229,7 @@ escritorio:
         nome: Location Name
         nome_exemplo: 'E.g.: Downtown Office'
         localizacao: Location on the Map
-        cep_ou_endereco: CEP or address
+        lugar_cep_ou_endereco: Place name, CEP or address
         buscar: Search
         preencher_manualmente: Fill in manually
         logradouro: Street
@@ -251,6 +251,12 @@ escritorio:
         excluir_dica: Delete location
         vazio_titulo: No location registered
         vazio_sub: Create the first location using the form beside.
+        # Busca do lugar pelo nome (js/sedes-busca-lugar.js e o script do mapa); chaves do JS: só {n}.
+        js:
+            lista: '{n} places found'
+            escolha: 'We found {n} places. Choose the right one in the list below.'
+            digite: Type a place name, a CEP or an address to search.
+            nada_encontrado: No place found. Try another name or click the pencil to enter city and state.
     flash:
         email_em_uso: This e-mail is already in use. Enter another e-mail for the administrator.
         email_cadastrado: This e-mail is already registered. Enter another e-mail for the administrator.

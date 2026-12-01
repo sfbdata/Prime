@@ -250,7 +250,7 @@ escritorio:
         nome: Nome da Sede
         nome_exemplo: 'Ex: Escritório Centro'
         localizacao: Localização no Mapa
-        cep_ou_endereco: CEP ou endereço
+        lugar_cep_ou_endereco: Nome do lugar, CEP ou endereço
         buscar: Buscar
         preencher_manualmente: Preencher manualmente
         logradouro: Logradouro
@@ -274,6 +274,12 @@ escritorio:
         excluir_dica: Excluir sede
         vazio_titulo: Nenhuma sede cadastrada
         vazio_sub: Crie a primeira sede usando o formulário ao lado.
+        # Busca do lugar pelo nome (js/sedes-busca-lugar.js e o script do mapa); chaves do JS: só {n}.
+        js:
+            lista: '{n} lugares encontrados'
+            escolha: 'Encontramos {n} lugares. Escolha o certo na lista abaixo.'
+            digite: Digite o nome do lugar, um CEP ou um endereço para buscar.
+            nada_encontrado: Nenhum lugar encontrado. Tente outro nome ou clique no lápis para informar cidade e UF.
     flash:
         email_em_uso: Este e-mail já está em uso. Informe outro e-mail para o administrador.
         email_cadastrado: Este e-mail já está cadastrado. Informe outro e-mail para o administrador.

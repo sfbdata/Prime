@@ -77,6 +77,31 @@ final class VagasPublicasTest extends JusPrimeWebTestCase
         self::assertSame('/login', $crawler->filter('.vp-entrar')->attr('href'));
     }
 
+    #[TestDox('desenho VS 22.10.26: a página geral entra no buscador com título, descrição e og do desenho; o link com token fica fora (meta e cabeçalho)')]
+    public function testPaginaGeralNoBuscadorELinkFora(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/vagas-juridicas');
+        self::assertResponseIsSuccessful();
+        // O cabeçalho X-Robots-Tag da página geral não se prova aqui: com debug ligado (teste e dev) o
+        // Symfony põe noindex em toda resposta (framework.disallow_search_engine_index); em produção, não.
+        $crawler = $client->getCrawler();
+        self::assertSame('index, follow', $crawler->filter('head > meta[name="robots"]')->attr('content'));
+        self::assertSame('Vagas para advogados e área jurídica | BlueJus', $crawler->filter('head > title')->text());
+        self::assertSame('Vagas e trabalhos jurídicos para advogados, correspondentes e estagiários. Cadastre seu e-mail, receba novas oportunidades da sua área e candidate-se pelo BlueJus.', $crawler->filter('head > meta[name="description"]')->attr('content'));
+        self::assertSame('Vagas para advogados e área jurídica | BlueJus', $crawler->filter('head > meta[property="og:title"]')->attr('content'));
+        self::assertSame('Receba oportunidades jurídicas da sua área e candidate-se pelo BlueJus.', $crawler->filter('head > meta[property="og:description"]')->attr('content'));
+        self::assertSame('website', $crawler->filter('head > meta[property="og:type"]')->attr('content'));
+        self::assertStringEndsWith('.png', (string) $crawler->filter('head > meta[property="og:image"]')->attr('content'), 'WhatsApp e redes não mostram SVG');
+        $catalogo = json_decode($crawler->filter('script[data-bj-t]')->text(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('Informe um e-mail válido.', $catalogo['trabalho_externo.vagas_publicas.js.email_invalido'], 'os textos do vagas-publicas.js vêm do catálogo');
+
+        $client->request('GET', '/vagas-juridicas/' . str_repeat('x', 43));
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex', $client->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertSame('noindex, follow', $client->getCrawler()->filter('head > meta[name="robots"]')->attr('content'));
+    }
+
     #[TestDox('inscrição nos alertas: pede consentimento e e-mail válido; repetir atualiza sem duplicar; sem CSRF é 403')]
     public function testInscricaoNosAlertas(): void
     {
