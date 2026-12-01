@@ -41,7 +41,10 @@ final class TrilhaDoPontoEventosTest extends JusPrimeWebTestCase
         $this->client->disableReboot();
         $this->instalarCsrfPrevisivel();
         $this->escritorio = $this->escritorio('Escritório Trilha');
-        $this->dia        = new \DateTimeImmutable('first day of this month');
+        // Mês anterior, nunca o atual: o teste usa até 2 dias depois deste (+2 days), e a justificativa com
+        // data futura é recusada. Com 'first day of this month', nos dias 1 e 2 do mês o +2 caía no futuro
+        // e o "lançar já abonada" não gravava nada.
+        $this->dia        = new \DateTimeImmutable('first day of last month');
     }
 
     #[TestDox('A batida entra na trilha: "batida_registrada" com o colaborador como autor e o tipo no detalhe')]
