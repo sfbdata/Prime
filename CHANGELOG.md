@@ -8,6 +8,20 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.19.0] - 2026-12-01
+
+### Adicionado
+
+- Recompensas, pagamento: ao dar baixa num pagamento, o indicador que tem e-mail recebe "Pagamento da sua recompensa BlueJus: R$ X". O e-mail sai depois de gravada a baixa; se falhar, a baixa continua valendo. Repetir a mesma baixa não manda o e-mail de novo.
+- Painel do Master, Recompensas, extrato: nova coluna "E-mail enviado" / "Sem e-mail" (em cinza quando o lançamento não gerou e-mail, inclusive os anteriores a esta versão).
+- Painel do Master, Recompensas: botões "Avisar saldo que aumentou" e "Avisar sem indicação no mês". O painel mostra quantas pessoas recebem, pede confirmação e manda pela fila de e-mails do Comercial (com a cota diária). Quem se descadastrou da lista de recompensas não recebe.
+- Painel do Master, Recompensas: o menu de cada indicador ganha "Enviar extrato por e-mail" (saldo e os 60 lançamentos mais recentes).
+- Banco: coluna `email_enviado_em` em `lancamento_de_recompensa` (migration `Version20261201210000`). Avisos em massa e extratos enviados ficam na auditoria da plataforma.
+
+### Corrigido
+
+- nginx de produção: `Permissions-Policy` passa de `camera=()` para `camera=(self)` nos dois blocos com TLS. Com `camera=()` o navegador recusava a câmera sem perguntar, e a selfie da assinatura da folha do Ponto (v3.18.0) e a leitura de QR Code da aba Validar da assinatura eletrônica não abriam a câmera em produção. Microfone segue bloqueado. Teste novo `CameraNoNginxDeProducaoArquiteturaTest` e runbook da selfie atualizado.
+
 ## [3.18.0] - 2026-12-01
 
 ### Adicionado
@@ -2802,7 +2816,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.18.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.19.0...HEAD
+[3.19.0]: https://github.com/sfbdata/Prime/compare/v3.18.0...v3.19.0
 [3.18.0]: https://github.com/sfbdata/Prime/compare/v3.17.0...v3.18.0
 [3.17.0]: https://github.com/sfbdata/Prime/compare/v3.16.0...v3.17.0
 [3.16.0]: https://github.com/sfbdata/Prime/compare/v3.15.0...v3.16.0
