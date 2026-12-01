@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Ponto\Functional;
 
+use App\AssinaturaEletronica\Service\CofreDaSelfie;
 use App\Controller\TenantController;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
@@ -13,6 +14,10 @@ use App\Ponto\DTO\AssinarFolhaInput;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
 use App\Ponto\Service\SeloDaFolha;
 use App\Ponto\Service\SeloDaFolhaHmac;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\CategoriaDeArquivo;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Ponto\Support\CenarioDaFolhaDoMesTrait;
 use App\Tests\Support\TextoDoCatalogo;
@@ -108,6 +113,45 @@ final class AceiteDaFolhaTelaTest extends JusPrimeWebTestCase
         self::assertSame(['Cancelar', 'Confirmar'], $janela->filter('.pe-janela-rodape > button')->each(static fn (Crawler $no): string => trim($no->text())));
         self::assertSame('submit', $janela->filter('.pe-janela-rodape > button.pe-janela-acao[data-janela-enviar]')->attr('type'));
         self::assertCount(2, $janela->filter('button[data-janela-fechar]'), 'o "x" e o "Cancelar" fecham');
+        self::assertCount(0, $janela->filter('[data-aceite-forte], input[name="selfie"], input[name="localizacao"]'), 'a assinatura com selfie nasce desligada no escritório (M16.1)');
+    }
+
+    #[TestDox('M16.1: com a assinatura com selfie ligada, a caixa "Assinatura reforçada" (L291 a L303) depois da ressalva: campos ocultos, moldura da câmera, os quatro botões e a linha da localização')]
+    public function testJanelaComSelfie(): void
+    {
+        $this->ligarSelfieNoEscritorio($this->escritorio, $this->maria);
+
+        $tela = $this->tela();
+        $forte = self::JANELA . ' > .pe-janela-corpo > label.pe-janela-rotulo + div.pe-ass-forte[data-aceite-forte]:last-child';
+        $linha = $forte . ' > .pe-ass-forte-linha';
+
+        self::assertCount(1, $tela->filter($forte));
+        self::assertSame(['', ''], [$tela->filter($forte . ' > input[type="hidden"][name="selfie"][data-aceite-selfie]')->attr('value'), $tela->filter($forte . ' > input[type="hidden"][name="localizacao"][data-aceite-localizacao]')->attr('value')]);
+        self::assertSame(
+            'Assinatura reforçada. O gestor pediu selfie e localização para confirmar que é você quem assina. Os dois ficam guardados junto com a assinatura.',
+            trim($tela->filter($forte . ' > .pe-ass-forte-aviso')->text()),
+        );
+        self::assertCount(1, $tela->filter($linha . ' > .pe-ass-forte-camera > video[data-aceite-video][hidden][autoplay][playsinline][muted]'));
+        self::assertCount(1, $tela->filter($linha . ' > .pe-ass-forte-camera > img[data-aceite-foto][hidden]'));
+        self::assertCount(1, $tela->filter($linha . ' > .pe-ass-forte-camera > i.bi.bi-person-bounding-box[data-aceite-sem-foto]:not([hidden])'), 'abre sem selfie');
+        self::assertSame(
+            [['Tirar a foto', true], ['Abrir a câmera', false], ['Tirar outra', true], ['Registrar localização', false]],
+            $tela->filter($linha . ' > .pe-ass-forte-acoes > button.pe-ass-forte-botao[type="button"]')->each(static fn (Crawler $no): array => [trim($no->text()), $no->attr('hidden') !== null]),
+        );
+        self::assertSame('Localização ainda não registrada.', trim($tela->filter($linha . ' > .pe-ass-forte-acoes > .pe-ass-forte-geo[data-aceite-geo-texto]')->text()));
+        self::assertCount(1, $tela->filter($forte . ' > .pe-ass-forte-msg[role="status"][data-aceite-msg][hidden]'));
+    }
+
+    #[TestDox('M16.1: a folha assinada com selfie e localização mostra "Assinada em 09/11/2026, com selfie e localização" (L145)')]
+    public function testSeloComSelfie(): void
+    {
+        $this->ligarSelfieNoEscritorio($this->escritorio, $this->maria);
+        $cofre = new CofreDaSelfie(str_repeat('ab', 32));
+        $this->assinarFolha(cofre: $cofre)->executar(new AssinarFolhaInput(2026, 10, 'concordo', '', null, null, self::selfieDaJanela(), self::localizacaoDaJanela()), $this->maria, $this->escritorio);
+        $chave = $this->em()->getConnection()->fetchOne('SELECT selfie_chave FROM ponto_folha_aceite WHERE tenant_id = ?', [$this->escritorio->getId()]);
+
+        $this->assertSelo($this->tela(), 'Assinada em 09/11/2026, com selfie e localização', 'pe-folha-aceite pe-folha-aceite--concordo');
+        static::getContainer()->get(ArmazenamentoDeArquivos::class)->excluir(new ChaveDeArquivo(EscopoDeArquivo::deTenant((int) $this->escritorio->getId()), CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, (string) $chave));
     }
 
     #[TestDox('Confirmar pela janela: volta na competência com "Folha assinada." no aviso flutuante e o selo verde "Assinada em 09/11/2026"; o botão some')]

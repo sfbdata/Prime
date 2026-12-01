@@ -35,7 +35,14 @@ final class FormatosEFrasesDoJsDoPontoTest extends TestCase
             "'Não foi possível ler as batidas guardadas:'", "'Não foi possível limpar as batidas guardadas:'",
             "'Não foi possível apagar da fila:'", "'Falha ao enviar as batidas guardadas:'",
         ],
-        'ponto-folha.js' => ["'Descreva a ressalva.'", "'Content-Disposition'"],
+        'ponto-folha.js' => [
+            "'Descreva a ressalva.'", "'Content-Disposition'",
+            // Assinatura reforçada da janela do aceite (M16.1): também documento legal, em português.
+            "'Para assinar, tire a selfie e registre a localização.'",
+            "'Não foi possível abrir a câmera. Libere o acesso à câmera no navegador ou use um aparelho com câmera.'",
+            "'Este aparelho não informa localização.'", "'Lendo a localização...'",
+            "'Não foi possível ler a localização. Libere o acesso à localização no navegador.'",
+        ],
         'ponto-paineis.js' => ["'Accept'"],
         'ponto-pendente.js' => ["'×'", "'Content-Type'"],
         'ponto-tela-cheia.js' => ["'Falha depois de fechar a tela cheia:'", "'Escape'", "'Tab'"],

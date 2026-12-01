@@ -14,6 +14,10 @@
  * - "Assinar folha" (P33, só na /ponto): abre a janela do aceite na moldura das janelas do Ponto (`window.PontoAbas`,
  *   js/ponto-abas.js: Esc, foco preso, linha de erro que some ao editar) em "Concordo" e com a ressalva vazia (L816).
  *   "Discordo" sem texto não envia: "Descreva a ressalva." na linha de erro (L809). O resto é o envio normal.
+ * - Assinatura reforçada (M16.1; desenho de 01/12, L291 a L303 e L850 a L860): quando a janela traz a caixa (a regra
+ *   pede selfie e localização), a câmera frontal (`facingMode: 'user'`, 640) num vídeo espelhado, a foto em JPEG .72 e
+ *   a localização com alta precisão (12 s) nos campos ocultos. Sem as duas: "Para assinar, tire a selfie e registre a
+ *   localização." (L840) e não envia. A câmera para ao tirar a foto, ao enviar e ao fechar a janela.
  *
  * O aviso flutuante é o da E8 (`window.PontoAvisoFlutuante`, js/ponto-aviso-flutuante.js, L266 e L468; decisão 15):
  * some em 3,4 s, um por vez, o mesmo da /ponto e da ficha (que carregam o arquivo). Tudo por delegação no
@@ -35,9 +39,21 @@
     const limite = function () { return BJ_T.t('ponto_folha.js.limite'); };
     // Fica em português: é do aceite da folha com ressalva, documento legal (sempre em pt_BR).
     const SEM_RESSALVA = 'Descreva a ressalva.';
+    // Assinatura reforçada (M16.1; desenho de 01/12, L840 e L856 a L860), também do aceite, em português.
+    const SEM_SELFIE = 'Para assinar, tire a selfie e registre a localização.';
+    const CAMERA_FALHOU = 'Não foi possível abrir a câmera. Libere o acesso à câmera no navegador ou use um aparelho com câmera.';
+    const SEM_GPS = 'Este aparelho não informa localização.';
+    const LENDO_GPS = 'Lendo a localização...';
+    const GPS_FALHOU = 'Não foi possível ler a localização. Libere o acesso à localização no navegador.';
+    // A foto da selfie: 320 px de largura em JPEG .72 (L857). O servidor recusa lado menor que 240 px
+    // (RegravacaoDaSelfie): numa câmera 16:9, a largura cresce só o bastante para a altura chegar a 240.
+    const SELFIE_LARGURA = 320;
+    const SELFIE_LADO_MINIMO = 240;
     const NOME_PADRAO = 'folha_ponto.pdf';
     const FOCAVEIS = 'button:not([disabled]), iframe, [href]';
 
+    // A câmera aberta da assinatura reforçada (o MediaStream), parada ao tirar a foto, ao fechar ou ao enviar a janela.
+    let camera = null;
     // A emissão em curso (o AbortController do pedido), do "Baixar PDF" ou do "Ver PDF": é a trava única dos dois.
     let emissao = null;
     // Janela "Ver PDF": o pedido em curso dela (fechar o cancela; resposta de outro pedido é descartada), quem a
@@ -277,6 +293,7 @@
         form.querySelector('[data-janela-enviar]').disabled = false;
         form.querySelector('[data-aceite-situacao]').value = 'concordo';
         form.querySelector('[data-aceite-ressalva]').value = '';
+        reiniciarForte(fundo);
         form.querySelector('[data-aceite-situacao]').focus();
     }
 
@@ -289,8 +306,138 @@
             ressalva.focus();
             return;
         }
+        const forte = form.querySelector('[data-aceite-forte]');
+        if (forte && (forte.querySelector('[data-aceite-selfie]').value === '' || forte.querySelector('[data-aceite-localizacao]').value === '')) {
+            evento.preventDefault();
+            window.PontoAbas.mostrarErro(fundo, SEM_SELFIE);
+            return;
+        }
+        pararCamera();
         form.querySelector('[data-janela-enviar]').disabled = true;
         fundo.dataset.ocupada = '1';
+    }
+
+    // ---- Assinatura reforçada: selfie e localização (M16.1, L291 a L303 e L850 a L860) ----
+
+    function partesDoForte(el) {
+        const forte = el.closest('[data-aceite-forte]') || el.querySelector('[data-aceite-forte]');
+        if (!forte) {
+            return null;
+        }
+        const peca = function (nome) { return forte.querySelector('[data-aceite-' + nome + ']'); };
+
+        return {
+            forte: forte, selfie: peca('selfie'), local: peca('localizacao'), video: peca('video'), foto: peca('foto'),
+            semFoto: peca('sem-foto'), tirar: peca('tirar'), abrir: peca('abrir'), outra: peca('outra'),
+            geoRotulo: peca('geo-rotulo'), geoTexto: peca('geo-texto'), msg: peca('msg'),
+        };
+    }
+
+    function mensagemDoForte(p, texto) {
+        p.msg.textContent = texto;
+        p.msg.hidden = texto === '';
+    }
+
+    // Os três estados da moldura (L295 a L299): sem selfie ("Abrir a câmera"), câmera aberta ("Tirar a foto") e com
+    // selfie ("Tirar outra").
+    function estadoDaCamera(p, estado) {
+        p.video.hidden = estado !== 'aberta';
+        p.tirar.hidden = estado !== 'aberta';
+        p.foto.hidden = estado !== 'com-selfie';
+        p.outra.hidden = estado !== 'com-selfie';
+        p.semFoto.hidden = estado !== 'sem-selfie';
+        p.abrir.hidden = estado !== 'sem-selfie';
+    }
+
+    function pararCamera() {
+        if (camera) {
+            camera.getTracks().forEach(function (trilha) { trilha.stop(); });
+            camera = null;
+        }
+    }
+
+    // A janela abre sem selfie e sem localização (`abrirAss`, L847), e a câmera para quando ela fecha.
+    function reiniciarForte(fundo) {
+        pararCamera();
+        const p = partesDoForte(fundo);
+        if (!p) {
+            return;
+        }
+        p.selfie.value = '';
+        p.local.value = '';
+        p.foto.removeAttribute('src');
+        p.video.srcObject = null;
+        estadoDaCamera(p, 'sem-selfie');
+        p.geoRotulo.textContent = 'Registrar localização';
+        p.geoTexto.textContent = 'Localização ainda não registrada.';
+        p.geoTexto.classList.remove('pe-ass-forte-geo--ok');
+        mensagemDoForte(p, '');
+        if (!fundo.dataset.vigiaCamera) {
+            fundo.dataset.vigiaCamera = '1';
+            new MutationObserver(function () { if (fundo.hidden) { pararCamera(); } }).observe(fundo, { attributes: true, attributeFilter: ['hidden'] });
+        }
+    }
+
+    function abrirCamera(botao) {
+        const p = partesDoForte(botao);
+        mensagemDoForte(p, '');
+        pararCamera();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            mensagemDoForte(p, CAMERA_FALHOU);
+            return;
+        }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640 }, audio: false }).then(function (fluxo) {
+            camera = fluxo;
+            p.selfie.value = '';
+            p.video.srcObject = fluxo;
+            estadoDaCamera(p, 'aberta');
+            p.video.play().catch(function () {});
+        }).catch(function () {
+            pararCamera();
+            estadoDaCamera(p, p.selfie.value ? 'com-selfie' : 'sem-selfie');
+            mensagemDoForte(p, CAMERA_FALHOU);
+        });
+    }
+
+    // A foto sai do vídeo sem o espelho (o espelho é só da tela, como no desenho), em JPEG .72.
+    function tirarFoto(botao) {
+        const p = partesDoForte(botao);
+        const v = p.video;
+        if (!v.videoWidth) {
+            return;
+        }
+        const largura = Math.max(SELFIE_LARGURA, Math.ceil(SELFIE_LADO_MINIMO * v.videoWidth / v.videoHeight));
+        const tela = document.createElement('canvas');
+        tela.width = largura;
+        tela.height = Math.round(largura * v.videoHeight / v.videoWidth);
+        tela.getContext('2d').drawImage(v, 0, 0, tela.width, tela.height);
+        const endereco = tela.toDataURL('image/jpeg', 0.72);
+        pararCamera();
+        v.srcObject = null;
+        p.selfie.value = endereco;
+        p.foto.src = endereco;
+        estadoDaCamera(p, 'com-selfie');
+        window.PontoAbas.mostrarErro(p.forte.closest('.pe-janela-fundo'), '');
+    }
+
+    function registrarLocalizacao(botao) {
+        const p = partesDoForte(botao);
+        if (!navigator.geolocation) {
+            mensagemDoForte(p, SEM_GPS);
+            return;
+        }
+        mensagemDoForte(p, LENDO_GPS);
+        navigator.geolocation.getCurrentPosition(function (posicao) {
+            const c = posicao.coords;
+            p.local.value = JSON.stringify({ latitude: c.latitude, longitude: c.longitude, precisao: c.accuracy, em: new Date().toISOString() });
+            p.geoTexto.textContent = 'Localização registrada: ' + c.latitude.toFixed(5) + ', ' + c.longitude.toFixed(5) + ' (precisão de ' + Math.round(c.accuracy) + ' m)';
+            p.geoTexto.classList.add('pe-ass-forte-geo--ok');
+            p.geoRotulo.textContent = 'Atualizar localização';
+            mensagemDoForte(p, '');
+            window.PontoAbas.mostrarErro(p.forte.closest('.pe-janela-fundo'), '');
+        }, function () {
+            mensagemDoForte(p, GPS_FALHOU);
+        }, { enableHighAccuracy: true, timeout: 12000 });
     }
 
     // ---- Delegação ----
@@ -302,6 +449,10 @@
         ['[data-folha-ver-baixar]', baixarDaJanela],
         ['[data-folha-baixar]', function (el) { window.location.href = el.dataset.folhaBaixar; }],
         ['[data-folha-assinar]', abrirAceite],
+        ['[data-aceite-abrir]', abrirCamera],
+        ['[data-aceite-outra]', abrirCamera],
+        ['[data-aceite-tirar]', tirarFoto],
+        ['[data-aceite-geo]', registrarLocalizacao],
     ];
 
     document.addEventListener('click', function (evento) {

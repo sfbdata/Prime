@@ -10,6 +10,13 @@
     js/ponto-folha.js; abrir, Esc, foco e fechar vêm do js/ponto-abas.js (a moldura da E3).
 
     Recebe `competenciaSelecionada` (AAAA-MM). Só entra na página quando o "Assinar folha" aparece.
+
+    M16.1 (spec ponto-folha-code128-e-selfie, §5; desenho de 01/12 `ponto-assinatura-01-12-26`, L291 a L303 e L850 a
+    L860): com `assinaturaComSelfie` (a regra de App\Ponto\Service\AssinaturaComSelfie para quem assina, hoje), a caixa
+    "Assinatura reforçada" com a moldura da câmera (150 x 112: o ícone sem selfie, o vídeo espelhado com a câmera aberta,
+    a foto tirada), os botões "Abrir a câmera" / "Tirar a foto" / "Tirar outra" e "Registrar localização" /
+    "Atualizar localização", a linha da localização e a das mensagens. A selfie (data URL) e a localização (JSON) vão nos
+    campos ocultos; sem os dois, "Para assinar, tire a selfie e registre a localização." (L840) e não envia.
 #}
 {% set partesDaCompetencia = competenciaSelecionada|split('-') %}
 <div class="pe-janela-fundo" id="ponto-janela-aceite" hidden>
@@ -34,6 +41,28 @@
             <label class="pe-janela-rotulo">Ressalva
                 <textarea name="ressalva" rows="3" maxlength="{{ constant('App\\Ponto\\Entity\\AceiteDaFolhaDoPonto::LIMITE_DA_RESSALVA') }}" class="pe-janela-campo" data-aceite-ressalva></textarea>
             </label>
+            {% if assinaturaComSelfie|default(false) %}
+                <div class="pe-ass-forte" data-aceite-forte>
+                    <input type="hidden" name="selfie" value="" data-aceite-selfie>
+                    <input type="hidden" name="localizacao" value="" data-aceite-localizacao>
+                    <div class="pe-ass-forte-aviso"><b><i class="bi bi-shield-check" aria-hidden="true"></i> Assinatura reforçada.</b> O gestor pediu selfie e localização para confirmar que é você quem assina. Os dois ficam guardados junto com a assinatura.</div>
+                    <div class="pe-ass-forte-linha">
+                        <div class="pe-ass-forte-camera">
+                            <video autoplay playsinline muted data-aceite-video hidden></video>
+                            <img alt="Selfie tirada" data-aceite-foto hidden>
+                            <i class="bi bi-person-bounding-box" aria-hidden="true" data-aceite-sem-foto></i>
+                        </div>
+                        <div class="pe-ass-forte-acoes">
+                            <button type="button" class="pe-ass-forte-botao pe-ass-forte-botao--cheio" data-aceite-tirar hidden><i class="bi bi-camera" aria-hidden="true"></i> Tirar a foto</button>
+                            <button type="button" class="pe-ass-forte-botao" data-aceite-abrir><i class="bi bi-camera" aria-hidden="true"></i> Abrir a câmera</button>
+                            <button type="button" class="pe-ass-forte-botao pe-ass-forte-botao--neutro" data-aceite-outra hidden><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Tirar outra</button>
+                            <button type="button" class="pe-ass-forte-botao" data-aceite-geo><i class="bi bi-geo-alt" aria-hidden="true"></i> <span data-aceite-geo-rotulo>Registrar localização</span></button>
+                            <div class="pe-ass-forte-geo" data-aceite-geo-texto>Localização ainda não registrada.</div>
+                        </div>
+                    </div>
+                    <div class="pe-ass-forte-msg" role="status" data-aceite-msg hidden></div>
+                </div>
+            {% endif %}
         </div>
 
         <div class="pe-janela-erro" data-janela-erro hidden></div>

@@ -12,6 +12,7 @@ use App\Ponto\Exception\ExclusaoDeJustificativaRecusadaException;
 use App\Ponto\Exception\CompetenciaDaFolhaInvalidaException;
 use App\Ponto\UseCase\ExcluirJustificativaEmAnaliseUseCase;
 use App\Ponto\Service\AnaliseDaPropriaJustificativa;
+use App\Ponto\Service\AssinaturaComSelfie;
 use App\Ponto\Service\BancoDeHorasPorLotes;
 use App\Ponto\UseCase\SubstituirAnexoDoLoteUseCase;
 use App\Ponto\Entity\ComprovanteDoPonto;
@@ -171,6 +172,7 @@ final class PontoController extends AbstractController
         private readonly TrabalhoExternoDaBatida $trabalhoExterno,
         private readonly PassagemPeloEscritorio $passagemPeloEscritorio,
         private readonly TranslatorInterface $tradutor,
+        private readonly AssinaturaComSelfie $assinaturaComSelfie,
     ) {}
 
     #[Route('/', name: 'ponto_index')]
@@ -351,6 +353,7 @@ final class PontoController extends AbstractController
             // E16 (P22; decisões 1, 4 e 16): o selo do aceite e o "Assinar folha". O mês corrente não tem aceite nem
             // pode ser assinado (mês aberto), então a folha dele nem é montada para isso.
             'aceiteDaFolha'            => $competenciaSelecionada < $competenciaAtual ? $estadoDoAceite->daCompetencia($tenant, $user, $anoSelecionado, $mesSelecionado) : null,
+            'assinaturaComSelfie'      => $this->assinaturaComSelfie->exige($user, $tenant, $agora),   // M16.1: a janela pede selfie e localização
         ] + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe));
     }
 

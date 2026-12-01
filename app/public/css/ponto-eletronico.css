@@ -1777,3 +1777,43 @@
 
 /* Lilás do Master (M5.2): só o interruptor global (do Master) ligado; o do escritório continua como está. */
 .pe-config-switch[data-config-global][aria-checked="true"] { background: var(--bj-master); }
+
+/* Janela "Assinar folha" com selfie e localização (M16.1; desenho de 01/12, `ponto-assinatura-01-12-26`, L291 a L303):
+   a caixa "Assinatura reforçada", a moldura da câmera de 150 x 112 (o vídeo espelhado, a foto tirada ou o ícone), os
+   botões e as linhas da localização e das mensagens. Medidas e cores do desenho. */
+.pe-ass-forte { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid #cfe2ee; border-radius: 4px; background: #eef6fb; }
+.pe-ass-forte-aviso { font-size: 13px; line-height: 1.45; color: #1f3644; }
+.pe-ass-forte-linha { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.pe-ass-forte-camera {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 150px;
+    height: 112px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #12242f;
+    color: #9fb0bb;
+}
+.pe-ass-forte-camera > .bi { font-size: 34px; }
+.pe-ass-forte-camera > video,
+.pe-ass-forte-camera > img { width: 100%; height: 100%; object-fit: cover; }
+.pe-ass-forte-camera > video { transform: scaleX(-1); }
+.pe-ass-forte-acoes { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 180px; }
+.pe-ass-forte-botao {
+    height: 36px;
+    border: 1px solid #0a6fa0;
+    border-radius: 4px;
+    background: #fff;
+    color: #0a6fa0;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.pe-ass-forte-botao--cheio { border: none; background: #0a6fa0; color: #fff; }
+.pe-ass-forte-botao--neutro { border-color: #c9d6df; color: #34505f; }
+.pe-ass-forte-geo { font-size: 12.5px; color: #5b7383; }
+.pe-ass-forte-geo--ok { color: #1e7b45; }
+.pe-ass-forte-msg { font-size: 12.5px; color: #8a5a12; }
