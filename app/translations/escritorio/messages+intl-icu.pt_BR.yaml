@@ -205,6 +205,41 @@ escritorio:
             titular: O primário titular (quem abriu a conta) não pode deixar de ser primário.
             ultimo_primario: Este é o último primário do escritório. Promova outro primário antes de removê-lo.
             troca_de_primario: 'A senha de um primário só pode ser trocada por um primário ou pelo Master; a do primário titular, só por ele mesmo ou pelo Master.'
+        # M8.2 etapa 2 (desenho 20): pele das abas de ponto (jornada, home office, batidas, justificativas, horas pagas).
+        ponto_jornada_so_pessoa: A jornada abaixo vale só para esta pessoa.
+        ponto_dias_horarios: DIAS E HORÁRIOS
+        ponto_remover_bloco: Remover bloco
+        ponto_total_antes: 'Total da jornada informada:'
+        ponto_total_de: de
+        ponto_total_depois: semanais.
+        ponto_historico: HISTÓRICO DA JORNADA
+        ponto_th_periodo: PERÍODO
+        ponto_th_carga: CARGA SEMANAL
+        ponto_th_blocos: BLOCOS
+        ponto_ho_habilitado: Home office habilitado
+        ponto_ho_dica: Nos dias liberados, o ponto é registrado sem exigência de localização. As batidas remotas ficam sinalizadas no espelho de ponto.
+        ponto_ho_dias: DIAS LIBERADOS
+        ponto_ho_vig_inicio: 'Vigência: início (opcional)'
+        ponto_ho_vig_fim: 'Vigência: fim (opcional)'
+        ponto_ho_vig_dica: 'Sem datas, vale por tempo indeterminado. A vigência limita só os dias da semana; as datas avulsas valem por si.'
+        ponto_batidas_secao: BATIDAS DE PONTO
+        ponto_batidas_secao_mes: 'BATIDAS DE PONTO · {competencia}'
+        ponto_just_secao: JUSTIFICATIVAS DE FALTA
+        ponto_just_justificar: Justificar falta
+        ponto_just_vazio: Nenhuma justificativa registrada para esta pessoa.
+        ponto_just_th_data: DATA
+        ponto_just_th_motivo: MOTIVO
+        ponto_just_th_situacao: SITUAÇÃO
+        ponto_just_detalhes: Atestado e análise
+        ponto_hp_secao: HORAS PAGAS
+        ponto_hp_lancar: Lançar horas pagas
+        ponto_hp_vazio: Nenhum lançamento de horas pagas para esta pessoa.
+        ponto_hp_nota: Horas pagas saem do banco de horas e ficam registradas na folha de ponto.
+        ponto_hp_th_competencia: COMPETÊNCIA
+        ponto_hp_th_horas: HORAS
+        ponto_hp_th_observacao: OBSERVAÇÃO
+        ponto_hp_th_lancado_por: LANÇADO POR
+        ponto_hp_th_quando: QUANDO
     # T4: tenant/sedes (o Twig; o <script> do mapa fica com o texto dele, §27). As siglas das UFs são dado.
     sedes:
         titulo: Sedes

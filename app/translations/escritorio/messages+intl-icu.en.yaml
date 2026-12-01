@@ -185,6 +185,41 @@ escritorio:
             titular: The primary owner (whoever opened the account) cannot stop being primary.
             ultimo_primario: This is the last primary user of the firm. Promote another primary user before removing this one.
             troca_de_primario: 'A primary user password can only be changed by a primary user or the Master; the primary owner password, only by themselves or the Master.'
+        # M8.2 step 2 (design 20): skin of the time clock tabs (schedule, remote work, punches, justifications, paid hours).
+        ponto_jornada_so_pessoa: The schedule below applies only to this person.
+        ponto_dias_horarios: DAYS AND TIMES
+        ponto_remover_bloco: Remove block
+        ponto_total_antes: 'Total of the schedule entered:'
+        ponto_total_de: of
+        ponto_total_depois: weekly.
+        ponto_historico: SCHEDULE HISTORY
+        ponto_th_periodo: PERIOD
+        ponto_th_carga: WEEKLY HOURS
+        ponto_th_blocos: BLOCKS
+        ponto_ho_habilitado: Remote work enabled
+        ponto_ho_dica: On the allowed days, punches are recorded without a location requirement. Remote punches are flagged on the timesheet.
+        ponto_ho_dias: ALLOWED DAYS
+        ponto_ho_vig_inicio: 'Valid from (optional)'
+        ponto_ho_vig_fim: 'Valid until (optional)'
+        ponto_ho_vig_dica: 'Without dates, it applies indefinitely. The validity limits only the weekdays; single dates apply on their own.'
+        ponto_batidas_secao: TIME CLOCK PUNCHES
+        ponto_batidas_secao_mes: 'TIME CLOCK PUNCHES · {competencia}'
+        ponto_just_secao: ABSENCE JUSTIFICATIONS
+        ponto_just_justificar: Justify absence
+        ponto_just_vazio: No justification recorded for this person.
+        ponto_just_th_data: DATE
+        ponto_just_th_motivo: REASON
+        ponto_just_th_situacao: STATUS
+        ponto_just_detalhes: Certificate and review
+        ponto_hp_secao: PAID HOURS
+        ponto_hp_lancar: Record paid hours
+        ponto_hp_vazio: No paid-hours entries for this person.
+        ponto_hp_nota: Paid hours come out of the hour bank and are recorded on the timesheet.
+        ponto_hp_th_competencia: PERIOD
+        ponto_hp_th_horas: HOURS
+        ponto_hp_th_observacao: NOTE
+        ponto_hp_th_lancado_por: RECORDED BY
+        ponto_hp_th_quando: WHEN
     sedes:
         titulo: Locations
         voltar: Back

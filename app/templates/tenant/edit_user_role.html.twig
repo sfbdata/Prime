@@ -14,6 +14,7 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="{{ asset('css/colaboradores.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/colaborador-ponto.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -263,7 +264,7 @@
             </section>
         </div>
 
-        {# Aba: Jornada Personalizada #}
+        {# Aba: Jornada Personalizada (pele do desenho 20 no parcial: .colab-card com .sc e .rod) #}
         <div class="tab-pane" id="tab-escala" role="tabpanel">
             {% include 'tenant/_jornada_colaborador_tab.html.twig' with {
                 tenantId: tenantId,
@@ -273,7 +274,7 @@
             } only %}
         </div>
 
-        {# Aba: Home Office #}
+        {# Aba: Home Office (pele do desenho 20 no parcial) #}
         <div class="tab-pane" id="tab-home-office" role="tabpanel">
             {% include 'tenant/_home_office_tab.html.twig' with {
                 tenantId: tenantId,
@@ -282,40 +283,54 @@
         </div>
 
         {# Aba: Batidas de Ponto. P43 (decisão B da E10): a própria batida só o primário ou o Master corrige
-           (incluir, ajustar, desconsiderar, restaurar); os botões da folha seguem a mesma decisão da análise. #}
+           (incluir, ajustar, desconsiderar, restaurar); os botões da folha seguem a mesma decisão da análise.
+           Desenho 20: a folha real (parcial compartilhado com a /ponto, que não muda) dentro do .sc, com o título .st2
+           "BATIDAS DE PONTO · MM/AAAA" e o rodapé .rod. O "Abrir no Ponto Eletrônico" do desenho fica fora: nenhuma
+           rota abre a folha DESTA pessoa no Ponto Eletrônico (a /ponto é a da própria pessoa). #}
         <div class="tab-pane" id="tab-ponto" role="tabpanel">
-            {% include 'ponto/_folha_table.html.twig' with {
-                titulo: 'escritorio.editar_usuario.batidas_titulo'|trans ~ (
-                    mesCompetenciaPonto and anoCompetenciaPonto
-                        ? ' - ' ~ ('%02d'|format(mesCompetenciaPonto)) ~ '/' ~ anoCompetenciaPonto
-                        : ''
-                ),
-                folhaRows: folhaRowsPonto,
-                competenciasPonto: competenciasPonto,
-                competenciaSelecionada: competenciaSelecionada,
-                competenciaFormAction: path('app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
-                competenciaFieldId: 'competencia-ponto-user',
-                exportarFolhaHabilitado: true,
-                exportarFolhaParametros: {userId: user.id},
-                mostrarBancoHoras: true,
-                editarBatidasHabilitado: podeAnalisarJustificativas,
-                avisoSemCorrecao: podeAnalisarJustificativas ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
-                editarBatidasRotaAdd: 'app_tenant_user_ponto_add',
-                editarBatidasRotaAjustar: 'app_tenant_user_ponto_ajustar',
-                editarBatidasRotaDesconsiderar: 'app_tenant_user_ponto_desconsiderar',
-                editarBatidasRotaRestaurar: 'app_tenant_user_ponto_restaurar',
-                editarBatidasParametros: {tenantId: tenantId, id: user.id},
-                desconsideradasPorDia: desconsideradasPorDia,
-                mostrarJustificativas: true,
-                diasComRegistroEmOutroEscritorio: dias_com_registro_em_outro_escritorio(user, tenantId, competenciaSelecionada),
-                jornadaInfo: jornadaInfo,
-                horasPagasMinutos: horasPagasMinutosPonto,
-                saldoMesMinutos: saldoMesMinutosPonto,
-                aceiteDaFolha: aceiteDaFolhaPonto
-            } only %}
+            <section class="colab-card">
+                <div class="sc">
+                    <div class="st2">{{ mesCompetenciaPonto and anoCompetenciaPonto
+                        ? 'escritorio.editar_usuario.ponto_batidas_secao_mes'|trans({competencia: ('%02d'|format(mesCompetenciaPonto)) ~ '/' ~ anoCompetenciaPonto})
+                        : 'escritorio.editar_usuario.ponto_batidas_secao'|trans }}</div>
+                    {% include 'ponto/_folha_table.html.twig' with {
+                        titulo: 'escritorio.editar_usuario.batidas_titulo'|trans ~ (
+                            mesCompetenciaPonto and anoCompetenciaPonto
+                                ? ' - ' ~ ('%02d'|format(mesCompetenciaPonto)) ~ '/' ~ anoCompetenciaPonto
+                                : ''
+                        ),
+                        folhaRows: folhaRowsPonto,
+                        competenciasPonto: competenciasPonto,
+                        competenciaSelecionada: competenciaSelecionada,
+                        competenciaFormAction: path('app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
+                        competenciaFieldId: 'competencia-ponto-user',
+                        exportarFolhaHabilitado: true,
+                        exportarFolhaParametros: {userId: user.id},
+                        mostrarBancoHoras: true,
+                        editarBatidasHabilitado: podeAnalisarJustificativas,
+                        avisoSemCorrecao: podeAnalisarJustificativas ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
+                        editarBatidasRotaAdd: 'app_tenant_user_ponto_add',
+                        editarBatidasRotaAjustar: 'app_tenant_user_ponto_ajustar',
+                        editarBatidasRotaDesconsiderar: 'app_tenant_user_ponto_desconsiderar',
+                        editarBatidasRotaRestaurar: 'app_tenant_user_ponto_restaurar',
+                        editarBatidasParametros: {tenantId: tenantId, id: user.id},
+                        desconsideradasPorDia: desconsideradasPorDia,
+                        mostrarJustificativas: true,
+                        diasComRegistroEmOutroEscritorio: dias_com_registro_em_outro_escritorio(user, tenantId, competenciaSelecionada),
+                        jornadaInfo: jornadaInfo,
+                        horasPagasMinutos: horasPagasMinutosPonto,
+                        saldoMesMinutos: saldoMesMinutosPonto,
+                        aceiteDaFolha: aceiteDaFolhaPonto
+                    } only %}
+                </div>
+                <div class="rod">
+                    <span class="rod-vao"></span>
+                    <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+                </div>
+            </section>
         </div>
 
-        {# Aba: Justificativas #}
+        {# Aba: Justificativas (pele do desenho 20 no parcial) #}
         <div class="tab-pane" id="tab-justificativas" role="tabpanel">
             {% include 'tenant/_justificativas_tab.html.twig' with {
                 justificativas: justificativas,
@@ -326,7 +341,7 @@
             } only %}
         </div>
 
-        {# Aba: Horas pagas #}
+        {# Aba: Horas pagas (pele do desenho 20 no parcial) #}
         <div class="tab-pane" id="tab-horas-pagas" role="tabpanel">
             {% include 'tenant/_horas_pagas_tab.html.twig' with {
                 lancamentosHorasPagas: lancamentosHorasPagas,

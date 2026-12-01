@@ -50,10 +50,11 @@ final class ChaveDoPontoNaTelaTest extends JusPrimeWebTestCase
 
         $ligada = $this->client->request('GET', $this->urlDaPagina($this->a));
         self::assertResponseIsSuccessful();
-        $interruptor = $ligada->filter('#tab-escala .form-switch > input#registraPontoChave');
+        // Desenho 20 (M8.2): a chave .sw, com o checkbox escondido atrás do trilho e o rótulo em negrito.
+        $interruptor = $ligada->filter('#tab-escala label.sw > input.sw-caixa#registraPontoChave');
         self::assertCount(1, $interruptor);
         self::assertNotNull($interruptor->attr('checked'), 'em A a chave está ligada');
-        self::assertSame('Registra ponto eletrônico', trim($ligada->filter('#tab-escala .form-switch > label')->text()));
+        self::assertSame('Registra ponto eletrônico', trim($ligada->filter('#tab-escala label.sw > input#registraPontoChave + span.t + span > b')->text()));
 
         $this->entrarComoAdminDe($this->b);
         $desligada = $this->client->request('GET', $this->urlDaPagina($this->b));

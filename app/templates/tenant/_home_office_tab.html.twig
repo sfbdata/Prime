@@ -1,78 +1,66 @@
-<div class="bjp-painel mb-3">
-    <div class="bjp-painel-cabeca d-flex justify-content-between align-items-center">
-        <h3 class="bjp-painel-titulo mb-0"><i class="bi bi-house-laptop me-2"></i>{{ 'escritorio.home_office.titulo'|trans }}</h3>
-        <div class="form-check form-switch mb-0">
-            <input class="form-check-input" type="checkbox" id="hoAtivo" checked>
-            <label class="form-check-label" for="hoAtivo">{{ 'escritorio.home_office.habilitado'|trans }}</label>
+{#
+    Aba "Home Office" da edição do colaborador, na pele do desenho 20 (pedido M8.2, etapa 2): chave .sw "Home office
+    habilitado", seção DIAS LIBERADOS com os dias .dias, vigência em .g2 e rodapé .rod. Só a pele: o JS grava o mesmo
+    de antes (dias 1 = segunda ... 7 = domingo). Ficam do sistema (o desenho não mostra): datas avulsas e "Remover
+    configuração".
+#}
+<section class="colab-card">
+    <div class="sc">
+        <label class="sw">
+            <input type="checkbox" class="sw-caixa" role="switch" id="hoAtivo" checked>
+            <span class="t"><i></i></span>
+            <span><b>{{ 'escritorio.editar_usuario.ponto_ho_habilitado'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.editar_usuario.ponto_ho_dica'|trans }}</span></span>
+        </label>
+
+        <div id="hoLoading" class="m pt-carregando">
+            <i class="bi bi-hourglass-split"></i>
+            <span>{{ 'escritorio.home_office.carregando'|trans }}</span>
+        </div>
+
+        <div id="hoForm" class="pt-form d-none">
+            <div class="st2">{{ 'escritorio.editar_usuario.ponto_ho_dias'|trans }}</div>
+            <div class="dias" id="hoDias" role="group" aria-label="{{ 'escritorio.home_office.dias_semana'|trans }}">
+                {% for valor, chave in {1: 'dia_seg', 2: 'dia_ter', 3: 'dia_qua', 4: 'dia_qui', 5: 'dia_sex', 6: 'dia_sab', 7: 'dia_dom'} %}
+                    <button type="button" class="dia-check-ho" value="{{ valor }}" id="hoDia{{ valor }}" aria-pressed="false">{{ ('escritorio.home_office.' ~ chave)|trans }}</button>
+                {% endfor %}
+            </div>
+            <div class="m nota">{{ 'escritorio.home_office.marque_todos'|trans }}</div>
+
+            <div class="g2">
+                <label class="f">{{ 'escritorio.editar_usuario.ponto_ho_vig_inicio'|trans }}
+                    <input type="date" id="hoVigInicio" class="in">
+                </label>
+                <label class="f">{{ 'escritorio.editar_usuario.ponto_ho_vig_fim'|trans }}
+                    <input type="date" id="hoVigFim" class="in">
+                    <small>{{ 'escritorio.editar_usuario.ponto_ho_vig_dica'|trans }}</small>
+                </label>
+            </div>
+
+            {# Campo e botão na mesma linha, como o "Conceder acesso a um item" do desenho. #}
+            <div class="pt-linha">
+                <label class="f">{{ 'escritorio.home_office.datas_avulsas'|trans }}
+                    <input type="date" id="hoDataAvulsa" class="in">
+                </label>
+                <button type="button" class="b" id="hoAddData">
+                    <i class="bi bi-plus-lg"></i>{{ 'escritorio.home_office.adicionar'|trans }}
+                </button>
+            </div>
+            <div id="hoDatasLista" class="pt-chips"></div>
+
+            <div id="hoErro" class="pt-erro d-none"></div>
         </div>
     </div>
-    <div class="bjp-painel-corpo">
-
-        <p class="text-muted small mb-3">
-            <i class="bi bi-info-circle me-1"></i>
-            {{ 'escritorio.home_office.explicacao_antes'|trans }} <strong>{{ 'escritorio.home_office.explicacao_destaque'|trans }}</strong>
-            {{ 'escritorio.home_office.explicacao_depois'|trans }}
-        </p>
-
-        <div id="hoLoading" class="text-center py-4">
-            <div class="spinner-border text-info" role="status"></div>
-            <p class="mt-2 text-muted">{{ 'escritorio.home_office.carregando'|trans }}</p>
-        </div>
-
-        <div id="hoForm" class="d-none">
-            <div class="mb-3">
-                <label class="form-label fw-semibold">{{ 'escritorio.home_office.dias_semana'|trans }}</label>
-                <div class="d-flex flex-wrap gap-2" id="hoDias">
-                    {% set nomesDias = {1: 'escritorio.home_office.dia_seg'|trans, 2: 'escritorio.home_office.dia_ter'|trans, 3: 'escritorio.home_office.dia_qua'|trans, 4: 'escritorio.home_office.dia_qui'|trans, 5: 'escritorio.home_office.dia_sex'|trans, 6: 'escritorio.home_office.dia_sab'|trans, 7: 'escritorio.home_office.dia_dom'|trans} %}
-                    {% for valor, nome in nomesDias %}
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input dia-check-ho" type="checkbox" value="{{ valor }}" id="hoDia{{ valor }}">
-                            <label class="form-check-label small" for="hoDia{{ valor }}">{{ nome }}</label>
-                        </div>
-                    {% endfor %}
-                </div>
-                <div class="form-text">{{ 'escritorio.home_office.marque_todos'|trans }}</div>
-            </div>
-
-            <div class="row g-3 mb-3">
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">{{ 'escritorio.home_office.vigencia_inicio'|trans }} <span class="text-muted fw-normal small">{{ 'escritorio.home_office.opcional'|trans }}</span></label>
-                    <input type="date" id="hoVigInicio" class="form-control">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold">{{ 'escritorio.home_office.vigencia_fim'|trans }} <span class="text-muted fw-normal small">{{ 'escritorio.home_office.opcional'|trans }}</span></label>
-                    <input type="date" id="hoVigFim" class="form-control">
-                </div>
-                <div class="form-text">
-                    {{ 'escritorio.home_office.vig_ajuda_antes'|trans }} <strong>{{ 'escritorio.home_office.vig_ajuda_destaque'|trans }}</strong>;
-                    {{ 'escritorio.home_office.vig_ajuda_depois'|trans }}
-                </div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label fw-semibold">{{ 'escritorio.home_office.datas_avulsas'|trans }}</label>
-                <div class="input-group">
-                    <input type="date" id="hoDataAvulsa" class="form-control">
-                    <button type="button" class="bjp-btn bjp-btn--secundario" id="hoAddData">
-                        <i class="bi bi-plus-lg"></i>{{ 'escritorio.home_office.adicionar'|trans }}
-                    </button>
-                </div>
-                <div id="hoDatasLista" class="d-flex flex-wrap gap-2 mt-2"></div>
-            </div>
-
-            <div id="hoErro" class="alert alert-danger d-none"></div>
-        </div>
-
-    </div>
-    <div class="bjp-painel-pe d-flex justify-content-between gap-2">
-        <button type="button" class="bjp-btn bjp-btn--destrutivo" id="hoBtnLimpar">
-            <i class="bi bi-trash"></i>{{ 'escritorio.home_office.remover_config'|trans }}
+    <div class="rod">
+        <button type="button" class="b pg" id="hoBtnLimpar">
+            <i class="bi bi-trash3"></i>{{ 'escritorio.home_office.remover_config'|trans }}
         </button>
-        <button type="button" class="bjp-btn bjp-btn--secundario" id="hoBtnSalvar">
-            <i class="bi bi-save"></i>{{ 'escritorio.home_office.salvar'|trans }}
+        <span class="rod-vao"></span>
+        <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+        <button type="button" class="b p" id="hoBtnSalvar">
+            <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}
         </button>
     </div>
-</div>
+</section>
 
 {{ catalogo_js('escritorio.home_office.js') }}
 {# O texto é lido depois do fetch, que pode voltar antes do bj-traducao.js do fim do base: ele vem aqui também (ignora a segunda carga). #}
@@ -89,30 +77,39 @@
         container.innerHTML = '';
         datasAvulsas.forEach((data, idx) => {
             const chip = document.createElement('span');
-            chip.className = 'badge text-bg-secondary d-inline-flex align-items-center gap-1';
+            chip.className = 'pt-chip';
             chip.textContent = data;
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'btn-close btn-close-white btn-sm';
             btn.setAttribute('aria-label', BJ_T.t('escritorio.home_office.js.remover'));
+            const x = document.createElement('i');
+            x.className = 'bi bi-x-lg';
+            btn.appendChild(x);
             btn.addEventListener('click', () => { datasAvulsas.splice(idx, 1); renderDatas(); });
             chip.appendChild(btn);
             container.appendChild(chip);
         });
     }
 
+    // Dias liberados: os botões .dias do desenho; aria-pressed="true" é o dia marcado e o value é o mesmo de antes.
     function setDias(dias) {
         const marcados = new Set((dias || []).map(Number));
         document.querySelectorAll('.dia-check-ho').forEach(cb => {
-            cb.checked = marcados.has(parseInt(cb.value, 10));
+            cb.setAttribute('aria-pressed', marcados.has(parseInt(cb.value, 10)) ? 'true' : 'false');
         });
     }
 
     function getDias() {
         const dias = [];
-        document.querySelectorAll('.dia-check-ho:checked').forEach(cb => dias.push(parseInt(cb.value, 10)));
+        document.querySelectorAll('.dia-check-ho[aria-pressed="true"]').forEach(cb => dias.push(parseInt(cb.value, 10)));
         return dias;
     }
+
+    document.querySelectorAll('.dia-check-ho').forEach(cb => {
+        cb.addEventListener('click', () => {
+            cb.setAttribute('aria-pressed', cb.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        });
+    });
 
     async function carregar() {
         document.getElementById('hoLoading').classList.remove('d-none');
@@ -133,8 +130,8 @@
             document.getElementById('hoForm').classList.remove('d-none');
         } catch (err) {
             document.getElementById('hoLoading').innerHTML =
-                '<p class="text-danger"></p>';
-            document.querySelector('#hoLoading p').textContent = BJ_T.t('escritorio.home_office.js.erro_carregar');
+                '<span class="pt-neg"></span>';
+            document.querySelector('#hoLoading span').textContent = BJ_T.t('escritorio.home_office.js.erro_carregar');
         }
     }
 
@@ -161,8 +158,10 @@
             ativo: document.getElementById('hoAtivo').checked,
         };
 
+        // O rótulo do Salvar volta como veio do Twig (ícone e texto do rodapé .rod do desenho).
+        const rotuloSalvar = this.innerHTML;
         this.disabled = true;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + BJ_T.t('escritorio.home_office.js.salvando');
+        this.innerHTML = '<i class="bi bi-hourglass-split"></i>' + BJ_T.t('escritorio.home_office.js.salvando');
 
         try {
             const resp = await fetch(hoUrl, {
@@ -183,7 +182,7 @@
             erroEl.classList.remove('d-none');
         } finally {
             this.disabled = false;
-            this.innerHTML = '<i class="bi bi-save me-1"></i>' + BJ_T.t('escritorio.home_office.js.salvar');
+            this.innerHTML = rotuloSalvar;
         }
     });
 
