@@ -13,7 +13,8 @@ use Twig\Environment;
 /**
  * O e-mail do convite "Indicar o BlueJus" (o primeiro envio e o reenvio da tela Convidar Amigos): modelo FIXO, pela
  * lista `indicacao` do Carteiro. O texto livre da caixa vai só no WhatsApp (e-mail da plataforma com texto livre vira
- * canal de spam); nem o nome digitado do convidado entra, só no registro.
+ * canal de spam); nem o nome digitado do convidado entra, só no registro. O corpo fixo é o do catálogo ou o que o
+ * Master gravou no painel (TextoDoConvite); o nome de quem indica e o link entram sozinhos.
  */
 final class ConviteDeIndicacaoPorEmail
 {
@@ -24,6 +25,7 @@ final class ConviteDeIndicacaoPorEmail
     public function __construct(
         private readonly CodigoDeIndicacao $codigos,
         private readonly Environment $twig,
+        private readonly TextoDoConvite $texto,
     ) {
     }
 
@@ -31,7 +33,7 @@ final class ConviteDeIndicacaoPorEmail
     {
         $quem = RegistroDeIndicacao::nomeDe($user);
         $corpo = $this->twig->render(self::TEMPLATE, [
-            'quemIndica' => $quem,
+            'paragrafos' => TextoDoConvite::paragrafosEmHtml($this->texto->vigente(), $quem),
             'link' => $this->codigos->linkCurtoDe($user),
         ]);
 

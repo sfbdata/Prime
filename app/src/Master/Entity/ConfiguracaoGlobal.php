@@ -40,6 +40,9 @@ class ConfiguracaoGlobal implements Auditavel
     /** O intervalo mínimo, em dias, entre dois convites ao mesmo contato salvo (decisão do Samuel, 25/11/2026). */
     private const INTERVALO_DE_CONVITE = self::PREFIXO_COMERCIAL . 'intervaloConviteDias';
     private const PREFIXO_IA = 'ia.';
+    private const PREFIXO_INDICACAO = 'indicacao.';
+    /** O texto fixo do e-mail de convite "Convidar Amigos", editado pelo Master (decisão do Samuel, 01/12/2026). */
+    private const TEXTO_DO_CONVITE = self::PREFIXO_INDICACAO . 'textoDoConvite';
     private const PREFIXO_CONVENIO = 'convenio.';
     /** A chave geral do Convênio OAB (M2.1). O nome é o ponto de partida da spec docs/specs/convenios.md: não renomear. */
     private const CONVENIO_ATIVO = self::PREFIXO_CONVENIO . 'ativo';
@@ -48,7 +51,7 @@ class ConfiguracaoGlobal implements Auditavel
     /** O teto mensal (centavos de dólar) que a I.A. ligada pelo dono recebe (spec multiproduto, §9, regra 3, e §10). */
     private const TETO_PADRAO_DA_IA = self::PREFIXO_IA . 'tetoPadraoCentavos';
     /** Chaves com estes prefixos não são campos do catálogo: a tela de configurações não as mostra nem as apaga. */
-    private const PREFIXOS_FORA_DO_CATALOGO = [self::PREFIXO_REVISAO_OAB, self::PREFIXO_COMERCIAL, self::PREFIXO_IA, self::PREFIXO_CONVENIO];
+    private const PREFIXOS_FORA_DO_CATALOGO = [self::PREFIXO_REVISAO_OAB, self::PREFIXO_COMERCIAL, self::PREFIXO_IA, self::PREFIXO_CONVENIO, self::PREFIXO_INDICACAO];
 
     #[ORM\Id]
     #[ORM\Column(type: 'integer')]
@@ -126,6 +129,35 @@ class ConfiguracaoGlobal implements Auditavel
     public static function chaveDoIntervaloDeConvite(): string
     {
         return self::INTERVALO_DE_CONVITE;
+    }
+
+    /**
+     * Grava o texto fixo do e-mail de convite "Convidar Amigos" (null volta ao padrão do catálogo). Registra quem e
+     * quando, como as outras chaves do painel: a troca entra na Trilha de Auditoria. Tamanho e limpeza são de quem chama.
+     */
+    public function definirTextoDoConvite(?string $texto, ?User $por, \DateTimeImmutable $em): void
+    {
+        if ($texto === null) {
+            unset($this->valores[self::TEXTO_DO_CONVITE]);
+        } else {
+            $this->valores[self::TEXTO_DO_CONVITE] = $texto;
+        }
+        $this->alteradoPor = $por;
+        $this->alteradoEm = $em;
+    }
+
+    /** Null: o Master ainda não trocou o texto (vale o padrão do catálogo). */
+    public function getTextoDoConvite(): ?string
+    {
+        $valor = $this->valores[self::TEXTO_DO_CONVITE] ?? null;
+
+        return \is_string($valor) && $valor !== '' ? $valor : null;
+    }
+
+    /** O nome da chave do texto do convite dentro do JSON `valores`, para a leitura direta do banco. */
+    public static function chaveDoTextoDoConvite(): string
+    {
+        return self::TEXTO_DO_CONVITE;
     }
 
     /**

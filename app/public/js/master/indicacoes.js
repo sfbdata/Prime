@@ -9,7 +9,9 @@
      aparece e o campo volta ao último valor gravado.
    - Textos no catálogo (master.js.indicacoes.*, entregue pelo painel com catalogo_js), lidos por BJ_T.t na hora de
      usar; números por window.BJFormato.
-   Nenhuma regra mora só aqui: o servidor recusa limite menor que 1 e valor que não seja inteiro. */
+   - Texto do e-mail de convite (01/12/2026): grava pelo botão Salvar; "Voltar ao padrão" manda vazio. A contagem de
+     caracteres é só aviso: o limite é do servidor.
+   Nenhuma regra mora só aqui: o servidor recusa limite menor que 1, valor que não seja inteiro e texto longo demais. */
 (() => {
   'use strict';
   const raiz = document.querySelector('[data-mi]');
@@ -22,6 +24,11 @@
   const elChaveTxt = raiz.querySelector('[data-mi-pausa-txt]');
   const elMsg = raiz.querySelector('[data-mi-msg]');
   const campos = Array.from(raiz.querySelectorAll('[data-mi-limite]'));
+  const elTexto = raiz.querySelector('[data-mi-texto-campo]');
+  const elTextoSalvar = raiz.querySelector('[data-mi-texto-salvar]');
+  const elTextoPadrao = raiz.querySelector('[data-mi-texto-padrao]');
+  const elTextoSituacao = raiz.querySelector('[data-mi-texto-situacao]');
+  const elTextoContagem = raiz.querySelector('[data-mi-texto-contagem]');
   const num = n => window.BJFormato.numero(n);
   // O catálogo e o BJ_T entram depois deste arquivo (fim do base): ler só na hora de usar.
   const T = (chave, params) => window.BJ_T.t(chave, params);
@@ -94,9 +101,17 @@
     ocupado = sim;
     elChave.disabled = sim;
     campos.forEach(c => { c.disabled = sim; });
+    [elTexto, elTextoSalvar, elTextoPadrao].forEach(c => { c.disabled = sim; });
+  }
+
+  function contarTexto() {
+    if (!estado) return;
+    elTextoContagem.textContent = T('master.js.indicacoes.texto_contagem', { n: num(elTexto.value.length), limite: num(estado.textoDoConvite.limite) });
   }
 
   function desenhar(d) {
+    // O texto só é trocado se não há edição pendente: salvar a pausa ou um limite não apaga o que está sendo digitado.
+    const pendente = estado && elTexto.value !== estado.textoDoConvite.texto;
     estado = d;
     elResumo.textContent = T('master.js.indicacoes.resumo', { enviadas: num(d.enviadas), hoje: num(d.hoje), conta: num(d.viraramConta) });
     const pausado = !!d.limites.pausadoParaTodos;
@@ -105,6 +120,9 @@
     elChave.setAttribute('aria-label', T('master.js.indicacoes.liberados'));
     elChaveTxt.textContent = pausado ? T('master.js.indicacoes.pausados') : T('master.js.indicacoes.liberados');
     campos.forEach(c => { c.value = String(d.limites[c.dataset.miLimite]); });
+    if (!pendente) elTexto.value = d.textoDoConvite.texto;
+    elTextoSituacao.textContent = d.textoDoConvite.personalizado ? T('master.js.indicacoes.texto_personalizado') : T('master.js.indicacoes.texto_padrao');
+    contarTexto();
     elCaixa.removeAttribute('aria-busy');
   }
 
@@ -117,7 +135,7 @@
       .catch(() => { carregado = false; avisar(T('master.js.indicacoes.erro_carregar')); });
   }
 
-  function postar(url, corpo) {
+  function postar(url, corpo, aoGravar) {
     if (ocupado) return;
     travar(true);
     avisar('');
@@ -127,7 +145,7 @@
       body: JSON.stringify(corpo),
     })
       .then(r => r.json().catch(() => ({})).then(j => (r.ok ? j : Promise.reject(new Error(j.erro || T('master.js.indicacoes.erro_salvar'))))))
-      .then(d => desenhar(d))
+      .then(d => { desenhar(d); if (aoGravar) aoGravar(); })
       .catch(e => { avisar(e.message || T('master.js.indicacoes.erro_salvar')); if (estado) desenhar(estado); })
       .finally(() => travar(false));
   }
@@ -143,6 +161,18 @@
     campos.forEach(x => { corpo[x.dataset.miLimite] = x.value.trim(); });
     postar(raiz.dataset.urlLimites, corpo);
   }));
+
+  elTexto.addEventListener('input', contarTexto);
+  elTextoSalvar.addEventListener('click', () => {
+    if (!estado) return;
+    estado.textoDoConvite.texto = elTexto.value; // o que voltar do servidor substitui o campo
+    postar(raiz.dataset.urlTexto, { texto: elTexto.value }, () => { elTextoSituacao.textContent = T('master.js.indicacoes.texto_salvo'); });
+  });
+  elTextoPadrao.addEventListener('click', () => {
+    if (!estado) return;
+    estado.textoDoConvite.texto = elTexto.value;
+    postar(raiz.dataset.urlTexto, { texto: '' });
+  });
 
   const painel = document.getElementById('master-painel');
   if (painel) {

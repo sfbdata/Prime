@@ -15,6 +15,7 @@
      data-url-pausa="{{ path('master_indicacoes_pausa') }}"
      data-url-limites="{{ path('master_indicacoes_limites') }}"
      data-url-quem="{{ path('master_indicacoes_quem_indica') }}"
+     data-url-texto="{{ path('master_indicacoes_texto_do_convite') }}"
      data-token="{{ csrf_token('master_indicacoes') }}">
     <section class="mi-caixa" aria-labelledby="mi-titulo" aria-busy="true" data-mi-caixa>
         <div class="mi-cabeca">
@@ -49,6 +50,21 @@
             <label class="mi-campo" title="{{ 'master.indicacoes.limite_mes_dica'|trans }}">{{ 'master.indicacoes.limite_mes'|trans }} <i class="bi bi-info-circle mi-campo-ic" aria-hidden="true"></i><input type="number" min="1" step="1" inputmode="numeric" class="mi-entrada" data-mi-limite="porMes" disabled></label>
             <label class="mi-campo" title="{{ 'master.indicacoes.alerta_dica'|trans({papel: 'termos.master'|trans}) }}">{{ 'master.indicacoes.alerta'|trans }} <i class="bi bi-info-circle mi-campo-ic" aria-hidden="true"></i><input type="number" min="1" step="1" inputmode="numeric" class="mi-entrada mi-entrada-larga" data-mi-limite="alertaEm24h" disabled></label>
             <span class="mi-regras" tabindex="0" title="{{ 'master.indicacoes.regras_dica'|trans }}"><i class="bi bi-shield-check" aria-hidden="true"></i>{{ 'master.indicacoes.regras'|trans }}</span>
+        </div>
+        {# O texto fixo do e-mail de convite (decisão do Samuel, 01/12/2026): quem convida não escreve texto livre; o
+           Master troca o padrão aqui. Não está no desenho de 21/10: segue os componentes desta seção (mi-campo,
+           mi-entrada, mi-quem-btn). #}
+        <div class="mi-texto" data-mi-texto>
+            <label class="mi-campo mi-texto-campo">{{ 'master.indicacoes.texto.titulo'|trans }}
+                <textarea class="mi-entrada mi-texto-entrada" rows="6" data-mi-texto-campo disabled></textarea>
+            </label>
+            <p class="mi-texto-dica">{{ 'master.indicacoes.texto.dica'|trans({nome: '{nome}'}) }}</p>
+            <div class="mi-texto-acoes">
+                <button type="button" class="mi-quem-btn" data-mi-texto-salvar disabled>{{ 'master.indicacoes.texto.salvar'|trans }}</button>
+                <button type="button" class="mi-quem-btn" data-mi-texto-padrao disabled>{{ 'master.indicacoes.texto.padrao'|trans }}</button>
+                <span class="mi-texto-situacao" data-mi-texto-situacao></span>
+                <span class="mi-texto-contagem" data-mi-texto-contagem></span>
+            </div>
         </div>
         <div class="mi-msg" data-mi-msg role="status" hidden></div>
     </section>
