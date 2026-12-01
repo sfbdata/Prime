@@ -13,6 +13,11 @@
      confere a palavra de novo). Nada de regra mora aqui.
    - Extrato (F2): os 60 mais recentes vêm do servidor (filtrados por indicador quando há chip); o lançamento leva um
      UUID gerado ao abrir o diálogo, então duplo clique ou reenvio não lança duas vezes (o servidor garante).
+   - Caixa de recompensas (pedido M10.3, desenho 05 VS 03.11.26 L416-421): o bloco `.mrc-cofre` (saldo, a pagar, aviso de
+     falta, Aporte, Repassar receita do mês, repasse automático e os seis últimos movimentos) vem do `caixa` do JSON. O
+     Aporte abre uma janela (valor e origem, em reais como o Master digita); o repasse confirma com os números que o
+     servidor calculou (percentual, receita e valor) e o servidor calcula de novo ao gravar. O percentual grava no
+     `change`. O nome `cofre` evita a colisão com `menu.caixa` (a caixa do menu de contexto).
    - Textos no catálogo (master.js.recompensas.*, entregue pelo painel com catalogo_js), lidos na hora de usar; números
      por window.BJFormato. Nenhuma regra mora só aqui. */
 (() => {
@@ -35,6 +40,16 @@
   const elExtVazio = $('[data-mrc-ext-vazio]');
   const elExtChip = $('[data-mrc-ext-chip]');
   const campos = Array.from(raiz.querySelectorAll('[data-mrc-regra]'));
+  const cofre = {
+    raiz: $('[data-mrc-cofre]'), saldo: $('[data-mrc-cofre-saldo]'), devido: $('[data-mrc-cofre-devido]'),
+    falta: $('[data-mrc-cofre-falta]'), faltaTxt: $('[data-mrc-cofre-falta-txt]'), movs: $('[data-mrc-cofre-movs]'),
+    aporte: $('[data-mrc-cofre-aporte]'), repassar: $('[data-mrc-cofre-repassar]'), pct: $('[data-mrc-cofre-pct]'),
+  };
+  const cof = {
+    fundo: $('[data-mrc-cof-fundo]'), posicao: $('[data-mrc-cof]'), titulo: $('[data-mrc-cof-titulo]'),
+    campos: $('[data-mrc-cof-aporte-campos]'), valor: $('[data-mrc-cof-valor]'), origem: $('[data-mrc-cof-origem]'),
+    texto: $('[data-mrc-cof-repasse-texto]'), erro: $('[data-mrc-cof-erro]'), enviar: $('[data-mrc-cof-enviar]'),
+  };
   const menu = { fundo: $('[data-mrc-menu-fundo]'), caixa: $('[data-mrc-menu]'), titulo: $('[data-mrc-menu-titulo]') };
   const dlg = {
     fundo: $('[data-mrc-dlg-fundo]'), posicao: $('[data-mrc-dlg]'), nome: $('[data-mrc-dlg-nome]'), sub: $('[data-mrc-dlg-sub]'),
@@ -100,6 +115,9 @@
     elAtivo.disabled = sim;
     elPasta.disabled = sim;
     campos.forEach(c => { c.disabled = sim; });
+    cofre.aporte.disabled = sim;
+    cofre.repassar.disabled = sim;
+    cofre.pct.disabled = sim;
   }
 
   function desenharKpis(k) {
@@ -186,8 +204,30 @@
     elLista.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
   }
 
+  // "+ R$ 10,00" (verde) ou "− R$ 10,00" (vermelho), como o desenho.
+  function linhaDoMovimento(m) {
+    const saida = m.tipo === 'saida';
+    return '<div class="mrc-cofre-mov"><span class="mrc-cofre-mov-data">' + esc(window.BJFormato.data(m.em)) + '</span>'
+      + '<span class="mrc-cofre-mov-desc" title="' + esc(m.descricao) + '">' + esc(m.descricao) + '</span>'
+      + '<b class="' + (saida ? 'mrc-cofre-mov-saida' : 'mrc-cofre-mov-entrada') + '">' + esc((saida ? '\u2212 ' : '+ ') + moeda(m.valorCentavos)) + '</b></div>';
+  }
+
+  function desenharCofre(c) {
+    cofre.saldo.textContent = moeda(c.saldoCentavos);
+    cofre.saldo.classList.toggle('mrc-cofre-valor-falta', c.falta);
+    cofre.devido.innerHTML = esc(T('master.js.recompensas.caixa.devido')) + ' <b>' + esc(moeda(c.aPagarCentavos)) + '</b>';
+    cofre.falta.hidden = !c.falta;
+    cofre.faltaTxt.textContent = c.falta ? T('master.js.recompensas.caixa.falta', { saldo: moeda(c.saldoCentavos), devido: moeda(c.aPagarCentavos) }) : '';
+    cofre.pct.value = String(c.pct);
+    cofre.movs.innerHTML = c.movimentos.length
+      ? c.movimentos.map(linhaDoMovimento).join('')
+      : '<div class="mrc-cofre-vazio">' + esc(T('master.js.recompensas.caixa.vazio')) + '</div>';
+    cofre.raiz.removeAttribute('aria-busy');
+  }
+
   function desenhar(d) {
     estado = d;
+    desenharCofre(d.caixa);
     desenharKpis(d.kpis);
     desenharRegras(d.regras);
     desenharFiltros();
@@ -630,8 +670,81 @@
       .finally(() => { ocupado = false; apg.enviar.disabled = false; });
   }
 
+  /* Caixa de recompensas: janela do Aporte, confirmação do repasse e percentual do repasse automático */
+  let modoDoCofre = 'aporte';
+
+  function avisarNoCofre(texto) {
+    cof.erro.textContent = texto || '';
+    cof.erro.hidden = !texto;
+  }
+
+  function abrirCofre(modo) {
+    if (!estado || ocupado) return;
+    if (modo === 'repasse' && estado.caixa.repasseCentavos < 1) { avisar(T('master.js.recompensas.caixa.sem_receita')); return; }
+    modoDoCofre = modo;
+    const aporte = modo === 'aporte';
+    cof.titulo.textContent = T(aporte ? 'master.js.recompensas.caixa.aporte_titulo' : 'master.js.recompensas.caixa.repasse_titulo');
+    cof.enviar.textContent = T(aporte ? 'master.js.recompensas.caixa.aporte_confirmar' : 'master.js.recompensas.caixa.repasse_confirmar');
+    cof.campos.hidden = !aporte;
+    cof.texto.hidden = aporte;
+    cof.valor.value = '';
+    cof.origem.value = '';
+    if (!aporte) {
+      const c = estado.caixa;
+      cof.texto.textContent = T('master.js.recompensas.caixa.repasse_texto', { pct: num(c.pct), receita: moeda(c.receitaCentavos), valor: moeda(c.repasseCentavos) });
+    }
+    avisarNoCofre('');
+    avisar('');
+    cof.fundo.hidden = false;
+    cof.posicao.hidden = false;
+    (aporte ? cof.valor : cof.enviar).focus();
+  }
+
+  function fecharCofre() {
+    cof.fundo.hidden = true;
+    cof.posicao.hidden = true;
+  }
+
+  function enviarCofre() {
+    if (ocupado) return;
+    const aporte = modoDoCofre === 'aporte';
+    const valor = cof.valor.value.trim();
+    if (aporte && (!/\d/.test(valor) || valor.startsWith('-'))) { avisarNoCofre(T('master.js.recompensas.caixa.erro_valor')); return; }
+    const feito = aporte ? T('master.js.recompensas.caixa.aporte_ok', { valor: moeda(centavosDoTexto(valor)) }) : T('master.js.recompensas.caixa.repasse_ok', { valor: moeda(estado.caixa.repasseCentavos) });
+    ocupado = true;
+    cof.enviar.disabled = true;
+    avisarNoCofre('');
+    pedir(aporte ? raiz.dataset.urlCaixaAporte : raiz.dataset.urlCaixaReceita, 'POST', aporte ? { valor, descricao: cof.origem.value.trim() } : null)
+      .then(d => { fecharCofre(); desenhar(d); avisar(feito, true); })
+      .catch(e => avisarNoCofre(e.message || T('master.js.recompensas.erro_salvar')))
+      .finally(() => { ocupado = false; cof.enviar.disabled = false; });
+  }
+
+  function gravarPercentual() {
+    if (!estado || ocupado) return;
+    const texto = cofre.pct.value.trim();
+    if (!/^\d{1,3}$/.test(texto) || Number(texto) > 100) {
+      cofre.pct.value = String(estado.caixa.pct);
+      avisar(T('master.js.recompensas.caixa.erro_pct'));
+      return;
+    }
+    travar(true);
+    avisar('');
+    pedir(raiz.dataset.urlCaixaRepasse, 'POST', { percentual: Number(texto) })
+      .then(d => { desenhar(d); avisar(T('master.js.recompensas.caixa.pct_ok', { pct: num(d.caixa.pct) }), true); })
+      .catch(e => { avisar(e.message || T('master.js.recompensas.erro_salvar')); desenhar(estado); })
+      .finally(() => travar(false));
+  }
+
   const idDaLinha = el => { const l = el.closest('[data-uid]'); return l ? Number(l.dataset.uid) : null; };
 
+  cofre.aporte.addEventListener('click', () => abrirCofre('aporte'));
+  cofre.repassar.addEventListener('click', () => abrirCofre('repasse'));
+  cofre.pct.addEventListener('change', gravarPercentual);
+  cof.fundo.addEventListener('click', fecharCofre);
+  raiz.querySelectorAll('[data-mrc-cof-fechar]').forEach(b => b.addEventListener('click', fecharCofre));
+  cof.enviar.addEventListener('click', enviarCofre);
+  cof.valor.addEventListener('keydown', e => { if (e.key === 'Enter') enviarCofre(); });
   elAtivo.addEventListener('click', () => { if (estado) gravarRegras({ ativo: !estado.regras.ativo }); });
   elPasta.addEventListener('click', () => { if (estado) gravarRegras({ exigePasta: !estado.regras.exigePasta }); });
   campos.forEach(c => c.addEventListener('change', () => gravarRegras({})));
@@ -710,6 +823,7 @@
     fecharBaixa();
     fecharRecebimento();
     fecharApagar();
+    fecharCofre();
   });
 
   // Textos fixos do menu vêm do catálogo na hora de abrir a seção (o BJ_T só existe no fim da página).

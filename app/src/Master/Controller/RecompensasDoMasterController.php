@@ -6,7 +6,9 @@ namespace App\Master\Controller;
 
 use App\Entity\Auth\User;
 use App\Recompensa\DTO\AlterarRegrasDoProgramaInput;
+use App\Recompensa\DTO\AlterarRepasseDoCaixaInput;
 use App\Recompensa\DTO\ApagarIndicadorDaListaInput;
+use App\Recompensa\DTO\AportarNoCaixaInput;
 use App\Recompensa\DTO\AprovarSuspeitasDoIndicadorInput;
 use App\Recompensa\DTO\BloquearOuDesbloquearRecompensaInput;
 use App\Recompensa\DTO\DarBaixaDeRecompensaInput;
@@ -20,9 +22,12 @@ use App\Recompensa\Enum\FormaDePagamento;
 use App\Recompensa\Exception\IndicadorNaoEncontrado;
 use App\Recompensa\Exception\RecompensaRecusada;
 use App\Recompensa\UseCase\AlterarRegrasDoProgramaUseCase;
+use App\Recompensa\UseCase\AlterarRepasseDoCaixaUseCase;
 use App\Recompensa\UseCase\ApagarIndicadorDaListaUseCase;
+use App\Recompensa\UseCase\AportarNoCaixaUseCase;
 use App\Recompensa\UseCase\AprovarSuspeitasDoIndicadorUseCase;
 use App\Recompensa\UseCase\BloquearOuDesbloquearRecompensaUseCase;
+use App\Recompensa\UseCase\ConsultarCaixaDeRecompensasUseCase;
 use App\Recompensa\UseCase\ConsultarExtratoDeRecompensasUseCase;
 use App\Recompensa\UseCase\ConsultarPainelDeRecompensasUseCase;
 use App\Recompensa\UseCase\ConsultarDadosDeRecebimentoUseCase;
@@ -31,6 +36,7 @@ use App\Recompensa\UseCase\DefinirCondicaoIndividualUseCase;
 use App\Recompensa\UseCase\LancarCreditoOuEstornoUseCase;
 use App\Recompensa\UseCase\ObterComprovanteDeRecompensaUseCase;
 use App\Recompensa\UseCase\RemoverCondicaoIndividualUseCase;
+use App\Recompensa\UseCase\RepassarReceitaDoMesUseCase;
 use App\Recompensa\UseCase\SalvarDadosDeRecebimentoUseCase;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\EntregaDeArquivo;
@@ -59,6 +65,7 @@ final class RecompensasDoMasterController extends AbstractController
 
     public function __construct(
         private readonly ConsultarPainelDeRecompensasUseCase $painel,
+        private readonly ConsultarCaixaDeRecompensasUseCase $caixa,
         private readonly TranslatorInterface $tradutor,
         private readonly ValidatorInterface $validador,
     ) {
@@ -67,7 +74,7 @@ final class RecompensasDoMasterController extends AbstractController
     #[Route('/master/recompensas', name: 'master_recompensas_dados', methods: ['GET'])]
     public function dados(): JsonResponse
     {
-        return $this->json($this->painel->executar()->paraArray());
+        return $this->json($this->estado());
     }
 
     /** As seis regras da regra geral. Corpo `{ativo, valor ("10,00"), minEscritorios, carenciaDias, alertaQtd, exigePasta}`. */
@@ -147,6 +154,31 @@ final class RecompensasDoMasterController extends AbstractController
             $input = DarBaixaDeRecompensaInput::doFormulario($this->ator(), $id, $request->request->all(), $request->files->get('comprovante'));
             $this->exigirValido($input);
             $baixa->executar($input);
+        });
+    }
+
+    /** "Aporte" no caixa de recompensas. Corpo `{valor ("1.234,56", em reais), descricao (opcional; vazia vale "Aporte do Master")}`. */
+    #[Route('/master/recompensas/caixa/aporte', name: 'master_recompensas_caixa_aporte', methods: ['POST'])]
+    public function aportar(Request $request, AportarNoCaixaUseCase $aportar): JsonResponse
+    {
+        return $this->mutar($request, function () use ($request, $aportar): void {
+            $aportar->executar(AportarNoCaixaInput::doJson($this->ator(), self::corpo($request) ?? throw new RecompensaRecusada($this->tradutor->trans('master.recompensas.corpo_invalido'))));
+        });
+    }
+
+    /** "Repassar receita do mês": sem corpo; o servidor calcula a receita de hoje e o repasse com o percentual gravado. */
+    #[Route('/master/recompensas/caixa/receita', name: 'master_recompensas_caixa_receita', methods: ['POST'])]
+    public function repassarReceita(Request $request, RepassarReceitaDoMesUseCase $repassar): JsonResponse
+    {
+        return $this->mutar($request, fn () => $repassar->executar($this->ator()));
+    }
+
+    /** O percentual do "Repasse automático". Corpo `{percentual}`, inteiro de 0 a 100. */
+    #[Route('/master/recompensas/caixa/repasse', name: 'master_recompensas_caixa_repasse', methods: ['POST'])]
+    public function alterarRepasse(Request $request, AlterarRepasseDoCaixaUseCase $alterar): JsonResponse
+    {
+        return $this->mutar($request, function () use ($request, $alterar): void {
+            $alterar->executar(AlterarRepasseDoCaixaInput::doJson($this->ator(), self::corpo($request) ?? throw new RecompensaRecusada($this->tradutor->trans('master.recompensas.corpo_invalido'))));
         });
     }
 
@@ -233,7 +265,20 @@ final class RecompensasDoMasterController extends AbstractController
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->json($this->painel->executar()->paraArray());
+        return $this->json($this->estado());
+    }
+
+    /**
+     * O corpo de toda resposta: o painel e, em `caixa`, o bloco "Caixa de recompensas" (saldo, a pagar, repasse e os
+     * seis últimos movimentos). O "a pagar" é o mesmo total do KPI.
+     *
+     * @return array<string, mixed>
+     */
+    private function estado(): array
+    {
+        $painel = $this->painel->executar();
+
+        return $painel->paraArray() + ['caixa' => $this->caixa->executar($painel->totalAPagarCentavos())->paraArray()];
     }
 
     /** @throws RecompensaRecusada a primeira violação do #[Assert] do DTO */

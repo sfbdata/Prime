@@ -10,9 +10,11 @@ use App\Recompensa\Armazenamento\ChavesDeRecompensa;
 use App\Recompensa\DTO\DarBaixaDeRecompensaInput;
 use App\Recompensa\DTO\IndicadorDeRecompensaOutput;
 use App\Recompensa\Entity\LancamentoDeRecompensa;
+use App\Recompensa\Entity\MovimentoDoCaixa;
 use App\Recompensa\Exception\IndicadorNaoEncontrado;
 use App\Recompensa\Exception\RecompensaRecusada;
 use App\Recompensa\Repository\LancamentoDeRecompensaRepository;
+use App\Recompensa\Repository\MovimentoDoCaixaRepository;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
@@ -33,13 +35,15 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * painel recalculado e grava um lançamento `pago` (valor positivo, forma, comprovante opcional). Dois pedidos
  * simultâneos passam um de cada vez: nunca se paga acima do saldo.
  * Regras (422, nada gravado): indicador liberado, não bloqueado, sem suspeita pendente, com nome e documento de quem
- * recebe, valor maior que zero e até o saldo.
+ * recebe, valor maior que zero e até o saldo. Por último, o caixa de recompensas (M10.3, 01/12/2026): sob a trava do
+ * caixa, o valor não pode passar do saldo dele. Pagar tira do caixa na MESMA transação: grava uma saída "Pagamento a
+ * <nome>" ({@see MovimentoDoCaixa}), qualquer que seja a forma de pagamento.
  * Idempotência: a chave é única. Repetir a mesma chave com o mesmo indicador e valor responde como sucesso, sem gravar
  * de novo nem guardar outro arquivo; mesma chave com outro indicador, valor ou tipo de lançamento recusa. Forma e arquivo
  * diferentes na mesma chave contam como repetição (vale o primeiro pedido): é duplo clique, não edição.
  * Comprovante: PDF, PNG, JPG ou WEBP até 5 MB, com o tipo lido do CONTEÚDO. O arquivo só é gravado depois de as regras
  * passarem e sai se o COMMIT comprovadamente não acontecer ({@see TransacaoComArquivoNovo}).
- * Auditoria: LancamentoDeRecompensa é Auditavel; cada baixa entra na trilha do Master.
+ * Auditoria: LancamentoDeRecompensa e MovimentoDoCaixa são Auditaveis; cada baixa entra na trilha do Master.
  */
 final class DarBaixaDeRecompensaUseCase
 {
@@ -56,6 +60,7 @@ final class DarBaixaDeRecompensaUseCase
 
     public function __construct(
         private readonly LancamentoDeRecompensaRepository $lancamentos,
+        private readonly MovimentoDoCaixaRepository $caixa,
         private readonly IndicacaoRepository $indicacoes,
         private readonly ConsultarPainelDeRecompensasUseCase $painel,
         private readonly ArmazenamentoDeArquivos $armazenamento,
@@ -88,7 +93,7 @@ final class DarBaixaDeRecompensaUseCase
             if ($existente !== null) {
                 return;
             }
-            $recusa = $this->regraQueRecusa($input);
+            $recusa = $this->regraQueRecusa($input) ?? $this->recusaDoCaixa($input);
             if ($recusa !== null) {
                 return;
             }
@@ -106,7 +111,15 @@ final class DarBaixaDeRecompensaUseCase
         if ($recusa !== null) {
             throw new RecompensaRecusada($recusa);
         }
-        if ($existente !== null && ($existente->getUser()?->getId() !== $usuario->getId() || $existente->getValorCentavos() !== $input->valorCentavos || $existente->getTipo() !== LancamentoDeRecompensa::TIPO_PAGO)) {
+        if ($existente !== null) {
+            self::exigirMesmoPedido($existente, $usuario, $input);
+        }
+    }
+
+    /** Repetir a chave com o mesmo indicador, valor e tipo é duplo clique (sucesso); qualquer outra combinação recusa. */
+    private static function exigirMesmoPedido(LancamentoDeRecompensa $existente, User $usuario, DarBaixaDeRecompensaInput $input): void
+    {
+        if ($existente->getUser()?->getId() !== $usuario->getId() || $existente->getValorCentavos() !== $input->valorCentavos || $existente->getTipo() !== LancamentoDeRecompensa::TIPO_PAGO) {
             throw new RecompensaRecusada('Este pedido já foi usado para outro lançamento. Feche a janela e abra de novo.');
         }
     }
@@ -127,6 +140,7 @@ final class DarBaixaDeRecompensaUseCase
             $input->ator,
             $this->relogio->now(),
         ));
+        $this->caixa->salvar(MovimentoDoCaixa::pagamento($input->valorCentavos, $usuario, (string) $usuario->getFullName(), $input->ator, $this->relogio->now()));
 
         return $armazenado?->chave;
     }
@@ -151,6 +165,17 @@ final class DarBaixaDeRecompensaUseCase
             $input->valorCentavos > $linha->saldoCentavos => sprintf('Informe um valor maior que zero e até o saldo de R$ %s.', self::reais($linha)),
             default => null,
         };
+    }
+
+    /** Com a trava do caixa em mãos, o valor não pode passar do que há nele (desenho 05 VS 03.11.26, L1040). */
+    private function recusaDoCaixa(DarBaixaDeRecompensaInput $input): ?string
+    {
+        $this->caixa->travar();
+        $saldo = $this->caixa->saldoCentavos();
+
+        return $input->valorCentavos > $saldo
+            ? sprintf('Caixa de recompensas insuficiente (saldo R$ %s). Faça um aporte antes de pagar.', number_format($saldo / 100, 2, ',', '.'))
+            : null;
     }
 
     private static function reais(IndicadorDeRecompensaOutput $linha): string
