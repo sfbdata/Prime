@@ -23,6 +23,7 @@ use App\Master\Entity\RegistroDeBackup;
 use App\Master\Entity\SeccionalOab;
 use App\Master\Entity\SubsecaoOab;
 use App\Master\Repository\PainelMasterRepository;
+use App\ServiceDesk\Entity\ServicoDoServiceDesk;
 
 /**
  * Traduz uma linha do `audit_log` para o rótulo humano da trilha "Segurança e auditoria" e um
@@ -76,6 +77,11 @@ final class RotuloDeAuditoria
         // Desempenho do Master: incidente resolvido.
         'resolvidoEm'    => 'resolvido em',
         'solucao'        => 'solução',
+        // Serviços do Service Desk (Financeiro do Master): o catálogo de serviços e valores.
+        'nome'           => 'nome',
+        'valorCentavos'  => 'valor',
+        'cobradoPor'     => 'cobrado por',
+        'ofertado'       => 'oferta',
     ];
 
     private const ENTIDADE = [
@@ -96,6 +102,7 @@ final class RotuloDeAuditoria
         RegistroDeBackup::class     => ['Backup ou teste registrado', 'Registro de backup alterado', 'Registro de backup removido'],
         Convenio::class             => ['Convênio criado', 'Convênio alterado', 'Convênio removido'],
         ConvenioVinculo::class      => ['Escritório vinculado a convênio', 'Vínculo com convênio alterado', 'Vínculo com convênio removido'],
+        ServicoDoServiceDesk::class => ['Serviço do Service Desk criado', 'Serviço do Service Desk alterado', 'Serviço do Service Desk excluído'],
     ];
 
     /**
