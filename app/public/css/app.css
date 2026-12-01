@@ -172,8 +172,8 @@ html[data-bs-theme="dark"] .navtop-subnav { box-shadow: 0 2px 4px rgba(0,0,0,.3)
     white-space: nowrap;
     transition: color 0.2s, border-color 0.2s;
 }
-.navtop-subnav-link:hover  { color: #0078AA !important; border-bottom-color: #0078AA; }
-.navtop-subnav-link.active { color: #0078AA !important; border-bottom-color: #0078AA; font-weight: 700; }
+.navtop-subnav-link:hover  { color: #0a6fa0 !important; border-bottom-color: #0a6fa0; }
+.navtop-subnav-link.active { color: #0a6fa0 !important; border-bottom-color: #0a6fa0; font-weight: 700; }
 
 /* ── Lado esquerdo ── */
 .navtop-left {
