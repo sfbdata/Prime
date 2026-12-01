@@ -25,6 +25,33 @@
 .mrc-aviso { margin-bottom: 14px; padding: 8px 12px; border-radius: 4px; background: var(--mrc-erro-fundo); color: var(--mrc-vermelho); font-size: 12.5px; }
 .mrc-aviso.mrc-aviso-ok { background: var(--mrc-ok-fundo); color: var(--mrc-verde); }
 
+/* Caixa de recompensas (pedido M10.3; desenho 05 VS 03.11.26, L416-421). Cores pelos tokens (par escuro no bloco acima). */
+.mrc-cofre { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-start; background: var(--mrc-fundo); border: 1px solid var(--mrc-borda); border-left: 4px solid var(--mrc-verde); border-radius: 3px; margin-bottom: 14px; padding: 12px 16px; }
+.mrc-cofre-saldo { flex: 1 1 200px; min-width: 0; }
+.mrc-cofre-rotulo { font-size: 11px; font-weight: bold; letter-spacing: .8px; color: var(--mrc-rotulo); }
+.mrc-cofre-rotulo-movs { margin-bottom: 4px; }
+.mrc-cofre-valor { display: block; font-size: 24px; color: var(--mrc-verde); margin: 2px 0; font-variant-numeric: tabular-nums; }
+.mrc-cofre-valor.mrc-cofre-valor-falta { color: var(--mrc-vermelho); }
+.mrc-cofre-devido { font-size: 12px; color: var(--mrc-sub); }
+.mrc-cofre-falta { font-size: 12px; color: var(--mrc-vermelho); margin-top: 4px; }
+.mrc-cofre-acoes { flex: 1 1 260px; display: flex; flex-direction: column; gap: 7px; }
+.mrc-cofre-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.mrc-cofre-aporte, .mrc-cofre-repassar { height: 32px; padding: 0 12px; border-radius: 2px; font-size: 13px; cursor: pointer; }
+.mrc-cofre-aporte { border: none; background: #1e7b45; color: #fff; font-weight: bold; }
+.mrc-cofre-repassar { border: 1px solid var(--mrc-campo-borda); background: var(--mrc-fundo); color: var(--mrc-botao-tx); }
+.mrc-cofre-aporte:disabled, .mrc-cofre-repassar:disabled { cursor: progress; opacity: .75; }
+.mrc-cofre-pct { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 0; font-size: 12.5px; font-weight: normal; color: var(--mrc-rotulo); }
+.mrc-cofre-pct input { width: 58px; height: 28px; border: 1px solid var(--mrc-borda); border-radius: 2px; padding: 0 6px; font: inherit; font-size: 13px; background: var(--mrc-fundo); color: var(--mrc-tx); }
+.mrc-cofre-movs { flex: 1 1 260px; min-width: 0; }
+.mrc-cofre-vazio { font-size: 12px; color: var(--mrc-ic); }
+.mrc-cofre-mov { display: flex; gap: 8px; font-size: 12px; padding: 2px 0; }
+.mrc-cofre-mov-data { color: var(--mrc-ic); }
+.mrc-cofre-mov-desc { flex: 1; min-width: 0; color: var(--mrc-botao-tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrc-cofre-mov-entrada { color: var(--mrc-verde); }
+.mrc-cofre-mov-saida { color: var(--mrc-vermelho); }
+.mrc-cof-campos { display: flex; flex-direction: column; gap: 10px; }
+.mrc-cof-texto { font-size: 14px; color: var(--mrc-tx); }
+
 .mrc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); background: var(--mrc-fundo); border: 1px solid var(--mrc-borda); border-radius: 3px; margin-bottom: 14px; overflow: hidden; }
 .mrc-kpi { padding: 13px 18px; border-right: 1px solid var(--mrc-div); margin-right: -1px; }
 .mrc-kpi-rotulo { font-size: 11px; font-weight: bold; letter-spacing: 1px; color: var(--mrc-sub); }

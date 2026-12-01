@@ -104,6 +104,7 @@ final class TermoAceiteListener
         'trabalho_externo_vagas_publicas',
         'trabalho_externo_vagas_link',
         'trabalho_externo_vagas_alertas',
+        'trabalho_externo_vagas_atalho', // /vagas: 301 para a página pública (AtalhoDasVagasController)
         'vagas_publicas_cta',
         // Validação do comprovante do ponto (E15, P50): a página do QR Code e a consulta da janela, abertas a quem
         // está logado sem escritório na sessão como a quem não tem conta.

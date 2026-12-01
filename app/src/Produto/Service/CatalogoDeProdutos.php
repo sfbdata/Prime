@@ -134,7 +134,7 @@ final class CatalogoDeProdutos
         'voto_assembleia_portal_escolher',
         'push_compartilhado', 'push_compartilhado_codigo', 'push_compartilhado_renovacao',
         'trabalho_externo_convite', 'trabalho_externo_convite_criar_conta', 'trabalho_externo_convite_aceitar',
-        'trabalho_externo_vagas_publicas', 'trabalho_externo_vagas_link', 'trabalho_externo_vagas_alertas',
+        'trabalho_externo_vagas_publicas', 'trabalho_externo_vagas_link', 'trabalho_externo_vagas_alertas', 'trabalho_externo_vagas_atalho',
         'vagas_publicas_cta',
         'calculo_verificar',
         'validacao_comprovante_ponto', 'validacao_comprovante_ponto_codigo',
