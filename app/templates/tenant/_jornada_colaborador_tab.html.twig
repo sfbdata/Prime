@@ -4,13 +4,16 @@
     horários em .g2, total na caixa cinza e rodapé .rod. Só a pele: nenhuma regra muda e o JS grava o mesmo de antes.
     Ficam do sistema (o desenho não mostra): versões com "Vale a partir de", vários blocos, alertas de ponto, histórico
     das versões, aviso de jornada legada e "Limpar jornada personalizada".
+    Com `somenteLeitura` (o "Ver" do desligado, M8.2 etapa 3, D4): a jornada foi apagada na saída, então a aba chega
+    vazia e desabilitada, sem o carregamento por JS (a rota da jornada só atende vínculo ativo) e sem Limpar nem Salvar.
 #}
 <section class="colab-card">
+    {% if somenteLeitura %}<fieldset class="colab-ler" disabled>{% endif %}
     <div class="sc">
         {# Chave "Registra ponto eletrônico" da pessoa NESTE escritório (spec seguranca-b-jornada §3.4): a chave .sw do
            desenho é o próprio checkbox, escondido atrás do trilho; grava na hora, pelo JS abaixo. #}
         <label class="sw">
-            <input type="checkbox" class="sw-caixa" role="switch" id="registraPontoChave"{{ registraPonto ? ' checked' }}
+            <input type="checkbox" class="sw-caixa" role="switch" id="registraPontoChave"{{ registraPonto and not somenteLeitura ? ' checked' }}
                    data-url="{{ path('app_jornada_colaborador_registra_ponto', {tenantId: tenantId, id: user.id}) }}"
                    data-falha="{{ 'escritorio.editar_usuario.ponto_eletronico.falha'|trans }}">
             <span class="t"><i></i></span>
@@ -34,12 +37,12 @@
             </div>
         </div>
 
-        <div id="escalaLoadingMsg" class="m pt-carregando">
+        <div id="escalaLoadingMsg" class="m pt-carregando{{ somenteLeitura ? ' d-none' }}">
             <i class="bi bi-hourglass-split"></i>
             <span>{{ 'escritorio.jornada_colab.carregando'|trans }}</span>
         </div>
 
-        <div id="escalaFormContainer" class="pt-form d-none">
+        <div id="escalaFormContainer" class="pt-form{{ somenteLeitura ? '' : ' d-none' }}">
             <div class="pt-cabeca">
                 <div class="st2 pt-maiusc" id="escalaModoTitulo">{{ 'escritorio.jornada_colab.nova_versao'|trans }}</div>
                 <button type="button" class="b pq d-none" id="btnCancelarEdicaoEscala">{{ 'escritorio.jornada_colab.cancelar_edicao'|trans }}</button>
@@ -95,16 +98,21 @@
             </div>
         </div>
     </div>
+    {% if somenteLeitura %}</fieldset>{% endif %}
     <div class="rod">
+        {% if not somenteLeitura %}
         {# Aparece também quando só há versão agendada (o JS confere o histórico ao carregar). #}
         <button type="button" class="b pg{{ userHasCustomEscala ? '' : ' d-none' }}" id="btnLimparEscala">
             <i class="bi bi-arrow-counterclockwise"></i>{{ 'escritorio.jornada_colab.limpar'|trans }}
         </button>
+        {% endif %}
         <span class="rod-vao"></span>
         <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+        {% if not somenteLeitura %}
         <button type="button" class="b p" id="btnSalvarEscala" disabled>
             <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}
         </button>
+        {% endif %}
     </div>
 </section>
 
@@ -143,6 +151,7 @@
     </div>
 </template>
 
+{% if not somenteLeitura %}
 {{ catalogo_js('escritorio.jornada_colab.js') }}
 {# O texto é lido depois do fetch, que pode voltar antes do bj-traducao.js do fim do base: ele vem aqui também (ignora a segunda carga). #}
 <script src="{{ asset('js/bj-traducao.js') }}"></script>
@@ -612,3 +621,4 @@
     }
 })();
 </script>
+{% endif %}

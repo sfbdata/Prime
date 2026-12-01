@@ -4,6 +4,9 @@
     componentes do desenho (CSS em public/css/colaboradores.css, sob .colab). Etapa 2: as abas de ponto (jornada, home
     office, batidas, justificativas, horas pagas) na pele do desenho, sem mudar regra (CSS em colaborador-ponto.css).
     D5: "Conceder acesso a uma pasta" na aba Acessos (AcessoDoColaboradorController).
+    Etapa 3 (D4): com `desligado` (ColaboradorDesligadoController), a mesma ficha vira o "Ver" do desligado: avatar
+    cinza, selo "Desligado em", aviso com o motivo, campos desabilitados (o que a saída apagou chega vazio) e, no
+    Perfil, "Reativar colaborador" (D3, convite novo). Sem `desligado`, nada muda na edição.
     Mantidos do sistema, fora do desenho: o lápis "Alterar nome", o salvar por aba (D1), o "quem assume o que era dela"
     no desligamento, o aviso de perfil restrito e as colunas tipo, permissões e concedido por dos acessos.
     As abas continuam com o Tab do Bootstrap (só o mecanismo): os parciais do ponto esperam o shown.bs.tab.
@@ -20,30 +23,43 @@
 
 {% block body %}
 {% set _termo = 'termos.escritorio'|trans %}
-<div class="colab colab-ed" data-colab-ed>
+{% set _off = desligado ?? null %}
+<div class="colab colab-ed{{ _off ? ' colab-off' }}" data-colab-ed>
     <div class="colab-topo">
         <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.usuarios.titulo_pagina'|trans }}</a>
     </div>
 
     <section class="colab-card">
         <div class="cab">
-            <span class="av">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span>
+            <span class="av{{ _off ? ' av-off' }}">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span>
             <div class="cab-id">
                 <div class="cab-nome" data-nome-ver>
                     <span>{{ user.fullName }}</span>
+                    {% if not _off %}
                     <button type="button" class="cab-lapis" data-nome-abrir title="{{ 'escritorio.editar_usuario.alterar_nome'|trans }}" aria-label="{{ 'escritorio.editar_usuario.alterar_nome'|trans }}"><i class="bi bi-pencil"></i></button>
+                    {% endif %}
                 </div>
+                {% if not _off %}
                 <form class="cab-nome-form" method="post" action="{{ path('app_tenant_user_edit_name', {tenantId: tenantId, id: user.id}) }}" data-nome-form hidden>
                     <input type="hidden" name="_token" value="{{ csrf_token('edit_user_name_' ~ user.id) }}">
                     <input type="text" class="in" name="fullName" value="{{ user.fullName }}" required maxlength="255" aria-label="{{ 'escritorio.editar_usuario.nome_completo'|trans }}">
                     <button type="submit" class="b pq p"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
                     <button type="button" class="b pq" data-nome-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
                 </form>
+                {% endif %}
                 <div class="m cab-sub">{{ 'escritorio.editar_usuario.email_codigo'|trans({email: user.email, codigo: cabecalho.codigo ?? ''}) }}</div>
             </div>
             {% if cabecalho.perfil %}<span class="pfc">{{ cabecalho.perfil }}</span>{% endif %}
-            <span class="et et-ativo"><i class="bi bi-check-circle"></i>{{ 'escritorio.editar_usuario.ativo'|trans }}</span>
+            {% if _off %}
+                <span class="et et-off"><i class="bi bi-person-dash"></i>{{ 'escritorio.editar_usuario.desligado_em'|trans({data: _off.saiuEm|date('d/m/Y')}) }}</span>
+            {% else %}
+                <span class="et et-ativo"><i class="bi bi-check-circle"></i>{{ 'escritorio.editar_usuario.ativo'|trans }}</span>
+            {% endif %}
         </div>
+        {% if _off %}
+            {# Aviso do desenho 20 para o desligado; sem motivo gravado, "não informado". #}
+            <div class="info cab-aviso" role="note"><i class="bi bi-person-dash"></i><span><b>{{ 'escritorio.editar_usuario.desligado_titulo'|trans }}</b> {{ 'escritorio.editar_usuario.desligado_aviso'|trans({motivo: _off.motivo ?? 'escritorio.editar_usuario.desligado_sem_motivo'|trans}) }}</span></div>
+        {% endif %}
 
         <div class="tabs" id="editUserTabs" role="tablist">
             {% set qtdPendentes = justificativas|filter(j => j.status == 'pendente')|length %}
@@ -135,30 +151,62 @@
                 </div>
                 {{ form_end(form) }}
 
-                <div class="conf" role="alertdialog" aria-labelledby="conf-texto" data-conf hidden>
-                    <form class="conf-form" method="POST" action="{{ path('app_tenant_user_remover', {tenantId: tenantId, userId: user.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('remover_' ~ user.id) }}">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <span class="conf-texto" id="conf-texto">{{ 'escritorio.editar_usuario.desligar_antes'|trans }} <b>{{ user.fullName }}</b>{{ 'escritorio.editar_usuario.desligar_depois'|trans({termo: _termo}) }}</span>
-                        <label class="f conf-campo">{{ 'escritorio.editar_usuario.substituto'|trans }}
-                            <select name="substituto_id" class="in">
-                                <option value="">{{ 'escritorio.editar_usuario.sem_responsavel'|trans }}</option>
-                                {% for colega in colegas %}
-                                    <option value="{{ colega.user.id }}">{% if colega.codigoFuncionario %}[{{ colega.codigoFuncionario }}] {% endif %}{{ colega.user.fullName }}</option>
-                                {% endfor %}
-                            </select>
-                            <small>{{ 'escritorio.editar_usuario.substituto_dica'|trans }}</small>
-                        </label>
-                        <button type="button" class="b pq" data-conf-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
-                        <button type="submit" class="b pq pg">{{ 'escritorio.editar_usuario.desligar'|trans }}</button>
-                    </form>
-                </div>
+                {% if _off %}
+                    {% if _off.podeReativar %}
+                    {# D3: reativar = convite novo para o e-mail da pessoa, com o aceite dela; volta sem os acessos de antes.
+                       O perfil vem marcado com o que ela tinha, quando ele ainda existe. #}
+                    <div class="conf conf-neutra" role="alertdialog" aria-labelledby="reat-texto" data-conf hidden>
+                        <form class="conf-form" method="POST" action="{{ path('app_tenant_user_reativar', {tenantId: tenantId, id: user.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('reativar_' ~ user.id) }}">
+                            <i class="bi bi-envelope"></i>
+                            <span class="conf-texto" id="reat-texto">{{ 'escritorio.editar_usuario.reativar_texto'|trans({email: user.email}) }}</span>
+                            <label class="f conf-campo">{{ 'escritorio.editar_usuario.reativar_perfil'|trans }}
+                                <select name="tenant_role_id" class="in" required>
+                                    <option value="">{{ 'escritorio.editar_usuario.reativar_perfil_escolha'|trans }}</option>
+                                    {% for p in _off.perfis %}
+                                        <option value="{{ p.id }}"{{ p.id == _off.perfilSugeridoId ? ' selected' }}>{{ p.nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button type="button" class="b pq" data-conf-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
+                            <button type="submit" class="b pq p">{{ 'escritorio.editar_usuario.reativar_enviar'|trans }}</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="conf" role="alertdialog" aria-labelledby="conf-texto" data-conf hidden>
+                        <form class="conf-form" method="POST" action="{{ path('app_tenant_user_remover', {tenantId: tenantId, userId: user.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('remover_' ~ user.id) }}">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span class="conf-texto" id="conf-texto">{{ 'escritorio.editar_usuario.desligar_antes'|trans }} <b>{{ user.fullName }}</b>{{ 'escritorio.editar_usuario.desligar_depois'|trans({termo: _termo}) }}</span>
+                            <label class="f conf-motivo">{{ 'escritorio.editar_usuario.desligar_motivo'|trans }}
+                                <input type="text" name="motivo" class="in" maxlength="200" placeholder="{{ 'escritorio.editar_usuario.desligar_motivo_dica'|trans }}">
+                            </label>
+                            <label class="f conf-campo">{{ 'escritorio.editar_usuario.substituto'|trans }}
+                                <select name="substituto_id" class="in">
+                                    <option value="">{{ 'escritorio.editar_usuario.sem_responsavel'|trans }}</option>
+                                    {% for colega in colegas %}
+                                        <option value="{{ colega.user.id }}">{% if colega.codigoFuncionario %}[{{ colega.codigoFuncionario }}] {% endif %}{{ colega.user.fullName }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small>{{ 'escritorio.editar_usuario.substituto_dica'|trans }}</small>
+                            </label>
+                            <button type="button" class="b pq" data-conf-cancelar>{{ 'escritorio.editar_usuario.cancelar'|trans }}</button>
+                            <button type="submit" class="b pq pg">{{ 'escritorio.editar_usuario.desligar'|trans }}</button>
+                        </form>
+                    </div>
+
+                {% endif %}
 
                 <div class="rod">
-                    <button type="button" class="b pg" data-conf-abrir><i class="bi bi-person-dash"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: _termo}) }}</button>
+                    {% if _off %}
+                        {% if _off.podeReativar %}<button type="button" class="b" data-conf-abrir><i class="bi bi-person-check"></i>{{ 'escritorio.editar_usuario.reativar'|trans }}</button>{% endif %}
+                    {% else %}
+                        <button type="button" class="b pg" data-conf-abrir><i class="bi bi-person-dash"></i>{{ 'escritorio.editar_usuario.remover'|trans({termo: _termo}) }}</button>
+                    {% endif %}
                     <span class="rod-vao"></span>
                     <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
-                    <button type="submit" class="b p" form="form-perfil-colaborador"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
+                    {% if not _off %}<button type="submit" class="b p" form="form-perfil-colaborador"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>{% endif %}
                 </div>
             </section>
         </div>
@@ -183,7 +231,7 @@
                 <div class="rod">
                     <span class="rod-vao"></span>
                     <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
-                    <button type="submit" class="b p"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>
+                    {% if not _off %}<button type="submit" class="b p"><i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}</button>{% endif %}
                 </div>
                 {{ form_end(formDadosPessoais) }}
             </section>
@@ -236,7 +284,7 @@
                     {# D5 (decisão do Samuel, 01/12): conceder acesso a uma pasta, com busca. Mesma permissão da aprovação de
                        pedido de acesso; o servidor confere de novo (AcessoDoColaboradorController). As permissões não estão no
                        desenho e entram porque o acesso item a item não existe sem elas. #}
-                    {% if can_administer('admin.access_requests.approve') %}
+                    {% if not _off and can_administer('admin.access_requests.approve') %}
                         <form class="conceder" method="POST" action="{{ path('app_tenant_user_acessos_conceder', {tenantId: tenantId, id: user.id}) }}"
                               data-conceder data-url-busca="{{ path('app_tenant_user_acessos_pastas', {tenantId: tenantId, id: user.id}) }}"
                               data-txt-nenhuma="{{ 'escritorio.editar_usuario.conceder_nenhuma'|trans }}">
@@ -271,7 +319,8 @@
                 tenantId: tenantId,
                 user: user,
                 userHasCustomEscala: userHasCustomEscala,
-                registraPonto: registraPonto
+                registraPonto: registraPonto,
+                somenteLeitura: _off is not null
             } only %}
         </div>
 
@@ -279,7 +328,8 @@
         <div class="tab-pane" id="tab-home-office" role="tabpanel">
             {% include 'tenant/_home_office_tab.html.twig' with {
                 tenantId: tenantId,
-                user: user
+                user: user,
+                somenteLeitura: _off is not null
             } only %}
         </div>
 
@@ -303,13 +353,13 @@
                         folhaRows: folhaRowsPonto,
                         competenciasPonto: competenciasPonto,
                         competenciaSelecionada: competenciaSelecionada,
-                        competenciaFormAction: path('app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
+                        competenciaFormAction: path(_off ? 'app_tenant_user_desligado' : 'app_tenant_user_edit_role', {tenantId: tenantId, id: user.id}),
                         competenciaFieldId: 'competencia-ponto-user',
-                        exportarFolhaHabilitado: true,
+                        exportarFolhaHabilitado: not _off,
                         exportarFolhaParametros: {userId: user.id},
                         mostrarBancoHoras: true,
                         editarBatidasHabilitado: podeAnalisarJustificativas,
-                        avisoSemCorrecao: podeAnalisarJustificativas ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
+                        avisoSemCorrecao: podeAnalisarJustificativas or _off ? null : 'ponto_servidor.recusa.ajuste.da_propria_batida'|trans,
                         editarBatidasRotaAdd: 'app_tenant_user_ponto_add',
                         editarBatidasRotaAjustar: 'app_tenant_user_ponto_ajustar',
                         editarBatidasRotaDesconsiderar: 'app_tenant_user_ponto_desconsiderar',
@@ -333,6 +383,8 @@
 
         {# Aba: Justificativas (pele do desenho 20 no parcial) #}
         <div class="tab-pane" id="tab-justificativas" role="tabpanel">
+            {# Desligado: o fieldset desabilita os botões e campos da aba (o histórico fica para consulta). #}
+            {% if _off %}<fieldset class="colab-ler" disabled>{% endif %}
             {% include 'tenant/_justificativas_tab.html.twig' with {
                 justificativas: justificativas,
                 tenantId: tenantId,
@@ -340,21 +392,25 @@
                 tiposJustificativa: tiposJustificativa,
                 podeAnalisar: podeAnalisarJustificativas
             } only %}
+            {% if _off %}</fieldset>{% endif %}
         </div>
 
         {# Aba: Horas pagas (pele do desenho 20 no parcial) #}
         <div class="tab-pane" id="tab-horas-pagas" role="tabpanel">
+            {% if _off %}<fieldset class="colab-ler" disabled>{% endif %}
             {% include 'tenant/_horas_pagas_tab.html.twig' with {
                 lancamentosHorasPagas: lancamentosHorasPagas,
                 tenantId: tenantId,
                 user: user
             } only %}
+            {% if _off %}</fieldset>{% endif %}
         </div>
 
 
     </div>{# /tab-content #}
 </div>{# /.colab #}
 
+{% if not _off %}
 {# Modal: Incluir batida (E10, P65 a): o "+" da folha abre com o dia e o tipo; o motivo é opcional. #}
 <div class="modal fade" id="modalAddBatida" tabindex="-1" aria-labelledby="modalAddBatidaLabel" aria-hidden="true">
     <div class="modal-dialog modal-sm">
@@ -432,6 +488,7 @@
     </div>
 </div>
 {% endfor %}
+{% endif %}
 
 {% endblock %}
 
@@ -481,27 +538,33 @@
         if (raiz) {
             var nomeVer = raiz.querySelector('[data-nome-ver]');
             var nomeForm = raiz.querySelector('[data-nome-form]');
-            var nomeCampo = nomeForm.querySelector('input[name="fullName"]');
-            raiz.querySelector('[data-nome-abrir]').addEventListener('click', function () {
-                nomeVer.hidden = true;
-                nomeForm.hidden = false;
-                nomeCampo.focus();
-            });
-            raiz.querySelector('[data-nome-cancelar]').addEventListener('click', function () {
-                nomeCampo.value = nomeCampo.defaultValue;
-                nomeForm.hidden = true;
-                nomeVer.hidden = false;
-            });
+            if (nomeForm) { // o desligado não tem o lápis
+                var nomeCampo = nomeForm.querySelector('input[name="fullName"]');
+                raiz.querySelector('[data-nome-abrir]').addEventListener('click', function () {
+                    nomeVer.hidden = true;
+                    nomeForm.hidden = false;
+                    nomeCampo.focus();
+                });
+                raiz.querySelector('[data-nome-cancelar]').addEventListener('click', function () {
+                    nomeCampo.value = nomeCampo.defaultValue;
+                    nomeForm.hidden = true;
+                    nomeVer.hidden = false;
+                });
+            }
 
-            // "Remover do escritório" abre a confirmação dentro da página, entre o corpo e o rodapé (desenho).
+            // "Remover do escritório" (ou, no desligado, "Reativar colaborador") abre a confirmação dentro da página,
+            // entre o corpo e o rodapé (desenho).
             var conf = raiz.querySelector('[data-conf]');
-            raiz.querySelector('[data-conf-abrir]').addEventListener('click', function () {
-                conf.hidden = false;
-                conf.querySelector('select').focus();
-            });
-            raiz.querySelector('[data-conf-cancelar]').addEventListener('click', function () {
-                conf.hidden = true;
-            });
+            var confAbrir = raiz.querySelector('[data-conf-abrir]');
+            if (conf && confAbrir) {
+                confAbrir.addEventListener('click', function () {
+                    conf.hidden = false;
+                    conf.querySelector('input:not([type="hidden"]), select').focus();
+                });
+                raiz.querySelector('[data-conf-cancelar]').addEventListener('click', function () {
+                    conf.hidden = true;
+                });
+            }
 
             // "Retirar" um acesso específico pede confirmação, como a lixeira de antes.
             raiz.querySelectorAll('form[data-confirma]').forEach(function (f) {

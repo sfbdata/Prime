@@ -68,6 +68,7 @@ escritorio:
         titulo: Firm unavailable
         outro: Select another firm
     usuarios:
+        ver_desligado: View
         titulo_pagina: Team Members
         jornada: Set Up Work Schedule
         convidar: Invite team member
@@ -141,6 +142,18 @@ escritorio:
         desligar_antes: Remove
         desligar_depois: ' from the {termo}? They lose access immediately. The time clock and justification history is kept.'
         desligar: Remove
+        # M8.2 step 3: removal reason (D2), viewing a removed team member (D4) and "Reactivate team member" (D3).
+        desligar_motivo: Reason
+        desligar_motivo_dica: 'E.g.: resignation'
+        desligado_em: 'Removed on {data}'
+        desligado_titulo: Team member removed.
+        desligado_aviso: 'Reason: {motivo}. They no longer access the system. The history below is kept for reference.'
+        desligado_sem_motivo: not provided
+        reativar: Reactivate team member
+        reativar_texto: 'Send a new invitation to {email}? They come back once they accept, with the chosen profile and without the previous specific access.'
+        reativar_perfil: Profile
+        reativar_perfil_escolha: Choose the profile
+        reativar_enviar: Send invitation
         # D5: grant access to a case folder from the Access tab.
         conceder_rotulo: Grant access to a case folder
         conceder_dica: 'E.g.: folder number, client or action name'
@@ -258,6 +271,9 @@ escritorio:
             digite: Type a place name, a CEP or an address to search.
             nada_encontrado: No place found. Try another name or click the pencil to enter city and state.
     flash:
+        reativar_enviado: 'Invitation sent to {email}. They rejoin the team once they accept.'
+        reativar_email_falhou: Invitation created, but the email was not sent. Resend it from the invitations page.
+        reativar_perfil_invalido: Choose a profile from this firm to reactivate.
         email_em_uso: This e-mail is already in use. Enter another e-mail for the administrator.
         email_cadastrado: This e-mail is already registered. Enter another e-mail for the administrator.
         criado_sem_email: Firm created. The administrator activation e-mail was not sent right now; the invitation can be resent.

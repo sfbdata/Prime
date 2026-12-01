@@ -75,6 +75,7 @@ escritorio:
         outro: Selecionar outro escritório
     # T2: lista de colaboradores (tenant/users).
     usuarios:
+        ver_desligado: Ver
         # Tela Colaboradores (desenho 20 - Colaboradores - VS 30.11.26, pedido M8.1).
         titulo_pagina: Colaboradores
         jornada: Configurar Jornada
@@ -155,6 +156,18 @@ escritorio:
         desligar_antes: Desligar
         desligar_depois: ' do {termo}? A pessoa perde o acesso na hora. O histórico de ponto e justificativas fica guardado.'
         desligar: Desligar
+        # M8.2 etapa 3: motivo do desligamento (D2), o "Ver" do desligado (D4) e o "Reativar colaborador" (D3).
+        desligar_motivo: Motivo
+        desligar_motivo_dica: 'Ex.: pedido de desligamento'
+        desligado_em: 'Desligado em {data}'
+        desligado_titulo: Colaborador desligado.
+        desligado_aviso: 'Motivo: {motivo}. Não acessa mais o sistema. O histórico abaixo continua guardado para consulta.'
+        desligado_sem_motivo: não informado
+        reativar: Reativar colaborador
+        reativar_texto: 'Enviar um convite novo para {email}? A pessoa volta quando aceitar, com o perfil escolhido e sem os acessos específicos de antes.'
+        reativar_perfil: Perfil
+        reativar_perfil_escolha: Escolha o perfil
+        reativar_enviar: Enviar convite
         # D5: conceder acesso a uma pasta pela aba Acessos.
         conceder_rotulo: Conceder acesso a uma pasta
         conceder_dica: 'Ex.: número da pasta, nome do cliente ou da ação'
@@ -281,6 +294,9 @@ escritorio:
             digite: Digite o nome do lugar, um CEP ou um endereço para buscar.
             nada_encontrado: Nenhum lugar encontrado. Tente outro nome ou clique no lápis para informar cidade e UF.
     flash:
+        reativar_enviado: 'Convite enviado para {email}. A pessoa volta à equipe quando aceitar.'
+        reativar_email_falhou: Convite criado, mas o e-mail não foi enviado. Reenvie pela página de convites.
+        reativar_perfil_invalido: Escolha um perfil deste escritório para reativar.
         email_em_uso: Este e-mail já está em uso. Informe outro e-mail para o administrador.
         email_cadastrado: Este e-mail já está cadastrado. Informe outro e-mail para o administrador.
         criado_sem_email: Escritório criado. O e-mail de ativação do administrador não saiu agora; o convite pode ser reenviado.

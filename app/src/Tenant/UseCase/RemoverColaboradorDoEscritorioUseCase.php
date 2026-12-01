@@ -77,6 +77,7 @@ final class RemoverColaboradorDoEscritorioUseCase
             $input->colaborador,
             $input->origem === OrigemRemocao::Saida ? MotivoDaSaida::Saiu : MotivoDaSaida::Removido,
             $vinculo->getTenantRole()?->isSystem() === true,
+            $input->motivoTexto,
         ));
     }
 

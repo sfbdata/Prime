@@ -30,6 +30,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_saida_da_equipe_saiu_em', columns: ['saiu_em'])]
 class SaidaDaEquipe implements TenantAware
 {
+    public const MOTIVO_TEXTO_MAXIMO = 200;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -49,8 +51,13 @@ class SaidaDaEquipe implements TenantAware
         private MotivoDaSaida $motivo,
         #[ORM\Column(name: 'era_primario', type: 'boolean')]
         private bool $eraPrimario,
+        // Motivo livre da confirmação do desligamento (desenho 20, D2 do M8.2); vazio vira nulo.
+        #[ORM\Column(name: 'motivo_texto', type: 'string', length: self::MOTIVO_TEXTO_MAXIMO, nullable: true)]
+        private ?string $motivoTexto = null,
     ) {
         $this->saiuEm = new \DateTimeImmutable();
+        $motivoTexto = $motivoTexto === null ? '' : trim($motivoTexto);
+        $this->motivoTexto = $motivoTexto === '' ? null : mb_substr($motivoTexto, 0, self::MOTIVO_TEXTO_MAXIMO);
     }
 
     public function getId(): ?int
@@ -76,6 +83,11 @@ class SaidaDaEquipe implements TenantAware
     public function eraPrimario(): bool
     {
         return $this->eraPrimario;
+    }
+
+    public function getMotivoTexto(): ?string
+    {
+        return $this->motivoTexto;
     }
 
     public function getSaiuEm(): \DateTimeImmutable

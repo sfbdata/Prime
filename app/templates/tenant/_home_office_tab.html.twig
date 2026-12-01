@@ -3,21 +3,24 @@
     habilitado", seção DIAS LIBERADOS com os dias .dias, vigência em .g2 e rodapé .rod. Só a pele: o JS grava o mesmo
     de antes (dias 1 = segunda ... 7 = domingo). Ficam do sistema (o desenho não mostra): datas avulsas e "Remover
     configuração".
+    Com `somenteLeitura` (o "Ver" do desligado, M8.2 etapa 3, D4): o home office foi apagado na saída, então a aba
+    chega vazia e desabilitada, sem o carregamento por JS e sem Remover nem Salvar.
 #}
 <section class="colab-card">
+    {% if somenteLeitura %}<fieldset class="colab-ler" disabled>{% endif %}
     <div class="sc">
         <label class="sw">
-            <input type="checkbox" class="sw-caixa" role="switch" id="hoAtivo" checked>
+            <input type="checkbox" class="sw-caixa" role="switch" id="hoAtivo"{{ somenteLeitura ? '' : ' checked' }}>
             <span class="t"><i></i></span>
             <span><b>{{ 'escritorio.editar_usuario.ponto_ho_habilitado'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.editar_usuario.ponto_ho_dica'|trans }}</span></span>
         </label>
 
-        <div id="hoLoading" class="m pt-carregando">
+        <div id="hoLoading" class="m pt-carregando{{ somenteLeitura ? ' d-none' }}">
             <i class="bi bi-hourglass-split"></i>
             <span>{{ 'escritorio.home_office.carregando'|trans }}</span>
         </div>
 
-        <div id="hoForm" class="pt-form d-none">
+        <div id="hoForm" class="pt-form{{ somenteLeitura ? '' : ' d-none' }}">
             <div class="st2">{{ 'escritorio.editar_usuario.ponto_ho_dias'|trans }}</div>
             <div class="dias" id="hoDias" role="group" aria-label="{{ 'escritorio.home_office.dias_semana'|trans }}">
                 {% for valor, chave in {1: 'dia_seg', 2: 'dia_ter', 3: 'dia_qua', 4: 'dia_qui', 5: 'dia_sex', 6: 'dia_sab', 7: 'dia_dom'} %}
@@ -50,18 +53,24 @@
             <div id="hoErro" class="pt-erro d-none"></div>
         </div>
     </div>
+    {% if somenteLeitura %}</fieldset>{% endif %}
     <div class="rod">
+        {% if not somenteLeitura %}
         <button type="button" class="b pg" id="hoBtnLimpar">
             <i class="bi bi-trash3"></i>{{ 'escritorio.home_office.remover_config'|trans }}
         </button>
+        {% endif %}
         <span class="rod-vao"></span>
         <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+        {% if not somenteLeitura %}
         <button type="button" class="b p" id="hoBtnSalvar">
             <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}
         </button>
+        {% endif %}
     </div>
 </section>
 
+{% if not somenteLeitura %}
 {{ catalogo_js('escritorio.home_office.js') }}
 {# O texto é lido depois do fetch, que pode voltar antes do bj-traducao.js do fim do base: ele vem aqui também (ignora a segunda carga). #}
 <script src="{{ asset('js/bj-traducao.js') }}"></script>
@@ -220,3 +229,4 @@
     }
 })();
 </script>
+{% endif %}

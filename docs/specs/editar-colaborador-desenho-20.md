@@ -126,3 +126,31 @@ mesmas regras da aprovação:
 - **Testes:** unit do UseCase; functional: concede e aparece na tabela; sem `admin.access_requests.approve` dá 403;
   pasta de outro escritório dá 404; pessoa de outro escritório dá 404; nenhuma permissão marcada recusa; busca não
   devolve pasta de outro escritório.
+
+## 8. Etapa 3: o desligado (D2, D3, D4)
+
+- **D2, motivo.** Migration `Version20261201170000` (número dado pelo Coordenador): `saida_da_equipe.motivo_texto`
+  VARCHAR(200), anulável, aditiva. A confirmação "Desligar" ganha o campo "Motivo" (`label.f.conf-motivo`, placeholder
+  do desenho); `RemoverColaboradorInput::motivoTexto` chega à `SaidaDaEquipe`, que apara o texto, guarda vazio como
+  nulo e corta em 200. A consulta dos desligados devolve o motivo.
+- **D4, "Ver".** Rota `app_tenant_user_desligado` (GET, `ColaboradorDesligadoController`). Quem vê: Master ou quem tem
+  `admin.users.manage` no escritório da URL (403 antes de carregar o alvo); o alvo precisa ser desligado DESTE
+  escritório (saída registrada e nenhum vínculo ativo), senão 404. Usa o mesmo template da edição com `desligado`:
+  avatar `#8ea2b0`, selo `.et-off` `#62798a` "Desligado em dd/mm/aaaa", aviso `.info` do desenho com o motivo ("não
+  informado" sem motivo), as 8 abas, campos desabilitados com opacidade .6, sem lápis do nome, sem Salvar, sem
+  Remover, sem Conceder. O que a saída apagou chega vazio (perfil, código, cargo, lotação, admissão, controladoria,
+  acessos, jornada, home office; as duas últimas sem o carregamento por JS). Continua: dados pessoais da conta (sem
+  criar perfil), batidas (com a troca de competência, sem correção e sem exportar), justificativas e horas pagas,
+  dentro de `fieldset disabled`. Código e perfil do cabeçalho vêm do rastro da remoção, como na lista.
+- **Lista.** A linha do desligado ganha `data-href` e o botão "Ver" (`bi-eye`) do desenho.
+- **D3, Reativar.** Botão "Reativar colaborador" no rodapé do Perfil (como o "Remover" do ativo, D1), para quem tem
+  também `admin.users.invite`. Abre a confirmação na página (mesmo componente `.conf`, em tom neutro) com o perfil a
+  dar (vem marcado o de antes, quando ele ainda existe), e posta em `app_tenant_user_reativar`: CSRF, limite do
+  `convite_criar` e `CriarConviteEscritorioUseCase` com o tenant da URL (vaga, hierarquia, primários, e-mail
+  confirmado). A pessoa segue desligada até aceitar e volta sem os acessos de antes. Extra fora do desenho (necessário
+  para o convite): a escolha do perfil.
+- **Refatoração sem mudar regra.** O ponto da ficha (competências, folha, horas pagas, saldo, jornada, justificativas,
+  lançamentos, desconsideradas, aceite) saiu de `TenantController::editUserRole` para `Tenant\Service\FolhaDoPontoNaFicha`,
+  usado pela edição e pelo "Ver".
+- **Testes.** `ColaboradorDesligadoControllerTest` (motivo gravado e mostrado, Ver, 404 de ativo e de outro escritório,
+  403 de fora e sem gestão, reativar e suas recusas), `SaidaDaEquipeMotivoTest`, `ColaboradoresTelaTest` (Ver na lista).
