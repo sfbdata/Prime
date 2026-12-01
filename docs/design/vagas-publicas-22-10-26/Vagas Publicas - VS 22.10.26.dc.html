@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagas para advogados e área jurídica | BlueJus</title>
+<meta name="description" content="Vagas e trabalhos jurídicos para advogados, correspondentes e estagiários. Cadastre seu e-mail, receba novas oportunidades da sua área e candidate-se pelo BlueJus.">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Vagas para advogados e área jurídica | BlueJus">
+<meta property="og:description" content="Receba oportunidades jurídicas da sua área e candidate-se pelo BlueJus.">
+<meta property="og:type" content="website">
+<script>window.BJ_PUBLICO = true;</script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<script src="./bj-recursos.js"></script>
+<script src="./bj-tema.js"></script>
+<script src="./bj-idioma.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="Vagas para Advogados e área Jurídica · BlueJus">
+<meta property="og:description" content="Vagas abertas para advogados, estagiários, correspondentes e equipe jurídica. Crie sua conta grátis e candidate-se.">
+<meta property="og:image" content="./bluejus-favicons/bluejus-simbolo-petroleo.png">
+<link href="./bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+body { margin:0; background:#f3f6f8; font-family:Arial, Helvetica, sans-serif; color:#12242f; }
+a { color:#0a6fa0; } a:hover { color:#0b5f86; }
+@keyframes vpUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+@keyframes vpPulse { 0% { box-shadow:0 0 0 0 rgba(46,204,113,.6); } 70% { box-shadow:0 0 0 8px rgba(46,204,113,0); } 100% { box-shadow:0 0 0 0 rgba(46,204,113,0); } }
+@keyframes vpShine { from { background-position:-200% 0; } to { background-position:200% 0; } }
+@keyframes vpFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+</style>
+</helmet>
+<div style="min-height:100vh; display:flex; flex-direction:column;">
+  <header style="background:#0a6fa0; color:#fff; height:58px; display:flex; align-items:center; gap:12px; padding:0 18px;">
+    <img src="./bluejus-favicons/bluejus-logo-nav-branco.png" alt="BlueJus" style="height:28px;">
+    <span style="flex:1;"></span>
+    <a href="{{ urlEntrar }}" style="color:#fff; font-size:14px; text-decoration:none; padding:8px 10px;">Entrar</a>
+    <a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="background:#fff; color:#0a6fa0; font-size:14px; font-weight:bold; text-decoration:none; padding:8px 14px; border-radius:3px;">Criar conta grátis</a>
+  </header>
+  <sc-if value="{{ sairOn }}" hint-placeholder-val="{{ false }}">
+    <main data-screen-label="Descadastro" style="flex:1; display:flex; align-items:center; justify-content:center; padding:40px 16px;">
+      <div style="width:min(480px, 100%); background:#fff; border:1px solid #dde5eb; border-radius:8px; padding:30px 28px; text-align:center; animation:vpUp .4s ease both;">
+        <sc-if value="{{ sairPend }}" hint-placeholder-val="{{ true }}">
+          <span style="width:60px; height:60px; margin:0 auto 12px; border-radius:50%; background:#fdf1f2; color:#a3232b; font-size:26px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-envelope-slash"></i></span>
+          <div style="font-size:19px; font-weight:bold; margin-bottom:6px;">Não quer mais receber nossos e-mails?</div>
+          <div style="font-size:14px; color:#4a6373; line-height:1.55;">Confirme e o endereço <b>{{ sairEmail }}</b> sai de todas as listas de divulgação do BlueJus. E-mails essenciais da sua conta, como confirmação de cadastro e troca de senha, continuam chegando.</div>
+          <div style="font-size:12px; font-weight:bold; color:#4a6373; letter-spacing:.4px; margin:16px 0 6px;">SE QUISER, CONTE O MOTIVO</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"><sc-for list="{{ sairMots }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.ir }}" style="height:34px; border:1px solid {{ m.bd }}; border-radius:3px; background:{{ m.bg }}; color:{{ m.cor }}; font:inherit; font-size:13px; cursor:pointer;">{{ m.r }}</button></sc-for></div>
+          <div style="display:flex; gap:8px; justify-content:center; margin-top:18px; flex-wrap:wrap;"><button onClick="{{ sairVoltar }}" style="height:38px; padding:0 14px; border:1px solid #d3dde4; border-radius:3px; background:#fff; color:#34505f; font:inherit; font-size:14px; cursor:pointer;">Continuar recebendo</button><button onClick="{{ sairConf }}" style="height:38px; padding:0 16px; border:none; border-radius:3px; background:#a3232b; color:#fff; font:inherit; font-size:14px; font-weight:bold; cursor:pointer;">Confirmar descadastro</button></div>
+        </sc-if>
+        <sc-if value="{{ sairFeito }}" hint-placeholder-val="{{ false }}">
+          <span style="width:60px; height:60px; margin:0 auto 12px; border-radius:50%; background:#e9f6ee; color:#1e7b45; font-size:28px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-check2-circle"></i></span>
+          <div style="font-size:19px; font-weight:bold; margin-bottom:6px;">Pronto, você não receberá mais</div>
+          <div style="font-size:14px; color:#4a6373; line-height:1.55;"><b>{{ sairEmail }}</b> foi retirado de todas as listas de divulgação do BlueJus. Se mudar de ideia, é só se inscrever de novo na página de vagas.</div>
+          <button onClick="{{ sairVoltar }}" style="margin-top:18px; height:38px; padding:0 16px; border:none; border-radius:3px; background:#0a6fa0; color:#fff; font:inherit; font-size:14px; font-weight:bold; cursor:pointer;">Ver vagas abertas</button>
+        </sc-if>
+      </div>
+    </main>
+  </sc-if>
+  <sc-if value="{{ naoSair }}" hint-placeholder-val="{{ true }}">
+
+  <section data-screen-label="Topo" style="position:relative; overflow:hidden; background:linear-gradient(135deg, #0a6fa0 0%, #0b4f75 100%); color:#fff; padding:38px 20px 46px;">
+    <span style="position:absolute; right:-60px; top:-60px; width:260px; height:260px; border-radius:50%; background:rgba(255,255,255,.07);"></span>
+    <span style="position:absolute; left:-80px; bottom:-90px; width:240px; height:240px; border-radius:50%; background:rgba(255,255,255,.05);"></span>
+    <div style="position:relative; max-width:980px; margin:0 auto; display:flex; gap:28px; align-items:center; flex-wrap:wrap;">
+      <div style="flex:1 1 420px; animation:vpUp .6s ease both;">
+        <div style="display:inline-flex; background:rgba(0,0,0,.18); border-radius:4px; padding:3px; gap:2px; margin-bottom:14px;"><sc-for list="{{ publicos }}" as="u" hint-placeholder-count="2"><button onClick="{{ u.ir }}" style="height:32px; padding:0 14px; border:none; border-radius:3px; background:{{ u.bg }}; color:{{ u.cor }}; font:inherit; font-size:13.5px; font-weight:bold; cursor:pointer; display:flex; align-items:center; gap:7px; transition:background .2s, color .2s;"><i class="bi {{ u.ic }}"></i>{{ u.r }}</button></sc-for></div><br>
+        <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.14); border-radius:3px; padding:5px 10px; font-size:12.5px; font-weight:bold; letter-spacing:.4px;"><span style="width:8px; height:8px; border-radius:50%; background:#2ecc71; animation:vpPulse 1.8s infinite;"></span>{{ selo }}</div>
+        <h1 style="margin:14px 0 10px; font-size:clamp(26px, 4.6vw, 40px); line-height:1.15; text-wrap:balance;">{{ heroTit }}</h1>
+        <p style="margin:0; font-size:16px; line-height:1.55; opacity:.92; max-width:560px; text-wrap:pretty;">{{ sub }}</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+          <a href="{{ heroUrl }}" onClick="{{ marcarCta }}" style="display:inline-flex; align-items:center; gap:8px; background:#fff; color:#0a6fa0; font-weight:bold; font-size:15px; text-decoration:none; padding:13px 20px; border-radius:3px; box-shadow:0 8px 22px rgba(0,0,0,.18); transition:transform .15s;" style-hover="transform:translateY(-2px);"><i class="bi {{ heroIc }}"></i>{{ heroCta }}</a>
+          <a href="{{ hero2Url }}" style="display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(255,255,255,.6); color:#fff; font-weight:bold; font-size:15px; text-decoration:none; padding:12px 18px; border-radius:3px;"><i class="bi {{ hero2Ic }}"></i>{{ hero2 }}</a>
+        </div>
+      </div>
+      <div style="flex:0 1 300px; display:grid; grid-template-columns:1fr 1fr; gap:10px; animation:vpUp .7s ease .1s both;">
+        <sc-for list="{{ nums }}" as="n" hint-placeholder-count="4"><div style="background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); border-radius:4px; padding:14px; text-align:center;"><sc-if value="{{ n.ehIc }}" hint-placeholder-val="{{ false }}"><i class="bi {{ n.ic }}" style="display:block; font-size:24px; margin-bottom:4px;"></i></sc-if><b style="display:block; font-size:{{ n.fs }};">{{ n.v }}</b><span style="font-size:12px; opacity:.85;">{{ n.r }}</span></div></sc-for>
+      </div>
+    </div>
+  </section>
+
+  <main style="flex:1; width:100%; max-width:980px; margin:0 auto; padding:24px 16px 40px; box-sizing:border-box; display:flex; flex-direction:column; gap:26px;">
+    <sc-if value="{{ semVagasCand }}" hint-placeholder-val="{{ false }}"><div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; background:#fff; border:1px solid #dde5eb; border-radius:4px; padding:18px 20px;"><span style="width:46px; height:46px; flex:none; border-radius:50%; background:#e5f1f7; color:#0a6fa0; font-size:22px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-hourglass-split"></i></span><div style="flex:1; min-width:220px;"><b style="font-size:15.5px;">As vagas deste link já foram preenchidas</b><div style="font-size:13.5px; color:#5b7383; margin-top:2px;">Novas vagas entram na Central o tempo todo. Crie sua conta e ative os avisos para chegar primeiro na próxima.</div></div><a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="display:inline-flex; align-items:center; gap:7px; background:#0a6fa0; color:#fff; font-weight:bold; font-size:14px; text-decoration:none; padding:10px 16px; border-radius:3px;"><i class="bi bi-person-plus"></i>Criar conta grátis</a></div></sc-if>
+
+    <sc-if value="{{ temVagas }}" hint-placeholder-val="{{ true }}"><section data-screen-label="Vagas" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"><h2 style="margin:0; font-size:20px; flex:1;">{{ tituloLista }}</h2><span style="font-size:12.5px; color:#5b7383;">{{ geradoTxt }}</span></div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:14px;">
+        <sc-for list="{{ vagas }}" as="v" hint-placeholder-count="3">
+          <div style="background:#fff; border:1px solid #dde5eb; border-radius:4px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; animation:vpUp .5s ease both; animation-delay:{{ v.delay }}; transition:box-shadow .2s, transform .2s;" style-hover="box-shadow:0 10px 26px rgba(10,111,160,.14); transform:translateY(-2px);">
+            <div style="display:flex; gap:11px; align-items:flex-start;"><span style="width:40px; height:40px; flex:none; border-radius:4px; background:#e5f1f7; color:#0a6fa0; display:flex; align-items:center; justify-content:center; font-size:18px;"><i class="bi bi-briefcase"></i></span><div style="min-width:0; flex:1;"><b style="display:block; font-size:15.5px; line-height:1.3;">{{ v.t }}</b><span style="font-size:12.5px; color:#5b7383;">{{ v.cg }}</span></div><sc-if value="{{ v.multi }}" hint-placeholder-val="{{ false }}"><span style="height:22px; padding:0 8px; border-radius:3px; background:#e9f6ee; color:#1e7b45; font-size:11.5px; font-weight:bold; display:inline-flex; align-items:center; white-space:nowrap;">{{ v.q }} vagas</span></sc-if></div>
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:13.5px; color:#34505f;"><span><i class="bi bi-geo-alt" style="width:18px; color:#5b7383;"></i>{{ v.loc }}</span><span><i class="bi bi-file-earmark-text" style="width:18px; color:#5b7383;"></i>{{ v.tipo }}</span></div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;"><sc-for list="{{ v.ar }}" as="a" hint-placeholder-count="2"><span style="height:22px; padding:0 8px; border-radius:3px; background:#eef4f8; color:#0b5f86; font-size:11.5px; display:inline-flex; align-items:center;">{{ a }}</span></sc-for></div>
+            <div style="position:relative; border-radius:3px; background:#f7f9fb; border:1px solid #e6edf2; padding:10px 12px; overflow:hidden;">
+              <div style="filter:blur(4px); user-select:none; font-size:13px; color:#34505f; line-height:1.6;" aria-hidden="true">Remuneração: R$ ●●●●<br>Escritório: ●●●●●●●● ●●●●●<br>Requisitos e atividades da vaga ●●●●●●</div>
+              <a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:7px; font-size:13px; font-weight:bold; color:#0a6fa0; text-decoration:none; background:rgba(247,249,251,.55);"><i class="bi bi-lock-fill"></i>Crie sua conta para ver os detalhes</a>
+            </div>
+            <a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="display:flex; align-items:center; justify-content:center; gap:7px; height:38px; border-radius:3px; background:#0a6fa0; color:#fff; font-size:14px; font-weight:bold; text-decoration:none;" style-hover="background:#0b5f86;"><i class="bi bi-send"></i>Quero me candidatar</a>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    </sc-if>
+    <sc-if value="{{ ehEsc }}" hint-placeholder-val="{{ false }}">
+    <section id="passos" data-screen-label="Para escritórios" style="scroll-margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:18px; align-items:center; background:#fff; border:1px solid #dde5eb; border-radius:4px; padding:24px 22px; animation:vpUp .45s ease both;">
+      <div><div style="font-size:12px; font-weight:bold; color:#1e7b45; letter-spacing:1px;">PARA ESCRITÓRIOS DE ADVOCACIA</div><h2 style="margin:6px 0 8px; font-size:22px; line-height:1.25;">Divulgue sua vaga grátis e receba os melhores candidatos</h2><p style="margin:0 0 14px; font-size:14.5px; color:#34505f; line-height:1.55;">Você envia a vaga, a equipe BlueJus revisa, divulga para advogados, estagiários e correspondentes e entrega uma seleção dos candidatos mais compatíveis. Sem anúncio pago, sem triagem de centenas de currículos.</p><a href="{{ urlDivulgar }}" onClick="{{ marcarCta }}" style="display:inline-flex; align-items:center; gap:8px; background:#1e7b45; color:#fff; font-weight:bold; font-size:15px; text-decoration:none; padding:12px 20px; border-radius:3px; transition:transform .15s;" style-hover="transform:translateY(-2px);"><i class="bi bi-megaphone"></i>Divulgar minha vaga grátis</a></div>
+      <div style="display:flex; flex-direction:column; gap:10px;"><sc-for list="{{ escPassos }}" as="p" hint-placeholder-count="4"><div style="display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border:1px solid #e6edf2; border-radius:4px;"><span style="width:30px; height:30px; flex:none; border-radius:50%; background:#e9f6ee; color:#1e7b45; font-weight:bold; font-size:13px; display:flex; align-items:center; justify-content:center;">{{ p.n }}</span><span style="font-size:13.5px; color:#34505f; line-height:1.45;"><b style="display:block; color:#12242f;">{{ p.t }}</b>{{ p.d }}</span></div></sc-for></div>
+    </section>
+    </sc-if>
+    <sc-if value="{{ ehCand }}" hint-placeholder-val="{{ true }}">
+    <section data-screen-label="Benefícios" style="background:#fff; border:1px solid #dde5eb; border-radius:4px; padding:22px 20px;">
+      <h2 style="margin:0 0 4px; font-size:19px;">Por que criar sua conta no BlueJus</h2>
+      <p style="margin:0 0 16px; font-size:14px; color:#5b7383;">É grátis e leva poucos minutos.</p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px;">
+        <sc-for list="{{ beneficios }}" as="b" hint-placeholder-count="4"><div style="display:flex; gap:11px; align-items:flex-start;"><span style="width:36px; height:36px; flex:none; border-radius:4px; background:{{ b.bg }}; color:{{ b.cor }}; display:flex; align-items:center; justify-content:center; font-size:17px;"><i class="bi {{ b.ic }}"></i></span><span style="font-size:13.5px; color:#34505f; line-height:1.45;"><b style="display:block; color:#12242f; margin-bottom:2px;">{{ b.t }}</b>{{ b.d }}</span></div></sc-for>
+      </div>
+    </section>
+    </sc-if>
+
+    <section id="alertas" data-screen-label="Alertas por e-mail" style="position:relative; overflow:hidden; background:linear-gradient(135deg, #f2f8fc, #fff); border:1px solid #cfe3f0; border-radius:4px; padding:22px 20px;">
+      <sc-if value="{{ leadOk }}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center; padding:10px 0; animation:vpUp .4s ease both;"><span style="width:60px; height:60px; margin:0 auto 10px; border-radius:50%; background:#e9f6ee; color:#1e7b45; font-size:28px; display:flex; align-items:center; justify-content:center; animation:vpFloat 3s ease-in-out infinite;"><i class="bi bi-envelope-check"></i></span><div style="font-size:18px; font-weight:bold;">Pronto! Você vai receber as vagas por e-mail</div><div style="font-size:14px; color:#5b7383; margin:6px 0 14px;">Enviaremos para {{ leadEmail }} quando surgir vaga {{ leadAreasTxt }}. Para se candidatar, crie sua conta.</div><a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="display:inline-flex; align-items:center; gap:8px; background:#0a6fa0; color:#fff; font-weight:bold; font-size:14px; text-decoration:none; padding:11px 18px; border-radius:3px;"><i class="bi bi-person-plus"></i>Criar conta agora</a></div>
+      </sc-if>
+      <sc-if value="{{ leadForm }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex; gap:12px; align-items:flex-start; margin-bottom:14px;"><span style="width:42px; height:42px; flex:none; border-radius:4px; background:#0a6fa0; color:#fff; font-size:19px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-bell"></i></span><div><h2 style="margin:0 0 3px; font-size:19px;">Receba vagas da sua área por e-mail</h2><p style="margin:0; font-size:14px; color:#5b7383;">Seja um dos primeiros a saber. Você pode cancelar quando quiser.</p></div></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+          <input value="{{ email }}" onInput="{{ onEmail }}" type="email" placeholder="Seu e-mail" style="height:42px; border:1px solid #d3dde4; border-radius:3px; padding:0 12px; font:inherit; font-size:15px; box-sizing:border-box; width:100%;">
+          <select value="{{ uf }}" onChange="{{ onUf }}" style="height:42px; border:1px solid #d3dde4; border-radius:3px; padding:0 10px; font:inherit; font-size:15px; background:#fff; width:100%;"><option value="">Todo o Brasil</option><sc-for list="{{ ufs }}" as="u" hint-placeholder-count="4"><option value="{{ u }}">{{ u }}</option></sc-for></select>
+        </div>
+        <div style="font-size:12px; font-weight:bold; color:#4a6373; letter-spacing:.4px; margin:12px 0 6px;">ÁREAS DE INTERESSE</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;"><sc-for list="{{ areas }}" as="a" hint-placeholder-count="8"><button onClick="{{ a.tg }}" style="height:30px; padding:0 11px; border:1px solid {{ a.bd }}; border-radius:3px; background:{{ a.bg }}; color:{{ a.cor }}; font:inherit; font-size:13px; cursor:pointer; transition:background .15s;">{{ a.r }}</button></sc-for></div>
+        <label style="display:flex; align-items:flex-start; gap:9px; font-size:12.5px; color:#34505f; line-height:1.5; margin-top:12px; cursor:pointer;"><input type="checkbox" checked="{{ lgpd }}" onChange="{{ tgLgpd }}" style="width:16px; height:16px; accent-color:#0a6fa0; margin-top:2px;"><span>Autorizo o BlueJus a me enviar vagas por e-mail (LGPD). Posso cancelar a qualquer momento pelo link no e-mail.</span></label>
+        <sc-if value="{{ erroTem }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px; color:#a3232b; margin-top:8px;"><i class="bi bi-exclamation-circle"></i> {{ erro }}</div></sc-if>
+        <button onClick="{{ inscrever }}" style="margin-top:14px; height:44px; padding:0 22px; border:none; border-radius:3px; background:#0a6fa0; color:#fff; font:inherit; font-size:15px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:background .15s, transform .15s;" style-hover="background:#0b5f86; transform:translateY(-1px);"><i class="bi bi-envelope-paper"></i>Quero receber as vagas</button>
+      </sc-if>
+    </section>
+
+    <section data-screen-label="Compartilhar" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:#fff; border:1px solid #dde5eb; border-radius:4px; padding:16px 18px;">
+      <i class="bi bi-people" style="font-size:24px; color:#1e7b45;"></i>
+      <div style="flex:1; min-width:220px;"><b style="font-size:15px;">Conhece alguém que procura vaga jurídica?</b><div style="font-size:13.5px; color:#5b7383;">Compartilhe estas vagas com colegas, grupos da faculdade e da OAB.</div></div>
+      <a href="{{ urlWhats }}" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; background:#1e7b45; color:#fff; font-weight:bold; font-size:14px; text-decoration:none; padding:10px 16px; border-radius:3px;"><i class="bi bi-whatsapp"></i>Enviar no WhatsApp</a>
+    </section>
+  </main>
+
+  <section data-screen-label="Sistema BlueJus" style="background:#0b3550; color:#fff; padding:34px 20px;">
+    <div style="max-width:980px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:22px; align-items:center;">
+      <div><div style="font-size:12px; letter-spacing:1.2px; color:#8fd0f2; font-weight:bold;">MAIS QUE UMA CENTRAL DE VAGAS</div><h2 style="margin:6px 0 10px; font-size:24px; line-height:1.25;">O sistema que organiza o escritório inteiro</h2><p style="margin:0 0 16px; font-size:14.5px; line-height:1.6; color:#c9d6df;">Pastas e expedientes, prazos e publicações do PJe, metas da equipe, financeiro e um assistente com inteligência artificial que avisa o que precisa de atenção. Tudo em um só lugar.</p><a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="display:inline-flex; align-items:center; gap:8px; background:#fff; color:#0b3550; font-weight:bold; font-size:14.5px; text-decoration:none; padding:12px 18px; border-radius:3px;"><i class="bi bi-rocket-takeoff"></i>Criar conta e conhecer</a></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><sc-for list="{{ recursos }}" as="r" hint-placeholder-count="4"><div style="background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:4px; padding:12px; transition:background .2s, transform .2s;" style-hover="background:rgba(255,255,255,.12); transform:translateY(-2px);"><i class="bi {{ r.ic }}" style="font-size:20px; color:#8fd0f2;"></i><b style="display:block; font-size:13.5px; margin:6px 0 2px;">{{ r.t }}</b><span style="font-size:12px; color:#c9d6df; line-height:1.4;">{{ r.d }}</span></div></sc-for></div>
+    </div>
+  </section>
+  <section data-screen-label="Perguntas" style="max-width:980px; width:100%; margin:0 auto; padding:28px 16px 28px; box-sizing:border-box;">
+    <h2 style="margin:0 0 12px; font-size:19px;">Perguntas frequentes</h2>
+    <div style="display:flex; flex-direction:column; gap:8px;"><sc-for list="{{ faq }}" as="f" hint-placeholder-count="4"><div style="background:#fff; border:1px solid #dde5eb; border-radius:4px; overflow:hidden;"><button onClick="{{ f.tg }}" style="width:100%; display:flex; align-items:center; gap:10px; border:none; background:#fff; padding:13px 16px; font:inherit; font-size:14.5px; font-weight:bold; color:#12242f; cursor:pointer; text-align:left;" style-hover="background:#f5fafd;"><span style="flex:1;">{{ f.q }}</span><i class="bi {{ f.ic }}" style="color:#0a6fa0;"></i></button><sc-if value="{{ f.on }}" hint-placeholder-val="{{ false }}"><div style="padding:0 16px 14px; font-size:14px; color:#34505f; line-height:1.55; animation:vpUp .25s ease both;">{{ f.a }}</div></sc-if></div></sc-for></div>
+  </section>
+  <div style="position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; gap:8px; justify-content:center; padding:10px 12px; background:rgba(255,255,255,.96); border-top:1px solid #dde5eb; box-shadow:0 -6px 18px rgba(18,36,47,.08); backdrop-filter:blur(6px);"><a href="{{ urlConta }}" onClick="{{ marcarCta }}" style="flex:1 1 0; max-width:300px; display:flex; align-items:center; justify-content:center; gap:7px; height:42px; background:#0a6fa0; color:#fff; font-weight:bold; font-size:14px; text-decoration:none; border-radius:3px;"><i class="bi bi-person-plus"></i>Procuro vaga</a><a href="{{ urlDivulgar }}" onClick="{{ marcarCta }}" style="flex:1 1 0; max-width:300px; display:flex; align-items:center; justify-content:center; gap:7px; height:42px; background:#fff; border:1px solid #1e7b45; color:#1e7b45; font-weight:bold; font-size:14px; text-decoration:none; border-radius:3px;"><i class="bi bi-megaphone"></i>Quero divulgar vaga</a></div>
+  </sc-if>
+  <footer style="background:#0b3550; color:#c9d6df; font-size:12.5px; padding:18px 20px 86px; text-align:center;">BlueJus · gestão para escritórios de advocacia · As vagas são publicadas por escritórios da rede e revisadas pela equipe BlueJus.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  static AREAS = ['Cível', 'Trabalhista', 'Previdenciário', 'Família', 'Criminal', 'Tributário', 'Empresarial', 'Consumidor', 'Imobiliário', 'Condominial', 'Administrativo', 'Bancário'];
+  static UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+  static sair() { try { const h = (location.hash.match(/sair=([^&]+)/) || [])[1]; return h ? atob(decodeURIComponent(h)).toLowerCase() : null; } catch (e) { return null; } }
+  state = { sairEm: Component.sair(), sairOk: false, sairMot: '', pub: (location.hash.match(/p=esc/) ? 'esc' : 'cand'), faqOn: -1, d: Component.ler(), email: '', uf: '', areas: [], lgpd: false, erro: '', ok: null };
+  static ler() { try { const h = (location.hash.match(/v=([^&]+)/) || [])[1]; if (!h) return null; const s = h.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4))))); } catch (e) { return null; } }
+  componentDidMount() { this._h = () => this.setState({ d: Component.ler() }); addEventListener('hashchange', this._h); try { const k = 'bj-te-talentos', T = JSON.parse(localStorage.getItem(k)) || {}; T.visitas = (T.visitas || 0) + 1; localStorage.setItem(k, JSON.stringify(T)); } catch (e) {} const d = this.state.d; if (d && d.v && d.v.length) { const a = [...new Set(d.v.flatMap(v => v.ar || []))].slice(0, 3); if (a.length) this.setState({ areas: a }); } }
+  componentWillUnmount() { removeEventListener('hashchange', this._h); }
+  renderVals() {
+    const s = this.state, V = (s.d && s.d.v) || [], tot = V.reduce((a, v) => a + (v.q || 1), 0), cgs = [...new Set(V.map(v => v.cg).filter(Boolean))], ufs = [...new Set(V.map(v => v.uf).filter(Boolean))];
+    const base = new URL('./06 - Trabalho Externo -25.10.26.dc.html', location.href).href.split('#')[0], ids = V.map(v => v.i).join(',');
+    const urlConta = base + '?origem=link&cadastro=1&vagas=' + encodeURIComponent(ids), urlEntrar = base + '?origem=link&vagas=' + encodeURIComponent(ids);
+    const dt = (s.d && s.d.g) ? s.d.g.split('-').reverse().join('/') : '';
+    const msg = '⚖️ Vagas para Advogados e área Jurídica disponíveis no BlueJus! ' + tot + ' vaga(s): ' + cgs.slice(0, 3).join(', ') + '. Veja: ' + location.href;
+    const salvarLead = () => { try { const k = 'bj-te-talentos', T = JSON.parse(localStorage.getItem(k)) || {}; T.leads = (T.leads || []).filter(l => l.email !== s.email.trim().toLowerCase()); T.leads.push({ email: s.email.trim().toLowerCase(), uf: s.uf, areas: s.areas, em: new Date().toISOString(), origem: 'link de vagas', vagas: ids }); localStorage.setItem(k, JSON.stringify(T)); } catch (e) {} };
+    const esc = s.pub === 'esc', urlDivulgar = base + '?origem=link&perfil=escritorio&divulgar=1';
+    const FAQ = [['É grátis mesmo?', 'Sim. Criar a conta, cadastrar o currículo, gerar o PDF, se candidatar e divulgar vagas não tem custo.'], ['Preciso ter OAB?', 'Não para todas as vagas. Há vagas para advogados, estagiários, estudantes, bacharéis e equipe administrativa. Cada vaga informa se exige OAB ativa.'], ['Como meu escritório divulga uma vaga?', 'Crie a conta, clique em Divulgar uma vaga e preencha os dados. A equipe BlueJus revisa, publica e envia ao escritório uma seleção dos candidatos mais compatíveis.'], ['Meus dados ficam protegidos?', 'Sim. Seguimos a LGPD: o currículo só é compartilhado com o escritório da vaga a que você se candidatar, e você pode excluir tudo quando quiser.'], ['O que mais o BlueJus faz?', 'É um sistema completo de gestão para escritórios: pastas, prazos, publicações, metas, financeiro e assistente com inteligência artificial.']];
+    const OUTk = 'bj-com-optout', jaFora = (() => { try { return (JSON.parse(localStorage.getItem(OUTk)) || []).includes(s.sairEm); } catch (e) { return false; } })();
+    const confirmarSair = () => { try { const O = JSON.parse(localStorage.getItem(OUTk)) || []; if (!O.includes(s.sairEm)) O.push(s.sairEm); localStorage.setItem(OUTk, JSON.stringify(O)); const L = JSON.parse(localStorage.getItem(OUTk + '-log')) || []; L.push({ email: s.sairEm, em: Date.now(), motivo: s.sairMot || '', origem: 'Link no e-mail' }); localStorage.setItem(OUTk + '-log', JSON.stringify(L)); const k = 'bj-te-talentos', T = JSON.parse(localStorage.getItem(k)) || {}; T.leads = (T.leads || []).filter(l => l.email !== s.sairEm); localStorage.setItem(k, JSON.stringify(T)); } catch (e) {} this.setState({ sairOk: true }); };
+    return {
+      sairOn: !!s.sairEm, naoSair: !s.sairEm, sairEmail: s.sairEm || '', sairFeito: s.sairOk || jaFora, sairPend: !(s.sairOk || jaFora), sairConf: confirmarSair, sairMots: ['Recebo e-mails demais', 'Não me interessa mais', 'Não me cadastrei', 'Outro motivo'].map(m => ({ r: m, ir: () => this.setState({ sairMot: m }), bd: s.sairMot === m ? '#0a6fa0' : '#d3dde4', bg: s.sairMot === m ? '#e5f1f7' : '#fff', cor: s.sairMot === m ? '#0a6fa0' : '#34505f' })), sairVoltar: () => { history.replaceState(null, '', location.pathname); this.setState({ sairEm: null }); },
+      publicos: [['cand', 'Procuro vaga', 'bi-person-badge'], ['esc', 'Quero contratar', 'bi-building']].map(([k, r, ic]) => ({ r, ic, ir: () => this.setState({ pub: k }), bg: s.pub === k ? '#fff' : 'transparent', cor: s.pub === k ? '#0a6fa0' : '#fff' })),
+      ehEsc: esc, ehCand: !esc, temVagas: V.length > 0, semVagasCand: !V.length && !esc && !!s.d,
+      heroTit: esc ? 'Encontre advogados e profissionais jurídicos sem gastar com anúncio' : V.length ? 'Vagas para Advogados e área Jurídica' : 'Sua próxima vaga na área jurídica começa aqui',
+      heroCta: esc ? 'Divulgar minha vaga grátis' : 'Criar conta grátis e me candidatar', heroUrl: esc ? urlDivulgar : urlConta, heroIc: esc ? 'bi-megaphone' : 'bi-person-plus', hero2: esc ? 'Como funciona' : 'Receber vagas por e-mail', hero2Url: esc ? '#passos' : '#alertas', hero2Ic: esc ? 'bi-play-circle' : 'bi-bell', urlDivulgar,
+      escPassos: [['1', 'Crie a conta do escritório', 'Leva 2 minutos e é gratuito.'], ['2', 'Envie a vaga', 'Formulário padrão: cargo, local, requisitos e por quanto tempo divulgar.'], ['3', 'BlueJus revisa e divulga', 'Publicada na Central e compartilhada com a rede.'], ['4', 'Receba os melhores candidatos', 'A equipe seleciona os mais compatíveis e envia para você.']].map(([n, t, d]) => ({ n, t, d })),
+      recursos: [['bi-folder2-open', 'Pastas e expedientes', 'Tudo do cliente em um lugar.'], ['bi-alarm', 'Prazos e PJe', 'Publicações e prazos sob controle.'], ['bi-stars', 'Assistente com IA', 'Avisa o que precisa de atenção.'], ['bi-graph-up', 'Metas e financeiro', 'Produtividade e honorários.']].map(([ic, t, d]) => ({ ic, t, d })),
+      faq: FAQ.map(([q, a], i) => ({ q, a, on: s.faqOn === i, ic: s.faqOn === i ? 'bi-dash-lg' : 'bi-plus-lg', tg: () => this.setState({ faqOn: s.faqOn === i ? -1 : i }) })),
+      selo: esc ? 'Para escritórios · divulgação gratuita' : V.length ? (tot + ' vaga(s) aberta(s)' + (dt ? ' · atualizado em ' + dt : '')) : 'Central de vagas jurídicas',
+      sub: esc ? 'Divulgue grátis para advogados, estagiários, correspondentes e equipe jurídica de todo o Brasil. A equipe BlueJus revisa a vaga e entrega a você uma seleção dos candidatos mais compatíveis.' : V.length ? 'Escritórios da rede BlueJus estão contratando ' + (cgs.length ? cgs.slice(0, 3).join(', ').toLowerCase() : 'profissionais da área jurídica') + (ufs.length ? ' em ' + ufs.slice(0, 4).join(', ') : '') + '. Crie sua conta grátis para ver os detalhes e se candidatar em 1 clique.' : 'Vagas para advogados, estagiários, correspondentes e equipe jurídica. Crie sua conta grátis para acompanhar.',
+      nums: (esc ? [['bi-cash-coin', 'R$ 0', 'para divulgar'], ['bi-funnel', 'Seleção', 'dos melhores candidatos'], ['bi-shield-check', 'Revisada', 'pela equipe BlueJus'], ['bi-share', 'Rede', 'WhatsApp, e-mail e LinkedIn']] : V.length ? [['', String(tot), tot === 1 ? 'vaga aberta' : 'vagas abertas'], ['', String(cgs.length), cgs.length === 1 ? 'cargo' : 'cargos'], ['', String(ufs.length || 1), ufs.length > 1 ? 'estados' : 'estado'], ['', 'Grátis', 'para se candidatar']] : [['bi-lightning-charge', '1 clique', 'para se candidatar'], ['bi-file-earmark-person', 'PDF', 'currículo profissional'], ['bi-bell', 'Avisos', 'de vaga nova'], ['bi-cash-coin', 'Grátis', 'sem pegadinha']]).map(([ic, v, r]) => ({ ic, ehIc: !!ic, v, r, fs: ic ? '18px' : '28px' })),
+      semVagas: !V.length, tituloLista: V.length === 1 ? 'Vaga compartilhada com você' : 'Vagas compartilhadas com você', geradoTxt: (s.d && s.d.p ? 'Indicadas por ' + s.d.p : '') + (dt ? ' · ' + dt : ''),
+      vagas: V.map((v, i) => ({ t: v.t, cg: v.cg, q: v.q || 1, multi: (v.q || 1) > 1, loc: [v.md, [v.cd, v.uf].filter(Boolean).join('/') || 'Brasil'].filter(Boolean).join(' · '), tipo: v.ct || 'Contratação a combinar', ar: v.ar || [], delay: (i * 80) + 'ms' })),
+      beneficios: [['bi-lightning-charge', '#c76a12', '#fff4d6', 'Candidatura em 1 clique', 'Cadastre o currículo uma vez e use em todas as vagas.'], ['bi-file-earmark-person', '#0a6fa0', '#e5f1f7', 'Currículo profissional grátis', 'Gere seu currículo formatado em PDF, pronto para enviar.'], ['bi-bell', '#5b3f9e', '#efeaf8', 'Avisos de vaga nova', 'Receba primeiro as vagas da sua área e da sua cidade.'], ['bi-building', '#1e7b45', '#e9f6ee', 'Rede de escritórios', 'Vagas de escritórios revisadas pela equipe BlueJus.']].map(([ic, cor, bg, t, d]) => ({ ic, cor, bg, t, d })),
+      urlConta, urlEntrar, urlWhats: 'https://wa.me/?text=' + encodeURIComponent(msg), marcarCta: () => { try { const k = 'bj-te-talentos', T = JSON.parse(localStorage.getItem(k)) || {}; T.ctas = (T.ctas || 0) + 1; localStorage.setItem(k, JSON.stringify(T)); } catch (e) {} },
+      email: s.email, onEmail: e => this.setState({ email: e.target.value, erro: '' }), uf: s.uf, onUf: e => this.setState({ uf: e.target.value }), ufs: Component.UFS,
+      areas: Component.AREAS.map(a => { const on = s.areas.includes(a); return { r: a, bg: on ? '#0a6fa0' : '#fff', cor: on ? '#fff' : '#34505f', bd: on ? '#0a6fa0' : '#d3dde4', tg: () => this.setState({ areas: on ? s.areas.filter(x => x !== a) : s.areas.concat(a) }) }; }),
+      lgpd: s.lgpd, tgLgpd: () => this.setState({ lgpd: !s.lgpd, erro: '' }), erro: s.erro, erroTem: !!s.erro,
+      inscrever: () => { if (!/^\S+@\S+\.\S+$/.test(s.email.trim())) return this.setState({ erro: 'Informe um e-mail válido.' }); if (!s.lgpd) return this.setState({ erro: 'Marque a autorização para receber os e-mails.' }); salvarLead(); this.setState({ ok: { email: s.email.trim() } }); },
+      leadOk: !!s.ok, leadForm: !s.ok, leadEmail: s.ok ? s.ok.email : '', leadAreasTxt: s.areas.length ? 'de ' + s.areas.slice(0, 3).join(', ') + (s.uf ? ' em ' + s.uf : '') : s.uf ? 'em ' + s.uf : 'nova'
+    };
+  }
+}
+</script>
+</body>
+</html>
