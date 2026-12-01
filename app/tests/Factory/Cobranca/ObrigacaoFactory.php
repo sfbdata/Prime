@@ -28,8 +28,11 @@ final class ObrigacaoFactory extends PersistentProxyObjectFactory
             'caso' => CasoCobrancaFactory::new(),
             'descricao' => self::faker()->bothify('Competência ##/2026'),
             'valorOriginal' => self::faker()->numberBetween(1000, 500000),
+            // Vencida há pelo menos 1 dia, nunca hoje. Com 'now' no teto o sorteio às vezes caía no
+            // próprio dia: 0 dia de atraso zera os encargos E os honorários (CalculadoraEncargos), e o
+            // teste que esperava o bruto com honorário via o valor sem ele (132000 virava 120000).
             'vencimentoOriginal' => \DateTimeImmutable::createFromInterface(
-                self::faker()->dateTimeBetween('-1 year', 'now'),
+                self::faker()->dateTimeBetween('-1 year', '-1 day'),
             ),
             'encargosReconhecidos' => 0,
         ];
