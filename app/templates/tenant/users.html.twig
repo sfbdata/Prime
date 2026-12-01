@@ -1,193 +1,143 @@
+{#
+    Tela "Colaboradores" (desenho 20 - Colaboradores - VS 30.11.26, pedido M8.1). Recebe:
+      tenant              o escritório da URL
+      users               os usuários com vínculo ativo
+      userTenantByUserId  o vínculo de cada um (código e perfil)
+      accessByUser        os acessos específicos de cada um (a lista item a item fica na aba "Acessos" da edição)
+      resumo              ResumoDosColaboradoresOutput: contadores de home office e sem ponto, e os desligados
+    Busca, filtro por perfil, ordenação e a seção "Desligados" rodam em public/js/colaboradores.js.
+    Mantidos do sistema, fora do desenho: a ordenação pelos títulos das colunas e a janela de jornada do escritório
+    (o desenho leva a uma tela de ponto que o sistema não tem). O "Ver" dos desligados chega com a edição (M8.2).
+#}
 {% extends 'base.html.twig' %}
 
 {% block title %}{{ 'escritorio.usuarios.titulo_pagina'|trans }}{% endblock %}
 
-{% block body %}
-<section class="content-header">
-    <div class="container-fluid d-flex justify-content-between align-items-center">
-        <h1 class="m-0">{{ 'escritorio.usuarios.titulo'|trans({nome: tenant.name}) }}</h1>
-        <div class="d-flex gap-2">
-            <button type="button"
-                    class="bjp-btn bjp-btn--secundario"
-                    data-bs-toggle="modal"
-                    data-bs-target="#modalJornadaTenant"
-                    data-tenant-id="{{ tenant.id }}"
-                    data-jornada-url="{{ path('app_jornada_tenant_get', {id: tenant.id}) }}">
-                <i class="bi bi-clock-history"></i> {{ 'escritorio.usuarios.jornada'|trans }}
-            </button>
-            <a href="{{ path('app_tenant_show', {tenantId: tenant.id}) }}" class="bjp-btn bjp-btn--secundario">
-                <i class="bi bi-arrow-left"></i> {{ 'escritorio.usuarios.voltar'|trans }}
-            </a>
-        </div>
-    </div>
-</section>
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/colaboradores.css') }}">
+{% endblock %}
 
-<section class="content">
-    <div class="container-fluid">
-        <div class="bjp-painel">
-            <div class="bjp-painel-corpo table-responsive p-0">
-                <table class="table bjp-linhas mb-0" id="tabelaUsuarios">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="sortable ps-3" data-col="0" style="width:80px"><i class="bi bi-hash me-1"></i>{{ 'escritorio.usuarios.codigo'|trans }} <i class="bi bi-arrow-down-up sort-icon"></i></th>
-                            <th class="sortable" data-col="1"><i class="bi bi-person me-1"></i>{{ 'escritorio.usuarios.nome'|trans }} <i class="bi bi-arrow-down-up sort-icon"></i></th>
-                            <th class="sortable" data-col="2"><i class="bi bi-envelope me-1"></i>{{ 'escritorio.usuarios.email'|trans }} <i class="bi bi-arrow-down-up sort-icon"></i></th>
-                            <th class="sortable" data-col="3"><i class="bi bi-shield-check me-1"></i>{{ 'escritorio.usuarios.perfil'|trans }} <i class="bi bi-arrow-down-up sort-icon"></i></th>
-                            <th><i class="bi bi-key me-1"></i>{{ 'escritorio.usuarios.acessos'|trans }}</th>
-                            <th class="sortable" data-col="5"><i class="bi bi-calendar-plus me-1"></i>{{ 'escritorio.usuarios.criado_em'|trans }} <i class="bi bi-arrow-down-up sort-icon"></i></th>
-                            <th><i class="bi bi-gear me-1"></i>{{ 'escritorio.usuarios.acoes'|trans }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for user in users %}
-                            {% set ut = userTenantByUserId[user.id] ?? null %}
-                            {% set userAccesses = accessByUser[user.id] ?? [] %}
-                            <tr>
-                                <td class="align-middle ps-3 text-muted fw-semibold" style="font-size:.82rem;">{{ ut ? ut.codigoFuncionario ?? 'escritorio.usuarios.nao_informado'|trans : 'escritorio.usuarios.nao_informado'|trans }}</td>
-                                <td class="align-middle">{{ user.fullName }}</td>
-                                <td class="align-middle">{{ user.email }}</td>
-                                <td class="align-middle">
-                                    {% if ut and ut.tenantRole %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--neutro">{{ ut.tenantRole.nomeExibido }}</span>
-                                        {% include 'tenant_role/_rotulo_restrito.html.twig' with {perfil: ut.tenantRole} only %}
-                                    {% else %}
-                                        <span class="text-muted">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>
-                                    {% endif %}
-                                </td>
-                                <td class="align-middle">
-                                    {% if userAccesses is empty %}
-                                        <span class="text-muted small">{{ 'escritorio.usuarios.nenhum'|trans }}</span>
-                                    {% else %}
-                                        <button
-                                            class="bjp-btn bjp-btn--secundario"
-                                            type="button"
-                                            data-bs-toggle="collapse"
-                                            data-bs-target="#accesses-{{ user.id }}"
-                                            aria-expanded="false">
-                                            <i class="bi bi-unlock"></i>
-                                            {{ 'escritorio.usuarios.itens'|trans({n: userAccesses|length, qtd: userAccesses|length ~ ''}) }}
-                                        </button>
-                                        <div class="collapse mt-2" id="accesses-{{ user.id }}">
-                                            <ul class="list-unstyled mb-0 small">
-                                                {% for ra in userAccesses %}
-                                                    {% set label = resourceLabels[ra.resourceType][ra.resourceId] ?? (ra.resourceType ~ ' #' ~ ra.resourceId) %}
-                                                    <li class="mb-1 d-flex align-items-center gap-2 flex-wrap">
-                                                        <span class="bjp-etiqueta bjp-etiqueta--neutro text-capitalize">{{ ra.resourceType }}</span>
-                                                        <span>{{ label }}</span>
-                                                        <span class="ms-1">
-                                                            {% if ra.canView %}
-                                                                <span class="bjp-etiqueta bjp-etiqueta--info" title="{{ 'escritorio.usuarios.ver_dica'|trans }}">{{ 'escritorio.usuarios.ver'|trans }}</span>
-                                                            {% endif %}
-                                                            {% if ra.canEdit %}
-                                                                <span class="bjp-etiqueta bjp-etiqueta--atencao" title="{{ 'escritorio.usuarios.editar'|trans }}">{{ 'escritorio.usuarios.editar'|trans }}</span>
-                                                            {% endif %}
-                                                            {% if ra.canDelete %}
-                                                                <span class="bjp-etiqueta bjp-etiqueta--critico" title="{{ 'escritorio.usuarios.excluir'|trans }}">{{ 'escritorio.usuarios.excluir'|trans }}</span>
-                                                            {% endif %}
-                                                        </span>
-                                                        {% if ra.grantedBy %}
-                                                            <span class="text-muted" title="{{ 'escritorio.usuarios.concedido_por'|trans }}">
-                                                                <i class="bi bi-person-check"></i> {{ ra.grantedBy.fullName }}
-                                                            </span>
-                                                        {% endif %}
-                                                    </li>
-                                                {% endfor %}
-                                            </ul>
-                                        </div>
-                                    {% endif %}
-                                </td>
-                                <td class="align-middle text-muted" style="font-size:.82rem;">{{ user.createdAt|data_hora }}</td>
-                                <td class="align-middle">
-                                    <a href="{{ path('app_tenant_user_edit_role', {tenantId: tenant.id, id: user.id}) }}"
-                                       class="bjp-btn bjp-btn--secundario"
-                                       title="{{ 'escritorio.usuarios.editar_dica'|trans }}"
-                                       aria-label="{{ 'escritorio.usuarios.editar_dica'|trans }}">
-                                        <i class="bi bi-pencil"></i> {{ 'escritorio.usuarios.editar'|trans }}
-                                    </a>
-                                </td>
-                            </tr>
+{% block body %}
+{% set _perfis = [] %}
+{% for user in users %}
+    {% set _ut = userTenantByUserId[user.id] ?? null %}
+    {% if _ut and _ut.tenantRole and _ut.tenantRole.nomeExibido not in _perfis %}{% set _perfis = _perfis|merge([_ut.tenantRole.nomeExibido]) %}{% endif %}
+{% endfor %}
+{% for d in resumo.desligados %}
+    {% if d.perfil and d.perfil not in _perfis %}{% set _perfis = _perfis|merge([d.perfil]) %}{% endif %}
+{% endfor %}
+<div class="colab" data-colab
+     data-txt-ver="{{ 'escritorio.usuarios.desligados_ver'|trans }}"
+     data-txt-ocultar="{{ 'escritorio.usuarios.desligados_ocultar'|trans }}"
+     data-txt-desligados="{{ 'escritorio.usuarios.desligados'|trans({qtd: '{qtd}'}) }}">
+    <div class="colab-topo">
+        <h1><i class="bi bi-people"></i>{{ 'escritorio.usuarios.titulo_pagina'|trans }}</h1>
+        <button type="button" class="b"
+                data-bs-toggle="modal"
+                data-bs-target="#modalJornadaTenant"
+                data-tenant-id="{{ tenant.id }}"
+                data-jornada-url="{{ path('app_jornada_tenant_get', {id: tenant.id}) }}">
+            <i class="bi bi-clock"></i>{{ 'escritorio.usuarios.jornada'|trans }}
+        </button>
+        {% if can_administer('admin.users.invite') %}
+            <a class="b p" href="{{ path('auth_gerenciar_convites') }}"><i class="bi bi-person-plus"></i>{{ 'escritorio.usuarios.convidar'|trans }}</a>
+        {% endif %}
+    </div>
+
+    <div class="info" role="note"><i class="bi bi-info-circle"></i><span>{{ 'escritorio.usuarios.nota'|trans({
+        titulo: '<b>' ~ ('escritorio.usuarios.nota_titulo'|trans|e) ~ '</b>',
+        ativos: '<b>' ~ ('escritorio.usuarios.nota_ativos'|trans|e) ~ '</b>',
+        desligados: '<b>' ~ ('escritorio.usuarios.nota_desligados'|trans|e) ~ '</b>',
+    })|raw }}</span></div>
+
+    <div class="kp">
+        <div><small>{{ 'escritorio.usuarios.kpi.ativos'|trans }}</small><b class="kp-ativos" data-kpi-ativos>{{ users|length }}</b></div>
+        <div><small>{{ 'escritorio.usuarios.kpi.desligados'|trans }}</small><b class="kp-desligados" data-kpi-desligados>{{ resumo.desligados|length }}</b></div>
+        <div><small>{{ 'escritorio.usuarios.kpi.home_office'|trans }}</small><b class="kp-ho" data-kpi-ho>{{ resumo.emHomeOffice }}</b></div>
+        <div><small>{{ 'escritorio.usuarios.kpi.sem_ponto'|trans }}</small><b data-kpi-sem-ponto>{{ resumo.semPonto }}</b></div>
+    </div>
+
+    <section class="colab-card">
+        <div class="bar">
+            <label class="bs"><i class="bi bi-search m"></i><input type="search" data-busca placeholder="{{ 'escritorio.usuarios.busca'|trans }}" aria-label="{{ 'escritorio.usuarios.busca_rotulo'|trans }}"></label>
+            <select data-perfil aria-label="{{ 'escritorio.usuarios.filtro_perfil'|trans }}">
+                <option value="">{{ 'escritorio.usuarios.todos_perfis'|trans }}</option>
+                {% for p in _perfis|sort %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+            </select>
+        </div>
+
+        <div class="th">
+            <button type="button" data-ord="cod"><i class="bi bi-hash"></i>{{ 'escritorio.usuarios.codigo'|trans|upper }}<i class="bi bi-arrow-down-up sort-icon"></i></button>
+            <button type="button" data-ord="nome"><i class="bi bi-person"></i>{{ 'escritorio.usuarios.nome'|trans|upper }}<i class="bi bi-arrow-down-up sort-icon"></i></button>
+            <button type="button" data-ord="email"><i class="bi bi-envelope"></i>{{ 'escritorio.usuarios.email'|trans|upper }}<i class="bi bi-arrow-down-up sort-icon"></i></button>
+            <button type="button" data-ord="perfil"><i class="bi bi-shield-check"></i>{{ 'escritorio.usuarios.perfil'|trans|upper }}<i class="bi bi-arrow-down-up sort-icon"></i></button>
+            <span><i class="bi bi-key"></i>{{ 'escritorio.usuarios.acessos_coluna'|trans|upper }}</span>
+            <button type="button" data-ord="data"><i class="bi bi-calendar-plus"></i>{{ 'escritorio.usuarios.criado_em'|trans|upper }}<i class="bi bi-arrow-down-up sort-icon"></i></button>
+            <span class="dir">{{ 'escritorio.usuarios.acoes'|trans|upper }}</span>
+        </div>
+
+        <div class="colab-lista" data-ativos>
+            {% for user in users %}
+                {% set ut = userTenantByUserId[user.id] ?? null %}
+                {% set _codigo = ut ? ut.codigoFuncionario : null %}
+                {% set _perfil = ut and ut.tenantRole ? ut.tenantRole.nomeExibido : null %}
+                {% set _qtd = (accessByUser[user.id] ?? [])|length %}
+                {% set _editar = path('app_tenant_user_edit_role', {tenantId: tenant.id, id: user.id}) %}
+                <div class="tr" tabindex="0" data-href="{{ _editar }}"
+                     data-cod="{{ _codigo ?? '' }}" data-nome="{{ user.fullName }}" data-email="{{ user.email }}"
+                     data-perfil="{{ _perfil ?? '' }}" data-data="{{ user.createdAt ? user.createdAt|date('Y-m-d H:i:s') : '' }}">
+                    <span data-r="{{ 'escritorio.usuarios.codigo'|trans }}"><b>{{ _codigo ?? 'escritorio.usuarios.nao_informado'|trans }}</b></span>
+                    <span class="nm"><span class="av">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span><span class="nm-t">{{ user.fullName }}</span></span>
+                    <span data-r="{{ 'escritorio.usuarios.email'|trans }}">{{ user.email }}</span>
+                    <span>
+                        {% if _perfil %}
+                            <span class="pfc">{{ _perfil }}</span>
+                            {% include 'tenant_role/_rotulo_restrito.html.twig' with {perfil: ut.tenantRole} only %}
                         {% else %}
-                            <tr>
-                                <td colspan="8" class="text-center">{{ 'escritorio.usuarios.vazio'|trans }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                            <span class="m">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>
+                        {% endif %}
+                    </span>
+                    <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ _qtd > 0 ? 'escritorio.usuarios.concedidos'|trans({qtd: _qtd ~ ''}) : 'escritorio.usuarios.nenhum'|trans }}</span>
+                    <span class="m" data-r="{{ 'escritorio.usuarios.criado_em'|trans }}">{{ user.createdAt|data_hora }}</span>
+                    <span class="dir"><a class="b pq" href="{{ _editar }}"><i class="bi bi-pencil"></i>{{ 'escritorio.usuarios.editar'|trans }}</a></span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="vz" data-vazio-ativos{{ users is empty ? '' : ' hidden' }}><i class="bi bi-people"></i>{{ 'escritorio.usuarios.vazio_ativos'|trans }}</div>
+
+        <div class="dsl">
+            <button type="button" data-des aria-expanded="false">
+                <i class="bi bi-chevron-right"></i>
+                <span class="dsl-t" data-des-titulo>{{ 'escritorio.usuarios.desligados'|trans({qtd: resumo.desligados|length ~ ''}) }}</span>
+                <span class="dsl-d" data-des-dica>{{ 'escritorio.usuarios.desligados_ver'|trans }}</span>
+            </button>
+            <div data-des-corpo hidden>
+                <div class="colab-lista" data-desligados>
+                    {% for d in resumo.desligados %}
+                        <div class="tr off"
+                             data-cod="{{ d.codigo ?? '' }}" data-nome="{{ d.nome }}" data-email="{{ d.email }}"
+                             data-perfil="{{ d.perfil ?? '' }}" data-data="{{ d.saiuEm|date('Y-m-d H:i:s') }}">
+                            <span data-r="{{ 'escritorio.usuarios.codigo'|trans }}"><b>{{ d.codigo ?? 'escritorio.usuarios.nao_informado'|trans }}</b></span>
+                            <span class="nm"><span class="av">{{ d.nome|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span><span class="nm-t">{{ d.nome }}</span></span>
+                            <span data-r="{{ 'escritorio.usuarios.email'|trans }}">{{ d.email }}</span>
+                            <span>{% if d.perfil %}<span class="pfc">{{ d.perfil }}</span>{% else %}<span class="m">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>{% endif %}</span>
+                            <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ 'escritorio.usuarios.nenhum'|trans }}</span>
+                            <span class="m" data-r="{{ 'escritorio.usuarios.desligado_em'|trans }}">{{ d.saiuEm|data_hora }}</span>
+                            <span class="dir"></span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="vz" data-vazio-desligados{{ resumo.desligados is empty ? '' : ' hidden' }}><i class="bi bi-person-dash"></i>{{ 'escritorio.usuarios.vazio_desligados'|trans }}</div>
             </div>
         </div>
-
-<style>
-#tabelaUsuarios thead th {
-    white-space: nowrap;
-    vertical-align: middle;
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--bs-secondary-color);
-    border-bottom: 2px solid var(--bs-border-color);
-    padding: 10px 8px;
-}
-#tabelaUsuarios tbody td {
-    vertical-align: middle;
-    font-size: 0.85rem;
-    padding: 8px 8px;
-    border-bottom: 1px solid var(--bs-border-color);
-}
-#tabelaUsuarios tbody tr:last-child td { border-bottom: none; }
-.sortable { cursor: pointer; user-select: none; }
-.sortable:hover { background-color: rgba(0,0,0,0.04); }
-.sort-icon { font-size: 0.68em; opacity: 0.65; flex-shrink: 0; vertical-align: middle; margin-left: 2px; }
-.sortable.asc .sort-icon, .sortable.desc .sort-icon { opacity: 1; color: #0d6efd; }
-.sortable.asc .sort-icon::before { content: "\F148"; }
-.sortable.desc .sort-icon::before { content: "\F128"; }
-</style>
-
-<script>
-(function () {
-    function iniciarOrdenacaoTabela() {
-        var table = document.getElementById('tabelaUsuarios');
-        if (!table) return;
-        var headers = table.querySelectorAll('th.sortable');
-        var tbody = table.querySelector('tbody');
-
-        function ordenarPorColuna(col, direcao) {
-            headers.forEach(function (h) { h.classList.remove('asc', 'desc'); });
-            var headerAtivo = table.querySelector('th.sortable[data-col="' + col + '"]');
-            if (headerAtivo) headerAtivo.classList.add(direcao);
-            var rows = Array.from(tbody.querySelectorAll('tr'));
-            rows.sort(function (a, b) {
-                var aVal = (a.cells[col] ? a.cells[col].textContent.trim() : '').toLowerCase();
-                var bVal = (b.cells[col] ? b.cells[col].textContent.trim() : '').toLowerCase();
-                return direcao === 'asc'
-                    ? aVal.localeCompare(bVal, 'pt-BR')
-                    : bVal.localeCompare(aVal, 'pt-BR');
-            });
-            rows.forEach(function (row) { tbody.appendChild(row); });
-        }
-
-        headers.forEach(function (header) {
-            header.addEventListener('click', function () {
-                var col = parseInt(this.dataset.col);
-                var isAsc = this.classList.contains('asc');
-                ordenarPorColuna(col, isAsc ? 'desc' : 'asc');
-            });
-        });
-
-        /* Ordenação padrão: Código (coluna 0) crescente */
-        ordenarPorColuna(0, 'asc');
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-            iniciarOrdenacaoTabela();
-        });
-    } else {
-        iniciarOrdenacaoTabela();
-    }
-}());
-</script>
-    </div>
-</section>
+    </section>
+</div>
 
 {% include 'tenant/_modal_jornada_tenant.html.twig' %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/colaboradores.js') }}" defer></script>
 {% endblock %}
