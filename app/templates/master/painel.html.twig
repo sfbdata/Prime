@@ -95,6 +95,8 @@
            e ouvir o evento "mp:secao" no #master-painel para montar a seção quando ela abrir. #}
         {# O modo campanha (BlueJus Black), que ficava no fim desta seção, foi para Financeiro > Campanhas (pedido do Farlei de 01/12, M10). #}
         <div class="mp-secao-externa" data-sec-externa="com" hidden>{% include 'master/_comercial.html.twig' ignore missing %}</div>
+        {# Trabalho Externo (pedido do dono de 01/12, M1.2, #sec=te): as chaves globais da Central, que ficavam no menu da tela do módulo. #}
+        <div class="mp-secao-externa" data-sec-externa="te" hidden>{% include 'master/_trabalho_externo.html.twig' %}</div>
         <div class="mp-secao-externa" data-sec-externa="ind" hidden>{% include 'master/_indicacoes.html.twig' ignore missing %}</div>
         <div class="mp-secao-externa" data-sec-externa="recomp" hidden>{% include 'master/_recompensas.html.twig' ignore missing %}</div>
         <div class="mp-secao-externa" data-sec-externa="desemp" hidden>{% include 'master/_desempenho.html.twig' ignore missing %}</div>

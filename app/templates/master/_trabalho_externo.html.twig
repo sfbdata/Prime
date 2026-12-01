@@ -1,0 +1,23 @@
+{# Seção "Trabalho Externo" do /master (#sec=te), pedido do dono de 01/12/2026 (M1.2): "chaves que ligam ou desligam
+   funções ficam centralizadas no painel do Master, porque o Master não acessa conta de terceiros". As configurações
+   globais da Central do Trabalho Externo, que ficavam no menu ⋮ da tela do módulo, moram aqui; a função só mudou de lugar.
+   - O estado atual vem das mesmas rotas JSON que a tela do módulo usa (trabalho_externo_painel e trabalho_externo_vagas,
+     leitura, perfil Master) e cada mudança grava na hora no mesmo endpoint de antes (trabalho_externo_configuracao).
+   - As caixas são filhas diretas do .mte; o conteúdo de cada uma é montado por public/js/master/trabalho-externo-config.js.
+   - A caixa de vagas só aparece se a aba de vagas existir para o Master (mesma condição do menu antigo).
+   Textos: master.te.* (e master.te.js.* no JS). #}
+<link rel="stylesheet" href="{{ asset('css/master-trabalho-externo.css') }}">
+<div class="mte" data-mte data-url-painel="{{ path('trabalho_externo_painel') }}" data-url-vagas="{{ path('trabalho_externo_vagas') }}" data-url-gravar="{{ path('trabalho_externo_configuracao') }}">
+    <div class="mte-aviso" data-mte-aviso role="status" hidden></div>
+    {% for c in [['visibilidade', 'bi-eye'], ['central', 'bi-inbox'], ['equipe', 'bi-people'], ['privacidade', 'bi-shield-lock'], ['vagas', 'bi-megaphone']] %}
+        <section class="mte-caixa" data-mte-caixa="{{ c[0] }}"{{ c[0] == 'vagas' ? ' hidden' }}>
+            <header class="mte-cab">
+                <i class="bi {{ c[1] }} mte-cab-ic" aria-hidden="true"></i>
+                <div class="mte-cab-texto"><b>{{ ('master.te.' ~ c[0] ~ '.titulo')|trans }}</b><div>{{ ('master.te.' ~ c[0] ~ '.sub')|trans }}</div></div>
+            </header>
+            <div class="mte-corpo" data-mte-corpo="{{ c[0] }}" aria-busy="true"></div>
+        </section>
+    {% endfor %}
+</div>
+{{ catalogo_js('master.te.js') }}
+<script src="{{ asset('js/master/trabalho-externo-config.js') }}"></script>
