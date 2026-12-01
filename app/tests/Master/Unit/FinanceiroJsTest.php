@@ -38,4 +38,15 @@ final class FinanceiroJsTest extends TestCase
         self::assertStringContainsString("'<div class=\"fin-res\"><div class=\"fin-res-rotulo\">' + esc(r) + '</div><div class=\"fin-res-valor ' + tom + '\">' + esc(v)", $js);
         self::assertStringContainsString("'<div class=\"fin-linha\"><b>' + esc(rot) + '</b><span>'", $js);
     }
+
+    #[TestDox('Tela Contribuição: cada interruptor posta na rota do catálogo com o token no header e atualiza o resumo')]
+    public function testInterruptoresDaTelaContribuicao(): void
+    {
+        $js = self::js();
+
+        self::assertStringContainsString("fetch(ctb.dataset.url.replace('CHAVE', encodeURIComponent(b.dataset.finCtbChave)), {", $js);
+        self::assertStringContainsString("'X-CSRF-Token': ctb.dataset.token", $js);
+        self::assertStringContainsString("body: JSON.stringify(ligar ? { ativo: true } : { ativo: false, motivo: T('master.financeiro.js.ctb.motivo') }),", $js);
+        self::assertStringContainsString("T('master.financeiro.js.ctb.resumo', { n: ligados, total: chaves.length })", $js);
+    }
 }

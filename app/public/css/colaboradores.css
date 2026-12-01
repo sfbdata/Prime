@@ -1,0 +1,69 @@
+/* Tela "Colaboradores" (desenho 20 - Colaboradores - VS 30.11.26, pedido M8.1). Valores tirados do <style> do
+   desenho, escopados sob .colab para não herdar o .card/.row do AdminLTE nem vazar para o resto do sistema.
+   O cabeçalho e o menu do desenho são a moldura do sistema (base.html.twig). */
+.colab{max-width:1500px;margin:0 auto;padding:30px 28px 56px;display:flex;flex-direction:column;gap:16px;font-family:Arial,Helvetica,sans-serif;color:#12242f;font-size:15px}
+.colab *{box-sizing:border-box}
+.colab [hidden]{display:none!important}
+.colab .colab-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.colab h1{margin:0;font-size:37px;font-weight:normal;display:flex;align-items:center;gap:12px;flex:1;min-width:240px;color:#12242f}
+.colab h1 i{font-size:34px}
+.colab .m{color:#4a6373}
+.colab .colab-card{background:#fff;border:1px solid #d6e0e7;border-radius:4px}
+.colab .b{height:38px;padding:0 16px;border:1px solid #c9d6df;border-radius:4px;background:#fff;color:#0a6fa0;font:bold 14px Arial,Helvetica,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none}
+.colab .b:hover{background:#3b8fc2;border-color:#3b8fc2;color:#fff}
+.colab .b.p{background:#0a6fa0;border-color:#0a6fa0;color:#fff}
+.colab .b.p:hover{background:#0b5f86;border-color:#0b5f86}
+.colab .b.pq{height:32px;padding:0 12px;font-size:13px}
+.colab .info{background:#eef6fb;border:1px solid #cfe2ee;border-radius:4px;padding:14px 18px;display:flex;gap:12px;font-size:14px;line-height:1.5;color:#1f3644}
+.colab .info > i{font-size:18px;color:#0a6fa0;flex:none}
+.colab .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.colab .kp > div{background:#fff;border:1px solid #d6e0e7;border-radius:4px;padding:12px 16px}
+.colab .kp small{display:block;font-size:11px;font-weight:bold;letter-spacing:1.2px;color:#4a6373}
+.colab .kp b{font-size:26px}
+.colab .kp .kp-ativos{color:#1e7b45}
+.colab .kp .kp-desligados{color:#62798a}
+.colab .kp .kp-ho{color:#0a6fa0}
+.colab .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #e3eaef}
+.colab .bs{flex:1;min-width:200px;height:38px;display:flex;align-items:center;gap:8px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;background:#fff;margin:0;font-weight:normal}
+.colab .bs input{flex:1;min-width:0;border:none;outline:none;font:15px Arial,Helvetica,sans-serif;color:#12242f;background:transparent}
+.colab select{height:40px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;font:15px Arial,Helvetica,sans-serif;color:#0f202b;outline:none;background:#fff;width:auto;min-width:200px}
+.colab select:focus{border-color:#0a6fa0;box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.colab .th,.colab .tr{display:grid;grid-template-columns:84px minmax(0,2fr) minmax(0,2fr) minmax(0,1.3fr) 150px 150px 112px;align-items:center;gap:0 14px;padding:0 20px}
+.colab .th{height:44px;background:#f7f9fb;border-bottom:1px solid #d6e0e7;font-size:11.5px;font-weight:bold;letter-spacing:.8px;color:#34505f}
+.colab .th i{margin-right:6px;font-size:13px}
+/* Ordenação pelos títulos (função do sistema que o desenho não mostra): o botão some no título do desenho. */
+.colab .th > button{border:none;background:none;padding:0;margin:0;font:inherit;letter-spacing:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;min-width:0;white-space:nowrap}
+.colab .th > button:hover{color:#0a6fa0}
+.colab .sort-icon { font-size: 0.68em; opacity: 0.65; margin:0 0 0 4px !important; }
+.colab .th > button.asc .sort-icon,.colab .th > button.desc .sort-icon{opacity:1;color:#0a6fa0}
+.colab .th > button.asc .sort-icon::before{content:"\F148"}
+.colab .th > button.desc .sort-icon::before{content:"\F128"}
+.colab .dir{text-align:right}
+.colab .tr{min-height:56px;border-bottom:1px solid #eef2f5;font-size:14.5px;cursor:pointer}
+.colab .tr.par{background:#f4f7f9}
+.colab .tr:hover{background:#3b8fc2;color:#fff}
+.colab .tr:hover .m,.colab .tr:hover .pfc{color:#fff}
+.colab .tr:hover .pfc{background:rgba(255,255,255,.2)}
+.colab .tr > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colab .nm{display:flex!important;align-items:center;gap:10px}
+.colab .nm-t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.colab .av{width:32px;height:32px;flex:none;border-radius:50%;background:#0a6fa0;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:bold}
+.colab .pfc{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0 9px;border-radius:4px;background:#eef2f5;color:#1f3644;font-size:12.5px;font-weight:bold;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.colab .dsl{border-top:1px solid #d6e0e7}
+.colab .dsl > button{width:100%;min-height:48px;border:none;background:#f7f9fb;display:flex;align-items:center;gap:10px;padding:0 20px;font:bold 14px Arial,Helvetica,sans-serif;color:#34505f;cursor:pointer;text-align:left}
+.colab .dsl > button:hover{background:#3b8fc2;color:#fff}
+.colab .dsl-t{flex:1}
+.colab .dsl-d{font-weight:normal;font-size:13px}
+.colab .off{color:#4a6373}
+.colab .off .av{background:#8ea2b0}
+/* Desligado ainda sem ação: o "Ver" chega com a edição (M8.2). */
+.colab .tr.off{cursor:default}
+.colab .vz{margin:16px;padding:30px 20px;text-align:center;color:#4a6373;border:1px dashed #c9d6df;border-radius:4px}
+.colab .vz i{font-size:26px;display:block;margin-bottom:8px;color:#7b93a2}
+@media (max-width:900px){
+    .colab{padding:18px 12px 40px}
+    .colab .th{display:none}
+    .colab .tr{grid-template-columns:1fr;padding:12px;gap:4px}
+    .colab .tr > span{white-space:normal}
+    .colab .tr > span[data-r]::before{content:attr(data-r) ": ";font-size:12px;opacity:.75}
+}

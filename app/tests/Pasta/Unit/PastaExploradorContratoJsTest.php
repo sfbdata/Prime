@@ -130,23 +130,25 @@ final class PastaExploradorContratoJsTest extends TestCase
 
         preg_match_all("/localStorage\.setItem\(([^,]+),/", $js, $m);
         self::assertSame(
-            ['CHAVE_CLASSIFICAR', 'CHAVE_COLUNAS', 'CHAVE_MODO', 'CHAVE_PAINEL'],
+            ['CHAVE_CLASSIFICAR', 'CHAVE_COLUNAS', 'CHAVE_MODO', 'CHAVE_PAINEL', 'CHAVE_PREVIA'],
             array_values(array_unique($m[1])),
-            'toda gravação passa por uma das quatro constantes — chave nova exige passar pela spec'
+            'toda gravação passa por uma das cinco constantes — chave nova exige passar pela spec'
         );
         self::assertStringContainsString("const CHAVE_CLASSIFICAR = 'pex:classificar';", $js);
         self::assertStringContainsString("const CHAVE_COLUNAS     = 'pex:colunas';", $js);
         self::assertStringContainsString("const CHAVE_MODO        = 'pex:modo';", $js);
         self::assertStringContainsString("const CHAVE_PAINEL      = 'pex:painel';", $js);
+        // M9.1: o painel de visualização (spec trilha-b §1, `pex:previa`).
+        self::assertStringContainsString("const CHAVE_PREVIA      = 'pex:previa';", $js);
         self::assertStringContainsString("const CHAVE_CAMINHO     = 'pex:pasta:' + pastaId + ':caminho';", $js);
         // L9: a faixa de limpeza dispensada, por pasta e só nesta sessão (sessionStorage).
         self::assertStringContainsString("const CHAVE_LIMPEZA     = 'pex:limpeza:' + pastaId;", $js);
 
-        // Nenhuma chave literal 'pex:…' além das seis constantes acima — e nada de filtro
+        // Nenhuma chave literal 'pex:…' além das sete constantes acima — e nada de filtro
         // salvo: o desenho não persiste `expTipoF`, o filtro vale só para a visita.
         preg_match_all("/'(pex:[^']*)'/", $js, $literais);
         self::assertSame(
-            ['pex:pasta:', 'pex:classificar', 'pex:colunas', 'pex:modo', 'pex:painel', 'pex:limpeza:'],
+            ['pex:pasta:', 'pex:classificar', 'pex:colunas', 'pex:modo', 'pex:painel', 'pex:previa', 'pex:limpeza:'],
             array_values(array_unique($literais[1]))
         );
         self::assertStringNotContainsString('pex:filtroTipo', $js, 'o filtro por tipo não vai para o storage');

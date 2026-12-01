@@ -1,0 +1,132 @@
+{#
+    Tela "Convidar Amigos" (desenho 19 - Convidar Amigos - VS 30.11.26, pedido M7.2). Recebe:
+      indicacao  MinhasIndicacoesOutput (link curto, pendências do cadastro, trava), o mesmo dado da janela "Indicar o BlueJus"
+      lista      ConvitesDeAmigosOutput (contadores e "Convites enviados", só os convites por e-mail)
+    O envio e a cópia do link vão às rotas JSON da janela (IndicacaoController); reenviar, cancelar e limpar, às do
+    ConvidarAmigosController. Tudo por public/js/convidar-amigos.js. Fora por decisão pendente: a mensagem livre.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'publicas.convidar_amigos.titulo'|trans }} | BlueJus{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/convidar-amigos.css') }}">
+{% endblock %}
+
+{% block body %}
+{% set _podeEnviar = indicacao.pendencias is empty and indicacao.trava is null %}
+<div class="cam" data-cam
+     data-url-email="{{ path('indicacao_email') }}"
+     data-url-link="{{ path('indicacao_canal', {canal: 'link'}) }}"
+     data-token="{{ csrf_token('indicacao') }}"
+     data-link="{{ indicacao.linkCurto }}"
+     data-url-reenviar="{{ path('indicacao_amigos_reenviar', {id: 0}) }}"
+     data-url-cancelar="{{ path('indicacao_amigos_cancelar', {id: 0}) }}"
+     data-url-limpar="{{ path('indicacao_amigos_limpar') }}"
+     data-txt-enviado="{{ 'publicas.convidar_amigos.enviado'|trans({email: '{email}'}) }}"
+     data-txt-conf-selecionados="{{ 'publicas.convidar_amigos.confirmar.selecionados'|trans({n: '{n}'}) }}"
+     data-txt-conf-concluidos="{{ 'publicas.convidar_amigos.confirmar.concluidos'|trans({n: '{n}'}) }}"
+     data-txt-conf-um="{{ 'publicas.convidar_amigos.confirmar.um'|trans({email: '{email}'}) }}"
+     data-txt-conf-um-aberto="{{ 'publicas.convidar_amigos.confirmar.um_aberto'|trans }}"
+     data-txt-conf-nao="{{ 'publicas.convidar_amigos.confirmar.nao'|trans }}"
+     data-txt-conf-sim="{{ 'publicas.convidar_amigos.confirmar.sim'|trans }}"
+     data-txt-limpar-selecionados="{{ 'publicas.convidar_amigos.lista.limpar_selecionados'|trans }}"
+     data-txt-link-copiado="{{ 'publicas.convidar_amigos.link_copiado'|trans({link: indicacao.linkCurto}) }}"
+     data-txt-falhou="{{ 'publicas.js.indicacao.falhou'|trans }}">
+    <div>
+        <h1><i class="bi bi-person-hearts"></i>{{ 'publicas.convidar_amigos.titulo'|trans }}</h1>
+        <div class="m cam-sub">{{ 'publicas.convidar_amigos.subtitulo'|trans }}</div>
+    </div>
+
+    <div class="info" role="note" aria-label="{{ 'publicas.convidar_amigos.avisos_rotulo'|trans }}">
+        <div><i class="bi bi-shield-lock"></i><span><b>{{ 'publicas.convidar_amigos.aviso_conteudo.negrito'|trans }}</b> {{ 'publicas.convidar_amigos.aviso_conteudo.texto'|trans }}</span></div>
+        <div><i class="bi bi-building"></i><span><b>{{ 'publicas.convidar_amigos.aviso_conta.negrito'|trans }}</b> {{ 'publicas.convidar_amigos.aviso_conta.texto'|trans }}</span></div>
+        <div><i class="bi bi-people"></i><span><b>{{ 'publicas.convidar_amigos.aviso_equipe.negrito'|trans }}</b> {{ 'publicas.convidar_amigos.aviso_equipe.texto'|trans }}
+            {% if current_tenant() and can_administer('admin.users.manage') -%}
+                <a href="{{ path('app_tenant_users', {tenantId: current_tenant().id}) }}" data-cam-colaboradores>{{ 'publicas.convidar_amigos.aviso_equipe.colaboradores'|trans }}</a>.
+            {%- else -%}
+                <b>{{ 'publicas.convidar_amigos.aviso_equipe.colaboradores'|trans }}</b>.
+            {%- endif %}</span></div>
+    </div>
+
+    <div class="kp" data-cam-kpis>
+        <div><small>{{ 'publicas.convidar_amigos.kpi.enviados'|trans }}</small><b style="color:#12242f" data-kpi="enviados">{{ lista.enviados }}</b></div>
+        <div><small>{{ 'publicas.convidar_amigos.kpi.aceitos'|trans }}</small><b style="color:#1e7b45" data-kpi="aceitos">{{ lista.aceitos }}</b></div>
+        <div><small>{{ 'publicas.convidar_amigos.kpi.aguardando'|trans }}</small><b style="color:#0a6fa0" data-kpi="aguardando">{{ lista.aguardando }}</b></div>
+        <div><small>{{ 'publicas.convidar_amigos.kpi.expirados'|trans }}</small><b style="color:#62798a" data-kpi="expirados">{{ lista.expiradosOuCancelados }}</b></div>
+    </div>
+
+    <section class="cam-card" data-cam-novo>
+        <div class="ct"><i class="bi bi-envelope-plus"></i>{{ 'publicas.convidar_amigos.novo.titulo'|trans }}</div>
+        <div class="g">
+            <label class="f">{{ 'publicas.convidar_amigos.novo.email'|trans }}<input id="camEmail" type="email" maxlength="180" autocomplete="off" placeholder="nome@exemplo.com"></label>
+            <label class="f">{{ 'publicas.convidar_amigos.novo.nome'|trans }}<input id="camNome" maxlength="60" autocomplete="off" placeholder="{{ 'publicas.convidar_amigos.novo.nome_placeholder'|trans }}"></label>
+        </div>
+        <div class="cam-acoes">
+            <button type="button" class="b p" data-cam-convidar{{ _podeEnviar ? '' : ' disabled' }}><i class="bi bi-send"></i>{{ 'publicas.convidar_amigos.novo.convidar'|trans }}</button>
+            <button type="button" class="b" data-cam-copiar{{ _podeEnviar ? '' : ' disabled' }}><i class="bi bi-link-45deg"></i>{{ 'publicas.convidar_amigos.novo.copiar_link'|trans }}</button>
+            <span id="camOk" role="status"></span><span id="camEr" role="alert"></span>
+        </div>
+        {# Desenho omisso; o sistema já trava o envio (janela "Indicar o BlueJus"): cadastro incompleto ou limite. #}
+        {% if indicacao.pendencias is not empty %}
+            <div class="cam-pendencia" data-cam-pendencias><b>{{ 'publicas.indicacao.pendencias.titulo'|trans }}</b>: {{ indicacao.textoDasPendencias }}
+                <a href="{{ path('app_profile') }}">{{ 'publicas.indicacao.pendencias.completar'|trans }}</a></div>
+        {% elseif indicacao.trava is not null %}
+            <div class="cam-pendencia" data-cam-trava>{{ indicacao.trava }}</div>
+        {% endif %}
+    </section>
+
+    {% set _situacoes = {
+        'Enviado':   {classe: 'st-enviado',   icone: 'bi-send',             chave: 'enviado'},
+        'Aceito':    {classe: 'st-aceito',    icone: 'bi-check-lg',         chave: 'aceito'},
+        'Expirado':  {classe: 'st-expirado',  icone: 'bi-hourglass-bottom', chave: 'expirado'},
+        'Cancelado': {classe: 'st-cancelado', icone: 'bi-slash-circle',     chave: 'cancelado'},
+    } %}
+    <section class="cam-card" data-cam-lista>
+        <div class="ct"><i class="bi bi-list-check"></i><span style="flex:1;min-width:160px">{{ 'publicas.convidar_amigos.lista.titulo'|trans }}</span>
+            <select id="camFiltro" aria-label="{{ 'publicas.convidar_amigos.lista.filtro'|trans }}" style="width:auto;height:34px;font-size:13.5px">
+                <option value="">{{ 'publicas.convidar_amigos.lista.todas'|trans }}</option>
+                {% for valor, s in _situacoes %}<option value="{{ valor }}">{{ ('publicas.convidar_amigos.situacao.' ~ s.chave)|trans }}</option>{% endfor %}
+            </select>
+            <button type="button" class="b pq" data-cam-limpar-selecionados disabled><i class="bi bi-eraser"></i>{{ 'publicas.convidar_amigos.lista.limpar_selecionados'|trans }}</button>
+            <button type="button" class="b pq" data-cam-limpar-concluidos{{ lista.temConcluidos ? '' : ' disabled' }}><i class="bi bi-eraser"></i>{{ 'publicas.convidar_amigos.lista.limpar_concluidos'|trans }}</button>
+        </div>
+        <div data-cam-confirmacao></div>
+        <div class="th"><span><input type="checkbox" data-cam-todos aria-label="{{ 'publicas.convidar_amigos.lista.selecionar_todos'|trans }}"></span><span>{{ 'publicas.convidar_amigos.lista.col_email'|trans }}</span><span>{{ 'publicas.convidar_amigos.lista.col_nome'|trans }}</span><span>{{ 'publicas.convidar_amigos.lista.col_situacao'|trans }}</span><span>{{ 'publicas.convidar_amigos.lista.col_enviado'|trans }}</span><span>{{ 'publicas.convidar_amigos.lista.col_expira'|trans }}</span><span>{{ 'publicas.convidar_amigos.lista.col_reenvios'|trans }}</span><span style="text-align:right;padding-right:2px">{{ 'publicas.convidar_amigos.lista.col_acoes'|trans }}</span></div>
+        <div data-cam-linhas>
+            {% for c in lista.convites %}
+                {% set s = _situacoes[c.situacao] %}
+                <div class="tr{{ loop.index is even ? ' par' : '' }}" data-st="{{ c.situacao }}" data-id="{{ c.id }}" data-email="{{ c.email }}">
+                    <span><input type="checkbox" data-cam-sel="{{ c.id }}" aria-label="{{ 'publicas.convidar_amigos.lista.selecionar'|trans({email: c.email}) }}"></span>
+                    <span title="{{ c.email }}"><b>{{ c.email }}</b></span>
+                    <span data-r="{{ 'publicas.convidar_amigos.lista.col_nome_curta'|trans }}">{% if c.nome %}{{ c.nome }}{% else %}<span class="m">{{ 'publicas.convidar_amigos.lista.nao_informado'|trans }}</span>{% endif %}</span>
+                    <span><span class="st {{ s.classe }}"><i class="bi {{ s.icone }}"></i>{{ ('publicas.convidar_amigos.situacao.' ~ s.chave)|trans }}</span></span>
+                    <span data-r="{{ 'publicas.convidar_amigos.lista.col_enviado_curta'|trans }}">{{ c.enviadoEm|date('d/m/Y H:i') }}</span>
+                    <span data-r="{{ 'publicas.convidar_amigos.lista.col_expira_curta'|trans }}">{% if c.aceito %}<span class="m">{{ 'publicas.convidar_amigos.lista.concluido'|trans }}</span>{% else %}{{ c.expiraEm|date('d/m/Y') }}{% endif %}</span>
+                    <span data-r="{{ 'publicas.convidar_amigos.lista.col_reenvios_curta'|trans }}">{{ c.reenvios }}/3</span>
+                    <span class="ac">
+                        {%- if not c.aceito -%}
+                            <button type="button" class="b pq" data-cam-reenviar="{{ c.id }}"{% if c.reenvios >= 3 %} disabled title="{{ 'publicas.convidar_amigos.lista.limite_reenvios'|trans }}"{% endif %}><i class="bi bi-arrow-repeat"></i>{{ 'publicas.convidar_amigos.lista.reenviar'|trans }}</button>
+                        {%- else -%}<i></i>{%- endif -%}
+                        {%- if c.emAberto -%}
+                            <button type="button" class="b pq" data-cam-cancelar="{{ c.id }}"><i class="bi bi-slash-circle"></i>{{ 'publicas.convidar_amigos.lista.cancelar'|trans }}</button>
+                        {%- else -%}<i></i>{%- endif -%}
+                        <button type="button" class="b pq pg" data-cam-limpar="{{ c.id }}" aria-label="{{ 'publicas.convidar_amigos.lista.limpar_um'|trans({email: c.email}) }}" title="{{ 'publicas.convidar_amigos.lista.limpar_da_lista'|trans }}"><i class="bi bi-trash3"></i></button>
+                    </span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="vz" data-cam-vazio{{ lista.convites is empty ? '' : ' hidden' }}>
+            <i class="bi bi-envelope-open"></i>
+            <span>{{ lista.convites is empty ? 'publicas.convidar_amigos.lista.vazio'|trans : 'publicas.convidar_amigos.lista.vazio_filtro'|trans }}</span>
+        </div>
+        <div class="m cam-nota">{{ 'publicas.convidar_amigos.lista.nota'|trans }}</div>
+    </section>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="{{ asset('js/convidar-amigos.js') }}" defer></script>
+{% endblock %}

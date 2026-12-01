@@ -11,6 +11,14 @@
 {% block body %}
 {% set p = pagina %}
 {% set cp = campanha() %}
+{# Blocos da tela Contribuição (pedido do Farlei de 01/12/2026, M1): o Master liga e desliga cada um em Financeiro >
+   Tela Contribuição (chaves `ctb-*` do catálogo de recursos). Desligado, o bloco some para o usuário (fica na marcação,
+   escondido, como o display:none do bj-recursos.js do desenho: o JS da página continua achando o que procura) e o
+   Master o vê marcado em vermelho (`bj-recurso-off`). #}
+{% set ctb = {} %}
+{% for k in ['ctb-black', 'ctb-convenio', 'ctb-faq', 'ctb-quem', 'ctb-espaco', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'] %}
+    {% set ctb = ctb|merge({(k): recurso_ativo(k) ? '' : ' ' ~ (recurso_marca(k) ?: 'ct-bloco-oculto')}) %}
+{% endfor %}
 <div class="ct-pagina"
      data-contribua
      data-csrf="{{ csrf_token('contribua') }}"
@@ -54,7 +62,7 @@
 
     {# Modo campanha "BlueJus Black": faixa do desenho entre a Apresentação e o Convênio. O botão abre a janela (contribua-campanha.js). #}
     {% if cp and cp.mostrarFaixa %}
-    <section id="black" class="cp-faixa" data-screen-label="Campanha">
+    <section id="black" class="cp-faixa{{ ctb['ctb-black'] }}" data-screen-label="Campanha">
         <div class="cp-faixa-texto">
             <div class="cp-faixa-linha"><span class="cp-faixa-selo">{{ cp.chamadaSelo }}</span><span class="cp-faixa-status">{{ cp.statusTexto }}</span></div>
             <div class="cp-faixa-titulo">{{ cp.nome }}: Desafio de <span>{{ cp.preco }}</span>. Não gostou? Devolvemos <span>{{ cp.devolve }}</span>.</div>
@@ -68,7 +76,7 @@
        Some inteiro com a chave geral do convênio desligada pelo Master (M2.1), junto com o atalho, o selo do plano gratuito e o modal. #}
     {% if p.convenioAtivo %}
     {% set convenio_mensagem = 'Olá! Sou advogado(a) e uso o BlueJus, sistema gratuito de gestão para escritórios de advocacia (prazos, processos, documentos e equipe). Sugiro que a nossa subseção da OAB firme convênio com o BlueJus, para fortalecer o acesso gratuito à tecnologia para os advogados da região. Conheça: ' ~ app.request.schemeAndHttpHost %}
-    <section id="convenio" class="ct-convenio">
+    <section id="convenio" class="ct-convenio{{ ctb['ctb-convenio'] }}">
         <span class="ct-convenio-logo"><img src="{{ asset('images/logo/oab-logo.png') }}" alt="OAB"></span>
         <div class="ct-convenio-texto">
             <b>Convênio OAB: a parceria que mantém o BlueJus gratuito</b>
@@ -82,7 +90,7 @@
     {% endif %}
 
     {# Perguntas frequentes #}
-    <section id="faq" class="ct-cartao">
+    <section id="faq" class="ct-cartao{{ ctb['ctb-faq'] }}">
         <div class="ct-faq-cabeca"><i class="bi bi-patch-question"></i><b>Gratuito de verdade: perguntas frequentes</b></div>
         <div class="ct-faq-corpo">
             {# Com a chave geral do convênio desligada (M2.1), sai a pergunta que cita o convênio. #}
@@ -102,7 +110,7 @@
     </section>
 
     {# Quem somos #}
-    <section id="quem" class="ct-cartao">
+    <section id="quem" class="ct-cartao{{ ctb['ctb-quem'] }}">
         <button type="button" class="ct-quem-botao" data-quem aria-expanded="true"><i class="bi bi-chevron-down"></i><b>Quem somos</b><span>a empresa e o propósito do sistema</span></button>
         <div class="ct-quem" data-quem-corpo>
             <div><div class="ct-rotulo-secao">A EMPRESA</div><p>O BlueJus é desenvolvido e mantido pela BlueJus Gestão e Tecnologia Ltda, CNPJ 66.803.163/0001-10, sediada em Brasília, no Distrito Federal, com atuação em tecnologia da informação, desenvolvimento e licenciamento de programas e serviços de dados.</p><p>Nasceu da rotina de quem advoga e administra um escritório, por isso foi construído em volta de prazos, processos e da organização do trabalho jurídico.</p></div>
@@ -115,7 +123,7 @@
     {% set e = p.espaco %}
     {% set ped = pedidoDeEspaco %}
     {% set liberada = e.comLiberacao %}
-    <section id="espaco" class="ct-cartao ct-espaco" data-screen-label="Meu espaço" style="--ct-espaco-cor: {{ e.cor }}">
+    <section id="espaco" class="ct-cartao ct-espaco{{ ctb['ctb-espaco'] }}" data-screen-label="Meu espaço" style="--ct-espaco-cor: {{ e.cor }}">
         <div class="ct-espaco-topo" style="background: {{ e.fundo }}">
             <span class="ct-espaco-icone"><i class="bi {{ e.icone }}"></i></span>
             <div class="ct-espaco-titulos"><b>{{ e.titulo }}</b><span>{{ e.subtitulo }}</span></div>
@@ -216,24 +224,10 @@
         </div>
     </section>
 
-    {# Indique e ganhe: o saldo de recompensa de quem está logado (regras do painel de Recompensas do Master). Some com o programa desligado e, para o usuário comum, com a chave `indique` desligada no Master (desenho de 14 e 15/11). #}
+    {# Indique e ganhe: o saldo de recompensa de quem está logado (regras do painel de Recompensas do Master). Some com o programa desligado e, para o usuário comum, com a chave `indique` desligada no Master (desenho de 14 e 15/11). Desde 01/12 (M1) a chave mora só no painel do Master (Financeiro > Tela Contribuição); aqui o Master vê o bloco desligado marcado, como os outros blocos. #}
     {% if recompensa is not null and recurso_visivel('indique') %}
     {% set rc = recompensa %}
-    {% set indique_ativo = recurso_ativo('indique') %}
-    <section id="indique" class="ct-indique{{ indique_ativo ? '' : ' ct-indique--off' }}">
-        {% if p.ehMaster %}
-        <div class="ct-indique-master" data-indique-master
-             data-texto-ligado="Indique e ganhe está visível para todos os usuários."
-             data-texto-desligado="Indique e ganhe está desativado: os usuários não veem este painel nem o botão de indicação.">
-            <i class="bi bi-star-fill"></i><b>Só Master:</b>
-            <span class="ct-indique-master-texto" data-indique-texto>{{ indique_ativo ? 'Indique e ganhe está visível para todos os usuários.' : 'Indique e ganhe está desativado: os usuários não veem este painel nem o botão de indicação.' }}</span>
-            <button type="button" class="ct-indique-chave" role="switch" aria-checked="{{ indique_ativo ? 'true' : 'false' }}"
-                    aria-label="Mostrar Indique e ganhe para os usuários"
-                    data-indique-chave data-url="{{ path('master_recurso_alternar', {chave: 'indique'}) }}" data-token="{{ csrf_token('master_recursos') }}">
-                <span class="ct-indique-trilho"><span class="ct-indique-bola"></span></span><span data-indique-rotulo>{{ indique_ativo ? 'Ativado' : 'Desativado' }}</span>
-            </button>
-        </div>
-        {% endif %}
+    <section id="indique" class="ct-indique{{ recurso_marca('indique') ? ' ' ~ recurso_marca('indique') }}">
         <div class="ct-indique-saldo">
             <div class="ct-indique-rotulo">SEU SALDO DE RECOMPENSA</div>
             <b class="ct-indique-valor">{{ rc.saldo }}</b>
@@ -270,7 +264,7 @@
     </div>
 
     {# Sugestões #}
-    <section id="sug" class="ct-cartao">
+    <section id="sug" class="ct-cartao{{ ctb['ctb-sug'] }}">
         <div class="ct-cabeca-cinza ct-sug-cabeca">
             <i class="bi bi-lightbulb ct-azul"></i><b>Sugestões e melhorias</b>
             <span class="ct-sug-sub">sua opinião melhora o BlueJus: envie uma ideia, um problema ou o que falta no dia a dia</span>
@@ -299,7 +293,7 @@
     </section>
 
     {# Apoie #}
-    <section id="apoie" class="ct-cartao">
+    <section id="apoie" class="ct-cartao{{ ctb['ctb-apoie'] }}">
         <button type="button" class="ct-apoie-botao" data-apoie-botao aria-expanded="false" aria-controls="apoie-corpo"><i class="bi bi-heart-fill ct-coracao"></i><b>Quer apoiar o BlueJus?</b><span class="ct-apoie-sub">contribuição voluntária por PIX, de qualquer valor. O sistema é gratuito para todos.</span><span class="ct-apoie-acao"><span data-apoie-rotulo>Ver como apoiar</span><i class="bi bi-chevron-down" data-apoie-seta></i></span></button>
         <div class="ct-apoie" id="apoie-corpo" data-apoie-corpo hidden>
             <div class="ct-apoie-qr">
@@ -346,7 +340,7 @@
     </section>
 
     {# Suporte #}
-    <section class="ct-cartao ct-suporte">
+    <section class="ct-cartao ct-suporte{{ ctb['ctb-suporte'] }}">
         <i class="bi bi-headset"></i><b>Suporte e ajuda</b><span>canais oficiais de atendimento</span>
         <a href="mailto:bluejus.86@gmail.com"><i class="bi bi-envelope"></i>bluejus.86@gmail.com</a>
         <a href="https://wa.me/556141049958" target="_blank" rel="noopener" class="ct-suporte-whats"><i class="bi bi-whatsapp"></i>(61) 4104-9958</a>

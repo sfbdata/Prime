@@ -62,7 +62,8 @@ final class MontarJanelaDaCampanhaUseCase
                 'inscrever' => $this->urls->generate('contribua_campanha_inscrever'),
                 'devolucao' => $this->urls->generate('contribua_campanha_devolucao'),
             ],
-            urlConfigurar: $quem->ehMaster ? $this->urls->generate('contribua_index') . '#campanha' : null,
+            // O painel da campanha mora no Financeiro do Master (sub-aba Campanhas) desde 01/12 (M10).
+            urlConfigurar: $quem->ehMaster ? $this->urls->generate('master_painel') . '#aba=painel&sec=custos&fin=camp' : null,
             participacao: $participacao === null ? null : $this->daParticipacao($participacao),
         );
     }

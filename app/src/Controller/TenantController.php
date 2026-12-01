@@ -65,6 +65,7 @@ use App\Shared\Http\FonteDeUploadHttp;
 use App\Tenant\Controller\MeuEscritorioController;
 use App\Tenant\DTO\RemoverColaboradorInput;
 use App\Tenant\UseCase\ConsultarMeuEscritorioUseCase;
+use App\Tenant\UseCase\ResumirColaboradoresUseCase;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use App\Tenant\Exception\OperacaoDePrimarioRecusada;
 use App\Tenant\Service\HierarquiaDePerfis;
@@ -483,6 +484,7 @@ final class TenantController extends AbstractController
         ProcessoRepository $processoRepository,
         UserTenantRepository $userTenantRepository,
         EntityManagerInterface $entityManager,
+        ResumirColaboradoresUseCase $resumir,
     ): Response {
         $user = $this->getUser();
 
@@ -526,6 +528,8 @@ final class TenantController extends AbstractController
             'userTenantByUserId' => $userTenantByUserId,
             'accessByUser'       => $accessByUser,
             'resourceLabels'     => $resourceLabels,
+            // Desenho 20 VS 30.11.26 (M8.1): contadores de home office e sem ponto, e a seção "Desligados".
+            'resumo'             => $resumir->executar($tenant, $vinculos),
         ]);
     }
 

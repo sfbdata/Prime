@@ -16,11 +16,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CatalogoDeRecursos::class)]
 final class CatalogoDeRecursosTest extends TestCase
 {
-    #[TestDox('31 linhas, 30 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
+    #[TestDox('39 linhas, 38 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
     public function testTamanhoDoCatalogo(): void
     {
-        self::assertCount(31, CatalogoDeRecursos::LINHAS);
-        self::assertCount(30, CatalogoDeRecursos::chaves());
+        self::assertCount(39, CatalogoDeRecursos::LINHAS);
+        self::assertCount(38, CatalogoDeRecursos::chaves());
         self::assertSame(2, count(array_filter(CatalogoDeRecursos::LINHAS, static fn (array $l): bool => $l['base'])));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('lista'));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('meuperfil'));
@@ -35,15 +35,15 @@ final class CatalogoDeRecursosTest extends TestCase
         self::assertFalse(CatalogoDeRecursos::ehEssencial('conector_ia'), 'o Master desliga o conector de todos (14.a)');
         self::assertSame(['contribua', 'contribua'], array_values(array_map(
             static fn (array $l): string => $l['chave'],
-            array_filter(CatalogoDeRecursos::LINHAS, static fn (array $l): bool => str_starts_with($l['t'], 'Contribua')),
+            array_filter(CatalogoDeRecursos::LINHAS, static fn (array $l): bool => str_starts_with($l['t'], 'Contribua') && $l['g'] !== CatalogoDeRecursos::GRUPO_CONTRIBUICAO),
         )));
     }
 
-    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto e o conector de I.A.: 13 Telas, 7 Menu do usuário, 11 Funções')]
+    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto e o conector de I.A.: 13 Telas, 7 Menu do usuário, 11 Funções e 8 da Tela Contribuição')]
     public function testGruposEOrdem(): void
     {
         $porGrupo = array_count_values(array_column(CatalogoDeRecursos::LINHAS, 'g'));
-        self::assertSame(['Telas' => 13, 'Menu do usuário' => 7, 'Funções' => 11], $porGrupo);
+        self::assertSame(['Telas' => 13, 'Menu do usuário' => 7, 'Funções' => 11, 'Tela Contribuição' => 8], $porGrupo);
         self::assertSame('dashboard', CatalogoDeRecursos::LINHAS[0]['chave']);
         self::assertSame('assinatura', CatalogoDeRecursos::LINHAS[12]['chave']);
         self::assertSame('Assinatura de documentos', CatalogoDeRecursos::titulo('assinatura'));
@@ -134,5 +134,18 @@ final class CatalogoDeRecursosTest extends TestCase
         yield 'o /oauth/authorize do conector não é mapeado (a liberação é conferida no código)' => ['conector_oauth_autorizar', null];
         yield 'o /oauth/token do conector não é mapeado' => ['conector_oauth_token', null];
         yield 'sem rota' => ['', null];
+    }
+
+    #[TestDox('Os 8 blocos da tela Contribuição (pedido de 01/12, M1) fecham o catálogo, na ordem do desenho, sem rota e sem essencial')]
+    public function testBlocosDaTelaContribuicao(): void
+    {
+        $linhas = array_slice(CatalogoDeRecursos::LINHAS, 31);
+
+        self::assertSame(['ctb-black', 'ctb-convenio', 'ctb-faq', 'ctb-quem', 'ctb-espaco', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'], array_column($linhas, 'chave'));
+        self::assertSame([CatalogoDeRecursos::GRUPO_CONTRIBUICAO], array_values(array_unique(array_column($linhas, 'g'))));
+        self::assertSame([false], array_values(array_unique(array_column($linhas, 'base'))));
+        foreach ($linhas as $l) {
+            self::assertArrayNotHasKey($l['chave'], CatalogoDeRecursos::ROTAS);
+        }
     }
 }

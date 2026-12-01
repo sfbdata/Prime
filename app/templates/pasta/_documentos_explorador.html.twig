@@ -162,6 +162,11 @@
                 <button type="button" class="pex-pop-item" role="menuitemcheckbox" aria-checked="false" id="pexPainelAlternar">
                     <span class="pex-ponto" aria-hidden="true"></span><i class="bi bi-layout-sidebar-reverse" aria-hidden="true"></i><span>{{ 'pasta_documentos.explorador.painel_detalhes'|trans }}</span>
                 </button>
+                {# M9.1 (dc 02 VS 31.10.26, L2197): o painel de visualização. O JS marca o
+                   aria-checked pela preferência `pex:previa` (o desenho nasce ligado). #}
+                <button type="button" class="pex-pop-item" role="menuitemcheckbox" aria-checked="false" id="pexPreviaAlternar" title="{{ 'pasta_documentos.explorador.previa.alternar_dica'|trans }}">
+                    <span class="pex-ponto" aria-hidden="true"></span><i class="bi bi-layout-split" aria-hidden="true"></i><span>{{ 'pasta_documentos.explorador.previa.titulo'|trans }}</span>
+                </button>
             </div>
         </div>
     </div>
@@ -276,6 +281,31 @@
                 <span>{{ 'pasta_documentos.explorador.painel_vazio'|trans }}</span>
             </div>
             <div class="pex-painel-sel" id="pexPainelSel" hidden></div>
+        </aside>
+
+        {# Painel de visualização (M9.1; dc 02 VS 31.10.26, L2404-2426): o conteúdo do arquivo
+           selecionado AO LADO da lista, sem abrir nem baixar. Vem logo depois do #pexPainel, na
+           mesma coluna da grade do .pex-corpo; os dois nunca ficam ligados juntos. O conteúdo é do
+           VisualizadorDocumento.abrir dentro de #pexPreviaAlvo (o mesmo módulo do visor de tela
+           cheia, com o PDF na rota de visualizar e o DOCX/XLSX convertido no navegador). Sem
+           arquivo único selecionado, o aviso #pexPreviaSem (ícone e texto trocados pelo JS). #}
+        <aside class="pex-previa" id="pexPrevia" data-prev="1" aria-label="{{ 'pasta_documentos.explorador.previa.titulo'|trans }}" hidden>
+            <div class="pex-previa-cab">
+                <i class="bi bi-layout-split pex-previa-ico" aria-hidden="true"></i>
+                <div class="pex-previa-titulo">
+                    <div class="pex-previa-nome" id="pexPreviaNome">{{ 'pasta_documentos.explorador.previa.titulo'|trans }}</div>
+                    <div class="pex-previa-meta" id="pexPreviaMeta" hidden></div>
+                </div>
+                <button type="button" class="pex-previa-btn" id="pexPreviaTelaCheia" title="{{ 'pasta_documentos.explorador.previa.tela_cheia_dica'|trans }}" aria-label="{{ 'pasta_documentos.explorador.previa.tela_cheia'|trans }}" hidden><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
+                <button type="button" class="pex-previa-btn" id="pexPreviaFechar" title="{{ 'pasta_documentos.explorador.previa.fechar_dica'|trans }}" aria-label="{{ 'pasta_documentos.explorador.previa.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </div>
+            <div class="pex-previa-corpo">
+                <div class="pex-previa-alvo" id="pexPreviaAlvo" hidden></div>
+                <div class="pex-previa-sem" id="pexPreviaSem">
+                    <i class="bi bi-file-earmark-text" id="pexPreviaSemIcone" aria-hidden="true"></i>
+                    <div id="pexPreviaSemTexto">{{ 'pasta_documentos.explorador.previa.sem_selecao'|trans }}</div>
+                </div>
+            </div>
         </aside>
 
         <div class="pex-vazio" id="pexVazio" hidden>

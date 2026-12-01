@@ -158,6 +158,17 @@
         painelVazio:    document.getElementById('pexPainelVazio'),
         painelSel:      document.getElementById('pexPainelSel'),
         painelAlternar: document.getElementById('pexPainelAlternar'),
+        // M9.1: painel de visualização (dc 02 VS 31.10.26, L2404-2426)
+        previa:          document.getElementById('pexPrevia'),
+        previaNome:      document.getElementById('pexPreviaNome'),
+        previaMeta:      document.getElementById('pexPreviaMeta'),
+        previaTelaCheia: document.getElementById('pexPreviaTelaCheia'),
+        previaFechar:    document.getElementById('pexPreviaFechar'),
+        previaAlvo:      document.getElementById('pexPreviaAlvo'),
+        previaSem:       document.getElementById('pexPreviaSem'),
+        previaSemIcone:  document.getElementById('pexPreviaSemIcone'),
+        previaSemTexto:  document.getElementById('pexPreviaSemTexto'),
+        previaAlternar:  document.getElementById('pexPreviaAlternar'),
         // L5
         selecao:        document.getElementById('pexSelecao'),
         selecaoTexto:   document.getElementById('pexSelecaoTexto'),
@@ -216,6 +227,10 @@
     const CHAVE_COLUNAS     = 'pex:colunas';
     const CHAVE_MODO        = 'pex:modo';
     const CHAVE_PAINEL      = 'pex:painel';
+    const CHAVE_PREVIA      = 'pex:previa';
+    // dc `prev` (L5222): abaixo de 900px a prévia vira folha presa ao rodapé (@media do dc L90)
+    // e só aparece com um ARQUIVO selecionado.
+    const PREVIA_ESTREITA   = '(max-width: 900px)';
     const CHAVE_LIMPEZA     = 'pex:limpeza:' + pastaId;
     const CLASSIFICACOES    = ['manual', 'nome', 'tipo', 'tamanho', 'data', 'categoria'];
     // Primeiro clique de cada coluna: data e tamanho começam DECRESCENTES (mais recente / maior
@@ -263,6 +278,11 @@
     let classificar = lerClassificar();   // { chave, desc } — depois das colunas: depende da Categoria
     let modo        = lerModo();          // um dos ICONE_PX
     let painel      = lerPainel();        // bool — o desenho começa desligado (dc L2793)
+    // M9.1: o painel de visualização nasce LIGADO (dc 02 VS 31.10.26: `expPrev` só é falso com a
+    // preferência '0'). Os dois painéis nunca ficam juntos (dc `alternarPainel`/`alternarPrev`):
+    // quem já tinha ligado o de detalhes, sem nunca ter escolhido a prévia, continua com ele.
+    let previa      = lerPrevia();
+    if (previa && painel) previa = false;
     let filtroTipo  = 'todos';            // um dos FILTROS — só em memória (o dc não persiste)
     let contagemTipos = {};               // { grupo: n } do conjunto na tela, antes do filtro
 
@@ -330,6 +350,14 @@
     function lerPainel() { return lerStorage(CHAVE_PAINEL) === '1'; }
     function gravarPainel() {
         try { localStorage.setItem(CHAVE_PAINEL, painel ? '1' : '0'); } catch (e) { /* silencioso */ }
+    }
+    function lerPrevia() {
+        const v = lerStorage(CHAVE_PREVIA);
+        if (v === null || v === undefined || v === '') return lerStorage(CHAVE_PAINEL) !== '1';
+        return v !== '0';
+    }
+    function gravarPrevia() {
+        try { localStorage.setItem(CHAVE_PREVIA, previa ? '1' : '0'); } catch (e) { /* silencioso */ }
     }
     function lerLimpezaDispensada() {
         try { return sessionStorage.getItem(CHAVE_LIMPEZA) === '1'; } catch (e) { return false; }
@@ -795,6 +823,7 @@
         const icBotao = el.btnVisualizar.querySelector('.bi:not(.pex-chev)');
         if (icBotao && icModo) icBotao.className = icModo.className;
         if (el.painelAlternar) el.painelAlternar.setAttribute('aria-checked', painel ? 'true' : 'false');
+        if (el.previaAlternar) el.previaAlternar.setAttribute('aria-checked', previa ? 'true' : 'false');
     }
 
     // Ordem das colunas (dc L2043-2046): uma linha por coluna visível, número, rótulo e setas.
@@ -1067,7 +1096,84 @@
         if (paginas !== null) props.push([BJ_T.t('pasta_scripts.js.explorador.prop_paginas'), formatarInteiro(paginas)]);
         return props;
     }
+    /* M9.1 — painel de visualização (dc 02 VS 31.10.26, L2404-2426 e `expVals` L5222-5230).
+       Um arquivo selecionado: nome, "tipo · tamanho · data", o botão de tela cheia e o conteúdo
+       desenhado pelo VisualizadorDocumento.abrir em #pexPreviaAlvo (o mesmo módulo do visor; o
+       PDF vem da rota de visualizar). Vários itens, uma pasta ou nada: o aviso do desenho. A
+       chave do arquivo mostrado evita recarregar o mesmo PDF a cada render da lista. */
+    let previaChave = '';
+    function previaEstreita() {
+        try { return window.matchMedia(PREVIA_ESTREITA).matches; } catch (e) { return false; }
+    }
+    function arquivoDaPrevia() {
+        const sel = itensSelecionados();
+        return sel.length === 1 && sel[0].tipo === 'arquivo' ? sel[0].dado : null;
+    }
+    function limparPreviaAlvo() {
+        previaChave = '';
+        if (!el.previaAlvo) return;
+        if (window.VisualizadorDocumento) window.VisualizadorDocumento.limpar(el.previaAlvo);
+        else el.previaAlvo.replaceChildren();
+    }
+    function renderizarPrevia() {
+        if (!el.previa) return;
+        const sel = itensSelecionados();
+        const a = arquivoDaPrevia();
+        // dc `prev`: no estreito, só com um arquivo selecionado (a folha cobriria a lista à toa).
+        const mostrar = previa && (!previaEstreita() || !!a);
+        el.previa.hidden = !mostrar;
+        raiz.classList.toggle('pex--previa', mostrar);
+        if (!mostrar) { limparPreviaAlvo(); return; }
+
+        el.previaNome.textContent = a ? a.nome : BJ_T.t('pasta_scripts.js.explorador.previa_titulo');
+        el.previaMeta.hidden = !a;
+        el.previaMeta.textContent = a ? [tipoDe(a.nome)[2], a.tamanho ? formatarBytes(a.tamanho) : '', formatarData(dataModificacao(a))].filter(Boolean).join(' · ') : '';
+        el.previaTelaCheia.hidden = !a;
+        el.previaSem.hidden = !!a;
+        el.previaAlvo.hidden = !a;
+
+        if (!a) {
+            limparPreviaAlvo();
+            const multi = sel.length > 1;
+            el.previaSemIcone.className = 'bi ' + (multi ? 'bi-stack' : sel.length ? 'bi-folder2-open' : 'bi-file-earmark-text');
+            el.previaSemTexto.textContent = multi
+                ? BJ_T.t('pasta_scripts.js.explorador.previa_varios', { n: sel.length })
+                : sel.length ? BJ_T.t('pasta_scripts.js.explorador.previa_pasta') : BJ_T.t('pasta_scripts.js.explorador.previa_sem_selecao');
+            return;
+        }
+        const chave = a.id + '|' + a.viewUrl;
+        if (chave === previaChave) return;
+        if (!window.VisualizadorDocumento) return;   // o módulo carrega depois: o `load` refaz
+        previaChave = chave;
+        window.VisualizadorDocumento.abrir({
+            url: a.viewUrl,
+            nome: a.nome,
+            mime: a.mime || '',
+            urlDownload: a.downloadUrl,
+            tamanho: a.tamanho,
+            conteudo: el.previaAlvo,
+        });
+    }
+    if (el.previa) {
+        el.previaFechar.addEventListener('click', function () {
+            // dc `prevFechar`: no estreito o X só fecha a folha (limpa a seleção); a prévia segue ligada.
+            if (previaEstreita()) { limparSelecao(); return; }
+            alternarPrevia();
+        });
+        el.previaTelaCheia.addEventListener('click', function () {
+            const a = arquivoDaPrevia();
+            if (a) abrirPreviewDe(a);
+        });
+        window.addEventListener('load', function () { if (previa) renderizarPrevia(); });
+        // Cruzar os 900px troca entre coluna e folha: o "só com arquivo" muda junto.
+        try {
+            const mq = window.matchMedia(PREVIA_ESTREITA);
+            if (mq.addEventListener) mq.addEventListener('change', function () { if (previa) renderizarPrevia(); });
+        } catch (e) { /* silencioso */ }
+    }
+
     function renderizarPainel() {
+        renderizarPrevia();
         if (!el.painel) return;
         el.painel.hidden = !painel;
         if (!painel) return;
@@ -1632,6 +1738,9 @@
             subir();
             return;
         }
+        // M9.1, dc L5188: Alt+P liga e desliga o painel de visualização. Pelo `code` também:
+        // no Mac o Option+P digita "π" e o `key` não seria "p".
+        if (e.altKey && !ctrl && (baixa === 'p' || e.code === 'KeyP')) { e.preventDefault(); alternarPrevia(); return; }
         const noAlvo = e.target === el.lista || !!(e.target.closest && e.target.closest('.pex-item'));
         if (k === 'Escape') {
             // Com um popover aberto, Esc fecha só o popover (document) e a seleção fica.
@@ -1913,6 +2022,8 @@
                 return op(par[1], classificar.chave === par[0] ? 'bi-check2' : 'bi-sort-down', function () { if (classificar.chave !== par[0]) classificarPor(par[0]); });
             }), [
                 SEP,
+                // dc L5109: a prévia vem antes do painel de detalhes.
+                op(previa ? BJ_T.t('pasta_scripts.js.explorador.menu_ocultar_previa') : BJ_T.t('pasta_scripts.js.explorador.menu_mostrar_previa'), 'bi-layout-split', alternarPrevia),
                 op(painel ? BJ_T.t('pasta_scripts.js.explorador.menu_ocultar_painel') : BJ_T.t('pasta_scripts.js.explorador.menu_mostrar_painel'), 'bi-layout-sidebar-reverse', alternarPainel),
             ], veLixeira() ? [
                 // L7: a lixeira da pasta (o desenho é omisso — ver "lixeira" abaixo).
@@ -2219,6 +2330,16 @@
     function alternarPainel() {
         painel = !painel;
         gravarPainel();
+        // dc `alternarPainel`: ligar o de detalhes desliga a prévia.
+        if (painel && previa) { previa = false; gravarPrevia(); }
+        fecharPopovers();
+        renderizar();
+    }
+    // dc `alternarPrev` (L5222) e Alt+P (L5188): ligar a prévia desliga o painel de detalhes.
+    function alternarPrevia() {
+        previa = !previa;
+        gravarPrevia();
+        if (previa && painel) { painel = false; gravarPainel(); }
         fecharPopovers();
         renderizar();
     }
@@ -3116,6 +3237,7 @@
                 return;
             }
             if (e.target.closest('#pexPainelAlternar')) alternarPainel();
+            if (e.target.closest('#pexPreviaAlternar')) alternarPrevia();
         });
     }
 

@@ -186,7 +186,7 @@ final class PastaExploradorVisorTest extends TestCase
     {
         $vd = $this->ler(__DIR__ . '/../../../public/css/visualizador-documento.css');
 
-        self::assertStringContainsString(':is(#previewDocModal, .pex-visor) .vd-quadro {', $vd);
+        self::assertStringContainsString(':is(#previewDocModal, .pex-visor, .pex-previa) .vd-quadro {', $vd);
         self::assertDoesNotMatchRegularExpression('/^#previewDocModal /m', $vd, 'toda regra passa pelo :is() ampliado');
         // O modal antigo fica idêntico: o fallback do var() é o número de antes.
         foreach ([

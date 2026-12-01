@@ -1739,6 +1739,7 @@ master:
             visao: Overview and projection
             custos: Costs and infrastructure
             camp: Campaigns
+            ctb: Contribution page
             pag: Payments and shortcuts
         projecao:
             titulo: 12-month profitability projection
@@ -1795,6 +1796,41 @@ master:
                 titulo: Sales and e-mails
                 texto: E-mail campaigns and sales automations.
                 botao: Go to sales
+        ctb:
+            titulo: Contribution page blocks
+            sub: Turn a block off and it disappears for users. The Master still sees it, outlined in red, to check.
+            resumo: '{n} of {total} active'
+            abrir: Open the page
+            ativado: On
+            desativado: Off
+            bloco:
+                black:
+                    rotulo: Campaign card
+                    desc: Call for the current campaign, with the button to learn more.
+                convenio:
+                    rotulo: OAB agreement
+                    desc: Partnership that keeps BlueJus free and the button to recommend it to the local OAB section.
+                faq:
+                    rotulo: Frequently asked questions
+                    desc: The "Truly free" block.
+                quem:
+                    rotulo: About us
+                    desc: Introduction, mission and company details.
+                espaco:
+                    rotulo: Your storage space
+                    desc: Usage bar and the Free, Essential, Professional and Advanced packages.
+                indique:
+                    rotulo: Refer and earn
+                    desc: Referral coupon and reward balance.
+                sug:
+                    rotulo: Contribute to the system
+                    desc: Sending suggestions and improvements.
+                apoie:
+                    rotulo: Support BlueJus
+                    desc: Voluntary contribution by Pix.
+                suporte:
+                    rotulo: Support and help
+                    desc: Support channels.
         js:
             moeda: 'R$ {valor}'
             kpi:
@@ -1814,6 +1850,12 @@ master:
                 equilibrio: BREAK-EVEN POINT
                 mes: 'month {n}'
                 nao_alcancado: not reached in 12 months
+            ctb:
+                resumo: '{n} of {total} active'
+                ativado: 'On'
+                desativado: 'Off'
+                motivo: Turned off in Financial, Contribution page
+                erro: Could not complete. Please try again.
             erro_carregar: Could not load the financial figures. Reload the page.
     # Field work in the Master panel (owner's request of 12/01, M1.2): the global switches that used to sit in the module screen menu.
     te:
