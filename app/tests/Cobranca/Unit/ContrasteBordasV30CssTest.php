@@ -45,9 +45,10 @@ final class ContrasteBordasV30CssTest extends TestCase
         self::assertStringContainsString('[data-bs-theme="dark"] .pf-page .pf-item.is-travado-rs { color: var(--bs-secondary-color); }', $css);
     }
 
-    #[TestDox('Usuários do escritório: ícone de ordenação com 3:1')]
+    #[TestDox('Colaboradores do escritório: ícone de ordenação com 3:1')]
     public function testUsuarios(): void
     {
-        self::assertStringContainsString('.sort-icon { font-size: 0.68em; opacity: 0.65;', $this->ler('templates/tenant/users.html.twig'));
+        // Desde o desenho 20 (M8.1) o estilo da tela mora em public/css/colaboradores.css.
+        self::assertStringContainsString('.colab .sort-icon { font-size: 0.68em; opacity: 0.65;', $this->ler('public/css/colaboradores.css'));
     }
 }
