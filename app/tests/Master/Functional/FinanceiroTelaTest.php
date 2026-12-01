@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Master\Functional;
+
+use App\Entity\Auth\UserTenant;
+use App\Entity\Tenant\Tenant;
+use App\Entity\Tenant\TenantRole;
+use App\Tests\Factory\Auth\UserFactory;
+use App\Tests\Functional\JusPrimeWebTestCase;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Zenstruck\Foundry\Test\Factories;
+
+/**
+ * Seção "Financeiro" do /master (pedido do Farlei de 01/12/2026, M10; desenho "05 - Perfis 1.2 - VS 03.11.26", finAbas
+ * e finVals): sub-abas, Visão e projeção, Custos, Campanhas e Pagamentos e atalhos, por filho direto.
+ */
+final class FinanceiroTelaTest extends JusPrimeWebTestCase
+{
+    use Factories;
+
+    private const FIN = '.mp-secao-externa[data-sec-externa="custos"] > [data-fin]';
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getConnection()->executeStatement('UPDATE contribua_campanha SET ligada = false');
+        $master = UserFactory::createOne(['fullName' => 'Master', 'roles' => ['ROLE_SUPER_ADMIN'], 'isActive' => true])->_real();
+        $conta = (new Tenant())->setName('Conta ' . uniqid())->setCriadoPor($master);
+        $em->persist($conta);
+        $perfil = (new TenantRole())->setTenant($conta)->setName('Administrador do Escritório')->setIsSystem(true);
+        $em->persist($perfil);
+        $em->persist((new UserTenant($master, $conta))->setTenantRole($perfil));
+        $em->flush();
+        $this->logarComTenant($this->client, $master, $conta);
+    }
+
+    #[TestDox('as sub-abas do desenho, na ordem, com a primeira ativa e cada painel como filho direto')]
+    public function testSubAbas(): void
+    {
+        $crawler = $this->client->request('GET', '/master');
+
+        self::assertResponseIsSuccessful();
+        $abas = $crawler->filter(self::FIN . ' > .fin-abas > button.fin-aba[data-fin-aba]');
+        self::assertSame(['visao', 'custos', 'camp', 'pag'], $abas->each(fn ($b) => $b->attr('data-fin-aba')));
+        self::assertSame(['Visão e projeção', 'Custos e infraestrutura', 'Campanhas', 'Pagamentos e atalhos'], $abas->each(fn ($b) => trim($b->text())));
+        self::assertSame('visao', $crawler->filter(self::FIN . ' > .fin-abas > .fin-aba.on')->attr('data-fin-aba'));
+        self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="visao"]:not([hidden])')->count());
+        foreach (['custos', 'camp', 'pag'] as $aba) {
+            self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="' . $aba . '"][hidden]')->count(), $aba);
+        }
+    }
+
+    #[TestDox('Visão e projeção: cartões e resultados por script, as 6 premissas, a tabela de 12 meses e a legenda')]
+    public function testVisaoEProjecao(): void
+    {
+        $crawler = $this->client->request('GET', '/master');
+
+        $visao = self::FIN . ' > .fin-painel[data-fin-painel="visao"]';
+        self::assertSame(1, $crawler->filter($visao . ' > .fin-kpis[data-fin-kpis]')->count());
+        self::assertSame(1, $crawler->filter($visao . ' > .fin-caixa > .fin-cabeca > button[data-fin-restaurar]')->count());
+        self::assertSame(
+            ['novas', 'conv', 'ticket', 'churn', 'fixo', 'porConta'],
+            $crawler->filter($visao . ' > .fin-caixa > .fin-premissas > label.fin-premissa > input[data-fin-prem]')->each(fn ($i) => $i->attr('data-fin-prem')),
+        );
+        self::assertSame(1, $crawler->filter($visao . ' > .fin-caixa > .fin-resultados[data-fin-resultados]')->count());
+        self::assertSame(6, $crawler->filter($visao . ' > .fin-caixa > .fin-rolar > .fin-tabela > .fin-linha-cab > span')->count());
+        self::assertSame(1, $crawler->filter($visao . ' > .fin-caixa > .fin-rolar > .fin-tabela > [data-fin-meses]')->count());
+        self::assertStringContainsString('Projeção de rentabilidade em 12 meses', $crawler->filter($visao . ' .fin-cabeca-texto > b')->text());
+        self::assertSame('/master/dados/custos', parse_url((string) $crawler->filter(self::FIN)->attr('data-url-dados'), PHP_URL_PATH));
+    }
+
+    #[TestDox('Custos, Campanhas e Pagamentos: o parcial dos custos, o modo campanha e, abaixo dos 5 atalhos, as configurações que vieram do Contribua')]
+    public function testOutrasSubAbas(): void
+    {
+        $crawler = $this->client->request('GET', '/master');
+
+        self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="custos"] > .cst')->count());
+        self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="camp"] > section#campanha[data-cp-painel]')->count());
+        $pag = self::FIN . ' > .fin-painel[data-fin-painel="pag"]';
+        self::assertSame(5, $crawler->filter($pag . ' > .fin-atalhos > .fin-atalho')->count());
+        self::assertSame(['planos', 'recomp', 'ind', 'com'], $crawler->filter($pag . ' > .fin-atalhos > .fin-atalho > button[data-fin-ir]')->each(fn ($b) => $b->attr('data-fin-ir')));
+        self::assertSame(1, $crawler->filter($pag . ' > .fin-atalhos > .fin-atalho > button[data-fin-rolar]')->count());
+        self::assertSame(1, $crawler->filter($pag . ' > .mp-contribua[data-mp-contribua]:not([hidden]) > section.cc-integ')->count());
+        self::assertSame(0, $crawler->filter('[data-sec="planos"] [data-mp-contribua], [data-sec-externa="com"] #campanha')->count(), 'saíram de Planos e do Comercial');
+        self::assertSame(1, $crawler->filter('script[src*="js/master/financeiro.js"]')->count());
+        self::assertSame(1, $crawler->filter('link[href*="css/master-financeiro.css"]')->count());
+    }
+}
