@@ -534,6 +534,7 @@ master:
             audit: Segurança e auditoria
             config: Configurações globais
             com: Comercial e e-mails
+            te: Trabalho Externo
             ind: Indicações do BlueJus
             recomp: Recompensas
             notif: Central de Notificações
@@ -1959,6 +1960,82 @@ master:
                 motivo: Desligado em Financeiro, Tela Contribuição
                 erro: Não foi possível concluir. Tente de novo.
             erro_carregar: Não foi possível carregar os números do financeiro. Recarregue a página.
+    # Trabalho Externo no painel do Master (pedido do dono de 01/12, M1.2): as chaves globais que ficavam no menu da tela do módulo.
+    te:
+        visibilidade:
+            titulo: Visibilidade da aba
+            sub: Quem enxerga a aba Trabalho Externo no sistema.
+        central:
+            titulo: Central de Solicitações
+            sub: Se a Central recebe novas solicitações agora.
+        equipe:
+            titulo: Equipe do Master (secundários)
+            sub: O que os colaboradores da sua conta podem fazer na aba.
+        privacidade:
+            titulo: Privacidade para contas externas
+            sub: O que solicitantes e convidados enxergam.
+        vagas:
+            titulo: Vagas e currículos
+            sub: Ofertas, avisos e mensagens das vagas.
+        js:
+            erro_carregar: Não foi possível carregar as configurações do Trabalho Externo. Recarregue a página.
+            erro_vagas: 'Não foi possível carregar as opções de vagas e currículos. Recarregue a página.'
+            erro_gravar: Não foi possível salvar. Tente de novo.
+            salvo: Alteração salva.
+            vis:
+                todos: Visível para todos
+                interno: Somente Master e equipe
+                oculta: Suspensa e oculta para todos
+            motivo_rotulo: ABA SUSPENSA, MOTIVO EXIBIDO AOS USUÁRIOS
+            motivo_dica: Opcional
+            disp:
+                'on': Disponível
+                rest: Disponível com restrições
+                'off': Temporariamente suspensa
+            bloquear: Com a central suspensa, aceitar só rascunhos de novas solicitações
+            equipe:
+                dica: O que os colaboradores da sua conta podem fazer nesta aba.
+                ver: Ver as demandas
+                chat: Responder no chat
+                proposta: Elaborar e enviar propostas
+                convidar: Convidar e revogar profissionais
+                situacao: Alterar a situação das demandas
+                talentos: Publicar vagas e analisar currículos
+            priv:
+                nomeResp:
+                    rotulo: Mostrar aos externos o nome de quem atende
+                    dica: 'Desligado: aparece "Central BlueJus".'
+                contatoConv:
+                    rotulo: Mostrar ao convidado o contato do solicitante
+                    dica: 'Desligado: o convidado fala só pelo chat.'
+                sempre: 'Sempre protegido: notas internas, convites, permissões e dados de outras contas nunca aparecem para solicitantes ou convidados.'
+            min: '{n} min'
+            horas: '{n} horas'
+            vagas:
+                exemplo: Ver exemplo de mensagem
+                sino_ligado: 'Alertas de vagas ativados: os usuários voltam a receber o sininho e o aviso de vaga nova.'
+                sino_desligado: 'Alertas de vagas desativados: ninguém recebe o sininho nem o aviso de vaga nova até você ativar de novo.'
+                aviso: Configuração interna. Os usuários não veem o tempo da oferta nem estas regras; a vaga simplesmente deixa de aparecer quando o tempo acaba ou é preenchida.
+                dur:
+                    titulo: Tempo padrão de disponibilidade das vagas
+                    dica: Vale para as vagas que você aprovar ou publicar. Pode ser alterado em cada vaga pelo botão Ajustar.
+                    sem: Sem tempo (vaga comum)
+                max:
+                    titulo: Divulgação máxima para vagas de escritórios
+                    dica: Limita o período que o escritório pode escolher. Pedidos acima do limite são ajustados na aprovação.
+                    sem: Sem limite
+                    dias: '{n} dias'
+                envio:
+                    titulo: Candidatos enviados ao escritório
+                    dica: 'O escritório não vê todos os inscritos: você seleciona e envia os melhores. Padrão mínimo por vaga:'
+                    um: '{n} candidato'
+                    varios: '{n} candidatos'
+                sino:
+                    rotulo: Sininho de vaga nova
+                    dica: Os usuários podem ligar o aviso e recebem uma notificação quando uma vaga for publicada. Desligado, ninguém recebe o sininho nem o aviso de vaga nova.
+                motiv:
+                    rotulo: Mensagens motivacionais
+                    dica: Quando alguém perde uma vaga disputada, aparece uma mensagem animada incentivando a continuar tentando.
     # Artigos dos blogs (spec painel-artigos-blogs, P2): o rótulo da seção no painel, entregue ao painel.js por catalogo_js.
     blog:
         js:

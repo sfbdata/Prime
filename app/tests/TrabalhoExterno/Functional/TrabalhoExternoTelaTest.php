@@ -179,7 +179,7 @@ final class TrabalhoExternoTelaTest extends JusPrimeWebTestCase
         );
         self::assertCount(1, $crawler->filter('#tePagina > #teVagas > .te-vg-barra + #teVgLote + #teVgVazio + #teVgGrade.te-vg-grade'));
 
-        foreach (['teMenu', 'teDrawer', 'teNova', 'teCfg', 'teConf', 'teToast', 'teDesfazer', 'teVagaModal', 'teEnvio'] as $camada) {
+        foreach (['teMenu', 'teDrawer', 'teNova', 'teConf', 'teToast', 'teDesfazer', 'teVagaModal', 'teEnvio'] as $camada) {
             self::assertCount(1, $crawler->filter("#tePagina > #{$camada}"), "camada {$camada} dentro do .te-page, para herdar os tokens do tema");
         }
     }

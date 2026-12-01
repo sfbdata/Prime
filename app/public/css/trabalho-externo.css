@@ -209,12 +209,13 @@
 .te-hm-sec { padding: 9px 14px 4px; font-size: 10.5px; font-weight: bold; color: var(--te-muted); letter-spacing: .5px; border-top: 1px solid var(--te-div-2); }
 .te-hm-item { width: 100%; display: flex; align-items: center; gap: 10px; border: none; background: var(--te-card); padding: 7px 14px; font-size: 13px; color: var(--te-body); cursor: pointer; text-align: left; }
 .te-hm-item:hover, .te-hm-item:focus-visible { background: #2b7ab0; box-shadow: inset 4px 0 0 #1f6f9c; color: #fff; }
-.te-hm-item:hover > .bi:first-child, .te-hm-item:hover > .te-hm-ok,
-.te-hm-item:focus-visible > .bi:first-child, .te-hm-item:focus-visible > .te-hm-ok { color: #fff; }
+.te-hm-item:hover > .bi:first-child,
+.te-hm-item:focus-visible > .bi:first-child { color: #fff; }
 .te-hm-item > .bi:first-child { width: 16px; color: var(--te-muted); }
 .te-hm-item > span { flex: 1; }
-.te-hm-item > .te-hm-ok { color: var(--te-azul); }
 
+.te-link-master { display: inline-flex; align-items: center; gap: 6px; height: 28px; font-size: 12.5px; font-weight: bold; color: var(--te-azul); text-decoration: none; }
+.te-link-master:hover, .te-link-master:focus-visible { text-decoration: underline; }
 .te-btn-nova { height: 36px; background: #0a6fa0; color: #fff; border: none; border-radius: 3px; padding: 0 14px; font-size: 14px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background .15s, transform .15s; }
 .te-btn-nova:hover { background: #0b5f86; transform: translateY(-1px); }
 
@@ -521,7 +522,6 @@ select.te-ctl { padding: 0 7px; }
 .te-modal-fundo { position: fixed; inset: 0; background: var(--te-overlay); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .te-nova-fundo { z-index: 1120; }
 .te-conf-fundo { z-index: 1130; }
-.te-cfg-fundo { position: fixed; inset: 0; z-index: 1125; background: var(--te-overlay); }
 .te-modal-cab { background: #0a6fa0; color: #fff; padding: 13px 18px; display: flex; align-items: center; gap: 10px; border-radius: 4px 4px 0 0; }
 .te-modal-cab > b { flex: 1; font-size: 15px; }
 .te-modal-fechar { width: 30px; height: 30px; border: none; border-radius: 3px; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; }
@@ -557,22 +557,6 @@ select.te-ctl { padding: 0 7px; }
 .te-btn-pri.is-perigo { background: #a3232b; }
 .te-btn-pri.is-perigo:hover { background: #8d1d24; }
 
-.te-cfg { position: fixed; z-index: 1126; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100vw - 24px)); max-height: 90vh; display: flex; flex-direction: column; background: var(--te-card); border-radius: 4px; box-shadow: var(--te-shadow-modal); color: var(--te-text); }
-.te-cfg-corpo { padding: 16px 18px; overflow: auto; display: flex; flex-direction: column; gap: 18px; }
-.te-cfg-sec { font-size: 12px; font-weight: bold; color: var(--te-azul); letter-spacing: .5px; margin-bottom: 4px; }
-.te-cfg-sec.is-perigo { color: var(--te-vermelho); margin-bottom: 6px; }
-.te-cfg-sec.is-priv { margin-bottom: 8px; }
-.te-cfg-dica { font-size: 12.5px; color: var(--te-muted); margin-bottom: 8px; }
-.te-cfg-motivo { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid var(--te-border-ctl); border-radius: 3px; padding: 0 9px; font-size: 13.5px; color: var(--te-text); background: var(--te-card); }
-.te-cfg-op { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--te-div-2); font-size: 13.5px; cursor: pointer; margin: 0; font-weight: normal; }
-.te-cfg-op.is-priv { align-items: flex-start; }
-.te-cfg-op > input { width: 16px; height: 16px; accent-color: #0a6fa0; }
-.te-cfg-op.is-priv > input { margin-top: 1px; }
-.te-cfg-op-txt { display: block; font-size: 12px; color: var(--te-muted); }
-.te-cfg-sempre { font-size: 12.5px; color: var(--te-text-2); background: var(--te-soft); border: 1px solid var(--te-div); border-radius: 3px; padding: 9px 11px; margin-top: 10px; line-height: 1.5; }
-.te-cfg-sempre > .bi { margin-right: 5px; }
-.te-cfg-bloq { display: flex; align-items: center; gap: 9px; font-size: 13.5px; cursor: pointer; margin: 0; font-weight: normal; }
-.te-cfg-bloq > input { width: 16px; height: 16px; accent-color: #0a6fa0; }
 
 /* ---------- Aviso no canto (toast) ---------- */
 .te-toast { position: fixed; z-index: 1140; right: 20px; bottom: 20px; width: min(340px, calc(100vw - 40px)); background: var(--te-card); border: 1px solid var(--te-border-ctl); border-left: 4px solid #0a6fa0; border-radius: 4px; box-shadow: var(--te-shadow-toast); padding: 12px 14px; animation: teUp .2s ease; color: var(--te-text); }
@@ -861,10 +845,8 @@ textarea.te-vf-ctl { height: auto; padding: 9px 10px; resize: vertical; line-hei
 .te-vf-oferta-info { flex: 1 1 200px; font-size: 12px; color: var(--te-text-2); line-height: 1.45; }
 .te-vf-oferta-info > .bi { color: var(--te-azul); }
 .te-vf-opcoes { display: flex; gap: 4px; flex-wrap: wrap; }
-.te-cv-grupo > .te-vf-opcoes { gap: 5px; }
 .te-vf-opcao { height: 30px; padding: 0 11px; border: 1px solid var(--te-border-ctl); border-radius: 3px; background: var(--te-card); color: var(--te-text-2); font-size: 12.5px; font-weight: bold; cursor: pointer; transition: background .15s; }
 .te-vf-opcao.is-on { border-color: #0a6fa0; background: #0a6fa0; color: #fff; }
-.te-vf-opcao.is-cfg { height: 32px; padding: 0 12px; }
 .te-vf-areas { display: flex; flex-wrap: wrap; gap: 6px; }
 .te-vf-area { height: 28px; padding: 0 10px; border: 1px solid var(--te-border-ctl); border-radius: 3px; background: var(--te-card); color: var(--te-text-2); font-size: 12.5px; font-weight: normal; letter-spacing: 0; cursor: pointer; transition: background .15s; }
 .te-vf-area:hover { border-color: var(--te-azul); }
@@ -895,17 +877,6 @@ textarea.te-vf-ctl { height: auto; padding: 9px 10px; resize: vertical; line-hei
 .te-tv-hist-em { font-size: 11.5px; color: var(--te-muted); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- configuração (tmCfgV) */
-.te-cv-aviso { font-size: 12.5px; color: var(--te-text-2); background: var(--te-nota-bg); border: 1px solid var(--te-amarelo-bd); border-radius: 3px; padding: 9px 12px; line-height: 1.5; }
-.te-cv-aviso > .bi { color: var(--te-amarelo-txt); }
-.te-cv-grupo { display: flex; flex-direction: column; gap: 8px; }
-.te-cv-grupo.is-div { padding-top: 10px; border-top: 1px solid var(--te-div-2); }
-.te-cv-grupo > b { font-size: 13px; }
-.te-cv-txt { display: block; font-size: 12.5px; color: var(--te-muted); line-height: 1.45; font-weight: normal; }
-.te-cv-tg { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--te-div); border-radius: 4px; cursor: pointer; margin: 0; font-weight: normal; }
-.te-cv-tg > .bi { font-size: 18px; color: var(--te-azul); margin-top: 1px; }
-.te-cv-tg b { font-size: 13.5px; }
-.te-cv-tg .te-cv-txt { margin-top: 2px; }
-.te-cv-tg > input { width: 18px; height: 18px; accent-color: #0a6fa0; }
 
 [data-bs-theme="dark"] .te-page .te-vg-st,
 [data-bs-theme="dark"] .te-page .te-vg-area,
@@ -931,8 +902,6 @@ textarea.te-vf-ctl { height: auto; padding: 9px 10px; resize: vertical; line-hei
    Currículos e banco de talentos (spec VS 18.10.26 §4.5, fatia F3a).
    Desenho 06 VS 18.10.26: banco l.170 a 213, "Meu currículo" l.214 a 224, formulário
    `tmCvForm` l.254 a 283, detalhe `tmCv` l.301 a 312 e pré-visualização l.370.
-   (As classes `te-cv-aviso`, `te-cv-grupo`, `te-cv-txt` e `te-cv-tg` acima são da
-   configuração das vagas; as daqui não as reutilizam.)
    ============================================================================= */
 
 /* ---------- Banco interno: linha de cima e barra (l.171 e l.195) ---------- */
