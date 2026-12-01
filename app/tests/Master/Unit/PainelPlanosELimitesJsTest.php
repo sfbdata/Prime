@@ -100,13 +100,13 @@ final class PainelPlanosELimitesJsTest extends TestCase
         self::assertStringContainsString('p.padraoCotaGb', $js);
         self::assertStringContainsString('p.padraoPrecoCentavos', $js);
         self::assertStringNotContainsString('window.confirm', $js);
-        self::assertStringContainsString("if (p.codigo === 'free' && preco > 0 && window.BJMasterConf)", $js);
+        // Sem a confirmação do Free: o servidor não aceita preço no Free, e a recusa aparece no cartão.
+        self::assertStringNotContainsString('free_confirmar', $js);
         self::assertStringContainsString('preco === null || gb < 1', $js);
         self::assertStringNotContainsString('avisado por e-mail', self::catalogo('master.js.planos.nota_edicao'));
         foreach ([
             'campo_preco' => 'PREÇO / MÊS (R$)', 'campo_espaco' => 'ESPAÇO (GB)', 'erro_valores' => 'Informe preço (0 ou mais) e espaço (1 GB ou mais).',
             'salvar' => 'Salvar', 'cancelar' => 'Cancelar', 'restaurar' => 'Restaurar padrão', 'nota_edicao' => 'Vale para novas assinaturas e renovações.',
-            'free_confirmar_texto' => 'O Plano Free é o do convênio OAB. Cobrar um valor nele faz todas as contas novas pagarem. Confirmar?',
         ] as $chave => $texto) {
             self::assertSame($texto, self::catalogo('master.js.planos.' . $chave), $chave);
             self::assertStringContainsString("T('master.js.planos." . $chave . "'", $js, $chave);

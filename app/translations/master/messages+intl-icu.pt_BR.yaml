@@ -947,9 +947,6 @@ master:
             restaurar: Restaurar padrão
             mais_opcoes: Mais opções (nome, usuários, descrição, ativo)
             nota_edicao: Vale para novas assinaturas e renovações.
-            free_confirmar_titulo: Cobrar no Plano Free
-            free_confirmar_texto: O Plano Free é o do convênio OAB. Cobrar um valor nele faz todas as contas novas pagarem. Confirmar?
-            free_confirmar_botao: Confirmar
             editar: Editar plano
             rotulo: PLANOS DE ESPAÇO
             faixa_titulo: Convênio OAB · BlueJus gratuito para advogados

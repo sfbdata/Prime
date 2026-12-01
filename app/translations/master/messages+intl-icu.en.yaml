@@ -906,9 +906,6 @@ master:
             restaurar: Restore default
             mais_opcoes: More options (name, users, description, active)
             nota_edicao: Applies to new subscriptions and renewals.
-            free_confirmar_titulo: Charge on the Free Plan
-            free_confirmar_texto: The Free Plan is the OAB agreement plan. Charging a price on it makes every new account pay. Confirm?
-            free_confirmar_botao: Confirm
             editar: Edit plan
             rotulo: STORAGE PLANS
             faixa_titulo: OAB agreement · BlueJus free for attorneys

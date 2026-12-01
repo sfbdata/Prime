@@ -1274,12 +1274,8 @@
         renderSecs(); renderSecao();
       }, erro => { e.enviando = false; e.erro = erro || T('master.js.erro_acao'); renderSecao(); });
     };
-    // Cobrar no Free faz toda conta nova pagar: o desenho pede confirmação antes de gravar.
-    if (p.codigo === 'free' && preco > 0 && window.BJMasterConf) {
-      window.BJMasterConf.perguntar({ titulo: T('master.js.planos.free_confirmar_titulo'), icone: 'bi-exclamation-triangle', cor: '#a3232b', texto: T('master.js.planos.free_confirmar_texto'), botao: T('master.js.planos.free_confirmar_botao') })
-        .then(ok => { if (ok) gravar(); });
-      return;
-    }
+    // O desenho pede confirmação antes de cobrar no Free, mas o servidor não aceita preço no Free (Plano::alterar):
+    // a confirmação só levaria a uma recusa. Grava direto e a recusa aparece no cartão.
     gravar();
   }
 
