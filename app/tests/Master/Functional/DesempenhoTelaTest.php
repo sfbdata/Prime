@@ -61,9 +61,11 @@ final class DesempenhoTelaTest extends JusPrimeWebTestCase
         foreach (['Incidentes', 'Backups e restauração', 'Integrações', 'Erros recentes', '24 horas', '7 dias', '30 dias', 'Nenhum incidente registrado.', 'Nenhum backup registrado.', 'Nenhum erro no período.'] as $texto) {
             self::assertStringContainsString($texto, $html, $texto);
         }
-        foreach (['Limpar registros', 'Abrir incidente', 'Registrar backup', 'Registrar teste'] as $botao) {
+        foreach (['Limpar registros', 'Abrir incidente', 'Registrar teste'] as $botao) {
             self::assertStringContainsString($botao, $html, $botao);
         }
+        // O botão de backup diz só "Backup" (desenho 05 VS 03.11.26, L371); "Registrar backup" segue como título da janela.
+        self::assertMatchesRegularExpression('#data-dpm-registrar="backup"><i class="bi bi-plus-lg" aria-hidden="true"></i>Backup</button>#', $html);
         self::assertStringContainsString('data-token="', $html);
     }
 }
