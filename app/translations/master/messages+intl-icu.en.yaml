@@ -254,6 +254,18 @@ master:
         unico: One-time payment per unlocked firm · recurring only for partners ★
         unico_dica: 'Monthly recurrence only by individual partner terms (⋮ menu › Individual terms)'
         nota: The reward only becomes available when the user reaches the number of active firms. Use ★ Adjust to set an individual amount.
+        caixa:
+            rotulo: REWARDS FUND
+            aporte: Deposit
+            repassar: Transfer this month's revenue
+            repasse_antes: 'Automatic transfer '
+            repasse_depois: '% of subscriptions and regional monthly fees'
+            movimentos: MOVEMENTS
+            aporte_valor: Deposit amount (R$)
+            aporte_valor_dica: 'E.g. 1,500.00'
+            aporte_origem: Source
+            aporte_origem_padrao: Master deposit
+            aporte_origem_dica: 'E.g. subscription revenue, marketing budget. Empty means "Master deposit".'
         indicadores: Referrers
         busca: Name, email, or firm
         vazio: No referrer in this filter.
@@ -1266,6 +1278,21 @@ master:
             regras_salvas: Program rules saved.
             erro_carregar: Could not load the rewards. Reload the page.
             erro_salvar: Could not save.
+            caixa:
+                devido: 'owed to referrers:'
+                falta: 'The fund ({saldo}) does not cover the balance owed ({devido}). Make a deposit; payments above the fund stay blocked.'
+                vazio: No movements yet.
+                aporte_titulo: Deposit into the rewards fund
+                aporte_confirmar: Make deposit
+                repasse_titulo: Transfer this month's revenue
+                repasse_confirmar: Transfer
+                repasse_texto: 'Transfer {pct}% of this month''s revenue ({receita}) = {valor} to the fund?'
+                sem_receita: No revenue this month to transfer.
+                erro_valor: Enter an amount greater than zero.
+                erro_pct: Enter a whole percentage from 0 to 100.
+                aporte_ok: 'Deposit of {valor} recorded in the fund.'
+                repasse_ok: 'Transfer of {valor} recorded in the fund.'
+                pct_ok: 'Automatic transfer set to {pct}%.'
         ia:
             gravada: installed
             nao_gravada: not installed yet (technical setting of the BlueJus team)
@@ -1451,6 +1478,7 @@ master:
                 seguranca: Security
                 regiao: Region
                 manutencao: Scheduled maintenance
+                googleAds: Google Ads
             campo:
                 nome: System name
                 remetente: Sender email
@@ -1467,9 +1495,13 @@ master:
                 fuso: Time zone
                 manut: Notice for all users
                 manutAte: Show the notice until
+                googleAdsId: Google Ads conversion ID
+                googleAdsRotulo: Google Ads conversion label
             ajuda:
                 remetente: 'The email used as sender (signup, password reset, invitations, and campaigns). Only change it to an address from a Hostinger SMTP account with SPF and DKIM set up on the domain; otherwise emails may be rejected or land in spam.'
                 manut: 'E.g.: the system will be unavailable from 10 PM to 11 PM. Blank, no notice.'
+                googleAdsId: 'E.g.: AW-123456789. Blank, the Google Ads tag is off on every page.'
+                googleAdsRotulo: 'E.g.: AbC-d_EfGh1. Blank, the tag loads without measuring the signup conversion.'
             opcao:
                 cadastro:
                     'on': Open

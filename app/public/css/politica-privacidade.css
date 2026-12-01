@@ -101,6 +101,7 @@
 .pp-fecho p { text-align: center; margin-bottom: .2rem; }
 
 .pp-topo { display: block; margin-top: 2rem; font-size: .875rem; }
+.pp-cookies { margin-top: 1.5rem; font-size: .875rem; }
 
 @media (max-width: 48rem) {
     .pp-sumario-lista { columns: 1; }

@@ -151,6 +151,9 @@
                             {% elseif currentRoute starts with 'app_tenant_role_' or currentRoute starts with 'master_' %}
                                 {# Desenho 05 Perfis 1.2, L39: a barra mostra "Perfis" na lista, na edição e no perfil Master. #}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.perfis'|trans %}
+                            {% elseif currentRoute starts with 'app_tenant_user' %}
+                                {# Desenho 20 Colaboradores: a barra mostra "Colaboradores" na lista e na edição. #}
+                                {% set pageTitle = 'moldura.cabecalho.titulo_pagina.colaboradores'|trans %}
                             {% elseif currentRoute starts with 'app_tenant_' %}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.tenants'|trans %}
                             {% elseif currentRoute starts with 'audit_log_' %}
@@ -336,50 +339,9 @@
                     {# ── Subnav branco ── #}
                     <div class="navtop-subnav">
                         {# Multiproduto §7: a altura do cabeçalho conta esta barra (app.css, --subnav-height); sem o Expediente, ela fica vazia. #}
+                        {# Ordem e marcas por pessoa (M12.1, modal Configurações); acesso de cada atalho igual ao do menu lateral. #}
                         {% if produto_inclui('expediente') %}
-                            <a href="{{ path('expediente_index') }}"
-                               class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'expediente_' ? 'active' : '' }}">
-                                {{ 'moldura.cabecalho.subnav.expediente'|trans }}
-                            </a>
-                            <a href="{{ path('demandas_index') }}"
-                               class="navtop-subnav-link {{ app.request.attributes.get('_route') == 'demandas_index' ? 'active' : '' }}">
-                                {{ 'moldura.cabecalho.subnav.demandas'|trans }}
-                            </a>
-                            {# Processos saiu daqui (16/10, pedido do dono): o cadastro mora dentro do Push
-                               Processual, que acompanha as publicações por OAB e por processo cadastrado. #}
-                            {% if can_access_module('tarefas') and recurso_visivel('metas') %}
-                                <a href="{{ path('tarefa_minhas') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_minhas_metas'|trans }}"
-                                   class="navtop-subnav-link {{ recurso_marca('metas') }} {{ app.request.attributes.get('_route') starts with 'tarefa_' ? 'active' : '' }}">
-                                    {{ 'moldura.cabecalho.subnav.minhas_metas'|trans }}
-                                </a>
-                            {% endif %}
-                            {# Push Processual entre Minhas Metas e Agenda (pedido M7 do dono, 23/11); mesma trava e mesmo
-                               realce do item da barra lateral (_sidebar.html.twig). #}
-                            {% if can_access_module('djen') %}
-                                <a href="{{ path('push_processual_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_push_processual'|trans }}"
-                                   class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'push_processual_' or app.request.attributes.get('_route') starts with 'processo_' ? 'active' : '' }}">
-                                    {{ 'moldura.cabecalho.subnav.push_processual'|trans }}
-                                </a>
-                            {% endif %}
-                            {# Assinatura entre Push Processual e Agenda (desenho 03 de 01/12); mesma trava e mesmo realce do item da barra lateral. #}
-                            {% if produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') %}
-                                <a href="{{ path('assinatura_eletronica_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_assinatura'|trans }}"
-                                   class="navtop-subnav-link {{ recurso_marca('assinatura') }} {{ app.request.attributes.get('_route') starts with 'assinatura_eletronica_' ? 'active' : '' }}">
-                                    {{ 'moldura.cabecalho.subnav.assinatura'|trans }}
-                                </a>
-                            {% endif %}
-                            {% if can_access_module('agenda') %}
-                                <a href="{{ path('agenda_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_agenda'|trans }}"
-                                   class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'agenda_' ? 'active' : '' }}">
-                                    {{ 'moldura.cabecalho.subnav.agenda'|trans }}
-                                </a>
-                            {% endif %}
-                            {% if can_access_module('trabalho_externo') and recurso_visivel('trabalho') %}
-                                <a href="{{ path('trabalho_externo_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_trabalho_externo'|trans }}"
-                                   class="navtop-subnav-link {{ recurso_marca('trabalho') }} {{ app.request.attributes.get('_route') starts with 'trabalho_externo_' ? 'active' : '' }}">
-                                    {{ 'moldura.cabecalho.subnav.trabalho_externo'|trans }}
-                                </a>
-                            {% endif %}
+                            {% include 'menu_usuario/_atalhos_topo.html.twig' with {modo: 'barra'} %}
                         {% endif %}
                     </div>
 
@@ -665,6 +627,7 @@
         <script src="{{ asset('js/menu-usuario.js') }}" defer></script>
         {% if app.user %}<script src="{{ asset('js/bj-monitor.js') }}" data-url="{{ path('monitor_evento') }}" data-token="{{ csrf_token('monitor_evento') }}"></script>{% endif %}
         {% block javascripts %}{% endblock %}
+        {% include 'cookies/_painel.html.twig' %}
         {#
             SCRIPT CONFLITANTE REMOVIDO.
             O bloco abaixo foi removido pois manipulava sidebar-collapse no body

@@ -38,11 +38,11 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $body = (string) $client->getResponse()->getContent();
-        // ⚠️ "text-danger"/"-10h30m" soltos NÃO provam que vieram da aba: a folha (Tarefa 6) tem um
+        // ⚠️ a cor ("pt-neg") e "-10h30m" soltos NÃO provam que vieram da aba: a folha (Tarefa 6) tem um
         // rodapé próprio que usa a MESMA classe de cor e o MESMO formato de valor para o mês
         // selecionado por padrão. Ancorar cor+valor+motivo na MESMA linha da tabela prova a aba —
         // o motivo só existe aqui (é a única tela onde ele aparece).
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-danger', '-10h30m', 'Desconto combinado com o colaborador');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-neg', '-10h30m', 'Desconto combinado com o colaborador');
         self::assertStringContainsString($admin->getFullName(), $body, 'quem lançou tem de aparecer como autor');
     }
 
@@ -60,7 +60,7 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $body = (string) $client->getResponse()->getContent();
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-success', '+8h00m', 'Bonificação por plantão extra');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-pos', '+8h00m', 'Bonificação por plantão extra');
     }
 
     #[TestDox('sem nenhum lançamento, a aba mostra o estado vazio')]
@@ -76,7 +76,7 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $body = (string) $client->getResponse()->getContent();
-        self::assertStringContainsString('Nenhum lançamento de horas pagas para este colaborador.', $body);
+        self::assertStringContainsString('Nenhum lançamento de horas pagas para esta pessoa.', $body);
     }
 
     #[TestDox('com DOIS lançamentos, cada valor fica na linha do SEU motivo (não cruza entre linhas)')]
@@ -103,16 +103,16 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
         $body = (string) $client->getResponse()->getContent();
 
         // Os pares CERTOS existem, cada um na sua linha…
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-danger', '-10h30m', 'Desconto do mes passado');
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-success', '+8h00m', 'Bonificacao do mes retrasado');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-neg', '-10h30m', 'Desconto do mes passado');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-pos', '+8h00m', 'Bonificacao do mes retrasado');
 
         // …e os pares TROCADOS não podem existir em linha nenhuma.
         self::assertFalse(
-            $this->existeLinhaDaAbaHorasPagas($body, 'text-danger', '-10h30m', 'Bonificacao do mes retrasado'),
+            $this->existeLinhaDaAbaHorasPagas($body, 'pt-neg', '-10h30m', 'Bonificacao do mes retrasado'),
             'o valor de uma linha não pode casar com o motivo de OUTRA linha',
         );
         self::assertFalse(
-            $this->existeLinhaDaAbaHorasPagas($body, 'text-success', '+8h00m', 'Desconto do mes passado'),
+            $this->existeLinhaDaAbaHorasPagas($body, 'pt-pos', '+8h00m', 'Desconto do mes passado'),
             'o valor de uma linha não pode casar com o motivo de OUTRA linha',
         );
     }
@@ -140,23 +140,23 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $body = (string) $client->getResponse()->getContent();
 
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-danger', '-10h30m', 'Desconto pago em folha');
-        $this->assertLinhaDaAbaHorasPagas($body, 'text-success', '+8h00m', 'Bonificacao de plantao');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-neg', '-10h30m', 'Desconto pago em folha');
+        $this->assertLinhaDaAbaHorasPagas($body, 'pt-pos', '+8h00m', 'Bonificacao de plantao');
         self::assertFalse(
-            $this->existeLinhaDaAbaHorasPagas($body, 'text-danger', '-10h30m', 'Bonificacao de plantao'),
+            $this->existeLinhaDaAbaHorasPagas($body, 'pt-neg', '-10h30m', 'Bonificacao de plantao'),
             'valor e motivo de linhas diferentes da MESMA competência não podem casar',
         );
         self::assertFalse(
-            $this->existeLinhaDaAbaHorasPagas($body, 'text-success', '+8h00m', 'Desconto pago em folha'),
+            $this->existeLinhaDaAbaHorasPagas($body, 'pt-pos', '+8h00m', 'Desconto pago em folha'),
             'valor e motivo de linhas diferentes da MESMA competência não podem casar',
         );
     }
 
     /**
      * Ancora cor + valor + motivo dentro da MESMA linha (`<tr>…</tr>`) da tabela da aba "Horas
-     * pagas" — checar `text-danger`/`text-success` e o valor formatado (`-10h30m`/`+8h00m`) soltos
+     * pagas" — checar a cor (`pt-neg`/`pt-pos`, desenho 20) e o valor formatado (`-10h30m`/`+8h00m`) soltos
      * não prova que vieram desta aba: o rodapé "Horas pagas" da folha (Tarefa 6,
-     * `_folha_table.html.twig`) usa a MESMA classe de cor e o MESMO formato de valor para a
+     * `_folha_table.html.twig`) usa o MESMO formato de valor (a cor tem classe própria lá) para a
      * competência selecionada por padrão na aba "Batidas de Ponto" (a mesma resposta HTTP contém as
      * DUAS abas, só a exibição é trocada por CSS/JS no cliente). O motivo do lançamento só existe
      * nesta aba — amarrar os três garante que a correspondência não pode vir de outro lugar.

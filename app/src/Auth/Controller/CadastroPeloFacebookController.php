@@ -9,6 +9,7 @@ use App\Auth\DTO\CriarContaEEscritorioInput;
 use App\Auth\Exception\CadastroNaoDisponivel;
 use App\Auth\Service\CadastroPeloFacebook;
 use App\Auth\Service\ContaAConfirmar;
+use App\Auth\Service\ConversaoDoCadastro;
 use App\Auth\Service\ProdutoDoCadastro;
 use App\Auth\UseCase\CriarContaEEscritorioUseCase;
 use App\Master\Service\ConvenioDoCadastro;
@@ -40,6 +41,7 @@ final class CadastroPeloFacebookController extends AbstractController
         private readonly RateLimiterFactoryInterface $cadastroAutoLimiter,
         private readonly TranslatorInterface $tradutor,
         private readonly ConvenioDoCadastro $convenioDoCadastro,
+        private readonly ConversaoDoCadastro $conversaoDoCadastro,
     ) {
     }
 
@@ -74,22 +76,30 @@ final class CadastroPeloFacebookController extends AbstractController
 
         // Igual ao cadastro por e-mail: sem login; a sessão guarda a conta (ou o marcador neutro) para o reenvio.
         $email = CriarContaEEscritorioUseCase::normalizarEmail($input->email);
+        // Só conta nova converte (guardarContaNova): e-mail já cadastrado leva a resposta neutra.
+        $conversao = [];
         if (null !== $conta) {
-            $this->guardarContaNova($request->getSession(), $conta);
+            $conversao = $this->guardarContaNova($request->getSession(), $conta);
         } else {
             $this->contaAConfirmar->guardarNeutro($request->getSession(), $email);
         }
 
-        return $this->json(['ok' => true, 'confirmar' => true, 'email' => $email]);
+        return $this->json(['ok' => true, 'confirmar' => true, 'email' => $email] + $conversao);
     }
 
-    /** A conta que acabou de nascer: entra no convênio do link (spec convenios §5.3) e fica na sessão para o reenvio. */
-    private function guardarContaNova(SessionInterface $sessao, ContaCriadaOutput $conta): void
+    /**
+     * A conta que acabou de nascer: entra no convênio do link (spec convenios §5.3) e fica na sessão para o reenvio.
+     *
+     * @return array{conversao?: string} a conversão do Google Ads para a resposta (spec cookies-google-ads-m6-2 §4)
+     */
+    private function guardarContaNova(SessionInterface $sessao, ContaCriadaOutput $conta): array
     {
         $this->convenioDoCadastro->aplicar($sessao, $conta);
         $this->contaAConfirmar->guardar($sessao, $conta->user);
         // Só o link aberto nesta sessão mantém o facebook_id (pré-sequestro, spec login-cupom-e-facebook).
         CadastroPeloFacebook::marcarConta($sessao, (int) $conta->user->getId());
+
+        return $this->conversaoDoCadastro->paraResposta($sessao);
     }
 
     /** Política do Master (spec login-config-cadastro): a identidade do Facebook sai da sessão e nada é criado. */

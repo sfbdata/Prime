@@ -68,6 +68,7 @@ escritorio:
         titulo: Firm unavailable
         outro: Select another firm
     usuarios:
+        ver_desligado: View
         titulo_pagina: Team Members
         jornada: Set Up Work Schedule
         convidar: Invite team member
@@ -107,7 +108,6 @@ escritorio:
         concedido_por: Granted by
     editar_usuario:
         titulo_pagina: Edit Permissions
-        titulo: 'Edit Permissions: {nome}'
         aba_perfil: Role and Password
         aba_dados: Personal Details
         aba_acessos: Specific Access
@@ -119,18 +119,49 @@ escritorio:
         alterar_nome: Change name
         codigo_dica: Generated automatically. Can be edited (letters and numbers).
         folha_dica: Used on the timesheet.
-        troca_titulo: Change Password (optional)
-        troca_dica: Fill in the fields below only if you want to change the password.
         remover: 'Remove from {termo}'
         voltar: Back
         salvar: Save
-        salvar_dados: Save Personal Details
-        acessos_titulo: Specific access by item
-        acessos_vazio: No specific access granted to this user.
-        tipo: Type
-        item: Item
-        permissoes: Permissions
-        remover_acesso: Remove access
+        acessos_vazio: No specific access granted. The person follows only what their role allows.
+        email_codigo: '{email} · code {codigo}'
+        ativo: Active
+        secao_vinculo: EMPLOYMENT
+        perfil_dica: Defines what the person sees and does in the system.
+        secao_senha: CHANGE PASSWORD (OPTIONAL)
+        troca_dica: Fill in only if you want to change the password.
+        secao_identificacao: IDENTIFICATION
+        dados_nota: Personal details are visible only to those who manage the firm's team members and to the person themselves, in My Profile.
+        secao_acessos: SPECIFIC ACCESS BY ITEM
+        th_item: ITEM
+        th_tipo: TYPE
+        th_permissoes: PERMISSIONS
+        th_concedido_por: GRANTED BY
+        th_concedido_em: GRANTED ON
+        retirar: Revoke
+        retirar_confirma: Revoke this specific access?
+        desligar_antes: Remove
+        desligar_depois: ' from the {termo}? They lose access immediately. The time clock and justification history is kept.'
+        desligar: Remove
+        # M8.2 step 3: removal reason (D2), viewing a removed team member (D4) and "Reactivate team member" (D3).
+        desligar_motivo: Reason
+        desligar_motivo_dica: 'E.g.: resignation'
+        desligado_em: 'Removed on {data}'
+        desligado_titulo: Team member removed.
+        desligado_aviso: 'Reason: {motivo}. They no longer access the system. The history below is kept for reference.'
+        desligado_sem_motivo: not provided
+        reativar: Reactivate team member
+        reativar_texto: 'Send a new invitation to {email}? They come back once they accept, with the chosen profile and without the previous specific access.'
+        reativar_perfil: Profile
+        reativar_perfil_escolha: Choose the profile
+        reativar_enviar: Send invitation
+        # D5: grant access to a case folder from the Access tab.
+        conceder_rotulo: Grant access to a case folder
+        conceder_dica: 'E.g.: folder number, client or action name'
+        conceder_permissoes: Permissions
+        conceder_botao: Grant
+        conceder_nenhuma: No folder found.
+        conceder_feito: 'Access for {nome} to folder {pasta} granted.'
+        conceder_sem_permissao: Select at least one permission to grant access.
         batidas_titulo: Time clock punches
         batida_titulo: Add punch
         batida_incluir: Add
@@ -154,8 +185,6 @@ escritorio:
         restaurar_botao: Restore
         cancelar: Cancel
         nome_completo: Full name
-        remocao_antes: When removing
-        remocao_depois: ', they lose access to this firm and leave your team member list. Their account keeps existing, and they can be invited back, returning without the previous access.'
         substituto: Who takes over what was theirs?
         sem_responsavel: Leave unassigned
         substituto_dica: If selected, this team member will take over all active responsibilities of the person leaving.
@@ -169,6 +198,41 @@ escritorio:
             titular: The primary owner (whoever opened the account) cannot stop being primary.
             ultimo_primario: This is the last primary user of the firm. Promote another primary user before removing this one.
             troca_de_primario: 'A primary user password can only be changed by a primary user or the Master; the primary owner password, only by themselves or the Master.'
+        # M8.2 step 2 (design 20): skin of the time clock tabs (schedule, remote work, punches, justifications, paid hours).
+        ponto_jornada_so_pessoa: The schedule below applies only to this person.
+        ponto_dias_horarios: DAYS AND TIMES
+        ponto_remover_bloco: Remove block
+        ponto_total_antes: 'Total of the schedule entered:'
+        ponto_total_de: of
+        ponto_total_depois: weekly.
+        ponto_historico: SCHEDULE HISTORY
+        ponto_th_periodo: PERIOD
+        ponto_th_carga: WEEKLY HOURS
+        ponto_th_blocos: BLOCKS
+        ponto_ho_habilitado: Remote work enabled
+        ponto_ho_dica: On the allowed days, punches are recorded without a location requirement. Remote punches are flagged on the timesheet.
+        ponto_ho_dias: ALLOWED DAYS
+        ponto_ho_vig_inicio: 'Valid from (optional)'
+        ponto_ho_vig_fim: 'Valid until (optional)'
+        ponto_ho_vig_dica: 'Without dates, it applies indefinitely. The validity limits only the weekdays; single dates apply on their own.'
+        ponto_batidas_secao: TIME CLOCK PUNCHES
+        ponto_batidas_secao_mes: 'TIME CLOCK PUNCHES · {competencia}'
+        ponto_just_secao: ABSENCE JUSTIFICATIONS
+        ponto_just_justificar: Justify absence
+        ponto_just_vazio: No justification recorded for this person.
+        ponto_just_th_data: DATE
+        ponto_just_th_motivo: REASON
+        ponto_just_th_situacao: STATUS
+        ponto_just_detalhes: Certificate and review
+        ponto_hp_secao: PAID HOURS
+        ponto_hp_lancar: Record paid hours
+        ponto_hp_vazio: No paid-hours entries for this person.
+        ponto_hp_nota: Paid hours come out of the hour bank and are recorded on the timesheet.
+        ponto_hp_th_competencia: PERIOD
+        ponto_hp_th_horas: HOURS
+        ponto_hp_th_observacao: NOTE
+        ponto_hp_th_lancado_por: RECORDED BY
+        ponto_hp_th_quando: WHEN
     sedes:
         titulo: Locations
         voltar: Back
@@ -207,6 +271,9 @@ escritorio:
             digite: Type a place name, a CEP or an address to search.
             nada_encontrado: No place found. Try another name or click the pencil to enter city and state.
     flash:
+        reativar_enviado: 'Invitation sent to {email}. They rejoin the team once they accept.'
+        reativar_email_falhou: Invitation created, but the email was not sent. Resend it from the invitations page.
+        reativar_perfil_invalido: Choose a profile from this firm to reactivate.
         email_em_uso: This e-mail is already in use. Enter another e-mail for the administrator.
         email_cadastrado: This e-mail is already registered. Enter another e-mail for the administrator.
         criado_sem_email: Firm created. The administrator activation e-mail was not sent right now; the invitation can be resent.

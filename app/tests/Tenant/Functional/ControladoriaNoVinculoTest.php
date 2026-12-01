@@ -75,10 +75,10 @@ final class ControladoriaNoVinculoTest extends JusPrimeWebTestCase
         $crawler = $this->client->request('GET', $this->url());
 
         self::assertResponseIsSuccessful();
-        $campo = $crawler->filter('#tab-perfil .form-check.form-switch > input[type="checkbox"][name="edit_user_tenant_role[controladoria]"]');
+        $campo = $crawler->filter('#tab-perfil label.sw > input.sw-caixa[type="checkbox"][name="edit_user_tenant_role[controladoria]"]');
         self::assertCount(1, $campo);
         self::assertNull($campo->attr('checked'));
-        self::assertSame('Controladoria', trim($crawler->filter('#tab-perfil .form-check.form-switch > label')->text()));
+        self::assertSame('Controladoria', trim($crawler->filter('#tab-perfil label.sw b')->text()));
         self::assertStringContainsString('Recebe o relatório mensal de pastas sem processo e a cópia dos avisos à Controladoria. Para abrir o relatório, a pessoa precisa do módulo Expediente.', $crawler->filter('#tab-perfil')->text());
     }
 

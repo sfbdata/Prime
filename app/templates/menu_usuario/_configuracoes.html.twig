@@ -1,0 +1,69 @@
+{#
+    Modal "Configurações" (M12.1, desenho bj-config.js de 01/12/26). Componente do desenho, não o modal do Bootstrap.
+    Entram só 3 das 8 seções do desenho: CONTA, ACESSO GUIADO e MENU SUPERIOR (as outras ficam para uma próxima entrega).
+      - CONTA: "Minha conta" (primário ou Master) e "Trocar de conta" abrem as abas do #modalContaEscritorio (data-mu-conta).
+      - MENU SUPERIOR: lista dos atalhos de atalhos_do_topo(), pelo mesmo _atalhos_topo.html.twig da barra do topo
+        (o atalho a que a pessoa não tem acesso não aparece). Só com o Expediente, como a barra. Comportamento em
+        public/js/configuracoes-usuario.js.
+      - ACESSO GUIADO: public/js/acesso-guiado.js; o estado vem de estado_do_guia() nos data-guia-*.
+    Recebe do base: `_ehPrimario`, `_ehMaster`.
+#}
+{% set _guia = estado_do_guia() %}
+<link rel="stylesheet" href="{{ asset('css/configuracoes-usuario.css') }}">
+<link rel="stylesheet" href="{{ asset('css/acesso-guiado.css') }}">
+{{ catalogo_js('menu.usuario.guia') }}
+<div class="bjcf-ov" id="bjcf-ov" hidden
+     data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}"
+     data-guia-nao="{{ _guia.nao ? 1 : 0 }}" data-guia-fim="{{ _guia.fim ? 1 : 0 }}" data-guia-fonte="{{ _guia.fonte }}"
+     data-guia-links="{{ {
+         expediente: path('expediente_index'), demandas: path('demandas_index'), metas: path('tarefa_minhas'), push: path('push_processual_index'),
+         assinatura: path('assinatura_eletronica_index'), agenda: path('agenda_index'), trabalho: path('trabalho_externo_index'),
+     }|json_encode|e('html_attr') }}">
+    <div class="bjcf-caixa" role="dialog" aria-modal="true" aria-label="{{ 'menu.usuario.configuracoes.titulo'|trans }}">
+        <div class="bjcf-topo">
+            <i class="bi bi-gear"></i>
+            <b>{{ 'menu.usuario.configuracoes.titulo'|trans }}</b>
+            <button type="button" class="bjcf-x" data-bjcf-x aria-label="{{ 'menu.usuario.configuracoes.fechar'|trans }}" title="{{ 'menu.usuario.configuracoes.fechar'|trans }}"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <div class="bjcf-sec" data-bjcf-sec="conta">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.conta_titulo'|trans }}</div>
+            <div class="bjcf-linha">
+                <span class="bjcf-escritorio"><i class="bi bi-building"></i>{{ current_tenant() ? current_tenant().name : 'menu.usuario.configuracoes.conta_padrao'|trans }}</span>
+                {% if current_tenant() and (_ehPrimario or _ehMaster) %}
+                    <button type="button" class="bjcf-btn" data-mu-conta="conta" data-bjcf-conta>{{ 'menu.usuario.configuracoes.minha_conta'|trans }}</button>
+                {% endif %}
+                {% if current_tenant() %}
+                    <button type="button" class="bjcf-btn" data-mu-conta="trocar" data-bjcf-conta>{{ 'menu.usuario.configuracoes.trocar_conta'|trans }}</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bjcf-sec" data-bjcf-sec="guia">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.guia_titulo'|trans }}</div>
+            <div class="bjcf-linha">
+                <span class="bjcf-texto-guia">{{ 'menu.usuario.configuracoes.guia_texto'|trans }}</span>
+                <button type="button" class="bjcf-btn" data-bjcf-guia><i class="bi bi-signpost-2"></i>{{ 'menu.usuario.configuracoes.guia_ver'|trans }}</button>
+            </div>
+            <label class="bjcf-check"><input type="checkbox" data-bjcf-guia-auto{{ _guia.nao ? '' : ' checked' }}>{{ 'menu.usuario.configuracoes.guia_auto'|trans }}</label>
+        </div>
+
+        {% if produto_inclui('expediente') %}
+        <div class="bjcf-sec" data-bjcf-sec="topo">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.topo_titulo'|trans }}</div>
+            <div class="bjcf-texto-topo">{{ 'menu.usuario.configuracoes.topo_texto'|trans }}</div>
+            <div class="bjcf-lista" data-bjcf-lista>
+                {% include 'menu_usuario/_atalhos_topo.html.twig' with {modo: 'lista'} %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="bjcf-rodape">
+            <button type="button" class="bjcf-btn bjcf-btn-pad" data-bjcf-pad>{{ 'menu.usuario.configuracoes.restaurar'|trans }}</button>
+            <span class="bjcf-esp"></span>
+            <button type="button" class="bjcf-concluir" data-bjcf-x>{{ 'menu.usuario.configuracoes.concluir'|trans }}</button>
+        </div>
+    </div>
+</div>
+<script src="{{ asset('js/configuracoes-usuario.js') }}" defer></script>
+<script src="{{ asset('js/acesso-guiado.js') }}" defer></script>

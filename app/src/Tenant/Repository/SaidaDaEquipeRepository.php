@@ -58,21 +58,23 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
      * audit_log, que guarda o nome gravado do perfil; `perfil_de_sistema` diz se era o do primário, que a tela mostra
      * com o nome exibido. Conta apagada (usuário nulo) fica fora: não há nome nem e-mail para mostrar.
      *
-     * @return list<array{user_id: int, nome: string, email: string, codigo: ?string, perfil: ?string, perfil_de_sistema: bool, saiu_em: string}>
+     * Com `$userId`, só a linha dessa pessoa (a tela "Ver" do desligado, M8.2 etapa 3).
+     *
+     * @return list<array{user_id: int, nome: string, email: string, codigo: ?string, perfil: ?string, perfil_de_sistema: bool, saiu_em: string, motivo: ?string}>
      */
-    public function desligadosDoEscritorio(int $tenantId): array
+    public function desligadosDoEscritorio(int $tenantId, ?int $userId = null): array
     {
         $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             // Primeiro uma linha por pessoa (a saída mais recente); só então o rastro, buscado na janela de um dia em
             // volta da saída para usar o índice (tenant_id, created_at) do audit_log em vez de varrer o do escritório.
-            'SELECT d.user_id, u.full_name AS nome, u.email, d.saiu_em,
+            'SELECT d.user_id, u.full_name AS nome, u.email, d.saiu_em, d.motivo_texto AS motivo,
                     rastro.changes->>\'codigo_funcionario\' AS codigo, rastro.changes->>\'perfil\' AS perfil,
                     EXISTS (SELECT 1 FROM tenant_role tr WHERE tr.tenant_id = d.tenant_id AND tr.is_system = true
                               AND tr.name = rastro.changes->>\'perfil\') AS perfil_de_sistema
              FROM (
-                SELECT DISTINCT ON (s.user_id) s.user_id, s.tenant_id, s.saiu_em
+                SELECT DISTINCT ON (s.user_id) s.user_id, s.tenant_id, s.saiu_em, s.motivo_texto
                 FROM saida_da_equipe s
-                WHERE s.tenant_id = :tenant AND s.user_id IS NOT NULL
+                WHERE s.tenant_id = :tenant AND s.user_id IS NOT NULL AND (CAST(:usuario AS INT) IS NULL OR s.user_id = CAST(:usuario AS INT))
                   AND NOT EXISTS (SELECT 1 FROM user_tenant ut WHERE ut.user_id = s.user_id AND ut.tenant_id = s.tenant_id AND ut.is_active = true)
                 ORDER BY s.user_id, s.saiu_em DESC, s.id DESC
              ) d
@@ -84,7 +86,7 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
                         AND a.changes->>\'colaborador_id\' = d.user_id::text
                       ORDER BY a.id DESC LIMIT 1) rastro ON true
              ORDER BY d.saiu_em DESC, d.user_id',
-            ['tenant' => $tenantId, 'classe' => UserTenant::class],
+            ['tenant' => $tenantId, 'classe' => UserTenant::class, 'usuario' => $userId],
         );
 
         return array_map(static fn (array $l): array => [
@@ -93,6 +95,7 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
             'perfil' => $l['perfil'] !== null && $l['perfil'] !== '' ? (string) $l['perfil'] : null,
             'perfil_de_sistema' => (bool) $l['perfil_de_sistema'],
             'saiu_em' => (string) $l['saiu_em'],
+            'motivo' => $l['motivo'] !== null && $l['motivo'] !== '' ? (string) $l['motivo'] : null,
         ], $linhas);
     }
 }

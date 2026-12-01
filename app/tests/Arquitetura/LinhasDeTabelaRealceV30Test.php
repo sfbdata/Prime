@@ -12,7 +12,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * Guia visual v30: nas tabelas das telas sem desenho próprio, a linha sob o cursor fica azul #2b7ab0 com faixa
  * interna de 4px #1f6f9c e texto branco (`.bjp-linhas` do bj-padrao.css, no lugar do `table-hover` cinza).
- * A lista de pastas (`expediente/_lista`) tem o realce próprio no expediente-lista.css e fica de fora.
+ * A lista de pastas (`expediente/_lista`) tem o realce próprio no expediente-lista.css e fica de fora; a edição do
+ * colaborador (`tenant/edit_user_role`) também, desde o desenho 20 (M8.2), com a tabela .tb do desenho; a aba de
+ * horas pagas dela (`tenant/_horas_pagas_tab`) desde a etapa 2.
  */
 #[CoversNothing]
 final class LinhasDeTabelaRealceV30Test extends TestCase
@@ -37,8 +39,6 @@ final class LinhasDeTabelaRealceV30Test extends TestCase
             'admin/platform/convites.html.twig' => 1,
             'processo/show.html.twig' => 2,
             'processo/_resultado.html.twig' => 1,
-            'tenant/_horas_pagas_tab.html.twig' => 1,
-            'tenant/edit_user_role.html.twig' => 1,
             'tenant/index.html.twig' => 1,
         ] as $tela => $tabelas) {
             yield $tela => [$tela, $tabelas];

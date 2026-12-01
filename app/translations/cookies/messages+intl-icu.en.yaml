@@ -1,0 +1,30 @@
+# ---- Cookie panel (M6.2): banner, customize view and the reopen link. Category texts follow the table in chapter 10 of the
+# privacy policy.
+cookies:
+    link: Cookies
+    js:
+        aviso: Cookie preferences
+        titulo: Cookies and privacy
+        texto: We use strictly necessary cookies so the system works. The others only run with your choice, and you can change your mind at any time through the Cookies link.
+        aceitar: Accept all
+        recusar: Reject non-essential
+        personalizar: Customize
+        salvar: Save choices
+        sempre_ativo: Always active
+        categoria:
+            necessarios:
+                nome: Strictly necessary
+                funcao: Authentication, session keeping, security and fraud prevention.
+                regime: Indispensable, not subject to consent.
+            desempenho:
+                nome: Performance
+                funcao: Aggregated usage metrics and error diagnostics.
+                regime: Subject to consent, with the option to refuse.
+            funcionalidade:
+                nome: Functionality
+                funcao: Remembering preferences, language and interface settings.
+                regime: Subject to consent.
+            publicidade:
+                nome: Advertising
+                funcao: Measuring and personalizing ads in the plans that include them.
+                regime: Subject to consent, revocable at any time.

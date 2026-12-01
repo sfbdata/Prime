@@ -1,0 +1,88 @@
+/* Abas de ponto da edição do colaborador (desenho 20 - Colaboradores - VS 30.11.26, pedido M8.2, etapa 2): Jornada
+   Personalizada, Home Office, Batidas de Ponto, Justificativas e Horas pagas. Só a pele: os componentes base (.b, .sc,
+   .st2, .g2, label.f, .in, .sw, .rod, .tb, .vz, .info, .et, .m) moram em colaboradores.css; aqui ficam os que só as abas
+   de ponto usam, com os valores do <style> e dos estilos em linha do desenho, sempre sob .colab. */
+
+/* Cabeçalho da seção com botão ao lado (desenho: div flex com .st2 "flex:1;margin:0" e o botão .b.pq). */
+.colab .pt-cabeca{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.colab .pt-cabeca > .st2{flex:1;margin:0}
+/* O título do formulário da jornada vem do JS ("Nova versão", "Editando a versão..."): maiúsculas como o .st2. */
+.colab .pt-maiusc{text-transform:uppercase}
+
+/* Dias da semana (.dias do desenho): botões com aria-pressed no lugar das caixas de marcar. */
+.colab .dias{display:flex;gap:8px;flex-wrap:wrap}
+.colab .dias > button{min-width:48px;height:34px;padding:0 8px;border:1px solid #c9d6df;border-radius:4px;background:#fff;color:#34505f;font:bold 13px Arial,Helvetica,sans-serif;cursor:pointer}
+.colab .dias > button[aria-pressed=true]{background:#0a6fa0;border-color:#0a6fa0;color:#fff}
+/* Desabilitado como no desenho (opacidade .6): na jornada, o dia que já está em outro bloco. */
+.colab .dias > button:disabled,.colab .b:disabled{opacity:.6;cursor:not-allowed}
+
+/* Caixa cinza do total da jornada (desenho: .info com background #f7f9fb e borda #d6e0e7). */
+.colab .info.pt-info-cinza{background:#f7f9fb;border-color:#d6e0e7}
+.colab .info > .pt-info-texto{min-width:0}
+.colab .pt-total--ok{color:#0a6fa0}
+.colab .pt-total--erro{color:#a3232b}
+
+/* Erro devolvido pelo servidor (cores da confirmação do desligamento do desenho). */
+.colab .pt-erro{background:#fdf1f0;border:1px solid #e5b5b1;border-radius:4px;padding:12px 14px;color:#7a1a15;font-size:14px;white-space:pre-line}
+
+/* Partes carregadas por AJAX dentro do .sc: o mesmo espaçamento do .sc. */
+.colab .pt-form{display:flex;flex-direction:column;gap:18px}
+.colab .pt-carregando{display:flex;align-items:center;gap:8px}
+
+/* Blocos de horário da jornada (sistema: vários blocos; o desenho mostra um só, com os mesmos campos). */
+.colab .pt-blocos{display:flex;flex-direction:column;gap:12px}
+.colab .pt-bloco{border:1px solid #e3eaef;border-radius:4px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:12px}
+.colab .pt-bloco-cabeca{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.colab .pt-bloco-cabeca > b{font-size:13px;color:#34505f}
+
+/* Datas avulsas do home office: campo e botão na mesma linha (como o "Conceder acesso a um item" do desenho: flex,
+   gap 10px, alinhado embaixo, campo com flex:1 e min-width 220px), cada data numa etiqueta com o "x". */
+.colab .pt-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.colab .pt-linha > label.f{flex:1;min-width:220px}
+.colab .pt-chips{display:flex;flex-wrap:wrap;gap:8px}
+.colab .pt-chips:empty{display:none}
+.colab .pt-chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 4px 0 9px;border-radius:4px;background:#eef2f5;color:#1f3644;font-size:12.5px;font-weight:bold}
+.colab .pt-chip > button{border:none;background:transparent;color:#4a6373;padding:0 4px;cursor:pointer;line-height:1;font-size:12px}
+.colab .pt-chip > button:hover{color:#a3232b}
+
+/* Tabelas .tb das abas de ponto: a coluna de ações e os valores de horas (cores do saldo do desenho). */
+.colab .tb .tb-acao{white-space:nowrap}
+.colab .tb .tb-acao > * + *{margin-left:6px}
+.colab .tb .tb-acao form{display:inline-block}
+.colab .tb .pt-valor{font-weight:bold;white-space:nowrap}
+.colab .pt-pos{color:#1e7b45}
+.colab .pt-neg{color:#a3232b}
+.colab .pt-motivo{white-space:pre-wrap}
+/* Aba Batidas: o .st2 do desenho já diz "BATIDAS DE PONTO · MM/AAAA"; o título da barra da folha (o mesmo texto)
+   some só aqui, a tela /ponto continua com ele. */
+.colab #tab-ponto .pe-folha-titulo{display:none}
+
+/* Situação da justificativa (.et do desenho; o verde é o "Abonado" do desenho, as demais cores saem do mesmo CSS). */
+.colab .et.pt-et-ok{background:#1e7b45}
+.colab .et.pt-et-pend{background:#7a5200}
+.colab .et.pt-et-erro{background:#a3232b}
+.colab .et.pt-et-info{background:#0a6fa0}
+.colab .et.pt-et-neutro{background:#62798a}
+
+/* Justificativas: um tbody por lote (linha do desenho e, embaixo, o atestado e a análise do sistema). A listra do
+   desenho passa a ser por lote, para as duas linhas do mesmo lote ficarem juntas. */
+.colab .tb.pt-just > tbody > tr > td{background:#fff;vertical-align:top}
+.colab .tb.pt-just > tbody:nth-of-type(even) > tr > td{background:#f4f7f9}
+.colab .tb.pt-just > tbody > tr:first-child > td{border-bottom:none}
+.colab .tb.pt-just > tbody > tr.pt-just-det > td{padding-top:0;border-bottom:1px solid #d6e0e7}
+.colab .pt-datas{display:flex;flex-wrap:wrap;gap:4px 10px}
+.colab .pt-det > summary{cursor:pointer;color:#0a6fa0;font-weight:bold;font-size:13px}
+.colab .pt-det-corpo{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.colab .pt-dia{border:1px solid #e3eaef;border-radius:4px;padding:12px 14px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.colab .pt-dia-cabeca{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.colab .pt-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.colab .pt-acoes form,.colab .pt-det-corpo > form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.colab .in.pt-in-pq{height:32px;font-size:13px;width:220px;max-width:100%}
+
+/* A folha de ponto (parcial compartilhado com a /ponto) mora dentro do .colab: a lista do mês volta ao tamanho da
+   barra da folha, que o "select" do .colab alargaria. Só aqui, a /ponto não muda. */
+.colab .pe-folha select.pe-folha-mes{width:auto;height:30px;padding:0 6px;border-color:var(--pe-borda);border-radius:3px;font:inherit;font-size:13px}
+
+@media (max-width:900px){
+    .colab .in.pt-in-pq{width:100%}
+}

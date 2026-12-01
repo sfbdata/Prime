@@ -8,6 +8,48 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.16.0] - 2026-12-01
+
+### Adicionado
+
+- Atalho `/vagas` (pedido M5.3): responde 301 para `/vagas-juridicas`, levando a query string (`/vagas?p=esc` abre em "Quero contratar"). Rota `trabalho_externo_vagas_atalho` em `AtalhoDasVagasController`, liberada sem login no `security.yaml` (`^/vagas/?$`). O nginx de produção já manda o `/vagas` para o PHP; nada muda lá.
+- O atalho não entra no sitemap: o endereço indexado continua sendo `/vagas-juridicas`.
+- Painel do Master, seção "Recompensas": novo bloco "Caixa de recompensas" no alto da seção, antes dos números do programa (pedido de 01/12, M10.3). Mostra o saldo do caixa (verde, ou vermelho quando não cobre o que os indicadores têm a receber), o total "a pagar aos indicadores", um aviso de falta e os 6 últimos movimentos (data, descrição e valor, "+" verde na entrada e "−" vermelho na saída).
+- "Aporte" abre uma janela com o valor e a origem (padrão "Aporte do Master"). "Repassar receita do mês" mostra o percentual, a receita e o valor, e só grava depois da confirmação; o servidor calcula a receita mensal recorrente das contas ativas (plano, pacote e convênio) e o repasse, e recusa com "Sem receita no mês para repassar." quando dá zero. O campo "Repasse automático" (0 a 100%, padrão 20) fica gravado na configuração global (`indicacao.repassePercent`).
+- Dar baixa passa a sair do caixa: o servidor trava o caixa e recusa o pagamento acima do saldo ("Caixa de recompensas insuficiente (saldo R$ X). Faça um aporte antes de pagar."). Cada baixa grava uma saída "Pagamento a <nome>" na mesma transação, para qualquer forma de pagamento.
+- Rotas novas (só Master, CSRF): `POST /master/recompensas/caixa/aporte`, `/caixa/receita` e `/caixa/repasse`; o `GET /master/recompensas` traz o `caixa`. Tabela nova `recompensa_caixa_movimento` (migration `Version20261201160000`, aditiva). Aporte, repasse e troca do percentual entram na Trilha de Auditoria da plataforma.
+- Edição do colaborador (`tenant/edit_user_role`) no desenho 20 (pedido M8.2, spec editar-colaborador-desenho-20): botão "Colaboradores" no topo, cabeçalho com avatar, nome (lápis "Alterar nome" no próprio cabeçalho), e-mail · código, selo do perfil e "Ativo"; abas do desenho (mesmos ids e `?tab=`); Perfil e Senha, Dados Pessoais e Acessos Específicos com os componentes do desenho; desligamento confirmado dentro da página, com o substituto de antes; salvar por aba (D1).
+- Abas de ponto (Jornada, Home Office, Batidas, Justificativas, Horas pagas) na pele do desenho, sem mudar regra nem dado enviado ao servidor (CSS `colaborador-ponto.css`); dias da semana em botões; corrige a carga do bloco que aparecia como "8:00/dia/dia".
+- "Conceder acesso a uma pasta" na aba Acessos (D5): busca por número, cliente ou ação e permissões Ver, Editar e Excluir; mesma permissão e mesma gravação da aprovação de pedido de acesso (`AcessoDoColaboradorController`, `ConcederAcessoAPastaUseCase`).
+- Desligado (etapa 3): campo "Motivo" na confirmação do desligamento, gravado em `saida_da_equipe.motivo_texto` (migration `Version20261201170000`, aditiva); "Ver" na lista de desligados abre a ficha em leitura (`app_tenant_user_desligado`, todas as abas desabilitadas, aviso com o motivo); "Reativar colaborador" manda um convite novo com o perfil escolhido (`app_tenant_user_reativar`, mesmo caso de uso do convite). O ponto da ficha saiu de `TenantController::editUserRole` para `FolhaDoPontoNaFicha`, sem mudar regra.
+- Título "Colaboradores" na barra do topo da lista e da edição.
+- Menu do perfil (M11.2, desenho `bj-topo.js`): entra "Configurações" (`bi-gear`) depois de "Indicar o BlueJus". "Trocar de conta" sai do menu e passa para o modal Configurações (seção Conta). "Convites do escritório" mantém a regra de quem vê.
+- Menu do perfil com os valores do desenho: caixa, cabeçalho (X com borda, selos um por linha), cores do e-mail, dos selos e dos rótulos, bloco "Exclusivo do Master" com fundo lilás e filete, selo "novo" das Novidades, Contribua sem o coração vermelho e só o texto "Sair" em vermelho. O ícone do Master segue o lilás do sistema (M5.2). Dica de "Ajuda e atalhos" com o texto do desenho.
+- Modal Configurações (M12.1, desenho `bj-config.js`), componente do próprio desenho: seções Conta (Minha conta e Trocar de conta), Acesso guiado (abrir o guia e "Abrir sozinho para quem ainda não concluiu") e Menu superior (12 atalhos com caixa e setas, "Restaurar padrão"). As outras 5 seções do desenho ficam para a próxima entrega (spec `docs/specs/menu-config-guia-m11-m12.md`).
+- Barra branca do topo (`.navtop-subnav`) passa a seguir a ordem e as marcas de cada pessoa, por `menu_usuario/_atalhos_topo.html.twig` (mesma fonte da lista do modal). Atalhos novos possíveis: Painel, Ponto Eletrônico, Voto, Cálculo e Service Desk. Cada atalho só aparece para quem abre a tela no menu lateral. A mudança no modal vale na hora, sem recarregar. Atalho que a pessoa ainda não via (ganhou acesso depois) entra com a marca do padrão.
+- Acesso guiado de 17 passos (M11.1, desenho `bj-guia.js`): balão com passo N de M, A-/A+, Anterior/Próximo/Concluir, "Ver depois" e "Não quero ver mais", teclado (Esc, setas, Enter). Abre sozinho uma vez no Expediente; passo sem alvo na tela é pulado.
+- Preferências gravadas no servidor, por pessoa e escritório, na tabela que já existe `preferencia_usuario` (chaves `topo.atalhos` e `guia.estado`), sem migration. Rotas `POST /perfil/configuracoes/atalhos` e `POST /perfil/configuracoes/guia` (CSRF `ajax`), no núcleo do catálogo de produtos.
+
+## [3.15.0] - 2026-12-01
+
+### Alterado
+
+- Painel do Master > Configurações globais: dois grupos novos, "Links do rodapé da tela de entrada" (Termos, Privacidade, LinkedIn e Instagram: salvar endereço, abrir, restaurar o padrão, ocultar ou mostrar no rodapé) e "Quem recebe as mensagens de suporte". Cada botão grava na hora, nas mesmas rotas de antes (`/login/links/{chave}` e `/login/suporte/destinatario`), só para o Master (pedido de 01/12, M1.2c).
+- Tela de login: saíram a edição do link pelo botão direito e o ⋮ "Quem recebe o suporte" do chat. O Master logado passa a ver a mesma tela de qualquer visitante, sem os links ocultos. O JS, o CSS e os textos sem uso saíram.
+- Todas as telas: a barra azul do topo e a barra de abas seguem as medidas do desenho novo; o menu lateral e os painéis fixos acompanham a nova altura.
+- Todas as telas: o botão do menu ficou maior e mostra quando o menu está aberto; o logo do BlueJus ficou um pouco menor.
+- Todas as telas: as abas ganharam mais respiro, um espaço entre elas, uma sombra leve embaixo e o azul do desenho na aba escolhida.
+- Nova aba ASSINATURA entre Push Processual e Agenda, só para quem tem o módulo de assinatura (a mesma regra do menu lateral).
+- Dicas ao passar o mouse em Minhas Metas, Push Processual, Assinatura, Agenda e Trabalho Externo.
+- Perfis: a tela de acesso restrito acompanha a nova altura do topo.
+- Página pública `/vagas-juridicas` conferida item a item com o desenho "Vagas Publicas - VS 22.10.26" (cópia em `docs/design/vagas-publicas-22-10-26/`). Corpo da página já batia com o desenho; mudou o cabeçalho HTML.
+- Página geral passa a entrar no Google: `meta robots` "index, follow" e sem o cabeçalho `X-Robots-Tag: noindex`. O link com token (`/vagas-juridicas/{token}`) continua fora do buscador, como no desenho, em que as vagas do link vêm depois do `#`.
+- Título, descrição (`meta description`) e `og:title`, `og:description` e `og:type` com os textos do desenho, em português e inglês.
+- Imagem de compartilhamento (`og:image`) passa a ser PNG (`bluejus-logo-cor-completo.png`): WhatsApp e redes não mostram o SVG de antes.
+- Endereço com `#p=esc` abre direto em "Quero contratar", como no desenho (o `?p=esc` continua valendo).
+- Textos do `vagas-publicas.js` (aviso depois da inscrição e erros do formulário) saíram do código para o catálogo `trabalho_externo.vagas_publicas.js.*`, em português e inglês; o arquivo entrou na conferência `SemTextoFixoNosExtraidosArquiteturaTest`.
+- Cadastro "Quero receber as vagas" conferido (pedido M5.2): grava no servidor (`InteressadoEmVagas`) e chega ao Trabalho Externo no painel de Currículos (contador de inscritos e CSV dos alertas). Nada faltava.
+
 ## [3.14.0] - 2026-12-01
 
 ### Adicionado
@@ -2710,7 +2752,9 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.14.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.16.0...HEAD
+[3.16.0]: https://github.com/sfbdata/Prime/compare/v3.15.0...v3.16.0
+[3.15.0]: https://github.com/sfbdata/Prime/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/sfbdata/Prime/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/sfbdata/Prime/compare/v3.12.0...v3.13.0
 [3.12.0]: https://github.com/sfbdata/Prime/compare/v3.11.0...v3.12.0

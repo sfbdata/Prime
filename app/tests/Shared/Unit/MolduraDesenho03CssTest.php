@@ -103,7 +103,9 @@ final class MolduraDesenho03CssTest extends TestCase
                 self::assertStringContainsString($chave . ':', $yaml, $idioma . ' ' . $chave);
             }
         }
-        $base = (string) file_get_contents(__DIR__ . '/../../../templates/base.html.twig');
-        self::assertSame(5, substr_count($base, "data-tip=\"{{ 'moldura.cabecalho.subnav.dica_"));
+        // A barra sai de menu_usuario/_atalhos_topo.html.twig (M12.1: ordem e marcas por pessoa); as 5 dicas moram lá.
+        $atalhos = (string) file_get_contents(__DIR__ . '/../../../templates/menu_usuario/_atalhos_topo.html.twig');
+        self::assertSame(5, substr_count($atalhos, "dica: 'moldura.cabecalho.subnav.dica_"));
+        self::assertStringContainsString('data-tip="{{ _b.dica|trans }}"', $atalhos);
     }
 }
