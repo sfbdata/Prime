@@ -7,6 +7,7 @@ namespace App\Tests\Master\Functional;
 use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
+use App\Master\Entity\RecursoEstado;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,10 +27,12 @@ final class FinanceiroTelaTest extends JusPrimeWebTestCase
 
     private KernelBrowser $client;
 
+    private EntityManagerInterface $em;
+
     protected function setUp(): void
     {
         $this->client = static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em = $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $em->getConnection()->executeStatement('UPDATE contribua_campanha SET ligada = false');
         $master = UserFactory::createOne(['fullName' => 'Master', 'roles' => ['ROLE_SUPER_ADMIN'], 'isActive' => true])->_real();
         $conta = (new Tenant())->setName('Conta ' . uniqid())->setCriadoPor($master);
@@ -48,11 +51,11 @@ final class FinanceiroTelaTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $abas = $crawler->filter(self::FIN . ' > .fin-abas > button.fin-aba[data-fin-aba]');
-        self::assertSame(['visao', 'custos', 'camp', 'pag'], $abas->each(fn ($b) => $b->attr('data-fin-aba')));
-        self::assertSame(['Visão e projeção', 'Custos e infraestrutura', 'Campanhas', 'Pagamentos e atalhos'], $abas->each(fn ($b) => trim($b->text())));
+        self::assertSame(['visao', 'custos', 'camp', 'ctb', 'pag'], $abas->each(fn ($b) => $b->attr('data-fin-aba')));
+        self::assertSame(['Visão e projeção', 'Custos e infraestrutura', 'Campanhas', 'Tela Contribuição', 'Pagamentos e atalhos'], $abas->each(fn ($b) => trim($b->text())));
         self::assertSame('visao', $crawler->filter(self::FIN . ' > .fin-abas > .fin-aba.on')->attr('data-fin-aba'));
         self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="visao"]:not([hidden])')->count());
-        foreach (['custos', 'camp', 'pag'] as $aba) {
+        foreach (['custos', 'camp', 'ctb', 'pag'] as $aba) {
             self::assertSame(1, $crawler->filter(self::FIN . ' > .fin-painel[data-fin-painel="' . $aba . '"][hidden]')->count(), $aba);
         }
     }
@@ -91,5 +94,36 @@ final class FinanceiroTelaTest extends JusPrimeWebTestCase
         self::assertSame(0, $crawler->filter('[data-sec="planos"] [data-mp-contribua], [data-sec-externa="com"] #campanha')->count(), 'saíram de Planos e do Comercial');
         self::assertSame(1, $crawler->filter('script[src*="js/master/financeiro.js"]')->count());
         self::assertSame(1, $crawler->filter('link[href*="css/master-financeiro.css"]')->count());
+    }
+
+    #[TestDox('Tela Contribuição (M1): os 9 interruptores do desenho, na ordem, com o estado de cada chave, o resumo e o link da tela')]
+    public function testTelaContribuicao(): void
+    {
+        $estado = new RecursoEstado('ctb-faq');
+        $estado->desativar('teste', null, null, new \DateTimeImmutable());
+        $this->em->persist($estado);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/master');
+
+        $caixa = self::FIN . ' > .fin-painel[data-fin-painel="ctb"] > section.fin-caixa[data-fin-ctb]';
+        self::assertSame(1, $crawler->filter($caixa)->count());
+        self::assertSame('/master/recursos/CHAVE', $crawler->filter($caixa)->attr('data-url'));
+        self::assertNotEmpty($crawler->filter($caixa)->attr('data-token'));
+        self::assertSame('Blocos da tela Contribuição', $crawler->filter($caixa . ' > .fin-cabeca > .fin-cabeca-texto > b')->text());
+        self::assertSame('8 de 9 ativos', $crawler->filter($caixa . ' > .fin-cabeca > [data-fin-ctb-resumo]')->text());
+        self::assertSame('/contribua', $crawler->filter($caixa . ' > .fin-cabeca > a.fin-botao')->attr('href'));
+        self::assertSame(1, $crawler->filter($caixa . ' > [data-fin-ctb-aviso][hidden]')->count());
+
+        $chaves = $crawler->filter($caixa . ' > button.fin-chave[role="switch"]');
+        self::assertSame(
+            ['ctb-black', 'ctb-convenio', 'ctb-faq', 'ctb-quem', 'ctb-espaco', 'indique', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'],
+            $chaves->each(fn ($b) => $b->attr('data-fin-ctb-chave')),
+        );
+        self::assertSame('false', $chaves->eq(2)->attr('aria-checked'));
+        self::assertSame('Desativado', trim($chaves->eq(2)->filter('[data-fin-ctb-estado]')->text()));
+        self::assertSame('true', $chaves->eq(5)->attr('aria-checked'));
+        self::assertSame('Indique e ganhe', $chaves->eq(5)->filter('.fin-chave-texto > b')->text());
+        self::assertSame('Ativado', trim($chaves->eq(5)->filter('[data-fin-ctb-estado]')->text()));
     }
 }
