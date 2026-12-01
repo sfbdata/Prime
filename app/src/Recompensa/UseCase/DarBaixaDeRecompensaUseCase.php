@@ -15,6 +15,7 @@ use App\Recompensa\Exception\IndicadorNaoEncontrado;
 use App\Recompensa\Exception\RecompensaRecusada;
 use App\Recompensa\Repository\LancamentoDeRecompensaRepository;
 use App\Recompensa\Repository\MovimentoDoCaixaRepository;
+use App\Recompensa\Service\EmailsDeRecompensa;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
@@ -22,6 +23,7 @@ use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Shared\Http\FonteDeUploadHttp;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -44,6 +46,9 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * Comprovante: PDF, PNG, JPG ou WEBP até 5 MB, com o tipo lido do CONTEÚDO. O arquivo só é gravado depois de as regras
  * passarem e sai se o COMMIT comprovadamente não acontecer ({@see TransacaoComArquivoNovo}).
  * Auditoria: LancamentoDeRecompensa e MovimentoDoCaixa são Auditaveis; cada baixa entra na trilha do Master.
+ * E-mail (F7): só depois do commit, o indicador com e-mail recebe o aviso do pagamento ({@see EmailsDeRecompensa}, pela fila
+ * do Carteiro e a cota de envio) e o lançamento ganha `email_enviado_em`. Falha de e-mail não desfaz a baixa (vai ao log).
+ * Repetir a chave (duplo clique) não manda o e-mail de novo.
  */
 final class DarBaixaDeRecompensaUseCase
 {
@@ -68,6 +73,8 @@ final class DarBaixaDeRecompensaUseCase
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $relogio,
         private readonly EscopoDeAuditoriaDePlataforma $escopoDePlataforma,
+        private readonly EmailsDeRecompensa $emails,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -107,12 +114,39 @@ final class DarBaixaDeRecompensaUseCase
             'recompensa_comprovante',
         ));
 
-        // Fora da transação: uma exceção dentro dela fecharia o EntityManager.
+        $this->concluir($recusa, $existente, $usuario, $input);
+    }
+
+    /**
+     * Fora da transação (uma exceção dentro dela fecharia o EntityManager): a recusa vira exceção, o replay da chave é
+     * conferido e só a baixa NOVA manda o e-mail.
+     */
+    private function concluir(?string $recusa, ?LancamentoDeRecompensa $existente, User $usuario, DarBaixaDeRecompensaInput $input): void
+    {
         if ($recusa !== null) {
             throw new RecompensaRecusada($recusa);
         }
         if ($existente !== null) {
             self::exigirMesmoPedido($existente, $usuario, $input);
+
+            return;
+        }
+        $this->avisarPagamento($input->chaveDeIdempotencia);
+    }
+
+    /**
+     * Depois do commit: o e-mail ao indicador entra na fila do Carteiro e o lançamento ganha a marca "e-mail enviado".
+     * Qualquer falha aqui só vai ao log: o pagamento já está gravado e não pode ser desfeito por causa de e-mail.
+     */
+    private function avisarPagamento(string $chaveDeIdempotencia): void
+    {
+        try {
+            $pagamento = $this->lancamentos->buscarPorChave($chaveDeIdempotencia);
+            if ($pagamento !== null && $this->emails->pagamento($pagamento)) {
+                $this->lancamentos->marcarEmailEnviado((int) $pagamento->getId(), $this->relogio->now());
+            }
+        } catch (\Throwable $erro) {
+            $this->logger->warning('E-mail do pagamento de recompensa não entrou na fila; o pagamento segue registrado.', ['classe' => $erro::class]);
         }
     }
 

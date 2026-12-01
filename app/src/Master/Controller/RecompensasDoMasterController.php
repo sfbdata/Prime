@@ -19,6 +19,7 @@ use App\Recompensa\DTO\LancarCreditoOuEstornoInput;
 use App\Recompensa\DTO\RemoverCondicaoIndividualInput;
 use App\Recompensa\DTO\SalvarDadosDeRecebimentoInput;
 use App\Recompensa\Enum\FormaDePagamento;
+use App\Recompensa\Enum\TipoDeAvisoDeRecompensa;
 use App\Recompensa\Exception\IndicadorNaoEncontrado;
 use App\Recompensa\Exception\RecompensaRecusada;
 use App\Recompensa\UseCase\AlterarRegrasDoProgramaUseCase;
@@ -26,6 +27,7 @@ use App\Recompensa\UseCase\AlterarRepasseDoCaixaUseCase;
 use App\Recompensa\UseCase\ApagarIndicadorDaListaUseCase;
 use App\Recompensa\UseCase\AportarNoCaixaUseCase;
 use App\Recompensa\UseCase\AprovarSuspeitasDoIndicadorUseCase;
+use App\Recompensa\UseCase\AvisarIndicadoresDoMesUseCase;
 use App\Recompensa\UseCase\BloquearOuDesbloquearRecompensaUseCase;
 use App\Recompensa\UseCase\ConsultarCaixaDeRecompensasUseCase;
 use App\Recompensa\UseCase\ConsultarExtratoDeRecompensasUseCase;
@@ -33,6 +35,7 @@ use App\Recompensa\UseCase\ConsultarPainelDeRecompensasUseCase;
 use App\Recompensa\UseCase\ConsultarDadosDeRecebimentoUseCase;
 use App\Recompensa\UseCase\DarBaixaDeRecompensaUseCase;
 use App\Recompensa\UseCase\DefinirCondicaoIndividualUseCase;
+use App\Recompensa\UseCase\EnviarExtratoPorEmailUseCase;
 use App\Recompensa\UseCase\LancarCreditoOuEstornoUseCase;
 use App\Recompensa\UseCase\ObterComprovanteDeRecompensaUseCase;
 use App\Recompensa\UseCase\RemoverCondicaoIndividualUseCase;
@@ -232,6 +235,27 @@ final class RecompensasDoMasterController extends AbstractController
         return $this->json(['extrato' => array_map(static fn (LancamentoDoExtratoOutput $l): array => $l->paraArray(), $extrato->recentes($usuario))]);
     }
 
+    /** A prévia do aviso do mês: quantos indicadores o receberiam hoje (`{quantos}`). Só leitura, sem CSRF. */
+    #[Route('/master/recompensas/avisos/{tipo}', name: 'master_recompensas_aviso_previa', requirements: ['tipo' => 'aumentou|sem_indicacao'], methods: ['GET'])]
+    public function previaDoAviso(string $tipo, AvisarIndicadoresDoMesUseCase $avisar): JsonResponse
+    {
+        return $this->json(['quantos' => $avisar->contar(TipoDeAvisoDeRecompensa::from($tipo))]);
+    }
+
+    /** "Avisar saldo que aumentou" (`aumentou`) e "Avisar sem indicação no mês" (`sem_indicacao`). Sem corpo; responde também `{enviados}`. */
+    #[Route('/master/recompensas/avisos/{tipo}', name: 'master_recompensas_aviso_enviar', requirements: ['tipo' => 'aumentou|sem_indicacao'], methods: ['POST'])]
+    public function avisar(string $tipo, Request $request, AvisarIndicadoresDoMesUseCase $avisar): JsonResponse
+    {
+        return $this->mutar($request, fn (): array => ['enviados' => $avisar->executar(TipoDeAvisoDeRecompensa::from($tipo), $this->ator())]);
+    }
+
+    /** "Enviar extrato por e-mail" do menu ⋮ do indicador. Sem corpo; responde também `{email}`. */
+    #[Route('/master/recompensas/usuarios/{id}/extrato-por-email', name: 'master_recompensas_extrato_por_email', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function extratoPorEmail(int $id, Request $request, EnviarExtratoPorEmailUseCase $enviar): JsonResponse
+    {
+        return $this->mutar($request, fn (): array => ['email' => $enviar->executar($id, $this->ator())]);
+    }
+
     /** O extrato completo em CSV (`?usuario=ID` filtra por indicador). */
     #[Route('/master/recompensas/extrato.csv', name: 'master_recompensas_extrato_csv', methods: ['GET'])]
     public function extratoCsv(ConsultarExtratoDeRecompensasUseCase $extrato, #[MapQueryParameter] ?int $usuario = null): Response
@@ -250,7 +274,7 @@ final class RecompensasDoMasterController extends AbstractController
         ]);
     }
 
-    /** CSRF, a mudança e a resposta com o estado novo; as recusas viram 404 e 422. */
+    /** CSRF, a mudança e a resposta com o estado novo (mais o que a mudança devolver em array, ex. `enviados`); as recusas viram 404 e 422. */
     private function mutar(Request $request, \Closure $mudanca, bool $comReceita = false): JsonResponse
     {
         if (!$this->isCsrfTokenValid(self::TOKEN, (string) $request->headers->get('X-CSRF-Token', ''))) {
@@ -258,14 +282,14 @@ final class RecompensasDoMasterController extends AbstractController
         }
 
         try {
-            $mudanca();
+            $extra = $mudanca();
         } catch (IndicadorNaoEncontrado) {
             return $this->json(['erro' => $this->tradutor->trans('master.recompensas.indicador_nao_encontrado')], Response::HTTP_NOT_FOUND);
         } catch (RecompensaRecusada $e) {
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->json($this->estado($comReceita));
+        return $this->json($this->estado($comReceita) + (is_array($extra) ? $extra : []));
     }
 
     /**

@@ -1,0 +1,6 @@
+{# Miolo do e-mail "Pagamento da sua recompensa BlueJus" (extrato de recompensas, F7). O layout e o rodapé legal são do Carteiro.
+   Contexto: `nome`, `valor` (já em reais, "R$ 150,00"), `forma` (o código: pix, transferencia...) e `link` (a tela Contribua). #}
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#12242f;">{{ (nome ? 'emails.recompensa.ola' : 'emails.recompensa.ola_sem_nome')|trans({nome: nome}) }}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f3644;">{{ 'emails.recompensa.pagamento.corpo'|trans({valor: valor, forma: ('emails.recompensa.forma.' ~ forma)|trans}) }}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f3644;">{{ 'emails.recompensa.pagamento.extrato'|trans }}</p>
+<p style="margin:22px 0;"><a href="{{ link }}" style="display:inline-block;background:#0a6fa0;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 22px;border-radius:4px;">{{ 'emails.recompensa.botao'|trans }}</a></p>

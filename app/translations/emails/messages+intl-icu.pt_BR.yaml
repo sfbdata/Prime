@@ -88,6 +88,25 @@ emails:
             texto_padrao: "{nome} indicou o BlueJus para você. O BlueJus reúne prazos, processos e documentos do escritório em um só lugar.\n\nCrie a sua conta pelo convite. Você abre o seu próprio escritório no BlueJus."
             criar_conta: Criar minha conta
             nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
+    # E-mails do extrato de recompensas ao indicador (F7). O assunto fica no PHP (Recompensa\Service\EmailsDeRecompensa).
+    recompensa:
+        ola: 'Olá, {nome}!'
+        ola_sem_nome: Olá!
+        botao: Entrar no BlueJus
+        forma:
+            pix: PIX
+            transferencia: transferência
+            desconto_na_mensalidade: desconto na mensalidade
+            credito_de_espaco: crédito de espaço
+        pagamento:
+            corpo: 'Registramos o pagamento da sua recompensa do programa Indique e ganhe: {valor}, por {forma}.'
+            extrato: Ele já aparece no extrato das suas recompensas.
+        aviso:
+            aumentou: 'O seu saldo de recompensas no BlueJus aumentou e agora é de {saldo}. Entre no sistema para consultar o extrato e acompanhar as suas indicações.'
+            sem_indicacao: 'Que pena: neste mês não tivemos nenhuma indicação sua que virou conta, então o seu saldo de recompensas é de {saldo}. Que tal compartilhar o seu código com colegas e grupos da OAB?'
+        extrato:
+            corpo: 'Este é o extrato das suas recompensas no BlueJus. O seu saldo é de {saldo}.'
+            vazio: Ainda não há lançamentos no seu extrato.
     perfil:
         resumo_diario:
             bom_dia_nome: 'Bom dia, {nome}.'

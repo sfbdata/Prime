@@ -296,6 +296,10 @@ master:
             titulo: Statement of payments and releases
             exportar: Export CSV
             vazio: No payment or release yet.
+            avisar_aumentou: Notify balance increase
+            avisar_aumentou_dica: Notify those whose balance went up this month
+            avisar_sem_indicacao: Notify no referral this month
+            avisar_sem_indicacao_dica: Notify those with no referral this month
         lancamento:
             titulo: Post credit or reversal
             valor: Amount (R$)
@@ -1277,6 +1281,22 @@ master:
             extrato_todos: Show all
             extrato_removido: Referrer removed
             extrato_erro: Could not load the statement.
+            menu_extrato_email: Email the statement
+            email_enviado: Email sent
+            email_sem: No email
+            extrato_sem_email: This referrer has no email.
+            extrato_enviado: 'Statement sent to {email}.'
+            aviso:
+                enviar: Send
+                ok: 'Message sent to {n} referrer(s).'
+                aumentou:
+                    titulo: Notify balance increase
+                    vazio: Nobody had a balance increase this month.
+                    pergunta: 'Send "Your balance went up, open the system to check" to {n} referrer(s)?'
+                sem_indicacao:
+                    titulo: Notify no referral this month
+                    vazio: Every referrer had a referral this month.
+                    pergunta: 'Send "Too bad, no referral this month" to {n} referrer(s)?'
             erro_valor: Enter the credit amount (use a negative amount to reverse).
             lancado_credito: 'Credit of {valor} posted for {nome}.'
             lancado_estorno: 'Reversal of {valor} posted for {nome}.'

@@ -27,7 +27,19 @@ Planos MÉDIO (limites e cobrança).
 | F4 | Dar baixa manual + comprovante + PIX do indicador, trava por usuário | sim (ALTO) |
 | F5 | Caixa, aporte, Fechamento do mês | sim (ALTO) |
 | F6 | Repasse da receita, recorrência ★ | sim (ALTO) |
-| F7 | Avisos em lote por e-mail, mapa "Recompensas pagas" | não |
+| F7 | Avisos em lote por e-mail, mapa "Recompensas pagas" | sim (coluna `email_enviado_em`; parcial: avisos e e-mails entregues, mapa fica) |
+
+### F7 (parcial, 01/12/2026, M10.3 item 4)
+
+Entrou (desenho 05 VS 03.11.26, L430-446 e L1036-1080):
+- Migration `Version20261201210000`: `lancamento_de_recompensa.email_enviado_em` (nulo). A entidade segue só de leitura para o ORM; a marca vai por UPDATE direto, uma vez.
+- E-mail do pagamento: depois do commit da baixa, o indicador com e-mail recebe "Pagamento da sua recompensa BlueJus: R$ X"; o lançamento ganha a marca. Falha de e-mail só vai ao log e não desfaz a baixa; repetir a chave não manda de novo. Não há anexo do comprovante (o Carteiro não anexa), então o assunto não leva "· comprovante anexo".
+- Coluna "E-mail enviado" / "Sem e-mail" no extrato (130px). O CSV não ganhou coluna (o CSV do desenho não tem). Desvio: o desenho pinta "Sem e-mail" de verde com `bi-envelope-check`, o que sugere envio; aqui "Sem e-mail" sai em cinza (`--mrc-ic`) com `bi-envelope-slash`. Lançamento anterior a esta entrega aparece como "Sem e-mail".
+- Botões "Avisar saldo que aumentou" e "Avisar sem indicação no mês": prévia por GET (`/master/recompensas/avisos/{tipo}`), confirmação na janela do painel e envio por POST. Quem recebe é calculado no servidor, no mês corrente de America/Sao_Paulo e só com e-mail: aumentou = conta criada por indicação no mês OU crédito (bônus positivo) no mês; sem indicação = nenhuma conta criada no mês. Os dois saem pela lista `recompensas`: quem se descadastrou sai já da prévia, para a confirmação e o envio darem o mesmo número. O lote roda na requisição, mas cada destinatário é só um INSERT na fila do Carteiro (render do Twig + linha em `comercial_envio`); com milhares de indicadores, rever (comando em segundo plano).
+- Menu ⋮ "Enviar extrato por e-mail" (`/master/recompensas/usuarios/{id}/extrato-por-email`): saldo e os 60 lançamentos mais recentes no corpo.
+- Envio pelo Carteiro do Comercial (fila `comercial`, cota diária de 24 h corridas e vazão por minuto no worker); nada de SMTP dentro da requisição. Auditoria de plataforma: uma linha por aviso em massa (com os totais) e uma por extrato enviado.
+
+Fica: o mapa "Recompensas pagas"; e-mail na "liberação" (o livro ainda não tem lançamento de liberação; `liberado` entra com as fatias seguintes).
 
 ### F1 (esta entrega)
 

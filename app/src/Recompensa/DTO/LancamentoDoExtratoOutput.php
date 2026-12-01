@@ -23,6 +23,7 @@ final readonly class LancamentoDoExtratoOutput
         public ?string $observacao,
         public ?string $forma = null,
         public bool $temComprovante = false,
+        public bool $emailEnviado = false,
     ) {
     }
 
@@ -41,6 +42,7 @@ final readonly class LancamentoDoExtratoOutput
             $l->getObservacao(),
             $l->getForma()?->value,
             $l->temComprovante(),
+            $l->getEmailEnviadoEm() !== null,
         );
     }
 
@@ -50,7 +52,7 @@ final readonly class LancamentoDoExtratoOutput
         return [
             'id' => $this->id, 'em' => $this->em->format(\DATE_ATOM), 'userId' => $this->userId, 'nome' => $this->nome,
             'email' => $this->email, 'tipo' => $this->tipo, 'valorCentavos' => $this->valorCentavos, 'observacao' => $this->observacao,
-            'forma' => $this->forma, 'temComprovante' => $this->temComprovante,
+            'forma' => $this->forma, 'temComprovante' => $this->temComprovante, 'emailEnviado' => $this->emailEnviado,
         ];
     }
 }

@@ -34,6 +34,18 @@ class LancamentoDeRecompensaRepository extends ServiceEntityRepository
         return $this->findOneBy(['chaveDeIdempotencia' => $chave]);
     }
 
+    /**
+     * Grava a marca "e-mail enviado" do lançamento, uma vez só (a primeira vale). A entidade é só de leitura para o ORM,
+     * então vai por UPDATE direto; é metadado do envio, não mexe no dinheiro do livro.
+     */
+    public function marcarEmailEnviado(int $id, \DateTimeImmutable $em): void
+    {
+        $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE lancamento_de_recompensa SET email_enviado_em = ? WHERE id = ? AND email_enviado_em IS NULL',
+            [$em->format('Y-m-d H:i:s'), $id],
+        );
+    }
+
     /** Segura a chave até o fim da transação: dois pedidos iguais ao mesmo tempo passam um de cada vez. */
     public function travarChave(string $chave): void
     {

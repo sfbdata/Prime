@@ -20,6 +20,9 @@ use Doctrine\ORM\Mapping as ORM;
  * `liberado` e `mensal` entram nas fatias seguintes. A chave de idempotência é
  * única: o navegador manda um UUID por abertura do diálogo e repetir a chave não lança de novo.
  *
+ * A marca `emailEnviadoEm` é a única coisa que muda depois: grava-se por UPDATE direto ({@see LancamentoDeRecompensaRepository::marcarEmailEnviado}),
+ * já que a entidade é só de leitura para o ORM.
+ *
  * GLOBAL, sem tenant. O usuário (o indicador) vira nulo se a pessoa for apagada (LGPD) e a linha fica no extrato.
  */
 #[ORM\Entity(repositoryClass: LancamentoDeRecompensaRepository::class, readOnly: true)]
@@ -63,6 +66,10 @@ class LancamentoDeRecompensa implements Auditavel
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $criadoEm;
+
+    /** Quando o e-mail do pagamento foi entregue à fila de envio; nulo se não saiu ou o indicador não tem e-mail (F7). */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $emailEnviadoEm = null;
 
     #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(name: 'user_id', nullable: true, onDelete: 'SET NULL')]
@@ -141,6 +148,11 @@ class LancamentoDeRecompensa implements Auditavel
     public function getCriadoEm(): \DateTimeImmutable
     {
         return $this->criadoEm;
+    }
+
+    public function getEmailEnviadoEm(): ?\DateTimeImmutable
+    {
+        return $this->emailEnviadoEm;
     }
 
     public function getUser(): ?User
