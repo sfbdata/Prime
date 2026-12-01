@@ -1,7 +1,7 @@
 {#
     Menu do usuário (clique no nome/avatar do cabeçalho). Desenho "03 - EXPEDIENTE - VS 18.10.26",
     linhas 310 a 345: ordem, ícones, rótulos à direita e quem vê cada item.
-      - todos: Meu Perfil, Trocar de conta, Tema escuro, Idioma, Instalar aplicativo, Novidades,
+      - todos: Meu Perfil, Configurações, Tema escuro, Idioma, Instalar aplicativo, Novidades,
         Manual do usuário, Ajuda e atalhos, Política de Privacidade, Sair
       - o primário, o Master e quem tem admin.users.invite: Convites do escritório
       - só o Master (ROLE_SUPER_ADMIN): seção "Exclusivo do Master"
@@ -50,11 +50,11 @@
             <span class="mu-item-dir">{{ 'menu.usuario.dropdown.indicar_dir'|trans }}</span>
         </button>
         {% endif %}
-        {% if current_tenant() %}
-            <button type="button" class="dropdown-item mu-item" role="menuitem" data-mu-conta="trocar">
-                <i class="bi bi-arrow-left-right"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.trocar_conta'|trans }}</span></span>
-            </button>
-        {% endif %}
+        {# Configurações (M11.2, desenho bj-topo.js): abre o modal de menu_usuario/_configuracoes.html.twig. "Trocar de conta" mora
+           lá dentro (seção CONTA), não mais aqui. #}
+        <button type="button" class="dropdown-item mu-item" role="menuitem" data-bj-cfg>
+            <i class="bi bi-gear"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.configuracoes'|trans }}</span></span>
+        </button>
     </div>
 
     {% if _ehMaster %}

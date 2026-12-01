@@ -1,0 +1,94 @@
+{#
+    Modal "Configurações" (M12.1, desenho bj-config.js de 01/12/26). Componente do desenho, não o modal do Bootstrap.
+    Entram só 3 das 8 seções do desenho: CONTA, ACESSO GUIADO e MENU SUPERIOR (as outras ficam para uma próxima entrega).
+      - CONTA: "Minha conta" (primário ou Master) e "Trocar de conta" abrem as abas do #modalContaEscritorio (data-mu-conta).
+      - MENU SUPERIOR: lista dos atalhos de atalhos_do_topo(); o atalho a que a pessoa não tem acesso não aparece
+        (mesmas condições do menu lateral, _sidebar.html.twig). Comportamento em public/js/configuracoes-usuario.js.
+      - ACESSO GUIADO: public/js/acesso-guiado.js; o estado vem de estado_do_guia() nos data-guia-*.
+    Recebe do base: `_ehPrimario`, `_ehMaster`.
+#}
+{% set _acesso = {
+    expediente: produto_inclui('expediente'),
+    demandas: produto_inclui('expediente'),
+    metas: produto_inclui('expediente') and can_access_module('tarefas') and recurso_visivel('metas'),
+    push: produto_inclui('expediente') and can_access_module('djen'),
+    assinatura: produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura'),
+    agenda: produto_inclui('expediente') and can_access_module('agenda'),
+    trabalho: produto_inclui('expediente') and can_access_module('trabalho_externo') and recurso_visivel('trabalho'),
+    painel: produto_inclui('expediente') and can_access_module('bi') and recurso_visivel('dashboard'),
+    ponto: produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto'),
+    voto: produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado(),
+    calculo: produto_inclui('calculo') and can_access_module('calculo'),
+    servicedesk: produto_inclui('expediente') and can_access_module('servicedesk'),
+} %}
+{% set _icones = {
+    expediente: 'bi-inbox-fill', demandas: 'bi-inbox', metas: 'bi-list-check', push: 'bi-newspaper', assinatura: 'bi-pen',
+    agenda: 'bi-calendar3', trabalho: 'bi-geo-alt', painel: 'bi-bar-chart-line', ponto: 'bi-fingerprint', voto: 'bi-archive',
+    calculo: 'bi-calculator', servicedesk: 'bi-headset',
+} %}
+{% set _visiveis = [] %}
+{% for _a in atalhos_do_topo() %}{% if _acesso[_a.k] ?? false %}{% set _visiveis = _visiveis|merge([_a]) %}{% endif %}{% endfor %}
+{% set _guia = estado_do_guia() %}
+<link rel="stylesheet" href="{{ asset('css/configuracoes-usuario.css') }}">
+<link rel="stylesheet" href="{{ asset('css/acesso-guiado.css') }}">
+{{ catalogo_js('menu.usuario.guia') }}
+<div class="bjcf-ov" id="bjcf-ov" hidden
+     data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}"
+     data-guia-nao="{{ _guia.nao ? 1 : 0 }}" data-guia-fim="{{ _guia.fim ? 1 : 0 }}" data-guia-fonte="{{ _guia.fonte }}"
+     data-guia-links="{{ {
+         expediente: path('expediente_index'), demandas: path('demandas_index'), metas: path('tarefa_minhas'), push: path('push_processual_index'),
+         assinatura: path('assinatura_eletronica_index'), agenda: path('agenda_index'), trabalho: path('trabalho_externo_index'),
+     }|json_encode|e('html_attr') }}">
+    <div class="bjcf-caixa" role="dialog" aria-modal="true" aria-label="{{ 'menu.usuario.configuracoes.titulo'|trans }}">
+        <div class="bjcf-topo">
+            <i class="bi bi-gear"></i>
+            <b>{{ 'menu.usuario.configuracoes.titulo'|trans }}</b>
+            <button type="button" class="bjcf-x" data-bjcf-x aria-label="{{ 'menu.usuario.configuracoes.fechar'|trans }}" title="{{ 'menu.usuario.configuracoes.fechar'|trans }}"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <div class="bjcf-sec" data-bjcf-sec="conta">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.conta_titulo'|trans }}</div>
+            <div class="bjcf-linha">
+                <span class="bjcf-escritorio"><i class="bi bi-building"></i>{{ current_tenant() ? current_tenant().name : 'menu.usuario.configuracoes.conta_padrao'|trans }}</span>
+                {% if current_tenant() and (_ehPrimario or _ehMaster) %}
+                    <button type="button" class="bjcf-btn" data-mu-conta="conta" data-bjcf-conta>{{ 'menu.usuario.configuracoes.minha_conta'|trans }}</button>
+                {% endif %}
+                {% if current_tenant() %}
+                    <button type="button" class="bjcf-btn" data-mu-conta="trocar" data-bjcf-conta>{{ 'menu.usuario.configuracoes.trocar_conta'|trans }}</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="bjcf-sec" data-bjcf-sec="guia">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.guia_titulo'|trans }}</div>
+            <div class="bjcf-linha">
+                <span class="bjcf-texto-guia">{{ 'menu.usuario.configuracoes.guia_texto'|trans }}</span>
+                <button type="button" class="bjcf-btn" data-bjcf-guia><i class="bi bi-signpost-2"></i>{{ 'menu.usuario.configuracoes.guia_ver'|trans }}</button>
+            </div>
+            <label class="bjcf-check"><input type="checkbox" data-bjcf-guia-auto{{ _guia.nao ? '' : ' checked' }}>{{ 'menu.usuario.configuracoes.guia_auto'|trans }}</label>
+        </div>
+
+        <div class="bjcf-sec" data-bjcf-sec="topo">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.topo_titulo'|trans }}</div>
+            <div class="bjcf-texto-topo">{{ 'menu.usuario.configuracoes.topo_texto'|trans }}</div>
+            <div class="bjcf-lista" data-bjcf-lista>
+                {% for _a in _visiveis %}
+                    {% set _nome = ('menu.usuario.configuracoes.atalho.' ~ _a.k)|trans %}
+                    <div class="bjcf-item" data-k="{{ _a.k }}">
+                        <label class="bjcf-item-rotulo"><input type="checkbox" data-on="{{ _a.k }}"{{ _a.on ? ' checked' : '' }}><i class="bi {{ _icones[_a.k] }}"></i>{{ _nome }}</label>
+                        <button type="button" class="bjcf-seta" data-up aria-label="{{ 'menu.usuario.configuracoes.subir_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.subir'|trans }}"><i class="bi bi-chevron-up"></i></button>
+                        <button type="button" class="bjcf-seta" data-dn aria-label="{{ 'menu.usuario.configuracoes.descer_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.descer'|trans }}"><i class="bi bi-chevron-down"></i></button>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bjcf-rodape">
+            <button type="button" class="bjcf-btn bjcf-btn-pad" data-bjcf-pad>{{ 'menu.usuario.configuracoes.restaurar'|trans }}</button>
+            <span class="bjcf-esp"></span>
+            <button type="button" class="bjcf-concluir" data-bjcf-x>{{ 'menu.usuario.configuracoes.concluir'|trans }}</button>
+        </div>
+    </div>
+</div>
+<script src="{{ asset('js/configuracoes-usuario.js') }}" defer></script>
+<script src="{{ asset('js/acesso-guiado.js') }}" defer></script>

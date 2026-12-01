@@ -1,0 +1,223 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Profile\Functional;
+
+use App\Entity\Auth\User;
+use App\Entity\Auth\UserTenant;
+use App\Entity\Permission\Permission;
+use App\Entity\Tenant\Tenant;
+use App\Entity\Tenant\TenantRole;
+use App\Entity\Tenant\TenantRolePermission;
+use App\Tests\Functional\JusPrimeWebTestCase;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Modal "Configurações" (M12.1, desenho bj-config.js) renderizado no base: as 3 seções do pedido, os atalhos do menu
+ * superior na ordem do desenho, o atalho sem acesso que não aparece e o estado do acesso guiado nos data-attributes.
+ */
+#[CoversNothing]
+final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
+{
+    private const MODAL = 'body #bjcf-ov > .bjcf-caixa';
+
+    /** Ordem padrão do desenho (spec §3). */
+    private const ORDEM_PADRAO = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private Tenant $tenant;
+    private User $primario;
+    private User $secundario;
+    private TenantRole $perfilSecundario;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $this->tenant = (new Tenant())->setName('Escritório Config ' . uniqid());
+        $this->em->persist($this->tenant);
+        $perfilPrimario = $this->criarPerfil('Administrador do Escritório', true);
+        $this->perfilSecundario = $this->criarPerfil('Advogado (a)', false);
+        $this->primario = $this->criarUsuario('Primário Config');
+        $this->secundario = $this->criarUsuario('Secundário Config');
+        $this->vincular($this->primario, $perfilPrimario);
+        $this->vincular($this->secundario, $this->perfilSecundario);
+        $this->tenant->setCriadoPor($this->primario);
+        $this->em->flush();
+    }
+
+    #[TestDox('o modal tem, como filhos diretos da caixa: cabeçalho, 3 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR) e rodapé com Restaurar padrão e Concluir')]
+    public function testTresSecoes(): void
+    {
+        $crawler = $this->abrir($this->primario);
+
+        $caixa = $crawler->filter(self::MODAL);
+        self::assertCount(1, $caixa);
+        self::assertSame('Configurações', trim($caixa->filter('.bjcf-caixa > .bjcf-topo > b')->text()));
+        self::assertCount(1, $caixa->filter('.bjcf-caixa > .bjcf-topo > i.bi-gear'));
+        self::assertSame(['conta', 'guia', 'topo'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
+        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR'], $caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
+        self::assertSame('Restaurar padrão', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button[data-bjcf-pad]')->text()));
+        self::assertSame('Concluir', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button.bjcf-concluir')->text()));
+        self::assertStringContainsString($this->tenant->getName(), $caixa->filter('[data-bjcf-sec="conta"] .bjcf-escritorio')->text());
+    }
+
+    #[TestDox('MENU SUPERIOR: os atalhos aparecem na ordem do desenho, cada um com caixa, ícone e setas; só expediente e demandas dispensam permissão')]
+    public function testAtalhosNaOrdemPadrao(): void
+    {
+        $crawler = $this->abrir($this->primario);
+
+        $itens = $crawler->filter(self::MODAL . ' [data-bjcf-lista] > .bjcf-item');
+        $chaves = $itens->each(static fn (Crawler $i): string => (string) $i->attr('data-k'));
+        self::assertGreaterThanOrEqual(2, count($chaves));
+        $esperada = array_values(array_intersect(self::ORDEM_PADRAO, $chaves));
+        self::assertSame($esperada, $chaves, 'a ordem é a do desenho (filtrada pelo que a pessoa pode abrir)');
+        self::assertContains('expediente', $chaves);
+        self::assertContains('agenda', $chaves, 'o perfil de sistema abre os módulos');
+
+        $marcados = $itens->filter('.bjcf-item > label > input[type="checkbox"][checked]')->each(static fn (Crawler $c): string => (string) $c->attr('data-on'));
+        self::assertSame(array_values(array_intersect(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'], $chaves)), $marcados, 'marcados por padrão: os 7 do desenho');
+        self::assertCount(count($chaves), $itens->filter('.bjcf-item > label > i.bi'));
+        self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-up] > i.bi-chevron-up'));
+        self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-dn] > i.bi-chevron-down'));
+    }
+
+    #[TestDox('atalho a que a pessoa não tem acesso some da lista; com a permissão do módulo, volta')]
+    public function testAtalhoSemAcessoSome(): void
+    {
+        $semAcesso = $this->chavesDaLista($this->abrir($this->secundario));
+        self::assertContains('expediente', $semAcesso);
+        self::assertContains('demandas', $semAcesso);
+        self::assertNotContains('agenda', $semAcesso);
+        self::assertNotContains('push', $semAcesso);
+
+        $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => 'modules.agenda.view']);
+        if ($permissao === null) {
+            $permissao = (new Permission())->setCode('modules.agenda.view')->setDescription('agenda')->setGroup('modules');
+            $this->em->persist($permissao);
+        }
+        $vinculo = (new TenantRolePermission())->setTenantRole($this->perfilSecundario)->setPermission($permissao);
+        $this->em->persist($vinculo);
+        $this->perfilSecundario->getTenantRolePermissions()->add($vinculo);
+        $this->em->flush();
+
+        $comAgenda = $this->chavesDaLista($this->abrir($this->secundario));
+        self::assertContains('agenda', $comAgenda);
+        self::assertNotContains('push', $comAgenda);
+    }
+
+    #[TestDox('CONTA: "Trocar de conta" para todos e "Minha conta" só para o primário; ambos abrem as abas do modal Conta do escritório')]
+    public function testSecaoConta(): void
+    {
+        $sec = '[data-bjcf-sec="conta"] .bjcf-linha > ';
+        $secundario = $this->abrir($this->secundario);
+        self::assertCount(1, $secundario->filter(self::MODAL . ' ' . $sec . 'button[data-mu-conta="trocar"]'));
+        self::assertCount(0, $secundario->filter(self::MODAL . ' ' . $sec . 'button[data-mu-conta="conta"]'));
+
+        $primario = $this->abrir($this->primario);
+        self::assertCount(1, $primario->filter(self::MODAL . ' ' . $sec . 'button[data-mu-conta="conta"]'));
+        self::assertCount(1, $primario->filter('#modalContaEscritorio [data-mu-aba="conta"]'));
+    }
+
+    #[TestDox('ACESSO GUIADO: data-attributes com o estado padrão, caixa marcada e botão Ver acesso guiado')]
+    public function testEstadoPadraoDoGuia(): void
+    {
+        $crawler = $this->abrir($this->primario);
+
+        $raiz = $crawler->filter('body #bjcf-ov');
+        self::assertSame('0', $raiz->attr('data-guia-nao'));
+        self::assertSame('0', $raiz->attr('data-guia-fim'));
+        self::assertSame('0', $raiz->attr('data-guia-fonte'));
+        self::assertSame('/perfil/configuracoes/atalhos', $raiz->attr('data-url-atalhos'));
+        self::assertSame('/perfil/configuracoes/guia', $raiz->attr('data-url-guia'));
+        self::assertNotNull(json_decode((string) $raiz->attr('data-guia-links'), true)['expediente'] ?? null);
+        $secao = $crawler->filter(self::MODAL . ' > [data-bjcf-sec="guia"]');
+        self::assertSame('Ver acesso guiado', trim($secao->filter('button[data-bjcf-guia]')->text()));
+        self::assertCount(1, $secao->filter('label.bjcf-check > input[data-bjcf-guia-auto][checked]'));
+    }
+
+    #[TestDox('depois de gravado, o estado do guia volta nos data-attributes e a caixa fica desmarcada; outra pessoa segue no padrão')]
+    public function testEstadoGravadoDoGuia(): void
+    {
+        $crawler = $this->abrir($this->primario);
+        $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        $this->client->request('POST', '/perfil/configuracoes/guia', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"nao":true,"fonte":2}');
+        self::assertResponseIsSuccessful();
+
+        $raiz = $this->abrir($this->primario)->filter('body #bjcf-ov');
+        self::assertSame('1', $raiz->attr('data-guia-nao'));
+        self::assertSame('2', $raiz->attr('data-guia-fonte'));
+        self::assertCount(0, $raiz->filter('input[data-bjcf-guia-auto][checked]'));
+
+        $outro = $this->abrir($this->secundario)->filter('body #bjcf-ov');
+        self::assertSame('0', $outro->attr('data-guia-nao'));
+        self::assertSame('0', $outro->attr('data-guia-fonte'));
+    }
+
+    #[TestDox('o Expediente traz o marcador data-guia-auto (só ele abre o guia sozinho); o Meu Perfil não')]
+    public function testMarcadorDoExpediente(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->tenant);
+        $expediente = $this->client->request('GET', '/expediente');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $expediente->filter('[data-guia-auto]'));
+
+        $perfil = $this->client->request('GET', '/perfil');
+        self::assertCount(0, $perfil->filter('[data-guia-auto]'));
+    }
+
+    /** @return list<string> */
+    private function chavesDaLista(Crawler $crawler): array
+    {
+        return $crawler->filter(self::MODAL . ' [data-bjcf-lista] > .bjcf-item')->each(static fn (Crawler $i): string => (string) $i->attr('data-k'));
+    }
+
+    private function abrir(User $usuario): Crawler
+    {
+        $this->logarComTenant($this->client, $usuario, $this->tenant);
+        $crawler = $this->client->request('GET', '/perfil');
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
+    }
+
+    private function criarPerfil(string $nome, bool $sistema): TenantRole
+    {
+        $perfil = new TenantRole();
+        $perfil->setTenant($this->tenant);
+        $perfil->setName($nome);
+        $perfil->setIsSystem($sistema);
+        $this->em->persist($perfil);
+
+        return $perfil;
+    }
+
+    private function criarUsuario(string $nome): User
+    {
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
+        $user = new User();
+        $user->setEmail(uniqid('cfg_') . '@test.com');
+        $user->setFullName($nome);
+        $user->setRoles(['ROLE_USER']);
+        $user->setIsActive(true);
+        $user->setPassword($hasher->hashPassword($user, 'senha123'));
+        $this->em->persist($user);
+
+        return $user;
+    }
+
+    private function vincular(User $user, TenantRole $perfil): void
+    {
+        $vinculo = new UserTenant($user, $this->tenant);
+        $vinculo->setTenantRole($perfil);
+        $this->em->persist($vinculo);
+    }
+}
