@@ -1488,6 +1488,23 @@ master:
             ultima: 'Última alteração em {data}'
             erro_carregar: Não foi possível carregar as configurações. Recarregue a página.
             erro_salvar: Não foi possível salvar.
+            entrada:
+                links_titulo: 'Links do rodapé da tela de entrada'
+                links_ajuda: 'Os links que aparecem no rodapé da tela de login. Cada botão grava na hora.'
+                abrir_tela: 'Abrir a tela de entrada'
+                endereco: 'Endereço de {rotulo}'
+                salvar: 'Salvar'
+                abrir: 'Abrir'
+                restaurar: 'Restaurar'
+                ocultar: 'Ocultar do rodapé'
+                mostrar: 'Mostrar no rodapé'
+                oculto: 'Oculto no rodapé'
+                vazio: 'Sem endereço: não aparece no rodapé'
+                salvo: 'Salvo'
+                endereco_invalido: 'Informe um endereço começando com https://'
+                erro: 'Não foi possível salvar.'
+                dest_titulo: 'Quem recebe as mensagens de suporte'
+                dest_ajuda: 'Quem recebe as mensagens do botão Falar com o suporte da tela de entrada.'
             grupo:
                 identidade: Identidade
                 contas: Contas novas

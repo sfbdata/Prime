@@ -1024,10 +1024,11 @@
             "trabalho_externo/sem_acesso.html.twig",
             "trabalho_externo/vagas_publicas.html.twig"
         ],
-        "js": [],
+        "js": ["vagas-publicas.js"],
         "permitidos": [
             "BlueJus",
             "te-body",
+            "Content-Type",
             "App\\\\Auth\\\\UseCase\\\\CriarConviteEscritorioUseCase::RECUSA_EMAIL_A_CONFIRMAR"
         ]
     },

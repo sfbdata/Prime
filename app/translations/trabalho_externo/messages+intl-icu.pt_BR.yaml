@@ -59,8 +59,9 @@ trabalho_externo:
         formacao: Formação
         areas_de_atuacao: Áreas de atuação
     vagas_publicas:
-        titulo_pagina: Vagas para Advogados e área Jurídica · BlueJus
-        og_descricao: Vagas abertas para advogados, estagiários, correspondentes e equipe jurídica. Crie sua conta grátis e candidate-se.
+        titulo_pagina: Vagas para advogados e área jurídica | BlueJus
+        descricao: Vagas e trabalhos jurídicos para advogados, correspondentes e estagiários. Cadastre seu e-mail, receba novas oportunidades da sua área e candidate-se pelo BlueJus.
+        og_descricao: Receba oportunidades jurídicas da sua área e candidate-se pelo BlueJus.
         entrar: Entrar
         criar_conta_gratis: Criar conta grátis
         procuro_vaga: Procuro vaga
@@ -192,3 +193,12 @@ trabalho_externo:
             sistema: O que mais o BlueJus faz?
             sistema_resposta: 'É um sistema completo de gestão para escritórios: pastas, prazos, publicações, metas, financeiro e assistente com inteligência artificial.'
         rodape: BlueJus · gestão para escritórios de advocacia · As vagas são publicadas por escritórios da rede e revisadas pela equipe BlueJus.
+        # Textos do vagas-publicas.js (aviso depois da inscrição e erros do formulário).
+        js:
+            aviso: Enviaremos para {email} quando surgir vaga {alvo}. Para se candidatar, crie sua conta.
+            alvo_areas: de {areas}
+            alvo_uf: em {uf}
+            alvo_nova: nova
+            email_invalido: Informe um e-mail válido.
+            marque_lgpd: Marque a autorização para receber os e-mails.
+            falha: Não foi possível concluir agora. Tente de novo.

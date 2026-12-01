@@ -38,15 +38,6 @@ entrada:
         criar_conta: Create my account and firm
         fechar: Close
         direitos: '© {ano} BlueJus'
-        link_do_master: '{rotulo} · right-click to edit'
-    link:
-        titulo: Edit link
-        so_master: '{papel} ONLY'
-        endereco: Link address
-        salvar: Save
-        abrir: Open
-        restaurar: Restore
-        ocultar: Hide from footer
     seguranca:
         rotulo: Security and privacy
         tag: SECURITY AND PRIVACY
@@ -112,8 +103,6 @@ entrada:
         falar: Contact support
         titulo: BlueJus Support
         subtitulo: Your message goes straight to the team
-        quem_recebe: Who receives support
-        quem_recebe_titulo: 'WHO RECEIVES SUPPORT MESSAGES · ONLY {papel} SEES'
         enviada: Message sent
         enviada_texto: The BlueJus team received it in the chat and will reply by email
         seu_nome: Your name
@@ -159,11 +148,6 @@ entrada:
             boa_noite: Good evening
             com_nome: '{saudacao}, {nome}!'
             sem_nome: '{saudacao}!'
-        link_do_master: '{rotulo} · right-click to edit'
-        editar_link: 'Edit link · {rotulo}'
-        mostrar_no_rodape: Show in footer
-        ocultar_do_rodape: Hide from footer
-        endereco_invalido: 'Enter an address starting with https://'
         suporte:
             email_invalido: Enter a valid email for the reply.
             escreva: Write your message.

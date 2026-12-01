@@ -1,6 +1,25 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.14.0"
+  data: "2026-12-01"
+  itens:
+    - "A tela de Colaboradores ficou nova: contadores no topo, busca e filtro por perfil, e um clique na linha abre a edição da pessoa."
+    - "Quem saiu do escritório agora aparece na seção \"Desligados\", no fim da página, com a data da saída."
+    - "Nova tela \"Convidar Amigos\": convide colegas por e-mail ou copie o seu link de convite, e acompanhe quem já aceitou, quem ainda não respondeu e os convites que venceram."
+    - "Cada convite vale 7 dias. Você pode reenviar até 3 vezes, cancelar um convite em aberto ou limpar os convites da lista."
+    - "No menu lateral, a seção ADMIN ganhou no fim o item \"Convidar Amigos\": por ele você indica o BlueJus a colegas, e cada um abre a própria conta, sem acesso ao seu escritório."
+    - "Para convidar alguém para trabalhar no seu escritório, use \"Convites do escritório\", no menu do seu nome (canto superior direito)."
+    - "O e-mail que o seu amigo recebe quando você o convida para o BlueJus continua com o seu nome e o seu link de convite; o texto da mensagem agora pode ser atualizado pela equipe do BlueJus."
+    - "Na aba Documentos da pasta, ao clicar num arquivo, o conteúdo dele aparece ao lado da lista, sem precisar abrir nem baixar. Para esconder ou mostrar esse painel, use Visualizar, Painel de visualização (ou as teclas Alt+P). No celular, o arquivo aparece numa janela que sobe da parte de baixo da tela."
+    - "No Painel do Master, a área de custos da plataforma voltou a abrir normalmente, com o mês, os totais e as tabelas."
+    - "Na tela de Sedes, dá para achar o endereço digitando o nome do lugar, como nos aplicativos de mapa: o nome da loja, do escritório ou do fórum. Se houver mais de um lugar com aquele nome, o sistema mostra uma lista para você escolher o certo."
+    - "No Painel do Master, a área de planos mostra quatro números do convênio: contas, assinaturas de espaço, receita mensal de espaço e contas gratuitas quase sem espaço."
+    - "Algumas partes do Painel do Master mudaram de ordem e de nome para ficar iguais ao novo desenho."
+    - "No Painel do Master, o financeiro ficou num lugar só: a nova seção \"Financeiro\" reúne a visão da receita e do custo com uma projeção de 12 meses, os custos, as campanhas e os pagamentos, com atalhos para planos, recompensas, indicações e comercial."
+    - "No Painel do Master, em Financeiro, a nova aba \"Tela Contribuição\" liga e desliga cada bloco da página Contribua. O bloco desligado some para os escritórios; o Master continua vendo, marcado em vermelho."
+    - "A chave do \"Indique e ganhe\" saiu da página Contribua e agora fica nessa mesma aba do Painel do Master."
+    - "No Painel do Master, as chaves que ligam e desligam funções do Trabalho Externo passaram para a nova seção \"Trabalho Externo\". Quem decide quem vê a aba, se a Central recebe pedidos, o que a equipe pode fazer e o que os externos enxergam agora faz tudo num lugar só, sem entrar na tela do módulo. Nenhuma opção foi retirada: elas só mudaram de lugar."
 - versao: "3.13.0"
   data: "2026-11-27"
   itens:
