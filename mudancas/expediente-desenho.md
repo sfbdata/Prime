@@ -36,3 +36,5 @@ tipo: alteracao
 - Os tamanhos dos arquivos ficaram mais limpos: "380 KB" em vez de "380,0 KB".
 - Ao passar o mouse sobre um arquivo ou sobre um item do aviso de espaço, a cor de destaque ficou mais suave, como no desenho novo. As etiquetas de confiança das sugestões ficaram com cantos quadrados.
 - Na aba Documentos da pasta, o botão "Atualizar" das sugestões de documentos agora refaz a análise ali mesmo, sem recarregar a página: o painel continua aberto, o que você estava vendo na aba não se perde e, se algo falhar, o painel anterior fica na tela com um aviso.
+- Na aba Documentos da pasta, a lista de arquivos ganhou um destaque mais suave ao passar o mouse, os tamanhos aparecem mais curtos ("380 KB") e a faixa "Ganhe espaço" continua visível enquanto você busca.
+- No painel de documentos sugeridos, o botão "Atualizar" refaz só o painel, sem recarregar a página inteira; se a "Organização sugerida" estava aberta, continua aberta.
