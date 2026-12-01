@@ -1,6 +1,32 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.17.0"
+  data: "2026-12-01"
+  itens:
+    - "Ao entrar no BlueJus pela primeira vez aparece um aviso de cookies. Você pode aceitar, recusar os que não são essenciais ou escolher por categoria, e mudar de ideia quando quiser pelo link \"Cookies\" (no menu do seu perfil ou no rodapé das páginas públicas)."
+    - "Quem recusa os cookies não essenciais continua usando todas as funções do BlueJus normalmente; só deixa de ajudar a medir os anúncios."
+    - "Na lista de pastas do Expediente, as linhas ficaram um pouco mais espaçadas e fáceis de ler."
+    - "O botão de compartilhar pasta, ao lado do número, ficou menor e muda de cor quando você passa o mouse."
+    - "O marcador de cada pasta agora aparece mais limpo, com a pasta colorida e uma seta que indica que dá para trocar o marcador."
+    - "A coluna \"Réu\" agora se chama \"Réu/Parte\", porque a pasta pode ter outra parte que não é réu. O nome vale também na planilha exportada."
+    - "O botão \"Recebidas\" fica sempre cinza; quando há convites esperando, só o número vermelho avisa."
+    - "Dá para mudar a prioridade da pasta direto na lista do Expediente: clique na prioridade, escolha Normal, Alta ou Urgente e pronto, sem abrir a pasta. Quem só pode ver a pasta continua vendo a prioridade, mas sem poder mudar."
+    - "A Lixeira do Expediente ficou mais clara: cada pasta aparece numa linha, \"Excluir de vez\" pede a confirmação ali mesmo, na linha, e o resultado aparece embaixo, ao lado do botão Fechar. Nada deixou de funcionar."
+    - "O título \"Expediente\" e o botão \"Lixeira\" ficaram do tamanho do desenho novo, e o botão agora explica que mostra as pastas com itens que você pode restaurar."
+    - "Os menus do Expediente (situação, prioridade, marcador e responsável) e a janela de nova pasta ficaram mais parecidos com o desenho novo: botão de fechar mais visível e, no responsável, um topo claro com a busca."
+    - "A tela Minhas Demandas continua exatamente como era."
+    - "O menu de prioridade ficou legível no tema escuro, funciona melhor pelo teclado e avisa se a sua sessão expirou em vez de fingir que salvou."
+    - "Em telas mais estreitas, a lista do Expediente esconde as colunas menos importantes só quando falta espaço de verdade: primeiro o Responsável, depois as Metas e por último a Ação. Em telas bem pequenas a tabela passa a rolar de lado em vez de espremer tudo, e as margens da página ficam menores para sobrar mais espaço."
+    - "Na aba Documentos da pasta, o botão \"Revisar\" do aviso de espaço ficou um pouco mais escuro para ler melhor, e o aviso agora continua aparecendo quando você usa a busca."
+    - "Os tamanhos dos arquivos ficaram mais limpos: \"380 KB\" em vez de \"380,0 KB\"."
+    - "Ao passar o mouse sobre um arquivo ou sobre um item do aviso de espaço, a cor de destaque ficou mais suave, como no desenho novo. As etiquetas de confiança das sugestões ficaram com cantos quadrados."
+    - "Na aba Documentos da pasta, o botão \"Atualizar\" das sugestões de documentos agora refaz a análise ali mesmo, sem recarregar a página: o painel continua aberto, o que você estava vendo na aba não se perde e, se algo falhar, o painel anterior fica na tela com um aviso."
+    - "Na aba Documentos da pasta, a lista de arquivos ganhou um destaque mais suave ao passar o mouse, os tamanhos aparecem mais curtos (\"380 KB\") e a faixa \"Ganhe espaço\" continua visível enquanto você busca."
+    - "No painel de documentos sugeridos, o botão \"Atualizar\" refaz só o painel, sem recarregar a página inteira; se a \"Organização sugerida\" estava aberta, continua aberta."
+    - "Começamos a preparar o registro do ponto com reconhecimento facial feito pelo próprio BlueJus, sem empresa de fora: a imagem do rosto é conferida dentro do nosso servidor e não fica guardada. A opção ainda não aparece nas telas; ela chega nas próximas versões."
+    - "No painel do Master ficou mais rápido publicar ou tirar do ar um artigo do blog, direto na lista, e ajustar o preço e o espaço de um plano no próprio cartão. Os escritórios veem os mesmos planos e o mesmo blog: essas telas são só do Master."
+    - "O Master ganhou um lugar para preparar a assistência paga do Service Desk: escolher as formas de pagamento, montar a lista de serviços com preços e acompanhar o que foi cobrado. O Service Desk dos escritórios continua sem custo até o Master ligar a cobrança, e essa tela é só do Master."
 - versao: "3.16.0"
   data: "2026-12-01"
   itens:
