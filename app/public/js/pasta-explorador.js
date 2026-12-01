@@ -395,11 +395,14 @@
     function qtdItens(n) { return n === 1 ? BJ_T.t('pasta_scripts.js.explorador.qtd_item_um', { n: n }) : BJ_T.t('pasta_scripts.js.explorador.qtd_item_varios', { n: n }); }
     function qtdResultados(n) { return n === 1 ? BJ_T.t('pasta_scripts.js.explorador.qtd_resultado_um', { n: n }) : BJ_T.t('pasta_scripts.js.explorador.qtd_resultado_varios', { n: n }); }
     function qtdFavoritos(n) { return n === 1 ? BJ_T.t('pasta_scripts.js.explorador.qtd_favorito_um', { n: n }) : BJ_T.t('pasta_scripts.js.explorador.qtd_favorito_varios', { n: n }); }
+    /* dc `fmt` (L5053), em KB: MB com 1 casa; KB com 1 casa abaixo de 100 e sem casa a partir de 100
+       ("380 KB"). B e GB não existem no desenho; seguem o mesmo critério (GB com 2 casas). */
     function formatarBytes(b) {
         b = Number(b) || 0;
         if (b <= 0) return '0 B';
         if (b < 1024) return b + ' B';
-        if (b < 1024 * 1024) return (b / 1024).toFixed(1).replace('.', ',') + ' KB';
+        const kb = b / 1024;
+        if (kb < 1024) return (kb < 100 ? kb.toFixed(1).replace('.', ',') : String(Math.round(kb))) + ' KB';
         if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
         return (b / 1024 / 1024 / 1024).toFixed(2).replace('.', ',') + ' GB';
     }
@@ -707,7 +710,7 @@
         atualizarCaixasTodos();
         renderizarBarra();
         renderizarPainel();
-        renderizarLimpeza(buscando);
+        renderizarLimpeza();
         renderizarRodape();
         if (el.contagem) el.contagem.textContent = String(totalArquivos);
         ligarSortable();
@@ -1314,13 +1317,13 @@
     function somaDaLimpeza(lista) {
         return lista.reduce(function (t, x) { return t + (Number(x.a.tamanho) || 0); }, 0);
     }
-    /* Faixa (dc L2217-2235): só na raiz (dc `cam.length ? { sug: [] } : LP`) e fora da busca;
+    /* Faixa (dc L2217-2235): só na raiz (dc `cam.length ? { sug: [] } : LP`), também durante a busca (M9.2: a lista independe do filtro);
        some quando dispensada ou quando não sobra sugestão — inclusive quando as regras não acham
        nada, que é o caso comum. */
-    function renderizarLimpeza(buscando) {
+    function renderizarLimpeza() {
         if (!el.limpeza) return;
         const sug = sugestoesDeLimpeza();
-        const mostrar = !limpezaDispensada && !caminho.length && !buscando && sug.length > 0;
+        const mostrar = !limpezaDispensada && !caminho.length && sug.length > 0;
         el.limpeza.hidden = !mostrar;
         if (!mostrar) { limpezaAberta = false; return; }
         const partes = [];
@@ -1358,19 +1361,19 @@
         el.limpezaRevisar.addEventListener('click', function () {
             limpezaAberta = !limpezaAberta;
             limpezaDesmarcados = new Set();
-            renderizarLimpeza(false);
+            renderizarLimpeza();
         });
         el.limpezaDispensar.addEventListener('click', function () {
             limpezaDispensada = true;
             gravarLimpezaDispensada();
-            renderizarLimpeza(false);
+            renderizarLimpeza();
         });
         el.limpezaItens.addEventListener('click', function (e) {
             const b = e.target.closest('[data-pex-limpeza-id]');
             if (!b) return;
             const id = Number(b.dataset.pexLimpezaId);
             if (limpezaDesmarcados.has(id)) limpezaDesmarcados.delete(id); else limpezaDesmarcados.add(id);
-            renderizarLimpeza(false);
+            renderizarLimpeza();
         });
         /* Excluir (dc `limpExcluir`, L4952): vai pelo excluir-lote do Excluir da barra — nada é
            excluído sem o usuário confirmar —, mas com a confirmação e o aviso do desenho. O prazo

@@ -163,7 +163,7 @@
                 <tr>
                     <th data-col="nup" class="sortable {{ ordColVis == 'nup' ? ordDirVis }}" data-ordenar="nup" title="{{ 'expediente.lista.coluna_dica.nup'|trans }}"{{ tab.ariaSort('nup', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-upc me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.nup'|trans }}</span>{{ tab.seta('nup', ordColVis, ordDirVis) }}</span></th>
                     <th data-col="cliente" class="sortable {{ ordColVis == 'cliente' ? ordDirVis }}" data-ordenar="cliente" title="{{ 'expediente.lista.coluna_dica.cliente'|trans }}"{{ tab.ariaSort('cliente', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-person me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.cliente'|trans }}</span>{{ tab.seta('cliente', ordColVis, ordDirVis) }}</span></th>
-                    <th data-col="reu" class="sortable col-reu-tabela {{ ordColVis == 'reu' ? ordDirVis }}" data-ordenar="reu" title="{{ 'expediente.lista.coluna_dica.reu'|trans }}"{{ tab.ariaSort('reu', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-person-x me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.reu'|trans }}</span>{{ tab.seta('reu', ordColVis, ordDirVis) }}</span></th>
+                    <th data-col="reu"{% if reuParte ?? false %} data-reu-parte="1"{% endif %} class="sortable col-reu-tabela {{ ordColVis == 'reu' ? ordDirVis }}" data-ordenar="reu" title="{{ (reuParte ?? false ? 'expediente.lista.coluna_dica.reu_parte' : 'expediente.lista.coluna_dica.reu')|trans }}"{{ tab.ariaSort('reu', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-person-x me-1"></i><span class="exp-th-rot">{{ (reuParte ?? false ? 'expediente.lista.coluna.reu_parte' : 'expediente.lista.coluna.reu')|trans }}</span>{{ tab.seta('reu', ordColVis, ordDirVis) }}</span></th>
                     <th data-col="acao" class="sortable col-acao-tabela {{ ordColVis == 'acao' ? ordDirVis }}" data-ordenar="acao" title="{{ 'expediente.lista.coluna_dica.acao'|trans }}"{{ tab.ariaSort('acao', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-bank me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.acao'|trans }}</span>{{ tab.seta('acao', ordColVis, ordDirVis) }}</span></th>
                     <th data-col="prio" class="sortable {{ ordColVis == 'prioridade' ? ordDirVis }}" data-ordenar="prioridade" title="{{ 'expediente.lista.coluna_dica.prioridade'|trans }}"{{ tab.ariaSort('prioridade', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-flag me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.prioridade'|trans }}</span>{{ tab.seta('prioridade', ordColVis, ordDirVis) }}</span></th>
                     <th data-col="resp" class="sortable col-resp-tabela {{ ordColVis == 'responsavel' ? ordDirVis }}" data-ordenar="responsavel" title="{{ 'expediente.lista.coluna_dica.responsavel'|trans }}"{{ tab.ariaSort('responsavel', ordColVis, ordDirVis) }}><span class="exp-th"><i class="bi bi-person-badge me-1"></i><span class="exp-th-rot">{{ 'expediente.lista.coluna.responsavel'|trans }}</span>{{ tab.seta('responsavel', ordColVis, ordDirVis) }}</span></th>
@@ -250,7 +250,7 @@
                     {% else %}
                     <td data-col="reu" class="align-middle col-reu-tabela">
                         {% if reus is not empty %}
-                            <span class="text-truncate d-block exp-reu" data-tip="{{ 1 < reus|length ? 'expediente.lista.reus_dica'|trans({reus: reus|join(' · ')}) : reus[0] }}">{{ reus[0] }}{{ reus|length > 1 ? ' ' ~ 'expediente.lista.reu_e_outros'|trans }}</span>
+                            <span class="text-truncate d-block exp-reu" data-tip="{{ 1 < reus|length ? (reuParte ?? false ? 'expediente.lista.reus_parte_dica' : 'expediente.lista.reus_dica')|trans({reus: reus|join(' · ')}) : reus[0] }}">{{ reus[0] }}{{ reus|length > 1 ? ' ' ~ 'expediente.lista.reu_e_outros'|trans }}</span>
                         {% else %}
                             <span class="text-truncate d-block exp-reu exp-reu--vazio" data-tip="{{ 'expediente.lista.reu_vazio_dica'|trans }}">{{ 'expediente.lista.reu_vazio'|trans }}</span>
                         {% endif %}
@@ -259,10 +259,21 @@
                         {% set acao = pasta.nomeAcao ?: (pasta.processoPrincipal ? (pasta.processoPrincipal.classeProcessual ?: pasta.processoPrincipal.assuntoProcessual ?: pasta.processoPrincipal.numeroProcesso) : '') %}
                         <span class="text-truncate d-block" {% if acao %}data-tip="{{ acao }}"{% endif %}>{% if acao %}{{ acao }}{% else %}<span class="text-muted">{{ 'expediente.lista.acao_vazia'|trans }}</span>{% endif %}</span>
                     </td>
+                    {# M4.1 H10/H11 (dc L.228): a prioridade é um botão que abre o menu da linha. Token e URL só para quem EDITA
+                       a pasta (mesmo `pastasEditaveis` dos marcadores, sem consulta por linha); sem permissão, o botão fica sem seta e sem clique. #}
+                    {% set editaPrioridade = (pastasEditaveis ?? {})[pasta.id] is defined %}
                     <td data-col="prio" class="align-middle" data-sort="{{ pasta.prioridade.value == 'urgente' ? 3 : (pasta.prioridade.value == 'prioridade' ? 2 : 1) }}">
+                        {# Só o Expediente liga (`prioEditavel`); as Demandas (desenho 15) seguem com o selo estático. #}
+                        {% if prioEditavel ?? false %}
+                        <button type="button" class="exp-prio-btn{% if editaPrioridade %} js-prio-pop{% endif %}" data-prio="{{ pasta.prioridade.value }}" data-pasta-id="{{ pasta.id }}" data-pasta-nome="{{ pasta.nup }}"
+                                data-tip="{{ PRIO_TIP[pasta.prioridade.value] }}"{% if editaPrioridade %} aria-haspopup="menu" aria-expanded="false" data-url="{{ path('pasta_alterar_prioridade', {id: pasta.id}) }}" data-csrf-token="{{ csrf_token('pasta_prioridade_' ~ pasta.id) }}"{% endif %}>
+                            <i class="bi bi-flag-fill" aria-hidden="true"></i><span class="exp-prio-rot">{{ PRIO[pasta.prioridade.value] }}</span>{% if editaPrioridade %}<i class="bi bi-chevron-down exp-chip-seta" aria-hidden="true"></i>{% endif %}
+                        </button>
+                        {% else %}
                         <span class="badge exp-prio" data-prio="{{ pasta.prioridade.value }}" data-tip="{{ PRIO_TIP[pasta.prioridade.value] }}">
                             <i class="bi bi-flag-fill" aria-hidden="true"></i>{{ PRIO[pasta.prioridade.value] }}
                         </span>
+                        {% endif %}
                     </td>
                     <td data-col="resp" class="col-resp-tabela align-middle pasta-responsavel-cel" data-pasta-id="{{ pasta.id }}">
                         {{ include('pasta/_resp_chip.html.twig', {pasta: pasta, fotos: fotosResponsaveis, respContexto: 'expediente'}) }}
@@ -290,7 +301,7 @@
                                 {%- set nomesMarcadores = pasta.marcadores|map(m => m.nome)|join(', ') %}
                                 <button type="button" class="exp-chip-marc marcador-principal{% if editaMarcadores %} js-marc-pop{% endif %}" data-chip="1" style="--mk-cor: {{ corChip }};"
                                         data-tip="{{ primeiro.descricao ?: nomesMarcadores }}">
-                                    <i class="bi bi-folder-fill" aria-hidden="true"></i><span>{{ primeiro.nome }}</span>
+                                    <i class="bi bi-folder-fill" aria-hidden="true"></i><span>{{ primeiro.nome }}</span>{% if editaMarcadores and (desenhoExpediente ?? false) %}<i class="bi bi-chevron-down exp-chip-seta" aria-hidden="true"></i>{% endif %}
                                 </button>
                                 {% if pasta.marcadores|length > 1 %}
                                     {%- set marcadoresExtras = pasta.marcadores|slice(1)|map(m => {nome: m.nome, cor: m.cor|cor_marcador})|json_encode %}
@@ -311,7 +322,7 @@
                                     data-csrf-token="{{ csrf_token('pasta_marcadores_' ~ pasta.id) }}"
                                     data-url="{{ path(rotaPastaMarcadores, {id: pasta.id}) }}"
                                     data-tip="{{ 'expediente.lista.adicionar_marcador'|trans }}" aria-label="{{ 'expediente.lista.adicionar_marcador'|trans }}">
-                                <i class="bi bi-tag" aria-hidden="true"></i>
+                                {% if desenhoExpediente ?? false %}<span class="exp-tag-caixa"><i class="bi bi-tag" aria-hidden="true"></i></span><i class="bi bi-chevron-down exp-chip-seta" aria-hidden="true"></i>{% else %}<i class="bi bi-tag" aria-hidden="true"></i>{% endif %}
                             </button>
                             {% endif %}
                         </div>
@@ -515,12 +526,13 @@
 .sort-icon { font-size: 0.68em; opacity: 0.35; flex-shrink: 0; vertical-align: middle; margin-left: 2px; }
 .sortable.asc .sort-icon, .sortable.desc .sort-icon { opacity: 1; color: #0d6efd; }
 
-/* Ocultar colunas secundárias em telas médias */
+/* Ocultar colunas secundárias em telas médias. Só nas Demandas (desenho 15); o Expediente esconde por largura do
+   contêiner (expediente-lista-12.css, desenho 03). */
 @media (max-width: 900px) {
-    .col-acao-tabela, .col-resp-tabela, .col-tarefas-tabela, .col-reu-tabela { display: none; }
+    .exp-demandas .col-acao-tabela, .exp-demandas .col-resp-tabela, .exp-demandas .col-tarefas-tabela, .exp-demandas .col-reu-tabela { display: none; }
 }
 @media (max-width: 768px) {
-    .col-marc-tabela { display: none; }
+    .exp-demandas .col-marc-tabela { display: none; }
 }
 
 /* ── Modo lista: cartões (desktop view=lista + mobile) ─────────── */

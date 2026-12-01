@@ -31,6 +31,9 @@ final class CsvDaListaDoExpediente
         'sit'     => 'Situação',
     ];
 
+    /** Cabeçalho da coluna de réus no Expediente (desenho 03); as Demandas (desenho 15) seguem com `Réu`. */
+    private const ROTULO_REU_PARTE = 'Réu/Parte';
+
     private const PRIORIDADE = ['normal' => 'Normal', 'prioridade' => 'Alta', 'urgente' => 'Urgente'];
 
     private const SITUACAO = [
@@ -50,8 +53,9 @@ final class CsvDaListaDoExpediente
      * @param string[]               $colunas chaves de COLUNAS; desconhecidas são ignoradas
      * @param array<int, string[]>   $reusPorPasta
      * @param array<int, true>       $ocultas      ids das pastas ocultas pelo cadeado para quem exporta
+     * @param bool                   $reuComoParte true no Expediente: o cabeçalho da coluna vira "Réu/Parte"
      */
-    public function gerar(array $pastas, array $colunas, array $reusPorPasta, array $ocultas = []): string
+    public function gerar(array $pastas, array $colunas, array $reusPorPasta, array $ocultas = [], bool $reuComoParte = false): string
     {
         $ks = array_values(array_filter(
             array_keys(self::COLUNAS),
@@ -59,7 +63,7 @@ final class CsvDaListaDoExpediente
         ));
 
         $this->identificador->primeParaPastas($pastas);
-        $linhas = [implode(';', array_map(static fn (string $k): string => self::COLUNAS[$k], $ks))];
+        $linhas = [implode(';', array_map(static fn (string $k): string => $k === 'reu' && $reuComoParte ? self::ROTULO_REU_PARTE : self::COLUNAS[$k], $ks))];
         foreach ($pastas as $pasta) {
             $linhas[] = implode(';', array_map(
                 fn (string $k): string => '"' . str_replace('"', '""', self::semFormula(

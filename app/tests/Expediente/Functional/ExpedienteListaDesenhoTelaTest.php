@@ -81,7 +81,8 @@ final class ExpedienteListaDesenhoTelaTest extends JusPrimeWebTestCase
         $linha = $crawler->filter('#tabelaPastas tbody tr.pasta-row-link')->reduce(static fn ($tr): bool => str_contains($tr->text(), $pasta->getNup()));
         self::assertCount(1, $linha);
 
-        $prio = $linha->filter('span.exp-prio');
+        // M4.1 H10: a prioridade virou botão (a seta e a gravação são do PrioridadeNaLinhaDoExpedienteTest).
+        $prio = $linha->filter('button.exp-prio-btn');
         self::assertSame('prioridade', $prio->attr('data-prio'));
         self::assertSame('Alta', trim($prio->text()));
         self::assertCount(1, $prio->filter('i.bi-flag-fill'));
@@ -169,7 +170,7 @@ final class ExpedienteListaDesenhoTelaTest extends JusPrimeWebTestCase
         self::assertSame('ascending', $crawler->filter('#tabelaPastas thead th[data-ordenar="cliente"]')->attr('aria-sort'));
         self::assertCount(1, $crawler->filter('#tabelaPastas thead th[data-ordenar="cliente"] > .exp-th > i.bi-caret-up-fill'));
         self::assertCount(1, $crawler->filter('#tabelaPastas thead th[data-ordenar="nup"] > .exp-th > i.bi-chevron-expand'));
-        self::assertCount(1, $crawler->filter('#tabelaPastas tbody td.col-marc-tabela .exp-tag-vazio > i.bi-tag'), 'AUD-24: ícone do dc');
+        self::assertCount(1, $crawler->filter('#tabelaPastas tbody td.col-marc-tabela .exp-tag-vazio > .exp-tag-caixa > i.bi-tag'), 'AUD-24 e M4.1 H17: etiqueta 24x24 do dc dentro do botão');
     }
 
     #[TestDox('E8d, AUD-08/11/12/13: situação na barra (associada ao form), Visualizar e paginação nos controles, resumo embaixo, filtros com cara de botão, setas em ícone')]
