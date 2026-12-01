@@ -7,7 +7,7 @@
 {% block body_class %}exp-body{% endblock %}
 
 {% block body %}
-<section class="content-header">
+<section class="content-header" data-guia-auto>{# marcador: o acesso guiado abre sozinho só aqui (public/js/acesso-guiado.js) #}
     <div class="container-fluid d-flex justify-content-between align-items-center">
         {# Título do desenho (dc L.57): 40px, pasta azul que fecha e abre ao carregar. #}
         <h1 class="exp-titulo"><span class="exp-titulo-icone" aria-hidden="true"><i class="bi bi-folder-fill"></i><i class="bi bi-folder2-open"></i></span>{{ 'expediente.titulo'|trans }}</h1>

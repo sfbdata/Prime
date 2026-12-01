@@ -65,6 +65,20 @@ final class ApuracaoDeCustos
     }
 
     /**
+     * A receita mensal recorrente de HOJE (centavos): a mesma conta do KPI "Receita recorrente" da seção Custos, para
+     * quem só precisa do número (o repasse ao caixa de recompensas). Conta só as contas ativas.
+     *
+     * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: ?array{modo: string, valor: float}}> $contas
+     * @param list<array{codigo: string, nome: string, cotaGb: int, precoCentavos: int, ativo: bool}>                                                                         $planos
+     */
+    public static function receitaRecorrenteDeHoje(array $contas, array $planos): int
+    {
+        $ativas = array_values(array_filter($contas, static fn (array $c): bool => $c['situacao'] === self::SITUACAO_ATIVA));
+
+        return self::resumoDasContas($ativas, array_column($planos, 'precoCentavos', 'codigo'))['receita'];
+    }
+
+    /**
      * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: ?array{modo: string, valor: float}}> $ativas
      * @param array<string, int>                                                                                                                       $precos
      *

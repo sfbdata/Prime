@@ -160,8 +160,9 @@ final class ColaboradoresTelaTest extends JusPrimeWebTestCase
         self::assertSame('DS', $linha->filter('.nm > .av')->text());
         self::assertSame('Colaborador (a)', $linha->filter('.pfc')->text());
         self::assertNotEmpty(trim($linha->filter('span[data-r="Desligado em"]')->text()));
-        self::assertNull($linha->attr('data-href'));
-        self::assertCount(0, $linha->filter('a, button'));
+        // O "Ver" do desligado (M8.2 etapa 3): a linha e o botão levam à ficha em leitura.
+        self::assertStringEndsWith('/desligado', (string) $linha->attr('data-href'));
+        self::assertSame($linha->attr('data-href'), $linha->filter('span.dir > a.b.pq')->attr('href'));
         // Saiu da lista dos ativos e do filtro de perfis continua só o que existe.
         self::assertCount(0, $tela->filter('.colab-lista[data-ativos] > .tr[data-nome="Diego Santana Farias"]'));
     }

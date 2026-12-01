@@ -341,7 +341,7 @@ final class JornadaComVersoesPelaTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('#tab-escala #btnLimparEscala.d-none'));
         self::assertSame(
             'A folha usa esta jornada a partir desta data. Os dias anteriores seguem a versão anterior.',
-            $crawler->filter('#tab-escala #escalaValeAPartirDe + .form-text')->text(),
+            $crawler->filter('#tab-escala label.f > #escalaValeAPartirDe + small')->text(),
         );
 
         $this->jornadaAntiga($this->pessoa, self::QUARENTA, '2026-04-22');

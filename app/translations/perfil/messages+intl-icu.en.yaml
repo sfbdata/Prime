@@ -254,3 +254,11 @@ perfil:
         foto_atual_alt: Current photo
         erro_salvar_foto: Error saving photo.
         erro_comunicacao: Communication error.
+
+# ---- User settings (top menu and guided tour; spec menu-config-guia-m11-m12)
+    configuracoes_usuario:
+        erro_token: Invalid token.
+        erro_sem_escritorio: Choose a firm to save your settings.
+        erro_pedido: Invalid request.
+        erro_atalhos: The top menu shortcuts are invalid. Keep at least one turned on.
+        erro_guia: The guided tour setting is invalid.

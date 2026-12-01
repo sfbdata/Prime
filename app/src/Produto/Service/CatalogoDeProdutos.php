@@ -107,7 +107,7 @@ final class CatalogoDeProdutos
      */
     public const NUCLEO = [
         'app_login', 'app_logout', 'auth_', 'conta_', 'tenant_selecionar', 'escritorio_', 'meu_escritorio_',
-        'app_tenant_', 'app_access_', 'invite_user', 'app_profile', 'backup_', 'notificacao_', 'novidades_',
+        'app_tenant_', 'app_access_', 'invite_user', 'app_profile', 'perfil_configuracoes_', 'backup_', 'notificacao_', 'novidades_',
         'ajuda_', 'legal_', 'termo_', 'contribua_', 'indicacao_', 'central_', 'audit_log_', 'homepage',
         'monitor_evento', 'app_feriado_', 'comercial_', 'email_descadastro', 'register_confirm',
         // OAuth e o servidor MCP do Conector: sem sessão; a regra fica em LiberacaoDoConector (§6.1).
@@ -134,7 +134,7 @@ final class CatalogoDeProdutos
         'voto_assembleia_portal_escolher',
         'push_compartilhado', 'push_compartilhado_codigo', 'push_compartilhado_renovacao',
         'trabalho_externo_convite', 'trabalho_externo_convite_criar_conta', 'trabalho_externo_convite_aceitar',
-        'trabalho_externo_vagas_publicas', 'trabalho_externo_vagas_link', 'trabalho_externo_vagas_alertas',
+        'trabalho_externo_vagas_publicas', 'trabalho_externo_vagas_link', 'trabalho_externo_vagas_alertas', 'trabalho_externo_vagas_atalho',
         'vagas_publicas_cta',
         'calculo_verificar',
         'validacao_comprovante_ponto', 'validacao_comprovante_ponto_codigo',

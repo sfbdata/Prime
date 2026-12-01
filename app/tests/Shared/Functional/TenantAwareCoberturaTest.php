@@ -282,6 +282,9 @@ final class TenantAwareCoberturaTest extends KernelTestCase
         // Extrato de recompensas (F2, 26/10/2026): livro só de INSERT com os créditos e estornos manuais por indicador.
         // Dado da PLATAFORMA, lido e escrito só pelo Master; o indicador é um usuário, sem escritório. Sem dado de cliente.
         \App\Recompensa\Entity\LancamentoDeRecompensa::class,
+        // Caixa de recompensas (M10.3, 01/12/2026): livro de INSERT com os aportes, repasses da receita e pagamentos. Dado
+        // da PLATAFORMA (o saldo é único), lido e escrito só pelo Master; o indicador é um usuário, sem escritório.
+        \App\Recompensa\Entity\MovimentoDoCaixa::class,
         // Aprovação de conta suspeita (F3, 26/10/2026): o Master libera uma conta que o antifraude reteve. Dado da
         // PLATAFORMA (dois usuários e quem aprovou), escrito só pelo Master; sem escritório nem dado de cliente.
         \App\Recompensa\Entity\AprovacaoDeContaDeRecompensa::class,
@@ -395,7 +398,8 @@ final class TenantAwareCoberturaTest extends KernelTestCase
     // 94 → 95 com o Termo de Voluntariado do Trabalho Externo (27/10/2026): TermoDeVoluntariado, justificado acima.
     // 95 → 97 com o gráfico Crescimento do Master (04/11/2026): MetricaDiariaDoSistema e AcessoDiario, justificados acima.
     // 97 → 99 com os convênios (24/11/2026): Convenio (plataforma) e ConvenioVinculo, justificados acima.
-    private const MAX_FORA_DO_ESCOPO = 99;
+    // 99 → 100 com o caixa de recompensas do Master (01/12/2026): MovimentoDoCaixa (plataforma), justificado acima.
+    private const MAX_FORA_DO_ESCOPO = 100;
 
     /**
      * Furos conhecidos, cada um endereçado a uma fatia da spec. Esta lista SÓ ENCOLHE — cobrado

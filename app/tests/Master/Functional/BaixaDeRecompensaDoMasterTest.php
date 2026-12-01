@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 
 /**
- * Baixa manual das recompensas (F4; spec perfis-1.2-vs-25-10-recompensas-e-planos): dados de recebimento, "Dar baixa" com
+ * Baixa manual das recompensas (F4; com o caixa de recompensas aportado em indicadoraLiberada(), M10.3; spec perfis-1.2-vs-25-10-recompensas-e-planos): dados de recebimento, "Dar baixa" com
  * comprovante, as recusas (não liberado, bloqueado, sem dados, acima do saldo, arquivo que não é do tipo da extensão), a
  * idempotência pela chave do diálogo, o download do comprovante só do Master e o CSV com a forma.
  */
@@ -303,6 +303,9 @@ final class BaixaDeRecompensaDoMasterTest extends JusPrimeWebTestCase
     {
         $this->entrarComoMasterSeNecessario();
         $this->enviarJson('POST', '/master/recompensas/regras', $this->regras(minEscritorios: 1));
+        // Desde o caixa de recompensas (M10.3), pagar sai do caixa: sem aporte, toda baixa é recusada.
+        $this->enviarJson('POST', '/master/recompensas/caixa/aporte', ['valor' => '1.000,00']);
+        self::assertResponseIsSuccessful();
         $ana = $this->usuario(['ROLE_USER']);
         $nova = $this->usuario(['ROLE_USER'], 'conta_nova_' . uniqid() . '@indicado-teste.com.br');
         $nova->setCreatedAt(new \DateTimeImmutable('-60 days'));
