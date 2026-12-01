@@ -7,6 +7,7 @@
      assinantes = receita / valor médio; a cada mês entram as contas novas, os assinantes caem pelo cancelamento e
      crescem pelas contas novas que assinam; receita = assinantes x valor médio; custo = fixo + custo por conta x contas.
      As premissas não são gravadas (como no desenho): "Restaurar premissas" volta aos valores iniciais.
+   - Tela Contribuição: cada linha é um interruptor de uma chave do catálogo de recursos (ctb-* e indique).
    - Pagamentos e atalhos: os botões levam à seção (o mesmo irPara do painel, pelo clique no botão da seção) ou rolam até
      a integração bancária, logo abaixo.
    - Textos no catálogo (master.financeiro.js.*, entregue pelo parcial com catalogo_js), lidos na hora de usar;
@@ -58,6 +59,43 @@
     }
   });
   window.addEventListener('hashchange', () => { if (/[#&]sec=custos\b/.test(location.hash)) mostrar(doHash() || atual, false); });
+
+  /* ---------- Tela Contribuição (M1): liga e desliga um bloco da página Contribua ---------- */
+  // A mesma rota da aba Telas e recursos (master_recurso_alternar, token master_recursos no header). Desligar grava o
+  // motivo do catálogo; a auditoria sai do servidor (RecursoEstado é Auditavel).
+  const ctb = $('[data-fin-ctb]');
+  const avisoCtb = $('[data-fin-ctb-aviso]');
+  function resumoCtb() {
+    const chaves = $$('[data-fin-ctb-chave]');
+    const ligados = chaves.filter(b => b.getAttribute('aria-checked') === 'true').length;
+    $('[data-fin-ctb-resumo]').textContent = T('master.financeiro.js.ctb.resumo', { n: ligados, total: chaves.length });
+  }
+  function falhaCtb(b, texto) {
+    b.disabled = false;
+    avisoCtb.textContent = texto || T('master.financeiro.js.ctb.erro');
+    avisoCtb.hidden = false;
+  }
+  if (ctb) ctb.addEventListener('click', e => {
+    const b = e.target.closest('[data-fin-ctb-chave]');
+    if (!b || b.disabled) return;
+    const ligar = b.getAttribute('aria-checked') !== 'true';
+    b.disabled = true;
+    avisoCtb.hidden = true;
+    fetch(ctb.dataset.url.replace('CHAVE', encodeURIComponent(b.dataset.finCtbChave)), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': ctb.dataset.token },
+      body: JSON.stringify(ligar ? { ativo: true } : { ativo: false, motivo: T('master.financeiro.js.ctb.motivo') }),
+      credentials: 'same-origin',
+    }).then(r => r.json().then(d => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
+      .then(({ ok, d }) => {
+        if (!ok) return falhaCtb(b, d.erro);
+        b.disabled = false;
+        const ativo = d.ativo === true;
+        b.setAttribute('aria-checked', ativo ? 'true' : 'false');
+        b.querySelector('[data-fin-ctb-estado]').textContent = T(ativo ? 'master.financeiro.js.ctb.ativado' : 'master.financeiro.js.ctb.desativado');
+        resumoCtb();
+      }, () => falhaCtb(b));
+  });
 
   /* ---------- Visão e projeção ---------- */
   const reais = v => (v < 0 ? '− ' : '') + T('master.financeiro.js.moeda', { valor: F().numero(Math.abs(v), 2) });

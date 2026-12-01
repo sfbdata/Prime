@@ -323,17 +323,10 @@
 .ct-apoie-acao { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: bold; color: #0a6fa0; }
 .ct-apoie[hidden] { display: none; }
 
-/* Indique e ganhe: faixa "Só Master" com a chave, e o painel desligado (só o Master o vê assim) */
+/* Indique e ganhe: a chave "Só Master" saiu da página em 01/12 (M1) e vive no painel do Master */
 .ct-indique { position: relative; }
-.ct-indique--off { border-left-color: #9aabb7; opacity: .6; }
-.ct-indique-master { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin: -6px -8px 0; background: #fffaf0; border: 1px solid #f1e2bf; border-radius: 3px; font-size: 12.5px; color: #7a5200; }
-.ct-indique-master-texto { flex: 1; }
-.ct-indique-chave { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border: 1px solid #f1e2bf; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 12.5px; font-weight: bold; cursor: pointer; }
-.ct-indique-chave:disabled { cursor: default; opacity: .7; }
-.ct-indique-trilho { position: relative; width: 34px; height: 18px; border-radius: 9px; background: #c9d3da; }
-.ct-indique-chave[aria-checked="true"] .ct-indique-trilho { background: #1e7b45; }
-.ct-indique-bola { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
-.ct-indique-chave[aria-checked="true"] .ct-indique-bola { left: 18px; }
+/* Bloco da tela Contribuição desligado no Master (chaves ctb-*, 01/12): some para o usuário; o Master o vê com bj-recurso-off. */
+.ct-bloco-oculto { display: none !important; }
 
 /* Meu espaço (desenho de 14 e 15/11): corpo, caixa do pedido (N4), linha de liberação (N5) e painel do Master (N7). */
 .ct-espaco-corpo { padding: 16px clamp(12px, 3vw, 20px) 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -375,4 +368,3 @@
 .ct-pedido-liberar:hover, .ct-pedido-liberar:focus { background: var(--bj-master-escuro); }
 .ct-pedido-recusar, .ct-sug-atender { background: var(--bj-master-claro); color: var(--bj-master-texto); border: 1px solid var(--bj-master-borda); }
 .ct-pedido-recusar:hover, .ct-sug-atender:hover { background: var(--bj-master-claro); border-color: var(--bj-master-icone); color: var(--bj-master-icone); }
-.ct-indique-chave[aria-checked="true"] .ct-indique-trilho { background: var(--bj-master); }

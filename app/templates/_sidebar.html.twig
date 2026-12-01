@@ -328,15 +328,15 @@
                         </li>
                     {% endif %}
 
-                    {# Convidar Amigos (desenho 20 e bj-menu.js VS 30.11.26, pedido M7.1): o último item do ADMIN, e é a
-                       INDICAÇÃO do BlueJus (o amigo abre conta própria). Abre a janela "Indicar o BlueJus" que já existe
-                       ([data-ind-abrir], public/js/indicacao.js). Os convites da EQUIPE seguem em "Convites do
-                       escritório", no menu do usuário. #}
+                    {# Convidar Amigos (desenho 20 e bj-menu.js VS 30.11.26, pedidos M7.1 e M7.2): o último item do ADMIN,
+                       e é a INDICAÇÃO do BlueJus (o amigo abre conta própria). Leva à tela Convidar Amigos (desenho 19).
+                       A janela "Indicar o BlueJus" segue no menu do usuário; os convites da EQUIPE, em "Convites do
+                       escritório", também no menu do usuário. #}
                     {% if can_administer('admin.users.invite') and recurso_visivel('indique') %}
                         <li class="pje-menu-item {{ recurso_marca('indique') }}">
-                            <a href="#" data-ind-abrir data-menu-convidar-amigos
+                            <a href="{{ path('indicacao_convidar_amigos') }}" data-menu-convidar-amigos
                                data-busca-alias="indicar indique convite amigo"
-                               class="pje-menu-link">
+                               class="pje-menu-link {{ currentRoute == 'indicacao_convidar_amigos' ? 'active' : '' }}">
                                 <i class="bi bi-person-hearts pje-nav-icon"></i>
                                 <span>{{ 'moldura.menu_lateral.convidar_amigos'|trans }}</span>
                             </a>
