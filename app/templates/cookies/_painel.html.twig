@@ -1,0 +1,9 @@
+{#
+    Painel de cookies (M6.2, spec docs/specs/cookies-google-ads-m6-2.md §2). Faixa fixa no rodapé da janela,
+    montada pelo cookies.js a partir do catálogo `cookies.js`. Quem quer reabrir usa um elemento com
+    `data-bj-cookies` (o JS escuta o clique). Entra no base e nas páginas públicas que não usam o base.
+#}
+<link rel="stylesheet" href="{{ asset('css/cookies.css') }}">
+{{ catalogo_js('cookies.js') }}
+<script src="{{ asset('js/bj-traducao.js') }}" defer></script>
+<script src="{{ asset('js/cookies.js') }}" defer></script>

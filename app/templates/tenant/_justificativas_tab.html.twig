@@ -1,20 +1,31 @@
-<div class="bjp-painel mb-3">
-    <div class="bjp-painel-cabeca d-flex align-items-center justify-content-between">
-        <h3 class="bjp-painel-titulo mb-0"><i class="bi bi-calendar-x me-2"></i>{{ 'escritorio.justificativas_tab.titulo'|trans({nome: user.fullName}) }}</h3>
-        {# P43 a: `podeAnalisar` é a decisão do servidor (AnaliseDaPropriaJustificativa). Na própria, quem gere pelo
-           perfil e não é primário nem Master não abona, não recusa, não volta para análise nem lança para si. #}
-        {% if podeAnalisar %}
-        <button type="button" class="bjp-btn bjp-btn--secundario" data-bs-toggle="modal" data-bs-target="#modalAdminNovaJustificativa">
-            <i class="bi bi-plus-circle"></i>{{ 'escritorio.justificativas_tab.justificar'|trans }}
-        </button>
+{#
+    Aba "Justificativas" da edição do colaborador, na pele do desenho 20 (pedido M8.2, etapa 2): cabeçalho .st2
+    "JUSTIFICATIVAS DE FALTA" com o "Justificar falta" (.b.pq), tabela .tb DATA, MOTIVO e SITUAÇÃO (selo .et), vazio .vz
+    do desenho e rodapé .rod. Só a pele: nenhuma regra de análise muda; formulários, rotas, tokens e confirmações são
+    os de antes. Ficam do sistema (o desenho não mostra): o lote (várias datas numa justificativa), o tipo, o abono
+    parcial, o registro esquecido, o atestado, "Aprovar todos", Abonar, Recusar e "Voltar para análise" por dia, quem
+    analisou e o aviso da própria justificativa (P43 a). Eles moram na linha de baixo de cada lote, num <details> que
+    nasce aberto quando há dia pendente (como o acordeão de antes). A janela "Justificar falta" continua a do Bootstrap
+    nesta etapa.
+#}
+<section class="colab-card">
+    <div class="sc">
+        <div class="pt-cabeca">
+            <div class="st2">{{ 'escritorio.editar_usuario.ponto_just_secao'|trans }}</div>
+            {# P43 a: `podeAnalisar` é a decisão do servidor (AnaliseDaPropriaJustificativa). Na própria, quem gere pelo
+               perfil e não é primário nem Master não abona, não recusa, não volta para análise nem lança para si. #}
+            {% if podeAnalisar %}
+                <button type="button" class="b pq" data-bs-toggle="modal" data-bs-target="#modalAdminNovaJustificativa">
+                    <i class="bi bi-plus-circle"></i>{{ 'escritorio.editar_usuario.ponto_just_justificar'|trans }}
+                </button>
+            {% endif %}
+        </div>
+        {% if not podeAnalisar %}
+            <div class="m nota">{{ 'ponto_servidor.recusa.analise.propria'|trans }}</div>
         {% endif %}
-    </div>
-    {% if not podeAnalisar %}
-        <p class="small text-muted px-3 pt-2 mb-0">{{ 'ponto_servidor.recusa.analise.propria'|trans }}</p>
-    {% endif %}
-    <div class="bjp-painel-corpo p-0">
+
         {% if justificativas is empty %}
-            <p class="text-muted small p-3 mb-0">{{ 'escritorio.justificativas_tab.vazia'|trans }}</p>
+            <div class="vz"><i class="bi bi-calendar-x"></i>{{ 'escritorio.editar_usuario.ponto_just_vazio'|trans }}</div>
         {% else %}
             {# Agrupar por batchId. A chave leva o prefixo "lote_": um batchId só de dígitos que cabe num inteiro viraria
                chave numérica, e o merge do Twig a renumeraria (batches[batchKey] sumiria). O batchKey só vai para os ids
@@ -28,7 +39,14 @@
                 {% set batches = batches|merge({(batchKey): batches[batchKey]|merge([j])}) %}
             {% endfor %}
 
-            <div class="accordion" id="accordionJustificativas">
+            <table class="tb pt-just">
+                <thead>
+                    <tr>
+                        <th>{{ 'escritorio.editar_usuario.ponto_just_th_data'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_just_th_motivo'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_just_th_situacao'|trans }}</th>
+                    </tr>
+                </thead>
                 {% for batchKey, batch in batches %}
                     {% set primeiraJust = batch[0] %}
 
@@ -39,179 +57,172 @@
                     {% endfor %}
                     {% set hasAnyPendente = qtdPendente > 0 %}
 
-                    <div class="accordion-item">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button {{ not hasAnyPendente ? 'collapsed' : '' }}"
-                                    type="button"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#batch-{{ batchKey }}"
-                                    aria-expanded="{{ hasAnyPendente ? 'true' : 'false' }}">
-                                <div class="d-flex align-items-center gap-2 flex-wrap w-100 me-3">
-                                    <span>
-                                        {% for j in batch %}
-                                            <span class="bjp-etiqueta bjp-etiqueta--neutro me-1">{{ j.data|date('d/m/Y') }}</span>
-                                        {% endfor %}
-                                    </span>
-                                    {% if hasAnyPendente and qtdPendente < batch|length %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--info ms-auto"><i class="bi bi-hourglass-split me-1"></i>{{ 'escritorio.justificativas_tab.analise_parcial'|trans }}</span>
-                                    {% elseif primeiraJust.status == 'abonado' and primeiraJust.tipo == 'falta_nao_justificada' %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--critico ms-auto"><i class="bi bi-x-circle me-1"></i>{{ 'escritorio.justificativas_tab.nao_abonado'|trans }}</span>
-                                    {% elseif primeiraJust.status == 'abonado' %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--ok ms-auto"><i class="bi bi-check-circle me-1"></i>{{ 'escritorio.justificativas_tab.abonado'|trans }}</span>
-                                    {% elseif primeiraJust.status == 'pendente' %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--atencao ms-auto"><i class="bi bi-hourglass-split me-1"></i>{{ nome_da_situacao('situacao.pendente') }}</span>
-                                    {% else %}
-                                        <span class="bjp-etiqueta bjp-etiqueta--critico ms-auto"><i class="bi bi-x-circle me-1"></i>{{ nome_da_situacao('situacao.rejeitado') }}</span>
-                                    {% endif %}
-                                </div>
-                            </button>
-                        </h2>
-                        <div id="batch-{{ batchKey }}" class="accordion-collapse collapse {{ hasAnyPendente ? 'show' : '' }}"
-                             data-bs-parent="#accordionJustificativas">
-                            <div class="accordion-body">
-                                <dl class="row mb-3">
-                                    <dt class="col-sm-3">{{ 'escritorio.justificativas_tab.tipo'|trans }}</dt>
-                                    <dd class="col-sm-9">
-                                        {% if primeiraJust.labelTipo %}
-                                            <span class="bjp-etiqueta bjp-etiqueta--info">{{ primeiraJust.labelTipo }}</span>
-                                        {% else %}
-                                            <span class="text-muted">{{ 'escritorio.justificativas_tab.nao_informado'|trans }}</span>
-                                        {% endif %}
-                                        {% if primeiraJust.abonoParcial %}
-                                            <span class="bjp-etiqueta bjp-etiqueta--neutro ms-1">{{ 'escritorio.justificativas_tab.abono_parcial'|trans }}</span>
-                                            {% if primeiraJust.horaInicioAbono and primeiraJust.horaFimAbono %}
-                                                <span class="small text-muted ms-1">
-                                                    {{ 'escritorio.justificativas_tab.intervalo'|trans({inicio: primeiraJust.horaInicioAbono|date('H:i'), fim: primeiraJust.horaFimAbono|date('H:i')}) }}
-                                                    ({{ primeiraJust.minutosAbonados // 60 }}h{{ '%02d'|format(primeiraJust.minutosAbonados % 60) }}m)
-                                                </span>
-                                            {% endif %}
-                                        {% endif %}
-                                    </dd>
-
-                                    {% if primeiraJust.tipo == 'esquecimento_registro' and primeiraJust.tipoRegistroEsquecido %}
-                                        <dt class="col-sm-3">{{ 'escritorio.justificativas_tab.registro_esquecido'|trans }}</dt>
-                                        <dd class="col-sm-9">
-                                            <span class="bjp-etiqueta bjp-etiqueta--atencao">
-                                                {{ {'entrada': 'escritorio.justificativas_tab.batida_entrada'|trans, 'repouso': 'escritorio.justificativas_tab.batida_repouso'|trans, 'retorno': 'escritorio.justificativas_tab.batida_retorno'|trans, 'saida': 'escritorio.justificativas_tab.batida_saida'|trans}[primeiraJust.tipoRegistroEsquecido] ?? primeiraJust.tipoRegistroEsquecido }}
-                                            </span>
-                                            {% if primeiraJust.horaRegistroEsquecido %}
-                                                {{ 'escritorio.justificativas_tab.as_hora'|trans({hora: primeiraJust.horaRegistroEsquecido|date('H:i')}) }}
-                                            {% endif %}
-                                        </dd>
-                                    {% endif %}
-
-                                    {# Ponto E4: o motivo que o colaborador escreveu na janela da /ponto (as de antes e as do gestor não têm). #}
-                                    {% if primeiraJust.motivo is not empty %}
-                                        <dt class="col-sm-3">{{ 'escritorio.justificativas_tab.motivo'|trans }}</dt>
-                                        <dd class="col-sm-9" style="white-space: pre-line;">{{ primeiraJust.motivo }}</dd>
-                                    {% endif %}
-
-                                    <dt class="col-sm-3">{{ 'escritorio.justificativas_tab.atestado'|trans }}</dt>
-                                    <dd class="col-sm-9">
-                                        {% if primeiraJust.anexoPath %}
-                                            <a href="{{ path('app_tenant_user_justificativa_anexo', {tenantId: tenantId, id: user.id, justificativaId: primeiraJust.id}) }}"
-                                               target="_blank" class="bjp-btn bjp-btn--secundario">
-                                                <i class="bi bi-paperclip"></i>{{ 'escritorio.justificativas_tab.ver_atestado'|trans }}
-                                            </a>
-                                        {% else %}
-                                            <span class="text-muted">{{ 'escritorio.justificativas_tab.sem_atestado'|trans }}</span>
-                                        {% endif %}
-                                    </dd>
-                                </dl>
-
-                                {# Botão "Aprovar Todos" — só aparece quando há 2+ dias pendentes no lote #}
-                                {% if qtdPendente >= 2 and podeAnalisar %}
-                                    <form method="post"
-                                          action="{{ path('app_tenant_user_justificativa_aprovar_todos', {tenantId: tenantId, id: user.id, batchId: primeiraJust.batchId}) }}"
-                                          class="mb-3"
-                                          onsubmit="return confirm('{{ 'escritorio.justificativas_tab.aprovar_todos_confirmar'|trans({qtd: qtdPendente})|e('js') }}')">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('justificativa_aprovar_todos_' ~ primeiraJust.batchId) }}">
-                                        <button type="submit" class="bjp-btn bjp-btn--sucesso">
-                                            <i class="bi bi-check-all"></i>{{ 'escritorio.justificativas_tab.aprovar_todos'|trans({qtd: qtdPendente}) }}
-                                        </button>
-                                    </form>
+                    {# Um tbody por lote: a linha do desenho (data, motivo, situação) e, embaixo, o que é só do sistema. #}
+                    <tbody id="batch-{{ batchKey }}">
+                        <tr>
+                            <td>
+                                <span class="pt-datas">
+                                    {% for j in batch %}<b>{{ j.data|date('d/m/Y') }}</b>{% endfor %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if primeiraJust.labelTipo %}
+                                    {{ primeiraJust.labelTipo }}
+                                {% else %}
+                                    <span class="m">{{ 'escritorio.justificativas_tab.nao_informado'|trans }}</span>
                                 {% endif %}
-
-                                {# Cada dia do lote com seu estado individual #}
-                                {% for j in batch %}
-                                    <div class="border rounded p-3 mb-2 {{ j.status == 'pendente' ? 'bg-body-tertiary' : (j.status == 'abonado' ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10') }}">
-                                        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
-                                            <strong><i class="bi bi-calendar-day me-1"></i>{{ j.data|date('d/m/Y') }}</strong>
-                                            {% if j.status == 'pendente' %}
-                                                <span class="bjp-etiqueta bjp-etiqueta--atencao">{{ nome_da_situacao('situacao.pendente') }}</span>
-                                            {% elseif j.status == 'abonado' and j.tipo == 'falta_nao_justificada' %}
-                                                <span class="bjp-etiqueta bjp-etiqueta--critico">{{ 'escritorio.justificativas_tab.nao_abonado'|trans }}</span>
-                                            {% elseif j.status == 'abonado' %}
-                                                <span class="bjp-etiqueta bjp-etiqueta--ok">{{ 'escritorio.justificativas_tab.abonado'|trans }}</span>
+                                {% if primeiraJust.abonoParcial %}
+                                    <span class="et pt-et-neutro">{{ 'escritorio.justificativas_tab.abono_parcial'|trans }}</span>
+                                    {% if primeiraJust.horaInicioAbono and primeiraJust.horaFimAbono %}
+                                        <span class="m">
+                                            {{ 'escritorio.justificativas_tab.intervalo'|trans({inicio: primeiraJust.horaInicioAbono|date('H:i'), fim: primeiraJust.horaFimAbono|date('H:i')}) }}
+                                            ({{ primeiraJust.minutosAbonados // 60 }}h{{ '%02d'|format(primeiraJust.minutosAbonados % 60) }}m)
+                                        </span>
+                                    {% endif %}
+                                {% endif %}
+                                {% if primeiraJust.tipo == 'esquecimento_registro' and primeiraJust.tipoRegistroEsquecido %}
+                                    <div class="m">
+                                        <span>{{ 'escritorio.justificativas_tab.registro_esquecido'|trans }}:</span>
+                                        {{ {'entrada': 'escritorio.justificativas_tab.batida_entrada'|trans, 'repouso': 'escritorio.justificativas_tab.batida_repouso'|trans, 'retorno': 'escritorio.justificativas_tab.batida_retorno'|trans, 'saida': 'escritorio.justificativas_tab.batida_saida'|trans}[primeiraJust.tipoRegistroEsquecido] ?? primeiraJust.tipoRegistroEsquecido }}
+                                        {% if primeiraJust.horaRegistroEsquecido %}
+                                            {{ 'escritorio.justificativas_tab.as_hora'|trans({hora: primeiraJust.horaRegistroEsquecido|date('H:i')}) }}
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                {# Ponto E4: o motivo que o colaborador escreveu na janela da /ponto (as de antes e as do gestor não têm). #}
+                                {% if primeiraJust.motivo is not empty %}
+                                    <div class="m pt-motivo">{{ primeiraJust.motivo }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if hasAnyPendente and qtdPendente < batch|length %}
+                                    <span class="et pt-et-info"><i class="bi bi-hourglass-split"></i>{{ 'escritorio.justificativas_tab.analise_parcial'|trans }}</span>
+                                {% elseif primeiraJust.status == 'abonado' and primeiraJust.tipo == 'falta_nao_justificada' %}
+                                    <span class="et pt-et-erro"><i class="bi bi-x-circle"></i>{{ 'escritorio.justificativas_tab.nao_abonado'|trans }}</span>
+                                {% elseif primeiraJust.status == 'abonado' %}
+                                    <span class="et pt-et-ok"><i class="bi bi-check-circle"></i>{{ 'escritorio.justificativas_tab.abonado'|trans }}</span>
+                                {% elseif primeiraJust.status == 'pendente' %}
+                                    <span class="et pt-et-pend"><i class="bi bi-hourglass-split"></i>{{ nome_da_situacao('situacao.pendente') }}</span>
+                                {% else %}
+                                    <span class="et pt-et-erro"><i class="bi bi-x-circle"></i>{{ nome_da_situacao('situacao.rejeitado') }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr class="pt-just-det">
+                            <td colspan="3">
+                                <details class="pt-det"{{ hasAnyPendente ? ' open' : '' }}>
+                                    <summary>{{ 'escritorio.editar_usuario.ponto_just_detalhes'|trans }}</summary>
+                                    <div class="pt-det-corpo">
+                                        <div class="pt-acoes">
+                                            <b>{{ 'escritorio.justificativas_tab.atestado'|trans }}</b>
+                                            {% if primeiraJust.anexoPath %}
+                                                <a href="{{ path('app_tenant_user_justificativa_anexo', {tenantId: tenantId, id: user.id, justificativaId: primeiraJust.id}) }}"
+                                                   target="_blank" class="b pq">
+                                                    <i class="bi bi-paperclip"></i>{{ 'escritorio.justificativas_tab.ver_atestado'|trans }}
+                                                </a>
                                             {% else %}
-                                                <span class="bjp-etiqueta bjp-etiqueta--critico">{{ nome_da_situacao('situacao.rejeitado') }}</span>
+                                                <span class="m">{{ 'escritorio.justificativas_tab.sem_atestado'|trans }}</span>
                                             {% endif %}
                                         </div>
 
-                                        {% if j.status == 'pendente' %}
-                                            {% if podeAnalisar %}
-                                            <div class="d-flex gap-2 flex-wrap">
-                                                {# Abonar #}
-                                                <form method="post"
-                                                      action="{{ path('app_tenant_user_justificativa_aprovar', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}"
-                                                      class="d-flex gap-2 align-items-center">
-                                                    <input type="hidden" name="_token" value="{{ csrf_token('justificativa_aprovar_' ~ j.id) }}">
-                                                    <input type="text" name="observacaoAnalise" class="form-control form-control-sm"
-                                                           style="max-width: 220px" placeholder="{{ 'escritorio.justificativas_tab.obs_abono'|trans }}">
-                                                    <button type="submit" class="bjp-btn bjp-btn--sucesso"
-                                                            onclick="return confirm('{{ 'escritorio.justificativas_tab.abonar_confirmar'|trans({data: j.data|date('d/m/Y')})|e('js') }}')">
-                                                        <i class="bi bi-check-lg"></i>{{ 'escritorio.justificativas_tab.abonar'|trans }}
-                                                    </button>
-                                                </form>
-
-                                                {# Recusar: textos pelo ponto único do P40 (NomesDasSituacoesDaJustificativa). #}
-                                                <form method="post"
-                                                      action="{{ path('app_tenant_user_justificativa_rejeitar', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}"
-                                                      class="d-flex gap-2 align-items-center"
-                                                      data-sem-motivo="{{ nome_da_situacao('analise.sem_motivo') }}"
-                                                      data-confirmar="{{ nome_da_situacao('ficha.confirmar_recusa', j.data|date('d/m/Y')) }}"
-                                                      onsubmit="
-                                                          var obs = this.querySelector('[name=observacaoAnalise]').value.trim();
-                                                          if (!obs) { alert(this.dataset.semMotivo); return false; }
-                                                          return confirm(this.dataset.confirmar);
-                                                      ">
-                                                    <input type="hidden" name="_token" value="{{ csrf_token('justificativa_rejeitar_' ~ j.id) }}">
-                                                    <input type="text" name="observacaoAnalise" class="form-control form-control-sm"
-                                                           style="max-width: 220px" placeholder="{{ nome_da_situacao('ficha.motivo') }}" required>
-                                                    <button type="submit" class="bjp-btn bjp-btn--destrutivo">
-                                                        <i class="bi bi-x-lg"></i>{{ nome_da_situacao('ficha.recusar') }}
-                                                    </button>
-                                                </form>
-                                            </div>
-                                            {% endif %}
-                                        {% else %}
-                                            <div class="small text-muted mb-2">
-                                                {{ 'escritorio.justificativas_tab.analisado_por'|trans({nome: j.analisadoPor ? j.analisadoPor.fullName : 'escritorio.justificativas_tab.usuario_nao_informado'|trans}) }}
-                                                {% if j.dataAnalise %} {{ 'escritorio.justificativas_tab.em_data'|trans({data: j.dataAnalise|date('d/m/Y')}) }}{% endif %}
-                                                {% if j.observacaoAnalise %}: {{ j.observacaoAnalise }}{% endif %}
-                                            </div>
-                                            {# Reverter para pendente. Nomes das situações pelo ponto único do P40 (NomesDasSituacoesDaJustificativa). #}
-                                            {% if podeAnalisar %}
+                                        {# Botão "Aprovar Todos": só aparece quando há 2+ dias pendentes no lote #}
+                                        {% if qtdPendente >= 2 and podeAnalisar %}
                                             <form method="post"
-                                                  action="{{ path('app_tenant_user_justificativa_reverter', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}"
-                                                  onsubmit="return confirm('{{ nome_da_situacao('reverter.confirmar')|e('js') }}')">
-                                                <input type="hidden" name="_token" value="{{ csrf_token('justificativa_reverter_' ~ j.id) }}">
-                                                <button type="submit" class="bjp-btn bjp-btn--secundario">
-                                                    <i class="bi bi-arrow-counterclockwise"></i>{{ nome_da_situacao('reverter.botao') }}
+                                                  action="{{ path('app_tenant_user_justificativa_aprovar_todos', {tenantId: tenantId, id: user.id, batchId: primeiraJust.batchId}) }}"
+                                                  onsubmit="return confirm('{{ 'escritorio.justificativas_tab.aprovar_todos_confirmar'|trans({qtd: qtdPendente})|e('js') }}')">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('justificativa_aprovar_todos_' ~ primeiraJust.batchId) }}">
+                                                <button type="submit" class="b pq vd">
+                                                    <i class="bi bi-check-all"></i>{{ 'escritorio.justificativas_tab.aprovar_todos'|trans({qtd: qtdPendente}) }}
                                                 </button>
                                             </form>
-                                            {% endif %}
                                         {% endif %}
+
+                                        {# Cada dia do lote com seu estado individual #}
+                                        {% for j in batch %}
+                                            <div class="pt-dia">
+                                                <div class="pt-dia-cabeca">
+                                                    <b><i class="bi bi-calendar-day"></i> {{ j.data|date('d/m/Y') }}</b>
+                                                    {% if j.status == 'pendente' %}
+                                                        <span class="et pt-et-pend">{{ nome_da_situacao('situacao.pendente') }}</span>
+                                                    {% elseif j.status == 'abonado' and j.tipo == 'falta_nao_justificada' %}
+                                                        <span class="et pt-et-erro">{{ 'escritorio.justificativas_tab.nao_abonado'|trans }}</span>
+                                                    {% elseif j.status == 'abonado' %}
+                                                        <span class="et pt-et-ok">{{ 'escritorio.justificativas_tab.abonado'|trans }}</span>
+                                                    {% else %}
+                                                        <span class="et pt-et-erro">{{ nome_da_situacao('situacao.rejeitado') }}</span>
+                                                    {% endif %}
+                                                </div>
+
+                                                {% if j.status == 'pendente' %}
+                                                    {% if podeAnalisar %}
+                                                    <div class="pt-acoes">
+                                                        {# Abonar #}
+                                                        <form method="post"
+                                                              action="{{ path('app_tenant_user_justificativa_aprovar', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token('justificativa_aprovar_' ~ j.id) }}">
+                                                            <input type="text" name="observacaoAnalise" class="in pt-in-pq"
+                                                                   placeholder="{{ 'escritorio.justificativas_tab.obs_abono'|trans }}">
+                                                            <button type="submit" class="b pq vd"
+                                                                    onclick="return confirm('{{ 'escritorio.justificativas_tab.abonar_confirmar'|trans({data: j.data|date('d/m/Y')})|e('js') }}')">
+                                                                <i class="bi bi-check-lg"></i>{{ 'escritorio.justificativas_tab.abonar'|trans }}
+                                                            </button>
+                                                        </form>
+
+                                                        {# Recusar: textos pelo ponto único do P40 (NomesDasSituacoesDaJustificativa). #}
+                                                        <form method="post"
+                                                              action="{{ path('app_tenant_user_justificativa_rejeitar', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}"
+                                                              data-sem-motivo="{{ nome_da_situacao('analise.sem_motivo') }}"
+                                                              data-confirmar="{{ nome_da_situacao('ficha.confirmar_recusa', j.data|date('d/m/Y')) }}"
+                                                              onsubmit="
+                                                                  var obs = this.querySelector('[name=observacaoAnalise]').value.trim();
+                                                                  if (!obs) { alert(this.dataset.semMotivo); return false; }
+                                                                  return confirm(this.dataset.confirmar);
+                                                              ">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token('justificativa_rejeitar_' ~ j.id) }}">
+                                                            <input type="text" name="observacaoAnalise" class="in pt-in-pq"
+                                                                   placeholder="{{ nome_da_situacao('ficha.motivo') }}" required>
+                                                            <button type="submit" class="b pq pg">
+                                                                <i class="bi bi-x-lg"></i>{{ nome_da_situacao('ficha.recusar') }}
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <div class="m nota">
+                                                        {{ 'escritorio.justificativas_tab.analisado_por'|trans({nome: j.analisadoPor ? j.analisadoPor.fullName : 'escritorio.justificativas_tab.usuario_nao_informado'|trans}) }}
+                                                        {% if j.dataAnalise %} {{ 'escritorio.justificativas_tab.em_data'|trans({data: j.dataAnalise|date('d/m/Y')}) }}{% endif %}
+                                                        {% if j.observacaoAnalise %}: {{ j.observacaoAnalise }}{% endif %}
+                                                    </div>
+                                                    {# Reverter para pendente. Nomes das situações pelo ponto único do P40 (NomesDasSituacoesDaJustificativa). #}
+                                                    {% if podeAnalisar %}
+                                                    <div class="pt-acoes">
+                                                        <form method="post"
+                                                              action="{{ path('app_tenant_user_justificativa_reverter', {tenantId: tenantId, id: user.id, justificativaId: j.id}) }}"
+                                                              onsubmit="return confirm('{{ nome_da_situacao('reverter.confirmar')|e('js') }}')">
+                                                            <input type="hidden" name="_token" value="{{ csrf_token('justificativa_reverter_' ~ j.id) }}">
+                                                            <button type="submit" class="b pq">
+                                                                <i class="bi bi-arrow-counterclockwise"></i>{{ nome_da_situacao('reverter.botao') }}
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
                                     </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    </tbody>
                 {% endfor %}
-            </div>
+            </table>
         {% endif %}
     </div>
-</div>
+    <div class="rod">
+        <span class="rod-vao"></span>
+        <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+    </div>
+</section>
 
 <div class="modal fade" id="modalAdminNovaJustificativa" tabindex="-1" aria-labelledby="modalAdminNovaJustificativaLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">

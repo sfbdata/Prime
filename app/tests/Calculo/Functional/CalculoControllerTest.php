@@ -162,7 +162,8 @@ final class CalculoControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('calculo.tela.', $html, 'Chave de tradução sem texto');
         self::assertStringNotContainsString('calculo.pagina.', $html);
         self::assertDoesNotMatchRegularExpression('/[—–]/u', $html);
-        self::assertSame(1, $crawler->filter('a[href="/calculo"]')->count(), 'Link no menu lateral');
+        // Só o menu lateral: a barra do topo também pode trazer o atalho do Cálculo (desligado, [hidden]; M12.1).
+        self::assertSame(1, $crawler->filter('a.pje-menu-link[href="/calculo"]')->count(), 'Link no menu lateral');
     }
 
     public function testMenuLateralNaoMostraCalculoSemPermissao(): void

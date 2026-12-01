@@ -261,7 +261,7 @@ final class AceiteDaFolhaTelaTest extends JusPrimeWebTestCase
         $ficha = $this->client->request('GET', sprintf('/tenant/%d/user/%d/edit-role?competencia=2026-10', $this->escritorio->getId(), $this->maria->getId()));
 
         self::assertResponseIsSuccessful();
-        $barra = '#tab-ponto > section.pe-folha[data-screen-label="Folha de Ponto"] > div.pe-folha-barra';
+        $barra = '#tab-ponto > section.colab-card > div.sc > section.pe-folha[data-screen-label="Folha de Ponto"] > div.pe-folha-barra';
         self::assertSame('Assinada em 09/11/2026', trim($ficha->filter($barra . ' > span.pe-folha-aceite')->text()));
         self::assertSame(['Baixar PDF'], $ficha->filter($barra . ' > button.pe-folha-btn')->each(static fn (Crawler $no): string => trim($no->text())));
         $this->assertSemAssinar($ficha);

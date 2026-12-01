@@ -267,9 +267,10 @@ final class JanelasDoPontoTelaTest extends JusPrimeWebTestCase
         $ficha = $this->client->request('GET', sprintf('/tenant/%d/user/%d/edit-role?tab=justificativas&competencia=%s', $this->escritorio->getId(), $this->eu->getId(), $dia->format('Y-m')));
         self::assertResponseIsSuccessful();
 
-        $motivo = $ficha->filter('dl > dt')->reduce(static fn (Crawler $dt): bool => trim($dt->text()) === 'Motivo');
+        // Desenho 20 (M8.2): o motivo fica na coluna MOTIVO da linha do lote, abaixo do tipo.
+        $motivo = $ficha->filter('#tab-justificativas tbody[id^="batch-"] .pt-motivo');
         self::assertCount(1, $motivo);
-        self::assertSame('Levei meu filho ao médico.', trim($motivo->nextAll()->first()->text()));
+        self::assertSame('Levei meu filho ao médico.', trim($motivo->text()));
     }
 
     /**

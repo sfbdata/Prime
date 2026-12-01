@@ -24,6 +24,8 @@ final class ScriptsDeCdnComIntegridadeArquiteturaTest extends TestCase
     /** arquivo => quantos `<script src` externos sem integrity ele tinha em 05/11/2026 */
     private const TOLERADOS = [
         'cobranca/objeto/show.html.twig' => 1,
+        // gtag.js do Google Ads (M6.2): o Google serve o arquivo mudando sem aviso, não há hash fixo possível.
+        'cookies/_google_ads.html.twig' => 1,
         'kanban/board.html.twig' => 2,
         'layout_peticionar.html.twig' => 3,
         'pasta/show.html.twig' => 1,

@@ -1,180 +1,157 @@
-<div class="bjp-painel mb-3">
-    <div class="bjp-painel-cabeca d-flex justify-content-between align-items-center">
-        <h3 class="bjp-painel-titulo mb-0"><i class="bi bi-clock me-2"></i>{{ 'escritorio.jornada_colab.titulo'|trans }}</h3>
-        {# Aparece também quando só há versão agendada (o JS confere o histórico ao carregar). #}
-        <button type="button" class="bjp-btn bjp-btn--destrutivo{{ userHasCustomEscala ? '' : ' d-none' }}" id="btnLimparEscala">
-            <i class="bi bi-arrow-counterclockwise"></i>{{ 'escritorio.jornada_colab.limpar'|trans }}
-        </button>
-    </div>
-    <div class="bjp-painel-corpo">
-
-        {# Chave "Registra ponto eletrônico" da pessoa NESTE escritório (spec seguranca-b-jornada §3.4) #}
-        <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="registraPontoChave"{{ registraPonto ? ' checked' }}
+{#
+    Aba "Jornada Personalizada" da edição do colaborador, na pele do desenho 20 (pedido M8.2, etapa 2): chave .sw
+    "Registra ponto eletrônico", caixa .info da jornada do escritório, seção DIAS E HORÁRIOS com os dias .dias e os
+    horários em .g2, total na caixa cinza e rodapé .rod. Só a pele: nenhuma regra muda e o JS grava o mesmo de antes.
+    Ficam do sistema (o desenho não mostra): versões com "Vale a partir de", vários blocos, alertas de ponto, histórico
+    das versões, aviso de jornada legada e "Limpar jornada personalizada".
+    Com `somenteLeitura` (o "Ver" do desligado, M8.2 etapa 3, D4): a jornada foi apagada na saída, então a aba chega
+    vazia e desabilitada, sem o carregamento por JS (a rota da jornada só atende vínculo ativo) e sem Limpar nem Salvar.
+#}
+<section class="colab-card">
+    {% if somenteLeitura %}<fieldset class="colab-ler" disabled>{% endif %}
+    <div class="sc">
+        {# Chave "Registra ponto eletrônico" da pessoa NESTE escritório (spec seguranca-b-jornada §3.4): a chave .sw do
+           desenho é o próprio checkbox, escondido atrás do trilho; grava na hora, pelo JS abaixo. #}
+        <label class="sw">
+            <input type="checkbox" class="sw-caixa" role="switch" id="registraPontoChave"{{ registraPonto and not somenteLeitura ? ' checked' }}
                    data-url="{{ path('app_jornada_colaborador_registra_ponto', {tenantId: tenantId, id: user.id}) }}"
                    data-falha="{{ 'escritorio.editar_usuario.ponto_eletronico.falha'|trans }}">
-            <label class="form-check-label fw-semibold" for="registraPontoChave">{{ 'escritorio.editar_usuario.ponto_eletronico.rotulo'|trans }}</label>
-            <div class="form-text">{{ 'escritorio.editar_usuario.ponto_eletronico.ajuda'|trans }}</div>
-        </div>
-        <div id="registraPontoErro" class="alert alert-danger d-none" style="white-space: pre-line"></div>
+            <span class="t"><i></i></span>
+            <span><b>{{ 'escritorio.editar_usuario.ponto_eletronico.rotulo'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.editar_usuario.ponto_eletronico.ajuda'|trans }}</span></span>
+        </label>
+        <div id="registraPontoErro" class="pt-erro d-none"></div>
 
         {# Aviso de jornada legada #}
-        <div id="escalaAvisoLegado" class="alert alert-warning d-none">
-            <i class="bi bi-exclamation-triangle me-2"></i>
-            {{ 'escritorio.jornada_colab.legado'|trans }}
+        <div id="escalaAvisoLegado" class="info d-none">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span>{{ 'escritorio.jornada_colab.legado'|trans }}</span>
         </div>
 
-        {# Resumo somente leitura da jornada do escritório #}
-        <div id="escalaResumoTenant" class="alert alert-info mb-3 d-none">
-            <strong><i class="bi bi-building me-1"></i>{{ 'escritorio.jornada_colab.jornada_escritorio'|trans }}</strong>
-            <span id="escalaResumoCargaTenant"></span>
-            <div id="escalaResumoBlocosTenant" class="mt-1 small text-muted"></div>
+        {# Jornada do escritório, só leitura (a caixa .info do desenho); o JS preenche a carga e os blocos. #}
+        <div id="escalaResumoTenant" class="info d-none">
+            <i class="bi bi-building"></i>
+            <div class="pt-info-texto">
+                <b>{{ 'escritorio.jornada_colab.jornada_escritorio'|trans }}<span id="escalaResumoCargaTenant"></span></b>
+                <div id="escalaResumoBlocosTenant"></div>
+                <span>{{ 'escritorio.editar_usuario.ponto_jornada_so_pessoa'|trans }}</span>
+            </div>
         </div>
 
-        <div id="escalaLoadingMsg" class="text-center py-4">
-            <div class="spinner-border text-warning" role="status"></div>
-            <p class="mt-2 text-muted">{{ 'escritorio.jornada_colab.carregando'|trans }}</p>
+        <div id="escalaLoadingMsg" class="m pt-carregando{{ somenteLeitura ? ' d-none' }}">
+            <i class="bi bi-hourglass-split"></i>
+            <span>{{ 'escritorio.jornada_colab.carregando'|trans }}</span>
         </div>
 
-        <div id="escalaFormContainer" class="d-none">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="mb-0" id="escalaModoTitulo">{{ 'escritorio.jornada_colab.nova_versao'|trans }}</h6>
-                <button type="button" class="bjp-btn bjp-btn--discreto d-none" id="btnCancelarEdicaoEscala">{{ 'escritorio.jornada_colab.cancelar_edicao'|trans }}</button>
+        <div id="escalaFormContainer" class="pt-form{{ somenteLeitura ? '' : ' d-none' }}">
+            <div class="pt-cabeca">
+                <div class="st2 pt-maiusc" id="escalaModoTitulo">{{ 'escritorio.jornada_colab.nova_versao'|trans }}</div>
+                <button type="button" class="b pq d-none" id="btnCancelarEdicaoEscala">{{ 'escritorio.jornada_colab.cancelar_edicao'|trans }}</button>
             </div>
 
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold" for="escalaValeAPartirDe">{{ 'escritorio.jornada_colab.vale_a_partir'|trans }}</label>
-                    <input type="date" id="escalaValeAPartirDe" class="form-control">
-                    <div class="form-text">{{ 'escritorio.jornada_colab.vale_a_partir_ajuda'|trans }}</div>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">{{ 'escritorio.jornada_colab.carga_semanal'|trans }}</label>
-                    <input type="text" id="escalaCargaSemanal" class="form-control" placeholder="40:00" maxlength="5">
-                    <div class="form-text">{{ 'escritorio.jornada_colab.carga_ajuda'|trans }}</div>
-                </div>
-                <div class="col-md-4 d-flex align-items-center">
-                    <div class="form-check mt-4">
-                        <input class="form-check-input" type="checkbox" id="escalaAlertaHabilitado">
-                        <label class="form-check-label" for="escalaAlertaHabilitado">
-                            {{ 'escritorio.jornada_colab.alertas'|trans }}
-                        </label>
-                        <div class="form-text">{{ 'escritorio.jornada_colab.alertas_ajuda'|trans }}</div>
-                    </div>
-                </div>
+            <div class="g2">
+                <label class="f">{{ 'escritorio.jornada_colab.vale_a_partir'|trans }}
+                    <input type="date" id="escalaValeAPartirDe" class="in">
+                    <small>{{ 'escritorio.jornada_colab.vale_a_partir_ajuda'|trans }}</small>
+                </label>
+                <label class="f">{{ 'escritorio.jornada_colab.carga_semanal'|trans }}
+                    <input type="text" id="escalaCargaSemanal" class="in" placeholder="40:00" maxlength="5">
+                    <small>{{ 'escritorio.jornada_colab.carga_ajuda'|trans }}</small>
+                </label>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="mb-0">{{ 'escritorio.jornada_colab.blocos'|trans }}</h6>
-                <button type="button" class="bjp-btn bjp-btn--secundario" id="btnAdicionarBlocoEscala">
+            <label class="sw">
+                <input type="checkbox" class="sw-caixa" role="switch" id="escalaAlertaHabilitado">
+                <span class="t"><i></i></span>
+                <span><b>{{ 'escritorio.jornada_colab.alertas'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.jornada_colab.alertas_ajuda'|trans }}</span></span>
+            </label>
+
+            <div class="pt-cabeca">
+                <div class="st2">{{ 'escritorio.editar_usuario.ponto_dias_horarios'|trans }}</div>
+                <button type="button" class="b pq" id="btnAdicionarBlocoEscala">
                     <i class="bi bi-plus-lg"></i>{{ 'escritorio.jornada_colab.adicionar_bloco'|trans }}
                 </button>
             </div>
 
-            <div id="escalaBlocos"></div>
+            <div id="escalaBlocos" class="pt-blocos"></div>
 
-            <div class="mt-3 p-3 rounded border bg-body-tertiary d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">{{ 'escritorio.jornada_colab.total'|trans }}</span>
-                <span id="escalaTotalAcumulado" class="fw-bold fs-5">00:00 / 00:00</span>
+            <div class="info pt-info-cinza">
+                <i class="bi bi-calculator"></i>
+                <span class="pt-info-texto">{{ 'escritorio.editar_usuario.ponto_total_antes'|trans }} <b id="escalaTotalAcumulado" class="pt-total--erro">0:00</b> {{ 'escritorio.editar_usuario.ponto_total_de'|trans }} <b id="escalaTotalMeta">0:00</b> {{ 'escritorio.editar_usuario.ponto_total_depois'|trans }}</span>
             </div>
 
-            <div id="escalaErro" class="alert alert-danger mt-3 d-none" style="white-space: pre-line"></div>
+            <div id="escalaErro" class="pt-erro d-none"></div>
 
             {# Versões da jornada, da mais nova para a mais antiga (spec ponto-jornada-vigencia §5.2 e §10.2) #}
-            <div id="escalaHistorico" class="mt-4 d-none">
-                <h6 class="mb-2">{{ 'escritorio.jornada_colab.historico'|trans }}</h6>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>{{ 'escritorio.jornada_colab.col_periodo'|trans }}</th>
-                                <th>{{ 'escritorio.jornada_colab.col_carga'|trans }}</th>
-                                <th>{{ 'escritorio.jornada_colab.col_blocos'|trans }}</th>
-                                <th class="text-end">{{ 'escritorio.jornada_colab.col_acoes'|trans }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="escalaHistoricoLinhas"></tbody>
-                    </table>
-                </div>
+            <div id="escalaHistorico" class="pt-form d-none">
+                <div class="st2">{{ 'escritorio.editar_usuario.ponto_historico'|trans }}</div>
+                <table class="tb">
+                    <thead>
+                        <tr>
+                            <th>{{ 'escritorio.editar_usuario.ponto_th_periodo'|trans }}</th>
+                            <th>{{ 'escritorio.editar_usuario.ponto_th_carga'|trans }}</th>
+                            <th>{{ 'escritorio.editar_usuario.ponto_th_blocos'|trans }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="escalaHistoricoLinhas"></tbody>
+                </table>
             </div>
         </div>
-
     </div>
-    <div class="bjp-painel-pe d-flex justify-content-end gap-2">
-        <button type="button" class="bjp-btn bjp-btn--secundario" id="btnSalvarEscala" disabled>
-            <i class="bi bi-save"></i>{{ 'escritorio.jornada_colab.salvar'|trans }}
+    {% if somenteLeitura %}</fieldset>{% endif %}
+    <div class="rod">
+        {% if not somenteLeitura %}
+        {# Aparece também quando só há versão agendada (o JS confere o histórico ao carregar). #}
+        <button type="button" class="b pg{{ userHasCustomEscala ? '' : ' d-none' }}" id="btnLimparEscala">
+            <i class="bi bi-arrow-counterclockwise"></i>{{ 'escritorio.jornada_colab.limpar'|trans }}
         </button>
+        {% endif %}
+        <span class="rod-vao"></span>
+        <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+        {% if not somenteLeitura %}
+        <button type="button" class="b p" id="btnSalvarEscala" disabled>
+            <i class="bi bi-check-lg"></i>{{ 'escritorio.editar_usuario.salvar'|trans }}
+        </button>
+        {% endif %}
     </div>
-</div>
+</section>
 
-{# Template JS para um bloco de jornada do colaborador #}
+{# Template JS para um bloco de jornada do colaborador. Os dias são os botões .dias do desenho: o valor de cada um
+   (1 = segunda ... 7 = domingo) é o mesmo das caixas de antes, e o aria-pressed diz se está marcado. #}
 <template id="tmplBlocoEscala">
-    <div class="bjp-painel bloco-escala mb-3" data-bloco-idx="">
-        <div class="bjp-painel-corpo pb-2">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <span class="fw-semibold text-muted small">{{ 'escritorio.jornada_colab.bloco'|trans }} <span class="bloco-num"></span></span>
-                <button type="button" class="bjp-ico bjp-btn--destrutivo btn-remover-bloco-escala">
-                    <i class="bi bi-trash"></i>
-                </button>
-            </div>
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">{{ 'escritorio.jornada_colab.dias_semana'|trans }}</label>
-                <div class="d-flex flex-wrap gap-2 bloco-dias">
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="1">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_seg'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="2">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_ter'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="3">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_qua'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="4">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_qui'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="5">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_sex'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="6">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_sab'|trans }}</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input dia-check-escala" type="checkbox" value="7">
-                        <label class="form-check-label small">{{ 'escritorio.jornada_colab.dia_dom'|trans }}</label>
-                    </div>
-                </div>
-            </div>
-            <div class="row g-2">
-                <div class="col-6 col-md-3">
-                    <label class="form-label small">{{ 'escritorio.jornada_colab.entrada'|trans }}</label>
-                    <input type="time" class="form-control form-control-sm bloco-entrada" required>
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="form-label small">{{ 'escritorio.jornada_colab.repouso'|trans }}</label>
-                    <input type="time" class="form-control form-control-sm bloco-repouso">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="form-label small">{{ 'escritorio.jornada_colab.retorno'|trans }}</label>
-                    <input type="time" class="form-control form-control-sm bloco-retorno">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label class="form-label small">{{ 'escritorio.jornada_colab.saida'|trans }}</label>
-                    <input type="time" class="form-control form-control-sm bloco-saida" required>
-                </div>
-            </div>
-            <div class="mt-2 text-end text-muted small">
-                {{ 'escritorio.jornada_colab.carga_bloco'|trans }} <span class="bloco-carga-display fw-semibold">0:00</span>{{ 'escritorio.jornada_colab.por_dia'|trans }}
-            </div>
+    <div class="pt-bloco bloco-escala" data-bloco-idx="">
+        <div class="pt-bloco-cabeca">
+            <b>{{ 'escritorio.jornada_colab.bloco'|trans }} <span class="bloco-num"></span></b>
+            <button type="button" class="b pq pg btn-remover-bloco-escala" aria-label="{{ 'escritorio.editar_usuario.ponto_remover_bloco'|trans }}" title="{{ 'escritorio.editar_usuario.ponto_remover_bloco'|trans }}">
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+        <div class="dias bloco-dias" role="group" aria-label="{{ 'escritorio.jornada_colab.dias_semana'|trans }}">
+            {% for valor, chave in {1: 'dia_seg', 2: 'dia_ter', 3: 'dia_qua', 4: 'dia_qui', 5: 'dia_sex', 6: 'dia_sab', 7: 'dia_dom'} %}
+                <button type="button" class="dia-check-escala" value="{{ valor }}" aria-pressed="false">{{ ('escritorio.jornada_colab.' ~ chave)|trans }}</button>
+            {% endfor %}
+        </div>
+        <div class="g2">
+            <label class="f">{{ 'escritorio.jornada_colab.entrada'|trans }}
+                <input type="time" class="in bloco-entrada" required>
+            </label>
+            <label class="f">{{ 'escritorio.jornada_colab.repouso'|trans }}
+                <input type="time" class="in bloco-repouso">
+            </label>
+            <label class="f">{{ 'escritorio.jornada_colab.retorno'|trans }}
+                <input type="time" class="in bloco-retorno">
+            </label>
+            <label class="f">{{ 'escritorio.jornada_colab.saida'|trans }}
+                <input type="time" class="in bloco-saida" required>
+            </label>
+        </div>
+        <div class="m nota">
+            {{ 'escritorio.jornada_colab.carga_bloco'|trans }} <b class="bloco-carga-display">0:00</b>{{ 'escritorio.jornada_colab.por_dia'|trans }}
         </div>
     </div>
 </template>
 
+{% if not somenteLeitura %}
 {{ catalogo_js('escritorio.jornada_colab.js') }}
 {# O texto é lido depois do fetch, que pode voltar antes do bj-traducao.js do fim do base: ele vem aqui também (ignora a segunda carga). #}
 <script src="{{ asset('js/bj-traducao.js') }}"></script>
@@ -207,11 +184,14 @@
         return Math.max(0, total);
     }
 
+    // Dia marcado = botão .dias com aria-pressed="true" (o value é o mesmo das caixas de antes).
+    const DIA_MARCADO = '.dia-check-escala[aria-pressed="true"]';
+
     function getDiasMarcadosEscala() {
         const diasPorBloco = {};
         document.querySelectorAll('#escalaBlocos .bloco-escala').forEach((el, idx) => {
             diasPorBloco[idx] = [];
-            el.querySelectorAll('.dia-check-escala:checked').forEach(cb => {
+            el.querySelectorAll(DIA_MARCADO).forEach(cb => {
                 diasPorBloco[idx].push(parseInt(cb.value, 10));
             });
         });
@@ -239,15 +219,16 @@
 
         document.querySelectorAll('#escalaBlocos .bloco-escala').forEach(el => {
             const minBloco = calcularMinutosBloco(el);
-            el.querySelector('.bloco-carga-display').textContent = toHHMM(minBloco) + '/dia';
-            const diasMarcados = el.querySelectorAll('.dia-check-escala:checked').length;
+            el.querySelector('.bloco-carga-display').textContent = toHHMM(minBloco); // o "/dia" vem do template (por_dia)
+            const diasMarcados = el.querySelectorAll(DIA_MARCADO).length;
             totalAcumulado += minBloco * diasMarcados;
         });
 
         const acEl = document.getElementById('escalaTotalAcumulado');
-        acEl.textContent = toHHMM(totalAcumulado) + ' / ' + (document.getElementById('escalaCargaSemanal').value || '0:00');
+        acEl.textContent = toHHMM(totalAcumulado);
+        document.getElementById('escalaTotalMeta').textContent = document.getElementById('escalaCargaSemanal').value || '0:00';
         const igual = cargaMeta > 0 && totalAcumulado === cargaMeta;
-        acEl.className = 'fw-bold fs-5 ' + (igual ? 'text-primary' : 'text-danger');
+        acEl.className = igual ? 'pt-total--ok' : 'pt-total--erro';
         document.getElementById('btnSalvarEscala').disabled = !igual;
     }
 
@@ -271,7 +252,7 @@
             if (dados.diasSemana) {
                 dados.diasSemana.forEach(d => {
                     const cb = el.querySelector(`.dia-check-escala[value="${d}"]`);
-                    if (cb) cb.checked = true;
+                    if (cb) cb.setAttribute('aria-pressed', 'true');
                 });
             }
         }
@@ -287,7 +268,11 @@
             inp.addEventListener('change', () => { atualizarCheckboxesDisabledEscala(); atualizarAcumuladorEscala(); });
         });
         el.querySelectorAll('.dia-check-escala').forEach(cb => {
-            cb.addEventListener('change', () => { atualizarCheckboxesDisabledEscala(); atualizarAcumuladorEscala(); });
+            cb.addEventListener('click', () => {
+                cb.setAttribute('aria-pressed', cb.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+                atualizarCheckboxesDisabledEscala();
+                atualizarAcumuladorEscala();
+            });
         });
 
         return el;
@@ -376,7 +361,7 @@
     function botaoDoHistorico(texto, classes, icone, aoClicar) {
         const botao = document.createElement('button');
         botao.type = 'button';
-        botao.className = 'bjp-btn ' + classes;
+        botao.className = 'b pq' + classes;
         const i = document.createElement('i');
         i.className = 'bi ' + icone;
         botao.append(i, texto);
@@ -414,7 +399,7 @@
                 : BJ_T.t('escritorio.jornada_colab.js.jornada_do_escritorio');
 
             const blocos = document.createElement('td');
-            blocos.className = 'small text-muted';
+            blocos.className = 'm';
             resumoDosBlocos(versao.blocos).forEach(texto => {
                 const linha = document.createElement('div');
                 linha.textContent = texto;
@@ -422,10 +407,10 @@
             });
 
             const acoes = document.createElement('td');
-            acoes.className = 'text-end text-nowrap';
-            acoes.appendChild(botaoDoHistorico(BJ_T.t('escritorio.jornada_colab.js.editar'), 'bjp-btn--secundario', 'bi-pencil', () => editarVersao(versao)));
+            acoes.className = 'tb-acao';
+            acoes.appendChild(botaoDoHistorico(BJ_T.t('escritorio.jornada_colab.js.editar'), '', 'bi-pencil', () => editarVersao(versao)));
             if (versoes.length > 1) {
-                acoes.appendChild(botaoDoHistorico(BJ_T.t('escritorio.jornada_colab.js.excluir'), 'bjp-btn--destrutivo ms-1', 'bi-trash', ev => excluirVersao(versao, ev.currentTarget)));
+                acoes.appendChild(botaoDoHistorico(BJ_T.t('escritorio.jornada_colab.js.excluir'), ' pg', 'bi-trash3', ev => excluirVersao(versao, ev.currentTarget)));
             }
 
             const tr = document.createElement('tr');
@@ -484,8 +469,8 @@
             atualizarAcumuladorEscala();
         } catch (err) {
             document.getElementById('escalaLoadingMsg').innerHTML =
-                '<p class="text-danger"></p>';
-            document.querySelector('#escalaLoadingMsg p').textContent = BJ_T.t('escritorio.jornada_colab.js.erro_carregar');
+                '<span class="pt-neg"></span>';
+            document.querySelector('#escalaLoadingMsg span').textContent = BJ_T.t('escritorio.jornada_colab.js.erro_carregar');
         }
     }
 
@@ -516,7 +501,7 @@
         const blocos = [];
         document.querySelectorAll('#escalaBlocos .bloco-escala').forEach(el => {
             const dias = [];
-            el.querySelectorAll('.dia-check-escala:checked').forEach(cb => dias.push(parseInt(cb.value, 10)));
+            el.querySelectorAll(DIA_MARCADO).forEach(cb => dias.push(parseInt(cb.value, 10)));
             blocos.push({
                 diasSemana:   dias,
                 entrada:      el.querySelector('.bloco-entrada').value,
@@ -527,8 +512,10 @@
             });
         });
 
+        // O rótulo do Salvar volta como veio do Twig (ícone e texto do rodapé .rod do desenho).
+        const rotuloSalvar = this.innerHTML;
         this.disabled = true;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + BJ_T.t('escritorio.jornada_colab.js.salvando');
+        this.innerHTML = '<i class="bi bi-hourglass-split"></i>' + BJ_T.t('escritorio.jornada_colab.js.salvando');
 
         try {
             const resp = await fetch(escalaUrl, {
@@ -553,7 +540,7 @@
             erroEl.classList.remove('d-none');
         } finally {
             this.disabled = false;
-            this.innerHTML = '<i class="bi bi-save me-1"></i>' + BJ_T.t('escritorio.jornada_colab.js.salvar');
+            this.innerHTML = rotuloSalvar;
             atualizarAcumuladorEscala();
         }
     });
@@ -634,3 +621,4 @@
     }
 })();
 </script>
+{% endif %}

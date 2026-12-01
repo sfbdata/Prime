@@ -75,25 +75,29 @@
     </div>
 {% endmacro %}
 
-<div class="bjp-painel mb-3">
-    <div class="bjp-painel-cabeca d-flex align-items-center justify-content-between">
-        <h3 class="bjp-painel-titulo mb-0"><i class="bi bi-cash-coin me-2"></i>{{ 'escritorio.horas_pagas.titulo'|trans({nome: user.fullName}) }}</h3>
-        <button type="button" class="bjp-btn bjp-btn--sucesso" data-bs-toggle="modal" data-bs-target="#modalLancarHorasPagas">
-            <i class="bi bi-plus-circle"></i>{{ 'escritorio.horas_pagas.botao'|trans }}
-        </button>
-    </div>
-    <div class="bjp-painel-corpo p-0">
+{# Pele do desenho 20 (pedido M8.2, etapa 2): cabeçalho .st2 "HORAS PAGAS" com o "Lançar horas pagas" (.b.pq.vd),
+   tabela .tb, vazio .vz, a nota do desenho e o rodapé .rod. Ficam do sistema (o desenho não mostra): a competência,
+   o sinal +/-, quem lançou, quando, editar e excluir. As janelas de lançar e editar continuam as do Bootstrap nesta
+   etapa. A cor do valor é a do saldo do desenho (.pt-pos verde, .pt-neg vermelho). #}
+<section class="colab-card">
+    <div class="sc">
+        <div class="pt-cabeca">
+            <div class="st2">{{ 'escritorio.editar_usuario.ponto_hp_secao'|trans }}</div>
+            <button type="button" class="b pq vd" data-bs-toggle="modal" data-bs-target="#modalLancarHorasPagas">
+                <i class="bi bi-plus-circle"></i>{{ 'escritorio.editar_usuario.ponto_hp_lancar'|trans }}
+            </button>
+        </div>
         {% if lancamentosHorasPagas is empty %}
-            <p class="text-muted small p-3 mb-0">{{ 'escritorio.horas_pagas.vazio'|trans }}</p>
+            <div class="vz"><i class="bi bi-cash-coin"></i>{{ 'escritorio.editar_usuario.ponto_hp_vazio'|trans }}</div>
         {% else %}
-            <table class="table bjp-linhas mb-0">
+            <table class="tb">
                 <thead>
                     <tr>
-                        <th>{{ 'escritorio.horas_pagas.col_competencia'|trans }}</th>
-                        <th>{{ 'escritorio.horas_pagas.col_valor'|trans }}</th>
-                        <th>{{ 'escritorio.horas_pagas.col_motivo'|trans }}</th>
-                        <th>{{ 'escritorio.horas_pagas.col_lancado_por'|trans }}</th>
-                        <th>{{ 'escritorio.horas_pagas.col_quando'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_hp_th_competencia'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_hp_th_horas'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_hp_th_observacao'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_hp_th_lancado_por'|trans }}</th>
+                        <th>{{ 'escritorio.editar_usuario.ponto_hp_th_quando'|trans }}</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -101,34 +105,30 @@
                     {% for lancamento in lancamentosHorasPagas %}
                         {% set abs = lancamento.minutos < 0 ? -lancamento.minutos : lancamento.minutos %}
                         <tr>
-                            <td class="align-middle text-nowrap">{{ '%02d'|format(lancamento.mes) }}/{{ lancamento.ano }}</td>
-                            <td class="align-middle text-nowrap fw-semibold">
-                                <span class="{{ lancamento.minutos < 0 ? 'text-danger' : 'text-success' }}">
-                                    {{ lancamento.minutos < 0 ? '-' : '+' }}{{ (abs // 60) }}h{{ '%02d'|format(abs % 60) }}m
-                                </span>
-                            </td>
-                            <td class="align-middle" style="white-space: pre-wrap;">{{ lancamento.motivo }}</td>
-                            <td class="align-middle small text-muted">{{ lancamento.criadoPor ? lancamento.criadoPor.fullName : 'escritorio.horas_pagas.nao_informado'|trans }}</td>
-                            <td class="align-middle small text-muted">
+                            <td><b>{{ '%02d'|format(lancamento.mes) }}/{{ lancamento.ano }}</b></td>
+                            <td class="pt-valor"><span class="{{ lancamento.minutos < 0 ? 'pt-neg' : 'pt-pos' }}">{{ lancamento.minutos < 0 ? '-' : '+' }}{{ (abs // 60) }}h{{ '%02d'|format(abs % 60) }}m</span></td>
+                            <td class="pt-motivo">{{ lancamento.motivo }}</td>
+                            <td class="m">{{ lancamento.criadoPor ? lancamento.criadoPor.fullName : 'escritorio.horas_pagas.nao_informado'|trans }}</td>
+                            <td class="m">
                                 {{ lancamento.criadoEm ? lancamento.criadoEm|date('d/m/Y H:i') : 'escritorio.horas_pagas.sem_registro'|trans }}
                                 {% if lancamento.atualizadoEm %}
                                     <br>
-                                    <span class="fst-italic">
+                                    <i>
                                         {% if lancamento.atualizadoPor %}{{ 'escritorio.horas_pagas.editado_por'|trans({data: lancamento.atualizadoEm|date('d/m/Y H:i'), nome: lancamento.atualizadoPor.fullName}) }}{% else %}{{ 'escritorio.horas_pagas.editado'|trans({data: lancamento.atualizadoEm|date('d/m/Y H:i')}) }}{% endif %}
-                                    </span>
+                                    </i>
                                 {% endif %}
                             </td>
-                            <td class="align-middle text-end text-nowrap">
-                                <button type="button" class="bjp-ico bjp-btn--secundario" title="{{ 'escritorio.horas_pagas.editar'|trans }}"
+                            <td class="tb-acao">
+                                <button type="button" class="b pq" title="{{ 'escritorio.horas_pagas.editar'|trans }}"
                                         data-bs-toggle="modal" data-bs-target="#modalEditarHorasPagas{{ lancamento.id }}">
-                                    <i class="bi bi-pencil"></i>
+                                    <i class="bi bi-pencil"></i>{{ 'escritorio.horas_pagas.editar'|trans }}
                                 </button>
-                                <form method="post" class="d-inline"
+                                <form method="post"
                                       action="{{ path('ponto_horas_pagas_excluir', {tenantId: tenantId, id: user.id, lancamentoId: lancamento.id}) }}"
                                       onsubmit="return confirm('{{ 'escritorio.horas_pagas.excluir_confirmar'|trans|e('js') }}')">
                                     <input type="hidden" name="_token" value="{{ csrf_token('horas_pagas_excluir_' ~ lancamento.id) }}">
-                                    <button type="submit" class="bjp-ico bjp-btn--destrutivo" title="{{ 'escritorio.horas_pagas.excluir'|trans }}">
-                                        <i class="bi bi-trash"></i>
+                                    <button type="submit" class="b pq pg" title="{{ 'escritorio.horas_pagas.excluir'|trans }}">
+                                        <i class="bi bi-trash3"></i>{{ 'escritorio.horas_pagas.excluir'|trans }}
                                     </button>
                                 </form>
                             </td>
@@ -137,8 +137,13 @@
                 </tbody>
             </table>
         {% endif %}
+        <div class="m nota">{{ 'escritorio.editar_usuario.ponto_hp_nota'|trans }}</div>
     </div>
-</div>
+    <div class="rod">
+        <span class="rod-vao"></span>
+        <a class="b" href="{{ path('app_tenant_users', {tenantId: tenantId}) }}"><i class="bi bi-arrow-left"></i>{{ 'escritorio.editar_usuario.voltar'|trans }}</a>
+    </div>
+</section>
 
 {# Modal: lançar novo ajuste de horas pagas #}
 <div class="modal fade" id="modalLancarHorasPagas" tabindex="-1" aria-labelledby="modalLancarHorasPagasLabel" aria-hidden="true">

@@ -1,0 +1,29 @@
+{#
+    Tag do Google Ads em Consent Mode v2 avançado (M6.2, spec §3). Só no <head> das páginas públicas do funil
+    (login/cadastro, vagas, entrando); nunca no base. ID vazio no Master = nenhuma tag.
+#}
+{% set _ads = google_ads() %}
+{% if _ads is not null %}
+<script nonce="{{ csp_nonce() }}">
+(function () {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    /* Escolha gravada pelo painel (1.d0.f0.p1.AAAAMMDD); sem ela, tudo negado até o visitante decidir. */
+    var m = /(?:^|; )bj_cookies=1\.d([01])\.f([01])\.p([01])\./.exec(document.cookie);
+    var d = m && m[1] === '1' ? 'granted' : 'denied';
+    var p = m && m[3] === '1' ? 'granted' : 'denied';
+    window.gtag('consent', 'default', {
+        ad_storage: p,
+        ad_user_data: p,
+        ad_personalization: p,
+        analytics_storage: d,
+        wait_for_update: 500
+    });
+})();
+</script>
+<script async nonce="{{ csp_nonce() }}" src="https://www.googletagmanager.com/gtag/js?id={{ _ads.id|url_encode }}"></script>
+<script nonce="{{ csp_nonce() }}">
+window.gtag('js', new Date());
+window.gtag('config', '{{ _ads.id|e('js') }}');
+</script>
+{% endif %}

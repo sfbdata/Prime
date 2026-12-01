@@ -37,6 +37,7 @@
 
     "menu": {
         "templates": [
+            "menu_usuario/_configuracoes.html.twig",
             "menu_usuario/_dropdown.html.twig",
             "menu_usuario/_itens_master.html.twig",
             "menu_usuario/_minha_conta.html.twig",
@@ -45,12 +46,17 @@
             "menu_usuario/_trocar_conta.html.twig"
         ],
         "js": [
-            "menu-usuario.js"
+            "menu-usuario.js",
+            "configuracoes-usuario.js",
+            "acesso-guiado.js"
         ],
         "permitidos": [
             "PIX",
             "Content-Type",
-            "Escape"
+            "Escape",
+            "Enter",
+            "ArrowLeft",
+            "ArrowRight"
         ]
     },
 
@@ -1484,6 +1490,18 @@
             "App\\\\Pasta\\\\Enum\\\\MateriaDeModelo",
             "Arial=arial,helvetica,sans-serif;Times New Roman=times new roman,times,serif;Calibri=calibri,sans-serif;Georgia=georgia,serif",
             "Content-Disposition"
+        ]
+    },
+
+    "cookies": {
+        "templates": [
+            "cookies/_painel.html.twig"
+        ],
+        "js": [
+            "cookies.js"
+        ],
+        "permitidos": [
+            "Escape"
         ]
     }
 }

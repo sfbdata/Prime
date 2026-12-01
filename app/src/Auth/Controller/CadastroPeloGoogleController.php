@@ -8,6 +8,7 @@ use App\Auth\DTO\CriarContaEEscritorioInput;
 use App\Auth\DTO\IdentidadeDoGoogle;
 use App\Auth\Exception\CadastroNaoDisponivel;
 use App\Auth\Service\CadastroPeloGoogle;
+use App\Auth\Service\ConversaoDoCadastro;
 use App\Auth\Service\ProdutoDoCadastro;
 use App\Auth\UseCase\CriarContaEEscritorioUseCase;
 use App\Master\Service\ConvenioDoCadastro;
@@ -39,6 +40,7 @@ final class CadastroPeloGoogleController extends AbstractController
         private readonly Security $security,
         private readonly TranslatorInterface $tradutor,
         private readonly ConvenioDoCadastro $convenioDoCadastro,
+        private readonly ConversaoDoCadastro $conversaoDoCadastro,
     ) {
     }
 
@@ -76,7 +78,8 @@ final class CadastroPeloGoogleController extends AbstractController
         $resposta = $this->security->login($conta->user, GoogleAuthenticator::class, 'main');
         $destino = $resposta?->headers->get('Location') ?? $this->generateUrl('app_login_entrando');
 
-        return $this->json(['ok' => true, 'destino' => $destino]);
+        // Este endpoint sempre cria conta nova (login de conta existente é outro caminho): conversão do Google Ads.
+        return $this->json(['ok' => true, 'destino' => $destino] + $this->conversaoDoCadastro->paraResposta($request->getSession()));
     }
 
     /** Política do Master (spec login-config-cadastro): a identidade do Google sai da sessão e nada é criado. */

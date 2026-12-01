@@ -10,6 +10,7 @@ use App\Entity\Auth\User;
 use App\Master\Repository\PainelMasterRepository;
 use App\Master\Service\RecursosDoSistema;
 use App\Master\Service\RegraDosMasters;
+use App\ServiceDesk\UseCase\ConsultarPainelDoServiceDeskUseCase;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,7 +43,7 @@ final class PainelMasterController extends AbstractController
     }
 
     #[Route('/master', name: 'master_painel', methods: ['GET'])]
-    public function __invoke(MontarConfiguracoesDoContribuaNoMasterUseCase $contribua, PaginaDeEntrada $paginaDeEntrada): Response
+    public function __invoke(MontarConfiguracoesDoContribuaNoMasterUseCase $contribua, PaginaDeEntrada $paginaDeEntrada, ConsultarPainelDoServiceDeskUseCase $serviceDesk): Response
     {
         $ator = $this->getUser();
         $souPrimario = $ator instanceof User && $this->regraDosMasters->ehMasterPrimario($ator);
@@ -55,6 +56,7 @@ final class PainelMasterController extends AbstractController
             'candidatos'  => $escritorio !== null ? $this->repositorio->candidatosAMaster((int) $escritorio->getId()) : [],
             'recursos'    => $this->recursos->paraOPainel(),
             'contribua'   => $contribua->executar(),
+            'serviceDesk' => $serviceDesk->executar()->paraArray(),
             'entrada'     => $paginaDeEntrada->montar($ator instanceof User ? $ator : null),
         ]);
     }

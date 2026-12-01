@@ -22,6 +22,7 @@ moldura:
             cobrancas: Cobranças
             quem_somos_e_contribua: Quem somos e contribua
             ponto: Ponto Eletrônico
+            colaboradores: Colaboradores
         escritorio_trocar_conta: '{escritorio}: trocar de conta'
         instalar_aplicativo: Instalar aplicativo
         tela_cheia: Tela cheia
@@ -34,6 +35,11 @@ moldura:
             assinatura: Assinatura
             agenda: Agenda
             trabalho_externo: Trabalho Externo
+            painel: Painel
+            ponto: Ponto Eletrônico
+            voto: Voto
+            calculo: Cálculo
+            service_desk: Service Desk
             dica_minhas_metas: Metas atribuídas a você
             dica_push_processual: Andamentos capturados dos tribunais
             dica_assinatura: Assinatura de documentos

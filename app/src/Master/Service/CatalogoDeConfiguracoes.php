@@ -23,6 +23,9 @@ final class CatalogoDeConfiguracoes
     public const OPCOES = 'select';
     public const DATA_HORA = 'datetime-local';
 
+    public const CAMPO_GOOGLE_ADS_ID = 'googleAdsId';
+    public const CAMPO_GOOGLE_ADS_ROTULO = 'googleAdsRotulo';
+
     public const CAMPO_FREE_GB = 'freeGb';
     public const CAMPO_AVISO = 'aviso';
 
@@ -31,9 +34,9 @@ final class CatalogoDeConfiguracoes
 
     /**
      * Grupo => campos, na ordem do desenho. Cada campo: tipo, padrão e, conforme o tipo, `min`/`max` (número),
-     * `opcoes` (lista de chaves aceitas) ou `max` (tamanho do texto). `ajuda` marca os campos com texto de apoio.
+     * `opcoes` (lista de chaves aceitas) ou `max` (tamanho do texto); `formato` (regex) vale para texto que pode ficar em branco. `ajuda` marca os campos com texto de apoio.
      *
-     * @var array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool}>>
+     * @var array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
      */
     private const GRUPOS = [
         'identidade' => [
@@ -60,6 +63,11 @@ final class CatalogoDeConfiguracoes
         'manutencao' => [
             'manut' => ['tipo' => self::TEXTO, 'padrao' => '', 'max' => 300, 'ajuda' => true],
             'manutAte' => ['tipo' => self::DATA_HORA, 'padrao' => ''],
+        ],
+        'googleAds' => [
+            // Vazio desliga a tag do Google Ads em todas as páginas (spec cookies-google-ads-m6-2, §3).
+            self::CAMPO_GOOGLE_ADS_ID => ['tipo' => self::TEXTO, 'padrao' => '', 'max' => 20, 'formato' => '/^AW-\d{6,15}$/D', 'ajuda' => true],
+            self::CAMPO_GOOGLE_ADS_ROTULO => ['tipo' => self::TEXTO, 'padrao' => '', 'max' => 64, 'formato' => '/^[A-Za-z0-9_-]{1,64}$/D', 'ajuda' => true],
         ],
     ];
 
@@ -100,7 +108,7 @@ final class CatalogoDeConfiguracoes
     /**
      * @param array<string, string> $sobrepor chave => padrão que vale no lugar do estático
      *
-     * @return array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool}>>
+     * @return array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
      */
     public static function grupos(array $sobrepor = []): array
     {
@@ -172,7 +180,7 @@ final class CatalogoDeConfiguracoes
     }
 
     /**
-     * @param array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool} $campo
+     * @param array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string} $campo
      */
     private static function normalizarCampo(string $chave, array $campo, string $valor): string
     {
@@ -181,7 +189,9 @@ final class CatalogoDeConfiguracoes
             self::OPCOES => self::opcao($chave, $campo['opcoes'] ?? [], $valor),
             self::EMAIL => self::email($campo['max'] ?? 0, $valor),
             self::DATA_HORA => self::dataHora($valor),
-            default => self::texto($chave, $campo['padrao'], $campo['max'] ?? 0, $valor),
+            default => isset($campo['formato'])
+                ? self::textoFormatado($chave, $campo['formato'], $valor)
+                : self::texto($chave, $campo['padrao'], $campo['max'] ?? 0, $valor),
         };
     }
 
@@ -223,6 +233,16 @@ final class CatalogoDeConfiguracoes
         $data = \DateTimeImmutable::createFromFormat('!' . self::FORMATO_DATA_HORA, $valor);
         if ($data === false || $data->format(self::FORMATO_DATA_HORA) !== $valor) {
             throw new ConfiguracaoRecusada('Informe uma data e hora válidas.');
+        }
+
+        return $valor;
+    }
+
+    /** Em branco vale (desliga); preenchido, tem de casar com o formato. */
+    private static function textoFormatado(string $chave, string $formato, string $valor): string
+    {
+        if ($valor !== '' && preg_match($formato, $valor) !== 1) {
+            throw new ConfiguracaoRecusada(sprintf('Formato inválido em "%s".', $chave));
         }
 
         return $valor;

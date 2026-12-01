@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="{{ asset('css/bj-padrao.css') }}">
     <link rel="stylesheet" href="{{ asset('css/auth/entrada.css') }}">
+    {% include 'cookies/_google_ads.html.twig' %}
 </head>
 <body>
 {#- Só http(s) vira href: o endereço é editável pelo Master. -#}
@@ -269,6 +270,8 @@
                     {%- if l.icone != '' %}<i class="bi {{ l.icone }}" aria-hidden="true"></i>{% else %}{{ l.rotulo }}{% endif -%}
                 </a>
             {%- endfor -%}
+            {%- if pagina.links|length > 0 %}<span class="bjck-sep">·</span>{% endif -%}
+            <a href="#" data-bj-cookies class="lg-link--texto">{{ 'cookies.link'|trans }}</a>
         </span>
         <span class="lg-mola"></span>
 
@@ -308,5 +311,6 @@
 <script src="{{ asset('js/auth/entrada.js') }}" defer></script>
 {# Tema comemorativo (desenho 10 VS 24.10.26, bj-tema.js): cores, fita e ícones na tarja; no login não há selo. #}
 {% include 'layout/_globais/tema_comemorativo.html.twig' with {bjtSemSelo: true} only %}
+{% include 'cookies/_painel.html.twig' %}
 </body>
 </html>

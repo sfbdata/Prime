@@ -441,7 +441,11 @@
             return;
         }
         email.value = em;
+        /* Cadastro vindo das vagas (M6.2): o servidor manda `conversao` (send_to do Google Ads) uma vez só. */
+        const conversao = typeof r.dados.conversao === 'string' && r.dados.conversao !== '' && typeof window.gtag === 'function' ? r.dados.conversao : null;
         if (r.dados.confirmar === true) {
+            /* E-mail e Facebook: a tela fica no "Confirme seu e-mail", então a conversão sai sem esperar. */
+            if (conversao) { window.gtag('event', 'conversion', { send_to: conversao }); }
             if (peloFacebook) { desconectar(); }
             mostrarConfirmacao(typeof r.dados.email === 'string' && r.dados.email !== '' ? r.dados.email : em);
 
@@ -452,7 +456,19 @@
         mostrar($('lgVeu'), true);
         $('lgCartao').classList.add('lg-sai');
         const destino = destinoSeguro(r.dados.destino);
-        setTimeout(() => { window.location.href = destino; }, 2100);
+        let seguiu = false;
+        const seguir = () => {
+            if (seguiu) { return; }
+            seguiu = true;
+            window.location.href = destino;
+        };
+        /* Google: a conversão sai antes de navegar, com limite de 1 s. */
+        if (conversao) {
+            window.gtag('event', 'conversion', { send_to: conversao, event_callback: seguir });
+            setTimeout(seguir, 1000);
+            return;
+        }
+        setTimeout(seguir, 2100);
     };
 
     /* A conta nasceu sem login: o modal pede a confirmação do e-mail e oferece o reenvio do link. */

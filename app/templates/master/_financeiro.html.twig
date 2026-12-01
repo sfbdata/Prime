@@ -5,6 +5,8 @@
      projeção de 12 meses é conta no navegador (public/js/master/financeiro.js), como no desenho: as premissas não são
      gravadas, "Restaurar premissas" volta aos valores iniciais.
    - Custos e infraestrutura: o parcial que já existia (_custos.html.twig), sem mudança.
+   - Service Desk: as chaves da cobrança e o catálogo de serviços e valores (master/_financeiro_service_desk.html.twig;
+     recebe `serviceDesk`, o estado do PainelDoServiceDeskOutput).
    - Campanhas: o painel do modo campanha, que estava no fim de "Comercial e e-mails".
    - Tela Contribuição (M1): liga e desliga cada bloco da página Contribua (chaves `ctb-*` e `indique` do catálogo de
      recursos, pela rota `master_recurso_alternar`, como a aba Telas e recursos).
@@ -13,7 +15,7 @@
    A sub-aba aberta vai no endereço (&fin=<aba>), para os links de outras telas abrirem direto nela.
    Recebe `contribua` (ConfiguracoesDoContribuaNoMasterView ou nulo). Textos: master.financeiro.* (e .js.* no JS). #}
 <link rel="stylesheet" href="{{ asset('css/master-financeiro.css') }}">
-{% set abas = [['visao', 'bi-graph-up-arrow'], ['custos', 'bi-hdd-network']] %}
+{% set abas = [['visao', 'bi-graph-up-arrow'], ['custos', 'bi-hdd-network'], ['sd', 'bi-headset']] %}
 {% if contribua and contribua.campanha %}{% set abas = abas|merge([['camp', 'bi-megaphone']]) %}{% endif %}
 {% set abas = abas|merge([['ctb', 'bi-toggles'], ['pag', 'bi-credit-card']]) %}
 <div class="fin" data-fin data-url-dados="{{ path('master_dados_custos') }}">
@@ -49,6 +51,8 @@
     </div>
 
     <div class="fin-painel" data-fin-painel="custos" hidden>{% include 'master/_custos.html.twig' %}</div>
+
+    {% include 'master/_financeiro_service_desk.html.twig' %}
 
     {% if contribua and contribua.campanha %}
         <div class="fin-painel" data-fin-painel="camp" hidden>{% include 'contribua/campanha/_painel.html.twig' with {painel: contribua.campanha} only %}</div>
@@ -109,5 +113,6 @@
         {% include 'master/_contribua_config.html.twig' %}
     </div>
 </div>
-{{ catalogo_js('master.financeiro.js') }}
+{{ catalogo_js('master.financeiro.js', 'master.financeiro.sd') }}
 <script src="{{ asset('js/master/financeiro.js') }}"></script>
+<script src="{{ asset('js/master/financeiro-service-desk.js') }}"></script>

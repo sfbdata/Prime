@@ -1,0 +1,254 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Profile\Functional;
+
+use App\Entity\Auth\User;
+use App\Entity\Auth\UserTenant;
+use App\Entity\Tenant\Tenant;
+use App\Entity\Tenant\TenantRole;
+use App\Profile\Controller\ConfiguracoesDoUsuarioController;
+use App\Profile\Preferencia\AtalhosDoTopo;
+use App\Profile\Twig\ConfiguracoesDoUsuarioExtension;
+use App\Profile\UseCase\ObterAtalhosDoTopoUseCase;
+use App\Profile\UseCase\ObterEstadoDoGuiaUseCase;
+use App\Tests\Functional\JusPrimeWebTestCase;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+
+/**
+ * Gravação dos atalhos do topo e do estado do acesso guiado (spec menu-config-guia-m11-m12, §1, §3 e §4):
+ * CSRF 'ajax' no X-CSRF-Token, 409 sem escritório, 422 no inválido, `null` restaura, isolamento por pessoa e escritório.
+ */
+#[CoversClass(ConfiguracoesDoUsuarioController::class)]
+#[CoversClass(ConfiguracoesDoUsuarioExtension::class)]
+final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
+{
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    #[TestDox('sem token: 403 {erro}; token errado também; nada é gravado')]
+    public function testCsrf(): void
+    {
+        [$a, $tenant] = $this->cenario();
+        $this->logarComTenant($this->client, $a, $tenant);
+
+        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}'] as $url => $corpo) {
+            $this->client->request('POST', $url, [], [], ['CONTENT_TYPE' => 'application/json'], $corpo);
+            self::assertResponseStatusCodeSame(403);
+            self::assertArrayHasKey('erro', $this->resposta());
+            $this->client->request('POST', $url, [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => 'errado'], $corpo);
+            self::assertResponseStatusCodeSame(403);
+        }
+        self::assertSame(0, $this->linhas($a));
+    }
+
+    #[TestDox('sem escritório na sessão: não grava (o listener redireciona antes; o 409 do controller é a segunda trava)')]
+    public function testSemEscritorio(): void
+    {
+        // Master fora de conta: logado, sem escritório na sessão.
+        $master = (new User())->setEmail(uniqid('config_master_') . '@test.com')->setFullName('Master')->setRoles(['ROLE_SUPER_ADMIN'])->setIsActive(true);
+        $master->setPassword('x');
+        $this->em->persist($master);
+        $this->em->flush();
+        $this->client->loginUser($master);
+        $token = 'TOKEN_ajax';
+
+        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}'] as $url => $corpo) {
+            $this->postar($url, $corpo, $token);
+            // O TenantContextValidatorListener manda quem está sem escritório para a seleção (302) antes do controller:
+            // o 409 {erro} do controller é só a segunda trava. Em ambos os casos nada é gravado.
+            self::assertContains($this->client->getResponse()->getStatusCode(), [302, 409]);
+        }
+        self::assertSame(0, $this->linhas($master));
+    }
+
+    #[TestDox('atalhos inválidos: 422 {erro} e nada gravado')]
+    public function testAtalhosInvalidos(): void
+    {
+        [$a, $tenant] = $this->cenario();
+        $token = $this->entrar($a, $tenant);
+
+        $desligados = array_map(static fn (string $k): array => ['k' => $k, 'on' => false], AtalhosDoTopo::CHAVES);
+        foreach ([
+            '{"atalhos":"x"}', '{"outro":1}', '{"atalhos":[{"k":"xis","on":true}]}',
+            '{"atalhos":[{"k":"voto","on":true},{"k":"voto","on":true}]}', '{"atalhos":[{"k":"voto","on":"sim"}]}',
+            (string) json_encode(['atalhos' => $desligados]), '{quebrado', '[]',
+        ] as $corpo) {
+            $this->postar('/perfil/configuracoes/atalhos', $corpo, $token);
+            self::assertResponseStatusCodeSame(422, $corpo);
+            self::assertArrayHasKey('erro', $this->resposta());
+        }
+        self::assertSame(0, $this->linhas($a));
+    }
+
+    #[TestDox('atalhos: grava e lê de volta (12, ordem gravada); null restaura o padrão e apaga a linha')]
+    public function testAtalhosGravarERestaurar(): void
+    {
+        [$a, $tenant] = $this->cenario();
+        $token = $this->entrar($a, $tenant);
+
+        $this->postar('/perfil/configuracoes/atalhos', (string) json_encode(['atalhos' => [['k' => 'voto', 'on' => true], ['k' => 'agenda', 'on' => false]]]), $token);
+        self::assertResponseIsSuccessful();
+        $resposta = $this->resposta();
+        self::assertTrue($resposta['ok']);
+        self::assertCount(12, $resposta['atalhos']);
+        self::assertSame(['voto', 'agenda'], array_column(array_slice($resposta['atalhos'], 0, 2), 'k'));
+        self::assertSame([true, false], array_column(array_slice($resposta['atalhos'], 0, 2), 'on'));
+        self::assertSame($resposta['atalhos'], $this->atalhosGravados($a, $tenant));
+
+        $this->postar('/perfil/configuracoes/atalhos', '{"atalhos":null}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(AtalhosDoTopo::padrao(), $this->resposta()['atalhos']);
+        self::assertSame(0, $this->linhas($a));
+    }
+
+    #[TestDox('guia: patch parcial mescla com o gravado; inválido dá 422')]
+    public function testGuia(): void
+    {
+        [$a, $tenant] = $this->cenario();
+        $token = $this->entrar($a, $tenant);
+
+        $this->postar('/perfil/configuracoes/guia', '{"fonte":2}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true, 'guia' => ['nao' => false, 'fim' => false, 'fonte' => 2]], $this->resposta());
+
+        $this->postar('/perfil/configuracoes/guia', '{"fim":true}', $token);
+        self::assertSame(['ok' => true, 'guia' => ['nao' => false, 'fim' => true, 'fonte' => 2]], $this->resposta());
+        self::assertSame(['nao' => false, 'fim' => true, 'fonte' => 2], $this->guiaGravado($a, $tenant));
+
+        foreach (['{"fonte":5}', '{"nao":"sim"}', '{"outro":true}', '"x"', '{quebrado'] as $corpo) {
+            $this->postar('/perfil/configuracoes/guia', $corpo, $token);
+            self::assertResponseStatusCodeSame(422, $corpo);
+            self::assertArrayHasKey('erro', $this->resposta());
+        }
+        self::assertSame(['nao' => false, 'fim' => true, 'fonte' => 2], $this->guiaGravado($a, $tenant));
+    }
+
+    #[TestDox('isolamento: o ajuste de A não aparece para B no mesmo escritório nem para A em outro escritório')]
+    public function testIsolamento(): void
+    {
+        [$a, $um] = $this->cenario();
+        $dois = $this->novoEscritorio();
+        $this->vincular($a, $dois);
+        $b = $this->novoUsuario($um);
+
+        $token = $this->entrar($a, $um);
+        $this->postar('/perfil/configuracoes/atalhos', '{"atalhos":[{"k":"voto","on":true}]}', $token);
+        self::assertResponseIsSuccessful();
+        $this->postar('/perfil/configuracoes/guia', '{"nao":true}', $token);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame('voto', $this->atalhosGravados($a, $um)[0]['k']);
+        self::assertSame(AtalhosDoTopo::padrao(), $this->atalhosGravados($b, $um));
+        self::assertSame(AtalhosDoTopo::padrao(), $this->atalhosGravados($a, $dois));
+        self::assertFalse($this->guiaGravado($b, $um)['nao']);
+        self::assertFalse($this->guiaGravado($a, $dois)['nao']);
+    }
+
+    #[TestDox('funções Twig: sem usuário ou sem escritório devolvem o padrão; com o ajuste gravado devolvem a lista dele')]
+    public function testFuncoesTwig(): void
+    {
+        $extensao = static::getContainer()->get(ConfiguracoesDoUsuarioExtension::class);
+        self::assertSame(AtalhosDoTopo::padrao(), $extensao->atalhosDoTopo());
+        self::assertSame(['nao' => false, 'fim' => false, 'fonte' => 0], $extensao->estadoDoGuia());
+        $nomes = array_map(static fn ($f): string => $f->getName(), $extensao->getFunctions());
+        self::assertSame(['atalhos_do_topo', 'estado_do_guia'], $nomes);
+    }
+
+    // ── Apoio ───────────────────────────────────────────────────────────
+
+    /** Loga no escritório e devolve o token CSRF 'ajax' (meta da página do perfil). */
+    private function entrar(User $user, Tenant $tenant): string
+    {
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        return $this->tokenDoPerfil($user, $tenant);
+    }
+
+    private function tokenDoPerfil(User $user, Tenant $tenant): string
+    {
+        $this->logarComTenant($this->client, $user, $tenant);
+        $tela = $this->client->request('GET', '/perfil');
+        self::assertResponseIsSuccessful();
+
+        return (string) $tela->filter('meta[name="csrf-token"]')->attr('content');
+    }
+
+    private function postar(string $url, string $corpo, string $token): void
+    {
+        $this->client->request('POST', $url, [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], $corpo);
+    }
+
+    /** @return array<string, mixed> */
+    private function resposta(): array
+    {
+        $dados = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        return is_array($dados) ? $dados : [];
+    }
+
+    /** @return list<array{k: string, on: bool}> */
+    private function atalhosGravados(User $user, Tenant $tenant): array
+    {
+        return static::getContainer()->get(ObterAtalhosDoTopoUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
+    }
+
+    /** @return array{nao: bool, fim: bool, fonte: int} */
+    private function guiaGravado(User $user, Tenant $tenant): array
+    {
+        return static::getContainer()->get(ObterEstadoDoGuiaUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
+    }
+
+    private function linhas(User $user): int
+    {
+        return (int) $this->em->getConnection()->fetchOne(
+            "SELECT COUNT(*) FROM preferencia_usuario WHERE user_id = :u AND chave IN ('topo.atalhos', 'guia.estado')",
+            ['u' => $user->getId()],
+        );
+    }
+
+    /** @return array{0: User, 1: Tenant} */
+    private function cenario(): array
+    {
+        $tenant = $this->novoEscritorio();
+
+        return [$this->novoUsuario($tenant), $tenant];
+    }
+
+    private function novoEscritorio(): Tenant
+    {
+        $tenant = (new Tenant())->setName('Escritório Config ' . uniqid());
+        $this->em->persist($tenant);
+        $this->em->flush();
+
+        return $tenant;
+    }
+
+    private function novoUsuario(Tenant $tenant): User
+    {
+        $user = (new User())->setEmail(uniqid('config_') . '@test.com')->setFullName('Ana Souza')->setRoles(['ROLE_USER'])->setIsActive(true);
+        $user->setPassword('x');
+        $this->em->persist($user);
+        $this->vincular($user, $tenant);
+
+        return $user;
+    }
+
+    private function vincular(User $user, Tenant $tenant): void
+    {
+        $papel = (new TenantRole())->setTenant($tenant)->setName('Advogado ' . uniqid())->setIsSystem(false);
+        $this->em->persist($papel);
+        $this->em->persist((new UserTenant($user, $tenant))->setTenantRole($papel));
+        $this->em->flush();
+    }
+}

@@ -149,9 +149,11 @@ final class PainelDoTrabalhoExternoTest extends JusPrimeWebTestCase
         self::assertSame(['visitas' => 2, 'cliques' => 0], $this->totais(), 'robô, página geral e token desconhecido não contam');
 
         $this->abrir($caminho, 'Mozilla/5.0 (compatible; Googlebot/2.1)');
-        $cadastro = $this->client->getCrawler()->filter('a[href="/cadastro"]');
+        // O cadastro leva a origem do link (conversão do Google Ads, spec cookies-google-ads-m6-2 §4).
+        $href = '/cadastro?origem=link&vagas=' . substr($caminho, strlen('/vagas-juridicas/'));
+        $cadastro = $this->client->getCrawler()->filter('a[href="' . $href . '"]');
         self::assertGreaterThan(5, $cadastro->count());
-        self::assertSame($cadastro->count(), $this->client->getCrawler()->filter('a[href="/cadastro"][data-url-cta="/vagas-juridicas/cta"]')->count(), 'todo CTA de cadastro leva o endereço do contador');
+        self::assertSame($cadastro->count(), $this->client->getCrawler()->filter('a[href="' . $href . '"][data-url-cta="/vagas-juridicas/cta"]')->count(), 'todo CTA de cadastro leva o endereço do contador');
 
         $this->cta(['token' => substr($caminho, strlen('/vagas-juridicas/'))]);
         self::assertResponseStatusCodeSame(204);

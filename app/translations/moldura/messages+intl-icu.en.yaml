@@ -22,6 +22,7 @@ moldura:
             cobrancas: Collections
             quem_somos_e_contribua: About us and contribute
             ponto: Time Clock
+            colaboradores: Team Members
         escritorio_trocar_conta: '{escritorio}: switch account'
         instalar_aplicativo: Install app
         tela_cheia: Full screen
@@ -34,6 +35,11 @@ moldura:
             assinatura: Signature
             agenda: Calendar
             trabalho_externo: Field Work
+            painel: Dashboard
+            ponto: Time Clock
+            voto: Voting
+            calculo: Calculation
+            service_desk: Service Desk
             dica_minhas_metas: Goals assigned to you
             dica_push_processual: Case updates captured from the courts
             dica_assinatura: Document signing

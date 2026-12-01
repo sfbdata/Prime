@@ -7,7 +7,7 @@
       resumo              ResumoDosColaboradoresOutput: contadores de home office e sem ponto, e os desligados
     Busca, filtro por perfil, ordenação e a seção "Desligados" rodam em public/js/colaboradores.js.
     Mantidos do sistema, fora do desenho: a ordenação pelos títulos das colunas e a janela de jornada do escritório
-    (o desenho leva a uma tela de ponto que o sistema não tem). O "Ver" dos desligados chega com a edição (M8.2).
+    (o desenho leva a uma tela de ponto que o sistema não tem). O "Ver" dos desligados abre a ficha em leitura (M8.2, etapa 3).
 #}
 {% extends 'base.html.twig' %}
 
@@ -115,7 +115,8 @@
             <div data-des-corpo hidden>
                 <div class="colab-lista" data-desligados>
                     {% for d in resumo.desligados %}
-                        <div class="tr off"
+                        {% set _ver = path('app_tenant_user_desligado', {tenantId: tenant.id, id: d.userId}) %}
+                        <div class="tr off" tabindex="0" data-href="{{ _ver }}"
                              data-cod="{{ d.codigo ?? '' }}" data-nome="{{ d.nome }}" data-email="{{ d.email }}"
                              data-perfil="{{ d.perfil ?? '' }}" data-data="{{ d.saiuEm|date('Y-m-d H:i:s') }}">
                             <span data-r="{{ 'escritorio.usuarios.codigo'|trans }}"><b>{{ d.codigo ?? 'escritorio.usuarios.nao_informado'|trans }}</b></span>
@@ -124,7 +125,7 @@
                             <span>{% if d.perfil %}<span class="pfc">{{ d.perfil }}</span>{% else %}<span class="m">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>{% endif %}</span>
                             <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ 'escritorio.usuarios.nenhum'|trans }}</span>
                             <span class="m" data-r="{{ 'escritorio.usuarios.desligado_em'|trans }}">{{ d.saiuEm|data_hora }}</span>
-                            <span class="dir"></span>
+                            <span class="dir"><a class="b pq" href="{{ _ver }}"><i class="bi bi-eye"></i>{{ 'escritorio.usuarios.ver_desligado'|trans }}</a></span>
                         </div>
                     {% endfor %}
                 </div>
