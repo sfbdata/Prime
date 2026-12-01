@@ -8,6 +8,7 @@ use App\Ponto\DTO\ConteudoDaFolha;
 use App\Ponto\DTO\ValidacaoDaFolha;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Ponto\Service\ImagemDaFolha\AltoDaFolha;
+use App\Ponto\Service\ImagemDaFolha\CodigoDeBarras128;
 use App\Ponto\Service\ImagemDaFolha\ImagemDaFolha;
 use App\Ponto\Service\ImagemDaFolha\PadroesDaFolha;
 use App\Ponto\Service\ImagemDaFolha\PaginaDaFolha;
@@ -23,7 +24,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * A folha do mês em imagem (E16, P34 e decisão 5; desenho 16 L634 a L705): JPEG 92 em 2480 x 3507, padrões tirados do
  * selo da folha emitida, o carimbo só quando o conteúdo o traz e, sem o segredo do HMAC (decisão 16), sem código, sem
- * "AUTENTICA", sem a faixa de validação e sem o selo, com a "Base Legal" no lugar deles.
+ * "AUTENTICA", sem a faixa de validação, sem o selo e sem o código de barras, com a "Base Legal" no lugar deles. Com o
+ * código, o Code 128 B dele no canto direito da "Base Legal" (M14.1).
  */
 #[Group('ponto')]
 #[CoversClass(ImagemDaFolha::class)]
@@ -33,12 +35,21 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(TabelaDaFolha::class)]
 #[CoversClass(QuadrosDaFolha::class)]
 #[CoversClass(PeDaFolha::class)]
+#[CoversClass(CodigoDeBarras128::class)]
 final class ImagemDaFolhaTest extends TestCase
 {
     /** O que a geração pode somar ao que a requisição já usa: metade do limite de produção (128 MB). */
     private const TETO_DE_MEMORIA = 64 * 1024 * 1024;
     private const QR = 'https://bluejus.test/ponto/validar/' . ConteudoDaFolhaDeExemplo::CODIGO;
     private const PAGINA = 'bluejus.test/ponto/validar';
+    /**
+     * O código de barras do código de exemplo em 2,48: 253 módulos (11 × 21 + 2 + 20), módulo de floor(352 × 2,48 / 253)
+     * = 3 pixels, 759 pixels no total; a borda direita em R - 6 = 930 (2306,4, arredondada no começo: 2306) e o começo em
+     * round(2306,4 - 759) = 1547. A primeira barra vem depois dos 30 pixels da zona de silêncio.
+     */
+    private const PIXELS_DO_MODULO = 3;
+    private const PIXEL_DO_COMECO = 1547;
+    private const PIXEL_DO_FIM = 1547 + 253 * 3;
 
     #[TestDox('JPEG em alta (2480 x 3507), e a geração isolada fica abaixo de 64 MB de pico')]
     public function testJpegEmAltaComFolgaDeMemoria(): void
@@ -94,6 +105,7 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertContains(str_repeat(' ', 12) . substr(ConteudoDaFolhaDeExemplo::HMAC, 32), $textos);
         self::assertContains('Confira em ' . self::PAGINA . ' ou leia o QR Code.', $textos);
         self::assertSame(['qr', 'selo', 'faixa-de-validacao'], array_values(array_intersect(['qr', 'selo', 'faixa-de-validacao'], $pagina->pecas())));
+        self::assertContains('codigo-de-barras', $pagina->pecas());
         self::assertSame(ConteudoDaFolhaDeExemplo::CODIGO, $this->codigoDesenhado($pagina), 'letra por letra, em vermelho, em mono negrito');
         self::assertNotEmpty($this->comecandoCom($pagina, 'BLUEJUS · ' . ConteudoDaFolhaDeExemplo::CODIGO . ' · MARIA DA SILVA · '), 'a marca d\'água leva o código e o nome');
         self::assertNotEmpty($this->comecandoCom($pagina, 'BLUEJUS PONTO ELETRONICO FOLHA AUTENTICA ' . ConteudoDaFolhaDeExemplo::CODIGO), 'o microtexto leva o código');
@@ -111,7 +123,7 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertStringNotContainsString(ValidacaoDaFolha::TITULO, $tudo);
         self::assertStringNotContainsString('HMAC', $tudo);
         self::assertStringNotContainsString('Confira em', $tudo);
-        self::assertSame([], array_values(array_intersect(['qr', 'selo', 'faixa-de-validacao'], $pagina->pecas())));
+        self::assertSame([], array_values(array_intersect(['qr', 'selo', 'faixa-de-validacao', 'codigo-de-barras'], $pagina->pecas())));
         self::assertNotEmpty($this->comecandoCom($pagina, 'BLUEJUS · MARIA DA SILVA · '), 'a marca d\'água só com o nome');
         self::assertNotEmpty($this->comecandoCom($pagina, 'BLUEJUS PONTO ELETRONICO FOLHA BLUEJUS'), 'o microtexto sem a palavra AUTENTICA');
         self::assertEqualsWithDelta(1195.0, $this->yDe($pagina, 'Base Legal:'), .01, 'logo abaixo da declaração');
@@ -215,6 +227,40 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertEmpty(array_filter($linha, static fn (array $t): bool => preg_match('/^\d{2}:\d{2}$/', $t['texto']) === 1), 'sem batida no feriado');
     }
 
+    #[TestDox('O código de barras na imagem em alta: módulo de 3 pixels, zona de silêncio branca, borda direita em R - 6, e as barras voltam ao código')]
+    public function testCodigoDeBarrasNaImagem(): void
+    {
+        $imagem = imagecreatefromstring($this->gerador()->gerar(ConteudoDaFolhaDeExemplo::outubro(), self::QR, self::PAGINA));
+        self::assertNotFalse($imagem);
+        $linha = (int) round((1310 + 4 + 23 / 2) * ImagemDaFolha::ESCALA);   // a Base Legal em 1310, o meio das barras
+
+        $barras = $this->trechosEscuros($imagem, $linha, (int) round(560 * ImagemDaFolha::ESCALA), (int) round(ImagemDaFolha::DIREITA * ImagemDaFolha::ESCALA) - 4);
+
+        $zona = CodigoDeBarras128::ZONA_DE_SILENCIO * self::PIXELS_DO_MODULO;
+        self::assertSame(self::PIXEL_DO_COMECO + $zona, $barras[0][0], 'a primeira barra depois da zona de silêncio');
+        self::assertSame(self::PIXEL_DO_FIM - $zona, $barras[array_key_last($barras)][1], 'a barra final antes da zona de silêncio');
+        self::assertGreaterThan(200, $this->luminancia($imagem, self::PIXEL_DO_COMECO + 2, $linha), 'o fundo branco cobre a zona de silêncio');
+        self::assertGreaterThan(200, $this->luminancia($imagem, self::PIXEL_DO_FIM - 3, $linha));
+        self::assertSame((new CodigoDeBarras128(ConteudoDaFolhaDeExemplo::CODIGO))->larguras(), $this->emModulos($barras));
+    }
+
+    #[TestDox('O código escrito embaixo das barras, em mono 7, centrado em y + 34,5, sem encostar nos textos da Base Legal')]
+    public function testTextoDoCodigoDeBarras(): void
+    {
+        $pagina = $this->gerador()->desenhar(ConteudoDaFolhaDeExemplo::outubro(), self::QR, self::PAGINA);
+        $textos = array_values(array_filter($pagina->textos(), static fn (array $t): bool => $t['texto'] === ConteudoDaFolhaDeExemplo::CODIGO));
+        $comeco = self::PIXEL_DO_COMECO / ImagemDaFolha::ESCALA;
+
+        self::assertCount(1, $textos);
+        self::assertSame(['mono', 7.0, 1344.5, PaginaDaFolha::TEXTO], [$textos[0]['fonte'], $textos[0]['tamanho'], $textos[0]['y'], $textos[0]['cor']]);
+        $centro = $textos[0]['x'] + $pagina->largura($textos[0]['texto'], 'mono', 7) / 2;
+        self::assertEqualsWithDelta((self::PIXEL_DO_COMECO + self::PIXEL_DO_FIM) / 2 / ImagemDaFolha::ESCALA, $centro, .01);
+        foreach ([ConteudoDaFolha::BASE_LEGAL, ConteudoDaFolha::NOTA_DA_BASE_LEGAL] as $texto) {
+            $linha = array_values(array_filter($pagina->textos(), static fn (array $t): bool => $t['texto'] === $texto))[0];
+            self::assertLessThan($comeco, $linha['x'] + $pagina->largura($texto, $linha['fonte'], $linha['tamanho']), 'o texto termina antes do código de barras');
+        }
+    }
+
     #[TestDox('A marca d\'água e o microtexto, com e sem o código')]
     public function testMarcaDaguaEMicrotexto(): void
     {
@@ -222,6 +268,57 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertSame(str_repeat('BLUEJUS · ANA · ', 5), PadroesDaFolha::linhaDaMarcaDagua(null, 'Ana'));
         self::assertSame(str_repeat('BLUEJUS PONTO ELETRONICO FOLHA AUTENTICA BJF-X ', 9), PadroesDaFolha::textoDoMicrotexto('BJF-X'));
         self::assertStringNotContainsString('AUTENTICA', PadroesDaFolha::textoDoMicrotexto(null));
+    }
+
+    /**
+     * Os trechos escuros (barras) da linha de pixels entre `de` e `ate`, como [primeiro, depois do último].
+     *
+     * @return list<array{int, int}>
+     */
+    private function trechosEscuros(\GdImage $imagem, int $linha, int $de, int $ate): array
+    {
+        $trechos = [];
+        $inicio = null;
+        for ($x = $de; $x <= $ate; ++$x) {
+            $escuro = $this->luminancia($imagem, $x, $linha) < 128;
+            if ($escuro && $inicio === null) {
+                $inicio = $x;
+            }
+            if (!$escuro && $inicio !== null) {
+                $trechos[] = [$inicio, $x];
+                $inicio = null;
+            }
+        }
+        self::assertNull($inicio, 'nenhuma barra encosta no fim da busca');
+
+        return $trechos;
+    }
+
+    /**
+     * As larguras em módulos (barra, espaço, barra...) dos trechos escuros, com o módulo de 3 pixels.
+     *
+     * @param list<array{int, int}> $barras
+     *
+     * @return list<int>
+     */
+    private function emModulos(array $barras): array
+    {
+        $larguras = [];
+        foreach ($barras as $i => [$inicio, $fim]) {
+            if ($i > 0) {
+                $larguras[] = intdiv($inicio - $barras[$i - 1][1] + 1, self::PIXELS_DO_MODULO);
+            }
+            $larguras[] = intdiv($fim - $inicio + 1, self::PIXELS_DO_MODULO);
+        }
+
+        return $larguras;
+    }
+
+    private function luminancia(\GdImage $imagem, int $x, int $y): float
+    {
+        $cor = imagecolorat($imagem, $x, $y);
+
+        return .299 * (($cor >> 16) & 0xFF) + .587 * (($cor >> 8) & 0xFF) + .114 * ($cor & 0xFF);
     }
 
     private function gerador(): ImagemDaFolha

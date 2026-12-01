@@ -14,11 +14,12 @@ use App\Ponto\Service\ImagemDoComprovante\SementeDoDesenho;
 /**
  * O pé da folha em PDF (desenho 16 L696 a L703): a declaração com as duas assinaturas e o carimbo do aceite, a faixa de
  * validação (blocos holográficos, QR de 116 com o endereço da validação, "CÓDIGO DE VALIDAÇÃO", o código em vermelho
- * com letras que crescem, o HMAC em duas linhas, as duas frases e o selo holográfico) e a "Base Legal".
+ * com letras que crescem, o HMAC em duas linhas, as duas frases e o selo holográfico) e a "Base Legal", com o código
+ * de barras do código de validação no canto direito (M14.1; L734 do desenho de 01/12, `ponto-assinatura-01-12-26`).
  *
  * A faixa de validação só entra na folha emitida com código; sem o segredo do HMAC ela sai inteira, com o selo, e a
- * "Base Legal" sobe para o lugar dela (decisão 16 da E16). O rótulo do HMAC é "HMAC-SHA256", como no comprovante
- * (decisão 21; o desenho diz "SHA-256").
+ * "Base Legal" sobe para o lugar dela (decisão 16 da E16), sem o código de barras. O rótulo do HMAC é "HMAC-SHA256",
+ * como no comprovante (decisão 21; o desenho diz "SHA-256").
  */
 final class PeDaFolha
 {
@@ -31,10 +32,14 @@ final class PeDaFolha
     private const LADO_DO_QR = 116;
     private const X_DO_SELO = 866;
     private const RAIO_DO_SELO = 58;
+    private const LARGURA_DO_CODIGO_DE_BARRAS = 352;
+    private const ALTURA_DO_CODIGO_DE_BARRAS = 23;
 
+    /** @param float $escala a da imagem: o módulo do código de barras é um número inteiro de pixels dela */
     public function __construct(
         private readonly PaginaDaFolha $pagina,
         private readonly SementeDoDesenho $sorteio,
+        private readonly float $escala,
     ) {
     }
 
@@ -43,11 +48,13 @@ final class PeDaFolha
     {
         $this->declaracao($conteudo, $y);
         $y += 92;
+        $codigo = null;
         if ($conteudo->validacao !== null && $enderecoDoQr !== null) {
             $this->validacao($conteudo->validacao, $enderecoDoQr, $enderecoDaPagina, $y);
             $y += 130;
+            $codigo = $conteudo->validacao->codigo;
         }
-        $this->baseLegal($y);
+        $this->baseLegal($y, $codigo);
     }
 
     /** A caixa de 84 com a declaração, o "Local / Data", as duas assinaturas e o carimbo do aceite (L696 e L697). */
@@ -122,14 +129,42 @@ final class PeDaFolha
         }
     }
 
-    /** "Base Legal:" e as normas numa caixa de 38, com a nota embaixo (L703). */
-    private function baseLegal(float $y): void
+    /** "Base Legal:" e as normas numa caixa de 38, com a nota embaixo (L703) e, com o código, o código de barras. */
+    private function baseLegal(float $y, ?string $codigo): void
     {
         $this->pagina->quadro(self::X, $y, ImagemDaFolha::LARGURA_UTIL, 38);
         $this->pagina->texto('Base Legal:', 'negrito', 10.5, self::X + 8, $y + 15);
         $depoisDoRotulo = self::X + 8 + $this->pagina->largura('Base Legal: ', 'negrito', 10.5);
         $this->pagina->texto(ConteudoDaFolha::BASE_LEGAL, 'normal', 10.5, max(self::X + 72, $depoisDoRotulo), $y + 15);
         $this->pagina->texto(ConteudoDaFolha::NOTA_DA_BASE_LEGAL, 'normal', 10, self::X + 8, $y + 30);
+        if ($codigo !== null) {
+            $this->codigoDeBarras($codigo, $y);
+        }
+    }
+
+    /**
+     * O Code 128 B do código (L734 e o `c128` L654 a L662 do desenho de 01/12): borda direita em R - 6, topo em y + 4,
+     * até 352 de largura e 23 de altura. O módulo é o maior número inteiro de pixels da imagem que cabe na largura (no
+     * mínimo 1), e o começo cai num pixel inteiro, para as barras saírem nítidas; o fundo branco cobre a zona de
+     * silêncio. Embaixo, o código em mono 7, centrado em y + 34,5.
+     */
+    private function codigoDeBarras(string $codigo, float $y): void
+    {
+        $barras = new CodigoDeBarras128($codigo);
+        $pixels = max(1, (int) floor(self::LARGURA_DO_CODIGO_DE_BARRAS * $this->escala / $barras->totalDeModulos()));
+        $modulo = $pixels / $this->escala;
+        $largura = $barras->totalDeModulos() * $modulo;
+        $x = round((self::R - 6 - $largura) * $this->escala) / $this->escala;
+        $this->pagina->retangulo($x, $y + 4, $largura, self::ALTURA_DO_CODIGO_DE_BARRAS, '#ffffff');
+        $atual = $x + CodigoDeBarras128::ZONA_DE_SILENCIO * $modulo;
+        foreach ($barras->larguras() as $i => $modulos) {
+            if ($i % 2 === 0) {
+                $this->pagina->retangulo($atual, $y + 4, $modulos * $modulo, self::ALTURA_DO_CODIGO_DE_BARRAS, '#000000');
+            }
+            $atual += $modulos * $modulo;
+        }
+        $this->pagina->texto($codigo, 'mono', 7, $x + $largura / 2, $y + 34.5, PaginaDaFolha::TEXTO, true);
+        $this->pagina->marcar('codigo-de-barras');
     }
 
     /** A ressalva numa linha só: as quebras viram espaço (o PDF mostra uma linha cortada, decisão 19). */
