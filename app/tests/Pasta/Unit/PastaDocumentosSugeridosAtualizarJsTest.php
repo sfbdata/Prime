@@ -38,6 +38,9 @@ final class PastaDocumentosSugeridosAtualizarJsTest extends TestCase
         self::assertStringNotContainsString('location.reload', $corpo);
         self::assertStringNotContainsString('recarregarNaAbaDocumentos', $corpo);
         self::assertStringContainsString("getAttribute('data-url-atualizar')", $corpo);
+        // A "Organização sugerida" que estava aberta continua aberta depois da troca do painel.
+        self::assertStringContainsString("painel.querySelector('#documentosSugeridosPastas:not([hidden])')", $corpo);
+        self::assertStringContainsString('if (orgAberta && orgBotao) { alternarOrganizacao(orgBotao); }', $corpo);
         self::assertStringContainsString("method: 'GET'", $corpo);
         self::assertStringContainsString("'X-Requested-With': 'XMLHttpRequest'", $corpo);
         self::assertStringContainsString("redirect: 'manual'", $corpo);

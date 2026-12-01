@@ -102,7 +102,11 @@
 
             // Mantém aberto: quem clicou em Atualizar estava com o painel aberto.
             novo.classList.remove('d-none');
+            // A "Organização sugerida" aberta continua aberta depois da troca.
+            var orgAberta = painel.querySelector('#documentosSugeridosPastas:not([hidden])');
             painel.replaceWith(novo);
+            var orgBotao = document.getElementById('btnDocumentosSugeridosOrganizacao');
+            if (orgAberta && orgBotao) { alternarOrganizacao(orgBotao); }
             var novoBotao = document.getElementById('btnDocumentosSugeridosAtualizar');
             if (novoBotao) { novoBotao.focus(); }
         }).catch(function () {

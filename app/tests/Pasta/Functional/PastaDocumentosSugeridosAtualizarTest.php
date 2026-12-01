@@ -6,6 +6,8 @@ namespace App\Tests\Pasta\Functional;
 
 use App\Entity\Tenant\Tenant;
 use App\Pasta\Controller\PastaDocumentosSugeridosController;
+use App\Pasta\Entity\AbaDaPasta;
+use App\Pasta\Entity\AbaOcultaDaPasta;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaChecklistItem;
 use App\Pasta\Entity\MotivoDesativacaoChecklist;
@@ -100,6 +102,23 @@ final class PastaDocumentosSugeridosAtualizarTest extends JusPrimeWebTestCase
         self::assertGreaterThan(0, $crawler->filter('#documentosSugeridosCorpo > .ds-sug-grupo > .ds-sug-item > .ds-sug-add-um')->count());
         self::assertSame(1, $crawler->filter('#documentosSugeridosCorpo > .ds-sug-rodape > #btnDocumentosSugeridosFaltantes')->count());
         self::assertNotNull($crawler->filter('#documentosSugeridos')->attr('data-csrf'));
+    }
+
+    #[TestDox('aba Documentos oculta para a pessoa: 403 da barreira de aba oculta (`pasta_documento*`), sem o painel')]
+    public function testAbaDocumentosOcultaDa403(): void
+    {
+        $client           = static::createClient();
+        [$admin, $tenant] = $this->criarAdmin();
+        $pasta            = $this->criarPastaComAcao($tenant);
+        $leitor           = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'modules.pastas.view']);
+        $this->em()->persist(AbaOcultaDaPasta::paraTodaAEquipe($tenant, $pasta, AbaDaPasta::Documentos, $admin, new \DateTimeImmutable()));
+        $this->em()->flush();
+        $this->logarComTenant($client, $leitor, $tenant);
+
+        $this->buscar($client, $pasta);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringNotContainsString('documentosSugeridos', (string) $client->getResponse()->getContent());
     }
 
     #[TestDox('sem permissão de VER a pasta: 403')]
