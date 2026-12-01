@@ -4,6 +4,8 @@
     horários em .g2, total na caixa cinza e rodapé .rod. Só a pele: nenhuma regra muda e o JS grava o mesmo de antes.
     Ficam do sistema (o desenho não mostra): versões com "Vale a partir de", vários blocos, alertas de ponto, histórico
     das versões, aviso de jornada legada e "Limpar jornada personalizada".
+    Chave "Assinatura da folha com selfie e localização" (M16.1, §5) logo depois da do ponto; `assinaturaComSelfie` é null
+    sem a liberação do Master (a chave não aparece).
     Com `somenteLeitura` (o "Ver" do desligado, M8.2 etapa 3, D4): a jornada foi apagada na saída, então a aba chega
     vazia e desabilitada, sem o carregamento por JS (a rota da jornada só atende vínculo ativo) e sem Limpar nem Salvar.
 #}
@@ -20,6 +22,20 @@
             <span><b>{{ 'escritorio.editar_usuario.ponto_eletronico.rotulo'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.editar_usuario.ponto_eletronico.ajuda'|trans }}</span></span>
         </label>
         <div id="registraPontoErro" class="pt-erro d-none"></div>
+
+        {# Chave "Assinatura da folha com selfie e localização" (spec ponto-folha-code128-e-selfie, M16.1, §5; desenho 20,
+           `assForte`): logo depois da do ponto, o mesmo .sw. Mostra a escolha da versão da jornada de hoje ou, sem ela, o
+           padrão do escritório; grava na hora a escolha da pessoa, pelo JS abaixo. Sem a liberação do Master, não aparece. #}
+        {% if assinaturaComSelfie is not null %}
+        <label class="sw">
+            <input type="checkbox" class="sw-caixa" role="switch" id="assinaturaComSelfieChave"{{ assinaturaComSelfie and not somenteLeitura ? ' checked' }}
+                   data-url="{{ path('app_jornada_colaborador_assinatura_com_selfie', {tenantId: tenantId, id: user.id}) }}"
+                   data-falha="{{ 'escritorio.editar_usuario.ponto_eletronico.falha'|trans }}">
+            <span class="t"><i></i></span>
+            <span><b>{{ 'escritorio.editar_usuario.assinatura_com_selfie.rotulo'|trans }}</b><br><span class="m sw-dica">{{ 'escritorio.editar_usuario.assinatura_com_selfie.ajuda'|trans }}</span></span>
+        </label>
+        <div id="assinaturaComSelfieErro" class="pt-erro d-none"></div>
+        {% endif %}
 
         {# Aviso de jornada legada #}
         <div id="escalaAvisoLegado" class="info d-none">
@@ -572,11 +588,10 @@
         });
     }
 
-    // Chave "Registra ponto eletrônico": grava na hora; recusada (choque com outro escritório), volta como estava.
-    const chavePonto = document.getElementById('registraPontoChave');
-    if (chavePonto) {
-        chavePonto.addEventListener('change', async function () {
-            const erroEl = document.getElementById('registraPontoErro');
+    // Chaves que gravam na hora ("Registra ponto eletrônico" e "Assinatura da folha com selfie e localização"):
+    // recusada (choque com outro escritório, pessoa sem jornada), volta como estava e mostra o erro embaixo dela.
+    function gravarChaveNaHora(chave, erroEl, campo) {
+        chave.addEventListener('change', async function () {
             const pedido = this.checked;
             erroEl.classList.add('d-none');
             this.disabled = true;
@@ -584,7 +599,7 @@
                 const resp = await fetch(this.dataset.url, {
                     method:  'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body:    JSON.stringify({ registraPonto: pedido }),
+                    body:    JSON.stringify({ [campo]: pedido }),
                 });
                 const result = await resp.json().catch(() => ({}));
                 if (!resp.ok) {
@@ -600,6 +615,15 @@
                 this.disabled = false;
             }
         });
+    }
+
+    const chavePonto = document.getElementById('registraPontoChave');
+    if (chavePonto) {
+        gravarChaveNaHora(chavePonto, document.getElementById('registraPontoErro'), 'registraPonto');
+    }
+    const chaveSelfie = document.getElementById('assinaturaComSelfieChave');
+    if (chaveSelfie) {
+        gravarChaveNaHora(chaveSelfie, document.getElementById('assinaturaComSelfieErro'), 'assinaturaComSelfie');
     }
 
     // Carrega ao entrar na aba

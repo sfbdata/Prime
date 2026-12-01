@@ -192,6 +192,9 @@ escritorio:
             rotulo: Clocks in electronically
             ajuda: 'When off, the person does not clock in at this firm, even with the time clock module permission.'
             falha: Communication failure with the server.
+        assinatura_com_selfie:
+            rotulo: Timesheet signature with selfie and location
+            ajuda: When on, the person only signs the timesheet after taking a selfie and recording the location.
         recusa:
             gerir_primarios: Only the firm primary user or the Master can grant or remove the primary user role.
             conta_do_master: The Master account can only be changed by the Master.

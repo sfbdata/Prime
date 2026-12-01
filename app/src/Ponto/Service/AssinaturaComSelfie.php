@@ -6,6 +6,7 @@ namespace App\Ponto\Service;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Ponto\Entity\JornadaColaborador;
 use App\Ponto\Repository\JornadaColaboradorRepository;
 
 /**
@@ -49,6 +50,19 @@ final class AssinaturaComSelfie
     public function padraoDoEscritorio(Tenant $escritorio): bool
     {
         return $this->funcoes->ligadaNoEscritorio(FuncoesDoPonto::ASSINATURA_COM_SELFIE, $escritorio);
+    }
+
+    /**
+     * A chave da aba Jornada Personalizada (§5, desenho 20): null sem a liberação do Master (a chave não aparece); senão,
+     * a escolha da versão que vale hoje ou, sem escolha (ou sem versão), o padrão do escritório.
+     */
+    public function naAbaDaJornada(?JornadaColaborador $vigenteHoje, Tenant $escritorio): ?bool
+    {
+        if (!$this->liberadaPeloMaster()) {
+            return null;
+        }
+
+        return $vigenteHoje?->getAssinaturaComSelfie() ?? $this->padraoDoEscritorio($escritorio);
     }
 
     /** A escolha da versão da jornada que vale na data: sim, não ou null (segue o escritório, ou sem jornada pessoal). */

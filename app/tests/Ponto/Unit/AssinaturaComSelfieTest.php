@@ -87,6 +87,20 @@ final class AssinaturaComSelfieTest extends TestCase
         self::assertFalse($regra->exige(new User(), new Tenant(), new \DateTimeImmutable('2026-11-01')));
     }
 
+    #[TestDox('Aba Jornada: sem a liberação do Master, null (a chave não aparece); senão, a escolha da versão ou o escritório')]
+    public function testNaAbaDaJornada(): void
+    {
+        $tenant = new Tenant();
+        $semEscolha = new JornadaColaborador();
+        $desligada = (new JornadaColaborador())->setAssinaturaComSelfie(false);
+
+        self::assertNull($this->regra(false, true, null)->naAbaDaJornada($desligada, $tenant));
+        self::assertTrue($this->regra(true, true, null)->naAbaDaJornada(null, $tenant), 'sem jornada, segue o escritório');
+        self::assertTrue($this->regra(true, true, null)->naAbaDaJornada($semEscolha, $tenant), 'sem escolha, segue o escritório');
+        self::assertFalse($this->regra(true, true, null)->naAbaDaJornada($desligada, $tenant), 'a escolha da pessoa vale mais');
+        self::assertFalse($this->regra(true, false, null)->naAbaDaJornada(null, $tenant));
+    }
+
     private function regra(bool $global, bool $escritorio, ?HistoricoDeJornadas $historico): AssinaturaComSelfie
     {
         $estados = $this->createStub(RecursoEstadoRepository::class);
