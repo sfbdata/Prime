@@ -156,7 +156,7 @@ final class HorasPagasTabTenantControllerTest extends JusPrimeWebTestCase
      * Ancora cor + valor + motivo dentro da MESMA linha (`<tr>…</tr>`) da tabela da aba "Horas
      * pagas" — checar a cor (`pt-neg`/`pt-pos`, desenho 20) e o valor formatado (`-10h30m`/`+8h00m`) soltos
      * não prova que vieram desta aba: o rodapé "Horas pagas" da folha (Tarefa 6,
-     * `_folha_table.html.twig`) usa a MESMA classe de cor e o MESMO formato de valor para a
+     * `_folha_table.html.twig`) usa o MESMO formato de valor (a cor tem classe própria lá) para a
      * competência selecionada por padrão na aba "Batidas de Ponto" (a mesma resposta HTTP contém as
      * DUAS abas, só a exibição é trocada por CSS/JS no cliente). O motivo do lançamento só existe
      * nesta aba — amarrar os três garante que a correspondência não pode vir de outro lugar.

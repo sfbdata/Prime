@@ -52,7 +52,10 @@
 .colab .tb .pt-valor{font-weight:bold;white-space:nowrap}
 .colab .pt-pos{color:#1e7b45}
 .colab .pt-neg{color:#a3232b}
-.colab .pt-motivo{white-space:pre-line}
+.colab .pt-motivo{white-space:pre-wrap}
+/* Aba Batidas: o .st2 do desenho já diz "BATIDAS DE PONTO · MM/AAAA"; o título da barra da folha (o mesmo texto)
+   some só aqui, a tela /ponto continua com ele. */
+.colab #tab-ponto .pe-folha-titulo{display:none}
 
 /* Situação da justificativa (.et do desenho; o verde é o "Abonado" do desenho, as demais cores saem do mesmo CSS). */
 .colab .et.pt-et-ok{background:#1e7b45}

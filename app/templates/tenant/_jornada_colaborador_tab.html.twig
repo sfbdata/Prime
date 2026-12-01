@@ -210,7 +210,7 @@
 
         document.querySelectorAll('#escalaBlocos .bloco-escala').forEach(el => {
             const minBloco = calcularMinutosBloco(el);
-            el.querySelector('.bloco-carga-display').textContent = toHHMM(minBloco) + '/dia';
+            el.querySelector('.bloco-carga-display').textContent = toHHMM(minBloco); // o "/dia" vem do template (por_dia)
             const diasMarcados = el.querySelectorAll(DIA_MARCADO).length;
             totalAcumulado += minBloco * diasMarcados;
         });

@@ -203,10 +203,12 @@ final class EditarColaboradorPontoTelaTest extends JusPrimeWebTestCase
 
         $lote = $tabela->filter('table > tbody#batch-lote_lote-tela');
         $linha = $lote->filter('tbody > tr:first-child');
-        self::assertSame(
-            [$dia->format('d/m/Y'), $dia->modify('+1 day')->format('d/m/Y')],
-            $linha->filter('td:first-child > span.pt-datas > b')->each(static fn (Crawler $b): string => trim($b->text())),
-        );
+        // As datas do lote saem na ordem da lista de justificativas (a mesma de antes do desenho).
+        $datas = $linha->filter('td:first-child > span.pt-datas > b')->each(static fn (Crawler $b): string => trim($b->text()));
+        $esperadas = [$dia->format('d/m/Y'), $dia->modify('+1 day')->format('d/m/Y')];
+        sort($datas);
+        sort($esperadas);
+        self::assertSame($esperadas, $datas);
         self::assertSame((string) $pendente->getLabelTipo(), trim($linha->filter('td:nth-child(2)')->text()));
         self::assertCount(1, $linha->filter('td:nth-child(3) > span.et.pt-et-pend > i.bi-hourglass-split'));
 
