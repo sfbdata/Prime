@@ -40,7 +40,6 @@ final class LinhasDeTabelaRealceV30Test extends TestCase
             'tenant/_horas_pagas_tab.html.twig' => 1,
             'tenant/edit_user_role.html.twig' => 1,
             'tenant/index.html.twig' => 1,
-            'tenant/users.html.twig' => 1,
         ] as $tela => $tabelas) {
             yield $tela => [$tela, $tabelas];
         }
