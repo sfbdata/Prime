@@ -6,7 +6,7 @@
      e a tela volta ao último valor gravado). A recompensa vai como o Master digitou ("10,00"); o servidor lê.
    - Lista de Indicadores: busca e filtros só no navegador, sobre o que o servidor calculou (nada é recalculado aqui).
    - Menu ⋮ (ou botão direito): "Condição individual", "Lançar crédito ou estorno", "Ver extrato deste indicador",
-     "Baixar extrato (CSV)" e "Usar a regra geral". Dar baixa, caixa e Fechamento do mês entram nas fatias seguintes.
+     "Baixar extrato (CSV)" e "Usar a regra geral". Dar baixa e a Caixa de recompensas (bloco `.mrc-cofre`, 01/12) também moram aqui; o Fechamento do mês entra numa fatia seguinte.
    - Antifraude (F3): a situação vem do servidor (Bloqueado, Em análise, Alerta, Liberado...); o title mostra os motivos
      agregados (sem nome nem e-mail do indicado). O menu ganha "Revisar suspeitas e aprovar" (só com suspeita, confirma
      com a quantidade e os motivos), "Bloquear/Desbloquear recompensa" e "Apagar da lista" (digitar APAGAR; o servidor
