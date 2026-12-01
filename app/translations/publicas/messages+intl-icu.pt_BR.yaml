@@ -80,3 +80,73 @@ publicas:
             conta_varias: '{n} viraram conta'
             falhou: Não foi possível concluir agora. Recarregue a página e tente de novo.
             abrir_falhou: Não foi possível abrir a janela agora. Recarregue a página e tente de novo.
+    # Tela "Convidar Amigos" (desenho 19 VS 30.11.26, templates/indicacao/convidar_amigos.html.twig).
+    convidar_amigos:
+        titulo: Convidar Amigos
+        subtitulo: Indique o BlueJus a colegas. Cada amigo abre a própria conta, separada da sua.
+        avisos_rotulo: O que o amigo convidado pode ver
+        aviso_conteudo:
+            negrito: O amigo não acessa o seu conteúdo.
+            texto: Ele não vê suas pastas, clientes, documentos, prazos nem o financeiro.
+        aviso_conta:
+            negrito: Conta própria e separada.
+            texto: O convite cria uma conta nova para ele. Os dados de cada conta ficam separados.
+        aviso_equipe:
+            negrito: Não é usuário do seu escritório.
+            texto: Para dar acesso à sua equipe, use
+            colaboradores: Colaboradores
+        kpi:
+            enviados: ENVIADOS
+            aceitos: ACEITOS
+            aguardando: AGUARDANDO
+            expirados: EXPIRADOS OU CANCELADOS
+        novo:
+            titulo: Novo convite
+            email: E-mail do amigo *
+            nome: Nome (opcional)
+            nome_placeholder: Como ele será chamado no convite
+            convidar: Convidar
+            copiar_link: Copiar link de convite
+        link_copiado: 'Link copiado: {link}'
+        enviado: 'Convite enviado para {email}. Vale por 7 dias.'
+        confirmar:
+            selecionados: 'Limpar {n} convite(s) selecionado(s) da lista? Os que ainda estão em aberto serão cancelados.'
+            concluidos: 'Limpar {n} convite(s) já concluído(s) (aceitos, expirados e cancelados)? Os convites em aberto continuam na lista.'
+            um: 'Limpar o convite de {email} da lista?'
+            um_aberto: Ele está em aberto e será cancelado.
+            nao: Cancelar
+            sim: Limpar
+        lista:
+            titulo: Convites enviados
+            filtro: Filtrar por situação
+            todas: Todas as situações
+            col_email: E-MAIL
+            col_nome: NOME
+            col_nome_curta: Nome
+            col_situacao: SITUAÇÃO
+            col_enviado: ENVIADO EM
+            col_enviado_curta: Enviado em
+            nao_informado: Não informado
+            vazio: Nenhum convite enviado ainda. Convide o primeiro amigo acima.
+            vazio_filtro: Nenhum convite nesta situação.
+            limpar_selecionados: Limpar selecionados
+            limpar_concluidos: Limpar concluídos
+            selecionar_todos: Selecionar todos
+            selecionar: 'Selecionar {email}'
+            col_expira: EXPIRA EM
+            col_expira_curta: Expira em
+            col_reenvios: REENVIOS
+            col_reenvios_curta: Reenvios
+            col_acoes: AÇÕES
+            concluido: Concluído
+            limite_reenvios: Limite de 3 reenvios atingido
+            reenviar: Reenviar
+            cancelar: Cancelar
+            limpar_um: 'Limpar o convite de {email}'
+            limpar_da_lista: Limpar da lista
+            nota: Limpar tira o convite desta lista. Não desfaz a conta de quem já aceitou. Convites em aberto são cancelados ao limpar.
+        situacao:
+            enviado: Enviado
+            aceito: Aceito
+            expirado: Expirado
+            cancelado: Cancelado

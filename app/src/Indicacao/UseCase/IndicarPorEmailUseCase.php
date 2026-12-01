@@ -6,17 +6,15 @@ namespace App\Indicacao\UseCase;
 
 use App\Comercial\Envio\CarteiroInterface;
 use App\Comercial\Envio\MensagemDeEmail;
-use App\Comercial\Envio\TipoDeEnvio;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Indicacao\DTO\IndicarPorEmailInput;
 use App\Indicacao\Entity\Indicacao;
 use App\Indicacao\Exception\IndicacaoRecusada;
 use App\Indicacao\Repository\IndicacaoRepository;
-use App\Indicacao\Service\CodigoDeIndicacao;
+use App\Indicacao\Service\ConviteDeIndicacaoPorEmail;
 use App\Indicacao\Service\RegistroDeIndicacao;
 use Psr\Clock\ClockInterface;
-use Twig\Environment;
 
 /**
  * "Enviar convite por e-mail" (spec `indicar-bluejus.md`, comportamento 4; bj-contas.js L130).
@@ -30,19 +28,20 @@ use Twig\Environment;
  */
 final class IndicarPorEmailUseCase
 {
-    public const LISTA = 'indicacao';
-    public const ORIGEM = 'indicacao';
-    public const TEMPLATE = 'email/indicacao/convite.html.twig';
+    public const LISTA = ConviteDeIndicacaoPorEmail::LISTA;
+    public const ORIGEM = ConviteDeIndicacaoPorEmail::ORIGEM;
+    public const TEMPLATE = ConviteDeIndicacaoPorEmail::TEMPLATE;
 
     public const EMAIL_INVALIDO = 'Informe um e-mail válido.';
     public const JA_FAZ_PARTE = 'Esta pessoa já faz parte da sua conta.';
+    public const JA_ACEITOU = 'Esse amigo já aceitou o convite.';
+    public const JA_EM_ABERTO = 'Já existe um convite em aberto para esse e-mail. Use Reenviar.';
 
     public function __construct(
         private readonly RegistroDeIndicacao $registro,
         private readonly IndicacaoRepository $indicacoes,
-        private readonly CodigoDeIndicacao $codigos,
+        private readonly ConviteDeIndicacaoPorEmail $convites,
         private readonly CarteiroInterface $carteiro,
-        private readonly Environment $twig,
         private readonly ClockInterface $relogio,
     ) {
     }
@@ -55,9 +54,10 @@ final class IndicarPorEmailUseCase
         return $this->registro->comTrava($user, function () use ($email, $input, $user, $escritorio): string {
             $this->exigirEmailValido($email);
             $this->exigirQueNaoEhDaMinhaConta($email, $escritorio);
+            $this->exigirQueNaoHaConviteVigente($email, $user);
             $indicacao = Indicacao::porEmail($user, $escritorio, $email, $input->nome, $this->relogio->now());
             $this->registro->gravar($indicacao, $user, $escritorio);
-            $this->carteiro->enviar($this->convite($indicacao, $user));
+            $this->carteiro->enviar($this->convites->mensagem($indicacao, $user));
 
             return sprintf('Convite enviado para %s. Obrigado por indicar o BlueJus!', $email);
         });
@@ -70,32 +70,19 @@ final class IndicarPorEmailUseCase
         }
     }
 
+    /** Tela Convidar Amigos (desenho 19 VS 30.11.26): o mesmo e-mail não recebe outro convite enquanto um está aberto ou foi aceito. */
+    private function exigirQueNaoHaConviteVigente(string $email, User $user): void
+    {
+        $barra = $this->indicacoes->conviteQueBarraONovo((int) $user->getId(), $email, $this->relogio->now());
+        if ($barra !== null) {
+            throw new IndicacaoRecusada($barra === 'aceito' ? self::JA_ACEITOU : self::JA_EM_ABERTO);
+        }
+    }
+
     private function exigirQueNaoEhDaMinhaConta(string $email, ?Tenant $escritorio): void
     {
         if ($escritorio !== null && $this->indicacoes->emailEhMembroDoEscritorio($email, (int) $escritorio->getId())) {
             throw new IndicacaoRecusada(self::JA_FAZ_PARTE);
         }
-    }
-
-    private function convite(Indicacao $indicacao, User $user): MensagemDeEmail
-    {
-        $quem = RegistroDeIndicacao::nomeDe($user);
-        $corpo = $this->twig->render(self::TEMPLATE, [
-            'quemIndica' => $quem,
-            'link' => $this->codigos->linkCurtoDe($user),
-        ]);
-
-        return new MensagemDeEmail(
-            para: (string) $indicacao->getEmail(),
-            assunto: sprintf('%s convidou você para o BlueJus', $quem),
-            corpoHtml: $corpo,
-            tipo: TipoDeEnvio::Lista,
-            origem: self::ORIGEM,
-            lista: self::LISTA,
-            escopo: null,
-            nome: null, // nem no cabeçalho "Para": o nome digitado é texto livre
-            nomeDoRemetente: sprintf('%s via BlueJus', $quem),
-            motivoDoEnvio: sprintf('Você recebeu este e-mail porque %s indicou o BlueJus para você.', $quem),
-        );
     }
 }
