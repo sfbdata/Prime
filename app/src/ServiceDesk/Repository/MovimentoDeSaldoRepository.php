@@ -110,63 +110,101 @@ class MovimentoDeSaldoRepository extends ServiceEntityRepository
     public function atendimentosCobradosParaOMaster(\DateTimeImmutable $inicioDoMes, \DateTimeImmutable $fimDoMes, int $limite): array
     {
         return $this->semFiltroDeTenant(function () use ($inicioDoMes, $fimDoMes, $limite): array {
-            $em = $this->getEntityManager();
-            $semReembolso = 'NOT EXISTS (SELECT 1 FROM ' . MovimentoDeSaldo::class . ' r WHERE r.tipo = :reembolso AND r.tenant = m.tenant AND r.chamadoId = m.chamadoId)';
-
-            /** @var array{n: int|string, soma: int|string} $mes */
-            $mes = $em->createQuery('SELECT COUNT(m.id) AS n, COALESCE(SUM(m.valorCentavos), 0) AS soma FROM ' . MovimentoDeSaldo::class . ' m
-                WHERE m.tipo = :debito AND m.criadoEm >= :inicio AND m.criadoEm < :fim AND ' . $semReembolso)
-                ->setParameter('debito', TipoDeMovimento::Debito)->setParameter('reembolso', TipoDeMovimento::Reembolso)
-                ->setParameter('inicio', $inicioDoMes, 'datetime_immutable')->setParameter('fim', $fimDoMes, 'datetime_immutable')
-                ->getSingleResult();
-            /** @var array{n: int|string, soma: int|string} $pendentes */
-            $pendentes = $em->createQuery('SELECT COUNT(m.id) AS n, COALESCE(SUM(m.valorCentavos), 0) AS soma FROM ' . MovimentoDeSaldo::class . ' m
-                WHERE m.tipo = :credito AND m.confirmadoEm IS NULL')
-                ->setParameter('credito', TipoDeMovimento::Credito)
-                ->getSingleResult();
-
-            /** @var list<MovimentoDeSaldo> $movimentos */
-            $movimentos = $em->createQuery('SELECT m, t FROM ' . MovimentoDeSaldo::class . ' m JOIN m.tenant t
-                WHERE m.tipo = :debito OR (m.tipo = :credito AND m.confirmadoEm IS NULL)
-                ORDER BY m.criadoEm DESC, m.id DESC')
-                ->setParameter('debito', TipoDeMovimento::Debito)->setParameter('credito', TipoDeMovimento::Credito)
-                ->setMaxResults($limite)
-                ->getResult();
-
-            $chamados = array_values(array_unique(array_filter(array_map(static fn (MovimentoDeSaldo $m): ?int => TipoDeMovimento::Debito === $m->getTipo() ? $m->getChamadoId() : null, $movimentos))));
-            $estornados = [];
-            if ([] !== $chamados) {
-                /** @var list<array{tenantId: int|string, chamadoId: int|string}> $reembolsos */
-                $reembolsos = $em->createQuery('SELECT IDENTITY(r.tenant) AS tenantId, r.chamadoId AS chamadoId FROM ' . MovimentoDeSaldo::class . ' r
-                    WHERE r.tipo = :reembolso AND r.chamadoId IN (:chamados)')
-                    ->setParameter('reembolso', TipoDeMovimento::Reembolso)->setParameter('chamados', $chamados)
-                    ->getResult();
-                foreach ($reembolsos as $r) {
-                    $estornados[(int) $r['tenantId'] . ':' . (int) $r['chamadoId']] = true;
-                }
-            }
-
-            $atendimentos = [];
-            foreach ($movimentos as $m) {
-                $debito = TipoDeMovimento::Debito === $m->getTipo();
-                $atendimentos[] = [
-                    'id' => (int) $m->getId(),
-                    'criadoEm' => $m->getCriadoEm(),
-                    'conta' => $m->getTenant()->getName(),
-                    'servico' => $debito ? $m->getMotivo() : null,
-                    'forma' => $debito ? 'saldo' : ($m->getForma()->value ?? 'pix'),
-                    'valorCentavos' => $m->getValorCentavos(),
-                    'situacao' => !$debito ? 'aguardando' : (isset($estornados[(int) $m->getTenant()->getId() . ':' . (int) $m->getChamadoId()]) ? 'estornado' : 'pago'),
-                ];
-            }
+            $mes = $this->debitosNaoEstornadosDoMes($inicioDoMes, $fimDoMes);
+            $pendentes = $this->recargasPendentes();
+            $movimentos = $this->movimentosDaLista($limite);
+            $estornados = $this->chamadosEstornados($movimentos);
 
             return [
                 'faturadoCentavos' => (int) $mes['soma'],
                 'pagosNoMes' => (int) $mes['n'],
                 'aReceberCentavos' => (int) $pendentes['soma'],
                 'aguardando' => (int) $pendentes['n'],
-                'atendimentos' => $atendimentos,
+                'atendimentos' => array_map(fn (MovimentoDeSaldo $m): array => $this->linhaDoAtendimento($m, $estornados), $movimentos),
             ];
         });
+    }
+
+    /** @return array{n: int|string, soma: int|string} */
+    private function debitosNaoEstornadosDoMes(\DateTimeImmutable $inicioDoMes, \DateTimeImmutable $fimDoMes): array
+    {
+        $semReembolso = 'NOT EXISTS (SELECT 1 FROM ' . MovimentoDeSaldo::class . ' r WHERE r.tipo = :reembolso AND r.tenant = m.tenant AND r.chamadoId = m.chamadoId)';
+
+        /** @var array{n: int|string, soma: int|string} */
+        return $this->getEntityManager()->createQuery('SELECT COUNT(m.id) AS n, COALESCE(SUM(m.valorCentavos), 0) AS soma FROM ' . MovimentoDeSaldo::class . ' m
+            WHERE m.tipo = :debito AND m.criadoEm >= :inicio AND m.criadoEm < :fim AND ' . $semReembolso)
+            ->setParameter('debito', TipoDeMovimento::Debito)->setParameter('reembolso', TipoDeMovimento::Reembolso)
+            ->setParameter('inicio', $inicioDoMes, 'datetime_immutable')->setParameter('fim', $fimDoMes, 'datetime_immutable')
+            ->getSingleResult();
+    }
+
+    /** @return array{n: int|string, soma: int|string} */
+    private function recargasPendentes(): array
+    {
+        /** @var array{n: int|string, soma: int|string} */
+        return $this->getEntityManager()->createQuery('SELECT COUNT(m.id) AS n, COALESCE(SUM(m.valorCentavos), 0) AS soma FROM ' . MovimentoDeSaldo::class . ' m
+            WHERE m.tipo = :credito AND m.confirmadoEm IS NULL')
+            ->setParameter('credito', TipoDeMovimento::Credito)
+            ->getSingleResult();
+    }
+
+    /** @return list<MovimentoDeSaldo> débitos e recargas pendentes, o mais recente primeiro */
+    private function movimentosDaLista(int $limite): array
+    {
+        /** @var list<MovimentoDeSaldo> */
+        return $this->getEntityManager()->createQuery('SELECT m, t FROM ' . MovimentoDeSaldo::class . ' m JOIN m.tenant t
+            WHERE m.tipo = :debito OR (m.tipo = :credito AND m.confirmadoEm IS NULL)
+            ORDER BY m.criadoEm DESC, m.id DESC')
+            ->setParameter('debito', TipoDeMovimento::Debito)->setParameter('credito', TipoDeMovimento::Credito)
+            ->setMaxResults($limite)
+            ->getResult();
+    }
+
+    /**
+     * Chaves "tenantId:chamadoId" dos débitos da lista que têm reembolso do mesmo chamado no mesmo escritório.
+     *
+     * @param list<MovimentoDeSaldo> $movimentos
+     *
+     * @return array<string, true>
+     */
+    private function chamadosEstornados(array $movimentos): array
+    {
+        $chamados = array_values(array_unique(array_filter(array_map(static fn (MovimentoDeSaldo $m): ?int => TipoDeMovimento::Debito === $m->getTipo() ? $m->getChamadoId() : null, $movimentos))));
+        if ([] === $chamados) {
+            return [];
+        }
+
+        /** @var list<array{tenantId: int|string, chamadoId: int|string}> $reembolsos */
+        $reembolsos = $this->getEntityManager()->createQuery('SELECT IDENTITY(r.tenant) AS tenantId, r.chamadoId AS chamadoId FROM ' . MovimentoDeSaldo::class . ' r
+            WHERE r.tipo = :reembolso AND r.chamadoId IN (:chamados)')
+            ->setParameter('reembolso', TipoDeMovimento::Reembolso)->setParameter('chamados', $chamados)
+            ->getResult();
+        $estornados = [];
+        foreach ($reembolsos as $r) {
+            $estornados[(int) $r['tenantId'] . ':' . (int) $r['chamadoId']] = true;
+        }
+
+        return $estornados;
+    }
+
+    /**
+     * @param array<string, true> $estornados
+     *
+     * @return array{id: int, criadoEm: \DateTimeImmutable, conta: string, servico: ?string, forma: string, valorCentavos: int, situacao: string}
+     */
+    private function linhaDoAtendimento(MovimentoDeSaldo $m, array $estornados): array
+    {
+        $debito = TipoDeMovimento::Debito === $m->getTipo();
+        $estornado = isset($estornados[(int) $m->getTenant()->getId() . ':' . (int) $m->getChamadoId()]);
+
+        return [
+            'id' => (int) $m->getId(),
+            'criadoEm' => $m->getCriadoEm(),
+            'conta' => $m->getTenant()->getName(),
+            'servico' => $debito ? $m->getMotivo() : null,
+            'forma' => $debito ? 'saldo' : ($m->getForma()->value ?? 'pix'),
+            'valorCentavos' => $m->getValorCentavos(),
+            'situacao' => !$debito ? 'aguardando' : ($estornado ? 'estornado' : 'pago'),
+        ];
     }
 }
