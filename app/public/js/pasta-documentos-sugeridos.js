@@ -4,8 +4,13 @@
 
    - "Sugerir documentos" (no cabeçalho do checklist) abre e fecha o painel; o X fecha.
      Nasce fechado, como no desenho.
-   - "Atualizar" recarrega a página na aba Documentos: as regras rodam no servidor a cada
-     abertura, então recarregar É recalcular. Nada de cache no navegador.
+   - "Atualizar" NÃO recarrega a página (M9.2/P6, desenho `dsAtualizar`): busca o painel refeito
+     em GET `data-url-atualizar` (o mesmo parcial da aba, só leitura) e troca o `#documentosSugeridos`
+     no lugar. Durante a busca o botão fica desligado ("Atualizando…"); duplo clique não dispara duas
+     vezes; em erro o painel antigo fica e a mensagem sai dentro dele. Depois da troca o painel segue
+     aberto e o foco volta ao botão Atualizar.
+   - Como o painel é trocado, TODOS os handlers dele são delegados no `document` e leem o painel
+     atual a cada clique: nada fica preso ao nó antigo.
    - "Organização sugerida para esta fase" abre e fecha a lista de pastas (só mostra).
    - "+ Checklist" e "Adicionar N faltante(s)" gravam pelo endpoint que o checklist
      já usa (POST /pasta/{id}/checklist, campos `titulo` e `_token`), UM item por
@@ -18,63 +23,120 @@
 (function () {
     'use strict';
 
-    var painel = document.getElementById('documentosSugeridos');
-    if (!painel) { return; }
+    if (!document.getElementById('documentosSugeridos')) { return; }
 
-    var botao     = document.getElementById('btnDocumentosSugeridos');
-    var fechar    = document.getElementById('btnDocumentosSugeridosFechar');
-    var atualizar = document.getElementById('btnDocumentosSugeridosAtualizar');
-    var orgBotao  = document.getElementById('btnDocumentosSugeridosOrganizacao');
-    var orgLista  = document.getElementById('documentosSugeridosPastas');
-    var erro      = document.getElementById('documentosSugeridosErro');
-    var url       = painel.getAttribute('data-url-adicionar');
-    var token     = painel.getAttribute('data-csrf');
+    var atualizando = false;
+
+    function painelAtual() { return document.getElementById('documentosSugeridos'); }
 
     function abrirPainel(abrir) {
-        painel.classList.toggle('d-none', !abrir);
+        var painel = painelAtual();
+        var botao  = document.getElementById('btnDocumentosSugeridos');
+        if (painel) { painel.classList.toggle('d-none', !abrir); }
         if (botao) {
             botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
             botao.classList.toggle('active', abrir);
         }
     }
 
-    if (botao) {
-        botao.addEventListener('click', function () {
-            abrirPainel(painel.classList.contains('d-none'));
+    // O botão "Sugerir documentos" mora no cabeçalho do checklist, fora do painel: não é trocado.
+    var botaoAbrir = document.getElementById('btnDocumentosSugeridos');
+    if (botaoAbrir) {
+        botaoAbrir.addEventListener('click', function () {
+            var painel = painelAtual();
+            if (painel) { abrirPainel(painel.classList.contains('d-none')); }
         });
     }
 
-    if (fechar) {
-        fechar.addEventListener('click', function () {
-            abrirPainel(false);
-            if (botao) { botao.focus(); }
-        });
-    }
-
-    if (atualizar) {
-        atualizar.addEventListener('click', function () {
-            atualizar.disabled = true;
-            recarregarNaAbaDocumentos();
-        });
-    }
-
-    if (orgBotao && orgLista) {
-        orgBotao.addEventListener('click', function () {
-            var abrir = orgLista.hidden;
-            orgLista.hidden = !abrir;
-            orgBotao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-            var seta = orgBotao.querySelector('.bi');
-            if (seta) { seta.className = 'bi ' + (abrir ? 'bi-chevron-down' : 'bi-chevron-right'); }
-        });
+    function elementoDeErro() {
+        var erro = document.getElementById('documentosSugeridosErro');
+        if (erro) { return erro; }
+        // Painel sem catálogo não tem a linha de erro: cria no fim do corpo.
+        var corpo = document.getElementById('documentosSugeridosCorpo');
+        if (!corpo) { return null; }
+        erro = document.createElement('div');
+        erro.className = 'ds-sug-erro d-none';
+        erro.id = 'documentosSugeridosErro';
+        erro.setAttribute('role', 'alert');
+        corpo.appendChild(erro);
+        return erro;
     }
 
     function mostrarErro(texto) {
+        var erro = elementoDeErro();
         if (!erro) { return; }
         erro.textContent = texto;
         erro.classList.remove('d-none');
     }
 
+    function esconderErro() {
+        var erro = document.getElementById('documentosSugeridosErro');
+        if (erro) { erro.classList.add('d-none'); }
+    }
+
+    function atualizarPainel(botao) {
+        var painel = painelAtual();
+        var urlAtualizar = painel ? painel.getAttribute('data-url-atualizar') : null;
+        if (atualizando || !painel || !urlAtualizar) { return; }
+        atualizando = true;
+
+        var rotulo = botao.innerHTML;
+        botao.disabled = true;
+        botao.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i>' + escapar(BJ_T.t('pasta_documentos.js.sugeridos_atualizando'));
+        painel.setAttribute('aria-busy', 'true');
+        esconderErro();
+
+        fetch(urlAtualizar, {
+            method: 'GET',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            redirect: 'manual',
+            credentials: 'same-origin'
+        }).then(function (r) {
+            if (!r.ok) { throw new Error('http ' + r.status); }
+            return r.text();
+        }).then(function (html) {
+            var molde = document.createElement('template');
+            molde.innerHTML = html.trim();
+            var novo = molde.content.querySelector('#documentosSugeridos');
+            if (!novo) { throw new Error('painel ausente'); }
+
+            // Mantém aberto: quem clicou em Atualizar estava com o painel aberto.
+            novo.classList.remove('d-none');
+            painel.replaceWith(novo);
+            var novoBotao = document.getElementById('btnDocumentosSugeridosAtualizar');
+            if (novoBotao) { novoBotao.focus(); }
+        }).catch(function () {
+            // O painel antigo fica; só volta o botão e aparece a mensagem.
+            painel.removeAttribute('aria-busy');
+            botao.disabled = false;
+            botao.innerHTML = rotulo;
+            mostrarErro(BJ_T.t('pasta_documentos.js.sugeridos_erro_atualizar'));
+            botao.focus();
+        }).then(function () {
+            atualizando = false;
+        });
+    }
+
+    function escapar(texto) {
+        var d = document.createElement('div');
+        d.textContent = texto;
+        return d.innerHTML;
+    }
+
+    function alternarOrganizacao(orgBotao) {
+        var orgLista = document.getElementById('documentosSugeridosPastas');
+        if (!orgLista) { return; }
+        var abrir = orgLista.hidden;
+        orgLista.hidden = !abrir;
+        orgBotao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        var seta = orgBotao.querySelector('.bi');
+        if (seta) { seta.className = 'bi ' + (abrir ? 'bi-chevron-down' : 'bi-chevron-right'); }
+    }
+
     function adicionar(titulo) {
+        var painel = painelAtual();
+        var url = painel.getAttribute('data-url-adicionar');
+        var token = painel.getAttribute('data-csrf');
         var fd = new FormData();
         fd.append('titulo', titulo);
         fd.append('_token', token);
@@ -104,7 +166,7 @@
     function adicionarEmSerie(titulos, gatilho) {
         if (!titulos.length) { return; }
         if (gatilho) { gatilho.disabled = true; }
-        if (erro) { erro.classList.add('d-none'); }
+        esconderErro();
 
         var gravados = 0;
         var fila = titulos.reduce(function (anterior, titulo) {
@@ -149,7 +211,30 @@
         bootstrap.Tab.getOrCreateInstance(gatilho).show();
     }
 
-    painel.addEventListener('click', function (ev) {
+    document.addEventListener('click', function (ev) {
+        var painel = painelAtual();
+        if (!painel || !ev.target.closest) { return; }
+
+        var fechar = ev.target.closest('#btnDocumentosSugeridosFechar');
+        if (fechar && painel.contains(fechar)) {
+            abrirPainel(false);
+            var botao = document.getElementById('btnDocumentosSugeridos');
+            if (botao) { botao.focus(); }
+            return;
+        }
+
+        var atualizar = ev.target.closest('#btnDocumentosSugeridosAtualizar');
+        if (atualizar && painel.contains(atualizar)) {
+            atualizarPainel(atualizar);
+            return;
+        }
+
+        var org = ev.target.closest('#btnDocumentosSugeridosOrganizacao');
+        if (org && painel.contains(org)) {
+            alternarOrganizacao(org);
+            return;
+        }
+
         var origem = ev.target.closest('.ds-sug-origem');
         if (origem && painel.contains(origem)) {
             abrirOrigem(origem, ev);

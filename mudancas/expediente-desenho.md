@@ -17,6 +17,7 @@ tipo: alteracao
 - Expediente (menu de prioridade): cores legíveis no tema escuro, teclado com Home e End, foco devolvido ao botão e aviso de erro se a sessão tiver expirado.
 - Expediente (lista, telas estreitas): as colunas somem pela largura da própria tabela, não da janela: até 960px sai o Responsável, até 780px as Metas, até 620px a Ação (o Réu/Parte fica). Até 900px de janela a tabela tem 900px, rola de lado, o cabeçalho deixa de acompanhar a rolagem e o título e o corpo da página ficam com margens menores. Substitui os cortes de 19/10; as Demandas não mudam.
 - Pasta (Documentos): confiança e contagens das sugestões com cantos de 4px; a faixa "Ganhe espaço" continua na tela durante a busca e a lista do "Revisar" abre com a entrada animada do desenho (respeita "reduzir movimento"); tamanhos na tela toda como no desenho ("380 KB" sem casa decimal a partir de 100, 1 casa abaixo); hover das linhas (#eef5fa) e dos itens da limpeza (#fffdf7) só dentro do explorador, com par no tema escuro; lápis do checklist com ícone de 12px; botão Revisar/Fechar com #a86200 (contraste 4,76:1).
+- Pasta (Documentos): o "Atualizar" do painel de sugestões não recarrega mais a página: busca o painel refeito em `GET /pasta/{id}/documentos-sugeridos` (`pasta_documentos_sugeridos`, mesma permissão de ver a pasta; outro escritório dá 404) e troca só o painel, que continua aberto; o botão mostra "Atualizando…", não dispara duas vezes, o foco volta a ele e, em erro, o painel antigo fica com um aviso dentro dele (pt_BR e en).
 
 ## Para o cliente
 - Na lista de pastas do Expediente, as linhas ficaram um pouco mais espaçadas e fáceis de ler.
@@ -34,3 +35,4 @@ tipo: alteracao
 - Na aba Documentos da pasta, o botão "Revisar" do aviso de espaço ficou um pouco mais escuro para ler melhor, e o aviso agora continua aparecendo quando você usa a busca.
 - Os tamanhos dos arquivos ficaram mais limpos: "380 KB" em vez de "380,0 KB".
 - Ao passar o mouse sobre um arquivo ou sobre um item do aviso de espaço, a cor de destaque ficou mais suave, como no desenho novo. As etiquetas de confiança das sugestões ficaram com cantos quadrados.
+- Na aba Documentos da pasta, o botão "Atualizar" das sugestões de documentos agora refaz a análise ali mesmo, sem recarregar a página: o painel continua aberto, o que você estava vendo na aba não se perde e, se algo falhar, o painel anterior fica na tela com um aviso.
