@@ -9,9 +9,12 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Master\Controller\CustosMasterDadosController;
+use App\Master\Entity\ConfiguracaoGlobal;
 use App\Master\Entity\LancamentoDeCusto;
 use App\Master\Enum\CategoriaDeCusto;
 use App\Master\Enum\OrigemDoCusto;
+use App\Master\Repository\ConfiguracaoGlobalRepository;
+use App\Master\UseCase\ConsultarContasUseCase;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -64,6 +67,28 @@ final class CustosMasterDadosControllerTest extends JusPrimeWebTestCase
         self::assertSame('AWS', $dados['lancamentos'][1]['fornecedor']);
         self::assertSame('importado', $dados['lancamentos'][1]['origem']);
         self::assertCount(9, $dados['categorias']);
+    }
+
+    #[TestDox('vínculos já sincronizados e conta sem vínculo (convênio nulo): o endpoint responde e a conta entra só pelo plano')]
+    public function testContaSemConvenioDepoisDaSincronizacao(): void
+    {
+        // O estado da produção desde 25/11: a primeira volta da sincronização já rodou, então conta sem vínculo
+        // gravado não tem mais o OAB implícito e o painel de contas entrega `convenio` nulo.
+        $configuracoes = static::getContainer()->get(ConfiguracaoGlobalRepository::class);
+        $configuracao = $configuracoes->buscarUnica() ?? new ConfiguracaoGlobal();
+        $configuracao->definirConvenioAtivo(true, null, new \DateTimeImmutable());
+        $configuracao->marcarVinculosDeConvenioSincronizados(new \DateTimeImmutable());
+        $configuracoes->salvar($configuracao, true);
+
+        $dados = $this->consultar('2031-03');
+
+        self::assertGreaterThanOrEqual(1, $dados['kpis']['contas']);
+        self::assertIsInt($dados['kpis']['receitaCentavos']);
+        $semConvenio = array_filter(
+            static::getContainer()->get(ConsultarContasUseCase::class)->executar(),
+            static fn (array $c): bool => $c['situacao'] === 'Ativa' && $c['convenio'] === null,
+        );
+        self::assertNotEmpty($semConvenio, 'o cenário precisa de uma conta ativa com convênio nulo');
     }
 
     #[TestDox('mês inválido cai no mês atual')]

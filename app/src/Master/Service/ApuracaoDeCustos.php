@@ -26,7 +26,7 @@ final class ApuracaoDeCustos
 
     /**
      * @param list<LancamentoDeCusto>                                                                                                        $lancamentos
-     * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: array{modo: string, valor: float}}> $contas
+     * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: ?array{modo: string, valor: float}}> $contas
      * @param list<array{codigo: string, nome: string, cotaGb: int, precoCentavos: int, ativo: bool}>                                        $planos
      *
      * @return array<string, mixed>
@@ -65,7 +65,7 @@ final class ApuracaoDeCustos
     }
 
     /**
-     * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: array{modo: string, valor: float}}> $ativas
+     * @param list<array{situacao: string, usuarios: int, bytes: int, espaco: array{planoCodigo: string, multiplicador?: int}, convenio: ?array{modo: string, valor: float}}> $ativas
      * @param array<string, int>                                                                                                                       $precos
      *
      * @return array{receita: int, usuarios: int, bytes: int, contasPorPlano: array<string, int>}
@@ -120,9 +120,17 @@ final class ApuracaoDeCustos
         ];
     }
 
-    /** @param array{modo: string, valor: float} $convenio */
-    private static function convenioEmCentavos(array $convenio): int
+    /**
+     * Conta sem convênio (`convenio` nulo, como o painel de contas entrega depois da primeira sincronização dos
+     * vínculos, ou com a chave geral desligada) paga só o plano.
+     *
+     * @param ?array{modo: string, valor: float} $convenio
+     */
+    private static function convenioEmCentavos(?array $convenio): int
     {
+        if ($convenio === null) {
+            return 0;
+        }
         $cobra = $convenio['modo'] === ConvenioDaUf::MODO_DIFERENCIADO || $convenio['modo'] === ConvenioDaUf::MODO_SEM;
 
         return $cobra ? (int) round($convenio['valor'] * 100) : 0;

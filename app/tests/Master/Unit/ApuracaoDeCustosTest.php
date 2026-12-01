@@ -47,6 +47,17 @@ final class ApuracaoDeCustosTest extends TestCase
         self::assertSame(5, $r['kpis']['usuarios']);
     }
 
+    #[TestDox('conta ativa sem convênio (convenio nulo) entra só com o preço do plano')]
+    public function testContaSemConvenio(): void
+    {
+        $semConvenio = ['situacao' => 'Ativa', 'usuarios' => 1, 'bytes' => 0, 'espaco' => ['planoCodigo' => 'essencial'], 'convenio' => null];
+
+        $r = ApuracaoDeCustos::apurar('2026-10', [], [$semConvenio, $this->conta('essencial', 0, 1, 'dif', 15.5)], [$this->plano('essencial', 20, 1990)]);
+
+        self::assertSame(2 * 1990 + 1550, $r['kpis']['receitaCentavos']);
+        self::assertSame(2, $r['kpis']['contas']);
+    }
+
     #[TestDox('custo por GB usa só Armazenamento e Backups; custo e margem do plano saem da cota')]
     public function testCustoPorGbEMargemPorPlano(): void
     {
