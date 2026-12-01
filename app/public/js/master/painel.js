@@ -26,8 +26,6 @@
   const URLS = JSON.parse(raiz.dataset.urls || '{}');
   const elSecs = document.getElementById('mp-secs');
   const elSecao = document.getElementById('mp-secao');
-  // L2-M5: as configurações do Contribua (anexarConfiguracoesDoContribua, na seção dos planos).
-  const elContribua = raiz.querySelector('[data-mp-contribua]');
 
   // Aspas pelo código (\x22 e \x27): um literal de aspas aqui desalinha o detector de texto fixo (SemTextoFixoNosExtraidos)
   // e esconde dele o resto do arquivo.
@@ -69,7 +67,7 @@
   // Revisão de OAB (desenho 05 VS 31.10.26, SECS): a última seção; o bloco é do revisao-oab.js, também embutido em Usuários e OABs.
   SECS.push(['roab', T('master.js.secao.roab'), 'bi-patch-check']);
   const VAZIAS = {
-    custos: ['bi-cash-coin', T('master.js.secao.custos'), T('master.js.vazia.custos.texto'), [T('master.js.vazia.custos.armazenamento'), T('master.js.vazia.custos.banco'), T('master.js.vazia.custos.hospedagem'), T('master.js.vazia.custos.trafego'), T('master.js.vazia.custos.backups'), T('master.js.vazia.custos.apis_ia'), T('master.js.vazia.custos.notificacoes'), T('master.js.vazia.custos.receita'), T('master.js.vazia.custos.custo_conta'), T('master.js.vazia.custos.custo_gb'), T('master.js.vazia.custos.margem'), T('master.js.vazia.custos.projecao')]],
+    custos: ['bi-cash-coin', T('master.js.vazia.custos.titulo'), T('master.js.vazia.custos.texto'), [T('master.js.vazia.custos.armazenamento'), T('master.js.vazia.custos.banco'), T('master.js.vazia.custos.hospedagem'), T('master.js.vazia.custos.trafego'), T('master.js.vazia.custos.backups'), T('master.js.vazia.custos.apis_ia'), T('master.js.vazia.custos.notificacoes'), T('master.js.vazia.custos.receita'), T('master.js.vazia.custos.custo_conta'), T('master.js.vazia.custos.custo_gb'), T('master.js.vazia.custos.margem'), T('master.js.vazia.custos.projecao')]],
     desemp: ['bi-activity', T('master.js.vazia.desemp.titulo'), T('master.js.vazia.desemp.texto'), [T('master.js.vazia.desemp.disponibilidade'), T('master.js.vazia.desemp.tempo_resposta'), T('master.js.vazia.desemp.erros'), T('master.js.vazia.desemp.falhas_upload'), T('master.js.vazia.desemp.falhas_login'), T('master.js.vazia.desemp.ultimo_backup'), T('master.js.vazia.desemp.teste_restauracao'), T('master.js.vazia.desemp.cpu_memoria'), T('master.js.vazia.desemp.integracoes'), T('master.js.vazia.desemp.incidentes')]],
     config: ['bi-gear', T('master.js.secao.config'), T('master.js.vazia.config.texto'), [T('master.js.vazia.config.faixas'), T('master.js.vazia.config.periodo_teste'), T('master.js.vazia.config.excedente'), T('master.js.vazia.config.excecoes'), T('master.js.vazia.config.autenticacao'), T('master.js.vazia.config.retencao')]]
   };
@@ -178,8 +176,8 @@
     if (sec === 'visao') return montarVisao();
     if (sec === 'contas') return montarContas();
     if (sec === 'oab') return montarOab();
-    // L2-M5: as configurações do Contribua no fim da seção, depois dos planos e do armazenamento.
-    if (sec === 'planos') { montarPlanos(); montarArm(); return anexarConfiguracoesDoContribua(); }
+    // As configurações do Contribua (L2-M5) ficavam no fim desta seção; desde 01/12 moram em Financeiro > Pagamentos e atalhos.
+    if (sec === 'planos') { montarPlanos(); montarArm(); return; }
     if (sec === 'audit') return montarAudit();
     if (sec === 'roab') { elSecao.innerHTML = '<div id="mp-roab"></div>'; return montarRevisaoOab(); }
     if (sec === 'blog') { elSecao.innerHTML = '<div id="mp-blog"></div>'; return montarArtigosDoBlog(); }
@@ -1232,17 +1230,6 @@
     }).join('') + '</div>'
       + '<span class="mp-nota">' + T(convenio ? 'master.js.planos.nota' : 'master.js.planos.nota_sem_convenio') + '</span>';
     document.getElementById('mp-planos-aviso').innerHTML = S.aviso && S.aviso.ranking ? '' : avisoHtml();
-  }
-
-  // L2-M5 (pedido do Farlei, lote 2): o pagamento por cartão, os pedidos de espaço e a integração bancária que ficavam
-  // na página Contribua vêm prontos no HTML (master/_contribua_config.html.twig) e entram no fim da seção "Planos e
-  // armazenamento" (renderSecao, depois do montarArm). O mesmo nó
-  // é recolocado a cada montagem: o innerHTML da seção o tira da página, mas a referência (elContribua) guarda o mesmo
-  // nó, então os ouvintes e o que foi digitado continuam.
-  function anexarConfiguracoesDoContribua() {
-    if (!elContribua) return;
-    elSecao.appendChild(elContribua);
-    elContribua.hidden = false;
   }
 
   // Janela "Convênios" (spec convenios §6.2): o módulo convenios.js cuida de tudo; o painel só passa as URLs e recarrega

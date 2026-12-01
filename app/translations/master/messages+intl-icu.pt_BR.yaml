@@ -520,7 +520,7 @@ master:
             contas: Contas e escritórios
             oab: Usuários e OABs
             planos: Planos e armazenamento
-            custos: Custos e infraestrutura
+            custos: Financeiro
             desemp: Desempenho
             audit: Segurança e auditoria
             config: Configurações globais
@@ -532,6 +532,7 @@ master:
         vazia:
             aviso: DADO AINDA NÃO COLETADO · INTEGRAÇÃO AINDA NÃO DISPONÍVEL
             custos:
+                titulo: Custos e infraestrutura
                 texto: Mostra quanto custa manter o BlueJus e o impacto de cada conta, separando custos medidos, importados de fornecedores e estimados. Sem integração financeira, os valores podem ser lançados manualmente, com origem identificada.
                 armazenamento: Armazenamento
                 banco: Banco de dados
@@ -1795,6 +1796,88 @@ master:
                 medido: Medido
                 importado: Importado do fornecedor
                 estimado: Estimado
+    # Financeiro (pedido do Farlei de 01/12, M1 e M10; desenho 05 VS 03.11.26 de 01/12, finVals): sub-abas e Visão e projeção.
+    financeiro:
+        aba:
+            visao: Visão e projeção
+            custos: Custos e infraestrutura
+            camp: Campanhas
+            pag: Pagamentos e atalhos
+        projecao:
+            titulo: Projeção de rentabilidade em 12 meses
+            sub: Simulação a partir das premissas abaixo. Mude os números e veja o efeito mês a mês. Não é dado realizado.
+            restaurar: Restaurar premissas
+        premissa:
+            novas:
+                rotulo: Contas novas por mês
+                dica: escritórios que entram
+            conv:
+                rotulo: Contas novas que assinam espaço (%)
+                dica: as demais ficam no plano gratuito
+            ticket:
+                rotulo: Valor médio da assinatura (R$)
+                dica: por assinante, ao mês
+            churn:
+                rotulo: Cancelamento mensal (%)
+                dica: assinantes que saem por mês
+            fixo:
+                rotulo: Custo fixo mensal (R$)
+                dica: servidor, serviços e equipe
+            porConta:
+                rotulo: Custo por conta ativa (R$)
+                dica: armazenamento, e-mail e suporte
+        tabela:
+            mes: MÊS
+            contas: CONTAS
+            receita_e_custo: RECEITA E CUSTO
+            receita: RECEITA
+            custo: CUSTO
+            resultado: RESULTADO
+        legenda:
+            receita: Receita
+            custo: Custo.
+            texto: 'Receita do mês: assinantes de espaço vezes o valor médio. Os assinantes crescem com as contas novas que assinam e caem pelo cancelamento mensal. Custo do mês: custo fixo mais o custo por conta.'
+        atalho:
+            integracao:
+                titulo: Integração bancária
+                texto: Conta de recebimento, cobrança por Pix e cartão e avisos automáticos de pagamento.
+                botao: Abrir a integração
+            planos:
+                titulo: Planos e armazenamento
+                texto: Valores dos pacotes de espaço, faixas de alerta e limite de cada conta.
+                botao: Ir para os planos
+            recompensas:
+                titulo: Recompensas
+                texto: Regras e extrato das recompensas por indicação.
+                botao: Ir para as recompensas
+            indicacoes:
+                titulo: Indicações do BlueJus
+                texto: Quem indicou, quem entrou e o saldo gerado.
+                botao: Ir para as indicações
+            comercial:
+                titulo: Comercial e e-mails
+                texto: Campanhas de e-mail e automações comerciais.
+                botao: Ir para o comercial
+        js:
+            moeda: 'R$ {valor}'
+            kpi:
+                receita: RECEITA RECORRENTE HOJE
+                receita_desc: assinaturas de espaço e convênios
+                custo: CUSTO DO MÊS
+                custo_desc: lançado em Custos e infraestrutura
+                resultado: RESULTADO DO MÊS
+                da_receita: '{n}% da receita'
+                sem_receita: sem receita no mês
+                contas: CONTAS ATIVAS
+                custo_por_conta: '{valor} de custo por conta'
+            res:
+                receita: RECEITA EM 12 MESES
+                custo: CUSTO EM 12 MESES
+                resultado: RESULTADO EM 12 MESES
+                equilibrio: PONTO DE EQUILÍBRIO
+                mes: 'mês {n}'
+                nao_alcancado: não alcançado em 12 meses
+            erro_carregar: Não foi possível carregar os números do financeiro. Recarregue a página.
     # Artigos dos blogs (spec painel-artigos-blogs, P2): o rótulo da seção no painel, entregue ao painel.js por catalogo_js.
     blog:
         js:

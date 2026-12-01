@@ -1,0 +1,74 @@
+/* Seção "Financeiro" do /master (#sec=custos). Desenho: artefato "05 - Perfis 1.2 - VS 03.11.26" (versão de 01/12),
+   marcação L288-304 e L350-352. Valores do dc em tokens, com par escuro (como a .cst dos custos). */
+.fin {
+    --fin-fundo: #fff; --fin-borda: #dfe7ed; --fin-sombra: 0 2px 10px rgba(18, 36, 47, .04); --fin-div: #e3eaef; --fin-linha: #eef2f5;
+    --fin-cab-tab: #f7f9fb; --fin-cab-borda: #d6e0e7; --fin-azul: #0a6fa0; --fin-verde: #1e7b45; --fin-vermelho: #a3232b; --fin-ambar: #b9770e;
+    --fin-tx: #12242f; --fin-tx2: #34505f; --fin-rotulo: #4a6373; --fin-sub: #5b7383; --fin-campo: #7b93a2; --fin-botao-borda: #c9d6df;
+    --fin-aviso-fundo: #fdecee;
+    display: flex; flex-direction: column; gap: 18px; font-family: Arial, Helvetica, sans-serif; color: var(--fin-tx);
+}
+[data-bs-theme="dark"] .fin {
+    --fin-fundo: var(--bs-body-bg); --fin-borda: var(--bs-border-color); --fin-sombra: none; --fin-div: var(--bs-border-color); --fin-linha: var(--bs-border-color);
+    --fin-cab-tab: var(--bs-tertiary-bg); --fin-cab-borda: var(--bs-border-color); --fin-azul: #4da3ea; --fin-verde: #4cc08a; --fin-vermelho: #f0a2a8; --fin-ambar: #e0a84a;
+    --fin-tx: var(--bs-body-color); --fin-tx2: var(--bs-body-color); --fin-rotulo: var(--bs-secondary-color); --fin-sub: var(--bs-secondary-color);
+    --fin-campo: var(--bs-border-color); --fin-botao-borda: var(--bs-border-color); --fin-aviso-fundo: rgba(208, 82, 91, .18);
+}
+.fin [hidden] { display: none !important; }
+
+/* sub-abas (finAbas) */
+.fin-abas { display: flex; gap: 6px; flex-wrap: wrap; background: var(--fin-fundo); border: 1px solid var(--fin-borda); border-radius: 4px; box-shadow: var(--fin-sombra); padding: 8px; }
+.fin-aba { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: 4px; background: transparent;
+    color: var(--fin-tx2); font: inherit; font-size: 13.5px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+.fin-aba.on { border-color: var(--fin-azul); background: var(--fin-azul); color: #fff; }
+.fin-painel { display: flex; flex-direction: column; gap: 18px; }
+
+.fin-botao { height: 32px; display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--fin-botao-borda); border-radius: 4px; background: var(--fin-fundo);
+    color: var(--fin-azul); font: inherit; font-size: 13px; font-weight: bold; padding: 0 12px; cursor: pointer; text-decoration: none; }
+.fin-aviso { padding: 8px 12px; border-radius: 3px; background: var(--fin-aviso-fundo); color: var(--fin-vermelho); font-size: 12.5px; }
+.fin-tom-ok { color: var(--fin-verde) !important; }
+.fin-tom-critico { color: var(--fin-vermelho) !important; }
+
+/* Visão e projeção: cartões (finKpis) */
+.fin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.fin-kpi { background: var(--fin-fundo); border: 1px solid var(--fin-borda); border-radius: 4px; box-shadow: var(--fin-sombra); padding: 14px 16px; }
+.fin-kpi-rotulo { font-size: 11px; font-weight: bold; letter-spacing: 1.2px; color: var(--fin-rotulo); }
+.fin-kpi-valor { font-size: 24px; font-weight: bold; color: var(--fin-tx); margin-top: 4px; }
+.fin-kpi-detalhe { font-size: 12.5px; color: var(--fin-sub); margin-top: 2px; }
+
+/* Projeção de rentabilidade em 12 meses */
+.fin-caixa { background: var(--fin-fundo); border: 1px solid var(--fin-borda); border-radius: 4px; box-shadow: var(--fin-sombra); }
+.fin-cabeca { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid var(--fin-div); }
+.fin-cabeca-ic { color: var(--fin-azul); font-size: 17px; }
+.fin-cabeca-texto { flex: 1; min-width: 220px; font-size: 12.5px; color: var(--fin-sub); }
+.fin-cabeca-texto b { font-size: 15px; color: var(--fin-tx); }
+.fin-premissas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--fin-div); background: var(--fin-cab-tab); }
+.fin-premissa { display: flex; flex-direction: column; gap: 5px; margin: 0; font-size: 12px; font-weight: bold; color: var(--fin-tx2); }
+.fin-premissa-rot { min-height: 30px; display: flex; align-items: flex-end; line-height: 1.25; }
+.fin-premissa input { height: 36px; border: 1px solid var(--fin-campo); border-radius: 4px; padding: 0 10px; font: inherit; font-size: 14.5px; font-weight: normal; color: var(--fin-tx); background: var(--fin-fundo); min-width: 0; }
+.fin-premissa-dica { font-weight: normal; color: var(--fin-sub); }
+.fin-resultados { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0; border-bottom: 1px solid var(--fin-div); }
+.fin-res { padding: 12px 18px; border-right: 1px solid var(--fin-linha); }
+.fin-res-rotulo { font-size: 11px; font-weight: bold; letter-spacing: 1.1px; color: var(--fin-rotulo); }
+.fin-res-valor { font-size: 20px; font-weight: bold; color: var(--fin-tx); margin-top: 3px; }
+.fin-rolar { overflow-x: auto; }
+.fin-tabela { min-width: 720px; }
+.fin-linha { display: grid; grid-template-columns: 70px 80px 1fr 110px 110px 120px; gap: 0 12px; align-items: center; min-height: 38px; padding: 4px 18px; border-bottom: 1px solid var(--fin-linha); font-size: 13.5px; }
+.fin-linha-cab { height: 36px; min-height: 0; padding: 0 18px; background: var(--fin-cab-tab); border-bottom-color: var(--fin-cab-borda); font-size: 11px; font-weight: bold; letter-spacing: .8px; color: var(--fin-tx2); }
+.fin-dir { text-align: right; }
+.fin-barras { display: flex; flex-direction: column; gap: 3px; }
+.fin-barra { display: block; height: 7px; border-radius: 2px; }
+.fin-barra-receita, .fin-legenda-receita { background: var(--fin-verde); }
+.fin-barra-custo, .fin-legenda-custo { background: var(--fin-ambar); }
+.fin-legenda { padding: 10px 18px; font-size: 12.5px; color: var(--fin-sub); line-height: 1.5; }
+.fin-legenda-cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+.fin-legenda-custo { margin-left: 12px; }
+
+/* Pagamentos e atalhos (finAtalhos) */
+.fin-atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.fin-atalho { background: var(--fin-fundo); border: 1px solid var(--fin-borda); border-radius: 4px; box-shadow: var(--fin-sombra); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.fin-atalho-topo { display: flex; align-items: center; gap: 10px; }
+.fin-atalho-topo i { font-size: 19px; color: var(--fin-azul); }
+.fin-atalho-topo b { font-size: 15px; }
+.fin-atalho-texto { flex: 1; font-size: 13px; color: var(--fin-sub); line-height: 1.5; }
+.fin-atalho-botao { align-self: flex-start; }
+.fin .mp-contribua { margin-top: 0; }

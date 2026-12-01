@@ -1,0 +1,80 @@
+{# Seção "Financeiro" do /master (#sec=custos), pedido do Farlei de 01/12/2026 (M1 e M10): o financeiro do Master num
+   lugar só, com sub-abas. Desenho: artefato "05 - Perfis 1.2 - VS 03.11.26" (versão de 01/12), marcação L288-365 e
+   lógica `finVals` L783-825 (sub-abas `finAbas`, Visão e projeção, Campanhas e Pagamentos e atalhos).
+   - Visão e projeção: os números de hoje vêm do mesmo JSON da seção de custos (master_dados_custos, mês corrente) e a
+     projeção de 12 meses é conta no navegador (public/js/master/financeiro.js), como no desenho: as premissas não são
+     gravadas, "Restaurar premissas" volta aos valores iniciais.
+   - Custos e infraestrutura: o parcial que já existia (_custos.html.twig), sem mudança.
+   - Campanhas: o painel do modo campanha, que estava no fim de "Comercial e e-mails".
+   - Pagamentos e atalhos: os cartões do desenho e, abaixo, as configurações que vieram da página Contribua (pagamento
+     por cartão, pedidos de espaço e integração bancária), que estavam no fim de "Planos e armazenamento".
+   A sub-aba aberta vai no endereço (&fin=<aba>), para os links de outras telas abrirem direto nela.
+   Recebe `contribua` (ConfiguracoesDoContribuaNoMasterView ou nulo). Textos: master.financeiro.* (e .js.* no JS). #}
+<link rel="stylesheet" href="{{ asset('css/master-financeiro.css') }}">
+{% set abas = [['visao', 'bi-graph-up-arrow'], ['custos', 'bi-hdd-network']] %}
+{% if contribua and contribua.campanha %}{% set abas = abas|merge([['camp', 'bi-megaphone']]) %}{% endif %}
+{% set abas = abas|merge([['pag', 'bi-credit-card']]) %}
+<div class="fin" data-fin data-url-dados="{{ path('master_dados_custos') }}">
+    <div class="fin-abas" role="tablist">
+        {% for a in abas %}
+            <button type="button" class="fin-aba{{ loop.first ? ' on' }}" data-fin-aba="{{ a[0] }}" role="tab" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="bi {{ a[1] }}" aria-hidden="true"></i>{{ ('master.financeiro.aba.' ~ a[0])|trans }}</button>
+        {% endfor %}
+    </div>
+
+    <div class="fin-painel" data-fin-painel="visao">
+        <div class="fin-aviso" data-fin-aviso role="status" hidden></div>
+        <div class="fin-kpis" data-fin-kpis aria-busy="true"></div>
+        <section class="fin-caixa">
+            <header class="fin-cabeca">
+                <i class="bi bi-graph-up-arrow fin-cabeca-ic" aria-hidden="true"></i>
+                <div class="fin-cabeca-texto"><b>{{ 'master.financeiro.projecao.titulo'|trans }}</b><div>{{ 'master.financeiro.projecao.sub'|trans }}</div></div>
+                <button type="button" class="fin-botao" data-fin-restaurar>{{ 'master.financeiro.projecao.restaurar'|trans }}</button>
+            </header>
+            <div class="fin-premissas">
+                {% for p in [['novas', 1], ['conv', 1], ['ticket', 0.1], ['churn', 0.5], ['fixo', 10], ['porConta', 0.5]] %}
+                    <label class="fin-premissa"><span class="fin-premissa-rot">{{ ('master.financeiro.premissa.' ~ p[0] ~ '.rotulo')|trans }}</span><input type="number" step="{{ p[1] }}" min="0" data-fin-prem="{{ p[0] }}"><span class="fin-premissa-dica">{{ ('master.financeiro.premissa.' ~ p[0] ~ '.dica')|trans }}</span></label>
+                {% endfor %}
+            </div>
+            <div class="fin-resultados" data-fin-resultados></div>
+            <div class="fin-rolar">
+                <div class="fin-tabela">
+                    <div class="fin-linha fin-linha-cab"><span>{{ 'master.financeiro.tabela.mes'|trans }}</span><span>{{ 'master.financeiro.tabela.contas'|trans }}</span><span>{{ 'master.financeiro.tabela.receita_e_custo'|trans }}</span><span class="fin-dir">{{ 'master.financeiro.tabela.receita'|trans }}</span><span class="fin-dir">{{ 'master.financeiro.tabela.custo'|trans }}</span><span class="fin-dir">{{ 'master.financeiro.tabela.resultado'|trans }}</span></div>
+                    <div data-fin-meses></div>
+                </div>
+            </div>
+            <div class="fin-legenda"><span class="fin-legenda-cor fin-legenda-receita"></span>{{ 'master.financeiro.legenda.receita'|trans }} <span class="fin-legenda-cor fin-legenda-custo"></span>{{ 'master.financeiro.legenda.custo'|trans }} {{ 'master.financeiro.legenda.texto'|trans }}</div>
+        </section>
+    </div>
+
+    <div class="fin-painel" data-fin-painel="custos" hidden>{% include 'master/_custos.html.twig' %}</div>
+
+    {% if contribua and contribua.campanha %}
+        <div class="fin-painel" data-fin-painel="camp" hidden>{% include 'contribua/campanha/_painel.html.twig' with {painel: contribua.campanha} only %}</div>
+    {% endif %}
+
+    <div class="fin-painel" data-fin-painel="pag" hidden>
+        <div class="fin-atalhos">
+            {% for c in [
+                {ic: 'bi-bank', chave: 'integracao', rolar: true},
+                {ic: 'bi-sliders', chave: 'planos', sec: 'planos'},
+                {ic: 'bi-gift', chave: 'recompensas', sec: 'recomp'},
+                {ic: 'bi-share', chave: 'indicacoes', sec: 'ind'},
+                {ic: 'bi-megaphone', chave: 'comercial', sec: 'com'}
+            ] %}
+                <div class="fin-atalho">
+                    <div class="fin-atalho-topo"><i class="bi {{ c.ic }}" aria-hidden="true"></i><b>{{ ('master.financeiro.atalho.' ~ c.chave ~ '.titulo')|trans }}</b></div>
+                    <div class="fin-atalho-texto">{{ ('master.financeiro.atalho.' ~ c.chave ~ '.texto')|trans }}</div>
+                    {% if c.sec is defined %}
+                        <button type="button" class="fin-botao fin-atalho-botao" data-fin-ir="{{ c.sec }}"><i class="bi bi-arrow-right" aria-hidden="true"></i>{{ ('master.financeiro.atalho.' ~ c.chave ~ '.botao')|trans }}</button>
+                    {% else %}
+                        {# A integração bancária está logo abaixo, nesta mesma sub-aba: o botão só rola até ela. #}
+                        <button type="button" class="fin-botao fin-atalho-botao" data-fin-rolar><i class="bi bi-arrow-right" aria-hidden="true"></i>{{ ('master.financeiro.atalho.' ~ c.chave ~ '.botao')|trans }}</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        {% include 'master/_contribua_config.html.twig' %}
+    </div>
+</div>
+{{ catalogo_js('master.financeiro.js') }}
+<script src="{{ asset('js/master/financeiro.js') }}"></script>

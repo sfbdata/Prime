@@ -148,7 +148,7 @@ final class ContribuaControllerTest extends JusPrimeWebTestCase
         self::assertSelectorNotExists('[data-pedidos-espaco]');
         $atalho = $this->client->getCrawler()->filter('#espaco > .ct-espaco-topo > a.co-abrir-master[data-atalho-master]');
         self::assertCount(1, $atalho);
-        self::assertSame('/master#aba=painel&sec=planos', $atalho->attr('href'));
+        self::assertSame('/master#aba=painel&sec=custos&fin=pag', $atalho->attr('href'));
         self::assertSame('Configurações no painel do Master', trim($atalho->text()));
 
         $this->abrir($this->primario);

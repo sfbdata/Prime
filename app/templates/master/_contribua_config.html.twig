@@ -2,14 +2,15 @@
     Configurações só do Master que ficavam na página Contribua (pedido do Farlei, lote 2, L2-M5, 27/11/2026): o
     pagamento por cartão (gateway e últimas assinaturas), os pedidos de espaço e a integração bancária. Os parciais e
     as rotas são os do Contribua, sem mudança de regra; o servidor confere o Master de novo em cada rota.
-    Fica escondido aqui e o painel.js o põe no fim da seção "Planos e armazenamento" (anexarConfiguracoesDoContribua).
+    Desde 01/12/2026 (pedido do Farlei M1 e M10, financeiro num lugar só) fica na sub-aba "Pagamentos e atalhos" da
+    seção Financeiro (master/_financeiro.html.twig), abaixo dos cartões; antes ficava no fim de "Planos e armazenamento".
     Recebe `contribua` (ConfiguracoesDoContribuaNoMasterView); nulo, nada aparece.
 #}
 {% if contribua %}
 <link rel="stylesheet" href="{{ asset('css/contribua.css') }}">
 <link rel="stylesheet" href="{{ asset('css/contribua-checkout.css') }}">
 <link rel="stylesheet" href="{{ asset('css/master-contribua.css') }}">
-<div class="mp-contribua" data-mp-contribua data-csrf="{{ csrf_token('contribua') }}" hidden>
+<div class="mp-contribua" data-mp-contribua data-csrf="{{ csrf_token('contribua') }}">
     <div class="mp-planos-rotulo">{{ 'master.painel.contribua.rotulo'|trans }}</div>
     <div class="mp-card mp-contribua-pagamento">
         <span class="mp-contribua-icone"><i class="bi bi-credit-card"></i></span>
