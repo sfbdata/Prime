@@ -1511,6 +1511,7 @@ master:
                 seguranca: Segurança
                 regiao: Região
                 manutencao: Manutenção programada
+                googleAds: Google Ads
             campo:
                 nome: Nome do sistema
                 remetente: E-mail remetente
@@ -1527,9 +1528,13 @@ master:
                 fuso: Fuso horário
                 manut: Aviso para todos os usuários
                 manutAte: Mostrar o aviso até
+                googleAdsId: ID da conversão do Google Ads
+                googleAdsRotulo: Rótulo da conversão do Google Ads
             ajuda:
                 remetente: 'O e-mail usado como remetente (cadastro, redefinição de senha, convites e campanhas). Só troque por um endereço de uma conta SMTP da Hostinger com SPF e DKIM configurados no domínio; senão os e-mails podem ser recusados ou cair no spam.'
                 manut: 'Ex.: o sistema ficará indisponível das 22h às 23h. Em branco, nenhum aviso.'
+                googleAdsId: 'Ex.: AW-123456789. Em branco, a tag do Google Ads fica desligada em todas as páginas.'
+                googleAdsRotulo: 'Ex.: AbC-d_EfGh1. Em branco, a tag carrega sem medir a conversão do cadastro.'
             opcao:
                 cadastro:
                     'on': Aberto

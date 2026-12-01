@@ -44,6 +44,7 @@
             .veu__barra { width:100%; }
         }
     </style>
+    {% include 'cookies/_google_ads.html.twig' %}
 </head>
 <body>
     <div id="veuEntrada" class="veu" role="status" aria-live="polite"
@@ -78,5 +79,6 @@
         })();
     </script>
     {% include 'layout/_globais/tema_comemorativo.html.twig' with {bjtSemSelo: true} only %}
+    {% include 'cookies/_painel.html.twig' %}
 </body>
 </html>
