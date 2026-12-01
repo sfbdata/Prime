@@ -1,38 +1,67 @@
-/* Lixeira do escritório no Expediente (03/11/2026; sem desenho). A moldura é a dos modais da Lista
-   (expediente-lista-12.css: .exp-modal-fundo, .exp-modal, .exp-btn); aqui só a largura, a lista de
-   pastas e os botões das ações. Cores do próprio Expediente; o vermelho do "Excluir de vez" é o da
-   lixeira da pasta (pasta-explorador.css, .pex-lix-excluir-de-vez). */
-.exp-modal--lixeira { width: min(760px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
-.exp-lix-corpo { overflow-y: auto; min-height: 0; }
-.exp-lix-nota { margin: 0; font-size: 13px; color: var(--ex-rotulo, #4a6373); }
-.exp-lix-aviso { font-size: 13px; color: var(--ex-texto, #12242f); background: #eef4f8; border-radius: 4px; padding: 8px 11px; }
-.exp-lix-aviso--erro { color: #a3232b; background: #fdecee; }
-.exp-lix-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.exp-lix-grupo {
-    display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap;
-    border: 1px solid #d6e0e7; border-radius: 4px; padding: 11px 13px;
-    background: var(--ex-card, #fff);
+/* Lixeira do escritório no Expediente (03/11/2026; refeita no M4.1 etapa 4 contra o desenho 03 de 01/12, dc L.437-455).
+   A moldura é a dos modais da Lista (expediente-lista-12.css: .exp-modal-fundo, .exp-modal); aqui a largura, o
+   cabeçalho, as linhas separadas por divisor, os botões e a confirmação na linha. Todo token claro tem o par escuro. */
+.exp-modal--lixeira {
+    --lix-div: #e3eaef;       --lix-nota: #34505f;      --lix-sub: #4a6373;       --lix-vazio-ico: #7b93a2;
+    --lix-ok: #1e7b45;        --lix-erro: #a3232b;
+    --lix-conf-bg: #fdf1f0;   --lix-conf-borda: #e5b5b1; --lix-conf-tx: #7a1a15;
+    --lix-btn-bg: #e2e9ee;    --lix-btn-tx: #1f3644;
+    --lix-rest-tx: #0a6fa0;   --lix-rest-borda: #0a6fa0;
+    width: min(720px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
 }
-.exp-lix-ico { font-size: 20px; color: var(--ex-azul, #0a6fa0); line-height: 1.2; }
-.exp-lix-txt { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.exp-lix-titulo { font-size: 14px; font-weight: 700; color: var(--ex-texto, #12242f); overflow-wrap: anywhere; }
-.exp-lix-sub { font-size: 12px; color: #62798a; overflow-wrap: anywhere; }
-.exp-lix-link { font-size: 12px; font-weight: 700; color: var(--ex-azul, #0a6fa0); text-decoration: none; align-self: flex-start; margin-top: 3px; }
+[data-bs-theme="dark"] .exp-modal--lixeira {
+    --lix-div: var(--bs-border-color); --lix-nota: var(--bs-secondary-color); --lix-sub: var(--bs-secondary-color); --lix-vazio-ico: var(--bs-secondary-color);
+    --lix-ok: #6ddaa2;        --lix-erro: #f08a84;
+    --lix-conf-bg: rgba(192,57,47,.14); --lix-conf-borda: rgba(240,138,132,.4); --lix-conf-tx: #f4b5b0;
+    --lix-btn-bg: var(--bs-secondary-bg); --lix-btn-tx: var(--bs-body-color);
+    --lix-rest-tx: #8cc4f0;   --lix-rest-borda: #4da3ea;
+}
+/* Cabeçalho azul (dc L.439): 12px de respiro, título de 16px, X de 30px com fundo .28 e borda .55. */
+.exp-modal--lixeira .exp-modal-cab { padding: 12px 12px 12px 18px; }
+.exp-modal--lixeira .exp-modal-cab > .bi { font-size: 17px; }
+.exp-modal--lixeira .exp-modal-cab b { font-size: 16px; }
+.exp-lix-x { width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.55); border-radius: 3px; background: rgba(255,255,255,.28); font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.exp-lix-x:hover, .exp-lix-x:focus-visible { background: rgba(255,255,255,.32); }
+.exp-lix-nota { margin: 0; padding: 14px 20px; font-size: 13.5px; line-height: 1.5; color: var(--lix-nota); border-bottom: 1px solid var(--lix-div); }
+.exp-lix-corpo { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+.exp-lix-lista { list-style: none; margin: 0; padding: 0; }
+/* Linhas separadas por divisor, não cartões (dc L.443). */
+.exp-lix-grupo { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px 20px; border-bottom: 1px solid var(--lix-div); }
+.exp-lix-txt { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.exp-lix-titulo { font-size: 15px; font-weight: 700; color: var(--ex-texto, #12242f); overflow-wrap: anywhere; }
+.exp-lix-sub { font-size: 13px; color: var(--lix-sub); overflow-wrap: anywhere; }
+.exp-lix-link { font-size: 13px; color: var(--ex-azul, #0a6fa0); text-decoration: none; align-self: flex-start; width: fit-content; }
 .exp-lix-link:hover, .exp-lix-link:focus-visible { text-decoration: underline; }
-button.exp-lix-link { background: none; border: 0; padding: 0; cursor: pointer; }
+button.exp-lix-link { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 13px; }
 /* O modal da lixeira da pasta (Bootstrap, z-index 1055) abre por cima desta janela (.exp-modal-fundo, 1065). */
 .modal.pex-lix { z-index: 1075; }
 .exp-lix-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.exp-lix-acoes .exp-btn { height: 32px; padding: 0 12px; font-size: 13px; }
-.exp-lix-restaurar { background: #fff; color: var(--ex-azul, #0a6fa0); border: 1px solid #b9d3e2; }
-.exp-lix-restaurar:hover, .exp-lix-restaurar:focus-visible { background: #eaf3f9; }
-.exp-lix-excluir-de-vez { background: #fff; color: #a3232b; border: 1px solid #f0c9cd; }
-.exp-lix-excluir-de-vez:hover, .exp-lix-excluir-de-vez:focus-visible { background: #fdecee; }
-.exp-lix-lapide { font-size: 12px; color: #62798a; font-style: italic; }
-.exp-lix-vazia { margin: 8px 0; font-size: 14px; color: #62798a; text-align: center; }
-.exp-lix-mais { align-self: center; }
+.exp-lix-acoes .exp-btn { height: 34px; padding: 0 12px; gap: 7px; font-size: 13.5px; }
+/* Restaurar tudo: contorno azul, 34px (dc L.448); hover azul cheio. */
+.exp-lix-restaurar { background: transparent; color: var(--lix-rest-tx); border: 1px solid var(--lix-rest-borda); }
+.exp-lix-restaurar:hover, .exp-lix-restaurar:focus-visible { background: #3b8fc2; border-color: #3b8fc2; color: #fff; }
+/* Excluir de vez tudo: vermelho cheio com texto branco (contraste 6,5:1 sobre #b3261e). */
+.exp-lix-excluir-de-vez { background: #b3261e; color: #fff; border: 0; }
+.exp-lix-excluir-de-vez:hover, .exp-lix-excluir-de-vez:focus-visible { background: #8f1d17; color: #fff; }
+.exp-lix-lapide { font-size: 13px; color: var(--lix-sub); font-style: italic; }
+/* Confirmação NA LINHA (dc L.449-450). */
+.exp-lix-conf { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--lix-conf-bg); border: 1px solid var(--lix-conf-borda); border-radius: 4px; padding: 10px 12px; font-size: 13.5px; color: var(--lix-conf-tx); }
+.exp-lix-conf-txt { flex: 1; min-width: 200px; }
+.exp-lix-conf-cancelar, .exp-lix-conf-ok { height: 32px; border: 0; border-radius: 4px; font: inherit; font-size: 13px; font-weight: 700; padding: 0 12px; cursor: pointer; }
+.exp-lix-conf-cancelar { background: var(--lix-btn-bg); color: var(--lix-btn-tx); }
+.exp-lix-conf-ok { background: #b3261e; color: #fff; }
+.exp-lix-conf-ok:hover, .exp-lix-conf-ok:focus-visible { background: #8f1d17; }
+.exp-lix-conf button:disabled { opacity: .6; cursor: progress; }
+/* Vazio: ícone da lixeira de 26px e o texto (dc L.452). */
+.exp-lix-vazia { margin: 0; padding: 34px 20px; font-size: 14px; color: var(--lix-sub); text-align: center; }
+.exp-lix-vazia[hidden] { display: none; }
+.exp-lix-vazia > .bi { display: block; font-size: 26px; margin-bottom: 8px; color: var(--lix-vazio-ico); }
+.exp-lix-mais { align-self: center; margin: 12px 0; }
 .exp-lix-mais[hidden] { display: none; }
-[data-bs-theme="dark"] .exp-lix-grupo { border-color: var(--bs-border-color-translucent); }
-[data-bs-theme="dark"] .exp-lix-restaurar,
-[data-bs-theme="dark"] .exp-lix-excluir-de-vez { background: transparent; }
-[data-bs-theme="dark"] .exp-lix-aviso { background: var(--bs-secondary-bg); color: var(--bs-body-color); }
+/* Rodapé: o resultado em verde à esquerda e o Fechar à direita (dc L.454). */
+.exp-lix-rodape { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--lix-div); }
+.exp-lix-aviso { flex: 1; font-size: 13px; color: var(--lix-ok); }
+.exp-lix-aviso[hidden] { display: none; }
+.exp-lix-aviso--erro { color: var(--lix-erro); }
+.exp-lix-fechar { height: 36px; margin-left: auto; border: 0; border-radius: 4px; background: var(--lix-btn-bg); color: var(--lix-btn-tx); font: inherit; font-size: 14px; font-weight: 700; padding: 0 18px; cursor: pointer; }
+.exp-lix-fechar:hover, .exp-lix-fechar:focus-visible { background: #3b8fc2; color: #fff; }

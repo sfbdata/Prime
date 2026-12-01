@@ -34,6 +34,22 @@
 
 /* Título: no 1.1 a pasta é escura (#12242f), não azul. */
 .exp-body .exp-titulo-icone { color: var(--ex-texto); }
+/* M4.1 etapa 4 (B1, B2, dc L.87-89): H1 de 37px, ícone de 36px em caixa 40x37 e 30px de recuo no topo.
+   Só no Expediente: as Demandas têm título próprio (desenho 15) e dividem a classe .exp-titulo. */
+.exp-body:where(:not(.exp-demandas)) section.content-header { padding-top: 30px; }
+.exp-body:where(:not(.exp-demandas)) .exp-titulo { font-size: 37px; }
+.exp-body:where(:not(.exp-demandas)) .exp-titulo-icone { width: 40px; height: 37px; }
+.exp-body:where(:not(.exp-demandas)) .exp-titulo-icone .bi { font-size: 36px; }
+/* Botão Lixeira (B5, dc L.91): classe própria, sem herdar o "Nova Pasta"; hover azul com texto branco, sem escala nem sombra. */
+.exp-body .exp-lix-abrir {
+    height: 38px; flex: none; display: inline-flex; align-items: center; gap: 9px;
+    border: 0; border-radius: 4px; background: var(--ex-botao); color: var(--ex-corpo);
+    font: inherit; font-size: 15px; font-weight: 700; padding: 0 18px; cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.exp-body .exp-lix-abrir .bi { font-size: 17px; }
+.exp-body .exp-lix-abrir:hover,
+.exp-body .exp-lix-abrir:focus-visible { background: var(--ex-hover-forte); color: #fff; }
 
 /* ── Disposição: trilho e acervo lado a lado, 20px entre eles (dc L.73) ── */
 @media (min-width: 768px) {

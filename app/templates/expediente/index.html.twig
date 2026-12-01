@@ -9,11 +9,11 @@
 {% block body %}
 <section class="content-header">
     <div class="container-fluid d-flex justify-content-between align-items-center">
-        {# Título do desenho (dc L.57): 40px, pasta azul que fecha e abre ao carregar. #}
+        {# Título do desenho (dc L.88): 37px, pasta que fecha e abre ao carregar. #}
         <h1 class="exp-titulo"><span class="exp-titulo-icone" aria-hidden="true"><i class="bi bi-folder-fill"></i><i class="bi bi-folder2-open"></i></span>{{ 'expediente.titulo'|trans }}</h1>
         {# Lixeira do escritório (03/11/2026): para quem usa o Expediente; a lista só traz as pastas em que a
-           pessoa pode restaurar (vazia, diz que não há nada). Mesmo visual do "Nova Pasta". #}
-        <button type="button" class="exp-nova-pasta exp-lix-abrir" id="expLixeiraAbrir" aria-haspopup="dialog" data-tip="{{ 'expediente.lixeira.botao_dica'|trans }}">
+           pessoa pode restaurar (vazia, diz que não há nada). Botão próprio do desenho (dc L.91, M4.1 etapa 4), sem herdar o "Nova Pasta". #}
+        <button type="button" class="exp-lix-abrir" id="expLixeiraAbrir" aria-haspopup="dialog" data-tip="{{ 'expediente.lixeira.botao_dica'|trans }}">
             <i class="bi bi-trash3" aria-hidden="true"></i>{{ 'expediente.lixeira.botao'|trans }}
         </button>
     </div>

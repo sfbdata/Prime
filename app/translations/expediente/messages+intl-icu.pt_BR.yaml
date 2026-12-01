@@ -4,10 +4,10 @@ expediente:
     # Lixeira do escritório (03/11/2026): o botão do cabeçalho e a janela (expediente/_lixeira_modal.html.twig).
     lixeira:
         botao: Lixeira
-        botao_dica: Ver o que foi excluído nas pastas do escritório
+        botao_dica: Pastas com itens na lixeira que você pode restaurar
         titulo: Lixeira do escritório
         nota: 'Aqui aparecem as pastas com itens na lixeira em que você pode restaurar, da exclusão mais recente para a mais antiga. Os itens ficam na lixeira por 30 dias; depois disso, são apagados de vez automaticamente.'
-        vazia: Nenhum item na lixeira das pastas em que você pode restaurar.
+        vazia: A lixeira está vazia.
         carregar_mais: Carregar mais pastas
         fechar: Fechar
     lista:
@@ -233,7 +233,9 @@ expediente:
             excluir_de_vez_titulo: 'Apaga agora do sistema, sem poder restaurar'
             lapide: 'Esta pasta está excluída: restaure a pasta para restaurar os documentos dela.'
             confirmar_restaurar: 'Restaurar tudo o que está na lixeira da pasta {nup}? Ao todo: {n} item(ns). Cada item volta para o lugar de onde saiu.'
-            confirmar_excluir_de_vez: 'Excluir de vez {n} item(ns)? Eles saem do sistema e não podem ser restaurados.'
+            confirmar_excluir_de_vez: 'Excluir de vez {n} item(ns) desta pasta? Essa ação não pode ser desfeita.'
+            confirmar_cancelar: Cancelar
+            confirmar_excluir: Excluir de vez
             restaurando: Restaurando…
             restaurar_pasta: Restaurar pasta
             restaurar_pasta_titulo: 'Tira a pasta da lixeira e ela volta para o Expediente'

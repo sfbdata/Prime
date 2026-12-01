@@ -124,7 +124,11 @@
         if (e.target === janela || e.target.closest('.js-lix-fechar')) fechar();
     });
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !janela.hidden && !confirmacaoAberta() && !modalDaPastaAberto(e)) { e.preventDefault(); fechar(); }
+        if (e.key !== 'Escape' || janela.hidden || confirmacaoAberta() || modalDaPastaAberto(e)) return;
+        e.preventDefault();
+        // Com a faixa de confirmação aberta, o Esc só a fecha (como o Cancelar).
+        const aberta = el.lista.querySelector('li[data-lix-pasta] .exp-lix-conf');
+        if (aberta) cancelarExclusao(aberta.closest('li[data-lix-pasta]')); else fechar();
     });
     el.mais.addEventListener('click', function () { lerPagina(PAGINAS_SOZINHAS); });
 
@@ -193,7 +197,6 @@
         const restauraPasta = g.pastaExcluida && g.urlRestaurarPasta && g.csrfRestaurarPasta;
         const semItens = g.pastaExcluida && !g.documentos && !g.subpastas;
         li.textContent = '';
-        li.appendChild(icone('bi-folder2 exp-lix-ico'));
         li.appendChild(h('div', { class: 'exp-lix-txt' }, [
             h('span', { class: 'exp-lix-titulo', text: titulo }),
             h('span', { class: 'exp-lix-sub', text: semItens ? quando(g) : quantidade(g.documentos, g.subpastas) + ' · ' + quando(g) }),
@@ -210,6 +213,16 @@
             return;
         }
         if (!escreve) return;
+        // Confirmação NA LINHA (dc L.449-450): a faixa troca os botões; quem confirma faz o mesmo que a janela de antes fazia.
+        if (li._confirmando) {
+            li.appendChild(h('div', { class: 'exp-lix-conf', role: 'alert' }, [
+                icone('bi-exclamation-triangle'),
+                h('span', { class: 'exp-lix-conf-txt', text: BJ_T.t('expediente.js.lixeira.confirmar_excluir_de_vez', { n: inteiro(g.documentos + g.subpastas) }) }),
+                h('button', { type: 'button', class: 'exp-lix-conf-cancelar', 'data-lix-acao': 'excluir-cancelar', text: BJ_T.t('expediente.js.lixeira.confirmar_cancelar'), disabled: ocupado }),
+                h('button', { type: 'button', class: 'exp-lix-conf-ok', 'data-lix-acao': 'excluir-confirmar', text: BJ_T.t('expediente.js.lixeira.confirmar_excluir'), disabled: ocupado }),
+            ]));
+            return;
+        }
         li.appendChild(h('div', { class: 'exp-lix-acoes' }, [
             h('button', { type: 'button', class: 'exp-btn exp-lix-restaurar', 'data-lix-acao': 'restaurar', 'data-tip': BJ_T.t('expediente.js.lixeira.restaurar_tudo_titulo'), disabled: ocupado }, [icone('bi-arrow-counterclockwise'), h('span', { text: BJ_T.t('expediente.js.lixeira.restaurar_tudo') })]),
             g.urlExcluirDeVez ? h('button', { type: 'button', class: 'exp-btn exp-lix-excluir-de-vez', 'data-lix-acao': 'excluir', 'data-tip': BJ_T.t('expediente.js.lixeira.excluir_de_vez_titulo'), disabled: ocupado }, [icone('bi-x-octagon'), h('span', { text: BJ_T.t('expediente.js.lixeira.excluir_de_vez_tudo') })]) : null,
@@ -229,7 +242,9 @@
         if (b.dataset.lixAcao === 'ver') abrirLixeiraDaPasta(li);
         else if (b.dataset.lixAcao === 'restaurar-pasta') restaurarPasta(li);
         else if (b.dataset.lixAcao === 'restaurar') restaurarTudo(li);
-        else excluirDeVezTudo(li);
+        else if (b.dataset.lixAcao === 'excluir-cancelar') cancelarExclusao(li);
+        else if (b.dataset.lixAcao === 'excluir-confirmar') excluirDeVezTudo(li);
+        else pedirExclusao(li);
     });
 
     /* O mesmo modal da lixeira da pasta, aberto por cima desta janela. As rotas e o token são os do grupo
@@ -351,17 +366,29 @@
             });
         });
     }
+    // "Excluir de vez tudo" só abre a faixa de confirmação da linha; nada vai ao servidor até o botão da faixa.
+    function pedirExclusao(li) {
+        li._confirmando = true;
+        montarGrupo(li);
+        const cancelar = li.querySelector('[data-lix-acao="excluir-cancelar"]');
+        if (cancelar) cancelar.focus();
+    }
+    function cancelarExclusao(li) {
+        li._confirmando = false;
+        montarGrupo(li);
+        const volta = li.querySelector('[data-lix-acao="excluir"]');
+        if (volta) volta.focus();
+    }
+    // A mesma chamada de sempre ao servidor; só a forma de confirmar mudou (dc L.449-450).
     function excluirDeVezTudo(li) {
         const g = li._grupo;
-        confirmar(BJ_T.t('expediente.js.lixeira.confirmar_excluir_de_vez', { n: inteiro(g.documentos + g.subpastas) }), true).then(function (sim) {
-            if (!sim) return;
-            executar(li, BJ_T.t('expediente.js.lixeira.excluindo_de_vez'), BJ_T.t('expediente.js.lixeira.erro_excluir_de_vez'), function (itens) {
-                return emRodadas(g, g.urlExcluirDeVez, function (t, j) { return { n: t.n + contar(j.excluidos), pulados: t.pulados + contar(j.pulados) }; }, itens)
-                    .then(function (t) {
-                        const texto = BJ_T.t('expediente.js.lixeira.excluidos_de_vez', { n: inteiro(t.n), nup: g.nup });
-                        return t.pulados ? BJ_T.t('expediente.js.lixeira.pulados', { texto: texto, n: inteiro(t.pulados) }) : texto;
-                    });
-            });
+        li._confirmando = false;
+        executar(li, BJ_T.t('expediente.js.lixeira.excluindo_de_vez'), BJ_T.t('expediente.js.lixeira.erro_excluir_de_vez'), function (itens) {
+            return emRodadas(g, g.urlExcluirDeVez, function (t, j) { return { n: t.n + contar(j.excluidos), pulados: t.pulados + contar(j.pulados) }; }, itens)
+                .then(function (t) {
+                    const texto = BJ_T.t('expediente.js.lixeira.excluidos_de_vez', { n: inteiro(t.n), nup: g.nup });
+                    return t.pulados ? BJ_T.t('expediente.js.lixeira.pulados', { texto: texto, n: inteiro(t.pulados) }) : texto;
+                });
         });
     }
     /* O passo comum: lê os itens da lixeira da pasta, faz a ação e relê, para o grupo mostrar o que sobrou (ou
