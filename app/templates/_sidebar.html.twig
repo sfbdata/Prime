@@ -357,14 +357,19 @@
     var sidebar  = document.getElementById('pjeSidebar');
     var backdrop = document.getElementById('sidebarBackdrop');
 
+    // aria-expanded do hambúrguer: o CSS do desenho 03 (L67) pinta o estado aberto por ele.
+    var botaoMenu = document.getElementById('sidebarToggleBtn');
+
     function openSidebar() {
         sidebar.classList.add('sidebar-open');
         backdrop.classList.add('active');
+        if (botaoMenu) botaoMenu.setAttribute('aria-expanded', 'true');
     }
 
     function closeSidebar() {
         sidebar.classList.remove('sidebar-open');
         backdrop.classList.remove('active');
+        if (botaoMenu) botaoMenu.setAttribute('aria-expanded', 'false');
     }
 
     function toggleSidebar() {

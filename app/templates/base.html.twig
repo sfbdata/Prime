@@ -665,17 +665,6 @@
         <script src="{{ asset('js/menu-usuario.js') }}" defer></script>
         {% if app.user %}<script src="{{ asset('js/bj-monitor.js') }}" data-url="{{ path('monitor_evento') }}" data-token="{{ csrf_token('monitor_evento') }}"></script>{% endif %}
         {% block javascripts %}{% endblock %}
-        {# aria-expanded do hambúrguer acompanha o menu lateral (que só troca a classe sidebar-open). #}
-        <script>
-        (function () {
-            var btn = document.getElementById('sidebarToggleBtn');
-            var menu = document.getElementById('pjeSidebar');
-            if (!btn || !menu) return;
-            function sincroniza() { btn.setAttribute('aria-expanded', menu.classList.contains('sidebar-open') ? 'true' : 'false'); }
-            new MutationObserver(sincroniza).observe(menu, { attributes: true, attributeFilter: ['class'] });
-            sincroniza();
-        })();
-        </script>
         {#
             SCRIPT CONFLITANTE REMOVIDO.
             O bloco abaixo foi removido pois manipulava sidebar-collapse no body
