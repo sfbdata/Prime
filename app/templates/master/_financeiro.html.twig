@@ -54,13 +54,14 @@
 
     <div class="fin-painel" data-fin-painel="pag" hidden>
         <div class="fin-atalhos">
-            {% for c in [
-                {ic: 'bi-bank', chave: 'integracao', rolar: true},
+            {# A integração bancária vem no bloco do Contribua, logo abaixo: sem ele, o cartão que rola até ela não aparece. #}
+            {% set cartoes = contribua ? [{ic: 'bi-bank', chave: 'integracao', rolar: true}] : [] %}
+            {% for c in cartoes|merge([
                 {ic: 'bi-sliders', chave: 'planos', sec: 'planos'},
                 {ic: 'bi-gift', chave: 'recompensas', sec: 'recomp'},
                 {ic: 'bi-share', chave: 'indicacoes', sec: 'ind'},
                 {ic: 'bi-megaphone', chave: 'comercial', sec: 'com'}
-            ] %}
+            ]) %}
                 <div class="fin-atalho">
                     <div class="fin-atalho-topo"><i class="bi {{ c.ic }}" aria-hidden="true"></i><b>{{ ('master.financeiro.atalho.' ~ c.chave ~ '.titulo')|trans }}</b></div>
                     <div class="fin-atalho-texto">{{ ('master.financeiro.atalho.' ~ c.chave ~ '.texto')|trans }}</div>

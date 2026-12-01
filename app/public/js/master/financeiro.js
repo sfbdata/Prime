@@ -29,10 +29,12 @@
   let base = null; // { rec, tot, nC } em reais, do mês corrente
   let premissas = {};
   let carregado = false;
+  let atual = ABAS[0]; // a sub-aba na tela: volta a ela quando o hash perde o &fin= (troca de aba do /master e volta)
 
   /* ---------- sub-abas ---------- */
   function mostrar(aba, gravar) {
     if (!ABAS.includes(aba)) aba = ABAS[0];
+    atual = aba;
     $$('[data-fin-aba]').forEach(b => { const on = b.dataset.finAba === aba; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     $$('[data-fin-painel]').forEach(p => { p.hidden = p.dataset.finPainel !== aba; });
     if (gravar) {
@@ -55,7 +57,7 @@
       if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
-  window.addEventListener('hashchange', () => { if (/[#&]sec=custos\b/.test(location.hash)) mostrar(doHash() || ABAS[0], false); });
+  window.addEventListener('hashchange', () => { if (/[#&]sec=custos\b/.test(location.hash)) mostrar(doHash() || atual, false); });
 
   /* ---------- Visão e projeção ---------- */
   const reais = v => (v < 0 ? '− ' : '') + T('master.financeiro.js.moeda', { valor: F().numero(Math.abs(v), 2) });
@@ -153,7 +155,9 @@
   }
 
   function abrir() {
-    mostrar(doHash() || ABAS[0], false);
+    // Sem &fin= no hash, reabre a sub-aba que estava na tela e devolve o &fin= ao endereço (F5 abre a mesma).
+    const doEndereco = doHash();
+    mostrar(doEndereco || atual, !doEndereco && atual !== ABAS[0]);
     if (!carregado) carregar();
   }
   const painel = document.getElementById('master-painel');
