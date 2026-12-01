@@ -1,10 +1,12 @@
 {# Sub-aba "Service Desk" do Financeiro do /master. Desenho: artefato "05 - Perfis 1.2 - VS 03.11.26", marcação `finSd` e
-   lógica `aba === 'sd'`. Entram aqui o cartão "Serviços oferecidos", "Cobrança do Service Desk" (5 chaves) e "Serviços e
-   valores" (tabela editável). Os cartões "Faturado no mês", "A receber", "Valor médio" e "Atendimentos cobrados" ficam
-   para depois: a grade `.fin-kpis` já recebe mais cartões.
+   lógica `aba === 'sd'`. Entram aqui os quatro cartões (Faturado no mês, A receber, Valor médio e Serviços oferecidos),
+   "Cobrança do Service Desk" (5 chaves), "Serviços e valores" (tabela editável) e "Atendimentos cobrados" (dado real do
+   razão do saldo, de todos os escritórios; o filtro de situação roda no navegador; sem a coluna AÇÃO, que espera a
+   cobrança pela integração bancária).
    Recebe `serviceDesk` (PainelDoServiceDeskOutput::paraArray()). Cada gravação passa pelas rotas de
    ServiceDeskDoMasterController (CSRF `master_service_desk` no header) e o JS (financeiro-service-desk.js) se redesenha
    com o estado que elas devolvem. Textos: master.financeiro.sd.* (também no catálogo do JS). #}
+{% set en = app.request.locale starts with 'en' %}
 {% set chaves = [
     ['cobrar', 'bi-cash-coin'], ['pedirAceite', 'bi-check2-square'], ['cartao', 'bi-credit-card'], ['pix', 'bi-qr-code'], ['saldo', 'bi-wallet2']
 ] %}
@@ -15,6 +17,21 @@
      data-token="{{ csrf_token('master_service_desk') }}">
     <div class="fin-aviso" data-fsd-aviso role="status" hidden></div>
     <div class="fin-kpis" data-fsd-kpis>
+        <div class="fin-kpi">
+            <div class="fin-kpi-rotulo">{{ 'master.financeiro.sd.kpi.faturado'|trans }}</div>
+            <div class="fin-kpi-valor fin-tom-ok" data-fsd-kpi="faturado">{{ serviceDesk.faturadoCentavos|reais }}</div>
+            <div class="fin-kpi-detalhe" data-fsd-kpi-desc="faturado">{{ 'master.financeiro.sd.kpi.faturado_desc'|trans({n: serviceDesk.pagosNoMes}) }}</div>
+        </div>
+        <div class="fin-kpi">
+            <div class="fin-kpi-rotulo">{{ 'master.financeiro.sd.kpi.a_receber'|trans }}</div>
+            <div class="fin-kpi-valor{{ serviceDesk.aguardando > 0 ? ' fsd-tom-ambar' }}" data-fsd-kpi="a_receber">{{ serviceDesk.aReceberCentavos|reais }}</div>
+            <div class="fin-kpi-detalhe" data-fsd-kpi-desc="a_receber">{{ 'master.financeiro.sd.kpi.a_receber_desc'|trans({n: serviceDesk.aguardando}) }}</div>
+        </div>
+        <div class="fin-kpi">
+            <div class="fin-kpi-rotulo">{{ 'master.financeiro.sd.kpi.valor_medio'|trans }}</div>
+            <div class="fin-kpi-valor" data-fsd-kpi="valor_medio">{{ serviceDesk.valorMedioCentavos|reais }}</div>
+            <div class="fin-kpi-detalhe">{{ 'master.financeiro.sd.kpi.valor_medio_desc'|trans }}</div>
+        </div>
         <div class="fin-kpi">
             <div class="fin-kpi-rotulo">{{ 'master.financeiro.sd.titulo_kpi'|trans }}</div>
             <div class="fin-kpi-valor" data-fsd-kpi-valor>{{ 'master.financeiro.sd.kpi.valor'|trans({n: serviceDesk.ofertados, total: serviceDesk.total}) }}</div>
@@ -61,6 +78,35 @@
                         </div>
                     {% endfor %}
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="fin-caixa" data-fsd-atendimentos>
+        <header class="fin-cabeca">
+            <i class="bi bi-receipt fin-cabeca-ic" aria-hidden="true"></i>
+            <div class="fin-cabeca-texto"><b>{{ 'master.financeiro.sd.atendimentos.titulo'|trans }}</b><div>{{ 'master.financeiro.sd.atendimentos.sub'|trans }}</div></div>
+            <select class="fsd-campo fsd-filtro" data-fsd-filtro aria-label="{{ 'master.financeiro.sd.atendimentos.aria_situacao'|trans }}">
+                <option value="">{{ 'master.financeiro.sd.atendimentos.todas'|trans }}</option>
+                {% for sit in ['aguardando', 'pago', 'estornado'] %}<option value="{{ sit }}">{{ ('master.financeiro.sd.atendimentos.' ~ sit)|trans }}</option>{% endfor %}
+            </select>
+        </header>
+        <div class="fin-rolar">
+            <div class="fsd-tabela fsd-tabela-atend">
+                <div class="fsd-atend fsd-linha-cab"><span>{{ 'master.financeiro.sd.atendimentos.col_data'|trans }}</span><span>{{ 'master.financeiro.sd.atendimentos.col_conta'|trans }}</span><span>{{ 'master.financeiro.sd.atendimentos.col_servico'|trans }}</span><span>{{ 'master.financeiro.sd.atendimentos.col_forma'|trans }}</span><span class="fin-dir">{{ 'master.financeiro.sd.atendimentos.col_valor'|trans }}</span><span>{{ 'master.financeiro.sd.atendimentos.col_situacao'|trans }}</span></div>
+                <div data-fsd-atend-lista>
+                    {% for a in serviceDesk.atendimentos %}
+                        <div class="fsd-atend" data-fsd-atend="{{ a.situacao }}">
+                            <span>{{ a.data|date(en ? 'm/d/Y' : 'd/m/Y') }}</span>
+                            <b class="fsd-corta">{{ a.conta }}</b>
+                            <span class="fsd-corta">{{ a.servico ?? 'master.financeiro.sd.atendimentos.recarga'|trans }}</span>
+                            <span>{{ ('master.financeiro.sd.atendimentos.forma.' ~ a.forma)|trans }}</span>
+                            <b class="fin-dir">{{ a.valorCentavos|reais }}</b>
+                            <span><span class="fsd-selo fsd-selo-{{ a.situacao }}">{{ ('master.financeiro.sd.atendimentos.selo.' ~ a.situacao)|trans }}</span></span>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="fsd-vazio" data-fsd-atend-vazio{{ serviceDesk.atendimentos ? ' hidden' }}>{{ 'master.financeiro.sd.atendimentos.vazio'|trans }}</div>
             </div>
         </div>
     </section>

@@ -6,6 +6,9 @@
      fila, uma de cada vez, para a resposta mais antiga não passar por cima da mais nova.
    - Falha ou valor que não serve: mostra o aviso e redesenha com o último estado bom (o valor anterior volta ao campo).
    - O valor é digitado em reais (vírgula aceita, como o desenho) e viaja em centavos inteiros.
+   - "Atendimentos cobrados": a lista (os 50 mais recentes) e os três primeiros cartões vêm do servidor, dado real do
+     razão do saldo; o filtro de situação roda aqui, no navegador, e sobrevive ao redesenho. Toda resposta das
+     gravações traz o estado inteiro, inclusive esses números, e a tela os redesenha.
    - Textos no catálogo (master.financeiro.sd.*), lidos na hora de usar. */
 (() => {
   'use strict';
@@ -23,11 +26,23 @@
 
   let estado = JSON.parse(raiz.dataset.estado);
   let fila = Promise.resolve();
+  let filtro = '';
+  const F = () => window.BJFormato;
 
   const reais = centavos => (centavos / 100).toFixed(2);
 
   /* ---------- desenho ---------- */
+  const moeda = centavos => T(PREFIXO + 'kpi.moeda', { valor: F().numero(centavos / 100, 2) });
+  const SITUACOES = ['aguardando', 'pago', 'estornado'];
+
   function desenharKpi() {
+    $('[data-fsd-kpi="faturado"]').textContent = moeda(estado.faturadoCentavos);
+    $('[data-fsd-kpi-desc="faturado"]').textContent = T(PREFIXO + 'kpi.faturado_desc', { n: estado.pagosNoMes });
+    const receber = $('[data-fsd-kpi="a_receber"]');
+    receber.textContent = moeda(estado.aReceberCentavos);
+    receber.classList.toggle('fsd-tom-ambar', estado.aguardando > 0);
+    $('[data-fsd-kpi-desc="a_receber"]').textContent = T(PREFIXO + 'kpi.a_receber_desc', { n: estado.aguardando });
+    $('[data-fsd-kpi="valor_medio"]').textContent = moeda(estado.valorMedioCentavos);
     $('[data-fsd-kpi-valor]').textContent = T(PREFIXO + 'kpi.valor', { n: estado.ofertados, total: estado.total });
     $('[data-fsd-kpi-detalhe]').textContent = T(PREFIXO + (estado.chaves.cobrar ? 'kpi.cobranca_ligada' : 'kpi.cobranca_desligada'));
   }
@@ -72,10 +87,31 @@
     $('[data-fsd-lista]').innerHTML = estado.servicos.map(linha).join('');
   }
 
+  // A data chega como AAAA-MM-DD (dia em São Paulo); montada como data local para não escorregar um dia.
+  const dia = iso => { const [a, m, d] = iso.split('-').map(Number); return F().data(new Date(a, m - 1, d)); };
+
+  function linhaAtendimento(a) {
+    return '<div class="fsd-atend" data-fsd-atend="' + esc(a.situacao) + '">'
+      + '<span>' + esc(dia(a.data)) + '</span>'
+      + '<b class="fsd-corta">' + esc(a.conta) + '</b>'
+      + '<span class="fsd-corta">' + esc(a.servico == null ? T(PREFIXO + 'atendimentos.recarga') : a.servico) + '</span>'
+      + '<span>' + esc(T(PREFIXO + 'atendimentos.forma.' + a.forma)) + '</span>'
+      + '<b class="fin-dir">' + esc(moeda(a.valorCentavos)) + '</b>'
+      + '<span><span class="fsd-selo fsd-selo-' + esc(a.situacao) + '">' + esc(T(PREFIXO + 'atendimentos.selo.' + a.situacao)) + '</span></span>'
+      + '</div>';
+  }
+
+  function desenharAtendimentos() {
+    const vistos = estado.atendimentos.filter(a => !filtro || a.situacao === filtro);
+    $('[data-fsd-atend-lista]').innerHTML = vistos.map(linhaAtendimento).join('');
+    $('[data-fsd-atend-vazio]').hidden = vistos.length > 0;
+  }
+
   function desenhar() {
     desenharKpi();
     desenharChaves();
     desenharLista();
+    desenharAtendimentos();
   }
 
   function avisar(texto) {
@@ -126,6 +162,10 @@
 
   raiz.addEventListener('change', e => {
     const campo = e.target;
+    if (campo.matches('[data-fsd-filtro]')) {
+      filtro = SITUACOES.includes(campo.value) ? campo.value : '';
+      return desenharAtendimentos();
+    }
     if (!campo.closest('[data-fsd-servico]')) return;
     const s = servicoDe(campo);
     if (!s) return;

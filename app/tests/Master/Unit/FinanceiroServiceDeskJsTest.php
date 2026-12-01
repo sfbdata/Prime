@@ -59,4 +59,17 @@ final class FinanceiroServiceDeskJsTest extends TestCase
         self::assertStringContainsString("'>' + esc(T(PREFIXO + 'cobrado.' + u)) + '</option>'", $js);
         self::assertStringContainsString("esc(T(PREFIXO + 'servicos.' + (s.ofertado ? 'oferecido' : 'fora')))", $js);
     }
+
+    #[TestDox('o filtro de situação roda no navegador e sobrevive ao redesenho; a data é montada como data local')]
+    public function testFiltroDeSituacao(): void
+    {
+        $js = self::js();
+
+        self::assertStringContainsString("campo.matches('[data-fsd-filtro]')", $js);
+        self::assertStringContainsString('estado.atendimentos.filter(a => !filtro || a.situacao === filtro)', $js);
+        self::assertStringContainsString("$('[data-fsd-atend-vazio]').hidden = vistos.length > 0;", $js);
+        self::assertStringContainsString('F().data(new Date(a, m - 1, d))', $js);
+        self::assertStringContainsString("esc(a.servico == null ? T(PREFIXO + 'atendimentos.recarga') : a.servico)", $js);
+        self::assertStringContainsString("esc(a.conta)", $js);
+    }
 }

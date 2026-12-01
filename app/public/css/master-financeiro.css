@@ -109,3 +109,19 @@
 .fsd-oferta[aria-checked="true"] .fin-bola { left: 18px; }
 .fsd-excluir { width: 32px; height: 32px; border: 1px solid #e5b5b1; border-radius: 4px; background: var(--fin-fundo); color: var(--fin-vermelho); cursor: pointer; }
 .fsd-novo:disabled, .fsd-excluir:disabled, .fsd-oferta:disabled, .fsd-campo:disabled { opacity: .7; cursor: default; }
+
+/* Service Desk: KPIs e "Atendimentos cobrados" (finSd). A grade é a do desenho sem a última coluna (AÇÃO, pendente). */
+.fsd-tom-ambar { color: var(--fin-ambar) !important; }
+.fsd-filtro { padding: 0 10px; font-size: 13.5px; }
+.fsd-tabela-atend { min-width: 790px; }
+.fsd-atend { display: grid; grid-template-columns: 100px minmax(0, 1.5fr) minmax(0, 1.6fr) 130px 110px 150px; gap: 0 12px; align-items: center; min-height: 48px; padding: 6px 18px; border-bottom: 1px solid var(--fin-linha); font-size: 13.5px; }
+.fsd-atend.fsd-linha-cab { height: 36px; min-height: 0; padding: 0 18px; font-size: 11px; border-bottom-color: var(--fin-cab-borda); }
+.fsd-corta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fsd-selo { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 11px; font-weight: bold; letter-spacing: .4px; }
+.fsd-selo-pago { color: #1e7b45; background: #e5f4ec; }
+.fsd-selo-aguardando { color: #8a5a12; background: #fdf1dc; }
+.fsd-selo-estornado { color: #62798a; background: #eef2f5; }
+[data-bs-theme="dark"] .fsd-selo-pago { color: #4cc08a; background: rgba(76, 192, 138, .16); }
+[data-bs-theme="dark"] .fsd-selo-aguardando { color: #e0a84a; background: rgba(224, 168, 74, .16); }
+[data-bs-theme="dark"] .fsd-selo-estornado { color: var(--bs-secondary-color); background: var(--bs-tertiary-bg); }
+.fsd-vazio { padding: 26px 18px; text-align: center; color: var(--fin-sub); font-size: 13.5px; }

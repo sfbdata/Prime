@@ -1941,6 +1941,13 @@ master:
                 valor: '{n} de {total}'
                 cobranca_ligada: cobrança ligada
                 cobranca_desligada: cobrança desligada
+                faturado: FATURADO NO MÊS
+                faturado_desc: '{n} atendimento(s) pago(s)'
+                a_receber: A RECEBER
+                a_receber_desc: '{n} aguardando pagamento'
+                valor_medio: VALOR MÉDIO
+                valor_medio_desc: por atendimento pago
+                moeda: 'R$ {valor}'
             cobranca:
                 titulo: Cobrança do Service Desk
                 sub: Regras e formas de pagamento da assistência paga. O uso do sistema continua gratuito.
@@ -1977,6 +1984,30 @@ master:
                 aria_cobrado_por: Cobrado por
                 aria_oferta: Oferecer este serviço
                 excluir: Excluir serviço
+            atendimentos:
+                titulo: Atendimentos cobrados
+                sub: Cada assistência paga, com a forma de pagamento e a situação.
+                aria_situacao: Situação
+                todas: Todas as situações
+                aguardando: Aguardando pagamento
+                pago: Pago
+                estornado: Estornado
+                col_data: DATA
+                col_conta: CONTA
+                col_servico: SERVIÇO
+                col_forma: FORMA
+                col_valor: VALOR
+                col_situacao: SITUAÇÃO
+                selo:
+                    pago: PAGO
+                    aguardando: AGUARDANDO
+                    estornado: ESTORNADO
+                forma:
+                    saldo: Saldo pré-pago
+                    pix: Pix
+                    cartao: Cartão de crédito
+                recarga: Recarga de saldo
+                vazio: Nenhum atendimento com essa situação.
             cobrado:
                 chamado: chamado
                 hora: hora

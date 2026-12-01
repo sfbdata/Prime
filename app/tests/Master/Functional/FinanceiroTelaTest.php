@@ -8,6 +8,8 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Master\Entity\RecursoEstado;
+use App\ServiceDesk\Entity\MovimentoDeSaldo;
+use App\ServiceDesk\Enum\FormaDeRecarga;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -140,10 +142,13 @@ final class FinanceiroTelaTest extends JusPrimeWebTestCase
 
         // KPI: só "Serviços oferecidos" por enquanto, na grade que recebe mais cartões.
         $kpis = $sd . ' > .fin-kpis[data-fsd-kpis] > .fin-kpi';
-        self::assertSame(1, $crawler->filter($kpis)->count());
-        self::assertSame('SERVIÇOS OFERECIDOS', $crawler->filter($kpis . ' > .fin-kpi-rotulo')->text());
-        self::assertSame('5 de 5', $crawler->filter($kpis . ' > .fin-kpi-valor')->text());
-        self::assertSame('cobrança desligada', $crawler->filter($kpis . ' > .fin-kpi-detalhe')->text());
+        self::assertSame(4, $crawler->filter($kpis)->count());
+        self::assertSame(['FATURADO NO MÊS', 'A RECEBER', 'VALOR MÉDIO', 'SERVIÇOS OFERECIDOS'], $crawler->filter($kpis . ' > .fin-kpi-rotulo')->each(fn ($c) => $c->text()));
+        self::assertSame('5 de 5', $crawler->filter($kpis . ':nth-child(4) > .fin-kpi-valor')->text());
+        self::assertSame('cobrança desligada', $crawler->filter($kpis . ':nth-child(4) > .fin-kpi-detalhe')->text());
+        self::assertSame('por atendimento pago', $crawler->filter($kpis . ':nth-child(3) > .fin-kpi-detalhe')->text());
+        self::assertStringContainsString('atendimento(s) pago(s)', $crawler->filter($kpis . ':nth-child(1) > .fin-kpi-detalhe')->text());
+        self::assertStringContainsString('aguardando pagamento', $crawler->filter($kpis . ':nth-child(2) > .fin-kpi-detalhe')->text());
 
         // Cobrança: 5 chaves, na ordem e com o texto do desenho; só "cobrar" desligada.
         $cobranca = $sd . ' > section.fin-caixa[data-fsd-cobranca]';
@@ -182,6 +187,45 @@ final class FinanceiroTelaTest extends JusPrimeWebTestCase
         self::assertSame('Oferecido', $primeira->filter('button[data-fsd-oferta] > .fsd-oferta-txt')->text());
         self::assertSame(1, $primeira->filter('button[data-fsd-excluir]')->count());
 
+        // Atendimentos cobrados: filtro, 6 colunas (sem AÇÃO), vazio escondido só quando há linhas.
+        $at = $sd . ' > section.fin-caixa[data-fsd-atendimentos]';
+        self::assertSame('Atendimentos cobrados', $crawler->filter($at . ' > .fin-cabeca > .fin-cabeca-texto > b')->text());
+        self::assertSame(['', 'aguardando', 'pago', 'estornado'], $crawler->filter($at . ' > .fin-cabeca > select[data-fsd-filtro] > option')->each(fn ($o) => $o->attr('value')));
+        self::assertSame(['Todas as situações', 'Aguardando pagamento', 'Pago', 'Estornado'], $crawler->filter($at . ' > .fin-cabeca > select[data-fsd-filtro] > option')->each(fn ($o) => $o->text()));
+        $tab = $at . ' > .fin-rolar > .fsd-tabela-atend';
+        self::assertSame(['DATA', 'CONTA', 'SERVIÇO', 'FORMA', 'VALOR', 'SITUAÇÃO'], $crawler->filter($tab . ' > .fsd-linha-cab > span')->each(fn ($c) => $c->text()));
+        self::assertSame(1, $crawler->filter($tab . ' > [data-fsd-atend-lista]')->count());
+        self::assertSame('Nenhum atendimento com essa situação.', $crawler->filter($tab . ' > [data-fsd-atend-vazio]')->text());
+        self::assertStringNotContainsString('Dados de demonstração', $crawler->filter($at)->text());
+        self::assertSame(0, $crawler->filter($at . ' button')->count(), 'sem a coluna AÇÃO');
+
         self::assertSame(1, $crawler->filter('script[src*="js/master/financeiro-service-desk.js"]')->count());
+    }
+
+    #[TestDox('Service Desk com dado real: KPIs, linhas com forma, serviço e selo de cada situação, e o vazio escondido')]
+    public function testServiceDeskComAtendimentos(): void
+    {
+        $conta = (new Tenant())->setName('Pereira Advogados');
+        $this->em->persist($conta);
+        $this->em->flush();
+        $this->em->persist(MovimentoDeSaldo::debitoDeChamado($conta, 24_000, 301, 'Hora técnica', null));
+        $estornado = MovimentoDeSaldo::debitoDeChamado($conta, 4_990, 302, 'Atendimento por chamado', null);
+        $this->em->persist($estornado);
+        $this->em->persist(MovimentoDeSaldo::reembolsoDeChamado($conta, 4_990, 302, 'Estorno', null));
+        $this->em->persist(MovimentoDeSaldo::recargaPendente($conta, 5_000, 'ref-tela-' . uniqid(), FormaDeRecarga::Pix, 'Recarga', null));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/master');
+
+        $at = self::FIN . ' > .fin-painel[data-fin-painel="sd"] > section[data-fsd-atendimentos] > .fin-rolar > .fsd-tabela-atend';
+        $linhas = $crawler->filter($at . ' > [data-fsd-atend-lista] > .fsd-atend[data-fsd-atend]');
+        self::assertGreaterThanOrEqual(3, $linhas->count());
+        $minhas = array_filter($linhas->each(fn ($l) => [$l->attr('data-fsd-atend'), $l->filter(':scope > b')->first()->text(), trim($l->filter('.fsd-selo')->text()), $l->filter(':scope > span')->eq(1)->text(), $l->filter(':scope > span')->eq(2)->text()]), fn (array $l) => $l[1] === 'Pereira Advogados');
+        $texto = array_map(fn (array $l) => implode('|', [$l[0], $l[2], $l[3], $l[4]]), $minhas);
+        self::assertContains('pago|PAGO|Hora técnica|Saldo pré-pago', $texto);
+        self::assertContains('estornado|ESTORNADO|Atendimento por chamado|Saldo pré-pago', $texto);
+        self::assertContains('aguardando|AGUARDANDO|Recarga de saldo|Pix', $texto);
+        self::assertSame(1, $crawler->filter($at . ' > [data-fsd-atend-vazio][hidden]')->count());
+        self::assertStringContainsString('R$ 240,00', $crawler->filter($at . ' > [data-fsd-atend-lista]')->text());
     }
 }

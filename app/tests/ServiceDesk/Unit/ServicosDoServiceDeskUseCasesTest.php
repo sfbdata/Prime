@@ -13,6 +13,7 @@ use App\ServiceDesk\Enum\ChaveDaCobranca;
 use App\ServiceDesk\Enum\CobradoPor;
 use App\ServiceDesk\Exception\ServicoDoServiceDeskNaoEncontrado;
 use App\ServiceDesk\Exception\ServicoDoServiceDeskRecusado;
+use App\ServiceDesk\Repository\MovimentoDeSaldoRepository;
 use App\ServiceDesk\Repository\ServicoDoServiceDeskRepository;
 use App\ServiceDesk\UseCase\AlterarCobrancaDoServiceDeskUseCase;
 use App\ServiceDesk\UseCase\AlterarServicoDoServiceDeskUseCase;
@@ -39,6 +40,15 @@ final class ServicosDoServiceDeskUseCasesTest extends TestCase
         return new MockClock('2026-12-01 18:00:00');
     }
 
+    /** @param array<string, mixed> $dados */
+    private function movimentos(array $dados = []): MovimentoDeSaldoRepository
+    {
+        $repo = $this->createMock(MovimentoDeSaldoRepository::class);
+        $repo->method('atendimentosCobradosParaOMaster')->willReturn($dados + ['faturadoCentavos' => 0, 'pagosNoMes' => 0, 'aReceberCentavos' => 0, 'aguardando' => 0, 'atendimentos' => []]);
+
+        return $repo;
+    }
+
     #[TestDox('sem linha ou sem a chave, o painel aplica o padrão: cobrar desligada e as outras quatro ligadas')]
     public function testPainelComPadrao(): void
     {
@@ -47,7 +57,8 @@ final class ServicosDoServiceDeskUseCasesTest extends TestCase
         $servicos = $this->createMock(ServicoDoServiceDeskRepository::class);
         $servicos->method('listar')->willReturn([new ServicoDoServiceDesk('A', 100, CobradoPor::Hora, true, 1), new ServicoDoServiceDesk('B', 0, CobradoPor::Mes, false, 2)]);
 
-        $painel = (new ConsultarPainelDoServiceDeskUseCase($configs, $servicos))->executar()->paraArray();
+        $painel = (new ConsultarPainelDoServiceDeskUseCase($configs, $servicos, $this->movimentos(), $this->relogio()))->executar()->paraArray();
+        self::assertSame([0, 0, 0, 0, 0, []], [$painel['faturadoCentavos'], $painel['pagosNoMes'], $painel['valorMedioCentavos'], $painel['aReceberCentavos'], $painel['aguardando'], $painel['atendimentos']]);
 
         self::assertSame(['cobrar' => false, 'pedirAceite' => true, 'cartao' => true, 'pix' => true, 'saldo' => true], $painel['chaves']);
         self::assertSame(1, $painel['ofertados']);
@@ -65,13 +76,35 @@ final class ServicosDoServiceDeskUseCasesTest extends TestCase
         $configs->method('buscarUnica')->willReturn($linha);
         $servicos = $this->createMock(ServicoDoServiceDeskRepository::class);
 
-        $chaves = (new ConsultarPainelDoServiceDeskUseCase($configs, $servicos))->executar()->chaves;
+        $chaves = (new ConsultarPainelDoServiceDeskUseCase($configs, $servicos, $this->movimentos(), $this->relogio()))->executar()->chaves;
 
         self::assertTrue($chaves['cobrar']);
         self::assertFalse($chaves['pix']);
         self::assertTrue($chaves['cartao']);
         self::assertSame([], $linha->getValores());
         self::assertNull($linha->getCobrancaDoServiceDesk('saldo'));
+    }
+
+    #[TestDox('o mês corrente vai ao repositório no fuso de São Paulo, o valor médio é faturado / pagos e a data sai no dia de São Paulo')]
+    public function testAtendimentosCobrados(): void
+    {
+        $repo = $this->createMock(MovimentoDeSaldoRepository::class);
+        $repo->expects(self::once())->method('atendimentosCobradosParaOMaster')
+            ->with(self::callback(function (\DateTimeImmutable $ini): bool {
+                return '2026-12-01 00:00' === $ini->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d H:i');
+            }), self::callback(function (\DateTimeImmutable $fim): bool {
+                return '2027-01-01 00:00' === $fim->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d H:i');
+            }), 50)
+            ->willReturn(['faturadoCentavos' => 10_001, 'pagosNoMes' => 2, 'aReceberCentavos' => 5_000, 'aguardando' => 1, 'atendimentos' => [
+                ['id' => 7, 'criadoEm' => new \DateTimeImmutable('2026-12-01 01:30:00', new \DateTimeZone('UTC')), 'conta' => 'Conta A', 'servico' => null, 'forma' => 'pix', 'valorCentavos' => 5_000, 'situacao' => 'aguardando'],
+            ]]);
+        $configs = $this->createMock(ConfiguracaoGlobalRepository::class);
+        $servicos = $this->createMock(ServicoDoServiceDeskRepository::class);
+
+        $painel = (new ConsultarPainelDoServiceDeskUseCase($configs, $servicos, $repo, new MockClock('2026-12-01 03:30:00', 'UTC')))->executar()->paraArray();
+
+        self::assertSame(5_001, $painel['valorMedioCentavos'], '10001 / 2 arredondado');
+        self::assertSame(['id' => 7, 'data' => '2026-11-30', 'conta' => 'Conta A', 'servico' => null, 'forma' => 'pix', 'valorCentavos' => 5_000, 'situacao' => 'aguardando'], $painel['atendimentos'][0]);
     }
 
     #[TestDox('chave que não é das cinco lança exceção na entidade')]
