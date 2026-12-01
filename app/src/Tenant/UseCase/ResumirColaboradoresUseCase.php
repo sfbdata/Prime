@@ -39,8 +39,12 @@ final class ResumirColaboradoresUseCase
             semPonto: \count($semPonto),
             desligados: array_map(
                 static fn (array $l): ColaboradorDesligadoOutput => new ColaboradorDesligadoOutput(
-                    $l['user_id'], $l['nome'], $l['email'], $l['codigo'],
-                    $l['perfil_de_sistema'] ? TenantRole::NOME_EXIBIDO_PRIMARIO : $l['perfil'], new \DateTimeImmutable($l['saiu_em']),
+                    $l['user_id'],
+                    $l['nome'],
+                    $l['email'],
+                    $l['codigo'],
+                    $l['perfil_de_sistema'] ? TenantRole::NOME_EXIBIDO_PRIMARIO : $l['perfil'],
+                    new \DateTimeImmutable($l['saiu_em']),
                 ),
                 $this->saidas->desligadosDoEscritorio((int) $tenant->getId()),
             ),

@@ -95,9 +95,9 @@ escritorio:
         acoes: Actions
         nao_informado: Not provided
         nenhum: None
-        concedidos: '{n} granted'
+        concedidos: '{qtd} granted'
         vazio_ativos: No active team member matches this filter.
-        desligados: 'Former members ({n})'
+        desligados: 'Former members ({qtd})'
         desligados_ver: See who has left the office
         desligados_ocultar: Hide
         vazio_desligados: No former member matches this filter.

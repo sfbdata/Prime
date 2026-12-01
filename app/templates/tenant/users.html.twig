@@ -30,7 +30,7 @@
 <div class="colab" data-colab
      data-txt-ver="{{ 'escritorio.usuarios.desligados_ver'|trans }}"
      data-txt-ocultar="{{ 'escritorio.usuarios.desligados_ocultar'|trans }}"
-     data-txt-desligados="{{ 'escritorio.usuarios.desligados'|trans({n: '{n}'}) }}">
+     data-txt-desligados="{{ 'escritorio.usuarios.desligados'|trans({qtd: '{qtd}'}) }}">
     <div class="colab-topo">
         <h1><i class="bi bi-people"></i>{{ 'escritorio.usuarios.titulo_pagina'|trans }}</h1>
         <button type="button" class="b"
@@ -98,7 +98,7 @@
                             <span class="m">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>
                         {% endif %}
                     </span>
-                    <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ _qtd > 0 ? 'escritorio.usuarios.concedidos'|trans({n: _qtd}) : 'escritorio.usuarios.nenhum'|trans }}</span>
+                    <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ _qtd > 0 ? 'escritorio.usuarios.concedidos'|trans({qtd: _qtd ~ ''}) : 'escritorio.usuarios.nenhum'|trans }}</span>
                     <span class="m" data-r="{{ 'escritorio.usuarios.criado_em'|trans }}">{{ user.createdAt|data_hora }}</span>
                     <span class="dir"><a class="b pq" href="{{ _editar }}"><i class="bi bi-pencil"></i>{{ 'escritorio.usuarios.editar'|trans }}</a></span>
                 </div>
@@ -109,7 +109,7 @@
         <div class="dsl">
             <button type="button" data-des aria-expanded="false">
                 <i class="bi bi-chevron-right"></i>
-                <span class="dsl-t" data-des-titulo>{{ 'escritorio.usuarios.desligados'|trans({n: resumo.desligados|length}) }}</span>
+                <span class="dsl-t" data-des-titulo>{{ 'escritorio.usuarios.desligados'|trans({qtd: resumo.desligados|length ~ ''}) }}</span>
                 <span class="dsl-d" data-des-dica>{{ 'escritorio.usuarios.desligados_ver'|trans }}</span>
             </button>
             <div data-des-corpo hidden>

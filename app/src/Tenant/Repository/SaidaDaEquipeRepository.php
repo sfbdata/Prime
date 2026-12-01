@@ -63,21 +63,27 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
     public function desligadosDoEscritorio(int $tenantId): array
     {
         $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative(
-            'SELECT * FROM (
-                SELECT DISTINCT ON (s.user_id) s.user_id, u.full_name AS nome, u.email, s.saiu_em,
-                       rastro.changes->>\'codigo_funcionario\' AS codigo, rastro.changes->>\'perfil\' AS perfil,
-                       EXISTS (SELECT 1 FROM tenant_role tr WHERE tr.tenant_id = s.tenant_id AND tr.is_system = true
-                                 AND tr.name = rastro.changes->>\'perfil\') AS perfil_de_sistema
+            // Primeiro uma linha por pessoa (a saída mais recente); só então o rastro, buscado na janela de um dia em
+            // volta da saída para usar o índice (tenant_id, created_at) do audit_log em vez de varrer o do escritório.
+            'SELECT d.user_id, u.full_name AS nome, u.email, d.saiu_em,
+                    rastro.changes->>\'codigo_funcionario\' AS codigo, rastro.changes->>\'perfil\' AS perfil,
+                    EXISTS (SELECT 1 FROM tenant_role tr WHERE tr.tenant_id = d.tenant_id AND tr.is_system = true
+                              AND tr.name = rastro.changes->>\'perfil\') AS perfil_de_sistema
+             FROM (
+                SELECT DISTINCT ON (s.user_id) s.user_id, s.tenant_id, s.saiu_em
                 FROM saida_da_equipe s
-                JOIN "user" u ON u.id = s.user_id
-                LEFT JOIN LATERAL (SELECT a.changes FROM audit_log a
-                         WHERE a.tenant_id = s.tenant_id AND a.entity_class = :classe AND a.action = \'delete\'
-                           AND a.changes->>\'colaborador_id\' = s.user_id::text
-                         ORDER BY a.id DESC LIMIT 1) rastro ON true
-                WHERE s.tenant_id = :tenant
+                WHERE s.tenant_id = :tenant AND s.user_id IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM user_tenant ut WHERE ut.user_id = s.user_id AND ut.tenant_id = s.tenant_id AND ut.is_active = true)
                 ORDER BY s.user_id, s.saiu_em DESC, s.id DESC
-             ) d ORDER BY d.saiu_em DESC, d.user_id',
+             ) d
+             JOIN "user" u ON u.id = d.user_id
+             LEFT JOIN LATERAL (SELECT a.changes FROM audit_log a
+                      WHERE a.tenant_id = d.tenant_id
+                        AND a.created_at BETWEEN d.saiu_em - INTERVAL \'1 day\' AND d.saiu_em + INTERVAL \'1 day\'
+                        AND a.entity_class = :classe AND a.action = \'delete\'
+                        AND a.changes->>\'colaborador_id\' = d.user_id::text
+                      ORDER BY a.id DESC LIMIT 1) rastro ON true
+             ORDER BY d.saiu_em DESC, d.user_id',
             ['tenant' => $tenantId, 'classe' => UserTenant::class],
         );
 

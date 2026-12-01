@@ -104,9 +104,10 @@ escritorio:
         acoes: Ações
         nao_informado: Não informado
         nenhum: Nenhum
-        concedidos: '{n} concedido(s)'
+        # {qtd} é o número já como texto: o # e o {n} do ICU agrupariam o milhar ("1.000").
+        concedidos: '{qtd} concedido(s)'
         vazio_ativos: Nenhum colaborador ativo com esse filtro.
-        desligados: 'Desligados ({n})'
+        desligados: 'Desligados ({qtd})'
         desligados_ver: Ver quem já saiu do escritório
         desligados_ocultar: Ocultar
         vazio_desligados: Nenhum desligado com esse filtro.

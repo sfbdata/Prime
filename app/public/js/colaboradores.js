@@ -63,7 +63,7 @@
         function atualizar() {
             filtrar(ativos, vazioAtivos);
             var n = filtrar(desligados, vazioDesligados);
-            tituloDes.textContent = raiz.dataset.txtDesligados.replace('{n}', String(n));
+            tituloDes.textContent = raiz.dataset.txtDesligados.replace('{qtd}', String(n));
         }
 
         function aplicarOrdem() {
@@ -81,9 +81,8 @@
                     campo: t.dataset.ord,
                     direcao: ordem.campo === t.dataset.ord && ordem.direcao === 'asc' ? 'desc' : 'asc',
                 };
-                aplicarOrdem();
                 ordenar(desligados);
-                atualizar();
+                aplicarOrdem();
             });
         });
 
