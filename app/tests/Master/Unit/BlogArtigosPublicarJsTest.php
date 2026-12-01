@@ -57,5 +57,7 @@ final class BlogArtigosPublicarJsTest extends TestCase
         self::assertStringContainsString("blogDespublicar: path('master_blog_artigos_despublicar', {id: 0}),", $twig);
         self::assertStringContainsString('urlPublicar: URLS.blogPublicar, urlDespublicar: URLS.blogDespublicar', $painel);
         self::assertStringContainsString('.mp .bja-acao-pub { width: 30px; border-color: #c9d6df; border-radius: 4px; color: #0a6fa0; }', $css);
+        // Até 5 botões na linha (30 + 4 x 32 + 4 x 5 = 178px): a coluna AÇÕES não pode invadir a DATA.
+        self::assertStringContainsString('120px 150px 180px; gap: 10px; }', $css);
     }
 }

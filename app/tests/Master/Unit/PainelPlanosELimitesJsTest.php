@@ -103,6 +103,8 @@ final class PainelPlanosELimitesJsTest extends TestCase
         // Sem a confirmação do Free: o servidor não aceita preço no Free, e a recusa aparece no cartão.
         self::assertStringNotContainsString('free_confirmar', $js);
         self::assertStringContainsString('preco === null || gb < 1', $js);
+        self::assertStringContainsString("const campo = elSecao.querySelector('[data-plano-ed-preco]'); if (campo) campo.focus();", $js);
+        self::assertStringContainsString("if (S.plEd && S.plEd.enviando && t.closest('[data-plano-ed-cancelar], [data-plano-ed-mais]')) return;", $js);
         self::assertStringNotContainsString('avisado por e-mail', self::catalogo('master.js.planos.nota_edicao'));
         foreach ([
             'campo_preco' => 'PREÇO / MÊS (R$)', 'campo_espaco' => 'ESPAÇO (GB)', 'erro_valores' => 'Informe preço (0 ou mais) e espaço (1 GB ou mais).',

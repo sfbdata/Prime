@@ -1245,6 +1245,7 @@
     const p = D.planos && D.planos.planos.find(x => x.codigo === codigo); if (!p) return;
     S.plEd = { codigo, preco: decimal(p.precoCentavos / 100, p.precoCentavos % 100 === 0 ? 0 : 2, 2), gb: String(p.cotaGb), erro: '', enviando: false };
     renderSecao();
+    const campo = elSecao.querySelector('[data-plano-ed-preco]'); if (campo) campo.focus();
   }
 
   // Digitar não redesenha (perderia o foco): só some a mensagem de erro.
@@ -1623,6 +1624,8 @@
     const limArm = t.closest('[data-lim-arm]'); if (limArm) return abrirLimite('arm', +limArm.dataset.limArm);
     const plano = t.closest('[data-plano-editar]'); if (plano) return abrirAjusteDoPlano(plano.dataset.planoEditar);
     if (t.closest('[data-plano-ed-salvar]')) return salvarAjusteDoPlano();
+    // Durante a gravação, Cancelar e Mais opções esperam a resposta (como o Salvar).
+    if (S.plEd && S.plEd.enviando && t.closest('[data-plano-ed-cancelar], [data-plano-ed-mais]')) return;
     if (t.closest('[data-plano-ed-cancelar]')) return fecharAjusteDoPlano();
     if (t.closest('[data-plano-ed-restaurar]')) return restaurarPadraoDoPlano();
     // "Mais opções": a janela de sempre (nome, usuários, descrição, ativo); o cartão volta ao normal.
