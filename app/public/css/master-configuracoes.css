@@ -26,3 +26,19 @@
 .mcg-entrada { height: 34px; border: 1px solid var(--mcg-borda); border-radius: 2px; padding: 0 9px; font: inherit; font-size: 13.5px; font-weight: normal; letter-spacing: 0; background: var(--mcg-fundo); color: inherit; }
 select.mcg-entrada { padding: 0 6px; }
 .mcg-ajuda { font-weight: normal; letter-spacing: 0; font-size: 11.5px; color: var(--mcg-ajuda); }
+
+/* Tela de entrada (M1.2c): links do rodapé e quem recebe o suporte, gravados na hora. */
+.mcg-grade-entrada { margin-top: 14px; }
+.mcg-link { display: flex; flex-direction: column; gap: 6px; margin: 0; padding-top: 10px; border-top: 1px solid var(--mcg-div); }
+.mcg-link-botoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mcg-link-botoes .mcg-salvar, .mcg-link-botoes .mcg-btn { height: 28px; }
+.mcg-link-estado { font-size: 11.5px; color: var(--mcg-ajuda); }
+.mcg-link-estado.is-ok { color: var(--mcg-ok); font-weight: bold; }
+.mcg-link-erro { font-size: 12px; color: var(--mcg-erro); }
+.mcg-link-tela { color: var(--mcg-azul); font-weight: bold; }
+.mcg-dest-lista { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.mcg-dest { display: flex; align-items: center; gap: 9px; border: 1px solid var(--mcg-borda); border-radius: 3px; background: var(--mcg-fundo); padding: 7px 10px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; text-align: left; }
+.mcg-dest.is-on { border-color: var(--mcg-azul); box-shadow: inset 0 0 0 1px var(--mcg-azul); }
+.mcg-dest .bi { color: var(--mcg-azul); }
+.mcg-dest-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcg-dest-cargo { font-size: 11px; color: var(--mcg-ajuda); }

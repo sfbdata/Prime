@@ -309,7 +309,10 @@ final class MastersDoSistemaControllerTest extends JusPrimeWebTestCase
         self::assertCount(0, $crawler->filter('form[data-mp-form-promover]'));
         self::assertCount(0, $crawler->filter('[data-mp-remover-master]'));
         self::assertStringNotContainsString('Promover a Master', (string) $crawler->filter('.mp-masters')->text());
-        self::assertStringNotContainsString('Ana Secundária', (string) $this->client->getResponse()->getContent());
+        // Os candidatos a Master não aparecem para o secundário. O nome pode aparecer em Configurações globais, entre
+        // quem pode receber o suporte (a mesma lista que todo Master já via no ⋮ do chat da tela de login; M1.2c).
+        self::assertStringNotContainsString('Ana Secundária', (string) $crawler->filter('.mp-masters')->text());
+        self::assertCount(0, $crawler->filter('select[data-mp-promover-select] option[value]:not([value=""])'));
         self::assertCount(1, $crawler->filter('.mp-tag-master:not(.mp-tag-master-sec)'));
         self::assertCount(1, $crawler->filter('.mp-master-primario i.mp-cadeado'));
     }

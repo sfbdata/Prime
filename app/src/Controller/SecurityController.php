@@ -59,7 +59,9 @@ final class SecurityController extends AbstractController
             'last_username' => $authenticationUtils->getLastUsername(),
             'error' => $erro,
             'a_confirmar' => $this->avisoDeContaAConfirmar($request, $erro, $userRepository, $contaAConfirmar),
-            'pagina' => $paginaDeEntrada->montar($usuario),
+            // A mesma tela para todos, inclusive o Master: os links do rodapé e quem recebe o suporte ele edita em
+            // /master > Configurações globais (pedido do dono de 01/12, M1.2c).
+            'pagina' => $paginaDeEntrada->montar(null),
             'cadastro' => $cadastro,
             'abrir' => $this->passoParaAbrir($request),
             // Cupom de indicação na URL (desenho 10 VS 25.10.26): o JS abre o "Criar conta" com ele preenchido.
