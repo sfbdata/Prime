@@ -4,6 +4,7 @@ menu:
         dropdown:
             selo_primario: PRIMARY USER
             fechar_menu: Close menu
+            fechar: Close
             meu_perfil: My Profile
             convites: Firm invitations
             convites_dir: team
@@ -205,5 +206,5 @@ menu:
             confirmar_suspender: Suspend {nome}'s access? Data and history are kept.
             feito: Done
             acao_erro: Could not complete right now.
-            ajuda: 'Shortcuts: right-click a row for actions, Esc closes windows, ⋮ opens the options of each area.'
+            ajuda: 'Shortcuts: right-click a row for actions, Esc closes windows, the three lines open the system menu.'
             confirmar_sair: Sign out of BlueJus?

@@ -4,6 +4,7 @@ menu:
         dropdown:
             selo_primario: USUÁRIO PRIMÁRIO
             fechar_menu: Fechar menu
+            fechar: Fechar
             meu_perfil: Meu Perfil
             convites: Convites do escritório
             convites_dir: equipe
@@ -205,5 +206,5 @@ menu:
             confirmar_suspender: Suspender o acesso de {nome}? Os dados e o histórico continuam guardados.
             feito: Feito
             acao_erro: Não foi possível concluir agora.
-            ajuda: 'Atalhos: clique direito numa linha para ações, Esc fecha janelas, ⋮ abre as opções de cada área.'
+            ajuda: 'Atalhos: clique direito numa linha para ações, Esc fecha janelas, as três linhas abrem o menu do sistema.'
             confirmar_sair: Sair do BlueJus?

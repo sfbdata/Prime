@@ -23,7 +23,7 @@ final class AtalhosDoTopoTest extends TestCase
         self::assertSame([true, true, true, true, true, true, true, false, false, false, false, false], array_column($padrao, 'on'));
     }
 
-    #[TestDox('normalizar descarta chave desconhecida e repetida e acrescenta a faltante no fim, desligada')]
+    #[TestDox('normalizar descarta chave desconhecida e repetida e acrescenta a faltante no fim, com a marca do padrão')]
     public function testNormalizar(): void
     {
         $lista = AtalhosDoTopo::normalizar([
@@ -37,7 +37,9 @@ final class AtalhosDoTopoTest extends TestCase
         self::assertCount(12, $lista);
         self::assertSame(['agenda', 'voto'], array_column(array_slice($lista, 0, 2), 'k'));
         self::assertSame([true, true], array_column(array_slice($lista, 0, 2), 'on'));
-        self::assertSame([false], array_unique(array_column(array_slice($lista, 2), 'on')));
+        $resto = array_slice($lista, 2);
+        self::assertSame(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'trabalho', 'painel', 'ponto', 'calculo', 'servicedesk'], array_column($resto, 'k'));
+        self::assertSame([true, true, true, true, true, true, false, false, false, false], array_column($resto, 'on'), 'faltante entra com a marca do padrão');
         $chaves = array_column($lista, 'k');
         sort($chaves);
         $todas = AtalhosDoTopo::CHAVES;
@@ -48,7 +50,8 @@ final class AtalhosDoTopoTest extends TestCase
     #[TestDox('normalizar: sem nenhuma ligada ou valor que não é lista, volta ao padrão')]
     public function testNormalizarSemLigadaOuNaoLista(): void
     {
-        self::assertSame(AtalhosDoTopo::padrao(), AtalhosDoTopo::normalizar([['k' => 'agenda', 'on' => false]]));
+        $todasDesligadas = array_map(static fn (string $k): array => ['k' => $k, 'on' => false], AtalhosDoTopo::CHAVES);
+        self::assertSame(AtalhosDoTopo::padrao(), AtalhosDoTopo::normalizar($todasDesligadas));
         self::assertSame(AtalhosDoTopo::padrao(), AtalhosDoTopo::normalizar('x'));
         self::assertSame(AtalhosDoTopo::padrao(), AtalhosDoTopo::normalizar([]));
     }

@@ -77,7 +77,7 @@ grava `fonte`.
 ## 5. Testes
 
 - Unit dos UseCases de gravar/ler `topo.atalhos` (normaliza: só chaves conhecidas, sem repetidas,
-  ao menos 1 ligada; chave faltante entra no fim, desligada) e `guia.estado`.
+  ao menos 1 ligada; chave faltante entra no fim com a marca do padrão, como no desenho) e `guia.estado`.
 - Functional: rotas de gravação (CSRF, sem escritório = 409, outro usuário não vê); menu do perfil com
   Configurações e sem "Trocar de conta"; modal com as 3 seções; barra do topo na ordem gravada e sem
   o atalho desligado (filho direto `.navtop-subnav > a`); atalho sem acesso não aparece.

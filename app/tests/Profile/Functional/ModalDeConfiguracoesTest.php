@@ -85,7 +85,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
 
         $marcados = $itens->filter('.bjcf-item > label > input[type="checkbox"][checked]')->each(static fn (Crawler $c): string => (string) $c->attr('data-on'));
         self::assertSame(array_values(array_intersect(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'], $chaves)), $marcados, 'marcados por padrão: os 7 do desenho');
-        self::assertCount(count($chaves), $itens->filter('.bjcf-item > label > i.bi'));
+        self::assertCount(0, $itens->filter('.bjcf-item > label > i.bi'), 'desenho: só caixa e nome, sem ícone');
         self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-up] > i.bi-chevron-up'));
         self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-dn] > i.bi-chevron-down'));
     }
@@ -192,7 +192,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
 
         $gravado = $this->abrir($this->primario);
-        self::assertSame(['agenda', 'expediente'], $this->chavesDaBarra($gravado), 'ordem gravada; o desligado e os que faltaram (desligados) somem');
+        self::assertSame(array_values(array_intersect(['agenda', 'expediente', 'metas', 'push', 'assinatura', 'trabalho'], $lista)), $this->chavesDaBarra($gravado), 'ordem gravada; o desligado some; os que faltaram entram no fim com a marca do padrão');
+        self::assertCount(1, $gravado->filter('nav .navtop-subnav > a[data-atalho="demandas"][hidden]'), 'o desligado fica na barra escondido, para o modal ligar na hora');
         self::assertSame(['agenda', 'expediente', 'demandas'], array_slice($this->chavesDaLista($gravado), 0, 3), 'a lista do modal segue a mesma ordem');
 
         $secundario = $this->chavesDaBarra($this->abrir($this->secundario));
@@ -200,7 +201,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
 
         // Só a Agenda ligada, mas sem acesso a ela: a barra não fica vazia, volta aos marcados do padrão que a pessoa abre.
         $tokenSec = (string) $this->abrir($this->secundario)->filter('meta[name="csrf-token"]')->attr('content');
-        $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $tokenSec], '{"atalhos":[{"k":"agenda","on":true}]}');
+        $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $tokenSec], '{"atalhos":[{"k":"agenda","on":true},{"k":"expediente","on":false},{"k":"demandas","on":false}]}');
         self::assertResponseIsSuccessful();
         self::assertSame(['expediente', 'demandas'], $this->chavesDaBarra($this->abrir($this->secundario)));
     }
@@ -208,7 +209,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
     /** @return list<string> */
     private function chavesDaBarra(Crawler $crawler): array
     {
-        return $crawler->filter('nav .navtop-subnav > a.navtop-subnav-link')->each(static fn (Crawler $a): string => (string) $a->attr('data-atalho'));
+        return $crawler->filter('nav .navtop-subnav > a.navtop-subnav-link:not([hidden])')->each(static fn (Crawler $a): string => (string) $a->attr('data-atalho'));
     }
 
     /** @return list<string> */

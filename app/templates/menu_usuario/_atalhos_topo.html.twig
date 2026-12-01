@@ -44,24 +44,21 @@
     {% if _mostrar is empty %}
         {% for _k in ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'] %}{% if _acesso[_k] %}{% set _mostrar = _mostrar|merge([_k]) %}{% endif %}{% endfor %}
     {% endif %}
-    {% for _k in _mostrar %}
+    {# Os acessíveis desligados também vão, escondidos: o modal liga, desliga e reordena na hora (desenho bj-config.js). #}
+    {% for _a in atalhos_do_topo() %}{% if _acesso[_a.k] ?? false %}
+        {% set _k = _a.k %}
         {% set _b = _barra[_k] %}
-        <a href="{{ path(_b.rota) }}" data-atalho="{{ _k }}"{% if _b.dica is defined %} data-tip="{{ _b.dica|trans }}"{% endif %}
+        <a href="{{ path(_b.rota) }}" data-atalho="{{ _k }}"{{ _k in _mostrar ? '' : ' hidden' }}{% if _b.dica is defined %} data-tip="{{ _b.dica|trans }}"{% endif %}
            class="navtop-subnav-link {{ _b.marca is defined ? recurso_marca(_b.marca) : '' }} {{ _b.ativo ? 'active' : '' }}">
             {{ _b.nome|trans }}
         </a>
-    {% endfor %}
+    {% endif %}{% endfor %}
 {% else %}
-    {% set _icones = {
-        expediente: 'bi-inbox-fill', demandas: 'bi-inbox', metas: 'bi-list-check', push: 'bi-newspaper', assinatura: 'bi-pen',
-        agenda: 'bi-calendar3', trabalho: 'bi-geo-alt', painel: 'bi-bar-chart-line', ponto: 'bi-fingerprint', voto: 'bi-archive',
-        calculo: 'bi-calculator', servicedesk: 'bi-headset',
-    } %}
     {% for _a in atalhos_do_topo() %}
         {% if _acesso[_a.k] ?? false %}
             {% set _nome = ('menu.usuario.configuracoes.atalho.' ~ _a.k)|trans %}
             <div class="bjcf-item" data-k="{{ _a.k }}">
-                <label class="bjcf-item-rotulo"><input type="checkbox" data-on="{{ _a.k }}"{{ _a.on ? ' checked' : '' }}><i class="bi {{ _icones[_a.k] }}"></i>{{ _nome }}</label>
+                <label class="bjcf-item-rotulo"><input type="checkbox" data-on="{{ _a.k }}"{{ _a.on ? ' checked' : '' }}>{{ _nome }}</label>
                 <button type="button" class="bjcf-seta" data-up aria-label="{{ 'menu.usuario.configuracoes.subir_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.subir'|trans }}"><i class="bi bi-chevron-up"></i></button>
                 <button type="button" class="bjcf-seta" data-dn aria-label="{{ 'menu.usuario.configuracoes.descer_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.descer'|trans }}"><i class="bi bi-chevron-down"></i></button>
             </div>

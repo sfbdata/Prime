@@ -2,36 +2,43 @@
    Valores do desenho "03 - EXPEDIENTE - VS 18.10.26" (linhas 310 a 345) e "07 - Meu Perfil - VS 18.10.26". */
 
 /* ---------- menu do avatar ---------- */
+/* Valores do desenho bj-topo.js (01/12/26, M11.2): caixa, cabeçalho, X, selos, rótulos e bloco do Master. */
 .menu-usuario { position: relative; } /* âncora do selo de presença (menu_usuario/_presenca.html.twig) */
-.usuario-dropdown.mu-menu { width: min(320px, calc(100vw - 24px)); min-width: 0; max-height: calc(100vh - 80px); overflow: auto;
-  padding: 0 0 6px; border: 1px solid #d3dde4; border-radius: 4px; box-shadow: 0 14px 36px rgba(15, 32, 43, .2); color: #1f3644; }
-.mu-menu .mu-topo { position: relative; gap: 14px; padding: 12px 52px 12px 18px; background: #f5f8fa; border-bottom: 1px solid #e6edf2; }
-.mu-menu-x { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border: none; border-radius: 3px; background: #e6edf2; color: #34505f; cursor: pointer; }
-.mu-menu-x:hover { background: #d3dde4; }
+.usuario-dropdown.mu-menu { width: min(320px, calc(100vw - 16px)); min-width: 0; max-height: calc(100vh - 80px); overflow: auto;
+  padding: 0 0 6px; border: 1px solid #d6e0e7; border-radius: 4px; box-shadow: 0 14px 36px rgba(15, 32, 43, .22); color: #1f3644; }
+.mu-menu .mu-topo { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 14px 14px 18px; background: #f3f7fa; border-bottom: 1px solid #e3eaef; }
+.mu-menu .mu-topo > .usuario-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.mu-menu-x { width: 28px; height: 28px; flex: none; border: 1px solid #c9d6df; border-radius: 4px; background: #eef2f5; color: #12242f; cursor: pointer; }
+.mu-menu-x > .bi { font-size: 12px; }
+.mu-menu-x:hover { background: #e3eaef; }
 /* nome em caixa alta no cabeçalho, como nos desenhos 03 e 07 */
 .navtop-username { text-transform: uppercase; }
 .mu-menu .mu-avatar-lg { width: 52px; height: 52px; background: #0a6fa0; font-size: 18px; }
 .mu-menu .usuario-name { font-size: 15px; font-weight: 700; line-height: 1.25; color: #12242f; }
-.mu-menu .usuario-email { font-size: 12.5px; color: #5b7383; }
-.mu-selos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.mu-menu .usuario-email { font-size: 12.5px; color: #4a6373; word-break: break-all; }
+.mu-selos { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .mu-selo { height: 20px; padding: 0 7px; border-radius: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mu-selo-master { background: #fff4d6; color: #7a5200; }
-.mu-selo-papel { background: #e5f1f7; color: #0a6fa0; }
+.mu-selo-papel { background: #e3f1f8; color: #0a5c86; }
 
 .mu-grupo { padding: 5px 0 0; }
+.mu-topo + .mu-grupo { padding-top: 6px; }
 .mu-grupo + .mu-grupo { margin-top: 5px; border-top: 1px solid #e6edf2; }
-.mu-grupo-rotulo { display: flex; align-items: center; gap: 7px; padding: 6px 18px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: #9a6a00; }
+.mu-grupo-rotulo { display: flex; align-items: center; gap: 7px; padding: 8px 18px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: 1px; color: #9a6a00; }
 
 .mu-menu .mu-item { width: 100%; display: flex; align-items: center; gap: 12px; border: none; background: transparent;
   padding: 6px 18px; font-size: 14px; line-height: 1.3; color: #1f3644; text-align: left; cursor: pointer; transition: background .12s, color .12s; }
 .mu-menu .mu-item:hover, .mu-menu .mu-item:focus-visible { background: #e6f2fa; color: #0b4f75; }
 .mu-menu .mu-item > .bi { width: 18px; font-size: 16px; flex: none; }
-.mu-menu .mu-item.text-danger { color: #c0392b !important; }
+.mu-menu .mu-item.text-danger { color: #1f3644 !important; }
+.mu-menu .mu-item.text-danger .mu-item-titulo { color: #a3232b; } /* desenho: só o texto "Sair" em vermelho */
 .mu-item-texto { flex: 1; min-width: 0; }
 .mu-item-titulo { display: block; line-height: 1.3; }
-.mu-item-sub { display: block; font-size: 11.5px; line-height: 1.2; color: #7a8e9b; }
-.mu-item-dir { font-size: 11.5px; color: #7b93a2; white-space: nowrap; }
+.mu-item-sub { display: block; font-size: 11.5px; line-height: 1.2; color: #5a5870; }
+.mu-item-dir { font-size: 11px; color: #62798a; white-space: nowrap; }
+/* selo "novo" das Novidades (desenho bj-topo.js) */
+.mu-menu .novidades-selo { height: 18px; padding: 0 8px; border-radius: 4px; background: #dbe9fb; color: #1c4f9c; font-size: 80%; font-weight: 700; line-height: 18px; }
 
 /* chave liga/desliga do tema escuro */
 .mu-chave { position: relative; width: 34px; height: 18px; flex: none; border-radius: 9px; background: #c9d3da; transition: background .2s; }
@@ -190,6 +197,15 @@
    Dentro do menu do Meu Perfil (fundo lilás) os ícones ficam claros, por isso o :not(.mu-master-menu). */
 .mu-menu:not(.mu-master-menu) .mu-grupo-master .mu-grupo-rotulo { color: var(--bj-master-icone); }
 .mu-menu:not(.mu-master-menu) .mu-grupo-master .mu-item[data-item-master] > .bi { color: var(--bj-master-icone); }
+/* Bloco "Exclusivo do Master" do desenho bj-topo.js: fundo lilás claro, filete à esquerda e hover lilás. */
+.mu-menu:not(.mu-master-menu) .mu-grupo-master { margin: 2px 0; padding: 2px 0 6px; background: #f5f1fc; border-left: 3px solid #9b80d6; }
+.mu-menu:not(.mu-master-menu) .mu-grupo-master + .mu-grupo { margin-top: 0; }
+.mu-menu:not(.mu-master-menu) .mu-grupo-master .mu-item:hover,
+.mu-menu:not(.mu-master-menu) .mu-grupo-master .mu-item:focus-visible { background: #e4dbf6; color: #3d2a78; }
+
+/* Atalho desligado na barra do topo (menu_usuario/_atalhos_topo.html.twig): fica na página para o modal Configurações
+   ligar na hora; o display do .navtop-subnav-link (app.css) venceria o [hidden]. */
+.navtop-subnav > a[hidden] { display: none !important; }
 
 /* ---------- tema escuro ---------- */
 html[data-bs-theme="dark"] .usuario-dropdown.mu-menu { border-color: var(--bs-border-color); color: var(--bs-body-color); }

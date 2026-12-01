@@ -66,6 +66,7 @@
   function fechar() {
     if (!ov) return;
     ov.remove(); ov = null;
+    document.documentElement.classList.remove('bjguia-aberto');
     window.removeEventListener('resize', pos); window.removeEventListener('scroll', pos, true); window.removeEventListener('keydown', tecla, true);
   }
   function tecla(e) {
@@ -157,6 +158,7 @@
     fechar();
     if (window.BJConfig && window.BJConfig.fechar) window.BJConfig.fechar();
     L = PASSOS.filter(p => !p[0] || p[0]()); i = 0;
+    document.documentElement.classList.add('bjguia-aberto'); /* esconde a faixa #bjp-bar enquanto o guia está aberto (desenho) */
     ov = document.createElement('div'); ov.id = 'bjguia';
     ov.addEventListener('click', e => {
       const alvo = e.target.closest('[data-g]'); if (!alvo || alvo.disabled) return;

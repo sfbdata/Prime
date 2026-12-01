@@ -24,7 +24,6 @@
 .bjcf-ov .bjcf-lista { border: 1px solid #e3eaef; border-radius: 4px; max-height: 300px; overflow: auto; }
 .bjcf-ov .bjcf-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px; border-bottom: 1px solid #eef2f5; }
 .bjcf-ov .bjcf-item-rotulo { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 14.5px; cursor: pointer; margin: 0; }
-.bjcf-ov .bjcf-item-rotulo > .bi { color: #4a6373; }
 .bjcf-ov .bjcf-seta { width: 28px; height: 28px; border: 1px solid #d6e0e7; border-radius: 4px; background: #fff; color: #34505f; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .bjcf-ov .bjcf-seta:disabled { opacity: .35; cursor: default; }
 .bjcf-ov .bjcf-rodape { display: flex; align-items: center; gap: 10px; padding: 12px 20px; }

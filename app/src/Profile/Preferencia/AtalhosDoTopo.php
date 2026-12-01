@@ -28,8 +28,8 @@ final class AtalhosDoTopo
     }
 
     /**
-     * Leitura tolerante do valor gravado: descarta chave desconhecida e repetida, acrescenta no fim (desligada) a que
-     * faltar; sem nenhuma ligada (ou valor que não é lista), o padrão.
+     * Leitura tolerante do valor gravado: descarta chave desconhecida e repetida, acrescenta no fim a que faltar, com a
+     * marca do padrão (como no desenho; o modal só manda os atalhos que a pessoa vê); sem nenhuma ligada (ou valor que não é lista), o padrão.
      *
      * @return list<array{k: string, on: bool}>
      */
@@ -52,9 +52,9 @@ final class AtalhosDoTopo
             $vistas[$chave] = true;
             $lista[] = ['k' => $chave, 'on' => ($item['on'] ?? false) === true];
         }
-        foreach (self::CHAVES as $chave) {
+        foreach (self::CHAVES as $i => $chave) {
             if (!isset($vistas[$chave])) {
-                $lista[] = ['k' => $chave, 'on' => false];
+                $lista[] = ['k' => $chave, 'on' => $i < self::LIGADOS_NO_PADRAO];
             }
         }
 
