@@ -125,7 +125,7 @@
                 {% if p.previaDoMaster %}
                     <button type="button" class="co-abrir-master" data-espaco-previa data-rotulo-ver="Ver prévia das opções de compra" data-rotulo-ocultar="Ocultar prévia das opções"><i class="bi bi-eye"></i> <span>Ver prévia das opções de compra</span></button>
                 {% endif %}
-                <a class="co-abrir-master" href="{{ path('master_painel') }}#aba=painel&amp;sec=planos" data-atalho-master><i class="bi bi-star-fill"></i>{{ 'contribua.espaco.atalho_master'|trans({papel: 'termos.master'|trans}) }}</a>
+                <a class="co-abrir-master" href="{{ path('master_painel') }}#aba=painel&amp;sec=custos&amp;fin=pag" data-atalho-master><i class="bi bi-star-fill"></i>{{ 'contribua.espaco.atalho_master'|trans({papel: 'termos.master'|trans}) }}</a>
             {% endif %}
         </div>
         <div class="ct-espaco-uso">
