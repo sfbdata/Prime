@@ -113,15 +113,17 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
 - Selo da tela (`AceiteDaFolhaOutput::textoDoSelo`): acrescenta ", com selfie e localização" (L145, L847).
 - Folha (`CarimboDoAceiteNaFolha` + `PeDaFolha::declaracao`): carimbo com `' · selfie e local ' + lat5 + ', ' +
   lng5` em negrito 8.6 (sem a selfie, continua 10.5), e a miniatura da selfie (44 de largura, altura até 36,
-  proporcional) centrada em x 444, base em y+79, fundo branco com folga 1.5, contorno `#34505f` .7, rótulo
+  proporcional) com a borda esquerda em x 444 (centro 466, fórmula do desenho), base em y+79, fundo branco com folga 1.5, contorno `#34505f` .7, rótulo
   "SELFIE" negrito 5.6 `#34505f` em sy-4 (L726-727). A emissão decifra a selfie pelo cofre; se não abrir, a folha
   sai sem a miniatura e registra o erro no log (nunca quebra a emissão).
 - `/ponto/validar` não mostra selfie nem localização (regra atual de `ValidarCodigoDoPontoUseCase`).
 - Configurações do Ponto: o interruptor entra pelo catálogo, sem tela nova.
-- Aba Jornada Personalizada: campo "Assinatura da folha com selfie e localização" com três opções: "Segue o
-  escritório (ligada|desligada)", "Ligada", "Desligada". Salva junto com a versão da jornada (JSON do
-  `JornadaColaboradorController`). Esta parte espera o PR #998 (que redesenhou a aba) entrar no master; antes
-  dela, trazer o master para a branch.
+- Aba Jornada Personalizada: o desenho 20 (VS 30.11.26, `sw(!!c.assForte, ...)`) põe uma chave `.sw` logo
+  depois de "Registra ponto eletrônico", com o título "Assinatura da folha com selfie e localização" e a dica
+  "Ligada, a pessoa só assina a folha de ponto depois de tirar uma selfie e registrar a localização.". No desenho,
+  a pessoa sem escolha segue o escritório e mexer na chave grava a escolha dela (o tri-estado aprovado). A chave
+  mostra a escolha da pessoa; sem escolha, mostra o valor que vale pelo escritório. Mesmo componente e mesmo jeito
+  de gravar da chave vizinha (grava na hora). O #998 já está no master.
 
 ## 6. Fora desta frente
 
@@ -130,7 +132,7 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
 
 ## 7. Testes mínimos
 
-- Unit: `CodigoDeBarras128`, regra de exigir (as 8 combinações Global × escritório × pessoa null/sim/não),
+- Unit: `CodigoDeBarras128`, regra de exigir (as 12 combinações Global × escritório × pessoa null/sim/não),
   `DadosDoAceiteDaFolha` formatos 1 e 2, `CofreDaSelfie` (contexto novo + selfie antiga continua abrindo),
   validação da localização e do horário, carimbo com e sem selfie.
 - Integration/Functional: assinar exigindo (com os dois grava colunas, arquivo cifrado e selo; sem um deles recusa
@@ -139,7 +141,7 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
 
 ## 8. Estado
 
-- [ ] M14.1 código de barras + conferência da moldura
-- [ ] M16.1 backend (migration, regra, cofre, caso de uso, selo, folha)
-- [ ] M16.1 janela "Assinar folha" e selo da tela
-- [ ] M16.1 aba Jornada (depois do #998)
+- [x] M14.1 código de barras + conferência da moldura (e224a4114; sublinhado da razão social retirado, c2dd6f3b2)
+- [x] M16.1 backend (migration, regra, cofre, caso de uso, selo, folha) (e95adfc53)
+- [x] M16.1 janela "Assinar folha" e selo da tela (4e71a41be)
+- [ ] M16.1 aba Jornada
