@@ -1,0 +1,39 @@
+{#
+    Células da facial na grade da aba Configurações (M19.1; desenho 16 L246 a L249). No desenho elas dividem a grade com
+    o limite e o prazo do banco; por isso este parcial não abre grade própria: o `_config_banco.html.twig` o inclui
+    dentro da dele (quem gere o ponto) e o `_abas_configuracoes.html.twig` o inclui numa grade só dele (os demais).
+
+    Recebe: facialDaPessoa (FacialNaTelaOutput: a situação e se a função vale), opcoesDaFacial (OpcoesDaFacialOutput; nulo
+    para quem não gere o ponto: as 3 opções não aparecem) e facialLiberada (o Master não desligou: com ele desligado, as
+    3 opções ficam travadas). Quem grava é o js/ponto-facial.js: cada campo muda e vai por POST JSON em `data-url` do
+    `[data-config-facial]`; `data-gravado` guarda o valor do servidor para o campo voltar a ele na recusa. A linha da
+    pessoa e o "Excluir meu cadastro" valem para todos com a facial disponível (sem confirmação, toast no fim).
+#}
+{% set pessoa = facialDaPessoa|default(null) %}
+{% if opcoesDaFacial|default(null) %}
+    {%- set travado = not (facialLiberada|default(false)) -%}
+    <div class="pe-config-facial-opcoes" data-config-facial data-url="{{ path('ponto_configuracao_facial') }}">
+        <label class="pe-config-rotulo"><span id="pe-facial-uso-rotulo">{{ 'ponto_config.facial.uso'|trans }}</span>
+            <select class="pe-sf-campo" data-facial-opcao="obrigatoria" data-gravado="{{ opcoesDaFacial.obrigatoria ? 'obrigatoria' : 'opcional' }}" aria-labelledby="pe-facial-uso-rotulo"{{ travado ? ' disabled' : '' }}>
+                <option value="opcional"{{ opcoesDaFacial.obrigatoria ? '' : ' selected' }}>{{ 'ponto_config.facial.uso_opcional'|trans }}</option>
+                <option value="obrigatoria"{{ opcoesDaFacial.obrigatoria ? ' selected' : '' }}>{{ 'ponto_config.facial.uso_obrigatoria'|trans }}</option>
+            </select></label>
+        <label class="pe-config-facial-foto"><input type="checkbox" data-facial-opcao="foto" data-gravado="{{ opcoesDaFacial.guardaFoto ? '1' : '0' }}"{{ opcoesDaFacial.guardaFoto ? ' checked' : '' }}{{ travado ? ' disabled' : '' }}>{{ 'ponto_config.facial.guardar_foto'|trans }}</label>
+        <label class="pe-config-rotulo"><span id="pe-facial-meses-rotulo">{{ 'ponto_config.facial.guardar_por'|trans }}</span>
+            <select class="pe-sf-campo" data-facial-opcao="fotoMeses" data-gravado="{{ opcoesDaFacial.mesesDaFoto }}" aria-labelledby="pe-facial-meses-rotulo"{{ travado ? ' disabled' : '' }}>
+                {% for meses in [6, 12, 24] %}<option value="{{ meses }}"{{ opcoesDaFacial.mesesDaFoto == meses ? ' selected' : '' }}>{{ ('ponto_config.facial.meses_' ~ meses)|trans }}</option>{% endfor %}
+            </select></label>
+    </div>
+{% endif %}
+{% if pessoa and pessoa.funcaoVale %}
+    <div class="pe-config-facial-pessoa">
+        <span data-facial-situacao>
+            {%- if pessoa.temCadastro -%}{{ 'ponto_config.facial.situacao_ativo'|trans({'{data}': pessoa.desde ? pessoa.desde|date('d/m/Y') : ''}) }}
+            {%- elseif pessoa.recusou -%}{{ 'ponto_config.facial.situacao_recusou'|trans }}
+            {%- else -%}{{ 'ponto_config.facial.situacao_sem'|trans }}{%- endif -%}
+        </span>
+        <button type="button" class="pe-config-facial-excluir" data-facial-excluir data-url="{{ path('ponto_facial_excluir') }}"><i class="bi bi-trash3" aria-hidden="true"></i>{{ 'ponto_config.facial.excluir'|trans }}</button>
+    </div>
+    <span class="pe-config-facial-erro" role="alert" data-config-facial-erro hidden></span>
+{% endif %}
+{{ catalogo_js('ponto_config.js') }}

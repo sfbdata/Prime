@@ -6,23 +6,48 @@
     em public/js/ponto-tela-cheia.js (`window.PontoTelaCheia`). O texto de cada toque entra pelo JS, só por `textContent`.
 
     As etapas da validação são as do desenho (L762 a L764): "Localização validada" só com a cerca valendo (geolocalização
-    ligada e sem Home Office hoje). A etapa do facial é da E18 (fora). O código e o "Baixar comprovante" do sucesso
+    ligada e sem Home Office hoje). M19.1: "Identidade confirmada" (desenho L794) entra, escondida, quando a facial vale para a
+    pessoa (`facialValendo`); o js/ponto-tela-cheia.js a mostra só na validação que vem da câmera (`validar({ facial })`) e
+    reparte os atrasos das etapas que aparecem. A fase `face` (desenho L341 a L351) é a câmera: a oval 3:4 com a borda que
+    fica verde, a linha de varredura, o passo, o texto de apoio e "Cancelar"; o js/ponto-facial.js a conduz, e sem câmera ela
+    explica e oferece o registro pelo sistema (no lugar da simulação do protótipo). O código e o "Baixar comprovante" do sucesso
     (L365 e L368, E15) ficam escondidos e só aparecem com o comprovante na resposta da batida (JS, `ok`). O "Baixar" é
     um link para o arquivo, como o da aba Comprovantes (`data-baixar`: com js/ponto-comprovantes.js, o erro do download
     aparece na linha `data-baixar-falha`, logo abaixo dos botões).
     A última ("Registro selado", `data-tc-selo`) não tem o atraso no `style`: o JS a marca no tempo dela
     (`data-tc-selo-em`) só depois de o servidor confirmar.
 
-    Variáveis: `cercaValendo` (bool).
+    Variáveis: `cercaValendo` (bool) e `facialValendo` (bool, a facial vale para a pessoa).
 #}
 {% set etapas = ['ponto_cartao.tela_cheia.etapa_horario'|trans] %}
 {% if cercaValendo %}
     {% set etapas = etapas|merge(['ponto_cartao.tela_cheia.etapa_localizacao'|trans]) %}
 {% endif %}
 {% set etapas = etapas|merge(['ponto_cartao.tela_cheia.etapa_selado'|trans]) %}
+{% set facialValendo = facialValendo|default(false) %}
 {# `VAL_T` do desenho (2.800 ms): as barras acendem em 94% dele, e cada etapa no seu trecho (L760 e L764). #}
 {% set valT = 2800 %}
-<div id="ponto-tela-cheia" class="pe-tc" role="dialog" aria-modal="true" aria-label="{{ 'ponto_cartao.tela_cheia.registro_de_ponto'|trans }}" tabindex="-1" hidden>
+<div id="ponto-tela-cheia" class="pe-tc" role="dialog" aria-modal="true" aria-label="{{ 'ponto_cartao.tela_cheia.registro_de_ponto'|trans }}" tabindex="-1"
+     {%- if facialValendo %} data-padrao-facial="{{ ('ponto_cartao.tela_cheia.identidade_facial'|trans) ~ (cercaValendo ? ' · ' ~ 'ponto_cartao.tela_cheia.localizacao_validada'|trans : '') }}"{% endif %} hidden>
+    {% if facialValendo %}
+        {# A câmera (fase `face`, desenho L341 a L351). Os textos entram pelo JS (`textContent`) a cada passo; os do começo estão aqui. #}
+        <div class="pe-tc-fase" data-tc-fase="face" hidden>
+            <div class="pe-tc-face">
+                <div class="pe-tc-face-titulo" role="status" aria-live="polite" data-tc-face-titulo>{{ 'ponto_cartao.js.facial.passo_posicione'|trans }}</div>
+                <div class="pe-tc-oval" data-tc-face-oval>
+                    <video class="pe-tc-video" autoplay playsinline muted data-tc-face-video></video>
+                    <span class="pe-tc-varredura" aria-hidden="true" data-tc-face-varredura></span>
+                    <i class="bi bi-person-fill pe-tc-face-sem" aria-hidden="true" data-tc-face-sem hidden></i>
+                </div>
+                <div class="pe-tc-face-apoio" data-tc-face-apoio>{{ 'ponto_cartao.js.facial.apoio'|trans }}</div>
+                <div class="pe-tc-face-botoes">
+                    <button type="button" class="pe-tc-btn pe-tc-btn--face" data-tc-face-cancelar>{{ 'ponto_cartao.comum.cancelar'|trans }}</button>
+                    <button type="button" class="pe-tc-btn pe-tc-btn--face" data-tc-face-sistema hidden>{{ 'ponto_cartao.js.facial.registrar_pelo_sistema'|trans }}</button>
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
     <div class="pe-tc-fase" data-tc-fase="val" hidden>
         <div class="pe-tc-val">
             <div class="pe-tc-anel">
@@ -37,6 +62,9 @@
             </div>
             <div class="pe-tc-etapas">
                 {% for etapa in etapas %}
+                    {% if loop.last and facialValendo %}
+                        <span class="pe-tc-etapa pe-tc-mov" data-tc-etapa-facial hidden><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ 'ponto_cartao.tela_cheia.etapa_identidade'|trans }}</span>
+                    {% endif %}
                     {% if loop.last %}
                         <span class="pe-tc-etapa pe-tc-etapa--selo pe-tc-mov" data-tc-selo data-tc-selo-em="{{ (valT * 0.94)|round }}"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>{{ etapa }}</span>
                     {% else %}

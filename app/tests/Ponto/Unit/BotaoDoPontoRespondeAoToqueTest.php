@@ -202,7 +202,9 @@ final class BotaoDoPontoRespondeAoToqueTest extends TestCase
         self::assertMatchesRegularExpression(
             '/function updateButtonState\(\)\s*\{\s*const concluida = jornadaConcluida\(\);\s*'
             . 'btnPonto\.disabled\s*=\s*envioEmAndamento \|\| concluida;\s*'
-            . 'btnPonto\.classList\.toggle\(\'pe-bater--concluida\', concluida\);\s*\}/',
+            . 'btnPonto\.classList\.toggle\(\'pe-bater--concluida\', concluida\);\s*'
+            // M19.1: os botões da facial acompanham o dia completo e o envio (a decisão continua só deles).
+            . '(?:\/\/[^\n]*\n\s*)?if \(window\.PontoFacial\) \{\s*window\.PontoFacial\.atualizarBotoes\(\);\s*\}\s*\}/',
             $tela,
             'updateButtonState voltou a decidir por tipo, posição ou cerca'
         );
@@ -320,7 +322,7 @@ final class BotaoDoPontoRespondeAoToqueTest extends TestCase
 
         // Pré-selecionar sem mostrar trocaria o erro de "não escolheu" pelo de "não percebeu".
         self::assertMatchesRegularExpression(
-            '/function rotuloBotaoBatida\(\)[\s\S]{0,400}?BJ_T\.t\(\'ponto_cartao\.js\.cartao\.bater_ponto\'\)\s*\+\s*\(nome\s*\?\s*\': \'\s*\+\s*nome\s*:\s*\'\'\)/',
+            '/function rotuloBotaoBatida\(\)[\s\S]{0,400}?BJ_T\.t\((?:facial \? \'ponto_cartao\.js\.cartao\.bater_ponto_facial\' : )?\'ponto_cartao\.js\.cartao\.bater_ponto\'\)\s*\+\s*\(nome\s*\?\s*\': \'\s*\+\s*nome\s*:\s*\'\'\)/',
             $tela,
             'o rótulo do botão deixou de dizer o tipo escolhido'
         );

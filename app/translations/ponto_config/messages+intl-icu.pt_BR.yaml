@@ -3,6 +3,19 @@ ponto_config:
     banco:
         limite: "Limite do banco (horas)"
         prazo: "Prazo de compensação (meses)"
+    facial:
+        uso: "Uso da facial"
+        uso_opcional: "Opcional: a pessoa escolhe"
+        uso_obrigatoria: "Obrigatória em toda batida"
+        guardar_foto: "Guardar foto de cada batida facial"
+        guardar_por: "Guardar fotos por"
+        meses_6: "6 meses"
+        meses_12: "12 meses"
+        meses_24: "24 meses"
+        excluir: "Excluir meu cadastro"
+        situacao_sem: "Sem cadastro facial."
+        situacao_recusou: "Você não autorizou a facial."
+        situacao_ativo: "Cadastro facial ativo desde {data}."
     feriados:
         titulo: "Feriados do escritório"
         texto: "Os nacionais já estão incluídos. Cadastre aqui os estaduais e municipais, por sede."
@@ -46,6 +59,10 @@ ponto_config:
     externo:
         permitir: "Permitir trabalho externo, com motivo e análise"
     js:
+        facial:
+            erro: "Não foi possível salvar agora. Tente de novo."
+            sem_cadastro: "Sem cadastro facial."
+            excluido: "Cadastro facial excluído."
         sem_resposta: "Sem resposta do servidor. Confira a conexão e tente de novo."
         criacao_incerta: "Sem resposta do servidor. A lista de sedes vai ser buscada de novo: confira se a sede foi criada."
         sem_posicao: "Localização indisponível neste aparelho."

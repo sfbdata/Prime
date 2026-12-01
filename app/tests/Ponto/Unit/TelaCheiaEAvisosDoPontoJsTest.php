@@ -47,7 +47,9 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         $js = self::arquivo('public/js/ponto-tela-cheia.js');
 
         self::assertStringContainsString("if (evento.key === 'Escape' && (fase === 'ok' || fase === 'erro')) {", $js);
-        self::assertSame(1, substr_count($js, "'Escape'"), 'nenhum outro caminho do Esc');
+        // M19.1: o segundo caminho é a fase da câmera, em que o Esc aciona o "Cancelar" (desenho L510).
+        self::assertSame(2, substr_count($js, "'Escape'"), 'nenhum outro caminho do Esc');
+        self::assertStringContainsString("} else if (evento.key === 'Escape' && fase === 'face') {", $js);
         self::assertStringContainsString("} else if (evento.key === 'Tab') {", $js);
         self::assertStringContainsString("focar('[data-tc-concluir]');", $js);
         self::assertStringContainsString("focar('[data-tc-tentar]');", $js);
@@ -107,8 +109,8 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         $marcacao = self::arquivo('templates/ponto/_tela_cheia.html.twig');
         // Os `bjpMov` do desenho: etapas, as duas cortinas, o check e os dois traços do X, textos e botões do sucesso, a
         // barra do tempo e o tremor do erro.
-        // 11 no fonte: a linha das etapas se divide em duas (a última, o selo, sem o atraso no `style`).
-        self::assertSame(11, substr_count($marcacao, 'pe-tc-mov"'));
+        // 12 no fonte: a linha das etapas se divide em duas (a última, o selo, sem o atraso no `style`) e a da facial (M19.1).
+        self::assertSame(12, substr_count($marcacao, 'pe-tc-mov"'));
         self::assertStringContainsString('class="pe-tc-traco pe-tc-traco--check pe-tc-mov"', $marcacao);
         self::assertStringContainsString('class="pe-tc-traco pe-tc-traco--x1 pe-tc-mov"', $marcacao);
         self::assertStringContainsString('class="pe-tc-traco pe-tc-traco--x2 pe-tc-mov"', $marcacao);
@@ -200,7 +202,7 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         self::assertStringContainsString("const DETALHE_SEM_LOCALIZACAO = BJ_T.t('ponto_cartao.js.gps.sem_localizacao_detalhe');", $tela);
 
         // Com a chave valendo e a tela cheia na página, a validação abre no toque e o resultado sai nela.
-        self::assertStringContainsString('return ANIMACAO_LIGADA && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();', $tela);
+        self::assertStringContainsString('return (ANIMACAO_LIGADA || facialNoToque) && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();', $tela);
         // E12 + E11 + E8: entre os dois, na ordem, só os campos da batida externa e a confirmação do "Registrar assim mesmo"
         // (a validação mostra o tipo que vai ser enviado, já com a troca da confirmação).
         self::assertMatchesRegularExpression('/const payload = \{ tipo: tipoRegistro\.value, idEnvio: idDoEnvio\(\), horaAparelho \};\s*(?:\/\/[^\n]*\n\s*)*if \(externo !== null\) \{[^{}]*\}\s*aplicarConfirmacaoDoAlerta\(payload\);[^\n]*\n\s*(?:\/\/[^\n]*\n\s*)*iniciarValidacaoDoToque\(payload\.tipo\);/', $tela);
@@ -550,7 +552,8 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         self::assertStringContainsString("const texto = jaRegistrada ? AVISO_JA_REGISTRADA : BJ_T.t('ponto_cartao.js.toque.registrada_' + generoDoTipo(tipo), { tipo: rotuloDoTipo(tipo), hora: horaDaBatida }) + (comprovante ? '. ' + AVISO_COMPROVANTE_NA_ABA : '.');", $registrada);
 
         $tc = self::arquivo('public/js/ponto-tela-cheia.js');
-        self::assertStringContainsString("no.textContent = dados.met ? String(dados.met) : String(no.getAttribute('data-padrao') || '');", $tc);
+        self::assertStringContainsString("no.textContent = dados.met ? String(dados.met) : String(padrao || '');", $tc);
+        self::assertStringContainsString("const padrao = dados.facial === true && raiz().hasAttribute('data-padrao-facial') ? raiz().getAttribute('data-padrao-facial') : no.getAttribute('data-padrao');", $tc, 'M19.1: o texto de quem passou pela câmera');
         $marcacao = self::arquivo('templates/ponto/_tela_cheia.html.twig');
         self::assertStringContainsString('<div class="pe-tc-ok-met" data-tc-ok-met data-padrao="{{ metPadrao }}">{{ metPadrao }}</div>', $marcacao);
     }
@@ -561,7 +564,7 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         $tela = self::tela();
         $registrada = self::corpo($tela, 'function mostrarBatidaRegistrada(tipoDoToque, dados) {');
 
-        self::assertStringContainsString("met: jaRegistrada ? AVISO_JA_REGISTRADA : '', comprovante: comprovante });", $registrada);
+        self::assertStringContainsString("met: jaRegistrada ? AVISO_JA_REGISTRADA : '', comprovante: comprovante, facial: facialNoToque });", $registrada);
         self::assertStringContainsString("const AVISO_COMPROVANTE_NA_ABA = BJ_T.t('ponto_cartao.js.toque.comprovante');", $tela, 'o desenho, L533');
         self::assertStringNotContainsString('Sem o comprovante', $tela);
         $daBatida = self::corpo($tela, 'function comprovanteDaBatida(gravada) {');

@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Translator;
+use App\Ponto\DTO\CapturaFacialOutput;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -155,6 +156,21 @@ final class TextoDoPhpDoPontoTest extends TestCase
         }
     }
 
+    #[TestDox('Os textos do cadastro facial pela câmera: pt_BR e en com as mesmas chaves, e os grupos de recusa do controller existem')]
+    public function testTextosDaFacialPelaCamera(): void
+    {
+        $pt = Yaml::parseFile(self::arquivo('pt_BR'))['ponto_servidor']['facial']['erro'];
+        $en = Yaml::parseFile(self::arquivo('en'))['ponto_servidor']['facial']['erro'];
+        self::assertSame(array_keys($pt), array_keys($en));
+        foreach ([CapturaFacialOutput::GRUPO_NAO_RECONHECIDO, CapturaFacialOutput::GRUPO_GIRO, CapturaFacialOutput::GRUPO_IMAGEM] as $grupo) {
+            self::assertArrayHasKey('titulo', $pt[$grupo], $grupo);
+            self::assertArrayHasKey('detalhe', $pt[$grupo], $grupo);
+        }
+        $controller = (string) file_get_contents(\dirname(__DIR__, 3) . '/src/Ponto/Controller/CapturaFacialDoPontoController.php');
+        self::assertStringContainsString("ponto_servidor.facial.erro.limite", $controller);
+        self::assertStringContainsString("ponto_servidor.facial.erro.desafio_vencido", $controller);
+    }
+
     #[TestDox('As constantes mantidas nos controllers são o pt_BR da chave correspondente')]
     public function testConstantesMantidasIguaisAoCatalogo(): void
     {
@@ -176,8 +192,9 @@ final class TextoDoPhpDoPontoTest extends TestCase
             // RecusasDoPontoNoCatalogoTest; `batida` guarda o texto dos Services da batida (CHAVE_DO_TEXTO de cada um),
             // conferido pelo TextosDaBatidaNoCatalogoTest.
             // `rotulo` (rótulos de Service: funções, banco de horas, escala, trilha) e `lembrete` (avisos do /ponto/alerta-horario)
-            // são conferidos pelo RotulosDoPontoNoCatalogoTest.
-            if ($grupo === 'recusa' || $grupo === 'batida' || $grupo === 'rotulo' || $grupo === 'lembrete') {
+            // são conferidos pelo RotulosDoPontoNoCatalogoTest. `facial` (M19.1) são os textos do cadastro pela câmera, que o
+            // CapturaFacialDoPontoController monta por grupo (`facial.erro.<grupo>.titulo|detalhe`): confere testTextosDaFacialPelaCamera.
+            if ($grupo === 'recusa' || $grupo === 'batida' || $grupo === 'rotulo' || $grupo === 'lembrete' || $grupo === 'facial') {
                 continue;
             }
             foreach (array_keys($itens) as $item) {

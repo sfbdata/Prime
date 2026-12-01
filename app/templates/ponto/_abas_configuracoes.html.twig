@@ -8,6 +8,8 @@
 <div class="pe-config">
     {% include 'ponto/_config_funcoes.html.twig' %}
     {% include 'ponto/_config_banco.html.twig' %}
+    {# M19.1: quem não gere o ponto não tem a grade do banco; a linha da pessoa e o "Excluir meu cadastro" vêm numa grade só dela. #}
+    {% if not (funcoesDoPonto|default(null)) and (facialDaPessoa|default(null)) and facialDaPessoa.funcaoVale %}<div class="pe-config-grade">{% include 'ponto/_config_facial.html.twig' %}</div>{% endif %}
     {% if not (veSedes ?? false) %}{% include 'ponto/_config_trabalho_externo.html.twig' %}{% endif %}
     {% if veSedes ?? false %}{{ include('ponto/_config_sedes.html.twig') }}{% endif %}
     {% if veFeriados ?? false %}{{ include('ponto/_config_feriados.html.twig') }}{% endif %}

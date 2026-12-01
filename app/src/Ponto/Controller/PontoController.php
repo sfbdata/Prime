@@ -23,6 +23,7 @@ use App\Ponto\Entity\JustificativaPonto;
 use App\Ponto\Enum\TipoJustificativa;
 use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Model\MarcacaoDoPonto;
+use App\Ponto\Service\FacialNaTelaDoPonto;
 use App\Ponto\Service\HomeOfficeResolver;
 use App\Ponto\Service\NomeDoArquivoDaFolha;
 use App\Ponto\Service\PassagemPeloEscritorio;
@@ -196,6 +197,7 @@ final class PontoController extends AbstractController
         PontoAjusteRepository $ajustes,
         FeriadosDaPessoa $feriadosDaPessoa,
         EstadoDoAceiteDaFolha $estadoDoAceite,
+        FacialNaTelaDoPonto $facialNaTela,
     ): Response {
         /** @var User $user */
         $user = $this->getUser();
@@ -351,8 +353,9 @@ final class PontoController extends AbstractController
             'comprovantes'             => $abaDosComprovantes->linhas($user, $tenant),
             // Aba "Banco de Horas" (E17): nulo esconde a aba.
             'bancoDeHoras'             => $bancoDeHoras,
+            'facial'                   => $facialNaTela->daPessoa($user, $tenant),   // M19.1: o botão, a janela de aceite e a linha da pessoa
         ] + $this->doAceiteDaFolha($estadoDoAceite, $user, $tenant, $competenciaSelecionada, $competenciaAtual, $agora)
-          + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe));
+          + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe, $funcoes));
     }
 
     /**
@@ -397,13 +400,14 @@ final class PontoController extends AbstractController
      *
      * @return array{veEquipe: bool, veConfiguracoes: bool, veAuditoria: bool, equipeAAnalisar: int}
      */
-    private function abasDeGestao(User $user, Tenant $tenant, GestaoDoPonto $gestao, JustificativasAAnalisarDaEquipe $aAnalisarDaEquipe): array
+    private function abasDeGestao(User $user, Tenant $tenant, GestaoDoPonto $gestao, JustificativasAAnalisarDaEquipe $aAnalisarDaEquipe, FuncoesDoPonto $funcoes): array
     {
         $veEquipe = $gestao->veEquipe($user, $tenant);
 
         return [
             'veEquipe'        => $veEquipe,
-            'veConfiguracoes' => $gestao->veConfiguracoes($user, $tenant),
+            // M19.1: com a facial valendo, todos veem a aba (a linha da pessoa e o "Excluir meu cadastro" são de todos).
+            'veConfiguracoes' => $funcoes->vale(FuncoesDoPonto::FACIAL, $tenant) || $gestao->veConfiguracoes($user, $tenant),
             'veAuditoria'     => $gestao->veAuditoria($user, $tenant),
             'equipeAAnalisar' => $veEquipe ? $aAnalisarDaEquipe->contarAAnalisar($user, $tenant) : 0,
         ];

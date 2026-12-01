@@ -9,6 +9,7 @@ ponto_cartao:
 
     # ---- Telas do ponto (templates e JS extraídos)
     cartao:
+        registrar_facial: Clock in with facial recognition
         saldo_acima_limite: Balance above the configured limit
         tempo_alem_jornada: 'Time beyond today''s workday'
         tipo_registro: Entry type
@@ -113,7 +114,16 @@ ponto_cartao:
         mais_antigos: Older
         vazio: Events appear here starting from the next entry.
         pagina_de: 'Page {pagina} of {paginas} ({total} events)'
+    facial:
+        janela_titulo: Facial enrollment
+        par_1: "To clock in with your face, a one-time facial enrollment is required. The face image is biometric data, classified as sensitive personal data by the LGPD (art. 5, II)."
+        par_2: "BlueJus uses this data only to confirm your identity when clocking in. It is not shared with third parties for any other purpose, and the enrollment can be deleted at your request."
+        autorizo: I have read and authorize the use of facial recognition for my time clock.
+        nao_autorizo: I do not authorize
+        continuar: Continue
     tela_cheia:
+        etapa_identidade: Identity confirmed
+        identidade_facial: Identity confirmed by facial recognition
         registro_de_ponto: Time clock entry
         validando: Validating
         registrado: Time entry recorded
@@ -143,12 +153,26 @@ ponto_cartao:
         horario_configurado: 'Configured time:'
     js:
         cartao:
+            bater_ponto_facial: Clock in with facial recognition
             tipo_entrada: Clock-in
             tipo_repouso: Break
             tipo_retorno: Return
             tipo_saida: Clock-out
             jornada_concluida: 'Today''s workday is complete'
             bater_ponto: Record Entry
+        facial:
+            passo_posicione: Position your face inside the marked area
+            passo_esquerda: Turn your head to the left
+            passo_direita: Turn your head to the right
+            passo_mantenha: Hold the position
+            apoio: The image is used only to confirm your identity.
+            erro_marcar: You need to tick the authorization to continue.
+            erro_imagem: Could not read the camera image. Try again.
+            sem_camera_titulo: Could not open the camera
+            sem_camera_texto: The camera is not available on this device or browser. You can clock in normally, through the system.
+            sem_camera_negada: Camera permission was denied. Allow the camera in the browser to use facial recognition, or clock in normally, through the system.
+            registrar_pelo_sistema: Clock in through the system
+            registrar_sem_facial: Clock in without facial recognition
         sons:
             silenciar: Mute sounds
             ativar: Turn on sounds

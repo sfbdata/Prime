@@ -156,6 +156,8 @@ ponto_servidor:
             desligada: "O reconhecimento facial não está ativo neste escritório."
             sem_autorizacao: "Autorize o uso do reconhecimento facial antes do cadastro."
             indisponivel: "O reconhecimento facial está indisponível no momento. Registre o ponto pelo sistema."
+            ja_cadastrado: "Você já tem o cadastro facial."
+            sem_falhas: "O registro sem facial só vale depois de falhas seguidas na conferência."
         opcoes_facial:
             meses_da_foto: "Escolha 6, 12 ou 24 meses."
         horas_pagas:
@@ -317,6 +319,20 @@ ponto_servidor:
             facial_autorizada: "Facial autorizada"
             facial_nao_autorizada: "Facial não autorizada"
             cadastro_facial_excluido: "Cadastro facial excluído"
+            facial_nao_conferida: "Facial não conferida"
+    facial:
+        erro:
+            desafio_vencido: "A conferência demorou demais. Tente de novo."
+            limite: "Muitas tentativas seguidas. Aguarde alguns minutos ou registre o ponto pelo sistema."
+            nao_reconhecido:
+                titulo: "Rosto não reconhecido"
+                detalhe: "Procure um lugar bem iluminado, retire boné ou óculos escuros e tente de novo."
+            giro:
+                titulo: "Não deu para confirmar o giro do rosto"
+                detalhe: "Vire o rosto devagar para o lado pedido, segure um instante e volte a olhar de frente."
+            imagem:
+                titulo: "Não foi possível ler a imagem da câmera"
+                detalhe: "Tente de novo. Se continuar, registre o ponto pelo sistema."
     lembrete:
         hora_entrada: "Hora de registrar sua entrada!"
         hora_repouso: "Hora de registrar sua saída para o intervalo!"

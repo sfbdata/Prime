@@ -35,6 +35,8 @@ final class FormatosEFrasesDoJsDoPontoTest extends TestCase
             "'Não foi possível ler as batidas guardadas:'", "'Não foi possível limpar as batidas guardadas:'",
             "'Não foi possível apagar da fila:'", "'Falha ao enviar as batidas guardadas:'",
         ],
+        // M19.1: cabeçalhos HTTP e os nomes dos erros do getUserMedia (texto técnico, nunca mostrado).
+        'ponto-facial.js' => ["'Accept'", "'Content-Type'", "'NotAllowedError'", "'SecurityError'", "'PermissionDeniedError'"],
         'ponto-folha.js' => [
             "'Descreva a ressalva.'", "'Content-Disposition'",
             // Assinatura reforçada da janela do aceite (M16.1): também documento legal, em português.

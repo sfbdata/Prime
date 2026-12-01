@@ -10,6 +10,7 @@ ponto_cartao:
 
     # ---- Telas do ponto (templates e JS extraídos)
     cartao:
+        registrar_facial: Registrar com reconhecimento facial
         saldo_acima_limite: Saldo acima do limite configurado
         tempo_alem_jornada: Tempo além da jornada de hoje
         tipo_registro: Tipo de registro
@@ -114,7 +115,16 @@ ponto_cartao:
         mais_antigos: Mais antigos
         vazio: Os eventos aparecem aqui a partir do próximo registro.
         pagina_de: 'Página {pagina} de {paginas} ({total} eventos)'
+    facial:
+        janela_titulo: Cadastro facial
+        par_1: "Para registrar com o rosto, é preciso um cadastro facial único. A imagem do rosto é dado biométrico, classificado como dado pessoal sensível pela LGPD (art. 5º, II)."
+        par_2: "O BlueJus usa esse dado somente para confirmar a sua identidade no registro de ponto. Ele não é compartilhado com terceiros para outra finalidade, e o cadastro pode ser excluído a seu pedido."
+        autorizo: Li e autorizo o uso do reconhecimento facial para o registro do meu ponto.
+        nao_autorizo: Não autorizo
+        continuar: Continuar
     tela_cheia:
+        etapa_identidade: Identidade confirmada
+        identidade_facial: Identidade confirmada por facial
         registro_de_ponto: Registro de ponto
         validando: Validando
         registrado: Ponto registrado
@@ -144,12 +154,26 @@ ponto_cartao:
         horario_configurado: 'Horário configurado:'
     js:
         cartao:
+            bater_ponto_facial: Bater Ponto com facial
             tipo_entrada: Entrada
             tipo_repouso: Repouso
             tipo_retorno: Retorno
             tipo_saida: Saída
             jornada_concluida: Jornada de hoje concluída
             bater_ponto: Bater Ponto
+        facial:
+            passo_posicione: Posicione o rosto na área de marcação
+            passo_esquerda: Vire o rosto para a esquerda
+            passo_direita: Vire o rosto para a direita
+            passo_mantenha: Mantenha a posição
+            apoio: A imagem é usada somente para confirmar a sua identidade.
+            erro_marcar: É preciso marcar a autorização para continuar.
+            erro_imagem: Não foi possível ler a imagem da câmera. Tente de novo.
+            sem_camera_titulo: Não foi possível abrir a câmera
+            sem_camera_texto: A câmera não está disponível neste aparelho ou navegador. Você pode registrar o ponto normalmente, pelo sistema.
+            sem_camera_negada: A permissão da câmera foi negada. Libere a câmera no navegador para usar a facial, ou registre o ponto normalmente, pelo sistema.
+            registrar_pelo_sistema: Registrar pelo sistema
+            registrar_sem_facial: Registrar sem facial
         sons:
             silenciar: Silenciar sons
             ativar: Ativar sons
