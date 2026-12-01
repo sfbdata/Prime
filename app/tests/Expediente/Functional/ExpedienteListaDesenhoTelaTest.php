@@ -81,7 +81,8 @@ final class ExpedienteListaDesenhoTelaTest extends JusPrimeWebTestCase
         $linha = $crawler->filter('#tabelaPastas tbody tr.pasta-row-link')->reduce(static fn ($tr): bool => str_contains($tr->text(), $pasta->getNup()));
         self::assertCount(1, $linha);
 
-        $prio = $linha->filter('span.exp-prio');
+        // M4.1 H10: a prioridade virou botão (a seta e a gravação são do PrioridadeNaLinhaDoExpedienteTest).
+        $prio = $linha->filter('button.exp-prio-btn');
         self::assertSame('prioridade', $prio->attr('data-prio'));
         self::assertSame('Alta', trim($prio->text()));
         self::assertCount(1, $prio->filter('i.bi-flag-fill'));

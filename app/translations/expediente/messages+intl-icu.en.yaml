@@ -272,6 +272,12 @@ expediente:
                 alta_desc: Handle before the others
                 urgente: Urgent
                 urgente_desc: Requires immediate action
+                dica_normal: 'Normal priority: follows the standard flow'
+                dica_prioridade: 'High priority: handle before the others'
+                dica_urgente: 'Urgent: requires immediate action'
+                atualizada: 'Priority of folder {nup} changed to {rotulo}'
+                erro: Could not change the priority
+                falha_conexao: Connection failure while changing the priority
             responsavel:
                 rotulo: Assignee
                 sem: No assignee

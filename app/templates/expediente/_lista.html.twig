@@ -259,10 +259,21 @@
                         {% set acao = pasta.nomeAcao ?: (pasta.processoPrincipal ? (pasta.processoPrincipal.classeProcessual ?: pasta.processoPrincipal.assuntoProcessual ?: pasta.processoPrincipal.numeroProcesso) : '') %}
                         <span class="text-truncate d-block" {% if acao %}data-tip="{{ acao }}"{% endif %}>{% if acao %}{{ acao }}{% else %}<span class="text-muted">{{ 'expediente.lista.acao_vazia'|trans }}</span>{% endif %}</span>
                     </td>
+                    {# M4.1 H10/H11 (dc L.228): a prioridade é um botão que abre o menu da linha. Token e URL só para quem EDITA
+                       a pasta (mesmo `pastasEditaveis` dos marcadores, sem consulta por linha); sem permissão, o botão fica sem seta e sem clique. #}
+                    {% set editaPrioridade = (pastasEditaveis ?? {})[pasta.id] is defined %}
                     <td data-col="prio" class="align-middle" data-sort="{{ pasta.prioridade.value == 'urgente' ? 3 : (pasta.prioridade.value == 'prioridade' ? 2 : 1) }}">
+                        {# Só o Expediente liga (`prioEditavel`); as Demandas (desenho 15) seguem com o selo estático. #}
+                        {% if prioEditavel ?? false %}
+                        <button type="button" class="exp-prio-btn{% if editaPrioridade %} js-prio-pop{% endif %}" data-prio="{{ pasta.prioridade.value }}" data-pasta-id="{{ pasta.id }}" data-pasta-nome="{{ pasta.nup }}"
+                                data-tip="{{ PRIO_TIP[pasta.prioridade.value] }}"{% if editaPrioridade %} aria-haspopup="menu" aria-expanded="false" data-url="{{ path('pasta_alterar_prioridade', {id: pasta.id}) }}" data-csrf-token="{{ csrf_token('pasta_prioridade_' ~ pasta.id) }}"{% endif %}>
+                            <i class="bi bi-flag-fill" aria-hidden="true"></i><span class="exp-prio-rot">{{ PRIO[pasta.prioridade.value] }}</span>{% if editaPrioridade %}<i class="bi bi-chevron-down exp-chip-seta" aria-hidden="true"></i>{% endif %}
+                        </button>
+                        {% else %}
                         <span class="badge exp-prio" data-prio="{{ pasta.prioridade.value }}" data-tip="{{ PRIO_TIP[pasta.prioridade.value] }}">
                             <i class="bi bi-flag-fill" aria-hidden="true"></i>{{ PRIO[pasta.prioridade.value] }}
                         </span>
+                        {% endif %}
                     </td>
                     <td data-col="resp" class="col-resp-tabela align-middle pasta-responsavel-cel" data-pasta-id="{{ pasta.id }}">
                         {{ include('pasta/_resp_chip.html.twig', {pasta: pasta, fotos: fotosResponsaveis, respContexto: 'expediente'}) }}

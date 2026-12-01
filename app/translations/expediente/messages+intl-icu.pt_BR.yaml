@@ -272,6 +272,12 @@ expediente:
                 alta_desc: Tratar antes das demais
                 urgente: Urgente
                 urgente_desc: Exige providência imediata
+                dica_normal: 'Prioridade normal: segue o fluxo padrão'
+                dica_prioridade: 'Prioridade alta: tratar antes das demais'
+                dica_urgente: 'Urgente: exige providência imediata'
+                atualizada: 'Prioridade da pasta {nup} alterada para {rotulo}'
+                erro: Não foi possível alterar a prioridade
+                falha_conexao: Falha de conexão ao alterar a prioridade
             responsavel:
                 rotulo: Responsável
                 sem: Sem responsável

@@ -487,6 +487,40 @@
 .exp-body .exp-sit-fixa[data-situacao="cancelado"] { color: #a3232b !important; }
 .exp-body .exp-sit-fixa[data-situacao="cancelado"]::before { background: #c0392b; color: #c0392b; }
 
+/* Prioridade da linha (dc L.228, M4.1 H10): botão de 26px, fundo transparente, a cor só no texto, bandeira, rótulo e chevron.
+   Sem permissão de editar a pasta não há chevron nem clique (mesmo padrão do chip de marcador). */
+.exp-body #tabelaPastas tbody .exp-prio-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 26px; padding: 0 6px; border: 0; border-radius: 4px;
+    background: transparent; font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    white-space: nowrap; cursor: pointer; transition: background .15s;
+}
+.exp-body #tabelaPastas tbody .exp-prio-btn > .bi-flag-fill { font-size: 11px; }
+.exp-body #tabelaPastas tbody .exp-prio-btn[data-prio="normal"]     { color: var(--ex-prio-normal-tx); }
+.exp-body #tabelaPastas tbody .exp-prio-btn[data-prio="prioridade"] { color: var(--ex-prio-alta-tx); }
+.exp-body #tabelaPastas tbody .exp-prio-btn[data-prio="urgente"]    { color: var(--ex-prio-urg-tx); }
+.exp-body #tabelaPastas tbody .exp-prio-btn:hover { background: var(--ex-chip-hover); }
+.exp-body #tabelaPastas tbody .exp-prio-btn:not(.js-prio-pop) { cursor: default; }
+.exp-body #tabelaPastas tbody .exp-prio-btn:not(.js-prio-pop):hover { background: transparent; }
+.exp-body #tabelaPastas tbody .exp-prio-btn:focus-visible { outline: 2px solid var(--ex-azul); outline-offset: 1px; }
+/* Menu da linha (dc L.230-236): 190px, cabeçalho claro com PRIORIDADE (11px, 1.2px) e X de 24px; opções com bandeira e check. */
+.exp-pop--prio { box-shadow: 0 10px 28px rgba(18,36,47,.16); }
+.exp-pop--prio .exp-pop-cab { background: transparent; color: var(--ex-rotulo); gap: 8px; padding: 7px 8px 7px 12px; border-bottom: 1px solid var(--ex-div, #e3eaef); letter-spacing: 1.2px; }
+.exp-pop--prio .exp-pop-cab > .bi { font-size: 13px; }
+.exp-pop--prio .exp-pop-x { width: 24px; height: 24px; border-radius: 4px; background: transparent; color: var(--ex-rotulo); }
+.exp-pop--prio .exp-pop-x .bi { font-size: 11px; }
+.exp-pop--prio .exp-pop-x:hover, .exp-pop--prio .exp-pop-x:focus-visible { background: var(--ex-hover-forte); color: #fff; outline: 0; }
+.exp-pop--prio .exp-pop-corpo { padding: 4px 0; }
+.exp-pop--prio .exp-pop-item { gap: 9px; padding: 8px 12px; border-radius: 0; font-size: 13px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.exp-pop--prio .exp-pop-item.is-marcado { background: var(--ex-azul-hover, #eef6fb); }
+.exp-pop--prio .exp-pop-bandeira { font-size: 12px; }
+.exp-pop--prio .exp-pop-rotulo { text-transform: uppercase; }
+.exp-pop--prio .exp-pop-check { font-size: 14px; }
+/* Hover azul da linha: o botão de prioridade fica branco, como o chip de marcador. */
+.exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-prio-btn:not(:hover),
+.exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-prio-btn .exp-chip-seta { color: #fff; }
+.exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-prio-btn.js-prio-pop:hover { background: rgba(255,255,255,.2); color: #fff; }
+
 /* Marcador da linha (dc L.248, M4.1 H16): chip de 26px, fundo transparente, texto #1f3644 12px negrito, ícone da pasta na
    cor do marcador e chevron. Só na tabela; o cartão (`--cartao`) segue com o chip na cor do marcador. */
 .exp-body .exp-chip-marc {

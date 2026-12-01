@@ -791,6 +791,7 @@
         if (!pop) { return; }
         pop.remove();
         pop = null;
+        if (popAncora && popAncora.getAttribute && popAncora.getAttribute('aria-expanded') === 'true') { popAncora.setAttribute('aria-expanded', 'false'); }
         if (devolver && popAncora && popAncora.focus) { popAncora.focus(); }
         popAncora = null;
     }
@@ -800,7 +801,7 @@
         fecharPop(false);
         popAncora = ancora;
         pop = el('div', 'exp-pop' + (o.busca ? ' exp-pop--busca' : ''));
-        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('role', o.papel === 'menu' ? 'menu' : 'dialog');
         pop.setAttribute('aria-label', o.titulo || o.busca);
         pop.style.width = (o.largura || 290) + 'px';
         var cab = el('div', 'exp-pop-cab');
@@ -827,7 +828,7 @@
         cab.appendChild(fecharB);
         pop.appendChild(cab);
         var corpo = el('div', 'exp-pop-corpo');
-        corpo.setAttribute('role', 'listbox');
+        corpo.setAttribute('role', o.papel === 'menu' ? 'group' : 'listbox');
         pop.appendChild(corpo);
         var vazio = el('div', 'exp-pop-vazio', o.vazio || BJ_T.t('expediente.js.lista.nada_encontrado'));
         vazio.hidden = true;
@@ -835,8 +836,14 @@
         o.itens.forEach(function (it) {
             var b = el('button', 'exp-pop-item' + (it.marcado ? ' is-marcado' : '') + (it.nivel ? ' is-sub' : ''));
             b.type = 'button';
-            b.setAttribute('role', 'option');
-            b.setAttribute('aria-selected', it.marcado ? 'true' : 'false');
+            if (o.papel === 'menu') {
+                b.setAttribute('role', 'menuitemradio');
+                b.setAttribute('aria-checked', it.marcado ? 'true' : 'false');
+            } else {
+                b.setAttribute('role', 'option');
+                b.setAttribute('aria-selected', it.marcado ? 'true' : 'false');
+            }
+            if (it.cor) { b.style.color = it.cor; }
             b.setAttribute('data-busca', (it.rotulo || '').toLowerCase());
             if (it.ponto) {
                 var p = el('span', 'exp-pop-ponto');
@@ -1207,6 +1214,64 @@
             rodape: ativos.length ? { rotulo: BJ_T.t('expediente.js.lista.marcador.remover'), icone: 'bi-x-circle', acao: function () { gravarMarc([]); } } : null });
         if (pop) { pop.classList.add('exp-pop--marcador'); }
     }
+    /* ── PRIORIDADE da linha (dc L.228-236, M4.1 H10/H11): botão na célula + menu de 3 opções com a atual marcada.
+       Grava pela rota `pasta_alterar_prioridade` (token e URL no próprio botão) e atualiza a linha sem recarregar. ── */
+    var PRIO_LINHA = [['normal', 'expediente.js.lista.prioridade.normal', '#1f3644'], ['prioridade', 'expediente.js.lista.prioridade.alta', '#9a5208'], ['urgente', 'expediente.js.lista.prioridade.urgente', '#a3232b']];
+    var PRIO_ORDEM = { normal: 1, prioridade: 2, urgente: 3 };
+    function rotuloPrioLinha(valor) { var a = PRIO_LINHA.filter(function (p) { return p[0] === valor; })[0]; return a ? BJ_T.t(a[1]) : valor; }
+    function aplicarPrioNaLinha(botao, valor) {
+        var rot = rotuloPrioLinha(valor);
+        botao.setAttribute('data-prio', valor);
+        var tx = botao.querySelector('.exp-prio-rot');
+        if (tx) { tx.textContent = rot; }
+        botao.setAttribute('data-tip', BJ_T.t('expediente.js.lista.prioridade.dica_' + valor));
+        var cel = botao.closest('td');
+        if (cel) { cel.setAttribute('data-sort', String(PRIO_ORDEM[valor] || 1)); }
+        var id = botao.getAttribute('data-pasta-id');
+        // O cartão da mesma pasta (visão em cartões) mostra a mesma prioridade, só leitura.
+        document.querySelectorAll('.exp-cartao[data-pasta-id="' + id + '"] .exp-prio').forEach(function (c) {
+            c.setAttribute('data-prio', valor);
+            c.lastChild.textContent = rot;
+        });
+    }
+    function popPrioridadeLinha(botao) {
+        var atual = botao.getAttribute('data-prio');
+        var gravar = function (valor) {
+            if (valor === atual) { return; }
+            fetch(botao.getAttribute('data-url'), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ _token: botao.getAttribute('data-csrf-token'), prioridade: valor }).toString()
+            })
+                .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+                .then(function (res) {
+                    if (!res.ok) { aviso(res.j.erro || BJ_T.t('expediente.js.lista.prioridade.erro')); return; }
+                    aplicarPrioNaLinha(botao, valor);
+                    aviso(BJ_T.t('expediente.js.lista.prioridade.atualizada', { nup: botao.getAttribute('data-pasta-nome'), rotulo: rotuloPrioLinha(valor) }));
+                })
+                .catch(function () { aviso(BJ_T.t('expediente.js.lista.prioridade.falha_conexao')); });
+        };
+        abrirPop(botao, { titulo: BJ_T.t('expediente.js.lista.prioridade.titulo'), icone: 'bi-flag', largura: 190, papel: 'menu',
+            itens: PRIO_LINHA.map(function (p) { return { rotulo: BJ_T.t(p[1]), bandeira: p[2], cor: p[2], marcado: p[0] === atual, acao: function () { gravar(p[0]); } }; }) });
+        if (!pop) { return; }
+        pop.classList.add('exp-pop--prio');
+        botao.setAttribute('aria-expanded', 'true');
+        // dc L.230: o menu abre 10px à direita do início da célula e 42px abaixo do topo dela.
+        var cel = botao.closest('td');
+        if (cel) {
+            var rc = cel.getBoundingClientRect();
+            pop.style.left = Math.max(8, Math.min(rc.left + 10, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+            pop.style.top = Math.max(8, Math.min(rc.top + 42, window.innerHeight - pop.offsetHeight - 8)) + 'px';
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var bp = e.target.closest('.js-prio-pop');
+        if (!bp) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        if (pop && popAncora === bp) { fecharPop(true); return; }
+        popPrioridadeLinha(bp);
+    });
     document.addEventListener('click', function (e) {
         var b = e.target.closest('.js-marc-pop');
         if (!b) { return; }

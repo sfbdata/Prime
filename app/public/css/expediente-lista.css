@@ -40,6 +40,7 @@
     --ex-seta-ordem:   #a7b6c0;   /* seta de ordenar em repouso e paginação desligada, dc L.515-516 */
     --ex-chev:         #7b93a2;   /* chevron do marcador, dc L.248 */
     --ex-chip-hover:   #dfeaf1;   /* hover do chip de marcador, dc L.248 */
+    --ex-hover-forte:  #3b8fc2;   /* hover do X do menu da linha, dc L.231 */
     --ex-borda-etiqueta: #d6e0e7; /* etiqueta sem marcador, dc L.249 */
     --ex-borda-tag:    #d8e1e7;   /* botão de marcador vazio, dc L.171 */
     --ex-borda-menu:   #d3dde4;   /* menu de botão direito, dc L.234/273 */
@@ -92,6 +93,7 @@
     --ex-seta-ordem:   var(--bs-secondary-color);
     --ex-chev:         var(--bs-secondary-color);
     --ex-chip-hover:   var(--bs-secondary-bg);
+    --ex-hover-forte:  #1d6aa5;
     --ex-borda-etiqueta: var(--bs-border-color);
     --ex-borda-tag:    var(--bs-border-color);
     --ex-borda-menu:   var(--bs-border-color);
