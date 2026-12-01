@@ -17,8 +17,14 @@ use Doctrine\ORM\Mapping as ORM;
  * prazo do banco, P73; trabalho externo, P74). Nenhuma tela da E7 edita os ajustes: só o mapa de chaves.
  *
  * Uma linha por escritório, criada só no primeiro salvamento. Sem linha valem os padrões das constantes abaixo, e
- * toda chave vale ligada (P96: chave sem registro nasce ligada). A unicidade é uma constraint NOMEADA em `tenant_id`
- * (molde de ConfiguracaoDeInteligencia), e não `OneToOne`, cujo índice nasceria com nome de hash.
+ * toda chave vale ligada (P96: chave sem registro nasce ligada), menos as de {@see self::NASCEM_DESLIGADAS}. A unicidade
+ * é uma constraint NOMEADA em `tenant_id` (molde de ConfiguracaoDeInteligencia), e não `OneToOne`, cujo índice nasceria
+ * com nome de hash.
+ *
+ * O mapa de chaves guarda também as opções do reconhecimento facial do escritório (M19.1, spec
+ * facial-sem-fornecedor-m19-1, seção 4), sem coluna: "Uso da facial" (`ponto-facial-obrigatoria`), "Guardar foto de cada
+ * batida facial" (`ponto-facial-foto`), as duas booleanas e desligadas sem registro, e "Guardar fotos por"
+ * (`ponto-facial-foto-meses`), o único inteiro do mapa (6, 12 ou 24; sem registro, 12), com leitura e escrita próprias.
  *
  * O valor efetivo de uma função é o Global (Master, `recurso_estado`) E o Escritório (este mapa): quem junta as duas
  * camadas é {@see \App\Ponto\Service\FuncoesDoPonto}. Auditável: cada mudança vai para o `audit_log`.
@@ -38,15 +44,32 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
     /** P74: "Permitir trabalho externo, com motivo e análise" nasce ligado no desenho. */
     public const PERMITE_TRABALHO_EXTERNO_PADRAO = true;
 
+    /** M19.1: "Uso da facial" obrigatória (ligada) ou opcional (desligada, o padrão do desenho). */
+    public const FACIAL_OBRIGATORIA = 'ponto-facial-obrigatoria';
+    /** M19.1 (P1): "Guardar foto de cada batida facial", desligada de padrão. */
+    public const FACIAL_FOTO = 'ponto-facial-foto';
+    /** M19.1: "Guardar fotos por", em meses. O único valor inteiro do mapa de chaves. */
+    public const FACIAL_FOTO_MESES = 'ponto-facial-foto-meses';
+    /** As opções de "Guardar fotos por" no desenho 16. */
+    public const MESES_DA_FOTO_FACIAL = [6, 12, 24];
+    public const MESES_DA_FOTO_FACIAL_PADRAO = 12;
+
+    /**
+     * As chaves que, sem registro no escritório, valem DESLIGADAS (exceção ao P96): as opções booleanas da facial
+     * (M19.1), que o desenho 16 traz como "Opcional" e sem guardar foto.
+     */
+    public const NASCEM_DESLIGADAS = [self::FACIAL_OBRIGATORIA, self::FACIAL_FOTO];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
     /**
-     * Chave da função => ligada no escritório. Chave ausente vale ligada.
+     * Chave da função => ligada no escritório. Chave ausente vale o padrão dela ({@see padraoDa()}). A única chave com
+     * valor inteiro é {@see self::FACIAL_FOTO_MESES}, lida só por {@see mesesDaFotoFacial()}.
      *
-     * @var array<string, bool>
+     * @var array<string, bool|int>
      */
     #[ORM\Column(type: 'json')]
     private array $chaves = [];
@@ -78,10 +101,56 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
         $this->atualizadoEm = new \DateTimeImmutable();
     }
 
-    /** A função está ligada NESTE escritório? Chave sem registro vale ligada (P96). */
+    /**
+     * A função está ligada NESTE escritório? Chave sem registro vale o padrão dela ({@see padraoDa()}). O inteiro dos
+     * meses da foto facial não é chave de ligar e desligar: lido aqui, vale desligado.
+     */
     public function estaLigada(string $chave): bool
     {
-        return $this->chaves[$chave] ?? true;
+        return ($this->chaves[$chave] ?? self::padraoDa($chave)) === true;
+    }
+
+    /** O valor da chave sem registro: ligada (P96), menos as de {@see NASCEM_DESLIGADAS}. */
+    public static function padraoDa(string $chave): bool
+    {
+        return !\in_array($chave, self::NASCEM_DESLIGADAS, true);
+    }
+
+    /** M19.1: a facial é obrigatória no escritório? Sem registro, opcional. */
+    public function facialObrigatoria(): bool
+    {
+        return ($this->chaves[self::FACIAL_OBRIGATORIA] ?? false) === true;
+    }
+
+    /** M19.1 (P1): o escritório guarda a foto de cada batida facial? Sem registro, não. */
+    public function guardaFotoFacial(): bool
+    {
+        return ($this->chaves[self::FACIAL_FOTO] ?? false) === true;
+    }
+
+    /** M19.1: por quantos meses a foto da batida facial fica guardada. Sem registro (ou fora das opções), 12. */
+    public function mesesDaFotoFacial(): int
+    {
+        $meses = $this->chaves[self::FACIAL_FOTO_MESES] ?? null;
+
+        return \is_int($meses) && \in_array($meses, self::MESES_DA_FOTO_FACIAL, true) ? $meses : self::MESES_DA_FOTO_FACIAL_PADRAO;
+    }
+
+    /**
+     * M19.1: as três opções da facial do escritório, com quem e quando. Os meses precisam ser uma das opções do desenho.
+     *
+     * @throws \InvalidArgumentException meses fora de {@see self::MESES_DA_FOTO_FACIAL}
+     */
+    public function definirOpcoesDaFacial(bool $obrigatoria, bool $guardaFoto, int $mesesDaFoto, User $por, \DateTimeImmutable $em): void
+    {
+        if (!\in_array($mesesDaFoto, self::MESES_DA_FOTO_FACIAL, true)) {
+            throw new \InvalidArgumentException(sprintf('Meses da foto facial fora das opções: %d.', $mesesDaFoto));
+        }
+        $this->chaves[self::FACIAL_OBRIGATORIA] = $obrigatoria;
+        $this->chaves[self::FACIAL_FOTO] = $guardaFoto;
+        $this->chaves[self::FACIAL_FOTO_MESES] = $mesesDaFoto;
+        $this->atualizadoPor = $por;
+        $this->atualizadoEm = $em;
     }
 
     /** Liga ou desliga a função no escritório e carimba quem e quando. */
@@ -122,7 +191,7 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
         return $this->tenant;
     }
 
-    /** @return array<string, bool> */
+    /** @return array<string, bool|int> */
     public function getChaves(): array
     {
         return $this->chaves;

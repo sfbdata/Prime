@@ -286,7 +286,9 @@ final class RemoverColaboradorDoEscritorioUseCase
 
         $conn = $this->em->getConnection();
 
-        foreach (['resource_access', 'access_request', 'home_office_config'] as $tabela) {
+        // O cadastro facial do Ponto (M19.1): o template biométrico da pessoa NESTE escritório sai na hora do
+        // desligamento; o de outro escritório fica. As batidas ficam (registro de ponto).
+        foreach (['resource_access', 'access_request', 'home_office_config', 'ponto_cadastro_facial'] as $tabela) {
             $conn->executeStatement(
                 "DELETE FROM {$tabela} WHERE user_id = :uid AND tenant_id = :tid",
                 ['uid' => $uid, 'tid' => $tid]

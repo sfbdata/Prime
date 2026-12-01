@@ -60,4 +60,41 @@ final class ConfiguracaoDoPontoTest extends TestCase
         $configuracao->definir('ponto-geo', true, $quem, $quando);
         self::assertSame(['ponto-geo' => true], $configuracao->getChaves());
     }
+
+    #[TestDox('M19.1: as opções da facial nascem opcional, sem foto e 12 meses; obrigatória e foto nascem desligadas mesmo sem registro')]
+    public function testOpcoesDaFacialPadrao(): void
+    {
+        $configuracao = new ConfiguracaoDoPonto(new Tenant());
+
+        self::assertSame([false, false, 12], [$configuracao->facialObrigatoria(), $configuracao->guardaFotoFacial(), $configuracao->mesesDaFotoFacial()]);
+        self::assertFalse(ConfiguracaoDoPonto::padraoDa('ponto-facial-obrigatoria'));
+        self::assertFalse(ConfiguracaoDoPonto::padraoDa('ponto-facial-foto'));
+        self::assertTrue(ConfiguracaoDoPonto::padraoDa('ponto-facial'), 'a chave Escritório da facial nasce ligada (o Master decide o Global)');
+        self::assertFalse($configuracao->estaLigada('ponto-facial-obrigatoria'));
+    }
+
+    #[TestDox('M19.1: definirOpcoesDaFacial grava as três chaves com quem e quando; meses fora de 6, 12 ou 24 são recusados sem gravar')]
+    public function testDefinirOpcoesDaFacial(): void
+    {
+        $configuracao = new ConfiguracaoDoPonto(new Tenant());
+        $quem = new User();
+        $quando = new \DateTimeImmutable('2026-12-01 10:00:00');
+
+        $configuracao->definirOpcoesDaFacial(true, true, 24, $quem, $quando);
+
+        self::assertSame(['ponto-facial-obrigatoria' => true, 'ponto-facial-foto' => true, 'ponto-facial-foto-meses' => 24], $configuracao->getChaves());
+        self::assertSame([true, true, 24], [$configuracao->facialObrigatoria(), $configuracao->guardaFotoFacial(), $configuracao->mesesDaFotoFacial()]);
+        self::assertSame([$quem, $quando], [$configuracao->getAtualizadoPor(), $configuracao->getAtualizadoEm()]);
+        self::assertFalse($configuracao->estaLigada('ponto-facial-foto-meses'), 'o inteiro dos meses guardado não é chave de ligar');
+
+        foreach ([0, 7, 36] as $meses) {
+            try {
+                $configuracao->definirOpcoesDaFacial(false, false, $meses, $quem, $quando);
+                self::fail('aceitou ' . $meses . ' meses');
+            } catch (\InvalidArgumentException) {
+                self::assertSame(24, $configuracao->mesesDaFotoFacial(), 'nada mudou');
+                self::assertTrue($configuracao->facialObrigatoria());
+            }
+        }
+    }
 }

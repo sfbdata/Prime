@@ -286,6 +286,17 @@ final class DetalheDaTrilhaDoPonto
         ];
     }
 
+    /**
+     * O cadastro facial da própria pessoa (M19.1): autorizado, recusado ou excluído. Só quem é a pessoa, como o desenho
+     * (`reg('Facial autorizada', C.nome)`, L812): nunca o template, a versão do modelo, o IP nem o navegador.
+     *
+     * @return array{colaborador_id: ?int, colaborador: ?string}
+     */
+    public static function doCadastroFacial(User $pessoa): array
+    {
+        return self::colaborador($pessoa);
+    }
+
     /** @param array<string, mixed> $detalhe */
     public static function texto(string $acao, array $detalhe): string
     {
@@ -330,6 +341,9 @@ final class DetalheDaTrilhaDoPonto
             return self::textoDaEquipe($detalhe, $d);   // várias pessoas: sem o "Nome: " na frente (desenho L818)
         }
         $quem = self::textoDe($detalhe, 'colaborador') ?? $d('colaborador');
+        if (self::soOColaborador($evento)) {
+            return $quem;   // o cadastro facial (M19.1): a coluna "Detalhe" do desenho é só o nome (L812)
+        }
         $escala = $evento === AcaoDaTrilhaDoPonto::EscalaAlterada ? self::textoDe($detalhe, 'escala') : null;
         if ($escala !== null) {
             return $quem . ' · ' . $escala;   // a troca da aba Equipe, como o desenho (L778): "Ana · 44h · seg a sáb (7h20)"
@@ -353,6 +367,12 @@ final class DetalheDaTrilhaDoPonto
             AcaoDaTrilhaDoPonto::FolhaAssinadaComRessalva => self::textoDaCompetencia($detalhe, $d),
             default                                   => self::textoDaJustificativa($detalhe, $d),
         };
+    }
+
+    /** Os eventos cujo detalhe é só o nome da pessoa: o cadastro facial (M19.1). */
+    private static function soOColaborador(?AcaoDaTrilhaDoPonto $evento): bool
+    {
+        return \in_array($evento, [AcaoDaTrilhaDoPonto::FacialAutorizada, AcaoDaTrilhaDoPonto::FacialNaoAutorizada, AcaoDaTrilhaDoPonto::CadastroFacialExcluido], true);
     }
 
     /** @return array{colaborador_id: ?int, colaborador: ?string} */

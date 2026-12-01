@@ -7,6 +7,7 @@ namespace App\Ponto\Service;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Master\Service\RecursosDoSistema;
+use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
 use App\Service\PermissionChecker;
 
@@ -17,8 +18,8 @@ use App\Service\PermissionChecker;
  * trava a do escritório. Chave sem registro em qualquer das camadas vale ligada (P96).
  *
  * A geolocalização (E7), a tela cheia, os sons e o lembrete de saída (E8), o comprovante em imagem (E15), os alertas
- * de intervalo (E11) e o aceite mensal da folha (E16) têm a camada Escritório: as outras chaves entram nas etapas das
- * suas funções (E18), para ninguém ligar função que ainda não existe.
+ * de intervalo (E11), o aceite mensal da folha (E16) e o reconhecimento facial (M19.1) têm a camada Escritório: as
+ * outras chaves entram nas etapas das suas funções (E18), para ninguém ligar função que ainda não existe.
  */
 final class FuncoesDoPonto
 {
@@ -34,6 +35,12 @@ final class FuncoesDoPonto
     public const SONS = 'ponto-sons';
     /** O lembrete de saída (P83). Desligada, some "Saída prevista" e não há aviso, som nem notificação do lembrete. */
     public const LEMBRETE = 'ponto-lembrete';
+    /**
+     * O reconhecimento facial na batida (M19.1, spec facial-sem-fornecedor-m19-1). A camada Global nasce desligada
+     * (`recurso_estado`, migration Version20261201200000) até a medição; as opções do escritório ("Uso da facial",
+     * "Guardar foto", "Guardar fotos por") moram no mapa do {@see ConfiguracaoDoPonto}.
+     */
+    public const FACIAL = 'ponto-facial';
 
     /** Quem decide a camada Escritório: a permissão de gerir o ponto, além do primário e do Master (P67; P58 não). */
     public const PERMISSAO_DE_CONFIGURAR = 'admin.ponto.manage';
@@ -64,6 +71,11 @@ final class FuncoesDoPonto
             'titulo' => 'Geolocalização',
             'icone'  => 'bi-geo-alt',
             'ajuda'  => 'Exige que o registro seja feito dentro do raio de uma sede.',
+        ],
+        self::FACIAL => [
+            'titulo' => 'Reconhecimento facial',
+            'icone'  => 'bi-person-bounding-box',
+            'ajuda'  => 'Confirma a identidade pela câmera, com cadastro e autorização prévios.',
         ],
         self::LEMBRETE => [
             'titulo' => 'Lembrete de saída',
@@ -122,10 +134,13 @@ final class FuncoesDoPonto
         return $this->recursos->estaAtivo($chave);
     }
 
-    /** A camada Escritório, sem olhar o Global. Sem linha ou sem a chave no mapa, ligada. */
+    /**
+     * A camada Escritório, sem olhar o Global. Sem linha ou sem a chave no mapa, o padrão da chave: ligada, menos as
+     * de {@see ConfiguracaoDoPonto::NASCEM_DESLIGADAS}.
+     */
     public function ligadaNoEscritorio(string $chave, Tenant $tenant): bool
     {
-        return $this->configuracoes->doTenant($tenant)?->estaLigada($chave) ?? true;
+        return $this->configuracoes->doTenant($tenant)?->estaLigada($chave) ?? ConfiguracaoDoPonto::padraoDa($chave);
     }
 
     public function temCamadaEscritorio(string $chave): bool

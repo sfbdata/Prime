@@ -12,7 +12,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Auditoria e pode mudar à vontade.
  *
  * Fora da trilha, no `audit_log` como sempre: sede, feriado, limites, prazos, modo facial, foto e a chave Global do
- * Master. A chave Escritório de uma função (E7) entra como "Configuração do escritório". Os ajustes de batida (E10)
+ * Master. O cadastro facial da pessoa (M19.1) entra como "Facial autorizada", "Facial não autorizada" e "Cadastro
+ * facial excluído". A chave Escritório de uma função (E7) entra como "Configuração do escritório". Os ajustes de batida (E10)
  * entram como inclusão, ajuste, desconsideração e ajuste desfeito; a inclusão do esquecimento abonado continua como
  * "Batida do esquecimento abonado".
  */
@@ -39,6 +40,11 @@ enum AcaoDaTrilhaDoPonto: string
     case FolhaEmitida          = 'folha_emitida';
     case FolhaAssinada         = 'folha_assinada';
     case FolhaAssinadaComRessalva = 'folha_assinada_com_ressalva';
+    // Cadastro facial da própria pessoa (M19.1, spec facial-sem-fornecedor-m19-1, seção 4; desenho 16 L812, L822 e
+    // L823): o aceite, a recusa e a exclusão. Sem dado biométrico no detalhe.
+    case FacialAutorizada      = 'facial_autorizada';
+    case FacialNaoAutorizada   = 'facial_nao_autorizada';
+    case CadastroFacialExcluido = 'cadastro_facial_excluido';
 
     public function rotulo(): string
     {
@@ -63,6 +69,9 @@ enum AcaoDaTrilhaDoPonto: string
             self::FolhaEmitida          => 'Folha emitida',
             self::FolhaAssinada         => 'Folha assinada',
             self::FolhaAssinadaComRessalva => 'Folha assinada com ressalva',
+            self::FacialAutorizada      => 'Facial autorizada',
+            self::FacialNaoAutorizada   => 'Facial não autorizada',
+            self::CadastroFacialExcluido => 'Cadastro facial excluído',
         };
     }
 

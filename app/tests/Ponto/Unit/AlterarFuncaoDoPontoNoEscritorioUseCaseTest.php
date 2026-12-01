@@ -65,7 +65,7 @@ final class AlterarFuncaoDoPontoNoEscritorioUseCaseTest extends TestCase
     {
         $this->configuracoes->expects(self::never())->method('emTransacao');
 
-        foreach (['ponto', 'ponto-facial', 'voto'] as $chave) {
+        foreach (['ponto', 'ponto-biometria', 'voto'] as $chave) {
             $this->recusa(FuncaoDoPontoRecusadaException::DESCONHECIDA, fn () => $this->casoDeUso()->executar($this->pedido($chave, false)));
         }
     }
