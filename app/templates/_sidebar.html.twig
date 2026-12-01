@@ -224,16 +224,6 @@
                 {% if hasAnyAdminPerm or suportePendentes is not null %}
                     <li class="pje-menu-separator">{{ 'moldura.menu_lateral.secao_admin'|trans }}</li>
 
-                    {% if can_administer('admin.users.invite') %}
-                        <li class="pje-menu-item">
-                            <a href="{{ path('invite_user') }}"
-                               class="pje-menu-link {{ currentRoute == 'invite_user' ? 'active' : '' }}">
-                                <i class="bi bi-envelope pje-nav-icon"></i>
-                                <span>{{ 'moldura.menu_lateral.convidar_usuarios'|trans }}</span>
-                            </a>
-                        </li>
-                    {% endif %}
-
                     {% if can_administer('admin.users.manage') %}
                         <li class="pje-menu-item">
                             <a href="{{ path('app_tenant_users', {'tenantId': current_tenant().id}) }}"
@@ -334,6 +324,21 @@
                                class="pje-menu-link {{ currentRoute starts with 'audit_log_' ? 'active' : '' }}">
                                 <i class="bi bi-shield-check pje-nav-icon"></i>
                                 <span>{{ 'moldura.menu_lateral.trilha_auditoria'|trans }}</span>
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    {# Convidar Amigos (desenho 20 e bj-menu.js VS 30.11.26, pedido M7.1): o último item do ADMIN, e é a
+                       INDICAÇÃO do BlueJus (o amigo abre conta própria). Abre a janela "Indicar o BlueJus" que já existe
+                       ([data-ind-abrir], public/js/indicacao.js). Os convites da EQUIPE seguem em "Convites do
+                       escritório", no menu do usuário. #}
+                    {% if can_administer('admin.users.invite') and recurso_visivel('indique') %}
+                        <li class="pje-menu-item {{ recurso_marca('indique') }}">
+                            <a href="#" data-ind-abrir data-menu-convidar-amigos
+                               data-busca-alias="indicar indique convite amigo"
+                               class="pje-menu-link">
+                                <i class="bi bi-person-hearts pje-nav-icon"></i>
+                                <span>{{ 'moldura.menu_lateral.convidar_amigos'|trans }}</span>
                             </a>
                         </li>
                     {% endif %}
