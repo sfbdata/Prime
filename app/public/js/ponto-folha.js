@@ -389,7 +389,8 @@
         navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640 }, audio: false }).then(function (fluxo) {
             // A permissão pode chegar depois de a janela fechar: a câmera não fica ligada sem ninguém vendo.
             const fundo = p.forte.closest('.pe-janela-fundo');
-            if (fundo && fundo.hidden) {
+            // Dois cliques em "Abrir a câmera" pedem dois fluxos: o que chega com outro já aberto é desligado.
+            if ((fundo && fundo.hidden) || camera) {
                 fluxo.getTracks().forEach(function (trilha) { trilha.stop(); });
                 return;
             }

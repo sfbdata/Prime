@@ -95,6 +95,20 @@ final class AlterarAssinaturaComSelfieUseCaseTest extends TestCase
         self::assertTrue($futura->getAssinaturaComSelfie());
     }
 
+    #[TestDox('Primeira versão no futuro marcada para cobrir os dias anteriores, e outra depois: grava nas duas')]
+    public function testFuturaQueCobreOsDiasAnteriores(): void
+    {
+        $primeira = self::versao('2026-12-01')->setCobreDiasAnteriores(true);
+        $seguinte = self::versao('2027-01-01');
+        $this->comVersoes($primeira, $seguinte);
+        $this->jornadas->expects(self::once())->method('gravar');
+        $this->jornadas->expects(self::never())->method('salvar');
+
+        $this->sut(liberada: true)->executar(new AlterarAssinaturaComSelfieInput(new User(), new Tenant(), false));
+        self::assertFalse($primeira->getAssinaturaComSelfie());
+        self::assertFalse($seguinte->getAssinaturaComSelfie());
+    }
+
     #[TestDox('Sem nenhuma versão da jornada: recusa e não cria versão')]
     public function testSemJornadaRecusa(): void
     {

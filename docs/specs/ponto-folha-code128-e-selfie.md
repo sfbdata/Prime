@@ -127,7 +127,8 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
   depois de "Registra ponto eletrônico", com o título "Assinatura da folha com selfie e localização" e a dica
   "Ligada, a pessoa só assina a folha de ponto depois de tirar uma selfie e registrar a localização.". No desenho,
   a pessoa sem escolha segue o escritório e mexer na chave grava a escolha dela (o tri-estado aprovado). A chave
-  mostra a escolha da pessoa; sem escolha, mostra o valor que vale pelo escritório. Mesmo componente e mesmo jeito
+  mostra a escolha da pessoa; sem escolha, mostra o valor que vale pelo escritório. Sem versão valendo hoje, mostra a escolha
+  gravada na primeira agendada, que só passa a valer quando ela começar (até lá, a assinatura segue o escritório). Mesmo componente e mesmo jeito
   de gravar da chave vizinha (grava na hora). O #998 já está no master.
 
 ## 6. Fora desta frente
