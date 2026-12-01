@@ -35,11 +35,14 @@
   // Troca o id 0 do modelo da rota (/master/blog/artigos/0 e /master/blog/artigos/0/acao) pelo id do artigo.
   const comId = (modelo, id) => modelo.replace(/\/0(\/|$)/, '/' + encodeURIComponent(id) + '$1');
 
+  // 422 do publicar: {erros: {campo: [mensagens]}}. Junta tudo numa frase só para a caixa de mensagem.
+  const mensagensDe = erros => Object.keys(erros).map(k => [].concat(erros[k]).join(' ')).filter(Boolean).join(' ');
+
   const pedir = (url, opcoes) => fetch(url, Object.assign({ credentials: 'same-origin', headers: { Accept: 'application/json' } }, opcoes))
     .then(r => r.json().catch(() => null).then(j => {
       const json = !r.redirected && j !== null && typeof j === 'object';
       if (json && r.ok) return j;
-      return Promise.reject(new Error(json && j.erro ? j.erro : ERRO_PADRAO));
+      return Promise.reject(new Error(json && j.erro ? j.erro : json && j.erros ? mensagensDe(j.erros) || ERRO_PADRAO : ERRO_PADRAO));
     }));
 
   function carregar() {
@@ -121,6 +124,9 @@
       + '<span><span class="bja-st bja-st-' + esc(a.situacao) + '">' + esc(a.situacaoRotulo) + '</span></span>'
       + '<span class="bja-data">' + esc(dataDe(a)) + '</span>'
       + '<span class="bja-acoes">'
+      + (publicado
+        ? '<button type="button" class="bja-acao bja-acao-pub" data-bja-despublicar="' + a.id + '" title="Voltar para rascunho" aria-label="Voltar para rascunho"><i class="bi bi-eye-slash"></i></button>'
+        : '<button type="button" class="bja-acao bja-acao-pub" data-bja-publicar="' + a.id + '" title="Publicar" aria-label="Publicar"><i class="bi bi-send"></i></button>')
       + '<a class="bja-acao" href="' + esc(comId(ctx.urlEditar, a.id)) + '" title="Editar" aria-label="Editar"><i class="bi bi-pencil"></i></a>'
       + (a.situacao === 'rascunho' ? '<button type="button" class="bja-acao" data-bja-agendar="' + a.id + '" title="Agendar" aria-label="Agendar"><i class="bi bi-calendar-event"></i></button>' : '')
       + (a.situacao === 'agendado' ? '<button type="button" class="bja-acao" data-bja-cancelar-agenda="' + a.id + '" title="Cancelar agendamento" aria-label="Cancelar agendamento"><i class="bi bi-calendar-x"></i></button>' : '')
@@ -195,6 +201,14 @@
     postar(comId(ctx.urlDuplicar, a.id), () => { msg = 'Cópia de "' + a.titulo + '" criada como rascunho.'; });
   }
 
+  function publicar(a) {
+    postar(comId(ctx.urlPublicar, a.id), () => { msg = 'Artigo "' + a.titulo + '" publicado.'; });
+  }
+
+  function despublicar(a) {
+    postar(comId(ctx.urlDespublicar, a.id), () => { msg = 'Artigo "' + a.titulo + '" saiu do ar e ficou despublicado.'; });
+  }
+
   function agendar(a) {
     if (!window.BJBlogAgendar) return;
     window.BJBlogAgendar.abrir({
@@ -229,6 +243,10 @@
       if (b.hasAttribute('data-bja-prox')) { filtro.pagina += 1; carregar(); return; }
       const ad = b.dataset.bjaDuplicar && artigoPorId(b.dataset.bjaDuplicar);
       if (ad) { duplicar(ad); return; }
+      const ap = b.dataset.bjaPublicar && artigoPorId(b.dataset.bjaPublicar);
+      if (ap) { publicar(ap); return; }
+      const adp = b.dataset.bjaDespublicar && artigoPorId(b.dataset.bjaDespublicar);
+      if (adp) { despublicar(adp); return; }
       const ag = b.dataset.bjaAgendar && artigoPorId(b.dataset.bjaAgendar);
       if (ag) { agendar(ag); return; }
       const ac = b.dataset.bjaCancelarAgenda && artigoPorId(b.dataset.bjaCancelarAgenda);

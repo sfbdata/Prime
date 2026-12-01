@@ -939,6 +939,14 @@ master:
             contas_dica: Ver estas contas em Contas e escritórios
             ajustar: Ajustar
             ajustar_dica: Ajustar preço e espaço
+            campo_preco: PREÇO / MÊS (R$)
+            campo_espaco: ESPAÇO (GB)
+            erro_valores: Informe preço (0 ou mais) e espaço (1 GB ou mais).
+            salvar: Salvar
+            cancelar: Cancelar
+            restaurar: Restaurar padrão
+            mais_opcoes: Mais opções (nome, usuários, descrição, ativo)
+            nota_edicao: Vale para novas assinaturas e renovações.
             editar: Editar plano
             rotulo: PLANOS DE ESPAÇO
             faixa_titulo: Convênio OAB · BlueJus gratuito para advogados

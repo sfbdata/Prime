@@ -164,7 +164,7 @@
       + (k === 'audit' && nAud > 0 ? '<span class="mp-sec-n">' + num(nAud) + '</span>' : '') + '</button>').join('');
   }
   elSecs.addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) irPara(b.dataset.sec); });
-  function irPara(sec, trocar) { S.sec = sec; S.menu = null; S.menuPos = null; S.aviso = null; S.fxMsg = null; renderSecs(); renderSecao(); escreverAncora(trocar); }
+  function irPara(sec, trocar) { S.sec = sec; S.menu = null; S.menuPos = null; S.aviso = null; S.fxMsg = null; S.plEd = null; renderSecs(); renderSecao(); escreverAncora(trocar); }
 
   function renderSecao() {
     const sec = S.sec, falta = deps(sec).filter(d => !D[d]);
@@ -1091,7 +1091,7 @@
     if (!el || !window.BJBlogArtigos) return;
     window.BJBlogArtigos.montar(el, {
       url: URLS.blogArtigos, token: URLS.blogToken, urlNovo: URLS.blogNovo, urlEditar: URLS.blogEditar,
-      urlDuplicar: URLS.blogDuplicar, urlExcluir: URLS.blogExcluir, urlAgendar: URLS.blogAgendar, urlCancelarAgendamento: URLS.blogCancelarAgendamento, urlPublicacoes: URLS.blogPublicacoes, site: URLS.blogSite,
+      urlDuplicar: URLS.blogDuplicar, urlExcluir: URLS.blogExcluir, urlAgendar: URLS.blogAgendar, urlCancelarAgendamento: URLS.blogCancelarAgendamento, urlPublicar: URLS.blogPublicar, urlDespublicar: URLS.blogDespublicar, urlPublicacoes: URLS.blogPublicacoes, site: URLS.blogSite,
     });
   }
 
@@ -1225,6 +1225,61 @@
     ].map(([k, v]) => '<div><span>' + T('master.js.planos.resumo.' + k) + '</span><b>' + esc(v) + '</b><span>' + T('master.js.planos.resumo.' + k + '_desc') + '</span></div>').join('') + '</div>';
   }
 
+  // "Ajustar" dentro do cartão (desenho 05 VS 03.11.26, L258 e L1306): o próprio cartão vira preço e espaço, grava pela mesma
+  // rota do "Editar plano". S.plEd = { codigo, preco, gb, erro }; os demais campos do plano seguem como estão (Mais opções abre a janela).
+  const editando = p => !!(S.plEd && S.plEd.codigo === p.codigo);
+
+  function edicaoDoPlano(p) {
+    const e = S.plEd;
+    return '<div class="mp-plano-ed"><label>' + T('master.js.planos.campo_preco') + '<input type="text" inputmode="decimal" data-plano-ed-preco value="' + esc(e.preco) + '"></label>'
+      + '<label>' + T('master.js.planos.campo_espaco') + '<input type="text" inputmode="numeric" data-plano-ed-gb value="' + esc(e.gb) + '"></label></div>'
+      + '<span class="mp-plano-ed-erro" data-plano-ed-erro' + (e.erro ? '' : ' hidden') + '>' + esc(e.erro || '') + '</span>'
+      + '<div class="mp-plano-ed-botoes"><button type="button" class="mp-plano-ed-salvar" data-plano-ed-salvar' + (e.enviando ? ' disabled' : '') + '>' + T('master.js.planos.salvar') + '</button>'
+      + '<button type="button" class="mp-plano-ed-cancelar" data-plano-ed-cancelar>' + T('master.js.planos.cancelar') + '</button>'
+      + (p.padraoCotaGb === null || p.padraoPrecoCentavos === null ? '' : '<button type="button" class="mp-plano-ed-restaurar" data-plano-ed-restaurar>' + T('master.js.planos.restaurar') + '</button>')
+      + '<button type="button" class="mp-plano-ed-restaurar" data-plano-ed-mais>' + T('master.js.planos.mais_opcoes') + '</button></div>'
+      + '<span class="mp-plano-ed-nota">' + T('master.js.planos.nota_edicao') + '</span>';
+  }
+
+  function abrirAjusteDoPlano(codigo) {
+    const p = D.planos && D.planos.planos.find(x => x.codigo === codigo); if (!p) return;
+    S.plEd = { codigo, preco: decimal(p.precoCentavos / 100, p.precoCentavos % 100 === 0 ? 0 : 2, 2), gb: String(p.cotaGb), erro: '', enviando: false };
+    renderSecao();
+    const campo = elSecao.querySelector('[data-plano-ed-preco]'); if (campo) campo.focus();
+  }
+
+  // Digitar não redesenha (perderia o foco): só some a mensagem de erro.
+  function ocultarErroDoAjuste() { const el = elSecao.querySelector('[data-plano-ed-erro]'); if (el) el.hidden = true; }
+
+  function fecharAjusteDoPlano() { S.plEd = null; renderSecao(); }
+
+  // Restaurar só preenche os campos com o padrão que o servidor mandou; quem grava é o Salvar.
+  function restaurarPadraoDoPlano() {
+    const e = S.plEd, p = e && D.planos.planos.find(x => x.codigo === e.codigo); if (!p || p.padraoCotaGb === null) return;
+    e.preco = decimal(p.padraoPrecoCentavos / 100, p.padraoPrecoCentavos % 100 === 0 ? 0 : 2, 2); e.gb = String(p.padraoCotaGb); e.erro = '';
+    renderSecao();
+  }
+
+  function salvarAjusteDoPlano() {
+    const e = S.plEd, p = e && D.planos.planos.find(x => x.codigo === e.codigo); if (!p || e.enviando) return;
+    const preco = centavos(e.preco), gb = /^\d+$/.test(String(e.gb).trim()) ? parseInt(e.gb, 10) : 0;
+    if (preco === null || gb < 1) { e.erro = T('master.js.planos.erro_valores'); return renderSecao(); }
+    const gravar = () => {
+      const corpo = new FormData();
+      [['_token', p.token || ''], ['nome', p.nome], ['cotaGb', String(gb)], ['precoCentavos', String(preco)], ['limiteUsuarios', p.limiteUsuarios === null ? '' : String(p.limiteUsuarios)], ['descricao', p.descricao], ['ativo', p.ativo ? '1' : '0']]
+        .forEach(([k, val]) => corpo.append(k, val));
+      e.enviando = true; e.erro = ''; renderSecao();
+      postar(URLS.planoAlterar.replace(/\/codigo$/, '/' + encodeURIComponent(p.codigo)), corpo, j => {
+        D.planos = null; D.contas = null; ERRO.planos = null; ERRO.contas = null; recarregarVisaoETrilha();
+        S.plEd = null; S.aviso = { ok: true, msg: j.mensagem };
+        renderSecs(); renderSecao();
+      }, erro => { e.enviando = false; e.erro = erro || T('master.js.erro_acao'); renderSecao(); });
+    };
+    // O desenho pede confirmação antes de cobrar no Free, mas o servidor não aceita preço no Free (Plano::alterar):
+    // a confirmação só levaria a uma recusa. Grava direto e a recusa aparece no cartão.
+    gravar();
+  }
+
   function montarPlanos() {
     const ativas = D.contas.contas.filter(c => c.situacao !== QUARENTENA), convenio = convenioAtivo();
     elSecao.innerHTML = '<div id="mp-planos-aviso"></div>' + chaveDoConvenio(convenio)
@@ -1235,9 +1290,10 @@
       return '<div class="mp-card mp-plano" style="--cor:' + (COR_PLANO[p.codigo] || '#4a6373') + '"><div class="mp-plano-topo"><b>' + esc(nomeDoPlano(p)) + '</b>'
         + (TAG_PLANO[p.codigo] && (p.codigo !== 'free' || convenio) ? '<span class="mp-plano-tag">' + T(TAG_PLANO[p.codigo]) + '</span>' : '')
         + (p.ativo ? '' : '<span class="mp-plano-inativo">' + T('master.js.planos.inativo') + '</span>')
-        + '<button type="button" class="mp-rank-btn mp-plano-editar" data-plano-editar="' + esc(p.codigo) + '" title="' + esc(T('master.js.planos.ajustar_dica')) + '"><i class="bi bi-pencil"></i> ' + T('master.js.planos.ajustar') + '</button></div>'
-        + '<span class="mp-plano-preco">' + esc(reais(p.precoCentavos)) + '<span> ' + T('master.js.planos.por_mes') + '</span></span>'
-        + '<span class="mp-plano-cap">' + T('master.js.planos.cap', { gb: num(p.cotaGb) }) + '</span>'
+        + (editando(p) ? '' : '<button type="button" class="mp-plano-editar" data-plano-editar="' + esc(p.codigo) + '" title="' + esc(T('master.js.planos.ajustar_dica')) + '"><i class="bi bi-pencil"></i> ' + T('master.js.planos.ajustar') + '</button>') + '</div>'
+        + (editando(p) ? edicaoDoPlano(p)
+          : '<span class="mp-plano-preco">' + esc(reais(p.precoCentavos)) + '<span> ' + T('master.js.planos.por_mes') + '</span></span>'
+          + '<span class="mp-plano-cap">' + T('master.js.planos.cap', { gb: num(p.cotaGb) }) + '</span>')
         + '<span class="mp-plano-recursos"><i class="bi bi-check2"></i> ' + T('master.js.planos.recursos') + '</span>'
         // O número de contas em destaque abre "Contas e escritórios" filtrada pelo plano (pedido do Farlei de 27/11).
         + '<span class="mp-plano-contas"><button type="button" class="mp-plano-contas-link" data-ir-plano="' + esc(p.codigo) + '" title="' + esc(T('master.js.planos.contas_dica')) + '">'
@@ -1566,7 +1622,14 @@
       S.audConta = +op.dataset.contaId; S.audTipo = ''; S.audBusca = ''; S.audTermo = ''; S.audPag = 1; D.audit = null; ERRO.audit = null; return irPara('audit');
     }
     const limArm = t.closest('[data-lim-arm]'); if (limArm) return abrirLimite('arm', +limArm.dataset.limArm);
-    const plano = t.closest('[data-plano-editar]'); if (plano) return abrirPlano(plano.dataset.planoEditar);
+    const plano = t.closest('[data-plano-editar]'); if (plano) return abrirAjusteDoPlano(plano.dataset.planoEditar);
+    if (t.closest('[data-plano-ed-salvar]')) return salvarAjusteDoPlano();
+    // Durante a gravação, Cancelar e Mais opções esperam a resposta (como o Salvar).
+    if (S.plEd && S.plEd.enviando && t.closest('[data-plano-ed-cancelar], [data-plano-ed-mais]')) return;
+    if (t.closest('[data-plano-ed-cancelar]')) return fecharAjusteDoPlano();
+    if (t.closest('[data-plano-ed-restaurar]')) return restaurarPadraoDoPlano();
+    // "Mais opções": a janela de sempre (nome, usuários, descrição, ativo); o cartão volta ao normal.
+    if (t.closest('[data-plano-ed-mais]')) { const cod = S.plEd.codigo; S.plEd = null; renderSecao(); return abrirPlano(cod); }
     if (t.closest('[data-convenio-alternar]')) return alternarConvenio();
     if (t.closest('[data-convenios-abrir]')) return abrirConvenios();
     if (t.closest('[data-faixas-salvar]')) return salvarFaixas();
@@ -1597,6 +1660,8 @@
     if (e.target.matches('[data-busca]')) { S.busca = e.target.value; fecharMenuDaConta(); renderContasLista(); }
     if (e.target.matches('[data-r-busca]')) { S.rBusca = e.target.value; renderRanking(); }
     if (e.target.matches('[data-aud-busca]')) { S.audBusca = e.target.value; buscarNaTrilha(); }
+    if (e.target.matches('[data-plano-ed-preco]') && S.plEd) { S.plEd.preco = e.target.value; S.plEd.erro = ''; ocultarErroDoAjuste(); }
+    if (e.target.matches('[data-plano-ed-gb]') && S.plEd) { S.plEd.gb = e.target.value; S.plEd.erro = ''; ocultarErroDoAjuste(); }
     if (e.target.matches('[data-faixa]')) { S.fx[e.target.dataset.faixa] = +e.target.value || 0; S.fxMsg = null; atualizarFaixas(); }
   });
   // Fecha o menu: clique fora, Esc, rolagem da página OU da tabela (captura: o scroll não borbulha) e janela redimensionada.
