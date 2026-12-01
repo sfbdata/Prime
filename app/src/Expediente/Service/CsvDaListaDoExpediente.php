@@ -23,7 +23,7 @@ final class CsvDaListaDoExpediente
     public const COLUNAS = [
         'nup'     => 'NUP',
         'cliente' => 'Cliente',
-        'reu'     => 'Réu',
+        'reu'     => 'Réu/Parte',
         'acao'    => 'Ação',
         'prio'    => 'Prioridade',
         'resp'    => 'Responsável',

@@ -38,6 +38,9 @@
     --ex-contagem-tx:  #34505f;
     --ex-mais-borda:   #7b93a2;
     --ex-seta-ordem:   #a7b6c0;   /* seta de ordenar em repouso e paginação desligada, dc L.515-516 */
+    --ex-chev:         #7b93a2;   /* chevron do marcador, dc L.248 */
+    --ex-chip-hover:   #dfeaf1;   /* hover do chip de marcador, dc L.248 */
+    --ex-borda-etiqueta: #d6e0e7; /* etiqueta sem marcador, dc L.249 */
     --ex-borda-tag:    #d8e1e7;   /* botão de marcador vazio, dc L.171 */
     --ex-borda-menu:   #d3dde4;   /* menu de botão direito, dc L.234/273 */
     --ex-filtro-tx:    #34505f;   /* texto dos filtros sem valor, dc L.439 `onCor` */
@@ -87,6 +90,9 @@
     --ex-contagem-bg:  rgba(255,255,255,.08);
     --ex-contagem-tx:  var(--bs-secondary-color);
     --ex-seta-ordem:   var(--bs-secondary-color);
+    --ex-chev:         var(--bs-secondary-color);
+    --ex-chip-hover:   var(--bs-secondary-bg);
+    --ex-borda-etiqueta: var(--bs-border-color);
     --ex-borda-tag:    var(--bs-border-color);
     --ex-borda-menu:   var(--bs-border-color);
     --ex-filtro-tx:    var(--bs-secondary-color);
@@ -485,7 +491,7 @@
 .exp-body #tabelaPastas .sortable.asc .sort-icon,
 .exp-body #tabelaPastas .sortable.desc .sort-icon { color: var(--ex-azul); }
 .exp-body #tabelaPastas tbody td {
-    padding: 14px;
+    padding: 16px 14px;   /* dc L.911 `padA`/`padB` (M4.1 H1): 16px no modo normal */
     font-size: 13px;
     color: var(--ex-texto-2);
     border-bottom: 1px solid var(--ex-div-linha);
@@ -499,8 +505,8 @@
 .exp-body #tabelaPastas tbody td[data-col="cliente"] { font-size: 14px; font-weight: 700; color: var(--ex-texto); }
 .exp-body #tabelaPastas tbody td[data-col="prio"],
 .exp-body #tabelaPastas tbody td.col-marc-tabela,
-.exp-body #tabelaPastas tbody td:last-child { padding-top: 10px; padding-bottom: 10px; }
-.exp-body #tabelaPastas tbody td.col-resp-tabela { padding-top: 8px; padding-bottom: 8px; }
+.exp-body #tabelaPastas tbody td:last-child { padding-top: 12px; padding-bottom: 12px; }   /* dc `padC` */
+.exp-body #tabelaPastas tbody td.col-resp-tabela { padding-top: 10px; padding-bottom: 10px; }   /* dc `padD` */
 
 /* Prioridade (dc L.158): 24px, raio 3, bandeira, 11px negrito — rótulo do sistema; sem pulsar. */
 .exp-body .exp-prio {

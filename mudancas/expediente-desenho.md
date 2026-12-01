@@ -1,0 +1,17 @@
+---
+tipo: alteracao
+---
+## Changelog
+- Expediente (lista): linhas da tabela com mais respiro (16px nas colunas de texto, 12px em Prioridade, Marcadores e Situação, 10px em Responsável); o modo compacto não muda.
+- Expediente (lista): botão de republicar na célula do número menor (22x22) e com o hover azul do desenho; contador com cantos de 4px.
+- Expediente (lista): marcador da linha como botão de fundo transparente com ícone da pasta na cor do marcador e seta para trocar; sem marcador, a etiqueta ganha a seta.
+- Expediente (lista): coluna "Réu" passa a se chamar "Réu/Parte" (tabela, menu de colunas e CSV), com as dicas "Réu ou parte contrária do cliente · clique para ordenar" e "Réus/Partes: A · B" (pt_BR e en).
+- Expediente (barra): botão "Recebidas" sempre cinza, sem o verde de pendência; o número de pendentes fica vermelho de cantos 4px; hover azul sem aumentar o botão.
+- Expediente (menu da linha): selo do "Quem colabora" com cantos de 4px.
+
+## Para o cliente
+- Na lista de pastas do Expediente, as linhas ficaram um pouco mais espaçadas e fáceis de ler.
+- O botão de compartilhar pasta, ao lado do número, ficou menor e muda de cor quando você passa o mouse.
+- O marcador de cada pasta agora aparece mais limpo, com a pasta colorida e uma seta que indica que dá para trocar o marcador.
+- A coluna "Réu" agora se chama "Réu/Parte", porque a pasta pode ter outra parte que não é réu. O nome vale também na planilha exportada.
+- O botão "Recebidas" fica sempre cinza; quando há convites esperando, só o número vermelho avisa.
