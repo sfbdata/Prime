@@ -6,7 +6,8 @@ namespace App\Ponto\Exception;
 
 /**
  * A chave "Assinatura da folha com selfie e localização" da aba Jornada não gravou (spec ponto-folha-code128-e-selfie,
- * M16.1, §5): o Master não liberou a função, ou a pessoa não tem versão da jornada valendo hoje para guardar a escolha.
+ * M16.1, §5): o Master não liberou a função, ou a pessoa não tem versão da jornada valendo hoje nem agendada para guardar
+ * a escolha.
  * O controller devolve com 422, no idioma da requisição (chave em {@see RecusaDoPonto}).
  */
 final class AssinaturaComSelfieRecusadaException extends RecusaDoPonto

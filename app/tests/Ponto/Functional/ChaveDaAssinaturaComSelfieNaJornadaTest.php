@@ -23,7 +23,8 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * A chave "Assinatura da folha com selfie e localização" na aba Jornada Personalizada (spec
  * ponto-folha-code128-e-selfie, M16.1, §5; desenho 20, `assForte`): logo depois da chave do ponto, com a escolha da
- * pessoa ou, sem escolha, o padrão do escritório; grava na hora a escolha explícita na versão da jornada de hoje.
+ * pessoa ou, sem escolha, o padrão do escritório; grava na hora a escolha explícita na versão da jornada de hoje e nas
+ * agendadas para depois de hoje (as passadas ficam como estão).
  */
 #[CoversClass(TenantController::class)]
 #[CoversClass(JornadaColaboradorController::class)]
@@ -110,6 +111,34 @@ final class ChaveDaAssinaturaComSelfieNaJornadaTest extends JusPrimeWebTestCase
 
         self::assertSame(['ok' => true, 'assinaturaComSelfie' => false], $this->chamarJson($this->client, 'POST', $this->urlDaChave($this->a), ['assinaturaComSelfie' => false]));
         self::assertFalse($this->escolhaNoBanco($jornada));
+        self::assertSame(1, $this->versoesNoBanco());
+    }
+
+    #[TestDox('Grava na versão de hoje e na agendada; a versão passada fica como estava')]
+    public function testGravaNaDeHojeENaAgendadaSemMexerNaPassada(): void
+    {
+        $passada = $this->versaoEm('-40 days', cobreDiasAnteriores: true);
+        $deHoje = $this->versaoEm('-10 days');
+        $agendada = $this->versaoEm('+30 days');
+        $this->entrarComoAdmin();
+
+        self::assertSame(['ok' => true, 'assinaturaComSelfie' => true], $this->chamarJson($this->client, 'POST', $this->urlDaChave($this->a), ['assinaturaComSelfie' => true]));
+
+        self::assertTrue($this->escolhaNoBanco($deHoje));
+        self::assertTrue($this->escolhaNoBanco($agendada));
+        self::assertNull($this->escolhaNoBanco($passada));
+        self::assertSame(3, $this->versoesNoBanco());
+    }
+
+    #[TestDox('Pessoa só com versão agendada (começa depois de hoje): grava nela, sem criar versão')]
+    public function testSoComVersaoAgendada(): void
+    {
+        $agendada = $this->versaoEm('+15 days');
+        $this->entrarComoAdmin();
+
+        self::assertSame(['ok' => true, 'assinaturaComSelfie' => false], $this->chamarJson($this->client, 'POST', $this->urlDaChave($this->a), ['assinaturaComSelfie' => false]));
+
+        self::assertFalse($this->escolhaNoBanco($agendada));
         self::assertSame(1, $this->versoesNoBanco());
     }
 
@@ -226,6 +255,19 @@ final class ChaveDaAssinaturaComSelfieNaJornadaTest extends JusPrimeWebTestCase
         $configuracao->definir(FuncoesDoPonto::ASSINATURA_COM_SELFIE, true, $this->pessoa, new \DateTimeImmutable('2026-11-01'));
         $this->em()->persist($configuracao);
         $this->em()->flush();
+    }
+
+    /** Uma versão da jornada da pessoa em A, valendo a partir de hoje deslocado por `$deslocamento`, sem escolha própria. */
+    private function versaoEm(string $deslocamento, bool $cobreDiasAnteriores = false): JornadaColaborador
+    {
+        // Montada aqui, e não por jornadaPessoal(): cada versão precisa da data antes de gravar (uma por dia, por pessoa).
+        $versao = (new JornadaColaborador())->setUser($this->pessoa)->setTenant($this->a)
+            ->setCobreDiasAnteriores($cobreDiasAnteriores)
+            ->setValeAPartirDe(new \DateTimeImmutable('today '.$deslocamento));
+        $this->em()->persist($versao);
+        $this->em()->flush();
+
+        return $versao;
     }
 
     private function escolhaNoBanco(JornadaColaborador $jornada): ?bool

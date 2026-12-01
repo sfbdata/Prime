@@ -13,11 +13,13 @@ use Psr\Log\LoggerInterface;
 
 /**
  * A selfie do aceite para a miniatura da folha em PDF (spec ponto-folha-code128-e-selfie, M16.1, §5; desenho de 01/12,
- * L727): o arquivo cifrado lido do armazenamento e aberto pelo {@see CofreDaSelfie} com o contexto do aceite.
+ * L727): o arquivo cifrado lido do armazenamento e aberto pelo {@see CofreDaSelfie} com o contexto do aceite. Depois de
+ * aberto, o sha256 do JPEG tem de ser o `selfie_sha256` do selo do aceite ({@see DadosDoAceiteDaFolha}): a miniatura
+ * mostra a foto que a pessoa assinou, não outra que tenha ido parar no lugar dela.
  *
- * Nunca quebra a emissão: arquivo que sumiu, pane do armazenamento, cofre sem chave ou arquivo que não abre (outro dono,
- * byte trocado) deixam a folha sem a miniatura e vão para o log como erro. O carimbo com a localização sai do mesmo
- * jeito: ele vem das colunas do aceite.
+ * Nunca quebra a emissão: arquivo que sumiu, pane do armazenamento, cofre sem chave, arquivo que não abre (outro dono,
+ * byte trocado) ou foto que não confere com o selo deixam a folha sem a miniatura e vão para o log como erro (só o
+ * motivo e os ids, sem dado pessoal). O carimbo com a localização sai do mesmo jeito: ele vem das colunas do aceite.
  */
 final class SelfieDoAceiteNaFolha
 {
@@ -28,7 +30,7 @@ final class SelfieDoAceiteNaFolha
     ) {
     }
 
-    /** O JPEG da selfie, ou null sem selfie ou quando ela não abre. */
+    /** O JPEG da selfie, ou null sem selfie, quando ela não abre ou quando não confere com o selo. */
     public function jpeg(AceiteDaFolhaDoPonto $aceite): ?string
     {
         $chave = ChavesDePonto::selfieDoAceite($aceite);
@@ -36,15 +38,28 @@ final class SelfieDoAceiteNaFolha
             return null;
         }
         try {
-            return $this->cofre->decifrarComContexto($this->armazenamento->ler($chave), DadosDoAceiteDaFolha::contextoDaSelfieDo($aceite));
+            $jpeg = $this->cofre->decifrarComContexto($this->armazenamento->ler($chave), DadosDoAceiteDaFolha::contextoDaSelfieDo($aceite));
+            $doSelo = DadosDoAceiteDaFolha::deCanonico($aceite->getDadosAssinados())->selfieSha256;
         } catch (\Exception $falha) {
-            $this->logger->error('Ponto: a selfie do aceite não abriu; a folha sai sem a miniatura.', [
-                'aceite_id' => $aceite->getId(),
-                'escritorio_id' => $aceite->getTenant()?->getId(),
-                'erro' => $falha::class,
-            ]);
+            $this->registrarFalha($aceite, 'Ponto: a selfie do aceite não abriu; a folha sai sem a miniatura.', $falha::class);
 
             return null;
         }
+        if ($doSelo === null || !hash_equals($doSelo, hash('sha256', $jpeg))) {
+            $this->registrarFalha($aceite, 'Ponto: a selfie do aceite não confere com o selo; a folha sai sem a miniatura.', 'sha256_diferente');
+
+            return null;
+        }
+
+        return $jpeg;
+    }
+
+    private function registrarFalha(AceiteDaFolhaDoPonto $aceite, string $mensagem, string $motivo): void
+    {
+        $this->logger->error($mensagem, [
+            'aceite_id' => $aceite->getId(),
+            'escritorio_id' => $aceite->getTenant()?->getId(),
+            'erro' => $motivo,
+        ]);
     }
 }

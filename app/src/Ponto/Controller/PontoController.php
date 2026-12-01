@@ -78,6 +78,7 @@ use App\Service\Tenant\TenantContext;
 use App\Ponto\Service\FeriadosDaPessoa;
 use App\Ponto\Service\FolhaPontoBuilder;
 use App\Ponto\Service\DadosDaFolhaExportada;
+use App\Ponto\DTO\AceiteDaFolhaOutput;
 use App\Ponto\DTO\PdfDaFolhaOutput;
 use App\Ponto\UseCase\GerarPdfDaFolhaUseCase;
 use App\Ponto\Service\VerificadorAlertaPonto;
@@ -350,11 +351,26 @@ final class PontoController extends AbstractController
             'comprovantes'             => $abaDosComprovantes->linhas($user, $tenant),
             // Aba "Banco de Horas" (E17): nulo esconde a aba.
             'bancoDeHoras'             => $bancoDeHoras,
-            // E16 (P22; decisões 1, 4 e 16): o selo do aceite e o "Assinar folha". O mês corrente não tem aceite nem
-            // pode ser assinado (mês aberto), então a folha dele nem é montada para isso.
-            'aceiteDaFolha'            => $competenciaSelecionada < $competenciaAtual ? $estadoDoAceite->daCompetencia($tenant, $user, $anoSelecionado, $mesSelecionado) : null,
-            'assinaturaComSelfie'      => $this->assinaturaComSelfie->exige($user, $tenant, $agora),   // M16.1: a janela pede selfie e localização
-        ] + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe));
+        ] + $this->doAceiteDaFolha($estadoDoAceite, $user, $tenant, $competenciaSelecionada, $competenciaAtual, $agora)
+          + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe));
+    }
+
+    /**
+     * E16 (P22; decisões 1, 4 e 16): o selo do aceite e o "Assinar folha". O mês corrente não tem aceite nem pode ser
+     * assinado (mês aberto), então a folha dele nem é montada para isso. M16.1: se a janela pede selfie e localização,
+     * perguntado só quando a janela "Assinar folha" entra na página.
+     *
+     * @return array{aceiteDaFolha: ?AceiteDaFolhaOutput, assinaturaComSelfie: bool}
+     */
+    private function doAceiteDaFolha(EstadoDoAceiteDaFolha $estadoDoAceite, User $user, Tenant $tenant, string $competenciaSelecionada, string $competenciaAtual, \DateTimeImmutable $agora): array
+    {
+        [$ano, $mes] = array_map('intval', explode('-', $competenciaSelecionada));
+        $aceite = $competenciaSelecionada < $competenciaAtual ? $estadoDoAceite->daCompetencia($tenant, $user, $ano, $mes) : null;
+
+        return [
+            'aceiteDaFolha'       => $aceite,
+            'assinaturaComSelfie' => $aceite !== null && $aceite->podeAssinar && $this->assinaturaComSelfie->exige($user, $tenant, $agora),
+        ];
     }
 
     /**

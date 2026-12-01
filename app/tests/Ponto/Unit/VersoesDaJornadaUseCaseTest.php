@@ -110,22 +110,16 @@ final class VersoesDaJornadaUseCaseTest extends TestCase
         self::assertTrue($antiga->getAssinaturaComSelfie());
     }
 
-    #[TestDox('M16.1: o campo mandado vale só na versão salva (sim, não ou nulo = segue o escritório); as outras ficam como estavam')]
-    public function testAssinaturaComSelfieInformada(): void
+    #[TestDox('M16.1: salvar a versão não mexe na escolha da assinatura com selfie (só a chave da aba Jornada grava)')]
+    public function testSalvarNaoMexeNaAssinaturaComSelfie(): void
     {
         $antiga = $this->migrada('2026-04-01', 2400, [[[1, 2, 3, 4, 5], 480]]);
-        $antiga->setAssinaturaComSelfie(true);
+        $antiga->setAssinaturaComSelfie(false);
 
-        $nova = $this->salvar('2026-05-01', 2400, [[[1, 2, 3, 4, 5], 480]], selfie: [true, null]);
-        self::assertNull($nova->getAssinaturaComSelfie());
-        self::assertTrue($antiga->getAssinaturaComSelfie());
+        $mesma = $this->salvar('2026-04-01', 2640, [[[1, 2, 3, 4, 5, 6], 440]]);
 
-        $mesma = $this->salvar('2026-05-01', 2400, [[[1, 2, 3, 4, 5], 480]], selfie: [true, false]);
-        self::assertSame($nova, $mesma);
+        self::assertSame($antiga, $mesma);
         self::assertFalse($mesma->getAssinaturaComSelfie());
-
-        $this->salvar('2026-05-01', 2400, [[[1, 2, 3, 4, 5], 480]]);
-        self::assertFalse($mesma->getAssinaturaComSelfie(), 'sem o campo, a edição não mexe na escolha');
     }
 
     #[TestDox('Nova versão na data de uma que já existe atualiza aquela')]
@@ -241,12 +235,12 @@ final class VersoesDaJornadaUseCaseTest extends TestCase
      * @param list<array{0: list<int>, 1: int}> $blocos
      * @param array{bool, ?bool}               $selfie se a tela mandou o campo da assinatura com selfie (M16.1) e o valor
      */
-    private function salvar(string $data, int $carga, array $blocos, bool $alerta = true, ?int $versaoId = null, array $selfie = [false, null]): JornadaColaborador
+    private function salvar(string $data, int $carga, array $blocos, bool $alerta = true, ?int $versaoId = null): JornadaColaborador
     {
         return (new SalvarVersaoDaJornadaUseCase($this->jornadas, $this->trilhaDeTeste()))->executar(
             $this->pessoa,
             $this->escritorio,
-            new VersaoDaJornadaInput(new \DateTimeImmutable($data), $carga, $alerta, $this->blocos($blocos), $versaoId, null, $selfie[0], $selfie[1]),
+            new VersaoDaJornadaInput(new \DateTimeImmutable($data), $carga, $alerta, $this->blocos($blocos), $versaoId),
         );
     }
 

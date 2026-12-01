@@ -17,7 +17,6 @@ use App\Ponto\Exception\AssinaturaComSelfieRecusadaException;
 use App\Ponto\Exception\ChoqueDeJornadaException;
 use App\Ponto\Exception\VersaoDaJornadaNaoEncontradaException;
 use App\Ponto\Exception\VersaoDaJornadaRecusadaException;
-use App\Ponto\Service\AssinaturaComSelfie;
 use App\Ponto\Service\ChoqueDaJornadaProposta;
 use App\Ponto\Service\TextoDoPonto;
 use App\Ponto\Service\HistoricoDeJornadas;
@@ -56,7 +55,6 @@ final class JornadaColaboradorController extends AbstractController
         private readonly ChoqueDaJornadaProposta $choqueDaProposta,
         private readonly ClockInterface $relogio,
         private readonly TranslatorInterface $tradutor,
-        private readonly AssinaturaComSelfie $assinaturaComSelfie,
     ) {}
 
     #[Route('/jornada-colaborador', name: 'app_jornada_colaborador_get', methods: ['GET'])]
@@ -109,9 +107,6 @@ final class JornadaColaboradorController extends AbstractController
             'versoes'              => $this->versoesEmLista($historico, $jornada, $hoje),
             'cargaHorariaSemanal'  => $cargaEfetiva,
             'alertaHabilitado'     => $jornada?->isAlertaHabilitado() ?? true,
-            // M16.1: a escolha da versão vigente (null segue o escritório), o padrão do escritório e o Global do Master.
-            'assinaturaComSelfie'  => $jornada?->getAssinaturaComSelfie(),
-            'assinaturaComSelfieDoEscritorio' => ['ligada' => $this->assinaturaComSelfie->padraoDoEscritorio($urlTenant), 'liberada' => $this->assinaturaComSelfie->liberadaPeloMaster()],
             'blocos'               => $blocosUsuario,
             'temBlocosUsuario'     => $temBlocosUsuario,
             'temCamposLegados'     => $temCamposLegados,
@@ -157,8 +152,7 @@ final class JornadaColaboradorController extends AbstractController
 
         $data = json_decode((string) $request->getContent(), true);
 
-        $selfie = is_array($data) ? self::assinaturaComSelfieDaRequisicao($data) : null;   // M16.1: [informou, valor] ou null (fora do formato)
-        if ($selfie === null) {
+        if (!is_array($data)) {
             return $this->json(['erro' => $this->tradutor->trans('ponto_servidor.comum.payload_invalido')], Response::HTTP_BAD_REQUEST);
         }
 
@@ -201,7 +195,7 @@ final class JornadaColaboradorController extends AbstractController
         }
 
         try {
-            $salvarVersao->executar($user, $urlTenant, new VersaoDaJornadaInput($valeAPartirDe, $carga, $alerta, $blocosPropostos, $versaoId, null, $selfie[0], $selfie[1]));
+            $salvarVersao->executar($user, $urlTenant, new VersaoDaJornadaInput($valeAPartirDe, $carga, $alerta, $blocosPropostos, $versaoId));
         } catch (VersaoDaJornadaNaoEncontradaException $naoEncontrada) {
             return $this->json(['erro' => $this->tradutor->trans($naoEncontrada->chave())], Response::HTTP_NOT_FOUND);
         } catch (VersaoDaJornadaRecusadaException $recusada) {
@@ -212,25 +206,6 @@ final class JornadaColaboradorController extends AbstractController
         }
 
         return $this->json(['ok' => true]);
-    }
-
-    /**
-     * A assinatura da folha com selfie e localização da versão (spec ponto-folha-code128-e-selfie, M16.1, §5): sem a
-     * chave `assinaturaComSelfie`, não informou (a versão fica com o que tinha); `null` segue o escritório; `true` ou
-     * `false`. Outro valor: null (pedido fora do formato).
-     *
-     * @param array<mixed> $data
-     *
-     * @return array{bool, ?bool}|null
-     */
-    private static function assinaturaComSelfieDaRequisicao(array $data): ?array
-    {
-        if (!array_key_exists('assinaturaComSelfie', $data)) {
-            return [false, null];
-        }
-        $valor = $data['assinaturaComSelfie'];
-
-        return $valor === null || is_bool($valor) ? [true, $valor] : null;
     }
 
     #[Route('/jornada-colaborador', name: 'app_jornada_colaborador_delete', methods: ['DELETE'])]
@@ -342,8 +317,9 @@ final class JornadaColaboradorController extends AbstractController
 
     /**
      * Liga ou desliga a chave "Assinatura da folha com selfie e localização" da pessoa NESTE escritório (spec
-     * ponto-folha-code128-e-selfie, M16.1, §5): grava na hora a escolha explícita na versão da jornada que vale hoje.
-     * Mesma guarda da chave "Registra ponto eletrônico". Sem a liberação do Master, ou sem versão valendo hoje: 422.
+     * ponto-folha-code128-e-selfie, M16.1, §3 e §5): grava na hora a escolha explícita na versão da jornada que vale
+     * hoje e nas que passam a valer depois. Mesma guarda da chave "Registra ponto eletrônico". Sem a liberação do Master,
+     * ou sem versão de hoje nem futura: 422.
      */
     #[Route('/assinatura-com-selfie', name: 'app_jornada_colaborador_assinatura_com_selfie', methods: ['POST'])]
     public function assinaturaComSelfie(

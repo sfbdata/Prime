@@ -58,8 +58,11 @@ Spec-mãe da folha: `docs/specs/ponto-desenho-0811.md` (E16). As decisões dela 
   contrário das outras (P96). Fazer pelo menor caminho que não mude as outras chaves (por exemplo, um padrão por
   chave no catálogo, lido por `ligadaNoEscritorio`).
 - Pessoa: coluna nova `jornada_colaborador.assinatura_com_selfie BOOLEAN NULL` (null = segue o escritório). A
-  jornada é versionada: vale a versão vigente na data da assinatura; sem jornada, segue o escritório. A versão
-  nova copia o valor da anterior quando a tela não mandar o campo.
+  jornada é versionada: vale a versão vigente na data da assinatura; sem jornada, segue o escritório. A escolha
+  da pessoa (chave da aba Jornada, §5) vale para hoje e para as versões futuras: grava na versão que vale hoje e em
+  todas as que passam a valer depois de hoje; as versões passadas não mudam. Sem versão de hoje nem futura, a chave
+  recusa (até ter jornada, vale o escritório). Salvar a versão da jornada não mexe nessa escolha (uma porta só, a
+  chave); a versão nova copia o valor da anterior.
 - Um serviço só (`Ponto/Service/AssinaturaComSelfie` ou nome melhor) responde `exige(User, Tenant, data): bool`.
   A janela, o caso de uso e a tela de Jornada usam ele.
 
@@ -108,7 +111,9 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
   assina. Os dois ficam guardados junto com a assinatura.", moldura da câmera 150×112, estados sem selfie
   ("Abrir a câmera"), câmera aberta (vídeo espelhado, "Tirar a foto"), com selfie ("Tirar outra"), botão
   "Registrar localização"/"Atualizar localização", textos e mensagens literais do inventário (L294-303, L856-860),
-  câmera `facingMode:'user', width:640`, foto 320 px em JPEG .72, GPS `enableHighAccuracy:true, timeout:12000`.
+  câmera `facingMode:'user', width:640`, foto em JPEG .72, GPS `enableHighAccuracy:true, timeout:12000`. Desvio
+  registrado da largura da foto: 320 px de largura; em câmera mais larga que 4:3 a largura sobe até a altura chegar
+  a 240 px, o mínimo que o servidor aceita (`RegravacaoDaSelfie::LADO_MINIMO`).
   Erro na hora de confirmar sem os dois: L840. Componentes e valores do desenho, CSS escopado.
 - Selo da tela (`AceiteDaFolhaOutput::textoDoSelo`): acrescenta ", com selfie e localização" (L145, L847).
 - Folha (`CarimboDoAceiteNaFolha` + `PeDaFolha::declaracao`): carimbo com `' · selfie e local ' + lat5 + ', ' +
