@@ -114,6 +114,8 @@ final class CatalogoDeProdutos
         'conector_oauth_', 'conector_mcp', 'conector_metadado_',
         // Ferramentas de desenvolvimento do Symfony (só em dev).
         '_profiler', '_wdt', '_preview_error',
+        // LGPD (M19.1): "Excluir meu cadastro" facial funciona sem o produto Ponto; autorizar e recusar seguem `ponto_`.
+        'ponto_facial_excluir',
     ];
 
     /**

@@ -44,7 +44,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
         self::assertNull($this->casoDeUso(false, null, true)->executar(new User(), new Tenant()));
     }
 
-    #[TestDox('Sem linha e sem registro do Master: as oito funções (E7, E8, E11, E15, E16 e M16.1) na ordem do desenho, ligadas nas duas camadas menos a assinatura com selfie, que nasce desligada no escritório')]
+    #[TestDox('Sem linha e sem registro do Master: as nove funções (E7, E8, E11, E15, E16, M16.1 e a facial do M19.1) na ordem do desenho, ligadas nas duas camadas menos a assinatura com selfie, que nasce desligada no escritório')]
     public function testNasceLigada(): void
     {
         $saida = $this->casoDeUso(true, null, true)->executar($this->pessoa(['ROLE_USER']), new Tenant());
@@ -57,6 +57,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
                 ['ponto-sons', 'Sons de confirmação e erro', 'bi-volume-up', 'Plim no registro e alerta diferente quando o ponto falha.'],
                 ['ponto-comprovante', 'Comprovante em imagem', 'bi-receipt', "Imagem em alta definição com código de validação, QR Code, marca d'água e padrões de segurança."],
                 ['ponto-geo', 'Geolocalização', 'bi-geo-alt', 'Exige que o registro seja feito dentro do raio de uma sede.'],
+                ['ponto-facial', 'Reconhecimento facial', 'bi-person-bounding-box', 'Confirma a identidade pela câmera, com cadastro e autorização prévios.'],
                 ['ponto-lembrete', 'Lembrete de saída', 'bi-bell', 'Avisa quando passar do horário previsto e a saída não foi registrada.'],
                 ['ponto-alertas', 'Alertas de intervalo', 'bi-exclamation-triangle', 'Avisa antes da batida sobre intervalo, interjornada e descanso semanal.'],
                 ['ponto-aceite', 'Aceite mensal da folha', 'bi-pen', 'O colaborador confirma ou registra ressalva na folha fechada.'],
@@ -102,7 +103,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
         $saida = $this->casoDeUso(true, null, true, seloDisponivel: false)->executar($this->pessoa(['ROLE_SUPER_ADMIN']), new Tenant());
 
         self::assertNotNull($saida);
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas'], array_map(static fn (FuncaoDoPontoOutput $funcao): string => $funcao->chave, $saida->funcoes));
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas'], array_map(static fn (FuncaoDoPontoOutput $funcao): string => $funcao->chave, $saida->funcoes));
         self::assertTrue($saida->funcoes[2]->escritorioEfetivo(), 'a geolocalização não muda');
     }
 
@@ -114,8 +115,8 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
             $this->casoDeUso(true, null, true, $comprovante, $folha)->executar($this->pessoa(['ROLE_USER']), new Tenant())->funcoes ?? [],
         );
 
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas'], $chaves(true, false), 'a E8 e os alertas (E11) não dependem de selo');
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], $chaves(false, true), 'a assinatura com selfie vai com o aceite (selo da folha)');
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas'], $chaves(true, false), 'a E8 e os alertas (E11) não dependem de selo');
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], $chaves(false, true), 'a assinatura com selfie vai com o aceite (selo da folha)');
     }
 
     /** @param list<string> $papeis */

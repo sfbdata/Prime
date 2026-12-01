@@ -63,6 +63,7 @@ final class ObterConfiguracoesDoPontoUseCase
                 $desenho['icone'],
                 $desenho['ajuda'],
                 $this->funcoes->liberadaPeloMaster($chave),
+                // Sem linha do escritório, o padrão da chave (as de NASCEM_DESLIGADAS nascem desligadas).
                 $configuracao?->estaLigada($chave) ?? ConfiguracaoDoPonto::padraoDa($chave),
             );
         }

@@ -122,9 +122,10 @@ final class FuncoesDoPontoTest extends TestCase
         self::assertTrue($this->funcoes([], null)->temCamadaEscritorio('ponto-comprovante'));
         self::assertTrue($this->funcoes([], null)->temCamadaEscritorio('ponto-aceite'));
         self::assertFalse($this->funcoes([], null)->temCamadaEscritorio('ponto'));
-        self::assertFalse($this->funcoes([], null)->temCamadaEscritorio('ponto-facial'), 'a facial é da E18');
+        self::assertTrue($this->funcoes([], null)->temCamadaEscritorio('ponto-facial'), 'a facial (M19.1) depois da geolocalização');
+        self::assertFalse($this->funcoes([], null)->temCamadaEscritorio('ponto-biometria'));
         self::assertTrue($this->funcoes([], null)->temCamadaEscritorio('ponto-alertas'));
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], array_keys(FuncoesDoPonto::COM_CAMADA_ESCRITORIO), 'a ordem do FEATS do desenho (L414 a L423, a selfie da M16.1 por último)');
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], array_keys(FuncoesDoPonto::COM_CAMADA_ESCRITORIO), 'a ordem do FEATS do desenho (L414 a L423, a selfie da M16.1 por último)');
         self::assertSame(
             [FuncoesDoPonto::ANIMACAO, FuncoesDoPonto::SONS, FuncoesDoPonto::LEMBRETE],
             ['ponto-animacao', 'ponto-sons', 'ponto-lembrete'],

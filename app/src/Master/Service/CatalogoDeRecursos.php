@@ -18,8 +18,10 @@ namespace App\Master\Service;
  * 27 chaves. Depois, a função "Ponto: aceite da folha" (E16): 29 linhas e 28 chaves. Depois, a função "Indique e ganhe"
  * (desenho da Contribua de 14 e 15/11): 30 linhas e 29 chaves. Depois, a função "Conector de I.A." (spec
  * mcp-remoto-oauth.md, decisão 14.a, nível 1): 31 linhas e 30 chaves. Depois, os 8 blocos da tela Contribuição
- * (pedido do Farlei de 01/12/2026, M1; desenho "05 - Perfis 1.2 - VS 03.11.26", aba Financeiro): 39 linhas e 38 chaves. Depois, a função "Ponto: assinatura da folha com selfie e localização" (spec
- * ponto-folha-code128-e-selfie, M16.1): 40 linhas e 39 chaves.
+ * (pedido do Farlei de 01/12/2026, M1; desenho "05 - Perfis 1.2 - VS 03.11.26", aba Financeiro): 39 linhas e 38 chaves.
+ * Depois, a função "Ponto: assinatura da folha com selfie e localização" (spec ponto-folha-code128-e-selfie, M16.1):
+ * 40 linhas e 39 chaves. Depois, a função "Ponto: reconhecimento facial" (spec facial-sem-fornecedor-m19-1, M19.1):
+ * 41 linhas e 40 chaves.
  *
  * O mapa de rotas (§4) mora aqui também, para haver uma fonte só: o guarda de rota
  * ({@see \App\Master\EventListener\BloqueioDeRecursoDesativado}) e a faixa do Master perguntam
@@ -81,6 +83,11 @@ final class CatalogoDeRecursos
         // Esta é a camada "Global": como a geolocalização, tem também a camada "Escritório" em ponto_config_escritorio.
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-comprovante', 't' => 'Ponto: comprovante em imagem', 'ic' => 'bi-receipt', 'd' => "Imagem em alta definição com código de validação, QR Code, marca d'água e padrões de segurança.", 'tela' => false, 'base' => false],
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-geo', 't' => 'Ponto: geolocalização', 'ic' => 'bi-geo-alt', 'd' => 'Exige que o registro seja feito dentro do raio de uma sede.', 'tela' => false, 'base' => false],
+        // O reconhecimento facial (spec facial-sem-fornecedor-m19-1, M19.1), na ordem do desenho 16 (`FEATS`, L419): ao
+        // contrário das outras funções do Ponto, a camada "Global" nasce DESLIGADA (a Version20261201200000 grava
+        // `ativo = false` em recurso_estado) até a medição da taxa de falha. Sem rota própria: as rotas `ponto_facial_*`
+        // seguem a tela do Ponto e conferem a função no caso de uso, menos `ponto_facial_excluir` (ROTAS_SEMPRE_ABERTAS).
+        ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-facial', 't' => 'Ponto: reconhecimento facial', 'ic' => 'bi-person-bounding-box', 'd' => 'Confirma a identidade pela câmera, com cadastro e autorização prévios.', 'tela' => false, 'base' => false],
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-lembrete', 't' => 'Ponto: lembrete de saída', 'ic' => 'bi-bell', 'd' => 'Avisa quando passar do horário previsto e a saída não foi registrada.', 'tela' => false, 'base' => false],
         // A camada "Global" dos alertas de intervalo do Ponto (E11, P21 e P96): nasce ligada, sem linha em recurso_estado.
         // Sem rota: age na batida e no aviso do intervalo do cartão.
@@ -162,6 +169,9 @@ final class CatalogoDeRecursos
         'ponto_estado_do_dia',
         'ponto_alerta_horario',
         'ponto_pendencia_do_dia',
+        // LGPD (M19.1): "Excluir meu cadastro" facial funciona com a tela `ponto` desligada; tirar o dado biométrico
+        // nunca fica travado. Autorizar e recusar caem com a tela.
+        'ponto_facial_excluir',
     ];
 
     /** @return list<string> as 38 chaves, na ordem da primeira aparição. */

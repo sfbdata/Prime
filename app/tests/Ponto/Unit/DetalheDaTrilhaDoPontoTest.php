@@ -64,6 +64,12 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         yield 'escala trocada na aba Equipe (desenho L778)' => ['escala_alterada', ['escala' => '44h · seg a sáb (7h20)'] + $escala, 'Ana · 44h · seg a sáb (7h20)'];
         yield 'versão salva na ficha, sem o rótulo' => ['escala_alterada', $escala, 'Ana: versão da jornada a partir de 10/11/2026 salva'];
         yield 'escala pessoal limpa' => ['escala_alterada', ['operacao' => 'escala_limpa', 'vale_a_partir_de' => null] + $escala, 'Ana: jornada personalizada limpa (volta a do escritório)'];
+
+        $facial = ['colaborador_id' => 7, 'colaborador' => 'Ana'];
+
+        yield 'facial autorizada (M19.1, desenho L812): só o nome' => ['facial_autorizada', $facial, 'Ana'];
+        yield 'facial não autorizada: só o nome' => ['facial_nao_autorizada', $facial, 'Ana'];
+        yield 'cadastro facial excluído: só o nome' => ['cadastro_facial_excluido', $facial, 'Ana'];
     }
 
     /** @param array<string, mixed> $detalhe */
@@ -72,6 +78,12 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
     public function testTexto(string $acao, array $detalhe, string $esperado): void
     {
         self::assertSame($esperado, DetalheDaTrilhaDoPonto::texto($acao, $detalhe));
+    }
+
+    #[TestDox('O detalhe gravado do cadastro facial (M19.1) é só quem é a pessoa: nada do template, do IP nem do navegador')]
+    public function testDoCadastroFacialSoAPessoa(): void
+    {
+        self::assertSame(['colaborador_id' => 7, 'colaborador' => 'Ana Lima'], DetalheDaTrilhaDoPonto::doCadastroFacial(self::pessoa(7, 'Ana Lima')));
     }
 
     #[TestDox('O detalhe gravado da justificativa leva o abono parcial com o horário; a do dia inteiro, não')]

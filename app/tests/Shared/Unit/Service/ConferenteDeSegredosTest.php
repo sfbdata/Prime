@@ -343,4 +343,57 @@ final class ConferenteDeSegredosTest extends TestCase
 
         self::assertSame(['PONTO_FACIAL_TOKEN repete o valor de ASSINATURA_VALIDADOR_TOKEN: precisa ser próprio. Gere outro com: openssl rand -hex 32'], $problemas);
     }
+
+    #[TestDox('Chave do template facial (M19.1): 64 hexadecimais próprios, nenhum problema nem aviso; vazia é só aviso que aponta o runbook')]
+    public function testChaveDoFacialOkEVazia(): void
+    {
+        $conferente = new ConferenteDeSegredos();
+        $chave = bin2hex(random_bytes(32));
+
+        self::assertSame([], $conferente->conferirChaveDoFacial($chave, self::outrosSegredos(), $this->modelo));
+        self::assertSame([], $conferente->conferirChaveDoFacial(strtoupper($chave), self::outrosSegredos(), $this->modelo));
+        self::assertSame([], $conferente->avisosDaChaveDoFacial($chave));
+        self::assertSame([], $conferente->conferirChaveDoFacial('', self::outrosSegredos(), $this->modelo));
+        $avisos = $conferente->avisosDaChaveDoFacial('');
+        self::assertCount(1, $avisos);
+        self::assertStringContainsString('PONTO_FACIAL_CHAVE não está definida', $avisos[0]);
+        self::assertStringContainsString('docs/runbooks/facial-ponto-em-producao.md', $avisos[0]);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function chaveDoFacialRecusada(): iterable
+    {
+        yield 'curta' => [bin2hex(random_bytes(31))];
+        yield 'longa' => [bin2hex(random_bytes(33))];
+        yield 'fora do hexadecimal' => [str_repeat('g', 64)];
+        yield 'com quebra de linha no fim' => [bin2hex(random_bytes(32)) . "\n"];
+        yield 'com espaço' => [' ' . bin2hex(random_bytes(32))];
+    }
+
+    #[DataProvider('chaveDoFacialRecusada')]
+    #[TestDox('Chave do template facial recusada: $_dataName, só com o nome e sem o valor')]
+    public function testChaveDoFacialRecusada(string $chave): void
+    {
+        $problemas = (new ConferenteDeSegredos())->conferirChaveDoFacial($chave, self::outrosSegredos(), $this->modelo);
+
+        self::assertCount(1, $problemas);
+        self::assertStringContainsString('PONTO_FACIAL_CHAVE fora do formato', $problemas[0]);
+        self::assertStringNotContainsString(trim($chave), $problemas[0]);
+    }
+
+    #[TestDox('Chave do template facial igual à do modelo (mesmo em maiúsculas) ou repetindo outro segredo (a chave da selfie, o token do facial): recusada com o nome do repetido')]
+    public function testChaveDoFacialRepetida(): void
+    {
+        $doModelo = bin2hex(random_bytes(32));
+        $this->modelo .= "PONTO_FACIAL_CHAVE={$doModelo}\n";
+        $conferente = new ConferenteDeSegredos();
+
+        self::assertSame(['PONTO_FACIAL_CHAVE é a mesma do .env.prod.example (pública no repositório). Gere outra.'], $conferente->conferirChaveDoFacial(strtoupper($doModelo), self::outrosSegredos(), $this->modelo));
+
+        $repetida = bin2hex(random_bytes(32));
+        foreach (['ASSINATURA_SELFIE_CHAVE', 'PONTO_FACIAL_TOKEN'] as $nome) {
+            $problemas = $conferente->conferirChaveDoFacial($repetida, [$nome => strtoupper($repetida)], $this->modelo);
+            self::assertSame([sprintf('PONTO_FACIAL_CHAVE repete o valor de %s: precisa ser própria. Gere outra com: openssl rand -hex 32', $nome)], $problemas);
+        }
+    }
 }

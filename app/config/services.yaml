@@ -20,6 +20,10 @@ parameters:
     # bytes, nunca o APP_SECRET nem o ASSINATURA_SEGREDO (o ConferenteDeSegredos recusa os dois). Vazio: o envio recusa.
     # Runbook: assinatura-selo-segredo-em-producao.md.
     assinatura.selo_segredo: '%env(string:default::ASSINATURA_SELO_SEGREDO)%'
+    # Ponto, reconhecimento facial (M19.1): chave da cifra do template facial, 64 hexadecimais (32 bytes), própria (nunca
+    # o APP_SECRET, a chave da selfie nem o PONTO_FACIAL_TOKEN). Vazia: a facial fica indisponível e nada quebra.
+    # Runbook: facial-ponto-em-producao.md. Nunca trocar depois de haver cadastros: eles deixam de abrir.
+    ponto.facial_chave: '%env(string:default::PONTO_FACIAL_CHAVE)%'
     uploads_dir: '%kernel.project_dir%/public/uploads/pastas'
     # Uploads ficam em public/uploads/* (volume persistido uploads_prod). A defesa contra
     # acesso direto é o bloqueio de /uploads/ estático no nginx (C5.1) — todos são servidos

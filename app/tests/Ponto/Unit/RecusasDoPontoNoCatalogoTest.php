@@ -8,6 +8,7 @@ use App\Ponto\DTO\AbonoEmLoteOutput;
 use App\Ponto\Exception\AjusteDeBatidaRecusadoException;
 use App\Ponto\Exception\AnaliseDeJustificativaRecusadaException;
 use App\Ponto\Exception\AssinaturaComSelfieRecusadaException;
+use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Exception\ConfiguracaoDoPontoRecusadaException;
 use App\Ponto\Exception\EscalaDesconhecidaException;
 use App\Ponto\Exception\ExclusaoDeJustificativaRecusadaException;
@@ -16,6 +17,7 @@ use App\Ponto\Exception\FuncaoDoPontoRecusadaException;
 use App\Ponto\Exception\HorasPagasInvalidaException;
 use App\Ponto\Exception\JustificativaJaAnalisadaException;
 use App\Ponto\Exception\LimitesDoBancoRecusadosException;
+use App\Ponto\Exception\OpcoesDaFacialRecusadasException;
 use App\Ponto\Exception\RecusaDoPonto;
 use App\Ponto\Exception\TrocaDeAnexoRecusadaException;
 use App\Ponto\Exception\VersaoDaJornadaNaoEncontradaException;
@@ -50,6 +52,8 @@ final class RecusasDoPontoNoCatalogoTest extends TestCase
         LimitesDoBancoRecusadosException::class,
         VersaoDaJornadaNaoEncontradaException::class,
         VersaoDaJornadaRecusadaException::class,
+        CadastroFacialRecusadoException::class,
+        OpcoesDaFacialRecusadasException::class,
     ];
 
     /**

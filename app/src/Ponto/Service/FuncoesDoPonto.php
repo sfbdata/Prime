@@ -19,8 +19,8 @@ use App\Service\PermissionChecker;
  * (M16.1), que nasce desligada no escritório.
  *
  * A geolocalização (E7), a tela cheia, os sons e o lembrete de saída (E8), o comprovante em imagem (E15), os alertas
- * de intervalo (E11) e o aceite mensal da folha (E16) têm a camada Escritório: as outras chaves entram nas etapas das
- * suas funções (E18), para ninguém ligar função que ainda não existe.
+ * de intervalo (E11), o aceite mensal da folha (E16) e o reconhecimento facial (M19.1) têm a camada Escritório: as
+ * outras chaves entram nas etapas das suas funções (E18), para ninguém ligar função que ainda não existe.
  */
 final class FuncoesDoPonto
 {
@@ -36,6 +36,12 @@ final class FuncoesDoPonto
     public const SONS = 'ponto-sons';
     /** O lembrete de saída (P83). Desligada, some "Saída prevista" e não há aviso, som nem notificação do lembrete. */
     public const LEMBRETE = 'ponto-lembrete';
+    /**
+     * O reconhecimento facial na batida (M19.1, spec facial-sem-fornecedor-m19-1). A camada Global nasce desligada
+     * (`recurso_estado`, migration Version20261201200000) até a medição; as opções do escritório ("Uso da facial",
+     * "Guardar foto", "Guardar fotos por") moram no mapa do {@see ConfiguracaoDoPonto}.
+     */
+    public const FACIAL = 'ponto-facial';
     /**
      * Assinatura da folha com selfie e localização (spec ponto-folha-code128-e-selfie, M16.1, §3; desenho de 01/12, L438).
      * Nasce DESLIGADA no escritório (L445), ao contrário das outras ({@see ConfiguracaoDoPonto::NASCEM_DESLIGADAS}); quem
@@ -72,6 +78,11 @@ final class FuncoesDoPonto
             'titulo' => 'Geolocalização',
             'icone'  => 'bi-geo-alt',
             'ajuda'  => 'Exige que o registro seja feito dentro do raio de uma sede.',
+        ],
+        self::FACIAL => [
+            'titulo' => 'Reconhecimento facial',
+            'icone'  => 'bi-person-bounding-box',
+            'ajuda'  => 'Confirma a identidade pela câmera, com cadastro e autorização prévios.',
         ],
         self::LEMBRETE => [
             'titulo' => 'Lembrete de saída',
