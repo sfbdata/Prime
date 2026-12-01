@@ -145,6 +145,21 @@
     --pex-painel-vz-txt:  #6b8494;
     --pex-painel-multi:   #0a7aad;
 
+    /* M9.1 — painel de visualização (dc 02 VS 31.10.26, L2405-2423) */
+    --pex-previa-bg:        #e9eef2;
+    --pex-previa-bd:        #d6e0e7;
+    --pex-previa-cab-bg:    #fff;
+    --pex-previa-ico:       #0a6fa0;
+    --pex-previa-nome:      #12242f;
+    --pex-previa-meta:      #6b8494;
+    --pex-previa-btn:       #34505f;
+    --pex-previa-btn-hover-bg: #e5f1f7;
+    --pex-previa-btn-hover: #0a7aad;
+    --pex-previa-sem:       #5b7383;
+    --pex-previa-sem-ico:   #9fb0bb;
+    --pex-previa-sombra-folha: 0 -10px 34px rgba(16,42,58,.28);
+    --pex-previa-papel:     #fff;
+
     /* L5 — barra de seleção (dc L2194-2199), menu de contexto (dc L2266-2270 e tokens do
        DOC-34), toast (dc L2272), laço (dc L4874) e campo inline (dc L2234) */
     --pex-selbar-bg:      #eaf3fb;
@@ -399,6 +414,20 @@
     --pex-painel-vz-ico:  var(--bs-border-color);
     --pex-painel-vz-txt:  var(--bs-secondary-color);
     --pex-painel-multi:   #45b0d6;
+
+    --pex-previa-bg:        rgba(255,255,255,.04);
+    --pex-previa-bd:        var(--bs-border-color);
+    --pex-previa-cab-bg:    var(--bs-tertiary-bg);
+    --pex-previa-ico:       #45b0d6;
+    --pex-previa-nome:      var(--bs-body-color);
+    --pex-previa-meta:      var(--bs-secondary-color);
+    --pex-previa-btn:       var(--bs-secondary-color);
+    --pex-previa-btn-hover-bg: rgba(69,176,214,.14);
+    --pex-previa-btn-hover: #45b0d6;
+    --pex-previa-sem:       var(--bs-secondary-color);
+    --pex-previa-sem-ico:   var(--bs-border-color);
+    --pex-previa-sombra-folha: 0 -10px 34px rgba(0,0,0,.6);
+    --pex-previa-papel:     #fff;
 
     --pex-selbar-bg:      rgba(69,176,214,.14);
     --pex-selbar-txt:     #9ad7ec;
@@ -901,6 +930,19 @@
 }
 .pex--painel .pex-corpo > * { grid-column: 1; min-width: 0; }
 .pex--painel .pex-corpo > .pex-painel { grid-column: 2; grid-row: 1 / -1; }
+
+/* M9.1: o painel de visualização usa a mesma grade, com a coluna do desenho (dc L2405:
+   `width:min(460px,42%)`, gap 14px). A classe `.pex--previa` só vale com o painel à mostra
+   (o JS a tira no estreito sem arquivo selecionado), para a lista não perder 460px por nada. */
+.pex--previa .pex-corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(460px, 42%);
+    grid-template-rows: repeat(7, auto) 1fr;
+    column-gap: 14px;
+    align-items: start;
+}
+.pex--previa .pex-corpo > * { grid-column: 1; min-width: 0; }
+.pex--previa .pex-corpo > .pex-previa { grid-column: 2; grid-row: 1 / -1; }
 
 .pex-trilha {
     display: flex;
@@ -1544,6 +1586,116 @@ a.pex-nome:hover { text-decoration: underline; color: var(--pex-nome); }
 .pex-painel-prop { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; }
 .pex-painel-prop > dt { font-weight: 400; color: var(--pex-painel-k); flex-shrink: 0; }
 .pex-painel-prop > dd { margin: 0; color: var(--pex-painel-v); font-weight: 600; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+
+/* --------------------------------------- painel de visualização (M9.1) --- */
+/* dc 02 VS 31.10.26, L2405-2423. Valores do desenho; cores pelos tokens --pex-previa-*.
+   A altura do quadro (`--pex-previa-quadro-h`) é a do painel menos o cabeçalho (42px), o
+   respiro do corpo (2 × 16px) e as bordas: o PDF, a imagem e as peças .vd-* ocupam só ela. */
+.pex-previa {
+    --pex-previa-h: calc(100vh - 150px);
+    --pex-previa-quadro-h: max(250px, calc(var(--pex-previa-h) - 76px));
+    width: 100%;
+    flex-shrink: 0;
+    position: sticky;
+    top: 12px;
+    height: var(--pex-previa-h);
+    min-height: 360px;
+    box-sizing: border-box;
+    background: var(--pex-previa-bg);
+    border: 1px solid var(--pex-previa-bd);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin-bottom: 10px;
+}
+.pex-previa[hidden] { display: none; }
+.pex-previa-cab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 6px 8px 6px 14px;
+    box-sizing: border-box;
+    background: var(--pex-previa-cab-bg);
+    border-bottom: 1px solid var(--pex-previa-bd);
+}
+.pex-previa-ico { font-size: 14px; color: var(--pex-previa-ico); }
+.pex-previa-titulo { min-width: 0; flex: 1; }
+.pex-previa-nome { font-size: 13px; font-weight: 700; color: var(--pex-previa-nome); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pex-previa-meta { font-size: 11.5px; color: var(--pex-previa-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pex-previa-meta[hidden] { display: none; }
+.pex-previa-btn {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--pex-previa-btn);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+.pex-previa-btn:hover { background: var(--pex-previa-btn-hover-bg); color: var(--pex-previa-btn-hover); }
+.pex-previa-btn:focus-visible { outline: 2px solid var(--pex-previa-btn-hover); outline-offset: 1px; }
+.pex-previa-btn[hidden] { display: none; }
+.pex-previa-corpo {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.pex-previa-alvo {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    --vd-altura:       var(--pex-previa-quadro-h);
+    --vd-altura-email: calc(var(--pex-previa-quadro-h) - 120px);
+    --vd-max:          var(--pex-previa-quadro-h);
+    --vd-max-email:    calc(var(--pex-previa-quadro-h) - 120px);
+    --vd-max-zip:      var(--pex-previa-quadro-h);
+}
+.pex-previa-alvo[hidden] { display: none; }
+.pex-previa-alvo > * { width: 100%; box-sizing: border-box; }
+/* PDF, imagem e vídeo vêm com altura inline de 75vh do renderizador (como no visor): o
+   !important é o único jeito de trocá-la sem tocar no visualizador-documento.js. */
+.pex-previa-alvo > iframe { height: var(--pex-previa-quadro-h) !important; background: var(--pex-previa-papel); }
+.pex-previa-alvo > img { width: auto; max-width: 100%; max-height: var(--pex-previa-quadro-h) !important; padding: 0 !important; background: var(--pex-previa-papel); box-shadow: 0 1px 4px rgba(16,42,58,.22); }
+.pex-previa-alvo > video { max-height: var(--pex-previa-quadro-h) !important; }
+.pex-previa-alvo > div { background: var(--bs-body-bg); border-radius: 4px; }
+.pex-previa-sem { margin: auto; text-align: center; color: var(--pex-previa-sem); max-width: 260px; }
+.pex-previa-sem[hidden] { display: none; }
+.pex-previa-sem > .bi { font-size: 34px; color: var(--pex-previa-sem-ico); }
+.pex-previa-sem > div { font-size: 13px; line-height: 1.5; margin-top: 10px; }
+
+/* dc L90: até 900px a prévia vira folha presa ao rodapé, 58% da altura, sobre a lista. O JS só
+   a mostra com um arquivo selecionado e o X fecha a folha limpando a seleção (dc `prevFechar`). */
+@media (max-width: 900px) {
+    .pex--previa .pex-corpo { display: block; }
+    .pex-previa {
+        --pex-previa-h: 58vh;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        top: auto;
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        z-index: 120;
+        border-radius: 8px 8px 0 0;
+        box-shadow: var(--pex-previa-sombra-folha);
+    }
+}
 
 .pex-vazio {
     display: flex;
