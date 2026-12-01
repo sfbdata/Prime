@@ -1234,13 +1234,19 @@
     // As cores são as variáveis do tema (cada uma tem o par escuro em expediente-lista.css), nunca hex fixo.
     var PRIO_LINHA = [['normal', 'expediente.js.lista.prioridade.normal', 'var(--ex-prio-normal-tx)'], ['prioridade', 'expediente.js.lista.prioridade.alta', 'var(--ex-prio-alta-tx)'], ['urgente', 'expediente.js.lista.prioridade.urgente', 'var(--ex-prio-urg-tx)']];
     var PRIO_ORDEM = { normal: 1, prioridade: 2, urgente: 3 };
+    // Chaves literais: o CatalogoDeTraducaoTest só confere chave escrita por inteiro.
+    var PRIO_DICA = {
+        normal: 'expediente.js.lista.prioridade.dica_normal',
+        prioridade: 'expediente.js.lista.prioridade.dica_prioridade',
+        urgente: 'expediente.js.lista.prioridade.dica_urgente'
+    };
     function rotuloPrioLinha(valor) { var a = PRIO_LINHA.filter(function (p) { return p[0] === valor; })[0]; return a ? BJ_T.t(a[1]) : valor; }
     function aplicarPrioNaLinha(botao, valor) {
         var rot = rotuloPrioLinha(valor);
         botao.setAttribute('data-prio', valor);
         var tx = botao.querySelector('.exp-prio-rot');
         if (tx) { tx.textContent = rot; }
-        botao.setAttribute('data-tip', BJ_T.t('expediente.js.lista.prioridade.dica_' + valor));
+        botao.setAttribute('data-tip', BJ_T.t(PRIO_DICA[valor] || PRIO_DICA.normal));
         var cel = botao.closest('td');
         if (cel) { cel.setAttribute('data-sort', String(PRIO_ORDEM[valor] || 1)); }
         var id = botao.getAttribute('data-pasta-id');
@@ -1248,7 +1254,7 @@
         // (`.exp-simples-linha`) não mostra prioridade, então não há o que atualizar nela.
         document.querySelectorAll('.exp-cartao[data-pasta-id="' + id + '"] .exp-prio').forEach(function (c) {
             c.setAttribute('data-prio', valor);
-            if (c.hasAttribute('data-tip')) { c.setAttribute('data-tip', BJ_T.t('expediente.js.lista.prioridade.dica_' + valor)); }
+            if (c.hasAttribute('data-tip')) { c.setAttribute('data-tip', BJ_T.t(PRIO_DICA[valor] || PRIO_DICA.normal)); }
             var ultimo = c.lastChild;
             if (ultimo && ultimo.nodeType === 3) { ultimo.textContent = rot; } else { c.appendChild(document.createTextNode(rot)); }
         });
