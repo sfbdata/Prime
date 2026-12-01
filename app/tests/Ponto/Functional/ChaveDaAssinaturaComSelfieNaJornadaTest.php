@@ -130,9 +130,10 @@ final class ChaveDaAssinaturaComSelfieNaJornadaTest extends JusPrimeWebTestCase
         self::assertSame(3, $this->versoesNoBanco());
     }
 
-    #[TestDox('Pessoa só com versão agendada (começa depois de hoje): grava nela, sem criar versão')]
+    #[TestDox('Pessoa só com versão agendada (começa depois de hoje): grava nela, sem criar versão, e a tela mostra a escolha')]
     public function testSoComVersaoAgendada(): void
     {
+        $this->ligarNoEscritorio();
         $agendada = $this->versaoEm('+15 days');
         $this->entrarComoAdmin();
 
@@ -140,6 +141,8 @@ final class ChaveDaAssinaturaComSelfieNaJornadaTest extends JusPrimeWebTestCase
 
         self::assertFalse($this->escolhaNoBanco($agendada));
         self::assertSame(1, $this->versoesNoBanco());
+        // O escritório está ligado; a chave mostra a escolha gravada na agendada, não o padrão do escritório.
+        self::assertNull($this->chaveNaTela($this->pessoa)->filter('#assinaturaComSelfieChave')->attr('checked'));
     }
 
     #[TestDox('Pedido fora do formato (null ou texto) volta 400 e não grava')]

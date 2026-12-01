@@ -7,7 +7,7 @@ tipo: novidade
 - Regra: vale só com a função liberada pelo Master; depois, a escolha da pessoa (aba Jornada Personalizada em Colaboradores) e, sem escolha, a do escritório (Configurações do Ponto, nasce desligada).
 - O que fica guardado: a selfie cifrada no cofre da assinatura eletrônica, a latitude, a longitude, a precisão e o horário da localização. O selo do aceite passa ao formato 2 e sela o código da selfie e a localização; o aceite antigo continua válido. Mexer nesses dados no banco faz a folha aparecer como alterada.
 - A folha assinada assim mostra "· selfie e local lat, lng" no carimbo do aceite e a miniatura da selfie entre as duas linhas de assinatura. O selo da tela diz "Assinada em dd/mm/aaaa, com selfie e localização". A página pública de validação não mostra selfie nem localização.
-- Aba Jornada Personalizada: chave "Assinatura da folha com selfie e localização", que grava na hora a escolha da pessoa. Quem ainda não tem jornada própria segue o escritório e recebe um aviso ao tentar mudar.
+- Aba Jornada Personalizada: chave "Assinatura da folha com selfie e localização", que grava na hora a escolha da pessoa, na jornada de hoje e nas já agendadas (salvar a jornada não mexe nela). Quem ainda não tem jornada própria segue o escritório e recebe um aviso ao tentar mudar.
 - Migration `Version20261201190000` (aditiva): colunas `selfie_chave`, `latitude`, `longitude`, `precisao` e `localizacao_em` em `ponto_folha_aceite`, e `assinatura_com_selfie` em `jornada_colaborador`.
 
 ## Para o cliente

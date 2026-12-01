@@ -78,7 +78,7 @@ final class FolhaDoPontoNaFicha
 
         return [
             'userHasCustomEscala'    => $jornada !== null && !$jornada->getBlocos()->isEmpty(),
-            'assinaturaComSelfieNaJornada' => $this->assinaturaComSelfie->naAbaDaJornada($jornada, $tenant),
+            'assinaturaComSelfieNaJornada' => $this->assinaturaComSelfie->naAbaDaJornada($this->versaoDaChave($jornada, $user, $tenant), $tenant),
             'competenciasPonto'      => $this->competenciasParaSelecao($competenciasComRegistro, $competenciasComLancamento, $competenciaAtualPonto),
             'competenciaSelecionada' => $competenciaSelecionada,
             'folhaRowsPonto'         => in_array($competenciaSelecionada, $competenciasComBatida, true)
@@ -215,6 +215,15 @@ final class FolhaDoPontoNaFicha
         krsort($competencias, SORT_STRING);
 
         return array_values($competencias);
+    }
+
+    /**
+     * A versão que a chave da assinatura com selfie mostra: a que vale hoje ou, sem ela, a primeira agendada (a chave
+     * grava em hoje e nas futuras, então quem só tem versão agendada vê a própria escolha ao recarregar).
+     */
+    private function versaoDaChave(?JornadaColaborador $vigenteHoje, User $user, Tenant $tenant): ?JornadaColaborador
+    {
+        return $vigenteHoje ?? $this->jornadas->historicoDe($user, $tenant)?->versoes()[0];
     }
 
     /** @return array{cargaHorariaSemanal: int, fonte: string}|null */
