@@ -127,11 +127,11 @@
                             #}
                             <button class="sidebar-toggle-btn" id="sidebarToggleBtn"
                                     type="button"
-                                    aria-label="{{ 'moldura.cabecalho.menu_lateral_alternar'|trans }}" data-tip="{{ 'moldura.cabecalho.menu_lateral_dica'|trans }}">
+                                    aria-label="{{ 'moldura.cabecalho.menu_lateral_alternar'|trans }}" aria-expanded="false" data-tip="{{ 'moldura.cabecalho.menu_lateral_dica'|trans }}">
                                 <i class="bi bi-list"></i>
                             </button>
                             <a href="{{ path('homepage') }}" class="navtop-brand">
-                                <img src="/images/logo/bluejus-white-transparent-nav.png" alt="BlueJus" class="navtop-brand-logo" style="height:32px;">
+                                <img src="/images/logo/bluejus-white-transparent-nav.png" alt="BlueJus" class="navtop-brand-logo" style="height:30px;">
                             </a>
                             {# Separador + título da página atual #}
                             {% set pageTitle = '' %}
@@ -359,6 +359,13 @@
                                 <a href="{{ path('push_processual_index') }}"
                                    class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'push_processual_' or app.request.attributes.get('_route') starts with 'processo_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.push_processual'|trans }}
+                                </a>
+                            {% endif %}
+                            {# Assinatura entre Push Processual e Agenda (desenho 03 de 01/12); mesma trava e mesmo realce do item da barra lateral. #}
+                            {% if produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') %}
+                                <a href="{{ path('assinatura_eletronica_index') }}"
+                                   class="navtop-subnav-link {{ recurso_marca('assinatura') }} {{ app.request.attributes.get('_route') starts with 'assinatura_eletronica_' ? 'active' : '' }}">
+                                    {{ 'moldura.cabecalho.subnav.assinatura'|trans }}
                                 </a>
                             {% endif %}
                             {% if can_access_module('agenda') %}
@@ -658,6 +665,17 @@
         <script src="{{ asset('js/menu-usuario.js') }}" defer></script>
         {% if app.user %}<script src="{{ asset('js/bj-monitor.js') }}" data-url="{{ path('monitor_evento') }}" data-token="{{ csrf_token('monitor_evento') }}"></script>{% endif %}
         {% block javascripts %}{% endblock %}
+        {# aria-expanded do hambúrguer acompanha o menu lateral (que só troca a classe sidebar-open). #}
+        <script>
+        (function () {
+            var btn = document.getElementById('sidebarToggleBtn');
+            var menu = document.getElementById('pjeSidebar');
+            if (!btn || !menu) return;
+            function sincroniza() { btn.setAttribute('aria-expanded', menu.classList.contains('sidebar-open') ? 'true' : 'false'); }
+            new MutationObserver(sincroniza).observe(menu, { attributes: true, attributeFilter: ['class'] });
+            sincroniza();
+        })();
+        </script>
         {#
             SCRIPT CONFLITANTE REMOVIDO.
             O bloco abaixo foi removido pois manipulava sidebar-collapse no body
