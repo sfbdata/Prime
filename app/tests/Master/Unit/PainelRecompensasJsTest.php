@@ -288,7 +288,7 @@ final class PainelRecompensasJsTest extends TestCase
         }
     }
 
-    #[TestDox('F7: os dois botões são filhos diretos do cabeçalho do extrato, com os ícones e as cores do desenho; a coluna de e-mail usa bi-envelope-check')]
+    #[TestDox('F7: os dois botões são filhos diretos do cabeçalho do extrato, com os ícones e as cores do desenho; a coluna de e-mail usa bi-envelope-check em verde e, sem e-mail, bi-envelope-slash em cinza')]
     public function testArranjoDosAvisos(): void
     {
         $twig = self::arquivo('templates/master/_recompensas.html.twig');
@@ -312,7 +312,9 @@ final class PainelRecompensasJsTest extends TestCase
         self::assertStringContainsString('.mrc-avisar-cinza { color: var(--mrc-botao-tx); }', $css);
         self::assertStringContainsString('--mrc-verde: #1e7b45;', $css);
         self::assertStringContainsString('.mrc-extrato-email { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mrc-verde); }', $css);
-        self::assertStringContainsString('bi bi-envelope-check', $js);
+        self::assertStringContainsString("(e.emailEnviado ? 'bi-envelope-check' : 'bi-envelope-slash')", $js);
+        self::assertStringContainsString("(e.emailEnviado ? '' : ' mrc-extrato-email-sem')", $js);
+        self::assertStringContainsString('.mrc-extrato-email-sem { color: var(--mrc-ic); }', $css);
     }
 
     #[TestDox('F7: o JS pede a contagem (GET), mostra o vazio, confirma na janela do painel (não window.confirm) e só então manda o POST; o menu manda o extrato por e-mail')]

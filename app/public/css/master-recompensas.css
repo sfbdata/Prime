@@ -164,6 +164,7 @@
 .mrc-avisar-verde { color: var(--mrc-verde); }
 .mrc-avisar-cinza { color: var(--mrc-botao-tx); }
 .mrc-extrato-email { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mrc-verde); }
+.mrc-extrato-email-sem { color: var(--mrc-ic); }
 .mrc-extrato-linha-zebra { background: var(--mrc-zebra); }
 .mrc-extrato-data { color: var(--mrc-rotulo); }
 .mrc-extrato-tipo { font-weight: bold; color: var(--mrc-azul); }

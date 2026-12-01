@@ -10,6 +10,7 @@ use App\Recompensa\Service\AuditoriaDeAvisosDeRecompensa;
 use App\Recompensa\Service\DestinatariosDoAvisoDoMes;
 use App\Recompensa\Service\EmailsDeRecompensa;
 use App\Recompensa\UseCase\AvisarIndicadoresDoMesUseCase;
+use App\Shared\Email\Descadastro\DescadastroDeEmailInterface;
 use App\Tests\Indicacao\Support\Pessoas;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -32,6 +33,28 @@ final class AvisarIndicadoresDoMesUseCaseTest extends TestCase
         return $destinatarios;
     }
 
+    /** @param list<string> $fora os endereços descadastrados da lista `recompensas` */
+    private function descadastro(array $fora = []): DescadastroDeEmailInterface
+    {
+        $descadastro = $this->createStub(DescadastroDeEmailInterface::class);
+        $descadastro->method('filtrarDescadastrados')->willReturnCallback(static fn (?object $t, array $emails, string $lista): array => $lista === EmailsDeRecompensa::LISTA_DOS_AVISOS ? array_values(array_intersect($emails, $fora)) : []);
+
+        return $descadastro;
+    }
+
+    #[TestDox('quem se descadastrou da lista `recompensas` sai da prévia e do envio: os dois dão o mesmo número')]
+    public function testDescadastradoForaDaPreviaEDoEnvio(): void
+    {
+        $emails = $this->createMock(EmailsDeRecompensa::class);
+        $emails->expects(self::once())->method('aviso')->with(TipoDeAvisoDeRecompensa::Aumentou, 'ana')->willReturn(true);
+        $auditoria = $this->createMock(AuditoriaDeAvisosDeRecompensa::class);
+        $auditoria->expects(self::once())->method('registrar')->with(AuditoriaDeAvisosDeRecompensa::AVISO_EM_MASSA, null, ['tipo' => 'aumentou', 'destinatarios' => 1, 'enfileirados' => 1], null);
+        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([$this->indicador(1, 'ana', 500), $this->indicador(2, 'bia', 0)]), $emails, $auditoria, $this->descadastro(['bia@exemplo.com']));
+
+        self::assertSame(1, $caso->contar(TipoDeAvisoDeRecompensa::Aumentou));
+        self::assertSame(1, $caso->executar(TipoDeAvisoDeRecompensa::Aumentou, null));
+    }
+
     #[TestDox('a prévia só conta, sem mandar nem auditar nada')]
     public function testPrevia(): void
     {
@@ -39,7 +62,7 @@ final class AvisarIndicadoresDoMesUseCaseTest extends TestCase
         $emails->expects(self::never())->method('aviso');
         $auditoria = $this->createMock(AuditoriaDeAvisosDeRecompensa::class);
         $auditoria->expects(self::never())->method('registrar');
-        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([$this->indicador(1, 'ana', 500), $this->indicador(2, 'bia', 0)]), $emails, $auditoria);
+        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([$this->indicador(1, 'ana', 500), $this->indicador(2, 'bia', 0)]), $emails, $auditoria, $this->descadastro());
 
         self::assertSame(2, $caso->contar(TipoDeAvisoDeRecompensa::Aumentou));
     }
@@ -62,7 +85,7 @@ final class AvisarIndicadoresDoMesUseCaseTest extends TestCase
             ['tipo' => 'sem_indicacao', 'destinatarios' => 2, 'enfileirados' => 1],
             $master,
         );
-        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([$this->indicador(1, 'ana', 500), $this->indicador(2, 'bia', 0)]), $emails, $auditoria);
+        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([$this->indicador(1, 'ana', 500), $this->indicador(2, 'bia', 0)]), $emails, $auditoria, $this->descadastro());
 
         self::assertSame(1, $caso->executar(TipoDeAvisoDeRecompensa::SemIndicacao, $master));
         self::assertSame([[TipoDeAvisoDeRecompensa::SemIndicacao, 'ana', 'ana@exemplo.com', 500], [TipoDeAvisoDeRecompensa::SemIndicacao, 'bia', 'bia@exemplo.com', 0]], $enviados);
@@ -73,7 +96,7 @@ final class AvisarIndicadoresDoMesUseCaseTest extends TestCase
     {
         $emails = $this->createMock(EmailsDeRecompensa::class);
         $emails->expects(self::never())->method('aviso');
-        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([]), $emails, $this->createStub(AuditoriaDeAvisosDeRecompensa::class));
+        $caso = new AvisarIndicadoresDoMesUseCase($this->destinatarios([]), $emails, $this->createStub(AuditoriaDeAvisosDeRecompensa::class), $this->descadastro());
 
         self::assertSame(0, $caso->executar(TipoDeAvisoDeRecompensa::Aumentou, Pessoas::master()));
     }

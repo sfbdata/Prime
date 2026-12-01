@@ -391,7 +391,7 @@
       + '<span class="mrc-extrato-tipo' + (estorno ? ' mrc-extrato-tipo-estorno' : '') + '">' + esc(T(pago ? 'master.js.recompensas.tipo.pago' : estorno ? 'master.js.recompensas.tipo.estorno' : 'master.js.recompensas.tipo.credito')) + '</span>'
       + '<b>' + esc(valor) + '</b>'
       + '<span>' + (e.forma ? esc(T('master.js.recompensas.forma.' + e.forma)) : '') + anexo + '</span>'
-      + '<span class=\x22mrc-extrato-email\x22><i class=\x22bi bi-envelope-check\x22 aria-hidden=\x22true\x22></i> ' + esc(T(e.emailEnviado ? 'master.js.recompensas.email_enviado' : 'master.js.recompensas.email_sem')) + '</span></div>';
+      + '<span class="mrc-extrato-email' + (e.emailEnviado ? '' : ' mrc-extrato-email-sem') + '"><i class="bi ' + (e.emailEnviado ? 'bi-envelope-check' : 'bi-envelope-slash') + '" aria-hidden="true"></i> ' + esc(T(e.emailEnviado ? 'master.js.recompensas.email_enviado' : 'master.js.recompensas.email_sem')) + '</span></div>';
   }
 
   function desenharExtrato(lista) {

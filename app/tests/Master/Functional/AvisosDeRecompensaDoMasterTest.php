@@ -13,6 +13,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Indicacao\Entity\Indicacao;
 use App\Master\Controller\RecompensasDoMasterController;
+use App\Shared\Email\Descadastro\DescadastroDeEmailInterface;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -144,6 +145,25 @@ final class AvisosDeRecompensaDoMasterTest extends JusPrimeWebTestCase
         self::assertIsArray($auditoria);
         self::assertNull($auditoria['tenant_id']);
         self::assertSame(['tipo' => 'aumentou', 'destinatarios' => 1, 'enfileirados' => 1], json_decode((string) $auditoria['changes'], true));
+    }
+
+    #[TestDox('quem se descadastrou da lista `recompensas` não entra na prévia nem no envio, e a auditoria mostra o mesmo número')]
+    public function testDescadastradoNaoRecebeAviso(): void
+    {
+        $this->entrarComoMaster();
+        $ana = $this->indicadoraLiberada('ana', criadaHaDias: 60);
+        $bia = $this->indicadoraLiberada('bia', criadaHaDias: 60);
+        static::getContainer()->get(DescadastroDeEmailInterface::class)->descadastrar(null, (string) $bia->getEmail(), 'recompensas', 'teste');
+
+        $this->client->request('GET', '/master/recompensas/avisos/sem_indicacao');
+        self::assertSame(1, $this->json()['quantos']);
+        $this->enviarJson('POST', '/master/recompensas/avisos/sem_indicacao');
+
+        self::assertSame(1, $this->json()['enviados']);
+        self::assertNotNull($this->envioDe($ana));
+        self::assertNull($this->envioDe($bia));
+        $auditoria = $this->conexao->fetchOne("SELECT changes FROM audit_log WHERE action = 'rcp_aviso'");
+        self::assertSame(['tipo' => 'sem_indicacao', 'destinatarios' => 1, 'enfileirados' => 1], json_decode((string) $auditoria, true));
     }
 
     #[TestDox('aviso "sem indicação no mês": quem não teve conta no mês; sem ninguém, zero e nada é mandado')]
