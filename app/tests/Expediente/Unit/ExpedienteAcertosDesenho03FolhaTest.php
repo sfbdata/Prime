@@ -38,7 +38,7 @@ final class ExpedienteAcertosDesenho03FolhaTest extends TestCase
     {
         // Desde a entrega 3 do idioma o texto mora no catálogo: o template tem a chave, o catálogo o texto do desenho.
         $base = self::ler('templates/base.html.twig');
-        self::assertStringContainsString("aria-label=\"{{ 'moldura.cabecalho.menu_lateral_alternar'|trans }}\" data-tip=\"{{ 'moldura.cabecalho.menu_lateral_dica'|trans }}\"", $base);
+        self::assertStringContainsString("aria-label=\"{{ 'moldura.cabecalho.menu_lateral_alternar'|trans }}\" aria-expanded=\"false\" data-tip=\"{{ 'moldura.cabecalho.menu_lateral_dica'|trans }}\"", $base);
         self::assertStringContainsString("aria-label=\"{{ 'moldura.notificacoes.rotulo'|trans }}\" data-tip=\"{{ 'moldura.notificacoes.rotulo'|trans }}\"", $base);
         self::assertStringContainsString("aria-label=\"{{ 'moldura.cabecalho.tela_cheia'|trans }}\" data-tip=\"{{ 'moldura.cabecalho.tela_cheia'|trans }}\"", $base);
         $catalogo = CatalogoPtBr::carregar();

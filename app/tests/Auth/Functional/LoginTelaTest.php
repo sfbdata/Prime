@@ -27,7 +27,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  *    renderizado tem que terminar autenticado;
  * 2. **os textos do desenho**, que o dono pediu exatos;
  * 3. **quem vê o quê**: anônimo não recebe ferramenta nem token de Master, nem link oculto; o Master
- *    logado vê a tela com as ferramentas; outro logado é redirecionado.
+ *    logado vê a mesma tela (as ferramentas foram para o /master, M1.2c); outro logado é redirecionado.
  *
  * O que NENHUM teste aqui vê: posição, cor, tamanho e animação. Isso é smoke na tela, do dono.
  */
@@ -386,8 +386,8 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('#lgSeg .lg-seg__links > a[href="https://www.bluejus.com.br/termos/termos-de-uso.pdf"]'));
     }
 
-    #[TestDox('O Master logado vê a tela com as ferramentas SÓ MASTER, inclusive o link oculto')]
-    public function testMasterLogadoVeFerramentas(): void
+    #[TestDox('O Master logado vê a mesma tela de todos: a edição dos links e de quem recebe o suporte foi para o /master (M1.2c)')]
+    public function testMasterLogadoVeATelaSemFerramentas(): void
     {
         $client = static::createClient();
         $master = $this->entrarComoMaster($client);
@@ -397,18 +397,15 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
 
         $raiz = $crawler->filter('#lgRaiz');
-        self::assertSame('1', $raiz->attr('data-master'));
-        self::assertNotSame('', (string) $raiz->attr('data-token-ajuste'));
-        $links = json_decode((string) $raiz->attr('data-links'), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame(['termos', 'priv', 'linkedin', 'instagram'], array_column($links, 'chave'));
-
-        self::assertCount(4, $crawler->filter('#lgLinks > a'), 'O Master vê todos os links, até o oculto e os vazios.');
-        self::assertSame('Termos · botão direito para editar', $crawler->filter('#lgLinks > a[data-chave="termos"]')->attr('title'));
-        self::assertCount(1, $crawler->filter('#lgLk #lgLkForm > .lg-lk__botoes > .lg-lk__salvar'));
-        self::assertCount(1, $crawler->filter('#lgSup > .lg-sup__topo > #lgDlgTg'));
-        self::assertStringContainsString('QUEM RECEBE AS MENSAGENS DE SUPORTE · SÓ MASTER VÊ', $crawler->filter('#lgDlg')->text());
-        self::assertGreaterThan(0, $crawler->filter(sprintf('#lgDlg .lg-dlg__op[data-user-id="%d"]', $master->getId()))->count());
-        self::assertStringContainsString('recebe as mensagens no Chat I.A.', $crawler->filter('#lgDlgTxt')->text());
+        self::assertNull($raiz->attr('data-master'));
+        self::assertNull($raiz->attr('data-token-ajuste'));
+        self::assertNull($raiz->attr('data-links'));
+        self::assertCount(0, $crawler->filter('#lgLk'));
+        self::assertCount(0, $crawler->filter('#lgDlgTg'));
+        self::assertCount(0, $crawler->filter('#lgDlg'));
+        // O link oculto some também para o Master, como para qualquer visitante.
+        self::assertCount(0, $crawler->filter('#lgLinks > a[data-chave="termos"]'));
+        self::assertSame('Privacidade', $crawler->filter('#lgLinks > a[data-chave="priv"]')->attr('title'));
     }
 
     #[TestDox('Outro usuário logado não vê a tela: é redirecionado como antes')]

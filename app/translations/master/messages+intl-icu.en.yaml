@@ -1455,6 +1455,23 @@ master:
             ultima: 'Last change on {data}'
             erro_carregar: Could not load the settings. Reload the page.
             erro_salvar: Could not save.
+            entrada:
+                links_titulo: 'Sign-in page footer links'
+                links_ajuda: 'The links shown in the footer of the sign-in page. Each button saves right away.'
+                abrir_tela: 'Open the sign-in page'
+                endereco: '{rotulo} address'
+                salvar: 'Save'
+                abrir: 'Open'
+                restaurar: 'Restore'
+                ocultar: 'Hide from footer'
+                mostrar: 'Show in footer'
+                oculto: 'Hidden from footer'
+                vazio: 'No address: not shown in the footer'
+                salvo: 'Saved'
+                endereco_invalido: 'Enter an address starting with https://'
+                erro: 'Could not save.'
+                dest_titulo: 'Who receives support messages'
+                dest_ajuda: 'Who receives the messages from the Talk to support button on the sign-in page.'
             grupo:
                 identidade: Identity
                 contas: New accounts

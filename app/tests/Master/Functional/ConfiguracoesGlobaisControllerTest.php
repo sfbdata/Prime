@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Master\Functional;
 
+use App\Auth\Entity\AjusteEntrada;
 use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Entity\Auth\User;
@@ -238,6 +239,58 @@ final class ConfiguracoesGlobaisControllerTest extends JusPrimeWebTestCase
         self::assertCount(1, $raiz->filter('div.mcg-barra > button.mcg-salvar[data-mcg-salvar][disabled]'));
         self::assertCount(1, $raiz->filter('div.mcg > div.mcg-grade[data-mcg-grade]'));
         self::assertCount(1, $crawler->filter('script[src*="js/master/configuracoes.js"]'));
+    }
+
+    #[TestDox('tela de entrada (M1.2c): links do rodapé e quem recebe o suporte na seção, com o token que as rotas aceitam')]
+    public function testTelaDeEntradaNaSecao(): void
+    {
+        $master = $this->entrarComoMaster();
+        $oculto = new AjusteEntrada(AjusteEntrada::chaveDoLink('termos'));
+        $oculto->definirOculto(true, $master, new \DateTimeImmutable());
+        $this->em->persist($oculto);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/master');
+
+        $entrada = $crawler->filter('div.mp-secao-externa[data-sec-externa="config"] > div.mcg[data-mcg] > div.mcg-grade.mcg-grade-entrada[data-mcg-entrada]');
+        self::assertCount(1, $entrada);
+        $forms = $entrada->filter('div.mcg-grade-entrada > section.mcg-grupo[data-mcg-links] > div.mcg-campos > form.mcg-link');
+        self::assertSame(['termos', 'priv', 'linkedin', 'instagram'], $forms->each(static fn ($f): string => (string) $f->attr('data-mcg-link')));
+        self::assertSame('/login/links/linkedin', $forms->eq(2)->attr('data-url'));
+        $termos = $forms->eq(0);
+        self::assertSame('1', $termos->attr('data-oculto'));
+        self::assertSame('Mostrar no rodapé', trim($termos->filter('form.mcg-link > div.mcg-link-botoes > button[data-lk="ocultar"]')->text()));
+        self::assertCount(1, $termos->filter('form.mcg-link > div.mcg-link-botoes > button.mcg-salvar[type="submit"]'));
+        self::assertCount(1, $termos->filter('form.mcg-link > div.mcg-link-botoes > button[data-lk="restaurar"]'));
+        self::assertCount(1, $termos->filter('form.mcg-link > div.mcg-link-botoes > button[data-lk="abrir"]'));
+        self::assertSame('Oculto no rodapé', trim($termos->filter('[data-lk-estado]')->text()));
+
+        $destinos = $entrada->filter('div.mcg-grade-entrada > section.mcg-grupo[data-mcg-destinatario] > div.mcg-campos > div.mcg-dest-lista > button.mcg-dest');
+        self::assertGreaterThan(0, $destinos->filter(sprintf('[data-user-id="%d"]', $master->getId()))->count());
+        self::assertStringContainsString('Quem recebe as mensagens de suporte', $entrada->text());
+        self::assertCount(1, $crawler->filter('script[src*="js/master/configuracoes-entrada.js"]'));
+
+        // O token do painel é o que as rotas da tela de entrada aceitam (mesmo endpoint, mesma permissão de Master).
+        $this->client->request('POST', '/login/links/linkedin', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: (string) json_encode(['acao' => 'salvar', 'url' => 'https://www.linkedin.com/company/bluejus', '_token' => $entrada->attr('data-token')]));
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->json()['ok']);
+        $this->client->request('POST', '/login/suporte/destinatario', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: (string) json_encode(['userId' => $master->getId(), '_token' => $entrada->attr('data-token')]));
+        self::assertResponseIsSuccessful();
+    }
+
+    #[TestDox('tela de entrada (M1.2c): quem não é Master não grava links nem o destinatário')]
+    public function testTelaDeEntradaSoMaster(): void
+    {
+        $this->entrarComoPrimarioDeEscritorio();
+
+        $this->client->request('POST', '/login/links/linkedin', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: (string) json_encode(['acao' => 'salvar', 'url' => 'https://www.linkedin.com/company/x', '_token' => 'TOKEN_entrada_ajuste']));
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/login/suporte/destinatario', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'],
+            content: (string) json_encode(['userId' => 1, '_token' => 'TOKEN_entrada_ajuste']));
+        self::assertResponseStatusCodeSame(403);
     }
 
     private function gravada(): ?ConfiguracaoGlobal

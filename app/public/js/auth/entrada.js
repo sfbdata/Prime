@@ -19,13 +19,11 @@
     const $ = (id) => document.getElementById(id);
     const REGEX_EMAIL = /^\S+@\S+\.\S+$/;
     const ERRO_GENERICO = window.BJ_T.t('entrada.js.erro_generico');
-    const ehMaster = raiz.dataset.master === '1';
     const tokens = {
         senha: raiz.dataset.tokenSenha || '',
         cadastro: raiz.dataset.tokenCadastro || '',
         reenvio: raiz.dataset.tokenReenvio || '',
         suporte: raiz.dataset.tokenSuporte || '',
-        ajuste: raiz.dataset.tokenAjuste || '',
     };
 
     const mostrar = (el, sim) => { if (el) { el.hidden = !sim; } };
@@ -492,107 +490,6 @@
     /* Reenviar: refaz o envio do passo 1 e continua no passo 2. */
     $('lgRsReenviar').addEventListener('click', (e) => { e.preventDefault(); comBotaoOcupado(mdAcao, enviarCodigo); });
 
-    /* --------------------------------------------------- rodapé (links) ---- */
-    const linksCaixa = $('lgLinks');
-    const hrefSeguro = (u) => (/^https?:\/\//i.test(u || '') ? u : '#');
-    const desenharLinks = (links) => {
-        linksCaixa.textContent = '';
-        links.forEach((l, i) => {
-            if (i > 0 && !(l.icone && links[i - 1].icone)) {
-                const sep = document.createElement('span');
-                sep.textContent = '·';
-                linksCaixa.appendChild(sep);
-            }
-            const a = document.createElement('a');
-            a.href = hrefSeguro(l.url);
-            a.target = '_blank';
-            a.rel = 'noopener';
-            a.dataset.chave = l.chave;
-            a.className = l.icone ? 'lg-link--icone' : 'lg-link--texto';
-            a.title = ehMaster ? window.BJ_T.t('entrada.js.link_do_master', { rotulo: l.rotulo }) : l.rotulo;
-            if (l.icone) {
-                const ic = document.createElement('i');
-                ic.className = 'bi ' + l.icone;
-                ic.setAttribute('aria-hidden', 'true');
-                a.appendChild(ic);
-                a.setAttribute('aria-label', l.rotulo);
-            } else {
-                a.textContent = l.rotulo;
-            }
-            linksCaixa.appendChild(a);
-        });
-    };
-
-    /* ----------------------------------------- editar link (SÓ MASTER) ----- */
-    if (ehMaster) {
-        let links = [];
-        try { links = JSON.parse(raiz.dataset.links || '[]'); } catch (e) { links = []; }
-        const lk = $('lgLk');
-        const lkCaixa = $('lgLkCaixa');
-        const lkVal = $('lgLkVal');
-        const lkErro = $('lgLkErro');
-        const lkOcultar = $('lgLkOcultar');
-        let atual = null;
-
-        const lkErroTexto = (t) => { lkErro.textContent = t; mostrar(lkErro, t !== ''); };
-        const lkFechar = (e) => { if (e && e.preventDefault) { e.preventDefault(); } atual = null; mostrar(lk, false); };
-        const lkAbrir = (link, x, y) => {
-            atual = link;
-            $('lgLkTit').textContent = window.BJ_T.t('entrada.js.editar_link', { rotulo: link.rotulo });
-            $('lgLkIc').className = 'bi ' + (link.icone || 'bi-link-45deg');
-            lkVal.value = link.url || '';
-            lkErroTexto('');
-            lkOcultar.textContent = link.oculto ? window.BJ_T.t('entrada.js.mostrar_no_rodape') : window.BJ_T.t('entrada.js.ocultar_do_rodape');
-            lkOcultar.classList.toggle('lg-mostrar', link.oculto);
-            lkCaixa.style.left = Math.max(8, Math.min(x, window.innerWidth - 330)) + 'px';
-            lkCaixa.style.top = Math.max(8, y - 150) + 'px';
-            mostrar(lk, true);
-            lkVal.focus();
-        };
-
-        linksCaixa.addEventListener('contextmenu', (e) => {
-            const a = e.target.closest('a[data-chave]');
-            const link = a ? links.find((l) => l.chave === a.dataset.chave) : null;
-            if (!link) {
-                return;
-            }
-            e.preventDefault();
-            lkAbrir(link, e.clientX, e.clientY);
-        });
-        lk.querySelector('[data-lk-fechar]').addEventListener('click', lkFechar);
-        lk.querySelector('[data-lk-fechar]').addEventListener('contextmenu', lkFechar);
-        lkVal.addEventListener('input', () => lkErroTexto(''));
-
-        const gravar = async (corpo) => {
-            const r = await postar('/login/links/' + encodeURIComponent(atual.chave), Object.assign(corpo, { _token: tokens.ajuste }));
-            if (r.status !== 200 || !Array.isArray(r.dados.links)) {
-                lkErroTexto(mensagemDeErro(r));
-
-                return;
-            }
-            links = r.dados.links;
-            desenharLinks(links);
-            lkFechar();
-        };
-
-        $('lgLkForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const v = lkVal.value.trim();
-            if (!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(v)) {
-                lkErroTexto(window.BJ_T.t('entrada.js.endereco_invalido'));
-
-                return;
-            }
-            gravar({ acao: 'salvar', url: v });
-        });
-        lk.querySelector('[data-lk="abrir"]').addEventListener('click', () => {
-            const v = lkVal.value.trim();
-            if (/^https?:\/\//i.test(v)) { window.open(v, '_blank', 'noopener'); }
-        });
-        lk.querySelector('[data-lk="restaurar"]').addEventListener('click', () => gravar({ acao: 'restaurar' }));
-        lkOcultar.addEventListener('click', () => gravar({ acao: atual.oculto ? 'mostrar' : 'ocultar' }));
-    }
-
     /* ------------------------------------------------------------ suporte ---- */
     const sup = $('lgSup');
     const supBtn = $('lgSupBtn');
@@ -662,37 +559,11 @@
         });
     });
 
-    /* Quem recebe as mensagens (SÓ MASTER). */
-    if (ehMaster && $('lgDlgTg')) {
-        const dlg = $('lgDlg');
-        $('lgDlgTg').addEventListener('click', () => {
-            mostrar(dlg, dlg.hidden);
-            $('lgDlgTg').setAttribute('aria-expanded', String(!dlg.hidden));
-        });
-        dlg.querySelectorAll('[data-user-id]').forEach((op) => op.addEventListener('click', async () => {
-            const r = await postar('/login/suporte/destinatario', { userId: Number(op.dataset.userId), _token: tokens.ajuste });
-            if (r.status !== 200) {
-                $('lgDlgTxt').textContent = mensagemDeErro(r);
-
-                return;
-            }
-            dlg.querySelectorAll('[data-user-id]').forEach((o) => {
-                const on = o === op;
-                o.classList.toggle('lg-on', on);
-                o.setAttribute('aria-pressed', String(on));
-                o.querySelector('i').className = 'bi ' + (on ? 'bi-check-circle-fill' : 'bi-circle');
-            });
-            if (typeof r.dados.texto === 'string') { $('lgDlgTxt').textContent = r.dados.texto; }
-        }));
-    }
-
     /* ----------------------------------------------------- tecla Esc ------- */
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') {
             return;
         }
-        const lk = $('lgLk');
-        if (lk && !lk.hidden) { mostrar(lk, false); return; }
         if (!md.hidden) { mdFechar(); return; }
         if (!seg.hidden) { segFechar(); return; }
         if (!sup.hidden) { supFechar(); }
