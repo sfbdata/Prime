@@ -219,6 +219,9 @@ ponto_servidor:
             aceite:
                 titulo: "Monthly timesheet acceptance"
                 ajuda: "The employee confirms or records an objection on the closed timesheet."
+            assinatura-selfie:
+                titulo: "Timesheet signature with selfie and location"
+                ajuda: "To sign the timesheet, the employee takes a selfie and records the location. It is the office default; in Employees you can turn it on or off per person."
         banco:
             compensado: "Compensated"
             compensacao: "Compensation"

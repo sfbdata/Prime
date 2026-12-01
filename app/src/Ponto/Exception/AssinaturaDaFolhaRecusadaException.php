@@ -7,7 +7,7 @@ namespace App\Ponto\Exception;
 /**
  * O aceite mensal da folha não pôde ser gravado (spec ponto-desenho-0811, E16, P33; decisões 1, 16 e 19). O `motivo`
  * decide a resposta; a mensagem é escrita para quem está na tela. "Descreva a ressalva." é a do desenho (L809); as
- * outras são novas, sem travessão.
+ * outras são novas, sem travessão. As da selfie e da localização são da M16.1 (spec ponto-folha-code128-e-selfie, §4).
  */
 final class AssinaturaDaFolhaRecusadaException extends \DomainException
 {
@@ -26,11 +26,33 @@ final class AssinaturaDaFolhaRecusadaException extends \DomainException
     /** Ressalva sem texto ou com mais de 1.000 caracteres. */
     public const RESSALVA_INVALIDA = 'ressalva_invalida';
 
+    /** A regra pede selfie e localização (M16.1) e faltou uma das duas, ou as duas. */
+    public const SEM_SELFIE_E_LOCALIZACAO = 'sem_selfie_e_localizacao';
+
+    /** A foto enviada não é um JPEG ou PNG legível, ou o tamanho dela não serve ({@see \App\AssinaturaEletronica\Service\RegravacaoDaSelfie}). */
+    public const SELFIE_INVALIDA = 'selfie_invalida';
+
+    /** A localização enviada não tem latitude, longitude e precisão válidas, ou o horário da leitura. */
+    public const LOCALIZACAO_INVALIDA = 'localizacao_invalida';
+
+    /** O horário da leitura da posição está no futuro (mais de 2 min) ou mais de 30 min antes do recebimento. */
+    public const LOCALIZACAO_DESATUALIZADA = 'localizacao_desatualizada';
+
+    /** A regra pede selfie e o cofre da selfie está sem chave no servidor: nunca grava aceite sem a selfie exigida. */
+    public const SELFIE_SEM_CHAVE = 'selfie_sem_chave';
+
     private const MENSAGENS = [
-        self::FUNCAO_DESLIGADA => 'O aceite da folha não está disponível neste escritório.',
-        self::MES_ABERTO       => 'Só dá para assinar a folha de um mês já fechado.',
-        self::FORA_DA_FOLHA    => 'Este mês não está na sua folha de ponto.',
-        self::JA_ASSINADA      => 'Esta folha já foi assinada.',
+        self::FUNCAO_DESLIGADA          => 'O aceite da folha não está disponível neste escritório.',
+        self::MES_ABERTO                => 'Só dá para assinar a folha de um mês já fechado.',
+        self::FORA_DA_FOLHA             => 'Este mês não está na sua folha de ponto.',
+        self::JA_ASSINADA               => 'Esta folha já foi assinada.',
+        // Desenho de 01/12 (`ponto-assinatura-01-12-26`), L840.
+        self::SEM_SELFIE_E_LOCALIZACAO  => 'Para assinar, tire a selfie e registre a localização.',
+        self::SELFIE_INVALIDA           => 'A selfie não pôde ser usada. Tire a foto de novo.',
+        self::LOCALIZACAO_INVALIDA      => 'A localização recebida não é válida. Registre a localização de novo.',
+        self::LOCALIZACAO_DESATUALIZADA => 'A localização registrada está desatualizada. Registre a localização de novo.',
+        // O mesmo texto da Assinatura de documentos (`assinatura_eletronica.erro.reforcada_sem_chave`).
+        self::SELFIE_SEM_CHAVE          => 'Assinatura reforçada sem chave configurada. Fale com o suporte.',
     ];
 
     private function __construct(public readonly string $motivo, string $mensagem, ?\Throwable $anterior = null)
@@ -39,9 +61,9 @@ final class AssinaturaDaFolhaRecusadaException extends \DomainException
     }
 
     /** Uma das recusas de {@see self::MENSAGENS}, pelo motivo. */
-    public static function por(string $motivo): self
+    public static function por(string $motivo, ?\Throwable $anterior = null): self
     {
-        return new self($motivo, self::MENSAGENS[$motivo] ?? throw new \LogicException(sprintf('Motivo de recusa desconhecido: %s.', $motivo)));
+        return new self($motivo, self::MENSAGENS[$motivo] ?? throw new \LogicException(sprintf('Motivo de recusa desconhecido: %s.', $motivo)), $anterior);
     }
 
     public static function jaAssinada(?\Throwable $anterior = null): self

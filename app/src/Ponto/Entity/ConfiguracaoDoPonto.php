@@ -7,6 +7,7 @@ namespace App\Ponto\Entity;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
+use App\Ponto\Service\FuncoesDoPonto;
 use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use Doctrine\ORM\Mapping as ORM;
@@ -17,7 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
  * prazo do banco, P73; trabalho externo, P74). Nenhuma tela da E7 edita os ajustes: só o mapa de chaves.
  *
  * Uma linha por escritório, criada só no primeiro salvamento. Sem linha valem os padrões das constantes abaixo, e
- * toda chave vale ligada (P96: chave sem registro nasce ligada). A unicidade é uma constraint NOMEADA em `tenant_id`
+ * toda chave vale ligada (P96: chave sem registro nasce ligada), menos as de {@see self::NASCEM_DESLIGADAS} (M16.1). A unicidade é uma constraint NOMEADA em `tenant_id`
  * (molde de ConfiguracaoDeInteligencia), e não `OneToOne`, cujo índice nasceria com nome de hash.
  *
  * O valor efetivo de uma função é o Global (Master, `recurso_estado`) E o Escritório (este mapa): quem junta as duas
@@ -37,6 +38,11 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
     public const BANCO_PRAZO_MESES_PADRAO = 6;
     /** P74: "Permitir trabalho externo, com motivo e análise" nasce ligado no desenho. */
     public const PERMITE_TRABALHO_EXTERNO_PADRAO = true;
+    /**
+     * As chaves que, sem registro no escritório, valem DESLIGADAS (exceção ao P96): a assinatura da folha com selfie e
+     * localização nasce desligada no desenho de 01/12 (L445; spec ponto-folha-code128-e-selfie, M16.1, §3).
+     */
+    public const NASCEM_DESLIGADAS = [FuncoesDoPonto::ASSINATURA_COM_SELFIE];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -78,10 +84,16 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
         $this->atualizadoEm = new \DateTimeImmutable();
     }
 
-    /** A função está ligada NESTE escritório? Chave sem registro vale ligada (P96). */
+    /** A função está ligada NESTE escritório? Chave sem registro vale o padrão dela ({@see padraoDa()}). */
     public function estaLigada(string $chave): bool
     {
-        return $this->chaves[$chave] ?? true;
+        return $this->chaves[$chave] ?? self::padraoDa($chave);
+    }
+
+    /** O valor da chave sem registro: ligada (P96), menos as de {@see NASCEM_DESLIGADAS}. */
+    public static function padraoDa(string $chave): bool
+    {
+        return !\in_array($chave, self::NASCEM_DESLIGADAS, true);
     }
 
     /** Liga ou desliga a função no escritório e carimba quem e quando. */

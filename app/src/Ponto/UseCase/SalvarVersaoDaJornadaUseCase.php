@@ -24,7 +24,8 @@ use App\Ponto\Service\TrilhaDoPonto;
  * ("Editar"), muda aquela, e a data pode mudar desde que não caia no dia de outra versão.
  *
  * Quem chama já validou os blocos e o choque entre escritórios. O "Habilitar alertas de ponto" não mede o passado:
- * vale para todas as versões da pessoa.
+ * vale para todas as versões da pessoa. A assinatura da folha com selfie (M16.1) é da versão: muda só na versão gravada
+ * e só quando a tela manda o campo; sem ele, a versão nova leva o valor da anterior (o `novaVersao()` copia).
  */
 final class SalvarVersaoDaJornadaUseCase
 {
@@ -61,6 +62,20 @@ final class SalvarVersaoDaJornadaUseCase
             $versoes[] = $alvo;
         }
 
+        $this->aplicar($alvo, $versoes, $input);
+        $this->gravarComOEvento($pessoa, $escritorio, $input);
+
+        return $alvo;
+    }
+
+    /**
+     * A data, a carga e os blocos na versão gravada; o alerta em todas as versões; a assinatura com selfie (M16.1) só
+     * na versão gravada e só quando a tela mandou o campo.
+     *
+     * @param list<JornadaColaborador> $versoes
+     */
+    private function aplicar(JornadaColaborador $alvo, array $versoes, VersaoDaJornadaInput $input): void
+    {
         $alvo->setValeAPartirDe($input->valeAPartirDe);
         $alvo->setCargaHorariaSemanal($input->cargaHorariaSemanal);
         foreach ($alvo->getBlocos()->toArray() as $blocoAntigo) {
@@ -72,10 +87,9 @@ final class SalvarVersaoDaJornadaUseCase
         foreach ($versoes as $versao) {
             $versao->setAlertaHabilitado($input->alertaHabilitado);
         }
-
-        $this->gravarComOEvento($pessoa, $escritorio, $input);
-
-        return $alvo;
+        if ($input->informouAssinaturaComSelfie) {
+            $alvo->setAssinaturaComSelfie($input->assinaturaComSelfie);
+        }
     }
 
     /** Trilha do Ponto (E9): a troca de escala comita junto com o evento "Escala alterada" (com o rótulo, se veio da Equipe). */

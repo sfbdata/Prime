@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Ponto\Unit;
 
+use App\Ponto\DTO\CarimboDoAceiteNaFolha;
 use App\Ponto\DTO\ConteudoDaFolha;
 use App\Ponto\DTO\ValidacaoDaFolha;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
@@ -142,6 +143,35 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertSame(['#a3232b'], array_column($this->comecandoCom($ressalva, 'Aceite com ressalva em 03/11/2026, 09:10:11'), 'cor'));
         self::assertSame(['Ressalva: ' . ConteudoDaFolhaDeExemplo::RESSALVA], array_column($this->comecandoCom($ressalva, 'Ressalva: '), 'texto'));
         self::assertSame([], $this->comecandoCom($semAceite, 'Aceite '));
+    }
+
+    #[TestDox('M16.1: o carimbo com selfie em negrito 8,6 com " · selfie e local", a miniatura entre as linhas de assinatura e o rótulo "SELFIE"; o texto termina antes da miniatura')]
+    public function testCarimboComSelfie(): void
+    {
+        $pagina = $this->gerador()->desenhar($this->comCarimbo(self::selfieDeTeste(320, 240)), self::QR, self::PAGINA, 0.5);
+
+        $carimbo = $this->comecandoCom($pagina, 'Aceite eletrônico em 03/11/2026, 09:10:11 · selfie e local -23.55052, -46.63331');
+        self::assertCount(1, $carimbo);
+        self::assertSame(['negrito', 8.6, '#1e7b45'], [$carimbo[0]['fonte'], $carimbo[0]['tamanho'], $carimbo[0]['cor']]);
+        self::assertContains('selfie', $pagina->pecas());
+        $rotulo = array_values(array_filter($pagina->textos(), static fn (array $t): bool => $t['texto'] === 'SELFIE'));
+        self::assertCount(1, $rotulo);
+        self::assertSame(['negrito', 5.6, '#34505f'], [$rotulo[0]['fonte'], $rotulo[0]['tamanho'], $rotulo[0]['cor']]);
+        // 4:3 em 44 de largura: 33 de altura, base em y + 79, rótulo em topo - 4.
+        self::assertEqualsWithDelta($this->yDe($pagina, 'SELFIE') + 4 + 33, $carimbo[0]['y'] - 51 + 79, .01);
+        self::assertLessThan(444 - 1.5, $carimbo[0]['x'] + $pagina->largura($carimbo[0]['texto'], 'negrito', 8.6), 'o carimbo termina antes da miniatura');
+    }
+
+    #[TestDox('M16.1: selfie que não abriu (ou bytes que o GD não lê): o carimbo com a localização em 8,6, sem a miniatura')]
+    public function testCarimboComSelfieSemMiniatura(): void
+    {
+        foreach ([null, 'não é imagem'] as $bytes) {
+            $pagina = $this->gerador()->desenhar($this->comCarimbo($bytes), self::QR, self::PAGINA, 0.5);
+
+            self::assertCount(1, $this->comecandoCom($pagina, 'Aceite eletrônico em 03/11/2026, 09:10:11 · selfie e local '));
+            self::assertNotContains('selfie', $pagina->pecas());
+            self::assertSame([], array_values(array_filter($pagina->textos(), static fn (array $t): bool => $t['texto'] === 'SELFIE')));
+        }
     }
 
     #[TestDox('Nome e razão social que não cabem: cortados com "..." dentro da largura do desenho')]
@@ -319,6 +349,24 @@ final class ImagemDaFolhaTest extends TestCase
         $cor = imagecolorat($imagem, $x, $y);
 
         return .299 * (($cor >> 16) & 0xFF) + .587 * (($cor >> 8) & 0xFF) + .114 * ($cor & 0xFF);
+    }
+
+    private function comCarimbo(?string $selfie): ConteudoDaFolha
+    {
+        $carimbo = new CarimboDoAceiteNaFolha(SituacaoDoAceiteDaFolha::Concordo, new \DateTimeImmutable('2026-11-03 09:10:11'), null, '-23.55052, -46.63331', $selfie);
+
+        return ConteudoDaFolhaDeExemplo::outubro(comValidacao: false)->comCarimbo($carimbo)
+            ->comValidacao(new ValidacaoDaFolha(ConteudoDaFolhaDeExemplo::CODIGO, ConteudoDaFolhaDeExemplo::HMAC, new \DateTimeImmutable('2026-11-09 10:15:30')));
+    }
+
+    private static function selfieDeTeste(int $largura, int $altura): string
+    {
+        $imagem = imagecreatetruecolor($largura, $altura);
+        imagefilledrectangle($imagem, 0, 0, $largura - 1, $altura - 1, (int) imagecolorallocate($imagem, 200, 160, 120));
+        ob_start();
+        imagejpeg($imagem, null, 72);
+
+        return (string) ob_get_clean();
     }
 
     private function gerador(): ImagemDaFolha

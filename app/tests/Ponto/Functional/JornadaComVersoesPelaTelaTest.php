@@ -122,6 +122,36 @@ final class JornadaComVersoesPelaTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $agendada['blocos']);
     }
 
+    #[TestDox('M16.1: o POST grava a assinatura com selfie da versão (sim, não ou nulo); sem o campo, a versão nova copia a anterior; o GET devolve a da versão e o padrão do escritório')]
+    public function testAssinaturaComSelfiePeloJson(): void
+    {
+        $this->salvar(self::QUARENTA, '2026-04-01', selfie: ['assinaturaComSelfie' => true]);
+        self::assertResponseIsSuccessful();
+        $this->salvar(self::QUARENTA_E_QUATRO, '2026-05-01');
+        self::assertResponseIsSuccessful();
+        self::assertSame([true, true], array_map(static fn (JornadaColaborador $v): ?bool => $v->getAssinaturaComSelfie(), $this->historico()->versoes()), 'a de 01/05 copiou a de 01/04');
+
+        $this->salvar(self::QUARENTA_E_QUATRO, '2026-05-01', selfie: ['assinaturaComSelfie' => null]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([true, null], array_map(static fn (JornadaColaborador $v): ?bool => $v->getAssinaturaComSelfie(), $this->historico()->versoes()));
+
+        $resposta = $this->chamarJson($this->client, 'GET', $this->url());
+        self::assertNull($resposta['assinaturaComSelfie'], 'a versão de hoje segue o escritório');
+        self::assertSame(['ligada' => false, 'liberada' => true], $resposta['assinaturaComSelfieDoEscritorio'], 'a chave do escritório nasce desligada');
+    }
+
+    #[TestDox('M16.1: assinatura com selfie fora do formato (texto, número) é 400 e nada muda')]
+    public function testAssinaturaComSelfieInvalida(): void
+    {
+        foreach (['sim', 1] as $valor) {
+            $resposta = $this->salvar(self::QUARENTA, '2026-04-01', selfie: ['assinaturaComSelfie' => $valor]);
+            self::assertResponseStatusCodeSame(400);
+            self::assertArrayHasKey('erro', $resposta);
+        }
+        $this->em()->clear();
+        self::assertNull($this->jornadas()->historicoDe($this->em()->getReference(User::class, $this->pessoa->getId()), $this->em()->getReference(Tenant::class, $this->escritorio->getId())));
+    }
+
     #[TestDox('A primeira jornada criada pela tela vale só da data dela em diante')]
     public function testPrimeiraJornadaNaoMudaOPassado(): void
     {
@@ -410,12 +440,13 @@ final class JornadaComVersoesPelaTelaTest extends JusPrimeWebTestCase
 
     /**
      * @param list<array{0: list<int>, 1: string, 2: ?string, 3: ?string, 4: string}> $blocos
+     * @param array<string, mixed>                                                     $selfie o campo da assinatura com selfie (M16.1), se mandado
      *
      * @return array<mixed>
      */
-    private function salvar(array $blocos, string $valeAPartirDe, ?int $versaoId = null): array
+    private function salvar(array $blocos, string $valeAPartirDe, ?int $versaoId = null, array $selfie = []): array
     {
-        $corpo = $this->corpoDaJornada($blocos) + ['valeAPartirDe' => $valeAPartirDe];
+        $corpo = $this->corpoDaJornada($blocos) + ['valeAPartirDe' => $valeAPartirDe] + $selfie;
         if ($versaoId !== null) {
             $corpo['versaoId'] = $versaoId;
         }

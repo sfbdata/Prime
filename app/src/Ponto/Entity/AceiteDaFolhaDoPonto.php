@@ -6,6 +6,7 @@ namespace App\Ponto\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Ponto\DTO\LocalizacaoDoAceite;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Ponto\Repository\AceiteDaFolhaDoPontoRepository;
 use App\Shared\Contract\TenantAware;
@@ -62,6 +63,27 @@ class AceiteDaFolhaDoPonto implements TenantAware
 
     #[ORM\Column(type: 'smallint')]
     private int $mes;
+
+    /**
+     * Assinatura com selfie e localização (spec ponto-folha-code128-e-selfie, M16.1, §4): a chave do arquivo cifrado da
+     * selfie ({@see \App\AssinaturaEletronica\Service\CofreDaSelfie}, contexto de {@see \App\Ponto\DTO\DadosDoAceiteDaFolha::contextoDaSelfie()})
+     * e a localização com o horário da leitura, nos tipos do signatário da Assinatura de documentos. Nulas no aceite
+     * sem selfie. O sha256 da selfie fica só no texto selado.
+     */
+    #[ORM\Column(name: 'selfie_chave', length: 255, nullable: true)]
+    private ?string $selfieChave = null;
+
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 8, nullable: true)]
+    private ?string $latitude = null;
+
+    #[ORM\Column(type: 'decimal', precision: 11, scale: 8, nullable: true)]
+    private ?string $longitude = null;
+
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
+    private ?string $precisao = null;
+
+    #[ORM\Column(name: 'localizacao_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $localizacaoEm = null;
 
     /**
      * @throws \DomainException          ressalva sem texto, ressalva longa demais ou texto de ressalva em quem concorda
@@ -131,6 +153,54 @@ class AceiteDaFolhaDoPonto implements TenantAware
         if ($valor !== null && mb_strlen($valor) > $limite) {
             throw new \InvalidArgumentException(sprintf('%s do aceite passa de %d caracteres.', $campo, $limite));
         }
+    }
+
+    /**
+     * A selfie e a localização do aceite assinado com elas, gravadas uma vez só, antes do flush, com os mesmos valores
+     * que o texto selado guarda.
+     *
+     * @throws \LogicException o aceite já tem selfie
+     */
+    public function registrarSelfieELocalizacao(string $selfieChave, LocalizacaoDoAceite $localizacao): void
+    {
+        if ($this->selfieChave !== null) {
+            throw new \LogicException('O aceite já tem selfie.');
+        }
+        $this->selfieChave = $selfieChave;
+        $this->latitude = $localizacao->latitude;
+        $this->longitude = $localizacao->longitude;
+        $this->precisao = $localizacao->precisao;
+        $this->localizacaoEm = $localizacao->lidaEm;
+    }
+
+    public function temSelfie(): bool
+    {
+        return $this->selfieChave !== null;
+    }
+
+    public function getSelfieChave(): ?string
+    {
+        return $this->selfieChave;
+    }
+
+    public function getLatitude(): ?string
+    {
+        return $this->latitude;
+    }
+
+    public function getLongitude(): ?string
+    {
+        return $this->longitude;
+    }
+
+    public function getPrecisao(): ?string
+    {
+        return $this->precisao;
+    }
+
+    public function getLocalizacaoEm(): ?\DateTimeImmutable
+    {
+        return $this->localizacaoEm;
     }
 
     public function getId(): ?int

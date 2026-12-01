@@ -19,12 +19,20 @@ use App\Ponto\Service\CodigoDaFolha;
  * A folha emitida e o aceite são selados com a mesma chave (finalidade `ponto-folha`); o marcador `tipo` é o que separa
  * um do outro, e o leitor de cada um recusa o texto do outro. O leitor só aceita o formato e o tipo que conhece, com as
  * chaves e os tipos certos e a ressalva coerente com a situação; o resto é recusado.
+ *
+ * Formato 2 (spec ponto-folha-code128-e-selfie, M16.1, §4): as mesmas chaves e, no fim, `selfie_sha256`, `latitude`,
+ * `longitude`, `precisao` e `localizacao_em`, nulas quando a assinatura não pediu selfie. O aceite antigo (formato 1)
+ * continua valendo: o leitor aceita os dois e guarda o formato lido, para a forma canônica sair igual ao texto selado.
  */
 final readonly class DadosDoAceiteDaFolha
 {
-    public const FORMATO = 1;
+    /** O formato dos aceites novos. O 1 (sem a selfie e a localização) é o dos aceites de antes da M16.1 e continua lido. */
+    public const FORMATO = 2;
+    public const FORMATO_SEM_SELFIE = 1;
     public const TIPO = 'aceite-folha';
     private const CHAVES = ['formato', 'tipo', 'escritorio_id', 'pessoa_id', 'ano', 'mes', 'numero', 'codigo_folha_vista', 'situacao', 'ressalva', 'aceito_em', 'ip', 'navegador'];
+    /** As chaves que o formato 2 acrescenta no fim (spec ponto-folha-code128-e-selfie, M16.1, §4): nulas sem selfie. */
+    private const CHAVES_DA_SELFIE = ['selfie_sha256', 'latitude', 'longitude', 'precisao', 'localizacao_em'];
 
     public function __construct(
         public int $escritorioId,
@@ -38,45 +46,91 @@ final readonly class DadosDoAceiteDaFolha
         public \DateTimeImmutable $aceitoEm,
         public ?string $ip,
         public ?string $navegador,
+        public ?string $selfieSha256 = null,
+        public ?LocalizacaoDoAceite $localizacao = null,
+        public int $formato = self::FORMATO,
     ) {
+        if (($selfieSha256 === null) !== ($localizacao === null)) {
+            throw new \LogicException('A selfie e a localização do aceite vão juntas no selo.');
+        }
+        if ($formato === self::FORMATO_SEM_SELFIE && $selfieSha256 !== null) {
+            throw new \LogicException('O formato 1 do aceite não tem selfie.');
+        }
     }
 
     /**
      * Os dados de um aceite novo sobre a folha emitida vista, montados antes da entidade (o selo vem antes da linha).
      * Escritório, pessoa e competência saem da folha vista, como na entidade. Os valores entram como chegam: quem grava
-     * corta o navegador e apara a ressalva antes de montar.
+     * corta o navegador e apara a ressalva antes de montar. Com selfie, o sha256 do JPEG regravado e a localização.
      *
      * @throws \LogicException folha vista de escritório ou pessoa ainda sem id
      */
-    public static function daAssinatura(FolhaEmitidaDoPonto $folhaVista, int $numero, SituacaoDoAceiteDaFolha $situacao, ?string $ressalva, \DateTimeImmutable $aceitoEm, ?string $ip, ?string $navegador): self
+    public static function daAssinatura(FolhaEmitidaDoPonto $folhaVista, int $numero, SituacaoDoAceiteDaFolha $situacao, ?string $ressalva, \DateTimeImmutable $aceitoEm, ?string $ip, ?string $navegador, ?string $selfieSha256 = null, ?LocalizacaoDoAceite $localizacao = null): self
     {
         $escritorioId = $folhaVista->getTenant()?->getId() ?? throw new \LogicException('O aceite sai de uma folha de escritório já gravado.');
         $pessoaId = $folhaVista->getUser()->getId() ?? throw new \LogicException('O aceite sai de uma folha de pessoa já gravada.');
 
-        return new self($escritorioId, $pessoaId, $folhaVista->getAno(), $folhaVista->getMes(), $numero, $folhaVista->getCodigo(), $situacao, $ressalva, $aceitoEm, $ip, $navegador);
+        return new self($escritorioId, $pessoaId, $folhaVista->getAno(), $folhaVista->getMes(), $numero, $folhaVista->getCodigo(), $situacao, $ressalva, $aceitoEm, $ip, $navegador, $selfieSha256, $localizacao);
+    }
+
+    /**
+     * Os dados associados da cifra da selfie do aceite ({@see \App\AssinaturaEletronica\Service\CofreDaSelfie::cifrarComContexto()}):
+     * escritório, pessoa, competência e número do aceite. O marcador `ponto-aceite` separa do contexto do signatário
+     * da Assinatura de documentos: o arquivo de um nunca abre como o do outro.
+     */
+    public static function contextoDaSelfie(int $escritorioId, int $pessoaId, int $ano, int $mes, int $numero): string
+    {
+        return sprintf('|ponto-aceite|escritorio:%d|pessoa:%d|competencia:%04d-%02d|aceite:%d', $escritorioId, $pessoaId, $ano, $mes, $numero);
+    }
+
+    /** O contexto da selfie de um aceite já montado: o mesmo na gravação e na leitura, porque sai da entidade. */
+    public static function contextoDaSelfieDo(AceiteDaFolhaDoPonto $aceite): string
+    {
+        $escritorioId = $aceite->getTenant()?->getId() ?? throw new \LogicException('A selfie do aceite é de um escritório já gravado.');
+        $pessoaId = $aceite->getUser()->getId() ?? throw new \LogicException('A selfie do aceite é de uma pessoa já gravada.');
+
+        return self::contextoDaSelfie($escritorioId, $pessoaId, $aceite->getAno(), $aceite->getMes(), $aceite->getNumero());
     }
 
     public function canonico(): string
     {
-        return json_encode(array_combine(self::CHAVES, [
-            self::FORMATO, self::TIPO, $this->escritorioId, $this->pessoaId, $this->ano, $this->mes, $this->numero,
+        $valores = [
+            $this->formato, self::TIPO, $this->escritorioId, $this->pessoaId, $this->ano, $this->mes, $this->numero,
             $this->codigoDaFolhaVista, $this->situacao->value, $this->ressalva, $this->aceitoEm->format(\DATE_ATOM),
             $this->ip, $this->navegador,
-        ]), \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
+        ];
+        if ($this->formato === self::FORMATO_SEM_SELFIE) {
+            return self::json(array_combine(self::CHAVES, $valores));
+        }
+        $local = $this->localizacao;
+
+        return self::json(array_combine(array_merge(self::CHAVES, self::CHAVES_DA_SELFIE), array_merge($valores, [
+            $this->selfieSha256, $local?->latitude, $local?->longitude, $local?->precisao, $local?->lidaEm->format(\DATE_ATOM),
+        ])));
+    }
+
+    /** @param array<string, mixed> $mapa */
+    private static function json(array $mapa): string
+    {
+        return json_encode($mapa, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
     }
 
     /**
-     * @throws \UnexpectedValueException quando o texto não é a forma canônica deste formato e deste tipo (outro número,
-     *                                   outro tipo, outras chaves, tipos trocados, ressalva incoerente com a situação)
+     * @throws \UnexpectedValueException quando o texto não é a forma canônica de um formato conhecido (1 ou 2) deste
+     *                                   tipo (outro número, outro tipo, outras chaves, tipos trocados, ressalva
+     *                                   incoerente com a situação, selfie sem localização ou o contrário)
      */
     public static function deCanonico(string $canonico): self
     {
         $dados = json_decode($canonico, true);
-        if (!is_array($dados) || array_keys($dados) !== self::CHAVES || $dados['formato'] !== self::FORMATO || $dados['tipo'] !== self::TIPO) {
+        $formato = \is_array($dados) ? ($dados['formato'] ?? null) : null;
+        $chaves = $formato === self::FORMATO_SEM_SELFIE ? self::CHAVES : array_merge(self::CHAVES, self::CHAVES_DA_SELFIE);
+        if (!\is_array($dados) || !\in_array($formato, [self::FORMATO_SEM_SELFIE, self::FORMATO], true) || array_keys($dados) !== $chaves || $dados['tipo'] !== self::TIPO) {
             throw new \UnexpectedValueException('Dados do aceite da folha fora do formato canônico.');
         }
         self::exigirTipos($dados);
         $situacao = self::situacaoDe($dados['situacao'], $dados['ressalva']);
+        [$sha256, $localizacao] = $formato === self::FORMATO ? self::selfieDe($dados) : [null, null];
 
         return new self(
             $dados['escritorio_id'],
@@ -90,7 +144,42 @@ final readonly class DadosDoAceiteDaFolha
             self::dataDe($dados['aceito_em']),
             $dados['ip'],
             $dados['navegador'],
+            $sha256,
+            $localizacao,
+            $formato,
         );
+    }
+
+    /**
+     * A selfie e a localização do formato 2: as cinco nulas (aceite sem selfie) ou as cinco preenchidas, o sha256 em
+     * hexadecimal minúsculo e os números como a Assinatura de documentos os grava (8, 8 e 2 casas).
+     *
+     * @param array<mixed> $dados
+     *
+     * @return array{?string, ?LocalizacaoDoAceite}
+     *
+     * @throws \UnexpectedValueException
+     */
+    private static function selfieDe(array $dados): array
+    {
+        $partes = array_map(static fn (string $chave): mixed => $dados[$chave], self::CHAVES_DA_SELFIE);
+        if ($partes === [null, null, null, null, null]) {
+            return [null, null];
+        }
+        [$sha256, $latitude, $longitude, $precisao, $em] = $partes;
+        $certos = \is_string($sha256) && preg_match('/^[0-9a-f]{64}$/D', $sha256) === 1
+            && self::decimal($latitude, 8) && self::decimal($longitude, 8) && self::decimal($precisao, 2) && \is_string($em);
+        if (!$certos) {
+            throw new \UnexpectedValueException('Selfie e localização do aceite da folha fora do formato canônico.');
+        }
+
+        return [$sha256, new LocalizacaoDoAceite($latitude, $longitude, $precisao, self::dataDe($em))];
+    }
+
+    /** @phpstan-assert-if-true string $valor */
+    private static function decimal(mixed $valor, int $casas): bool
+    {
+        return \is_string($valor) && preg_match('/^-?\d{1,8}\.\d{' . $casas . '}$/D', $valor) === 1;
     }
 
     /**
