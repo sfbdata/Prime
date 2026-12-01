@@ -171,6 +171,9 @@ ponto_servidor:
             nao_encontrada: "Versão da jornada não encontrada."
             versao_unica: "A jornada tem uma versão só. Para tirar a jornada personalizada, use \"Limpar escala\"."
             data_repetida: "Já existe uma versão da jornada que começa em {data}."
+        assinatura_com_selfie:
+            nao_liberada: "A assinatura da folha com selfie e localização não está liberada no sistema."
+            sem_jornada: "Para escolher só para esta pessoa, salve antes a jornada personalizada dela. Até lá, vale a escolha do escritório."
         equipe:
             fora_da_equipe: "Pessoa não encontrada na equipe deste escritório."
         exclusao_justificativa:
@@ -230,6 +233,9 @@ ponto_servidor:
             aceite:
                 titulo: "Aceite mensal da folha"
                 ajuda: "O colaborador confirma ou registra ressalva na folha fechada."
+            assinatura-selfie:
+                titulo: "Assinatura da folha com selfie e localização"
+                ajuda: "Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa."
         banco:
             compensado: "Compensado"
             compensacao: "Compensação"

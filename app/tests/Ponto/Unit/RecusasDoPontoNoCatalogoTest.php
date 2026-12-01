@@ -7,6 +7,7 @@ namespace App\Tests\Ponto\Unit;
 use App\Ponto\DTO\AbonoEmLoteOutput;
 use App\Ponto\Exception\AjusteDeBatidaRecusadoException;
 use App\Ponto\Exception\AnaliseDeJustificativaRecusadaException;
+use App\Ponto\Exception\AssinaturaComSelfieRecusadaException;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Exception\ConfiguracaoDoPontoRecusadaException;
 use App\Ponto\Exception\EscalaDesconhecidaException;
@@ -40,6 +41,7 @@ final class RecusasDoPontoNoCatalogoTest extends TestCase
     /** @var list<class-string> */
     private const EXCECOES = [
         AjusteDeBatidaRecusadoException::class,
+        AssinaturaComSelfieRecusadaException::class,
         JustificativaJaAnalisadaException::class,
         TrocaDeAnexoRecusadaException::class,
         EscalaDesconhecidaException::class,

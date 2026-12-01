@@ -7,6 +7,7 @@ namespace App\Tests\Ponto\Unit;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
+use App\Ponto\Service\FuncoesDoPonto;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -95,6 +96,20 @@ final class ConfiguracaoDoPontoTest extends TestCase
                 self::assertSame(24, $configuracao->mesesDaFotoFacial(), 'nada mudou');
                 self::assertTrue($configuracao->facialObrigatoria());
             }
+        }
+    }
+
+    /**
+     * Guarda contra merge: a M16.1 (assinatura com selfie) e a M19.1 (facial) editaram a mesma constante em frentes
+     * diferentes. Um merge futuro não pode apagar nenhuma das três sem aviso.
+     */
+    #[TestDox('NASCEM_DESLIGADAS guarda ASSINATURA_COM_SELFIE, FACIAL_OBRIGATORIA e FACIAL_FOTO, e as três valem desligadas sem registro')]
+    public function testNascemDesligadasGuardaAsTresChaves(): void
+    {
+        foreach ([FuncoesDoPonto::ASSINATURA_COM_SELFIE, ConfiguracaoDoPonto::FACIAL_OBRIGATORIA, ConfiguracaoDoPonto::FACIAL_FOTO] as $chave) {
+            self::assertContains($chave, ConfiguracaoDoPonto::NASCEM_DESLIGADAS, $chave . ' sumiu de NASCEM_DESLIGADAS');
+            self::assertFalse(ConfiguracaoDoPonto::padraoDa($chave), $chave . ' deve nascer desligada');
+            self::assertFalse((new ConfiguracaoDoPonto(new Tenant()))->estaLigada($chave));
         }
     }
 }

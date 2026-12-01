@@ -25,6 +25,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Volta para a /ponto na competência, como as janelas da E4: "Folha assinada." no aviso flutuante verde do desenho
  * (`avisar` L809; `PontoController::FLASH_AVISO_FLUTUANTE`, decisão 15) ou a frase da recusa no aviso do topo. Depois
  * de uma recusa só há o aviso e a volta: a corrida de dois envios fecha o EntityManager.
+ *
+ * M16.1 (spec ponto-folha-code128-e-selfie, §4): a selfie (data URL) e a localização (JSON) vêm dos campos ocultos da
+ * janela; o caso de uso decide se a regra as pede e recusa com a frase do desenho (L840) quando falta uma.
  */
 final class AceiteDaFolhaController extends AbstractController
 {
@@ -87,6 +90,8 @@ final class AceiteDaFolhaController extends AbstractController
             (string) $request->request->get('ressalva', ''),
             $request->getClientIp(),
             $request->headers->get('User-Agent'),
+            (string) $request->request->get('selfie', ''),
+            (string) $request->request->get('localizacao', ''),
         );
     }
 

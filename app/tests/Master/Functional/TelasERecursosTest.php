@@ -290,7 +290,7 @@ final class TelasERecursosTest extends JusPrimeWebTestCase
         self::assertNotEmpty($painel->attr('data-token'));
 
         $linhas = json_decode((string) $painel->attr('data-recursos'), true);
-        self::assertCount(40, $linhas, 'as 40 linhas do catálogo, com o Indique e ganhe, com o comprovante (E15), os alertas de intervalo (E11), a tela cheia, os sons e o lembrete de saída (E8), o aceite da folha (E16) e o reconhecimento facial (M19.1) do Ponto, o conector de I.A. e os 8 blocos da tela Contribuição');
+        self::assertCount(41, $linhas, 'as 41 linhas do catálogo, com o Indique e ganhe, com o comprovante (E15), os alertas de intervalo (E11), a tela cheia, os sons e o lembrete de saída (E8), o aceite da folha (E16), a assinatura com selfie (M16.1) e o reconhecimento facial (M19.1) do Ponto, o conector de I.A. e os 8 blocos da tela Contribuição');
         $aceite = array_values(array_filter($linhas, static fn (array $l): bool => $l['chave'] === 'ponto-aceite'));
         self::assertCount(1, $aceite);
         self::assertTrue($aceite[0]['ativo'], 'o aceite da folha nasce ligado (sem linha em recurso_estado)');

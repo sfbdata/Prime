@@ -97,6 +97,31 @@ final class VersoesDaJornadaUseCaseTest extends TestCase
         self::assertFalse($nova->isAlertaHabilitado());
     }
 
+    #[TestDox('M16.1: a versão nova copia a escolha da assinatura com selfie da anterior quando a tela não manda o campo')]
+    public function testVersaoNovaCopiaAAssinaturaComSelfie(): void
+    {
+        $antiga = $this->migrada('2026-04-01', 2400, [[[1, 2, 3, 4, 5], 480]]);
+        $antiga->setAssinaturaComSelfie(true);
+
+        $nova = $this->salvar('2026-05-01', 2400, [[[1, 2, 3, 4, 5], 480]]);
+
+        self::assertNotSame($antiga, $nova);
+        self::assertTrue($nova->getAssinaturaComSelfie());
+        self::assertTrue($antiga->getAssinaturaComSelfie());
+    }
+
+    #[TestDox('M16.1: salvar a versão não mexe na escolha da assinatura com selfie (só a chave da aba Jornada grava)')]
+    public function testSalvarNaoMexeNaAssinaturaComSelfie(): void
+    {
+        $antiga = $this->migrada('2026-04-01', 2400, [[[1, 2, 3, 4, 5], 480]]);
+        $antiga->setAssinaturaComSelfie(false);
+
+        $mesma = $this->salvar('2026-04-01', 2640, [[[1, 2, 3, 4, 5, 6], 440]]);
+
+        self::assertSame($antiga, $mesma);
+        self::assertFalse($mesma->getAssinaturaComSelfie());
+    }
+
     #[TestDox('Nova versão na data de uma que já existe atualiza aquela')]
     public function testMesmaDataAtualiza(): void
     {
@@ -206,7 +231,10 @@ final class VersoesDaJornadaUseCaseTest extends TestCase
         self::assertArrayNotHasKey('escala', $this->eventosDaTrilha[0]['detalhe'], 'a ficha não tem o rótulo do catálogo: fica o texto da versão');
     }
 
-    /** @param list<array{0: list<int>, 1: int}> $blocos */
+    /**
+     * @param list<array{0: list<int>, 1: int}> $blocos
+     * @param array{bool, ?bool}               $selfie se a tela mandou o campo da assinatura com selfie (M16.1) e o valor
+     */
     private function salvar(string $data, int $carga, array $blocos, bool $alerta = true, ?int $versaoId = null): JornadaColaborador
     {
         return (new SalvarVersaoDaJornadaUseCase($this->jornadas, $this->trilhaDeTeste()))->executar(

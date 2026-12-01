@@ -75,6 +75,11 @@ enum CategoriaDeArquivo: string
     // numa subpasta da raiz dos documentos de pasta; o escopo é o escritório dono da assembleia (`ChavesDoVoto::edital`), e a
     // purga a leva pelos registros de `voto.assembleia`. Entregue só à equipe, por chave, nunca por caminho.
     case VOTO_EDITAL = 'voto_edital';
+    // A selfie CIFRADA do aceite da folha do Ponto assinado com selfie e localização (spec ponto-folha-code128-e-selfie,
+    // M16.1). Plana, numa subpasta da raiz dos documentos de pasta; o escopo é o escritório dono do aceite
+    // (`ChavesDePonto::selfieDoAceite`), e a purga a leva pelos registros de `ponto_folha_aceite`. Nunca é entregue:
+    // só a emissão da folha a decifra, para a miniatura.
+    case PONTO_SELFIE_DO_ACEITE = 'ponto_selfie_do_aceite';
     // O ZIP de backup dos dados de uma pessoa (spec backup-e-exportacao-de-dados.md). Descartável: vence em 7 dias. ISOLADA
     // por escritório em disco (`uploads/pastas/backups/<tenantId>/`), está no enum restrito `CategoriaComIsolamentoFisico`
     // e NUNCA vai ao R2 (`PoliticaDeEspelhamento::NUNCA_ESPELHADAS`). A purga leva o diretório inteiro do escritório.

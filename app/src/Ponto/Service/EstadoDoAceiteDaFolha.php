@@ -119,13 +119,22 @@ final class EstadoDoAceiteDaFolha
         return self::linhaIgualAoSelado($aceite, $selado) && self::folhaLigadaIgualASelada($folha->getCodigo(), $vista, $selado);
     }
 
+    private static function selfieIgualASelada(AceiteDaFolhaDoPonto $aceite, DadosDoAceiteDaFolha $selado): bool
+    {
+        $local = $selado->localizacao;
+
+        return [$selado->selfieSha256 !== null, $local?->latitude, $local?->longitude, $local?->precisao, $local?->lidaEm->format('Y-m-d H:i:s')]
+            === [$aceite->temSelfie(), $aceite->getLatitude(), $aceite->getLongitude(), $aceite->getPrecisao(), $aceite->getLocalizacaoEm()?->format('Y-m-d H:i:s')];
+    }
+
     /**
      * As colunas do aceite dizem o mesmo que o texto selado nele (decisão 14). O instante compara o relógio de parede:
-     * a coluna não guarda o fuso, e o texto selado guarda (o fuso do servidor, {@see RelogioDaFolha}).
+     * a coluna não guarda o fuso, e o texto selado guarda (o fuso do servidor, {@see RelogioDaFolha}). Com selfie
+     * (M16.1), também a localização, o horário dela e a existência do arquivo; o sha256 da selfie só existe no selo.
      */
     private static function linhaIgualAoSelado(AceiteDaFolhaDoPonto $aceite, DadosDoAceiteDaFolha $selado): bool
     {
-        return [
+        return self::selfieIgualASelada($aceite, $selado) && [
             $selado->situacao, $selado->ressalva, $selado->aceitoEm->format('Y-m-d H:i:s'), $selado->ip, $selado->navegador,
             $selado->escritorioId, $selado->pessoaId, $selado->ano, $selado->mes, $selado->numero,
         ] === [

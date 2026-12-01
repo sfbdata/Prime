@@ -19,7 +19,9 @@ namespace App\Master\Service;
  * (desenho da Contribua de 14 e 15/11): 30 linhas e 29 chaves. Depois, a função "Conector de I.A." (spec
  * mcp-remoto-oauth.md, decisão 14.a, nível 1): 31 linhas e 30 chaves. Depois, os 8 blocos da tela Contribuição
  * (pedido do Farlei de 01/12/2026, M1; desenho "05 - Perfis 1.2 - VS 03.11.26", aba Financeiro): 39 linhas e 38 chaves.
- * Depois, a função "Ponto: reconhecimento facial" (spec facial-sem-fornecedor-m19-1, M19.1): 40 linhas e 39 chaves.
+ * Depois, a função "Ponto: assinatura da folha com selfie e localização" (spec ponto-folha-code128-e-selfie, M16.1):
+ * 40 linhas e 39 chaves. Depois, a função "Ponto: reconhecimento facial" (spec facial-sem-fornecedor-m19-1, M19.1):
+ * 41 linhas e 40 chaves.
  *
  * O mapa de rotas (§4) mora aqui também, para haver uma fonte só: o guarda de rota
  * ({@see \App\Master\EventListener\BloqueioDeRecursoDesativado}) e a faixa do Master perguntam
@@ -94,6 +96,10 @@ final class CatalogoDeRecursos
         // com o selo do HMAC no servidor ({@see \App\Ponto\Service\FuncaoDoAceite}). Camada "Global"; a "Escritório"
         // mora em ponto_config_escritorio. Sem rota própria: a assinatura (`ponto_folha_assinar`) segue a tela do Ponto.
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-aceite', 't' => 'Ponto: aceite da folha', 'ic' => 'bi-pen', 'd' => 'O colaborador confirma ou registra ressalva na folha fechada.', 'tela' => false, 'base' => false],
+        // A assinatura da folha com selfie e localização (spec ponto-folha-code128-e-selfie, M16.1, §3; desenho de 01/12,
+        // L438): a camada "Global" nasce ligada (sem linha em recurso_estado), mas a "Escritório", em
+        // ponto_config_escritorio, nasce DESLIGADA (L445). Sem rota própria: age no "Assinar folha".
+        ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-assinatura-selfie', 't' => 'Ponto: assinatura da folha com selfie e localização', 'ic' => 'bi-camera', 'd' => 'Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa.', 'tela' => false, 'base' => false],
         // Conector de I.A. (spec mcp-remoto-oauth.md, decisão 14.a, nível 1): a chave geral que desliga o conector de todos
         // os escritórios de uma vez. Nasce ligada (sem linha em recurso_estado); o que nasce falso é a liberação por
         // escritório (conector_ia_escritorio). Sem rota de propósito: o /oauth/* e o /mcp não podem receber o

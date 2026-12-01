@@ -303,7 +303,7 @@ final class LigaEDesligaDoPontoTest extends JusPrimeWebTestCase
 
         $cartao = $this->linha($this->primario, self::COMPROVANTE);
 
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite'], $this->funcoesNoPainel(), 'os alertas (E11) e o aceite da folha (E16) por último, como o FEATS');
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], $this->funcoesNoPainel(), 'os alertas (E11), o aceite da folha (E16) e a assinatura com selfie (M16.1) por último, como o FEATS');
         self::assertCount(1, $this->painel->filter(self::COMPROVANTE . ' + .pe-config-funcao[data-config-funcao="ponto-geo"]'), 'irmãos diretos, nesta ordem');
         self::assertSame(['pe-config-icone', 'pe-config-texto', 'pe-config-chave', 'pe-config-trava', 'pe-config-erro'], $this->filhos($cartao));
         self::assertCount(1, $cartao->filter('.pe-config-funcao > i.pe-config-icone.bi.bi-receipt:first-child[aria-hidden="true"]'));
@@ -322,6 +322,25 @@ final class LigaEDesligaDoPontoTest extends JusPrimeWebTestCase
         $this->linha($this->primario);
 
         self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-facial', 'ponto-lembrete', 'ponto-alertas'], $this->funcoesNoPainel(), 'como a aba Comprovantes, o cartão some sem o selo (e o do aceite da folha, E16); as outras funções (E8 e E11) ficam');
+    }
+
+    #[TestDox('M16.1: o cartão "Assinatura da folha com selfie e localização" nasce desligado no escritório (L445) e o primário o liga')]
+    public function testAssinaturaComSelfieNasceDesligadaEOPrimarioLiga(): void
+    {
+        $this->seloPronto();
+        $selfie = self::FUNCOES . ' > .pe-config-funcao[data-config-funcao="ponto-assinatura-selfie"]';
+
+        $antes = $this->linha($this->primario, $selfie);
+        self::assertSame('Assinatura da folha com selfie e localização', $antes->filter('.pe-config-funcao > .pe-config-texto > b')->text());
+        self::assertCount(1, $antes->filter('.pe-config-funcao > i.pe-config-icone.bi.bi-camera:first-child'));
+        self::assertSame(['false', '0', null], [$antes->filter('[data-config-escritorio]')->attr('aria-checked'), $antes->filter('[data-config-escritorio]')->attr('data-ligada'), $antes->filter('[data-config-escritorio]')->attr('disabled')]);
+
+        $this->client->request('POST', '/ponto/configuracoes/funcoes/ponto-assinatura-selfie', server: $this->ajax(), content: '{"ligada":true}');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['chave' => 'ponto-assinatura-selfie', 'global' => true, 'escritorio' => true], $this->json());
+        self::assertSame(['ponto-assinatura-selfie' => true], $this->configuracao($this->escritorio)['chaves']);
+        self::assertSame(['true', '1'], [$this->linha($this->primario, $selfie)->filter('[data-config-escritorio]')->attr('aria-checked'), $this->painel->filter($selfie . ' [data-config-escritorio]')->attr('data-ligada')]);
     }
 
     #[TestDox('O primário desliga o comprovante do escritório: a chave grava e a aba Comprovantes some da /ponto')]

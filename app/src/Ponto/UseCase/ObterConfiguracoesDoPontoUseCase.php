@@ -77,6 +77,8 @@ final class ObterConfiguracoesDoPontoUseCase
         return match ($chave) {
             FuncoesDoPonto::COMPROVANTE => $this->selo->disponivel(),
             FuncoesDoPonto::ACEITE      => $this->seloDaFolha->disponivel(),
+            // A assinatura com selfie (M16.1) só existe onde há aceite: sem o selo da folha, o cartão some com o do aceite.
+            FuncoesDoPonto::ASSINATURA_COM_SELFIE => $this->seloDaFolha->disponivel(),
             default                     => true,
         };
     }

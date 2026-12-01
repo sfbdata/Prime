@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ponto\DTO;
 
+use App\AssinaturaEletronica\DTO\LocalizacaoDoSignatario;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 
@@ -12,6 +13,9 @@ use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
  * hh:mm:ss" em verde ou "Aceite com ressalva em ..." em vermelho, e "Ressalva: <texto>" em vermelho. Só vai para a
  * folha o aceite que vale (o último) e quando a folha não mudou depois dele (spec ponto-desenho-0811, E16, decisões 1
  * e 3).
+ *
+ * Assinado com selfie e localização (M16.1; desenho de 01/12, L726 e L727): o carimbo ganha " · selfie e local lat, lng"
+ * (5 casas) e a selfie vai em miniatura entre as duas linhas de assinatura.
  */
 final readonly class CarimboDoAceiteNaFolha
 {
@@ -19,12 +23,24 @@ final readonly class CarimboDoAceiteNaFolha
         public SituacaoDoAceiteDaFolha $situacao,
         public \DateTimeImmutable $aceitoEm,
         public ?string $ressalva,
+        public ?string $localizacao = null,
+        public ?string $selfieJpeg = null,
     ) {
     }
 
-    public static function doAceite(AceiteDaFolhaDoPonto $aceite): self
+    /** @param ?string $selfieJpeg a selfie aberta pelo cofre, ou null (sem selfie, ou não abriu: a folha sai sem a miniatura) */
+    public static function doAceite(AceiteDaFolhaDoPonto $aceite, ?string $selfieJpeg = null): self
     {
-        return new self($aceite->getSituacao(), $aceite->getAceitoEm(), $aceite->getRessalva());
+        [$latitude, $longitude] = [$aceite->getLatitude(), $aceite->getLongitude()];
+        $localizacao = $aceite->temSelfie() && $latitude !== null && $longitude !== null ? LocalizacaoDoSignatario::textoDe($latitude, $longitude) : null;
+
+        return new self($aceite->getSituacao(), $aceite->getAceitoEm(), $aceite->getRessalva(), $localizacao, $localizacao === null ? null : $selfieJpeg);
+    }
+
+    /** O aceite foi assinado com selfie e localização: o carimbo ganha o complemento e encolhe (8,6 em vez de 10,5). */
+    public function comSelfie(): bool
+    {
+        return $this->localizacao !== null;
     }
 
     public function concordou(): bool
@@ -36,7 +52,9 @@ final readonly class CarimboDoAceiteNaFolha
     {
         $quando = $this->aceitoEm->format('d/m/Y, H:i:s');
 
-        return $this->concordou() ? 'Aceite eletrônico em ' . $quando : 'Aceite com ressalva em ' . $quando;
+        $complemento = $this->comSelfie() ? ' · selfie e local ' . $this->localizacao : '';
+
+        return ($this->concordou() ? 'Aceite eletrônico em ' : 'Aceite com ressalva em ') . $quando . $complemento;
     }
 
     /** "Ressalva: <texto>", ou null no concordo. O PDF corta numa linha (decisão 19). */

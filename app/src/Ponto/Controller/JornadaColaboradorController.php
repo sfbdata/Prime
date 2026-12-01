@@ -10,14 +10,17 @@ use App\Ponto\Entity\JornadaColaborador;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Repository\JornadaColaboradorRepository;
+use App\Ponto\DTO\AlterarAssinaturaComSelfieInput;
 use App\Ponto\DTO\AlterarRegistroDePontoInput;
 use App\Ponto\DTO\VersaoDaJornadaInput;
+use App\Ponto\Exception\AssinaturaComSelfieRecusadaException;
 use App\Ponto\Exception\ChoqueDeJornadaException;
 use App\Ponto\Exception\VersaoDaJornadaNaoEncontradaException;
 use App\Ponto\Exception\VersaoDaJornadaRecusadaException;
 use App\Ponto\Service\ChoqueDaJornadaProposta;
 use App\Ponto\Service\TextoDoPonto;
 use App\Ponto\Service\HistoricoDeJornadas;
+use App\Ponto\UseCase\AlterarAssinaturaComSelfieUseCase;
 use App\Ponto\UseCase\AlterarRegistroDePontoUseCase;
 use App\Ponto\UseCase\ExcluirVersaoDaJornadaUseCase;
 use App\Ponto\UseCase\LimparJornadaPessoalUseCase;
@@ -310,6 +313,37 @@ final class JornadaColaboradorController extends AbstractController
         }
 
         return $this->json(['ok' => true, 'registraPonto' => $data['registraPonto']]);
+    }
+
+    /**
+     * Liga ou desliga a chave "Assinatura da folha com selfie e localização" da pessoa NESTE escritório (spec
+     * ponto-folha-code128-e-selfie, M16.1, §3 e §5): grava na hora a escolha explícita na versão da jornada que vale
+     * hoje e nas que passam a valer depois. Mesma guarda da chave "Registra ponto eletrônico". Sem a liberação do Master,
+     * ou sem versão de hoje nem futura: 422.
+     */
+    #[Route('/assinatura-com-selfie', name: 'app_jornada_colaborador_assinatura_com_selfie', methods: ['POST'])]
+    public function assinaturaComSelfie(
+        int $tenantId,
+        User $user,
+        Request $request,
+        PermissionChecker $permissionChecker,
+        AlterarAssinaturaComSelfieUseCase $alterarAssinaturaComSelfie,
+    ): JsonResponse {
+        $urlTenant = $this->exigirAdminDoEscritorioDaPessoa($tenantId, $user, $permissionChecker);
+        $this->validarCsrfAjax($request);
+
+        $data = json_decode((string) $request->getContent(), true);
+        if (!is_array($data) || !is_bool($data['assinaturaComSelfie'] ?? null)) {
+            return $this->json(['erro' => $this->tradutor->trans('ponto_servidor.comum.payload_invalido')], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $alterarAssinaturaComSelfie->executar(new AlterarAssinaturaComSelfieInput($user, $urlTenant, $data['assinaturaComSelfie']));
+        } catch (AssinaturaComSelfieRecusadaException $recusada) {
+            return $this->json(['erro' => $this->tradutor->trans($recusada->chave())], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->json(['ok' => true, 'assinaturaComSelfie' => $data['assinaturaComSelfie']]);
     }
 
     /** A guarda das rotas da página do colaborador: devolve o escritório da URL, onde a pessoa tem vínculo ativo. */

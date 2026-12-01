@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ponto\Armazenamento;
 
 use App\Entity\Tenant\Tenant;
+use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\JustificativaPonto;
 use App\Shared\Armazenamento\CategoriaDeArquivo;
 use App\Shared\Armazenamento\ChaveDeArquivo;
@@ -13,7 +14,8 @@ use App\Shared\Armazenamento\Exception\ChaveDeArquivoInvalida;
 use App\Shared\Armazenamento\NovoArquivo;
 
 /**
- * Traduz o anexo (atestado) da justificativa de ponto em {@see ChaveDeArquivo} (E2.2, risco ALTO).
+ * Traduz o anexo (atestado) da justificativa de ponto em {@see ChaveDeArquivo} (E2.2, risco ALTO) e, desde a M16.1, a
+ * selfie cifrada do aceite da folha (`selfieDoAceite()` e `novaSelfieDoAceite()`).
  *
  * Duas formas, e a diferença não é conveniência:
  *
@@ -79,13 +81,33 @@ final class ChavesDePonto
         return new NovoArquivo(self::escopoDe($tenant), CategoriaDeArquivo::JUSTIFICATIVA_ANEXO, $extensao);
     }
 
+    /**
+     * A selfie cifrada do aceite da folha assinado com selfie (M16.1); nula sem selfie. O escopo é o escritório do
+     * aceite, que é o da folha vista.
+     */
+    public static function selfieDoAceite(AceiteDaFolhaDoPonto $aceite): ?ChaveDeArquivo
+    {
+        $nome = $aceite->getSelfieChave();
+
+        return $nome === null ? null : new ChaveDeArquivo(self::escopoDe($aceite->getTenant()), CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, $nome);
+    }
+
+    /**
+     * Selfie nova do aceite, gravada na assinatura (o arquivo cifrado pelo {@see \App\AssinaturaEletronica\Service\CofreDaSelfie},
+     * com a extensão `cifrado`). O aceite já existe (ainda sem id) quando o arquivo é gravado: o escopo sai dele.
+     */
+    public static function novaSelfieDoAceite(AceiteDaFolhaDoPonto $aceite, string $extensao): NovoArquivo
+    {
+        return new NovoArquivo(self::escopoDe($aceite->getTenant()), CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, $extensao);
+    }
+
     private static function escopoDe(?Tenant $tenant): EscopoDeArquivo
     {
         $id = $tenant?->getId();
 
         if ($id === null) {
             throw new ChaveDeArquivoInvalida(
-                'Não dá para montar a chave de armazenamento do anexo de justificativa sem o escritório dono.',
+                'Não dá para montar a chave de armazenamento de arquivo do Ponto sem o escritório dono.',
             );
         }
 

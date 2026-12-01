@@ -209,10 +209,10 @@ final readonly class ResolvedorDeCaminhoLocal
             // Subpastas da mesma raiz: as fotos das candidaturas e os editais do Voto não se misturam com os documentos da pasta.
             CategoriaDeArquivo::VOTO_FOTO_CANDIDATURA => $this->raiz($this->uploadsDir) . '/voto-fotos',
             CategoriaDeArquivo::VOTO_EDITAL => $this->raiz($this->uploadsDir) . '/voto-editais',
-            CategoriaDeArquivo::PASTA_IMAGEM_EDITOR,
-            CategoriaDeArquivo::COBRANCA_DOCUMENTO,
-            CategoriaDeArquivo::ASSINATURA_DOCUMENTO,
-            CategoriaDeArquivo::BACKUP_ZIP => throw new \LogicException('resolvidas por prefixoDe()'),
+            // Subpasta da mesma raiz: as selfies cifradas do aceite da folha do Ponto não se misturam com os documentos da pasta.
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE => $this->raiz($this->uploadsDir) . '/ponto-selfies',
+            CategoriaDeArquivo::PASTA_IMAGEM_EDITOR, CategoriaDeArquivo::COBRANCA_DOCUMENTO,
+            CategoriaDeArquivo::ASSINATURA_DOCUMENTO, CategoriaDeArquivo::BACKUP_ZIP => throw new \LogicException('resolvidas por prefixoDe()'),
         };
     }
 

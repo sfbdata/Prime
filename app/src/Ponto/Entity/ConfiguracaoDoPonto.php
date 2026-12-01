@@ -7,6 +7,7 @@ namespace App\Ponto\Entity;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
+use App\Ponto\Service\FuncoesDoPonto;
 use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use Doctrine\ORM\Mapping as ORM;
@@ -17,7 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
  * prazo do banco, P73; trabalho externo, P74). Nenhuma tela da E7 edita os ajustes: só o mapa de chaves.
  *
  * Uma linha por escritório, criada só no primeiro salvamento. Sem linha valem os padrões das constantes abaixo, e
- * toda chave vale ligada (P96: chave sem registro nasce ligada), menos as de {@see self::NASCEM_DESLIGADAS}. A unicidade
+ * toda chave vale ligada (P96: chave sem registro nasce ligada), menos as de {@see self::NASCEM_DESLIGADAS} (M16.1, M19.1). A unicidade
  * é uma constraint NOMEADA em `tenant_id` (molde de ConfiguracaoDeInteligencia), e não `OneToOne`, cujo índice nasceria
  * com nome de hash.
  *
@@ -43,7 +44,6 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
     public const BANCO_PRAZO_MESES_PADRAO = 6;
     /** P74: "Permitir trabalho externo, com motivo e análise" nasce ligado no desenho. */
     public const PERMITE_TRABALHO_EXTERNO_PADRAO = true;
-
     /** M19.1: "Uso da facial" obrigatória (ligada) ou opcional (desligada, o padrão do desenho). */
     public const FACIAL_OBRIGATORIA = 'ponto-facial-obrigatoria';
     /** M19.1 (P1): "Guardar foto de cada batida facial", desligada de padrão. */
@@ -55,10 +55,11 @@ class ConfiguracaoDoPonto implements TenantAware, Auditavel
     public const MESES_DA_FOTO_FACIAL_PADRAO = 12;
 
     /**
-     * As chaves que, sem registro no escritório, valem DESLIGADAS (exceção ao P96): as opções booleanas da facial
-     * (M19.1), que o desenho 16 traz como "Opcional" e sem guardar foto.
+     * As chaves que, sem registro no escritório, valem DESLIGADAS (exceção ao P96): a assinatura da folha com selfie e
+     * localização (desenho de 01/12, L445; spec ponto-folha-code128-e-selfie, M16.1, §3) e as opções booleanas da
+     * facial (M19.1), que o desenho 16 traz como "Opcional" e sem guardar foto.
      */
-    public const NASCEM_DESLIGADAS = [self::FACIAL_OBRIGATORIA, self::FACIAL_FOTO];
+    public const NASCEM_DESLIGADAS = [FuncoesDoPonto::ASSINATURA_COM_SELFIE, self::FACIAL_OBRIGATORIA, self::FACIAL_FOTO];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

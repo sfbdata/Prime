@@ -74,6 +74,21 @@ final class TelaDoComprovante
         imagefilledrectangle($this->imagem, $this->px($x), $this->px($y), max($this->px($x), $this->px($x + $largura) - 1), max($this->px($y), $this->px($y + $altura) - 1), $cor);
     }
 
+    /**
+     * Uma foto (JPEG ou PNG) esticada no retângulo, como o `drawImage(img, x, y, l, a)` do canvas (a miniatura da
+     * selfie na folha, M16.1). False quando os bytes não são uma imagem que o GD abre: nada é desenhado.
+     */
+    public function imagem(string $bytes, float $x, float $y, float $largura, float $altura): bool
+    {
+        $foto = @imagecreatefromstring($bytes);
+        if ($foto === false) {
+            return false;
+        }
+        imagecopyresampled($this->imagem, $foto, $this->px($x), $this->px($y), 0, 0, max(1, $this->px($x + $largura) - $this->px($x)), max(1, $this->px($y + $altura) - $this->px($y)), imagesx($foto), imagesy($foto));
+
+        return true;
+    }
+
     /** Contorno de retângulo com a espessura centrada na linha, como o `strokeRect` do canvas. */
     public function contorno(float $x, float $y, float $largura, float $altura, float $espessura, int $cor): void
     {

@@ -33,7 +33,10 @@ use App\Tenant\Armazenamento\ChavesDeTenant;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
 use App\Ponto\Armazenamento\ChavesDePonto;
+use App\Ponto\Entity\AceiteDaFolhaDoPonto;
+use App\Ponto\Entity\FolhaEmitidaDoPonto;
 use App\Ponto\Entity\JustificativaPonto;
+use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Profile\Armazenamento\ChavesDePerfil;
 use App\Recompensa\Armazenamento\ChavesDeRecompensa;
 use App\ServiceDesk\Armazenamento\ChavesDeServiceDesk;
@@ -217,6 +220,22 @@ final class FabricasDeArquivoNovoTest extends TestCase
             ChavesDePonto::class . '::novoAnexoDeLote',
             static fn (?Tenant $t): ?Tenant => $t,
             CategoriaDeArquivo::JUSTIFICATIVA_ANEXO,
+        ];
+        yield ChavesDePonto::class . '::novaSelfieDoAceite' => [
+            ChavesDePonto::class . '::novaSelfieDoAceite',
+            static fn (?Tenant $t): object => new AceiteDaFolhaDoPonto(
+                new FolhaEmitidaDoPonto($t ?? new Tenant(), new User(), new User(), 2026, 10, 'BJF-ABCD-EFGH-JK23', str_repeat('f', 64), 1, new \DateTimeImmutable(), str_repeat('a', 64), '{}'),
+                1,
+                SituacaoDoAceiteDaFolha::Concordo,
+                null,
+                new \DateTimeImmutable(),
+                null,
+                null,
+                str_repeat('e', 64),
+                1,
+                '{}',
+            ),
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE,
         ];
     }
 

@@ -16,6 +16,10 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  * caracteres, contados como o `maxlength` do navegador conta (a quebra de linha vale 1). O IP e o navegador vêm do
  * pedido (prova do aceite), sem validação: quem grava tira o UTF-8 inválido e o NUL e corta no tamanho da coluna.
  *
+ * Assinatura com selfie (spec ponto-folha-code128-e-selfie, M16.1, §4): a selfie em data URL (`data:image/jpeg;base64,`)
+ * e a localização em JSON (`{latitude, longitude, precisao, em}`), dos campos ocultos da janela, como chegaram. Quem
+ * confere e regrava é o caso de uso, só quando a regra pede; sem a regra, os dois são ignorados.
+ *
  * Quem assina e o escritório não vêm daqui: são a pessoa e o escritório da sessão.
  */
 final class AssinarFolhaInput
@@ -30,7 +34,16 @@ final class AssinarFolhaInput
         public readonly string $ressalva = '',
         public readonly ?string $ip = null,
         public readonly ?string $navegador = null,
+        #[\SensitiveParameter]
+        public readonly string $selfie = '',
+        public readonly string $localizacao = '',
     ) {
+    }
+
+    /** A janela mandou a selfie e a localização (as duas; com uma só, a assinatura que as exige é recusada). */
+    public function trouxeSelfieELocalizacao(): bool
+    {
+        return trim($this->selfie) !== '' && trim($this->localizacao) !== '';
     }
 
     /** Na ressalva, o texto é obrigatório e tem até 1.000 caracteres (as mensagens são as da entidade). */
