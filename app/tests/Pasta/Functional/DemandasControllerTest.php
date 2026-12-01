@@ -441,6 +441,41 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString((string) $doColega->getNup(), $csv);
     }
 
+    #[TestDox('o CSV das Demandas segue com o cabeçalho "Réu" (o "Réu/Parte" é só do Expediente)')]
+    public function testCsvCabecalhoReu(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $this->criarPasta($tenant, $user);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $this->client->request('GET', '/demandas/exportar.csv', ['colunas' => 'nup,reu']);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith("\u{FEFF}NUP;Réu\r\n", (string) $this->client->getResponse()->getContent());
+    }
+
+    #[TestDox('a tabela das Demandas segue o desenho 15: coluna "Réu" com a dica antiga e chip de marcador sem chevron')]
+    public function testTabelaSemMudancaDoExpediente(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $this->criarPasta($tenant, $user);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $crawler = $this->client->request('GET', '/demandas');
+
+        self::assertResponseIsSuccessful();
+        $th = $crawler->filter('#tabelaPastas thead th[data-col="reu"]');
+        self::assertCount(1, $th);
+        self::assertSame('Réu', trim($th->filter('.exp-th-rot')->text()));
+        self::assertSame('Parte adversa · ordenar por réu', $th->attr('title'));
+        self::assertNull($th->attr('data-reu-parte'));
+        // Pasta sem marcador e quem edita: o botão da etiqueta existe, sem a caixa nem o chevron do Expediente.
+        self::assertGreaterThan(0, $crawler->filter('#tabelaPastas tbody .exp-tag-vazio')->count());
+        self::assertCount(0, $crawler->filter('#tabelaPastas .exp-chip-seta'));
+        self::assertCount(0, $crawler->filter('#tabelaPastas .exp-tag-caixa'));
+        self::assertCount(0, $crawler->filter('#tabelaPastas .exp-prio-btn'));
+    }
+
     // ── Nova demanda ────────────────────────────────────────────────────
 
     #[TestDox('Nova demanda abre a pasta com quem cria como responsável')]

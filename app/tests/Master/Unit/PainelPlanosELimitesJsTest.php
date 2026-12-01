@@ -86,6 +86,40 @@ final class PainelPlanosELimitesJsTest extends TestCase
         self::assertStringContainsString('.mp-plano-tag { height: 20px; padding: 0 7px; border-radius: 3px; background: #fff4d6; color: #7a5200; font-size: 11px; font-weight: bold;', $css);
     }
 
+    #[TestDox('Ajustar no cartão (desenho 05 VS 03.11.26, L258 e L1306): campos, erro, botões, nota e padrões vindos do servidor')]
+    public function testAjustarNoCartao(): void
+    {
+        $js = self::js();
+        $css = self::css();
+
+        foreach (["data-plano-editar=\"' + esc(p.codigo)", 'data-plano-ed-preco', 'data-plano-ed-gb', 'data-plano-ed-salvar', 'data-plano-ed-cancelar', 'data-plano-ed-restaurar', 'data-plano-ed-mais', 'abrirAjusteDoPlano(plano.dataset.planoEditar)', "return abrirPlano(cod);", "S.plEd = null; S.aviso = { ok: true, msg: j.mensagem };"] as $trecho) {
+            self::assertStringContainsString($trecho, $js, $trecho);
+        }
+        // Grava pela rota de sempre, mandando os demais campos como estão; o Restaurar só preenche e não grava.
+        self::assertStringContainsString("['nome', p.nome], ['cotaGb', String(gb)], ['precoCentavos', String(preco)], ['limiteUsuarios',", $js);
+        self::assertStringContainsString('p.padraoCotaGb', $js);
+        self::assertStringContainsString('p.padraoPrecoCentavos', $js);
+        self::assertStringNotContainsString('window.confirm', $js);
+        // Sem a confirmação do Free: o servidor não aceita preço no Free, e a recusa aparece no cartão.
+        self::assertStringNotContainsString('free_confirmar', $js);
+        self::assertStringContainsString('preco === null || gb < 1', $js);
+        self::assertStringContainsString("const campo = elSecao.querySelector('[data-plano-ed-preco]'); if (campo) campo.focus();", $js);
+        self::assertStringContainsString("if (S.plEd && S.plEd.enviando && t.closest('[data-plano-ed-cancelar], [data-plano-ed-mais]')) return;", $js);
+        self::assertStringNotContainsString('avisado por e-mail', self::catalogo('master.js.planos.nota_edicao'));
+        foreach ([
+            'campo_preco' => 'PREÇO / MÊS (R$)', 'campo_espaco' => 'ESPAÇO (GB)', 'erro_valores' => 'Informe preço (0 ou mais) e espaço (1 GB ou mais).',
+            'salvar' => 'Salvar', 'cancelar' => 'Cancelar', 'restaurar' => 'Restaurar padrão', 'nota_edicao' => 'Vale para novas assinaturas e renovações.',
+        ] as $chave => $texto) {
+            self::assertSame($texto, self::catalogo('master.js.planos.' . $chave), $chave);
+            self::assertStringContainsString("T('master.js.planos." . $chave . "'", $js, $chave);
+        }
+        self::assertStringContainsString('.mp .mp-plano-editar { margin-left: auto; order: 9; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border: 1px solid #d3dde4; border-radius: 2px;', $css);
+        self::assertStringContainsString('.mp .mp-plano-editar:hover { background: #e5f1f7; }', $css);
+        self::assertStringContainsString('.mp-plano-ed input { height: 34px;', $css);
+        self::assertStringContainsString('.mp-plano-ed-erro { font-size: 12px; color: #a3232b; }', $css);
+        self::assertStringContainsString('.mp .mp-plano-ed-salvar { height: 30px; padding: 0 12px; border: none; border-radius: 2px; background: #0a6fa0;', $css);
+    }
+
     #[TestDox('P4: modal de limite com os quadros, rótulos, placeholder e mensagens do desenho; botão desabilitado #9fb3c0')]
     public function testModalDeLimite(): void
     {
@@ -161,7 +195,7 @@ final class PainelPlanosELimitesJsTest extends TestCase
         self::assertSame('de {cota} GB contratados · livre {livre}', $kpi['arm_desc']);
         self::assertSame('+ {gb} em {n} conta(s) sem limite', $kpi['arm_sem_limite']);
         self::assertStringContainsString("return Object.assign(base, { n: gb(a.bytesUsados), desc:", $js, 'o número grande soma só as contas com limite');
-        self::assertSame(5, substr_count($js, 'recarregarVisaoETrilha();'), 'limite, faixas, plano, a chave do convênio (M2.1) e a lista de convênios (PR 4) recarregam o KPI e o selo');
+        self::assertSame(6, substr_count($js, 'recarregarVisaoETrilha();'), 'limite, faixas, plano, ajuste do plano no cartão, a chave do convênio (M2.1) e a lista de convênios (PR 4) recarregam o KPI e o selo');
         self::assertStringContainsString(': S.nAud || 0;', $js, 'o selo fica com o último número enquanto recarrega');
         self::assertStringContainsString("D.visao ? D.visao.registrosDeAuditoria || 0", $js);
         self::assertStringContainsString("carregar('visao', URLS.visao);", $js);

@@ -78,13 +78,14 @@ final class VotoInfraArquiteturaTest extends TestCase
         self::assertSame([], $faltando, 'Sem ela o container do Voto não sobe: acrescente ao environment do serviço voto no docker-compose.prod.yml (valor inofensivo se o Voto não a usa).');
     }
 
-    #[TestDox('nenhum outro serviço do docker-compose.prod.yml tem profile (sairia do deploy sem aviso), fora o validador_pdf')]
+    #[TestDox('nenhum outro serviço do docker-compose.prod.yml tem profile (sairia do deploy sem aviso), fora o validador_pdf e o facial')]
     public function testNenhumOutroServicoTemProfile(): void
     {
         $comProfile = [];
         foreach ($this->servicos() as $nome => $servico) {
             // O validador_pdf da Assinatura também é opcional (profile `assinatura`): ValidadorPdfInfraArquiteturaTest.
-            if (!\in_array($nome, ['voto', 'validador_pdf'], true) && \is_array($servico) && \array_key_exists('profiles', $servico)) {
+            // O facial do Ponto também (profile `facial`): FacialPontoInfraArquiteturaTest.
+            if (!\in_array($nome, ['voto', 'validador_pdf', 'facial'], true) && \is_array($servico) && \array_key_exists('profiles', $servico)) {
                 $comProfile[] = $nome;
             }
         }

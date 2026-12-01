@@ -132,7 +132,10 @@ final class ExpedienteListaIntegralTelaTest extends JusPrimeWebTestCase
         self::assertStringContainsString('pasta trancada por Admin E12 em 10/10/2026', (string) $linha->filter('td[data-col="nup"] > .exp-nup-cel > i.js-cadeado')->attr('data-tip'));
         $reu = $linha->filter('td[data-col="reu"] > .exp-reu');
         self::assertSame('BANCO DO BRASIL S.A. e outros', trim($reu->text()), 'só o polo passivo; o ativo não entra');
-        self::assertSame('Réus: BANCO DO BRASIL S.A. · INSS', $reu->attr('data-tip'));
+        self::assertSame('Réus/Partes: BANCO DO BRASIL S.A. · INSS', $reu->attr('data-tip'));
+        $thReu = $c->filter('#tabelaPastas thead th[data-col="reu"]');
+        self::assertSame('Réu/Parte', trim($thReu->filter('.exp-th-rot')->text()));
+        self::assertSame('1', $thReu->attr('data-reu-parte'));
         self::assertSame('Suspenso', trim($linha->filter('td[data-col="sit"] > .exp-sit-fixa[data-situacao="suspenso"]')->text()));
         self::assertCount(0, $linha->filter('.js-toggle-situacao'), 'o duplo clique só alterna ativo e arquivado');
         foreach (['nup', 'cliente', 'reu', 'acao', 'prio', 'resp', 'metas', 'marc', 'sit'] as $col) {

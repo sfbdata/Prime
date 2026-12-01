@@ -179,13 +179,14 @@ final class PastaExploradorLimpezaTest extends TestCase
         self::assertStringContainsString("if (k === 'Delete') { if (sel.length) { e.preventDefault(); excluirItens(sel); } return; }", $this->js());
     }
 
-    #[TestDox('faixa só na raiz, fora da busca, não dispensada e com alguma sugestão viva — o caso em que as regras não acham NADA esconde a faixa')]
+    #[TestDox('faixa só na raiz, também na busca, não dispensada e com alguma sugestão viva — o caso em que as regras não acham NADA esconde a faixa')]
     public function testQuandoAFaixaAparece(): void
     {
         $r = $this->funcao('renderizarLimpeza');
-        self::assertStringContainsString('const mostrar = !limpezaDispensada && !caminho.length && !buscando && sug.length > 0;', $r);
+        self::assertStringContainsString('const mostrar = !limpezaDispensada && !caminho.length && sug.length > 0;', $r);
         self::assertStringContainsString('el.limpeza.hidden = !mostrar;', $r);
-        self::assertStringContainsString('renderizarLimpeza(buscando);', $this->funcao('renderizar'));
+        self::assertStringContainsString('renderizarLimpeza();', $this->funcao('renderizar'));
+        self::assertStringNotContainsString('buscando', $r, 'a busca não esconde a faixa (M9.2)');
 
         // Sugestões conferidas contra o que AINDA existe: idêntico só com cópia viva, e o que fica
         // (o mais antigo dos que restam) nunca é sugerido.
@@ -263,14 +264,14 @@ final class PastaExploradorLimpezaTest extends TestCase
             '--pex-dup-linha-bg:   #fffaf0;', '--pex-dup-barra:      #e9a23b;',
             '--pex-sug-txt:        #8f2f28;', '--pex-sug-bg:         #fdecea;', '--pex-sug-anel:       #f0b8b2;',
             '--pex-limp-bg:        #fffaf0;', '--pex-limp-anel:      #f0d7a6;', '--pex-limp-ico:       #b46a00;',
-            '--pex-limp-txt:       #5c3d00;', '--pex-limp-btn:       #b46a00;', '--pex-limp-btn-hover: #94570a;',
+            '--pex-limp-txt:       #5c3d00;', '--pex-limp-btn:       #a86200;', '--pex-limp-btn-hover: #94570a;',
             '--pex-limp-item-anel: #f1e2c4;', '--pex-limp-excluir:   #a3232b;',
         ] as $token) {
             self::assertStringContainsString($token, $css);
         }
         self::assertMatchesRegularExpression('/\n\.pex-selo \{[^}]*height: 19px;[^}]*padding: 0 6px;[^}]*border-radius: 3px;[^}]*font-size: 10px;[^}]*font-weight: 800;[^}]*letter-spacing: \.05em;[^}]*text-transform: uppercase;/', $css);
         self::assertStringContainsString('.pex-item.pex-item--identico { background: var(--pex-dup-linha-bg); box-shadow: inset 3px 0 0 var(--pex-dup-barra); }', $css);
-        self::assertLessThan(strpos($css, '.pex-item:hover {'), strpos($css, '.pex-item.pex-item--identico {'), 'hover vence a linha duplicada (vem depois)');
+        self::assertLessThan(strpos($css, '.pex .pex-item:hover {'), strpos($css, '.pex-item.pex-item--identico {'), 'hover vence a linha duplicada (vem depois)');
         self::assertLessThan(strpos($css, '.pex-item.pex-item--sel {'), strpos($css, '.pex-item.pex-item--identico {'), 'seleção vence a linha duplicada');
         self::assertMatchesRegularExpression('/\n\.pex-limpeza-revisar \{[^}]*height: 28px;[^}]*border-radius: 3px;/', $css);
         self::assertMatchesRegularExpression('/\n\.pex-limpeza-excluir \{[^}]*height: 30px;/', $css);

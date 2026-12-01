@@ -609,6 +609,19 @@ final class ExpedienteListaIntegralControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString($dele->getNup(), $csv);
     }
 
+    #[TestDox('o CSV do Expediente traz o cabeçalho "Réu/Parte"')]
+    public function testCsvCabecalhoReuParte(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $this->criarPasta($tenant, 'CSVREU');
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $this->client->request('GET', '/expediente/exportar.csv?colunas=reu');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith("\u{FEFF}NUP;Réu/Parte\r\n", (string) $this->client->getResponse()->getContent());
+    }
+
     // ── Nova Pasta ──────────────────────────────────────────────────────
 
     #[TestDox('sugestões da Nova Pasta trazem o próximo número e os clientes parecidos com o total de pastas')]

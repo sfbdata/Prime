@@ -270,6 +270,20 @@ final class PastaDocumentosSugeridosTest extends JusPrimeWebTestCase
         self::assertSame(0, $painel->filter('#btnDocumentosSugeridosFaltantes')->count());
     }
 
+    #[TestDox('M9.2: sem catálogo o botão "Sugerir documentos" continua no cabeçalho do checklist ativo')]
+    public function testSemCatalogoMantemOBotaoSugerir(): void
+    {
+        $client          = static::createClient();
+        [$user, $tenant] = $this->criarUsuarioAdmin();
+        $pasta           = $this->criarPasta($tenant, null);
+        $this->logarComTenant($client, $user, $tenant);
+
+        $crawler = $this->abrir($client, (int) $pasta->getId());
+
+        self::assertSame(1, $crawler->filter('#pexChecklist > .pex-ck-cab > #btnDocumentosSugeridos')->count());
+        self::assertSame(1, $crawler->filter('#pexChecklist > .pex-ck-corpo > #documentosSugeridos .ds-sug-sem-catalogo')->count(), 'o painel explica que não há catálogo');
+    }
+
     #[TestDox('processo vinculado com classe de cumprimento muda o catálogo para a fase de cumprimento')]
     public function testClasseDoProcessoEscolheAFase(): void
     {

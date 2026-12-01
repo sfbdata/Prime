@@ -326,7 +326,21 @@
 /* O número de contas do plano em destaque, com link para Contas e escritórios filtrada pelo plano (27/11). */
 .mp .mp-plano-contas-link { border: none; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: bold; color: var(--cor); cursor: pointer; }
 .mp .mp-plano-contas-link:hover, .mp .mp-plano-contas-link:focus-visible { text-decoration: underline; }
-.mp .mp-plano-editar { margin-left: auto; order: 9; display: inline-flex; align-items: center; gap: 6px; }
+/* "Ajustar" do cartão e a edição no próprio cartão: medidas do desenho 05 (VS 03.11.26, linha 258). */
+.mp .mp-plano-editar { margin-left: auto; order: 9; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border: 1px solid #d3dde4; border-radius: 2px; background: #fff; color: #0a6fa0; font: inherit; font-size: 12px; cursor: pointer; }
+.mp .mp-plano-editar:hover { background: #e5f1f7; }
+.mp-plano-ed { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mp-plano-ed > label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: bold; color: #4a6373; }
+.mp-plano-ed input { height: 34px; border: 1px solid #d3dde4; border-radius: 2px; padding: 0 9px; font: inherit; font-size: 14px; font-weight: normal; min-width: 0; }
+.mp-plano-ed-erro { font-size: 12px; color: #a3232b; }
+.mp-plano-ed-erro[hidden] { display: none; }
+.mp-plano-ed-botoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.mp .mp-plano-ed-salvar { height: 30px; padding: 0 12px; border: none; border-radius: 2px; background: #0a6fa0; color: #fff; font: inherit; font-size: 12.5px; font-weight: bold; cursor: pointer; }
+.mp .mp-plano-ed-salvar:disabled { opacity: .6; cursor: default; }
+.mp .mp-plano-ed-cancelar { height: 30px; padding: 0 10px; border: 1px solid #d3dde4; border-radius: 2px; background: #fff; color: #34505f; font: inherit; font-size: 12.5px; cursor: pointer; }
+.mp .mp-plano-ed-restaurar { height: 30px; padding: 0 10px; border: none; background: none; color: #5b7383; font: inherit; font-size: 12px; cursor: pointer; }
+.mp .mp-plano-ed-restaurar:hover { text-decoration: underline; }
+.mp-plano-ed-nota { font-size: 11.5px; color: #7a8e9b; }
 .mp-plano-recursos { font-size: 12.5px; color: #1e7b45; }
 .mp-plano-recursos + .mp-plano-contas { border-top: 1px solid #eef2f5; padding-top: 7px; margin-top: 2px; }
 .mp-convenio-faixa { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #fff; border: 1px solid #d3dde4; border-left: 4px solid #0a6fa0; border-radius: 3px; padding: 12px 16px; margin-bottom: 14px; }
