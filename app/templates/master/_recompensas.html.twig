@@ -20,8 +20,33 @@
      data-url-apagar="{{ path('master_recompensas_apagar', {id: 0}) }}"
      data-url-extrato="{{ path('master_recompensas_extrato') }}"
      data-url-csv="{{ path('master_recompensas_extrato_csv') }}"
+     data-url-caixa-aporte="{{ path('master_recompensas_caixa_aporte') }}"
+     data-url-caixa-receita="{{ path('master_recompensas_caixa_receita') }}"
+     data-url-caixa-repasse="{{ path('master_recompensas_caixa_repasse') }}"
      data-token="{{ csrf_token('master_recompensas') }}">
     <div class="mrc-aviso" data-mrc-aviso role="status" hidden></div>
+
+    {# Caixa de recompensas (pedido M10.3; desenho 05 Perfis 1.2 VS 03.11.26, L416-421): saldo, Aporte, Repassar receita do mês, repasse automático e os seis últimos movimentos. Preenchida pelo recompensas.js com o `caixa` do JSON. #}
+    <div class="mrc-cofre" data-mrc-cofre aria-busy="true">
+        <div class="mrc-cofre-saldo">
+            <div class="mrc-cofre-rotulo">{{ 'master.recompensas.caixa.rotulo'|trans }}</div>
+            <b class="mrc-cofre-valor" data-mrc-cofre-saldo></b>
+            <span class="mrc-cofre-devido" data-mrc-cofre-devido></span>
+            <div class="mrc-cofre-falta" data-mrc-cofre-falta role="status" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> <span data-mrc-cofre-falta-txt></span></div>
+        </div>
+        <div class="mrc-cofre-acoes">
+            <div class="mrc-cofre-botoes">
+                <button type="button" class="mrc-cofre-aporte" data-mrc-cofre-aporte disabled><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ 'master.recompensas.caixa.aporte'|trans }}</button>
+                <button type="button" class="mrc-cofre-repassar" data-mrc-cofre-repassar disabled><i class="bi bi-arrow-down-circle" aria-hidden="true"></i> {{ 'master.recompensas.caixa.repassar'|trans }}</button>
+            </div>
+            <label class="mrc-cofre-pct">{{ 'master.recompensas.caixa.repasse_antes'|trans }}<input type="number" min="0" max="100" step="1" inputmode="numeric" data-mrc-cofre-pct disabled>{{ 'master.recompensas.caixa.repasse_depois'|trans }}</label>
+        </div>
+        <div class="mrc-cofre-movs">
+            <div class="mrc-cofre-rotulo mrc-cofre-rotulo-movs">{{ 'master.recompensas.caixa.movimentos'|trans }}</div>
+            <div data-mrc-cofre-movs></div>
+        </div>
+    </div>
+
     <div class="mrc-kpis" data-mrc-kpis aria-busy="true"></div>
 
     <section class="mrc-caixa" aria-labelledby="mrc-titulo">
@@ -158,6 +183,29 @@
             <div class="mrc-dlg-rodape">
                 <button type="button" class="mrc-dlg-cancelar" data-mrc-bai-fechar>{{ 'master.recompensas.lancamento.cancelar'|trans }}</button>
                 <button type="button" class="mrc-dlg-salvar mrc-dlg-pagar" data-mrc-bai-enviar>{{ 'master.recompensas.baixa.confirmar'|trans }}</button>
+            </div>
+        </div>
+    </div>
+
+    {# Janelas do caixa: "Aporte" (valor e origem) e a confirmação de "Repassar receita do mês" (o desenho usa prompt() e confirm()). #}
+    <div class="mrc-dlg-fundo" data-mrc-cof-fundo hidden></div>
+    <div class="mrc-dlg-posicao" data-mrc-cof hidden>
+        <div class="mrc-dlg" role="dialog" aria-modal="true" aria-labelledby="mrc-cof-titulo">
+            <div class="mrc-dlg-cabeca">
+                <i class="bi bi-wallet2" aria-hidden="true"></i><b id="mrc-cof-titulo" data-mrc-cof-titulo></b>
+                <button type="button" class="mrc-dlg-x" data-mrc-cof-fechar aria-label="{{ 'master.recompensas.dialogo.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </div>
+            <div class="mrc-dlg-corpo">
+                <div class="mrc-cof-campos" data-mrc-cof-aporte-campos>
+                    <label class="mrc-dlg-campo">{{ 'master.recompensas.caixa.aporte_valor'|trans }}<input type="text" inputmode="decimal" autocomplete="off" data-mrc-cof-valor><span class="mrc-dlg-dica">{{ 'master.recompensas.caixa.aporte_valor_dica'|trans }}</span></label>
+                    <label class="mrc-dlg-campo">{{ 'master.recompensas.caixa.aporte_origem'|trans }}<input type="text" maxlength="255" autocomplete="off" placeholder="{{ 'master.recompensas.caixa.aporte_origem_padrao'|trans }}" data-mrc-cof-origem><span class="mrc-dlg-dica">{{ 'master.recompensas.caixa.aporte_origem_dica'|trans }}</span></label>
+                </div>
+                <div class="mrc-cof-texto" data-mrc-cof-repasse-texto hidden></div>
+                <div class="mrc-dlg-erro" data-mrc-cof-erro role="alert" hidden></div>
+            </div>
+            <div class="mrc-dlg-rodape">
+                <button type="button" class="mrc-dlg-cancelar" data-mrc-cof-fechar>{{ 'master.recompensas.lancamento.cancelar'|trans }}</button>
+                <button type="button" class="mrc-dlg-salvar mrc-dlg-pagar" data-mrc-cof-enviar></button>
             </div>
         </div>
     </div>

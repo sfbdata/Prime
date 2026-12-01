@@ -8,6 +8,26 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.15.0] - 2026-12-01
+
+### Alterado
+
+- Painel do Master > Configurações globais: dois grupos novos, "Links do rodapé da tela de entrada" (Termos, Privacidade, LinkedIn e Instagram: salvar endereço, abrir, restaurar o padrão, ocultar ou mostrar no rodapé) e "Quem recebe as mensagens de suporte". Cada botão grava na hora, nas mesmas rotas de antes (`/login/links/{chave}` e `/login/suporte/destinatario`), só para o Master (pedido de 01/12, M1.2c).
+- Tela de login: saíram a edição do link pelo botão direito e o ⋮ "Quem recebe o suporte" do chat. O Master logado passa a ver a mesma tela de qualquer visitante, sem os links ocultos. O JS, o CSS e os textos sem uso saíram.
+- Todas as telas: a barra azul do topo e a barra de abas seguem as medidas do desenho novo; o menu lateral e os painéis fixos acompanham a nova altura.
+- Todas as telas: o botão do menu ficou maior e mostra quando o menu está aberto; o logo do BlueJus ficou um pouco menor.
+- Todas as telas: as abas ganharam mais respiro, um espaço entre elas, uma sombra leve embaixo e o azul do desenho na aba escolhida.
+- Nova aba ASSINATURA entre Push Processual e Agenda, só para quem tem o módulo de assinatura (a mesma regra do menu lateral).
+- Dicas ao passar o mouse em Minhas Metas, Push Processual, Assinatura, Agenda e Trabalho Externo.
+- Perfis: a tela de acesso restrito acompanha a nova altura do topo.
+- Página pública `/vagas-juridicas` conferida item a item com o desenho "Vagas Publicas - VS 22.10.26" (cópia em `docs/design/vagas-publicas-22-10-26/`). Corpo da página já batia com o desenho; mudou o cabeçalho HTML.
+- Página geral passa a entrar no Google: `meta robots` "index, follow" e sem o cabeçalho `X-Robots-Tag: noindex`. O link com token (`/vagas-juridicas/{token}`) continua fora do buscador, como no desenho, em que as vagas do link vêm depois do `#`.
+- Título, descrição (`meta description`) e `og:title`, `og:description` e `og:type` com os textos do desenho, em português e inglês.
+- Imagem de compartilhamento (`og:image`) passa a ser PNG (`bluejus-logo-cor-completo.png`): WhatsApp e redes não mostram o SVG de antes.
+- Endereço com `#p=esc` abre direto em "Quero contratar", como no desenho (o `?p=esc` continua valendo).
+- Textos do `vagas-publicas.js` (aviso depois da inscrição e erros do formulário) saíram do código para o catálogo `trabalho_externo.vagas_publicas.js.*`, em português e inglês; o arquivo entrou na conferência `SemTextoFixoNosExtraidosArquiteturaTest`.
+- Cadastro "Quero receber as vagas" conferido (pedido M5.2): grava no servidor (`InteressadoEmVagas`) e chega ao Trabalho Externo no painel de Currículos (contador de inscritos e CSV dos alertas). Nada faltava.
+
 ## [3.14.0] - 2026-12-01
 
 ### Adicionado
@@ -2710,7 +2730,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.14.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.15.0...HEAD
+[3.15.0]: https://github.com/sfbdata/Prime/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/sfbdata/Prime/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/sfbdata/Prime/compare/v3.12.0...v3.13.0
 [3.12.0]: https://github.com/sfbdata/Prime/compare/v3.11.0...v3.12.0

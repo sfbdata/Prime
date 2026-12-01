@@ -1,6 +1,16 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.15.0"
+  data: "2026-12-01"
+  itens:
+    - "O Master agora troca os links do rodapé da tela de login e escolhe quem recebe as mensagens de suporte no Painel do Master, em Configurações globais. A tela de login ficou igual para todo mundo. Nenhuma opção foi retirada: elas só mudaram de lugar."
+    - "A barra azul do topo e a barra de abas ficaram um pouco diferentes em altura, com o botão do menu maior e mais fácil de clicar. Quando o menu está aberto, o botão fica destacado."
+    - "As abas ganharam um pouco mais de espaço entre as letras, e o logo ficou levemente menor."
+    - "Quem usa Assinatura de documentos agora encontra o atalho ASSINATURA também nas abas do topo, entre Push Processual e Agenda."
+    - "As abas do topo ficaram mais espaçadas, com uma sombra suave embaixo, e agora mostram uma explicação curta quando você passa o mouse sobre elas."
+    - "A página de vagas jurídicas do BlueJus agora pode aparecer nas buscas do Google, com título e descrição próprios. Quem compartilha o link da página no WhatsApp ou nas redes vê o novo resumo."
+    - "Os links de vagas que um escritório compartilha continuam fora das buscas: só abre quem recebeu o link."
 - versao: "3.14.0"
   data: "2026-12-01"
   itens:
