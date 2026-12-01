@@ -898,6 +898,14 @@ master:
             contas_dica: See these accounts in Accounts and firms
             ajustar: Adjust
             ajustar_dica: Adjust price and space
+            campo_preco: PRICE / MONTH (R$)
+            campo_espaco: SPACE (GB)
+            erro_valores: Enter a price (0 or more) and space (1 GB or more).
+            salvar: Save
+            cancelar: Cancel
+            restaurar: Restore default
+            mais_opcoes: More options (name, users, description, active)
+            nota_edicao: Applies to new subscriptions and renewals.
             editar: Edit plan
             rotulo: STORAGE PLANS
             faixa_titulo: OAB agreement · BlueJus free for attorneys
@@ -1478,6 +1486,7 @@ master:
                 seguranca: Security
                 regiao: Region
                 manutencao: Scheduled maintenance
+                googleAds: Google Ads
             campo:
                 nome: System name
                 remetente: Sender email
@@ -1494,9 +1503,13 @@ master:
                 fuso: Time zone
                 manut: Notice for all users
                 manutAte: Show the notice until
+                googleAdsId: Google Ads conversion ID
+                googleAdsRotulo: Google Ads conversion label
             ajuda:
                 remetente: 'The email used as sender (signup, password reset, invitations, and campaigns). Only change it to an address from a Hostinger SMTP account with SPF and DKIM set up on the domain; otherwise emails may be rejected or land in spam.'
                 manut: 'E.g.: the system will be unavailable from 10 PM to 11 PM. Blank, no notice.'
+                googleAdsId: 'E.g.: AW-123456789. Blank, the Google Ads tag is off on every page.'
+                googleAdsRotulo: 'E.g.: AbC-d_EfGh1. Blank, the tag loads without measuring the signup conversion.'
             opcao:
                 cadastro:
                     'on': Open
@@ -1803,6 +1816,7 @@ master:
             visao: Overview and projection
             custos: Costs and infrastructure
             camp: Campaigns
+            sd: Service Desk
             ctb: Contribution page
             pag: Payments and shortcuts
         projecao:
@@ -1895,6 +1909,94 @@ master:
                 suporte:
                     rotulo: Support and help
                     desc: Support channels.
+        sd:
+            titulo_kpi: SERVICES OFFERED
+            kpi:
+                valor: '{n} of {total}'
+                cobranca_ligada: billing on
+                cobranca_desligada: billing off
+                faturado: BILLED THIS MONTH
+                faturado_desc: '{n} paid service(s)'
+                a_receber: TO RECEIVE
+                a_receber_desc: '{n} awaiting payment'
+                valor_medio: AVERAGE VALUE
+                valor_medio_desc: per paid service
+                moeda: 'R$ {valor}'
+            cobranca:
+                titulo: Service Desk billing
+                sub: Rules and payment methods for paid assistance. Using the system is still free.
+                ativado: On
+                desativado: Off
+                chave:
+                    cobrar:
+                        rotulo: Charge for the Service Desk
+                        desc: When off, assistance goes back to being free and the values below are kept.
+                    pedirAceite:
+                        rotulo: Ask for the client approval before charging
+                        desc: The client sees the service and the amount and confirms. Without approval, nothing is charged.
+                    cartao:
+                        rotulo: Credit card
+                        desc: Instant payment through the bank integration.
+                    pix:
+                        rotulo: Pix
+                        desc: QR code with automatic confirmation.
+                    saldo:
+                        rotulo: Prepaid balance
+                        desc: Deducted from the account assistance balance.
+            servicos:
+                titulo: Services and prices
+                sub: 'What can be hired from the Service Desk and how much it costs. The initial values are examples: adjust them before use.'
+                novo: New service
+                col_servico: SERVICE
+                col_valor: PRICE (R$)
+                col_cobrado_por: BILLED PER
+                col_oferta: OFFER
+                oferecido: Offered
+                fora: Off
+                aria_nome: Service name
+                aria_valor: Price
+                aria_cobrado_por: Billed per
+                aria_oferta: Offer this service
+                excluir: Delete service
+            atendimentos:
+                titulo: Paid assistance
+                sub: Each paid assistance, with the payment method and status.
+                aria_situacao: Status
+                todas: All statuses
+                aguardando: Awaiting payment
+                pago: Paid
+                estornado: Refunded
+                col_data: DATE
+                col_conta: ACCOUNT
+                col_servico: SERVICE
+                col_forma: METHOD
+                col_valor: AMOUNT
+                col_situacao: STATUS
+                selo:
+                    pago: PAID
+                    aguardando: AWAITING
+                    estornado: REFUNDED
+                forma:
+                    saldo: Prepaid balance
+                    pix: Pix
+                    cartao: Credit card
+                recarga: Balance top-up
+                vazio: No assistance with this status.
+            cobrado:
+                chamado: ticket
+                hora: hour
+                servico: fixed service
+                mes: month
+            erro:
+                token_invalido: Session expired. Reload the page.
+                nao_encontrado: Item not found. Reload the page.
+                ligado_invalido: Say whether the switch is on or off.
+                nome_invalido: Enter the service name.
+                nome_longo: The service name has at most 120 characters.
+                valor_invalido: Enter a price from R$ 0.00 to R$ 100,000.00.
+                cobrado_por_invalido: Choose how the service is billed.
+                oferta_invalida: Say whether the service is offered or not.
+                gravar: Could not save. The previous value was kept. Try again.
         js:
             moeda: 'R$ {valor}'
             kpi:

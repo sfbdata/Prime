@@ -39,7 +39,8 @@
 .mp .bja-pub-falhou { color: #a3232b; background: #fdecee; border-color: #f3c4ca; }
 .mp .bja-tabela { background: #fff; border: 1px solid #dde5eb; border-radius: 4px; overflow-x: auto; overflow-y: hidden; }
 .mp .bja-larga { min-width: 960px; }
-.mp .bja-grade { display: grid; grid-template-columns: minmax(220px,2fr) 150px minmax(150px,1.2fr) 120px 150px 150px; gap: 10px; }
+/* AÇÕES com 180px: até 5 botões (Publicar ou Voltar para rascunho, de 30px, e mais 4 de 32px, com 5px entre eles). */
+.mp .bja-grade { display: grid; grid-template-columns: minmax(220px,2fr) 150px minmax(150px,1.2fr) 120px 150px 180px; gap: 10px; }
 .mp .bja-cab { padding: 11px 18px; border-bottom: 1px solid #dde5eb; font-size: 11px; font-weight: bold; letter-spacing: .8px; color: #4a6373; text-transform: uppercase; }
 .mp .bja-dir { text-align: right; }
 .mp .bja-vazio { padding: 24px; text-align: center; font-size: 13px; color: #6c757d; }
@@ -64,6 +65,7 @@
 .mp .bja-acoes { display: flex; gap: 5px; justify-content: flex-end; }
 .mp .bja-acao { width: 32px; height: 30px; border: 1px solid #c5d2db; border-radius: 3px; background: #fff; color: #34505f; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .mp .bja-acao:hover { border-color: #0a6fa0; color: #0a6fa0; text-decoration: none; }
+.mp .bja-acao-pub { width: 30px; border-color: #c9d6df; border-radius: 4px; color: #0a6fa0; }
 .mp .bja-acao-perigo:hover { border-color: #a3232b; color: #a3232b; }
 .mp .bja-pag { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 18px; font-size: 12.5px; color: #5b7383; }
 .mp .bja-pag[hidden] { display: none; }

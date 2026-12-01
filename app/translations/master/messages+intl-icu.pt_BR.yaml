@@ -939,6 +939,14 @@ master:
             contas_dica: Ver estas contas em Contas e escritórios
             ajustar: Ajustar
             ajustar_dica: Ajustar preço e espaço
+            campo_preco: PREÇO / MÊS (R$)
+            campo_espaco: ESPAÇO (GB)
+            erro_valores: Informe preço (0 ou mais) e espaço (1 GB ou mais).
+            salvar: Salvar
+            cancelar: Cancelar
+            restaurar: Restaurar padrão
+            mais_opcoes: Mais opções (nome, usuários, descrição, ativo)
+            nota_edicao: Vale para novas assinaturas e renovações.
             editar: Editar plano
             rotulo: PLANOS DE ESPAÇO
             faixa_titulo: Convênio OAB · BlueJus gratuito para advogados
@@ -1538,6 +1546,7 @@ master:
                 seguranca: Segurança
                 regiao: Região
                 manutencao: Manutenção programada
+                googleAds: Google Ads
             campo:
                 nome: Nome do sistema
                 remetente: E-mail remetente
@@ -1554,9 +1563,13 @@ master:
                 fuso: Fuso horário
                 manut: Aviso para todos os usuários
                 manutAte: Mostrar o aviso até
+                googleAdsId: ID da conversão do Google Ads
+                googleAdsRotulo: Rótulo da conversão do Google Ads
             ajuda:
                 remetente: 'O e-mail usado como remetente (cadastro, redefinição de senha, convites e campanhas). Só troque por um endereço de uma conta SMTP da Hostinger com SPF e DKIM configurados no domínio; senão os e-mails podem ser recusados ou cair no spam.'
                 manut: 'Ex.: o sistema ficará indisponível das 22h às 23h. Em branco, nenhum aviso.'
+                googleAdsId: 'Ex.: AW-123456789. Em branco, a tag do Google Ads fica desligada em todas as páginas.'
+                googleAdsRotulo: 'Ex.: AbC-d_EfGh1. Em branco, a tag carrega sem medir a conversão do cadastro.'
             opcao:
                 cadastro:
                     'on': Aberto
@@ -1869,6 +1882,7 @@ master:
             visao: Visão e projeção
             custos: Custos e infraestrutura
             camp: Campanhas
+            sd: Service Desk
             ctb: Tela Contribuição
             pag: Pagamentos e atalhos
         projecao:
@@ -1961,6 +1975,94 @@ master:
                 suporte:
                     rotulo: Suporte e ajuda
                     desc: Canais de atendimento.
+        sd:
+            titulo_kpi: SERVIÇOS OFERECIDOS
+            kpi:
+                valor: '{n} de {total}'
+                cobranca_ligada: cobrança ligada
+                cobranca_desligada: cobrança desligada
+                faturado: FATURADO NO MÊS
+                faturado_desc: '{n} atendimento(s) pago(s)'
+                a_receber: A RECEBER
+                a_receber_desc: '{n} aguardando pagamento'
+                valor_medio: VALOR MÉDIO
+                valor_medio_desc: por atendimento pago
+                moeda: 'R$ {valor}'
+            cobranca:
+                titulo: Cobrança do Service Desk
+                sub: Regras e formas de pagamento da assistência paga. O uso do sistema continua gratuito.
+                ativado: Ativado
+                desativado: Desativado
+                chave:
+                    cobrar:
+                        rotulo: Cobrar o Service Desk
+                        desc: Desligado, a assistência volta a ser sem custo e os valores abaixo ficam guardados.
+                    pedirAceite:
+                        rotulo: Pedir o aceite do cliente antes de cobrar
+                        desc: O cliente vê o serviço e o valor e confirma. Sem o aceite, nada é cobrado.
+                    cartao:
+                        rotulo: Cartão de crédito
+                        desc: Pagamento na hora, pela integração bancária.
+                    pix:
+                        rotulo: Pix
+                        desc: QR Code com confirmação automática.
+                    saldo:
+                        rotulo: Saldo pré-pago
+                        desc: Abate do saldo de atendimento da conta.
+            servicos:
+                titulo: Serviços e valores
+                sub: 'O que pode ser contratado no Service Desk e quanto custa. Os valores iniciais são exemplos: ajuste antes de usar.'
+                novo: Novo serviço
+                col_servico: SERVIÇO
+                col_valor: VALOR (R$)
+                col_cobrado_por: COBRADO POR
+                col_oferta: OFERTA
+                oferecido: Oferecido
+                fora: Fora
+                aria_nome: Nome do serviço
+                aria_valor: Valor
+                aria_cobrado_por: Cobrado por
+                aria_oferta: Oferecer este serviço
+                excluir: Excluir serviço
+            atendimentos:
+                titulo: Atendimentos cobrados
+                sub: Cada assistência paga, com a forma de pagamento e a situação.
+                aria_situacao: Situação
+                todas: Todas as situações
+                aguardando: Aguardando pagamento
+                pago: Pago
+                estornado: Estornado
+                col_data: DATA
+                col_conta: CONTA
+                col_servico: SERVIÇO
+                col_forma: FORMA
+                col_valor: VALOR
+                col_situacao: SITUAÇÃO
+                selo:
+                    pago: PAGO
+                    aguardando: AGUARDANDO
+                    estornado: ESTORNADO
+                forma:
+                    saldo: Saldo pré-pago
+                    pix: Pix
+                    cartao: Cartão de crédito
+                recarga: Recarga de saldo
+                vazio: Nenhum atendimento com essa situação.
+            cobrado:
+                chamado: chamado
+                hora: hora
+                servico: serviço fechado
+                mes: mês
+            erro:
+                token_invalido: Sessão expirada. Recarregue a página.
+                nao_encontrado: Item não encontrado. Recarregue a página.
+                ligado_invalido: Informe se a chave fica ligada ou desligada.
+                nome_invalido: Informe o nome do serviço.
+                nome_longo: O nome do serviço tem no máximo 120 caracteres.
+                valor_invalido: Informe um valor de R$ 0,00 a R$ 100.000,00.
+                cobrado_por_invalido: Escolha como o serviço é cobrado.
+                oferta_invalida: Informe se o serviço é oferecido ou não.
+                gravar: Não foi possível salvar. O valor anterior foi mantido. Tente de novo.
         js:
             moeda: 'R$ {valor}'
             kpi:

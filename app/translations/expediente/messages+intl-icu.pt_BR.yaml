@@ -4,10 +4,10 @@ expediente:
     # Lixeira do escritório (03/11/2026): o botão do cabeçalho e a janela (expediente/_lixeira_modal.html.twig).
     lixeira:
         botao: Lixeira
-        botao_dica: Ver o que foi excluído nas pastas do escritório
+        botao_dica: Pastas com itens na lixeira que você pode restaurar
         titulo: Lixeira do escritório
         nota: 'Aqui aparecem as pastas com itens na lixeira em que você pode restaurar, da exclusão mais recente para a mais antiga. Os itens ficam na lixeira por 30 dias; depois disso, são apagados de vez automaticamente.'
-        vazia: Nenhum item na lixeira das pastas em que você pode restaurar.
+        vazia: A lixeira está vazia.
         carregar_mais: Carregar mais pastas
         fechar: Fechar
     lista:
@@ -75,6 +75,7 @@ expediente:
             nup: NUP
             cliente: Cliente
             reu: Réu
+            reu_parte: Réu/Parte
             acao: Ação
             prioridade: Prioridade
             responsavel: Responsável
@@ -85,6 +86,7 @@ expediente:
             nup: Número único da pasta
             cliente: Ordenar por cliente
             reu: Parte adversa · ordenar por réu
+            reu_parte: Réu ou parte contrária do cliente · clique para ordenar
             acao: Ordenar por ação
             prioridade: Ordenar por prioridade
             responsavel: Ordenar por responsável
@@ -106,6 +108,7 @@ expediente:
         repetidas: '{n}x'
         repetidas_dica: '{n} pastas com o mesmo nome e CPF'
         reus_dica: 'Réus: {reus}'
+        reus_parte_dica: 'Réus/Partes: {reus}'
         reu_e_outros: e outros
         reu_vazio: Não informado
         reu_vazio_dica: Réu não informado no cadastro da pasta
@@ -230,7 +233,9 @@ expediente:
             excluir_de_vez_titulo: 'Apaga agora do sistema, sem poder restaurar'
             lapide: 'Esta pasta está excluída: restaure a pasta para restaurar os documentos dela.'
             confirmar_restaurar: 'Restaurar tudo o que está na lixeira da pasta {nup}? Ao todo: {n} item(ns). Cada item volta para o lugar de onde saiu.'
-            confirmar_excluir_de_vez: 'Excluir de vez {n} item(ns)? Eles saem do sistema e não podem ser restaurados.'
+            confirmar_excluir_de_vez: 'Excluir de vez {n} item(ns) desta pasta? Essa ação não pode ser desfeita.'
+            confirmar_cancelar: Cancelar
+            confirmar_excluir: Excluir de vez
             restaurando: Restaurando…
             restaurar_pasta: Restaurar pasta
             restaurar_pasta_titulo: 'Tira a pasta da lixeira e ela volta para o Expediente'
@@ -272,6 +277,12 @@ expediente:
                 alta_desc: Tratar antes das demais
                 urgente: Urgente
                 urgente_desc: Exige providência imediata
+                dica_normal: 'Prioridade normal: segue o fluxo padrão'
+                dica_prioridade: 'Prioridade alta: tratar antes das demais'
+                dica_urgente: 'Urgente: exige providência imediata'
+                atualizada: 'Prioridade da pasta {nup} alterada para {rotulo}'
+                erro: Não foi possível alterar a prioridade
+                falha_conexao: Falha de conexão ao alterar a prioridade
             responsavel:
                 rotulo: Responsável
                 sem: Sem responsável
@@ -358,6 +369,7 @@ expediente:
                 nup: NUP
                 cliente: Cliente
                 reu: Réu
+                reu_parte: Réu/Parte
                 acao: Ação
                 prio: Prioridade
                 resp: Responsável

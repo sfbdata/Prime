@@ -38,6 +38,10 @@
     --ex-contagem-tx:  #34505f;
     --ex-mais-borda:   #7b93a2;
     --ex-seta-ordem:   #a7b6c0;   /* seta de ordenar em repouso e paginação desligada, dc L.515-516 */
+    --ex-chev:         #7b93a2;   /* chevron do marcador, dc L.248 */
+    --ex-chip-hover:   #dfeaf1;   /* hover do chip de marcador, dc L.248 */
+    --ex-hover-forte:  #3b8fc2;   /* hover do X do menu da linha, dc L.231 */
+    --ex-borda-etiqueta: #d6e0e7; /* etiqueta sem marcador, dc L.249 */
     --ex-borda-tag:    #d8e1e7;   /* botão de marcador vazio, dc L.171 */
     --ex-borda-menu:   #d3dde4;   /* menu de botão direito, dc L.234/273 */
     --ex-filtro-tx:    #34505f;   /* texto dos filtros sem valor, dc L.439 `onCor` */
@@ -87,6 +91,10 @@
     --ex-contagem-bg:  rgba(255,255,255,.08);
     --ex-contagem-tx:  var(--bs-secondary-color);
     --ex-seta-ordem:   var(--bs-secondary-color);
+    --ex-chev:         var(--bs-secondary-color);
+    --ex-chip-hover:   var(--bs-secondary-bg);
+    --ex-hover-forte:  #1d6aa5;
+    --ex-borda-etiqueta: var(--bs-border-color);
     --ex-borda-tag:    var(--bs-border-color);
     --ex-borda-menu:   var(--bs-border-color);
     --ex-filtro-tx:    var(--bs-secondary-color);
@@ -421,34 +429,34 @@
 /* Nos mesmos cortes em que o `_tabela` esconde células (≤900px: Réu, Ação, Responsável, Metas; ≤768px: Marcadores),
    sai também o <col>. Célula escondida sai da grade e a seguinte herdava o <col> dela (medido: a 900px a
    Situação ficava com os 220px do Responsável), e o piso de 1100px deixava um vazio de ~600px a 768px. */
-/* AUD-29, decisão do dono (19/10, substitui a de 15/10): de 901 a 1280px segue o desenho 03. Saem Ação,
+/* AUD-29 (19/10), hoje só das Demandas (desenho 15, que não mudou); o Expediente segue o desenho 03 de 01/12 (responsivo por contêiner, no -12.css): de 901 a 1280px segue o desenho 03. Saem Ação,
    Responsável e Metas (célula, cabeçalho e <col>), e o Réu aparece. Piso = as fixas que ficam (NUP 74, hoje 124 pelo M5.7, Prioridade
    105, Situação 98: 277px) + a sobra em que Cliente, Réu e Marcadores, na razão 2:1.5:1.2, passam dos mínimos do dc
    (140, 120, 116): 465px. Dá 742px, o mesmo piso de até 900px.
    Em cada corte as porcentagens das colunas que ficam voltam a somar 100%, na mesma razão de cima: somando menos, o
    navegador repartia a sobra também com as fixas (medido: a 1280px a NUP ia a 95px; a 900px, a 116px). */
 @media (min-width: 901px) and (max-width: 1280px) {
-    .exp-body #tabelaPastas { min-width: 742px; }
-    .exp-body #tabelaPastas col[data-col="cliente"] { width: 42.6% !important; }
-    .exp-body #tabelaPastas col[data-col="reu"]     { width: 32% !important; }
-    .exp-body #tabelaPastas col[data-col="marc"]    { width: 25.4% !important; }
-    .exp-body #tabelaPastas [data-col="acao"],
-    .exp-body #tabelaPastas [data-col="resp"],
-    .exp-body #tabelaPastas [data-col="metas"] { display: none; }
+    .exp-body.exp-demandas #tabelaPastas { min-width: 742px; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="cliente"] { width: 42.6% !important; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="reu"]     { width: 32% !important; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="marc"]    { width: 25.4% !important; }
+    .exp-body.exp-demandas #tabelaPastas [data-col="acao"],
+    .exp-body.exp-demandas #tabelaPastas [data-col="resp"],
+    .exp-body.exp-demandas #tabelaPastas [data-col="metas"] { display: none; }
 }
 @media (max-width: 900px) {
-    .exp-body #tabelaPastas { min-width: 742px; }
-    .exp-body #tabelaPastas col[data-col="reu"],
-    .exp-body #tabelaPastas col[data-col="acao"],
-    .exp-body #tabelaPastas col[data-col="resp"],
-    .exp-body #tabelaPastas col[data-col="metas"] { display: none; }
-    .exp-body #tabelaPastas col[data-col="cliente"] { width: 62.7% !important; }
-    .exp-body #tabelaPastas col[data-col="marc"]    { width: 37.3% !important; }
+    .exp-body.exp-demandas #tabelaPastas { min-width: 742px; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="reu"],
+    .exp-body.exp-demandas #tabelaPastas col[data-col="acao"],
+    .exp-body.exp-demandas #tabelaPastas col[data-col="resp"],
+    .exp-body.exp-demandas #tabelaPastas col[data-col="metas"] { display: none; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="cliente"] { width: 62.7% !important; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="marc"]    { width: 37.3% !important; }
 }
 @media (max-width: 768px) {
-    .exp-body #tabelaPastas { min-width: 452px; }
-    .exp-body #tabelaPastas col[data-col="marc"] { display: none; }
-    .exp-body #tabelaPastas col[data-col="cliente"] { width: 100% !important; }
+    .exp-body.exp-demandas #tabelaPastas { min-width: 452px; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="marc"] { display: none; }
+    .exp-body.exp-demandas #tabelaPastas col[data-col="cliente"] { width: 100% !important; }
 }
 /* LX-TAB-02 (dc L.145): o cabeçalho fica sob o topo fixo do sistema enquanto a tabela passa. O
    `.table-responsive` rola nos dois eixos e prende qualquer `sticky`; por isso o `expediente-lista.js`
@@ -501,6 +509,13 @@
 .exp-body #tabelaPastas tbody td.col-marc-tabela,
 .exp-body #tabelaPastas tbody td:last-child { padding-top: 10px; padding-bottom: 10px; }
 .exp-body #tabelaPastas tbody td.col-resp-tabela { padding-top: 8px; padding-bottom: 8px; }
+/* M4.1 H1 (dc L.911 `padA`..`padD` do desenho 03): só o Expediente. As Demandas (desenho 15) seguem com 14px, 10px e 8px.
+   `:where(:not(...))` não soma especificidade: as regras do modo compacto continuam ganhando como antes. */
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td { padding: 16px 14px; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td[data-col="prio"],
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td.col-marc-tabela,
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td:last-child { padding-top: 12px; padding-bottom: 12px; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td.col-resp-tabela { padding-top: 10px; padding-bottom: 10px; }
 
 /* Prioridade (dc L.158): 24px, raio 3, bandeira, 11px negrito — rótulo do sistema; sem pulsar. */
 .exp-body .exp-prio {

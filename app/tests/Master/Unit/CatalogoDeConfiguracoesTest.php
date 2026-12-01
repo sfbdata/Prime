@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CatalogoDeConfiguracoes::class)]
 final class CatalogoDeConfiguracoesTest extends TestCase
 {
-    #[TestDox('os padrões são os do desenho (DEF, 05 VS 25.10.26 L955; o remetente é o do MAILER_FROM) e o catálogo tem os 15 campos')]
+    #[TestDox('os padrões são os do desenho (DEF, 05 VS 25.10.26 L955; o remetente é o do MAILER_FROM) e o catálogo tem os 17 campos')]
     public function testPadroesDoDesenho(): void
     {
         self::assertSame([
@@ -22,11 +22,24 @@ final class CatalogoDeConfiguracoesTest extends TestCase
             'cadastro' => 'on', 'freeGb' => '10', 'aviso' => '90',
             'sessao' => '480', 'tentativas' => '5', 'dois' => 'master', 'retencao' => '365', 'avisoLoginNovo' => 'on',
             'idioma' => 'pt-BR', 'fuso' => 'America/Sao_Paulo', 'manut' => '', 'manutAte' => '',
+            'googleAdsId' => '', 'googleAdsRotulo' => '',
         ], CatalogoDeConfiguracoes::padroes());
-        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao'], array_keys(CatalogoDeConfiguracoes::grupos()));
+        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao', 'googleAds'], array_keys(CatalogoDeConfiguracoes::grupos()));
         self::assertNotContains('freeGb', CatalogoDeConfiguracoes::chavesGravadas());
         self::assertNotContains('aviso', CatalogoDeConfiguracoes::chavesGravadas());
-        self::assertCount(13, CatalogoDeConfiguracoes::chavesGravadas());
+        self::assertCount(15, CatalogoDeConfiguracoes::chavesGravadas());
+    }
+
+    #[TestDox('Google Ads: ID e rótulo válidos passam (aparados); em branco vale e desliga a tag')]
+    public function testGoogleAds(): void
+    {
+        $v = CatalogoDeConfiguracoes::normalizar(['googleAdsId' => ' AW-123456789 ', 'googleAdsRotulo' => 'AbC-d_1']);
+        self::assertSame('AW-123456789', $v['googleAdsId']);
+        self::assertSame('AbC-d_1', $v['googleAdsRotulo']);
+
+        $v = CatalogoDeConfiguracoes::normalizar(['googleAdsId' => '', 'googleAdsRotulo' => ' ']);
+        self::assertSame('', $v['googleAdsId']);
+        self::assertSame('', $v['googleAdsRotulo']);
     }
 
     #[TestDox('pedido vazio vale os padrões; texto é aparado e número vira inteiro')]
@@ -57,6 +70,11 @@ final class CatalogoDeConfiguracoesTest extends TestCase
         yield 'data impossível' => [['manutAte' => '2026-02-30T10:00']];
         yield 'data sem hora' => [['manutAte' => '2026-11-01']];
         yield 'manutenção comprida' => [['manut' => str_repeat('a', 301)]];
+        yield 'google ads id sem prefixo' => [['googleAdsId' => '123456789']];
+        yield 'google ads id curto' => [['googleAdsId' => 'AW-12345']];
+        yield 'google ads id com letra' => [['googleAdsId' => 'AW-12345x']];
+        yield 'google ads rótulo com espaço' => [['googleAdsRotulo' => 'ab cd']];
+        yield 'google ads rótulo comprido' => [['googleAdsRotulo' => str_repeat('a', 65)]];
         yield 'valor array' => [['nome' => ['x']]];
         yield 'nome com colchetes' => [['nome' => 'Acme [Jur]']];
         yield 'nome com aspas' => [['nome' => 'A"B']];

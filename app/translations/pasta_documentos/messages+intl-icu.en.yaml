@@ -7,7 +7,7 @@ pasta_documentos:
         sub_push: Suggestions from the document catalog for the phase and action type and from the orders read in Case Push · rule-based
         processo_vinculado: 'Case {numero} · linked to the matter'
         processo_nao_identificado: 'Case not identified: link a case to the matter'
-        atualizar_dica: Recalculates the suggestions with the current documents and checklist (reloads the tab)
+        atualizar_dica: Recalculates the suggestions with the current documents and checklist
         atualizar: Refresh
         fechar_sugestoes: Close suggestions
         sem_catalogo: 'There is no document catalog for this matter: it has no action registered and no case with a case class. Register the action or link the case to see suggestions.'
@@ -361,3 +361,5 @@ pasta_documentos:
         visor_impressao_de: 'Printout of {nome}'
         visor_falha_imagem: Could not load the image to print.
         sugeridos_erro_adicionar: 'Could not add "{titulo}" to the checklist.'
+        sugeridos_atualizando: Refreshing…
+        sugeridos_erro_atualizar: Could not refresh the suggestions right now. Try again in a moment.

@@ -299,6 +299,11 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
             [[10, 0, 3], [20, 1990, 8], [50, 3990, 15], [100, 6990, null]],
             array_map(static fn (array $p): array => [$p['cotaGb'], $p['precoCentavos'], $p['limiteUsuarios']], array_values($planos)),
         );
+        // "Restaurar padrão" do cartão: o servidor entrega o padrão de fábrica de cada plano (o JS não guarda número).
+        self::assertSame(
+            [[10, 0], [20, 1990], [50, 3990], [100, 6990]],
+            array_map(static fn (array $p): array => [$p['padraoCotaGb'], $p['padraoPrecoCentavos']], array_values($planos)),
+        );
         self::assertIsString($planos['free']['token']);
         self::assertNotSame('', $planos['free']['token']);
         self::assertGreaterThanOrEqual(2, $planos['free']['escritorios'], 'as duas contas do teste estão no Free');

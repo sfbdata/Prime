@@ -50,11 +50,21 @@ final class BotoesLegiveisNaLinhaAzulCssTest extends TestCase
             'public/css/perfis.css' => '.pf-page .pf-linha:hover .pf-col-acoes :is(.pf-acao-editar, .pf-acao-excluir):hover { background: rgba(255,255,255,.2); }',
             'public/css/dashboard-perfil-pessoa.css' => '.db-page .db-table tbody tr:hover .db-pf-abrir:focus-visible:not(:disabled) { background: rgba(255,255,255,.2); }',
             'templates/pasta/show.html.twig' => '.cliente-linha:hover a.cliente-abrir:hover { background: rgba(255,255,255,.2) !important; }',
-            'public/css/pasta-explorador.css' => '.pex-item:hover :is(.pex-menu:hover, .pex-menu[aria-expanded="true"]) { background: rgba(255,255,255,.2); }',
         ];
         foreach ($esperado as $arquivo => $regra) {
             self::assertStringContainsString($regra, (string) file_get_contents(self::APP . $arquivo), $arquivo);
         }
+    }
+
+    #[TestDox('Explorador de documentos: a linha não fica mais azul (M9.2, desenho de 01/12), então o ⋮ acende no claro do próprio explorador')]
+    public function testExploradorSemLinhaAzul(): void
+    {
+        $css = (string) file_get_contents(self::APP . 'public/css/pasta-explorador.css');
+
+        self::assertStringContainsString('.pex .pex-item:hover { background: var(--pex-linha-hover); }', $css);
+        self::assertStringContainsString(".pex-menu:hover,\n.pex-menu[aria-expanded=\"true\"] { background: var(--pex-menu-linha-bg); color: var(--pex-nome); }", $css);
+        // O branco translúcido do M6 sumiria sobre o fundo claro #eef5fa.
+        self::assertStringNotContainsString('.pex-item:hover :is(.pex-menu:hover, .pex-menu[aria-expanded="true"]) { background: rgba(255,255,255,.2); }', $css);
     }
 
     #[TestDox('Etiqueta de tipo da OAB no Meu Perfil fica translúcida na linha azul, como a de situação')]

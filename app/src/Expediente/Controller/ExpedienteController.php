@@ -544,7 +544,7 @@ final class ExpedienteController extends AbstractController
             $this->acessoAPasta->niveisEmLote($user, $pastas),
             static fn (NivelDeAcesso $n): bool => !$n->podeVer(),
         ));
-        $csv = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $ocultas);
+        $csv = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $ocultas, reuComoParte: true);
 
         return new Response($csv, Response::HTTP_OK, [
             'Content-Type'        => 'text/csv; charset=utf-8',

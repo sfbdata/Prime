@@ -21,8 +21,9 @@
 
    "Adicionar ao checklist" usa o endpoint que já existe (`pasta_checklist_adicionar`, mesmo token
    `checklist_pasta_<id>`, mesma guarda de edição) — um POST por item, e a página recarrega na aba
-   Documentos para o checklist e as sugestões saírem do servidor de novo. "Atualizar" é o mesmo
-   recarregamento: as regras rodam no servidor a cada abertura da tela.
+   Documentos para o checklist e as sugestões saírem do servidor de novo. "Atualizar" (M9.2/P6) NÃO
+   recarrega a página: busca este mesmo parcial pelo `pasta_documentos_sugeridos` (GET, leitura) e
+   troca só o painel, no lugar (`data-url-atualizar`).
 
    C6-DOC-01 (a regra do DOC-118): "+ Checklist" e "Adicionar N faltante(s)" são escrita — o POST
    exige editar a pasta e a lápide o recusa. Só saem do servidor com `explorador.podeEditar`
@@ -40,6 +41,7 @@
 <section class="ds-sug d-none" id="documentosSugeridos"
          aria-labelledby="documentosSugeridosTitulo"
          data-url-adicionar="{{ path('pasta_checklist_adicionar', {id: pasta.id}) }}"
+         data-url-atualizar="{{ path('pasta_documentos_sugeridos', {id: pasta.id}) }}"
          {%- if sugPodeEscrever %} data-csrf="{{ csrf_token('checklist_pasta_' ~ pasta.id) }}"{% endif %}>
     <div class="ds-sug-cab">
         <i class="bi bi-list-check ds-sug-icone" aria-hidden="true"></i>
@@ -224,7 +226,10 @@
             <div class="ds-sug-erro d-none" id="documentosSugeridosErro" role="alert"></div>
         {% endif %}
     </div>
+    {# No fragmento do "Atualizar" (`fragmento`), a folha e o JS já estão na página. #}
+    {% if not (fragmento|default(false)) %}
     <link rel="stylesheet" href="{{ asset('css/pasta-documentos-sugeridos.css') }}">
     <script src="{{ asset('js/pasta-documentos-sugeridos.js') }}" defer></script>
+    {% endif %}
 </section>
 {% endif %}
