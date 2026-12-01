@@ -68,10 +68,11 @@
   }
 
   // Mesmos serviços, na mesma ordem: só põe os valores nos campos (menos no que está com o foco, para não atrapalhar quem digita).
-  function atualizarLinhas() {
+  // Depois de uma recusa (`forcar`), o campo com foco também volta ao último valor gravado.
+  function atualizarLinhas(forcar) {
     $$('[data-fsd-servico]').forEach((el, i) => {
       const s = estado.servicos[i];
-      const poe = (campo, valor) => { if (campo !== document.activeElement) campo.value = valor; };
+      const poe = (campo, valor) => { if (forcar || campo !== document.activeElement) campo.value = valor; };
       poe(el.querySelector('[data-fsd-nome]'), s.nome);
       poe(el.querySelector('[data-fsd-valor]'), reais(s.valorCentavos));
       poe(el.querySelector('[data-fsd-un]'), s.cobradoPor);
@@ -81,9 +82,9 @@
     });
   }
 
-  function desenharLista() {
+  function desenharLista(forcar) {
     const ids = $$('[data-fsd-servico]').map(el => Number(el.dataset.fsdServico));
-    if (ids.length === estado.servicos.length && ids.every((id, i) => id === estado.servicos[i].id)) return atualizarLinhas();
+    if (ids.length === estado.servicos.length && ids.every((id, i) => id === estado.servicos[i].id)) return atualizarLinhas(forcar);
     $('[data-fsd-lista]').innerHTML = estado.servicos.map(linha).join('');
   }
 
@@ -107,10 +108,10 @@
     $('[data-fsd-atend-vazio]').hidden = vistos.length > 0;
   }
 
-  function desenhar() {
+  function desenhar(forcar) {
     desenharKpi();
     desenharChaves();
-    desenharLista();
+    desenharLista(forcar);
     desenharAtendimentos();
   }
 
@@ -129,11 +130,11 @@
       credentials: 'same-origin',
     }).then(r => r.json().then(d => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
       .then(({ ok, d }) => {
-        if (!ok) { avisar(d.erro || T(PREFIXO + 'erro.gravar')); desenhar(); return; }
+        if (!ok) { avisar(d.erro || T(PREFIXO + 'erro.gravar')); desenhar(true); return; }
         avisar('');
         estado = d;
         desenhar();
-      }, () => { avisar(T(PREFIXO + 'erro.gravar')); desenhar(); }));
+      }, () => { avisar(T(PREFIXO + 'erro.gravar')); desenhar(true); }));
     return fila;
   }
 

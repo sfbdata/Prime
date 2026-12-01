@@ -45,8 +45,10 @@ final class FinanceiroServiceDeskJsTest extends TestCase
     {
         $js = self::js();
 
-        self::assertStringContainsString("if (!ok) { avisar(d.erro || T(PREFIXO + 'erro.gravar')); desenhar(); return; }", $js);
-        self::assertStringContainsString("}, () => { avisar(T(PREFIXO + 'erro.gravar')); desenhar(); }));", $js);
+        // Na recusa, até o campo com foco (Enter sem sair do campo) volta ao último valor gravado.
+        self::assertStringContainsString("if (!ok) { avisar(d.erro || T(PREFIXO + 'erro.gravar')); desenhar(true); return; }", $js);
+        self::assertStringContainsString("}, () => { avisar(T(PREFIXO + 'erro.gravar')); desenhar(true); }));", $js);
+        self::assertStringContainsString('if (forcar || campo !== document.activeElement) campo.value = valor;', $js);
         self::assertStringContainsString('estado = d;', $js);
     }
 
