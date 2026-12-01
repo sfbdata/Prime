@@ -1,6 +1,11 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.18.0"
+  data: "2026-12-01"
+  itens:
+    - "A folha de ponto em PDF agora traz um código de barras com o código de validação, que um leitor comum consegue ler para conferir a folha."
+    - "O escritório pode exigir que o colaborador tire uma selfie e registre a localização na hora de assinar a folha de ponto. A opção fica nas Configurações do Ponto (desligada no começo) e pode ser ligada ou desligada para cada pessoa em Colaboradores, na aba Jornada Personalizada. A folha assinada assim mostra a foto e a localização junto da assinatura."
 - versao: "3.17.0"
   data: "2026-12-01"
   itens:
