@@ -1,6 +1,7 @@
 escritorio:
     lista:
         titulo_pagina: Tenants
+        titulo: My Firm
         id: ID
         nome: Name
         criado_em: Created on
@@ -42,6 +43,7 @@ escritorio:
         aba_cargos: Job Titles
         aba_lotacoes: Assignments
         endereco: Address
+        salvar_dados: Save Details
         cargos_dica: Define the job titles available to the employees of this firm.
         remover: Remove
         adicionar_cargo: Add Job Title
@@ -105,7 +107,6 @@ escritorio:
         concedido_por: Granted by
     editar_usuario:
         titulo_pagina: Edit Permissions
-        titulo: 'Edit Permissions: {nome}'
         aba_perfil: Role and Password
         aba_dados: Personal Details
         aba_acessos: Specific Access
@@ -120,7 +121,6 @@ escritorio:
         remover: 'Remove from {termo}'
         voltar: Back
         salvar: Save
-        salvar_dados: Save Personal Details
         acessos_vazio: No specific access granted. The person follows only what their role allows.
         email_codigo: '{email} · code {codigo}'
         ativo: Active

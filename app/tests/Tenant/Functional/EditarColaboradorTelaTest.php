@@ -60,6 +60,9 @@ final class EditarColaboradorTelaTest extends JusPrimeWebTestCase
         self::assertSame('Colaboradores', trim($volta->text()));
         self::assertCount(1, $volta->filter('i.bi-arrow-left'));
 
+        // A barra do topo mostra o nome da tela (moldura do #990), não "Tenants".
+        self::assertSame('Colaboradores', trim($tela->filter('.navtop-page-title')->text()));
+
         $cab = $tela->filter('.colab-ed > section.colab-card > .cab');
         self::assertCount(1, $cab);
         self::assertSame('CT', trim($cab->filter('.cab > span.av')->text()));
