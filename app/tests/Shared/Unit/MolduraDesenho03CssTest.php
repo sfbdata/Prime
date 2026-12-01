@@ -68,4 +68,34 @@ final class MolduraDesenho03CssTest extends TestCase
         self::assertStringContainsString('class="navtop-brand-logo" style="height:30px;"', $base);
         self::assertStringNotContainsString('class="navtop-brand-logo" style="height:32px;"', $base);
     }
+
+    #[Test]
+    public function barraDeAbasTemGapESombraDoDesenhoEParNoTemaEscuro(): void
+    {
+        $barra = $this->corpo('.navtop-subnav');
+        self::assertStringContainsString('gap: 6px;', $barra);
+        self::assertStringContainsString('box-shadow: 0 2px 4px rgba(18,36,47,.06);', $barra);
+        self::assertStringContainsString('box-shadow', $this->corpo('html[data-bs-theme="dark"] .navtop-subnav'));
+        self::assertStringContainsString('border-bottom: 3px solid transparent;', $this->corpo('.navtop-subnav-link'));
+    }
+
+    #[Test]
+    public function painelDeAcessoRestritoDoPerfilSegueAAlturaDoCabecalho(): void
+    {
+        $perfis = (string) file_get_contents(__DIR__ . '/../../../public/css/perfis.css');
+        self::assertStringContainsString('inset: var(--header-height) 0 0 0', $perfis);
+    }
+
+    #[Test]
+    public function abasComDicaNoCatalogoEmPtBrEEn(): void
+    {
+        foreach (['pt_BR', 'en'] as $idioma) {
+            $yaml = (string) file_get_contents(__DIR__ . '/../../../translations/moldura/messages+intl-icu.' . $idioma . '.yaml');
+            foreach (['dica_minhas_metas', 'dica_push_processual', 'dica_assinatura', 'dica_agenda', 'dica_trabalho_externo'] as $chave) {
+                self::assertStringContainsString($chave . ':', $yaml, $idioma . ' ' . $chave);
+            }
+        }
+        $base = (string) file_get_contents(__DIR__ . '/../../../templates/base.html.twig');
+        self::assertSame(5, substr_count($base, "data-tip=\"{{ 'moldura.cabecalho.subnav.dica_"));
+    }
 }

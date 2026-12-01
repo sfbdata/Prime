@@ -34,6 +34,11 @@ moldura:
             assinatura: Signature
             agenda: Calendar
             trabalho_externo: Field Work
+            dica_minhas_metas: Goals assigned to you
+            dica_push_processual: Case updates captured from the courts
+            dica_assinatura: Document signing
+            dica_agenda: Appointments, hearings and deadlines
+            dica_trabalho_externo: Field work
         indicar_botao: Refer BlueJus
         indicar_botao_dica: Refer BlueJus and earn a reward
         indicar_botao_dica_saldo: Refer BlueJus and earn credit

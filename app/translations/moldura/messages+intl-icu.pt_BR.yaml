@@ -34,6 +34,11 @@ moldura:
             assinatura: Assinatura
             agenda: Agenda
             trabalho_externo: Trabalho Externo
+            dica_minhas_metas: Metas atribuídas a você
+            dica_push_processual: Andamentos capturados dos tribunais
+            dica_assinatura: Assinatura de documentos
+            dica_agenda: Compromissos, audiências e prazos
+            dica_trabalho_externo: Trabalho externo
         indicar_botao: Indicar o BlueJus
         indicar_botao_dica: Indique o BlueJus e ganhe recompensa
         indicar_botao_dica_saldo: Indique o BlueJus e ganhe saldo
