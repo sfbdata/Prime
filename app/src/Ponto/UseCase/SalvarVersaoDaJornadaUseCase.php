@@ -24,7 +24,8 @@ use App\Ponto\Service\TrilhaDoPonto;
  * ("Editar"), muda aquela, e a data pode mudar desde que não caia no dia de outra versão.
  *
  * Quem chama já validou os blocos e o choque entre escritórios. O "Habilitar alertas de ponto" não mede o passado:
- * vale para todas as versões da pessoa.
+ * vale para todas as versões da pessoa. A assinatura da folha com selfie (M16.1) não passa por aqui: a versão nova leva o
+ * valor da anterior (o `novaVersao()` copia), e a chave da aba Jornada grava pelo {@see AlterarAssinaturaComSelfieUseCase}.
  */
 final class SalvarVersaoDaJornadaUseCase
 {

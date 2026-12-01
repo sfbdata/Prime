@@ -559,3 +559,6 @@
 }
 #pexChecklist .pex-ck-reativar:hover { background: var(--ck-reat-hover); }
 #pexChecklist .pex-ck-reativar:disabled { cursor: progress; opacity: .7; }
+
+/* M9.2 (dc edSt 01/12): o lápis do cabeçalho tem ícone de 12px (os outros botões de ação ficam em 13px). */
+#pexChecklist #btnChecklistEditar { font-size: 12px; }

@@ -7,7 +7,7 @@ pasta_documentos:
         sub_push: Sugestões pelo catálogo de documentos da fase e do tipo de ação e pelas determinações lidas no Push Processual · por regras
         processo_vinculado: 'Processo {numero} · vinculado à pasta'
         processo_nao_identificado: 'Processo não identificado: vincule um processo à pasta'
-        atualizar_dica: Recalcula as sugestões com os documentos e o checklist de agora (recarrega a aba)
+        atualizar_dica: Recalcula as sugestões com os documentos e o checklist de agora
         atualizar: Atualizar
         fechar_sugestoes: Fechar sugestões
         sem_catalogo: 'Não há catálogo de documentos para esta pasta: ela não tem ação cadastrada nem processo com classe processual. Cadastre a ação ou vincule o processo para ver as sugestões.'
@@ -361,3 +361,5 @@ pasta_documentos:
         visor_impressao_de: 'Impressão de {nome}'
         visor_falha_imagem: Não foi possível carregar a imagem para imprimir.
         sugeridos_erro_adicionar: 'Não foi possível adicionar "{titulo}" ao checklist.'
+        sugeridos_atualizando: Atualizando…
+        sugeridos_erro_atualizar: Não foi possível atualizar as sugestões agora. Tente de novo em instantes.

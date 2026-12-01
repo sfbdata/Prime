@@ -4,10 +4,10 @@ expediente:
     # Firm trash (11/03/2026): the header button and the window (expediente/_lixeira_modal.html.twig).
     lixeira:
         botao: Trash
-        botao_dica: See what was deleted in the firm matters
+        botao_dica: Matters with items in the trash that you can restore
         titulo: Firm trash
         nota: 'Here appear the matters with items in the trash that you can restore, from the most recent deletion to the oldest. Items stay in the trash for 30 days; after that, they are permanently deleted automatically.'
-        vazia: No items in the trash of the matters you can restore.
+        vazia: The trash is empty.
         carregar_mais: Load more matters
         fechar: Close
     lista:
@@ -75,6 +75,7 @@ expediente:
             nup: NUP
             cliente: Client
             reu: Defendant
+            reu_parte: Defendant/Party
             acao: Action
             prioridade: Priority
             responsavel: Assignee
@@ -85,6 +86,7 @@ expediente:
             nup: Unique matter number
             cliente: Sort by client
             reu: Opposing party · sort by defendant
+            reu_parte: Defendant or opposing party of the client · click to sort
             acao: Sort by action
             prioridade: Sort by priority
             responsavel: Sort by assignee
@@ -106,6 +108,7 @@ expediente:
         repetidas: '{n}x'
         repetidas_dica: '{n} matters with the same name and CPF'
         reus_dica: 'Defendants: {reus}'
+        reus_parte_dica: 'Defendants/Parties: {reus}'
         reu_e_outros: and others
         reu_vazio: Not provided
         reu_vazio_dica: Defendant not provided in the matter record
@@ -230,7 +233,9 @@ expediente:
             excluir_de_vez_titulo: 'Deletes now from the system, with no way to restore'
             lapide: 'This matter is deleted: restore the matter to restore its documents.'
             confirmar_restaurar: 'Restore everything in the trash of matter {nup}? In total: {n} item(s). Each item goes back to where it came from.'
-            confirmar_excluir_de_vez: 'Permanently delete {n} item(s)? They leave the system and cannot be restored.'
+            confirmar_excluir_de_vez: 'Permanently delete {n} item(s) in this matter? This action cannot be undone.'
+            confirmar_cancelar: Cancel
+            confirmar_excluir: Delete permanently
             restaurando: Restoring…
             restaurar_pasta: Restore matter
             restaurar_pasta_titulo: 'Takes the matter out of the trash and it goes back to the Docket'
@@ -272,6 +277,12 @@ expediente:
                 alta_desc: Handle before the others
                 urgente: Urgent
                 urgente_desc: Requires immediate action
+                dica_normal: 'Normal priority: follows the standard flow'
+                dica_prioridade: 'High priority: handle before the others'
+                dica_urgente: 'Urgent: requires immediate action'
+                atualizada: 'Priority of folder {nup} changed to {rotulo}'
+                erro: Could not change the priority
+                falha_conexao: Connection failure while changing the priority
             responsavel:
                 rotulo: Assignee
                 sem: No assignee
@@ -358,6 +369,7 @@ expediente:
                 nup: NUP
                 cliente: Client
                 reu: Defendant
+                reu_parte: Defendant/Party
                 acao: Action
                 prio: Priority
                 resp: Assignee

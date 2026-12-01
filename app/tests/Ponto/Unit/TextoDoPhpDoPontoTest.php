@@ -67,6 +67,7 @@ final class TextoDoPhpDoPontoTest extends TestCase
         yield 'configuracoes.feriado_cadastrado' => ['Feriado cadastrado.', []];
         yield 'configuracoes.feriado_removido' => ['Feriado removido.', []];
         yield 'configuracoes.funcao_ligada_ou_desligada' => ['Informe se a função fica ligada ou desligada.', []];
+        yield 'configuracoes.opcoes_facial_invalidas' => ['Escolha uma das opções do reconhecimento facial.', []];
         yield 'configuracoes.externo_permitido' => ['Informe se o trabalho externo fica permitido.', []];
         yield 'home_office.dias_invalidos' => ['Dias da semana inválidos (use inteiros de 1 a 7).', []];
         yield 'home_office.datas_invalidas' => ['Datas avulsas inválidas (use o formato AAAA-MM-DD).', []];

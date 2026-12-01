@@ -18,6 +18,7 @@ use App\Ponto\Exception\AssinaturaDaFolhaRecusadaException;
 final readonly class AceiteDaFolhaOutput
 {
     public const TEXTO_ALTERADA = 'Alterada depois do aceite';
+    public const TEXTO_COM_SELFIE = ', com selfie e localização';
 
     public function __construct(
         public int $ano,
@@ -30,6 +31,7 @@ final readonly class AceiteDaFolhaOutput
         public bool $alterada,
         public bool $podeAssinar,
         public ?string $impedimento,
+        public bool $comSelfie = false,
     ) {
     }
 
@@ -46,6 +48,7 @@ final readonly class AceiteDaFolhaOutput
             $vigente !== null && $alterada,
             $impedimento === null,
             $impedimento,
+            $vigente?->temSelfie() ?? false,
         );
     }
 
@@ -67,7 +70,8 @@ final readonly class AceiteDaFolhaOutput
     }
 
     /**
-     * O texto do selo da barra: "Assinada em dd/mm/aaaa" ou "Ressalva em dd/mm/aaaa" (desenho L816), "Alterada depois
+     * O texto do selo da barra: "Assinada em dd/mm/aaaa" ou "Ressalva em dd/mm/aaaa" (desenho L816), com
+     * ", com selfie e localização" no aceite assinado com elas (M16.1; desenho de 01/12, L145 e L847), "Alterada depois
      * do aceite" no lugar deles quando a folha mudou (decisão 4), ou null sem aceite.
      */
     public function textoDoSelo(): ?string
@@ -80,6 +84,6 @@ final readonly class AceiteDaFolhaOutput
         }
         $prefixo = $this->situacao === SituacaoDoAceiteDaFolha::Concordo ? 'Assinada em ' : 'Ressalva em ';
 
-        return $prefixo . $this->aceitoEm->format('d/m/Y');
+        return $prefixo . $this->aceitoEm->format('d/m/Y') . ($this->comSelfie ? self::TEXTO_COM_SELFIE : '');
     }
 }

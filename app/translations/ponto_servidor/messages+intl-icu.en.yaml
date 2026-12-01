@@ -43,6 +43,7 @@ ponto_servidor:
         feriado_cadastrado: "Holiday added."
         feriado_removido: "Holiday removed."
         funcao_ligada_ou_desligada: "Say whether the feature is on or off."
+        opcoes_facial_invalidas: "Choose one of the facial recognition options."
         externo_permitido: "Say whether external work is allowed."
     home_office:
         dias_invalidos: "Invalid days of the week (use integers from 1 to 7)."
@@ -150,6 +151,13 @@ ponto_servidor:
             limite_minimo: "The bank limit must be at least {minimo} hour."
             limite_maximo: "The bank limit can be up to {maximo} hours."
             prazo: "The offset period must be from {minimo} to {maximo} months."
+        facial:
+            sem_modulo: "You do not have access to time clock in this firm."
+            desligada: "Facial recognition is not active in this firm."
+            sem_autorizacao: "Authorize the use of facial recognition before enrolling."
+            indisponivel: "Facial recognition is unavailable right now. Clock in through the system."
+        opcoes_facial:
+            meses_da_foto: "Choose 6, 12 or 24 months."
         horas_pagas:
             outro_escritorio: "This entry does not belong to this firm."
             operacao_invalida: "Invalid operation."
@@ -163,6 +171,9 @@ ponto_servidor:
             nao_encontrada: "Workday version not found."
             versao_unica: "The workday has only one version. To remove the custom workday, use \"Clear schedule\"."
             data_repetida: "A workday version starting on {data} already exists."
+        assinatura_com_selfie:
+            nao_liberada: "Timesheet signature with selfie and location is not enabled in the system."
+            sem_jornada: "To choose for this person only, first save their custom workday. Until then, the firm's choice applies."
         equipe:
             fora_da_equipe: "Person not found in this firm's team."
         exclusao_justificativa:
@@ -210,6 +221,9 @@ ponto_servidor:
             geo:
                 titulo: "Geolocation"
                 ajuda: "Requires clocking in within the radius of an office location."
+            facial:
+                titulo: "Facial recognition"
+                ajuda: "Confirms identity through the camera, with prior enrollment and authorization."
             lembrete:
                 titulo: "Clock-out reminder"
                 ajuda: "Notifies you when the expected time has passed and clock-out has not been recorded."
@@ -219,6 +233,9 @@ ponto_servidor:
             aceite:
                 titulo: "Monthly timesheet acceptance"
                 ajuda: "The employee confirms or records an objection on the closed timesheet."
+            assinatura-selfie:
+                titulo: "Timesheet signature with selfie and location"
+                ajuda: "To sign the timesheet, the employee takes a selfie and records the location. It is the office default; in Employees you can turn it on or off per person."
         banco:
             compensado: "Compensated"
             compensacao: "Compensation"
@@ -297,6 +314,9 @@ ponto_servidor:
             folha_emitida: "Timesheet issued"
             folha_assinada: "Timesheet signed"
             folha_assinada_com_ressalva: "Timesheet signed with objection"
+            facial_autorizada: "Facial recognition authorized"
+            facial_nao_autorizada: "Facial recognition not authorized"
+            cadastro_facial_excluido: "Facial enrollment deleted"
     lembrete:
         hora_entrada: "Time to clock in!"
         hora_repouso: "Time to clock out for your break!"

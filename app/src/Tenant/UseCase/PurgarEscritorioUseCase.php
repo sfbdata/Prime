@@ -425,6 +425,9 @@ final class PurgarEscritorioUseCase
         // Trilha de auditoria do Ponto (E9): a cadeia selada do escritório sai inteira com ele. FK tenant CASCADE;
         // explícito por convenção. Nada a referencia.
         ['ponto_auditoria', 'tenant_id = :tenant'],
+        // Cadastro facial do Ponto (M19.1): o template biométrico cifrado, a decisão e os contadores de cada pessoa. FKs
+        // de tenant e pessoa CASCADE; explícito por convenção. Nada o referencia.
+        ['ponto_cadastro_facial', 'tenant_id = :tenant'],
         ['home_office_config', 'tenant_id = :tenant'],
         // Configuração do Ponto do escritório (E7): FK tenant_id sem cascata, como a home_office_config.
         ['ponto_config_escritorio', 'tenant_id = :tenant'],
@@ -573,6 +576,15 @@ final class PurgarEscritorioUseCase
              LEFT JOIN pasta_documento o ON o.caminho_arquivo = d.caminho_arquivo AND o.tenant_id IS DISTINCT FROM :tenant
              WHERE d.tenant_id = :tenant OR s.tenant_id = :tenant
              GROUP BY d.caminho_arquivo',
+        ],
+        // A selfie cifrada do aceite da folha do Ponto (M16.1): a linha é o próprio aceite (coluna `selfie_chave`).
+        'ponto_folha_aceite' => [
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE,
+            'SELECT d.selfie_chave AS nome, bool_or(o.id IS NOT NULL) AS compartilhado
+             FROM ponto_folha_aceite d
+             LEFT JOIN ponto_folha_aceite o ON o.selfie_chave = d.selfie_chave AND o.tenant_id IS DISTINCT FROM d.tenant_id
+             WHERE d.tenant_id = :tenant AND d.selfie_chave IS NOT NULL
+             GROUP BY d.selfie_chave',
         ],
         'justificativa_ponto' => [
             CategoriaDeArquivo::JUSTIFICATIVA_ANEXO,

@@ -118,6 +118,7 @@ final class LayoutDeChaveRemota
             CategoriaDeArquivo::CHAT_IA_ANEXO       => 'pastas/chat-ia',
             CategoriaDeArquivo::VOTO_FOTO_CANDIDATURA => 'pastas/voto-fotos',
             CategoriaDeArquivo::VOTO_EDITAL => 'pastas/voto-editais',
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE => 'pastas/ponto-selfies',
             CategoriaDeArquivo::ASSINATURA_DOCUMENTO => 'pastas/assinatura/' . $tenant,
             CategoriaDeArquivo::BACKUP_ZIP => 'pastas/backups/' . $tenant,
             CategoriaDeArquivo::FOTO_PERFIL,

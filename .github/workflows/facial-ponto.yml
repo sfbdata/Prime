@@ -1,0 +1,60 @@
+# Testes do serviço facial do Ponto (facial-ponto/, spec docs/specs/facial-sem-fornecedor-m19-1.md, seção 3).
+#
+# Constrói a imagem no alvo `teste` (as mesmas dependências e os mesmos modelos da produção, com hash, mais o pytest;
+# o próprio build já roda o pytest) e roda os testes Python dentro dela de novo, sem rede, com as mesmas travas do
+# serviço facial do compose (raiz só de leitura, /tmp em tmpfs, sem capabilities), para pegar código que passe a
+# gravar fora do /tmp ou a depender de rede.
+# Constrói também o alvo `producao`: é a imagem que o Samuel monta na VPS pelo runbook
+# docs/runbooks/facial-ponto-em-producao.md.
+#
+# Só roda quando o PR mexe no facial ou neste arquivo: a suíte PHP não depende dele. O runner é amd64, a única
+# arquitetura dos hashes dos requirements.
+
+name: Serviço facial do Ponto
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - facial-ponto/**
+      - .github/workflows/facial-ponto.yml
+  push:
+    branches:
+      - master
+    paths:
+      - facial-ponto/**
+      - .github/workflows/facial-ponto.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # PR: o run novo cancela o anterior. Push no master: um grupo por run.
+  group: facial-ponto-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  testes:
+    name: Testes do serviço facial do Ponto
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir a imagem de teste (roda o pytest no build)
+        run: docker build --target teste --tag bluejus-facial-ponto:teste facial-ponto
+
+      - name: Rodar os testes Python (sem rede, raiz só de leitura)
+        run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp
+          --cap-drop ALL --security-opt no-new-privileges:true
+          bluejus-facial-ponto:teste
+
+      - name: Construir a imagem de producao
+        run: docker build --target producao --tag bluejus-facial-ponto:producao facial-ponto

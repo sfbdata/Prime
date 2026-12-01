@@ -297,7 +297,7 @@
 
     {# Janela "Assinar folha" (E16, P33): só quando o botão aparece na barra da folha. #}
     {% if aceiteDaFolha is not null and aceiteDaFolha.podeAssinar %}
-        {% include 'ponto/_janela_aceite.html.twig' with {competenciaSelecionada: competenciaSelecionada} only %}
+        {% include 'ponto/_janela_aceite.html.twig' with {competenciaSelecionada: competenciaSelecionada, assinaturaComSelfie: assinaturaComSelfie|default(false)} only %}
     {% endif %}
 
     {# Janelas da E4 na moldura do desenho (L269 a L318), dentro da página para herdar os tokens `--pe-*`. Comportamento

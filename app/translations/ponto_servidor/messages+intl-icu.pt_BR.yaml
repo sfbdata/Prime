@@ -43,6 +43,7 @@ ponto_servidor:
         feriado_cadastrado: "Feriado cadastrado."
         feriado_removido: "Feriado removido."
         funcao_ligada_ou_desligada: "Informe se a função fica ligada ou desligada."
+        opcoes_facial_invalidas: "Escolha uma das opções do reconhecimento facial."
         externo_permitido: "Informe se o trabalho externo fica permitido."
     home_office:
         dias_invalidos: "Dias da semana inválidos (use inteiros de 1 a 7)."
@@ -150,6 +151,13 @@ ponto_servidor:
             limite_minimo: "O limite do banco precisa ser de pelo menos {minimo} hora."
             limite_maximo: "O limite do banco pode ser de até {maximo} horas."
             prazo: "O prazo de compensação precisa ser de {minimo} a {maximo} meses."
+        facial:
+            sem_modulo: "Você não tem acesso ao ponto neste escritório."
+            desligada: "O reconhecimento facial não está ativo neste escritório."
+            sem_autorizacao: "Autorize o uso do reconhecimento facial antes do cadastro."
+            indisponivel: "O reconhecimento facial está indisponível no momento. Registre o ponto pelo sistema."
+        opcoes_facial:
+            meses_da_foto: "Escolha 6, 12 ou 24 meses."
         horas_pagas:
             outro_escritorio: "Lançamento não pertence a este escritório."
             operacao_invalida: "Operação inválida."
@@ -163,6 +171,9 @@ ponto_servidor:
             nao_encontrada: "Versão da jornada não encontrada."
             versao_unica: "A jornada tem uma versão só. Para tirar a jornada personalizada, use \"Limpar escala\"."
             data_repetida: "Já existe uma versão da jornada que começa em {data}."
+        assinatura_com_selfie:
+            nao_liberada: "A assinatura da folha com selfie e localização não está liberada no sistema."
+            sem_jornada: "Para escolher só para esta pessoa, salve antes a jornada personalizada dela. Até lá, vale a escolha do escritório."
         equipe:
             fora_da_equipe: "Pessoa não encontrada na equipe deste escritório."
         exclusao_justificativa:
@@ -210,6 +221,9 @@ ponto_servidor:
             geo:
                 titulo: "Geolocalização"
                 ajuda: "Exige que o registro seja feito dentro do raio de uma sede."
+            facial:
+                titulo: "Reconhecimento facial"
+                ajuda: "Confirma a identidade pela câmera, com cadastro e autorização prévios."
             lembrete:
                 titulo: "Lembrete de saída"
                 ajuda: "Avisa quando passar do horário previsto e a saída não foi registrada."
@@ -219,6 +233,9 @@ ponto_servidor:
             aceite:
                 titulo: "Aceite mensal da folha"
                 ajuda: "O colaborador confirma ou registra ressalva na folha fechada."
+            assinatura-selfie:
+                titulo: "Assinatura da folha com selfie e localização"
+                ajuda: "Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa."
         banco:
             compensado: "Compensado"
             compensacao: "Compensação"
@@ -297,6 +314,9 @@ ponto_servidor:
             folha_emitida: "Folha emitida"
             folha_assinada: "Folha assinada"
             folha_assinada_com_ressalva: "Folha assinada com ressalva"
+            facial_autorizada: "Facial autorizada"
+            facial_nao_autorizada: "Facial não autorizada"
+            cadastro_facial_excluido: "Cadastro facial excluído"
     lembrete:
         hora_entrada: "Hora de registrar sua entrada!"
         hora_repouso: "Hora de registrar sua saída para o intervalo!"

@@ -476,6 +476,11 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // ressalva ao audit_log lido por quem administra.
         \App\Ponto\Entity\FolhaEmitidaDoPonto::class,
         \App\Ponto\Entity\AceiteDaFolhaDoPonto::class,
+        // Cadastro facial do Ponto (M19.1): guarda o template biométrico cifrado, o IP e o navegador do aceite, que não
+        // podem ir para o audit_log lido por quem administra, e os contadores de tentativa mudam a cada batida facial.
+        // O rastro é a trilha encadeada do Ponto (facial_autorizada, facial_nao_autorizada, cadastro_facial_excluido),
+        // no mesmo COMMIT, sem dado biométrico.
+        \App\Ponto\Entity\CadastroFacialDoPonto::class,
     ];
 
     private EntityManagerInterface $em;

@@ -146,6 +146,82 @@ final class ConferirSegredosCommandTest extends KernelTestCase
         self::assertFalse(str_contains($tester->getDisplay(), $segredos[$nome]), 'O valor não pode aparecer na saída.');
     }
 
+    #[TestDox('token do serviço facial do Ponto vazio com os outros segredos bons: só aviso que aponta o runbook, sai com sucesso')]
+    public function testTokenVazioDoFacialEhAvisoENaoFalha(): void
+    {
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, ''));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::SUCCESS, $codigo, $tester->getDisplay());
+        $saida = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('PONTO_FACIAL_TOKEN não está definido', $saida);
+        self::assertStringContainsString('facial-ponto-em-producao.md', $saida);
+        self::assertStringNotContainsString('ASSINATURA_VALIDADOR_TOKEN não está definido', $saida);
+    }
+
+    #[TestDox('token do serviço facial igual ao do validador de PDF: recusado pelo nome, sem o valor')]
+    public function testTokenDoFacialIgualAoDoValidadorFalha(): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $tester = new CommandTester($this->comandoComSegredosBons($token, null, $token));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::FAILURE, $codigo);
+        $saida = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('PONTO_FACIAL_TOKEN repete o valor de ASSINATURA_VALIDADOR_TOKEN:', $saida);
+        self::assertFalse(str_contains($tester->getDisplay(), $token), 'O valor do token não pode aparecer na saída.');
+    }
+
+    #[TestDox('token do serviço facial igual ao do modelo: recusado pelo nome, sem o valor')]
+    public function testTokenDoFacialIgualAoModeloFalha(): void
+    {
+        $token = bin2hex(random_bytes(32));
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, $token));
+        $tester->setInputs(["PONTO_FACIAL_TOKEN={$token}\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::FAILURE, $codigo);
+        self::assertStringContainsString('PONTO_FACIAL_TOKEN', $tester->getDisplay());
+        self::assertFalse(str_contains($tester->getDisplay(), $token), 'O valor do token não pode aparecer na saída.');
+    }
+
+    #[TestDox('chave do template facial vazia com os outros segredos bons: só aviso que aponta o runbook, sai com sucesso')]
+    public function testChaveVaziaDoFacialEhAvisoENaoFalha(): void
+    {
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, null, ''));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::SUCCESS, $codigo, $tester->getDisplay());
+        $saida = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('PONTO_FACIAL_CHAVE não está definida', $saida);
+        self::assertStringContainsString('facial-ponto-em-producao.md', $saida);
+        self::assertStringNotContainsString('PONTO_FACIAL_TOKEN não está definido', $saida);
+    }
+
+    #[TestDox('chave do template facial fora do formato, igual ao token do facial ou à chave da selfie: recusada pelo nome, sem o valor')]
+    public function testChaveDoFacialRecusada(): void
+    {
+        $segredos = self::segredosBons();
+        $token = bin2hex(random_bytes(32));
+        $casos = [
+            'PONTO_FACIAL_CHAVE fora do formato' => [bin2hex(random_bytes(16)), $token],
+            'PONTO_FACIAL_CHAVE repete o valor de PONTO_FACIAL_TOKEN:' => [$token, $token],
+            'PONTO_FACIAL_CHAVE repete o valor de ASSINATURA_SELFIE_CHAVE:' => [$segredos['ASSINATURA_SELFIE_CHAVE'], $token],
+        ];
+        foreach ($casos as $mensagem => [$chave, $tokenDoFacial]) {
+            $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), $segredos, $tokenDoFacial, $chave));
+            $tester->setInputs(["APP_ENV=prod\n"]);
+            $codigo = $tester->execute(['--modelo' => '-']);
+
+            self::assertSame(Command::FAILURE, $codigo, $mensagem);
+            self::assertStringContainsString($mensagem, (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+            self::assertFalse(str_contains($tester->getDisplay(), $chave), 'O valor da chave não pode aparecer na saída.');
+        }
+    }
+
     /** @return iterable<string, array{string}> */
     public static function chaveRepetidaPeloToken(): iterable
     {
@@ -172,8 +248,12 @@ final class ConferirSegredosCommandTest extends KernelTestCase
         ];
     }
 
-    /** @param array<string, string>|null $segredos */
-    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null): ConferirSegredosCommand
+    /**
+     * @param array<string, string>|null $segredos
+     * @param string|null                $tokenDoFacial nulo = um token bom e próprio (sem aviso do facial)
+     * @param string|null                $chaveDoFacial nulo = uma chave boa e própria do template facial (sem aviso)
+     */
+    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null, ?string $tokenDoFacial = null, ?string $chaveDoFacial = null): ConferirSegredosCommand
     {
         $segredos ??= self::segredosBons();
 
@@ -186,6 +266,8 @@ final class ConferirSegredosCommandTest extends KernelTestCase
             $segredos['ASSINATURA_SELFIE_CHAVE'],
             $segredos['ASSINATURA_SELO_SEGREDO'],
             $tokenDoValidador,
+            $tokenDoFacial ?? bin2hex(random_bytes(32)),
+            $chaveDoFacial ?? bin2hex(random_bytes(32)),
             sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
         );
     }

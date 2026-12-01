@@ -88,6 +88,14 @@ class JornadaColaborador implements Auditavel, TenantAware
     #[ORM\Column(name: 'cobre_dias_anteriores', options: ['default' => false])]
     private bool $cobreDiasAnteriores = false;
 
+    /**
+     * A assinatura da folha com selfie e localização para esta pessoa (spec ponto-folha-code128-e-selfie, M16.1, §3):
+     * true ligada, false desligada, null segue o escritório. Versionada como o resto: vale a versão vigente na data da
+     * assinatura, e a versão nova copia a da anterior ({@see novaVersao()}, pelo `clone`).
+     */
+    #[ORM\Column(name: 'assinatura_com_selfie', nullable: true)]
+    private ?bool $assinaturaComSelfie = null;
+
     public function __construct()
     {
         $this->blocos = new ArrayCollection();
@@ -97,6 +105,19 @@ class JornadaColaborador implements Auditavel, TenantAware
     public function getValeAPartirDe(): \DateTimeImmutable
     {
         return $this->valeAPartirDe;
+    }
+
+    public function getAssinaturaComSelfie(): ?bool
+    {
+        return $this->assinaturaComSelfie;
+    }
+
+    /** @param ?bool $assinaturaComSelfie null segue o escritório */
+    public function setAssinaturaComSelfie(?bool $assinaturaComSelfie): static
+    {
+        $this->assinaturaComSelfie = $assinaturaComSelfie;
+
+        return $this;
     }
 
     public function cobreDiasAnteriores(): bool

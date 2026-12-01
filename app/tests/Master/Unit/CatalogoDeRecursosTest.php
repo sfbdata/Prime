@@ -16,11 +16,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CatalogoDeRecursos::class)]
 final class CatalogoDeRecursosTest extends TestCase
 {
-    #[TestDox('39 linhas, 38 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
+    #[TestDox('41 linhas, 40 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
     public function testTamanhoDoCatalogo(): void
     {
-        self::assertCount(39, CatalogoDeRecursos::LINHAS);
-        self::assertCount(38, CatalogoDeRecursos::chaves());
+        self::assertCount(41, CatalogoDeRecursos::LINHAS);
+        self::assertCount(40, CatalogoDeRecursos::chaves());
         self::assertSame(2, count(array_filter(CatalogoDeRecursos::LINHAS, static fn (array $l): bool => $l['base'])));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('lista'));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('meuperfil'));
@@ -32,6 +32,8 @@ final class CatalogoDeRecursosTest extends TestCase
             self::assertFalse(CatalogoDeRecursos::ehEssencial($funcaoDaE8), $funcaoDaE8 . ' desliga (E8)');
         }
         self::assertFalse(CatalogoDeRecursos::ehEssencial('ponto-aceite'), 'o aceite da folha desliga (E16)');
+        self::assertFalse(CatalogoDeRecursos::ehEssencial('ponto-facial'), 'o reconhecimento facial desliga (M19.1)');
+        self::assertFalse(CatalogoDeRecursos::ehEssencial('ponto-assinatura-selfie'), 'a assinatura com selfie desliga (M16.1)');
         self::assertFalse(CatalogoDeRecursos::ehEssencial('conector_ia'), 'o Master desliga o conector de todos (14.a)');
         self::assertSame(['contribua', 'contribua'], array_values(array_map(
             static fn (array $l): string => $l['chave'],
@@ -39,11 +41,11 @@ final class CatalogoDeRecursosTest extends TestCase
         )));
     }
 
-    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto e o conector de I.A.: 13 Telas, 7 Menu do usuário, 11 Funções e 8 da Tela Contribuição')]
+    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto, a assinatura com selfie (M16.1), a facial do Ponto e o conector de I.A.: 13 Telas, 7 Menu do usuário, 13 Funções e 8 da Tela Contribuição')]
     public function testGruposEOrdem(): void
     {
         $porGrupo = array_count_values(array_column(CatalogoDeRecursos::LINHAS, 'g'));
-        self::assertSame(['Telas' => 13, 'Menu do usuário' => 7, 'Funções' => 11, 'Tela Contribuição' => 8], $porGrupo);
+        self::assertSame(['Telas' => 13, 'Menu do usuário' => 7, 'Funções' => 13, 'Tela Contribuição' => 8], $porGrupo);
         self::assertSame('dashboard', CatalogoDeRecursos::LINHAS[0]['chave']);
         self::assertSame('assinatura', CatalogoDeRecursos::LINHAS[12]['chave']);
         self::assertSame('Assinatura de documentos', CatalogoDeRecursos::titulo('assinatura'));
@@ -53,26 +55,28 @@ final class CatalogoDeRecursosTest extends TestCase
         self::assertSame('Ponto Eletrônico', CatalogoDeRecursos::titulo('ponto'));
         self::assertTrue(CatalogoDeRecursos::LINHAS[8]['tela']);
         // As funções do Ponto na ordem do bj-recursos.js do desenho 16: a tela cheia e os sons (E8), o comprovante (E15)
-        // antes da geolocalização (E7), o lembrete antes dos alertas de intervalo, e o aceite da folha (E16) por último,
-        // como no FEATS (E8, E11 e E16).
+        // antes da geolocalização (E7), o reconhecimento facial (M19.1) logo depois dela, o lembrete antes dos alertas de
+        // intervalo, e o aceite da folha (E16) e a assinatura com selfie (M16.1) por último, como no FEATS (E8, E11, E16 e L419).
         self::assertSame(
             [
                 ['Funções', 'ponto-animacao', 'Ponto: validação em tela cheia', 'bi-clock-history', 'Relógio completando a volta e confirmação ocupando toda a tela.', false, false],
                 ['Funções', 'ponto-sons', 'Ponto: sons', 'bi-volume-up', 'Plim no registro e alerta diferente quando o ponto falha.', false, false],
                 ['Funções', 'ponto-comprovante', 'Ponto: comprovante em imagem', 'bi-receipt', "Imagem em alta definição com código de validação, QR Code, marca d'água e padrões de segurança.", false, false],
                 ['Funções', 'ponto-geo', 'Ponto: geolocalização', 'bi-geo-alt', 'Exige que o registro seja feito dentro do raio de uma sede.', false, false],
+                ['Funções', 'ponto-facial', 'Ponto: reconhecimento facial', 'bi-person-bounding-box', 'Confirma a identidade pela câmera, com cadastro e autorização prévios.', false, false],
                 ['Funções', 'ponto-lembrete', 'Ponto: lembrete de saída', 'bi-bell', 'Avisa quando passar do horário previsto e a saída não foi registrada.', false, false],
                 ['Funções', 'ponto-alertas', 'Ponto: alertas de intervalo', 'bi-exclamation-triangle', 'Avisa antes da batida sobre intervalo, interjornada e descanso semanal.', false, false],
                 ['Funções', 'ponto-aceite', 'Ponto: aceite da folha', 'bi-pen', 'O colaborador confirma ou registra ressalva na folha fechada.', false, false],
+                ['Funções', 'ponto-assinatura-selfie', 'Ponto: assinatura da folha com selfie e localização', 'bi-camera', 'Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa.', false, false],
             ],
             array_map(
                 static fn (array $l): array => [$l['g'], $l['chave'], $l['t'], $l['ic'], $l['d'], $l['tela'], $l['base']],
-                array_slice(CatalogoDeRecursos::LINHAS, 23, 7),
+                array_slice(CatalogoDeRecursos::LINHAS, 23, 9),
             ),
         );
         self::assertSame(
             ['Funções', 'conector_ia', 'Conector de I.A.', false, false],
-            [CatalogoDeRecursos::LINHAS[30]['g'], CatalogoDeRecursos::LINHAS[30]['chave'], CatalogoDeRecursos::LINHAS[30]['t'], CatalogoDeRecursos::LINHAS[30]['tela'], CatalogoDeRecursos::LINHAS[30]['base']],
+            [CatalogoDeRecursos::LINHAS[32]['g'], CatalogoDeRecursos::LINHAS[32]['chave'], CatalogoDeRecursos::LINHAS[32]['t'], CatalogoDeRecursos::LINHAS[32]['tela'], CatalogoDeRecursos::LINHAS[32]['base']],
             'o conector de I.A. entra por último nas Funções, depois do Ponto (spec mcp-remoto-oauth, 14.a)',
         );
         self::assertSame('Contribua', CatalogoDeRecursos::titulo('contribua'), 'título da primeira linha da chave');
@@ -139,7 +143,7 @@ final class CatalogoDeRecursosTest extends TestCase
     #[TestDox('Os 8 blocos da tela Contribuição (pedido de 01/12, M1) fecham o catálogo, na ordem do desenho, sem rota e sem essencial')]
     public function testBlocosDaTelaContribuicao(): void
     {
-        $linhas = array_slice(CatalogoDeRecursos::LINHAS, 31);
+        $linhas = array_slice(CatalogoDeRecursos::LINHAS, 33);
 
         self::assertSame(['ctb-black', 'ctb-convenio', 'ctb-faq', 'ctb-quem', 'ctb-espaco', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'], array_column($linhas, 'chave'));
         self::assertSame([CatalogoDeRecursos::GRUPO_CONTRIBUICAO], array_values(array_unique(array_column($linhas, 'g'))));

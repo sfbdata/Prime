@@ -16,12 +16,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Falha (código 1) quando um segredo de produção é fraco ou o do modelo público (auditoria 4.11). Chamado pelo
- * scripts/go-live-check.sh. O que é só aviso (o token do validador de PDF vazio) aparece sem mudar o código de saída.
+ * scripts/go-live-check.sh. O que é só aviso (o token do validador de PDF, o token do serviço facial do Ponto ou a
+ * chave do template facial vazios) aparece sem mudar o código de saída.
  * Nunca imprime valor de segredo: só o nome e o que está errado.
  */
 #[AsCommand(
     name: 'app:conferir-segredos',
-    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO e ASSINATURA_VALIDADOR_TOKEN sem mostrar os valores',
+    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE sem mostrar os valores',
 )]
 final class ConferirSegredosCommand extends Command
 {
@@ -47,6 +48,14 @@ final class ConferirSegredosCommand extends Command
         #[Autowire('%env(string:default::ASSINATURA_VALIDADOR_TOKEN)%')]
         #[\SensitiveParameter]
         private readonly string $tokenDoValidador,
+        // Token do serviço facial do Ponto (M19.1): o mesmo valor que o php manda no cabeçalho e o facial confere.
+        #[Autowire('%env(string:default::PONTO_FACIAL_TOKEN)%')]
+        #[\SensitiveParameter]
+        private readonly string $tokenDoFacial,
+        // Chave do template facial do Ponto (M19.1): o mesmo parâmetro que o CofreDoTemplateFacial lê.
+        #[Autowire(param: 'ponto.facial_chave')]
+        #[\SensitiveParameter]
+        private readonly string $chaveDoFacial,
         #[Autowire('%kernel.project_dir%/../.env.prod.example')]
         private readonly string $caminhoDoModelo,
     ) {
@@ -83,10 +92,9 @@ final class ConferirSegredosCommand extends Command
             ),
             $this->conferente->conferirAssinatura($this->segredoDaAssinatura, $this->chaveDaSelfie, $modelo),
             $this->conferente->conferirSelo($this->segredoDoSelo, $this->segredoDaAssinatura, $this->segredoDaAplicacao, $modelo),
-            $this->problemasDoValidador($modelo),
+            $this->problemasDosServicosInternos($modelo),
         );
-        // Aviso não recusa: o token do validador vazio é um estado válido (E6-4) e não derruba o go-live-check.sh.
-        $avisos = $this->conferente->avisosDoValidador($this->tokenDoValidador);
+        $avisos = $this->avisos();
 
         if ($avisos !== []) {
             $io->warning($avisos);
@@ -99,9 +107,58 @@ final class ConferirSegredosCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO e ASSINATURA_VALIDADOR_TOKEN conferidos.' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
+        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE conferidos.' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * Aviso não recusa: os tokens do validador e do facial e a chave do facial vazios são estados válidos e não
+     * derrubam o go-live-check.sh.
+     *
+     * @return list<string>
+     */
+    private function avisos(): array
+    {
+        return [
+            ...$this->conferente->avisosDoValidador($this->tokenDoValidador),
+            ...$this->conferente->avisosDoFacial($this->tokenDoFacial),
+            ...$this->conferente->avisosDaChaveDoFacial($this->chaveDoFacial),
+        ];
+    }
+
+    /**
+     * Os tokens dos serviços internos (validador de PDF e serviço facial do Ponto) e a chave do template facial.
+     *
+     * @return list<string>
+     */
+    private function problemasDosServicosInternos(string $modelo): array
+    {
+        return [...$this->problemasDoValidador($modelo), ...$this->problemasDoFacial($modelo), ...$this->problemasDaChaveDoFacial($modelo)];
+    }
+
+    /**
+     * A chave do template facial comparada com todas as outras chaves que este comando lê: ela só cifra o template, e
+     * a chave da selfie e o token do facial saem do mesmo gerador.
+     *
+     * @return list<string>
+     */
+    private function problemasDaChaveDoFacial(string $modelo): array
+    {
+        return $this->conferente->conferirChaveDoFacial(
+            $this->chaveDoFacial,
+            [
+                'APP_SECRET' => $this->segredoDaAplicacao,
+                'SYNC_CRYPTO_KEY' => $this->chaveDeCifraDoSync,
+                'CONTRIBUA_CRYPTO_KEY' => $this->chaveDeCifraDoContribua,
+                'ASSINATURA_SEGREDO' => $this->segredoDaAssinatura,
+                'ASSINATURA_SELFIE_CHAVE' => $this->chaveDaSelfie,
+                'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
+                'ASSINATURA_VALIDADOR_TOKEN' => $this->tokenDoValidador,
+                'PONTO_FACIAL_TOKEN' => $this->tokenDoFacial,
+            ],
+            $modelo,
+        );
     }
 
     /**
@@ -121,6 +178,29 @@ final class ConferirSegredosCommand extends Command
                 'ASSINATURA_SEGREDO' => $this->segredoDaAssinatura,
                 'ASSINATURA_SELFIE_CHAVE' => $this->chaveDaSelfie,
                 'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
+            ],
+            $modelo,
+        );
+    }
+
+    /**
+     * O token do serviço facial comparado com todas as outras chaves que este comando lê, inclusive o token do
+     * validador: o contêiner facial não recebe nenhuma delas.
+     *
+     * @return list<string>
+     */
+    private function problemasDoFacial(string $modelo): array
+    {
+        return $this->conferente->conferirFacial(
+            $this->tokenDoFacial,
+            [
+                'APP_SECRET' => $this->segredoDaAplicacao,
+                'SYNC_CRYPTO_KEY' => $this->chaveDeCifraDoSync,
+                'CONTRIBUA_CRYPTO_KEY' => $this->chaveDeCifraDoContribua,
+                'ASSINATURA_SEGREDO' => $this->segredoDaAssinatura,
+                'ASSINATURA_SELFIE_CHAVE' => $this->chaveDaSelfie,
+                'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
+                'ASSINATURA_VALIDADOR_TOKEN' => $this->tokenDoValidador,
             ],
             $modelo,
         );

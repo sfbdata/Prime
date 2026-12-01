@@ -26,6 +26,19 @@ class Plano implements Auditavel
 {
     public const CODIGO_FREE = 'free';
 
+    /**
+     * Espaço e preço de fábrica de cada plano (os mesmos da carga inicial, migration Version20261019190000):
+     * "Restaurar padrão" do Master preenche os campos com estes valores. Código => [cotaGb, precoCentavos].
+     *
+     * @var array<string, array{0: int, 1: int}>
+     */
+    public const PADROES = [
+        'free'         => [10, 0],
+        'essencial'    => [20, 1990],
+        'profissional' => [50, 3990],
+        'avancado'     => [100, 6990],
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]

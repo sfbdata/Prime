@@ -144,6 +144,9 @@ final class ColaboradorDesligadoControllerTest extends JusPrimeWebTestCase
         self::assertCount(1, $tela->filter('#tab-escala > section.colab-card > fieldset.colab-ler[disabled] > .sc #escalaLoadingMsg.d-none'));
         self::assertCount(0, $tela->filter('#btnSalvarEscala, #btnLimparEscala, #hoBtnSalvar, #hoBtnLimpar'));
         self::assertCount(1, $tela->filter('#tab-home-office > section.colab-card > fieldset.colab-ler[disabled] #hoAtivo:not([checked])'));
+        // M16.1: a chave da assinatura com selfie também fica desabilitada e desligada, sem o JS que grava.
+        self::assertCount(1, $tela->filter('#tab-escala > section.colab-card > fieldset.colab-ler[disabled] > .sc > label.sw > #assinaturaComSelfieChave:not([checked])'));
+        self::assertStringNotContainsString('gravarChaveNaHora', (string) $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('escalaUrl', (string) $this->client->getResponse()->getContent());
         self::assertCount(1, $tela->filter('#tab-justificativas > fieldset.colab-ler[disabled]'));
         self::assertCount(1, $tela->filter('#tab-horas-pagas > fieldset.colab-ler[disabled]'));

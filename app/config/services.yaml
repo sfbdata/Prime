@@ -20,6 +20,10 @@ parameters:
     # bytes, nunca o APP_SECRET nem o ASSINATURA_SEGREDO (o ConferenteDeSegredos recusa os dois). Vazio: o envio recusa.
     # Runbook: assinatura-selo-segredo-em-producao.md.
     assinatura.selo_segredo: '%env(string:default::ASSINATURA_SELO_SEGREDO)%'
+    # Ponto, reconhecimento facial (M19.1): chave da cifra do template facial, 64 hexadecimais (32 bytes), própria (nunca
+    # o APP_SECRET, a chave da selfie nem o PONTO_FACIAL_TOKEN). Vazia: a facial fica indisponível e nada quebra.
+    # Runbook: facial-ponto-em-producao.md. Nunca trocar depois de haver cadastros: eles deixam de abrir.
+    ponto.facial_chave: '%env(string:default::PONTO_FACIAL_CHAVE)%'
     uploads_dir: '%kernel.project_dir%/public/uploads/pastas'
     # Uploads ficam em public/uploads/* (volume persistido uploads_prod). A defesa contra
     # acesso direto é o bloqueio de /uploads/ estático no nginx (C5.1) — todos são servidos
@@ -330,6 +334,11 @@ services:
     App\AssinaturaEletronica\Service\Selo\SeladorDePdf:
         factory: ['@App\AssinaturaEletronica\Service\Selo\EscolhaDoSeladorDePdf', 'selador']
 
+    # Ponto, reconhecimento facial (M19.1): o motor que fala com o serviço `facial`. Sem PONTO_FACIAL_URL ou sem
+    # PONTO_FACIAL_TOKEN (vazios = não configurado), vale o motor nulo: nenhum pedido sai e a facial some da tela.
+    App\Ponto\Facial\MotorFacial:
+        factory: ['@App\Ponto\Facial\EscolhaDoMotorFacial', 'motor']
+
     # Conexão somente-leitura das ferramentas MCP. SEM default de propósito: ausente a
     # variável, o servidor falha com mensagem clara em vez de cair na conexão de escrita.
     # O processor `string:` garante STRING (nunca null): `$dsn` do construtor é
@@ -473,6 +482,15 @@ when@test:
             public: true
         App\Inteligencia\Service\ProvedorDeLinguagem: '@App\Tests\Inteligencia\Support\ProvedorFalso'
         App\Inteligencia\Service\ProvedorDeLinguagemEmFluxo: '@App\Tests\Inteligencia\Support\ProvedorFalso'
+
+        # Ponto facial (M19.1): até a batida usar o motor (PR 4), ninguém o injeta e o container o tiraria na compilação.
+        # Os aliases públicos, só na suíte, o mantêm para o MotorFacialNoContainerTest ler o motor e o cliente de 5 s.
+        teste.ponto_facial.motor:
+            alias: App\Ponto\Facial\MotorFacial
+            public: true
+        teste.ponto_facial.http:
+            alias: App\Ponto\Facial\HttpMotorFacial
+            public: true
 
         # Contribua C3: gateway de cartão falso (código 'falso'), para o checkout, o webhook e a conciliação
         # serem provados de ponta a ponta sem rede. `public` para o teste programar a situação no gateway.

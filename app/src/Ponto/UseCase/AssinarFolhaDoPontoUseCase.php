@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace App\Ponto\UseCase;
 
+use App\AssinaturaEletronica\Exception\AcaoRecusada;
+use App\AssinaturaEletronica\Service\CofreDaSelfie;
+use App\AssinaturaEletronica\Service\RegravacaoDaSelfie;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Ponto\Armazenamento\ChavesDePonto;
 use App\Ponto\DTO\AceiteDaFolhaOutput;
 use App\Ponto\DTO\AssinarFolhaInput;
 use App\Ponto\DTO\ConteudoDaFolha;
 use App\Ponto\DTO\DadosDoAceiteDaFolha;
+use App\Ponto\DTO\LocalizacaoDoAceite;
+use App\Ponto\DTO\SelfieELocalizacaoDoAceite;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Ponto\Exception\AssinaturaDaFolhaRecusadaException;
 use App\Ponto\Repository\AceiteDaFolhaDoPontoRepository;
+use App\Ponto\Service\AssinaturaComSelfie;
 use App\Ponto\Service\ConteudoDaFolhaDoMes;
 use App\Ponto\Service\DetalheDaTrilhaDoPonto;
 use App\Ponto\Service\EmissaoDaFolha;
@@ -23,6 +30,10 @@ use App\Ponto\Service\EstadoDoAceiteDaFolha;
 use App\Ponto\Service\RelogioDaFolha;
 use App\Ponto\Service\SeloDaFolha;
 use App\Ponto\Service\TrilhaDoPonto;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -50,9 +61,19 @@ use Doctrine\ORM\EntityManagerInterface;
  * navegador sem UTF-8 inválido nem NUL e cortados no tamanho da coluna, e a ressalva sem UTF-8 inválido nem NUL, com
  * as quebras em LF e aparada ({@see AssinarFolhaInput::ressalvaParaGravar()}), ANTES de selar, para o selo conferir com
  * o que foi gravado.
+ *
+ * M16.1 (spec ponto-folha-code128-e-selfie, §3 e §4): com a regra de {@see AssinaturaComSelfie} pedindo na data do
+ * recebimento, a assinatura exige a selfie (regravada em JPEG) e a localização (com o horário da leitura entre 2 min no
+ * futuro e 30 min antes); faltando uma, "Para assinar, tire a selfie e registre a localização." (L840), e o cofre sem
+ * chave também recusa. A selfie é cifrada pelo {@see CofreDaSelfie} com o contexto do aceite e gravada dentro da
+ * transação ({@see TransacaoComArquivoNovo}: sem COMMIT, o arquivo sai); o sha256 dela e a localização entram no texto
+ * selado (formato 2), e a chave e a localização, nas colunas. Sem a regra, o que vier é ignorado.
  */
 final class AssinarFolhaDoPontoUseCase
 {
+    /** O arquivo da selfie é o cifrado pelo cofre, nunca a imagem (como na Assinatura de documentos). */
+    public const EXTENSAO_DA_SELFIE = 'cifrado';
+
     public function __construct(
         private readonly ConteudoDaFolhaDoMes $conteudos,
         private readonly EstadoDoAceiteDaFolha $estado,
@@ -62,6 +83,10 @@ final class AssinarFolhaDoPontoUseCase
         private readonly TrilhaDoPonto $trilha,
         private readonly EntityManagerInterface $em,
         private readonly RelogioDaFolha $relogio,
+        private readonly AssinaturaComSelfie $assinaturaComSelfie,
+        private readonly CofreDaSelfie $cofre,
+        private readonly ArmazenamentoDeArquivos $armazenamento,
+        private readonly TransacaoComArquivoNovo $transacao,
     ) {
     }
 
@@ -73,14 +98,52 @@ final class AssinarFolhaDoPontoUseCase
         $folhaDeAgora = $this->conteudos->montar($escritorio, $pessoa, $pedido->ano, $pedido->mes, $agora);
         $numero = $this->numeroSePodeAssinar($escritorio, $pessoa, $folhaDeAgora, $agora);
         $this->exigirRessalvaCoerente($pedido->situacao(), $pedido->ressalvaParaGravar());
+        $reforco = $this->selfieELocalizacaoSeExigidas($pedido, $pessoa, $escritorio, $agora);
 
+        $novos = [];
         try {
-            $aceite = $this->trilha->emTransacao(fn (): AceiteDaFolhaDoPonto => $this->gravar($folhaDeAgora, $pessoa, $escritorio, $pedido, $numero, $agora));
+            $aceite = $this->transacao->executar(
+                function () use ($folhaDeAgora, $pessoa, $escritorio, $pedido, $numero, $agora, $reforco, &$novos): AceiteDaFolhaDoPonto {
+                    return $this->gravar($folhaDeAgora, $pessoa, $escritorio, $pedido, $numero, $agora, $reforco, $novos);
+                },
+                static function () use (&$novos): array {
+                    return $novos;
+                },
+                'Ponto: aceite da folha com selfie',
+            );
         } catch (UniqueConstraintViolationException $corrida) {
             throw AssinaturaDaFolhaRecusadaException::jaAssinada($corrida);
         }
 
         return AceiteDaFolhaOutput::doAceiteGravado($aceite);
+    }
+
+    /**
+     * M16.1: com a regra pedindo (data do recebimento), a selfie regravada em JPEG e a localização conferidas; sem a
+     * regra, null, e o que vier no pedido é ignorado (não grava selfie nem posição). O cofre sem chave recusa antes de
+     * tudo: nunca há aceite sem a selfie exigida.
+     *
+     * @throws AssinaturaDaFolhaRecusadaException
+     */
+    private function selfieELocalizacaoSeExigidas(AssinarFolhaInput $pedido, User $pessoa, Tenant $escritorio, \DateTimeImmutable $agora): ?SelfieELocalizacaoDoAceite
+    {
+        if (!$this->assinaturaComSelfie->exige($pessoa, $escritorio, $agora)) {
+            return null;
+        }
+        if (!$this->cofre->configurado()) {
+            throw AssinaturaDaFolhaRecusadaException::por(AssinaturaDaFolhaRecusadaException::SELFIE_SEM_CHAVE);
+        }
+        if (!$pedido->trouxeSelfieELocalizacao()) {
+            throw AssinaturaDaFolhaRecusadaException::por(AssinaturaDaFolhaRecusadaException::SEM_SELFIE_E_LOCALIZACAO);
+        }
+        $localizacao = LocalizacaoDoAceite::doEnvio($pedido->localizacao, $agora);
+        try {
+            $selfie = RegravacaoDaSelfie::regravar($pedido->selfie);
+        } catch (AcaoRecusada $recusa) {
+            throw AssinaturaDaFolhaRecusadaException::por(AssinaturaDaFolhaRecusadaException::SELFIE_INVALIDA, $recusa);
+        }
+
+        return new SelfieELocalizacaoDoAceite($selfie, $localizacao);
     }
 
     /**
@@ -126,10 +189,14 @@ final class AssinarFolhaDoPontoUseCase
         }
     }
 
-    private function gravar(ConteudoDaFolha $folhaDeAgora, User $pessoa, Tenant $escritorio, AssinarFolhaInput $pedido, int $numero, \DateTimeImmutable $agora): AceiteDaFolhaDoPonto
+    /** @param list<ChaveDeArquivo> $novos o arquivo da selfie entra aqui logo depois de gravado (sai se não houver COMMIT) */
+    private function gravar(ConteudoDaFolha $folhaDeAgora, User $pessoa, Tenant $escritorio, AssinarFolhaInput $pedido, int $numero, \DateTimeImmutable $agora, ?SelfieELocalizacaoDoAceite $reforco, array &$novos): AceiteDaFolhaDoPonto
     {
         $vista = $this->emissao->emitir($folhaDeAgora, $escritorio, $pessoa, $pessoa, $agora, null);
-        $aceite = $this->aceiteSelado($vista, $numero, $pedido, $agora);
+        $aceite = $this->aceiteSelado($vista, $numero, $pedido, $agora, $reforco);
+        if ($reforco !== null) {
+            $novos[] = $this->gravarSelfie($aceite, $reforco);
+        }
         $this->aceites->adicionar($aceite);
         $this->em->flush();
 
@@ -139,13 +206,26 @@ final class AssinarFolhaDoPontoUseCase
         return $aceite;
     }
 
-    /** O texto selado e a linha saem dos mesmos valores: o navegador cortado e o mesmo instante. */
-    private function aceiteSelado(FolhaEmitidaDoPonto $vista, int $numero, AssinarFolhaInput $pedido, \DateTimeImmutable $agora): AceiteDaFolhaDoPonto
+    /**
+     * A selfie cifrada com o contexto do aceite (escritório, pessoa, competência e número) e gravada; a chave e a
+     * localização vão para a linha, com os mesmos valores do texto selado.
+     */
+    private function gravarSelfie(AceiteDaFolhaDoPonto $aceite, SelfieELocalizacaoDoAceite $reforco): ChaveDeArquivo
+    {
+        $cifrado = $this->cofre->cifrarComContexto($reforco->selfie->jpeg, DadosDoAceiteDaFolha::contextoDaSelfieDo($aceite));
+        $chave = $this->armazenamento->gravar(ChavesDePonto::novaSelfieDoAceite($aceite, self::EXTENSAO_DA_SELFIE), FonteDeConteudo::deTexto($cifrado))->chave;
+        $aceite->registrarSelfieELocalizacao($chave->nome, $reforco->localizacao);
+
+        return $chave;
+    }
+
+    /** O texto selado e a linha saem dos mesmos valores: o navegador cortado, o mesmo instante e a mesma localização. */
+    private function aceiteSelado(FolhaEmitidaDoPonto $vista, int $numero, AssinarFolhaInput $pedido, \DateTimeImmutable $agora, ?SelfieELocalizacaoDoAceite $reforco): AceiteDaFolhaDoPonto
     {
         [$ip, $navegador] = [self::cortado($pedido->ip, AceiteDaFolhaDoPonto::LIMITE_DO_IP), self::cortado($pedido->navegador, AceiteDaFolhaDoPonto::LIMITE_DO_NAVEGADOR)];
         $situacao = $pedido->situacao();
         $ressalva = $pedido->ressalvaParaGravar();
-        $canonico = DadosDoAceiteDaFolha::daAssinatura($vista, $numero, $situacao, $ressalva, $agora, $ip, $navegador)->canonico();
+        $canonico = DadosDoAceiteDaFolha::daAssinatura($vista, $numero, $situacao, $ressalva, $agora, $ip, $navegador, $reforco?->selfie->sha256, $reforco?->localizacao)->canonico();
         $selado = $this->selo->selar($canonico);
 
         return new AceiteDaFolhaDoPonto($vista, $numero, $situacao, $ressalva, $agora, $ip, $navegador, $selado['hmac'], $selado['versao'], $canonico);

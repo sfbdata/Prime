@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Master\UseCase;
 
 use App\Contribua\DTO\PlanoDoCatalogo;
+use App\Contribua\Entity\Plano;
 use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Service\CatalogoDePlanos;
 use App\Master\Service\ChaveDoConvenio;
@@ -29,7 +30,7 @@ final class ConsultarPlanosUseCase
     }
 
     /**
-     * @return array{planos: list<array{codigo: string, nome: string, cotaGb: int, precoCentavos: int, limiteUsuarios: ?int, descricao: string, ativo: bool, escritorios: int}>, faixas: array{atencao: int, alerta: int, critico: int, bloqueio: int}, bloqueioAtivo: bool, convenioAtivo: bool}
+     * @return array{planos: list<array{codigo: string, nome: string, cotaGb: int, precoCentavos: int, limiteUsuarios: ?int, descricao: string, ativo: bool, escritorios: int, padraoCotaGb: ?int, padraoPrecoCentavos: ?int}>, faixas: array{atencao: int, alerta: int, critico: int, bloqueio: int}, bloqueioAtivo: bool, convenioAtivo: bool}
      */
     public function executar(): array
     {
@@ -45,6 +46,9 @@ final class ConsultarPlanosUseCase
                 'descricao'      => $p->descricao,
                 'ativo'          => $p->ativo,
                 'escritorios'    => $p->escritorios,
+                // Padrão de fábrica (nulo em plano criado depois): o "Restaurar padrão" do cartão só preenche os campos.
+                'padraoCotaGb'        => Plano::PADROES[$p->codigo][0] ?? null,
+                'padraoPrecoCentavos' => Plano::PADROES[$p->codigo][1] ?? null,
             ], $this->catalogo->todos()),
             'faixas' => [
                 'atencao'  => $configuracao->getFaixaAtencao(),

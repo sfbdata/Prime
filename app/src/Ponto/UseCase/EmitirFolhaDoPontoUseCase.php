@@ -20,6 +20,7 @@ use App\Ponto\Service\EmissaoDaFolha;
 use App\Ponto\Service\EstadoDoAceiteDaFolha;
 use App\Ponto\Service\RelogioDaFolha;
 use App\Ponto\Service\SeloDaFolha;
+use App\Ponto\Service\SelfieDoAceiteNaFolha;
 use App\Ponto\Service\TrilhaDoPonto;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -38,7 +39,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * que falha desfaz a folha (e a folha que falha não deixa evento).
  * Pós-condições: com o selo, uma linha nova em `ponto_folha_emitida` e um evento "Folha emitida" na trilha do
  * escritório, por emissão. Cada PDF gerado é uma emissão nova, com código próprio (decisão 2): nada é reaproveitado.
- * Regras: o instante da emissão é um só para o texto selado e a coluna ({@see RelogioDaFolha}).
+ * Regras: o instante da emissão é um só para o texto selado e a coluna ({@see RelogioDaFolha}). O aceite assinado com
+ * selfie (M16.1) leva a localização no carimbo e a selfie aberta pelo cofre na miniatura; se ela não abrir, a folha sai
+ * sem a miniatura ({@see SelfieDoAceiteNaFolha}, que registra o erro).
  */
 final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
 {
@@ -50,6 +53,7 @@ final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
         private readonly TrilhaDoPonto $trilha,
         private readonly EntityManagerInterface $em,
         private readonly RelogioDaFolha $relogio,
+        private readonly SelfieDoAceiteNaFolha $selfies,
     ) {
     }
 
@@ -64,7 +68,7 @@ final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
         $agora = $this->relogio->agora();
         $conteudo = $this->conteudos->montar($escritorio, $pessoa, $ano, $mes, $agora);
         $aceite = $this->estado->aceiteQueCarimba($escritorio, $pessoa, $conteudo);
-        $conteudo = $conteudo->comCarimbo($aceite === null ? null : CarimboDoAceiteNaFolha::doAceite($aceite));
+        $conteudo = $conteudo->comCarimbo($aceite === null ? null : CarimboDoAceiteNaFolha::doAceite($aceite, $this->selfies->jpeg($aceite)));
         if (!$this->selo->disponivel()) {
             return $conteudo;
         }

@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Master\Service\RegraDosMasters;
 use App\Ponto\DTO\ConfiguracoesDoPontoOutput;
 use App\Ponto\DTO\FuncaoDoPontoOutput;
+use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
 use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\SeloDaFolha;
@@ -62,7 +63,8 @@ final class ObterConfiguracoesDoPontoUseCase
                 $desenho['icone'],
                 $desenho['ajuda'],
                 $this->funcoes->liberadaPeloMaster($chave),
-                $configuracao?->estaLigada($chave) ?? true,
+                // Sem linha do escritório, o padrão da chave (as de NASCEM_DESLIGADAS nascem desligadas).
+                $configuracao?->estaLigada($chave) ?? ConfiguracaoDoPonto::padraoDa($chave),
             );
         }
 
@@ -75,6 +77,8 @@ final class ObterConfiguracoesDoPontoUseCase
         return match ($chave) {
             FuncoesDoPonto::COMPROVANTE => $this->selo->disponivel(),
             FuncoesDoPonto::ACEITE      => $this->seloDaFolha->disponivel(),
+            // A assinatura com selfie (M16.1) só existe onde há aceite: sem o selo da folha, o cartão some com o do aceite.
+            FuncoesDoPonto::ASSINATURA_COM_SELFIE => $this->seloDaFolha->disponivel(),
             default                     => true,
         };
     }

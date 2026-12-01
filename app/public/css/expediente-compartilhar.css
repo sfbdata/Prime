@@ -14,6 +14,7 @@
     --cp-azul-hover:   #2b7ab0;
     --cp-azul-fundo:   #0a6fa0;   /* cabeçalho da janela, botão Compartilhar, segmento ativo e avatar, dc L.488 */
     --cp-icone-hover-bg: #e3f1f8;
+    --cp-hover-forte:  #3b8fc2;   /* hover do botão de republicar e do Recebidas, dc L.143 e L.224 */
     --cp-fundo:        #fff;
     --cp-texto:        #34505f;   /* corpo da janela, dc L.491 */
     --cp-titulo:       #12242f;
@@ -33,7 +34,6 @@
     /* Recebidas (dc L.134 e L.507-512) */
     --cp-rc-cab:       #1e7b45;   /* cabeçalho verde da janela */
     --cp-rc-faixa-bg:  #f3faf5;   --cp-rc-faixa-borda: #d6ecdd;
-    --cp-rc-pend-bg:   #e6f4ec;   /* botão com convite esperando */
     --cp-rc-selo:      #c0392b;   /* número dos que aguardam */
     --cp-rc-sep:       #eef2f5;
 }
@@ -45,6 +45,7 @@
     --cp-azul-fundo:   #1d6aa5;
     --cp-estado-fim:   var(--bs-secondary-color);
     --cp-icone-hover-bg: rgba(77,163,234,.16);
+    --cp-hover-forte:  #1d6aa5;
     --cp-fundo:        var(--bs-tertiary-bg);
     --cp-texto:        var(--bs-body-color);
     --cp-titulo:       var(--bs-body-color);
@@ -62,12 +63,11 @@
     --cp-veu:          rgba(0,0,0,.6);
     --cp-rc-cab:       #1a6b3d;
     --cp-rc-faixa-bg:  rgba(79,209,138,.08);  --cp-rc-faixa-borda: var(--bs-border-color-translucent);
-    --cp-rc-pend-bg:   rgba(79,209,138,.16);
-    --cp-rc-selo:      #e05a4c;
+    --cp-rc-selo:      #c0392b;   /* contraste 4,5:1 com o texto branco */
     --cp-rc-sep:       var(--bs-border-color-translucent);
 }
 
-/* ── Ícone da linha (L1, dc L.215): botão 26x26, 15px; o selo com a contagem fica no canto ───────────── */
+/* ── Ícone da linha (L1, dc L.215): botão 26x26, 15px; o selo com a contagem fica no canto. É o das Demandas (desenho 15). ── */
 .exp-body .exp-rp {
     position: relative; width: 26px; height: 26px; margin-left: 7px; padding: 0; vertical-align: middle;
     border: 0; border-radius: 4px; background: transparent; color: var(--cp-cinza-icone);
@@ -82,10 +82,24 @@
 [data-bs-theme="dark"] .exp-body .exp-rp-n { color: #0f202b; }
 /* Quem recebeu a pasta (restrito): o mesmo ícone, verde e sem clique (dc L.215 `rpRecTem`). */
 .exp-body .exp-rp-recebida { margin-left: 7px; font-size: 15px; color: var(--cp-verde); vertical-align: middle; }
+/* Ícone da linha no Expediente (L1, dc L.224, M4.1 H2 e H3): botão 22x22, margem direita 6px, ícone 16px, selo de raio 4px.
+   Cinza #4a6373 sem colaborador, verde #1e7b45 com; hover #3b8fc2 com o ícone branco. Só fora das Demandas (`:where` não
+   soma especificidade). */
+.exp-body:where(:not(.exp-demandas)) .exp-rp {
+    width: 22px; height: 22px; margin-left: 0; margin-right: 6px; flex: none; color: var(--cp-rotulo); font-size: 16px;
+}
+.exp-body:where(:not(.exp-demandas)) .exp-rp > .bi { -webkit-text-stroke: .3px currentColor; }
+.exp-body:where(:not(.exp-demandas)) .exp-rp--tem { color: var(--cp-verde); }
+.exp-body:where(:not(.exp-demandas)) .exp-rp:hover,
+.exp-body:where(:not(.exp-demandas)) .exp-rp:focus-visible { background: var(--cp-hover-forte); color: #fff; }
+.exp-body:where(:not(.exp-demandas)) .exp-rp-n { border-radius: 4px; }
+.exp-body:where(:not(.exp-demandas)) .exp-rp-recebida { margin-left: 0; }
 /* Hover azul da linha: o ícone fica branco, como o cadeado; o próprio hover do botão volta ao claro. */
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-rp:not(:hover),
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-rp-recebida { color: #fff; }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-rp-n { background: #fff; color: var(--cp-azul); }
+/* O hover do botão é a mesma cor da linha azul: dentro dela o botão ganha um véu branco para continuar visível. */
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-rp:hover { background: rgba(255,255,255,.24); color: #fff; }
 
 /* ── Seção COMPARTILHAR do menu (L6, dc L.424 e L.427) ───────────────────────────────────────────── */
 .exp-ctx .exp-ctx-avatar {
@@ -93,7 +107,7 @@
     display: flex; align-items: center; justify-content: center;
 }
 .exp-ctx .exp-ctx-selo {
-    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--cp-verde); color: #fff;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 4px; background: var(--cp-verde); color: #fff;
     font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
 }
 
@@ -171,11 +185,13 @@
 .exp-cp-onde { align-self: flex-start; font-size: 12.5px; font-weight: 700; color: var(--cp-azul); text-decoration: none; }
 .exp-cp-onde:hover, .exp-cp-onde:focus-visible { text-decoration: underline; }
 
-/* ── Botão "Recebidas" da barra (L9, dc L.134): o mesmo do "Nova Pasta"; verde com convite esperando ──────── */
-.exp-body .exp-nova-pasta.exp-rc-btn { gap: 8px; padding: 0 14px; }
-.exp-body .exp-rc-btn--pend { background: var(--cp-rc-pend-bg); color: var(--cp-verde); }
+/* ── Botão "Recebidas" da barra (L9, dc L.143, M4.1 D4-D6): sempre cinza (#e2e9ee / #243845), mesmo com convite
+   esperando; só o número vermelho (raio 4px, #c0392b) avisa. Hover próprio #3b8fc2 com texto branco, sem escala. ── */
+.exp-body .exp-nova-pasta.exp-rc-btn { gap: 8px; padding: 0 14px; position: relative; }
+.exp-body .exp-nova-pasta.exp-rc-btn:hover,
+.exp-body .exp-nova-pasta.exp-rc-btn:focus-visible { background: var(--cp-hover-forte); color: #fff; transform: none; box-shadow: none; }
 .exp-body .exp-rc-n {
-    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--cp-rc-selo); color: #fff;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 4px; background: var(--cp-rc-selo); color: #fff;
     font-size: 11px; line-height: 18px; text-align: center;
 }
 

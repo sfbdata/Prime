@@ -1,0 +1,11 @@
+# Dependências do serviço facial do Ponto (M19.1, docs/specs/facial-sem-fornecedor-m19-1.md, seção 3): versões
+# exatas e hash de cada arquivo, instaladas com --require-hashes e --only-binary=:all: (nada compila na imagem).
+# Gerado em 01/12/2026 num contêiner temporário python:3.12.16-slim-trixie (linux x86_64, cp312):
+#   pip download --only-binary=:all: -d wheels opencv-python-headless==4.14.0.94 && pip hash -a sha256 wheels/*.whl
+# Os hashes são das wheels linux x86_64 baixadas (conferidos com os publicados no PyPI). Linha 4 do OpenCV de
+# propósito: a API FaceDetectorYN/FaceRecognizerSF que o serviço usa é a da 4.x, a mesma dos exemplos do opencv_zoo.
+# Trocar versão = PR que refaz este arquivo inteiro do mesmo jeito.
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507
+opencv-python-headless==4.14.0.94 \
+    --hash=sha256:211e581f5a4670acbbe08fff36a35e9946039d2eea28b80394632d036d1be527

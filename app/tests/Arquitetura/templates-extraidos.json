@@ -1445,6 +1445,11 @@
             "Falha ao enviar as batidas guardadas:",
             "Falha depois de fechar a tela cheia:",
             "Descreva a ressalva.",
+            "Para assinar, tire a selfie e registre a localização.",
+            "Não foi possível abrir a câmera. Libere o acesso à câmera no navegador ou use um aparelho com câmera.",
+            "Este aparelho não informa localização.",
+            "Lendo a localização...",
+            "Não foi possível ler a localização. Libere o acesso à localização no navegador.",
             "Sem resposta do servidor. Confira a conexão e tente de novo."
         ]
     },

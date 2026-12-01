@@ -45,7 +45,7 @@ final class AltoDaFolha
         $this->pagina->texto($periodo, 'normal', 11.5, 500, 92, PaginaDaFolha::TEXTO, true);
     }
 
-    /** A razão social em negrito sublinhada, o CNPJ (se houver) e o endereço em duas linhas (L662 e L663). */
+    /** A razão social em negrito, sem sublinhado desde o desenho de 01/12 (L691), o CNPJ (se houver) e o endereço em duas linhas. */
     private function empregador(CabecalhoDaFolha $cabecalho): void
     {
         $y = 104;
@@ -55,7 +55,6 @@ final class AltoDaFolha
         }
         $razao = $this->pagina->caber($cabecalho->empregador, 'negrito', $tamanho, self::LARGURA_DO_EMPREGADOR);
         $this->pagina->texto($razao, 'negrito', $tamanho, self::X, $y + 16);
-        $this->pagina->retangulo(self::X, $y + 22, min(self::LARGURA_DO_EMPREGADOR, $this->pagina->largura($razao, 'negrito', $tamanho)), 1.4, PaginaDaFolha::AZUL_ESCURO);
         if ($cabecalho->cnpj !== '') {
             $this->pagina->texto('CNPJ: ' . $cabecalho->cnpj, 'normal', 12.5, self::X, $y + 42);
         }

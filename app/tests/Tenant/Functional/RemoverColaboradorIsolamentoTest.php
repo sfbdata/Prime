@@ -16,6 +16,7 @@ use App\Kanban\Entity\KanbanBoard;
 use App\Kanban\Entity\KanbanCard;
 use App\Kanban\Entity\KanbanColuna;
 use App\Pasta\Entity\Pasta;
+use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Repository\UserTenantRepository;
 use App\Tenant\DTO\OrigemRemocao;
 use App\Tenant\DTO\RemoverColaboradorInput;
@@ -91,6 +92,46 @@ final class RemoverColaboradorIsolamentoTest extends JusPrimeWebTestCase
             'o criador do quadro do escritório B não podia ter mudado'
         );
         self::assertCount(1, $recarregadoB->getParticipantes(), 'o participante do B foi apagado');
+    }
+
+    #[TestDox('remover no escritorio A apaga o cadastro facial (M19.1) da pessoa no A; o dela no B e o de outra pessoa no A ficam')]
+    public function testCadastroFacialSaiSoDoEscritorioDaRemocao(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $tenantA = new Tenant(); $tenantA->setName('A ' . uniqid());
+        $tenantB = new Tenant(); $tenantB->setName('B ' . uniqid());
+        $em->persist($tenantA); $em->persist($tenantB);
+
+        $pessoa = new User();
+        $pessoa->setEmail('facial_' . uniqid() . '@test.com');
+        $pessoa->setFullName('Pessoa com facial em dois escritórios');
+        $em->persist($pessoa);
+
+        $admin = new User();
+        $admin->setEmail('admin_' . uniqid() . '@test.com');
+        $admin->setFullName('Admin A');
+        $em->persist($admin);
+
+        $em->persist(new UserTenant($pessoa, $tenantA));
+        $em->persist(new UserTenant($pessoa, $tenantB));
+        $em->persist(new UserTenant($admin, $tenantA));
+        foreach ([[$tenantA, $pessoa], [$tenantB, $pessoa], [$tenantA, $admin]] as [$escritorio, $dono]) {
+            $cadastro = CadastroFacialDoPonto::autorizado($escritorio, $dono, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+            $cadastro->gravarTemplate('template-de-teste', 1, CadastroFacialDoPonto::MODELO_SFACE);
+            $em->persist($cadastro);
+        }
+        $em->flush();
+
+        $this->montarUseCase($em)->executar(new RemoverColaboradorInput($admin, $pessoa, $tenantA));
+
+        $contar = static fn (Tenant $t, User $u): int => (int) $em->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM ponto_cadastro_facial WHERE tenant_id = ? AND user_id = ?',
+            [$t->getId(), $u->getId()],
+        );
+        self::assertSame(0, $contar($tenantA, $pessoa), 'o cadastro facial da pessoa no A sai com o desligamento');
+        self::assertSame(1, $contar($tenantB, $pessoa), 'o cadastro facial da pessoa no B fica');
+        self::assertSame(1, $contar($tenantA, $admin), 'o cadastro facial de outra pessoa no A fica');
     }
 
     #[TestDox('remover SEM substituto desatribui Pasta/Chamado/tarefa/evento/card do A e nao toca o B')]
