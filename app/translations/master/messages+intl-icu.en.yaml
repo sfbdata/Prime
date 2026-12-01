@@ -226,6 +226,13 @@ master:
         token_invalido: Invalid CSRF token. Reload the page.
         informe_pausa: Indicate whether invitations are paused or enabled.
         informe_inteiros: Enter the limits as whole numbers.
+        texto:
+            titulo: INVITATION E-MAIL TEXT
+            dica: '{nome} becomes the name of whoever invites, in bold. Leave a blank line between paragraphs. The "Create my account" button and the invitation link are added after the text automatically.'
+            salvar: Save text
+            padrao: Back to default
+            informe: Enter the invitation text.
+            longo_demais: 'The invitation text is longer than {limite} characters.'
         quem:
             titulo: Who refers
             busca: Name or firm
@@ -883,6 +890,15 @@ master:
             rotulo: STORAGE PLANS
             faixa_titulo: OAB agreement · BlueJus free for attorneys
             faixa_texto: All system features are enabled on every account, with no user limit. Billing exists only for those who want more storage space, as a monthly credit card subscription that can be canceled at any time.
+            resumo:
+                contas: ACCOUNTS IN THE AGREEMENT
+                contas_desc: all features enabled
+                assinaturas: STORAGE SUBSCRIPTIONS
+                assinaturas_desc: monthly card payment
+                receita: MONTHLY STORAGE REVENUE
+                receita_desc: active subscriptions
+                free_90: FREE ABOVE 90%
+                free_90_desc: candidates for more space
             # Global OAB agreement switch (M2.1): Master only, in lilac; the link opens the per-state panel in Accounts.
             convenio_chave: OAB agreement
             convenio_ligado: on across the system
@@ -1156,6 +1172,10 @@ master:
             erro_carregar: Could not load the referrals. Reload the page.
             quem_pagina: 'Page {pagina} of {total}'
             erro_salvar: Could not save.
+            texto_padrao: Default text
+            texto_personalizado: Text changed in the panel
+            texto_salvo: Invitation text saved.
+            texto_contagem: '{n} of {limite} characters'
         recompensas:
             ativo: Program active
             pausado: Program paused
@@ -1569,7 +1589,7 @@ master:
         sem_erros: No error in the period.
         limpar: Clear records
         abrir_incidente: Open incident
-        btn_backup: Record backup
+        btn_backup: Backup
         btn_teste: Record test
         campo_titulo: Title
         campo_categoria: Category

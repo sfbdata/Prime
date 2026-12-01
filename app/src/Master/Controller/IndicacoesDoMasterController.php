@@ -8,7 +8,9 @@ use App\Entity\Auth\User;
 use App\Indicacao\DTO\AlterarLimitesDeIndicacaoInput;
 use App\Indicacao\DTO\IndicadorOutput;
 use App\Indicacao\DTO\LimitesDeIndicacaoOutput;
+use App\Indicacao\Service\TextoDoConvite;
 use App\Indicacao\UseCase\AlterarLimitesDeIndicacaoUseCase;
+use App\Indicacao\UseCase\AlterarTextoDoConviteUseCase;
 use App\Indicacao\UseCase\ObterPainelDeIndicacoesUseCase;
 use App\Indicacao\UseCase\PausarIndicacoesParaTodosUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -42,6 +44,7 @@ final class IndicacoesDoMasterController extends AbstractController
     public function __construct(
         private readonly ObterPainelDeIndicacoesUseCase $painel,
         private readonly TranslatorInterface $tradutor,
+        private readonly AlterarTextoDoConviteUseCase $textoDoConvite,
     ) {
     }
 
@@ -119,16 +122,45 @@ final class IndicacoesDoMasterController extends AbstractController
     }
 
     /**
+     * O texto fixo do e-mail de convite "Convidar Amigos" (decisão do Samuel, 01/12/2026: quem convida não escreve
+     * texto livre; o Master troca o texto padrão). Corpo `{texto: string}`; vazio volta ao padrão.
+     */
+    #[Route('/master/indicacoes/texto-do-convite', name: 'master_indicacoes_texto_do_convite', methods: ['POST'])]
+    public function textoDoConvite(Request $request): JsonResponse
+    {
+        if (!$this->tokenValido($request)) {
+            return $this->recusa(self::CSRF_INVALIDO, Response::HTTP_FORBIDDEN);
+        }
+        $texto = self::corpo($request)['texto'] ?? null;
+        if (!is_string($texto)) {
+            return $this->recusa('master.indicacoes.texto.informe', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        try {
+            $this->textoDoConvite->executar($texto, $this->master());
+        } catch (\InvalidArgumentException) {
+            // A única recusa do UseCase é o tamanho; sai do catálogo, no idioma da requisição.
+            return $this->json(['erro' => $this->tradutor->trans('master.indicacoes.texto.longo_demais', ['limite' => (string) TextoDoConvite::LIMITE])], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->json($this->resumo());
+    }
+
+    /**
      * O cabeçalho "N enviadas · N hoje · N viraram conta" e os limites (dc L686-687), pelo resumo do UseCase, que não
      * consulta a tabela por pessoa nem os alertas (a tela de 21/10 não os mostra).
      *
-     * @return array{enviadas: int, hoje: int, viraramConta: int, limites: array{pausadoParaTodos: bool, porDia: int, porMes: int, alertaEm24h: int}}
+     * Leva também o texto do e-mail de convite (`textoDoConvite`).
+     *
+     * @return array{enviadas: int, hoje: int, viraramConta: int, limites: array{pausadoParaTodos: bool, porDia: int, porMes: int, alertaEm24h: int}, textoDoConvite: array{texto: string, padrao: string, personalizado: bool, limite: int}}
      */
     private function resumo(): array
     {
         $saida = $this->painel->resumo();
 
-        return ['enviadas' => $saida->enviadas, 'hoje' => $saida->ultimas24h, 'viraramConta' => $saida->viraramConta, 'limites' => self::limitesEmJson($saida->limites)];
+        return [
+            'enviadas' => $saida->enviadas, 'hoje' => $saida->ultimas24h, 'viraramConta' => $saida->viraramConta,
+            'limites' => self::limitesEmJson($saida->limites), 'textoDoConvite' => $this->textoDoConvite->consultar()->paraJson(),
+        ];
     }
 
     /** @return array{pausadoParaTodos: bool, porDia: int, porMes: int, alertaEm24h: int} */

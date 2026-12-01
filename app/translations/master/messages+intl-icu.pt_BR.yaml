@@ -249,6 +249,15 @@ master:
         token_invalido: Token CSRF inválido. Recarregue a página.
         informe_pausa: Informe se os convites ficam pausados ou liberados.
         informe_inteiros: Informe os limites em números inteiros.
+        # O texto fixo do e-mail de convite (decisão do Samuel, 01/12/2026): quem convida não escreve texto livre.
+        texto:
+            titulo: TEXTO DO E-MAIL DE CONVITE
+            dica: '{nome} vira o nome de quem convida, em negrito. Deixe uma linha em branco entre os parágrafos. O botão "Criar minha conta" e o link do convite entram sozinhos depois do texto.'
+            salvar: Salvar texto
+            padrao: Voltar ao padrão
+            informe: Informe o texto do convite.
+            # {limite} é o número já como texto (sem o ponto do milhar).
+            longo_demais: 'O texto do convite passa de {limite} caracteres.'
         quem:
             titulo: Quem indica
             busca: Nome ou escritório
@@ -922,6 +931,15 @@ master:
             rotulo: PLANOS DE ESPAÇO
             faixa_titulo: Convênio OAB · BlueJus gratuito para advogados
             faixa_texto: Todos os recursos do sistema ficam liberados em todas as contas, sem limite de usuários. A cobrança existe só para quem quiser mais espaço de armazenamento, em assinatura mensal no cartão de crédito, que pode ser cancelada a qualquer momento.
+            resumo:
+                contas: CONTAS NO CONVÊNIO
+                contas_desc: todos os recursos liberados
+                assinaturas: ASSINATURAS DE ESPAÇO
+                assinaturas_desc: pagamento mensal no cartão
+                receita: RECEITA MENSAL DE ESPAÇO
+                receita_desc: assinaturas ativas
+                free_90: FREE ACIMA DE 90%
+                free_90_desc: candidatas a ampliar espaço
             # Chave geral do Convênio OAB (M2.1): só do Master, em lilás; o atalho abre o painel por estado na seção Contas.
             convenio_chave: Convênio OAB
             convenio_ligado: ligado em todo o sistema
@@ -1136,7 +1154,7 @@ master:
             ultima: 'última: {ultima} · próxima: {proxima}'
             nunca: ainda não executada
             agora: Atualizar agora
-            fase: Avançar de fase ao bater a meta
+            fase: Avançar de fase ao atingir a meta
             manual: mercado fixado manualmente · voltar a automático
             fase1: Fase 1
             fase2: Fase 2
@@ -1203,6 +1221,10 @@ master:
             erro_carregar: Não foi possível carregar as indicações. Recarregue a página.
             quem_pagina: 'Página {pagina} de {total}'
             erro_salvar: Não foi possível salvar.
+            texto_padrao: Texto padrão
+            texto_personalizado: Texto trocado no painel
+            texto_salvo: Texto do convite salvo.
+            texto_contagem: '{n} de {limite} caracteres'
         # Seção Recompensas (public/js/master/recompensas.js).
         recompensas:
             ativo: Programa ativo
@@ -1633,7 +1655,7 @@ master:
         sem_erros: Nenhum erro no período.
         limpar: Limpar registros
         abrir_incidente: Abrir incidente
-        btn_backup: Registrar backup
+        btn_backup: Backup
         btn_teste: Registrar teste
         campo_titulo: Título
         campo_categoria: Categoria

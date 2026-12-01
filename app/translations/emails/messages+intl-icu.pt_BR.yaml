@@ -83,9 +83,9 @@ emails:
     indicacao:
         convite:
             ola: Olá!
-            # <b>{quem indica}</b> indicou o BlueJus para você...
-            indicou: indicou o BlueJus para você. O BlueJus reúne prazos, processos e documentos do escritório em um só lugar.
-            crie: Crie a sua conta pelo convite. Você abre o seu próprio escritório no BlueJus.
+            # O corpo que o Master pode trocar no painel (Indicações do BlueJus). {nome} vira o nome de quem indica, em
+            # negrito; linha em branco separa os parágrafos. O botão e o link entram sozinhos.
+            texto_padrao: "{nome} indicou o BlueJus para você. O BlueJus reúne prazos, processos e documentos do escritório em um só lugar.\n\nCrie a sua conta pelo convite. Você abre o seu próprio escritório no BlueJus."
             criar_conta: Criar minha conta
             nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
     perfil:
