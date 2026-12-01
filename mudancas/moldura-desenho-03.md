@@ -2,12 +2,12 @@
 tipo: alteracao
 ---
 ## Changelog
-- Moldura (todas as telas): cabeçalho com 61px de altura e barra de abas com 43px; o menu lateral e os painéis fixos acompanham a nova altura.
-- Moldura: botão do menu de 40x40 com borda de 2px (branca e fundo escuro quando o menu está aberto), ícone de 21px; logo do BlueJus com 30px.
-- Moldura: abas com respiro de 14px em cima e 11px embaixo e espaçamento de .2px entre as letras.
-- Moldura: nova aba ASSINATURA entre Push Processual e Agenda, para quem tem o módulo de assinatura (mesma regra do menu lateral); textos em pt_BR e en.
-- Moldura: barra de abas com 6px entre as abas e sombra leve no lugar da linha (com par no tema escuro); dicas ao passar o mouse em Minhas Metas, Push Processual, Assinatura, Agenda e Trabalho Externo (pt_BR e en).
-- Perfis: a tela de acesso restrito passa a acompanhar a altura do cabeçalho.
+- Todas as telas: a barra azul do topo e a barra de abas seguem as medidas do desenho novo; o menu lateral e os painéis fixos acompanham a nova altura.
+- Todas as telas: o botão do menu ficou maior e mostra quando o menu está aberto; o logo do BlueJus ficou um pouco menor.
+- Todas as telas: as abas ganharam mais respiro, um espaço entre elas, uma sombra leve embaixo e o azul do desenho na aba escolhida.
+- Nova aba ASSINATURA entre Push Processual e Agenda, só para quem tem o módulo de assinatura (a mesma regra do menu lateral).
+- Dicas ao passar o mouse em Minhas Metas, Push Processual, Assinatura, Agenda e Trabalho Externo.
+- Perfis: a tela de acesso restrito acompanha a nova altura do topo.
 
 ## Para o cliente
 - A barra azul do topo e a barra de abas ficaram um pouco diferentes em altura, com o botão do menu maior e mais fácil de clicar. Quando o menu está aberto, o botão fica destacado.

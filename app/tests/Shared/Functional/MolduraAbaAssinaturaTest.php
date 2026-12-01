@@ -82,6 +82,12 @@ final class MolduraAbaAssinaturaTest extends JusPrimeWebTestCase
         $crawler = $client->request('GET', '/push-processual');
 
         self::assertCount(1, $crawler->filter('.navtop-left > button#sidebarToggleBtn[aria-expanded="false"]'));
+
+        // Quem abre e fecha o menu é o script do _sidebar (com nonce, vale também sob a CSP do Master).
+        $script = (string) file_get_contents(__DIR__ . '/../../../templates/_sidebar.html.twig');
+        self::assertStringContainsString("if (botaoMenu) botaoMenu.setAttribute('aria-expanded', 'true');", $script);
+        self::assertStringContainsString("if (botaoMenu) botaoMenu.setAttribute('aria-expanded', 'false');", $script);
+        self::assertStringNotContainsString('MutationObserver', (string) file_get_contents(__DIR__ . '/../../../templates/base.html.twig'));
     }
 
     /** Chave global `assinatura` do Master (nasce desligada pela migration; ligada, a aba aparece para quem tem o módulo). */
