@@ -1,6 +1,23 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.16.0"
+  data: "2026-12-01"
+  itens:
+    - "A página de vagas jurídicas ganhou um endereço curto para divulgar: bluejus.com.br/vagas. Quem abre o atalho cai direto na página de vagas."
+    - "O Master agora acompanha o dinheiro do programa \"Indique e ganhe\" em um caixa próprio. Ele coloca dinheiro no caixa (aporte) ou repassa uma parte da receita do mês, vê o saldo e os últimos movimentos, e o sistema avisa quando o caixa não cobre o que os indicadores têm a receber. Ao registrar um pagamento de recompensa, o valor sai do caixa. Quem indica amigos continua recebendo do mesmo jeito: essa tela é só do Master."
+    - "A tela de editar um colaborador ganhou o visual novo: o nome, o e-mail, o código e o perfil da pessoa ficam no alto, e as abas ficam logo abaixo. O nome se corrige pelo lápis ao lado dele. Cada aba continua com o seu próprio botão Salvar."
+    - "Para tirar alguém do escritório, o botão \"Remover do escritório\" agora pede a confirmação na própria página, onde também se escolhe quem assume as tarefas da pessoa."
+    - "Na aba Acessos, quem aprova pedidos de acesso pode dar acesso a uma pasta direto pela tela: basta buscar a pasta, marcar Ver, Editar ou Excluir e clicar em Conceder. Cada acesso da lista tem o botão Retirar."
+    - "As abas de ponto (jornada, home office, batidas, justificativas e horas pagas) ficaram com o mesmo visual, e tudo continua funcionando como antes."
+    - "Ao desligar alguém, dá para escrever o motivo (por exemplo, \"pedido de desligamento\"). O motivo aparece depois na ficha da pessoa."
+    - "Na lista de colaboradores, cada pessoa desligada tem o botão \"Ver\": ele abre a ficha dela só para consulta, com o aviso de que foi desligada e o motivo. O histórico de ponto, justificativas e horas pagas continua lá; o que foi apagado na saída (perfil, código, cargo, acessos, jornada) aparece em branco."
+    - "Para trazer a pessoa de volta, use \"Reativar colaborador\" na ficha dela: o sistema manda um convite novo para o e-mail dela, com o perfil que você escolher. Ela volta à equipe quando aceitar o convite, sem os acessos específicos de antes."
+    - "A barra do topo mostra \"Colaboradores\" nessas telas."
+    - "No menu do seu perfil há agora \"Configurações\". Nela você escolhe quais atalhos aparecem na barra branca do topo e em que ordem, e pode voltar ao padrão quando quiser. A escolha vale em qualquer computador."
+    - "O menu do seu perfil ficou com o visual novo, e a parte exclusiva do Master ganhou destaque lilás."
+    - "\"Trocar de conta\" mudou de lugar: fica em Configurações, na parte Conta."
+    - "Novo acesso guiado: um passo a passo que mostra as principais partes do BlueJus. Ele abre sozinho no Expediente para quem ainda não viu, e pode ser aberto de novo em Configurações. Dá para aumentar a letra, deixar para depois ou não ver mais."
 - versao: "3.15.0"
   data: "2026-12-01"
   itens:
