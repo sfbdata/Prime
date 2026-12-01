@@ -141,6 +141,14 @@ escritorio:
         desligar_antes: Remove
         desligar_depois: ' from the {termo}? They lose access immediately. The time clock and justification history is kept.'
         desligar: Remove
+        # D5: grant access to a case folder from the Access tab.
+        conceder_rotulo: Grant access to a case folder
+        conceder_dica: 'E.g.: folder number, client or action name'
+        conceder_permissoes: Permissions
+        conceder_botao: Grant
+        conceder_nenhuma: No folder found.
+        conceder_feito: 'Access for {nome} to folder {pasta} granted.'
+        conceder_sem_permissao: Select at least one permission to grant access.
         batidas_titulo: Time clock punches
         batida_titulo: Add punch
         batida_incluir: Add

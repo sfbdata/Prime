@@ -231,6 +231,30 @@
                             </tbody>
                         </table>
                     {% endif %}
+                    {# D5 (decisão do Samuel, 01/12): conceder acesso a uma pasta, com busca. Mesma permissão da aprovação de
+                       pedido de acesso; o servidor confere de novo (AcessoDoColaboradorController). As permissões não estão no
+                       desenho e entram porque o acesso item a item não existe sem elas. #}
+                    {% if can_administer('admin.access_requests.approve') %}
+                        <form class="conceder" method="POST" action="{{ path('app_tenant_user_acessos_conceder', {tenantId: tenantId, id: user.id}) }}"
+                              data-conceder data-url-busca="{{ path('app_tenant_user_acessos_pastas', {tenantId: tenantId, id: user.id}) }}"
+                              data-txt-nenhuma="{{ 'escritorio.editar_usuario.conceder_nenhuma'|trans }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('conceder_acesso_' ~ user.id) }}">
+                            <input type="hidden" name="pasta_id" value="" data-conceder-id>
+                            <label class="f conceder-campo">{{ 'escritorio.editar_usuario.conceder_rotulo'|trans }}
+                                <input class="in" type="search" autocomplete="off" data-conceder-busca
+                                       placeholder="{{ 'escritorio.editar_usuario.conceder_dica'|trans }}"
+                                       role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="conceder-lista">
+                                <ul class="conceder-lista" id="conceder-lista" role="listbox" data-conceder-lista hidden></ul>
+                            </label>
+                            <fieldset class="conceder-perm">
+                                <legend>{{ 'escritorio.editar_usuario.conceder_permissoes'|trans }}</legend>
+                                <label><input type="checkbox" name="canView" value="1" checked>{{ 'escritorio.usuarios.ver'|trans }}</label>
+                                <label><input type="checkbox" name="canEdit" value="1">{{ 'escritorio.usuarios.editar'|trans }}</label>
+                                <label><input type="checkbox" name="canDelete" value="1">{{ 'escritorio.usuarios.excluir'|trans }}</label>
+                            </fieldset>
+                            <button type="submit" class="b" data-conceder-botao disabled><i class="bi bi-plus-lg"></i>{{ 'escritorio.editar_usuario.conceder_botao'|trans }}</button>
+                        </form>
+                    {% endif %}
                 </div>
                 <div class="rod">
                     <span class="rod-vao"></span>
@@ -398,6 +422,8 @@
 {% block javascripts %}
 {# O aviso flutuante da E8 (decisão 15), que o "Baixar PDF" da folha usa (js/ponto-folha.js). #}
 <script src="{{ asset('js/ponto-aviso-flutuante.js') }}"></script>
+{# D5: busca e escolha da pasta do "Conceder acesso" (aba Acessos). #}
+<script src="{{ asset('js/colaborador-conceder-acesso.js') }}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         // Ativa a aba correta com base no query param ?tab=

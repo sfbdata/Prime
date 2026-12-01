@@ -155,6 +155,14 @@ escritorio:
         desligar_antes: Desligar
         desligar_depois: ' do {termo}? A pessoa perde o acesso na hora. O histórico de ponto e justificativas fica guardado.'
         desligar: Desligar
+        # D5: conceder acesso a uma pasta pela aba Acessos.
+        conceder_rotulo: Conceder acesso a uma pasta
+        conceder_dica: 'Ex.: número da pasta, nome do cliente ou da ação'
+        conceder_permissoes: Permissões
+        conceder_botao: Conceder
+        conceder_nenhuma: Nenhuma pasta encontrada.
+        conceder_feito: 'Acesso de {nome} à pasta {pasta} concedido.'
+        conceder_sem_permissao: Marque ao menos uma permissão para conceder o acesso.
         # Título da tabela da aba de ponto; o mês e o ano entram depois, como hoje.
         batidas_titulo: Batidas de ponto
         # E10: o "+" da ficha inclui uma batida, com motivo (P65 a).

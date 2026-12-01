@@ -115,6 +115,18 @@
 .colab .tb .tb-tipo{text-transform:capitalize}
 .colab .tb .tb-acao{text-align:right}
 .colab .tb .tb-acao form{margin:0}
+/* Conceder acesso a uma pasta (D5): linha do desenho (campo que cresce + botão alinhados embaixo). A lista da busca e
+   as permissões não estão no desenho: lista com o realce de linha do próprio desenho (.tr:hover). */
+.colab .conceder{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0}
+.colab .conceder-campo{flex:1;min-width:220px;position:relative}
+.colab .conceder-lista{position:absolute;top:100%;left:0;right:0;z-index:5;margin:4px 0 0;padding:4px 0;list-style:none;background:#fff;border:1px solid #c9d6df;border-radius:4px;max-height:260px;overflow-y:auto;box-shadow:0 2px 4px rgba(18,36,47,.06)}
+.colab .conceder-lista button{width:100%;border:none;background:transparent;text-align:left;padding:8px 12px;font:14px Arial,Helvetica,sans-serif;color:#12242f;cursor:pointer}
+.colab .conceder-lista button:hover,.colab .conceder-lista button:focus{background:#3b8fc2;color:#fff;outline:none}
+.colab .conceder-vazio{padding:8px 12px;font-size:14px;font-weight:normal;color:#4a6373}
+.colab .conceder-perm{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:none;margin:0;padding:0 0 10px;min-width:0}
+.colab .conceder-perm legend{float:left;width:auto;margin:0;padding:0;font-size:13px;font-weight:bold;color:#34505f}
+.colab .conceder-perm label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:14px;color:#12242f}
+.colab .b:disabled{opacity:.6;cursor:default;pointer-events:none}
 @media (max-width:900px){
     .colab{padding:18px 12px 40px}
     .colab .th{display:none}
