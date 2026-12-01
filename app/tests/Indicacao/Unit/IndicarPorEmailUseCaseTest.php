@@ -12,6 +12,7 @@ use App\Indicacao\DTO\IndicarPorEmailInput;
 use App\Indicacao\Enum\CanalDeIndicacao;
 use App\Indicacao\Exception\IndicacaoRecusada;
 use App\Indicacao\Service\AvisoDeDisparoAlto;
+use App\Indicacao\Service\ConviteDeIndicacaoPorEmail;
 use App\Indicacao\Service\RegistroDeIndicacao;
 use App\Indicacao\UseCase\IndicarPorEmailUseCase;
 use App\Tests\Indicacao\Support\CenarioDeIndicacao;
@@ -58,7 +59,7 @@ final class IndicarPorEmailUseCaseTest extends TestCase
         CatalogoPtBr::registrarEm($tradutor);
         $twig->addExtension(new TranslationExtension($tradutor));
 
-        return new IndicarPorEmailUseCase($this->registro(), $this->indicacoes, $this->codigo(), $carteiro, $twig, $this->relogio);
+        return new IndicarPorEmailUseCase($this->registro(), $this->indicacoes, new ConviteDeIndicacaoPorEmail($this->codigo(), $twig), $carteiro, $this->relogio);
     }
 
     private function recusa(callable $acao): string

@@ -28,6 +28,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_indicacao_indicado_user', columns: ['indicado_user_id'], options: ['where' => '(indicado_user_id IS NOT NULL)'])]
 class Indicacao
 {
+    public const MAX_REENVIOS = 3;
+    public const VALIDADE_EM_DIAS = 7;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -41,6 +44,22 @@ class Indicacao
     /** Verdadeiro só na atribuição do cadastro pelo link: não é envio (fora de limites, alerta e contagens de envio). */
     #[ORM\Column(name: 'por_cadastro', options: ['default' => false])]
     private bool $porCadastro = false;
+
+    /** Quantas vezes o convite por e-mail foi reenviado (tela Convidar Amigos, até {@see self::MAX_REENVIOS}). */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $reenvios = 0;
+
+    /** O último reenvio; nulo se nunca foi reenviado. A validade de 7 dias conta dele (ou da criação). */
+    #[ORM\Column(name: 'ultimo_envio_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $ultimoEnvioEm = null;
+
+    /** Cancelado por quem indicou; um reenvio reabre. Cancelado não conta como aceito. */
+    #[ORM\Column(name: 'cancelada_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $canceladaEm = null;
+
+    /** Tirado da lista "Convites enviados" por quem indicou. A linha fica (limites, alerta e painel do Master contam). */
+    #[ORM\Column(name: 'limpa_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $limpaEm = null;
 
     public function __construct(
         #[ORM\ManyToOne(targetEntity: User::class)]
@@ -132,6 +151,72 @@ class Indicacao
     public function isPorCadastro(): bool
     {
         return $this->porCadastro;
+    }
+
+    public function getReenvios(): int
+    {
+        return $this->reenvios;
+    }
+
+    public function getUltimoEnvioEm(): ?\DateTimeImmutable
+    {
+        return $this->ultimoEnvioEm;
+    }
+
+    public function getCanceladaEm(): ?\DateTimeImmutable
+    {
+        return $this->canceladaEm;
+    }
+
+    public function getLimpaEm(): ?\DateTimeImmutable
+    {
+        return $this->limpaEm;
+    }
+
+    /** Quando o convite foi enviado pela última vez: o reenvio, ou a criação. */
+    public function enviadoEm(): \DateTimeImmutable
+    {
+        return $this->ultimoEnvioEm ?? $this->criadaEm;
+    }
+
+    public function expiraEm(): \DateTimeImmutable
+    {
+        return $this->enviadoEm()->modify('+' . self::VALIDADE_EM_DIAS . ' days');
+    }
+
+    /** Reenvia o convite por e-mail: conta mais um, renova a validade e reabre um convite cancelado. */
+    public function reenviar(\DateTimeImmutable $em): void
+    {
+        $this->exigirConviteNaLista();
+        if ($this->reenvios >= self::MAX_REENVIOS) {
+            throw new \DomainException('Limite de reenvios atingido.');
+        }
+        ++$this->reenvios;
+        $this->ultimoEnvioEm = $em;
+        $this->canceladaEm = null;
+    }
+
+    public function cancelar(\DateTimeImmutable $em): void
+    {
+        $this->exigirConviteNaLista();
+        $this->canceladaEm ??= $em;
+    }
+
+    /** Tira da lista; o convite ainda em aberto é cancelado junto (quem decide se está aberto é quem chama). */
+    public function limpar(\DateTimeImmutable $em, bool $emAberto): void
+    {
+        $this->exigirConviteNaLista();
+        if ($emAberto) {
+            $this->canceladaEm ??= $em;
+        }
+        $this->limpaEm = $em;
+    }
+
+    private function exigirConviteNaLista(): void
+    {
+        if ($this->canal !== CanalDeIndicacao::Email || $this->porCadastro || $this->limpaEm !== null) {
+            throw new \DomainException('Só o convite por e-mail que está na lista muda por aqui.');
+        }
     }
 
     /** E-mail e nome só existem no canal e-mail; nos outros a indicação é só a contagem. */
