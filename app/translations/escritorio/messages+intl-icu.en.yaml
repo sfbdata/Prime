@@ -69,26 +69,42 @@ escritorio:
         outro: Select another firm
     usuarios:
         titulo_pagina: Team Members
-        titulo: 'Team Members - {nome}'
         jornada: Set Up Work Schedule
-        voltar: Back
+        convidar: Invite team member
+        nota: '{titulo} Team members who are {ativos} appear in the list and use the system according to their role. Those who have {desligados} are at the bottom of the page: they can no longer sign in, but their time clock history, justifications and hours stay saved for reference.'
+        nota_titulo: This is where the office's people are.
+        nota_ativos: active
+        nota_desligados: left
+        kpi:
+            ativos: ACTIVE
+            desligados: LEFT
+            home_office: WORKING REMOTELY
+            sem_ponto: NO TIME CLOCK
+        busca: Search by name, e-mail or code
+        busca_rotulo: Search team member
+        filtro_perfil: Filter by role
+        todos_perfis: All roles
         codigo: Code
         nome: Name
         email: E-mail
         perfil: Role
         acessos: Specific access
+        acessos_coluna: Access
         criado_em: Created on
+        desligado_em: Left on
         acoes: Actions
         nao_informado: Not provided
         nenhum: None
-        itens: '{n, plural, one {{qtd} item} other {{qtd} items}}'
-        ver_dica: View
+        concedidos: '{qtd} granted'
+        vazio_ativos: No active team member matches this filter.
+        desligados: 'Former members ({qtd})'
+        desligados_ver: See who has left the office
+        desligados_ocultar: Hide
+        vazio_desligados: No former member matches this filter.
         ver: View
         editar: Edit
         excluir: Delete
         concedido_por: Granted by
-        editar_dica: Edit user roles
-        vazio: No team members found.
     editar_usuario:
         titulo_pagina: Edit Permissions
         titulo: 'Edit Permissions: {nome}'
@@ -162,7 +178,7 @@ escritorio:
         nome: Location Name
         nome_exemplo: 'E.g.: Downtown Office'
         localizacao: Location on the Map
-        cep_ou_endereco: CEP or address
+        lugar_cep_ou_endereco: Place name, CEP or address
         buscar: Search
         preencher_manualmente: Fill in manually
         logradouro: Street
@@ -184,6 +200,12 @@ escritorio:
         excluir_dica: Delete location
         vazio_titulo: No location registered
         vazio_sub: Create the first location using the form beside.
+        # Busca do lugar pelo nome (js/sedes-busca-lugar.js e o script do mapa); chaves do JS: só {n}.
+        js:
+            lista: '{n} places found'
+            escolha: 'We found {n} places. Choose the right one in the list below.'
+            digite: Type a place name, a CEP or an address to search.
+            nada_encontrado: No place found. Try another name or click the pencil to enter city and state.
     flash:
         email_em_uso: This e-mail is already in use. Enter another e-mail for the administrator.
         email_cadastrado: This e-mail is already registered. Enter another e-mail for the administrator.

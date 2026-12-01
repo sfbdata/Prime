@@ -199,19 +199,6 @@ input::placeholder, textarea::placeholder{color:#8896a3}
 .lg-veu__trilho{width:min(240px, 60vw); height:3px; border-radius:2px; background:rgba(255,255,255,.2); overflow:hidden}
 .lg-veu__barra{height:100%; background:#fff; animation:lgBarra 1.6s cubic-bezier(.4,0,.2,1) .4s both}
 
-/* ---------------------------------------------- editar link (SÓ MASTER) -- */
-.lg-lk-fundo{position:fixed; inset:0; z-index:60}
-.lg-lk{position:fixed; z-index:61; width:min(320px, calc(100vw - 16px)); background:#fff; border:1px solid #d3dde4; border-radius:6px; box-shadow:0 12px 30px rgba(18,36,47,.22); overflow:hidden; animation:lgIn .15s ease both}
-.lg-lk__topo{background:#0a76a8; color:#fff; padding:9px 12px; font-size:12.5px; font-weight:bold; display:flex; align-items:center; gap:7px}
-.lg-lk__master{font-size:10.5px; opacity:.8; letter-spacing:.5px}
-.lg-lk__corpo{padding:10px 12px 12px; display:flex; flex-direction:column; gap:8px}
-.lg-lk__entrada{height:36px; border:1px solid #d6dde3; border-radius:4px; padding:0 10px; font:inherit; font-size:13.5px}
-.lg-lk__erro{font-size:12px; color:#a3232b}
-.lg-lk__botoes{display:flex; gap:6px; flex-wrap:wrap}
-.lg-lk__salvar{height:32px; padding:0 12px; border:none; border-radius:4px; background:#0d6efd; color:#fff; font:inherit; font-size:13px; font-weight:bold; cursor:pointer}
-.lg-lk__btn{height:32px; padding:0 10px; border:1px solid #d6dde3; border-radius:4px; background:#fff; color:#34505f; font:inherit; font-size:13px; cursor:pointer}
-.lg-lk__ocultar{height:32px; padding:0 10px; border:none; border-radius:4px; background:transparent; color:#a3232b; font:inherit; font-size:13px; cursor:pointer}
-.lg-lk__ocultar.lg-mostrar{color:#1e7b45}
 .lg-mola{flex:1}
 
 /* ------------------------------------------------------------- rodapé ---- */
@@ -229,15 +216,6 @@ input::placeholder, textarea::placeholder{color:#8896a3}
 .lg-sup__cab b{display:block; font-size:14.5px}
 .lg-sup__cab span{font-size:12px; opacity:.85}
 .lg-sup__icbtn{width:28px; height:28px; border:none; border-radius:3px; background:rgba(255,255,255,.15); color:#fff; cursor:pointer}
-.lg-dlg{border-bottom:1px solid #e6edf2; background:#f8fafc; padding:10px 14px 12px; animation:lgIn .2s ease both}
-.lg-dlg__titulo{font-size:11px; font-weight:bold; letter-spacing:.6px; color:#4a6373; margin-bottom:6px}
-.lg-dlg__lista{display:flex; flex-direction:column; gap:3px; max-height:180px; overflow:auto}
-.lg-dlg__op{display:flex; align-items:center; gap:9px; border:1px solid #e1e8ed; border-radius:4px; background:#fff; padding:6px 9px; font:inherit; font-size:13px; color:#12242f; cursor:pointer; text-align:left}
-.lg-dlg__op.lg-on{border-color:#0a63c9; background:#e8f0fc}
-.lg-dlg__op .bi{color:#0a63c9}
-.lg-dlg__nome{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.lg-dlg__cargo{font-size:11px; color:#7a8e9b}
-.lg-dlg__texto{font-size:11.5px; color:#5b7383; margin-top:7px}
 .lg-sup__ok{padding:24px 18px; text-align:center}
 .lg-sup__ok-icone{width:52px; height:52px; margin:0 auto 10px; border-radius:50%; background:#e9f6ee; color:#1e7b45; font-size:24px; display:flex; align-items:center; justify-content:center}
 .lg-sup__ok b{display:block; font-size:15px}
@@ -267,7 +245,6 @@ input::placeholder, textarea::placeholder{color:#8896a3}
    ícones vêm de /css/tema-comemorativo.css; os ícones, aqui, ocupam a tarja inteira (inset:0 no desenho). */
 html:has(#bjtCss) .lg-tarja,
 html:has(#bjtCss) .lg-md__topo,
-html:has(#bjtCss) .lg-lk__topo,
 html:has(#bjtCss) .lg-sup__topo{background-color:var(--bjt-p); background-image:none}
 html:has(#bjtCss) .lg-seg__topo,
 html:has(#bjtCss) .lg-veu{background-image:linear-gradient(135deg, var(--bjt-p), var(--bjt-d))}
@@ -281,8 +258,3 @@ html:has(#bjtCss) .lg-seg__item-icone{color:var(--bjt-p)}
   .lg-raiz *, .lg-camada *, .lg-raiz, .lg-camada{animation:none !important; transition:none !important}
 }
 
-/* Lilás do Master (M5.2): botões de editar o link de suporte, que só o Master vê. Salvar = cheio; demais = contorno. */
-.lg-lk__salvar{background:var(--bj-master); color:#fff; border:1px solid var(--bj-master)}
-.lg-lk__salvar:hover,.lg-lk__salvar:focus{background:var(--bj-master-escuro)}
-.lg-lk__btn{background:var(--bj-master-claro); color:var(--bj-master-texto); border:1px solid var(--bj-master-borda)}
-.lg-lk__btn:hover{border-color:var(--bj-master-icone); color:var(--bj-master-icone)}

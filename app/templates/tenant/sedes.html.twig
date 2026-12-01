@@ -187,6 +187,36 @@
         .cep-feedback.error   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
         .cep-feedback.warning { background: #fffbeb; color: #78350f; border: 1px solid #fde68a; }
 
+        /* Lista de lugares achados pelo nome (desenho: lista da busca do mapa, project/mapa-busca.js, #bsc ul/li) */
+        .sbl-lista {
+            list-style: none;
+            margin: 4px 0 0;
+            padding: 4px 0;
+            background: #fff;
+            border: 1px solid #d3dde4;
+            border-radius: 4px;
+            box-shadow: 0 10px 26px rgba(18,36,47,.18);
+            max-height: 240px;
+            overflow: auto;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .sbl-lista[hidden] { display: none; }
+        .sbl-lista li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 6px 10px;
+            font-size: 12.5px;
+            color: #243845;
+            cursor: pointer;
+        }
+        .sbl-lista li.on,
+        .sbl-lista li:hover { background: #e5f1f7; }
+        .sbl-lista li > i { color: #0a6fa0; margin-top: 1px; }
+        .sbl-lista .sbl-textos { display: flex; flex-direction: column; min-width: 0; }
+        .sbl-lista b { font-weight: bold; }
+        .sbl-lista .sbl-end { font-size: 11px; color: #7a8e9b; }
+
         /* ── Mapa ── */
         .map-wrapper {
             position: relative;
@@ -425,9 +455,11 @@
                             <input type="text"
                                    id="cep-search-input"
                                    class="form-control sedes-input"
-                                   placeholder="{{ 'escritorio.sedes.cep_ou_endereco'|trans }}"
-                                   maxlength="9"
-                                   aria-label="{{ 'escritorio.sedes.cep_ou_endereco'|trans }}">
+                                   placeholder="{{ 'escritorio.sedes.lugar_cep_ou_endereco'|trans }}"
+                                   maxlength="200"
+                                   autocomplete="off"
+                                   aria-controls="sede-busca-resultados"
+                                   aria-label="{{ 'escritorio.sedes.lugar_cep_ou_endereco'|trans }}">
                             <button class="bjp-btn bjp-btn--secundario btn-search" type="button" id="btn-cep-search">
                                 <i class="bi bi-search"></i> {{ 'escritorio.sedes.buscar'|trans }}
                             </button>
@@ -435,6 +467,8 @@
                                 <i class="bi bi-pencil-square"></i>
                             </button>
                         </div>
+
+                        <ul id="sede-busca-resultados" class="sbl-lista" role="listbox" hidden></ul>
 
                         <div id="address-extra-fields" class="address-extra-fields" style="display:none">
                             <div class="row g-2">
@@ -593,6 +627,8 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    {{ catalogo_js('escritorio.sedes.js') }}
+    <script src="{{ asset('js/sedes-busca-lugar.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             {% set activeForm = editSede is defined ? editForm : form %}
@@ -616,6 +652,8 @@
             const fieldEstado     = document.getElementById('search-estado');
             const cepFeedback     = document.getElementById('cep-search-feedback');
             const btnGps          = document.getElementById('btn-gps-locate');
+            const listaLugares    = document.getElementById('sede-busca-resultados');
+            const Busca           = window.SedesBuscaLugar;
 
             if (!latInput || !lngInput || !document.getElementById('sede-map')) {
                 return;
@@ -686,28 +724,29 @@
                 updateInputs(latlng);
             }
 
-            async function searchByNominatim(params) {
-                const qs = Object.entries(params)
-                    .filter(([, v]) => v)
-                    .map(([k, v]) => k + '=' + encodeURIComponent(v))
-                    .join('&');
+            // O que achou pelo nome: a pessoa escolhe na lista e o marcador vai até o lugar.
+            const escolha = Busca.criarLista(listaLugares, cepInput, function (lugar) {
+                panToResult(lugar.lat, lugar.lon);
+                showCepFeedback('Localização encontrada: ' + lugar.completo, 'success');
+            });
 
-                const response = await fetch(
-                    'https://nominatim.openstreetmap.org/search?' + qs + '&format=json&limit=1&countrycodes=br&accept-language=pt-BR'
-                );
+            // A área do mapa aberto (oeste, norte, leste, sul), para a busca preferir o que está perto.
+            function vistaDoMapa() {
+                const b = map.getBounds();
 
-                if (!response.ok) throw new Error('http_error');
-
-                return response.json();
+                return [b.getWest(), b.getNorth(), b.getEast(), b.getSouth()];
             }
 
             async function searchAddress() {
                 const cepRaw  = cepInput.value.trim();
-                const isCep   = /^\d{5}-?\d{3}$/.test(cepRaw);
+                const isCep   = Busca.ehCep(cepRaw);
                 const extraOpen = addressExtra.style.display !== 'none';
 
+                // Uma busca por vez: o Enter não passa pelo botão desabilitado.
+                if (btnCepSearch.disabled) return;
                 btnCepSearch.disabled = true;
                 hideCepFeedback();
+                escolha.fechar();
 
                 try {
                     if (isCep) {
@@ -737,7 +776,7 @@
                             ].filter(Boolean);
 
                             for (const q of tentativas) {
-                                const results = await searchByNominatim({ q });
+                                const results = await Busca.buscarPrimeiro(q);
                                 if (results && results.length > 0) {
                                     panToResult(results[0].lat, results[0].lon);
                                     const precisao = tentativas.indexOf(q) === 0 ? '' :
@@ -754,44 +793,38 @@
                             addressExtra.style.display = '';
                         }
 
-                    } else if (extraOpen) {
+                    } else {
+                        // Nome do lugar (loja, escritório, fórum) ou endereço, com a cidade e a UF dos campos
+                        // abertos quando preenchidos.
                         const partes = [
                             cepRaw,
-                            fieldLogradouro.value.trim(),
-                            fieldNumero.value.trim(),
-                            fieldCidade.value.trim(),
-                            fieldEstado.value.trim(),
-                            'Brasil'
+                            ...(extraOpen ? [
+                                fieldLogradouro.value.trim(),
+                                fieldNumero.value.trim(),
+                                fieldCidade.value.trim(),
+                                fieldEstado.value.trim(),
+                            ] : []),
                         ].filter(Boolean);
 
-                        if (partes.length < 2) {
-                            showCepFeedback('Informe pelo menos um endereço para buscar.', 'warning');
+                        if (partes.length === 0) {
+                            showCepFeedback(Busca.t('digite'), 'warning');
                             return;
                         }
 
-                        const results = await searchByNominatim({ q: partes.join(', ') });
+                        const lugares = await Busca.buscarLugares(partes.join(', '), vistaDoMapa());
 
-                        if (!results || results.length === 0) {
-                            showCepFeedback('Nenhum resultado encontrado. Tente adicionar mais detalhes.', 'error');
-                            return;
-                        }
-                        panToResult(results[0].lat, results[0].lon);
-                        showCepFeedback('Localização encontrada: ' + (results[0].display_name || ''), 'success');
-
-                    } else {
-                        if (!cepRaw) {
-                            showCepFeedback('Digite um CEP ou endereço para buscar.', 'warning');
-                            return;
-                        }
-                        const results = await searchByNominatim({ q: cepRaw + ', Brasil' });
-
-                        if (!results || results.length === 0) {
-                            showCepFeedback('Nenhum resultado. Clique em ✎ para preencher cidade e estado.', 'warning');
+                        if (lugares.length === 0) {
+                            showCepFeedback(Busca.t('nada_encontrado'), 'warning');
                             addressExtra.style.display = '';
                             return;
                         }
-                        panToResult(results[0].lat, results[0].lon);
-                        showCepFeedback('Localização encontrada: ' + (results[0].display_name || ''), 'success');
+                        if (lugares.length === 1) {
+                            panToResult(lugares[0].lat, lugares[0].lon);
+                            showCepFeedback('Localização encontrada: ' + lugares[0].completo, 'success');
+                            return;
+                        }
+                        escolha.mostrar(lugares);
+                        showCepFeedback(Busca.t('escolha', { n: String(lugares.length) }), 'success');
                     }
 
                 } catch (e) {
@@ -801,15 +834,24 @@
                 }
             }
 
+            // Máscara do CEP só enquanto há apenas dígitos: com letra, é nome de lugar ou endereço.
+            // Digitar não busca (a política do serviço de mapas proíbe autocompletar): só fecha a lista antiga.
             cepInput.addEventListener('input', function () {
+                escolha.fechar();
+                if (!Busca.pareceCep(this.value)) return;
                 let v = this.value.replace(/\D/g, '').slice(0, 8);
                 if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5);
                 this.value = v;
             });
 
+            cepInput.addEventListener('blur', function () {
+                escolha.fecharDepois();
+            });
+
             btnCepSearch.addEventListener('click', searchAddress);
 
             cepInput.addEventListener('keydown', function (e) {
+                if (escolha.teclar(e)) return;
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     searchAddress();
@@ -905,6 +947,7 @@
                 btnSalvar.innerHTML = '<i class="bi bi-plus-lg me-1"></i> Salvar Sede';
                 btnCancelar.style.display = 'none';
                 hideCepFeedback();
+                escolha.fechar();
             });
         });
     </script>

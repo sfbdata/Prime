@@ -511,7 +511,7 @@ final class RemoverColaboradorControllerTest extends JusPrimeWebTestCase
         self::assertNotSame($suporte->getId(), $herdeiro);
     }
 
-    #[TestDox('GET users nao lista quem acabou de ser removido')]
+    #[TestDox('GET users nao lista quem acabou de ser removido entre os ativos (vai para Desligados)')]
     public function testListaUsersNaoMostraQuemFoiRemovido(): void
     {
         $client      = static::createClient();
@@ -527,14 +527,13 @@ final class RemoverColaboradorControllerTest extends JusPrimeWebTestCase
         ]);
         self::assertResponseRedirects("/tenant/{$tenant->getId()}/users");
 
-        $client->request('GET', "/tenant/{$tenant->getId()}/users");
+        $tela = $client->request('GET', "/tenant/{$tenant->getId()}/users");
 
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString(
-            (string) $funcionario->getEmail(),
-            (string) $client->getResponse()->getContent(),
-            'a pessoa removida (vínculo apagado) não deveria aparecer na lista'
-        );
+        // Desde o desenho 20 (M8.1) quem saiu aparece na seção "Desligados", nunca entre os ativos.
+        self::assertCount(0, $tela->filter('.colab-lista[data-ativos] > .tr[data-email="' . $funcionario->getEmail() . '"]'),
+            'a pessoa removida (vínculo apagado) não deveria aparecer entre os ativos');
+        self::assertCount(1, $tela->filter('.colab-lista[data-desligados] > .tr.off[data-email="' . $funcionario->getEmail() . '"]'));
     }
 
     /**

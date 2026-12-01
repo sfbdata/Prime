@@ -50,4 +50,22 @@ final class HomeOfficeConfigRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /**
+     * Quem do escritório está com o home office ligado e vigente em `$hoje` (sem datas, vale sempre), para o contador
+     * "EM HOME OFFICE" da tela Colaboradores (desenho 20 VS 30.11.26). Só leitura; a regra do dia a dia da batida
+     * continua no HomeOfficeResolver. Filtro de tenant explícito.
+     *
+     * @return list<int> ids dos usuários
+     */
+    public function usuariosComHomeOfficeVigente(Tenant $tenant, \DateTimeImmutable $hoje): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT h.user_id FROM home_office_config h
+             WHERE h.tenant_id = :tenant AND h.ativo = true
+               AND (h.vigencia_inicio IS NULL OR h.vigencia_inicio <= :hoje)
+               AND (h.vigencia_fim IS NULL OR h.vigencia_fim >= :hoje)',
+            ['tenant' => $tenant->getId(), 'hoje' => $hoje->format('Y-m-d')],
+        ));
+    }
 }

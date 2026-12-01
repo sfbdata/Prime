@@ -96,6 +96,26 @@ class ConfiguracaoGlobalRepository extends ServiceEntityRepository
     }
 
     /**
+     * O texto fixo do e-mail de convite "Convidar Amigos" gravado pelo Master, lido direto do banco a cada chamada.
+     * Null: ninguém gravou ainda, ou a leitura falhou (quem chama usa o padrão do catálogo).
+     */
+    public function textoDoConvite(): ?string
+    {
+        try {
+            $valor = $this->getEntityManager()->getConnection()->fetchOne(
+                'SELECT valores ->> :chave FROM configuracao_global WHERE id = :id',
+                ['chave' => ConfiguracaoGlobal::chaveDoTextoDoConvite(), 'id' => ConfiguracaoGlobal::ID_UNICO],
+            );
+        } catch (\Throwable $e) {
+            $this->logger->warning('Configurações globais: falha ao ler o texto do convite; vale o padrão.', ['exception' => $e]);
+
+            return null;
+        }
+
+        return \is_string($valor) && $valor !== '' ? $valor : null;
+    }
+
+    /**
      * O teto mensal (centavos de dólar) que a I.A. ligada pelo dono recebe, lido direto do banco (spec multiproduto,
      * §9, regra 3). Null: ninguém gravou ainda, o valor não é um inteiro, ou a leitura falhou (quem chama usa a reserva).
      */
