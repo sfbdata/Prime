@@ -9,7 +9,8 @@ namespace App\Shared\Service;
  * de senha, a referência de recarga, o link rastreado, o descadastro e o lembrar-me; as chaves de cifra guardam os
  * tokens do sync e o certificado do banco do Contribua. Na Assinatura de documentos, o segredo do link e do código, a
  * chave que cifra a selfie da Reforçada, o segredo do código de validação do selo e o token do validador de PDF
- * (este, vazio, é aviso e não problema). Nenhum problema nem aviso devolvido traz o valor conferido.
+ * (este, vazio, é aviso e não problema). No Ponto, o token do serviço facial (vazio também é só aviso). Nenhum problema
+ * nem aviso devolvido traz o valor conferido.
  */
 final class ConferenteDeSegredos
 {
@@ -127,25 +128,7 @@ final class ConferenteDeSegredos
         #[\SensitiveParameter] array $outrosSegredos,
         string $modelo,
     ): array {
-        if (trim($tokenDoValidador) === '') {
-            return [];
-        }
-        if (preg_match('#^[A-Za-z0-9\-._~+/]+=*\z#', $tokenDoValidador) !== 1) {
-            return ['ASSINATURA_VALIDADOR_TOKEN fora do formato: só letras, números e -._~+/ (com = só no fim), sem espaço nem quebra de linha. Gere outro com: openssl rand -hex 32'];
-        }
-        if (\strlen($tokenDoValidador) < self::TAMANHO_MINIMO_DO_SEGREDO_DA_ASSINATURA) {
-            return [sprintf('ASSINATURA_VALIDADOR_TOKEN com menos de %d caracteres. Gere outro com: openssl rand -hex 32', self::TAMANHO_MINIMO_DO_SEGREDO_DA_ASSINATURA)];
-        }
-        if (self::igualAoModelo($tokenDoValidador, self::valoresDoModelo($modelo)['ASSINATURA_VALIDADOR_TOKEN'] ?? '')) {
-            return ['ASSINATURA_VALIDADOR_TOKEN é o mesmo do .env.prod.example (público no repositório). Gere outro.'];
-        }
-        foreach ($outrosSegredos as $nome => $outro) {
-            if (hash_equals($outro, $tokenDoValidador)) {
-                return [sprintf('ASSINATURA_VALIDADOR_TOKEN repete o valor de %s: precisa ser próprio. Gere outro com: openssl rand -hex 32', $nome)];
-            }
-        }
-
-        return [];
+        return self::problemasDoTokenDeServico('ASSINATURA_VALIDADOR_TOKEN', $tokenDoValidador, $outrosSegredos, $modelo);
     }
 
     /**
@@ -161,6 +144,75 @@ final class ConferenteDeSegredos
         }
 
         return ['ASSINATURA_VALIDADOR_TOKEN não está definido: o validador de PDF recusa toda chamada, e os níveis gov.br e ICP-Brasil e o selo do PDF final ficam desligados. Para ligar, siga docs/runbooks/assinatura-validador-em-producao.md.'];
+    }
+
+    /**
+     * O token do serviço facial do Ponto (M19.1), com as mesmas regras do token do validador de PDF: vai no cabeçalho
+     * `Authorization: Bearer` do php e do worker e fica no ambiente do contêiner `facial`, que não recebe nenhum outro
+     * segredo do BlueJus. Vazio é um estado válido (a facial fica desligada e a batida segue pelo sistema): não é
+     * problema, é aviso (`avisosDoFacial()`).
+     *
+     * @param array<string, string> $outrosSegredos NOME => valor dos outros segredos, só para comparar (nunca é devolvido)
+     * @param string                $modelo         conteúdo do .env.prod.example, só para comparar (nunca é devolvido)
+     *
+     * @return list<string> os problemas achados, sem os valores; vazio quando está tudo certo ou o token está vazio
+     */
+    public function conferirFacial(
+        #[\SensitiveParameter] string $tokenDoFacial,
+        #[\SensitiveParameter] array $outrosSegredos,
+        string $modelo,
+    ): array {
+        return self::problemasDoTokenDeServico('PONTO_FACIAL_TOKEN', $tokenDoFacial, $outrosSegredos, $modelo);
+    }
+
+    /**
+     * O token do serviço facial vazio deixa o reconhecimento facial do Ponto desligado. Não muda o código de saída.
+     *
+     * @return list<string> os avisos, sem valores; vazio quando não há o que avisar
+     */
+    public function avisosDoFacial(#[\SensitiveParameter] string $tokenDoFacial): array
+    {
+        if (trim($tokenDoFacial) !== '') {
+            return [];
+        }
+
+        return ['PONTO_FACIAL_TOKEN não está definido: o reconhecimento facial do Ponto fica desligado, e a batida segue pelo sistema. Para ligar, siga docs/runbooks/facial-ponto-em-producao.md.'];
+    }
+
+    /**
+     * As regras do token Bearer de um serviço interno (validador de PDF, serviço facial): vazio não é problema; senão,
+     * ao menos 32 caracteres, só os do token Bearer (RFC 6750) e nada antes nem depois, nunca igual ao do modelo nem a
+     * nenhum dos outros segredos.
+     *
+     * @param array<string, string> $outrosSegredos
+     *
+     * @return list<string>
+     */
+    private static function problemasDoTokenDeServico(
+        string $nome,
+        #[\SensitiveParameter] string $token,
+        #[\SensitiveParameter] array $outrosSegredos,
+        string $modelo,
+    ): array {
+        if (trim($token) === '') {
+            return [];
+        }
+        if (preg_match('#^[A-Za-z0-9\-._~+/]+=*\z#', $token) !== 1) {
+            return [$nome . ' fora do formato: só letras, números e -._~+/ (com = só no fim), sem espaço nem quebra de linha. Gere outro com: openssl rand -hex 32'];
+        }
+        if (\strlen($token) < self::TAMANHO_MINIMO_DO_SEGREDO_DA_ASSINATURA) {
+            return [sprintf('%s com menos de %d caracteres. Gere outro com: openssl rand -hex 32', $nome, self::TAMANHO_MINIMO_DO_SEGREDO_DA_ASSINATURA)];
+        }
+        if (self::igualAoModelo($token, self::valoresDoModelo($modelo)[$nome] ?? '')) {
+            return [$nome . ' é o mesmo do .env.prod.example (público no repositório). Gere outro.'];
+        }
+        foreach ($outrosSegredos as $outroNome => $outro) {
+            if (hash_equals($outro, $token)) {
+                return [sprintf('%s repete o valor de %s: precisa ser próprio. Gere outro com: openssl rand -hex 32', $nome, $outroNome)];
+            }
+        }
+
+        return [];
     }
 
     private static function problemaDaChaveDeCifra(string $nome, string $chave, string $doModelo): ?string

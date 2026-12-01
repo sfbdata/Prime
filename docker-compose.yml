@@ -17,12 +17,16 @@ services:
       # Um valor vazio aqui passaria por cima do .env.local, e a suíte PHP (que roda neste contêiner) não depende dele.
       ASSINATURA_VALIDADOR_URL:
       ASSINATURA_VALIDADOR_TOKEN:
+      # Serviço facial do Ponto (serviço facial, profile `facial`). Sem valor pelo mesmo motivo do validador.
+      PONTO_FACIAL_URL:
+      PONTO_FACIAL_TOKEN:
     volumes:
       - .:/var/www
     entrypoint: ["/var/www/app/bin/entrypoint.sh", "php-fpm"]
     networks:
       - saas_net
       - assinatura_net
+      - facial_net
 
   # Worker do Messenger em DEV: consome a fila `async` (transport doctrine, tabela messenger_messages)
   # como o `worker` do docker-compose.prod.yml. Sem ele, a análise da BlueJus IA pedida na tela fica
@@ -53,6 +57,8 @@ services:
       # Como no php: sem valor, só passam se estiverem no shell ou no .env da raiz.
       ASSINATURA_VALIDADOR_URL:
       ASSINATURA_VALIDADOR_TOKEN:
+      PONTO_FACIAL_URL:
+      PONTO_FACIAL_TOKEN:
     volumes:
       - .:/var/www
     entrypoint: []
@@ -65,6 +71,7 @@ services:
     networks:
       - saas_net
       - assinatura_net
+      - facial_net
 
   # Validador de PDF assinado da Assinatura de documentos (spec docs/specs/assinatura-documentos-etapa-6.md, E6-1 a
   # E6-3): o mesmo serviço do docker-compose.prod.yml, sem os secrets do selo (em dev o selo responde "não
@@ -99,6 +106,34 @@ services:
     networks:
       - assinatura_net
       - validador_saida
+
+  # Serviço facial do Ponto (spec docs/specs/facial-sem-fornecedor-m19-1.md, seção 3): prova de vida e vetor do rosto,
+  # sem fornecedor, com os modelos YuNet e SFace do opencv_zoo dentro da imagem. O mesmo serviço do
+  # docker-compose.prod.yml. OPT-IN (profile `facial`); a suíte PHP não depende dele. Para subir:
+  #   docker compose --profile facial up -d facial
+  # e, para o php falar com ele, o PONTO_FACIAL_TOKEN no .env da raiz (o compose leva o mesmo valor ao facial, ao php e
+  # ao worker) e a PONTO_FACIAL_URL=http://facial:8080 no app/.env.local.
+  # Passo a passo: docs/runbooks/facial-ponto-em-producao.md, seção Dev.
+  # Só amd64: os hashes dos requirements são das wheels linux x86_64.
+  facial:
+    build:
+      context: ./facial-ponto
+      target: producao
+    container_name: jusprime_facial_dev
+    profiles: ["facial"]
+    platform: linux/amd64
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Só o token (facial-ponto/facial/configuracao.py): vazio = não configurado, e o /analisar responde 503.
+    environment:
+      PONTO_FACIAL_TOKEN: ${PONTO_FACIAL_TOKEN:-}
+    networks:
+      - facial_net
 
   nginx:
     image: nginx:alpine
@@ -137,6 +172,10 @@ networks:
     internal: true
   # Saída do validador_pdf para o ITI (LCR, OCSP e cadeias); ninguém mais entra nela.
   validador_saida:
+  # Ponto facial (M19.1): interna, sem saída para a internet; só php, worker e facial. O facial não sai para lugar
+  # nenhum (os modelos já estão na imagem).
+  facial_net:
+    internal: true
 
 volumes:
   db_data:

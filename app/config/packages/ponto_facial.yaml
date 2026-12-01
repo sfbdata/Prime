@@ -1,0 +1,18 @@
+# Reconhecimento facial do Ponto (M19.1, spec docs/specs/facial-sem-fornecedor-m19-1.md, seção 3): o cliente do serviço
+# `facial` (rede interna facial_net), usado pelo App\Ponto\Facial\HttpMotorFacial. Sem base_uri: a URL vem da env e
+# pode estar vazia (não configurado). 5 s de teto (uma análise leva menos de 1 s; a batida não pode ficar presa) e
+# nenhum redirecionamento: a resposta só vale do próprio serviço.
+framework:
+    http_client:
+        scoped_clients:
+            ponto_facial.client:
+                scope: '^https?://'
+                timeout: 5
+                max_duration: 5
+                max_redirects: 0
+
+# Vazias = serviço facial não configurado: a facial some da tela e a batida segue pelo sistema. Os valores vêm do
+# ambiente (docs/runbooks/facial-ponto-em-producao.md).
+parameters:
+    env(PONTO_FACIAL_URL): ''
+    env(PONTO_FACIAL_TOKEN): ''

@@ -57,7 +57,11 @@ conferido.
   - no meio, o giro para o lado do desafio (ângulo estimado pelos 5 pontos do YuNet: olhos, nariz e boca);
   - os quadros não podem ser iguais entre si (foto parada);
   - todos os quadros do mesmo rosto (similaridade mínima entre eles).
-  O vetor devolvido é a média dos quadros de frente, normalizada.
+  Trecho de frente = pelo menos 2 quadros seguidos no começo e 2 no fim; os virados (pelo menos 2) só entre eles.
+  A **identidade vem só dos quadros de frente**: a âncora é o primeiro, e todos os de frente são comparados entre si
+  com o limiar de mesma pessoa (0,363). O giro prova vida, não identidade: os virados só precisam de 0,30 com a
+  âncora (o giro baixa a similaridade). Risco aceito até a medição do PR 5: uma pessoa parecida (0,30 a 0,36) poderia
+  fazer só o giro. O vetor devolvido é a média dos quadros de frente já conferidos, normalizada.
 - Limite declarado (vai nos textos do Master e no RIPD): confere quem bateu, mas não resiste a vídeo de boa
   qualidade, máscara, deepfake ou câmera virtual.
 - PHP: interface `MotorFacial` (`analisar(desafio, quadros): ResultadoFacial`), com 3 implementações:
