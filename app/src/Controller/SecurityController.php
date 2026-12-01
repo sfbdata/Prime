@@ -39,8 +39,9 @@ final class SecurityController extends AbstractController
     private const PASSOS_ABRIVEIS = ['senha', 'cadastro'];
 
     /**
-     * Tela de entrada (desenho 10, spec `login-desenho-10.md`). Anônimo vê a página; o Master logado também,
-     * com as ferramentas SÓ MASTER; qualquer outro logado segue para o sistema.
+     * Tela de entrada (desenho 10, spec `login-desenho-10.md`). Anônimo vê a página; o Master logado também, igual
+     * ao visitante (os links do rodapé e quem recebe o suporte ele edita em /master > Configurações globais, M1.2c);
+     * qualquer outro logado segue para o sistema.
      */
     #[Route(path: '/login', name: 'app_login')]
     public function login(AuthenticationUtils $authenticationUtils, PaginaDeEntrada $paginaDeEntrada, Request $request, UserRepository $userRepository, ContaAConfirmar $contaAConfirmar, CadastroPeloGoogle $cadastroPeloGoogle, GoogleLoginApi $googleLogin, FacebookLoginApi $facebookLogin, CadastroPeloFacebook $cadastroPeloFacebook, PoliticaDeCadastro $politicaDeCadastro): Response
@@ -59,7 +60,9 @@ final class SecurityController extends AbstractController
             'last_username' => $authenticationUtils->getLastUsername(),
             'error' => $erro,
             'a_confirmar' => $this->avisoDeContaAConfirmar($request, $erro, $userRepository, $contaAConfirmar),
-            'pagina' => $paginaDeEntrada->montar($usuario),
+            // A mesma tela para todos, inclusive o Master: os links do rodapé e quem recebe o suporte ele edita em
+            // /master > Configurações globais (pedido do dono de 01/12, M1.2c).
+            'pagina' => $paginaDeEntrada->montar(null),
             'cadastro' => $cadastro,
             'abrir' => $this->passoParaAbrir($request),
             // Cupom de indicação na URL (desenho 10 VS 25.10.26): o JS abre o "Criar conta" com ele preenchido.

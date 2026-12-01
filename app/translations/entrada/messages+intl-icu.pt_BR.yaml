@@ -38,15 +38,6 @@ entrada:
         criar_conta: Criar minha conta e escritório
         fechar: Fechar
         direitos: '© {ano} BlueJus'
-        link_do_master: '{rotulo} · botão direito para editar'
-    link:
-        titulo: Editar link
-        so_master: 'SÓ {papel}'
-        endereco: Endereço do link
-        salvar: Salvar
-        abrir: Abrir
-        restaurar: Restaurar
-        ocultar: Ocultar do rodapé
     seguranca:
         rotulo: Segurança e privacidade
         tag: SEGURANÇA E PRIVACIDADE
@@ -112,8 +103,6 @@ entrada:
         falar: Falar com suporte
         titulo: Suporte BlueJus
         subtitulo: Sua mensagem vai direto para a equipe
-        quem_recebe: Quem recebe o suporte
-        quem_recebe_titulo: 'QUEM RECEBE AS MENSAGENS DE SUPORTE · SÓ {papel} VÊ'
         enviada: Mensagem enviada
         enviada_texto: A equipe BlueJus recebeu no chat e vai responder no e-mail
         seu_nome: Seu nome
@@ -159,11 +148,6 @@ entrada:
             boa_noite: Boa noite
             com_nome: '{saudacao}, {nome}!'
             sem_nome: '{saudacao}!'
-        link_do_master: '{rotulo} · botão direito para editar'
-        editar_link: 'Editar link · {rotulo}'
-        mostrar_no_rodape: Mostrar no rodapé
-        ocultar_do_rodape: Ocultar do rodapé
-        endereco_invalido: 'Informe um endereço começando com https://'
         suporte:
             email_invalido: Informe um e-mail válido para a resposta.
             escreva: Escreva a sua mensagem.

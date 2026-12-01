@@ -9,7 +9,6 @@
     ('authenticate'), _remember_me, botão "Entrar" e exatamente um a[href="/senha/esqueci"].
     Todo o comportamento mora em /js/auth/entrada.js; os dados chegam por data-attributes.
 #}
-{% set ehMaster = pagina.ehMaster %}
 {% set erroLogin = error ? error.messageKey|trans(error.messageData, 'security') : (a_confirmar ?? '') %}
 {# Google sem o cliente OAuth no servidor (decisão do dono de 24/10): nenhum botão do Google na tela; quem abre a URL
    direto volta com o aviso, no cartão ou no "Criar conta". #}
@@ -59,11 +58,7 @@
      data-token-suporte="{{ csrf_token('suporte_entrada') }}"
      {% if not cadastroAberto %}data-cadastro-bloqueado="1"{% endif %}
      {% if avisoGoogle == 'cadastro' and cadastroAberto %}data-aviso-cadastro="{{ avisoGoogleTexto }}"{% endif %}
-     {% if ehMaster %}
-     data-master="1"
-     data-token-ajuste="{{ csrf_token('entrada_ajuste') }}"
-     data-links="{{ pagina.links|json_encode|e('html_attr') }}"
-     {% endif %}>
+     >
 
     {# ------------------------------------------------------------------ tarja ---- #}
     <header class="lg-tarja" data-bjt-cabecalho>
@@ -131,27 +126,6 @@
             {% endif %}
         </div>
     </main>
-
-    {# ------------------------------------------------ editar link (SÓ MASTER) ---- #}
-    {% if ehMaster %}
-        <div id="lgLk" hidden>
-            <div class="lg-lk-fundo" data-lk-fechar></div>
-            <div class="lg-lk" id="lgLkCaixa" role="dialog" aria-labelledby="lgLkTit">
-                <div class="lg-lk__topo"><i class="bi bi-link-45deg" id="lgLkIc" aria-hidden="true"></i><span id="lgLkTit">{{ 'entrada.link.titulo'|trans }}</span><span class="lg-mola"></span><span class="lg-lk__master">{{ 'entrada.link.so_master'|trans({papel: 'termos.master'|trans|upper}) }}</span></div>
-                <form class="lg-lk__corpo" id="lgLkForm" novalidate>
-                    <input class="lg-lk__entrada" id="lgLkVal" placeholder="https://" aria-label="{{ 'entrada.link.endereco'|trans }}" autocomplete="off">
-                    <div class="lg-lk__erro" id="lgLkErro" role="alert" hidden></div>
-                    <div class="lg-lk__botoes">
-                        <button type="submit" class="lg-lk__salvar">{{ 'entrada.link.salvar'|trans }}</button>
-                        <button type="button" class="lg-lk__btn" data-lk="abrir">{{ 'entrada.link.abrir'|trans }}</button>
-                        <button type="button" class="lg-lk__btn" data-lk="restaurar">{{ 'entrada.link.restaurar'|trans }}</button>
-                        <span class="lg-mola"></span>
-                        <button type="button" class="lg-lk__ocultar" id="lgLkOcultar" data-lk="ocultar">{{ 'entrada.link.ocultar'|trans }}</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    {% endif %}
 
     {# ------------------------------------------------ segurança e privacidade ---- #}
     <div id="lgSeg" hidden>
@@ -291,7 +265,7 @@
             {%- for l in pagina.links -%}
                 {%- if not loop.first and not (l.icone != '' and pagina.links[loop.index0 - 1].icone != '') -%}<span>·</span>{%- endif -%}
                 {%- set href = l.url matches '{^https?://}i' ? l.url : '#' -%}
-                <a href="{{ href }}" target="_blank" rel="noopener" data-chave="{{ l.chave }}" class="{{ l.icone != '' ? 'lg-link--icone' : 'lg-link--texto' }}" title="{{ ehMaster ? 'entrada.login.link_do_master'|trans({rotulo: l.rotulo}) : l.rotulo }}"{% if l.icone != '' %} aria-label="{{ l.rotulo }}"{% endif %}>
+                <a href="{{ href }}" target="_blank" rel="noopener" data-chave="{{ l.chave }}" class="{{ l.icone != '' ? 'lg-link--icone' : 'lg-link--texto' }}" title="{{ l.rotulo }}"{% if l.icone != '' %} aria-label="{{ l.rotulo }}"{% endif %}>
                     {%- if l.icone != '' %}<i class="bi {{ l.icone }}" aria-hidden="true"></i>{% else %}{{ l.rotulo }}{% endif -%}
                 </a>
             {%- endfor -%}
@@ -303,22 +277,8 @@
             <div class="lg-sup__topo">
                 <span class="lg-sup__avatar" aria-hidden="true"><i class="bi bi-headset"></i></span>
                 <span class="lg-sup__cab"><b>{{ 'entrada.suporte.titulo'|trans }}</b><span>{{ 'entrada.suporte.subtitulo'|trans }}</span></span>
-                {% if ehMaster %}
-                    <button type="button" class="lg-sup__icbtn" id="lgDlgTg" title="{{ 'entrada.suporte.quem_recebe'|trans }}" aria-expanded="false"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
-                {% endif %}
                 <button type="button" class="lg-sup__icbtn" id="lgSupFechar" aria-label="{{ 'entrada.login.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
-            {% if ehMaster %}
-                <div class="lg-dlg" id="lgDlg" hidden>
-                    <div class="lg-dlg__titulo">{{ 'entrada.suporte.quem_recebe_titulo'|trans({papel: 'termos.master'|trans|upper}) }}</div>
-                    <div class="lg-dlg__lista">
-                        {% for d in pagina.destinatarios %}
-                            <button type="button" class="lg-dlg__op{{ d.escolhido ? ' lg-on' : '' }}" data-user-id="{{ d.id }}" aria-pressed="{{ d.escolhido ? 'true' : 'false' }}"><i class="bi {{ d.escolhido ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i><span class="lg-dlg__nome">{{ d.nome }}</span><span class="lg-dlg__cargo">{{ d.cargo }}</span></button>
-                        {% endfor %}
-                    </div>
-                    <div class="lg-dlg__texto" id="lgDlgTxt">{{ pagina.textoDestinatario }}</div>
-                </div>
-            {% endif %}
             <div class="lg-sup__ok" id="lgSupOk" hidden>
                 <span class="lg-sup__ok-icone" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
                 <b>{{ 'entrada.suporte.enviada'|trans }}</b>

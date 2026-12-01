@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Master\Controller;
 
+use App\Auth\Service\PaginaDeEntrada;
 use App\Contribua\UseCase\MontarConfiguracoesDoContribuaNoMasterUseCase;
 use App\Entity\Auth\User;
 use App\Master\Repository\PainelMasterRepository;
@@ -26,6 +27,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * As configurações só do Master que ficavam na página Contribua (pagamento por cartão, pedidos de espaço, integração
  * bancária e modo campanha; pedido do Farlei, lote 2, L2-M5) vêm prontas no HTML, com as rotas do Contribua.
+ * Do mesmo jeito, os links do rodapé da tela de entrada e quem recebe o suporte (que o Master editava na própria tela
+ * de login; pedido do dono de 01/12, M1.2c), com as rotas de {@see \App\Auth\Controller\SuporteEntradaController}.
  */
 #[IsGranted('ROLE_SUPER_ADMIN')]
 final class PainelMasterController extends AbstractController
@@ -39,7 +42,7 @@ final class PainelMasterController extends AbstractController
     }
 
     #[Route('/master', name: 'master_painel', methods: ['GET'])]
-    public function __invoke(MontarConfiguracoesDoContribuaNoMasterUseCase $contribua): Response
+    public function __invoke(MontarConfiguracoesDoContribuaNoMasterUseCase $contribua, PaginaDeEntrada $paginaDeEntrada): Response
     {
         $ator = $this->getUser();
         $souPrimario = $ator instanceof User && $this->regraDosMasters->ehMasterPrimario($ator);
@@ -52,6 +55,7 @@ final class PainelMasterController extends AbstractController
             'candidatos'  => $escritorio !== null ? $this->repositorio->candidatosAMaster((int) $escritorio->getId()) : [],
             'recursos'    => $this->recursos->paraOPainel(),
             'contribua'   => $contribua->executar(),
+            'entrada'     => $paginaDeEntrada->montar($ator instanceof User ? $ator : null),
         ]);
     }
 }

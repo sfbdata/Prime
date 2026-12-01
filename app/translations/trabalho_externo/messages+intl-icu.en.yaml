@@ -55,8 +55,9 @@ trabalho_externo:
         formacao: Education
         areas_de_atuacao: Practice areas
     vagas_publicas:
-        titulo_pagina: Jobs for Attorneys and the Legal Field · BlueJus
-        og_descricao: Open positions for attorneys, interns, correspondents and legal staff. Create your free account and apply.
+        titulo_pagina: Jobs for attorneys and the legal field | BlueJus
+        descricao: Legal jobs and assignments for attorneys, correspondents and interns. Sign up with your e-mail, get new opportunities in your practice area and apply through BlueJus.
+        og_descricao: Get legal opportunities in your practice area and apply through BlueJus.
         entrar: Sign in
         criar_conta_gratis: Create free account
         procuro_vaga: I am looking for a job
@@ -185,3 +186,12 @@ trabalho_externo:
             sistema: What else does BlueJus do?
             sistema_resposta: 'It is a complete management system for law firms: matters, deadlines, publications, goals, financials and an assistant with artificial intelligence.'
         rodape: BlueJus · management for law firms · Positions are posted by firms in the network and reviewed by the BlueJus team.
+        # Texts from vagas-publicas.js (notice after signing up and form errors).
+        js:
+            aviso: We will write to {email} when a {alvo} job comes up. To apply, create your account.
+            alvo_areas: '{areas}'
+            alvo_uf: in {uf}
+            alvo_nova: new
+            email_invalido: Enter a valid e-mail.
+            marque_lgpd: Check the authorization to receive the e-mails.
+            falha: We could not finish right now. Please try again.

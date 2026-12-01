@@ -76,8 +76,6 @@ final class BotoesDoMasterLilasCssTest extends TestCase
         yield 'Ponto, interruptor global' => ['public/css/ponto-eletronico.css', '.pe-config-switch[data-config-global][aria-checked="true"] { background: var(--bj-master)'];
         yield 'Aviso de pedidos de espaço' => ['public/css/aviso-espaco.css', '.ae-aviso--pedidos a.ae-aumentar { background: var(--bj-master)'];
         yield 'Aviso da cota, dispensar' => ['public/css/aviso-falha-agendada.css', '.af-dispensar.bj-master { background: var(--bj-master-claro)'];
-        yield 'Login, salvar link' => ['public/css/auth/entrada.css', '.lg-lk__salvar{background:var(--bj-master)'];
-        yield 'Login, demais botões do link' => ['public/css/auth/entrada.css', '.lg-lk__btn{background:var(--bj-master-claro)'];
         yield 'Trabalho Externo, opções do Master' => ['public/css/trabalho-externo.css', '.te-btn-icone.te-btn-master { color: var(--bj-master-icone)'];
     }
 
