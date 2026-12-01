@@ -1,0 +1,5 @@
+{# Miolo dos avisos do mês ("seu saldo aumentou" e "sem indicação"; extrato de recompensas, F7). O layout, o rodapé legal e o
+   link "Não quero mais receber" são do Carteiro. Contexto: `tipo` (aumentou ou sem_indicacao), `nome`, `saldo` ("R$ 150,00") e `link`. #}
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#12242f;">{{ (nome ? 'emails.recompensa.ola' : 'emails.recompensa.ola_sem_nome')|trans({nome: nome}) }}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f3644;">{{ ('emails.recompensa.aviso.' ~ tipo)|trans({saldo: saldo}) }}</p>
+<p style="margin:22px 0;"><a href="{{ link }}" style="display:inline-block;background:#0a6fa0;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 22px;border-radius:4px;">{{ 'emails.recompensa.botao'|trans }}</a></p>

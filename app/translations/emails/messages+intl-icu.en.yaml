@@ -86,6 +86,25 @@ emails:
             texto_padrao: "{nome} referred BlueJus to you. BlueJus brings the firm deadlines, cases and documents together in one place.\n\nCreate your account through the invitation. You open your own firm on BlueJus."
             criar_conta: Create my account
             nao_funcionar: 'If the button does not work, copy and paste this address into your browser:'
+    # Emails of the rewards statement to the referrer (F7). The subject stays in PHP (Recompensa\Service\EmailsDeRecompensa).
+    recompensa:
+        ola: 'Hello, {nome}!'
+        ola_sem_nome: Hello!
+        botao: Open BlueJus
+        forma:
+            pix: PIX
+            transferencia: bank transfer
+            desconto_na_mensalidade: subscription discount
+            credito_de_espaco: storage credit
+        pagamento:
+            corpo: 'We registered the payment of your reward from the Refer and earn program: {valor}, by {forma}.'
+            extrato: It already shows in your rewards statement.
+        aviso:
+            aumentou: 'Your rewards balance on BlueJus went up and is now {saldo}. Open the system to check the statement and follow your referrals.'
+            sem_indicacao: 'Too bad: this month none of your referrals became an account, so your rewards balance is {saldo}. How about sharing your code with colleagues and bar association groups?'
+        extrato:
+            corpo: 'This is your rewards statement on BlueJus. Your balance is {saldo}.'
+            vazio: There are no entries in your statement yet.
     perfil:
         resumo_diario:
             bom_dia_nome: 'Good morning, {nome}.'

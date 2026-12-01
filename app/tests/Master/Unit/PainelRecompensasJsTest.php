@@ -224,11 +224,11 @@ final class PainelRecompensasJsTest extends TestCase
         self::assertStringContainsString("pedir(urlDaCondicao(u.userId), 'DELETE')", $js);
         self::assertStringContainsString("pedir(raiz.dataset.urlRegras, 'POST', corpo)", $js);
         $codigo = substr($js, (int) strpos($js, '(() => {'));
-        foreach (['Simular indicação', 'Fechamento do mês', 'Avisar saldo'] as $fora) {
+        foreach (['Simular indicação', 'Fechamento do mês'] as $fora) {
             self::assertStringNotContainsStringIgnoringCase($fora, $codigo, 'fica para as fatias seguintes: ' . $fora);
         }
         $twig = self::arquivo('templates/master/_recompensas.html.twig');
-        self::assertSame(11, substr_count($twig, 'data-mrc-menu-acao='), 'o menu ⋮ tem condição, dar baixa, lançamento, dados para pagamento, copiar e-mail, revisar suspeitas, extrato, CSV, regra geral, bloqueio e apagar');
+        self::assertSame(12, substr_count($twig, 'data-mrc-menu-acao='), 'o menu ⋮ tem condição, dar baixa, lançamento, dados para pagamento, copiar e-mail, revisar suspeitas, extrato, enviar extrato por e-mail, CSV, regra geral, bloqueio e apagar');
         self::assertStringContainsString('data-sec-externa', self::arquivo('templates/master/painel.html.twig'));
     }
 
@@ -249,20 +249,92 @@ final class PainelRecompensasJsTest extends TestCase
         self::assertStringNotContainsString('innerHTML = ' . "u.", $js);
     }
 
-    #[TestDox('F2 e F4: extrato e diálogo seguem o desenho: grade de 5 colunas (forma e comprovante na F4), chip, botão Exportar CSV, ícones e sem modal do Bootstrap')]
+    #[TestDox('F2 e F4: extrato e diálogo seguem o desenho: grade de 6 colunas (forma e comprovante na F4, e-mail enviado na F7), chip, botão Exportar CSV, ícones e sem modal do Bootstrap')]
     public function testExtratoNoDesenho(): void
     {
         $css = self::arquivo('public/css/master-recompensas.css');
         $twig = self::arquivo('templates/master/_recompensas.html.twig');
 
-        self::assertStringContainsString('.mrc-extrato-linha { display: grid; grid-template-columns: 150px minmax(200px, 1fr) 150px 110px 150px; gap: 8px; align-items: center; padding: 9px 18px;', $css);
+        self::assertStringContainsString('.mrc-extrato-linha { display: grid; grid-template-columns: 150px minmax(200px, 1fr) 150px 110px 150px 130px; gap: 8px; align-items: center; padding: 9px 18px;', $css);
         self::assertStringContainsString('.mrc-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border-radius: 2px;', $css);
         self::assertStringContainsString('class="bi bi-receipt"', $twig);
         self::assertStringContainsString('bi-filetype-csv', $twig);
         self::assertStringContainsString('bi bi-plus-slash-minus', $twig);
         self::assertStringContainsString('<textarea rows="3" maxlength="255" data-mrc-lan-obs>', $twig);
         self::assertStringNotContainsString('modal-dialog', $twig);
-        self::assertStringNotContainsString('Avisar', $twig, 'os botões Avisar entram na F7');
+    }
+
+    #[TestDox('F7: textos dos avisos do mês, do menu e da coluna "E-mail enviado" no catálogo, como no desenho (D:443, D:1046, D:1064, D:1074-1075)')]
+    public function testTextosDosAvisos(): void
+    {
+        $esperado = [
+            'master.recompensas.extrato.avisar_aumentou' => 'Avisar saldo que aumentou',
+            'master.recompensas.extrato.avisar_aumentou_dica' => 'Avisar quem teve aumento de saldo no mês',
+            'master.recompensas.extrato.avisar_sem_indicacao' => 'Avisar sem indicação no mês',
+            'master.recompensas.extrato.avisar_sem_indicacao_dica' => 'Avisar quem não teve indicação no mês',
+            'master.js.recompensas.menu_extrato_email' => 'Enviar extrato por e-mail',
+            'master.js.recompensas.extrato_sem_email' => 'Este indicador não tem e-mail.',
+            'master.js.recompensas.extrato_enviado' => 'Extrato enviado para {email}.',
+            'master.js.recompensas.email_enviado' => 'E-mail enviado',
+            'master.js.recompensas.email_sem' => 'Sem e-mail',
+            'master.js.recompensas.aviso.ok' => 'Mensagem enviada para {n} indicador(es).',
+            'master.js.recompensas.aviso.aumentou.vazio' => 'Ninguém teve aumento de saldo neste mês.',
+            'master.js.recompensas.aviso.aumentou.pergunta' => 'Enviar "Seu saldo aumentou, entre no sistema para consultar" para {n} indicador(es)?',
+            'master.js.recompensas.aviso.sem_indicacao.vazio' => 'Todos os indicadores tiveram indicação neste mês.',
+            'master.js.recompensas.aviso.sem_indicacao.pergunta' => 'Enviar "Que pena, sem indicação este mês" para {n} indicador(es)?',
+        ];
+        foreach ($esperado as $chave => $texto) {
+            self::assertSame($texto, self::catalogo($chave), $chave);
+        }
+    }
+
+    #[TestDox('F7: os dois botões são filhos diretos do cabeçalho do extrato, com os ícones e as cores do desenho; a coluna de e-mail usa bi-envelope-check em verde e, sem e-mail, bi-envelope-slash em cinza')]
+    public function testArranjoDosAvisos(): void
+    {
+        $twig = self::arquivo('templates/master/_recompensas.html.twig');
+        $css = self::arquivo('public/css/master-recompensas.css');
+        $js = self::js();
+
+        $cabeca = (string) substr($twig, (int) strpos($twig, 'class="mrc-extrato-cabeca"'), 2400);
+        $cabeca = substr($cabeca, 0, (int) strpos($cabeca, '</div>'));
+        preg_match_all('/^            <(\w+)[^>]*? class="([^"]*)"/m', $cabeca, $filhos, PREG_SET_ORDER);
+        $porClasse = array_column($filhos, 1, 2);
+        self::assertSame('button', $porClasse['mrc-avisar mrc-avisar-verde'] ?? null, 'aumentou é filho direto do cabeçalho');
+        self::assertSame('button', $porClasse['mrc-avisar mrc-avisar-cinza'] ?? null, 'sem indicação é filho direto do cabeçalho');
+        self::assertSame('a', $porClasse['mrc-exportar'] ?? null);
+        self::assertLessThan(strpos($cabeca, 'mrc-avisar-cinza'), (int) strpos($cabeca, 'mrc-avisar-verde'), 'ordem do desenho: aumentou, sem indicação, CSV');
+        self::assertLessThan(strpos($cabeca, 'mrc-exportar'), (int) strpos($cabeca, 'mrc-avisar-cinza'));
+        self::assertStringContainsString('bi bi-graph-up-arrow', $cabeca);
+        self::assertStringContainsString('bi bi-emoji-frown', $cabeca);
+        self::assertStringContainsString('class="bi bi-send"', $twig);
+        self::assertStringContainsString('.mrc-avisar { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; margin-right: 6px; border: 1px solid var(--mrc-campo-borda);', $css);
+        self::assertStringContainsString('.mrc-avisar-verde { color: var(--mrc-verde); }', $css);
+        self::assertStringContainsString('.mrc-avisar-cinza { color: var(--mrc-botao-tx); }', $css);
+        self::assertStringContainsString('--mrc-verde: #1e7b45;', $css);
+        self::assertStringContainsString('.mrc-extrato-email { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mrc-verde); }', $css);
+        self::assertStringContainsString("(e.emailEnviado ? 'bi-envelope-check' : 'bi-envelope-slash')", $js);
+        self::assertStringContainsString("(e.emailEnviado ? '' : ' mrc-extrato-email-sem')", $js);
+        self::assertStringContainsString('.mrc-extrato-email-sem { color: var(--mrc-ic); }', $css);
+    }
+
+    #[TestDox('F7: o JS pede a contagem (GET), mostra o vazio, confirma na janela do painel (não window.confirm) e só então manda o POST; o menu manda o extrato por e-mail')]
+    public function testAvisosNoJs(): void
+    {
+        $js = self::js();
+
+        self::assertStringContainsString("fetch(urlDoAviso(tipo), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })", $js);
+        self::assertStringContainsString("d.quantos === 0 ? avisar(T('master.js.recompensas.aviso.' + tipo + '.vazio')) : confirmarAviso(tipo, d.quantos)", $js);
+        self::assertStringContainsString('window.BJMasterConf.perguntar({', $js);
+        self::assertStringContainsString("pedir(urlDoAviso(tipo), 'POST')", $js);
+        self::assertStringContainsString("T('master.js.recompensas.aviso.ok', { n: num(d.enviados) })", $js);
+        $aviso = substr($js, (int) strpos($js, 'function confirmarAviso'), (int) strpos($js, 'function baixarCsv') - (int) strpos($js, 'function confirmarAviso'));
+        self::assertStringNotContainsString('confirm(', $aviso, 'a janela é a do painel, não o window.confirm');
+        self::assertStringNotContainsString('alert(', $aviso);
+        self::assertMatchesRegularExpression('/function avisarDoMes\(tipo\) \{\s+if \(avisando \|\| !window\.BJMasterConf\) return;/', $js);
+        self::assertStringContainsString("pedir(urlDoUsuario(raiz.dataset.urlExtratoEmail, u.userId), 'POST')", $js);
+        self::assertStringContainsString("if (!u.email) { avisar(T('master.js.recompensas.extrato_sem_email')); return; }", $js);
+        self::assertStringContainsString("T(e.emailEnviado ? 'master.js.recompensas.email_enviado' : 'master.js.recompensas.email_sem')", $js);
+        self::assertStringNotContainsString('localStorage', $js);
     }
 
     #[TestDox('CSS com os valores do desenho: grade da lista, KPIs, janela e cores da chave e do menu')]
@@ -296,6 +368,9 @@ final class PainelRecompensasJsTest extends TestCase
             'src/Recompensa/UseCase/AprovarSuspeitasDoIndicadorUseCase.php', 'src/Recompensa/UseCase/BloquearOuDesbloquearRecompensaUseCase.php',
             'src/Recompensa/UseCase/ApagarIndicadorDaListaUseCase.php', 'src/Recompensa/DTO/ApagarIndicadorDaListaInput.php',
             'src/Recompensa/DTO/BloquearOuDesbloquearRecompensaInput.php', 'src/Recompensa/DTO/IndicadorDeRecompensaOutput.php',
+            'migrations/Version20261201210000.php', 'src/Recompensa/Service/EmailsDeRecompensa.php', 'src/Recompensa/Service/DestinatariosDoAvisoDoMes.php',
+            'src/Recompensa/UseCase/AvisarIndicadoresDoMesUseCase.php', 'src/Recompensa/UseCase/EnviarExtratoPorEmailUseCase.php',
+            'templates/email/recompensa/pagamento.html.twig', 'templates/email/recompensa/aviso.html.twig', 'templates/email/recompensa/extrato.html.twig',
         ] as $caminho) {
             self::assertDoesNotMatchRegularExpression('/[—–]/u', self::arquivo($caminho), $caminho);
         }

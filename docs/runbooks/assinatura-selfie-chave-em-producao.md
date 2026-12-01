@@ -40,20 +40,19 @@ imprime a chave em claro.
 
 ## 4. Câmera e localização no nginx de produção
 
-O `nginx/conf.d/nginx.prod.conf` manda, nas linhas 51 e 233:
+O `nginx/conf.d/nginx.prod.conf` manda, nos dois blocos `server` com TLS:
 
 ```
-add_header Permissions-Policy "geolocation=(self), microphone=(), camera=()" always;
+add_header Permissions-Policy "geolocation=(self), microphone=(), camera=(self)" always;
 ```
 
-- **Localização**: já liberada (`geolocation=(self)`). Nada a mudar para a Reforçada.
-- **Selfie**: a tela usa o campo de arquivo com `capture="user"`, que abre o aplicativo de câmera do celular (ou a
-  galeria); não usa a câmera pelo navegador. Deve funcionar com `camera=()`, mas isso só se confirma num celular.
-- **Leitura de QR Code (etapa 3, aba Validar)**: usa a câmera pelo navegador e precisa de `camera=(self)`.
-
-Quando a etapa 3 chegar (ou se a selfie não abrir a câmera no celular), troque `camera=()` por `camera=(self)` nas duas
-linhas, publique o nginx e confira num celular. Editar e publicar o nginx é do Samuel; esta etapa não mexeu em nginx
-nenhum.
+- **Localização**: liberada (`geolocation=(self)`). Nada a mudar para a Reforçada.
+- **Câmera**: liberada só para o próprio site (`camera=(self)`, desde 01/12/2026). Antes era `camera=()`, que fazia o
+  navegador recusar a câmera sem perguntar: quebrava a selfie da assinatura da folha do Ponto e a leitura de QR Code
+  da aba Validar, que usam a câmera pelo navegador. A selfie da Reforçada usa o campo de arquivo com `capture="user"`
+  e não depende disso. O teste `CameraNoNginxDeProducaoArquiteturaTest` impede a volta do `camera=()`.
+- O deploy recarrega o nginx (`nginx -t` e reload), então a troca vale na próxima versão publicada. Para conferir,
+  abra num celular a assinatura da folha do Ponto e toque em "Abrir a câmera": o navegador pede a permissão.
 
 ## 5. Conferir
 
