@@ -391,9 +391,10 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         $ficha = $this->client->request('GET', sprintf('/tenant/%d/user/%d/edit-role?competencia=%s', $this->x->getId(), $this->user->getId(), $dia->format('Y-m')));
         self::assertResponseIsSuccessful();
 
-        $folha = '#tab-ponto > section.pe-folha[data-screen-label="Folha de Ponto"]';
+        // Desenho 20 (M8.2): a folha mora no .sc do cartão da aba.
+        $folha = '#tab-ponto > section.colab-card > div.sc > section.pe-folha[data-screen-label="Folha de Ponto"]';
         self::assertCount(1, $ficha->filter($folha));
-        self::assertCount(1, $ficha->filter('#tab-ponto > link[rel="stylesheet"][href*="ponto-eletronico.css"]'), 'a ficha carrega o CSS da folha');
+        self::assertCount(1, $ficha->filter('#tab-ponto > section.colab-card > div.sc > link[rel="stylesheet"][href*="ponto-eletronico.css"]'), 'a ficha carrega o CSS da folha');
         self::assertSame(sprintf('Batidas de ponto - %s', $dia->format('m/Y')), trim($ficha->filter($folha . ' > div.pe-folha-barra > span.pe-folha-titulo')->text()));
         self::assertSame('40h00m/sem (Personalizada)', trim($ficha->filter($folha . ' > div.pe-folha-barra > span.pe-folha-jornada')->text()), 'o selo da jornada fica (sistema)');
         self::assertCount(1, $ficha->filter($folha . ' > div.pe-folha-barra > select[aria-label="Competência"]'));
