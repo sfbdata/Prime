@@ -249,6 +249,15 @@ master:
         token_invalido: Token CSRF inválido. Recarregue a página.
         informe_pausa: Informe se os convites ficam pausados ou liberados.
         informe_inteiros: Informe os limites em números inteiros.
+        # O texto fixo do e-mail de convite (decisão do Samuel, 01/12/2026): quem convida não escreve texto livre.
+        texto:
+            titulo: TEXTO DO E-MAIL DE CONVITE
+            dica: '{nome} vira o nome de quem convida, em negrito. Deixe uma linha em branco entre os parágrafos. O botão "Criar minha conta" e o link do convite entram sozinhos depois do texto.'
+            salvar: Salvar texto
+            padrao: Voltar ao padrão
+            informe: Informe o texto do convite.
+            # {limite} é o número já como texto (sem o ponto do milhar).
+            longo_demais: 'O texto do convite passa de {limite} caracteres.'
         quem:
             titulo: Quem indica
             busca: Nome ou escritório
@@ -1202,6 +1211,10 @@ master:
             erro_carregar: Não foi possível carregar as indicações. Recarregue a página.
             quem_pagina: 'Página {pagina} de {total}'
             erro_salvar: Não foi possível salvar.
+            texto_padrao: Texto padrão
+            texto_personalizado: Texto trocado no painel
+            texto_salvo: Texto do convite salvo.
+            texto_contagem: '{n} de {limite} caracteres'
         # Seção Recompensas (public/js/master/recompensas.js).
         recompensas:
             ativo: Programa ativo

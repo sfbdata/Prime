@@ -30,6 +30,14 @@
 .mi-entrada-larga { width: 150px; }
 .mi-regras { flex: 1; min-width: 200px; font-size: 12px; color: var(--mi-sub); cursor: help; display: flex; align-items: center; gap: 6px; }
 .mi-regras > .bi { color: var(--mi-azul); }
+/* Texto do e-mail de convite (01/12/2026): mesmos campo, borda e botão da seção. */
+.mi-texto { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--mi-div-limites); }
+.mi-texto-campo { width: 100%; }
+.mi-texto-entrada { width: 100%; height: auto; min-height: 120px; padding: 8px; line-height: 1.5; resize: vertical; }
+.mi-texto-dica { margin: 0; font-size: 12px; color: var(--mi-sub); }
+.mi-texto-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mi-texto-situacao { font-size: 12px; color: var(--mi-sub); }
+.mi-texto-contagem { margin-left: auto; font-size: 12px; color: var(--mi-sub); }
 .mi-msg { margin: 10px 18px; padding: 8px 12px; border-radius: 4px; background: var(--mi-msg); color: var(--mi-msg-tx); font-size: 12.5px; }
 
 /* Tabela "Quem indica" (pedido do dono, 25/11): linhas em grade, no jeito das tabelas do painel. */

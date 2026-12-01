@@ -226,6 +226,13 @@ master:
         token_invalido: Invalid CSRF token. Reload the page.
         informe_pausa: Indicate whether invitations are paused or enabled.
         informe_inteiros: Enter the limits as whole numbers.
+        texto:
+            titulo: INVITATION E-MAIL TEXT
+            dica: '{nome} becomes the name of whoever invites, in bold. Leave a blank line between paragraphs. The "Create my account" button and the invitation link are added after the text automatically.'
+            salvar: Save text
+            padrao: Back to default
+            informe: Enter the invitation text.
+            longo_demais: 'The invitation text is longer than {limite} characters.'
         quem:
             titulo: Who refers
             busca: Name or firm
@@ -1155,6 +1162,10 @@ master:
             erro_carregar: Could not load the referrals. Reload the page.
             quem_pagina: 'Page {pagina} of {total}'
             erro_salvar: Could not save.
+            texto_padrao: Default text
+            texto_personalizado: Text changed in the panel
+            texto_salvo: Invitation text saved.
+            texto_contagem: '{n} of {limite} characters'
         recompensas:
             ativo: Program active
             pausado: Program paused

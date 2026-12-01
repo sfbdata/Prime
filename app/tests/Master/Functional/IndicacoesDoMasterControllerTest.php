@@ -13,6 +13,7 @@ use App\Indicacao\Entity\IndicacaoConfig;
 use App\Indicacao\Repository\IndicacaoConfigRepository;
 use App\Indicacao\UseCase\ObterPainelDeIndicacoesUseCase;
 use App\Master\Controller\IndicacoesDoMasterController;
+use App\Master\Repository\ConfiguracaoGlobalRepository;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -127,6 +128,7 @@ final class IndicacoesDoMasterControllerTest extends JusPrimeWebTestCase
         yield 'GET quem indica' => ['GET', '/master/indicacoes/quem-indica'];
         yield 'POST pausa' => ['POST', '/master/indicacoes/pausa'];
         yield 'POST limites' => ['POST', '/master/indicacoes/limites'];
+        yield 'POST texto do convite' => ['POST', '/master/indicacoes/texto-do-convite'];
     }
 
     #[DataProvider('rotas')]
@@ -296,6 +298,71 @@ final class IndicacoesDoMasterControllerTest extends JusPrimeWebTestCase
         );
         // O rótulo mora no catálogo desde a P2a do idioma (spec idioma-do-sistema).
         self::assertSame('Indicações do BlueJus', static::getContainer()->get('translator')->trans('master.js.secao.ind', [], null, 'pt_BR'));
+    }
+
+    #[TestDox('texto do convite: o Master grava, o JSON e o banco trazem o texto novo; vazio volta ao padrão')]
+    public function testTextoDoConvite(): void
+    {
+        $this->entrarComoMaster();
+        $this->client->request('GET', '/master/indicacoes', server: ['HTTP_ACCEPT' => 'application/json']);
+        $padrao = $this->json()['textoDoConvite']['padrao'];
+        self::assertStringStartsWith('{nome} indicou o BlueJus para você.', $padrao);
+        self::assertSame(1500, $this->json()['textoDoConvite']['limite']);
+
+        $this->postar('/master/indicacoes/texto-do-convite', ['texto' => "  {nome} chamou você.\r\n\r\n\r\nVenha!  "]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['texto' => "{nome} chamou você.\n\nVenha!", 'padrao' => $padrao, 'personalizado' => true, 'limite' => 1500], $this->json()['textoDoConvite']);
+        self::assertSame("{nome} chamou você.\n\nVenha!", $this->repositorio()->textoDoConvite());
+        self::assertArrayHasKey('limites', $this->json(), 'responde o mesmo corpo do GET');
+
+        $this->postar('/master/indicacoes/texto-do-convite', ['texto' => '   ']);
+
+        self::assertResponseIsSuccessful();
+        self::assertFalse($this->json()['textoDoConvite']['personalizado']);
+        self::assertSame($padrao, $this->json()['textoDoConvite']['texto']);
+        self::assertNull($this->repositorio()->textoDoConvite());
+    }
+
+    #[TestDox('texto do convite recusado: sem o campo, longo demais ou CSRF errado não grava')]
+    public function testTextoDoConviteRecusado(): void
+    {
+        $this->entrarComoMaster();
+        $antes = $this->repositorio()->textoDoConvite();
+
+        $this->postar('/master/indicacoes/texto-do-convite', []);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Informe o texto do convite.', $this->json()['erro']);
+
+        $this->postar('/master/indicacoes/texto-do-convite', ['texto' => str_repeat('a', 1501)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('O texto do convite passa de 1500 caracteres.', $this->json()['erro']);
+
+        $this->postar('/master/indicacoes/texto-do-convite', ['texto' => 'Outro texto'], 'errado');
+        self::assertResponseStatusCodeSame(403);
+
+        self::assertSame($antes, $this->repositorio()->textoDoConvite());
+    }
+
+    #[TestDox('tela: o bloco do texto do convite fica na caixa, depois dos limites, com o campo e os dois botões')]
+    public function testBlocoDoTextoNaTela(): void
+    {
+        $this->entrarComoMaster();
+
+        $crawler = $this->client->request('GET', '/master');
+
+        $bloco = $crawler->filter('div.mi[data-mi] > section.mi-caixa > div.mi-limites + div.mi-texto[data-mi-texto]');
+        self::assertCount(1, $bloco);
+        self::assertCount(1, $bloco->filter('div.mi-texto > label.mi-campo > textarea.mi-entrada[data-mi-texto-campo]'));
+        self::assertCount(1, $bloco->filter('div.mi-texto > div.mi-texto-acoes > button.mi-quem-btn[data-mi-texto-salvar]'));
+        self::assertCount(1, $bloco->filter('div.mi-texto > div.mi-texto-acoes > button.mi-quem-btn[data-mi-texto-padrao]'));
+        self::assertStringContainsString('{nome} vira o nome de quem convida', $bloco->filter('p.mi-texto-dica')->text());
+        self::assertSame('/master/indicacoes/texto-do-convite', $crawler->filter('div.mi[data-mi]')->attr('data-url-texto'));
+    }
+
+    private function repositorio(): ConfiguracaoGlobalRepository
+    {
+        return static::getContainer()->get(ConfiguracaoGlobalRepository::class);
     }
 
     private function entrarComoMaster(): User
