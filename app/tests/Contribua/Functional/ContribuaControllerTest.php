@@ -81,8 +81,7 @@ final class ContribuaControllerTest extends JusPrimeWebTestCase
         $html = $this->abrir($this->primario);
 
         self::assertSelectorCount(1, '.ct-pagina > section#indique.ct-indique');
-        self::assertSelectorCount(0, '#indique.ct-indique--off', 'ligado: sem a marca de desligado');
-        self::assertSelectorNotExists('#indique [data-indique-master]', 'só o Master vê a faixa da chave');
+        self::assertSelectorCount(0, '#indique.bj-recurso-off', 'ligado: sem a marca de desligado');
         self::assertSelectorTextContains('.ct-indique > .ct-indique-saldo .ct-indique-rotulo', 'SEU SALDO DE RECOMPENSA');
         self::assertSelectorTextSame('.ct-indique-valor', 'R$ 0,00');
         self::assertSelectorTextContains('.ct-indique-situacao', 'Libera com 10 escritórios ativos com pastas · você tem 0');
@@ -265,40 +264,66 @@ final class ContribuaControllerTest extends JusPrimeWebTestCase
         self::assertSelectorExists('.ct-pagina > section#sug', 'o resto da página segue');
     }
 
-    #[TestDox('Chave "indique" desligada: o Master ainda vê tudo, com o painel marcado e a faixa "Só Master" com a chave')]
+    #[TestDox('Chave "indique" desligada: o Master ainda vê tudo, com o painel marcado em vermelho e sem a chave "Só Master" na página (01/12, M1: ela vive no painel do Master)')]
     public function testIndiqueDesligadoParaOMaster(): void
     {
         $this->desligarIndique();
 
         $this->abrir($this->master);
 
-        self::assertSelectorCount(1, '.ct-pagina > section#indique.ct-indique.ct-indique--off');
+        self::assertSelectorCount(1, '.ct-pagina > section#indique.ct-indique.bj-recurso-off');
         self::assertSelectorExists('.bj-share[data-ind-abrir]');
         self::assertSelectorExists('.mu-menu > .mu-grupo > button[data-ind-abrir]');
-        self::assertSelectorTextContains('#indique > .ct-indique-master > b', 'Só Master:');
-        self::assertSelectorTextContains('#indique > .ct-indique-master', 'Indique e ganhe está desativado: os usuários não veem este painel nem o botão de indicação.');
-        $chave = $this->client->getCrawler()->filter('#indique > .ct-indique-master > button[role="switch"]');
-        self::assertCount(1, $chave);
-        self::assertSame('false', $chave->attr('aria-checked'));
-        self::assertSame('Mostrar Indique e ganhe para os usuários', $chave->attr('aria-label'));
-        self::assertSame('/master/recursos/indique', $chave->attr('data-url'));
-        self::assertNotEmpty($chave->attr('data-token'));
-        self::assertSame('Desativado', trim($chave->filter('[data-indique-rotulo]')->text()));
+        self::assertSelectorNotExists('[data-indique-master]');
+        self::assertSelectorNotExists('[data-indique-chave]');
     }
 
-    #[TestDox('Chave "indique" ligada (padrão): o Master vê a faixa com a chave ligada; o usuário comum não vê a faixa')]
-    public function testIndiqueLigadoMostraAFaixaSoParaOMaster(): void
+    #[TestDox('Chave "indique" ligada (padrão): nem o Master vê chave na página, nem marca')]
+    public function testIndiqueLigadoSemChaveNaPagina(): void
     {
         $this->abrir($this->master);
 
-        self::assertSelectorCount(0, '#indique.ct-indique--off');
-        self::assertSelectorTextContains('#indique > .ct-indique-master', 'Indique e ganhe está visível para todos os usuários.');
-        self::assertSame('true', $this->client->getCrawler()->filter('#indique [role="switch"]')->attr('aria-checked'));
-        self::assertSame('Ativado', trim($this->client->getCrawler()->filter('#indique [data-indique-rotulo]')->text()));
+        self::assertSelectorCount(1, '.ct-pagina > section#indique.ct-indique');
+        self::assertSelectorNotExists('#indique.bj-recurso-off');
+        self::assertSelectorNotExists('#indique [role="switch"]');
 
         $this->abrir($this->primario);
-        self::assertSelectorNotExists('#indique .ct-indique-master');
         self::assertSelectorExists('.mu-menu > .mu-grupo > button[data-ind-abrir]');
+    }
+
+    #[TestDox('Blocos da tela Contribuição (01/12, M1): desligado no Master, o bloco some para o usuário e o Master o vê marcado')]
+    public function testBlocosDesligadosPeloMaster(): void
+    {
+        foreach (['ctb-faq', 'ctb-quem', 'ctb-espaco', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'] as $chave) {
+            $estado = $this->em->getRepository(RecursoEstado::class)->findOneBy(['chave' => $chave]) ?? new RecursoEstado($chave);
+            $estado->desativar('Desativado pelo Master', null, null, new \DateTimeImmutable());
+            $this->em->persist($estado);
+        }
+        $this->em->flush();
+
+        $this->abrir($this->primario);
+        foreach (['faq', 'quem', 'espaco', 'sug', 'apoie'] as $id) {
+            self::assertSelectorCount(1, '.ct-pagina > section#' . $id . '.ct-bloco-oculto', $id);
+        }
+        self::assertSelectorCount(1, '.ct-pagina > section.ct-suporte.ct-bloco-oculto');
+        self::assertSelectorNotExists('.bj-recurso-off');
+        self::assertSelectorCount(0, '.ct-pagina > section#indique.ct-bloco-oculto', 'o Indique tem a chave dele');
+
+        $this->abrir($this->master);
+        foreach (['faq', 'quem', 'espaco', 'sug', 'apoie'] as $id) {
+            self::assertSelectorCount(1, '.ct-pagina > section#' . $id . '.bj-recurso-off', $id);
+        }
+        self::assertSelectorCount(1, '.ct-pagina > section.ct-suporte.bj-recurso-off');
+        self::assertSelectorNotExists('.ct-bloco-oculto');
+    }
+
+    #[TestDox('Blocos ligados (padrão): nenhum escondido nem marcado')]
+    public function testBlocosLigados(): void
+    {
+        $this->abrir($this->primario);
+
+        self::assertSelectorNotExists('.ct-pagina > .ct-bloco-oculto');
+        self::assertSelectorNotExists('.ct-pagina > .bj-recurso-off');
     }
 
     #[TestDox('A chave do painel liga e desliga pela rota do Master: usuário comum recebe 403; o Master grava "Desativado pelo Master"')]

@@ -139,6 +139,14 @@ pasta_documentos:
         lista: Arquivos e pastas
         painel: Detalhes do item selecionado
         painel_vazio: Selecione uma pasta ou arquivo para ver os detalhes.
+        previa:
+            titulo: Painel de visualização
+            alternar_dica: Mostra o conteúdo do arquivo selecionado ao lado da lista (Alt+P)
+            tela_cheia: Abrir em tela cheia
+            tela_cheia_dica: Abrir em tela cheia (Espaço)
+            fechar: Fechar o painel de visualização
+            fechar_dica: Fechar o painel de visualização (Alt+P)
+            sem_selecao: Selecione um arquivo para visualizar o conteúdo aqui, sem abrir.
         acoes: Ações
         desfazer: Desfazer
         visor:

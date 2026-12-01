@@ -215,7 +215,50 @@ final class PastaExploradorArranjoTelaTest extends JusPrimeWebTestCase
         self::assertSame('false', $painel->attr('aria-checked'));
         self::assertCount(1, $painel->filter('.bi-layout-sidebar-reverse'));
         self::assertSame('Painel de detalhes', trim($painel->text()));
-        self::assertCount(1, $crawler->filter('#pexVisualizarMenu [role="menuitemcheckbox"]'));
+        // M9.1 (dc 02 VS 31.10.26, L2197): logo depois, o "Painel de visualização". O aria-checked
+        // real é do JS (a preferência pex:previa nasce ligada); o servidor não sabe dela.
+        $previa = $crawler->filter('#pexVisualizarMenu > #pexPainelAlternar + #pexPreviaAlternar[role="menuitemcheckbox"]');
+        self::assertCount(1, $previa);
+        self::assertCount(1, $previa->filter('.pex-ponto + .bi-layout-split'));
+        self::assertSame('Painel de visualização', trim($previa->text()));
+        self::assertSame('Mostra o conteúdo do arquivo selecionado ao lado da lista (Alt+P)', $previa->attr('title'));
+        self::assertCount(2, $crawler->filter('#pexVisualizarMenu [role="menuitemcheckbox"]'));
+    }
+
+    #[TestDox('M9.1 painel de visualização (dc 02 VS 31.10.26, L2404-2426): logo depois do painel de detalhes, no corpo, com cabeçalho, botões e o aviso de nada selecionado')]
+    public function testPainelDeVisualizacaoEstatico(): void
+    {
+        $client          = static::createClient();
+        [$user, $tenant] = $this->criarUsuarioAdmin();
+        $pasta           = $this->criarPasta($tenant);
+        $this->criarDocumento($pasta, $tenant, 'a.pdf');
+        $this->logarComTenant($client, $user, $tenant);
+        $crawler = $this->abrir($client, $pasta);
+
+        // Ao lado da lista pela grade do .pex-corpo: irmão do painel de detalhes, nunca dentro da
+        // lista que o JS esvazia a cada render.
+        $previa = $crawler->filter('#pexExplorador > .pex-corpo > #pexLista + aside#pexPainel + aside#pexPrevia[data-prev="1"]');
+        self::assertCount(1, $previa);
+        self::assertCount(0, $crawler->filter('#pexLista #pexPrevia'));
+        self::assertNotNull($previa->attr('hidden'), 'quem mostra é o JS, pela preferência pex:previa');
+        self::assertSame('Painel de visualização', $previa->attr('aria-label'));
+
+        // Cabeçalho: ícone, título/meta, tela cheia (só com arquivo) e fechar — nessa ordem.
+        self::assertCount(1, $previa->filter('#pexPrevia > .pex-previa-cab > .bi-layout-split.pex-previa-ico + .pex-previa-titulo + #pexPreviaTelaCheia[hidden] + #pexPreviaFechar'));
+        self::assertSame('Painel de visualização', trim($previa->filter('.pex-previa-titulo > #pexPreviaNome')->text()));
+        self::assertCount(1, $previa->filter('.pex-previa-titulo > #pexPreviaNome + #pexPreviaMeta[hidden]'));
+        self::assertSame('Abrir em tela cheia (Espaço)', $previa->filter('#pexPreviaTelaCheia')->attr('title'));
+        self::assertSame('Abrir em tela cheia', $previa->filter('#pexPreviaTelaCheia')->attr('aria-label'));
+        self::assertCount(1, $previa->filter('#pexPreviaTelaCheia > .bi-arrows-fullscreen'));
+        self::assertSame('Fechar o painel de visualização (Alt+P)', $previa->filter('#pexPreviaFechar')->attr('title'));
+        self::assertSame('Fechar o painel de visualização', $previa->filter('#pexPreviaFechar')->attr('aria-label'));
+        self::assertCount(1, $previa->filter('#pexPreviaFechar > .bi-x-lg'));
+
+        // Corpo: o alvo do visualizador (vazio, oculto) e o aviso de nada selecionado.
+        self::assertCount(1, $previa->filter('#pexPrevia > .pex-previa-corpo > #pexPreviaAlvo[hidden] + #pexPreviaSem'));
+        self::assertSame('', trim($previa->filter('#pexPreviaAlvo')->html()), 'o conteúdo é do VisualizadorDocumento, no navegador');
+        self::assertCount(1, $previa->filter('#pexPreviaSem > i#pexPreviaSemIcone.bi-file-earmark-text + #pexPreviaSemTexto'));
+        self::assertSame('Selecione um arquivo para visualizar o conteúdo aqui, sem abrir.', trim($previa->filter('#pexPreviaSemTexto')->text()));
     }
 
     #[TestDox('Organizar (dc L2038-2063): Ordem das colunas, Classificar por, Colunas, Tipo de documento com os 8 grupos e Restaurar — nessa ordem')]

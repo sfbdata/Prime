@@ -398,7 +398,7 @@ final class CampanhaControllerTest extends JusPrimeWebTestCase
         self::assertNull($deBeto->inscritos);
 
         $doMaster = $janela->executar(new Solicitante($this->master, $this->escritorio, true, false));
-        self::assertSame('/contribua#campanha', $doMaster?->urlConfigurar);
+        self::assertSame('/master#aba=painel&sec=custos&fin=camp', $doMaster?->urlConfigurar);
 
         $this->confirmar($id);
         $this->campanha = $this->em->find(Campanha::class, $this->campanha->getId());

@@ -157,6 +157,8 @@
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.auditoria'|trans %}
                             {% elseif currentRoute == 'invite_user' %}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.convidar_usuarios'|trans %}
+                            {% elseif currentRoute == 'indicacao_convidar_amigos' %}
+                                {% set pageTitle = 'moldura.cabecalho.titulo_pagina.convidar_amigos'|trans %}
                             {% elseif currentRoute == 'app_profile' %}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.meu_perfil'|trans %}
                             {% elseif currentRoute starts with 'expediente_' %}

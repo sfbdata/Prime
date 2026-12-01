@@ -16,6 +16,7 @@ moldura:
             tenants: Tenants
             auditoria: Audit
             convidar_usuarios: Invite Users
+            convidar_amigos: Invite Friends
             meu_perfil: My Profile
             expediente: Docket
             cobrancas: Collections

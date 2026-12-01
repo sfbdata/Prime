@@ -17,7 +17,8 @@ namespace App\Master\Service;
  * Depois, as funções "Ponto: validação em tela cheia", "Ponto: sons" e "Ponto: lembrete de saída" (E8): 28 linhas e
  * 27 chaves. Depois, a função "Ponto: aceite da folha" (E16): 29 linhas e 28 chaves. Depois, a função "Indique e ganhe"
  * (desenho da Contribua de 14 e 15/11): 30 linhas e 29 chaves. Depois, a função "Conector de I.A." (spec
- * mcp-remoto-oauth.md, decisão 14.a, nível 1): 31 linhas e 30 chaves.
+ * mcp-remoto-oauth.md, decisão 14.a, nível 1): 31 linhas e 30 chaves. Depois, os 8 blocos da tela Contribuição
+ * (pedido do Farlei de 01/12/2026, M1; desenho "05 - Perfis 1.2 - VS 03.11.26", aba Financeiro): 39 linhas e 38 chaves.
  *
  * O mapa de rotas (§4) mora aqui também, para haver uma fonte só: o guarda de rota
  * ({@see \App\Master\EventListener\BloqueioDeRecursoDesativado}) e a faixa do Master perguntam
@@ -29,6 +30,7 @@ final class CatalogoDeRecursos
     public const GRUPO_TELAS = 'Telas';
     public const GRUPO_MENU = 'Menu do usuário';
     public const GRUPO_FUNCOES = 'Funções';
+    public const GRUPO_CONTRIBUICAO = 'Tela Contribuição';
 
     /**
      * g = grupo, chave, t = título, ic = ícone, d = descrição (só nas Funções), tela = é uma tela
@@ -91,6 +93,18 @@ final class CatalogoDeRecursos
         // escritório (conector_ia_escritorio). Sem rota de propósito: o /oauth/* e o /mcp não podem receber o
         // redirecionamento do guarda de rota; quem confere é o App\Conector\Service\LiberacaoDoConector.
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'conector_ia', 't' => 'Conector de I.A.', 'ic' => 'bi-plug', 'd' => 'Conecta o BlueJus ao Claude e ao ChatGPT da conta de cada pessoa', 'tela' => false, 'base' => false],
+        // Blocos da tela Contribuição (pedido do Farlei de 01/12/2026, M1): rótulos e ícones do bj-recursos.js, descrições da
+        // aba Financeiro > Tela Contribuição do desenho 05 (`finVals`). Desligado, o bloco some para os usuários e o Master o
+        // vê marcado (`recurso_visivel` e `recurso_marca` na página). Sem rota: agem só na marcação. Nascem ligados, sem
+        // linha em recurso_estado. O "Indique e ganhe" da mesma lista é a chave `indique`, acima.
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-black', 't' => 'Cartão da campanha', 'ic' => 'bi-lightning-charge', 'd' => 'Chamada da campanha em andamento, com o botão para conhecer.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-convenio', 't' => 'Convênio OAB', 'ic' => 'bi-award', 'd' => 'Parceria que mantém o BlueJus gratuito e o botão para recomendar à subseção.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-faq', 't' => 'Perguntas frequentes', 'ic' => 'bi-question-circle', 'd' => 'Bloco "Gratuito de verdade".', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-quem', 't' => 'Quem somos', 'ic' => 'bi-building', 'd' => 'Apresentação, missão e dados da empresa.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-espaco', 't' => 'Seu espaço de armazenamento', 'ic' => 'bi-hdd-stack', 'd' => 'Barra de uso e os pacotes Free, Essencial, Profissional e Avançado.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-sug', 't' => 'Contribua para o sistema', 'ic' => 'bi-lightbulb', 'd' => 'Envio de sugestões e melhorias.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-apoie', 't' => 'Apoie o BlueJus', 'ic' => 'bi-heart', 'd' => 'Contribuição voluntária por Pix.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_CONTRIBUICAO, 'chave' => 'ctb-suporte', 't' => 'Suporte e ajuda', 'ic' => 'bi-headset', 'd' => 'Canais de atendimento.', 'tela' => false, 'base' => false],
     ];
 
     /**
@@ -145,7 +159,7 @@ final class CatalogoDeRecursos
         'ponto_pendencia_do_dia',
     ];
 
-    /** @return list<string> as 29 chaves, na ordem da primeira aparição. */
+    /** @return list<string> as 38 chaves, na ordem da primeira aparição. */
     public static function chaves(): array
     {
         return array_values(array_unique(array_column(self::LINHAS, 'chave')));

@@ -91,7 +91,7 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu->filter('.mu-grupo > a[data-mu-convites][href="/escritorio/convites"]'));
     }
 
-    #[TestDox('M7.1: "Convidar Amigos" é o último item do ADMIN, abre a indicação e "Convidar Usuários" saiu do menu lateral')]
+    #[TestDox('M7.1/M7.2: "Convidar Amigos" é o último item do ADMIN, leva à tela Convidar Amigos e "Convidar Usuários" saiu do menu lateral')]
     public function testConvidarAmigosNoFimDoAdmin(): void
     {
         $this->logarComTenant($this->client, $this->titular, $this->tenant);
@@ -99,7 +99,7 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
 
         $ultimo = $crawler->filter('.pje-menu-list > li.pje-menu-item')->last();
-        $link   = $ultimo->filter('a.pje-menu-link[data-ind-abrir][data-menu-convidar-amigos]');
+        $link   = $ultimo->filter('a.pje-menu-link[href="/indicacao/amigos"][data-menu-convidar-amigos]');
         self::assertCount(1, $link);
         self::assertSame('Convidar Amigos', trim($link->text()));
         self::assertCount(1, $link->filter('i.bi-person-hearts'));

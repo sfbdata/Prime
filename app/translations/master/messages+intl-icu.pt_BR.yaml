@@ -1802,6 +1802,7 @@ master:
             visao: Visão e projeção
             custos: Custos e infraestrutura
             camp: Campanhas
+            ctb: Tela Contribuição
             pag: Pagamentos e atalhos
         projecao:
             titulo: Projeção de rentabilidade em 12 meses
@@ -1858,6 +1859,41 @@ master:
                 titulo: Comercial e e-mails
                 texto: Campanhas de e-mail e automações comerciais.
                 botao: Ir para o comercial
+        ctb:
+            titulo: Blocos da tela Contribuição
+            sub: Desligue um bloco e ele some para os usuários. O Master continua vendo, marcado em vermelho, para conferir.
+            resumo: '{n} de {total} ativos'
+            abrir: Abrir a tela
+            ativado: Ativado
+            desativado: Desativado
+            bloco:
+                black:
+                    rotulo: Cartão da campanha
+                    desc: Chamada da campanha em andamento, com o botão para conhecer.
+                convenio:
+                    rotulo: Convênio OAB
+                    desc: Parceria que mantém o BlueJus gratuito e o botão para recomendar à subseção.
+                faq:
+                    rotulo: Perguntas frequentes
+                    desc: Bloco "Gratuito de verdade".
+                quem:
+                    rotulo: Quem somos
+                    desc: Apresentação, missão e dados da empresa.
+                espaco:
+                    rotulo: Seu espaço de armazenamento
+                    desc: Barra de uso e os pacotes Free, Essencial, Profissional e Avançado.
+                indique:
+                    rotulo: Indique e ganhe
+                    desc: Cupom de indicação e saldo de recompensa.
+                sug:
+                    rotulo: Contribua para o sistema
+                    desc: Envio de sugestões e melhorias.
+                apoie:
+                    rotulo: Apoie o BlueJus
+                    desc: Contribuição voluntária por Pix.
+                suporte:
+                    rotulo: Suporte e ajuda
+                    desc: Canais de atendimento.
         js:
             moeda: 'R$ {valor}'
             kpi:
@@ -1877,6 +1913,12 @@ master:
                 equilibrio: PONTO DE EQUILÍBRIO
                 mes: 'mês {n}'
                 nao_alcancado: não alcançado em 12 meses
+            ctb:
+                resumo: '{n} de {total} ativos'
+                ativado: Ativado
+                desativado: Desativado
+                motivo: Desligado em Financeiro, Tela Contribuição
+                erro: Não foi possível concluir. Tente de novo.
             erro_carregar: Não foi possível carregar os números do financeiro. Recarregue a página.
     # Artigos dos blogs (spec painel-artigos-blogs, P2): o rótulo da seção no painel, entregue ao painel.js por catalogo_js.
     blog:

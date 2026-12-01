@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Indicacao\Repository;
 
 use App\Indicacao\Entity\Indicacao;
+use App\Indicacao\Enum\CanalDeIndicacao;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
@@ -40,6 +41,24 @@ class IndicacaoRepository extends ServiceEntityRepository
     private const ESCRITORIO_DO_INDICADOR = '(SELECT t.name FROM indicacao r LEFT JOIN tenant t ON t.id = r.tenant_origem_id
                       WHERE r.indicado_por_id = i.indicado_por_id AND NOT r.por_cadastro
                       ORDER BY r.criada_em DESC, r.id DESC LIMIT 1)';
+
+    /** Convite por e-mail que está na lista "Convites enviados" (não foi limpo). */
+    private const CONVITE_NA_LISTA = 'i.canal = \'email\' AND i.email IS NOT NULL AND NOT i.por_cadastro AND i.limpa_em IS NULL';
+
+    /**
+     * "Aceito" na tela Convidar Amigos (decisão de 01/12/2026): há conta com aquele e-mail, com o e-mail confirmado,
+     * criada dentro da validade do primeiro envio ou do último reenvio; cancelado nunca é aceito. A conta criada fora
+     * das duas janelas (o convite já tinha vencido) não vira aceita por um reenvio posterior. Mais estrito que o
+     * {@see self::VIROU_CONTA} das contagens e do bônus, que seguem como estão.
+     */
+    private const CONVITE_ACEITO = '(i.cancelada_em IS NULL AND EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email) = i.email
+        AND u.email_a_confirmar_desde IS NULL AND u.created_at > i.criada_em
+        AND (u.created_at <= i.criada_em + INTERVAL \'' . Indicacao::VALIDADE_EM_DIAS . ' days\'
+             OR (i.ultimo_envio_em IS NOT NULL AND u.created_at > i.ultimo_envio_em
+                 AND u.created_at <= i.ultimo_envio_em + INTERVAL \'' . Indicacao::VALIDADE_EM_DIAS . ' days\'))))';
+
+    /** Conta com o e-mail do convite criada depois dele (confirmada ou não): o reenvio não vai a quem já se cadastrou. */
+    private const CONTA_DEPOIS_DO_CONVITE = 'EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email) = i.email AND u.created_at > i.criada_em)';
 
     /** Só os envios (os três canais); exclui a atribuição do cadastro pelo link, com ou sem a conta nova ainda existindo. */
     private const SO_ENVIOS = 'NOT i.por_cadastro';
@@ -120,6 +139,74 @@ class IndicacaoRepository extends ServiceEntityRepository
             'nome' => $l['nome'], 'email' => $l['email'], 'canal' => (string) $l['canal'],
             'criada_em' => (string) $l['criada_em'], 'conta_criada' => (bool) $l['conta_criada'],
         ], $linhas);
+    }
+
+    /**
+     * Os convites por e-mail da pessoa que estão na lista "Convites enviados" da tela Convidar Amigos (desenho 19
+     * VS 30.11.26): sem os limpos, do envio mais novo ao mais antigo. WhatsApp e link copiado não têm destinatário e
+     * ficam fora, como a atribuição do cadastro pelo link. A situação sai de {@see self::situacaoDoConvite()}.
+     *
+     * @return list<array{id: int, email: string, nome: ?string, criada_em: string, enviado_em: string, reenvios: int, cancelada: bool, aceito: bool}>
+     */
+    public function convitesPorEmailDoUsuario(int $userId): array
+    {
+        $linhas = $this->conexao()->fetchAllAssociative(
+            'SELECT i.id, i.email, i.nome, i.criada_em, COALESCE(i.ultimo_envio_em, i.criada_em) AS enviado_em, i.reenvios,
+                    i.cancelada_em IS NOT NULL AS cancelada, ' . self::CONVITE_ACEITO . ' AS aceito
+             FROM indicacao i
+             WHERE i.indicado_por_id = ? AND ' . self::CONVITE_NA_LISTA . '
+             ORDER BY COALESCE(i.ultimo_envio_em, i.criada_em) DESC, i.id DESC',
+            [$userId],
+        );
+
+        return array_map(static fn (array $l): array => [
+            'id' => (int) $l['id'], 'email' => (string) $l['email'], 'nome' => $l['nome'],
+            'criada_em' => (string) $l['criada_em'], 'enviado_em' => (string) $l['enviado_em'],
+            'reenvios' => (int) $l['reenvios'], 'cancelada' => (bool) $l['cancelada'], 'aceito' => (bool) $l['aceito'],
+        ], $linhas);
+    }
+
+    /** Um convite da lista da pessoa, só dela (quem pede só mexe no que enviou); nulo se não existe, é de outro ou já foi limpo. */
+    public function conviteDaListaDoUsuario(int $id, int $userId): ?Indicacao
+    {
+        $existe = (bool) $this->conexao()->fetchOne(
+            'SELECT EXISTS (SELECT 1 FROM indicacao i WHERE i.id = ? AND i.indicado_por_id = ? AND ' . self::CONVITE_NA_LISTA . ')',
+            [$id, $userId],
+        );
+
+        return $existe ? $this->find($id) : null;
+    }
+
+    /** O convite da lista foi aceito? (a regra de {@see self::CONVITE_ACEITO}, para quem vai mexer nele) */
+    public function conviteAceito(int $id): bool
+    {
+        return (bool) $this->conexao()->fetchOne('SELECT ' . self::CONVITE_ACEITO . ' FROM indicacao i WHERE i.id = ?', [$id]);
+    }
+
+    /**
+     * O convite que a pessoa já tem para este e-mail e que barra um convite novo (ou o reenvio de outro, `$excetoId`):
+     * o aceito, mesmo que tenha sido limpo da lista, ou o ainda em aberto na lista (nem cancelado nem vencido em
+     * `$agora`). Devolve 'aceito', 'aberto' ou nulo.
+     */
+    public function conviteQueBarraONovo(int $userId, string $email, \DateTimeImmutable $agora, ?int $excetoId = null): ?string
+    {
+        $situacao = $this->conexao()->fetchOne(
+            'SELECT CASE WHEN ' . self::CONVITE_ACEITO . ' THEN \'aceito\' ELSE \'aberto\' END
+             FROM indicacao i
+             WHERE i.indicado_por_id = ? AND i.email = ? AND i.canal = \'email\' AND NOT i.por_cadastro AND i.id <> ?
+               AND (' . self::CONVITE_ACEITO . '
+                    OR (i.limpa_em IS NULL AND i.cancelada_em IS NULL AND COALESCE(i.ultimo_envio_em, i.criada_em) > ?))
+             ORDER BY 1 DESC LIMIT 1',
+            [$userId, mb_strtolower(trim($email)), $excetoId ?? 0, self::data($agora->modify('-' . Indicacao::VALIDADE_EM_DIAS . ' days'))],
+        );
+
+        return $situacao === false ? null : (string) $situacao;
+    }
+
+    /** O convite já tem conta com aquele e-mail criada depois dele (aceito ou não): reenviar não faz sentido. */
+    public function conviteJaVirouConta(int $id): bool
+    {
+        return (bool) $this->conexao()->fetchOne('SELECT ' . self::CONTA_DEPOIS_DO_CONVITE . ' FROM indicacao i WHERE i.id = ?', [$id]);
     }
 
     /** A conta nova já foi atribuída a alguém pelo link? (uma vez só por conta) */

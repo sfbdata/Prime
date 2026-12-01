@@ -1,0 +1,69 @@
+/* Tela "Convidar Amigos" (desenho 19 - Convidar Amigos - VS 30.11.26, pedido M7.2). Valores tirados do <style> do
+   desenho, escopados sob .cam para não herdar o .card/.row do AdminLTE nem vazar para o resto do sistema.
+   O cabeçalho e o menu do desenho são a moldura do sistema (base.html.twig). */
+.cam{max-width:1360px;margin:0 auto;padding:30px 28px 48px;display:flex;flex-direction:column;gap:18px;font-family:Arial,Helvetica,sans-serif;color:#12242f;font-size:15px}
+.cam *{box-sizing:border-box}
+.cam h1{margin:0;font-size:37px;font-weight:normal;display:flex;align-items:center;gap:12px;color:#12242f}
+.cam h1 i{font-size:34px}
+.cam .m{color:#4a6373}
+.cam .cam-sub{margin-top:6px}
+.cam .cam-card{background:#fff;border:1px solid #d6e0e7;border-radius:4px}
+.cam .ct{padding:14px 20px;border-bottom:1px solid #e3eaef;font-size:16px;font-weight:bold;color:#0a6fa0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cam .b{height:38px;padding:0 16px;border:1px solid #c9d6df;border-radius:4px;background:#fff;color:#0a6fa0;font:bold 14px Arial,Helvetica,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.cam .b:hover{background:#3b8fc2;border-color:#3b8fc2;color:#fff}
+.cam .b.p{background:#0a6fa0;border-color:#0a6fa0;color:#fff}
+.cam .b.p:hover{background:#0b5f86;border-color:#0b5f86}
+.cam .b.pq{height:30px;padding:0 10px;font-size:12.5px}
+.cam .b.pg{color:#a3232b}
+.cam .b.pg:hover{background:#a3232b;border-color:#a3232b;color:#fff}
+.cam .b[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.cam label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:bold;color:#34505f;min-width:0;margin:0}
+.cam label.f input,.cam select{height:40px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;font:15px Arial,Helvetica,sans-serif;color:#0f202b;outline:none;background:#fff;width:100%}
+.cam label.f input:focus{border-color:#0a6fa0;box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.cam .g{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(160px,1fr);gap:14px;padding:18px 20px 6px}
+.cam .cam-acoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 20px 18px}
+.cam .info{background:#eef6fb;border:1px solid #cfe2ee;border-radius:4px;padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.cam .info > div{display:flex;gap:10px;font-size:14px;line-height:1.45;color:#1f3644}
+.cam .info i{font-size:18px;color:#0a6fa0;flex:none;margin-top:1px}
+.cam .info a{color:#0a6fa0;font-weight:bold}
+.cam .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.cam .kp > div{background:#fff;border:1px solid #d6e0e7;border-radius:4px;padding:12px 16px}
+.cam .kp small{display:block;font-size:11px;font-weight:bold;letter-spacing:1.2px;color:#4a6373}
+.cam .kp b{font-size:26px}
+.cam .th,.cam .tr{display:grid;grid-template-columns:30px minmax(0,2.2fr) minmax(0,1.2fr) 124px 150px 108px 88px 252px;align-items:center;gap:0 12px;padding:0 20px}
+.cam .th > span:nth-child(n+4):nth-child(-n+7),.cam .tr > span:nth-child(n+4):nth-child(-n+7){text-align:center;justify-self:center}
+.cam .th{height:42px;background:#f7f9fb;border-bottom:1px solid #d6e0e7;font-size:11.5px;font-weight:bold;letter-spacing:.8px;color:#34505f}
+.cam .tr{min-height:54px;border-bottom:1px solid #eef2f5;font-size:14.5px}
+.cam .tr.par{background:#f4f7f9}
+.cam .tr:hover{background:#3b8fc2;color:#fff}
+.cam .tr:hover .m{color:#fff}
+.cam .tr > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cam .st{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:104px;height:24px;border-radius:4px;font-size:12px;font-weight:bold;color:#fff}
+.cam .st-enviado{background:#0a6fa0}
+.cam .st-aceito{background:#1e7b45}
+.cam .st-expirado,.cam .st-cancelado{background:#62798a}
+.cam .ac{display:grid;grid-template-columns:104px 100px 34px;gap:6px;justify-content:end;padding:6px 0;overflow:visible!important}
+.cam .ac .b{justify-content:center;padding:0;width:100%}
+.cam input[type=checkbox]{width:16px;height:16px;accent-color:#0a6fa0}
+.cam .cf{margin:12px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fdf1f0;border:1px solid #e5b5b1;border-radius:4px;padding:10px 12px;font-size:14px;color:#7a1a15}
+.cam .cam-nota{padding:12px 20px;font-size:12.5px}
+.cam .vz{padding:34px 20px;text-align:center;color:#4a6373}
+.cam .vz i{font-size:26px;display:block;margin-bottom:8px;color:#7b93a2}
+.cam #camOk{font-size:13.5px;color:#1e7b45}
+.cam #camEr{font-size:13.5px;color:#a3232b}
+.cam .cam-pendencia{margin:0 20px 18px;font-size:13.5px;color:#a3232b}
+.cam .cam-pendencia a{color:#0a6fa0;font-weight:bold}
+@media (max-width:900px){
+  .cam{padding:18px 12px 40px}
+  .cam .g{grid-template-columns:1fr}
+  .cam .th{display:none}
+  .cam .tr{grid-template-columns:28px 1fr;padding:10px 12px;gap:4px 8px}
+  .cam .tr > span{grid-column:2;white-space:normal}
+  .cam .tr > span:first-child{grid-column:1;grid-row:1 / span 3}
+  .cam .tr > span[data-r]::before{content:attr(data-r) ": ";font-size:12px;color:inherit;opacity:.75}
+  .cam .ac{display:flex;flex-wrap:wrap;justify-content:flex-start}
+  .cam .ac .b{width:auto;padding:0 10px}
+  .cam .ac > i{display:none}
+  .cam .tr > span:nth-child(n+4):nth-child(-n+7){text-align:left;justify-self:start}
+}
+.cam [hidden]{display:none!important}
