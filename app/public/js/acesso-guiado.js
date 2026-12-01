@@ -71,7 +71,8 @@
   function tecla(e) {
     if (!ov) return;
     if (e.key === 'Escape') depois();
-    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); ir(1); }
+    /* Enter num botão do balão (Anterior, Ver depois, A-/A+...) aciona o botão; fora deles, avança. */
+    else if (e.key === 'ArrowRight' || (e.key === 'Enter' && !(e.target instanceof Element && e.target.closest('button')))) { e.preventDefault(); ir(1); }
     else if (e.key === 'ArrowLeft') ir(-1);
   }
   function depois() { try { sessionStorage.setItem('bj-guia-depois', '1'); } catch (e) { /* sem sessionStorage: abre de novo na próxima tela */ } fechar(); }

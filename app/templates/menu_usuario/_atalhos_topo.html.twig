@@ -38,14 +38,18 @@
         calculo: {rota: 'calculo_index', ativo: _rota starts with 'calculo_', nome: 'moldura.cabecalho.subnav.calculo'},
         servicedesk: {rota: 'service_desk_index', ativo: _rota starts with 'service_desk_', nome: 'moldura.cabecalho.subnav.service_desk'},
     } %}
-    {% for _a in atalhos_do_topo() %}
-        {% set _b = _barra[_a.k] ?? null %}
-        {% if _b and _a.on and (_acesso[_a.k] ?? false) %}
-            <a href="{{ path(_b.rota) }}" data-atalho="{{ _a.k }}"{% if _b.dica is defined %} data-tip="{{ _b.dica|trans }}"{% endif %}
-               class="navtop-subnav-link {{ _b.marca is defined ? recurso_marca(_b.marca) : '' }} {{ _b.ativo ? 'active' : '' }}">
-                {{ _b.nome|trans }}
-            </a>
-        {% endif %}
+    {% set _mostrar = [] %}
+    {% for _a in atalhos_do_topo() %}{% if _a.on and (_acesso[_a.k] ?? false) %}{% set _mostrar = _mostrar|merge([_a.k]) %}{% endif %}{% endfor %}
+    {# Todos os ligados ficaram sem acesso (permissão tirada depois): a barra volta aos marcados do padrão que a pessoa abre. #}
+    {% if _mostrar is empty %}
+        {% for _k in ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'] %}{% if _acesso[_k] %}{% set _mostrar = _mostrar|merge([_k]) %}{% endif %}{% endfor %}
+    {% endif %}
+    {% for _k in _mostrar %}
+        {% set _b = _barra[_k] %}
+        <a href="{{ path(_b.rota) }}" data-atalho="{{ _k }}"{% if _b.dica is defined %} data-tip="{{ _b.dica|trans }}"{% endif %}
+           class="navtop-subnav-link {{ _b.marca is defined ? recurso_marca(_b.marca) : '' }} {{ _b.ativo ? 'active' : '' }}">
+            {{ _b.nome|trans }}
+        </a>
     {% endfor %}
 {% else %}
     {% set _icones = {

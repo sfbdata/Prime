@@ -183,6 +183,9 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertSame($padrao, $this->chavesDaBarra($crawler), 'padrão: os marcados do desenho que a pessoa pode abrir');
         self::assertContains('agenda', $padrao);
         self::assertSame('/agenda', $crawler->filter('nav .navtop-subnav > a[data-atalho="agenda"]')->attr('href'));
+        self::assertSame('Compromissos, audiências e prazos', $crawler->filter('nav .navtop-subnav > a[data-atalho="agenda"]')->attr('data-tip'));
+        $this->client->request('GET', '/expediente');
+        self::assertCount(1, $this->client->getCrawler()->filter('nav .navtop-subnav > a.active[data-atalho="expediente"]'), 'realce da tela aberta');
 
         $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
         $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"atalhos":[{"k":"agenda","on":true},{"k":"expediente","on":true},{"k":"demandas","on":false}]}');
@@ -194,6 +197,12 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
 
         $secundario = $this->chavesDaBarra($this->abrir($this->secundario));
         self::assertSame(['expediente', 'demandas'], $secundario, 'sem permissão dos módulos: só o que dispensa permissão; a preferência é por pessoa');
+
+        // Só a Agenda ligada, mas sem acesso a ela: a barra não fica vazia, volta aos marcados do padrão que a pessoa abre.
+        $tokenSec = (string) $this->abrir($this->secundario)->filter('meta[name="csrf-token"]')->attr('content');
+        $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $tokenSec], '{"atalhos":[{"k":"agenda","on":true}]}');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['expediente', 'demandas'], $this->chavesDaBarra($this->abrir($this->secundario)));
     }
 
     /** @return list<string> */

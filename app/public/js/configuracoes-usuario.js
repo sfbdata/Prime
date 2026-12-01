@@ -8,6 +8,7 @@
 
   const $ = (sel, raiz) => (raiz || document).querySelector(sel);
   let mudou = false;
+  let pendente = Promise.resolve(); /* última gravação: o Concluir espera por ela antes de recarregar */
 
   const ov = () => document.getElementById('bjcf-ov');
   const aberto = () => { const o = ov(); return !!o && !o.hidden; };
@@ -33,7 +34,8 @@
   function gravar() {
     const atalhos = itens().map(li => ({ k: li.dataset.k, on: li.querySelector('[data-on]').checked }));
     mudou = true;
-    return post(ov().dataset.urlAtalhos, { atalhos: atalhos });
+    pendente = post(ov().dataset.urlAtalhos, { atalhos: atalhos });
+    return pendente;
   }
 
   /* Reaplica ordem e marcas devolvidas pelo servidor (Restaurar padrão); só mexe nas linhas que a pessoa vê. */
@@ -60,7 +62,7 @@
   function fechar() { const o = ov(); if (o) o.hidden = true; }
   function concluir() {
     fechar();
-    if (mudou) { mudou = false; window.location.reload(); }
+    if (mudou) { mudou = false; pendente.finally(() => window.location.reload()); }
   }
 
   document.addEventListener('click', e => {
@@ -84,7 +86,7 @@
     }
     if (t.closest('[data-bjcf-pad]')) {
       mudou = true;
-      post(o.dataset.urlAtalhos, { atalhos: null }).then(r => { if (r && r.atalhos) aplicar(r.atalhos); });
+      pendente = post(o.dataset.urlAtalhos, { atalhos: null }).then(r => { if (r && r.atalhos) aplicar(r.atalhos); });
     }
   }, true);
 
