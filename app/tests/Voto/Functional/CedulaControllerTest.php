@@ -228,6 +228,8 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         $html = (string) $this->client->getResponse()->getContent();
         self::assertCount(0, $crawler->filter('.main-sidebar, .pje-menu-list, .modal, .card, .btn'));
         self::assertStringNotContainsString('bootstrap.min', $html);
+        // O token CSRF é aleatório e pode conter "BJV" por acaso (aconteceu no CI): os valores dos campos ocultos saem da conferência.
+        $html = (string) preg_replace('/(<input type="hidden"[^>]*value=")[^"]*"/', '$1"', $html);
         foreach (['cifrad', 'Protegendo seu voto', 'Ambiente demonstrativo', 'BJV', "\u{2014}", "\u{2013}"] as $proibido) {
             self::assertStringNotContainsString($proibido, $html, 'texto proibido: ' . $proibido);
         }
