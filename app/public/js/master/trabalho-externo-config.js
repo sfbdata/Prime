@@ -99,7 +99,9 @@
         [[0, T('master.te.js.vagas.max.sem')]].concat(LIMITES.map(n => [n, T('master.te.js.vagas.max.dias', { n })])))
       + grupo('minEnvio', T('master.te.js.vagas.envio.titulo'), T('master.te.js.vagas.envio.dica'),
         ENVIOS.map(n => [n, T(n === 1 ? 'master.te.js.vagas.envio.um' : 'master.te.js.vagas.envio.varios', { n })]))
-      + TOGGLES_VAGAS.map(t => marca('vagas', t[0], T('master.te.js.vagas.' + t[0] + '.rotulo'), T('master.te.js.vagas.' + t[0] + '.dica'), vagas[t[0]])).join('');
+      + TOGGLES_VAGAS.map(t => marca('vagas', t[0], T('master.te.js.vagas.' + t[0] + '.rotulo'), T('master.te.js.vagas.' + t[0] + '.dica'), vagas[t[0]])).join('')
+      // "Ver exemplo de mensagem" (antes no rodapé do modal de vagas): abre a tela do Trabalho Externo com o exemplo.
+      + (vagas.motiv ? '<a class="mte-exemplo" href="' + esc(raiz.dataset.urlExemplo) + '"><i class="bi bi-emoji-smile" aria-hidden="true"></i>' + esc(T('master.te.js.vagas.exemplo')) + '</a>' : '');
   }
 
   const MONTAR = { visibilidade: montarVisibilidade, central: montarCentral, equipe: montarEquipe, privacidade: montarPrivacidade, vagas: montarVagas };

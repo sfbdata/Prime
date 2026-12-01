@@ -7,7 +7,7 @@
    - A caixa de vagas só aparece se a aba de vagas existir para o Master (mesma condição do menu antigo).
    Textos: master.te.* (e master.te.js.* no JS). #}
 <link rel="stylesheet" href="{{ asset('css/master-trabalho-externo.css') }}">
-<div class="mte" data-mte data-url-painel="{{ path('trabalho_externo_painel') }}" data-url-vagas="{{ path('trabalho_externo_vagas') }}" data-url-gravar="{{ path('trabalho_externo_configuracao') }}">
+<div class="mte" data-mte data-url-painel="{{ path('trabalho_externo_painel') }}" data-url-vagas="{{ path('trabalho_externo_vagas') }}" data-url-gravar="{{ path('trabalho_externo_configuracao') }}" data-url-exemplo="{{ path('trabalho_externo_index') }}#quase=1">
     <div class="mte-aviso" data-mte-aviso role="status" hidden></div>
     {% for c in [['visibilidade', 'bi-eye'], ['central', 'bi-inbox'], ['equipe', 'bi-people'], ['privacidade', 'bi-shield-lock'], ['vagas', 'bi-megaphone']] %}
         <section class="mte-caixa" data-mte-caixa="{{ c[0] }}"{{ c[0] == 'vagas' ? ' hidden' }}>

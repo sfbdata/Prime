@@ -1866,6 +1866,7 @@ master:
             min: '{n} min'
             horas: '{n} hours'
             vagas:
+                exemplo: See a sample message
                 aviso: Internal setting. Users do not see the offer time or these rules; the opening simply stops showing when the time ends or it is filled.
                 dur:
                     titulo: Default availability time of openings

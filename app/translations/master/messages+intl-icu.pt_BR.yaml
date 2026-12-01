@@ -1930,6 +1930,7 @@ master:
             min: '{n} min'
             horas: '{n} horas'
             vagas:
+                exemplo: Ver exemplo de mensagem
                 aviso: Configuração interna. Os usuários não veem o tempo da oferta nem estas regras; a vaga simplesmente deixa de aparecer quando o tempo acaba ou é preenchida.
                 dur:
                     titulo: Tempo padrão de disponibilidade das vagas

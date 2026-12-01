@@ -8482,7 +8482,8 @@
     /**
      * `#mod=vagas|cv|dem` abre a aba; `#vaga=VG-n` a vaga; `#cv=CV-n` o currículo (interno) ou
      * "Meu currículo" (externo). Usados pelos avisos do sino. `#camp=1` abre a aba Vagas com a campanha
-     * por e-mail do Master (l.1078; para os outros perfis, só a aba). O hash sai do endereço depois de usado.
+     * por e-mail do Master (l.1078; para os outros perfis, só a aba). `#quase=1` abre o exemplo da mensagem motivacional
+     * (link do painel do Master). O hash sai do endereço depois de usado.
      * `inicial`: na carga a aba só é escolhida (as listas ainda vão chegar) e o item espera as listas.
      */
     function lerHash() {
@@ -8491,10 +8492,10 @@
             return null;
         }
         var p = new URLSearchParams(h);
-        var r = { mod: moduloDaChave(p.get('mod')), vaga: p.get('vaga'), cv: p.get('cv'), camp: p.get('camp') === '1' };
+        var r = { mod: moduloDaChave(p.get('mod')), vaga: p.get('vaga'), cv: p.get('cv'), camp: p.get('camp') === '1', quase: p.get('quase') === '1' };
         r.vaga = r.vaga && /^VG-\d{1,9}$/.test(r.vaga) ? r.vaga : null;
         r.cv = r.cv && /^CV-\d{1,9}$/.test(r.cv) ? r.cv : null;
-        if (!r.mod && !r.vaga && !r.cv && !r.camp) {
+        if (!r.mod && !r.vaga && !r.cv && !r.camp && !r.quase) {
             return null;
         }
         try {
@@ -8506,7 +8507,7 @@
     }
 
     function modDoHash(H) {
-        return H.mod || (H.vaga || H.camp ? 'vagas' : H.cv ? 'cv' : null);
+        return H.mod || (H.vaga || H.camp || H.quase ? 'vagas' : H.cv ? 'cv' : null);
     }
 
     function abrirItemDoHash(H) {
@@ -8516,6 +8517,9 @@
             abrirCv(H.cv);
         } else if (H.camp) {
             abrirCampanha();
+        } else if (H.quase && (cfgVagas() || {}).motiv) {
+            // "Ver exemplo de mensagem" do painel do Master (seção Trabalho Externo, 01/12): só com as mensagens ligadas.
+            abrirQuase();
         }
     }
 
