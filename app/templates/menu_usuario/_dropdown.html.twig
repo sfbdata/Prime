@@ -1,7 +1,7 @@
 {#
     Menu do usuário (clique no nome/avatar do cabeçalho). Desenho "03 - EXPEDIENTE - VS 18.10.26",
     linhas 310 a 345: ordem, ícones, rótulos à direita e quem vê cada item.
-      - todos: Meu Perfil, Trocar de conta, Tema escuro, Idioma, Instalar aplicativo, Novidades,
+      - todos: Meu Perfil, Configurações, Tema escuro, Idioma, Instalar aplicativo, Novidades,
         Manual do usuário, Ajuda e atalhos, Política de Privacidade, Sair
       - o primário, o Master e quem tem admin.users.invite: Convites do escritório
       - só o Master (ROLE_SUPER_ADMIN): seção "Exclusivo do Master"
@@ -29,7 +29,7 @@
                 {% endif %}
             </div>
         </div>
-        <button type="button" class="mu-menu-x" data-mu-fechar-menu aria-label="{{ 'menu.usuario.dropdown.fechar_menu'|trans }}"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="mu-menu-x" data-mu-fechar-menu aria-label="{{ 'menu.usuario.dropdown.fechar_menu'|trans }}" title="{{ 'menu.usuario.dropdown.fechar'|trans }}"><i class="bi bi-x-lg"></i></button>
     </div>
 
     <div class="mu-grupo">
@@ -50,11 +50,11 @@
             <span class="mu-item-dir">{{ 'menu.usuario.dropdown.indicar_dir'|trans }}</span>
         </button>
         {% endif %}
-        {% if current_tenant() %}
-            <button type="button" class="dropdown-item mu-item" role="menuitem" data-mu-conta="trocar">
-                <i class="bi bi-arrow-left-right"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.trocar_conta'|trans }}</span></span>
-            </button>
-        {% endif %}
+        {# Configurações (M11.2, desenho bj-topo.js): abre o modal de menu_usuario/_configuracoes.html.twig. "Trocar de conta" mora
+           lá dentro (seção CONTA), não mais aqui. #}
+        <button type="button" class="dropdown-item mu-item" role="menuitem" data-bj-cfg>
+            <i class="bi bi-gear"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.configuracoes'|trans }}</span></span>
+        </button>
     </div>
 
     {% if _ehMaster %}
@@ -99,7 +99,7 @@
         <a href="{{ path('novidades_index') }}" class="dropdown-item mu-item {{ recurso_marca('novidades') }}" role="menuitem"
            data-novidades-versao="{{ novidades_mais_recente()|e('html_attr') }}">
             <i class="bi bi-stars"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.novidades'|trans }}</span></span>
-            <span class="novidades-selo badge rounded-pill text-bg-primary ms-auto d-none">{{ 'menu.usuario.dropdown.novidades_selo'|trans }}</span>
+            <span class="novidades-selo ms-auto d-none">{{ 'menu.usuario.dropdown.novidades_selo'|trans }}</span>
         </a>
         {% endif %}
         {# Manual do usuário: o "?" do topo mudou para cá (pedido M7/M5.5 do dono, 23/11). Abre a página /ajuda. #}
@@ -121,7 +121,7 @@
     {# Contribua (desenho 03: entre Política de Privacidade e Sair, com "PIX" à direita). #}
     <div class="mu-grupo">
         <a href="{{ path('contribua_index') }}" class="dropdown-item mu-item" role="menuitem">
-            <i class="bi bi-heart" style="color:#c0392b"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.contribua'|trans }}</span></span>
+            <i class="bi bi-heart"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.contribua'|trans }}</span></span>
             <span class="mu-item-dir">PIX</span>
         </a>
     </div>

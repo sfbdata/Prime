@@ -1,0 +1,9 @@
+# Regras do projeto (Farlei)
+
+- Economia de tokens: em ajustes de design, NÃO carregar/ler arquivos desnecessários nem subir (copiar/atualizar) arquivos que não foram pedidos. Editar só o arquivo da tela em questão, com edições pontuais.
+- Não atualizar pacotes de handoff (design_handoff_*) automaticamente; só quando o usuário pedir.
+- Evitar verificações/screenshots extras quando a mudança é simples.
+- Padrão visual: Arial, azul do sistema #0a6fa0, cantos pouco arredondados (estilo PJe), hover de linha azul #3b8fc2 com texto branco, cards no padrão do Dashboard.
+- Critérios de padronização (Guia visual, seção 00): botões, etiquetas, contadores, selos, filtros e barras retangulares com raio 4px (2px em barras finas), nunca ovais (pílula), em todas as telas; exceções: avatares e pontos circulares e interruptor liga/desliga; realce azul na linha inteira ao passar o cursor, com texto branco; contraste mínimo 4,5:1 para texto e 3:1 para ícones e bordas de campos; cor nunca é o único sinal (sempre ícone ou palavra); bordas de 1px suaves (#d6e0e7/#e3eaef) para delimitar áreas, campos com #7b93a2.
+- Aplicar esses critérios com análise funcional de cada tela: preservar o que já funciona bem, mudar só o que melhora uso, leitura ou acessibilidade. Nada de troca automática em massa.
+- Referência PJe (Guia visual, seção 06): herdar o que o advogado já conhece (posição da barra superior, abas em maiúsculas com sublinhado, rótulo em negrito acima do campo com asterisco, listas longas com busca interna, nomes oficiais das caixas de expedientes, pesquisa com lupa colada, botão principal abaixo do formulário com o mesmo verbo); adaptar onde prejudica leitura ou acessibilidade (botões em caixa normal sem sombra, campos de 40px com foco visível, opção em foco #2b7ab0); manter a identidade BlueJus (Arial, #0a6fa0, etiquetas com ícone, cards, raio 4px).

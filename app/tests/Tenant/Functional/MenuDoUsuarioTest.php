@@ -26,6 +26,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  *   - Convites do escritório: só o primário (ou o Master), decisão do dono em 19/10/2026;
  *   - Exclusivo do Master: só ROLE_SUPER_ADMIN, 6 atalhos para o painel e 2 itens em preparação;
  *   - Trocar conta: só as contas da própria pessoa.
+ *   - M11.2: "Configurações" entra depois de "Indicar o BlueJus" e "Trocar de conta" sai do menu (mora no modal).
  */
 #[CoversClass(ContaDoEscritorioController::class)]
 #[CoversClass(TenantContextExtension::class)]
@@ -56,16 +57,34 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('secundário: sem Convites, sem seção do Master, com Trocar de conta e selo SECUNDÁRIO')]
+    #[TestDox('secundário: sem Convites, sem seção do Master, com Configurações (Trocar de conta só no modal) e selo SECUNDÁRIO')]
     public function testMenuDoSecundario(): void
     {
         $menu = $this->menuDe($this->secundario);
 
         self::assertCount(0, $menu->filter('[data-mu-convites]'));
         self::assertCount(0, $menu->filter('.mu-grupo-master'));
-        self::assertCount(1, $menu->filter('[data-mu-conta="trocar"]'));
+        self::assertCount(0, $menu->filter('[data-mu-conta="trocar"]'), 'Trocar de conta saiu do menu');
         self::assertSame('SECUNDÁRIO', trim($menu->filter('.mu-selos > .mu-selo-papel')->text()));
         self::assertCount(0, $menu->filter('.mu-selo-master'));
+    }
+
+    #[TestDox('M11.2: Configurações (bi-gear) vem logo depois de Indicar o BlueJus e abre o modal; Trocar de conta está dentro do modal')]
+    public function testConfiguracoesNoMenuETrocarDeContaNoModal(): void
+    {
+        $crawler = $this->abrirPerfil($this->secundario);
+        $menu = $crawler->filter('.menu-usuario > .usuario-dropdown.mu-menu');
+
+        $config = $menu->filter('.mu-grupo > [data-ind-abrir] + button.mu-item[data-bj-cfg]');
+        self::assertCount(1, $config, 'Configurações logo depois de Indicar o BlueJus');
+        self::assertCount(1, $config->filter('i.bi-gear'));
+        self::assertSame('Configurações', trim($config->text()));
+
+        self::assertCount(1, $crawler->filter('#bjcf-ov [data-bjcf-sec="conta"] button[data-mu-conta="trocar"]'));
+        self::assertCount(0, $crawler->filter('#bjcf-ov [data-mu-conta="conta"]'), 'Minha conta só para o primário ou o Master');
+        $this->logarComTenant($this->client, $this->titular, $this->tenant);
+        $titular = $this->client->request('GET', '/perfil');
+        self::assertCount(1, $titular->filter('#bjcf-ov [data-bjcf-sec="conta"] button[data-mu-conta="conta"]'));
     }
 
     #[TestDox('primário: vê Convites do escritório (rótulo "equipe") e o selo USUÁRIO PRIMÁRIO')]
@@ -233,6 +252,15 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
 
         self::assertResponseRedirects();
         self::assertStringContainsString('/login', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
+    private function abrirPerfil(User $usuario): Crawler
+    {
+        $this->logarComTenant($this->client, $usuario, $this->tenant);
+        $crawler = $this->client->request('GET', '/perfil');
+        self::assertResponseIsSuccessful();
+
+        return $crawler;
     }
 
     private function menuDe(User $usuario): Crawler

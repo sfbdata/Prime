@@ -4,11 +4,13 @@ menu:
         dropdown:
             selo_primario: PRIMARY USER
             fechar_menu: Close menu
+            fechar: Close
             meu_perfil: My Profile
             convites: Firm invitations
             convites_dir: team
             indicar: Refer BlueJus
             indicar_dir: new account
+            configuracoes: Settings
             trocar_conta: Switch account
             exclusivo_master: MASTER ONLY
             tema_escuro: Dark theme
@@ -93,6 +95,100 @@ menu:
             nota: Each person only sees the accounts they belong to. Each account''s data is kept separate.
             sair_confirmar: Do you really want to leave {nome}? You will lose access to this firm.
             sair: Leave this firm
+        configuracoes:
+            titulo: Settings
+            fechar: Close
+            conta_titulo: ACCOUNT
+            conta_padrao: Firm account
+            minha_conta: My account
+            trocar_conta: Switch account
+            guia_titulo: GUIDED TOUR
+            guia_texto: A step-by-step tour with balloons that explains each tool of the system. In the balloon, the A- and A+ buttons change the letter size.
+            guia_ver: Start the guided tour
+            guia_auto: Open on its own for those who have not finished yet
+            topo_titulo: TOP MENU
+            topo_texto: Tick the shortcuts that appear on the top bar and use the arrows to change the order. Applies only to you.
+            subir: Move up
+            descer: Move down
+            subir_item: 'Move {nome} up'
+            descer_item: 'Move {nome} down'
+            restaurar: Restore defaults
+            concluir: Done
+            atalho:
+                expediente: Case files
+                demandas: Demands
+                metas: My Goals
+                push: Case Tracking
+                assinatura: Signature
+                agenda: Calendar
+                trabalho: Field Work
+                painel: Dashboard
+                ponto: Time Clock
+                voto: Voting
+                calculo: Calculation
+                servicedesk: Service Desk
+        guia:
+            rotulo: Guided tour
+            passo: 'GUIDED TOUR, STEP {n} OF {m}'
+            menor: Make the text smaller
+            maior: Make the text larger
+            fechar: Close
+            anterior: Back
+            proximo: Next
+            concluir: Done
+            depois: See later
+            nao: Do not show again
+            p1:
+                titulo: Welcome to BlueJus
+                texto: In a few steps you will learn where each tool is. Use Next to move on. You can stop whenever you want and see it again later in Settings.
+            p2:
+                titulo: System menu
+                texto: The three lines open the full menu, with all the modules and the firm administration area.
+            p3:
+                titulo: Case files
+                texto: The firm list of folders. Here you search, filter, open and create folders. It is the starting point of the day.
+            p4:
+                titulo: New folder
+                texto: Creates a folder for the client. The folder gets a number (NUP) and gathers cases, documents, deadlines and basic finances.
+            p5:
+                titulo: Folder search
+                texto: Type the number, the client or the party to find a folder without scrolling the list.
+            p6:
+                titulo: Trash
+                texto: Deleted folders stay here and can be restored. Nothing disappears right away.
+            p7:
+                titulo: Demands
+                texto: The firm tasks distributed by person in charge, with deadline and status.
+            p8:
+                titulo: My Goals
+                texto: 'What is under your responsibility: folder goals, deadlines and what is left to answer.'
+            p9:
+                titulo: Case Tracking
+                texto: Follows the cases in the courts and the publications of the monitored bar numbers, and warns you when there is news.
+            p10:
+                titulo: Signature
+                texto: Sends documents for electronic signature and follows who has already signed.
+            p11:
+                titulo: Calendar
+                texto: Hearings, deadlines and appointments of the firm, with reminders.
+            p12:
+                titulo: Field Work
+                texto: Errands and services done outside the firm, with partner professionals.
+            p13:
+                titulo: Firm account
+                texto: Shows which firm you are in. Click to see the account or switch, if you belong to more than one.
+            p14:
+                titulo: Refer BlueJus
+                texto: Share BlueJus with a colleague. The person who receives the referral creates their own account, separate from yours.
+            p15:
+                titulo: Notifications
+                texto: 'The bell gathers the alerts: deadlines, received folders, publications and system messages.'
+            p16:
+                titulo: Your profile
+                texto: Click your name to open My Profile, Firm invitations, Settings and Sign out.
+            p17:
+                titulo: Settings and help
+                texto: In Settings, in your profile menu, you adjust the top menu, the column names, the colors and can see this guided tour again whenever you want. Good work.
         js:
             idioma_erro: Could not change the language.
             aba_erro: Could not load right now. Reload the page and try again.
@@ -110,5 +206,5 @@ menu:
             confirmar_suspender: Suspend {nome}'s access? Data and history are kept.
             feito: Done
             acao_erro: Could not complete right now.
-            ajuda: 'Shortcuts: right-click a row for actions, Esc closes windows, ⋮ opens the options of each area.'
+            ajuda: 'Shortcuts: right-click a row for actions, Esc closes windows, the three lines open the system menu.'
             confirmar_sair: Sign out of BlueJus?
