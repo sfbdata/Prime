@@ -91,3 +91,21 @@
 .fin-atalho-texto { flex: 1; font-size: 13px; color: var(--fin-sub); line-height: 1.5; }
 .fin-atalho-botao { align-self: flex-start; }
 .fin .mp-contribua { margin-top: 0; }
+
+/* Service Desk (finSd): botão "Novo serviço" e a tabela "Serviços e valores", com as medidas do desenho. As chaves da
+   cobrança reaproveitam .fin-chave e os cartões, .fin-kpi. */
+.fsd-novo { height: 34px; display: inline-flex; align-items: center; gap: 7px; border: none; border-radius: 4px; background: var(--fin-azul); color: #fff;
+    font: inherit; font-size: 13px; font-weight: bold; padding: 0 13px; cursor: pointer; }
+.fsd-tabela { min-width: 700px; }
+.fsd-linha { display: grid; grid-template-columns: minmax(0, 2.4fr) 130px 150px 110px 40px; gap: 0 12px; align-items: center; min-height: 50px; padding: 6px 18px; border-bottom: 1px solid var(--fin-linha); }
+.fsd-linha-cab { height: 36px; min-height: 0; padding: 0 18px; background: var(--fin-cab-tab); border-bottom-color: var(--fin-cab-borda); font-size: 11px; font-weight: bold; letter-spacing: .8px; color: var(--fin-tx2); }
+.fsd-campo { height: 34px; border: 1px solid var(--fin-campo); border-radius: 4px; padding: 0 10px; font: inherit; font-size: 14px; color: var(--fin-tx); background: var(--fin-fundo); min-width: 0; }
+.fsd-nome { border-color: var(--fin-botao-borda); font-weight: bold; }
+.fsd-un { padding: 0 8px; font-size: 13.5px; }
+.fsd-oferta { display: flex; align-items: center; gap: 8px; border: none; background: none; padding: 0; font: inherit; color: var(--fin-tx); cursor: pointer; }
+.fsd-oferta-txt { font-size: 12px; font-weight: bold; color: var(--fin-desligado); }
+.fsd-oferta[aria-checked="true"] .fsd-oferta-txt { color: var(--fin-verde); }
+.fsd-oferta[aria-checked="true"] .fin-trilho { background: var(--fin-azul); }
+.fsd-oferta[aria-checked="true"] .fin-bola { left: 18px; }
+.fsd-excluir { width: 32px; height: 32px; border: 1px solid #e5b5b1; border-radius: 4px; background: var(--fin-fundo); color: var(--fin-vermelho); cursor: pointer; }
+.fsd-novo:disabled, .fsd-excluir:disabled, .fsd-oferta:disabled, .fsd-campo:disabled { opacity: .7; cursor: default; }

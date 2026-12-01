@@ -1776,6 +1776,7 @@ master:
             visao: Overview and projection
             custos: Costs and infrastructure
             camp: Campaigns
+            sd: Service Desk
             ctb: Contribution page
             pag: Payments and shortcuts
         projecao:
@@ -1868,6 +1869,63 @@ master:
                 suporte:
                     rotulo: Support and help
                     desc: Support channels.
+        sd:
+            titulo_kpi: SERVICES OFFERED
+            kpi:
+                valor: '{n} of {total}'
+                cobranca_ligada: billing on
+                cobranca_desligada: billing off
+            cobranca:
+                titulo: Service Desk billing
+                sub: Rules and payment methods for paid assistance. Using the system is still free.
+                ativado: On
+                desativado: Off
+                chave:
+                    cobrar:
+                        rotulo: Charge for the Service Desk
+                        desc: When off, assistance goes back to being free and the values below are kept.
+                    pedirAceite:
+                        rotulo: Ask for the client approval before charging
+                        desc: The client sees the service and the amount and confirms. Without approval, nothing is charged.
+                    cartao:
+                        rotulo: Credit card
+                        desc: Instant payment through the bank integration.
+                    pix:
+                        rotulo: Pix
+                        desc: QR code with automatic confirmation.
+                    saldo:
+                        rotulo: Prepaid balance
+                        desc: Deducted from the account assistance balance.
+            servicos:
+                titulo: Services and prices
+                sub: 'What can be hired from the Service Desk and how much it costs. The initial values are examples: adjust them before use.'
+                novo: New service
+                col_servico: SERVICE
+                col_valor: PRICE (R$)
+                col_cobrado_por: BILLED PER
+                col_oferta: OFFER
+                oferecido: Offered
+                fora: Off
+                aria_nome: Service name
+                aria_valor: Price
+                aria_cobrado_por: Billed per
+                aria_oferta: Offer this service
+                excluir: Delete service
+            cobrado:
+                chamado: ticket
+                hora: hour
+                servico: fixed service
+                mes: month
+            erro:
+                token_invalido: Session expired. Reload the page.
+                nao_encontrado: Item not found. Reload the page.
+                ligado_invalido: Say whether the switch is on or off.
+                nome_invalido: Enter the service name.
+                nome_longo: The service name has at most 120 characters.
+                valor_invalido: Enter a price from R$ 0.00 to R$ 100,000.00.
+                cobrado_por_invalido: Choose how the service is billed.
+                oferta_invalida: Say whether the service is offered or not.
+                gravar: Could not save. The previous value was kept. Try again.
         js:
             moeda: 'R$ {valor}'
             kpi:

@@ -82,6 +82,8 @@ final class TenantAwareCoberturaTest extends KernelTestCase
         \App\Contribua\Entity\ConfiguracaoDoEspaco::class,
         // Service Desk: preço de cada tipo de atendimento vale para todos os escritórios (só o Master define).
         \App\ServiceDesk\Entity\PrecoDoAtendimento::class,
+        // Service Desk no Financeiro do Master: o catálogo de serviços e valores é da PLATAFORMA (só o Master o escreve).
+        \App\ServiceDesk\Entity\ServicoDoServiceDesk::class,
         // Espaço do escritório: lido e escrito sempre por tenantId explícito (decorador pelo escopo da
         // chave, Master sobre outro escritório). Filtrar pela sessão faria o Master no escritório X
         // ver o Y como Free. Só o repositório do Contribua a consulta
@@ -395,7 +397,8 @@ final class TenantAwareCoberturaTest extends KernelTestCase
     // 94 → 95 com o Termo de Voluntariado do Trabalho Externo (27/10/2026): TermoDeVoluntariado, justificado acima.
     // 95 → 97 com o gráfico Crescimento do Master (04/11/2026): MetricaDiariaDoSistema e AcessoDiario, justificados acima.
     // 97 → 99 com os convênios (24/11/2026): Convenio (plataforma) e ConvenioVinculo, justificados acima.
-    private const MAX_FORA_DO_ESCOPO = 99;
+    // 99 → 100 com o catálogo de serviços do Service Desk (01/12/2026): ServicoDoServiceDesk (plataforma), justificado acima.
+    private const MAX_FORA_DO_ESCOPO = 100;
 
     /**
      * Furos conhecidos, cada um endereçado a uma fatia da spec. Esta lista SÓ ENCOLHE — cobrado

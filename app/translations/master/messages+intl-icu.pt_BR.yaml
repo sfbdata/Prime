@@ -1842,6 +1842,7 @@ master:
             visao: Visão e projeção
             custos: Custos e infraestrutura
             camp: Campanhas
+            sd: Service Desk
             ctb: Tela Contribuição
             pag: Pagamentos e atalhos
         projecao:
@@ -1934,6 +1935,63 @@ master:
                 suporte:
                     rotulo: Suporte e ajuda
                     desc: Canais de atendimento.
+        sd:
+            titulo_kpi: SERVIÇOS OFERECIDOS
+            kpi:
+                valor: '{n} de {total}'
+                cobranca_ligada: cobrança ligada
+                cobranca_desligada: cobrança desligada
+            cobranca:
+                titulo: Cobrança do Service Desk
+                sub: Regras e formas de pagamento da assistência paga. O uso do sistema continua gratuito.
+                ativado: Ativado
+                desativado: Desativado
+                chave:
+                    cobrar:
+                        rotulo: Cobrar o Service Desk
+                        desc: Desligado, a assistência volta a ser sem custo e os valores abaixo ficam guardados.
+                    pedirAceite:
+                        rotulo: Pedir o aceite do cliente antes de cobrar
+                        desc: O cliente vê o serviço e o valor e confirma. Sem o aceite, nada é cobrado.
+                    cartao:
+                        rotulo: Cartão de crédito
+                        desc: Pagamento na hora, pela integração bancária.
+                    pix:
+                        rotulo: Pix
+                        desc: QR Code com confirmação automática.
+                    saldo:
+                        rotulo: Saldo pré-pago
+                        desc: Abate do saldo de atendimento da conta.
+            servicos:
+                titulo: Serviços e valores
+                sub: 'O que pode ser contratado no Service Desk e quanto custa. Os valores iniciais são exemplos: ajuste antes de usar.'
+                novo: Novo serviço
+                col_servico: SERVIÇO
+                col_valor: VALOR (R$)
+                col_cobrado_por: COBRADO POR
+                col_oferta: OFERTA
+                oferecido: Oferecido
+                fora: Fora
+                aria_nome: Nome do serviço
+                aria_valor: Valor
+                aria_cobrado_por: Cobrado por
+                aria_oferta: Oferecer este serviço
+                excluir: Excluir serviço
+            cobrado:
+                chamado: chamado
+                hora: hora
+                servico: serviço fechado
+                mes: mês
+            erro:
+                token_invalido: Sessão expirada. Recarregue a página.
+                nao_encontrado: Item não encontrado. Recarregue a página.
+                ligado_invalido: Informe se a chave fica ligada ou desligada.
+                nome_invalido: Informe o nome do serviço.
+                nome_longo: O nome do serviço tem no máximo 120 caracteres.
+                valor_invalido: Informe um valor de R$ 0,00 a R$ 100.000,00.
+                cobrado_por_invalido: Escolha como o serviço é cobrado.
+                oferta_invalida: Informe se o serviço é oferecido ou não.
+                gravar: Não foi possível salvar. O valor anterior foi mantido. Tente de novo.
         js:
             moeda: 'R$ {valor}'
             kpi:

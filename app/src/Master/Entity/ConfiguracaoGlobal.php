@@ -27,6 +27,9 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Com o prefixo `convenio.` mora a chave geral do Convênio OAB (pedido do Farlei M2.1, 24/11/2026): o Master a liga e
  * desliga em Planos e limites; desligada, a faixa, a tag do Free e os selos do Contribua somem. A cobrança não muda.
+ *
+ * Com o prefixo `serviceDesk.` moram as cinco chaves da cobrança do Service Desk (Financeiro do Master, desenho 05 VS
+ * 03.11.26): cobrar, pedirAceite, cartao, pix e saldo. Sem gravação, quem lê aplica o padrão (só `cobrar` desligada).
  */
 #[ORM\Entity(repositoryClass: ConfiguracaoGlobalRepository::class)]
 #[ORM\Table(name: 'configuracao_global')]
@@ -50,8 +53,11 @@ class ConfiguracaoGlobal implements Auditavel
     private const CONVENIO_VINCULOS_SINCRONIZADOS_EM = self::PREFIXO_CONVENIO . 'vinculosSincronizadosEm';
     /** O teto mensal (centavos de dólar) que a I.A. ligada pelo dono recebe (spec multiproduto, §9, regra 3, e §10). */
     private const TETO_PADRAO_DA_IA = self::PREFIXO_IA . 'tetoPadraoCentavos';
+    private const PREFIXO_SERVICE_DESK = 'serviceDesk.';
+    /** As cinco chaves da cobrança do Service Desk (o nome curto, sem o prefixo). */
+    private const CHAVES_DA_COBRANCA_DO_SERVICE_DESK = ['cobrar', 'pedirAceite', 'cartao', 'pix', 'saldo'];
     /** Chaves com estes prefixos não são campos do catálogo: a tela de configurações não as mostra nem as apaga. */
-    private const PREFIXOS_FORA_DO_CATALOGO = [self::PREFIXO_REVISAO_OAB, self::PREFIXO_COMERCIAL, self::PREFIXO_IA, self::PREFIXO_CONVENIO, self::PREFIXO_INDICACAO];
+    private const PREFIXOS_FORA_DO_CATALOGO = [self::PREFIXO_REVISAO_OAB, self::PREFIXO_COMERCIAL, self::PREFIXO_IA, self::PREFIXO_CONVENIO, self::PREFIXO_INDICACAO, self::PREFIXO_SERVICE_DESK];
 
     #[ORM\Id]
     #[ORM\Column(type: 'integer')]
@@ -177,6 +183,36 @@ class ConfiguracaoGlobal implements Auditavel
         $valor = $this->valores[self::CONVENIO_ATIVO] ?? null;
 
         return $valor === null ? null : $valor === '1';
+    }
+
+    /**
+     * Liga ou desliga uma das cinco chaves da cobrança do Service Desk. Registra quem e quando, como as outras chaves: a
+     * troca entra na Trilha de Auditoria pelo AuditLogSubscriber.
+     *
+     * @throws \InvalidArgumentException chave que não é uma das cinco
+     */
+    public function definirCobrancaDoServiceDesk(string $chave, bool $ligado, ?User $por, \DateTimeImmutable $em): void
+    {
+        $this->valores[self::chaveDaCobrancaDoServiceDesk($chave)] = $ligado ? '1' : '0';
+        $this->alteradoPor = $por;
+        $this->alteradoEm = $em;
+    }
+
+    /** Null: o Master ainda não mexeu na chave (quem lê aplica o padrão). */
+    public function getCobrancaDoServiceDesk(string $chave): ?bool
+    {
+        $valor = $this->valores[self::chaveDaCobrancaDoServiceDesk($chave)] ?? null;
+
+        return $valor === null ? null : $valor === '1';
+    }
+
+    private static function chaveDaCobrancaDoServiceDesk(string $chave): string
+    {
+        if (!\in_array($chave, self::CHAVES_DA_COBRANCA_DO_SERVICE_DESK, true)) {
+            throw new \InvalidArgumentException('Chave de cobrança do Service Desk desconhecida: ' . $chave);
+        }
+
+        return self::PREFIXO_SERVICE_DESK . $chave;
     }
 
     /**
