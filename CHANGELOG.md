@@ -8,6 +8,44 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.17.0] - 2026-12-01
+
+### Adicionado
+
+- Painel de cookies que a política de privacidade (cap. 10) já prometia: faixa no primeiro acesso com "Aceitar todos", "Recusar não essenciais" e "Personalizar" (as 4 categorias da política). A escolha fica no cookie `bj_cookies` (12 meses). Link "Cookies" fixo no rodapé do login e da página de vagas, no fim da política e no menu do perfil (a área logada não tem rodapé).
+- Tag do Google Ads em Consent Mode v2 avançado (decisão do Samuel de 01/12): carrega negada (sem cookie) e passa a liberada quando a pessoa aceita no painel. Só nas páginas públicas do funil (vagas, entrada e cadastro, véu de entrada); nunca na área logada nem no Master.
+- Conversão: os botões da página de vagas levam `origem=link&vagas=`; o cadastro criado vindo de lá envia uma conversão ao Google Ads (uma por cadastro), por e-mail, Google ou Facebook.
+- Configurações globais do Master ganham o grupo "Google Ads" (ID da conversão e rótulo). Vazio = nenhuma tag. Sem migration.
+- Painel do Master, seção "Financeiro": nova sub-aba "Service Desk", entre "Custos e infraestrutura" e "Campanhas" (pedido de 01/12, M10.3).
+- Quatro números no alto: "Faturado no mês", "A receber", "Valor médio" e "Serviços oferecidos". Vêm do dado real do Service Desk: atendimento pago é o débito de um chamado no saldo pré-pago (estornado quando o chamado foi reembolsado); "a receber" são as recargas de saldo ainda não confirmadas.
+- "Cobrança do Service Desk": cinco chaves (Cobrar o Service Desk, Pedir o aceite do cliente antes de cobrar, Cartão de crédito, Pix, Saldo pré-pago), gravadas na configuração global. "Cobrar" nasce desligada, porque hoje o Service Desk não cobra; as outras nascem ligadas. Por enquanto as chaves só ficam guardadas: passam a valer quando a cobrança do Service Desk existir.
+- "Serviços e valores": lista dos serviços que podem ser contratados, com nome, valor em reais, "cobrado por" (chamado, hora, serviço fechado ou mês) e oferta, editáveis na própria linha, mais "Novo serviço" e excluir. Começa com os 5 serviços de exemplo do desenho. Valor acima de R$ 100.000,00, negativo ou inválido é recusado e o campo volta ao valor anterior.
+- "Atendimentos cobrados": os 50 mais recentes (data, conta, serviço, forma, valor e situação), com filtro por situação. Os botões "Marcar como pago" e "Estornar" ficam para quando a cobrança passar pela integração bancária.
+- Rotas novas (só Master, CSRF): `GET /master/service-desk`, `POST /master/service-desk/cobranca/{chave}`, `POST /master/service-desk/servicos`, `POST /master/service-desk/servicos/{id}` e `/servicos/{id}/excluir`. Tabela nova `service_desk_servico` (migration `Version20261201180000`, aditiva). As mudanças entram na Trilha de Auditoria da plataforma.
+
+### Alterado
+
+- Expediente (lista): linhas da tabela com mais respiro (16px nas colunas de texto, 12px em Prioridade, Marcadores e Situação, 10px em Responsável); o modo compacto não muda.
+- Expediente (lista): botão de republicar na célula do número menor (22x22) e com o hover azul do desenho; contador com cantos de 4px.
+- Expediente (lista): marcador da linha como botão de fundo transparente com ícone da pasta na cor do marcador e seta para trocar; sem marcador, a etiqueta ganha a seta.
+- Expediente (lista): coluna "Réu" passa a se chamar "Réu/Parte" (tabela, menu de colunas e CSV), com as dicas "Réu ou parte contrária do cliente · clique para ordenar" e "Réus/Partes: A · B" (pt_BR e en).
+- Expediente (barra): botão "Recebidas" sempre cinza, sem o verde de pendência; o número de pendentes fica vermelho de cantos 4px; hover azul sem aumentar o botão.
+- Expediente (menu da linha): selo do "Quem colabora" com cantos de 4px.
+- Expediente (lista): a prioridade de cada pasta é um botão na própria linha, com menu de 3 opções (Normal, Alta, Urgente) que grava sem recarregar a página; sem permissão de editar a pasta, aparece só o texto, sem seta.
+- Expediente (menus): o X de fechar dos menus Situação, Prioridade e Marcador e o da janela Nova Pasta ganham fundo mais claro e borda fina.
+- Expediente (responsável): o menu de responsável, no filtro e na linha, passa a ter o cabeçalho claro, com busca de 34px, X de 30px e hover azul; vale só no Expediente, com par no tema escuro.
+- Expediente (título): título de 37px com o ícone da pasta de 36px e 30px de recuo no topo; botão "Lixeira" com medidas e hover próprios e a dica "Pastas com itens na lixeira que você pode restaurar" (pt_BR e en).
+- Expediente (Lixeira): janela de 720px com cabeçalho azul, nota e linhas separadas por divisor; "Restaurar tudo" com contorno azul e "Excluir de vez tudo" em vermelho cheio; a confirmação de excluir de vez agora aparece na própria linha, com Cancelar e Excluir de vez, e chama o servidor como antes; estado vazio com ícone e "A lixeira está vazia."; o resultado das ações vai para o rodapé, em verde. Tema escuro com os pares.
+- Minhas Demandas: sem mudança. As regras novas valem só no Expediente.
+- Expediente (menu de prioridade): cores legíveis no tema escuro, teclado com Home e End, foco devolvido ao botão e aviso de erro se a sessão tiver expirado.
+- Expediente (lista, telas estreitas): as colunas somem pela largura da própria tabela, não da janela: até 960px sai o Responsável, até 780px as Metas, até 620px a Ação (o Réu/Parte fica). Até 900px de janela a tabela tem 900px, rola de lado, o cabeçalho deixa de acompanhar a rolagem e o título e o corpo da página ficam com margens menores. Substitui os cortes de 19/10; as Demandas não mudam.
+- Pasta (Documentos): confiança e contagens das sugestões com cantos de 4px; a faixa "Ganhe espaço" continua na tela durante a busca e a lista do "Revisar" abre com a entrada animada do desenho (respeita "reduzir movimento"); tamanhos na tela toda como no desenho ("380 KB" sem casa decimal a partir de 100, 1 casa abaixo); hover das linhas (#eef5fa) e dos itens da limpeza (#fffdf7) só dentro do explorador, com par no tema escuro; lápis do checklist com ícone de 12px; botão Revisar/Fechar com #a86200 (contraste 4,76:1).
+- Pasta (Documentos): o "Atualizar" do painel de sugestões não recarrega mais a página: busca o painel refeito em `GET /pasta/{id}/documentos-sugeridos` (`pasta_documentos_sugeridos`, mesma permissão de ver a pasta; outro escritório dá 404) e troca só o painel, que continua aberto; o botão mostra "Atualizando…", não dispara duas vezes, o foco volta a ele e, em erro, o painel antigo fica com um aviso dentro dele (pt_BR e en).
+- Painel do Master, Blog: cada artigo da lista ganha um botão antes do "Editar" (pedido de 01/12, M10.3). Artigo no ar mostra "Voltar para rascunho" e tira o artigo do ar (fica "Despublicado", como já acontecia pelo editor). Rascunho, agendado ou despublicado mostra "Publicar". Se o artigo não passa nas regras de publicação, os motivos aparecem na caixa de mensagem da lista. As outras ações da linha continuam.
+- Painel do Master, Planos e armazenamento: "Ajustar" agora edita o preço por mês e o espaço dentro do próprio cartão, com "Salvar", "Cancelar", "Restaurar padrão" (preenche os valores de fábrica do plano; grava só no Salvar) e a nota "Vale para novas assinaturas e renovações.". O link "Mais opções (nome, usuários, descrição, ativo)" abre a janela de edição completa, que continua existindo.
+- O Plano Free continua sem preço: o pedido de cobrar no Free é recusado pelo servidor e o motivo aparece no cartão.
+- `GET /master/dados/planos` passa a trazer o padrão de fábrica de cada plano (`padraoCotaGb`, `padraoPrecoCentavos`).
+
 ## [3.16.0] - 2026-12-01
 
 ### Adicionado
@@ -2752,7 +2790,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.16.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.17.0...HEAD
+[3.17.0]: https://github.com/sfbdata/Prime/compare/v3.16.0...v3.17.0
 [3.16.0]: https://github.com/sfbdata/Prime/compare/v3.15.0...v3.16.0
 [3.15.0]: https://github.com/sfbdata/Prime/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/sfbdata/Prime/compare/v3.13.0...v3.14.0
