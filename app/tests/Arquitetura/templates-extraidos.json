@@ -686,8 +686,14 @@
             "tenant/_home_office_tab.html.twig",
             "tenant/ponto_edit.html.twig"
         ],
-        "js": [],
+        "js": [
+            "sedes-busca-lugar.js"
+        ],
         "permitidos": [
+            "ArrowDown",
+            "ArrowUp",
+            "Enter",
+            "Escape",
             "· BlueJus",
             "(hm)"
         ]
