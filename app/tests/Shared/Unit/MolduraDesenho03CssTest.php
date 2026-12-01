@@ -62,6 +62,14 @@ final class MolduraDesenho03CssTest extends TestCase
     }
 
     #[Test]
+    public function abaAtivaEHoverNoAzulDoDesenho(): void
+    {
+        // dc L78-80: ativa `color:#0a6fa0; border-bottom:3px solid #0a6fa0`; hover `color:#0a6fa0`.
+        self::assertStringContainsString('color: #0a6fa0 !important; border-bottom-color: #0a6fa0;', $this->corpo('.navtop-subnav-link:hover'));
+        self::assertStringContainsString('color: #0a6fa0 !important; border-bottom-color: #0a6fa0;', $this->corpo('.navtop-subnav-link.active'));
+    }
+
+    #[Test]
     public function logoDoCabecalhoTem30pxENaoTem32px(): void
     {
         $base = (string) file_get_contents(__DIR__ . '/../../../templates/base.html.twig');
