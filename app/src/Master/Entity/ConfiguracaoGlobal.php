@@ -46,6 +46,8 @@ class ConfiguracaoGlobal implements Auditavel
     private const PREFIXO_INDICACAO = 'indicacao.';
     /** O texto fixo do e-mail de convite "Convidar Amigos", editado pelo Master (decisão do Samuel, 01/12/2026). */
     private const TEXTO_DO_CONVITE = self::PREFIXO_INDICACAO . 'textoDoConvite';
+    /** A fatia (0 a 100) da receita recorrente que o Master repassa ao caixa de recompensas (pedido M10.3, 01/12/2026). */
+    private const REPASSE_PERCENT_DO_CAIXA = self::PREFIXO_INDICACAO . 'repassePercent';
     private const PREFIXO_CONVENIO = 'convenio.';
     /** A chave geral do Convênio OAB (M2.1). O nome é o ponto de partida da spec docs/specs/convenios.md: não renomear. */
     private const CONVENIO_ATIVO = self::PREFIXO_CONVENIO . 'ativo';
@@ -150,6 +152,31 @@ class ConfiguracaoGlobal implements Auditavel
         }
         $this->alteradoPor = $por;
         $this->alteradoEm = $em;
+    }
+
+    /**
+     * Grava o percentual da receita do mês que o Master repassa ao caixa de recompensas. Registra quem e quando, como as
+     * outras chaves do painel: a troca entra na Trilha de Auditoria. A faixa (0 a 100) é conferida por quem chama.
+     */
+    public function definirRepassePercentDoCaixa(int $percentual, ?User $por, \DateTimeImmutable $em): void
+    {
+        $this->valores[self::REPASSE_PERCENT_DO_CAIXA] = (string) $percentual;
+        $this->alteradoPor = $por;
+        $this->alteradoEm = $em;
+    }
+
+    /** Null: o Master ainda não mexeu (vale o padrão). */
+    public function getRepassePercentDoCaixa(): ?int
+    {
+        $valor = $this->valores[self::REPASSE_PERCENT_DO_CAIXA] ?? null;
+
+        return \is_string($valor) && ctype_digit($valor) ? (int) $valor : null;
+    }
+
+    /** O nome da chave do percentual do repasse dentro do JSON `valores`, para a leitura direta do banco. */
+    public static function chaveDoRepassePercentDoCaixa(): string
+    {
+        return self::REPASSE_PERCENT_DO_CAIXA;
     }
 
     /** Null: o Master ainda não trocou o texto (vale o padrão do catálogo). */

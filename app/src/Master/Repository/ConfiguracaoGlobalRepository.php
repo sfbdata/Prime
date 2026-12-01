@@ -96,6 +96,26 @@ class ConfiguracaoGlobalRepository extends ServiceEntityRepository
     }
 
     /**
+     * O percentual da receita do mês repassado ao caixa de recompensas, lido direto do banco a cada chamada. Null:
+     * ninguém gravou ainda, o valor não é um inteiro, ou a leitura falhou (quem chama usa o padrão).
+     */
+    public function repassePercentDoCaixa(): ?int
+    {
+        try {
+            $valor = $this->getEntityManager()->getConnection()->fetchOne(
+                'SELECT valores ->> :chave FROM configuracao_global WHERE id = :id',
+                ['chave' => ConfiguracaoGlobal::chaveDoRepassePercentDoCaixa(), 'id' => ConfiguracaoGlobal::ID_UNICO],
+            );
+        } catch (\Throwable $e) {
+            $this->logger->warning('Configurações globais: falha ao ler o percentual do repasse ao caixa; vale o padrão.', ['exception' => $e]);
+
+            return null;
+        }
+
+        return \is_string($valor) && ctype_digit($valor) ? (int) $valor : null;
+    }
+
+    /**
      * O texto fixo do e-mail de convite "Convidar Amigos" gravado pelo Master, lido direto do banco a cada chamada.
      * Null: ninguém gravou ainda, ou a leitura falhou (quem chama usa o padrão do catálogo).
      */

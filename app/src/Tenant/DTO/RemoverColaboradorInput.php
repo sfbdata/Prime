@@ -14,6 +14,7 @@ final readonly class RemoverColaboradorInput
         public Tenant $tenant,
         public ?User $substituto = null,
         public OrigemRemocao $origem = OrigemRemocao::Painel,
+        public ?string $motivoTexto = null,
     ) {
     }
 }

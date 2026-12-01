@@ -4,11 +4,13 @@ menu:
         dropdown:
             selo_primario: USUÁRIO PRIMÁRIO
             fechar_menu: Fechar menu
+            fechar: Fechar
             meu_perfil: Meu Perfil
             convites: Convites do escritório
             convites_dir: equipe
             indicar: Indicar o BlueJus
             indicar_dir: nova conta
+            configuracoes: Configurações
             trocar_conta: Trocar de conta
             exclusivo_master: EXCLUSIVO DO MASTER
             tema_escuro: Tema escuro
@@ -93,6 +95,100 @@ menu:
             nota: Cada pessoa só vê as contas a que pertence. Os dados de cada conta ficam separados.
             sair_confirmar: Deseja realmente sair de {nome}? Você perderá o acesso a este escritório.
             sair: Sair deste escritório
+        configuracoes:
+            titulo: Configurações
+            fechar: Fechar
+            conta_titulo: CONTA
+            conta_padrao: Conta do escritório
+            minha_conta: Minha conta
+            trocar_conta: Trocar de conta
+            guia_titulo: ACESSO GUIADO
+            guia_texto: Um passo a passo com balões que explica cada ferramenta do sistema. No balão, os botões A- e A+ mudam o tamanho da letra.
+            guia_ver: Ver acesso guiado
+            guia_auto: Abrir sozinho para quem ainda não concluiu
+            topo_titulo: MENU SUPERIOR
+            topo_texto: Marque os atalhos que aparecem na barra do topo e use as setas para mudar a ordem. Vale só para você.
+            subir: Subir
+            descer: Descer
+            subir_item: 'Subir {nome}'
+            descer_item: 'Descer {nome}'
+            restaurar: Restaurar padrão
+            concluir: Concluir
+            atalho:
+                expediente: Expediente
+                demandas: Demandas
+                metas: Minhas Metas
+                push: Push Processual
+                assinatura: Assinatura
+                agenda: Agenda
+                trabalho: Trabalho Externo
+                painel: Painel
+                ponto: Ponto Eletrônico
+                voto: Voto
+                calculo: Cálculo
+                servicedesk: Service Desk
+        guia:
+            rotulo: Acesso guiado
+            passo: 'ACESSO GUIADO, PASSO {n} DE {m}'
+            menor: Diminuir a letra
+            maior: Aumentar a letra
+            fechar: Fechar
+            anterior: Anterior
+            proximo: Próximo
+            concluir: Concluir
+            depois: Ver depois
+            nao: Não quero ver mais
+            p1:
+                titulo: Boas-vindas ao BlueJus
+                texto: Em poucos passos você conhece onde fica cada ferramenta. Use Próximo para avançar. Dá para parar quando quiser e rever depois em Configurações.
+            p2:
+                titulo: Menu do sistema
+                texto: As três linhas abrem o menu completo, com todos os módulos e a área de administração do escritório.
+            p3:
+                titulo: Expediente
+                texto: A lista de pastas do escritório. Aqui você busca, filtra, abre e cria pastas. É o ponto de partida do dia a dia.
+            p4:
+                titulo: Nova pasta
+                texto: Cria uma pasta para o cliente. A pasta recebe um número (NUP) e reúne processos, documentos, prazos e o financeiro básico.
+            p5:
+                titulo: Busca de pastas
+                texto: Digite o número, o cliente ou a parte para localizar uma pasta sem percorrer a lista.
+            p6:
+                titulo: Lixeira
+                texto: Pastas excluídas ficam aqui e podem ser restauradas. Nada some de imediato.
+            p7:
+                titulo: Demandas
+                texto: As tarefas do escritório distribuídas por responsável, com prazo e situação.
+            p8:
+                titulo: Minhas Metas
+                texto: 'O que está sob a sua responsabilidade: metas das pastas, prazos e o que falta responder.'
+            p9:
+                titulo: Push Processual
+                texto: Acompanha os processos nos tribunais e as publicações das OABs monitoradas, e avisa quando há novidade.
+            p10:
+                titulo: Assinatura
+                texto: Envia documentos para assinatura eletrônica e acompanha quem já assinou.
+            p11:
+                titulo: Agenda
+                texto: Audiências, prazos e compromissos do escritório, com lembretes.
+            p12:
+                titulo: Trabalho Externo
+                texto: Diligências e serviços feitos fora do escritório, com profissionais parceiros.
+            p13:
+                titulo: Conta do escritório
+                texto: Mostra em qual escritório você está. Clique para ver a conta ou trocar, se você participa de mais de um.
+            p14:
+                titulo: Indicar o BlueJus
+                texto: Compartilhe o BlueJus com um colega. Quem recebe a indicação cria a própria conta, separada da sua.
+            p15:
+                titulo: Notificações
+                texto: 'O sino reúne os avisos: prazos, pastas recebidas, publicações e mensagens do sistema.'
+            p16:
+                titulo: Seu perfil
+                texto: Clique no seu nome para abrir Meu Perfil, Convites do escritório, Configurações e Sair.
+            p17:
+                titulo: Configurações e ajuda
+                texto: Em Configurações, no menu do seu perfil, você ajusta o menu superior, os nomes das colunas, as cores e pode rever este acesso guiado quando quiser. Bom trabalho.
         js:
             idioma_erro: Não foi possível trocar o idioma.
             aba_erro: Não foi possível carregar agora. Recarregue a página e tente de novo.
@@ -110,5 +206,5 @@ menu:
             confirmar_suspender: Suspender o acesso de {nome}? Os dados e o histórico continuam guardados.
             feito: Feito
             acao_erro: Não foi possível concluir agora.
-            ajuda: 'Atalhos: clique direito numa linha para ações, Esc fecha janelas, ⋮ abre as opções de cada área.'
+            ajuda: 'Atalhos: clique direito numa linha para ações, Esc fecha janelas, as três linhas abrem o menu do sistema.'
             confirmar_sair: Sair do BlueJus?
