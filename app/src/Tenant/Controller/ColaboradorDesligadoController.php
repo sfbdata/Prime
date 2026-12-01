@@ -25,6 +25,7 @@ use App\Tenant\Service\FolhaDoPontoNaFicha;
 use App\Tenant\Service\HierarquiaDePerfis;
 use App\Tenant\Service\RegraDosPrimarios;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
@@ -177,7 +178,7 @@ final class ColaboradorDesligadoController extends AbstractController
     }
 
     /** O form do perfil desabilitado e sem dado: o vínculo foi apagado na saída (D4). Nada é submetido aqui. */
-    private function formDoPerfilVazio(): \Symfony\Component\Form\FormView
+    private function formDoPerfilVazio(): FormView
     {
         return $this->createForm(EditUserTenantRoleType::class, null, [
             'tenant_roles'              => [],
@@ -189,7 +190,7 @@ final class ColaboradorDesligadoController extends AbstractController
     }
 
     /** Os dados pessoais são da conta, não do vínculo: continuam e aparecem desabilitados. Sem perfil, nada é criado. */
-    private function formDosDadosPessoais(User $user, UserProfileRepository $perfis): \Symfony\Component\Form\FormView
+    private function formDosDadosPessoais(User $user, UserProfileRepository $perfis): FormView
     {
         $perfil = $perfis->buscarPorUsuario($user);
         $dados = new DadosPessoaisInput();
