@@ -152,3 +152,4 @@
 .vp-body .vp-barra-1 { background: #0a6fa0; color: #fff; }
 .vp-body .vp-barra-2 { background: #fff; border: 1px solid #1e7b45; color: #1e7b45; }
 .vp-rodape { background: #0b3550; color: #c9d6df; font-size: 12.5px; padding: 18px 20px 86px; text-align: center; }
+.vp-rodape a { color: #fff; text-decoration: underline; }

@@ -57,6 +57,16 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
+    #[TestDox('o menu tem o item Cookies logo depois da Política de Privacidade e a tela logada traz o painel')]
+    public function testItemCookies(): void
+    {
+        $menu = $this->menuDe($this->secundario);
+
+        self::assertCount(1, $menu->filter('.mu-grupo > button.mu-item[data-bj-cookies] i.bi-cookie'));
+        self::assertCount(1, $menu->filter('a[href="/politica-de-privacidade"] + button[data-bj-cookies]'));
+        self::assertCount(1, $this->client->getCrawler()->filter('script[src*="js/cookies.js"]'));
+    }
+
     #[TestDox('secundário: sem Convites, sem seção do Master, com Configurações (Trocar de conta só no modal) e selo SECUNDÁRIO')]
     public function testMenuDoSecundario(): void
     {

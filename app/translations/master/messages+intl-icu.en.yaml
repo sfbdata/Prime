@@ -1478,6 +1478,7 @@ master:
                 seguranca: Security
                 regiao: Region
                 manutencao: Scheduled maintenance
+                googleAds: Google Ads
             campo:
                 nome: System name
                 remetente: Sender email
@@ -1494,9 +1495,13 @@ master:
                 fuso: Time zone
                 manut: Notice for all users
                 manutAte: Show the notice until
+                googleAdsId: Google Ads conversion ID
+                googleAdsRotulo: Google Ads conversion label
             ajuda:
                 remetente: 'The email used as sender (signup, password reset, invitations, and campaigns). Only change it to an address from a Hostinger SMTP account with SPF and DKIM set up on the domain; otherwise emails may be rejected or land in spam.'
                 manut: 'E.g.: the system will be unavailable from 10 PM to 11 PM. Blank, no notice.'
+                googleAdsId: 'E.g.: AW-123456789. Blank, the Google Ads tag is off on every page.'
+                googleAdsRotulo: 'E.g.: AbC-d_EfGh1. Blank, the tag loads without measuring the signup conversion.'
             opcao:
                 cadastro:
                     'on': Open

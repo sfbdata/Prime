@@ -1486,5 +1486,17 @@
             "Arial=arial,helvetica,sans-serif;Times New Roman=times new roman,times,serif;Calibri=calibri,sans-serif;Georgia=georgia,serif",
             "Content-Disposition"
         ]
+    },
+
+    "cookies": {
+        "templates": [
+            "cookies/_painel.html.twig"
+        ],
+        "js": [
+            "cookies.js"
+        ],
+        "permitidos": [
+            "Escape"
+        ]
     }
 }

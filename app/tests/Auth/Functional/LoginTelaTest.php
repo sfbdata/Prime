@@ -353,7 +353,7 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         $client = static::createClient();
         $crawler = $client->request('GET', '/login');
 
-        $links = $crawler->filter('footer.lg-rodape > #lgLinks > a');
+        $links = $crawler->filter('footer.lg-rodape > #lgLinks > a:not([data-bj-cookies])');
         self::assertCount(2, $links);
         self::assertSame('Termos', trim($links->eq(0)->text()));
         self::assertSame('https://www.bluejus.com.br/termos/termos-de-uso.pdf', $links->eq(0)->attr('href'));
@@ -362,7 +362,7 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertSame('noopener', $links->eq(0)->attr('rel'));
         self::assertSame('Privacidade', trim($links->eq(1)->text()));
         self::assertSame('https://www.bluejus.com.br/politica-de-privacidade', $links->eq(1)->attr('href'));
-        self::assertCount(1, $crawler->filter('footer.lg-rodape > #lgLinks > span'), 'Um "·" entre Termos e Privacidade.');
+        self::assertCount(1, $crawler->filter('footer.lg-rodape > #lgLinks > span:not(.bjck-sep)'), 'Um "·" entre Termos e Privacidade.');
     }
 
     #[TestDox('Link oculto pelo Master some para o anônimo; redes com endereço aparecem como ícone')]
@@ -381,7 +381,7 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('#lgLinks > a[data-chave="linkedin"][href="https://www.linkedin.com/company/bluejus"] > i.bi-linkedin'));
         self::assertCount(1, $crawler->filter('#lgLinks > a[data-chave="instagram"] > i.bi-instagram'));
         // Separador do desenho: "·" entre Privacidade e LinkedIn, nenhum entre dois ícones.
-        self::assertCount(1, $crawler->filter('#lgLinks > span'));
+        self::assertCount(1, $crawler->filter('#lgLinks > span:not(.bjck-sep)'), 'o separador do link Cookies vem depois (M6.2)');
         // O painel e o cadastro continuam apontando para os Termos, mesmo com o link oculto no rodapé.
         self::assertCount(1, $crawler->filter('#lgSeg .lg-seg__links > a[href="https://www.bluejus.com.br/termos/termos-de-uso.pdf"]'));
     }
@@ -448,7 +448,8 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('link[href*="/css/auth/entrada.css"]'));
         // O catálogo do idioma é dado (application/json), o navegador não executa (spec idioma-do-sistema §21.1).
         self::assertCount(0, $crawler->filter('script:not([src]):not([type="application/json"])'));
-        self::assertCount(1, $crawler->filter('script[type="application/json"][data-bj-t]'));
+        // O painel de cookies (M6.2) traz o catálogo próprio.
+        self::assertCount(2, $crawler->filter('script[type="application/json"][data-bj-t]'));
     }
 
     #[TestDox('A mensagem que chega de outra tela (flash) continua visível no login')]
