@@ -134,6 +134,12 @@ pasta_scripts:
             menu_classificar_tipo: Sort by type
             menu_ocultar_painel: Hide details panel
             menu_mostrar_painel: Show details panel
+            menu_ocultar_previa: Hide preview panel
+            menu_mostrar_previa: Show preview panel
+            previa_titulo: Preview panel
+            previa_varios: '{n} items selected. Select a single file to preview it.'
+            previa_pasta: Folder. Open the folder and select a file to preview it.
+            previa_sem_selecao: Select a file to see its content here, without opening it.
             menu_baixar_zip_n: 'Download as .zip ({n})'
             menu_copiar_links_n: 'Copy links ({n})'
             menu_copiar_links: Copy links

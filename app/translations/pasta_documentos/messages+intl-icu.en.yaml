@@ -139,6 +139,14 @@ pasta_documentos:
         lista: Files and folders
         painel: Selected item details
         painel_vazio: Select a folder or file to see its details.
+        previa:
+            titulo: Preview panel
+            alternar_dica: Shows the content of the selected file next to the list (Alt+P)
+            tela_cheia: Open full screen
+            tela_cheia_dica: Open full screen (Space)
+            fechar: Close the preview panel
+            fechar_dica: Close the preview panel (Alt+P)
+            sem_selecao: Select a file to see its content here, without opening it.
         acoes: Actions
         desfazer: Undo
         visor:

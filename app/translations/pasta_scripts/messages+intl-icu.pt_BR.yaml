@@ -134,6 +134,12 @@ pasta_scripts:
             menu_classificar_tipo: Classificar por tipo
             menu_ocultar_painel: Ocultar painel de detalhes
             menu_mostrar_painel: Mostrar painel de detalhes
+            menu_ocultar_previa: Ocultar painel de visualização
+            menu_mostrar_previa: Mostrar painel de visualização
+            previa_titulo: Painel de visualização
+            previa_varios: '{n} itens selecionados. Selecione um único arquivo para visualizar.'
+            previa_pasta: Pasta de arquivos. Abra a pasta e selecione um arquivo para visualizar.
+            previa_sem_selecao: Selecione um arquivo para visualizar o conteúdo aqui, sem abrir.
             menu_baixar_zip_n: 'Baixar como .zip ({n})'
             menu_copiar_links_n: 'Copiar links ({n})'
             menu_copiar_links: Copiar links

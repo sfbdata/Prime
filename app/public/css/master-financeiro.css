@@ -4,7 +4,7 @@
     --fin-fundo: #fff; --fin-borda: #dfe7ed; --fin-sombra: 0 2px 10px rgba(18, 36, 47, .04); --fin-div: #e3eaef; --fin-linha: #eef2f5;
     --fin-cab-tab: #f7f9fb; --fin-cab-borda: #d6e0e7; --fin-azul: #0a6fa0; --fin-verde: #1e7b45; --fin-vermelho: #a3232b; --fin-ambar: #b9770e;
     --fin-tx: #12242f; --fin-tx2: #34505f; --fin-rotulo: #4a6373; --fin-sub: #5b7383; --fin-campo: #7b93a2; --fin-botao-borda: #c9d6df;
-    --fin-aviso-fundo: #fdecee;
+    --fin-aviso-fundo: #fdecee; --fin-desligado: #62798a; --fin-trilho-off: #9fb0bb;
     display: flex; flex-direction: column; gap: 18px; font-family: Arial, Helvetica, sans-serif; color: var(--fin-tx);
 }
 [data-bs-theme="dark"] .fin {
@@ -12,6 +12,7 @@
     --fin-cab-tab: var(--bs-tertiary-bg); --fin-cab-borda: var(--bs-border-color); --fin-azul: #4da3ea; --fin-verde: #4cc08a; --fin-vermelho: #f0a2a8; --fin-ambar: #e0a84a;
     --fin-tx: var(--bs-body-color); --fin-tx2: var(--bs-body-color); --fin-rotulo: var(--bs-secondary-color); --fin-sub: var(--bs-secondary-color);
     --fin-campo: var(--bs-border-color); --fin-botao-borda: var(--bs-border-color); --fin-aviso-fundo: rgba(208, 82, 91, .18);
+    --fin-desligado: var(--bs-secondary-color); --fin-trilho-off: #5b6b76;
 }
 .fin [hidden] { display: none !important; }
 
@@ -62,6 +63,24 @@
 .fin-legenda { padding: 10px 18px; font-size: 12.5px; color: var(--fin-sub); line-height: 1.5; }
 .fin-legenda-cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
 .fin-legenda-custo { margin-left: 12px; }
+
+/* Tela Contribuição (finCtb): uma linha-interruptor por bloco, com o sw() do desenho */
+.fin-ctb-aviso { margin: 10px 18px 0; }
+.fin-ctb-resumo { font-size: 12.5px; color: var(--fin-tx2); }
+.fin-chave { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; border: none; border-bottom: 1px solid var(--fin-linha); background: var(--fin-fundo);
+    padding: 8px 18px; font: inherit; color: var(--fin-tx); cursor: pointer; text-align: left; }
+.fin-chave:last-child { border-bottom: none; }
+.fin-chave:disabled { cursor: default; opacity: .7; }
+.fin-chave-ic { font-size: 17px; color: var(--fin-sub); width: 20px; text-align: center; }
+.fin-chave-texto { flex: 1; }
+.fin-chave-texto b { font-size: 14.5px; }
+.fin-chave-texto span { font-size: 12.5px; color: var(--fin-sub); }
+.fin-chave-estado { font-size: 12px; font-weight: bold; color: var(--fin-desligado); }
+.fin-chave[aria-checked="true"] .fin-chave-estado { color: var(--fin-verde); }
+.fin-trilho { width: 34px; height: 18px; flex: none; border-radius: 9px; position: relative; background: var(--fin-trilho-off); }
+.fin-chave[aria-checked="true"] .fin-trilho { background: var(--fin-azul); }
+.fin-bola { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.fin-chave[aria-checked="true"] .fin-bola { left: 18px; }
 
 /* Pagamentos e atalhos (finAtalhos) */
 .fin-atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }

@@ -63,7 +63,6 @@ final class BotoesDoMasterLilasCssTest extends TestCase
         yield 'Contribua, salvar pagamento' => ['public/css/contribua.css', '.ct-botao-azul[data-master-salvar] { background: var(--bj-master)'];
         yield 'Contribua, liberar pedido' => ['public/css/contribua.css', '.ct-pedido-liberar { background: var(--bj-master)'];
         yield 'Contribua, recusar e atender' => ['public/css/contribua.css', '.ct-pedido-recusar, .ct-sug-atender { background: var(--bj-master-claro)'];
-        yield 'Contribua, interruptor Indique' => ['public/css/contribua.css', '.ct-indique-chave[aria-checked="true"] .ct-indique-trilho { background: var(--bj-master)'];
         yield 'Contribua, abrir configuração' => ['public/css/contribua-checkout.css', '.co-abrir-master { background: var(--bj-master-claro)'];
         yield 'Integração bancária, salvar' => ['public/css/contribua-cora.css', '.cc-btn.cc-btn-azul { background: var(--bj-master)'];
         yield 'Integração bancária, contorno' => ['public/css/contribua-cora.css', '.cc-btn { background: var(--bj-master-claro)'];

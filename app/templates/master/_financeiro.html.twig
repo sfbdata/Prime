@@ -6,6 +6,8 @@
      gravadas, "Restaurar premissas" volta aos valores iniciais.
    - Custos e infraestrutura: o parcial que já existia (_custos.html.twig), sem mudança.
    - Campanhas: o painel do modo campanha, que estava no fim de "Comercial e e-mails".
+   - Tela Contribuição (M1): liga e desliga cada bloco da página Contribua (chaves `ctb-*` e `indique` do catálogo de
+     recursos, pela rota `master_recurso_alternar`, como a aba Telas e recursos).
    - Pagamentos e atalhos: os cartões do desenho e, abaixo, as configurações que vieram da página Contribua (pagamento
      por cartão, pedidos de espaço e integração bancária), que estavam no fim de "Planos e armazenamento".
    A sub-aba aberta vai no endereço (&fin=<aba>), para os links de outras telas abrirem direto nela.
@@ -13,7 +15,7 @@
 <link rel="stylesheet" href="{{ asset('css/master-financeiro.css') }}">
 {% set abas = [['visao', 'bi-graph-up-arrow'], ['custos', 'bi-hdd-network']] %}
 {% if contribua and contribua.campanha %}{% set abas = abas|merge([['camp', 'bi-megaphone']]) %}{% endif %}
-{% set abas = abas|merge([['pag', 'bi-credit-card']]) %}
+{% set abas = abas|merge([['ctb', 'bi-toggles'], ['pag', 'bi-credit-card']]) %}
 <div class="fin" data-fin data-url-dados="{{ path('master_dados_custos') }}">
     <div class="fin-abas" role="tablist">
         {% for a in abas %}
@@ -51,6 +53,36 @@
     {% if contribua and contribua.campanha %}
         <div class="fin-painel" data-fin-painel="camp" hidden>{% include 'contribua/campanha/_painel.html.twig' with {painel: contribua.campanha} only %}</div>
     {% endif %}
+
+    <div class="fin-painel" data-fin-painel="ctb" hidden>
+        {# Ordem, rótulos, descrições e ícones do desenho (`finVals`, aba ctb). O "Indique e ganhe" é a chave `indique`. #}
+        {% set blocos = [
+            ['ctb-black', 'bi-lightning-charge'], ['ctb-convenio', 'bi-award'], ['ctb-faq', 'bi-question-circle'],
+            ['ctb-quem', 'bi-building'], ['ctb-espaco', 'bi-hdd-stack'], ['indique', 'bi-share'],
+            ['ctb-sug', 'bi-lightbulb'], ['ctb-apoie', 'bi-heart'], ['ctb-suporte', 'bi-headset']
+        ] %}
+        {% set ligados = 0 %}
+        {% for b in blocos %}{% if recurso_ativo(b[0]) %}{% set ligados = ligados + 1 %}{% endif %}{% endfor %}
+        <section class="fin-caixa" data-fin-ctb data-url="{{ path('master_recurso_alternar', {chave: 'CHAVE'}) }}" data-token="{{ csrf_token('master_recursos') }}">
+            <header class="fin-cabeca">
+                <i class="bi bi-toggles fin-cabeca-ic" aria-hidden="true"></i>
+                <div class="fin-cabeca-texto"><b>{{ 'master.financeiro.ctb.titulo'|trans }}</b><div>{{ 'master.financeiro.ctb.sub'|trans }}</div></div>
+                <b class="fin-ctb-resumo" data-fin-ctb-resumo>{{ 'master.financeiro.ctb.resumo'|trans({n: ligados, total: blocos|length}) }}</b>
+                <a class="fin-botao" href="{{ path('contribua_index') }}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>{{ 'master.financeiro.ctb.abrir'|trans }}</a>
+            </header>
+            <div class="fin-aviso fin-ctb-aviso" data-fin-ctb-aviso role="status" hidden></div>
+            {% for b in blocos %}
+                {% set on = recurso_ativo(b[0]) %}
+                {% set k = 'master.financeiro.ctb.bloco.' ~ (b[0]|replace({'ctb-': ''})) %}
+                <button type="button" class="fin-chave" role="switch" aria-checked="{{ on ? 'true' : 'false' }}" data-fin-ctb-chave="{{ b[0] }}">
+                    <i class="bi {{ b[1] }} fin-chave-ic" aria-hidden="true"></i>
+                    <span class="fin-chave-texto"><b>{{ (k ~ '.rotulo')|trans }}</b><br><span>{{ (k ~ '.desc')|trans }}</span></span>
+                    <span class="fin-chave-estado" data-fin-ctb-estado>{{ (on ? 'master.financeiro.ctb.ativado' : 'master.financeiro.ctb.desativado')|trans }}</span>
+                    <span class="fin-trilho"><span class="fin-bola"></span></span>
+                </button>
+            {% endfor %}
+        </section>
+    </div>
 
     <div class="fin-painel" data-fin-painel="pag" hidden>
         <div class="fin-atalhos">

@@ -214,38 +214,6 @@
         abrirPeloEndereco();
     }
 
-    /* Indique e ganhe: chave "Só Master" (POST na rota do catálogo de recursos, com o token master_recursos) */
-    const chaveIndique = $('[data-indique-chave]');
-    if (chaveIndique) {
-        chaveIndique.addEventListener('click', () => {
-            const ligar = chaveIndique.getAttribute('aria-checked') !== 'true';
-            const corpo = ligar ? { ativo: true } : { ativo: false, motivo: 'Desativado pelo Master' };
-            chaveIndique.disabled = true;
-            fetch(chaveIndique.dataset.url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': chaveIndique.dataset.token },
-                body: JSON.stringify(corpo),
-                credentials: 'same-origin',
-            }).then((r) => r.json().then((d) => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
-                .then(({ ok, d }) => {
-                    chaveIndique.disabled = false;
-                    if (!ok) {
-                        avisar(d.erro || 'Não foi possível concluir. Tente de novo.');
-
-                        return;
-                    }
-                    const ativo = d.ativo === true;
-                    const painel = $('#indique');
-                    const faixa = $('[data-indique-master]');
-                    chaveIndique.setAttribute('aria-checked', ativo ? 'true' : 'false');
-                    $('[data-indique-rotulo]').textContent = ativo ? 'Ativado' : 'Desativado';
-                    $('[data-indique-texto]').textContent = ativo ? faixa.dataset.textoLigado : faixa.dataset.textoDesligado;
-                    painel.classList.toggle('ct-indique--off', !ativo);
-                    avisar(ativo ? 'Indique e ganhe ativado para os usuários.' : 'Indique e ganhe desativado para os usuários.');
-                });
-        });
-    }
-
     /* Sugestões: filtro Em aberto / Atendidas / Todas */
     let filtro = 'aberto';
     function filtrar() {

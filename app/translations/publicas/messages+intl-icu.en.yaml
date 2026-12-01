@@ -73,3 +73,73 @@ publicas:
             conta_varias: '{n} became accounts'
             falhou: Could not complete right now. Reload the page and try again.
             abrir_falhou: Could not open the window right now. Reload the page and try again.
+    # "Invite Friends" screen (design 19 VS 30.11.26, templates/indicacao/convidar_amigos.html.twig).
+    convidar_amigos:
+        titulo: Invite Friends
+        subtitulo: Recommend BlueJus to colleagues. Each friend opens their own account, separate from yours.
+        avisos_rotulo: What the invited friend can see
+        aviso_conteudo:
+            negrito: Your friend does not access your content.
+            texto: They do not see your folders, clients, documents, deadlines or finances.
+        aviso_conta:
+            negrito: Their own separate account.
+            texto: The invitation creates a new account for them. Each account's data is kept separate.
+        aviso_equipe:
+            negrito: Not a user of your office.
+            texto: To give your team access, use
+            colaboradores: Team members
+        kpi:
+            enviados: SENT
+            aceitos: ACCEPTED
+            aguardando: PENDING
+            expirados: EXPIRED OR CANCELLED
+        novo:
+            titulo: New invitation
+            email: Friend's e-mail *
+            nome: Name (optional)
+            nome_placeholder: How they will be called in the invitation
+            convidar: Invite
+            copiar_link: Copy invitation link
+        link_copiado: 'Link copied: {link}'
+        enviado: 'Invitation sent to {email}. Valid for 7 days.'
+        confirmar:
+            selecionados: 'Clear {n} selected invitation(s) from the list? Those still open will be cancelled.'
+            concluidos: 'Clear {n} completed invitation(s) (accepted, expired and cancelled)? Open invitations stay on the list.'
+            um: 'Clear the invitation for {email} from the list?'
+            um_aberto: It is still open and will be cancelled.
+            nao: Cancel
+            sim: Clear
+        lista:
+            titulo: Invitations sent
+            filtro: Filter by status
+            todas: All statuses
+            col_email: E-MAIL
+            col_nome: NAME
+            col_nome_curta: Name
+            col_situacao: STATUS
+            col_enviado: SENT ON
+            col_enviado_curta: Sent on
+            nao_informado: Not provided
+            vazio: No invitations sent yet. Invite your first friend above.
+            vazio_filtro: No invitations with this status.
+            limpar_selecionados: Clear selected
+            limpar_concluidos: Clear completed
+            selecionar_todos: Select all
+            selecionar: 'Select {email}'
+            col_expira: EXPIRES ON
+            col_expira_curta: Expires on
+            col_reenvios: RESENDS
+            col_reenvios_curta: Resends
+            col_acoes: ACTIONS
+            concluido: Completed
+            limite_reenvios: Limit of 3 resends reached
+            reenviar: Resend
+            cancelar: Cancel
+            limpar_um: 'Clear the invitation for {email}'
+            limpar_da_lista: Clear from list
+            nota: Clearing removes the invitation from this list. It does not undo the account of whoever already accepted. Open invitations are cancelled when cleared.
+        situacao:
+            enviado: Sent
+            aceito: Accepted
+            expirado: Expired
+            cancelado: Cancelled
