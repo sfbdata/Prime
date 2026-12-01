@@ -90,4 +90,39 @@ Pela regra de 09/11 (redesign parcial não publica pela metade), as etapas ficam
 
 ## 5. Fora
 - Título "Colaboradores" na barra da moldura (`base.html.twig`): depois do trabalho da sessão 16.
-- Conceder acesso pela tela (D5).
+- Conceder acesso a cliente ou processo pela tela (D5 cobre só pasta).
+
+## 6. Decisões do Samuel (01/12/2026)
+
+- **D1** salvar por aba: aprovado (cada aba com o rodapé `.rod`; "Remover do escritório" só no Perfil).
+- **D2** coluna `motivo_texto` em `saida_da_equipe`: aprovado; a migration espera a vez (número pelo Coordenador).
+- **D3** "Reativar colaborador" = convite novo, com o aceite da pessoa: aprovado.
+- **D4** substituído: **como o desenho.** O "Ver" do desligado mostra **todas** as abas do desenho, desabilitadas,
+  com o aviso. Mostra o que o sistema ainda tem; o que a saída apagou (código, cargo, lotação, admissão,
+  controladoria, acessos, home office, jornada) aparece vazio. A remoção não muda.
+- **D5** substituído: **"Conceder acesso" entra**, só para pasta (abaixo).
+
+## 7. Conceder acesso a uma pasta pela aba Acessos (D5, risco MÉDIO)
+
+Desenho: campo "Conceder acesso a um item" + botão "Conceder" abaixo da tabela. O sistema concede acesso item a
+item hoje só ao aprovar um pedido (`AccessRequestController::approve`). A tela passa a conceder **pasta**, com as
+mesmas regras da aprovação:
+
+- **Quem:** quem abre a edição (`admin.users.manage` no escritório da URL, ou Master) **e** pode aprovar pedidos de
+  acesso (`admin.access_requests.approve`), a mesma permissão da aprovação. Sem ela, o bloco não aparece e o POST
+  dá 403.
+- **Para quem:** a pessoa com vínculo ativo no escritório da URL (senão 404).
+- **Qual pasta:** busca por número, cliente ou ação (`PastaRepository::buscarParaVinculo`, a mesma das telas de
+  vínculo): só do escritório, sem pasta excluída, e só as que quem concede enxerga (cadeado de quem busca, para a
+  busca não revelar pasta fechada). No POST a pasta é conferida de novo: de outro escritório ou excluída dá 404.
+- **O quê:** Ver, Editar, Excluir (Ver marcado de início; pelo menos um, como na aprovação). O desenho não mostra as
+  permissões; elas entram porque o acesso item a item não existe sem elas (extra necessário).
+- **Gravação:** acha ou cria o `ResourceAccess` da pessoa para a pasta (mesmo par usuário + item da aprovação),
+  grava as permissões e `grantedBy`; a auditoria é a do próprio `ResourceAccess` (`Auditavel`), a mesma da aprovação.
+  Pedido pendente da pessoa para a mesma pasta continua pendente (quem decide é a tela de pedidos).
+- **Camadas:** `ConcederAcessoAPastaUseCase` (Tenant/UseCase), controller novo em `Tenant/Controller`
+  (`GET .../acessos/pastas?q=` em JSON e `POST .../acessos/conceder`, CSRF por pessoa), volta para `?tab=acessos`
+  com aviso.
+- **Testes:** unit do UseCase; functional: concede e aparece na tabela; sem `admin.access_requests.approve` dá 403;
+  pasta de outro escritório dá 404; pessoa de outro escritório dá 404; nenhuma permissão marcada recusa; busca não
+  devolve pasta de outro escritório.
