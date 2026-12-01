@@ -144,4 +144,4 @@ localização." (L840). Não exigindo, ignora o que vier (não grava selfie nem 
 - [x] M14.1 código de barras + conferência da moldura (e224a4114; sublinhado da razão social retirado, c2dd6f3b2)
 - [x] M16.1 backend (migration, regra, cofre, caso de uso, selo, folha) (e95adfc53)
 - [x] M16.1 janela "Assinar folha" e selo da tela (4e71a41be)
-- [ ] M16.1 aba Jornada
+- [x] M16.1 aba Jornada (026e000df; pessoa sem jornada própria segue o escritório e recebe aviso)
