@@ -39,7 +39,7 @@ button.exp-lix-link { background: none; border: 0; padding: 0; cursor: pointer; 
 .exp-lix-acoes .exp-btn { height: 34px; padding: 0 12px; gap: 7px; font-size: 13.5px; }
 /* Restaurar tudo: contorno azul, 34px (dc L.448); hover azul cheio. */
 .exp-lix-restaurar { background: transparent; color: var(--lix-rest-tx); border: 1px solid var(--lix-rest-borda); }
-.exp-lix-restaurar:hover, .exp-lix-restaurar:focus-visible { background: #3b8fc2; border-color: #3b8fc2; color: #fff; }
+.exp-lix-restaurar:hover, .exp-lix-restaurar:focus-visible { background: var(--ex-hover-forte, #3b8fc2); border-color: var(--ex-hover-forte, #3b8fc2); color: #fff; }
 /* Excluir de vez tudo: vermelho cheio com texto branco (contraste 6,5:1 sobre #b3261e). */
 .exp-lix-excluir-de-vez { background: #b3261e; color: #fff; border: 0; }
 .exp-lix-excluir-de-vez:hover, .exp-lix-excluir-de-vez:focus-visible { background: #8f1d17; color: #fff; }
@@ -64,4 +64,4 @@ button.exp-lix-link { background: none; border: 0; padding: 0; cursor: pointer; 
 .exp-lix-aviso[hidden] { display: none; }
 .exp-lix-aviso--erro { color: var(--lix-erro); }
 .exp-lix-fechar { height: 36px; margin-left: auto; border: 0; border-radius: 4px; background: var(--lix-btn-bg); color: var(--lix-btn-tx); font: inherit; font-size: 14px; font-weight: 700; padding: 0 18px; cursor: pointer; }
-.exp-lix-fechar:hover, .exp-lix-fechar:focus-visible { background: #3b8fc2; color: #fff; }
+.exp-lix-fechar:hover, .exp-lix-fechar:focus-visible { background: var(--ex-hover-forte, #3b8fc2); color: #fff; }

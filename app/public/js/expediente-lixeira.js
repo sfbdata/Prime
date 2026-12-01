@@ -126,6 +126,8 @@
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' || janela.hidden || confirmacaoAberta() || modalDaPastaAberto(e)) return;
         e.preventDefault();
+        // Exclusão em andamento: o Esc não finge cancelar o que já foi ao servidor.
+        if (ocupado) return;
         // Com a faixa de confirmação aberta, o Esc só a fecha (como o Cancelar).
         const aberta = el.lista.querySelector('li[data-lix-pasta] .exp-lix-conf');
         if (aberta) cancelarExclusao(aberta.closest('li[data-lix-pasta]')); else fechar();
@@ -225,7 +227,7 @@
         }
         li.appendChild(h('div', { class: 'exp-lix-acoes' }, [
             h('button', { type: 'button', class: 'exp-btn exp-lix-restaurar', 'data-lix-acao': 'restaurar', 'data-tip': BJ_T.t('expediente.js.lixeira.restaurar_tudo_titulo'), disabled: ocupado }, [icone('bi-arrow-counterclockwise'), h('span', { text: BJ_T.t('expediente.js.lixeira.restaurar_tudo') })]),
-            g.urlExcluirDeVez ? h('button', { type: 'button', class: 'exp-btn exp-lix-excluir-de-vez', 'data-lix-acao': 'excluir', 'data-tip': BJ_T.t('expediente.js.lixeira.excluir_de_vez_titulo'), disabled: ocupado }, [icone('bi-x-octagon'), h('span', { text: BJ_T.t('expediente.js.lixeira.excluir_de_vez_tudo') })]) : null,
+            g.urlExcluirDeVez ? h('button', { type: 'button', class: 'exp-btn exp-lix-excluir-de-vez', 'data-lix-acao': 'excluir', 'data-tip': BJ_T.t('expediente.js.lixeira.excluir_de_vez_titulo'), disabled: ocupado }, [icone('bi-trash3'), h('span', { text: BJ_T.t('expediente.js.lixeira.excluir_de_vez_tudo') })]) : null,
         ]));
     }
     // Sem o modal (script ou Bootstrap ausentes), o link leva à lixeira na própria pasta, como antes.
@@ -368,6 +370,10 @@
     }
     // "Excluir de vez tudo" só abre a faixa de confirmação da linha; nada vai ao servidor até o botão da faixa.
     function pedirExclusao(li) {
+        // Uma faixa por vez: abrir esta fecha a de outra pasta.
+        el.lista.querySelectorAll('li[data-lix-pasta]').forEach(function (outra) {
+            if (outra !== li && outra._confirmando) { outra._confirmando = false; montarGrupo(outra); }
+        });
         li._confirmando = true;
         montarGrupo(li);
         const cancelar = li.querySelector('[data-lix-acao="excluir-cancelar"]');
@@ -406,7 +412,14 @@
             avisar(err.message || textoDeErro, true);
         }).then(function () {
             return itensDaPasta(li._grupo).then(function (itens) { atualizarGrupo(li, itens); }, function () { /* fica como estava */ });
-        }).then(function () { travar(false); });
+        }).then(function () {
+            travar(false);
+            // O botão que tinha o foco pode ter saído com o grupo: o foco volta ao Fechar da janela.
+            if (!janela.contains(document.activeElement)) {
+                const botoes = janela.querySelectorAll('.js-lix-fechar');
+                if (botoes.length) botoes[botoes.length - 1].focus();
+            }
+        });
     }
     function atualizarGrupo(li, itens) {
         if (!itens.length && !(li._grupo.pastaExcluida && li._grupo.urlRestaurarPasta)) {

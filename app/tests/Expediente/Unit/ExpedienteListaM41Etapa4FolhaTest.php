@@ -101,7 +101,13 @@ final class ExpedienteListaM41Etapa4FolhaTest extends TestCase
         self::assertStringContainsString("BJ_T.t('expediente.js.lixeira.confirmar_excluir_de_vez', { n: inteiro(g.documentos + g.subpastas) })", $js);
         // O botão "Excluir de vez tudo" só abre a faixa; a janela de confirmação do navegador não é mais usada nesta ação.
         self::assertStringContainsString('else pedirExclusao(li);', $js);
-        self::assertDoesNotMatchRegularExpression('/function excluirDeVezTudo[^}]*confirmar\(/s', $js);
+        self::assertSame(1, preg_match('/function excluirDeVezTudo\(li\) \{\n(.*?)\n    \}\n/s', $js, $corpo), 'corpo de excluirDeVezTudo');
+        self::assertStringNotContainsString('confirmar(', $corpo[1]);
+        self::assertStringContainsString("[icone('bi-trash3'), h('span', { text: BJ_T.t('expediente.js.lixeira.excluir_de_vez_tudo') })]", $js);
+        // Revisão de 01/12: o Esc não "cancela" exclusão em andamento; uma faixa por vez; foco volta ao Fechar.
+        self::assertStringContainsString("e.preventDefault();\n        // Exclusão em andamento: o Esc não finge cancelar o que já foi ao servidor.\n        if (ocupado) return;", $js);
+        self::assertStringContainsString('if (outra !== li && outra._confirmando) { outra._confirmando = false; montarGrupo(outra); }', $js);
+        self::assertStringContainsString("if (!janela.contains(document.activeElement)) {", $js);
         // A chamada ao servidor é a de antes: as rodadas na rota de excluir de vez do grupo, com o token de lote.
         self::assertStringContainsString('emRodadas(g, g.urlExcluirDeVez, function (t, j) { return { n: t.n + contar(j.excluidos), pulados: t.pulados + contar(j.pulados) }; }, itens)', $js);
 
