@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\Repository\PastaRepository;
 use App\Repository\ResourceAccessRepository;
 use App\Tenant\DTO\ConcederAcessoAPastaInput;
+use App\Tenant\Exception\ConcessaoDeAcessoRecusada;
 use App\Tenant\UseCase\ConcederAcessoAPastaUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ConcederAcessoAPastaUseCase::class)]
 #[CoversClass(ConcederAcessoAPastaInput::class)]
+#[CoversClass(ConcessaoDeAcessoRecusada::class)]
 final class ConcederAcessoAPastaUseCaseTest extends TestCase
 {
     private PastaRepository&MockObject $pastas;
@@ -80,8 +82,12 @@ final class ConcederAcessoAPastaUseCaseTest extends TestCase
         $this->pastas->expects(self::never())->method('buscarParaVinculoEmCampos');
         $this->acessos->expects(self::never())->method('save');
 
-        $this->expectException(\InvalidArgumentException::class);
-        $this->useCase()->executar($this->input(42, false, false, false));
+        try {
+            $this->useCase()->executar($this->input(42, false, false, false));
+            self::fail('Devia recusar.');
+        } catch (ConcessaoDeAcessoRecusada $recusa) {
+            self::assertFalse($recusa->pastaForaDoAlcance);
+        }
     }
 
     #[TestDox('Pasta fora do alcance (outro escritório, excluída ou fora do cadeado de quem concede): recusa sem gravar')]
@@ -90,8 +96,12 @@ final class ConcederAcessoAPastaUseCaseTest extends TestCase
         $this->pastas->method('buscarParaVinculoEmCampos')->with('', $this->tenant, $this->admin, 1, [77])->willReturn([]);
         $this->acessos->expects(self::never())->method('save');
 
-        $this->expectException(\OutOfBoundsException::class);
-        $this->useCase()->executar($this->input(77, true, false, false));
+        try {
+            $this->useCase()->executar($this->input(77, true, false, false));
+            self::fail('Devia recusar.');
+        } catch (ConcessaoDeAcessoRecusada $recusa) {
+            self::assertTrue($recusa->pastaForaDoAlcance);
+        }
     }
 
     private function pastaNoAlcance(int $id): void

@@ -180,6 +180,52 @@ final class AcessoDoColaboradorControllerTest extends JusPrimeWebTestCase
         self::assertNull($this->acesso($this->pessoa, (int) $pasta->getId()));
     }
 
+    #[TestDox('Quem é de fora do escritório: 403 com a pessoa existente ou com id inexistente (não enumera ids)')]
+    public function testDeForaDa403AntesDoAlvo(): void
+    {
+        $estranho = $this->criarPessoa('Admin de fora');
+        $dele = $this->escritorio('Escritório do estranho');
+        $this->vinculo($estranho, $dele, ['admin.users.manage', 'admin.access_requests.approve']);
+        $this->logarComTenant($this->client, $estranho, $dele);
+
+        foreach ([(string) $this->pessoa->getId(), '999999999'] as $alvo) {
+            $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/user/' . $alvo . '/acessos/pastas?q=a');
+            self::assertResponseStatusCodeSame(403, 'busca, alvo ' . $alvo);
+            $this->client->request('POST', '/tenant/' . $this->tenant->getId() . '/user/' . $alvo . '/acessos/conceder', ['_token' => 'TOKEN_conceder_acesso_' . $alvo]);
+            self::assertResponseStatusCodeSame(403, 'conceder, alvo ' . $alvo);
+        }
+    }
+
+    #[TestDox('Acesso que já existe à mesma pasta: atualiza o mesmo registro, sem duplicar')]
+    public function testAtualizaSemDuplicar(): void
+    {
+        $pasta = $this->pasta($this->tenant, 'Pasta Repetida');
+        $this->logarComTenant($this->client, $this->admin, $this->tenant);
+
+        $this->postar($this->pessoa, $pasta->getId(), ['canView' => '1']);
+        $this->postar($this->pessoa, $pasta->getId(), ['canView' => '1', 'canDelete' => '1']);
+
+        $this->em()->clear();
+        $registros = $this->em()->getRepository(ResourceAccess::class)->findBy(['user' => $this->pessoa->getId(), 'resourceType' => ResourceAccess::RESOURCE_PASTA, 'resourceId' => $pasta->getId()]);
+        self::assertCount(1, $registros);
+        self::assertSame([true, false, true], [$registros[0]->isCanView(), $registros[0]->isCanEdit(), $registros[0]->isCanDelete()]);
+    }
+
+    #[TestDox('Pasta excluída: a busca não a oferece e o POST dá 404 sem gravar')]
+    public function testPastaExcluida(): void
+    {
+        $pasta = $this->pasta($this->tenant, 'Cliente Excluido');
+        $pasta->marcarExcluida($this->admin, new \DateTimeImmutable());
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $this->admin, $this->tenant);
+
+        $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/user/' . $this->pessoa->getId() . '/acessos/pastas?q=Excluido');
+        self::assertSame([], json_decode((string) $this->client->getResponse()->getContent(), true)['results']);
+        $this->postar($this->pessoa, $pasta->getId(), ['canView' => '1']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertNull($this->acesso($this->pessoa, (int) $pasta->getId()));
+    }
+
     /** @param array<string, string> $permissoes */
     private function postar(User $alvo, ?int $pastaId, array $permissoes): void
     {

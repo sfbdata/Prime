@@ -8,6 +8,7 @@ use App\Entity\Permission\ResourceAccess;
 use App\Pasta\Repository\PastaRepository;
 use App\Repository\ResourceAccessRepository;
 use App\Tenant\DTO\ConcederAcessoAPastaInput;
+use App\Tenant\Exception\ConcessaoDeAcessoRecusada;
 
 /**
  * Concede a uma pessoa do escritório acesso item a item a uma pasta, pela aba Acessos da edição do colaborador
@@ -20,8 +21,6 @@ use App\Tenant\DTO\ConcederAcessoAPastaInput;
  */
 final class ConcederAcessoAPastaUseCase
 {
-    public const NENHUMA_PERMISSAO = 'nenhuma_permissao';
-
     public function __construct(
         private readonly PastaRepository $pastas,
         private readonly ResourceAccessRepository $acessos,
@@ -31,17 +30,17 @@ final class ConcederAcessoAPastaUseCase
     /**
      * @return string o texto da pasta (número, cliente e ação), para o aviso da tela
      *
-     * @throws \InvalidArgumentException nenhuma permissão marcada
-     * @throws \OutOfBoundsException     pasta fora do alcance (outro escritório, excluída ou fora do cadeado de quem concede)
+     * @throws ConcessaoDeAcessoRecusada nenhuma permissão marcada, ou pasta fora do alcance (outro escritório,
+     *                                   excluída, fora do cadeado ou do escopo de quem concede)
      */
     public function executar(ConcederAcessoAPastaInput $input): string
     {
         if (!$input->temAlgumaPermissao()) {
-            throw new \InvalidArgumentException(self::NENHUMA_PERMISSAO);
+            throw ConcessaoDeAcessoRecusada::semPermissao();
         }
         $pasta = $this->pastas->buscarParaVinculoEmCampos('', $input->tenant, $input->concedente, 1, [$input->pastaId])[0] ?? null;
         if ($pasta === null) {
-            throw new \OutOfBoundsException('Pasta fora do alcance.');
+            throw ConcessaoDeAcessoRecusada::pastaForaDoAlcance();
         }
 
         $acesso = $this->acessos->findForUserAndResource($input->colaborador, ResourceAccess::RESOURCE_PASTA, $input->pastaId);
