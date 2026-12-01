@@ -16,6 +16,8 @@
     --ex-tri-cadeado: #8aa0ae;
     --ex-nota-bg:     #e5f1f7;  --ex-nota-borda: #b9d6e8;  --ex-nota-tx: #0a4f7a;
     --ex-dica-bg:     #e6f2fa;  --ex-dica-borda: #bcd9ea;  --ex-dica-tx: #0b4f75;
+    /* Menu de Responsável com cabeçalho claro (dc L.163 e L.240, M4.1 etapa 3). */
+    --ex-resp-cab-bg: #f3f7fa;  --ex-resp-cab-borda: #e3eaef;  --ex-resp-busca-borda: #c9d6df;  --ex-resp-busca-bg: #fff;  --ex-resp-icone: #4a6373;
 }
 [data-bs-theme="dark"] .exp-body {
     --ex-tri-fundo:   var(--bs-secondary-bg);
@@ -27,6 +29,7 @@
     --ex-tri-alerta:  #f08a84;
     --ex-nota-bg:     #12324a;  --ex-nota-borda: #1f4d6e;  --ex-nota-tx: #b9dcf3;
     --ex-dica-bg:     #12324a;  --ex-dica-borda: #1f4d6e;  --ex-dica-tx: #cfe6f6;
+    --ex-resp-cab-bg: var(--bs-secondary-bg);  --ex-resp-cab-borda: var(--bs-border-color);  --ex-resp-busca-borda: var(--bs-border-color);  --ex-resp-busca-bg: var(--bs-body-bg);  --ex-resp-icone: var(--bs-secondary-color);
 }
 
 /* Título: no 1.1 a pasta é escura (#12242f), não azul. */
@@ -370,6 +373,21 @@
 .exp-pop--busca .exp-pop-x { width: 32px; height: 32px; border-radius: 4px; background: rgba(255,255,255,.2); }
 .exp-pop-busca { flex: 1; height: 36px; margin: 0; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 4px; padding: 0 10px; color: #5b7383; letter-spacing: 0; font-weight: 400; }
 .exp-pop-busca input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 14px; color: #12242f; background: transparent; }
+/* M4.1 etapa 3 (dc L.148, L.163, L.169, L.251). Só fora das Demandas (desenho 15 não mudou).
+   X de fechar dos menus de cabeçalho azul: 26px (28px na Situação), fundo .28 e borda 1px .55. */
+.exp-body:where(:not(.exp-demandas)) .exp-pop:not(.exp-pop--prio):not(.exp-pop--busca) .exp-pop-x { border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.28); }
+.exp-body:where(:not(.exp-demandas)) .exp-pop:not(.exp-pop--prio):not(.exp-pop--busca) .exp-pop-x:hover,
+.exp-body:where(:not(.exp-demandas)) .exp-pop:not(.exp-pop--prio):not(.exp-pop--busca) .exp-pop-x:focus-visible { background: rgba(255,255,255,.3); }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--sit .exp-pop-cab { padding: 11px 12px 11px 14px; font-size: 12px; }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--sit .exp-pop-cab > .bi { font-size: 16px; }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--sit .exp-pop-x { width: 28px; height: 28px; }
+/* Menu de Responsável do filtro: cabeçalho CLARO com a busca de 34px e o X de 30px (transparente; hover azul com ícone branco). */
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-cab { background: var(--ex-resp-cab-bg); border-bottom: 1px solid var(--ex-resp-cab-borda); padding: 10px; gap: 8px; }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-busca { height: 34px; box-sizing: border-box; border: 1px solid var(--ex-resp-busca-borda); background: var(--ex-resp-busca-bg); color: var(--ex-resp-icone); }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-busca input { color: var(--ex-texto); }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-x { width: 30px; height: 30px; border: 0; border-radius: 4px; background: transparent; color: var(--ex-resp-icone); }
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-x:hover,
+.exp-body:where(:not(.exp-demandas)) .exp-pop--busca .exp-pop-x:focus-visible { background: var(--ex-hover-forte); color: #fff; outline: 0; }
 .exp-pop-corpo { padding: 6px; max-height: 300px; overflow-y: auto; }
 .exp-pop-item {
     width: 100%; display: flex; align-items: center; gap: 12px;
@@ -416,6 +434,13 @@
 .exp-body #pastaRespMenu .pasta-resp-vazio { padding: 14px; text-align: center; font-size: 13px; color: var(--ex-apagado); }
 .exp-body #pastaRespMenu .pasta-resp-busca-icone { left: 22px; color: #5b7383; z-index: 1; }
 .exp-body #pastaRespMenu .pasta-resp-lista { padding: 6px; max-height: 300px; }
+/* M4.1 etapa 3 (dc L.240): no Expediente o cabeçalho do menu da linha é CLARO; as Demandas e a Pasta ficam como estavam. */
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-busca-wrap { background: var(--ex-resp-cab-bg); border-bottom: 1px solid var(--ex-resp-cab-borda); padding: 10px; }
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-busca { height: 34px; box-sizing: border-box; border: 1px solid var(--ex-resp-busca-borda) !important; background: var(--ex-resp-busca-bg); color: var(--ex-texto); }
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-busca-icone { left: 20px; color: var(--ex-resp-icone); opacity: 1; }
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-fechar { width: 30px; height: 30px; border-radius: 4px; background: transparent; color: var(--ex-resp-icone); }
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-fechar:hover,
+.exp-body:where(:not(.exp-demandas)) #pastaRespMenu .pasta-resp-fechar:focus-visible { background: var(--ex-hover-forte); color: #fff; outline: 0; }
 .exp-body #pastaRespMenu .pasta-resp-opcao { padding: 8px 10px; border-radius: 3px; font-size: 14px; gap: 12px; }
 .exp-body #pastaRespMenu .pasta-resp-opcao.ativa { background: var(--ex-campo-ativo); font-weight: 700; }
 .exp-body #pastaRespMenu .pasta-resp-opcao:hover { background: var(--ex-azul-hover); }
@@ -674,6 +699,10 @@
 .exp-nova-titulo { flex: 1; font-size: 16px; font-weight: 700; }
 .exp-nova-x { width: 30px; height: 30px; border: 0; border-radius: 3px; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; }
 .exp-nova-x:hover { background: rgba(255,255,255,.32); }
+/* M4.1 etapa 3 (J1, dc L.298): 30x30 com fundo .28 e borda 1px .55; só no Expediente (as Demandas seguem o desenho 15). */
+.exp-body:where(:not(.exp-demandas)) .exp-nova-x { border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.28); }
+.exp-body:where(:not(.exp-demandas)) .exp-nova-x:hover,
+.exp-body:where(:not(.exp-demandas)) .exp-nova-x:focus-visible { background: rgba(255,255,255,.32); }
 .exp-nova-corpo { padding: 18px 20px 6px; display: flex; flex-direction: column; gap: 16px; }
 .exp-nova-info { display: flex; align-items: center; gap: 10px; background: #eef6fb; border-radius: 4px; padding: 10px 12px; font-size: 13px; color: #1f3644; }
 .exp-nova-info > .bi { color: #0a6fa0; }

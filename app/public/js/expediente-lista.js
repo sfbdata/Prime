@@ -796,12 +796,12 @@
         if (devolver && popAncora && popAncora.focus) { popAncora.focus(); }
         popAncora = null;
     }
-    /* o: { titulo, icone, largura, busca (placeholder), itens: [{ rotulo, desc, ponto, bandeira, avatar, pasta, nivel, marcado, acao }],
+    /* o: { titulo, icone, largura, classe (extra do .exp-pop), busca (placeholder), itens: [{ rotulo, desc, ponto, bandeira, avatar, pasta, nivel, marcado, acao }],
        rodape: { rotulo, icone, acao }, vazio } */
     function abrirPop(ancora, o) {
         fecharPop(false);
         popAncora = ancora;
-        pop = el('div', 'exp-pop' + (o.busca ? ' exp-pop--busca' : ''));
+        pop = el('div', 'exp-pop' + (o.busca ? ' exp-pop--busca' : '') + (o.classe ? ' ' + o.classe : ''));
         pop.setAttribute('role', 'dialog');   // o cabeçalho com o X não pode ficar dentro de um role="menu": o menu é só o contêiner dos itens
         pop.setAttribute('aria-label', o.titulo || o.busca);
         pop.style.width = (o.largura || 290) + 'px';
@@ -938,7 +938,7 @@
 
     function popSituacao(caixa) {
         var sel = caixa.querySelector('select');
-        abrirPop(caixa, { titulo: BJ_T.t('expediente.js.lista.situacao.titulo'), icone: 'bi-toggles', largura: 290, alinhar: 'direita',
+        abrirPop(caixa, { titulo: BJ_T.t('expediente.js.lista.situacao.titulo'), icone: 'bi-toggles', largura: 290, alinhar: 'direita', classe: 'exp-pop--sit',
             itens: SITUACOES.map(function (s, i) {
                 return { rotulo: s[1], desc: s[2], ponto: s[3], atraso: (i * 0.25) + 's', marcado: sel.value === s[0], acao: function () { escolherNoSelect(sel, s[0]); } };
             }) });
