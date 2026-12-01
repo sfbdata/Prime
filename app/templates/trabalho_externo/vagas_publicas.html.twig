@@ -13,8 +13,9 @@
 {% set total = pagina.total %}
 {% set cargos = pagina.cargos %}
 {% set ufsVagas = pagina.ufsDasVagas %}
-{% set urlCand = path('auth_cadastro') %}
-{% set urlDivulgar = path('auth_cadastro') %}
+{# O cadastro leva a origem (link das vagas): o servidor guarda e, no cadastro criado, o front dispara a conversão (M6.2). #}
+{% set urlCand = path('auth_cadastro', {origem: 'link', vagas: token ?? 'geral'}) %}
+{% set urlDivulgar = urlCand %}
 {# Todo CTA de cadastro conta um clique anônimo (spec §4.9): o JS manda `{token}` por sendBeacon. #}
 {% set urlCta = path('vagas_publicas_cta') %}
 <!DOCTYPE html>
@@ -37,6 +38,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="{{ asset('css/vagas-publicas.css') }}">
+    {% include 'cookies/_google_ads.html.twig' %}
 </head>
 <body class="vp-body">
 <div class="vp-pagina" id="vpPagina" data-publico="{{ app.request.query.get('p') == 'esc' ? 'esc' : 'cand' }}">
@@ -192,10 +194,11 @@
         <a href="{{ urlCand }}" data-url-cta="{{ urlCta }}" class="vp-barra-1"><i class="bi bi-person-plus"></i>{{ 'trabalho_externo.vagas_publicas.procuro_vaga'|trans }}</a>
         <a href="{{ urlDivulgar }}" data-url-cta="{{ urlCta }}" class="vp-barra-2"><i class="bi bi-megaphone"></i>{{ 'trabalho_externo.vagas_publicas.quero_divulgar_vaga'|trans }}</a>
     </div>
-    <footer class="vp-rodape">{{ 'trabalho_externo.vagas_publicas.rodape'|trans }}</footer>
+    <footer class="vp-rodape">{{ 'trabalho_externo.vagas_publicas.rodape'|trans }} · <a href="#" data-bj-cookies class="vp-rodape-link">{{ 'cookies.link'|trans }}</a></footer>
 </div>
 {{ catalogo_js('trabalho_externo.vagas_publicas.js') }}
 <script src="{{ asset('js/bj-traducao.js') }}" defer></script>
 <script src="{{ asset('js/vagas-publicas.js') }}" defer></script>
+{% include 'cookies/_painel.html.twig' %}
 </body>
 </html>

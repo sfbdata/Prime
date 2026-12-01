@@ -1,0 +1,30 @@
+# ---- Painel de cookies (M6.2): faixa, personalizar e o link de reabrir. Os textos das categorias seguem a tabela do cap. 10
+# da política de privacidade (legal/_politica_privacidade_texto).
+cookies:
+    link: Cookies
+    js:
+        aviso: Preferências de cookies
+        titulo: Cookies e privacidade
+        texto: Usamos os cookies estritamente necessários para o sistema funcionar. Os demais só entram com a sua escolha, e você pode mudar de ideia a qualquer momento pelo link Cookies.
+        aceitar: Aceitar todos
+        recusar: Recusar não essenciais
+        personalizar: Personalizar
+        salvar: Salvar escolhas
+        sempre_ativo: Sempre ativo
+        categoria:
+            necessarios:
+                nome: Estritamente necessários
+                funcao: Autenticação, manutenção de sessão, segurança e prevenção a fraude.
+                regime: Indispensáveis, não sujeitos a consentimento.
+            desempenho:
+                nome: De desempenho
+                funcao: Métricas agregadas de utilização e diagnóstico de erros.
+                regime: Sujeitos a consentimento, com possibilidade de recusa.
+            funcionalidade:
+                nome: De funcionalidade
+                funcao: Memorização de preferências, idioma e configurações de interface.
+                regime: Sujeitos a consentimento.
+            publicidade:
+                nome: De publicidade
+                funcao: Mensuração e personalização de anúncios nos planos que os contemplem.
+                regime: Sujeitos a consentimento, revogável a qualquer tempo.

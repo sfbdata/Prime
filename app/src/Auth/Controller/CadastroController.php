@@ -11,6 +11,7 @@ use App\Auth\Enum\SituacaoDoLinkDeConfirmacao;
 use App\Auth\Exception\CadastroNaoDisponivel;
 use App\Auth\Service\CadastroPeloFacebook;
 use App\Auth\Service\ContaAConfirmar;
+use App\Auth\Service\ConversaoDoCadastro;
 use App\Auth\Service\LinkDeConfirmacaoDeEmail;
 use App\Auth\Service\PaginaDeEntrada;
 use App\Auth\Service\ProdutoDoCadastro;
@@ -54,6 +55,7 @@ final class CadastroController extends AbstractController
         private readonly PaginaDeEntrada $paginaDeEntrada,
         private readonly TranslatorInterface $tradutor,
         private readonly ConvenioDoCadastro $convenioDoCadastro,
+        private readonly ConversaoDoCadastro $conversaoDoCadastro,
     ) {}
 
     #[Route('/cadastro', name: 'auth_cadastro', methods: ['GET'])]
@@ -67,6 +69,8 @@ final class CadastroController extends AbstractController
         ProdutoDoCadastro::guardar($request->getSession(), $request->query->all()['produto'] ?? null);
         // Convênio por código de convite (spec convenios §5.3): fica na sessão e é aplicado quando o escritório nascer.
         ConvenioDoCadastro::guardar($request->getSession(), $request->query->all()['convenio'] ?? null);
+        // Origem das vagas públicas (conversão do Google Ads, spec cookies-google-ads-m6-2 §4).
+        $this->conversaoDoCadastro->marcarOrigem($request);
         // O cupom do link curto segue para o "Criar conta" (desenho 10 VS 25.10.26); `all()` para `?ind[]=` não lançar.
         $cupom = CodigoDeIndicacao::doCupom($request->query->all()['ind'] ?? null);
 
@@ -106,13 +110,21 @@ final class CadastroController extends AbstractController
         // E-mail que já tinha conta (null): a mesma resposta, e na sessão o marcador neutro no lugar da conta de outra
         // pessoa (achado de auditoria interna F14). Ele também substitui a chave de um cadastro anterior deste navegador.
         $email = CriarContaEEscritorioUseCase::normalizarEmail($input->email);
+
+        return $this->contaCriada($request->getSession(), $email, $conta);
+    }
+
+    /** Só conta nova converte (guardarContaNova): e-mail já cadastrado leva a resposta neutra, sem revelar nada. */
+    private function contaCriada(SessionInterface $sessao, string $email, ?ContaCriadaOutput $conta): JsonResponse
+    {
+        $conversao = [];
         if ($conta !== null) {
-            $this->guardarContaNova($request->getSession(), $conta);
+            $conversao = $this->guardarContaNova($sessao, $conta);
         } else {
-            $this->contaAConfirmar->guardarNeutro($request->getSession(), $email);
+            $this->contaAConfirmar->guardarNeutro($sessao, $email);
         }
 
-        return $this->json(['ok' => true, 'confirmar' => true, 'email' => $email]);
+        return $this->json(['ok' => true, 'confirmar' => true, 'email' => $email] + $conversao);
     }
 
     /** O link do e-mail: só olha. Com o e-mail a confirmar, mostra "Crie sua senha"; não confirma nada. */
@@ -128,11 +140,17 @@ final class CadastroController extends AbstractController
         return $this->telaDoLink(['situacao' => $situacao, 'token' => $token]);
     }
 
-    /** A conta que acabou de nascer: entra no convênio do link (spec convenios §5.3) e fica na sessão para o reenvio. */
-    private function guardarContaNova(SessionInterface $sessao, ContaCriadaOutput $conta): void
+    /**
+     * A conta que acabou de nascer: entra no convênio do link (spec convenios §5.3) e fica na sessão para o reenvio.
+     *
+     * @return array{conversao?: string} a conversão do Google Ads para a resposta (spec cookies-google-ads-m6-2 §4)
+     */
+    private function guardarContaNova(SessionInterface $sessao, ContaCriadaOutput $conta): array
     {
         $this->convenioDoCadastro->aplicar($sessao, $conta);
         $this->contaAConfirmar->guardar($sessao, $conta->user);
+
+        return $this->conversaoDoCadastro->paraResposta($sessao);
     }
 
     /**
