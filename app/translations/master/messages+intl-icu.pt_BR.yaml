@@ -1898,6 +1898,7 @@ master:
             sub: Ofertas, avisos e mensagens das vagas.
         js:
             erro_carregar: Não foi possível carregar as configurações do Trabalho Externo. Recarregue a página.
+            erro_vagas: 'Não foi possível carregar as opções de vagas e currículos. Recarregue a página.'
             erro_gravar: Não foi possível salvar. Tente de novo.
             salvo: Alteração salva.
             vis:
@@ -1931,6 +1932,8 @@ master:
             horas: '{n} horas'
             vagas:
                 exemplo: Ver exemplo de mensagem
+                sino_ligado: 'Alertas de vagas ativados: os usuários voltam a receber o sininho e o aviso de vaga nova.'
+                sino_desligado: 'Alertas de vagas desativados: ninguém recebe o sininho nem o aviso de vaga nova até você ativar de novo.'
                 aviso: Configuração interna. Os usuários não veem o tempo da oferta nem estas regras; a vaga simplesmente deixa de aparecer quando o tempo acaba ou é preenchida.
                 dur:
                     titulo: Tempo padrão de disponibilidade das vagas

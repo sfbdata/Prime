@@ -30,6 +30,7 @@
 
   let cfg = {};        // configuracao do painel (visibilidade, disponibilidade, motivo, equipe, privacidade...)
   let vagas = null;    // configuracao das vagas (sino, motiv, dur, maxDias, minEnvio) ou null sem a aba de vagas
+  let vagasFalhou = false; // a leitura das vagas falhou (rede/servidor): a caixa mostra o erro em vez de sumir
   let carregado = false;
   let temporizador = null;
   let avisoTemporizador = null;
@@ -87,8 +88,13 @@
 
   function montarVagas() {
     const caixa = $('[data-mte-caixa="vagas"]');
-    caixa.hidden = !vagas;
-    if (!vagas) return;
+    caixa.hidden = !vagas && !vagasFalhou;
+    if (!vagas) {
+      if (vagasFalhou) {
+        corpo('vagas').innerHTML = '<div class="mte-nota is-erro"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>' + esc(T('master.te.js.erro_vagas')) + '</span></div>';
+      }
+      return;
+    }
     const grupo = (k, titulo, dica, opcoes) =>
       '<div class="mte-grupo"><b>' + esc(titulo) + '</b><span class="mte-dica">' + esc(dica) + '</span><div class="mte-opcoes">'
       + opcoes.map(o => opcao('vagas.' + k, o[0], '', o[1], +vagas[k] === o[0])).join('') + '</div></div>';
@@ -119,10 +125,12 @@
 
   async function carregar() {
     carregado = true;
+    vagasFalhou = false;
     try {
       const [painel, listaVagas] = await Promise.all([
         ler(raiz.dataset.urlPainel),
-        ler(raiz.dataset.urlVagas).catch(() => null)
+        // Sem a aba de vagas a resposta chega com veAba falso (caixa oculta); falha de rede mostra o erro na caixa.
+        ler(raiz.dataset.urlVagas).catch(() => { vagasFalhou = true; return null; })
       ]);
       cfg = (painel.painel && painel.painel.configuracao) || {};
       const v = listaVagas && listaVagas.vagas;
@@ -135,12 +143,12 @@
   }
 
   /* ---------- gravação ---------- */
-  async function gravar(parte, reverter) {
+  async function gravar(parte, reverter, avisoDeSucesso) {
     try {
       const r = await fetch(raiz.dataset.urlGravar, { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json' }, CAB), body: JSON.stringify(parte) });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || j.ok !== true) throw new Error((j && j.mensagem) || T('master.te.js.erro_gravar'));
-      avisar(T('master.te.js.salvo'), false);
+      avisar(avisoDeSucesso || T('master.te.js.salvo'), false);
       return true;
     } catch (err) {
       if (reverter) reverter();
@@ -173,7 +181,9 @@
     const antes = alvo[chave];
     alvo[chave] = ligado;
     const corpoReq = grupo === 'raiz' ? { [chave]: ligado } : { [grupo]: { [chave]: ligado } };
-    await gravar(corpoReq, () => { alvo[chave] = antes; entrada.checked = !ligado; });
+    // Alertas de vagas: o mesmo aviso que a tela dava ao ligar ou desligar o sininho.
+    const aviso = grupo === 'vagas' && chave === 'sino' ? T(ligado ? 'master.te.js.vagas.sino_ligado' : 'master.te.js.vagas.sino_desligado') : '';
+    await gravar(corpoReq, () => { alvo[chave] = antes; entrada.checked = !ligado; }, aviso);
   }
 
   /* ---------- eventos ---------- */
@@ -190,8 +200,9 @@
     const campo = e.target.closest('[data-mte-motivo]');
     if (!campo) return;
     const valor = campo.value;
+    cfg.motivo = valor; // já no estado: se a caixa remontar antes da gravação, o texto digitado continua
     clearTimeout(temporizador);
-    temporizador = setTimeout(() => { cfg.motivo = valor; gravar({ motivo: valor }); }, 500);
+    temporizador = setTimeout(() => { gravar({ motivo: valor }); }, 500);
   });
 
   function abrir() { if (!carregado) carregar(); }

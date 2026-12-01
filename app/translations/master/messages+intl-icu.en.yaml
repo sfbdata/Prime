@@ -1834,6 +1834,7 @@ master:
             sub: Offers, notices and messages for openings.
         js:
             erro_carregar: Could not load the Field Work settings. Reload the page.
+            erro_vagas: 'Could not load the jobs and résumés options. Reload the page.'
             erro_gravar: Could not save. Try again.
             salvo: Change saved.
             vis:
@@ -1867,6 +1868,8 @@ master:
             horas: '{n} hours'
             vagas:
                 exemplo: See a sample message
+                sino_ligado: 'Job alerts on: users get the bell and the new job notice again.'
+                sino_desligado: 'Job alerts off: nobody gets the bell or the new job notice until you turn them on again.'
                 aviso: Internal setting. Users do not see the offer time or these rules; the opening simply stops showing when the time ends or it is filled.
                 dur:
                     titulo: Default availability time of openings

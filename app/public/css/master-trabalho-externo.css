@@ -47,6 +47,8 @@
 .mte-grupo > b { font-size: 13px; }
 .mte-nota { display: flex; gap: 8px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--mte-borda); border-radius: 4px; background: var(--mte-soft); font-size: 12.5px; color: var(--mte-tx2); line-height: 1.5; }
 .mte-nota > .bi { color: var(--mte-azul); margin-top: 1px; }
+.mte-nota.is-erro { background: var(--mte-erro-fundo); color: var(--mte-vermelho); }
+.mte-nota.is-erro > .bi { color: var(--mte-vermelho); }
 
 /* "Ver exemplo de mensagem" na caixa de vagas */
 .mte-exemplo { display: inline-flex; align-items: center; gap: 7px; margin: 10px 18px 14px; color: var(--mte-azul); font-size: 13px; font-weight: bold; text-decoration: none; }

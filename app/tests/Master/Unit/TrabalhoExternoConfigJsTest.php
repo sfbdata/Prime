@@ -25,7 +25,11 @@ final class TrabalhoExternoConfigJsTest extends TestCase
 
         self::assertStringContainsString("fetch(raiz.dataset.urlGravar, { method: 'POST'", $js);
         self::assertStringContainsString('if (reverter) reverter();', $js);
-        self::assertStringContainsString('setTimeout(() => { cfg.motivo = valor; gravar({ motivo: valor }); }, 500);', $js);
+        // O motivo entra no estado na hora (a caixa remonta com o texto digitado) e grava meio segundo depois.
+        self::assertStringContainsString('cfg.motivo = valor;', $js);
+        self::assertStringContainsString('setTimeout(() => { gravar({ motivo: valor }); }, 500);', $js);
+        // Alertas de vagas: o aviso que a tela dava ao ligar ou desligar o sininho.
+        self::assertStringContainsString("'master.te.js.vagas.sino_ligado' : 'master.te.js.vagas.sino_desligado'", $js);
         self::assertStringNotContainsString('pushState', $js);
     }
 
@@ -44,7 +48,9 @@ final class TrabalhoExternoConfigJsTest extends TestCase
         $js = self::js();
 
         self::assertStringContainsString('v && v.veAba && v.master && v.configuracao ? v.configuracao : null', $js);
-        self::assertStringContainsString('caixa.hidden = !vagas;', $js);
+        // Sem a aba, a caixa some; falha na leitura, a caixa fica e mostra o erro.
+        self::assertStringContainsString('caixa.hidden = !vagas && !vagasFalhou;', $js);
+        self::assertStringContainsString("T('master.te.js.erro_vagas')", $js);
     }
 
     #[TestDox('Todo texto dinâmico que entra por innerHTML passa por esc() e não há texto fixo de tela')]
