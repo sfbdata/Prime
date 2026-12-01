@@ -47,7 +47,7 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
 
         $dados = json_decode($request->getContent(), true);
         if (!is_array($dados) || !array_key_exists('atalhos', $dados)) {
-            return $this->erro('configuracoes_usuario.erro_pedido', Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->erro('perfil.configuracoes_usuario.erro_pedido', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         /** @var User $user */
@@ -87,10 +87,10 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
     private function recusar(Request $request): ?JsonResponse
     {
         if (!$this->isCsrfTokenValid('ajax', (string) $request->headers->get('X-CSRF-Token'))) {
-            return $this->erro('configuracoes_usuario.erro_token', Response::HTTP_FORBIDDEN);
+            return $this->erro('perfil.configuracoes_usuario.erro_token', Response::HTTP_FORBIDDEN);
         }
         if ($this->tenantContext->getCurrentTenant() === null) {
-            return $this->erro('configuracoes_usuario.erro_sem_escritorio', Response::HTTP_CONFLICT);
+            return $this->erro('perfil.configuracoes_usuario.erro_sem_escritorio', Response::HTTP_CONFLICT);
         }
 
         return null;

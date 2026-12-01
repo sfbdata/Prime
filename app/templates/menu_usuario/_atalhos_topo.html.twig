@@ -1,0 +1,66 @@
+{#
+    Atalhos do menu superior (M12.1, desenho bj-config.js de 01/12/26): uma fonte só para a barra branca do topo
+    (`.navtop-subnav` em base.html.twig, modo 'barra') e para a lista do modal Configurações (modo 'lista').
+    Ordem e marcas vêm de atalhos_do_topo() (preferência por pessoa, chave `topo.atalhos`).
+    Regra de acesso de cada atalho: a mesma do item do menu lateral (_sidebar.html.twig). Atalho que a pessoa não pode
+    abrir não aparece em nenhum dos dois. A barra inteira continua dependendo do Expediente (multiproduto §7), então
+    quem chama já confere produto_inclui('expediente').
+    Recebe: `modo` ('barra' ou 'lista').
+#}
+{% set _rota = app.request.attributes.get('_route') ?? '' %}
+{% set _acesso = {
+    expediente: true,
+    demandas: true,
+    metas: can_access_module('tarefas') and recurso_visivel('metas'),
+    push: can_access_module('djen'),
+    assinatura: produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura'),
+    agenda: can_access_module('agenda'),
+    trabalho: can_access_module('trabalho_externo') and recurso_visivel('trabalho'),
+    painel: can_access_module('bi') and recurso_visivel('dashboard'),
+    ponto: produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto'),
+    voto: produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado(),
+    calculo: produto_inclui('calculo') and can_access_module('calculo'),
+    servicedesk: can_access_module('servicedesk'),
+} %}
+{% if modo == 'barra' %}
+    {# Rota, realce, dica e marca do Master de cada atalho: os mesmos da barra fixa de antes e do menu lateral. #}
+    {% set _barra = {
+        expediente: {rota: 'expediente_index', ativo: _rota starts with 'expediente_', nome: 'moldura.cabecalho.subnav.expediente'},
+        demandas: {rota: 'demandas_index', ativo: _rota == 'demandas_index', nome: 'moldura.cabecalho.subnav.demandas'},
+        metas: {rota: 'tarefa_minhas', ativo: _rota starts with 'tarefa_', nome: 'moldura.cabecalho.subnav.minhas_metas', dica: 'moldura.cabecalho.subnav.dica_minhas_metas', marca: 'metas'},
+        push: {rota: 'push_processual_index', ativo: _rota starts with 'push_processual_' or _rota starts with 'processo_', nome: 'moldura.cabecalho.subnav.push_processual', dica: 'moldura.cabecalho.subnav.dica_push_processual'},
+        assinatura: {rota: 'assinatura_eletronica_index', ativo: _rota starts with 'assinatura_eletronica_', nome: 'moldura.cabecalho.subnav.assinatura', dica: 'moldura.cabecalho.subnav.dica_assinatura', marca: 'assinatura'},
+        agenda: {rota: 'agenda_index', ativo: _rota starts with 'agenda_', nome: 'moldura.cabecalho.subnav.agenda', dica: 'moldura.cabecalho.subnav.dica_agenda'},
+        trabalho: {rota: 'trabalho_externo_index', ativo: _rota starts with 'trabalho_externo_', nome: 'moldura.cabecalho.subnav.trabalho_externo', dica: 'moldura.cabecalho.subnav.dica_trabalho_externo', marca: 'trabalho'},
+        painel: {rota: 'dashboard_index', ativo: _rota starts with 'dashboard_', nome: 'moldura.cabecalho.subnav.painel', marca: 'dashboard'},
+        ponto: {rota: 'ponto_index', ativo: _rota starts with 'ponto_', nome: 'moldura.cabecalho.subnav.ponto', marca: 'ponto'},
+        voto: {rota: 'voto_index', ativo: _rota starts with 'voto_', nome: 'moldura.cabecalho.subnav.voto', marca: 'voto'},
+        calculo: {rota: 'calculo_index', ativo: _rota starts with 'calculo_', nome: 'moldura.cabecalho.subnav.calculo'},
+        servicedesk: {rota: 'service_desk_index', ativo: _rota starts with 'service_desk_', nome: 'moldura.cabecalho.subnav.service_desk'},
+    } %}
+    {% for _a in atalhos_do_topo() %}
+        {% set _b = _barra[_a.k] ?? null %}
+        {% if _b and _a.on and (_acesso[_a.k] ?? false) %}
+            <a href="{{ path(_b.rota) }}" data-atalho="{{ _a.k }}"{% if _b.dica is defined %} data-tip="{{ _b.dica|trans }}"{% endif %}
+               class="navtop-subnav-link {{ _b.marca is defined ? recurso_marca(_b.marca) : '' }} {{ _b.ativo ? 'active' : '' }}">
+                {{ _b.nome|trans }}
+            </a>
+        {% endif %}
+    {% endfor %}
+{% else %}
+    {% set _icones = {
+        expediente: 'bi-inbox-fill', demandas: 'bi-inbox', metas: 'bi-list-check', push: 'bi-newspaper', assinatura: 'bi-pen',
+        agenda: 'bi-calendar3', trabalho: 'bi-geo-alt', painel: 'bi-bar-chart-line', ponto: 'bi-fingerprint', voto: 'bi-archive',
+        calculo: 'bi-calculator', servicedesk: 'bi-headset',
+    } %}
+    {% for _a in atalhos_do_topo() %}
+        {% if _acesso[_a.k] ?? false %}
+            {% set _nome = ('menu.usuario.configuracoes.atalho.' ~ _a.k)|trans %}
+            <div class="bjcf-item" data-k="{{ _a.k }}">
+                <label class="bjcf-item-rotulo"><input type="checkbox" data-on="{{ _a.k }}"{{ _a.on ? ' checked' : '' }}><i class="bi {{ _icones[_a.k] }}"></i>{{ _nome }}</label>
+                <button type="button" class="bjcf-seta" data-up aria-label="{{ 'menu.usuario.configuracoes.subir_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.subir'|trans }}"><i class="bi bi-chevron-up"></i></button>
+                <button type="button" class="bjcf-seta" data-dn aria-label="{{ 'menu.usuario.configuracoes.descer_item'|trans({nome: _nome}) }}" title="{{ 'menu.usuario.configuracoes.descer'|trans }}"><i class="bi bi-chevron-down"></i></button>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endif %}

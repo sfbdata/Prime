@@ -10,7 +10,7 @@ namespace App\Profile\Exception;
  */
 final class EstadoDoGuiaInvalidoException extends \DomainException
 {
-    public const CHAVE = 'configuracoes_usuario.erro_guia';
+    public const CHAVE = 'perfil.configuracoes_usuario.erro_guia';
 
     public function __construct()
     {

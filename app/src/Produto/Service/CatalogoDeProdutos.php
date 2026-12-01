@@ -107,7 +107,7 @@ final class CatalogoDeProdutos
      */
     public const NUCLEO = [
         'app_login', 'app_logout', 'auth_', 'conta_', 'tenant_selecionar', 'escritorio_', 'meu_escritorio_',
-        'app_tenant_', 'app_access_', 'invite_user', 'app_profile', 'backup_', 'notificacao_', 'novidades_',
+        'app_tenant_', 'app_access_', 'invite_user', 'app_profile', 'perfil_configuracoes_', 'backup_', 'notificacao_', 'novidades_',
         'ajuda_', 'legal_', 'termo_', 'contribua_', 'indicacao_', 'central_', 'audit_log_', 'homepage',
         'monitor_evento', 'app_feriado_', 'comercial_', 'email_descadastro', 'register_confirm',
         // OAuth e o servidor MCP do Conector: sem sessão; a regra fica em LiberacaoDoConector (§6.1).

@@ -265,9 +265,9 @@ perfil:
         erro_comunicacao: Erro de comunicação.
 
 # ---- Configurações do usuário (menu superior e acesso guiado; spec menu-config-guia-m11-m12)
-configuracoes_usuario:
-    erro_token: Token inválido.
-    erro_sem_escritorio: Escolha um escritório para gravar suas configurações.
-    erro_pedido: Pedido inválido.
-    erro_atalhos: Os atalhos do menu superior são inválidos. Mantenha ao menos um ligado.
-    erro_guia: O ajuste do acesso guiado é inválido.
+    configuracoes_usuario:
+        erro_token: Token inválido.
+        erro_sem_escritorio: Escolha um escritório para gravar suas configurações.
+        erro_pedido: Pedido inválido.
+        erro_atalhos: Os atalhos do menu superior são inválidos. Mantenha ao menos um ligado.
+        erro_guia: O ajuste do acesso guiado é inválido.

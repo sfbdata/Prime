@@ -34,6 +34,11 @@ moldura:
             assinatura: Assinatura
             agenda: Agenda
             trabalho_externo: Trabalho Externo
+            painel: Painel
+            ponto: Ponto Eletrônico
+            voto: Voto
+            calculo: Cálculo
+            service_desk: Service Desk
             dica_minhas_metas: Metas atribuídas a você
             dica_push_processual: Andamentos capturados dos tribunais
             dica_assinatura: Assinatura de documentos

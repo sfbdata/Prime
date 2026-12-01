@@ -174,6 +174,34 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertCount(0, $perfil->filter('[data-guia-auto]'));
     }
 
+    #[TestDox('barra do topo: sai da preferência (ordem e marcas), filho direto da .navtop-subnav; atalho desligado ou sem acesso não aparece')]
+    public function testBarraDoTopo(): void
+    {
+        $crawler = $this->abrir($this->primario);
+        $lista = $this->chavesDaLista($crawler);
+        $padrao = array_values(array_intersect(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'], $lista));
+        self::assertSame($padrao, $this->chavesDaBarra($crawler), 'padrão: os marcados do desenho que a pessoa pode abrir');
+        self::assertContains('agenda', $padrao);
+        self::assertSame('/agenda', $crawler->filter('nav .navtop-subnav > a[data-atalho="agenda"]')->attr('href'));
+
+        $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"atalhos":[{"k":"agenda","on":true},{"k":"expediente","on":true},{"k":"demandas","on":false}]}');
+        self::assertResponseIsSuccessful();
+
+        $gravado = $this->abrir($this->primario);
+        self::assertSame(['agenda', 'expediente'], $this->chavesDaBarra($gravado), 'ordem gravada; o desligado e os que faltaram (desligados) somem');
+        self::assertSame(['agenda', 'expediente', 'demandas'], array_slice($this->chavesDaLista($gravado), 0, 3), 'a lista do modal segue a mesma ordem');
+
+        $secundario = $this->chavesDaBarra($this->abrir($this->secundario));
+        self::assertSame(['expediente', 'demandas'], $secundario, 'sem permissão dos módulos: só o que dispensa permissão; a preferência é por pessoa');
+    }
+
+    /** @return list<string> */
+    private function chavesDaBarra(Crawler $crawler): array
+    {
+        return $crawler->filter('nav .navtop-subnav > a.navtop-subnav-link')->each(static fn (Crawler $a): string => (string) $a->attr('data-atalho'));
+    }
+
     /** @return list<string> */
     private function chavesDaLista(Crawler $crawler): array
     {

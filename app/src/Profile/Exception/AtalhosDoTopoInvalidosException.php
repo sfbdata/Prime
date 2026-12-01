@@ -10,7 +10,7 @@ namespace App\Profile\Exception;
  */
 final class AtalhosDoTopoInvalidosException extends \DomainException
 {
-    public const CHAVE = 'configuracoes_usuario.erro_atalhos';
+    public const CHAVE = 'perfil.configuracoes_usuario.erro_atalhos';
 
     public function __construct()
     {
