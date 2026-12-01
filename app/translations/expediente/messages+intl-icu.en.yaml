@@ -74,7 +74,8 @@ expediente:
         coluna:
             nup: NUP
             cliente: Client
-            reu: Defendant/Party
+            reu: Defendant
+            reu_parte: Defendant/Party
             acao: Action
             prioridade: Priority
             responsavel: Assignee
@@ -84,7 +85,8 @@ expediente:
         coluna_dica:
             nup: Unique matter number
             cliente: Sort by client
-            reu: Defendant or opposing party of the client · click to sort
+            reu: Opposing party · sort by defendant
+            reu_parte: Defendant or opposing party of the client · click to sort
             acao: Sort by action
             prioridade: Sort by priority
             responsavel: Sort by assignee
@@ -105,7 +107,8 @@ expediente:
         sem_cliente: No client
         repetidas: '{n}x'
         repetidas_dica: '{n} matters with the same name and CPF'
-        reus_dica: 'Defendants/Parties: {reus}'
+        reus_dica: 'Defendants: {reus}'
+        reus_parte_dica: 'Defendants/Parties: {reus}'
         reu_e_outros: and others
         reu_vazio: Not provided
         reu_vazio_dica: Defendant not provided in the matter record
@@ -363,7 +366,8 @@ expediente:
             coluna:
                 nup: NUP
                 cliente: Client
-                reu: Defendant/Party
+                reu: Defendant
+                reu_parte: Defendant/Party
                 acao: Action
                 prio: Priority
                 resp: Assignee

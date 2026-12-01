@@ -54,7 +54,16 @@ final class ExpedienteListaM41Etapa2FolhaTest extends TestCase
         self::assertStringContainsString('rc.top + 42', $js);
         self::assertStringContainsString('rc.left + 10', $js);
         self::assertStringContainsString("b.setAttribute('role', 'menuitemradio');", $js);
-        self::assertStringContainsString("[['normal', 'expediente.js.lista.prioridade.normal', '#1f3644'], ['prioridade', 'expediente.js.lista.prioridade.alta', '#9a5208'], ['urgente', 'expediente.js.lista.prioridade.urgente', '#a3232b']]", $js);
+        // Cores do item vêm das variáveis do tema (par escuro em expediente-lista.css), nunca hex fixo.
+        self::assertStringContainsString("[['normal', 'expediente.js.lista.prioridade.normal', 'var(--ex-prio-normal-tx)'], ['prioridade', 'expediente.js.lista.prioridade.alta', 'var(--ex-prio-alta-tx)'], ['urgente', 'expediente.js.lista.prioridade.urgente', 'var(--ex-prio-urg-tx)']]", $js);
+        // Sessão expirada: não segue o redirect e só aceita o JSON do controller como gravado.
+        self::assertStringContainsString("redirect: 'manual'", $js);
+        self::assertStringContainsString("typeof res.j.label !== 'string'", $js);
+        // ARIA: role="menu" só no contêiner dos itens; o pop (com o X) é dialog; foco volta à âncora; Home e End.
+        self::assertStringContainsString("pop.setAttribute('role', 'dialog');", $js);
+        self::assertStringContainsString("corpo.setAttribute('role', o.papel === 'menu' ? 'menu' : 'listbox');", $js);
+        self::assertStringContainsString("fecharPop(o.papel === 'menu');", $js);
+        self::assertStringContainsString("e.key === 'Home' || e.key === 'End'", $js);
         self::assertStringContainsString("closest('.js-prio-pop')", $js);
         self::assertStringContainsString("BJ_T.t('expediente.js.lista.prioridade.erro')", $js);
         self::assertStringContainsString('aplicarPrioNaLinha(botao, valor);', $js);

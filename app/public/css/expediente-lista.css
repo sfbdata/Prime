@@ -493,7 +493,7 @@
 .exp-body #tabelaPastas .sortable.asc .sort-icon,
 .exp-body #tabelaPastas .sortable.desc .sort-icon { color: var(--ex-azul); }
 .exp-body #tabelaPastas tbody td {
-    padding: 16px 14px;   /* dc L.911 `padA`/`padB` (M4.1 H1): 16px no modo normal */
+    padding: 14px;
     font-size: 13px;
     color: var(--ex-texto-2);
     border-bottom: 1px solid var(--ex-div-linha);
@@ -507,8 +507,15 @@
 .exp-body #tabelaPastas tbody td[data-col="cliente"] { font-size: 14px; font-weight: 700; color: var(--ex-texto); }
 .exp-body #tabelaPastas tbody td[data-col="prio"],
 .exp-body #tabelaPastas tbody td.col-marc-tabela,
-.exp-body #tabelaPastas tbody td:last-child { padding-top: 12px; padding-bottom: 12px; }   /* dc `padC` */
-.exp-body #tabelaPastas tbody td.col-resp-tabela { padding-top: 10px; padding-bottom: 10px; }   /* dc `padD` */
+.exp-body #tabelaPastas tbody td:last-child { padding-top: 10px; padding-bottom: 10px; }
+.exp-body #tabelaPastas tbody td.col-resp-tabela { padding-top: 8px; padding-bottom: 8px; }
+/* M4.1 H1 (dc L.911 `padA`..`padD` do desenho 03): só o Expediente. As Demandas (desenho 15) seguem com 14px, 10px e 8px.
+   `:where(:not(...))` não soma especificidade: as regras do modo compacto continuam ganhando como antes. */
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td { padding: 16px 14px; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td[data-col="prio"],
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td.col-marc-tabela,
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td:last-child { padding-top: 12px; padding-bottom: 12px; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody td.col-resp-tabela { padding-top: 10px; padding-bottom: 10px; }
 
 /* Prioridade (dc L.158): 24px, raio 3, bandeira, 11px negrito — rótulo do sistema; sem pulsar. */
 .exp-body .exp-prio {

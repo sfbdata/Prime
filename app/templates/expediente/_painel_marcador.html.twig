@@ -17,7 +17,7 @@
     {{ include('pasta/_filtros.html.twig') }}
 
     <div id="pastas-resultado">
-        {{ include('expediente/_lista.html.twig', {prioEditavel: true}) }}
+        {{ include('expediente/_lista.html.twig', {prioEditavel: true, reuParte: true, desenhoExpediente: true}) }}
         {# A paginação do desenho é a do topo (dentro da tabela); esta, no rodapé, é só do BlueJus e só
            aparece com mais de uma página. #}
         <div class="mt-2">

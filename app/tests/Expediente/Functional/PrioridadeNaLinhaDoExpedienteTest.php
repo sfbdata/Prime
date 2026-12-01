@@ -166,6 +166,9 @@ final class PrioridadeNaLinhaDoExpedienteTest extends JusPrimeWebTestCase
         [, $outro] = $this->criarEscritorio();
         $alheia = $this->criarPasta($outro);
         $this->entrar($primario, $tenant);
+        // O clear() não é ritual: sem ele a pasta criada acima fica no cache de objetos do Doctrine e o TenantFilter
+        // não tem o que filtrar (falso verde). Em produção cada request começa sem cache.
+        $this->em()->clear();
 
         $this->enviar($alheia->getId(), 'urgente');
 

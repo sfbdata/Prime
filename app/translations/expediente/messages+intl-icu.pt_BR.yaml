@@ -74,7 +74,8 @@ expediente:
         coluna:
             nup: NUP
             cliente: Cliente
-            reu: Réu/Parte
+            reu: Réu
+            reu_parte: Réu/Parte
             acao: Ação
             prioridade: Prioridade
             responsavel: Responsável
@@ -84,7 +85,8 @@ expediente:
         coluna_dica:
             nup: Número único da pasta
             cliente: Ordenar por cliente
-            reu: Réu ou parte contrária do cliente · clique para ordenar
+            reu: Parte adversa · ordenar por réu
+            reu_parte: Réu ou parte contrária do cliente · clique para ordenar
             acao: Ordenar por ação
             prioridade: Ordenar por prioridade
             responsavel: Ordenar por responsável
@@ -105,7 +107,8 @@ expediente:
         sem_cliente: Sem cliente
         repetidas: '{n}x'
         repetidas_dica: '{n} pastas com o mesmo nome e CPF'
-        reus_dica: 'Réus/Partes: {reus}'
+        reus_dica: 'Réus: {reus}'
+        reus_parte_dica: 'Réus/Partes: {reus}'
         reu_e_outros: e outros
         reu_vazio: Não informado
         reu_vazio_dica: Réu não informado no cadastro da pasta
@@ -363,7 +366,8 @@ expediente:
             coluna:
                 nup: NUP
                 cliente: Cliente
-                reu: Réu/Parte
+                reu: Réu
+                reu_parte: Réu/Parte
                 acao: Ação
                 prio: Prioridade
                 resp: Responsável

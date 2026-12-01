@@ -507,12 +507,11 @@
             }, function () { return null; });
         }
 
-        /* O botão da barra (L9): verde com o número dos que aguardam; cinza sem nenhum. A barra é recarregada a cada
-           troca de painel, por isso pinta de novo quando ela volta. */
+        /* O botão da barra (L9): sempre cinza (dc L.143); o número vermelho dos que aguardam é o único aviso e some sem
+           nenhum. A barra é recarregada a cada troca de painel, por isso pinta de novo quando ela volta. */
         function pintarBotoes() {
             var n = dados ? dados.pendentes : 0;
             document.querySelectorAll('.js-recebidas').forEach(function (b) {
-                b.classList.toggle('exp-rc-btn--pend', n > 0);
                 var selo = b.querySelector('.exp-rc-n');
                 if (selo) { selo.remove(); }
                 if (n > 0) { b.appendChild(el('span', 'exp-rc-n', String(n))); }

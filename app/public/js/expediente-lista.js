@@ -252,6 +252,7 @@
             var corpoDoPedido = new URLSearchParams({ nivel: 'visualizar', _token: linhaDoPedido ? linhaDoPedido.getAttribute('data-csrf-pedir') : '' });
             fetch(j.getAttribute('data-url-pedir').replace('/0/', '/' + id + '/'), {
                 method: 'POST',
+                redirect: 'manual',   // sessão expirada vira redirect para o login: não segue, e a linha não finge que gravou
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
                 body: corpoDoPedido.toString()
             }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (dados) { return { ok: r.ok, j: dados }; }); }).then(function (r) {
@@ -801,7 +802,7 @@
         fecharPop(false);
         popAncora = ancora;
         pop = el('div', 'exp-pop' + (o.busca ? ' exp-pop--busca' : ''));
-        pop.setAttribute('role', o.papel === 'menu' ? 'menu' : 'dialog');
+        pop.setAttribute('role', 'dialog');   // o cabeçalho com o X não pode ficar dentro de um role="menu": o menu é só o contêiner dos itens
         pop.setAttribute('aria-label', o.titulo || o.busca);
         pop.style.width = (o.largura || 290) + 'px';
         var cab = el('div', 'exp-pop-cab');
@@ -828,7 +829,8 @@
         cab.appendChild(fecharB);
         pop.appendChild(cab);
         var corpo = el('div', 'exp-pop-corpo');
-        corpo.setAttribute('role', o.papel === 'menu' ? 'group' : 'listbox');
+        corpo.setAttribute('role', o.papel === 'menu' ? 'menu' : 'listbox');
+        if (o.papel === 'menu') { corpo.setAttribute('aria-label', o.titulo || ''); }
         pop.appendChild(corpo);
         var vazio = el('div', 'exp-pop-vazio', o.vazio || BJ_T.t('expediente.js.lista.nada_encontrado'));
         vazio.hidden = true;
@@ -864,7 +866,8 @@
             if (it.desc) { tx.appendChild(el('span', 'exp-pop-desc', it.desc)); }
             b.appendChild(tx);
             b.appendChild(icone(it.marcado ? 'bi-check-lg exp-pop-check' : 'exp-pop-check'));
-            b.addEventListener('click', function (e) { e.stopPropagation(); fecharPop(false); it.acao(); });
+            // Menu (papel 'menu'): depois de escolher, o foco volta ao botão que abriu. Os outros popovers seguem como eram.
+            b.addEventListener('click', function (e) { e.stopPropagation(); fecharPop(o.papel === 'menu'); it.acao(); });
             corpo.appendChild(b);
         });
         corpo.appendChild(vazio);
@@ -906,6 +909,13 @@
     document.addEventListener('keydown', function (e) {
         if (!pop) { return; }
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharPop(true); return; }
+        if ((e.key === 'Home' || e.key === 'End') && pop.querySelector('[role="menu"]')) {
+            var itensMenu = Array.prototype.filter.call(pop.querySelectorAll('.exp-pop-item'), function (b) { return !b.hidden; });
+            if (!itensMenu.length) { return; }
+            e.preventDefault();
+            itensMenu[e.key === 'Home' ? 0 : itensMenu.length - 1].focus();
+            return;
+        }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             var lista = Array.prototype.filter.call(pop.querySelectorAll('.exp-pop-item, .exp-pop-rodape'), function (b) { return !b.hidden; });
             if (!lista.length) { return; }
@@ -1035,7 +1045,12 @@
     });
 
     /* ── Colunas da tabela (dc `colVis`, `colItens`, `colCsv`) ─────────── */
-    var COLUNAS = [['nup', BJ_T.t('expediente.js.lista.coluna.nup')], ['cliente', BJ_T.t('expediente.js.lista.coluna.cliente')], ['reu', BJ_T.t('expediente.js.lista.coluna.reu')], ['acao', BJ_T.t('expediente.js.lista.coluna.acao')], ['prio', BJ_T.t('expediente.js.lista.coluna.prio')], ['resp', BJ_T.t('expediente.js.lista.coluna.resp')], ['metas', BJ_T.t('expediente.js.lista.coluna.metas')], ['marc', BJ_T.t('expediente.js.lista.coluna.marc')], ['sit', BJ_T.t('expediente.js.lista.coluna.sit')]];
+    // "Réu/Parte" só no Expediente (desenho 03); as Demandas (desenho 15) seguem com "Réu". Quem decide é o título da coluna da tabela.
+    function rotuloReu() {
+        var th = document.querySelector('#tabelaPastas th[data-col="reu"]');
+        return th && th.dataset.reuParte === '1' ? BJ_T.t('expediente.js.lista.coluna.reu_parte') : BJ_T.t('expediente.js.lista.coluna.reu');
+    }
+    var COLUNAS = [['nup', BJ_T.t('expediente.js.lista.coluna.nup')], ['cliente', BJ_T.t('expediente.js.lista.coluna.cliente')], ['reu', rotuloReu()], ['acao', BJ_T.t('expediente.js.lista.coluna.acao')], ['prio', BJ_T.t('expediente.js.lista.coluna.prio')], ['resp', BJ_T.t('expediente.js.lista.coluna.resp')], ['metas', BJ_T.t('expediente.js.lista.coluna.metas')], ['marc', BJ_T.t('expediente.js.lista.coluna.marc')], ['sit', BJ_T.t('expediente.js.lista.coluna.sit')]];
     var ESSENCIAIS = { nup: true, cliente: true, reu: false, acao: true, prio: false, resp: true, metas: false, marc: false, sit: true, mod: false };
     // A coluna "Mod." só existe nas Minhas Demandas (`colunaModificada` do _lista.html.twig).
     if (document.querySelector('#tabelaPastas th[data-col="mod"]')) { COLUNAS.push(['mod', BJ_T.t('expediente.js.lista.coluna.mod')]); }
@@ -1216,7 +1231,8 @@
     }
     /* ── PRIORIDADE da linha (dc L.228-236, M4.1 H10/H11): botão na célula + menu de 3 opções com a atual marcada.
        Grava pela rota `pasta_alterar_prioridade` (token e URL no próprio botão) e atualiza a linha sem recarregar. ── */
-    var PRIO_LINHA = [['normal', 'expediente.js.lista.prioridade.normal', '#1f3644'], ['prioridade', 'expediente.js.lista.prioridade.alta', '#9a5208'], ['urgente', 'expediente.js.lista.prioridade.urgente', '#a3232b']];
+    // As cores são as variáveis do tema (cada uma tem o par escuro em expediente-lista.css), nunca hex fixo.
+    var PRIO_LINHA = [['normal', 'expediente.js.lista.prioridade.normal', 'var(--ex-prio-normal-tx)'], ['prioridade', 'expediente.js.lista.prioridade.alta', 'var(--ex-prio-alta-tx)'], ['urgente', 'expediente.js.lista.prioridade.urgente', 'var(--ex-prio-urg-tx)']];
     var PRIO_ORDEM = { normal: 1, prioridade: 2, urgente: 3 };
     function rotuloPrioLinha(valor) { var a = PRIO_LINHA.filter(function (p) { return p[0] === valor; })[0]; return a ? BJ_T.t(a[1]) : valor; }
     function aplicarPrioNaLinha(botao, valor) {
@@ -1228,10 +1244,13 @@
         var cel = botao.closest('td');
         if (cel) { cel.setAttribute('data-sort', String(PRIO_ORDEM[valor] || 1)); }
         var id = botao.getAttribute('data-pasta-id');
-        // O cartão da mesma pasta (visão em cartões) mostra a mesma prioridade, só leitura.
+        // O cartão da mesma pasta (visão em cartões) mostra a mesma prioridade, só leitura. A visão simples
+        // (`.exp-simples-linha`) não mostra prioridade, então não há o que atualizar nela.
         document.querySelectorAll('.exp-cartao[data-pasta-id="' + id + '"] .exp-prio').forEach(function (c) {
             c.setAttribute('data-prio', valor);
-            c.lastChild.textContent = rot;
+            if (c.hasAttribute('data-tip')) { c.setAttribute('data-tip', BJ_T.t('expediente.js.lista.prioridade.dica_' + valor)); }
+            var ultimo = c.lastChild;
+            if (ultimo && ultimo.nodeType === 3) { ultimo.textContent = rot; } else { c.appendChild(document.createTextNode(rot)); }
         });
     }
     function popPrioridadeLinha(botao) {
@@ -1245,7 +1264,8 @@
             })
                 .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
                 .then(function (res) {
-                    if (!res.ok) { aviso(res.j.erro || BJ_T.t('expediente.js.lista.prioridade.erro')); return; }
+                    // Só vale como gravado se o servidor devolveu o JSON do controller (`label`); redirect ao login ou HTML não grava.
+                    if (!res.ok || typeof res.j.label !== 'string') { aviso(res.j.erro || BJ_T.t('expediente.js.lista.prioridade.erro')); return; }
                     aplicarPrioNaLinha(botao, valor);
                     aviso(BJ_T.t('expediente.js.lista.prioridade.atualizada', { nup: botao.getAttribute('data-pasta-nome'), rotulo: rotuloPrioLinha(valor) }));
                 })

@@ -1734,7 +1734,7 @@ class PastaController extends AbstractController
         /** @var \App\Entity\Auth\User $currentUser */
         $currentUser = $this->getUser();
 
-        // Pasta de outro escritório não existe para quem pede (IDOR): 404 antes de qualquer outra checagem.
+        // Defesa em profundidade: o TenantFilter já devolve 404; esta guarda não depende dele.
         $tenantAtual = $this->tenantContext->getCurrentTenant();
         if ($tenantAtual !== null && $pasta->getTenant() !== $tenantAtual) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);

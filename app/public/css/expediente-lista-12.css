@@ -467,8 +467,9 @@
 /* M5.7 (23/11): na célula do número, número e ícones ficam num flex alinhado ao centro, sempre numa linha só
    (nowrap), para a linha da tabela não crescer. A coluna NUP tem 74px. O cadeado vai para o lado esquerdo do
    número, menor (11px), posicionado no recuo de 20px à esquerda da célula (td:first-child), sem empurrar o
-   número nem invadir a coluna Cliente. O espaço entre número e compartilhar vem do gap (2px, dc L.224) mais a margem direita do botão (6px). */
-.exp-body #tabelaPastas td[data-col="nup"] > .exp-nup-cel { display: flex; flex-wrap: nowrap; align-items: center; column-gap: 2px; min-width: 0; position: relative; }
+   número nem invadir a coluna Cliente. O espaço entre número e compartilhar vem do gap. */
+.exp-body #tabelaPastas td[data-col="nup"] > .exp-nup-cel { display: flex; flex-wrap: nowrap; align-items: center; column-gap: 6px; min-width: 0; position: relative; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas td[data-col="nup"] > .exp-nup-cel { column-gap: 2px; }   /* Expediente: 2px do gap + 6px de margem do botão (dc L.224); as Demandas ficam com 6px */
 .exp-body #tabelaPastas td[data-col="nup"] > .exp-nup-cel > :is(.exp-cadeado, .exp-rp, .exp-rp-recebida) { margin-left: 0; vertical-align: middle; }
 .exp-body #tabelaPastas td[data-col="nup"] > .exp-nup-cel > .exp-nup { white-space: nowrap; }
 .exp-body #tabelaPastas td[data-col="nup"] > .exp-nup-cel > .exp-cadeado { position: absolute; left: -16px; top: 50%; transform: translateY(-50%); font-size: 11px; margin-left: 0; vertical-align: baseline; }
@@ -535,26 +536,33 @@
 }
 .exp-body .exp-chip-marc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .exp-body .exp-chip-marc:hover { filter: brightness(.95); }
-.exp-body #tabelaPastas tbody .exp-chip-marc {
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody .exp-chip-marc {
     height: 26px; padding: 0 6px; gap: 6px; max-width: 170px; border-radius: 4px;
     background: transparent !important; color: var(--ex-texto-2) !important;
     font-size: 12px !important; letter-spacing: .2px; filter: none;
     transition: background .15s;
 }
-.exp-body #tabelaPastas tbody .exp-chip-marc > .bi-folder-fill { flex: none; color: var(--mk-cor); }
-.exp-body #tabelaPastas tbody .exp-chip-marc:hover { background: var(--ex-chip-hover) !important; filter: none; }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody .exp-chip-marc > .bi-folder-fill { flex: none; color: var(--mk-cor); }
+.exp-body:where(:not(.exp-demandas)) #tabelaPastas tbody .exp-chip-marc:hover { background: var(--ex-chip-hover) !important; filter: none; }
 .exp-body .exp-chip-seta { flex: none; font-size: 11px; color: var(--ex-chev); margin-left: 4px; }
-/* Sem marcador (dc L.249, H17): etiqueta 24x24 (borda #d6e0e7, raio 4) + chevron, 26px; o hover só muda a cor. */
+/* Etiqueta sem marcador: botão 24x24 com borda; o hover pinta borda e ícone de azul. As Demandas (desenho 15) ficam assim. */
 .exp-body .exp-tag-vazio {
-    height: 26px; padding: 0; gap: 2px; flex: none;
+    width: 24px; height: 24px; padding: 0; flex: none;
     display: inline-flex; align-items: center; justify-content: center;
-    border: 0; border-radius: 0; background: transparent; color: var(--ex-rotulo); font-size: 12px; cursor: pointer;
+    border: 1px solid var(--ex-borda-tag); border-radius: 3px;
+    background: var(--ex-card); color: var(--ex-rotulo); font-size: 11px; cursor: pointer;
+}
+.exp-body .exp-tag-vazio:hover { border-color: var(--ex-azul); color: var(--ex-azul); }
+/* Sem marcador no Expediente (dc L.249, H17): etiqueta 24x24 (borda #d6e0e7, raio 4) + chevron, 26px; o hover só muda a cor. */
+.exp-body:where(:not(.exp-demandas)) .exp-tag-vazio {
+    width: auto; height: 26px; gap: 2px;
+    border: 0; border-radius: 0; background: transparent; font-size: 12px;
 }
 .exp-body .exp-tag-caixa {
     width: 24px; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid var(--ex-borda-etiqueta); border-radius: 4px; background: var(--ex-card);
 }
-.exp-body .exp-tag-vazio:hover { color: var(--ex-azul); }
+.exp-body:where(:not(.exp-demandas)) .exp-tag-vazio:hover { border-color: transparent; }
 .exp-body .exp-tag-vazio.is-escondido { display: none; }
 .exp-body .marcadores-extra { color: var(--ex-corpo) !important; background: var(--ex-contagem-bg) !important; }
 
@@ -579,12 +587,13 @@
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-reu,
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-sit-fixa { color: #fff !important; }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-sit-fixa::before { background: #fff; }
-.exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-tag-vazio:not(:hover) { background: transparent; color: #fff; }
+.exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-tag-vazio:not(:hover) { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-tag-vazio:not(:hover) .exp-tag-caixa { background: transparent; border-color: rgba(255,255,255,.6); }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-chip-seta { color: #fff; }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-chip-marc > .bi-folder-fill { color: #fff; }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-chip-marc:hover { background: rgba(255,255,255,.2) !important; color: #fff !important; }
 .exp-body #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-tag-vazio:hover { color: #fff !important; }
+.exp-demandas #tabelaPastas tbody tr.pasta-row-link:not([data-dest]):hover .exp-tag-vazio:hover { background: rgba(255,255,255,.2) !important; border-color: rgba(255,255,255,.65); }
 
 /* ── Detalhes compactos (dc `padA..padD` no modo compacto) ── */
 .exp-body .pastas-view--compacto #tabelaPastas tbody td { padding-top: 7px; padding-bottom: 7px; }
