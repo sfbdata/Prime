@@ -15,8 +15,8 @@ use PHPUnit\Framework\TestCase;
  * (.env.prod.example) e chave de cifra que não decodifica para 32 bytes. Na Assinatura de documentos, o segredo do link
  * e do código e a chave da selfie, ausentes, fora do formato ou iguais aos do modelo, e o segredo do selo, que também
  * não pode repetir o da Assinatura nem o APP_SECRET. O token do validador de PDF (etapa 6): vazio é só aviso (E6-4);
- * preenchido, com as mesmas recusas, o formato do token Bearer e nenhum dos outros segredos repetido. Nenhum problema
- * nem aviso traz o valor conferido.
+ * preenchido, com as mesmas recusas, o formato do token Bearer e nenhum dos outros segredos repetido. O token do
+ * serviço facial do Ponto (M19.1), com as mesmas regras do validador. Nenhum problema nem aviso traz o valor conferido.
  */
 #[CoversClass(ConferenteDeSegredos::class)]
 final class ConferenteDeSegredosTest extends TestCase
@@ -295,5 +295,52 @@ final class ConferenteDeSegredosTest extends TestCase
         self::assertCount(1, $problemas);
         self::assertStringContainsString('ASSINATURA_VALIDADOR_TOKEN repete o valor de ' . $nome . ':', $problemas[0]);
         self::assertStringNotContainsString($token, $problemas[0]);
+    }
+
+    #[TestDox('Facial do Ponto (M19.1): token próprio de 32 caracteres ou mais, nenhum problema nem aviso')]
+    public function testFacialOk(): void
+    {
+        $conferente = new ConferenteDeSegredos();
+        $token = bin2hex(random_bytes(32));
+
+        self::assertSame([], $conferente->conferirFacial($token, self::outrosSegredos(), $this->modelo));
+        self::assertSame([], $conferente->avisosDoFacial($token));
+    }
+
+    #[DataProvider('validadorVazio')]
+    #[TestDox('Facial: token $_dataName não é problema, é aviso que aponta o runbook do facial')]
+    public function testFacialVazioEhAvisoENaoProblema(string $token): void
+    {
+        $conferente = new ConferenteDeSegredos();
+
+        self::assertSame([], $conferente->conferirFacial($token, self::outrosSegredos(), $this->modelo));
+        $avisos = $conferente->avisosDoFacial($token);
+        self::assertCount(1, $avisos);
+        self::assertStringContainsString('PONTO_FACIAL_TOKEN não está definido', $avisos[0]);
+        self::assertStringContainsString('docs/runbooks/facial-ponto-em-producao.md', $avisos[0]);
+    }
+
+    #[DataProvider('validadorRecusado')]
+    #[TestDox('Facial recusa o token pelas mesmas regras do validador: $_dataName, só com o nome e sem o valor')]
+    public function testFacialRecusado(string $token): void
+    {
+        $this->modelo .= "PONTO_FACIAL_TOKEN='token-do-modelo-publico-com-32-bytes-ou-mais'\n";
+
+        $problemas = (new ConferenteDeSegredos())->conferirFacial($token, self::outrosSegredos(), $this->modelo);
+
+        self::assertCount(1, $problemas);
+        self::assertStringContainsString('PONTO_FACIAL_TOKEN', $problemas[0]);
+        self::assertStringNotContainsString('ASSINATURA_VALIDADOR_TOKEN', $problemas[0]);
+        self::assertStringNotContainsString(trim($token), $problemas[0]);
+    }
+
+    #[TestDox('Facial recusa o token igual ao do validador de PDF, com o nome do repetido e sem o valor')]
+    public function testFacialRecusaTokenIgualAoDoValidador(): void
+    {
+        $token = bin2hex(random_bytes(32));
+
+        $problemas = (new ConferenteDeSegredos())->conferirFacial($token, ['ASSINATURA_VALIDADOR_TOKEN' => $token], $this->modelo);
+
+        self::assertSame(['PONTO_FACIAL_TOKEN repete o valor de ASSINATURA_VALIDADOR_TOKEN: precisa ser próprio. Gere outro com: openssl rand -hex 32'], $problemas);
     }
 }

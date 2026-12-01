@@ -18,6 +18,10 @@ services:
       # serviço voto). Runbook: docs/runbooks/assinatura-validador-em-producao.md.
       ASSINATURA_VALIDADOR_URL: ${ASSINATURA_VALIDADOR_URL:-}
       ASSINATURA_VALIDADOR_TOKEN: ${ASSINATURA_VALIDADOR_TOKEN:-}
+      # Serviço facial do Ponto (serviço facial, profile `facial`). Vazios = não configurado: a facial some da tela e a
+      # batida segue pelo sistema. Sem `:?` pelo mesmo motivo. Runbook: docs/runbooks/facial-ponto-em-producao.md.
+      PONTO_FACIAL_URL: ${PONTO_FACIAL_URL:-}
+      PONTO_FACIAL_TOKEN: ${PONTO_FACIAL_TOKEN:-}
     # Sem depends_on do validador_pdf de propósito: ele fica "unhealthy" enquanto as âncoras não chegam (ITI fora do
     # ar, volume perdido), e o php não pode deixar de subir por isso (spec da etapa 6, seção 6).
     depends_on:
@@ -35,9 +39,11 @@ services:
       timeout: 3s
       retries: 30
       start_period: 10s
+    # Sem depends_on do facial: ele é opcional (profile) e a batida nunca espera por ele.
     networks:
       - saas_net
       - assinatura_net
+      - facial_net
 
   # Worker da Fase 2 do sync: consome a fila `async` (Messenger/doctrine) e sincroniza no Drive,
   # em segundos, a pasta de cada evento. Lê as credenciais do banco (TenantDriveConexao), não do
@@ -61,6 +67,9 @@ services:
       # O selo do PDF final (etapa 8) roda numa mensagem assíncrona: o worker também fala com o validador_pdf.
       ASSINATURA_VALIDADOR_URL: ${ASSINATURA_VALIDADOR_URL:-}
       ASSINATURA_VALIDADOR_TOKEN: ${ASSINATURA_VALIDADOR_TOKEN:-}
+      # Como no php: o worker também chega ao facial, para uma tarefa assíncrona da facial não depender de outro PR.
+      PONTO_FACIAL_URL: ${PONTO_FACIAL_URL:-}
+      PONTO_FACIAL_TOKEN: ${PONTO_FACIAL_TOKEN:-}
     working_dir: /var/www/app
     entrypoint: []
     # --time-limit + --memory-limit fazem o consumidor sair periodicamente; o restart o traz de volta
@@ -79,7 +88,7 @@ services:
       # Pedidos de geração dos blogs (spec painel-artigos-blogs, seção 6.1): o worker monta o pacote aqui e o
       # blog_builder o lê em /pedidos.
       - publicacao_blogs:/var/publicacao-blogs
-    # Sem depends_on do validador_pdf, pelo mesmo motivo do php.
+    # Sem depends_on do validador_pdf nem do facial, pelo mesmo motivo do php.
     depends_on:
       db:
         condition: service_healthy
@@ -88,6 +97,7 @@ services:
     networks:
       - saas_net
       - assinatura_net
+      - facial_net
 
   # Agendador de tarefas (Symfony Scheduler; docs/specs/scheduler-tarefas-agendadas.md): roda as tarefas que
   # antes estavam no crontab do host (purga, DJEN, resumos, relatórios, foto do Dashboard, envio ao Drive...),
@@ -278,6 +288,45 @@ services:
       - assinatura_net
       - validador_saida
 
+  # Serviço facial do Ponto (spec docs/specs/facial-sem-fornecedor-m19-1.md, seção 3, M19.1): prova de vida e vetor do
+  # rosto, sem fornecedor. Python com OpenCV e os modelos YuNet e SFace do opencv_zoo, que entram na imagem no build
+  # com o sha256 conferido; imagem construída aqui mesmo a partir de facial-ponto/ (alvo `producao`). Não guarda nada
+  # (nem quadro, nem vetor, nem log com dado do rosto).
+  # DESLIGADO por padrão: só existe com o profile `facial`, e quem o constrói e sobe é o Samuel, à mão, pelo
+  # docs/runbooks/facial-ponto-em-producao.md (o `up -d` do deploy não o sobe nem o reconstrói). O rollback automático
+  # do deploy NÃO cobre este serviço.
+  # Rede: só a `facial_net` (interna, só php, worker e ele), para receber os pedidos. Nunca na saas_net (lá roda o
+  # blog_builder com npm de terceiros) e sem saída para a internet: os modelos já estão na imagem. Sem ports.
+  # Só amd64: os hashes dos requirements são das wheels linux x86_64.
+  # Healthcheck: o do Dockerfile (/saude).
+  facial:
+    build:
+      context: ./facial-ponto
+      target: producao
+    container_name: jusprime_facial_prod
+    profiles: ["facial"]
+    platform: linux/amd64
+    restart: unless-stopped
+    # Raiz só de leitura; nada é gravado, o /tmp em tmpfs é só para o que a biblioteca padrão precise.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Teto do contêiner, não reserva: parado ele usa uns 75 MB; uma análise por vez (12 quadros de 320 px) fica bem
+    # abaixo disso. O teto segura um pedido hostil antes de levar a VPS junto.
+    mem_limit: 768m
+    cpus: 1
+    # SEM env_file de propósito: o .env.prod inteiro traria ao facial as senhas e chaves do BlueJus. Só o token, o
+    # único que o facial-ponto/facial/configuracao.py lê com padrão vazio (vazio = não configurado). A porta fica de
+    # fora: vazia, derrubaria o contêiner.
+    environment:
+      PONTO_FACIAL_TOKEN: ${PONTO_FACIAL_TOKEN:-}
+    networks:
+      - facial_net
+
   nginx:
     image: nginx:alpine
     container_name: jusprime_nginx_prod
@@ -335,6 +384,10 @@ networks:
     internal: true
   # Saída do validador_pdf para o ITI (LCR, OCSP e cadeias); ninguém mais entra nela.
   validador_saida:
+  # Ponto facial (M19.1): interna, sem saída para a internet; só php, worker e facial. O facial não sai para lugar
+  # nenhum (os modelos já estão na imagem).
+  facial_net:
+    internal: true
 
 volumes:
   db_data_prod:
