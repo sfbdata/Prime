@@ -7,6 +7,7 @@ namespace App\Ponto\Service;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Master\Service\RecursosDoSistema;
+use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
 use App\Service\PermissionChecker;
 
@@ -14,7 +15,8 @@ use App\Service\PermissionChecker;
  * As funções do Ponto que se ligam e desligam em duas camadas (spec docs/specs/ponto-desenho-0811.md, P95 e seção 7):
  * "Global" (o Master, para todos os escritórios, em `recurso_estado`) e "Escritório" (o administrador do ponto, só
  * no seu escritório, em `ponto_config_escritorio`). A função vale quando as duas estão ligadas; o Global desligado
- * trava a do escritório. Chave sem registro em qualquer das camadas vale ligada (P96).
+ * trava a do escritório. Chave sem registro em qualquer das camadas vale ligada (P96), menos a assinatura com selfie
+ * (M16.1), que nasce desligada no escritório.
  *
  * A geolocalização (E7), a tela cheia, os sons e o lembrete de saída (E8), o comprovante em imagem (E15), os alertas
  * de intervalo (E11) e o aceite mensal da folha (E16) têm a camada Escritório: as outras chaves entram nas etapas das
@@ -34,6 +36,12 @@ final class FuncoesDoPonto
     public const SONS = 'ponto-sons';
     /** O lembrete de saída (P83). Desligada, some "Saída prevista" e não há aviso, som nem notificação do lembrete. */
     public const LEMBRETE = 'ponto-lembrete';
+    /**
+     * Assinatura da folha com selfie e localização (spec ponto-folha-code128-e-selfie, M16.1, §3; desenho de 01/12, L438).
+     * Nasce DESLIGADA no escritório (L445), ao contrário das outras ({@see ConfiguracaoDoPonto::NASCEM_DESLIGADAS}); quem
+     * decide se a assinatura pede selfie é {@see AssinaturaComSelfie}.
+     */
+    public const ASSINATURA_COM_SELFIE = 'ponto-assinatura-selfie';
 
     /** Quem decide a camada Escritório: a permissão de gerir o ponto, além do primário e do Master (P67; P58 não). */
     public const PERMISSAO_DE_CONFIGURAR = 'admin.ponto.manage';
@@ -80,6 +88,11 @@ final class FuncoesDoPonto
             'icone'  => 'bi-pen',
             'ajuda'  => 'O colaborador confirma ou registra ressalva na folha fechada.',
         ],
+        self::ASSINATURA_COM_SELFIE => [
+            'titulo' => 'Assinatura da folha com selfie e localização',
+            'icone'  => 'bi-camera',
+            'ajuda'  => 'Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa.',
+        ],
     ];
 
     /** A chave do título da função no catálogo `ponto_servidor`; função fora de {@see self::COM_CAMADA_ESCRITORIO} é erro de programação. */
@@ -122,10 +135,13 @@ final class FuncoesDoPonto
         return $this->recursos->estaAtivo($chave);
     }
 
-    /** A camada Escritório, sem olhar o Global. Sem linha ou sem a chave no mapa, ligada. */
+    /**
+     * A camada Escritório, sem olhar o Global. Sem linha ou sem a chave no mapa, o padrão da chave: ligada, menos as
+     * de {@see ConfiguracaoDoPonto::NASCEM_DESLIGADAS}.
+     */
     public function ligadaNoEscritorio(string $chave, Tenant $tenant): bool
     {
-        return $this->configuracoes->doTenant($tenant)?->estaLigada($chave) ?? true;
+        return $this->configuracoes->doTenant($tenant)?->estaLigada($chave) ?? ConfiguracaoDoPonto::padraoDa($chave);
     }
 
     public function temCamadaEscritorio(string $chave): bool

@@ -574,6 +574,15 @@ final class PurgarEscritorioUseCase
              WHERE d.tenant_id = :tenant OR s.tenant_id = :tenant
              GROUP BY d.caminho_arquivo',
         ],
+        // A selfie cifrada do aceite da folha do Ponto (M16.1): a linha é o próprio aceite (coluna `selfie_chave`).
+        'ponto_folha_aceite' => [
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE,
+            'SELECT d.selfie_chave AS nome, bool_or(o.id IS NOT NULL) AS compartilhado
+             FROM ponto_folha_aceite d
+             LEFT JOIN ponto_folha_aceite o ON o.selfie_chave = d.selfie_chave AND o.tenant_id IS DISTINCT FROM d.tenant_id
+             WHERE d.tenant_id = :tenant AND d.selfie_chave IS NOT NULL
+             GROUP BY d.selfie_chave',
+        ],
         'justificativa_ponto' => [
             CategoriaDeArquivo::JUSTIFICATIVA_ANEXO,
             'SELECT d.anexo_path AS nome, bool_or(o.id IS NOT NULL) AS compartilhado

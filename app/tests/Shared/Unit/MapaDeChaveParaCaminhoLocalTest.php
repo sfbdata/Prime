@@ -95,6 +95,10 @@ final class MapaDeChaveParaCaminhoLocalTest extends TestCase
             CategoriaDeArquivo::VOTO_EDITAL, $tenant, 'a1b2.pdf',
             $raiz . '/pastas/voto-editais/a1b2.pdf',
         ];
+        yield 'ponto_selfie_do_aceite (plano, subpasta própria)' => [
+            CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, $tenant, 'a1b2.cifrado',
+            $raiz . '/pastas/ponto-selfies/a1b2.cifrado',
+        ];
         yield 'blog_imagem (plano, escopo global, subpasta própria)' => [
             CategoriaDeArquivo::BLOG_IMAGEM, EscopoDeArquivo::global(), 'a1b2.webp',
             $raiz . '/pastas/blog-imagens/a1b2.webp',

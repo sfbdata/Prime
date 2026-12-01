@@ -211,6 +211,10 @@ escritorio:
             rotulo: Registra ponto eletrônico
             ajuda: 'Desligada, a pessoa não bate ponto neste escritório, mesmo com a permissão do módulo de ponto.'
             falha: Falha na comunicação com o servidor.
+        # Chave "Assinatura da folha com selfie e localização" da aba de jornada (spec ponto-folha-code128-e-selfie, M16.1, §5).
+        assinatura_com_selfie:
+            rotulo: Assinatura da folha com selfie e localização
+            ajuda: Ligada, a pessoa só assina a folha de ponto depois de tirar uma selfie e registrar a localização.
         # As recusas da RegraDosPrimarios (CHAVE_DA_RECUSA de lá; o português tem de ser igual ao da constante).
         recusa:
             gerir_primarios: Só o primário do escritório ou o Master pode dar ou tirar o perfil de usuário primário.

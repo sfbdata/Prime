@@ -14,6 +14,7 @@ use App\Ponto\Repository\JornadaColaboradorRepository;
 use App\Ponto\Repository\JustificativaPontoRepository;
 use App\Ponto\Repository\LancamentoHorasPagasRepository;
 use App\Ponto\Repository\RegistroPontoRepository;
+use App\Ponto\Service\AssinaturaComSelfie;
 use App\Ponto\Service\EstadoDoAceiteDaFolha;
 use App\Ponto\Service\FolhaPontoBuilder;
 use App\Ponto\Service\InicioContagemResolver;
@@ -36,6 +37,7 @@ final class FolhaDoPontoNaFicha
         private readonly FolhaPontoBuilder $folhaPontoBuilder,
         private readonly InicioContagemResolver $inicioContagemResolver,
         private readonly EstadoDoAceiteDaFolha $estadoDoAceite,
+        private readonly AssinaturaComSelfie $assinaturaComSelfie,
     ) {
     }
 
@@ -54,6 +56,7 @@ final class FolhaDoPontoNaFicha
      * linha e as faltas contam. O bloco só aparece com horas pagas no mês, então o banco só é calculado nesse caso.
      * E10: as batidas que o gestor tirou da conta no mês, por dia, para a linha "Desconsideradas" (Restaurar).
      * E16, decisão 10: só o selo do aceite da folha do mês já fechado, sem o botão.
+     * M16.1 (§5): a chave "Assinatura da folha com selfie e localização" da aba Jornada; null sem a liberação do Master.
      *
      * @param string $competenciaPedida o `?competencia=` da URL ('' quando não veio)
      *
@@ -75,6 +78,7 @@ final class FolhaDoPontoNaFicha
 
         return [
             'userHasCustomEscala'    => $jornada !== null && !$jornada->getBlocos()->isEmpty(),
+            'assinaturaComSelfieNaJornada' => $this->assinaturaComSelfie->naAbaDaJornada($this->versaoDaChave($jornada, $user, $tenant), $tenant),
             'competenciasPonto'      => $this->competenciasParaSelecao($competenciasComRegistro, $competenciasComLancamento, $competenciaAtualPonto),
             'competenciaSelecionada' => $competenciaSelecionada,
             'folhaRowsPonto'         => in_array($competenciaSelecionada, $competenciasComBatida, true)
@@ -211,6 +215,15 @@ final class FolhaDoPontoNaFicha
         krsort($competencias, SORT_STRING);
 
         return array_values($competencias);
+    }
+
+    /**
+     * A versão que a chave da assinatura com selfie mostra: a que vale hoje ou, sem ela, a primeira agendada (a chave
+     * grava em hoje e nas futuras, então quem só tem versão agendada vê a própria escolha ao recarregar).
+     */
+    private function versaoDaChave(?JornadaColaborador $vigenteHoje, User $user, Tenant $tenant): ?JornadaColaborador
+    {
+        return $vigenteHoje ?? $this->jornadas->historicoDe($user, $tenant)?->versoes()[0];
     }
 
     /** @return array{cargaHorariaSemanal: int, fonte: string}|null */

@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Ponto\Functional;
 
+use App\AssinaturaEletronica\Service\CofreDaSelfie;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Controller\AceiteDaFolhaController;
 use App\Ponto\Controller\PontoController;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\CategoriaDeArquivo;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Ponto\Support\CenarioDaFolhaDoMesTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -238,6 +243,38 @@ final class AceiteDaFolhaControllerTest extends JusPrimeWebTestCase
         $this->enviar(['situacao' => 'talvez']);
 
         self::assertSame(['Escolha a sua posição.'], $this->avisos('warning'));
+        $this->assertNadaGravado();
+    }
+
+    #[TestDox('M16.1: com a assinatura com selfie ligada, a selfie e a localização da janela chegam ao caso de uso: grava a chave do arquivo e a posição, com "Folha assinada."')]
+    public function testComSelfieELocalizacao(): void
+    {
+        $this->ligarSelfieNoEscritorio($this->escritorio, $this->maria);
+        static::getContainer()->set(CofreDaSelfie::class, new CofreDaSelfie(str_repeat('ab', 32)));
+
+        $this->enviar(['selfie' => self::selfieDaJanela(), 'localizacao' => self::localizacaoDaJanela()]);
+
+        self::assertResponseRedirects('/ponto/?competencia=2026-10');
+        self::assertSame([AceiteDaFolhaController::FOLHA_ASSINADA], $this->avisos(PontoController::FLASH_AVISO_FLUTUANTE));
+        $linha = $this->em()->getConnection()->fetchAssociative('SELECT selfie_chave, latitude, longitude, precisao FROM ponto_folha_aceite WHERE tenant_id = ?', [$this->escritorio->getId()]);
+        self::assertIsArray($linha);
+        self::assertSame(['-23.55052000', '-46.63330800', '12.50'], [$linha['latitude'], $linha['longitude'], $linha['precisao']]);
+        $chave = new ChaveDeArquivo(EscopoDeArquivo::deTenant((int) $this->escritorio->getId()), CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, (string) $linha['selfie_chave']);
+        $armazenamento = static::getContainer()->get(ArmazenamentoDeArquivos::class);
+        self::assertTrue($armazenamento->existe($chave));
+        $armazenamento->excluir($chave);
+    }
+
+    #[TestDox('M16.1: com a assinatura com selfie ligada e sem a selfie: "Para assinar, tire a selfie e registre a localização." no aviso do topo e nada gravado')]
+    public function testSemASelfieExigida(): void
+    {
+        $this->ligarSelfieNoEscritorio($this->escritorio, $this->maria);
+        static::getContainer()->set(CofreDaSelfie::class, new CofreDaSelfie(str_repeat('ab', 32)));
+
+        $this->enviar(['localizacao' => self::localizacaoDaJanela()]);
+
+        self::assertResponseRedirects('/ponto/?competencia=2026-10');
+        self::assertSame(['Para assinar, tire a selfie e registre a localização.'], $this->avisos('warning'));
         $this->assertNadaGravado();
     }
 

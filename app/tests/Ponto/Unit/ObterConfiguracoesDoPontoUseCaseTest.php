@@ -44,7 +44,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
         self::assertNull($this->casoDeUso(false, null, true)->executar(new User(), new Tenant()));
     }
 
-    #[TestDox('Sem linha e sem registro do Master: as sete funções (E7, E8, E11, E15 e E16) aparecem ligadas nas duas camadas, na ordem do desenho')]
+    #[TestDox('Sem linha e sem registro do Master: as oito funções (E7, E8, E11, E15, E16 e M16.1) na ordem do desenho, ligadas nas duas camadas menos a assinatura com selfie, que nasce desligada no escritório')]
     public function testNasceLigada(): void
     {
         $saida = $this->casoDeUso(true, null, true)->executar($this->pessoa(['ROLE_USER']), new Tenant());
@@ -60,14 +60,16 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
                 ['ponto-lembrete', 'Lembrete de saída', 'bi-bell', 'Avisa quando passar do horário previsto e a saída não foi registrada.'],
                 ['ponto-alertas', 'Alertas de intervalo', 'bi-exclamation-triangle', 'Avisa antes da batida sobre intervalo, interjornada e descanso semanal.'],
                 ['ponto-aceite', 'Aceite mensal da folha', 'bi-pen', 'O colaborador confirma ou registra ressalva na folha fechada.'],
+                ['ponto-assinatura-selfie', 'Assinatura da folha com selfie e localização', 'bi-camera', 'Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa.'],
             ],
             array_map(static fn (FuncaoDoPontoOutput $f): array => [$f->chave, $f->titulo, $f->icone, $f->ajuda], $saida->funcoes),
         );
         foreach ($saida->funcoes as $funcao) {
+            $nasceLigada = $funcao->chave !== FuncoesDoPonto::ASSINATURA_COM_SELFIE;
             self::assertTrue($funcao->global, $funcao->chave);
-            self::assertTrue($funcao->escritorio, $funcao->chave);
+            self::assertSame($nasceLigada, $funcao->escritorio, $funcao->chave);
             self::assertFalse($funcao->travada(), $funcao->chave);
-            self::assertTrue($funcao->escritorioEfetivo(), $funcao->chave);
+            self::assertSame($nasceLigada, $funcao->escritorioEfetivo(), $funcao->chave);
         }
     }
 
@@ -94,7 +96,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
         self::assertTrue($this->casoDeUso(true, null, true)->executar($this->pessoa(['ROLE_SUPER_ADMIN']), new Tenant())?->ehMaster);
     }
 
-    #[TestDox('Sem o segredo do HMAC (selos do comprovante e da folha indisponíveis): as outras cinco funções, sem os cartões do comprovante e do aceite')]
+    #[TestDox('Sem o segredo do HMAC (selos do comprovante e da folha indisponíveis): as outras cinco funções, sem os cartões do comprovante, do aceite e da assinatura com selfie')]
     public function testSemSeloSoAGeolocalizacao(): void
     {
         $saida = $this->casoDeUso(true, null, true, seloDisponivel: false)->executar($this->pessoa(['ROLE_SUPER_ADMIN']), new Tenant());
@@ -113,7 +115,7 @@ final class ObterConfiguracoesDoPontoUseCaseTest extends TestCase
         );
 
         self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas'], $chaves(true, false), 'a E8 e os alertas (E11) não dependem de selo');
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite'], $chaves(false, true));
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], $chaves(false, true), 'a assinatura com selfie vai com o aceite (selo da folha)');
     }
 
     /** @param list<string> $papeis */

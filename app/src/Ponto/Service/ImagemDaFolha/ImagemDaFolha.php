@@ -64,7 +64,7 @@ final class ImagemDaFolha implements DesenhoDaFolha
         $fimDaTabela = (new TabelaDaFolha($pagina))->desenhar($conteudo->linhas);
         $topoDosQuadros = max(self::TOPO_DOS_QUADROS, $fimDaTabela + 6);
         (new QuadrosDaFolha($pagina))->desenhar($conteudo, $topoDosQuadros);
-        (new PeDaFolha($pagina, $sorteio))->desenhar($conteudo, $enderecoDoQr, $enderecoDaPagina, $topoDosQuadros + QuadrosDaFolha::ALTURA + 8);
+        (new PeDaFolha($pagina, $sorteio, $escala))->desenhar($conteudo, $enderecoDoQr, $enderecoDaPagina, $topoDosQuadros + QuadrosDaFolha::ALTURA + 8);
 
         return $pagina;
     }

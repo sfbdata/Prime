@@ -43,6 +43,7 @@ final class LayoutDeChaveRemotaTest extends TestCase
         yield 'cliente_documento'   => [CategoriaDeArquivo::CLIENTE_DOCUMENTO, $t7, 'a1.pdf', 'core/t/7/uploads/clientes/a1.pdf'];
         yield 'chat_ia_anexo'       => [CategoriaDeArquivo::CHAT_IA_ANEXO, $t7, 'a1.pdf', 'core/t/7/uploads/pastas/chat-ia/a1.pdf'];
         yield 'voto_edital' => [CategoriaDeArquivo::VOTO_EDITAL, $t7, 'a1.pdf', 'core/t/7/uploads/pastas/voto-editais/a1.pdf'];
+        yield 'ponto_selfie_do_aceite' => [CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, $t7, 'a1.cifrado', 'core/t/7/uploads/pastas/ponto-selfies/a1.cifrado'];
         yield 'voto_foto_candidatura' => [CategoriaDeArquivo::VOTO_FOTO_CANDIDATURA, $t7, 'a1.jpg', 'core/t/7/uploads/pastas/voto-fotos/a1.jpg'];
         yield 'tenant_logo'         => [CategoriaDeArquivo::TENANT_LOGO, $t7, 'a1.png', 'core/t/7/uploads/pastas/logos/a1.png'];
         yield 'cliente_foto'        => [CategoriaDeArquivo::CLIENTE_FOTO, $t7, 'a1.jpg', 'core/t/7/uploads/clientes/fotos/a1.jpg'];

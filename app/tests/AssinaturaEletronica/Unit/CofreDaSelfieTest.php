@@ -141,6 +141,42 @@ final class CofreDaSelfieTest extends TestCase
         self::assertSame(self::JPEG, (new CofreDaSelfie(self::CHAVE))->decifrar($cofre->cifrar(self::JPEG, $ana), $ana));
     }
 
+    #[TestDox('a selfie gravada antes da M16.1 (dados associados "cabeçalho + |escritorio|documento|signatario", cifrada à mão) continua abrindo')]
+    public function testSelfieAntigaContinuaAbrindo(): void
+    {
+        $ana = self::signatario(9, 1, 11);
+        $cabecalho = 'BJSELFIE' . \chr(1);
+        $nonce = random_bytes(24);
+        $antigo = $cabecalho . $nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(self::JPEG, $cabecalho . '|escritorio:9|documento:1|signatario:11', $nonce, (string) hex2bin(self::CHAVE));
+
+        self::assertSame(self::JPEG, (new CofreDaSelfie(self::CHAVE))->decifrar($antigo, $ana));
+    }
+
+    #[TestDox('contexto livre (o do aceite da folha do Ponto): abre só com o mesmo contexto; o do signatário não abre o do Ponto, nem o contrário')]
+    public function testCifraComContexto(): void
+    {
+        $cofre = new CofreDaSelfie(self::CHAVE);
+        $ponto = '|ponto-aceite|escritorio:9|pessoa:11|competencia:2026-10|aceite:1';
+        $arquivo = $cofre->cifrarComContexto(self::JPEG, $ponto);
+
+        self::assertSame('BJSELFIE', substr($arquivo, 0, 8));
+        self::assertSame(self::JPEG, $cofre->decifrarComContexto($arquivo, $ponto));
+        $outros = [
+            static fn () => $cofre->decifrarComContexto($arquivo, '|ponto-aceite|escritorio:9|pessoa:11|competencia:2026-10|aceite:2'),
+            static fn () => $cofre->decifrarComContexto($arquivo, '|ponto-aceite|escritorio:10|pessoa:11|competencia:2026-10|aceite:1'),
+            static fn () => $cofre->decifrar($arquivo, self::signatario(9, 1, 11)),
+            static fn () => $cofre->decifrarComContexto($cofre->cifrar(self::JPEG, self::signatario(9, 1, 11)), $ponto),
+        ];
+        foreach ($outros as $abrir) {
+            try {
+                $abrir();
+                self::fail('não deveria abrir');
+            } catch (SelfieIlegivel) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     private static function trocarByte(string $arquivo, int $posicao): string
     {
         $arquivo[$posicao] = \chr(\ord($arquivo[$posicao]) ^ 0x01);

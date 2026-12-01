@@ -16,7 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Arquivo: `BJSELFIE` (8 bytes) + versão da chave (1 byte) + nonce aleatório (24 bytes) + XChaCha20-Poly1305-IETF do
  * JPEG (com a etiqueta de 16 bytes). Os dados associados são o cabeçalho de 9 bytes e
  * `|escritorio:{id}|documento:{id}|signatario:{id}`: abrir o arquivo como se fosse de outro dono, trocar um byte ou
- * cifrar com outra chave faz a decifração falhar. Troca futura da chave: entra a versão nova (mapa versão para chave)
+ * cifrar com outra chave faz a decifração falhar. O aceite da folha do Ponto (M16.1) usa o mesmo cofre com outro contexto
+ * ({@see cifrarComContexto()}), que começa por `|ponto-aceite`. Troca futura da chave: entra a versão nova (mapa versão para chave)
  * sem apagar a antiga; até lá, arquivo com outra versão não abre.
  *
  * A chave nunca é logada; a cópia binária é zerada (`sodium_memzero`) depois de cada uso.
@@ -58,17 +59,7 @@ final readonly class CofreDaSelfie
      */
     public function cifrar(#[\SensitiveParameter] string $jpeg, Signatario $signatario): string
     {
-        $this->exigirConfigurado();
-        $cabecalho = self::MARCA . \chr(self::VERSAO);
-        $nonce = random_bytes(\SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
-        $chave = (string) hex2bin($this->chaveEmHex);
-        try {
-            $cifrado = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($jpeg, self::dadosAssociados($cabecalho, $signatario), $nonce, $chave);
-        } finally {
-            sodium_memzero($chave);
-        }
-
-        return $cabecalho . $nonce . $cifrado;
+        return $this->cifrarComContexto($jpeg, self::contextoDoSignatario($signatario));
     }
 
     /**
@@ -78,6 +69,39 @@ final readonly class CofreDaSelfie
      * @throws SelfieIlegivel cabeçalho, versão, dono, byte ou chave que não conferem
      */
     public function decifrar(string $arquivo, Signatario $signatario): string
+    {
+        return $this->decifrarComContexto($arquivo, self::contextoDoSignatario($signatario));
+    }
+
+    /**
+     * O arquivo cifrado com os dados associados `cabeçalho + contexto`: quem chama descreve o dono num texto que só ele
+     * monta (o Ponto usa {@see \App\Ponto\DTO\DadosDoAceiteDaFolha::contextoDaSelfie()}). O {@see cifrar()} do
+     * signatário passa por aqui com o mesmo contexto de sempre, então os bytes dos dados associados não mudam.
+     *
+     * @throws AcaoRecusada sem a chave configurada
+     */
+    public function cifrarComContexto(#[\SensitiveParameter] string $jpeg, string $contexto): string
+    {
+        $this->exigirConfigurado();
+        $cabecalho = self::MARCA . \chr(self::VERSAO);
+        $nonce = random_bytes(\SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+        $chave = (string) hex2bin($this->chaveEmHex);
+        try {
+            $cifrado = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($jpeg, $cabecalho . $contexto, $nonce, $chave);
+        } finally {
+            sodium_memzero($chave);
+        }
+
+        return $cabecalho . $nonce . $cifrado;
+    }
+
+    /**
+     * O JPEG do arquivo cifrado com o mesmo contexto da cifra.
+     *
+     * @throws AcaoRecusada  sem a chave configurada
+     * @throws SelfieIlegivel cabeçalho, versão, contexto, byte ou chave que não conferem
+     */
+    public function decifrarComContexto(string $arquivo, string $contexto): string
     {
         $this->exigirConfigurado();
         $minimo = self::CABECALHO + \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES + \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_ABYTES;
@@ -91,7 +115,7 @@ final readonly class CofreDaSelfie
         try {
             $jpeg = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
                 substr($arquivo, self::CABECALHO + \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES),
-                self::dadosAssociados($cabecalho, $signatario),
+                $cabecalho . $contexto,
                 $nonce,
                 $chave,
             );
@@ -102,13 +126,13 @@ final readonly class CofreDaSelfie
         return \is_string($jpeg) ? $jpeg : throw new SelfieIlegivel();
     }
 
-    private static function dadosAssociados(string $cabecalho, Signatario $signatario): string
+    /** O contexto da selfie da Reforçada: `|escritorio:{id}|documento:{id}|signatario:{id}` (o de antes da M16.1). */
+    private static function contextoDoSignatario(Signatario $signatario): string
     {
         $documento = $signatario->getDocumento();
 
         return sprintf(
-            '%s|escritorio:%d|documento:%d|signatario:%d',
-            $cabecalho,
+            '|escritorio:%d|documento:%d|signatario:%d',
             $documento->getTenant()->getId() ?? throw new \LogicException('Selfie de escritório não gravado.'),
             $documento->getId() ?? throw new \LogicException('Selfie de documento não gravado.'),
             $signatario->getId() ?? throw new \LogicException('Selfie de signatário não gravado.'),

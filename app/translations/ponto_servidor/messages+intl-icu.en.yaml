@@ -163,6 +163,9 @@ ponto_servidor:
             nao_encontrada: "Workday version not found."
             versao_unica: "The workday has only one version. To remove the custom workday, use \"Clear schedule\"."
             data_repetida: "A workday version starting on {data} already exists."
+        assinatura_com_selfie:
+            nao_liberada: "Timesheet signature with selfie and location is not enabled in the system."
+            sem_jornada: "To choose for this person only, first save their custom workday. Until then, the firm's choice applies."
         equipe:
             fora_da_equipe: "Person not found in this firm's team."
         exclusao_justificativa:
@@ -219,6 +222,9 @@ ponto_servidor:
             aceite:
                 titulo: "Monthly timesheet acceptance"
                 ajuda: "The employee confirms or records an objection on the closed timesheet."
+            assinatura-selfie:
+                titulo: "Timesheet signature with selfie and location"
+                ajuda: "To sign the timesheet, the employee takes a selfie and records the location. It is the office default; in Employees you can turn it on or off per person."
         banco:
             compensado: "Compensated"
             compensacao: "Compensation"

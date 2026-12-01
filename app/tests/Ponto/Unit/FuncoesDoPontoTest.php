@@ -93,6 +93,28 @@ final class FuncoesDoPontoTest extends TestCase
         self::assertTrue($this->funcoes([], $configuracao)->vale(FuncoesDoPonto::GEO, $tenant));
     }
 
+    #[TestDox('M16.1: a assinatura com selfie nasce DESLIGADA no escritório (sem linha ou linha sem a chave), liberada no Global, e liga quando o escritório escolhe')]
+    public function testAssinaturaComSelfieNasceDesligadaNoEscritorio(): void
+    {
+        $tenant = new Tenant();
+        $semAChave = new ConfiguracaoDoPonto($tenant);
+        $semAChave->definir(FuncoesDoPonto::GEO, false, new User(), new \DateTimeImmutable());
+        $ligada = new ConfiguracaoDoPonto($tenant);
+        $ligada->definir(FuncoesDoPonto::ASSINATURA_COM_SELFIE, true, new User(), new \DateTimeImmutable());
+
+        self::assertTrue($this->funcoes([], null)->liberadaPeloMaster(FuncoesDoPonto::ASSINATURA_COM_SELFIE), 'o Global nasce ligado, como os outros');
+        self::assertFalse($this->funcoes([], null)->ligadaNoEscritorio(FuncoesDoPonto::ASSINATURA_COM_SELFIE, $tenant), 'sem linha');
+        self::assertFalse($this->funcoes([], $semAChave)->ligadaNoEscritorio(FuncoesDoPonto::ASSINATURA_COM_SELFIE, $tenant), 'linha sem a chave');
+        self::assertFalse($semAChave->estaLigada(FuncoesDoPonto::ASSINATURA_COM_SELFIE));
+        self::assertTrue($semAChave->estaLigada(FuncoesDoPonto::ANIMACAO), 'as outras chaves continuam nascendo ligadas');
+        self::assertTrue($this->funcoes([], $ligada)->vale(FuncoesDoPonto::ASSINATURA_COM_SELFIE, $tenant));
+        self::assertSame(
+            ['titulo' => 'Assinatura da folha com selfie e localização', 'icone' => 'bi-camera', 'ajuda' => 'Para assinar a folha, o colaborador tira uma selfie e registra a localização. Vale como padrão do escritório; em Colaboradores dá para ligar ou desligar por pessoa.'],
+            FuncoesDoPonto::COM_CAMADA_ESCRITORIO[FuncoesDoPonto::ASSINATURA_COM_SELFIE],
+            'título, ícone e ajuda do FEATS (L438)',
+        );
+    }
+
     #[TestDox('A camada Escritório: a tela cheia e os sons (E8), o comprovante (E15), a geolocalização (E7), o lembrete (E8), os alertas de intervalo (E11) e o aceite da folha (E16), na ordem do desenho; quem configura é admin.ponto.manage no escritório')]
     public function testCamadaEPermissao(): void
     {
@@ -102,7 +124,7 @@ final class FuncoesDoPontoTest extends TestCase
         self::assertFalse($this->funcoes([], null)->temCamadaEscritorio('ponto'));
         self::assertFalse($this->funcoes([], null)->temCamadaEscritorio('ponto-facial'), 'a facial é da E18');
         self::assertTrue($this->funcoes([], null)->temCamadaEscritorio('ponto-alertas'));
-        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite'], array_keys(FuncoesDoPonto::COM_CAMADA_ESCRITORIO), 'a ordem do FEATS do desenho (L414 a L423)');
+        self::assertSame(['ponto-animacao', 'ponto-sons', 'ponto-comprovante', 'ponto-geo', 'ponto-lembrete', 'ponto-alertas', 'ponto-aceite', 'ponto-assinatura-selfie'], array_keys(FuncoesDoPonto::COM_CAMADA_ESCRITORIO), 'a ordem do FEATS do desenho (L414 a L423, a selfie da M16.1 por último)');
         self::assertSame(
             [FuncoesDoPonto::ANIMACAO, FuncoesDoPonto::SONS, FuncoesDoPonto::LEMBRETE],
             ['ponto-animacao', 'ponto-sons', 'ponto-lembrete'],
