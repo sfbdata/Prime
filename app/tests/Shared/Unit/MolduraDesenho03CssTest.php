@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Shared\Unit;
+
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Moldura global (cabeçalho e abas) contra o desenho "03 - EXPEDIENTE - VS 30.10.26" de 01/12:
+ * cabeçalho 61px, abas 43px, hambúrguer 40x40 com borda de 2px, logo de 30px.
+ */
+final class MolduraDesenho03CssTest extends TestCase
+{
+    private function css(): string
+    {
+        return (string) preg_replace('#/\*.*?\*/#s', '', (string) file_get_contents(__DIR__ . '/../../../public/css/app.css'));
+    }
+
+    private function corpo(string $seletor): string
+    {
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $this->css(), $m, PREG_SET_ORDER);
+        foreach ($m as [, $seletores, $corpo]) {
+            $lista = array_map(static fn (string $s): string => trim((string) preg_replace('/\s+/', ' ', $s)), explode(',', $seletores));
+            if (in_array($seletor, $lista, true)) {
+                return (string) preg_replace('/\s+/', ' ', $corpo);
+            }
+        }
+
+        return '';
+    }
+
+    #[Test]
+    public function alturasDoCabecalhoEDasAbas(): void
+    {
+        self::assertMatchesRegularExpression('/--header-height:\s*61px;/', $this->css());
+        self::assertMatchesRegularExpression('/--subnav-height:\s*43px;/', $this->css());
+    }
+
+    #[Test]
+    public function botaoDoMenuTem40x40ComBordaDe2px(): void
+    {
+        $base = $this->corpo('.sidebar-toggle-btn');
+        self::assertStringContainsString('width: 40px;', $base);
+        self::assertStringContainsString('height: 40px;', $base);
+        self::assertStringContainsString('margin-left: -8px;', $base);
+        self::assertStringContainsString('border: 2px solid transparent;', $base);
+        self::assertStringContainsString('font-size: 21px;', $base);
+        $aberto = $this->corpo('.sidebar-toggle-btn[aria-expanded="true"]');
+        self::assertStringContainsString('rgba(0,0,0,.28)', $aberto);
+        self::assertStringContainsString('border-color: #fff;', $aberto);
+    }
+
+    #[Test]
+    public function linkDaAbaSegueOPaddingDoDesenho(): void
+    {
+        $link = $this->corpo('.navtop-subnav-link');
+        self::assertStringContainsString('padding: 14px 12px 11px;', $link);
+        self::assertStringContainsString('font-size: 12px;', $link);
+        self::assertStringContainsString('letter-spacing: .2px;', $link);
+    }
+
+    #[Test]
+    public function logoDoCabecalhoTem30pxENaoTem32px(): void
+    {
+        $base = (string) file_get_contents(__DIR__ . '/../../../templates/base.html.twig');
+        self::assertStringContainsString('class="navtop-brand-logo" style="height:30px;"', $base);
+        self::assertStringNotContainsString('class="navtop-brand-logo" style="height:32px;"', $base);
+    }
+}

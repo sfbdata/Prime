@@ -31,6 +31,7 @@ moldura:
             demandas: Demandas
             minhas_metas: Minhas Metas
             push_processual: Push Processual
+            assinatura: Assinatura
             agenda: Agenda
             trabalho_externo: Trabalho Externo
         indicar_botao: Indicar o BlueJus
