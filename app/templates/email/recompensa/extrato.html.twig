@@ -1,0 +1,14 @@
+{# Miolo do e-mail "Seu extrato de recompensas BlueJus" (menu ⋮ do indicador; extrato de recompensas, F7). O layout e o rodapé
+   legal são do Carteiro. Contexto: `nome`, `saldo` ("R$ 150,00"), `linhas` (lista de {data, tipo, valor}) e `link`. #}
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#12242f;">{{ (nome ? 'emails.recompensa.ola' : 'emails.recompensa.ola_sem_nome')|trans({nome: nome}) }}</p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#1f3644;">{{ 'emails.recompensa.extrato.corpo'|trans({saldo: saldo}) }}</p>
+{% if linhas is empty %}
+<p style="margin:0 0 14px;font-size:14px;color:#5b7383;">{{ 'emails.recompensa.extrato.vazio'|trans }}</p>
+{% else %}
+<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 14px;font-size:14px;color:#1f3644;">
+{% for l in linhas %}
+<tr><td style="padding:6px 0;border-bottom:1px solid #e6edf2;color:#4a6373;">{{ l.data }}</td><td style="padding:6px 8px;border-bottom:1px solid #e6edf2;">{{ l.tipo }}</td><td style="padding:6px 0;border-bottom:1px solid #e6edf2;text-align:right;font-weight:bold;">{{ l.valor }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+<p style="margin:22px 0;"><a href="{{ link }}" style="display:inline-block;background:#0a6fa0;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 22px;border-radius:4px;">{{ 'emails.recompensa.botao'|trans }}</a></p>

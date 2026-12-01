@@ -20,6 +20,8 @@
      data-url-apagar="{{ path('master_recompensas_apagar', {id: 0}) }}"
      data-url-extrato="{{ path('master_recompensas_extrato') }}"
      data-url-csv="{{ path('master_recompensas_extrato_csv') }}"
+     data-url-aviso="{{ path('master_recompensas_aviso_previa', {tipo: 'aumentou'}) }}"
+     data-url-extrato-email="{{ path('master_recompensas_extrato_por_email', {id: 0}) }}"
      data-url-caixa-aporte="{{ path('master_recompensas_caixa_aporte') }}"
      data-url-caixa-receita="{{ path('master_recompensas_caixa_receita') }}"
      data-url-caixa-repasse="{{ path('master_recompensas_caixa_repasse') }}"
@@ -84,12 +86,14 @@
         </div></div>
     </section>
 
-    {# Extrato (desenho L329-337): com a forma e o comprovante (F4); sem os botões de aviso e o e-mail enviado, que entram na F7. #}
+    {# Extrato (desenho 05 VS 03.11.26, L430-446): forma e comprovante (F4), os dois botões de aviso do mês e a coluna "E-mail enviado" (F7). #}
     <section class="mrc-caixa" aria-labelledby="mrc-extrato">
         <div class="mrc-extrato-cabeca">
             <i class="bi bi-receipt" aria-hidden="true"></i>
             <b class="mrc-extrato-titulo" id="mrc-extrato">{{ 'master.recompensas.extrato.titulo'|trans }}</b>
             <span class="mrc-chip" data-mrc-ext-chip hidden><span data-mrc-ext-nome></span><button type="button" data-mrc-ext-limpar><i class="bi bi-x-lg" aria-hidden="true"></i></button></span>
+            <button type="button" class="mrc-avisar mrc-avisar-verde" data-mrc-avisar="aumentou" title="{{ 'master.recompensas.extrato.avisar_aumentou_dica'|trans }}"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> {{ 'master.recompensas.extrato.avisar_aumentou'|trans }}</button>
+            <button type="button" class="mrc-avisar mrc-avisar-cinza" data-mrc-avisar="sem_indicacao" title="{{ 'master.recompensas.extrato.avisar_sem_indicacao_dica'|trans }}"><i class="bi bi-emoji-frown" aria-hidden="true"></i> {{ 'master.recompensas.extrato.avisar_sem_indicacao'|trans }}</button>
             <a class="mrc-exportar" href="{{ path('master_recompensas_extrato_csv') }}" download><i class="bi bi-filetype-csv" aria-hidden="true"></i> {{ 'master.recompensas.extrato.exportar'|trans }}</a>
         </div>
         <div class="mrc-extrato-vazio" data-mrc-ext-vazio hidden>{{ 'master.recompensas.extrato.vazio'|trans }}</div>
@@ -105,6 +109,7 @@
         <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="lancamento"><i class="bi bi-plus-slash-minus" aria-hidden="true"></i><span data-mrc-menu-txt="lancamento"></span></button>
         <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="recebimento"><i class="bi bi-person-vcard" aria-hidden="true"></i><span data-mrc-menu-txt="recebimento"></span></button>
         <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="copiar"><i class="bi bi-copy" aria-hidden="true"></i><span data-mrc-menu-txt="copiar"></span></button>
+        <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="extrato-email"><i class="bi bi-send" aria-hidden="true"></i><span data-mrc-menu-txt="extrato-email"></span></button>
         <button type="button" role="menuitem" class="mrc-menu-item mrc-menu-item-aviso" data-mrc-menu-acao="aprovar" hidden><i class="bi bi-shield-check" aria-hidden="true"></i><span data-mrc-menu-txt="aprovar"></span></button>
         <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="extrato"><i class="bi bi-receipt" aria-hidden="true"></i><span data-mrc-menu-txt="extrato"></span></button>
         <button type="button" role="menuitem" class="mrc-menu-item" data-mrc-menu-acao="csv"><i class="bi bi-download" aria-hidden="true"></i><span data-mrc-menu-txt="csv"></span></button>

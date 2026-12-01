@@ -7,6 +7,9 @@
    - Lista de Indicadores: busca e filtros só no navegador, sobre o que o servidor calculou (nada é recalculado aqui).
    - Menu ⋮ (ou botão direito): "Condição individual", "Lançar crédito ou estorno", "Ver extrato deste indicador",
      "Baixar extrato (CSV)" e "Usar a regra geral". Dar baixa e a Caixa de recompensas (bloco `.mrc-cofre`, 01/12) também moram aqui; o Fechamento do mês entra numa fatia seguinte.
+   - Avisos do mês e e-mails (F7, desenho 05 VS 03.11.26): "Avisar saldo que aumentou" e "Avisar sem indicação no mês" (cabeçalho do
+     extrato) pedem a contagem ao servidor, confirmam na janela do painel (BJMasterConf) e enviam; o menu ganha "Enviar extrato por
+     e-mail". Quem recebe e o envio são do servidor; a coluna "E-mail enviado" do extrato vem de `emailEnviado`.
    - Antifraude (F3): a situação vem do servidor (Bloqueado, Em análise, Alerta, Liberado...); o title mostra os motivos
      agregados (sem nome nem e-mail do indicado). O menu ganha "Revisar suspeitas e aprovar" (só com suspeita, confirma
      com a quantidade e os motivos), "Bloquear/Desbloquear recompensa" e "Apagar da lista" (digitar APAGAR; o servidor
@@ -103,6 +106,7 @@
   let extratoDe = null;
   let chave = '';
   let forma = 'pix';
+  let avisando = false;
 
   function avisar(texto, ok) {
     elAviso.textContent = texto || '';
@@ -386,7 +390,8 @@
       + '<b title="' + esc(e.email || '') + '">' + esc(e.nome || T('master.js.recompensas.extrato_removido')) + '</b>'
       + '<span class="mrc-extrato-tipo' + (estorno ? ' mrc-extrato-tipo-estorno' : '') + '">' + esc(T(pago ? 'master.js.recompensas.tipo.pago' : estorno ? 'master.js.recompensas.tipo.estorno' : 'master.js.recompensas.tipo.credito')) + '</span>'
       + '<b>' + esc(valor) + '</b>'
-      + '<span>' + (e.forma ? esc(T('master.js.recompensas.forma.' + e.forma)) : '') + anexo + '</span></div>';
+      + '<span>' + (e.forma ? esc(T('master.js.recompensas.forma.' + e.forma)) : '') + anexo + '</span>'
+      + '<span class=\x22mrc-extrato-email\x22><i class=\x22bi bi-envelope-check\x22 aria-hidden=\x22true\x22></i> ' + esc(T(e.emailEnviado ? 'master.js.recompensas.email_enviado' : 'master.js.recompensas.email_sem')) + '</span></div>';
   }
 
   function desenharExtrato(lista) {
@@ -409,6 +414,42 @@
     extratoDe = id;
     fecharMenu();
     carregarExtrato();
+  }
+
+  /* Avisos do mês (F7): "Avisar saldo que aumentou" e "Avisar sem indicação no mês". Quem recebe é calculado no servidor
+     (mês corrente, só indicadores com e-mail); aqui só se pede a contagem, confirma e envia. */
+  const urlDoAviso = tipo => raiz.dataset.urlAviso.replace('/aumentou', '/' + tipo);
+  const ICONE_DO_AVISO = { aumentou: 'bi-graph-up-arrow', sem_indicacao: 'bi-emoji-frown' };
+
+  function confirmarAviso(tipo, n) {
+    return window.BJMasterConf.perguntar({
+      titulo: T('master.js.recompensas.aviso.' + tipo + '.titulo'), icone: ICONE_DO_AVISO[tipo],
+      texto: T('master.js.recompensas.aviso.' + tipo + '.pergunta', { n: num(n) }), botao: T('master.js.recompensas.aviso.enviar'),
+    }).then(ok => (ok ? pedir(urlDoAviso(tipo), 'POST').then(d => avisar(T('master.js.recompensas.aviso.ok', { n: num(d.enviados) }), true)) : null));
+  }
+
+  function avisarDoMes(tipo) {
+    if (avisando || !window.BJMasterConf) return;
+    avisando = true;
+    avisar('');
+    fetch(urlDoAviso(tipo), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then(d => (d.quantos === 0 ? avisar(T('master.js.recompensas.aviso.' + tipo + '.vazio')) : confirmarAviso(tipo, d.quantos)))
+      .catch(e => avisar(e.message || T('master.js.recompensas.erro_salvar')))
+      .finally(() => { avisando = false; });
+  }
+
+  function enviarExtratoPorEmail(id) {
+    const u = indicador(id);
+    fecharMenu();
+    if (!u || ocupado) return;
+    if (!u.email) { avisar(T('master.js.recompensas.extrato_sem_email')); return; }
+    ocupado = true;
+    avisar('');
+    pedir(urlDoUsuario(raiz.dataset.urlExtratoEmail, u.userId), 'POST')
+      .then(d => avisar(T('master.js.recompensas.extrato_enviado', { email: d.email }), true))
+      .catch(e => avisar(e.message || T('master.js.recompensas.erro_salvar')))
+      .finally(() => { ocupado = false; });
   }
 
   function baixarCsv(id) {
@@ -783,6 +824,8 @@
   menu.caixa.querySelector('[data-mrc-menu-acao="lancamento"]').addEventListener('click', () => abrirLancamento(alvo));
   menu.caixa.querySelector('[data-mrc-menu-acao="extrato"]').addEventListener('click', () => filtrarExtrato(alvo));
   menu.caixa.querySelector('[data-mrc-menu-acao="csv"]').addEventListener('click', () => baixarCsv(alvo));
+  menu.caixa.querySelector('[data-mrc-menu-acao="extrato-email"]').addEventListener('click', () => enviarExtratoPorEmail(alvo));
+  raiz.querySelectorAll('[data-mrc-avisar]').forEach(b => b.addEventListener('click', () => avisarDoMes(b.dataset.mrcAvisar)));
   menu.caixa.querySelector('[data-mrc-menu-acao="geral"]').addEventListener('click', voltarParaAGeral);
   menu.caixa.querySelector('[data-mrc-menu-acao="aprovar"]').addEventListener('click', () => aprovarSuspeitas(alvo));
   menu.caixa.querySelector('[data-mrc-menu-acao="bloquear"]').addEventListener('click', () => alternarBloqueio(alvo));
@@ -841,6 +884,7 @@
     menu.caixa.querySelector('[data-mrc-menu-txt="lancamento"]').textContent = T('master.js.recompensas.menu_lancamento');
     menu.caixa.querySelector('[data-mrc-menu-txt="extrato"]').textContent = T('master.js.recompensas.menu_extrato');
     menu.caixa.querySelector('[data-mrc-menu-txt="csv"]').textContent = T('master.js.recompensas.menu_csv');
+    menu.caixa.querySelector('[data-mrc-menu-txt="extrato-email"]').textContent = T('master.js.recompensas.menu_extrato_email');
     menu.caixa.querySelector('[data-mrc-menu-txt="aprovar"]').textContent = T('master.js.recompensas.menu_aprovar');
     menu.caixa.querySelector('[data-mrc-menu-txt="apagar"]').textContent = T('master.js.recompensas.menu_apagar');
     elExtChip.querySelector('[data-mrc-ext-limpar]').title = T('master.js.recompensas.extrato_todos');

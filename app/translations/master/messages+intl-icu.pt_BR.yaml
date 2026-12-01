@@ -323,6 +323,10 @@ master:
             titulo: Extrato de pagamentos e liberações
             exportar: Exportar CSV
             vazio: Nenhum pagamento ou liberação ainda.
+            avisar_aumentou: Avisar saldo que aumentou
+            avisar_aumentou_dica: Avisar quem teve aumento de saldo no mês
+            avisar_sem_indicacao: Avisar sem indicação no mês
+            avisar_sem_indicacao_dica: Avisar quem não teve indicação no mês
         lancamento:
             titulo: Lançar crédito ou estorno
             valor: Valor (R$)
@@ -1319,6 +1323,22 @@ master:
             extrato_todos: Mostrar todos
             extrato_removido: Indicador removido
             extrato_erro: Não foi possível carregar o extrato.
+            menu_extrato_email: Enviar extrato por e-mail
+            email_enviado: E-mail enviado
+            email_sem: Sem e-mail
+            extrato_sem_email: Este indicador não tem e-mail.
+            extrato_enviado: 'Extrato enviado para {email}.'
+            aviso:
+                enviar: Enviar
+                ok: 'Mensagem enviada para {n} indicador(es).'
+                aumentou:
+                    titulo: Avisar saldo que aumentou
+                    vazio: Ninguém teve aumento de saldo neste mês.
+                    pergunta: 'Enviar "Seu saldo aumentou, entre no sistema para consultar" para {n} indicador(es)?'
+                sem_indicacao:
+                    titulo: Avisar sem indicação no mês
+                    vazio: Todos os indicadores tiveram indicação neste mês.
+                    pergunta: 'Enviar "Que pena, sem indicação este mês" para {n} indicador(es)?'
             erro_valor: Informe o valor do crédito (use negativo para estornar).
             lancado_credito: 'Crédito de {valor} lançado para {nome}.'
             lancado_estorno: 'Estorno de {valor} lançado para {nome}.'
