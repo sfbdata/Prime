@@ -526,12 +526,13 @@
 .sort-icon { font-size: 0.68em; opacity: 0.35; flex-shrink: 0; vertical-align: middle; margin-left: 2px; }
 .sortable.asc .sort-icon, .sortable.desc .sort-icon { opacity: 1; color: #0d6efd; }
 
-/* Ocultar colunas secundárias em telas médias */
+/* Ocultar colunas secundárias em telas médias. Só nas Demandas (desenho 15); o Expediente esconde por largura do
+   contêiner (expediente-lista-12.css, desenho 03). */
 @media (max-width: 900px) {
-    .col-acao-tabela, .col-resp-tabela, .col-tarefas-tabela, .col-reu-tabela { display: none; }
+    .exp-demandas .col-acao-tabela, .exp-demandas .col-resp-tabela, .exp-demandas .col-tarefas-tabela, .exp-demandas .col-reu-tabela { display: none; }
 }
 @media (max-width: 768px) {
-    .col-marc-tabela { display: none; }
+    .exp-demandas .col-marc-tabela { display: none; }
 }
 
 /* ── Modo lista: cartões (desktop view=lista + mobile) ─────────── */

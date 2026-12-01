@@ -759,3 +759,41 @@
 
 /* Pasta arquivada esmaecida (dc L.211 e L.795: opacidade .62 e grayscale(.35)). */
 .exp-body #tabelaPastas tbody tr[data-arquivada] > td { opacity: .62; filter: grayscale(.35); }
+
+/* ── Responsivo do desenho 03 de 01/12 (M4.1 etapa 5, substitui o AUD-29 de 19/10) ───────────────────────────────
+   Só no Expediente (as Demandas seguem o desenho 15, com os cortes por janela de expediente-lista.css).
+   As colunas somem pela largura do CONTÊINER (dc L.213 `container-type: inline-size; container-name: bjtab` e
+   L.42-44): até 960px sai o Responsável, até 780px as Metas, até 620px a Ação. O Réu nunca sai. Sai a célula, o
+   cabeçalho e o <col>, e as porcentagens que ficam voltam a somar 100% na mesma razão de cima (26, 19,5, 18,2, 15,5). */
+.exp-body:where(:not(.exp-demandas)) .pastas-tabela-wrap { container-type: inline-size; container-name: bjtab; }
+@container bjtab (max-width: 960px) {
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas { min-width: 940px; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas [data-col="resp"] { display: none; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="cliente"] { width: 32.8% !important; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="reu"]     { width: 24.6% !important; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="acao"]    { width: 23% !important; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="marc"]    { width: 19.6% !important; }
+}
+@container bjtab (max-width: 780px) {
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas { min-width: 770px; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas [data-col="metas"] { display: none; }
+}
+@container bjtab (max-width: 620px) {
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas { min-width: 600px; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas [data-col="acao"] { display: none; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="cliente"] { width: 42.6% !important; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="reu"]     { width: 32% !important; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas col[data-col="marc"]    { width: 25.4% !important; }
+}
+/* Até 900px de janela (dc L.62): título com 16px de cima e 12px dos lados; corpo com 12px de cima, 10px dos lados,
+   24px de baixo e 12px entre trilho e acervo; a tabela fica com 900px no mínimo e rola de lado; o cabeçalho deixa
+   de acompanhar a rolagem (o script o desce com translateY, aqui anulado). */
+@media (max-width: 900px) {
+    .exp-body:where(:not(.exp-demandas)) .app-content-header:not(:has(.alert)) { padding-left: 12px; padding-right: 12px; }
+    .exp-body:where(:not(.exp-demandas)) section.content-header { padding-top: 16px; }
+    .exp-body:where(:not(.exp-demandas)) .app-content { padding-left: 10px; padding-right: 10px; padding-bottom: 24px; }
+    .exp-body:where(:not(.exp-demandas)) section.content { padding-top: 12px; }
+    .exp-body:where(:not(.exp-demandas)) section.content .row.g-0:has(> #expedienteSidebar) { gap: 12px; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas { min-width: 900px; }
+    .exp-body:where(:not(.exp-demandas)) #tabelaPastas thead { position: static; transform: none !important; }
+}

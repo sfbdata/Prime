@@ -15,6 +15,7 @@ tipo: alteracao
 - Expediente (Lixeira): janela de 720px com cabeçalho azul, nota e linhas separadas por divisor; "Restaurar tudo" com contorno azul e "Excluir de vez tudo" em vermelho cheio; a confirmação de excluir de vez agora aparece na própria linha, com Cancelar e Excluir de vez, e chama o servidor como antes; estado vazio com ícone e "A lixeira está vazia."; o resultado das ações vai para o rodapé, em verde. Tema escuro com os pares.
 - Minhas Demandas: sem mudança. As regras novas valem só no Expediente.
 - Expediente (menu de prioridade): cores legíveis no tema escuro, teclado com Home e End, foco devolvido ao botão e aviso de erro se a sessão tiver expirado.
+- Expediente (lista, telas estreitas): as colunas somem pela largura da própria tabela, não da janela: até 960px sai o Responsável, até 780px as Metas, até 620px a Ação (o Réu/Parte fica). Até 900px de janela a tabela tem 900px, rola de lado, o cabeçalho deixa de acompanhar a rolagem e o título e o corpo da página ficam com margens menores. Substitui os cortes de 19/10; as Demandas não mudam.
 
 ## Para o cliente
 - Na lista de pastas do Expediente, as linhas ficaram um pouco mais espaçadas e fáceis de ler.
@@ -28,3 +29,4 @@ tipo: alteracao
 - Os menus do Expediente (situação, prioridade, marcador e responsável) e a janela de nova pasta ficaram mais parecidos com o desenho novo: botão de fechar mais visível e, no responsável, um topo claro com a busca.
 - A tela Minhas Demandas continua exatamente como era.
 - O menu de prioridade ficou legível no tema escuro, funciona melhor pelo teclado e avisa se a sua sessão expirou em vez de fingir que salvou.
+- Em telas mais estreitas, a lista do Expediente esconde as colunas menos importantes só quando falta espaço de verdade: primeiro o Responsável, depois as Metas e por último a Ação. Em telas bem pequenas a tabela passa a rolar de lado em vez de espremer tudo, e as margens da página ficam menores para sobrar mais espaço.
