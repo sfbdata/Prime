@@ -348,7 +348,7 @@
                             {# Processos saiu daqui (16/10, pedido do dono): o cadastro mora dentro do Push
                                Processual, que acompanha as publicações por OAB e por processo cadastrado. #}
                             {% if can_access_module('tarefas') and recurso_visivel('metas') %}
-                                <a href="{{ path('tarefa_minhas') }}"
+                                <a href="{{ path('tarefa_minhas') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_minhas_metas'|trans }}"
                                    class="navtop-subnav-link {{ recurso_marca('metas') }} {{ app.request.attributes.get('_route') starts with 'tarefa_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.minhas_metas'|trans }}
                                 </a>
@@ -356,26 +356,26 @@
                             {# Push Processual entre Minhas Metas e Agenda (pedido M7 do dono, 23/11); mesma trava e mesmo
                                realce do item da barra lateral (_sidebar.html.twig). #}
                             {% if can_access_module('djen') %}
-                                <a href="{{ path('push_processual_index') }}"
+                                <a href="{{ path('push_processual_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_push_processual'|trans }}"
                                    class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'push_processual_' or app.request.attributes.get('_route') starts with 'processo_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.push_processual'|trans }}
                                 </a>
                             {% endif %}
                             {# Assinatura entre Push Processual e Agenda (desenho 03 de 01/12); mesma trava e mesmo realce do item da barra lateral. #}
                             {% if produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') %}
-                                <a href="{{ path('assinatura_eletronica_index') }}"
+                                <a href="{{ path('assinatura_eletronica_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_assinatura'|trans }}"
                                    class="navtop-subnav-link {{ recurso_marca('assinatura') }} {{ app.request.attributes.get('_route') starts with 'assinatura_eletronica_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.assinatura'|trans }}
                                 </a>
                             {% endif %}
                             {% if can_access_module('agenda') %}
-                                <a href="{{ path('agenda_index') }}"
+                                <a href="{{ path('agenda_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_agenda'|trans }}"
                                    class="navtop-subnav-link {{ app.request.attributes.get('_route') starts with 'agenda_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.agenda'|trans }}
                                 </a>
                             {% endif %}
                             {% if can_access_module('trabalho_externo') and recurso_visivel('trabalho') %}
-                                <a href="{{ path('trabalho_externo_index') }}"
+                                <a href="{{ path('trabalho_externo_index') }}" data-tip="{{ 'moldura.cabecalho.subnav.dica_trabalho_externo'|trans }}"
                                    class="navtop-subnav-link {{ recurso_marca('trabalho') }} {{ app.request.attributes.get('_route') starts with 'trabalho_externo_' ? 'active' : '' }}">
                                     {{ 'moldura.cabecalho.subnav.trabalho_externo'|trans }}
                                 </a>
