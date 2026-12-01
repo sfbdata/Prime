@@ -889,6 +889,15 @@ master:
             rotulo: STORAGE PLANS
             faixa_titulo: OAB agreement · BlueJus free for attorneys
             faixa_texto: All system features are enabled on every account, with no user limit. Billing exists only for those who want more storage space, as a monthly credit card subscription that can be canceled at any time.
+            resumo:
+                contas: ACCOUNTS IN THE AGREEMENT
+                contas_desc: all features enabled
+                assinaturas: STORAGE SUBSCRIPTIONS
+                assinaturas_desc: monthly card payment
+                receita: MONTHLY STORAGE REVENUE
+                receita_desc: active subscriptions
+                free_90: FREE ABOVE 90%
+                free_90_desc: candidates for more space
             # Global OAB agreement switch (M2.1): Master only, in lilac; the link opens the per-state panel in Accounts.
             convenio_chave: OAB agreement
             convenio_ligado: on across the system
@@ -1579,7 +1588,7 @@ master:
         sem_erros: No error in the period.
         limpar: Clear records
         abrir_incidente: Open incident
-        btn_backup: Record backup
+        btn_backup: Backup
         btn_teste: Record test
         campo_titulo: Title
         campo_categoria: Category
