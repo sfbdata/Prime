@@ -89,7 +89,6 @@
         erroProp: '',
         nova: null,
         conf: null,
-        cfgAberta: false,
         toast: null,
         sel: [],
         chatSel: [],
@@ -372,6 +371,9 @@
             var dispCor = disp === 'on' ? '#1e7b45' : disp === 'rest' ? '#c76a12' : '#a3232b';
             alvo.appendChild(el('span', { class: 'te-pilula-disp' }, [ic('bi-circle-fill', { color: dispCor }), 'Central ' + dispTxt]));
 
+            // As configurações globais moram no painel do Master (pedido do dono de 01/12, M1.2).
+            alvo.appendChild(el('a', { class: 'te-link-master', href: '/master#aba=painel&sec=te' }, [ic('bi-sliders'), 'Configurações no painel do Master']));
+
             var hm = el('div', { class: 'te-hm' }, [
                 el('button', { type: 'button', class: 'te-btn-icone te-btn-master', title: 'Opções do Master', onclick: function () { S.hm = !S.hm; renderTitulo(); } }, ic('bi-three-dots-vertical'))
             ]);
@@ -446,39 +448,23 @@
         }
     }
 
+    /**
+     * As chaves que ligam e desligam funções (visibilidade, Central, equipe, privacidade, vagas) foram para o painel
+     * do Master (/master, seção Trabalho Externo; pedido do dono de 01/12, M1.2). Aqui ficam só as ações da tela.
+     */
     function menuDoMaster() {
-        var c = cfg();
         var menu = el('div', { class: 'te-hm-menu' });
-        var sec = function (t) { menu.appendChild(el('div', { class: 'te-hm-sec', text: t })); };
-        var item = function (rot, icone, ativo, acao) {
+        var item = function (rot, icone, acao) {
             menu.appendChild(el('button', { type: 'button', class: 'te-hm-item', onclick: acao }, [
-                ic(icone), el('span', { text: rot }), el('i', { class: 'bi te-hm-ok' + (ativo ? ' bi-check2' : '') })
+                ic(icone), el('span', { text: rot })
             ]));
         };
 
-        sec('VISIBILIDADE DA ABA');
-        [['todos', 'Visível para todos', 'bi-eye'], ['interno', 'Somente Master e equipe', 'bi-person-lock'], ['oculta', 'Suspensa e oculta para todos', 'bi-eye-slash']].forEach(function (o) {
-            item(o[1], o[2], c.visibilidade === o[0], function () { fecharHm(); gravarCfg({ visibilidade: o[0] }); });
-        });
-        sec('CENTRAL DE SOLICITAÇÕES');
-        [['on', 'Disponível', 'bi-circle-fill'], ['rest', 'Disponível com restrições', 'bi-circle-half'], ['off', 'Temporariamente suspensa', 'bi-pause-circle']].forEach(function (o) {
-            item(o[1], o[2], c.disponibilidade === o[0], function () { fecharHm(); gravarCfg({ disponibilidade: o[0] }); });
-        });
-        // Configuração das vagas e a campanha por e-mail (desenho, l.1265; campanha na spec §4.10).
+        // A campanha por e-mail (desenho, l.1265; spec §4.10) é ação operacional das vagas.
         if (veVagas() && vgMaster() && cfgVagas()) {
-            sec('VAGAS E CURRÍCULOS');
-            // D12 (desenho 06 de 24/10, l.1340): liga e desliga o `vagas.sino` direto do menu.
-            var sino = cfgVagas().sino !== false;
-            item(sino ? 'Alertas de vagas ativados' : 'Alertas de vagas desativados', sino ? 'bi-bell' : 'bi-bell-slash', sino, function () {
-                fecharHm();
-                alternarAlertasDeVagas(!sino);
-            });
-            item('Ofertas, avisos e mensagens…', 'bi-sliders', false, function () { fecharHm(); abrirCfgVagas(); });
-            item('Campanha por e-mail…', 'bi-envelope-paper', false, function () { fecharHm(); abrirCampanha(); });
+            item('Campanha por e-mail…', 'bi-envelope-paper', function () { fecharHm(); abrirCampanha(); });
         }
-        sec('CONFIGURAÇÕES');
-        item('Equipe e privacidade…', 'bi-shield-lock', false, function () { fecharHm(); abrirCfg(); });
-        item('Copiar link da aba', 'bi-link-45deg', false, function () {
+        item('Copiar link da aba', 'bi-link-45deg', function () {
             fecharHm();
             copiar(location.href.split('?')[0].split('#')[0]);
             mostrarToast({ tit: 'Link copiado', txt: 'Link da aba Trabalho Externo copiado.', hora: '' });
@@ -487,47 +473,10 @@
         return menu;
     }
 
-    /** Grava o `vagas.sino` e mostra o título do novo estado (`hmItens`, l.1340); recusado, volta e avisa. */
-    function alternarAlertasDeVagas(ligar) {
-        var c = cfgVagas();
-        if (!c || !vgMaster() || !podeEscreverVaga()) {
-            return;
-        }
-        var antes = c.sino;
-        c.sino = ligar;
-        pedir('POST', D.urlConfiguracao, { vagas: { sino: ligar } }).then(function (r) {
-            if (!r.ok) {
-                var atual = cfgVagas();
-                if (atual) {
-                    atual.sino = antes;
-                }
-                toastErro(r.mensagem);
-                return;
-            }
-            mostrarToast(ligar
-                ? { tit: 'Alertas de vagas ativados', txt: 'Os usuários voltam a receber o sininho e o aviso de vaga nova.', hora: '' }
-                : { tit: 'Alertas de vagas desativados', txt: 'Ninguém recebe o sininho nem o aviso de vaga nova até você ativar de novo.', hora: '' });
-        });
-    }
-
     function copiar(texto) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(texto).catch(function () {});
         }
-    }
-
-    /** Cada clique grava (o desenho não tem "Salvar"). `reverter` desfaz a marca se o servidor recusar. */
-    function gravarCfg(corpo, reverter) {
-        return pedir('POST', D.urlConfiguracao, corpo).then(function (r) {
-            if (!r.ok) {
-                if (reverter) {
-                    reverter();
-                }
-                toastErro(r.mensagem);
-                return;
-            }
-            recarregarPainel();
-        });
     }
 
     /* ---------------------------------------------------------------- bloqueio e aviso */
@@ -3177,82 +3126,6 @@
         limpar($('teConf'));
     }
 
-    /* ---------------------------------------------------------------- modal "Equipe e privacidade" */
-
-    function abrirCfg() {
-        var c = cfg(), alvo = limpar($('teCfg'));
-        var equipe = c.equipe || {}, priv = c.privacidade || {};
-        S.cfgAberta = true;
-
-        var opcao = function (grupo, chave, rot, txt, valor) {
-            var caixa = el('input', {
-                type: 'checkbox', checked: !!valor,
-                onchange: function (e) {
-                    var corpo = {};
-                    corpo[grupo] = {};
-                    corpo[grupo][chave] = e.target.checked;
-                    gravarCfg(corpo, function () { e.target.checked = !e.target.checked; });
-                }
-            });
-            return txt
-                ? el('label', { class: 'te-cfg-op is-priv' }, [caixa, el('span', null, [el('span', { text: rot }), el('span', { class: 'te-cfg-op-txt', text: txt })])])
-                : el('label', { class: 'te-cfg-op' }, [caixa, rot]);
-        };
-
-        var espera = null;
-        var corpo = el('div', { class: 'te-cfg-corpo' }, [
-            c.visibilidade === 'oculta' ? el('div', null, [
-                el('div', { class: 'te-cfg-sec is-perigo', text: 'ABA SUSPENSA · MOTIVO EXIBIDO AOS USUÁRIOS' }),
-                el('input', {
-                    class: 'te-cfg-motivo', value: c.motivo || '', placeholder: 'Opcional',
-                    oninput: function (e) {
-                        var v = e.target.value;
-                        clearTimeout(espera);
-                        espera = setTimeout(function () { gravarCfg({ motivo: v }); }, 500);
-                    }
-                })
-            ]) : null,
-            el('div', null, [
-                el('div', { class: 'te-cfg-sec', text: 'EQUIPE DO MASTER (SECUNDÁRIOS)' }),
-                el('div', { class: 'te-cfg-dica', text: 'O que os colaboradores da sua conta podem fazer nesta aba.' })
-            ].concat([
-                ['ver', 'Ver as demandas'], ['chat', 'Responder no chat'], ['proposta', 'Elaborar e enviar propostas'],
-                ['convidar', 'Convidar e revogar profissionais'], ['situacao', 'Alterar a situação das demandas'],
-                ['talentos', 'Publicar vagas e analisar currículos']
-            ].map(function (o) { return opcao('equipe', o[0], o[1], null, equipe[o[0]]); }))),
-            el('div', null, [
-                el('div', { class: 'te-cfg-sec is-priv', text: 'PRIVACIDADE PARA CONTAS EXTERNAS' })
-            ].concat([
-                ['nomeResp', 'Mostrar aos externos o nome de quem atende', 'Desligado: aparece "Central BlueJus".'],
-                ['contatoConv', 'Mostrar ao convidado o contato do solicitante', 'Desligado: o convidado fala só pelo chat.']
-            ].map(function (o) { return opcao('privacidade', o[0], o[1], o[2], priv[o[0]]); })).concat([
-                el('div', { class: 'te-cfg-sempre' }, [ic('bi-lock'), 'Sempre protegido: notas internas, convites, permissões e dados de outras contas nunca aparecem para solicitantes ou convidados.'])
-            ])),
-            el('label', { class: 'te-cfg-bloq' }, [
-                el('input', {
-                    type: 'checkbox', checked: !!c.bloquearSuspenso,
-                    onchange: function (e) { gravarCfg({ bloquearSuspenso: e.target.checked }, function () { e.target.checked = !e.target.checked; }); }
-                }),
-                'Com a central suspensa, aceitar só rascunhos de novas solicitações'
-            ])
-        ]);
-
-        alvo.appendChild(el('div', { class: 'te-cfg-fundo', onclick: fecharCfg }));
-        alvo.appendChild(el('div', { class: 'te-cfg', attrs: { role: 'dialog', 'aria-modal': 'true' } }, [
-            el('div', { class: 'te-modal-cab' }, [
-                ic('bi-shield-lock'),
-                el('b', { text: 'Equipe e privacidade · Trabalho Externo' }),
-                el('button', { type: 'button', class: 'te-modal-fechar', title: 'Fechar', onclick: fecharCfg }, ic('bi-x-lg'))
-            ]),
-            corpo
-        ]));
-    }
-
-    function fecharCfg() {
-        S.cfgAberta = false;
-        limpar($('teCfg'));
-    }
-
     /* =============================================================================
        ABA VAGAS (spec VS 18.10.26 §4.1, fase F2a)
        Desenho "06 - Trabalho Externo - VS 18.10.26": faixa `mods` (linhas 85 a 87), aba Vagas
@@ -4803,89 +4676,6 @@
             S.vgFiltro = gere ? 'aberta' : 'minhas';
             S.vgSel = [];
             carregarVagas();
-        });
-    }
-
-    /* ---------------------------------------------------------------- configuração das vagas (tmCfgV), só Master */
-
-    /** `cfgTgs` (l.1160). */
-    var CFG_VAGAS_TGS = [
-        ['sino', 'bi-bell', 'Sininho de vaga nova', 'Os usuários podem ligar o aviso e recebem uma notificação quando uma vaga for publicada.'],
-        ['motiv', 'bi-emoji-smile', 'Mensagens motivacionais', 'Quando alguém perde uma vaga disputada, aparece uma mensagem animada incentivando a continuar tentando.']
-    ];
-
-    /** Aberto pelo menu ⋮ "Opções do Master" > "Ofertas, avisos e mensagens…" (l.1265). */
-    function abrirCfgVagas() {
-        if (!cfgVagas() || !vgMaster() || !podeEscreverVaga()) {
-            return;
-        }
-        fecharMenu();
-        S.tlm = 'cfg';
-        S.vgDet = null;
-        S.vf = null;
-        S.vgDel = null;
-        relogiosDetalhe = [];
-        limpar($('teVagaModal'));
-        renderCfgVagas();
-    }
-
-    function renderCfgVagas() {
-        var c = cfgVagas();
-        if (!c || S.tlm !== 'cfg') {
-            return;
-        }
-        var grupo = function (k, tit, txt, ops, primeiro) {
-            return el('div', { class: 'te-cv-grupo' + (primeiro ? '' : ' is-div') }, [
-                el('b', { text: tit }),
-                el('span', { class: 'te-cv-txt', text: txt }),
-                el('div', { class: 'te-vf-opcoes' }, ops.map(function (o) {
-                    return opcaoVf(o[1], +c[k] === o[0], function () { gravarCfgVaga(k, o[0]); }, ' is-cfg');
-                }))
-            ]);
-        };
-        var corpo = [
-            el('div', { class: 'te-cv-aviso' }, [ic('bi-lock'), ' Configuração interna. Os usuários não veem o tempo da oferta nem estas regras; a vaga simplesmente deixa de aparecer quando o tempo acaba ou é preenchida.']),
-            grupo('dur', 'Tempo padrão de disponibilidade das vagas', 'Vale para as vagas que você aprovar ou publicar. Pode ser alterado em cada vaga pelo botão Ajustar.',
-                [[0, 'Sem tempo (vaga comum)']].concat([5, 10, 15, 30, 60, 120, 1440].map(function (n) { return [n, rotuloDeMinutos(n)]; })), true),
-            grupo('maxDias', 'Divulgação máxima para vagas de escritórios', 'Limita o período que o escritório pode escolher. Pedidos acima do limite são ajustados na aprovação.',
-                [[0, 'Sem limite']].concat([2, 3, 4, 7, 15, 30].map(function (n) { return [n, n + ' dias']; }))),
-            grupo('minEnvio', 'Candidatos enviados ao escritório', 'O escritório não vê todos os inscritos: você seleciona e envia os melhores. Padrão mínimo por vaga:',
-                [1, 2, 3, 4, 5, 10].map(function (n) { return [n, n + (n === 1 ? ' candidato' : ' candidatos')]; }))
-        ].concat(CFG_VAGAS_TGS.map(function (t) {
-            return el('label', { class: 'te-cv-tg' }, [
-                ic(t[1]),
-                el('span', { class: 'te-flex1' }, [el('b', { text: t[2] }), el('span', { class: 'te-cv-txt', text: t[3] })]),
-                el('input', { type: 'checkbox', checked: !!c[t[0]], onchange: function (e) { gravarCfgVaga(t[0], e.target.checked); } })
-            ]);
-        }));
-        modalVaga({
-            icone: 'bi-sliders', titulo: 'Configurações de vagas e ofertas · Master', largura: '720px', corpo: corpo,
-            // l.1099: "Ver exemplo de mensagem" abre o QUASE (como o `quase()`, só com as mensagens ligadas).
-            botoes: [botaoTlm('Ver exemplo de mensagem', 'bi-emoji-smile', '', verExemploDoQuase), botaoTlm('Concluir', 'bi-check2', 'pri', fecharTlm)]
-        });
-    }
-
-    /** Cada clique grava (como o resto da configuração do módulo); se o servidor recusar, volta o valor. */
-    function gravarCfgVaga(k, valor) {
-        var c = cfgVagas();
-        if (!c || !vgMaster() || !podeEscreverVaga()) {
-            return;
-        }
-        var antes = c[k];
-        c[k] = valor;
-        renderCfgVagas();
-        var corpo = { vagas: {} };
-        corpo.vagas[k] = valor;
-        pedir('POST', D.urlConfiguracao, corpo).then(function (r) {
-            if (r.ok) {
-                return;
-            }
-            var atual = cfgVagas();
-            if (atual) {
-                atual[k] = antes;
-            }
-            renderCfgVagas();
-            toastErro(r.mensagem);
         });
     }
 
@@ -8687,19 +8477,13 @@
         }
     }
 
-    /** "Ver exemplo de mensagem" do modal de configuração (l.1099): o `quase()` só abre com as mensagens ligadas. */
-    function verExemploDoQuase() {
-        if ((cfgVagas() || {}).motiv) {
-            abrirQuase();
-        }
-    }
-
     /* ---------------------------------------------------------------- endereços (#mod=, #vaga=, #cv=, #camp=) */
 
     /**
      * `#mod=vagas|cv|dem` abre a aba; `#vaga=VG-n` a vaga; `#cv=CV-n` o currículo (interno) ou
      * "Meu currículo" (externo). Usados pelos avisos do sino. `#camp=1` abre a aba Vagas com a campanha
-     * por e-mail do Master (l.1078; para os outros perfis, só a aba). O hash sai do endereço depois de usado.
+     * por e-mail do Master (l.1078; para os outros perfis, só a aba). `#quase=1` abre o exemplo da mensagem motivacional
+     * (link do painel do Master). O hash sai do endereço depois de usado.
      * `inicial`: na carga a aba só é escolhida (as listas ainda vão chegar) e o item espera as listas.
      */
     function lerHash() {
@@ -8708,10 +8492,10 @@
             return null;
         }
         var p = new URLSearchParams(h);
-        var r = { mod: moduloDaChave(p.get('mod')), vaga: p.get('vaga'), cv: p.get('cv'), camp: p.get('camp') === '1' };
+        var r = { mod: moduloDaChave(p.get('mod')), vaga: p.get('vaga'), cv: p.get('cv'), camp: p.get('camp') === '1', quase: p.get('quase') === '1' };
         r.vaga = r.vaga && /^VG-\d{1,9}$/.test(r.vaga) ? r.vaga : null;
         r.cv = r.cv && /^CV-\d{1,9}$/.test(r.cv) ? r.cv : null;
-        if (!r.mod && !r.vaga && !r.cv && !r.camp) {
+        if (!r.mod && !r.vaga && !r.cv && !r.camp && !r.quase) {
             return null;
         }
         try {
@@ -8723,7 +8507,7 @@
     }
 
     function modDoHash(H) {
-        return H.mod || (H.vaga || H.camp ? 'vagas' : H.cv ? 'cv' : null);
+        return H.mod || (H.vaga || H.camp || H.quase ? 'vagas' : H.cv ? 'cv' : null);
     }
 
     function abrirItemDoHash(H) {
@@ -8733,6 +8517,9 @@
             abrirCv(H.cv);
         } else if (H.camp) {
             abrirCampanha();
+        } else if (H.quase && (cfgVagas() || {}).motiv) {
+            // "Ver exemplo de mensagem" do painel do Master (seção Trabalho Externo, 01/12): só com as mensagens ligadas.
+            abrirQuase();
         }
     }
 
@@ -8853,7 +8640,7 @@
             return;
         }
         var tag = (e.target && e.target.tagName) || '';
-        if (!S.aberta || S.aba !== 'chat' || !S.chatSel.length || S.conf || S.menu || S.nova || S.cfgAberta || S.hm || /INPUT|TEXTAREA|SELECT/.test(tag)) {
+        if (!S.aberta || S.aba !== 'chat' || !S.chatSel.length || S.conf || S.menu || S.nova || S.hm || /INPUT|TEXTAREA|SELECT/.test(tag)) {
             return;
         }
         e.preventDefault();
@@ -8878,8 +8665,6 @@
             fecharMenu();
         } else if (S.tlm) {
             fecharTlm();
-        } else if (S.cfgAberta) {
-            fecharCfg();
         } else if (S.hm) {
             fecharHm();
         } else if (S.aberta && !S.nova) {
