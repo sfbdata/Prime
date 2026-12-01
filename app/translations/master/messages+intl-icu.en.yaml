@@ -232,6 +232,7 @@ master:
             salvar: Save text
             padrao: Back to default
             informe: Enter the invitation text.
+            longo_demais: 'The invitation text is longer than {limite} characters.'
         quem:
             titulo: Who refers
             busca: Name or firm

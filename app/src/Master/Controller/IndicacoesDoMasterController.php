@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Indicacao\DTO\AlterarLimitesDeIndicacaoInput;
 use App\Indicacao\DTO\IndicadorOutput;
 use App\Indicacao\DTO\LimitesDeIndicacaoOutput;
+use App\Indicacao\Service\TextoDoConvite;
 use App\Indicacao\UseCase\AlterarLimitesDeIndicacaoUseCase;
 use App\Indicacao\UseCase\AlterarTextoDoConviteUseCase;
 use App\Indicacao\UseCase\ObterPainelDeIndicacoesUseCase;
@@ -136,8 +137,9 @@ final class IndicacoesDoMasterController extends AbstractController
         }
         try {
             $this->textoDoConvite->executar($texto, $this->master());
-        } catch (\InvalidArgumentException $e) {
-            return $this->json(['erro' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (\InvalidArgumentException) {
+            // A única recusa do UseCase é o tamanho; sai do catálogo, no idioma da requisição.
+            return $this->json(['erro' => $this->tradutor->trans('master.indicacoes.texto.longo_demais', ['limite' => (string) TextoDoConvite::LIMITE])], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         return $this->json($this->resumo());

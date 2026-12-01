@@ -256,6 +256,8 @@ master:
             salvar: Salvar texto
             padrao: Voltar ao padrão
             informe: Informe o texto do convite.
+            # {limite} é o número já como texto (sem o ponto do milhar).
+            longo_demais: 'O texto do convite passa de {limite} caracteres.'
         quem:
             titulo: Quem indica
             busca: Nome ou escritório

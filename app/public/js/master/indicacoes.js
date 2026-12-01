@@ -109,9 +109,10 @@
     elTextoContagem.textContent = T('master.js.indicacoes.texto_contagem', { n: num(elTexto.value.length), limite: num(estado.textoDoConvite.limite) });
   }
 
-  function desenhar(d) {
-    // O texto só é trocado se não há edição pendente: salvar a pausa ou um limite não apaga o que está sendo digitado.
-    const pendente = estado && elTexto.value !== estado.textoDoConvite.texto;
+  // `doTexto`: a resposta é a de Salvar ou Voltar ao padrão, e o campo recebe o texto do servidor. Nos outros casos
+  // (pausa, limites, falha) o texto só é trocado se não há edição pendente, para não apagar o que está sendo digitado.
+  function desenhar(d, doTexto) {
+    const pendente = !doTexto && estado && elTexto.value !== estado.textoDoConvite.texto;
     estado = d;
     elResumo.textContent = T('master.js.indicacoes.resumo', { enviadas: num(d.enviadas), hoje: num(d.hoje), conta: num(d.viraramConta) });
     const pausado = !!d.limites.pausadoParaTodos;
@@ -135,7 +136,7 @@
       .catch(() => { carregado = false; avisar(T('master.js.indicacoes.erro_carregar')); });
   }
 
-  function postar(url, corpo, aoGravar) {
+  function postar(url, corpo, doTexto, aoGravar) {
     if (ocupado) return;
     travar(true);
     avisar('');
@@ -145,7 +146,7 @@
       body: JSON.stringify(corpo),
     })
       .then(r => r.json().catch(() => ({})).then(j => (r.ok ? j : Promise.reject(new Error(j.erro || T('master.js.indicacoes.erro_salvar'))))))
-      .then(d => { desenhar(d); if (aoGravar) aoGravar(); })
+      .then(d => { desenhar(d, doTexto); if (aoGravar) aoGravar(); })
       .catch(e => { avisar(e.message || T('master.js.indicacoes.erro_salvar')); if (estado) desenhar(estado); })
       .finally(() => travar(false));
   }
@@ -165,13 +166,11 @@
   elTexto.addEventListener('input', contarTexto);
   elTextoSalvar.addEventListener('click', () => {
     if (!estado) return;
-    estado.textoDoConvite.texto = elTexto.value; // o que voltar do servidor substitui o campo
-    postar(raiz.dataset.urlTexto, { texto: elTexto.value }, () => { elTextoSituacao.textContent = T('master.js.indicacoes.texto_salvo'); });
+    postar(raiz.dataset.urlTexto, { texto: elTexto.value }, true, () => { elTextoSituacao.textContent = T('master.js.indicacoes.texto_salvo'); });
   });
   elTextoPadrao.addEventListener('click', () => {
     if (!estado) return;
-    estado.textoDoConvite.texto = elTexto.value;
-    postar(raiz.dataset.urlTexto, { texto: '' });
+    postar(raiz.dataset.urlTexto, { texto: '' }, true);
   });
 
   const painel = document.getElementById('master-painel');
