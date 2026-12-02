@@ -72,8 +72,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * Cadastro pelo Voto (spec `multiproduto-contratacao-e-voto.md`, §5): com `produto` = Voto no input (lido só da sessão
  * pelo controller, D9), na mesma transação o escritório nasce sem os marcadores do Expediente, com a contratação do
- * Voto (origem `cadastro`) e a `LiberacaoDoVoto` liberada; a I.A. não é ligada. Qualquer outro produto é ignorado e
- * o escritório nasce completo, sem linha de contratação, como hoje.
+ * Voto (origem `cadastro`) e a `LiberacaoDoVoto` liberada; a I.A. não é ligada. O Ponto (site ponto.bluejus.com.br,
+ * pedido de 02/12/2026) segue o mesmo caminho: sem os marcadores e com a contratação do Ponto (origem `cadastro`), e o
+ * escritório abre na tela do Ponto (PaginaInicialDoEscritorio). Qualquer outro produto é ignorado e o escritório nasce
+ * completo, sem linha de contratação, como hoje.
  */
 final class CriarContaEEscritorioUseCase
 {
@@ -83,6 +85,9 @@ final class CriarContaEEscritorioUseCase
     public const ERRO_GENERO = Genero::ERRO_INFORME;
     public const ERRO_ACEITE = 'É preciso aceitar os Termos e a Política de privacidade.';
     public const ERRO_JA_TEM_CONTA_GOOGLE = 'Já existe uma conta com este e-mail. Entre com o Google.';
+
+    /** Os produtos com que um escritório pode nascer pelo cadastro (o resto nasce completo). */
+    private const PRODUTOS_DO_CADASTRO = [Produto::Voto, Produto::Ponto];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -260,11 +265,12 @@ final class CriarContaEEscritorioUseCase
         $tenant->setName(trim($input->escritorio));
         $this->em->persist($tenant);
 
-        // bootstrap seta criadoPor, cria perfil admin + vínculo dono + seed, e faz flush(). Só Voto: sem os marcadores.
-        $soVoto = Produto::Voto === $input->produto;
-        $this->bootstrap->bootstrap($tenant, $user, semearMarcadores: !$soVoto);
-        if ($soVoto) {
-            $this->contratacaoDoCadastro->contratar($tenant, $user, Produto::Voto, $agora);
+        // bootstrap seta criadoPor, cria perfil admin + vínculo dono + seed, e faz flush(). Escritório de um produto
+        // só (Voto ou Ponto): sem os marcadores do Expediente e com a contratação desse produto.
+        $produtoDoCadastro = in_array($input->produto, self::PRODUTOS_DO_CADASTRO, true) ? $input->produto : null;
+        $this->bootstrap->bootstrap($tenant, $user, semearMarcadores: null === $produtoDoCadastro);
+        if (null !== $produtoDoCadastro) {
+            $this->contratacaoDoCadastro->contratar($tenant, $user, $produtoDoCadastro, $agora);
         }
         $this->registrarAceiteECiencia($user, $tenant, $ip, $userAgent, $agora);
         if ($token !== null) {

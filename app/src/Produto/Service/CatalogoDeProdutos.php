@@ -138,6 +138,8 @@ final class CatalogoDeProdutos
         'trabalho_externo_convite', 'trabalho_externo_convite_criar_conta', 'trabalho_externo_convite_aceitar',
         'trabalho_externo_vagas_publicas', 'trabalho_externo_vagas_link', 'trabalho_externo_vagas_alertas', 'trabalho_externo_vagas_atalho',
         'vagas_publicas_cta',
+        // Contagem agregada do metricas.js (login, vagas e sistema): pública, sem pessoa nem escritório.
+        'metricas_registrar',
         'calculo_verificar',
         'validacao_comprovante_ponto', 'validacao_comprovante_ponto_codigo',
         'contribua_webhook_cora', 'contribua_webhook_gateway',

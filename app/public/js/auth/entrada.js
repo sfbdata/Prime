@@ -441,6 +441,8 @@
             return;
         }
         email.value = em;
+        /* Conta criada: conta como conversão se a pessoa aceitou os cookies de desempenho (spec metricas-e-consentimento). */
+        if (window.BJMetricas) { window.BJMetricas.conv('Conta criada'); }
         /* Cadastro vindo das vagas (M6.2): o servidor manda `conversao` (send_to do Google Ads) uma vez só. */
         const conversao = typeof r.dados.conversao === 'string' && r.dados.conversao !== '' && typeof window.gtag === 'function' ? r.dados.conversao : null;
         if (r.dados.confirmar === true) {

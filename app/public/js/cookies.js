@@ -8,7 +8,10 @@
    O "×" adia até o fim da sessão do navegador (sessionStorage). Com escolha gravada, nada aparece sozinho.
    Escolha no cookie `bj_cookies`, valor `1.d0.f0.p1.AAAAMMDD` (versão, desempenho, funcionalidade, publicidade, data).
    Versão nova pede a escolha de novo. Textos do catálogo `cookies.js` (BJ_T).
-   window.BJCookies = {abrir, preferencias, fechar, ler, permite}. */
+   Ao gravar a escolha, o registro vai ao servidor (POST em `data-url-consentimento` do <script>; tabela
+   consentimento_cookies, sem IP nem navegador): aceitou = Aceitar, recusou = Recusar ou "Só os essenciais",
+   personalizou = "Salvar escolha" da janela. Falha de rede não atrapalha: a escolha já está no cookie.
+   window.BJCookies = {abrir, preferencias, fechar, ler, permite, categorias}. */
 (function () {
   'use strict';
   if (window.BJCookies) return;
@@ -27,6 +30,7 @@
   const t = (chave, p) => (window.BJ_T ? window.BJ_T.t('cookies.js.' + chave, p) : chave);
   const script = document.currentScript;
   const modo = (script && script.getAttribute('data-modo')) || 'sistema';
+  const urlConsentimento = (script && script.getAttribute('data-url-consentimento')) || '';
 
   let aviso = null;
   let janela = null;
@@ -51,7 +55,27 @@
     return String(d.getFullYear()) + dois(d.getMonth() + 1) + dois(d.getDate());
   }
 
-  function gravar(escolha) {
+  /* Manda o registro da escolha ao servidor (usuário da sessão, se houver). Nunca atrapalha a tela. */
+  function registrar(tipo, escolha) {
+    if (!urlConsentimento || typeof window.fetch !== 'function') return;
+    try {
+      window.fetch(urlConsentimento, {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        /* O Blob já leva o tipo JSON: dispensa o cabeçalho escrito à mão. */
+        body: new Blob([JSON.stringify({
+          escolha: tipo,
+          versao: Number(VERSAO),
+          funcionalidade: !!escolha.funcionalidade,
+          desempenho: !!escolha.desempenho,
+          publicidade: !!escolha.publicidade,
+        })], { type: 'application/json' }),
+      }).catch(() => { /* sem rede: a escolha já vale pelo cookie */ });
+    } catch (e) { /* navegador sem fetch */ }
+  }
+
+  function gravar(escolha, tipo) {
     const valor = VERSAO + '.d' + (escolha.desempenho ? 1 : 0) + '.f' + (escolha.funcionalidade ? 1 : 0) + '.p' + (escolha.publicidade ? 1 : 0) + '.' + hoje();
     document.cookie = NOME + '=' + valor + '; path=/; max-age=' + VALIDADE + '; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');
     if (typeof window.gtag === 'function') {
@@ -63,6 +87,7 @@
         analytics_storage: escolha.desempenho ? 'granted' : 'denied',
       });
     }
+    registrar(tipo, escolha);
     fechar();
     fecharJanela();
     try { window.dispatchEvent(new CustomEvent('bj-cookies', { detail: ler() })); } catch (e) { /* navegador antigo */ }
@@ -118,8 +143,8 @@
 
     const acoes = el('div', 'bjck-acoes');
     acoes.append(
-      botao('bjck-btn', t('aceitar'), () => gravar(TODOS)),
-      botao('bjck-btn', t('recusar'), () => gravar(NENHUM)),
+      botao('bjck-btn', t('aceitar'), () => gravar(TODOS, 'aceitou')),
+      botao('bjck-btn', t('recusar'), () => gravar(NENHUM, 'recusou')),
       botao('bjck-link', t('personalizar'), () => { fechar(); preferencias(); }),
     );
     aviso.appendChild(acoes);
@@ -243,13 +268,13 @@
 
     const rodape = el('div', 'bjck-rodape');
     rodape.append(
-      botao('bjck-btn bjck-btn--alto', t('so_essenciais'), () => gravar(NENHUM)),
-      botao('bjck-btn bjck-btn--alto', t('aceitar_todos'), () => gravar(TODOS)),
+      botao('bjck-btn bjck-btn--alto', t('so_essenciais'), () => gravar(NENHUM, 'recusou')),
+      botao('bjck-btn bjck-btn--alto', t('aceitar_todos'), () => gravar(TODOS, 'aceitou')),
       botao('bjck-salvar', t('salvar'), () => gravar({
         desempenho: valores.desempenho(),
         funcionalidade: valores.funcionalidade(),
         publicidade: valores.publicidade(),
-      })),
+      }, 'personalizou')),
     );
     caixa.appendChild(rodape);
     janela.appendChild(caixa);
@@ -294,5 +319,5 @@
     }
   }
 
-  window.BJCookies = { abrir: () => abrir(true), preferencias: preferencias, fechar: fechar, ler: ler, permite: permite };
+  window.BJCookies = { abrir: () => abrir(true), preferencias: preferencias, fechar: fechar, ler: ler, permite: permite, categorias: CATEGORIAS };
 })();

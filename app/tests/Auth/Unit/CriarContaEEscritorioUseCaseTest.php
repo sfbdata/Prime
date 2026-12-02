@@ -669,6 +669,26 @@ final class CriarContaEEscritorioUseCaseTest extends TestCase
         self::assertTrue($this->liberacoes[0]->isLiberado());
     }
 
+    #[TestDox('Cadastro pelo Ponto: na mesma transação, contratação do Ponto (origem cadastro, pelo dono); sem marcadores, sem liberação do Voto e sem I.A.')]
+    public function testCadastroPeloPonto(): void
+    {
+        $this->transacaoExecuta();
+        $this->userRepository->method('encontrarPorEmailIgnorandoCaixa')->willReturn([]);
+        $this->aceiteRepository->method('existeAceiteVigente')->willReturn(false);
+
+        $conta = $this->useCase()->executar(self::input(produto: Produto::Ponto), '10.0.0.1', null);
+
+        self::assertFalse($this->semeou, 'o escritório só Ponto nasce sem os marcadores do Expediente');
+        self::assertCount(1, $this->contratacoes, 'uma linha só: nada de I.A. nem de outro produto');
+        $linha = $this->contratacoes[0];
+        self::assertSame(Produto::Ponto, $linha->getProduto());
+        self::assertSame(OrigemDaContratacao::Cadastro, $linha->getOrigem());
+        self::assertSame(SituacaoDaContratacao::Ativa, $linha->getSituacao());
+        self::assertSame($conta->tenant, $linha->getTenant());
+        self::assertSame($conta->user, $linha->getAlteradaPor());
+        self::assertSame([], $this->liberacoes, 'a liberação é só do Voto');
+    }
+
     #[TestDox('Sem produto, o cadastro fica igual a hoje: marcadores semeados, nenhuma linha de contratação nem liberação do Voto')]
     public function testSemProdutoIgualAHoje(): void
     {
@@ -689,7 +709,7 @@ final class CriarContaEEscritorioUseCaseTest extends TestCase
         yield 'I.A.' => [Produto::Ia];
         yield 'Expediente' => [Produto::Expediente];
         yield 'Completo' => [Produto::Completo];
-        yield 'Ponto' => [Produto::Ponto];
+        yield 'Cálculo' => [Produto::Calculo];
     }
 
     #[DataProvider('produtosForaDoCadastro')]

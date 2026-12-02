@@ -193,6 +193,47 @@ master:
         data: Data da divulgação
         registrando: Registrando…
         erro_registrar: Não foi possível registrar agora. Recarregue a página.
+    # Seção "Métricas e cookies" (master/_metricas; spec metricas-e-consentimento-login-v137). Os textos do JS ficam em js.metricas.
+    metricas:
+        intro: Contagens agregadas por dia, sem identificar pessoas. Só entram os acessos de quem aceitou os cookies analíticos.
+        periodo: Período
+        periodo_opcao: Últimos {n} dias
+        demo:
+            ver: Ver com dados de demonstração
+            voltar: Voltar aos dados reais
+            aviso: Dados de demonstração, gerados só para mostrar o painel preenchido. Não são acessos reais.
+        kpi:
+            acessos: ACESSOS
+            telas: TELAS ABERTAS
+            erros: ERROS DE TELA
+            conversoes: CONVERSÕES
+            aceite: ACEITE DE COOKIES
+        acessos_por_dia: Acessos por dia
+        uso_por_modulo: Uso por módulo
+        conversoes: Conversões
+        origem: ORIGEM DAS VISITAS (MARKETING)
+        consentimento: Consentimento de cookies
+        sem_telas: Sem acessos contados no período.
+        sem_conversoes: Nenhuma conversão no período.
+        sem_origem: Sem origem registrada. Só é contada com o consentimento de marketing e quando o link traz a campanha.
+        cons:
+            aceitou: Aceitaram todos
+            recusou: Recusaram os não essenciais
+            personalizou: Personalizaram
+            funcionalidade: Com funcionalidade ativa
+            desempenho: Com analíticos ativos
+            publicidade: Com marketing ativo
+        catalogo:
+            titulo: Catálogo de cookies e armazenamento
+            sub: O que o BlueJus guarda no aparelho do usuário, em qual categoria e por quanto tempo.
+            ver_escolha: Ver como o usuário escolhe
+            col:
+                nome: NOME
+                categoria: CATEGORIA
+                finalidade: FINALIDADE
+                duracao: DURAÇÃO
+                tipo: TIPO
+                situacao: SITUAÇÃO
     # P3: Central de Notificações (master/_notificacoes) e as recusas do CentralDeNotificacoesController, a do UseCase
     # pela chave da RespostaRecusada. O conteúdo da caixa (tipo, remetente, assunto e texto) vem dos leitores, em
     # português (spec §8).
@@ -556,6 +597,7 @@ master:
             ind: Indicações do BlueJus
             recomp: Recompensas
             notif: Central de Notificações
+            metr: Métricas e cookies
             roab: Revisão de OAB
         vazia:
             aviso: DADO AINDA NÃO COLETADO · INTEGRAÇÃO AINDA NÃO DISPONÍVEL
@@ -1044,6 +1086,56 @@ master:
             busca: 'busca: {termo}'
             conta: 'conta: {conta}'
             rodape: 'BlueJus · documento gerado pelo painel do {papel}. Contém apenas metadados administrativos.'
+        # Seção "Métricas e cookies" (metricas.js do Master). Nome de módulo e de conversão guardados em português: chave = nome sem acento.
+        metricas:
+            kpi_acessos_d: visitas contadas no período
+            kpi_telas_d: '{n} módulo(s) usado(s)'
+            kpi_erros_d: '{taxa} por 100 acessos'
+            sem_acessos: sem acessos para comparar
+            kpi_conv_d: '{taxa}% dos acessos'
+            sem_dados: sem dados
+            kpi_aceite_d: '{n} escolha(s) registrada(s)'
+            kpi_aceite_ninguem: ninguém escolheu ainda
+            barra_dica: '{data}: {acessos} acesso(s), {erros} erro(s)'
+            maior_dia: 'maior dia: {n} acessos'
+            em_uso: Em uso
+            erro_carregar: Não foi possível carregar as métricas. Recarregue a página.
+            modulo:
+                painel: Painel
+                pasta: Pasta
+                clientes: Clientes
+                expediente: Expediente
+                agenda: Agenda
+                cobrancas: Cobranças
+                tarefas: Tarefas
+                demandas: Demandas
+                ponto_eletronico: Ponto Eletrônico
+                push_processual: Push Processual
+                publicacoes: Publicações
+                calculo: Cálculo
+                assinatura: Assinatura
+                voto: Voto
+                contribuicao: Contribuição
+                convidar_amigos: Convidar Amigos
+                service_desk: Service Desk
+                trabalho_externo: Trabalho Externo
+                site_de_vagas: Site de vagas
+                meu_perfil: Meu Perfil
+                meu_escritorio: Meu Escritório
+                central: Central
+                notificacoes: Notificações
+                assistente_de_i_a: Assistente de I.A.
+                master: Master
+                login: Login
+                auditoria: Auditoria
+                ajuda: Ajuda
+                novidades: Novidades
+                termos_e_politica: Termos e política
+                outra: Outra
+            conversao:
+                pedido_de_espaco: Pedido de espaço
+                assinatura_de_espaco: Assinatura de espaço
+                conta_criada: Conta criada
         # P3: notificacoes.js (Central de Notificações). O rótulo do tipo, o remetente e o assunto vêm do servidor.
         notificacoes:
             erro_salvar: Não foi possível salvar.
