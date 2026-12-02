@@ -25,6 +25,8 @@ final class FolhaPontoXlsxExporter
     /** E10 (decisão 5): a marca depois da hora que o gestor ajustou ou incluiu, e a legenda dela nas observações. */
     public const MARCA_DO_AJUSTE = 'aj';
     public const LEGENDA_DO_AJUSTE = 'aj: horário ajustado pelo gestor; o registro original fica guardado.';
+    /** M19.1: a legenda do vazio da coluna K ("Reconhecimento facial"), a mesma do PDF. */
+    public const LEGENDA_DO_FACIAL = LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL;
     private const TIPOS_DA_LINHA = ['entrada', 'repouso', 'retorno', 'saida'];
 
     public function exportar(array $folhaRows, string $nomeArquivo, array $c = []): StreamedResponse
@@ -67,6 +69,7 @@ final class FolhaPontoXlsxExporter
         $sheet->getColumnDimension('H')->setWidth(12);   // Horas Extras
         $sheet->getColumnDimension('I')->setWidth(14);   // Saldo do Mês
         $sheet->getColumnDimension('J')->setWidth(42);   // Justificativa
+        $sheet->getColumnDimension('K')->setWidth(20);   // Reconhecimento facial (M19.1)
     }
 
     /** Escreve título e período; retorna próxima linha livre. */
@@ -241,6 +244,7 @@ final class FolhaPontoXlsxExporter
             ['H', 'H', "Horas\nExtras"],
             ['I', 'I', "Saldo do\nMês"],
             ['J', 'J', "Justificativa /\nObservações"],
+            ['K', 'K', "Reconhecimento\nfacial"],   // M19.1: a última coluna
         ];
         foreach ($grupos as [$c1, $c2, $texto]) {
             $sheet->mergeCells("{$c1}{$lin1}:{$c2}{$lin2}");
@@ -338,14 +342,17 @@ final class FolhaPontoXlsxExporter
                 }
             }
             $this->escreverTexto($sheet, "J{$lin}", (string) $justText);
+            // M19.1: "Sim", "Não (Saída)" ou vazio, o mesmo texto do PDF.
+            $this->escreverTexto($sheet, "K{$lin}", LinhasDaFolhaImpressa::textoDoFacial($row));
 
             // Estilos da linha
-            $s = $sheet->getStyle("A{$lin}:J{$lin}");
+            $s = $sheet->getStyle("A{$lin}:K{$lin}");
             $s->getFont()->setSize(8)->setName('Arial');
             $s->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
             $s->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $sheet->getStyle("A{$lin}:I{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("J{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT)->setIndent(1);
+            $sheet->getStyle("K{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
             if ($fimSemana || $isFeriado) {
                 $s->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::COR_CINZA);
@@ -419,6 +426,7 @@ final class FolhaPontoXlsxExporter
         if ($mesTemAjuste) {
             $observacoes[] = '• ' . self::LEGENDA_DO_AJUSTE;
         }
+        $observacoes[] = '• ' . self::LEGENDA_DO_FACIAL;
 
         $totalLinhas = max(count($resumo), count($intervalos), count($observacoes));
 

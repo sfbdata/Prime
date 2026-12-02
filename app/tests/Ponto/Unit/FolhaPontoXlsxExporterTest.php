@@ -139,6 +139,31 @@ final class FolhaPontoXlsxExporterTest extends TestCase
         }
     }
 
+    #[TestDox('M19.1: a coluna K "Reconhecimento facial" por último, com "Não (Saída)" e "Sim" (o texto do PDF), vazia sem facial, e a legenda do vazio nas observações')]
+    public function testColunaDoReconhecimentoFacial(): void
+    {
+        $dia = fn (int $numero, array $facial): array => ['diaMes' => $numero, 'diaSemana' => 'Seg', 'fimSemana' => false, 'isFeriado' => false, 'nomeFeriado' => null,
+            'entrada' => '08:00:00', 'repouso' => null, 'retorno' => null, 'saida' => '17:00:00',
+            'horasTrabalhadas' => '09:00', 'horasExtras' => '00:00', 'bancoHoras' => '00:00', 'justificativa' => null] + $facial;
+        $aba = $this->gerar([], [
+            $dia(5, ['facial' => 'nao', 'facialPorBatida' => ['entrada' => true, 'saida' => false]]),
+            $dia(6, ['facial' => 'sim', 'facialPorBatida' => ['entrada' => true, 'saida' => true]]),
+            $dia(7, ['facial' => null, 'facialPorBatida' => []]),
+        ]);
+
+        $cabecalho = $this->celulaCom($aba, "Reconhecimento\nfacial");
+        self::assertSame('K', $cabecalho->getColumn());
+        self::assertSame("Justificativa /\nObservações", $aba->getCell('J' . $cabecalho->getRow())->getValue(), 'a J continua a mesma, antes da K');
+        self::assertSame('K', $aba->getHighestDataColumn($cabecalho->getRow()), 'a K é a última');
+        $nao = $this->celulaCom($aba, 'Não (Saída)');
+        self::assertSame(['K', DataType::TYPE_STRING], [$nao->getColumn(), $nao->getDataType()]);
+        self::assertSame('05', $aba->getCell('A' . $nao->getRow())->getValue());
+        self::assertSame('Sim', $aba->getCell('K' . ($nao->getRow() + 1))->getValue());
+        self::assertContains($aba->getCell('K' . ($nao->getRow() + 2))->getValue(), [null, ''], 'sem facial: vazia');
+        $this->celulaCom($aba, '• ' . FolhaPontoXlsxExporter::LEGENDA_DO_FACIAL);
+        self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial.', FolhaPontoXlsxExporter::LEGENDA_DO_FACIAL);
+    }
+
     /** @return array<string, mixed> Um dia útil sem batidas, com uma justificativa na situação dada. */
     private function linhaComJustificativa(int $dia, string $situacao): array
     {
