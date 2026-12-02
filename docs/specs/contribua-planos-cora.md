@@ -8,7 +8,20 @@
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-Atualizado em 19/10/2026. Sessão f6 (Contribua). Coordenação: sessão "coordenador".
+Atualizado em 02/12/2026 (versão 136). Sessão f6 (Contribua). Coordenação: sessão "coordenador".
+
+**02/12/2026, versão 136 do desenho (pedido do Farlei M11)** (cópia e conferência em `docs/design/contribua-v136-02-12-26/`).
+Branch `contribua-v136`, migration `Version20261202100000`. Substitui, no bloco de 16/11 abaixo, a liberação "permanente"
+do Master, a regra do `auto` e o "plano pago continua vendo":
+- Toda liberação (pedido aprovado, à mão ou automático, e a marca dos 97%) vale por `horas_de_exibicao` (padrão 24,
+  de 1 a 720) contadas de `opcoes_liberadas_em`. Vencido o prazo, as opções recolhem; a marca `auto` só é gravada sem
+  registro anterior, então os 97% liberam uma vez só. Compra concluída (passa a valer plano pago em
+  `PlanoVigenteDoEscritorio`) grava `fechada`. Plano pago só vê os pacotes com liberação; a trava do checkout
+  (`exigirParaComprar`) continua deixando plano pago comprar.
+- `liberacao_automatica` (padrão LIGADA, decisão do dono de 02/12, desvio aceito do desenho que nasce desligado): o
+  pedido nasce `liberado` sem `decidido_por`, as opções abrem na hora, sem aviso ao Master e sem e-mail.
+- Master: caixa "Compra de espaço" em Financeiro > Pagamentos e atalhos (`POST /master/compra-de-espaco`). O Pix
+  recorrente da mesma caixa é a frente M12.1.
 
 **19/11/2026, campanha "BlueJus Black" (Desafio de R$ 1,00)**: spec própria em `docs/specs/contribua-campanha.md`,
 branch `contribua-campanha`, PR #829, migration `Version20261119120000` (campanha padrão desligada, de 19 a 30/11; o Master liga). Aba no
