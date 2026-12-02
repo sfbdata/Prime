@@ -192,6 +192,34 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas_seguidas']);
     }
 
+    #[TestDox('"Registrar sem facial" zera as falhas: um segundo `falhas` logo depois é recusado (422 sem_falhas), e 3 falhas novas o liberam de novo')]
+    public function testSemFacialZeraAsFalhasEAsNovasLiberam(): void
+    {
+        $this->cadastroComTemplate($this->ana, $this->escritorio, falhas: 3);
+
+        $this->baterComo('entrada', ['semFacial' => ['motivo' => 'falhas']]);
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas_seguidas']);
+
+        $recusa = $this->baterComo('repouso', ['semFacial' => ['motivo' => 'falhas']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('sem_falhas', $recusa['facial']['motivo']);
+        self::assertSame(1, $this->batidas());
+
+        $this->motor->devolver(ResultadoFacial::aprovado(array_map(static fn (float $v): float => -$v, self::rosto())));
+        for ($i = 1; $i <= 3; ++$i) {
+            $falha = $this->baterComo('repouso', ['facial' => $this->facial()]);
+            self::assertResponseStatusCodeSame(422);
+            self::assertSame(['rostos_diferentes', $i, $i >= 3], [$falha['facial']['motivo'], $falha['facial']['falhasSeguidas'], $falha['facial']['semFacial']]);
+        }
+
+        $this->baterComo('repouso', ['semFacial' => ['motivo' => 'falhas']]);
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame(2, $this->batidas());
+        self::assertCount(2, $this->eventos('facial_nao_conferida'));
+        self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas_seguidas']);
+    }
+
     #[TestDox('Outro escritório: o cadastro com template do escritório B não confere a batida no A (422 com a batida pelo sistema, sem motor)')]
     public function testCadastroDeOutroEscritorioNaoConfere(): void
     {
@@ -345,6 +373,18 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
     private function bater(array $corpo): array
     {
         $this->client->request('POST', '/ponto/batida', server: $this->ajax(), content: json_encode(['tipo' => 'entrada'] + $corpo, \JSON_THROW_ON_ERROR));
+
+        return $this->json();
+    }
+
+    /**
+     * @param array<string, mixed> $corpo
+     *
+     * @return array<string, mixed>
+     */
+    private function baterComo(string $tipo, array $corpo): array
+    {
+        $this->client->request('POST', '/ponto/batida', server: $this->ajax(), content: json_encode(['tipo' => $tipo] + $corpo, \JSON_THROW_ON_ERROR));
 
         return $this->json();
     }

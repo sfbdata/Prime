@@ -79,6 +79,10 @@
     let conferencia = null;
     let semFacialPendente = null;
     let confirmarAlertaNaFacial = false;
+    // PR 4: o trabalho externo (E12) do toque que pediu a facial (`{tipo, motivo}`), ou null. A volta pela câmera e pelo
+    // "Registrar pelo sistema" sai externa de novo; sem isso, a cerca reabriria a janela do trabalho externo sem fim. Sai
+    // no próximo toque de verdade da pessoa (`ligarBotoes`) e é renovado a cada toque (`lembrarExterno`).
+    let externoDaFacial = null;
 
     function t(chave, parametros) {
         return BJ_T.t('ponto_cartao.js.facial.' + chave, parametros);
@@ -243,27 +247,47 @@
             }
             evento.stopImmediatePropagation();
             evento.preventDefault();
+            externoDaFacial = null;
             iniciar(cfg.botao);
         }, true);
         document.addEventListener('click', function (evento) {
             const facial = evento.target.closest ? evento.target.closest('[data-bater-facial]') : null;
             if (facial) {
+                externoDaFacial = null;
                 iniciar(facial);
             }
         });
     }
 
-    // A batida de sempre, sem passar pela câmera.
-    function baterNormal() {
-        toqueFacial = false;
+    // PR 4: o trabalho externo do toque que acabou de sair (null no toque comum), lido pelo toque antes de qualquer espera.
+    function lembrarExterno(externo) {
+        externoDaFacial = externo && typeof externo === 'object' ? { tipo: externo.tipo, motivo: externo.motivo } : null;
+    }
+
+    // O toque que a facial pede: externo de novo quando a facial veio de um toque de trabalho externo (E12), com o mesmo
+    // tipo e motivo; senão, o botão de sempre.
+    function bater() {
+        if (externoDaFacial !== null && typeof cfg.baterExterno === 'function') {
+            cfg.baterExterno(externoDaFacial);
+
+            return;
+        }
         cfg.botao.click();
     }
 
+    // A batida de sempre, sem passar pela câmera.
+    function baterNormal() {
+        toqueFacial = false;
+        bater();
+    }
+
     // A batida pelo sistema com o motivo da facial que ficou de fora (PR 4): o "Registrar sem facial" (`falhas`) sempre;
-    // `sem_camera` e `recusa` só com a facial obrigatória e o template (sem eles, a batida de sempre já passa).
+    // `sem_camera` e `recusa` só com a facial obrigatória e o template (sem eles, a batida de sempre já passa). O alerta
+    // já confirmado nesta captura (a prévia ou a resposta da batida) vale também aqui: sem ele, o servidor perguntaria
+    // de novo.
     function baterPeloSistema(motivo) {
         if (motivo === 'falhas' || (ativo() && dados.obrigatoria && dados.modo === 'conferir' && situacao === 'autorizado')) {
-            semFacialPendente = motivo;
+            semFacialPendente = { motivo: motivo, confirmarAlerta: confirmarAlertaNaFacial };
         }
         baterNormal();
         semFacialPendente = null;
@@ -595,10 +619,11 @@
 
             return;
         }
+        // A confirmação do alerta fica até o próximo `iniciar`: se a conferência for recusada, o "Registrar sem facial" e o
+        // "Registrar pelo sistema" desta captura a levam também.
         conferencia = { facial: { desafio: desafio.id, quadros: quadrosDoEnvio }, confirmarAlerta: confirmarAlertaNaFacial };
-        confirmarAlertaNaFacial = false;
         toqueFacial = true;
-        cfg.botao.click();
+        bater();
         toqueFacial = false;
         conferencia = null;
     }
@@ -610,11 +635,12 @@
         return lida;
     }
 
+    // `{motivo, confirmarAlerta}`: o corpo leva só o `motivo` em `semFacial`; a confirmação vai no `confirmarAlerta` dele.
     function consumirSemFacial() {
-        const motivo = semFacialPendente;
+        const lido = semFacialPendente;
         semFacialPendente = null;
 
-        return motivo === null ? null : { motivo: motivo };
+        return lido === null ? null : { motivo: lido.motivo, confirmarAlerta: lido.confirmarAlerta === true };
     }
 
     // A recusa da conferência na batida (`facial` da resposta 422/429): a mesma tela vermelha da captura. A `sem_cadastro`
@@ -840,5 +866,6 @@
         recusaDaBatida,
         pedirFacial,
         conferirConfirmandoAlerta,
+        lembrarExterno,
     });
 })();

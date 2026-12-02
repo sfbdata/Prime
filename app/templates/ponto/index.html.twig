@@ -2716,6 +2716,12 @@
         if (payload.trabalhoExterno === true) {
             alertaEmEspera.externo = { tipo: payload.tipo, motivo: payload.motivoTrabalhoExterno };
         }
+        // M19.1, PR 4: a batida sem a facial volta sem a facial, com o mesmo motivo. Sem isso, o "Registrar assim mesmo"
+        // iria sem o `semFacial`: na facial obrigatória o servidor pediria a facial de novo (e a câmera, e o alerta, sem
+        // fim); na opcional, a batida entraria sem o evento "Facial não conferida" e sem zerar as falhas.
+        if (payload.semFacial) {
+            alertaEmEspera.semFacial = payload.semFacial;
+        }
         fundo.querySelector('[data-alerta-texto]').textContent = String(texto);
         if (typeof faltamDoIntervalo === 'number' && faltamDoIntervalo > 0) {
             mostrarContadorDoIntervalo(fundo, faltamDoIntervalo);
@@ -2749,6 +2755,9 @@
             payload.tipo = confirmacaoDoAlerta.tipo;
             payload.idEnvio = confirmacaoDoAlerta.idEnvio;
             payload.confirmarAlerta = true;
+            if (confirmacaoDoAlerta.semFacial) {
+                payload.semFacial = confirmacaoDoAlerta.semFacial;   // M19.1, PR 4: o motivo da batida sem a facial do alerta
+            }
         }
         confirmacaoDoAlerta = null;
     }
@@ -2885,7 +2894,15 @@
             }
         }
         if (semFacial !== null) {
-            payload.semFacial = semFacial;
+            payload.semFacial = { motivo: semFacial.motivo };
+            if (semFacial.confirmarAlerta === true) {
+                payload.confirmarAlerta = true;   // o alerta já confirmado na captura (a prévia ou a resposta da batida)
+            }
+        }
+        // O trabalho externo deste toque (null no comum): se a facial voltar (obrigatória, recusa, alerta), a câmera e o
+        // "Registrar pelo sistema" saem externos de novo, com o mesmo tipo e motivo.
+        if (window.PontoFacial) {
+            window.PontoFacial.lembrarExterno(externo);
         }
 
         if (!dispensaLocalizacao) {
@@ -3071,6 +3088,8 @@
             // PR 4: o alerta da prévia, antes da câmera, na janela "Antes de registrar"; o "Registrar assim mesmo" segue
             // para a câmera. Devolve se a janela abriu (sem ela, a câmera abre e o servidor decide).
             alertaAntesDaCamera: (previa, continuar) => mostrarAlertaDaFacial(previa.alerta, previa.contador === 'intervalo' ? previa.faltamSegundos : null, continuar),
+            // PR 4 (E12): a facial que veio de um toque de trabalho externo bate externa de novo, pelo mesmo caminho da janela.
+            baterExterno: (externo) => registrarComoTrabalhoExterno(externo.motivo, externo.tipo),
         });
     }
 
