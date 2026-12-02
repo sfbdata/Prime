@@ -17,6 +17,7 @@ use App\Pasta\Service\ComplementosDaListaDeDemandas;
 use App\Pasta\Service\NumeracaoDePastaInterface;
 use App\Pasta\UseCase\GravarColunasDasDemandasUseCase;
 use App\Pasta\UseCase\ListarMinhasDemandasUseCase;
+use App\Profile\UseCase\ObterNomesDasColunasUseCase;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -52,6 +53,7 @@ final class DemandasController extends AbstractController
         private readonly MarcadorRepository $marcadorRepository,
         private readonly NumeracaoDePastaInterface $numeracaoDePasta,
         private readonly CsvDaListaDoExpediente $csvDaLista,
+        private readonly ObterNomesDasColunasUseCase $obterNomesDasColunas,
         private readonly AcessoAPasta $acessoAPasta,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly TenantContext $tenantContext,
@@ -119,7 +121,7 @@ final class DemandasController extends AbstractController
         $pastas  = $this->listarMinhasDemandas->executar($usuario, $tenant, $this->filtrosDaRequest($request), 1, null, $ordenar, $direcao)['pastas'];
         $colunas = array_filter(explode(',', (string) $request->query->get('colunas', '')));
         $ids     = array_map(static fn (Pasta $p): int => (int) $p->getId(), $pastas);
-        $csv     = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $this->ocultasPara($usuario, $pastas));
+        $csv     = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $this->ocultasPara($usuario, $pastas), nomes: $this->obterNomesDasColunas->executar($tenant, $usuario));
 
         return new Response($csv, Response::HTTP_OK, [
             'Content-Type'        => 'text/csv; charset=utf-8',

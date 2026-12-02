@@ -26,6 +26,19 @@ FinBlue"). Cópia do `bj-config.js` em `docs/design/menu-config-guia-01-12-26/pr
   aplica os valores literais do desenho (`saturate(1.35) contrast(1.05)`, `saturate(1.55) contrast(1.1)` e as duas
   matrizes de cor do SVG). "Restaurar padrão" do modal volta também as cores, como no desenho.
 
+## 2.1 Nomes das colunas do Expediente (PR 2)
+
+- Chave `expediente.nomes_colunas`, valor `{coluna: nome}` só com as colunas renomeadas (as 9 do desenho:
+  `nup cliente reu acao prio resp metas marc sit`); sem linha, todas com o nome padrão.
+- Nome: sem espaço nas pontas, até 24 caracteres (o `maxlength` do desenho), sem quebra de linha nem tabulação.
+- Rota `POST /perfil/configuracoes/colunas`, corpo `{"colunas": {coluna: nome}}` (o mapa inteiro: nome em branco
+  sai; mapa sem nenhum nome apaga a linha) ou `{"colunas": null}` (volta ao padrão). CSRF `ajax`, 409 sem
+  escritório, 422 no inválido. O modal grava meio segundo depois da última tecla e, se fechar antes, grava na hora.
+- Onde o nome vale (desenho omisso, padrão do sistema: o mesmo termo em todo lugar da mesma tabela): título da
+  coluna na Lista do Expediente e nas Minhas Demandas (mesmo `_lista.html.twig`), menu "Colunas da tabela" e
+  cabeçalho do CSV exportado (entre aspas e sem fórmula, como as células). O título troca na hora, sem recarregar.
+- A seção só aparece com o Expediente no produto, como "Menu superior". "Restaurar padrão" limpa os nomes também.
+
 ## 3. Módulos do escritório: decisão do Samuel
 
 O desenho pede uma regra nova, que convive com duas que já existem:
@@ -85,7 +98,6 @@ Documentos (contrato de honorários, identificação) só se ligados, por refer�
 
 ## Pendente com nome
 
-- Nomes das colunas do Expediente (PR 2 desta frente).
 - Módulos do escritório: depois da decisão do §3.
 - Integrações (FinBlue): depois das decisões do §4; frente do BlueJus e frente do FinBlue.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.
