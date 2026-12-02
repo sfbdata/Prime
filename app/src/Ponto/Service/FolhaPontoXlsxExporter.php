@@ -69,7 +69,7 @@ final class FolhaPontoXlsxExporter
         $sheet->getColumnDimension('H')->setWidth(12);   // Horas Extras
         $sheet->getColumnDimension('I')->setWidth(14);   // Saldo do Mês
         $sheet->getColumnDimension('J')->setWidth(42);   // Justificativa
-        $sheet->getColumnDimension('K')->setWidth(20);   // Reconhecimento facial (M19.1)
+        $sheet->getColumnDimension('K')->setWidth(34);   // Reconhecimento facial (M19.1): cabe "Não (Entrada, Repouso, Retorno, Saída)"
     }
 
     /** Escreve título e período; retorna próxima linha livre. */
@@ -79,7 +79,7 @@ final class FolhaPontoXlsxExporter
         $ano = $c['ano'] ?? '';
         $titulo = sprintf('FOLHA DE PONTO: %02d/%d', (int)$mes, (int)$ano);
 
-        $sheet->mergeCells('A1:J1');
+        $sheet->mergeCells('A1:K1');
         $sheet->setCellValue('A1', $titulo);
         $s = $sheet->getStyle('A1');
         $s->getFont()->setBold(true)->setSize(13)->setName('Arial')->getColor()->setARGB('FFFFFFFF');
@@ -87,7 +87,7 @@ final class FolhaPontoXlsxExporter
         $s->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::COR_TITULO);
         $sheet->getRowDimension(1)->setRowHeight(20);
 
-        $sheet->mergeCells('A2:J2');
+        $sheet->mergeCells('A2:K2');
         $sheet->setCellValue('A2', 'Período: ' . ($c['inicioMes'] ?? '') . ' a ' . ($c['fimMes'] ?? ''));
         $s2 = $sheet->getStyle('A2');
         $s2->getFont()->setSize(9)->setName('Arial');
@@ -99,7 +99,7 @@ final class FolhaPontoXlsxExporter
         return 3;
     }
 
-    /** Escreve bloco empresa (esq A:E) + regime de jornada (dir F:J); retorna próxima linha. */
+    /** Escreve bloco empresa (esq A:E) + regime de jornada (dir F:K); retorna próxima linha. */
     private function escreverCabecalhoEmpresa(Worksheet $sheet, array $c, int $inicio): int
     {
         $nomeEmpresa = $c['nomeEmpresa'] ?? '';
@@ -126,11 +126,11 @@ final class FolhaPontoXlsxExporter
             $lin++;
         }
 
-        // Regime de Jornada — box F:{inicio}:J:{inicio+3}
+        // Regime de Jornada — box F:{inicio}:K:{inicio+3} (até a K do "Reconhecimento facial", M19.1)
         $linFim = $inicio + 3;
 
         // Título do box
-        $sheet->mergeCells("F{$inicio}:J{$inicio}");
+        $sheet->mergeCells("F{$inicio}:K{$inicio}");
         $sheet->setCellValue("F{$inicio}", 'REGIME DE JORNADA');
         $sT = $sheet->getStyle("F{$inicio}");
         $sT->getFont()->setBold(true)->setSize(9)->setName('Arial');
@@ -152,7 +152,7 @@ final class FolhaPontoXlsxExporter
 
         $linR = $inicio + 1;
         foreach ($linhasRegime as $textoRegime) {
-            $sheet->mergeCells("F{$linR}:J{$linR}");
+            $sheet->mergeCells("F{$linR}:K{$linR}");
             $this->escreverTexto($sheet, "F{$linR}", $textoRegime);
             $sR = $sheet->getStyle("F{$linR}");
             $sR->getFont()->setSize(8)->setName('Arial');
@@ -165,7 +165,7 @@ final class FolhaPontoXlsxExporter
 
         // Borda inferior do box
         $linFimBox = $inicio + count($linhasRegime);
-        $sheet->getStyle("F{$linFimBox}:J{$linFimBox}")
+        $sheet->getStyle("F{$linFimBox}:K{$linFimBox}")
             ->getBorders()->getBottom()->setBorderStyle(Border::BORDER_THIN);
 
         return $inicio + 4;
@@ -175,7 +175,7 @@ final class FolhaPontoXlsxExporter
     private function escreverDadosEmpregado(Worksheet $sheet, array $c, int $inicio): int
     {
         // Título da seção
-        $sheet->mergeCells("A{$inicio}:J{$inicio}");
+        $sheet->mergeCells("A{$inicio}:K{$inicio}");
         $sheet->setCellValue("A{$inicio}", 'DADOS DO EMPREGADO');
         $sT = $sheet->getStyle("A{$inicio}");
         $sT->getFont()->setBold(true)->setSize(9)->setName('Arial');
@@ -189,7 +189,7 @@ final class FolhaPontoXlsxExporter
         // Linha 1: Código | Nome | CPF
         $this->escreverCelulaEmpregado($sheet, "A{$lin}", "C{$lin}", 'Código: ' . ($c['codigoFuncionario'] ?? ''));
         $this->escreverCelulaEmpregado($sheet, "D{$lin}", "G{$lin}", 'Nome: ' . ($c['nomeUsuario'] ?? ''));
-        $this->escreverCelulaEmpregado($sheet, "H{$lin}", "J{$lin}", 'CPF: ' . ($c['cpf'] ?? ''));
+        $this->escreverCelulaEmpregado($sheet, "H{$lin}", "K{$lin}", 'CPF: ' . ($c['cpf'] ?? ''));
         $sheet->getRowDimension($lin)->setRowHeight(13);
         $lin++;
 
@@ -197,7 +197,7 @@ final class FolhaPontoXlsxExporter
         $this->escreverCelulaEmpregado($sheet, "A{$lin}", "C{$lin}", 'Cargo: ' . ($c['cargo'] ?? ''));
         $this->escreverCelulaEmpregado($sheet, "D{$lin}", "F{$lin}", 'CTPS: ' . ($c['ctps'] ?? ''));
         $this->escreverCelulaEmpregado($sheet, "G{$lin}", "H{$lin}", 'Série: ' . ($c['serie'] ?? ''));
-        $this->escreverCelulaEmpregado($sheet, "I{$lin}", "J{$lin}", 'Lotação: ' . ($c['lotacao'] ?? ''));
+        $this->escreverCelulaEmpregado($sheet, "I{$lin}", "K{$lin}", 'Lotação: ' . ($c['lotacao'] ?? ''));
         $sheet->getRowDimension($lin)->setRowHeight(13);
         $lin++;
 
@@ -205,13 +205,13 @@ final class FolhaPontoXlsxExporter
         $this->escreverCelulaEmpregado($sheet, "A{$lin}", "B{$lin}", 'Jornada Semanal: ' . ($c['jornadaSemanal'] ?? ''));
         $this->escreverCelulaEmpregado($sheet, "C{$lin}", "E{$lin}", 'Horário Contratual: ' . ($c['horarioContratual'] ?? ''));
         $this->escreverCelulaEmpregado($sheet, "F{$lin}", "H{$lin}", 'Intervalo: ' . ($c['intervaloTexto'] ?? ''));
-        $this->escreverCelulaEmpregado($sheet, "I{$lin}", "J{$lin}", 'Tipo de Ponto: Eletrônico');
+        $this->escreverCelulaEmpregado($sheet, "I{$lin}", "K{$lin}", 'Tipo de Ponto: Eletrônico');
         $sheet->getRowDimension($lin)->setRowHeight(13);
         $lin++;
 
         // Linha 4: Escala | Data de admissão
         $this->escreverCelulaEmpregado($sheet, "A{$lin}", "F{$lin}", 'Escala: ' . ($c['escalaDescricao'] ?? ''));
-        $this->escreverCelulaEmpregado($sheet, "G{$lin}", "J{$lin}", 'Data de admissão: ' . ($c['dataAdmissao'] ?? ''));
+        $this->escreverCelulaEmpregado($sheet, "G{$lin}", "K{$lin}", 'Data de admissão: ' . ($c['dataAdmissao'] ?? ''));
         $sheet->getRowDimension($lin)->setRowHeight(13);
         $lin++;
 
@@ -352,7 +352,7 @@ final class FolhaPontoXlsxExporter
             $s->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
             $sheet->getStyle("A{$lin}:I{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             $sheet->getStyle("J{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT)->setIndent(1);
-            $sheet->getStyle("K{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+            $sheet->getStyle("K{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setWrapText(true);
 
             if ($fimSemana || $isFeriado) {
                 $s->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setARGB(self::COR_CINZA);
@@ -378,7 +378,7 @@ final class FolhaPontoXlsxExporter
         $blocos = [
             ['A', 'C', 'RESUMO DO MÊS'],
             ['D', 'G', 'CONTROLE DE INTERVALOS'],
-            ['H', 'J', 'OBSERVAÇÕES GERAIS'],
+            ['H', 'K', 'OBSERVAÇÕES GERAIS'],
         ];
         foreach ($blocos as [$c1, $c2, $tit]) {
             $sheet->mergeCells("{$c1}{$lin}:{$c2}{$lin}");
@@ -456,9 +456,9 @@ final class FolhaPontoXlsxExporter
 
             // Observações
             $textoO = $observacoes[$i] ?? '';
-            $sheet->mergeCells("H{$lin}:J{$lin}");
+            $sheet->mergeCells("H{$lin}:K{$lin}");
             $sheet->setCellValue("H{$lin}", $textoO);
-            $sO = $sheet->getStyle("H{$lin}:J{$lin}");
+            $sO = $sheet->getStyle("H{$lin}:K{$lin}");
             $sO->getFont()->setSize(8)->setName('Arial');
             $sO->getAlignment()->setVertical(Alignment::VERTICAL_TOP)->setIndent(1)->setWrapText(true);
             $sO->getBorders()->getOutline()->setBorderStyle(Border::BORDER_THIN);
@@ -476,7 +476,7 @@ final class FolhaPontoXlsxExporter
         $lin = $inicio + 1;
 
         // Declaração
-        $sheet->mergeCells("A{$lin}:J{$lin}");
+        $sheet->mergeCells("A{$lin}:K{$lin}");
         $sheet->setCellValue("A{$lin}", 'Declaro que os registros acima representam fielmente minha jornada de trabalho.');
         $sheet->getStyle("A{$lin}")->getFont()->setSize(8)->setName('Arial');
         $sheet->getStyle("A{$lin}")->getBorders()->getTop()->setBorderStyle(Border::BORDER_THIN);
@@ -484,7 +484,7 @@ final class FolhaPontoXlsxExporter
         $lin++;
 
         // Local / Data
-        $sheet->mergeCells("A{$lin}:J{$lin}");
+        $sheet->mergeCells("A{$lin}:K{$lin}");
         $sheet->setCellValue("A{$lin}", 'Local: ___________________________________          Data: ____/____/' . ($c['anoAssinatura'] ?? ''));
         $sheet->getStyle("A{$lin}")->getFont()->setSize(8)->setName('Arial');
         $sheet->getRowDimension($lin)->setRowHeight(30);
@@ -500,7 +500,7 @@ final class FolhaPontoXlsxExporter
         $sheet->getRowDimension($lin)->setRowHeight(14);
 
         // Assinatura Responsável (dir)
-        $sheet->mergeCells("F{$lin}:J{$lin}");
+        $sheet->mergeCells("F{$lin}:K{$lin}");
         $sheet->setCellValue("F{$lin}", 'Assinatura do Responsável');
         $sR = $sheet->getStyle("F{$lin}");
         $sR->getFont()->setBold(false)->setSize(8)->setName('Arial');
@@ -516,7 +516,7 @@ final class FolhaPontoXlsxExporter
         $sheet->getRowDimension($lin)->setRowHeight(13);
 
         // Nome Responsável
-        $sheet->mergeCells("F{$lin}:J{$lin}");
+        $sheet->mergeCells("F{$lin}:K{$lin}");
         $this->escreverTexto($sheet, "F{$lin}", (string) ($c['responsavelAssinatura'] ?? ''));
         $sheet->getStyle("F{$lin}")->getFont()->setBold(true)->setSize(8)->setName('Arial');
         $sheet->getStyle("F{$lin}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
@@ -576,7 +576,7 @@ final class FolhaPontoXlsxExporter
         $rodape1 = 'Base Legal: Art. 74, §2º da CLT  |  Portaria MTP nº 671/2021  |  Art. 13 da Portaria nº 3.626/91';
         $rodape2 = '(Esta folha de ponto substitui o Quadro de Horário de Trabalho, inclusive o de menores.)';
 
-        $sheet->mergeCells("A{$lin}:J{$lin}");
+        $sheet->mergeCells("A{$lin}:K{$lin}");
         $sheet->setCellValue("A{$lin}", $rodape1 . '  ' . $rodape2);
         $s = $sheet->getStyle("A{$lin}");
         $s->getFont()->setSize(7)->setName('Arial');

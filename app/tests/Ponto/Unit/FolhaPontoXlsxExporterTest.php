@@ -164,6 +164,35 @@ final class FolhaPontoXlsxExporterTest extends TestCase
         self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial.', FolhaPontoXlsxExporter::LEGENDA_DO_FACIAL);
     }
 
+    #[TestDox('M19.1: título, período, regime, empregado, observações, assinaturas e rodapé vão até a K; a K cabe as quatro batidas sem a facial')]
+    public function testFaixasVaoAteAColunaDoFacial(): void
+    {
+        $aba = $this->gerar([], [['diaMes' => 5, 'diaSemana' => 'Seg', 'fimSemana' => false, 'isFeriado' => false, 'nomeFeriado' => null,
+            'entrada' => '08:00:00', 'repouso' => '12:00:00', 'retorno' => '13:00:00', 'saida' => '17:00:00',
+            'horasTrabalhadas' => '08:00', 'horasExtras' => '00:00', 'bancoHoras' => '00:00', 'justificativa' => null,
+            'facial' => 'nao', 'facialPorBatida' => ['entrada' => false, 'repouso' => false, 'retorno' => false, 'saida' => false]]]);
+
+        $mesclagens = array_values($aba->getMergeCells());
+        foreach ($mesclagens as $faixa) {
+            self::assertDoesNotMatchRegularExpression('/^[A-I]\d+:J\d+$/', $faixa, 'nenhuma faixa vinda de antes para na J: ' . $faixa);
+        }
+        $comecos = static fn (string $celula): array => array_values(array_filter($mesclagens, static fn (string $f): bool => str_starts_with($f, $celula . ':')));
+        self::assertSame(['A1:K1'], $comecos('A1'), 'o título');
+        self::assertSame(['A2:K2'], $comecos('A2'), 'o período');
+        foreach (['REGIME DE JORNADA', 'DADOS DO EMPREGADO', 'OBSERVAÇÕES GERAIS', 'Assinatura do Responsável'] as $texto) {
+            $celula = $this->celulaCom($aba, $texto)->getCoordinate();
+            self::assertMatchesRegularExpression('/:K\d+$/', $comecos($celula)[0] ?? '', $texto);
+        }
+        $rodape = $this->celulaCom($aba, 'Base Legal: Art. 74, §2º da CLT  |  Portaria MTP nº 671/2021  |  Art. 13 da Portaria nº 3.626/91  (Esta folha de ponto substitui o Quadro de Horário de Trabalho, inclusive o de menores.)');
+        self::assertMatchesRegularExpression('/:K\d+$/', $comecos($rodape->getCoordinate())[0] ?? '', 'o rodapé');
+
+        $quatro = $this->celulaCom($aba, 'Não (Entrada, Repouso, Retorno, Saída)');
+        self::assertSame('K', $quatro->getColumn());
+        self::assertTrue($aba->getStyle($quatro->getCoordinate())->getAlignment()->getWrapText(), 'quebra de texto na K');
+        // Arial 8 numa linha: a largura (em caracteres do "0" da fonte padrão, 11) passa do tamanho do texto.
+        self::assertGreaterThanOrEqual(mb_strlen('Não (Entrada, Repouso, Retorno, Saída)') * 8 / 11, $aba->getColumnDimension('K')->getWidth());
+    }
+
     /** @return array<string, mixed> Um dia útil sem batidas, com uma justificativa na situação dada. */
     private function linhaComJustificativa(int $dia, string $situacao): array
     {
