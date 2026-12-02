@@ -193,6 +193,28 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         self::assertNotSame(403, $this->client->getResponse()->getStatusCode(), 'quem assina de fora não depende do módulo');
     }
 
+    #[TestDox('BlueJus IA desligada: a conversa com a IA sai da lista da Central e a pergunta à IA da Central dá 403; religada, volta a mesma conversa')]
+    public function testIaDesligadaNaCentral(): void
+    {
+        $tenant = $this->escritorio();
+        $primario = $this->primario($tenant);
+        $tela = $this->abrir($primario, $tenant);
+        $token = (string) $tela->filter('meta[name="csrf-token"]')->attr('content');
+
+        $ligada = $this->conversasDaIa();
+        self::assertCount(1, $ligada, 'com a IA ligada a conversa vem na lista (e nasce se não existir)');
+
+        $this->postar($tela, '{"modulo":"ia","ligado":false}');
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->conversasDaIa(), 'desligada: some da lista');
+        self::assertCount(0, $this->abrir($primario, $tenant)->filter('[data-chat-ia-rotas]'), 'o mini chat não é montado');
+        $this->client->request('POST', '/central/ia/perguntas', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"texto":"Oi"}');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->postar($tela, '{"modulo":"ia","ligado":true}');
+        self::assertSame($ligada, $this->conversasDaIa(), 'religada: a mesma conversa volta');
+    }
+
     #[TestDox('cada prefixo do catálogo é de ao menos uma rota que existe (um prefixo errado não bloquearia nada)')]
     public function testPrefixosTemRota(): void
     {
@@ -226,6 +248,17 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         $dados = json_decode((string) $this->client->getResponse()->getContent(), true);
 
         return is_array($dados) ? $dados : [];
+    }
+
+    /** @return list<int> os ids das conversas com a IA na lista da Central */
+    private function conversasDaIa(): array
+    {
+        $this->client->request('GET', '/central/conversas', [], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+        self::assertResponseIsSuccessful();
+        $conversas = $this->resposta()['conversas'] ?? [];
+        self::assertIsArray($conversas);
+
+        return array_values(array_map(static fn (array $c): int => (int) $c['id'], array_filter($conversas, static fn (array $c): bool => ($c['ia'] ?? false) === true)));
     }
 
     private function linha(Tenant $tenant, string $modulo): ?ModuloDoEscritorio

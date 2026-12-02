@@ -80,6 +80,9 @@ módulos (como no desenho); a lista mostra só os módulos que o escritório tem
   presença também. Somem ainda o que chamaria uma rota bloqueada em outras telas: o aviso de lembretes da Agenda
   e o cartão de ponto pendente (globais), o número de eventos da Agenda no painel com link, o botão da IA na pasta
   e nas Minhas Metas e o mini chat da IA na Central.
+- BlueJus IA desligada fecha todas as entradas (decisão do Coordenador, 02/12): além de `chat_ia_*` e
+  `inteligencia_*`, as rotas `central_ia_*` ficam bloqueadas e a conversa com a IA sai da lista da Central
+  (`ListarConversasUseCase`, `$comIa`); a conversa e as mensagens continuam guardadas e voltam ao religar.
 - Ficam fora do bloqueio as abas da ficha do colaborador (Escritório > Usuários): jornada, home office,
   justificativas (rotas `app_*`) e horas pagas (`ponto_horas_pagas_*`, lista `LIVRES` do catálogo). No modal, desligar esconde na hora o item do menu lateral (`[data-modulo]`) e o atalho do topo;
   ligar volta a mostrar na próxima página.
@@ -200,8 +203,8 @@ quebra, e o FinBlue ignora o que não conhece.
 ## Pendente com nome
 
 - Módulos do escritório: entregue no PR 3 (§3.1), migration `Version20261202130000`.
-- Módulos, sobras conhecidas: com a BlueJus IA desligada, a conversa com a IA dentro da Central continua pelas
-  rotas `central_ia_*` (só o mini chat sai); o convite do prêmio do Contribua ainda leva ao Trabalho Externo.
+- Módulos, sobras conhecidas: o convite do prêmio do Contribua ainda leva ao Trabalho Externo; uma resposta da IA
+  não lida antes de desligar a BlueJus IA segue contando no total de não lidas da Central até o módulo voltar.
 - Integrações (FinBlue), lado BlueJus: depois dos Módulos, pelo contrato do §4.1.
 - Integrações (FinBlue), lado FinBlue (tela "Controle geral de pastas"): outra sessão, pelo contrato do §4.1.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.

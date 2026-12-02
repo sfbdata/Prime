@@ -42,6 +42,7 @@ use App\Central\UseCase\ExcluirAvisoUseCase;
 use App\Central\UseCase\LimparConversaUseCase;
 use App\Central\Exception\AvisoNaoEncontradoException;
 use App\Entity\Auth\User;
+use App\Produto\Service\ModulosDoEscritorio;
 use App\Service\Tenant\TenantContext;
 use App\Shared\Trait\ValidaCsrfAjaxTrait;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -100,6 +101,7 @@ final class CentralController extends AbstractController
         private readonly LimparAvisosLidosUseCase $limparLidos,
         private readonly ExcluirAvisoUseCase $excluirAviso,
         private readonly LimparConversaUseCase $limparConversa,
+        private readonly ModulosDoEscritorio $modulos,
     ) {
     }
 
@@ -129,7 +131,9 @@ final class CentralController extends AbstractController
     #[Route('/conversas', name: 'central_conversas', methods: ['GET'])]
     public function conversas(): JsonResponse
     {
-        return $this->responder(fn () => ['conversas' => $this->listarConversas->executar($this->usuario(), $this->tenantContext->getCurrentTenant())]);
+        // BlueJus IA desligada pelo primário (Módulos do escritório): a conversa com a IA sai da lista, que é a entrada
+        // dela na Central (as rotas central_ia_* ficam bloqueadas por BloqueioDeModuloDesligado).
+        return $this->responder(fn () => ['conversas' => $this->listarConversas->executar($this->usuario(), $this->tenantContext->getCurrentTenant(), $this->modulos->estaLigado('ia'))]);
     }
 
     #[Route('/conversas', name: 'central_conversa_abrir', methods: ['POST'])]

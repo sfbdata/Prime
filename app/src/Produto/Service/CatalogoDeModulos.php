@@ -32,7 +32,7 @@ final class CatalogoDeModulos
         'servicedesk' => ['produto' => Produto::Expediente, 'recurso' => null, 'rotas' => ['service_desk_'], 'atalho' => 'servicedesk'],
         'cobrancas'   => ['produto' => Produto::Cobrancas, 'recurso' => null, 'rotas' => ['cobranca_'], 'atalho' => null],
         'kanban'      => ['produto' => Produto::Kanban, 'recurso' => null, 'rotas' => ['kanban_'], 'atalho' => null],
-        'ia'          => ['produto' => Produto::Ia, 'recurso' => null, 'rotas' => ['chat_ia_', 'inteligencia_'], 'atalho' => null],
+        'ia'          => ['produto' => Produto::Ia, 'recurso' => null, 'rotas' => ['chat_ia_', 'inteligencia_', 'central_ia_'], 'atalho' => null],
     ];
 
     /**
