@@ -25,6 +25,8 @@ final class ApiAsaasFalsa
     public const ID_DA_ASSINATURA = 'sub_VXJBYgP2u0eO';
     public const ID_DO_CHECKOUT = '5bf7ac24-0b3b-4b64-9b5f-6c12e7a6f2a1';
     public const REFERENCIA_DO_PEDIDO = 'BJ000007-essencial-42';
+    public const ID_DA_ASSINATURA_PIX = 'sub_PixAuto0001';
+    public const ID_DA_COBRANCA_PIX = 'pay_pix0000000001';
 
     /** @var list<array{metodo: string, caminho: string, query: array<mixed>, corpo: mixed, cabecalhos: list<string>}> */
     public array $chamadas = [];
@@ -249,6 +251,117 @@ final class ApiAsaasFalsa
             'event' => $evento,
             'dateCreated' => '2026-10-19 12:01:51',
             'checkout' => array_merge(self::checkoutCriado(true, $cliente), ['status' => 'PAID']),
+        ]);
+    }
+
+    // ------------------------------------------------------------------ Pix Automático (spec contribua-pix-automatico-m12-1)
+
+    /**
+     * Lista de clientes (`GET /customers?cpfCnpj=`).
+     * Doc: https://docs.asaas.com/reference/list-customers
+     *
+     * @param list<array<mixed>> $clientes
+     *
+     * @return array<mixed>
+     */
+    public static function clientes(array $clientes = []): array
+    {
+        return ['object' => 'list', 'hasMore' => false, 'totalCount' => \count($clientes), 'limit' => 10, 'offset' => 0, 'data' => $clientes];
+    }
+
+    /**
+     * Cliente (objeto customer).
+     * Doc: https://docs.asaas.com/reference/create-new-customer
+     *
+     * @return array<mixed>
+     */
+    public static function cliente(string $id = self::ID_DO_CLIENTE, bool $apagado = false): array
+    {
+        return [
+            'object' => 'customer', 'id' => $id, 'dateCreated' => '2026-10-19', 'name' => 'Escritório de Teste',
+            'email' => 'financeiro@escritorio.test', 'cpfCnpj' => '12345678000195', 'notificationDisabled' => false,
+            'externalReference' => 'BJ000007', 'deleted' => $apagado,
+        ];
+    }
+
+    /**
+     * Assinatura criada com `billingType` PIX (ou o que o Asaas devolver: BOLETO quando a conta não tem Pix Automático).
+     * Doc: https://docs.asaas.com/reference/create-new-subscription
+     *
+     * @return array<mixed>
+     */
+    public static function assinaturaPix(string $billingType = 'PIX', string $status = 'ACTIVE'): array
+    {
+        return array_merge(self::assinatura($status, false, self::REFERENCIA_DO_PEDIDO, null), [
+            'id' => self::ID_DA_ASSINATURA_PIX, 'billingType' => $billingType, 'nextDueDate' => '2026-10-19',
+        ]);
+    }
+
+    /**
+     * Cobrança de uma assinatura por Pix.
+     *
+     * @return array<mixed>
+     */
+    public static function cobrancaPix(string $id = self::ID_DA_COBRANCA_PIX, string $status = 'PENDING', string $vencimento = '2026-10-19'): array
+    {
+        return array_merge(self::cobranca($id, $status, $vencimento), ['subscription' => self::ID_DA_ASSINATURA_PIX, 'billingType' => 'PIX']);
+    }
+
+    /**
+     * QR Code Pix de uma cobrança.
+     * Doc: https://docs.asaas.com/reference/get-qr-code-for-pix-payments
+     *
+     * @return array<mixed>
+     */
+    public static function pixQrCode(?string $expiracao = '2026-10-20 23:59:59'): array
+    {
+        $qr = ['success' => true, 'encodedImage' => 'iVBORw0KGgoAAAANSUhEUgAA', 'payload' => '00020126580014br.gov.bcb.pix0136teste'];
+        if ($expiracao !== null) {
+            $qr['expirationDate'] = $expiracao;
+        }
+
+        return $qr;
+    }
+
+    /**
+     * Lista de autorizações do Pix Automático de uma assinatura.
+     * Doc: https://docs.asaas.com/docs/pix-automatico
+     *
+     * @param list<array<mixed>> $autorizacoes
+     *
+     * @return array<mixed>
+     */
+    public static function autorizacoesPix(array $autorizacoes): array
+    {
+        return ['object' => 'list', 'hasMore' => false, 'totalCount' => \count($autorizacoes), 'limit' => 10, 'offset' => 0, 'data' => $autorizacoes];
+    }
+
+    /** @return array<mixed> */
+    public static function autorizacaoPix(string $status, string $criadaEm = '2026-10-19 12:00:00'): array
+    {
+        return ['id' => 'aut_' . strtolower($status), 'status' => $status, 'subscriptionId' => self::ID_DA_ASSINATURA_PIX, 'dateCreated' => $criadaEm];
+    }
+
+    /** Webhook PIX_AUTOMATIC_RECURRING_AUTHORIZATION_*. */
+    public static function avisoDeAutorizacaoPix(string $evento, ?string $assinatura = self::ID_DA_ASSINATURA_PIX): string
+    {
+        return (string) json_encode([
+            'id' => 'evt_pixauth_' . strtolower($evento),
+            'event' => $evento,
+            'dateCreated' => '2026-10-19 12:05:00',
+            'authorization' => ['id' => 'aut_1', 'status' => 'ACTIVE', 'subscriptionId' => $assinatura],
+        ]);
+    }
+
+    /** Webhook PIX_AUTOMATIC_RECURRING_PAYMENT_INSTRUCTION_* e ELIGIBILITY_UPDATED (não usados pelo BlueJus). */
+    public static function avisoDePixAutomaticoSemUso(string $evento): string
+    {
+        return (string) json_encode([
+            'id' => 'evt_pixoutro_' . strtolower($evento),
+            'event' => $evento,
+            'dateCreated' => '2026-10-19 12:06:00',
+            'paymentInstruction' => ['id' => 'ins_1', 'subscriptionId' => self::ID_DA_ASSINATURA_PIX],
+            'authorization' => ['id' => 'aut_1', 'subscriptionId' => self::ID_DA_ASSINATURA_PIX],
         ]);
     }
 }
