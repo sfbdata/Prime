@@ -3,6 +3,22 @@ ponto_config:
     banco:
         limite: "Hour bank limit (hours)"
         prazo: "Offset period (months)"
+    facial:
+        uso: "Facial recognition use"
+        uso_opcional: "Optional: the person chooses"
+        uso_obrigatoria: "Required on every clock-in"
+        guardar_foto: "Keep a photo of each facial clock-in"
+        guardar_por: "Keep photos for"
+        meses_6: "6 months"
+        meses_12: "12 months"
+        meses_24: "24 months"
+        excluir: "Delete my enrollment"
+        excluir_titulo: "Delete facial enrollment"
+        excluir_texto: "The numbers that describe your face are erased. To use facial recognition again, you will need to enroll again."
+        excluir_confirmar: "Delete"
+        situacao_sem: "No facial enrollment."
+        situacao_recusou: "You did not authorize facial recognition."
+        situacao_ativo: "Facial enrollment active since {data}."
     feriados:
         titulo: "Firm holidays"
         texto: "National holidays are already included. Add state and local holidays here, by office location."
@@ -46,6 +62,10 @@ ponto_config:
     externo:
         permitir: "Allow field work, with a reason and review"
     js:
+        facial:
+            erro: "Could not save right now. Try again."
+            sem_cadastro: "No facial enrollment."
+            excluido: "Facial enrollment deleted."
         sem_resposta: "No response from the server. Check your connection and try again."
         criacao_incerta: "No response from the server. The list of office locations will be fetched again: check whether the location was created."
         sem_posicao: "Location is not available on this device."

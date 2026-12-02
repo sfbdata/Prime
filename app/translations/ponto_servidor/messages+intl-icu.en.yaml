@@ -156,6 +156,8 @@ ponto_servidor:
             desligada: "Facial recognition is not active in this firm."
             sem_autorizacao: "Authorize the use of facial recognition before enrolling."
             indisponivel: "Facial recognition is unavailable right now. Clock in through the system."
+            ja_cadastrado: "You already have a facial enrollment."
+            sem_falhas: "Registering without facial recognition is only available after repeated failed checks."
         opcoes_facial:
             meses_da_foto: "Choose 6, 12 or 24 months."
         horas_pagas:
@@ -317,6 +319,20 @@ ponto_servidor:
             facial_autorizada: "Facial recognition authorized"
             facial_nao_autorizada: "Facial recognition not authorized"
             cadastro_facial_excluido: "Facial enrollment deleted"
+            facial_nao_conferida: "Facial recognition not verified"
+    facial:
+        erro:
+            desafio_vencido: "The check took too long. Try again."
+            limite: "Too many attempts in a row. Wait a few minutes or record the time entry through the system."
+            nao_reconhecido:
+                titulo: "Face not recognized"
+                detalhe: "Find a well-lit place, take off any cap or sunglasses and try again."
+            giro:
+                titulo: "Could not confirm the head turn"
+                detalhe: "Turn your head slowly to the requested side, hold for a moment and look straight ahead again."
+            imagem:
+                titulo: "Could not read the camera image"
+                detalhe: "Try again. If it keeps happening, record the time entry through the system."
     lembrete:
         hora_entrada: "Time to clock in!"
         hora_repouso: "Time to clock out for your break!"

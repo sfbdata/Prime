@@ -44,7 +44,7 @@ final class TelaDoPontoTraduzAClassificacaoTest extends TestCase
     {
         $tela = self::tela();
         self::assertMatchesRegularExpression("/\\} catch \\(erro\\) \\{[^}]*mostrarAvisoBatida\\(AVISO_SEM_CONFIRMACAO, 'danger', true\\);\\s+\\} finally \\{/s", $tela);
-        self::assertMatchesRegularExpression("/btnPonto\\.addEventListener\\('click', async function\\(\\) \\{\\s+if \\(!window\\.PontoBatida\\) \\{\\s+mostrarAvisoBatida\\(AVISO_PAGINA_INCOMPLETA/", $tela);
+        self::assertMatchesRegularExpression("/btnPonto\\.addEventListener\\('click', async function\\(\\) \\{\\s+(?:\\/\\/[^\\n]*\\n\\s*)?(?:facialNoToque = [^\\n]*\\n\\s*)?if \\(!window\\.PontoBatida\\) \\{\\s+mostrarAvisoBatida\\(AVISO_PAGINA_INCOMPLETA/", $tela);
     }
 
     #[TestDox('Link do cabeçalho ?esquecimento=AAAA-MM-DD:saida abre o MESMO "+" da folha, se ele existir; o parâmetro sai da URL')]

@@ -37,8 +37,9 @@ final class LimitesDoBancoDoPontoControllerTest extends JusPrimeWebTestCase
 
     private const ROTA = '/ponto/configuracoes/banco-de-horas';
     private const GRADE = '.pe-config > .pe-config-funcoes[data-config-funcoes] + div.pe-config-grade[data-config-banco]';
-    private const LIMITE = self::GRADE . ' > label.pe-config-rotulo:first-child > input.pe-sf-campo[data-config-banco-campo="limiteHoras"]';
-    private const PRAZO = self::GRADE . ' > label.pe-config-rotulo:first-child + label.pe-config-rotulo:last-child > input.pe-sf-campo[data-config-banco-campo="prazoMeses"]';
+    // M19.1: as células da facial vêm antes do limite na grade (desenho L246 a L251), então o limite não é mais o primeiro filho.
+    private const LIMITE = self::GRADE . ' > label.pe-config-rotulo > input.pe-sf-campo[data-config-banco-campo="limiteHoras"]';
+    private const PRAZO = self::GRADE . ' > label.pe-config-rotulo:last-child > input.pe-sf-campo[data-config-banco-campo="prazoMeses"]';
 
     private KernelBrowser $client;
     private Tenant $escritorio;
@@ -62,7 +63,7 @@ final class LimitesDoBancoDoPontoControllerTest extends JusPrimeWebTestCase
         $grade = $painel->filter(self::GRADE);
         self::assertCount(1, $grade, 'a grade é filha direta do painel, logo depois das funções');
         self::assertSame(self::ROTA, $grade->attr('data-url'), 'a rota ponto_configuracao_banco_de_horas');
-        self::assertCount(2, $grade->filter('div.pe-config-grade > label.pe-config-rotulo'), 'só os dois campos do banco: os da facial chegam com a E18');
+        self::assertCount(2, $grade->filter('div.pe-config-grade > label.pe-config-rotulo'), 'só os dois campos do banco: os da facial ficam num bloco à parte (M19.1)');
         self::assertSame(['Limite do banco (horas)', 'Prazo de compensação (meses)'], $grade->filter('div.pe-config-grade > label.pe-config-rotulo')->each(
             static fn (Crawler $rotulo): string => trim((string) $rotulo->getNode(0)?->firstChild?->textContent),
         ));

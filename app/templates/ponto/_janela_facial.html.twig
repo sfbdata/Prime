@@ -1,0 +1,37 @@
+{#
+    Janela "Cadastro facial" (M19.1; desenho 16 L270 a L338, textos L319 a L325, erro L327, rodapé L328 a L332): a moldura
+    das janelas do Ponto (`.pe-janela*`, js/ponto-abas.js), com os dois parágrafos do desenho, a caixa de autorização
+    (nasce DESMARCADA), "Não autorizo" à esquerda do rodapé, "Cancelar" e "Continuar".
+
+    - "Continuar" sem a caixa marcada não sai da janela: "É preciso marcar a autorização para continuar." na linha de erro.
+      Marcada, grava a autorização (POST ponto_facial_autorizar) e vai direto à câmera.
+    - "Não autorizo" grava a recusa (POST ponto_facial_recusar), fecha a janela e a batida segue pelo sistema; depois disso o
+      botão facial some e as Configurações dizem "Você não autorizou a facial.".
+    - "Cancelar" e o "x" só fecham: nada é gravado e a batida não segue.
+
+    O comportamento mora em js/ponto-facial.js. Só entra na página com a facial valendo para a pessoa (`facial.botao`).
+#}
+<div class="pe-janela-fundo" id="ponto-janela-facial" hidden>
+    <div class="pe-janela" role="dialog" aria-modal="true" aria-label="{{ 'ponto_cartao.facial.janela_titulo'|trans }}">
+        <div class="pe-janela-topo">
+            <i class="bi bi-person-bounding-box" aria-hidden="true"></i><b class="pe-janela-titulo">{{ 'ponto_cartao.facial.janela_titulo'|trans }}</b>
+            <button type="button" class="pe-janela-fechar" aria-label="{{ 'ponto_cartao.comum.fechar'|trans }}" data-janela-fechar><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+
+        <div class="pe-janela-corpo pe-janela-corpo--facial">
+            <div class="pe-janela-texto">{{ 'ponto_cartao.facial.par_1'|trans }}</div>
+            <div class="pe-janela-texto">{{ 'ponto_cartao.facial.par_2'|trans }}</div>
+            <label class="pe-janela-marca">
+                <input type="checkbox" data-facial-aceite>
+                <span>{{ 'ponto_cartao.facial.autorizo'|trans }}</span>
+            </label>
+        </div>
+
+        <div class="pe-janela-erro" role="alert" data-janela-erro hidden></div>
+        <div class="pe-janela-rodape">
+            <button type="button" class="pe-janela-recusar" data-facial-recusar>{{ 'ponto_cartao.facial.nao_autorizo'|trans }}</button>
+            <button type="button" class="pe-janela-cancelar" data-janela-fechar>{{ 'ponto_cartao.comum.cancelar'|trans }}</button>
+            <button type="button" class="pe-janela-acao" data-facial-continuar>{{ 'ponto_cartao.facial.continuar'|trans }}</button>
+        </div>
+    </div>
+</div>
