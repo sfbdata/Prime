@@ -284,7 +284,7 @@ facial".
 A folha deixa de ficar de fora: ganha a coluna "Reconhecimento facial", a última da linha do dia, na tela (/ponto e
 ficha), no PDF e no XLSX (coluna K). Contrato do Coordenador e do Samuel:
 
-- Migration `Version20261202150000`: `registro_ponto.facial_conferida BOOLEAN DEFAULT NULL`, sem backfill. `true` = rosto
+- Migration `Version20261202170000`: `registro_ponto.facial_conferida BOOLEAN DEFAULT NULL`, sem backfill. `true` = rosto
   conferido; `false` = a batida entrou sem a facial e o evento "Facial não conferida" ficou gravado (falhas, sem câmera,
   recusa, sem internet, motor ou template indisponível); `null` = sem facial (inclusive a 1ª batida depois do cadastro e
   o sem facial em que o evento não se aplica: sem cadastro, recusou ou a facial desligada).

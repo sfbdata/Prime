@@ -17,7 +17,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Sem backfill: as batidas anteriores ficam com NULL. A coluna nasce com o INSERT da batida; o gatilho
  * registro_ponto_so_insercao continua recusando qualquer UPDATE.
  */
-final class Version20261202150000 extends AbstractMigration
+final class Version20261202170000 extends AbstractMigration
 {
     public function getDescription(): string
     {
