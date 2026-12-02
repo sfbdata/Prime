@@ -2,7 +2,10 @@
    (coPagar, coFechar, gwLinks, gwPed). O cartão nunca vai ao BlueJus: no modo formulário o campo seguro do
    gateway é montado pelo módulo dele (contribua-<gateway>.js, contrato com a sessão 4b:
    montar(elemento, {chavePublica, valorCentavos, nome, email}), tokenizar(), concluirAcao(segredo),
-   desmontar()) e só o token sobe; no modo hospedado o pagador digita o cartão na página do gateway. */
+   desmontar()) e só o token sobe; no modo hospedado o pagador digita o cartão na página do gateway.
+   Pix recorrente (data-pix="1"; desenho 08 v136: coMeios, coPixIni, coPixAg, coPixOk, coPixVoltar): rádio "Forma de
+   pagamento", passo 1 com o CPF/CNPJ do pagador e passo 2 com o QR que o servidor devolve (desvio aprovado do desenho,
+   que só "enviava o pedido"). */
 (function () {
     'use strict';
 
@@ -21,6 +24,13 @@
     let mul = 1;
     let processando = false;
     let montado = null;
+    /* Pix recorrente: o meio escolhido ('cartao' ao abrir), o passo (1 documento, 2 QR) e a "sessão" que cancela a espera do QR */
+    const pixLiberado = modal.dataset.pix === '1';
+    let meio = 'cartao';
+    let passoDoPix = 1;
+    let pedidoDoPix = null;
+    let sessaoDoPix = 0;
+    let codigoPix = '';
 
     const modulo = () => window[MODULOS[modal.dataset.gateway]] || null;
 
@@ -50,7 +60,34 @@
         const botao = $('[data-co-pagar]', modal);
         botao.disabled = ligado;
         botao.style.opacity = ligado ? '.7' : '1';
-        $('[data-co-botao-texto]', modal).textContent = ligado ? 'Processando com segurança…' : 'Assinar por ' + precoAtual() + '/mês';
+        $('[data-co-botao-texto]', modal).textContent = ligado ? 'Processando com segurança…' : (meio === 'pix' ? 'Autorizar Pix de ' : 'Assinar por ') + precoAtual() + '/mês';
+    }
+
+    const pix = () => pixLiberado && meio === 'pix';
+
+    /* O que cada meio mostra (coCartao, coPix, coPixIni, coPixAg, coBtnVis, coRodape do desenho) */
+    function aplicarMeio() {
+        $$('[data-co-meio]', modal).forEach((b) => b.setAttribute('aria-checked', b.dataset.coMeio === meio ? 'true' : 'false'));
+        $$('[data-co-so]', modal).forEach((el) => { el.hidden = el.dataset.coSo !== meio; });
+        $$('[data-co-pix-ini]', modal).forEach((el) => { el.hidden = !pix() || passoDoPix !== 1; });
+        $$('[data-co-pix-ag]', modal).forEach((el) => { el.hidden = !pix() || passoDoPix !== 2; });
+        $('[data-co-pagar]', modal).hidden = pix() && passoDoPix === 2;
+        const letras = $('[data-co-letras-meio]', modal);
+        if (letras) {
+            letras.textContent = pix() ? 'por Pix' : 'no cartão';
+        }
+        botaoProcessando(false);
+    }
+
+    function escolherMeio(novo) {
+        if (processando || novo === meio) {
+            return;
+        }
+        meio = novo;
+        passoDoPix = 1;
+        sessaoDoPix += 1;
+        erro('');
+        aplicarMeio();
     }
 
     const reais = (centavos) => 'R$ ' + (centavos / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -97,7 +134,10 @@
         desenhar();
         mostrarSucesso(false);
         erro('');
-        botaoProcessando(false);
+        meio = 'cartao';
+        passoDoPix = 1;
+        sessaoDoPix += 1;
+        aplicarMeio();
         modal.hidden = false;
         montarCampoSeguro();
     }
@@ -129,6 +169,7 @@
             return;
         }
         modal.hidden = true;
+        sessaoDoPix += 1;
         if (montado) {
             montado.desmontar();
             montado = null;
@@ -141,12 +182,117 @@
 
     /* O campo do CPF/CNPJ só existe no modo formulário; na página hospedada o gateway pede o documento */
     const campoDocumento = $('[data-cartao-documento]', modal);
+    const campoPix = $('[data-pix-documento]', modal);
 
     function documento() {
         return campoDocumento ? soDigitos(campoDocumento.value) : '';
     }
 
+    /* Pix, passo 1 → servidor (forma=pix) → passo 2 com o QR. A mensagem do servidor (Pix indisponível, gateway fora) vai ao erro. */
+    function pagarPorPix() {
+        if (![11, 14].includes(soDigitos(campoPix.value).length)) {
+            erro('Informe o CPF ou CNPJ do pagador.');
+            return;
+        }
+        erro('');
+        botaoProcessando(true);
+        enviar(modal.dataset.urlIniciar, { plano: plano.codigo, documento: soDigitos(campoPix.value), multiplicador: mul, forma: 'pix' })
+            .then((d) => {
+                if (!d.ok) {
+                    throw new Error(d.erro);
+                }
+                botaoProcessando(false);
+                pedidoDoPix = d.id;
+                passoDoPix = 2;
+                sessaoDoPix += 1;
+                aplicarMeio();
+                mostrarQr(d.qr, sessaoDoPix);
+            })
+            .catch((e) => {
+                botaoProcessando(false);
+                erro(e.message || 'Não foi possível concluir. Tente de novo.');
+            });
+    }
+
+    /* Sem QR na resposta (o gateway ainda não gerou a cobrança): pede de novo pela rota GET, 3 vezes, de 2 em 2 segundos */
+    function mostrarQr(qr, sessao) {
+        const imagem = $('[data-co-pix-qr]', modal);
+        const espera = $('[data-co-pix-espera]', modal);
+        const copiar = $('[data-co-pix-copiar]', modal);
+        $('[data-co-pix-copiar-txt]', modal).textContent = 'Copiar código Pix';
+        if (qr && qr.imagem) {
+            codigoPix = qr.copiaECola || '';
+            imagem.src = 'data:image/png;base64,' + qr.imagem;
+            imagem.hidden = false;
+            espera.hidden = true;
+            copiar.hidden = codigoPix === '';
+            return;
+        }
+        codigoPix = '';
+        imagem.hidden = true;
+        copiar.hidden = true;
+        espera.hidden = false;
+        let tentativa = 0;
+        const pedir = () => {
+            if (sessao !== sessaoDoPix) {
+                return;
+            }
+            if (tentativa >= 3) {
+                espera.hidden = true;
+                erro('Não foi possível gerar o QR agora. Tente de novo em instantes.');
+                return;
+            }
+            tentativa += 1;
+            setTimeout(() => {
+                if (sessao !== sessaoDoPix) {
+                    return;
+                }
+                fetch(modal.dataset.urlPix.replace(/\/0\/pix$/, '/' + pedidoDoPix + '/pix'), { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
+                    .then((r) => r.json().catch(() => ({ ok: false })))
+                    .then((d) => (d.ok && d.qr && d.qr.imagem ? mostrarQr(d.qr, sessao) : pedir()), () => pedir());
+            }, 2000);
+        };
+        pedir();
+    }
+
+    function copiarCodigoPix() {
+        if (!codigoPix) {
+            return;
+        }
+        const pronto = () => { $('[data-co-pix-copiar-txt]', modal).textContent = 'Código copiado'; };
+        const alternativa = () => {
+            const area = document.createElement('textarea');
+            area.value = codigoPix;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            try { document.execCommand('copy'); pronto(); } catch (e) { /* sem como copiar: o QR segue valendo */ }
+            document.body.removeChild(area);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codigoPix).then(pronto, alternativa);
+        } else {
+            alternativa();
+        }
+    }
+
+    /* "Já autorizei no banco" leva ao mesmo "Pagamento enviado" do cartão; a confirmação chega do gateway */
+    function jaAutorizei() {
+        const proxima = new Date();
+        proxima.setMonth(proxima.getMonth() + 1);
+        sessaoDoPix += 1;
+        $('[data-co-ok-gb]', modal).textContent = gbAtual() + ' GB';
+        $('[data-co-ok-proxima]', modal).textContent = proxima.toLocaleDateString('pt-BR');
+        mostrarSucesso(true);
+    }
+
     function pagar() {
+        if (pix()) {
+            pagarPorPix();
+            return;
+        }
         if (campoDocumento && ![11, 14].includes(documento().length)) {
             erro('Informe o CPF ou CNPJ do titular.');
             return;
@@ -204,6 +350,7 @@
         }
     }
     mascarar('[data-cartao-documento]', (v) => soDigitos(v).slice(0, 14));
+    mascarar('[data-pix-documento]', (v) => soDigitos(v).slice(0, 14));
 
     $$('[data-pedir-plano]').forEach((b) => b.addEventListener('click', () => {
         if (!b.disabled && raiz.dataset.cartaoLiberado === '1') {
@@ -212,6 +359,17 @@
     }));
     $$('[data-fechar-checkout]', modal).forEach((b) => b.addEventListener('click', fechar));
     $('[data-co-pagar]', modal).addEventListener('click', pagar);
+    $$('[data-co-meio]', modal).forEach((b) => b.addEventListener('click', () => escolherMeio(b.dataset.coMeio)));
+    if (pixLiberado) {
+        $('[data-co-pix-copiar]', modal).addEventListener('click', copiarCodigoPix);
+        $('[data-co-pix-ok]', modal).addEventListener('click', jaAutorizei);
+        $('[data-co-pix-voltar]', modal).addEventListener('click', () => {
+            passoDoPix = 1;
+            sessaoDoPix += 1;
+            erro('');
+            aplicarMeio();
+        });
+    }
     $('[data-co-mais]', modal).addEventListener('click', () => multiplicar(mul * 2));
     $('[data-co-menos]', modal).addEventListener('click', () => multiplicar(mul / 2));
 

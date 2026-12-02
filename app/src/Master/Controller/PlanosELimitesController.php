@@ -111,7 +111,7 @@ final class PlanosELimitesController extends AbstractController
 
     /**
      * Caixa "Compra de espaço" (versão 136): `liberacaoAutomatica` = 1 liga, 0 desliga (outro valor ou nenhum, 400) e
-     * `horas` de 1 a 720. O JS manda os dois a cada mudança. A troca entra na Trilha, no escopo de plataforma.
+     * `horas` de 1 a 720; `pixRecorrente` opcional (1 liga, 0 desliga, ausente mantém). O JS manda os três a cada mudança. A troca entra na Trilha, no escopo de plataforma.
      */
     #[Route('/master/compra-de-espaco', name: 'master_compra_de_espaco', methods: ['POST'])]
     public function configurarCompraDeEspaco(Request $request, ConfigurarCompraDeEspacoUseCase $configurar): JsonResponse
@@ -126,8 +126,14 @@ final class PlanosELimitesController extends AbstractController
         $automatica = $request->request->getString('liberacaoAutomatica') === '1';
         // Valor que não é inteiro vira 0, e a Contribua recusa com "Informe de 1 a 720 horas de exibição."
         $horas = self::inteiro($request->request->getString('horas')) ?? 0;
+        // `pixRecorrente` é opcional: ausente mantém o valor gravado; presente, só 1 (liga) ou 0 (desliga).
+        $pix = $request->request->has('pixRecorrente') ? $request->request->getString('pixRecorrente') : null;
+        if ($pix !== null && !\in_array($pix, ['0', '1'], true)) {
+            return $this->json(['erro' => $this->tradutor->trans('master.planos.compra_pix_informe')], Response::HTTP_BAD_REQUEST);
+        }
+        $pixRecorrente = $pix === null ? null : $pix === '1';
 
-        return $this->naPlataforma(static fn () => $configurar->executar($automatica, $horas), $this->tradutor->trans('master.planos.compra_atualizada'));
+        return $this->naPlataforma(static fn () => $configurar->executar($automatica, $horas, $pixRecorrente), $this->tradutor->trans('master.planos.compra_atualizada'));
     }
 
     /**

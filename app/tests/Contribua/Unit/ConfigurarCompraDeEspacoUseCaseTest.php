@@ -39,6 +39,28 @@ final class ConfigurarCompraDeEspacoUseCaseTest extends TestCase
         self::assertSame(72, $configuracao->getHorasDeExibicao());
     }
 
+    #[TestDox('Pix recorrente: nasce ligado; ausente (null) mantém o valor; true/false gravam')]
+    public function testPixRecorrente(): void
+    {
+        $configuracao = new ConfiguracaoDoEspaco();
+        $repositorio = $this->createMock(ConfiguracaoDoEspacoRepository::class);
+        $repositorio->method('atual')->willReturn($configuracao);
+        $caso = new ConfigurarCompraDeEspacoUseCase($repositorio);
+        self::assertTrue($configuracao->isPixRecorrente(), 'padrão do Samuel: ligado');
+
+        $caso->executar(true, 24);
+        self::assertTrue($configuracao->isPixRecorrente(), 'ausente mantém');
+
+        $caso->executar(true, 24, false);
+        self::assertFalse($configuracao->isPixRecorrente());
+
+        $caso->executar(false, 48);
+        self::assertFalse($configuracao->isPixRecorrente(), 'ausente mantém desligado');
+
+        $caso->executar(false, 48, true);
+        self::assertTrue($configuracao->isPixRecorrente());
+    }
+
     #[TestDox('Os limites 1 e 720 horas valem')]
     #[DataProvider('limitesValidos')]
     public function testLimitesValidos(int $horas): void

@@ -3,7 +3,10 @@
    gateway é montado em [data-co-elemento] pelo módulo do gateway (contribua-<gateway>.js: ContribuaStripe,
    ContribuaMercadoPago, ContribuaPagarme; montar/tokenizar/concluirAcao/desmontar) e só o token sobe.
    Modo hospedado (Asaas): o botão leva à página segura do gateway, que pede cartão e CPF/CNPJ; a janela não
-   mostra o campo do documento. #}
+   mostra o campo do documento.
+   Pix recorrente (`pg.pixRecorrente`: chave do Master ligada e gateway que assina por Pix; desenho 08 v136, coMeios,
+   coPixIni, coPixAg): o rádio "Forma de pagamento" troca a `.co-meio` fixa, o cartão continua escolhido ao abrir e o Pix
+   tem dois passos (CPF/CNPJ do pagador; QR para autorizar no banco). Os blocos só de um meio levam `data-co-so`. #}
 {% set pg = pagamento %}
 <div class="co-modal" data-checkout hidden
      data-modo="{{ pg.modo }}"
@@ -12,6 +15,7 @@
      data-url-iniciar="{{ path('contribua_assinatura_iniciar') }}"
      data-url-token="{{ path('contribua_assinatura_token', {id: 0}) }}"
      data-url-ampliacao="{{ path('contribua_ampliacao_automatica') }}"
+     {% if pg.pixRecorrente %}data-pix="1" data-url-pix="{{ pg.pixUrl }}"{% endif %}
      data-chave-publica="{{ pg.chavePublica }}"
      data-pagador-nome="{{ pg.pagadorNome }}"
      data-pagador-email="{{ pg.email }}"
@@ -31,7 +35,7 @@
                 <div class="co-ciclo"><i class="bi bi-calendar-check"></i>Assinatura mensal · sem fidelidade</div>
                 <button type="button" class="co-auto" data-co-auto role="switch" aria-checked="{{ pg.ampliacaoAutomatica ? 'true' : 'false' }}"><span class="co-auto-trilho"><span class="co-auto-bola"></span></span><b data-co-auto-txt>Ampliação de GB automática</b></button>
                 <div class="co-totais"><div><span>Subtotal</span><span data-co-preco></span></div><div class="co-total"><span>Total mensal</span><span data-co-preco></span></div></div>
-                <div class="co-letras"><i class="bi bi-arrow-repeat"></i> Cobrança mensal no cartão, no mesmo dia de cada mês. Sem fidelidade e sem multa: cancele a qualquer momento em Meu Perfil. O espaço vale até o fim do mês pago e nenhum arquivo é apagado.</div>
+                <div class="co-letras"><i class="bi bi-arrow-repeat"></i> Cobrança mensal <span data-co-letras-meio>no cartão</span>, no mesmo dia de cada mês. Sem fidelidade e sem multa: cancele a qualquer momento em Meu Perfil. O espaço vale até o fim do mês pago e nenhum arquivo é apagado.</div>
             </div>
             <div class="co-pagar">
                 <div class="co-pagar-topo"><b>Pagamento do espaço</b><span class="co-seguro"><i class="bi bi-lock-fill"></i>Ambiente seguro</span><button type="button" data-fechar-checkout title="Fechar"><i class="bi bi-x-lg"></i></button></div>
@@ -44,18 +48,36 @@
                 </div>
 
                 <div class="co-form" data-co-form>
-                    <div class="co-meio"><i class="bi bi-credit-card"></i>Cartão de crédito</div>
+                    {% if pg.pixRecorrente %}
+                        {# Cartão escolhido ao abrir, como no desenho: o Pix vem primeiro na lista. #}
+                        <div class="co-meios" role="radiogroup" aria-label="Forma de pagamento">
+                            <button type="button" class="co-meio-op" role="radio" aria-checked="false" data-co-meio="pix"><span class="co-meio-bola"></span><i class="bi bi-qr-code"></i><span class="co-meio-txt">Pix recorrente<span>Cobrança mensal por Pix</span></span></button>
+                            <button type="button" class="co-meio-op" role="radio" aria-checked="true" data-co-meio="cartao"><span class="co-meio-bola"></span><i class="bi bi-credit-card"></i><span class="co-meio-txt">Cartão de crédito<span>Cobrança mensal no cartão</span></span></button>
+                        </div>
+                        <div class="co-pix-aviso" data-co-so="pix" data-co-pix-ini hidden>Você autoriza uma única vez no aplicativo do seu banco e a mensalidade passa a ser debitada por Pix todo mês, sem cartão. Para parar, cancele em Meu Perfil ou no próprio banco.</div>
+                        <label class="co-pix-campo" data-co-so="pix" data-co-pix-ini hidden>CPF/CNPJ DO PAGADOR<input data-pix-documento inputmode="numeric" placeholder="do titular da conta"></label>
+                        <div class="co-pix-ag" data-co-so="pix" data-co-pix-ag hidden>
+                            <img class="co-pix-qr" data-co-pix-qr alt="QR do Pix" width="176" height="176" hidden>
+                            <div class="co-pix-espera" data-co-pix-espera>Gerando o QR do Pix…</div>
+                            <button type="button" class="co-pix-copiar" data-co-pix-copiar hidden><i class="bi bi-clipboard"></i> <span data-co-pix-copiar-txt>Copiar código Pix</span></button>
+                            <div class="co-pix-titulo">Autorize no aplicativo do seu banco</div>
+                            <div class="co-pix-texto">Leia o QR no aplicativo do seu banco: você paga a primeira mensalidade de <span data-co-preco></span> e autoriza as próximas.</div>
+                            <div class="co-pix-acoes"><button type="button" class="co-pix-ok" data-co-pix-ok>Já autorizei no banco</button><button type="button" class="co-pix-voltar" data-co-pix-voltar>Voltar</button></div>
+                        </div>
+                    {% else %}
+                        <div class="co-meio"><i class="bi bi-credit-card"></i>Cartão de crédito</div>
+                    {% endif %}
                     {% if pg.modo == 'formulario' %}
-                        <div class="co-elemento" data-co-elemento></div>
-                        <label class="co-campo">CPF/CNPJ DO TITULAR<input data-cartao-documento inputmode="numeric" placeholder="do titular" value="{{ pg.documento }}"></label>
+                        <div class="co-elemento" data-co-so="cartao" data-co-elemento></div>
+                        <label class="co-campo" data-co-so="cartao">CPF/CNPJ DO TITULAR<input data-cartao-documento inputmode="numeric" placeholder="do titular" value="{{ pg.documento }}"></label>
                     {% else %}
                         {# Sem o CPF/CNPJ do titular: a página do gateway já pede (decisão de 07/11/2026, desvio aprovado do desenho 08). #}
-                        <div class="co-hospedado">Você digita o cartão na página segura do {{ pg.gatewayNome }} e volta para o BlueJus quando terminar.</div>
+                        <div class="co-hospedado" data-co-so="cartao">Você digita o cartão na página segura do {{ pg.gatewayNome }} e volta para o BlueJus quando terminar.</div>
                     {% endif %}
                     <div class="co-erro" data-co-erro hidden><i class="bi bi-exclamation-circle"></i> <span></span></div>
                     <button type="button" class="co-botao" data-co-pagar><i class="bi bi-lock-fill"></i><span data-co-botao-texto>Assinar por <span data-co-preco></span>/mês</span></button>
-                    <div class="co-selos"><span><i class="bi bi-shield-check"></i> PCI DSS</span><span><i class="bi bi-lock"></i> Criptografia TLS</span><span><i class="bi bi-person-check"></i> 3-D Secure</span></div>
-                    <div class="co-nota">Pagamento para BlueJus Gestão e Tecnologia LTDA · CNPJ 66.803.163/0001-10. Os dados do cartão vão direto para o gateway de pagamento ({{ pg.gatewayNome }}) e não ficam guardados no BlueJus.</div>
+                    <div class="co-selos" data-co-so="cartao"><span><i class="bi bi-shield-check"></i> PCI DSS</span><span><i class="bi bi-lock"></i> Criptografia TLS</span><span><i class="bi bi-person-check"></i> 3-D Secure</span></div>
+                    <div class="co-nota">Pagamento para BlueJus Gestão e Tecnologia LTDA · CNPJ 66.803.163/0001-10. <span data-co-so="cartao">Os dados do cartão vão direto para o gateway de pagamento ({{ pg.gatewayNome }}) e não ficam guardados no BlueJus.</span>{% if pg.pixRecorrente %}<span data-co-so="pix" hidden>O Pix recorrente é autorizado no seu banco. O BlueJus não recebe senha nem dados da sua conta.</span>{% endif %}</div>
                 </div>
             </div>
         </div>

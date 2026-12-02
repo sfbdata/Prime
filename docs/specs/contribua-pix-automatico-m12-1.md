@@ -83,6 +83,12 @@ alteração de expectativa.
 - **Q3. Ampliação de GB com Pix** (Coordenador, 02/12): aceito. O valor sobe (o Asaas cancela a autorização), a próxima
   cobrança chega com nova oferta de autorização e o e-mail da ampliação avisa.
 - **Q4. Coluna esquerda** (Coordenador, 02/12): com Pix escolhido, "Cobrança mensal por Pix" no lugar de "no cartão".
+- **Q5. Pix abandonado** (Coordenador, 02/12, para o PR 3): quem deixou um Pix aguardando sem pagamento e pede outro
+  plano não fica preso no "em confirmação". O Pix aguardando é cancelado no Asaas (DELETE) e trocado pelo novo, só
+  depois de o Asaas confirmar que não há pagamento. Se o DELETE falhar, o novo não é criado (nada de cobrança dupla) e
+  a tela mostra uma mensagem clara. No PR 2 continua o comportamento do cartão (barra com "em confirmação").
+- **Q6. Métrica de conversão** (Coordenador, 02/12): o clique "Já autorizei no banco" não conta conversão (não prova
+  pagamento). Lacuna com nome: a compra por Pix ainda não entra no `BJMetricas.conv`.
 
 ## 6. Pendência do Samuel (fora do código)
 

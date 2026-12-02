@@ -8,11 +8,13 @@ use App\Contribua\DTO\Solicitante;
 use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\ConfiguracaoDePagamento;
 use App\Contribua\Entity\Plano;
+use App\Contribua\Gateway\AssinaPorPix;
 use App\Contribua\Gateway\GatewaysDeAssinatura;
 use App\Contribua\Gateway\InicioDoCheckout;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Repository\AssinaturaDeEspacoRepository;
 use App\Contribua\Repository\ConfiguracaoDePagamentoRepository;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\VisaoDoMaster;
@@ -50,6 +52,7 @@ final class MontarPagamentoDoContribuaUseCase
         private readonly VisaoDoMaster $visaoDoMaster,
         private readonly UrlGeneratorInterface $urls,
         private readonly EspacoDoEscritorioRepository $espacos,
+        private readonly ConfiguracaoDoEspacoRepository $configuracaoDoEspaco,
     ) {
     }
 
@@ -75,6 +78,10 @@ final class MontarPagamentoDoContribuaUseCase
             // A chave "Ampliação de GB automática" do checkout (desenho 08 VS 03.11.26), gravada por escritório.
             // Sem espaço gravado ainda, mostra o padrão do espaço novo: ligada (L2-M1, 27/11/2026).
             'ampliacaoAutomatica' => $this->espacos->doTenant($quem->tenantId())?->isAmpliacaoAutomatica() ?? true,
+            // Pix recorrente (desenho 08 v136, "Forma de pagamento"): a chave do Master ligada E um gateway que assina por Pix.
+            'pixRecorrente' => $gateway instanceof AssinaPorPix && $this->configuracaoDoEspaco->atual()->isPixRecorrente(),
+            // O {id} é trocado pelo pedido no navegador (mesmo padrão da rota do token).
+            'pixUrl' => $this->urls->generate('contribua_assinatura_pix', ['id' => 0]),
             'master' => $quem->ehMaster ? $this->doMaster() : null,
         ];
     }

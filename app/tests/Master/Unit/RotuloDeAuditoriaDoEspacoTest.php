@@ -92,6 +92,35 @@ final class RotuloDeAuditoriaDoEspacoTest extends TestCase
         );
     }
 
+    #[TestDox('chave do Pix recorrente: "Pagamento do espaço" com "Pix recorrente ativado/desativado"')]
+    public function testPixRecorrente(): void
+    {
+        foreach ([[true, 'ativado'], [false, 'desativado']] as [$para, $texto]) {
+            $diff = ['diff' => ['changes' => ['pixRecorrente' => ['from' => !$para, 'to' => $para], 'atualizadoEm' => ['from' => null, 'to' => 'x']]]];
+
+            self::assertSame(
+                ['acao' => 'Pagamento do espaço', 'detalhe' => 'Pix recorrente ' . $texto],
+                RotuloDeAuditoria::traduzir('update', ConfiguracaoDoEspaco::class, (string) json_encode($diff)),
+            );
+        }
+    }
+
+    #[TestDox('chave do Pix mudando junto com outra coisa: o detalhe cita o Pix (não some da trilha)')]
+    public function testPixRecorrenteJuntoComOutraMudanca(): void
+    {
+        $diff = ['diff' => ['changes' => ['pixRecorrente' => ['from' => true, 'to' => false], 'faixaCritico' => ['from' => 95, 'to' => 97]]]];
+        self::assertSame(
+            ['acao' => 'Faixas de alerta alteradas', 'detalhe' => 'Crítico: 95% → 97%; Pix recorrente desativado'],
+            RotuloDeAuditoria::traduzir('update', ConfiguracaoDoEspaco::class, (string) json_encode($diff)),
+        );
+
+        $diff = ['diff' => ['changes' => ['pixRecorrente' => ['from' => false, 'to' => true], 'liberacaoAutomatica' => ['from' => false, 'to' => true]]]];
+        self::assertSame(
+            ['acao' => 'Faixas de alerta alteradas', 'detalhe' => 'Pix recorrente ativado'],
+            RotuloDeAuditoria::traduzir('update', ConfiguracaoDoEspaco::class, (string) json_encode($diff)),
+        );
+    }
+
     #[TestDox('alerta de consumo do Sistema: "Passou de N% do armazenamento"')]
     public function testAlertaDeConsumo(): void
     {

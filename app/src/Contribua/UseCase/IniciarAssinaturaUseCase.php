@@ -8,16 +8,25 @@ use App\Contribua\DTO\InicioDaAssinatura;
 use App\Contribua\DTO\Solicitante;
 use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\Plano;
+use App\Contribua\Enum\FormaDePagamentoDoEspaco;
+use App\Contribua\Gateway\AssinaPorPix;
+use App\Contribua\Gateway\AssinaturaPorPix;
 use App\Contribua\Gateway\FalhaNoGateway;
 use App\Contribua\Gateway\GatewayDeAssinatura;
 use App\Contribua\Gateway\GatewaysDeAssinatura;
 use App\Contribua\Gateway\InicioDoCheckout;
 use App\Contribua\Gateway\Pagador;
 use App\Contribua\Gateway\PedidoDeCheckout;
+use App\Contribua\Gateway\PixRecorrenteIndisponivel;
+use App\Contribua\Gateway\QrDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Repository\AssinaturaDeEspacoRepository;
 use App\Contribua\Repository\ConfiguracaoDePagamentoRepository;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\PlanoRepository;
+use App\Contribua\Service\AtualizacaoDaAssinatura;
+use App\Contribua\Service\AvisoAoMaster;
+use App\Contribua\Service\AvisoAoPrimario;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
 use Doctrine\DBAL\Connection;
@@ -34,6 +43,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * Multiplicador (desenho 08 VS 03.11.26, botões + e − do maior pacote): 1, 2, 4, 8... sem limite de vezes. Acima de 1 só no
  * maior pacote pago do catálogo; o espaço e o valor mensal saem multiplicados e o gateway recebe o valor
  * cheio (nunca o "Link do pacote" fixo, que tem o preço de uma vez só).
+ *
+ * Forma `pix` (Pix recorrente, spec contribua-pix-automatico-m12-1): só com a chave do Master ligada e um gateway que
+ * assina por Pix (`AssinaPorPix`). O CPF/CNPJ do pagador é obrigatório; o pedido nasce ligado à assinatura do gateway e
+ * a resposta traz o QR que autoriza o débito e paga a primeira mensalidade. O cartão não muda.
  */
 final class IniciarAssinaturaUseCase
 {
@@ -41,6 +54,9 @@ final class IniciarAssinaturaUseCase
     public const JA_ASSINA = 'Este escritório já tem uma assinatura ativa. Para trocar de plano, cancele a atual em Meu Perfil.';
     public const EM_CONFIRMACAO = 'Seu pagamento anterior ainda está sendo confirmado pelo gateway. Aguarde alguns minutos e tente de novo.';
     public const SO_O_MAIOR_DOBRA = 'Só o maior pacote pode ser dobrado.';
+    public const PIX_INDISPONIVEL = 'O Pix recorrente não está disponível.';
+    public const DOCUMENTO_DO_PAGADOR = 'Informe o CPF ou CNPJ do pagador.';
+    public const FORMA_INVALIDA = 'Escolha a forma de pagamento: Pix recorrente ou cartão.';
     private const MINUTOS_DO_CHECKOUT = 60;
     /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa. */
     private const TRAVA = 8722;
@@ -55,6 +71,9 @@ final class IniciarAssinaturaUseCase
         private readonly LoggerInterface $logger,
         private readonly Connection $conexao,
         private readonly LiberacaoDasOpcoesDeEspaco $liberacao,
+        private readonly ConfiguracaoDoEspacoRepository $configuracaoDoEspaco,
+        private readonly AvisoAoMaster $avisoAoMaster,
+        private readonly AtualizacaoDaAssinatura $atualizacao,
     ) {
     }
 
@@ -62,12 +81,15 @@ final class IniciarAssinaturaUseCase
      * Um checkout por escritório de cada vez (trava consultiva do Postgres por escritório): dois cliques
      * simultâneos não criam dois pedidos nem dois checkouts no gateway; o segundo espera e reaproveita.
      */
-    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1): InicioDaAssinatura
+    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao'): InicioDaAssinatura
     {
         AssinaturaDeEspaco::exigirMultiplicadorValido($multiplicador);
+        $formaDePagamento = FormaDePagamentoDoEspaco::tryFrom($forma) ?? throw new \DomainException(self::FORMA_INVALIDA);
         $this->conexao->executeStatement('SELECT pg_advisory_lock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         try {
-            return $this->iniciar($quem, $codigoDoPlano, $documento, $ip, $multiplicador);
+            return $formaDePagamento === FormaDePagamentoDoEspaco::Pix
+                ? $this->iniciarPorPix($quem, $codigoDoPlano, $documento, $ip, $multiplicador)
+                : $this->iniciar($quem, $codigoDoPlano, $documento, $ip, $multiplicador);
         } finally {
             $this->conexao->executeStatement('SELECT pg_advisory_unlock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         }
@@ -95,6 +117,89 @@ final class IniciarAssinaturaUseCase
         return new InicioDaAssinatura((int) $pedido->getId(), $inicio->modo, $inicio->urlDeRedirecionamento, $inicio->chavePublica, $gateway->codigo());
     }
 
+    private function iniciarPorPix(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador): InicioDaAssinatura
+    {
+        $gateway = $this->exigirGateway($quem);
+        if (!$this->configuracaoDoEspaco->atual()->isPixRecorrente() || !$gateway instanceof AssinaPorPix) {
+            throw new \DomainException(self::PIX_INDISPONIVEL);
+        }
+        $cpfCnpj = preg_replace('/\D/', '', $documento) ?? '';
+        if (preg_match('/^(\d{11}|\d{14})$/', $cpfCnpj) !== 1) {
+            throw new \DomainException(self::DOCUMENTO_DO_PAGADOR);
+        }
+        $plano = $this->planoQueAmplia($quem->tenantId(), $codigoDoPlano, $multiplicador);
+        $valor = $plano->getPrecoCentavos() * $multiplicador;
+
+        // Repetição (clique duplo, aba reaberta): o pedido Pix que aguarda o pagamento volta com o QR, sem segunda assinatura.
+        $aguardando = $this->pedidoPixAguardando($quem->tenantId(), $gateway, $plano, $valor);
+        if ($aguardando !== null) {
+            return new InicioDaAssinatura((int) $aguardando->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $this->qrDoPedido($gateway, $aguardando));
+        }
+
+        $this->exigirSemAssinaturaViva($quem->tenantId());
+        $pagador = new Pagador($quem->escritorio->getName() ?? $quem->nome(), $cpfCnpj, (string) $quem->usuario->getEmail());
+        $pedido = new AssinaturaDeEspaco($quem->escritorio, $plano, $gateway->codigo(), $valor, $quem->usuario, $multiplicador, FormaDePagamentoDoEspaco::Pix);
+        $this->assinaturas->salvar($pedido, flush: true);
+
+        $assinatura = $this->assinarPorPix($gateway, $pedido, $this->pedidoDeCheckout($pedido, $pagador, $ip));
+        $pedido->vincularNoGateway($assinatura->idDaAssinatura, $assinatura->idDoCliente);
+        $this->assinaturas->salvar($pedido, flush: true);
+        // O pedido já nasce ligado: o webhook não verá a "primeira vez", então a nota mensal é ligada aqui.
+        $this->atualizacao->ligarNotaFiscal($gateway, $assinatura->idDaAssinatura);
+
+        return new InicioDaAssinatura((int) $pedido->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $assinatura->qr);
+    }
+
+    /** O pedido Pix do escritório, do mesmo pacote e valor, ligado ao gateway e ainda sem pagamento. */
+    private function pedidoPixAguardando(int $tenantId, GatewayDeAssinatura $gateway, Plano $plano, int $valor): ?AssinaturaDeEspaco
+    {
+        foreach ($this->assinaturas->doTenant($tenantId) as $pedido) {
+            if ($pedido->porPix() && $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando && $pedido->getIdDaAssinatura() !== null
+                && $pedido->getGateway() === $gateway->codigo() && $pedido->getPlano()->getId() === $plano->getId() && $pedido->getValorCentavos() === $valor) {
+                return $pedido;
+            }
+        }
+
+        return null;
+    }
+
+    private function qrDoPedido(AssinaPorPix $gateway, AssinaturaDeEspaco $pedido): ?QrDoPix
+    {
+        try {
+            return $gateway->qrDoPix((string) $pedido->getIdDaAssinatura());
+        } catch (FalhaNoGateway $falha) {
+            $this->logger->error('Contribua: o gateway não devolveu o QR do Pix', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
+
+            throw new \DomainException(self::FALHA_NO_GATEWAY, 0, $falha);
+        }
+    }
+
+    /**
+     * Pix indisponível ou gateway fora do ar: o pedido sai, como no cartão. Se o gateway criou a assinatura fora do Pix e
+     * não conseguiu apagá-la, ela continua cobrando lá: log crítico e aviso ao Master para cancelar no painel do gateway.
+     */
+    private function assinarPorPix(AssinaPorPix&GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido, PedidoDeCheckout $checkout): AssinaturaPorPix
+    {
+        try {
+            return $gateway->assinarPorPix($checkout);
+        } catch (PixRecorrenteIndisponivel $indisponivel) {
+            $escritorio = $pedido->getTenant();
+            $this->assinaturas->remover($pedido, flush: true);
+            $naoApagada = $indisponivel->assinaturaNaoApagada;
+            if ($naoApagada !== null) {
+                $this->logger->critical('Contribua: assinatura criada fora do Pix e não apagada no gateway', ['gateway' => $gateway->codigo(), 'assinatura' => $naoApagada, 'referencia' => $checkout->referencia]);
+                $this->avisoAoMaster->avisar($escritorio, AvisoAoPrimario::TIPO_ASSINATURA, sprintf('Assinatura criada fora do Pix e não apagada: %s, %s (%s). Cancele no painel do gateway.', (string) $escritorio->getName(), $naoApagada, $gateway->codigo()), $this->urls->generate('contribua_index') . '#espaco');
+            }
+
+            throw new \DomainException(PixRecorrenteIndisponivel::MENSAGEM, 0, $indisponivel);
+        } catch (FalhaNoGateway $falha) {
+            $this->assinaturas->remover($pedido, flush: true);
+            $this->logger->error('Contribua: o gateway recusou a assinatura por Pix', ['gateway' => $gateway->codigo(), 'referencia' => $checkout->referencia, 'erro' => $falha->getMessage()]);
+
+            throw new \DomainException(self::FALHA_NO_GATEWAY, 0, $falha);
+        }
+    }
+
     /**
      * O checkout aberto há menos de uma hora (o do gateway expira em 60 minutos) que ainda não foi pago:
      * do mesmo plano, é reaproveitado (a página hospedada reabre; no formulário, nova tentativa depois de
@@ -107,6 +212,11 @@ final class IniciarAssinaturaUseCase
         $desde = new \DateTimeImmutable('-' . self::MINUTOS_DO_CHECKOUT . ' minutes');
         foreach ($this->assinaturas->doTenant($quem->tenantId()) as $aberto) {
             if (!$aberto->semNadaNoGateway() || $aberto->getCriadaEm() < $desde || $aberto->getGateway() !== $gateway->codigo()) {
+                continue;
+            }
+            // Pedido Pix que não chegou a ser ligado (o processo caiu entre gravar e assinar) não serve ao cartão: seguiria
+            // pelo fluxo do cartão com a forma Pix. Nem é cancelado aqui, porque a assinatura pode existir no Asaas.
+            if ($aberto->porPix()) {
                 continue;
             }
             if ($aberto->getPlano()->getId() === $plano->getId() && $aberto->getValorCentavos() === $valor) {

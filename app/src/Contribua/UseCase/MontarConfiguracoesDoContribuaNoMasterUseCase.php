@@ -44,7 +44,7 @@ final class MontarConfiguracoesDoContribuaNoMasterUseCase
             $this->pagamento->executar($quem),
             $this->pedidos->executar($quem),
             $this->campanha->executar(),
-            ['liberacaoAutomatica' => $configuracao->isLiberacaoAutomatica(), 'horas' => $configuracao->getHorasDeExibicao()],
+            ['liberacaoAutomatica' => $configuracao->isLiberacaoAutomatica(), 'horas' => $configuracao->getHorasDeExibicao(), 'pixRecorrente' => $configuracao->isPixRecorrente()],
         );
     }
 }

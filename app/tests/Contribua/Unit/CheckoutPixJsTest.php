@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Contribua\Unit;
+
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Pix recorrente no checkout (desenho 08 v136, coMeios/coPixIni/coPixAg) e na caixa "Compra de espaço" do Master: textos e
+ * comportamentos que só o navegador exercita, travados no código-fonte (o smoke na tela é do Samuel).
+ */
+#[CoversNothing]
+final class CheckoutPixJsTest extends TestCase
+{
+    private static function arquivo(string $caminho): string
+    {
+        return (string) file_get_contents(__DIR__ . '/../../../' . $caminho);
+    }
+
+    #[TestDox('O JS do checkout: cartão ao abrir, Pix com documento de 11 ou 14 dígitos, forma=pix, QR por data URL e cópia do código')]
+    public function testJsDoCheckout(): void
+    {
+        $js = self::arquivo('public/js/contribua-checkout.js');
+
+        self::assertStringContainsString("const pixLiberado = modal.dataset.pix === '1';", $js);
+        self::assertStringContainsString("let meio = 'cartao';", $js);
+        self::assertStringContainsString("meio = 'cartao';\n        passoDoPix = 1;", $js, 'abrir() volta ao cartão e ao passo 1');
+        self::assertStringContainsString("'Autorizar Pix de '", $js);
+        self::assertStringContainsString("'Assinar por '", $js, 'o cartão continua "Assinar por R$ X/mês"');
+        self::assertStringContainsString("erro('Informe o CPF ou CNPJ do pagador.');", $js);
+        self::assertStringContainsString("forma: 'pix'", $js);
+        self::assertStringContainsString("'data:image/png;base64,' + qr.imagem", $js);
+        self::assertStringContainsString("'Copiar código Pix'", $js);
+        self::assertStringContainsString("'Código copiado'", $js);
+        self::assertStringContainsString("'Não foi possível gerar o QR agora. Tente de novo em instantes.'", $js);
+        self::assertStringContainsString('tentativa >= 3', $js, 'até 3 pedidos do QR');
+        self::assertStringContainsString('}, 2000);', $js, 'de 2 em 2 segundos');
+        self::assertStringContainsString("replace(/\\/0\\/pix\$/, '/' + pedidoDoPix + '/pix')", $js);
+        self::assertStringContainsString("pix() ? 'por Pix' : 'no cartão'", $js, 'coluna esquerda (Q4)');
+        self::assertStringContainsString("$('[data-co-pagar]', modal).hidden = pix() && passoDoPix === 2;", $js, 'coBtnVis: o botão some no passo 2');
+        self::assertStringContainsString('mostrarSucesso(true);', $js, '"Já autorizei no banco" vai ao Pagamento enviado');
+        self::assertStringNotContainsString('Demonstração de tela', $js);
+    }
+
+    #[TestDox('O CSS do checkout traz os valores do desenho para o rádio e o passo 2 (borda #0a6fa0, fundo #f2f8fc, tracejado #b9c8d2)')]
+    public function testCssDoCheckout(): void
+    {
+        $css = self::arquivo('public/css/contribua-checkout.css');
+
+        self::assertMatchesRegularExpression('/\.co-meio-op\[aria-checked="true"\] \{[^}]*border-color: #0a6fa0; background: #f2f8fc; color: #0a6fa0;/', $css);
+        self::assertMatchesRegularExpression('/\.co-pix-ag \{[^}]*border: 1px dashed #b9c8d2; border-radius: 4px; padding: 16px 12px;/', $css);
+        self::assertMatchesRegularExpression('/\.co-pix-aviso \{[^}]*background: #f2f8fc; border: 1px solid #cfe3f0;/', $css);
+        self::assertStringContainsString('.co-meio { display: flex;', $css, 'a .co-meio do cartão continua');
+    }
+
+    #[TestDox('Master: a linha "Pix recorrente" fica acima da fixa "Cartão de crédito", com a chave gravada junto da liberação automática')]
+    public function testMaster(): void
+    {
+        $twig = self::arquivo('templates/master/_financeiro.html.twig');
+        $js = self::arquivo('public/js/master/financeiro.js');
+
+        self::assertLessThan(strpos($twig, "k ~ 'cartao.rotulo'"), strpos($twig, "k ~ 'pix.rotulo'"));
+        self::assertGreaterThan(strpos($twig, "k ~ 'auto.rotulo'"), strpos($twig, "k ~ 'pix.rotulo'"));
+        self::assertStringContainsString('bi bi-qr-code fin-chave-ic', $twig);
+        self::assertStringNotContainsString('frente própria', $twig);
+        self::assertStringContainsString("dados.set('pixRecorrente', pix ? '1' : '0');", $js);
+        self::assertStringContainsString('[data-fin-compra-pix]', $js);
+
+        foreach (['pt_BR', 'en'] as $idioma) {
+            $yaml = self::arquivo('translations/master/messages+intl-icu.' . $idioma . '.yaml');
+            self::assertMatchesRegularExpression('/\n {12}pix:\n {16}rotulo: .+\n {16}desc: .+\n/', $yaml, $idioma);
+        }
+        self::assertStringContainsString('rotulo: Pix recorrente', self::arquivo('translations/master/messages+intl-icu.pt_BR.yaml'));
+        self::assertStringContainsString('O usuário autoriza uma vez no banco e a mensalidade é debitada por Pix todo mês. Aparece acima do cartão.', self::arquivo('translations/master/messages+intl-icu.pt_BR.yaml'));
+    }
+}

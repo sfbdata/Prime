@@ -89,8 +89,7 @@
     </div>
 
     <div class="fin-painel" data-fin-painel="pag" hidden>
-        {# Compra de espaço (desenho 05, versão 136): liberação automática, cartão fixo e tempo de exibição. O Pix recorrente
-           do desenho é frente própria (M12.1). #}
+        {# Compra de espaço (desenho 05, versão 136): liberação automática, Pix recorrente, cartão fixo e tempo de exibição. #}
         {% if contribua %}
             {% set compra = contribua.compraDeEspaco %}
             {% set k = 'master.financeiro.compra.' %}
@@ -104,6 +103,12 @@
                     <i class="bi bi-lightning-charge fin-chave-ic" aria-hidden="true"></i>
                     <span class="fin-chave-texto"><b>{{ (k ~ 'auto.rotulo')|trans }}</b><br><span>{{ (k ~ 'auto.desc')|trans }}</span></span>
                     <span class="fin-chave-estado" data-fin-compra-estado>{{ (compra.liberacaoAutomatica ? 'master.financeiro.ctb.ativado' : 'master.financeiro.ctb.desativado')|trans }}</span>
+                    <span class="fin-trilho"><span class="fin-bola"></span></span>
+                </button>
+                <button type="button" class="fin-chave" role="switch" aria-checked="{{ compra.pixRecorrente ? 'true' : 'false' }}" data-fin-compra-pix>
+                    <i class="bi bi-qr-code fin-chave-ic" aria-hidden="true"></i>
+                    <span class="fin-chave-texto"><b>{{ (k ~ 'pix.rotulo')|trans }}</b><br><span>{{ (k ~ 'pix.desc')|trans }}</span></span>
+                    <span class="fin-chave-estado" data-fin-compra-estado>{{ (compra.pixRecorrente ? 'master.financeiro.ctb.ativado' : 'master.financeiro.ctb.desativado')|trans }}</span>
                     <span class="fin-trilho"><span class="fin-bola"></span></span>
                 </button>
                 <button type="button" class="fin-chave" role="switch" aria-checked="true" disabled>
