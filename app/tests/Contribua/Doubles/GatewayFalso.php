@@ -45,6 +45,12 @@ final class GatewayFalso implements GatewayDeAssinatura, AssinaPorPix
     /** O último pedido que chegou em `assinarPorPix`. */
     public ?PedidoDeCheckout $ultimoPedidoPix = null;
 
+    /** Simula um pagamento que entra entre a consulta e o cancelamento: o `cancelar` guarda este fim de período. */
+    public ?\DateTimeImmutable $pagaNoCancelamento = null;
+
+    /** Liga: `cancelar` falha (o DELETE do gateway não respondeu). */
+    public bool $recusarCancelamento = false;
+
     private int $sequenciaPix = 0;
 
     public function __construct(
@@ -105,9 +111,12 @@ final class GatewayFalso implements GatewayDeAssinatura, AssinaPorPix
     public function cancelar(string $idDaAssinatura): void
     {
         $this->exigirNoAr();
+        if ($this->recusarCancelamento) {
+            throw new FalhaNoGateway('Gateway falso recusou o cancelamento.');
+        }
         $atual = $this->assinaturas[$idDaAssinatura] ?? null;
         if ($atual !== null) {
-            $this->assinaturas[$idDaAssinatura] = new SituacaoNoGateway($idDaAssinatura, SituacaoDaAssinatura::Cancelada, $atual->pagaAte, $atual->referencia, null, $atual->valorCentavos);
+            $this->assinaturas[$idDaAssinatura] = new SituacaoNoGateway($idDaAssinatura, SituacaoDaAssinatura::Cancelada, $this->pagaNoCancelamento ?? $atual->pagaAte, $atual->referencia, null, $atual->valorCentavos);
         }
         $this->canceladas[] = $idDaAssinatura;
     }

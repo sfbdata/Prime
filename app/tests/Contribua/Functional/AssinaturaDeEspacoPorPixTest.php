@@ -331,15 +331,113 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertSame(FormaDePagamentoDoEspaco::Cartao, $pedidoDoCartao?->getFormaDePagamento());
     }
 
-    #[TestDox('Pix aguardando de outro valor (outro plano) não é reaproveitado: o pagamento anterior segue em confirmação')]
-    public function testOutroPlanoComPixAguardando(): void
+    #[TestDox('Q5: Pix aguardando sem pagamento e pedido de outro plano: cancela no gateway, o pedido antigo vira Cancelada e o novo segue')]
+    public function testOutroPlanoComPixAguardandoTroca(): void
     {
-        $this->assinarPorPix();
+        $primeira = $this->assinarPorPix();
+
+        $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        self::assertNotSame($primeira['id'], $resposta['id']);
+        self::assertSame(['sub_pix_1'], $this->gateway->canceladas);
+        self::assertSame(2, $this->contarAssinaturas());
+        $this->em->clear();
+        self::assertSame(SituacaoDaAssinatura::Cancelada, $this->em->find(AssinaturaDeEspaco::class, $primeira['id'])?->getSituacao());
+        self::assertSame(SituacaoDaAssinatura::Aguardando, $this->em->find(AssinaturaDeEspaco::class, $resposta['id'])?->getSituacao());
+    }
+
+    #[TestDox('Q5: o cartão depois de um Pix abandonado também troca: cancela o Pix no gateway e cria o pedido de cartão')]
+    public function testCartaoDepoisDePixAbandonado(): void
+    {
+        $pix = $this->assinarPorPix();
+
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial']);
+
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        self::assertSame('redirecionar', $resposta['modo']);
+        self::assertSame(['sub_pix_1'], $this->gateway->canceladas);
+        $this->em->clear();
+        self::assertSame(SituacaoDaAssinatura::Cancelada, $this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getSituacao());
+        self::assertSame(FormaDePagamentoDoEspaco::Cartao, $this->em->find(AssinaturaDeEspaco::class, $resposta['pedido'])?->getFormaDePagamento());
+    }
+
+    #[TestDox('Q5: o gateway diz que o Pix já foi pago: aplica, barra com JA_ASSINA e não cancela nada')]
+    public function testPixPagoNaoCancela(): void
+    {
+        $pix = $this->assinarPorPix();
+        $this->gateway->marcarComoPaga('sub_pix_1', new \DateTimeImmutable('+1 month'));
 
         $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame(IniciarAssinaturaUseCase::JA_ASSINA, $resposta['erro']);
+        self::assertSame([], $this->gateway->canceladas);
+        self::assertSame(1, $this->contarAssinaturas());
+        $this->em->clear();
+        self::assertSame(SituacaoDaAssinatura::Ativa, $this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getSituacao());
+    }
+
+    #[TestDox('Q5: o cancelamento no gateway falha: 422 com a mensagem clara, nenhum pedido novo e o Pix antigo segue Aguardando')]
+    public function testCancelamentoFalhaNaoCriaPedido(): void
+    {
+        $pix = $this->assinarPorPix();
+        $this->gateway->recusarCancelamento = true;
+
+        $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(IniciarAssinaturaUseCase::PIX_ANTERIOR_NAO_CANCELADO, $resposta['erro']);
+        self::assertSame(1, $this->contarAssinaturas());
+        self::assertCount(1, $this->gateway->assinaturas, 'nenhuma assinatura nova no gateway');
+        $this->em->clear();
+        self::assertSame(SituacaoDaAssinatura::Aguardando, $this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getSituacao());
+    }
+
+    #[TestDox('Q5: o gateway não responde à consulta: não cancela e não cria o pedido novo')]
+    public function testConsultaFalhaNaoCriaPedido(): void
+    {
+        $this->assinarPorPix();
+        $this->gateway->foraDoAr = true;
+
+        $this->post('/contribua/assinatura', ['plano' => 'profissional', 'forma' => 'pix', 'documento' => self::DOCUMENTO]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(1, $this->contarAssinaturas());
+        self::assertSame([], $this->gateway->canceladas);
+    }
+
+    #[TestDox('Q5, corrida: pagamento entre a consulta e o cancelamento é aplicado depois do DELETE e o pedido novo é barrado com JA_ASSINA')]
+    public function testPagamentoDuranteOCancelamento(): void
+    {
+        $pix = $this->assinarPorPix();
+        $this->gateway->pagaNoCancelamento = new \DateTimeImmutable('+1 month');
+
+        $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(IniciarAssinaturaUseCase::JA_ASSINA, $resposta['erro']);
+        self::assertSame(1, $this->contarAssinaturas());
+        $this->em->clear();
+        $antigo = $this->em->find(AssinaturaDeEspaco::class, $pix['id']);
+        self::assertSame(SituacaoDaAssinatura::Cancelada, $antigo?->getSituacao());
+        self::assertNotNull($antigo?->getPagaAte(), 'o mês pago não se perde');
+    }
+
+    #[TestDox('Pedido de cartão aguardando (ligado ao gateway) continua barrando com EM_CONFIRMACAO: a troca vale só para o Pix')]
+    public function testCartaoAguardandoSegueEmConfirmacao(): void
+    {
+        $cartao = new AssinaturaDeEspaco($this->escritorio, $this->plano('essencial'), 'falso', 1990, $this->primario);
+        $cartao->vincularNoGateway('sub_cartao_1', null);
+        $this->em->persist($cartao);
+        $this->em->flush();
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'profissional', 'forma' => 'pix', 'documento' => self::DOCUMENTO]);
+
+        self::assertResponseStatusCodeSame(422);
         self::assertSame(IniciarAssinaturaUseCase::EM_CONFIRMACAO, $resposta['erro']);
+        self::assertSame([], $this->gateway->canceladas);
         self::assertSame(1, $this->contarAssinaturas());
     }
 
