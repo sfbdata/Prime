@@ -27,7 +27,7 @@ use App\Ponto\Service\TrilhaDoPonto;
  * Fluxo: trava o cadastro, confere a autorização, cifra o vetor com o escritório e a pessoa nos dados associados e
  * grava com a versão da chave e do modelo. Sem evento na trilha (o desenho registra só o aceite, a recusa e a
  * exclusão). Nada do vetor vai para log.
- * Recusas (nada muda): sem o módulo (403), facial desligada, cofre sem chave e sem autorização (422). A falta de
+ * Recusas (nada muda): sem o módulo (403), cofre sem chave (503), facial desligada e sem autorização (422). A falta de
  * autorização aparece dentro da transação (depois da trava), sem nenhuma gravação antes, e não fecha o EntityManager.
  */
 final class GravarTemplateFacialUseCase

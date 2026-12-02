@@ -38,8 +38,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * L260). O painel é buscado pelo js/ponto-paineis.js na primeira vez que a aba abre (`data-carregar` no
  * `_abas.html.twig`).
  *
- * Quem vê: `GestaoDoPonto::veConfiguracoes` no escritório da sessão (P58) ou quem tem a facial valendo (M19.1: a linha
- * da pessoa e o "Excluir meu cadastro"); cada seção confere a permissão dela.
+ * Quem vê: `GestaoDoPonto::veConfiguracoes` no escritório da sessão (P58) ou quem tem a linha da facial (M19.1: a
+ * facial valendo, ou cadastro gravado mesmo com a facial desligada, para o "Excluir meu cadastro"); cada seção confere
+ * a permissão dela.
  * Sem ele, 403.
  *
  * Sedes e feriados (E6): cada rota de gravação confere o escritório da sessão, o módulo do ponto e a permissão da

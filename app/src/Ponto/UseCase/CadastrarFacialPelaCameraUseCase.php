@@ -31,7 +31,7 @@ use App\Ponto\Service\TrilhaDoPonto;
  * No acerto, o cadastro é travado e conferido de novo (autorização e template) e o template e a tentativa entram no
  * mesmo commit (o {@see GravarTemplateFacialUseCase} roda dentro da mesma transação).
  * Motor fora do ar NÃO conta como falha da pessoa e a batida segue pelo sistema (P2).
- * Recusas (nada muda): sem o módulo (403), facial desligada, cofre ou motor sem configuração e motor fora do ar,
+ * Recusas (nada muda): sem o módulo (403), cofre ou motor sem configuração e motor fora do ar (503), facial desligada,
  * sem autorização e template já gravado (422). A recusa da prova de vida não é exceção: volta no resultado, com o motivo.
  * Os quadros e o vetor nunca vão para log nem para disco.
  */
