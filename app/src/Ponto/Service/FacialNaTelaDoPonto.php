@@ -20,7 +20,8 @@ use App\Service\PermissionChecker;
  *
  * O botão aparece quando TODAS valem: o módulo do ponto, a chave Master `ponto-facial` E a função no escritório
  * ({@see FuncoesDoPonto::vale()}), o motor configurado, a chave do cofre presente e o estado da pessoa pede o botão
- * ({@see AcessoAoCadastroFacial::oferecerNaBatida()}: quem recusou não vê, e no PR 3 quem já tem template também não).
+ * ({@see AcessoAoCadastroFacial::oferecerNaBatida()}: quem recusou não vê). Com o template, o botão confere o rosto na
+ * batida (modo `conferir`, PR 4); sem ele, leva ao aceite e à captura do cadastro (modo `cadastrar`).
  * A opção "Obrigatória" do escritório só muda o botão principal, e só para quem o botão aparece.
  *
  * A linha de situação e o "Excluir meu cadastro" das Configurações aparecem com a função valendo (Master e escritório),
@@ -55,6 +56,6 @@ final class FacialNaTelaDoPonto
         $botao = $this->motor->configurado() && $this->cofre->configurado() && AcessoAoCadastroFacial::oferecerNaBatida($cadastro);
         $obrigatoria = $botao && ($this->configuracoes->doTenant($escritorio)?->facialObrigatoria() ?? false);
 
-        return new FacialNaTelaOutput($botao, $obrigatoria, true, $situacao->situacao, $situacao->desde, $cadastro?->getFalhasSeguidas() ?? 0, true);
+        return new FacialNaTelaOutput($botao, $obrigatoria, true, $situacao->situacao, $situacao->desde, $cadastro?->getFalhasSeguidas() ?? 0, true, AcessoAoCadastroFacial::confereNaBatida($cadastro));
     }
 }

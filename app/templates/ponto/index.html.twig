@@ -211,6 +211,8 @@
                         <div id="ponto-facial-dados" hidden
                              data-situacao="{{ facial.situacao|e('html_attr') }}"
                              data-obrigatoria="{{ facial.obrigatoria ? '1' : '0' }}"
+                             data-modo="{{ facial.modo|e('html_attr') }}"
+                             data-url-previa="{{ path('ponto_batida_previa') }}"
                              data-url-desafio="{{ path('ponto_facial_desafio') }}"
                              data-url-cadastrar="{{ path('ponto_facial_cadastrar') }}"
                              data-url-autorizar="{{ path('ponto_facial_autorizar') }}"
@@ -962,6 +964,8 @@
     // está pensando na próxima batida, e que fazia sair uma segunda antes do reload.
     let envioEmAndamento = false;
     let facialNoToque = false;
+    // M19.1, PR 4: a conferência do rosto que o toque levou (`{ facial: {desafio, quadros}, confirmarAlerta }`), ou null.
+    let conferenciaNoToque = null;
 
     // Marca que o dia virou com a página aberta. Serve só para avisar uma vez; NÃO entra em
     // `updateButtonState` de propósito — ver o comentário de `conferirViradaDoDia`.
@@ -1812,6 +1816,13 @@
         const horaDaBatida = typeof gravada.hora === 'string' && gravada.hora ? gravada.hora : horaOficialAgora();
         const jaRegistrada = gravada.jaRegistrada === true;
         const comprovante = comprovanteDaBatida(gravada);
+        // M19.1, PR 4: "Identidade confirmada por facial" só com o rosto conferido (`data.metodo`); o motor fora do ar deixa
+        // a batida pelo sistema e a linha de baixo diz isso.
+        const conferida = conferenciaNoToque === null || gravada.metodo === 'facial';
+        if (!conferida && !jaRegistrada && telaCheiaVale()) {
+            window.PontoTelaCheia.ok({ rotulo: rotuloDoTipo(tipo), hora: horaDaBatida, dataExt: dataExtensoAgora(), met: BJ_T.t('ponto_cartao.js.facial.pelo_sistema'), comprovante: comprovante, facial: false });
+            return;
+        }
         if (telaCheiaVale()) {
             window.PontoTelaCheia.ok({ rotulo: rotuloDoTipo(tipo), hora: horaDaBatida, dataExt: dataExtensoAgora(), met: jaRegistrada ? AVISO_JA_REGISTRADA : '', comprovante: comprovante, facial: facialNoToque });
             return;
@@ -2377,6 +2388,11 @@
             return true;
         }
         const entrada = Object.assign({}, payload, { usuarioId: FILA_USUARIO_ID, escritorioId: FILA_ESCRITORIO_ID });
+        // M19.1, PR 4: os quadros da facial nunca vão para a fila; a batida guardada entra pelo sistema (`sem_internet`).
+        if (entrada.facial) {
+            delete entrada.facial;
+            entrada.semFacial = { motivo: 'sem_internet' };
+        }
         if (!(await window.PontoFila.guardar(entrada))) {
             return false;
         }
@@ -2627,6 +2643,8 @@
     // "x" e o Esc fecham sem registrar (a moldura é a das janelas da tela, `window.PontoAbas`). Texto por textContent.
     const janelaDoAlerta = document.getElementById('ponto-janela-alerta');
     let alertaEmEspera = null;
+    // M19.1, PR 4: o "Registrar assim mesmo" do alerta da batida com a facial (volta para a câmera), ou null.
+    let alertaDaFacial = null;
     let confirmacaoDoAlerta = null;
     let tiqueDoContador = null;
 
@@ -2759,6 +2777,30 @@
             confirmacaoDoAlerta = null;
             trabalhoExternoDoToque = null;
         });
+        // M19.1, PR 4: o "Registrar assim mesmo" do alerta da batida com a facial (`alertaDaFacial`, com `alertaEmEspera`
+        // vazio: o ouvinte acima só fecha a janela) volta para a câmera, com a confirmação.
+        janelaDoAlerta.querySelector('[data-alerta-registrar]').addEventListener('click', function () {
+            const continuar = alertaDaFacial;
+            alertaDaFacial = null;
+            if (continuar === null) {
+                return;
+            }
+            if (btnPonto.disabled) {
+                mostrarAvisoBatida(envioEmAndamento ? AVISO_ALERTA_DURANTE_ENVIO : AVISO_ALERTA_DIA_CONCLUIDO, 'warning');
+                return;
+            }
+            continuar();
+        });
+    }
+
+    // M19.1, PR 4: o alerta da batida com a facial, na mesma janela "Antes de registrar"; o "Registrar assim mesmo" é o
+    // `continuar` (a câmera, com a confirmação). Devolve se a janela abriu.
+    function mostrarAlertaDaFacial(texto, faltamDoIntervalo, continuar) {
+        mostrarAntesDeRegistrar(texto, { tipo: tipoRegistro.value, idEnvio: null }, faltamDoIntervalo);
+        alertaEmEspera = null;
+        alertaDaFacial = continuar;
+
+        return !!janelaDoAlerta && !!window.PontoAbas;
     }
 
     btnPonto.addEventListener('click', async function() {
@@ -2830,6 +2872,21 @@
         // E8 (P79): a validação em tela cheia abre já no toque, antes da posição e do envio, com o tipo que vale (o do
         // alerta confirmado, quando é o "Registrar assim mesmo").
         iniciarValidacaoDoToque(payload.tipo);
+        // M19.1, PR 4: os quadros e o desafio da conferência e o motivo da batida sem a facial, lidos antes de qualquer
+        // `await` (quem tocou os apaga quando o clique volta). O alerta da facial de um toque anterior não vale mais.
+        const conferencia = window.PontoFacial ? window.PontoFacial.consumirConferencia() : null;
+        const semFacial = window.PontoFacial ? window.PontoFacial.consumirSemFacial() : null;
+        conferenciaNoToque = conferencia;
+        alertaDaFacial = null;
+        if (conferencia !== null) {
+            payload.facial = conferencia.facial;
+            if (conferencia.confirmarAlerta === true) {
+                payload.confirmarAlerta = true;
+            }
+        }
+        if (semFacial !== null) {
+            payload.semFacial = semFacial;
+        }
 
         if (!dispensaLocalizacao) {
             let latitude = currentLocation.latitude;
@@ -2893,8 +2950,18 @@
             }
 
             // E11: a batida saiu da regra de intervalo e o servidor não gravou; a janela pergunta (P21).
+            // M19.1, PR 4: o alerta de uma batida com a facial: o "Registrar assim mesmo" volta para a câmera (os quadros
+            // deste envio já não valem), com a confirmação.
+            if (resultado.tipo === 'recusa' && resultado.data && typeof resultado.data.alerta === 'string' && conferencia !== null && window.PontoFacial) {
+                mostrarAlertaDaFacial(resultado.data.alerta, resultado.data.contador === 'intervalo' ? resultado.data.faltamSegundos : null, window.PontoFacial.conferirConfirmandoAlerta);
+                return;
+            }
             if (resultado.tipo === 'recusa' && resultado.data && typeof resultado.data.alerta === 'string') {
                 mostrarAntesDeRegistrar(resultado.data.alerta, payload, resultado.data.contador === 'intervalo' ? resultado.data.faltamSegundos : null);
+                return;
+            }
+            // M19.1, PR 4: a recusa da conferência (a tela vermelha da captura) ou a facial obrigatória que faltou.
+            if (resultado.tipo === 'recusa' && recusaDaFacial(resultado)) {
                 return;
             }
 
@@ -2969,8 +3036,27 @@
             if (!sucesso) {
                 liberarBotaoBatida();
             }
+            // M19.1, PR 4: os quadros não ficam na página depois do envio.
+            delete payload.facial;
+            if (conferencia !== null) {
+                conferencia.facial = null;
+            }
         }
     });
+
+    // M19.1, PR 4: a recusa da batida que é da facial. `facial` (a conferência recusou: rosto, prova de vida, desafio,
+    // limite, facial que não se aplica) volta para a tela da captura; `facialObrigatoria` oferece a facial. Devolve se tratou.
+    function recusaDaFacial(resultado) {
+        const dados = resultado.data || {};
+        if (!window.PontoFacial) {
+            return false;
+        }
+        if (dados.facial && typeof dados.facial === 'object' && telaCheiaVale()) {
+            return window.PontoFacial.recusaDaBatida(resultado.mensagem, dados.facial);
+        }
+
+        return dados.facialObrigatoria === true && window.PontoFacial.pedirFacial(resultado.mensagem);
+    }
 
     // M19.1: a ligação da facial com esta tela (js/ponto-facial.js): o botão, o tipo escolhido, o que a validação em tela
     // cheia mostra e o rótulo do botão principal. Sem os dados da facial na página (não vale para a pessoa), nada acontece.
@@ -2982,6 +3068,9 @@
             avisoSemTipo: () => mostrarAvisoBatida(BJ_T.t('ponto_cartao.js.aviso.selecione_tipo'), 'warning'),
             validacao: () => ({ rotulo: rotuloDoTipo(tipoRegistro.value), hora: horaOficialAgora(), dataExt: dataExtensoAgora() }),
             atualizarRotulo: atualizarRotuloBotao,
+            // PR 4: o alerta da prévia, antes da câmera, na janela "Antes de registrar"; o "Registrar assim mesmo" segue
+            // para a câmera. Devolve se a janela abriu (sem ela, a câmera abre e o servidor decide).
+            alertaAntesDaCamera: (previa, continuar) => mostrarAlertaDaFacial(previa.alerta, previa.contador === 'intervalo' ? previa.faltamSegundos : null, continuar),
         });
     }
 

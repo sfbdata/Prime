@@ -224,3 +224,38 @@ handler nativo de arquivo trava a sessão):
 - Checagem prévia do alerta pré-batida antes da câmera (b).
 - Na obrigatória, a batida por "Registrar sem facial" exige e consome o evento "Facial não conferida" e zera as
   falhas seguidas.
+
+### Estado do PR 4 (02/12/2026, branch `facial-conferencia`)
+
+Feito (sem migration nem coluna nova):
+
+- `ComparacaoFacial` (cosseno, limiar padrão 0,363) e `ConferenciaDoRostoNaBatida`. A conferência roda **depois** da
+  cerca e do alerta e antes de a batida existir (ajuste da ordem da seção 6: não gasta o motor nem conta falha numa
+  batida que a cerca ou o alerta recusariam). Ordem: a facial vale, motor e cofre configurados, cadastro autorizado
+  com template, quadros na forma, desafio de uso único, limite (5 a cada 10 min), motor, comparação.
+- Falha (recusa do motor ou `rostos_diferentes`): COMMIT próprio com o cadastro travado (`registrarTentativa(false)`),
+  sem batida, 422 com `facial: {motivo, detalhe, falhasSeguidas, semFacial, batidaNormal}`. Acerto: nada antes; o
+  acerto entra no COMMIT da batida, com `metodo = facial` na trilha (" · facial"), no comprovante ("Facial") e em
+  `data.metodo`. Motor fora do ar ou template ilegível: a batida entra pelo sistema, com o evento "Facial não
+  conferida" (`indisponivel`) ligado a ela, e a resposta diz isso.
+- `semFacial: {motivo}` (`falhas`, `sem_camera`, `recusa`, `sem_internet`) grava o evento ligado à batida
+  (`registro_id`, `motivo`) no mesmo COMMIT; `falhas` exige as 3 falhas seguidas e as zera. `POST
+  /ponto/facial/nao-conferida` ficou, mas só confere (nada grava).
+- Facial obrigatória (P2): vale só para quem autorizou e tem template, com a facial valendo, motor e cofre. Sem facial
+  nem `semFacial`: 422 `facialObrigatoria`. A batida da fila sem internet entra como `sem_internet`.
+- `GET /ponto/batida/previa?tipo=` (decisão (b)): só leitura, mesmo formato do alerta da batida. A tela abre a janela
+  "Antes de registrar" antes da câmera; o "Registrar assim mesmo" volta para a câmera com a confirmação.
+- O botão aparece para quem tem template (`data-modo="conferir"`); sem template, segue o cadastro do PR 3.
+
+**Fica de fora, por decisão pendente: a foto da batida facial cifrada e a purga (item 6 do PR 4).** O armazenamento
+não deixa apagar por pasta ou prefixo sem coluna: `ChaveDeArquivo` não aceita `/` no nome, `listar` e
+`excluirPrefixo` só existem para a categoria com isolamento físico (D7) e a reconciliação do espelho no R2 depende de
+coluna (`FontesDeReferencia`). Opções levadas ao Coordenador: (1) categoria nova isolada `PONTO_FOTO_FACIAL` em
+`uploads/pastas/ponto-facial/<escritório>/`, nome `AAAA-MM-r<registro>.cifrado`, purga por `listar` com o prefixo do
+mês e fora do espelho do R2, como o `BACKUP_ZIP` (recomendada); (2) a mesma, espelhada no R2, com a reconciliação pelo
+JSON da trilha (frágil); (3) coluna `registro_ponto.foto_facial_chave` (migration). Até lá, nenhuma foto é guardada,
+mesmo com a opção "Guardar foto" marcada.
+
+Limitação conhecida: a validação em tela cheia da batida com a facial mostra a etapa "Identidade confirmada" antes da
+resposta; quando o motor está fora do ar, o resultado diz "registrado pelo sistema" e não "Identidade confirmada por
+facial".

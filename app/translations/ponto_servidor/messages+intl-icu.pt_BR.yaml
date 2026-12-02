@@ -31,6 +31,7 @@ ponto_servidor:
         registrado_home_office: "Ponto (home office) registrado com sucesso!"
         registrado: "Ponto registrado com sucesso!"
         comprovante_na_aba: "Comprovante na aba Comprovantes."
+        facial_indisponivel: "O reconhecimento facial não respondeu: o ponto foi registrado pelo sistema."
     equipe:
         escala_da_lista: "Escolha uma das escalas da lista."
         selecione_justificativa: "Selecione ao menos uma justificativa."
@@ -267,6 +268,7 @@ ponto_servidor:
             marca_home_office: "home office"
             marca_trabalho_externo: "trabalho externo"
             marca_sem_internet: "sem internet"
+            marca_facial: "facial"
             pedida_no_esquecimento: "pedida no esquecimento"
             incluida: "{batida} incluída"
             ajustada: "{antes} passou para {depois}"
@@ -324,6 +326,8 @@ ponto_servidor:
         erro:
             desafio_vencido: "A conferência demorou demais. Tente de novo."
             limite: "Muitas tentativas seguidas. Aguarde alguns minutos ou registre o ponto pelo sistema."
+            sem_cadastro: "Você ainda não tem o cadastro facial. Registre o ponto pelo sistema."
+            obrigatoria: "Neste escritório o ponto é registrado com o reconhecimento facial."
             nao_reconhecido:
                 titulo: "Rosto não reconhecido"
                 detalhe: "Procure um lugar bem iluminado, retire boné ou óculos escuros e tente de novo."

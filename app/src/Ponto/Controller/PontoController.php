@@ -39,6 +39,11 @@ use App\Ponto\Service\PosicaoNaCerca;
 use App\Ponto\Service\TextoDoPonto;
 use App\Ponto\Service\TrabalhoExternoDaBatida;
 use App\Ponto\UseCase\RegistrarBatidaDaPessoaUseCase;
+use App\Ponto\UseCase\RegistrarFacialDaBatidaUseCase;
+use App\Ponto\Service\FacialDaBatidaNoPedido;
+use App\Ponto\DTO\ConferenciaFacialOutput;
+use App\Ponto\DTO\FacialDaBatida;
+use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\UseCase\ObterEstadoDoPontoDoDiaUseCase;
 use App\Ponto\UseCase\ListarPendenciasDeRegistroUseCase;
 use App\Ponto\Service\InicioContagemResolver;
@@ -81,6 +86,7 @@ use App\Ponto\Service\FolhaPontoBuilder;
 use App\Ponto\Service\DadosDaFolhaExportada;
 use App\Ponto\DTO\AceiteDaFolhaOutput;
 use App\Ponto\DTO\FacialNaTelaOutput;
+use App\Ponto\DTO\DadosDoComprovante;
 use App\Ponto\DTO\PdfDaFolhaOutput;
 use App\Ponto\UseCase\GerarPdfDaFolhaUseCase;
 use App\Ponto\Service\VerificadorAlertaPonto;
@@ -176,6 +182,8 @@ final class PontoController extends AbstractController
         private readonly PassagemPeloEscritorio $passagemPeloEscritorio,
         private readonly TranslatorInterface $tradutor,
         private readonly AssinaturaComSelfie $assinaturaComSelfie,
+        private readonly FacialDaBatidaNoPedido $facialDaBatida,
+        private readonly RegistrarFacialDaBatidaUseCase $registrarFacialDaBatida,
     ) {}
 
     #[Route('/', name: 'ponto_index')]
@@ -1105,6 +1113,11 @@ final class PontoController extends AbstractController
         if (($resposta = $this->respostaDoIntervalo($intervalo, $envio, $data)) !== null) {
             return $resposta;
         }
+        // M19.1 (PR 4): a facial depois da cerca e do alerta, antes de a batida existir (a falha do rosto já foi contada).
+        $facial = $this->facialDaBatida->decidir($user, $tenant, $request->getSession(), $data, $envio->semInternet);
+        if ($facial->recusa !== null) {
+            return $this->respostaDaFacial($facial->recusa);
+        }
 
         $semEntrada = $this->faltouAEntrada($user, $tenant, $tipo, $hoje, $registroRepository);   // antes de gravar
         $registro = new RegistroPonto();
@@ -1131,10 +1144,14 @@ final class PontoController extends AbstractController
         // E15: NSR (D2), comprovante e evento da trilha (E9) na mesma transação do INSERT; o mesmo envio repetido (E13)
         // desfaz tudo e devolve o NSR. Na de trabalho externo (E12), a justificativa ligada entra no mesmo COMMIT.
         $comprovante = null;
-        if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, &$comprovante): void {
-            $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna);
-        })) {
-            return $this->respostaJaRegistrada($tipo, null);
+        try {
+            if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, &$comprovante): void {
+                $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial);
+            })) {
+                return $this->respostaJaRegistrada($tipo, null);
+            }
+        } catch (CadastroFacialRecusadoException) {
+            return $this->respostaDaFacial(ConferenciaFacialOutput::semFalhas(0));   // as falhas sumiram no meio do caminho
         }
         if ($justificativaExterna !== null) {
             $this->trabalhoExterno->avisarGestores($justificativaExterna, $tenant);   // depois do COMMIT; a falha não desfaz a batida
@@ -1146,8 +1163,8 @@ final class PontoController extends AbstractController
                 $justificativaExterna !== null => TrabalhoExternoDaBatida::texto(TrabalhoExternoDaBatida::MENSAGEM_REGISTRADA)->traduzir($this->tradutor),
                 $homeOfficeHoje                => $this->tradutor->trans('ponto_servidor.ponto.registrado_home_office'),
                 default                        => $this->tradutor->trans('ponto_servidor.ponto.registrado'),
-            } . ($comprovante !== null ? ' ' . $this->tradutor->trans('ponto_servidor.ponto.comprovante_na_aba') : ''),
-            'data'    => $this->dadosDaBatida($registro, $posicao, $justificativaExterna !== null, $comprovante),
+            } . ($comprovante !== null ? ' ' . $this->tradutor->trans('ponto_servidor.ponto.comprovante_na_aba') : '') . $this->textoDaFacial($facial),
+            'data'    => $this->dadosDaBatida($registro, $posicao, $justificativaExterna !== null, $comprovante) + ($facial->conferida ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : []),
             'avisos'  => $this->avisosDaBatida($user, $tenant, $tipo, $hoje, $entradaAberta, $intervalo->textoDoAviso, $semEntrada),
         ]);
     }
@@ -1269,22 +1286,54 @@ final class PontoController extends AbstractController
      * ganha linha; se a trilha falha, a batida não entra. A batida entra pelo UseCase da E15, que dá o NSR e emite o
      * comprovante dentro desta mesma transação. Na de trabalho externo (E12), a justificativa ligada e o envio dela na
      * trilha entram no mesmo COMMIT (persistida antes, sai no flush do UseCase), com a trava da trilha por último.
-     * Devolve o comprovante emitido, ou null.
+     * Devolve o comprovante emitido, ou null. A facial (M19.1, PR 4) entra no mesmo COMMIT: o método facial no
+     * comprovante e na trilha com o rosto conferido, e o acerto ou o evento "Facial não conferida" ligado à batida.
      */
-    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null): ?ComprovanteDoPonto
+    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null): ?ComprovanteDoPonto
     {
-        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna): ?ComprovanteDoPonto {
+        $facial ??= FacialDaBatida::nenhuma();
+        $registrarFacial = $this->registrarFacialDaBatida;
+
+        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial): ?ComprovanteDoPonto {
             if ($justificativaExterna !== null) {
                 $entityManager->persist($justificativaExterna);
             }
-            $comprovante = $registrarBatida->executar($registro);
-            $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaRegistrada->value, DetalheDaTrilhaDoPonto::daBatida($registro) + ['registro_id' => $registro->getId()]);
+            $comprovante = $registrarBatida->executar($registro, $facial->metodo());
+            $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaRegistrada->value, DetalheDaTrilhaDoPonto::daBatida($registro, $facial->metodo()) + ['registro_id' => $registro->getId()]);
             if ($justificativaExterna !== null) {
                 $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::JustificativaEnviada->value, DetalheDaTrilhaDoPonto::doLote([$justificativaExterna]));
             }
+            $registrarFacial->executar($facial, $registro);
 
             return $comprovante;
         });
+    }
+
+    /**
+     * A recusa da facial na batida (M19.1, PR 4): nada gravou. Com a obrigatória sem facial, `facialObrigatoria`; senão,
+     * o objeto `facial` com o motivo, o detalhe, as falhas seguidas, o "Registrar sem facial" (`semFacial`) e o
+     * "Registrar pelo sistema" (`batidaNormal`).
+     */
+    private function respostaDaFacial(ConferenciaFacialOutput $recusa): JsonResponse
+    {
+        $mensagem = $this->tradutor->trans($recusa->chaveDoTitulo);
+        if ($recusa->motivo === ConferenciaFacialOutput::MOTIVO_OBRIGATORIA) {
+            return $this->json(['success' => false, 'message' => $mensagem, 'facialObrigatoria' => true], $recusa->status);
+        }
+
+        return $this->json(['success' => false, 'message' => $mensagem, 'facial' => [
+            'motivo' => $recusa->motivo,
+            'detalhe' => $recusa->chaveDoDetalhe !== null ? $this->tradutor->trans($recusa->chaveDoDetalhe) : '',
+            'falhasSeguidas' => $recusa->falhasSeguidas,
+            'semFacial' => $recusa->semFacial(),
+            'batidaNormal' => $recusa->batidaNormal,
+        ]], $recusa->status);
+    }
+
+    /** O motor ou o template não responderam e a batida entrou pelo sistema: a resposta diz isso (M19.1, P2). */
+    private function textoDaFacial(FacialDaBatida $facial): string
+    {
+        return $facial->peloSistemaPorIndisponivel() ? ' ' . $this->tradutor->trans('ponto_servidor.ponto.facial_indisponivel') : '';
     }
 
     /**
@@ -1352,16 +1401,57 @@ final class PontoController extends AbstractController
             return null;
         }
 
-        $alerta = $intervalo->textoDoAlerta->traduzir($this->tradutor);
-        $resposta = ['success' => false, 'alerta' => $alerta, 'message' => $alerta];
-        if ($intervalo->faltamDoIntervalo !== null) {
-            // O retorno antes do mínimo: a janela mostra o contador regressivo no lugar do texto, a partir do que falta
-            // na hora do servidor.
-            $resposta['contador'] = 'intervalo';
-            $resposta['faltamSegundos'] = $intervalo->faltamDoIntervalo;
+        $alerta = $this->dadosDoAlerta($intervalo);
+        if ($alerta === null) {
+            return null;
         }
 
-        return $this->json($resposta);
+        return $this->json(['success' => false, 'alerta' => $alerta['alerta'], 'message' => $alerta['alerta']] + $alerta);
+    }
+
+    /**
+     * O alerta para a janela "Antes de registrar": o texto e, no retorno antes do mínimo, o contador regressivo no lugar
+     * do texto, a partir do que falta na hora do servidor. Null sem alerta.
+     *
+     * @return array{alerta: string, contador?: string, faltamSegundos?: int}|null
+     */
+    private function dadosDoAlerta(IntervaloDaBatida $intervalo): ?array
+    {
+        if ($intervalo->textoDoAlerta === null) {
+            return null;
+        }
+        $dados = ['alerta' => $intervalo->textoDoAlerta->traduzir($this->tradutor)];
+        if ($intervalo->faltamDoIntervalo !== null) {
+            $dados['contador'] = 'intervalo';
+            $dados['faltamSegundos'] = $intervalo->faltamDoIntervalo;
+        }
+
+        return $dados;
+    }
+
+    /**
+     * A prévia do alerta antes da câmera (M19.1, PR 4; decisão (b) da spec facial-sem-fornecedor-m19-1, seção 11): só
+     * leitura, nada grava. Os mesmos guardas da batida (login, módulo, escritório, tipo válido) e só os alertas antes da
+     * batida (intervalo, interjornada, 7º dia), no mesmo formato da resposta da batida: `alerta` (ou null), `contador` e
+     * `faltamSegundos`. A recusa do servidor na batida continua sendo a trava final.
+     */
+    #[Route('/batida/previa', name: 'ponto_batida_previa', methods: ['GET'])]
+    public function previaDaBatida(Request $request): JsonResponse
+    {
+        $user = $this->getUser();
+        $tenant = $this->tenantContext->getCurrentTenant();
+        if (!$user instanceof User) {
+            return $this->json(['success' => false, 'message' => $this->tradutor->trans('ponto_servidor.comum.nao_autenticado')], 401);
+        }
+        if ($tenant === null || !$this->permissionChecker->canAccessModule($user, $tenant, 'ponto')) {
+            return $this->json(['success' => false, 'message' => $this->tradutor->trans('ponto_servidor.comum.sem_permissao_registrar')], 403);
+        }
+        $tipo = strtolower(trim((string) $request->query->get('tipo', '')));
+        if (!in_array($tipo, RegistroPonto::TIPOS_VALIDOS, true)) {
+            return $this->json(['success' => false, 'message' => $this->tradutor->trans('ponto_servidor.ponto.tipo_invalido')], 422);
+        }
+
+        return $this->json($this->dadosDoAlerta($this->alertasAntesDaBatida->avaliar($user, $tenant, $tipo, new \DateTimeImmutable())) ?? ['alerta' => null]);
     }
 
     /**

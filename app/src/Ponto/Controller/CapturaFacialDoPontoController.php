@@ -10,11 +10,11 @@ use App\Ponto\DTO\CapturaFacialInput;
 use App\Ponto\DTO\CapturaFacialOutput;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Facial\DesafioDaFacial;
-use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Facial\QuadrosDaCaptura;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
 use App\Ponto\Service\AcessoAoCadastroFacial;
 use App\Ponto\UseCase\CadastrarFacialPelaCameraUseCase;
-use App\Ponto\UseCase\RegistrarFacialNaoConferidaUseCase;
+use App\Ponto\UseCase\ConferirRegistroSemFacialUseCase;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
 use App\Shared\Trait\ValidaCsrfAjaxTrait;
@@ -33,8 +33,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   `{id, lado}`. Uso único.
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
  *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos.
- * - `POST /ponto/facial/nao-conferida`: o evento "Facial não conferida" do "Registrar sem facial" (P2), que só vale
- *   depois das falhas seguidas que o servidor conta.
+ * - `POST /ponto/facial/nao-conferida`: só confere se o "Registrar sem facial" (P2) vale agora (as falhas seguidas que o
+ *   servidor conta). Nada grava: o evento "Facial não conferida" entra no COMMIT da batida, ligado a ela (PR 4).
  *
  * Todas com o token `ajax` no `X-CSRF-Token`. A pessoa e o escritório são SEMPRE os da sessão. Sem o módulo do ponto, 403
  * antes do CSRF (a falha de autorização tem prioridade e fica testável). Os quadros não vão a disco nem a log. A batida
@@ -71,7 +71,7 @@ final class CapturaFacialDoPontoController extends AbstractController
     {
         return $this->responder($request, function (User $eu, Tenant $escritorio) use ($request, $cadastrar): JsonResponse {
             $corpo = $this->corpo($request);
-            $quadros = $this->quadros($corpo['quadros'] ?? null);
+            $quadros = QuadrosDaCaptura::doPedido($corpo['quadros'] ?? null);
             $idDoDesafio = \is_string($corpo['desafio'] ?? null) ? $corpo['desafio'] : '';
             if ($quadros === null) {
                 // As falhas seguidas que valem são as da pessoa neste escritório (a tela decide o "Registrar sem facial" por elas).
@@ -100,9 +100,9 @@ final class CapturaFacialDoPontoController extends AbstractController
     }
 
     #[Route('/ponto/facial/nao-conferida', name: 'ponto_facial_nao_conferida', methods: ['POST'])]
-    public function naoConferida(Request $request, RegistrarFacialNaoConferidaUseCase $registrar): JsonResponse
+    public function naoConferida(Request $request, ConferirRegistroSemFacialUseCase $conferir): JsonResponse
     {
-        return $this->responder($request, fn (User $eu, Tenant $escritorio): JsonResponse => $this->json($registrar->executar($eu, $escritorio)->paraJson()));
+        return $this->responder($request, fn (User $eu, Tenant $escritorio): JsonResponse => $this->json($conferir->executar($eu, $escritorio)->paraJson()));
     }
 
     /** @param \Closure(User, Tenant): JsonResponse $acao */
@@ -141,33 +141,6 @@ final class CapturaFacialDoPontoController extends AbstractController
             'falhasSeguidas' => $falhasSeguidas,
             'semFacial' => AcessoAoCadastroFacial::podeRegistrarSemFacial($falhasSeguidas),
         ], Response::HTTP_UNPROCESSABLE_ENTITY);
-    }
-
-    /**
-     * Os quadros em bytes: de 6 a 12, base64 válido, JPEG (começa em FF D8 FF) e de até 60 KB cada. Qualquer desvio
-     * recusa o conjunto inteiro (null): o serviço facial confere de novo, mas o PHP não repassa lixo.
-     *
-     * @return list<string>|null
-     */
-    private function quadros(mixed $bruto): ?array
-    {
-        if (!\is_array($bruto) || !array_is_list($bruto) || \count($bruto) < MotorFacial::QUADROS_MINIMOS || \count($bruto) > MotorFacial::QUADROS_MAXIMOS) {
-            return null;
-        }
-        $quadros = [];
-        foreach ($bruto as $quadro) {
-            // O base64 de 60 KB tem até 80 KB de texto; acima disso nem decodifica.
-            if (!\is_string($quadro) || $quadro === '' || \strlen($quadro) > (int) ceil(MotorFacial::QUADRO_MAXIMO * 4 / 3) + 4) {
-                return null;
-            }
-            $bytes = base64_decode($quadro, true);
-            if ($bytes === false || $bytes === '' || \strlen($bytes) > MotorFacial::QUADRO_MAXIMO || !str_starts_with($bytes, "\xFF\xD8\xFF")) {
-                return null;
-            }
-            $quadros[] = $bytes;
-        }
-
-        return $quadros;
     }
 
     /** @return array<mixed> */

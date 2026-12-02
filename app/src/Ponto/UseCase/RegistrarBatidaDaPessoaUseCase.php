@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ponto\UseCase;
 
+use App\Ponto\DTO\DadosDoComprovante;
 use App\Ponto\Entity\ComprovanteDoPonto;
 use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Service\EmissaoDoComprovante;
@@ -27,15 +28,18 @@ final class RegistrarBatidaDaPessoaUseCase
     ) {
     }
 
-    /** Devolve o comprovante emitido, ou null quando a função ou o selo não estão prontos. */
-    public function executar(RegistroPonto $batida): ?ComprovanteDoPonto
+    /**
+     * Devolve o comprovante emitido, ou null quando a função ou o selo não estão prontos. O método (M19.1) vai para os
+     * dados assinados do comprovante: `facial` só com o rosto conferido na batida; o padrão é o sistema.
+     */
+    public function executar(RegistroPonto $batida, string $metodo = DadosDoComprovante::METODO_SISTEMA): ?ComprovanteDoPonto
     {
         $escritorio = $batida->getTenant() ?? throw new \LogicException('Batida sem escritório.');
 
-        return $this->em->wrapInTransaction(function () use ($batida, $escritorio): ?ComprovanteDoPonto {
+        return $this->em->wrapInTransaction(function () use ($batida, $escritorio, $metodo): ?ComprovanteDoPonto {
             $batida->setNsr($this->nsr->proximo($escritorio));
             $this->em->persist($batida);
-            $comprovante = $this->emissao->emitir($batida);
+            $comprovante = $this->emissao->emitir($batida, $metodo);
             $this->em->flush();
 
             return $comprovante;

@@ -29,6 +29,11 @@ final class FacialNaTelaOutput
          * sempre consegue apagá-lo).
          */
         public readonly bool $linhaNasConfiguracoes = false,
+        /**
+         * O botão confere o rosto na batida (PR 4): a pessoa autorizou e tem o template. Sem ele, o botão leva ao aceite e
+         * à captura do cadastro. A tela recebe o modo (`conferir` ou `cadastrar`).
+         */
+        public readonly bool $comTemplate = false,
     ) {
     }
 
@@ -46,6 +51,12 @@ final class FacialNaTelaOutput
     public function recusou(): bool
     {
         return $this->situacao === SituacaoDoCadastroFacial::Recusado->value;
+    }
+
+    /** O modo do botão facial para js/ponto-facial.js: `conferir` com o template, `cadastrar` sem. */
+    public function modo(): string
+    {
+        return $this->comTemplate ? 'conferir' : 'cadastrar';
     }
 
     public function temCadastro(): bool

@@ -100,7 +100,8 @@ final class AntesDeRegistrarNoJsTest extends TestCase
             . "\} finally \{\s+soltarQuandoAJanelaFechar\('ponto-janela-alerta', soltar\);\s+\}\s+\}$/",
             $this->corpoDaFuncao($tela, 'function mostrarAntesDeRegistrar(texto, payload, faltamDoIntervalo)'),
         );
-        self::assertSame(2, substr_count($tela, 'mostrarAntesDeRegistrar('), 'a declaração e a resposta com alerta');
+        // M19.1, PR 4: a terceira é a do alerta da batida com a facial (`mostrarAlertaDaFacial`), que também fecha a validação.
+        self::assertSame(3, substr_count($tela, 'mostrarAntesDeRegistrar('), 'a declaração, a resposta com alerta e o alerta da facial');
         self::assertSame(2, substr_count($tela, 'abrirAntesDeRegistrar('), 'a declaração e o `mostrarAntesDeRegistrar`: nenhuma abertura sem fechar a validação antes');
         self::assertStringContainsString("mostrarAvisoBatida(texto, 'warning');   // sem a moldura", $this->corpoDaFuncao($tela, 'function abrirAntesDeRegistrar(texto, payload, faltamDoIntervalo)'));
         self::assertMatchesRegularExpression(

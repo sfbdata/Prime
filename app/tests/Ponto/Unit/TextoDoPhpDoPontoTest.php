@@ -35,6 +35,7 @@ final class TextoDoPhpDoPontoTest extends TestCase
         yield 'comum.sem_permissao_registrar' => ['Sem permissão para registrar ponto.', []];
         yield 'comum.jornada_alterada' => ['Esta jornada acabou de ser alterada; recarregue e tente de novo.', []];
         yield 'comum.numero_inteiro' => ['Informe um número inteiro.', []];
+        yield 'ponto.facial_indisponivel' => ['O reconhecimento facial não respondeu: o ponto foi registrado pelo sistema.', []];
         yield 'ponto.esquecido_incompleto' => ['Informe o tipo e o horário do registro esquecido.', []];
         yield 'ponto.sem_data' => ['Selecione ao menos uma data para justificar.', []];
         yield 'ponto.motivo_vazio' => ['Informe o motivo.', []];

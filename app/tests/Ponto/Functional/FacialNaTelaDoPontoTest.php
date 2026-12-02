@@ -115,8 +115,8 @@ final class FacialNaTelaDoPontoTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    #[TestDox('Quem recusou a facial não vê o botão; quem já tem template também não (PR 3)')]
-    public function testSemBotaoParaRecusouETemTemplate(): void
+    #[TestDox('Quem recusou a facial não vê o botão; quem já tem template vê, no modo de conferir na batida (PR 4)')]
+    public function testSemBotaoParaRecusouEConfereComTemplate(): void
     {
         $cadastro = CadastroFacialDoPonto::recusado($this->escritorio, $this->ana, 1, null, null, new \DateTimeImmutable());
         $this->em()->persist($cadastro);
@@ -129,7 +129,18 @@ final class FacialNaTelaDoPontoTest extends JusPrimeWebTestCase
         $comTemplate->gravarTemplate('x', 1, CadastroFacialDoPonto::MODELO_SFACE);
         $this->em()->persist($comTemplate);
         $this->em()->flush();
-        self::assertCount(0, $this->tela()->filter('#btn-bater-facial'));
+        $tela = $this->tela();
+        self::assertCount(1, $tela->filter(self::CORPO . ' > #btn-bater-facial'));
+        self::assertSame('conferir', $tela->filter('#ponto-facial-dados')->attr('data-modo'));
+    }
+
+    #[TestDox('Sem cadastro: o botão leva ao cadastro (modo cadastrar) e os dados trazem a URL da prévia do alerta')]
+    public function testModoCadastrarEUrlDaPrevia(): void
+    {
+        $dados = $this->tela()->filter('#ponto-facial-dados');
+
+        self::assertSame('cadastrar', $dados->attr('data-modo'));
+        self::assertSame('/ponto/batida/previa', $dados->attr('data-url-previa'));
     }
 
     #[TestDox('Motor não configurado: o botão some')]

@@ -38,6 +38,8 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         yield 'batida de trabalho externo (E12) da fila sem internet' => ['batida_registrada', ['trabalho_externo' => true, 'sem_internet' => true, 'sede' => null] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026 · trabalho externo · sem internet'];
         yield 'evento antigo, sem a chave trabalho_externo' => ['batida_registrada', ['sem_internet' => false] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026'];
         yield 'evento antigo, sem a chave sem_internet' => ['batida_registrada', ['tipo' => 'saida', 'data_hora' => '2026-03-10 18:00:00'] + $batida, 'Ana: Saída às 18:00:00 de 10/03/2026'];
+        yield 'batida com o rosto conferido (M19.1)' => ['batida_registrada', ['metodo' => 'facial'] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026 · facial'];
+        yield 'batida pelo sistema com o método gravado' => ['batida_registrada', ['metodo' => 'sistema'] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026'];
         yield 'batida do esquecimento' => ['batida_do_esquecimento', ['tipo' => 'saida', 'data_hora' => '2026-03-09 18:00:00', 'justificativa_id' => 4] + $batida, 'Ana: Saída às 18:00:00 de 09/03/2026 · pedida no esquecimento'];
 
         $esquecimento = ['colaborador' => 'Ana', 'justificativa_id' => 7, 'tipo' => 'esquecimento_registro', 'data' => '2026-11-07', 'batida_esquecida' => 'saida', 'hora_esquecida' => '18:00'];
@@ -117,6 +119,20 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         self::assertTrue($detalhe['sem_internet']);
         self::assertSame('2026-03-10 08:01:12', $detalhe['data_hora']);
         self::assertFalse(DetalheDaTrilhaDoPonto::daBatida($batida->setEnviadaSemInternet(false))['sem_internet']);
+    }
+
+    #[TestDox('A batida facial grava `metodo: facial`; a pelo sistema fica com o detalhe de sempre, sem a chave')]
+    public function testDaBatidaGravaOMetodoFacial(): void
+    {
+        $batida = (new RegistroPonto())
+            ->setUser((new User())->setEmail('ana@teste.com')->setFullName('Ana'))
+            ->setTipo('entrada')
+            ->setDataHora(new \DateTimeImmutable('2026-03-10 08:01:12'))
+            ->setHomeOffice(false);
+
+        self::assertSame('facial', DetalheDaTrilhaDoPonto::daBatida($batida, 'facial')['metodo']);
+        self::assertArrayNotHasKey('metodo', DetalheDaTrilhaDoPonto::daBatida($batida));
+        self::assertArrayNotHasKey('metodo', DetalheDaTrilhaDoPonto::daBatida($batida, 'sistema'));
     }
 
     #[TestDox('daEquipe guarda de cada abonada o id, a pessoa e o dia, e a quantidade')]
