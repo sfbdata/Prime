@@ -1,0 +1,11 @@
+# Reconhecimento facial do Ponto (M19.1, spec docs/specs/facial-sem-fornecedor-m19-1.md, seção 6): o limitador da captura do
+# cadastro. Bloco próprio, fora do framework.yaml (arquivo quente entre sessões); o Symfony junta os limitadores dos arquivos.
+framework:
+    rate_limiter:
+        # 5 capturas por pessoa a cada 10 minutos (a chave é escritório e pessoa), para o motor não virar oráculo de
+        # rosto. Consumido no CapturaFacialDoPontoController antes de consumir o desafio e chamar o motor. Injeção: o
+        # parâmetro `$pontoFacialTentativasLimiter`.
+        ponto_facial_tentativas:
+            policy: sliding_window
+            limit: 5
+            interval: '10 minutes'

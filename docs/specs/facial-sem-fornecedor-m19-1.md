@@ -186,3 +186,41 @@ Roteiro manual, entregue pronto no PR 1:
   rosto para a direita", lado sorteado pelo servidor. Os 5 pontos do YuNet não mostram as pálpebras, então piscar
   não pode ser conferido no servidor; o giro pode.
 - **P4.** Enxugado (seção 4): 1 tabela nova e 1 linha em `recurso_estado`. A aprovar pelo Samuel.
+
+## 11. Estado da frente (01/12/2026, parada para desligar o computador)
+
+PR 1 (#1004), PR 2 (#1007) e o `camera=(self)` do nginx (#1008) estão no master. Branch `facial-tela` (PR 3), com
+o master trazido; PR ainda não aberto.
+
+Decisões do Coordenador de 01/12, depois da seção 10:
+
+- (a) A aba Configurações abre também para quem só tem a facial, mostrando só o bloco do cadastro facial ("ativo
+  desde..." e "Excluir meu cadastro"). Criação fora do desenho e do sistema, aprovada.
+- (b) O alerta pré-batida aparece **antes** da câmera, como no desenho: checagem prévia só de leitura (sem gravar
+  nada); a recusa do servidor na batida continua como a trava final. Entra no PR 4.
+- (c) Na primeira passagem pela câmera (o cadastro) aparece "Cadastro facial feito." e a batida sai como "Registro no
+  sistema". "Identidade confirmada por facial" só com conferência de verdade (PR 4). Desvio do desenho, registrar no
+  corpo do PR 3.
+
+**Próximo passo do PR 3** (revisão ALTO: aprovado com ressalvas, 5 achados; o da sessão sem trava não procede, o
+handler nativo de arquivo trava a sessão):
+
+1. Texto do cadastro (c) no JS e no catálogo (pt_BR e en), com teste.
+2. `POST /ponto/facial/nao-conferida` zera `falhas_seguidas` ao gravar o evento (não repete sem 3 falhas novas), e
+   teste funcional do caminho de sucesso.
+3. Corrigir o comentário "de 8 a 12 quadros" em `public/js/ponto-facial.js` (o código manda 12; o servidor aceita 6
+   a 12).
+4. Testes (a): quem só tem a facial não vê nem grava nenhuma outra configuração do Ponto (GET e POST de cada seção);
+   colaborador comum com a chave ligada e sem a facial não abre a aba.
+5. Suíte completa: a rodada de 01/12 foi interrompida em 33% sem falha; antes, um run único de `tests/Ponto` travou
+   1h30 (causa não investigada). Rodar por pasta se travar e achar o teste.
+6. Re-revisão (ALTO), `mudancas/` validado, PR com base master e "Revisado: N achados".
+
+**Próximo passo do PR 4:**
+
+- Conferência na batida: `POST /ponto/batida` com `facial: {desafio, quadros}` (seção 6), `metodo = facial`,
+  "Identidade confirmada por facial", comprovante e aba (itens D7 e D8 do inventário).
+- Liberar o botão para quem já tem template (ponto único em `AcessoAoCadastroFacial`, marcado no PR 3).
+- Checagem prévia do alerta pré-batida antes da câmera (b).
+- Na obrigatória, a batida por "Registrar sem facial" exige e consome o evento "Facial não conferida" e zera as
+  falhas seguidas.

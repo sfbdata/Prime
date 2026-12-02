@@ -372,7 +372,7 @@ final class DetalheDaTrilhaDoPonto
     /** Os eventos cujo detalhe é só o nome da pessoa: o cadastro facial (M19.1). */
     private static function soOColaborador(?AcaoDaTrilhaDoPonto $evento): bool
     {
-        return \in_array($evento, [AcaoDaTrilhaDoPonto::FacialAutorizada, AcaoDaTrilhaDoPonto::FacialNaoAutorizada, AcaoDaTrilhaDoPonto::CadastroFacialExcluido], true);
+        return \in_array($evento, [AcaoDaTrilhaDoPonto::FacialAutorizada, AcaoDaTrilhaDoPonto::FacialNaoAutorizada, AcaoDaTrilhaDoPonto::CadastroFacialExcluido, AcaoDaTrilhaDoPonto::FacialNaoConferida], true);
     }
 
     /** @return array{colaborador_id: ?int, colaborador: ?string} */

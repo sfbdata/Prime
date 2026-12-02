@@ -311,6 +311,6 @@
 <script src="{{ asset('js/auth/entrada.js') }}" defer></script>
 {# Tema comemorativo (desenho 10 VS 24.10.26, bj-tema.js): cores, fita e ícones na tarja; no login não há selo. #}
 {% include 'layout/_globais/tema_comemorativo.html.twig' with {bjtSemSelo: true} only %}
-{% include 'cookies/_painel.html.twig' %}
+{% include 'cookies/_painel.html.twig' with {modo: 'senha'} %}
 </body>
 </html>

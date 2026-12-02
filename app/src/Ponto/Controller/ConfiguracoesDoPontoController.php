@@ -8,8 +8,12 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\DTO\FeriadoDoPontoInput;
+use App\Ponto\DTO\OpcoesDaFacialOutput;
 use App\Ponto\DTO\SedeDoPontoInput;
 use App\Ponto\Exception\ConfiguracaoDoPontoRecusadaException;
+use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
+use App\Ponto\Service\FacialNaTelaDoPonto;
+use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\GestaoDoPonto;
 use App\Ponto\Service\LimitesDoBancoDeHoras;
 use App\Ponto\Service\SedesEFeriadosDoPonto;
@@ -34,7 +38,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * L260). O painel é buscado pelo js/ponto-paineis.js na primeira vez que a aba abre (`data-carregar` no
  * `_abas.html.twig`).
  *
- * Quem vê: `GestaoDoPonto::veConfiguracoes` no escritório da sessão (P58); cada seção confere a permissão dela.
+ * Quem vê: `GestaoDoPonto::veConfiguracoes` no escritório da sessão (P58) ou quem tem a linha da facial (M19.1: a
+ * facial valendo, ou cadastro gravado mesmo com a facial desligada, para o "Excluir meu cadastro"); cada seção confere
+ * a permissão dela.
  * Sem ele, 403.
  *
  * Sedes e feriados (E6): cada rota de gravação confere o escritório da sessão, o módulo do ponto e a permissão da
@@ -56,6 +62,9 @@ final class ConfiguracoesDoPontoController extends AbstractController
         private readonly TranslatorInterface $tradutor,
         private readonly TrabalhoExternoDaBatida $trabalhoExterno,
         private readonly LimitesDoBancoDeHoras $limitesDoBanco,
+        private readonly FacialNaTelaDoPonto $facialNaTela,
+        private readonly FuncoesDoPonto $funcoes,
+        private readonly ConfiguracaoDoPontoRepository $configuracoes,
     ) {
     }
 
@@ -83,7 +92,7 @@ final class ConfiguracoesDoPontoController extends AbstractController
             // E17 (P73): o limite e o prazo do banco que valem no escritório; quem muda é a rota ponto_configuracao_banco_de_horas.
             'banco_limite_horas' => intdiv($this->limitesDoBanco->limiteEmMinutos($escritorio), 60),
             'banco_prazo_meses' => $this->limitesDoBanco->prazoEmMeses($escritorio),
-        ]);
+        ] + $this->daFacial($eu, $escritorio));
     }
 
     #[Route('/sedes', name: 'ponto_configuracoes_sede_criar', methods: ['POST'])]
@@ -142,6 +151,26 @@ final class ConfiguracoesDoPontoController extends AbstractController
         });
     }
 
+    /**
+     * M19.1: a linha da pessoa e o "Excluir meu cadastro" (todos com a facial valendo e, com ela desligada, quem tem
+     * cadastro) e as 3 opções do escritório (só quem gere o ponto; travadas quando o Master desliga a facial).
+     *
+     * @return array<string, mixed>
+     */
+    private function daFacial(mixed $eu, Tenant $escritorio): array
+    {
+        if (!$eu instanceof User) {
+            return ['facialDaPessoa' => null, 'opcoesDaFacial' => null, 'facialLiberada' => false];
+        }
+        $podeGerir = $this->funcoes->podeConfigurar($eu, $escritorio);
+
+        return [
+            'facialDaPessoa' => $this->facialNaTela->daPessoa($eu, $escritorio),
+            'opcoesDaFacial' => $podeGerir ? OpcoesDaFacialOutput::daConfiguracao($this->configuracoes->doTenant($escritorio)) : null,
+            'facialLiberada' => $this->funcoes->liberadaPeloMaster(FuncoesDoPonto::FACIAL),
+        ];
+    }
+
     /** O escritório da sessão, se quem pede vê as configurações do ponto dele. */
     private function escritorioDoGestor(): Tenant
     {
@@ -150,7 +179,8 @@ final class ConfiguracoesDoPontoController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $escritorio = $this->tenantContext->getCurrentTenant();
-        if ($escritorio === null || !$this->permissoes->canAccessModule($eu, $escritorio, 'ponto') || !$this->gestao->veConfiguracoes($eu, $escritorio)) {
+        if ($escritorio === null || !$this->permissoes->canAccessModule($eu, $escritorio, 'ponto')
+            || !($this->gestao->veConfiguracoes($eu, $escritorio) || $this->facialNaTela->daPessoa($eu, $escritorio)->linhaNasConfiguracoes)) {
             throw $this->createAccessDeniedException('Sem acesso às configurações do ponto.');
         }
 
