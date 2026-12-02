@@ -151,8 +151,8 @@ final class ConfiguracoesDoPontoController extends AbstractController
     }
 
     /**
-     * M19.1: a linha da pessoa e o "Excluir meu cadastro" (todos com a facial valendo) e as 3 opções do escritório (só
-     * quem gere o ponto; travadas quando o Master desliga a facial).
+     * M19.1: a linha da pessoa e o "Excluir meu cadastro" (todos com a facial valendo e, com ela desligada, quem tem
+     * cadastro) e as 3 opções do escritório (só quem gere o ponto; travadas quando o Master desliga a facial).
      *
      * @return array<string, mixed>
      */
@@ -179,7 +179,7 @@ final class ConfiguracoesDoPontoController extends AbstractController
         }
         $escritorio = $this->tenantContext->getCurrentTenant();
         if ($escritorio === null || !$this->permissoes->canAccessModule($eu, $escritorio, 'ponto')
-            || !($this->gestao->veConfiguracoes($eu, $escritorio) || $this->facialNaTela->daPessoa($eu, $escritorio)->funcaoVale)) {
+            || !($this->gestao->veConfiguracoes($eu, $escritorio) || $this->facialNaTela->daPessoa($eu, $escritorio)->linhaNasConfiguracoes)) {
             throw $this->createAccessDeniedException('Sem acesso às configurações do ponto.');
         }
 

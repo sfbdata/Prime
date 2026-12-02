@@ -104,8 +104,11 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
 
         $this->client->request('POST', '/ponto/facial/desafio', server: $this->ajax());
         self::assertResponseStatusCodeSame(422);
+        // O motivo vai à tela: com a facial desligada ela sai da tela e a batida volta a ser a de sempre.
+        self::assertSame('desligada', $this->json()['motivo']);
         $this->cadastrar($desafio['id']);
         self::assertResponseStatusCodeSame(422);
+        self::assertSame('desligada', $this->json()['motivo']);
         self::assertSame(0, $this->linhas());
     }
 
@@ -187,6 +190,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         $this->cadastrar($desafio['id']);
 
         self::assertResponseStatusCodeSame(422);
+        self::assertSame('ja_cadastrado', $this->json()['motivo']);
         self::assertSame([], $this->motor->chamadas);
     }
 
@@ -314,6 +318,74 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
 
         self::assertNull($this->linhaDe($this->ana, $outro));
         self::assertNotNull($this->linhaDe($this->ana, $this->escritorio)['template_cifrado']);
+    }
+
+    #[TestDox('Desafio sorteado num escritório e usado depois de trocar o escritório da sessão: 422 e nada grava em nenhum dos dois')]
+    public function testDesafioDeOutroEscritorioDaSessao(): void
+    {
+        $outro = $this->escritorio('Outro Escritório Captura');
+        $this->vincularColaborador($this->ana, $outro);
+        $this->autorizar();
+        $desafio = $this->sortear();
+
+        // Mesma sessão (o desafio continua nela), só o escritório muda; a pessoa também autoriza no outro.
+        $this->trocarEscritorioDaSessao($outro);
+        $this->autorizar();
+        // O desafio ainda está na sessão: a recusa vem do escritório, não de uma sessão nova.
+        self::assertSame($desafio['id'], ((array) $this->client->getSession()?->get('ponto_facial_desafio'))['id'] ?? null);
+        $this->cadastrar($desafio['id']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('desafio', $this->json()['motivo']);
+        self::assertSame([], $this->motor->chamadas);
+        self::assertNull($this->linhaDe($this->ana, $outro)['template_cifrado']);
+        self::assertNull($this->linhaDe($this->ana, $this->escritorio)['template_cifrado']);
+    }
+
+    #[TestDox('Falhas seguidas de outra pessoa do mesmo escritório não liberam o "Registrar sem facial" nem entram no 422 de quadros inválidos')]
+    public function testFalhasDeOutraPessoaNaoLiberam(): void
+    {
+        $bia = $this->pessoa('bia');
+        $this->vincularColaborador($bia, $this->escritorio);
+        $daBia = CadastroFacialDoPonto::autorizado($this->escritorio, $bia, 1, null, null, new \DateTimeImmutable());
+        foreach ([1, 2, 3] as $falha) {
+            $daBia->registrarTentativa(false);
+        }
+        $this->em()->persist($daBia);
+        $this->em()->flush();
+        $this->autorizar();
+
+        $this->client->request('POST', '/ponto/facial/nao-conferida', server: $this->ajax());
+        self::assertResponseStatusCodeSame(422);
+        self::assertNotContains('facial_nao_conferida', array_column($this->trilha(), 'acao'));
+
+        $this->cadastrar($this->sortear()['id'], \array_slice($this->quadros(), 0, 3));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([0, false], [$this->json()['falhasSeguidas'], $this->json()['semFacial']]);
+    }
+
+    #[TestDox('Quadros inválidos com 3 falhas seguidas da própria pessoa: o 422 traz as falhas reais e oferece o registro sem facial')]
+    public function testQuadrosInvalidosTrazemAsFalhasReais(): void
+    {
+        $this->autorizar();
+        $this->motor->devolver(ResultadoFacial::recusado(ResultadoFacial::MOTIVO_DESAFIO_NAO_CUMPRIDO));
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->cadastrar($this->sortear()['id']);
+        }
+
+        $this->cadastrar($this->sortear()['id'], array_fill(0, 6, base64_encode('nao é jpeg')));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('quadros_invalidos', $this->json()['motivo']);
+        self::assertSame([3, true], [$this->json()['falhasSeguidas'], $this->json()['semFacial']]);
+    }
+
+    private function trocarEscritorioDaSessao(Tenant $escritorio): void
+    {
+        $sessao = $this->client->getSession();
+        self::assertNotNull($sessao);
+        $sessao->set('current_tenant_id', $escritorio->getId());
+        $sessao->save();
     }
 
     private function autorizar(): void

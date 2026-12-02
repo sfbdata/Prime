@@ -14,13 +14,18 @@
  *    quando for o caso. Quadro nenhum fica guardado aqui depois do envio.
  * 3. O que vem depois: cadastro feito, a batida segue pelo toque de sempre (método sistema neste PR; o PR 4 passa a
  *    conferir o rosto). O sucesso dela diz "Cadastro facial feito." e "Registrado no sistema", nunca "Identidade
- *    confirmada por facial" (decisão (c) da spec, seção 11): o cadastro não confere o rosto. Sem câmera, motor fora do
- *    ar ou limite de tentativas: explica e oferece o registro pelo sistema.
+ *    confirmada por facial" (decisão (c) da spec, seção 11): o cadastro não confere o rosto. Toda recusa que não é falha
+ *    da captura (sem câmera, motor fora do ar, limite de tentativas, facial desligada, cadastro já feito, sem
+ *    autorização, sessão ou token vencidos, sem rede) explica e oferece "Registrar pelo sistema". Com a facial desligada
+ *    ou o cadastro já feito, a facial sai da tela e o botão principal volta a ser a batida de sempre (a obrigatória não
+ *    fica presa).
  *    Depois de 3 falhas seguidas (conta do servidor) aparece também "Registrar sem facial", que deixa o evento "Facial
  *    não conferida" na trilha e bate pelo sistema.
  *
  * Nas Configurações: "Uso da facial", "Guardar foto..." e "Guardar fotos por" (quem gere) e "Excluir meu cadastro" (a
- * própria pessoa, sem confirmação, como no desenho). O painel chega por innerHTML, então tudo é por delegação.
+ * própria pessoa). Excluir pede confirmação (D4, como a remoção de sede e feriado): o botão só abre a janela
+ * `#ponto-janela-excluir-facial` (moldura do js/ponto-abas.js) e quem apaga é o "Excluir" dela. O painel chega por
+ * innerHTML, então tudo é por delegação.
  *
  * Os textos vêm do catálogo (`BJ_T`: `ponto_cartao.js.facial.*` e `ponto_config.js.facial.*`), nunca fixos aqui; o que vem do
  * servidor entra só por `textContent`. Exposto em `window.PontoFacial`: `configurar`, `ativo`, `principalComFacial`,
@@ -370,7 +375,9 @@
         fluxo.stream = camera.stream;
         if (!desafio.ok || typeof desafio.dados.id !== 'string' || !['esquerda', 'direita'].includes(desafio.dados.lado)) {
             pararCamera();
-            erroDaCaptura({ titulo: textoDoErro(desafio), detalhe: '', batidaNormal: desafio.rede || desafio.status === 503 });
+            // Sem desafio não há captura: toda recusa daqui (desligada, sessão ou token vencidos, sem rede) é do sistema.
+            sairSeNaoVale(desafio);
+            erroDaCaptura({ titulo: textoDoErro(desafio), detalhe: '', batidaNormal: true });
 
             return;
         }
@@ -445,12 +452,29 @@
 
             return;
         }
+        // Falha da captura (o rosto ou a prova de vida recusados, o desafio vencido): "Tentar novamente", e as falhas
+        // seguidas decidem o "Registrar sem facial". Qualquer outra recusa (403, 429, 503, desligada, cadastro já feito,
+        // sem autorização, sem rede) oferece o registro pelo sistema.
+        const daCaptura = resposta.status === 422 && (resposta.dados.ok === false || resposta.dados.motivo === 'desafio');
+        sairSeNaoVale(resposta);
         erroDaCaptura({
             titulo: textoDoErro(resposta),
             detalhe: typeof resposta.dados.detalhe === 'string' ? resposta.dados.detalhe : '',
-            batidaNormal: resposta.rede || resposta.dados.batidaNormal === true,
+            batidaNormal: !daCaptura || resposta.dados.batidaNormal === true,
             semFacial: resposta.dados.semFacial === true,
         });
+    }
+
+    // A facial desligada no escritório ou o cadastro já feito (em outra aba, por exemplo): a facial sai da tela e o botão
+    // principal volta à batida de sempre, para a obrigatória não ficar presa numa facial que o servidor não aceita.
+    function sairSeNaoVale(resposta) {
+        const motivo = resposta.dados.motivo;
+        if (motivo !== 'desligada' && motivo !== 'ja_cadastrado') {
+            return;
+        }
+        fora = true;
+        atualizarBotoes();
+        cfg.atualizarRotulo();
     }
 
     // O cadastro entrou: a facial sai da tela e a batida segue pelo toque de sempre, que a tela cheia já está validando.
@@ -463,7 +487,8 @@
     }
 
     // O erro na tela vermelha do desenho. "Tentar novamente" refaz a captura; "Registrar sem facial" (depois das falhas
-    // seguidas) e "Registrar pelo sistema" (serviço fora do ar, limite, sem imagem) batem pelo sistema.
+    // seguidas) e "Registrar pelo sistema" (toda recusa que não é falha da captura, e a captura sem imagem) batem pelo
+    // sistema.
     function erroDaCaptura(erro) {
         emAndamento = false;
         const botoes = [];
@@ -553,16 +578,30 @@
         }
     }
 
-    async function excluirCadastro(botao) {
+    // D4: o "Excluir meu cadastro" só abre a janela de confirmação; não chama o servidor.
+    function pedirExclusao(botao) {
         mostrarErroDaConfiguracao('');
-        botao.disabled = true;
+        if (window.PontoAbas) {
+            window.PontoAbas.abrirJanela('ponto-janela-excluir-facial', botao);
+        }
+    }
+
+    // O "Excluir" da janela apaga. Sem a janela aberta (ou com o envio em curso), não faz nada.
+    async function confirmarExclusao(botao) {
+        const fundo = botao.closest('#ponto-janela-excluir-facial');
+        if (!fundo || fundo.hidden || fundo.dataset.ocupada === '1') {
+            return;
+        }
+        window.PontoAbas.mostrarErro(fundo, '');
+        ocuparJanela(fundo, true);
         const resposta = await postar(botao.getAttribute('data-url'), null);
-        botao.disabled = false;
+        ocuparJanela(fundo, false);
         if (!resposta.ok) {
-            mostrarErroDaConfiguracao(resposta.rede ? BJ_T.t('ponto_config.js.facial.erro') : textoDoErro(resposta));
+            window.PontoAbas.mostrarErro(fundo, resposta.rede ? BJ_T.t('ponto_config.js.facial.erro') : textoDoErro(resposta));
 
             return;
         }
+        window.PontoAbas.fecharJanela();
         document.querySelectorAll('[data-facial-situacao]').forEach(function (linha) {
             linha.textContent = BJ_T.t('ponto_config.js.facial.sem_cadastro');
         });
@@ -603,7 +642,9 @@
         } else if (alvo.closest('[data-tc-face-sistema]')) {
             registrarPeloSistema();
         } else if (alvo.closest('[data-facial-excluir]')) {
-            excluirCadastro(alvo.closest('[data-facial-excluir]'));
+            pedirExclusao(alvo.closest('[data-facial-excluir]'));
+        } else if (alvo.closest('[data-facial-excluir-confirmar]')) {
+            confirmarExclusao(alvo.closest('[data-facial-excluir-confirmar]'));
         }
     });
 

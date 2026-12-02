@@ -20,8 +20,11 @@ use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
 use App\Ponto\Repository\ConfiguracaoDoPontoRepository;
+use App\Ponto\Repository\TrilhaDoPontoRepository;
 use App\Ponto\Service\AcessoAoCadastroFacial;
+use App\Ponto\Service\ChavesDoHmacDoPonto;
 use App\Ponto\Service\FuncoesDoPonto;
+use App\Ponto\Service\TrilhaDoPonto;
 use App\Ponto\UseCase\CadastrarFacialPelaCameraUseCase;
 use App\Ponto\UseCase\GravarTemplateFacialUseCase;
 use App\Ponto\UseCase\RegistrarFacialNaoConferidaUseCase;
@@ -36,6 +39,7 @@ use Psr\Log\NullLogger;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
 /**
  * A captura da câmera do cadastro facial e o "Registrar sem facial" (M19.1): contadores de tentativa, o limiar de 3 falhas
@@ -208,6 +212,10 @@ final class CapturaFacialUseCasesTest extends TestCase
     public function testRegistrarSemFacialRecusas(): void
     {
         $recusado = CadastroFacialDoPonto::recusado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+        // Com 3 falhas seguidas, a única barreira que sobra é a da autorização (o ramo `!estaAutorizado()`).
+        foreach ([1, 2, 3] as $falha) {
+            $recusado->registrarTentativa(false);
+        }
         $repositorio = $this->createStub(CadastroFacialDoPontoRepository::class);
         $repositorio->method('daPessoaTravado')->willReturnOnConsecutiveCalls(null, $recusado);
 
@@ -217,6 +225,66 @@ final class CapturaFacialUseCasesTest extends TestCase
         $this->recusa(CadastroFacialRecusadoException::SEM_MODULO, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(modulo: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio));
         $this->recusa(CadastroFacialRecusadoException::DESLIGADA, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(global: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio));
         self::assertSame([], $this->eventosDaTrilha);
+        self::assertSame(3, $recusado->getFalhasSeguidas(), 'a recusa não zera as falhas de quem não autorizou');
+    }
+
+    #[TestDox('Template gravado por outra aba enquanto o motor conferia: a conferência travada recusa (ja_cadastrado) e nada muda')]
+    public function testTemplateGravadoNoMeioTempo(): void
+    {
+        $motor = MotorFacialDeTeste::aprovando();
+        $semTemplate = CadastroFacialDoPonto::autorizado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+        $travado = CadastroFacialDoPonto::autorizado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+        $travado->gravarTemplate('da-outra-aba', 1, CadastroFacialDoPonto::MODELO_SFACE);
+        $repositorio = $this->createMock(CadastroFacialDoPontoRepository::class);
+        $repositorio->method('daPessoa')->willReturn($semTemplate);
+        $repositorio->method('daPessoaTravado')->willReturn($travado);
+        $repositorio->expects(self::never())->method('salvar');
+
+        $this->recusa(CadastroFacialRecusadoException::JA_CADASTRADO, fn () => $this->caso($motor, null, $repositorio)->executar($this->captura('esquerda')));
+
+        self::assertCount(1, $motor->chamadas);
+        self::assertSame('da-outra-aba', $travado->templateCifrado());
+        self::assertSame([0, 0, 0], [$travado->getTentativas(), $travado->getFalhas(), $travado->getFalhasSeguidas()]);
+    }
+
+    #[TestDox('Acerto: o template e a tentativa de sucesso são gravados dentro de uma transação só (o mesmo commit)')]
+    public function testAcertoNumaTransacaoSo(): void
+    {
+        $profundidade = 0;
+        $transacoes = 0;
+        $gravacoes = [];
+        $repositorioDaTrilha = $this->createStub(TrilhaDoPontoRepository::class);
+        $repositorioDaTrilha->method('emTransacao')->willReturnCallback(static function (\Closure $trabalho) use (&$profundidade, &$transacoes): mixed {
+            // Como o repositório de verdade: dentro de uma transação aberta, o trabalho roda nela.
+            if ($profundidade === 0) {
+                ++$transacoes;
+            }
+            ++$profundidade;
+            try {
+                return $trabalho();
+            } finally {
+                --$profundidade;
+            }
+        });
+        $trilha = new TrilhaDoPonto($repositorioDaTrilha, new ChavesDoHmacDoPonto(null), new MockClock('2026-03-10 08:00:00'), new TokenStorage());
+        $repositorio = $this->createMock(CadastroFacialDoPontoRepository::class);
+        $repositorio->method('daPessoa')->willReturn($this->cadastro);
+        $repositorio->method('daPessoaTravado')->willReturn($this->cadastro);
+        $repositorio->method('salvar')->willReturnCallback(function () use (&$profundidade, &$gravacoes): void {
+            $gravacoes[] = [$profundidade, $this->cadastro->temTemplate(), $this->cadastro->getTentativas()];
+        });
+        $acesso = $this->acesso();
+        $cofre = new CofreDoTemplateFacial(self::CHAVE);
+        $caso = new CadastrarFacialPelaCameraUseCase($acesso, $repositorio, $cofre, MotorFacialDeTeste::aprovando(), new GravarTemplateFacialUseCase($acesso, $repositorio, $cofre, $trilha), $trilha);
+
+        self::assertTrue($caso->executar($this->captura('direita'))->ok);
+
+        self::assertSame(1, $transacoes, 'uma transação só para o template e a tentativa');
+        self::assertNotSame([], $gravacoes);
+        foreach ($gravacoes as [$dentro]) {
+            self::assertGreaterThanOrEqual(1, $dentro, 'toda gravação dentro da transação aberta');
+        }
+        self::assertSame([true, 1], \array_slice((array) end($gravacoes), 1), 'a última gravação leva o template e a tentativa');
     }
 
     private function captura(string $lado): CapturaFacialInput

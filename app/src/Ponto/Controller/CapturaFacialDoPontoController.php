@@ -11,6 +11,7 @@ use App\Ponto\DTO\CapturaFacialOutput;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Repository\CadastroFacialDoPontoRepository;
 use App\Ponto\Service\AcessoAoCadastroFacial;
 use App\Ponto\UseCase\CadastrarFacialPelaCameraUseCase;
 use App\Ponto\UseCase\RegistrarFacialNaoConferidaUseCase;
@@ -48,6 +49,7 @@ final class CapturaFacialDoPontoController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly PermissionChecker $permissoes,
         private readonly AcessoAoCadastroFacial $acesso,
+        private readonly CadastroFacialDoPontoRepository $cadastros,
         private readonly DesafioDaFacial $desafios,
         private readonly RateLimiterFactoryInterface $pontoFacialTentativasLimiter,
         private readonly TranslatorInterface $tradutor,
@@ -72,7 +74,10 @@ final class CapturaFacialDoPontoController extends AbstractController
             $quadros = $this->quadros($corpo['quadros'] ?? null);
             $idDoDesafio = \is_string($corpo['desafio'] ?? null) ? $corpo['desafio'] : '';
             if ($quadros === null) {
-                return $this->recusaDeCaptura(CapturaFacialOutput::grupoDoMotivo('quadros_invalidos'), 'quadros_invalidos', 0);
+                // As falhas seguidas que valem são as da pessoa neste escritório (a tela decide o "Registrar sem facial" por elas).
+                $falhasSeguidas = $this->cadastros->daPessoa($escritorio, $eu)?->getFalhasSeguidas() ?? 0;
+
+                return $this->recusaDeCaptura(CapturaFacialOutput::grupoDoMotivo('quadros_invalidos'), 'quadros_invalidos', $falhasSeguidas);
             }
 
             $limite = $this->pontoFacialTentativasLimiter->create(\sprintf('ponto_facial_%d_%d', $escritorio->getId(), $eu->getId()))->consume();
@@ -120,7 +125,8 @@ final class CapturaFacialDoPontoController extends AbstractController
                 default => Response::HTTP_UNPROCESSABLE_ENTITY,
             };
 
-            return $this->json(['erro' => $this->tradutor->trans($e->chave(), $e->parametros()), 'batidaNormal' => $e->motivo === CadastroFacialRecusadoException::INDISPONIVEL], $status);
+            // O motivo vai junto: com `desligada` ou `ja_cadastrado` a tela tira a facial e volta à batida de sempre.
+            return $this->json(['erro' => $this->tradutor->trans($e->chave(), $e->parametros()), 'motivo' => $e->motivo, 'batidaNormal' => $e->motivo === CadastroFacialRecusadoException::INDISPONIVEL], $status);
         }
     }
 

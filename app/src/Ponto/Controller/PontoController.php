@@ -80,6 +80,7 @@ use App\Ponto\Service\FeriadosDaPessoa;
 use App\Ponto\Service\FolhaPontoBuilder;
 use App\Ponto\Service\DadosDaFolhaExportada;
 use App\Ponto\DTO\AceiteDaFolhaOutput;
+use App\Ponto\DTO\FacialNaTelaOutput;
 use App\Ponto\DTO\PdfDaFolhaOutput;
 use App\Ponto\UseCase\GerarPdfDaFolhaUseCase;
 use App\Ponto\Service\VerificadorAlertaPonto;
@@ -298,6 +299,7 @@ final class PontoController extends AbstractController
         $sedesDaTela = $geoLigado ? $sedesDaCerca->doEscritorio($tenant) : [];
 
         $justificativasDaCompetencia = $justificativaRepository->findByUserAndCompetencia($user, $tenant, $anoSelecionado, $mesSelecionado);
+        $facial = $facialNaTela->daPessoa($user, $tenant);
 
         // Atalho "+" da folha: célula que já tem esquecimento pendente ou abonado não oferece o
         // botão de novo (condição 8). Reaproveita a lista acima; nenhuma query nova. Mesma regra do
@@ -353,9 +355,9 @@ final class PontoController extends AbstractController
             'comprovantes'             => $abaDosComprovantes->linhas($user, $tenant),
             // Aba "Banco de Horas" (E17): nulo esconde a aba.
             'bancoDeHoras'             => $bancoDeHoras,
-            'facial'                   => $facialNaTela->daPessoa($user, $tenant),   // M19.1: o botão, a janela de aceite e a linha da pessoa
+            'facial'                   => $facial,   // M19.1: o botão, a janela de aceite e a linha da pessoa
         ] + $this->doAceiteDaFolha($estadoDoAceite, $user, $tenant, $competenciaSelecionada, $competenciaAtual, $agora)
-          + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe, $funcoes));
+          + $this->daTelaCheiaEDosAvisos($funcoes, $tenant, $request) + $this->abasDeGestao($user, $tenant, $gestao, $aAnalisarDaEquipe, $facial));
     }
 
     /**
@@ -400,14 +402,15 @@ final class PontoController extends AbstractController
      *
      * @return array{veEquipe: bool, veConfiguracoes: bool, veAuditoria: bool, equipeAAnalisar: int}
      */
-    private function abasDeGestao(User $user, Tenant $tenant, GestaoDoPonto $gestao, JustificativasAAnalisarDaEquipe $aAnalisarDaEquipe, FuncoesDoPonto $funcoes): array
+    private function abasDeGestao(User $user, Tenant $tenant, GestaoDoPonto $gestao, JustificativasAAnalisarDaEquipe $aAnalisarDaEquipe, FacialNaTelaOutput $facial): array
     {
         $veEquipe = $gestao->veEquipe($user, $tenant);
 
         return [
             'veEquipe'        => $veEquipe,
-            // M19.1: com a facial valendo, todos veem a aba (a linha da pessoa e o "Excluir meu cadastro" são de todos).
-            'veConfiguracoes' => $funcoes->vale(FuncoesDoPonto::FACIAL, $tenant) || $gestao->veConfiguracoes($user, $tenant),
+            // M19.1: com a facial valendo, todos veem a aba (a linha da pessoa e o "Excluir meu cadastro" são de todos); com
+            // ela desligada, quem tem cadastro facial também (LGPD: o "Excluir meu cadastro" continua ao alcance).
+            'veConfiguracoes' => $facial->linhaNasConfiguracoes || $gestao->veConfiguracoes($user, $tenant),
             'veAuditoria'     => $gestao->veAuditoria($user, $tenant),
             'equipeAAnalisar' => $veEquipe ? $aAnalisarDaEquipe->contarAAnalisar($user, $tenant) : 0,
         ];

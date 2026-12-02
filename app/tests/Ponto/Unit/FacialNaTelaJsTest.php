@@ -118,6 +118,61 @@ final class FacialNaTelaJsTest extends TestCase
         self::assertStringContainsString('o servidor aceita de 6 a 12', $js);
     }
 
+    #[TestDox('D4: "Excluir meu cadastro" só abre a janela de confirmação; só o "Excluir" da janela, com ela aberta, chama o servidor')]
+    public function testExcluirPedeConfirmacao(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $pedir = self::trecho($js, 'function pedirExclusao(botao) {', 'async function confirmarExclusao(botao) {');
+        $confirmar = self::trecho($js, 'async function confirmarExclusao(botao) {', '// ── Os eventos da página');
+
+        self::assertStringContainsString("pedirExclusao(alvo.closest('[data-facial-excluir]'));", $js);
+        self::assertStringContainsString("confirmarExclusao(alvo.closest('[data-facial-excluir-confirmar]'));", $js);
+        self::assertStringContainsString("window.PontoAbas.abrirJanela('ponto-janela-excluir-facial', botao);", $pedir);
+        self::assertStringNotContainsString('postar(', $pedir, 'o clique sozinho não apaga');
+        self::assertStringNotContainsString('excluirCadastro', $js);
+        $guarda = strpos($confirmar, "if (!fundo || fundo.hidden || fundo.dataset.ocupada === '1') {\n            return;\n        }");
+        self::assertIsInt($guarda, 'sem a janela aberta (ou com o envio em curso), não faz nada');
+        self::assertLessThan(strpos($confirmar, "postar(botao.getAttribute('data-url'), null)"), $guarda);
+        self::assertSame(1, substr_count($js, "botao.getAttribute('data-url')"), 'a URL de excluir só é lida no botão da janela');
+
+        $parcial = self::arquivo('templates/ponto/_config_facial.html.twig');
+        self::assertMatchesRegularExpression('/<button [^>]*data-facial-excluir aria-haspopup="dialog">/', $parcial);
+        self::assertDoesNotMatchRegularExpression('/data-facial-excluir [^>]*data-url/', $parcial, 'o botão da linha não leva a URL');
+        self::assertStringContainsString('id="ponto-janela-excluir-facial" hidden', $parcial);
+        self::assertMatchesRegularExpression('/data-facial-excluir-confirmar data-url="\{\{ path\(\'ponto_facial_excluir\'\) \}\}"/', $parcial);
+    }
+
+    #[TestDox('Recusa que não é falha da captura oferece "Registrar pelo sistema"; desligada ou cadastro já feito tiram a facial da tela')]
+    public function testRecusaForaDaCapturaOfereceOSistema(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $abrir = self::trecho($js, 'async function abrirCamera() {', 'function conduzir(minha, video, desafio) {');
+        $enviar = self::trecho($js, 'async function enviar(desafio, quadros) {', 'function sairSeNaoVale(resposta) {');
+        $sair = self::trecho($js, 'function sairSeNaoVale(resposta) {', 'function cadastroFeito() {');
+
+        self::assertStringContainsString("erroDaCaptura({ titulo: textoDoErro(desafio), detalhe: '', batidaNormal: true });", $abrir);
+        self::assertStringContainsString('sairSeNaoVale(desafio);', $abrir);
+        self::assertStringContainsString("const daCaptura = resposta.status === 422 && (resposta.dados.ok === false || resposta.dados.motivo === 'desafio');", $enviar);
+        self::assertStringContainsString('batidaNormal: !daCaptura || resposta.dados.batidaNormal === true,', $enviar);
+        self::assertStringContainsString('sairSeNaoVale(resposta);', $enviar);
+        self::assertStringContainsString("if (motivo !== 'desligada' && motivo !== 'ja_cadastrado') {", $sair);
+        self::assertStringContainsString('fora = true;', $sair);
+        self::assertStringContainsString('cfg.atualizarRotulo();', $sair);
+        // Com a facial fora da tela, o toque no botão principal volta a ser a batida de sempre.
+        self::assertStringContainsString('if (!evento.isTrusted || !principalComFacial()) {', $js);
+        self::assertStringContainsString('return ativo() && dados.obrigatoria;', $js);
+    }
+
+    private static function trecho(string $texto, string $inicio, string $fim): string
+    {
+        $de = strpos($texto, $inicio);
+        self::assertIsInt($de, $inicio);
+        $ate = strpos($texto, $fim, $de + \strlen($inicio));
+        self::assertIsInt($ate, $fim);
+
+        return substr($texto, $de, $ate - $de);
+    }
+
     private static function arquivo(string $caminho): string
     {
         $conteudo = file_get_contents(self::RAIZ . '/' . $caminho);

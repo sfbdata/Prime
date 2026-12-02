@@ -18,17 +18,29 @@ final class FacialNaTelaOutput
         public readonly bool $botao,
         /** O botão principal vira "Bater Ponto com facial: Tipo": a opção "Obrigatória" do escritório, com o botão valendo. */
         public readonly bool $obrigatoria,
-        /** A função vale no escritório (Master E escritório): a linha da pessoa e "Excluir meu cadastro" nas Configurações. */
+        /** A função vale no escritório (Master E escritório). */
         public readonly bool $funcaoVale,
         public readonly string $situacao,
         public readonly ?\DateTimeImmutable $desde,
         public readonly int $falhasSeguidas,
+        /**
+         * A linha da pessoa e o "Excluir meu cadastro" aparecem nas Configurações (e a aba se abre para ela): com a função
+         * valendo, ou com uma linha dela em `ponto_cadastro_facial` mesmo com a facial desligada (LGPD: quem tem cadastro
+         * sempre consegue apagá-lo).
+         */
+        public readonly bool $linhaNasConfiguracoes = false,
     ) {
     }
 
     public static function semFacial(): self
     {
         return new self(false, false, false, SituacaoDoCadastroFacial::SEM_CADASTRO, null, 0);
+    }
+
+    /** A facial desligada (Master ou escritório), mas a pessoa tem linha no cadastro: só a linha e o "Excluir". */
+    public static function soOCadastro(string $situacao, ?\DateTimeImmutable $desde, int $falhasSeguidas): self
+    {
+        return new self(false, false, false, $situacao, $desde, $falhasSeguidas, true);
     }
 
     public function recusou(): bool

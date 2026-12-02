@@ -23,8 +23,10 @@ use App\Service\PermissionChecker;
  * ({@see AcessoAoCadastroFacial::oferecerNaBatida()}: quem recusou não vê, e no PR 3 quem já tem template também não).
  * A opção "Obrigatória" do escritório só muda o botão principal, e só para quem o botão aparece.
  *
- * A linha de situação e o "Excluir meu cadastro" das Configurações dependem só de a função valer (Master e escritório),
- * não do motor nem do cofre: a pessoa gerencia o cadastro dela mesmo com o serviço fora do ar.
+ * A linha de situação e o "Excluir meu cadastro" das Configurações aparecem com a função valendo (Master e escritório),
+ * sem olhar o motor nem o cofre: a pessoa gerencia o cadastro dela mesmo com o serviço fora do ar. Com a função
+ * desligada, aparecem só para quem tem linha em `ponto_cadastro_facial` (LGPD: o cadastro que existe sempre pode ser
+ * apagado); sem linha, nada da facial aparece.
  */
 final class FacialNaTelaDoPonto
 {
@@ -40,15 +42,19 @@ final class FacialNaTelaDoPonto
 
     public function daPessoa(User $pessoa, Tenant $escritorio): FacialNaTelaOutput
     {
-        if (!$this->permissoes->canAccessModule($pessoa, $escritorio, 'ponto') || !$this->funcoes->vale(FuncoesDoPonto::FACIAL, $escritorio)) {
+        if (!$this->permissoes->canAccessModule($pessoa, $escritorio, 'ponto')) {
             return FacialNaTelaOutput::semFacial();
         }
 
         $cadastro = $this->cadastros->daPessoa($escritorio, $pessoa);
         $situacao = SituacaoFacialOutput::doCadastro($cadastro);
+        if (!$this->funcoes->vale(FuncoesDoPonto::FACIAL, $escritorio)) {
+            // LGPD: com a facial desligada, quem tem linha no cadastro continua vendo a situação e o "Excluir".
+            return $cadastro === null ? FacialNaTelaOutput::semFacial() : FacialNaTelaOutput::soOCadastro($situacao->situacao, $situacao->desde, $cadastro->getFalhasSeguidas());
+        }
         $botao = $this->motor->configurado() && $this->cofre->configurado() && AcessoAoCadastroFacial::oferecerNaBatida($cadastro);
         $obrigatoria = $botao && ($this->configuracoes->doTenant($escritorio)?->facialObrigatoria() ?? false);
 
-        return new FacialNaTelaOutput($botao, $obrigatoria, true, $situacao->situacao, $situacao->desde, $cadastro?->getFalhasSeguidas() ?? 0);
+        return new FacialNaTelaOutput($botao, $obrigatoria, true, $situacao->situacao, $situacao->desde, $cadastro?->getFalhasSeguidas() ?? 0, true);
     }
 }

@@ -166,7 +166,7 @@ final class FacialNaTelaDoPontoTest extends JusPrimeWebTestCase
         }
     }
 
-    #[TestDox('Com o Master desligado, o gestor vê as 3 opções travadas e nenhuma linha da pessoa')]
+    #[TestDox('Com o Master desligado, o gestor vê as 3 opções travadas; sem cadastro, nenhuma linha da pessoa; com cadastro, a linha e o "Excluir meu cadastro" (LGPD)')]
     public function testOpcoesTravadasComMasterDesligado(): void
     {
         $gestor = $this->pessoa('gestor');
@@ -177,6 +177,79 @@ final class FacialNaTelaDoPontoTest extends JusPrimeWebTestCase
 
         self::assertCount(3, $tela->filter('[data-facial-opcao][disabled]'));
         self::assertCount(0, $tela->filter('[data-facial-excluir]'));
+
+        $this->cadastroComTemplate($gestor);
+        $tela = $this->painel();
+
+        self::assertCount(3, $tela->filter('[data-facial-opcao][disabled]'));
+        self::assertCount(1, $tela->filter('.pe-config-grade > .pe-config-facial-pessoa > [data-facial-excluir]'));
+        self::assertStringStartsWith('Cadastro facial ativo desde', trim($tela->filter('.pe-config-facial-pessoa > [data-facial-situacao]')->text()));
+    }
+
+    #[TestDox('D4: "Excluir meu cadastro" só abre a janela de confirmação (moldura .pe-janela, fechada); a URL de excluir mora no "Excluir" da janela')]
+    public function testExcluirPedeConfirmacao(): void
+    {
+        $this->entrar($this->ana);
+        $tela = $this->painel();
+        $janela = '.pe-config-grade > div.pe-janela-fundo#ponto-janela-excluir-facial[hidden] > div.pe-janela[role="dialog"][aria-modal="true"][aria-label="Excluir cadastro facial"]';
+
+        self::assertCount(1, $tela->filter('.pe-config-facial-pessoa > button[data-facial-excluir][aria-haspopup="dialog"]'));
+        self::assertCount(0, $tela->filter('[data-facial-excluir][data-url]'), 'o botão da linha não apaga: não leva a URL');
+        self::assertCount(1, $tela->filter($janela));
+        self::assertSame('Excluir cadastro facial', $tela->filter($janela . ' > div.pe-janela-topo > b.pe-janela-titulo')->text());
+        self::assertCount(1, $tela->filter($janela . ' > div.pe-janela-topo > button.pe-janela-fechar[data-janela-fechar]'));
+        $texto = $tela->filter($janela . ' > div.pe-janela-corpo > div.pe-janela-texto')->text();
+        self::assertSame('Os números que descrevem o seu rosto são apagados. Para voltar a usar a facial, será preciso cadastrar de novo.', $texto);
+        self::assertDoesNotMatchRegularExpression('/[\x{2013}\x{2014}]/u', $tela->filter($janela)->text(), 'sem travessão');
+        self::assertCount(1, $tela->filter($janela . ' > div.pe-janela-erro[data-janela-erro][hidden]'));
+        self::assertSame('Cancelar', $tela->filter($janela . ' > div.pe-janela-rodape > button.pe-janela-cancelar[data-janela-fechar]')->text());
+        $confirmar = $tela->filter($janela . ' > div.pe-janela-rodape > button.pe-janela-acao[data-facial-excluir-confirmar]');
+        self::assertSame('Excluir', $confirmar->text());
+        self::assertSame('/ponto/facial/excluir', $confirmar->attr('data-url'));
+    }
+
+    #[TestDox('LGPD: com a facial desligada (Master ou escritório), quem tem cadastro vê a aba Configurações e o "Excluir"; excluído, tudo some')]
+    public function testCadastroComFacialDesligadaContinuaExcluivel(): void
+    {
+        $this->cadastroComTemplate($this->ana);
+
+        foreach (['master', 'escritorio'] as $desligadaNo) {
+            if ($desligadaNo === 'master') {
+                $this->facialNoMaster(false);
+            } else {
+                $this->facialNoMaster(true);
+                // As requisições anteriores limparam o EntityManager: o escritório e a pessoa voltam do banco.
+                $configuracao = new ConfiguracaoDoPonto($this->em()->find(Tenant::class, $this->escritorio->getId()));
+                $configuracao->definir(FuncoesDoPonto::FACIAL, false, $this->em()->find(User::class, $this->ana->getId()), new \DateTimeImmutable());
+                $this->em()->persist($configuracao);
+                $this->em()->flush();
+            }
+
+            $tela = $this->tela();
+            self::assertCount(1, $tela->filter('#ponto-aba-configuracoes'), $desligadaNo);
+            self::assertCount(0, $tela->filter('#btn-bater-facial'), $desligadaNo);
+            self::assertCount(0, $tela->filter('#ponto-facial-dados'), $desligadaNo);
+            $painel = $this->painel();
+            self::assertCount(1, $painel->filter('.pe-config-grade > .pe-config-facial-pessoa > [data-facial-excluir]'), $desligadaNo);
+            self::assertCount(1, $painel->filter('#ponto-janela-excluir-facial [data-facial-excluir-confirmar]'), $desligadaNo);
+            self::assertCount(0, $painel->filter('[data-facial-opcao]'), $desligadaNo);
+        }
+
+        $this->client->request('POST', '/ponto/facial/excluir', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CSRF_TOKEN' => 'TOKEN_ajax']);
+        self::assertResponseIsSuccessful();
+
+        // Sem cadastro e com a facial desligada: nada da facial, nem a aba.
+        self::assertCount(0, $this->tela()->filter('#ponto-aba-configuracoes'));
+        $this->client->request('GET', '/ponto/configuracoes');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function cadastroComTemplate(User $pessoa): void
+    {
+        $cadastro = CadastroFacialDoPonto::autorizado($this->escritorio, $pessoa, 1, null, null, new \DateTimeImmutable());
+        $cadastro->gravarTemplate('x', 1, CadastroFacialDoPonto::MODELO_SFACE);
+        $this->em()->persist($cadastro);
+        $this->em()->flush();
     }
 
     private function entrar(User $quem): void

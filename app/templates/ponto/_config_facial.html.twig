@@ -7,7 +7,10 @@
     para quem não gere o ponto: as 3 opções não aparecem) e facialLiberada (o Master não desligou: com ele desligado, as
     3 opções ficam travadas). Quem grava é o js/ponto-facial.js: cada campo muda e vai por POST JSON em `data-url` do
     `[data-config-facial]`; `data-gravado` guarda o valor do servidor para o campo voltar a ele na recusa. A linha da
-    pessoa e o "Excluir meu cadastro" valem para todos com a facial disponível (sem confirmação, toast no fim).
+    pessoa e o "Excluir meu cadastro" valem para todos com a facial disponível e, com ela desligada, para quem tem
+    cadastro (LGPD; `linhaNasConfiguracoes`). "Excluir meu cadastro" só abre a janela de confirmação (D4, a mesma moldura
+    `.pe-janela*` da remoção de sede e feriado; abrir, Esc, foco e fechar do js/ponto-abas.js); quem apaga é o "Excluir"
+    da janela (POST em `data-url`), e o aviso flutuante diz "Cadastro facial excluído." no fim.
 #}
 {% set pessoa = facialDaPessoa|default(null) %}
 {% if opcoesDaFacial|default(null) %}
@@ -25,15 +28,31 @@
             </select></label>
     </div>
 {% endif %}
-{% if pessoa and pessoa.funcaoVale %}
+{% if pessoa and pessoa.linhaNasConfiguracoes %}
     <div class="pe-config-facial-pessoa">
         <span data-facial-situacao>
             {%- if pessoa.temCadastro -%}{{ 'ponto_config.facial.situacao_ativo'|trans({'{data}': pessoa.desde ? pessoa.desde|date('d/m/Y') : ''}) }}
             {%- elseif pessoa.recusou -%}{{ 'ponto_config.facial.situacao_recusou'|trans }}
             {%- else -%}{{ 'ponto_config.facial.situacao_sem'|trans }}{%- endif -%}
         </span>
-        <button type="button" class="pe-config-facial-excluir" data-facial-excluir data-url="{{ path('ponto_facial_excluir') }}"><i class="bi bi-trash3" aria-hidden="true"></i>{{ 'ponto_config.facial.excluir'|trans }}</button>
+        <button type="button" class="pe-config-facial-excluir" data-facial-excluir aria-haspopup="dialog"><i class="bi bi-trash3" aria-hidden="true"></i>{{ 'ponto_config.facial.excluir'|trans }}</button>
     </div>
     <span class="pe-config-facial-erro" role="alert" data-config-facial-erro hidden></span>
+    <div class="pe-janela-fundo" id="ponto-janela-excluir-facial" hidden>
+        <div class="pe-janela" role="dialog" aria-modal="true" aria-label="{{ 'ponto_config.facial.excluir_titulo'|trans }}">
+            <div class="pe-janela-topo">
+                <i class="bi bi-trash3" aria-hidden="true"></i><b class="pe-janela-titulo">{{ 'ponto_config.facial.excluir_titulo'|trans }}</b>
+                <button type="button" class="pe-janela-fechar" aria-label="{{ 'ponto_config.feriados.fechar'|trans }}" data-janela-fechar><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            </div>
+            <div class="pe-janela-corpo">
+                <div class="pe-janela-texto">{{ 'ponto_config.facial.excluir_texto'|trans }}</div>
+            </div>
+            <div class="pe-janela-erro" role="alert" data-janela-erro hidden></div>
+            <div class="pe-janela-rodape">
+                <button type="button" class="pe-janela-cancelar" data-janela-fechar>{{ 'ponto_config.feriados.cancelar'|trans }}</button>
+                <button type="button" class="pe-janela-acao" data-facial-excluir-confirmar data-url="{{ path('ponto_facial_excluir') }}">{{ 'ponto_config.facial.excluir_confirmar'|trans }}</button>
+            </div>
+        </div>
+    </div>
 {% endif %}
 {{ catalogo_js('ponto_config.js') }}

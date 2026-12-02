@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Ponto\Exception;
 
 /**
- * O cadastro facial da própria pessoa não pode mudar (M19.1): sem o módulo do ponto no escritório (403), com a facial
- * desligada (pelo Master ou pelo escritório), sem a autorização antes do template, com o cofre sem chave, com o template já gravado ou sem as falhas que o "Registrar sem
- * facial" pede (422). A
- * mensagem é escrita para quem está na tela; nada muda.
+ * O cadastro facial da própria pessoa não pode mudar (M19.1): sem o módulo do ponto no escritório (403); com a facial
+ * desligada (pelo Master ou pelo escritório), sem a autorização antes do template, com o template já gravado ou sem as
+ * falhas que o "Registrar sem facial" pede (422); com o cofre sem chave, o motor sem configuração ou fora do ar (503).
+ * A mensagem é escrita para quem está na tela; nada muda.
  */
 final class CadastroFacialRecusadoException extends RecusaDoPonto
 {
@@ -21,7 +21,7 @@ final class CadastroFacialRecusadoException extends RecusaDoPonto
     /** O template só entra depois da autorização: 422. */
     public const SEM_AUTORIZACAO = 'sem_autorizacao';
 
-    /** O cofre do template sem a `PONTO_FACIAL_CHAVE`: 422. */
+    /** O cofre do template sem a `PONTO_FACIAL_CHAVE`, o motor sem configuração ou fora do ar: 503. */
     public const INDISPONIVEL = 'indisponivel';
 
     /** A captura pela câmera só cria o template de quem ainda não tem um: 422. */
