@@ -141,6 +141,35 @@ final class TabelaDaFolhaTest extends TestCase
         self::assertStringEndsWith('...', $desenhada['texto']);
     }
 
+    #[TestDox('M19.1: a coluna "Reconhecimento facial" por último, com "Não (Saída)" na linha e a legenda do vazio logo abaixo da tabela')]
+    public function testColunaDoReconhecimentoFacial(): void
+    {
+        $linha = $this->linha(['entrada' => '08:00:00', 'saida' => '17:00:00', 'registroIncompleto' => true, 'facial' => 'nao', 'facialPorBatida' => ['entrada' => true, 'saida' => false]], []);
+        $observacao = $this->observacaoDesenhada($linha);
+        $textos = $this->pagina->textos();
+        $porTexto = static function (string $procurado) use ($textos): array {
+            $achados = array_values(array_filter($textos, static fn (array $t): bool => $t['texto'] === $procurado));
+            self::assertCount(1, $achados, $procurado);
+
+            return $achados[0];
+        };
+
+        $naoNaSaida = $porTexto('Não (Saída)');
+        $inicioDaColuna = ImagemDaFolha::DIREITA - 90;
+        self::assertGreaterThan($inicioDaColuna, $naoNaSaida['x'], 'na última coluna, depois da observação');
+        self::assertGreaterThan($observacao['x'], $naoNaSaida['x']);
+        self::assertLessThanOrEqual(ImagemDaFolha::DIREITA, $naoNaSaida['x'] + $this->pagina->largura('Não (Saída)', 'normal', $naoNaSaida['tamanho']), 'cabe na coluna');
+        self::assertSame($observacao['y'], $naoNaSaida['y'], 'na mesma linha do dia');
+        foreach (['Reconhecimento', 'facial'] as $titulo) {
+            self::assertGreaterThan($inicioDaColuna, $porTexto($titulo)['x'], 'o título na última coluna');
+        }
+        $legenda = $porTexto(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL);
+        self::assertGreaterThan($naoNaSaida['y'], $legenda['y'], 'abaixo da tabela');
+        self::assertEqualsWithDelta(ImagemDaFolha::DIREITA, $legenda['x'] + $this->pagina->largura(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL, 'normal', 8), .01, 'alinhada à direita');
+        // A legenda cabe antes dos quadros mesmo no mês de 31 dias (que nunca sobem acima de 964).
+        self::assertLessThan(964, TabelaDaFolha::TOPO + 36 + 31 * 19.6 + 9);
+    }
+
     /**
      * @param array<string, mixed>        $campos
      * @param list<array{string, string}> $justificativas tipo e situação
@@ -177,7 +206,8 @@ final class TabelaDaFolhaTest extends TestCase
         ];
         $this->pagina = new PaginaDaFolha(new TelaDoComprovante(ImagemDaFolha::ESCALA, $fontes, ImagemDaFolha::ALTURA, ImagemDaFolha::QUALIDADE_JPEG));
         (new TabelaDaFolha($this->pagina))->desenhar([$linha]);
-        $inicioDaColuna = ImagemDaFolha::X + 34 + 76 + 66 * 4 + 72 + 62 + 66 + 6;
+        // M19.1: a observação mantém os 316; as colunas estreitas cederam a folga para o "Reconhecimento facial" (90).
+        $inicioDaColuna = ImagemDaFolha::X + 30 + 60 + 54 * 4 + 72 + 48 + 58 + 6;
         $observacoes = array_values(array_filter(
             $this->pagina->textos(),
             static fn (array $t): bool => abs($t['x'] - $inicioDaColuna) < .01 && $t['y'] > TabelaDaFolha::TOPO + 36,

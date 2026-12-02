@@ -8,7 +8,7 @@ namespace App\Ponto\DTO;
  * Um dia da tabela da folha em PDF, já no texto que a página desenha (desenho 16 L667 a L686; spec ponto-desenho-0811,
  * E16, P35 e seção 8): o dia, a semana ("FERIADO" no feriado sem batida), as quatro batidas em HH:MM (vazias quando
  * faltam), as horas trabalhadas, as extras e o saldo do mês (vazios quando o dia não tem conta, como o dia futuro) e as
- * observações do dia unidas por " · ".
+ * observações do dia unidas por " · " e, por último, o reconhecimento facial do dia ("Sim", "Não (Saída)" ou vazio).
  *
  * As marcas dizem a cor: fora de sequência (batidas e observação em vermelho) e registro incompleto (observação em
  * ocre). Os ajustes do dia ficam também à parte, só para o desenho (decisão 27): é a parte da observação que se corta
@@ -24,6 +24,8 @@ final readonly class LinhaDaFolhaImpressa
      * @param string       $ajustes        os ajustes do dia ("<Batida> ajustada em dd/mm/aaaa", unidos por " · "), o
      *                                     começo da observação; vazio no dia sem ajuste. Só para o desenho: fica fora
      *                                     da impressão dos registros, que já tem a observação inteira
+     * @param string       $facial         o reconhecimento facial do dia (M19.1): "Sim", "Não (<Batidas>)" ou vazio
+     *                                     ({@see \App\Ponto\Service\LinhasDaFolhaImpressa::textoDoFacial()})
      */
     public function __construct(
         public string $data,
@@ -41,6 +43,7 @@ final readonly class LinhaDaFolhaImpressa
         public ?string $feriado,
         public array $justificativas,
         public string $ajustes = '',
+        public string $facial = '',
     ) {
     }
 
@@ -49,11 +52,15 @@ final readonly class LinhaDaFolhaImpressa
      * observações (com ajuste e feriado), feriado, sequência, incompleto e a situação das justificativas. Sem id e sem
      * segundos: só o que a folha imprime.
      *
+     * O reconhecimento facial (M19.1) entra por último e SÓ no dia que o tem: o dia sem facial fica sem a chave, então
+     * a impressão das folhas emitidas e dos aceites feitos antes da coluna (todas as batidas antigas sem facial) continua
+     * a mesma, e nenhum aceite passa a "folha alterada depois" só por causa dela.
+     *
      * @return array<string, mixed>
      */
     public function paraAImpressao(): array
     {
-        return [
+        $impressao = [
             'data'              => $this->data,
             'batidas'           => $this->batidas,
             'trabalhadas'       => $this->trabalhadas,
@@ -65,5 +72,10 @@ final readonly class LinhaDaFolhaImpressa
             'incompleto'        => $this->incompleto,
             'justificativas'    => $this->justificativas,
         ];
+        if ($this->facial !== '') {
+            $impressao['facial'] = $this->facial;
+        }
+
+        return $impressao;
     }
 }
