@@ -1,5 +1,8 @@
 /* Andamento da pasta em fases, desenho 1.2.3 (dc L.1298-1321), E12b. */
-.ps-and { min-width: 0; padding: 0 16px; margin: 4px 150px 0 0; }
+.ps-and { min-width: 0; padding: 0 16px; margin: 4px 0 0 0; transition: margin .4s ease; }
+/* Desenho 02 atual (`fasesMr`): a faixa só reserva 150px à direita quando há carimbo da situação no palco
+   (Arquivado, Suspenso, Cancelado ou o ATIVO passageiro); sem carimbo ela usa a largura toda. */
+.ps-cab-palco:has(> .ps-cab-selo) > .ps-and { margin-right: 150px; }
 .ps-and-rotulo { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #5f7684; margin: 0 0 6px 2px; opacity: 0; transition: opacity .25s; }
 /* Título da linha do tempo só aparece com o mouse (ou o foco) na faixa, desenho 02 VS 28.10.26. */
 .bjLinhaT:hover .bjLinhaTit,
@@ -8,7 +11,7 @@
 .bjFasesRol { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
 .bjFasesRol:hover { scrollbar-color: #b9c7d2 transparent; }
 .bjFasesRol::-webkit-scrollbar { height: 6px; }
-.ps-and-fase { flex: 1 0 86px; min-width: 86px; display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 12px; }
+.ps-and-fase { flex: 1 0 86px; min-width: 86px; max-width: 96px; display: flex; flex-direction: column; align-items: center; position: relative; padding-top: 12px; }
 .ps-and-linha { position: absolute; top: 24px; width: 50%; height: 2px; background: #e3e9ee; }
 .ps-and-linha--e { left: 0; }
 .ps-and-linha--d { right: 0; }
@@ -32,7 +35,7 @@
 .ps-and-martelo { display: block; width: 14px; height: 14px; background: currentColor;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='black' transform='rotate(-45 12 12)'%3E%3Crect x='6' y='3' width='12' height='6.5' rx='1.6'/%3E%3Crect x='10.6' y='9' width='2.8' height='12.5' rx='1.4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='black' transform='rotate(-45 12 12)'%3E%3Crect x='6' y='3' width='12' height='6.5' rx='1.6'/%3E%3Crect x='10.6' y='9' width='2.8' height='12.5' rx='1.4'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; }
-.ps-and-n { position: absolute; top: -5px; right: -7px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: #0a6fa0; color: #fff; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ps-and-n { position: absolute; top: -5px; right: -7px; min-width: 14px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 4px; background: #0a6fa0; color: #fff; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .ps-and-rot { margin-top: 7px; font-size: 11.5px; color: #5f7684; text-align: center; line-height: 1.15; white-space: nowrap; max-width: 100%; padding: 0 2px; }
 .ps-and-rot[data-estado="feita"] { color: #34505f; }
 .ps-and-rot[data-estado="atual"] { color: #2b8ac0; font-weight: 700; }
@@ -52,7 +55,7 @@
 @keyframes faseFim { 0% { box-shadow: 0 0 0 0 rgba(30,155,87,.5); } 70% { box-shadow: 0 0 0 9px rgba(30,155,87,0); } 100% { box-shadow: 0 0 0 0 rgba(30,155,87,0); } }
 @keyframes faseOnda { 0% { box-shadow: 0 0 0 0 rgba(43,138,192,.35); } 100% { box-shadow: 0 0 0 7px rgba(43,138,192,0); } }
 @media (prefers-reduced-motion: reduce) { .ps-and-bola { animation: none !important; } }
-@media (max-width: 991.98px) { .ps-and { margin-right: 0; } }
+@media (max-width: 991.98px) { .ps-and, .ps-cab-palco:has(> .ps-cab-selo) > .ps-and { margin-right: 0; } }
 [data-bs-theme="dark"] .ps-and-bola:not([data-estado="feita"]):not([data-estado="fim"]):not([data-estado="reativada"]) { background: var(--bs-body-bg); }
 /* Etapa entre fases e faixa histórico, desenho 02 VS 31.10.26 (dc L.1326-1342). */
 .ps-and-gap, .ps-and-gap-mais { position: absolute; right: 0; top: 17px; transform: translateX(50%); z-index: 2; width: 16px; height: 16px; }
@@ -76,7 +79,15 @@
 .ps-and-pop-cancelar { border: 1px solid #d3dde4; background: #fff; color: #34505f; }
 .ps-and-pop-salvar { border: 0; background: #0a6fa0; color: #fff; font-weight: 700; }
 .ps-and-pop-remover { display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; font: inherit; font-size: 11.5px; color: #a3232b; cursor: pointer; }
-.ps-and-hist { display: flex; gap: 6px; overflow-x: auto; margin-top: 4px; padding: 6px 2px 2px; border-top: 1px dashed #e3eaef; scrollbar-width: thin; }
+/* Faixa "Últimos acontecimentos" (desenho 02 atual): fita sem barra de rolagem, setas nas pontas. */
+.ps-and-hist { display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 6px 0 2px; border-top: 1px dashed #e3eaef; }
+.ps-and-hist-rol { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+.bjHistRol::-webkit-scrollbar { display: none; }
+.ps-and-hist-seta { width: 26px; height: 28px; flex: none; border: 0; border-radius: 3px; background: transparent; color: #34505f; font-size: 13px; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; opacity: 1; transition: background .15s, opacity .15s; }
+.ps-and-hist-seta:disabled { cursor: default; opacity: .3; }
+.ps-and-hist-seta:hover { background: #e5f1f7; color: #0a6fa0; }
+.ps-and-hist-seta:focus-visible { outline: 2px solid #0a6fa0; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .ps-and, .ps-and-hist-rol { transition: none; scroll-behavior: auto; } }
 .ps-and-hist-item { flex: none; display: flex; align-items: center; gap: 6px; max-width: 240px; height: 26px; padding: 0 9px; border: 1px solid #e1e8ed; border-left: 3px solid #5b3f9e; border-radius: 3px; background: #fff; font: inherit; font-size: 11.5px; color: #34505f; cursor: pointer; }
 .ps-and-hist-item { transition: background .18s; }
 .ps-and-hist-item:hover { background: #2b7ab0 !important; color: #fff !important; box-shadow: inset 4px 0 0 #1f6f9c !important; }
@@ -90,6 +101,7 @@
 .ps-and-hist-item > b { font-weight: 700; font-variant-numeric: tabular-nums; color: #5b7383; }
 .ps-and-hist-item > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-bs-theme="dark"] .ps-and-gap-txt, [data-bs-theme="dark"] .ps-and-gap-mais, [data-bs-theme="dark"] .ps-and-gap-pt { background: var(--bs-body-bg); }
+[data-bs-theme="dark"] .ps-and-hist-seta { color: var(--bs-body-color); }
 [data-bs-theme="dark"] .ps-and-pop, [data-bs-theme="dark"] .ps-and-pop-campo, [data-bs-theme="dark"] .ps-and-pop-cancelar, [data-bs-theme="dark"] .ps-and-hist-item { background: var(--bs-body-bg); color: var(--bs-body-color); }
 
 /* Guia v30 (A3, 19/11): o #5f7684 dos textos acima vale para o tema claro; no escuro volta o tom claro, legível no fundo escuro. */
