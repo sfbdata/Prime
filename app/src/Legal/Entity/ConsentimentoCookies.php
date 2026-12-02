@@ -7,6 +7,7 @@ namespace App\Legal\Entity;
 use App\Entity\Auth\User;
 use App\Legal\Enum\EscolhaDeCookies;
 use App\Legal\Repository\ConsentimentoCookiesRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * é excluída) e NUNCA IP nem navegador (spec metricas-e-consentimento-login-v137 §2).
  */
 #[ORM\Entity(repositoryClass: ConsentimentoCookiesRepository::class)]
+#[SemIsolamentoDeTenant('Escolha de cookies da pessoa ou do visitante sem login, que não tem escritório; o aviso vale para o site inteiro e só o Master lê os totais')]
 #[ORM\Table(name: 'consentimento_cookies')]
 #[ORM\Index(name: 'idx_consentimento_cookies_usuario', columns: ['usuario_id'])]
 class ConsentimentoCookies

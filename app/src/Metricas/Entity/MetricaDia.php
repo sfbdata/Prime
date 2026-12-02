@@ -6,6 +6,7 @@ namespace App\Metricas\Entity;
 
 use App\Metricas\Enum\TipoDeMetrica;
 use App\Metricas\Repository\MetricaDiaRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * A soma é feita por SQL no repositório (INSERT ... ON CONFLICT DO UPDATE); a entidade existe para o mapeamento e a leitura.
  */
 #[ORM\Entity(repositoryClass: MetricaDiaRepository::class)]
+#[SemIsolamentoDeTenant('Contagem agregada da plataforma por dia (acessos, telas, conversões, origem), sem escritório nem pessoa; só o Master lê, somando todos')]
 #[ORM\Table(name: 'metrica_dia')]
 #[ORM\UniqueConstraint(name: 'uniq_metrica_dia_dia_tipo_chave', columns: ['dia', 'tipo', 'chave'])]
 class MetricaDia
