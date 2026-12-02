@@ -117,6 +117,13 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
     #[ORM\Column(type: 'bigint', nullable: true)]
     private ?int $nsr = null;
 
+    // M19.1 (spec facial-sem-fornecedor-m19-1, seção 6): o reconhecimento facial da batida, para a coluna da folha.
+    // true: o rosto conferiu. false: a batida entrou sem a facial e o evento "Facial não conferida" ficou GRAVADO, ligado
+    // a ela (as mesmas regras de RegistrarFacialNaoConferidaUseCase). null: sem facial (a batida de sempre, a 1ª depois
+    // do cadastro e a sem facial em que o evento não se aplica), e todas as batidas anteriores à coluna (sem backfill).
+    #[ORM\Column(nullable: true)]
+    private ?bool $facialConferida = null;
+
     public function __construct()
     {
         $this->dataHora = new \DateTime();
@@ -346,6 +353,19 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
     {
         $this->exigirAindaNaoGravada();
         $this->motivoTrabalhoExterno = $motivoTrabalhoExterno;
+        return $this;
+    }
+
+    public function getFacialConferida(): ?bool
+    {
+        return $this->facialConferida;
+    }
+
+    public function setFacialConferida(?bool $facialConferida): static
+    {
+        $this->exigirAindaNaoGravada();
+        $this->facialConferida = $facialConferida;
+
         return $this;
     }
 
