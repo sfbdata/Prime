@@ -162,8 +162,7 @@
         histEsq.addEventListener('click', function () { rolarHist(-1); });
         histDir.addEventListener('click', function () { rolarHist(1); });
         histRol.addEventListener('scroll', medirHist, { passive: true });
-        window.addEventListener('resize', medirHist);
-        if (window.ResizeObserver) { new ResizeObserver(medirHist).observe(histRol); }
+        if (window.ResizeObserver) { new ResizeObserver(medirHist).observe(histRol); } else { window.addEventListener('resize', medirHist); }
         requestAnimationFrame(medirHist);
     }
 

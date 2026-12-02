@@ -409,6 +409,23 @@ final class PastaAndamentoControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('max-width', (string) $c->filter('.ps-and')->attr('style'));
     }
 
+    #[TestDox('carimbo da situação e linha do tempo são irmãos no palco (a margem de 150px depende desse arranjo)')]
+    public function testCarimboIrmaoDaLinhaDoTempo(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+        self::assertCount(0, $c->filter('.ps-cab-palco > .ps-cab-selo'), 'pasta ativa abre sem carimbo');
+
+        $pasta->setSituacao(Pasta::SITUACAO_SUSPENSA);
+        $this->em()->flush();
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+        self::assertCount(1, $c->filter('.ps-cab-palco > .ps-cab-selo'));
+        self::assertCount(1, $c->filter('.ps-cab-palco > .ps-and'));
+    }
+
     private function nomearEtapa(Pasta $pasta, int $origem, string $texto): void
     {
         $this->client->xmlHttpRequest('POST', '/pasta/' . $pasta->getId() . '/andamento/etapa', [
