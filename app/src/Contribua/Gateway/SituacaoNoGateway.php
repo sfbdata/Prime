@@ -36,6 +36,11 @@ final readonly class SituacaoNoGateway
          * devolveu e o pedido guardou.
          */
         public ?string $idDoCheckout = null,
+        /**
+         * Só na assinatura por Pix recorrente: a situação da autorização do Pix Automático no banco do pagador (a
+         * mais recente da assinatura). Null no cartão ou quando o gateway ainda não criou a autorização.
+         */
+        public ?AutorizacaoDoPix $autorizacaoPix = null,
     ) {
     }
 }
