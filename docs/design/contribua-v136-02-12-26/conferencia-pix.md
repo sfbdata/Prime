@@ -52,5 +52,9 @@ somente leitura, valores do CSS do desenho contra o CSS da tela. Spec: `docs/spe
 
 ✗ sem aprovação: nenhum.
 
-Lacunas com nome (fora deste PR): Pix abandonado prende o escritório em "em confirmação" até o PR 3 (Q5); a compra por
-Pix não conta no `BJMetricas.conv` (Q6); os rádios andam por Tab, não por setas (o desenho também não tem).
+Lacunas com nome: a compra por Pix não conta no `BJMetricas.conv` (Q6); os rádios andam por Tab, não por setas (o
+desenho também não tem). O Pix abandonado que prendia o escritório em "em confirmação" foi resolvido no PR 3 (Q5).
+
+PR 3 (Meu Perfil e Master): os desenhos `05 - Perfis 1.2` e `07 - Meu Perfil` não mostram a assinatura de espaço nem a
+lista de pedidos do Master; a linha "Pix recorrente" e o texto da autorização seguem o bloco existente (`mp-card`,
+`co-pedido`), sem componente nem CSS novo. Sem desvio do desenho.
