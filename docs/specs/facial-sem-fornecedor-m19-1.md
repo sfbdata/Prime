@@ -278,3 +278,28 @@ com isolamento físico, D7), e a opção (3) pediria migration. Ficou assim, sem
 Limitação conhecida: a validação em tela cheia da batida com a facial mostra a etapa "Identidade confirmada" antes da
 resposta; quando o motor está fora do ar, o resultado diz "registrado pelo sistema" e não "Identidade confirmada por
 facial".
+
+### Coluna "Reconhecimento facial" na folha (02/12/2026, branch `folha-coluna-facial`)
+
+A folha deixa de ficar de fora: ganha a coluna "Reconhecimento facial", a última da linha do dia, na tela (/ponto e
+ficha), no PDF e no XLSX (coluna K). Contrato do Coordenador e do Samuel:
+
+- Migration `Version20261202150000`: `registro_ponto.facial_conferida BOOLEAN DEFAULT NULL`, sem backfill. `true` = rosto
+  conferido; `false` = a batida entrou sem a facial e o evento "Facial não conferida" ficou gravado (falhas, sem câmera,
+  recusa, sem internet, motor ou template indisponível); `null` = sem facial (inclusive a 1ª batida depois do cadastro e
+  o sem facial em que o evento não se aplica: sem cadastro, recusou ou a facial desligada).
+- Coerência com o evento: `RegistrarFacialDaBatidaUseCase::marcar()` decide a coluna antes do INSERT, dentro da
+  transação da batida, com a regra única `RegistrarFacialNaoConferidaUseCase::vaiGravar()` e o cadastro travado até o
+  COMMIT; depois do INSERT, o evento é gravado só quando a coluna é `false`. Nunca há `false` sem evento nem evento sem
+  `false`. O "Registrar sem facial" sem as falhas seguidas é recusado antes do INSERT, como antes.
+- O dia: "Não" se alguma batida escolhida tem `false`; "Sim" se há `true` e nenhum `false`; vazio sem batida com
+  facial (`FolhaPontoBuilder`, chaves `facial` e `facialPorBatida`, como os selos: só as escolhidas). A batida ajustada
+  leva o valor da original; a inclusão do gestor, nulo.
+- Tela: a dica da célula traz o detalhe por batida ("Entrada: Sim · Saída: Não"); legenda "Reconhecimento facial vazio:
+  sem reconhecimento facial" abaixo da tabela (catálogo `ponto_folha`).
+- PDF e XLSX: "Não (Saída)" / "Não (Entrada, Saída)" com as batidas sem a facial; a legenda do vazio abaixo da tabela
+  (PDF) e nas observações gerais (XLSX). No PDF, a observação mantém os 316 do desenho (decisão 27); os 90 da coluna
+  nova saíram da folga das colunas estreitas (dia, semana, batidas, extras e saldo), na mesma ordem.
+- Dados assinados: o texto entra por último em cada dia, só no dia que o tem. O dia sem facial fica sem a chave, então a
+  impressão das folhas emitidas e dos aceites de antes da coluna continua a mesma (teste com a impressão do código
+  anterior).
