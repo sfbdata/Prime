@@ -1538,6 +1538,9 @@
     let textoDoTrabalhoExterno = '';
     // O tipo da batida que falhou (desenho L824, `ctx.t`), posto ao abrir a janela: é o que vai no envio.
     let tipoDoTrabalhoExterno = null;
+    // M19.1: a janela aberta pela facial, antes da câmera (`externoAntesDaCamera`): o "Registrar" devolve o tipo e o
+    // motivo à facial em vez de bater. Toda abertura da janela começa sem ele; só a da facial o põe, logo depois.
+    let externoParaAFacial = null;
     // E8: a janela aberta no lugar da tela cheia (a do trabalho externo, pela tela vermelha ou quando a batida externa
     // volta sozinha, e a "Antes de registrar" da E11) segura a espera dela; isto a solta (`soltarQuandoAJanelaFechar`).
     let soltarAEsperaDaJanela = function () {};
@@ -1561,6 +1564,7 @@
             return;
         }
         tipoDoTrabalhoExterno = tipo || tipoRegistro.value;
+        externoParaAFacial = null;
         const campo = fundo.querySelector('[data-externo-motivo]');
         campo.value = textoDoTrabalhoExterno;
         if (erro) {
@@ -1710,10 +1714,38 @@
                 campo.focus();
                 return;
             }
+            const continuarNaFacial = externoParaAFacial;
+            externoParaAFacial = null;
+            if (continuarNaFacial) {
+                window.PontoAbas.fecharJanela();
+                soltarAEsperaDaJanela();
+                continuarNaFacial({ tipo: tipoDoTrabalhoExterno, motivo });   // M19.1: a prévia e a câmera, depois a batida
+                return;
+            }
             window.PontoAbas.fecharJanela();
             soltarAEsperaDaJanela();
             registrarComoTrabalhoExterno(motivo, tipoDoTrabalhoExterno);
         });
+    }
+
+    // M19.1: a facial no modo conferir, antes da prévia e da câmera, com a mesma cerca do toque: fora do raio e com o
+    // trabalho externo liberado no escritório, abre a janela do trabalho externo e devolve true (o "Registrar" segue com
+    // `continuar`). Dentro do raio, sem a posição, sem a cerca (home office) ou sem o trabalho externo, devolve false e a
+    // facial segue como antes (o toque decide).
+    function externoAntesDaCamera(continuar) {
+        if (dispensaLocalizacao || !currentLocation || !window.PontoBatida || !window.PontoAbas) {
+            return false;
+        }
+        if (PontoBatida.avaliarPosicao(currentLocation, SEDES).situacao !== 'fora' || foraDoRaioDaTela(currentLocation).trabalhoExterno !== true) {
+            return false;
+        }
+        abrirJanelaDoTrabalhoExterno(origemDaJanelaExterna(), tipoRegistro.value);
+        if (!haJanelaDoPontoAberta()) {
+            return false;
+        }
+        externoParaAFacial = continuar;
+
+        return true;
     }
 
     // O envio do trabalho externo é o MESMO do botão de bater (fila sem internet, prazo, avisos, atualização da tela):
@@ -3091,6 +3123,8 @@
             alertaAntesDaCamera: (previa, continuar) => mostrarAlertaDaFacial(previa.alerta, previa.contador === 'intervalo' ? previa.faltamSegundos : null, continuar),
             // PR 4 (E12): a facial que veio de um toque de trabalho externo bate externa de novo, pelo mesmo caminho da janela.
             baterExterno: (externo) => registrarComoTrabalhoExterno(externo.motivo, externo.tipo),
+            // A cerca antes da câmera: fora do raio, a janela do trabalho externo primeiro (a câmera abre uma vez só).
+            externoAntesDaCamera: externoAntesDaCamera,
         });
     }
 

@@ -369,6 +369,59 @@ final class FacialNaTelaJsTest extends TestCase
         self::assertStringContainsString('window.PontoFacial.lembrarToque(externo, payload.confirmarAlerta === true);', $twig);
     }
 
+    #[TestDox('Câmera uma vez: no modo conferir, a ordem é cerca, janela do trabalho externo, prévia (o alerta, uma vez) e câmera (uma vez); cancelar a janela não abre a câmera')]
+    public function testCercaAntesDaCamera(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+        $iniciar = self::trecho($js, 'function iniciar(origem) {', 'async function previaEDepoisACamera() {');
+
+        // A cerca vem antes da prévia; o externo já escolhido (o "Tentar novamente") não pergunta de novo.
+        $cerca = strpos($iniciar, 'cfg.externoAntesDaCamera(continuarComExterno)');
+        self::assertIsInt($cerca);
+        self::assertLessThan(strpos($iniciar, "if (dados.modo === 'conferir') {\n            previaEDepoisACamera();"), $cerca);
+        self::assertStringContainsString("if (dados.modo === 'conferir' && externoDaFacial === null && typeof cfg.externoAntesDaCamera === 'function'", $iniciar);
+        self::assertStringContainsString("&& cfg.externoAntesDaCamera(continuarComExterno)) {\n            return;", $iniciar);
+        // O "Registrar" da janela guarda o externo e segue para a prévia; nada mais abre a câmera por ele.
+        $continuar = self::trecho($js, 'function continuarComExterno(externo) {', '// PR 4, decisão (b)');
+        self::assertStringContainsString("lembrarToque(externo, false);\n        previaEDepoisACamera();", $continuar);
+        self::assertStringNotContainsString('abrirCamera', $continuar);
+
+        // Na tela: a mesma cerca do toque, só com o trabalho externo liberado; a janela devolve o tipo e o motivo à facial.
+        $antes = self::trecho($twig, 'function externoAntesDaCamera(continuar) {', '// O envio do trabalho externo é o MESMO');
+        self::assertStringContainsString("if (dispensaLocalizacao || !currentLocation || !window.PontoBatida || !window.PontoAbas) {\n            return false;", $antes);
+        self::assertStringContainsString("PontoBatida.avaliarPosicao(currentLocation, SEDES).situacao !== 'fora' || foraDoRaioDaTela(currentLocation).trabalhoExterno !== true", $antes);
+        self::assertStringContainsString("abrirJanelaDoTrabalhoExterno(origemDaJanelaExterna(), tipoRegistro.value);", $antes);
+        self::assertStringContainsString('externoParaAFacial = continuar;', $antes);
+        self::assertStringContainsString('externoAntesDaCamera: externoAntesDaCamera,', $twig);
+        // Cancelar (Esc, "x", "Cancelar") só fecha: a próxima abertura da janela começa sem a facial.
+        $abrir = self::trecho($twig, 'function abrirJanelaDoTrabalhoExterno(origem, tipo, erro) {', 'function origemDaJanelaExterna() {');
+        self::assertStringContainsString('externoParaAFacial = null;', $abrir);
+        $registrar = self::trecho($twig, "botaoRegistrarExterno.addEventListener('click', function () {", 'function externoAntesDaCamera(continuar) {');
+        self::assertStringContainsString("const continuarNaFacial = externoParaAFacial;\n            externoParaAFacial = null;\n            if (continuarNaFacial) {\n                window.PontoAbas.fecharJanela();\n                soltarAEsperaDaJanela();\n                continuarNaFacial({ tipo: tipoDoTrabalhoExterno, motivo });", $registrar);
+        self::assertStringContainsString('registrarComoTrabalhoExterno(motivo, tipoDoTrabalhoExterno);', $registrar, 'o externo sem facial continua igual');
+    }
+
+    #[TestDox('Câmera uma vez: a batida sai externa, com o rosto e a confirmação do alerta da prévia, num toque só')]
+    public function testEnvioComExternoFacialEConfirmacao(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        // A prévia com alerta: o "Registrar assim mesmo" vai à câmera com a confirmação.
+        self::assertStringContainsString('cfg.alertaAntesDaCamera(previa, conferirConfirmandoAlerta)', $js);
+        self::assertStringContainsString("confirmarAlertaNaFacial = true;\n        abrirCamera();", $js);
+        // A conferência leva a confirmação; o toque sai pelo caminho do externo, com o tipo e o motivo da janela.
+        self::assertStringContainsString("conferencia = { facial: { desafio: desafio.id, quadros: quadrosDoEnvio }, confirmarAlerta: confirmarAlertaNaFacial };", $js);
+        self::assertStringContainsString("if (externoDaFacial !== null && typeof cfg.baterExterno === 'function') {\n            cfg.baterExterno(externoDaFacial);", $js);
+        self::assertStringContainsString('baterExterno: (externo) => registrarComoTrabalhoExterno(externo.motivo, externo.tipo),', $twig);
+        $toque = self::trecho($twig, "btnPonto.addEventListener('click', async function() {", 'const position = await PontoBatida.lerPosicaoComPrazo(');
+        self::assertStringContainsString("payload.trabalhoExterno = true;\n            payload.motivoTrabalhoExterno = externo.motivo;", $toque);
+        self::assertStringContainsString("payload.facial = conferencia.facial;\n            if (conferencia.confirmarAlerta === true) {\n                payload.confirmarAlerta = true;", $toque);
+        // O toque externo não para na cerca da tela (o servidor decide).
+        self::assertStringContainsString("if (externo === null && onde.situacao === 'fora') {", $toque);
+    }
+
     private static function trecho(string $texto, string $inicio, string $fim): string
     {
         $de = strpos($texto, $inicio);

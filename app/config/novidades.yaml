@@ -1,6 +1,15 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.21.0"
+  data: "2026-12-02"
+  itens:
+    - "Em Configurações (menu do seu perfil), o usuário primário do escritório agora pode ligar o BlueJus ao FinBlue. Basta clicar em \"Vincular ao FinBlue\", copiar o código que aparece e informar esse código no FinBlue em até 10 minutos. Depois disso, as pastas abertas no BlueJus passam a aparecer também no FinBlue, sem digitar duas vezes. A tela mostra quando o vínculo foi feito, por quem e a última vez que o FinBlue buscou as pastas, com um histórico. \"Desvincular\" desliga a integração sem apagar nenhuma pasta. Pasta em segredo de justiça não sai pela integração."
+    - "Quem já fez o cadastro facial passa a registrar o ponto com o rosto: o botão \"Registrar com reconhecimento facial\" abre a câmera, a pessoa vira o rosto para o lado indicado e, se o rosto for o mesmo do cadastro, o ponto é registrado com a mensagem \"Identidade confirmada por facial\". O comprovante e o histórico mostram que a batida foi feita com a facial."
+    - "Se o rosto não for reconhecido, nada é registrado e a pessoa pode tentar de novo; depois de 3 tentativas sem sucesso aparece \"Registrar sem facial\", que registra o ponto pelo sistema e deixa isso anotado no histórico. Se a câmera não funcionar ou o serviço de reconhecimento não responder, o ponto é registrado pelo sistema, como sempre, e a tela avisa."
+    - "Quando o escritório deixa a facial obrigatória, quem tem cadastro facial registra com o rosto; sem câmera ou sem internet, o ponto continua sendo registrado pelo sistema, com a anotação no histórico."
+    - "Antes de abrir a câmera, a tela avisa se a batida sai do intervalo mínimo ou do descanso, para a pessoa decidir antes de fazer o teste do rosto."
+    - "Com a opção \"Guardar foto de cada batida facial\" marcada, o sistema guarda uma foto protegida de cada ponto registrado com o rosto, só no servidor do escritório. A foto é apagada sozinha quando passa o prazo escolhido nas configurações (6, 12 ou 24 meses), mesmo que a opção seja desmarcada depois. Se a foto não puder ser guardada, o ponto continua registrado normalmente."
 - versao: "3.20.0"
   data: "2026-12-02"
   itens:

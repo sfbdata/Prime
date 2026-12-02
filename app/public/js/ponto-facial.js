@@ -186,12 +186,30 @@
 
             return;
         }
+        // Fora do raio, no modo conferir: a janela do trabalho externo vem ANTES da prévia e da câmera, como no toque de
+        // sempre (a cerca da tela). Sem isso, a câmera abria, a cerca descartava os quadros, a batida externa voltava com
+        // o alerta e a 422 da obrigatória, e a câmera abria de novo. Com o externo já escolhido (o "Tentar novamente"
+        // desta mesma batida), não pergunta de novo. Cancelar a janela não abre a câmera.
+        if (dados.modo === 'conferir' && externoDaFacial === null && typeof cfg.externoAntesDaCamera === 'function'
+            && cfg.externoAntesDaCamera(continuarComExterno)) {
+            return;
+        }
         if (dados.modo === 'conferir') {
             previaEDepoisACamera();
 
             return;
         }
         abrirCamera();
+    }
+
+    // O "Registrar" da janela do trabalho externo aberta antes da câmera: o tipo e o motivo ficam com a facial, e a
+    // batida segue pela prévia (o alerta, uma vez) e pela câmera (uma vez); ela sai externa, com o rosto e a confirmação.
+    function continuarComExterno(externo) {
+        if (!ativo() || emAndamento || cfg.botao.disabled || !externo || typeof externo !== 'object') {
+            return;
+        }
+        lembrarToque(externo, false);
+        previaEDepoisACamera();
     }
 
     // PR 4, decisão (b): o alerta da batida (intervalo, interjornada, 7º dia) antes da câmera, para a pessoa não fazer o

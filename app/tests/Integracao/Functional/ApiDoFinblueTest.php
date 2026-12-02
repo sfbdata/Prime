@@ -14,6 +14,7 @@ use App\Pasta\Entity\ModoDoCadeado;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaProcesso;
 use App\Processo\Entity\Processo;
+use App\Tenant\Entity\PedidoDeExclusaoDeConta;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -157,6 +158,51 @@ final class ApiDoFinblueTest extends JusPrimeWebTestCase
         $this->desvincular(null);
         self::assertResponseStatusCodeSame(401);
         self::assertSame('token_invalido', $this->json()['erro']);
+        $this->desvincular($token);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    #[TestDox('conta do escritório suspensa: pastas e vincular dão 403 escritorio_suspenso (o código não é gasto); desvincular segue com 204; reativada, volta a responder')]
+    public function testEscritorioSuspenso(): void
+    {
+        $token = $this->vinculado($this->escritorio);
+        $this->comCodigo($this->outro, self::CODIGO);
+        foreach ([$this->escritorio, $this->outro] as $tenant) {
+            $this->em->getConnection()->executeStatement('UPDATE tenant SET is_active = false WHERE id = :id', ['id' => $tenant->getId()]);
+        }
+
+        $r = $this->pastas([], $token);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('escritorio_suspenso', $r['erro']);
+        self::assertNotEmpty($r['mensagem']);
+        $r = $this->vincular(['codigo' => self::CODIGO, 'organizacao' => ['id' => '1']]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('escritorio_suspenso', $r['erro']);
+        self::assertSame('aguardando', $this->linha($this->outro)['estado'], 'o código não é gasto');
+
+        $this->em->getConnection()->executeStatement('UPDATE tenant SET is_active = true WHERE id = :id', ['id' => $this->escritorio->getId()]);
+        $this->pastas([], $token);
+        self::assertResponseStatusCodeSame(200);
+        $this->em->getConnection()->executeStatement('UPDATE tenant SET is_active = false WHERE id = :id', ['id' => $this->escritorio->getId()]);
+        $this->desvincular($token);
+        self::assertResponseStatusCodeSame(204);
+    }
+
+    #[TestDox('conta suspensa a pedido do primário (pedido de exclusão pendente): pastas e vincular dão 403 escritorio_suspenso; desvincular segue com 204')]
+    public function testEscritorioSuspensoAPedido(): void
+    {
+        $token = $this->vinculado($this->escritorio);
+        $this->comCodigo($this->outro, self::CODIGO);
+        foreach ([$this->escritorio, $this->outro] as $tenant) {
+            $this->em->persist(new PedidoDeExclusaoDeConta($tenant, $this->primario, 'Não uso mais', new \DateTimeImmutable()));
+        }
+        $this->em->flush();
+
+        self::assertSame('escritorio_suspenso', $this->pastas([], $token)['erro']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('escritorio_suspenso', $this->vincular(['codigo' => self::CODIGO, 'organizacao' => ['id' => '1']])['erro']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('aguardando', $this->linha($this->outro)['estado'], 'o código não é gasto');
         $this->desvincular($token);
         self::assertResponseStatusCodeSame(204);
     }
