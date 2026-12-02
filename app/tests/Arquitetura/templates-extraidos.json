@@ -1504,7 +1504,8 @@
             "cookies.js"
         ],
         "permitidos": [
-            "Escape"
+            "Escape",
+            "Tab"
         ]
     }
 }

@@ -1,30 +1,63 @@
-# ---- Cookie panel (M6.2): banner, customize view and the reopen link. Category texts follow the table in chapter 10 of the
-# privacy policy.
+# ---- Cookie notice and preferences (M6.2; texts from design 10 Login, version 137, bj-cookies.js) and the reopen link.
+# The 4 categories are the ones in the privacy policy (chapter 10). The catalog lists what BlueJus really stores today.
 cookies:
     link: Cookies
     js:
-        aviso: Cookie preferences
-        titulo: Cookies and privacy
-        texto: We use strictly necessary cookies so the system works. The others only run with your choice, and you can change your mind at any time through the Cookies link.
-        aceitar: Accept all
-        recusar: Reject non-essential
+        aviso: Cookies and privacy
+        preferencias: Cookie preferences
+        titulo_aviso: Cookies.
+        texto: We only use the necessary ones for the system to work. The others depend on your choice.
+        fechar_aviso: Close the notice
+        decidir_depois: Decide later
+        aceitar: Accept
+        recusar: Reject
         personalizar: Customize
-        salvar: Save choices
-        sempre_ativo: Always active
+        titulo: Cookies and privacy
+        fechar: Close
+        intro: You choose what BlueJus can store on this device. You can change it whenever you want through the Cookies link.
+        ultima_escolha: Last choice on {data}.
+        sempre_ativos: always active
+        ver_guardado: See what is stored ({n})
+        nada_guardado: Nothing is stored in this category today.
+        so_essenciais: Essential only
+        aceitar_todos: Accept all
+        salvar: Save choice
         categoria:
             necessarios:
-                nome: Strictly necessary
-                funcao: Authentication, session keeping, security and fraud prevention.
-                regime: Indispensable, not subject to consent.
-            desempenho:
-                nome: Performance
-                funcao: Aggregated usage metrics and error diagnostics.
-                regime: Subject to consent, with the option to refuse.
+                nome: Essential
+                funcao: Login, session and security. The system does not work without them, so they are always active.
             funcionalidade:
-                nome: Functionality
-                funcao: Remembering preferences, language and interface settings.
-                regime: Subject to consent.
+                nome: Functionality and preferences
+                funcao: 'They remember how you left the system: theme, columns, menus, guide and other choices of yours.'
+            desempenho:
+                nome: Analytics and performance
+                funcao: Aggregated counts of visits, module usage and errors, to improve the system. Without identifying you.
             publicidade:
-                nome: Advertising
-                funcao: Measuring and personalizing ads in the plans that include them.
-                regime: Subject to consent, revocable at any time.
+                nome: Marketing and advertising
+                funcao: Visit source and campaign results on the public pages of BlueJus.
+        catalogo:
+            sessao:
+                nome: PHPSESSID
+                funcao: Keeps you signed in while you use the system
+                tipo: server cookie
+                prazo: Until you sign out or close the browser
+            manter:
+                nome: REMEMBERME
+                funcao: Keeps you signed in when you check "Keep me signed in"
+                tipo: server cookie
+                prazo: 30 days
+            escolha:
+                nome: bj_cookies
+                funcao: Stores your cookie choice
+                tipo: cookie
+                prazo: 12 months
+            preferencias:
+                nome: theme, display mode, list order and columns
+                funcao: They remember how you left the screens
+                tipo: local storage
+                prazo: Until you delete it
+            google_ads:
+                nome: Google Ads tag
+                funcao: Measure ad results on the public pages
+                tipo: third-party cookie
+                prazo: Set by the provider
