@@ -24,6 +24,8 @@ use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Gateway\SituacaoNoGateway;
 use App\Contribua\Repository\AssinaturaDeEspacoRepository;
 use App\Contribua\Repository\ConfiguracaoDePagamentoRepository;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
+use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\AtualizacaoDaAssinatura;
@@ -466,6 +468,8 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
     {
         $config = static::getContainer()->get(ConfiguracaoDePagamentoRepository::class)->atual();
         $config->configurar('asaas', null, [], 7);
+        // Sem o Pix recorrente (chave do Master desligada) a janela é só a do cartão: a `.co-meio` fixa e nada mais.
+        static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual()->definirPixRecorrente(false);
         $this->em->flush();
 
         $this->logarComTenant($this->client, $this->primario, $this->escritorio);
@@ -862,6 +866,9 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
             $c->get(LoggerInterface::class),
             $c->get(Connection::class),
             $c->get(LiberacaoDasOpcoesDeEspaco::class),
+            $c->get(ConfiguracaoDoEspacoRepository::class),
+            $c->get(AvisoAoMaster::class),
+            $c->get(AtualizacaoDaAssinatura::class),
         );
     }
 
