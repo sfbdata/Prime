@@ -199,6 +199,6 @@
 {{ catalogo_js('trabalho_externo.vagas_publicas.js') }}
 <script src="{{ asset('js/bj-traducao.js') }}" defer></script>
 <script src="{{ asset('js/vagas-publicas.js') }}" defer></script>
-{% include 'cookies/_painel.html.twig' %}
+{% include 'cookies/_painel.html.twig' with {modo: 'publico'} %}
 </body>
 </html>
