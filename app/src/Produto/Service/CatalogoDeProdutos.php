@@ -144,6 +144,9 @@ final class CatalogoDeProdutos
         'validacao_comprovante_ponto', 'validacao_comprovante_ponto_codigo',
         'contribua_webhook_cora', 'contribua_webhook_gateway',
         'indicacao_link_curto',
+        // API para o FinBlue (spec configuracoes-m8-secoes-e-finblue 4.1): servidor para servidor, sem pessoa; o
+        // escritório vem do token. Nenhuma guarda de produto, módulo ou "Telas e recursos" a fecha.
+        'integracao_finblue_api_vincular', 'integracao_finblue_api_pastas', 'integracao_finblue_api_desvincular',
     ];
 
     /**

@@ -110,8 +110,130 @@
     const link = document.querySelector('.navtop-subnav > a[data-atalho="' + k + '"]'); if (link) link.hidden = true;
   }
 
+  /* INTEGRAÇÕES (spec configuracoes-m8-secoes-e-finblue 4, desenho bj-config.js fbUi): só o primário tem a seção. O
+     estado vem do servidor ao abrir o modal; o código de vínculo só vem na resposta do "Vincular ao FinBlue" e fica no
+     sessionStorage até vencer, para reaparecer se o modal for reaberto na mesma aba. Os textos saem dos data-msg-* e
+     da marcação do Twig. */
+  const fbCard = () => $('[data-bjcf-fb]', ov());
+  let fbRelogio = null;
+  const fbChave = c => 'bj-finblue-codigo-' + c.dataset.conta;
+
+  function fbGuardado(c) {
+    try { return JSON.parse(sessionStorage.getItem(fbChave(c)) || 'null'); } catch (e) { return null; }
+  }
+
+  function fbGuardar(c, cod, ate) {
+    try { if (cod) sessionStorage.setItem(fbChave(c), JSON.stringify({ cod: cod, ate: ate })); else sessionStorage.removeItem(fbChave(c)); } catch (e) { /* sem armazenamento: o código só não reaparece */ }
+  }
+
+  function fbMensagem(c, texto) {
+    const m = $('[data-fb-msg]', c);
+    m.textContent = texto || '';
+    m.hidden = !texto;
+  }
+
+  function fbPedir(url, metodo) {
+    const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    return fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: metodo === 'POST' ? '{}' : undefined })
+      .then(r => r.json().catch(() => null).then(j => ({ ok: r.ok, j: j })))
+      .catch(() => ({ ok: false, j: null }));
+  }
+
+  function fbRestam(ate) {
+    const s = Math.max(0, Math.round((ate - Date.now()) / 1000));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function fbContar(c, ate) {
+    clearInterval(fbRelogio);
+    const b = $('[data-fbt]', c);
+    b.textContent = fbRestam(ate);
+    fbRelogio = setInterval(() => {
+      if (!document.body.contains(c)) { clearInterval(fbRelogio); return; }
+      if (Date.now() < ate) { b.textContent = fbRestam(ate); return; }
+      clearInterval(fbRelogio);
+      fbGuardar(c, null);
+      fbCarregar(c.dataset.msgExpirou);
+    }, 1000);
+  }
+
+  function fbHistorico(c, linhas) {
+    const d = $('[data-fb-hist]', c.parentNode), alvo = $('[data-fb-linhas]', d);
+    alvo.replaceChildren();
+    (linhas || []).forEach(l => {
+      const div = document.createElement('div'), em = document.createElement('span');
+      em.className = 'bjcf-fb-hist-em'; em.textContent = l.em;
+      div.append(em, ' · ' + l.texto);
+      alvo.append(div);
+    });
+    $('[data-fb-n]', d).textContent = String((linhas || []).length);
+    d.hidden = !(linhas || []).length;
+  }
+
+  /* Desenha o estado que o servidor mandou. `codigo` só vem no POST do código; senão vale o guardado nesta aba, se for
+     o mesmo (vence no mesmo instante, com folga de 5 s). */
+  function fbDesenhar(c, f) {
+    clearInterval(fbRelogio);
+    c.dataset.estado = f.estado;
+    c.querySelectorAll('[data-fb-mostra]').forEach(el => { el.hidden = el.dataset.fbMostra !== f.estado; });
+    $('[data-fb-confirma]', c).hidden = true;
+    $('[data-fb-acoes]', c).hidden = false;
+    $('[data-fb-org]', c).textContent = f.organizacao || '';
+    $('[data-fb-em]', c).textContent = f.vinculadoEm || '';
+    $('[data-fb-por]', c).textContent = f.por || '';
+    $('[data-fb-ult]', c).textContent = f.ultimaConsulta || '';
+    let cod = null, ate = 0;
+    if (f.estado === 'aguardando') {
+      ate = Date.now() + (f.restam || 0) * 1000;
+      const g = fbGuardado(c);
+      if (f.codigo) { cod = f.codigo; fbGuardar(c, cod, ate); } else if (g && Math.abs(g.ate - ate) < 5000) { cod = g.cod; }
+    } else {
+      fbGuardar(c, null);
+    }
+    $('[data-fbcod]', c).textContent = cod || '';
+    c.querySelectorAll('[data-fb-com-codigo]').forEach(el => { el.hidden = !cod; });
+    $('[data-fb-sem-codigo]', c).hidden = !!cod || f.estado !== 'aguardando';
+    if (f.estado === 'aguardando') fbContar(c, ate);
+    fbHistorico(c, f.historico);
+  }
+
+  function fbCarregar(mensagem) {
+    const c = fbCard(); if (!c) return;
+    fbPedir(c.dataset.url, 'GET').then(r => {
+      if (r.ok && r.j && r.j.finblue) fbDesenhar(c, r.j.finblue);
+      fbMensagem(c, r.ok ? (mensagem || '') : ((r.j && r.j.erro) || c.dataset.msgFalha));
+    });
+  }
+
+  function fbAcao(c, url, mensagem) {
+    c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = true; });
+    fbPedir(url, 'POST').then(r => {
+      c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = false; });
+      if (r.ok && r.j && r.j.finblue) { fbDesenhar(c, r.j.finblue); fbMensagem(c, mensagem || ''); return; }
+      fbMensagem(c, (r.j && r.j.erro) || c.dataset.msgFalha);
+    });
+  }
+
+  function fbClique(botao) {
+    const c = fbCard(), a = botao.dataset.fb;
+    fbMensagem(c, '');
+    if (a === 'vincular') fbAcao(c, c.dataset.urlCodigo);
+    else if (a === 'cancelar') fbAcao(c, c.dataset.urlCancelar);
+    else if (a === 'sincronizar') fbAcao(c, c.dataset.urlSincronizar, c.dataset.msgSincronizar);
+    else if (a === 'confirmar') fbAcao(c, c.dataset.urlDesvincular, c.dataset.msgDesvinculado);
+    else if (a === 'desvincular' || a === 'manter') {
+      $('[data-fb-confirma]', c).hidden = a === 'manter';
+      $('[data-fb-acoes]', c).hidden = a === 'desvincular';
+    } else if (a === 'copiar') {
+      const cod = $('[data-fbcod]', c).textContent;
+      const falhou = () => fbMensagem(c, c.dataset.msgNaoCopiou);
+      try { navigator.clipboard.writeText(cod).then(() => fbMensagem(c, c.dataset.msgCopiado), falhou); } catch (e) { falhou(); }
+    }
+  }
+
   function abrir() {
     const o = ov(); if (!o) return;
+    fbCarregar();
     document.querySelectorAll('[data-mu-toggle]').forEach(t => { const d = window.bootstrap && window.bootstrap.Dropdown.getInstance(t); if (d) d.hide(); });
     o.hidden = false;
     /* "Abrir sozinho" segue o estado atual do guia (pode ter mudado por "Não quero ver mais" nesta página). */
@@ -122,6 +244,7 @@
 
   function fechar() {
     const o = ov(); if (!o) return;
+    clearInterval(fbRelogio);
     if (esperaNomes) enviarNomes(); // fechou antes do meio segundo: grava já
     o.hidden = true;
   }
@@ -135,6 +258,8 @@
     if (t === o || t.closest('[data-bjcf-x]')) { fechar(); return; }
     if (t.closest('[data-bjcf-conta]')) { fechar(); return; } // a aba abre pelo menu-usuario.js (data-mu-conta)
     if (t.closest('[data-bjcf-guia]')) { if (window.BJGuia) window.BJGuia.abrir(); return; }
+    const fb = t.closest('[data-bjcf-fb] [data-fb]');
+    if (fb) { if (!fb.disabled) fbClique(fb); return; }
     const sobe = t.closest('[data-up]'), desce = t.closest('[data-dn]');
     if (sobe || desce) {
       const li = (sobe || desce).closest('.bjcf-item'), l = lista();

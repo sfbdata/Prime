@@ -16,6 +16,7 @@ use App\Entity\Tenant\Lotacao;
 use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
 use App\Inteligencia\Entity\AnaliseDeInteligencia;
+use App\Integracao\Entity\IntegracaoFinblue;
 use App\Recompensa\Entity\DadosDeRecebimentoDeRecompensa;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Shared\Contract\Auditavel;
@@ -84,6 +85,10 @@ class AuditLogSubscriber
         // cliente e até 2.000 blocos); as chaves dos arquivos e o carimbo de alteração não são diff útil. A trilha do
         // próprio documento registra cada salvamento; aqui ficam nome, situação, pasta, cor e Lixeira.
         DocumentoParaAssinar::class => ['blocos', 'lateral', 'mensagem', 'alteradoEm', 'logoChave', 'arquivoEnviadoChave', 'arquivoFinalChave'],
+        // Vínculo com o FinBlue: o resumo do código (8 caracteres, adivinhável por força bruta a partir do resumo) e o do
+        // token nunca vão para o audit_log; a validade do código e a última consulta do FinBlue (a cada busca) só fariam
+        // ruído. A trilha guarda o estado, o evento, a organização e quem vinculou.
+        IntegracaoFinblue::class => ['codigoResumo', 'tokenResumo', 'codigoValidoAte', 'ultimaConsultaEm', 'ultimaConsultaPastas'],
     ];
 
     /**

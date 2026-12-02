@@ -136,6 +136,49 @@ menu:
                 cobrancas: Cobranças
                 kanban: Kanban
                 ia: BlueJus IA
+            integracoes_titulo: INTEGRAÇÕES
+            finblue:
+                texto: O BlueJus cuida das pastas e o FinBlue cuida do financeiro. Com o vínculo, a pasta aberta aqui passa a existir também no FinBlue, sem digitar duas vezes. Só o usuário primário do escritório vê e altera esta área.
+                nome: FinBlue
+                estado_vinculado: 'Vinculado a {org}'
+                estado_aguardando: Aguardando o FinBlue
+                estado_desligado: Não vinculado ao FinBlue
+                vincular: Vincular ao FinBlue
+                codigo_rotulo: Código de vínculo, de uso único
+                copiar: Copiar
+                instrucao: No FinBlue, abra o Controle geral de pastas, clique em Sincronizar com o BlueJus e informe este código.
+                expira_em: 'Expira em {tempo}.'
+                codigo_sumiu: 'O código aparece só uma vez, na hora em que é gerado. Para vincular, cancele e gere outro.'
+                cancelar: Cancelar
+                vinculado_em: Vinculado em
+                por: Por
+                ultima_consulta: Última consulta do FinBlue
+                consulta_valor: '{em}, {n, plural, =0 {# pastas} one {# pasta} other {# pastas}}'
+                ainda_nao_consultou: Ainda não consultou
+                por_desconhecido: Não informado
+                sincronizar: Sincronizar agora
+                desvincular: Desvincular
+                confirmar_texto: A integração será desligada. Nenhuma pasta será apagada, nem aqui nem no FinBlue. As pastas já levadas ao FinBlue continuam lá, com os valores, e deixam de ser atualizadas.
+                manter: Manter vínculo
+                msg_copiado: Código copiado.
+                msg_nao_copiou: Não foi possível copiar. Selecione o código e copie.
+                msg_expirou: O código expirou. Gere outro para vincular.
+                msg_sincronizar: O FinBlue ainda não recebe avisos. As pastas serão buscadas na próxima vez que o Controle geral de pastas for aberto no FinBlue.
+                msg_desvinculado: Integração desligada. Nenhuma pasta foi apagada.
+                msg_falha: Não foi possível concluir agora. Tente de novo.
+                info_segredo: Pasta em segredo de justiça não sai pela integração.
+                historico_titulo: 'Histórico da integração ({n})'
+                erro_sem_permissao: Só o usuário primário do escritório altera a integração com o FinBlue.
+                erro_estado: A integração mudou enquanto a tela estava aberta. Feche e abra as configurações de novo.
+                historico:
+                    codigo_gerado: 'Código de vínculo gerado ({quem})'
+                    codigo_expirou: Código de vínculo expirou sem uso
+                    codigo_cancelado: 'Código de vínculo cancelado ({quem})'
+                    vinculado: 'Vínculo concluído ({quem})'
+                    sincronizacao_pedida: 'Sincronização pedida ({quem})'
+                    desvinculado: 'Integração desvinculada ({quem})'
+                    desvinculado_pelo_finblue: Integração desvinculada pelo FinBlue
+                    finblue: FinBlue
             cores_titulo: CORES E CONTRASTE
             cores_texto: Deixe as cores do sistema mais fortes ou adapte para quem tem dificuldade de distinguir cores. Vale só para você, em todas as telas.
             cores_intensidade: Intensidade das cores

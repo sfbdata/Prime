@@ -1,0 +1,32 @@
+# Vínculo com o FinBlue (spec docs/specs/configuracoes-m8-secoes-e-finblue.md, §4 e §4.1). Bloco próprio, fora do
+# doctrine.yaml e do framework.yaml (arquivos quentes entre sessões); o Symfony junta os arquivos.
+doctrine:
+    orm:
+        mappings:
+            # integracao_finblue: uma linha por escritório (estado, resumos do código e do token, organização).
+            AppIntegracao:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Integracao/Entity'
+                prefix: 'App\Integracao\Entity'
+                alias: AppIntegracao
+
+# Limites da API do FinBlue (contrato §4.1). Acima deles, 429 muitas_tentativas com Retry-After.
+framework:
+    rate_limiter:
+        # POST /api/finblue/vincular: 10 por minuto por endereço. Freia o chute do código de vínculo.
+        finblue_vincular:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'
+        # GET /api/finblue/pastas: 60 por minuto por token (a busca do FinBlue lê até 50 páginas seguidas).
+        finblue_pastas:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'
+        # Token ausente ou errado nas pastas e no desvincular: 30 por minuto por endereço. A cota das pastas só conta
+        # token válido; sem este limite, quem manda tokens inventados ficaria sem freio nenhum.
+        finblue_token_errado:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
