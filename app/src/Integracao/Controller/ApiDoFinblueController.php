@@ -7,6 +7,7 @@ namespace App\Integracao\Controller;
 use App\Integracao\DTO\PedidoDePastasInput;
 use App\Integracao\DTO\PedidoDeVinculoInput;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
+use App\Integracao\Exception\EscritorioForaDoArException;
 use App\Integracao\Exception\ParametroDaApiInvalidoException;
 use App\Integracao\Exception\PedidoDeVinculoInvalidoException;
 use App\Integracao\Service\AutenticacaoDoFinblue;
@@ -59,6 +60,8 @@ final class ApiDoFinblueController extends AbstractController
             return $this->erro('pedido_invalido', 'O pedido precisa do código e da organização do FinBlue.', Response::HTTP_BAD_REQUEST);
         } catch (CodigoDeVinculoInvalidoException) {
             return $this->erro('codigo_invalido', 'Código de vínculo errado, vencido ou já usado.', Response::HTTP_BAD_REQUEST);
+        } catch (EscritorioForaDoArException) {
+            return $this->escritorioSuspenso();
         }
 
         return $this->semCache(new JsonResponse($vinculo->paraResposta()));
@@ -82,7 +85,11 @@ final class ApiDoFinblueController extends AbstractController
             return $this->erro('parametro_invalido', 'Valor fora do formato em "' . $e->campo . '".', Response::HTTP_BAD_REQUEST, ['campo' => $e->campo]);
         }
 
-        return $this->semCache(new JsonResponse($useCase->executar($integracao, $pedido)));
+        try {
+            return $this->semCache(new JsonResponse($useCase->executar($integracao, $pedido)));
+        } catch (EscritorioForaDoArException) {
+            return $this->escritorioSuspenso();
+        }
     }
 
     /** O FinBlue desfaz o vínculo (contrato, item 3). */
@@ -123,6 +130,12 @@ final class ApiDoFinblueController extends AbstractController
         $resposta->headers->set('Retry-After', (string) max(1, $limite->getRetryAfter()->getTimestamp() - time()));
 
         return $resposta;
+    }
+
+    /** Conta do escritório suspensa, excluída ou suspensa a pedido: o vínculo fica, e volta a responder com a conta no ar. */
+    private function escritorioSuspenso(): JsonResponse
+    {
+        return $this->erro('escritorio_suspenso', 'A conta do escritório está suspensa no BlueJus.', Response::HTTP_FORBIDDEN);
     }
 
     private function tokenInvalido(): JsonResponse

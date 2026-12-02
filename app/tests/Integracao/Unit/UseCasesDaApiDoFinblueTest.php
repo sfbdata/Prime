@@ -12,15 +12,21 @@ use App\Integracao\DTO\PedidoDeVinculoInput;
 use App\Integracao\Entity\EstadoDaIntegracaoFinblue;
 use App\Integracao\Entity\IntegracaoFinblue;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
+use App\Integracao\Exception\EscritorioForaDoArException;
 use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Repository\PastasParaOFinblueRepository;
 use App\Integracao\Service\CodigoDeVinculo;
+use App\Integracao\Service\ContaDoEscritorioNoAr;
 use App\Integracao\Service\TokenDoFinblue;
 use App\Integracao\UseCase\DesvincularPeloFinblueUseCase;
 use App\Integracao\UseCase\LerPastasParaOFinblueUseCase;
 use App\Integracao\UseCase\VincularPeloFinblueUseCase;
 use App\Pasta\Entity\Pasta;
+use App\Repository\UserTenantRepository;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
+use App\Tenant\Repository\PedidoDeExclusaoDeContaRepository;
+use App\Tenant\Service\BloqueioPorPedidoDeExclusao;
+use App\Tenant\Service\RegraDosPrimarios;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -31,6 +37,7 @@ use Symfony\Component\Clock\MockClock;
 #[CoversClass(VincularPeloFinblueUseCase::class)]
 #[CoversClass(LerPastasParaOFinblueUseCase::class)]
 #[CoversClass(DesvincularPeloFinblueUseCase::class)]
+#[CoversClass(ContaDoEscritorioNoAr::class)]
 final class UseCasesDaApiDoFinblueTest extends TestCase
 {
     private IntegracaoFinblueRepository&MockObject $repo;
@@ -57,7 +64,7 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
             $contaNaHora = $escopo->contaAlvo();
         });
 
-        $saida = (new VincularPeloFinblueUseCase($this->repo, $escopo, $this->relogio))->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"abcd-2345","organizacao":{"id":"77","nome":"Org"}}'));
+        $saida = (new VincularPeloFinblueUseCase($this->repo, $escopo, $this->relogio, $this->contaNoAr()))->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"abcd-2345","organizacao":{"id":"77","nome":"Org"}}'));
 
         self::assertSame(['token' => $saida->paraResposta()['token'], 'escritorio' => ['nome' => 'Escritório X']], $saida->paraResposta());
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $saida->paraResposta()['token']);
@@ -71,7 +78,7 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $vencido = $this->aguardando('ABCD2345');
         $this->repo->method('porCodigoParaTrocar')->willReturnOnConsecutiveCalls(null, $vencido);
         $this->repo->expects(self::never())->method('salvar');
-        $useCase = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio);
+        $useCase = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr());
 
         foreach (['0OI1', 'ZZZZ9999', 'ABCD2345'] as $i => $codigo) {
             if ($i === 2) {
@@ -94,7 +101,7 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $pastas->expects(self::once())->method('pagina')->with($this->tenant, null, null, 3)->willReturn([$this->pasta(1), $this->pasta(2), $this->pasta(3)]);
         $this->repo->expects(self::once())->method('salvar');
 
-        $r = (new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio))->executar($integracao, new PedidoDePastasInput(null, null, 2));
+        $r = (new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio, $this->contaNoAr()))->executar($integracao, new PedidoDePastasInput(null, null, 2));
 
         self::assertSame([1, 2], array_column($r['pastas'], 'id'));
         self::assertSame(2, CursorDasPastas::decodificar((string) $r['proximo'])->id);
@@ -112,10 +119,38 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $pastas->method('pagina')->willReturn([$this->pasta(3)]);
         $cursor = new CursorDasPastas(new \DateTimeImmutable('2026-12-01 10:00:00'), 2);
 
-        $r = (new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio))->executar($integracao, new PedidoDePastasInput(null, $cursor, 2));
+        $r = (new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio, $this->contaNoAr()))->executar($integracao, new PedidoDePastasInput(null, $cursor, 2));
 
         self::assertNull($r['proximo']);
         self::assertSame(3, $integracao->getUltimaConsultaPastas());
+    }
+
+    #[TestDox('conta do escritório suspensa (inativa) ou suspensa a pedido: vincular e pastas dão EscritorioForaDoAr, sem gravar, sem ler pasta e sem gastar o código')]
+    public function testContaForaDoAr(): void
+    {
+        $pastas = $this->createMock(PastasParaOFinblueRepository::class);
+        $pastas->expects(self::never())->method('pagina');
+        $this->repo->expects(self::never())->method('salvar');
+        $aguardando = $this->aguardando('ABCD2345');
+        $this->repo->method('porCodigoParaTrocar')->willReturn($aguardando);
+
+        foreach (['suspensa' => false, 'a pedido' => true] as $caso => $aPedido) {
+            $this->tenant->setIsActive($aPedido);
+            $vincular = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr($aPedido));
+            $ler = new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio, $this->contaNoAr($aPedido));
+            try {
+                $vincular->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"ABCD2345","organizacao":{"id":"1"}}'));
+                self::fail('vinculou com a conta ' . $caso);
+            } catch (EscritorioForaDoArException) {
+                self::assertTrue($aguardando->codigoConfere(CodigoDeVinculo::resumo('ABCD2345')), 'o código não é gasto');
+            }
+            try {
+                $ler->executar($this->vinculada(), new PedidoDePastasInput(null, null, 2));
+                self::fail('leu pastas com a conta ' . $caso);
+            } catch (EscritorioForaDoArException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     #[TestDox('desvincular pelo FinBlue: estado desligado, token morto, gravado no escritório da integração')]
@@ -133,6 +168,15 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         self::assertSame(EstadoDaIntegracaoFinblue::Desligado, $integracao->estadoEm($this->relogio->now()));
         self::assertFalse($integracao->tokenConfere('t'));
         self::assertSame(7, $contaNaHora);
+    }
+
+    /** A conferência de verdade, com o pedido de exclusão pendente (conta "suspensa a pedido") ou não. */
+    private function contaNoAr(bool $suspensaAPedido = false): ContaDoEscritorioNoAr
+    {
+        $pedidos = $this->createStub(PedidoDeExclusaoDeContaRepository::class);
+        $pedidos->method('existePendente')->willReturn($suspensaAPedido);
+
+        return new ContaDoEscritorioNoAr(new BloqueioPorPedidoDeExclusao($pedidos, new RegraDosPrimarios($this->createStub(UserTenantRepository::class))));
     }
 
     private function aguardando(string $codigo): IntegracaoFinblue

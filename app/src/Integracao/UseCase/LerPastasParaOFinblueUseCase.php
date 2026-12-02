@@ -8,8 +8,10 @@ use App\Integracao\DTO\CursorDasPastas;
 use App\Integracao\DTO\PastaParaOFinblue;
 use App\Integracao\DTO\PedidoDePastasInput;
 use App\Integracao\Entity\IntegracaoFinblue;
+use App\Integracao\Exception\EscritorioForaDoArException;
 use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Repository\PastasParaOFinblueRepository;
+use App\Integracao\Service\ContaDoEscritorioNoAr;
 use App\Integracao\Service\InstanteDaApi;
 use Psr\Clock\ClockInterface;
 
@@ -27,12 +29,20 @@ final class LerPastasParaOFinblueUseCase
         private readonly PastasParaOFinblueRepository $pastas,
         private readonly IntegracaoFinblueRepository $integracoes,
         private readonly ClockInterface $relogio,
+        private readonly ContaDoEscritorioNoAr $contaNoAr,
     ) {
     }
 
-    /** @return array{escritorio: array{nome: string}, consultado_em: string, pastas: list<array<string, mixed>>, proximo: ?string} */
+    /**
+     * Conta do escritório fora do ar (suspensa, excluída ou suspensa a pedido): 403, sem pasta e sem registrar consulta.
+     *
+     * @return array{escritorio: array{nome: string}, consultado_em: string, pastas: list<array<string, mixed>>, proximo: ?string}
+     *
+     * @throws EscritorioForaDoArException
+     */
     public function executar(IntegracaoFinblue $integracao, PedidoDePastasInput $pedido): array
     {
+        $this->contaNoAr->exigir($integracao->getTenant());
         $agora = $this->relogio->now();
         $lidas = $this->pastas->pagina($integracao->getTenant(), $pedido->desde, $pedido->cursor, $pedido->limite + 1);
         $pagina = array_slice($lidas, 0, $pedido->limite);
