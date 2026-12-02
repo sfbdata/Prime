@@ -30,10 +30,11 @@ final class GatewayAsaasPixTest extends TestCase
         $resultado = $api->gateway()->assinarPorPix(self::pedido());
 
         self::assertSame([
-            'GET /customers', 'POST /customers', 'POST /subscriptions',
+            'GET /customers', 'POST /customers', 'GET /subscriptions', 'POST /subscriptions',
             'GET /subscriptions/' . self::SUB . '/payments', 'GET /payments/' . self::COBRANCA . '/pixQrCode',
         ], $api->rotasChamadas());
-        self::assertSame(['cpfCnpj' => '12345678000195'], $api->chamadas[0]['query']);
+        self::assertSame(['cpfCnpj' => '12345678000195', 'externalReference' => 'BJ000007'], $api->chamadas[0]['query']);
+        self::assertSame(['externalReference' => 'BJ000007-essencial-42'], $api->chamadas[2]['query']);
         self::assertSame([
             'name' => 'Escritório de Teste',
             'cpfCnpj' => '12345678000195',
@@ -75,6 +76,7 @@ final class GatewayAsaasPixTest extends TestCase
     {
         $api = new ApiAsaasFalsa([
             'GET /customers' => [200, ApiAsaasFalsa::clientes([ApiAsaasFalsa::cliente()])],
+            'GET /subscriptions' => [200, ApiAsaasFalsa::assinaturas()],
             'POST /subscriptions' => [200, ApiAsaasFalsa::assinaturaPix('BOLETO')],
             'DELETE /subscriptions/' . self::SUB => [404, ApiAsaasFalsa::naoEncontrado()],
         ]);
@@ -87,6 +89,48 @@ final class GatewayAsaasPixTest extends TestCase
         }
         self::assertContains('DELETE /subscriptions/' . self::SUB, $api->rotasChamadas());
         self::assertNotContains('GET /subscriptions/' . self::SUB . '/payments', $api->rotasChamadas());
+    }
+
+    #[TestDox('Boleto que não consegue ser apagado: o id sobe na exceção para o Master cancelar no Asaas')]
+    public function testTravaDoBoletoSemConseguirApagar(): void
+    {
+        $api = new ApiAsaasFalsa([
+            'GET /customers' => [200, ApiAsaasFalsa::clientes([ApiAsaasFalsa::cliente()])],
+            'GET /subscriptions' => [200, ApiAsaasFalsa::assinaturas()],
+            'POST /subscriptions' => [200, ApiAsaasFalsa::assinaturaPix('BOLETO')],
+            'DELETE /subscriptions/' . self::SUB => [500, ['errors' => [['code' => 'erro']]]],
+        ]);
+
+        try {
+            $api->gateway()->assinarPorPix(self::pedido());
+            self::fail('Devia lançar PixRecorrenteIndisponivel.');
+        } catch (PixRecorrenteIndisponivel $e) {
+            self::assertSame(self::SUB, $e->assinaturaNaoApagada);
+        }
+    }
+
+    #[TestDox('O mesmo pedido de novo reaproveita a assinatura Pix viva da referência, sem criar outra')]
+    public function testRepeticaoReaproveitaAssinatura(): void
+    {
+        $api = self::apiQueAssina([ApiAsaasFalsa::cliente()], assinaturas: [ApiAsaasFalsa::assinaturaPix('PIX', 'INACTIVE'), ApiAsaasFalsa::assinaturaPix()]);
+
+        $resultado = $api->gateway()->assinarPorPix(self::pedido());
+
+        self::assertSame(self::SUB, $resultado->idDaAssinatura);
+        self::assertNotContains('POST /subscriptions', $api->rotasChamadas());
+        self::assertNotNull($resultado->qr);
+    }
+
+    #[TestDox('Cliente de outro escritório com o mesmo CPF/CNPJ não é reaproveitado')]
+    public function testClienteDeOutroEscritorio(): void
+    {
+        $outro = array_merge(ApiAsaasFalsa::cliente('cus_outro'), ['externalReference' => 'BJ000099']);
+        $api = self::apiQueAssina([$outro]);
+
+        $api->gateway()->assinarPorPix(self::pedido());
+
+        self::assertContains('POST /customers', $api->rotasChamadas());
+        self::assertSame(ApiAsaasFalsa::ID_DO_CLIENTE, $api->corpoEnviado('POST /subscriptions')['customer'], 'o cliente novo, não o do outro escritório');
     }
 
     #[TestDox('Sem documento do pagador lança DomainException antes de chamar o Asaas')]
@@ -118,6 +162,7 @@ final class GatewayAsaasPixTest extends TestCase
         $api = new ApiAsaasFalsa([
             'GET /customers' => [200, ApiAsaasFalsa::clientes([])],
             'POST /customers' => [200, ApiAsaasFalsa::cliente()],
+            'GET /subscriptions' => [200, ApiAsaasFalsa::assinaturas()],
             'POST /subscriptions' => [200, ApiAsaasFalsa::assinaturaPix()],
             'GET /subscriptions/' . self::SUB . '/payments' => [500, ['errors' => [['code' => 'erro']]]],
         ]);
@@ -218,17 +263,21 @@ final class GatewayAsaasPixTest extends TestCase
         ], $api->rotasChamadas());
     }
 
-    #[TestDox('Falha de rede na consulta das autorizações vira FalhaNoGateway')]
-    public function testFalhaDeRedeNaAutorizacao(): void
+    #[TestDox('Falha na consulta das autorizações (403, 500) não impede o consultar: a autorização fica nula')]
+    public function testFalhaNaAutorizacaoEhInformativa(): void
     {
-        $api = new ApiAsaasFalsa([
-            'GET /subscriptions/' . self::SUB => [200, ApiAsaasFalsa::assinaturaPix()],
-            'GET /subscriptions/' . self::SUB . '/payments' => [200, ApiAsaasFalsa::cobrancasDaAssinatura([])],
-            'GET /pix/automatic/authorizations' => [500, ['errors' => [['code' => 'internal']]]],
-        ]);
+        foreach ([403, 500] as $status) {
+            $api = new ApiAsaasFalsa([
+                'GET /subscriptions/' . self::SUB => [200, ApiAsaasFalsa::assinaturaPix()],
+                'GET /subscriptions/' . self::SUB . '/payments' => [200, ApiAsaasFalsa::cobrancasDaAssinatura([])],
+                'GET /pix/automatic/authorizations' => [$status, ['errors' => [['code' => 'erro']]]],
+            ]);
 
-        $this->expectException(FalhaNoGateway::class);
-        $api->gateway()->consultar(self::SUB);
+            $situacao = $api->gateway()->consultar(self::SUB);
+
+            self::assertSame(self::SUB, $situacao->idDaAssinatura);
+            self::assertNull($situacao->autorizacaoPix);
+        }
     }
 
     #[TestDox('Gateway fora do ar: assinarPorPix e qrDoPix lançam FalhaNoGateway')]
@@ -312,12 +361,17 @@ final class GatewayAsaasPixTest extends TestCase
         self::assertSame(self::SUB, $aviso->idDaAssinatura);
     }
 
-    /** @param list<array<mixed>> $clientes @param list<array<mixed>>|null $cobrancas */
-    private static function apiQueAssina(array $clientes = [], ?array $cobrancas = null): ApiAsaasFalsa
+    /**
+     * @param list<array<mixed>>      $clientes
+     * @param list<array<mixed>>|null $cobrancas
+     * @param list<array<mixed>>      $assinaturas
+     */
+    private static function apiQueAssina(array $clientes = [], ?array $cobrancas = null, array $assinaturas = []): ApiAsaasFalsa
     {
         $rotas = [
             'GET /customers' => [200, ApiAsaasFalsa::clientes($clientes)],
             'POST /customers' => [200, ApiAsaasFalsa::cliente()],
+            'GET /subscriptions' => [200, ApiAsaasFalsa::assinaturas($assinaturas)],
             'POST /subscriptions' => [200, ApiAsaasFalsa::assinaturaPix()],
             'GET /subscriptions/' . self::SUB . '/payments' => [200, ApiAsaasFalsa::cobrancasDaAssinatura($cobrancas ?? [ApiAsaasFalsa::cobrancaPix()])],
             'GET /payments/' . self::COBRANCA . '/pixQrCode' => [200, ApiAsaasFalsa::pixQrCode()],

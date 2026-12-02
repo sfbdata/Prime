@@ -177,6 +177,13 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
         }
         $idDoCliente = $this->clienteDoPagador($pedido, $documento);
 
+        // Repetição do mesmo pedido (timeout depois do POST, clique duplo): reaproveita a assinatura Pix viva com a mesma
+        // referência em vez de criar uma segunda cobrança no Asaas.
+        $existente = $this->assinaturaPixDaReferencia($pedido->referencia);
+        if ($existente !== null) {
+            return $existente;
+        }
+
         $assinatura = $this->chamar('POST', '/subscriptions', ['json' => [
             'customer' => $idDoCliente,
             'billingType' => 'PIX',
@@ -192,7 +199,12 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
         $tipo = self::texto($assinatura, 'billingType');
         if ($tipo !== 'PIX') {
             // Conta sem Pix Automático liberado: o Asaas transforma em boleto. Desfaz, nada fica cobrando.
-            $this->chamarOuNulo('DELETE', '/subscriptions/' . rawurlencode($id));
+            try {
+                $this->chamarOuNulo('DELETE', '/subscriptions/' . rawurlencode($id));
+            } catch (FalhaNoGateway $falha) {
+                // Não apagou: o id sobe junto, para quem chamou registrar e o Master cancelar no Asaas.
+                throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente') . ', não apagada: ' . $falha->getMessage(), $id);
+            }
 
             throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente'));
         }
@@ -239,12 +251,36 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
     }
 
     /** Reaproveita o primeiro cliente não apagado com o mesmo CPF/CNPJ; senão cria. */
+    private function assinaturaPixDaReferencia(string $referencia): ?AssinaturaPorPix
+    {
+        $resposta = $this->chamar('GET', '/subscriptions', ['query' => ['externalReference' => $referencia]]);
+        foreach (self::lista($resposta) as $assinatura) {
+            $id = self::texto($assinatura, 'id');
+            if ($id === null || ($assinatura['deleted'] ?? false) === true || self::texto($assinatura, 'billingType') !== 'PIX'
+                || \in_array($assinatura['status'] ?? null, self::STATUS_ENCERRADOS, true)
+                || self::texto($assinatura, 'externalReference') !== $referencia) {
+                continue;
+            }
+            try {
+                $qr = $this->qrDoPix($id);
+            } catch (FalhaNoGateway) {
+                $qr = null;
+            }
+
+            return new AssinaturaPorPix($id, self::texto($assinatura, 'customer'), $qr);
+        }
+
+        return null;
+    }
+
     private function clienteDoPagador(PedidoDeCheckout $pedido, string $documento): string
     {
-        $existentes = $this->chamar('GET', '/customers', ['query' => ['cpfCnpj' => $documento]]);
+        // Só o cliente do MESMO escritório: o mesmo CPF pagando por dois escritórios não divide nome e e-mail no Asaas.
+        $doEscritorio = sprintf('BJ%06d', $pedido->tenantId);
+        $existentes = $this->chamar('GET', '/customers', ['query' => ['cpfCnpj' => $documento, 'externalReference' => $doEscritorio]]);
         foreach (self::lista($existentes) as $cliente) {
             $id = self::texto($cliente, 'id');
-            if ($id !== null && ($cliente['deleted'] ?? false) !== true) {
+            if ($id !== null && ($cliente['deleted'] ?? false) !== true && self::texto($cliente, 'externalReference') === $doEscritorio) {
                 return $id;
             }
         }
@@ -253,7 +289,7 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             'name' => $pedido->pagador->nome,
             'cpfCnpj' => $documento,
             'email' => $pedido->pagador->email,
-            'externalReference' => sprintf('BJ%06d', $pedido->tenantId),
+            'externalReference' => $doEscritorio,
             'notificationDisabled' => false,
         ]]);
 
@@ -263,10 +299,16 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
     /** A autorização mais recente da assinatura (a lista vem da mais nova para a mais antiga, ordem suposta). */
     private function autorizacaoDoPix(string $idDaAssinatura): ?AutorizacaoDoPix
     {
-        $resposta = $this->chamar('GET', '/pix/automatic/authorizations', ['query' => [
-            'subscriptionId' => $idDaAssinatura,
-            'limit' => 10,
-        ]]);
+        // Informativa: uma falha aqui (403 de conta sem Pix Automático, 5xx) não pode impedir a confirmação do pagamento,
+        // que vem do resto do `consultar`. Sem resposta, a autorização fica como estava.
+        try {
+            $resposta = $this->chamar('GET', '/pix/automatic/authorizations', ['query' => [
+                'subscriptionId' => $idDaAssinatura,
+                'limit' => 10,
+            ]]);
+        } catch (FalhaNoGateway) {
+            return null;
+        }
         $mais = null;
         foreach (self::lista($resposta) as $autorizacao) {
             $criada = (string) ($autorizacao['dateCreated'] ?? '');

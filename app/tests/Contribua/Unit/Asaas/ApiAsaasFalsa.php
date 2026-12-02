@@ -290,6 +290,18 @@ final class ApiAsaasFalsa
      *
      * @return array<mixed>
      */
+    /**
+     * Lista de assinaturas (GET /subscriptions?externalReference=...).
+     *
+     * @param list<array<mixed>> $assinaturas
+     *
+     * @return array<mixed>
+     */
+    public static function assinaturas(array $assinaturas = []): array
+    {
+        return ['object' => 'list', 'hasMore' => false, 'totalCount' => \count($assinaturas), 'limit' => 10, 'offset' => 0, 'data' => $assinaturas];
+    }
+
     public static function assinaturaPix(string $billingType = 'PIX', string $status = 'ACTIVE'): array
     {
         return array_merge(self::assinatura($status, false, self::REFERENCIA_DO_PEDIDO, null), [

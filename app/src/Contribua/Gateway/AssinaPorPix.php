@@ -18,7 +18,8 @@ interface AssinaPorPix
     /**
      * Cria o cliente (ou reaproveita) e a assinatura mensal por Pix. O documento do pagador é obrigatório.
      * Se o gateway não criar a assinatura como Pix (conta sem Pix Automático liberado), desfaz o que criou e lança
-     * `PixRecorrenteIndisponivel`: nada fica cobrando.
+     * `PixRecorrenteIndisponivel`; se não conseguir desfazer, o id vem em `assinaturaNaoApagada`. Chamar de novo com a
+     * mesma referência devolve a assinatura Pix viva que já existe (não cria outra).
      *
      * @throws FalhaNoGateway
      * @throws PixRecorrenteIndisponivel

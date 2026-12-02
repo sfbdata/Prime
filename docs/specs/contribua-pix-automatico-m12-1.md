@@ -21,19 +21,23 @@ como está; o Pix é um segundo caminho ao lado dele.
 
 ## 2. Como o Asaas faz (jornada 4, "oferta automática em assinaturas")
 
-1. `POST /v3/customers` com nome do escritório, e-mail de quem assina e o CPF/CNPJ informado (reaproveita o cliente
-   de uma assinatura anterior do mesmo escritório com o mesmo documento).
+1. `POST /v3/customers` com nome do escritório, e-mail de quem assina, o CPF/CNPJ informado e `externalReference`
+   `BJ<conta>`. Reaproveita só o cliente do mesmo escritório com o mesmo documento (`GET /customers?cpfCnpj&
+   externalReference`): o mesmo CPF pagando por dois escritórios não divide nome e e-mail.
+   Antes de criar a assinatura, `GET /subscriptions?externalReference=<referência do pedido>`: uma assinatura Pix viva
+   do mesmo pedido é reaproveitada (repetição depois de timeout não cria segunda cobrança).
 2. `POST /v3/subscriptions` com `customer`, `billingType: PIX`, `value`, `cycle: MONTHLY`, `nextDueDate: hoje`,
    `externalReference` (a mesma `BJ<conta>-<plano>-<id>` do cartão), `pixAutomaticAuthorizationMode: OPTIONAL`.
    Se a resposta vier com `billingType` diferente de `PIX` (aconteceu no sandbox: virou BOLETO por falta de chave Pix),
-   a assinatura é apagada na hora (`DELETE`) e o usuário vê "O Pix recorrente está indisponível no momento. Use o
+   a assinatura é apagada na hora (`DELETE`; se o DELETE falhar, o id sobe em `assinaturaNaoApagada` para o PR 2
+   registrar e avisar o Master) e o usuário vê "O Pix recorrente está indisponível no momento. Use o
    cartão." Nada é cobrado.
 3. A primeira cobrança da assinatura traz o **QR composto** (paga a primeira mensalidade e autoriza o débito
    automático): `GET /v3/subscriptions/{id}/payments` e `GET /v3/payments/{id}/pixQrCode` (`payload`, `encodedImage`).
 4. Confirmação pelo que já existe: `PAYMENT_RECEIVED/CONFIRMED` com `payment.subscription` → `reconsultar` → `Ativa`.
 5. Eventos novos `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_{CREATED,ACTIVATED,CANCELLED,EXPIRED,REFUSED}`: alvo é
    `authorization.subscriptionId`; gravam a situação da autorização. Os de instrução
-   (`PIX_AUTOMATIC_RECURRING_PAYMENT_INSTRUCTION_*`) e o de elegibilidade só são registrados (idempotência pelo `id`).
+   (`PIX_AUTOMATIC_RECURRING_PAYMENT_INSTRUCTION_*`) e o de elegibilidade são ignorados (respondem 200, nada a fazer).
 6. Se a pessoa pagar sem autorizar, ou cancelar a autorização no banco, a assinatura continua e as próximas cobranças
    chegam como Pix comum (o Asaas manda por e-mail e repete a oferta de autorização). A situação da assinatura não muda.
 
@@ -50,9 +54,8 @@ Uma migration:
   ficam `cartao`.
 - `contribua_assinatura.autorizacao_pix VARCHAR(12) NULL` (`criada`, `ativa`, `cancelada`, `recusada`, `expirada`),
   nula no cartão. Serve para Meu Perfil e para o Master saberem se o débito é automático.
-- `contribua_configuracao.pix_recorrente BOOLEAN DEFAULT false NOT NULL`: a chave do Master. O desenho nasce ligado;
-  a proposta é nascer **desligada** até o gerente do Asaas habilitar o Pix Automático e a chave Pix estar cadastrada
-  (sem isso a assinatura vira boleto). Ver Q1.
+- `contribua_configuracao.pix_recorrente BOOLEAN DEFAULT true NOT NULL`: a chave do Master, ligada como no desenho
+  (Q1). A trava do `billingType` protege se a conta não estiver liberada.
 
 O QR não é guardado: é pedido ao Asaas quando a tela precisa (o `encodedImage` vale enquanto a cobrança está aberta).
 
@@ -72,7 +75,8 @@ alteração de expectativa.
 
 ## 5. Decisões
 
-- **Q1. Colunas e padrão da chave**: com o Samuel. Migration `Version20261202160000` se aprovada.
+- **Q1. Colunas e padrão da chave** (Samuel, 02/12): as três colunas aprovadas; a chave do Pix recorrente nasce
+  **ligada**, como no desenho. Migration `Version20261202160000`.
 - **Q2. Passo 2 com QR** (Coordenador, 02/12): aceito. O desenho diz "Enviamos o pedido de autorização"; o Asaas, por
   API, só autoriza por QR. A tela mostra o QR e "Copiar código Pix", com o texto "Leia o QR no aplicativo do seu banco:
   você paga a primeira mensalidade e autoriza as próximas." "Já autorizei no banco" e "Voltar" ficam. ⚠ na conferência.
