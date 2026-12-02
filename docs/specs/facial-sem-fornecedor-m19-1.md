@@ -296,10 +296,16 @@ ficha), no PDF e no XLSX (coluna K). Contrato do Coordenador e do Samuel:
   facial (`FolhaPontoBuilder`, chaves `facial` e `facialPorBatida`, como os selos: só as escolhidas). A batida ajustada
   leva o valor da original; a inclusão do gestor, nulo.
 - Tela: a dica da célula traz o detalhe por batida ("Entrada: Sim · Saída: Não"); legenda "Reconhecimento facial vazio:
-  sem reconhecimento facial" abaixo da tabela (catálogo `ponto_folha`).
+  sem reconhecimento facial." abaixo da tabela (catálogo `ponto_folha`), com a mesma pontuação do PDF e do XLSX.
 - PDF e XLSX: "Não (Saída)" / "Não (Entrada, Saída)" com as batidas sem a facial; a legenda do vazio abaixo da tabela
   (PDF) e nas observações gerais (XLSX). No PDF, a observação mantém os 316 do desenho (decisão 27); os 90 da coluna
   nova saíram da folga das colunas estreitas (dia, semana, batidas, extras e saldo), na mesma ordem.
-- Dados assinados: o texto entra por último em cada dia, só no dia que o tem. O dia sem facial fica sem a chave, então a
+- PDF: quando os nomes inteiros não cabem nem em 8, saem as iniciais ("Não (E, S)", "Não (E, I, R, S)"); a legenda
+  do PDF explica também as iniciais (E = Entrada, I = Repouso (início do intervalo), R = Retorno, S = Saída). As
+  duas linhas do título da coluna saem no mesmo tamanho.
+- XLSX: as faixas que iam até a J (título, período, regime, empregado, observações, assinaturas e rodapé) vão até a
+  K; a K tem largura para "Não (Entrada, Repouso, Retorno, Saída)" e quebra de texto.
+- Backup do ponto: cada batida leva `facial_conferida` (true, false ou null). Não há restauração que leia o arquivo.
+- Dados assinados: o texto INTEIRO (não as iniciais) entra por último em cada dia, só no dia que o tem. O dia sem facial fica sem a chave, então a
   impressão das folhas emitidas e dos aceites de antes da coluna continua a mesma (teste com a impressão do código
   anterior).
