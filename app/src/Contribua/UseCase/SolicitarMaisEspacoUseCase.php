@@ -16,6 +16,7 @@ use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PedidoDeEspacoRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\AvisoAoMaster;
+use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -34,6 +35,7 @@ final class SolicitarMaisEspacoUseCase
 {
     public const PEDIDO_ENVIADO = 'Pedido enviado';
     public const OPCOES_LIBERADAS = 'Opções liberadas';
+    private const JA_LIBERADAS = 'As opções de espaço extra já estão liberadas para o seu escritório.';
 
     public function __construct(
         private readonly PedidoDeEspacoRepository $pedidos,
@@ -55,7 +57,7 @@ final class SolicitarMaisEspacoUseCase
         }
         $retrato = $this->situacao->doEscritorio($quem->tenantId());
         if ($retrato->opcoesLiberadas) {
-            throw new \DomainException('As opções de espaço extra já estão liberadas para o seu escritório.');
+            throw new \DomainException(self::JA_LIBERADAS);
         }
         $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
         // A entidade valida a faixa (20, 50 ou 100) e o tamanho do motivo; fica fora da transação, que não pode lançar.
@@ -68,8 +70,9 @@ final class SolicitarMaisEspacoUseCase
             $retrato->bytesLimite,
             $agora,
         );
-        if ($this->configuracoes->atual()->isLiberacaoAutomatica()) {
-            $this->gravarSeNaoHouverPendente($quem->tenantId(), $novo, $agora);
+        $configuracao = $this->configuracoes->atual();
+        if ($configuracao->isLiberacaoAutomatica()) {
+            $this->liberarNaHora($quem->tenantId(), $novo, $agora, $configuracao->getHorasDeExibicao());
 
             return self::OPCOES_LIBERADAS;
         }
@@ -81,21 +84,12 @@ final class SolicitarMaisEspacoUseCase
         return self::PEDIDO_ENVIADO;
     }
 
-    /**
-     * Trava do escritório: com clique duplo ou duas abas, o segundo pedido enxerga o primeiro e é recusado. Com
-     * `$liberarEm` (liberação automática), o pedido nasce liberado e as opções ficam visíveis a partir desse momento.
-     */
-    private function gravarSeNaoHouverPendente(int $tenantId, PedidoDeEspaco $novo, ?\DateTimeImmutable $liberarEm = null): PedidoDeEspaco
+    /** Trava do escritório: com clique duplo ou duas abas, o segundo pedido enxerga o primeiro e é recusado. */
+    private function gravarSeNaoHouverPendente(int $tenantId, PedidoDeEspaco $novo): PedidoDeEspaco
     {
-        $pedido = $this->pedidos->emTransacaoTravada($tenantId, function () use ($tenantId, $novo, $liberarEm): ?PedidoDeEspaco {
+        $pedido = $this->pedidos->emTransacaoTravada($tenantId, function () use ($tenantId, $novo): ?PedidoDeEspaco {
             if ($this->pedidos->pendenteDoEscritorio($tenantId) instanceof PedidoDeEspaco) {
                 return null;
-            }
-            if ($liberarEm !== null) {
-                $novo->liberarAutomaticamente($liberarEm);
-                $espaco = $this->espacos->doTenantOuNovo($tenantId, $this->planos->free());
-                $espaco->liberarOpcoes(OrigemDaLiberacao::Master, $liberarEm);
-                $this->espacos->salvar($espaco);
             }
             $this->pedidos->salvar($novo, flush: true);
 
@@ -106,6 +100,40 @@ final class SolicitarMaisEspacoUseCase
         }
 
         return $pedido;
+    }
+
+    /**
+     * Liberação automática, na mesma trava do escritório: com clique duplo ou duas abas, o segundo pedido enxerga a
+     * liberação do primeiro (relida do banco) e é recusado, sem gravar outro pedido nem reiniciar o prazo. Um pedido
+     * pendente de antes da chave ligada é o que sai liberado: o escritório não fica preso esperando o Master.
+     */
+    private function liberarNaHora(int $tenantId, PedidoDeEspaco $novo, \DateTimeImmutable $agora, int $horas): void
+    {
+        $liberou = $this->pedidos->emTransacaoTravada($tenantId, function () use ($tenantId, $novo, $agora, $horas): bool {
+            $espaco = $this->espacos->doTenant($tenantId);
+            if ($espaco !== null) {
+                $this->espacos->recarregar($espaco);
+                $ate = LiberacaoDasOpcoesDeEspaco::visiveisAte($espaco, $horas);
+                if ($ate !== null && $agora < $ate) {
+                    return false;
+                }
+            }
+            $espaco ??= $this->espacos->doTenantOuNovo($tenantId, $this->planos->free());
+            $pedido = $this->pedidos->pendenteDoEscritorio($tenantId);
+            if ($pedido instanceof PedidoDeEspaco) {
+                $this->pedidos->recarregar($pedido);
+            }
+            $pedido = $pedido instanceof PedidoDeEspaco && $pedido->estaPendente() ? $pedido : $novo;
+            $pedido->liberarAutomaticamente($agora);
+            $espaco->liberarOpcoes(OrigemDaLiberacao::Master, $agora);
+            $this->espacos->salvar($espaco);
+            $this->pedidos->salvar($pedido, flush: true);
+
+            return true;
+        });
+        if (!$liberou) {
+            throw new \DomainException(self::JA_LIBERADAS);
+        }
     }
 
     private function avisarOMaster(Solicitante $quem, int $gbDesejado, RetratoDoEspaco $retrato): void

@@ -17,7 +17,8 @@ use App\Contribua\Repository\PlanoRepository;
  * marca `auto` dos 97% é gravada uma vez só: depois de qualquer registro, os 97% não liberam mais sozinhos.
  *
  * Também é a trava D2: o servidor recusa o pedido de plano e o checkout sem liberação, menos para o Master e para quem já
- * paga um plano (continua gerindo o próprio plano).
+ * paga um plano. Desde a versão 136 o plano pago só VÊ os pacotes com liberação, mas a trava do servidor continua
+ * deixando-o comprar (de propósito: o checkout é feito em mais de uma etapa e não pode cair no meio por vencer o prazo).
  */
 final class LiberacaoDasOpcoesDeEspaco
 {

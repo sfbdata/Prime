@@ -111,6 +111,7 @@
     };
     const salvarCompra = (auto, valorHoras) => {
       chave.disabled = true;
+      horas.disabled = true;
       avisoCompra.hidden = true;
       const dados = new FormData();
       dados.set('_token', compra.dataset.token);
@@ -120,6 +121,7 @@
         .then(r => r.json().then(d => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
         .then(({ ok, d }) => {
           chave.disabled = false;
+          horas.disabled = false;
           if (!ok) {
             avisoCompra.textContent = d.erro || T('master.financeiro.js.compra.erro');
             avisoCompra.hidden = false;
@@ -131,6 +133,7 @@
           mostrarCompra(auto);
         }, () => {
           chave.disabled = false;
+          horas.disabled = false;
           avisoCompra.textContent = T('master.financeiro.js.compra.erro');
           avisoCompra.hidden = false;
           mostrarCompra(gravado.auto);

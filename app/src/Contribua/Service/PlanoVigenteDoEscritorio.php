@@ -41,7 +41,12 @@ final class PlanoVigenteDoEscritorio
             return $plano;
         }
 
+        $novo = $espaco === null;
         $espaco ??= $this->espacos->doTenantOuNovo($tenantId, $plano);
+        if ($novo && !$plano->ehGratuito()) {
+            // Primeira compra de quem nunca teve linha de espaço: nasce no plano pago, já com as opções recolhidas.
+            $espaco->recolherOpcoes($agora);
+        }
         if ($espaco->getPlano()->getId() !== $plano->getId() || $espaco->getMultiplicador() !== $multiplicador) {
             $espaco->mudarDePlano($plano, $multiplicador);
             // Versão 136 (bj-plano.js, `revogar`): compra concluída, os pacotes voltam a ficar recolhidos. Para ver de
