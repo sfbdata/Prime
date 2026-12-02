@@ -11,8 +11,10 @@ use App\Master\Entity\RecursoEstado;
 use App\Ponto\Controller\PontoController;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
+use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Service\AlertasAntesDaBatida;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
 use App\Ponto\Service\FuncoesDoPonto;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -44,6 +46,7 @@ final class FacialComTrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
     private KernelBrowser $client;
     private Tenant $escritorio;
     private User $ana;
+    private MotorFacialDeTeste $motor;
 
     protected function setUp(): void
     {
@@ -54,7 +57,8 @@ final class FacialComTrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         $this->client = static::createClient();
         $this->client->disableReboot();
         $this->instalarCsrfPrevisivel();
-        static::getContainer()->set(MotorFacial::class, MotorFacialDeTeste::aprovando());
+        $this->motor = MotorFacialDeTeste::aprovando();
+        static::getContainer()->set(MotorFacial::class, $this->motor);
         static::getContainer()->set('limiter.ponto_facial_tentativas', new RateLimiterFactory(
             ['id' => 'ponto_facial_tentativas', 'policy' => 'sliding_window', 'limit' => 5, 'interval' => '10 minutes'],
             new InMemoryStorage(),
@@ -107,6 +111,42 @@ final class FacialComTrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
         $evento = $this->eventos('facial_nao_conferida')[0];
         self::assertSame([(int) $batida['id'], 'sem_camera'], [(int) $evento['registro_id'], (string) $evento['motivo']]);
+    }
+
+    #[TestDox('Câmera uma vez: obrigatória, fora do raio e no 7º dia; a prévia mostra o alerta e a batida externa com o rosto e a confirmação passa de primeira (um envio, um motor)')]
+    public function testExternoComFacialEConfirmacaoPassaDePrimeira(): void
+    {
+        $this->obrigatoria();
+        for ($d = 1; $d <= AlertasAntesDaBatida::DIAS_SEGUIDOS_PARA_AVISAR; ++$d) {
+            $this->batidaAntiga(new \DateTimeImmutable(sprintf('-%d days 08:00', $d)));
+        }
+
+        $this->client->request('GET', '/ponto/batida/previa?tipo=entrada', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(sprintf(AlertasAntesDaBatida::ALERTA_DESCANSO_SEMANAL, 7), $this->json()['alerta']);
+
+        $resposta = $this->bater(['facial' => $this->facial(), AlertasAntesDaBatida::CAMPO_DA_CONFIRMACAO => true]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertTrue($resposta['success']);
+        self::assertSame('facial', $resposta['data']['metodo']);
+        self::assertTrue($resposta['data']['trabalhoExterno']);
+        self::assertCount(1, $this->motor->chamadas);
+        $batida = $this->ultimaBatida();
+        self::assertSame([true, self::MOTIVO, null], [$batida['trabalho_externo'], $batida['motivo_trabalho_externo'], $batida['sede_id']]);
+        self::assertSame([], $this->eventos('facial_nao_conferida'));
+    }
+
+    /** Uma batida de um dia que passou, gravada direto (sem a tela), para o 7º dia seguido. */
+    private function batidaAntiga(\DateTimeImmutable $quando): void
+    {
+        $registro = new RegistroPonto();
+        $registro->setUser($this->ana);
+        $registro->setTenant($this->escritorio);
+        $registro->setTipo(RegistroPonto::TIPO_ENTRADA);
+        $registro->setDataHora(\DateTime::createFromImmutable($quando));
+        $this->em()->persist($registro);
+        $this->em()->flush();
     }
 
     /** @return list<float> */
