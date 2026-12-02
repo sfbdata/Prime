@@ -115,6 +115,26 @@ menu:
             descer_item: 'Move {nome} down'
             restaurar: Restore defaults
             concluir: Done
+            cores_titulo: COLOURS AND CONTRAST
+            cores_texto: Make the system colours stronger or adapt them for people who find it hard to tell colours apart. Applies only to you, on every screen.
+            cores_intensidade: Colour intensity
+            cores_daltonismo: Colour blindness mode
+            cores_amostra: Sample
+            cor:
+                padrao: Default
+                viva: More vivid
+                forte: Strong
+            dalt:
+                nao: 'Off'
+                vv: Red and green
+                aa: Blue and yellow
+            amostra:
+                atrasado: Overdue
+                atencao: Attention
+                em_dia: On track
+                andamento: In progress
+                master: Master
+                concluido: Done
             atalho:
                 expediente: Case files
                 demandas: Demands

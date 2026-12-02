@@ -1,9 +1,11 @@
 {#
-    Painel de cookies (M6.2, spec docs/specs/cookies-google-ads-m6-2.md §2). Faixa fixa no rodapé da janela,
-    montada pelo cookies.js a partir do catálogo `cookies.js`. Quem quer reabrir usa um elemento com
-    `data-bj-cookies` (o JS escuta o clique). Entra no base e nas páginas públicas que não usam o base.
+    Aviso e preferências de cookies (M6.2, spec docs/specs/cookies-google-ads-m6-2.md §2; visual e momento do desenho
+    10 Login, versão 137). Montado pelo cookies.js a partir do catálogo `cookies.js`. Quem quer reabrir usa um elemento
+    com `data-bj-cookies` (abre a janela "Cookies e privacidade"). Entra no base e nas páginas públicas que não usam o base.
+    `modo` diz quando o aviso aparece sozinho: `senha` (login e cadastro, ao começar a digitar a senha), `publico`
+    (logo depois que a página abre) ou `sistema` (padrão, depois do primeiro clique).
 #}
 <link rel="stylesheet" href="{{ asset('css/cookies.css') }}">
 {{ catalogo_js('cookies.js') }}
 <script src="{{ asset('js/bj-traducao.js') }}" defer></script>
-<script src="{{ asset('js/cookies.js') }}" defer></script>
+<script src="{{ asset('js/cookies.js') }}" data-modo="{{ modo|default('sistema') }}" defer></script>

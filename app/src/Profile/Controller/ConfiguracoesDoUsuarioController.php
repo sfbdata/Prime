@@ -6,8 +6,10 @@ namespace App\Profile\Controller;
 
 use App\Entity\Auth\User;
 use App\Profile\Exception\AtalhosDoTopoInvalidosException;
+use App\Profile\Exception\CoresEContrasteInvalidasException;
 use App\Profile\Exception\EstadoDoGuiaInvalidoException;
 use App\Profile\UseCase\GravarAtalhosDoTopoUseCase;
+use App\Profile\UseCase\GravarCoresEContrasteUseCase;
 use App\Profile\UseCase\GravarEstadoDoGuiaUseCase;
 use App\Profile\UseCase\ObterAtalhosDoTopoUseCase;
 use App\Service\Tenant\TenantContext;
@@ -19,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Modal Configurações (menu superior) e acesso guiado (spec menu-config-guia-m11-m12). Respostas JSON; o CSRF vem no
+ * Modal Configurações (menu superior, cores e contraste) e acesso guiado (spec menu-config-guia-m11-m12). Respostas JSON; o CSRF vem no
  * cabeçalho X-CSRF-Token (token 'ajax' do base). Vale só para a pessoa logada, no escritório da sessão.
  */
 #[Route('/perfil/configuracoes', name: 'perfil_configuracoes')]
@@ -29,6 +31,7 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
         private readonly GravarAtalhosDoTopoUseCase $gravarAtalhos,
         private readonly ObterAtalhosDoTopoUseCase $obterAtalhos,
         private readonly GravarEstadoDoGuiaUseCase $gravarGuia,
+        private readonly GravarCoresEContrasteUseCase $gravarCores,
         private readonly TenantContext $tenantContext,
         private readonly TranslatorInterface $tradutor,
     ) {
@@ -81,6 +84,33 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
         }
 
         return new JsonResponse(['ok' => true, 'guia' => $estado]);
+    }
+
+    /** Corpo: patch parcial `{cor?, dalt?}`; `null` volta ao padrão. */
+    #[Route('/cores', name: '_cores', methods: ['POST'])]
+    public function cores(Request $request): JsonResponse
+    {
+        $recusa = $this->recusar($request);
+        if ($recusa !== null) {
+            return $recusa;
+        }
+        $tenant = $this->tenantContext->getCurrentTenant();
+        \assert($tenant !== null);
+
+        $dados = json_decode($request->getContent(), true);
+        if (!is_array($dados) || !array_key_exists('cores', $dados)) {
+            return $this->erro('perfil.configuracoes_usuario.erro_pedido', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        /** @var User $user */
+        $user = $this->getUser();
+        try {
+            $estado = $this->gravarCores->executar($tenant, $user, $dados['cores']);
+        } catch (CoresEContrasteInvalidasException $e) {
+            return $this->erro($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse(['ok' => true, 'cores' => $estado]);
     }
 
     /** CSRF (403) e escritório na sessão (409): a resposta de recusa, ou null se pode seguir. */

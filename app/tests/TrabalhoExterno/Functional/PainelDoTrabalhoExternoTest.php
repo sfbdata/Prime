@@ -145,6 +145,8 @@ final class PainelDoTrabalhoExternoTest extends JusPrimeWebTestCase
             self::assertResponseIsSuccessful('o robô vê a página');
         }
         $this->abrir('/vagas-juridicas');
+        // Página pública: o aviso de cookies aparece logo depois que a página abre (desenho 10 Login v137).
+        self::assertCount(1, $this->client->getCrawler()->filter('script[src*="/js/cookies.js"][data-modo="publico"]'));
         $this->abrir('/vagas-juridicas/' . str_repeat('x', 43));
         self::assertSame(['visitas' => 2, 'cliques' => 0], $this->totais(), 'robô, página geral e token desconhecido não contam');
 

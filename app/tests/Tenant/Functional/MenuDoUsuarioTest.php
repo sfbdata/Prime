@@ -65,6 +65,8 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu->filter('.mu-grupo > button.mu-item[data-bj-cookies] i.bi-cookie'));
         self::assertCount(1, $menu->filter('a[href="/politica-de-privacidade"] + button[data-bj-cookies]'));
         self::assertCount(1, $this->client->getCrawler()->filter('script[src*="js/cookies.js"]'));
+        // Desenho 10 Login v137: nas telas do sistema o aviso aparece depois do primeiro clique.
+        self::assertCount(1, $this->client->getCrawler()->filter('script[src*="js/cookies.js"][data-modo="sistema"]'));
     }
 
     #[TestDox('secundário: sem Convites, sem seção do Master, com Configurações (Trocar de conta só no modal) e selo SECUNDÁRIO')]

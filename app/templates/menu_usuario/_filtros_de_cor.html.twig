@@ -1,0 +1,10 @@
+{#
+    Filtros de daltonismo de "Cores e contraste" (matrizes literais do desenho bj-config.js, DALT). Usados por
+    css/cores-e-contraste.css quando o <html> traz data-bj-dalt. Ficam fora de qualquer bloco escondido: filtro SVG
+    dentro de display:none não vale em todo navegador. Incluído pelo modal Configurações (telas do base) e pelos
+    layouts próprios (Peticionar e página do Chat I.A.).
+#}
+<svg class="bjcf-svg" aria-hidden="true" focusable="false">
+    <filter id="bjcf-dalt-vv" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 -0.219 1.219 0 0 0 0.131 -0.281 1.15 0 0 0 0 0 1 0"/></filter>
+    <filter id="bjcf-dalt-aa" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1.025 -0.191 0.166 0 0 0 1.117 -0.117 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>
+</svg>
