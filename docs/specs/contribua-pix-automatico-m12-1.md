@@ -70,23 +70,21 @@ O QR não é guardado: é pedido ao Asaas quando a tela precisa (o `encodedImage
 O cartão não muda em nenhum dos três; a suíte do cartão (`GatewayAsaasTest`, `AssinaturaDeEspacoFluxoTest`) roda sem
 alteração de expectativa.
 
-## 5. Perguntas antes de codar (uma por vez ao Samuel)
+## 5. Decisões
 
-- **Q1. Colunas**: as três da seção 3. E a chave do Pix nasce desligada (proposta) ou ligada (desenho)?
-- **Q2. Desvio do desenho no passo 2**: o desenho diz "Enviamos o pedido de autorização" (aviso que chega sozinho no
-  banco). O Asaas, por API, autoriza por **QR**: a tela precisa mostrar o QR e "Copiar código Pix", com o texto
-  "Leia o QR no aplicativo do seu banco: você paga a primeira mensalidade e autoriza as próximas." "Já autorizei no
-  banco" e "Voltar" ficam. Proposta: aceitar o desvio.
-- **Q3. Ampliação de GB com Pix**: mudar o valor de uma assinatura com autorização ativa cancela a autorização no
-  Asaas. Proposta: na ampliação, o valor sobe e a próxima cobrança chega com nova oferta de autorização; a pessoa é
-  avisada no e-mail da ampliação. Alternativa: com Pix, a ampliação automática fica desligada.
-- **Q4. Texto fixo da coluna esquerda** ("Cobrança mensal no cartão..."): com Pix escolhido, trocar "no cartão" por
-  "por Pix". O desenho deixa fixo. Proposta: trocar.
+- **Q1. Colunas e padrão da chave**: com o Samuel. Migration `Version20261202160000` se aprovada.
+- **Q2. Passo 2 com QR** (Coordenador, 02/12): aceito. O desenho diz "Enviamos o pedido de autorização"; o Asaas, por
+  API, só autoriza por QR. A tela mostra o QR e "Copiar código Pix", com o texto "Leia o QR no aplicativo do seu banco:
+  você paga a primeira mensalidade e autoriza as próximas." "Já autorizei no banco" e "Voltar" ficam. ⚠ na conferência.
+- **Q3. Ampliação de GB com Pix** (Coordenador, 02/12): aceito. O valor sobe (o Asaas cancela a autorização), a próxima
+  cobrança chega com nova oferta de autorização e o e-mail da ampliação avisa.
+- **Q4. Coluna esquerda** (Coordenador, 02/12): com Pix escolhido, "Cobrança mensal por Pix" no lugar de "no cartão".
 
 ## 6. Pendência do Samuel (fora do código)
 
-Pedir ao gerente do Asaas a habilitação do Pix Automático na produção e cadastrar a chave Pix (CNPJ) na conta. Sem
-isso a chave do Master fica desligada.
+Na produção, `GET /v3/pix/automatic/authorizations` já responde 200 e a conta tem chave Pix aleatória desde 25/11
+(Coordenador, 02/12). Falta só conferir, depois do deploy, uma assinatura real por Pix (a trava do `billingType` protege
+se a conta ainda não estiver liberada).
 
 Documentação lida: docs.asaas.com/docs/pix-automatico, /docs/pix-automatico-implementacao,
 /docs/oferta-automática-de-pix-automático-em-assinaturas-via-api, /docs/eventos-para-pix-automático,
