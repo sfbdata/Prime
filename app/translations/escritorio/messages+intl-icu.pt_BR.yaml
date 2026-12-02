@@ -269,6 +269,7 @@ escritorio:
         localizacao: Localização no Mapa
         lugar_cep_ou_endereco: Nome do lugar, CEP ou endereço
         buscar: Buscar
+        buscando_sugestoes: Buscando sugestões
         preencher_manualmente: Preencher manualmente
         logradouro: Logradouro
         numero: Número
@@ -297,6 +298,8 @@ escritorio:
             escolha: 'Encontramos {n} lugares. Escolha o certo na lista abaixo.'
             digite: Digite o nome do lugar, um CEP ou um endereço para buscar.
             nada_encontrado: Nenhum lugar encontrado. Tente outro nome ou clique no lápis para informar cidade e UF.
+            sugestoes_vazio: Nenhuma sugestão para este texto. Aperte Enter ou clique em Buscar para procurar o endereço completo.
+            sugestoes_erro: As sugestões não responderam agora. Aperte Enter ou clique em Buscar para procurar.
     flash:
         reativar_enviado: 'Convite enviado para {email}. A pessoa volta à equipe quando aceitar.'
         reativar_email_falhou: Convite criado, mas o e-mail não foi enviado. Reenvie pela página de convites.
