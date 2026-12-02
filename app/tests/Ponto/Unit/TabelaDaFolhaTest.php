@@ -160,14 +160,60 @@ final class TabelaDaFolhaTest extends TestCase
         self::assertGreaterThan($observacao['x'], $naoNaSaida['x']);
         self::assertLessThanOrEqual(ImagemDaFolha::DIREITA, $naoNaSaida['x'] + $this->pagina->largura('Não (Saída)', 'normal', $naoNaSaida['tamanho']), 'cabe na coluna');
         self::assertSame($observacao['y'], $naoNaSaida['y'], 'na mesma linha do dia');
+        $tamanhosDoTitulo = [];
         foreach (['Reconhecimento', 'facial'] as $titulo) {
             self::assertGreaterThan($inicioDaColuna, $porTexto($titulo)['x'], 'o título na última coluna');
+            $tamanhosDoTitulo[] = $porTexto($titulo)['tamanho'];
         }
-        $legenda = $porTexto(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL);
+        self::assertSame($tamanhosDoTitulo[0], $tamanhosDoTitulo[1], 'as duas linhas do título no mesmo tamanho');
+        $legenda = $porTexto(TabelaDaFolha::LEGENDA_DO_FACIAL);
+        self::assertStringStartsWith(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL . ' ', TabelaDaFolha::LEGENDA_DO_FACIAL, 'o vazio e, depois, as iniciais');
+        self::assertStringEndsWith(LinhasDaFolhaImpressa::LEGENDA_DAS_INICIAIS, TabelaDaFolha::LEGENDA_DO_FACIAL);
         self::assertGreaterThan($naoNaSaida['y'], $legenda['y'], 'abaixo da tabela');
-        self::assertEqualsWithDelta(ImagemDaFolha::DIREITA, $legenda['x'] + $this->pagina->largura(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL, 'normal', 8), .01, 'alinhada à direita');
+        self::assertEqualsWithDelta(ImagemDaFolha::DIREITA, $legenda['x'] + $this->pagina->largura(TabelaDaFolha::LEGENDA_DO_FACIAL, 'normal', 8), .01, 'alinhada à direita');
+        self::assertGreaterThanOrEqual(ImagemDaFolha::X, $legenda['x'], 'cabe na largura da tabela');
         // A legenda cabe antes dos quadros mesmo no mês de 31 dias (que nunca sobem acima de 964).
         self::assertLessThan(964, TabelaDaFolha::TOPO + 36 + 31 * 19.6 + 9);
+    }
+
+    /**
+     * O dia todo sem a facial (sem internet ou com o motor fora do ar) é comum: se os nomes inteiros não cabem nem em
+     * 8, saem as iniciais, inteiras e sem "...". Os dados assinados guardam o texto inteiro.
+     *
+     * @param array<string, bool> $porBatida
+     */
+    #[DataProvider('batidasSemFacial')]
+    #[TestDox('M19.1: $_dataName sem a facial: o texto sai inteiro na coluna, sem "..."')]
+    public function testFacialDeVariasBatidasSaiInteiro(array $porBatida, string $inteiro, string $desenhado): void
+    {
+        $horas = ['entrada' => '08:00:00', 'repouso' => '12:00:00', 'retorno' => '13:00:00', 'saida' => '17:00:00'];
+        $linha = $this->linha(array_intersect_key($horas, $porBatida) + ['registroIncompleto' => true, 'facial' => 'nao', 'facialPorBatida' => $porBatida], []);
+        self::assertSame($inteiro, $linha->facial, 'o texto inteiro, o dos dados assinados');
+        self::assertSame($inteiro, $linha->paraAImpressao()['facial']);
+
+        $this->observacaoDesenhada($linha); // a observação ("Registro incompleto") só para o desenho conferir a linha
+        $inicioDaColuna = ImagemDaFolha::DIREITA - 90;
+        $naColuna = array_values(array_filter(
+            $this->pagina->textos(),
+            static fn (array $t): bool => $t['x'] > $inicioDaColuna && $t['y'] > TabelaDaFolha::TOPO + 36 && str_starts_with($t['texto'], 'Não'),
+        ));
+
+        self::assertCount(1, $naColuna);
+        self::assertSame($desenhado, $naColuna[0]['texto']);
+        self::assertStringNotContainsString('...', $naColuna[0]['texto']);
+        self::assertGreaterThanOrEqual(8, $naColuna[0]['tamanho']);
+        $largura = $this->pagina->largura($desenhado, 'normal', $naColuna[0]['tamanho']);
+        self::assertGreaterThanOrEqual($inicioDaColuna, $naColuna[0]['x'], 'cabe na coluna (o x é o começo do texto)');
+        self::assertLessThanOrEqual(ImagemDaFolha::DIREITA, $naColuna[0]['x'] + $largura, 'cabe na coluna');
+    }
+
+    /** @return iterable<string, array{array<string, bool>, string, string}> */
+    public static function batidasSemFacial(): iterable
+    {
+        yield '1 batida' => [['entrada' => true, 'saida' => false], 'Não (Saída)', 'Não (Saída)'];
+        yield '2 batidas' => [['entrada' => false, 'saida' => false], 'Não (Entrada, Saída)', 'Não (E, S)'];
+        yield '3 batidas' => [['entrada' => false, 'repouso' => false, 'retorno' => true, 'saida' => false], 'Não (Entrada, Repouso, Saída)', 'Não (E, I, S)'];
+        yield '4 batidas' => [['entrada' => false, 'repouso' => false, 'retorno' => false, 'saida' => false], 'Não (Entrada, Repouso, Retorno, Saída)', 'Não (E, I, R, S)'];
     }
 
     /**

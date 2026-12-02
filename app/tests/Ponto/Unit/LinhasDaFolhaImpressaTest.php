@@ -118,6 +118,11 @@ final class LinhasDaFolhaImpressaTest extends TestCase
         self::assertSame('Não (Saída)', LinhasDaFolhaImpressa::textoDoFacial(['facial' => 'nao', 'facialPorBatida' => ['saida' => false]]), 'o mesmo texto do XLSX');
         self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial.', LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL);
         self::assertSame('', $linha([])->observacao, 'o facial não entra na observação');
+        self::assertSame('Não (E, I, R, S)', LinhasDaFolhaImpressa::facialComIniciais('Não (Entrada, Repouso, Retorno, Saída)'), 'as iniciais do PDF');
+        self::assertSame('Não (E, S)', LinhasDaFolhaImpressa::facialComIniciais('Não (Entrada, Saída)'));
+        foreach (['Sim', 'Não', ''] as $semNomes) {
+            self::assertSame($semNomes, LinhasDaFolhaImpressa::facialComIniciais($semNomes));
+        }
     }
 
     #[TestDox('Seção 8 da spec: batida que falta e horas do dia sem conta (dia futuro) saem em célula vazia, sem travessão')]

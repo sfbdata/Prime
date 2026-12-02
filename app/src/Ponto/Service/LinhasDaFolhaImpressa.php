@@ -43,6 +43,12 @@ final class LinhasDaFolhaImpressa
     public const LEGENDA_DO_FACIAL = 'Reconhecimento facial vazio: sem reconhecimento facial.';
     public const FACIAL_SIM = 'Sim';
     public const FACIAL_NAO = 'Não';
+    /**
+     * As iniciais das batidas sem a facial, no PDF, quando os nomes inteiros não cabem na coluna ("Não (E, S)"; o
+     * Repouso é o "I" do início do intervalo, porque o "R" é do Retorno), e a legenda delas, abaixo da tabela do PDF.
+     */
+    public const INICIAIS_DAS_BATIDAS = ['entrada' => 'E', 'repouso' => 'I', 'retorno' => 'R', 'saida' => 'S'];
+    public const LEGENDA_DAS_INICIAIS = 'Iniciais das batidas: E = Entrada, I = Repouso (início do intervalo), R = Retorno, S = Saída.';
 
     private const BATIDAS = ['entrada', 'repouso', 'retorno', 'saida'];
     /** Os rótulos das batidas do desenho (`TIPOS`, L400), na ordem em que os ajustes aparecem na observação. */
@@ -125,6 +131,26 @@ final class LinhasDaFolhaImpressa
         }
 
         return $semFacial === [] ? self::FACIAL_NAO : self::FACIAL_NAO . ' (' . implode(', ', $semFacial) . ')';
+    }
+
+    /**
+     * O texto do facial com as iniciais das batidas no lugar dos nomes ("Não (Entrada, Saída)" vira "Não (E, S)"), para
+     * a coluna do PDF quando os nomes inteiros não cabem. "Sim", "Não" e o vazio voltam iguais. Os dados assinados
+     * guardam sempre o texto inteiro ({@see LinhaDaFolhaImpressa::paraAImpressao()}).
+     */
+    public static function facialComIniciais(string $texto): string
+    {
+        $prefixo = self::FACIAL_NAO . ' (';
+        if (!str_starts_with($texto, $prefixo) || !str_ends_with($texto, ')')) {
+            return $texto;
+        }
+        $porNome = [];
+        foreach (self::NOMES_DAS_BATIDAS as $campo => $nome) {
+            $porNome[$nome] = self::INICIAIS_DAS_BATIDAS[$campo];
+        }
+        $nomes = explode(', ', substr($texto, strlen($prefixo), -1));
+
+        return $prefixo . implode(', ', array_map(static fn (string $nome): string => $porNome[$nome] ?? $nome, $nomes)) . ')';
     }
 
     /**
