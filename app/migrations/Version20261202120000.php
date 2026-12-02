@@ -16,7 +16,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * **Aditiva:** só tabelas novas. O `down` apaga as duas (só dado de contagem e de escolha).
  */
-final class Version20261202130000 extends AbstractMigration
+final class Version20261202120000 extends AbstractMigration
 {
     public function getDescription(): string
     {
