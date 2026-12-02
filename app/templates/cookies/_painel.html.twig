@@ -4,8 +4,11 @@
     com `data-bj-cookies` (abre a janela "Cookies e privacidade"). Entra no base e nas páginas públicas que não usam o base.
     `modo` diz quando o aviso aparece sozinho: `senha` (login e cadastro, ao começar a digitar a senha), `publico`
     (logo depois que a página abre) ou `sistema` (padrão, depois do primeiro clique).
+    Métricas (spec metricas-e-consentimento-login-v137): o cookies.js manda a escolha ao servidor e o metricas.js conta
+    acessos, telas, erros e conversões (só com o consentimento; erros sempre). Valem em login, vagas e sistema.
 #}
 <link rel="stylesheet" href="{{ asset('css/cookies.css') }}">
 {{ catalogo_js('cookies.js') }}
 <script src="{{ asset('js/bj-traducao.js') }}" defer></script>
-<script src="{{ asset('js/cookies.js') }}" data-modo="{{ modo|default('sistema') }}" defer></script>
+<script src="{{ asset('js/cookies.js') }}" data-modo="{{ modo|default('sistema') }}" data-url-consentimento="{{ path('legal_cookies_consentimento') }}" defer></script>
+<script src="{{ asset('js/metricas.js') }}" data-url="{{ path('metricas_registrar') }}" defer></script>

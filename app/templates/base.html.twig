@@ -383,7 +383,7 @@
             </div>{# /app-wrapper #}
 
             {# Alerta de ponto eletrônico #}
-            {% if app.user and produto_inclui('ponto') and can_access_module('ponto') and tem_jornada_no_escritorio() %}
+            {% if app.user and produto_inclui('ponto') and can_access_module('ponto') and modulo_ligado('ponto') and tem_jornada_no_escritorio() %}
                 {% include 'ponto/_modal_alerta_ponto.html.twig' %}
             {% endif %}
 

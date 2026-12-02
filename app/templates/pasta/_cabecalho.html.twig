@@ -442,7 +442,7 @@
            quem tem `modules.inteligencia.view`; o botão sempre abre o drawer — é lá que cada
            agente mostra "Gerar análise" ou o motivo REAL de a IA não estar disponível. O title
            do desenho ("Ler documentos…") não é usado: o sistema não lê documentos. #}
-        {% if can_access_module('inteligencia') and recurso_visivel('assistente') %}
+        {% if can_access_module('inteligencia') and recurso_visivel('assistente') and modulo_ligado('ia') %}
             {% set iaDisp = ia_disponibilidade() %}
             <button type="button" class="ps-cab-ia {{ recurso_marca('assistente') }}" id="psIaAbrir"
                     data-bjia="1" data-mini="0"

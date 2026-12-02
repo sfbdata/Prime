@@ -35,8 +35,11 @@ final class ExpedienteQueriesDaPaginaTest extends JusPrimeWebTestCase
      * requisição); desligada, não há outra consulta. Zerar pediria cache entre requisições, com risco de valor velho.
      * +1 em 19/11/2026 (#852): o item "Suporte" do menu lê o ajuste do destinatário do suporte (uma busca pela chave
      * primária) para saber se a pessoa o vê. Guardar entre requisições deixaria valer uma escolha já trocada pelo Master.
+     * +1 em 02/12/2026: os Módulos do escritório leem os módulos desligados do escritório uma vez por tela (memorizados
+     * na requisição; o menu lateral, a barra do topo e o modal leem dela). Guardar entre requisições deixaria aberto
+     * por um tempo o módulo que o primário acabou de desligar.
      */
-    private const TETO = ['primario' => 32, 'colaborador' => 28];
+    private const TETO = ['primario' => 33, 'colaborador' => 29];
 
     /** @return iterable<string, array{string}> */
     public static function personas(): iterable

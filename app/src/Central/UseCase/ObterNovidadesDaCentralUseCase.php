@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Central\UseCase;
 
 use App\Central\DTO\NovidadesOutput;
+use App\Central\Entity\Mensagem;
 use App\Central\Exception\SemAcessoACentralException;
 use App\Central\Repository\MensagemRepository;
 use App\Central\Repository\ParticipanteRepository;
@@ -49,12 +50,17 @@ final class ObterNovidadesDaCentralUseCase
     ) {
     }
 
-    /** @throws SemAcessoACentralException */
-    public function executar(User $eu, ?Tenant $tenant, ?int $desde): NovidadesOutput
+    /**
+     * `$comIa = false`: o primário desligou a BlueJus IA (Módulos do escritório). A conversa com a IA não conta no
+     * total e as falas dela não vêm no polling (a lista também não a traz); ao religar, volta a contar.
+     *
+     * @throws SemAcessoACentralException
+     */
+    public function executar(User $eu, ?Tenant $tenant, ?int $desde, bool $comIa = true): NovidadesOutput
     {
         $tenant = $this->acesso->exigirVinculoAtivo($eu, $tenant);
         // O total do cabeçalho deixa de fora as conversas silenciadas (B, spec §4); a conversa segue com as dela.
-        $naoLidas = array_sum($this->mensagens->naoLidasPorConversa($eu, $tenant, semSilenciadas: true));
+        $naoLidas = array_sum($this->mensagens->naoLidasPorConversa($eu, $tenant, semSilenciadas: true, semIa: !$comIa));
         // Lançador flutuante: em que conversas há menção por ver ("@n", marcador da linha, filtro "Menções").
         $comMencao = $this->avisos->conversasComMencaoNaoLida($eu, $tenant, $this->participantes->idsDasConversasAtivas($eu, $tenant));
 
@@ -77,7 +83,7 @@ final class ObterNovidadesDaCentralUseCase
 
         // `completo` conta só as NOVAS: a janela repete, não é motivo para a tela pedir de novo.
         return new NovidadesOutput(
-            mensagens: $this->leitura->paraLeitor(array_merge($repetidas, $novas), $eu),
+            mensagens: $this->leitura->paraLeitor(self::semIaSeDesligada(array_merge($repetidas, $novas), $comIa), $eu),
             cursor: $cursor,
             naoLidas: $naoLidas,
             completo: count($novas) < self::TETO,
@@ -87,5 +93,21 @@ final class ObterNovidadesDaCentralUseCase
             ultimoAviso: $avisos->ultimo,
             avisosImportantes: $avisos->importantes,
         );
+    }
+
+    /**
+     * BlueJus IA desligada pelo primário: as falas da conversa com a IA ficam fora do polling.
+     *
+     * @param list<Mensagem> $mensagens
+     *
+     * @return list<Mensagem>
+     */
+    private static function semIaSeDesligada(array $mensagens, bool $comIa): array
+    {
+        if ($comIa) {
+            return $mensagens;
+        }
+
+        return array_values(array_filter($mensagens, static fn (Mensagem $m): bool => !$m->getConversa()->isIa()));
     }
 }

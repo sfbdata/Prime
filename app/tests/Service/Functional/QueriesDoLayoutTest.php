@@ -43,8 +43,10 @@ final class QueriesDoLayoutTest extends JusPrimeWebTestCase
     {
         // 19/11/2026: +4 do cartão "Meu código BlueJus" (o sorteio do código pessoal, que só acontece na primeira
         // visita da pessoa: confere se está livre na conta e nas pessoas, e grava).
-        yield 'primário' => ['primario', 44];
-        yield 'colaborador' => ['colaborador', 41];
+        // 02/12/2026: +1 dos Módulos do escritório (uma consulta por página, os desligados do escritório, guardada
+        // em memória: o menu lateral, a barra do topo e o modal leem dela).
+        yield 'primário' => ['primario', 45];
+        yield 'colaborador' => ['colaborador', 42];
     }
 
     #[DataProvider('pessoas')]

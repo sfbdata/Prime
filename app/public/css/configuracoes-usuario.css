@@ -38,6 +38,21 @@
 .bjcf-ov .bjcf-coluna { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 11px; font-weight: bold; letter-spacing: .8px; color: #4a6373; }
 .bjcf-ov .bjcf-coluna > input { height: 34px; border: 1px solid #7b93a2; border-radius: 4px; padding: 0 10px; font: 14px Arial, Helvetica, sans-serif; letter-spacing: normal; color: #12242f; min-width: 0; }
 .bjcf-ov .bjcf-coluna > input:focus:not(:focus-visible) { outline: none; }
+/* MÓDULOS DO ESCRITÓRIO (bj-config.js `sw`): lista com borda #e3eaef, cada módulo um interruptor de 36px; ligado com
+   texto #12242f, "Ativado" #1e7b45 e trilho #0a6fa0; desligado #62798a e trilho #9fb0bb; travado com opacidade .6. */
+.bjcf-ov .bjcf-texto-modulos { font-size: 13px; color: #4a6373; margin-bottom: 8px; }
+.bjcf-ov .bjcf-texto-modulos > .bi { margin-right: 6px; }
+.bjcf-ov .bjcf-mods { border: 1px solid #e3eaef; border-radius: 4px; }
+.bjcf-ov .bjcf-mod { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; border: none; border-bottom: 1px solid #eef2f5; background: transparent; padding: 0 8px; font: 14.5px Arial, Helvetica, sans-serif; color: #62798a; cursor: pointer; text-align: left; }
+.bjcf-ov .bjcf-mod[aria-checked="true"] { color: #12242f; }
+.bjcf-ov .bjcf-mod:disabled { opacity: .6; cursor: default; }
+.bjcf-ov .bjcf-mod-nome { flex: 1; }
+.bjcf-ov .bjcf-mod-estado { font-size: 12px; color: #62798a; }
+.bjcf-ov .bjcf-mod[aria-checked="true"] .bjcf-mod-estado { color: #1e7b45; }
+.bjcf-ov .bjcf-mod-chave { width: 34px; height: 18px; flex: none; border-radius: 9px; background: #9fb0bb; position: relative; }
+.bjcf-ov .bjcf-mod[aria-checked="true"] .bjcf-mod-chave { background: #0a6fa0; }
+.bjcf-ov .bjcf-mod-chave > span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.bjcf-ov .bjcf-mod[aria-checked="true"] .bjcf-mod-chave > span { left: 18px; }
 /* CORES E CONTRASTE (bj-config.js coresUi/op): texto 13px #4a6373, rótulos 12.5px bold #34505f, botões de opção 36px
    (escolhido #0a6fa0 com letra branca), amostra com selos de 24px. */
 .bjcf-ov .bjcf-texto-cores { font-size: 13px; color: #4a6373; margin-bottom: 8px; }

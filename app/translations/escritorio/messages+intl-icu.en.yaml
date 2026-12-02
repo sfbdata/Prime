@@ -247,6 +247,7 @@ escritorio:
         localizacao: Location on the Map
         lugar_cep_ou_endereco: Place name, CEP or address
         buscar: Search
+        buscando_sugestoes: Looking for suggestions
         preencher_manualmente: Fill in manually
         logradouro: Street
         numero: Number
@@ -273,6 +274,8 @@ escritorio:
             escolha: 'We found {n} places. Choose the right one in the list below.'
             digite: Type a place name, a CEP or an address to search.
             nada_encontrado: No place found. Try another name or click the pencil to enter city and state.
+            sugestoes_vazio: No suggestions for this text. Press Enter or click Search to look up the full address.
+            sugestoes_erro: Suggestions are not responding right now. Press Enter or click Search to look it up.
     flash:
         reativar_enviado: 'Invitation sent to {email}. They rejoin the team once they accept.'
         reativar_email_falhou: Invitation created, but the email was not sent. Resend it from the invitations page.

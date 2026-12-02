@@ -28,7 +28,8 @@ use App\Entity\Tenant\Tenant;
  * Conversa limpa ("Excluir", `LimparConversaUseCase`) fica fora até chegar mensagem depois da limpeza.
  * F3: a conversa com o BlueJus IA é sempre devolvida (`tipo = 'ia'`, `ia = true`, sem `outro`); se ainda não existe,
  * nasce aqui (`AbrirConversaComAIaUseCase`, idempotente). Nunca some por "Excluir" (limpar não a esconde). Fixá-la no
- * topo é da tela.
+ * topo é da tela. Exceção: com `$comIa = false` (BlueJus IA desligada pelo primário em Módulos do escritório) ela não
+ * vem nem é criada; a conversa e as mensagens continuam guardadas e voltam quando o módulo for ligado de novo.
  * A prévia da última mensagem sai por {@see LeituraDasMensagens} (despacho de pasta que eu não vejo não vaza na lista).
  */
 final class ListarConversasUseCase
@@ -50,11 +51,11 @@ final class ListarConversasUseCase
      *                                             corrida fecha o EntityManager, então não dá para repetir a busca na mesma
      *                                             requisição; a rota responde 409 e a tela repete (a conversa já existe)
      */
-    public function executar(User $eu, ?Tenant $tenant): array
+    public function executar(User $eu, ?Tenant $tenant, bool $comIa = true): array
     {
         $tenant = $this->acesso->exigirVinculoAtivo($eu, $tenant);
-        $participacoes = $this->participantes->doUsuario($eu, $tenant);
-        if (!$this->temConversaIa($participacoes)) {
+        $participacoes = $this->participantes->doUsuario($eu, $tenant, semIa: !$comIa);
+        if ($comIa && !$this->temConversaIa($participacoes)) {
             $this->abrirConversaComAIa->executar($eu, $tenant);
             $participacoes = $this->participantes->doUsuario($eu, $tenant);
         }

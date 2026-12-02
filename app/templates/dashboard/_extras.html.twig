@@ -63,7 +63,7 @@
         <a class="db-num db-num-link" href="{{ path('tarefa_equipe', { status: 'concluidas', responsavel: userId }|merge(periodoLink)) }}" title="{{ 'dashboard.extras.abrir_tempo_medio'|trans({nome: quem}) }}" aria-label="{{ 'dashboard.extras.abrir_tempo_medio'|trans({nome: quem}) }}">{{ texto }}</a>
     {%- elseif userId is not null and chave == 'metas_revisao' and valor > 0 -%}
         <a class="db-num db-num-link" href="{{ path('tarefa_equipe', { status: 'em_revisao', responsavel: userId }|merge(periodoLink)) }}" title="{{ 'dashboard.extras.abrir_metas_revisao'|trans({nome: quem}) }}" aria-label="{{ 'dashboard.extras.abrir_metas_revisao'|trans({nome: quem}) }}">{{ texto }}</a>
-    {%- elseif userId is not null and chave == 'eventos_agenda' and valor > 0 and can_access_module('agenda') -%}
+    {%- elseif userId is not null and chave == 'eventos_agenda' and valor > 0 and can_access_module('agenda') and modulo_ligado('agenda') -%}
         <a class="db-num db-num-link" href="{{ path('agenda_lista', { responsavel: userId }|merge(periodoLink)) }}" title="{{ 'dashboard.extras.abrir_eventos_agenda'|trans({nome: quem}) }}" aria-label="{{ 'dashboard.extras.abrir_eventos_agenda'|trans({nome: quem}) }}">{{ texto }}</a>
     {%- elseif userId is not null and chave == 'pastas_concluidas' and valor > 0 -%}
         <a class="db-num db-num-link" href="{{ path('expediente_index', { painel: 'acervo-geral', concluida: '1', responsavel: userId }|merge(periodoLink)) }}" title="{{ 'dashboard.extras.abrir_pastas_concluidas'|trans({nome: quem}) }}" aria-label="{{ 'dashboard.extras.abrir_pastas_concluidas'|trans({nome: quem}) }}">{{ texto }}</a>

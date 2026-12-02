@@ -1,0 +1,81 @@
+{# Seção "Métricas e cookies" do /master (desenho 05 Perfis 1.2 VS 03.11.26, seção `metr`, template em
+   docs/design/login-v137-02-12-26/metricas-secao-extraida.html e lógica metrVals; spec
+   docs/specs/metricas-e-consentimento-login-v137.md).
+   Incluída pelo painel.html.twig num <div data-sec-externa="metr">, como a Central de Notificações: o painel.js só mostra o
+   botão da seção com este parcial presente e avisa a troca de seção pelo evento `mp:secao`. O esqueleto é estático; o
+   public/js/master/metricas.js preenche com o JSON de /master/dados/metricas (ou com dados de demonstração gerados só no
+   navegador). Componentes do desenho, com prefixo `mt-` (public/css/master-metricas.css), nada do AdminLTE nem do Bootstrap.
+   A folha de estilo vem junto, daqui (link no corpo vale em HTML5), para o painel.html.twig só ganhar o include.
+   Textos no catálogo (master.metricas.*; os do JS em master.js.metricas.*, spec idioma-do-sistema §8). #}
+<link rel="stylesheet" href="{{ asset('css/master-metricas.css') }}">
+<div class="mt" data-mt data-url="{{ path('master_dados_metricas') }}">
+    <div class="mt-barra">
+        <i class="bi bi-bar-chart-line mt-barra-ic" aria-hidden="true"></i>
+        <span class="mt-barra-txt">{{ 'master.metricas.intro'|trans }}</span>
+        <select class="mt-sel" data-mt-dias aria-label="{{ 'master.metricas.periodo'|trans }}">
+            {% for n in [7, 14, 30, 90] %}
+                <option value="{{ n }}"{{ n == 14 ? ' selected' : '' }}>{{ 'master.metricas.periodo_opcao'|trans({n: n}) }}</option>
+            {% endfor %}
+        </select>
+        <button type="button" class="mt-btn" data-mt-demo aria-pressed="false" data-rotulo-ver="{{ 'master.metricas.demo.ver'|trans }}" data-rotulo-voltar="{{ 'master.metricas.demo.voltar'|trans }}">{{ 'master.metricas.demo.ver'|trans }}</button>
+    </div>
+    <div class="mt-aviso" data-mt-demo-aviso hidden><i class="bi bi-info-circle" aria-hidden="true"></i> {{ 'master.metricas.demo.aviso'|trans }}</div>
+    <div class="mt-aviso mt-aviso-erro" data-mt-erro role="alert" hidden></div>
+
+    <div class="mt-kpis">
+        {% for k in ['acessos', 'telas', 'erros', 'conversoes', 'aceite'] %}
+            <div class="mt-kpi" data-mt-kpi="{{ k }}">
+                <div class="mt-kpi-r">{{ ('master.metricas.kpi.' ~ k)|trans }}</div>
+                <div class="mt-kpi-v" data-mt-kpi-v>0</div>
+                <div class="mt-kpi-d" data-mt-kpi-d></div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-cartao">
+        <div class="mt-cab"><b class="mt-cab-titulo">{{ 'master.metricas.acessos_por_dia'|trans }}</b><span class="mt-cab-nota" data-mt-periodo></span></div>
+        <div class="mt-barras" data-mt-barras></div>
+        <div class="mt-eixo"><span data-mt-ini></span><span data-mt-fim></span></div>
+    </div>
+
+    <div class="mt-grade">
+        <div class="mt-cartao">
+            <div class="mt-cab"><b class="mt-cab-titulo">{{ 'master.metricas.uso_por_modulo'|trans }}</b></div>
+            <div data-mt-telas></div>
+            <div class="mt-vazio" data-mt-sem-telas hidden>{{ 'master.metricas.sem_telas'|trans }}</div>
+        </div>
+        <div class="mt-cartao">
+            <div class="mt-cab"><b class="mt-cab-titulo">{{ 'master.metricas.conversoes'|trans }}</b></div>
+            <div data-mt-conv></div>
+            <div class="mt-vazio" data-mt-sem-conv hidden>{{ 'master.metricas.sem_conversoes'|trans }}</div>
+            <div class="mt-sub">{{ 'master.metricas.origem'|trans }}</div>
+            <div data-mt-orig></div>
+            <div class="mt-vazio mt-vazio-baixo" data-mt-sem-orig hidden>{{ 'master.metricas.sem_origem'|trans }}</div>
+        </div>
+        <div class="mt-cartao">
+            <div class="mt-cab"><b class="mt-cab-titulo">{{ 'master.metricas.consentimento'|trans }}</b></div>
+            {% for c in ['aceitou', 'recusou', 'personalizou', 'funcionalidade', 'desempenho', 'publicidade'] %}
+                <div class="mt-lin"><span class="mt-lin-r">{{ ('master.metricas.cons.' ~ c)|trans }}</span><b data-mt-cons="{{ c }}">0</b></div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="mt-cartao">
+        <div class="mt-cab">
+            <i class="bi bi-shield-check mt-barra-ic" aria-hidden="true"></i>
+            <div class="mt-cab-bloco"><b class="mt-cab-titulo">{{ 'master.metricas.catalogo.titulo'|trans }}</b><div class="mt-cab-nota">{{ 'master.metricas.catalogo.sub'|trans }}</div></div>
+            <button type="button" class="mt-btn" data-mt-prefs><i class="bi bi-sliders" aria-hidden="true"></i> {{ 'master.metricas.catalogo.ver_escolha'|trans }}</button>
+        </div>
+        <div class="mt-rolar">
+            <div class="mt-tab">
+                <div class="mt-tab-cab">
+                    {% for c in ['nome', 'categoria', 'finalidade', 'duracao', 'tipo', 'situacao'] %}
+                        <span>{{ ('master.metricas.catalogo.col.' ~ c)|trans }}</span>
+                    {% endfor %}
+                </div>
+                <div data-mt-catalogo></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{{ asset('js/master/metricas.js') }}"></script>

@@ -264,3 +264,5 @@ perfil:
         erro_guia: The guided tour setting is invalid.
         erro_cores: The colours and contrast setting is invalid.
         erro_colunas: The column names are invalid.
+        erro_modulo: The firm modules setting is invalid.
+        erro_modulo_permissao: Only the firm's primary user can change the modules.

@@ -1,0 +1,68 @@
+/* Seção "Métricas e cookies" do /master (desenho 05 Perfis 1.2 VS 03.11.26, seção `metr`; valores tirados do CSS do
+   desenho em docs/design/login-v137-02-12-26/metricas-secao-extraida.html). Tudo escopado sob a raiz `.mt`, prefixo `mt-`;
+   nenhum componente do AdminLTE nem do Bootstrap. */
+.mt { display: flex; flex-direction: column; gap: 18px; color: #12242f; }
+.mt [hidden] { display: none !important; }
+
+/* Cartão do desenho: fundo branco, borda #dfe7ed, raio 4, sombra leve. */
+.mt-cartao { background: #fff; border: 1px solid #dfe7ed; border-radius: 4px; box-shadow: 0 2px 10px rgba(18, 36, 47, .04); }
+.mt-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 13px 18px; border-bottom: 1px solid #e3eaef; }
+.mt-cab-titulo { flex: 1; font-size: 15px; }
+.mt-cab-bloco { flex: 1; min-width: 220px; }
+.mt-cab-bloco > .mt-cab-titulo { display: block; }
+.mt-cab-nota { font-size: 12.5px; color: #5b7383; }
+
+/* Linha do topo: texto, período e botão de demonstração. */
+.mt-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff; border: 1px solid #dfe7ed; border-radius: 4px; box-shadow: 0 2px 10px rgba(18, 36, 47, .04); padding: 10px 14px; }
+.mt-barra-ic { color: #0a6fa0; font-size: 17px; }
+.mt-barra-txt { flex: 1; min-width: 220px; font-size: 13px; color: #4a6373; }
+.mt-sel { height: 34px; border: 1px solid #7b93a2; border-radius: 4px; padding: 0 10px; font: inherit; font-size: 13.5px; background: #fff; color: #12242f; }
+.mt-btn { height: 34px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #0a6fa0; font: inherit; font-size: 13px; font-weight: bold; padding: 0 12px; cursor: pointer; }
+.mt-btn:hover { border-color: #0a6fa0; }
+.mt-sel:focus-visible, .mt-btn:focus-visible { outline: 2px solid #0a6fa0; outline-offset: 2px; }
+
+/* Aviso amarelo dos dados de demonstração; o erro de carga usa o vermelho do painel. */
+.mt-aviso { background: #fdf6e3; border: 1px solid #ecd9a0; border-radius: 4px; padding: 9px 14px; font-size: 13px; color: #6b4e00; }
+.mt-aviso.mt-aviso-erro { background: #fdecea; border-color: #f0c4c0; color: #a3232b; }
+
+/* Cinco indicadores. */
+.mt-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.mt-kpi { background: #fff; border: 1px solid #dfe7ed; border-radius: 4px; box-shadow: 0 2px 10px rgba(18, 36, 47, .04); padding: 14px 16px; }
+.mt-kpi-r { font-size: 11px; font-weight: bold; letter-spacing: 1.2px; color: #4a6373; }
+.mt-kpi-v { font-size: 24px; font-weight: bold; color: #12242f; margin-top: 4px; }
+.mt-kpi-v.is-erro { color: #a3232b; }
+.mt-kpi-v.is-ok { color: #1e7b45; }
+.mt-kpi-d { font-size: 12.5px; color: #5b7383; margin-top: 2px; }
+
+/* Gráfico "Acessos por dia": uma coluna por dia, fim de semana em azul claro. */
+.mt-barras { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding: 16px 18px 6px; }
+.mt-col { flex: 1; min-width: 3px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.mt-col-v { border-radius: 2px 2px 0 0; background: #0a6fa0; }
+.mt-col-v.is-fds { background: #9cc3da; }
+.mt-eixo { display: flex; justify-content: space-between; padding: 0 18px 12px; font-size: 11.5px; color: #5b7383; }
+
+/* Três cartões lado a lado. */
+.mt-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.mt-lin { display: flex; align-items: center; gap: 10px; padding: 7px 18px; border-bottom: 1px solid #eef2f5; font-size: 13.5px; }
+.mt-lin-r { flex: 1; }
+.mt-lin-mod { width: 150px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-lin-trilho { flex: 1; height: 8px; border-radius: 2px; background: #eef2f5; overflow: hidden; }
+.mt-lin-preen { display: block; height: 100%; background: #0a6fa0; }
+.mt-lin-n { width: 54px; text-align: right; }
+.mt-vazio { padding: 22px 18px; text-align: center; color: #5b7383; font-size: 13.5px; }
+.mt-vazio.mt-vazio-baixo { padding: 10px 18px 14px; text-align: left; font-size: 13px; }
+.mt-sub { padding: 10px 18px 4px; font-size: 11px; font-weight: bold; letter-spacing: 1.1px; color: #4a6373; }
+
+/* Catálogo de cookies e armazenamento: 6 colunas, rola na horizontal. */
+.mt-rolar { overflow-x: auto; }
+.mt-tab { min-width: 900px; }
+.mt-tab-cab, .mt-tab-lin { display: grid; grid-template-columns: minmax(0, 1.5fr) 190px minmax(0, 2fr) 190px 150px 110px; gap: 0 12px; align-items: center; padding: 0 18px; }
+.mt-tab-cab { height: 36px; background: #f7f9fb; border-bottom: 1px solid #d6e0e7; font-size: 11px; font-weight: bold; letter-spacing: .8px; color: #34505f; }
+.mt-tab-lin { min-height: 44px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px solid #eef2f5; font-size: 13px; }
+.mt-tab-nome { font-family: Consolas, Menlo, monospace; font-size: 12px; overflow-wrap: anywhere; }
+.mt-tab-sec { color: #4a6373; }
+.mt-tab-sit { font-weight: bold; color: #1e7b45; }
+.mt-pilula { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 11.5px; font-weight: bold; color: #34505f; background: #eef2f5; }
+.mt-pilula.mt-cat-funcionalidade { color: #0a6fa0; background: #e5f1f7; }
+.mt-pilula.mt-cat-desempenho { color: #1e7b45; background: #e5f4ec; }
+.mt-pilula.mt-cat-publicidade { color: #6b3fa0; background: #f1ecfc; }

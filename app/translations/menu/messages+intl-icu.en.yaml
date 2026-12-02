@@ -117,6 +117,25 @@ menu:
             concluir: Done
             colunas_titulo: CASE LIST COLUMN NAMES
             colunas_texto: 'Rename a column to the term your office uses, for example "Defendant/Party" to "Opposing party". Leave it blank to keep the default name.'
+            modulos_titulo: FIRM MODULES
+            modulos_texto_primario: 'You are the primary user: what you turn off here applies to the whole firm. A module turned off disappears from everyone''s top menu and side menu. Its data stays stored.'
+            modulos_texto_travado: 'Set by the firm''s primary user. You can see what is on, but not change it.'
+            modulo_ativado: On
+            modulo_desativado: Off
+            modulo:
+                demandas: Requests
+                metas: My Goals
+                push: Case Push
+                assinatura: Signature
+                agenda: Calendar
+                trabalho: Field Work
+                ponto: Time Clock
+                voto: Vote
+                calculo: Calculation
+                servicedesk: Service Desk
+                cobrancas: Billing
+                kanban: Kanban
+                ia: BlueJus AI
             cores_titulo: COLOURS AND CONTRAST
             cores_texto: Make the system colours stronger or adapt them for people who find it hard to tell colours apart. Applies only to you, on every screen.
             cores_intensidade: Colour intensity

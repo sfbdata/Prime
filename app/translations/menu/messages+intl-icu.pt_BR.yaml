@@ -117,6 +117,25 @@ menu:
             concluir: Concluir
             colunas_titulo: NOMES DAS COLUNAS DO EXPEDIENTE
             colunas_texto: 'Troque o nome de uma coluna para o termo que o escritório usa, por exemplo "Réu/Parte" por "Parte contrária". Deixe em branco para manter o nome padrão.'
+            modulos_titulo: MÓDULOS DO ESCRITÓRIO
+            modulos_texto_primario: 'Você é o usuário primário: o que desativar aqui vale para o escritório inteiro. O módulo desativado some do menu superior e do menu lateral de todos. Os dados continuam guardados.'
+            modulos_texto_travado: 'Definido pelo usuário primário do escritório. Você pode ver o que está ativo, mas não alterar.'
+            modulo_ativado: Ativado
+            modulo_desativado: Desativado
+            modulo:
+                demandas: Demandas
+                metas: Minhas Metas
+                push: Push Processual
+                assinatura: Assinatura
+                agenda: Agenda
+                trabalho: Trabalho Externo
+                ponto: Ponto Eletrônico
+                voto: Voto
+                calculo: Cálculo
+                servicedesk: Service Desk
+                cobrancas: Cobranças
+                kanban: Kanban
+                ia: BlueJus IA
             cores_titulo: CORES E CONTRASTE
             cores_texto: Deixe as cores do sistema mais fortes ou adapte para quem tem dificuldade de distinguir cores. Vale só para você, em todas as telas.
             cores_intensidade: Intensidade das cores
