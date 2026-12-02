@@ -97,51 +97,60 @@
       }, () => falhaCtb(b));
   });
 
-  /* ---------- Compra de espaço (versão 136): liberação automática e tempo de exibição ---------- */
-  // Manda sempre os dois valores (a rota recusa sem a chave). Na falha, a tela volta ao que estava gravado.
+  /* ---------- Compra de espaço (versão 136): liberação automática, Pix recorrente e tempo de exibição ---------- */
+  // Manda sempre os três valores (a rota recusa sem a liberação automática). Na falha, a tela volta ao que estava gravado.
   const compra = $('[data-fin-compra]');
   if (compra) {
     const chave = compra.querySelector('[data-fin-compra-auto]');
+    const chavePix = compra.querySelector('[data-fin-compra-pix]');
     const horas = compra.querySelector('[data-fin-compra-horas]');
     const avisoCompra = compra.querySelector('[data-fin-compra-aviso]');
-    let gravado = { auto: chave.getAttribute('aria-checked') === 'true', horas: horas.value };
-    const mostrarCompra = auto => {
-      chave.setAttribute('aria-checked', auto ? 'true' : 'false');
-      chave.querySelector('[data-fin-compra-estado]').textContent = T(auto ? 'master.financeiro.js.ctb.ativado' : 'master.financeiro.js.ctb.desativado');
+    let gravado = { auto: chave.getAttribute('aria-checked') === 'true', pix: chavePix.getAttribute('aria-checked') === 'true', horas: horas.value };
+    const mostrarChave = (botao, ligada) => {
+      botao.setAttribute('aria-checked', ligada ? 'true' : 'false');
+      botao.querySelector('[data-fin-compra-estado]').textContent = T(ligada ? 'master.financeiro.js.ctb.ativado' : 'master.financeiro.js.ctb.desativado');
     };
-    const salvarCompra = (auto, valorHoras) => {
-      chave.disabled = true;
-      horas.disabled = true;
+    const mostrarCompra = (auto, pix) => {
+      mostrarChave(chave, auto);
+      mostrarChave(chavePix, pix);
+    };
+    const travar = travado => {
+      chave.disabled = travado;
+      chavePix.disabled = travado;
+      horas.disabled = travado;
+    };
+    const salvarCompra = (auto, pix, valorHoras) => {
+      travar(true);
       avisoCompra.hidden = true;
       const dados = new FormData();
       dados.set('_token', compra.dataset.token);
       dados.set('liberacaoAutomatica', auto ? '1' : '0');
+      dados.set('pixRecorrente', pix ? '1' : '0');
       dados.set('horas', String(valorHoras).trim());
       fetch(compra.dataset.url, { method: 'POST', body: dados, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(r => r.json().then(d => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
         .then(({ ok, d }) => {
-          chave.disabled = false;
-          horas.disabled = false;
+          travar(false);
           if (!ok) {
             avisoCompra.textContent = d.erro || T('master.financeiro.js.compra.erro');
             avisoCompra.hidden = false;
-            mostrarCompra(gravado.auto);
+            mostrarCompra(gravado.auto, gravado.pix);
             horas.value = gravado.horas;
             return;
           }
-          gravado = { auto, horas: String(valorHoras).trim() };
-          mostrarCompra(auto);
+          gravado = { auto, pix, horas: String(valorHoras).trim() };
+          mostrarCompra(auto, pix);
         }, () => {
-          chave.disabled = false;
-          horas.disabled = false;
+          travar(false);
           avisoCompra.textContent = T('master.financeiro.js.compra.erro');
           avisoCompra.hidden = false;
-          mostrarCompra(gravado.auto);
+          mostrarCompra(gravado.auto, gravado.pix);
           horas.value = gravado.horas;
         });
     };
-    chave.addEventListener('click', () => { if (!chave.disabled) salvarCompra(!gravado.auto, gravado.horas); });
-    horas.addEventListener('change', () => { if (horas.value.trim() !== gravado.horas) salvarCompra(gravado.auto, horas.value); });
+    chave.addEventListener('click', () => { if (!chave.disabled) salvarCompra(!gravado.auto, gravado.pix, gravado.horas); });
+    chavePix.addEventListener('click', () => { if (!chavePix.disabled) salvarCompra(gravado.auto, !gravado.pix, gravado.horas); });
+    horas.addEventListener('change', () => { if (horas.value.trim() !== gravado.horas) salvarCompra(gravado.auto, gravado.pix, horas.value); });
   }
 
   /* ---------- Visão e projeção ---------- */
