@@ -97,6 +97,50 @@
       }, () => falhaCtb(b));
   });
 
+  /* ---------- Compra de espaço (versão 136): liberação automática e tempo de exibição ---------- */
+  // Manda sempre os dois valores (a rota recusa sem a chave). Na falha, a tela volta ao que estava gravado.
+  const compra = $('[data-fin-compra]');
+  if (compra) {
+    const chave = compra.querySelector('[data-fin-compra-auto]');
+    const horas = compra.querySelector('[data-fin-compra-horas]');
+    const avisoCompra = compra.querySelector('[data-fin-compra-aviso]');
+    let gravado = { auto: chave.getAttribute('aria-checked') === 'true', horas: horas.value };
+    const mostrarCompra = auto => {
+      chave.setAttribute('aria-checked', auto ? 'true' : 'false');
+      chave.querySelector('[data-fin-compra-estado]').textContent = T(auto ? 'master.financeiro.js.ctb.ativado' : 'master.financeiro.js.ctb.desativado');
+    };
+    const salvarCompra = (auto, valorHoras) => {
+      chave.disabled = true;
+      avisoCompra.hidden = true;
+      const dados = new FormData();
+      dados.set('_token', compra.dataset.token);
+      dados.set('liberacaoAutomatica', auto ? '1' : '0');
+      dados.set('horas', String(valorHoras).trim());
+      fetch(compra.dataset.url, { method: 'POST', body: dados, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })).catch(() => ({ ok: false, d: {} })))
+        .then(({ ok, d }) => {
+          chave.disabled = false;
+          if (!ok) {
+            avisoCompra.textContent = d.erro || T('master.financeiro.js.compra.erro');
+            avisoCompra.hidden = false;
+            mostrarCompra(gravado.auto);
+            horas.value = gravado.horas;
+            return;
+          }
+          gravado = { auto, horas: String(valorHoras).trim() };
+          mostrarCompra(auto);
+        }, () => {
+          chave.disabled = false;
+          avisoCompra.textContent = T('master.financeiro.js.compra.erro');
+          avisoCompra.hidden = false;
+          mostrarCompra(gravado.auto);
+          horas.value = gravado.horas;
+        });
+    };
+    chave.addEventListener('click', () => { if (!chave.disabled) salvarCompra(!gravado.auto, gravado.horas); });
+    horas.addEventListener('change', () => { if (horas.value.trim() !== gravado.horas) salvarCompra(gravado.auto, horas.value); });
+  }
+
   /* ---------- Visão e projeção ---------- */
   const reais = v => (v < 0 ? '− ' : '') + T('master.financeiro.js.moeda', { valor: F().numero(Math.abs(v), 2) });
   const COR_OK = 'fin-tom-ok';

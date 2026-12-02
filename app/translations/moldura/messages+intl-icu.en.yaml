@@ -133,6 +133,9 @@ moldura:
             enviar: Send request
             enviado_titulo: Request sent
             enviado_texto: 'The BlueJus team will unlock the extra storage options for {escritorio} and let you know by email.'
+            liberado_titulo: Options unlocked
+            liberado_texto: 'The extra storage options are now available to {escritorio} and stay visible for {horas} hours. Choosing a package is optional.'
+            ver_opcoes: View options
             erro_generico: Could not send the request. Try again.
             pedido_titulo: Request for more storage
             em_analise: Request under review

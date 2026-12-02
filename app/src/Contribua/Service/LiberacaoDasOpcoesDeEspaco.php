@@ -10,9 +10,11 @@ use App\Contribua\Enum\OrigemDaLiberacao;
 use App\Contribua\Repository\PlanoRepository;
 
 /**
- * Quando as opções de compra de espaço extra aparecem para o escritório (desenho Contribua 14 e 15/11, decisão D3):
- * liberação do Master gravada (permanente) OU uso em 97% ou mais (fixo). A marca `auto` é gravada uma vez, mas só vale
- * enquanto o uso estiver em 97% ou mais.
+ * Quando as opções de compra de espaço extra aparecem para o escritório (desenho Contribua 14 e 15/11; regras da versão
+ * 136, `bj-plano.js`): liberação do Master (pedido aprovado, à mão ou pela liberação automática) OU uso em 97% ou mais.
+ * Qualquer liberação vale pelas horas de exibição da configuração (padrão 24 h), contadas de quando foi gravada. Vencido
+ * o prazo, ou concluída a compra (`Fechada`), as opções voltam a ficar recolhidas e o escritório solicita de novo. A
+ * marca `auto` dos 97% é gravada uma vez só: depois de qualquer registro, os 97% não liberam mais sozinhos.
  *
  * Também é a trava D2: o servidor recusa o pedido de plano e o checkout sem liberação, menos para o Master e para quem já
  * paga um plano (continua gerindo o próprio plano).
@@ -35,14 +37,31 @@ final class LiberacaoDasOpcoesDeEspaco
         return $bytesLimite !== null && $bytesLimite > 0 && $bytesUsados * 100 >= self::LIMIAR_EM_PERCENTUAL * $bytesLimite;
     }
 
-    /** Quem libera agora: o Master (gravado), o uso em 97% (`Auto`) ou ninguém. */
-    public static function origem(?EspacoDoEscritorio $espaco, int $bytesUsados, ?int $bytesLimite): ?OrigemDaLiberacao
+    /**
+     * Quem libera agora: o Master, o uso em 97% (`Auto`) ou ninguém. Sem registro e com o uso em 97% ou mais, vale `Auto`
+     * (a primeira tela grava a marca, `RegistrarLiberacaoAutomaticaUseCase`).
+     */
+    public static function origem(?EspacoDoEscritorio $espaco, int $bytesUsados, ?int $bytesLimite, \DateTimeImmutable $agora, int $horasDeExibicao): ?OrigemDaLiberacao
     {
-        if ($espaco?->getOpcoesLiberadasPor() === OrigemDaLiberacao::Master) {
-            return OrigemDaLiberacao::Master;
+        $por = $espaco?->getOpcoesLiberadasPor();
+        if ($por === null) {
+            return self::usoNoLimiar($bytesUsados, $bytesLimite) ? OrigemDaLiberacao::Auto : null;
+        }
+        $ate = self::visiveisAte($espaco, $horasDeExibicao);
+
+        return $ate !== null && $agora < $ate ? $por : null;
+    }
+
+    /** Até quando as opções gravadas ficam visíveis. Nulo sem liberação gravada (ou com a compra concluída). */
+    public static function visiveisAte(?EspacoDoEscritorio $espaco, int $horasDeExibicao): ?\DateTimeImmutable
+    {
+        $por = $espaco?->getOpcoesLiberadasPor();
+        $em = $espaco?->getOpcoesLiberadasEm();
+        if ($em === null || ($por !== OrigemDaLiberacao::Master && $por !== OrigemDaLiberacao::Auto)) {
+            return null;
         }
 
-        return self::usoNoLimiar($bytesUsados, $bytesLimite) ? OrigemDaLiberacao::Auto : null;
+        return $em->modify(sprintf('+%d hours', $horasDeExibicao));
     }
 
     /** Trava D2 de "Quero +N GB" e do checkout. */
