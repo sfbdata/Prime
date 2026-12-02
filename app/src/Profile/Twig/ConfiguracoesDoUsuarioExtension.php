@@ -6,8 +6,10 @@ namespace App\Profile\Twig;
 
 use App\Entity\Auth\User;
 use App\Profile\Preferencia\AtalhosDoTopo;
+use App\Profile\Preferencia\CoresEContraste;
 use App\Profile\Preferencia\EstadoDoGuia;
 use App\Profile\UseCase\ObterAtalhosDoTopoUseCase;
+use App\Profile\UseCase\ObterCoresEContrasteUseCase;
 use App\Profile\UseCase\ObterEstadoDoGuiaUseCase;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -17,7 +19,7 @@ use Twig\TwigFunction;
 
 /**
  * `atalhos_do_topo()`: os 12 atalhos da barra do topo (ordem e marcas) do usuário logado no escritório da sessão;
- * `estado_do_guia()`: `{nao, fim, fonte}` do acesso guiado. Sem usuário ou sem escritório, o padrão. A leitura passa
+ * `estado_do_guia()`: `{nao, fim, fonte}` do acesso guiado; `cores_e_contraste()`: `{cor, dalt}`. Sem usuário ou sem escritório, o padrão. A leitura passa
  * pelo repositório de preferências, que lê todas as linhas da pessoa numa consulta só por requisição; a memória aqui
  * evita refazer a normalização e é zerada entre requisições (`ResetInterface`).
  */
@@ -29,9 +31,13 @@ final class ConfiguracoesDoUsuarioExtension extends AbstractExtension implements
     /** @var array<string, array{nao: bool, fim: bool, fonte: int}> */
     private array $guia = [];
 
+    /** @var array<string, array{cor: string, dalt: string}> */
+    private array $cores = [];
+
     public function __construct(
         private readonly ObterAtalhosDoTopoUseCase $obterAtalhos,
         private readonly ObterEstadoDoGuiaUseCase $obterGuia,
+        private readonly ObterCoresEContrasteUseCase $obterCores,
         private readonly Security $security,
         private readonly TenantContext $tenantContext,
     ) {
@@ -42,6 +48,7 @@ final class ConfiguracoesDoUsuarioExtension extends AbstractExtension implements
         return [
             new TwigFunction('atalhos_do_topo', $this->atalhosDoTopo(...)),
             new TwigFunction('estado_do_guia', $this->estadoDoGuia(...)),
+            new TwigFunction('cores_e_contraste', $this->coresEContraste(...)),
         ];
     }
 
@@ -73,9 +80,24 @@ final class ConfiguracoesDoUsuarioExtension extends AbstractExtension implements
         return $this->guia[$chave] ??= $this->obterGuia->executar($tenant, $usuario);
     }
 
+    /** @return array{cor: string, dalt: string} */
+    public function coresEContraste(): array
+    {
+        $usuario = $this->security->getUser();
+        $tenant  = $this->tenantContext->getCurrentTenant();
+        if (!$usuario instanceof User || $tenant === null) {
+            return CoresEContraste::padrao();
+        }
+
+        $chave = $usuario->getId() . ':' . $tenant->getId();
+
+        return $this->cores[$chave] ??= $this->obterCores->executar($tenant, $usuario);
+    }
+
     public function reset(): void
     {
         $this->atalhos = [];
         $this->guia = [];
+        $this->cores = [];
     }
 }
