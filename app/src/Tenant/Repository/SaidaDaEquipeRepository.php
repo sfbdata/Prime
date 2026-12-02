@@ -58,16 +58,17 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
      * audit_log, que guarda o nome gravado do perfil; `perfil_de_sistema` diz se era o do primário, que a tela mostra
      * com o nome exibido. Conta apagada (usuário nulo) fica fora: não há nome nem e-mail para mostrar.
      *
-     * Com `$userId`, só a linha dessa pessoa (a tela "Ver" do desligado, M8.2 etapa 3).
+     * Com `$userId`, só a linha dessa pessoa (a tela "Ver" do desligado, M8.2 etapa 3). `foto` é o nome do arquivo da
+     * foto do perfil (nulo sem foto), na mesma consulta: a lista mostra a foto sem uma consulta por pessoa.
      *
-     * @return list<array{user_id: int, nome: string, email: string, codigo: ?string, perfil: ?string, perfil_de_sistema: bool, saiu_em: string, motivo: ?string}>
+     * @return list<array{user_id: int, nome: string, email: string, codigo: ?string, perfil: ?string, perfil_de_sistema: bool, saiu_em: string, motivo: ?string, foto: ?string}>
      */
     public function desligadosDoEscritorio(int $tenantId, ?int $userId = null): array
     {
         $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             // Primeiro uma linha por pessoa (a saída mais recente); só então o rastro, buscado na janela de um dia em
             // volta da saída para usar o índice (tenant_id, created_at) do audit_log em vez de varrer o do escritório.
-            'SELECT d.user_id, u.full_name AS nome, u.email, d.saiu_em, d.motivo_texto AS motivo,
+            'SELECT d.user_id, u.full_name AS nome, u.email, d.saiu_em, d.motivo_texto AS motivo, pf.foto_url AS foto,
                     rastro.changes->>\'codigo_funcionario\' AS codigo, rastro.changes->>\'perfil\' AS perfil,
                     EXISTS (SELECT 1 FROM tenant_role tr WHERE tr.tenant_id = d.tenant_id AND tr.is_system = true
                               AND tr.name = rastro.changes->>\'perfil\') AS perfil_de_sistema
@@ -79,6 +80,7 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
                 ORDER BY s.user_id, s.saiu_em DESC, s.id DESC
              ) d
              JOIN "user" u ON u.id = d.user_id
+             LEFT JOIN user_profiles pf ON pf.user_id = d.user_id
              LEFT JOIN LATERAL (SELECT a.changes FROM audit_log a
                       WHERE a.tenant_id = d.tenant_id
                         AND a.created_at BETWEEN d.saiu_em - INTERVAL \'1 day\' AND d.saiu_em + INTERVAL \'1 day\'
@@ -96,6 +98,7 @@ class SaidaDaEquipeRepository extends ServiceEntityRepository
             'perfil_de_sistema' => (bool) $l['perfil_de_sistema'],
             'saiu_em' => (string) $l['saiu_em'],
             'motivo' => $l['motivo'] !== null && $l['motivo'] !== '' ? (string) $l['motivo'] : null,
+            'foto' => $l['foto'] !== null && $l['foto'] !== '' ? (string) $l['foto'] : null,
         ], $linhas);
     }
 }
