@@ -6,3 +6,4 @@ tipo: correcao
 
 ## Para o cliente
 - Na facial obrigatória, quem está fora do escritório e precisa registrar como trabalho externo agora informa o local primeiro e faz o teste do rosto uma vez só. Antes, a câmera podia abrir duas vezes e o aviso de horário aparecer duas vezes na mesma batida.
+- O mesmo vale para o botão "Registrar com reconhecimento facial" quando a facial é opcional: fora do escritório, a pessoa informa o local do trabalho externo e o ponto sai com o rosto conferido.
