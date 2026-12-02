@@ -429,6 +429,22 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertNotNull($antigo?->getPagaAte(), 'o mês pago não se perde');
     }
 
+    #[TestDox('Q5, corrida: a leitura depois do DELETE falha: o pedido antigo fica Aguardando e o novo não é criado')]
+    public function testLeituraDepoisDoCancelamentoFalha(): void
+    {
+        $pix = $this->assinarPorPix();
+        $this->gateway->caiDepoisDoCancelamento = true;
+
+        $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(IniciarAssinaturaUseCase::PIX_ANTERIOR_NAO_CANCELADO, $resposta['erro']);
+        self::assertSame(1, $this->contarAssinaturas());
+        self::assertCount(1, $this->gateway->assinaturas, 'nenhuma assinatura nova no gateway');
+        $this->em->clear();
+        self::assertSame(SituacaoDaAssinatura::Aguardando, $this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getSituacao());
+    }
+
     #[TestDox('Pedido de cartão aguardando (ligado ao gateway) continua barrando com EM_CONFIRMACAO: a troca vale só para o Pix')]
     public function testCartaoAguardandoSegueEmConfirmacao(): void
     {

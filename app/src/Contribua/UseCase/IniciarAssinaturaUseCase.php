@@ -272,7 +272,9 @@ final class IniciarAssinaturaUseCase
     /**
      * Janela de corrida: um pagamento entre a consulta e o cancelamento. Depois do DELETE o gateway é lido de novo: se
      * há mês pago, ele é aplicado (o espaço vale até o fim do período pago) e o pedido novo é barrado com JA_ASSINA
-     * (cancelada com mês pago não conta como viva, então a barra é explícita); senão o pedido local vira Cancelada. Se essa segunda leitura falhar, o pedido é cancelado e o caso fica no log.
+     * (cancelada com mês pago não conta como viva, então a barra é explícita); senão o pedido local vira Cancelada.
+     * Se essa segunda leitura falhar, o pedido local fica Aguardando (o aviso do gateway ou a próxima tentativa, que
+     * reconsulta, acham a verdade) e o pedido novo é barrado: sem saber se houve pagamento, não se cria outra cobrança.
      */
     private function fecharPixCancelado(GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido, string $id): void
     {
@@ -286,6 +288,8 @@ final class IniciarAssinaturaUseCase
             }
         } catch (FalhaNoGateway $falha) {
             $this->logger->error('Contribua: sem confirmar se o Pix cancelado chegou a ser pago', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
+
+            throw new \DomainException(self::PIX_ANTERIOR_NAO_CANCELADO, 0, $falha);
         }
         $pedido->cancelar();
         $this->assinaturas->salvar($pedido, flush: true);
