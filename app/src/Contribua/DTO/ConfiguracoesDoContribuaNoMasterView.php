@@ -17,8 +17,8 @@ final readonly class ConfiguracoesDoContribuaNoMasterView
         public array $pagamento,
         public PainelDePedidosDeEspacoView $pedidos,
         public ?PainelDaCampanhaView $campanha,
-        /** @var array{liberacaoAutomatica: bool, horas: int} caixa "Compra de espaço" (versão 136), sub-aba "Pagamentos e atalhos" */
-        public array $compraDeEspaco = ['liberacaoAutomatica' => true, 'horas' => 24],
+        /** @var array{liberacaoAutomatica: bool, horas: int, pixRecorrente: bool} caixa "Compra de espaço" (versão 136), sub-aba "Pagamentos e atalhos" */
+        public array $compraDeEspaco = ['liberacaoAutomatica' => true, 'horas' => 24, 'pixRecorrente' => true],
     ) {
     }
 }
