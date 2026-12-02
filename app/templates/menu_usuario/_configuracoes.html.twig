@@ -1,7 +1,7 @@
 {#
     Modal "Configurações" (M12.1, desenho bj-config.js de 01/12/26). Componente do desenho, não o modal do Bootstrap.
-    Seções já entregues: CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO e
-    CORES E CONTRASTE (as outras ficam para uma próxima entrega).
+    Seções já entregues: CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO,
+    INTEGRAÇÕES e CORES E CONTRASTE (as outras ficam para uma próxima entrega).
       - CONTA: "Minha conta" (primário ou Master) e "Trocar de conta" abrem as abas do #modalContaEscritorio (data-mu-conta).
       - MENU SUPERIOR: lista dos atalhos de atalhos_do_topo(), pelo mesmo _atalhos_topo.html.twig da barra do topo
         (o atalho a que a pessoa não tem acesso não aparece). Só com o Expediente, como a barra. Comportamento em
@@ -13,6 +13,9 @@
         Primário e Master alteram (_ehPrimario ou _ehMaster); os outros veem a lista travada, como no desenho. O módulo
         desligado some do menu lateral e da barra do topo (modulo_ligado()) e a rota fica bloqueada
         (App\Produto\EventListener\BloqueioDeModuloDesligado). "Restaurar padrão" do primário religa todos.
+      - INTEGRAÇÕES (spec configuracoes-m8-secoes-e-finblue 4): vínculo com o FinBlue, só para o primário (o Master não
+        vê). O estado vem do GET perfil_configuracoes_finblue ao abrir o modal (nenhuma consulta a mais no layout); o
+        código de vínculo só aparece na resposta de quem o gerou. "Restaurar padrão" não mexe na integração.
       - CORES E CONTRASTE: cores_e_contraste() marca o botão escolhido; o base põe data-bj-cor/data-bj-dalt no <html> e
         css/cores-e-contraste.css aplica o filtro. Os dois filtros de daltonismo ficam em _filtros_de_cor.html.twig,
         incluído abaixo, fora do modal.
@@ -105,6 +108,74 @@
                     </button>
                 {% endfor %}
             </div>
+        </div>
+        {% endif %}
+
+        {% if _ehPrimario and current_tenant() %}
+        {% set _fb = 'menu.usuario.configuracoes.finblue.' %}
+        {# Partes de cada frase em volta do valor que o JS preenche (o § marca o lugar do {org}, {tempo} e {n}). #}
+        {% set _fbOrg = (_fb ~ 'estado_vinculado')|trans({org: '§'})|split('§', 2) %}
+        {% set _fbExpira = (_fb ~ 'expira_em')|trans({tempo: '§'})|split('§', 2) %}
+        {% set _fbHist = (_fb ~ 'historico_titulo')|trans({n: '§'})|split('§', 2) %}
+        <div class="bjcf-sec" data-bjcf-sec="integracoes">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.integracoes_titulo'|trans }}</div>
+            <div class="bjcf-fb-texto">{{ (_fb ~ 'texto')|trans }}</div>
+            <div class="bjcf-fb" data-bjcf-fb data-fbcard data-estado=""
+                 data-url="{{ path('perfil_configuracoes_finblue') }}" data-url-codigo="{{ path('perfil_configuracoes_finblue_codigo') }}"
+                 data-url-cancelar="{{ path('perfil_configuracoes_finblue_cancelar') }}" data-url-sincronizar="{{ path('perfil_configuracoes_finblue_sincronizar') }}"
+                 data-url-desvincular="{{ path('perfil_configuracoes_finblue_desvincular') }}" data-conta="{{ current_tenant().id }}"
+                 data-msg-copiado="{{ (_fb ~ 'msg_copiado')|trans }}" data-msg-nao-copiou="{{ (_fb ~ 'msg_nao_copiou')|trans }}"
+                 data-msg-expirou="{{ (_fb ~ 'msg_expirou')|trans }}" data-msg-sincronizar="{{ (_fb ~ 'msg_sincronizar')|trans }}"
+                 data-msg-desvinculado="{{ (_fb ~ 'msg_desvinculado')|trans }}" data-msg-falha="{{ (_fb ~ 'msg_falha')|trans }}">
+                <div class="bjcf-fb-cab">
+                    <span class="bjcf-fb-icone" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+                    <div class="bjcf-fb-nome">
+                        <b>{{ (_fb ~ 'nome')|trans }}</b>
+                        <div class="bjcf-fb-estado" data-fbest>
+                            <span data-fb-mostra="vinculado" hidden><i class="bi bi-check-circle"></i> {{ _fbOrg[0] }}<span data-fb-org></span>{{ _fbOrg[1] ?? '' }}</span>
+                            <span data-fb-mostra="aguardando" hidden><i class="bi bi-hourglass-split"></i> {{ (_fb ~ 'estado_aguardando')|trans }}</span>
+                            <span data-fb-mostra="desligado" hidden>{{ (_fb ~ 'estado_desligado')|trans }}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="bjcf-fb-b bjcf-fb-azul" data-fb="vincular" data-fb-mostra="desligado" hidden><i class="bi bi-link-45deg"></i>{{ (_fb ~ 'vincular')|trans }}</button>
+                </div>
+                <div class="bjcf-fb-codigo" data-fb-mostra="aguardando" hidden>
+                    <div class="bjcf-fb-rotulo">{{ (_fb ~ 'codigo_rotulo')|trans }}</div>
+                    <div class="bjcf-fb-linha" data-fb-com-codigo>
+                        <code data-fbcod></code>
+                        <button type="button" class="bjcf-fb-b" data-fb="copiar"><i class="bi bi-copy"></i>{{ (_fb ~ 'copiar')|trans }}</button>
+                    </div>
+                    <div class="bjcf-fb-instrucao" data-fb-com-codigo>{{ (_fb ~ 'instrucao')|trans }} {{ _fbExpira[0] }}<b data-fbt></b>{{ _fbExpira[1] ?? '' }}</div>
+                    <div class="bjcf-fb-instrucao" data-fb-sem-codigo hidden>{{ (_fb ~ 'codigo_sumiu')|trans }}</div>
+                    <div class="bjcf-fb-botoes">
+                        <button type="button" class="bjcf-fb-b bjcf-fb-neutro" data-fb="cancelar">{{ (_fb ~ 'cancelar')|trans }}</button>
+                    </div>
+                </div>
+                <div data-fb-mostra="vinculado" hidden>
+                    <div class="bjcf-fb-dados">
+                        <span><span class="bjcf-fb-r">{{ (_fb ~ 'vinculado_em')|trans }}</span><br><b data-fb-em></b></span>
+                        <span><span class="bjcf-fb-r">{{ (_fb ~ 'por')|trans }}</span><br><b data-fb-por></b></span>
+                        <span><span class="bjcf-fb-r">{{ (_fb ~ 'ultima_consulta')|trans }}</span><br><b data-fb-ult></b></span>
+                    </div>
+                    <div class="bjcf-fb-botoes bjcf-fb-acoes" data-fb-acoes>
+                        <button type="button" class="bjcf-fb-b" data-fb="sincronizar"><i class="bi bi-arrow-repeat"></i>{{ (_fb ~ 'sincronizar')|trans }}</button>
+                        <button type="button" class="bjcf-fb-b bjcf-fb-perigo" data-fb="desvincular"><i class="bi bi-x-circle"></i>{{ (_fb ~ 'desvincular')|trans }}</button>
+                    </div>
+                    <div class="bjcf-fb-confirma" role="alertdialog" data-fb-confirma hidden>
+                        {{ (_fb ~ 'confirmar_texto')|trans }}
+                        <div class="bjcf-fb-botoes bjcf-fb-botoes-confirma">
+                            <button type="button" class="bjcf-fb-b bjcf-fb-neutro" data-fb="manter">{{ (_fb ~ 'manter')|trans }}</button>
+                            <button type="button" class="bjcf-fb-b bjcf-fb-perigo bjcf-fb-perigo-borda" data-fb="confirmar">{{ (_fb ~ 'desvincular')|trans }}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bjcf-fb-msg" role="status" data-fb-msg hidden></div>
+            </div>
+            <details class="bjcf-fb-hist" data-fb-hist hidden>
+                <summary>{{ _fbHist[0] }}<span data-fb-n></span>{{ _fbHist[1] ?? '' }}</summary>
+                <div data-fb-linhas></div>
+            </details>
+            <div class="bjcf-fb-info"><i class="bi bi-info-circle"></i><span>{{ (_fb ~ 'info_segredo')|trans }}</span></div>
         </div>
         {% endif %}
 

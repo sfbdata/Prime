@@ -1,0 +1,8 @@
+---
+tipo: novidade
+---
+## Changelog
+- Configurações: seção "Integrações" com o vínculo ao FinBlue (spec `configuracoes-m8-secoes-e-finblue` §4 e §4.1), só para o usuário primário do escritório (o Master não vê). O primário gera um código de vínculo de uso único que vale 10 minutos; o FinBlue troca o código por um token. Rotas da tela: `GET /perfil/configuracoes/finblue` e `POST /perfil/configuracoes/finblue/{codigo,cancelar,sincronizar,desvincular}` (CSRF do modal; secundário recebe 403). API para o FinBlue, sem cookie nem sessão (firewall novo `finblue_api`, público no `access_control`): `POST /api/finblue/vincular`, `GET /api/finblue/pastas` (Bearer, página com `desde`, `cursor` e `limite` de 1 a 200) e `POST /api/finblue/desvincular`; limites de 10 pedidos por minuto por endereço no vincular e 60 por minuto por token nas pastas (429 com `Retry-After`). Tabela nova `integracao_finblue` (migration `Version20261202140000`), com só o resumo SHA-256 do código e do token; incluída na purga do escritório. Histórico pelo registro de auditoria. Pasta em segredo de justiça, com cadeado ou excluída nunca sai pela API.
+
+## Para o cliente
+- Em Configurações (menu do seu perfil), o usuário primário do escritório agora pode ligar o BlueJus ao FinBlue. Basta clicar em "Vincular ao FinBlue", copiar o código que aparece e informar esse código no FinBlue em até 10 minutos. Depois disso, as pastas abertas no BlueJus passam a aparecer também no FinBlue, sem digitar duas vezes. A tela mostra quando o vínculo foi feito, por quem e a última vez que o FinBlue buscou as pastas, com um histórico. "Desvincular" desliga a integração sem apagar nenhuma pasta. Pasta em segredo de justiça não sai pela integração.

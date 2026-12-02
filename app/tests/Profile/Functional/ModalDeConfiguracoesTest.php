@@ -20,7 +20,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 6 seções já entregues, os atalhos do menu
+ * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 7 seções já entregues (INTEGRAÇÕES só do primário), os atalhos do menu
  * superior na ordem do desenho, o atalho sem acesso que não aparece e o estado do acesso guiado nos data-attributes.
  */
 #[CoversNothing]
@@ -55,7 +55,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('o modal tem, como filhos diretos da caixa: cabeçalho, 6 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
+    #[TestDox('o modal do primário tem, como filhos diretos da caixa: cabeçalho, 7 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO, INTEGRAÇÕES, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
     public function testSecoes(): void
     {
         $crawler = $this->abrir($this->primario);
@@ -64,8 +64,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertCount(1, $caixa);
         self::assertSame('Configurações', trim($caixa->filter('.bjcf-caixa > .bjcf-topo > b')->text()));
         self::assertCount(1, $caixa->filter('.bjcf-caixa > .bjcf-topo > i.bi-gear'));
-        self::assertSame(['conta', 'guia', 'topo', 'colunas', 'modulos', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
-        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE', 'MÓDULOS DO ESCRITÓRIO', 'CORES E CONTRASTE'],$caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
+        self::assertSame(['conta', 'guia', 'topo', 'colunas', 'modulos', 'integracoes', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
+        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE', 'MÓDULOS DO ESCRITÓRIO', 'INTEGRAÇÕES', 'CORES E CONTRASTE'],$caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
         self::assertSame('Restaurar padrão', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button[data-bjcf-pad]')->text()));
         self::assertSame('Concluir', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button.bjcf-concluir')->text()));
         self::assertStringContainsString($this->tenant->getName(), $caixa->filter('[data-bjcf-sec="conta"] .bjcf-escritorio')->text());
@@ -126,6 +126,46 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $primario = $this->abrir($this->primario);
         self::assertCount(1, $primario->filter(self::MODAL . ' ' . $sec . 'button[data-mu-conta="conta"]'));
         self::assertCount(1, $primario->filter('#modalContaEscritorio [data-mu-aba="conta"]'));
+    }
+
+    #[TestDox('INTEGRAÇÕES: só o primário vê a seção do FinBlue; o secundário não a recebe no HTML')]
+    public function testIntegracoesSoDoPrimario(): void
+    {
+        $secundario = $this->abrir($this->secundario);
+        self::assertCount(0, $secundario->filter(self::MODAL . ' [data-bjcf-sec="integracoes"]'));
+        self::assertCount(0, $secundario->filter('[data-bjcf-fb]'));
+
+        $primario = $this->abrir($this->primario);
+        self::assertCount(1, $primario->filter(self::MODAL . ' > [data-bjcf-sec="integracoes"]'));
+    }
+
+    #[TestDox('INTEGRAÇÕES: textos do desenho, botões de cada estado, rotas da tela e o aviso do segredo de justiça; sem o botão Simular do protótipo')]
+    public function testIntegracoesTextosDoDesenho(): void
+    {
+        $sec = $this->abrir($this->primario)->filter(self::MODAL . ' > [data-bjcf-sec="integracoes"]');
+
+        self::assertStringStartsWith('O BlueJus cuida das pastas e o FinBlue cuida do financeiro.', trim($sec->filter('.bjcf-sec > .bjcf-fb-texto')->text()));
+        $cartao = $sec->filter('.bjcf-sec > .bjcf-fb[data-fbcard]');
+        self::assertCount(1, $cartao);
+        self::assertSame('/perfil/configuracoes/finblue', $cartao->attr('data-url'));
+        self::assertSame('/perfil/configuracoes/finblue/codigo', $cartao->attr('data-url-codigo'));
+        self::assertSame('/perfil/configuracoes/finblue/desvincular', $cartao->attr('data-url-desvincular'));
+        self::assertSame('FinBlue', trim($cartao->filter('.bjcf-fb-cab > .bjcf-fb-nome > b')->text()));
+        self::assertCount(1, $cartao->filter('.bjcf-fb-cab > .bjcf-fb-icone > i.bi-cash-coin'));
+        self::assertSame('Vincular ao FinBlue', trim($cartao->filter('.bjcf-fb-cab > button[data-fb="vincular"]')->text()));
+        self::assertSame('Código de vínculo, de uso único', trim($cartao->filter('.bjcf-fb-codigo > .bjcf-fb-rotulo')->text()));
+        self::assertSame('Copiar', trim($cartao->filter('.bjcf-fb-codigo button[data-fb="copiar"]')->text()));
+        self::assertStringContainsString('Expira em', $cartao->filter('.bjcf-fb-codigo > .bjcf-fb-instrucao[data-fb-com-codigo]')->text());
+        self::assertCount(1, $cartao->filter('.bjcf-fb-codigo > .bjcf-fb-instrucao > b[data-fbt]'));
+        self::assertSame('Sincronizar agora', trim($cartao->filter('[data-fb-acoes] > button[data-fb="sincronizar"]')->text()));
+        self::assertSame('Desvincular', trim($cartao->filter('[data-fb-acoes] > button[data-fb="desvincular"]')->text()));
+        self::assertStringStartsWith('A integração será desligada.', trim($cartao->filter('[role="alertdialog"][data-fb-confirma]')->text()));
+        self::assertSame('Manter vínculo', trim($cartao->filter('[data-fb-confirma] button[data-fb="manter"]')->text()));
+        self::assertSame('Código copiado.', $cartao->attr('data-msg-copiado'));
+        self::assertSame('Pasta em segredo de justiça não sai pela integração.', trim($sec->filter('.bjcf-sec > .bjcf-fb-info')->text()));
+        self::assertStringNotContainsString('Simular', $sec->text());
+        self::assertStringNotContainsString('Demonstração', $sec->text());
+        self::assertStringNotContainsString('Documentos da pasta', $sec->text());
     }
 
     #[TestDox('ACESSO GUIADO: data-attributes com o estado padrão, caixa marcada e botão Ver acesso guiado')]
