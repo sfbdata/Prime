@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Produto\Functional;
 
+use App\Central\Entity\Conversa;
+use App\Central\Entity\Mensagem;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Produto\Entity\ModuloDoEscritorio;
@@ -215,6 +217,32 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         self::assertSame($ligada, $this->conversasDaIa(), 'religada: a mesma conversa volta');
     }
 
+    #[TestDox('BlueJus IA desligada: a resposta não lida da IA sai do total de não lidas e do polling da Central; religada, volta a contar')]
+    public function testNaoLidasDaIaNaCentral(): void
+    {
+        $tenant = $this->escritorio();
+        $primario = $this->primario($tenant);
+        $tela = $this->abrir($primario, $tenant);
+        [$iaId] = $this->conversasDaIa();
+        $this->em()->persist(Mensagem::daIA(
+            $this->em()->getReference(Tenant::class, $tenant->getId()),
+            $this->em()->find(Conversa::class, $iaId),
+            $this->em()->getReference(User::class, $primario->getId()),
+            'resposta-da-ia',
+            new \DateTimeImmutable(),
+        ));
+        $this->em()->flush();
+
+        self::assertSame([1, 1], $this->novidadesDaIa($iaId), 'ligada: conta no total e vem no polling');
+
+        $this->postar($tela, '{"modulo":"ia","ligado":false}');
+        self::assertResponseIsSuccessful();
+        self::assertSame([0, 0], $this->novidadesDaIa($iaId), 'desligada: fora do total e do polling');
+
+        $this->postar($tela, '{"modulo":"ia","ligado":true}');
+        self::assertSame([1, 1], $this->novidadesDaIa($iaId), 'religada: volta a contar');
+    }
+
     #[TestDox('cada prefixo do catálogo é de ao menos uma rota que existe (um prefixo errado não bloquearia nada)')]
     public function testPrefixosTemRota(): void
     {
@@ -259,6 +287,18 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         self::assertIsArray($conversas);
 
         return array_values(array_map(static fn (array $c): int => (int) $c['id'], array_filter($conversas, static fn (array $c): bool => ($c['ia'] ?? false) === true)));
+    }
+
+    /** @return array{0: int, 1: int} o total de não lidas e quantas mensagens da conversa IA vêm no polling desde 0 */
+    private function novidadesDaIa(int $iaId): array
+    {
+        $this->client->request('GET', '/central/novidades?desde=0', [], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+        self::assertResponseIsSuccessful();
+        $dados = $this->resposta();
+        $mensagens = is_array($dados['mensagens'] ?? null) ? $dados['mensagens'] : [];
+        $daIa = array_filter($mensagens, static fn (array $m): bool => (int) ($m['conversaId'] ?? 0) === $iaId);
+
+        return [(int) ($dados['naoLidas'] ?? -1), count($daIa)];
     }
 
     private function linha(Tenant $tenant, string $modulo): ?ModuloDoEscritorio

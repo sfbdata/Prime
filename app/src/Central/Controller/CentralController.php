@@ -317,7 +317,7 @@ final class CentralController extends AbstractController
         // O inválido não vira 0: isso devolveria o histórico inteiro como novidade.
         $desde = self::idDaQuery($request, 'desde', aceitaZero: true);
 
-        return $this->responder(fn () => $this->obterNovidades->executar($this->usuario(), $this->tenantContext->getCurrentTenant(), $desde));
+        return $this->responder(fn () => $this->obterNovidades->executar($this->usuario(), $this->tenantContext->getCurrentTenant(), $desde, $this->modulos->estaLigado('ia')));
     }
 
     /**

@@ -49,12 +49,17 @@ final class ObterNovidadesDaCentralUseCase
     ) {
     }
 
-    /** @throws SemAcessoACentralException */
-    public function executar(User $eu, ?Tenant $tenant, ?int $desde): NovidadesOutput
+    /**
+     * `$comIa = false`: o primário desligou a BlueJus IA (Módulos do escritório). A conversa com a IA não conta no
+     * total e as falas dela não vêm no polling (a lista também não a traz); ao religar, volta a contar.
+     *
+     * @throws SemAcessoACentralException
+     */
+    public function executar(User $eu, ?Tenant $tenant, ?int $desde, bool $comIa = true): NovidadesOutput
     {
         $tenant = $this->acesso->exigirVinculoAtivo($eu, $tenant);
         // O total do cabeçalho deixa de fora as conversas silenciadas (B, spec §4); a conversa segue com as dela.
-        $naoLidas = array_sum($this->mensagens->naoLidasPorConversa($eu, $tenant, semSilenciadas: true));
+        $naoLidas = array_sum($this->mensagens->naoLidasPorConversa($eu, $tenant, semSilenciadas: true, semIa: !$comIa));
         // Lançador flutuante: em que conversas há menção por ver ("@n", marcador da linha, filtro "Menções").
         $comMencao = $this->avisos->conversasComMencaoNaoLida($eu, $tenant, $this->participantes->idsDasConversasAtivas($eu, $tenant));
 
@@ -76,8 +81,13 @@ final class ObterNovidadesDaCentralUseCase
         }
 
         // `completo` conta só as NOVAS: a janela repete, não é motivo para a tela pedir de novo.
+        $mensagens = array_merge($repetidas, $novas);
+        if (!$comIa) {
+            $mensagens = array_values(array_filter($mensagens, static fn ($m): bool => !$m->getConversa()->isIa()));
+        }
+
         return new NovidadesOutput(
-            mensagens: $this->leitura->paraLeitor(array_merge($repetidas, $novas), $eu),
+            mensagens: $this->leitura->paraLeitor($mensagens, $eu),
             cursor: $cursor,
             naoLidas: $naoLidas,
             completo: count($novas) < self::TETO,
