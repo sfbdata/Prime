@@ -85,5 +85,5 @@ grava `fonte`.
 
 ## Pendente com nome (fora deste PR)
 - Configurações: Nomes das colunas do Expediente, Módulos do escritório, Integrações, Cores e
-  contraste, Atalhos flutuantes.
+  contraste, Atalhos flutuantes. Seguem em `configuracoes-m8-secoes-e-finblue.md` (02/12).
 - "Ajuda e atalhos" continua sem tela própria (já era assim).

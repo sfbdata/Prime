@@ -1,0 +1,14 @@
+/* BlueJus · Cores e contraste (Configurações, desenho bj-config.js de 01/12/26). Vale só para a pessoa, em todas as
+   telas: o base põe data-bj-cor (viva, forte) e data-bj-dalt (vv, aa) no <html>; sem os atributos, nada muda.
+   Valores literais do desenho: "Mais viva" saturate(1.35) contrast(1.05), "Forte" saturate(1.55) contrast(1.1); os
+   filtros de daltonismo são as matrizes do SVG #bjcf-dalt-vv/#bjcf-dalt-aa (templates/menu_usuario/_filtros_de_cor.html.twig),
+   aplicados antes da intensidade, como no desenho. Filtro no <html> não muda a posição de nada fixo na tela. */
+html[data-bj-cor="viva"] { filter: saturate(1.35) contrast(1.05); }
+html[data-bj-cor="forte"] { filter: saturate(1.55) contrast(1.1); }
+html[data-bj-dalt="vv"] { filter: url(#bjcf-dalt-vv); }
+html[data-bj-dalt="aa"] { filter: url(#bjcf-dalt-aa); }
+html[data-bj-dalt="vv"][data-bj-cor="viva"] { filter: url(#bjcf-dalt-vv) saturate(1.35) contrast(1.05); }
+html[data-bj-dalt="vv"][data-bj-cor="forte"] { filter: url(#bjcf-dalt-vv) saturate(1.55) contrast(1.1); }
+html[data-bj-dalt="aa"][data-bj-cor="viva"] { filter: url(#bjcf-dalt-aa) saturate(1.35) contrast(1.05); }
+html[data-bj-dalt="aa"][data-bj-cor="forte"] { filter: url(#bjcf-dalt-aa) saturate(1.55) contrast(1.1); }
+.bjcf-svg { position: absolute; width: 0; height: 0; overflow: hidden; }

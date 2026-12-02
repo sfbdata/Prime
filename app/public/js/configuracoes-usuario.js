@@ -1,4 +1,4 @@
-/* BlueJus · Modal "Configurações" (M12.1, desenho bj-config.js). Marcação em templates/menu_usuario/_configuracoes.html.twig.
+/* BlueJus · Modal "Configurações" (M12.1 e M8.1, desenho bj-config.js). Marcação em templates/menu_usuario/_configuracoes.html.twig.
    Abre por [data-bj-cfg] (item do menu do perfil) ou por BJConfig.abrir(); fecha por Esc, X, Concluir e clique no fundo.
    Cada mudança nos atalhos do menu superior grava no servidor (POST JSON, CSRF no cabeçalho); sem escritório (409) não
    grava e não mostra erro. Cada mudança vale na hora na barra do topo (.navtop-subnav), como no desenho: a barra traz
@@ -60,6 +60,17 @@
     barra(atalhos || []);
   }
 
+  /* Cores e contraste: marca o botão escolhido e põe/tira data-bj-cor e data-bj-dalt no <html>, que é o que o
+     css/cores-e-contraste.css lê. "padrao" e "nao" tiram o atributo (sem filtro). Vale na hora, como no desenho. */
+  function cores(estado) {
+    const raiz = document.documentElement, o = ov();
+    [['cor', 'padrao'], ['dalt', 'nao']].forEach(([campo, neutro]) => {
+      const v = estado[campo]; if (!v) return;
+      if (v === neutro) raiz.removeAttribute('data-bj-' + campo); else raiz.setAttribute('data-bj-' + campo, v);
+      if (o) o.querySelectorAll('[data-' + campo + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[campo] === v)));
+    });
+  }
+
   function abrir() {
     const o = ov(); if (!o) return;
     document.querySelectorAll('[data-mu-toggle]').forEach(t => { const d = window.bootstrap && window.bootstrap.Dropdown.getInstance(t); if (d) d.hide(); });
@@ -91,8 +102,20 @@
       gravar();
       return;
     }
+    const op = t.closest('.bjcf-op');
+    if (op) {
+      const patch = op.dataset.cor ? { cor: op.dataset.cor } : { dalt: op.dataset.dalt };
+      cores(patch);
+      // Manda o estado inteiro (cor e daltonismo), não só o que mudou: dois cliques seguidos não se apagam no servidor.
+      const marcado = campo => (o.querySelector('[data-' + campo + '][aria-pressed="true"]') || {}).dataset;
+      post(o.dataset.urlCores, { cores: { cor: (marcado('cor') || {}).cor || 'padrao', dalt: (marcado('dalt') || {}).dalt || 'nao' } });
+      return;
+    }
     if (t.closest('[data-bjcf-pad]')) {
+      // Como no desenho, "Restaurar padrão" volta tudo o que é da pessoa: atalhos do topo e cores e contraste.
       post(o.dataset.urlAtalhos, { atalhos: null }).then(r => { if (r && r.atalhos) aplicar(r.atalhos); });
+      cores({ cor: 'padrao', dalt: 'nao' });
+      post(o.dataset.urlCores, { cores: null });
     }
   }, true);
 

@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+{#- Cores e contraste (Configurações): mesmo filtro do base; ver css/cores-e-contraste.css. -#}
+{%- set _coresUsuario = cores_e_contraste() -%}
+<html lang="pt-BR"{% if _coresUsuario.cor != 'padrao' %} data-bj-cor="{{ _coresUsuario.cor }}"{% endif %}{% if _coresUsuario.dalt != 'nao' %} data-bj-dalt="{{ _coresUsuario.dalt }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -542,8 +544,10 @@
     </style>
 
     {% block stylesheets %}{% endblock %}
+    <link rel="stylesheet" href="{{ asset('css/cores-e-contraste.css') }}">
 </head>
 <body class="petic-body">
+{% include 'menu_usuario/_filtros_de_cor.html.twig' %}
     {% include '_recurso_faixa_master.html.twig' %}
 
     {# ── Cabeçalho ── #}

@@ -19,7 +19,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Modal "Configurações" (M12.1, desenho bj-config.js) renderizado no base: as 3 seções do pedido, os atalhos do menu
+ * Modal "Configurações" (M12.1 e M8.1, desenho bj-config.js) renderizado no base: as 4 seções já entregues, os atalhos do menu
  * superior na ordem do desenho, o atalho sem acesso que não aparece e o estado do acesso guiado nos data-attributes.
  */
 #[CoversNothing]
@@ -54,8 +54,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('o modal tem, como filhos diretos da caixa: cabeçalho, 3 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR) e rodapé com Restaurar padrão e Concluir')]
-    public function testTresSecoes(): void
+    #[TestDox('o modal tem, como filhos diretos da caixa: cabeçalho, 4 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
+    public function testSecoes(): void
     {
         $crawler = $this->abrir($this->primario);
 
@@ -63,8 +63,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertCount(1, $caixa);
         self::assertSame('Configurações', trim($caixa->filter('.bjcf-caixa > .bjcf-topo > b')->text()));
         self::assertCount(1, $caixa->filter('.bjcf-caixa > .bjcf-topo > i.bi-gear'));
-        self::assertSame(['conta', 'guia', 'topo'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
-        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR'], $caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
+        self::assertSame(['conta', 'guia', 'topo', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
+        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'CORES E CONTRASTE'], $caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
         self::assertSame('Restaurar padrão', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button[data-bjcf-pad]')->text()));
         self::assertSame('Concluir', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button.bjcf-concluir')->text()));
         self::assertStringContainsString($this->tenant->getName(), $caixa->filter('[data-bjcf-sec="conta"] .bjcf-escritorio')->text());
@@ -204,6 +204,50 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->client->request('POST', '/perfil/configuracoes/atalhos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $tokenSec], '{"atalhos":[{"k":"agenda","on":true},{"k":"expediente","on":false},{"k":"demandas","on":false}]}');
         self::assertResponseIsSuccessful();
         self::assertSame(['expediente', 'demandas'], $this->chavesDaBarra($this->abrir($this->secundario)));
+    }
+
+    #[TestDox('CORES E CONTRASTE: textos, 3+3 botões do desenho com Padrão e Desligado marcados, amostra com 6 selos; sem ajuste o <html> não tem filtro')]
+    public function testCoresPadrao(): void
+    {
+        $crawler = $this->abrir($this->primario);
+
+        $sec = $crawler->filter(self::MODAL . ' > [data-bjcf-sec="cores"]');
+        self::assertStringContainsString('Vale só para você, em todas as telas.', $sec->filter('.bjcf-sec > .bjcf-texto-cores')->text());
+        self::assertSame(['Intensidade das cores', 'Modo para daltonismo', 'Amostra'], $sec->filter('.bjcf-sec > .bjcf-rotulo')->each(static fn (Crawler $r): string => trim($r->text())));
+        self::assertSame(['Padrão', 'Mais viva', 'Forte'], $sec->filter('.bjcf-sec > .bjcf-opcoes > button.bjcf-op[data-cor]')->each(static fn (Crawler $b): string => trim($b->text())));
+        self::assertSame(['Desligado', 'Vermelho e verde', 'Azul e amarelo'], $sec->filter('.bjcf-sec > .bjcf-opcoes > button.bjcf-op[data-dalt]')->each(static fn (Crawler $b): string => trim($b->text())));
+        self::assertSame('padrao', $sec->filter('button[data-cor][aria-pressed="true"]')->attr('data-cor'));
+        self::assertSame('nao', $sec->filter('button[data-dalt][aria-pressed="true"]')->attr('data-dalt'));
+        self::assertSame(['Atrasado', 'Atenção', 'Em dia', 'Em andamento', 'Master', 'Concluído'], $sec->filter('.bjcf-sec > .bjcf-amostra > span.bjcf-chip')->each(static fn (Crawler $c): string => trim($c->text())));
+
+        self::assertCount(1, $crawler->filter('body > svg.bjcf-svg > filter#bjcf-dalt-vv'), 'o SVG dos filtros fica fora do modal');
+        self::assertCount(1, $crawler->filter('body > svg.bjcf-svg > filter#bjcf-dalt-aa'));
+        $html = $crawler->filter('html');
+        self::assertNull($html->attr('data-bj-cor'));
+        self::assertNull($html->attr('data-bj-dalt'));
+        self::assertCount(1, $crawler->filter('head > link[href*="cores-e-contraste.css"]'));
+    }
+
+    #[TestDox('CORES E CONTRASTE gravado: o <html> traz data-bj-cor e data-bj-dalt em toda tela e o botão escolhido vem marcado; outra pessoa segue sem filtro')]
+    public function testCoresGravadas(): void
+    {
+        $crawler = $this->abrir($this->primario);
+        $token = (string) $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        $this->client->request('POST', '/perfil/configuracoes/cores', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"cores":{"cor":"forte","dalt":"vv"}}');
+        self::assertResponseIsSuccessful();
+
+        $perfil = $this->abrir($this->primario);
+        self::assertSame('forte', $perfil->filter('html')->attr('data-bj-cor'));
+        self::assertSame('vv', $perfil->filter('html')->attr('data-bj-dalt'));
+        self::assertSame('forte', $perfil->filter(self::MODAL . ' button[data-cor][aria-pressed="true"]')->attr('data-cor'));
+        self::assertSame('vv', $perfil->filter(self::MODAL . ' button[data-dalt][aria-pressed="true"]')->attr('data-dalt'));
+
+        $expediente = $this->client->request('GET', '/expediente');
+        self::assertSame('forte', $expediente->filter('html')->attr('data-bj-cor'), 'vale em todas as telas');
+
+        $outro = $this->abrir($this->secundario);
+        self::assertNull($outro->filter('html')->attr('data-bj-cor'));
+        self::assertNull($outro->filter('html')->attr('data-bj-dalt'));
     }
 
     /** @return list<string> */

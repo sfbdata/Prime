@@ -115,6 +115,26 @@ menu:
             descer_item: 'Descer {nome}'
             restaurar: Restaurar padrão
             concluir: Concluir
+            cores_titulo: CORES E CONTRASTE
+            cores_texto: Deixe as cores do sistema mais fortes ou adapte para quem tem dificuldade de distinguir cores. Vale só para você, em todas as telas.
+            cores_intensidade: Intensidade das cores
+            cores_daltonismo: Modo para daltonismo
+            cores_amostra: Amostra
+            cor:
+                padrao: Padrão
+                viva: Mais viva
+                forte: Forte
+            dalt:
+                nao: Desligado
+                vv: Vermelho e verde
+                aa: Azul e amarelo
+            amostra:
+                atrasado: Atrasado
+                atencao: Atenção
+                em_dia: Em dia
+                andamento: Em andamento
+                master: Master
+                concluido: Concluído
             atalho:
                 expediente: Expediente
                 demandas: Demandas
