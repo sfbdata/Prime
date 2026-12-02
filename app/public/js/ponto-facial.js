@@ -81,8 +81,11 @@
     let confirmarAlertaNaFacial = false;
     // PR 4: o trabalho externo (E12) do toque que pediu a facial (`{tipo, motivo}`), ou null. A volta pela câmera e pelo
     // "Registrar pelo sistema" sai externa de novo; sem isso, a cerca reabriria a janela do trabalho externo sem fim. Sai
-    // no próximo toque de verdade da pessoa (`ligarBotoes`) e é renovado a cada toque (`lembrarExterno`).
+    // no próximo toque de verdade da pessoa (`ligarBotoes`) e é renovado a cada toque (`lembrarToque`).
     let externoDaFacial = null;
+    // O toque que voltou para a facial já levava o alerta confirmado: o "Tentar novamente" da obrigatória vai direto à
+    // câmera com a confirmação, sem a prévia (que mostraria o mesmo alerta de novo).
+    let alertaConfirmadoNoToque = false;
 
     function t(chave, parametros) {
         return BJ_T.t('ponto_cartao.js.facial.' + chave, parametros);
@@ -248,20 +251,24 @@
             evento.stopImmediatePropagation();
             evento.preventDefault();
             externoDaFacial = null;
+            alertaConfirmadoNoToque = false;
             iniciar(cfg.botao);
         }, true);
         document.addEventListener('click', function (evento) {
             const facial = evento.target.closest ? evento.target.closest('[data-bater-facial]') : null;
             if (facial) {
                 externoDaFacial = null;
+                alertaConfirmadoNoToque = false;
                 iniciar(facial);
             }
         });
     }
 
-    // PR 4: o trabalho externo do toque que acabou de sair (null no toque comum), lido pelo toque antes de qualquer espera.
-    function lembrarExterno(externo) {
+    // PR 4: o trabalho externo do toque que acabou de sair (null no toque comum) e se ele levava o alerta confirmado, lidos
+    // pelo toque antes de qualquer espera.
+    function lembrarToque(externo, alertaConfirmado) {
         externoDaFacial = externo && typeof externo === 'object' ? { tipo: externo.tipo, motivo: externo.motivo } : null;
+        alertaConfirmadoNoToque = alertaConfirmado === true;
     }
 
     // O toque que a facial pede: externo de novo quando a facial veio de um toque de trabalho externo (E12), com o mesmo
@@ -591,13 +598,20 @@
         cfg.atualizarRotulo();
     }
 
-    // O cadastro entrou: a facial sai da tela e a batida segue pelo toque de sempre, que a tela cheia já está validando.
+    // O cadastro entrou: a batida segue pelo toque de sempre (externa de novo, se veio do trabalho externo), que a tela
+    // cheia já está validando. Na facial obrigatória, o servidor deixa esta batida passar como "Registro no sistema" (a
+    // marca do cadastro recém-feito, decisão (c)) e a facial fica na tela no modo conferir, para as próximas batidas desta
+    // página; na opcional, ela sai da tela, como antes.
     function cadastroFeito() {
-        fora = true;
         situacao = 'autorizado';
+        if (dados.obrigatoria) {
+            dados.modo = 'conferir';
+        } else {
+            fora = true;
+        }
         atualizarBotoes();
         toqueFacial = true;
-        cfg.botao.click();
+        bater();
     }
 
     // PR 4: os quadros e o desafio vão na própria batida, pelo toque de sempre, que os lê antes de qualquer espera. O que o
@@ -669,9 +683,20 @@
         if (!ativo() || !tela()) {
             return false;
         }
-        tela().erro({ titulo: String(mensagem || ''), detalhe: '', botoes: [], aoTentar: function () { iniciar(cfg.botao); } });
+        tela().erro({ titulo: String(mensagem || ''), detalhe: '', botoes: [], aoTentar: tentarAFacialDeNovo });
 
         return true;
+    }
+
+    // O "Tentar novamente" da obrigatória: com o alerta já confirmado no toque que voltou, a câmera abre direto com a
+    // confirmação; senão, o começo de sempre (com a prévia).
+    function tentarAFacialDeNovo() {
+        if (alertaConfirmadoNoToque && !cfg.botao.disabled && cfg.tipo()) {
+            conferirConfirmandoAlerta();
+
+            return;
+        }
+        iniciar(cfg.botao);
     }
 
     // O erro na tela vermelha do desenho. "Tentar novamente" refaz a captura; "Registrar sem facial" (depois das falhas
@@ -866,6 +891,6 @@
         recusaDaBatida,
         pedirFacial,
         conferirConfirmandoAlerta,
-        lembrarExterno,
+        lembrarToque,
     });
 })();

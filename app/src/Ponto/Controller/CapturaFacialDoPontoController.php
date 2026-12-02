@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Ponto\DTO\CapturaFacialInput;
 use App\Ponto\DTO\CapturaFacialOutput;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
+use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\QuadrosDaCaptura;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
@@ -32,7 +33,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 90 s e devolve
  *   `{id, lado}`. Uso único.
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
- *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos.
+ *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos. Gravou:
+ *   deixa na sessão a marca do cadastro recém-feito ({@see CadastroFacialRecemFeito}), que leva a batida seguinte pela
+ *   facial obrigatória como "Registro no sistema" (PR 4, decisão (c)).
  * - `POST /ponto/facial/nao-conferida`: só confere se o "Registrar sem facial" (P2) vale agora (as falhas seguidas que o
  *   servidor conta). Nada grava: o evento "Facial não conferida" entra no COMMIT da batida, ligado a ela (PR 4).
  *
@@ -53,6 +56,7 @@ final class CapturaFacialDoPontoController extends AbstractController
         private readonly DesafioDaFacial $desafios,
         private readonly RateLimiterFactoryInterface $pontoFacialTentativasLimiter,
         private readonly TranslatorInterface $tradutor,
+        private readonly CadastroFacialRecemFeito $cadastroRecemFeito,
     ) {
     }
 
@@ -92,6 +96,8 @@ final class CapturaFacialDoPontoController extends AbstractController
 
             $resultado = $cadastrar->executar(new CapturaFacialInput($eu, $escritorio, $lado, $quadros));
             if ($resultado->ok) {
+                $this->cadastroRecemFeito->marcar($request->getSession(), (int) $escritorio->getId(), (int) $eu->getId());
+
                 return $this->json($resultado->paraJson());
             }
 

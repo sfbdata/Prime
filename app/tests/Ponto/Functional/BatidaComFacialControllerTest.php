@@ -12,6 +12,7 @@ use App\Ponto\Controller\PontoController;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Entity\HomeOfficeConfig;
+use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\MotorFacial;
 use App\Ponto\Facial\ResultadoFacial;
@@ -125,6 +126,65 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
         self::assertSame([$this->idDaBatida(), 'indisponivel'], $this->ligacao($this->eventos('facial_nao_conferida')[0]));
         self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas'], 'a falha do motor não conta');
+    }
+
+    #[TestDox('Decisão (c): obrigatória e cadastro feito pela câmera; a batida logo depois entra pelo sistema, sem evento; a seguinte já pede a facial')]
+    public function testObrigatoriaLogoDepoisDoCadastro(): void
+    {
+        $this->obrigatoria();
+        $this->autorizadoSemTemplate($this->ana, $this->escritorio);
+
+        $this->cadastrarPelaCamera();
+        $resposta = $this->baterComo('entrada', []);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertNotSame('facial', $resposta['data']['metodo'] ?? null);
+        self::assertSame(1, $this->batidas());
+        self::assertSame([], $this->eventos('facial_nao_conferida'));
+        self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
+
+        $recusa = $this->baterComo('repouso', []);
+        self::assertResponseStatusCodeSame(422);
+        self::assertTrue($recusa['facialObrigatoria'], 'a marca é de uso único');
+        self::assertSame(1, $this->batidas());
+    }
+
+    #[TestDox('Decisão (c): a marca do cadastro não vale vencida (mais de 90 s), nem para outra pessoa, nem em outro escritório da mesma sessão')]
+    public function testMarcaDoCadastroNaoValeForaDoCaso(): void
+    {
+        // O escritório B antes de qualquer requisição (depois dela, as entidades do cenário saem do EntityManager).
+        $outro = $this->escritorio('Escritório B Marca');
+        $this->vincularColaborador($this->ana, $outro);
+        $this->homeOffice($this->ana, $outro);
+        $this->cadastroComTemplate($this->ana, $outro);
+        $configuracao = new ConfiguracaoDoPonto($outro);
+        $configuracao->definirOpcoesDaFacial(true, false, 12, $this->ana, new \DateTimeImmutable());
+        $this->em()->persist($configuracao);
+        $this->em()->flush();
+        $this->obrigatoria();
+        $this->autorizadoSemTemplate($this->ana, $this->escritorio);
+        $this->cadastrarPelaCamera();
+
+        // Vencida: o mesmo cadastro, 91 s depois.
+        $this->mexerNaMarca(static fn (array $marca): array => ['criado' => $marca['criado'] - CadastroFacialRecemFeito::VALIDADE_EM_SEGUNDOS - 1] + $marca);
+        self::assertTrue($this->baterComo('entrada', [])['facialObrigatoria'] ?? false);
+        self::assertResponseStatusCodeSame(422);
+
+        // Outra pessoa: a marca de outro id na sessão da Ana.
+        $this->cadastrarDeNovo();
+        $this->mexerNaMarca(static fn (array $marca): array => ['pessoa' => $marca['pessoa'] + 1] + $marca);
+        self::assertTrue($this->baterComo('entrada', [])['facialObrigatoria'] ?? false);
+        self::assertResponseStatusCodeSame(422);
+
+        // Outro escritório: o cadastro no A não passa a batida no B (obrigatória, com template), na mesma sessão.
+        $this->cadastrarDeNovo();
+        $sessao = $this->client->getSession();
+        self::assertNotNull($sessao);
+        $sessao->set('current_tenant_id', $outro->getId());
+        $sessao->save();
+        self::assertTrue($this->baterComo('entrada', [])['facialObrigatoria'] ?? false);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->batidas());
     }
 
     #[TestDox('Facial obrigatória: sem facial nem motivo, 422 facialObrigatoria e nada grava; sem câmera, a batida entra com o evento ligado')]
@@ -387,6 +447,41 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         $this->client->request('POST', '/ponto/batida', server: $this->ajax(), content: json_encode(['tipo' => $tipo] + $corpo, \JSON_THROW_ON_ERROR));
 
         return $this->json();
+    }
+
+    private function autorizadoSemTemplate(User $pessoa, Tenant $escritorio): void
+    {
+        $this->em()->persist(CadastroFacialDoPonto::autorizado($escritorio, $pessoa, 1, null, null, new \DateTimeImmutable()));
+        $this->em()->flush();
+    }
+
+    /** O cadastro pela câmera (`POST /ponto/facial/cadastrar`), com um desafio novo. */
+    private function cadastrarPelaCamera(): void
+    {
+        $facial = $this->facial();
+        $this->client->request('POST', '/ponto/facial/cadastrar', server: $this->ajax(), content: json_encode($facial, \JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertIsArray($this->client->getSession()?->get(CadastroFacialRecemFeito::CHAVE_DA_SESSAO));
+    }
+
+    /** O template já existe: a marca volta só pela sessão, como o cadastro a deixa (o `cadastrar` recusaria `ja_cadastrado`). */
+    private function cadastrarDeNovo(): void
+    {
+        $sessao = $this->client->getSession();
+        self::assertNotNull($sessao);
+        $sessao->set(CadastroFacialRecemFeito::CHAVE_DA_SESSAO, ['escritorio' => (int) $this->escritorio->getId(), 'pessoa' => (int) $this->ana->getId(), 'criado' => time()]);
+        $sessao->save();
+    }
+
+    /** @param \Closure(array<string, int>): array<string, int> $mudar */
+    private function mexerNaMarca(\Closure $mudar): void
+    {
+        $sessao = $this->client->getSession();
+        self::assertNotNull($sessao);
+        $marca = $sessao->get(CadastroFacialRecemFeito::CHAVE_DA_SESSAO);
+        self::assertIsArray($marca);
+        $sessao->set(CadastroFacialRecemFeito::CHAVE_DA_SESSAO, $mudar($marca));
+        $sessao->save();
     }
 
     private function homeOffice(User $pessoa, Tenant $escritorio): void

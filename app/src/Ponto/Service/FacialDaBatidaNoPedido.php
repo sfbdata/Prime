@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Ponto\DTO\ConferenciaFacialOutput;
 use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
+use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\MotorFacial;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
@@ -27,7 +28,10 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  *   `falhas` ("Registrar sem facial") é conferido antes, sem trava, para a recusa sair limpa (o COMMIT confere de novo).
  * - A batida guardada sem internet nunca confere rosto (os quadros não vão para a fila): com a facial obrigatória para
  *   a pessoa, entra como `sem_internet` mesmo sem o campo.
- * - Nada disso: com a facial obrigatória para a pessoa, recusa (`obrigatoria`); senão, a batida de sempre.
+ * - Nada disso: com a facial obrigatória para a pessoa, recusa (`obrigatoria`); senão, a batida de sempre. A exceção é a
+ *   batida logo depois do cadastro facial (decisão (c)): com a marca do cadastro recém-feito na sessão
+ *   ({@see CadastroFacialRecemFeito}, uso único, 90 s, a mesma pessoa e o mesmo escritório), ela sai "Registro no
+ *   sistema", sem evento.
  *
  * A obrigatória só vale para quem autorizou e tem o template, com a facial valendo, o motor e o cofre configurados (P2):
  * quem não tem cadastro, recusou ou ainda não tem template bate como sempre. Nunca trava sem saída: sem câmera, com a
@@ -46,6 +50,7 @@ final class FacialDaBatidaNoPedido
         private readonly ConfiguracaoDoPontoRepository $configuracoes,
         private readonly MotorFacial $motor,
         private readonly CofreDoTemplateFacial $cofre,
+        private readonly CadastroFacialRecemFeito $cadastroRecemFeito,
     ) {
     }
 
@@ -66,7 +71,15 @@ final class FacialDaBatidaNoPedido
             return FacialDaBatida::nenhuma();
         }
 
-        return $semInternet ? FacialDaBatida::semFacial(FacialDaBatida::MOTIVO_SEM_INTERNET) : FacialDaBatida::recusada(ConferenciaFacialOutput::obrigatoria());
+        if ($semInternet) {
+            return FacialDaBatida::semFacial(FacialDaBatida::MOTIVO_SEM_INTERNET);
+        }
+        // Decisão (c): a primeira batida depois do cadastro sai pelo sistema, sem evento; a marca é de uso único.
+        if ($this->cadastroRecemFeito->consumir($sessao, (int) $escritorio->getId(), (int) $pessoa->getId())) {
+            return FacialDaBatida::nenhuma();
+        }
+
+        return FacialDaBatida::recusada(ConferenciaFacialOutput::obrigatoria());
     }
 
     /**

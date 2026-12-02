@@ -2900,9 +2900,10 @@
             }
         }
         // O trabalho externo deste toque (null no comum): se a facial voltar (obrigatória, recusa, alerta), a câmera e o
-        // "Registrar pelo sistema" saem externos de novo, com o mesmo tipo e motivo.
+        // "Registrar pelo sistema" saem externos de novo, com o mesmo tipo e motivo. E o alerta já confirmado neste toque
+        // não é perguntado de novo no "Tentar novamente" da obrigatória.
         if (window.PontoFacial) {
-            window.PontoFacial.lembrarExterno(externo);
+            window.PontoFacial.lembrarToque(externo, payload.confirmarAlerta === true);
         }
 
         if (!dispensaLocalizacao) {

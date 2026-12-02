@@ -246,6 +246,13 @@ Feito (sem migration nem coluna nova):
 - `GET /ponto/batida/previa?tipo=` (decisão (b)): só leitura, mesmo formato do alerta da batida. A tela abre a janela
   "Antes de registrar" antes da câmera; o "Registrar assim mesmo" volta para a câmera com a confirmação.
 - O botão aparece para quem tem template (`data-modo="conferir"`); sem template, segue o cadastro do PR 3.
+- Decisão (c) na obrigatória: o `POST /ponto/facial/cadastrar` que grava deixa na sessão a marca
+  `CadastroFacialRecemFeito` (escritório, pessoa e horário; 90 s; uso único). A batida seguinte dessa pessoa, nesse
+  escritório, passa pela obrigatória como "Registro no sistema", sem evento; sem a marca, nada muda. Na tela, o cadastro
+  feito na obrigatória deixa a facial no modo conferir para as próximas batidas da página.
+- Trabalho externo (E12) com a facial: o toque externo deixa o tipo e o motivo com a facial, e a câmera, o "Registrar
+  sem facial" e o "Registrar pelo sistema" batem externos de novo. O alerta confirmado sobrevive à volta pelo
+  `semFacial` e pelo "Tentar novamente" da obrigatória.
 
 **Foto da batida facial e purga (item 6 do PR 4, opção (1) decidida pelo Coordenador, commit próprio).** O armazenamento
 não deixa apagar por pasta ou prefixo sem coluna (`ChaveDeArquivo` não aceita `/`; `listar` só existe para a categoria

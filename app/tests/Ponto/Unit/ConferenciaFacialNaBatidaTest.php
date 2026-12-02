@@ -17,6 +17,7 @@ use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Entity\RegistroPonto;
+use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\ComparacaoFacial;
 use App\Ponto\Facial\DesafioDaFacial;
@@ -231,6 +232,27 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
         self::assertSame(ConferenciaFacialOutput::MOTIVO_OBRIGATORIA, $decisao->decidir($this->pessoa, $this->escritorio, $this->sessao, ['semFacial' => ['motivo' => 'outro']], false)->recusa?->motivo, 'motivo fora da lista é ignorado');
     }
 
+    #[TestDox('Decisão (c): com a marca do cadastro recém-feito (a mesma pessoa, o mesmo escritório, até 90 s), a obrigatória passa uma vez como sistema, sem evento; de outra pessoa, de outro escritório ou vencida, não')]
+    public function testObrigatoriaLogoDepoisDoCadastro(): void
+    {
+        $decisao = $this->decisao(MotorFacialDeTeste::aprovando(), obrigatoria: true);
+        $marca = new CadastroFacialRecemFeito($this->relogio);
+
+        $marca->marcar($this->sessao, 7, 70);
+        self::assertEquals(FacialDaBatida::nenhuma(), $decisao->decidir($this->pessoa, $this->escritorio, $this->sessao, [], false));
+        self::assertSame(ConferenciaFacialOutput::MOTIVO_OBRIGATORIA, $decisao->decidir($this->pessoa, $this->escritorio, $this->sessao, [], false)->recusa?->motivo, 'uso único');
+
+        foreach ([[8, 70], [7, 71]] as [$escritorioId, $pessoaId]) {
+            $marca->marcar($this->sessao, $escritorioId, $pessoaId);
+            self::assertSame(ConferenciaFacialOutput::MOTIVO_OBRIGATORIA, $decisao->decidir($this->pessoa, $this->escritorio, $this->sessao, [], false)->recusa?->motivo);
+        }
+
+        $marca->marcar($this->sessao, 7, 70);
+        $this->relogio->sleep(CadastroFacialRecemFeito::VALIDADE_EM_SEGUNDOS + 1);
+        self::assertSame(ConferenciaFacialOutput::MOTIVO_OBRIGATORIA, $decisao->decidir($this->pessoa, $this->escritorio, $this->sessao, [], false)->recusa?->motivo, 'vencida');
+        self::assertFalse($this->sessao->has(CadastroFacialRecemFeito::CHAVE_DA_SESSAO));
+    }
+
     #[TestDox('Obrigatória não se aplica a quem não tem template, e a opcional sem facial é a batida de sempre')]
     public function testObrigatoriaSoComTemplate(): void
     {
@@ -307,7 +329,7 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
         $acesso = $this->acesso($global);
         $cofre = new CofreDoTemplateFacial(self::CHAVE);
 
-        return new FacialDaBatidaNoPedido($this->conferencia($motor, $cadastro, $semCadastro, $global), new ConferirRegistroSemFacialUseCase($acesso, $cadastros), $acesso, $cadastros, $configuracoes, $motor, $cofre);
+        return new FacialDaBatidaNoPedido($this->conferencia($motor, $cadastro, $semCadastro, $global), new ConferirRegistroSemFacialUseCase($acesso, $cadastros), $acesso, $cadastros, $configuracoes, $motor, $cofre, new CadastroFacialRecemFeito($this->relogio));
     }
 
     private function registrarDaBatida(): RegistrarFacialDaBatidaUseCase
