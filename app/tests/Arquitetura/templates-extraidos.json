@@ -333,6 +333,7 @@
         "templates": [
             "master/painel.html.twig",
             "master/_notificacoes.html.twig",
+            "master/_metricas.html.twig",
             "master/_indicacoes.html.twig",
             "master/_recompensas.html.twig",
             "master/mapa_mundo.html.twig",
@@ -342,6 +343,7 @@
             "master/painel.js",
             "master/revisao-oab.js",
             "master/notificacoes.js",
+            "master/metricas.js",
             "master/indicacoes.js",
             "master/recompensas.js",
             "master/masters.js",
@@ -770,7 +772,8 @@
             "Outro assunto",
             "Content-Type",
             "CapsLock",
-            "Escape"
+            "Escape",
+            "Conta criada"
         ]
     },
 

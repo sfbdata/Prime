@@ -107,6 +107,8 @@
         <div class="mp-secao-externa" data-sec-externa="custos" hidden>{% include 'master/_financeiro.html.twig' %}</div>
         <div class="mp-secao-externa" data-sec-externa="config" hidden>{% include 'master/_configuracoes.html.twig' ignore missing %}</div>
         <div class="mp-secao-externa" data-sec-externa="notif" hidden>{% include 'master/_notificacoes.html.twig' ignore missing %}</div>
+        {# Métricas e cookies (Login v137, M13/M14 de 02/12, #sec=metr): depois de Central de Notificações. #}
+        <div class="mp-secao-externa" data-sec-externa="metr" hidden>{% include 'master/_metricas.html.twig' ignore missing %}</div>
     </div>
 
     <div class="mp-perm" data-painel-aba="perm" hidden>

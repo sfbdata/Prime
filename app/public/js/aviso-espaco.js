@@ -134,6 +134,9 @@
 
     function aoEnviarComSucesso() {
         estado = 'pendente';
+        if (window.BJMetricas) {
+            window.BJMetricas.conv('Pedido de espaço');
+        }
         modalSolicitar.querySelector('[data-es-etapa="form"]').hidden = true;
         modalSolicitar.querySelector('[data-es-etapa="sucesso"]').hidden = false;
         const enviado = modalPedido.querySelector('[data-es-enviado]');

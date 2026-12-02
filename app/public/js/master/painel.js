@@ -62,6 +62,7 @@
   if (EXTERNAS.recomp) SECS.push(['recomp', T('master.js.secao.recomp'), 'bi-gift']);
   if (EXTERNAS.te) SECS.push(['te', T('master.js.secao.te'), 'bi-briefcase']);
   if (EXTERNAS.notif) SECS.push(['notif', T('master.js.secao.notif'), 'bi-bell']);
+  if (EXTERNAS.metr) SECS.push(['metr', T('master.js.secao.metr'), 'bi-bar-chart-line']);
   // Artigos dos blogs (spec painel-artigos-blogs, seção 2.1; sem desenho, D1): o bloco é do blog-artigos.js. Antes da
   // Revisão de OAB, que continua a última.
   SECS.push(['blog', T('master.blog.js.secao'), 'bi-journal-text']); // ícone do SECS do desenho 05 VS 03.11.26
