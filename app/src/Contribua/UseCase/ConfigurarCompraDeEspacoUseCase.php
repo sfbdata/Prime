@@ -19,10 +19,14 @@ final class ConfigurarCompraDeEspacoUseCase
     ) {
     }
 
-    public function executar(bool $liberacaoAutomatica, int $horasDeExibicao): void
+    /** `$pixRecorrente` nulo mantém o valor gravado (a chave "Pix recorrente" é opcional no pedido). */
+    public function executar(bool $liberacaoAutomatica, int $horasDeExibicao, ?bool $pixRecorrente = null): void
     {
         $configuracao = $this->configuracoes->atual();
         $configuracao->definirCompraDeEspaco($liberacaoAutomatica, $horasDeExibicao);
+        if ($pixRecorrente !== null) {
+            $configuracao->definirPixRecorrente($pixRecorrente);
+        }
         $this->configuracoes->salvar($configuracao, flush: true);
     }
 }
