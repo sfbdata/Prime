@@ -1,0 +1,78 @@
+# vhost da página do BlueJus Ponto COM HTTPS, ainda NÃO ativo (site ponto.bluejus.com.br, decisão do Samuel de 02/12).
+#
+# ── O QUE SERVE ───────────────────────────────────────────────────────────────
+# Só a página de apresentação do Ponto (repositório sfbdata/sites-bluejus, projeto ponto/,
+# publicada por scripts/publicar.sh em ./sites-publicados/ponto no host, o mesmo volume dos
+# outros sites: /var/www/sites). Sem container e sem PHP: o sistema do Ponto continua em
+# bluejus.com.br/ponto/, e os botões da página levam a bluejus.com.br/cadastro?produto=ponto.
+#
+# ── NÃO COPIE ESTE ARQUIVO PARA nginx/conf.d COMO .conf ANTES DO CERTIFICADO ──
+# O nginx carrega /etc/nginx/conf.d/*.conf. Um bloco `listen 443 ssl` apontando
+# para certificado inexistente faz o nginx FALHAR AO CARREGAR, e este nginx é
+# compartilhado: derrubaria bluejus.com.br, os sites, voto, connect, reuniao e
+# grupojusprime junto. Por isso o arquivo fica com sufixo .https-pendente.
+#
+# ── ORDEM CORRETA ─────────────────────────────────────────────────────────────
+#   1. registro A  ponto.bluejus.com.br -> IP da VPS  (Hostinger)
+#   2. conferir:   getent hosts ponto.bluejus.com.br
+#   3. emitir:     certbot certonly --webroot -w /opt/jusprime/certbot/www \
+#                    -d ponto.bluejus.com.br --key-type ecdsa
+#   4. só então:   cp scripts/vps/vhosts/ponto.conf.https-pendente nginx/conf.d/ponto.conf
+#   5. testar:     docker exec jusprime_nginx_prod nginx -t
+#   6. recarregar: docker exec jusprime_nginx_prod nginx -s reload
+#   7. publicar a página (no repositório sites-bluejus): scripts/publicar.sh
+#
+# O cron das 3h (`certbot renew`) passa a renovar este cert junto com os demais.
+# Sem a página publicada, a raiz responde 404 (nunca cai em outro site).
+
+server {
+    listen 80;
+    server_name ponto.bluejus.com.br;
+    server_tokens off;
+
+    # Precisa vir ANTES do redirect: com `return 301` no nível do server, o
+    # desafio do Let's Encrypt tomaria 301 e a validação falharia.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name ponto.bluejus.com.br;
+    server_tokens off;
+
+    root /var/www/sites/ponto;
+
+    ssl_certificate     /etc/letsencrypt/live/ponto.bluejus.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/ponto.bluejus.com.br/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    # Os mesmos cabeçalhos do bloco do bluejus.com.br (nginx/conf.d/nginx.prod.conf).
+    # A página não usa câmera nem microfone.
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # Só a raiz e /_ponto/ (CSS, JS e imagens da página) existem; `=404` garante que
+    # arquivo que falta é 404. Sem add_header nos locations de propósito: um add_header
+    # dentro do location apagaria os cabeçalhos herdados do server.
+    location = / {
+        try_files /index.html =404;
+    }
+    location ^~ /_ponto/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        return 404;
+    }
+}
