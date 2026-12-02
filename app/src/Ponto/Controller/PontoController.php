@@ -41,6 +41,7 @@ use App\Ponto\Service\TrabalhoExternoDaBatida;
 use App\Ponto\UseCase\RegistrarBatidaDaPessoaUseCase;
 use App\Ponto\UseCase\RegistrarFacialDaBatidaUseCase;
 use App\Ponto\Service\FacialDaBatidaNoPedido;
+use App\Ponto\Service\FotoDaBatidaFacial;
 use App\Ponto\DTO\ConferenciaFacialOutput;
 use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
@@ -184,6 +185,7 @@ final class PontoController extends AbstractController
         private readonly AssinaturaComSelfie $assinaturaComSelfie,
         private readonly FacialDaBatidaNoPedido $facialDaBatida,
         private readonly RegistrarFacialDaBatidaUseCase $registrarFacialDaBatida,
+        private readonly FotoDaBatidaFacial $fotoDaBatidaFacial,
     ) {}
 
     #[Route('/', name: 'ponto_index')]
@@ -1153,6 +1155,7 @@ final class PontoController extends AbstractController
         } catch (CadastroFacialRecusadoException) {
             return $this->respostaDaFacial(ConferenciaFacialOutput::semFalhas(0));   // as falhas sumiram no meio do caminho
         }
+        $this->fotoDaBatidaFacial->guardar($facial, $registro);   // depois do COMMIT; só com a opção ligada, e a falha só vai ao log
         if ($justificativaExterna !== null) {
             $this->trabalhoExterno->avisarGestores($justificativaExterna, $tenant);   // depois do COMMIT; a falha não desfaz a batida
         }

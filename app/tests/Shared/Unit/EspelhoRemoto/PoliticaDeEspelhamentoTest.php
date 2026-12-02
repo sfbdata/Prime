@@ -50,6 +50,16 @@ final class PoliticaDeEspelhamentoTest extends TestCase
         self::assertFalse($so->espelha(CategoriaDeArquivo::BACKUP_ZIP));
     }
 
+    #[TestDox('ponto_foto_facial nunca espelha, mesmo listado na variável: a foto da batida facial fica só no disco')]
+    public function testFotoFacialDoPontoNuncaEspelha(): void
+    {
+        $politica = new PoliticaDeEspelhamento('foto_perfil,ponto_foto_facial');
+
+        self::assertFalse($politica->espelha(CategoriaDeArquivo::PONTO_FOTO_FACIAL));
+        self::assertSame(['foto_perfil'], $politica->categoriasLigadas());
+        self::assertSame([], $politica->entradasInvalidas());
+    }
+
     #[TestDox('entrada que não é categoria não liga nada e fica registrada como inválida')]
     public function testInvalidaNaoLiga(): void
     {

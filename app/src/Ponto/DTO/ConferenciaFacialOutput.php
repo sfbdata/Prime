@@ -42,12 +42,15 @@ final readonly class ConferenciaFacialOutput
         public int $status = 200,
         public string $chaveDoTitulo = '',
         public ?string $chaveDoDetalhe = null,
+        // O primeiro quadro JPEG da conferência, só no acerto: a foto da batida facial, guardada cifrada depois do COMMIT
+        // quando o escritório pediu (PR 4, item 6). Nunca vai para log nem para a resposta.
+        public ?string $primeiroQuadro = null,
     ) {
     }
 
-    public static function conferido(): self
+    public static function conferido(?string $primeiroQuadro = null): self
     {
-        return new self(self::CONFERIDO);
+        return new self(self::CONFERIDO, primeiroQuadro: $primeiroQuadro);
     }
 
     public static function indisponivel(): self

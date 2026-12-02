@@ -11,7 +11,7 @@ namespace App\Shared\Armazenamento;
  * `ResolvedorDeCaminhoLocal` e outra no `MapaDeChaveParaCaminhoLocalTest`. Sem isso, um arquivo
  * novo nasceria sem lugar definido em disco e o defeito só apareceria em produção.
  *
- * **Isolamento físico não mora aqui.** Só quatro categorias têm subpasta por tenant no disco atual,
+ * **Isolamento físico não mora aqui.** Só cinco categorias têm subpasta por tenant no disco atual,
  * e a lista delas é o enum SEPARADO `CategoriaComIsolamentoFisico` — é ele, e não este, que as
  * operações por prefixo aceitam (D7). A razão de serem dois tipos e não uma flag neste: uma flag
  * seria consultável mas esquecível; um tipo separado torna a categoria plana **irrepresentável**
@@ -84,6 +84,12 @@ enum CategoriaDeArquivo: string
     // por escritório em disco (`uploads/pastas/backups/<tenantId>/`), está no enum restrito `CategoriaComIsolamentoFisico`
     // e NUNCA vai ao R2 (`PoliticaDeEspelhamento::NUNCA_ESPELHADAS`). A purga leva o diretório inteiro do escritório.
     case BACKUP_ZIP = 'backup_zip';
+    // A foto cifrada da batida do Ponto com o rosto conferido (M19.1, PR 4), só com a opção "Guardar foto" do escritório.
+    // ISOLADA por escritório em disco (`uploads/pastas/ponto-facial/<tenantId>/`), no enum restrito
+    // `CategoriaComIsolamentoFisico`, e NUNCA vai ao R2 (`PoliticaDeEspelhamento::NUNCA_ESPELHADAS`). Sem coluna: o nome
+    // `AAAA-MM-r<registro>.cifrado` (`ChavesDePonto::fotoFacial`) leva o mês, e a purga dos meses vencidos lista o
+    // diretório do escritório; a purga do escritório leva o diretório inteiro.
+    case PONTO_FOTO_FACIAL = 'ponto_foto_facial';
 
     /**
      * Existe para leitura e diagnóstico — NÃO é o guarda de D7.

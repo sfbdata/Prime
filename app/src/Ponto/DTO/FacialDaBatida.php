@@ -34,6 +34,9 @@ final readonly class FacialDaBatida
         public bool $conferida,
         public ?string $motivoSemFacial,
         public ?ConferenciaFacialOutput $recusa,
+        // O primeiro quadro da conferência (só com o rosto conferido): a foto da batida, guardada cifrada depois do COMMIT
+        // com a opção do escritório ({@see \App\Ponto\Service\FotoDaBatidaFacial}).
+        public ?string $primeiroQuadro = null,
     ) {
     }
 
@@ -42,9 +45,9 @@ final readonly class FacialDaBatida
         return new self(false, null, null);
     }
 
-    public static function conferida(): self
+    public static function conferida(?string $primeiroQuadro = null): self
     {
-        return new self(true, null, null);
+        return new self(true, null, null, $primeiroQuadro);
     }
 
     public static function semFacial(string $motivo): self

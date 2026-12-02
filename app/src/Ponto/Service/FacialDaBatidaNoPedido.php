@@ -85,7 +85,7 @@ final class FacialDaBatidaNoPedido
     private function daConferencia(ConferenciaFacialOutput $resultado): FacialDaBatida
     {
         return match (true) {
-            $resultado->conferiu()          => FacialDaBatida::conferida(),
+            $resultado->conferiu()          => FacialDaBatida::conferida($resultado->primeiroQuadro),
             $resultado->estaIndisponivel()  => FacialDaBatida::semFacial(FacialDaBatida::MOTIVO_INDISPONIVEL),
             default                         => FacialDaBatida::recusada($resultado),
         };

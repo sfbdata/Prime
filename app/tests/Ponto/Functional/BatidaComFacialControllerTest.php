@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Ponto\Functional;
 
+use App\AssinaturaEletronica\Service\CofreDaSelfie;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Master\Entity\RecursoEstado;
@@ -15,9 +16,14 @@ use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\MotorFacial;
 use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
+use App\Ponto\Service\FotoDaBatidaFacial;
 use App\Ponto\Service\FuncoesDoPonto;
+use App\Shared\Armazenamento\CategoriaDeArquivo;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\Exception\FalhaDeArmazenamento;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Ponto\Support\MotorFacialDeTeste;
+use App\Tests\Shared\Doubles\ArmazenamentoEmMemoriaNoContainer;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -225,6 +231,74 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', '/ponto/batida/previa?tipo=entrada', server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertTrue($this->client->getResponse()->isRedirection() || \in_array($this->client->getResponse()->getStatusCode(), [401, 403], true), 'sem login não lê nada');
+    }
+
+    #[TestDox('Foto da batida (item 6): com a opção marcada, o primeiro quadro sai cifrado em ponto-facial/<escritório>/AAAA-MM-r<batida>.cifrado')]
+    public function testFotoGuardadaComAOpcao(): void
+    {
+        $disco = ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        $cofre = new CofreDaSelfie(str_repeat('ab', 32));
+        static::getContainer()->set(CofreDaSelfie::class, $cofre);
+        $this->opcoesDaFoto(true);
+        $this->cadastroComTemplate($this->ana, $this->escritorio);
+        $facial = $this->facial();
+
+        $this->bater(['facial' => $facial]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        $fotos = $this->fotosGravadas($disco);
+        self::assertCount(1, $fotos);
+        self::assertSame((int) $this->escritorio->getId(), $fotos[0]->escopo->tenantIdObrigatorio());
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-r' . $this->idDaBatida() . '\.cifrado$/', $fotos[0]->nome);
+        $gravado = $disco->memoria->ler($fotos[0]);
+        self::assertStringStartsNotWith("\xFF\xD8\xFF", $gravado, 'a foto não sai em claro');
+        self::assertSame(base64_decode($facial['quadros'][0], true), $cofre->decifrarComContexto($gravado, FotoDaBatidaFacial::contexto((int) $this->escritorio->getId(), $this->idDaBatida())));
+    }
+
+    #[TestDox('Foto da batida (item 6): sem a opção marcada, a batida facial entra e nada é gravado')]
+    public function testSemAOpcaoNenhumaFoto(): void
+    {
+        $disco = ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        static::getContainer()->set(CofreDaSelfie::class, new CofreDaSelfie(str_repeat('ab', 32)));
+        $this->opcoesDaFoto(false);
+        $this->cadastroComTemplate($this->ana, $this->escritorio);
+
+        $resposta = $this->bater(['facial' => $this->facial()]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame('facial', $resposta['data']['metodo']);
+        self::assertSame([], $this->fotosGravadas($disco));
+    }
+
+    #[TestDox('Foto da batida (item 6): o disco falhando ao guardar a foto não perde a batida (200, uma batida facial)')]
+    public function testFalhaAoGuardarAFotoNaoPerdeABatida(): void
+    {
+        $disco = ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        $disco->memoria->falhaAoGravar = new FalhaDeArmazenamento('disco cheio');
+        static::getContainer()->set(CofreDaSelfie::class, new CofreDaSelfie(str_repeat('ab', 32)));
+        $this->opcoesDaFoto(true);
+        $this->cadastroComTemplate($this->ana, $this->escritorio);
+
+        $resposta = $this->bater(['facial' => $this->facial()]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame('facial', $resposta['data']['metodo']);
+        self::assertSame(1, $this->batidas());
+        self::assertSame([], $this->fotosGravadas($disco));
+    }
+
+    /** @return list<ChaveDeArquivo> */
+    private function fotosGravadas(ArmazenamentoEmMemoriaNoContainer $disco): array
+    {
+        return array_values(array_filter($disco->memoria->gravadas, static fn (ChaveDeArquivo $c): bool => $c->categoria === CategoriaDeArquivo::PONTO_FOTO_FACIAL));
+    }
+
+    private function opcoesDaFoto(bool $guardaFoto): void
+    {
+        $configuracao = new ConfiguracaoDoPonto($this->escritorio);
+        $configuracao->definirOpcoesDaFacial(false, $guardaFoto, 12, $this->ana, new \DateTimeImmutable());
+        $this->em()->persist($configuracao);
+        $this->em()->flush();
     }
 
     /** @return list<float> */

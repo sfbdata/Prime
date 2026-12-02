@@ -8,6 +8,7 @@ use App\Auth\UseCase\PurgarAcessosConhecidosUseCase;
 use App\Auth\UseCase\PurgarCadastrosPendentesUseCase;
 use App\Comercial\UseCase\PurgarDadosDoComercialUseCase;
 use App\Auth\UseCase\PurgarRedefinicoesSenhaUseCase;
+use App\Ponto\UseCase\PurgarFotosFaciaisVencidasUseCase;
 use App\Repository\TenantRepository;
 use App\Tenant\Exception\PurgaComDestinoIncerto;
 use App\Tenant\UseCase\PurgarEscritorioUseCase;
@@ -27,6 +28,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *      pendentes expirados). Ver PurgarCadastrosPendentesUseCase.
  *  (B) escritórios em quarentena — hard delete definitivo dos Tenant soft-deletados cuja
  *      carência já venceu (RN09). Ver PurgarEscritorioUseCase.
+ *
+ * Entre as duas, (A5): as fotos das batidas faciais do Ponto vencidas no prazo de cada escritório
+ * (M19.1). Ver PurgarFotosFaciaisVencidasUseCase.
  *
  * Segurança: --dry-run só relata; sem --force num TTY pede confirmação; sem --force e sem
  * TTY recusa (evita disparo acidental). Um lock (flock) impede execuções sobrepostas.
@@ -49,6 +53,7 @@ final class PurgarDadosExpiradosCommand extends Command
         private readonly int $carenciaPurgaDias,
         private readonly PurgarDadosDoComercialUseCase $purgarComercial,
         private readonly PurgarAcessosConhecidosUseCase $purgarAcessos,
+        private readonly PurgarFotosFaciaisVencidasUseCase $purgarFotosFaciais,
     ) {
         parent::__construct();
     }
@@ -104,7 +109,7 @@ final class PurgarDadosExpiradosCommand extends Command
             // (A3) Comercial: confirmações de endereço nunca confirmadas e disparos simulados
             $io->section('Comercial: confirmações de endereço e simulações');
             $io->text(sprintf('%d registro(s) %s.', $this->purgarComercial->executar($agora, $dryRun), $dryRun ? 'seriam purgados' : 'purgados'));
-            $this->purgarAcessosConhecidos($io, $agora, $dryRun); // (A4)
+            $this->purgarAcessosEFotosFaciais($io, $agora, $dryRun); // (A4) e (A5)
 
             // (B) escritórios em quarentena vencida
             $limite    = $agora->modify(sprintf('-%d days', $this->carenciaPurgaDias));
@@ -217,6 +222,20 @@ final class PurgarDadosExpiradosCommand extends Command
     {
         $io->section('Acessos conhecidos (aviso de login novo)');
         $io->text(sprintf('%d registro(s) %s.', $this->purgarAcessos->executar($agora, $dryRun), $dryRun ? 'seriam purgados' : 'purgados'));
+    }
+
+    /** (A4) e (A5) numa chamada só: o `execute()` está no limite de linhas tolerado. */
+    private function purgarAcessosEFotosFaciais(SymfonyStyle $io, \DateTimeImmutable $agora, bool $dryRun): void
+    {
+        $this->purgarAcessosConhecidos($io, $agora, $dryRun);
+        $this->purgarFotosFaciais($io, $agora, $dryRun);
+    }
+
+    /** (A5) Ponto: fotos das batidas faciais com mais meses que o prazo de cada escritório (M19.1). */
+    private function purgarFotosFaciais(SymfonyStyle $io, \DateTimeImmutable $agora, bool $dryRun): void
+    {
+        $io->section('Ponto: fotos das batidas faciais vencidas');
+        $io->text(sprintf('%d foto(s) %s.', $this->purgarFotosFaciais->executar($agora, $dryRun), $dryRun ? 'seriam apagadas' : 'apagadas'));
     }
 
     /**

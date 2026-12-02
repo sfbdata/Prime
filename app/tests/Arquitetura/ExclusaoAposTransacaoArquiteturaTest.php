@@ -89,9 +89,11 @@ final class ExclusaoAposTransacaoArquiteturaTest extends TestCase
         ));
 
         // O decorador da P2.3 implementa a interface e repassa ao disco — não é consumidor novo. A carga
-        // do acervo pelo disco (imagens do editor) só LISTA o prefixo para enfileirar no espelho.
+        // do acervo pelo disco (imagens do editor) só LISTA o prefixo para enfileirar no espelho. A purga das
+        // fotos faciais vencidas do Ponto (M19.1) também só LISTA a pasta do escritório; quem apaga é a
+        // RemocaoAposTransacao, foto por foto.
         self::assertSame(
-            ['src/Shared/EspelhoRemoto/Acervo/CarregadorDoAcervo.php', 'src/Shared/EspelhoRemoto/ArmazenamentoEspelhado.php', 'src/Tenant/UseCase/PurgarEscritorioUseCase.php'],
+            ['src/Ponto/UseCase/PurgarFotosFaciaisVencidasUseCase.php', 'src/Shared/EspelhoRemoto/Acervo/CarregadorDoAcervo.php', 'src/Shared/EspelhoRemoto/ArmazenamentoEspelhado.php', 'src/Tenant/UseCase/PurgarEscritorioUseCase.php'],
             $foraDoNucleo($this->arquivosQueCasam('/->\s*excluirPrefixo\s*\(|\bArmazenamentoComPrefixo\b/')),
             'Apagar um escritório inteiro por prefixo só faz sentido na purga (D7, §3.3).',
         );

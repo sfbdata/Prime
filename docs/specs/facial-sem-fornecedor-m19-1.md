@@ -247,14 +247,26 @@ Feito (sem migration nem coluna nova):
   "Antes de registrar" antes da câmera; o "Registrar assim mesmo" volta para a câmera com a confirmação.
 - O botão aparece para quem tem template (`data-modo="conferir"`); sem template, segue o cadastro do PR 3.
 
-**Fica de fora, por decisão pendente: a foto da batida facial cifrada e a purga (item 6 do PR 4).** O armazenamento
-não deixa apagar por pasta ou prefixo sem coluna: `ChaveDeArquivo` não aceita `/` no nome, `listar` e
-`excluirPrefixo` só existem para a categoria com isolamento físico (D7) e a reconciliação do espelho no R2 depende de
-coluna (`FontesDeReferencia`). Opções levadas ao Coordenador: (1) categoria nova isolada `PONTO_FOTO_FACIAL` em
-`uploads/pastas/ponto-facial/<escritório>/`, nome `AAAA-MM-r<registro>.cifrado`, purga por `listar` com o prefixo do
-mês e fora do espelho do R2, como o `BACKUP_ZIP` (recomendada); (2) a mesma, espelhada no R2, com a reconciliação pelo
-JSON da trilha (frágil); (3) coluna `registro_ponto.foto_facial_chave` (migration). Até lá, nenhuma foto é guardada,
-mesmo com a opção "Guardar foto" marcada.
+**Foto da batida facial e purga (item 6 do PR 4, opção (1) decidida pelo Coordenador, commit próprio).** O armazenamento
+não deixa apagar por pasta ou prefixo sem coluna (`ChaveDeArquivo` não aceita `/`; `listar` só existe para a categoria
+com isolamento físico, D7), e a opção (3) pediria migration. Ficou assim, sem migration nem coluna:
+
+- Categoria nova isolada `PONTO_FOTO_FACIAL` (`CategoriaDeArquivo` e `CategoriaComIsolamentoFisico`) em
+  `uploads/pastas/ponto-facial/<escritório>/`, nome `AAAA-MM-r<registro>.cifrado` (`ChavesDePonto::fotoFacial()`; o
+  mês é o da batida). Fora do espelho do R2, como o `BACKUP_ZIP` (`PoliticaDeEspelhamento::NUNCA_ESPELHADAS`); do
+  código do R2 só entrou esse registro e a linha exigida pelo `match` exaustivo do `LayoutDeChaveRemota`. A purga do
+  escritório inteiro (`PurgarEscritorioUseCase`) já leva o diretório novo, porque percorre as categorias isoladas.
+- `FotoDaBatidaFacial`: **depois do COMMIT** da batida com o rosto conferido, só com "Guardar foto de cada batida
+  facial" marcada e o cofre da selfie configurado, guarda o primeiro quadro cifrado por
+  `CofreDaSelfie::cifrarComContexto` com o contexto `|ponto-foto-facial|escritorio:<id>|registro:<id>`. Qualquer falha
+  (cofre, disco) vai só ao log; a batida fica.
+- `PurgarFotosFaciaisVencidasUseCase`, no `app:purgar-dados-expirados` (passo A5, com `--dry-run`): escritório por
+  escritório (os que têm a linha de configuração; sem ela, nunca houve foto), lista só a pasta dele e apaga, pela
+  `RemocaoAposTransacao`, as fotos cujo mês do nome ficou mais de `mesesDaFotoFacial()` meses para trás do mês corrente
+  (em dezembro de 2026, com 12 meses, saem as de novembro de 2025 para trás). Vale também com a opção desligada depois.
+  Falha num escritório vai ao log e não para os outros.
+- Desvio consciente da D8 da skill de armazenamento ("arquivo novo: o storage cunha o nome"): o nome aqui é
+  determinístico, porque é ele que guarda o mês para a purga sem coluna. Ainda não há tela que mostre a foto.
 
 Limitação conhecida: a validação em tela cheia da batida com a facial mostra a etapa "Identidade confirmada" antes da
 resposta; quando o motor está fora do ar, o resultado diz "registrado pelo sistema" e não "Identidade confirmada por

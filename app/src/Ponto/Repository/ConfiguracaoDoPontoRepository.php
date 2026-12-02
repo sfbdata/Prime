@@ -32,6 +32,23 @@ class ConfiguracaoDoPontoRepository extends ServiceEntityRepository
     }
 
     /**
+     * A única leitura sem escritório, e só para a purga das fotos faciais vencidas (M19.1, job
+     * `app:purgar-dados-expirados`): ela passa escritório por escritório, cada um com os meses dele, e lista só a
+     * pasta daquele escritório. Escritório sem linha nunca ligou a foto (a opção mora aqui), então não tem foto.
+     *
+     * @return list<ConfiguracaoDoPonto>
+     */
+    public function todasParaAPurgaDasFotosFaciais(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->addSelect('t')
+            ->innerJoin('c.tenant', 't')
+            ->orderBy('t.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * A linha do escritório, garantida e travada até o fim da transação. Só dentro de {@see emTransacao()}.
      *
      * Primeiro garante a linha com `INSERT ... ON CONFLICT (tenant_id) DO NOTHING`, com os padrões da entidade (os

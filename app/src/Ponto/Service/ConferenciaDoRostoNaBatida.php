@@ -37,7 +37,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * - Acerto: "conferido", SEM gravar; o acerto entra no COMMIT da batida ({@see \App\Ponto\UseCase\RegistrarFacialDaBatidaUseCase}).
  *
  * A pessoa e o escritório são SEMPRE os da sessão: o cadastro e o contador de outro escritório nunca entram. Quadros,
- * vetor e template não vão para log nem para disco.
+ * vetor e template não vão para log nem para disco aqui; no acerto, o primeiro quadro segue na saída para a foto da
+ * batida, que só é guardada cifrada, depois do COMMIT e com a opção do escritório ({@see FotoDaBatidaFacial}).
  */
 final class ConferenciaDoRostoNaBatida
 {
@@ -74,7 +75,7 @@ final class ConferenciaDoRostoNaBatida
             return ConferenciaFacialOutput::limite($cadastro->getFalhasSeguidas());
         }
 
-        return $this->compararComOTemplate($pessoa, $escritorio, $cadastro, $this->motor->analisar($lado, $quadros));
+        return $this->compararComOTemplate($pessoa, $escritorio, $cadastro, $this->motor->analisar($lado, $quadros), $quadros[0]);
     }
 
     /** O cadastro que confere na batida, ou a recusa de "a facial não se aplica" (nada grava, a tela volta à de sempre). */
@@ -97,7 +98,7 @@ final class ConferenciaDoRostoNaBatida
             : ConferenciaFacialOutput::naoSeAplica(ConferenciaFacialOutput::MOTIVO_SEM_CADASTRO, 'ponto_servidor.facial.erro.sem_cadastro');
     }
 
-    private function compararComOTemplate(User $pessoa, Tenant $escritorio, CadastroFacialDoPonto $cadastro, ResultadoFacial $resultado): ConferenciaFacialOutput
+    private function compararComOTemplate(User $pessoa, Tenant $escritorio, CadastroFacialDoPonto $cadastro, ResultadoFacial $resultado, string $primeiroQuadro): ConferenciaFacialOutput
     {
         if ($resultado->estaIndisponivel()) {
             return ConferenciaFacialOutput::indisponivel();
@@ -116,7 +117,7 @@ final class ConferenciaDoRostoNaBatida
             return ConferenciaFacialOutput::falha(ResultadoFacial::MOTIVO_ROSTOS_DIFERENTES, $this->somarFalha($pessoa, $escritorio));
         }
 
-        return ConferenciaFacialOutput::conferido();
+        return ConferenciaFacialOutput::conferido($primeiroQuadro);
     }
 
     /** A falha da conferência, com o cadastro travado e COMMIT próprio (a batida não grava); devolve as falhas seguidas. */
