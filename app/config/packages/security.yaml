@@ -77,6 +77,8 @@ security:
         - { path: ^/login,            roles: PUBLIC_ACCESS }
         - { path: ^/contato$,         roles: PUBLIC_ACCESS }  # formulário de Contato do site institucional (sem login)
         - { path: ^/politica-de-privacidade, roles: PUBLIC_ACCESS }  # leitura pública: quem ainda não tem conta precisa ler
+        - { path: ^/metricas$,        roles: PUBLIC_ACCESS }  # contagem agregada do metricas.js (sem login; só tipo e chave, sem pessoa)
+        - { path: ^/cookies/consentimento$, roles: PUBLIC_ACCESS }  # registro da escolha de cookies (visitante ou logado)
         # Avisos de pagamento dos gateways e bancos (Contribua). Público porque quem chama é o gateway, não um
         # usuário; cada controller autentica o aviso (token, assinatura) e o trata só como aviso: a situação
         # é sempre reconsultada no gateway antes de mudar qualquer coisa.
