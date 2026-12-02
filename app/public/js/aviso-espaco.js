@@ -153,6 +153,10 @@
     /* Versão 136: com a liberação automática ligada, o pedido é aprovado na hora e o modal mostra "Opções liberadas". */
     function aoLiberarNaHora() {
         estado = 'liberado';
+        // Liberado na hora também é um pedido feito: conta como a conversão "Pedido de espaço".
+        if (window.BJMetricas) {
+            window.BJMetricas.conv('Pedido de espaço');
+        }
         modalSolicitar.querySelector('[data-es-etapa="form"]').hidden = true;
         modalSolicitar.querySelector('[data-es-etapa="liberado"]').hidden = false;
         if (barra) {

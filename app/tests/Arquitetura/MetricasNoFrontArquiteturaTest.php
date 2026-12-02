@@ -61,6 +61,16 @@ final class MetricasNoFrontArquiteturaTest extends TestCase
         self::assertEqualsCanonicalizing(RegistrarMetricaUseCase::CONVERSOES, array_values(array_unique($achadas)), 'as três conversões do desenho, cada uma no seu lugar');
     }
 
+    #[TestDox('o pedido de espaço conta nos dois desfechos: enviado para análise e liberado na hora (versão 136)')]
+    public function testPedidoDeEspacoContaNosDoisDesfechos(): void
+    {
+        $js = $this->ler('public/js/aviso-espaco.js');
+
+        foreach (['aoEnviarComSucesso', 'aoLiberarNaHora'] as $funcao) {
+            self::assertMatchesRegularExpression("/function {$funcao}\\(\\) \\{[^}]*BJMetricas\\.conv\\('Pedido de espaço'\\)/s", $js, $funcao);
+        }
+    }
+
     #[TestDox('o cookies.js manda a escolha ao servidor: Aceitar, Recusar, Só os essenciais e Salvar escolha')]
     public function testCookiesJsManda(): void
     {
