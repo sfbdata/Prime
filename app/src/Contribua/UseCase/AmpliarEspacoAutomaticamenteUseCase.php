@@ -53,6 +53,7 @@ final class AmpliarEspacoAutomaticamenteUseCase implements FolgaDaAmpliacao, Res
     public const AMPLIOU = 'ampliou';
     public const FALHOU = 'falhou';
     public const NADA = 'nada';
+    public const AVISO_DO_PIX = 'Sua assinatura é paga por Pix recorrente. Como o valor mudou, a próxima cobrança chega com um novo pedido de autorização no aplicativo do seu banco.';
 
     /** @var array<int, true> escritórios já tentados nesta requisição */
     private array $tentados = [];
@@ -147,12 +148,14 @@ final class AmpliarEspacoAutomaticamenteUseCase implements FolgaDaAmpliacao, Res
         $assinatura->ampliarPara($novo);
         $this->planoVigente->atualizar((int) $assinatura->getTenant()->getId(), $this->agora());
         $this->em->flush();
-        $this->avisarPrimario($assinatura, sprintf(
+        $aviso = sprintf(
             'Seu espaço passou de %d GB: dobramos para %d GB. O valor passa para %s/mês a partir da próxima cobrança.',
             $antes,
             $assinatura->gigabytes(),
             RegistrarApoioUseCase::reais($assinatura->getValorCentavos()),
-        ));
+        );
+        // Q3: o Asaas cancela a autorização do Pix quando o valor sobe; o corpo do aviso conta o que vem a seguir.
+        $this->avisarPrimario($assinatura, $aviso, $assinatura->porPix() ? $aviso . ' ' . self::AVISO_DO_PIX : null);
 
         return self::AMPLIOU;
     }
@@ -232,9 +235,9 @@ final class AmpliarEspacoAutomaticamenteUseCase implements FolgaDaAmpliacao, Res
         }
     }
 
-    private function avisarPrimario(AssinaturaDeEspaco $assinatura, string $mensagem): void
+    private function avisarPrimario(AssinaturaDeEspaco $assinatura, string $mensagem, ?string $texto = null): void
     {
-        $this->avisoAoPrimario->avisar($assinatura->getTenant(), $mensagem, $this->urls->generate('contribua_index') . '#espaco');
+        $this->avisoAoPrimario->avisar($assinatura->getTenant(), $mensagem, $this->urls->generate('contribua_index') . '#espaco', $texto);
     }
 
     private function agora(): \DateTimeImmutable

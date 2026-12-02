@@ -29,6 +29,7 @@ use App\Contribua\Service\AtualizacaoDaAssinatura;
 use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
+use App\Contribua\UseCase\AmpliarEspacoAutomaticamenteUseCase;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
 use App\Contribua\UseCase\MontarPagamentoDoContribuaUseCase;
 use App\Contribua\UseCase\VerQrDoPixUseCase;
@@ -616,6 +617,58 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertNull($porId[$cartao->getId()]['autorizacao']);
         $dados = $pagamento->assinaturaDoEscritorio((int) $this->escritorio->getId());
         self::assertFalse($dados['pix'] ?? true, 'a vigente é a de cartão (Aguardando), não a Pix cancelada');
+    }
+
+    #[TestDox('Q3: a ampliação automática de uma assinatura por Pix avisa que a próxima cobrança vem com novo pedido de autorização')]
+    public function testAmpliacaoPorPixAvisaDaNovaAutorizacao(): void
+    {
+        $this->assinarPorPix();
+        $this->gateway->marcarComoPaga('sub_pix_1', new \DateTimeImmutable('+1 month'));
+        static::getContainer()->get(AtualizacaoDaAssinatura::class)->reconsultar($this->gateway, 'sub_pix_1');
+
+        self::assertSame(AmpliarEspacoAutomaticamenteUseCase::AMPLIOU, $this->ampliarComUso(25));
+
+        [$titulo, $texto] = $this->ultimoAvisoDoPrimario();
+        self::assertStringContainsString('Seu espaço passou de 20 GB: dobramos para 40 GB.', $titulo);
+        self::assertStringNotContainsString('Pix', $titulo);
+        self::assertStringContainsString('Sua assinatura é paga por Pix recorrente. Como o valor mudou, a próxima cobrança chega com um novo pedido de autorização no aplicativo do seu banco.', $texto);
+    }
+
+    #[TestDox('Q3: a ampliação automática no cartão avisa como antes, sem o parágrafo do Pix')]
+    public function testAmpliacaoNoCartaoSemParagrafoDoPix(): void
+    {
+        $cartao = new AssinaturaDeEspaco($this->escritorio, $this->plano('essencial'), 'falso', 1990, $this->primario);
+        $cartao->vincularNoGateway('sub_cartao_1', null);
+        $this->em->persist($cartao);
+        $this->em->flush();
+        $this->gateway->assinaturas['sub_cartao_1'] = new SituacaoNoGateway('sub_cartao_1', SituacaoDaAssinatura::Ativa, new \DateTimeImmutable('+1 month'), null, null, 1990);
+        static::getContainer()->get(AtualizacaoDaAssinatura::class)->reconsultar($this->gateway, 'sub_cartao_1');
+
+        self::assertSame(AmpliarEspacoAutomaticamenteUseCase::AMPLIOU, $this->ampliarComUso(25));
+
+        [$titulo, $texto] = $this->ultimoAvisoDoPrimario();
+        self::assertSame($titulo, $texto);
+        self::assertStringNotContainsString('Pix', $texto);
+    }
+
+    private function ampliarComUso(int $gbUsados): string
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        self::assertTrue($this->post('/contribua/espaco/ampliacao-automatica', ['ligada' => '1'])['ok']);
+        $this->em->clear();
+        $ampliar = static::getContainer()->get(AmpliarEspacoAutomaticamenteUseCase::class);
+        $ampliar->reset();
+
+        return $ampliar->executar((int) $this->escritorio->getId(), $gbUsados * 1024 ** 3);
+    }
+
+    /** @return array{0: string, 1: string} título e corpo do último aviso de assinatura ao primário */
+    private function ultimoAvisoDoPrimario(): array
+    {
+        $linha = static::getContainer()->get(Connection::class)->fetchAssociative("SELECT titulo, mensagem FROM notificacao WHERE usuario_id = ? AND tipo = 'contribua.assinatura' ORDER BY id DESC LIMIT 1", [$this->primario->getId()]);
+        self::assertIsArray($linha);
+
+        return [(string) $linha['titulo'], (string) $linha['mensagem']];
     }
 
     private function iniciarCom(GatewayDeAssinatura $gateway, ?LoggerInterface $logger = null): IniciarAssinaturaUseCase
