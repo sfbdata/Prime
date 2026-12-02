@@ -25,6 +25,14 @@ security:
             custom_authenticators:
                 - App\Conector\Security\AutenticadorDoConector
 
+        # API para o FinBlue, /api/finblue/* (spec configuracoes-m8-secoes-e-finblue 4.1): servidor para servidor, sem
+        # cookie, sem sessão e sem login de pessoa, antes do main. O token Bearer diz o escritório e quem o confere é o
+        # ApiDoFinblueController, que responde o 401 token_invalido do contrato. Público no access_control abaixo.
+        finblue_api:
+            pattern: ^/api/finblue/
+            stateless: true
+            provider: app_user_provider
+
         main:
             lazy: true
             provider: app_user_provider
@@ -104,6 +112,8 @@ security:
         # URLs da 3.3. Âncora no fim em todos.
         - { path: ^/mcp$,             roles: PUBLIC_ACCESS }
         - { path: ^/\.well-known/oauth-protected-resource(/mcp)?$, roles: PUBLIC_ACCESS }
+        # API para o FinBlue (firewall finblue_api acima): o token é conferido pelo controller, a cada pedido.
+        - { path: ^/api/finblue/, roles: PUBLIC_ACCESS }
 
         # A partir daqui: apenas usuário autenticado.
         # Autorização fina (o que pode fazer) é responsabilidade dos controllers

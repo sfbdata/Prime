@@ -466,6 +466,9 @@ final class PurgarEscritorioUseCase
         // Módulos do escritório (spec configuracoes-m8-secoes-e-finblue §3): FK de tenant CASCADE, mas a conferência
         // roda antes do DELETE FROM tenant (mesmo motivo do `voto.liberacao`).
         ['modulo_do_escritorio', 'tenant_id = :tenant'],
+        // Vínculo com o FinBlue (spec configuracoes-m8-secoes-e-finblue §4): FK de tenant CASCADE, mas a conferência
+        // roda antes do DELETE FROM tenant (mesmo motivo do `voto.liberacao`).
+        ['integracao_finblue', 'tenant_id = :tenant'],
         // Vínculos do escritório com os convênios (spec convenios, §3.2): FK de tenant CASCADE, mas a conferência roda
         // antes do DELETE FROM tenant (mesmo motivo do `voto.liberacao`). O convênio em si é global e fica.
         ['convenio_vinculo', 'tenant_id = :tenant'],

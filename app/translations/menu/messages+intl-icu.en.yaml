@@ -136,6 +136,49 @@ menu:
                 cobrancas: Billing
                 kanban: Kanban
                 ia: BlueJus AI
+            integracoes_titulo: INTEGRATIONS
+            finblue:
+                texto: BlueJus takes care of the case files and FinBlue takes care of the finances. Once linked, a case file opened here also exists in FinBlue, with no typing twice. Only the firm's primary user sees and changes this area.
+                nome: FinBlue
+                estado_vinculado: 'Linked to {org}'
+                estado_aguardando: Waiting for FinBlue
+                estado_desligado: Not linked to FinBlue
+                vincular: Link to FinBlue
+                codigo_rotulo: Link code, single use
+                copiar: Copy
+                instrucao: In FinBlue, open the case file overview, click Sync with BlueJus and enter this code.
+                expira_em: 'Expires in {tempo}.'
+                codigo_sumiu: 'The code is shown only once, when it is created. To link, cancel and create another one.'
+                cancelar: Cancel
+                vinculado_em: Linked on
+                por: By
+                ultima_consulta: Last FinBlue query
+                consulta_valor: '{em}, {n, plural, =0 {# case files} one {# case file} other {# case files}}'
+                ainda_nao_consultou: No query yet
+                por_desconhecido: Not informed
+                sincronizar: Sync now
+                desvincular: Unlink
+                confirmar_texto: The integration will be turned off. No case file will be deleted, here or in FinBlue. Case files already sent to FinBlue stay there, with their amounts, and are no longer updated.
+                manter: Keep link
+                msg_copiado: Code copied.
+                msg_nao_copiou: Could not copy. Select the code and copy it.
+                msg_expirou: The code has expired. Create another one to link.
+                msg_sincronizar: FinBlue does not receive notices yet. Case files will be fetched the next time the case file overview is opened in FinBlue.
+                msg_desvinculado: Integration turned off. No case file was deleted.
+                msg_falha: Could not finish now. Please try again.
+                info_segredo: Case files under judicial secrecy are not sent through the integration.
+                historico_titulo: 'Integration history ({n})'
+                erro_sem_permissao: Only the firm's primary user changes the FinBlue integration.
+                erro_estado: The integration changed while the screen was open. Close and open the settings again.
+                historico:
+                    codigo_gerado: 'Link code created ({quem})'
+                    codigo_expirou: Link code expired unused
+                    codigo_cancelado: 'Link code cancelled ({quem})'
+                    vinculado: 'Link completed ({quem})'
+                    sincronizacao_pedida: 'Sync requested ({quem})'
+                    desvinculado: 'Integration unlinked ({quem})'
+                    desvinculado_pelo_finblue: Integration unlinked by FinBlue
+                    finblue: FinBlue
             cores_titulo: COLOURS AND CONTRAST
             cores_texto: Make the system colours stronger or adapt them for people who find it hard to tell colours apart. Applies only to you, on every screen.
             cores_intensidade: Colour intensity
