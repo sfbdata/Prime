@@ -8,6 +8,18 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.21.0] - 2026-12-02
+
+### Adicionado
+
+- Configurações: seção "Integrações" com o vínculo ao FinBlue (spec `configuracoes-m8-secoes-e-finblue` §4 e §4.1), só para o usuário primário do escritório (o Master não vê). O primário gera um código de vínculo de uso único que vale 10 minutos; o FinBlue troca o código por um token. Rotas da tela: `GET /perfil/configuracoes/finblue` e `POST /perfil/configuracoes/finblue/{codigo,cancelar,sincronizar,desvincular}` (CSRF do modal; secundário recebe 403). API para o FinBlue, sem cookie nem sessão (firewall novo `finblue_api`, público no `access_control`): `POST /api/finblue/vincular`, `GET /api/finblue/pastas` (Bearer, página com `desde`, `cursor` e `limite` de 1 a 200) e `POST /api/finblue/desvincular`; limites de 10 pedidos por minuto por endereço no vincular e 60 por minuto por token nas pastas (429 com `Retry-After`). Tabela nova `integracao_finblue` (migration `Version20261202140000`), com só o resumo SHA-256 do código e do token; incluída na purga do escritório. Histórico pelo registro de auditoria. Pasta em segredo de justiça, com cadeado ou excluída nunca sai pela API.
+- Reconhecimento facial do Ponto (M19.1, PR 4): a conferência do rosto na batida. `POST /ponto/batida` aceita `facial: {desafio, quadros}`; depois da cerca e do alerta e antes de gravar, confere o desafio de uso único, o limite de 5 tentativas a cada 10 minutos, o motor e a comparação com o template decifrado (cosseno, limiar 0,363, `ComparacaoFacial`). Rosto conferido: a batida grava com o método facial na trilha (" · facial"), no comprovante ("Facial") e em `data.metodo`, e o acerto soma no cadastro no mesmo commit. Falha: 422 com `facial: {motivo, detalhe, falhasSeguidas, semFacial, batidaNormal}`, a falha contada num commit próprio e nenhuma batida. Motor fora do ar ou template ilegível: a batida entra pelo sistema, com o evento "Facial não conferida" (`indisponivel`) ligado a ela.
+- `semFacial: {motivo}` (`falhas`, `sem_camera`, `recusa`, `sem_internet`): a batida pelo sistema grava o evento "Facial não conferida" com `registro_id` e `motivo`, no mesmo commit; `falhas` exige 3 falhas seguidas e as zera. `POST /ponto/facial/nao-conferida` continua, mas agora só confere se o "Registrar sem facial" vale (não grava nada). Facial obrigatória (só para quem autorizou e tem template): batida sem facial nem motivo volta 422 `facialObrigatoria`; a batida guardada sem internet entra como `sem_internet`.
+- Nova rota `GET /ponto/batida/previa?tipo=` (`ponto_batida_previa`), só leitura: o alerta da batida (intervalo, interjornada, 7º dia) antes de abrir a câmera, no mesmo formato da resposta da batida.
+- Tela: o botão da facial aparece também para quem já tem o cadastro (`data-modo="conferir"`), com a prévia do alerta antes da câmera, a conferência na própria batida, "Identidade confirmada por facial" só com o rosto conferido e "Registrar sem facial" ligado à batida. Com a facial obrigatória, a primeira batida logo depois do cadastro facial (até 90 s, uma vez, marca na sessão `CadastroFacialRecemFeito`) entra pelo sistema; o trabalho externo e o alerta já confirmado seguem pela câmera e pelo registro sem facial.
+- Foto da batida facial: com a opção "Guardar foto de cada batida facial" marcada, depois do commit da batida com o rosto conferido o primeiro quadro é guardado cifrado (`CofreDaSelfie::cifrarComContexto`, contexto com escritório e registro) na categoria nova isolada `PONTO_FOTO_FACIAL`, em `uploads/pastas/ponto-facial/<escritório>/AAAA-MM-r<registro>.cifrado`, fora do espelho do R2. Falha ao guardar vai só ao log; a batida fica. Sem migration.
+- `app:purgar-dados-expirados` ganha o passo das fotos faciais vencidas (`PurgarFotosFaciaisVencidasUseCase`): por escritório, apaga os meses com mais meses que o prazo escolhido (6, 12 ou 24), também para quem desligou a opção depois; `--dry-run` só conta.
+
 ## [3.20.0] - 2026-12-02
 
 ### Adicionado
@@ -2850,7 +2862,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.20.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.21.0...HEAD
+[3.21.0]: https://github.com/sfbdata/Prime/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/sfbdata/Prime/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/sfbdata/Prime/compare/v3.18.0...v3.19.0
 [3.18.0]: https://github.com/sfbdata/Prime/compare/v3.17.0...v3.18.0
