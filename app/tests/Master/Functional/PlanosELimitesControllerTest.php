@@ -321,6 +321,32 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
         self::assertSame([true, 720], [$this->configuracao()->isLiberacaoAutomatica(), $this->configuracao()->getHorasDeExibicao()]);
     }
 
+    #[TestDox('compra de espaço: a chave Pix recorrente grava, ausente mantém, valor torto dá 400 e a trilha diz "Pix recorrente desativado/ativado"')]
+    public function testPixRecorrenteDaCompraDeEspaco(): void
+    {
+        $this->entrar($this->master, $this->contaDoMaster);
+        $base = ['_token' => 'TOKEN_master_compra_de_espaco', 'liberacaoAutomatica' => '1', 'horas' => '24'];
+        self::assertTrue($this->configuracao()->isPixRecorrente(), 'nasce ligada');
+
+        $this->postar('/master/compra-de-espaco', $base);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->configuracao()->isPixRecorrente(), 'sem o campo, mantém');
+
+        self::assertSame(['erro' => 'Informe se o Pix recorrente fica ligado ou desligado.'], $this->postar('/master/compra-de-espaco', $base + ['pixRecorrente' => 'talvez']));
+        self::assertResponseStatusCodeSame(400);
+        self::assertTrue($this->configuracao()->isPixRecorrente());
+
+        $this->postar('/master/compra-de-espaco', $base + ['pixRecorrente' => '0']);
+        self::assertResponseIsSuccessful();
+        self::assertFalse($this->configuracao()->isPixRecorrente());
+        $desativado = $this->registroDaTrilha(static fn (array $r): bool => $r['acao'] === 'Pagamento do espaço' && $r['detalhe'] === 'Pix recorrente desativado');
+        self::assertNotNull($desativado);
+
+        $this->postar('/master/compra-de-espaco', $base + ['pixRecorrente' => '1']);
+        self::assertTrue($this->configuracao()->isPixRecorrente());
+        self::assertNotNull($this->registroDaTrilha(static fn (array $r): bool => $r['detalhe'] === 'Pix recorrente ativado'));
+    }
+
     #[TestDox('o painel lê o catálogo (valores da D5), as faixas, a chave e os tokens; as contas trazem o espaço do RetratoDoEspaco')]
     public function testDadosDoPainel(): void
     {
