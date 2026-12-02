@@ -142,6 +142,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, $this->batidas());
         self::assertSame([], $this->eventos('facial_nao_conferida'));
         self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
+        self::assertStringContainsString('"metodo":"sistema"', (string) $this->emSemFiltro()->getConnection()->fetchOne('SELECT dados_assinados FROM ponto_comprovante WHERE tenant_id = ?', [$this->escritorio->getId()]), 'o comprovante da 1ª batida depois do cadastro sai como Sistema');
 
         $recusa = $this->baterComo('repouso', []);
         self::assertResponseStatusCodeSame(422);
