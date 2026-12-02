@@ -14,7 +14,8 @@ use App\Contribua\Entity\Plano;
  *  - limite da conta: "Limite de armazenamento" ou "Limite de usuários", pelo campo que mudou no diff,
  *    com "anterior → novo · justificativa";
  *  - catálogo: "Plano alterado", com cada campo que mudou;
- *  - configuração: "Faixas de alerta alteradas".
+ *  - configuração: "Faixas de alerta alteradas" ou, quando só a chave do Pix recorrente mudou (caixa "Compra de espaço",
+ *    desenho 05 v136), "Pagamento do espaço" com "Pix recorrente ativado/desativado".
  *
  * Quando o anterior é o limite do plano (cota ou limite nulos no diff), o detalhe mostra o valor do plano da
  * conta, como o desenho ("10 GB → 12 GB"). É o valor de HOJE do plano (o `audit_log` não guarda o de então),
@@ -48,7 +49,7 @@ final class RotuloDeAuditoriaDoEspaco
         return match ($entidade) {
             EspacoDoEscritorio::class => self::limite($acao, $mudancas, $planoDaConta),
             Plano::class => ['acao' => ['create' => 'Plano criado', 'delete' => 'Plano excluído'][$acao] ?? 'Plano alterado', 'detalhe' => self::detalheDoPlano(self::diff($mudancas))],
-            ConfiguracaoDoEspaco::class => ['acao' => 'Faixas de alerta alteradas', 'detalhe' => self::detalheDasFaixas(self::diff($mudancas))],
+            ConfiguracaoDoEspaco::class => self::configuracao(self::diff($mudancas)),
             default => null,
         };
     }
@@ -150,6 +151,22 @@ final class RotuloDeAuditoriaDoEspaco
         }
 
         return $partes === [] ? 'Alteração sem detalhe registrado' : implode('; ', $partes);
+    }
+
+    /**
+     * @param array<string, mixed> $diff
+     *
+     * @return array{acao: string, detalhe: string}
+     */
+    private static function configuracao(array $diff): array
+    {
+        $soOPix = isset($diff['pixRecorrente']) && is_array($diff['pixRecorrente'])
+            && array_diff(array_keys($diff), ['pixRecorrente', 'atualizadoEm']) === [];
+        if ($soOPix) {
+            return ['acao' => 'Pagamento do espaço', 'detalhe' => 'Pix recorrente ' . (($diff['pixRecorrente']['to'] ?? null) === true ? 'ativado' : 'desativado')];
+        }
+
+        return ['acao' => 'Faixas de alerta alteradas', 'detalhe' => self::detalheDasFaixas($diff)];
     }
 
     /** @param array<string, mixed> $diff */
