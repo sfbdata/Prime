@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Central\UseCase;
 
 use App\Central\DTO\NovidadesOutput;
+use App\Central\Entity\Mensagem;
 use App\Central\Exception\SemAcessoACentralException;
 use App\Central\Repository\MensagemRepository;
 use App\Central\Repository\ParticipanteRepository;
@@ -81,13 +82,8 @@ final class ObterNovidadesDaCentralUseCase
         }
 
         // `completo` conta só as NOVAS: a janela repete, não é motivo para a tela pedir de novo.
-        $mensagens = array_merge($repetidas, $novas);
-        if (!$comIa) {
-            $mensagens = array_values(array_filter($mensagens, static fn ($m): bool => !$m->getConversa()->isIa()));
-        }
-
         return new NovidadesOutput(
-            mensagens: $this->leitura->paraLeitor($mensagens, $eu),
+            mensagens: $this->leitura->paraLeitor(self::semIaSeDesligada(array_merge($repetidas, $novas), $comIa), $eu),
             cursor: $cursor,
             naoLidas: $naoLidas,
             completo: count($novas) < self::TETO,
@@ -97,5 +93,21 @@ final class ObterNovidadesDaCentralUseCase
             ultimoAviso: $avisos->ultimo,
             avisosImportantes: $avisos->importantes,
         );
+    }
+
+    /**
+     * BlueJus IA desligada pelo primário: as falas da conversa com a IA ficam fora do polling.
+     *
+     * @param list<Mensagem> $mensagens
+     *
+     * @return list<Mensagem>
+     */
+    private static function semIaSeDesligada(array $mensagens, bool $comIa): array
+    {
+        if ($comIa) {
+            return $mensagens;
+        }
+
+        return array_values(array_filter($mensagens, static fn (Mensagem $m): bool => !$m->getConversa()->isIa()));
     }
 }
