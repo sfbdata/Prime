@@ -93,6 +93,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         $linha = $this->linhaDe($this->ana, $this->escritorio);
         self::assertSame([1, 0, 0], [(int) $linha['tentativas'], (int) $linha['falhas'], (int) $linha['falhas_seguidas']]);
         self::assertSame([], $this->eventos('facial_nao_conferida'));
+        self::assertTrue($this->facialDaBatida(), 'a coluna da folha: rosto conferido');
     }
 
     #[TestDox('Rosto diferente: 422 com o motivo e a falha contada, sem batida e sem o "pelo sistema" (a pessoa tenta de novo)')]
@@ -126,6 +127,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
         self::assertSame([$this->idDaBatida(), 'indisponivel'], $this->ligacao($this->eventos('facial_nao_conferida')[0]));
         self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas'], 'a falha do motor não conta');
+        self::assertFalse($this->facialDaBatida(), 'a coluna da folha: sem a facial, com o evento gravado');
     }
 
     #[TestDox('Decisão (c): obrigatória e cadastro feito pela câmera; a batida logo depois entra pelo sistema, sem evento; a seguinte já pede a facial')]
@@ -143,6 +145,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertSame([], $this->eventos('facial_nao_conferida'));
         self::assertArrayNotHasKey('metodo', $this->eventos('batida_registrada')[0]);
         self::assertStringContainsString('"metodo":"sistema"', (string) $this->emSemFiltro()->getConnection()->fetchOne('SELECT dados_assinados FROM ponto_comprovante WHERE tenant_id = ?', [$this->escritorio->getId()]), 'o comprovante da 1ª batida depois do cadastro sai como Sistema');
+        self::assertNull($this->facialDaBatida(), 'a coluna da folha: a 1ª batida depois do cadastro é sem facial');
 
         $recusa = $this->baterComo('repouso', []);
         self::assertResponseStatusCodeSame(422);
@@ -202,6 +205,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         $this->bater(['semFacial' => ['motivo' => 'sem_camera']]);
         self::assertResponseIsSuccessful();
         self::assertSame([$this->idDaBatida(), 'sem_camera'], $this->ligacao($this->eventos('facial_nao_conferida')[0]));
+        self::assertFalse($this->facialDaBatida());
     }
 
     #[TestDox('Facial obrigatória e a batida da fila sem internet: entra pelo sistema como `sem_internet`, mesmo sem o campo')]
@@ -220,6 +224,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
         self::assertSame([$this->idDaBatida(), 'sem_internet'], $this->ligacao($this->eventos('facial_nao_conferida')[0]));
+        self::assertFalse($this->facialDaBatida());
     }
 
     #[TestDox('Obrigatória não vale para quem não tem template: a batida de sempre, sem evento')]
@@ -232,6 +237,35 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(1, $this->batidas());
         self::assertSame([], $this->eventos('facial_nao_conferida'));
+        self::assertNull($this->facialDaBatida(), 'a batida de sempre: sem facial');
+    }
+
+    #[TestDox('Coluna facial_conferida coerente com o evento: sem câmera e sem cadastro, a batida entra com a coluna nula e sem evento')]
+    public function testColunaNulaSemCadastro(): void
+    {
+        $this->bater(['semFacial' => ['motivo' => 'sem_camera']]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame(1, $this->batidas());
+        self::assertSame([], $this->eventos('facial_nao_conferida'));
+        self::assertNull($this->facialDaBatida(), 'sem cadastro, o evento não entra: nunca false sem evento');
+    }
+
+    #[TestDox('Coluna facial_conferida coerente com o evento: com a facial desligada no Master, o semFacial é a batida de sempre (coluna nula, sem evento)')]
+    public function testColunaNulaComAFacialDesligada(): void
+    {
+        $this->cadastroComTemplate($this->ana, $this->escritorio);
+        $estado = $this->em()->getRepository(RecursoEstado::class)->findOneBy(['chave' => FuncoesDoPonto::FACIAL]);
+        self::assertNotNull($estado);
+        $estado->desativar(null, null, null, new \DateTimeImmutable());
+        $this->em()->flush();
+
+        $this->bater(['semFacial' => ['motivo' => 'recusa']]);
+
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame(1, $this->batidas());
+        self::assertSame([], $this->eventos('facial_nao_conferida'));
+        self::assertNull($this->facialDaBatida());
     }
 
     #[TestDox('"Registrar sem facial" na batida: com menos de 3 falhas, 422 e nada grava; com 3, grava com o evento ligado e zera as falhas seguidas')]
@@ -251,6 +285,7 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
         self::assertSame([$this->idDaBatida(), 'falhas'], $this->ligacao($this->eventos('facial_nao_conferida')[0]));
         self::assertSame(0, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas_seguidas']);
+        self::assertFalse($this->facialDaBatida(), 'a coluna da folha: "Registrar sem facial" com o evento gravado');
     }
 
     #[TestDox('"Registrar sem facial" zera as falhas: um segundo `falhas` logo depois é recusado (422 sem_falhas), e 3 falhas novas o liberam de novo')]
@@ -519,6 +554,15 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
     private function batidas(): int
     {
         return (int) $this->emSemFiltro()->getConnection()->fetchOne('SELECT COUNT(*) FROM registro_ponto WHERE tenant_id = ?', [$this->escritorio->getId()]);
+    }
+
+    /** A coluna facial_conferida da última batida do escritório (true, false ou null). */
+    private function facialDaBatida(): ?bool
+    {
+        $linha = $this->emSemFiltro()->getConnection()->fetchAssociative('SELECT facial_conferida FROM registro_ponto WHERE tenant_id = ? ORDER BY id DESC LIMIT 1', [$this->escritorio->getId()]);
+        self::assertIsArray($linha, 'há batida');
+
+        return $linha['facial_conferida'] === null ? null : (bool) $linha['facial_conferida'];
     }
 
     private function idDaBatida(): int

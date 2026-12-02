@@ -1298,6 +1298,9 @@ final class PontoController extends AbstractController
         $registrarFacial = $this->registrarFacialDaBatida;
 
         return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial): ?ComprovanteDoPonto {
+            // M19.1: a coluna facial_conferida antes do INSERT, com a regra do evento "Facial não conferida" (o cadastro
+            // fica travado até o COMMIT, então o evento gravado abaixo é o que a coluna disse).
+            $registrarFacial->marcar($facial, $registro);
             if ($justificativaExterna !== null) {
                 $entityManager->persist($justificativaExterna);
             }
