@@ -24,6 +24,10 @@ pasta_avisos:
         hist_meta_aberta: Goal opened
         hist_meta_respondida: Goal answered
         hist_push: '{tipo} · Push'
+        hist_anteriores: Previous
+        hist_anteriores_aria: See earlier events
+        hist_proximos: Next
+        hist_proximos_aria: See later events
     duplicada:
         titulo: A similar matter already exists
         encontramos_uma: 'We found {total} matter already registered'
