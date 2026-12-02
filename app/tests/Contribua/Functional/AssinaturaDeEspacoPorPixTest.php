@@ -311,6 +311,26 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertCount(1, $this->gateway->assinaturas, 'o gateway só recebeu uma assinatura');
     }
 
+    #[TestDox('Pedido Pix que não chegou a ser ligado no gateway não é reaproveitado pelo cartão: o cartão cria o próprio pedido')]
+    public function testCartaoNaoReaproveitaPixOrfao(): void
+    {
+        $plano = $this->plano('essencial');
+        $orfao = new AssinaturaDeEspaco($this->escritorio, $plano, 'falso', $plano->getPrecoCentavos(), $this->primario, 1, FormaDePagamentoDoEspaco::Pix);
+        $this->em->persist($orfao);
+        $this->em->flush();
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial']);
+
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        self::assertSame('redirecionar', $resposta['modo']);
+        self::assertNotSame($orfao->getId(), $resposta['pedido']);
+        self::assertSame(2, $this->contarAssinaturas());
+        $this->em->clear();
+        $pedidoDoCartao = $this->em->find(AssinaturaDeEspaco::class, $resposta['pedido']);
+        self::assertSame(FormaDePagamentoDoEspaco::Cartao, $pedidoDoCartao?->getFormaDePagamento());
+    }
+
     #[TestDox('Pix aguardando de outro valor (outro plano) não é reaproveitado: o pagamento anterior segue em confirmação')]
     public function testOutroPlanoComPixAguardando(): void
     {

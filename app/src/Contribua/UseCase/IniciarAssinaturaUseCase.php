@@ -214,6 +214,11 @@ final class IniciarAssinaturaUseCase
             if (!$aberto->semNadaNoGateway() || $aberto->getCriadaEm() < $desde || $aberto->getGateway() !== $gateway->codigo()) {
                 continue;
             }
+            // Pedido Pix que não chegou a ser ligado (o processo caiu entre gravar e assinar) não serve ao cartão: seguiria
+            // pelo fluxo do cartão com a forma Pix. Nem é cancelado aqui, porque a assinatura pode existir no Asaas.
+            if ($aberto->porPix()) {
+                continue;
+            }
             if ($aberto->getPlano()->getId() === $plano->getId() && $aberto->getValorCentavos() === $valor) {
                 return $aberto;
             }
