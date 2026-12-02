@@ -126,6 +126,7 @@ master:
         convenio_desligado: 'OAB agreement turned off. The banner and badges were removed from the screens; billing does not change.'
         convenio_informe: Say whether the OAB agreement stays on or off.
         compra_informe: Say whether automatic unlocking stays on or off.
+        compra_pix_informe: Say whether recurring Pix stays on or off.
         compra_atualizada: Storage purchase settings updated.
         limite_arm_atualizado: Storage limit updated.
         limite_usu_atualizado: User limit updated.
@@ -1997,6 +1998,9 @@ master:
             cartao:
                 rotulo: Credit card
                 desc: Default method. It cannot be turned off, so users always have a way to pay.
+            pix:
+                rotulo: Recurring Pix
+                desc: The user authorizes once at the bank and the monthly fee is debited by Pix every month. Shown above the card.
             sempre_ativo: Always on
             horas:
                 rotulo: How long purchase options stay visible
