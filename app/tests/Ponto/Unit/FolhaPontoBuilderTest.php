@@ -696,6 +696,39 @@ final class FolhaPontoBuilderTest extends TestCase
         self::assertSame(['16:00:00', false, false], [$linha['saida'], $linha['homeOffice'], $linha['semInternet']]);
     }
 
+    public function testReconhecimentoFacialDoDia(): void
+    {
+        // M19.1: "Não" se alguma escolhida tem false; "Sim" se há true e nenhum false; vazio sem batida com facial.
+        $comFacial = static fn (?bool $conferida): callable => static fn (RegistroPonto $r) => $r->setFacialConferida($conferida);
+        $entradaSim = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:00', '2026-04-07', 10, $comFacial(true));
+        $saidaNao = $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 12, $comFacial(false));
+        $saidaSemFacial = $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 13);
+
+        $linha = $this->linhaDoDia7([$entradaSim, $saidaNao], []);
+        self::assertSame([FolhaPontoBuilder::FACIAL_NAO, ['entrada' => true, 'saida' => false]], [$linha['facial'], $linha['facialPorBatida']]);
+
+        $linha = $this->linhaDoDia7([$entradaSim, $saidaSemFacial], []);
+        self::assertSame([FolhaPontoBuilder::FACIAL_SIM, ['entrada' => true]], [$linha['facial'], $linha['facialPorBatida']], 'a batida sem facial não entra no detalhe');
+
+        $linha = $this->linhaDoDia7([$this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:00', '2026-04-07', 14), $saidaSemFacial], []);
+        self::assertSame([null, []], [$linha['facial'], $linha['facialPorBatida']], 'sem batida com facial: vazio');
+        self::assertSame([null, []], [$this->linhaDoDia7([], [])['facial'], $this->linhaDoDia7([], [])['facialPorBatida']], 'dia sem batida');
+    }
+
+    public function testReconhecimentoFacialSaiSoDasBatidasEscolhidas(): void
+    {
+        // Como os selos: a repetição fora da conta não muda a coluna; a batida ajustada leva o facial da original.
+        $entrada = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:00', '2026-04-07', 10, static fn (RegistroPonto $r) => $r->setFacialConferida(true));
+        $repeticaoSemFacial = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:01', '2026-04-07', 11, static fn (RegistroPonto $r) => $r->setFacialConferida(false));
+        $linha = $this->linhaDoDia7([$entrada, $repeticaoSemFacial], []);
+        self::assertSame(FolhaPontoBuilder::FACIAL_SIM, $linha['facial'], 'a repetição fora da conta não marca "Não"');
+
+        $ajuste = new AjusteDaMarcacao(TipoDoAjuste::Alteracao, 'Gestora', new \DateTimeImmutable('2026-04-08 10:00:00'), null);
+        $saidaAjustada = new BatidaAjustada(16, null, 44, 5, RegistroPonto::TIPO_SAIDA, new \DateTimeImmutable('2026-04-07 17:00:00'), $ajuste, facialConferida: false);
+        $linha = $this->linhaDoDia7([$entrada, $saidaAjustada], []);
+        self::assertSame([FolhaPontoBuilder::FACIAL_NAO, ['entrada' => true, 'saida' => false]], [$linha['facial'], $linha['facialPorBatida']]);
+    }
+
     public function testJustificativaLigadaABatidaNaoAbonaSaldoMesmoAbonada(): void
     {
         // E12: aprovar o trabalho externo só confirma a batida, que já conta; o déficit do dia continua.

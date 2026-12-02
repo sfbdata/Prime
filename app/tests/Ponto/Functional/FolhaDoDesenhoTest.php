@@ -52,7 +52,8 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
     private const BARRA = self::FOLHA . ' > div.pe-folha-barra:first-child';
     private const TABELA = self::FOLHA . ' > div.pe-folha-rolagem:nth-child(2) > table.pe-tab.pe-resp';
     private const LINHAS = self::TABELA . ' > tbody > tr.pe-lin';
-    private const COLUNAS = ['Dia', 'Semana', 'Entrada', 'Repouso', 'Retorno', 'Saída', 'Trabalhado', 'Saldo dia', 'Saldo mês', 'Justificativa'];
+    // M19.1: "Reconhecimento facial" acrescentada por último; as dez do desenho continuam iguais e na mesma ordem.
+    private const COLUNAS = ['Dia', 'Semana', 'Entrada', 'Repouso', 'Retorno', 'Saída', 'Trabalhado', 'Saldo dia', 'Saldo mês', 'Justificativa', 'Reconhecimento facial'];
 
     private KernelBrowser $client;
     private Tenant $x;
@@ -112,7 +113,7 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         self::assertCount(1, $tela->filter('script[src*="js/ponto-folha.js"]'));
     }
 
-    #[TestDox('A tabela tem as dez colunas do desenho, nesta ordem, e o dia completo e em ordem mostra o saldo em texto verde')]
+    #[TestDox('A tabela tem as dez colunas do desenho, nesta ordem, mais o "Reconhecimento facial" por último, e o dia completo e em ordem mostra o saldo em texto verde')]
     public function testTabelaELinhaDoDesenho(): void
     {
         $this->jornadaDeOitoHoras();
@@ -130,7 +131,7 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         self::assertNull($linha->filter('td:nth-child(1)')->attr('data-r'), 'Dia e Semana não têm nome de campo no celular');
         self::assertNull($linha->filter('td:nth-child(2)')->attr('data-r'));
         self::assertSame(
-            ['Entrada', 'Repouso', 'Retorno', 'Saída', 'Trabalhado', 'Saldo dia', 'Saldo mês', 'Justificativa'],
+            ['Entrada', 'Repouso', 'Retorno', 'Saída', 'Trabalhado', 'Saldo dia', 'Saldo mês', 'Justificativa', 'Reconhecimento facial'],
             $linha->filter('td[data-r]')->each(static fn (Crawler $no): ?string => $no->attr('data-r'))
         );
         self::assertSame('08:00:00', trim($linha->filter('td[data-r="Entrada"]:nth-child(3)')->text()), 'hora como gravada');
@@ -347,11 +348,36 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
     {
         $tela = $this->tela();
 
-        self::assertCount(10, $tela->filter(self::TABELA . ' > thead > tr > th'));
-        $vazia = $tela->filter(self::TABELA . ' > tbody > tr > td.pe-toda.pe-folha-vazia[colspan="10"]');
+        self::assertCount(11, $tela->filter(self::TABELA . ' > thead > tr > th'), 'as dez do desenho e o "Reconhecimento facial" (M19.1)');
+        $vazia = $tela->filter(self::TABELA . ' > tbody > tr > td.pe-toda.pe-folha-vazia[colspan="11"]');
         self::assertCount(1, $vazia);
         self::assertSame('Nenhuma batida nesta competência.', trim($vazia->text()));
         self::assertCount(0, $tela->filter(self::LINHAS));
+    }
+
+    #[TestDox('M19.1: o "Reconhecimento facial" do dia é a última célula: "Não" com a dica por batida, "Sim", vazio sem facial, e a legenda do vazio abaixo da tabela')]
+    public function testReconhecimentoFacialDoDia(): void
+    {
+        $this->jornadaDeOitoHoras();
+        $comNao = $this->diaUtilDoMesAnterior(1);
+        $comSim = $this->diaUtilDoMesAnterior(2);
+        $semFacial = $this->diaUtilDoMesAnterior(3);
+        $this->batida($comNao, 'entrada', '08:00:00', true);
+        $this->batida($comNao, 'saida', '17:00:00', false);
+        $this->batida($comSim, 'entrada', '08:00:00', true);
+        $this->batida($comSim, 'saida', '17:00:00');
+        $this->diaCompleto($semFacial, '17:00:00');
+
+        $tela = $this->tela($comNao->format('Y-m'));
+
+        $nao = $this->linha($tela, $comNao)->filter('td:last-child');
+        self::assertSame(['Reconhecimento facial', 'nao', 'Não', 'Entrada: Sim · Saída: Não'], [$nao->attr('data-r'), $nao->attr('data-facial'), trim($nao->text()), $nao->attr('title')]);
+        $sim = $this->linha($tela, $comSim)->filter('td:last-child');
+        self::assertSame(['Sim', 'Entrada: Sim'], [trim($sim->text()), $sim->attr('title')], 'a batida sem facial não entra na dica');
+        $vazia = $this->linha($tela, $semFacial)->filter('td:last-child');
+        self::assertSame(['', null], [trim($vazia->text()), $vazia->attr('title')]);
+        self::assertStringContainsString('pe-vazia', (string) $vazia->attr('class'), 'no celular, a vazia some como as outras');
+        self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial', trim($tela->filter(self::FOLHA . ' > div.pe-folha-rolagem + p[data-legenda-facial]')->text()));
     }
 
     #[TestDox('P23 e D7: os meses vão do primeiro da contagem neste escritório até o corrente, o mais recente primeiro; outro escritório não entra')]
@@ -488,12 +514,12 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         }
     }
 
-    private function batida(\DateTimeImmutable $dia, string $tipo, string $hora): void
+    private function batida(\DateTimeImmutable $dia, string $tipo, string $hora, ?bool $facialConferida = null): void
     {
-        $this->batidaEm($this->x, $dia, $tipo, $hora);
+        $this->batidaEm($this->x, $dia, $tipo, $hora, $facialConferida);
     }
 
-    private function batidaEm(Tenant $tenant, \DateTimeImmutable $dia, string $tipo, string $hora): void
+    private function batidaEm(Tenant $tenant, \DateTimeImmutable $dia, string $tipo, string $hora, ?bool $facialConferida = null): void
     {
         $registro = new RegistroPonto();
         $registro->setUser($this->user);
@@ -501,6 +527,7 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         $registro->setTipo($tipo);
         $registro->setDataHora(new \DateTime($dia->format('Y-m-d') . ' ' . $hora));
         $registro->setSedeNomeSnapshot('Teste');
+        $registro->setFacialConferida($facialConferida);
         $this->em()->persist($registro);
         $this->em()->flush();
     }
