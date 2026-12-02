@@ -19,6 +19,7 @@ use App\Ponto\Entity\JustificativaPonto;
 use App\Ponto\Entity\LancamentoHorasPagas;
 use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Enum\TipoJustificativa;
+use App\Ponto\Service\LinhasDaFolhaImpressa;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -377,7 +378,8 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         $vazia = $this->linha($tela, $semFacial)->filter('td:last-child');
         self::assertSame(['', null], [trim($vazia->text()), $vazia->attr('title')]);
         self::assertStringContainsString('pe-vazia', (string) $vazia->attr('class'), 'no celular, a vazia some como as outras');
-        self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial', trim($tela->filter(self::FOLHA . ' > div.pe-folha-rolagem + p[data-legenda-facial]')->text()));
+        // A mesma pontuação do PDF e do XLSX (LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL).
+        self::assertSame(LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL, trim($tela->filter(self::FOLHA . ' > div.pe-folha-rolagem + p[data-legenda-facial]')->text()));
     }
 
     #[TestDox('P23 e D7: os meses vão do primeiro da contagem neste escritório até o corrente, o mais recente primeiro; outro escritório não entra')]

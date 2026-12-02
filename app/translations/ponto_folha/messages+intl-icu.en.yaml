@@ -30,7 +30,7 @@ ponto_folha:
     facial:
         sim: 'Yes'
         nao: 'No'
-    legenda_facial: 'Facial recognition empty: no facial recognition'
+    legenda_facial: 'Facial recognition empty: no facial recognition.'
     fora_da_conta: 'Not counted:'
     ajustar_batida: Adjust entry
     desconsideradas: 'Disregarded:'

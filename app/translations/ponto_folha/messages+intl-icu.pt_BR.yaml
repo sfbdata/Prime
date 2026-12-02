@@ -31,7 +31,7 @@ ponto_folha:
     facial:
         sim: 'Sim'
         nao: 'Não'
-    legenda_facial: 'Reconhecimento facial vazio: sem reconhecimento facial'
+    legenda_facial: 'Reconhecimento facial vazio: sem reconhecimento facial.'
     fora_da_conta: 'Fora da conta:'
     ajustar_batida: Ajustar batida
     desconsideradas: 'Desconsideradas:'
