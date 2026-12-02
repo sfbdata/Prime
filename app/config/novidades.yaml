@@ -1,6 +1,12 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.19.0"
+  data: "2026-12-01"
+  itens:
+    - "Seguimos preparando o ponto com reconhecimento facial feito pelo próprio BlueJus. Agora o sistema já sabe guardar, de forma cifrada, a autorização de cada pessoa e os números que descrevem o rosto (nunca a foto). Cada pessoa poderá autorizar, recusar ou apagar o próprio cadastro, e o cadastro é apagado quando a pessoa sai do escritório. A opção ainda não aparece nas telas; ela chega nas próximas versões."
+    - "Na assinatura da folha de ponto, o botão \"Abrir a câmera\" volta a abrir a câmera do celular ou do computador para a selfie. O navegador pede a sua permissão na primeira vez. A leitura de QR Code para validar um documento assinado também passa a funcionar pela câmera."
+    - "Quem indica o BlueJus passa a receber por e-mail o aviso de cada pagamento de recompensa, avisos do mês sobre o saldo e, quando pedir, o extrato completo."
 - versao: "3.18.0"
   data: "2026-12-01"
   itens:
