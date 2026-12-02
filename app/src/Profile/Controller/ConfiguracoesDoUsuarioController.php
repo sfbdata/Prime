@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Profile\Controller;
 
 use App\Entity\Auth\User;
+use App\Produto\Exception\ModuloDoEscritorioInvalidoException;
+use App\Produto\Exception\SemPermissaoParaAlterarModulosException;
+use App\Produto\UseCase\AlterarModulosDoEscritorioUseCase;
 use App\Profile\Exception\AtalhosDoTopoInvalidosException;
 use App\Profile\Exception\CoresEContrasteInvalidasException;
 use App\Profile\Exception\EstadoDoGuiaInvalidoException;
@@ -23,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Modal Configurações (menu superior, nomes das colunas, cores e contraste) e acesso guiado (spec menu-config-guia-m11-m12). Respostas JSON; o CSRF vem no
+ * Modal Configurações (menu superior, nomes das colunas, módulos do escritório, cores e contraste) e acesso guiado (spec menu-config-guia-m11-m12). Respostas JSON; o CSRF vem no
  * cabeçalho X-CSRF-Token (token 'ajax' do base). Vale só para a pessoa logada, no escritório da sessão.
  */
 #[Route('/perfil/configuracoes', name: 'perfil_configuracoes')]
@@ -35,6 +38,7 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
         private readonly GravarEstadoDoGuiaUseCase $gravarGuia,
         private readonly GravarCoresEContrasteUseCase $gravarCores,
         private readonly GravarNomesDasColunasUseCase $gravarColunas,
+        private readonly AlterarModulosDoEscritorioUseCase $alterarModulos,
         private readonly TenantContext $tenantContext,
         private readonly TranslatorInterface $tradutor,
     ) {
@@ -142,6 +146,41 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
 
         // Objeto JSON mesmo vazio (`{}`), para o JS ler sempre do mesmo jeito.
         return new JsonResponse(['ok' => true, 'colunas' => (object) $nomes]);
+    }
+
+    /**
+     * Módulos do escritório (vale para o escritório inteiro, não só para a pessoa). Corpo `{"modulo": "voto",
+     * "ligado": false}` liga ou desliga um; `{"modulos": null}` religa todos (Restaurar padrão do primário).
+     * Só o primário e o Master: outra pessoa recebe 403.
+     */
+    #[Route('/modulos', name: '_modulos', methods: ['POST'])]
+    public function modulos(Request $request): JsonResponse
+    {
+        $recusa = $this->recusar($request);
+        if ($recusa !== null) {
+            return $recusa;
+        }
+        $tenant = $this->tenantContext->getCurrentTenant();
+        \assert($tenant !== null);
+
+        $dados = json_decode($request->getContent(), true);
+        if (!is_array($dados) || (!array_key_exists('modulo', $dados) && !array_key_exists('modulos', $dados))) {
+            return $this->erro('perfil.configuracoes_usuario.erro_pedido', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        /** @var User $user */
+        $user = $this->getUser();
+        try {
+            $desligados = array_key_exists('modulo', $dados)
+                ? $this->alterarModulos->alternar($tenant, $user, $dados['modulo'], $dados['ligado'] ?? null)
+                : ($dados['modulos'] === null ? $this->alterarModulos->religarTodos($tenant, $user) : throw new ModuloDoEscritorioInvalidoException());
+        } catch (SemPermissaoParaAlterarModulosException $e) {
+            return $this->erro($e->getMessage(), Response::HTTP_FORBIDDEN);
+        } catch (ModuloDoEscritorioInvalidoException $e) {
+            return $this->erro($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse(['ok' => true, 'desligados' => $desligados]);
     }
 
     /** CSRF (403) e escritório na sessão (409): a resposta de recusa, ou null se pode seguir. */

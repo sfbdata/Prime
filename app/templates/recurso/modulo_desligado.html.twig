@@ -1,0 +1,15 @@
+{% extends 'recurso/_layout_simples.html.twig' %}
+
+{# Módulo desligado pelo usuário primário do escritório (Configurações > Módulos do escritório, spec
+   configuracoes-m8-secoes-e-finblue §3). Status 403. Mesma moldura da tela em preparação do Master. Recebe `modulo`. #}
+
+{% block title %}{{ 'recurso.modulo_desligado.titulo'|trans({modulo: ('menu.usuario.configuracoes.modulo.' ~ modulo)|trans}) }}{% endblock %}
+
+{% block body %}
+<main class="bj-recurso-preparo" role="main">
+    <div class="bj-recurso-preparo-icone" aria-hidden="true"><i class="bi bi-lock"></i></div>
+    <h1 class="bj-recurso-preparo-titulo">{{ 'recurso.modulo_desligado.titulo'|trans({modulo: ('menu.usuario.configuracoes.modulo.' ~ modulo)|trans}) }}</h1>
+    <div class="bj-recurso-preparo-texto"><span class="bj-recurso-preparo-motivo">{{ 'recurso.modulo_desligado.texto'|trans }}</span></div>
+    <a class="bj-recurso-preparo-voltar" href="{{ path('expediente_index') }}">{{ 'recurso.em_preparacao.voltar'|trans }}</a>
+</main>
+{% endblock %}

@@ -273,3 +273,5 @@ perfil:
         erro_guia: O ajuste do acesso guiado é inválido.
         erro_cores: O ajuste de cores e contraste é inválido.
         erro_colunas: Os nomes das colunas são inválidos.
+        erro_modulo: O ajuste dos módulos do escritório é inválido.
+        erro_modulo_permissao: Só o usuário primário do escritório altera os módulos.

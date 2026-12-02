@@ -60,7 +60,33 @@ Decisões que precisam do Samuel:
 
 **Decisão do Samuel (02/12):** aprovado como recomendado: tabela nova `modulo_do_escritorio` (escritório, módulo,
 ligado, por, em); altera o primário e o Master; desligado some do menu e bloqueia a rota; a regra só esconde, nunca
-libera o que o produto ou o Master desligaram.
+libera o que o produto ou o Master desligaram. Do Coordenador: "Restaurar padrão" do primário religa todos os
+módulos (como no desenho); a lista mostra só os módulos que o escritório tem.
+
+### 3.1 Como ficou (PR 3)
+
+- Tabela `modulo_do_escritorio` (migration `Version20261202130000`): uma linha por módulo alterado, com
+  `ligado`, `alterado_por` e `alterado_em`; entidade Auditável (vai ao registro de auditoria); apagada na purga.
+- `CatalogoDeModulos`: os 13 módulos do desenho na ordem dele, com o produto, a tela do Master (quando há) e os
+  prefixos do nome da rota que cada um bloqueia (vence o mais longo).
+- `ModulosDoEscritorio`: `disponiveis` (produto contratado e tela ligada pelo Master), `estaLigado` (escritório
+  da sessão) e `podeAlterar` (primário com vínculo ativo, ou Master).
+- `POST /perfil/configuracoes/modulos`: `{"modulo": k, "ligado": bool}` ou `{"modulos": null}` (religa todos).
+  403 para quem não é primário nem Master, 422 para módulo que o escritório não tem ou pedido inválido.
+- `BloqueioDeModuloDesligado` (`kernel.request`, prioridade 3): rota do módulo desligado dá 403 (página
+  `recurso/modulo_desligado.html.twig` ou JSON). Passam o Master e as rotas públicas, de núcleo e de plataforma
+  (a cédula do Voto e o link de quem assina de fora continuam abrindo).
+- Menu lateral e barra do topo: `modulo_ligado(k)` some com o item; o alerta do ponto e o atalho do ponto na
+  presença também. Somem ainda o que chamaria uma rota bloqueada em outras telas: o aviso de lembretes da Agenda
+  e o cartão de ponto pendente (globais), o número de eventos da Agenda no painel com link, o botão da IA na pasta
+  e nas Minhas Metas e o mini chat da IA na Central.
+- BlueJus IA desligada fecha todas as entradas (decisão do Coordenador, 02/12): além de `chat_ia_*` e
+  `inteligencia_*`, as rotas `central_ia_*` ficam bloqueadas e a conversa com a IA sai da lista da Central
+  (`ListarConversasUseCase`, `$comIa`); o total de não lidas e o polling da Central também a deixam de fora
+  (`ObterNovidadesDaCentralUseCase`, `$comIa`). A conversa e as mensagens continuam guardadas e voltam ao religar.
+- Ficam fora do bloqueio as abas da ficha do colaborador (Escritório > Usuários): jornada, home office,
+  justificativas (rotas `app_*`) e horas pagas (`ponto_horas_pagas_*`, lista `LIVRES` do catálogo). No modal, desligar esconde na hora o item do menu lateral (`[data-modulo]`) e o atalho do topo;
+  ligar volta a mostrar na próxima página.
 
 ## 4. Vínculo com o FinBlue: o que existe e a proposta
 
@@ -177,7 +203,8 @@ quebra, e o FinBlue ignora o que não conhece.
 
 ## Pendente com nome
 
-- Módulos do escritório: aprovado (§3); próxima entrega desta frente, migration `Version20261202110000`.
+- Módulos do escritório: entregue no PR 3 (§3.1), migration `Version20261202130000`.
+- Módulos, sobra conhecida: o convite do prêmio do Contribua ainda leva ao Trabalho Externo.
 - Integrações (FinBlue), lado BlueJus: depois dos Módulos, pelo contrato do §4.1.
 - Integrações (FinBlue), lado FinBlue (tela "Controle geral de pastas"): outra sessão, pelo contrato do §4.1.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.

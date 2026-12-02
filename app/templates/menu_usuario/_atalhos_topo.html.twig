@@ -10,17 +10,17 @@
 {% set _rota = app.request.attributes.get('_route') ?? '' %}
 {% set _acesso = {
     expediente: true,
-    demandas: true,
-    metas: can_access_module('tarefas') and recurso_visivel('metas'),
-    push: can_access_module('djen'),
-    assinatura: produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura'),
-    agenda: can_access_module('agenda'),
-    trabalho: can_access_module('trabalho_externo') and recurso_visivel('trabalho'),
+    demandas: modulo_ligado('demandas'),
+    metas: can_access_module('tarefas') and recurso_visivel('metas') and modulo_ligado('metas'),
+    push: can_access_module('djen') and modulo_ligado('push'),
+    assinatura: produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') and modulo_ligado('assinatura'),
+    agenda: can_access_module('agenda') and modulo_ligado('agenda'),
+    trabalho: can_access_module('trabalho_externo') and recurso_visivel('trabalho') and modulo_ligado('trabalho'),
     painel: can_access_module('bi') and recurso_visivel('dashboard'),
-    ponto: produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto'),
-    voto: produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado(),
-    calculo: produto_inclui('calculo') and can_access_module('calculo'),
-    servicedesk: can_access_module('servicedesk'),
+    ponto: produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto') and modulo_ligado('ponto'),
+    voto: produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado() and modulo_ligado('voto'),
+    calculo: produto_inclui('calculo') and can_access_module('calculo') and modulo_ligado('calculo'),
+    servicedesk: can_access_module('servicedesk') and modulo_ligado('servicedesk'),
 } %}
 {% if modo == 'barra' %}
     {# Rota, realce, dica e marca do Master de cada atalho: os mesmos da barra fixa de antes e do menu lateral. #}

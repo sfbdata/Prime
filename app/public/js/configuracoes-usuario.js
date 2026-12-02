@@ -97,6 +97,19 @@
     esperaNomes = setTimeout(enviarNomes, 500);
   }
 
+  /* Módulos do escritório (só o primário e o Master; os outros veem os interruptores desligados). Desligar some na hora
+     com o item do menu lateral ([data-modulo]) e com o atalho da barra do topo (o atalho tem o nome do módulo); ligar
+     volta a mostrar na próxima página, quando o servidor junta o módulo com as permissões e os atalhos da pessoa. */
+  function modulo(botao, ligado) {
+    botao.setAttribute('aria-checked', String(ligado));
+    const estado = botao.querySelector('.bjcf-mod-estado');
+    if (estado) estado.textContent = ligado ? estado.dataset.on : estado.dataset.off;
+    if (ligado) return;
+    const k = botao.dataset.mod;
+    document.querySelectorAll('[data-modulo="' + k + '"]').forEach(el => { el.hidden = true; });
+    const link = document.querySelector('.navtop-subnav > a[data-atalho="' + k + '"]'); if (link) link.hidden = true;
+  }
+
   function abrir() {
     const o = ov(); if (!o) return;
     document.querySelectorAll('[data-mu-toggle]').forEach(t => { const d = window.bootstrap && window.bootstrap.Dropdown.getInstance(t); if (d) d.hide(); });
@@ -141,6 +154,15 @@
       post(o.dataset.urlCores, { cores: { cor: (marcado('cor') || {}).cor || 'padrao', dalt: (marcado('dalt') || {}).dalt || 'nao' } });
       return;
     }
+    const mod = t.closest('.bjcf-mod');
+    if (mod) {
+      if (mod.disabled || !o.hasAttribute('data-pode-modulos')) return;
+      const ligado = mod.getAttribute('aria-checked') !== 'true';
+      modulo(mod, ligado);
+      // Se o servidor recusar, volta o interruptor como estava (o item escondido volta na próxima página).
+      post(o.dataset.urlModulos, { modulo: mod.dataset.mod, ligado: ligado }).then(r => { if (!r || !r.ok) modulo(mod, !ligado); });
+      return;
+    }
     if (t.closest('[data-bjcf-pad]')) {
       // Como no desenho, "Restaurar padrão" volta tudo o que é da pessoa: atalhos do topo, nomes das colunas e cores e contraste.
       post(o.dataset.urlAtalhos, { atalhos: null }).then(r => { if (r && r.atalhos) aplicar(r.atalhos); });
@@ -152,6 +174,13 @@
       }
       cores({ cor: 'padrao', dalt: 'nao' });
       post(o.dataset.urlCores, { cores: null });
+      // Do primário (e do Master), "Restaurar padrão" também religa todos os módulos do escritório, como no desenho.
+      if (o.hasAttribute('data-pode-modulos') && o.dataset.urlModulos) {
+        const antes = Array.from(o.querySelectorAll('.bjcf-mod')).map(b => [b, b.getAttribute('aria-checked') === 'true']);
+        antes.forEach(([b]) => modulo(b, true));
+        // Se o servidor recusar, cada interruptor volta como estava.
+        post(o.dataset.urlModulos, { modulos: null }).then(r => { if (!r || !r.ok) antes.forEach(([b, ligado]) => modulo(b, ligado)); });
+      }
     }
   }, true);
 

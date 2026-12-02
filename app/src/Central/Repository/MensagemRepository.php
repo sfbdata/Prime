@@ -92,24 +92,28 @@ class MensagemRepository extends ServiceEntityRepository
      * Não lidas do usuário por conversa: mensagens de OUTRA pessoa acima do cursor de leitura dele, nas conversas
      * de que participa ATIVAMENTE. A própria mensagem nunca conta (por isso enviar não precisa mexer no cursor), nem
      * a de sistema do grupo (B). `$semSilenciadas` = para o total do cabeçalho: conversa silenciada fica de fora.
+     * `$semIa` = a conversa com o BlueJus IA fica de fora (o primário desligou a BlueJus IA em Módulos do escritório).
      *
      * @return array<int, int> id da conversa → quantidade (só as que têm alguma)
      */
-    public function naoLidasPorConversa(User $usuario, Tenant $tenant, bool $semSilenciadas = false): array
+    public function naoLidasPorConversa(User $usuario, Tenant $tenant, bool $semSilenciadas = false, bool $semIa = false): array
     {
-        $linhas = $this->getEntityManager()->createQuery(
+        $query = $this->getEntityManager()->createQuery(
             'SELECT IDENTITY(m.conversa) AS conversa, COUNT(m.id) AS total
              FROM ' . Mensagem::class . ' m
              JOIN m.conversa c
              JOIN ' . Participante::class . ' p WITH p.conversa = m.conversa AND p.usuario = :usuario AND p.tenant = :tenant
                 AND p.saiuEm IS NULL' . ($semSilenciadas ? ' AND p.silenciada = false' : '') . '
-             WHERE m.tenant = :tenant AND c.tenant = :tenant
+             WHERE m.tenant = :tenant AND c.tenant = :tenant' . ($semIa ? ' AND c.tipo <> :ia' : '') . '
                 AND (m.autor <> :usuario OR m.deIa = true) AND m.sistema = false AND m.id > p.ultimaLidaId
              GROUP BY m.conversa'
         )
             ->setParameter('usuario', $usuario)
-            ->setParameter('tenant', $tenant)
-            ->getArrayResult();
+            ->setParameter('tenant', $tenant);
+        if ($semIa) {
+            $query->setParameter('ia', TipoDeConversa::Ia);
+        }
+        $linhas = $query->getArrayResult();
 
         $porConversa = [];
         foreach ($linhas as $linha) {
