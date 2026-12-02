@@ -10,6 +10,7 @@ use App\Ponto\DTO\DadosDaFolhaEmitida;
 use App\Ponto\DTO\DadosDoAceiteDaFolha;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
+use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Ponto\Service\CodigoDaFolha;
 use App\Ponto\Service\ConteudoDaFolhaDoMes;
@@ -62,6 +63,29 @@ final class EmitirFolhaDoPontoUseCaseTest extends KernelTestCase
         self::assertSame([['acao' => 'folha_emitida', 'autor_id' => $maria->getId(), 'id' => (int) $folhas[0]['id']]], $this->eventos($escritorio));
         self::assertSame(['08:00', '12:00', '13:00', '17:00'], $conteudo->linhas[4]->batidas, 'o dia 5 de outubro');
         self::assertNull($conteudo->carimbo, 'sem aceite, sem carimbo');
+    }
+
+    #[TestDox('M19.1: o reconhecimento facial do dia entra nos dados assinados da folha emitida ("Não (Saída)"), e o dia sem facial fica sem a chave')]
+    public function testReconhecimentoFacialNosDadosAssinados(): void
+    {
+        $this->segredo('segredo-de-teste-da-folha');
+        $escritorio = $this->escritorio('Escritório da folha facial');
+        $maria = $this->pessoaComOutubro($escritorio);
+        foreach ([['entrada', '08:00:00', true], ['saida', '17:00:00', false]] as [$tipo, $hora, $conferida]) {
+            $this->em()->persist((new RegistroPonto())->setUser($maria)->setTenant($escritorio)->setTipo($tipo)
+                ->setDataHora(new \DateTime('2026-10-07 ' . $hora))->setFacialConferida($conferida));
+        }
+        $this->em()->flush();
+
+        $conteudo = $this->emitir()->executar($escritorio, $maria, 2026, 10, $maria);
+
+        self::assertSame('Não (Saída)', $conteudo->linhas[6]->facial, 'o dia 7 de outubro');
+        self::assertSame('', $conteudo->linhas[4]->facial, 'o dia 5, sem facial');
+        $dados = json_decode((string) $this->folhasNoBanco($escritorio, $maria)[0]['dados_assinados'], true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($dados);
+        $dias = array_column($dados['resumo']['dias'], null, 'data');
+        self::assertSame('Não (Saída)', $dias['2026-10-07']['facial']);
+        self::assertArrayNotHasKey('facial', $dias['2026-10-05']);
     }
 
     #[TestDox('Decisão 2: duas emissões do mesmo mês dão dois códigos, duas linhas e dois eventos (nada é reaproveitado)')]

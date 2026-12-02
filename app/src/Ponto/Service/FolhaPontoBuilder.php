@@ -18,6 +18,11 @@ use App\Ponto\Repository\RegistroPontoRepository;
 
 class FolhaPontoBuilder
 {
+    /** O "Reconhecimento facial" do dia (M19.1): alguma batida escolhida sem a facial com o evento gravado. */
+    public const FACIAL_NAO = 'nao';
+    /** Alguma batida escolhida com o rosto conferido e nenhuma sem a facial com o evento. */
+    public const FACIAL_SIM = 'sim';
+
     public function __construct(
         private readonly CalculadoraJornada $calculadora,
         private readonly RegistroPontoRepository $registroPontoRepository,
@@ -40,7 +45,7 @@ class FolhaPontoBuilder
      *                                            no banco). Admissão e data de cadastro não entram nessa conta.
      * @param ?\DateTimeImmutable $hoje         O dia de hoje da folha (dia futuro e hoje sem saída). Omitido, o de
      *                                            agora; o banco passa o dia de referência dos lotes (E17).
-     * @return array<int, array{diaMes: string, diaSemana: string, entrada: string, repouso: string, retorno: string, saida: string, fimSemana: bool, minutosTrabalhadosDia: int|null, saldoDia: int|null, saldoAcumulado: int|null, saldoAcumuladoAteOntem: int|null, justificadoDia: bool, justificativa: JustificativaPonto|null, homeOffice: bool, semInternet: bool, antesDoPrimeiroRegistro: bool, registroIncompleto: bool, aConferir: list<string>, batidasDesconsideradas: list<array{id: ?int, alvo: ?string, cabeca: ?int, tipo: ?string, hora: string}>}>
+     * @return array<int, array{diaMes: string, diaSemana: string, entrada: string, repouso: string, retorno: string, saida: string, fimSemana: bool, minutosTrabalhadosDia: int|null, saldoDia: int|null, saldoAcumulado: int|null, saldoAcumuladoAteOntem: int|null, justificadoDia: bool, justificativa: JustificativaPonto|null, homeOffice: bool, semInternet: bool, facial: ?string, facialPorBatida: array<string, bool>, antesDoPrimeiroRegistro: bool, registroIncompleto: bool, aConferir: list<string>, batidasDesconsideradas: list<array{id: ?int, alvo: ?string, cabeca: ?int, tipo: ?string, hora: string}>}>
      */
     public function buildRows(
         \DateTimeImmutable $inicioMes,
@@ -128,6 +133,7 @@ class FolhaPontoBuilder
                 'justificadoDia' => false,
                 'justificativa'  => $justificativasDoMes[$chaveDia] ?? null,
                 ...$this->marcasDoDia($escolha->escolhidas()),   // homeOffice e semInternet
+                ...self::facialDoDia($escolha),                  // facial e facialPorBatida (M19.1)
             ];
 
             $jornadaDoDia = $historico?->vigenteEm($dia);
@@ -291,6 +297,33 @@ class FolhaPontoBuilder
             'homeOffice'  => $this->diaTeveHomeOffice($batidasDoDia),
             'semInternet' => $this->diaTeveBatidaSemInternet($batidasDoDia),
         ];
+    }
+
+    /**
+     * A coluna "Reconhecimento facial" do dia (M19.1, spec facial-sem-fornecedor-m19-1), tirada das batidas escolhidas,
+     * como os selos: `facial` é {@see self::FACIAL_NAO} se alguma tem `false` (sem a facial, com o evento "Facial não
+     * conferida"), {@see self::FACIAL_SIM} se alguma tem `true` e nenhuma `false`, e null sem batida com facial.
+     * `facialPorBatida` é o detalhe por tipo, na ordem Entrada, Repouso, Retorno e Saída, só das batidas com facial
+     * (a dica da tela e o "Não (Saída)" do PDF e do XLSX).
+     *
+     * @return array{facial: ?string, facialPorBatida: array<string, bool>}
+     */
+    private static function facialDoDia(BatidasEscolhidas $escolha): array
+    {
+        $porBatida = [];
+        foreach (RegistroPonto::TIPOS_VALIDOS as $tipo) {
+            $conferida = $escolha->doTipo($tipo)?->getFacialConferida();
+            if ($conferida !== null) {
+                $porBatida[$tipo] = $conferida;
+            }
+        }
+        $facial = match (true) {
+            in_array(false, $porBatida, true) => self::FACIAL_NAO,
+            $porBatida !== []                 => self::FACIAL_SIM,
+            default                           => null,
+        };
+
+        return ['facial' => $facial, 'facialPorBatida' => $porBatida];
     }
 
     /**

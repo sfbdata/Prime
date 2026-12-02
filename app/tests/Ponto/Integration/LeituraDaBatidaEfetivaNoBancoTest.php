@@ -82,12 +82,12 @@ final class LeituraDaBatidaEfetivaNoBancoTest extends KernelTestCase
         self::assertNull($entrada->ajuste());
     }
 
-    #[TestDox('Alteração: a batida vem com a hora nova e o ajuste da cabeça, e a original fica gravada no banco')]
+    #[TestDox('Alteração: a batida vem com a hora nova e o ajuste da cabeça (com o facial da original), e a original fica gravada no banco')]
     public function testAlteracaoMudaAHoraEGuardaAOriginal(): void
     {
         $entrada = $this->batida($this->a, $this->pessoa, 'entrada', '2026-10-21 08:00:00');
         $saida = (new RegistroPonto())->setTenant($this->a)->setUser($this->pessoa)->setTipo('saida')
-            ->setDataHora(new \DateTime('2026-10-21 17:05:00'))->setHomeOffice(true)->setObservacao('Saí pelo celular.');
+            ->setDataHora(new \DateTime('2026-10-21 17:05:00'))->setHomeOffice(true)->setObservacao('Saí pelo celular.')->setFacialConferida(false);
         $this->em->persist($saida);
         $this->em->flush();
 
@@ -105,6 +105,8 @@ final class LeituraDaBatidaEfetivaNoBancoTest extends KernelTestCase
             [$ajustada->ajuste()->tipo, $ajustada->ajuste()->autorNome, $ajustada->ajuste()->em->format('Y-m-d H:i:s'), $ajustada->ajuste()->justificativaId],
         );
         self::assertSame([true, 'Saí pelo celular.', false, false], [$ajustada->isHomeOffice(), $ajustada->getObservacao(), $ajustada->feitaPeloColaborador(), $ajustada->isEnviadaSemInternet()]);
+        self::assertFalse($ajustada->getFacialConferida(), 'M19.1: a ajustada leva o reconhecimento facial da original');
+        self::assertNull($entrada->getFacialConferida(), 'a batida sem facial continua nula');
         self::assertSame('2026-10-21 17:05:00', $this->horaGravada($saida), 'a batida original continua gravada como foi batida');
     }
 

@@ -24,6 +24,10 @@ use App\Ponto\Entity\JustificativaPonto;
  * mostra "Registro incompleto": o motor marca também o dia com as quatro batidas e um par invertido, que aqui mostra
  * "Horário fora de sequência: revisar" e conta só como "a revisar" (desenho L616, L618 e L626).
  *
+ * O reconhecimento facial do dia (M19.1) é a última coluna: "Sim", "Não (Entrada, Saída)" com as batidas sem a facial,
+ * ou vazio sem batida com facial ({@see self::textoDoFacial()}, o mesmo texto do XLSX), com a legenda do vazio abaixo
+ * da tabela ({@see self::LEGENDA_DO_FACIAL}).
+ *
  * O feriado é o de TODO dia de feriado do mês (desenho L612, L622 e L678), que quem monta a folha passa em
  * `$feriadosDoMes`: o motor só marca o feriado no dia que ele apura (com jornada, não futuro, depois do início da
  * contagem). As horas continuam as do motor.
@@ -34,6 +38,17 @@ final class LinhasDaFolhaImpressa
     public const INCOMPLETO = 'Registro incompleto';
     public const SEPARADOR = ' · ';
     public const FERIADO_SEM_BATIDA = 'FERIADO';
+    /** O título da coluna do reconhecimento facial e a legenda do vazio (M19.1), no PDF e no XLSX. */
+    public const TITULO_DO_FACIAL = 'Reconhecimento facial';
+    public const LEGENDA_DO_FACIAL = 'Reconhecimento facial vazio: sem reconhecimento facial.';
+    public const FACIAL_SIM = 'Sim';
+    public const FACIAL_NAO = 'Não';
+    /**
+     * As iniciais das batidas sem a facial, no PDF, quando os nomes inteiros não cabem na coluna ("Não (E, S)"; o
+     * Repouso é o "I" do início do intervalo, porque o "R" é do Retorno), e a legenda delas, abaixo da tabela do PDF.
+     */
+    public const INICIAIS_DAS_BATIDAS = ['entrada' => 'E', 'repouso' => 'I', 'retorno' => 'R', 'saida' => 'S'];
+    public const LEGENDA_DAS_INICIAIS = 'Iniciais das batidas: E = Entrada, I = Repouso (início do intervalo), R = Retorno, S = Saída.';
 
     private const BATIDAS = ['entrada', 'repouso', 'retorno', 'saida'];
     /** Os rótulos das batidas do desenho (`TIPOS`, L400), na ordem em que os ajustes aparecem na observação. */
@@ -87,7 +102,55 @@ final class LinhasDaFolhaImpressa
             $feriado,
             array_map(static fn (JustificativaPonto $justificativa): string => (string) $justificativa->getStatus(), $justificativasDoDia),
             implode(self::SEPARADOR, $ajustes),
+            self::textoDoFacial($linha),
         );
+    }
+
+    /**
+     * O reconhecimento facial do dia no PDF e no XLSX (M19.1): "Sim"; "Não (<Batidas>)" com as batidas sem a facial, na
+     * ordem Entrada, Repouso, Retorno e Saída ("Não (Saída)", "Não (Entrada, Saída)"); vazio sem batida com facial. Lê
+     * `facial` e `facialPorBatida` da linha do {@see FolhaPontoBuilder}; a linha sem elas (de antes da coluna) fica vazia.
+     *
+     * @param array<string, mixed> $linha
+     */
+    public static function textoDoFacial(array $linha): string
+    {
+        $facial = $linha['facial'] ?? null;
+        if ($facial === FolhaPontoBuilder::FACIAL_SIM) {
+            return self::FACIAL_SIM;
+        }
+        if ($facial !== FolhaPontoBuilder::FACIAL_NAO) {
+            return '';
+        }
+        $porBatida = is_array($linha['facialPorBatida'] ?? null) ? $linha['facialPorBatida'] : [];
+        $semFacial = [];
+        foreach (self::NOMES_DAS_BATIDAS as $campo => $nome) {
+            if (($porBatida[$campo] ?? null) === false) {
+                $semFacial[] = $nome;
+            }
+        }
+
+        return $semFacial === [] ? self::FACIAL_NAO : self::FACIAL_NAO . ' (' . implode(', ', $semFacial) . ')';
+    }
+
+    /**
+     * O texto do facial com as iniciais das batidas no lugar dos nomes ("Não (Entrada, Saída)" vira "Não (E, S)"), para
+     * a coluna do PDF quando os nomes inteiros não cabem. "Sim", "Não" e o vazio voltam iguais. Os dados assinados
+     * guardam sempre o texto inteiro ({@see LinhaDaFolhaImpressa::paraAImpressao()}).
+     */
+    public static function facialComIniciais(string $texto): string
+    {
+        $prefixo = self::FACIAL_NAO . ' (';
+        if (!str_starts_with($texto, $prefixo) || !str_ends_with($texto, ')')) {
+            return $texto;
+        }
+        $porNome = [];
+        foreach (self::NOMES_DAS_BATIDAS as $campo => $nome) {
+            $porNome[$nome] = self::INICIAIS_DAS_BATIDAS[$campo];
+        }
+        $nomes = explode(', ', substr($texto, strlen($prefixo), -1));
+
+        return $prefixo . implode(', ', array_map(static fn (string $nome): string => $porNome[$nome] ?? $nome, $nomes)) . ')';
     }
 
     /**

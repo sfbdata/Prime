@@ -17,6 +17,7 @@ use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Entity\RegistroPonto;
+use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\ComparacaoFacial;
@@ -281,19 +282,73 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
     public function testRegistrarFacialDaBatida(): void
     {
         $this->cadastro->registrarTentativa(false);
-        $batida = (new RegistroPonto())->setUser($this->pessoa)->setTenant($this->escritorio);
-        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 900);
         $caso = $this->registrarDaBatida();
 
-        $caso->executar(FacialDaBatida::nenhuma(), $batida);
+        $caso->executar(FacialDaBatida::nenhuma(), $this->batidaGravada(FacialDaBatida::nenhuma(), $caso));
         self::assertSame([1, 1], [$this->cadastro->getTentativas(), $this->cadastro->getFalhasSeguidas()]);
 
-        $caso->executar(FacialDaBatida::conferida(), $batida);
+        $caso->executar(FacialDaBatida::conferida(), $this->batidaGravada(FacialDaBatida::conferida(), $caso));
         self::assertSame([2, 0], [$this->cadastro->getTentativas(), $this->cadastro->getFalhasSeguidas()]);
         self::assertSame([], $this->eventosDaTrilha, 'o acerto não grava evento à parte: a batida já diz "facial"');
 
-        $caso->executar(FacialDaBatida::semFacial('sem_camera'), $batida);
+        $caso->executar(FacialDaBatida::semFacial('sem_camera'), $this->batidaGravada(FacialDaBatida::semFacial('sem_camera'), $caso));
         self::assertSame([['facial_nao_conferida', ['colaborador_id' => 70, 'colaborador' => 'Ana', 'registro_id' => 900, 'motivo' => 'sem_camera']]], array_map(static fn (array $e): array => [$e['acao'], $e['detalhe']], $this->eventosDaTrilha));
+    }
+
+    #[TestDox('Antes do INSERT, a coluna facial_conferida: true no rosto conferido, false só com o evento que vai ser gravado, nula no resto')]
+    public function testMarcarAColunaDaBatida(): void
+    {
+        $caso = $this->registrarDaBatida();
+        self::assertTrue($this->batidaMarcada(FacialDaBatida::conferida(), $caso)->getFacialConferida());
+        self::assertFalse($this->batidaMarcada(FacialDaBatida::semFacial('sem_camera'), $caso)->getFacialConferida());
+        self::assertFalse($this->batidaMarcada(FacialDaBatida::semFacial('indisponivel'), $caso)->getFacialConferida());
+        self::assertNull($this->batidaMarcada(FacialDaBatida::nenhuma(), $caso)->getFacialConferida(), 'a batida de sempre e a 1ª depois do cadastro');
+
+        // O evento não se aplica (sem cadastro, ou a facial desligada no Master): a coluna fica nula, nunca false sem evento.
+        $semCadastro = $this->registrarDaBatida(semCadastro: true);
+        $batida = $this->batidaMarcada(FacialDaBatida::semFacial('sem_camera'), $semCadastro);
+        self::assertNull($batida->getFacialConferida());
+        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 901);
+        $semCadastro->executar(FacialDaBatida::semFacial('sem_camera'), $batida);
+        self::assertNull($this->batidaMarcada(FacialDaBatida::semFacial('recusa'), $this->registrarDaBatida(global: false))->getFacialConferida());
+        self::assertSame([], $this->eventosDaTrilha, 'coluna nula, nenhum evento');
+
+        // "Registrar sem facial" sem as 3 falhas seguidas: recusa antes do INSERT, e a coluna não muda.
+        $batida = (new RegistroPonto())->setUser($this->pessoa)->setTenant($this->escritorio);
+        try {
+            $caso->marcar(FacialDaBatida::semFacial('falhas'), $batida);
+            self::fail('sem as falhas seguidas, a batida não grava');
+        } catch (CadastroFacialRecusadoException $recusa) {
+            self::assertSame(CadastroFacialRecusadoException::SEM_FALHAS, $recusa->motivo);
+        }
+        self::assertNull($batida->getFacialConferida());
+    }
+
+    #[TestDox('A coluna só se marca antes do INSERT: na batida gravada, o setter recusa (o banco só aceita INSERT)')]
+    public function testColunaNaoMudaNaBatidaGravada(): void
+    {
+        $batida = (new RegistroPonto())->setUser($this->pessoa)->setTenant($this->escritorio);
+        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 902);
+
+        $this->expectException(\LogicException::class);
+        $batida->setFacialConferida(true);
+    }
+
+    private function batidaMarcada(FacialDaBatida $facial, RegistrarFacialDaBatidaUseCase $caso): RegistroPonto
+    {
+        $batida = (new RegistroPonto())->setUser($this->pessoa)->setTenant($this->escritorio);
+        $caso->marcar($facial, $batida);
+
+        return $batida;
+    }
+
+    /** A batida como a transação a deixa: marcada antes do INSERT e com o id depois dele. */
+    private function batidaGravada(FacialDaBatida $facial, RegistrarFacialDaBatidaUseCase $caso): RegistroPonto
+    {
+        $batida = $this->batidaMarcada($facial, $caso);
+        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 900);
+
+        return $batida;
     }
 
     /** @return array{id: string, lado: string} */
@@ -332,12 +387,12 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
         return new FacialDaBatidaNoPedido($this->conferencia($motor, $cadastro, $semCadastro, $global), new ConferirRegistroSemFacialUseCase($acesso, $cadastros), $acesso, $cadastros, $configuracoes, $motor, $cofre, new CadastroFacialRecemFeito($this->relogio));
     }
 
-    private function registrarDaBatida(): RegistrarFacialDaBatidaUseCase
+    private function registrarDaBatida(bool $semCadastro = false, bool $global = true): RegistrarFacialDaBatidaUseCase
     {
         $trilha = $this->trilhaDeTeste();
-        $cadastros = $this->cadastros(null, false);
+        $cadastros = $this->cadastros(null, $semCadastro);
 
-        return new RegistrarFacialDaBatidaUseCase($cadastros, new RegistrarFacialNaoConferidaUseCase($this->acesso(), $cadastros, $trilha), $trilha);
+        return new RegistrarFacialDaBatidaUseCase($cadastros, new RegistrarFacialNaoConferidaUseCase($this->acesso($global), $cadastros, $trilha), $trilha);
     }
 
     private function cadastros(?CadastroFacialDoPonto $cadastro, bool $semCadastro): CadastroFacialDoPontoRepository

@@ -144,6 +144,21 @@ final class ColetorDoPontoTest extends KernelTestCase
         self::assertStringNotContainsString('DADOS-ASSINADOS', $tudo);
     }
 
+    #[TestDox('M19.1: cada batida leva o reconhecimento facial (true, false ou null), como o home office e o trabalho externo')]
+    public function testReconhecimentoFacialDaBatida(): void
+    {
+        $this->bater($this->t1, $this->c, '2026-10-06 09:00', 'OBS-COM-FACIAL', 10, '-22.9000000')->setFacialConferida(true);
+        $this->bater($this->t1, $this->c, '2026-10-07 09:00', 'OBS-SEM-FACIAL', 11, '-22.9000000')->setFacialConferida(false);
+        $this->em()->flush();
+
+        $porObservacao = array_column(self::json($this->backupDe($this->c, $this->t1), 'dados/ponto.json')['batidas'], null, 'observacao');
+
+        self::assertTrue($porObservacao['OBS-COM-FACIAL']['facial_conferida']);
+        self::assertFalse($porObservacao['OBS-SEM-FACIAL']['facial_conferida']);
+        self::assertArrayHasKey('facial_conferida', $porObservacao['OBS-BATIDA-DO-C']);
+        self::assertNull($porObservacao['OBS-BATIDA-DO-C']['facial_conferida'], 'a batida sem facial (e as de antes da coluna) vai com null');
+    }
+
     #[TestDox('Sem o módulo ponto não leva nada')]
     public function testSemModulo(): void
     {

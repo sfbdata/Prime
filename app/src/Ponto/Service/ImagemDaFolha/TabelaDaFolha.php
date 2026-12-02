@@ -8,8 +8,8 @@ use App\Ponto\DTO\LinhaDaFolhaImpressa;
 use App\Ponto\Service\LinhasDaFolhaImpressa;
 
 /**
- * A tabela do mês na folha em PDF (desenho 16 L667 a L686): colunas de [34, 76, 66, 66, 66, 66, 72, 62, 66, 316] a partir
- * de y = 308, cabeçalho de 36 com "Horários Registrados" sobre as quatro batidas, uma linha de 19,6 por dia com listra
+ * A tabela do mês na folha em PDF (desenho 16 L667 a L686): colunas de [30, 60, 54, 54, 54, 54, 72, 48, 58, 316, 90] a
+ * partir de y = 308, cabeçalho de 36 com "Horários Registrados" sobre as quatro batidas, uma linha de 19,6 por dia com listra
  * nas pares e os fios verticais de cima a baixo.
  *
  * O texto de cada célula já vem pronto em {@see LinhaDaFolhaImpressa}: a batida que falta e as horas do dia futuro vêm
@@ -17,11 +17,28 @@ use App\Ponto\Service\LinhasDaFolhaImpressa;
  * fora de sequência em `#a3232b` (batidas e observação), registro incompleto em `#7a5200` na observação, saldo negativo
  * em `#a3232b` e "FERIADO" em vermelho negrito no feriado sem batida. A observação que não cabe na coluna encolhe e,
  * se preciso, corta primeiro os ajustes (decisão 27; {@see self::observacaoQueCabe()}).
+ *
+ * M19.1: a última coluna é o "Reconhecimento facial" do dia ("Sim", "Não (Saída)" ou vazio), com 90. A observação fica
+ * com os 316 do desenho (a decisão 27 continua valendo); os 90 saíram da folga das colunas estreitas, na mesma ordem: o
+ * dia (34 para 30), a semana (76 para 60), cada batida (66 para 54), as extras (62 para 48) e o saldo (66 para 58). Os
+ * títulos e os valores de cada uma ainda cabem em 11 e 10,5 (o maior, "Saldo do", tem 51). O texto do facial encolhe
+ * de 11 até 8; se os nomes inteiros não cabem nem em 8 ("Não (Entrada, Saída)"), saem as iniciais ("Não (E, S)",
+ * "Não (E, I, R, S)"), que cabem sempre. As duas linhas do título saem no mesmo tamanho, o que faz caber a maior. A
+ * legenda do vazio e a das iniciais ficam logo abaixo da tabela, à direita, sem mudar o lugar dos quadros.
  */
 final class TabelaDaFolha
 {
     public const TOPO = 308;
-    private const COLUNAS = [34, 76, 66, 66, 66, 66, 72, 62, 66, 316];
+    private const COLUNAS = [30, 60, 54, 54, 54, 54, 72, 48, 58, 316, 90];
+    /** A coluna do reconhecimento facial (M19.1), a última. */
+    private const COLUNA_DO_FACIAL = 10;
+    /** A legenda do vazio do facial: 8, a linha de base a 9 do fim da tabela (os quadros ficam no mesmo lugar). */
+    private const TAMANHO_DA_LEGENDA = 8;
+    private const LEGENDA_ABAIXO = 9;
+    public const LEGENDA_DO_FACIAL = LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL . ' ' . LinhasDaFolhaImpressa::LEGENDA_DAS_INICIAIS;
+    /** O texto do facial começa em 11 e encolhe até 8; abaixo disso, saem as iniciais das batidas. */
+    private const FACIAL_MAIOR = 11;
+    private const FACIAL_MENOR = 8;
     private const ALTURA_DO_CABECALHO = 36;
     private const ALTURA_DA_LINHA = 19.6;
     private const VERMELHO = '#a3232b';
@@ -63,6 +80,7 @@ final class TabelaDaFolha
         foreach ($this->xs as $x) {
             $this->pagina->fio($x - .3, self::TOPO + self::ALTURA_DO_CABECALHO, .6, $y - self::TOPO - self::ALTURA_DO_CABECALHO);
         }
+        $this->legendaDoFacial($y);
 
         return $y;
     }
@@ -85,6 +103,29 @@ final class TabelaDaFolha
             $this->pagina->texto($titulo, 'normal', 10, $this->centro($j + 2), $y + 31, PaginaDaFolha::AZUL_ESCURO, true);
         }
         $this->pagina->texto('Justificativa / Observações', 'negrito', self::TAMANHO_DO_TITULO, $this->xs[9] + 6, $y + 22, PaginaDaFolha::AZUL_ESCURO);
+        [$cima, $baixo] = explode(' ', LinhasDaFolhaImpressa::TITULO_DO_FACIAL, 2);
+        $maximo = self::COLUNAS[self::COLUNA_DO_FACIAL] - 4;
+        $tamanho = min(array_map(fn (string $titulo): float => $this->pagina->tamanhoQueCabe($titulo, 'negrito', self::TAMANHO_DO_TITULO, 8, $maximo), [$cima, $baixo]));
+        foreach ([[$cima, $y + 15], [$baixo, $y + 28]] as [$titulo, $base]) {
+            $this->pagina->linhaQueCabe($titulo, 'negrito', $tamanho, $tamanho, $this->centro(self::COLUNA_DO_FACIAL), $base, $maximo, PaginaDaFolha::AZUL_ESCURO, true);
+        }
+    }
+
+    /** A legenda do vazio e a das iniciais ({@see self::LEGENDA_DO_FACIAL}), alinhada à direita da tabela, logo abaixo dela. */
+    private function legendaDoFacial(float $fimDaTabela): void
+    {
+        $largura = $this->pagina->largura(self::LEGENDA_DO_FACIAL, 'normal', self::TAMANHO_DA_LEGENDA);
+        $this->pagina->texto(self::LEGENDA_DO_FACIAL, 'normal', self::TAMANHO_DA_LEGENDA, ImagemDaFolha::DIREITA - $largura, $fimDaTabela + self::LEGENDA_ABAIXO, self::OBSERVACAO);
+    }
+
+    /** O facial do dia: os nomes inteiros, de 11 até 8; se nem em 8 couberem, as iniciais ({@see LinhasDaFolhaImpressa::facialComIniciais()}). */
+    private function facial(string $texto, float $base): void
+    {
+        $maximo = self::COLUNAS[self::COLUNA_DO_FACIAL] - 8;
+        if ($this->pagina->largura($texto, 'normal', self::FACIAL_MENOR) > $maximo) {
+            $texto = LinhasDaFolhaImpressa::facialComIniciais($texto);
+        }
+        $this->pagina->linhaQueCabe($texto, 'normal', self::FACIAL_MAIOR, self::FACIAL_MENOR, $this->centro(self::COLUNA_DO_FACIAL), $base, $maximo, PaginaDaFolha::TEXTO, true);
     }
 
     private function tituloDaColuna(string $titulo, int $coluna, float $y): void
@@ -105,6 +146,7 @@ final class TabelaDaFolha
         $this->celula($linha->extras, 7, $base);
         $this->celula($linha->saldo, 8, $base, $linha->saldoNegativo ? self::VERMELHO : PaginaDaFolha::TEXTO);
         $this->observacao($linha, $base);
+        $this->facial($linha->facial, $base);
         $this->pagina->fio(ImagemDaFolha::X, $y + self::ALTURA_DA_LINHA, ImagemDaFolha::LARGURA_UTIL, .5);
     }
 

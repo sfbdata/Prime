@@ -105,6 +105,26 @@ final class LinhasDaFolhaImpressaTest extends TestCase
         self::assertSame('', $linha->observacao);
     }
 
+    #[TestDox('M19.1: o reconhecimento facial do dia, por último: "Sim", "Não (Saída)", "Não (Entrada, Saída)" na ordem das batidas, ou vazio')]
+    public function testReconhecimentoFacial(): void
+    {
+        $linha = fn (array $campos): LinhaDaFolhaImpressa => $this->impressao->linha($this->dia('2026-10-05', ['entrada' => '08:00:00', 'saida' => '17:00:00'] + $campos), []);
+
+        self::assertSame('Não (Saída)', $linha(['facial' => 'nao', 'facialPorBatida' => ['entrada' => true, 'saida' => false]])->facial);
+        self::assertSame('Não (Entrada, Saída)', $linha(['facial' => 'nao', 'facialPorBatida' => ['saida' => false, 'entrada' => false]])->facial, 'na ordem Entrada, Repouso, Retorno e Saída');
+        self::assertSame('Sim', $linha(['facial' => 'sim', 'facialPorBatida' => ['entrada' => true]])->facial);
+        self::assertSame('', $linha(['facial' => null, 'facialPorBatida' => []])->facial, 'sem batida com facial');
+        self::assertSame('', $linha([])->facial, 'a linha sem as chaves (de antes da coluna)');
+        self::assertSame('Não (Saída)', LinhasDaFolhaImpressa::textoDoFacial(['facial' => 'nao', 'facialPorBatida' => ['saida' => false]]), 'o mesmo texto do XLSX');
+        self::assertSame('Reconhecimento facial vazio: sem reconhecimento facial.', LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL);
+        self::assertSame('', $linha([])->observacao, 'o facial não entra na observação');
+        self::assertSame('Não (E, I, R, S)', LinhasDaFolhaImpressa::facialComIniciais('Não (Entrada, Repouso, Retorno, Saída)'), 'as iniciais do PDF');
+        self::assertSame('Não (E, S)', LinhasDaFolhaImpressa::facialComIniciais('Não (Entrada, Saída)'));
+        foreach (['Sim', 'Não', ''] as $semNomes) {
+            self::assertSame($semNomes, LinhasDaFolhaImpressa::facialComIniciais($semNomes));
+        }
+    }
+
     #[TestDox('Seção 8 da spec: batida que falta e horas do dia sem conta (dia futuro) saem em célula vazia, sem travessão')]
     public function testCelulasVazias(): void
     {

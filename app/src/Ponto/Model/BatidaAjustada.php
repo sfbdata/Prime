@@ -9,9 +9,9 @@ namespace App\Ponto\Model;
  * `ponto_ajuste`, com o tipo e a data/hora que o último ajuste deu. A raiz é o registro original (alvo 'b{id}') ou a
  * inclusão feita pelo gestor (alvo 'a{id}', sem registro: `getId()` nulo).
  *
- * Da original ficam o home office e o trabalho externo (o lugar do trabalho, E12) e a observação, se quem monta quiser
- * preservá-la; a ajustada nunca é "sem internet" nem "feita pelo colaborador": quem deu a forma atual foi o gestor.
- * A inclusão do gestor não tem original: nem home office nem trabalho externo.
+ * Da original ficam o home office e o trabalho externo (o lugar do trabalho, E12), o reconhecimento facial (M19.1: o
+ * ajuste muda a hora ou o tipo, não quem bateu) e a observação, se quem monta quiser preservá-la; a ajustada nunca é "sem internet" nem "feita pelo colaborador": quem deu a forma atual foi o gestor.
+ * A inclusão do gestor não tem original: nem home office, nem trabalho externo, nem facial.
  */
 final readonly class BatidaAjustada implements MarcacaoDoPonto
 {
@@ -26,6 +26,7 @@ final readonly class BatidaAjustada implements MarcacaoDoPonto
         private bool $homeOffice = false,
         private ?string $observacao = null,
         private bool $trabalhoExterno = false,
+        private ?bool $facialConferida = null,
     ) {
         if (($registroId === null) === ($inclusaoId === null)) {
             throw new \LogicException('A batida ajustada tem uma raiz só: o registro original ou a inclusão.');
@@ -65,6 +66,11 @@ final readonly class BatidaAjustada implements MarcacaoDoPonto
     public function isTrabalhoExterno(): bool
     {
         return $this->trabalhoExterno;
+    }
+
+    public function getFacialConferida(): ?bool
+    {
+        return $this->facialConferida;
     }
 
     public function feitaPeloColaborador(): bool

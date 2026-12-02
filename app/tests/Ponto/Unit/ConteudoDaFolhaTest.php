@@ -86,6 +86,25 @@ final class ConteudoDaFolhaTest extends TestCase
         self::assertSame(['08:00', '12:00', '13:00', '17:00'], $resumo['dias'][0]['batidas']);
     }
 
+    #[TestDox('M19.1: o reconhecimento facial entra nos dados assinados só no dia que o tem ("Não (Saída)"); sem facial, a impressão é a de antes da coluna')]
+    public function testReconhecimentoFacialNosDadosAssinados(): void
+    {
+        // A impressão deste conteúdo calculada com o código de antes da coluna (master de 02/12/2026): as folhas emitidas
+        // e os aceites feitos antes dela continuam conferindo, porque o dia sem facial fica sem a chave.
+        $antesDaColuna = 'f337c96872ce6fd4e7643675682bdeb6b52dcf9b63681300ad5730e0d0ba6af5';
+        self::assertSame($antesDaColuna, $this->conteudo()->impressaoDosRegistros());
+        self::assertSame($antesDaColuna, $this->conteudo(dia: ['facial' => null, 'facialPorBatida' => []])->impressaoDosRegistros(), 'a linha nova do motor sem facial');
+
+        $naoNaSaida = $this->conteudo(dia: ['facial' => 'nao', 'facialPorBatida' => ['entrada' => true, 'saida' => false]]);
+        $sim = $this->conteudo(dia: ['facial' => 'sim', 'facialPorBatida' => ['entrada' => true]]);
+        $dia = $naoNaSaida->resumoDosRegistros()['dias'][0];
+        self::assertSame('Não (Saída)', $dia['facial']);
+        self::assertSame('facial', array_key_last($dia), 'por último');
+        self::assertArrayNotHasKey('facial', $naoNaSaida->resumoDosRegistros()['dias'][1], 'o dia sem facial fica sem a chave');
+        self::assertSame('Sim', $sim->resumoDosRegistros()['dias'][0]['facial']);
+        self::assertCount(3, array_unique([$antesDaColuna, $naoNaSaida->impressaoDosRegistros(), $sim->impressaoDosRegistros()]), 'a impressão muda com o facial');
+    }
+
     #[TestDox('Cabeçalho: os dados da folha exportada, os intervalos mínimos e CPF e CTPS mascarados (decisão 8)')]
     public function testCabecalho(): void
     {

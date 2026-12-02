@@ -27,7 +27,8 @@ use App\Ponto\Service\TrilhaDoPonto;
  *   cadastro ou com a recusa, a facial não se aplica a ela e a batida é a de sempre, sem evento.
  * Com a facial desligada (Master ou escritório), nada se aplica: a batida é a de sempre e nada é recusado.
  *
- * Devolve se o evento foi gravado.
+ * Devolve se o evento foi gravado. A regra de "vai gravar?" mora só em {@see vaiGravar()}: a batida a consulta antes
+ * do INSERT para a coluna `facial_conferida` nunca dizer `false` sem o evento.
  */
 final class RegistrarFacialNaoConferidaUseCase
 {
@@ -41,23 +42,48 @@ final class RegistrarFacialNaoConferidaUseCase
     /** @throws CadastroFacialRecusadoException `sem_falhas`: o "Registrar sem facial" sem as falhas seguidas */
     public function executar(User $pessoa, Tenant $escritorio, int $registroId, string $motivo): bool
     {
+        return $this->trilha->emTransacao(function () use ($pessoa, $escritorio, $registroId, $motivo): bool {
+            if (!$this->vaiGravar($pessoa, $escritorio, $motivo)) {
+                return false;
+            }
+            $this->gravar($pessoa, $escritorio, $registroId, $motivo);
+
+            return true;
+        });
+    }
+
+    /**
+     * A regra ÚNICA de "o evento vai ser gravado?", a mesma de {@see executar()}: a facial vale para a pessoa e o
+     * cadastro (travado até o fim da transação de quem chama) aplica o motivo. A batida a usa ANTES do INSERT para gravar
+     * `facial_conferida = false` só quando o evento vai junto ({@see RegistrarFacialDaBatidaUseCase::marcar()}).
+     * Precisa de uma transação aberta: a trava do cadastro vale até o COMMIT dela.
+     *
+     * @throws CadastroFacialRecusadoException `sem_falhas`: o "Registrar sem facial" sem as falhas seguidas
+     */
+    public function vaiGravar(User $pessoa, Tenant $escritorio, string $motivo): bool
+    {
         if (!$this->acesso->vale($pessoa, $escritorio)) {
             return false;
         }
 
-        return $this->trilha->emTransacao(function () use ($pessoa, $escritorio, $registroId, $motivo): bool {
-            $cadastro = $this->cadastros->daPessoaTravado($escritorio, $pessoa);
-            if (!$this->aplica($cadastro, $motivo)) {
-                return false;
-            }
-            $this->trilha->registrar($escritorio, $pessoa, AcaoDaTrilhaDoPonto::FacialNaoConferida->value, DetalheDaTrilhaDoPonto::doCadastroFacial($pessoa) + ['registro_id' => $registroId, 'motivo' => $motivo]);
-            if ($motivo === FacialDaBatida::MOTIVO_FALHAS && $cadastro !== null) {
-                $cadastro->zerarFalhasSeguidas();
-                $this->cadastros->salvar($cadastro, flush: true);
-            }
+        return $this->aplica($this->cadastros->daPessoaTravado($escritorio, $pessoa), $motivo);
+    }
 
-            return true;
-        });
+    /**
+     * Grava o evento já decidido por {@see vaiGravar()} na MESMA transação (o cadastro segue travado): o nome, o
+     * `registro_id` e o motivo; no `falhas`, zera as falhas seguidas.
+     */
+    public function gravar(User $pessoa, Tenant $escritorio, int $registroId, string $motivo): void
+    {
+        $this->trilha->registrar($escritorio, $pessoa, AcaoDaTrilhaDoPonto::FacialNaoConferida->value, DetalheDaTrilhaDoPonto::doCadastroFacial($pessoa) + ['registro_id' => $registroId, 'motivo' => $motivo]);
+        if ($motivo !== FacialDaBatida::MOTIVO_FALHAS) {
+            return;
+        }
+        $cadastro = $this->cadastros->daPessoaTravado($escritorio, $pessoa);
+        if ($cadastro !== null) {
+            $cadastro->zerarFalhasSeguidas();
+            $this->cadastros->salvar($cadastro, flush: true);
+        }
     }
 
     /** @throws CadastroFacialRecusadoException */

@@ -59,7 +59,8 @@
    trocaria o `false` explícito da /ponto pelo padrão. #}
 {% set carregarCssDaFolha = carregarCssDaFolha is defined ? carregarCssDaFolha : true %}
 {% set campoCompetenciaId = competenciaFieldId|default('competencia') %}
-{% set totalDeColunas = 6 + (mostrarBancoHoras ? 3 : 0) + (mostrarJustificativas ? 1 : 0) %}
+{# M19.1: a 7ª fixa é o "Reconhecimento facial", sempre a última da linha. #}
+{% set totalDeColunas = 7 + (mostrarBancoHoras ? 3 : 0) + (mostrarJustificativas ? 1 : 0) %}
 {% set rotulosBatida = {entrada: 'ponto_folha.coluna.entrada'|trans, repouso: 'ponto_folha.coluna.repouso'|trans, retorno: 'ponto_folha.coluna.retorno'|trans, saida: 'ponto_folha.coluna.saida'|trans} %}
 {% set nomesDaSemana = {1: 'ponto_folha.semana.segunda'|trans, 2: 'ponto_folha.semana.terca'|trans, 3: 'ponto_folha.semana.quarta'|trans, 4: 'ponto_folha.semana.quinta'|trans, 5: 'ponto_folha.semana.sexta'|trans, 6: 'ponto_folha.semana.sabado'|trans, 7: 'ponto_folha.semana.domingo'|trans} %}
 {# Motivos de um dia ambíguo (`BatidasEscolhidas::MARCA_*`). A marca não muda número: avisa que há
@@ -143,6 +144,7 @@
                     {% if mostrarJustificativas %}
                         <th>{{ 'ponto_folha.coluna.justificativa'|trans }}</th>
                     {% endif %}
+                    <th>{{ 'ponto_folha.coluna.facial'|trans }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -292,6 +294,17 @@
                                 emAnalise: esquecimentosEmAnalise[linha.chaveDia] is defined
                             }, with_context = false) }}
                         {% endif %}
+
+                        {# M19.1: o reconhecimento facial do dia, decidido no FolhaPontoBuilder (`facial` e `facialPorBatida`);
+                           a dica traz o detalhe por batida ("Entrada: Sim · Saída: Não"). Vazio: sem reconhecimento facial. #}
+                        {% set facialDoDia = linha.facial|default(null) %}
+                        {% set dicaDoFacial = [] %}
+                        {% for tipoFacial, conferida in linha.facialPorBatida|default({}) %}
+                            {% set dicaDoFacial = dicaDoFacial|merge([(rotulosBatida[tipoFacial] ?? tipoFacial) ~ ': ' ~ (conferida ? 'ponto_folha.facial.sim'|trans : 'ponto_folha.facial.nao'|trans)]) %}
+                        {% endfor %}
+                        <td{% if facialDoDia is null %} class="pe-vazia"{% endif %} data-r="{{ 'ponto_folha.coluna.facial'|trans }}" data-facial="{{ facialDoDia }}"{% if dicaDoFacial is not empty %} title="{{ dicaDoFacial|join(' · ') }}"{% endif %}>
+                            {%- if facialDoDia == 'sim' %}{{ 'ponto_folha.facial.sim'|trans }}{% elseif facialDoDia == 'nao' %}{{ 'ponto_folha.facial.nao'|trans }}{% endif -%}
+                        </td>
                     </tr>
                 {% else %}
                     <tr>
@@ -301,6 +314,7 @@
             </tbody>
         </table>
     </div>
+    <p class="small text-muted px-3 pt-2 mb-0" data-legenda-facial>{{ 'ponto_folha.legenda_facial'|trans }}</p>
 
     {# Bloco de totais do rodapé (spec §7; P32, fica): sem ele o colaborador vê o saldo do mês na última célula
        da coluna "Saldo mês", a linha de horas pagas logo abaixo, e nenhuma soma; teria de

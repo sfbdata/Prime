@@ -242,6 +242,24 @@ final class CapturaFacialUseCasesTest extends TestCase
         self::assertCount(4, $this->eventosDaTrilha);
     }
 
+    #[TestDox('"Vai gravar o evento?" (a coluna facial_conferida antes do INSERT): a mesma regra do executar, sem gravar nada')]
+    public function testVaiGravarSegueARegraDoEvento(): void
+    {
+        $caso = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $this->cadastros, $this->trilhaDeTeste());
+        self::assertTrue($caso->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_SEM_CAMERA));
+        self::assertTrue($caso->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_INDISPONIVEL));
+        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_FALHAS));
+
+        $recusado = CadastroFacialDoPonto::recusado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+        $repositorio = $this->createStub(CadastroFacialDoPontoRepository::class);
+        $repositorio->method('daPessoaTravado')->willReturnOnConsecutiveCalls(null, $recusado);
+        $semAutorizacao = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $repositorio, $this->trilhaDeTeste());
+        self::assertFalse($semAutorizacao->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_SEM_CAMERA), 'sem cadastro');
+        self::assertFalse($semAutorizacao->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_RECUSA), 'recusou a facial');
+        self::assertFalse((new RegistrarFacialNaoConferidaUseCase($this->acesso(global: false), $this->cadastros, $this->trilhaDeTeste()))->vaiGravar($this->pessoa, $this->escritorio, FacialDaBatida::MOTIVO_SEM_CAMERA), 'facial desligada');
+        self::assertSame([], $this->eventosDaTrilha, 'decidir não grava');
+    }
+
     #[TestDox('Registrar sem facial sem cadastro ou recusado: recusa; com a facial desligada ou sem o módulo, a batida é a de sempre e nada grava')]
     public function testRegistrarSemFacialRecusas(): void
     {

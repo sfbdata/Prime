@@ -21,11 +21,17 @@ ponto_folha:
         saldo_mes: Saldo mês
         saldo_mes_dica: 'Saldo acumulado no mês, dia a dia'
         justificativa: Justificativa
+        facial: Reconhecimento facial
     feriado: Feriado
     home_office: Home Office
     home_office_dica: Batida em home office
     sem_internet: Sem internet
     sem_internet_dica: 'Batida enviada sem internet: vale a hora do aparelho.'
+    # M19.1: a coluna "Reconhecimento facial" da folha (valor do dia, dica por batida e legenda do vazio)
+    facial:
+        sim: 'Sim'
+        nao: 'Não'
+    legenda_facial: 'Reconhecimento facial vazio: sem reconhecimento facial.'
     fora_da_conta: 'Fora da conta:'
     ajustar_batida: Ajustar batida
     desconsideradas: 'Desconsideradas:'

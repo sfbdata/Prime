@@ -20,11 +20,17 @@ ponto_folha:
         saldo_mes: Month balance
         saldo_mes_dica: 'Balance accumulated in the month, day by day'
         justificativa: Justification
+        facial: Facial recognition
     feriado: Holiday
     home_office: Home Office
     home_office_dica: Entry made from home office
     sem_internet: Offline
     sem_internet_dica: 'Entry sent offline: the device time applies.'
+    # M19.1: a coluna "Reconhecimento facial" da folha (valor do dia, dica por batida e legenda do vazio)
+    facial:
+        sim: 'Yes'
+        nao: 'No'
+    legenda_facial: 'Facial recognition empty: no facial recognition.'
     fora_da_conta: 'Not counted:'
     ajustar_batida: Adjust entry
     desconsideradas: 'Disregarded:'
