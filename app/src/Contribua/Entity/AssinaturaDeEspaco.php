@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Contribua\Entity;
 
+use App\Contribua\Enum\FormaDePagamentoDoEspaco;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Gateway\SituacaoNoGateway;
 use App\Contribua\Repository\AssinaturaDeEspacoRepository;
@@ -95,6 +97,14 @@ class AssinaturaDeEspaco implements TenantAware, Auditavel
     #[ORM\Column(type: 'integer', options: ['default' => 1])]
     private int $multiplicador = 1;
 
+    /** Cartão (Checkout do gateway) ou Pix recorrente (spec contribua-pix-automatico-m12-1). As antigas são cartão. */
+    #[ORM\Column(length: 10, enumType: FormaDePagamentoDoEspaco::class, options: ['default' => 'cartao'])]
+    private FormaDePagamentoDoEspaco $formaDePagamento = FormaDePagamentoDoEspaco::Cartao;
+
+    /** Só no Pix: a autorização do débito automático no banco do pagador, como o gateway a informou por último. */
+    #[ORM\Column(length: 12, nullable: true, enumType: AutorizacaoDoPix::class)]
+    private ?AutorizacaoDoPix $autorizacaoPix = null;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: Tenant::class)]
         #[ORM\JoinColumn(nullable: false)]
@@ -112,11 +122,28 @@ class AssinaturaDeEspaco implements TenantAware, Auditavel
         #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
         private ?User $pedidaPor,
         int $multiplicador = 1,
+        FormaDePagamentoDoEspaco $formaDePagamento = FormaDePagamentoDoEspaco::Cartao,
     ) {
         self::exigirMultiplicadorValido($multiplicador);
         self::exigirValorQueCabe($valorCentavos);
         $this->multiplicador = $multiplicador;
+        $this->formaDePagamento = $formaDePagamento;
         $this->criadaEm = new \DateTimeImmutable();
+    }
+
+    public function getFormaDePagamento(): FormaDePagamentoDoEspaco
+    {
+        return $this->formaDePagamento;
+    }
+
+    public function porPix(): bool
+    {
+        return $this->formaDePagamento === FormaDePagamentoDoEspaco::Pix;
+    }
+
+    public function getAutorizacaoPix(): ?AutorizacaoDoPix
+    {
+        return $this->autorizacaoPix;
     }
 
     public function getMultiplicador(): int
@@ -240,6 +267,10 @@ class AssinaturaDeEspaco implements TenantAware, Auditavel
      */
     public function aplicar(SituacaoNoGateway $noGateway): bool
     {
+        // A autorização do Pix é informativa (não muda a situação nem dispara aviso) e acompanha o gateway sempre.
+        if ($this->porPix() && $noGateway->autorizacaoPix !== null) {
+            $this->autorizacaoPix = $noGateway->autorizacaoPix;
+        }
         $anterior = $this->situacao;
         if ($noGateway->situacao === SituacaoDaAssinatura::Aguardando && $anterior !== SituacaoDaAssinatura::Aguardando) {
             return false;

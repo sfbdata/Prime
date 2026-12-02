@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Contribua\Gateway\Asaas;
 
+use App\Contribua\Gateway\AssinaPorPix;
+use App\Contribua\Gateway\AssinaturaPorPix;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\AvisoDoGateway;
 use App\Contribua\Gateway\AvisoNaoAutenticado;
 use App\Contribua\Gateway\EmiteNotaFiscalDaAssinatura;
@@ -11,6 +14,8 @@ use App\Contribua\Gateway\FalhaNoGateway;
 use App\Contribua\Gateway\GatewayDeAssinatura;
 use App\Contribua\Gateway\InicioDoCheckout;
 use App\Contribua\Gateway\PedidoDeCheckout;
+use App\Contribua\Gateway\PixRecorrenteIndisponivel;
+use App\Contribua\Gateway\QrDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Gateway\SituacaoNoGateway;
 use Psr\Clock\ClockInterface;
@@ -31,7 +36,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * As variáveis de ambiente são lidas com `default::`: o build de produção apaga o `.env`, e o gateway sem
  * configuração não pode derrubar o container; ele responde `FalhaNoGateway` ao ser usado.
  */
-final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssinatura
+final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssinatura, AssinaPorPix
 {
     public const CODIGO = 'asaas';
 
@@ -63,6 +68,21 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
     ];
 
     private const EVENTOS_DE_CHECKOUT = ['CHECKOUT_PAID', 'CHECKOUT_CANCELED', 'CHECKOUT_EXPIRED'];
+
+    /** Autorização do Pix Automático: o alvo é `authorization.subscriptionId`. */
+    private const EVENTOS_DE_AUTORIZACAO_PIX = [
+        'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CREATED', 'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_ACTIVATED',
+        'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_CANCELLED', 'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_EXPIRED',
+        'PIX_AUTOMATIC_RECURRING_AUTHORIZATION_REFUSED',
+    ];
+
+    private const AUTORIZACOES_DO_PIX = [
+        'CREATED' => AutorizacaoDoPix::Criada,
+        'ACTIVE' => AutorizacaoDoPix::Ativa,
+        'CANCELLED' => AutorizacaoDoPix::Cancelada,
+        'REFUSED' => AutorizacaoDoPix::Recusada,
+        'EXPIRED' => AutorizacaoDoPix::Expirada,
+    ];
 
     private readonly string $urlDaApi;
 
@@ -139,7 +159,189 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             self::texto($assinatura, 'customer'),
             is_numeric($valor) ? (int) round((float) $valor * 100) : null,
             idDoCheckout: self::texto($assinatura, 'checkoutSession'),
+            autorizacaoPix: ($assinatura['billingType'] ?? null) === 'PIX' ? $this->autorizacaoDoPix($idDaAssinatura) : null,
         );
+    }
+
+    /**
+     * Doc: https://docs.asaas.com/docs/pix-automatico (jornada 4, oferta automática em assinaturas)
+     *
+     * Os campos `pixAutomaticAuthorizationMode` e o endpoint de autorizações vêm da doc; o sandbox dá 403 até o
+     * Pix Automático ser liberado na conta, então nada disto foi provado em chamada real.
+     */
+    public function assinarPorPix(PedidoDeCheckout $pedido): AssinaturaPorPix
+    {
+        $documento = $pedido->pagador->documento;
+        if ($documento === null || $documento === '') {
+            throw new \DomainException('Informe o CPF ou CNPJ do pagador.');
+        }
+        $idDoCliente = $this->clienteDoPagador($pedido, $documento);
+
+        // Repetição do mesmo pedido (timeout depois do POST, clique duplo): reaproveita a assinatura Pix viva com a mesma
+        // referência em vez de criar uma segunda cobrança no Asaas.
+        $existente = $this->assinaturaPixDaReferencia($pedido->referencia);
+        if ($existente !== null) {
+            return $existente;
+        }
+
+        $assinatura = $this->chamar('POST', '/subscriptions', ['json' => $this->corpoDaAssinaturaPix($pedido, $idDoCliente)]);
+        $id = self::texto($assinatura, 'id') ?? throw new FalhaNoGateway('Asaas criou a assinatura Pix sem devolver o id.');
+        $this->desfazerSeNaoForPix($id, self::texto($assinatura, 'billingType'));
+
+        // A assinatura já existe no Asaas: falhar ao ler o QR não pode perder o id dela.
+        return new AssinaturaPorPix($id, self::texto($assinatura, 'customer') ?? $idDoCliente, $this->qrOuNulo($id));
+    }
+
+    /** @return array<string, mixed> */
+    private function corpoDaAssinaturaPix(PedidoDeCheckout $pedido, string $idDoCliente): array
+    {
+        return [
+            'customer' => $idDoCliente,
+            'billingType' => 'PIX',
+            'value' => $pedido->valorCentavos / 100,
+            'cycle' => 'MONTHLY',
+            'nextDueDate' => $this->relogio->now()->setTimezone(new \DateTimeZone(self::FUSO))->format('Y-m-d'),
+            'description' => mb_substr('BlueJus ' . $pedido->planoNome, 0, self::TAMANHO_DO_NOME_DO_ITEM),
+            'externalReference' => $pedido->referencia,
+            'pixAutomaticAuthorizationMode' => 'OPTIONAL',
+        ];
+    }
+
+    /**
+     * Conta sem Pix Automático liberado: o Asaas transforma o Pix em boleto. Desfaz, para nada ficar cobrando; se não
+     * apagar, o id sobe na exceção para quem chamou registrar e o Master cancelar no Asaas.
+     *
+     * @throws PixRecorrenteIndisponivel
+     */
+    private function desfazerSeNaoForPix(string $id, ?string $tipo): void
+    {
+        if ($tipo === 'PIX') {
+            return;
+        }
+        try {
+            $this->chamarOuNulo('DELETE', '/subscriptions/' . rawurlencode($id));
+        } catch (FalhaNoGateway $falha) {
+            throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente') . ', não apagada: ' . $falha->getMessage(), $id);
+        }
+
+        throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente'));
+    }
+
+    /** O QR da assinatura que já existe; sem QR agora (ou o Asaas falhou), a tela pede de novo por `qrDoPix`. */
+    private function qrOuNulo(string $idDaAssinatura): ?QrDoPix
+    {
+        try {
+            return $this->qrDoPix($idDaAssinatura);
+        } catch (FalhaNoGateway) {
+            return null;
+        }
+    }
+
+    public function qrDoPix(string $idDaAssinatura): ?QrDoPix
+    {
+        $resposta = $this->chamarOuNulo('GET', '/subscriptions/' . rawurlencode($idDaAssinatura) . '/payments', ['query' => [
+            'limit' => self::COBRANCAS_POR_PAGINA,
+            'offset' => 0,
+        ]]);
+        if ($resposta === null) {
+            return null;
+        }
+        $abertas = array_values(array_filter(
+            self::lista($resposta),
+            static fn (array $c): bool => ($c['deleted'] ?? false) !== true && \in_array($c['status'] ?? null, ['PENDING', 'OVERDUE'], true) && self::texto($c, 'id') !== null,
+        ));
+        if ($abertas === []) {
+            return null;
+        }
+        usort($abertas, static fn (array $a, array $b): int => [(string) ($a['dueDate'] ?? ''), (string) ($a['dateCreated'] ?? '')]
+            <=> [(string) ($b['dueDate'] ?? ''), (string) ($b['dateCreated'] ?? '')]);
+        $idDaCobranca = (string) self::texto($abertas[0], 'id');
+
+        $qr = $this->chamarOuNulo('GET', '/payments/' . rawurlencode($idDaCobranca) . '/pixQrCode');
+        $copiaECola = $qr === null ? null : self::texto($qr, 'payload');
+        $imagem = $qr === null ? null : self::texto($qr, 'encodedImage');
+        if ($qr === null || $copiaECola === null || $imagem === null) {
+            return null;
+        }
+
+        return new QrDoPix($copiaECola, $imagem, self::dataDoQr(self::texto($qr, 'expirationDate')));
+    }
+
+    /** Reaproveita o primeiro cliente não apagado com o mesmo CPF/CNPJ; senão cria. */
+    private function assinaturaPixDaReferencia(string $referencia): ?AssinaturaPorPix
+    {
+        $resposta = $this->chamar('GET', '/subscriptions', ['query' => ['externalReference' => $referencia]]);
+        foreach (self::lista($resposta) as $assinatura) {
+            $id = self::texto($assinatura, 'id');
+            if ($id === null || ($assinatura['deleted'] ?? false) === true || self::texto($assinatura, 'billingType') !== 'PIX'
+                || \in_array($assinatura['status'] ?? null, self::STATUS_ENCERRADOS, true)
+                || self::texto($assinatura, 'externalReference') !== $referencia) {
+                continue;
+            }
+            return new AssinaturaPorPix($id, self::texto($assinatura, 'customer'), $this->qrOuNulo($id));
+        }
+
+        return null;
+    }
+
+    private function clienteDoPagador(PedidoDeCheckout $pedido, string $documento): string
+    {
+        // Só o cliente do MESMO escritório: o mesmo CPF pagando por dois escritórios não divide nome e e-mail no Asaas.
+        $doEscritorio = sprintf('BJ%06d', $pedido->tenantId);
+        $existentes = $this->chamar('GET', '/customers', ['query' => ['cpfCnpj' => $documento, 'externalReference' => $doEscritorio]]);
+        foreach (self::lista($existentes) as $cliente) {
+            $id = self::texto($cliente, 'id');
+            if ($id !== null && ($cliente['deleted'] ?? false) !== true && self::texto($cliente, 'externalReference') === $doEscritorio) {
+                return $id;
+            }
+        }
+
+        $criado = $this->chamar('POST', '/customers', ['json' => [
+            'name' => $pedido->pagador->nome,
+            'cpfCnpj' => $documento,
+            'email' => $pedido->pagador->email,
+            'externalReference' => $doEscritorio,
+            'notificationDisabled' => false,
+        ]]);
+
+        return self::texto($criado, 'id') ?? throw new FalhaNoGateway('Asaas criou o cliente sem devolver o id.');
+    }
+
+    /** A autorização mais recente da assinatura (a lista vem da mais nova para a mais antiga, ordem suposta). */
+    private function autorizacaoDoPix(string $idDaAssinatura): ?AutorizacaoDoPix
+    {
+        // Informativa: uma falha aqui (403 de conta sem Pix Automático, 5xx) não pode impedir a confirmação do pagamento,
+        // que vem do resto do `consultar`. Sem resposta, a autorização fica como estava.
+        try {
+            $resposta = $this->chamar('GET', '/pix/automatic/authorizations', ['query' => [
+                'subscriptionId' => $idDaAssinatura,
+                'limit' => 10,
+            ]]);
+        } catch (FalhaNoGateway) {
+            return null;
+        }
+        $mais = null;
+        foreach (self::lista($resposta) as $autorizacao) {
+            $criada = (string) ($autorizacao['dateCreated'] ?? '');
+            if ($mais === null || $criada > (string) ($mais['dateCreated'] ?? '')) {
+                $mais = $autorizacao;
+            }
+        }
+        $status = $mais === null ? null : self::texto($mais, 'status');
+
+        return $status === null ? null : (self::AUTORIZACOES_DO_PIX[$status] ?? null);
+    }
+
+    private static function dataDoQr(?string $texto): ?\DateTimeImmutable
+    {
+        if ($texto === null) {
+            return null;
+        }
+        try {
+            return (new \DateTimeImmutable($texto, new \DateTimeZone(self::FUSO)))->setTimezone(new \DateTimeZone(self::FUSO));
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     public function interpretarAviso(array $cabecalhos, string $corpo): ?AvisoDoGateway
@@ -492,6 +694,9 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
         }
         if (\in_array($tipo, self::EVENTOS_DE_CHECKOUT, true)) {
             return [null, self::texto(self::objeto($dados, 'checkout'), 'customer')];
+        }
+        if (\in_array($tipo, self::EVENTOS_DE_AUTORIZACAO_PIX, true)) {
+            return [self::texto(self::objeto($dados, 'authorization'), 'subscriptionId'), null];
         }
 
         return [null, null];

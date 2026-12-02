@@ -60,6 +60,13 @@ class ConfiguracaoDoEspaco implements Auditavel
     #[ORM\Column(type: 'smallint', options: ['default' => 24])]
     private int $horasDeExibicao = self::HORAS_PADRAO;
 
+    /**
+     * "Pix recorrente" da caixa Compra de espaço (desenho 05 v136, Financeiro > Pagamentos e atalhos): com ela ligada, o
+     * checkout oferece o Pix Automático acima do cartão. Nasce ligada, como no desenho (decisão do Samuel, 02/12/2026).
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private bool $pixRecorrente = true;
+
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $atualizadoEm = null;
 
@@ -89,6 +96,16 @@ class ConfiguracaoDoEspaco implements Auditavel
 
         $this->liberacaoAutomatica = $liberacaoAutomatica;
         $this->horasDeExibicao = $horasDeExibicao;
+    }
+
+    public function definirPixRecorrente(bool $ligado): void
+    {
+        $this->pixRecorrente = $ligado;
+    }
+
+    public function isPixRecorrente(): bool
+    {
+        return $this->pixRecorrente;
     }
 
     public function isLiberacaoAutomatica(): bool
