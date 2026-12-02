@@ -1,4 +1,4 @@
-/* BlueJus · Modal "Configurações" (M12.1, desenho bj-config.js). Marcação em templates/menu_usuario/_configuracoes.html.twig.
+/* BlueJus · Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js). Marcação em templates/menu_usuario/_configuracoes.html.twig.
    Abre por [data-bj-cfg] (item do menu do perfil) ou por BJConfig.abrir(); fecha por Esc, X, Concluir e clique no fundo.
    Cada mudança nos atalhos do menu superior grava no servidor (POST JSON, CSRF no cabeçalho); sem escritório (409) não
    grava e não mostra erro. Cada mudança vale na hora na barra do topo (.navtop-subnav), como no desenho: a barra traz
@@ -16,7 +16,7 @@
 
   function post(url, corpo) {
     const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(corpo) })
+    return fetch(url, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: JSON.stringify(corpo) })
       .then(r => (r.ok ? r.json().catch(() => null) : null))
       .catch(() => null);
   }
@@ -60,6 +60,43 @@
     barra(atalhos || []);
   }
 
+  /* Cores e contraste: marca o botão escolhido e põe/tira data-bj-cor e data-bj-dalt no <html>, que é o que o
+     css/cores-e-contraste.css lê. "padrao" e "nao" tiram o atributo (sem filtro). Vale na hora, como no desenho. */
+  function cores(estado) {
+    const raiz = document.documentElement, o = ov();
+    [['cor', 'padrao'], ['dalt', 'nao']].forEach(([campo, neutro]) => {
+      const v = estado[campo]; if (!v) return;
+      if (v === neutro) raiz.removeAttribute('data-bj-' + campo); else raiz.setAttribute('data-bj-' + campo, v);
+      if (o) o.querySelectorAll('[data-' + campo + ']').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[campo] === v)));
+    });
+  }
+
+  /* Nomes das colunas do Expediente: troca o título da coluna na tabela aberta atrás do modal (se houver), na hora;
+     campo em branco volta ao nome padrão (data-nome-padrao do título). O menu "Colunas da tabela" lê o data-nome. */
+  function nomesNaTabela() {
+    const o = ov(); if (!o) return;
+    o.querySelectorAll('input[data-col]').forEach(c => {
+      const th = document.querySelector('#tabelaPastas th[data-col="' + c.dataset.col + '"]'); if (!th) return;
+      const v = c.value.trim(), rot = th.querySelector('.exp-th-rot');
+      if (v) th.dataset.nome = v; else delete th.dataset.nome;
+      if (rot) rot.textContent = v || th.dataset.nomePadrao || '';
+    });
+  }
+
+  /* Grava o mapa inteiro (todos os campos), meio segundo depois da última tecla: dois campos seguidos não se apagam. */
+  let esperaNomes = null;
+  function enviarNomes() {
+    clearTimeout(esperaNomes); esperaNomes = null;
+    const o = ov(), nomes = {}; if (!o) return;
+    o.querySelectorAll('input[data-col]').forEach(c => { nomes[c.dataset.col] = Array.from(c.value.trim()).slice(0, 24).join(''); /* 24 caracteres, como o servidor conta */ });
+    post(o.dataset.urlColunas, { colunas: nomes });
+  }
+  function gravarNomes() {
+    nomesNaTabela();
+    clearTimeout(esperaNomes);
+    esperaNomes = setTimeout(enviarNomes, 500);
+  }
+
   function abrir() {
     const o = ov(); if (!o) return;
     document.querySelectorAll('[data-mu-toggle]').forEach(t => { const d = window.bootstrap && window.bootstrap.Dropdown.getInstance(t); if (d) d.hide(); });
@@ -70,7 +107,11 @@
     const x = $('[data-bjcf-x]', o); if (x) x.focus({ preventScroll: true });
   }
 
-  function fechar() { const o = ov(); if (o) o.hidden = true; }
+  function fechar() {
+    const o = ov(); if (!o) return;
+    if (esperaNomes) enviarNomes(); // fechou antes do meio segundo: grava já
+    o.hidden = true;
+  }
 
   document.addEventListener('click', e => {
     const t = e.target;
@@ -91,8 +132,26 @@
       gravar();
       return;
     }
+    const op = t.closest('.bjcf-op');
+    if (op) {
+      const patch = op.dataset.cor ? { cor: op.dataset.cor } : { dalt: op.dataset.dalt };
+      cores(patch);
+      // Manda o estado inteiro (cor e daltonismo), não só o que mudou: dois cliques seguidos não se apagam no servidor.
+      const marcado = campo => (o.querySelector('[data-' + campo + '][aria-pressed="true"]') || {}).dataset;
+      post(o.dataset.urlCores, { cores: { cor: (marcado('cor') || {}).cor || 'padrao', dalt: (marcado('dalt') || {}).dalt || 'nao' } });
+      return;
+    }
     if (t.closest('[data-bjcf-pad]')) {
+      // Como no desenho, "Restaurar padrão" volta tudo o que é da pessoa: atalhos do topo, nomes das colunas e cores e contraste.
       post(o.dataset.urlAtalhos, { atalhos: null }).then(r => { if (r && r.atalhos) aplicar(r.atalhos); });
+      if (o.dataset.urlColunas && o.querySelector('input[data-col]')) {
+        clearTimeout(esperaNomes); esperaNomes = null;
+        o.querySelectorAll('input[data-col]').forEach(c => { c.value = ''; });
+        nomesNaTabela();
+        post(o.dataset.urlColunas, { colunas: null });
+      }
+      cores({ cor: 'padrao', dalt: 'nao' });
+      post(o.dataset.urlCores, { cores: null });
     }
   }, true);
 
@@ -106,6 +165,14 @@
     } else if (t.matches('[data-bjcf-guia-auto]') && window.BJGuia) {
       window.BJGuia.automatico(t.checked);
     }
+  });
+
+  // Saiu da página antes do meio segundo: grava já (o post usa keepalive e sobrevive à troca de página).
+  window.addEventListener('pagehide', () => { if (esperaNomes) enviarNomes(); });
+
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t && t.matches && aberto() && t.matches('#bjcf-ov input[data-col]')) gravarNomes();
   });
 
   document.addEventListener('keydown', e => {

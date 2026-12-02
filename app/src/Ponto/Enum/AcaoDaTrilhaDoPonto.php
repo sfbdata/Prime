@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Auditoria e pode mudar à vontade.
  *
  * Fora da trilha, no `audit_log` como sempre: sede, feriado, limites, prazos, modo facial, foto e a chave Global do
- * Master. O cadastro facial da pessoa (M19.1) entra como "Facial autorizada", "Facial não autorizada" e "Cadastro
+ * Master. O cadastro facial da pessoa (M19.1) entra como "Facial autorizada", "Facial não autorizada", "Facial não conferida" e "Cadastro
  * facial excluído". A chave Escritório de uma função (E7) entra como "Configuração do escritório". Os ajustes de batida (E10)
  * entram como inclusão, ajuste, desconsideração e ajuste desfeito; a inclusão do esquecimento abonado continua como
  * "Batida do esquecimento abonado".
@@ -45,6 +45,9 @@ enum AcaoDaTrilhaDoPonto: string
     case FacialAutorizada      = 'facial_autorizada';
     case FacialNaoAutorizada   = 'facial_nao_autorizada';
     case CadastroFacialExcluido = 'cadastro_facial_excluido';
+    // "Registrar sem facial" (M19.1, P2): depois de 3 falhas seguidas a pessoa bate pelo sistema e a trilha guarda que a
+    // facial não foi conferida. Só o nome, como as outras.
+    case FacialNaoConferida    = 'facial_nao_conferida';
 
     public function rotulo(): string
     {
@@ -72,6 +75,7 @@ enum AcaoDaTrilhaDoPonto: string
             self::FacialAutorizada      => 'Facial autorizada',
             self::FacialNaoAutorizada   => 'Facial não autorizada',
             self::CadastroFacialExcluido => 'Cadastro facial excluído',
+            self::FacialNaoConferida    => 'Facial não conferida',
         };
     }
 

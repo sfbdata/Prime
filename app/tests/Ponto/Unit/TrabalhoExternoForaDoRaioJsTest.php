@@ -630,7 +630,7 @@ final class TrabalhoExternoForaDoRaioJsTest extends TestCase
             'o bloco (com o botão dele) na caixa de hoje; o aviso flutuante não leva botão, então não é usado aqui'
         );
         self::assertStringContainsString(
-            'return ANIMACAO_LIGADA && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();',
+            'return (ANIMACAO_LIGADA || facialNoToque) && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();',
             self::corpo($tela, 'function telaCheiaVale() {'),
             'a chave da função e o módulo carregado'
         );

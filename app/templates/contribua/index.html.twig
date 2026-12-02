@@ -167,11 +167,11 @@
                 </div>
             {% endif %}
 
-            {# N5: os cartões só existem na tela liberados (ou com plano pago, D2); o Master os vê em "prévia", só no navegador. #}
+            {# N5: os cartões só existem na tela liberados (versão 136: também no plano pago, recolhem depois da compra); o Master os vê em "prévia", só no navegador. #}
             {% if p.pacotesVisiveis or p.previaDoMaster %}
                 {% set oculto = not p.pacotesVisiveis %}
                 {% if p.liberadaPor == 'auto' or p.liberadaPor == 'master' or p.previaDoMaster %}
-                    <div class="ct-liberacao" data-espaco-planos{{ oculto ? ' hidden' }}><i class="bi bi-unlock"></i><span>{{ ('contribua.espaco.' ~ (p.liberadaPor == 'auto' ? 'liberada_auto' : (p.liberadaPor == 'master' ? 'liberada_master' : 'previa_master')))|trans({limiar: p.limiarDaLiberacao}) }}</span></div>
+                    <div class="ct-liberacao" data-espaco-planos{{ oculto ? ' hidden' }}><i class="bi bi-unlock"></i><span>{{ ('contribua.espaco.' ~ (p.liberadaPor == 'auto' ? 'liberada_auto' : (p.liberadaPor == 'master' ? 'liberada_master' : 'previa_master')))|trans({limiar: p.limiarDaLiberacao}) }}{% if p.liberadaAte and not p.previaDoMaster %} {{ 'contribua.espaco.visiveis_ate'|trans({quando: p.liberadaAte}) }}{% endif %}</span></div>
                 {% endif %}
                 <div class="ct-pacotes" data-espaco-planos{{ oculto ? ' hidden' }}>
                     {% for pac in p.pacotes %}

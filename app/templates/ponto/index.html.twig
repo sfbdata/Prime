@@ -24,6 +24,8 @@
 {% block title %}{{ 'ponto_cartao.pagina.titulo'|trans }}{% endblock %}
 
 {% block body %}
+{# M19.1: o que a facial faz nesta tela para esta pessoa (App\Ponto\DTO\FacialNaTelaOutput); sem ele, a facial não existe na tela. #}
+{% set facial = facial|default({botao: false, obrigatoria: false, funcaoVale: false, situacao: 'sem_cadastro', falhasSeguidas: 0}) %}
 {% set rotulosDosTipos = {'entrada': 'ponto_cartao.comum.entrada'|trans, 'repouso': 'ponto_cartao.comum.repouso'|trans, 'retorno': 'ponto_cartao.comum.retorno'|trans, 'saida': 'ponto_cartao.comum.saida'|trans} %}
 <div class="pe-page">
     <h1 class="pe-titulo">{{ 'ponto_cartao.pagina.titulo'|trans }}</h1>
@@ -193,9 +195,33 @@
 
                        O rótulo diz o tipo porque pré-selecionar sem mostrar trocaria o erro de "não escolheu" pelo de
                        "não percebeu o que ia registrar". A digital é o desenho do `bi-fingerprint` (L129). #}
-                    <button id="btn-bater-ponto" type="button" class="pe-bater{{ jornadaConcluida ? ' pe-bater--concluida' : '' }}" disabled>
-                        <svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8.06 6.5a.5.5 0 0 1 .5.5v.776a11.5 11.5 0 0 1-.552 3.519l-1.331 4.14a.5.5 0 0 1-.952-.305l1.33-4.141a10.5 10.5 0 0 0 .504-3.213V7a.5.5 0 0 1 .5-.5Z"></path><path d="M6.06 7a2 2 0 1 1 4 0 .5.5 0 1 1-1 0 1 1 0 1 0-2 0v.332q0 .613-.066 1.221A.5.5 0 0 1 6 8.447q.06-.555.06-1.115zm3.509 1a.5.5 0 0 1 .487.513 11.5 11.5 0 0 1-.587 3.339l-1.266 3.8a.5.5 0 0 1-.949-.317l1.267-3.8a10.5 10.5 0 0 0 .535-3.048A.5.5 0 0 1 9.569 8m-3.356 2.115a.5.5 0 0 1 .33.626L5.24 14.939a.5.5 0 1 1-.955-.296l1.303-4.199a.5.5 0 0 1 .625-.329"></path><path d="M4.759 5.833A3.501 3.501 0 0 1 11.559 7a.5.5 0 0 1-1 0 2.5 2.5 0 0 0-4.857-.833.5.5 0 1 1-.943-.334m.3 1.67a.5.5 0 0 1 .449.546 10.7 10.7 0 0 1-.4 2.031l-1.222 4.072a.5.5 0 1 1-.958-.287L4.15 9.793a9.7 9.7 0 0 0 .363-1.842.5.5 0 0 1 .546-.449Zm6 .647a.5.5 0 0 1 .5.5c0 1.28-.213 2.552-.632 3.762l-1.09 3.145a.5.5 0 0 1-.944-.327l1.089-3.145c.382-1.105.578-2.266.578-3.435a.5.5 0 0 1 .5-.5Z"></path><path d="M3.902 4.222a5 5 0 0 1 5.202-2.113.5.5 0 0 1-.208.979 4 4 0 0 0-4.163 1.69.5.5 0 0 1-.831-.556m6.72-.955a.5.5 0 0 1 .705-.052A4.99 4.99 0 0 1 13.059 7v1.5a.5.5 0 1 1-1 0V7a3.99 3.99 0 0 0-1.386-3.028.5.5 0 0 1-.051-.705M3.68 5.842a.5.5 0 0 1 .422.568q-.044.289-.044.59c0 .71-.1 1.417-.298 2.1l-1.14 3.923a.5.5 0 1 1-.96-.279L2.8 8.821A6.5 6.5 0 0 0 3.058 7q0-.375.054-.736a.5.5 0 0 1 .568-.422m8.882 3.66a.5.5 0 0 1 .456.54c-.084 1-.298 1.986-.64 2.934l-.744 2.068a.5.5 0 0 1-.941-.338l.745-2.07a10.5 10.5 0 0 0 .584-2.678.5.5 0 0 1 .54-.456"></path><path d="M4.81 1.37A6.5 6.5 0 0 1 14.56 7a.5.5 0 1 1-1 0 5.5 5.5 0 0 0-8.25-4.765.5.5 0 0 1-.5-.865m-.89 1.257a.5.5 0 0 1 .04.706A5.48 5.48 0 0 0 2.56 7a.5.5 0 0 1-1 0c0-1.664.626-3.184 1.655-4.333a.5.5 0 0 1 .706-.04ZM1.915 8.02a.5.5 0 0 1 .346.616l-.779 2.767a.5.5 0 1 1-.962-.27l.778-2.767a.5.5 0 0 1 .617-.346m12.15.481a.5.5 0 0 1 .49.51c-.03 1.499-.161 3.025-.727 4.533l-.07.187a.5.5 0 0 1-.936-.351l.07-.187c.506-1.35.634-2.74.663-4.202a.5.5 0 0 1 .51-.49"></path></svg>{{ jornadaConcluida ? 'ponto_cartao.js.cartao.jornada_concluida'|trans : 'ponto_cartao.js.cartao.bater_ponto'|trans ~ ': ' ~ rotulosDosTipos[tipoSugerido] }}
+                    {# M19.1 (desenho 16, L129 e L131): a digital fica num <template> para o script trocá-la pelo rosto (facial obrigatória) e
+                       de volta (quem recusa). Com a facial obrigatória valendo para a pessoa, o botão principal nasce com o ícone de rosto e
+                       "Bater Ponto com facial: Tipo"; o botão de contorno "Registrar com reconhecimento facial" é o da facial opcional. #}
+                    {% set iconeDigital %}<svg viewBox="0 0 16 16" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8.06 6.5a.5.5 0 0 1 .5.5v.776a11.5 11.5 0 0 1-.552 3.519l-1.331 4.14a.5.5 0 0 1-.952-.305l1.33-4.141a10.5 10.5 0 0 0 .504-3.213V7a.5.5 0 0 1 .5-.5Z"></path><path d="M6.06 7a2 2 0 1 1 4 0 .5.5 0 1 1-1 0 1 1 0 1 0-2 0v.332q0 .613-.066 1.221A.5.5 0 0 1 6 8.447q.06-.555.06-1.115zm3.509 1a.5.5 0 0 1 .487.513 11.5 11.5 0 0 1-.587 3.339l-1.266 3.8a.5.5 0 0 1-.949-.317l1.267-3.8a10.5 10.5 0 0 0 .535-3.048A.5.5 0 0 1 9.569 8m-3.356 2.115a.5.5 0 0 1 .33.626L5.24 14.939a.5.5 0 1 1-.955-.296l1.303-4.199a.5.5 0 0 1 .625-.329"></path><path d="M4.759 5.833A3.501 3.501 0 0 1 11.559 7a.5.5 0 0 1-1 0 2.5 2.5 0 0 0-4.857-.833.5.5 0 1 1-.943-.334m.3 1.67a.5.5 0 0 1 .449.546 10.7 10.7 0 0 1-.4 2.031l-1.222 4.072a.5.5 0 1 1-.958-.287L4.15 9.793a9.7 9.7 0 0 0 .363-1.842.5.5 0 0 1 .546-.449Zm6 .647a.5.5 0 0 1 .5.5c0 1.28-.213 2.552-.632 3.762l-1.09 3.145a.5.5 0 0 1-.944-.327l1.089-3.145c.382-1.105.578-2.266.578-3.435a.5.5 0 0 1 .5-.5Z"></path><path d="M3.902 4.222a5 5 0 0 1 5.202-2.113.5.5 0 0 1-.208.979 4 4 0 0 0-4.163 1.69.5.5 0 0 1-.831-.556m6.72-.955a.5.5 0 0 1 .705-.052A4.99 4.99 0 0 1 13.059 7v1.5a.5.5 0 1 1-1 0V7a3.99 3.99 0 0 0-1.386-3.028.5.5 0 0 1-.051-.705M3.68 5.842a.5.5 0 0 1 .422.568q-.044.289-.044.59c0 .71-.1 1.417-.298 2.1l-1.14 3.923a.5.5 0 1 1-.96-.279L2.8 8.821A6.5 6.5 0 0 0 3.058 7q0-.375.054-.736a.5.5 0 0 1 .568-.422m8.882 3.66a.5.5 0 0 1 .456.54c-.084 1-.298 1.986-.64 2.934l-.744 2.068a.5.5 0 0 1-.941-.338l.745-2.07a10.5 10.5 0 0 0 .584-2.678.5.5 0 0 1 .54-.456"></path><path d="M4.81 1.37A6.5 6.5 0 0 1 14.56 7a.5.5 0 1 1-1 0 5.5 5.5 0 0 0-8.25-4.765.5.5 0 0 1-.5-.865m-.89 1.257a.5.5 0 0 1 .04.706A5.48 5.48 0 0 0 2.56 7a.5.5 0 0 1-1 0c0-1.664.626-3.184 1.655-4.333a.5.5 0 0 1 .706-.04ZM1.915 8.02a.5.5 0 0 1 .346.616l-.779 2.767a.5.5 0 1 1-.962-.27l.778-2.767a.5.5 0 0 1 .617-.346m12.15.481a.5.5 0 0 1 .49.51c-.03 1.499-.161 3.025-.727 4.533l-.07.187a.5.5 0 0 1-.936-.351l.07-.187c.506-1.35.634-2.74.663-4.202a.5.5 0 0 1 .51-.49"></path></svg>{% endset %}
+                    <button id="btn-bater-ponto" type="button" class="pe-bater{{ jornadaConcluida ? ' pe-bater--concluida' : '' }}"{{ facial.obrigatoria ? ' data-facial-principal' : '' }} disabled>
+                        {%- if facial.obrigatoria and not jornadaConcluida -%}
+                            <i class="bi bi-person-bounding-box" aria-hidden="true"></i>{{ 'ponto_cartao.js.cartao.bater_ponto_facial'|trans ~ ': ' ~ rotulosDosTipos[tipoSugerido] }}
+                        {%- else -%}
+                            {{ iconeDigital }}{{ jornadaConcluida ? 'ponto_cartao.js.cartao.jornada_concluida'|trans : 'ponto_cartao.js.cartao.bater_ponto'|trans ~ ': ' ~ rotulosDosTipos[tipoSugerido] }}
+                        {%- endif -%}
                     </button>
+                    {% if facial.botao %}
+                        {# Os endereços e o estado da pessoa para js/ponto-facial.js. O que vale (Master, escritório, motor, cofre) o servidor já decidiu. #}
+                        <div id="ponto-facial-dados" hidden
+                             data-situacao="{{ facial.situacao|e('html_attr') }}"
+                             data-obrigatoria="{{ facial.obrigatoria ? '1' : '0' }}"
+                             data-url-desafio="{{ path('ponto_facial_desafio') }}"
+                             data-url-cadastrar="{{ path('ponto_facial_cadastrar') }}"
+                             data-url-autorizar="{{ path('ponto_facial_autorizar') }}"
+                             data-url-recusar="{{ path('ponto_facial_recusar') }}"
+                             data-url-nao-conferida="{{ path('ponto_facial_nao_conferida') }}"></div>
+                        {% if not facial.obrigatoria %}
+                            <button id="btn-bater-facial" type="button" class="pe-bater-facial" data-bater-facial{{ jornadaConcluida ? ' hidden' : '' }}>
+                                <i class="bi bi-person-bounding-box" aria-hidden="true"></i>{{ 'ponto_cartao.cartao.registrar_facial'|trans }}
+                            </button>
+                        {% endif %}
+                    {% endif %}
 
                     {# Resultado da última tentativa que NÃO tem tela cheia nem aviso flutuante (P11 b, E8): sem rede,
                        sem confirmação, batida guardada sem internet, recusas da fila, servidor que recusou antes de
@@ -398,8 +424,14 @@
 
     {# E8: tela cheia do registro (P79), só com a função `ponto-animacao` valendo; a localização entra nas etapas e no
        "localização validada" só quando a cerca vale (geolocalização ligada e sem Home Office hoje). #}
-    {% if animacaoLigada %}
-        {% include 'ponto/_tela_cheia.html.twig' with {cercaValendo: geoLigado and not homeOfficeHoje} only %}
+    {# M19.1: a facial sempre anima (desenho 16, L540), mesmo com a validação em tela cheia desligada: a tela entra também por ela. #}
+    {% if animacaoLigada or facial.botao %}
+        {% include 'ponto/_tela_cheia.html.twig' with {cercaValendo: geoLigado and not homeOfficeHoje, facialValendo: facial.botao} only %}
+    {% endif %}
+
+    {# M19.1: a janela "Cadastro facial" (desenho 16, L270 a L338), só com a facial valendo para a pessoa. #}
+    {% if facial.botao %}
+        {% include 'ponto/_janela_facial.html.twig' only %}
     {% endif %}
 
     {# E8: aviso flutuante (P80, L266), já no documento para o leitor de tela anunciar a troca. `data-aviso-na-carga` é o
@@ -411,6 +443,8 @@
          {%- if avisoFlutuante %} data-aviso-na-carga="{{ avisoFlutuante.texto|e('html_attr') }}" data-aviso-na-carga-tom="{{ avisoFlutuante.tom|e('html_attr') }}"{% endif %}></div>
 </div>
 
+{# M19.1: a digital do botão principal, para o script devolvê-la quando a pessoa deixa a facial (fora do cartão, que tem ordem de filhos). #}
+<template id="ponto-icone-digital">{{ iconeDigital }}</template>
 {{ catalogo_js('ponto_cartao.js') }}
 {# O script da tela e o ponto-sons.js pedem texto já no carregamento: o bj-traducao.js do base vem depois do corpo, então vem aqui também (ele mesmo ignora a segunda carga). #}
 <script src="{{ asset('js/bj-traducao.js') }}"></script>
@@ -430,6 +464,8 @@
 <script src="{{ asset('js/ponto-fila.js') }}"></script>
 <script src="{{ asset('js/ponto-abas.js') }}"></script>
 <script src="{{ asset('js/ponto-janelas.js') }}"></script>
+{# M19.1: a facial (janela "Cadastro facial", câmera, Configurações); depois da tela cheia e das janelas, que ela usa. #}
+<script src="{{ asset('js/ponto-facial.js') }}"></script>
 <script>
     // Limite entre "Localização confirmada" e "GPS impreciso" (P9, valor do desenho). Só muda o texto da caixa: quem
     // decide se a batida passa é a cerca, com a margem da precisão (`PontoBatida.avaliarPosicao`), e o servidor.
@@ -925,6 +961,7 @@
     // recarregamento chamava `updateButtonState()` e reabilitava o botão — gesto natural de quem já
     // está pensando na próxima batida, e que fazia sair uma segunda antes do reload.
     let envioEmAndamento = false;
+    let facialNoToque = false;
 
     // Marca que o dia virou com a página aberta. Serve só para avisar uma vez; NÃO entra em
     // `updateButtonState` de propósito — ver o comentário de `conferirViradaDoDia`.
@@ -983,6 +1020,10 @@
         const concluida = jornadaConcluida();
         btnPonto.disabled = envioEmAndamento || concluida;
         btnPonto.classList.toggle('pe-bater--concluida', concluida);
+        // M19.1: o botão "Registrar com reconhecimento facial" some com o dia completo e espera junto com o principal.
+        if (window.PontoFacial) {
+            window.PontoFacial.atualizarBotoes();
+        }
     }
 
     // Dia completo: nenhum dos quatro tipos de hoje livre. Na virada do dia os tipos voltam livres
@@ -1000,15 +1041,18 @@
         get retorno() { return BJ_T.t('ponto_cartao.js.cartao.tipo_retorno'); },
         get saida() { return BJ_T.t('ponto_cartao.js.cartao.tipo_saida'); }
     };
-    // A digital do desenho vem no HTML do botão; o rótulo redesenhado reaproveita o mesmo SVG.
-    const ICONE_DIGITAL = (btnPonto.querySelector('svg') || { outerHTML: '' }).outerHTML;
+    // A digital do desenho vem num <template> (o botão pode nascer com o rosto, M19.1); o rótulo redesenhado reaproveita o SVG.
+    const ICONE_DIGITAL = (document.getElementById('ponto-icone-digital') || { innerHTML: '' }).innerHTML;
+    // M19.1 (desenho 16, L129): o ícone de rosto do botão principal da facial obrigatória (21px, no CSS).
+    const ICONE_FACIAL = '<i class="bi bi-person-bounding-box" aria-hidden="true"></i>';
 
     function rotuloBotaoBatida() {
         if (jornadaConcluida()) {
             return ICONE_DIGITAL + BJ_T.t('ponto_cartao.js.cartao.jornada_concluida');
         }
         const nome = ROTULOS_TIPO[tipoRegistro.value];
-        return ICONE_DIGITAL + BJ_T.t('ponto_cartao.js.cartao.bater_ponto') + (nome ? ': ' + nome : '');
+        const facial = !!window.PontoFacial && window.PontoFacial.principalComFacial();
+        return (facial ? ICONE_FACIAL : ICONE_DIGITAL) + BJ_T.t(facial ? 'ponto_cartao.js.cartao.bater_ponto_facial' : 'ponto_cartao.js.cartao.bater_ponto') + (nome ? ': ' + nome : '');
     }
 
     function atualizarRotuloBotao() {
@@ -1722,8 +1766,11 @@
         return FORMATO_DATA_OFICIAL.format(new Date(agoraMs === null ? Date.now() : agoraMs));
     }
 
+    // M19.1: o toque que veio da câmera (`facialNoToque`) sempre anima, mesmo com a validação em tela cheia desligada (desenho
+    // 16, L540: `anim = ef('animacao') || face`); declarado junto de `envioEmAndamento`.
+
     function telaCheiaVale() {
-        return ANIMACAO_LIGADA && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();
+        return (ANIMACAO_LIGADA || facialNoToque) && !!window.PontoTelaCheia && window.PontoTelaCheia.disponivel();
     }
 
     // Roda `fn` quando a tela cheia fechar; já, com ela fechada ou sem ela.
@@ -1743,8 +1790,12 @@
 
     // "Validando {Tipo}", com a hora oficial e a data por extenso.
     function iniciarValidacaoDoToque(tipo) {
+        // M19.1: a validação da câmera já está na tela (começou no envio dos quadros): continua, sem recomeçar as animações.
+        if (facialNoToque && window.PontoTelaCheia && window.PontoTelaCheia.fase() === 'val') {
+            return;
+        }
         if (telaCheiaVale()) {
-            window.PontoTelaCheia.validar({ rotulo: rotuloDoTipo(tipo), hora: horaOficialAgora(), dataExt: dataExtensoAgora() });
+            window.PontoTelaCheia.validar({ rotulo: rotuloDoTipo(tipo), hora: horaOficialAgora(), dataExt: dataExtensoAgora(), facial: facialNoToque });
         }
     }
 
@@ -1762,7 +1813,7 @@
         const jaRegistrada = gravada.jaRegistrada === true;
         const comprovante = comprovanteDaBatida(gravada);
         if (telaCheiaVale()) {
-            window.PontoTelaCheia.ok({ rotulo: rotuloDoTipo(tipo), hora: horaDaBatida, dataExt: dataExtensoAgora(), met: jaRegistrada ? AVISO_JA_REGISTRADA : '', comprovante: comprovante });
+            window.PontoTelaCheia.ok({ rotulo: rotuloDoTipo(tipo), hora: horaDaBatida, dataExt: dataExtensoAgora(), met: jaRegistrada ? AVISO_JA_REGISTRADA : '', comprovante: comprovante, facial: facialNoToque });
             return;
         }
         tocarResultado('ok');
@@ -2711,6 +2762,8 @@
     }
 
     btnPonto.addEventListener('click', async function() {
+        // M19.1: o toque que a câmera acabou de pedir (cadastro feito). Lido antes de qualquer `await`.
+        facialNoToque = !!window.PontoFacial && window.PontoFacial.consumirToque();
         if (!window.PontoBatida) {
             mostrarAvisoBatida(AVISO_PAGINA_INCOMPLETA, 'danger', true);
             return;
@@ -2918,6 +2971,19 @@
             }
         }
     });
+
+    // M19.1: a ligação da facial com esta tela (js/ponto-facial.js): o botão, o tipo escolhido, o que a validação em tela
+    // cheia mostra e o rótulo do botão principal. Sem os dados da facial na página (não vale para a pessoa), nada acontece.
+    if (window.PontoFacial) {
+        window.PontoFacial.configurar({
+            botao: btnPonto,
+            tipo: () => tipoRegistro.value,
+            concluida: jornadaConcluida,
+            avisoSemTipo: () => mostrarAvisoBatida(BJ_T.t('ponto_cartao.js.aviso.selecione_tipo'), 'warning'),
+            validacao: () => ({ rotulo: rotuloDoTipo(tipoRegistro.value), hora: horaOficialAgora(), dataExt: dataExtensoAgora() }),
+            atualizarRotulo: atualizarRotuloBotao,
+        });
+    }
 
     // E8: daqui em diante, tudo do script já foi declarado (`saidaBatidaNaPagina` lê `confirmadasDaPagina`).
     paginaMontada = true;

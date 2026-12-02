@@ -10,6 +10,7 @@ use App\Contribua\Entity\BonusDeEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Entity\PedidoDeEspaco;
 use App\Contribua\Enum\OrigemDaLiberacao;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\ConsumoDeArmazenamentoRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Entity\Auth\User;
@@ -135,19 +136,105 @@ final class MeuEspacoDaTelaTest extends JusPrimeWebTestCase
         self::assertSelectorTextSame('#espaco .ct-pedido > .ct-pedido-texto > b', 'Opções de espaço extra liberadas');
     }
 
-    #[TestDox('D2: escritório que já paga um plano continua vendo e gerindo o próprio plano, sem a linha de liberação')]
-    public function testEscritorioComPlanoPagoVeOsPacotes(): void
+    #[TestDox('v136: plano pago sem liberação NÃO vê os pacotes (recolhem depois da compra); vê o plano só no bloco de uso, sem linha de liberação')]
+    public function testEscritorioComPlanoPagoSemLiberacaoNaoVeOsPacotes(): void
     {
-        $essencial = array_values(array_filter(static::getContainer()->get(PlanoRepository::class)->ativosEmOrdem(), static fn ($p): bool => $p->getCodigo() === 'essencial'))[0];
-        $this->em->persist(new EspacoDoEscritorio($this->escritorio, $essencial));
-        $this->em->flush();
+        $this->persistirEspacoPago();
 
+        $this->abrir($this->primario);
+
+        self::assertSelectorCount(0, '#espaco .ct-pacotes');
+        self::assertSelectorCount(0, '#espaco .ct-pacote');
+        self::assertSelectorNotExists('#espaco .ct-liberacao');
+        self::assertSelectorNotExists('#espaco [data-espaco-previa]');
+        self::assertSelectorCount(1, '#espaco .ct-pedido[data-espaco-pedido="padrao"]');
+    }
+
+    #[TestDox('v136: plano pago com compra concluída (Fechada) continua sem pacotes, mesmo a 97% de uso; solicitar de novo libera')]
+    public function testPlanoPagoFechadaNaoVoltaCom97(): void
+    {
+        $espaco = $this->persistirEspacoPago();
+        $espaco->recolherOpcoes(new \DateTimeImmutable('-1 hour'));
+        $this->em->flush();
+        $this->usoEmGb(19.8);
+
+        $this->abrir($this->primario);
+
+        self::assertSelectorCount(0, '#espaco .ct-pacote');
+
+        $espaco->liberarOpcoes(OrigemDaLiberacao::Master, new \DateTimeImmutable());
+        $this->em->flush();
         $this->abrir($this->primario);
 
         self::assertSelectorCount(4, '#espaco .ct-pacotes > .ct-pacote');
         self::assertSelectorCount(1, '#espaco .ct-pacote--atual');
-        self::assertSelectorNotExists('#espaco .ct-liberacao');
-        self::assertSelectorNotExists('#espaco [data-espaco-previa]');
+    }
+
+    #[TestDox('v136: a liberação mostra "Ficam visíveis até" com a data certa (horário de Brasília); vencido o prazo, os pacotes somem')]
+    public function testFicamVisiveisAte(): void
+    {
+        $liberadaEm = new \DateTimeImmutable('-2 hours');
+        $this->liberarPeloMaster($this->escritorio, $liberadaEm);
+        $esperado = $liberadaEm->modify('+24 hours')->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('d/m/Y, H:i');
+
+        $this->abrir($this->primario);
+
+        self::assertSelectorTextContains('#espaco > .ct-espaco-corpo > .ct-liberacao', 'Opções liberadas pela equipe BlueJus a seu pedido. O BlueJus continua gratuito; o pacote é opcional. Ficam visíveis até ' . $esperado . '; depois disso, basta solicitar de novo.');
+        self::assertSelectorCount(4, '#espaco .ct-pacotes > .ct-pacote');
+
+        $this->escritorioDaLiberacao()->liberarOpcoes(OrigemDaLiberacao::Master, new \DateTimeImmutable('-25 hours'));
+        $this->em->flush();
+        $this->abrir($this->primario);
+
+        self::assertSelectorCount(0, '#espaco .ct-pacote');
+        self::assertStringNotContainsString('Ficam visíveis até', (string) $this->client->getResponse()->getContent());
+        self::assertSelectorCount(1, '#espaco .ct-pedido[data-espaco-pedido="padrao"]');
+    }
+
+    #[TestDox('v136: o Master vê a prévia mesmo no plano pago sem liberação, e a data só aparece para o escritório (não na prévia)')]
+    public function testMasterVePreviaNoPlanoPago(): void
+    {
+        $this->persistirEspacoPago();
+
+        $this->abrir($this->master);
+
+        self::assertSelectorCount(4, '#espaco > .ct-espaco-corpo > .ct-pacotes[hidden] > .ct-pacote');
+        self::assertStringNotContainsString('Ficam visíveis até', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[TestDox('v136: a caixa "Compra de espaço" fica dentro do painel Pagamentos do Master, com chave, cartão fixo e horas')]
+    public function testCaixaDeCompraNoPainelDoMaster(): void
+    {
+        $this->abrirOPainelDoMaster();
+
+        $caixa = '#master-painel [data-fin] > .fin-painel[data-fin-painel="pag"] > [data-fin-compra]';
+        self::assertSelectorCount(1, $caixa);
+        self::assertSelectorCount(1, '[data-fin-painel="pag"] > [data-fin-compra]');
+        self::assertSelectorCount(1, $caixa . ' > header.fin-cabeca b');
+        self::assertSelectorTextContains($caixa . ' > header.fin-cabeca b', 'Compra de espaço');
+        self::assertSelectorTextContains($caixa . ' > button[data-fin-compra-auto]', 'Liberar as opções de compra automaticamente');
+        self::assertSame('true', $this->client->getCrawler()->filter($caixa . ' > button[data-fin-compra-auto]')->attr('aria-checked'), 'padrão do dono: ligada');
+        self::assertSelectorTextContains($caixa . ' > button[data-fin-compra-auto] [data-fin-compra-estado]', 'Ativado');
+        self::assertSelectorTextContains($caixa . ' > button[disabled]', 'Sempre ativo');
+        self::assertSelectorTextContains($caixa . ' > .fin-compra-horas', 'Tempo de exibição das opções de compra');
+        self::assertSame('24', $this->client->getCrawler()->filter($caixa . ' > .fin-compra-horas > input[data-fin-compra-horas]')->attr('value'));
+        self::assertSame('/master/compra-de-espaco', $this->client->getCrawler()->filter($caixa)->attr('data-url'));
+        self::assertNotSame('', (string) $this->client->getCrawler()->filter($caixa)->attr('data-token'));
+    }
+
+    #[TestDox('v136: com a liberação automática desligada e 72 horas, a caixa abre refletindo a configuração')]
+    public function testCaixaRefleteAConfiguracao(): void
+    {
+        $configuracao = static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual();
+        $configuracao->definirCompraDeEspaco(false, 72);
+        $this->em->flush();
+
+        $this->abrirOPainelDoMaster();
+
+        $caixa = '[data-fin-painel="pag"] > [data-fin-compra]';
+        self::assertSame('false', $this->client->getCrawler()->filter($caixa . ' > button[data-fin-compra-auto]')->attr('aria-checked'));
+        self::assertSelectorTextContains($caixa . ' [data-fin-compra-estado]', 'Desativado');
+        self::assertSame('72', $this->client->getCrawler()->filter($caixa . ' input[data-fin-compra-horas]')->attr('value'));
     }
 
     #[TestDox('N4: pedido pendente mostra título, sub com a data e "Ver pedido"')]
@@ -261,12 +348,27 @@ final class MeuEspacoDaTelaTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    private function liberarPeloMaster(Tenant $escritorio): void
+    private function liberarPeloMaster(Tenant $escritorio, ?\DateTimeImmutable $em = null): void
     {
         $espaco = new EspacoDoEscritorio($escritorio, static::getContainer()->get(PlanoRepository::class)->free());
-        $espaco->liberarOpcoes(OrigemDaLiberacao::Master, new \DateTimeImmutable());
+        $espaco->liberarOpcoes(OrigemDaLiberacao::Master, $em ?? new \DateTimeImmutable());
         $this->em->persist($espaco);
         $this->em->flush();
+    }
+
+    private function escritorioDaLiberacao(): EspacoDoEscritorio
+    {
+        return $this->em->getRepository(EspacoDoEscritorio::class)->findOneBy(['tenant' => $this->escritorio]);
+    }
+
+    private function persistirEspacoPago(): EspacoDoEscritorio
+    {
+        $essencial = array_values(array_filter(static::getContainer()->get(PlanoRepository::class)->ativosEmOrdem(), static fn ($p): bool => $p->getCodigo() === 'essencial'))[0];
+        $espaco = new EspacoDoEscritorio($this->escritorio, $essencial);
+        $this->em->persist($espaco);
+        $this->em->flush();
+
+        return $espaco;
     }
 
     /** L2-M5: o painel de pedidos, o pagamento por cartão e a integração bancária moram no painel do Master. */

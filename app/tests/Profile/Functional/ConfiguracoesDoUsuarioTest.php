@@ -12,7 +12,9 @@ use App\Profile\Controller\ConfiguracoesDoUsuarioController;
 use App\Profile\Preferencia\AtalhosDoTopo;
 use App\Profile\Twig\ConfiguracoesDoUsuarioExtension;
 use App\Profile\UseCase\ObterAtalhosDoTopoUseCase;
+use App\Profile\UseCase\ObterCoresEContrasteUseCase;
 use App\Profile\UseCase\ObterEstadoDoGuiaUseCase;
+use App\Profile\UseCase\ObterNomesDasColunasUseCase;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -42,7 +44,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         [$a, $tenant] = $this->cenario();
         $this->logarComTenant($this->client, $a, $tenant);
 
-        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}'] as $url => $corpo) {
+        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}', '/perfil/configuracoes/cores' => '{"cores":{"cor":"forte"}}', '/perfil/configuracoes/colunas' => '{"colunas":{"reu":"Parte"}}'] as $url => $corpo) {
             $this->client->request('POST', $url, [], [], ['CONTENT_TYPE' => 'application/json'], $corpo);
             self::assertResponseStatusCodeSame(403);
             self::assertArrayHasKey('erro', $this->resposta());
@@ -63,7 +65,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         $this->client->loginUser($master);
         $token = 'TOKEN_ajax';
 
-        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}'] as $url => $corpo) {
+        foreach (['/perfil/configuracoes/atalhos' => '{"atalhos":null}', '/perfil/configuracoes/guia' => '{"fim":true}', '/perfil/configuracoes/cores' => '{"cores":{"cor":"forte"}}', '/perfil/configuracoes/colunas' => '{"colunas":{"reu":"Parte"}}'] as $url => $corpo) {
             $this->postar($url, $corpo, $token);
             // O TenantContextValidatorListener manda quem está sem escritório para a seleção (302) antes do controller:
             // o 409 {erro} do controller é só a segunda trava. Em ambos os casos nada é gravado.
@@ -134,6 +136,76 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         self::assertSame(['nao' => false, 'fim' => true, 'fonte' => 2], $this->guiaGravado($a, $tenant));
     }
 
+    #[TestDox('cores e contraste: patch parcial mescla com o gravado; inválido dá 422; null volta ao padrão e apaga a linha; vale só para a pessoa naquele escritório')]
+    public function testCores(): void
+    {
+        [$a, $um] = $this->cenario();
+        $dois = $this->novoEscritorio();
+        $this->vincular($a, $dois);
+        $b = $this->novoUsuario($um);
+        $token = $this->entrar($a, $um);
+
+        $this->postar('/perfil/configuracoes/cores', '{"cores":{"cor":"viva"}}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true, 'cores' => ['cor' => 'viva', 'dalt' => 'nao']], $this->resposta());
+        $this->postar('/perfil/configuracoes/cores', '{"cores":{"dalt":"aa"}}', $token);
+        self::assertSame(['ok' => true, 'cores' => ['cor' => 'viva', 'dalt' => 'aa']], $this->resposta());
+        self::assertSame(['cor' => 'viva', 'dalt' => 'aa'], $this->coresGravadas($a, $um));
+
+        foreach (['{"cores":{"cor":"neon"}}', '{"cores":{"dalt":true}}', '{"cores":{"outro":"x"}}', '{"cores":"forte"}', '{"cor":"forte"}', '{quebrado'] as $corpo) {
+            $this->postar('/perfil/configuracoes/cores', $corpo, $token);
+            self::assertResponseStatusCodeSame(422, $corpo);
+            self::assertArrayHasKey('erro', $this->resposta());
+        }
+        self::assertSame(['cor' => 'viva', 'dalt' => 'aa'], $this->coresGravadas($a, $um));
+        self::assertSame(['cor' => 'padrao', 'dalt' => 'nao'], $this->coresGravadas($b, $um));
+        self::assertSame(['cor' => 'padrao', 'dalt' => 'nao'], $this->coresGravadas($a, $dois));
+
+        $this->postar('/perfil/configuracoes/cores', '{"cores":null}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true, 'cores' => ['cor' => 'padrao', 'dalt' => 'nao']], $this->resposta());
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM preferencia_usuario WHERE user_id = :u AND chave = 'aparencia.cores'", ['u' => $a->getId()]));
+    }
+
+    #[TestDox('nomes das colunas: o mapa inteiro substitui o gravado; nome em branco sai; inválido dá 422; null apaga a linha; vale só para a pessoa naquele escritório')]
+    public function testNomesDasColunas(): void
+    {
+        [$a, $um] = $this->cenario();
+        $dois = $this->novoEscritorio();
+        $this->vincular($a, $dois);
+        $b = $this->novoUsuario($um);
+        $token = $this->entrar($a, $um);
+
+        $this->postar('/perfil/configuracoes/colunas', '{"colunas":{"reu":"  Parte contrária ","acao":"Vara"}}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true, 'colunas' => ['reu' => 'Parte contrária', 'acao' => 'Vara']], $this->resposta());
+        $this->postar('/perfil/configuracoes/colunas', '{"colunas":{"nup":"","reu":"Parte contrária","acao":""}}', $token);
+        self::assertSame(['ok' => true, 'colunas' => ['reu' => 'Parte contrária']], $this->resposta());
+        self::assertSame(['reu' => 'Parte contrária'], $this->nomesGravados($a, $um));
+
+        $invalidos = ['{"colunas":{"mod":"X"}}', '{"colunas":{"reu":7}}', '{"colunas":{"reu":"' . str_repeat('a', 25) . '"}}',
+            '{"colunas":{"reu":"a\nb"}}', '{"colunas":["Parte"]}', '{"colunas":"Parte"}', '{"reu":"Parte"}', '{quebrado'];
+        foreach ($invalidos as $corpo) {
+            $this->postar('/perfil/configuracoes/colunas', $corpo, $token);
+            self::assertResponseStatusCodeSame(422, $corpo);
+            self::assertArrayHasKey('erro', $this->resposta());
+        }
+        self::assertSame(['reu' => 'Parte contrária'], $this->nomesGravados($a, $um));
+        self::assertSame([], $this->nomesGravados($b, $um));
+        self::assertSame([], $this->nomesGravados($a, $dois));
+
+        // Todos em branco: mesma coisa que restaurar (sem linha).
+        $this->postar('/perfil/configuracoes/colunas', '{"colunas":{"reu":" "}}', $token);
+        self::assertSame('{"ok":true,"colunas":{}}', $this->client->getResponse()->getContent());
+        self::assertSame(0, $this->linhas($a));
+
+        $this->postar('/perfil/configuracoes/colunas', '{"colunas":{"sit":"Fase"}}', $token);
+        $this->postar('/perfil/configuracoes/colunas', '{"colunas":null}', $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('{"ok":true,"colunas":{}}', $this->client->getResponse()->getContent());
+        self::assertSame(0, $this->linhas($a));
+    }
+
     #[TestDox('isolamento: o ajuste de A não aparece para B no mesmo escritório nem para A em outro escritório')]
     public function testIsolamento(): void
     {
@@ -162,7 +234,9 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         self::assertSame(AtalhosDoTopo::padrao(), $extensao->atalhosDoTopo());
         self::assertSame(['nao' => false, 'fim' => false, 'fonte' => 0], $extensao->estadoDoGuia());
         $nomes = array_map(static fn ($f): string => $f->getName(), $extensao->getFunctions());
-        self::assertSame(['atalhos_do_topo', 'estado_do_guia'], $nomes);
+        self::assertSame(['atalhos_do_topo', 'estado_do_guia', 'cores_e_contraste', 'nomes_das_colunas'], $nomes);
+        self::assertSame(['cor' => 'padrao', 'dalt' => 'nao'], $extensao->coresEContraste());
+        self::assertSame([], $extensao->nomesDasColunas());
     }
 
     // ── Apoio ───────────────────────────────────────────────────────────
@@ -209,10 +283,22 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         return static::getContainer()->get(ObterEstadoDoGuiaUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
     }
 
+    /** @return array{cor: string, dalt: string} */
+    private function coresGravadas(User $user, Tenant $tenant): array
+    {
+        return static::getContainer()->get(ObterCoresEContrasteUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
+    }
+
+    /** @return array<string, string> */
+    private function nomesGravados(User $user, Tenant $tenant): array
+    {
+        return static::getContainer()->get(ObterNomesDasColunasUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
+    }
+
     private function linhas(User $user): int
     {
         return (int) $this->em->getConnection()->fetchOne(
-            "SELECT COUNT(*) FROM preferencia_usuario WHERE user_id = :u AND chave IN ('topo.atalhos', 'guia.estado')",
+            "SELECT COUNT(*) FROM preferencia_usuario WHERE user_id = :u AND chave IN ('topo.atalhos', 'guia.estado', 'aparencia.cores', 'expediente.nomes_colunas')",
             ['u' => $user->getId()],
         );
     }

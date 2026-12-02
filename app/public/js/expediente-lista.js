@@ -1157,12 +1157,17 @@
 
         return botao.getAttribute('data-url-csv') + '?' + params.toString();
     }
+    /* Nome que a pessoa deu à coluna em Configurações (`data-nome` do título, trocado na hora pelo modal), ou o padrão. */
+    function nomeDaColuna(col, padrao) {
+        var th = document.querySelector('#tabelaPastas th[data-col="' + col + '"]');
+        return th && th.dataset.nome ? th.dataset.nome : padrao;
+    }
     function menuColunas(botao, x, y) {
         var v = colunasVisiveis();
         var n = COLUNAS.filter(function (c) { return v[c[0]]; }).length;
         var lista = COLUNAS.map(function (c) {
             var fixo = c[0] === 'nup';
-            return { rotulo: c[1], icone: v[c[0]] ? 'bi-check-square-fill' : 'bi-square', corIcone: fixo ? '#9aabb7' : (v[c[0]] ? '#0a6fa0' : '#8aa0ae'),
+            return { rotulo: nomeDaColuna(c[0], c[1]), icone: v[c[0]] ? 'bi-check-square-fill' : 'bi-square', corIcone: fixo ? '#9aabb7' : (v[c[0]] ? '#0a6fa0' : '#8aa0ae'),
                 dica: fixo ? BJ_T.t('expediente.js.lista.colunas.nup_fixo') : '', marcado: v[c[0]], manter: true, acao: function () {
                     if (fixo) { return; }
                     var atual = colunasVisiveis();

@@ -1,30 +1,64 @@
-# ---- Painel de cookies (M6.2): faixa, personalizar e o link de reabrir. Os textos das categorias seguem a tabela do cap. 10
-# da política de privacidade (legal/_politica_privacidade_texto).
+# ---- Aviso e preferências de cookies (M6.2; textos do desenho 10 Login, versão 137, bj-cookies.js) e o link de reabrir.
+# As 4 categorias são as da política de privacidade (cap. 10, legal/_politica_privacidade_texto). O catálogo diz o que o
+# BlueJus guarda de verdade hoje em cada categoria.
 cookies:
     link: Cookies
     js:
-        aviso: Preferências de cookies
-        titulo: Cookies e privacidade
-        texto: Usamos os cookies estritamente necessários para o sistema funcionar. Os demais só entram com a sua escolha, e você pode mudar de ideia a qualquer momento pelo link Cookies.
-        aceitar: Aceitar todos
-        recusar: Recusar não essenciais
+        aviso: Cookies e privacidade
+        preferencias: Preferências de cookies
+        titulo_aviso: Cookies.
+        texto: Usamos só os necessários para o sistema funcionar. Os demais dependem da sua escolha.
+        fechar_aviso: Fechar o aviso
+        decidir_depois: Decidir depois
+        aceitar: Aceitar
+        recusar: Recusar
         personalizar: Personalizar
-        salvar: Salvar escolhas
-        sempre_ativo: Sempre ativo
+        titulo: Cookies e privacidade
+        fechar: Fechar
+        intro: Você escolhe o que o BlueJus pode guardar neste aparelho. Dá para mudar quando quiser, pelo link Cookies.
+        ultima_escolha: Última escolha em {data}.
+        sempre_ativos: sempre ativos
+        ver_guardado: Ver o que é guardado ({n})
+        nada_guardado: Nada é guardado nesta categoria hoje.
+        so_essenciais: Só os essenciais
+        aceitar_todos: Aceitar todos
+        salvar: Salvar escolha
         categoria:
             necessarios:
-                nome: Estritamente necessários
-                funcao: Autenticação, manutenção de sessão, segurança e prevenção a fraude.
-                regime: Indispensáveis, não sujeitos a consentimento.
-            desempenho:
-                nome: De desempenho
-                funcao: Métricas agregadas de utilização e diagnóstico de erros.
-                regime: Sujeitos a consentimento, com possibilidade de recusa.
+                nome: Essenciais
+                funcao: Login, sessão e segurança. Sem eles o sistema não funciona, por isso ficam sempre ativos.
             funcionalidade:
-                nome: De funcionalidade
-                funcao: Memorização de preferências, idioma e configurações de interface.
-                regime: Sujeitos a consentimento.
+                nome: Funcionalidade e preferências
+                funcao: 'Lembram como você deixou o sistema: tema, colunas, menus, guia e outras escolhas suas.'
+            desempenho:
+                nome: Analíticos e de desempenho
+                funcao: Contagens agregadas de acessos, uso dos módulos e erros, para melhorar o sistema. Sem identificar você.
             publicidade:
-                nome: De publicidade
-                funcao: Mensuração e personalização de anúncios nos planos que os contemplem.
-                regime: Sujeitos a consentimento, revogável a qualquer tempo.
+                nome: Marketing e publicidade
+                funcao: Origem da visita e resultado de campanhas nas páginas públicas do BlueJus.
+        catalogo:
+            sessao:
+                nome: PHPSESSID
+                funcao: Mantém você conectado enquanto usa o sistema
+                tipo: cookie do servidor
+                prazo: Até sair ou fechar o navegador
+            manter:
+                nome: REMEMBERME
+                funcao: Mantém você conectado quando marca "Manter conectado"
+                tipo: cookie do servidor
+                prazo: 30 dias
+            escolha:
+                nome: bj_cookies
+                funcao: Guarda a sua escolha de cookies
+                tipo: cookie
+                prazo: 12 meses
+            preferencias:
+                nome: tema, modo de exibição, ordem e colunas das listas
+                funcao: Lembram como você deixou as telas
+                tipo: armazenamento local
+                prazo: Até você apagar
+            google_ads:
+                nome: Etiqueta do Google Ads
+                funcao: Medir o resultado de anúncios nas páginas públicas
+                tipo: cookie de terceiro
+                prazo: Definida pelo fornecedor

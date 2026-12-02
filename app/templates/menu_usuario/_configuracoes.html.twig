@@ -1,19 +1,25 @@
 {#
     Modal "Configurações" (M12.1, desenho bj-config.js de 01/12/26). Componente do desenho, não o modal do Bootstrap.
-    Entram só 3 das 8 seções do desenho: CONTA, ACESSO GUIADO e MENU SUPERIOR (as outras ficam para uma próxima entrega).
+    Seções já entregues: CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE e CORES E CONTRASTE (as outras ficam para uma próxima entrega).
       - CONTA: "Minha conta" (primário ou Master) e "Trocar de conta" abrem as abas do #modalContaEscritorio (data-mu-conta).
       - MENU SUPERIOR: lista dos atalhos de atalhos_do_topo(), pelo mesmo _atalhos_topo.html.twig da barra do topo
         (o atalho a que a pessoa não tem acesso não aparece). Só com o Expediente, como a barra. Comportamento em
         public/js/configuracoes-usuario.js.
       - ACESSO GUIADO: public/js/acesso-guiado.js; o estado vem de estado_do_guia() nos data-guia-*.
+      - NOMES DAS COLUNAS: nomes_das_colunas() preenche os campos; campo em branco é o nome padrão (placeholder). O
+        expediente/_lista.html.twig e o CSV da Lista usam os mesmos nomes. Só com o Expediente, como o MENU SUPERIOR.
+      - CORES E CONTRASTE: cores_e_contraste() marca o botão escolhido; o base põe data-bj-cor/data-bj-dalt no <html> e
+        css/cores-e-contraste.css aplica o filtro. Os dois filtros de daltonismo ficam em _filtros_de_cor.html.twig,
+        incluído abaixo, fora do modal.
     Recebe do base: `_ehPrimario`, `_ehMaster`.
 #}
 {% set _guia = estado_do_guia() %}
+{% set _cores = cores_e_contraste() %}
 <link rel="stylesheet" href="{{ asset('css/configuracoes-usuario.css') }}">
 <link rel="stylesheet" href="{{ asset('css/acesso-guiado.css') }}">
 {{ catalogo_js('menu.usuario.guia') }}
 <div class="bjcf-ov" id="bjcf-ov" hidden
-     data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}"
+     data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}" data-url-cores="{{ path('perfil_configuracoes_cores') }}" data-url-colunas="{{ path('perfil_configuracoes_colunas') }}"
      data-guia-nao="{{ _guia.nao ? 1 : 0 }}" data-guia-fim="{{ _guia.fim ? 1 : 0 }}" data-guia-fonte="{{ _guia.fonte }}"
      data-guia-links="{{ {
          expediente: path('expediente_index'), demandas: path('demandas_index'), metas: path('tarefa_minhas'), push: path('push_processual_index'),
@@ -58,6 +64,45 @@
         </div>
         {% endif %}
 
+        {% if produto_inclui('expediente') %}
+        {# Rótulo e placeholder: o nome padrão da coluna (o da tabela do Expediente, "Réu/Parte" no réu, como no desenho). #}
+        {% set _nomesCol = nomes_das_colunas() %}
+        {% set _rotulosCol = {nup: 'nup', cliente: 'cliente', reu: 'reu_parte', acao: 'acao', prio: 'prioridade', resp: 'responsavel', metas: 'metas', marc: 'marcadores', sit: 'situacao'} %}
+        <div class="bjcf-sec" data-bjcf-sec="colunas">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.colunas_titulo'|trans }}</div>
+            <div class="bjcf-texto-colunas">{{ 'menu.usuario.configuracoes.colunas_texto'|trans }}</div>
+            <div class="bjcf-colunas">
+                {% for k, rotulo in _rotulosCol %}
+                    {% set _padraoCol = ('expediente.lista.coluna.' ~ rotulo)|trans %}
+                    <label class="bjcf-coluna">{{ _padraoCol|upper }}<input type="text" data-col="{{ k }}" maxlength="24" value="{{ _nomesCol[k] ?? '' }}" placeholder="{{ _padraoCol }}"></label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="bjcf-sec" data-bjcf-sec="cores">
+            <div class="bjcf-t">{{ 'menu.usuario.configuracoes.cores_titulo'|trans }}</div>
+            <div class="bjcf-texto-cores">{{ 'menu.usuario.configuracoes.cores_texto'|trans }}</div>
+            <div class="bjcf-rotulo">{{ 'menu.usuario.configuracoes.cores_intensidade'|trans }}</div>
+            <div class="bjcf-opcoes">
+                {% for k in ['padrao', 'viva', 'forte'] %}
+                    <button type="button" class="bjcf-op" data-cor="{{ k }}" aria-pressed="{{ _cores.cor == k ? 'true' : 'false' }}">{{ ('menu.usuario.configuracoes.cor.' ~ k)|trans }}</button>
+                {% endfor %}
+            </div>
+            <div class="bjcf-rotulo">{{ 'menu.usuario.configuracoes.cores_daltonismo'|trans }}</div>
+            <div class="bjcf-opcoes">
+                {% for k in ['nao', 'vv', 'aa'] %}
+                    <button type="button" class="bjcf-op" data-dalt="{{ k }}" aria-pressed="{{ _cores.dalt == k ? 'true' : 'false' }}">{{ ('menu.usuario.configuracoes.dalt.' ~ k)|trans }}</button>
+                {% endfor %}
+            </div>
+            <div class="bjcf-rotulo">{{ 'menu.usuario.configuracoes.cores_amostra'|trans }}</div>
+            <div class="bjcf-amostra">
+                {% for k in ['atrasado', 'atencao', 'em_dia', 'andamento', 'master', 'concluido'] %}
+                    <span class="bjcf-chip bjcf-chip-{{ k }}">{{ ('menu.usuario.configuracoes.amostra.' ~ k)|trans }}</span>
+                {% endfor %}
+            </div>
+        </div>
+
         <div class="bjcf-rodape">
             <button type="button" class="bjcf-btn bjcf-btn-pad" data-bjcf-pad>{{ 'menu.usuario.configuracoes.restaurar'|trans }}</button>
             <span class="bjcf-esp"></span>
@@ -65,5 +110,6 @@
         </div>
     </div>
 </div>
+{% include 'menu_usuario/_filtros_de_cor.html.twig' %}
 <script src="{{ asset('js/configuracoes-usuario.js') }}" defer></script>
 <script src="{{ asset('js/acesso-guiado.js') }}" defer></script>

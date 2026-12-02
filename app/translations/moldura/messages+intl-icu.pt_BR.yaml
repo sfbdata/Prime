@@ -133,6 +133,9 @@ moldura:
             enviar: Enviar pedido
             enviado_titulo: Pedido enviado
             enviado_texto: 'A equipe BlueJus vai liberar as opções de espaço extra para {escritorio} e avisar por e-mail.'
+            liberado_titulo: Opções liberadas
+            liberado_texto: 'As opções de espaço extra já estão disponíveis para {escritorio} e ficam visíveis por {horas, plural, one {# hora} other {# horas}}. Escolher um pacote é opcional.'
+            ver_opcoes: Ver opções
             erro_generico: Não foi possível enviar o pedido. Tente de novo.
             pedido_titulo: Pedido de mais espaço
             em_analise: Pedido em análise

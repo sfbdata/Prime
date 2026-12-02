@@ -125,15 +125,22 @@ final class ContribuaController extends AbstractController
         return $this->acao($request, fn (): string => $pedir->executar($this->solicitante(), (string) $request->request->get('plano', '')));
     }
 
-    /** "Solicitar mais espaço" do desenho de 14 e 15/11: faixa de GB (20, 50 ou 100) e motivo opcional. Só o primário (ou o Master). */
+    /**
+     * "Solicitar mais espaço" do desenho de 14 e 15/11: faixa de GB (20, 50 ou 100) e motivo opcional. Só o primário (ou
+     * o Master). `liberado: true` quando a liberação automática aprovou na hora (o modal mostra "Opções liberadas").
+     */
     #[Route('/espaco/solicitar', name: 'contribua_espaco_solicitar', methods: ['POST'])]
     public function solicitarEspaco(Request $request, SolicitarMaisEspacoUseCase $solicitar): JsonResponse
     {
-        return $this->acao($request, fn (): string => $solicitar->executar(
-            $this->solicitante(),
-            (int) $request->request->get('gb', 0),
-            $request->request->has('motivo') ? (string) $request->request->get('motivo') : null,
-        ));
+        return $this->acao($request, function () use ($request, $solicitar): array {
+            $mensagem = $solicitar->executar(
+                $this->solicitante(),
+                (int) $request->request->get('gb', 0),
+                $request->request->has('motivo') ? (string) $request->request->get('motivo') : null,
+            );
+
+            return ['mensagem' => $mensagem, 'liberado' => $mensagem === SolicitarMaisEspacoUseCase::OPCOES_LIBERADAS];
+        });
     }
 
     #[Route('/espaco/pedidos/{id}/liberar', name: 'contribua_espaco_pedido_liberar', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -150,7 +157,12 @@ final class ContribuaController extends AbstractController
         return $this->acao($request, fn (): string => $decidir->recusar($this->solicitante(), $id));
     }
 
-    /** CSRF, a ação e a resposta no formato que o JS da página lê: `{ok, mensagem}` ou `{ok: false, erro}`. */
+    /**
+     * CSRF, a ação e a resposta no formato que o JS da página lê: `{ok, mensagem}` ou `{ok: false, erro}`. A ação devolve
+     * a mensagem ou, quando o JS precisa de mais, os campos da resposta (com `mensagem`).
+     *
+     * @param callable(): (string|array<string, mixed>) $acao
+     */
     private function acao(Request $request, callable $acao): JsonResponse
     {
         if (!$this->csrfValido($request)) {
@@ -158,7 +170,9 @@ final class ContribuaController extends AbstractController
         }
 
         try {
-            return $this->json(['ok' => true, 'mensagem' => $acao()]);
+            $resultado = $acao();
+
+            return $this->json(['ok' => true] + (\is_array($resultado) ? $resultado : ['mensagem' => $resultado]));
         } catch (\DomainException $recusa) {
             return $this->json(['ok' => false, 'erro' => $recusa->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

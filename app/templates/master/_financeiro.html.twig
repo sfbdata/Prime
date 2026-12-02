@@ -89,6 +89,36 @@
     </div>
 
     <div class="fin-painel" data-fin-painel="pag" hidden>
+        {# Compra de espaço (desenho 05, versão 136): liberação automática, cartão fixo e tempo de exibição. O Pix recorrente
+           do desenho é frente própria (M12.1). #}
+        {% if contribua %}
+            {% set compra = contribua.compraDeEspaco %}
+            {% set k = 'master.financeiro.compra.' %}
+            <section class="fin-caixa fin-compra" data-fin-compra data-url="{{ path('master_compra_de_espaco') }}" data-token="{{ csrf_token('master_compra_de_espaco') }}">
+                <header class="fin-cabeca">
+                    <i class="bi bi-wallet2 fin-cabeca-ic" aria-hidden="true"></i>
+                    <div class="fin-cabeca-texto"><b>{{ (k ~ 'titulo')|trans }}</b><div>{{ (k ~ 'sub')|trans }}</div></div>
+                </header>
+                <div class="fin-aviso fin-ctb-aviso" data-fin-compra-aviso role="status" hidden></div>
+                <button type="button" class="fin-chave" role="switch" aria-checked="{{ compra.liberacaoAutomatica ? 'true' : 'false' }}" data-fin-compra-auto>
+                    <i class="bi bi-lightning-charge fin-chave-ic" aria-hidden="true"></i>
+                    <span class="fin-chave-texto"><b>{{ (k ~ 'auto.rotulo')|trans }}</b><br><span>{{ (k ~ 'auto.desc')|trans }}</span></span>
+                    <span class="fin-chave-estado" data-fin-compra-estado>{{ (compra.liberacaoAutomatica ? 'master.financeiro.ctb.ativado' : 'master.financeiro.ctb.desativado')|trans }}</span>
+                    <span class="fin-trilho"><span class="fin-bola"></span></span>
+                </button>
+                <button type="button" class="fin-chave" role="switch" aria-checked="true" disabled>
+                    <i class="bi bi-credit-card fin-chave-ic" aria-hidden="true"></i>
+                    <span class="fin-chave-texto"><b>{{ (k ~ 'cartao.rotulo')|trans }}</b><br><span>{{ (k ~ 'cartao.desc')|trans }}</span></span>
+                    <span class="fin-chave-estado">{{ (k ~ 'sempre_ativo')|trans }}</span>
+                    <span class="fin-trilho"><span class="fin-bola"></span></span>
+                </button>
+                <div class="fin-compra-horas">
+                    <span class="fin-chave-texto"><b>{{ (k ~ 'horas.rotulo')|trans }}</b><br><span>{{ (k ~ 'horas.desc')|trans }}</span></span>
+                    <input type="number" class="fin-compra-campo" min="1" max="720" step="1" value="{{ compra.horas }}" aria-label="{{ (k ~ 'horas.aria')|trans }}" data-fin-compra-horas>
+                    <span class="fin-compra-unidade">{{ (k ~ 'horas.unidade')|trans }}</span>
+                </div>
+            </section>
+        {% endif %}
         <div class="fin-atalhos">
             {# A integração bancária vem no bloco do Contribua, logo abaixo: sem ele, o cartão que rola até ela não aparece. #}
             {% set cartoes = contribua ? [{ic: 'bi-bank', chave: 'integracao', rolar: true}] : [] %}

@@ -24,6 +24,10 @@ pasta_avisos:
         hist_meta_aberta: Meta aberta
         hist_meta_respondida: Meta respondida
         hist_push: '{tipo} · Push'
+        hist_anteriores: Anteriores
+        hist_anteriores_aria: Ver acontecimentos anteriores
+        hist_proximos: Próximos
+        hist_proximos_aria: Ver próximos acontecimentos
     duplicada:
         titulo: Já existe uma pasta parecida
         encontramos_uma: 'Encontramos {total} pasta já cadastrada'

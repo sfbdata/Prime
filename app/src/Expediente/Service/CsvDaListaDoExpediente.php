@@ -54,8 +54,9 @@ final class CsvDaListaDoExpediente
      * @param array<int, string[]>   $reusPorPasta
      * @param array<int, true>       $ocultas      ids das pastas ocultas pelo cadeado para quem exporta
      * @param bool                   $reuComoParte true no Expediente: o cabeçalho da coluna vira "Réu/Parte"
+     * @param array<string, string> $nomes        nomes que a pessoa deu às colunas em Configurações; valem no cabeçalho
      */
-    public function gerar(array $pastas, array $colunas, array $reusPorPasta, array $ocultas = [], bool $reuComoParte = false): string
+    public function gerar(array $pastas, array $colunas, array $reusPorPasta, array $ocultas = [], bool $reuComoParte = false, array $nomes = []): string
     {
         $ks = array_values(array_filter(
             array_keys(self::COLUNAS),
@@ -63,7 +64,15 @@ final class CsvDaListaDoExpediente
         ));
 
         $this->identificador->primeParaPastas($pastas);
-        $linhas = [implode(';', array_map(static fn (string $k): string => $k === 'reu' && $reuComoParte ? self::ROTULO_REU_PARTE : self::COLUNAS[$k], $ks))];
+        // Nome escolhido pela pessoa é texto livre: vai entre aspas e sem fórmula, como as células.
+        $linhas = [implode(';', array_map(
+            static fn (string $k): string => match (true) {
+                isset($nomes[$k]) => '"' . str_replace('"', '""', self::semFormula($nomes[$k])) . '"',
+                $k === 'reu' && $reuComoParte => self::ROTULO_REU_PARTE,
+                default => self::COLUNAS[$k],
+            },
+            $ks,
+        ))];
         foreach ($pastas as $pasta) {
             $linhas[] = implode(';', array_map(
                 fn (string $k): string => '"' . str_replace('"', '""', self::semFormula(

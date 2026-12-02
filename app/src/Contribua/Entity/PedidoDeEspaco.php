@@ -87,12 +87,18 @@ class PedidoDeEspaco implements TenantAware
         $this->decidir(SituacaoDoPedidoDeEspaco::Liberado, $master, $em);
     }
 
+    /** Liberação automática (versão 136, chave do Master ligada): aprovado na hora, sem Master que decida. */
+    public function liberarAutomaticamente(\DateTimeImmutable $em): void
+    {
+        $this->decidir(SituacaoDoPedidoDeEspaco::Liberado, null, $em);
+    }
+
     public function recusar(User $master, \DateTimeImmutable $em): void
     {
         $this->decidir(SituacaoDoPedidoDeEspaco::Recusado, $master, $em);
     }
 
-    private function decidir(SituacaoDoPedidoDeEspaco $situacao, User $master, \DateTimeImmutable $em): void
+    private function decidir(SituacaoDoPedidoDeEspaco $situacao, ?User $master, \DateTimeImmutable $em): void
     {
         if ($this->situacao !== SituacaoDoPedidoDeEspaco::Pendente) {
             throw new \DomainException('Este pedido já foi decidido.');

@@ -146,6 +146,26 @@
         if (gatilho && window.bootstrap) { window.bootstrap.Tab.getOrCreateInstance(gatilho).show(); }
     });
 
+    /* Setas da faixa "Últimos acontecimentos" (desenho 02 atual, `histEsq`/`histDir`): cada uma só liga quando há
+       para onde rolar e anda 70% da largura visível (no mínimo 220px). */
+    var histRol = caixa.querySelector('.ps-and-hist-rol');
+    if (histRol) {
+        var histEsq = caixa.querySelector('.js-and-hist-esq');
+        var histDir = caixa.querySelector('.js-and-hist-dir');
+        var medirHist = function () {
+            histEsq.disabled = !(histRol.scrollLeft > 2);
+            histDir.disabled = !(histRol.scrollLeft + histRol.clientWidth < histRol.scrollWidth - 2);
+        };
+        var rolarHist = function (n) {
+            histRol.scrollBy({ left: n * Math.max(220, histRol.clientWidth * 0.7), behavior: 'smooth' });
+        };
+        histEsq.addEventListener('click', function () { rolarHist(-1); });
+        histDir.addEventListener('click', function () { rolarHist(1); });
+        histRol.addEventListener('scroll', medirHist, { passive: true });
+        if (window.ResizeObserver) { new ResizeObserver(medirHist).observe(histRol); } else { window.addEventListener('resize', medirHist); }
+        requestAnimationFrame(medirHist);
+    }
+
     /* Rola até a fase atual (dc `fasesRefFn`). */
     var rol = caixa.querySelector('.ps-and-rol');
     function rolar() {

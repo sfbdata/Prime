@@ -452,6 +452,18 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertCount(2, $crawler->filter('script[type="application/json"][data-bj-t]'));
     }
 
+    #[TestDox('O aviso de cookies do login só aparece quando a pessoa começa a digitar a senha (desenho 10 Login v137)')]
+    public function testAvisoDeCookiesNoModoSenha(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/login');
+
+        self::assertCount(1, $crawler->filter('script[src*="/js/cookies.js"][data-modo="senha"]'));
+        self::assertCount(1, $crawler->filter('link[href*="/css/cookies.css"]'));
+        // O link do rodapé continua reabrindo as preferências.
+        self::assertCount(1, $crawler->filter('footer.lg-rodape > #lgLinks > a[data-bj-cookies]'));
+    }
+
     #[TestDox('A mensagem que chega de outra tela (flash) continua visível no login')]
     public function testFlashDeOutraTelaApareceNoLogin(): void
     {

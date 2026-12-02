@@ -39,14 +39,81 @@ final class LiberacaoDasOpcoesDeEspacoTest extends TestCase
         self::assertSame($liberadas ? OrigemDaLiberacao::Auto : null, $retrato->liberadaPor);
     }
 
-    #[TestDox('A marca automática gravada não vale quando o uso volta abaixo de 97%')]
-    public function testAutoSoVale97(): void
+    #[TestDox('A marca automática vale pelas horas de exibição, mesmo com o uso abaixo de 97% (a marca já foi gravada)')]
+    public function testAutoVale24HorasDepoisDeGravada(): void
     {
         $espaco = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
         $espaco->liberarOpcoes(OrigemDaLiberacao::Auto, new \DateTimeImmutable());
 
-        self::assertFalse($this->situacaoDeTeste($this->gb(5), $espaco)->doEscritorio(7)->opcoesLiberadas);
+        self::assertTrue($this->situacaoDeTeste($this->gb(5), $espaco)->doEscritorio(7)->opcoesLiberadas);
         self::assertSame(OrigemDaLiberacao::Auto, $this->situacaoDeTeste($this->gb(9.8), $espaco)->doEscritorio(7)->liberadaPor);
+    }
+
+    #[TestDox('origem(): sem registro vale Auto só a partir de 97%; sem espaço também')]
+    public function testOrigemSemRegistro(): void
+    {
+        $agora = new \DateTimeImmutable('2026-12-02 10:00:00');
+        $semRegistro = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+
+        foreach ([null, $semRegistro] as $espaco) {
+            self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(9.6), $this->gb(10), $agora, 24));
+            self::assertSame(OrigemDaLiberacao::Auto, LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(9.7), $this->gb(10), $agora, 24));
+            self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(50), null, $agora, 24), 'sem limite, nunca');
+        }
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::visiveisAte($semRegistro, 24));
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::visiveisAte(null, 24));
+    }
+
+    #[TestDox('Prazo vencido: a liberação some depois de gravada em + horas; o Master renovando renova o prazo')]
+    public function testPrazoVencidoERenovacao(): void
+    {
+        $gravada = new \DateTimeImmutable('2026-12-02 10:00:00');
+        $espaco = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+        $espaco->liberarOpcoes(OrigemDaLiberacao::Master, $gravada);
+
+        self::assertEquals(new \DateTimeImmutable('2026-12-03 10:00:00'), LiberacaoDasOpcoesDeEspaco::visiveisAte($espaco, 24));
+        self::assertSame(OrigemDaLiberacao::Master, LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), new \DateTimeImmutable('2026-12-03 09:59:59'), 24));
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), new \DateTimeImmutable('2026-12-03 10:00:00'), 24), 'no instante do fim já recolheu');
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), new \DateTimeImmutable('2026-12-04 10:00:00'), 24));
+        self::assertSame(OrigemDaLiberacao::Master, LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), new \DateTimeImmutable('2026-12-04 09:59:59'), 48), 'as horas vêm da configuração');
+
+        self::assertTrue($espaco->liberarOpcoes(OrigemDaLiberacao::Master, new \DateTimeImmutable('2026-12-04 08:00:00')), 'o Master sempre grava');
+        self::assertSame(OrigemDaLiberacao::Master, LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), new \DateTimeImmutable('2026-12-04 10:00:00'), 24));
+    }
+
+    #[TestDox('Depois de qualquer registro, os 97% não liberam sozinhos de novo: Auto vencida some mesmo com uso alto')]
+    public function testAutoVencidaNaoVoltaCom97(): void
+    {
+        $espaco = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+        $espaco->liberarOpcoes(OrigemDaLiberacao::Auto, new \DateTimeImmutable('2026-12-02 10:00:00'));
+
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(9.8), $this->gb(10), new \DateTimeImmutable('2026-12-03 10:00:01'), 24));
+        self::assertFalse($espaco->liberarOpcoes(OrigemDaLiberacao::Auto, new \DateTimeImmutable('2026-12-03 10:00:01')), 'a Auto não grava com registro anterior');
+    }
+
+    #[TestDox('Fechada (compra concluída): nunca libera, nem com 97% ou 100% de uso; visiveisAte é nulo; o Master reabre')]
+    public function testFechadaNaoVoltaCom97(): void
+    {
+        $espaco = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+        $espaco->recolherOpcoes(new \DateTimeImmutable('2026-12-02 10:00:00'));
+        $agora = new \DateTimeImmutable('2026-12-02 10:30:00');
+
+        self::assertSame(OrigemDaLiberacao::Fechada, $espaco->getOpcoesLiberadasPor());
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(9.8), $this->gb(10), $agora, 24));
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(30), $this->gb(10), $agora, 24));
+        self::assertNull(LiberacaoDasOpcoesDeEspaco::visiveisAte($espaco, 24));
+        self::assertFalse($espaco->liberarOpcoes(OrigemDaLiberacao::Auto, $agora));
+        self::assertTrue($espaco->liberarOpcoes(OrigemDaLiberacao::Master, $agora));
+        self::assertSame(OrigemDaLiberacao::Master, LiberacaoDasOpcoesDeEspaco::origem($espaco, $this->gb(1), $this->gb(10), $agora, 24));
+    }
+
+    #[TestDox('liberarOpcoes(Fechada) lança LogicException: para fechar, recolherOpcoes()')]
+    public function testLiberarComFechadaLanca(): void
+    {
+        $espaco = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+
+        $this->expectException(\LogicException::class);
+        $espaco->liberarOpcoes(OrigemDaLiberacao::Fechada, new \DateTimeImmutable());
     }
 
     #[TestDox('A liberação do Master é permanente, com qualquer uso, e prevalece sobre a automática')]

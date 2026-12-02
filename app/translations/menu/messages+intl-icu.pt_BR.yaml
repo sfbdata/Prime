@@ -115,6 +115,28 @@ menu:
             descer_item: 'Descer {nome}'
             restaurar: Restaurar padrão
             concluir: Concluir
+            colunas_titulo: NOMES DAS COLUNAS DO EXPEDIENTE
+            colunas_texto: 'Troque o nome de uma coluna para o termo que o escritório usa, por exemplo "Réu/Parte" por "Parte contrária". Deixe em branco para manter o nome padrão.'
+            cores_titulo: CORES E CONTRASTE
+            cores_texto: Deixe as cores do sistema mais fortes ou adapte para quem tem dificuldade de distinguir cores. Vale só para você, em todas as telas.
+            cores_intensidade: Intensidade das cores
+            cores_daltonismo: Modo para daltonismo
+            cores_amostra: Amostra
+            cor:
+                padrao: Padrão
+                viva: Mais viva
+                forte: Forte
+            dalt:
+                nao: Desligado
+                vv: Vermelho e verde
+                aa: Azul e amarelo
+            amostra:
+                atrasado: Atrasado
+                atencao: Atenção
+                em_dia: Em dia
+                andamento: Em andamento
+                master: Master
+                concluido: Concluído
             atalho:
                 expediente: Expediente
                 demandas: Demandas

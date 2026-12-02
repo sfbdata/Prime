@@ -1333,6 +1333,7 @@
             "ponto/_config_sede_linha.html.twig",
             "ponto/_config_funcoes.html.twig",
             "ponto/_config_banco.html.twig",
+            "ponto/_config_facial.html.twig",
             "ponto/_config_feriados_lista.html.twig",
             "ponto/_config_trabalho_externo.html.twig"
         ],
@@ -1386,10 +1387,12 @@
             "ponto/_tela_cheia.html.twig",
             "ponto/_janela_antes_de_registrar.html.twig",
             "ponto/_janela_trabalho_externo.html.twig",
+            "ponto/_janela_facial.html.twig",
             "ponto/_modal_alerta_ponto.html.twig"
         ],
         "js": [
             "ponto-janelas.js",
+            "ponto-facial.js",
             "presenca-ponto.js",
             "ponto-batida.js",
             "ponto-abas.js",
@@ -1420,7 +1423,7 @@
             "Código não localizado.",
             "Confira a digitação. Comprovante sem registro correspondente não é válido.",
             "Validar",
-            "Content-Type",
+            "NotAllowedError", "SecurityError", "PermissionDeniedError", "Content-Type",
             "Accept",
             "Escape",
             "Tab",
@@ -1501,7 +1504,8 @@
             "cookies.js"
         ],
         "permitidos": [
-            "Escape"
+            "Escape",
+            "Tab"
         ]
     }
 }

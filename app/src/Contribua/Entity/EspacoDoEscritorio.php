@@ -68,7 +68,7 @@ class EspacoDoEscritorio implements Auditavel
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     private bool $ampliacaoAutomatica = true;
 
-    /** Quem liberou as opções de espaço extra: `master` fica gravada; `auto` só vale com o uso em 97% ou mais (D3). */
+    /** Quem liberou as opções de espaço extra e quando (vale pelas horas de exibição); `fechada` depois da compra. */
     #[ORM\Column(length: 10, nullable: true, enumType: OrigemDaLiberacao::class)]
     private ?OrigemDaLiberacao $opcoesLiberadasPor = null;
 
@@ -127,22 +127,30 @@ class EspacoDoEscritorio implements Auditavel
     }
 
     /**
-     * Grava a liberação das opções de espaço extra. A do Master vale sobre a automática e nunca é rebaixada por ela.
+     * Grava a liberação das opções de espaço extra (versão 136: vale pelas horas de exibição, contadas de `$em`). A do
+     * Master sempre grava (inclusive depois do prazo ou da compra). A automática dos 97% só grava sem registro anterior.
      *
-     * @return bool true se gravou algo novo (a automática repetida, ou sobre a do Master, não grava)
+     * @return bool true se gravou algo novo
      */
     public function liberarOpcoes(OrigemDaLiberacao $origem, \DateTimeImmutable $em): bool
     {
-        if ($this->opcoesLiberadasPor === OrigemDaLiberacao::Master && $origem === OrigemDaLiberacao::Auto) {
-            return false;
+        if ($origem === OrigemDaLiberacao::Fechada) {
+            throw new \LogicException('Use recolherOpcoes() depois da compra.');
         }
-        if ($this->opcoesLiberadasPor === $origem && $origem === OrigemDaLiberacao::Auto) {
+        if ($origem === OrigemDaLiberacao::Auto && $this->opcoesLiberadasPor !== null) {
             return false;
         }
         $this->opcoesLiberadasPor = $origem;
         $this->opcoesLiberadasEm = $em;
 
         return true;
+    }
+
+    /** Compra concluída: os pacotes voltam a ficar recolhidos; para ver de novo, o escritório solicita mais espaço. */
+    public function recolherOpcoes(\DateTimeImmutable $em): void
+    {
+        $this->opcoesLiberadasPor = OrigemDaLiberacao::Fechada;
+        $this->opcoesLiberadasEm = $em;
     }
 
     public function getOpcoesLiberadasPor(): ?OrigemDaLiberacao

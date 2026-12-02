@@ -158,6 +158,15 @@ class CadastroFacialDoPonto implements TenantAware
         ++$this->falhasSeguidas;
     }
 
+    /**
+     * O "Registrar sem facial" (P2) consumiu as falhas seguidas: elas voltam a zero, e o próximo só aparece depois de
+     * novas falhas. A tentativa e as falhas totais ficam (medição do PR 5).
+     */
+    public function zerarFalhasSeguidas(): void
+    {
+        $this->falhasSeguidas = 0;
+    }
+
     public function estaAutorizado(): bool
     {
         return $this->situacao === SituacaoDoCadastroFacial::Autorizado;
