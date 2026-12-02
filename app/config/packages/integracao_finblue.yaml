@@ -24,3 +24,9 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Token ausente ou errado nas pastas e no desvincular: 30 por minuto por endereço. A cota das pastas só conta
+        # token válido; sem este limite, quem manda tokens inventados ficaria sem freio nenhum.
+        finblue_token_errado:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'

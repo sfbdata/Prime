@@ -192,11 +192,14 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
   desfeito" e para de buscar até novo código.
   `400 parametro_invalido` (com `"campo": "desde" | "cursor" | "limite"`): valor fora do formato.
   `429 muitas_tentativas`: mais de 60 pedidos por minuto do mesmo token; `Retry-After` em segundos.
+  Também `429` (em vez do 401) depois de 30 pedidos por minuto com token ausente ou errado do mesmo endereço,
+  somando pastas e desvincular; a cota do token certo não é afetada.
 
 **3. Desfazer pelo FinBlue**: `POST /api/finblue/desvincular`
 
 - Cabeçalho `Authorization: Bearer <token>`, sem corpo. `204`: vínculo desfeito, token morto na hora, e o
-  BlueJus registra na auditoria. `401 token_invalido` se já estava desfeito.
+  BlueJus registra na auditoria. `401 token_invalido` se já estava desfeito (e `429` no limite de token errado
+  do item 2).
 
 Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
 quebra, e o FinBlue ignora o que não conhece.
@@ -205,6 +208,8 @@ quebra, e o FinBlue ignora o que não conhece.
 
 - Módulos do escritório: entregue no PR 3 (§3.1), migration `Version20261202130000`.
 - Módulos, sobra conhecida: o convite do prêmio do Contribua ainda leva ao Trabalho Externo.
-- Integrações (FinBlue), lado BlueJus: depois dos Módulos, pelo contrato do §4.1.
+- Integrações (FinBlue), lado BlueJus: entregue no PR 4, migration `Version20261202140000`. Sobras: escritório
+  suspenso ou inativo ainda responde a API; o código não volta à tela depois de recarregar (cancelar e gerar outro);
+  selo "Sincronizar com o FinBlue" fora do desenho; o limite por endereço depende do proxy confiável no servidor.
 - Integrações (FinBlue), lado FinBlue (tela "Controle geral de pastas"): outra sessão, pelo contrato do §4.1.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.

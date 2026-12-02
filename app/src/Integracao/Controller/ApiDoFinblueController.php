@@ -28,7 +28,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * `PUBLIC_ACCESS` no security.yaml). O escritório vem do token, nunca da sessão.
  *
  * Todo erro é `{"erro": "<codigo>", "mensagem": "<texto>"}`; o FinBlue decide pelo `erro`. Limites: 10 pedidos por
- * minuto por endereço no vincular e 60 por minuto por token nas pastas; acima, `429 muitas_tentativas` com
+ * minuto por endereço no vincular, 60 por minuto por token válido nas pastas e 30 por minuto por endereço para token
+ * ausente ou errado (pastas e desvincular); acima, `429 muitas_tentativas` com
  * `Retry-After` em segundos. As rotas são públicas no {@see \App\Produto\Service\CatalogoDeProdutos} (nenhuma guarda de
  * produto, módulo ou "Telas e recursos" as fecha) e, sem pessoa logada, passam ao largo do termo de aceite e da
  * escolha de escritório.
@@ -40,6 +41,7 @@ final class ApiDoFinblueController extends AbstractController
         private readonly AutenticacaoDoFinblue $autenticacao,
         private readonly RateLimiterFactoryInterface $finblueVincularLimiter,
         private readonly RateLimiterFactoryInterface $finbluePastasLimiter,
+        private readonly RateLimiterFactoryInterface $finblueTokenErradoLimiter,
     ) {
     }
 
@@ -66,13 +68,13 @@ final class ApiDoFinblueController extends AbstractController
     #[Route('/pastas', name: 'pastas', methods: ['GET'])]
     public function pastas(Request $request, LerPastasParaOFinblueUseCase $useCase): JsonResponse
     {
+        $integracao = $this->autenticacao->integracaoDoCabecalho($request->headers->get('Authorization'));
+        if ($integracao === null) {
+            return $this->recusarToken($request);
+        }
         $limite = $this->finbluePastasLimiter->create($this->chaveDoToken($request))->consume();
         if (!$limite->isAccepted()) {
             return $this->muitasTentativas($limite);
-        }
-        $integracao = $this->autenticacao->integracaoDoCabecalho($request->headers->get('Authorization'));
-        if ($integracao === null) {
-            return $this->tokenInvalido();
         }
         try {
             $pedido = PedidoDePastasInput::daConsulta($request->query->all());
@@ -89,11 +91,22 @@ final class ApiDoFinblueController extends AbstractController
     {
         $integracao = $this->autenticacao->integracaoDoCabecalho($request->headers->get('Authorization'));
         if ($integracao === null) {
-            return $this->tokenInvalido();
+            return $this->recusarToken($request);
         }
         $useCase->executar($integracao);
 
         return new Response('', Response::HTTP_NO_CONTENT, ['Cache-Control' => 'no-store']);
+    }
+
+    /**
+     * Token ausente ou errado: 401 do contrato, contado por endereço; acima de 30 por minuto, 429. A cota por token das
+     * pastas só vale para token já conferido (senão cada token inventado abriria uma cota nova).
+     */
+    private function recusarToken(Request $request): JsonResponse
+    {
+        $limite = $this->finblueTokenErradoLimiter->create('ip:' . $request->getClientIp())->consume();
+
+        return $limite->isAccepted() ? $this->tokenInvalido() : $this->muitasTentativas($limite);
     }
 
     /** O limite das pastas é por token: a chave é o resumo dele (o token em si não vai para o cache); sem token, o endereço. */

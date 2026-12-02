@@ -161,6 +161,49 @@ final class ApiDoFinblueTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(204);
     }
 
+    #[TestDox('toda rota /api/finblue/*, menos a troca do código (vincular), dá 401 token_invalido sem o token: rota nova que esquecer a conferência quebra este teste')]
+    public function testTodaRotaDaApiExigeToken(): void
+    {
+        $rotas = 0;
+        foreach (static::getContainer()->get('router')->getRouteCollection()->all() as $nome => $rota) {
+            if (!str_starts_with($rota->getPath(), '/api/finblue/') || $nome === 'integracao_finblue_api_vincular') {
+                continue;
+            }
+            foreach ($rota->getMethods() ?: ['GET'] as $metodo) {
+                $this->client->getCookieJar()->clear();
+                $this->client->request($metodo, $rota->getPath());
+                self::assertResponseStatusCodeSame(401, $metodo . ' ' . $rota->getPath());
+                self::assertSame('token_invalido', $this->json()['erro']);
+            }
+            ++$rotas;
+        }
+        self::assertGreaterThanOrEqual(2, $rotas, 'pastas e desvincular');
+    }
+
+    #[TestDox('token errado: o 31º no mesmo minuto, do mesmo endereço, dá 429 (somando pastas e desvincular); token inventado não ganha cota própria')]
+    public function testLimiteDoTokenErrado(): void
+    {
+        $this->limiteReal('limiter.finblue_token_errado', 30);
+        $certo = $this->vinculado($this->escritorio);
+        for ($i = 0; $i < 30; ++$i) {
+            if ($i % 2 === 0) {
+                $this->pastas([], bin2hex(random_bytes(32)));
+            } else {
+                $this->desvincular(bin2hex(random_bytes(32)));
+            }
+            self::assertResponseStatusCodeSame(401);
+        }
+
+        $r = $this->pastas([], bin2hex(random_bytes(32)));
+
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('muitas_tentativas', $r['erro']);
+        self::assertMatchesRegularExpression('/^[1-9]\d*$/', (string) $this->client->getResponse()->headers->get('Retry-After'));
+        // O FinBlue com o token certo segue sendo atendido: a cota dele é a do token válido.
+        $this->pastas([], $certo);
+        self::assertResponseStatusCodeSame(200);
+    }
+
     #[TestDox('desvincular: 204, apaga o resumo do token, registra na auditoria do escritório sem o token, e depois tudo dá 401')]
     public function testDesvincular(): void
     {
