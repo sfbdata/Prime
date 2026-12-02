@@ -30,6 +30,12 @@ class EspacoDoEscritorioRepository extends ServiceEntityRepository
         }
     }
 
+    /** Relê do banco (dentro da trava do escritório, o que foi lido antes dela pode estar velho). */
+    public function recarregar(EspacoDoEscritorio $espaco): void
+    {
+        $this->getEntityManager()->refresh($espaco);
+    }
+
     /** O espaço do escritório; sem linha, cria uma no plano dado (sem persistir: quem salva é o UseCase). */
     public function doTenantOuNovo(int $tenantId, Plano $planoInicial): EspacoDoEscritorio
     {

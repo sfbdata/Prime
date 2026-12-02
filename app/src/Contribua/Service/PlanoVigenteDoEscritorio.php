@@ -15,6 +15,8 @@ use App\Contribua\Repository\PlanoRepository;
  * Põe no `EspacoDoEscritorio` o plano que as assinaturas dão hoje: o maior entre as vigentes (pelo GB já
  * multiplicado, desenho 08 VS 03.11.26), com o multiplicador dela, ou o Free quando nenhuma vale mais ("o espaço vale até o fim do mês pago"; nada é apagado, só a cota volta).
  *
+ * Quando passa a valer um plano pago (compra concluída), recolhe as opções de compra de espaço extra (versão 136).
+ *
  * Não grava (quem chama dá o flush, junto com a mudança da assinatura). O limite próprio do Master
  * (`definirLimite`, "sem limite") continua por cima do plano, como na C1.
  */
@@ -39,9 +41,19 @@ final class PlanoVigenteDoEscritorio
             return $plano;
         }
 
+        $novo = $espaco === null;
         $espaco ??= $this->espacos->doTenantOuNovo($tenantId, $plano);
+        if ($novo && !$plano->ehGratuito()) {
+            // Primeira compra de quem nunca teve linha de espaço: nasce no plano pago, já com as opções recolhidas.
+            $espaco->recolherOpcoes($agora);
+        }
         if ($espaco->getPlano()->getId() !== $plano->getId() || $espaco->getMultiplicador() !== $multiplicador) {
             $espaco->mudarDePlano($plano, $multiplicador);
+            // Versão 136 (bj-plano.js, `revogar`): compra concluída, os pacotes voltam a ficar recolhidos. Para ver de
+            // novo, o escritório solicita mais espaço. A volta ao Free (assinatura vencida) não mexe na liberação.
+            if (!$plano->ehGratuito()) {
+                $espaco->recolherOpcoes($agora);
+            }
         }
         $this->espacos->salvar($espaco);
 

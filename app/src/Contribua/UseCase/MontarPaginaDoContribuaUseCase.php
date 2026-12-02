@@ -53,8 +53,8 @@ final class MontarPaginaDoContribuaUseCase
         $faz30Dias = new \DateTimeImmutable('-30 days');
         $apoiou = $this->apoios->apoiouDesde($quem->tenantId(), $faz30Dias);
         $respondeu = $this->motivos->respondeuDesde($quem->tenantId(), $faz30Dias);
-        // D2: quem já paga um plano continua vendo e gerindo o próprio plano; os demais só com as opções liberadas.
-        $pagaPlano = $retrato->planoCodigo !== $this->planos->free()->getCodigo();
+        // Versão 136: plano pago também só vê os pacotes com as opções liberadas (recolhem depois da compra; o
+        // escritório solicita de novo). Cancelar a assinatura continua em Meu Perfil.
         // Chave geral do Convênio OAB (M2.1): desligada, somem a seção, o selo do plano gratuito e o modal. A cobrança não muda.
         $convenioAtivo = $this->convenio->ativo();
         $pacotes = self::pacotes($planos = $this->planos->ativosEmOrdem(), $retrato);
@@ -66,13 +66,15 @@ final class MontarPaginaDoContribuaUseCase
             'escritorio' => $quem->escritorio->getName(),
             'ehMaster' => $quem->ehMaster,
             'podePedirEspaco' => $quem->ehPrimario || $quem->ehMaster,
-            'espaco' => self::cabecalhoDoEspaco($retrato, $planos, $retrato->opcoesLiberadas || $pagaPlano),
+            'espaco' => self::cabecalhoDoEspaco($retrato, $planos, $retrato->opcoesLiberadas),
             'pacotes' => $pacotes,
             'convenioAtivo' => $convenioAtivo,
-            // N5: os cartões só existem na tela com as opções liberadas (ou plano pago); o Master os vê em "prévia".
-            'pacotesVisiveis' => $retrato->opcoesLiberadas || $pagaPlano,
+            // N5: os cartões só existem na tela com as opções liberadas; o Master os vê em "prévia".
+            'pacotesVisiveis' => $retrato->opcoesLiberadas,
             'liberadaPor' => $retrato->liberadaPor?->value,
-            'previaDoMaster' => $quem->ehMaster && !$retrato->opcoesLiberadas && !$pagaPlano,
+            // Versão 136: "Ficam visíveis até dd/mm/aaaa, hh:mm" (hora de Brasília).
+            'liberadaAte' => $retrato->liberadaAte?->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('d/m/Y, H:i'),
+            'previaDoMaster' => $quem->ehMaster && !$retrato->opcoesLiberadas,
             'limiarDaLiberacao' => LiberacaoDasOpcoesDeEspaco::LIMIAR_EM_PERCENTUAL,
             'pix' => ['conta' => $quem->numeroDaConta(), ...$this->codigoPix->para($quem, self::VALOR_PADRAO_CENTAVOS)],
             'apoiouNoMes' => $apoiou,

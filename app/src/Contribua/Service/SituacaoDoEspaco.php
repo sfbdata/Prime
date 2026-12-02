@@ -48,7 +48,7 @@ final class SituacaoDoEspaco
 
         $bonus = $this->bonus->vigentesDosTenants([$tenantId], \DateTimeImmutable::createFromInterface($this->relogio->now()))[$tenantId] ?? [];
 
-        return self::montar($tenantId, $bytesUsados, $espaco, $espaco?->getPlano() ?? $this->planos->free(), $this->configuracoes->atual(), $bonus);
+        return self::montar($tenantId, $bytesUsados, $espaco, $espaco?->getPlano() ?? $this->planos->free(), $this->configuracoes->atual(), $bonus, \DateTimeImmutable::createFromInterface($this->relogio->now()));
     }
 
     /**
@@ -67,19 +67,20 @@ final class SituacaoDoEspaco
         $espacos = $this->espacos->dosTenants(array_keys($bytesPorTenant));
         $free = null;
         $configuracao = $this->configuracoes->atual();
-        $bonus = $this->bonus->vigentesDosTenants(array_keys($bytesPorTenant), \DateTimeImmutable::createFromInterface($this->relogio->now()));
+        $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
+        $bonus = $this->bonus->vigentesDosTenants(array_keys($bytesPorTenant), $agora);
         $retratos = [];
         foreach ($bytesPorTenant as $tenantId => $bytes) {
             $espaco = $espacos[$tenantId] ?? null;
             $plano = $espaco?->getPlano() ?? ($free ??= $this->planos->free());
-            $retratos[$tenantId] = self::montar($tenantId, $bytes, $espaco, $plano, $configuracao, $bonus[$tenantId] ?? []);
+            $retratos[$tenantId] = self::montar($tenantId, $bytes, $espaco, $plano, $configuracao, $bonus[$tenantId] ?? [], $agora);
         }
 
         return $retratos;
     }
 
     /** @param list<BonusDeEspaco> $bonus os vigentes do escritório */
-    private static function montar(int $tenantId, int $bytesUsados, ?EspacoDoEscritorio $espaco, Plano $plano, ConfiguracaoDoEspaco $configuracao, array $bonus = []): RetratoDoEspaco
+    private static function montar(int $tenantId, int $bytesUsados, ?EspacoDoEscritorio $espaco, Plano $plano, ConfiguracaoDoEspaco $configuracao, array $bonus, \DateTimeImmutable $agora): RetratoDoEspaco
     {
         [$bytesLimite, $origem] = self::limiteEmBytes($espaco, $plano);
         // Sem limite ignora o bônus; com limite, o bônus vigente soma ao limite resolvido (plano ou Master).
@@ -89,7 +90,10 @@ final class SituacaoDoEspaco
         $percentual = $bytesLimite === null ? null : (int) round($bytesUsados / $bytesLimite * 100);
         [$limiteUsuarios, $origemDoLimiteDeUsuarios] = self::limiteDeUsuarios($espaco, $plano);
         $bytesBloqueio = $bytesLimite === null ? null : intdiv($bytesLimite * $configuracao->getFaixaBloqueio(), 100);
-        $liberadaPor = LiberacaoDasOpcoesDeEspaco::origem($espaco, $bytesUsados, $bytesLimite);
+        $horas = $configuracao->getHorasDeExibicao();
+        $liberadaPor = LiberacaoDasOpcoesDeEspaco::origem($espaco, $bytesUsados, $bytesLimite, $agora, $horas);
+        // Sem registro e no limiar (marca dos 97% ainda não gravada), o prazo conta de agora: é o que a gravação vai registrar.
+        $liberadaAte = $liberadaPor === null ? null : (LiberacaoDasOpcoesDeEspaco::visiveisAte($espaco, $horas) ?? $agora->modify(sprintf('+%d hours', $horas)));
 
         return new RetratoDoEspaco(
             $tenantId,
@@ -110,6 +114,7 @@ final class SituacaoDoEspaco
             $espaco?->getMultiplicador() ?? 1,
             $liberadaPor !== null,
             $liberadaPor,
+            $liberadaAte,
         );
     }
 
