@@ -32,7 +32,9 @@ final class RegistrarMetricaController extends AbstractController
         if (!$this->metricasPublicasLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
             return new Response('', Response::HTTP_TOO_MANY_REQUESTS);
         }
-        $corpo = json_decode($request->getContent(), true);
+        // O corpo legítimo tem poucas dezenas de bytes; acima de 2 KB nem é lido.
+        $conteudo = $request->getContent();
+        $corpo = \strlen($conteudo) <= 2048 ? json_decode($conteudo, true) : null;
         if (\is_array($corpo)) {
             $tipo = $corpo['tipo'] ?? null;
             $chave = $corpo['chave'] ?? null;

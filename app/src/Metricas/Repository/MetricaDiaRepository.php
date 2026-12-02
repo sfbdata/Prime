@@ -33,6 +33,23 @@ class MetricaDiaRepository extends ServiceEntityRepository
         );
     }
 
+    /** Quantas chaves diferentes o tipo já tem no dia (teto das origens, que vêm de fora). */
+    public function quantasChaves(\DateTimeImmutable $dia, TipoDeMetrica $tipo): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM metrica_dia WHERE dia = :dia AND tipo = :tipo',
+            ['dia' => $dia->format('Y-m-d'), 'tipo' => $tipo->value],
+        );
+    }
+
+    public function chaveExiste(\DateTimeImmutable $dia, TipoDeMetrica $tipo, string $chave): bool
+    {
+        return $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT 1 FROM metrica_dia WHERE dia = :dia AND tipo = :tipo AND chave = :chave',
+            ['dia' => $dia->format('Y-m-d'), 'tipo' => $tipo->value, 'chave' => $chave],
+        ) !== false;
+    }
+
     /**
      * Total por dia dos tipos pedidos, no período (datas inclusivas).
      *

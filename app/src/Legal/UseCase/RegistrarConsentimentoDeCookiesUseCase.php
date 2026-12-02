@@ -16,8 +16,8 @@ use Psr\Clock\ClockInterface;
  * Quem dispara: POST /cookies/consentimento, público (visitante) ou com sessão (guarda o usuário). Sem IP, sem navegador.
  *
  * Escolha fora da regra (não é um dos três nomes, categoria que não é booleano, "aceitou" sem as três ligadas, "recusou" com
- * alguma ligada) não grava e devolve false: o número do Master não pode ser inflado por quem escreve à mão. A versão é a do
- * cookie `bj_cookies` (hoje 1); sem ela ou inválida, vale a vigente.
+ * alguma ligada) não grava e devolve false: o número do Master não pode ser inflado por quem escreve à mão. A versão gravada é
+ * sempre a vigente do servidor (hoje 1); a que o navegador manda é ignorada.
  */
 final class RegistrarConsentimentoDeCookiesUseCase
 {
@@ -40,7 +40,8 @@ final class RegistrarConsentimentoDeCookiesUseCase
             || ($escolha === EscolhaDeCookies::Recusou && \in_array(true, $ligadas, true))) {
             return false;
         }
-        $versao = \is_int($entrada->versao) && $entrada->versao >= 1 && $entrada->versao <= 32767 ? $entrada->versao : self::VERSAO_VIGENTE;
+        // A versão gravada é a vigente do servidor: o número que o navegador manda não prova nada.
+        $versao = self::VERSAO_VIGENTE;
         $this->consentimentos->salvar(
             new ConsentimentoCookies($usuario, $versao, $escolha, $entrada->funcionalidade, $entrada->desempenho, $entrada->publicidade, \DateTimeImmutable::createFromInterface($this->clock->now())),
             true,

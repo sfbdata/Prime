@@ -72,6 +72,7 @@ final class ModuloDaTela
         $semResto = preg_split('/[?#]/', $caminho, 2)[0];
         $primeiro = strtolower(explode('/', ltrim($semResto, '/'), 2)[0]);
 
-        return self::MODULOS[$primeiro] ?? self::OUTRA;
+        // A raiz leva ao painel inicial.
+        return $primeiro === '' ? self::MODULOS['dashboard'] : (self::MODULOS[$primeiro] ?? self::OUTRA);
     }
 }

@@ -67,13 +67,15 @@ final class ConsentimentoDeCookiesControllerTest extends JusPrimeWebTestCase
         self::assertSame($user->getId(), (int) $this->conexao->fetchOne('SELECT usuario_id FROM consentimento_cookies'));
     }
 
-    #[TestDox('lixo recebe 204 e não grava')]
+    #[TestDox('lixo recebe 204 e não grava (inclusive corpo acima de 2 KB)')]
     public function testDescartaLixo(): void
     {
         $this->postar(['escolha' => 'talvez', 'funcionalidade' => true, 'desempenho' => true, 'publicidade' => true]);
         $this->postar(['escolha' => 'aceitou', 'funcionalidade' => 'sim', 'desempenho' => true, 'publicidade' => true]);
         $this->postar(['escolha' => 'recusou', 'funcionalidade' => true, 'desempenho' => false, 'publicidade' => false]);
         $this->client->request('POST', '/cookies/consentimento', [], [], [], 'não é json');
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request('POST', '/cookies/consentimento', [], [], [], json_encode(['escolha' => 'aceitou', 'funcionalidade' => true, 'desempenho' => true, 'publicidade' => true, 'x' => str_repeat('a', 2100)], \JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(204);
 
         self::assertSame(0, (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM consentimento_cookies'));

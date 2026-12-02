@@ -23,8 +23,8 @@ ao servidor.
 DEFAULT ''`, `total INT`. Único `(dia, tipo, chave)`. Soma por `INSERT ... ON CONFLICT (dia, tipo, chave) DO UPDATE SET
 total = metrica_dia.total + 1`. Sem pessoa, sem IP, sem escritório. Dia em America/Sao_Paulo.
 
-`consentimento_cookies`: `id`, `usuario_id` (nulo para visitante; FK com `ON DELETE SET NULL`), `versao SMALLINT` (a do
-cookie, hoje 1), `escolha VARCHAR(12)` (`aceitou`, `recusou`, `personalizou`), `funcionalidade`, `desempenho`,
+`consentimento_cookies`: `id`, `usuario_id` (nulo para visitante; FK com `ON DELETE SET NULL`), `versao SMALLINT` (sempre a
+vigente do servidor, hoje 1; a que o navegador manda é ignorada), `escolha VARCHAR(12)` (`aceitou`, `recusou`, `personalizou`), `funcionalidade`, `desempenho`,
 `publicidade` (BOOLEAN), `registrado_em TIMESTAMP`. Sem IP nem navegador.
 
 Uma migration só, número dado pelo Coordenador (fila atrás de `Version20261202100000` e `Version20261202110000`).
@@ -35,7 +35,9 @@ Uma migration só, número dado pelo Coordenador (fila atrás de `Version2026120
   204. Limite por IP (rate limiter `metricas_publicas`, janela deslizante, 120 por minuto; acima, 429 sem gravar).
   Validação no servidor: `tipo` da lista; `tela` vem como caminho (`/pasta/12`) e o servidor traduz o primeiro trecho no
   nome do módulo (lista fixa no PHP, desconhecido = "Outra"); `conversao` só da lista `Pedido de espaço`, `Assinatura de
-  espaço`, `Conta criada`; `origem` só `[a-z0-9_-]{1,24}`; `acesso` e `erro` sem chave. Fora disso, 204 sem gravar
+  espaço`, `Conta criada`; `origem` só `[a-z0-9_-]{1,24}`, no máximo 50 origens diferentes por dia
+  (a partir daí, uma nova soma em "outras"); `acesso` e `erro` sem chave; caminho `/` conta como "Painel". Corpo acima de
+  2 KB nem é lido. Fora disso, 204 sem gravar
   (quem manda lixo não aprende nada).
 - `POST /cookies/consentimento` (pública): `{escolha, funcionalidade, desempenho, publicidade}`; grava com o usuário da
   sessão, se houver. Limite por IP (20 por minuto). 204.

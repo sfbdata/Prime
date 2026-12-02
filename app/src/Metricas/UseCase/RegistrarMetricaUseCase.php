@@ -18,12 +18,15 @@ use Psr\Clock\ClockInterface;
  *   acesso e erro: sem chave (qualquer chave enviada é ignorada);
  *   tela: o caminho vira o nome do módulo (ModuloDaTela);
  *   conversao: só os nomes da lista;
- *   origem: [a-z0-9_-], de 1 a 24 caracteres.
+ *   origem: [a-z0-9_-], de 1 a 24 caracteres; no máximo 50 origens diferentes por dia (a partir daí, uma nova soma em
+ *   "outras"), para a rota pública não encher a tabela nem o cartão do Master.
  * O dia é o de America/Sao_Paulo.
  */
 final class RegistrarMetricaUseCase
 {
     public const CONVERSOES = ['Pedido de espaço', 'Assinatura de espaço', 'Conta criada'];
+    public const ORIGENS_POR_DIA = 50;
+    public const OUTRAS_ORIGENS = 'outras';
     private const ORIGEM = '/^[a-z0-9_-]{1,24}$/';
     private const FUSO = 'America/Sao_Paulo';
 
@@ -44,7 +47,13 @@ final class RegistrarMetricaUseCase
         if ($chaveFinal === null) {
             return false;
         }
-        $this->metricas->somarUm($this->hoje(), $tipoDaMetrica, $chaveFinal);
+        $dia = $this->hoje();
+        if ($tipoDaMetrica === TipoDeMetrica::Origem
+            && !$this->metricas->chaveExiste($dia, $tipoDaMetrica, $chaveFinal)
+            && $this->metricas->quantasChaves($dia, $tipoDaMetrica) >= self::ORIGENS_POR_DIA) {
+            $chaveFinal = self::OUTRAS_ORIGENS;
+        }
+        $this->metricas->somarUm($dia, $tipoDaMetrica, $chaveFinal);
 
         return true;
     }

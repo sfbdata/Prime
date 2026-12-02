@@ -42,7 +42,7 @@ final class RegistrarConsentimentoDeCookiesUseCaseTest extends TestCase
         self::assertSame('2026-12-02 12:00:00', $gravado->getRegistradoEm()->format('Y-m-d H:i:s'));
     }
 
-    #[TestDox('com usuário logado, guarda o usuário; a versão do cookie vale quando é um inteiro válido')]
+    #[TestDox('com usuário logado, guarda o usuário; a versão enviada pelo navegador não conta, vale a vigente')]
     public function testGravaUsuarioEVersao(): void
     {
         $gravado = null;
@@ -56,7 +56,7 @@ final class RegistrarConsentimentoDeCookiesUseCaseTest extends TestCase
 
         self::assertInstanceOf(ConsentimentoCookies::class, $gravado);
         self::assertSame($usuario, $gravado->getUsuario());
-        self::assertSame(2, $gravado->getVersao());
+        self::assertSame(RegistrarConsentimentoDeCookiesUseCase::VERSAO_VIGENTE, $gravado->getVersao());
     }
 
     #[TestDox('versão absurda cai na vigente')]

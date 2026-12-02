@@ -97,6 +97,15 @@ final class RegistrarMetricaControllerTest extends JusPrimeWebTestCase
         self::assertSame(0, (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM metrica_dia'));
     }
 
+    #[TestDox('corpo acima de 2 KB: 204 sem ler nem gravar')]
+    public function testCorpoGrandeDemais(): void
+    {
+        $this->client->request('POST', '/metricas', [], [], ['CONTENT_TYPE' => 'text/plain;charset=UTF-8'], json_encode(['tipo' => 'acesso', 'x' => str_repeat('a', 2100)], \JSON_THROW_ON_ERROR));
+
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame(0, (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM metrica_dia'));
+    }
+
     #[TestDox('o caminho da tela não vai ao banco: só o nome do módulo')]
     public function testNaoGuardaOCaminho(): void
     {

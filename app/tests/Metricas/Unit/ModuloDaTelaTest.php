@@ -23,7 +23,7 @@ final class ModuloDaTelaTest extends TestCase
         yield 'raiz do módulo com barra e query' => ['/agenda/?dia=2026-12-01', 'Agenda'];
         yield 'dois caminhos do mesmo módulo' => ['/clientes/45/editar', 'Clientes'];
         yield 'módulo desconhecido' => ['/qualquer-coisa/9', 'Outra'];
-        yield 'raiz do site' => ['/', 'Outra'];
+        yield 'raiz do site leva ao painel' => ['/', 'Painel'];
         yield 'não é caminho' => ['pasta/12', null];
         yield 'vazio' => ['', null];
         yield 'caminho grande demais' => ['/pasta/' . str_repeat('a', 300), null];

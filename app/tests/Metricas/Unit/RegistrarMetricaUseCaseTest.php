@@ -85,6 +85,34 @@ final class RegistrarMetricaUseCaseTest extends TestCase
         $useCase->executar('acesso', null);
     }
 
+    #[TestDox('origem nova acima de 50 no dia soma em "outras"; origem já contada no dia continua com o nome dela')]
+    public function testTetoDeOrigensPorDia(): void
+    {
+        $repo = $this->createMock(MetricaDiaRepository::class);
+        $repo->method('chaveExiste')->willReturnCallback(static fn (\DateTimeImmutable $d, TipoDeMetrica $t, string $chave): bool => $chave === 'google');
+        $repo->method('quantasChaves')->willReturn(RegistrarMetricaUseCase::ORIGENS_POR_DIA);
+        $gravadas = [];
+        $repo->method('somarUm')->willReturnCallback(static function (\DateTimeImmutable $d, TipoDeMetrica $t, string $chave) use (&$gravadas): void {
+            $gravadas[] = $chave;
+        });
+
+        $this->useCase($repo)->executar('origem', 'campanha-nova');
+        $this->useCase($repo)->executar('origem', 'google');
+
+        self::assertSame([RegistrarMetricaUseCase::OUTRAS_ORIGENS, 'google'], $gravadas);
+    }
+
+    #[TestDox('abaixo do teto, origem nova grava com o próprio nome')]
+    public function testOrigemAbaixoDoTeto(): void
+    {
+        $repo = $this->createMock(MetricaDiaRepository::class);
+        $repo->method('chaveExiste')->willReturn(false);
+        $repo->method('quantasChaves')->willReturn(RegistrarMetricaUseCase::ORIGENS_POR_DIA - 1);
+        $repo->expects(self::once())->method('somarUm')->with(self::anything(), TipoDeMetrica::Origem, 'campanha-nova');
+
+        $this->useCase($repo)->executar('origem', 'campanha-nova');
+    }
+
     private function useCase(MetricaDiaRepository $repo): RegistrarMetricaUseCase
     {
         return new RegistrarMetricaUseCase($repo, new ModuloDaTela(), new MockClock(new \DateTimeImmutable('2026-12-02 12:00:00')));
