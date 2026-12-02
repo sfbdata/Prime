@@ -222,6 +222,42 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         self::assertContains('facial_nao_conferida', array_column($this->trilha(), 'acao'));
     }
 
+    #[TestDox('"Registrar sem facial" depois de 3 falhas: 200, o evento na trilha, as falhas seguidas zeradas, e o seguinte só com falhas novas')]
+    public function testNaoConferidaZeraAsFalhasSeguidas(): void
+    {
+        $this->autorizar();
+        $this->motor->devolver(ResultadoFacial::recusado(ResultadoFacial::MOTIVO_DESAFIO_NAO_CUMPRIDO));
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->cadastrar($this->sortear()['id']);
+        }
+        self::assertSame(3, (int) $this->linhaDe($this->ana, $this->escritorio)['falhas_seguidas']);
+
+        $this->client->request('POST', '/ponto/facial/nao-conferida', server: $this->ajax());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('autorizado', $this->json()['situacao']);
+        $linha = $this->linhaDe($this->ana, $this->escritorio);
+        self::assertSame(0, (int) $linha['falhas_seguidas']);
+        // As tentativas e as falhas totais ficam (a medição do PR 5).
+        self::assertSame(3, (int) $linha['falhas']);
+        self::assertSame(3, (int) $linha['tentativas']);
+        self::assertSame(1, \count(array_keys(array_column($this->trilha(), 'acao'), 'facial_nao_conferida', true)));
+
+        // Sem falhas novas, o segundo pedido é recusado e a trilha não ganha outro evento.
+        $this->client->request('POST', '/ponto/facial/nao-conferida', server: $this->ajax());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(1, \count(array_keys(array_column($this->trilha(), 'acao'), 'facial_nao_conferida', true)));
+
+        // Três falhas novas liberam de novo.
+        for ($i = 1; $i <= 3; ++$i) {
+            $this->cadastrar($this->sortear()['id']);
+            self::assertSame($i, $this->json()['falhasSeguidas']);
+        }
+        $this->client->request('POST', '/ponto/facial/nao-conferida', server: $this->ajax());
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, \count(array_keys(array_column($this->trilha(), 'acao'), 'facial_nao_conferida', true)));
+    }
+
     #[TestDox('"Registrar sem facial" antes das 3 falhas é recusado e a trilha não ganha o evento')]
     public function testNaoConferidaSemFalhas(): void
     {

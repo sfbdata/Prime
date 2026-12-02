@@ -82,6 +82,42 @@ final class FacialNaTelaJsTest extends TestCase
         self::assertStringNotContainsString('Pisque', $js);
     }
 
+    #[TestDox('Decisão (c): a câmera que só cadastra diz "Cadastro facial feito." e "Registrado no sistema", nunca "Identidade confirmada"')]
+    public function testCadastroNaoDizIdentidadeConfirmada(): void
+    {
+        $facial = self::arquivo('public/js/ponto-facial.js');
+        $tc = self::arquivo('public/js/ponto-tela-cheia.js');
+
+        // A validação que nasce do envio dos quadros leva o texto do cadastro, pelo catálogo.
+        self::assertStringContainsString("telaCheia.validar(Object.assign({ facial: true, cadastro: t('cadastro_feito') }, cfg.validacao()));", $facial);
+        self::assertSame(1, substr_count($facial, 'telaCheia.validar('), 'nenhuma outra validação da câmera');
+        foreach (['pt_BR' => 'Cadastro facial feito.', 'en' => 'Facial enrollment done.'] as $idioma => $texto) {
+            $catalogo = Yaml::parseFile(self::RAIZ . '/translations/ponto_cartao/messages+intl-icu.' . $idioma . '.yaml');
+            self::assertSame($texto, $catalogo['ponto_cartao']['js']['facial']['cadastro_feito'], $idioma);
+        }
+
+        // A tela cheia guarda o texto só na validação da câmera, apaga na câmera e na validação seguinte.
+        self::assertStringContainsString("textoDoCadastro = dados.facial === true && typeof dados.cadastro === 'string' ? dados.cadastro : '';", $tc);
+        self::assertStringContainsString("textoDoCadastro = '';\n        mostrarFase('face');", $tc, 'a câmera recomeça sem o texto');
+        // Sem a etapa "Identidade confirmada" no cadastro.
+        self::assertStringContainsString("ajustarEtapas(dados.facial === true && textoDoCadastro === '');", $tc);
+        // O sucesso: "Identidade confirmada por facial" só fora do cadastro; no cadastro, o texto dele e a linha de sempre.
+        self::assertStringContainsString("const doCadastro = dados.facial === true && textoDoCadastro !== '';", $tc);
+        self::assertStringContainsString("const padrao = dados.facial === true && !doCadastro && raiz().hasAttribute('data-padrao-facial')", $tc);
+        self::assertStringContainsString("(doCadastro ? textoDoCadastro + ' ' : '') + String(padrao || '')", $tc);
+        self::assertStringNotContainsString('identidade_facial', $facial);
+    }
+
+    #[TestDox('O comentário dos quadros diz o que o código manda: 12, e o servidor aceita de 6 a 12')]
+    public function testComentarioDosQuadros(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+
+        self::assertStringNotContainsString('de 8 a 12', $js);
+        self::assertStringContainsString('12 quadros', $js);
+        self::assertStringContainsString('o servidor aceita de 6 a 12', $js);
+    }
+
     private static function arquivo(string $caminho): string
     {
         $conteudo = file_get_contents(self::RAIZ . '/' . $caminho);

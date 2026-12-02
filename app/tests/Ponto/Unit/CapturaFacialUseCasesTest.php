@@ -180,7 +180,7 @@ final class CapturaFacialUseCasesTest extends TestCase
         self::assertTrue(AcessoAoCadastroFacial::podeRegistrarSemFacial(3));
     }
 
-    #[TestDox('Registrar sem facial: só com 3 falhas seguidas, grava "Facial não conferida" só com o nome e não mexe nos contadores')]
+    #[TestDox('Registrar sem facial: só com 3 falhas seguidas, grava "Facial não conferida" só com o nome e zera as falhas seguidas')]
     public function testRegistrarSemFacial(): void
     {
         $caso = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $this->cadastros, $this->trilhaDeTeste());
@@ -195,7 +195,13 @@ final class CapturaFacialUseCasesTest extends TestCase
 
         self::assertSame('autorizado', $saida->situacao);
         self::assertSame([['facial_nao_conferida', 7, ['colaborador_id' => 70, 'colaborador' => 'Ana']]], array_map(static fn (array $e): array => [$e['acao'], $e['tenant_id'], $e['detalhe']], $this->eventosDaTrilha));
-        self::assertSame(3, $this->cadastro->getFalhasSeguidas());
+        // As falhas seguidas foram consumidas pelo evento; as tentativas e as falhas totais ficam (medição).
+        self::assertSame(0, $this->cadastro->getFalhasSeguidas());
+        self::assertSame(3, $this->cadastro->getFalhas());
+        self::assertSame(3, $this->cadastro->getTentativas());
+        // Sem novas falhas, o segundo "Registrar sem facial" é recusado e a trilha não ganha outro evento.
+        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->executar($this->pessoa, $this->escritorio));
+        self::assertCount(1, $this->eventosDaTrilha);
     }
 
     #[TestDox('Registrar sem facial sem cadastro, recusado, sem o módulo ou com a facial desligada: recusa e a trilha fica')]

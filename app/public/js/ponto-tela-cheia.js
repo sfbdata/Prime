@@ -18,7 +18,10 @@
  * `face` (M19.1, desenho 16 L341 a L351): a câmera do reconhecimento facial. A marcação é do template e quem a conduz é o
  * js/ponto-facial.js; aqui só abre a fase (`camera()`), e o Esc nela é o "Cancelar" da câmera. A validação que vem dela
  * (`validar({ facial: true })`) mostra a etapa "Identidade confirmada" e reparte os atrasos das etapas que aparecem; o
- * sucesso (`ok({ facial: true })`) diz "Identidade confirmada por facial" no lugar de "Registrado no sistema".
+ * sucesso (`ok({ facial: true })`) diz "Identidade confirmada por facial" no lugar de "Registrado no sistema". A primeira
+ * passagem pela câmera é o cadastro, não a conferência (decisão (c) da spec facial-sem-fornecedor-m19-1, seção 11):
+ * `validar({ facial: true, cadastro: texto })` esconde a etapa da identidade, e o sucesso dessa batida diz o texto do
+ * cadastro ("Cadastro facial feito.") antes da linha de sempre ("Registrado no sistema"), nunca "Identidade confirmada".
  *
  * Esc fecha no sucesso e no erro, nunca na validação. O foco vai à própria tela na validação e ao botão principal do
  * resultado ("Concluir" ou "Tentar novamente") e não sai dela com Tab (aria-modal). Ao fechar, vai ao destino que a tela
@@ -33,7 +36,8 @@
  *
  * Exposto em `window.PontoTelaCheia`:
  * - `camera()`: abre a fase da câmera (`face`), com o foco na própria tela;
- * - `validar({ rotulo, hora, dataExt, facial })`: abre a validação (`facial`: a que vem da câmera);
+ * - `validar({ rotulo, hora, dataExt, facial, cadastro })`: abre a validação (`facial`: a que vem da câmera; `cadastro`: o
+ *   texto da câmera que só cadastrou o rosto, guardado até o sucesso da batida);
  * - `ok({ rotulo, hora, dataExt, met, comprovante, facial })`: o sucesso, no tempo do desenho. `met` troca a linha de baixo
  *   ("Registrado no sistema", a do template) por outro texto (a batida que já tinha entrado: "Esta batida já tinha
  *   sido registrada."). `comprovante` é o `{ codigo, url }` da resposta (`data.comprovante`); sem ele, ou com a url fora
@@ -82,6 +86,9 @@
     let focoAoFechar = null;
     let tempoDoSelo = null;
     let confirmado = false;
+    // M19.1: o texto do cadastro facial ("Cadastro facial feito.") quando a validação veio da câmera que só cadastrou o
+    // rosto. Vazio na batida comum e na conferência de verdade.
+    let textoDoCadastro = '';
     const aoFechar = [];
     // Entre o "Tentar novamente" e o toque refeito (60 ms) a tela está fechada, mas quem espera continua esperando.
     let refazendo = false;
@@ -175,6 +182,7 @@
         resultadoAgendado = false;
         confirmado = false;
         aoTentar = null;
+        textoDoCadastro = '';
         mostrarFase('face');
         el.focus();
 
@@ -194,7 +202,9 @@
         confirmado = false;
         aoTentar = null;
         selar(false);
-        ajustarEtapas(dados.facial === true);
+        textoDoCadastro = dados.facial === true && typeof dados.cadastro === 'string' ? dados.cadastro : '';
+        // O cadastro não confere a identidade: a etapa "Identidade confirmada" fica de fora.
+        ajustarEtapas(dados.facial === true && textoDoCadastro === '');
         // Uma validação nova recomeça as animações mesmo que outra estivesse na tela.
         el.hidden = true;
         void el.offsetWidth;
@@ -243,9 +253,11 @@
             escrever('[data-tc-data]', dados.dataExt);
             escrever('[data-tc-hora-ok]', dados.hora);
             raiz().querySelectorAll('[data-tc-ok-met]').forEach(function (no) {
-                // M19.1: "Identidade confirmada por facial" (desenho L864) quando a validação veio da câmera.
-                const padrao = dados.facial === true && raiz().hasAttribute('data-padrao-facial') ? raiz().getAttribute('data-padrao-facial') : no.getAttribute('data-padrao');
-                no.textContent = dados.met ? String(dados.met) : String(padrao || '');
+                // M19.1: "Identidade confirmada por facial" (desenho L864) quando a validação veio da câmera e conferiu o
+                // rosto. Na câmera que só cadastrou, "Cadastro facial feito." e a linha de sempre ("Registrado no sistema").
+                const doCadastro = dados.facial === true && textoDoCadastro !== '';
+                const padrao = dados.facial === true && !doCadastro && raiz().hasAttribute('data-padrao-facial') ? raiz().getAttribute('data-padrao-facial') : no.getAttribute('data-padrao');
+                no.textContent = dados.met ? String(dados.met) : (doCadastro ? textoDoCadastro + ' ' : '') + String(padrao || '');
             });
             mostrarComprovante(comprovanteValido(dados.comprovante));
             raiz().querySelectorAll('[data-tc-tempo]').forEach(function (barra) {

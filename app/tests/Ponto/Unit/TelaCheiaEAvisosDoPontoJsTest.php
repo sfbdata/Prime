@@ -552,8 +552,8 @@ final class TelaCheiaEAvisosDoPontoJsTest extends TestCase
         self::assertStringContainsString("const texto = jaRegistrada ? AVISO_JA_REGISTRADA : BJ_T.t('ponto_cartao.js.toque.registrada_' + generoDoTipo(tipo), { tipo: rotuloDoTipo(tipo), hora: horaDaBatida }) + (comprovante ? '. ' + AVISO_COMPROVANTE_NA_ABA : '.');", $registrada);
 
         $tc = self::arquivo('public/js/ponto-tela-cheia.js');
-        self::assertStringContainsString("no.textContent = dados.met ? String(dados.met) : String(padrao || '');", $tc);
-        self::assertStringContainsString("const padrao = dados.facial === true && raiz().hasAttribute('data-padrao-facial') ? raiz().getAttribute('data-padrao-facial') : no.getAttribute('data-padrao');", $tc, 'M19.1: o texto de quem passou pela câmera');
+        self::assertStringContainsString("no.textContent = dados.met ? String(dados.met) : (doCadastro ? textoDoCadastro + ' ' : '') + String(padrao || '');", $tc);
+        self::assertStringContainsString("const padrao = dados.facial === true && !doCadastro && raiz().hasAttribute('data-padrao-facial') ? raiz().getAttribute('data-padrao-facial') : no.getAttribute('data-padrao');", $tc, 'M19.1: o texto de quem passou pela câmera e conferiu o rosto');
         $marcacao = self::arquivo('templates/ponto/_tela_cheia.html.twig');
         self::assertStringContainsString('<div class="pe-tc-ok-met" data-tc-ok-met data-padrao="{{ metPadrao }}">{{ metPadrao }}</div>', $marcacao);
     }

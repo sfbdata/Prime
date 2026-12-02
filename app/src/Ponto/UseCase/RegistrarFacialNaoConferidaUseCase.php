@@ -22,6 +22,8 @@ use App\Ponto\Service\TrilhaDoPonto;
  * Quem: a própria pessoa, no escritório da sessão. Pré-condições: o módulo do ponto, a facial valendo, a autorização e as
  * falhas seguidas do cadastro (lidas no servidor, nunca do pedido). Este caso de uso só deixa o evento: a batida pelo
  * sistema é a de sempre, que o front faz em seguida. Nada de dado biométrico no evento.
+ * O evento consome as falhas seguidas: elas voltam a zero no mesmo COMMIT do evento, e o próximo "Registrar sem facial"
+ * só vale depois de novas falhas. As tentativas e as falhas totais ficam (medição).
  * Recusas (nada muda): sem o módulo (403), facial desligada, sem autorização e sem as falhas (422).
  */
 final class RegistrarFacialNaoConferidaUseCase
@@ -44,6 +46,8 @@ final class RegistrarFacialNaoConferidaUseCase
                 return null;
             }
             $this->trilha->registrar($escritorio, $pessoa, AcaoDaTrilhaDoPonto::FacialNaoConferida->value, DetalheDaTrilhaDoPonto::doCadastroFacial($pessoa));
+            $cadastro->zerarFalhasSeguidas();
+            $this->cadastros->salvar($cadastro, flush: true);
 
             return $cadastro;
         });

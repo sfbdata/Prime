@@ -173,6 +173,7 @@ ponto_cartao:
             sem_camera_negada: Camera permission was denied. Allow the camera in the browser to use facial recognition, or clock in normally, through the system.
             registrar_pelo_sistema: Clock in through the system
             registrar_sem_facial: Clock in without facial recognition
+            cadastro_feito: Facial enrollment done.
         sons:
             silenciar: Mute sounds
             ativar: Turn on sounds

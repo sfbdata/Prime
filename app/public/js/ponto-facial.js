@@ -8,12 +8,14 @@
  *    toques refeitos pela própria tela ("Tentar novamente", "Registrar assim mesmo") são a batida de sempre.
  * 2. A janela "Cadastro facial" (primeira vez) e a câmera em tela cheia (fase `face` de js/ponto-tela-cheia.js): o
  *    servidor sorteia o lado do giro (POST do desafio), a câmera abre (2.500 ms sem vídeo é "sem câmera"), os passos do
- *    desenho correm ("Posicione o rosto...", "Vire o rosto para a esquerda/direita", "Mantenha a posição") e de 8 a 12 quadros
- *    JPEG de 320 px saem do canvas, SEM espelho (o vídeo na tela é espelhado; o quadro, não). Os quadros vão ao servidor, que
- *    confere a prova de vida e cria o cadastro; ele devolve o motivo da recusa quando for o caso. Quadro nenhum fica
- *    guardado aqui depois do envio.
+ *    desenho correm ("Posicione o rosto...", "Vire o rosto para a esquerda/direita", "Mantenha a posição") e 12 quadros
+ *    JPEG de 320 px (o servidor aceita de 6 a 12) saem do canvas, SEM espelho (o vídeo na tela é espelhado; o quadro,
+ *    não). Os quadros vão ao servidor, que confere a prova de vida e cria o cadastro; ele devolve o motivo da recusa
+ *    quando for o caso. Quadro nenhum fica guardado aqui depois do envio.
  * 3. O que vem depois: cadastro feito, a batida segue pelo toque de sempre (método sistema neste PR; o PR 4 passa a
- *    conferir o rosto). Sem câmera, motor fora do ar ou limite de tentativas: explica e oferece o registro pelo sistema.
+ *    conferir o rosto). O sucesso dela diz "Cadastro facial feito." e "Registrado no sistema", nunca "Identidade
+ *    confirmada por facial" (decisão (c) da spec, seção 11): o cadastro não confere o rosto. Sem câmera, motor fora do
+ *    ar ou limite de tentativas: explica e oferece o registro pelo sistema.
  *    Depois de 3 falhas seguidas (conta do servidor) aparece também "Registrar sem facial", que deixa o evento "Facial
  *    não conferida" na trilha e bate pelo sistema.
  *
@@ -426,8 +428,9 @@
     async function enviar(desafio, quadros) {
         pararCamera();
         const telaCheia = tela();
-        // A validação da câmera é a mesma tela da batida normal, com a etapa "Identidade confirmada" (desenho L794).
-        telaCheia.validar(Object.assign({ facial: true }, cfg.validacao()));
+        // A validação da câmera é a mesma tela da batida normal. Esta passagem só cadastra o rosto (decisão (c) da spec):
+        // sem a etapa "Identidade confirmada" (desenho L794), e o sucesso diz "Cadastro facial feito.".
+        telaCheia.validar(Object.assign({ facial: true, cadastro: t('cadastro_feito') }, cfg.validacao()));
         if (quadros.length < 6) {
             emAndamento = false;
             erroDaCaptura({ titulo: t('erro_imagem'), detalhe: '', batidaNormal: true });
