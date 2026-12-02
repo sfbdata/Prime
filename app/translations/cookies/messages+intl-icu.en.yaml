@@ -28,7 +28,7 @@ cookies:
                 funcao: Login, session and security. The system does not work without them, so they are always active.
             funcionalidade:
                 nome: Functionality and preferences
-                funcao: 'They remember how you left the system: theme, columns, menus and other choices of yours.'
+                funcao: 'They remember how you left the system: theme, columns, menus, guide and other choices of yours.'
             desempenho:
                 nome: Analytics and performance
                 funcao: Aggregated counts of visits, module usage and errors, to improve the system. Without identifying you.

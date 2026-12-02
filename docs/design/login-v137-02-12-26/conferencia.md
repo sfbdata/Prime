@@ -17,8 +17,10 @@ Fonte: artefato 3c9fe618 (`project/10 - Login - VS 25.10.26.dc.html`). Diferenç
 | 10 | Janela: texto de abertura | "... Dá para mudar quando quiser, em Configurações. Última escolha em dd/mm/aaaa, hh:mm." | "... pelo link Cookies. Última escolha em dd/mm/aaaa." | ⚠ o sistema não tem cookies em Configurações (fica no link/menu "Cookies"); o cookie guarda só a data |
 | 11 | Janela: categorias com chave 36x20 | Essenciais (sempre ativos), Funcionalidade e preferências, Analíticos e de desempenho, Marketing e publicidade | idem, com as chaves da política (`necessarios`, `funcionalidade`, `desempenho`, `publicidade`) | ✓ |
 | 12 | Janela: "Ver o que é guardado (N)" | catálogo do protótipo (chaves do localStorage do desenho) | catálogo real do sistema: PHPSESSID, REMEMBERME, bj_cookies, preferências de tela, Google Ads; desempenho vazio com "Nada é guardado nesta categoria hoje." | ⚠ conteúdo real no lugar do exemplo |
+| 12b | Janela: texto de Marketing | "nos sites comerciais do BlueJus" | "nas páginas públicas do BlueJus" | ⚠ a etiqueta do Google Ads fica nas páginas públicas (vagas e entrada), não num site comercial |
 | 13 | Janela: rodapé | Só os essenciais, Aceitar todos (34px), Salvar escolha (azul, 13px) | idem | ✓ |
 | 14 | Janela: clique fora fecha | sim | sim (e Esc também, convenção) | ✓ |
+| 14b | Tela "entrando" (véu depois do login) | não aparece no desenho | modo sistema: o aviso só vem com clique, e o véu troca de tela em 2,1 s | ✓ convenção |
 | 15 | Sai: faixa larga antiga com "Aceitar todos / Recusar não essenciais" e linha de regime | não existe no desenho | removida | ✓ |
 
 ## Fica de fora deste PR (com nome)

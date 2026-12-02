@@ -140,8 +140,22 @@
     anterior = null;
   }
 
+  /* Esc fecha; Tab circula dentro da janela (aria-modal). */
   function aoTeclar(e) {
-    if (e.key === 'Escape' && janela) fecharJanela();
+    if (!janela) return;
+    if (e.key === 'Escape') { fecharJanela(); return; }
+    if (e.key !== 'Tab') return;
+    const focaveis = Array.from(janela.querySelectorAll('button:not([disabled]), summary'));
+    if (focaveis.length === 0) return;
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && (document.activeElement === primeiro || !janela.contains(document.activeElement))) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && (document.activeElement === ultimo || !janela.contains(document.activeElement))) {
+      e.preventDefault();
+      primeiro.focus();
+    }
   }
 
   function dataDaEscolha(aaaammdd) {

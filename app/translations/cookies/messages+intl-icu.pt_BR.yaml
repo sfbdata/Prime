@@ -29,7 +29,7 @@ cookies:
                 funcao: Login, sessão e segurança. Sem eles o sistema não funciona, por isso ficam sempre ativos.
             funcionalidade:
                 nome: Funcionalidade e preferências
-                funcao: 'Lembram como você deixou o sistema: tema, colunas, menus e outras escolhas suas.'
+                funcao: 'Lembram como você deixou o sistema: tema, colunas, menus, guia e outras escolhas suas.'
             desempenho:
                 nome: Analíticos e de desempenho
                 funcao: Contagens agregadas de acessos, uso dos módulos e erros, para melhorar o sistema. Sem identificar você.
