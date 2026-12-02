@@ -112,6 +112,11 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // auditar daria uma linha de audit_log por login.
         \App\Master\Entity\MetricaDiariaDoSistema::class,
         \App\Master\Entity\AcessoDiario::class,
+        // Métricas e consentimento de cookies (spec metricas-e-consentimento-login-v137): contagem agregada por dia, sem
+        // pessoa, somada por rota pública; auditar daria uma linha de audit_log por acesso. O consentimento só acrescenta
+        // e a própria linha é a prova da escolha (com data e versão); auditá-la seria log de log.
+        \App\Metricas\Entity\MetricaDia::class,
+        \App\Legal\Entity\ConsentimentoCookies::class,
         // Aprendizado de Minhas Metas (Fase 4, D4): texto de despacho e linhas de pendência guardados só para as
         // sugestões da própria pessoa. Auditar daria uma linha por despacho e deixaria metadados no audit_log depois do
         // "Apagar o que foi aprendido"; o ato que importa (o despacho, a passagem) já é auditado na meta.

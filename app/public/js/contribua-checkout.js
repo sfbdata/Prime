@@ -189,6 +189,7 @@
             })
             .then((d) => {
                 botaoProcessando(false);
+                if (window.BJMetricas) { window.BJMetricas.conv('Assinatura de espaço'); }
                 $('[data-co-ok-gb]', modal).textContent = gbAtual() + ' GB';
                 $('[data-co-ok-proxima]', modal).textContent = d.proxima;
                 mostrarSucesso(true);
@@ -258,6 +259,19 @@
         }
         mostrarSucesso(true);
         modal.hidden = false;
+        /* Atualizar a página de retorno não conta de novo: a marca fica no estado do histórico, sem gravar nada. O
+           metricas.js (fim do base) carrega depois deste arquivo: espera a página montar. */
+        const contarRetorno = () => {
+            if (window.BJMetricas && !(history.state && history.state.bjConv)) {
+                window.BJMetricas.conv('Assinatura de espaço');
+                history.replaceState(Object.assign({}, history.state, { bjConv: 1 }), '');
+            }
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', contarRetorno);
+        } else {
+            contarRetorno();
+        }
     }
 
     /* O modal "Pagamento por cartão · só Master" foi para o painel do Master (js/master/contribua-no-master.js, L2-M5). */

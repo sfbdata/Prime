@@ -1,0 +1,33 @@
+# Métricas agregadas e consentimento de cookies (spec metricas-e-consentimento-login-v137). Bloco próprio, fora do
+# doctrine.yaml e do framework.yaml (arquivos quentes entre sessões); o Symfony junta os arquivos.
+doctrine:
+    orm:
+        mappings:
+            # metrica_dia: contagem da plataforma, sem tenant nem pessoa.
+            AppMetricas:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Metricas/Entity'
+                prefix: 'App\Metricas\Entity'
+                alias: AppMetricas
+            # consentimento_cookies: a escolha de cookies de visitante ou usuário.
+            AppLegal:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Legal/Entity'
+                prefix: 'App\Legal\Entity'
+                alias: AppLegal
+
+# Limites das duas rotas públicas. Chave = IP. Folgados de propósito: um escritório inteiro atrás do mesmo NAT divide o IP.
+framework:
+    rate_limiter:
+        # POST /metricas: cada página aberta manda 2 a 3 contagens (acesso, tela, origem), mais erros e conversões.
+        metricas_publicas:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+        # POST /cookies/consentimento: uma por escolha gravada.
+        consentimento_cookies:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
