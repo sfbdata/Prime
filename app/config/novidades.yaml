@@ -1,6 +1,26 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.20.0"
+  data: "2026-12-02"
+  itens:
+    - "No cadastro de Sede, o campo de localização do mapa agora mostra sugestões enquanto você digita o nome do lugar ou o endereço. Basta clicar na sugestão para o mapa ir até o local. O botão Buscar continua disponível, e é o melhor caminho para endereço com número da casa ou CEP."
+    - "Agora dá para criar uma conta só para o controle de ponto da equipe. Quem chega pela página do BlueJus Ponto e clica em \"Criar conta\" ganha um escritório que já abre direto na tela do Ponto. A tela de criar conta avisa isso e oferece, num link, a conta completa para quem preferir."
+    - "Em Configurações (menu do seu perfil), a nova parte \"Cores e contraste\" deixa as cores do sistema mais vivas ou mais fortes e tem um modo para quem tem dificuldade de distinguir vermelho e verde ou azul e amarelo. Vale só para você, em todas as telas, e \"Restaurar padrão\" desfaz."
+    - "Em Configurações (menu do seu perfil), o usuário primário do escritório agora pode desativar os módulos que o escritório não usa, como Agenda ou Cálculo. O módulo desativado some do menu de cima e do menu lateral de todos do escritório, e os dados dele continuam guardados: ao ativar de novo, tudo volta. As outras pessoas do escritório veem quais módulos estão ativos, sem poder mudar. \"Restaurar padrão\" ativa todos de novo."
+    - "Em Configurações (menu do seu perfil), a nova parte \"Nomes das colunas do Expediente\" deixa trocar o nome de uma coluna da lista pelo termo que o escritório usa, por exemplo \"Réu/Parte\" por \"Parte contrária\". O novo nome aparece na lista, no menu de colunas e na planilha exportada. Vale só para você; deixe o campo em branco para voltar ao nome padrão."
+    - "O pedido de mais espaço passa a ser liberado na hora: ao pedir, as opções de espaço extra já aparecem, sem esperar a equipe BlueJus. A equipe pode voltar a analisar cada pedido quando quiser."
+    - "As opções de espaço extra ficam visíveis por 24 horas depois de liberadas, e a página mostra até quando. Depois disso, ou depois de concluir a compra, elas voltam a ficar recolhidas; para ver de novo, basta solicitar mais espaço."
+    - "Quem já tinha as opções liberadas antes desta versão: elas deixam de aparecer na atualização (as liberações antigas já passaram de 24 horas). Basta solicitar de novo."
+    - "Quem já paga um pacote também passa a ver as opções só depois de solicitar. Cancelar a assinatura continua em Meu Perfil."
+    - "Quando o uso passa de 97%, as opções aparecem sozinhas uma vez, pelas mesmas 24 horas, e não voltam sozinhas depois."
+    - "Quando o reconhecimento facial estiver liberado para o seu escritório, cada pessoa vai ver na tela do Ponto o botão \"Registrar com reconhecimento facial\". Na primeira vez aparece uma janela explicando o uso do rosto, com a opção de autorizar ou não. Quem autoriza faz um pequeno teste na câmera (virar o rosto para o lado indicado), vê a mensagem \"Cadastro facial feito.\" e o sistema guarda apenas números que descrevem o rosto, nunca a foto. Quem não quiser usar a facial continua registrando o ponto normalmente, e pode apagar o próprio cadastro nas Configurações a qualquer momento, mesmo que a facial seja desligada depois; o sistema pede uma confirmação antes de apagar. Quem administra o Ponto também escolhe ali se a facial é opcional ou obrigatória e se quer guardar a foto de cada batida (e por quanto tempo). A foto da batida só passa a ser guardada quando a conferência do rosto na batida chegar, na próxima etapa; hoje nenhuma foto é guardada. Se a câmera não funcionar, o ponto pode ser registrado pelo sistema como sempre."
+    - "Na pasta, a faixa de últimos acontecimentos (metas e movimentações do Push) agora tem setas para ver os anteriores e os próximos, sem barra de rolagem."
+    - "A linha do tempo da pasta passa a usar a largura toda quando a pasta está ativa e só abre espaço para o carimbo quando ele aparece."
+    - "O aviso de cookies ficou menor e mais discreto: na tela de entrada ele só aparece depois que você começa a digitar a senha, e dá para aceitar, recusar ou escolher categoria por categoria."
+    - "Em \"Cookies\" (rodapé da tela de entrada e menu do seu perfil) agora aparece a lista do que o BlueJus guarda no seu aparelho em cada categoria."
+    - "O BlueJus passa a contar, por dia e sem identificar ninguém, quantos acessos e telas foram usados e quantos erros de tela aconteceram, para a equipe ver o que mais se usa e o que precisa de conserto. Acessos e uso só são contados de quem aceitou os cookies de desempenho; a origem da visita (campanha), só de quem aceitou os de publicidade."
+    - "Quando você aceita, recusa ou personaliza os cookies, essa escolha fica registrada no BlueJus com a data, como prova do seu consentimento. O aviso de cookies continua com a mesma aparência."
 - versao: "3.19.0"
   data: "2026-12-01"
   itens:
