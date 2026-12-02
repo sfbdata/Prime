@@ -27,13 +27,14 @@
   // Caixa que cobre o Brasil inteiro, ilhas oceânicas incluídas (oeste, sul, leste, norte): o Photon não tem filtro
   // por país, e o que escapa da caixa (Paraguai, Uruguai) sai pelo countrycode da resposta.
   const CAIXA_BRASIL = '-74.1,-33.9,-28.6,5.4';
+  // Nome do estado como o Photon devolve, sem acento e em minúsculas (dado de comparação, não texto de tela).
   const UF_DO_ESTADO = Object.freeze({
-    'Acre': 'AC', 'Alagoas': 'AL', 'Amapá': 'AP', 'Amazonas': 'AM', 'Bahia': 'BA', 'Ceará': 'CE',
-    'Distrito Federal': 'DF', 'Espírito Santo': 'ES', 'Goiás': 'GO', 'Maranhão': 'MA', 'Mato Grosso': 'MT',
-    'Mato Grosso do Sul': 'MS', 'Minas Gerais': 'MG', 'Pará': 'PA', 'Paraíba': 'PB', 'Paraná': 'PR',
-    'Pernambuco': 'PE', 'Piauí': 'PI', 'Rio de Janeiro': 'RJ', 'Rio Grande do Norte': 'RN',
-    'Rio Grande do Sul': 'RS', 'Rondônia': 'RO', 'Roraima': 'RR', 'Santa Catarina': 'SC', 'São Paulo': 'SP',
-    'Sergipe': 'SE', 'Tocantins': 'TO',
+    'acre': 'AC', 'alagoas': 'AL', 'amapa': 'AP', 'amazonas': 'AM', 'bahia': 'BA', 'ceara': 'CE',
+    'distrito federal': 'DF', 'espirito santo': 'ES', 'goias': 'GO', 'maranhao': 'MA', 'mato grosso': 'MT',
+    'mato grosso do sul': 'MS', 'minas gerais': 'MG', 'para': 'PA', 'paraiba': 'PB', 'parana': 'PR',
+    'pernambuco': 'PE', 'piaui': 'PI', 'rio de janeiro': 'RJ', 'rio grande do norte': 'RN',
+    'rio grande do sul': 'RS', 'rondonia': 'RO', 'roraima': 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP',
+    'sergipe': 'SE', 'tocantins': 'TO',
   });
   const t = (chave, params) => window.BJ_T.t('escritorio.sedes.js.' + chave, params);
 
@@ -147,7 +148,8 @@
     const coordenadas = (feicao && feicao.geometry && feicao.geometry.coordinates) || [];
     const rua = [p.street, p.housenumber].filter(Boolean).join(', ');
     const nome = String(p.name || rua || p.city || p.state || '').trim();
-    const uf = UF_DO_ESTADO[p.state] || p.state || '';
+    const chaveDoEstado = String(p.state || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const uf = UF_DO_ESTADO[chaveDoEstado] || p.state || '';
     const cidade = p.city || p.county || '';
     const cidadeUf = cidade && uf ? cidade + '/' + uf : (cidade || uf);
     const bairro = p.district || p.locality || '';
