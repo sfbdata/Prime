@@ -29,6 +29,7 @@ final class RotuloDeAuditoriaDoEspaco
 {
     private const DO_PLANO = 'limite do plano';
     private const SEM_LIMITE = 'sem limite';
+    private const SEM_DETALHE = 'Alteração sem detalhe registrado';
 
     private const FAIXAS = ['faixaAtencao' => 'Atenção', 'faixaAlerta' => 'Alerta', 'faixaCritico' => 'Crítico', 'faixaBloqueio' => 'Bloqueio'];
 
@@ -150,7 +151,7 @@ final class RotuloDeAuditoriaDoEspaco
             }
         }
 
-        return $partes === [] ? 'Alteração sem detalhe registrado' : implode('; ', $partes);
+        return $partes === [] ? self::SEM_DETALHE : implode('; ', $partes);
     }
 
     /**
@@ -162,11 +163,19 @@ final class RotuloDeAuditoriaDoEspaco
     {
         $soOPix = isset($diff['pixRecorrente']) && is_array($diff['pixRecorrente'])
             && array_diff(array_keys($diff), ['pixRecorrente', 'atualizadoEm']) === [];
+        $pix = isset($diff['pixRecorrente']) && is_array($diff['pixRecorrente'])
+            ? 'Pix recorrente ' . (($diff['pixRecorrente']['to'] ?? null) === true ? 'ativado' : 'desativado')
+            : null;
         if ($soOPix) {
-            return ['acao' => 'Pagamento do espaço', 'detalhe' => 'Pix recorrente ' . (($diff['pixRecorrente']['to'] ?? null) === true ? 'ativado' : 'desativado')];
+            return ['acao' => 'Pagamento do espaço', 'detalhe' => (string) $pix];
+        }
+        $detalhe = self::detalheDasFaixas($diff);
+        // A chave do Pix mudou junto com outra coisa: o detalhe cita as duas, para a troca do Pix não sumir da trilha.
+        if ($pix !== null) {
+            $detalhe = $detalhe === self::SEM_DETALHE ? $pix : $detalhe . '; ' . $pix;
         }
 
-        return ['acao' => 'Faixas de alerta alteradas', 'detalhe' => self::detalheDasFaixas($diff)];
+        return ['acao' => 'Faixas de alerta alteradas', 'detalhe' => $detalhe];
     }
 
     /** @param array<string, mixed> $diff */
@@ -183,7 +192,7 @@ final class RotuloDeAuditoriaDoEspaco
             $partes[] = 'bloqueio de envio: ' . $chave($diff['bloqueioAtivo']['from'] ?? null) . ' → ' . $chave($diff['bloqueioAtivo']['to'] ?? null);
         }
 
-        return $partes === [] ? 'Alteração sem detalhe registrado' : implode('; ', $partes);
+        return $partes === [] ? self::SEM_DETALHE : implode('; ', $partes);
     }
 
     /** "R$ 0", "R$ 189", "R$ 19,90": o formato dos cartões de plano. */
