@@ -139,6 +139,8 @@ master:
         convenio_ligado: Convênio OAB ligado. A faixa e os selos voltaram a aparecer.
         convenio_desligado: 'Convênio OAB desligado. A faixa e os selos saíram das telas; a cobrança não muda.'
         convenio_informe: Informe se o Convênio OAB fica ligado ou desligado.
+        compra_informe: Informe se a liberação automática fica ligada ou desligada.
+        compra_atualizada: Compra de espaço atualizada.
         limite_arm_atualizado: Limite de armazenamento atualizado.
         limite_usu_atualizado: Limite de usuários atualizado.
     # P2b: rótulo das faixas etárias da Visão geral (FaixaEtaria::FAIXAS é o português), traduzido no
@@ -2052,6 +2054,21 @@ master:
                 titulo: Comercial e e-mails
                 texto: Campanhas de e-mail e automações comerciais.
                 botao: Ir para o comercial
+        compra:
+            titulo: Compra de espaço
+            sub: Como o pedido é liberado, por quanto tempo os pacotes ficam visíveis e as formas de pagamento. O cartão de crédito vem selecionado por padrão.
+            auto:
+                rotulo: Liberar as opções de compra automaticamente
+                desc: Ligado, o pedido de mais espaço é aprovado na hora, sem passar pelo Master. Desligado, o Master analisa cada pedido.
+            cartao:
+                rotulo: Cartão de crédito
+                desc: Forma padrão. Não pode ser desligada, para o usuário sempre ter como pagar.
+            sempre_ativo: Sempre ativo
+            horas:
+                rotulo: Tempo de exibição das opções de compra
+                desc: Depois da liberação, os pacotes ficam visíveis por esse tempo. Vencido o prazo ou concluída a compra, voltam a ficar recolhidos e o usuário solicita de novo.
+                aria: Horas de exibição
+                unidade: horas
         ctb:
             titulo: Blocos da tela Contribuição
             sub: Desligue um bloco e ele some para os usuários. O Master continua vendo, marcado em vermelho, para conferir.
@@ -2194,6 +2211,8 @@ master:
                 equilibrio: PONTO DE EQUILÍBRIO
                 mes: 'mês {n}'
                 nao_alcancado: não alcançado em 12 meses
+            compra:
+                erro: Não foi possível salvar a compra de espaço. Tente de novo.
             ctb:
                 resumo: '{n} de {total} ativos'
                 ativado: Ativado

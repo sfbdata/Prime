@@ -272,3 +272,4 @@ perfil:
         erro_atalhos: Os atalhos do menu superior são inválidos. Mantenha ao menos um ligado.
         erro_guia: O ajuste do acesso guiado é inválido.
         erro_cores: O ajuste de cores e contraste é inválido.
+        erro_colunas: Os nomes das colunas são inválidos.

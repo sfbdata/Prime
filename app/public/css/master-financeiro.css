@@ -82,6 +82,12 @@
 .fin-bola { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
 .fin-chave[aria-checked="true"] .fin-bola { left: 18px; }
 
+/* Pagamentos e atalhos: caixa "Compra de espaço" (pgSw e pgHoras do desenho 05, versão 136) */
+.fin-compra-horas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 18px; }
+.fin-compra-horas .fin-chave-texto { min-width: 220px; }
+.fin-compra-campo { width: 84px; height: 36px; border: 1px solid var(--fin-campo); border-radius: 4px; padding: 0 10px; font: inherit; font-size: 14.5px; color: var(--fin-tx); background: var(--fin-fundo); }
+.fin-compra-unidade { font-size: 13px; color: var(--fin-tx2); }
+
 /* Pagamentos e atalhos (finAtalhos) */
 .fin-atalhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .fin-atalho { background: var(--fin-fundo); border: 1px solid var(--fin-borda); border-radius: 4px; box-shadow: var(--fin-sombra); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }

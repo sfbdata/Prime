@@ -93,6 +93,7 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
             ['/master/contas/' . $id . '/limite-usuarios', ['_token' => 'TOKEN_master_conta_' . $id, 'valor' => '50', 'justificativa' => 'x']],
             ['/master/planos/free', ['_token' => 'TOKEN_master_plano_free', 'nome' => 'Free', 'cotaGb' => '99', 'precoCentavos' => '0', 'descricao' => 'x', 'ativo' => '1']],
             ['/master/faixas', ['_token' => 'TOKEN_master_faixas', 'atencao' => '10', 'alerta' => '20', 'critico' => '30', 'bloqueio' => '40', 'bloqueioAtivo' => '1']],
+            ['/master/compra-de-espaco', ['_token' => 'TOKEN_master_compra_de_espaco', 'liberacaoAutomatica' => '0', 'horas' => '48']],
         ] as [$url, $corpo]) {
             $this->client->request('POST', $url, $corpo);
             self::assertResponseStatusCodeSame(403, $url);
@@ -104,6 +105,8 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
         self::assertSame(10 * self::GB, $this->retrato()->bytesLimite);
         self::assertSame(10, $this->plano('free')->getCotaGb());
         self::assertSame(70, $this->configuracao()->getFaixaAtencao());
+        self::assertTrue($this->configuracao()->isLiberacaoAutomatica(), 'não-Master não desliga a liberação automática');
+        self::assertSame(24, $this->configuracao()->getHorasDeExibicao());
     }
 
     #[TestDox('CSRF inválido ou de outra conta: 403 com "Sessão expirada" e nada muda')]
@@ -117,6 +120,8 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
             ['/master/contas/' . $id . '/limite-usuarios', ['_token' => 'errado', 'valor' => '50', 'justificativa' => 'x']],
             ['/master/planos/essencial', ['_token' => 'TOKEN_master_plano_free', 'nome' => 'Essencial', 'cotaGb' => '99', 'precoCentavos' => '0', 'descricao' => 'x', 'ativo' => '1']],
             ['/master/faixas', ['_token' => 'errado', 'atencao' => '10', 'alerta' => '20', 'critico' => '30', 'bloqueio' => '40']],
+            ['/master/compra-de-espaco', ['_token' => 'errado', 'liberacaoAutomatica' => '0', 'horas' => '48']],
+            ['/master/compra-de-espaco', ['_token' => 'TOKEN_master_faixas', 'liberacaoAutomatica' => '0', 'horas' => '48']],
         ] as [$url, $corpo]) {
             self::assertSame(['erro' => 'Sessão expirada. Recarregue a página.'], $this->postar($url, $corpo), $url);
             self::assertResponseStatusCodeSame(403);
@@ -124,6 +129,8 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
 
         self::assertSame(10 * self::GB, $this->retrato()->bytesLimite);
         self::assertSame(20, $this->plano('essencial')->getCotaGb());
+        self::assertTrue($this->configuracao()->isLiberacaoAutomatica(), 'CSRF errado não mexe na compra de espaço');
+        self::assertSame(24, $this->configuracao()->getHorasDeExibicao());
     }
 
     #[TestDox('limite de armazenamento: grava no escopo da CONTA ALVO e a trilha mostra "10 GB → 25 GB · justificativa" (o Free de hoje), depois "25 GB → 30 GB"')]
@@ -283,6 +290,35 @@ final class PlanosELimitesControllerTest extends JusPrimeWebTestCase
         self::assertNull($linha->getTenantId());
         $registro = $this->registroDaTrilha(static fn (array $r): bool => $r['acao'] === 'Faixas de alerta alteradas');
         self::assertSame('Atenção: 70% → 60%; Alerta: 90% → 80%; Crítico: 95% → 90%; bloqueio de envio: desligado → ligado', $registro['detalhe']);
+    }
+
+    #[TestDox('compra de espaço: padrão ligada e 24 h; grava as duas escolhas; sem o campo 400; horas fora de 1 a 720 dão 422; nada vira lixo')]
+    public function testCompraDeEspaco(): void
+    {
+        $this->entrar($this->master, $this->contaDoMaster);
+        $c = $this->configuracao();
+        self::assertSame([true, 24], [$c->isLiberacaoAutomatica(), $c->getHorasDeExibicao()], 'padrão do dono');
+
+        foreach ([[], ['liberacaoAutomatica' => ''], ['liberacaoAutomatica' => 'talvez'], ['horas' => '48']] as $corpo) {
+            self::assertSame(['erro' => 'Informe se a liberação automática fica ligada ou desligada.'], $this->postar('/master/compra-de-espaco', $corpo + ['_token' => 'TOKEN_master_compra_de_espaco']));
+            self::assertResponseStatusCodeSame(400);
+        }
+        self::assertTrue($this->configuracao()->isLiberacaoAutomatica(), 'sem o campo nada muda (não desliga por falta)');
+
+        foreach (['0', '721', '-3', 'abc', ''] as $horas) {
+            self::assertSame(['erro' => 'Informe de 1 a 720 horas de exibição.'], $this->postar('/master/compra-de-espaco', ['_token' => 'TOKEN_master_compra_de_espaco', 'liberacaoAutomatica' => '0', 'horas' => $horas]), 'horas: ' . $horas);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::assertSame([true, 24], [$this->configuracao()->isLiberacaoAutomatica(), $this->configuracao()->getHorasDeExibicao()], 'recusa não grava nada');
+
+        $resposta = $this->postar('/master/compra-de-espaco', ['_token' => 'TOKEN_master_compra_de_espaco', 'liberacaoAutomatica' => '0', 'horas' => '48']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['mensagem' => 'Compra de espaço atualizada.'], $resposta);
+        self::assertSame([false, 48], [$this->configuracao()->isLiberacaoAutomatica(), $this->configuracao()->getHorasDeExibicao()]);
+
+        $this->postar('/master/compra-de-espaco', ['_token' => 'TOKEN_master_compra_de_espaco', 'liberacaoAutomatica' => '1', 'horas' => '720']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([true, 720], [$this->configuracao()->isLiberacaoAutomatica(), $this->configuracao()->getHorasDeExibicao()]);
     }
 
     #[TestDox('o painel lê o catálogo (valores da D5), as faixas, a chave e os tokens; as contas trazem o espaço do RetratoDoEspaco')]

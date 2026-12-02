@@ -249,6 +249,8 @@ final class AvisoDeEspacoExtension extends AbstractExtension implements ResetInt
             'estado' => $r->opcoesLiberadas ? 'liberado' : ($pendente !== null ? 'pendente' : 'nenhum'),
             'quando' => $pendente?->getCriadoEm()->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('d/m/Y H:i'),
             'escritorio' => (string) $quem->escritorio->getName(),
+            // Versão 136: por quantas horas as opções ficam visíveis depois da liberação automática (modal "Opções liberadas").
+            'horas' => $this->configuracoes->atual()->getHorasDeExibicao(),
             'percentual' => (int) $r->percentual,
             'largura' => min(100, (int) $r->percentual) . '%',
             'uso' => RetratoDoEspaco::formatarGb($r->bytesUsados),

@@ -6,6 +6,7 @@ namespace App\Master\Controller;
 
 use App\Contribua\DTO\AlterarPlanoInput;
 use App\Contribua\UseCase\AlterarPlanoUseCase;
+use App\Contribua\UseCase\ConfigurarCompraDeEspacoUseCase;
 use App\Contribua\UseCase\ConfigurarFaixasDoEspacoUseCase;
 use App\Entity\Auth\User;
 use App\Master\DTO\EspacoDaContaOutput;
@@ -34,7 +35,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * CSRF: o limite usa o token da conta (`master_conta_<id>`, o mesmo de suspender e reativar, que vem em
  * /master/dados/contas); o plano, `master_plano_<código>`; as faixas, `master_faixas`; a chave geral do Convênio
- * OAB, `master_convenio` (os três vêm em /master/dados/planos).
+ * OAB, `master_convenio` (os três vêm em /master/dados/planos); a compra de espaço, `master_compra_de_espaco` (na caixa
+ * "Compra de espaço" do Financeiro).
  *
  * Idioma (spec idioma-do-sistema, P2b): a resposta e as recusas do próprio controller saem do catálogo
  * (master.planos.*; a sessão expirada é master.contas.sessao_expirada) no idioma da requisição. A recusa da Contribua
@@ -46,6 +48,7 @@ final class PlanosELimitesController extends AbstractController
     public const PREFIXO_CSRF_PLANO = 'master_plano_';
     public const CSRF_FAIXAS = 'master_faixas';
     public const CSRF_CONVENIO = 'master_convenio';
+    public const CSRF_COMPRA_DE_ESPACO = 'master_compra_de_espaco';
 
     public function __construct(
         private readonly EscopoDeAuditoriaDePlataforma $escopoDePlataforma,
@@ -104,6 +107,27 @@ final class PlanosELimitesController extends AbstractController
         $ligado = $request->request->getBoolean('bloqueioAtivo');
 
         return $this->naPlataforma(static fn () => $configurar->executar($atencao, $alerta, $critico, $bloqueio, $ligado), $this->tradutor->trans('master.planos.faixas_atualizadas'));
+    }
+
+    /**
+     * Caixa "Compra de espaço" (versão 136): `liberacaoAutomatica` = 1 liga, 0 desliga (outro valor ou nenhum, 400) e
+     * `horas` de 1 a 720. O JS manda os dois a cada mudança. A troca entra na Trilha, no escopo de plataforma.
+     */
+    #[Route('/master/compra-de-espaco', name: 'master_compra_de_espaco', methods: ['POST'])]
+    public function configurarCompraDeEspaco(Request $request, ConfigurarCompraDeEspacoUseCase $configurar): JsonResponse
+    {
+        if (!$this->isCsrfTokenValid(self::CSRF_COMPRA_DE_ESPACO, $request->request->getString('_token'))) {
+            return $this->sessaoExpirada();
+        }
+        // Sem o campo, nada muda: getBoolean leria "falta" como desligar a liberação automática.
+        if (!\in_array($request->request->getString('liberacaoAutomatica'), ['0', '1'], true)) {
+            return $this->json(['erro' => $this->tradutor->trans('master.planos.compra_informe')], Response::HTTP_BAD_REQUEST);
+        }
+        $automatica = $request->request->getString('liberacaoAutomatica') === '1';
+        // Valor que não é inteiro vira 0, e a Contribua recusa com "Informe de 1 a 720 horas de exibição."
+        $horas = self::inteiro($request->request->getString('horas')) ?? 0;
+
+        return $this->naPlataforma(static fn () => $configurar->executar($automatica, $horas), $this->tradutor->trans('master.planos.compra_atualizada'));
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Contribua\DTO\Solicitante;
 use App\Contribua\Entity\ConfiguracaoDoEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Entity\Plano;
+use App\Contribua\Enum\OrigemDaLiberacao;
 use App\Contribua\Repository\ApoioRepository;
 use App\Contribua\Repository\BonusDeEspacoRepository;
 use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
@@ -88,7 +89,7 @@ final class PacotesDaPaginaTest extends TestCase
         self::assertSame('100%', $pagina['espaco']['largura']);
     }
 
-    #[TestDox('N5/D2: sem liberação os cartões ficam ocultos; liberado pelo uso (97%) ou com plano pago eles aparecem; o Master só tem a prévia')]
+    #[TestDox('N5/v136: sem liberação os cartões ficam ocultos, inclusive no plano pago; liberado pelo uso (97%) ou pelo Master eles aparecem; o Master só tem a prévia')]
     public function testVisibilidadeDosPacotes(): void
     {
         $baixo = $this->pagina(2 * RetratoDoEspaco::BYTES_POR_GB);
@@ -104,8 +105,25 @@ final class PacotesDaPaginaTest extends TestCase
         self::assertTrue($noLimiar['espaco']['comLiberacao']);
 
         $pago = $this->pagina(2 * RetratoDoEspaco::BYTES_POR_GB, 'essencial');
-        self::assertTrue($pago['pacotesVisiveis'], 'D2: quem já paga continua vendo o plano');
+        self::assertFalse($pago['pacotesVisiveis'], 'v136: plano pago também só vê os pacotes com as opções liberadas');
         self::assertNull($pago['liberadaPor']);
+        self::assertNull($pago['liberadaAte']);
+        self::assertFalse($pago['previaDoMaster']);
+    }
+
+    #[TestDox('v136: "liberadaAte" sai em dd/mm/aaaa, hh:mm no horário de Brasília; vencido o prazo, as opções somem da página')]
+    public function testLiberadaAte(): void
+    {
+        $liberada = $this->pagina(2 * RetratoDoEspaco::BYTES_POR_GB, liberadaPeloMasterEm: new \DateTimeImmutable('2026-12-02 12:00:00 UTC'));
+        self::assertTrue($liberada['pacotesVisiveis']);
+        self::assertSame('master', $liberada['liberadaPor']);
+        self::assertSame('03/12/2026, 09:00', $liberada['liberadaAte']);
+        self::assertFalse($liberada['previaDoMaster']);
+
+        $vencida = $this->pagina(2 * RetratoDoEspaco::BYTES_POR_GB, liberadaPeloMasterEm: new \DateTimeImmutable('2026-12-01 12:00:00 UTC'));
+        self::assertFalse($vencida['pacotesVisiveis']);
+        self::assertNull($vencida['liberadaPor']);
+        self::assertNull($vencida['liberadaAte']);
     }
 
     #[TestDox('D5: "+N GB liberados" soma o bônus vigente e o limite próprio do Master acima da cota do plano; sem extra, nulo')]
@@ -206,7 +224,7 @@ final class PacotesDaPaginaTest extends TestCase
         self::assertSame('92%', $pagina['espaco']['largura']);
     }
 
-    private function pagina(int $usados, ?string $planoAtual = null, ?int $limiteDoMaster = null, bool $comBonus = false, bool $semLimite = false, bool $convenioAtivo = true): array
+    private function pagina(int $usados, ?string $planoAtual = null, ?int $limiteDoMaster = null, bool $comBonus = false, bool $semLimite = false, bool $convenioAtivo = true, ?\DateTimeImmutable $liberadaPeloMasterEm = null): array
     {
         $planos = [
             new Plano('free', 'Free', 10, 0, 'Todos os recursos do BlueJus, sem custo', 1),
@@ -238,11 +256,16 @@ final class PacotesDaPaginaTest extends TestCase
             $espaco->definirLimite(null, true, 'teste', null);
             $espacos->method('doTenant')->willReturn($espaco);
         }
+        if ($liberadaPeloMasterEm !== null) {
+            $espaco = new EspacoDoEscritorio($escritorio, $planos[0]);
+            $espaco->liberarOpcoes(OrigemDaLiberacao::Master, $liberadaPeloMasterEm);
+            $espacos->method('doTenant')->willReturn($espaco);
+        }
         $bonus = $this->createStub(BonusDeEspacoRepository::class);
         if ($comBonus) {
             $bonus->method('vigentesDosTenants')->willReturn([7 => [new BonusDeEspaco($escritorio, (new \ReflectionClass(Indicacao::class))->newInstanceWithoutConstructor(), 5, new \DateTimeImmutable('-1 day'), new \DateTimeImmutable('+29 days'))]]);
         }
-        $situacao = new SituacaoDoEspaco($consumo, $espacos, $repositorioDePlanos, $configuracoes, $bonus, new MockClock());
+        $situacao = new SituacaoDoEspaco($consumo, $espacos, $repositorioDePlanos, $configuracoes, $bonus, new MockClock('2026-12-02 12:30:00 UTC'));
         $sugestoes = $this->createStub(SugestaoRepository::class);
         $sugestoes->method('doEscritorio')->willReturn([]);
 

@@ -18,6 +18,11 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * `bloqueioAtivo` é convenção, sem desenho: nasce DESLIGADO para que o deploy não pause os envios
  * de quem já passa da franquia hoje. O Master liga quando quiser.
+ *
+ * Compra de espaço (desenho 05, Financeiro > Pagamentos e atalhos, versão 136): `liberacaoAutomatica` aprova o pedido
+ * de mais espaço na hora, sem passar pelo Master (nasce LIGADA por decisão do dono, 02/12/2026, desvio do desenho, que
+ * nasce desligado; desligada, o Master analisa cada pedido), e
+ * `horasDeExibicao` diz por quanto tempo as opções de compra ficam visíveis depois da liberação (padrão 24 h).
  */
 #[ORM\Entity(repositoryClass: ConfiguracaoDoEspacoRepository::class)]
 #[ORM\Table(name: 'contribua_configuracao')]
@@ -25,6 +30,10 @@ use Doctrine\ORM\Mapping as ORM;
 class ConfiguracaoDoEspaco implements Auditavel
 {
     public const ID_UNICO = 1;
+
+    public const HORAS_PADRAO = 24;
+
+    public const HORAS_MAXIMO = 720;
 
     #[ORM\Id]
     #[ORM\Column(type: 'integer')]
@@ -45,6 +54,12 @@ class ConfiguracaoDoEspaco implements Auditavel
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $bloqueioAtivo = false;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private bool $liberacaoAutomatica = true;
+
+    #[ORM\Column(type: 'smallint', options: ['default' => 24])]
+    private int $horasDeExibicao = self::HORAS_PADRAO;
+
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $atualizadoEm = null;
 
@@ -63,6 +78,27 @@ class ConfiguracaoDoEspaco implements Auditavel
 
         [$this->faixaAtencao, $this->faixaAlerta, $this->faixaCritico, $this->faixaBloqueio]
             = [$atencao, $alerta, $critico, $bloqueio];
+    }
+
+    /** Liberação automática dos pedidos de espaço e as horas de exibição das opções (1 a 720, até 30 dias). */
+    public function definirCompraDeEspaco(bool $liberacaoAutomatica, int $horasDeExibicao): void
+    {
+        if ($horasDeExibicao < 1 || $horasDeExibicao > self::HORAS_MAXIMO) {
+            throw new \DomainException(sprintf('Informe de 1 a %d horas de exibição.', self::HORAS_MAXIMO));
+        }
+
+        $this->liberacaoAutomatica = $liberacaoAutomatica;
+        $this->horasDeExibicao = $horasDeExibicao;
+    }
+
+    public function isLiberacaoAutomatica(): bool
+    {
+        return $this->liberacaoAutomatica;
+    }
+
+    public function getHorasDeExibicao(): int
+    {
+        return $this->horasDeExibicao;
     }
 
     public function ligarBloqueio(bool $ligado): void

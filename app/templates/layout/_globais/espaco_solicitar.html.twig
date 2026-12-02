@@ -44,6 +44,13 @@
                     <div class="es-texto">{{ 'moldura.aviso_espaco.modal.enviado_texto'|trans({escritorio: espaco.escritorio}) }}</div>
                     <button type="button" class="es-btn es-btn--topo" data-es-fechar>{{ 'moldura.aviso_espaco.fechar'|trans }}</button>
                 </div>
+                {# Versão 136: liberação automática ligada, o pedido é aprovado na hora. #}
+                <div class="es-centro es-centro--sucesso" data-es-etapa="liberado" hidden>
+                    <div class="es-icone es-icone--verde" aria-hidden="true">✓</div>
+                    <div class="es-titulo es-titulo--grande">{{ 'moldura.aviso_espaco.modal.liberado_titulo'|trans }}</div>
+                    <div class="es-texto">{{ 'moldura.aviso_espaco.modal.liberado_texto'|trans({escritorio: espaco.escritorio, horas: espaco.horas}) }}</div>
+                    <a class="es-btn es-btn--topo" href="{{ path('contribua_index') }}#espaco" data-es-ir-opcoes>{{ 'moldura.aviso_espaco.modal.ver_opcoes'|trans }}</a>
+                </div>
             </div>
         </div>
 

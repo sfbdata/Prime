@@ -263,3 +263,4 @@ perfil:
         erro_atalhos: The top menu shortcuts are invalid. Keep at least one turned on.
         erro_guia: The guided tour setting is invalid.
         erro_cores: The colours and contrast setting is invalid.
+        erro_colunas: The column names are invalid.

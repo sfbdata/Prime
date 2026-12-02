@@ -125,6 +125,8 @@ master:
         convenio_ligado: OAB agreement turned on. The banner and badges are back.
         convenio_desligado: 'OAB agreement turned off. The banner and badges were removed from the screens; billing does not change.'
         convenio_informe: Say whether the OAB agreement stays on or off.
+        compra_informe: Say whether automatic unlocking stays on or off.
+        compra_atualizada: Storage purchase settings updated.
         limite_arm_atualizado: Storage limit updated.
         limite_usu_atualizado: User limit updated.
     faixa_etaria:
@@ -1986,6 +1988,21 @@ master:
                 titulo: Sales and e-mails
                 texto: E-mail campaigns and sales automations.
                 botao: Go to sales
+        compra:
+            titulo: Storage purchase
+            sub: How requests are unlocked, how long the packages stay visible and the payment methods. Credit card is selected by default.
+            auto:
+                rotulo: Unlock purchase options automatically
+                desc: On, a request for more storage is approved right away, without the Master. Off, the Master reviews each request.
+            cartao:
+                rotulo: Credit card
+                desc: Default method. It cannot be turned off, so users always have a way to pay.
+            sempre_ativo: Always on
+            horas:
+                rotulo: How long purchase options stay visible
+                desc: After unlocking, the packages stay visible for this long. When the time runs out or the purchase is done, they collapse again and the user requests again.
+                aria: Hours visible
+                unidade: hours
         ctb:
             titulo: Contribution page blocks
             sub: Turn a block off and it disappears for users. The Master still sees it, outlined in red, to check.
@@ -2128,6 +2145,8 @@ master:
                 equilibrio: BREAK-EVEN POINT
                 mes: 'month {n}'
                 nao_alcancado: not reached in 12 months
+            compra:
+                erro: Could not save the storage purchase settings. Try again.
             ctb:
                 resumo: '{n} of {total} active'
                 ativado: 'On'

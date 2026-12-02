@@ -10,8 +10,7 @@
      data-url-etapa="{{ path('pasta_andamento_etapa', {id: pasta.id}) }}"
      data-csrf="{{ csrf_token('pasta_andamento_' ~ pasta.id) }}"
      data-atual="{{ andamento.atual }}" data-ultima="{{ ultima }}" data-pasta="{{ pasta.id }}"
-     data-pode="{{ podeMudarFase ? '1' : '0' }}"
-     style="max-width: {{ max(820, andamento.fases|length * 104) }}px;">
+     data-pode="{{ podeMudarFase ? '1' : '0' }}">
     <div class="ps-and-rotulo bjLinhaTit">{{ 'pasta_documentos.anotacoes.linha_do_tempo'|trans }}</div>
     <div class="ps-and-rol bjFasesRol">
         {% for f in andamento.fases %}
@@ -42,15 +41,21 @@
         {% endfor %}
         {% if andamento.total %}<div class="ps-and-total" title="{{ andamento.totalDica }}">{{ andamento.total }}</div>{% endif %}
     </div>
-    {# Faixa histórico (desenho 02 de 31/10/2026): metas e movimentações do Push, as mais recentes primeiro. #}
+    {# Faixa "Últimos acontecimentos" (desenho 02 de 31/10/2026, versão atual do artefato, `hist`): metas e movimentações
+       do Push, as mais recentes primeiro, numa fita sem barra de rolagem com setas nas pontas. As setas nascem desligadas;
+       o pasta-andamento.js liga a que tiver para onde rolar. #}
     {% if historicoDaTrilha is defined and historicoDaTrilha is not empty %}
-        <div class="ps-and-hist">
-            {% for h in historicoDaTrilha %}
-                {% set titulo = h.chave == 'push' ? 'pasta_avisos.andamento.hist_push'|trans({tipo: h.tipo}) : ('pasta_avisos.andamento.hist_' ~ h.chave)|trans %}
-                <button type="button" class="ps-and-hist-item js-and-hist" data-aba="{{ h.aba }}" data-tom="{{ h.tom }}" title="{{ h.detalhe != '' ? h.detalhe : titulo }}">
-                    <i class="bi {{ h.icone }}" aria-hidden="true"></i><b>{{ h.data }}</b><span>{{ titulo }}</span>
-                </button>
-            {% endfor %}
+        <div class="ps-and-hist" data-screen-label="Últimos acontecimentos">
+            <button type="button" class="ps-and-hist-seta js-and-hist-esq" disabled aria-label="{{ 'pasta_avisos.andamento.hist_anteriores_aria'|trans }}" title="{{ 'pasta_avisos.andamento.hist_anteriores'|trans }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+            <div class="ps-and-hist-rol bjHistRol">
+                {% for h in historicoDaTrilha %}
+                    {% set titulo = h.chave == 'push' ? 'pasta_avisos.andamento.hist_push'|trans({tipo: h.tipo}) : ('pasta_avisos.andamento.hist_' ~ h.chave)|trans %}
+                    <button type="button" class="ps-and-hist-item js-and-hist" data-aba="{{ h.aba }}" data-tom="{{ h.tom }}" title="{{ h.detalhe != '' ? h.detalhe : titulo }}">
+                        <i class="bi {{ h.icone }}" aria-hidden="true"></i><b>{{ h.data }}</b><span>{{ titulo }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+            <button type="button" class="ps-and-hist-seta js-and-hist-dir" disabled aria-label="{{ 'pasta_avisos.andamento.hist_proximos_aria'|trans }}" title="{{ 'pasta_avisos.andamento.hist_proximos'|trans }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
         </div>
     {% endif %}
 </div>

@@ -355,9 +355,75 @@ final class PastaAndamentoControllerTest extends JusPrimeWebTestCase
 
         $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
 
-        $aba = (string) $c->filter('.ps-and > .ps-and-hist > .js-and-hist')->first()->attr('data-aba');
+        $aba = (string) $c->filter('.ps-and > .ps-and-hist > .ps-and-hist-rol > .js-and-hist')->first()->attr('data-aba');
         self::assertSame('tarefas', $aba);
         self::assertCount(1, $c->filter('#' . $aba . '-tab'), 'o gatilho da aba existe na pasta');
+    }
+
+    #[TestDox('faixa "Últimos acontecimentos" (desenho 02 atual): seta, fita e seta, nesta ordem; setas nascem desligadas')]
+    public function testFaixaHistoricoComSetas(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $meta = new \App\Entity\Tarefa\Tarefa();
+        $meta->setTitulo('Juntar procuração');
+        $meta->setDescricao('...');
+        $meta->setPasta($pasta);
+        $meta->setTenant($tenant);
+        $meta->setCriadoPor($user);
+        $meta->addResponsavel($user);
+        $this->em()->persist($meta);
+        $pasta->getTarefas()->add($meta);
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+
+        $faixa = $c->filter('.ps-and > .ps-and-hist[data-screen-label="Últimos acontecimentos"]');
+        self::assertCount(1, $faixa);
+        $filhos = $faixa->children();
+        self::assertCount(3, $filhos);
+        self::assertStringContainsString('js-and-hist-esq', (string) $filhos->eq(0)->attr('class'));
+        self::assertStringContainsString('ps-and-hist-rol', (string) $filhos->eq(1)->attr('class'));
+        self::assertStringContainsString('js-and-hist-dir', (string) $filhos->eq(2)->attr('class'));
+        self::assertSame('Ver acontecimentos anteriores', $filhos->eq(0)->attr('aria-label'));
+        self::assertSame('Anteriores', $filhos->eq(0)->attr('title'));
+        self::assertSame('Ver próximos acontecimentos', $filhos->eq(2)->attr('aria-label'));
+        self::assertSame('Próximos', $filhos->eq(2)->attr('title'));
+        self::assertNotNull($filhos->eq(0)->attr('disabled'));
+        self::assertNotNull($filhos->eq(2)->attr('disabled'));
+        self::assertCount(1, $c->filter('.ps-and-hist-rol > .js-and-hist'));
+        self::assertCount(0, $c->filter('.ps-and-hist > .js-and-hist'), 'a ficha mora dentro da fita, não solta na faixa');
+    }
+
+    #[TestDox('a linha do tempo não tem largura máxima fixa (desenho 02 atual: fasesMax none)')]
+    public function testLinhaDoTempoSemLarguraMaxima(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+
+        self::assertCount(1, $c->filter('.ps-cab-palco > .ps-and'));
+        self::assertStringNotContainsString('max-width', (string) $c->filter('.ps-and')->attr('style'));
+    }
+
+    #[TestDox('carimbo da situação e linha do tempo são irmãos no palco (a margem de 150px depende desse arranjo)')]
+    public function testCarimboIrmaoDaLinhaDoTempo(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+        self::assertCount(0, $c->filter('.ps-cab-palco > .ps-cab-selo'), 'pasta ativa abre sem carimbo');
+
+        $pasta->setSituacao(Pasta::SITUACAO_SUSPENSA);
+        $this->em()->flush();
+        $c = $this->client->request('GET', '/pasta/' . $pasta->getId());
+        self::assertCount(1, $c->filter('.ps-cab-palco > .ps-cab-selo'));
+        self::assertCount(1, $c->filter('.ps-cab-palco > .ps-and'));
     }
 
     private function nomearEtapa(Pasta $pasta, int $origem, string $texto): void

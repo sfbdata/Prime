@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contribua\UseCase;
 
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\DTO\ConfiguracoesDoContribuaNoMasterView;
 use App\Contribua\Service\SolicitanteDaSessao;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -22,6 +23,7 @@ final class MontarConfiguracoesDoContribuaNoMasterUseCase
         private readonly MontarPagamentoDoContribuaUseCase $pagamento,
         private readonly ListarPedidosDeEspacoParaOMasterUseCase $pedidos,
         private readonly MontarPainelDaCampanhaUseCase $campanha,
+        private readonly ConfiguracaoDoEspacoRepository $configuracoes,
     ) {
     }
 
@@ -36,6 +38,13 @@ final class MontarConfiguracoesDoContribuaNoMasterUseCase
             return null;
         }
 
-        return new ConfiguracoesDoContribuaNoMasterView($this->pagamento->executar($quem), $this->pedidos->executar($quem), $this->campanha->executar());
+        $configuracao = $this->configuracoes->atual();
+
+        return new ConfiguracoesDoContribuaNoMasterView(
+            $this->pagamento->executar($quem),
+            $this->pedidos->executar($quem),
+            $this->campanha->executar(),
+            ['liberacaoAutomatica' => $configuracao->isLiberacaoAutomatica(), 'horas' => $configuracao->getHorasDeExibicao()],
+        );
     }
 }

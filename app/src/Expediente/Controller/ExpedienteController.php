@@ -34,6 +34,7 @@ use App\Pasta\Service\NumeracaoDePastaInterface;
 use App\Pasta\UseCase\AlternarTrancaDaPastaUseCase;
 use App\Pasta\UseCase\DestacarPastaUseCase;
 use App\Pasta\UseCase\RenomearClienteDaPastaUseCase;
+use App\Profile\UseCase\ObterNomesDasColunasUseCase;
 use App\Repository\UserRepository;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
@@ -78,6 +79,7 @@ final class ExpedienteController extends AbstractController
         private readonly PastaDestaqueRepository $destaqueRepository,
         private readonly NumeracaoDePastaInterface $numeracaoDePasta,
         private readonly CsvDaListaDoExpediente $csvDaLista,
+        private readonly ObterNomesDasColunasUseCase $obterNomesDasColunas,
         private readonly AcessoAPasta $acessoAPasta,
         private readonly GravarColunasDoExpedienteUseCase $gravarColunasUseCase,
         private readonly TenantDriveConexaoRepository $conexoesDoDrive,
@@ -544,7 +546,7 @@ final class ExpedienteController extends AbstractController
             $this->acessoAPasta->niveisEmLote($user, $pastas),
             static fn (NivelDeAcesso $n): bool => !$n->podeVer(),
         ));
-        $csv = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $ocultas, reuComoParte: true);
+        $csv = $this->csvDaLista->gerar($pastas, $colunas, $this->pastaRepository->reusPorPasta($ids, $tenant), $ocultas, reuComoParte: true, nomes: $this->obterNomesDasColunas->executar($tenant, $user));
 
         return new Response($csv, Response::HTTP_OK, [
             'Content-Type'        => 'text/csv; charset=utf-8',

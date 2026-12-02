@@ -150,6 +150,29 @@
         }
     }
 
+    /* Versão 136: com a liberação automática ligada, o pedido é aprovado na hora e o modal mostra "Opções liberadas". */
+    function aoLiberarNaHora() {
+        estado = 'liberado';
+        modalSolicitar.querySelector('[data-es-etapa="form"]').hidden = true;
+        modalSolicitar.querySelector('[data-es-etapa="liberado"]').hidden = false;
+        if (barra) {
+            barra.hidden = true;
+        }
+        if (naContribua) {
+            modalSolicitar.dataset.recarregar = '1';
+        }
+    }
+
+    /* "Ver opções": na própria Contribua, recarrega para os pacotes aparecerem (o link só rolaria a página). */
+    modalSolicitar.addEventListener('click', (e) => {
+        const ir = e.target.closest ? e.target.closest('[data-es-ir-opcoes]') : null;
+        if (ir && naContribua) {
+            e.preventDefault();
+            location.hash = 'espaco';
+            location.reload();
+        }
+    });
+
     const formulario = modalSolicitar.querySelector('[data-es-form]');
     formulario.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -167,7 +190,9 @@
         })
             .then((resposta) => resposta.json().catch(() => null))
             .then((json) => {
-                if (json && json.ok) {
+                if (json && json.ok && json.liberado) {
+                    aoLiberarNaHora();
+                } else if (json && json.ok) {
                     aoEnviarComSucesso();
                 } else {
                     mostrarErro((json && json.erro) || raiz.dataset.erroGenerico);

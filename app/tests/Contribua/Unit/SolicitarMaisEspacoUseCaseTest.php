@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Tests\Contribua\Unit;
 
 use App\Contribua\DTO\PedidoDeEspacoDoEscritorioView;
+use App\Contribua\Entity\ConfiguracaoDoEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Entity\PedidoDeEspaco;
 use App\Contribua\Enum\OrigemDaLiberacao;
 use App\Contribua\Event\EspacoExtraFoiSolicitado;
 use App\Contribua\Event\EventosDoEspacoAposConfirmar;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
+use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PedidoDeEspacoRepository;
+use App\Contribua\Enum\SituacaoDoPedidoDeEspaco;
 use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\UseCase\SolicitarMaisEspacoUseCase;
 use App\Contribua\UseCase\VerPedidoDeEspacoDoEscritorioUseCase;
@@ -40,6 +44,12 @@ final class SolicitarMaisEspacoUseCaseTest extends TestCase
 
     /** @var list<object> */
     private array $despachados = [];
+
+    /** Espaço gravado pela liberação automática (null se não gravou). */
+    private ?EspacoDoEscritorio $espacoGravado = null;
+
+    /** Quantas vezes o aviso ao Master foi pedido (a lista de Masters é vazia, então conta a consulta). */
+    private int $avisosAoMaster = 0;
 
     #[TestDox('O primário pede: grava uso e limite do momento, responde "Pedido enviado" e despacha o evento depois do flush')]
     public function testPrimarioPede(): void
@@ -139,12 +149,107 @@ final class SolicitarMaisEspacoUseCaseTest extends TestCase
         self::assertSame(OrigemDaLiberacao::Master, $liberado->liberadaPor);
     }
 
+    #[TestDox('Liberação automática ligada: o pedido nasce liberado, o espaço recebe a liberação do Master e não há aviso nem evento')]
+    public function testLiberacaoAutomatica(): void
+    {
+        $gravado = null;
+        $pedidos = $this->createMock(PedidoDeEspacoRepository::class);
+        $pedidos->method('pendenteDoEscritorio')->willReturn(null);
+        $pedidos->expects(self::once())->method('salvar')->willReturnCallback(static function (PedidoDeEspaco $p) use (&$gravado): void {
+            $gravado = $p;
+        });
+        $relogio = new MockClock('2026-12-02 10:00:00 UTC');
+        $useCase = $this->useCase($pedidos, $this->gb(4), null, $eventos, true, $relogio);
+
+        self::assertSame('Opções liberadas', $useCase->executar($this->quemDeTeste(primario: true), 50, null));
+        self::assertSame(SolicitarMaisEspacoUseCase::OPCOES_LIBERADAS, 'Opções liberadas');
+        $this->confirmar($eventos);
+
+        self::assertSame(SituacaoDoPedidoDeEspaco::Liberado, $gravado->getSituacao());
+        self::assertNull($gravado->getDecididoPor(), 'ninguém decidiu: foi automático');
+        self::assertNotNull($this->espacoGravado);
+        self::assertSame(OrigemDaLiberacao::Master, $this->espacoGravado->getOpcoesLiberadasPor());
+        self::assertSame(strtotime('2026-12-02 10:00:00 UTC'), $this->espacoGravado->getOpcoesLiberadasEm()->getTimestamp());
+        self::assertSame([], $this->despachados, 'sem evento EspacoExtraFoiSolicitado');
+        self::assertSame(0, $this->avisosAoMaster, 'sem aviso ao Master');
+    }
+
+    #[TestDox('Clique duplo na liberação automática: a trava relê a liberação do primeiro, recusa o segundo, não grava pedido nem reinicia o prazo')]
+    public function testCliqueDuploNaLiberacaoAutomatica(): void
+    {
+        $primeiraLiberacao = new \DateTimeImmutable('2026-12-02 09:59:00 UTC');
+        $espacoRelido = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+        $espacoRelido->liberarOpcoes(OrigemDaLiberacao::Master, $primeiraLiberacao);
+        $pedidos = $this->createMock(PedidoDeEspacoRepository::class);
+        $pedidos->expects(self::never())->method('salvar');
+        // A situação lida ANTES da trava ainda não vê a liberação (o outro clique gravou no meio).
+        $useCase = $this->useCase($pedidos, $this->gb(4), null, $eventos, true, new MockClock('2026-12-02 10:00:00 UTC'), $espacoRelido);
+
+        try {
+            $useCase->executar($this->quemDeTeste(primario: true), 50, null);
+            self::fail('Devia recusar o segundo clique');
+        } catch (\DomainException $e) {
+            self::assertSame('As opções de espaço extra já estão liberadas para o seu escritório.', $e->getMessage());
+        }
+        self::assertSame($primeiraLiberacao->getTimestamp(), $espacoRelido->getOpcoesLiberadasEm()->getTimestamp(), 'o prazo não reinicia');
+        self::assertSame([], $this->despachados);
+    }
+
+    #[TestDox('Liberação automática com a liberação anterior já vencida: libera de novo e renova o prazo')]
+    public function testLiberacaoAutomaticaDepoisDoPrazo(): void
+    {
+        $espacoRelido = new EspacoDoEscritorio($this->escritorioDeTeste(), $this->planosDeTeste()->free());
+        $espacoRelido->liberarOpcoes(OrigemDaLiberacao::Master, new \DateTimeImmutable('2026-12-01 08:00:00 UTC'));
+        $pedidos = $this->createMock(PedidoDeEspacoRepository::class);
+        $pedidos->method('pendenteDoEscritorio')->willReturn(null);
+        $pedidos->expects(self::once())->method('salvar');
+
+        $useCase = $this->useCase($pedidos, $this->gb(4), null, $eventos, true, new MockClock('2026-12-02 10:00:00 UTC'), $espacoRelido);
+
+        self::assertSame('Opções liberadas', $useCase->executar($this->quemDeTeste(primario: true), 20, null));
+        self::assertSame(strtotime('2026-12-02 10:00:00 UTC'), $espacoRelido->getOpcoesLiberadasEm()->getTimestamp());
+    }
+
+    #[TestDox('Pedido pendente de antes da chave ligada: é ELE que sai liberado (o novo não é gravado) e o espaço é liberado')]
+    public function testPendenteAntigoSaiLiberadoComAChaveLigada(): void
+    {
+        $antigo = $this->pedido();
+        $salvos = [];
+        $pedidos = $this->createMock(PedidoDeEspacoRepository::class);
+        $pedidos->method('pendenteDoEscritorio')->willReturn($antigo);
+        $pedidos->expects(self::once())->method('recarregar')->with($antigo);
+        $pedidos->expects(self::once())->method('salvar')->willReturnCallback(static function (PedidoDeEspaco $p) use (&$salvos): void {
+            $salvos[] = $p;
+        });
+
+        $useCase = $this->useCase($pedidos, $this->gb(4), null, $eventos, true, new MockClock('2026-12-02 10:00:00 UTC'));
+
+        self::assertSame('Opções liberadas', $useCase->executar($this->quemDeTeste(primario: true), 20, null));
+        self::assertSame([$antigo], $salvos, 'só o pendente antigo é gravado, não um pedido novo');
+        self::assertSame(SituacaoDoPedidoDeEspaco::Liberado, $antigo->getSituacao());
+        self::assertNull($antigo->getDecididoPor());
+        self::assertSame(50, $antigo->getGbDesejado(), 'o pedido liberado é o antigo, com a estimativa que o escritório já tinha dado');
+        self::assertSame(OrigemDaLiberacao::Master, $this->espacoGravado?->getOpcoesLiberadasPor());
+    }
+
+    #[TestDox('Liberação desligada: o aviso ao Master é pedido e o espaço não é tocado')]
+    public function testLiberacaoDesligadaAvisaOMaster(): void
+    {
+        $pedidos = $this->createMock(PedidoDeEspacoRepository::class);
+        $pedidos->method('pendenteDoEscritorio')->willReturn(null);
+        $pedidos->expects(self::once())->method('salvar');
+
+        self::assertSame('Pedido enviado', $this->useCase($pedidos, $this->gb(4), null, $eventos)->executar($this->quemDeTeste(primario: true), 20, null));
+        self::assertSame(1, $this->avisosAoMaster);
+        self::assertNull($this->espacoGravado);
+    }
+
     private function pedido(): PedidoDeEspaco
     {
         return new PedidoDeEspaco($this->escritorioDeTeste(), null, 50, null, $this->gb(2), $this->gb(10));
     }
 
-    private function useCase(PedidoDeEspacoRepository $pedidos, int $bytes, ?EspacoDoEscritorio $espaco, ?EventosDoEspacoAposConfirmar &$eventos): SolicitarMaisEspacoUseCase
+    private function useCase(PedidoDeEspacoRepository $pedidos, int $bytes, ?EspacoDoEscritorio $espaco, ?EventosDoEspacoAposConfirmar &$eventos, bool $liberacaoAutomatica = false, ?MockClock $relogio = null, ?EspacoDoEscritorio $espacoNaTrava = null): SolicitarMaisEspacoUseCase
     {
         // A trava do escritório roda o trabalho na hora (a concorrência se prova no banco, não aqui).
         $pedidos->method('emTransacaoTravada')->willReturnCallback(static fn (int $tenantId, \Closure $trabalho): mixed => $trabalho());
@@ -156,12 +261,25 @@ final class SolicitarMaisEspacoUseCaseTest extends TestCase
         });
         $eventos = new EventosDoEspacoAposConfirmar($despachante);
         $usuarios = $this->createStub(UserRepository::class);
-        $usuarios->method('findComPapelGlobal')->willReturn([]);
+        $usuarios->method('findComPapelGlobal')->willReturnCallback(function (): array {
+            ++$this->avisosAoMaster;
+
+            return [];
+        });
         $aviso = new AvisoAoMaster($usuarios, $this->createStub(UserTenantRepository::class), $this->createStub(NotificacaoService::class), new NullLogger());
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturn('/contribua');
 
-        return new SolicitarMaisEspacoUseCase($pedidos, $this->situacaoDeTeste($bytes, $espaco), $aviso, $urls, $eventos, new MockClock());
+        $configuracao = new ConfiguracaoDoEspaco();
+        $configuracao->definirCompraDeEspaco($liberacaoAutomatica, 24);
+        $configuracoes = $this->createStub(ConfiguracaoDoEspacoRepository::class);
+        $configuracoes->method('atual')->willReturn($configuracao);
+        // `espacoNaTrava` = o que a trava relê do banco (pode ser mais novo que o lido antes dela pela situação).
+        $espacos = $this->createStub(EspacoDoEscritorioRepository::class);
+        $espacos->method('doTenant')->willReturn($espacoNaTrava);
+        $espacos->method('doTenantOuNovo')->willReturnCallback(fn (int $tenantId): EspacoDoEscritorio => $this->espacoGravado = new EspacoDoEscritorio($this->escritorioDeTeste($tenantId), $this->planosDeTeste()->free()));
+
+        return new SolicitarMaisEspacoUseCase($pedidos, $this->situacaoDeTeste($bytes, $espaco), $aviso, $urls, $eventos, $relogio ?? new MockClock(), $configuracoes, $espacos, $this->planosDeTeste());
     }
 
     private function confirmar(EventosDoEspacoAposConfirmar $eventos): void
