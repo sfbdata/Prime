@@ -140,6 +140,7 @@ master:
         convenio_desligado: 'Convênio OAB desligado. A faixa e os selos saíram das telas; a cobrança não muda.'
         convenio_informe: Informe se o Convênio OAB fica ligado ou desligado.
         compra_informe: Informe se a liberação automática fica ligada ou desligada.
+        compra_pix_informe: Informe se o Pix recorrente fica ligado ou desligado.
         compra_atualizada: Compra de espaço atualizada.
         limite_arm_atualizado: Limite de armazenamento atualizado.
         limite_usu_atualizado: Limite de usuários atualizado.
@@ -2063,6 +2064,9 @@ master:
             cartao:
                 rotulo: Cartão de crédito
                 desc: Forma padrão. Não pode ser desligada, para o usuário sempre ter como pagar.
+            pix:
+                rotulo: Pix recorrente
+                desc: O usuário autoriza uma vez no banco e a mensalidade é debitada por Pix todo mês. Aparece acima do cartão.
             sempre_ativo: Sempre ativo
             horas:
                 rotulo: Tempo de exibição das opções de compra
