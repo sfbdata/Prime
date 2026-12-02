@@ -2,3 +2,6 @@ recurso:
     em_preparacao:
         previsao: 'Expected: {data}'
         voltar: Back to Dockets
+    modulo_desligado:
+        titulo: '{modulo} turned off'
+        texto: 'The firm''s primary user turned this module off in Settings. Its data stays stored and comes back when it is turned on again.'

@@ -4,3 +4,7 @@ recurso:
     em_preparacao:
         previsao: 'Previsão: {data}'
         voltar: Voltar ao Expediente
+    # Módulo que o usuário primário desligou em Configurações (BloqueioDeModuloDesligado).
+    modulo_desligado:
+        titulo: '{modulo} desativado'
+        texto: 'O usuário primário do escritório desativou este módulo em Configurações. Os dados continuam guardados e voltam quando ele for ativado de novo.'

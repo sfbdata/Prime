@@ -50,8 +50,8 @@
                    processos mora dentro do Push Processual, e as telas de processo acendem este item.
                    Quem só tem o módulo de processos (sem o Push) não pode perder o caminho até eles:
                    para esse perfil o item continua sendo "Processos". #}
-                {% if produto_inclui('expediente') and can_access_module('djen') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('expediente') and can_access_module('djen') and modulo_ligado('push') %}
+                    <li class="pje-menu-item" data-modulo="push">
                         {# O módulo se chamava DJEN: sem o alias, quem digita "djen" (o termo que os
                            usuários conhecem, e o que as notificações antigas dizem) não acha nada.
                            "processos" pelo mesmo motivo: o item Processos saiu do menu. #}
@@ -75,8 +75,8 @@
                 {# Trabalho Externo: logo abaixo do Push Processual, com o selo "NOVO" do desenho
                    (`06 - Trabalho Externo 1.0`, menu lateral). O Master global passa pelo bypass de
                    super admin; a tela decide o resto (aba suspensa, só equipe etc.). #}
-                {% if produto_inclui('expediente') and can_access_module('trabalho_externo') and recurso_visivel('trabalho') %}
-                    <li class="pje-menu-item {{ recurso_marca('trabalho') }}">
+                {% if produto_inclui('expediente') and can_access_module('trabalho_externo') and recurso_visivel('trabalho') and modulo_ligado('trabalho') %}
+                    <li class="pje-menu-item {{ recurso_marca('trabalho') }}" data-modulo="trabalho">
                         <a href="{{ path('trabalho_externo_index') }}"
                            data-busca-alias="correspondente diligência demanda externa"
                            class="pje-menu-link {{ currentRoute starts with 'trabalho_externo_' ? 'active' : '' }}">
@@ -87,8 +87,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('cobrancas') and can_access_module('cobrancas') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('cobrancas') and can_access_module('cobrancas') and modulo_ligado('cobrancas') %}
+                    <li class="pje-menu-item" data-modulo="cobrancas">
                         <a href="{{ path('cobranca_carteira_index') }}"
                            class="pje-menu-link {{ currentRoute starts with 'cobranca_' ? 'active' : '' }}">
                             <i class="bi bi-cash-coin pje-nav-icon"></i>
@@ -97,8 +97,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('calculo') and can_access_module('calculo') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('calculo') and can_access_module('calculo') and modulo_ligado('calculo') %}
+                    <li class="pje-menu-item" data-modulo="calculo">
                         <a href="{{ path('calculo_index') }}"
                            data-busca-alias="atualização monetária correção juros inpc ipca"
                            class="pje-menu-link {{ currentRoute starts with 'calculo_' ? 'active' : '' }}">
@@ -108,8 +108,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') %}
-                    <li class="pje-menu-item {{ recurso_marca('assinatura') }}">
+                {% if produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') and modulo_ligado('assinatura') %}
+                    <li class="pje-menu-item {{ recurso_marca('assinatura') }}" data-modulo="assinatura">
                         <a href="{{ path('assinatura_eletronica_index') }}"
                            data-busca-alias="assinatura eletrônica assinar documento contrato procuração signatário"
                            class="pje-menu-link {{ currentRoute starts with 'assinatura_eletronica_' ? 'active' : '' }}">
@@ -119,8 +119,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('expediente') and can_access_module('tarefas') and recurso_visivel('metas') %}
-                    <li class="pje-menu-item {{ recurso_marca('metas') }}">
+                {% if produto_inclui('expediente') and can_access_module('tarefas') and recurso_visivel('metas') and modulo_ligado('metas') %}
+                    <li class="pje-menu-item {{ recurso_marca('metas') }}" data-modulo="metas">
                         <a href="{{ path('tarefa_minhas') }}"
                            class="pje-menu-link {{ currentRoute starts with 'tarefa_' ? 'active' : '' }}">
                             <i class="bi bi-list-check pje-nav-icon"></i>
@@ -129,8 +129,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('expediente') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('expediente') and modulo_ligado('demandas') %}
+                    <li class="pje-menu-item" data-modulo="demandas">
                         <a href="{{ path('demandas_index') }}"
                            class="pje-menu-link {{ currentRoute == 'demandas_index' ? 'active' : '' }}">
                             <i class="bi bi-inbox pje-nav-icon"></i>
@@ -139,8 +139,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('expediente') and can_access_module('agenda') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('expediente') and can_access_module('agenda') and modulo_ligado('agenda') %}
+                    <li class="pje-menu-item" data-modulo="agenda">
                         <a href="{{ path('agenda_index') }}"
                            class="pje-menu-link {{ currentRoute starts with 'agenda_' ? 'active' : '' }}">
                             <i class="bi bi-calendar3 pje-nav-icon"></i>
@@ -149,8 +149,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('kanban') and can_access_module('kanban') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('kanban') and can_access_module('kanban') and modulo_ligado('kanban') %}
+                    <li class="pje-menu-item" data-modulo="kanban">
                         <a href="{{ path('kanban_index') }}"
                            class="pje-menu-link {{ currentRoute starts with 'kanban_' ? 'active' : '' }}">
                             <i class="bi bi-kanban pje-nav-icon"></i>
@@ -159,8 +159,8 @@
                     </li>
                 {% endif %}
 
-                {% if produto_inclui('expediente') and can_access_module('servicedesk') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('expediente') and can_access_module('servicedesk') and modulo_ligado('servicedesk') %}
+                    <li class="pje-menu-item" data-modulo="servicedesk">
                         <a href="{{ path('service_desk_index') }}"
                            class="pje-menu-link {{ currentRoute starts with 'service_desk_' or currentRoute starts with 'servicedesk_' ? 'active' : '' }}">
                             <i class="bi bi-headset pje-nav-icon"></i>
@@ -171,8 +171,8 @@
 
                 {# Ponto Eletrônico: a tela liga e desliga no catálogo do Master (E7); `recurso_marca` mostra ao Master
                    que ela está desligada. #}
-                {% if produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto') %}
-                    <li class="pje-menu-item {{ recurso_marca('ponto') }}">
+                {% if produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto') and modulo_ligado('ponto') %}
+                    <li class="pje-menu-item {{ recurso_marca('ponto') }}" data-modulo="ponto">
                         <a href="{{ path('ponto_index') }}"
                            class="pje-menu-link {{ currentRoute starts with 'ponto_' ? 'active' : '' }}">
                             <i class="bi bi-fingerprint pje-nav-icon"></i>
@@ -184,8 +184,8 @@
                 {# BlueJus Voto (spec bluejus-voto.md): logo depois do Ponto, como no menu do desenho 18. Nasce desligado
                    no catálogo do Master; `recurso_marca` mostra ao Master que a tela está desligada. `voto_liberado()`:
                    o Master liberou o Voto para este escritório (A1b; o Master passa sempre). #}
-                {% if produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado() %}
-                    <li class="pje-menu-item {{ recurso_marca('voto') }}">
+                {% if produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado() and modulo_ligado('voto') %}
+                    <li class="pje-menu-item {{ recurso_marca('voto') }}" data-modulo="voto">
                         <a href="{{ path('voto_index') }}"
                            data-busca-alias="eleição votação assembleia urna"
                            class="pje-menu-link {{ currentRoute starts with 'voto_' ? 'active' : '' }}">
@@ -196,8 +196,8 @@
                 {% endif %}
 
                 {# Chat I.A em página inteira (spec chat-pagina-inteira): mesmo módulo de permissão que o próprio chat exige. #}
-                {% if produto_inclui('ia') and can_access_module('inteligencia') %}
-                    <li class="pje-menu-item">
+                {% if produto_inclui('ia') and can_access_module('inteligencia') and modulo_ligado('ia') %}
+                    <li class="pje-menu-item" data-modulo="ia">
                         <a href="{{ path('chat_ia_pagina') }}"
                            data-busca-alias="chat ia inteligência artificial"
                            class="pje-menu-link {{ currentRoute starts with 'chat_ia_' ? 'active' : '' }}">
@@ -308,8 +308,8 @@
                         </li>
                     {% endif %}
 
-                    {% if produto_inclui('ia') and can_administer('admin.inteligencia.manage') %}
-                        <li class="pje-menu-item">
+                    {% if produto_inclui('ia') and can_administer('admin.inteligencia.manage') and modulo_ligado('ia') %}
+                        <li class="pje-menu-item" data-modulo="ia">
                             <a href="{{ path('inteligencia_admin_config') }}"
                                class="pje-menu-link {{ currentRoute starts with 'inteligencia_admin_' ? 'active' : '' }}">
                                 <i class="bi bi-stars pje-nav-icon"></i>
