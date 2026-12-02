@@ -112,6 +112,22 @@ final class GatewayAsaasPixTest extends TestCase
         self::assertNull($api->gateway()->assinarPorPix(self::pedido())->qr);
     }
 
+    #[TestDox('Assinatura criada e QR que falha: devolve a assinatura com qr nulo, sem perder o id')]
+    public function testQrQueFalhaNaoPerdeAAssinatura(): void
+    {
+        $api = new ApiAsaasFalsa([
+            'GET /customers' => [200, ApiAsaasFalsa::clientes([])],
+            'POST /customers' => [200, ApiAsaasFalsa::cliente()],
+            'POST /subscriptions' => [200, ApiAsaasFalsa::assinaturaPix()],
+            'GET /subscriptions/' . self::SUB . '/payments' => [500, ['errors' => [['code' => 'erro']]]],
+        ]);
+
+        $resultado = $api->gateway()->assinarPorPix(self::pedido());
+
+        self::assertSame(self::SUB, $resultado->idDaAssinatura);
+        self::assertNull($resultado->qr);
+    }
+
     #[TestDox('O QR é o da cobrança em aberto de vencimento mais antigo; pagas são ignoradas')]
     public function testQrDaCobrancaAbertaMaisAntiga(): void
     {

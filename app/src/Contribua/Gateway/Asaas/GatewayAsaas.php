@@ -197,7 +197,15 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente'));
         }
 
-        return new AssinaturaPorPix($id, self::texto($assinatura, 'customer') ?? $idDoCliente, $this->qrDoPix($id));
+        // A assinatura já existe no Asaas: falhar ao ler o QR não pode perder o id dela. Sem QR agora, a tela pede de
+        // novo por `qrDoPix`.
+        try {
+            $qr = $this->qrDoPix($id);
+        } catch (FalhaNoGateway) {
+            $qr = null;
+        }
+
+        return new AssinaturaPorPix($id, self::texto($assinatura, 'customer') ?? $idDoCliente, $qr);
     }
 
     public function qrDoPix(string $idDaAssinatura): ?QrDoPix
