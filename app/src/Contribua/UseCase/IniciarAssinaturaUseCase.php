@@ -256,8 +256,7 @@ final class IniciarAssinaturaUseCase
             }
             $id = (string) $pedido->getIdDaAssinatura();
             try {
-                $this->atualizacao->reconsultar($gateway, $id);
-                if ($pedido->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
+                if ($this->atualizacao->reconsultar($gateway, $id)?->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
                     continue;
                 }
                 $gateway->cancelar($id);
