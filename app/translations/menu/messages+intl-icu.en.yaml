@@ -115,6 +115,8 @@ menu:
             descer_item: 'Move {nome} down'
             restaurar: Restore defaults
             concluir: Done
+            colunas_titulo: CASE LIST COLUMN NAMES
+            colunas_texto: 'Rename a column to the term your office uses, for example "Defendant/Party" to "Opposing party". Leave it blank to keep the default name.'
             cores_titulo: COLOURS AND CONTRAST
             cores_texto: Make the system colours stronger or adapt them for people who find it hard to tell colours apart. Applies only to you, on every screen.
             cores_intensidade: Colour intensity

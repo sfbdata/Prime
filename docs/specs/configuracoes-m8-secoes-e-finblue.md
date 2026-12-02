@@ -26,6 +26,19 @@ FinBlue"). Cópia do `bj-config.js` em `docs/design/menu-config-guia-01-12-26/pr
   aplica os valores literais do desenho (`saturate(1.35) contrast(1.05)`, `saturate(1.55) contrast(1.1)` e as duas
   matrizes de cor do SVG). "Restaurar padrão" do modal volta também as cores, como no desenho.
 
+## 2.1 Nomes das colunas do Expediente (PR 2)
+
+- Chave `expediente.nomes_colunas`, valor `{coluna: nome}` só com as colunas renomeadas (as 9 do desenho:
+  `nup cliente reu acao prio resp metas marc sit`); sem linha, todas com o nome padrão.
+- Nome: sem espaço nas pontas, até 24 caracteres (o `maxlength` do desenho), sem quebra de linha nem tabulação.
+- Rota `POST /perfil/configuracoes/colunas`, corpo `{"colunas": {coluna: nome}}` (o mapa inteiro: nome em branco
+  sai; mapa sem nenhum nome apaga a linha) ou `{"colunas": null}` (volta ao padrão). CSRF `ajax`, 409 sem
+  escritório, 422 no inválido. O modal grava meio segundo depois da última tecla e, se fechar antes, grava na hora.
+- Onde o nome vale (desenho omisso, padrão do sistema: o mesmo termo em todo lugar da mesma tabela): título da
+  coluna na Lista do Expediente e nas Minhas Demandas (mesmo `_lista.html.twig`), menu "Colunas da tabela" e
+  cabeçalho do CSV exportado (entre aspas e sem fórmula, como as células). O título troca na hora, sem recarregar.
+- A seção só aparece com o Expediente no produto, como "Menu superior". "Restaurar padrão" limpa os nomes também.
+
 ## 3. Módulos do escritório: decisão do Samuel
 
 O desenho pede uma regra nova, que convive com duas que já existem:
@@ -44,6 +57,10 @@ Decisões que precisam do Samuel:
   seguir o desenho (primário), com o Master também podendo.
 - **Desligar também bloqueia a rota**, ou só tira do menu? O desenho diz "some do menu superior e do menu lateral
   de todos". Recomendação: tirar do menu e bloquear a rota (senão um link salvo abre a tela escondida).
+
+**Decisão do Samuel (02/12):** aprovado como recomendado: tabela nova `modulo_do_escritorio` (escritório, módulo,
+ligado, por, em); altera o primário e o Master; desligado some do menu e bloqueia a rota; a regra só esconde, nunca
+libera o que o produto ou o Master desligaram.
 
 ## 4. Vínculo com o FinBlue: o que existe e a proposta
 
@@ -83,9 +100,84 @@ Documentos (contrato de honorários, identificação) só se ligados, por refer�
 - **Documentos:** ficam para depois do vínculo funcionar (a escolha "referência ou cópia" muda o tamanho do
   trabalho e a guarda de arquivo no FinBlue).
 
+**Decisão do Samuel (02/12):** aprovado como recomendado: tabela `integracao_finblue`, histórico pelo registro de
+auditoria que já existe (sem tabela de evento), token de 32 bytes guardado só em resumo, rota paginada, sem segredo
+de justiça, com limite por minuto; documentos depois. Lado FinBlue em outra sessão, pelo contrato abaixo.
+
+### 4.1 Contrato da API para o FinBlue (versão 1)
+
+Base: endereço público do BlueJus, só HTTPS. JSON em UTF-8, datas em ISO 8601 com fuso (`2026-12-02T10:15:00-03:00`),
+datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro responde
+`{"erro": "<codigo>", "mensagem": "<texto em português>"}`; o FinBlue decide pelo `erro`, nunca pela `mensagem`.
+
+**1. Trocar o código pelo token**: `POST /api/finblue/vincular`
+
+- Corpo: `{"codigo": "ABCD-2345", "organizacao": {"id": "<id da organização no FinBlue>", "nome": "<nome>"}}`.
+- Código: 8 caracteres de `A-Z` e `2-9` (sem 0, 1, I, O), mostrado como `XXXX-XXXX`; o hífen e maiúsculas/minúsculas
+  não importam. Gerado pelo primário no BlueJus, vale 10 minutos e uma vez só.
+- `200`: `{"token": "<64 caracteres hex>", "escritorio": {"nome": "<nome do escritório>"}}`. O token só aparece
+  aqui; o FinBlue guarda cifrado. Vincular de novo (código novo) troca o token e o anterior morre.
+- `400 codigo_invalido`: código errado, vencido ou já usado (a resposta não diz qual).
+  `400 pedido_invalido`: corpo sem `codigo` ou sem `organizacao.id`.
+  `429 muitas_tentativas`: mais de 10 pedidos por minuto do mesmo endereço; cabeçalho `Retry-After` em segundos.
+
+**2. Ler as pastas**: `GET /api/finblue/pastas?desde=<data e hora>&cursor=<texto>&limite=<n>`
+
+- Cabeçalho `Authorization: Bearer <token>`. O token diz o escritório; não há outro filtro de escritório.
+- `desde` (opcional): só pastas criadas ou alteradas a partir desse instante (inclusive). Sem `desde`, todas.
+- `limite` (opcional): 1 a 200, padrão 100. `cursor` (opcional): o `proximo` da página anterior, sem mexer.
+- Ordem fixa: `alterada_em` crescente e, no empate, `id` crescente. O cursor carrega essa posição; pasta alterada
+  durante a leitura reaparece numa próxima busca, nunca some.
+- `200`:
+
+  ```json
+  {
+    "escritorio": {"nome": "Escritório Exemplo"},
+    "consultado_em": "2026-12-02T10:15:00-03:00",
+    "pastas": [
+      {
+        "id": 1234,
+        "numero": "2026/0042",
+        "nup": "0001234-56.2026.8.07.0001",
+        "cliente": "Maria da Silva",
+        "clientes": ["Maria da Silva", "João da Silva"],
+        "acao": "Ação de cobrança",
+        "responsavel": "Dra. Ana Souza",
+        "abertura": "2026-11-30",
+        "situacao": "ativo",
+        "alterada_em": "2026-12-01T16:40:12-03:00"
+      }
+    ],
+    "proximo": "eyJ0IjoiMjAyNi0xMi0wMVQxNjo0MDoxMi0wMzowMCIsImkiOjEyMzR9"
+  }
+  ```
+
+  - `id`: número interno da pasta no BlueJus, estável; é a chave para o FinBlue reconhecer a mesma pasta. `numero`
+    é o que a tela do BlueJus mostra (pode mudar se o escritório mudar a numeração); `nup` pode ser `null`.
+  - `cliente`: o cliente principal; `clientes`: todos, na ordem do BlueJus. `acao` e `responsavel` podem ser `null`.
+  - `situacao`: `ativo`, `suspenso`, `cancelado` ou `arquivado`. Pasta excluída no BlueJus deixa de vir; o FinBlue
+    não apaga nada por isso.
+  - `alterada_em`: última alteração da pasta (ou a criação, se nunca alterada).
+  - `proximo`: `null` na última página. Para a próxima rodada, o FinBlue guarda o maior `alterada_em` recebido e
+    usa como `desde` (repetir pastas é esperado; o `id` resolve).
+- Nunca saem: pasta com algum processo em segredo de justiça, pasta trancada com cadeado e qualquer documento.
+  Esses filtros valem também para o `desde`: a pasta que entra em segredo some das respostas seguintes.
+- `401 token_invalido`: sem token, token errado ou vínculo desfeito no BlueJus. O FinBlue mostra "vínculo
+  desfeito" e para de buscar até novo código.
+  `400 parametro_invalido` (com `"campo": "desde" | "cursor" | "limite"`): valor fora do formato.
+  `429 muitas_tentativas`: mais de 60 pedidos por minuto do mesmo token; `Retry-After` em segundos.
+
+**3. Desfazer pelo FinBlue**: `POST /api/finblue/desvincular`
+
+- Cabeçalho `Authorization: Bearer <token>`, sem corpo. `204`: vínculo desfeito, token morto na hora, e o
+  BlueJus registra na auditoria. `401 token_invalido` se já estava desfeito.
+
+Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
+quebra, e o FinBlue ignora o que não conhece.
+
 ## Pendente com nome
 
-- Nomes das colunas do Expediente (PR 2 desta frente).
-- Módulos do escritório: depois da decisão do §3.
-- Integrações (FinBlue): depois das decisões do §4; frente do BlueJus e frente do FinBlue.
+- Módulos do escritório: aprovado (§3); próxima entrega desta frente, migration `Version20261202110000`.
+- Integrações (FinBlue), lado BlueJus: depois dos Módulos, pelo contrato do §4.1.
+- Integrações (FinBlue), lado FinBlue (tela "Controle geral de pastas"): outra sessão, pelo contrato do §4.1.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.
