@@ -30,7 +30,7 @@
                 <div class="co-master-info"><b>Confirmação automática:</b> no sistema publicado, o webhook do gateway avisa o servidor do BlueJus a cada cobrança, renovação ou cancelamento, e o espaço é ajustado sozinho. Sem webhook, o pedido entra como "aguardando confirmação" e o Master confirma no painel.</div>
                 <div class="co-master-erro" data-master-erro hidden><i class="bi bi-exclamation-circle"></i> <span></span></div>
                 {% for p in m.pedidos %}
-                    <div class="co-pedido"><span class="co-pedido-quem"><b>{{ p.conta }}</b> · {{ p.plano }} · {{ p.em }}</span><span class="co-pedido-situacao" style="color: {{ p.cor }}">{{ p.situacao }}</span>{% if p.pendente %}<button type="button" class="co-pedido-confirmar" data-confirmar-pedido="{{ p.id }}">Confirmar pagamento</button>{% endif %}</div>
+                    <div class="co-pedido"><span class="co-pedido-quem"><b>{{ p.conta }}</b> · {{ p.plano }} · {{ p.em }}{% if p.pix %} · Pix recorrente{% if p.autorizacao %}: <span data-pedido-autorizacao>{{ p.autorizacao }}</span>{% endif %}{% endif %}</span><span class="co-pedido-situacao" style="color: {{ p.cor }}">{{ p.situacao }}</span>{% if p.pendente %}<button type="button" class="co-pedido-confirmar" data-confirmar-pedido="{{ p.id }}">Confirmar pagamento</button>{% endif %}</div>
                 {% endfor %}
             </div>
             <div class="ct-modal-rodape"><button type="button" class="ct-botao-azul" data-master-salvar>Salvar</button></div>

@@ -11,6 +11,7 @@ use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Enum\FormaDePagamentoDoEspaco;
 use App\Contribua\Enum\OrigemDaLiberacao;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\AvisoDoGateway;
 use App\Contribua\Gateway\GatewayDeAssinatura;
 use App\Contribua\Gateway\GatewaysDeAssinatura;
@@ -29,6 +30,7 @@ use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
+use App\Contribua\UseCase\MontarPagamentoDoContribuaUseCase;
 use App\Contribua\UseCase\VerQrDoPixUseCase;
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
@@ -39,9 +41,11 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 
@@ -558,6 +562,60 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertSame(1, $crawler->filter('.co-nota > span[data-co-so="pix"][hidden]')->count());
         self::assertStringContainsString('Pagamento para BlueJus Gestão e Tecnologia LTDA · CNPJ 66.803.163/0001-10.', $crawler->filter('.co-nota')->text());
         self::assertSame('no cartão', $crawler->filter('.co-letras [data-co-letras-meio]')->text());
+    }
+
+    /** @return array<string, array{0: ?AutorizacaoDoPix, 1: string}> */
+    public static function autorizacoes(): array
+    {
+        return [
+            'criada' => [AutorizacaoDoPix::Criada, 'Aguardando autorização no banco'],
+            'ativa' => [AutorizacaoDoPix::Ativa, 'Débito automático ativo'],
+            'cancelada' => [AutorizacaoDoPix::Cancelada, 'Autorização cancelada no banco: as cobranças chegam como Pix comum'],
+            'recusada' => [AutorizacaoDoPix::Recusada, 'Autorização recusada no banco'],
+            'expirada' => [AutorizacaoDoPix::Expirada, 'Autorização expirada'],
+            'nula' => [null, 'Aguardando autorização no banco'],
+        ];
+    }
+
+    #[DataProvider('autorizacoes')]
+    #[TestDox('Meu Perfil e Master mostram "Pix recorrente" e o texto simples da autorização no banco')]
+    public function testPerfilEMasterMostramAAutorizacao(?AutorizacaoDoPix $autorizacao, string $texto): void
+    {
+        $inicio = $this->assinarPorPix();
+        $pedido = $this->em->find(AssinaturaDeEspaco::class, $inicio['id']);
+        $pedido?->aplicar(new SituacaoNoGateway('sub_pix_1', SituacaoDaAssinatura::Aguardando, null, autorizacaoPix: $autorizacao));
+        $this->em->flush();
+
+        $perfil = $this->client->request('GET', '/perfil');
+        self::assertSame($texto, trim($perfil->filter('[data-assinatura-perfil] [data-assinatura-autorizacao]')->text()));
+        self::assertStringContainsString('/mês por Pix recorrente', $perfil->filter('[data-assinatura-perfil] .mp-card-sub')->text());
+        self::assertStringNotContainsString('no cartão', $perfil->filter('[data-assinatura-perfil] .mp-card-sub')->text());
+
+        $pagamento = static::getContainer()->get(MontarPagamentoDoContribuaUseCase::class)->executar(new Solicitante($this->master, $this->escritorio, true, false));
+        $html = static::getContainer()->get('twig')->render('contribua/_pagamento_master.html.twig', ['pagamento' => $pagamento]);
+        $master = new Crawler($html);
+        self::assertSame($texto, trim($master->filter('.co-pedido [data-pedido-autorizacao]')->text()));
+        self::assertStringContainsString('Pix recorrente', $master->filter('.co-pedido .co-pedido-quem')->text());
+    }
+
+    #[TestDox('Assinatura cancelada não mostra a autorização (o débito acabou junto); o cartão não ganha linha de Pix')]
+    public function testCanceladaECartaoSemLinhaDePix(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->em->find(AssinaturaDeEspaco::class, $inicio['id'])?->cancelar();
+        $cartao = new AssinaturaDeEspaco($this->escritorio, $this->plano('essencial'), 'falso', 1990, $this->primario);
+        $this->em->persist($cartao);
+        $this->em->flush();
+
+        $pagamento = static::getContainer()->get(MontarPagamentoDoContribuaUseCase::class);
+        $master = $pagamento->executar(new Solicitante($this->master, $this->escritorio, true, false));
+        $porId = array_column((array) $master['master']['pedidos'], null, 'id');
+        self::assertTrue($porId[$inicio['id']]['pix']);
+        self::assertNull($porId[$inicio['id']]['autorizacao']);
+        self::assertFalse($porId[$cartao->getId()]['pix']);
+        self::assertNull($porId[$cartao->getId()]['autorizacao']);
+        $dados = $pagamento->assinaturaDoEscritorio((int) $this->escritorio->getId());
+        self::assertFalse($dados['pix'] ?? true, 'a vigente é a de cartão (Aguardando), não a Pix cancelada');
     }
 
     private function iniciarCom(GatewayDeAssinatura $gateway, ?LoggerInterface $logger = null): IniciarAssinaturaUseCase
