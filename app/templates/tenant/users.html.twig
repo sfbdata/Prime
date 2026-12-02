@@ -19,6 +19,7 @@
 {% endblock %}
 
 {% block body %}
+{% import 'tenant/_av.html.twig' as _av %}
 {% set _perfis = [] %}
 {% for user in users %}
     {% set _ut = userTenantByUserId[user.id] ?? null %}
@@ -88,7 +89,7 @@
                      data-cod="{{ _codigo ?? '' }}" data-nome="{{ user.fullName }}" data-email="{{ user.email }}"
                      data-perfil="{{ _perfil ?? '' }}" data-data="{{ user.createdAt ? user.createdAt|date('Y-m-d H:i:s') : '' }}">
                     <span data-r="{{ 'escritorio.usuarios.codigo'|trans }}"><b>{{ _codigo ?? 'escritorio.usuarios.nao_informado'|trans }}</b></span>
-                    <span class="nm"><span class="av">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span><span class="nm-t">{{ user.fullName }}</span></span>
+                    <span class="nm">{{ _av.av(user.fullName, fotos[user.id] ?? null) }}<span class="nm-t">{{ user.fullName }}</span></span>
                     <span data-r="{{ 'escritorio.usuarios.email'|trans }}">{{ user.email }}</span>
                     <span>
                         {% if _perfil %}
@@ -120,7 +121,7 @@
                              data-cod="{{ d.codigo ?? '' }}" data-nome="{{ d.nome }}" data-email="{{ d.email }}"
                              data-perfil="{{ d.perfil ?? '' }}" data-data="{{ d.saiuEm|date('Y-m-d H:i:s') }}">
                             <span data-r="{{ 'escritorio.usuarios.codigo'|trans }}"><b>{{ d.codigo ?? 'escritorio.usuarios.nao_informado'|trans }}</b></span>
-                            <span class="nm"><span class="av">{{ d.nome|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span><span class="nm-t">{{ d.nome }}</span></span>
+                            <span class="nm">{{ _av.av(d.nome, d.foto) }}<span class="nm-t">{{ d.nome }}</span></span>
                             <span data-r="{{ 'escritorio.usuarios.email'|trans }}">{{ d.email }}</span>
                             <span>{% if d.perfil %}<span class="pfc">{{ d.perfil }}</span>{% else %}<span class="m">{{ 'escritorio.usuarios.nao_informado'|trans }}</span>{% endif %}</span>
                             <span class="m" data-r="{{ 'escritorio.usuarios.acessos'|trans }}">{{ 'escritorio.usuarios.nenhum'|trans }}</span>
