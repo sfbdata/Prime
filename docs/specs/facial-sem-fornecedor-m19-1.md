@@ -224,3 +224,57 @@ handler nativo de arquivo trava a sessão):
 - Checagem prévia do alerta pré-batida antes da câmera (b).
 - Na obrigatória, a batida por "Registrar sem facial" exige e consome o evento "Facial não conferida" e zera as
   falhas seguidas.
+
+### Estado do PR 4 (02/12/2026, branch `facial-conferencia`)
+
+Feito (sem migration nem coluna nova):
+
+- `ComparacaoFacial` (cosseno, limiar padrão 0,363) e `ConferenciaDoRostoNaBatida`. A conferência roda **depois** da
+  cerca e do alerta e antes de a batida existir (ajuste da ordem da seção 6: não gasta o motor nem conta falha numa
+  batida que a cerca ou o alerta recusariam). Ordem: a facial vale, motor e cofre configurados, cadastro autorizado
+  com template, quadros na forma, desafio de uso único, limite (5 a cada 10 min), motor, comparação.
+- Falha (recusa do motor ou `rostos_diferentes`): COMMIT próprio com o cadastro travado (`registrarTentativa(false)`),
+  sem batida, 422 com `facial: {motivo, detalhe, falhasSeguidas, semFacial, batidaNormal}`. Acerto: nada antes; o
+  acerto entra no COMMIT da batida, com `metodo = facial` na trilha (" · facial"), no comprovante ("Facial") e em
+  `data.metodo`. Motor fora do ar ou template ilegível: a batida entra pelo sistema, com o evento "Facial não
+  conferida" (`indisponivel`) ligado a ela, e a resposta diz isso.
+- `semFacial: {motivo}` (`falhas`, `sem_camera`, `recusa`, `sem_internet`) grava o evento ligado à batida
+  (`registro_id`, `motivo`) no mesmo COMMIT; `falhas` exige as 3 falhas seguidas e as zera. `POST
+  /ponto/facial/nao-conferida` ficou, mas só confere (nada grava).
+- Facial obrigatória (P2): vale só para quem autorizou e tem template, com a facial valendo, motor e cofre. Sem facial
+  nem `semFacial`: 422 `facialObrigatoria`. A batida da fila sem internet entra como `sem_internet`.
+- `GET /ponto/batida/previa?tipo=` (decisão (b)): só leitura, mesmo formato do alerta da batida. A tela abre a janela
+  "Antes de registrar" antes da câmera; o "Registrar assim mesmo" volta para a câmera com a confirmação.
+- O botão aparece para quem tem template (`data-modo="conferir"`); sem template, segue o cadastro do PR 3.
+- Decisão (c) na obrigatória: o `POST /ponto/facial/cadastrar` que grava deixa na sessão a marca
+  `CadastroFacialRecemFeito` (escritório, pessoa e horário; 90 s; uso único). A batida seguinte dessa pessoa, nesse
+  escritório, passa pela obrigatória como "Registro no sistema", sem evento; sem a marca, nada muda. Na tela, o cadastro
+  feito na obrigatória deixa a facial no modo conferir para as próximas batidas da página.
+- Trabalho externo (E12) com a facial: o toque externo deixa o tipo e o motivo com a facial, e a câmera, o "Registrar
+  sem facial" e o "Registrar pelo sistema" batem externos de novo. O alerta confirmado sobrevive à volta pelo
+  `semFacial` e pelo "Tentar novamente" da obrigatória.
+
+**Foto da batida facial e purga (item 6 do PR 4, opção (1) decidida pelo Coordenador, commit próprio).** O armazenamento
+não deixa apagar por pasta ou prefixo sem coluna (`ChaveDeArquivo` não aceita `/`; `listar` só existe para a categoria
+com isolamento físico, D7), e a opção (3) pediria migration. Ficou assim, sem migration nem coluna:
+
+- Categoria nova isolada `PONTO_FOTO_FACIAL` (`CategoriaDeArquivo` e `CategoriaComIsolamentoFisico`) em
+  `uploads/pastas/ponto-facial/<escritório>/`, nome `AAAA-MM-r<registro>.cifrado` (`ChavesDePonto::fotoFacial()`; o
+  mês é o da batida). Fora do espelho do R2, como o `BACKUP_ZIP` (`PoliticaDeEspelhamento::NUNCA_ESPELHADAS`); do
+  código do R2 só entrou esse registro e a linha exigida pelo `match` exaustivo do `LayoutDeChaveRemota`. A purga do
+  escritório inteiro (`PurgarEscritorioUseCase`) já leva o diretório novo, porque percorre as categorias isoladas.
+- `FotoDaBatidaFacial`: **depois do COMMIT** da batida com o rosto conferido, só com "Guardar foto de cada batida
+  facial" marcada e o cofre da selfie configurado, guarda o primeiro quadro cifrado por
+  `CofreDaSelfie::cifrarComContexto` com o contexto `|ponto-foto-facial|escritorio:<id>|registro:<id>`. Qualquer falha
+  (cofre, disco) vai só ao log; a batida fica.
+- `PurgarFotosFaciaisVencidasUseCase`, no `app:purgar-dados-expirados` (passo A5, com `--dry-run`): escritório por
+  escritório (os que têm a linha de configuração; sem ela, nunca houve foto), lista só a pasta dele e apaga, pela
+  `RemocaoAposTransacao`, as fotos cujo mês do nome ficou mais de `mesesDaFotoFacial()` meses para trás do mês corrente
+  (em dezembro de 2026, com 12 meses, saem as de novembro de 2025 para trás). Vale também com a opção desligada depois.
+  Falha num escritório vai ao log e não para os outros.
+- Desvio consciente da D8 da skill de armazenamento ("arquivo novo: o storage cunha o nome"): o nome aqui é
+  determinístico, porque é ele que guarda o mês para a purga sem coluna. Ainda não há tela que mostre a foto.
+
+Limitação conhecida: a validação em tela cheia da batida com a facial mostra a etapa "Identidade confirmada" antes da
+resposta; quando o motor está fora do ar, o resultado diz "registrado pelo sistema" e não "Identidade confirmada por
+facial".

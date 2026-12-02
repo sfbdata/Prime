@@ -50,14 +50,20 @@ final readonly class DadosDoComprovante
     ) {
     }
 
-    /** Os dados da batida que está sendo gravada (já com o NSR; o id ainda não precisa existir). */
-    public static function daBatida(RegistroPonto $batida, string $codigo): self
+    /**
+     * Os dados da batida que está sendo gravada (já com o NSR; o id ainda não precisa existir). O método é o sistema, ou
+     * o facial quando o rosto foi conferido na batida (M19.1).
+     */
+    public static function daBatida(RegistroPonto $batida, string $codigo, string $metodo = self::METODO_SISTEMA): self
     {
         $pessoa = $batida->getUser();
         $escritorio = $batida->getTenant();
         $nsr = $batida->getNsr();
         if ($pessoa === null || $escritorio === null || $nsr === null) {
             throw new \LogicException('O comprovante só sai de batida com pessoa, escritório e NSR.');
+        }
+        if (!\in_array($metodo, [self::METODO_SISTEMA, self::METODO_FACIAL], true)) {
+            throw new \InvalidArgumentException(sprintf('Método da batida fora da lista: "%s".', $metodo));
         }
 
         return new self(
@@ -69,7 +75,7 @@ final readonly class DadosDoComprovante
             $escritorio->getCnpj(),
             \DateTimeImmutable::createFromInterface($batida->getDataHora() ?? new \DateTimeImmutable()),
             (string) $batida->getTipo(),
-            self::METODO_SISTEMA,
+            $metodo,
             self::localDaBatida($batida),
             $batida->isEnviadaSemInternet(),
             $batida->isTrabalhoExterno(),   // E12: a batida fora do raio registrada como trabalho externo

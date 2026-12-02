@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ponto\Service;
 
 use App\Entity\Auth\User;
+use App\Ponto\DTO\DadosDoComprovante;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
 use App\Ponto\Entity\JustificativaPonto;
@@ -24,7 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * detalhe: a trilha diz quem fez o quê, quando e de quem.
  *
  * O texto segue o do desenho 16 (dc L544, L601, L768), com as partes separadas por " · ": a batida é "Entrada às
- * 08:01:12", com " · trabalho externo" (E12) quando foi fora do raio e " · sem internet" quando veio da fila; a
+ * 08:01:12", com " · trabalho externo" (E12) quando foi fora do raio, " · sem internet" quando veio da fila e " · facial"
+ * quando o rosto foi conferido (M19.1); a
  * justificativa é "dd/mm/aaaa · Tipo · Saída às 18:00". Ficam,
  * como extras necessários, o nome do colaborador na frente (o autor da linha nem sempre é ele), a data da batida (a
  * da fila e a do esquecimento não são do dia do evento), o " · home office" (a marca do lugar, como o " · trabalho
@@ -65,6 +67,7 @@ final class DetalheDaTrilhaDoPonto
         'marca_home_office' => 'home office',
         'marca_trabalho_externo' => 'trabalho externo',
         'marca_sem_internet' => 'sem internet',
+        'marca_facial' => 'facial',
         'pedida_no_esquecimento' => 'pedida no esquecimento',
         'incluida' => '{batida} incluída',
         'ajustada' => '{antes} passou para {depois}',
@@ -104,8 +107,13 @@ final class DetalheDaTrilhaDoPonto
     /** A chave que separa o "Abonar selecionadas" da aba Equipe ({@see daEquipe}) do "aprovar todos" da ficha. */
     private const DA_EQUIPE = 'da_equipe';
 
-    /** @return array<string, mixed> */
-    public static function daBatida(RegistroPonto $batida): array
+    /**
+     * A batida. Com o rosto conferido (M19.1), o `metodo: facial` entra no fim; a batida pelo sistema fica com o detalhe
+     * de sempre, sem a chave.
+     *
+     * @return array<string, mixed>
+     */
+    public static function daBatida(RegistroPonto $batida, string $metodo = DadosDoComprovante::METODO_SISTEMA): array
     {
         return self::colaborador($batida->getUser()) + [
             'tipo'             => $batida->getTipo(),
@@ -114,7 +122,7 @@ final class DetalheDaTrilhaDoPonto
             'sede'             => $batida->getSedeNomeSnapshot(),
             'trabalho_externo' => $batida->isTrabalhoExterno(),   // E12
             'sem_internet'     => $batida->isEnviadaSemInternet(),
-        ];
+        ] + ($metodo === DadosDoComprovante::METODO_FACIAL ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : []);
     }
 
     /**
@@ -425,7 +433,8 @@ final class DetalheDaTrilhaDoPonto
         $momento = self::momentoDaBatida(self::textoDe($detalhe, 'data_hora'), $d);
         $marcas  = (($detalhe['home_office'] ?? false) === true ? ' · ' . $d('marca_home_office') : '')
             . (($detalhe['trabalho_externo'] ?? false) === true ? ' · ' . $d('marca_trabalho_externo') : '')
-            . (($detalhe['sem_internet'] ?? false) === true ? ' · ' . $d('marca_sem_internet') : '');
+            . (($detalhe['sem_internet'] ?? false) === true ? ' · ' . $d('marca_sem_internet') : '')
+            . (($detalhe['metodo'] ?? null) === DadosDoComprovante::METODO_FACIAL ? ' · ' . $d('marca_facial') : '');
 
         return ($momento !== null ? $d('as', ['item' => $tipo, 'hora' => $momento]) : $tipo) . $marcas;
     }

@@ -37,16 +37,34 @@ final class AcessoAoCadastroFacial
         }
     }
 
+    /** A facial vale para a pessoa neste escritório: o módulo do ponto e a função (Master E escritório). Não lança. */
+    public function vale(User $pessoa, Tenant $escritorio): bool
+    {
+        try {
+            $this->exigir($pessoa, $escritorio);
+        } catch (CadastroFacialRecusadoException) {
+            return false;
+        }
+
+        return true;
+    }
+
     /**
-     * PONTO ÚNICO de "o botão facial aparece na batida para esta pessoa?" (M19.1, spec seção 5), sem olhar o que vale
-     * no escritório (isso é de {@see FacialNaTelaDoPonto}). A pessoa que recusou nunca vê o botão (P77).
+     * PONTO ÚNICO de "o botão facial aparece na batida para esta pessoa?" (M19.1, spec seções 5 e 6), sem olhar o que
+     * vale no escritório (isso é de {@see FacialNaTelaDoPonto}). A pessoa que recusou nunca vê o botão (P77).
      *
-     * No PR 3 só a captura do cadastro existe: quem já tem o template NÃO vê o botão (a batida segue pelo sistema). O PR 4
-     * traz a conferência do rosto na batida e troca ESTA regra para também oferecer o botão a quem tem o template.
+     * Sem cadastro ou com a autorização sem template, o botão leva à janela de aceite e à captura do cadastro; com o
+     * template (PR 4), à conferência do rosto na batida.
      */
     public static function oferecerNaBatida(?CadastroFacialDoPonto $cadastro): bool
     {
-        return $cadastro === null || ($cadastro->estaAutorizado() && !$cadastro->temTemplate());
+        return $cadastro === null || $cadastro->estaAutorizado();
+    }
+
+    /** A conferência do rosto na batida vale para este cadastro: autorizado e com o template gravado. */
+    public static function confereNaBatida(?CadastroFacialDoPonto $cadastro): bool
+    {
+        return $cadastro !== null && $cadastro->estaAutorizado() && $cadastro->temTemplate();
     }
 
     /** "Registrar sem facial" (P2): depois de {@see self::FALHAS_PARA_REGISTRAR_SEM_FACIAL} falhas seguidas ou mais. */

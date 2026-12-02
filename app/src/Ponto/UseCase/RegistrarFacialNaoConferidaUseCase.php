@@ -6,7 +6,7 @@ namespace App\Ponto\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
-use App\Ponto\DTO\SituacaoFacialOutput;
+use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
@@ -16,15 +16,18 @@ use App\Ponto\Service\DetalheDaTrilhaDoPonto;
 use App\Ponto\Service\TrilhaDoPonto;
 
 /**
- * "Registrar sem facial" (M19.1, decisão P2): depois de {@see AcessoAoCadastroFacial::FALHAS_PARA_REGISTRAR_SEM_FACIAL}
- * falhas seguidas, a pessoa bate pelo sistema e a trilha do Ponto guarda "Facial não conferida", só com o nome.
+ * O evento "Facial não conferida" LIGADO à batida que entrou sem a facial (M19.1, decisão P2; PR 4): roda dentro da
+ * transação da batida, que já tem o id, e deixa na trilha o nome, o `registro_id` e o motivo. Nada de dado biométrico.
  *
- * Quem: a própria pessoa, no escritório da sessão. Pré-condições: o módulo do ponto, a facial valendo, a autorização e as
- * falhas seguidas do cadastro (lidas no servidor, nunca do pedido). Este caso de uso só deixa o evento: a batida pelo
- * sistema é a de sempre, que o front faz em seguida. Nada de dado biométrico no evento.
- * O evento consome as falhas seguidas: elas voltam a zero no mesmo COMMIT do evento, e o próximo "Registrar sem facial"
- * só vale depois de novas falhas. As tentativas e as falhas totais ficam (medição).
- * Recusas (nada muda): sem o módulo (403), facial desligada, sem autorização e sem as falhas (422).
+ * Quem: a própria pessoa, no escritório da sessão, ao bater ponto. Os motivos ({@see FacialDaBatida}):
+ * - `falhas` ("Registrar sem facial"): só com a autorização e as falhas seguidas do cadastro travado (lidas no servidor,
+ *   nunca do pedido); o evento as consome (voltam a zero no mesmo COMMIT). Sem elas, recusa (`sem_falhas`) e a
+ *   transação inteira, batida junto, é desfeita. As tentativas e as falhas totais ficam (medição).
+ * - `sem_camera`, `recusa`, `sem_internet` e `indisponivel`: o evento entra quando a pessoa autorizou a facial; sem
+ *   cadastro ou com a recusa, a facial não se aplica a ela e a batida é a de sempre, sem evento.
+ * Com a facial desligada (Master ou escritório), nada se aplica: a batida é a de sempre e nada é recusado.
+ *
+ * Devolve se o evento foi gravado.
  */
 final class RegistrarFacialNaoConferidaUseCase
 {
@@ -35,26 +38,36 @@ final class RegistrarFacialNaoConferidaUseCase
     ) {
     }
 
-    /** @throws CadastroFacialRecusadoException */
-    public function executar(User $pessoa, Tenant $escritorio): SituacaoFacialOutput
+    /** @throws CadastroFacialRecusadoException `sem_falhas`: o "Registrar sem facial" sem as falhas seguidas */
+    public function executar(User $pessoa, Tenant $escritorio, int $registroId, string $motivo): bool
     {
-        $this->acesso->exigir($pessoa, $escritorio);
+        if (!$this->acesso->vale($pessoa, $escritorio)) {
+            return false;
+        }
 
-        $cadastro = $this->trilha->emTransacao(function () use ($pessoa, $escritorio): ?CadastroFacialDoPonto {
+        return $this->trilha->emTransacao(function () use ($pessoa, $escritorio, $registroId, $motivo): bool {
             $cadastro = $this->cadastros->daPessoaTravado($escritorio, $pessoa);
-            if ($cadastro === null || !$cadastro->estaAutorizado() || !AcessoAoCadastroFacial::podeRegistrarSemFacial($cadastro->getFalhasSeguidas())) {
-                return null;
+            if (!$this->aplica($cadastro, $motivo)) {
+                return false;
             }
-            $this->trilha->registrar($escritorio, $pessoa, AcaoDaTrilhaDoPonto::FacialNaoConferida->value, DetalheDaTrilhaDoPonto::doCadastroFacial($pessoa));
-            $cadastro->zerarFalhasSeguidas();
-            $this->cadastros->salvar($cadastro, flush: true);
+            $this->trilha->registrar($escritorio, $pessoa, AcaoDaTrilhaDoPonto::FacialNaoConferida->value, DetalheDaTrilhaDoPonto::doCadastroFacial($pessoa) + ['registro_id' => $registroId, 'motivo' => $motivo]);
+            if ($motivo === FacialDaBatida::MOTIVO_FALHAS && $cadastro !== null) {
+                $cadastro->zerarFalhasSeguidas();
+                $this->cadastros->salvar($cadastro, flush: true);
+            }
 
-            return $cadastro;
+            return true;
         });
-        if ($cadastro === null) {
+    }
+
+    /** @throws CadastroFacialRecusadoException */
+    private function aplica(?CadastroFacialDoPonto $cadastro, string $motivo): bool
+    {
+        $autorizado = $cadastro !== null && $cadastro->estaAutorizado();
+        if ($motivo === FacialDaBatida::MOTIVO_FALHAS && (!$autorizado || !AcessoAoCadastroFacial::podeRegistrarSemFacial($cadastro->getFalhasSeguidas()))) {
             throw CadastroFacialRecusadoException::semFalhas();
         }
 
-        return SituacaoFacialOutput::doCadastro($cadastro);
+        return $autorizado;
     }
 }

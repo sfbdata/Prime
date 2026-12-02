@@ -113,6 +113,26 @@ final class AlertasAntesDaBatidaControllerTest extends JusPrimeWebTestCase
         self::assertSame(30, $intervalos->minimoIntrajornada, 'o rótulo mostra o mínimo da Jornada do escritório (decisão 26)');
     }
 
+    #[TestDox('Prévia antes da câmera (M19.1, PR 4): o mesmo alerta do retorno curto, com o contador, e nada grava (nem a batida nem a trilha)')]
+    public function testPreviaDoRetornoComRepousoCurto(): void
+    {
+        $this->pularPertoDaMeiaNoite();
+        $this->jornadaPessoal($this->pessoa, $this->escritorio, [[[1, 2, 3, 4, 5, 6, 7], '08:00', '12:00', '13:00', '17:00']]);
+        $this->registrarBatida($this->pessoa, $this->escritorio, 'entrada', new \DateTimeImmutable('-40 minutes'));
+        $this->registrarBatida($this->pessoa, $this->escritorio, 'repouso', new \DateTimeImmutable('-12 minutes'));
+        $eventos = (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM ponto_auditoria WHERE tenant_id = ?', [$this->escritorio->getId()]);
+        $this->logarComTenant($this->client, $this->pessoa, $this->escritorio);
+
+        $previa = $this->chamarJson($this->client, 'GET', '/ponto/batida/previa?tipo=retorno');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(self::ALERTA_DO_INTERVALO, $previa['alerta']);
+        self::assertSame('intervalo', $previa['contador'] ?? null);
+        self::assertGreaterThan(17 * 60, $previa['faltamSegundos']);
+        self::assertSame(0, $this->batidas('retorno'), 'a prévia não grava');
+        self::assertSame($eventos, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM ponto_auditoria WHERE tenant_id = ?', [$this->escritorio->getId()]));
+    }
+
     #[TestDox('Entrada antes das 8 horas de interjornada do escritório: o alerta volta sem gravar; com a confirmação, grava, e a folha marca a interjornada não conforme')]
     public function testEntradaAntesDaInterjornada(): void
     {

@@ -7,6 +7,7 @@ namespace App\Ponto\Armazenamento;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\JustificativaPonto;
+use App\Ponto\Entity\RegistroPonto;
 use App\Shared\Armazenamento\CategoriaDeArquivo;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\EscopoDeArquivo;
@@ -15,7 +16,8 @@ use App\Shared\Armazenamento\NovoArquivo;
 
 /**
  * Traduz o anexo (atestado) da justificativa de ponto em {@see ChaveDeArquivo} (E2.2, risco ALTO) e, desde a M16.1, a
- * selfie cifrada do aceite da folha (`selfieDoAceite()` e `novaSelfieDoAceite()`).
+ * selfie cifrada do aceite da folha (`selfieDoAceite()` e `novaSelfieDoAceite()`) e, desde a M19.1 (PR 4), a foto cifrada
+ * da batida facial (`fotoFacial()`).
  *
  * Duas formas, e a diferença não é conveniência:
  *
@@ -99,6 +101,32 @@ final class ChavesDePonto
     public static function novaSelfieDoAceite(AceiteDaFolhaDoPonto $aceite, string $extensao): NovoArquivo
     {
         return new NovoArquivo(self::escopoDe($aceite->getTenant()), CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE, $extensao);
+    }
+
+    /** O nome da foto da batida facial: `AAAA-MM-r<registro>.cifrado`, o mês da batida na frente (a purga lê dele). */
+    public const PADRAO_DA_FOTO_FACIAL = '/^(\d{4}-\d{2})-r\d+\.cifrado$/';
+
+    /**
+     * A foto cifrada da batida com o rosto conferido (M19.1, PR 4). Sem coluna: o nome é determinístico, com o mês da
+     * batida e o id dela, para a purga achar os meses vencidos listando o diretório do escritório (categoria isolada). O
+     * escopo e o nome saem da batida já gravada (com id).
+     */
+    public static function fotoFacial(RegistroPonto $batida): ChaveDeArquivo
+    {
+        $id = $batida->getId() ?? throw new ChaveDeArquivoInvalida('A foto da batida facial é de uma batida já gravada.');
+        $momento = $batida->getDataHora() ?? throw new ChaveDeArquivoInvalida('A foto da batida facial precisa da hora da batida.');
+
+        return new ChaveDeArquivo(self::escopoDe($batida->getTenant()), CategoriaDeArquivo::PONTO_FOTO_FACIAL, sprintf('%s-r%d.cifrado', $momento->format('Y-m'), $id));
+    }
+
+    /** O mês (`AAAA-MM`) da foto da batida facial pelo nome, ou null para nome fora do padrão (que a purga não toca). */
+    public static function mesDaFotoFacial(ChaveDeArquivo $chave): ?string
+    {
+        if ($chave->categoria !== CategoriaDeArquivo::PONTO_FOTO_FACIAL || preg_match(self::PADRAO_DA_FOTO_FACIAL, $chave->nome, $partes) !== 1) {
+            return null;
+        }
+
+        return $partes[1];
     }
 
     private static function escopoDe(?Tenant $tenant): EscopoDeArquivo

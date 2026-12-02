@@ -20,11 +20,12 @@ final class PoliticaDeEspelhamento
 {
     /**
      * Categorias que NUNCA vão ao R2, mesmo listadas na variável: o ZIP de backup é descartável (7 dias) e carrega os dados
-     * de uma pessoa inteira. Entrada assim é ignorada em silêncio, não conta como inválida nem liga nada.
+     * de uma pessoa inteira; a foto da batida facial do Ponto é biometria, vence pela opção do escritório e é purgada pelo
+     * mês no disco. Entrada assim é ignorada em silêncio, não conta como inválida nem liga nada.
      *
      * @var list<CategoriaDeArquivo>
      */
-    public const NUNCA_ESPELHADAS = [CategoriaDeArquivo::BACKUP_ZIP];
+    public const NUNCA_ESPELHADAS = [CategoriaDeArquivo::BACKUP_ZIP, CategoriaDeArquivo::PONTO_FOTO_FACIAL];
 
     /** @var array<string, true> */
     private array $ligadas = [];

@@ -31,6 +31,7 @@ ponto_servidor:
         registrado_home_office: "Time clock entry (home office) recorded successfully!"
         registrado: "Time clock entry recorded successfully!"
         comprovante_na_aba: "Receipt in the Receipts tab."
+        facial_indisponivel: "Facial recognition did not respond: the time entry was recorded through the system."
     equipe:
         escala_da_lista: "Choose one of the schedules in the list."
         selecione_justificativa: "Select at least one justification."
@@ -267,6 +268,7 @@ ponto_servidor:
             marca_home_office: "working from home"
             marca_trabalho_externo: "external work"
             marca_sem_internet: "no internet"
+            marca_facial: "facial recognition"
             pedida_no_esquecimento: "requested as a forgotten punch"
             incluida: "{batida} added"
             ajustada: "{antes} changed to {depois}"
@@ -324,6 +326,8 @@ ponto_servidor:
         erro:
             desafio_vencido: "The check took too long. Try again."
             limite: "Too many attempts in a row. Wait a few minutes or record the time entry through the system."
+            sem_cadastro: "You do not have a facial registration yet. Record the time entry through the system."
+            obrigatoria: "At this office, time entries are recorded with facial recognition."
             nao_reconhecido:
                 titulo: "Face not recognized"
                 detalhe: "Find a well-lit place, take off any cap or sunglasses and try again."

@@ -25,14 +25,15 @@ final class EmissaoDoComprovante
     ) {
     }
 
-    public function emitir(RegistroPonto $batida): ?ComprovanteDoPonto
+    /** O método (M19.1): `facial` só com o rosto conferido na batida; o padrão é o sistema. */
+    public function emitir(RegistroPonto $batida, string $metodo = DadosDoComprovante::METODO_SISTEMA): ?ComprovanteDoPonto
     {
         $escritorio = $batida->getTenant() ?? throw new \LogicException('Batida sem escritório.');
         if (!$this->funcao->emite($escritorio)) {
             return null;
         }
 
-        $dados = DadosDoComprovante::daBatida($batida, $this->codigos->novo());
+        $dados = DadosDoComprovante::daBatida($batida, $this->codigos->novo(), $metodo);
         $canonico = $dados->canonico();
         $selo = $this->selo->selar($canonico);
         $comprovante = new ComprovanteDoPonto(

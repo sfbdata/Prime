@@ -13,6 +13,7 @@ use App\Master\Service\RecursosDoSistema;
 use App\Master\Service\RegraDosMasters;
 use App\Ponto\DTO\CapturaFacialInput;
 use App\Ponto\DTO\CapturaFacialOutput;
+use App\Ponto\DTO\FacialDaBatida;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
@@ -27,6 +28,7 @@ use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\TrilhaDoPonto;
 use App\Ponto\UseCase\CadastrarFacialPelaCameraUseCase;
 use App\Ponto\UseCase\GravarTemplateFacialUseCase;
+use App\Ponto\UseCase\ConferirRegistroSemFacialUseCase;
 use App\Ponto\UseCase\RegistrarFacialNaoConferidaUseCase;
 use App\Service\PermissionChecker;
 use App\Tests\Ponto\Support\MotorFacialDeTeste;
@@ -47,6 +49,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
  */
 #[CoversClass(CadastrarFacialPelaCameraUseCase::class)]
 #[CoversClass(RegistrarFacialNaoConferidaUseCase::class)]
+#[CoversClass(ConferirRegistroSemFacialUseCase::class)]
 #[CoversClass(CapturaFacialOutput::class)]
 #[CoversClass(AcessoAoCadastroFacial::class)]
 #[Group('ponto')]
@@ -169,7 +172,7 @@ final class CapturaFacialUseCasesTest extends TestCase
         self::assertSame([], $motor->chamadas);
     }
 
-    #[TestDox('O botão facial: aparece sem cadastro e com a autorização sem template; some com a recusa e com o template (PR 3)')]
+    #[TestDox('O botão facial: aparece sem cadastro, com a autorização sem template e com o template (PR 4); some com a recusa')]
     public function testOferecerNaBatida(): void
     {
         $recusado = CadastroFacialDoPonto::recusado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
@@ -179,36 +182,67 @@ final class CapturaFacialUseCasesTest extends TestCase
         self::assertTrue(AcessoAoCadastroFacial::oferecerNaBatida(null));
         self::assertTrue(AcessoAoCadastroFacial::oferecerNaBatida($this->cadastro));
         self::assertFalse(AcessoAoCadastroFacial::oferecerNaBatida($recusado));
-        self::assertFalse(AcessoAoCadastroFacial::oferecerNaBatida($comTemplate));
+        self::assertTrue(AcessoAoCadastroFacial::oferecerNaBatida($comTemplate));
+        // A conferência do rosto só com a autorização e o template.
+        self::assertFalse(AcessoAoCadastroFacial::confereNaBatida(null));
+        self::assertFalse(AcessoAoCadastroFacial::confereNaBatida($this->cadastro));
+        self::assertFalse(AcessoAoCadastroFacial::confereNaBatida($recusado));
+        self::assertTrue(AcessoAoCadastroFacial::confereNaBatida($comTemplate));
         self::assertFalse(AcessoAoCadastroFacial::podeRegistrarSemFacial(2));
         self::assertTrue(AcessoAoCadastroFacial::podeRegistrarSemFacial(3));
     }
 
-    #[TestDox('Registrar sem facial: só com 3 falhas seguidas, grava "Facial não conferida" só com o nome e zera as falhas seguidas')]
+    #[TestDox('Registrar sem facial ligado à batida: só com 3 falhas seguidas, grava "Facial não conferida" com o nome, o registro e o motivo, e zera as falhas seguidas')]
     public function testRegistrarSemFacial(): void
     {
         $caso = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $this->cadastros, $this->trilhaDeTeste());
+        $conferir = new ConferirRegistroSemFacialUseCase($this->acesso(), $this->cadastros);
 
         $this->cadastro->registrarTentativa(false);
         $this->cadastro->registrarTentativa(false);
-        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->executar($this->pessoa, $this->escritorio));
+        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->executar($this->pessoa, $this->escritorio, 501, FacialDaBatida::MOTIVO_FALHAS));
+        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $conferir->executar($this->pessoa, $this->escritorio));
         self::assertSame([], $this->eventosDaTrilha);
 
         $this->cadastro->registrarTentativa(false);
-        $saida = $caso->executar($this->pessoa, $this->escritorio);
+        self::assertSame('autorizado', $conferir->executar($this->pessoa, $this->escritorio)->situacao);
+        self::assertSame([], $this->eventosDaTrilha, 'conferir não grava');
+        self::assertTrue($caso->executar($this->pessoa, $this->escritorio, 501, FacialDaBatida::MOTIVO_FALHAS));
 
-        self::assertSame('autorizado', $saida->situacao);
-        self::assertSame([['facial_nao_conferida', 7, ['colaborador_id' => 70, 'colaborador' => 'Ana']]], array_map(static fn (array $e): array => [$e['acao'], $e['tenant_id'], $e['detalhe']], $this->eventosDaTrilha));
+        self::assertSame([['facial_nao_conferida', 7, ['colaborador_id' => 70, 'colaborador' => 'Ana', 'registro_id' => 501, 'motivo' => 'falhas']]], array_map(static fn (array $e): array => [$e['acao'], $e['tenant_id'], $e['detalhe']], $this->eventosDaTrilha));
         // As falhas seguidas foram consumidas pelo evento; as tentativas e as falhas totais ficam (medição).
         self::assertSame(0, $this->cadastro->getFalhasSeguidas());
         self::assertSame(3, $this->cadastro->getFalhas());
         self::assertSame(3, $this->cadastro->getTentativas());
         // Sem novas falhas, o segundo "Registrar sem facial" é recusado e a trilha não ganha outro evento.
-        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->executar($this->pessoa, $this->escritorio));
+        $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => $caso->executar($this->pessoa, $this->escritorio, 502, FacialDaBatida::MOTIVO_FALHAS));
         self::assertCount(1, $this->eventosDaTrilha);
     }
 
-    #[TestDox('Registrar sem facial sem cadastro, recusado, sem o módulo ou com a facial desligada: recusa e a trilha fica')]
+    #[TestDox('Sem câmera, recusa, sem internet e motor fora do ar: o evento ligado entra sem exigir falhas e sem zerá-las; sem autorização, nada')]
+    public function testOutrosMotivosSemFacial(): void
+    {
+        $this->cadastro->registrarTentativa(false);
+        $caso = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $this->cadastros, $this->trilhaDeTeste());
+
+        foreach ([FacialDaBatida::MOTIVO_SEM_CAMERA, FacialDaBatida::MOTIVO_RECUSA, FacialDaBatida::MOTIVO_SEM_INTERNET, FacialDaBatida::MOTIVO_INDISPONIVEL] as $i => $motivo) {
+            self::assertTrue($caso->executar($this->pessoa, $this->escritorio, 600 + $i, $motivo), $motivo);
+        }
+
+        self::assertSame(['sem_camera', 'recusa', 'sem_internet', 'indisponivel'], array_map(static fn (array $e): string => $e['detalhe']['motivo'], $this->eventosDaTrilha));
+        self::assertSame([600, 601, 602, 603], array_map(static fn (array $e): int => $e['detalhe']['registro_id'], $this->eventosDaTrilha));
+        self::assertSame(1, $this->cadastro->getFalhasSeguidas(), 'só o "Registrar sem facial" consome as falhas');
+
+        $recusado = CadastroFacialDoPonto::recusado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
+        $repositorio = $this->createStub(CadastroFacialDoPontoRepository::class);
+        $repositorio->method('daPessoaTravado')->willReturnOnConsecutiveCalls(null, $recusado);
+        $semAutorizacao = new RegistrarFacialNaoConferidaUseCase($this->acesso(), $repositorio, $this->trilhaDeTeste());
+        self::assertFalse($semAutorizacao->executar($this->pessoa, $this->escritorio, 700, FacialDaBatida::MOTIVO_SEM_CAMERA));
+        self::assertFalse($semAutorizacao->executar($this->pessoa, $this->escritorio, 701, FacialDaBatida::MOTIVO_RECUSA));
+        self::assertCount(4, $this->eventosDaTrilha);
+    }
+
+    #[TestDox('Registrar sem facial sem cadastro ou recusado: recusa; com a facial desligada ou sem o módulo, a batida é a de sempre e nada grava')]
     public function testRegistrarSemFacialRecusas(): void
     {
         $recusado = CadastroFacialDoPonto::recusado($this->escritorio, $this->pessoa, 1, null, null, new \DateTimeImmutable('2026-11-20'));
@@ -218,12 +252,16 @@ final class CapturaFacialUseCasesTest extends TestCase
         }
         $repositorio = $this->createStub(CadastroFacialDoPontoRepository::class);
         $repositorio->method('daPessoaTravado')->willReturnOnConsecutiveCalls(null, $recusado);
+        $repositorio->method('daPessoa')->willReturnOnConsecutiveCalls(null, $recusado);
 
         foreach ([1, 2] as $vez) {
-            $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(), $repositorio, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio));
+            $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(), $repositorio, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio, 501, FacialDaBatida::MOTIVO_FALHAS));
+            $this->recusa(CadastroFacialRecusadoException::SEM_FALHAS, fn () => (new ConferirRegistroSemFacialUseCase($this->acesso(), $repositorio))->executar($this->pessoa, $this->escritorio));
         }
-        $this->recusa(CadastroFacialRecusadoException::SEM_MODULO, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(modulo: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio));
-        $this->recusa(CadastroFacialRecusadoException::DESLIGADA, fn () => (new RegistrarFacialNaoConferidaUseCase($this->acesso(global: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio));
+        self::assertFalse((new RegistrarFacialNaoConferidaUseCase($this->acesso(modulo: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio, 501, FacialDaBatida::MOTIVO_FALHAS));
+        self::assertFalse((new RegistrarFacialNaoConferidaUseCase($this->acesso(global: false), $this->cadastros, $this->trilhaDeTeste()))->executar($this->pessoa, $this->escritorio, 501, FacialDaBatida::MOTIVO_FALHAS));
+        $this->recusa(CadastroFacialRecusadoException::SEM_MODULO, fn () => (new ConferirRegistroSemFacialUseCase($this->acesso(modulo: false), $this->cadastros))->executar($this->pessoa, $this->escritorio));
+        $this->recusa(CadastroFacialRecusadoException::DESLIGADA, fn () => (new ConferirRegistroSemFacialUseCase($this->acesso(global: false), $this->cadastros))->executar($this->pessoa, $this->escritorio));
         self::assertSame([], $this->eventosDaTrilha);
         self::assertSame(3, $recusado->getFalhasSeguidas(), 'a recusa não zera as falhas de quem não autorizou');
     }

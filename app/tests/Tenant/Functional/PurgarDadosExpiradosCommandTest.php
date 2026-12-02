@@ -9,7 +9,11 @@ use App\Auth\Entity\RedefinicaoSenha;
 use App\Entity\Auth\User;
 use App\Command\PurgarDadosExpiradosCommand;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Armazenamento\CategoriaDeArquivo;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Tests\Factory\Auth\UserFactory;
+use App\Tests\Shared\Doubles\ArmazenamentoEmMemoriaNoContainer;
 use App\Tests\Shared\Doubles\FalhaDeCommitArmavel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -207,6 +211,55 @@ final class PurgarDadosExpiradosCommandTest extends KernelTestCase
         self::assertStringContainsString('INCERTO', $saida);
         self::assertStringContainsString('#' . $tenantId, $saida);
         self::assertStringNotContainsString('nada foi apagado dele', $saida);
+    }
+
+    /**
+     * (A5) As fotos das batidas faciais do Ponto (M19.1): o comando apaga as do mês vencido no prazo do escritório e deixa
+     * as recentes; o escritório sem configuração (nunca ligou a foto) não é tocado. O --dry-run só conta.
+     */
+    #[TestDox('(A5) fotos faciais do Ponto: apaga só os meses vencidos do escritório; o outro fica intacto; --dry-run não apaga')]
+    public function testPurgaAsFotosFaciaisVencidas(): void
+    {
+        $disco = ArmazenamentoEmMemoriaNoContainer::instalarEm(static::getContainer());
+        $comFoto = $this->escritorioAtivo('Com foto');
+        $outro = $this->escritorioAtivo('Outro');
+        $this->conn->executeStatement(
+            'INSERT INTO ponto_config_escritorio (tenant_id, chaves, raio_padrao_metros, banco_limite_horas, banco_prazo_meses, permite_trabalho_externo, atualizado_em) VALUES (?, ?, 200, 40, 6, true, NOW())',
+            [$comFoto, json_encode(['ponto-facial-foto' => false, 'ponto-facial-foto-meses' => 12], \JSON_THROW_ON_ERROR)],
+        );
+        $mes = static fn (int $atras): string => (new \DateTimeImmutable('first day of this month'))->modify(sprintf('-%d months', $atras))->format('Y-m');
+        $foto = static fn (int $escritorio, string $nome): ChaveDeArquivo => new ChaveDeArquivo(EscopoDeArquivo::deTenant($escritorio), CategoriaDeArquivo::PONTO_FOTO_FACIAL, $nome);
+        $vencida = $foto($comFoto, $mes(14) . '-r1.cifrado');
+        $recente = $foto($comFoto, $mes(0) . '-r2.cifrado');
+        $doOutro = $foto($outro, $mes(14) . '-r3.cifrado');
+        foreach ([$vencida, $recente, $doOutro] as $chave) {
+            $disco->memoria->semear($chave, 'cifrado');
+        }
+
+        $ensaio = $this->tester();
+        $ensaio->execute(['--dry-run' => true]);
+        $ensaio->assertCommandIsSuccessful();
+        self::assertStringContainsString('fotos das batidas faciais vencidas', $ensaio->getDisplay());
+        self::assertTrue($disco->memoria->existe($vencida), '--dry-run não apaga');
+
+        $tester = $this->tester();
+        $tester->execute(['--force' => true]);
+        $tester->assertCommandIsSuccessful();
+
+        self::assertFalse($disco->memoria->existe($vencida), 'a foto vencida saiu, mesmo com a opção desligada depois');
+        self::assertTrue($disco->memoria->existe($recente), 'a foto do mês corrente fica');
+        self::assertTrue($disco->memoria->existe($doOutro), 'o outro escritório fica intacto');
+    }
+
+    private function escritorioAtivo(string $nome): int
+    {
+        $tenant = new Tenant();
+        $tenant->setName($nome . ' ' . uniqid());
+        $tenant->setIsActive(true);
+        $this->em->persist($tenant);
+        $this->em->flush();
+
+        return (int) $tenant->getId();
     }
 
     private function tester(): CommandTester

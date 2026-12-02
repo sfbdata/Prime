@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * M19.1, PR 3: o que o `ponto-facial.js` promete e o PHPUnit consegue travar lendo o fonte (a câmera e o giro são smoke
+ * M19.1, PR 3 e PR 4: o que o `ponto-facial.js` promete e o PHPUnit consegue travar lendo o fonte (a câmera e o giro são smoke
  * do dono): os tempos do desenho, a câmera sem espelho no quadro, o vídeo espelhado na tela, os textos pelo catálogo.
  */
 #[Group('ponto')]
@@ -90,7 +90,9 @@ final class FacialNaTelaJsTest extends TestCase
 
         // A validação que nasce do envio dos quadros leva o texto do cadastro, pelo catálogo.
         self::assertStringContainsString("telaCheia.validar(Object.assign({ facial: true, cadastro: t('cadastro_feito') }, cfg.validacao()));", $facial);
-        self::assertSame(1, substr_count($facial, 'telaCheia.validar('), 'nenhuma outra validação da câmera');
+        // PR 4: a outra validação da câmera é a da conferência (modo `conferir`), sem o texto do cadastro.
+        self::assertSame(2, substr_count($facial, 'telaCheia.validar('), 'nenhuma outra validação da câmera');
+        self::assertStringContainsString("telaCheia.validar(Object.assign({ facial: true }, cfg.validacao()));", self::trecho($facial, "if (dados.modo === 'conferir') {\n            // PR 4", 'conferirNaBatida(desafio, quadros);'));
         foreach (['pt_BR' => 'Cadastro facial feito.', 'en' => 'Facial enrollment done.'] as $idioma => $texto) {
             $catalogo = Yaml::parseFile(self::RAIZ . '/translations/ponto_cartao/messages+intl-icu.' . $idioma . '.yaml');
             self::assertSame($texto, $catalogo['ponto_cartao']['js']['facial']['cadastro_feito'], $idioma);
@@ -161,6 +163,210 @@ final class FacialNaTelaJsTest extends TestCase
         // Com a facial fora da tela, o toque no botão principal volta a ser a batida de sempre.
         self::assertStringContainsString('if (!evento.isTrusted || !principalComFacial()) {', $js);
         self::assertStringContainsString('return ativo() && dados.obrigatoria;', $js);
+    }
+
+    #[TestDox('PR 4: no modo conferir, os quadros e o desafio vão na própria batida, lidos pelo toque antes de qualquer espera e apagados depois do envio; a fila nunca leva os quadros')]
+    public function testConferenciaVaiNaBatida(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+        $conferir = self::trecho($js, 'function conferirNaBatida(desafio, quadros) {', 'function consumirConferencia() {');
+
+        self::assertStringContainsString("modo: no.getAttribute('data-modo') === 'conferir' ? 'conferir' : 'cadastrar',", $js);
+        self::assertStringContainsString("conferencia = { facial: { desafio: desafio.id, quadros: quadrosDoEnvio }, confirmarAlerta: confirmarAlertaNaFacial };", $conferir);
+        self::assertStringContainsString('quadros.length = 0;', $conferir);
+        // O toque sai por `bater()`: o botão de sempre, ou o caminho do trabalho externo quando a facial veio dele.
+        self::assertStringContainsString('bater();', $conferir);
+        self::assertStringContainsString("cfg.botao.click();\n    }", self::trecho($js, 'function bater() {', '// A batida de sempre, sem passar pela câmera.'));
+        self::assertStringContainsString('conferencia = null;', $conferir, 'o que o toque não leu não fica guardado');
+        self::assertStringNotContainsString('dados.urlCadastrar', $conferir, 'a conferência não passa pelo cadastro');
+
+        // O toque lê a conferência e o motivo sem facial antes do primeiro `await`.
+        $toque = self::trecho($twig, "btnPonto.addEventListener('click', async function() {", 'const position = await PontoBatida.lerPosicaoComPrazo(');
+        self::assertStringContainsString('window.PontoFacial.consumirConferencia()', $toque);
+        self::assertStringContainsString('window.PontoFacial.consumirSemFacial()', $toque);
+        self::assertStringNotContainsString('await ', $toque);
+        self::assertStringContainsString("payload.facial = conferencia.facial;", $twig);
+        self::assertStringContainsString("delete payload.facial;", $twig);
+        $fila = self::trecho($twig, 'async function guardarNaFila(payload) {', 'if (!(await window.PontoFila.guardar(entrada))) {');
+        self::assertStringContainsString('delete entrada.facial;', $fila);
+        self::assertStringContainsString("entrada.semFacial = { motivo: 'sem_internet' };", $fila);
+    }
+
+    #[TestDox('PR 4: "Identidade confirmada por facial" só com o rosto conferido (data.metodo); o motor fora do ar diz "pelo sistema", pelo catálogo')]
+    public function testSucessoSoComMetodoFacial(): void
+    {
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        self::assertStringContainsString("const conferida = conferenciaNoToque === null || gravada.metodo === 'facial';", $twig);
+        self::assertStringContainsString("if (!conferida && !jaRegistrada && telaCheiaVale()) {", $twig);
+        self::assertStringContainsString("met: BJ_T.t('ponto_cartao.js.facial.pelo_sistema'), comprovante: comprovante, facial: false });", $twig);
+        self::assertStringContainsString("BJ_T.t('ponto_cartao.js.facial.pelo_sistema')", $twig);
+        foreach (['pt_BR', 'en'] as $idioma) {
+            $catalogo = Yaml::parseFile(self::RAIZ . '/translations/ponto_cartao/messages+intl-icu.' . $idioma . '.yaml');
+            self::assertDoesNotMatchRegularExpression('/[—–]/u', $catalogo['ponto_cartao']['js']['facial']['pelo_sistema'], $idioma);
+        }
+    }
+
+    #[TestDox('PR 4: "Registrar sem facial" só confere na rota antiga e bate com semFacial `falhas`; sem câmera e "Registrar pelo sistema" levam o motivo quando a facial é obrigatória')]
+    public function testSemFacialNaBatida(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $semFacial = self::trecho($js, 'async function registrarSemFacial() {', 'function cancelarCamera() {');
+        $peloSistema = self::trecho($js, 'function baterPeloSistema(motivo) {', '// ── A janela "Cadastro facial"');
+
+        self::assertStringContainsString('await postar(dados.urlNaoConferida, null);', $semFacial);
+        self::assertStringContainsString("baterPeloSistema('falhas');", $semFacial);
+        self::assertStringContainsString("if (motivo === 'falhas' || (ativo() && dados.obrigatoria && dados.modo === 'conferir' && situacao === 'autorizado')) {", $peloSistema);
+        self::assertStringContainsString("baterPeloSistema('sem_camera');", $js);
+        self::assertStringContainsString("aoClicar: function () { baterPeloSistema('recusa'); }", $js);
+    }
+
+    #[TestDox('PR 4: a prévia do alerta vem antes da câmera; com alerta, a janela "Antes de registrar" abre e o "Registrar assim mesmo" volta para a câmera com a confirmação')]
+    public function testPreviaAntesDaCamera(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+        $iniciar = self::trecho($js, 'function iniciar(origem) {', 'async function pedirPrevia(tipo) {');
+
+        self::assertStringContainsString("if (dados.modo === 'conferir') {\n            previaEDepoisACamera();", $iniciar);
+        self::assertStringContainsString('cfg.alertaAntesDaCamera(previa, conferirConfirmandoAlerta)', $iniciar);
+        self::assertStringContainsString("dados.urlPrevia + '?tipo=' + encodeURIComponent(tipo)", $js);
+        self::assertStringContainsString("data-url-previa=\"{{ path('ponto_batida_previa') }}\"", $twig);
+        self::assertStringContainsString('data-modo="{{ facial.modo|e(\'html_attr\') }}"', $twig);
+        // O ouvinte de sempre só fecha a janela (o `alertaEmEspera` fica vazio); o da facial, registrado depois, segue.
+        $mostrar = self::trecho($twig, 'function mostrarAlertaDaFacial(texto, faltamDoIntervalo, continuar) {', 'return !!janelaDoAlerta');
+        self::assertStringContainsString('alertaEmEspera = null;', $mostrar);
+        self::assertStringContainsString('alertaDaFacial = continuar;', $mostrar);
+        $ouvintes = self::trecho($twig, 'if (janelaDoAlerta) {', 'function mostrarAlertaDaFacial(');
+        self::assertSame(2, substr_count($ouvintes, "addEventListener('click'"));
+        self::assertStringContainsString("const continuar = alertaDaFacial;\n            alertaDaFacial = null;", $ouvintes);
+        self::assertStringContainsString("mostrarAlertaDaFacial(resultado.data.alerta, resultado.data.contador === 'intervalo' ? resultado.data.faltamSegundos : null, window.PontoFacial.conferirConfirmandoAlerta);", $twig);
+    }
+
+    #[TestDox('PR 4: a recusa da conferência volta para a tela da captura; a facial obrigatória que faltou oferece a facial; sem_cadastro troca o modo')]
+    public function testRecusaDaConferencia(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+        $recusa = self::trecho($js, 'function recusaDaBatida(mensagem, facial) {', 'function pedirFacial(mensagem) {');
+
+        self::assertStringContainsString("if (facial.motivo === 'sem_cadastro') {\n            dados.modo = 'cadastrar';", $recusa);
+        self::assertStringContainsString('sairSeNaoVale({ dados: facial });', $recusa);
+        self::assertStringContainsString("batidaNormal: facial.batidaNormal === true,", $recusa);
+        self::assertStringContainsString("semFacial: facial.semFacial === true,", $recusa);
+        self::assertStringContainsString("if (resultado.tipo === 'recusa' && recusaDaFacial(resultado)) {\n                return;", $twig);
+        self::assertStringContainsString('return window.PontoFacial.recusaDaBatida(resultado.mensagem, dados.facial);', $twig);
+        self::assertStringContainsString('return dados.facialObrigatoria === true && window.PontoFacial.pedirFacial(resultado.mensagem);', $twig);
+    }
+
+    #[TestDox('PR 4: alerta + semFacial: o "Registrar assim mesmo" da batida sem a facial refaz o toque com o mesmo semFacial, e a confirmação da prévia vale também no semFacial')]
+    public function testAlertaComSemFacial(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        // O alerta guarda o motivo da batida sem a facial, e a confirmação o devolve ao toque refeito.
+        $abrir = self::trecho($twig, 'function abrirAntesDeRegistrar(texto, payload, faltamDoIntervalo) {', 'function mostrarAntesDeRegistrar(');
+        self::assertStringContainsString("if (payload.semFacial) {\n            alertaEmEspera.semFacial = payload.semFacial;", $abrir);
+        $aplicar = self::trecho($twig, 'function aplicarConfirmacaoDoAlerta(payload) {', 'const AVISO_ALERTA_DURANTE_ENVIO');
+        self::assertStringContainsString("if (confirmacaoDoAlerta.semFacial) {\n                payload.semFacial = confirmacaoDoAlerta.semFacial;", $aplicar);
+        // O toque não apaga o semFacial do alerta: só troca quando a facial manda outro.
+        $toque = self::trecho($twig, "btnPonto.addEventListener('click', async function() {", 'const position = await PontoBatida.lerPosicaoComPrazo(');
+        self::assertStringContainsString("if (semFacial !== null) {\n            payload.semFacial = { motivo: semFacial.motivo };\n            if (semFacial.confirmarAlerta === true) {\n                payload.confirmarAlerta = true;", $toque);
+        self::assertLessThan(strpos($toque, 'const semFacial = window.PontoFacial'), strpos($toque, 'aplicarConfirmacaoDoAlerta(payload);'));
+
+        // A confirmação da prévia (ou da resposta) segue no semFacial desta captura e só sai no próximo `iniciar`.
+        $peloSistema = self::trecho($js, 'function baterPeloSistema(motivo) {', '// ── A janela "Cadastro facial"');
+        self::assertStringContainsString('semFacialPendente = { motivo: motivo, confirmarAlerta: confirmarAlertaNaFacial };', $peloSistema);
+        $consumir = self::trecho($js, 'function consumirSemFacial() {', 'function recusaDaBatida(mensagem, facial) {');
+        self::assertStringContainsString('return lido === null ? null : { motivo: lido.motivo, confirmarAlerta: lido.confirmarAlerta === true };', $consumir);
+        $conferir = self::trecho($js, 'function conferirNaBatida(desafio, quadros) {', 'function consumirConferencia() {');
+        self::assertSame(1, substr_count($conferir, 'confirmarAlertaNaFacial = false;'), 'só no botão travado; a confirmação sobrevive à conferência recusada');
+        self::assertStringContainsString("confirmarAlertaNaFacial = false;\n        if (situacao !== 'autorizado') {", self::trecho($js, 'function iniciar(origem) {', 'async function previaEDepoisACamera() {'));
+    }
+
+    #[TestDox('PR 4: alerta depois da conferência (quadros já descartados): o "Registrar assim mesmo" reabre a câmera com a confirmação, uma vez, sem voltar ao alerta')]
+    public function testAlertaDepoisDaConferencia(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        self::assertStringContainsString("if (resultado.tipo === 'recusa' && resultado.data && typeof resultado.data.alerta === 'string' && conferencia !== null && window.PontoFacial) {\n                mostrarAlertaDaFacial(resultado.data.alerta, resultado.data.contador === 'intervalo' ? resultado.data.faltamSegundos : null, window.PontoFacial.conferirConfirmandoAlerta);\n                return;", $twig);
+        $confirmando = self::trecho($js, 'function conferirConfirmandoAlerta() {', 'function ligarBotoes() {');
+        self::assertStringContainsString("confirmarAlertaNaFacial = true;\n        abrirCamera();", $confirmando);
+        self::assertStringNotContainsString('previa', $confirmando, 'a confirmação vai direto à câmera, sem a prévia (que mostraria o alerta de novo)');
+        // A conferência seguinte leva a confirmação no corpo.
+        self::assertStringContainsString("if (conferencia.confirmarAlerta === true) {\n                payload.confirmarAlerta = true;", $twig);
+        // Os quadros do envio não ficam na página.
+        self::assertStringContainsString("conferencia.facial = null;", $twig);
+    }
+
+    #[TestDox('PR 4 + E12: trabalho externo + facial: o toque externo deixa o tipo e o motivo com a facial, e a câmera bate externa de novo (sem reabrir a janela do externo)')]
+    public function testExternoComFacial(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        $toque = self::trecho($twig, "btnPonto.addEventListener('click', async function() {", 'const position = await PontoBatida.lerPosicaoComPrazo(');
+        self::assertStringContainsString('window.PontoFacial.lembrarToque(externo, payload.confirmarAlerta === true);', $toque);
+        self::assertStringContainsString('baterExterno: (externo) => registrarComoTrabalhoExterno(externo.motivo, externo.tipo),', $twig);
+        $bater = self::trecho($js, 'function bater() {', '// A batida de sempre, sem passar pela câmera.');
+        self::assertStringContainsString("if (externoDaFacial !== null && typeof cfg.baterExterno === 'function') {\n            cfg.baterExterno(externoDaFacial);", $bater);
+        $conferir = self::trecho($js, 'function conferirNaBatida(desafio, quadros) {', 'function consumirConferencia() {');
+        self::assertStringContainsString("toqueFacial = true;\n        bater();", $conferir);
+        // O toque de verdade da pessoa (botão principal ou o da facial) começa sem o externo de antes.
+        $ligar = self::trecho($js, 'function ligarBotoes() {', 'function lembrarToque(externo, alertaConfirmado) {');
+        self::assertSame(2, substr_count($ligar, "externoDaFacial = null;\n"));
+        self::assertStringContainsString('lembrarToque,', $js);
+        // O caminho do externo continua o de sempre: o tipo e o motivo só durante o clique.
+        self::assertStringContainsString("trabalhoExternoDoToque = { tipo: tipo || tipoRegistro.value, motivo };", $twig);
+    }
+
+    #[TestDox('PR 4 + E12: trabalho externo + semFacial: o "Registrar pelo sistema" e o "Registrar sem facial" batem externos, e o alerta de volta guarda o externo e o semFacial')]
+    public function testExternoComSemFacial(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        $normal = self::trecho($js, 'function baterNormal() {', 'function baterPeloSistema(motivo) {');
+        self::assertStringContainsString("toqueFacial = false;\n        bater();", $normal);
+        $peloSistema = self::trecho($js, 'function baterPeloSistema(motivo) {', '// ── A janela "Cadastro facial"');
+        self::assertStringContainsString('baterNormal();', $peloSistema);
+        $abrir = self::trecho($twig, 'function abrirAntesDeRegistrar(texto, payload, faltamDoIntervalo) {', 'function mostrarAntesDeRegistrar(');
+        self::assertStringContainsString('alertaEmEspera.externo = { tipo: payload.tipo, motivo: payload.motivoTrabalhoExterno };', $abrir);
+        self::assertStringContainsString('alertaEmEspera.semFacial = payload.semFacial;', $abrir);
+        self::assertStringContainsString("trabalhoExternoDoToque = batida.externo || null;", $twig);
+    }
+
+    #[TestDox('PR 4, decisão (c): obrigatória + modo cadastrar (também o que volta de sem_cadastro): o cadastro feito bate por `bater()`, a facial fica no modo conferir e a passagem da primeira batida é do servidor')]
+    public function testCadastroNaObrigatoria(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $feito = self::trecho($js, 'function cadastroFeito() {', 'function conferirNaBatida(desafio, quadros) {');
+
+        self::assertStringContainsString("if (dados.obrigatoria) {\n            dados.modo = 'conferir';\n        } else {\n            fora = true;\n        }", $feito);
+        self::assertStringContainsString("toqueFacial = true;\n        bater();", $feito, 'o trabalho externo do toque segue no cadastro');
+        self::assertStringNotContainsString('cfg.botao.click()', $feito);
+        self::assertStringNotContainsString('semFacial', $feito, 'a passagem da primeira batida é a marca do servidor, não um pedido da tela');
+        // A conferência que achou o template sumido volta ao cadastro; o cadastro feito volta a conferir.
+        $recusa = self::trecho($js, 'function recusaDaBatida(mensagem, facial) {', 'function pedirFacial(mensagem) {');
+        self::assertStringContainsString("if (facial.motivo === 'sem_cadastro') {\n            dados.modo = 'cadastrar';", $recusa);
+    }
+
+    #[TestDox('PR 4: obrigatória + alerta já confirmado no toque que voltou: o "Tentar novamente" abre a câmera com a confirmação, sem a prévia; o toque de verdade começa do zero')]
+    public function testTentarDeNovoComOAlertaConfirmado(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $twig = self::arquivo('templates/ponto/index.html.twig');
+
+        $pedir = self::trecho($js, 'function pedirFacial(mensagem) {', 'function erroDaCaptura(erro) {');
+        self::assertStringContainsString('aoTentar: tentarAFacialDeNovo', $pedir);
+        self::assertStringContainsString("if (alertaConfirmadoNoToque && !cfg.botao.disabled && cfg.tipo()) {\n            conferirConfirmandoAlerta();", $pedir);
+        self::assertStringContainsString('iniciar(cfg.botao);', $pedir);
+        self::assertStringContainsString('alertaConfirmadoNoToque = alertaConfirmado === true;', $js);
+        self::assertSame(2, substr_count(self::trecho($js, 'function ligarBotoes() {', 'function lembrarToque(externo, alertaConfirmado) {'), 'alertaConfirmadoNoToque = false;'));
+        self::assertStringContainsString('window.PontoFacial.lembrarToque(externo, payload.confirmarAlerta === true);', $twig);
     }
 
     private static function trecho(string $texto, string $inicio, string $fim): string

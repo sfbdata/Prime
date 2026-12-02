@@ -9,12 +9,13 @@ namespace App\Shared\Armazenamento;
  *
  * É a barreira estrutural de D7. Operação por prefixo (listar/apagar tudo de um escopo) só é
  * segura quando o prefixo resolvido pertence exclusivamente àquele escopo — e isso hoje só vale
- * para quatro categorias:
+ * para cinco categorias:
  *
  *  - `PASTA_IMAGEM_EDITOR` → `uploads/pastas/<tenantId>/`
  *  - `COBRANCA_DOCUMENTO`  → `uploads/cobrancas/<tenantId>/`
  *  - `ASSINATURA_DOCUMENTO` → `uploads/pastas/assinatura/<tenantId>/`
  *  - `BACKUP_ZIP` → `uploads/pastas/backups/<tenantId>/`
+ *  - `PONTO_FOTO_FACIAL` → `uploads/pastas/ponto-facial/<tenantId>/`
  *
  * Nas outras categorias, o diretório é **compartilhado por todos os escritórios**
  * (`uploads/clientes`, `uploads/justificativas`, …). Um "apagar o prefixo do tenant 5" ali
@@ -35,6 +36,7 @@ enum CategoriaComIsolamentoFisico: string
     case COBRANCA_DOCUMENTO  = 'cobranca_documento';
     case ASSINATURA_DOCUMENTO = 'assinatura_documento';
     case BACKUP_ZIP = 'backup_zip';
+    case PONTO_FOTO_FACIAL = 'ponto_foto_facial';
 
     public function paraCategoria(): CategoriaDeArquivo
     {
@@ -43,6 +45,7 @@ enum CategoriaComIsolamentoFisico: string
             self::COBRANCA_DOCUMENTO  => CategoriaDeArquivo::COBRANCA_DOCUMENTO,
             self::ASSINATURA_DOCUMENTO => CategoriaDeArquivo::ASSINATURA_DOCUMENTO,
             self::BACKUP_ZIP => CategoriaDeArquivo::BACKUP_ZIP,
+            self::PONTO_FOTO_FACIAL => CategoriaDeArquivo::PONTO_FOTO_FACIAL,
         };
     }
 

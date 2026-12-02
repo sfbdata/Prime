@@ -40,6 +40,19 @@ final class DadosDoComprovanteTest extends TestCase
         self::assertStringNotContainsString('-23.55', DadosDoComprovante::deCanonico($canonico)->textoDaValidacao(), 'o local fica fora da validação (P50)');
     }
 
+    #[TestDox('Batida com o rosto conferido (M19.1): método facial no selo e "Facial" no comprovante; método fora da lista recusa')]
+    public function testMetodoFacial(): void
+    {
+        $dados = DadosDoComprovante::daBatida($this->batida(), 'BJP-ABCD-EFGH-JK23', DadosDoComprovante::METODO_FACIAL);
+
+        self::assertStringContainsString('"metodo":"facial"', $dados->canonico());
+        self::assertSame('Facial', DadosDoComprovante::deCanonico($dados->canonico())->nomeDoMetodo());
+        self::assertSame('Sistema', DadosDoComprovante::daBatida($this->batida(), 'BJP-ABCD-EFGH-JK23')->nomeDoMetodo());
+
+        $this->expectException(\InvalidArgumentException::class);
+        DadosDoComprovante::daBatida($this->batida(), 'BJP-ABCD-EFGH-JK23', 'biometria');
+    }
+
     #[TestDox('Sem coordenadas (home office ou cerca não exigida): "Geolocalização não exigida"; a fila sem internet vai selada')]
     public function testSemGpsESemInternet(): void
     {

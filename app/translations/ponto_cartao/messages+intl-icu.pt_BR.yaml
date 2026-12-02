@@ -175,6 +175,7 @@ ponto_cartao:
             registrar_pelo_sistema: Registrar pelo sistema
             registrar_sem_facial: Registrar sem facial
             cadastro_feito: Cadastro facial feito.
+            pelo_sistema: 'O reconhecimento facial não respondeu: o ponto foi registrado pelo sistema.'
         sons:
             silenciar: Silenciar sons
             ativar: Ativar sons

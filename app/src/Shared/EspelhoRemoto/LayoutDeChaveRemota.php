@@ -121,6 +121,7 @@ final class LayoutDeChaveRemota
             CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE => 'pastas/ponto-selfies',
             CategoriaDeArquivo::ASSINATURA_DOCUMENTO => 'pastas/assinatura/' . $tenant,
             CategoriaDeArquivo::BACKUP_ZIP => 'pastas/backups/' . $tenant,
+            CategoriaDeArquivo::PONTO_FOTO_FACIAL => 'pastas/ponto-facial/' . $tenant,
             CategoriaDeArquivo::FOTO_PERFIL,
             CategoriaDeArquivo::TRABALHO_EXTERNO_CURRICULO,
             CategoriaDeArquivo::COMERCIAL_IMAGEM,

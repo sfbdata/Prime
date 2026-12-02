@@ -12,15 +12,25 @@
  *    JPEG de 320 px (o servidor aceita de 6 a 12) saem do canvas, SEM espelho (o vídeo na tela é espelhado; o quadro,
  *    não). Os quadros vão ao servidor, que confere a prova de vida e cria o cadastro; ele devolve o motivo da recusa
  *    quando for o caso. Quadro nenhum fica guardado aqui depois do envio.
- * 3. O que vem depois: cadastro feito, a batida segue pelo toque de sempre (método sistema neste PR; o PR 4 passa a
- *    conferir o rosto). O sucesso dela diz "Cadastro facial feito." e "Registrado no sistema", nunca "Identidade
- *    confirmada por facial" (decisão (c) da spec, seção 11): o cadastro não confere o rosto. Toda recusa que não é falha
+ * 3. O que vem depois, conforme o modo da tela (`data-modo`). `cadastrar` (sem template): cadastro feito, a batida segue
+ *    pelo toque de sempre, com o método sistema. O sucesso dela diz "Cadastro facial feito." e "Registrado no sistema",
+ *    nunca "Identidade confirmada por facial" (decisão (c) da spec, seção 11): o cadastro não confere o rosto.
+ *    `conferir` (com template, PR 4): antes da câmera, a prévia do alerta (`GET /ponto/batida/previa`, decisão (b)): com
+ *    alerta, a janela "Antes de registrar" abre primeiro e o "Registrar assim mesmo" segue para a câmera, com a
+ *    confirmação. Os quadros e o desafio vão no próprio `POST /ponto/batida` (`facial: {desafio, quadros}`), que confere
+ *    o rosto e grava com o método facial; o toque os lê antes de qualquer espera (`consumirConferencia`) e os apaga
+ *    depois do envio. A recusa da conferência volta pela tela (`recusaDaBatida`), com os mesmos botões da captura; a
+ *    `sem_cadastro` troca o modo para cadastrar. Motor fora do ar: a batida entra pelo sistema e a tela diz isso.
+ *    Toda recusa que não é falha
  *    da captura (sem câmera, motor fora do ar, limite de tentativas, facial desligada, cadastro já feito, sem
  *    autorização, sessão ou token vencidos, sem rede) explica e oferece "Registrar pelo sistema". Com a facial desligada
  *    ou o cadastro já feito, a facial sai da tela e o botão principal volta a ser a batida de sempre (a obrigatória não
  *    fica presa).
- *    Depois de 3 falhas seguidas (conta do servidor) aparece também "Registrar sem facial", que deixa o evento "Facial
- *    não conferida" na trilha e bate pelo sistema.
+ *    Depois de 3 falhas seguidas (conta do servidor) aparece também "Registrar sem facial": confere no servidor
+ *    (`POST /ponto/facial/nao-conferida`, que nada grava) e bate pelo sistema com `semFacial: {motivo: 'falhas'}`; o
+ *    evento "Facial não conferida" entra no COMMIT da batida, ligado a ela. Com a facial obrigatória e o template, o
+ *    "Registrar pelo sistema" manda `semFacial` (`sem_camera` ou `recusa`, lido pelo toque em `consumirSemFacial`); a
+ *    batida que o servidor recusa por falta da facial (`facialObrigatoria`) oferece a facial de novo (`pedirFacial`).
  *
  * Nas Configurações: "Uso da facial", "Guardar foto..." e "Guardar fotos por" (quem gere) e "Excluir meu cadastro" (a
  * própria pessoa). Excluir pede confirmação (D4, como a remoção de sede e feriado): o botão só abre a janela
@@ -29,7 +39,8 @@
  *
  * Os textos vêm do catálogo (`BJ_T`: `ponto_cartao.js.facial.*` e `ponto_config.js.facial.*`), nunca fixos aqui; o que vem do
  * servidor entra só por `textContent`. Exposto em `window.PontoFacial`: `configurar`, `ativo`, `principalComFacial`,
- * `atualizarBotoes` e `consumirToque` (a batida que a tela vai fazer em seguida veio da câmera).
+ * `atualizarBotoes`, `consumirToque` (a batida que a tela vai fazer em seguida veio da câmera), `consumirConferencia`,
+ * `consumirSemFacial`, `recusaDaBatida`, `pedirFacial` e `conferirConfirmandoAlerta`.
  */
 (function () {
     'use strict';
@@ -52,6 +63,8 @@
     const VIDEO_PRAZO_MS = 2500;
     const ENVIO_PRAZO_MS = 25000;
     const GRAVAR_PRAZO_MS = 15000;
+    // A prévia do alerta antes da câmera é só uma ajuda: sem resposta em 5 s, a câmera abre (o servidor confere na batida).
+    const PREVIA_PRAZO_MS = 5000;
 
     let cfg = null;
     let dados = null;
@@ -62,6 +75,17 @@
     let geracao = 0;
     let fluxo = { stream: null, timers: [] };
     let toqueFacial = false;
+    // PR 4: o que a próxima batida leva da facial, lido pelo toque antes de qualquer espera e apagado em seguida.
+    let conferencia = null;
+    let semFacialPendente = null;
+    let confirmarAlertaNaFacial = false;
+    // PR 4: o trabalho externo (E12) do toque que pediu a facial (`{tipo, motivo}`), ou null. A volta pela câmera e pelo
+    // "Registrar pelo sistema" sai externa de novo; sem isso, a cerca reabriria a janela do trabalho externo sem fim. Sai
+    // no próximo toque de verdade da pessoa (`ligarBotoes`) e é renovado a cada toque (`lembrarToque`).
+    let externoDaFacial = null;
+    // O toque que voltou para a facial já levava o alerta confirmado: o "Tentar novamente" da obrigatória vai direto à
+    // câmera com a confirmação, sem a prévia (que mostraria o mesmo alerta de novo).
+    let alertaConfirmadoNoToque = false;
 
     function t(chave, parametros) {
         return BJ_T.t('ponto_cartao.js.facial.' + chave, parametros);
@@ -83,6 +107,8 @@
             urlAutorizar: no.getAttribute('data-url-autorizar') || '',
             urlRecusar: no.getAttribute('data-url-recusar') || '',
             urlNaoConferida: no.getAttribute('data-url-nao-conferida') || '',
+            urlPrevia: no.getAttribute('data-url-previa') || '',
+            modo: no.getAttribute('data-modo') === 'conferir' ? 'conferir' : 'cadastrar',
             obrigatoria: no.getAttribute('data-obrigatoria') === '1',
             situacao: no.getAttribute('data-situacao') || 'sem_cadastro',
         };
@@ -154,11 +180,65 @@
 
             return;
         }
+        confirmarAlertaNaFacial = false;
         if (situacao !== 'autorizado') {
             abrirJanela(origem);
 
             return;
         }
+        if (dados.modo === 'conferir') {
+            previaEDepoisACamera();
+
+            return;
+        }
+        abrirCamera();
+    }
+
+    // PR 4, decisão (b): o alerta da batida (intervalo, interjornada, 7º dia) antes da câmera, para a pessoa não fazer o
+    // giro à toa. Só leitura; sem resposta, a câmera abre e o servidor decide na batida.
+    async function previaEDepoisACamera() {
+        emAndamento = true;
+        const minha = ++geracao;
+        const previa = await pedirPrevia(cfg.tipo());
+        if (minha !== geracao) {
+            return;
+        }
+        emAndamento = false;
+        if (previa !== null && typeof previa.alerta === 'string' && previa.alerta !== '' && typeof cfg.alertaAntesDaCamera === 'function'
+            && cfg.alertaAntesDaCamera(previa, conferirConfirmandoAlerta)) {
+            return;
+        }
+        abrirCamera();
+    }
+
+    async function pedirPrevia(tipo) {
+        if (!dados.urlPrevia) {
+            return null;
+        }
+        const aborto = new AbortController();
+        const prazo = setTimeout(function () { aborto.abort(); }, PREVIA_PRAZO_MS);
+        try {
+            const resposta = await fetch(dados.urlPrevia + '?tipo=' + encodeURIComponent(tipo), {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                signal: aborto.signal,
+            });
+
+            return resposta.ok ? await resposta.json() : null;
+        } catch (erro) {
+            return null;
+        } finally {
+            clearTimeout(prazo);
+        }
+    }
+
+    // "Registrar assim mesmo" do alerta que veio antes da câmera (ou na resposta de uma batida com a facial): a câmera
+    // abre de novo e a batida vai com a confirmação.
+    function conferirConfirmandoAlerta() {
+        if (!ativo() || emAndamento || situacao !== 'autorizado') {
+            return;
+        }
+        confirmarAlertaNaFacial = true;
         abrirCamera();
     }
 
@@ -170,20 +250,54 @@
             }
             evento.stopImmediatePropagation();
             evento.preventDefault();
+            externoDaFacial = null;
+            alertaConfirmadoNoToque = false;
             iniciar(cfg.botao);
         }, true);
         document.addEventListener('click', function (evento) {
             const facial = evento.target.closest ? evento.target.closest('[data-bater-facial]') : null;
             if (facial) {
+                externoDaFacial = null;
+                alertaConfirmadoNoToque = false;
                 iniciar(facial);
             }
         });
     }
 
+    // PR 4: o trabalho externo do toque que acabou de sair (null no toque comum) e se ele levava o alerta confirmado, lidos
+    // pelo toque antes de qualquer espera.
+    function lembrarToque(externo, alertaConfirmado) {
+        externoDaFacial = externo && typeof externo === 'object' ? { tipo: externo.tipo, motivo: externo.motivo } : null;
+        alertaConfirmadoNoToque = alertaConfirmado === true;
+    }
+
+    // O toque que a facial pede: externo de novo quando a facial veio de um toque de trabalho externo (E12), com o mesmo
+    // tipo e motivo; senão, o botão de sempre.
+    function bater() {
+        if (externoDaFacial !== null && typeof cfg.baterExterno === 'function') {
+            cfg.baterExterno(externoDaFacial);
+
+            return;
+        }
+        cfg.botao.click();
+    }
+
     // A batida de sempre, sem passar pela câmera.
     function baterNormal() {
         toqueFacial = false;
-        cfg.botao.click();
+        bater();
+    }
+
+    // A batida pelo sistema com o motivo da facial que ficou de fora (PR 4): o "Registrar sem facial" (`falhas`) sempre;
+    // `sem_camera` e `recusa` só com a facial obrigatória e o template (sem eles, a batida de sempre já passa). O alerta
+    // já confirmado nesta captura (a prévia ou a resposta da batida) vale também aqui: sem ele, o servidor perguntaria
+    // de novo.
+    function baterPeloSistema(motivo) {
+        if (motivo === 'falhas' || (ativo() && dados.obrigatoria && dados.modo === 'conferir' && situacao === 'autorizado')) {
+            semFacialPendente = { motivo: motivo, confirmarAlerta: confirmarAlertaNaFacial };
+        }
+        baterNormal();
+        semFacialPendente = null;
     }
 
     // ── A janela "Cadastro facial" ───────────────────────────────────────────────────────────────────────
@@ -435,6 +549,13 @@
     async function enviar(desafio, quadros) {
         pararCamera();
         const telaCheia = tela();
+        if (dados.modo === 'conferir') {
+            // PR 4: a validação da batida com a facial (com a etapa "Identidade confirmada"); quem confere é a batida.
+            telaCheia.validar(Object.assign({ facial: true }, cfg.validacao()));
+            conferirNaBatida(desafio, quadros);
+
+            return;
+        }
         // A validação da câmera é a mesma tela da batida normal. Esta passagem só cadastra o rosto (decisão (c) da spec):
         // sem a etapa "Identidade confirmada" (desenho L794), e o sucesso diz "Cadastro facial feito.".
         telaCheia.validar(Object.assign({ facial: true, cadastro: t('cadastro_feito') }, cfg.validacao()));
@@ -477,13 +598,105 @@
         cfg.atualizarRotulo();
     }
 
-    // O cadastro entrou: a facial sai da tela e a batida segue pelo toque de sempre, que a tela cheia já está validando.
+    // O cadastro entrou: a batida segue pelo toque de sempre (externa de novo, se veio do trabalho externo), que a tela
+    // cheia já está validando. Na facial obrigatória, o servidor deixa esta batida passar como "Registro no sistema" (a
+    // marca do cadastro recém-feito, decisão (c)) e a facial fica na tela no modo conferir, para as próximas batidas desta
+    // página; na opcional, ela sai da tela, como antes.
     function cadastroFeito() {
-        fora = true;
         situacao = 'autorizado';
+        if (dados.obrigatoria) {
+            dados.modo = 'conferir';
+        } else {
+            fora = true;
+        }
         atualizarBotoes();
         toqueFacial = true;
-        cfg.botao.click();
+        bater();
+    }
+
+    // PR 4: os quadros e o desafio vão na própria batida, pelo toque de sempre, que os lê antes de qualquer espera. O que o
+    // toque não leu (ele parou antes, com a tela dele) não fica guardado. Com o botão travado (outro envio no meio, o dia
+    // completo), o toque nem roda: a validação fecha.
+    function conferirNaBatida(desafio, quadros) {
+        emAndamento = false;
+        const minimo = quadros.length >= 6;
+        const quadrosDoEnvio = quadros.slice();
+        quadros.length = 0;
+        if (!minimo) {
+            erroDaCaptura({ titulo: t('erro_imagem'), detalhe: '', batidaNormal: true });
+
+            return;
+        }
+        if (cfg.botao.disabled) {
+            confirmarAlertaNaFacial = false;
+            tela().fechar();
+
+            return;
+        }
+        // A confirmação do alerta fica até o próximo `iniciar`: se a conferência for recusada, o "Registrar sem facial" e o
+        // "Registrar pelo sistema" desta captura a levam também.
+        conferencia = { facial: { desafio: desafio.id, quadros: quadrosDoEnvio }, confirmarAlerta: confirmarAlertaNaFacial };
+        toqueFacial = true;
+        bater();
+        toqueFacial = false;
+        conferencia = null;
+    }
+
+    function consumirConferencia() {
+        const lida = conferencia;
+        conferencia = null;
+
+        return lida;
+    }
+
+    // `{motivo, confirmarAlerta}`: o corpo leva só o `motivo` em `semFacial`; a confirmação vai no `confirmarAlerta` dele.
+    function consumirSemFacial() {
+        const lido = semFacialPendente;
+        semFacialPendente = null;
+
+        return lido === null ? null : { motivo: lido.motivo, confirmarAlerta: lido.confirmarAlerta === true };
+    }
+
+    // A recusa da conferência na batida (`facial` da resposta 422/429): a mesma tela vermelha da captura. A `sem_cadastro`
+    // (o template sumiu) troca o modo para o cadastro; desligada tira a facial da tela.
+    function recusaDaBatida(mensagem, facial) {
+        if (!ativo() || !tela() || !facial || typeof facial !== 'object') {
+            return false;
+        }
+        if (facial.motivo === 'sem_cadastro') {
+            dados.modo = 'cadastrar';
+        }
+        sairSeNaoVale({ dados: facial });
+        erroDaCaptura({
+            titulo: String(mensagem || ''),
+            detalhe: typeof facial.detalhe === 'string' ? facial.detalhe : '',
+            batidaNormal: facial.batidaNormal === true,
+            semFacial: facial.semFacial === true,
+        });
+
+        return true;
+    }
+
+    // A batida sem a facial que o escritório exige (`facialObrigatoria`): a tela vermelha, e o "Tentar novamente" abre a
+    // facial. A saída sem câmera continua na própria câmera ("Registrar pelo sistema").
+    function pedirFacial(mensagem) {
+        if (!ativo() || !tela()) {
+            return false;
+        }
+        tela().erro({ titulo: String(mensagem || ''), detalhe: '', botoes: [], aoTentar: tentarAFacialDeNovo });
+
+        return true;
+    }
+
+    // O "Tentar novamente" da obrigatória: com o alerta já confirmado no toque que voltou, a câmera abre direto com a
+    // confirmação; senão, o começo de sempre (com a prévia).
+    function tentarAFacialDeNovo() {
+        if (alertaConfirmadoNoToque && !cfg.botao.disabled && cfg.tipo()) {
+            conferirConfirmandoAlerta();
+
+            return;
+        }
+        iniciar(cfg.botao);
     }
 
     // O erro na tela vermelha do desenho. "Tentar novamente" refaz a captura; "Registrar sem facial" (depois das falhas
@@ -495,16 +708,22 @@
         if (erro.semFacial) {
             botoes.push({ texto: t('registrar_sem_facial'), icone: 'bi-fingerprint', aoClicar: registrarSemFacial });
         } else if (erro.batidaNormal) {
-            botoes.push({ texto: t('registrar_pelo_sistema'), icone: 'bi-fingerprint', aoClicar: baterNormal });
+            botoes.push({ texto: t('registrar_pelo_sistema'), icone: 'bi-fingerprint', aoClicar: function () { baterPeloSistema('recusa'); } });
         }
         tela().erro({ titulo: erro.titulo, detalhe: erro.detalhe, botoes: botoes, aoTentar: function () { iniciar(cfg.botao); } });
     }
 
-    // P2: deixa o evento "Facial não conferida" na trilha e bate pelo sistema. A batida normal vale sempre: se o evento não
-    // saiu, a batida segue mesmo assim.
+    // P2: confere no servidor se o "Registrar sem facial" vale (nada grava) e bate pelo sistema com o motivo `falhas`; o
+    // evento "Facial não conferida" entra com a batida, ligado a ela. Sem rede na conferência, a batida segue e o servidor
+    // confere de novo; a recusa (sem as falhas) volta para a tela com o "Registrar pelo sistema".
     async function registrarSemFacial() {
-        await postar(dados.urlNaoConferida, null);
-        baterNormal();
+        const resposta = await postar(dados.urlNaoConferida, null);
+        if (!resposta.ok && !resposta.rede) {
+            erroDaCaptura({ titulo: textoDoErro(resposta), detalhe: '', batidaNormal: true });
+
+            return;
+        }
+        baterPeloSistema('falhas');
     }
 
     function cancelarCamera() {
@@ -516,9 +735,10 @@
         }
     }
 
+    // O "Registrar pelo sistema" da câmera, que só aparece sem câmera.
     function registrarPeloSistema() {
         cancelarCamera();
-        baterNormal();
+        baterPeloSistema('sem_camera');
     }
 
     // ── As Configurações ─────────────────────────────────────────────────────────────────────────────────
@@ -666,5 +886,11 @@
         principalComFacial,
         atualizarBotoes,
         consumirToque,
+        consumirConferencia,
+        consumirSemFacial,
+        recusaDaBatida,
+        pedirFacial,
+        conferirConfirmandoAlerta,
+        lembrarToque,
     });
 })();
