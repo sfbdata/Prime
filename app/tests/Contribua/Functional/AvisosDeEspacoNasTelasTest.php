@@ -8,6 +8,7 @@ use App\Contribua\DTO\RetratoDoEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Entity\PedidoDeEspaco;
 use App\Contribua\Enum\OrigemDaLiberacao;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\ConsumoDeArmazenamentoRepository;
 use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
@@ -144,6 +145,38 @@ final class AvisosDeEspacoNasTelasTest extends JusPrimeWebTestCase
         self::assertNotSame('', (string) $raiz->attr('data-token'));
         self::assertSame('nenhum', $raiz->attr('data-estado'));
         self::assertCount(0, $crawler->filter(self::BARRA), 'a 50% não há barra, mas o modal está lá para o botão da Contribua');
+    }
+
+    #[TestDox('v136: o modal tem a etapa "liberado" (escondida) com o texto das horas e o link "Ver opções" para as opções de compra')]
+    public function testModalTemAEtapaLiberado(): void
+    {
+        $this->usar(0.50);
+        $crawler = $this->abrir($this->primario, '/contribua');
+
+        $etapa = $crawler->filter('[data-es-modal="solicitar"] [data-es-etapa="liberado"]');
+        self::assertCount(1, $etapa);
+        self::assertNotNull($etapa->attr('hidden'), 'só aparece depois da resposta com liberado: true');
+        $texto = $etapa->text();
+        self::assertStringContainsString('Opções liberadas', $texto);
+        self::assertStringContainsString(' ficam visíveis por 24 horas. Escolher um pacote é opcional.', $texto);
+        self::assertStringContainsString('As opções de espaço extra já estão disponíveis para ', $texto);
+        $ir = $etapa->filter('a[data-es-ir-opcoes]');
+        self::assertSame('Ver opções', trim($ir->text()));
+        self::assertSame('/contribua#espaco', $ir->attr('href'));
+    }
+
+    #[TestDox('v136: com 1 hora de exibição o texto do modal sai no singular ("1 hora"), não "1 horas"')]
+    public function testModalLiberadoNoSingular(): void
+    {
+        $this->usar(0.50);
+        $configuracao = static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual();
+        $configuracao->definirCompraDeEspaco(true, 1);
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $texto = $this->abrir($this->primario, '/contribua')->filter('[data-es-modal="solicitar"] [data-es-etapa="liberado"]')->text();
+
+        self::assertStringContainsString('ficam visíveis por 1 hora. Escolher', $texto);
+        self::assertStringNotContainsString('1 horas', $texto);
     }
 
     #[TestDox('N8: a 97% o pop-up abre com o texto do desenho (dentro e fora da Contribua) e a marca `auto` é gravada')]

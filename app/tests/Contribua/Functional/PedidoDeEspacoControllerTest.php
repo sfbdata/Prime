@@ -9,6 +9,7 @@ use App\Contribua\DTO\PedidoDeEspacoDoEscritorioView;
 use App\Contribua\DTO\Solicitante;
 use App\Contribua\Entity\PedidoDeEspaco;
 use App\Contribua\Enum\SituacaoDoPedidoDeEspaco;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\PedidoDeEspacoRepository;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
@@ -72,12 +73,13 @@ final class PedidoDeEspacoControllerTest extends JusPrimeWebTestCase
     #[TestDox('O primário solicita: grava o pedido só no escritório dele e avisa o Master na Central')]
     public function testPrimarioSolicita(): void
     {
+        $this->ligarLiberacaoAutomatica(false);
         $this->logarComTenant($this->client, $this->primario, $this->escritorio);
 
         $resposta = $this->post('/contribua/espaco/solicitar', ['gb' => 50, 'motivo' => 'Vamos digitalizar os processos']);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['ok' => true, 'mensagem' => 'Pedido enviado'], $resposta);
+        self::assertSame(['ok' => true, 'mensagem' => 'Pedido enviado', 'liberado' => false], $resposta);
         self::assertSame(1, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->escritorio));
         self::assertSame(0, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->outro));
         $linha = static::getContainer()->get(Connection::class)->fetchAssociative('SELECT gb_desejado, motivo, situacao FROM contribua_pedido_de_espaco WHERE tenant_id = ?', [$this->escritorio->getId()]);
@@ -88,6 +90,7 @@ final class PedidoDeEspacoControllerTest extends JusPrimeWebTestCase
     #[TestDox('Só um pedido pendente por escritório; faixa e motivo inválidos são recusados')]
     public function testUmPendenteEValidacoes(): void
     {
+        $this->ligarLiberacaoAutomatica(false);
         $this->logarComTenant($this->client, $this->primario, $this->escritorio);
 
         self::assertTrue($this->post('/contribua/espaco/solicitar', ['gb' => 20])['ok']);
@@ -101,6 +104,63 @@ final class PedidoDeEspacoControllerTest extends JusPrimeWebTestCase
         $this->post('/contribua/espaco/solicitar', ['gb' => 20, 'motivo' => str_repeat('x', 301)]);
         self::assertResponseStatusCodeSame(422);
         self::assertTrue($this->post('/contribua/espaco/solicitar', ['gb' => 100])['ok'], 'o pendente de A não trava o escritório B');
+    }
+
+    #[TestDox('v136: com a liberação automática ligada (padrão), o pedido nasce liberado, a resposta traz liberado true, o espaço é liberado só no escritório dele e o Master não é avisado')]
+    public function testPrimarioSolicitaComLiberacaoAutomatica(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+
+        $resposta = $this->post('/contribua/espaco/solicitar', ['gb' => 50, 'motivo' => 'Vamos digitalizar os processos']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['ok' => true, 'mensagem' => 'Opções liberadas', 'liberado' => true], $resposta);
+        $banco = static::getContainer()->get(Connection::class);
+        $linha = $banco->fetchAssociative('SELECT gb_desejado, situacao, decidido_por_id FROM contribua_pedido_de_espaco WHERE tenant_id = ?', [$this->escritorio->getId()]);
+        self::assertSame(['gb_desejado' => 50, 'situacao' => 'liberado', 'decidido_por_id' => null], $linha);
+        self::assertSame('master', $banco->fetchOne('SELECT opcoes_liberadas_por FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->escritorio->getId()]));
+        self::assertNotFalse($banco->fetchOne('SELECT opcoes_liberadas_em FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->escritorio->getId()]));
+        self::assertSame(0, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->outro));
+        self::assertFalse($banco->fetchOne('SELECT opcoes_liberadas_por FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->outro->getId()]), 'o outro escritório não é tocado');
+        self::assertSame(0, $this->contar("SELECT COUNT(*) FROM notificacao WHERE tipo = 'contribua.pedido_espaco' AND tenant_id = :t", $this->escritorio), 'sem aviso ao Master');
+
+        $liberadaEm = $banco->fetchOne('SELECT opcoes_liberadas_em FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->escritorio->getId()]);
+
+        // Clique duplo: o segundo é recusado, não grava outro pedido nem reinicia o prazo.
+        $segundo = $this->post('/contribua/espaco/solicitar', ['gb' => 20]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('As opções de espaço extra já estão liberadas para o seu escritório.', $segundo['erro']);
+        self::assertSame(1, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->escritorio));
+        self::assertSame($liberadaEm, $banco->fetchOne('SELECT opcoes_liberadas_em FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->escritorio->getId()]), 'o prazo não reinicia');
+    }
+
+    #[TestDox('v136: pedido pendente de antes da chave ligada é o que sai liberado; não nasce um segundo pedido')]
+    public function testPendenteAntigoSaiLiberadoComAChaveLigada(): void
+    {
+        $id = $this->criarPedido($this->escritorio);
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+
+        $resposta = $this->post('/contribua/espaco/solicitar', ['gb' => 20]);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['liberado']);
+        self::assertSame(1, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->escritorio));
+        self::assertSame('liberado', $this->situacaoDoPedido($id));
+        self::assertSame('master', static::getContainer()->get(Connection::class)->fetchOne('SELECT opcoes_liberadas_por FROM contribua_espaco_do_escritorio WHERE tenant_id = ?', [$this->escritorio->getId()]));
+    }
+
+    #[TestDox('v136: secundário e CSRF inválido continuam barrados com a liberação automática ligada, sem gravar nada')]
+    public function testLiberacaoAutomaticaNaoDispensaAsRegras(): void
+    {
+        $this->logarComTenant($this->client, $this->secundario, $this->escritorio);
+        $this->post('/contribua/espaco/solicitar', ['gb' => 20]);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $this->client->request('POST', '/contribua/espaco/solicitar', ['_token' => 'errado', 'gb' => 20]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(0, $this->contar('SELECT COUNT(*) FROM contribua_pedido_de_espaco WHERE tenant_id = :t', $this->escritorio));
+        self::assertSame(0, $this->contar('SELECT COUNT(*) FROM contribua_espaco_do_escritorio WHERE tenant_id = :t AND opcoes_liberadas_por IS NOT NULL', $this->escritorio));
     }
 
     #[TestDox('Quem não é primário nem Master não solicita (recusa do sistema), e sem token CSRF a ação é 403')]
@@ -228,6 +288,14 @@ final class PedidoDeEspacoControllerTest extends JusPrimeWebTestCase
 
         $this->logarComTenant($this->client, $this->primario, $this->escritorio);
         self::assertTrue($this->post('/contribua/espaco/pedido', ['plano' => 'essencial'])['ok']);
+    }
+
+    /** Os testes do fluxo antigo (pedido pendente, aviso ao Master) rodam com a liberação automática desligada. */
+    private function ligarLiberacaoAutomatica(bool $ligada): void
+    {
+        $configuracao = static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual();
+        $configuracao->definirCompraDeEspaco($ligada, $configuracao->getHorasDeExibicao());
+        $this->em->flush();
     }
 
     private function criarPedido(Tenant $escritorio, ?string $motivo = null): int
