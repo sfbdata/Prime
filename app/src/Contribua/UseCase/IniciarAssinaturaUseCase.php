@@ -256,7 +256,9 @@ final class IniciarAssinaturaUseCase
             }
             $id = (string) $pedido->getIdDaAssinatura();
             try {
-                if ($this->atualizacao->reconsultar($gateway, $id)?->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
+                $agora = $this->atualizacao->reconsultar($gateway, $id);
+                if ($agora?->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
+                    self::exigirSemMesPagoNoCancelado($agora);
                     continue;
                 }
                 $gateway->cancelar($id);
@@ -266,6 +268,18 @@ final class IniciarAssinaturaUseCase
                 throw new \DomainException(self::PIX_ANTERIOR_NAO_CANCELADO, 0, $falha);
             }
             $this->fecharPixCancelado($gateway, $pedido, $id);
+        }
+    }
+
+    /**
+     * Pix apagado numa tentativa anterior cuja leitura depois do DELETE falhou: se a reconsulta mostra mês pago, barra com
+     * JA_ASSINA, como a primeira tentativa faria (cancelada com mês pago não conta como viva em `exigirSemAssinaturaViva`).
+     */
+    private static function exigirSemMesPagoNoCancelado(?AssinaturaDeEspaco $pedido): void
+    {
+        $pagaAte = $pedido?->getPagaAte();
+        if ($pedido?->getSituacao() === SituacaoDaAssinatura::Cancelada && $pagaAte !== null && $pagaAte > new \DateTimeImmutable()) {
+            throw new \DomainException(self::JA_ASSINA);
         }
     }
 

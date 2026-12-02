@@ -445,6 +445,27 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertSame(SituacaoDaAssinatura::Aguardando, $this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getSituacao());
     }
 
+    #[TestDox('Q5, corrida: leitura depois do DELETE falha com o Pix pago; a nova tentativa vê o mês pago e barra com JA_ASSINA')]
+    public function testNovaTentativaDepoisDaLeituraFalhaComPixPago(): void
+    {
+        $pix = $this->assinarPorPix();
+        $this->gateway->caiDepoisDoCancelamento = true;
+        $this->gateway->pagaNoCancelamento = new \DateTimeImmutable('+1 month');
+        $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+        self::assertResponseStatusCodeSame(422);
+
+        $this->gateway->caiDepoisDoCancelamento = false;
+        $this->gateway->foraDoAr = false;
+        $resposta = $this->assinarPorPix(self::DOCUMENTO, 'profissional');
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(IniciarAssinaturaUseCase::JA_ASSINA, $resposta['erro']);
+        self::assertSame(1, $this->contarAssinaturas());
+        self::assertCount(1, $this->gateway->assinaturas, 'nenhuma assinatura nova no gateway');
+        $this->em->clear();
+        self::assertNotNull($this->em->find(AssinaturaDeEspaco::class, $pix['id'])?->getPagaAte(), 'o mês pago não se perde');
+    }
+
     #[TestDox('Pedido de cartão aguardando (ligado ao gateway) continua barrando com EM_CONFIRMACAO: a troca vale só para o Pix')]
     public function testCartaoAguardandoSegueEmConfirmacao(): void
     {
