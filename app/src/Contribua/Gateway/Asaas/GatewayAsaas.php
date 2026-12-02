@@ -184,7 +184,18 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             return $existente;
         }
 
-        $assinatura = $this->chamar('POST', '/subscriptions', ['json' => [
+        $assinatura = $this->chamar('POST', '/subscriptions', ['json' => $this->corpoDaAssinaturaPix($pedido, $idDoCliente)]);
+        $id = self::texto($assinatura, 'id') ?? throw new FalhaNoGateway('Asaas criou a assinatura Pix sem devolver o id.');
+        $this->desfazerSeNaoForPix($id, self::texto($assinatura, 'billingType'));
+
+        // A assinatura já existe no Asaas: falhar ao ler o QR não pode perder o id dela.
+        return new AssinaturaPorPix($id, self::texto($assinatura, 'customer') ?? $idDoCliente, $this->qrOuNulo($id));
+    }
+
+    /** @return array<string, mixed> */
+    private function corpoDaAssinaturaPix(PedidoDeCheckout $pedido, string $idDoCliente): array
+    {
+        return [
             'customer' => $idDoCliente,
             'billingType' => 'PIX',
             'value' => $pedido->valorCentavos / 100,
@@ -193,31 +204,37 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             'description' => mb_substr('BlueJus ' . $pedido->planoNome, 0, self::TAMANHO_DO_NOME_DO_ITEM),
             'externalReference' => $pedido->referencia,
             'pixAutomaticAuthorizationMode' => 'OPTIONAL',
-        ]]);
-        $id = self::texto($assinatura, 'id') ?? throw new FalhaNoGateway('Asaas criou a assinatura Pix sem devolver o id.');
+        ];
+    }
 
-        $tipo = self::texto($assinatura, 'billingType');
-        if ($tipo !== 'PIX') {
-            // Conta sem Pix Automático liberado: o Asaas transforma em boleto. Desfaz, nada fica cobrando.
-            try {
-                $this->chamarOuNulo('DELETE', '/subscriptions/' . rawurlencode($id));
-            } catch (FalhaNoGateway $falha) {
-                // Não apagou: o id sobe junto, para quem chamou registrar e o Master cancelar no Asaas.
-                throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente') . ', não apagada: ' . $falha->getMessage(), $id);
-            }
-
-            throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente'));
+    /**
+     * Conta sem Pix Automático liberado: o Asaas transforma o Pix em boleto. Desfaz, para nada ficar cobrando; se não
+     * apagar, o id sobe na exceção para quem chamou registrar e o Master cancelar no Asaas.
+     *
+     * @throws PixRecorrenteIndisponivel
+     */
+    private function desfazerSeNaoForPix(string $id, ?string $tipo): void
+    {
+        if ($tipo === 'PIX') {
+            return;
         }
-
-        // A assinatura já existe no Asaas: falhar ao ler o QR não pode perder o id dela. Sem QR agora, a tela pede de
-        // novo por `qrDoPix`.
         try {
-            $qr = $this->qrDoPix($id);
-        } catch (FalhaNoGateway) {
-            $qr = null;
+            $this->chamarOuNulo('DELETE', '/subscriptions/' . rawurlencode($id));
+        } catch (FalhaNoGateway $falha) {
+            throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente') . ', não apagada: ' . $falha->getMessage(), $id);
         }
 
-        return new AssinaturaPorPix($id, self::texto($assinatura, 'customer') ?? $idDoCliente, $qr);
+        throw new PixRecorrenteIndisponivel('billingType ' . ($tipo ?? 'ausente'));
+    }
+
+    /** O QR da assinatura que já existe; sem QR agora (ou o Asaas falhou), a tela pede de novo por `qrDoPix`. */
+    private function qrOuNulo(string $idDaAssinatura): ?QrDoPix
+    {
+        try {
+            return $this->qrDoPix($idDaAssinatura);
+        } catch (FalhaNoGateway) {
+            return null;
+        }
     }
 
     public function qrDoPix(string $idDaAssinatura): ?QrDoPix
@@ -261,13 +278,7 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
                 || self::texto($assinatura, 'externalReference') !== $referencia) {
                 continue;
             }
-            try {
-                $qr = $this->qrDoPix($id);
-            } catch (FalhaNoGateway) {
-                $qr = null;
-            }
-
-            return new AssinaturaPorPix($id, self::texto($assinatura, 'customer'), $qr);
+            return new AssinaturaPorPix($id, self::texto($assinatura, 'customer'), $this->qrOuNulo($id));
         }
 
         return null;
