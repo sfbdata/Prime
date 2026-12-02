@@ -22,6 +22,7 @@
 {% endblock %}
 
 {% block body %}
+{% import 'tenant/_av.html.twig' as _av %}
 {% set _termo = 'termos.escritorio'|trans %}
 {% set _off = desligado ?? null %}
 <div class="colab colab-ed{{ _off ? ' colab-off' }}" data-colab-ed>
@@ -31,7 +32,7 @@
 
     <section class="colab-card">
         <div class="cab">
-            <span class="av{{ _off ? ' av-off' }}">{{ user.fullName|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper }}</span>
+            {{ _av.av(user.fullName, user.profile ? user.profile.fotoUrl : null, _off ? ' av-off' : '') }}
             <div class="cab-id">
                 <div class="cab-nome" data-nome-ver>
                     <span>{{ user.fullName }}</span>

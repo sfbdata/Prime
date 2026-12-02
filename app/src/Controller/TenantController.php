@@ -50,6 +50,7 @@ use App\Repository\CargoRepository;
 use App\Repository\LotacaoRepository;
 use App\Repository\TenantRepository;
 use App\Repository\UserTenantRepository;
+use App\Repository\UserRepository;
 use App\Repository\TenantRoleRepository;
 use App\Profile\DTO\DadosPessoaisInput;
 use App\Profile\Form\DadosPessoaisType;
@@ -466,6 +467,7 @@ final class TenantController extends AbstractController
         return $this->redirectToRoute('app_tenant_index', [], Response::HTTP_SEE_OTHER);
     }
 
+    /** `fotos`: a foto do perfil de cada ativo (userId => arquivo), numa consulta só; sem foto, o .av mostra as iniciais. */
     #[Route('/{tenantId}/users', name: 'app_tenant_users', methods: ['GET'])]
     public function listUsers(
         #[MapEntity(id: 'tenantId')] Tenant $tenant,
@@ -477,6 +479,7 @@ final class TenantController extends AbstractController
         UserTenantRepository $userTenantRepository,
         EntityManagerInterface $entityManager,
         ResumirColaboradoresUseCase $resumir,
+        UserRepository $userRepository,
     ): Response {
         $user = $this->getUser();
 
@@ -522,6 +525,7 @@ final class TenantController extends AbstractController
             'resourceLabels'     => $resourceLabels,
             // Desenho 20 VS 30.11.26 (M8.1): contadores de home office e sem ponto, e a seção "Desligados".
             'resumo'             => $resumir->executar($tenant, $vinculos),
+            'fotos'              => $userRepository->findFotoPorColaboradores($tenant),
         ]);
     }
 
