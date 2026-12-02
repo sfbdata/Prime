@@ -104,6 +104,8 @@ final class ColetorDoPonto implements ColetorDoBackup
             'observacao'         => $b->getObservacao(),
             'home_office'        => $b->isHomeOffice(),
             'trabalho_externo'   => $b->isTrabalhoExterno(),
+            // M19.1: true = rosto conferido; false = sem a facial, com o evento "Facial não conferida"; null = sem facial
+            'facial_conferida'   => $b->getFacialConferida(),
             'enviada_sem_internet' => $b->isEnviadaSemInternet(),
             'feita_pelo_colaborador' => $b->feitaPeloColaborador(),
             'ajustada'           => $b->ajuste() !== null,
