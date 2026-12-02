@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contribua\Controller;
 
+use App\Contribua\DTO\InicioDaAssinatura;
 use App\Contribua\Service\SolicitanteDaSessao;
 use App\Contribua\UseCase\AssinarComTokenUseCase;
 use App\Contribua\UseCase\CancelarAssinaturaUseCase;
@@ -11,6 +12,7 @@ use App\Contribua\UseCase\ConfigurarPagamentoUseCase;
 use App\Contribua\UseCase\ConfirmarPagamentoUseCase;
 use App\Contribua\UseCase\DefinirAmpliacaoAutomaticaUseCase;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
+use App\Contribua\UseCase\VerQrDoPixUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -42,7 +44,27 @@ final class AssinaturaDeEspacoController extends AbstractController
             (string) $request->request->get('documento', ''),
             $request->getClientIp(),
             (int) $request->request->get('multiplicador', 1),
+            (string) $request->request->get('forma', 'cartao'),
         )->paraJson());
+    }
+
+    /**
+     * Reabre o QR do Pix recorrente do próprio escritório (a resposta do POST pode vir sem QR). Leitura: sem CSRF, como
+     * as outras leituras da página; pedido de outro escritório ou de cartão responde 404.
+     */
+    #[Route('/assinatura/{id}/pix', name: 'contribua_assinatura_pix', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function pix(int $id, VerQrDoPixUseCase $ver): JsonResponse
+    {
+        try {
+            $resultado = $ver->executar($this->sessao->atual(), $id);
+        } catch (\DomainException $recusa) {
+            return $this->json(['ok' => false, 'erro' => $recusa->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if (!$resultado['encontrado']) {
+            return $this->json(['ok' => false, 'erro' => 'Pedido não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        return $this->json(['ok' => true, 'qr' => InicioDaAssinatura::qrParaJson($resultado['qr'])]);
     }
 
     #[Route('/assinatura/{id}/token', name: 'contribua_assinatura_token', requirements: ['id' => '\d+'], methods: ['POST'])]
