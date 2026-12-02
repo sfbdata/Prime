@@ -1,0 +1,13 @@
+{# O .av da tela Colaboradores (desenho 20): a foto do perfil quando há, senão as iniciais. Mesmo caminho da foto
+   do avatar da pasta (_partials/_avatar_usuario.html.twig, rota app_profile_foto_serve), mas no tamanho e na cor
+   do .av (colaboradores.css). Se a foto falhar ao carregar, o onerror volta às iniciais: nunca imagem quebrada.
+   width/height no img: se a folha chegar depois, a foto nasce no tamanho da lista, nunca no natural (no cabeçalho
+   da ficha o CSS a leva aos 56px). `foto` é o nome do arquivo (UserProfile.fotoUrl); `classe` vem com o espaço na frente (' av-off'). #}
+{% macro av(nome, foto, classe) %}
+{%- set iniciais = nome|split(' ')|filter(p => p is not empty)|slice(0, 2)|map(p => p|first)|join|upper -%}
+{%- if foto -%}
+<span class="av av-foto{{ classe|default('') }}" data-ini="{{ iniciais }}"><img src="{{ path('app_profile_foto_serve', {nome: foto}) }}" alt="" loading="lazy" width="32" height="32" onerror="var s=this.parentNode;s.classList.remove('av-foto');s.textContent=s.dataset.ini;"></span>
+{%- else -%}
+<span class="av{{ classe|default('') }}">{{ iniciais }}</span>
+{%- endif -%}
+{% endmacro %}

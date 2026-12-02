@@ -8,6 +8,8 @@ use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\ConfiguracaoDePagamento;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Entity\Plano;
+use App\Contribua\Enum\FormaDePagamentoDoEspaco;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Gateway\SituacaoNoGateway;
 use App\Contribua\Service\AtualizacaoDaAssinatura;
@@ -199,6 +201,32 @@ final class AssinaturaDeEspacoTest extends TestCase
         self::assertFalse($espaco->isAmpliacaoAutomatica());
         $espaco->mudarDePlano(new Plano('free', 'Free', 10, 0, 'Grátis', 1, 1));
         self::assertSame(1, $espaco->getMultiplicador(), 'voltar ao Free zera o multiplicador');
+    }
+
+    #[TestDox('Nasce no cartão por padrão; a do Pix guarda a autorização que o gateway informa, sem mudar a situação')]
+    public function testFormaDePagamentoEAutorizacaoDoPix(): void
+    {
+        $cartao = $this->assinatura();
+        self::assertSame(FormaDePagamentoDoEspaco::Cartao, $cartao->getFormaDePagamento());
+        $cartao->aplicar(new SituacaoNoGateway('sub_1', SituacaoDaAssinatura::Aguardando, null, autorizacaoPix: AutorizacaoDoPix::Ativa));
+        self::assertNull($cartao->getAutorizacaoPix(), 'cartão não tem autorização de Pix');
+
+        $plano = new Plano('essencial', 'Essencial', 20, 1990, 'Para o escritório que cresce', 2, 8);
+        $pix = new AssinaturaDeEspaco(new Tenant(), $plano, 'falso', 1990, null, 1, FormaDePagamentoDoEspaco::Pix);
+        self::assertTrue($pix->porPix());
+
+        self::assertFalse($pix->aplicar(new SituacaoNoGateway('sub_1', SituacaoDaAssinatura::Aguardando, null, autorizacaoPix: AutorizacaoDoPix::Criada)));
+        self::assertSame(AutorizacaoDoPix::Criada, $pix->getAutorizacaoPix());
+
+        $pix->aplicar(new SituacaoNoGateway('sub_1', SituacaoDaAssinatura::Ativa, new \DateTimeImmutable('+1 month'), autorizacaoPix: AutorizacaoDoPix::Ativa));
+        self::assertSame(AutorizacaoDoPix::Ativa, $pix->getAutorizacaoPix());
+
+        $pix->aplicar(new SituacaoNoGateway('sub_1', SituacaoDaAssinatura::Ativa, null));
+        self::assertSame(AutorizacaoDoPix::Ativa, $pix->getAutorizacaoPix(), 'sem informação do gateway, fica a última conhecida');
+
+        $pix->aplicar(new SituacaoNoGateway('sub_1', SituacaoDaAssinatura::Ativa, null, autorizacaoPix: AutorizacaoDoPix::Cancelada));
+        self::assertSame(SituacaoDaAssinatura::Ativa, $pix->getSituacao(), 'cancelar o débito automático no banco não cancela a assinatura');
+        self::assertSame(AutorizacaoDoPix::Cancelada, $pix->getAutorizacaoPix());
     }
 
     private function assinatura(): AssinaturaDeEspaco

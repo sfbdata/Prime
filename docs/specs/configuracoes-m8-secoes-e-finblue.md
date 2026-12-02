@@ -145,6 +145,8 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
   aqui; o FinBlue guarda cifrado. Vincular de novo (código novo) troca o token e o anterior morre.
 - `400 codigo_invalido`: código errado, vencido ou já usado (a resposta não diz qual).
   `400 pedido_invalido`: corpo sem `codigo` ou sem `organizacao.id`.
+  `403 escritorio_suspenso`: a conta do escritório do código está suspensa ou excluída pelo Master, ou suspensa a
+  pedido do primário; o código não é gasto.
   `429 muitas_tentativas`: mais de 10 pedidos por minuto do mesmo endereço; cabeçalho `Retry-After` em segundos.
 
 **2. Ler as pastas**: `GET /api/finblue/pastas?desde=<data e hora>&cursor=<texto>&limite=<n>`
@@ -191,6 +193,8 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
 - `401 token_invalido`: sem token, token errado ou vínculo desfeito no BlueJus. O FinBlue mostra "vínculo
   desfeito" e para de buscar até novo código.
   `400 parametro_invalido` (com `"campo": "desde" | "cursor" | "limite"`): valor fora do formato.
+  `403 escritorio_suspenso`: conta do escritório fora do ar (mesmos casos do item 1). O vínculo continua; o FinBlue
+  mostra a conta suspensa e tenta de novo depois, sem pedir código novo.
   `429 muitas_tentativas`: mais de 60 pedidos por minuto do mesmo token; `Retry-After` em segundos.
   Também `429` (em vez do 401) depois de 30 pedidos por minuto com token ausente ou errado do mesmo endereço,
   somando pastas e desvincular; a cota do token certo não é afetada.
@@ -199,7 +203,7 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
 
 - Cabeçalho `Authorization: Bearer <token>`, sem corpo. `204`: vínculo desfeito, token morto na hora, e o
   BlueJus registra na auditoria. `401 token_invalido` se já estava desfeito (e `429` no limite de token errado
-  do item 2).
+  do item 2). Funciona também com a conta do escritório fora do ar.
 
 Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
 quebra, e o FinBlue ignora o que não conhece.
@@ -208,8 +212,9 @@ quebra, e o FinBlue ignora o que não conhece.
 
 - Módulos do escritório: entregue no PR 3 (§3.1), migration `Version20261202130000`.
 - Módulos, sobra conhecida: o convite do prêmio do Contribua ainda leva ao Trabalho Externo.
-- Integrações (FinBlue), lado BlueJus: entregue no PR 4, migration `Version20261202140000`. Sobras: escritório
-  suspenso ou inativo ainda responde a API; o código não volta à tela depois de recarregar (cancelar e gerar outro);
-  selo "Sincronizar com o FinBlue" fora do desenho; o limite por endereço depende do proxy confiável no servidor.
+- Integrações (FinBlue), lado BlueJus: entregue no PR 4, migration `Version20261202140000`. Conta fora do ar
+  responde `403 escritorio_suspenso` (PR 5). Decisões: o código aparece uma vez só (padrão de chave secreta); o selo
+  "Sincronizar com o FinBlue" não entra (fora do desenho). Sobra: o limite por endereço depende do proxy confiável no
+  servidor (anterior a esta frente, com o Samuel).
 - Integrações (FinBlue), lado FinBlue (tela "Controle geral de pastas"): outra sessão, pelo contrato do §4.1.
 - Atalhos flutuantes: quando os botões da Controladoria e do Assistente de pastas existirem.

@@ -8,8 +8,10 @@ use App\Integracao\DTO\PedidoDeVinculoInput;
 use App\Integracao\DTO\VinculoComFinblueOutput;
 use App\Integracao\Entity\IntegracaoFinblue;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
+use App\Integracao\Exception\EscritorioForaDoArException;
 use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Service\CodigoDeVinculo;
+use App\Integracao\Service\ContaDoEscritorioNoAr;
 use App\Integracao\Service\TokenDoFinblue;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use Psr\Clock\ClockInterface;
@@ -29,10 +31,16 @@ final class VincularPeloFinblueUseCase
         private readonly IntegracaoFinblueRepository $repository,
         private readonly EscopoDeAuditoriaDePlataforma $escopoDeAuditoria,
         private readonly ClockInterface $relogio,
+        private readonly ContaDoEscritorioNoAr $contaNoAr,
     ) {
     }
 
-    /** @throws CodigoDeVinculoInvalidoException */
+    /**
+     * Conta do escritório fora do ar (suspensa, excluída ou suspensa a pedido): 403, e o código não é gasto.
+     *
+     * @throws CodigoDeVinculoInvalidoException
+     * @throws EscritorioForaDoArException
+     */
     public function executar(PedidoDeVinculoInput $pedido): VinculoComFinblueOutput
     {
         $codigo = CodigoDeVinculo::normalizar($pedido->codigo) ?? throw new CodigoDeVinculoInvalidoException();
@@ -40,6 +48,7 @@ final class VincularPeloFinblueUseCase
 
         return $this->repository->emTransacao(function () use ($resumo, $pedido): VinculoComFinblueOutput {
             $integracao = $this->integracaoDoCodigo($resumo);
+            $this->contaNoAr->exigir($integracao->getTenant());
             $token = TokenDoFinblue::gerar();
             $integracao->vincular(TokenDoFinblue::resumo($token), $pedido->organizacaoId, $pedido->organizacaoNome, $this->relogio->now());
             $this->escopoDeAuditoria->executarComoConta(

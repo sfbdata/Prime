@@ -10,6 +10,7 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Ponto\Entity\HomeOfficeConfig;
+use App\Profile\Entity\UserProfile;
 use App\Tenant\UseCase\ResumirColaboradoresUseCase;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -194,12 +195,98 @@ final class ColaboradoresTelaTest extends JusPrimeWebTestCase
         self::assertSame(TenantRole::NOME_EXIBIDO_PRIMARIO, $tela->filter('.colab-lista[data-desligados] > .tr .pfc')->text());
     }
 
+    #[TestDox('Foto do perfil no .av: ativo e desligado com foto mostram a imagem (iniciais de reserva em data-ini); sem foto, as iniciais')]
+    public function testFotoDoPerfil(): void
+    {
+        $this->comFoto($this->vincular($this->criarPessoa('Camila Tavares Costa'), '0007', null), 'camila.jpg');
+        $this->vincular($this->criarPessoa('Bruno Sem Foto'), '0008', null);
+        $this->remover($this->comFoto($this->vincular($this->criarPessoa('Diego Santana Farias'), '0003', null), 'diego.jpg'));
+
+        $tela = $this->abrir();
+
+        $camila = $tela->filter('.colab-lista[data-ativos] > .tr[data-nome="Camila Tavares Costa"] > .nm > .av.av-foto');
+        self::assertCount(1, $camila);
+        self::assertSame('CT', $camila->attr('data-ini'));
+        self::assertSame($this->urlDaFoto('camila.jpg'), $camila->filter('img')->attr('src'));
+        self::assertNotEmpty($camila->filter('img')->attr('onerror'));
+        $bruno = $tela->filter('.colab-lista[data-ativos] > .tr[data-nome="Bruno Sem Foto"] > .nm > .av');
+        self::assertSame('BS', $bruno->text());
+        self::assertCount(0, $bruno->filter('img'));
+        $diego = $tela->filter('.colab-lista[data-desligados] > .tr.off > .nm > .av.av-foto');
+        self::assertSame('DS', $diego->attr('data-ini'));
+        self::assertSame($this->urlDaFoto('diego.jpg'), $diego->filter('img')->attr('src'));
+    }
+
+    #[TestDox('Foto do perfil no "Ver" do desligado e na ficha do ativo: o .av do cabeçalho mostra a foto (desligado com av-off)')]
+    public function testFotoNaFicha(): void
+    {
+        $ativa = $this->comFoto($this->vincular($this->criarPessoa('Camila Tavares Costa'), '0007', null), 'camila.jpg');
+        $saiu = $this->comFoto($this->vincular($this->criarPessoa('Diego Santana Farias'), '0003', null), 'diego.jpg');
+        $this->remover($saiu);
+
+        $ver = $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/user/' . $saiu->getId() . '/desligado');
+        self::assertResponseIsSuccessful();
+        $av = $ver->filter('.colab-card > .cab > .av.av-foto.av-off');
+        self::assertCount(1, $av);
+        self::assertSame($this->urlDaFoto('diego.jpg'), $av->filter('img')->attr('src'));
+
+        $ficha = $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/user/' . $ativa->getId() . '/edit-role');
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->urlDaFoto('camila.jpg'), $ficha->filter('.colab-card > .cab > .av.av-foto > img')->attr('src'));
+    }
+
+    #[TestDox('As fotos não custam consulta por pessoa: 5 ativos e 1 desligado, todos com foto, fazem as mesmas consultas que sem foto nenhuma')]
+    public function testFotosSemConsultaPorPessoa(): void
+    {
+        $pessoas = [];
+        for ($i = 1; $i <= 6; ++$i) {
+            $pessoas[] = $this->vincular($this->criarPessoa('Pessoa ' . $i . ' Foto'), '00' . $i, null);
+        }
+        // Um desligado só: o armazenamento de CSRF trocado no setUp não sobrevive ao reinício do kernel entre pedidos.
+        $this->remover($pessoas[5]);
+        $semFoto = $this->contarConsultas();
+
+        foreach ($pessoas as $i => $pessoa) {
+            $this->comFoto($this->em()->find(User::class, $pessoa->getId()), 'p' . $i . '.jpg');
+        }
+        $comFoto = $this->contarConsultas();
+
+        self::assertSame($semFoto, $comFoto);
+        self::assertSame(6, $this->client->getCrawler()->filter('.colab-lista > .tr > .nm > .av.av-foto')->count());
+    }
+
+    private function contarConsultas(): int
+    {
+        $this->client->enableProfiler();
+        $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/users');
+        self::assertResponseIsSuccessful();
+        $perfil = $this->client->getProfile();
+        self::assertNotFalse($perfil);
+        /** @var \Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector $db */
+        $db = $perfil->getCollector('db');
+
+        return $db->getQueryCount();
+    }
+
     private function abrir(): Crawler
     {
         $tela = $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/users');
         self::assertResponseIsSuccessful();
 
         return $tela;
+    }
+
+    private function comFoto(User $pessoa, string $arquivo): User
+    {
+        $this->em()->persist((new UserProfile($pessoa))->setFotoUrl($arquivo));
+        $this->em()->flush();
+
+        return $pessoa;
+    }
+
+    private function urlDaFoto(string $arquivo): string
+    {
+        return static::getContainer()->get('router')->generate('app_profile_foto_serve', ['nome' => $arquivo]);
     }
 
     private function remover(User $pessoa): void

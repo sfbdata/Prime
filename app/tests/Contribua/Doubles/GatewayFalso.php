@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Contribua\Doubles;
 
+use App\Contribua\Gateway\AssinaPorPix;
+use App\Contribua\Gateway\AssinaturaPorPix;
 use App\Contribua\Gateway\AvisoDoGateway;
 use App\Contribua\Gateway\AvisoNaoAutenticado;
 use App\Contribua\Gateway\FalhaNoGateway;
 use App\Contribua\Gateway\GatewayDeAssinatura;
 use App\Contribua\Gateway\InicioDoCheckout;
 use App\Contribua\Gateway\PedidoDeCheckout;
+use App\Contribua\Gateway\PixRecorrenteIndisponivel;
+use App\Contribua\Gateway\QrDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Gateway\SituacaoNoGateway;
 
@@ -17,7 +21,7 @@ use App\Contribua\Gateway\SituacaoNoGateway;
  * Gateway em memória, para os testes da C3 comum e como referência do contrato. Mora em tests/ de
  * propósito: em src/ ele seria a única implementação da interface e o autowiring o injetaria em produção.
  */
-final class GatewayFalso implements GatewayDeAssinatura
+final class GatewayFalso implements GatewayDeAssinatura, AssinaPorPix
 {
     public const TOKEN_DO_AVISO = 'token-falso';
 
@@ -34,6 +38,14 @@ final class GatewayFalso implements GatewayDeAssinatura
 
     /** @var array<string, string> o que chegou no último `interpretarAviso` */
     public array $ultimosCabecalhos = [];
+
+    /** Liga: o Pix recorrente vira indisponível (conta sem Pix Automático liberado). */
+    public bool $pixRecorrenteIndisponivel = false;
+
+    /** O último pedido que chegou em `assinarPorPix`. */
+    public ?PedidoDeCheckout $ultimoPedidoPix = null;
+
+    private int $sequenciaPix = 0;
 
     public function __construct(
         /** Mutável: o teste funcional troca o modo do gateway que já está no container. */
@@ -116,6 +128,35 @@ final class GatewayFalso implements GatewayDeAssinatura
         if ($atual !== null) {
             $this->assinaturas[$idDaAssinatura] = new SituacaoNoGateway($idDaAssinatura, $atual->situacao, $atual->pagaAte, $atual->referencia, $atual->idDoCliente, $valorCentavos);
         }
+    }
+
+    public function assinarPorPix(PedidoDeCheckout $pedido): AssinaturaPorPix
+    {
+        $this->exigirNoAr();
+        if ($pedido->pagador->documento === null) {
+            throw new \DomainException('Informe o CPF ou CNPJ do pagador.');
+        }
+        if ($this->pixRecorrenteIndisponivel) {
+            throw new PixRecorrenteIndisponivel('gateway falso');
+        }
+        $this->ultimoPedidoPix = $pedido;
+        $id = 'sub_pix_' . ++$this->sequenciaPix;
+        $this->assinaturas[$id] = new SituacaoNoGateway($id, SituacaoDaAssinatura::Aguardando, null, $pedido->referencia, 'cus_pix_falso', $pedido->valorCentavos);
+
+        return new AssinaturaPorPix($id, 'cus_pix_falso', $this->qrFixo());
+    }
+
+    public function qrDoPix(string $idDaAssinatura): ?QrDoPix
+    {
+        $this->exigirNoAr();
+        $atual = $this->assinaturas[$idDaAssinatura] ?? null;
+
+        return $atual !== null && $atual->situacao === SituacaoDaAssinatura::Aguardando ? $this->qrFixo() : null;
+    }
+
+    private function qrFixo(): QrDoPix
+    {
+        return new QrDoPix('00020126580014br.gov.bcb.pix-falso', 'iVBORw0KGgo=');
     }
 
     /** Simula o pagamento confirmado (o que o gateway real faria ao cobrar o cartão). */

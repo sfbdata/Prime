@@ -46,6 +46,7 @@ final class ResumirColaboradoresUseCase
                     $l['perfil_de_sistema'] ? TenantRole::NOME_EXIBIDO_PRIMARIO : $l['perfil'],
                     new \DateTimeImmutable($l['saiu_em']),
                     $l['motivo'],
+                    $l['foto'] ?? null,
                 ),
                 $this->saidas->desligadosDoEscritorio((int) $tenant->getId()),
             ),
