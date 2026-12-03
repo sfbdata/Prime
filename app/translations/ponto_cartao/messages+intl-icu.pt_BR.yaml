@@ -281,8 +281,8 @@ ponto_cartao:
             fora_sem_externo: Se está em trabalho externo ou home office, peça ao gestor a liberação do dia e depois atualize esta página.
             verbo_toque: Toque
             verbo_clique: Clique
-            indisponivel: Não foi possível descobrir sua localização agora. Tente de novo; no computador, deixe o Wi-Fi ligado.
-            demorou: A busca pela sua localização demorou demais. Tente de novo; no computador, deixe o Wi-Fi ligado.
+            indisponivel: Não foi possível descobrir sua localização agora. O sistema continua tentando; no computador, deixe o Wi-Fi ligado.
+            demorou: A busca pela sua localização está demorando. O sistema continua tentando; no computador, deixe o Wi-Fi ligado.
             pedir: 'Para registrar o ponto, o navegador precisa da sua localização. {verbo} em "Permitir localização" e escolha Permitir na janela do navegador.'
             sistema: 'O navegador tem permissão, mas a localização do aparelho está desligada ou bloqueada para o navegador. Ligue a localização nas configurações do aparelho e {verbo} em "Tentar de novo".'
             api: A localização do navegador não está funcionando nesta tela. Tente outro navegador ou fale com o gestor.

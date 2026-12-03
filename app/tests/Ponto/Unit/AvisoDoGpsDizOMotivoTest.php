@@ -134,6 +134,29 @@ final class AvisoDoGpsDizOMotivoTest extends TestCase
         }
     }
 
+    #[TestDox('demora e posição indisponível buscam de novo sozinhas; permissão negada e posição na mão, não')]
+    public function testBuscaDeNovoSozinha(): void
+    {
+        $erro = self::funcao('erroGps');
+        self::assertSame(1, substr_count($erro, 'agendarNovaBusca();'));
+        // Depois dos dois `return`: o da permissão negada e o de quem já tem a posição.
+        self::assertGreaterThan(strpos($erro, 'redesenharUltimaPosicao();'), strpos($erro, 'agendarNovaBusca();'));
+        self::assertGreaterThan(strpos($erro, 'explicarPermissaoNegada();'), strpos($erro, 'redesenharUltimaPosicao();'));
+        self::assertStringContainsString("if (!document.getElementById('btn-gps-tentar')) {", $erro);
+
+        $agendar = self::funcao('agendarNovaBusca');
+        self::assertStringContainsString('if (!ehCelular && idDoWatch !== null) {', $agendar);
+        self::assertStringContainsString('novaBuscaDoGps = setTimeout(buscarSozinho, GPS_PAUSA_NOVA_BUSCA_MS);', $agendar);
+
+        $buscar = self::funcao('buscarSozinho');
+        self::assertStringContainsString("document.addEventListener('visibilitychange', buscarSozinho, { once: true });", $buscar);
+        self::assertStringContainsString('iniciarGps();', $buscar);
+        self::assertStringContainsString('clearTimeout(novaBuscaDoGps);', self::funcao('iniciarGps'));
+        foreach ([$agendar, $buscar] as $corpo) {
+            self::assertStringNotContainsString('btnPonto', $corpo);
+        }
+    }
+
     #[TestDox('textos novos sem travessão')]
     public function testSemTravessao(): void
     {

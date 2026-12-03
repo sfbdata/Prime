@@ -280,8 +280,8 @@ ponto_cartao:
             fora_sem_externo: If you are working off-site or from home, ask your manager to release the day and then refresh this page.
             verbo_toque: Tap
             verbo_clique: Click
-            indisponivel: We could not find your location right now. Try again; on a computer, keep Wi-Fi on.
-            demorou: The search for your location took too long. Try again; on a computer, keep Wi-Fi on.
+            indisponivel: We could not find your location right now. The system keeps trying; on a computer, keep Wi-Fi on.
+            demorou: The search for your location is taking a while. The system keeps trying; on a computer, keep Wi-Fi on.
             pedir: 'To record your time, the browser needs your location. {verbo} "Allow location" and choose Allow in the browser window.'
             sistema: 'The browser has permission, but the device location is turned off or blocked for the browser. Turn on location in the device settings and {verbo} "Try again".'
             api: Browser location is not working on this screen. Try another browser or talk to your manager.

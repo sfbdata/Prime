@@ -14,8 +14,8 @@ demora) procurava uma permissão que estava concedida, sem caminho de recuperaç
 
 | Código | Aviso em `#gps-status` | Botão |
 |---|---|---|
-| 2 POSITION_UNAVAILABLE | "Não foi possível descobrir sua localização agora. Tente de novo; no computador, deixe o Wi-Fi ligado." | Tentar de novo |
-| 3 TIMEOUT | "A busca pela sua localização demorou demais. Tente de novo; no computador, deixe o Wi-Fi ligado." | Tentar de novo |
+| 2 POSITION_UNAVAILABLE | "Não foi possível descobrir sua localização agora. O sistema continua tentando; no computador, deixe o Wi-Fi ligado." | Tentar de novo |
+| 3 TIMEOUT | "A busca pela sua localização está demorando. O sistema continua tentando; no computador, deixe o Wi-Fi ligado." | Tentar de novo |
 | 1 PERMISSION_DENIED | depende de `navigator.permissions.query({name:'geolocation'})`, abaixo | |
 
 Estado da permissão no erro 1:
@@ -31,6 +31,18 @@ Computador ou celular: user agent, mais `Macintosh` com tela de toque (iPad). O 
 Só a busca mais nova fala no aviso: cada `iniciarGps()` ganha um número, e o erro de uma busca antiga (dois cliques seguidos) é ignorado.
 
 `onchange` da permissão: virou `granted` com a página aberta, a busca recomeça sozinha (getCurrentPosition e um `watchPosition` novo, porque o do bloqueio morreu); virou `prompt` ou `denied`, o aviso acompanha.
+
+## Nova busca sozinha (03/12/2026)
+
+A tela buscava a posição uma vez ao abrir. Se a busca falhava (erro 2 ou 3), parava ali, e sem posição o toque não
+registra: a pessoa dependia de achar o "Tentar de novo". Agora:
+
+- Erro 2 ou 3 sem posição na mão: 2 segundos depois a busca recomeça, e segue assim até a posição chegar.
+- No computador, o `watchPosition` é solto antes da pausa, para o navegador começar um pedido novo em vez de esperar o
+  que travou. No celular ele continua, para não interromper o GPS que ainda procura os satélites.
+- Com a página escondida, a busca espera a pessoa voltar.
+- O aviso sai em amarelo (antes vermelho), com o "Tentar de novo", e não é redesenhado a cada falha.
+- Permissão negada (erro 1) não entra no laço. A regra de exigir a localização e o raio da sede não mudam.
 
 ## Invariantes que continuam
 
