@@ -8,6 +8,12 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.24.1] - 2026-12-03
+
+### Corrigido
+
+- Tela do Ponto: a busca da localização que falha por demora ou posição indisponível recomeça sozinha até a posição chegar; no computador, o `watchPosition` é solto antes da nova busca. A exigência da localização e o raio da sede não mudam.
+
 ## [3.24.0] - 2026-12-03
 
 ### Adicionado
@@ -2940,7 +2946,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.24.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.24.1...HEAD
+[3.24.1]: https://github.com/sfbdata/Prime/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/sfbdata/Prime/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/sfbdata/Prime/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/sfbdata/Prime/compare/v3.21.0...v3.22.0
