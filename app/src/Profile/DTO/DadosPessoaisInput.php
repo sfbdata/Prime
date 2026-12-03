@@ -107,9 +107,10 @@ final class DadosPessoaisInput
             $mensagem = \strlen($cpf) === 11 ? 'CPF inválido. Confira os números.' : 'O CPF precisa ter 11 números.';
             $contexto->buildViolation($mensagem)->atPath('cpf')->addViolation();
         }
-        $cnpj = DigitoVerificador::digitos($this->cnpj);
-        if ($cnpj !== '' && $cnpj !== DigitoVerificador::digitos($this->cnpjInicial) && !DigitoVerificador::cnpjValido($cnpj)) {
-            $mensagem = \strlen($cnpj) === 14 ? 'CNPJ inválido. Confira os números.' : 'O CNPJ precisa ter 14 números.';
+        // O CNPJ novo tem letras: elas contam na conferência e na comparação com o que já estava gravado.
+        $cnpj = DigitoVerificador::cnpjSemMascara($this->cnpj);
+        if ($cnpj !== '' && $cnpj !== DigitoVerificador::cnpjSemMascara($this->cnpjInicial) && !DigitoVerificador::cnpjValido($cnpj)) {
+            $mensagem = \strlen($cnpj) === 14 ? 'CNPJ inválido. Confira os números.' : 'O CNPJ precisa ter 14 números (ou letras e números, no formato novo).';
             $contexto->buildViolation($mensagem)->atPath('cnpj')->addViolation();
         }
     }

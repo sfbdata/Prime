@@ -71,4 +71,15 @@ final class DigitoVerificador
 
         return preg_match('/^[0-9A-Z]{12}\d{2}$/', $c) === 1 && preg_match('/\D/', $c) === 1;
     }
+
+    /**
+     * CNPJ sem máscara, como vai gravado: o alfanumérico mantém as letras, em maiúsculas; qualquer outro texto fica só
+     * com os dígitos. Não confere o dígito verificador ({@see self::cnpjValido()}).
+     */
+    public static function cnpjSemMascara(?string $valor): string
+    {
+        return self::ehCnpjAlfanumerico($valor)
+            ? strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', (string) $valor))
+            : self::digitos($valor);
+    }
 }

@@ -10,6 +10,7 @@ use App\Profile\Enum\VinculoColaborador;
 use App\Profile\Repository\VinculoNoEscritorioRepository;
 use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -104,10 +105,10 @@ class VinculoNoEscritorio implements TenantAware, Auditavel
         return $this->cnpj;
     }
 
-    /** Guarda só os dígitos; vazio vira null. */
+    /** Guarda sem a máscara (o CNPJ com letras fica em maiúsculas); vazio vira null. */
     public function definirCnpj(?string $cnpj): void
     {
-        $digitos     = preg_replace('/\D/', '', (string) $cnpj) ?? '';
-        $this->cnpj  = $digitos === '' ? null : $digitos;
+        $semMascara = DigitoVerificador::cnpjSemMascara($cnpj);
+        $this->cnpj = $semMascara === '' ? null : $semMascara;
     }
 }

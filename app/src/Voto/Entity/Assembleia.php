@@ -70,7 +70,7 @@ class Assembleia implements TenantAware, Auditavel
     #[ORM\Column(length: 160, nullable: true)]
     private ?string $entidadeNome = null;
 
-    /** CNPJ da entidade, só os 14 dígitos (a máscara é da exibição). Opcional: separa entidades com nome parecido. */
+    /** CNPJ da entidade, as 14 posições sem máscara (a máscara é da exibição; o formato novo tem letras maiúsculas). Opcional: separa entidades com nome parecido. */
     #[ORM\Column(length: 14, nullable: true)]
     private ?string $cnpj = null;
 
@@ -169,7 +169,7 @@ class Assembleia implements TenantAware, Auditavel
     }
 
     /**
-     * Nome da entidade e CNPJ (só dígitos, 14), ambos opcionais; só em rascunho, como o título. A validação dos dígitos
+     * Nome da entidade e CNPJ (14 posições, sem máscara), ambos opcionais; só em rascunho, como o título. A validação dos dígitos
      * verificadores é do UseCase; aqui só o formato, para a coluna nunca guardar máscara.
      */
     public function identificarEntidade(?string $nome, ?string $cnpj): void
@@ -177,8 +177,8 @@ class Assembleia implements TenantAware, Auditavel
         $this->exigirPautasAlteraveis();
         $nome = null === $nome ? '' : trim($nome);
         $cnpj = null === $cnpj ? '' : $cnpj;
-        if ('' !== $cnpj && 1 !== preg_match('/^\d{14}$/', $cnpj)) {
-            throw new OperacaoInvalidaNaAssembleiaException('O CNPJ tem 14 dígitos.');
+        if ('' !== $cnpj && 1 !== preg_match('/^[0-9A-Z]{12}\d{2}$/', $cnpj)) {
+            throw new OperacaoInvalidaNaAssembleiaException('O CNPJ tem 14 números ou letras, sem pontuação.');
         }
         $this->entidadeNome = '' === $nome ? null : mb_substr($nome, 0, 160);
         $this->cnpj = '' === $cnpj ? null : $cnpj;

@@ -134,7 +134,7 @@ final class DadosPessoaisType extends AbstractType
             ->add('cnpj', TextType::class, [
                 'label'    => 'CNPJ (se houver)',
                 'required' => false,
-                'attr'     => ['maxlength' => 18, 'placeholder' => 'Somente números'],
+                'attr'     => ['maxlength' => 18, 'placeholder' => 'Números ou letras'],
             ]);
     }
 

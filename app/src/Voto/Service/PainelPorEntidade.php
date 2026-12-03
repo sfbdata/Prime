@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Service;
 
+use App\Shared\Service\DigitoVerificador;
 use App\Voto\DTO\AssembleiaNoPainel;
 use App\Voto\DTO\FiltroDoPainel;
 use App\Voto\DTO\GrupoDaEntidade;
@@ -154,8 +155,12 @@ final class PainelPorEntidade
             return true;
         }
         $digitos = CnpjDaEntidade::somenteDigitos($filtro->busca);
+        if ('' !== $digitos && str_contains((string) $assembleia->cnpj, $digitos)) {
+            return true;
+        }
 
-        return '' !== $digitos && str_contains((string) $assembleia->cnpj, $digitos);
+        // CNPJ com letras digitado com outra pontuação.
+        return DigitoVerificador::ehCnpjAlfanumerico($filtro->busca) && DigitoVerificador::cnpjSemMascara($filtro->busca) === $assembleia->cnpj;
     }
 
     private static function posto(AssembleiaNoPainel $assembleia): int

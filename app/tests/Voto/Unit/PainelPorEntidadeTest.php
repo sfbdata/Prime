@@ -71,6 +71,21 @@ final class PainelPorEntidadeTest extends TestCase
         }
     }
 
+    #[TestDox('CNPJ com letras: sai com máscara e a busca acha com ou sem máscara, em maiúsculas ou minúsculas')]
+    public function testCnpjComLetras(): void
+    {
+        $a = $this->assembleia('AGO', 'Jardim', '12ABC34501DE35');
+        $b = $this->assembleia('Outra', 'Sol', '12XYZ34501DE35');
+        $servico = new PainelPorEntidade();
+
+        self::assertSame('12.ABC.345/01DE-35', $servico->agrupar([$a], new FiltroDoPainel())->grupos[0]->cnpj);
+        foreach (['12.ABC.345/01DE-35', '12abc34501de35', '12abc345', '12ABC345/01DE-35'] as $busca) {
+            $grupos = $servico->agrupar([$a, $b], FiltroDoPainel::de($busca, '', ''))->grupos;
+            self::assertCount(1, $grupos, 'busca: ' . $busca);
+            self::assertSame('Jardim', $grupos[0]->nome);
+        }
+    }
+
     #[TestDox('Filtro de entidade usa a chave do grupo; situação: em andamento, rascunhos e concluídas')]
     public function testFiltros(): void
     {

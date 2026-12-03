@@ -25,8 +25,9 @@ Desenho: `16 - Ponto Eletronico - VS 08.11.26` (janela "Cadastro facial", tela c
 
 1. O navegador abre a câmera (já é assim no desenho) e pede ao servidor um **desafio**: o lado para virar o rosto, sorteado
    (esquerda ou direita, ver P3), válido por 90 s e de uso único, guardado na sessão.
-2. A tela cheia mostra os passos ("Posicione o rosto na área de marcação", "Vire o rosto para a esquerda" (ou direita), "Mantenha a
-   posição") e captura de 10 a 12 quadros JPEG pequenos (320 px de largura) ao longo deles.
+2. A tela cheia mostra os passos ("Posicione o rosto na área de marcação", "Vire o rosto devagar para a esquerda" (ou direita),
+   "Volte a olhar para a câmera"; 3 s, 5 s e 4 s desde 03/12/2026, porque os 3,8 s do desenho não davam tempo de ler e
+   virar) e captura de 10 a 12 quadros JPEG pequenos (320 px de largura) ao longo deles.
 3. Os quadros vão junto com a batida (`POST /ponto/batida`, campo `facial`). O PHP repassa ao serviço `facial` na
    rede interna e **descarta os quadros** (o BlueJus não guarda nada; ver "Captura guiada ao vivo").
 4. O serviço confere a prova de vida contra o desafio do servidor e devolve o vetor do rosto (128 números do SFace).

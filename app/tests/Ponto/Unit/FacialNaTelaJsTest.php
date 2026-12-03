@@ -19,12 +19,12 @@ final class FacialNaTelaJsTest extends TestCase
 {
     private const RAIZ = __DIR__ . '/../../..';
 
-    #[TestDox('Os tempos do desenho (1.200, 2.400, 3.400 e 3.820 ms), a espera de 2.500 ms por vídeo e os 12 quadros de 320 px')]
+    #[TestDox('Os passos dão tempo de ler e virar (3 s, 5 s e 4 s), a espera de 2.500 ms por vídeo e os 12 quadros de 320 px')]
     public function testTemposEQuadros(): void
     {
         $js = self::arquivo('public/js/ponto-facial.js');
 
-        foreach (['PASSO_2_EM_MS = 1200', 'PASSO_3_EM_MS = 2400', 'BORDA_EM_MS = 3400', 'FIM_EM_MS = 3820', 'VIDEO_PRAZO_MS = 2500', 'QUADROS = 12', 'LARGURA_DO_QUADRO = 320'] as $trecho) {
+        foreach (['PASSO_2_EM_MS = 3000', 'PASSO_3_EM_MS = 8000', 'FIM_EM_MS = 12000', 'VIDEO_PRAZO_MS = 2500', 'QUADROS = 12', 'LARGURA_DO_QUADRO = 320'] as $trecho) {
             self::assertStringContainsString($trecho, $js);
         }
         self::assertStringContainsString("getUserMedia({ video: { facingMode: 'user', width: 640 }, audio: false })", $js);
@@ -111,16 +111,51 @@ final class FacialNaTelaJsTest extends TestCase
         self::assertStringNotContainsString('identidade_facial', $facial);
     }
 
-    #[TestDox('PR 5: a câmera captura o número de quadros do desafio (de 10 a 12); fora disso, os 12; o último sai no mesmo instante')]
+    #[TestDox('PR 5: a câmera captura o número de quadros do desafio (de 10 a 12); fora disso, os 12; quem perde quadro é o giro')]
     public function testQuadrosDoMaster(): void
     {
         $js = self::arquivo('public/js/ponto-facial.js');
 
         self::assertStringContainsString('Number.isInteger(pedido) && pedido >= QUADROS_MINIMOS_DO_MASTER && pedido <= QUADROS ? pedido : QUADROS', $js);
         self::assertStringContainsString('QUADROS_MINIMOS_DO_MASTER = ' . AjustesDaFacial::QUADROS_MINIMOS . ';', $js);
-        self::assertStringContainsString('const total = quadrosDoDesafio(desafio);', $js);
-        self::assertStringContainsString('Math.floor((QUADROS - 1) * INTERVALO_DOS_QUADROS_MS / (total - 1))', $js);
-        self::assertStringContainsString('for (let i = 0; i < total; i++)', $js);
+        self::assertStringContainsString('instantesDosQuadros(quadrosDoDesafio(desafio))', $js);
+        self::assertStringContainsString('naJanela(JANELA_DO_GIRO_MS, total - 2 * QUADROS_DE_FRENTE)', $js);
+    }
+
+    #[TestDox('Os quadros de cada passo saem depois do tempo de leitura (1,8 s ou mais) e antes da instrução seguinte')]
+    public function testQuadrosDepoisDoTempoDeLeitura(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $numero = static function (string $nome) use ($js): int {
+            self::assertSame(1, preg_match('/const ' . $nome . ' = (\d+);/', $js, $m), $nome);
+
+            return (int) $m[1];
+        };
+        $passos = [
+            'JANELA_DA_FRENTE_MS' => [0, $numero('PASSO_2_EM_MS')],
+            'JANELA_DO_GIRO_MS' => [$numero('PASSO_2_EM_MS'), $numero('PASSO_3_EM_MS')],
+            'JANELA_DA_VOLTA_MS' => [$numero('PASSO_3_EM_MS'), $numero('FIM_EM_MS')],
+        ];
+        foreach ($passos as $janela => [$inicio, $fim]) {
+            self::assertSame(1, preg_match('/const ' . $janela . ' = \[(\d+), (\d+)\];/', $js, $m), $janela);
+            self::assertGreaterThanOrEqual($inicio + 1800, (int) $m[1], $janela . ': tempo de ler e fazer');
+            self::assertLessThan($fim, (int) $m[2], $janela . ': antes da instrução seguinte');
+        }
+        // O servidor pede 2 quadros seguidos de frente no começo e no fim, e 2 virados.
+        self::assertGreaterThanOrEqual(2, $numero('QUADROS_DE_FRENTE'));
+        self::assertGreaterThanOrEqual(4, AjustesDaFacial::QUADROS_MINIMOS - 2 * $numero('QUADROS_DE_FRENTE'));
+    }
+
+    #[TestDox('A seta do giro e a contagem ficam sobre o vídeo, e o último passo pede para voltar a olhar para a câmera')]
+    public function testSetaEContagemSobreOVideo(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $tela = self::trecho(self::arquivo('templates/ponto/_tela_cheia.html.twig'), 'data-tc-face-oval>', 'data-tc-face-apoio');
+
+        self::assertStringContainsString('data-tc-face-seta hidden', $tela);
+        self::assertStringContainsString('data-tc-face-contagem hidden', $tela);
+        self::assertStringContainsString("mostrarPasso(t('passo_volte'), '', PASSO_3_EM_MS, FIM_EM_MS);", $js);
+        self::assertStringNotContainsString('passo_mantenha', $js);
     }
 
     #[TestDox('PR 5: no Master, a carga que funciona limpa o aviso de erro da anterior')]

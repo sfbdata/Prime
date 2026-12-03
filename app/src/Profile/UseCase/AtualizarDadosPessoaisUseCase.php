@@ -11,6 +11,7 @@ use App\Profile\Entity\VinculoNoEscritorio;
 use App\Profile\Enum\VinculoColaborador;
 use App\Profile\Repository\UserProfileRepository;
 use App\Profile\Repository\VinculoNoEscritorioRepository;
+use App\Profile\Service\ChavePix;
 
 /**
  * "Editar informações" do Meu Perfil (desenho "07 - Meu Perfil", VS 18.10.26; spec
@@ -48,7 +49,7 @@ final class AtualizarDadosPessoaisUseCase
         $perfil->setNomeCompleto(trim((string) $input->nomeCompleto));
         $perfil->setStatus(self::textoOuNulo($input->status));
         $perfil->setTelefone($input->telefone);
-        $perfil->setChavePixRecompensa($input->chavePixRecompensa);
+        $perfil->setChavePixRecompensa(ChavePix::paraGravar($input->chavePixRecompensa));
         // Como digitado (o espelho de ponto imprime o CPF gravado); a tela formata ao exibir.
         $perfil->setCpf(self::textoOuNulo($input->cpf));
         $perfil->setDataNascimento($input->dataNascimento);

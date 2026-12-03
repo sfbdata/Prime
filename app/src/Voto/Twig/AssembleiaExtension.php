@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Twig;
 
+use App\Shared\Service\DigitoVerificador;
 use App\Voto\Controller\AssembleiaController;
 use App\Voto\Service\AvisosDoVoto;
 use App\Voto\Service\CnpjDaEntidade;
@@ -55,13 +56,13 @@ final class AssembleiaExtension extends AbstractExtension
         return new ControllerReference(AssembleiaController::class . '::' . $acao, [], $query);
     }
 
-    /** CNPJ digitado, com ou sem máscara, como "00.000.000/0000-00" quando são 14 dígitos; senão como veio (o erro do formulário volta o que se digitou). */
+    /** CNPJ digitado, com ou sem máscara, como "00.000.000/0000-00" quando são 14 dígitos (ou letras e dígitos, no formato novo); senão como veio (o erro do formulário volta o que se digitou). */
     public static function cnpj(?string $informado): string
     {
         $informado = (string) $informado;
-        $digitos = CnpjDaEntidade::somenteDigitos($informado);
+        $cnpj = DigitoVerificador::cnpjSemMascara($informado);
 
-        return 14 === \strlen($digitos) ? CnpjDaEntidade::formatar($digitos) : $informado;
+        return 14 === \strlen($cnpj) ? CnpjDaEntidade::formatar($cnpj) : $informado;
     }
 
     public static function fracao(?string $decimal): string

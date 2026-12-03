@@ -222,6 +222,7 @@ perfil:
         serie: SERIES
         data_admissao: HIRE DATE
         cnpj: CNPJ (IF ANY)
+        cnpj_placeholder: Numbers or letters
         contrato_inicio_ajuda: Date the relationship started
     revisao:
         titulo: Is your profile up to date?

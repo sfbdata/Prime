@@ -23,10 +23,23 @@ final class ChavePix
         }
 
         return DigitoVerificador::cpfValido($chave) && self::soNumerosEPontuacao($chave)
-            || DigitoVerificador::cnpjValido($chave) && self::soNumerosEPontuacao($chave)
+            || self::cnpj($chave)
             || filter_var($chave, \FILTER_VALIDATE_EMAIL) !== false
             || self::celular($chave)
             || self::aleatoria($chave);
+    }
+
+    /** A chave como vai gravada: como digitada, só aparada. O CNPJ com letras vai em maiúsculas, como o PIX o registra. */
+    public static function paraGravar(?string $chave): string
+    {
+        $chave = trim((string) $chave);
+
+        return self::cnpj($chave) ? strtoupper($chave) : $chave;
+    }
+
+    private static function cnpj(string $chave): bool
+    {
+        return preg_match('/^[0-9A-Za-z.\-\/]+$/', $chave) === 1 && DigitoVerificador::cnpjValido($chave);
     }
 
     private static function soNumerosEPontuacao(string $chave): bool
