@@ -7,8 +7,9 @@
  *    pessoa; com a opcional, é o "Registrar com reconhecimento facial". Só o toque de verdade (`isTrusted`) vira facial: os
  *    toques refeitos pela própria tela ("Tentar novamente", "Registrar assim mesmo") são a batida de sempre.
  * 2. A janela "Cadastro facial" (primeira vez) e a câmera em tela cheia (fase `face` de js/ponto-tela-cheia.js): o
- *    servidor sorteia o lado do giro (POST do desafio), a câmera abre (2.500 ms sem vídeo é "sem câmera"), os passos do
- *    desenho correm ("Posicione o rosto...", "Vire o rosto para a esquerda/direita", "Mantenha a posição") e 12 quadros
+ *    servidor sorteia o lado do giro (POST do desafio), a câmera abre (2.500 ms sem vídeo é "sem câmera"), os passos
+ *    correm com tempo de ler e de fazer ("Posicione o rosto...", "Vire o rosto devagar para a esquerda/direita", "Volte a
+ *    olhar para a câmera"), com a seta e a contagem sobre o vídeo, e 12 quadros
  *    JPEG de 320 px (o servidor aceita de 6 a 12) saem do canvas, SEM espelho (o vídeo na tela é espelhado; o quadro,
  *    não). Os quadros vão ao servidor, que confere a prova de vida e cria o cadastro; ele devolve o motivo da recusa
  *    quando for o caso. Quadro nenhum fica guardado aqui depois do envio.
@@ -49,14 +50,19 @@
         return;
     }
 
-    // Os tempos dos passos são os do desenho (L532 a L534), contados do começo da captura: o segundo passo em 1.200 ms, o
-    // terceiro em 2.400, a borda verde em 3.400 e o fim em 3.820. Doze quadros, um a cada 300 ms (o servidor pede de 6 a 12).
-    const PASSO_2_EM_MS = 1200;
-    const PASSO_3_EM_MS = 2400;
-    const BORDA_EM_MS = 3400;
-    const FIM_EM_MS = 3820;
+    // Os tempos do desenho (3,8 s ao todo, 1,2 s para ler e virar) não davam para a pessoa comum: pedido do Samuel em
+    // 03/12/2026. Cada passo tem tempo de leitura, e os quadros só saem depois dele, quando a pessoa já fez o que foi pedido.
+    // Contados do começo da captura. Os 12 quadros são divididos entre os passos (o servidor pede de 6 a 12).
+    const PASSO_2_EM_MS = 3000;
+    const PASSO_3_EM_MS = 8000;
+    const FIM_EM_MS = 12000;
     const QUADROS = 12;
-    const INTERVALO_DOS_QUADROS_MS = 300;
+    // De frente no começo e no fim: 3 quadros em cada (o servidor pede 2). O resto, até os 6, é do giro (o servidor pede 2).
+    const QUADROS_DE_FRENTE = 3;
+    // A janela de captura de cada passo: [primeiro quadro, último quadro].
+    const JANELA_DA_FRENTE_MS = [1800, 2800];
+    const JANELA_DO_GIRO_MS = [5000, 7800];
+    const JANELA_DA_VOLTA_MS = [10700, 11700];
     // O Master ajusta quantos quadros a câmera captura (Configurações globais, até os 12): o número vem com o desafio.
     const QUADROS_MINIMOS_DO_MASTER = 10;
     const LARGURA_DO_QUADRO = 320;
@@ -428,6 +434,8 @@
         elemento('[data-tc-face-varredura]').hidden = true;
         elemento('[data-tc-face-sem]').hidden = true;
         elemento('[data-tc-face-sistema]').hidden = true;
+        elemento('[data-tc-face-seta]').hidden = true;
+        elemento('[data-tc-face-contagem]').hidden = true;
     }
 
     // Sem câmera (sem `getUserMedia`, permissão negada ou 2.500 ms sem vídeo): explica e oferece a batida normal. Nunca trava.
@@ -436,6 +444,8 @@
         elemento('[data-tc-face-video]').hidden = true;
         elemento('[data-tc-face-varredura]').hidden = true;
         elemento('[data-tc-face-sem]').hidden = false;
+        elemento('[data-tc-face-seta]').hidden = true;
+        elemento('[data-tc-face-contagem]').hidden = true;
         escrever('[data-tc-face-titulo]', t('sem_camera_titulo'));
         escrever('[data-tc-face-apoio]', t(motivo === 'negada' ? 'sem_camera_negada' : 'sem_camera_texto'));
         const sistema = elemento('[data-tc-face-sistema]');
@@ -536,27 +546,55 @@
         return Number.isInteger(pedido) && pedido >= QUADROS_MINIMOS_DO_MASTER && pedido <= QUADROS ? pedido : QUADROS;
     }
 
-    // Os passos do desenho e os quadros: um a cada 300 ms, desenhados no canvas SEM espelhar, em JPEG. Com menos de 12, o
-    // intervalo cresce para o último quadro sair no mesmo instante; sobram menos quadros em cada passo, e a chance de a
-    // prova de vida recusar o giro aumenta (por isso o Master não desce de 10).
+    // Os instantes dos quadros: 3 de frente, os do giro e 3 de frente, espalhados por igual na janela de cada passo. Com menos
+    // de 12 (ajuste do Master), quem perde quadro é o giro, que ainda fica com 4.
+    function instantesDosQuadros(total) {
+        const naJanela = function (janela, quantidade) {
+            return Array.from({ length: quantidade }, function (_, i) {
+                return Math.round(janela[0] + i * (janela[1] - janela[0]) / (quantidade - 1));
+            });
+        };
+
+        return naJanela(JANELA_DA_FRENTE_MS, QUADROS_DE_FRENTE)
+            .concat(naJanela(JANELA_DO_GIRO_MS, total - 2 * QUADROS_DE_FRENTE), naJanela(JANELA_DA_VOLTA_MS, QUADROS_DE_FRENTE));
+    }
+
+    // Um passo da câmera: a instrução, a seta do giro sobre o vídeo (que é espelhado: a esquerda da pessoa é a da tela), a
+    // contagem dos segundos que faltam e, na troca, o aviso sonoro (quem virou o rosto pode não estar lendo a tela).
+    function mostrarPasso(texto, lado, inicioMs, fimMs) {
+        agendar(function () {
+            escrever('[data-tc-face-titulo]', texto);
+            const seta = elemento('[data-tc-face-seta]');
+            seta.hidden = lado === '';
+            seta.className = 'pe-tc-seta' + (lado === '' ? '' : ' pe-tc-seta--' + lado);
+            elemento('[data-tc-face-contagem]').hidden = false;
+            if (inicioMs > 0 && window.PontoSons) {
+                window.PontoSons.passo();
+            }
+        }, inicioMs);
+        for (let falta = Math.ceil((fimMs - inicioMs) / 1000); falta > 0; falta--) {
+            agendar(function () { escrever('[data-tc-face-contagem]', String(falta)); }, Math.max(inicioMs, fimMs - falta * 1000));
+        }
+    }
+
+    // Os três passos e os quadros, desenhados no canvas SEM espelhar, em JPEG.
     function conduzir(minha, video, desafio) {
         elemento('[data-tc-face-varredura]').hidden = false;
         const quadros = [];
-        const passoDoGiro = t(desafio.lado === 'esquerda' ? 'passo_esquerda' : 'passo_direita');
-        escrever('[data-tc-face-titulo]', t('passo_posicione'));
-        agendar(function () { escrever('[data-tc-face-titulo]', passoDoGiro); }, PASSO_2_EM_MS);
-        agendar(function () { escrever('[data-tc-face-titulo]', t('passo_mantenha')); }, PASSO_3_EM_MS);
-        agendar(function () { elemento('[data-tc-face-oval]').classList.add('pe-tc-oval--pronta'); }, BORDA_EM_MS);
-        const total = quadrosDoDesafio(desafio);
-        const intervalo = Math.floor((QUADROS - 1) * INTERVALO_DOS_QUADROS_MS / (total - 1));
-        for (let i = 0; i < total; i++) {
+        mostrarPasso(t('passo_posicione'), '', 0, PASSO_2_EM_MS);
+        mostrarPasso(t(desafio.lado === 'esquerda' ? 'passo_esquerda' : 'passo_direita'), desafio.lado, PASSO_2_EM_MS, PASSO_3_EM_MS);
+        mostrarPasso(t('passo_volte'), '', PASSO_3_EM_MS, FIM_EM_MS);
+        const instantes = instantesDosQuadros(quadrosDoDesafio(desafio));
+        instantes.forEach(function (emMs) {
             agendar(function () {
                 const quadro = capturar(video);
                 if (quadro !== '') {
                     quadros.push(quadro);
                 }
-            }, i * intervalo);
-        }
+            }, emMs);
+        });
+        // A borda verde do desenho: o último quadro já saiu.
+        agendar(function () { elemento('[data-tc-face-oval]').classList.add('pe-tc-oval--pronta'); }, instantes[instantes.length - 1]);
         agendar(function () {
             if (minha === geracao) {
                 enviar(desafio, quadros);

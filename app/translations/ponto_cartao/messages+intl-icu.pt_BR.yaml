@@ -163,9 +163,9 @@ ponto_cartao:
             bater_ponto: Bater Ponto
         facial:
             passo_posicione: Posicione o rosto na área de marcação
-            passo_esquerda: Vire o rosto para a esquerda
-            passo_direita: Vire o rosto para a direita
-            passo_mantenha: Mantenha a posição
+            passo_esquerda: Vire o rosto devagar para a esquerda
+            passo_direita: Vire o rosto devagar para a direita
+            passo_volte: Volte a olhar para a câmera
             apoio: A imagem é usada somente para confirmar a sua identidade.
             erro_marcar: É preciso marcar a autorização para continuar.
             erro_imagem: Não foi possível ler a imagem da câmera. Tente de novo.

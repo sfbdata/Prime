@@ -149,6 +149,15 @@
         });
     }
 
+    // A troca de passo da câmera da facial: um toque curto e uma vibração, para quem virou o rosto e não está lendo a tela.
+    function passo() {
+        vibrar(40);
+        if (!podeTocar()) {
+            return;
+        }
+        quandoPronto(function () { tom(880, 0, 0.18, 0.2); });
+    }
+
     // `vibra` do desenho.
     function vibrar(padrao) {
         try {
@@ -207,5 +216,5 @@
         desenharBotao();
     }
 
-    window.PontoSons = Object.freeze({ CHAVE_MUDO, configurar, liberar, ok, erro, vibrar, resultado, mudo });
+    window.PontoSons = Object.freeze({ CHAVE_MUDO, configurar, liberar, ok, erro, passo, vibrar, resultado, mudo });
 })();

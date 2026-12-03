@@ -1414,7 +1414,8 @@
     padding: 24px 16px;
     text-align: center;
 }
-.pe-tc-face-titulo { font-size: clamp(20px, 3.6vw, 28px); }
+/* Maior que no desenho (20 a 28 px) e em negrito: a pessoa não achava a instrução (Samuel, 03/12/2026). A altura de 2 linhas não deixa a oval pular. */
+.pe-tc-face-titulo { font-size: clamp(30px, 6vw, 48px); font-weight: 700; line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; justify-content: center; }
 .pe-tc-oval {
     position: relative;
     width: min(68vmin, 320px);
@@ -1439,6 +1440,41 @@
     animation: pe-tc-varre 2.2s ease-in-out infinite;
 }
 @keyframes pe-tc-varre { 0%, 100% { top: 8%; } 50% { top: 88%; } }
+/* A seta do giro e a contagem, sobre o vídeo. A seta aponta e anda para o lado pedido. */
+.pe-tc-seta {
+    position: absolute;
+    top: 50%;
+    width: 76px;
+    height: 76px;
+    margin-top: -38px;
+    border-radius: 50%;
+    background: #59d98e;
+    color: #072538;
+    font-size: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pe-tc-seta 1s ease-in-out infinite;
+}
+.pe-tc-seta--esquerda { left: 8px; --pe-tc-seta-anda: -6px; }
+.pe-tc-seta--direita { right: 8px; --pe-tc-seta-anda: 6px; }
+.pe-tc-seta--direita > i { transform: scaleX(-1); }
+@keyframes pe-tc-seta { 50% { transform: translateX(var(--pe-tc-seta-anda, 0)); } }
+.pe-tc-contagem {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    border-radius: 50%;
+    background: rgba(7, 37, 56, .8);
+    color: #fff;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 48px;
+}
+.pe-tc-seta[hidden], .pe-tc-contagem[hidden] { display: none; }
 .pe-tc-face-sem { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); font-size: min(52vmin, 240px); line-height: 1; color: #1c5475; }
 .pe-tc-face-apoio { font-size: 14px; color: #c7dce9; max-width: 420px; }
 .pe-tc-face-botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -1446,9 +1482,18 @@
 .pe-tc-btn--face { height: 38px; font-size: 14px; border: 1px solid rgba(255, 255, 255, .55); background: transparent; color: #fff; }
 .pe-tc-btn--face:hover { background: rgba(255, 255, 255, .12); }
 .pe-tc-etapa[hidden] { display: none; }
+/* Tela baixa (celular com a barra do navegador, ou deitado): a oval encolhe para o "Cancelar" caber sem rolar. */
+@media (max-height: 680px) {
+    .pe-tc-face { gap: 10px; padding: 12px 16px; }
+    .pe-tc-oval { width: min(68vmin, 34vh); }
+    .pe-tc-face-titulo { font-size: clamp(24px, 5vh, 30px); min-height: 0; }
+    .pe-tc-seta { width: 48px; height: 48px; margin-top: -24px; font-size: 30px; }
+    .pe-tc-contagem { width: 36px; height: 36px; margin-left: -18px; bottom: 8px; font-size: 20px; line-height: 36px; }
+}
 /* Movimento reduzido (L74): a linha de varredura da câmera some. */
 @media (prefers-reduced-motion: reduce) {
     .pe-tc-varredura { display: none; }
+    .pe-tc-seta { animation: none; }
 }
 /* Configurações: a situação da pessoa e o "Excluir meu cadastro" (L249). */
 .pe-config-facial-pessoa { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--pe-texto-2); }
