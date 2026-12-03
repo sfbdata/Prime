@@ -9,6 +9,7 @@ use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\ConfiguracaoDePagamento;
 use App\Contribua\Entity\Plano;
 use App\Contribua\Gateway\AssinaPorPix;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\GatewaysDeAssinatura;
 use App\Contribua\Gateway\InicioDoCheckout;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
@@ -106,7 +107,15 @@ final class MontarPagamentoDoContribuaUseCase
             'pagaAte' => $viva->getPagaAte()?->format('d/m/Y'),
             'cancelavel' => \in_array($viva->getSituacao(), [SituacaoDaAssinatura::Ativa, SituacaoDaAssinatura::Inadimplente], true),
             'gateway' => self::nome($viva->getGateway()),
+            'pix' => $viva->porPix(),
+            'autorizacao' => self::autorizacaoDoPix($viva),
         ];
+    }
+
+    /** Só no Pix recorrente e enquanto a assinatura vale: o texto da autorização no banco. Cartão e cancelada: null. */
+    private static function autorizacaoDoPix(AssinaturaDeEspaco $a): ?string
+    {
+        return $a->porPix() && $a->getSituacao() !== SituacaoDaAssinatura::Cancelada ? AutorizacaoDoPix::rotulo($a->getAutorizacaoPix()) : null;
     }
 
     /** @return array<string, mixed> */
@@ -166,6 +175,8 @@ final class MontarPagamentoDoContribuaUseCase
             'situacao' => self::rotuloDaSituacao($a),
             'cor' => self::corDaSituacao($a->getSituacao()),
             'pendente' => $a->getSituacao() === SituacaoDaAssinatura::Aguardando,
+            'pix' => $a->porPix(),
+            'autorizacao' => self::autorizacaoDoPix($a),
         ];
     }
 

@@ -7,12 +7,13 @@
              data-url-cancelar="{{ path('contribua_assinatura_cancelar') }}" data-csrf="{{ csrf_token('contribua') }}">
         <div class="mp-card-topo">
             <span class="mp-card-selo"><i class="bi bi-hdd-stack"></i></span>
-            <div><b>Assinatura de espaço</b><div class="mp-card-sub">Plano {{ a.plano }} · {{ a.gb }} GB · {{ a.valor }}/mês no cartão ({{ a.gateway }})</div></div>
+            <div><b>Assinatura de espaço</b><div class="mp-card-sub">Plano {{ a.plano }} · {{ a.gb }} GB · {{ a.valor }}/mês {{ a.pix ? 'por Pix recorrente' : 'no cartão (' ~ a.gateway ~ ')' }}</div></div>
         </div>
         <div class="mp-seguranca">
             <div>
                 <b style="color: {{ a.cor }}">{{ a.situacao|capitalize }}</b>
                 {% if a.pagaAte %}<br>{{ a.cancelavel ? 'Próxima cobrança em' : 'O espaço do plano vale até' }} {{ a.pagaAte }}. Nenhum arquivo é apagado se cancelar.{% endif %}
+                {% if a.pix and a.autorizacao %}<br><span data-assinatura-autorizacao>{{ a.autorizacao }}</span>{% endif %}
                 <div class="mp-assinatura-retorno" data-assinatura-retorno hidden></div>
             </div>
             <a class="mp-btn-azul" href="{{ path('contribua_index') }}#espaco"><i class="bi bi-hdd-stack"></i>Ver espaço</a>

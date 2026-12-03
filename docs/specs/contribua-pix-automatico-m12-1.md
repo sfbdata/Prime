@@ -87,6 +87,9 @@ alteração de expectativa.
   plano não fica preso no "em confirmação". O Pix aguardando é cancelado no Asaas (DELETE) e trocado pelo novo, só
   depois de o Asaas confirmar que não há pagamento. Se o DELETE falhar, o novo não é criado (nada de cobrança dupla) e
   a tela mostra uma mensagem clara. No PR 2 continua o comportamento do cartão (barra com "em confirmação").
+  Feito no PR 3: se a leitura depois do DELETE falhar, o pedido antigo fica Aguardando e o novo é barrado.
+- **Q3, como ficou** (PR 3): o Contribua não tem e-mail de ampliação; o aviso vai no corpo do aviso ao primário (sino e
+  Central), só para assinatura por Pix.
 - **Q6. Métrica de conversão** (Coordenador, 02/12): o clique "Já autorizei no banco" não conta conversão (não prova
   pagamento). Lacuna com nome: a compra por Pix ainda não entra no `BJMetricas.conv`.
 

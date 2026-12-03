@@ -15,4 +15,16 @@ enum AutorizacaoDoPix: string
     case Cancelada = 'cancelada';
     case Recusada = 'recusada';
     case Expirada = 'expirada';
+
+    /** O texto simples da situação, para Meu Perfil e Master. Sem autorização ainda (null), o banco ainda não foi acionado. */
+    public static function rotulo(?self $autorizacao): string
+    {
+        return match ($autorizacao) {
+            self::Ativa => 'Débito automático ativo',
+            self::Cancelada => 'Autorização cancelada no banco: as cobranças chegam como Pix comum',
+            self::Recusada => 'Autorização recusada no banco',
+            self::Expirada => 'Autorização expirada',
+            self::Criada, null => 'Aguardando autorização no banco',
+        };
+    }
 }

@@ -27,12 +27,13 @@ final class AvisoAoPrimario
     ) {
     }
 
-    public function avisar(Tenant $escritorio, string $mensagem, string $url): void
+    /** `$texto`: corpo mais longo que o título (sem ele, os dois são iguais). */
+    public function avisar(Tenant $escritorio, string $mensagem, string $url, ?string $texto = null): void
     {
         $mensagem = AvisoAoMaster::caber($mensagem);
         try {
             foreach ($this->vinculos->findUsuariosAdminsAtivos($escritorio) as $primario) {
-                $this->notificacoes->criarNotificacao($primario, $escritorio, self::TIPO_ASSINATURA, $mensagem, $url);
+                $this->notificacoes->criarNotificacao($primario, $escritorio, self::TIPO_ASSINATURA, $mensagem, $url, $texto);
             }
         } catch (\Throwable $falha) {
             $this->logger->error('Contribua: aviso ao primário não foi criado', ['tenant' => $escritorio->getId(), 'erro' => $falha->getMessage()]);
