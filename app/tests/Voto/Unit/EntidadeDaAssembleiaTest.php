@@ -48,6 +48,23 @@ final class EntidadeDaAssembleiaTest extends TestCase
         self::assertSame('11222333000181', $salva->getCnpj());
     }
 
+    #[TestDox('A entidade guarda o CNPJ com letras e recusa minúsculas, máscara e letra no dígito verificador')]
+    public function testEntidadeGuardaCnpjComLetras(): void
+    {
+        $assembleia = new Assembleia(new Tenant(), 'AGO', PesoDoVoto::Unidade, 'Gestora');
+        $assembleia->identificarEntidade('Jardim', '12ABC34501DE35');
+        self::assertSame('12ABC34501DE35', $assembleia->getCnpj());
+
+        foreach (['12abc34501de35', '12.ABC.345/01DE-35', '12ABC34501DE3X'] as $errado) {
+            try {
+                $assembleia->identificarEntidade('Jardim', $errado);
+                self::fail('devia recusar ' . $errado);
+            } catch (OperacaoInvalidaNaAssembleiaException) {
+                self::assertSame('12ABC34501DE35', $assembleia->getCnpj());
+            }
+        }
+    }
+
     #[TestDox('Criar sem entidade nem CNPJ deixa os dois nulos')]
     public function testCriarSemEntidade(): void
     {

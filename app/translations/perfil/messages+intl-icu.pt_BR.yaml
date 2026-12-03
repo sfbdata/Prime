@@ -229,6 +229,7 @@ perfil:
         serie: SÉRIE
         data_admissao: DATA DE ADMISSÃO
         cnpj: CNPJ (SE HOUVER)
+        cnpj_placeholder: Números ou letras
         contrato_inicio_ajuda: Data em que o vínculo começou
     revisao:
         titulo: Seu cadastro está atualizado?

@@ -308,7 +308,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
         $cnpj = $tela->filter('label.vL:contains("CNPJ (opcional, separa entidades com nome parecido)") input[name="cnpj"]');
         self::assertCount(1, $cnpj);
         self::assertSame('00.000.000/0000-00', $cnpj->attr('placeholder'));
-        self::assertSame('numeric', $cnpj->attr('inputmode'));
+        self::assertNull($cnpj->attr('inputmode'), 'o CNPJ novo tem letras: o teclado do celular não pode ser só de números');
     }
 
     #[TestDox('Criar com entidade e CNPJ mascarado grava só os dígitos; a edição mostra a máscara')]
@@ -325,6 +325,23 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
         $edicao = $this->client->request('GET', '/voto/assembleias/' . $linha['id'] . '/editar');
         self::assertSame('11.222.333/0001-81', $edicao->filter('input[name="cnpj"]')->attr('value'));
         self::assertSame('Residencial Jardim', $edicao->filter('input[name="entidade"]')->attr('value'));
+    }
+
+    #[TestDox('Criar com CNPJ com letras grava em maiúsculas; a edição mostra a máscara; dígito errado volta como digitado')]
+    public function testCriarComCnpjComLetras(): void
+    {
+        $nova = fn (string $cnpj) => $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => 'Jardim', 'cnpj' => $cnpj]));
+
+        $tela = $nova('12.ABC.345/01DE-36');
+        self::assertStringContainsString('CNPJ válido', $tela->filter('.voto-erro')->text());
+        self::assertSame('12.ABC.345/01DE-36', $tela->filter('input[name="cnpj"]')->attr('value'));
+
+        $nova('12.abc.345/01de-35');
+        self::assertResponseRedirects();
+        $linhas = $this->em->getConnection()->fetchAllAssociative('SELECT id, cnpj FROM voto.assembleia WHERE tenant_id = ?', [$this->escritorio->getId()]);
+        self::assertSame(['12ABC34501DE35'], array_column($linhas, 'cnpj'));
+        $edicao = $this->client->request('GET', '/voto/assembleias/' . $linhas[0]['id'] . '/editar');
+        self::assertSame('12.ABC.345/01DE-35', $edicao->filter('input[name="cnpj"]')->attr('value'));
     }
 
     #[TestDox('Criar sem entidade nem CNPJ funciona (ambos opcionais)')]

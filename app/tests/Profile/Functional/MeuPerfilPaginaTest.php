@@ -156,6 +156,27 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertSame('2026-03-01', $vinculo?->getContratoInicio()?->format('Y-m-d'));
     }
 
+    #[TestDox('salvar: CNPJ com letras entra em maiúsculas, aparece na grade e reabre no modal; com dígito errado é recusado')]
+    public function testCnpjComLetras(): void
+    {
+        $form = $this->abrir($this->primario)->filter('#formDadosPessoais')->form();
+        $form['dados_pessoais[vinculo]']            = 'pj';
+        $form['dados_pessoais[cnpj]']               = '12.abc.345/01de-35';
+        $form['dados_pessoais[chavePixRecompensa]'] = '12abc34501de35';
+        $this->client->submit($form);
+        self::assertResponseRedirects('/perfil');
+
+        $tela = $this->abrir($this->primario);
+        self::assertSame('12ABC34501DE35', $this->linhasDaGrade($tela)['CNPJ']);
+        $form = $tela->filter('#formDadosPessoais')->form();
+        self::assertSame('12ABC34501DE35', $form['dados_pessoais[cnpj]']->getValue());
+        self::assertSame('12ABC34501DE35', $form['dados_pessoais[chavePixRecompensa]']->getValue());
+
+        $form['dados_pessoais[cnpj]'] = '12.ABC.345/01DE-36';
+        $this->client->submit($form);
+        self::assertSame('12ABC34501DE35', $this->linhasDaGrade($this->abrir($this->primario))['CNPJ']);
+    }
+
     #[TestDox('salvar: CPF com dígito verificador errado é recusado no modal e nada é gravado')]
     public function testCpfComDigitoErradoNoModal(): void
     {

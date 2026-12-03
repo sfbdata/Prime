@@ -744,7 +744,7 @@ input[type="range"].img-slider {
                     <label class="mp-campo" data-mp-para="clt"><span>{{ 'perfil.editar.ctps'|trans }}</span>{{ form_widget(form_dados.ctps, {attr: {placeholder: ''}}) }}<small>{{ 'perfil.editar.ctps_ajuda'|trans }}</small></label>
                     <label class="mp-campo" data-mp-para="clt"><span>{{ 'perfil.editar.serie'|trans }}</span>{{ form_widget(form_dados.serie, {attr: {placeholder: ''}}) }}</label>
                     <label class="mp-campo" data-mp-para="clt"><span>{{ 'perfil.editar.data_admissao'|trans }}</span>{{ form_widget(form_dados.dataAdmissao) }}</label>
-                    <label class="mp-campo" data-mp-para="pj"><span>{{ 'perfil.editar.cnpj'|trans }}</span>{{ form_widget(form_dados.cnpj) }}</label>
+                    <label class="mp-campo" data-mp-para="pj"><span>{{ 'perfil.editar.cnpj'|trans }}</span>{{ form_widget(form_dados.cnpj, {attr: {placeholder: 'perfil.editar.cnpj_placeholder'|trans}}) }}</label>
                     <label class="mp-campo" data-mp-para="associado pj socio estagio"><span data-mp-rotulo-inicio>{{ perfil.vinculo.rotuloInicio|upper }}</span>{{ form_widget(form_dados.contratoInicio) }}<small>{{ 'perfil.editar.contrato_inicio_ajuda'|trans }}</small></label>
                 </div>
                 <div class="mp-modal-rodape">
