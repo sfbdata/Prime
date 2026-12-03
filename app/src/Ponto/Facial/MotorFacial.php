@@ -12,8 +12,8 @@ namespace App\Ponto\Facial;
  * {@see MotorFacialNaoConfigurado} (sem eles: a facial some da tela). Quem escolhe é a {@see EscolhaDoMotorFacial}.
  *
  * Nunca lança por falha do serviço: fora do ar, lento ou com resposta estranha, o resultado é
- * {@see ResultadoFacial::indisponivel()} e a batida segue pelo sistema (decisão P2). Os quadros nunca vão para disco
- * nem para log.
+ * {@see ResultadoFacial::indisponivel()} e a batida segue pelo sistema (decisão P2). Os quadros não são
+ * guardados, nem em log ({@see QuadrosDaCaptura}).
  */
 interface MotorFacial
 {

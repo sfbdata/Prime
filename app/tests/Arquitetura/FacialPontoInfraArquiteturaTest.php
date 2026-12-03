@@ -28,6 +28,8 @@ use Symfony\Component\Yaml\Yaml;
  *    por ele);
  *  - os pesos dos modelos baixados no build com o mesmo sha256 que o configuracao.py fixa, e o Python fixado pelo
  *    mesmo digest do validador-pdf;
+ *  - no nginx de produção, no máximo 2 consultas de pose ao mesmo tempo no sistema inteiro, e só nessa rota (o PHP tem 5
+ *    processos para todos os escritórios);
  *  - o CI constrói o alvo `teste` e roda o pytest sem rede e com a raiz só de leitura.
  */
 #[CoversNothing]
@@ -170,6 +172,29 @@ final class FacialPontoInfraArquiteturaTest extends TestCase
 
         self::assertSame(1, preg_match('#^FROM (python:[^ ]+@sha256:[0-9a-f]{64}) AS base$#m', $this->ler('validador-pdf/Dockerfile'), $base));
         self::assertStringContainsString('FROM ' . $base[1] . ' AS base', $dockerfile);
+    }
+
+    #[TestDox('nginx de produção: teto global de 2 consultas de pose, só nessa rota, com os mesmos fastcgi_param do PHP')]
+    public function testTetoDePosesNoNginx(): void
+    {
+        $conf = $this->ler('nginx/conf.d/nginx.prod.conf');
+        self::assertSame(1, preg_match('#^    location = /ponto/facial/pose \{\n(.+?)^    \}#ms', $conf, $pose));
+        self::assertSame(1, preg_match('#^    location ~ \\\\\.php\$ \{\n(.+?)^    \}#ms', $conf, $php));
+
+        self::assertStringContainsString('limit_conn_zone "pose" zone=ponto_facial_pose:', $conf, 'uma chave só: o teto é do sistema inteiro');
+        self::assertStringContainsString('limit_conn ponto_facial_pose 2;', $pose[1]);
+        self::assertSame(1, preg_match_all('#^\s*limit_(?:conn|req) #m', $conf), 'nenhuma outra rota tem teto');
+        self::assertStringContainsString('error_page 503 @pose_ocupada;', $pose[1], 'o 503 do server é a página de manutenção, que devolve 405 ao POST');
+        self::assertStringContainsString('client_body_buffer_size 128k;', $pose[1]);
+        self::assertStringContainsString('fastcgi_ignore_client_abort on;', $pose[1], 'quem desiste soltaria o lugar com o PHP ainda ocupado');
+
+        $doFastcgi = static function (string $bloco): array {
+            preg_match_all('#^\s*((?:include|fastcgi_pass|fastcgi_param) [^;]+;)#m', $bloco, $linhas);
+
+            return $linhas[1];
+        };
+        self::assertNotSame([], $doFastcgi($php[1]));
+        self::assertSame($doFastcgi($php[1]), $doFastcgi($pose[1]));
     }
 
     #[TestDox('o CI constrói o facial no alvo teste e roda os testes Python sem rede e com a raiz só de leitura')]

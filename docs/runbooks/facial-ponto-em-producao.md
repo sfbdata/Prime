@@ -206,7 +206,8 @@ batidas. Não há pressa: com a imagem antiga, a câmera segue na captura por te
    **Esperado:** `{"erro":"json_invalido"}` e `400`. Com `nao_encontrado` e `404`, o contêiner ainda é o da imagem antiga:
    repita os passos 1 e 2. Com `nao_autorizado` e `401`, veja o passo 5 deste roteiro ("Conferir").
 
-4. Bata um ponto de teste com a facial e confira que ele sai com "Identidade confirmada por facial".
+4. Na próxima batida normal do escritório BlueJus, com a facial, confira que sai "Identidade confirmada por facial". Não é
+   preciso bater um ponto só para testar.
 
 ## 8. Como desligar
 

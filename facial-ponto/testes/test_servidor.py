@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import base64
 import http.client
+import json
 import logging
+import socket
+import struct
 import threading
+import time
 from dataclasses import replace
 
 import pytest
@@ -415,6 +419,47 @@ def test_pose_que_deu_certo_nao_enche_o_log_e_o_quadro_nunca_sai(servidor, caplo
     assert quadro[:40] not in caplog.text
     for valor in ROSTO.values():
         assert str(valor) not in caplog.text
+
+
+def test_recusa_esperada_da_pose_fica_em_depuracao_e_o_401_nao(configuracao, motor, caplog):
+    with servidor_no_ar(replace(configuracao, poses_simultaneas=1), motor) as servidor:
+        with caplog.at_level(logging.DEBUG, logger='facial'):
+            pedir_json(servidor, 'POST', '/pose', b'{}')
+            with servidor.poses:
+                consultar_pose(servidor)
+            consultar_pose(servidor, token='errado')
+            esperar_no_log(caplog, 'json_invalido', 'ocupado', 'nao_autorizado')
+
+    niveis = {r.getMessage().rsplit('=', 1)[1]: r.levelno for r in caplog.records if 'POST /pose' in r.getMessage()}
+    assert niveis == {'json_invalido': logging.DEBUG, 'ocupado': logging.DEBUG, 'nao_autorizado': logging.INFO}
+
+
+def test_cliente_que_desiste_no_meio_nao_gera_traceback(configuracao, caplog, capsys):
+    dentro, soltar = threading.Event(), threading.Event()
+
+    class MotorLento(MotorDuble):
+        def pose(self, desafio, jpeg):
+            dentro.set()
+            soltar.wait(5)
+            return super().pose(desafio, jpeg)
+
+    corpo = json.dumps({'desafio': 'esquerda', 'quadro': quadros_b64(1)[0]}).encode()
+    with servidor_no_ar(configuracao, MotorLento()) as servidor:
+        with caplog.at_level(logging.INFO, logger='facial'):
+            conexao = socket.create_connection(servidor.server_address)
+            conexao.sendall(b'POST /pose HTTP/1.1\r\nAuthorization: Bearer ' + TOKEN.encode()
+                            + b'\r\nContent-Length: ' + str(len(corpo)).encode() + b'\r\n\r\n' + corpo)
+            assert dentro.wait(5)
+            # Fecha com RST, como quem cai no meio: a escrita da resposta falha na hora.
+            conexao.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+            conexao.close()
+            time.sleep(0.1)
+            soltar.set()
+            esperar_no_log(caplog, 'o cliente desistiu')
+        assert consultar_pose(servidor)[0] == 200
+
+    assert 'o cliente desistiu' in caplog.text
+    assert 'Traceback' not in capsys.readouterr().err + caplog.text
 
 
 # Log -------------------------------------------------------------------------------------------------------------

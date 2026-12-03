@@ -18,8 +18,8 @@ pose não disputam essa vaga: têm detector e fila próprios, até 8 ao mesmo te
 conexões abertas, 8 delas sempre livres para as análises, e 10 s para o pedido inteiro chegar.
 
 Nada é gravado: os quadros e o vetor só existem em memória durante o pedido. O log tem só rota, situação, tempo,
-quantidade de quadros e o resultado (`ok` ou o motivo); nunca imagem, base64, vetor, caixa ou ponto do rosto. A consulta de
-pose que deu certo só sai no nível de depuração (a tela faz até 3 por segundo).
+quantidade de quadros e o resultado (`ok` ou o motivo); nunca imagem, base64, vetor, caixa ou ponto do rosto. Na
+consulta de pose, a resposta certa, o 400 e o `ocupado` só saem no nível de depuração (a tela faz até 3 por segundo).
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ import io
 import json
 import logging
 import socket
+import sys
 import threading
 import time
 from http import HTTPStatus
@@ -85,6 +86,13 @@ class ServidorFacial(ThreadingHTTPServer):
             super().process_request_thread(request, client_address)
         finally:
             self.conexoes.release()
+
+    def handle_error(self, request, client_address):
+        # Quem pediu desistiu (o PHP tem prazo): uma linha, sem o traceback da biblioteca padrão.
+        if isinstance(sys.exception(), ConnectionError):
+            log.info('o cliente desistiu antes do fim da resposta')
+            return
+        super().handle_error(request, client_address)
 
 
 class _LeitorComPrazo(io.RawIOBase):
@@ -172,6 +180,7 @@ class Manipulador(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         inicio = time.monotonic()
         quadros = 0
+        rota = ''
         try:
             rota = urlsplit(self.path).path
             if rota not in ('/analisar', '/pose'):
@@ -196,10 +205,12 @@ class Manipulador(BaseHTTPRequestHandler):
                 # O corpo pode não ter sido lido: fecha a conexão para não ler o resto como outro pedido.
                 self.close_connection = True
             self._enviar_erro(resposta)
-            self._registrar(resposta.situacao, inicio, quadros, resposta.erro)
+            # Na pose, pedido recusado e fila cheia são esperados: a tela repete várias vezes por segundo.
+            esperada = rota == '/pose' and (resposta.situacao == HTTPStatus.BAD_REQUEST or resposta.erro == 'ocupado')
+            self._registrar(resposta.situacao, inicio, quadros, resposta.erro, logging.DEBUG if esperada else logging.INFO)
             return
-        except TimeoutError:
-            raise  # prazo do pedido: a biblioteca padrão fecha a conexão sem resposta
+        except (TimeoutError, ConnectionError):
+            raise  # prazo do pedido ou cliente que desistiu: a conexão fecha sem resposta
         except Exception as erro:  # noqa: BLE001 (defeito: 500, nunca o traceback, que pode trazer dado do pedido)
             self._erro_inesperado(erro, inicio, quadros)
             return

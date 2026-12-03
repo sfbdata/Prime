@@ -9,7 +9,11 @@ namespace App\Ponto\Facial;
  * (`POST /ponto/facial/cadastrar`) e para a conferência na batida (`POST /ponto/batida`, campo `facial`).
  *
  * De 6 a 12 quadros, base64 válido, JPEG (começa em FF D8 FF) e de até 60 KB cada. Qualquer desvio recusa o conjunto
- * inteiro (null): o serviço facial confere de novo, mas o PHP não repassa lixo. Os quadros não vão a disco nem a log.
+ * inteiro (null): o serviço facial confere de novo, mas o PHP não repassa lixo.
+ *
+ * O BlueJus não guarda os quadros, nem em log (a exceção é a foto da batida, cifrada, se o escritório a ligar). O corpo
+ * grande do pedido pode passar por um arquivo temporário do servidor (nginx e PHP), apagado no fim do pedido.
+ *
  * A consulta de pose (`POST /ponto/facial/pose`) manda um quadro só, com a mesma regra ({@see self::umQuadro()}).
  */
 final class QuadrosDaCaptura

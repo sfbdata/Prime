@@ -370,7 +370,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         self::assertSame([3, true], [$this->json()['falhasSeguidas'], $this->json()['semFacial']]);
     }
 
-    #[TestDox('Pose: devolve a pose do motor com o lado do desafio, solta a sessão antes de chamar o serviço e não gasta o desafio')]
+    #[TestDox('Pose: devolve a pose do motor com o lado do desafio e não gasta o desafio; a sessão fica aberta até o fim')]
     public function testPose(): void
     {
         $this->autorizar();
@@ -387,7 +387,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
             self::assertSame(['pose' => $pose], $this->json());
         }
 
-        self::assertFalse($sessaoAberta, 'com a sessão aberta, a consulta travaria as outras requisições da pessoa');
+        self::assertTrue($sessaoAberta, 'sessão solta antes do fim: a resposta regravaria o login, e um "Sair" em outra aba poderia ser desfeito');
         self::assertSame(['lado' => $desafio['lado'], 'quadro' => base64_decode($this->quadros()[0])], $this->motor->poses[0]);
         self::assertSame([], $this->motor->chamadas, 'a pose não passa pela análise');
         $this->cadastrar($desafio['id']);

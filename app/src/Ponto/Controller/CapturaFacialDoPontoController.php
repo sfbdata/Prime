@@ -37,9 +37,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 120 s e devolve
  *   `{id, lado, quadros}` (`quadros`: quantos a câmera captura, ajustado pelo Master). Uso único.
  * - `POST /ponto/facial/pose` `{desafio, quadro}`: a pose do rosto num quadro, para a tela guiar a pessoa ao vivo. Confere
- *   o desafio sem o gastar e solta a sessão antes de chamar o motor. Responde `{pose, rosto}` (`rosto`: onde ele está, só
- *   com exatamente um no quadro) ou `{motivo}`: `desafio` ou
- *   `quadros_invalidos` (422), `limite` (429) ou `indisponivel` (503, e a tela volta à captura por tempo).
+ *   o desafio sem o gastar. Responde `{pose, rosto}` (`rosto`: onde ele está, só com exatamente um no quadro) ou
+ *   `{motivo}`: `desafio` ou `quadros_invalidos` (422), `limite` (429) ou `indisponivel` (503, e a tela volta à captura por
+ *   tempo). O nginx deixa no máximo 2 ao mesmo tempo, no sistema inteiro. A sessão fica aberta até o fim (2 s no máximo):
+ *   soltá-la antes faria a resposta regravar o login, e um "Sair" em outra aba poderia ser desfeito.
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
  *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos. Gravou:
  *   deixa na sessão a marca do cadastro recém-feito ({@see CadastroFacialRecemFeito}), que leva a batida seguinte pela
@@ -48,9 +49,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   servidor conta). Nada grava: o evento "Facial não conferida" entra no COMMIT da batida, ligado a ela (PR 4).
  *
  * Todas com o token `ajax` no `X-CSRF-Token`. A pessoa e o escritório são SEMPRE os da sessão. Sem o módulo do ponto, 403
- * antes do CSRF (a falha de autorização tem prioridade e fica testável). Os quadros não vão a disco nem a log. A batida
- * normal sempre vale: motor fora do ar (503), limite de tentativas (429) e desafio vencido trazem `batidaNormal: true`
- * ou o texto para tentar de novo, e a tela oferece o registro pelo sistema.
+ * antes do CSRF (a falha de autorização tem prioridade e fica testável). O BlueJus não guarda os quadros
+ * ({@see QuadrosDaCaptura}). A batida normal sempre vale: motor fora do ar (503), limite de tentativas (429) e desafio
+ * vencido trazem `batidaNormal: true` ou o texto para tentar de novo, e a tela oferece o registro pelo sistema.
  */
 final class CapturaFacialDoPontoController extends AbstractController
 {
@@ -90,13 +91,10 @@ final class CapturaFacialDoPontoController extends AbstractController
             if (!$pontoFacialPoseLimiter->create(\sprintf('ponto_facial_%d_%d', $escritorio->getId(), $eu->getId()))->consume()->isAccepted()) {
                 return $this->json(['motivo' => 'limite'], Response::HTTP_TOO_MANY_REQUESTS);
             }
-            $sessao = $request->getSession();
-            $lado = $this->desafios->conferir($sessao, \is_string($corpo['desafio'] ?? null) ? $corpo['desafio'] : '', (int) $escritorio->getId());
+            $lado = $this->desafios->conferir($request->getSession(), \is_string($corpo['desafio'] ?? null) ? $corpo['desafio'] : '', (int) $escritorio->getId());
             if ($lado === null) {
                 return $this->json(['motivo' => 'desafio'], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
-            // A sessão aberta prenderia as outras requisições da pessoa enquanto o serviço responde.
-            $sessao->save();
 
             return $this->respostaDaPose($motor->pose($lado, $quadro));
         });

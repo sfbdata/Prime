@@ -28,7 +28,7 @@ Desenho: `16 - Ponto Eletronico - VS 08.11.26` (janela "Cadastro facial", tela c
 2. A tela cheia mostra os passos ("Posicione o rosto na área de marcação", "Vire o rosto para a esquerda" (ou direita), "Mantenha a
    posição") e captura de 10 a 12 quadros JPEG pequenos (320 px de largura) ao longo deles.
 3. Os quadros vão junto com a batida (`POST /ponto/batida`, campo `facial`). O PHP repassa ao serviço `facial` na
-   rede interna e **descarta os quadros** (nada vai a disco, nem a log).
+   rede interna e **descarta os quadros** (o BlueJus não guarda nada; ver "Captura guiada ao vivo").
 4. O serviço confere a prova de vida contra o desafio do servidor e devolve o vetor do rosto (128 números do SFace).
 5. O PHP decifra o template guardado e compara (similaridade de cosseno). Passou: a batida grava `metodo = facial`.
    No cadastro (primeira vez), o vetor vira o template, cifrado.
@@ -362,9 +362,14 @@ todas as regras da seção 3.
   | 503 | `{"motivo": "indisponivel"}` | serviço fora do ar, ocupado, sem resposta em 2 s, não configurado ou com a imagem sem `/pose` |
 
   Com 503 a tela volta sozinha à captura por tempo. O limite é separado do das tentativas (5 em 10 minutos). Nenhuma dessas
-  respostas escreve no log do sistema acima do nível de depuração. O quadro não vai a disco nem a log.
-- **Desafio:** a consulta confere o desafio na sessão, sem gastar nem renovar, e solta a sessão antes de chamar o serviço. A
-  validade subiu de 90 s (o valor da seção 2) para **120 s**: a captura guiada leva até 75 s, e o desafio é pedido antes da
+  respostas escreve no log do sistema acima do nível de depuração.
+- **Teto global no nginx:** no máximo 2 consultas de pose ao mesmo tempo, no sistema inteiro, para a batida nunca esperar por
+  elas (o PHP de produção tem 5 processos para todos os escritórios). O excedente recebe na hora um 503 **sem JSON**, e a tela
+  tenta de novo mais devagar. Corpo acima de 128 KB é 413. Nenhuma outra rota muda. O Deploy aplica e recarrega sozinho.
+- **Os quadros não são guardados**, nem em log (a exceção é a foto da batida, se o escritório a ligar). O corpo grande do pedido (acima de 16 KB) pode passar por um arquivo temporário
+  do servidor, do PHP ou do nginx, apagado no fim do pedido. Na rota da pose, só o do PHP: o nginx segura até 128 KB na memória.
+- **Desafio:** a consulta confere o desafio na sessão, sem gastar nem renovar. A sessão fica aberta até o fim da consulta (2 s
+  no máximo): soltá-la antes faria a resposta regravar o login, e um "Sair" em outra aba poderia ser desfeito. A validade subiu de 90 s (o valor da seção 2) para **120 s**: a captura guiada leva até 75 s, e o desafio é pedido antes da
   permissão da câmera e usado depois do envio dos quadros. A marca do cadastro recém-feito continua em 90 s.
 - **Produção:** a imagem do `facial` precisa ser refeita (runbook, seção 7). Até lá, o `/pose` responde 404 e a tela usa a
   captura por tempo.
