@@ -194,14 +194,19 @@
     }
     function montarGrupo(li) {
         const g = li._grupo;
-        const titulo = BJ_T.t('expediente.js.lixeira.pasta', { nup: g.nup }) + ' · ' + (g.nome || BJ_T.t('expediente.js.lixeira.sem_nome'));
+        const nome = ' · ' + (g.nome || BJ_T.t('expediente.js.lixeira.sem_nome'));
         const escreve = !g.pastaExcluida && g.urlRestaurar && g.csrfLote;
         const restauraPasta = g.pastaExcluida && g.urlRestaurarPasta && g.csrfRestaurarPasta;
         const semItens = g.pastaExcluida && !g.documentos && !g.subpastas;
         li.textContent = '';
         li.appendChild(h('div', { class: 'exp-lix-txt' }, [
-            h('span', { class: 'exp-lix-titulo', text: titulo }),
-            h('span', { class: 'exp-lix-sub', text: semItens ? quando(g) : quantidade(g.documentos, g.subpastas) + ' · ' + quando(g) }),
+            // Em destaque, o que foi excluído (Samuel, 03/12/2026: com a pasta em destaque, achavam que ela tinha sido
+            // excluída). A pasta só vem em destaque quando é ela mesma que está excluída.
+            h('span', { class: 'exp-lix-titulo', text: g.pastaExcluida
+                ? BJ_T.t('expediente.js.lixeira.pasta', { nup: g.nup }) + nome
+                : BJ_T.t('expediente.js.lixeira.na_lixeira', { itens: quantidade(g.documentos, g.subpastas) }) }),
+            g.pastaExcluida ? null : h('span', { class: 'exp-lix-sub', text: BJ_T.t('expediente.js.lixeira.da_pasta', { nup: g.nup }) + nome }),
+            h('span', { class: 'exp-lix-sub', text: semItens || !g.pastaExcluida ? quando(g) : quantidade(g.documentos, g.subpastas) + ' · ' + quando(g) }),
             h('span', { class: 'exp-lix-sub', text: quem(g) }),
             g.pastaExcluida ? h('span', { class: 'exp-lix-lapide', text: BJ_T.t('expediente.js.lixeira.lapide') }) : null,
             modalDaPasta()

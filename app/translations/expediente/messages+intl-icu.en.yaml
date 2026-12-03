@@ -6,7 +6,7 @@ expediente:
         botao: Trash
         botao_dica: Matters with items in the trash that you can restore
         titulo: Firm trash
-        nota: 'Here appear the matters with items in the trash that you can restore, from the most recent deletion to the oldest. Items stay in the trash for 30 days; after that, they are permanently deleted automatically.'
+        nota: 'Here appear the deleted documents and subfolders that you can restore, grouped by the matter they came from, from the most recent deletion to the oldest. Items stay in the trash for 30 days; after that, they are permanently deleted automatically.'
         vazia: The trash is empty.
         carregar_mais: Load more matters
         fechar: Close
@@ -216,6 +216,8 @@ expediente:
             erro_carregar: Could not open the firm trash.
             erro_comunicacao: Communication failure with the server.
             pasta: 'Matter {nup}'
+            na_lixeira: '{itens} in the trash'
+            da_pasta: 'From matter {nup}'
             sem_nome: No client
             documentos_um: 1 document
             documentos_n: '{n} documents'
