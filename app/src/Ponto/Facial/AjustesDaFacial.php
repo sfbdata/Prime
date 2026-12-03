@@ -22,12 +22,18 @@ final readonly class AjustesDaFacial
     public const CAMPO_LIMIAR = 'facialLimiar';
     public const CAMPO_QUADROS = 'facialQuadros';
 
-    /** O piso é o que o serviço facial já exige entre os quadros de um mesmo rosto (spec, seção 3). */
-    public const LIMIAR_MINIMO = 0.3;
+    /**
+     * O piso é o limiar de "mesma pessoa" do SFace, o mesmo que o serviço facial exige entre os quadros de frente
+     * (SIMILARIDADE_MESMA_PESSOA). Abaixo dele, a batida aceitaria um rosto que o modelo não considera o da pessoa.
+     */
+    public const LIMIAR_MINIMO = ComparacaoFacial::LIMIAR_PADRAO;
     public const LIMIAR_MAXIMO = 0.7;
 
-    /** De 8 a 12 (spec, seção 2): a prova de vida precisa de quadros de frente, de lado e de frente de novo. */
-    public const QUADROS_MINIMOS = 8;
+    /**
+     * A prova de vida pede quadros de frente, virados e de frente de novo. Com menos de 10 no mesmo tempo de captura,
+     * sobram poucos em cada trecho e ela recusa muito mais gente.
+     */
+    public const QUADROS_MINIMOS = 10;
     public const QUADROS_MAXIMOS = MotorFacial::QUADROS_MAXIMOS;
     public const QUADROS_PADRAO = MotorFacial::QUADROS_MAXIMOS;
 

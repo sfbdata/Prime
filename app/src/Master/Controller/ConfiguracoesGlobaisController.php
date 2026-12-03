@@ -9,12 +9,14 @@ use App\Master\DTO\SalvarConfiguracaoGlobalInput;
 use App\Master\Exception\ConfiguracaoRecusada;
 use App\Master\UseCase\ConsultarConfiguracaoGlobalUseCase;
 use App\Master\UseCase\SalvarConfiguracaoGlobalUseCase;
+use App\Ponto\Facial\AjustesDaFacial;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Seção "Configurações globais" do /master (desenho 05 Perfis 1.2 VS 25.10.26; spec
@@ -36,7 +38,7 @@ final class ConfiguracoesGlobaisController extends AbstractController
 
     /** Corpo `{valores: {chave: texto}}`. */
     #[Route('/master/configuracoes', name: 'master_configuracoes_salvar', methods: ['POST'])]
-    public function salvar(Request $request, SalvarConfiguracaoGlobalUseCase $salvar): JsonResponse
+    public function salvar(Request $request, SalvarConfiguracaoGlobalUseCase $salvar, TranslatorInterface $tradutor): JsonResponse
     {
         if (!$this->isCsrfTokenValid(self::CSRF, (string) $request->headers->get('X-CSRF-Token', ''))) {
             return $this->json(['erro' => 'Token CSRF inválido. Recarregue a página.'], Response::HTTP_FORBIDDEN);
@@ -45,10 +47,20 @@ final class ConfiguracoesGlobaisController extends AbstractController
         try {
             $saida = $salvar->executar(SalvarConfiguracaoGlobalInput::doJson($this->ator(), $this->corpo($request)));
         } catch (ConfiguracaoRecusada $e) {
-            return $this->json(['erro' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->json(['erro' => $this->mensagem($e, $tradutor)], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         return $this->json($saida->paraArray());
+    }
+
+    /** Os dois campos da facial do Ponto dizem o nome que aparece na tela; os demais seguem com a mensagem do catálogo. */
+    private function mensagem(ConfiguracaoRecusada $e, TranslatorInterface $tradutor): string
+    {
+        if (!in_array($e->campo, [AjustesDaFacial::CAMPO_LIMIAR, AjustesDaFacial::CAMPO_QUADROS], true)) {
+            return $e->getMessage();
+        }
+
+        return $tradutor->trans('master.js.config.facial.recusa.' . $e->campo, ['campo' => $tradutor->trans('master.js.config.campo.' . $e->campo)]);
     }
 
     private function ator(): ?User

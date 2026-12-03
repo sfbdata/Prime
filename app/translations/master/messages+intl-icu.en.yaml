@@ -1597,7 +1597,7 @@ master:
                 dest_ajuda: 'Who receives the messages from the Talk to support button on the sign-in page.'
             facial:
                 titulo: 'Time clock facial recognition: failure rate'
-                ajuda: 'Passes in front of the camera, at enrollment and at clock-in, that did not confirm the face. Counted since the numbers were last reset.'
+                ajuda: 'Passes in front of the camera, at enrollment and at clock-in, that did not confirm the face. The rate adds up both and counts since the numbers were last reset. Resetting applies to every office at once.'
                 col_nome: 'Office and person'
                 col_tentativas: 'Attempts'
                 col_falhas: 'Failures'
@@ -1612,6 +1612,9 @@ master:
                 zerado: 'Measurement reset.'
                 erro_carregar: 'Could not load the failure rate. Reload the page.'
                 erro_zerar: 'Could not reset the measurement.'
+                recusa:
+                    facialLimiar: 'Enter a number from 0.363 to 0.700 in "{campo}".'
+                    facialQuadros: 'Enter a number from 10 to 12 in "{campo}".'
                 token_invalido: 'The page expired. Reload and try again.' # segredo:permitido mensagem de erro do CSRF, não é credencial
             grupo:
                 identidade: Identity
@@ -1646,8 +1649,8 @@ master:
                 manut: 'E.g.: the system will be unavailable from 10 PM to 11 PM. Blank, no notice.'
                 googleAdsId: 'E.g.: AW-123456789. Blank, the Google Ads tag is off on every page.'
                 googleAdsRotulo: 'E.g.: AbC-d_EfGh1. Blank, the tag loads without measuring the signup conversion.'
-                facialLimiar: 'From 0.300 to 0.700. The higher, the stricter: the face at clock-in must be closer to the enrolled one. The default is 0.363.'
-                facialQuadros: 'From 8 to 12. With fewer frames, the upload is lighter and the person has less time to look straight ahead again. The default is 12.'
+                facialLimiar: 'From 0.363 to 0.700. The higher, the stricter: the face at clock-in must be closer to the enrolled one. The default is 0.363, the minimum for the system to consider it the same person.'
+                facialQuadros: 'From 10 to 12. With fewer frames, the upload is lighter, but the head turn is more likely to fail. The default is 12.'
             opcao:
                 cadastro:
                     'on': Open

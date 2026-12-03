@@ -206,7 +206,7 @@ final class CatalogoDeConfiguracoes
     private static function numero(string $chave, int $min, int $max, string $valor): string
     {
         if (!preg_match('/^\d{1,9}$/', $valor) || (int) $valor < $min || (int) $valor > $max) {
-            throw new ConfiguracaoRecusada(sprintf('Informe um número de %d a %d em "%s".', $min, $max, $chave));
+            throw new ConfiguracaoRecusada(sprintf('Informe um número de %d a %d em "%s".', $min, $max, $chave), $chave);
         }
 
         return (string) (int) $valor;
@@ -217,7 +217,7 @@ final class CatalogoDeConfiguracoes
     {
         $valor = str_replace(',', '.', $valor);
         if (preg_match('/^\d{1,4}(\.\d{1,' . $casas . '})?$/D', $valor) !== 1 || (float) $valor < $min || (float) $valor > $max) {
-            throw new ConfiguracaoRecusada(sprintf('Informe um número de %s a %s em "%s".', number_format($min, $casas, ',', '.'), number_format($max, $casas, ',', '.'), $chave));
+            throw new ConfiguracaoRecusada(sprintf('Informe um número de %s a %s em "%s".', number_format($min, $casas, ',', '.'), number_format($max, $casas, ',', '.'), $chave), $chave);
         }
 
         return number_format((float) $valor, $casas, '.', '');

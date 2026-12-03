@@ -60,10 +60,10 @@ final class CatalogoDeConfiguracoesTest extends TestCase
     public function testFacialDoPonto(): void
     {
         self::assertSame(ComparacaoFacial::LIMIAR_PADRAO, (float) CatalogoDeConfiguracoes::padroes()['facialLimiar']);
-        foreach (['0,4' => '0.400', '0.363' => '0.363', '0.3' => '0.300', '0,700' => '0.700'] as $pedido => $gravado) {
+        foreach (['0,4' => '0.400', '0.363' => '0.363', '0,700' => '0.700'] as $pedido => $gravado) {
             self::assertSame($gravado, CatalogoDeConfiguracoes::normalizar(['facialLimiar' => $pedido])['facialLimiar'], $pedido);
         }
-        self::assertSame('8', CatalogoDeConfiguracoes::normalizar(['facialQuadros' => '8'])['facialQuadros']);
+        self::assertSame('10', CatalogoDeConfiguracoes::normalizar(['facialQuadros' => '10'])['facialQuadros']);
     }
 
     /** @return iterable<string, array{array<string, mixed>}> */
@@ -87,16 +87,16 @@ final class CatalogoDeConfiguracoesTest extends TestCase
         yield 'google ads id com letra' => [['googleAdsId' => 'AW-12345x']];
         yield 'google ads rótulo com espaço' => [['googleAdsRotulo' => 'ab cd']];
         yield 'google ads rótulo comprido' => [['googleAdsRotulo' => str_repeat('a', 65)]];
-        yield 'facial: limiar abaixo da faixa' => [['facialLimiar' => '0.299']];
+        yield 'facial: limiar abaixo da faixa' => [['facialLimiar' => '0.362']];
         yield 'facial: limiar acima da faixa' => [['facialLimiar' => '0.701']];
         yield 'facial: limiar zero' => [['facialLimiar' => '0']];
         yield 'facial: limiar vazio' => [['facialLimiar' => '']];
         yield 'facial: limiar negativo' => [['facialLimiar' => '-0.4']];
         yield 'facial: limiar em notação científica' => [['facialLimiar' => '4e-1']];
         yield 'facial: limiar com quatro casas' => [['facialLimiar' => '0.3631']];
-        yield 'facial: quadros de menos' => [['facialQuadros' => '7']];
+        yield 'facial: quadros de menos' => [['facialQuadros' => '9']];
         yield 'facial: quadros demais' => [['facialQuadros' => '13']];
-        yield 'facial: quadros com fração' => [['facialQuadros' => '8.5']];
+        yield 'facial: quadros com fração' => [['facialQuadros' => '10.5']];
         yield 'valor array' => [['nome' => ['x']]];
         yield 'nome com colchetes' => [['nome' => 'Acme [Jur]']];
         yield 'nome com aspas' => [['nome' => 'A"B']];

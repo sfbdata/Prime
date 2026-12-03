@@ -137,26 +137,27 @@ final class FacialDoPontoNoMasterControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString('facialLimiar', (string) $trilha[0]['changes']);
     }
 
-    /** @return iterable<string, array{array<string, string>}> */
+    /** @return iterable<string, array{array<string, string>, string}> */
     public static function foraDaFaixa(): iterable
     {
-        yield 'limiar baixo' => [['facialLimiar' => '0.2']];
-        yield 'limiar alto' => [['facialLimiar' => '0.9']];
-        yield 'quadros de menos' => [['facialQuadros' => '6']];
-        yield 'quadros demais' => [['facialQuadros' => '20']];
+        yield 'limiar baixo' => [['facialLimiar' => '0.362'], 'Informe um número de 0,363 a 0,700 em "Similaridade mínima do rosto".'];
+        yield 'limiar alto' => [['facialLimiar' => '0.9'], 'Informe um número de 0,363 a 0,700 em "Similaridade mínima do rosto".'];
+        yield 'quadros de menos' => [['facialQuadros' => '9'], 'Informe um número de 10 a 12 em "Quadros capturados pela câmera".'];
+        yield 'quadros demais' => [['facialQuadros' => '20'], 'Informe um número de 10 a 12 em "Quadros capturados pela câmera".'];
+        yield 'campo vizinho, com a mensagem de sempre' => [['tentativas' => '0'], 'Informe um número de 1 a 50 em "tentativas".'];
     }
 
     /** @param array<string, string> $valores */
     #[DataProvider('foraDaFaixa')]
-    #[TestDox('Fora da faixa ($_dataName): 422 e nada é gravado')]
-    public function testForaDaFaixa(array $valores): void
+    #[TestDox('Fora da faixa ($_dataName): 422 com o nome do campo na tela, e nada é gravado')]
+    public function testForaDaFaixa(array $valores, string $erro): void
     {
         $this->entrarComoMaster();
 
         $this->ajustar($valores);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString((string) array_key_first($valores), $this->json()['erro']);
+        self::assertSame($erro, $this->json()['erro']);
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM configuracao_global'));
     }
 

@@ -61,7 +61,7 @@
     carregado = true;
     fetch(raiz.dataset.urlDados, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(desenhar)
+      .then(d => { desenhar(d); avisar('', false); })
       .catch(() => { carregado = false; elLinhas.replaceChildren(); avisar(T('erro_carregar'), true); });
   }
 

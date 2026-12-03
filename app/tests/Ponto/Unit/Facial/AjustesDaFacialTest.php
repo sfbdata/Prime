@@ -19,11 +19,12 @@ final class AjustesDaFacialTest extends TestCase
     /** @return iterable<string, array{string, string, float, int}> */
     public static function valores(): iterable
     {
-        yield 'os do Master' => ['0.420', '9', 0.42, 9];
-        yield 'as pontas de baixo' => ['0.300', '8', 0.3, 8];
+        yield 'os do Master' => ['0.420', '11', 0.42, 11];
+        yield 'as pontas de baixo' => ['0.363', '10', 0.363, 10];
         yield 'as pontas de cima' => ['0.700', '12', 0.7, 12];
         yield 'vazios: os padrões' => ['', '', 0.363, 12];
         yield 'abaixo da faixa: os padrões' => ['0.1', '6', 0.363, 12];
+        yield 'logo abaixo da faixa: os padrões' => ['0.362', '9', 0.363, 12];
         yield 'acima da faixa: os padrões' => ['1.0', '13', 0.363, 12];
         yield 'ilegíveis: os padrões' => ['abc', '-9', 0.363, 12];
     }

@@ -58,7 +58,7 @@
     const QUADROS = 12;
     const INTERVALO_DOS_QUADROS_MS = 300;
     // O Master ajusta quantos quadros a câmera captura (Configurações globais, até os 12): o número vem com o desafio.
-    const QUADROS_MINIMOS_DO_MASTER = 8;
+    const QUADROS_MINIMOS_DO_MASTER = 10;
     const LARGURA_DO_QUADRO = 320;
     const QUALIDADE_DO_QUADRO = 0.7;
     // "2500 ms sem vídeo": a câmera já liberada que não entrega imagem (o pedido de permissão não conta).
@@ -537,7 +537,8 @@
     }
 
     // Os passos do desenho e os quadros: um a cada 300 ms, desenhados no canvas SEM espelhar, em JPEG. Com menos de 12, o
-    // intervalo cresce para o último quadro sair no mesmo instante (o giro e a volta de frente continuam cobertos).
+    // intervalo cresce para o último quadro sair no mesmo instante; sobram menos quadros em cada passo, e a chance de a
+    // prova de vida recusar o giro aumenta (por isso o Master não desce de 10).
     function conduzir(minha, video, desafio) {
         elemento('[data-tc-face-varredura]').hidden = false;
         const quadros = [];
