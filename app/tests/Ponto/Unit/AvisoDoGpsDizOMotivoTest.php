@@ -150,7 +150,9 @@ final class AvisoDoGpsDizOMotivoTest extends TestCase
 
         $buscar = self::funcao('buscarSozinho');
         self::assertStringContainsString("document.addEventListener('visibilitychange', buscarSozinho, { once: true });", $buscar);
-        self::assertStringContainsString('iniciarGps();', $buscar);
+        self::assertStringContainsString('if (currentLocation && idDoWatch !== null) {', $buscar);
+        self::assertStringContainsString('iniciarGps(true);', $buscar);
+        self::assertStringContainsString('if (manterWatch === true && idDoWatch !== null) {', self::funcao('iniciarGps'));
         self::assertStringContainsString('clearTimeout(novaBuscaDoGps);', self::funcao('iniciarGps'));
         foreach ([$agendar, $buscar] as $corpo) {
             self::assertStringNotContainsString('btnPonto', $corpo);

@@ -1418,13 +1418,16 @@
 
     // Com a página escondida a busca espera: o aparelho suspende a localização e ela só gastaria bateria.
     function buscarSozinho() {
+        if (currentLocation && idDoWatch !== null) {
+            return;   // a posição chegou durante a pausa, pela atualização contínua
+        }
         if (document.hidden) {
             document.addEventListener('visibilitychange', buscarSozinho, { once: true });
 
             return;
         }
         try {
-            iniciarGps();
+            iniciarGps(true);
         } catch (erro) {
             mostrarGps('danger', 'bi-exclamation-triangle', TEXTO_GPS_API);
             console.log('API de geolocalização lançou de forma síncrona:', erro && erro.message);
@@ -2056,7 +2059,8 @@
     // novo", com o pedido anterior ainda correndo até 20 s) não troca o aviso da busca nova.
     let tentativaDoGps = 0;
 
-    function iniciarGps() {
+    // `manterWatch` (a busca que recomeça sozinha): a atualização contínua que estiver ligada fica como está.
+    function iniciarGps(manterWatch) {
         clearTimeout(novaBuscaDoGps);   // a busca que começa agora (o botão, a permissão) vale pela agendada
         const estaTentativa = ++tentativaDoGps;
         const erroDestaTentativa = (error) => {
@@ -2090,6 +2094,9 @@
         // `watchPosition` resolve na raiz: a posição se atualiza sozinha enquanto a pessoa se
         // desloca, e o botão destrava quando ela chega. De quebra, a batida deixa de depender da
         // leitura feita no clique, que é o que travava antes da Frente 1.
+        if (manterWatch === true && idDoWatch !== null) {
+            return;
+        }
         if (idDoWatch !== null) {
             navigator.geolocation.clearWatch(idDoWatch);
         }
