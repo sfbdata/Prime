@@ -7,4 +7,4 @@ tipo: alteracao
 - Runbook `contribua-asaas-passo-a-passo.md`, seção 2: emissor do DF trocado pelo Portal Nacional (certificado e-CNPJ A1 ou CNPJ e senha), variáveis e valores decididos, pontos a confirmar.
 
 ## Para o cliente
-- A nota fiscal mensal da assinatura do seu espaço passa a ser emitida pelo sistema nacional de notas de serviço, que agora é o padrão obrigatório para empresas do Simples Nacional. Para você, a nota continua chegando por e-mail todo mês, do mesmo jeito.
+- A emissão automática da nota fiscal da assinatura de espaço está sendo preparada para o sistema nacional de notas de serviço, que agora é o padrão obrigatório para empresas do Simples Nacional.
