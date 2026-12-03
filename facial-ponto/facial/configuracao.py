@@ -82,7 +82,10 @@ TAMANHO_DO_VETOR = 128
 ESPERA_NA_FILA = 3.0
 # Conexões abertas ao mesmo tempo (cada uma é um fio e pode guardar até 1 MB de corpo); acima disso a conexão nova é
 # fechada sem resposta. Prazo total para chegar o pedido inteiro (cabeçalhos e corpo), como no validador-pdf.
-CONEXOES_SIMULTANEAS = 8
+CONEXOES_SIMULTANEAS = 16
+# Consultas de pose atendidas ao mesmo tempo, contando a que está no detector: as outras 8 conexões ficam sempre para as
+# análises. Acima disso, 503 `ocupado` na hora. Cada consulta leva poucos milésimos, então a fila cheia anda rápido.
+POSES_SIMULTANEAS = 8
 PRAZO_DO_PEDIDO = 10.0
 
 
@@ -96,6 +99,7 @@ class Configuracao:
     quadro_maximo: int = QUADRO_MAXIMO
     espera_na_fila: float = ESPERA_NA_FILA
     conexoes_simultaneas: int = CONEXOES_SIMULTANEAS
+    poses_simultaneas: int = POSES_SIMULTANEAS
     prazo_do_pedido: float = PRAZO_DO_PEDIDO
     diretorio_dos_modelos: str = DIRETORIO_DOS_MODELOS
 
@@ -103,7 +107,7 @@ class Configuracao:
     def do_ambiente(ambiente: dict[str, str] | None = None) -> Configuracao:
         env = os.environ if ambiente is None else ambiente
         return Configuracao(
-            # Vazio = não configurado: toda chamada ao /analisar responde 503 `nao_configurado`.
+            # Vazio = não configurado: toda chamada ao /analisar e ao /pose responde 503 `nao_configurado`.
             token=env.get('PONTO_FACIAL_TOKEN', '').strip().encode('utf-8'),
             porta=int(env.get('PONTO_FACIAL_PORTA', '8080')),
         )

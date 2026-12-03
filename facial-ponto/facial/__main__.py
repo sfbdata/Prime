@@ -21,7 +21,7 @@ def principal() -> int:
     log = logging.getLogger('facial')
     configuracao = Configuracao.do_ambiente()
     if not configuracao.token:
-        log.warning('PONTO_FACIAL_TOKEN vazio: toda chamada ao /analisar responde 503 nao_configurado')
+        log.warning('PONTO_FACIAL_TOKEN vazio: toda chamada ao /analisar e ao /pose responde 503 nao_configurado')
 
     # Os dois modelos carregam antes de abrir a porta: modelo ausente ou ilegível derruba o contêiner na subida.
     motor = Motor(configuracao.diretorio_dos_modelos)

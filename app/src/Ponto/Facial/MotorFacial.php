@@ -27,6 +27,9 @@ interface MotorFacial
     public const QUADROS_MAXIMOS = 12;
     public const QUADRO_MAXIMO = 60 * 1024;
 
+    /** A pose de um quadro só, na ordem do protocolo do `POST /pose` do serviço (`facial-ponto/facial/vida.py`). */
+    public const POSES = ['frente', 'virado', 'oposto', 'transicao', 'sem_rosto', 'mais_de_um_rosto', 'rosto_pequeno'];
+
     /** Se o serviço está configurado (URL e token). Sem ele, a facial não aparece. */
     public function configurado(): bool;
 
@@ -39,4 +42,18 @@ interface MotorFacial
      * @throws \InvalidArgumentException só se o lado estiver fora de {@see self::LADOS} (erro de programação)
      */
     public function analisar(string $lado, array $quadrosJpeg): ResultadoFacial;
+
+    /**
+     * A pose do rosto num quadro, para a tela guiar a pessoa ao vivo. Só detecção: não prova vida nem identidade, e a
+     * captura continua valendo só pelo {@see self::analisar()}.
+     *
+     * @param string $lado       um dos {@see self::LADOS}, o do desafio guardado na sessão
+     * @param string $quadroJpeg os bytes do quadro JPEG (sem base64)
+     *
+     * @return string uma das {@see self::POSES}, {@see ResultadoFacial::MOTIVO_QUADROS_INVALIDOS} (o serviço não leu o
+     *                quadro) ou {@see ResultadoFacial::MOTIVO_INDISPONIVEL}
+     *
+     * @throws \InvalidArgumentException só se o lado estiver fora de {@see self::LADOS} (erro de programação)
+     */
+    public function pose(string $lado, string $quadroJpeg): string;
 }

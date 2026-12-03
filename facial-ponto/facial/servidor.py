@@ -6,13 +6,19 @@ biblioteca padrão, no molde do validador-pdf.
   `{"desafio": "esquerda"|"direita", "quadros": ["<jpeg base64>", ...]}`, de 6 a 12 quadros de até 60 KB cada.
   Resposta 200: `{"ok": true, "vetor": [128 números], "vida": {"passou": true}}` ou `{"ok": false, "motivo": ...}`
   (motivos em `vida`). Erro do pedido: `{"erro": ...}` com 400, 401, 404, 405, 411, 413, 500 ou 503.
+- `POST /pose` (com o mesmo token): corpo JSON `{"desafio": "esquerda"|"direita", "quadro": "<jpeg base64>"}`, um quadro
+  de até 60 KB. Resposta 200: `{"pose": ...}` com `frente`, `virado`, `oposto`, `transicao`, `sem_rosto`,
+  `mais_de_um_rosto` ou `rosto_pequeno` (`vida.pose`). Quadro que não é um JPEG aceito: 400 `quadro_invalido`. É só a
+  detecção, para a tela guiar a pessoa ao vivo; quem decide é sempre o `/analisar`.
 
 Token comparado em tempo constante; token vazio na configuração = 503 `nao_configurado` (nunca aceita chamada sem
-token). Corpo até 1 MB e cada quadro até 60 KB (413). Uma análise por vez, com fila curta (503 `ocupado`). Até 8
-conexões abertas e 10 s para o pedido inteiro chegar.
+token). Corpo até 1 MB e cada quadro até 60 KB (413). Uma análise por vez, com fila curta (503 `ocupado`). As consultas de
+pose não disputam essa vaga: têm detector e fila próprios, até 8 ao mesmo tempo (503 `ocupado` acima disso). Até 16
+conexões abertas, 8 delas sempre livres para as análises, e 10 s para o pedido inteiro chegar.
 
 Nada é gravado: os quadros e o vetor só existem em memória durante o pedido. O log tem só rota, situação, tempo,
-quantidade de quadros e o resultado (`ok` ou o motivo); nunca imagem, base64, vetor, caixa ou ponto do rosto.
+quantidade de quadros e o resultado (`ok` ou o motivo); nunca imagem, base64, vetor, caixa ou ponto do rosto. A consulta de
+pose que deu certo só sai no nível de depuração (a tela faz até 3 por segundo).
 """
 
 from __future__ import annotations
@@ -51,10 +57,13 @@ class ServidorFacial(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, configuracao: Configuracao, motor):
-        """`motor` tem `analisar(desafio, jpegs) -> vida.Resultado` (o `motor.Motor` de verdade, ou um dublê)."""
+        """`motor` tem `analisar(desafio, jpegs) -> vida.Resultado` e `pose(desafio, jpeg) -> str | None` (o `motor.Motor`
+        de verdade, ou um dublê)."""
         self.configuracao = configuracao
         self.motor = motor
         self.vaga = threading.BoundedSemaphore(1)
+        self.vaga_da_pose = threading.Lock()
+        self.poses = threading.BoundedSemaphore(configuracao.poses_simultaneas)
         self.conexoes = threading.BoundedSemaphore(configuracao.conexoes_simultaneas)
         super().__init__((configuracao.endereco, configuracao.porta), Manipulador)
 
@@ -139,10 +148,10 @@ class Manipulador(BaseHTTPRequestHandler):
     def log_message(self, formato, *argumentos):  # noqa: D401 (o log padrão traz o caminho e o IP; o nosso é outro)
         return
 
-    def _registrar(self, situacao: int, inicio: float, quadros: int, resultado: str) -> None:
+    def _registrar(self, situacao: int, inicio: float, quadros: int, resultado: str, nivel: int = logging.INFO) -> None:
         rota = urlsplit(self.path).path if self.path else '-'
-        log.info(
-            '%s %s %d ms=%d quadros=%d resultado=%s',
+        log.log(
+            nivel, '%s %s %d ms=%d quadros=%d resultado=%s',
             self.command[:16], rota[:64], situacao, int((time.monotonic() - inicio) * 1000), quadros, resultado,
         )
 
@@ -163,15 +172,22 @@ class Manipulador(BaseHTTPRequestHandler):
         inicio = time.monotonic()
         quadros = 0
         try:
-            if urlsplit(self.path).path != '/analisar':
+            rota = urlsplit(self.path).path
+            if rota not in ('/analisar', '/pose'):
                 raise Resposta(HTTPStatus.NOT_FOUND, 'nao_encontrado')
             self._autenticar()
-            desafio, jpegs = ler_pedido(self._ler_corpo(), self.server.configuracao)
-            if jpegs is None:
-                resultado = vida.Resultado.recusa(vida.QUADROS_INVALIDOS)
+            if rota == '/pose':
+                quadros = 1
+                pose = self._consultar_pose()
+                dados, descricao, nivel = {'pose': pose}, pose, logging.DEBUG
             else:
-                quadros = len(jpegs)
-                resultado = self._analisar_na_vaga(desafio, jpegs)
+                desafio, jpegs = ler_pedido(self._ler_corpo(), self.server.configuracao)
+                if jpegs is None:
+                    resultado = vida.Resultado.recusa(vida.QUADROS_INVALIDOS)
+                else:
+                    quadros = len(jpegs)
+                    resultado = self._analisar_na_vaga(desafio, jpegs)
+                dados, descricao, nivel = resultado.para_json(), 'ok' if resultado.ok else str(resultado.motivo), logging.INFO
         except Resposta as resposta:
             if resposta.situacao in (HTTPStatus.UNAUTHORIZED, HTTPStatus.SERVICE_UNAVAILABLE,
                                      HTTPStatus.REQUEST_ENTITY_TOO_LARGE, HTTPStatus.LENGTH_REQUIRED,
@@ -186,8 +202,8 @@ class Manipulador(BaseHTTPRequestHandler):
         except Exception as erro:  # noqa: BLE001 (defeito: 500, nunca o traceback, que pode trazer dado do pedido)
             self._erro_inesperado(erro, inicio, quadros)
             return
-        self._enviar_json(HTTPStatus.OK, resultado.para_json())
-        self._registrar(HTTPStatus.OK, inicio, quadros, 'ok' if resultado.ok else str(resultado.motivo))
+        self._enviar_json(HTTPStatus.OK, dados)
+        self._registrar(HTTPStatus.OK, inicio, quadros, descricao, nivel)
 
     def _erro_inesperado(self, erro: Exception, inicio: float, quadros: int) -> None:
         # Só o tipo vai para o log: a mensagem de uma exceção pode trazer dado do pedido.
@@ -253,6 +269,20 @@ class Manipulador(BaseHTTPRequestHandler):
         finally:
             self.server.vaga.release()
 
+    def _consultar_pose(self) -> str:
+        # O lugar é pedido antes de ler o corpo: a consulta que sobra não segura a conexão de uma análise.
+        if not self.server.poses.acquire(blocking=False):
+            raise Resposta(HTTPStatus.SERVICE_UNAVAILABLE, 'ocupado', {'Retry-After': '1'})
+        try:
+            desafio, jpeg = ler_pedido_da_pose(self._ler_corpo(), self.server.configuracao)
+            with self.server.vaga_da_pose:
+                pose = self.server.motor.pose(desafio, jpeg)
+        finally:
+            self.server.poses.release()
+        if pose is None:
+            raise Resposta(HTTPStatus.BAD_REQUEST, 'quadro_invalido')
+        return pose
+
 
 def ler_pedido(corpo: bytes, configuracao: Configuracao) -> tuple[str, list[bytes] | None]:
     """O desafio e os quadros já decodificados do base64.
@@ -261,28 +291,59 @@ def ler_pedido(corpo: bytes, configuracao: Configuracao) -> tuple[str, list[byte
     Quantidade fora de 6 a 12 ou base64 ilegível não é erro do pedido: os quadros voltam None, e a resposta é a recusa
     `quadros_invalidos`, sem passar pelo motor.
     """
-    try:
-        dados = json.loads(corpo)
-    except (UnicodeDecodeError, ValueError, RecursionError):
-        # RecursionError: JSON aninhado fundo demais ([[[[...]]]]) estoura a pilha do decodificador.
-        raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido') from None
-    if not isinstance(dados, dict) or not isinstance(dados.get('quadros'), list):
+    dados = _ler_json(corpo)
+    if not isinstance(dados.get('quadros'), list):
         raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido')
     if dados.get('desafio') not in vida.DESAFIOS:
         raise Resposta(HTTPStatus.BAD_REQUEST, 'desafio_invalido')
     quadros = dados['quadros']
     if not all(isinstance(q, str) for q in quadros):
         raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido')
+    _recusar_base64_grande(quadros, configuracao)
+    if not c.QUADROS_MINIMOS <= len(quadros) <= c.QUADROS_MAXIMOS:
+        return dados['desafio'], None
+    return dados['desafio'], _do_base64(quadros, configuracao)
+
+
+def ler_pedido_da_pose(corpo: bytes, configuracao: Configuracao) -> tuple[str, bytes]:
+    """O desafio e o quadro já decodificado do base64, com os mesmos erros do `ler_pedido`; base64 ilegível é 400
+    `quadro_invalido`."""
+    dados = _ler_json(corpo)
+    if not isinstance(dados.get('quadro'), str):
+        raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido')
+    if dados.get('desafio') not in vida.DESAFIOS:
+        raise Resposta(HTTPStatus.BAD_REQUEST, 'desafio_invalido')
+    _recusar_base64_grande([dados['quadro']], configuracao)
+    jpegs = _do_base64([dados['quadro']], configuracao)
+    if jpegs is None:
+        raise Resposta(HTTPStatus.BAD_REQUEST, 'quadro_invalido')
+    return dados['desafio'], jpegs[0]
+
+
+def _ler_json(corpo: bytes) -> dict:
+    try:
+        dados = json.loads(corpo)
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        # RecursionError: JSON aninhado fundo demais ([[[[...]]]]) estoura a pilha do decodificador.
+        raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido') from None
+    if not isinstance(dados, dict):
+        raise Resposta(HTTPStatus.BAD_REQUEST, 'json_invalido')
+    return dados
+
+
+def _recusar_base64_grande(quadros: list[str], configuracao: Configuracao) -> None:
     # O base64 de N bytes tem 4 * ceil(N / 3) caracteres: acima disso, nem decodifica.
     teto_em_base64 = 4 * -(-configuracao.quadro_maximo // 3)
     if any(len(q) > teto_em_base64 for q in quadros):
         raise Resposta(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, 'quadro_grande_demais')
-    if not c.QUADROS_MINIMOS <= len(quadros) <= c.QUADROS_MAXIMOS:
-        return dados['desafio'], None
+
+
+def _do_base64(quadros: list[str], configuracao: Configuracao) -> list[bytes] | None:
+    """Os bytes de cada quadro, ou None se algum não for base64."""
     try:
         jpegs = [base64.b64decode(q, validate=True) for q in quadros]
     except (binascii.Error, ValueError):
-        return dados['desafio'], None
+        return None
     if any(len(j) > configuracao.quadro_maximo for j in jpegs):
         raise Resposta(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, 'quadro_grande_demais')
-    return dados['desafio'], jpegs
+    return jpegs

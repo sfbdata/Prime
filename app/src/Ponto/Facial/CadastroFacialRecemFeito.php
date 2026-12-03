@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  */
 final class CadastroFacialRecemFeito
 {
-    /** A validade da marca, em segundos (a mesma do desafio). */
+    /** A validade da marca, em segundos. */
     public const VALIDADE_EM_SEGUNDOS = 90;
 
     public const CHAVE_DA_SESSAO = 'ponto_facial_cadastro_recente';

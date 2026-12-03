@@ -64,6 +64,8 @@ conferido.
   fazer só o giro. O vetor devolvido é a média dos quadros de frente já conferidos, normalizada.
 - Limite declarado (vai nos textos do Master e no RIPD): confere quem bateu, mas não resiste a vídeo de boa
   qualidade, máscara, deepfake ou câmera virtual.
+- `POST /pose` (desde 03/12/2026): a pose de um quadro só, para a tela guiar a pessoa; protocolo em "Captura guiada ao
+  vivo".
 - PHP: interface `MotorFacial` (`analisar(desafio, quadros): ResultadoFacial`), com 3 implementações:
   `HttpMotorFacial` (envs `PONTO_FACIAL_URL`, `PONTO_FACIAL_TOKEN`), `MotorFacialNaoConfigurado` (sem URL, a
   facial some da tela) e um dublê de teste.
@@ -128,7 +130,9 @@ Tudo com os componentes e valores do desenho 16 (inventário pela skill `desenho
 
 ## 6. Batida com conferência (PR 4)
 
-- `POST /ponto/facial/desafio` (CSRF AJAX): devolve `{id, lado}`; guarda na sessão com validade de 90 s.
+- `POST /ponto/facial/desafio` (CSRF AJAX): devolve `{id, lado}`; guarda na sessão com validade de 120 s (eram 90 s até
+  03/12/2026, ver "Captura guiada ao vivo").
+- `POST /ponto/facial/pose` (CSRF AJAX): a pose do rosto num quadro, para guiar a pessoa (mesma seção).
 - `POST /ponto/batida` aceita `facial: {desafio, quadros}`. Ordem: consome o desafio (uso único; vencido ou de
   outra sessão = recusa), chama o motor, compara com o template, soma os contadores do cadastro e só então segue o fluxo de hoje
   (cerca, alertas, NSR, comprovante, trilha) com `metodo = facial`.
@@ -326,3 +330,37 @@ Sem migration, tabela nem coluna. A foto de cada batida e a purga dela já tinha
 - **Zerar e medir de novo** (`POST /master/ponto-facial/zerar`): tentativas e falhas de todos a zero, com a linha
   `fac_zerar` no `audit_log`, sem escritório. As falhas seguidas (P2), o template e a autorização ficam.
 - **Texto da chave** `ponto-facial` em Telas e recursos com o limite da seção 3. A chave continua desligada.
+
+### Captura guiada ao vivo: a parte do servidor (03/12/2026)
+
+A pessoa comum não consegue virar o rosto no tempo fixo da captura. A câmera passa a esperar a pessoa: manda um quadro
+pequeno por vez, o servidor responde a pose, e a tela guarda os quadros certos para o envio de sempre. Sem migration, tabela,
+biblioteca nem env nova. **A pose só guia.** Quem confere a prova de vida e a identidade continua sendo o `/analisar`, com
+todas as regras da seção 3.
+
+- **Serviço:** `POST /pose`, com o mesmo token. Entrada `{"desafio": "esquerda"|"direita", "quadro": "<jpeg base64>"}` (um
+  quadro de até 60 KB). Saída 200 `{"pose": ...}`: `frente`, `virado` (para o lado do desafio), `oposto`, `transicao`,
+  `sem_rosto`, `mais_de_um_rosto` ou `rosto_pequeno`. JPEG ilegível ou fora de 160 a 640 px: 400 `quadro_invalido`. Só
+  detecção, sem vetor, com as mesmas funções e os mesmos limiares da análise (`vida.pose`): o quadro aprovado aqui conta do
+  mesmo jeito lá. A análise ainda confere o que um quadro sozinho não mostra (quadros iguais, o mesmo rosto em todos).
+- **A pose não ocupa a vaga da análise:** tem detector e fila próprios, até 8 consultas ao mesmo tempo (503 `ocupado` acima
+  disso), e o serviço aceita 16 conexões, para 8 ficarem sempre livres para as análises. Medido com 1 CPU: 8 ms por consulta;
+  uma análise de 12 quadros leva 0,7 s, e 2,5 s com consultas de pose sem parar (o PHP espera 5 s).
+- **Rota:** `POST /ponto/facial/pose` `{"desafio": "<id>", "quadro": "<base64>"}`, com as guardas das outras (módulo, depois
+  CSRF AJAX). Respostas:
+
+  | Situação | Corpo | Quando |
+  |---|---|---|
+  | 200 | `{"pose": "..."}` | uma das 7 poses |
+  | 422 | `{"motivo": "quadros_invalidos"}` | não é JPEG em base64 de até 60 KB, ou o serviço não leu |
+  | 422 | `{"motivo": "desafio"}` | vencido, de outro id ou de outro escritório |
+  | 429 | `{"motivo": "limite"}` | acima de 1.800 consultas em 10 minutos (3 por segundo), por pessoa e escritório |
+  | 503 | `{"motivo": "indisponivel"}` | serviço fora do ar, ocupado, sem resposta em 2 s, não configurado ou com a imagem sem `/pose` |
+
+  Com 503 a tela volta sozinha à captura por tempo. O limite é separado do das tentativas (5 em 10 minutos). Nenhuma dessas
+  respostas escreve no log do sistema acima do nível de depuração. O quadro não vai a disco nem a log.
+- **Desafio:** a consulta confere o desafio na sessão, sem gastar nem renovar, e solta a sessão antes de chamar o serviço. A
+  validade subiu de 90 s (o valor da seção 2) para **120 s**: a captura guiada leva até 75 s, e o desafio é pedido antes da
+  permissão da câmera e usado depois do envio dos quadros. A marca do cadastro recém-feito continua em 90 s.
+- **Produção:** a imagem do `facial` precisa ser refeita (runbook, seção 7). Até lá, o `/pose` responde 404 e a tela usa a
+  captura por tempo.

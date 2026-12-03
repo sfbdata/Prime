@@ -10,6 +10,7 @@ namespace App\Ponto\Facial;
  *
  * De 6 a 12 quadros, base64 válido, JPEG (começa em FF D8 FF) e de até 60 KB cada. Qualquer desvio recusa o conjunto
  * inteiro (null): o serviço facial confere de novo, mas o PHP não repassa lixo. Os quadros não vão a disco nem a log.
+ * A consulta de pose (`POST /ponto/facial/pose`) manda um quadro só, com a mesma regra ({@see self::umQuadro()}).
  */
 final class QuadrosDaCaptura
 {
@@ -25,17 +26,25 @@ final class QuadrosDaCaptura
         }
         $quadros = [];
         foreach ($bruto as $quadro) {
-            // O base64 de 60 KB tem até 80 KB de texto; acima disso nem decodifica.
-            if (!\is_string($quadro) || $quadro === '' || \strlen($quadro) > (int) ceil(MotorFacial::QUADRO_MAXIMO * 4 / 3) + 4) {
-                return null;
-            }
-            $bytes = base64_decode($quadro, true);
-            if ($bytes === false || $bytes === '' || \strlen($bytes) > MotorFacial::QUADRO_MAXIMO || !str_starts_with($bytes, "\xFF\xD8\xFF")) {
+            $bytes = self::umQuadro($quadro);
+            if ($bytes === null) {
                 return null;
             }
             $quadros[] = $bytes;
         }
 
         return $quadros;
+    }
+
+    /** Os bytes de um quadro: base64 válido, JPEG e de até 60 KB; senão, null. */
+    public static function umQuadro(mixed $quadro): ?string
+    {
+        // O base64 de 60 KB tem até 80 KB de texto; acima disso nem decodifica.
+        if (!\is_string($quadro) || $quadro === '' || \strlen($quadro) > (int) ceil(MotorFacial::QUADRO_MAXIMO * 4 / 3) + 4) {
+            return null;
+        }
+        $bytes = base64_decode($quadro, true);
+
+        return $bytes === false || \strlen($bytes) > MotorFacial::QUADRO_MAXIMO || !str_starts_with($bytes, "\xFF\xD8\xFF") ? null : $bytes;
     }
 }

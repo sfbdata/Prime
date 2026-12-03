@@ -6,6 +6,7 @@ namespace App\Tests\Ponto\Unit\Facial;
 
 use App\Ponto\Facial\HttpMotorFacial;
 use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Facial\MotorFacialNaoConfigurado;
 use App\Ponto\Facial\ResultadoFacial;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -248,6 +249,64 @@ final class HttpMotorFacialTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $this->motor($http)->analisar('cima', self::quadros());
+    }
+
+    #[TestDox('pose: POST /pose com o token, o lado e um quadro em base64, prazo de 2 s, e a pose volta como veio')]
+    public function testPose(): void
+    {
+        foreach (MotorFacial::POSES as $pose) {
+            $pedido = [];
+            $http = new MockHttpClient(static function (string $metodo, string $url, array $opcoes) use (&$pedido, $pose): MockResponse {
+                $pedido = ['metodo' => $metodo, 'url' => $url] + $opcoes;
+
+                return self::json(200, ['pose' => $pose]);
+            });
+
+            self::assertSame($pose, $this->motor($http)->pose(MotorFacial::LADO_DIREITA, self::quadros()[0]));
+            self::assertSame(['POST', self::URL . '/pose'], [$pedido['metodo'], $pedido['url']]);
+            self::assertContains('Authorization: Bearer ' . self::TOKEN, $pedido['headers']);
+            self::assertSame(['desafio' => 'direita', 'quadro' => base64_encode(self::quadros()[0])], json_decode($pedido['body'], true));
+            self::assertEquals([2, 2], [$pedido['timeout'], $pedido['max_duration']]);
+        }
+    }
+
+    /** @return iterable<string, array{MockResponse}> */
+    public static function posesIndisponiveis(): iterable
+    {
+        yield '404 da imagem antiga do serviço, sem a rota' => [self::json(404, ['erro' => 'nao_encontrado'])];
+        yield '503 ocupado' => [self::json(503, ['erro' => 'ocupado'])];
+        yield '500 erro_interno' => [self::json(500, ['erro' => 'erro_interno'])];
+        yield '401 nao_autorizado' => [self::json(401, ['erro' => 'nao_autorizado'])];
+        yield '400 json_invalido' => [self::json(400, ['erro' => 'json_invalido'])];
+        yield '200 com pose desconhecida' => [self::json(200, ['pose' => 'de_lado'])];
+        yield '200 sem pose' => [self::json(200, ['ok' => true])];
+        yield '200 em HTML' => [new MockResponse('<html></html>', ['http_code' => 200])];
+        yield 'fora do ar' => [new MockResponse('', ['error' => 'Não foi possível conectar.'])];
+        yield 'tempo esgotado' => [new MockResponse((static function (): \Generator {
+            yield '';
+        })())];
+    }
+
+    #[DataProvider('posesIndisponiveis')]
+    #[TestDox('pose ($_dataName): indisponível, sem exceção e sem nada acima de depuração no log')]
+    public function testPoseIndisponivel(MockResponse $resposta): void
+    {
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor(new MockHttpClient($resposta))->pose(MotorFacial::LADO_ESQUERDA, self::quadros()[0]));
+        self::assertSame([], array_filter($this->log->getRecords(), static fn (LogRecord $r): bool => $r->level->value > 100));
+    }
+
+    #[TestDox('pose: quadro que o serviço não lê (400 quadro_invalido), vazio ou acima de 60 KB é quadros_invalidos; sem configuração é indisponível, sem pedido')]
+    public function testPoseQuadroInvalidoENaoConfigurado(): void
+    {
+        $invalido = ResultadoFacial::MOTIVO_QUADROS_INVALIDOS;
+        self::assertSame($invalido, $this->motor(new MockHttpClient(self::json(400, ['erro' => 'quadro_invalido'])))->pose(MotorFacial::LADO_ESQUERDA, 'x'));
+
+        $semPedido = new MockHttpClient(static fn () => self::fail('Não devia chamar o serviço facial.'));
+        foreach (['', str_repeat('x', MotorFacial::QUADRO_MAXIMO + 1)] as $quadro) {
+            self::assertSame($invalido, $this->motor($semPedido)->pose(MotorFacial::LADO_ESQUERDA, $quadro));
+        }
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor($semPedido, '')->pose(MotorFacial::LADO_ESQUERDA, 'x'));
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, (new MotorFacialNaoConfigurado())->pose(MotorFacial::LADO_ESQUERDA, 'x'));
     }
 
     #[TestDox('o log nunca leva quadro, vetor nem token')]

@@ -140,6 +140,17 @@ def conferir_rostos(quadros: Sequence[QuadroDetectado]) -> str | None:
     return None
 
 
+def pose(desafio: str, quadro: QuadroDetectado) -> str:
+    """A pose de um quadro só, para a tela guiar a pessoa ao vivo: o motivo da regra 1, ou a classe do giro.
+
+    São as mesmas contas e os mesmos limiares do `avaliar`: o quadro que sai daqui `frente` ou `virado` conta assim
+    também na análise. Não prova vida nem identidade, e não libera nada: quem decide é sempre o `avaliar`.
+    """
+    if desafio not in DESAFIOS:
+        raise ValueError('desafio fora do protocolo')
+    return conferir_rostos([quadro]) or classificar(giro(_unico_rosto(quadro)), desafio)
+
+
 def _frente_seguida(classes: Sequence[str]) -> int:
     """Quantos quadros de frente seguidos abrem a sequência."""
     quantidade = 0
