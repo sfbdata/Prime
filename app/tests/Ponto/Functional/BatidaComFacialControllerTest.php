@@ -7,6 +7,7 @@ namespace App\Tests\Ponto\Functional;
 use App\AssinaturaEletronica\Service\CofreDaSelfie;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Master\Entity\ConfiguracaoGlobal;
 use App\Master\Entity\RecursoEstado;
 use App\Ponto\Controller\PontoController;
 use App\Ponto\Entity\CadastroFacialDoPonto;
@@ -111,6 +112,34 @@ final class BatidaComFacialControllerTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->batidas());
         $linha = $this->linhaDe($this->ana, $this->escritorio);
         self::assertSame([1, 1, 1], [(int) $linha['tentativas'], (int) $linha['falhas'], (int) $linha['falhas_seguidas']]);
+    }
+
+    #[TestDox('PR 5: o limiar que o Master gravou vale na batida (similaridade 0,5: falha com 0,600 e confere com o padrão)')]
+    public function testLimiarDoMasterNaBatida(): void
+    {
+        $this->cadastroComTemplate($this->ana, $this->escritorio);
+        $perpendicular = [];
+        foreach (array_chunk(self::rosto(), 2) as [$a, $b]) {
+            array_push($perpendicular, -$b, $a);
+        }
+        $this->motor->devolver(ResultadoFacial::aprovado(array_map(static fn (float $r, float $p): float => $r * 0.5 + $p * sqrt(0.75), self::rosto(), $perpendicular)));
+        $configuracao = $this->em()->find(ConfiguracaoGlobal::class, ConfiguracaoGlobal::ID_UNICO) ?? new ConfiguracaoGlobal();
+        $configuracao->definirValores(['facialLimiar' => '0.600'], null, new \DateTimeImmutable());
+        $this->em()->persist($configuracao);
+        $this->em()->flush();
+
+        $resposta = $this->bater(['facial' => $this->facial()]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('rostos_diferentes', $resposta['facial']['motivo']);
+        self::assertSame(0, $this->batidas());
+
+        $configuracao = $this->em()->find(ConfiguracaoGlobal::class, ConfiguracaoGlobal::ID_UNICO);
+        $configuracao?->definirValores([], null, new \DateTimeImmutable());
+        $this->em()->flush();
+
+        $this->bater(['facial' => $this->facial()]);
+        self::assertResponseIsSuccessful((string) $this->client->getResponse()->getContent());
+        self::assertSame(1, $this->batidas());
     }
 
     #[TestDox('Motor fora do ar: a batida entra pelo sistema, a resposta diz isso e o evento "Facial não conferida" (indisponivel) fica ligado a ela')]

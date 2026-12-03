@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Master\Service;
 
 use App\Master\Exception\ConfiguracaoRecusada;
+use App\Ponto\Facial\AjustesDaFacial;
 use Symfony\Component\Mime\Address;
 
 /**
@@ -33,10 +34,10 @@ final class CatalogoDeConfiguracoes
     public const FORMATO_DATA_HORA = 'Y-m-d\TH:i';
 
     /**
-     * Grupo => campos, na ordem do desenho. Cada campo: tipo, padrão e, conforme o tipo, `min`/`max` (número),
+     * Grupo => campos, na ordem do desenho. Cada campo: tipo, padrão e, conforme o tipo, `min`/`max` (número; `casas` diz quantas decimais ele aceita),
      * `opcoes` (lista de chaves aceitas) ou `max` (tamanho do texto); `formato` (regex) vale para texto que pode ficar em branco. `ajuda` marca os campos com texto de apoio.
      *
-     * @var array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
+     * @var array<string, array<string, array{tipo: string, padrao: string, min?: int|float, max?: int|float, casas?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
      */
     private const GRUPOS = [
         'identidade' => [
@@ -68,6 +69,11 @@ final class CatalogoDeConfiguracoes
             // Vazio desliga a tag do Google Ads em todas as páginas (spec cookies-google-ads-m6-2, §3).
             self::CAMPO_GOOGLE_ADS_ID => ['tipo' => self::TEXTO, 'padrao' => '', 'max' => 20, 'formato' => '/^AW-\d{6,15}$/D', 'ajuda' => true],
             self::CAMPO_GOOGLE_ADS_ROTULO => ['tipo' => self::TEXTO, 'padrao' => '', 'max' => 64, 'formato' => '/^[A-Za-z0-9_-]{1,64}$/D', 'ajuda' => true],
+        ],
+        'pontoFacial' => [
+            // Spec facial-sem-fornecedor-m19-1, seção 7. O padrão do limiar é o ComparacaoFacial::LIMIAR_PADRAO.
+            AjustesDaFacial::CAMPO_LIMIAR => ['tipo' => self::NUMERO, 'padrao' => '0.363', 'min' => AjustesDaFacial::LIMIAR_MINIMO, 'max' => AjustesDaFacial::LIMIAR_MAXIMO, 'casas' => 3, 'ajuda' => true],
+            AjustesDaFacial::CAMPO_QUADROS => ['tipo' => self::NUMERO, 'padrao' => '12', 'min' => AjustesDaFacial::QUADROS_MINIMOS, 'max' => AjustesDaFacial::QUADROS_MAXIMOS, 'ajuda' => true],
         ],
     ];
 
@@ -108,7 +114,7 @@ final class CatalogoDeConfiguracoes
     /**
      * @param array<string, string> $sobrepor chave => padrão que vale no lugar do estático
      *
-     * @return array<string, array<string, array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
+     * @return array<string, array<string, array{tipo: string, padrao: string, min?: int|float, max?: int|float, casas?: int, opcoes?: list<string>, ajuda?: bool, formato?: string}>>
      */
     public static function grupos(array $sobrepor = []): array
     {
@@ -180,28 +186,41 @@ final class CatalogoDeConfiguracoes
     }
 
     /**
-     * @param array{tipo: string, padrao: string, min?: int, max?: int, opcoes?: list<string>, ajuda?: bool, formato?: string} $campo
+     * @param array{tipo: string, padrao: string, min?: int|float, max?: int|float, casas?: int, opcoes?: list<string>, ajuda?: bool, formato?: string} $campo
      */
     private static function normalizarCampo(string $chave, array $campo, string $valor): string
     {
         return match ($campo['tipo']) {
-            self::NUMERO => self::numero($chave, $campo['min'] ?? 0, $campo['max'] ?? 0, $valor),
+            self::NUMERO => isset($campo['casas'])
+                ? self::decimal($chave, (float) ($campo['min'] ?? 0), (float) ($campo['max'] ?? 0), $campo['casas'], $valor)
+                : self::numero($chave, (int) ($campo['min'] ?? 0), (int) ($campo['max'] ?? 0), $valor),
             self::OPCOES => self::opcao($chave, $campo['opcoes'] ?? [], $valor),
-            self::EMAIL => self::email($campo['max'] ?? 0, $valor),
+            self::EMAIL => self::email((int) ($campo['max'] ?? 0), $valor),
             self::DATA_HORA => self::dataHora($valor),
             default => isset($campo['formato'])
                 ? self::textoFormatado($chave, $campo['formato'], $valor)
-                : self::texto($chave, $campo['padrao'], $campo['max'] ?? 0, $valor),
+                : self::texto($chave, $campo['padrao'], (int) ($campo['max'] ?? 0), $valor),
         };
     }
 
     private static function numero(string $chave, int $min, int $max, string $valor): string
     {
         if (!preg_match('/^\d{1,9}$/', $valor) || (int) $valor < $min || (int) $valor > $max) {
-            throw new ConfiguracaoRecusada(sprintf('Informe um número de %d a %d em "%s".', $min, $max, $chave));
+            throw new ConfiguracaoRecusada(sprintf('Informe um número de %d a %d em "%s".', $min, $max, $chave), $chave);
         }
 
         return (string) (int) $valor;
+    }
+
+    /** Aceita ponto ou vírgula e grava com ponto e todas as casas ("0,4" vira "0.400"). */
+    private static function decimal(string $chave, float $min, float $max, int $casas, string $valor): string
+    {
+        $valor = str_replace(',', '.', $valor);
+        if (preg_match('/^\d{1,4}(\.\d{1,' . $casas . '})?$/D', $valor) !== 1 || (float) $valor < $min || (float) $valor > $max) {
+            throw new ConfiguracaoRecusada(sprintf('Informe um número de %s a %s em "%s".', number_format($min, $casas, ',', '.'), number_format($max, $casas, ',', '.'), $chave), $chave);
+        }
+
+        return number_format((float) $valor, $casas, '.', '');
     }
 
     /** @param list<string> $opcoes */

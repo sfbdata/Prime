@@ -53,8 +53,8 @@ final class ConfiguracoesGlobaisControllerTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $d = $this->json();
-        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao', 'googleAds'], array_column($d['grupos'], 'grupo'));
-        self::assertCount(17, array_merge(...array_column($d['grupos'], 'campos')));
+        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao', 'googleAds', 'pontoFacial'], array_column($d['grupos'], 'grupo'));
+        self::assertCount(19, array_merge(...array_column($d['grupos'], 'campos')));
         self::assertSame((string) static::getContainer()->get(PlanoRepository::class)->free()->getCotaGb(), $d['valores']['freeGb']);
         self::assertSame((string) static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual()->getFaixaAlerta(), $d['valores']['aviso']);
         self::assertSame('BlueJus', $d['padroes']['nome']);

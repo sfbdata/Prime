@@ -1655,6 +1655,27 @@ master:
                 erro: 'Não foi possível salvar.'
                 dest_titulo: 'Quem recebe as mensagens de suporte'
                 dest_ajuda: 'Quem recebe as mensagens do botão Falar com o suporte da tela de entrada.'
+            facial:
+                titulo: 'Reconhecimento facial do Ponto: taxa de falha'
+                ajuda: 'Passagens pela câmera, no cadastro e na batida, que não confirmaram o rosto. A taxa soma os dois e conta desde a última vez que os números foram zerados. Zerar vale para todos os escritórios de uma vez.'
+                col_nome: 'Escritório e pessoa'
+                col_tentativas: 'Tentativas'
+                col_falhas: 'Falhas'
+                col_taxa: 'Taxa de falha'
+                taxa: '{valor}%'
+                carregando: 'Carregando…'
+                vazio: 'Nenhuma tentativa registrada.'
+                zerar: 'Zerar e medir de novo'
+                confirmar_titulo: 'Zerar a medição?'
+                confirmar_texto: 'As tentativas e as falhas de todos os escritórios voltam a zero. Os cadastros faciais continuam como estão.'
+                confirmar_botao: 'Zerar'
+                zerado: 'Medição zerada.'
+                erro_carregar: 'Não foi possível carregar a taxa de falha. Recarregue a página.'
+                erro_zerar: 'Não foi possível zerar a medição.'
+                recusa:
+                    facialLimiar: 'Informe um número de 0,363 a 0,700 em "{campo}".'
+                    facialQuadros: 'Informe um número de 10 a 12 em "{campo}".'
+                token_invalido: 'A página expirou. Recarregue e tente de novo.' # segredo:permitido mensagem de erro do CSRF, não é credencial
             grupo:
                 identidade: Identidade
                 contas: Contas novas
@@ -1662,6 +1683,7 @@ master:
                 regiao: Região
                 manutencao: Manutenção programada
                 googleAds: Google Ads
+                pontoFacial: Reconhecimento facial do Ponto
             campo:
                 nome: Nome do sistema
                 remetente: E-mail remetente
@@ -1680,11 +1702,15 @@ master:
                 manutAte: Mostrar o aviso até
                 googleAdsId: ID da conversão do Google Ads
                 googleAdsRotulo: Rótulo da conversão do Google Ads
+                facialLimiar: 'Similaridade mínima do rosto'
+                facialQuadros: 'Quadros capturados pela câmera'
             ajuda:
                 remetente: 'O e-mail usado como remetente (cadastro, redefinição de senha, convites e campanhas). Só troque por um endereço de uma conta SMTP da Hostinger com SPF e DKIM configurados no domínio; senão os e-mails podem ser recusados ou cair no spam.'
                 manut: 'Ex.: o sistema ficará indisponível das 22h às 23h. Em branco, nenhum aviso.'
                 googleAdsId: 'Ex.: AW-123456789. Em branco, a tag do Google Ads fica desligada em todas as páginas.'
                 googleAdsRotulo: 'Ex.: AbC-d_EfGh1. Em branco, a tag carrega sem medir a conversão do cadastro.'
+                facialLimiar: 'De 0,363 a 0,700. Quanto maior, mais exigente: o rosto da batida precisa ser mais parecido com o do cadastro. O padrão é 0,363, o mínimo para o sistema considerar que é a mesma pessoa.'
+                facialQuadros: 'De 10 a 12. Com menos quadros, o envio fica mais leve, mas aumenta a chance de falha no giro do rosto. O padrão é 12.'
             opcao:
                 cadastro:
                     'on': Aberto

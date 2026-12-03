@@ -26,7 +26,7 @@ Desenho: `16 - Ponto Eletronico - VS 08.11.26` (janela "Cadastro facial", tela c
 1. O navegador abre a câmera (já é assim no desenho) e pede ao servidor um **desafio**: o lado para virar o rosto, sorteado
    (esquerda ou direita, ver P3), válido por 90 s e de uso único, guardado na sessão.
 2. A tela cheia mostra os passos ("Posicione o rosto na área de marcação", "Vire o rosto para a esquerda" (ou direita), "Mantenha a
-   posição") e captura de 8 a 12 quadros JPEG pequenos (320 px de largura) ao longo deles.
+   posição") e captura de 10 a 12 quadros JPEG pequenos (320 px de largura) ao longo deles.
 3. Os quadros vão junto com a batida (`POST /ponto/batida`, campo `facial`). O PHP repassa ao serviço `facial` na
    rede interna e **descarta os quadros** (nada vai a disco, nem a log).
 4. O serviço confere a prova de vida contra o desafio do servidor e devolve o vetor do rosto (128 números do SFace).
@@ -309,3 +309,20 @@ ficha), no PDF e no XLSX (coluna K). Contrato do Coordenador e do Samuel:
 - Dados assinados: o texto INTEIRO (não as iniciais) entra por último em cada dia, só no dia que o tem. O dia sem facial fica sem a chave, então a
   impressão das folhas emitidas e dos aceites de antes da coluna continua a mesma (teste com a impressão do código
   anterior).
+
+### PR 5: limiares, medição e textos no Master (03/12/2026)
+
+Sem migration, tabela nem coluna. A foto de cada batida e a purga dela já tinham entrado no PR 4.
+
+- **Ajustes** (`AjustesDaFacial`): grupo "Reconhecimento facial do Ponto" em Configurações globais, com
+  `facialLimiar` (0,363 a 0,700; padrão 0,363) e `facialQuadros` (10 a 12; padrão 12), no JSON da `ConfiguracaoGlobal`,
+  validados no `CatalogoDeConfiguracoes`. A conferência da batida lê o limiar a cada pedido; valor fora da faixa gravado
+  por outro caminho cai no padrão. O número de quadros vai na resposta do desafio e a câmera o segue (no cadastro também).
+  O servidor continua aceitando de 6 a 12, que é o protocolo do serviço. O limiar entre os quadros de uma mesma captura é
+  do serviço `facial` e não muda por aqui. Os pisos: abaixo de 0,363 o modelo não considera a mesma pessoa; com menos de
+  10 quadros a prova de vida recusa muito mais gente no giro.
+- **Quadro da taxa de falha** na mesma seção (`GET /master/ponto-facial`): a soma por escritório e a linha de cada pessoa
+  com ao menos uma tentativa. Conta as passagens pela câmera no cadastro e na batida. Só nomes e contadores.
+- **Zerar e medir de novo** (`POST /master/ponto-facial/zerar`): tentativas e falhas de todos a zero, com a linha
+  `fac_zerar` no `audit_log`, sem escritório. As falhas seguidas (P2), o template e a autorização ficam.
+- **Texto da chave** `ponto-facial` em Telas e recursos com o limite da seção 3. A chave continua desligada.

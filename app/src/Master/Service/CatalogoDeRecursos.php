@@ -87,7 +87,7 @@ final class CatalogoDeRecursos
         // contrário das outras funções do Ponto, a camada "Global" nasce DESLIGADA (a Version20261201200000 grava
         // `ativo = false` em recurso_estado) até a medição da taxa de falha. Sem rota própria: as rotas `ponto_facial_*`
         // seguem a tela do Ponto e conferem a função no caso de uso, menos `ponto_facial_excluir` (ROTAS_SEMPRE_ABERTAS).
-        ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-facial', 't' => 'Ponto: reconhecimento facial', 'ic' => 'bi-person-bounding-box', 'd' => 'Confirma a identidade pela câmera, com cadastro e autorização prévios.', 'tela' => false, 'base' => false],
+        ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-facial', 't' => 'Ponto: reconhecimento facial', 'ic' => 'bi-person-bounding-box', 'd' => 'Confirma a identidade pela câmera, com cadastro e autorização prévios. Confere quem bateu, mas não resiste a vídeo de boa qualidade, máscara, deepfake ou câmera virtual.', 'tela' => false, 'base' => false],
         ['g' => self::GRUPO_FUNCOES, 'chave' => 'ponto-lembrete', 't' => 'Ponto: lembrete de saída', 'ic' => 'bi-bell', 'd' => 'Avisa quando passar do horário previsto e a saída não foi registrada.', 'tela' => false, 'base' => false],
         // A camada "Global" dos alertas de intervalo do Ponto (E11, P21 e P96): nasce ligada, sem linha em recurso_estado.
         // Sem rota: age na batida e no aviso do intervalo do cartão.

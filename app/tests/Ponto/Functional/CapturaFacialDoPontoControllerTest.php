@@ -119,6 +119,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
 
         self::assertContains($desafio['lado'], ['esquerda', 'direita']);
         self::assertMatchesRegularExpression('/^[a-f0-9]{32,}$/', $desafio['id']);
+        self::assertSame(12, $desafio['quadros'], 'sem ajuste do Master, os 12 de sempre');
     }
 
     #[TestDox('Cadastro com desafio válido: grava o template cifrado, conta a tentativa e entrega o lado ao motor')]

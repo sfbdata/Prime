@@ -63,7 +63,7 @@ final class CatalogoDeRecursosTest extends TestCase
                 ['Funções', 'ponto-sons', 'Ponto: sons', 'bi-volume-up', 'Plim no registro e alerta diferente quando o ponto falha.', false, false],
                 ['Funções', 'ponto-comprovante', 'Ponto: comprovante em imagem', 'bi-receipt', "Imagem em alta definição com código de validação, QR Code, marca d'água e padrões de segurança.", false, false],
                 ['Funções', 'ponto-geo', 'Ponto: geolocalização', 'bi-geo-alt', 'Exige que o registro seja feito dentro do raio de uma sede.', false, false],
-                ['Funções', 'ponto-facial', 'Ponto: reconhecimento facial', 'bi-person-bounding-box', 'Confirma a identidade pela câmera, com cadastro e autorização prévios.', false, false],
+                ['Funções', 'ponto-facial', 'Ponto: reconhecimento facial', 'bi-person-bounding-box', 'Confirma a identidade pela câmera, com cadastro e autorização prévios. Confere quem bateu, mas não resiste a vídeo de boa qualidade, máscara, deepfake ou câmera virtual.', false, false],
                 ['Funções', 'ponto-lembrete', 'Ponto: lembrete de saída', 'bi-bell', 'Avisa quando passar do horário previsto e a saída não foi registrada.', false, false],
                 ['Funções', 'ponto-alertas', 'Ponto: alertas de intervalo', 'bi-exclamation-triangle', 'Avisa antes da batida sobre intervalo, interjornada e descanso semanal.', false, false],
                 ['Funções', 'ponto-aceite', 'Ponto: aceite da folha', 'bi-pen', 'O colaborador confirma ou registra ressalva na folha fechada.', false, false],

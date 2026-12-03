@@ -18,9 +18,9 @@ use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Entity\ConfiguracaoDoPonto;
 use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
+use App\Ponto\Facial\AjustesDaFacial;
 use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\CofreDoTemplateFacial;
-use App\Ponto\Facial\ComparacaoFacial;
 use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
@@ -33,6 +33,7 @@ use App\Ponto\UseCase\ConferirRegistroSemFacialUseCase;
 use App\Ponto\UseCase\RegistrarFacialDaBatidaUseCase;
 use App\Ponto\UseCase\RegistrarFacialNaoConferidaUseCase;
 use App\Service\PermissionChecker;
+use App\Shared\Contract\ConfiguracaoDaPlataforma;
 use App\Tests\Ponto\Support\MotorFacialDeTeste;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -107,6 +108,23 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
         self::assertSame([ResultadoFacial::MOTIVO_ROSTOS_DIFERENTES, 1, 422, false], [$saida->motivo, $saida->falhasSeguidas, $saida->status, $saida->batidaNormal]);
         self::assertSame('ponto_servidor.facial.erro.nao_reconhecido.titulo', $saida->chaveDoTitulo);
         self::assertSame([1, 1, 1], [$this->cadastro->getTentativas(), $this->cadastro->getFalhas(), $this->cadastro->getFalhasSeguidas()]);
+    }
+
+    #[TestDox('O limiar é o do Master: a mesma similaridade (0,5) confere com 0,363 e falha com 0,600')]
+    public function testLimiarDoMaster(): void
+    {
+        // Um vetor a 60 graus do template: metade na direção dele, o resto numa direção perpendicular.
+        $perpendicular = [];
+        foreach (array_chunk(self::rosto(), 2) as [$a, $b]) {
+            array_push($perpendicular, -$b, $a);
+        }
+        $vetor = array_map(static fn (float $r, float $p): float => $r * 0.5 + $p * sqrt(0.75), self::rosto(), $perpendicular);
+        $motor = new MotorFacialDeTeste(ResultadoFacial::aprovado($vetor));
+
+        self::assertTrue($this->conferencia($motor)->conferir($this->pessoa, $this->escritorio, $this->sessao, $this->pedido($this->desafio()['id']))->conferiu());
+
+        $exigente = $this->conferencia($motor, limiar: '0.600')->conferir($this->pessoa, $this->escritorio, $this->sessao, $this->pedido($this->desafio()['id']));
+        self::assertSame(ResultadoFacial::MOTIVO_ROSTOS_DIFERENTES, $exigente->motivo);
     }
 
     #[TestDox('Recusa da prova de vida: falha com o motivo do motor; na terceira, oferece o "Registrar sem facial"')]
@@ -369,9 +387,17 @@ final class ConferenciaFacialNaBatidaTest extends TestCase
         return array_map(static fn (int $i): float => cos($i) / 4, range(0, 127));
     }
 
-    private function conferencia(MotorFacialDeTeste $motor, ?CadastroFacialDoPonto $cadastro = null, bool $semCadastro = false, bool $global = true, ?CofreDoTemplateFacial $cofre = null): ConferenciaDoRostoNaBatida
+    private function conferencia(MotorFacialDeTeste $motor, ?CadastroFacialDoPonto $cadastro = null, bool $semCadastro = false, bool $global = true, ?CofreDoTemplateFacial $cofre = null, string $limiar = '0.363'): ConferenciaDoRostoNaBatida
     {
-        return new ConferenciaDoRostoNaBatida($this->acesso($global), $this->cadastros($cadastro, $semCadastro), $motor, $cofre ?? new CofreDoTemplateFacial(self::CHAVE), new DesafioDaFacial($this->relogio), $this->limite, new ComparacaoFacial(), $this->trilhaDeTeste(), new NullLogger());
+        return new ConferenciaDoRostoNaBatida($this->acesso($global), $this->cadastros($cadastro, $semCadastro), $motor, $cofre ?? new CofreDoTemplateFacial(self::CHAVE), new DesafioDaFacial($this->relogio), $this->limite, $this->ajustes($limiar), $this->trilhaDeTeste(), new NullLogger());
+    }
+
+    private function ajustes(string $limiar): AjustesDaFacial
+    {
+        $configuracao = $this->createStub(ConfiguracaoDaPlataforma::class);
+        $configuracao->method('valor')->willReturn($limiar);
+
+        return new AjustesDaFacial($configuracao);
     }
 
     private function decisao(MotorFacialDeTeste $motor, bool $obrigatoria = false, ?CadastroFacialDoPonto $cadastro = null, bool $semCadastro = false, bool $global = true): FacialDaBatidaNoPedido

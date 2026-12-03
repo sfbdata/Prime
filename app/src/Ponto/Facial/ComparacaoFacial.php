@@ -9,7 +9,7 @@ namespace App\Ponto\Facial;
  * similaridade de cosseno entre o vetor que o {@see MotorFacial} devolveu e o vetor decifrado do template. Confere quando
  * a similaridade chega ao limiar.
  *
- * O limiar padrão é o do SFace no opencv_zoo para "mesma pessoa" (0,363); o PR 5 o torna ajustável no Master.
+ * O limiar padrão é o do SFace no opencv_zoo para "mesma pessoa" (0,363); o que vale é o do Master ({@see AjustesDaFacial}).
  * Vetores vazios, de tamanhos diferentes, com número não finito ou de norma zero nunca conferem. Nada vai para log.
  */
 final readonly class ComparacaoFacial

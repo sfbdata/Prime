@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Ponto\Unit;
 
+use App\Ponto\Facial\AjustesDaFacial;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -108,6 +109,24 @@ final class FacialNaTelaJsTest extends TestCase
         self::assertStringContainsString("const padrao = dados.facial === true && !doCadastro && raiz().hasAttribute('data-padrao-facial')", $tc);
         self::assertStringContainsString("(doCadastro ? textoDoCadastro + ' ' : '') + String(padrao || '')", $tc);
         self::assertStringNotContainsString('identidade_facial', $facial);
+    }
+
+    #[TestDox('PR 5: a câmera captura o número de quadros do desafio (de 10 a 12); fora disso, os 12; o último sai no mesmo instante')]
+    public function testQuadrosDoMaster(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+
+        self::assertStringContainsString('Number.isInteger(pedido) && pedido >= QUADROS_MINIMOS_DO_MASTER && pedido <= QUADROS ? pedido : QUADROS', $js);
+        self::assertStringContainsString('QUADROS_MINIMOS_DO_MASTER = ' . AjustesDaFacial::QUADROS_MINIMOS . ';', $js);
+        self::assertStringContainsString('const total = quadrosDoDesafio(desafio);', $js);
+        self::assertStringContainsString('Math.floor((QUADROS - 1) * INTERVALO_DOS_QUADROS_MS / (total - 1))', $js);
+        self::assertStringContainsString('for (let i = 0; i < total; i++)', $js);
+    }
+
+    #[TestDox('PR 5: no Master, a carga que funciona limpa o aviso de erro da anterior')]
+    public function testAvisoDaTaxaDeFalha(): void
+    {
+        self::assertStringContainsString(".then(d => { desenhar(d); avisar('', false); })", self::arquivo('public/js/master/configuracoes-facial.js'));
     }
 
     #[TestDox('O comentário dos quadros diz o que o código manda: 12, e o servidor aceita de 6 a 12')]
