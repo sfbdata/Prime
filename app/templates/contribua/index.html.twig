@@ -381,5 +381,6 @@
     <script src="{{ asset('js/vendor/qrcode-generator/qrcode.js') }}" defer></script>
     <script src="{{ asset('js/contribua.js') }}" defer></script>
     {% if pagamento.modo == 'formulario' and pagamento.script %}<script src="{{ asset(pagamento.script) }}" defer></script>{% endif %}
+    <script src="{{ asset('js/documento-valido.js') }}" defer></script>
     <script src="{{ asset('js/contribua-checkout.js') }}" defer></script>
 {% endblock %}

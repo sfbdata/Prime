@@ -8,6 +8,8 @@ use App\Cobranca\DTO\CriarPessoaVinculadaInput;
 use App\Cobranca\Enum\EstadoCivil;
 use App\Cobranca\Enum\TipoTelefone;
 use App\Cobranca\Enum\TipoVinculo;
+use App\Validator\Cpf;
+use App\Validator\Cnpj;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -46,11 +48,13 @@ final class CriarPessoaVinculadaType extends AbstractType
             ->add('cpf', TextType::class, [
                 'label' => 'CPF',
                 'required' => false,
+                'constraints' => [new Cpf()],
                 'attr' => ['class' => 'form-control', 'maxlength' => 14],
             ])
             ->add('cnpj', TextType::class, [
                 'label' => 'CNPJ',
                 'required' => false,
+                'constraints' => [new Cnpj(message: 'CNPJ inválido. Confira os números.')],
                 'attr' => ['class' => 'form-control', 'maxlength' => 18],
             ])
             ->add('dataNascimento', DateType::class, [

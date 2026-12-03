@@ -45,6 +45,7 @@ final class AssinaturaDeEspacoController extends AbstractController
             $request->getClientIp(),
             (int) $request->request->get('multiplicador', 1),
             (string) $request->request->get('forma', 'cartao'),
+            $request->request->has('ampliacao') ? $request->request->getBoolean('ampliacao') : null,
         )->paraJson());
     }
 

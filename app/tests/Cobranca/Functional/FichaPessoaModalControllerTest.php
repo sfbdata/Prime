@@ -133,7 +133,7 @@ final class FichaPessoaModalControllerTest extends CobrancaWebTestCase
         $this->postAjax($client, '/cobrancas/pessoas/' . $pessoa->getId() . '/qualificacao', [
             'editar_qualificacao_pessoa' => [
                 'nome' => 'Nome Corrigido',
-                'cpf' => '111.222.333-44',
+                'cpf' => '390.533.447-05',
                 'profissao' => 'Marceneira',
                 '_token' => $token,
             ],

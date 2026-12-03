@@ -8,6 +8,7 @@ use App\Profile\Enum\Atuacao;
 use App\Profile\Enum\Genero;
 use App\Profile\Enum\VinculoColaborador;
 use App\Profile\Service\ChavePix;
+use App\Shared\Service\DigitoVerificador;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -34,7 +35,6 @@ final class DadosPessoaisInput
     public ?string $chavePixRecompensa = null;
 
     #[Assert\Length(max: 14, maxMessage: 'CPF inválido.')]
-    #[Assert\Callback(callback: [self::class, 'validarCpf'], groups: ['perfil'])]
     public ?string $cpf = null;
 
     public ?\DateTimeInterface $dataNascimento = null;
@@ -57,8 +57,11 @@ final class DadosPessoaisInput
     public ?\DateTimeInterface $contratoInicio = null;
 
     #[Assert\Length(max: 18, maxMessage: 'CNPJ inválido.')]
-    #[Assert\Callback(callback: [self::class, 'validarCnpj'], groups: ['perfil'])]
     public ?string $cnpj = null;
+
+    /** CPF e CNPJ como estavam gravados ao abrir o modal: número antigo errado e não mexido não trava o resto. */
+    public ?string $cpfInicial = null;
+    public ?string $cnpjInicial = null;
 
     /** Modal aberto com o que já está gravado. */
     public static function dePerfil(PerfilOutput $perfil): self
@@ -79,16 +82,10 @@ final class DadosPessoaisInput
         $input->dataAdmissao   = $perfil->dataAdmissao;
         $input->contratoInicio = $perfil->contratoInicio;
         $input->cnpj           = $perfil->cnpj;
+        $input->cpfInicial     = $perfil->cpf;
+        $input->cnpjInicial    = $perfil->cnpj;
 
         return $input;
-    }
-
-    public static function validarCpf(?string $cpf, \Symfony\Component\Validator\Context\ExecutionContextInterface $contexto): void
-    {
-        $digitos = preg_replace('/\D/', '', (string) $cpf) ?? '';
-        if ($digitos !== '' && strlen($digitos) !== 11) {
-            $contexto->buildViolation('O CPF precisa ter 11 números.')->addViolation();
-        }
     }
 
     public static function validarChavePix(?string $chave, \Symfony\Component\Validator\Context\ExecutionContextInterface $contexto): void
@@ -98,11 +95,22 @@ final class DadosPessoaisInput
         }
     }
 
-    public static function validarCnpj(?string $cnpj, \Symfony\Component\Validator\Context\ExecutionContextInterface $contexto): void
+    /**
+     * CPF e CNPJ em qualquer tela que use estes dados (modal do perfil e ficha do colaborador): confere tamanho e dígito
+     * verificador só do que foi preenchido ou alterado agora.
+     */
+    #[Assert\Callback]
+    public function validarDocumentos(\Symfony\Component\Validator\Context\ExecutionContextInterface $contexto): void
     {
-        $digitos = preg_replace('/\D/', '', (string) $cnpj) ?? '';
-        if ($digitos !== '' && strlen($digitos) !== 14) {
-            $contexto->buildViolation('O CNPJ precisa ter 14 números.')->addViolation();
+        $cpf = DigitoVerificador::digitos($this->cpf);
+        if ($cpf !== '' && $cpf !== DigitoVerificador::digitos($this->cpfInicial) && !DigitoVerificador::cpfValido($cpf)) {
+            $mensagem = \strlen($cpf) === 11 ? 'CPF inválido. Confira os números.' : 'O CPF precisa ter 11 números.';
+            $contexto->buildViolation($mensagem)->atPath('cpf')->addViolation();
+        }
+        $cnpj = DigitoVerificador::digitos($this->cnpj);
+        if ($cnpj !== '' && $cnpj !== DigitoVerificador::digitos($this->cnpjInicial) && !DigitoVerificador::cnpjValido($cnpj)) {
+            $mensagem = \strlen($cnpj) === 14 ? 'CNPJ inválido. Confira os números.' : 'O CNPJ precisa ter 14 números.';
+            $contexto->buildViolation($mensagem)->atPath('cnpj')->addViolation();
         }
     }
 }

@@ -148,7 +148,7 @@ final class ObjetoPessoaControllerTest extends CobrancaWebTestCase
             'criar_pessoa_vinculada' => [
                 'nome' => 'Devedora Completa',
                 'tipoVinculo' => TipoVinculo::Representante->value,
-                'cpf' => '123.456.789-00',
+                'cpf' => '529.982.247-25',
                 'dataNascimento' => '1980-05-17',
                 'estadoCivil' => EstadoCivil::Casado->value,
                 'profissao' => 'Arquiteta',

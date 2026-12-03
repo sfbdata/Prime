@@ -138,8 +138,22 @@
         passoDoPix = 1;
         sessaoDoPix += 1;
         aplicarMeio();
+        chaveLigadaAoAbrir();
         modal.hidden = false;
         montarCampoSeguro();
+    }
+
+    /* Toda abertura para comprar começa com a chave LIGADA (o clique vale só para esta compra). Quem já assina não compra
+       aqui: a chave dele segue gravando na hora do clique e mostra o valor gravado. */
+    function chaveLigadaAoAbrir() {
+        if (!modal.dataset.assinaturaViva) {
+            $('[data-co-auto]', modal).setAttribute('aria-checked', 'true');
+        }
+    }
+
+    /* A escolha da chave no momento de assinar (vai junto no pedido; o servidor grava só se o pedido nascer) */
+    function ampliacao() {
+        return $('[data-co-auto]', modal).getAttribute('aria-checked') === 'true' ? '1' : '0';
     }
 
     /* O campo do cartão é do gateway (iframe/SDK oficial): montado ao abrir, desmontado ao fechar */
@@ -188,15 +202,36 @@
         return campoDocumento ? soDigitos(campoDocumento.value) : '';
     }
 
+    /* Dígito verificador (documento-valido.js); sem o arquivo, só o tamanho vale e o servidor confere. */
+    function documentoOk(digitos) {
+        return [11, 14].includes(digitos.length) && (!window.BJDocumento || window.BJDocumento.documentoValido(digitos, 'cpf-cnpj'));
+    }
+    const MSG_DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
+    /* Aviso ao sair do campo, no mesmo lugar do erro da janela. */
+    [campoDocumento, campoPix].forEach((campo) => {
+        if (campo) {
+            campo.addEventListener('blur', () => {
+                const d = soDigitos(campo.value);
+                if ([11, 14].includes(d.length) && !documentoOk(d)) {
+                    erro(MSG_DOCUMENTO_INVALIDO);
+                }
+            });
+        }
+    });
+
     /* Pix, passo 1 → servidor (forma=pix) → passo 2 com o QR. A mensagem do servidor (Pix indisponível, gateway fora) vai ao erro. */
     function pagarPorPix() {
         if (![11, 14].includes(soDigitos(campoPix.value).length)) {
             erro('Informe o CPF ou CNPJ do pagador.');
             return;
         }
+        if (!documentoOk(soDigitos(campoPix.value))) {
+            erro(MSG_DOCUMENTO_INVALIDO);
+            return;
+        }
         erro('');
         botaoProcessando(true);
-        enviar(modal.dataset.urlIniciar, { plano: plano.codigo, documento: soDigitos(campoPix.value), multiplicador: mul, forma: 'pix' })
+        enviar(modal.dataset.urlIniciar, { plano: plano.codigo, documento: soDigitos(campoPix.value), multiplicador: mul, forma: 'pix', ampliacao: ampliacao() })
             .then((d) => {
                 if (!d.ok) {
                     throw new Error(d.erro);
@@ -297,9 +332,13 @@
             erro('Informe o CPF ou CNPJ do titular.');
             return;
         }
+        if (campoDocumento && !documentoOk(documento())) {
+            erro(MSG_DOCUMENTO_INVALIDO);
+            return;
+        }
         erro('');
         botaoProcessando(true);
-        enviar(modal.dataset.urlIniciar, { plano: plano.codigo, documento: documento(), multiplicador: mul })
+        enviar(modal.dataset.urlIniciar, { plano: plano.codigo, documento: documento(), multiplicador: mul, ampliacao: ampliacao() })
             .then((d) => {
                 if (!d.ok) {
                     throw new Error(d.erro);
@@ -373,16 +412,19 @@
     $('[data-co-mais]', modal).addEventListener('click', () => multiplicar(mul * 2));
     $('[data-co-menos]', modal).addEventListener('click', () => multiplicar(mul / 2));
 
-    /* Chave "Ampliação de GB automática": grava na hora, por escritório; se o servidor recusar, volta como estava */
+    /* Chave "Ampliação de GB automática": quem já assina grava na hora, por escritório (se o servidor recusar, volta como estava); quem está comprando só vale ao assinar */
     const chave = $('[data-co-auto]', modal);
     let gravandoChave = false;
     chave.addEventListener('click', () => {
         if (gravandoChave) {
             return;
         }
-        gravandoChave = true;
         const ligar = chave.getAttribute('aria-checked') !== 'true';
         chave.setAttribute('aria-checked', ligar ? 'true' : 'false');
+        if (!modal.dataset.assinaturaViva) {
+            return; /* comprando: vale só nesta compra, vai com o pedido */
+        }
+        gravandoChave = true;
         enviar(modal.dataset.urlAmpliacao, { ligada: ligar ? '1' : '0' })
             .then((d) => {
                 if (!d.ok) {

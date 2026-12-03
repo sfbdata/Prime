@@ -27,7 +27,7 @@ class TenantNameType extends AbstractType
             ->add('cnpj', TextType::class, [
                 'label'       => 'CNPJ',
                 'required'    => false,
-                'constraints' => [new Cnpj()],
+                'constraints' => [new Cnpj(inicial: $builder->getData()?->getCnpj())],
                 'attr'        => [
                     'class'       => 'form-control',
                     'data-cnpj'   => 'true',

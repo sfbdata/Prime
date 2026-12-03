@@ -499,7 +499,7 @@ final class PessoaFichaControllerTest extends CobrancaWebTestCase
         $client->request('POST', '/cobrancas/pessoas/' . $pessoaId . '/qualificacao', [
             'editar_qualificacao_pessoa' => [
                 'nome' => 'Nome Atualizado',
-                'cpf' => '123.456.789-01',
+                'cpf' => '529.982.247-25',
                 'cnpj' => '',
                 'dataNascimento' => '1990-05-20',
                 'estadoCivil' => 'casado',
@@ -516,7 +516,7 @@ final class PessoaFichaControllerTest extends CobrancaWebTestCase
         $em->clear();
         $fresh = $em->find(Pessoa::class, $pessoaId);
         self::assertSame('Nome Atualizado', $fresh->getNome());
-        self::assertSame('123.456.789-01', $fresh->getCpf());
+        self::assertSame('529.982.247-25', $fresh->getCpf());
         self::assertNull($fresh->getCnpj());
         self::assertSame('1990-05-20', $fresh->getDataNascimento()->format('Y-m-d'));
         self::assertSame('Engenheiro', $fresh->getProfissao());

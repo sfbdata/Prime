@@ -30,6 +30,7 @@ use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
 use App\Contribua\UseCase\AmpliarEspacoAutomaticamenteUseCase;
+use App\Contribua\UseCase\DefinirAmpliacaoAutomaticaUseCase;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
 use App\Contribua\UseCase\MontarPagamentoDoContribuaUseCase;
 use App\Contribua\UseCase\VerQrDoPixUseCase;
@@ -155,6 +156,18 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
             $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'forma' => 'pix', 'documento' => $documento]);
             self::assertResponseStatusCodeSame(422, 'documento: ' . $documento);
             self::assertSame('Informe o CPF ou CNPJ do pagador.', $resposta['erro']);
+        }
+        self::assertSame(0, $this->contarAssinaturas());
+    }
+
+    #[TestDox('Pix com CPF ou CNPJ de dígito verificador errado: "CPF ou CNPJ inválido. Confira os números." e nada é gravado')]
+    public function testDocumentoComDigitoErrado(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        foreach (['123.456.789-10', '12345678908', '11.222.333/0001-82', '11111111111'] as $documento) {
+            $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'forma' => 'pix', 'documento' => $documento]);
+            self::assertResponseStatusCodeSame(422, 'documento: ' . $documento);
+            self::assertSame('CPF ou CNPJ inválido. Confira os números.', $resposta['erro']);
         }
         self::assertSame(0, $this->contarAssinaturas());
     }
@@ -726,6 +739,7 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
             $c->get(ConfiguracaoDoEspacoRepository::class),
             $c->get(AvisoAoMaster::class),
             $c->get(AtualizacaoDaAssinatura::class),
+            $c->get(DefinirAmpliacaoAutomaticaUseCase::class),
         );
     }
 

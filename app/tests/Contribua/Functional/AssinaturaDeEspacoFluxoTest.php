@@ -32,6 +32,7 @@ use App\Contribua\Service\AtualizacaoDaAssinatura;
 use App\Contribua\Service\PlanoVigenteDoEscritorio;
 use App\Contribua\Service\SituacaoDoEspaco;
 use App\Contribua\UseCase\ConciliarAssinaturasUseCase;
+use App\Contribua\UseCase\DefinirAmpliacaoAutomaticaUseCase;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
 use App\Contribua\UseCase\MontarPagamentoDoContribuaUseCase;
 use App\Contribua\UseCase\ReceberAvisoDoGatewayUseCase;
@@ -198,6 +199,67 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
 
         self::assertSelectorExists('[data-checkout] .co-auto[aria-checked="true"]');
         self::assertSelectorNotExists('[data-checkout][data-retorno-plano]', 'sem a volta do gateway, nada de data-retorno-*');
+    }
+
+    #[TestDox('Chave de ampliação no iniciar: ligada grava ligada, desligada grava desligada, ausente vale ligada (false no banco vira true)')]
+    public function testChaveDaAmpliacaoValeNoMomentoDeAssinar(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $leitura = fn (): ?bool => static::getContainer()->get(EspacoDoEscritorioRepository::class)->doTenant((int) $this->escritorio->getId())?->isAmpliacaoAutomatica();
+
+        $this->post('/contribua/espaco/ampliacao-automatica', ['ligada' => '0']);
+        $this->em->clear();
+        self::assertFalse($leitura(), 'ponto de partida: desligada no banco');
+
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'documento' => '123.456.789-09']);
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        $this->em->clear();
+        self::assertTrue($leitura(), 'ausente vale ligada');
+
+        $this->cancelarPedidoEmAberto();
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'documento' => '123.456.789-09', 'ampliacao' => '0']);
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        $this->em->clear();
+        self::assertFalse($leitura(), 'desligada na tela, desligada no banco');
+
+        $this->cancelarPedidoEmAberto();
+        $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'documento' => '123.456.789-09', 'ampliacao' => '1']);
+        self::assertTrue($resposta['ok'], json_encode($resposta) ?: '');
+        $this->em->clear();
+        self::assertTrue($leitura(), 'ligada na tela, ligada no banco');
+    }
+
+    #[TestDox('Pedido recusado não grava a chave: o banco fica como estava')]
+    public function testPedidoRecusadoNaoGravaAChave(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $this->post('/contribua/espaco/ampliacao-automatica', ['ligada' => '0']);
+
+        $this->post('/contribua/assinatura', ['plano' => 'plano_que_nao_existe', 'documento' => '123.456.789-09', 'ampliacao' => '1']);
+        self::assertResponseStatusCodeSame(422);
+        $this->em->clear();
+        self::assertFalse(static::getContainer()->get(EspacoDoEscritorioRepository::class)->doTenant((int) $this->escritorio->getId())?->isAmpliacaoAutomatica());
+    }
+
+    #[TestDox('A janela de quem já assina mantém o jeito de hoje: a chave grava na hora do clique e a página mostra o valor gravado')]
+    public function testQuemJaAssinaGravaNaHora(): void
+    {
+        $this->assinaturaPaga('essencial');
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $this->client->request('GET', '/contribua');
+        self::assertSelectorExists('[data-checkout][data-assinatura-viva="1"]');
+
+        $this->post('/contribua/espaco/ampliacao-automatica', ['ligada' => '0']);
+        $this->client->request('GET', '/contribua?assinatura=ok');
+        self::assertSelectorExists('[data-checkout] .co-auto[aria-checked="false"]', 'na volta do gateway a chave mostra o valor gravado');
+    }
+
+    #[TestDox('Quem ainda não assina: a janela não leva data-assinatura-viva (a chave abre ligada e vale ao assinar)')]
+    public function testSemAssinaturaNaoMarcaViva(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $this->client->request('GET', '/contribua');
+        self::assertSelectorNotExists('[data-checkout][data-assinatura-viva]');
     }
 
     #[TestDox('VS 03.11.26: só o maior pacote dobra; multiplicador fora de 1, 2, 4, 8 e 16 é recusado')]
@@ -869,6 +931,7 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
             $c->get(ConfiguracaoDoEspacoRepository::class),
             $c->get(AvisoAoMaster::class),
             $c->get(AtualizacaoDaAssinatura::class),
+            $c->get(DefinirAmpliacaoAutomaticaUseCase::class),
         );
     }
 
@@ -995,6 +1058,12 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
     private function assinaturaNoGateway(string $id, string $checkout, ?string $referencia): void
     {
         $this->gateway->assinaturas[$id] = new SituacaoNoGateway($id, SituacaoDaAssinatura::Ativa, new \DateTimeImmutable('+1 month'), $referencia, 'cus_do_pagador', null, idDoCheckout: $checkout);
+    }
+
+    /** Libera o escritório para um novo pedido: o anterior (ainda sem pagamento) é apagado. */
+    private function cancelarPedidoEmAberto(): void
+    {
+        static::getContainer()->get(Connection::class)->executeStatement('DELETE FROM contribua_assinatura WHERE tenant_id = ?', [$this->escritorio->getId()]);
     }
 
     private function planoDoEscritorio(): string

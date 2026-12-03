@@ -150,6 +150,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\FonteDeUploadHttp;
 use App\Shared\Service\CompressaoDeArquivoArmazenado;
+use App\Shared\Service\DigitoVerificador;
 use App\Pasta\Service\MencoesDoRegistro;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -560,6 +561,29 @@ class PastaController extends AbstractController
         ]);
     }
 
+    /** CPF, CNPJ ou CPF do representante com dígito verificador errado: a mensagem; null se estão certos. */
+    private static function documentoInvalidoDoCliente(ClientePF|ClientePJ $cliente): ?string
+    {
+        if ($cliente instanceof ClientePF) {
+            return DigitoVerificador::cpfValido($cliente->getCpf()) ? null : 'CPF inválido. Confira os números.';
+        }
+        if (!DigitoVerificador::cnpjValido($cliente->getCnpj())) {
+            return 'CNPJ inválido. Confira os números.';
+        }
+
+        return DigitoVerificador::cpfValido($cliente->getRepresentanteCpf()) ? null : 'CPF do representante inválido. Confira os números.';
+    }
+
+    private function recusarNovoCliente(string $mensagem, bool $isXhr, Pasta $pasta): Response
+    {
+        if ($isXhr) {
+            return $this->json(['erro' => $mensagem], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $this->addFlash('error', $mensagem);
+
+        return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
+    }
+
     #[Route('/{id}/cliente/novo', name: 'pasta_cliente_novo', methods: ['POST'])]
     public function novoCliente(Pasta $pasta, Request $request): Response
     {
@@ -675,6 +699,10 @@ class PastaController extends AbstractController
             }
             $this->addFlash('error', 'Tipo de cliente inválido.');
             return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
+        }
+
+        if (($docRuim = self::documentoInvalidoDoCliente($cliente)) !== null) {
+            return $this->recusarNovoCliente($docRuim, $isXhr, $pasta);
         }
 
         // Campos comuns

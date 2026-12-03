@@ -4,6 +4,8 @@ namespace App\Cliente\Form;
 
 use App\Cliente\Entity\ClientePJ;
 use Symfony\Component\Form\AbstractType;
+use App\Validator\Cpf;
+use App\Validator\Cnpj;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -14,6 +16,8 @@ class ClientePJType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // O que o cliente já tinha gravado: documento antigo e não mexido não trava a edição dos outros campos.
+        $inicial = $builder->getData();
         $builder
             // Dados da empresa
             ->add('razaoSocial', TextType::class, [
@@ -25,6 +29,7 @@ class ClientePJType extends AbstractType
             ])
             ->add('cnpj', TextType::class, [
                 'label' => 'CNPJ',
+                'constraints' => [new Cnpj(inicial: $inicial?->getCnpj(), message: 'CNPJ inválido. Confira os números.')],
             ])
             ->add('inscricaoEstadual', TextType::class, [
                 'label' => 'Inscrição Estadual',
@@ -62,6 +67,7 @@ class ClientePJType extends AbstractType
             ])
             ->add('representanteCpf', TextType::class, [
                 'label' => 'CPF do Representante',
+                'constraints' => [new Cpf(inicial: $inicial?->getRepresentanteCpf())],
             ])
             ->add('representanteRg', TextType::class, [
                 'label' => 'RG do Representante',

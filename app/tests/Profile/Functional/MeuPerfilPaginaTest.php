@@ -141,7 +141,7 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         $form['dados_pessoais[status]']         = 'O topo é o seu lugar.';
         $form['dados_pessoais[telefone]']       = '(82) 99999-1234';
         $form['dados_pessoais[vinculo]']        = 'pj';
-        $form['dados_pessoais[cnpj]']           = '12.345.678/0001-90';
+        $form['dados_pessoais[cnpj]']           = '11.222.333/0001-81';
         $form['dados_pessoais[contratoInicio]'] = '2026-03-01';
         $this->client->submit($form);
 
@@ -152,8 +152,24 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertSame('82999991234', $perfil?->getTelefone());
         self::assertSame('O topo é o seu lugar.', $perfil?->getStatus());
         self::assertSame(VinculoColaborador::Pj, $vinculo?->getTipo());
-        self::assertSame('12345678000190', $vinculo?->getCnpj());
+        self::assertSame('11222333000181', $vinculo?->getCnpj());
         self::assertSame('2026-03-01', $vinculo?->getContratoInicio()?->format('Y-m-d'));
+    }
+
+    #[TestDox('salvar: CPF com dígito verificador errado é recusado no modal e nada é gravado')]
+    public function testCpfComDigitoErradoNoModal(): void
+    {
+        $form = $this->abrir($this->primario)->filter('#formDadosPessoais')->form();
+        $form['dados_pessoais[status]'] = 'Frase que não pode gravar.';
+        $form['dados_pessoais[cpf]']    = '529.982.247-35';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/perfil');
+        $this->em->clear();
+        $perfil = $this->em->getRepository(UserProfile::class)->findOneBy(['user' => $this->primario->getId()]);
+        self::assertNotSame('Frase que não pode gravar.', $perfil?->getStatus());
+        $flashes = $this->client->getRequest()->getSession()->getFlashBag()->peek('error');
+        self::assertContains('CPF inválido. Confira os números.', $flashes);
     }
 
     #[TestDox('chave PIX para recompensas (desenho 07): o modal tem o campo com o placeholder do desenho, grava, recusa chave inválida e a grade não a mostra')]
@@ -417,8 +433,9 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
 
         $this->logarComTenant($this->client, $this->primario, $this->tenant);
         $url = sprintf('/tenant/%d/user/%d/dados-pessoais', $this->tenant->getId(), $this->secundario->getId());
+        $token = $this->tokenCsrf('profile_dados');
         $this->client->request('POST', $url, ['dados_pessoais' => [
-            '_token' => $this->tokenCsrf('profile_dados'), 'nomeCompleto' => 'Jéssica Martins Souza', 'cpf' => '123',
+            '_token' => $token, 'nomeCompleto' => 'Jéssica Martins Souza', 'cpf' => '529.982.247-25',
         ]]);
 
         self::assertResponseRedirects();
@@ -429,7 +446,15 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertSame('82911112222', $salvo?->getTelefone());
         self::assertSame('jessica@pix.com.br', $salvo?->getChavePixRecompensa(), 'o admin não apaga a chave PIX');
         self::assertSame([Genero::Feminino, Atuacao::Advogado], [$salvo?->getGenero(), $salvo?->getAtuacao()], 'o admin não apaga gênero nem atuação');
-        self::assertSame('123', $salvo?->getCpf(), 'a regra dos 11 números é só do modal do perfil');
+        self::assertSame('52998224725', preg_replace('/\D/', '', (string) $salvo?->getCpf()));
+
+        $this->client->request('POST', $url, ['dados_pessoais' => [
+            '_token' => $token, 'nomeCompleto' => 'Outro Nome', 'cpf' => '529.982.247-26',
+        ]]);
+        self::assertContains('CPF inválido. Confira os números.', $this->client->getRequest()->getSession()->getFlashBag()->peek('danger'));
+        $this->em->clear();
+        $salvo = $this->em->getRepository(UserProfile::class)->findOneBy(['user' => $this->secundario->getId()]);
+        self::assertSame('Jéssica Martins Souza', $salvo?->getNomeCompleto(), 'CPF com dígito errado é recusado na ficha também');
     }
 
     #[TestDox('revisão mensal sem o token AJAX responde 403 e não grava')]

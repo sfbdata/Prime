@@ -43,7 +43,7 @@ final class ClienteUnicidadeViaPastaControllerTest extends JusPrimeWebTestCase
         $gestorB = $this->criarGestor($tenantB);
         $pastaA  = $this->criarPasta($tenantA);
         $pastaB  = $this->criarPasta($tenantB);
-        $cpf = '11122233344';
+        $cpf = '52998224725';
 
         $this->logarComTenant($client, $gestorA, $tenantA);
         $this->postNovoClientePF($client, $pastaA, $cpf);
@@ -54,6 +54,38 @@ final class ClienteUnicidadeViaPastaControllerTest extends JusPrimeWebTestCase
         $this->postNovoClientePF($client, $pastaB, $cpf); // MESMO cpf, outro tenant
         self::assertResponseIsSuccessful('mesmo cpf em outro tenant deveria suceder (não vazar/bloquear)');
         self::assertStringContainsString('sucesso', (string) $client->getResponse()->getContent());
+    }
+
+    #[TestDox('Novo cliente PF pela pasta: CPF com dígito verificador errado é recusado (422)')]
+    public function testCpfComDigitoErradoEhRecusado(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->instalarCsrfStorage();
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pasta  = $this->criarPasta($tenant);
+        $this->logarComTenant($client, $gestor, $tenant);
+
+        $this->postNovoClientePF($client, $pasta, '52998224735');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('CPF inválido. Confira os números.', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
+    }
+
+    #[TestDox('Novo cliente PJ pela pasta: CNPJ com dígito verificador errado é recusado (422)')]
+    public function testCnpjComDigitoErradoEhRecusado(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->instalarCsrfStorage();
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pasta  = $this->criarPasta($tenant);
+        $this->logarComTenant($client, $gestor, $tenant);
+
+        $this->postNovoClientePJ($client, $pasta, '11222333000182');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('CNPJ inválido. Confira os números.', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
     }
 
     #[TestDox('Mesmo CPF no mesmo tenant é bloqueado pela rota da pasta')]
@@ -67,7 +99,7 @@ final class ClienteUnicidadeViaPastaControllerTest extends JusPrimeWebTestCase
         $gestorA = $this->criarGestor($tenantA);
         $pastaA  = $this->criarPasta($tenantA);
         $pastaA2 = $this->criarPasta($tenantA);
-        $cpf = '55566677788';
+        $cpf = '39053344705';
 
         $this->logarComTenant($client, $gestorA, $tenantA);
         $this->postNovoClientePF($client, $pastaA, $cpf);
@@ -91,7 +123,7 @@ final class ClienteUnicidadeViaPastaControllerTest extends JusPrimeWebTestCase
         $gestorB = $this->criarGestor($tenantB);
         $pastaA  = $this->criarPasta($tenantA);
         $pastaB  = $this->criarPasta($tenantB);
-        $cnpj = '11222333000144';
+        $cnpj = '11222333000181';
 
         $this->logarComTenant($client, $gestorA, $tenantA);
         $this->postNovoClientePJ($client, $pastaA, $cnpj);
@@ -131,7 +163,7 @@ final class ClienteUnicidadeViaPastaControllerTest extends JusPrimeWebTestCase
             'cnpj'               => $cnpj,
             'enderecSede'        => 'Av. Teste, ' . $this->seq,
             'representanteLegal' => 'Representante ' . $this->seq,
-            'representanteCpf'   => str_pad((string) ($this->seq + 700), 11, '0', STR_PAD_LEFT),
+            'representanteCpf'   => '12345678909',
             'representanteRg'    => 'RG' . $this->seq,
             'representanteCargo' => 'Diretor',
             'email'              => 'pj_' . uniqid() . '@test.com',

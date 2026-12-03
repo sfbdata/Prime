@@ -97,6 +97,7 @@ final class TenantUserProfileController extends AbstractController
     private function dadosAtuaisDaPessoa(UserProfile $perfil): DadosPessoaisInput
     {
         $input                     = new DadosPessoaisInput();
+        $input->cpfInicial         = $perfil->getCpf(); // CPF antigo e não mexido não trava a ficha
         $input->status             = $perfil->getStatus();
         $input->telefone           = $perfil->getTelefone();
         $input->chavePixRecompensa = $perfil->getChavePixRecompensa();

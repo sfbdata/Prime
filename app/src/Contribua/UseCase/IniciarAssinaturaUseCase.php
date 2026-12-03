@@ -29,6 +29,7 @@ use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\AvisoAoPrimario;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -57,6 +58,7 @@ final class IniciarAssinaturaUseCase
     public const PIX_INDISPONIVEL = 'O Pix recorrente não está disponível.';
     public const PIX_ANTERIOR_NAO_CANCELADO = 'Não conseguimos cancelar o Pix anterior no gateway. Tente de novo em alguns minutos.';
     public const DOCUMENTO_DO_PAGADOR = 'Informe o CPF ou CNPJ do pagador.';
+    public const DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
     public const FORMA_INVALIDA = 'Escolha a forma de pagamento: Pix recorrente ou cartão.';
     private const MINUTOS_DO_CHECKOUT = 60;
     /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa. */
@@ -75,6 +77,7 @@ final class IniciarAssinaturaUseCase
         private readonly ConfiguracaoDoEspacoRepository $configuracaoDoEspaco,
         private readonly AvisoAoMaster $avisoAoMaster,
         private readonly AtualizacaoDaAssinatura $atualizacao,
+        private readonly DefinirAmpliacaoAutomaticaUseCase $ampliacao,
     ) {
     }
 
@@ -82,17 +85,34 @@ final class IniciarAssinaturaUseCase
      * Um checkout por escritório de cada vez (trava consultiva do Postgres por escritório): dois cliques
      * simultâneos não criam dois pedidos nem dois checkouts no gateway; o segundo espera e reaproveita.
      */
-    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao'): InicioDaAssinatura
+    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao', ?bool $ampliacaoAutomatica = null): InicioDaAssinatura
     {
         AssinaturaDeEspaco::exigirMultiplicadorValido($multiplicador);
         $formaDePagamento = FormaDePagamentoDoEspaco::tryFrom($forma) ?? throw new \DomainException(self::FORMA_INVALIDA);
         $this->conexao->executeStatement('SELECT pg_advisory_lock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         try {
-            return $formaDePagamento === FormaDePagamentoDoEspaco::Pix
+            $inicio = $formaDePagamento === FormaDePagamentoDoEspaco::Pix
                 ? $this->iniciarPorPix($quem, $codigoDoPlano, $documento, $ip, $multiplicador)
                 : $this->iniciar($quem, $codigoDoPlano, $documento, $ip, $multiplicador);
+            $this->gravarAmpliacaoAutomatica($quem, $ampliacaoAutomatica ?? true);
+
+            return $inicio;
         } finally {
             $this->conexao->executeStatement('SELECT pg_advisory_unlock(?, ?)', [self::TRAVA, $quem->tenantId()]);
+        }
+    }
+
+    /**
+     * A chave "Ampliação de GB automática" vale no momento de assinar: grava a escolha só depois que o pedido foi criado
+     * (qualquer falha antes lança e não grava). Parâmetro ausente é ligada. A repetição do mesmo pedido Pix também grava.
+     */
+    private function gravarAmpliacaoAutomatica(Solicitante $quem, bool $ligada): void
+    {
+        try {
+            $this->ampliacao->executar($quem, $ligada);
+        } catch (\Throwable $erro) {
+            // O pedido já existe no gateway: falhar aqui mostraria erro com a cobrança criada.
+            $this->logger->error('Contribua: a escolha da ampliação automática não foi gravada', ['tenant' => $quem->tenantId(), 'ligada' => $ligada, 'erro' => $erro->getMessage()]);
         }
     }
 
@@ -129,6 +149,7 @@ final class IniciarAssinaturaUseCase
         if (preg_match('/^(\d{11}|\d{14})$/', $cpfCnpj) !== 1) {
             throw new \DomainException(self::DOCUMENTO_DO_PAGADOR);
         }
+        self::exigirDocumentoValido($cpfCnpj);
         $plano = $this->planoQueAmplia($quem->tenantId(), $codigoDoPlano, $multiplicador);
         $valor = $plano->getPrecoCentavos() * $multiplicador;
 
@@ -400,7 +421,24 @@ final class IniciarAssinaturaUseCase
             return null;
         }
 
-        return preg_replace('/\D/', '', $documento) ?? '';
+        $digitos = preg_replace('/\D/', '', $documento) ?? '';
+        if ($digitos !== '') {
+            self::exigirDocumentoValido($digitos);
+        }
+
+        return $digitos;
+    }
+
+    /** CPF (11) ou CNPJ (14) com o dígito verificador certo (outro tamanho passa: é recusado adiante); o gateway recusaria o número errado só depois. */
+    public static function exigirDocumentoValido(string $digitos): void
+    {
+        if (!\in_array(\strlen($digitos), [11, 14], true)) {
+            return; // o tamanho errado já tem a mensagem própria (Pagador e o controller)
+        }
+        $valido = \strlen($digitos) === 11 ? DigitoVerificador::cpfValido($digitos) : DigitoVerificador::cnpjValido($digitos);
+        if (!$valido) {
+            throw new \DomainException(self::DOCUMENTO_INVALIDO);
+        }
     }
 
     private function pedidoDeCheckout(AssinaturaDeEspaco $pedido, Pagador $pagador, ?string $ip): PedidoDeCheckout
