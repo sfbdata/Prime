@@ -111,6 +111,10 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
         private readonly string $aliquotaInss = '',
         #[Autowire(env: 'string:default::CONTRIBUA_ASAAS_NFSE_IR')]
         private readonly string $aliquotaIr = '',
+        #[Autowire(env: 'string:default::CONTRIBUA_ASAAS_NFSE_NBS')]
+        private readonly string $codigoNbs = '',
+        #[Autowire(env: 'string:default::CONTRIBUA_ASAAS_NFSE_CODIGO_NACIONAL')]
+        private readonly string $codigoNacionalDoServico = '',
     ) {
         $this->urlDaApi = rtrim(trim($urlDaApi), '/');
     }
@@ -407,20 +411,31 @@ final class GatewayAsaas implements GatewayDeAssinatura, EmiteNotaFiscalDaAssina
             return;
         }
 
+        // Portal Nacional da NFS-e (obrigatório para o Simples desde 01/11/2026): o Asaas grava `taxes` por
+        // inteiro, então o NBS e o código nacional só vão no corpo quando configurados; vazios, as chaves
+        // não vão e o corpo fica como era.
+        $impostos = [
+            'retainIss' => false,
+            'iss' => self::aliquota($this->aliquotaIss, 'ISS'),
+            'pis' => self::aliquota($this->aliquotaPis, 'PIS'),
+            'cofins' => self::aliquota($this->aliquotaCofins, 'COFINS'),
+            'csll' => self::aliquota($this->aliquotaCsll, 'CSLL'),
+            'inss' => self::aliquota($this->aliquotaInss, 'INSS'),
+            'ir' => self::aliquota($this->aliquotaIr, 'IR'),
+        ];
+        if (trim($this->codigoNbs) !== '') {
+            $impostos['nbsCode'] = trim($this->codigoNbs);
+        }
+        if (trim($this->codigoNacionalDoServico) !== '') {
+            $impostos['federalServiceTaxCode'] = trim($this->codigoNacionalDoServico);
+        }
+
         $this->chamar('POST', '/subscriptions/' . rawurlencode($idDaAssinatura) . '/invoiceSettings', ['json' => [
             'municipalServiceCode' => trim($this->codigoDoServicoDaNota),
             'municipalServiceName' => trim($this->descricaoDoServicoDaNota),
             'effectiveDatePeriod' => 'ON_PAYMENT_CONFIRMATION',
             'observations' => 'Assinatura de espaço BlueJus',
-            'taxes' => [
-                'retainIss' => false,
-                'iss' => self::aliquota($this->aliquotaIss, 'ISS'),
-                'pis' => self::aliquota($this->aliquotaPis, 'PIS'),
-                'cofins' => self::aliquota($this->aliquotaCofins, 'COFINS'),
-                'csll' => self::aliquota($this->aliquotaCsll, 'CSLL'),
-                'inss' => self::aliquota($this->aliquotaInss, 'INSS'),
-                'ir' => self::aliquota($this->aliquotaIr, 'IR'),
-            ],
+            'taxes' => $impostos,
         ]]);
     }
 

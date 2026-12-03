@@ -315,6 +315,39 @@ final class GatewayAsaasTest extends TestCase
         ], $api->corpoEnviado($rota));
     }
 
+    #[TestDox('Nota fiscal mensal: com NBS e código nacional, vão em taxes (Portal Nacional)')]
+    public function testNotaFiscalComCodigosNacionaisMandaNbsECodigoNacional(): void
+    {
+        $rota = 'POST /subscriptions/' . self::ID . '/invoiceSettings';
+        $api = new ApiAsaasFalsa([$rota => [200, ['municipalServiceCode' => '01.05.01']]]);
+
+        $api->gateway([
+            'codigoDoServicoDaNota' => '01.05.01',
+            'descricaoDoServicoDaNota' => 'Licenciamento de programa de computador',
+            'aliquotaIss' => '2',
+            'codigoNbs' => ' 1.1103.22.00 ',
+            'codigoNacionalDoServico' => '010501',
+        ])->configurarNotaFiscalMensal(self::ID);
+
+        self::assertSame([
+            'retainIss' => false, 'iss' => 2.0, 'pis' => 0.0, 'cofins' => 0.0, 'csll' => 0.0, 'inss' => 0.0, 'ir' => 0.0,
+            'nbsCode' => '1.1103.22.00', 'federalServiceTaxCode' => '010501',
+        ], $api->corpoEnviado($rota)['taxes']);
+    }
+
+    #[TestDox('Nota fiscal mensal: sem NBS e sem código nacional, as chaves não vão no corpo')]
+    public function testNotaFiscalSemCodigosNacionaisNaoMandaAsChaves(): void
+    {
+        $rota = 'POST /subscriptions/' . self::ID . '/invoiceSettings';
+        $api = new ApiAsaasFalsa([$rota => [200, ['municipalServiceCode' => '01.05.01']]]);
+
+        $api->gateway(['codigoDoServicoDaNota' => '01.05.01', 'codigoNbs' => '  ', 'codigoNacionalDoServico' => ''])->configurarNotaFiscalMensal(self::ID);
+
+        $taxes = $api->corpoEnviado($rota)['taxes'];
+        self::assertArrayNotHasKey('nbsCode', $taxes);
+        self::assertArrayNotHasKey('federalServiceTaxCode', $taxes);
+    }
+
     #[TestDox('Nota fiscal mensal: erro do Asaas vira FalhaNoGateway')]
     public function testNotaFiscalComErroViraFalha(): void
     {
