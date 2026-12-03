@@ -8,6 +8,27 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.23.0] - 2026-12-03
+
+### Adicionado
+
+- Ponto (M19.1, PR 5): Configurações globais do Master ganham o grupo "Reconhecimento facial do Ponto", com a similaridade mínima do rosto (0,363 a 0,700; padrão 0,363) e os quadros capturados pela câmera (10 a 12; padrão 12). Os valores ficam na `ConfiguracaoGlobal`, sem migration; a conferência da batida usa o limiar gravado e a câmera segue o número de quadros, que vem com o desafio.
+- Quadro da taxa de falha da facial por escritório e por pessoa, só com nomes e contadores (`GET /master/ponto-facial`), e "Zerar e medir de novo" (`POST /master/ponto-facial/zerar`), com a linha `fac_zerar` no `audit_log`. Só o Master.
+- A descrição da chave "Ponto: reconhecimento facial" em Telas e recursos diz o limite da conferência. A chave continua desligada.
+
+### Alterado
+
+- Contribua (Asaas): a nota fiscal automática da assinatura de espaço aceita o NBS (`CONTRIBUA_ASAAS_NFSE_NBS`, enviado em `taxes.nbsCode`) e o código nacional do serviço (`CONTRIBUA_ASAAS_NFSE_CODIGO_NACIONAL`, enviado em `taxes.federalServiceTaxCode`), exigidos pelo Portal Nacional da NFS-e para empresas do Simples desde 01/11/2026. Vazias, as chaves não vão no corpo e nada muda.
+- O envio de PIS, COFINS, CSLL, INSS e IR (zero quando a alíquota é zero) foi mantido: a documentação do Asaas se contradiz sobre aceitar zero para o Simples, e só o teste real resolve.
+- Runbook `contribua-asaas-passo-a-passo.md`, seção 2: emissor do DF trocado pelo Portal Nacional (certificado e-CNPJ A1 ou CNPJ e senha), variáveis e valores decididos, pontos a confirmar.
+
+### Corrigido
+
+- Painel do Master, seção Indicações: o `indicacoes.js` passa a carregar no bloco `javascripts` do `painel.html.twig`, depois do `bj-busca.js` (antes ele vinha no meio do corpo e quebrava com `window.BJBusca` indefinido). Teste novo em `CspDasPaginasDoMasterTest` garante a ordem.
+- Mapas do Master (`mapa-brasil.js`, `mapa-mundo.js`): rótulo sem posição válida (centro NaN) deixa de ser desenhado, o que gerava `translate(NaN,NaN)` no console.
+- Voto, urna de treino: a lista de opções ganha quebra de linha antes da frase de dica (`voto-cabine.js`).
+- Escritório > Sedes: no celular (até 575px) o campo de busca do mapa ocupa a linha inteira, com a lista de sugestões logo abaixo e os botões embaixo; a lista passou para dentro da linha da busca.
+
 ## [3.22.0] - 2026-12-03
 
 ### Adicionado
@@ -2893,7 +2914,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.22.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.23.0...HEAD
+[3.23.0]: https://github.com/sfbdata/Prime/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/sfbdata/Prime/compare/v3.21.0...v3.22.0
 [3.21.0]: https://github.com/sfbdata/Prime/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/sfbdata/Prime/compare/v3.19.0...v3.20.0
