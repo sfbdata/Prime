@@ -59,8 +59,8 @@ GitHub nem no WhatsApp).
    - **Zero em PIS, COFINS e CSLL:** a documentação do Asaas diz que esses campos "não são permitidos para
      optantes do Simples", sem dizer se `0` é aceito. O sistema continua enviando `0` nesses campos (e em
      INSS e IR). Só o teste real no sandbox resolve: se o Asaas recusar, é preciso tirá-los do corpo.
-   - As variáveis novas (`_NBS` e `_CODIGO_NACIONAL`) precisam estar no `.env` do ambiente; vazias, o
-     comportamento é o de antes.
+   - **NBS e código nacional:** sem `_NBS` e `_CODIGO_NACIONAL` no ambiente, nada quebra, mas a nota sai sem
+     esses dois códigos. Preencha as duas antes de ligar a nota automática.
 
 ## 3. Aviso de pagamento (webhook)
 

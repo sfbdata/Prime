@@ -7,4 +7,4 @@ tipo: alteracao
 - Runbook `contribua-asaas-passo-a-passo.md`, seção 2: emissor do DF trocado pelo Portal Nacional (certificado e-CNPJ A1 ou CNPJ e senha), variáveis e valores decididos, pontos a confirmar.
 
 ## Para o cliente
-- A emissão automática da nota fiscal da assinatura de espaço está sendo preparada para o sistema nacional de notas de serviço, que agora é o padrão obrigatório para empresas do Simples Nacional.
+- A emissão automática da nota fiscal da assinatura de espaço está sendo preparada para o sistema nacional de notas de serviço, que agora é o padrão obrigatório para empresas do Simples Nacional. Ela ainda não está ligada.
