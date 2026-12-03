@@ -8,6 +8,20 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.25.0] - 2026-12-03
+
+### Alterado
+
+- Facial do Ponto: o serviço `facial` ganha o `POST /pose` e o sistema ganha o `POST /ponto/facial/pose`, que respondem a pose do rosto num quadro para a câmera guiar a pessoa ao vivo. O desafio da prova de vida passa a valer 120 s. O nginx de produção deixa no máximo 2 consultas de pose ao mesmo tempo.
+- Facial do Ponto: a câmera espera a pessoa acertar cada passo, a seta fica verde no movimento certo e o vídeo se ajusta ao rosto na oval. Sem a consulta da pose, vale a captura por tempo.
+- Lixeira do escritório: cada linha destaca o que foi excluído ("10 documentos na lixeira") e mostra a pasta de origem em letra menor. A pasta só fica em destaque quando ela mesma está excluída.
+
+### Corrigido
+
+- CNPJ alfanumérico aceito no Meu Perfil (CNPJ do vínculo PJ e chave PIX de recompensas) e na entidade da assembleia do Voto (cadastro, máscara, agrupamento e busca). Letras gravadas em maiúsculas. Novo `DigitoVerificador::cnpjSemMascara`. CPF e CNPJ só com números seguem iguais.
+- O campo CNPJ do cadastro da assembleia não abre mais o teclado só de números no celular.
+- Ponto: a câmera da facial dá tempo de ler e de virar o rosto (12 s no lugar de 3,8 s), com a instrução maior, a seta do lado e a contagem sobre o vídeo, e um toque a cada passo. O último passo pede para voltar a olhar para a câmera. A conferência no servidor não muda.
+
 ## [3.24.1] - 2026-12-03
 
 ### Corrigido
@@ -2946,7 +2960,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.24.1...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.25.0...HEAD
+[3.25.0]: https://github.com/sfbdata/Prime/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/sfbdata/Prime/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/sfbdata/Prime/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/sfbdata/Prime/compare/v3.22.0...v3.23.0
