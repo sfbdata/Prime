@@ -1,6 +1,17 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.24.0"
+  data: "2026-12-03"
+  itens:
+    - "Ao abrir a janela de compra de espaço, a opção \"Ampliação de GB automática\" aparece sempre ligada. Se você não quiser a ampliação nessa compra, desligue antes de pagar."
+    - "A escolha feita na tela na hora de pagar é a que fica gravada para o escritório. Abrir a janela e fechar sem comprar não altera a sua configuração."
+    - "Quem já tem assinatura continua ligando e desligando a opção do mesmo jeito de antes."
+    - "Quando você escolhe pagar por Pix recorrente, a tela mostra quanto tempo falta para pagar (60 minutos), como no checkout do banco."
+    - "Se o tempo acabar sem pagamento, a tela avisa \"O tempo para pagar acabou. Nada foi cobrado.\" e oferece \"Gerar outro QR\". Só aparece \"Nada foi cobrado\" depois de o sistema conferir com o banco. Se você pagou no último instante, ou já autorizou o Pix no seu banco, o pagamento é reconhecido, nada é cancelado e a tela mostra que o pagamento está sendo confirmado."
+    - "Se você fechar a tela, o sistema encerra sozinho o Pix que passou do prazo."
+    - "Se alguém digitar um CPF ou CNPJ com número errado, o sistema avisa e não salva (\"CPF inválido. Confira os números.\"), em vez de aceitar e dar problema depois. Isso vale no pagamento do espaço (inclusive Pix recorrente), no Meu Perfil, na ficha do colaborador, no cadastro de pessoas e clientes e na importação de condôminos."
+    - "Cadastros antigos com número errado continuam abrindo e podem ser editados normalmente: o aviso só aparece se o número for mudado."
 - versao: "3.23.0"
   data: "2026-12-03"
   itens:

@@ -8,6 +8,32 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.24.0] - 2026-12-03
+
+### Adicionado
+
+- Pix recorrente no checkout do Contribua ganha tempo limite de 60 minutos, contados de `criada_em` do pedido (`AssinaturaDeEspaco::pixVenceEm()`, `PrazoDoPix` com relógio injetado). O servidor decide se venceu.
+- POST do checkout e GET do QR devolvem `segundosRestantes`; reabrir o QR continua a contagem. Nova rota `POST /contribua/assinatura/{id}/pix/encerrar` (CSRF, só do próprio escritório, 404 nos demais, trava por escritório do iniciar) e novo `EncerrarPixVencidoUseCase`.
+- A lógica do Pix abandonado (Q5) foi extraída para `EncerramentoDoPix` e serve também ao vencido: reconsulta antes, cancela só sem pagamento, lê depois do cancelamento; Pix pago nunca é cancelado por prazo.
+- A conciliação (`app:contribua:conciliar-assinaturas`) encerra os Pix vencidos, pedido a pedido; falha de um não para os outros. Pedir de novo com Pix vencido encerra e cria outro; dentro do prazo reaproveita o QR.
+- Pix com autorização Ativa no banco nunca vence por prazo (conferida no pedido e depois da reconsulta, antes de cancelar); nova resposta `autorizado`. A conciliação usa `pg_try_advisory_lock` e pula o escritório com a trava ocupada. Outro plano ou cartão seguem como na Q5.
+- Tela: contagem mm:ss com "Tempo limite para conclusão do pagamento", aviso ao zerar e botão "Gerar outro QR". Cartão não muda.
+
+### Alterado
+
+- Checkout do Contribua: a chave "Ampliação de GB automática" abre sempre LIGADA ao clicar em "Quero +GB" (`contribua-checkout.js`, `chaveLigadaAoAbrir`). O clique na chave vale só para aquela compra.
+- `contribua_assinatura_iniciar` recebe o parâmetro `ampliacao` (ausente = ligada). `IniciarAssinaturaUseCase` grava em `EspacoDoEscritorio.ampliacaoAutomatica` (via `DefinirAmpliacaoAutomaticaUseCase`) só depois que o pedido é criado; pedido recusado não grava, e a repetição do mesmo pedido Pix grava a escolha mais recente. Construtor do UseCase ganha a dependência `DefinirAmpliacaoAutomaticaUseCase`.
+- Quem já assina (`data-assinatura-viva` na janela) mantém o jeito de hoje: a chave grava na hora do clique. Na volta do gateway (`?assinatura=ok`) a chave mostra o valor gravado.
+- Testes novos em `AssinaturaDeEspacoFluxoTest`: chave ligada, desligada e ausente (false no banco vira true), pedido recusado, janela de quem já assina e de quem ainda não assina.
+
+### Corrigido
+
+- `DigitoVerificador::cnpjValido` passa a aceitar também o CNPJ alfanumérico (12 primeiras posições com letras ou números, 2 dígitos verificadores; valor do caractere = código ASCII menos 48). Resultado dos CNPJs numéricos não muda. Novo `ehCnpjAlfanumerico`.
+- Constraint `App\Validator\Cnpj` passa a usar o `DigitoVerificador` (um só cálculo) e ganha a opção `inicial`; nova constraint `App\Validator\Cpf`, com a mesma opção: valor igual ao já gravado não é conferido, para registro antigo não travar a edição.
+- Servidor passa a recusar dígito verificador errado em: checkout do Contribua (Pix e cartão, `IniciarAssinaturaUseCase` e `AssinarComTokenUseCase`), Meu Perfil (modal: CPF e CNPJ), ficha do colaborador editada pelo administrador, Cobrança (edição da qualificação da pessoa e pessoa vinculada ao objeto), edição de Cliente PF e PJ (CPF, CNPJ, CPF do representante), novo cliente pela pasta (`PastaController::novoCliente`) e importação do cadastro de condôminos (a pessoa entra sem o documento e a linha é reportada).
+- Aviso na tela ao sair do campo e ao enviar: checkout do Contribua e janela de novo cliente da pasta (novo `public/js/documento-valido.js`, também com o CNPJ alfanumérico).
+- Testes: `DigitoVerificadorTest` (alfanumérico), `CpfCnpjConstraintTest`, `DocumentoNosFormulariosTest`, `DocumentoDoCadastroDeCondominosTest` e casos novos no Contribua, Perfil e pasta. Números de fixtures com dígito errado foram trocados por números fictícios válidos.
+
 ## [3.23.0] - 2026-12-03
 
 ### Adicionado
@@ -2914,7 +2940,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.23.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.24.0...HEAD
+[3.24.0]: https://github.com/sfbdata/Prime/compare/v3.23.0...v3.24.0
 [3.23.0]: https://github.com/sfbdata/Prime/compare/v3.22.0...v3.23.0
 [3.22.0]: https://github.com/sfbdata/Prime/compare/v3.21.0...v3.22.0
 [3.21.0]: https://github.com/sfbdata/Prime/compare/v3.20.0...v3.21.0
