@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Ponto\Unit;
 
 use App\Ponto\Facial\AjustesDaFacial;
+use App\Ponto\Facial\DesafioDaFacial;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -144,6 +145,37 @@ final class FacialNaTelaJsTest extends TestCase
         // O servidor pede 2 quadros seguidos de frente no começo e no fim, e 2 virados.
         self::assertGreaterThanOrEqual(2, $numero('QUADROS_DE_FRENTE'));
         self::assertGreaterThanOrEqual(4, AjustesDaFacial::QUADROS_MINIMOS - 2 * $numero('QUADROS_DE_FRENTE'));
+    }
+
+    #[TestDox('A captura guiada espera a pessoa: só entra o quadro que o servidor viu na pose certa, e sem a consulta vale a captura por tempo')]
+    public function testCapturaGuiada(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $guiar = self::trecho($js, 'async function guiar(minha, video, desafio) {', 'function prazoDaGuia() {');
+
+        self::assertStringContainsString('guiar(minha, video, desafio.dados);', $js);
+        self::assertStringContainsString("data-url-pose=\"{{ path('ponto_facial_pose') }}\"", self::arquivo('templates/ponto/index.html.twig'));
+        self::assertMatchesRegularExpression('/const certo = resposta\.dados\.pose === passo\.pose;\s*if \(certo\) \{\s*quadros\.push\(quadro\);/', $guiar);
+        self::assertSame(2, substr_count($guiar, 'conduzir(minha, video, desafio);'), 'sem o endereço e com o serviço fora do ar');
+        self::assertSame(2, substr_count($guiar, 'if (minha !== geracao) {'), 'cancelar para a captura depois de cada espera');
+
+        // O prazo da guia, a captura por tempo e o envio cabem na validade do desafio.
+        self::assertSame(1, preg_match('/const GUIA_PRAZO_MS = (\d+);/', $js, $guia));
+        self::assertSame(1, preg_match('/const FIM_EM_MS = (\d+);/', $js, $fim));
+        self::assertLessThan(DesafioDaFacial::VALIDADE_EM_SEGUNDOS * 1000, (int) $guia[1] + (int) $fim[1] + 25000);
+    }
+
+    #[TestDox('A seta muda de cor no movimento certo e o vídeo se ajusta ao rosto, sem mexer no quadro enviado')]
+    public function testSetaCertaEEnquadramento(): void
+    {
+        $js = self::arquivo('public/js/ponto-facial.js');
+        $css = self::arquivo('public/css/ponto-eletronico.css');
+
+        self::assertStringContainsString("(certo ? ' pe-tc-seta--certa' : '')", $js);
+        self::assertMatchesRegularExpression('/\.pe-tc-seta--certa \{ background: #59d98e;/', $css);
+        self::assertStringContainsString('enquadrar(video, resposta.dados.rosto);', $js);
+        self::assertStringContainsString('scale(var(--pe-tc-zoom, 1))', $css);
+        self::assertStringContainsString('drawImage(video, 0, 0, tela2d.width, tela2d.height)', $js);
     }
 
     #[TestDox('A seta do giro e a contagem ficam sobre o vídeo, e o último passo pede para voltar a olhar para a câmera')]

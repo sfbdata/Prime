@@ -165,6 +165,14 @@ ponto_cartao:
             passo_esquerda: Slowly turn your head to the left
             passo_direita: Slowly turn your head to the right
             passo_volte: Look back at the camera
+            guia_certo: That is it! Keep going
+            guia_sem_rosto: Put your face in front of the camera
+            guia_mais_de_um: Only one person in front of the camera, please
+            guia_perto: Come closer
+            guia_mais: Turn a little more
+            guia_outro_lado: Turn to the other side
+            guia_prazo: Time for the capture is over
+            guia_prazo_detalhe: Your clock-in was not recorded yet. Try again in a well-lit place, facing the camera.
             apoio: The image is used only to confirm your identity.
             erro_marcar: You need to tick the authorization to continue.
             erro_imagem: Could not read the camera image. Try again.
