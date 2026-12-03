@@ -15,6 +15,8 @@
      data-url-iniciar="{{ path('contribua_assinatura_iniciar') }}"
      data-url-token="{{ path('contribua_assinatura_token', {id: 0}) }}"
      data-url-ampliacao="{{ path('contribua_ampliacao_automatica') }}"
+     {# Já assina: não há compra a fazer, então a chave segue gravando na hora do clique. Sem assinatura, vale ao assinar. #}
+     {% if pg.assinatura %}data-assinatura-viva="1"{% endif %}
      {% if pg.pixRecorrente %}data-pix="1" data-url-pix="{{ pg.pixUrl }}"{% endif %}
      data-chave-publica="{{ pg.chavePublica }}"
      data-pagador-nome="{{ pg.pagadorNome }}"

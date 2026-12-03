@@ -77,6 +77,7 @@ final class IniciarAssinaturaUseCase
         private readonly ConfiguracaoDoEspacoRepository $configuracaoDoEspaco,
         private readonly AvisoAoMaster $avisoAoMaster,
         private readonly AtualizacaoDaAssinatura $atualizacao,
+        private readonly DefinirAmpliacaoAutomaticaUseCase $ampliacao,
     ) {
     }
 
@@ -84,18 +85,30 @@ final class IniciarAssinaturaUseCase
      * Um checkout por escritório de cada vez (trava consultiva do Postgres por escritório): dois cliques
      * simultâneos não criam dois pedidos nem dois checkouts no gateway; o segundo espera e reaproveita.
      */
-    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao'): InicioDaAssinatura
+    public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao', ?bool $ampliacaoAutomatica = null): InicioDaAssinatura
     {
         AssinaturaDeEspaco::exigirMultiplicadorValido($multiplicador);
         $formaDePagamento = FormaDePagamentoDoEspaco::tryFrom($forma) ?? throw new \DomainException(self::FORMA_INVALIDA);
         $this->conexao->executeStatement('SELECT pg_advisory_lock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         try {
-            return $formaDePagamento === FormaDePagamentoDoEspaco::Pix
+            $inicio = $formaDePagamento === FormaDePagamentoDoEspaco::Pix
                 ? $this->iniciarPorPix($quem, $codigoDoPlano, $documento, $ip, $multiplicador)
                 : $this->iniciar($quem, $codigoDoPlano, $documento, $ip, $multiplicador);
+            $this->gravarAmpliacaoAutomatica($quem, $ampliacaoAutomatica ?? true);
+
+            return $inicio;
         } finally {
             $this->conexao->executeStatement('SELECT pg_advisory_unlock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         }
+    }
+
+    /**
+     * A chave "Ampliação de GB automática" vale no momento de assinar: grava a escolha só depois que o pedido foi criado
+     * (qualquer falha antes lança e não grava). Parâmetro ausente é ligada. A repetição do mesmo pedido Pix também grava.
+     */
+    private function gravarAmpliacaoAutomatica(Solicitante $quem, bool $ligada): void
+    {
+        $this->ampliacao->executar($quem, $ligada);
     }
 
     private function iniciar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador): InicioDaAssinatura
