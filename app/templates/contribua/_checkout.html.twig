@@ -17,7 +17,7 @@
      data-url-ampliacao="{{ path('contribua_ampliacao_automatica') }}"
      {# Já assina: não há compra a fazer, então a chave segue gravando na hora do clique. Sem assinatura, vale ao assinar. #}
      {% if pg.assinatura %}data-assinatura-viva="1"{% endif %}
-     {% if pg.pixRecorrente %}data-pix="1" data-url-pix="{{ pg.pixUrl }}"{% endif %}
+     {% if pg.pixRecorrente %}data-pix="1" data-url-pix="{{ pg.pixUrl }}" data-url-pix-encerrar="{{ pg.pixEncerrarUrl }}"{% endif %}
      data-chave-publica="{{ pg.chavePublica }}"
      data-pagador-nome="{{ pg.pagadorNome }}"
      data-pagador-email="{{ pg.email }}"
@@ -61,6 +61,9 @@
                         <div class="co-pix-ag" data-co-so="pix" data-co-pix-ag hidden>
                             <img class="co-pix-qr" data-co-pix-qr alt="QR do Pix" width="176" height="176" hidden>
                             <div class="co-pix-espera" data-co-pix-espera>Gerando o QR do Pix…</div>
+                            <div class="co-pix-tempo" data-co-pix-tempo-caixa hidden><span class="co-pix-tempo-rotulo">Tempo limite para conclusão do pagamento</span> <b class="co-pix-tempo-valor" data-co-pix-tempo role="timer" aria-live="off">60:00</b></div>
+                            <div class="co-pix-fim" data-co-pix-fim role="status" hidden><div data-co-pix-fim-txt></div><button type="button" class="co-pix-copiar" data-co-pix-novo hidden>Gerar outro QR</button></div>
+                            <div class="co-pix-sr" data-co-pix-aviso aria-live="polite"></div>
                             <button type="button" class="co-pix-copiar" data-co-pix-copiar hidden><i class="bi bi-clipboard"></i> <span data-co-pix-copiar-txt>Copiar código Pix</span></button>
                             <div class="co-pix-titulo">Autorize no aplicativo do seu banco</div>
                             <div class="co-pix-texto">Leia o QR no aplicativo do seu banco: você paga a primeira mensalidade de <span data-co-preco></span> e autoriza as próximas.</div>

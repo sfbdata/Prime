@@ -11,6 +11,7 @@ use App\Contribua\UseCase\CancelarAssinaturaUseCase;
 use App\Contribua\UseCase\ConfigurarPagamentoUseCase;
 use App\Contribua\UseCase\ConfirmarPagamentoUseCase;
 use App\Contribua\UseCase\DefinirAmpliacaoAutomaticaUseCase;
+use App\Contribua\UseCase\EncerrarPixVencidoUseCase;
 use App\Contribua\UseCase\IniciarAssinaturaUseCase;
 use App\Contribua\UseCase\VerQrDoPixUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +30,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AssinaturaDeEspacoController extends AbstractController
 {
     private const CSRF = 'contribua';
+    private const SESSAO_EXPIRADA = 'Sessão expirada. Recarregue a página.';
 
     public function __construct(
         private readonly SolicitanteDaSessao $sessao,
@@ -65,7 +67,29 @@ final class AssinaturaDeEspacoController extends AbstractController
             return $this->json(['ok' => false, 'erro' => 'Pedido não encontrado.'], Response::HTTP_NOT_FOUND);
         }
 
-        return $this->json(['ok' => true, 'qr' => InicioDaAssinatura::qrParaJson($resultado['qr'])]);
+        return $this->json(['ok' => true, 'qr' => InicioDaAssinatura::qrParaJson($resultado['qr']), 'segundosRestantes' => $resultado['segundosRestantes']]);
+    }
+
+    /**
+     * O tempo limite do Pix zerou na tela: o servidor confere o prazo, consulta o gateway e só cancela se nada foi pago.
+     * Com CSRF; pedido de outro escritório ou de cartão responde 404.
+     */
+    #[Route('/assinatura/{id}/pix/encerrar', name: 'contribua_assinatura_pix_encerrar', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function encerrarPix(int $id, Request $request, EncerrarPixVencidoUseCase $encerrar): JsonResponse
+    {
+        if (!$this->csrfValido($request)) {
+            return $this->json(['ok' => false, 'erro' => self::SESSAO_EXPIRADA], Response::HTTP_FORBIDDEN);
+        }
+        try {
+            $resultado = $encerrar->executar($this->sessao->atual(), $id);
+        } catch (\DomainException $recusa) {
+            return $this->json(['ok' => false, 'erro' => $recusa->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if ($resultado === null) {
+            return $this->json(['ok' => false, 'erro' => 'Pedido não encontrado.'], Response::HTTP_NOT_FOUND);
+        }
+
+        return $this->json(['ok' => true, ...$resultado->paraJson()]);
     }
 
     #[Route('/assinatura/{id}/token', name: 'contribua_assinatura_token', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -121,11 +145,16 @@ final class AssinaturaDeEspacoController extends AbstractController
         });
     }
 
+    private function csrfValido(Request $request): bool
+    {
+        return $this->isCsrfTokenValid(self::CSRF, (string) $request->request->get('_token'));
+    }
+
     /** @param callable(): array<string, mixed> $acao */
     private function acao(Request $request, callable $acao): JsonResponse
     {
-        if (!$this->isCsrfTokenValid(self::CSRF, (string) $request->request->get('_token'))) {
-            return $this->json(['ok' => false, 'erro' => 'Sessão expirada. Recarregue a página.'], Response::HTTP_FORBIDDEN);
+        if (!$this->csrfValido($request)) {
+            return $this->json(['ok' => false, 'erro' => self::SESSAO_EXPIRADA], Response::HTTP_FORBIDDEN);
         }
 
         try {

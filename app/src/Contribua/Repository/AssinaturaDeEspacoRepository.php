@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contribua\Repository;
 
 use App\Contribua\Entity\AssinaturaDeEspaco;
+use App\Contribua\Enum\FormaDePagamentoDoEspaco;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -105,6 +106,23 @@ class AssinaturaDeEspacoRepository extends ServiceEntityRepository
             ->setParameter('abertas', [SituacaoDaAssinatura::Aguardando, SituacaoDaAssinatura::Ativa, SituacaoDaAssinatura::Inadimplente])
             // A mais antiga revista primeiro, sempre na mesma ordem.
             ->orderBy('a.atualizadaEm', 'ASC')->addOrderBy('a.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * Os Pix recorrentes ligados ao gateway, ainda sem pagamento, criados até `$limite` (o tempo limite já passou):
+     * a conciliação os encerra. Os mais antigos primeiro, sempre na mesma ordem.
+     *
+     * @return list<AssinaturaDeEspaco>
+     */
+    public function pixAguardandoCriadosAte(\DateTimeImmutable $limite): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.formaDePagamento = :pix')->setParameter('pix', FormaDePagamentoDoEspaco::Pix)
+            ->andWhere('a.situacao = :aguardando')->setParameter('aguardando', SituacaoDaAssinatura::Aguardando)
+            ->andWhere('a.idDaAssinatura IS NOT NULL')
+            ->andWhere('a.criadaEm <= :limite')->setParameter('limite', $limite)
+            ->orderBy('a.criadaEm', 'ASC')->addOrderBy('a.id', 'ASC')
             ->getQuery()->getResult();
     }
 

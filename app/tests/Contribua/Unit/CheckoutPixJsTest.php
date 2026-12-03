@@ -45,6 +45,29 @@ final class CheckoutPixJsTest extends TestCase
         self::assertStringNotContainsString('Demonstração de tela', $js);
     }
 
+    #[TestDox('Tempo limite do Pix: contagem mm:ss com os segundos do servidor, sem leitura a cada segundo, encerramento no servidor e "Gerar outro QR"')]
+    public function testTempoLimiteDoPix(): void
+    {
+        $js = self::arquivo('public/js/contribua-checkout.js');
+        $twig = self::arquivo('templates/contribua/_checkout.html.twig');
+
+        self::assertStringContainsString("typeof d.segundosRestantes === 'number'", $js, 'a contagem sai dos segundos do servidor');
+        self::assertStringContainsString('performance.now() + segundos * 1000', $js, 'relógio monotônico, não a hora do computador');
+        self::assertStringNotContainsString('new Date().getTime() +', $js);
+        self::assertStringContainsString("'O tempo para pagar acabou. Nada foi cobrado.'", $js);
+        self::assertStringContainsString("d.ok && d.estado === 'encerrado'", $js, '"Nada foi cobrado" só com o servidor confirmando');
+        self::assertStringContainsString("d.estado === 'pago'", $js);
+        self::assertStringContainsString("replace(/\\/0\\/pix\\/encerrar\$/, '/' + pedidoDoPix + '/pix/encerrar')", $js);
+        self::assertStringContainsString("d.estado === 'autorizado'", $js, 'autorizado no banco: mostra o pagamento em confirmação, sem "Nada foi cobrado"');
+        self::assertStringContainsString('tentativa >= 8', $js, 'sem resposta clara: repete, sem afirmar nada');
+
+        self::assertStringContainsString('Tempo limite para conclusão do pagamento', $twig);
+        self::assertStringContainsString('role="timer" aria-live="off"', $twig, 'o relógio não é lido a cada segundo');
+        self::assertStringContainsString('aria-live="polite"', $twig, 'só os avisos de 5 minutos e 1 minuto');
+        self::assertStringContainsString('Gerar outro QR', $twig);
+        self::assertStringContainsString('data-url-pix-encerrar="{{ pg.pixEncerrarUrl }}"', $twig);
+    }
+
     #[TestDox('O CSS do checkout traz os valores do desenho para o rádio e o passo 2 (borda #0a6fa0, fundo #f2f8fc, tracejado #b9c8d2)')]
     public function testCssDoCheckout(): void
     {

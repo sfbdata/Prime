@@ -92,6 +92,25 @@ alteração de expectativa.
   Central), só para assinatura por Pix.
 - **Q6. Métrica de conversão** (Coordenador, 02/12): o clique "Já autorizei no banco" não conta conversão (não prova
   pagamento). Lacuna com nome: a compra por Pix ainda não entra no `BJMetricas.conv`.
+- **Q7. Tempo limite do Pix** (Samuel, 03/12, a partir do checkout do Asaas "Tempo limite para conclusão do pagamento"):
+  o Pix recorrente vale 60 minutos, contados de `criada_em` do pedido (`AssinaturaDeEspaco::pixVenceEm()`, único lugar do
+  prazo; `PrazoDoPix` só acrescenta o relógio injetado; no instante exato já venceu). O servidor decide, a tela só mostra:
+  o passo do QR traz a contagem mm:ss com os segundos que o POST e o GET do QR devolvem (`segundosRestantes`), então reabrir
+  continua a contagem. Ao zerar, a tela chama `POST /contribua/assinatura/{id}/pix/encerrar` (CSRF, só do próprio
+  escritório, 404 nos demais, mesma trava por escritório do iniciar). `EncerramentoDoPix` é a lógica da Q5 extraída (reconsulta
+  aplicada, cancelamento só sem pagamento, leitura depois do DELETE) e serve ao abandonado e ao vencido; pago nunca é
+  cancelado por prazo. Resposta: `encerrado` ("O tempo para pagar acabou. Nada foi cobrado." e "Gerar outro QR"), `pago`
+  (estado de pagamento que já existe), `no_prazo` (a contagem segue) ou `indefinido` (gateway sem resposta: a tela não afirma
+  nada e pergunta de novo). Quem fechou a tela: `ConciliarAssinaturasUseCase` encerra os vencidos por pedido, e a falha de
+  um não para os outros (roda de hora em hora, então o encerramento sem tela aberta leva até 60 minutos depois do prazo).
+  Autorização Ativa no banco nunca vence por prazo: é conferida no pedido local e de novo depois da reconsulta, antes de
+  qualquer cancelamento; a resposta é `autorizado` e a tela para a contagem e mostra o pagamento em confirmação (sem
+  "Nada foi cobrado" nem outro QR). Quem pede OUTRO plano ou o cartão segue a Q5 (cancela). A conciliação usa
+  `pg_try_advisory_lock`: com a trava do escritório ocupada pula o pedido para a próxima rodada. Pedir de novo o mesmo
+  plano depois do prazo, com autorização Ativa, volta o mesmo pedido (sem outra cobrança).
+  Pedir de novo com Pix vencido encerra e cria outro; dentro do prazo reaproveita o QR. O cartão não muda. O desenho v136 é
+  omisso sobre a contagem: usa os componentes e as cores do próprio checkout. Acessibilidade: o relógio é `role="timer"` sem
+  leitura por segundo; só dois avisos educados (5 minutos e 1 minuto).
 
 ## 6. Pendência do Samuel (fora do código)
 

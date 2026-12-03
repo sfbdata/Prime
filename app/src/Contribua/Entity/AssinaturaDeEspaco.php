@@ -40,6 +40,9 @@ class AssinaturaDeEspaco implements TenantAware, Auditavel
      */
     public const VALOR_MAXIMO_CENTAVOS = 2147483647;
 
+    /** Prazo do Pix recorrente para pagar, contado de `criadaEm` (o mesmo "tempo limite" do checkout do gateway). */
+    public const MINUTOS_DO_PIX = 60;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -134,6 +137,12 @@ class AssinaturaDeEspaco implements TenantAware, Auditavel
     public function getFormaDePagamento(): FormaDePagamentoDoEspaco
     {
         return $this->formaDePagamento;
+    }
+
+    /** Quando o Pix deste pedido vence: único lugar onde o prazo é calculado (a tela e a conciliação só perguntam). */
+    public function pixVenceEm(): \DateTimeImmutable
+    {
+        return $this->criadaEm->modify('+' . self::MINUTOS_DO_PIX . ' minutes');
     }
 
     public function porPix(): bool

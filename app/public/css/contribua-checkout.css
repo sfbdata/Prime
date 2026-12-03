@@ -70,6 +70,13 @@
 .co-pix-qr { display: block; margin: 0 auto 8px; width: 176px; height: 176px; image-rendering: pixelated; }
 .co-pix-espera { font-size: 12.5px; color: #5b7383; margin-bottom: 8px; }
 .co-pix-copiar { height: 36px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #34505f; font: inherit; font-size: 13.5px; padding: 0 12px; cursor: pointer; }
+.co-pix-tempo { font-size: 12.5px; color: #34505f; margin: 4px 0 8px; }
+.co-pix-tempo-valor { font-size: 15px; color: #0a6fa0; font-variant-numeric: tabular-nums; }
+.co-pix-tempo-valor.co-pix-tempo-fim { color: #a3232b; }
+.co-pix-fim { font-size: 13.5px; font-weight: bold; color: #34505f; margin-bottom: 8px; }
+.co-pix-fim[hidden], .co-pix-tempo[hidden] { display: none; }
+.co-pix-fim .co-pix-copiar { margin-top: 8px; }
+.co-pix-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .co-pix-titulo { font-size: 14.5px; font-weight: bold; margin-top: 6px; }
 .co-pix-texto { font-size: 12.5px; line-height: 1.5; margin-top: 4px; }
 .co-pix-acoes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }

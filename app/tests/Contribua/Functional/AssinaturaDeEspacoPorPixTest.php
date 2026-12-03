@@ -27,7 +27,9 @@ use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\AtualizacaoDaAssinatura;
 use App\Contribua\Service\AvisoAoMaster;
+use App\Contribua\Service\EncerramentoDoPix;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
+use App\Contribua\Service\PrazoDoPix;
 use App\Contribua\Service\SituacaoDoEspaco;
 use App\Contribua\UseCase\AmpliarEspacoAutomaticamenteUseCase;
 use App\Contribua\UseCase\DefinirAmpliacaoAutomaticaUseCase;
@@ -740,6 +742,8 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
             $c->get(AvisoAoMaster::class),
             $c->get(AtualizacaoDaAssinatura::class),
             $c->get(DefinirAmpliacaoAutomaticaUseCase::class),
+            $c->get(EncerramentoDoPix::class),
+            $c->get(PrazoDoPix::class),
         );
     }
 

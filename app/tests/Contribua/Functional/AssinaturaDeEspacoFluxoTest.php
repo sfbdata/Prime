@@ -10,6 +10,7 @@ use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Enum\OrigemDaLiberacao;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
+use App\Contribua\Service\PrazoDoPix;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use App\Contribua\Event\UsoDoEspacoSubiu;
 use App\Contribua\UseCase\AmpliarEspacoAutomaticamenteUseCase;
@@ -26,6 +27,7 @@ use App\Contribua\Repository\AssinaturaDeEspacoRepository;
 use App\Contribua\Repository\ConfiguracaoDePagamentoRepository;
 use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Service\AvisoAoMaster;
+use App\Contribua\Service\EncerramentoDoPix;
 use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\AtualizacaoDaAssinatura;
@@ -932,6 +934,8 @@ final class AssinaturaDeEspacoFluxoTest extends JusPrimeWebTestCase
             $c->get(AvisoAoMaster::class),
             $c->get(AtualizacaoDaAssinatura::class),
             $c->get(DefinirAmpliacaoAutomaticaUseCase::class),
+            $c->get(EncerramentoDoPix::class),
+            $c->get(PrazoDoPix::class),
         );
     }
 

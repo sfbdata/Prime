@@ -36,11 +36,12 @@ final class ConciliarAssinaturasCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $r = $this->conciliar->executar(new \DateTimeImmutable());
         $io->writeln(sprintf(
-            'Avisos reprocessados: %d · assinaturas reconsultadas: %d · falhas: %d · escritórios revistos: %d',
+            'Avisos reprocessados: %d · assinaturas reconsultadas: %d · falhas: %d · escritórios revistos: %d · Pix vencidos encerrados: %d',
             $r['avisos'],
             $r['reconsultadas'],
             $r['falhas'],
             $r['escritorios'],
+            $r['pixEncerrados'],
         ));
 
         if ($r['falhas'] > 0 && $r['reconsultadas'] === 0) {

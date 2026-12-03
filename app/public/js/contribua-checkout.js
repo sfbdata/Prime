@@ -31,6 +31,7 @@
     let pedidoDoPix = null;
     let sessaoDoPix = 0;
     let codigoPix = '';
+    let relogioDaContagem = null;
 
     const modulo = () => window[MODULOS[modal.dataset.gateway]] || null;
 
@@ -241,7 +242,12 @@
                 passoDoPix = 2;
                 sessaoDoPix += 1;
                 aplicarMeio();
-                mostrarQr(d.qr, sessaoDoPix);
+                if (typeof d.segundosRestantes === 'number') {
+                    iniciarContagem(d.segundosRestantes, sessaoDoPix);
+                }
+                if (d.segundosRestantes !== 0) {
+                    mostrarQr(d.qr, sessaoDoPix);
+                }
             })
             .catch((e) => {
                 botaoProcessando(false);
@@ -288,6 +294,116 @@
             }, 2000);
         };
         pedir();
+    }
+
+    /* Tempo limite do Pix (60 minutos, decididos no servidor): a tela só mostra a contagem a partir dos segundos que o servidor
+       mandou, no relógio do navegador (performance.now), nunca na hora do computador. O leitor de tela não lê a cada segundo:
+       o relógio é role="timer" aria-live="off" e só dois avisos (5 minutos e 1 minuto) vão à região "polite". */
+    function pararContagem() {
+        if (relogioDaContagem !== null) {
+            clearInterval(relogioDaContagem);
+            relogioDaContagem = null;
+        }
+    }
+
+    function formatarTempo(segundos) {
+        return String(Math.floor(segundos / 60)).padStart(2, '0') + ':' + String(segundos % 60).padStart(2, '0');
+    }
+
+    function iniciarContagem(segundos, sessao) {
+        pararContagem();
+        mostrarFim('', false);
+        const caixa = $('[data-co-pix-tempo-caixa]', modal);
+        const relogio = $('[data-co-pix-tempo]', modal);
+        const aviso = $('[data-co-pix-aviso]', modal);
+        const fim = performance.now() + segundos * 1000;
+        const avisados = { cinco: segundos <= 300, um: segundos <= 60 };
+        const tique = () => {
+            if (sessao !== sessaoDoPix) {
+                pararContagem();
+                return;
+            }
+            const resta = Math.max(0, Math.ceil((fim - performance.now()) / 1000));
+            relogio.textContent = formatarTempo(resta);
+            relogio.classList.toggle('co-pix-tempo-fim', resta <= 300);
+            if (resta <= 300 && !avisados.cinco) {
+                avisados.cinco = true;
+                aviso.textContent = 'Faltam 5 minutos para o tempo limite do pagamento.';
+            }
+            if (resta <= 60 && !avisados.um) {
+                avisados.um = true;
+                aviso.textContent = 'Falta 1 minuto para o tempo limite do pagamento.';
+            }
+            if (resta === 0) {
+                pararContagem();
+                encerrarPixVencido(sessao, 0);
+            }
+        };
+        aviso.textContent = '';
+        caixa.hidden = false;
+        tique();
+        if (relogioDaContagem === null && sessao === sessaoDoPix && segundos > 0) {
+            relogioDaContagem = setInterval(tique, 1000);
+        }
+    }
+
+    /* Texto do fim do prazo; com `novo`, o QR e o "Já autorizei" saem (já não valem) e aparece "Gerar outro QR" */
+    function mostrarFim(texto, novo) {
+        $('[data-co-pix-fim-txt]', modal).textContent = texto;
+        $('[data-co-pix-fim]', modal).hidden = texto === '';
+        $('[data-co-pix-novo]', modal).hidden = !novo;
+        $('[data-co-pix-ok]', modal).hidden = novo;
+        if (novo) {
+            $('[data-co-pix-tempo-caixa]', modal).hidden = true;
+            $('[data-co-pix-qr]', modal).hidden = true;
+            $('[data-co-pix-espera]', modal).hidden = true;
+            $('[data-co-pix-copiar]', modal).hidden = true;
+            codigoPix = '';
+        }
+    }
+
+    /* O tempo zerou: o servidor confere o prazo e o gateway. "Nada foi cobrado" só aparece quando ele confirmou; sem resposta clara,
+       nada é afirmado e a pergunta se repete (de 10 em 10 segundos, até 8 vezes). */
+    function encerrarPixVencido(sessao, tentativa) {
+        mostrarFim('Conferindo o pagamento com o banco…', false);
+        const url = modal.dataset.urlPixEncerrar.replace(/\/0\/pix\/encerrar$/, '/' + pedidoDoPix + '/pix/encerrar');
+        const repetir = () => {
+            if (sessao !== sessaoDoPix) {
+                return;
+            }
+            if (tentativa >= 8) {
+                mostrarFim('Não conseguimos confirmar agora. Se você pagou, o espaço é liberado assim que o banco avisar.', false);
+                return;
+            }
+            setTimeout(() => { if (sessao === sessaoDoPix) { encerrarPixVencido(sessao, tentativa + 1); } }, 10000);
+        };
+        enviar(url, {})
+            .then((d) => {
+                if (sessao !== sessaoDoPix) {
+                    return;
+                }
+                if (d.ok && d.estado === 'encerrado') {
+                    mostrarFim('O tempo para pagar acabou. Nada foi cobrado.', true);
+                    $('[data-co-pix-aviso]', modal).textContent = 'O tempo para pagar acabou. Nada foi cobrado.';
+                } else if (d.ok && (d.estado === 'pago' || d.estado === 'autorizado')) {
+                    jaAutorizei();
+                } else if (d.ok && d.estado === 'no_prazo' && typeof d.segundosRestantes === 'number') {
+                    iniciarContagem(d.segundosRestantes, sessao);
+                } else {
+                    repetir();
+                }
+            })
+            .catch(() => repetir());
+    }
+
+    /* "Gerar outro QR": volta ao passo 1 (o CPF/CNPJ segue preenchido) e pede um QR novo; o servidor encerra o vencido e cria outro */
+    function gerarOutroQr() {
+        pararContagem();
+        passoDoPix = 1;
+        sessaoDoPix += 1;
+        mostrarFim('', false);
+        aplicarMeio();
+        pagarPorPix();
     }
 
     function copiarCodigoPix() {
@@ -402,6 +518,7 @@
     if (pixLiberado) {
         $('[data-co-pix-copiar]', modal).addEventListener('click', copiarCodigoPix);
         $('[data-co-pix-ok]', modal).addEventListener('click', jaAutorizei);
+        $('[data-co-pix-novo]', modal).addEventListener('click', gerarOutroQr);
         $('[data-co-pix-voltar]', modal).addEventListener('click', () => {
             passoDoPix = 1;
             sessaoDoPix += 1;
