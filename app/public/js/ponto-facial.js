@@ -69,9 +69,10 @@
     // A captura guiada: um quadro por consulta da pose, e cada passo espera a pessoa. O teto cabe na validade do desafio
     // (120 s) com a volta para a captura por tempo e o envio.
     const GUIA_INTERVALO_MS = 400;
-    const GUIA_OCUPADO_MS = 1000;
+    const GUIA_OCUPADO_MS = 300;
     const GUIA_PRAZO_MS = 75000;
-    const GUIA_FALHAS_SEGUIDAS = 6;
+    // Ocupado ou sem rede: a guia insiste por este tempo, desde a última resposta boa, antes de passar à captura por tempo.
+    const GUIA_SEM_RESPOSTA_MS = 15000;
     const POSE_PRAZO_MS = 3000;
     // O enquadramento: a altura do rosto na oval e o quanto o vídeo pode aproximar.
     const ROSTO_NA_OVAL = 0.55;
@@ -687,7 +688,7 @@
         };
         const x = eixo(rosto.x, video.videoWidth * escala, largura);
         const y = eixo(rosto.y, video.videoHeight * escala, altura);
-        const zoom = entre(ROSTO_NA_OVAL * altura / (rosto.altura * video.videoHeight * escala), 1, APROXIMACAO_MAXIMA);
+        const zoom = Math.round(entre(ROSTO_NA_OVAL * altura / (rosto.altura * video.videoHeight * escala), 1, APROXIMACAO_MAXIMA) * 100) / 100;
         const folga = (zoom - 1) / 2;
         video.style.objectPosition = (x.posicao * 100).toFixed(1) + '% ' + (y.posicao * 100).toFixed(1) + '%';
         video.style.setProperty('--pe-tc-x', entre(-zoom * x.desvio, -folga * largura, folga * largura).toFixed(1) + 'px');
@@ -700,7 +701,8 @@
     }
 
     // A captura guiada: cada passo espera a pessoa. Só entram os quadros que o servidor viu na pose certa, na ordem dos passos.
-    // Servidor sem a consulta (ou fora do ar): a captura por tempo, do começo. Ocupado (503 sem motivo): tenta mais devagar.
+    // Servidor sem a consulta (ou fora do ar): a captura por tempo, do começo. Ocupado (503 sem motivo), sem rede ou
+    // uma falha depois de já ter funcionado: insiste um pouco, sem perder os quadros certos.
     async function guiar(minha, video, desafio) {
         if (dados.urlPose === '') {
             conduzir(minha, video, desafio);
@@ -710,7 +712,8 @@
         elemento('[data-tc-face-varredura]').hidden = false;
         const quadros = [];
         const limite = Date.now() + GUIA_PRAZO_MS;
-        let falhas = 0;
+        let funcionou = false;
+        let ultimaBoa = Date.now();
         for (const passo of passosDaGuia(desafio)) {
             mostrarGuia(passo.texto, passo.lado, false);
             if (quadros.length > 0 && window.PontoSons) {
@@ -730,7 +733,8 @@
                     return;
                 }
                 if (resposta !== null && resposta.ok && typeof resposta.dados.pose === 'string') {
-                    falhas = 0;
+                    funcionou = true;
+                    ultimaBoa = Date.now();
                     const certo = resposta.dados.pose === passo.pose;
                     if (certo) {
                         quadros.push(quadro);
@@ -745,14 +749,14 @@
 
                     return;
                 } else {
-                    falhas++;
-                    const ocupado = resposta === null || (resposta.status === 503 && !resposta.dados.motivo);
-                    if (!ocupado || falhas >= GUIA_FALHAS_SEGUIDAS) {
+                    const passageira = resposta === null || resposta.rede || (resposta.status === 503 && (funcionou || !resposta.dados.motivo));
+                    if (!passageira || Date.now() - ultimaBoa > GUIA_SEM_RESPOSTA_MS) {
                         conduzir(minha, video, desafio);
 
                         return;
                     }
-                    await esperar(GUIA_OCUPADO_MS);
+                    // O sorteio espalha as pessoas que esperam a vez ao mesmo tempo.
+                    await esperar(GUIA_OCUPADO_MS * (1 + Math.random()));
                 }
                 await proxima;
                 if (minha !== geracao) {

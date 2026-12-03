@@ -166,7 +166,7 @@ ponto_cartao:
             passo_esquerda: Vire o rosto devagar para a esquerda
             passo_direita: Vire o rosto devagar para a direita
             passo_volte: Volte a olhar para a câmera
-            guia_certo: Isso! Continue assim
+            guia_certo: Isso! Fique assim
             guia_sem_rosto: Coloque o rosto na câmera
             guia_mais_de_um: Só uma pessoa na câmera, por favor
             guia_perto: Chegue mais perto

@@ -165,7 +165,7 @@ ponto_cartao:
             passo_esquerda: Slowly turn your head to the left
             passo_direita: Slowly turn your head to the right
             passo_volte: Look back at the camera
-            guia_certo: That is it! Keep going
+            guia_certo: That is it! Hold it there
             guia_sem_rosto: Put your face in front of the camera
             guia_mais_de_um: Only one person in front of the camera, please
             guia_perto: Come closer
