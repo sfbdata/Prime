@@ -141,7 +141,7 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         $form['dados_pessoais[status]']         = 'O topo é o seu lugar.';
         $form['dados_pessoais[telefone]']       = '(82) 99999-1234';
         $form['dados_pessoais[vinculo]']        = 'pj';
-        $form['dados_pessoais[cnpj]']           = '12.345.678/0001-90';
+        $form['dados_pessoais[cnpj]']           = '11.222.333/0001-81';
         $form['dados_pessoais[contratoInicio]'] = '2026-03-01';
         $this->client->submit($form);
 
@@ -152,8 +152,24 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertSame('82999991234', $perfil?->getTelefone());
         self::assertSame('O topo é o seu lugar.', $perfil?->getStatus());
         self::assertSame(VinculoColaborador::Pj, $vinculo?->getTipo());
-        self::assertSame('12345678000190', $vinculo?->getCnpj());
+        self::assertSame('11222333000181', $vinculo?->getCnpj());
         self::assertSame('2026-03-01', $vinculo?->getContratoInicio()?->format('Y-m-d'));
+    }
+
+    #[TestDox('salvar: CPF com dígito verificador errado é recusado no modal e nada é gravado')]
+    public function testCpfComDigitoErradoNoModal(): void
+    {
+        $form = $this->abrir($this->primario)->filter('#formDadosPessoais')->form();
+        $form['dados_pessoais[status]'] = 'Frase que não pode gravar.';
+        $form['dados_pessoais[cpf]']    = '529.982.247-35';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/perfil');
+        $this->em->clear();
+        $perfil = $this->em->getRepository(UserProfile::class)->findOneBy(['user' => $this->primario->getId()]);
+        self::assertNotSame('Frase que não pode gravar.', $perfil?->getStatus());
+        $flashes = $this->client->getRequest()->getSession()->getFlashBag()->peek('error');
+        self::assertContains('CPF inválido. Confira os números.', $flashes);
     }
 
     #[TestDox('chave PIX para recompensas (desenho 07): o modal tem o campo com o placeholder do desenho, grava, recusa chave inválida e a grade não a mostra')]

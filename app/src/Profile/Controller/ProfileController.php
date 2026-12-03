@@ -171,6 +171,9 @@ final class ProfileController extends AbstractController
         $userTenant = $this->tenantContext->getCurrentUserTenant();
 
         $input = new DadosPessoaisInput();
+        // Documento antigo e não mexido não trava a edição dos outros campos (só o que mudou é conferido).
+        $input->cpfInicial = $perfil->getCpf();
+        $input->cnpjInicial = $userTenant === null ? null : $this->vinculos->doUsuarioNoEscritorio($userTenant->getTenant(), $user)?->getCnpj();
         $form = $this->createForm(DadosPessoaisType::class, $input, ['campos_do_perfil' => true]);
         $form->handleRequest($request);
 

@@ -49,7 +49,11 @@ final class AssinarComTokenUseCase
             throw new \DomainException('Número do cartão inválido.');
         }
 
-        $pagador = new Pagador($quem->escritorio->getName() ?? $quem->nome(), preg_replace('/\D/', '', $documento) ?? '', (string) $quem->usuario->getEmail());
+        $digitos = preg_replace('/\D/', '', $documento) ?? '';
+        if ($digitos !== '') {
+            IniciarAssinaturaUseCase::exigirDocumentoValido($digitos);
+        }
+        $pagador = new Pagador($quem->escritorio->getName() ?? $quem->nome(), $digitos, (string) $quem->usuario->getEmail());
         $checkout = $this->checkout($pedido, $pagador, $ip);
         $resposta = $this->em->wrapInTransaction(fn (): SituacaoNoGateway => $this->assinarTravado($gateway, $pedido, $checkout, $token));
         // Depois do COMMIT, já sem a trava: primeiro a nota (o pedido já está ligado, ninguém mais a liga),

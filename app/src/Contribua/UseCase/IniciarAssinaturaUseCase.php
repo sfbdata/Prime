@@ -29,6 +29,7 @@ use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\AvisoAoPrimario;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
 use App\Contribua\Service\SituacaoDoEspaco;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -57,6 +58,7 @@ final class IniciarAssinaturaUseCase
     public const PIX_INDISPONIVEL = 'O Pix recorrente não está disponível.';
     public const PIX_ANTERIOR_NAO_CANCELADO = 'Não conseguimos cancelar o Pix anterior no gateway. Tente de novo em alguns minutos.';
     public const DOCUMENTO_DO_PAGADOR = 'Informe o CPF ou CNPJ do pagador.';
+    public const DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
     public const FORMA_INVALIDA = 'Escolha a forma de pagamento: Pix recorrente ou cartão.';
     private const MINUTOS_DO_CHECKOUT = 60;
     /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa. */
@@ -129,6 +131,7 @@ final class IniciarAssinaturaUseCase
         if (preg_match('/^(\d{11}|\d{14})$/', $cpfCnpj) !== 1) {
             throw new \DomainException(self::DOCUMENTO_DO_PAGADOR);
         }
+        self::exigirDocumentoValido($cpfCnpj);
         $plano = $this->planoQueAmplia($quem->tenantId(), $codigoDoPlano, $multiplicador);
         $valor = $plano->getPrecoCentavos() * $multiplicador;
 
@@ -400,7 +403,24 @@ final class IniciarAssinaturaUseCase
             return null;
         }
 
-        return preg_replace('/\D/', '', $documento) ?? '';
+        $digitos = preg_replace('/\D/', '', $documento) ?? '';
+        if ($digitos !== '') {
+            self::exigirDocumentoValido($digitos);
+        }
+
+        return $digitos;
+    }
+
+    /** CPF (11) ou CNPJ (14) com o dígito verificador certo (outro tamanho passa: é recusado adiante); o gateway recusaria o número errado só depois. */
+    public static function exigirDocumentoValido(string $digitos): void
+    {
+        if (!\in_array(\strlen($digitos), [11, 14], true)) {
+            return; // o tamanho errado já tem a mensagem própria (Pagador e o controller)
+        }
+        $valido = \strlen($digitos) === 11 ? DigitoVerificador::cpfValido($digitos) : DigitoVerificador::cnpjValido($digitos);
+        if (!$valido) {
+            throw new \DomainException(self::DOCUMENTO_INVALIDO);
+        }
     }
 
     private function pedidoDeCheckout(AssinaturaDeEspaco $pedido, Pagador $pagador, ?string $ip): PedidoDeCheckout

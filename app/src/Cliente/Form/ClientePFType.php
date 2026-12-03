@@ -4,6 +4,7 @@ namespace App\Cliente\Form;
 
 use App\Cliente\Entity\ClientePF;
 use Symfony\Component\Form\AbstractType;
+use App\Validator\Cpf;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -16,6 +17,8 @@ class ClientePFType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // O que o cliente já tinha gravado: documento antigo e não mexido não trava a edição dos outros campos.
+        $inicial = $builder->getData();
         $builder
             // Dados pessoais
             ->add('nomeCompleto', TextType::class, [
@@ -23,6 +26,7 @@ class ClientePFType extends AbstractType
             ])
             ->add('cpf', TextType::class, [
                 'label' => 'CPF',
+                'constraints' => [new Cpf(inicial: $inicial?->getCpf())],
             ])
             ->add('dataNascimento', DateType::class, [
                 'label' => 'Data de Nascimento',

@@ -8,6 +8,7 @@ use App\Profile\Enum\Atuacao;
 use App\Profile\Enum\Genero;
 use App\Profile\Enum\VinculoColaborador;
 use App\Profile\Service\ChavePix;
+use App\Shared\Service\DigitoVerificador;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -60,6 +61,10 @@ final class DadosPessoaisInput
     #[Assert\Callback(callback: [self::class, 'validarCnpj'], groups: ['perfil'])]
     public ?string $cnpj = null;
 
+    /** CPF e CNPJ como estavam gravados ao abrir o modal: número antigo errado e não mexido não trava o resto. */
+    public ?string $cpfInicial = null;
+    public ?string $cnpjInicial = null;
+
     /** Modal aberto com o que já está gravado. */
     public static function dePerfil(PerfilOutput $perfil): self
     {
@@ -79,6 +84,8 @@ final class DadosPessoaisInput
         $input->dataAdmissao   = $perfil->dataAdmissao;
         $input->contratoInicio = $perfil->contratoInicio;
         $input->cnpj           = $perfil->cnpj;
+        $input->cpfInicial     = $perfil->cpf;
+        $input->cnpjInicial    = $perfil->cnpj;
 
         return $input;
     }
@@ -103,6 +110,20 @@ final class DadosPessoaisInput
         $digitos = preg_replace('/\D/', '', (string) $cnpj) ?? '';
         if ($digitos !== '' && strlen($digitos) !== 14) {
             $contexto->buildViolation('O CNPJ precisa ter 14 números.')->addViolation();
+        }
+    }
+
+    /** Dígito verificador, só do que foi preenchido ou alterado agora (o tamanho já tem a mensagem própria acima). */
+    #[Assert\Callback(groups: ['perfil'])] // só o modal do perfil; a tela do admin segue como era
+    public function validarDigitosDosDocumentos(\Symfony\Component\Validator\Context\ExecutionContextInterface $contexto): void
+    {
+        $cpf = DigitoVerificador::digitos($this->cpf);
+        if (\strlen($cpf) === 11 && $cpf !== DigitoVerificador::digitos($this->cpfInicial) && !DigitoVerificador::cpfValido($cpf)) {
+            $contexto->buildViolation('CPF inválido. Confira os números.')->atPath('cpf')->addViolation();
+        }
+        $cnpj = DigitoVerificador::digitos($this->cnpj);
+        if (\strlen($cnpj) === 14 && $cnpj !== DigitoVerificador::digitos($this->cnpjInicial) && !DigitoVerificador::cnpjValido($cnpj)) {
+            $contexto->buildViolation('CNPJ inválido. Confira os números.')->atPath('cnpj')->addViolation();
         }
     }
 }

@@ -38,6 +38,22 @@ final class DigitoVerificadorTest extends TestCase
         yield 'válido com máscara' => ['11.222.333/0001-81', true];
         yield 'dígito errado' => ['11.222.333/0001-82', false];
         yield 'repetido' => ['00.000.000/0000-00', false];
+        yield 'alfanumérico válido com máscara (exemplo oficial)' => ['12.ABC.345/01DE-35', true];
+        yield 'alfanumérico válido sem máscara' => ['12ABC34501DE35', true];
+        yield 'alfanumérico em minúsculas' => ['12abc34501de35', true];
+        yield 'alfanumérico outro válido' => ['AB12CD34EF5602', true];
+        yield 'alfanumérico dígito errado' => ['12.ABC.345/01DE-36', false];
+        yield 'alfanumérico com letra no dígito verificador' => ['12.ABC.345/01DE-3X', false];
+        yield 'alfanumérico com letra trocada' => ['12.ABD.345/01DE-35', false];
+        yield 'curto' => ['1122233300018', false];
+        yield 'vazio' => ['', false];
+    }
+
+    public function testSoCnpjComLetraContaComoAlfanumerico(): void
+    {
+        self::assertTrue(DigitoVerificador::ehCnpjAlfanumerico('12.ABC.345/01DE-35'));
+        self::assertFalse(DigitoVerificador::ehCnpjAlfanumerico('11.222.333/0001-81'));
+        self::assertFalse(DigitoVerificador::ehCnpjAlfanumerico('529.982.247-25'));
     }
 
     #[DataProvider('cnpjs')]

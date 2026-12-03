@@ -766,7 +766,7 @@
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">CPF <span class="text-danger">*</span></label>
-                                        <input type="text" name="cpf" class="form-control form-control-sm" placeholder="000.000.000-00">
+                                        <input type="text" name="cpf" data-documento="cpf" class="form-control form-control-sm" placeholder="000.000.000-00">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">{{ 'pasta_show.cliente.data_nascimento'|trans }}</label>
@@ -897,7 +897,7 @@
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label form-label-sm mb-1">CNPJ <span class="text-danger">*</span></label>
-                                        <input type="text" name="cnpj" class="form-control form-control-sm" placeholder="00.000.000/0000-00">
+                                        <input type="text" name="cnpj" data-documento="cnpj" class="form-control form-control-sm" placeholder="00.000.000/0000-00">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">{{ 'pasta_show.cliente.inscricao_estadual'|trans }}</label>
@@ -943,7 +943,7 @@
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">CPF <span class="text-danger">*</span></label>
-                                        <input type="text" name="representanteCpf" class="form-control form-control-sm" placeholder="000.000.000-00">
+                                        <input type="text" name="representanteCpf" data-documento="cpf" class="form-control form-control-sm" placeholder="000.000.000-00">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">RG <span class="text-danger">*</span></label>
@@ -2040,6 +2040,7 @@
 </div>
 
 {# P4f: modo apenso do modal acima, X do apensado e a dica da pílula da aba Dados. #}
+<script src="{{ asset('js/documento-valido.js') }}" defer></script>
 <script src="{{ asset('js/pasta-apensado.js') }}" defer></script>
 
 {# Modal: Preview de Documento (único reutilizável) — o conteúdo é montado por

@@ -6,6 +6,8 @@ namespace App\Cobranca\Form;
 
 use App\Cobranca\DTO\EditarQualificacaoPessoaInput;
 use App\Cobranca\Enum\EstadoCivil;
+use App\Validator\Cpf;
+use App\Validator\Cnpj;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -23,6 +25,8 @@ final class EditarQualificacaoPessoaType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // O que a pessoa já tinha: documento antigo e não mexido não trava a edição dos outros campos.
+        $dados = $builder->getData();
         $builder
             ->add('nome', TextType::class, [
                 'label' => 'Nome',
@@ -31,11 +35,13 @@ final class EditarQualificacaoPessoaType extends AbstractType
             ->add('cpf', TextType::class, [
                 'label' => 'CPF',
                 'required' => false,
+                'constraints' => [new Cpf(inicial: $dados?->cpf)],
                 'attr' => ['class' => 'form-control'],
             ])
             ->add('cnpj', TextType::class, [
                 'label' => 'CNPJ',
                 'required' => false,
+                'constraints' => [new Cnpj(inicial: $dados?->cnpj, message: 'CNPJ inválido. Confira os números.')],
                 'attr' => ['class' => 'form-control'],
             ])
             ->add('dataNascimento', DateType::class, [

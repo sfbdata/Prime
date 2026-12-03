@@ -159,6 +159,18 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->contarAssinaturas());
     }
 
+    #[TestDox('Pix com CPF ou CNPJ de dígito verificador errado: "CPF ou CNPJ inválido. Confira os números." e nada é gravado')]
+    public function testDocumentoComDigitoErrado(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        foreach (['123.456.789-10', '12345678908', '11.222.333/0001-82', '11111111111'] as $documento) {
+            $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'forma' => 'pix', 'documento' => $documento]);
+            self::assertResponseStatusCodeSame(422, 'documento: ' . $documento);
+            self::assertSame('CPF ou CNPJ inválido. Confira os números.', $resposta['erro']);
+        }
+        self::assertSame(0, $this->contarAssinaturas());
+    }
+
     #[TestDox('Pix: só o primário assina, como no cartão')]
     public function testSoOPrimario(): void
     {

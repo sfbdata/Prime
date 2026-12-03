@@ -188,10 +188,31 @@
         return campoDocumento ? soDigitos(campoDocumento.value) : '';
     }
 
+    /* Dígito verificador (documento-valido.js); sem o arquivo, só o tamanho vale e o servidor confere. */
+    function documentoOk(digitos) {
+        return [11, 14].includes(digitos.length) && (!window.BJDocumento || window.BJDocumento.documentoValido(digitos, 'cpf-cnpj'));
+    }
+    const MSG_DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
+    /* Aviso ao sair do campo, no mesmo lugar do erro da janela. */
+    [campoDocumento, campoPix].forEach((campo) => {
+        if (campo) {
+            campo.addEventListener('blur', () => {
+                const d = soDigitos(campo.value);
+                if ([11, 14].includes(d.length) && !documentoOk(d)) {
+                    erro(MSG_DOCUMENTO_INVALIDO);
+                }
+            });
+        }
+    });
+
     /* Pix, passo 1 → servidor (forma=pix) → passo 2 com o QR. A mensagem do servidor (Pix indisponível, gateway fora) vai ao erro. */
     function pagarPorPix() {
         if (![11, 14].includes(soDigitos(campoPix.value).length)) {
             erro('Informe o CPF ou CNPJ do pagador.');
+            return;
+        }
+        if (!documentoOk(soDigitos(campoPix.value))) {
+            erro(MSG_DOCUMENTO_INVALIDO);
             return;
         }
         erro('');
@@ -295,6 +316,10 @@
         }
         if (campoDocumento && ![11, 14].includes(documento().length)) {
             erro('Informe o CPF ou CNPJ do titular.');
+            return;
+        }
+        if (campoDocumento && !documentoOk(documento())) {
+            erro(MSG_DOCUMENTO_INVALIDO);
             return;
         }
         erro('');

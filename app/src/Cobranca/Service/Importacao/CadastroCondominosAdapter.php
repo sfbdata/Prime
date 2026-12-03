@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Cobranca\Service\Importacao;
 
 use App\Cobranca\Enum\TipoVinculo;
+use App\Shared\Service\DigitoVerificador;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 /**
@@ -120,11 +121,15 @@ final class CadastroCondominosAdapter
         }
 
         if (strlen($digitos) === 11) {
-            return [$digitos, null, null];
+            return DigitoVerificador::cpfValido($digitos)
+                ? [$digitos, null, null]
+                : [null, null, 'CPF inválido (dígito verificador errado). Pessoa importada sem documento.'];
         }
 
         if (strlen($digitos) === 14) {
-            return [null, $digitos, null];
+            return DigitoVerificador::cnpjValido($digitos)
+                ? [null, $digitos, null]
+                : [null, null, 'CNPJ inválido (dígito verificador errado). Pessoa importada sem documento.'];
         }
 
         // Não descarta a pessoa: só o documento. Sem documento ela é criada e o
