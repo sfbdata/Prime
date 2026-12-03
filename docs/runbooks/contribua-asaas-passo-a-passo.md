@@ -26,18 +26,41 @@ GitHub nem no WhatsApp).
 
 1. No menu lateral, clique em **Notas Fiscais**.
 2. Clique em **Configurações**.
-3. Preencha as **informações fiscais** da empresa que emite a nota. Tenha em mãos, com o contador:
-   - a **inscrição municipal** da BlueJus Gestão e Tecnologia LTDA (Brasília/DF);
-   - o **regime tributário** (Simples Nacional ou outro);
-   - o acesso à prefeitura que o Asaas pedir (usuário e senha do emissor do DF, ou o certificado
-     digital), conforme o que a tela mostrar para Brasília.
-4. Em **Notas Fiscais > Configurações > Serviços**, cadastre o serviço da assinatura:
-   - **código do serviço municipal** e **descrição** (o contador indica o código da lista de serviços
-     para "licenciamento de programa de computador / armazenamento de dados");
-   - **alíquota de ISS** e as retenções (PIS, COFINS, CSLL, INSS, IR), também pelo contador;
+3. Preencha as **informações fiscais** da empresa que emite a nota. Desde 01/11/2026 toda empresa do
+   Simples Nacional emite pelo **Portal Nacional da NFS-e** (no lugar do emissor da prefeitura do DF).
+   Tenha em mãos, com o contador:
+   - a **inscrição municipal** da BlueJus Gestão e Tecnologia LTDA (Brasília/DF) e o **regime tributário**
+     (Simples Nacional);
+   - a **credencial de acesso**, em **Notas Fiscais > Configurações > Dados de Acesso**, de um destes dois
+     tipos: o **certificado digital e-CNPJ A1** (arquivo `.pfx` ou `.p12`, com a senha; é o que o Asaas
+     recomenda) ou o **CNPJ e a senha do Portal Nacional**. O login gov.br por CPF **não serve**.
+4. Em **Notas Fiscais > Configurações > Serviços**, cadastre o serviço da assinatura, com os valores já
+   decididos:
+   - serviço **01.05.01** (licenciamento ou cessão de direito de uso de programa de computação);
+   - **NBS 1.1103.22.00** e **código nacional 010501** (6 dígitos, sem pontos);
+   - **retenções zeradas** (ISS, PIS, COFINS, CSLL, INSS e IR) e regime **Simples Nacional**;
    - marque este serviço como **padrão**.
-5. **➜ Enviar:** o **código do serviço municipal** e a **descrição** exatamente como ficaram cadastrados,
-   e as alíquotas. O sistema usa esses valores para ligar a nota automática em cada assinatura.
+5. **➜ Enviar:** o sistema usa estas variáveis para ligar a nota automática em cada assinatura:
+
+   | Variável | Valor decidido |
+   |---|---|
+   | `CONTRIBUA_ASAAS_NFSE_CODIGO_SERVICO` | `01.05.01` (com pontos) |
+   | `CONTRIBUA_ASAAS_NFSE_DESCRICAO_SERVICO` | descrição do serviço, como cadastrada |
+   | `CONTRIBUA_ASAAS_NFSE_NBS` | `1.1103.22.00` (vai em `taxes.nbsCode`; vazia, não vai) |
+   | `CONTRIBUA_ASAAS_NFSE_CODIGO_NACIONAL` | `010501` (vai em `taxes.federalServiceTaxCode`; vazia, não vai) |
+   | `CONTRIBUA_ASAAS_NFSE_ISS` | alíquota de ISS (ver ponto a confirmar abaixo) |
+   | `CONTRIBUA_ASAAS_NFSE_PIS`, `_COFINS`, `_CSLL`, `_INSS`, `_IR` | `0` |
+
+   **Pontos a confirmar:**
+   - **Complemento municipal do DF:** o município pode exigir o código com complemento
+     (`01.05.01.xxx`). Se o Asaas recusar `01.05.01`, pedir o complemento ao contador.
+   - **Alíquota de ISS no Simples:** a contabilidade informou 2%. Confirmar se esse é o valor a informar
+     na nota do Simples.
+   - **Zero em PIS, COFINS e CSLL:** a documentação do Asaas diz que esses campos "não são permitidos para
+     optantes do Simples", sem dizer se `0` é aceito. O sistema continua enviando `0` nesses campos (e em
+     INSS e IR). Só o teste real no sandbox resolve: se o Asaas recusar, é preciso tirá-los do corpo.
+   - As variáveis novas (`_NBS` e `_CODIGO_NACIONAL`) precisam estar no `.env` do ambiente; vazias, o
+     comportamento é o de antes.
 
 ## 3. Aviso de pagamento (webhook)
 
