@@ -51,7 +51,7 @@
     } else {
       entrada = document.createElement('input');
       entrada.type = c.tipo;
-      if (c.tipo === 'number') { entrada.min = c.min; entrada.max = c.max; }
+      if (c.tipo === 'number') { entrada.min = c.min; entrada.max = c.max; if (c.casas) entrada.step = (1 / 10 ** c.casas).toFixed(c.casas); }
       if (c.tipo === 'text' || c.tipo === 'email') entrada.maxLength = c.max;
     }
     entrada.className = 'mcg-entrada';

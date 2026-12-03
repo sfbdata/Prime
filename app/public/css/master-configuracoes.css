@@ -42,3 +42,14 @@ select.mcg-entrada { padding: 0 6px; }
 .mcg-dest .bi { color: var(--mcg-azul); }
 .mcg-dest-nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mcg-dest-cargo { font-size: 11px; color: var(--mcg-ajuda); }
+
+/* Taxa de falha da facial do Ponto (M19.1): a soma do escritório e as pessoas embaixo. */
+.mcg-facial-tabela { max-height: 420px; overflow: auto; border: 1px solid var(--mcg-div); border-radius: 2px; font-size: 13px; }
+.mcg-facial-lin { display: grid; grid-template-columns: minmax(140px, 1fr) 90px 70px 110px; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--mcg-div); min-width: 420px; }
+.mcg-facial-lin > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcg-facial-lin > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.mcg-facial-cab { position: sticky; top: 0; background: var(--mcg-cabeca); color: var(--mcg-rotulo); font-size: 11.5px; font-weight: bold; }
+.mcg-facial-escritorio { font-weight: bold; }
+.mcg-facial-pessoa > span:first-child { padding-left: 16px; }
+.mcg-facial-tabela .mcg-ajuda { padding: 10px; }
+.mcg-link-estado.is-erro { color: var(--mcg-erro); font-weight: bold; }

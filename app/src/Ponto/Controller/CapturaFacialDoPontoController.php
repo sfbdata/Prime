@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Ponto\DTO\CapturaFacialInput;
 use App\Ponto\DTO\CapturaFacialOutput;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
+use App\Ponto\Facial\AjustesDaFacial;
 use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\QuadrosDaCaptura;
@@ -31,7 +32,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A captura da câmera do cadastro facial (M19.1, spec facial-sem-fornecedor-m19-1, seções 2, 5 e 6):
  *
  * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 90 s e devolve
- *   `{id, lado}`. Uso único.
+ *   `{id, lado, quadros}` (`quadros`: quantos a câmera captura, ajustado pelo Master). Uso único.
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
  *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos. Gravou:
  *   deixa na sessão a marca do cadastro recém-feito ({@see CadastroFacialRecemFeito}), que leva a batida seguinte pela
@@ -61,12 +62,12 @@ final class CapturaFacialDoPontoController extends AbstractController
     }
 
     #[Route('/ponto/facial/desafio', name: 'ponto_facial_desafio', methods: ['POST'])]
-    public function desafio(Request $request): JsonResponse
+    public function desafio(Request $request, AjustesDaFacial $ajustes): JsonResponse
     {
-        return $this->responder($request, function (User $eu, Tenant $escritorio) use ($request): JsonResponse {
+        return $this->responder($request, function (User $eu, Tenant $escritorio) use ($request, $ajustes): JsonResponse {
             $this->acesso->exigir($eu, $escritorio);
 
-            return $this->json($this->desafios->sortear($request->getSession(), (int) $escritorio->getId()));
+            return $this->json($this->desafios->sortear($request->getSession(), (int) $escritorio->getId()) + ['quadros' => $ajustes->quadros()]);
         });
     }
 

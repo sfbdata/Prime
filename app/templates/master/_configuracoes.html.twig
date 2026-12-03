@@ -16,6 +16,33 @@
         <button type="button" class="mcg-salvar" data-mcg-salvar disabled><i class="bi bi-check2" aria-hidden="true"></i> <span data-mcg-t="salvar"></span></button>
     </div>
     <div class="mcg-grade" data-mcg-grade aria-busy="true"></div>
+    {# Taxa de falha da facial do Ponto (M19.1, spec facial-sem-fornecedor-m19-1, seção 7): o Master mede antes de ligar a
+       chave `ponto-facial`. Só nomes e contadores, por JSON quando a seção abre (public/js/master/configuracoes-facial.js). #}
+    {% set tf = 'master.js.config.facial.' %}
+    <div class="mcg-grade mcg-grade-entrada" data-mcg-facial
+         data-url-dados="{{ path('master_ponto_facial_dados') }}"
+         data-url-zerar="{{ path('master_ponto_facial_zerar') }}"
+         data-token="{{ csrf_token('master_ponto_facial') }}">
+        <section class="mcg-grupo">
+            <div class="mcg-grupo-titulo" id="mcg-facial-titulo">{{ (tf ~ 'titulo')|trans }}</div>
+            <div class="mcg-campos">
+                <span class="mcg-ajuda">{{ (tf ~ 'ajuda')|trans }}</span>
+                <div class="mcg-facial-tabela" role="table" aria-labelledby="mcg-facial-titulo">
+                    <div class="mcg-facial-lin mcg-facial-cab" role="row">
+                        <span role="columnheader">{{ (tf ~ 'col_nome')|trans }}</span>
+                        <span role="columnheader">{{ (tf ~ 'col_tentativas')|trans }}</span>
+                        <span role="columnheader">{{ (tf ~ 'col_falhas')|trans }}</span>
+                        <span role="columnheader">{{ (tf ~ 'col_taxa')|trans }}</span>
+                    </div>
+                    <div role="rowgroup" data-mcg-facial-linhas><div class="mcg-ajuda">{{ (tf ~ 'carregando')|trans }}</div></div>
+                </div>
+                <div class="mcg-link-botoes">
+                    <button type="button" class="mcg-btn" data-mcg-facial-zerar disabled><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>{{ (tf ~ 'zerar')|trans }}</button>
+                    <span class="mcg-link-estado" data-mcg-facial-estado role="status"></span>
+                </div>
+            </div>
+        </section>
+    </div>
     {# Tela de entrada (pedido do dono de 01/12, M1.2c): os links do rodapé e quem recebe o suporte, que o Master editava
        na própria tela de login (botão direito no link e o ⋮ do chat). Cada botão grava na hora, nas rotas de sempre
        (SuporteEntradaController, só Master, CSRF `entrada_ajuste`); por isso ficam fora do Salvar da barra. #}
@@ -66,4 +93,5 @@
     {% endif %}
 </div>
 <script src="{{ asset('js/master/configuracoes.js') }}"></script>
+<script src="{{ asset('js/master/configuracoes-facial.js') }}"></script>
 {% if entrada is defined and entrada %}<script src="{{ asset('js/master/configuracoes-entrada.js') }}"></script>{% endif %}

@@ -10,6 +10,7 @@ use App\Ponto\DTO\ConferenciaFacialOutput;
 use App\Ponto\Entity\CadastroFacialDoPonto;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Exception\TemplateFacialIlegivelException;
+use App\Ponto\Facial\AjustesDaFacial;
 use App\Ponto\Facial\CofreDoTemplateFacial;
 use App\Ponto\Facial\ComparacaoFacial;
 use App\Ponto\Facial\DesafioDaFacial;
@@ -29,7 +30,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * Ordem: a facial vale para a pessoa (módulo, Master e escritório), o motor e o cofre configurados, o cadastro autorizado
  * com template e os quadros na forma (senão a facial não se aplica e a tela volta à batida de sempre); o desafio de uso
  * único da sessão; o limite de tentativas (o mesmo da captura do cadastro, 5 a cada 10 minutos); o motor; a comparação
- * com o template decifrado ({@see ComparacaoFacial}).
+ * com o template decifrado ({@see ComparacaoFacial}), no limiar que o Master definiu ({@see AjustesDaFacial}).
  *
  * - Motor fora do ar ou template ilegível: indisponível, sem contar falha (P2); a batida segue pelo sistema.
  * - Recusa do motor ou rosto diferente (`rostos_diferentes`): a falha é contada já, num COMMIT próprio com o cadastro
@@ -49,7 +50,7 @@ final class ConferenciaDoRostoNaBatida
         private readonly CofreDoTemplateFacial $cofre,
         private readonly DesafioDaFacial $desafios,
         private readonly RateLimiterFactoryInterface $pontoFacialTentativasLimiter,
-        private readonly ComparacaoFacial $comparacao,
+        private readonly AjustesDaFacial $ajustes,
         private readonly TrilhaDoPonto $trilha,
         private readonly LoggerInterface $logger,
     ) {
@@ -113,7 +114,7 @@ final class ConferenciaDoRostoNaBatida
 
             return ConferenciaFacialOutput::indisponivel();
         }
-        if (!$this->comparacao->confere($resultado->vetor, $template)) {
+        if (!(new ComparacaoFacial($this->ajustes->limiar()))->confere($resultado->vetor, $template)) {
             return ConferenciaFacialOutput::falha(ResultadoFacial::MOTIVO_ROSTOS_DIFERENTES, $this->somarFalha($pessoa, $escritorio));
         }
 

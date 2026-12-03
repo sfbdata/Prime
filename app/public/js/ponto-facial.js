@@ -57,6 +57,8 @@
     const FIM_EM_MS = 3820;
     const QUADROS = 12;
     const INTERVALO_DOS_QUADROS_MS = 300;
+    // O Master ajusta quantos quadros a câmera captura (Configurações globais, até os 12): o número vem com o desafio.
+    const QUADROS_MINIMOS_DO_MASTER = 8;
     const LARGURA_DO_QUADRO = 320;
     const QUALIDADE_DO_QUADRO = 0.7;
     // "2500 ms sem vídeo": a câmera já liberada que não entrega imagem (o pedido de permissão não conta).
@@ -527,7 +529,15 @@
         }
     }
 
-    // Os passos do desenho e os quadros: um a cada 300 ms, desenhados no canvas SEM espelhar, em JPEG.
+    // Quantos quadros capturar: o do desafio, se está na faixa; senão, os 12 de sempre.
+    function quadrosDoDesafio(desafio) {
+        const pedido = desafio.quadros;
+
+        return Number.isInteger(pedido) && pedido >= QUADROS_MINIMOS_DO_MASTER && pedido <= QUADROS ? pedido : QUADROS;
+    }
+
+    // Os passos do desenho e os quadros: um a cada 300 ms, desenhados no canvas SEM espelhar, em JPEG. Com menos de 12, o
+    // intervalo cresce para o último quadro sair no mesmo instante (o giro e a volta de frente continuam cobertos).
     function conduzir(minha, video, desafio) {
         elemento('[data-tc-face-varredura]').hidden = false;
         const quadros = [];
@@ -536,13 +546,15 @@
         agendar(function () { escrever('[data-tc-face-titulo]', passoDoGiro); }, PASSO_2_EM_MS);
         agendar(function () { escrever('[data-tc-face-titulo]', t('passo_mantenha')); }, PASSO_3_EM_MS);
         agendar(function () { elemento('[data-tc-face-oval]').classList.add('pe-tc-oval--pronta'); }, BORDA_EM_MS);
-        for (let i = 0; i < QUADROS; i++) {
+        const total = quadrosDoDesafio(desafio);
+        const intervalo = Math.floor((QUADROS - 1) * INTERVALO_DOS_QUADROS_MS / (total - 1));
+        for (let i = 0; i < total; i++) {
             agendar(function () {
                 const quadro = capturar(video);
                 if (quadro !== '') {
                     quadros.push(quadro);
                 }
-            }, i * INTERVALO_DOS_QUADROS_MS);
+            }, i * intervalo);
         }
         agendar(function () {
             if (minha === geracao) {

@@ -309,3 +309,19 @@ ficha), no PDF e no XLSX (coluna K). Contrato do Coordenador e do Samuel:
 - Dados assinados: o texto INTEIRO (não as iniciais) entra por último em cada dia, só no dia que o tem. O dia sem facial fica sem a chave, então a
   impressão das folhas emitidas e dos aceites de antes da coluna continua a mesma (teste com a impressão do código
   anterior).
+
+### PR 5: limiares, medição e textos no Master (03/12/2026)
+
+Sem migration, tabela nem coluna. A foto de cada batida e a purga dela já tinham entrado no PR 4.
+
+- **Ajustes** (`AjustesDaFacial`): grupo "Reconhecimento facial do Ponto" em Configurações globais, com
+  `facialLimiar` (0,300 a 0,700; padrão 0,363) e `facialQuadros` (8 a 12; padrão 12), no JSON da `ConfiguracaoGlobal`,
+  validados no `CatalogoDeConfiguracoes`. A conferência da batida lê o limiar a cada pedido; valor fora da faixa gravado
+  por outro caminho cai no padrão. O número de quadros vai na resposta do desafio e a câmera o segue (no cadastro também).
+  O servidor continua aceitando de 6 a 12, que é o protocolo do serviço. O limiar entre os quadros de uma mesma captura é
+  do serviço `facial` e não muda por aqui.
+- **Quadro da taxa de falha** na mesma seção (`GET /master/ponto-facial`): a soma por escritório e a linha de cada pessoa
+  com ao menos uma tentativa. Conta as passagens pela câmera no cadastro e na batida. Só nomes e contadores.
+- **Zerar e medir de novo** (`POST /master/ponto-facial/zerar`): tentativas e falhas de todos a zero, com a linha
+  `fac_zerar` no `audit_log`, sem escritório. As falhas seguidas (P2), o template e a autorização ficam.
+- **Texto da chave** `ponto-facial` em Telas e recursos com o limite da seção 3. A chave continua desligada.

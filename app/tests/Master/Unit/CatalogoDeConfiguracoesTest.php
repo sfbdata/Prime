@@ -6,6 +6,7 @@ namespace App\Tests\Master\Unit;
 
 use App\Master\Exception\ConfiguracaoRecusada;
 use App\Master\Service\CatalogoDeConfiguracoes;
+use App\Ponto\Facial\ComparacaoFacial;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -14,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CatalogoDeConfiguracoes::class)]
 final class CatalogoDeConfiguracoesTest extends TestCase
 {
-    #[TestDox('os padrões são os do desenho (DEF, 05 VS 25.10.26 L955; o remetente é o do MAILER_FROM) e o catálogo tem os 17 campos')]
+    #[TestDox('os padrões são os do desenho (DEF, 05 VS 25.10.26 L955; o remetente é o do MAILER_FROM) e o catálogo tem os 19 campos')]
     public function testPadroesDoDesenho(): void
     {
         self::assertSame([
@@ -23,11 +24,12 @@ final class CatalogoDeConfiguracoesTest extends TestCase
             'sessao' => '480', 'tentativas' => '5', 'dois' => 'master', 'retencao' => '365', 'avisoLoginNovo' => 'on',
             'idioma' => 'pt-BR', 'fuso' => 'America/Sao_Paulo', 'manut' => '', 'manutAte' => '',
             'googleAdsId' => '', 'googleAdsRotulo' => '',
+            'facialLimiar' => '0.363', 'facialQuadros' => '12',
         ], CatalogoDeConfiguracoes::padroes());
-        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao', 'googleAds'], array_keys(CatalogoDeConfiguracoes::grupos()));
+        self::assertSame(['identidade', 'contas', 'seguranca', 'regiao', 'manutencao', 'googleAds', 'pontoFacial'], array_keys(CatalogoDeConfiguracoes::grupos()));
         self::assertNotContains('freeGb', CatalogoDeConfiguracoes::chavesGravadas());
         self::assertNotContains('aviso', CatalogoDeConfiguracoes::chavesGravadas());
-        self::assertCount(15, CatalogoDeConfiguracoes::chavesGravadas());
+        self::assertCount(17, CatalogoDeConfiguracoes::chavesGravadas());
     }
 
     #[TestDox('Google Ads: ID e rótulo válidos passam (aparados); em branco vale e desliga a tag')]
@@ -54,6 +56,16 @@ final class CatalogoDeConfiguracoesTest extends TestCase
         self::assertSame('2026-11-01T22:30', $v['manutAte']);
     }
 
+    #[TestDox('Facial do Ponto: o limiar aceita vírgula ou ponto, nas pontas da faixa, e grava com três casas; o padrão é o da comparação')]
+    public function testFacialDoPonto(): void
+    {
+        self::assertSame(ComparacaoFacial::LIMIAR_PADRAO, (float) CatalogoDeConfiguracoes::padroes()['facialLimiar']);
+        foreach (['0,4' => '0.400', '0.363' => '0.363', '0.3' => '0.300', '0,700' => '0.700'] as $pedido => $gravado) {
+            self::assertSame($gravado, CatalogoDeConfiguracoes::normalizar(['facialLimiar' => $pedido])['facialLimiar'], $pedido);
+        }
+        self::assertSame('8', CatalogoDeConfiguracoes::normalizar(['facialQuadros' => '8'])['facialQuadros']);
+    }
+
     /** @return iterable<string, array{array<string, mixed>}> */
     public static function invalidos(): iterable
     {
@@ -75,6 +87,16 @@ final class CatalogoDeConfiguracoesTest extends TestCase
         yield 'google ads id com letra' => [['googleAdsId' => 'AW-12345x']];
         yield 'google ads rótulo com espaço' => [['googleAdsRotulo' => 'ab cd']];
         yield 'google ads rótulo comprido' => [['googleAdsRotulo' => str_repeat('a', 65)]];
+        yield 'facial: limiar abaixo da faixa' => [['facialLimiar' => '0.299']];
+        yield 'facial: limiar acima da faixa' => [['facialLimiar' => '0.701']];
+        yield 'facial: limiar zero' => [['facialLimiar' => '0']];
+        yield 'facial: limiar vazio' => [['facialLimiar' => '']];
+        yield 'facial: limiar negativo' => [['facialLimiar' => '-0.4']];
+        yield 'facial: limiar em notação científica' => [['facialLimiar' => '4e-1']];
+        yield 'facial: limiar com quatro casas' => [['facialLimiar' => '0.3631']];
+        yield 'facial: quadros de menos' => [['facialQuadros' => '7']];
+        yield 'facial: quadros demais' => [['facialQuadros' => '13']];
+        yield 'facial: quadros com fração' => [['facialQuadros' => '8.5']];
         yield 'valor array' => [['nome' => ['x']]];
         yield 'nome com colchetes' => [['nome' => 'Acme [Jur]']];
         yield 'nome com aspas' => [['nome' => 'A"B']];

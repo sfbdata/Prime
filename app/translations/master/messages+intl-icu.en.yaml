@@ -1595,6 +1595,24 @@ master:
                 erro: 'Could not save.'
                 dest_titulo: 'Who receives support messages'
                 dest_ajuda: 'Who receives the messages from the Talk to support button on the sign-in page.'
+            facial:
+                titulo: 'Time clock facial recognition: failure rate'
+                ajuda: 'Passes in front of the camera, at enrollment and at clock-in, that did not confirm the face. Counted since the numbers were last reset.'
+                col_nome: 'Office and person'
+                col_tentativas: 'Attempts'
+                col_falhas: 'Failures'
+                col_taxa: 'Failure rate'
+                taxa: '{valor}%'
+                carregando: 'Loading…'
+                vazio: 'No attempts recorded.'
+                zerar: 'Reset and measure again'
+                confirmar_titulo: 'Reset the measurement?'
+                confirmar_texto: 'Attempts and failures of every office go back to zero. Facial enrollments stay as they are.'
+                confirmar_botao: 'Reset'
+                zerado: 'Measurement reset.'
+                erro_carregar: 'Could not load the failure rate. Reload the page.'
+                erro_zerar: 'Could not reset the measurement.'
+                token_invalido: 'The page expired. Reload and try again.' # segredo:permitido mensagem de erro do CSRF, não é credencial
             grupo:
                 identidade: Identity
                 contas: New accounts
@@ -1602,6 +1620,7 @@ master:
                 regiao: Region
                 manutencao: Scheduled maintenance
                 googleAds: Google Ads
+                pontoFacial: Time clock facial recognition
             campo:
                 nome: System name
                 remetente: Sender email
@@ -1620,11 +1639,15 @@ master:
                 manutAte: Show the notice until
                 googleAdsId: Google Ads conversion ID
                 googleAdsRotulo: Google Ads conversion label
+                facialLimiar: 'Minimum face similarity'
+                facialQuadros: 'Frames captured by the camera'
             ajuda:
                 remetente: 'The email used as sender (signup, password reset, invitations, and campaigns). Only change it to an address from a Hostinger SMTP account with SPF and DKIM set up on the domain; otherwise emails may be rejected or land in spam.'
                 manut: 'E.g.: the system will be unavailable from 10 PM to 11 PM. Blank, no notice.'
                 googleAdsId: 'E.g.: AW-123456789. Blank, the Google Ads tag is off on every page.'
                 googleAdsRotulo: 'E.g.: AbC-d_EfGh1. Blank, the tag loads without measuring the signup conversion.'
+                facialLimiar: 'From 0.300 to 0.700. The higher, the stricter: the face at clock-in must be closer to the enrolled one. The default is 0.363.'
+                facialQuadros: 'From 8 to 12. With fewer frames, the upload is lighter and the person has less time to look straight ahead again. The default is 12.'
             opcao:
                 cadastro:
                     'on': Open
