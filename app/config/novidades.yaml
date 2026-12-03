@@ -1,6 +1,15 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.23.0"
+  data: "2026-12-03"
+  itens:
+    - "Na área do Master, a seção de Indicações volta a funcionar por completo (busca de quem indica, texto do convite e demais campos)."
+    - "Nos mapas do Master, deixam de aparecer rótulos soltos sem posição."
+    - "Na urna de treino do Voto, a lista de números e nomes dos candidatos agora fica separada da instrução logo abaixo, e a leitura fica mais clara."
+    - "Na tela de Sedes do escritório, no celular, o campo de busca do endereço usa a largura toda e os botões \"Buscar\" e de preenchimento manual ficam logo abaixo, sem cortar o texto digitado."
+    - "No Painel do Master, em Configurações globais, dá para ajustar o quanto o rosto da batida precisa se parecer com o do cadastro e quantas imagens a câmera captura, e acompanhar a taxa de falha do reconhecimento facial do ponto por escritório e por pessoa, com um botão para zerar e medir de novo."
+    - "A emissão automática da nota fiscal da assinatura de espaço está sendo preparada para o sistema nacional de notas de serviço, que agora é o padrão obrigatório para empresas do Simples Nacional. Ela ainda não está ligada."
 - versao: "3.22.0"
   data: "2026-12-03"
   itens:
