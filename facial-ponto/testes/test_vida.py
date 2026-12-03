@@ -320,3 +320,86 @@ def test_quantidade_fora_de_6_a_12_e_quadros_invalidos(quantidade):
 def test_desafio_fora_do_protocolo_e_erro_de_programacao():
     with pytest.raises(ValueError):
         _avaliar('cima', GIROS_ESQUERDA)
+
+
+# Pose de um quadro -----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ('desafio', 'valor', 'esperado'),
+    [
+        ('esquerda', 0.0, vida.FRENTE),
+        ('esquerda', c.GIRO_DE_FRENTE - 0.001, vida.FRENTE),
+        ('esquerda', (c.GIRO_DE_FRENTE + c.GIRO_MINIMO) / 2, vida.TRANSICAO),
+        ('esquerda', c.GIRO_MINIMO + 0.001, vida.VIRADO),
+        ('esquerda', -c.GIRO_MINIMO - 0.001, vida.OPOSTO),
+        ('direita', -c.GIRO_MINIMO - 0.001, vida.VIRADO),
+        ('direita', c.GIRO_MINIMO + 0.001, vida.OPOSTO),
+    ],
+)
+def test_pose_pelo_giro_no_sentido_do_desafio(desafio, valor, esperado):
+    assert vida.pose(desafio, quadro(rosto(valor))) == esperado
+
+
+@pytest.mark.parametrize(
+    ('detectado', 'motivo'),
+    [
+        (quadro(), vida.SEM_ROSTO),
+        (quadro(rosto(confianca=c.CONFIANCA_MINIMA - 0.01)), vida.SEM_ROSTO),
+        (quadro(rosto(), rosto(cx=60, confianca=0.75)), vida.MAIS_DE_UM_ROSTO),
+        (quadro(rosto(lado=40)), vida.ROSTO_PEQUENO),
+    ],
+    ids=['nenhum_rosto', 'rosto_pouco_confiavel', 'segundo_rosto_no_fundo', 'rosto_longe'],
+)
+def test_pose_do_quadro_sem_um_rosto_bom_e_o_motivo_da_analise(detectado, motivo):
+    assert vida.pose('esquerda', detectado) == motivo
+
+
+def test_pose_com_desafio_fora_do_protocolo_e_erro_de_programacao():
+    with pytest.raises(ValueError):
+        vida.pose('cima', quadro(rosto()))
+
+
+@pytest.mark.parametrize('desafio', vida.DESAFIOS)
+def test_a_sequencia_que_a_pose_aprova_a_analise_aprova(desafio):
+    # Os casos-limite: cada quadro no extremo do que a pose aceita, com o rosto do menor tamanho.
+    sentido = 1 if desafio == 'esquerda' else -1
+    frente, virado = (c.GIRO_DE_FRENTE - 0.001) * sentido, (c.GIRO_MINIMO + 0.001) * sentido
+    giros = [frente, -frente, virado, virado, -frente, frente]
+    lado = c.ROSTO_MINIMO * 240 + 0.1
+    quadros = [quadro(rosto(g, lado=lado, confianca=c.CONFIANCA_MINIMA)) for g in giros]
+
+    assert [vida.pose(desafio, q) for q in quadros] == [vida.FRENTE] * 2 + [vida.VIRADO] * 2 + [vida.FRENTE] * 2
+    resultado, _ = _avaliar(desafio, giros, quadros=quadros)
+    assert resultado.ok is True
+
+
+def test_a_posicao_do_rosto_e_o_centro_e_o_tamanho_em_fracao_da_imagem():
+    # Caixa de 120 x 144 com o canto em (100, 60), num quadro de 320 x 240.
+    assert vida.responder_pose('esquerda', quadro(rosto())) == {
+        'pose': vida.FRENTE, 'rosto': {'x': 0.5, 'y': 0.55, 'largura': 0.375, 'altura': 0.6},
+    }
+    # Sem espelho: o rosto à esquerda da imagem tem o x menor, seja qual for o lado do desafio.
+    assert vida.responder_pose('direita', quadro(rosto(cx=100)))['rosto']['x'] == 0.312
+
+
+def test_o_rosto_pequeno_tambem_leva_a_posicao():
+    resposta = vida.responder_pose('esquerda', quadro(rosto(lado=40)))
+
+    assert resposta['pose'] == vida.ROSTO_PEQUENO
+    assert resposta['rosto']['largura'] == 0.125
+
+
+@pytest.mark.parametrize(
+    'detectado',
+    [quadro(), quadro(rosto(confianca=c.CONFIANCA_MINIMA - 0.01)), quadro(rosto(), rosto(cx=60, confianca=0.75))],
+    ids=['nenhum_rosto', 'rosto_pouco_confiavel', 'dois_rostos'],
+)
+def test_sem_um_rosto_so_nao_ha_posicao(detectado):
+    assert list(vida.responder_pose('esquerda', detectado)) == ['pose']
+
+
+def test_a_caixa_que_passa_da_borda_fica_entre_0_e_1():
+    posicao = vida.posicao_do_rosto(quadro(rosto(lado=400, cx=-10)))
+
+    assert posicao == {'x': 0.0, 'y': 0.861, 'largura': 1.0, 'altura': 1.0}

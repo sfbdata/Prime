@@ -12,7 +12,10 @@ use App\Ponto\Exception\CadastroFacialRecusadoException;
 use App\Ponto\Facial\AjustesDaFacial;
 use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\DesafioDaFacial;
+use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Facial\PoseDoRosto;
 use App\Ponto\Facial\QuadrosDaCaptura;
+use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
 use App\Ponto\Service\AcessoAoCadastroFacial;
 use App\Ponto\UseCase\CadastrarFacialPelaCameraUseCase;
@@ -31,8 +34,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * A captura da câmera do cadastro facial (M19.1, spec facial-sem-fornecedor-m19-1, seções 2, 5 e 6):
  *
- * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 90 s e devolve
+ * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 120 s e devolve
  *   `{id, lado, quadros}` (`quadros`: quantos a câmera captura, ajustado pelo Master). Uso único.
+ * - `POST /ponto/facial/pose` `{desafio, quadro}`: a pose do rosto num quadro, para a tela guiar a pessoa ao vivo. Confere
+ *   o desafio sem o gastar. Responde `{pose, rosto}` (`rosto`: onde ele está, só com exatamente um no quadro) ou
+ *   `{motivo}`: `desafio` ou `quadros_invalidos` (422), `limite` (429) ou `indisponivel` (503, e a tela volta à captura por
+ *   tempo). O nginx deixa no máximo 2 ao mesmo tempo, no sistema inteiro. A sessão fica aberta até o fim (2 s no máximo):
+ *   soltá-la antes faria a resposta regravar o login, e um "Sair" em outra aba poderia ser desfeito.
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
  *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos. Gravou:
  *   deixa na sessão a marca do cadastro recém-feito ({@see CadastroFacialRecemFeito}), que leva a batida seguinte pela
@@ -41,9 +49,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   servidor conta). Nada grava: o evento "Facial não conferida" entra no COMMIT da batida, ligado a ela (PR 4).
  *
  * Todas com o token `ajax` no `X-CSRF-Token`. A pessoa e o escritório são SEMPRE os da sessão. Sem o módulo do ponto, 403
- * antes do CSRF (a falha de autorização tem prioridade e fica testável). Os quadros não vão a disco nem a log. A batida
- * normal sempre vale: motor fora do ar (503), limite de tentativas (429) e desafio vencido trazem `batidaNormal: true`
- * ou o texto para tentar de novo, e a tela oferece o registro pelo sistema.
+ * antes do CSRF (a falha de autorização tem prioridade e fica testável). O BlueJus não guarda os quadros
+ * ({@see QuadrosDaCaptura}). A batida normal sempre vale: motor fora do ar (503), limite de tentativas (429) e desafio
+ * vencido trazem `batidaNormal: true` ou o texto para tentar de novo, e a tela oferece o registro pelo sistema.
  */
 final class CapturaFacialDoPontoController extends AbstractController
 {
@@ -68,6 +76,27 @@ final class CapturaFacialDoPontoController extends AbstractController
             $this->acesso->exigir($eu, $escritorio);
 
             return $this->json($this->desafios->sortear($request->getSession(), (int) $escritorio->getId()) + ['quadros' => $ajustes->quadros()]);
+        });
+    }
+
+    #[Route('/ponto/facial/pose', name: 'ponto_facial_pose', methods: ['POST'])]
+    public function pose(Request $request, MotorFacial $motor, RateLimiterFactoryInterface $pontoFacialPoseLimiter): JsonResponse
+    {
+        return $this->responder($request, function (User $eu, Tenant $escritorio) use ($request, $motor, $pontoFacialPoseLimiter): JsonResponse {
+            $corpo = $this->corpo($request);
+            $quadro = QuadrosDaCaptura::umQuadro($corpo['quadro'] ?? null);
+            if ($quadro === null) {
+                return $this->json(['motivo' => ResultadoFacial::MOTIVO_QUADROS_INVALIDOS], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            if (!$pontoFacialPoseLimiter->create(\sprintf('ponto_facial_%d_%d', $escritorio->getId(), $eu->getId()))->consume()->isAccepted()) {
+                return $this->json(['motivo' => 'limite'], Response::HTTP_TOO_MANY_REQUESTS);
+            }
+            $lado = $this->desafios->conferir($request->getSession(), \is_string($corpo['desafio'] ?? null) ? $corpo['desafio'] : '', (int) $escritorio->getId());
+            if ($lado === null) {
+                return $this->json(['motivo' => 'desafio'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            return $this->respostaDaPose($motor->pose($lado, $quadro));
         });
     }
 
@@ -135,6 +164,15 @@ final class CapturaFacialDoPontoController extends AbstractController
             // O motivo vai junto: com `desligada` ou `ja_cadastrado` a tela tira a facial e volta à batida de sempre.
             return $this->json(['erro' => $this->tradutor->trans($e->chave(), $e->parametros()), 'motivo' => $e->motivo, 'batidaNormal' => $e->motivo === CadastroFacialRecusadoException::INDISPONIVEL], $status);
         }
+    }
+
+    private function respostaDaPose(PoseDoRosto $pose): JsonResponse
+    {
+        return match ($pose->situacao) {
+            ResultadoFacial::MOTIVO_INDISPONIVEL => $this->json(['motivo' => $pose->situacao], Response::HTTP_SERVICE_UNAVAILABLE),
+            ResultadoFacial::MOTIVO_QUADROS_INVALIDOS => $this->json(['motivo' => $pose->situacao], Response::HTTP_UNPROCESSABLE_ENTITY),
+            default => $this->json($pose->paraJson()),
+        };
     }
 
     /** A recusa da prova de vida ou do rosto: o título e o detalhe do grupo, o motivo e as falhas seguidas. */

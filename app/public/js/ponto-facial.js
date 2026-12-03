@@ -8,8 +8,9 @@
  *    toques refeitos pela própria tela ("Tentar novamente", "Registrar assim mesmo") são a batida de sempre.
  * 2. A janela "Cadastro facial" (primeira vez) e a câmera em tela cheia (fase `face` de js/ponto-tela-cheia.js): o
  *    servidor sorteia o lado do giro (POST do desafio), a câmera abre (2.500 ms sem vídeo é "sem câmera"), os passos
- *    correm com tempo de ler e de fazer ("Posicione o rosto...", "Vire o rosto devagar para a esquerda/direita", "Volte a
- *    olhar para a câmera"), com a seta e a contagem sobre o vídeo, e 12 quadros
+ *    correm ("Posicione o rosto...", "Vire o rosto devagar para a esquerda/direita", "Volte a olhar para a câmera") e cada
+ *    um espera a pessoa conseguir: o servidor diz a pose de cada quadro, a seta e a borda ficam verdes quando o movimento
+ *    está certo e o vídeo se ajusta ao rosto. Sem essa consulta, os passos correm por tempo, com a contagem. Os 12 quadros
  *    JPEG de 320 px (o servidor aceita de 6 a 12) saem do canvas, SEM espelho (o vídeo na tela é espelhado; o quadro,
  *    não). Os quadros vão ao servidor, que confere a prova de vida e cria o cadastro; ele devolve o motivo da recusa
  *    quando for o caso. Quadro nenhum fica guardado aqui depois do envio.
@@ -65,6 +66,17 @@
     const JANELA_DA_VOLTA_MS = [10700, 11700];
     // O Master ajusta quantos quadros a câmera captura (Configurações globais, até os 12): o número vem com o desafio.
     const QUADROS_MINIMOS_DO_MASTER = 10;
+    // A captura guiada: um quadro por consulta da pose, e cada passo espera a pessoa. O teto cabe na validade do desafio
+    // (120 s) com a volta para a captura por tempo e o envio.
+    const GUIA_INTERVALO_MS = 400;
+    const GUIA_OCUPADO_MS = 300;
+    const GUIA_PRAZO_MS = 75000;
+    // Ocupado ou sem rede: a guia insiste por este tempo, desde a última resposta boa, antes de passar à captura por tempo.
+    const GUIA_SEM_RESPOSTA_MS = 15000;
+    const POSE_PRAZO_MS = 3000;
+    // O enquadramento: a altura do rosto na oval e o quanto o vídeo pode aproximar.
+    const ROSTO_NA_OVAL = 0.55;
+    const APROXIMACAO_MAXIMA = 2.2;
     const LARGURA_DO_QUADRO = 320;
     const QUALIDADE_DO_QUADRO = 0.7;
     // "2500 ms sem vídeo": a câmera já liberada que não entrega imagem (o pedido de permissão não conta).
@@ -111,6 +123,7 @@
 
         return {
             urlDesafio: no.getAttribute('data-url-desafio') || '',
+            urlPose: no.getAttribute('data-url-pose') || '',
             urlCadastrar: no.getAttribute('data-url-cadastrar') || '',
             urlAutorizar: no.getAttribute('data-url-autorizar') || '',
             urlRecusar: no.getAttribute('data-url-recusar') || '',
@@ -436,6 +449,7 @@
         elemento('[data-tc-face-sistema]').hidden = true;
         elemento('[data-tc-face-seta]').hidden = true;
         elemento('[data-tc-face-contagem]').hidden = true;
+        enquadrar(elemento('[data-tc-face-video]'), null);
     }
 
     // Sem câmera (sem `getUserMedia`, permissão negada ou 2.500 ms sem vídeo): explica e oferece a batida normal. Nunca trava.
@@ -535,7 +549,7 @@
             return;
         }
         if (minha === geracao) {
-            conduzir(minha, video, desafio.dados);
+            guiar(minha, video, desafio.dados);
         }
     }
 
@@ -577,9 +591,10 @@
         }
     }
 
-    // Os três passos e os quadros, desenhados no canvas SEM espelhar, em JPEG.
+    // Os três passos por tempo e os quadros, desenhados no canvas SEM espelhar, em JPEG. Vale quando o servidor não diz a pose.
     function conduzir(minha, video, desafio) {
         elemento('[data-tc-face-varredura]').hidden = false;
+        elemento('[data-tc-face-oval]').classList.remove('pe-tc-oval--pronta');
         const quadros = [];
         mostrarPasso(t('passo_posicione'), '', 0, PASSO_2_EM_MS);
         mostrarPasso(t(desafio.lado === 'esquerda' ? 'passo_esquerda' : 'passo_direita'), desafio.lado, PASSO_2_EM_MS, PASSO_3_EM_MS);
@@ -600,6 +615,162 @@
                 enviar(desafio, quadros);
             }
         }, FIM_EM_MS);
+    }
+
+    // Os passos da captura guiada: a pose que o servidor tem de ver e quantos quadros dela.
+    function passosDaGuia(desafio) {
+        return [
+            { texto: t('passo_posicione'), lado: '', pose: 'frente', quantos: QUADROS_DE_FRENTE },
+            {
+                texto: t(desafio.lado === 'esquerda' ? 'passo_esquerda' : 'passo_direita'),
+                lado: desafio.lado,
+                pose: 'virado',
+                quantos: quadrosDoDesafio(desafio) - 2 * QUADROS_DE_FRENTE,
+            },
+            { texto: t('passo_volte'), lado: '', pose: 'frente', quantos: QUADROS_DE_FRENTE },
+        ];
+    }
+
+    // O que dizer para a pose que o servidor viu: o movimento certo, a correção ou a própria instrução do passo.
+    function orientacao(pose, passo) {
+        if (pose === passo.pose) {
+            return t('guia_certo');
+        }
+        if (pose === 'sem_rosto') {
+            return t('guia_sem_rosto');
+        }
+        if (pose === 'mais_de_um_rosto') {
+            return t('guia_mais_de_um');
+        }
+        if (pose === 'rosto_pequeno') {
+            return t('guia_perto');
+        }
+        if (passo.lado === '') {
+            return t('passo_volte');
+        }
+        if (pose === 'transicao') {
+            return t('guia_mais');
+        }
+
+        return pose === 'oposto' ? t('guia_outro_lado') : passo.texto;
+    }
+
+    // A instrução, a seta do giro e as cores: verde quando o movimento está certo.
+    function mostrarGuia(texto, lado, certo) {
+        if (elemento('[data-tc-face-titulo]').textContent !== texto) {
+            escrever('[data-tc-face-titulo]', texto);
+        }
+        const seta = elemento('[data-tc-face-seta]');
+        seta.hidden = lado === '';
+        seta.className = 'pe-tc-seta' + (lado === '' ? '' : ' pe-tc-seta--' + lado) + (certo ? ' pe-tc-seta--certa' : '');
+        elemento('[data-tc-face-oval]').classList.toggle('pe-tc-oval--pronta', certo);
+    }
+
+    // Aproxima e centraliza o vídeo para o rosto preencher a oval. `rosto` é o centro e o tamanho da caixa em fração da imagem
+    // sem espelho; nulo volta ao vídeo inteiro. Só a tela muda: o quadro enviado continua sendo a imagem toda.
+    function enquadrar(video, rosto) {
+        const largura = video.clientWidth;
+        const altura = video.clientHeight;
+        if (!rosto || !(rosto.altura > 0) || !largura || !altura || !video.videoWidth || !video.videoHeight) {
+            video.style.objectPosition = '';
+            ['--pe-tc-x', '--pe-tc-y', '--pe-tc-zoom'].forEach(function (nome) { video.style.removeProperty(nome); });
+
+            return;
+        }
+        const entre = function (valor, minimo, maximo) { return Math.min(maximo, Math.max(minimo, valor)); };
+        // A imagem cobre a oval (`object-fit: cover`): o que sobra de um lado é andado pelo `object-position`.
+        const escala = Math.max(largura / video.videoWidth, altura / video.videoHeight);
+        const eixo = function (centro, imagem, caixa) {
+            const sobra = imagem - caixa;
+            const posicao = sobra > 1 ? entre((centro * imagem - caixa / 2) / sobra, 0, 1) : 0.5;
+
+            return { posicao: posicao, desvio: centro * imagem - sobra * posicao - caixa / 2 };
+        };
+        const x = eixo(rosto.x, video.videoWidth * escala, largura);
+        const y = eixo(rosto.y, video.videoHeight * escala, altura);
+        const zoom = Math.round(entre(ROSTO_NA_OVAL * altura / (rosto.altura * video.videoHeight * escala), 1, APROXIMACAO_MAXIMA) * 100) / 100;
+        const folga = (zoom - 1) / 2;
+        video.style.objectPosition = (x.posicao * 100).toFixed(1) + '% ' + (y.posicao * 100).toFixed(1) + '%';
+        video.style.setProperty('--pe-tc-x', entre(-zoom * x.desvio, -folga * largura, folga * largura).toFixed(1) + 'px');
+        video.style.setProperty('--pe-tc-y', entre(-zoom * y.desvio, -folga * altura, folga * altura).toFixed(1) + 'px');
+        video.style.setProperty('--pe-tc-zoom', zoom.toFixed(2));
+    }
+
+    function esperar(ms) {
+        return new Promise(function (resolver) { setTimeout(resolver, ms); });
+    }
+
+    // A captura guiada: cada passo espera a pessoa. Só entram os quadros que o servidor viu na pose certa, na ordem dos passos.
+    // Servidor sem a consulta (ou fora do ar): a captura por tempo, do começo. Ocupado (503 sem motivo), sem rede ou
+    // uma falha depois de já ter funcionado: insiste um pouco, sem perder os quadros certos.
+    async function guiar(minha, video, desafio) {
+        if (dados.urlPose === '') {
+            conduzir(minha, video, desafio);
+
+            return;
+        }
+        elemento('[data-tc-face-varredura]').hidden = false;
+        const quadros = [];
+        const limite = Date.now() + GUIA_PRAZO_MS;
+        let funcionou = false;
+        let ultimaBoa = Date.now();
+        for (const passo of passosDaGuia(desafio)) {
+            mostrarGuia(passo.texto, passo.lado, false);
+            if (quadros.length > 0 && window.PontoSons) {
+                window.PontoSons.passo();
+            }
+            let faltam = passo.quantos;
+            while (faltam > 0) {
+                if (Date.now() > limite) {
+                    prazoDaGuia();
+
+                    return;
+                }
+                const proxima = esperar(GUIA_INTERVALO_MS);
+                const quadro = capturar(video);
+                const resposta = quadro === '' ? null : await postar(dados.urlPose, { desafio: desafio.id, quadro: quadro }, POSE_PRAZO_MS);
+                if (minha !== geracao) {
+                    return;
+                }
+                if (resposta !== null && resposta.ok && typeof resposta.dados.pose === 'string') {
+                    funcionou = true;
+                    ultimaBoa = Date.now();
+                    const certo = resposta.dados.pose === passo.pose;
+                    if (certo) {
+                        quadros.push(quadro);
+                        faltam--;
+                    }
+                    if (passo.lado === '' && resposta.dados.rosto) {
+                        enquadrar(video, resposta.dados.rosto);
+                    }
+                    mostrarGuia(orientacao(resposta.dados.pose, passo), passo.lado, certo);
+                } else if (resposta !== null && resposta.dados.motivo === 'desafio') {
+                    prazoDaGuia();
+
+                    return;
+                } else {
+                    const passageira = resposta === null || resposta.rede || (resposta.status === 503 && (funcionou || !resposta.dados.motivo));
+                    if (!passageira || Date.now() - ultimaBoa > GUIA_SEM_RESPOSTA_MS) {
+                        conduzir(minha, video, desafio);
+
+                        return;
+                    }
+                    // O sorteio espalha as pessoas que esperam a vez ao mesmo tempo.
+                    await esperar(GUIA_OCUPADO_MS * (1 + Math.random()));
+                }
+                await proxima;
+                if (minha !== geracao) {
+                    return;
+                }
+            }
+        }
+        enviar(desafio, quadros);
+    }
+
+    // O tempo da captura guiada acabou: explica e oferece tentar de novo ou a batida pelo sistema. Nunca trava.
+    function prazoDaGuia() {
+        pararCamera();
+        erroDaCaptura({ titulo: t('guia_prazo'), detalhe: t('guia_prazo_detalhe'), batidaNormal: true });
     }
 
     function capturar(video) {

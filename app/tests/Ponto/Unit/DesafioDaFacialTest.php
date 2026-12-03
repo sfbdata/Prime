@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
- * O desafio do giro do rosto (M19.1): lado sorteado só entre esquerda e direita, validade de 90 s, uso único e preso à
+ * O desafio do giro do rosto (M19.1): lado sorteado só entre esquerda e direita, validade de 120 s, uso único e preso à
  * sessão e ao escritório.
  */
 #[CoversClass(DesafioDaFacial::class)]
@@ -58,16 +58,45 @@ final class DesafioDaFacialTest extends TestCase
         self::assertNull($this->desafios->consumir($this->sessao, $desafio['id'], 7));
     }
 
-    #[TestDox('Vence em 90 s: com 90 s ainda vale, com 91 s não')]
+    #[TestDox('Vence em 120 s: com 120 s ainda vale, com 121 s não')]
     public function testVence(): void
     {
         $dentro = $this->desafios->sortear($this->sessao, 7);
-        $this->relogio->sleep(90);
+        $this->relogio->sleep(120);
         self::assertSame($dentro['lado'], $this->desafios->consumir($this->sessao, $dentro['id'], 7));
 
         $vencido = $this->desafios->sortear($this->sessao, 7);
-        $this->relogio->sleep(91);
+        $this->relogio->sleep(121);
         self::assertNull($this->desafios->consumir($this->sessao, $vencido['id'], 7));
+    }
+
+    #[TestDox('Conferir (consulta de pose) devolve o lado quantas vezes for preciso e não gasta nem renova o desafio')]
+    public function testConferirNaoGastaNemRenova(): void
+    {
+        $desafio = $this->desafios->sortear($this->sessao, 7);
+        $guardado = $this->sessao->get('ponto_facial_desafio');
+
+        foreach ([0, 60, 60] as $espera) {
+            $this->relogio->sleep($espera);
+            self::assertSame($desafio['lado'], $this->desafios->conferir($this->sessao, $desafio['id'], 7));
+        }
+        self::assertNull($this->desafios->conferir($this->sessao, 'outro-id', 7));
+        self::assertNull($this->desafios->conferir($this->sessao, $desafio['id'], 8));
+        self::assertSame($guardado, $this->sessao->get('ponto_facial_desafio'), 'nem a conferência recusada mexe no desafio');
+
+        $this->relogio->sleep(1);
+        self::assertNull($this->desafios->conferir($this->sessao, $desafio['id'], 7), 'as conferências não esticam os 120 s');
+    }
+
+    #[TestDox('A captura guiada (até 75 s) cabe com folga: depois de 75 s de conferências, o envio ainda consome o desafio')]
+    public function testCapturaGuiadaCabeNoPrazo(): void
+    {
+        $desafio = $this->desafios->sortear($this->sessao, 7);
+        $this->relogio->sleep(75);
+        self::assertNotNull($this->desafios->conferir($this->sessao, $desafio['id'], 7));
+        $this->relogio->sleep(40);
+
+        self::assertSame($desafio['lado'], $this->desafios->consumir($this->sessao, $desafio['id'], 7));
     }
 
     #[TestDox('Id errado ou vazio recusa e queima o desafio: o id certo depois também não vale')]

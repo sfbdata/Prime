@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import base64
 import http.client
+import json
 import logging
+import socket
+import struct
 import threading
+import time
 from dataclasses import replace
 
 import pytest
@@ -18,17 +22,24 @@ from .cliente import TOKEN, esperar_no_log, pedir, pedir_json, servidor_no_ar
 
 VETOR = tuple(float(i) / 1000 for i in range(c.TAMANHO_DO_VETOR))
 
+ROSTO = {'x': 0.512, 'y': 0.437, 'largura': 0.391, 'altura': 0.613}
+
 
 class MotorDuble:
     """Guarda o que recebeu e devolve o resultado combinado."""
 
     def __init__(self, resultado: vida.Resultado | None = None):
         self.resultado = resultado or vida.Resultado(True, vetor=VETOR)
+        self.pose_combinada: dict | None = {'pose': vida.FRENTE, 'rosto': ROSTO}
         self.chamadas: list[tuple[str, list[bytes]]] = []
 
     def analisar(self, desafio, jpegs):
         self.chamadas.append((desafio, list(jpegs)))
         return self.resultado
+
+    def pose(self, desafio, jpeg):
+        self.chamadas.append((desafio, [jpeg]))
+        return self.pose_combinada
 
 
 def quadros_b64(quantidade: int = 8, tamanho: int = 1000) -> list[str]:
@@ -295,6 +306,160 @@ def test_uma_analise_por_vez(configuracao):
         segunda.join(10)
 
     assert simultaneas == [1, 1]
+
+
+# Pose de um quadro -----------------------------------------------------------------------------------------------
+
+
+def consultar_pose(servidor, quadro=None, desafio='esquerda', **kwargs):
+    corpo = {'desafio': desafio, 'quadro': quadro if quadro is not None else quadros_b64(1)[0]}
+    return pedir_json(servidor, 'POST', '/pose', corpo, **kwargs)
+
+
+@pytest.mark.parametrize('pose', [
+    vida.FRENTE, vida.VIRADO, vida.OPOSTO, vida.TRANSICAO, vida.SEM_ROSTO, vida.MAIS_DE_UM_ROSTO, vida.ROSTO_PEQUENO,
+])
+def test_pose_devolve_so_a_pose(servidor, motor, pose):
+    motor.pose_combinada = {'pose': pose}
+
+    situacao, dados, resposta = consultar_pose(servidor, desafio='direita')
+
+    assert (situacao, dados) == (200, {'pose': pose})
+    assert resposta.getheader('Cache-Control') == 'no-store'
+    assert motor.chamadas == [('direita', [base64.b64decode(quadros_b64(1)[0])])]
+
+
+@pytest.mark.parametrize('token', [None, 'errado'])
+def test_pose_sem_token_ou_com_token_errado_e_401(servidor, motor, token):
+    situacao, dados, _ = consultar_pose(servidor, token=token)
+
+    assert (situacao, dados) == (401, {'erro': 'nao_autorizado'})
+    assert motor.chamadas == []
+
+
+def test_pose_com_token_vazio_na_configuracao_e_503_nao_configurado(configuracao, motor):
+    with servidor_no_ar(replace(configuracao, token=b''), motor) as servidor:
+        situacao, dados, _ = consultar_pose(servidor)
+
+    assert (situacao, dados) == (503, {'erro': 'nao_configurado'})
+
+
+@pytest.mark.parametrize(
+    ('corpo', 'erro'),
+    [
+        (b'nao e json', 'json_invalido'),
+        (b'[]', 'json_invalido'),
+        (b'{"desafio":"esquerda"}', 'json_invalido'),
+        (b'{"desafio":"esquerda","quadro":["x"]}', 'json_invalido'),
+        (b'{"desafio":"cima","quadro":"eHh4"}', 'desafio_invalido'),
+        (b'{"desafio":"esquerda","quadro":"isto nao e base64!"}', 'quadro_invalido'),
+    ],
+    ids=['texto', 'lista', 'sem_quadro', 'quadro_lista', 'desafio', 'base64'],
+)
+def test_pose_com_pedido_errado_e_400_sem_chamar_o_motor(servidor, motor, corpo, erro):
+    situacao, dados, _ = pedir_json(servidor, 'POST', '/pose', corpo)
+
+    assert (situacao, dados) == (400, {'erro': erro})
+    assert motor.chamadas == []
+
+
+def test_pose_de_quadro_que_o_motor_nao_decodifica_e_400_quadro_invalido(servidor, motor):
+    motor.pose_combinada = None
+
+    assert consultar_pose(servidor)[:2] == (400, {'erro': 'quadro_invalido'})
+
+
+def test_pose_com_quadro_acima_de_60_kb_e_413(servidor, motor):
+    situacao, dados, _ = consultar_pose(servidor, base64.b64encode(b'x' * (c.QUADRO_MAXIMO + 1)).decode())
+
+    assert (situacao, dados) == (413, {'erro': 'quadro_grande_demais'})
+    assert motor.chamadas == []
+
+
+def test_pose_e_analise_nao_disputam_a_vaga(configuracao, motor):
+    with servidor_no_ar(replace(configuracao, espera_na_fila=0.1), motor) as servidor:
+        with servidor.vaga:
+            assert consultar_pose(servidor)[0] == 200
+        with servidor.vaga_da_pose:
+            assert analisar(servidor)[0] == 200
+
+
+def test_fila_de_poses_cheia_e_503_na_hora_e_a_analise_segue(configuracao, motor):
+    with servidor_no_ar(replace(configuracao, poses_simultaneas=1), motor) as servidor:
+        with servidor.poses:
+            situacao, dados, _ = consultar_pose(servidor)
+            assert analisar(servidor)[0] == 200
+        assert consultar_pose(servidor)[0] == 200, 'o lugar volta depois de cada consulta'
+
+    assert (situacao, dados) == (503, {'erro': 'ocupado'})
+
+
+def test_o_lugar_da_pose_volta_mesmo_com_erro(configuracao, motor):
+    with servidor_no_ar(replace(configuracao, poses_simultaneas=1), motor) as servidor:
+        assert pedir_json(servidor, 'POST', '/pose', b'{}')[0] == 400
+        assert consultar_pose(servidor)[0] == 200
+
+
+def test_sempre_sobram_conexoes_para_as_analises():
+    assert c.CONEXOES_SIMULTANEAS - c.POSES_SIMULTANEAS >= 8
+
+
+def test_pose_leva_a_posicao_do_rosto(servidor):
+    assert consultar_pose(servidor)[:2] == (200, {'pose': vida.FRENTE, 'rosto': ROSTO})
+
+
+def test_pose_que_deu_certo_nao_enche_o_log_e_o_quadro_nunca_sai(servidor, caplog):
+    quadro = quadros_b64(1)[0]
+    with caplog.at_level(logging.DEBUG, logger='facial'):
+        consultar_pose(servidor, quadro)
+        esperar_no_log(caplog, 'resultado=frente')
+
+    linhas = [r for r in caplog.records if 'POST /pose' in r.getMessage()]
+    assert [r.levelno for r in linhas] == [logging.DEBUG]
+    assert quadro[:40] not in caplog.text
+    for valor in ROSTO.values():
+        assert str(valor) not in caplog.text
+
+
+def test_recusa_esperada_da_pose_fica_em_depuracao_e_o_401_nao(configuracao, motor, caplog):
+    with servidor_no_ar(replace(configuracao, poses_simultaneas=1), motor) as servidor:
+        with caplog.at_level(logging.DEBUG, logger='facial'):
+            pedir_json(servidor, 'POST', '/pose', b'{}')
+            with servidor.poses:
+                consultar_pose(servidor)
+            consultar_pose(servidor, token='errado')
+            esperar_no_log(caplog, 'json_invalido', 'ocupado', 'nao_autorizado')
+
+    niveis = {r.getMessage().rsplit('=', 1)[1]: r.levelno for r in caplog.records if 'POST /pose' in r.getMessage()}
+    assert niveis == {'json_invalido': logging.DEBUG, 'ocupado': logging.DEBUG, 'nao_autorizado': logging.INFO}
+
+
+def test_cliente_que_desiste_no_meio_nao_gera_traceback(configuracao, caplog, capsys):
+    dentro, soltar = threading.Event(), threading.Event()
+
+    class MotorLento(MotorDuble):
+        def pose(self, desafio, jpeg):
+            dentro.set()
+            soltar.wait(5)
+            return super().pose(desafio, jpeg)
+
+    corpo = json.dumps({'desafio': 'esquerda', 'quadro': quadros_b64(1)[0]}).encode()
+    with servidor_no_ar(configuracao, MotorLento()) as servidor:
+        with caplog.at_level(logging.INFO, logger='facial'):
+            conexao = socket.create_connection(servidor.server_address)
+            conexao.sendall(b'POST /pose HTTP/1.1\r\nAuthorization: Bearer ' + TOKEN.encode()
+                            + b'\r\nContent-Length: ' + str(len(corpo)).encode() + b'\r\n\r\n' + corpo)
+            assert dentro.wait(5)
+            # Fecha com RST, como quem cai no meio: a escrita da resposta falha na hora.
+            conexao.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack('ii', 1, 0))
+            conexao.close()
+            time.sleep(0.1)
+            soltar.set()
+            esperar_no_log(caplog, 'o cliente desistiu')
+        assert consultar_pose(servidor)[0] == 200
+
+    assert 'o cliente desistiu' in caplog.text
+    assert 'Traceback' not in capsys.readouterr().err + caplog.text
 
 
 # Log -------------------------------------------------------------------------------------------------------------

@@ -9,7 +9,8 @@ use App\Entity\Tenant\Tenant;
 
 /**
  * A captura da câmera para o cadastro facial (M19.1): os quadros JPEG (bytes, sem base64) e o lado do desafio que o
- * SERVIDOR sorteou e consumiu da sessão. A pessoa e o escritório são os da sessão. Os quadros nunca vão a disco nem a log.
+ * SERVIDOR sorteou e consumiu da sessão. A pessoa e o escritório são os da sessão. Os quadros não são guardados,
+ * nem em log.
  */
 final class CapturaFacialInput
 {

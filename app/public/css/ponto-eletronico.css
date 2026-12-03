@@ -1428,7 +1428,7 @@
 }
 .pe-tc-oval--pronta { border-color: #59d98e; }
 /* O vídeo é espelhado só na tela (como o da selfie da folha); os quadros que vão ao servidor saem do canvas, sem espelho. */
-.pe-tc-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.pe-tc-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1) translate(var(--pe-tc-x, 0px), var(--pe-tc-y, 0px)) scale(var(--pe-tc-zoom, 1)); transition: transform .5s ease, object-position .5s ease; display: block; }
 .pe-tc-video[hidden], .pe-tc-varredura[hidden], .pe-tc-face-sem[hidden], .pe-tc-btn[hidden] { display: none; }
 .pe-tc-varredura {
     position: absolute;
@@ -1440,7 +1440,7 @@
     animation: pe-tc-varre 2.2s ease-in-out infinite;
 }
 @keyframes pe-tc-varre { 0%, 100% { top: 8%; } 50% { top: 88%; } }
-/* A seta do giro e a contagem, sobre o vídeo. A seta aponta e anda para o lado pedido. */
+/* A seta do giro e a contagem, sobre o vídeo. A seta aponta e anda para o lado pedido: amarela, e verde quando o movimento está certo. */
 .pe-tc-seta {
     position: absolute;
     top: 50%;
@@ -1448,8 +1448,9 @@
     height: 76px;
     margin-top: -38px;
     border-radius: 50%;
-    background: #59d98e;
+    background: #ffc94d;
     color: #072538;
+    transition: background-color .2s;
     font-size: 46px;
     display: flex;
     align-items: center;
@@ -1458,6 +1459,7 @@
 }
 .pe-tc-seta--esquerda { left: 8px; --pe-tc-seta-anda: -6px; }
 .pe-tc-seta--direita { right: 8px; --pe-tc-seta-anda: 6px; }
+.pe-tc-seta--certa { background: #59d98e; animation: none; }
 .pe-tc-seta--direita > i { transform: scaleX(-1); }
 @keyframes pe-tc-seta { 50% { transform: translateX(var(--pe-tc-seta-anda, 0)); } }
 .pe-tc-contagem {
@@ -1494,6 +1496,7 @@
 @media (prefers-reduced-motion: reduce) {
     .pe-tc-varredura { display: none; }
     .pe-tc-seta { animation: none; }
+    .pe-tc-video { transition: none; }
 }
 /* Configurações: a situação da pessoa e o "Excluir meu cadastro" (L249). */
 .pe-config-facial-pessoa { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--pe-texto-2); }

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pytest
@@ -84,3 +85,20 @@ def test_o_sface_devolve_128_numeros(motor):
 
     assert vetor.shape == (c.TAMANHO_DO_VETOR,)
     assert np.all(np.isfinite(vetor))
+
+
+def test_pose_com_os_modelos_de_verdade(motor):
+    assert motor.pose('esquerda', _cinza_liso(120)) == {'pose': vida.SEM_ROSTO}
+    assert motor.pose('direita', b'nao e jpeg') is None
+    assert motor.pose('direita', jpeg(c.LADO_MAXIMO_DO_QUADRO + 1, 240)) is None
+
+
+def test_pose_ao_mesmo_tempo_que_a_analise(motor):
+    # Cada uma tem o seu detector: as duas juntas, com quadros de tamanhos diferentes, não se atrapalham.
+    quadros = [jpeg(320, 240, semente=i) for i in range(8)]
+    with ThreadPoolExecutor(2) as fios:
+        analises = fios.submit(lambda: [motor.analisar('esquerda', quadros).motivo for _ in range(5)])
+        poses = fios.submit(lambda: [motor.pose('esquerda', jpeg(240, 320))['pose'] for _ in range(40)])
+
+        assert set(analises.result(60)) == {vida.SEM_ROSTO}
+        assert set(poses.result(60)) == {vida.SEM_ROSTO}

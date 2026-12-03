@@ -165,8 +165,49 @@ do PR 5 (taxa de falha por escritório e por pessoa). Ligar a chave é outra dec
 
 - O Deploy **não reconstrói** o facial. Quando uma versão mudar a pasta `facial-ponto/` (a nota da versão diz), repita
   os passos 2 e 3 depois do Deploy. O php e o worker não precisam ser recriados para isso.
+  O passo a passo está em "Atualizar o facial que já está em uso", logo abaixo.
 - O rollback automático do Deploy só cobre `php`, `worker` e `scheduler`: o facial fica com a imagem que estava.
 - Enquanto o facial estiver fora do ar, a batida segue pelo sistema (nunca se perde) e a tela oferece a batida normal.
+
+### Atualizar o facial que já está em uso
+
+Para a versão que traz a captura guiada ao vivo (rota `/pose`), e para qualquer outra que mude a pasta `facial-ponto/`.
+
+**Quando:** depois que o Deploy da versão terminar (é ele que traz o código novo para a VPS), fora do horário de pico das
+batidas. Não há pressa: com a imagem antiga, a câmera segue na captura por tempo.
+
+1. Construa a imagem nova. O facial antigo segue no ar enquanto isso:
+
+   ```bash
+   # Execute manualmente no terminal externo (na VPS)
+   cd /opt/jusprime && docker compose -f docker-compose.prod.yml --env-file .env.prod --profile facial build facial
+   ```
+
+   **Esperado:** termina sem erro. Se falhar, pare aqui: o facial antigo continua funcionando.
+
+2. Troque só o contêiner do facial. Ele fica alguns segundos fora do ar, e a batida feita nesse meio tempo entra pelo
+   sistema. O php, o worker e o nginx não são tocados:
+
+   ```bash
+   # Execute manualmente no terminal externo (na VPS)
+   cd /opt/jusprime && docker compose -f docker-compose.prod.yml --env-file .env.prod --profile facial up -d --no-deps facial
+   docker inspect -f '{{.State.Health.Status}}' jusprime_facial_prod
+   ```
+
+   **Esperado:** `healthy` em até 1 minuto (repita o último comando; com `starting`, espere mais um pouco).
+
+3. Confira a rota nova, chamada de dentro do php (o corpo vazio é recusado de propósito):
+
+   ```bash
+   # Execute manualmente no terminal externo (na VPS)
+   docker exec jusprime_php_prod sh -c 'printf "Authorization: Bearer %s\n" "$PONTO_FACIAL_TOKEN" | curl -sS -H @- -H "Content-Type: application/json" --data-binary "{}" -w "\n%{http_code}\n" "$PONTO_FACIAL_URL/pose"'
+   ```
+
+   **Esperado:** `{"erro":"json_invalido"}` e `400`. Com `nao_encontrado` e `404`, o contêiner ainda é o da imagem antiga:
+   repita os passos 1 e 2. Com `nao_autorizado` e `401`, veja o passo 5 deste roteiro ("Conferir").
+
+4. Na próxima batida normal do escritório BlueJus, com a facial, confira que sai "Identidade confirmada por facial". Não é
+   preciso bater um ponto só para testar.
 
 ## 8. Como desligar
 

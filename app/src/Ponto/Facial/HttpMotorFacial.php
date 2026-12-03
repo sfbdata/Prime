@@ -28,6 +28,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *   {@see ResultadoFacial::indisponivel()}, nunca exceção, para a batida seguir pelo sistema (decisão P2). `5xx` e
  *   falha de transporte avisam no log; o resto é erro do nosso lado e vai como erro.
  *
+ * A consulta de pose (`POST /pose`, {@see self::pose()}) tem prazo próprio de 2 s e só escreve no log no nível de
+ * depuração: a tela chama até 3 vezes por segundo, e a falha que importa aparece na análise.
+ *
  * O log leva só rota, quantidade de quadros, situação, motivo e tempo; nunca quadro, vetor, token ou corpo da resposta.
  */
 final class HttpMotorFacial implements MotorFacial
@@ -36,6 +39,11 @@ final class HttpMotorFacial implements MotorFacial
     public const ESPACOS = " \t\n\r\0\x0B\x0C";
 
     private const ROTA = '/analisar';
+
+    private const ROTA_DA_POSE = '/pose';
+
+    /** O prazo da consulta de pose, em segundos: depois disso a resposta já não serve para guiar a pessoa. */
+    private const PRAZO_DA_POSE = 2;
 
     private readonly string $url;
 
@@ -62,9 +70,7 @@ final class HttpMotorFacial implements MotorFacial
 
     public function analisar(string $lado, array $quadrosJpeg): ResultadoFacial
     {
-        if (!\in_array($lado, self::LADOS, true)) {
-            throw new \InvalidArgumentException(\sprintf('Lado fora do protocolo do serviço facial: "%s".', $lado));
-        }
+        self::exigirLado($lado);
         $contexto = ['rota' => self::ROTA, 'quadros' => \count($quadrosJpeg)];
         if (!$this->configurado()) {
             $this->logger->info('Serviço facial não configurado: nenhum pedido enviado.', $contexto);
@@ -85,6 +91,58 @@ final class HttpMotorFacial implements MotorFacial
         [$situacao, $corpo, $tipo] = $resposta;
 
         return $this->interpretar($situacao, self::json($corpo, $tipo), $contexto + ['situacao' => $situacao, 'ms' => self::ms($inicio)]);
+    }
+
+    public function pose(string $lado, string $quadroJpeg): PoseDoRosto
+    {
+        self::exigirLado($lado);
+        if (!$this->configurado()) {
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_INDISPONIVEL);
+        }
+        if ($quadroJpeg === '' || \strlen($quadroJpeg) > self::QUADRO_MAXIMO) {
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_QUADROS_INVALIDOS);
+        }
+
+        try {
+            $resposta = $this->http->request('POST', $this->url . self::ROTA_DA_POSE, [
+                'headers' => ['Authorization' => 'Bearer ' . $this->token],
+                'json' => ['desafio' => $lado, 'quadro' => base64_encode($quadroJpeg)],
+                'timeout' => self::PRAZO_DA_POSE,
+                'max_duration' => self::PRAZO_DA_POSE,
+            ]);
+            $situacao = $resposta->getStatusCode();
+            $json = self::json($resposta->getContent(false), $resposta->getHeaders(false)['content-type'][0] ?? '');
+        } catch (ExceptionInterface $falha) {
+            $this->logger->debug('Serviço facial: consulta de pose sem resposta.', ['rota' => self::ROTA_DA_POSE, 'falha' => $falha::class]);
+
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_INDISPONIVEL);
+        }
+
+        return self::poseDoProtocolo($situacao, $json);
+    }
+
+    /**
+     * Qualquer resposta fora do protocolo é indisponível, inclusive o 404 da imagem do serviço que ainda não tem a rota.
+     *
+     * @param array<mixed>|null $json
+     */
+    private static function poseDoProtocolo(int $situacao, ?array $json): PoseDoRosto
+    {
+        $pose = $json['pose'] ?? null;
+        if ($situacao === 200 && \is_string($pose) && \in_array($pose, self::POSES, true)) {
+            return PoseDoRosto::doServico($pose, $json['rosto'] ?? null);
+        }
+
+        return new PoseDoRosto($situacao === 400 && ($json['erro'] ?? null) === 'quadro_invalido'
+            ? ResultadoFacial::MOTIVO_QUADROS_INVALIDOS
+            : ResultadoFacial::MOTIVO_INDISPONIVEL);
+    }
+
+    private static function exigirLado(string $lado): void
+    {
+        if (!\in_array($lado, self::LADOS, true)) {
+            throw new \InvalidArgumentException(\sprintf('Lado fora do protocolo do serviço facial: "%s".', $lado));
+        }
     }
 
     /**

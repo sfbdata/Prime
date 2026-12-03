@@ -166,6 +166,14 @@ ponto_cartao:
             passo_esquerda: Vire o rosto devagar para a esquerda
             passo_direita: Vire o rosto devagar para a direita
             passo_volte: Volte a olhar para a câmera
+            guia_certo: Isso! Fique assim
+            guia_sem_rosto: Coloque o rosto na câmera
+            guia_mais_de_um: Só uma pessoa na câmera, por favor
+            guia_perto: Chegue mais perto
+            guia_mais: Vire mais um pouco
+            guia_outro_lado: Vire para o outro lado
+            guia_prazo: O tempo para a captura acabou
+            guia_prazo_detalhe: Seu ponto ainda não foi registrado. Tente de novo em um lugar bem iluminado, com o rosto de frente para a câmera.
             apoio: A imagem é usada somente para confirmar a sua identidade.
             erro_marcar: É preciso marcar a autorização para continuar.
             erro_imagem: Não foi possível ler a imagem da câmera. Tente de novo.

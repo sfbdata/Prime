@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Master\Entity\RecursoEstado;
 use App\Ponto\Controller\CapturaFacialDoPontoController;
 use App\Ponto\Entity\CadastroFacialDoPonto;
+use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\MotorFacial;
 use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Service\FuncoesDoPonto;
@@ -22,7 +23,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
- * O cadastro facial pela câmera (M19.1, PR 3): `POST /ponto/facial/{desafio,cadastrar,nao-conferida}`. Pessoa e
+ * O cadastro facial pela câmera (M19.1, PR 3): `POST /ponto/facial/{desafio,pose,cadastrar,nao-conferida}`. Pessoa e
  * escritório são os da sessão; o desafio vale uma vez; o motor é um dublê (nenhum pedido sai).
  */
 #[CoversClass(CapturaFacialDoPontoController::class)]
@@ -64,7 +65,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
     {
         $this->client->getCookieJar()->clear();
 
-        foreach (['desafio', 'cadastrar', 'nao-conferida'] as $rota) {
+        foreach (['desafio', 'pose', 'cadastrar', 'nao-conferida'] as $rota) {
             $this->client->request('POST', '/ponto/facial/' . $rota, server: $this->ajax());
             self::assertTrue($this->client->getResponse()->isRedirection() || \in_array($this->client->getResponse()->getStatusCode(), [401, 403], true), $rota);
         }
@@ -78,7 +79,7 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         $this->vincular($sem, $this->escritorio, [], false);
         $this->logarComTenant($this->client, $sem, $this->escritorio);
 
-        foreach (['desafio', 'cadastrar', 'nao-conferida'] as $rota) {
+        foreach (['desafio', 'pose', 'cadastrar', 'nao-conferida'] as $rota) {
             $this->client->request('POST', '/ponto/facial/' . $rota, server: $this->ajax('errado'));
             self::assertResponseStatusCodeSame(403, $rota);
         }
@@ -92,6 +93,9 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
         $this->client->request('POST', '/ponto/facial/cadastrar', server: $this->ajax('errado'), content: json_encode(['desafio' => 'x', 'quadros' => $this->quadros()], \JSON_THROW_ON_ERROR));
         self::assertResponseStatusCodeSame(403);
+        $this->pose($this->sortear()['id'], token: 'errado');
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->motor->poses);
         self::assertSame(0, $this->linhas());
     }
 
@@ -364,6 +368,144 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('quadros_invalidos', $this->json()['motivo']);
         self::assertSame([3, true], [$this->json()['falhasSeguidas'], $this->json()['semFacial']]);
+    }
+
+    #[TestDox('Pose: devolve a pose do motor com o lado do desafio e não gasta o desafio; a sessão fica aberta até o fim')]
+    public function testPose(): void
+    {
+        $this->autorizar();
+        $desafio = $this->sortear();
+        $sessaoAberta = null;
+        $this->motor->duranteAPose = function () use (&$sessaoAberta): void {
+            $sessaoAberta = static::getContainer()->get('request_stack')->getSession()->isStarted();
+        };
+
+        foreach (MotorFacial::POSES as $pose) {
+            $this->motor->pose = $pose;
+            $this->pose($desafio['id']);
+            self::assertResponseIsSuccessful();
+            self::assertSame(['pose' => $pose], $this->json());
+        }
+
+        self::assertTrue($sessaoAberta, 'sessão solta antes do fim: a resposta regravaria o login, e um "Sair" em outra aba poderia ser desfeito');
+        self::assertSame(['lado' => $desafio['lado'], 'quadro' => base64_decode($this->quadros()[0])], $this->motor->poses[0]);
+        self::assertSame([], $this->motor->chamadas, 'a pose não passa pela análise');
+        $this->cadastrar($desafio['id']);
+        self::assertResponseIsSuccessful();
+    }
+
+    #[TestDox('Pose com um rosto: a posição dele vai junto, para a tela enquadrar')]
+    public function testPoseComAPosicaoDoRosto(): void
+    {
+        $this->motor->pose = 'rosto_pequeno';
+        $this->motor->rosto = ['x' => 0.512, 'y' => 0.437, 'largura' => 0.125, 'altura' => 0.2];
+
+        $this->pose($this->sortear()['id']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['pose' => 'rosto_pequeno', 'rosto' => $this->motor->rosto], $this->json());
+    }
+
+    #[TestDox('Pose com o desafio vencido: 422 desafio, sem chamar o motor')]
+    public function testPoseComDesafioVencido(): void
+    {
+        $desafio = $this->sortear();
+        $sessao = $this->client->getSession();
+        self::assertNotNull($sessao);
+        $sessao->set('ponto_facial_desafio', ['criado' => time() - DesafioDaFacial::VALIDADE_EM_SEGUNDOS - 5] + (array) $sessao->get('ponto_facial_desafio'));
+        $sessao->save();
+
+        $this->pose($desafio['id']);
+
+        $this->assertPoseRecusada(422, 'desafio');
+    }
+
+    #[TestDox('Pose com outro id ou com o desafio de outro escritório: 422 desafio, e o desafio certo continua valendo')]
+    public function testPoseComDesafioDeOutroIdOuEscritorio(): void
+    {
+        $outro = $this->escritorio('Outro Escritório Pose');
+        $this->vincularColaborador($this->ana, $outro);
+        $desafio = $this->sortear();
+
+        foreach ([str_repeat('0', 32), '', null] as $id) {
+            $this->pose($id);
+            $this->assertPoseRecusada(422, 'desafio');
+        }
+        $this->trocarEscritorioDaSessao($outro);
+        $this->pose($desafio['id']);
+        $this->assertPoseRecusada(422, 'desafio');
+
+        $this->trocarEscritorioDaSessao($this->escritorio);
+        $this->pose($desafio['id']);
+        self::assertResponseIsSuccessful();
+    }
+
+    #[TestDox('Pose com o quadro inválido: 422 quadros_invalidos, do PHP (sem chamar o motor) ou do serviço')]
+    public function testPoseComQuadroInvalido(): void
+    {
+        $desafio = $this->sortear();
+
+        foreach ([null, '', 'não é base64!', base64_encode('nao e jpeg'), $this->quadros(), base64_encode("\xFF\xD8\xFF" . str_repeat('a', MotorFacial::QUADRO_MAXIMO))] as $quadro) {
+            $this->pose($desafio['id'], ['quadro' => $quadro]);
+            $this->assertPoseRecusada(422, 'quadros_invalidos');
+        }
+        $this->motor->pose = ResultadoFacial::MOTIVO_QUADROS_INVALIDOS;
+        $this->pose($desafio['id']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['motivo' => 'quadros_invalidos'], $this->json());
+    }
+
+    #[TestDox('Pose com o serviço indisponível: 503 indisponivel, e o desafio continua valendo para a captura por tempo')]
+    public function testPoseIndisponivel(): void
+    {
+        $this->autorizar();
+        $desafio = $this->sortear();
+        $this->motor->pose = ResultadoFacial::MOTIVO_INDISPONIVEL;
+
+        $this->pose($desafio['id']);
+
+        self::assertResponseStatusCodeSame(503);
+        self::assertSame(['motivo' => 'indisponivel'], $this->json());
+        $this->cadastrar($desafio['id']);
+        self::assertResponseIsSuccessful();
+    }
+
+    #[TestDox('Pose acima do limite: 429, e as tentativas da captura continuam inteiras (limites separados)')]
+    public function testPoseLimite(): void
+    {
+        foreach (['ponto_facial_pose' => 6, 'ponto_facial_tentativas' => 1] as $id => $limite) {
+            static::getContainer()->set('limiter.' . $id, new RateLimiterFactory(
+                ['id' => $id, 'policy' => 'sliding_window', 'limit' => $limite, 'interval' => '10 minutes'],
+                new InMemoryStorage(),
+            ));
+        }
+        $this->autorizar();
+        $desafio = $this->sortear();
+
+        for ($i = 0; $i < 6; ++$i) {
+            $this->pose($desafio['id']);
+            self::assertResponseIsSuccessful();
+        }
+        $this->pose($desafio['id']);
+
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame(['motivo' => 'limite'], $this->json());
+        self::assertCount(6, $this->motor->poses);
+        $this->cadastrar($desafio['id']);
+        self::assertResponseIsSuccessful();
+    }
+
+    private function assertPoseRecusada(int $status, string $motivo): void
+    {
+        self::assertResponseStatusCodeSame($status);
+        self::assertSame(['motivo' => $motivo], $this->json());
+        self::assertSame([], $this->motor->poses);
+    }
+
+    /** @param array{quadro?: mixed} $troca */
+    private function pose(?string $desafio, array $troca = [], string $token = 'TOKEN_ajax'): void
+    {
+        $this->client->request('POST', '/ponto/facial/pose', server: $this->ajax($token), content: json_encode($troca + ['desafio' => $desafio, 'quadro' => $this->quadros()[0]], \JSON_THROW_ON_ERROR));
     }
 
     private function trocarEscritorioDaSessao(Tenant $escritorio): void

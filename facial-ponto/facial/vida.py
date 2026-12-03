@@ -140,6 +140,40 @@ def conferir_rostos(quadros: Sequence[QuadroDetectado]) -> str | None:
     return None
 
 
+def pose(desafio: str, quadro: QuadroDetectado) -> str:
+    """A pose de um quadro só, para a tela guiar a pessoa ao vivo: o motivo da regra 1, ou a classe do giro.
+
+    São as mesmas contas e os mesmos limiares do `avaliar`: o quadro que sai daqui `frente` ou `virado` conta assim
+    também na análise. Não prova vida nem identidade, e não libera nada: quem decide é sempre o `avaliar`.
+    """
+    if desafio not in DESAFIOS:
+        raise ValueError('desafio fora do protocolo')
+    return conferir_rostos([quadro]) or classificar(giro(_unico_rosto(quadro)), desafio)
+
+
+def posicao_do_rosto(quadro: QuadroDetectado) -> dict[str, float]:
+    """Centro (`x`, `y`) e tamanho da caixa do único rosto, em fração da imagem como chegou (sem espelho), de 0 a 1.
+
+    É só para a tela enquadrar a pessoa. A caixa do YuNet pode passar da borda: cada valor fica preso entre 0 e 1.
+    """
+    rosto = _unico_rosto(quadro)
+    fracoes = {
+        'x': (rosto.x + rosto.largura / 2) / quadro.largura,
+        'y': (rosto.y + rosto.altura / 2) / quadro.altura,
+        'largura': rosto.largura / quadro.largura,
+        'altura': rosto.altura / quadro.altura,
+    }
+    return {nome: round(min(max(valor, 0.0), 1.0), 3) for nome, valor in fracoes.items()}
+
+
+def responder_pose(desafio: str, quadro: QuadroDetectado) -> dict:
+    """`{"pose": ...}` e, quando há exatamente um rosto (inclusive pequeno), `"rosto"` com a posição dele."""
+    resultado = pose(desafio, quadro)
+    if resultado in (SEM_ROSTO, MAIS_DE_UM_ROSTO):
+        return {'pose': resultado}
+    return {'pose': resultado, 'rosto': posicao_do_rosto(quadro)}
+
+
 def _frente_seguida(classes: Sequence[str]) -> int:
     """Quantos quadros de frente seguidos abrem a sequência."""
     quantidade = 0
