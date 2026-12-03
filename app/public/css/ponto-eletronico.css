@@ -1415,7 +1415,7 @@
     text-align: center;
 }
 /* Maior que no desenho (20 a 28 px) e em negrito: a pessoa não achava a instrução (Samuel, 03/12/2026). A altura de 2 linhas não deixa a oval pular. */
-.pe-tc-face-titulo { font-size: clamp(26px, 5vw, 38px); font-weight: 700; line-height: 1.2; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+.pe-tc-face-titulo { font-size: clamp(30px, 6vw, 48px); font-weight: 700; line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; justify-content: center; }
 .pe-tc-oval {
     position: relative;
     width: min(68vmin, 320px);
@@ -1482,6 +1482,14 @@
 .pe-tc-btn--face { height: 38px; font-size: 14px; border: 1px solid rgba(255, 255, 255, .55); background: transparent; color: #fff; }
 .pe-tc-btn--face:hover { background: rgba(255, 255, 255, .12); }
 .pe-tc-etapa[hidden] { display: none; }
+/* Tela baixa (celular com a barra do navegador, ou deitado): a oval encolhe para o "Cancelar" caber sem rolar. */
+@media (max-height: 680px) {
+    .pe-tc-face { gap: 10px; padding: 12px 16px; }
+    .pe-tc-oval { width: min(68vmin, 34vh); }
+    .pe-tc-face-titulo { font-size: clamp(24px, 5vh, 30px); min-height: 0; }
+    .pe-tc-seta { width: 48px; height: 48px; margin-top: -24px; font-size: 30px; }
+    .pe-tc-contagem { width: 36px; height: 36px; margin-left: -18px; bottom: 8px; font-size: 20px; line-height: 36px; }
+}
 /* Movimento reduzido (L74): a linha de varredura da câmera some. */
 @media (prefers-reduced-motion: reduce) {
     .pe-tc-varredura { display: none; }

@@ -19,12 +19,12 @@ final class FacialNaTelaJsTest extends TestCase
 {
     private const RAIZ = __DIR__ . '/../../..';
 
-    #[TestDox('Os passos dão tempo de ler e virar (3 s, 5 s e 3,5 s), a espera de 2.500 ms por vídeo e os 12 quadros de 320 px')]
+    #[TestDox('Os passos dão tempo de ler e virar (3 s, 5 s e 4 s), a espera de 2.500 ms por vídeo e os 12 quadros de 320 px')]
     public function testTemposEQuadros(): void
     {
         $js = self::arquivo('public/js/ponto-facial.js');
 
-        foreach (['PASSO_2_EM_MS = 3000', 'PASSO_3_EM_MS = 8000', 'FIM_EM_MS = 11500', 'VIDEO_PRAZO_MS = 2500', 'QUADROS = 12', 'LARGURA_DO_QUADRO = 320'] as $trecho) {
+        foreach (['PASSO_2_EM_MS = 3000', 'PASSO_3_EM_MS = 8000', 'FIM_EM_MS = 12000', 'VIDEO_PRAZO_MS = 2500', 'QUADROS = 12', 'LARGURA_DO_QUADRO = 320'] as $trecho) {
             self::assertStringContainsString($trecho, $js);
         }
         self::assertStringContainsString("getUserMedia({ video: { facingMode: 'user', width: 640 }, audio: false })", $js);

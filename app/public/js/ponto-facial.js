@@ -55,14 +55,14 @@
     // Contados do começo da captura. Os 12 quadros são divididos entre os passos (o servidor pede de 6 a 12).
     const PASSO_2_EM_MS = 3000;
     const PASSO_3_EM_MS = 8000;
-    const FIM_EM_MS = 11500;
+    const FIM_EM_MS = 12000;
     const QUADROS = 12;
     // De frente no começo e no fim: 3 quadros em cada (o servidor pede 2). O resto, até os 6, é do giro (o servidor pede 2).
     const QUADROS_DE_FRENTE = 3;
     // A janela de captura de cada passo: [primeiro quadro, último quadro].
     const JANELA_DA_FRENTE_MS = [1800, 2800];
     const JANELA_DO_GIRO_MS = [5000, 7800];
-    const JANELA_DA_VOLTA_MS = [10300, 11300];
+    const JANELA_DA_VOLTA_MS = [10700, 11700];
     // O Master ajusta quantos quadros a câmera captura (Configurações globais, até os 12): o número vem com o desafio.
     const QUADROS_MINIMOS_DO_MASTER = 10;
     const LARGURA_DO_QUADRO = 320;
