@@ -8,6 +8,37 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.22.0] - 2026-12-03
+
+### Adicionado
+
+- Pix recorrente (Pix Automático do Asaas) na assinatura de espaço, parte 1 (spec `docs/specs/contribua-pix-automatico-m12-1.md`): o `GatewayAsaas` cria o cliente e a assinatura com `billingType` PIX e `pixAutomaticAuthorizationMode` OPTIONAL, lê o QR da cobrança em aberto, consulta a autorização da assinatura e reconsulta nos avisos `PIX_AUTOMATIC_RECURRING_AUTHORIZATION_*`. Se o Asaas criar a assinatura como boleto, ela é apagada na hora. O caminho do cartão não muda.
+- Migration `Version20261202160000`: `forma_de_pagamento` (padrão `cartao`) e `autorizacao_pix` em `contribua_assinatura`; `pix_recorrente` (padrão ligado) em `contribua_configuracao`.
+- Pix recorrente na assinatura de espaço, parte 3 (spec `docs/specs/contribua-pix-automatico-m12-1.md`, Q3 e Q5): Meu Perfil e o modal de pagamento do Master mostram "Pix recorrente" e a situação da autorização no banco (`AutorizacaoDoPix::rotulo`). O cartão aparece como antes.
+- Pix abandonado (Q5): um pedido Pix aguardando, sem pagamento, é cancelado no Asaas e trocado quando o escritório pede outro plano ou o cartão. Se o Asaas não confirmar a falta de pagamento ou não cancelar, o pedido novo não é criado (`PIX_ANTERIOR_NAO_CANCELADO`), para não haver cobrança dupla. Pagamento que chega durante a troca é aplicado e barra o pedido novo.
+- Ampliação automática numa assinatura por Pix (Q3): o aviso ao primário conta que a próxima cobrança traz um novo pedido de autorização. `AvisoAoPrimario::avisar` ganhou o texto opcional do corpo.
+- Pix recorrente na assinatura de espaço, parte 2 (spec `docs/specs/contribua-pix-automatico-m12-1.md`, desenho `docs/design/contribua-v136-02-12-26/`): o checkout ganha o rádio "Forma de pagamento" (Pix recorrente ou cartão, cartão escolhido ao abrir), o passo do CPF/CNPJ do pagador e o passo com o QR e "Copiar código Pix". `IniciarAssinaturaUseCase` recebe a forma; Pix devolve `modo: pix` com o QR. Rota nova `GET /contribua/assinatura/{id}/pix` (`contribua_assinatura_pix`) reabre o QR do pedido do próprio escritório.
+- Painel Master, Financeiro: chave "Pix recorrente" (nasce ligada), gravada com trilha "Pagamento do espaço". Sem a chave, ou com gateway que não assina por Pix, o checkout fica como antes.
+- Assinatura criada fora do Pix que o Asaas não deixou apagar: log crítico e aviso ao Master com o id para cancelar no painel do gateway.
+- O cartão não muda: mesmo JSON, mesmo caminho; um pedido Pix não ligado nunca é reaproveitado pelo cartão.
+- Ponto (M19.1): coluna "Reconhecimento facial" na folha de ponto, por último, na tela (/ponto e ficha do colaborador), no PDF e no XLSX (coluna K). O dia mostra "Sim" (rosto conferido), "Não" (batida sem a facial com o evento "Facial não conferida") ou vazio (sem reconhecimento facial), com a legenda do vazio. Na tela, a dica traz o detalhe por batida; no PDF e no XLSX, "Não (Saída)" diz quais batidas.
+- A batida guarda o resultado em `registro_ponto.facial_conferida` (migration `Version20261202170000`, sem backfill: as batidas antigas ficam vazias). O valor é decidido antes do INSERT, com a mesma regra do evento "Facial não conferida", e a batida ajustada leva o da original.
+- O PDF: as colunas estreitas cederam a folga para a nova (a observação mantém a largura). Quando os nomes das batidas não cabem, saem as iniciais ("Não (E, S)"), explicadas na legenda. O valor entra inteiro nos dados assinados, e só no dia que o tem, então as folhas emitidas e os aceites de antes continuam conferindo.
+- O XLSX: título, período, regime, empregado, observações, assinaturas e rodapé vão até a coluna K.
+- O backup do ponto leva `facial_conferida` em cada batida.
+
+### Alterado
+
+- Colaboradores (`/tenant/{id}/users`, desenho 20): o círculo `.av` mostra a foto do perfil de quem tem foto, na lista dos ativos, na seção "Desligados", no "Ver" do desligado e na ficha do colaborador. Sem foto, ou se a foto não carregar, voltam as iniciais. Mesmo tamanho e cor do `.av`; a foto sai da rota `app_profile_foto_serve`, a mesma do avatar da pasta. Ativos pelo mapa `findFotoPorColaboradores` (uma consulta) e desligados na mesma consulta da lista de desligados: nenhuma consulta por pessoa.
+
+### Corrigido
+
+- Facial do Ponto no modo conferir: antes da prévia e da câmera, a tela aplica a mesma cerca do toque (`externoAntesDaCamera`). Fora do raio, com o trabalho externo liberado no escritório, a janela do trabalho externo abre primeiro; o "Registrar" dela devolve o tipo e o motivo à facial (`continuarComExterno`), que segue para a prévia do alerta (uma vez) e a câmera (uma vez). A batida sai num toque só, externa, com o rosto e a confirmação do alerta. Cancelar a janela não abre a câmera. Dentro do raio, sem posição, em home office ou sem o trabalho externo, nada muda; o servidor continua conferindo tudo.
+
+### Segurança
+
+- API para o FinBlue (spec `configuracoes-m8-secoes-e-finblue` §4.1): escritório com a conta suspensa ou excluída pelo Master, ou suspensa a pedido do primário, recebe `403 escritorio_suspenso` em `GET /api/finblue/pastas` e em `POST /api/finblue/vincular` (o código não é gasto). O vínculo continua e volta a responder quando a conta voltar; `POST /api/finblue/desvincular` segue liberado. Sem migration.
+
 ## [3.21.0] - 2026-12-02
 
 ### Adicionado
@@ -2862,7 +2893,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.21.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.22.0...HEAD
+[3.22.0]: https://github.com/sfbdata/Prime/compare/v3.21.0...v3.22.0
 [3.21.0]: https://github.com/sfbdata/Prime/compare/v3.20.0...v3.21.0
 [3.20.0]: https://github.com/sfbdata/Prime/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/sfbdata/Prime/compare/v3.18.0...v3.19.0

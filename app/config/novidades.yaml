@@ -1,6 +1,20 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.22.0"
+  data: "2026-12-03"
+  itens:
+    - "Na tela Colaboradores, cada pessoa agora aparece com a foto do perfil, inclusive quem já saiu do escritório. Quem ainda não pôs foto continua com as iniciais do nome."
+    - "O BlueJus passa a saber criar a assinatura de espaço por Pix recorrente no Asaas: você autoriza uma vez no aplicativo do banco e a mensalidade é debitada por Pix todo mês. A opção aparece na tela de pagamento na próxima entrega; as assinaturas no cartão continuam iguais."
+    - "Em Meu Perfil, quem paga o espaço por Pix recorrente vê a forma de pagamento e se o débito automático já está autorizado no banco."
+    - "Quem gerou o QR do Pix e desistiu pode escolher outro plano ou o cartão: o Pix que ficou para trás é cancelado sozinho, sem cobrança."
+    - "Quando o espaço é ampliado automaticamente numa assinatura por Pix, o aviso explica que a próxima cobrança pede uma nova autorização no aplicativo do banco."
+    - "Na compra de espaço do Contribua, dá para escolher pagar por Pix recorrente em vez do cartão: você informa o CPF ou CNPJ de quem paga, lê o QR no aplicativo do banco, paga a primeira mensalidade e autoriza as próximas, que passam a ser debitadas por Pix todo mês. Para parar, cancele em Meu Perfil ou no próprio banco."
+    - "No painel Master há uma chave \"Pix recorrente\" para ligar ou desligar essa opção para todos os escritórios."
+    - "Na facial obrigatória, quem está fora do escritório e precisa registrar como trabalho externo agora informa o local primeiro e faz o teste do rosto uma vez só. Antes, a câmera podia abrir duas vezes e o aviso de horário aparecer duas vezes na mesma batida."
+    - "O mesmo vale para o botão \"Registrar com reconhecimento facial\" quando a facial é opcional: fora do escritório, a pessoa informa o local do trabalho externo e o ponto sai com o rosto conferido."
+    - "Quando a conta de um escritório está suspensa no BlueJus, o FinBlue deixa de receber as pastas desse escritório até a conta voltar. O vínculo entre os dois não se desfaz: reativada a conta, as pastas voltam a aparecer no FinBlue sem precisar de código novo."
+    - "A folha de ponto ganhou a coluna \"Reconhecimento facial\": para cada dia, mostra \"Sim\" quando o rosto foi conferido, \"Não\" quando alguma batida foi registrada sem a conferência do rosto, e fica vazia quando o dia não teve reconhecimento facial. Aparece na tela, no PDF e na planilha."
 - versao: "3.21.0"
   data: "2026-12-02"
   itens:
