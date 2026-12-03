@@ -162,9 +162,9 @@ ponto_cartao:
             bater_ponto: Record Entry
         facial:
             passo_posicione: Position your face inside the marked area
-            passo_esquerda: Turn your head to the left
-            passo_direita: Turn your head to the right
-            passo_mantenha: Hold the position
+            passo_esquerda: Slowly turn your head to the left
+            passo_direita: Slowly turn your head to the right
+            passo_volte: Look back at the camera
             apoio: The image is used only to confirm your identity.
             erro_marcar: You need to tick the authorization to continue.
             erro_imagem: Could not read the camera image. Try again.
