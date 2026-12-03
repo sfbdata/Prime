@@ -174,6 +174,16 @@
             flex: 1;
         }
         .btn-search { white-space: nowrap; }
+        /* A lista de sugestões ocupa a linha inteira, abaixo do campo e dos botões (computador). */
+        .address-search-row { flex-wrap: wrap; }
+        .address-search-row .sbl-lista { flex: 0 0 100%; margin-top: 0; }
+        /* Celular: o campo ocupa a linha inteira, a lista vem logo abaixo dele e os botões ficam embaixo. */
+        @media (max-width: 575.98px) {
+            .address-search-row .sbl-campo { flex: 1 1 100%; }
+            .address-search-row .sbl-lista { order: 1; }
+            .address-search-row .btn-search { order: 2; flex: 1 1 auto; }
+            .address-search-row .btn-icon-only { order: 2; }
+        }
         /* Campo da busca com o carregando das sugestões dentro, à direita (discreto, sem mexer no tamanho do campo). */
         .sbl-campo { position: relative; flex: 1; min-width: 0; }
         .sbl-campo input { padding-right: 2rem; }
@@ -486,9 +496,9 @@
                             <button class="bjp-ico bjp-btn--secundario btn-icon-only" type="button" id="btn-toggle-fields" title="{{ 'escritorio.sedes.preencher_manualmente'|trans }}">
                                 <i class="bi bi-pencil-square"></i>
                             </button>
+                            {# Dentro da linha para, no celular, ficar logo abaixo do campo (antes dos botões). #}
+                            <ul id="sede-busca-resultados" class="sbl-lista" role="listbox" hidden></ul>
                         </div>
-
-                        <ul id="sede-busca-resultados" class="sbl-lista" role="listbox" hidden></ul>
 
                         <div id="address-extra-fields" class="address-extra-fields" style="display:none">
                             <div class="row g-2">

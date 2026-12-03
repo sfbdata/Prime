@@ -38,6 +38,22 @@ final class CspDasPaginasDoMasterTest extends JusPrimeWebTestCase
         $this->assertPaginaDoPainelCabeNaCsp($client, '/master');
     }
 
+    #[TestDox('Painel do Master: o indicacoes.js carrega depois do bj-busca.js (ele usa window.BJBusca ao iniciar)')]
+    public function testIndicacoesCarregaDepoisDoBjBusca(): void
+    {
+        $client = $this->clienteMaster();
+
+        $client->request('GET', '/master');
+
+        $html = (string) $client->getResponse()->getContent();
+        $busca = strpos($html, '/js/master/bj-busca.js');
+        $indicacoes = strpos($html, '/js/master/indicacoes.js');
+        self::assertNotFalse($busca, 'bj-busca.js precisa estar no HTML de /master');
+        self::assertNotFalse($indicacoes, 'indicacoes.js precisa estar no HTML de /master');
+        self::assertLessThan($indicacoes, $busca, 'bj-busca.js tem de vir antes do indicacoes.js, senão BJBusca é undefined');
+        self::assertSame(1, substr_count($html, '/js/master/indicacoes.js'), 'indicacoes.js carrega uma vez só');
+    }
+
     #[TestDox('Painel do Master com escritório na sessão (cabeçalho e avisos do escritório) também cabe na CSP')]
     public function testPainelComEscritorio(): void
     {

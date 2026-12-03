@@ -73,4 +73,4 @@
        [data-mi] (F3h, spec comercial-e-emails §10). O parcial traz o próprio <link> e <script>. #}
     {{ include('master/_comercial.html.twig', {modo: 'venda'}) }}
 </div>
-<script src="{{ asset('js/master/indicacoes.js') }}"></script>
+{# O indicacoes.js carrega no bloco javascripts do painel.html.twig, depois do bj-busca.js (depende de BJBusca). #}
