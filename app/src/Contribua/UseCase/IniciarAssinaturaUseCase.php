@@ -8,6 +8,7 @@ use App\Contribua\DTO\InicioDaAssinatura;
 use App\Contribua\DTO\Solicitante;
 use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\Plano;
+use App\Contribua\Enum\DesfechoDoPix;
 use App\Contribua\Enum\FormaDePagamentoDoEspaco;
 use App\Contribua\Gateway\AssinaPorPix;
 use App\Contribua\Gateway\AssinaturaPorPix;
@@ -27,7 +28,9 @@ use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\AtualizacaoDaAssinatura;
 use App\Contribua\Service\AvisoAoMaster;
 use App\Contribua\Service\AvisoAoPrimario;
+use App\Contribua\Service\EncerramentoDoPix;
 use App\Contribua\Service\LiberacaoDasOpcoesDeEspaco;
+use App\Contribua\Service\PrazoDoPix;
 use App\Contribua\Service\SituacaoDoEspaco;
 use App\Shared\Service\DigitoVerificador;
 use Doctrine\DBAL\Connection;
@@ -61,8 +64,8 @@ final class IniciarAssinaturaUseCase
     public const DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
     public const FORMA_INVALIDA = 'Escolha a forma de pagamento: Pix recorrente ou cartão.';
     private const MINUTOS_DO_CHECKOUT = 60;
-    /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa. */
-    private const TRAVA = 8722;
+    /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa (o encerramento do Pix vencido também). */
+    public const TRAVA = 8722;
 
     public function __construct(
         private readonly GatewaysDeAssinatura $gateways,
@@ -78,6 +81,8 @@ final class IniciarAssinaturaUseCase
         private readonly AvisoAoMaster $avisoAoMaster,
         private readonly AtualizacaoDaAssinatura $atualizacao,
         private readonly DefinirAmpliacaoAutomaticaUseCase $ampliacao,
+        private readonly EncerramentoDoPix $encerramento,
+        private readonly PrazoDoPix $prazo,
     ) {
     }
 
@@ -153,10 +158,11 @@ final class IniciarAssinaturaUseCase
         $plano = $this->planoQueAmplia($quem->tenantId(), $codigoDoPlano, $multiplicador);
         $valor = $plano->getPrecoCentavos() * $multiplicador;
 
-        // Repetição (clique duplo, aba reaberta): o pedido Pix que aguarda o pagamento volta com o QR, sem segunda assinatura.
+        // Repetição (clique duplo, aba reaberta): o pedido Pix que aguarda o pagamento, ainda dentro do prazo, volta com o QR e a
+        // contagem de onde estava, sem segunda assinatura. Vencido não volta: cai no encerramento abaixo e nasce outro.
         $aguardando = $this->pedidoPixAguardando($quem->tenantId(), $gateway, $plano, $valor);
         if ($aguardando !== null) {
-            return new InicioDaAssinatura((int) $aguardando->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $this->qrDoPedido($gateway, $aguardando));
+            return new InicioDaAssinatura((int) $aguardando->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $this->qrDoPedido($gateway, $aguardando), $this->prazo->segundosRestantes($aguardando));
         }
 
         $this->trocarPixAbandonado($quem->tenantId());
@@ -171,14 +177,14 @@ final class IniciarAssinaturaUseCase
         // O pedido já nasce ligado: o webhook não verá a "primeira vez", então a nota mensal é ligada aqui.
         $this->atualizacao->ligarNotaFiscal($gateway, $assinatura->idDaAssinatura);
 
-        return new InicioDaAssinatura((int) $pedido->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $assinatura->qr);
+        return new InicioDaAssinatura((int) $pedido->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $assinatura->qr, $this->prazo->segundosRestantes($pedido));
     }
 
-    /** O pedido Pix do escritório, do mesmo pacote e valor, ligado ao gateway e ainda sem pagamento. */
+    /** O pedido Pix do escritório, do mesmo pacote e valor, ligado ao gateway, ainda sem pagamento e dentro do prazo. */
     private function pedidoPixAguardando(int $tenantId, GatewayDeAssinatura $gateway, Plano $plano, int $valor): ?AssinaturaDeEspaco
     {
         foreach ($this->assinaturas->doTenant($tenantId) as $pedido) {
-            if ($pedido->porPix() && $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando && $pedido->getIdDaAssinatura() !== null
+            if ($pedido->porPix() && $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando && $pedido->getIdDaAssinatura() !== null && !$this->prazo->venceu($pedido)
                 && $pedido->getGateway() === $gateway->codigo() && $pedido->getPlano()->getId() === $plano->getId() && $pedido->getValorCentavos() === $valor) {
                 return $pedido;
             }
@@ -259,11 +265,11 @@ final class IniciarAssinaturaUseCase
     }
 
     /**
-     * Q5 (spec contribua-pix-automatico-m12-1): o Pix ligado ao gateway que ficou aguardando sem pagamento não prende o
-     * escritório no "em confirmação" quando ele pede outro plano, outro valor ou o cartão (o mesmo plano e valor no Pix
-     * nem chega aqui: volta com o QR). Só se cancela depois de o gateway confirmar que nada foi pago (a consulta é
-     * aplicada: se veio pago, o pedido vira Ativa e `exigirSemAssinaturaViva` barra com JA_ASSINA). Se o gateway não
-     * responde à consulta ou ao cancelamento, nada novo é criado (sem cobrança dupla).
+     * Q5 (spec contribua-pix-automatico-m12-1): o Pix ligado ao gateway que ficou aguardando sem pagamento (ou venceu) não
+     * prende o escritório no "em confirmação" quando ele pede outro plano, outro valor ou o cartão (o mesmo plano e valor no
+     * Pix, dentro do prazo, nem chega aqui: volta com o QR). A segurança (reconsulta aplicada, cancelamento só sem pagamento,
+     * leitura depois do DELETE) está em {@see EncerramentoDoPix}. Pago: barra com JA_ASSINA. Se o gateway não responde, nada
+     * novo é criado (sem cobrança dupla).
      */
     private function trocarPixAbandonado(int $tenantId): void
     {
@@ -275,59 +281,17 @@ final class IniciarAssinaturaUseCase
             if ($gateway === null) {
                 continue;
             }
-            $id = (string) $pedido->getIdDaAssinatura();
             try {
-                $agora = $this->atualizacao->reconsultar($gateway, $id);
-                if ($agora?->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
-                    self::exigirSemMesPagoNoCancelado($agora);
-                    continue;
-                }
-                $gateway->cancelar($id);
+                $desfecho = $this->encerramento->encerrar($gateway, $pedido);
             } catch (FalhaNoGateway $falha) {
                 $this->logger->error('Contribua: o Pix aguardando não foi cancelado no gateway', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
 
                 throw new \DomainException(self::PIX_ANTERIOR_NAO_CANCELADO, 0, $falha);
             }
-            $this->fecharPixCancelado($gateway, $pedido, $id);
-        }
-    }
-
-    /**
-     * Pix apagado numa tentativa anterior cuja leitura depois do DELETE falhou: se a reconsulta mostra mês pago, barra com
-     * JA_ASSINA, como a primeira tentativa faria (cancelada com mês pago não conta como viva em `exigirSemAssinaturaViva`).
-     */
-    private static function exigirSemMesPagoNoCancelado(?AssinaturaDeEspaco $pedido): void
-    {
-        $pagaAte = $pedido?->getPagaAte();
-        if ($pedido?->getSituacao() === SituacaoDaAssinatura::Cancelada && $pagaAte !== null && $pagaAte > new \DateTimeImmutable()) {
-            throw new \DomainException(self::JA_ASSINA);
-        }
-    }
-
-    /**
-     * Janela de corrida: um pagamento entre a consulta e o cancelamento. Depois do DELETE o gateway é lido de novo: se
-     * há mês pago, ele é aplicado (o espaço vale até o fim do período pago) e o pedido novo é barrado com JA_ASSINA
-     * (cancelada com mês pago não conta como viva, então a barra é explícita); senão o pedido local vira Cancelada.
-     * Se essa segunda leitura falhar, o pedido local fica Aguardando (o aviso do gateway ou a próxima tentativa, que
-     * reconsulta, acham a verdade) e o pedido novo é barrado: sem saber se houve pagamento, não se cria outra cobrança.
-     */
-    private function fecharPixCancelado(GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido, string $id): void
-    {
-        try {
-            $depois = $gateway->consultar($id);
-            if ($depois->pagaAte !== null) {
-                $this->logger->warning('Contribua: Pix pago durante o cancelamento do abandonado', ['pedido' => $pedido->getId()]);
-                $this->atualizacao->aplicar($gateway, $depois, $pedido);
-
+            if ($desfecho === DesfechoDoPix::Pago) {
                 throw new \DomainException(self::JA_ASSINA);
             }
-        } catch (FalhaNoGateway $falha) {
-            $this->logger->error('Contribua: sem confirmar se o Pix cancelado chegou a ser pago', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
-
-            throw new \DomainException(self::PIX_ANTERIOR_NAO_CANCELADO, 0, $falha);
         }
-        $pedido->cancelar();
-        $this->assinaturas->salvar($pedido, flush: true);
     }
 
     private function exigirGateway(Solicitante $quem): GatewayDeAssinatura

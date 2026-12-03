@@ -24,6 +24,8 @@ final readonly class InicioDaAssinatura
         public string $gateway,
         /** Só no Pix: o QR da primeira cobrança; null se o gateway ainda não o gerou (a tela pede de novo). */
         public ?QrDoPix $qr = null,
+        /** Só no Pix: segundos que faltam do tempo limite, contados no servidor (a tela não confia no relógio do computador). */
+        public ?int $segundosRestantes = null,
     ) {
     }
 
@@ -31,7 +33,7 @@ final readonly class InicioDaAssinatura
     public function paraJson(): array
     {
         if ($this->modo === self::MODO_PIX) {
-            return ['modo' => self::MODO_PIX, 'id' => $this->pedidoId, 'qr' => self::qrParaJson($this->qr)];
+            return ['modo' => self::MODO_PIX, 'id' => $this->pedidoId, 'qr' => self::qrParaJson($this->qr), 'segundosRestantes' => $this->segundosRestantes];
         }
 
         return ['pedido' => $this->pedidoId, 'modo' => $this->modo, 'url' => $this->url, 'chavePublica' => $this->chavePublica, 'gateway' => $this->gateway];

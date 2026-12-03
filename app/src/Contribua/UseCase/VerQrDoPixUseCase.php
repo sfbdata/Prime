@@ -9,7 +9,9 @@ use App\Contribua\Gateway\AssinaPorPix;
 use App\Contribua\Gateway\FalhaNoGateway;
 use App\Contribua\Gateway\GatewaysDeAssinatura;
 use App\Contribua\Gateway\QrDoPix;
+use App\Contribua\Gateway\SituacaoDaAssinatura;
 use App\Contribua\Repository\AssinaturaDeEspacoRepository;
+use App\Contribua\Service\PrazoDoPix;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -22,12 +24,15 @@ final class VerQrDoPixUseCase
         private readonly AssinaturaDeEspacoRepository $assinaturas,
         private readonly GatewaysDeAssinatura $gateways,
         private readonly LoggerInterface $logger,
+        private readonly PrazoDoPix $prazo,
     ) {
     }
 
     /**
-     * @return array{encontrado: bool, qr: ?QrDoPix} `encontrado` falso: o pedido não é Pix deste escritório; `qr` nulo:
-     *                                                nenhuma cobrança aberta (já paga ou ainda sendo gerada)
+     * @return array{encontrado: bool, qr: ?QrDoPix, segundosRestantes: ?int} `encontrado` falso: o pedido não é Pix deste
+     *                                                escritório; `qr` nulo: nenhuma cobrança aberta (já paga ou ainda sendo gerada);
+     *                                                `segundosRestantes`: o tempo limite que falta, contado no servidor (reabrir o
+     *                                                QR continua a contagem); nulo se o pedido já não aguarda pagamento
      */
     public function executar(Solicitante $quem, int $pedidoId): array
     {
@@ -37,11 +42,13 @@ final class VerQrDoPixUseCase
         $pedido = $this->assinaturas->doEscritorio($quem->tenantId(), $pedidoId);
         $gateway = $pedido === null ? null : $this->gateways->porCodigo($pedido->getGateway());
         if ($pedido === null || !$pedido->porPix() || $pedido->getIdDaAssinatura() === null || !$gateway instanceof AssinaPorPix) {
-            return ['encontrado' => false, 'qr' => null];
+            return ['encontrado' => false, 'qr' => null, 'segundosRestantes' => null];
         }
 
         try {
-            return ['encontrado' => true, 'qr' => $gateway->qrDoPix($pedido->getIdDaAssinatura())];
+            $segundos = $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando ? $this->prazo->segundosRestantes($pedido) : null;
+
+            return ['encontrado' => true, 'qr' => $gateway->qrDoPix($pedido->getIdDaAssinatura()), 'segundosRestantes' => $segundos];
         } catch (FalhaNoGateway $falha) {
             $this->logger->error('Contribua: o gateway não devolveu o QR do Pix', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
 

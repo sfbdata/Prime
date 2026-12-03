@@ -83,6 +83,7 @@ final class MontarPagamentoDoContribuaUseCase
             'pixRecorrente' => $gateway instanceof AssinaPorPix && $this->configuracaoDoEspaco->atual()->isPixRecorrente(),
             // O {id} é trocado pelo pedido no navegador (mesmo padrão da rota do token).
             'pixUrl' => $this->urls->generate('contribua_assinatura_pix', ['id' => 0]),
+            'pixEncerrarUrl' => $this->urls->generate('contribua_assinatura_pix_encerrar', ['id' => 0]),
             'master' => $quem->ehMaster ? $this->doMaster() : null,
         ];
     }
