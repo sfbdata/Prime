@@ -407,6 +407,8 @@
                 s.insertBefore(el('b', 'uOpcT', p.opcoes.filter(function (o) { return !o.abstencao; }).map(function (o) {
                     return numeroDe(p, o) + ' = ' + o.rotulo;
                 }).join('     ')), s.firstChild);
+                // separa a lista de opções da frase da dica (sem isso as duas ficam coladas)
+                s.insertBefore(document.createElement('br'), s.childNodes[1]);
             }
             wrap.appendChild(dica);
         }
