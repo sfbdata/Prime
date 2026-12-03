@@ -1277,8 +1277,8 @@
         }
     }
 
-    function mostrarErroDeBusca(texto) {
-        mostrarGps('danger', 'bi-exclamation-triangle', texto, botaoDoGps('btn-gps-tentar', BJ_T.t('ponto_cartao.js.paineis.tentar'), tentarGpsDeNovo));
+    function mostrarErroDeBusca(texto, nivel) {
+        mostrarGps(nivel || 'danger', 'bi-exclamation-triangle', texto, botaoDoGps('btn-gps-tentar', BJ_T.t('ponto_cartao.js.paineis.tentar'), tentarGpsDeNovo));
     }
 
     // Estado "prompt": o navegador ainda pergunta. O botão chama `getCurrentPosition`, que é o que
@@ -1391,7 +1391,47 @@
 
             return;
         }
-        mostrarErroDeBusca(codigo === GPS_DEMOROU ? TEXTO_GPS_DEMOROU : TEXTO_GPS_INDISPONIVEL);
+        // Já na tela: não redesenha a cada busca que falha (o foco sairia do botão e o leitor de tela repetiria o aviso).
+        if (!document.getElementById('btn-gps-tentar')) {
+            mostrarErroDeBusca(codigo === GPS_DEMOROU ? TEXTO_GPS_DEMOROU : TEXTO_GPS_INDISPONIVEL, 'warning');
+        }
+        agendarNovaBusca();
+    }
+
+    // A busca que falhou por demora ou posição indisponível recomeça sozinha, com uma pausa, até a posição chegar. Antes
+    // a tela parava na primeira falha, e sem posição o toque não registra. Permissão negada (erro 1) não entra aqui.
+    //
+    // No computador a atualização contínua é solta antes da pausa: com ela ligada o navegador pode continuar preso ao
+    // mesmo pedido que travou, e a busca nova esperaria por ele. No celular ela fica, para não interromper um GPS que
+    // ainda está procurando os satélites.
+    const GPS_PAUSA_NOVA_BUSCA_MS = 2000;
+    let novaBuscaDoGps = null;
+
+    function agendarNovaBusca() {
+        clearTimeout(novaBuscaDoGps);
+        if (!ehCelular && idDoWatch !== null) {
+            navigator.geolocation.clearWatch(idDoWatch);
+            idDoWatch = null;
+        }
+        novaBuscaDoGps = setTimeout(buscarSozinho, GPS_PAUSA_NOVA_BUSCA_MS);
+    }
+
+    // Com a página escondida a busca espera: o aparelho suspende a localização e ela só gastaria bateria.
+    function buscarSozinho() {
+        if (currentLocation && idDoWatch !== null) {
+            return;   // a posição chegou durante a pausa, pela atualização contínua
+        }
+        if (document.hidden) {
+            document.addEventListener('visibilitychange', buscarSozinho, { once: true });
+
+            return;
+        }
+        try {
+            iniciarGps(true);
+        } catch (erro) {
+            mostrarGps('danger', 'bi-exclamation-triangle', TEXTO_GPS_API);
+            console.log('API de geolocalização lançou de forma síncrona:', erro && erro.message);
+        }
     }
 
     // Texto dos casos em que a resposta não voltou. Afirmar "não foi registrada" seria mentira: a
@@ -2019,7 +2059,9 @@
     // novo", com o pedido anterior ainda correndo até 20 s) não troca o aviso da busca nova.
     let tentativaDoGps = 0;
 
-    function iniciarGps() {
+    // `manterWatch` (a busca que recomeça sozinha): a atualização contínua que estiver ligada fica como está.
+    function iniciarGps(manterWatch) {
+        clearTimeout(novaBuscaDoGps);   // a busca que começa agora (o botão, a permissão) vale pela agendada
         const estaTentativa = ++tentativaDoGps;
         const erroDestaTentativa = (error) => {
             if (estaTentativa === tentativaDoGps) {
@@ -2052,6 +2094,9 @@
         // `watchPosition` resolve na raiz: a posição se atualiza sozinha enquanto a pessoa se
         // desloca, e o botão destrava quando ela chega. De quebra, a batida deixa de depender da
         // leitura feita no clique, que é o que travava antes da Frente 1.
+        if (manterWatch === true && idDoWatch !== null) {
+            return;
+        }
         if (idDoWatch !== null) {
             navigator.geolocation.clearWatch(idDoWatch);
         }
