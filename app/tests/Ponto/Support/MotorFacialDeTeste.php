@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Ponto\Support;
 
 use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Facial\PoseDoRosto;
 use App\Ponto\Facial\ResultadoFacial;
 
 /**
@@ -21,6 +22,9 @@ final class MotorFacialDeTeste implements MotorFacial
 
     /** O que a próxima consulta de pose devolve. */
     public string $pose = 'frente';
+
+    /** @var array<string, float>|null a posição do rosto que vai junto com a pose */
+    public ?array $rosto = null;
 
     /** Chamado dentro da consulta de pose, para o teste olhar o estado do pedido naquele momento. */
     public ?\Closure $duranteAPose = null;
@@ -54,13 +58,13 @@ final class MotorFacialDeTeste implements MotorFacial
         return $this->resultado;
     }
 
-    public function pose(string $lado, string $quadroJpeg): string
+    public function pose(string $lado, string $quadroJpeg): PoseDoRosto
     {
         $this->poses[] = ['lado' => $lado, 'quadro' => $quadroJpeg];
         if ($this->duranteAPose !== null) {
             ($this->duranteAPose)();
         }
 
-        return $this->pose;
+        return new PoseDoRosto($this->pose, $this->rosto);
     }
 }

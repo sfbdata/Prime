@@ -51,10 +51,10 @@ class Motor:
 
         return vida.avaliar(desafio, quadros, cinzas, extrair_vetor)
 
-    def pose(self, desafio: str, jpeg: bytes) -> str | None:
-        """A pose de um quadro (`vida.pose`), só com a detecção, ou None se não for um JPEG aceito."""
+    def pose(self, desafio: str, jpeg: bytes) -> dict | None:
+        """A resposta do `/pose` (`vida.responder_pose`), só com a detecção, ou None se não for um JPEG aceito."""
         imagem = imagens.decodificar(jpeg)
-        return None if imagem is None else vida.pose(desafio, _detectar(self._detector_da_pose, imagem))
+        return None if imagem is None else vida.responder_pose(desafio, _detectar(self._detector_da_pose, imagem))
 
 
 def _novo_detector(diretorio_dos_modelos: str) -> cv2.FaceDetectorYN:

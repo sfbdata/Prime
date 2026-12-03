@@ -343,6 +343,10 @@ todas as regras da seção 3.
   `sem_rosto`, `mais_de_um_rosto` ou `rosto_pequeno`. JPEG ilegível ou fora de 160 a 640 px: 400 `quadro_invalido`. Só
   detecção, sem vetor, com as mesmas funções e os mesmos limiares da análise (`vida.pose`): o quadro aprovado aqui conta do
   mesmo jeito lá. A análise ainda confere o que um quadro sozinho não mostra (quadros iguais, o mesmo rosto em todos).
+- **Posição do rosto** (para a tela aproximar e centralizar o vídeo e dizer "chegue mais perto"): com exatamente um rosto,
+  inclusive em `rosto_pequeno`, a resposta leva também `"rosto": {"x", "y", "largura", "altura"}`: centro e tamanho da caixa,
+  em fração da imagem como chegou (sem espelho), de 0 a 1, com 3 casas. Em `sem_rosto` e `mais_de_um_rosto` a chave não vem.
+  O PHP só repassa 4 números finitos; se vierem ruins, responde a pose sem `rosto`. Não vai a log.
 - **A pose não ocupa a vaga da análise:** tem detector e fila próprios, até 8 consultas ao mesmo tempo (503 `ocupado` acima
   disso), e o serviço aceita 16 conexões, para 8 ficarem sempre livres para as análises. Medido com 1 CPU: 8 ms por consulta;
   uma análise de 12 quadros leva 0,7 s, e 2,5 s com consultas de pose sem parar (o PHP espera 5 s).
@@ -351,7 +355,7 @@ todas as regras da seção 3.
 
   | Situação | Corpo | Quando |
   |---|---|---|
-  | 200 | `{"pose": "..."}` | uma das 7 poses |
+  | 200 | `{"pose": "...", "rosto": {...}}` | uma das 7 poses; `rosto` só com exatamente um no quadro |
   | 422 | `{"motivo": "quadros_invalidos"}` | não é JPEG em base64 de até 60 KB, ou o serviço não leu |
   | 422 | `{"motivo": "desafio"}` | vencido, de outro id ou de outro escritório |
   | 429 | `{"motivo": "limite"}` | acima de 1.800 consultas em 10 minutos (3 por segundo), por pessoa e escritório |

@@ -7,6 +7,7 @@ namespace App\Tests\Ponto\Unit\Facial;
 use App\Ponto\Facial\HttpMotorFacial;
 use App\Ponto\Facial\MotorFacial;
 use App\Ponto\Facial\MotorFacialNaoConfigurado;
+use App\Ponto\Facial\PoseDoRosto;
 use App\Ponto\Facial\ResultadoFacial;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
@@ -26,6 +27,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 #[CoversClass(HttpMotorFacial::class)]
 #[CoversClass(ResultadoFacial::class)]
+#[CoversClass(PoseDoRosto::class)]
 #[Group('ponto')]
 final class HttpMotorFacialTest extends TestCase
 {
@@ -262,12 +264,46 @@ final class HttpMotorFacialTest extends TestCase
                 return self::json(200, ['pose' => $pose]);
             });
 
-            self::assertSame($pose, $this->motor($http)->pose(MotorFacial::LADO_DIREITA, self::quadros()[0]));
+            self::assertSame($pose, $this->motor($http)->pose(MotorFacial::LADO_DIREITA, self::quadros()[0])->situacao);
             self::assertSame(['POST', self::URL . '/pose'], [$pedido['metodo'], $pedido['url']]);
             self::assertContains('Authorization: Bearer ' . self::TOKEN, $pedido['headers']);
             self::assertSame(['desafio' => 'direita', 'quadro' => base64_encode(self::quadros()[0])], json_decode($pedido['body'], true));
             self::assertEquals([2, 2], [$pedido['timeout'], $pedido['max_duration']]);
         }
+    }
+
+    /** @return iterable<string, array{mixed, array<string, float>|null}> */
+    public static function posicoesDoRosto(): iterable
+    {
+        $certa = ['x' => 0.512, 'y' => 0.437, 'largura' => 0.391, 'altura' => 0.613];
+        yield 'os 4 números' => [$certa, $certa];
+        yield 'inteiros nas pontas e campo a mais' => [['x' => 0, 'largura' => 1, 'outro' => 'x'] + $certa, ['x' => 0.0, 'largura' => 1.0] + $certa];
+        yield 'sem a posição' => [null, null];
+        yield 'faltando um' => [array_diff_key($certa, ['altura' => 0]), null];
+        yield 'texto' => [['x' => '0.5'] + $certa, null];
+        yield 'nulo' => [['y' => null] + $certa, null];
+        yield 'que não é objeto' => ['0.5', null];
+    }
+
+    /** @param array<string, float>|null $esperada */
+    #[DataProvider('posicoesDoRosto')]
+    #[TestDox('pose com a posição do rosto ($_dataName): só fica se forem 4 números; a pose sai de qualquer jeito e nada vai a log')]
+    public function testPoseComAPosicaoDoRosto(mixed $recebida, ?array $esperada): void
+    {
+        $pose = $this->motor(self::responde(200, ['pose' => 'frente', 'rosto' => $recebida]))->pose(MotorFacial::LADO_ESQUERDA, 'x');
+
+        self::assertSame('frente', $pose->situacao);
+        self::assertEquals($esperada, $pose->rosto);
+        self::assertSame([], $this->log->getRecords());
+    }
+
+    #[TestDox('pose com número que estoura para infinito na posição do rosto: a pose sai sem a posição')]
+    public function testPoseComPosicaoInfinita(): void
+    {
+        $corpo = '{"pose":"virado","rosto":{"x":1e999,"y":0.5,"largura":0.3,"altura":0.4}}';
+        $http = new MockHttpClient(new MockResponse($corpo, ['http_code' => 200, 'response_headers' => ['Content-Type: application/json']]));
+
+        self::assertEquals(new PoseDoRosto('virado'), $this->motor($http)->pose(MotorFacial::LADO_ESQUERDA, 'x'));
     }
 
     /** @return iterable<string, array{MockResponse}> */
@@ -291,7 +327,7 @@ final class HttpMotorFacialTest extends TestCase
     #[TestDox('pose ($_dataName): indisponível, sem exceção e sem nada acima de depuração no log')]
     public function testPoseIndisponivel(MockResponse $resposta): void
     {
-        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor(new MockHttpClient($resposta))->pose(MotorFacial::LADO_ESQUERDA, self::quadros()[0]));
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor(new MockHttpClient($resposta))->pose(MotorFacial::LADO_ESQUERDA, self::quadros()[0])->situacao);
         self::assertSame([], array_filter($this->log->getRecords(), static fn (LogRecord $r): bool => $r->level->value > 100));
     }
 
@@ -299,14 +335,14 @@ final class HttpMotorFacialTest extends TestCase
     public function testPoseQuadroInvalidoENaoConfigurado(): void
     {
         $invalido = ResultadoFacial::MOTIVO_QUADROS_INVALIDOS;
-        self::assertSame($invalido, $this->motor(new MockHttpClient(self::json(400, ['erro' => 'quadro_invalido'])))->pose(MotorFacial::LADO_ESQUERDA, 'x'));
+        self::assertSame($invalido, $this->motor(new MockHttpClient(self::json(400, ['erro' => 'quadro_invalido'])))->pose(MotorFacial::LADO_ESQUERDA, 'x')->situacao);
 
         $semPedido = new MockHttpClient(static fn () => self::fail('Não devia chamar o serviço facial.'));
         foreach (['', str_repeat('x', MotorFacial::QUADRO_MAXIMO + 1)] as $quadro) {
-            self::assertSame($invalido, $this->motor($semPedido)->pose(MotorFacial::LADO_ESQUERDA, $quadro));
+            self::assertSame($invalido, $this->motor($semPedido)->pose(MotorFacial::LADO_ESQUERDA, $quadro)->situacao);
         }
-        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor($semPedido, '')->pose(MotorFacial::LADO_ESQUERDA, 'x'));
-        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, (new MotorFacialNaoConfigurado())->pose(MotorFacial::LADO_ESQUERDA, 'x'));
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, $this->motor($semPedido, '')->pose(MotorFacial::LADO_ESQUERDA, 'x')->situacao);
+        self::assertSame(ResultadoFacial::MOTIVO_INDISPONIVEL, (new MotorFacialNaoConfigurado())->pose(MotorFacial::LADO_ESQUERDA, 'x')->situacao);
     }
 
     #[TestDox('o log nunca leva quadro, vetor nem token')]

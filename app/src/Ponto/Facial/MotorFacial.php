@@ -50,10 +50,7 @@ interface MotorFacial
      * @param string $lado       um dos {@see self::LADOS}, o do desafio guardado na sessão
      * @param string $quadroJpeg os bytes do quadro JPEG (sem base64)
      *
-     * @return string uma das {@see self::POSES}, {@see ResultadoFacial::MOTIVO_QUADROS_INVALIDOS} (o serviço não leu o
-     *                quadro) ou {@see ResultadoFacial::MOTIVO_INDISPONIVEL}
-     *
      * @throws \InvalidArgumentException só se o lado estiver fora de {@see self::LADOS} (erro de programação)
      */
-    public function pose(string $lado, string $quadroJpeg): string;
+    public function pose(string $lado, string $quadroJpeg): PoseDoRosto;
 }

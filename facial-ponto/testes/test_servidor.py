@@ -18,13 +18,15 @@ from .cliente import TOKEN, esperar_no_log, pedir, pedir_json, servidor_no_ar
 
 VETOR = tuple(float(i) / 1000 for i in range(c.TAMANHO_DO_VETOR))
 
+ROSTO = {'x': 0.512, 'y': 0.437, 'largura': 0.391, 'altura': 0.613}
+
 
 class MotorDuble:
     """Guarda o que recebeu e devolve o resultado combinado."""
 
     def __init__(self, resultado: vida.Resultado | None = None):
         self.resultado = resultado or vida.Resultado(True, vetor=VETOR)
-        self.pose_combinada: str | None = vida.FRENTE
+        self.pose_combinada: dict | None = {'pose': vida.FRENTE, 'rosto': ROSTO}
         self.chamadas: list[tuple[str, list[bytes]]] = []
 
     def analisar(self, desafio, jpegs):
@@ -314,7 +316,7 @@ def consultar_pose(servidor, quadro=None, desafio='esquerda', **kwargs):
     vida.FRENTE, vida.VIRADO, vida.OPOSTO, vida.TRANSICAO, vida.SEM_ROSTO, vida.MAIS_DE_UM_ROSTO, vida.ROSTO_PEQUENO,
 ])
 def test_pose_devolve_so_a_pose(servidor, motor, pose):
-    motor.pose_combinada = pose
+    motor.pose_combinada = {'pose': pose}
 
     situacao, dados, resposta = consultar_pose(servidor, desafio='direita')
 
@@ -398,6 +400,10 @@ def test_sempre_sobram_conexoes_para_as_analises():
     assert c.CONEXOES_SIMULTANEAS - c.POSES_SIMULTANEAS >= 8
 
 
+def test_pose_leva_a_posicao_do_rosto(servidor):
+    assert consultar_pose(servidor)[:2] == (200, {'pose': vida.FRENTE, 'rosto': ROSTO})
+
+
 def test_pose_que_deu_certo_nao_enche_o_log_e_o_quadro_nunca_sai(servidor, caplog):
     quadro = quadros_b64(1)[0]
     with caplog.at_level(logging.DEBUG, logger='facial'):
@@ -407,6 +413,8 @@ def test_pose_que_deu_certo_nao_enche_o_log_e_o_quadro_nunca_sai(servidor, caplo
     linhas = [r for r in caplog.records if 'POST /pose' in r.getMessage()]
     assert [r.levelno for r in linhas] == [logging.DEBUG]
     assert quadro[:40] not in caplog.text
+    for valor in ROSTO.values():
+        assert str(valor) not in caplog.text
 
 
 # Log -------------------------------------------------------------------------------------------------------------

@@ -93,14 +93,14 @@ final class HttpMotorFacial implements MotorFacial
         return $this->interpretar($situacao, self::json($corpo, $tipo), $contexto + ['situacao' => $situacao, 'ms' => self::ms($inicio)]);
     }
 
-    public function pose(string $lado, string $quadroJpeg): string
+    public function pose(string $lado, string $quadroJpeg): PoseDoRosto
     {
         self::exigirLado($lado);
         if (!$this->configurado()) {
-            return ResultadoFacial::MOTIVO_INDISPONIVEL;
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_INDISPONIVEL);
         }
         if ($quadroJpeg === '' || \strlen($quadroJpeg) > self::QUADRO_MAXIMO) {
-            return ResultadoFacial::MOTIVO_QUADROS_INVALIDOS;
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_QUADROS_INVALIDOS);
         }
 
         try {
@@ -115,7 +115,7 @@ final class HttpMotorFacial implements MotorFacial
         } catch (ExceptionInterface $falha) {
             $this->logger->debug('Serviço facial: consulta de pose sem resposta.', ['rota' => self::ROTA_DA_POSE, 'falha' => $falha::class]);
 
-            return ResultadoFacial::MOTIVO_INDISPONIVEL;
+            return new PoseDoRosto(ResultadoFacial::MOTIVO_INDISPONIVEL);
         }
 
         return self::poseDoProtocolo($situacao, $json);
@@ -126,16 +126,16 @@ final class HttpMotorFacial implements MotorFacial
      *
      * @param array<mixed>|null $json
      */
-    private static function poseDoProtocolo(int $situacao, ?array $json): string
+    private static function poseDoProtocolo(int $situacao, ?array $json): PoseDoRosto
     {
         $pose = $json['pose'] ?? null;
         if ($situacao === 200 && \is_string($pose) && \in_array($pose, self::POSES, true)) {
-            return $pose;
+            return PoseDoRosto::doServico($pose, $json['rosto'] ?? null);
         }
 
-        return $situacao === 400 && ($json['erro'] ?? null) === 'quadro_invalido'
+        return new PoseDoRosto($situacao === 400 && ($json['erro'] ?? null) === 'quadro_invalido'
             ? ResultadoFacial::MOTIVO_QUADROS_INVALIDOS
-            : ResultadoFacial::MOTIVO_INDISPONIVEL;
+            : ResultadoFacial::MOTIVO_INDISPONIVEL);
     }
 
     private static function exigirLado(string $lado): void

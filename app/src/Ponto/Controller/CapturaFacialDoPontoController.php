@@ -13,6 +13,7 @@ use App\Ponto\Facial\AjustesDaFacial;
 use App\Ponto\Facial\CadastroFacialRecemFeito;
 use App\Ponto\Facial\DesafioDaFacial;
 use App\Ponto\Facial\MotorFacial;
+use App\Ponto\Facial\PoseDoRosto;
 use App\Ponto\Facial\QuadrosDaCaptura;
 use App\Ponto\Facial\ResultadoFacial;
 use App\Ponto\Repository\CadastroFacialDoPontoRepository;
@@ -36,7 +37,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - `POST /ponto/facial/desafio`: sorteia o lado do giro (esquerda ou direita), guarda na sessão por 120 s e devolve
  *   `{id, lado, quadros}` (`quadros`: quantos a câmera captura, ajustado pelo Master). Uso único.
  * - `POST /ponto/facial/pose` `{desafio, quadro}`: a pose do rosto num quadro, para a tela guiar a pessoa ao vivo. Confere
- *   o desafio sem o gastar e solta a sessão antes de chamar o motor. Responde `{pose}` ou `{motivo}`: `desafio` ou
+ *   o desafio sem o gastar e solta a sessão antes de chamar o motor. Responde `{pose, rosto}` (`rosto`: onde ele está, só
+ *   com exatamente um no quadro) ou `{motivo}`: `desafio` ou
  *   `quadros_invalidos` (422), `limite` (429) ou `indisponivel` (503, e a tela volta à captura por tempo).
  * - `POST /ponto/facial/cadastrar` `{desafio, quadros}`: consome o desafio, confere a prova de vida no motor e grava o
  *   template. De 6 a 12 quadros JPEG em base64, de até 60 KB cada. No máximo 5 por pessoa a cada 10 minutos. Gravou:
@@ -166,12 +168,12 @@ final class CapturaFacialDoPontoController extends AbstractController
         }
     }
 
-    private function respostaDaPose(string $pose): JsonResponse
+    private function respostaDaPose(PoseDoRosto $pose): JsonResponse
     {
-        return match ($pose) {
-            ResultadoFacial::MOTIVO_INDISPONIVEL => $this->json(['motivo' => $pose], Response::HTTP_SERVICE_UNAVAILABLE),
-            ResultadoFacial::MOTIVO_QUADROS_INVALIDOS => $this->json(['motivo' => $pose], Response::HTTP_UNPROCESSABLE_ENTITY),
-            default => $this->json(['pose' => $pose]),
+        return match ($pose->situacao) {
+            ResultadoFacial::MOTIVO_INDISPONIVEL => $this->json(['motivo' => $pose->situacao], Response::HTTP_SERVICE_UNAVAILABLE),
+            ResultadoFacial::MOTIVO_QUADROS_INVALIDOS => $this->json(['motivo' => $pose->situacao], Response::HTTP_UNPROCESSABLE_ENTITY),
+            default => $this->json($pose->paraJson()),
         };
     }
 

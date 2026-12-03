@@ -20,8 +20,8 @@ final class MotorFacialNaoConfigurado implements MotorFacial
         return ResultadoFacial::indisponivel();
     }
 
-    public function pose(string $lado, string $quadroJpeg): string
+    public function pose(string $lado, string $quadroJpeg): PoseDoRosto
     {
-        return ResultadoFacial::MOTIVO_INDISPONIVEL;
+        return new PoseDoRosto(ResultadoFacial::MOTIVO_INDISPONIVEL);
     }
 }

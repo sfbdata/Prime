@@ -372,3 +372,34 @@ def test_a_sequencia_que_a_pose_aprova_a_analise_aprova(desafio):
     assert [vida.pose(desafio, q) for q in quadros] == [vida.FRENTE] * 2 + [vida.VIRADO] * 2 + [vida.FRENTE] * 2
     resultado, _ = _avaliar(desafio, giros, quadros=quadros)
     assert resultado.ok is True
+
+
+def test_a_posicao_do_rosto_e_o_centro_e_o_tamanho_em_fracao_da_imagem():
+    # Caixa de 120 x 144 com o canto em (100, 60), num quadro de 320 x 240.
+    assert vida.responder_pose('esquerda', quadro(rosto())) == {
+        'pose': vida.FRENTE, 'rosto': {'x': 0.5, 'y': 0.55, 'largura': 0.375, 'altura': 0.6},
+    }
+    # Sem espelho: o rosto à esquerda da imagem tem o x menor, seja qual for o lado do desafio.
+    assert vida.responder_pose('direita', quadro(rosto(cx=100)))['rosto']['x'] == 0.312
+
+
+def test_o_rosto_pequeno_tambem_leva_a_posicao():
+    resposta = vida.responder_pose('esquerda', quadro(rosto(lado=40)))
+
+    assert resposta['pose'] == vida.ROSTO_PEQUENO
+    assert resposta['rosto']['largura'] == 0.125
+
+
+@pytest.mark.parametrize(
+    'detectado',
+    [quadro(), quadro(rosto(confianca=c.CONFIANCA_MINIMA - 0.01)), quadro(rosto(), rosto(cx=60, confianca=0.75))],
+    ids=['nenhum_rosto', 'rosto_pouco_confiavel', 'dois_rostos'],
+)
+def test_sem_um_rosto_so_nao_ha_posicao(detectado):
+    assert list(vida.responder_pose('esquerda', detectado)) == ['pose']
+
+
+def test_a_caixa_que_passa_da_borda_fica_entre_0_e_1():
+    posicao = vida.posicao_do_rosto(quadro(rosto(lado=400, cx=-10)))
+
+    assert posicao == {'x': 0.0, 'y': 0.861, 'largura': 1.0, 'altura': 1.0}

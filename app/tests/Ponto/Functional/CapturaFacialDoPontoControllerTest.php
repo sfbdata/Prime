@@ -394,6 +394,18 @@ final class CapturaFacialDoPontoControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    #[TestDox('Pose com um rosto: a posição dele vai junto, para a tela enquadrar')]
+    public function testPoseComAPosicaoDoRosto(): void
+    {
+        $this->motor->pose = 'rosto_pequeno';
+        $this->motor->rosto = ['x' => 0.512, 'y' => 0.437, 'largura' => 0.125, 'altura' => 0.2];
+
+        $this->pose($this->sortear()['id']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['pose' => 'rosto_pequeno', 'rosto' => $this->motor->rosto], $this->json());
+    }
+
     #[TestDox('Pose com o desafio vencido: 422 desafio, sem chamar o motor')]
     public function testPoseComDesafioVencido(): void
     {

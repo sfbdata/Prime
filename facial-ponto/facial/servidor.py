@@ -8,7 +8,8 @@ biblioteca padrão, no molde do validador-pdf.
   (motivos em `vida`). Erro do pedido: `{"erro": ...}` com 400, 401, 404, 405, 411, 413, 500 ou 503.
 - `POST /pose` (com o mesmo token): corpo JSON `{"desafio": "esquerda"|"direita", "quadro": "<jpeg base64>"}`, um quadro
   de até 60 KB. Resposta 200: `{"pose": ...}` com `frente`, `virado`, `oposto`, `transicao`, `sem_rosto`,
-  `mais_de_um_rosto` ou `rosto_pequeno` (`vida.pose`). Quadro que não é um JPEG aceito: 400 `quadro_invalido`. É só a
+  `mais_de_um_rosto` ou `rosto_pequeno` (`vida.pose`). Com exatamente um rosto, vai também
+  `"rosto": {"x", "y", "largura", "altura"}` (`vida.posicao_do_rosto`), que nunca vai a log. Quadro que não é um JPEG aceito: 400 `quadro_invalido`. É só a
   detecção, para a tela guiar a pessoa ao vivo; quem decide é sempre o `/analisar`.
 
 Token comparado em tempo constante; token vazio na configuração = 503 `nao_configurado` (nunca aceita chamada sem
@@ -57,7 +58,7 @@ class ServidorFacial(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, configuracao: Configuracao, motor):
-        """`motor` tem `analisar(desafio, jpegs) -> vida.Resultado` e `pose(desafio, jpeg) -> str | None` (o `motor.Motor`
+        """`motor` tem `analisar(desafio, jpegs) -> vida.Resultado` e `pose(desafio, jpeg) -> dict | None` (o `motor.Motor`
         de verdade, ou um dublê)."""
         self.configuracao = configuracao
         self.motor = motor
@@ -178,8 +179,8 @@ class Manipulador(BaseHTTPRequestHandler):
             self._autenticar()
             if rota == '/pose':
                 quadros = 1
-                pose = self._consultar_pose()
-                dados, descricao, nivel = {'pose': pose}, pose, logging.DEBUG
+                dados = self._consultar_pose()
+                descricao, nivel = dados['pose'], logging.DEBUG
             else:
                 desafio, jpegs = ler_pedido(self._ler_corpo(), self.server.configuracao)
                 if jpegs is None:
@@ -269,7 +270,7 @@ class Manipulador(BaseHTTPRequestHandler):
         finally:
             self.server.vaga.release()
 
-    def _consultar_pose(self) -> str:
+    def _consultar_pose(self) -> dict:
         # O lugar é pedido antes de ler o corpo: a consulta que sobra não segura a conexão de uma análise.
         if not self.server.poses.acquire(blocking=False):
             raise Resposta(HTTPStatus.SERVICE_UNAVAILABLE, 'ocupado', {'Retry-After': '1'})
