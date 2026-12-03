@@ -77,4 +77,28 @@ final class CpfCnpjConstraintTest extends TestCase
         $input->cpf = '52998224725';
         self::assertCount(0, $v->validate($input));
     }
+
+    #[TestDox('Perfil: CNPJ com letras e só com números valem; dígito errado recusa e o já gravado não trava')]
+    public function testCnpjDoPerfil(): void
+    {
+        $v = $this->validador();
+        $input = new DadosPessoaisInput();
+        $input->nomeCompleto = 'Pessoa Teste';
+        foreach (['12.ABC.345/01DE-35', '12abc34501de35', '11.222.333/0001-81'] as $valido) {
+            $input->cnpj = $valido;
+            self::assertCount(0, $v->validate($input), $valido);
+        }
+        foreach (['12.ABC.345/01DE-36', '11.222.333/0001-82'] as $errado) {
+            $input->cnpj = $errado;
+            $erros = $v->validate($input);
+            self::assertCount(1, $erros, $errado);
+            self::assertSame('CNPJ inválido. Confira os números.', $erros[0]->getMessage());
+        }
+
+        $input->cnpj = '12.ABC.345/01DE-36';
+        $input->cnpjInicial = '12ABC34501DE36';
+        self::assertCount(0, $v->validate($input));
+        $input->cnpjInicial = '12XYZ34501DE36';
+        self::assertCount(1, $v->validate($input), 'só as letras mudaram: confere de novo');
+    }
 }

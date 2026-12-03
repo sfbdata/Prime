@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Voto\Service;
 
+use App\Shared\Service\DigitoVerificador;
 use App\Validator\Cnpj;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
- * O CNPJ da entidade da assembleia (opcional): grava só os 14 dígitos e exibe com a máscara. Os dígitos verificadores
+ * O CNPJ da entidade da assembleia (opcional): grava as 14 posições sem máscara (números, ou letras maiúsculas e
+ * números no formato novo) e exibe com a máscara. Os dígitos verificadores
  * saem do validador do sistema ({@see Cnpj}), o mesmo do cadastro do escritório.
  */
 final class CnpjDaEntidade
@@ -25,12 +27,12 @@ final class CnpjDaEntidade
         if ('' === $informado) {
             return null;
         }
-        $digitos = self::somenteDigitos($informado);
-        if (14 !== \strlen($digitos) || 0 !== \count($this->validador->validate($digitos, new Cnpj()))) {
-            throw new OperacaoInvalidaNaAssembleiaException('Informe um CNPJ válido, com 14 dígitos, ou deixe em branco.');
+        $cnpj = DigitoVerificador::cnpjSemMascara($informado);
+        if (14 !== \strlen($cnpj) || 0 !== \count($this->validador->validate($cnpj, new Cnpj()))) {
+            throw new OperacaoInvalidaNaAssembleiaException('Informe um CNPJ válido, com 14 números ou letras, ou deixe em branco.');
         }
 
-        return $digitos;
+        return $cnpj;
     }
 
     public static function somenteDigitos(string $texto): string
@@ -38,14 +40,14 @@ final class CnpjDaEntidade
         return (string) preg_replace('/\D/', '', $texto);
     }
 
-    /** "00.000.000/0000-00" para 14 dígitos; qualquer outra coisa volta como veio. */
-    public static function formatar(?string $digitos): string
+    /** "00.000.000/0000-00" para as 14 posições sem máscara; qualquer outra coisa volta como veio. */
+    public static function formatar(?string $cnpj): string
     {
-        $digitos = (string) $digitos;
-        if (1 !== preg_match('/^\d{14}$/', $digitos)) {
-            return $digitos;
+        $cnpj = (string) $cnpj;
+        if (1 !== preg_match('/^[0-9A-Z]{12}\d{2}$/', $cnpj)) {
+            return $cnpj;
         }
 
-        return substr($digitos, 0, 2) . '.' . substr($digitos, 2, 3) . '.' . substr($digitos, 5, 3) . '/' . substr($digitos, 8, 4) . '-' . substr($digitos, 12, 2);
+        return substr($cnpj, 0, 2) . '.' . substr($cnpj, 2, 3) . '.' . substr($cnpj, 5, 3) . '/' . substr($cnpj, 8, 4) . '-' . substr($cnpj, 12, 2);
     }
 }

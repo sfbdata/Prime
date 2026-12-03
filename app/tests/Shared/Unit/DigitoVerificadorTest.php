@@ -56,6 +56,15 @@ final class DigitoVerificadorTest extends TestCase
         self::assertFalse(DigitoVerificador::ehCnpjAlfanumerico('529.982.247-25'));
     }
 
+    #[TestDox('Sem máscara: o CNPJ com letras fica em maiúsculas; o resto fica só com os dígitos, como sempre')]
+    public function testCnpjSemMascara(): void
+    {
+        self::assertSame('12ABC34501DE35', DigitoVerificador::cnpjSemMascara('12.abc.345/01de-35'));
+        self::assertSame('11222333000181', DigitoVerificador::cnpjSemMascara('CNPJ 11.222.333/0001-81'));
+        self::assertSame('', DigitoVerificador::cnpjSemMascara(null));
+        self::assertSame('', DigitoVerificador::cnpjSemMascara('abc'));
+    }
+
     #[DataProvider('cnpjs')]
     #[TestDox('CNPJ $cnpj → $valido')]
     public function testCnpj(string $cnpj, bool $valido): void
