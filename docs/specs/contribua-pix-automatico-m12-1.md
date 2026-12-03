@@ -103,6 +103,11 @@ alteração de expectativa.
   (estado de pagamento que já existe), `no_prazo` (a contagem segue) ou `indefinido` (gateway sem resposta: a tela não afirma
   nada e pergunta de novo). Quem fechou a tela: `ConciliarAssinaturasUseCase` encerra os vencidos por pedido, e a falha de
   um não para os outros (roda de hora em hora, então o encerramento sem tela aberta leva até 60 minutos depois do prazo).
+  Autorização Ativa no banco nunca vence por prazo: é conferida no pedido local e de novo depois da reconsulta, antes de
+  qualquer cancelamento; a resposta é `autorizado` e a tela para a contagem e mostra o pagamento em confirmação (sem
+  "Nada foi cobrado" nem outro QR). Quem pede OUTRO plano ou o cartão segue a Q5 (cancela). A conciliação usa
+  `pg_try_advisory_lock`: com a trava do escritório ocupada pula o pedido para a próxima rodada. Pedir de novo o mesmo
+  plano depois do prazo, com autorização Ativa, volta o mesmo pedido (sem outra cobrança).
   Pedir de novo com Pix vencido encerra e cria outro; dentro do prazo reaproveita o QR. O cartão não muda. O desenho v136 é
   omisso sobre a contagem: usa os componentes e as cores do próprio checkout. Acessibilidade: o relógio é `role="timer"` sem
   leitura por segundo; só dois avisos educados (5 minutos e 1 minuto).

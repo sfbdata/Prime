@@ -130,7 +130,10 @@ final class ConciliarAssinaturasUseCase
         $falhas = 0;
         foreach ($this->assinaturas->pixAguardandoCriadosAte($this->prazoDoPix->criadosAteVencer()) as $pedido) {
             try {
-                $estado = $this->encerrarPix->encerrarVencido($pedido)->estado;
+                $estado = $this->encerrarPix->encerrarVencidoSeLivre($pedido)?->estado;
+                if ($estado === null) {
+                    continue; // trava do escritório ocupada (checkout em andamento): fica para a próxima rodada
+                }
                 $encerrados += $estado === EstadoDoPixNoPrazo::Encerrado ? 1 : 0;
                 $falhas += $estado === EstadoDoPixNoPrazo::Indefinido ? 1 : 0;
             } catch (\Throwable $falha) {

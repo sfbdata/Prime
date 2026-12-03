@@ -11,6 +11,8 @@ enum DesfechoDoPix: string
     case Cancelado = 'cancelado';
     /** Há pagamento (assinatura ativa ou mês pago): nada foi cancelado e o pedido foi atualizado. */
     case Pago = 'pago';
+    /** Só quando quem chama respeita a autorização: o Pix já está autorizado no banco, então nada foi cancelado (a 1ª cobrança segue em confirmação). */
+    case Autorizado = 'autorizado';
     /** Nenhuma das duas (ex.: inadimplente sem pagamento): o pedido segue como o gateway o informou. */
     case Outro = 'outro';
 }

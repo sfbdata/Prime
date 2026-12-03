@@ -22,8 +22,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Tempo limite do Pix recorrente (spec contribua-pix-automatico-m12-1, seção "Tempo limite do Pix"): quando a contagem da
  * tela zera, ou a conciliação periódica passa, o servidor confere o prazo (60 minutos de `criada_em`), consulta o gateway
- * e só cancela se nada foi pago ({@see EncerramentoDoPix}, a mesma segurança do Pix abandonado). Pix pago ou já autorizado
- * nunca é cancelado por prazo. Gateway fora do ar: nada muda e a próxima tentativa refaz.
+ * e só cancela se nada foi pago ({@see EncerramentoDoPix}, a mesma segurança do Pix abandonado). Pix pago ou com autorização
+ * Ativa no banco nunca é cancelado por prazo. Gateway fora do ar: nada muda e a próxima tentativa refaz.
  *
  * Usa a mesma trava por escritório do `IniciarAssinaturaUseCase`: encerrar e pedir outro QR não correm juntos.
  */
@@ -54,11 +54,32 @@ final class EncerrarPixVencidoUseCase
         return $this->encerrarVencido($pedido);
     }
 
-    /** Também usado pela conciliação (sem pessoa logada): a posse já vem do pedido, que é lido do próprio escritório. */
+    /** A rota da tela: espera a trava do escritório (como o iniciar). */
     public function encerrarVencido(AssinaturaDeEspaco $pedido): PixNoPrazo
     {
         $tenantId = (int) $pedido->getTenant()->getId();
         $this->conexao->executeStatement('SELECT pg_advisory_lock(?, ?)', [IniciarAssinaturaUseCase::TRAVA, $tenantId]);
+
+        return $this->decidirTravado($pedido, $tenantId);
+    }
+
+    /**
+     * A conciliação (sem pessoa logada; a posse vem do pedido, lido do próprio escritório): com a trava do escritório ocupada
+     * não espera, devolve null e o pedido fica para a próxima rodada.
+     */
+    public function encerrarVencidoSeLivre(AssinaturaDeEspaco $pedido): ?PixNoPrazo
+    {
+        $tenantId = (int) $pedido->getTenant()->getId();
+        if (!$this->conexao->fetchOne('SELECT pg_try_advisory_lock(?, ?)', [IniciarAssinaturaUseCase::TRAVA, $tenantId])) {
+            return null;
+        }
+
+        return $this->decidirTravado($pedido, $tenantId);
+    }
+
+    /** Com a trava já tomada: decide e a solta no fim. */
+    private function decidirTravado(AssinaturaDeEspaco $pedido, int $tenantId): PixNoPrazo
+    {
         try {
             $this->em->refresh($pedido);
 
@@ -76,12 +97,15 @@ final class EncerrarPixVencidoUseCase
         if (!$this->prazo->venceu($pedido)) {
             return new PixNoPrazo(EstadoDoPixNoPrazo::NoPrazo, $this->prazo->segundosRestantes($pedido));
         }
+        if (EncerramentoDoPix::autorizado($pedido)) {
+            return new PixNoPrazo(EstadoDoPixNoPrazo::Autorizado);
+        }
         $gateway = $this->gateways->porCodigo($pedido->getGateway());
         if ($gateway === null) {
             return new PixNoPrazo(EstadoDoPixNoPrazo::Indefinido);
         }
         try {
-            return self::estadoDe($this->encerramento->encerrar($gateway, $pedido));
+            return self::estadoDe($this->encerramento->encerrar($gateway, $pedido, respeitarAutorizacao: true));
         } catch (FalhaNoGateway $falha) {
             $this->logger->error('Contribua: o Pix vencido não foi encerrado (gateway sem resposta)', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
 
@@ -94,6 +118,7 @@ final class EncerrarPixVencidoUseCase
         return new PixNoPrazo(match ($desfecho) {
             DesfechoDoPix::Cancelado => EstadoDoPixNoPrazo::Encerrado,
             DesfechoDoPix::Pago => EstadoDoPixNoPrazo::Pago,
+            DesfechoDoPix::Autorizado => EstadoDoPixNoPrazo::Autorizado,
             DesfechoDoPix::Outro => EstadoDoPixNoPrazo::Indefinido,
         });
     }

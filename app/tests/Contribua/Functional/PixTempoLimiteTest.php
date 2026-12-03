@@ -8,7 +8,9 @@ use App\Contribua\Controller\AssinaturaDeEspacoController;
 use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Entity\EspacoDoEscritorio;
 use App\Contribua\Enum\OrigemDaLiberacao;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
+use App\Contribua\Gateway\SituacaoNoGateway;
 use App\Contribua\Repository\ConfiguracaoDePagamentoRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\UseCase\ConciliarAssinaturasUseCase;
@@ -22,6 +24,7 @@ use App\Entity\Tenant\TenantRole;
 use App\Tests\Contribua\Doubles\GatewayFalso;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -274,7 +277,7 @@ final class PixTempoLimiteTest extends JusPrimeWebTestCase
         $this->em->persist($pedidoDeCartao);
         $this->em->flush();
         $this->envelhecer((int) $pedidoDeCartao->getId(), 120);
-        $this->gateway->assinaturas['sub_cartao'] = new \App\Contribua\Gateway\SituacaoNoGateway('sub_cartao', SituacaoDaAssinatura::Aguardando, null, $pedidoDeCartao->referencia(), null, 1990);
+        $this->gateway->assinaturas['sub_cartao'] = new SituacaoNoGateway('sub_cartao', SituacaoDaAssinatura::Aguardando, null, $pedidoDeCartao->referencia(), null, 1990);
 
         $resultado = $this->conciliar();
 
@@ -315,6 +318,117 @@ final class PixTempoLimiteTest extends JusPrimeWebTestCase
         self::assertSame(0, $resultado['pixEncerrados']);
         self::assertSame([], $this->gateway->canceladas);
         self::assertSame(SituacaoDaAssinatura::Ativa, $this->situacao($inicio['id']));
+    }
+
+    #[TestDox('Autorizado no banco (valor local) e vencido: nada é cancelado, a resposta é autorizado e o gateway nem é consultado')]
+    public function testAutorizadoLocalmenteNaoVence(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $this->autorizarLocalmente($inicio['id']);
+
+        $resposta = $this->encerrar($inicio['id']);
+
+        self::assertSame('autorizado', $resposta['estado']);
+        self::assertSame([], $this->gateway->canceladas);
+        self::assertSame(SituacaoDaAssinatura::Aguardando, $this->situacao($inicio['id']));
+    }
+
+    #[TestDox('Autorização que só aparece na reconsulta (o valor local estava velho): nada é cancelado e o pedido guarda a autorização')]
+    public function testAutorizacaoSoNaReconsulta(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $this->autorizarNoGateway();
+
+        $resposta = $this->encerrar($inicio['id']);
+
+        self::assertSame('autorizado', $resposta['estado']);
+        self::assertSame([], $this->gateway->canceladas);
+        $this->em->clear();
+        self::assertSame(AutorizacaoDoPix::Ativa, $this->em->find(AssinaturaDeEspaco::class, $inicio['id'])?->getAutorizacaoPix());
+    }
+
+    #[TestDox('Conciliação: Pix vencido autorizado (local ou só no gateway) não é cancelado nem conta como falha')]
+    public function testConciliacaoComAutorizada(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $this->autorizarNoGateway();
+
+        $resultado = $this->conciliar();
+
+        self::assertSame(0, $resultado['pixEncerrados']);
+        self::assertSame(0, $resultado['falhas']);
+        self::assertSame([], $this->gateway->canceladas);
+        self::assertSame(SituacaoDaAssinatura::Aguardando, $this->situacao($inicio['id']));
+    }
+
+    #[TestDox('Pedir de novo o MESMO plano depois do prazo com Pix autorizado: volta o mesmo pedido, sem cancelar e sem outra cobrança')]
+    public function testMesmoPlanoDepoisDoPrazoComAutorizada(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $this->autorizarNoGateway();
+
+        $denovo = $this->assinarPorPix();
+
+        self::assertTrue($denovo['ok'], json_encode($denovo) ?: '');
+        self::assertSame($inicio['id'], $denovo['id']);
+        self::assertNull($denovo['qr']);
+        self::assertSame(0, $denovo['segundosRestantes']);
+        self::assertSame([], $this->gateway->canceladas);
+        self::assertSame(1, $this->contarAssinaturas());
+        self::assertCount(1, $this->gateway->assinaturas, 'nenhuma assinatura nova no gateway');
+    }
+
+    #[TestDox('Q5 não muda: outro plano com o Pix vencido e autorizado continua cancelando o anterior e criando o novo')]
+    public function testOutroPlanoContinuaComoNaQ5(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $this->autorizarLocalmente($inicio['id']);
+
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        $novo = $this->post('/contribua/assinatura', ['plano' => 'profissional', 'forma' => 'pix', 'documento' => self::DOCUMENTO]);
+
+        self::assertTrue($novo['ok'], json_encode($novo) ?: '');
+        self::assertNotSame($inicio['id'], $novo['id']);
+        self::assertSame(['sub_pix_1'], $this->gateway->canceladas);
+    }
+
+    #[TestDox('Conciliação com a trava do escritório ocupada: pula o pedido (sem esperar nem falhar) e o pega na rodada seguinte')]
+    public function testTravaOcupadaNaConciliacao(): void
+    {
+        $inicio = $this->assinarPorPix();
+        $this->envelhecer($inicio['id'], 61);
+        $outra = DriverManager::getConnection(static::getContainer()->get(Connection::class)->getParams());
+        $outra->executeStatement('SELECT pg_advisory_lock(?, ?)', [IniciarAssinaturaUseCase::TRAVA, $this->escritorio->getId()]);
+        try {
+            $ocupada = $this->conciliar();
+            self::assertSame(0, $ocupada['pixEncerrados']);
+            self::assertSame([], $this->gateway->canceladas);
+            self::assertSame(SituacaoDaAssinatura::Aguardando, $this->situacao($inicio['id']));
+        } finally {
+            $outra->executeStatement('SELECT pg_advisory_unlock(?, ?)', [IniciarAssinaturaUseCase::TRAVA, $this->escritorio->getId()]);
+            $outra->close();
+        }
+
+        self::assertSame(1, $this->conciliar()['pixEncerrados']);
+        self::assertSame(SituacaoDaAssinatura::Cancelada, $this->situacao($inicio['id']));
+    }
+
+    private function autorizarLocalmente(int $pedidoId): void
+    {
+        static::getContainer()->get(Connection::class)->executeStatement("UPDATE contribua_assinatura SET autorizacao_pix = 'ativa' WHERE id = ?", [$pedidoId]);
+        $this->em->clear();
+    }
+
+    /** O banco do pagador autorizou, mas a primeira cobrança segue sem pagamento (o Asaas ainda diz "aguardando"). */
+    private function autorizarNoGateway(): void
+    {
+        $atual = $this->gateway->assinaturas['sub_pix_1'];
+        $this->gateway->assinaturas['sub_pix_1'] = new SituacaoNoGateway('sub_pix_1', SituacaoDaAssinatura::Aguardando, null, $atual->referencia, $atual->idDoCliente, $atual->valorCentavos, autorizacaoPix: AutorizacaoDoPix::Ativa);
     }
 
     /** A conciliação roda no console, sem escritório logado: o filtro de tenant do navegador é desligado. */

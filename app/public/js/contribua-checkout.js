@@ -245,7 +245,9 @@
                 if (typeof d.segundosRestantes === 'number') {
                     iniciarContagem(d.segundosRestantes, sessaoDoPix);
                 }
-                mostrarQr(d.qr, sessaoDoPix);
+                if (d.segundosRestantes !== 0) {
+                    mostrarQr(d.qr, sessaoDoPix);
+                }
             })
             .catch((e) => {
                 botaoProcessando(false);
@@ -383,7 +385,7 @@
                 if (d.ok && d.estado === 'encerrado') {
                     mostrarFim('O tempo para pagar acabou. Nada foi cobrado.', true);
                     $('[data-co-pix-aviso]', modal).textContent = 'O tempo para pagar acabou. Nada foi cobrado.';
-                } else if (d.ok && d.estado === 'pago') {
+                } else if (d.ok && (d.estado === 'pago' || d.estado === 'autorizado')) {
                     jaAutorizei();
                 } else if (d.ok && d.estado === 'no_prazo' && typeof d.segundosRestantes === 'number') {
                     iniciarContagem(d.segundosRestantes, sessao);

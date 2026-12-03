@@ -160,9 +160,9 @@ final class IniciarAssinaturaUseCase
 
         // Repetição (clique duplo, aba reaberta): o pedido Pix que aguarda o pagamento, ainda dentro do prazo, volta com o QR e a
         // contagem de onde estava, sem segunda assinatura. Vencido não volta: cai no encerramento abaixo e nasce outro.
-        $aguardando = $this->pedidoPixAguardando($quem->tenantId(), $gateway, $plano, $valor);
+        $aguardando = $this->pixParaReaproveitar($gateway, $this->pedidoPixAguardando($quem->tenantId(), $gateway, $plano, $valor));
         if ($aguardando !== null) {
-            return new InicioDaAssinatura((int) $aguardando->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $this->qrDoPedido($gateway, $aguardando), $this->prazo->segundosRestantes($aguardando));
+            return $this->inicioDoPixReaproveitado($gateway, $aguardando);
         }
 
         $this->trocarPixAbandonado($quem->tenantId());
@@ -180,17 +180,49 @@ final class IniciarAssinaturaUseCase
         return new InicioDaAssinatura((int) $pedido->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $assinatura->qr, $this->prazo->segundosRestantes($pedido));
     }
 
-    /** O pedido Pix do escritório, do mesmo pacote e valor, ligado ao gateway, ainda sem pagamento e dentro do prazo. */
+    /** O pedido Pix do escritório, do mesmo pacote e valor, ligado ao gateway e ainda sem pagamento (vencido ou não: quem decide é `pixParaReaproveitar`). */
     private function pedidoPixAguardando(int $tenantId, GatewayDeAssinatura $gateway, Plano $plano, int $valor): ?AssinaturaDeEspaco
     {
         foreach ($this->assinaturas->doTenant($tenantId) as $pedido) {
-            if ($pedido->porPix() && $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando && $pedido->getIdDaAssinatura() !== null && !$this->prazo->venceu($pedido)
+            if ($pedido->porPix() && $pedido->getSituacao() === SituacaoDaAssinatura::Aguardando && $pedido->getIdDaAssinatura() !== null
                 && $pedido->getGateway() === $gateway->codigo() && $pedido->getPlano()->getId() === $plano->getId() && $pedido->getValorCentavos() === $valor) {
                 return $pedido;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Dentro do prazo, o mesmo pedido volta. Vencido: o servidor o encerra (e nasce outro) só se nada foi pago; se o Pix
+     * já está autorizado no banco, continua aguardando a 1ª cobrança (sem outra cobrança) e volta o mesmo pedido. Pago: JA_ASSINA.
+     */
+    private function pixParaReaproveitar(AssinaPorPix&GatewayDeAssinatura $gateway, ?AssinaturaDeEspaco $pedido): ?AssinaturaDeEspaco
+    {
+        if ($pedido === null || !$this->prazo->venceu($pedido)) {
+            return $pedido;
+        }
+        try {
+            $desfecho = $this->encerramento->encerrar($gateway, $pedido, respeitarAutorizacao: true);
+        } catch (FalhaNoGateway $falha) {
+            $this->logger->error('Contribua: o Pix vencido não foi encerrado no gateway', ['pedido' => $pedido->getId(), 'erro' => $falha->getMessage()]);
+
+            throw new \DomainException(self::PIX_ANTERIOR_NAO_CANCELADO, 0, $falha);
+        }
+        if ($desfecho === DesfechoDoPix::Pago) {
+            throw new \DomainException(self::JA_ASSINA);
+        }
+
+        return $desfecho === DesfechoDoPix::Autorizado ? $pedido : null;
+    }
+
+    private function inicioDoPixReaproveitado(AssinaPorPix&GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido): InicioDaAssinatura
+    {
+        // Autorizado e vencido: sem QR novo (a tela só mostra o pagamento em confirmação).
+        $vencido = $this->prazo->venceu($pedido);
+        $qr = $vencido ? null : $this->qrDoPedido($gateway, $pedido);
+
+        return new InicioDaAssinatura((int) $pedido->getId(), InicioDaAssinatura::MODO_PIX, null, null, $gateway->codigo(), $qr, $this->prazo->segundosRestantes($pedido));
     }
 
     private function qrDoPedido(AssinaPorPix $gateway, AssinaturaDeEspaco $pedido): ?QrDoPix

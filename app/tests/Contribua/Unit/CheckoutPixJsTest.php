@@ -58,6 +58,7 @@ final class CheckoutPixJsTest extends TestCase
         self::assertStringContainsString("d.ok && d.estado === 'encerrado'", $js, '"Nada foi cobrado" só com o servidor confirmando');
         self::assertStringContainsString("d.estado === 'pago'", $js);
         self::assertStringContainsString("replace(/\\/0\\/pix\\/encerrar\$/, '/' + pedidoDoPix + '/pix/encerrar')", $js);
+        self::assertStringContainsString("d.estado === 'autorizado'", $js, 'autorizado no banco: mostra o pagamento em confirmação, sem "Nada foi cobrado"');
         self::assertStringContainsString('tentativa >= 8', $js, 'sem resposta clara: repete, sem afirmar nada');
 
         self::assertStringContainsString('Tempo limite para conclusão do pagamento', $twig);

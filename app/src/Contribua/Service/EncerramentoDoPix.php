@@ -6,6 +6,7 @@ namespace App\Contribua\Service;
 
 use App\Contribua\Entity\AssinaturaDeEspaco;
 use App\Contribua\Enum\DesfechoDoPix;
+use App\Contribua\Gateway\AutorizacaoDoPix;
 use App\Contribua\Gateway\FalhaNoGateway;
 use App\Contribua\Gateway\GatewayDeAssinatura;
 use App\Contribua\Gateway\SituacaoDaAssinatura;
@@ -31,17 +32,34 @@ final class EncerramentoDoPix
     ) {
     }
 
-    /** @throws FalhaNoGateway o gateway não respondeu: nada foi alterado além do que a reconsulta já aplicou */
-    public function encerrar(GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido): DesfechoDoPix
+    /**
+     * `$respeitarAutorizacao` (tempo limite): Pix com autorização Ativa no banco nunca é cancelado. A autorização é conferida
+     * no pedido local e de novo depois da reconsulta (o valor local pode estar velho), sempre antes do cancelamento. Quem
+     * troca de plano ou vai ao cartão (Q5) não respeita: cancela como sempre.
+     *
+     * @throws FalhaNoGateway o gateway não respondeu: nada foi alterado além do que a reconsulta já aplicou
+     */
+    public function encerrar(GatewayDeAssinatura $gateway, AssinaturaDeEspaco $pedido, bool $respeitarAutorizacao = false): DesfechoDoPix
     {
+        if ($respeitarAutorizacao && self::autorizado($pedido)) {
+            return DesfechoDoPix::Autorizado;
+        }
         $id = (string) $pedido->getIdDaAssinatura();
         $agora = $this->atualizacao->reconsultar($gateway, $id);
         if ($agora?->getSituacao() !== SituacaoDaAssinatura::Aguardando) {
             return self::desfechoDe($agora);
         }
+        if ($respeitarAutorizacao && (self::autorizado($agora) || self::autorizado($pedido))) {
+            return DesfechoDoPix::Autorizado;
+        }
         $gateway->cancelar($id);
 
         return $this->fecharCancelado($gateway, $pedido, $id);
+    }
+
+    public static function autorizado(AssinaturaDeEspaco $pedido): bool
+    {
+        return $pedido->getAutorizacaoPix() === AutorizacaoDoPix::Ativa;
     }
 
     /** O desfecho de um pedido que já não aguarda: Ativa e mês pago são Pago; cancelada sem pagamento é Cancelado. */
