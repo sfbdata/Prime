@@ -433,8 +433,9 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
 
         $this->logarComTenant($this->client, $this->primario, $this->tenant);
         $url = sprintf('/tenant/%d/user/%d/dados-pessoais', $this->tenant->getId(), $this->secundario->getId());
+        $token = $this->tokenCsrf('profile_dados');
         $this->client->request('POST', $url, ['dados_pessoais' => [
-            '_token' => $this->tokenCsrf('profile_dados'), 'nomeCompleto' => 'Jéssica Martins Souza', 'cpf' => '123',
+            '_token' => $token, 'nomeCompleto' => 'Jéssica Martins Souza', 'cpf' => '529.982.247-25',
         ]]);
 
         self::assertResponseRedirects();
@@ -445,7 +446,15 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertSame('82911112222', $salvo?->getTelefone());
         self::assertSame('jessica@pix.com.br', $salvo?->getChavePixRecompensa(), 'o admin não apaga a chave PIX');
         self::assertSame([Genero::Feminino, Atuacao::Advogado], [$salvo?->getGenero(), $salvo?->getAtuacao()], 'o admin não apaga gênero nem atuação');
-        self::assertSame('123', $salvo?->getCpf(), 'a regra dos 11 números é só do modal do perfil');
+        self::assertSame('52998224725', preg_replace('/\D/', '', (string) $salvo?->getCpf()));
+
+        $this->client->request('POST', $url, ['dados_pessoais' => [
+            '_token' => $token, 'nomeCompleto' => 'Outro Nome', 'cpf' => '529.982.247-26',
+        ]]);
+        self::assertContains('CPF inválido. Confira os números.', $this->client->getRequest()->getSession()->getFlashBag()->peek('danger'));
+        $this->em->clear();
+        $salvo = $this->em->getRepository(UserProfile::class)->findOneBy(['user' => $this->secundario->getId()]);
+        self::assertSame('Jéssica Martins Souza', $salvo?->getNomeCompleto(), 'CPF com dígito errado é recusado na ficha também');
     }
 
     #[TestDox('revisão mensal sem o token AJAX responde 403 e não grava')]

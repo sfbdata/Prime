@@ -66,15 +66,15 @@ final class CpfCnpjConstraintTest extends TestCase
         $input = new DadosPessoaisInput();
         $input->nomeCompleto = 'Pessoa Teste';
         $input->cpf = '52998224735';
-        $erros = $v->validate($input, null, ['perfil']);
+        $erros = $v->validate($input);
         self::assertCount(1, $erros);
         self::assertSame('CPF inválido. Confira os números.', $erros[0]->getMessage());
 
         $input->cpfInicial = '529.982.247-35';
-        self::assertCount(0, $v->validate($input, null, ['perfil']));
+        self::assertCount(0, $v->validate($input));
 
         $input->cpfInicial = null;
         $input->cpf = '52998224725';
-        self::assertCount(0, $v->validate($input, null, ['perfil']));
+        self::assertCount(0, $v->validate($input));
     }
 }

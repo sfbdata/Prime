@@ -108,7 +108,12 @@ final class IniciarAssinaturaUseCase
      */
     private function gravarAmpliacaoAutomatica(Solicitante $quem, bool $ligada): void
     {
-        $this->ampliacao->executar($quem, $ligada);
+        try {
+            $this->ampliacao->executar($quem, $ligada);
+        } catch (\Throwable $erro) {
+            // O pedido já existe no gateway: falhar aqui mostraria erro com a cobrança criada.
+            $this->logger->error('Contribua: a escolha da ampliação automática não foi gravada', ['tenant' => $quem->tenantId(), 'ligada' => $ligada, 'erro' => $erro->getMessage()]);
+        }
     }
 
     private function iniciar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador): InicioDaAssinatura
