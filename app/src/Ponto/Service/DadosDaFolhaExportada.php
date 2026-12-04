@@ -10,6 +10,7 @@ use App\Ponto\Entity\Feriado;
 use App\Ponto\Entity\JornadaColaborador;
 use App\Ponto\Entity\JornadaTenant;
 use App\Repository\UserTenantRepository;
+use App\Shared\Service\DigitoVerificador;
 
 /**
  * Dados da folha de ponto exportada (PDF e XLSX): empregador, empregado, jornada, linhas do mês
@@ -284,7 +285,7 @@ final class DadosDaFolhaExportada
 
     private function formatarCnpj(string $cnpj): string
     {
-        $raw = preg_replace('/\D/', '', $cnpj) ?? '';
+        $raw = DigitoVerificador::cnpjSemMascara($cnpj);
         if (strlen($raw) === 14) {
             return sprintf('%s.%s.%s/%s-%s', substr($raw, 0, 2), substr($raw, 2, 3), substr($raw, 5, 3), substr($raw, 8, 4), substr($raw, 12, 2));
         }
