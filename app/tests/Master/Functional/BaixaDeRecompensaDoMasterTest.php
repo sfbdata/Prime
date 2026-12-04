@@ -251,6 +251,26 @@ final class BaixaDeRecompensaDoMasterTest extends JusPrimeWebTestCase
         self::assertSame('ana.perfil@pix.com.br', $dados['chavePixDoPerfil']);
     }
 
+    #[TestDox('dados de recebimento: CNPJ com letras é aceito e devolvido em maiúsculas; a lista mostra só os 2 últimos')]
+    public function testDadosDeRecebimentoComCnpjComLetras(): void
+    {
+        $this->entrarComoMaster();
+        $ana = $this->indicadoraLiberada();
+        $url = '/master/recompensas/usuarios/' . $ana->getId() . '/recebimento';
+
+        $this->enviarJson('PUT', $url, ['nome' => 'Ana Empresa', 'documento' => '12.abc.345/01de-35', 'chavePix' => '']);
+        self::assertResponseIsSuccessful();
+        $linha = $this->linhaDe($this->json(), (int) $ana->getId());
+        self::assertSame('**.***.***/****-35', $linha['recebimento']['documentoMascarado']);
+        self::assertStringNotContainsString('12ABC34501DE35', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', $url);
+        self::assertSame('12ABC34501DE35', $this->json()['documento']);
+
+        $this->enviarJson('PUT', $url, ['nome' => 'Ana Empresa', 'documento' => '12.ABC.345/01DE-36', 'chavePix' => '']);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     #[TestDox('dados de recebimento: documento inválido recusa; a lista mostra só o documento mascarado e o GET devolve o completo')]
     public function testDadosDeRecebimento(): void
     {

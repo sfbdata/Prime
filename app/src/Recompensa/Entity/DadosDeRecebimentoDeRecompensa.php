@@ -105,7 +105,7 @@ class DadosDeRecebimentoDeRecompensa implements Auditavel
     }
 
     /**
-     * Confere e normaliza os três campos (nome aparado, documento só com dígitos, chave nula se vazia). O UseCase chama
+     * Confere e normaliza os três campos (nome aparado, documento sem máscara (o CNPJ com letras mantém as letras), chave nula se vazia). O UseCase chama
      * antes de abrir a transação: recusa dentro dela fecharia o EntityManager.
      *
      * @return array{string, string, ?string}
@@ -118,7 +118,8 @@ class DadosDeRecebimentoDeRecompensa implements Auditavel
         if ($nome === '' || mb_strlen($nome) > self::NOME_MAXIMO) {
             throw new RecompensaRecusada('Informe o nome de quem recebe (até 120 caracteres).');
         }
-        $digitos = DigitoVerificador::digitos($documento);
+        // O CNPJ novo tem letras: elas ficam (em maiúsculas); CPF e CNPJ só com números ficam só com dígitos.
+        $digitos = DigitoVerificador::cnpjSemMascara($documento);
         if (!DigitoVerificador::cpfValido($digitos) && !DigitoVerificador::cnpjValido($digitos)) {
             throw new RecompensaRecusada('Informe um CPF ou CNPJ válido.');
         }

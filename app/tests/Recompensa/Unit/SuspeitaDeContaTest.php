@@ -32,6 +32,13 @@ final class SuspeitaDeContaTest extends TestCase
         self::assertSame(['cnpj'], SuspeitaDeConta::motivos([1], [2], ['12345678000199'], ['11111111000111', '12.345.678/0001-99'], null, null));
     }
 
+    #[TestDox('CNPJ com letras: casa com a mesma pontuação ou sem, e CNPJs que só coincidem nos números não casam')]
+    public function testMesmoCnpjComLetras(): void
+    {
+        self::assertSame(['cnpj'], SuspeitaDeConta::motivos([1], [2], ['12ABC34501DE35'], ['12.abc.345/01de-35'], null, null));
+        self::assertSame([], SuspeitaDeConta::motivos([1], [2], ['12ABC34501DE35'], ['12XYZ34501DE35'], null, null));
+    }
+
     /** @return iterable<string, array{list<string|null>, list<string|null>}> */
     public static function cnpjsQueNaoCasam(): iterable
     {

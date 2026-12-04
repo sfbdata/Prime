@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Recompensa\Service;
 
+use App\Shared\Service\DigitoVerificador;
+
 /**
  * Regra de suspeita de uma conta indicada (antifraude das recompensas; desenho 05 Perfis 1.2 VS 25.10.26, `suspeita()`;
  * spec perfis-1.2-vs-25-10-recompensas-e-planos, F3). Pura, sem banco: recebe o que o repositório leu e devolve os motivos.
@@ -74,11 +76,11 @@ final class SuspeitaDeConta
     /**
      * @param list<string|null> $cnpjs
      *
-     * @return list<string> só os CNPJs com dígitos, sem pontuação
+     * @return list<string> só os CNPJs informados, sem pontuação (o CNPJ com letras mantém as letras, em maiúsculas)
      */
     private static function soDigitos(array $cnpjs): array
     {
-        $limpos = array_map(static fn (?string $c): string => preg_replace('/\D/', '', (string) $c) ?? '', $cnpjs);
+        $limpos = array_map(static fn (?string $c): string => DigitoVerificador::cnpjSemMascara($c), $cnpjs);
 
         return array_values(array_filter($limpos, static fn (string $c): bool => $c !== ''));
     }
