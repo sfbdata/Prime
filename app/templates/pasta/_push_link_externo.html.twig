@@ -16,7 +16,7 @@
    selo "ativa com o domínio", sem "Copiar link completo" e sem a linha do tamanho do link
    completo. Sem os balões de DICA (spec §6).
 
-   Contexto: `pasta`, `push` (App\Pasta\DTO\PastaPushOutput).
+   Contexto: `pasta`, `push` (App\Pasta\DTO\PastaPushOutput), `podeGerir` (quem só vê a pasta abre a lista e os acessos, sem gerar).
    ============================================================================ #}
 {% set proc = pasta.processoPrincipal %}
 {% set totalMovs = push.total|default(0) %}
@@ -26,7 +26,7 @@
 {# ── 1. Menu da aba Push ([EXP] L.289-297 `gm`, itens L.4388-4395) ──
    Com a tela `pushpub` desligada, some para quem não é Master, como o item do ⋮ (_cabecalho);
    sem o #pushLinkMenu o JS não prende o botão direito e vale o menu do navegador. #}
-{% if recurso_visivel('pushpub') %}
+{% if podeGerir and recurso_visivel('pushpub') %}
 <div class="ppl-menu {{ recurso_marca('pushpub') }}" id="pushLinkMenu" role="menu" aria-labelledby="pushLinkMenuTitulo" hidden>
     <div class="ppl-menu-cab">
         <span class="ppl-menu-titulo" id="pushLinkMenuTitulo">{{ 'pasta_push.link.menu.titulo'|trans }}</span>
@@ -95,6 +95,7 @@
                 </div>
 
                 {# C.3: formulário ([EXP] L.533-539). #}
+                {% if podeGerir %}
                 <div class="ppl-form js-ppl-form">
                     <div class="ppl-faixa"><i class="bi bi-clock-history" aria-hidden="true"></i><span><strong>{{ 'pasta_push.link.form.validade'|trans }}</strong> {{ 'pasta_push.link.form.validade_depois'|trans }}</span></div>
                     <div class="ppl-ve">
@@ -119,6 +120,7 @@
                         {% endif %}
                     </div>
                 </div>
+                {% endif %}
 
                 {# C.6: "Links desta pasta" ([EXP] L.540-548), dentro de `pl.temProc` (L.514-549) como no
                    desenho: sem processo vinculado o modal só mostra o aviso. #}
@@ -136,7 +138,7 @@
 
         <div class="ppl-rodape-janela">
             <button type="button" class="ppl-btn ppl-btn--neutro js-ppl-fechar">{{ 'pasta_push.link.fechar'|trans }}</button>
-            {% if proc %}
+            {% if proc and podeGerir %}
                 <button type="button" class="ppl-btn ppl-btn--primario js-ppl-gerar"><i class="bi bi-link-45deg" aria-hidden="true"></i><span>{{ 'pasta_push.link.modal.gerar'|trans }}</span></button>
             {% endif %}
         </div>

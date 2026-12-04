@@ -39,10 +39,10 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  *
  *  - a permissão de edição do mapa do F19 (`DesfazerAlteracaoAuditLogUseCase::permissaoDeEdicao`);
  *  - meta: o que a rota de cada campo pede (mapa abaixo). Para qualquer campo, o módulo `tarefas`, o `AcessoAMeta` e
- *    a barreira do cadeado para escrita na pasta da meta;
+ *    a barreira do cadeado para escrita na pasta da meta; quem só vê a pasta, só na meta de que cuida;
  *  - pasta e filhas: `AcessoAPasta::podeEditar` na pasta-mãe (com o teto do cadeado); a observação dos Detalhes,
  *    também a regra da tela de edição dela (`EditarObservacaoDetalhesUseCase::podeEditar`: autor e janela);
- *  - mensagem da pasta: o que a rota de edição pede. Ver a pasta (`AcessoAPasta::podeVer`), a barreira do cadeado
+ *  - mensagem da pasta: o que a rota de edição pede. Fazer mais do que ver a pasta (`AcessoAPasta::podeMovimentar`), a barreira do cadeado
  *    para escrita e a regra da edição (`EditarMensagemPastaUseCase::podeEditar`);
  *  - evento da agenda: além do mapa (`admin.users.manage` ou o criador), o módulo agenda e ver o evento
  *    (`EventoDaAgendaRepository::visivelPara`), como `agenda_editar` e a Agenda nova (auditoria 3.02/3.03).
@@ -150,7 +150,8 @@ final class GuardaDaTelaNoDesfazer
     private function permiteAMeta(Tarefa $meta, array $campos, User $ator, Tenant $tenant): bool
     {
         if (!$this->moduloTarefas->pode($ator, $tenant) || !$this->temAcessoAMeta($meta, $ator, $tenant)
-            || !$this->passaPelaBarreira($meta->getPasta(), $ator)) {
+            || !$this->passaPelaBarreira($meta->getPasta(), $ator)
+            || !($this->quemCuidaDaMeta->ehResponsavelOuCriador($meta, $ator) || $this->acessoAPasta->podeMovimentar($ator, $meta->getPasta()))) {
             return false;
         }
 
@@ -195,13 +196,13 @@ final class GuardaDaTelaNoDesfazer
             && $this->eventosDaAgenda->visivelPara((int) $evento->getId(), $tenant, $ator) !== null;
     }
 
-    /** A rota de edição pede ver a pasta, e a barreira do cadeado recusa a escrita de quem só visualiza. */
+    /** A barreira da pasta recusa a edição da mensagem a quem só vê, pelo cadeado ou pela permissão. */
     private function permiteAMensagem(PastaMensagem $mensagem, User $ator, Tenant $tenant): bool
     {
         $pasta = $mensagem->getPasta();
 
         return $pasta !== null
-            && $this->acessoAPasta->podeVer($ator, $pasta)
+            && $this->acessoAPasta->podeMovimentar($ator, $pasta)
             && $this->passaPelaBarreira($pasta, $ator)
             && $this->editarMensagemPasta->podeEditar($mensagem, $ator, $tenant);
     }

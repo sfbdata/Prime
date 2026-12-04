@@ -110,7 +110,7 @@
                 <div class="ps-push-sit-rodape">{{ 'pasta_push.painel.situacao.rodape'|trans({aprendizado: situacao.aprendizado}) }}</div>
             </div>
         {% endif %}
-        {% if podeEditarPasta %}
+        {% if pode_movimentar_pasta(pasta.id) %}
         <button type="button" class="ps-push-buscar" data-push-painel-buscar
                 title="{{ 'pasta_push.painel.buscar_dica'|trans }}"
                 {{ painel.ativo and pastaViva ? '' : 'disabled' }}>

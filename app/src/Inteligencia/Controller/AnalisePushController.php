@@ -269,9 +269,6 @@ final class AnalisePushController extends AbstractController
     {
         [$user, $tenant] = $this->guardar($pasta);
         $this->exigirCsrfDaAnalise($request, $analiseId);
-        if (!$this->podeEditarAPasta($user, $tenant, $pasta)) {
-            return $this->recusa('sem_permissao', 'Sem permissão para editar esta pasta.', Response::HTTP_FORBIDDEN);
-        }
 
         try {
             $this->excluir->executar($analiseId, (int) $pasta->getId(), $user, $tenant);
@@ -285,11 +282,8 @@ final class AnalisePushController extends AbstractController
     #[Route('/analises/{analiseId}/interna', name: 'inteligencia_analise_interna', requirements: ['analiseId' => '\d+'], methods: ['POST'])]
     public function interna(Pasta $pasta, int $analiseId, Request $request): Response
     {
-        [$user, $tenant] = $this->guardar($pasta);
+        [, $tenant] = $this->guardar($pasta);
         $this->exigirCsrfDaAnalise($request, $analiseId);
-        if (!$this->podeEditarAPasta($user, $tenant, $pasta)) {
-            return $this->recusa('sem_permissao', 'Sem permissão para editar esta pasta.', Response::HTTP_FORBIDDEN);
-        }
 
         try {
             $saida = $this->alternarInterna->executar($analiseId, (int) $pasta->getId(), $tenant);
@@ -376,12 +370,6 @@ final class AnalisePushController extends AbstractController
         }
 
         return [$user, $tenant];
-    }
-
-    /** Quem só pode ver a pasta não exclui nem marca análise: exige a edição, como o editar do cartão. */
-    private function podeEditarAPasta(User $user, Tenant $tenant, Pasta $pasta): bool
-    {
-        return $this->permissionChecker->canAccessResource($user, $tenant, 'pasta', (int) $pasta->getId(), 'edit');
     }
 
     private function tokenDe(Request $request): string

@@ -65,7 +65,7 @@
     <p class="ia-docs-aceite" data-ia-aviso-saldo>{{ 'inteligencia.saldo.leitura_aviso'|trans }}</p>
 {% endif %}
 {# Pedir a análise grava na pasta: quem só vê não tem os botões. #}
-{% set iaPodeSolicitar = can_access_resource('pasta', pastaId, 'edit') %}
+{% set iaPodeSolicitar = pode_movimentar_pasta(pastaId) %}
 {% if iaPodeSolicitar %}
 <div class="ia-docs-acoes">
     {% for c in [leitura, comando] %}

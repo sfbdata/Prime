@@ -48,8 +48,8 @@ use Psr\Clock\ClockInterface;
  *  - `criar_meta`: meta com responsáveis e prazo, direto ({@see CriarMetaUseCase}); quem ficou responsável é avisado.
  *
  * Ordem das recusas: a guarda sem a pasta (chave do Master e módulo) → a pasta por id e escritório → a guarda com a pasta
- * (ver, cadeado e aba Metas) → pasta na lixeira ("não encontrado") → segredo de justiça → nas ações de prazo e na `criar_meta`, editar a
- * pasta ({@see GuardaDaAcaoDoConector::exigirEdicaoDaPasta()}). O prazo é buscado por id, escritório E pasta.
+ * (ver, cadeado e aba Metas) → pasta na lixeira ("não encontrado") → segredo de justiça → nas ações de prazo, editar a
+ * pasta ({@see GuardaDaAcaoDoConector::exigirEdicaoDaPasta()}); na `criar_meta`, mais do que só ver a pasta. O prazo é buscado por id, escritório E pasta.
  *
  * Não implementa {@see ExecutorDeProposta} (as duas interfaces declaram `TAG`): quem confirma é o
  * {@see PrazosEMetasDaPastaExecutor}, que repassa a {@see reconferir()} e a {@see executarConfirmada()} daqui.
@@ -242,8 +242,11 @@ final class PrazosEMetasDaPastaFerramenta implements FerramentaDoConector
             throw ErroDaFerramenta::naoEncontrado();
         }
         $this->liberar($chamada, $pastaId);
-        if (\in_array($acao, ['salvar_prazo', 'cumprir_prazo', 'criar_meta'], true)) {
+        if (\in_array($acao, ['salvar_prazo', 'cumprir_prazo'], true)) {
             $this->guarda->exigirEdicaoDaPasta($chamada, $pasta);
+        }
+        if ($acao === 'criar_meta') {
+            $this->guarda->exigirMovimentarAPasta($chamada, $pasta);
         }
 
         return $pasta;

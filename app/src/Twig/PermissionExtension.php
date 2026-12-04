@@ -34,6 +34,7 @@ class PermissionExtension extends AbstractExtension implements ResetInterface
             new TwigFunction('can_administer', $this->canAdminister(...)),
             new TwigFunction('has_permission', $this->hasPermission(...)),
             new TwigFunction('can_access_resource', $this->canAccessResource(...)),
+            new TwigFunction('pode_movimentar_pasta', $this->podeMovimentarPasta(...)),
         ];
     }
 
@@ -101,6 +102,25 @@ class PermissionExtension extends AbstractExtension implements ResetInterface
 
         return $this->acessoARecurso[$chave]
             ??= $this->permissionChecker->canAccessResource($user, $tenant, $resourceType, $resourceId, $action);
+    }
+
+    /**
+     * Faz mais do que ver a pasta: edita ou a recebeu compartilhada com "Abrir e movimentar" (a mesma regra do
+     * `AcessoAPasta::podeMovimentar`), para a tela não oferecer a quem só vê o que o servidor recusaria.
+     */
+    public function podeMovimentarPasta(int $pastaId): bool
+    {
+        if ($this->canAccessResource('pasta', $pastaId, 'edit')) {
+            return true;
+        }
+        $user = $this->security->getUser();
+        if (!$user instanceof User) {
+            return false;
+        }
+        $tenant = $this->tenantContext->getCurrentTenant();
+        $chave  = implode('|', [$user->getId() ?? spl_object_id($user), $tenant?->getId() ?? '-', 'pasta', $pastaId, 'movimentar']);
+
+        return $this->acessoARecurso[$chave] ??= $this->permissionChecker->pastaCompartilhadaParaMovimentar($user, $tenant, $pastaId);
     }
 
     public function reset(): void

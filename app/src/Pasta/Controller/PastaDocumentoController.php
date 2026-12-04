@@ -311,9 +311,6 @@ final class PastaDocumentoController extends AbstractController
                 return $lote;
             }
             [$documentos, $secoes, , $tenant] = $lote;
-            if ($this->temContratoOculto($this->documentosDaArvore($secoes), $pasta, $currentUser)) {
-                return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
-            }
 
             try {
                 $resultado = $this->excluirDeVezUseCase->executar($pasta, $documentos, $secoes, $tenant);
@@ -672,19 +669,6 @@ final class PastaDocumentoController extends AbstractController
         return $this->visibilidadeDasAbas->temContratoOculto($documentos, $pasta, $usuario);
     }
 
-    /**
-     * Todos os documentos dentro das seções (subárvore inteira, até o limite de segurança), para
-     * conferir o contrato oculto antes do "Excluir de vez".
-     *
-     * @param list<PastaSecao> $secoes
-     *
-     * @return list<PastaDocumento>
-     */
-    private function documentosDaArvore(array $secoes): array
-    {
-        return VisibilidadeDasAbasDaPasta::documentosDaArvore($secoes);
-    }
-
     private static function booleanoDoCorpo(mixed $valor): ?bool
     {
         return match ($valor) {
@@ -762,8 +746,8 @@ final class PastaDocumentoController extends AbstractController
         if (count($secoes) !== count($idsSecoes)) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
         }
-        // Contrato de honorários oculto dentro de uma seção escolhida: mesma resposta de id que não existe.
-        if ($this->temContratoOculto($this->documentosDaArvore($secoes), $pasta, $currentUser)) {
+        // Contrato oculto numa seção escolhida: como id que não existe. O .zip (VER) baixa o resto, sem o contrato.
+        if ($acao === AccessRequest::ACTION_EDIT && $this->visibilidadeDasAbas->temContratoOcultoNasSecoes($secoes, $pasta, $currentUser)) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
         }
 

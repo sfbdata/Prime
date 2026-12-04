@@ -168,6 +168,21 @@ final class PastaAbaOcultaContratoLoteTest extends JusPrimeWebTestCase
         self::assertNotSame(404, $this->pedir($this->primario, 'POST', '/documentos/excluir-lote', $lote));
     }
 
+    #[TestDox('.zip da seção com o contrato dentro: não é recusado a quem tem o Financeiro oculto (baixa o resto, sem o contrato)')]
+    public function testZipDaSecaoComContratoDentro(): void
+    {
+        $this->cenario();
+        $secao = $this->secao('COM CONTRATO', null);
+        $this->contrato->setSecao($secao);
+        $this->documento(PastaDocumento::CATEGORIA_DEMAIS, 'procuracao')->setSecao($secao);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $status = $this->pedir($this->ana, 'POST', '/documentos/zip', ['_token' => 'TOKEN_pex_lote_' . $this->pasta->getId(), 'secoes' => [(string) $secao->getId()]]);
+
+        self::assertNotSame(404, $status, (string) $this->client->getResponse()->getContent());
+    }
+
     private function secao(string $nome, ?PastaSecao $pai): PastaSecao
     {
         $secao = new PastaSecao();

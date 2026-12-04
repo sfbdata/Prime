@@ -105,6 +105,8 @@
    recebe. `podeEditarPasta` vem calculado uma vez pelo show (fallback: calcula aqui). #}
 {% set podeEditarPasta = podeEditarPasta is defined ? podeEditarPasta : can_access_resource('pasta', pasta.id, 'edit') %}
 {% set podeAlertar = metaEditavel and podeEditarPasta %}
+{# Quem só vê a pasta não cria meta e só mexe na meta de que cuida (o servidor recusa também). #}
+{% set podeMovimentarPasta = pode_movimentar_pasta(pasta.id) %}
 {% set ultimosAlertas = podeAlertar and metasResumo.linhas|length > 0 ? metas_ultimos_alertas(pasta) : {} %}
 {# A Central conferida UMA vez neste template (cada chamada consulta o vínculo): o "Encaminhar via Chat I.A" do ⋮ e
    os "Responsáveis nas metas" que abrem a conversa. `encaminharPasta` é o id da pasta ou null (sem Central, lápide). #}
@@ -130,7 +132,7 @@
         <span class="ps-cab-espaco"></span>
         {# PMC-062: na lápide o servidor recusa criar meta na pasta (PastaSomenteLeituraListener);
            o botão não é oferecido. #}
-        {% if not pasta.estaExcluida %}
+        {% if not pasta.estaExcluida and podeMovimentarPasta %}
             <button type="button" class="ps-btn ps-btn--primario ps-btn--alto" title="{{ 'pasta_documentos.metas.nova_dica'|trans }}" aria-label="{{ 'pasta_documentos.metas.nova'|trans }}"
                     data-bs-toggle="modal" data-bs-target="#modalCriarTarefa" data-ps-nova-meta>
                 <i class="bi bi-plus-lg"></i><span>{{ 'pasta_documentos.metas.nova'|trans }}</span>
@@ -255,7 +257,7 @@
                                         </button>
                                     </form>
                                 {% endif %}
-                                {% if metaEditavel %}
+                                {% if metaEditavel and (podeMovimentarPasta or cuida_da_meta(tarefa, app.user)) %}
                                     <button type="button" class="ps-pop-item" role="menuitem" data-ps-meta-renomear="{{ tarefa.id }}">
                                         <i class="bi bi-pencil"></i><span>{{ 'pasta_documentos.metas.editar_nome'|trans }}</span>
                                     </button>
@@ -319,7 +321,7 @@
                            Cancelar; Enter salva, Esc cancela). Fica FORA da âncora —
                            campo dentro de link não é HTML válido — e o pasta-metas.js o
                            posiciona sobre o título. #}
-                        {% if metaEditavel %}
+                        {% if metaEditavel and (podeMovimentarPasta or cuida_da_meta(tarefa, app.user)) %}
                             <form method="post" action="{{ path('tarefa_renomear', {id: tarefa.id}) }}" class="ps-meta-renomear" hidden>
                                 <input type="hidden" name="_token" value="{{ csrf_token('renomear_tarefa_' ~ tarefa.id) }}">
                                 <input type="text" name="titulo" class="ps-meta-ren-campo" value="{{ tarefa.titulo }}"

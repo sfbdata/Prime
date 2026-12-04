@@ -564,9 +564,9 @@
 {# Prévia do relatório geral de processos (⋮ da aba Processo; spec relatorio-processos-controladoria). #}
 {{ include('expediente/_relatorio_processos_modal.html.twig') }}
 {# Link externo do Push Processual (spec push-link-externo §5): menu da aba Push, modal e painel de acessos.
-   Com o Push oculto para quem vê, nada disso existe (spec pasta-ocultar-aba §5); quem só vê a pasta não gera nem revoga link. #}
-{% if 'push' not in abasOcultas and podeEditarPasta %}
-{{ include('pasta/_push_link_externo.html.twig', {pasta: pasta, push: push, iaPermitida: analisesIa is not null}) }}
+   Com o Push oculto para quem vê, nada disso existe (spec pasta-ocultar-aba §5); quem só vê a pasta abre a lista, sem gerar, revogar nem renovar. #}
+{% if 'push' not in abasOcultas %}
+{{ include('pasta/_push_link_externo.html.twig', {pasta: pasta, push: push, iaPermitida: analisesIa is not null, podeGerir: pode_movimentar_pasta(pasta.id)}) }}
 {% endif %}
 {# Cadeado da pasta (spec pasta-cadeado §6): o modal de quem configura. Fora de .ps-page, como os outros modais. #}
 {{ include('pasta/_cadeado_modal.html.twig', {pasta: pasta, cad: cad}) }}

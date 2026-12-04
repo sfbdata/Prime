@@ -44,7 +44,7 @@ final class CriarMetaDaPublicacaoDoDiarioUseCase
         if ($pasta === null) {
             throw new VinculoDaPublicacaoInvalidoException('Vincule a uma pasta para criar a meta.');
         }
-        if (!$this->acesso->podeEditar($usuario, $pasta)) {
+        if (!$this->acesso->podeMovimentar($usuario, $pasta)) {
             throw new VinculoDaPublicacaoInvalidoException('Você não tem permissão para criar meta nesta pasta.');
         }
         $prazo = $this->calculador->calcular(\DateTimeImmutable::createFromInterface($publicacao->getDataPublicacao()), $publicacao->getPrazoDias(), null, false, $tenant->getEstado(), $hoje)

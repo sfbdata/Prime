@@ -62,13 +62,16 @@ final class VincularProcessoUseCase
     }
 
     /**
+     * `$conferirVerProcesso`: `false` para o vínculo pela publicação (Push e Diário da OAB), em que a pessoa já vê o processo
+     * pela publicação. O cadeado (K3) é conferido sempre.
+     *
      * @throws DadosDoProcessoInvalidosException  dado manual do cadastro que não passa (nada é gravado)
      * @throws ProcessoOcultoPeloCadeadoException processo de pastas todas ocultas para quem vincula (nada é gravado)
      */
-    public function executar(Pasta $pasta, Processo $processo, User $usuario, ?DadosDoProcessoInput $dadosDoCadastro = null): void
+    public function executar(Pasta $pasta, Processo $processo, User $usuario, ?DadosDoProcessoInput $dadosDoCadastro = null, bool $conferirVerProcesso = true): void
     {
         $this->garantirMesmoTenant($pasta, $processo);
-        $this->garantirProcessoVisivel($pasta, $processo, $usuario);
+        $this->garantirProcessoVisivel($pasta, $processo, $usuario, $conferirVerProcesso);
 
         if ($dadosDoCadastro === null || $this->dadosManuais === null || $pasta->getTenant() === null) {
             $this->vincular($pasta, $processo, $usuario);
@@ -125,12 +128,12 @@ final class VincularProcessoUseCase
             . ($detalhes !== [] ? ' (' . implode(' · ', $detalhes) . ')' : '') . '.';
     }
 
-    private function garantirProcessoVisivel(Pasta $pasta, Processo $processo, User $usuario): void
+    private function garantirProcessoVisivel(Pasta $pasta, Processo $processo, User $usuario, bool $conferirVerProcesso): void
     {
         $tenant = $pasta->getTenant();
         if ($tenant !== null && $processo->getId() !== null
             && (in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)
-                || !$this->acessoAPasta->podeVerProcesso($usuario, $tenant, (int) $processo->getId()))) {
+                || ($conferirVerProcesso && !$this->acessoAPasta->podeVerProcesso($usuario, $tenant, (int) $processo->getId())))) {
             throw new ProcessoOcultoPeloCadeadoException('Processo não encontrado.');
         }
     }

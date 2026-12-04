@@ -264,7 +264,10 @@ final class VisibilidadeDasAbasDaPasta implements ResetInterface
      */
     public function temContratoOcultoNasSecoes(array $secoes, Pasta $pasta, User $user): bool
     {
-        return $this->temContratoOculto(self::documentosDaArvore($secoes), $pasta, $user);
+        // A regra antes da árvore: sem o Financeiro oculto não há o que procurar nas seções.
+        return $secoes !== []
+            && \in_array(AbaDaPasta::Financeiro, $this->abasOcultasPara($pasta, $user), true)
+            && $this->temContratoOculto(self::documentosDaArvore($secoes), $pasta, $user);
     }
 
     /**

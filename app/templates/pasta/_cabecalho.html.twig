@@ -273,7 +273,7 @@
                        preenche é o pasta-push-link.js, com o GET da lista, ao abrir este menu. #}
                     {# Com a aba Push oculta para quem abre o ⋮, o item some (spec pasta-ocultar-aba §5); com a tela
                        `pushpub` desligada, também (Telas e recursos, #56). #}
-                    {% if (abasDaPasta is null or abasDaPasta.visivel('push')) and recurso_visivel('pushpub') and podeEditarPasta %}
+                    {% if (abasDaPasta is null or abasDaPasta.visivel('push')) and recurso_visivel('pushpub') %}
                     <button type="button" class="ps-pop-item js-ppl-abrir {{ recurso_marca('pushpub') }}" role="menuitem"
                             aria-haspopup="dialog" aria-controls="modalLinkExternoPush">
                         <i class="bi bi-broadcast"></i><span>{{ 'pasta_cabecalho.cabecalho.menu.link_push'|trans }}</span>
@@ -580,7 +580,7 @@
                             "PUSH PROCESSUAL" do link externo ([EXP] L.1241 `onContextMenu`,
                             `abaMenu` L.4409). Quem escuta é o pasta-push-link.js. Com a tela `pushpub`
                             desligada o menu não existe, e a aba não o anuncia. #}
-                        {%- if aba.id == 'push' and recurso_visivel('pushpub') and podeEditarPasta %} data-ppl-menu="pushLinkMenu" aria-keyshortcuts="Shift+F10"{% endif %}
+                        {%- if aba.id == 'push' and recurso_visivel('pushpub') and pode_movimentar_pasta(pasta.id) %} data-ppl-menu="pushLinkMenu" aria-keyshortcuts="Shift+F10"{% endif %}
                         {#- Botão direito em qualquer aba: ocultar para a equipe ([EXP] L.4409-4419). Quem
                             escuta é o pasta-abas-ocultas.js; o rótulo e a regra vão para o menu. #}
                         data-pao-aba="{{ aba.id }}" data-pao-rotulo="{{ abaRotulo }}"

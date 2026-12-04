@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Tarefa\Functional;
 
 use App\Entity\Auth\User;
+use App\Entity\Notificacao;
 use App\Entity\Tarefa\Tarefa;
 use App\Pasta\EventListener\BarreiraDoCadeadoListener;
 use App\Pasta\Entity\Pasta;
@@ -141,6 +142,70 @@ final class MetaDeQuemSoVeAPastaTest extends JusPrimeWebTestCase
             self::assertSame(403, $client->getResponse()->getStatusCode(), $acao);
         }
         self::assertSame(Tarefa::STATUS_PENDENTE, $this->statusDaMeta($metaId));
+    }
+
+    #[TestDox('só ver a pasta: duplica a meta de que cuida, e a de outra pessoa não')]
+    public function testDuplicaSoAMetaDeQueCuida(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$dono, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        $propria = $this->criarMeta($pasta, $dono, [$leitor]);
+        $alheia = $this->criarMeta($pasta, $dono, [$dono]);
+        $this->csrfPrevisivel();
+
+        $this->logarComTenant($client, $leitor, $tenant);
+        foreach ([[$alheia, 2], [$propria, 3]] as [$metaId, $total]) {
+            $client->xmlHttpRequest('POST', "/tarefas/{$metaId}/duplicar", ['_token' => 'TOKEN_duplicar_tarefa_' . $metaId]);
+            self::assertSame($total, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM tarefa WHERE pasta_id = ?', [$pasta->getId()]));
+        }
+    }
+
+    #[TestDox('só ver a pasta: a tela da meta só oferece despacho, Lembrar e Alterar responsáveis a quem cuida dela')]
+    public function testTelaDaMetaAcompanhaARegra(): void
+    {
+        $client = static::createClient();
+        [$dono, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        $propria = $this->criarMeta($pasta, $dono, [$leitor]);
+        $alheia = $this->criarMeta($pasta, $dono, [$dono]);
+
+        $this->logarComTenant($client, $leitor, $tenant);
+        foreach ([[$propria, 1], [$alheia, 0]] as [$metaId, $n]) {
+            $crawler = $client->request('GET', '/tarefas/' . $metaId);
+            self::assertResponseIsSuccessful();
+            foreach (['#formTarefaMensagem', '.meta-lembrar-form', '[data-md-abrir="modalEditarResponsaveis"]'] as $seletor) {
+                self::assertCount($n, $crawler->filter($seletor), $seletor);
+            }
+        }
+        $crawler = $client->request('GET', '/pasta/' . $pasta->getId());
+        self::assertCount(1, $crawler->filter('form[action="/tarefas/' . $propria . '/duplicar"]'));
+        self::assertCount(0, $crawler->filter('form[action="/tarefas/' . $alheia . '/duplicar"]'));
+    }
+
+    #[TestDox('só ver a pasta: marca como lido o próprio aviso de uma meta dela')]
+    public function testMarcaComoLidoOProprioAviso(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$dono, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        $metaId = $this->criarMeta($pasta, $dono, [$dono]);
+        $aviso = (new Notificacao())->setUsuario($leitor)->setTenant($tenant)->setTipo(Notificacao::TIPO_TAREFA_CRIADA)
+            ->setTitulo('Meta da pasta')->setTarefa($this->em()->find(Tarefa::class, $metaId));
+        $this->em()->persist($aviso);
+        $this->em()->flush();
+        $this->csrfPrevisivel();
+
+        $this->logarComTenant($client, $leitor, $tenant);
+        $client->request('POST', '/notificacoes/' . $aviso->getId() . '/ler', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest', 'HTTP_X_CSRF_TOKEN' => 'TOKEN_ajax']);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue((bool) $this->em()->getConnection()->fetchOne('SELECT lida FROM notificacao WHERE id = ?', [$aviso->getId()]));
     }
 
     #[TestDox('quem edita a pasta conclui a meta de outra pessoa, como sempre')]

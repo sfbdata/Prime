@@ -50,6 +50,16 @@ final class AcessoAPasta
     }
 
     /**
+     * Faz mais do que ver: edita a pasta ou a recebeu compartilhada com "Abrir e movimentar". Quem não passa aqui só pode
+     * ver, e não altera nada nela (a regra da `BarreiraDoCadeadoListener`).
+     */
+    public function podeMovimentar(User $pessoa, Pasta $pasta): bool
+    {
+        return $this->podeEditar($pessoa, $pasta)
+            || ($pasta->getId() !== null && $this->permissionChecker->pastaCompartilhadaParaMovimentar($pessoa, $pasta->getTenant(), (int) $pasta->getId()));
+    }
+
+    /**
      * Veria a pasta se ela estivesse livre (a permissão de ver, sem o teto do cadeado). Só para o pedido de
      * acesso: quem não veria nem sem cadeado não tem o que pedir ao primário (K5).
      */

@@ -57,8 +57,8 @@ final class BarreiraDoCadeadoListener
      * Escritas que quem está em `Visualizar` ainda faz, cada uma pelo seu motivo (K4):
      *  - preferências pessoais, só da pessoa e de mais ninguém: `pasta_favorito_alternar` (fixar nos
      *    favoritos), `pasta_acompanhamento_alternar` (acompanhar alterações), `pasta_documentos_favorito`
-     *    (estrela do documento), `pasta_timeline_visita` (a última visita à Timeline inteligente) e
-     *    `expediente_pasta_destaque` (destaque de linha na Lista);
+     *    (estrela do documento), `pasta_timeline_visita` (a última visita à Timeline inteligente),
+     *    `expediente_pasta_destaque` (destaque de linha na Lista) e `notificacao_marcar_lida` (o próprio aviso);
      *  - leituras por POST: `pasta_documentos_zip` (baixar o que se vê; a seleção vai no corpo) e
      *    `inteligencia_analise_registro` (grava só a linha de auditoria de baixar ou imprimir a análise);
      *  - o pedido: `pasta_acesso_pedir` ("Pedir para editar"; a mesma rota serve à Lista e à busca);
@@ -76,6 +76,7 @@ final class BarreiraDoCadeadoListener
         'pasta_documentos_favorito',
         'pasta_timeline_visita',
         'expediente_pasta_destaque',
+        'notificacao_marcar_lida',
         'pasta_documentos_zip',
         'inteligencia_analise_registro',
         'pasta_acesso_pedir',
@@ -92,13 +93,19 @@ final class BarreiraDoCadeadoListener
      *    `pasta_modelos_word` (baixa o modelo, sem gravar na pasta); `inteligencia_analise_recolher` (a escolha de
      *    recolher o cartão é só da pessoa); `demandas_pasta_destaque` (destaque de linha da Demandas, como o do Expediente);
      *  - `inteligencia_conversa_perguntar`: a conversa com a I.A. é da pessoa, não vira registro da pasta;
-     *  - `tarefa_acompanhar`: acompanhar a meta é preferência da pessoa.
+     *  - `tarefa_acompanhar`: acompanhar a meta é preferência da pessoa;
+     *  - o compromisso da agenda (`agenda_editar`, `agenda_cancelar`, `agenda_excluir`) segue a regra da agenda;
+     *  - o que tem permissão própria, dada pelo administrador: excluir e restaurar a pasta (Excluir), os dados do processo
+     *    (editar processo) e a foto do cliente (editar cliente);
+     *  - `pasta_duplicar`: cria outra pasta, sem alterar a original.
+     *
+     * Quem recebeu a pasta compartilhada com "Abrir e movimentar" não é "só ver" (`AcessoAPasta::podeMovimentar`).
      *
      * Ficam de FORA (recusadas a quem só vê): buscar movimentações agora (`pasta_push_buscar`), os pedidos de análise
      * da I.A. (`inteligencia_*_solicitar`) e as marcações de lida do escritório inteiro (`pasta_push_lida`,
      * `inteligencia_analise_lida`, `inteligencia_analise_nao_lida`). As demais ações da meta estão em
-     * `ROTAS_DA_META_DE_QUEM_CUIDA`. Criar meta pela pasta (`tarefa_criar_para_pasta`), duplicar e pedir a análise
-     * do prazo também não estão aqui.
+     * `ROTAS_DA_META_DE_QUEM_CUIDA`. Criar meta pela pasta (`tarefa_criar_para_pasta`) e pedir a análise do prazo
+     * também não estão aqui.
      *
      * @var list<string>
      */
@@ -111,6 +118,15 @@ final class BarreiraDoCadeadoListener
         'inteligencia_conversa_perguntar',
         'demandas_pasta_destaque',
         'tarefa_acompanhar',
+        'agenda_editar',
+        'agenda_cancelar',
+        'agenda_excluir',
+        'pasta_delete',
+        'pasta_restaurar',
+        'pasta_duplicar',
+        'pasta_processo_dados_salvar',
+        'pasta_cliente_foto_trocar',
+        'pasta_cliente_foto_remover',
         // Já recusam quem não edita por conta própria (cada uma com a resposta que sempre teve): seguem assim.
         'pasta_cliente_desvincular',
         'pasta_vincular_processo',
@@ -136,6 +152,7 @@ final class BarreiraDoCadeadoListener
         'tarefa_passar',
         'tarefa_devolver',
         'tarefa_lembrar',
+        'tarefa_duplicar',
     ];
 
     public const MENSAGEM_SO_VER = 'Você só pode ver esta pasta: para alterar, peça permissão de edição.';
@@ -246,16 +263,16 @@ final class BarreiraDoCadeadoListener
     }
 
     /**
-     * Quem só pode ver (o cadeado deixa, mas a permissão de editar a pasta não existe) não escreve: recusa toda escrita
+     * Quem só pode ver (o cadeado deixa, mas a pessoa não edita nem movimenta a pasta) não escreve: recusa toda escrita
      * fora de `ROTAS_ABERTAS_A_QUEM_SO_VE`. Leitura (GET, HEAD, OPTIONS) passa; quem nem vê a pasta fica com a resposta da própria ação (404); cada leitura que grava fica no seu controller.
      */
     private function recusaDeQuemSoVe(User $user, Pasta $pasta, NivelDeAcesso $nivel, Request $request, ?Tarefa $meta = null): ?Response
     {
         if (in_array($request->getMethod(), self::METODOS_DE_LEITURA, true)
             || in_array((string) $request->attributes->get('_route'), self::ROTAS_ABERTAS_A_QUEM_SO_VE, true)
-            || !$this->acessoAPasta->podeVer($user, $pasta)
-            || $this->acessoAPasta->podeEditar($user, $pasta)
-            || $this->ehDaMetaDeQuemCuida($user, $request, $meta)) {
+            || $this->ehDaMetaDeQuemCuida($user, $request, $meta)
+            || $this->acessoAPasta->podeMovimentar($user, $pasta)
+            || !$this->acessoAPasta->podeVer($user, $pasta)) {
             return null;
         }
 

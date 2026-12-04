@@ -59,9 +59,9 @@
 {% set fotos = fotosResponsaveis|default({}) %}
 {# "Encaminhar via Chat I.A": a Central conferida UMA vez (cada chamada consulta o vínculo). Na
    lápide o servidor dá 404 ao despacho (spec §2.11): nada a oferecer. É o id da pasta ou null. #}
-{# Só ver: quem tem a permissão de ver a pasta sem a de editar não anota, não responde, não edita nem exclui
-   (o servidor recusa também). `podeEditarPasta` vem do show; sem ele, calcula aqui. #}
-{% set soLeitura = pasta.estaExcluida or not (podeEditarPasta is defined ? podeEditarPasta : can_access_resource('pasta', pasta.id, 'edit')) %}
+{# Só ver: quem não edita a pasta nem a recebeu para movimentar não anota, não responde, não edita nem exclui
+   (o servidor recusa também). #}
+{% set soLeitura = pasta.estaExcluida or not pode_movimentar_pasta(pasta.id) %}
 {% set encaminharPasta = central_disponivel() and not pasta.estaExcluida ? pasta.id : null %}
 
 <style>

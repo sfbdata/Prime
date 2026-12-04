@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Pasta\Functional;
 
 use App\Djen\Entity\PublicacaoDjen;
+use App\Pasta\Entity\PastaCompartilhamento;
+use App\Pasta\Entity\PermissoesDoCompartilhamento;
 use App\Pasta\EventListener\BarreiraDoCadeadoListener;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -24,6 +26,7 @@ final class SoVerNaPastaTest extends JusPrimeWebTestCase
     use CriaUsuarioComPermissoesTrait;
 
     private const NUMERO = '07011345720258070007';
+    private const SO_VER = ['resources.pasta.view', 'modules.pastas.view', 'modules.tarefas.view'];
 
     /** O corpo da resposta com os acentos de volta (o JSON do servidor escapa o unicode). */
     private function conteudo(\Symfony\Bundle\FrameworkBundle\KernelBrowser $client): string
@@ -46,7 +49,6 @@ final class SoVerNaPastaTest extends JusPrimeWebTestCase
         yield 'criar seção' => ['/pasta/{id}/secao'];
         yield 'excluir documentos em lote' => ['/pasta/{id}/documentos/excluir-lote'];
         yield 'mover documentos em lote' => ['/pasta/{id}/documentos/mover-lote'];
-        yield 'duplicar a pasta' => ['/pasta/{id}/duplicar'];
         yield 'buscar movimentações agora' => ['/pasta/{id}/push/buscar'];
         yield 'marcar publicação como lida para o escritório' => ['/pasta/{id}/push/1/lida'];
         yield 'pedir análise do Push à I.A.' => ['/pasta/{id}/ia/push/analises'];
@@ -102,7 +104,7 @@ final class SoVerNaPastaTest extends JusPrimeWebTestCase
         }
     }
 
-    #[TestDox('só ver: a tela não oferece o formulário de anotar nem o link externo do Push; quem edita vê os dois')]
+    #[TestDox('só ver: a tela não oferece anotar, criar meta nem gerar link externo do Push (a lista de links abre); quem edita vê tudo')]
     public function testTelaAcompanhaARegra(): void
     {
         $client = static::createClient();
@@ -116,8 +118,10 @@ final class SoVerNaPastaTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('#formTimelineMensagem'), 'sem o formulário de anotar');
         self::assertCount(1, $crawler->filter('#timelineSomenteLeitura'), 'com o aviso de só ver');
-        self::assertCount(0, $crawler->filter('#modalLinkExternoPush'), 'sem o link externo do Push');
-        self::assertCount(0, $crawler->filter('.js-ppl-abrir'), 'sem o item do menu do link externo');
+        self::assertCount(1, $crawler->filter('#modalLinkExternoPush'), 'a lista de links externos continua');
+        self::assertGreaterThan(0, $crawler->filter('.js-ppl-abrir')->count(), 'com o item do menu que abre a lista');
+        self::assertCount(0, $crawler->filter('.js-ppl-gerar, .js-ppl-form, #pushLinkMenu, [data-ppl-menu]'), 'sem gerar link');
+        self::assertCount(0, $crawler->filter('[data-ps-nova-meta]'), 'sem Nova meta');
 
         $this->em()->clear();
         $client->restart();
@@ -126,6 +130,60 @@ final class SoVerNaPastaTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#formTimelineMensagem'));
         self::assertCount(0, $crawler->filter('#timelineSomenteLeitura'));
+        self::assertGreaterThan(0, $crawler->filter('[data-ps-nova-meta]')->count());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function acoesComRegraPropria(): iterable
+    {
+        yield 'duplicar a pasta' => ['/pasta/{id}/duplicar'];
+        yield 'excluir a pasta' => ['/pasta/{id}/deletar'];
+        yield 'restaurar a pasta' => ['/pasta/{id}/restaurar'];
+        yield 'dados do processo no cartão' => ['/pasta/{id}/processos/1/dados'];
+        yield 'trocar a foto do cliente' => ['/pasta/{id}/clientes/1/foto'];
+        yield 'remover a foto do cliente' => ['/pasta/{id}/clientes/1/foto/remover'];
+    }
+
+    #[DataProvider('acoesComRegraPropria')]
+    #[TestDox('só ver: a ação que tem permissão própria segue a permissão dela')]
+    public function testAcaoComPermissaoPropriaSegueAPropriaRegra(string $caminho): void
+    {
+        $client = static::createClient();
+        [, $tenant] = $this->criarAdmin();
+        $pasta  = $this->criarPasta($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+
+        $this->logarComTenant($client, $leitor, $tenant);
+        $client->request('POST', str_replace('{id}', (string) $pasta->getId(), $caminho), [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        self::assertStringNotContainsString('Você só pode ver esta pasta', $this->conteudo($client));
+    }
+
+    #[TestDox('compartilhada com "Abrir e movimentar" num perfil sem editar: anota e cria meta; compartilhada só para ver, não')]
+    public function testCompartilhadaParaMovimentar(): void
+    {
+        $client = static::createClient();
+        [$dono, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $movimenta = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        $soVe = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        foreach ([[$movimenta, true], [$soVe, false]] as [$destino, $movimentar]) {
+            $this->em()->persist(PastaCompartilhamento::interno($pasta, $dono, $destino, new PermissoesDoCompartilhamento(movimentar: $movimentar), null, null, new \DateTimeImmutable('-2 days')));
+        }
+        $this->em()->flush();
+
+        foreach ([[$movimenta, true], [$soVe, false]] as [$pessoa, $movimentar]) {
+            $client->restart();
+            $this->logarComTenant($client, $pessoa, $tenant);
+            foreach (["/pasta/{$pasta->getId()}/mensagem", "/tarefas/pasta/{$pasta->getId()}/criar"] as $caminho) {
+                $client->request('POST', $caminho, [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+                self::assertSame(!$movimentar, str_contains($this->conteudo($client), 'Você só pode ver esta pasta'), $caminho);
+            }
+            $crawler = $client->request('GET', '/pasta/' . $pasta->getId());
+            self::assertResponseIsSuccessful();
+            self::assertCount($movimentar ? 1 : 0, $crawler->filter('#formTimelineMensagem'));
+            self::assertSame($movimentar, $crawler->filter('[data-ps-nova-meta]')->count() > 0);
+        }
     }
 
     #[TestDox('abrir o teor de uma publicação só marca como lida para quem edita a pasta')]

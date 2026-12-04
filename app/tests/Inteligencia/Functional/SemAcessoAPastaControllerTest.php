@@ -143,6 +143,24 @@ final class SemAcessoAPastaControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString(self::SIGILOSO, (string) $client->getResponse()->getContent());
     }
 
+    #[TestDox('só ver a pasta: o cartão da análise não oferece marcar como lida; com a edição, oferece')]
+    public function testMarcarComoLidaSegueAEdicao(): void
+    {
+        $client = $this->cliente();
+        [$tenant, $pasta, , $colega] = $this->cenario($client);
+        $this->darAcessoDeLeitura($colega, $tenant, $pasta);
+        $url = "/pasta/{$pasta->getId()}/ia/agentes/gestor/analises";
+
+        $client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('data-ia-acao="lida"', (string) $client->getResponse()->getContent());
+
+        $this->em()->getRepository(ResourceAccess::class)->findOneBy(['resourceId' => $pasta->getId(), 'resourceType' => ResourceAccess::RESOURCE_PASTA])?->setCanEdit(true);
+        $this->em()->flush();
+        $client->request('GET', $url);
+        self::assertStringContainsString('data-ia-acao="lida"', (string) $client->getResponse()->getContent());
+    }
+
     #[TestDox('inteligencia_auditoria_da_pasta: sem acesso à pasta → 403 e a trilha não é montada; com ResourceAccess, a mesma trilha aparece')]
     public function testAuditoria(): void
     {

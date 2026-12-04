@@ -186,6 +186,19 @@ class PermissionChecker implements ResetInterface
         return $this->idsPermitidosComVinculo($user, $vinculo, $resourceType, $resourceIds, $action);
     }
 
+    /**
+     * A pasta foi compartilhada com a pessoa, na equipe, com "Abrir e movimentar", e o cadeado a deixa editar: ela anota e
+     * cuida das metas mesmo com um perfil sem "Editar pasta". Não vale como permissão de editar.
+     */
+    public function pastaCompartilhadaParaMovimentar(User $user, ?Tenant $tenant, int $pastaId): bool
+    {
+        $vinculo = $tenant !== null ? $this->resolveUserTenant($user, $tenant) : null;
+
+        return $vinculo !== null
+            && $this->compartilhamentos?->ativoPara($pastaId, $user, $this->hoje())?->permissoes()->movimentar === true
+            && $this->nivelNoCadeado->nivelComVinculo($user, $vinculo, $pastaId)->podeEditar();
+    }
+
     private function compartilhadaParaVer(string $resourceType, string $action): bool
     {
         return $resourceType === AccessRequest::RESOURCE_PASTA && $action === AccessRequest::ACTION_VIEW;

@@ -44,7 +44,7 @@
         <div class="pp-det__meta">
             {% if tarefaId %}
                 <a href="{{ path('tarefa_minhas') }}" class="pp-det__meta-link"><i class="bi bi-bullseye"></i> {{ 'djen.detalhe.meta_criada'|trans }}</a>
-            {% elseif prazo and pasta and can_access_resource('pasta', pasta.id, 'edit') %}
+            {% elseif prazo and pasta and pode_movimentar_pasta(pasta.id) %}
                 <form method="POST" action="{{ path('push_processual_publicacao_meta', {id: pub.id}) }}">
                     {{ _self.form_campos(voltar) }}
                     <button type="submit" class="pp-det__btn-meta"><i class="bi bi-bullseye"></i> {{ 'djen.detalhe.criar_meta'|trans }}</button>
