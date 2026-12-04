@@ -179,7 +179,7 @@ final class TenantRoleController extends AbstractController
                     ? $this->traduzir(self::DESCRICAO_PRIMARIO)
                     : ($descricao !== '' ? $descricao : $this->traduzir($role->temAcessoRestrito() ? self::DESCRICAO_RESTRITO_VAZIA : self::DESCRICAO_SECUNDARIO_VAZIA)),
                 'restrito'      => $role->temAcessoRestrito(),
-                'permissoes'    => $role->isSystem() ? $totalDoCatalogo : $role->getTenantRolePermissions()->count(),
+                'permissoes'    => $role->isSystem() ? $totalDoCatalogo : $this->permissoesDaTela($role),
                 'usuarios'      => $usuarios,
                 'vinculos'      => $vinculosPorPerfil[(int) $role->getId()] ?? 0,
             ] + $this->acoesDoPerfil($tenant, $role);
@@ -693,16 +693,25 @@ final class TenantRoleController extends AbstractController
         return array_values(array_intersect($codigos, PermissoesDoAcessoRestrito::LIBERADAS));
     }
 
+    /** Quantas das permissões oferecidas na tela o perfil tem (o número da lista). */
+    private function permissoesDaTela(TenantRole $role): int
+    {
+        return $role->getTenantRolePermissions()
+            ->filter(static fn (TenantRolePermission $p): bool => !in_array($p->getPermission()?->getCode(), PermissionRepository::FORA_DA_TELA_DE_PERFIS, true))
+            ->count();
+    }
+
     private function syncPermissions(
         TenantRole $role,
         array $selectedCodes,
         PermissionRepository $permissionRepository,
         EntityManagerInterface $em
     ): void {
-        // Remove permissões não selecionadas
+        // Remove permissões não selecionadas (a que a tela não oferece fica como está gravada)
+        $mantidas = [...$selectedCodes, ...PermissionRepository::FORA_DA_TELA_DE_PERFIS];
         foreach ($role->getTenantRolePermissions() as $trp) {
             $code = $trp->getPermission()?->getCode();
-            if (!in_array($code, $selectedCodes, true)) {
+            if (!in_array($code, $mantidas, true)) {
                 $role->getTenantRolePermissions()->removeElement($trp);
                 $em->remove($trp);
             }

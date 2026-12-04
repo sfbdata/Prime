@@ -90,6 +90,9 @@ final class JudicializarCasoUseCase
             ? $this->abrirPastaJudicial($caso, $tenant, $usuario)
             : $this->pastaExistenteDoTenant($input, $tenant);
         $this->exigirQuePodeEditarPeloCadeado($pasta, $usuario);
+        if (!$input->ehModoCriar()) {
+            $this->exigirQuePodeEditarAPasta($pasta, $usuario);
+        }
 
         // As três ações valem nos DOIS caminhos (decisão do dono, 02/09). Vincular deixava a pasta
         // exatamente como o usuário a tinha digitado — sem cliente e com o nome de quem ele quis —,
@@ -136,6 +139,18 @@ final class JudicializarCasoUseCase
     {
         if ($this->acessoAPasta !== null && !$this->acessoAPasta->nivel($usuario, $pasta)->podeEditar()) {
             throw new SemPermissaoParaEditarPastaException('O usuário primário restringiu esta pasta: ela não pode ser vinculada por você.');
+        }
+    }
+
+    /**
+     * Vincular altera a pasta que já existe, então é para quem pode editá-la: quem só pode ver, só vê (regra do dono, 04/12).
+     *
+     * @throws SemPermissaoParaEditarPastaException
+     */
+    private function exigirQuePodeEditarAPasta(Pasta $pasta, User $usuario): void
+    {
+        if ($this->acessoAPasta !== null && !$this->acessoAPasta->podeEditar($usuario, $pasta)) {
+            throw new SemPermissaoParaEditarPastaException('Você só pode ver esta pasta: para vinculá-la ao caso, peça permissão de edição.');
         }
     }
 
