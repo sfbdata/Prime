@@ -8,6 +8,75 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.26.0] - 2026-12-04
+
+### Adicionado
+
+- Ficha do colaborador: o RH e os administradores escolhem o tipo de vínculo (CLT, associado, PJ, sócio ou estágio), e a mudança fica no histórico do escritório.
+
+### Alterado
+
+- Ficha do colaborador: a senha nova segue a mesma régua das outras telas (8 caracteres ou mais, com letras e números), trocar a própria senha pede a senha atual e toda troca fica no histórico de alterações, com quem trocou. Quando outra pessoa troca, o dono da conta recebe um e-mail, e os links de redefinição pedidos antes deixam de valer.
+- Ficha do colaborador: toda alteração de nome e de dados pessoais fica no histórico de alterações do escritório, com quem alterou, de quem, quando e quais campos. O número dos documentos não vai para o histórico, e quem pode editar não muda.
+- Histórico de alterações: as trocas de senha, de nome e de dados pessoais aparecem com o nome da ação e a pessoa alterada.
+- Jornada do escritório e do colaborador: horário de bloco fora do formato de hora e minuto é recusado com aviso. As jornadas gravadas e os cálculos não mudam.
+- Convites: revogar e reenviar conferem o escritório do convite também no caso de uso; a regra de acesso público vale só para o link do convite.
+- Código de verificação do PDF do Cálculo: os novos têm 12 caracteres (BJC- mais 12 letras ou números, no lugar de 8). Os já emitidos, de 8, continuam sendo verificados na página pública.
+- Comandos de sincronização com o Drive: a reconciliação em modo importar só age em escritório onde o usuário informado tem vínculo ativo, e o vínculo de arquivos usa o Drive do próprio escritório.
+- Conferência de segredos de produção (app:conferir-segredos e go-live-check.sh): passa a recusar a senha do banco, a chave do DataJud e o endereço de e-mail que ainda são os do modelo, e segredos curtos do Ponto e do Voto. Valores nunca aparecem na saída. O go-live-check.sh passa a falhar (antes só avisava) para valor de exemplo.
+- Varredura semanal de segredos no histórico e nos arquivos (workflow separado, somente leitura, saída com valores ocultos). Lista de exceções conhecidas atualizada.
+- Build da imagem ignora arquivos de chave e certificado (mesmas regras do .gitignore).
+- nginx de produção: cabeçalho de política de conteúdo com frame-ancestors e base-uri restritos ao próprio site.
+- Redirecionamento de volta no Push Processual recusa barra invertida e caracteres de controle no endereço.
+- JavaScript: BJ_T.th() para montar HTML com parâmetros escapados; filtro Twig json_no_script no lugar de json_encode|raw nos blocos de script; testes que mantêm essas regras e a lista de rotas liberadas sem escritório.
+- Perfis: a caixa "Gestão completa de tarefas (visão gestor)" saiu da tela, porque não ligava nenhuma função. O número de permissões da lista acompanha.
+- Cobrança: vincular uma pasta existente a um caso exige a permissão de editar pastas. Judicializar criando uma pasta nova segue igual.
+- Pasta: quem só tem permissão de ver a pasta não altera mais nada nela. Anotar, gerar, revogar ou renovar link externo do Push, excluir ou marcar análise de IA, criar meta e mexer em seções e documentos ficam com quem edita a pasta ou a recebeu para movimentar, pela tela, pela rota e pelo Conector. A lista de links externos continua aberta para consulta.
+- Pasta: quem recebeu a pasta compartilhada com "Abrir e movimentar" continua fazendo o que já fazia (anotações, metas, links do Push e análises da IA), mesmo com um perfil sem "Editar pasta".
+- Pasta: o que tem permissão própria segue essa permissão (excluir e restaurar a pasta, dados do processo e foto do cliente). Duplicar a pasta, que não altera a original, também continua.
+- Pasta: favoritar, acompanhar e as preferências da própria pessoa continuam para quem só vê. Buscar movimentações agora, pedir análise da IA e marcar publicação ou análise como lida (vale para o escritório todo) ficam com quem edita.
+- Metas: quem só vê a pasta continua despachando, concluindo, duplicando e acompanhando a meta de que é responsável ou criador. Nas outras, esses botões não aparecem.
+- Agenda: quem criou o compromisso continua editando, cancelando e excluindo, mesmo que só possa ver a pasta ligada a ele.
+- Auditoria: desfazer uma anotação ou uma mudança de meta segue a mesma regra da pasta.
+- Pasta: para vincular um processo já cadastrado, e para vê-lo na busca da janela de vincular, a pessoa precisa poder ver processos. Cadastrar processo novo pela pasta e vincular pelo Push ou pelo Diário da OAB seguem como eram.
+- Pasta: abrir o teor de uma publicação só marca como lida para quem edita ou movimenta a pasta.
+- Pasta: o botão de exportar peça em texto respeita "Baixar documentos" da pasta compartilhada.
+- Pasta: quem não vê o Financeiro não exclui, não move nem restaura seção ou documentos que tenham contrato de honorários.
+- Importar do Drive: arquivo que pertence a uma pasta que a pessoa não vê não pode ser importado.
+- Meu Perfil: data de admissão, início do contrato e CNPJ do vínculo ficam só para leitura, com um aviso de que quem altera é o RH ou um administrador. O primário do escritório continua editando.
+- Ficha do colaborador: além da data de admissão, passa a ter o início do contrato (todos os vínculos, exceto CLT) e o CNPJ (PJ). Campo que não vem na requisição não apaga o valor gravado.
+- A conferência do CNPJ (aceita letras) é a mesma do Meu Perfil.
+- O histórico da ficha registra quem alterou a admissão, o início do contrato e o CNPJ, e quando.
+- O percentual de cadastro completo e a revisão mensal do Meu Perfil não cobram mais o início do contrato de quem não consegue preenchê-lo.
+
+### Corrigido
+
+- Voto: a janela "Lembrar quem não votou", a lista em CSV e o item do menu seguem a regra da relação de votantes (Administração, comissão, auditoria e fiscal; sem equipe própria, quem tem o módulo).
+- Conceder acesso a uma pasta (ficha do colaborador): a busca usa o cadeado e o acesso restrito do escritório da ficha, e o usuário primário dele encontra todas as pastas.
+- Código para trocar a senha e código de acesso à votação: a tela responde na hora e o e-mail é enviado logo em seguida (serviço DepoisDaResposta, sem fila).
+- Mural do Kanban: só quem criou o mural altera nome, descrição, cor e participantes. Quem é participante continua vendo e usando o mural.
+- Cobrança: a pessoa cobrada de um caso encerrado não pode mais ser trocada. O aviso "Caso de cobrança N está encerrado e não aceita novos lançamentos." aparece na tela do caso.
+- Nova pasta: o envio do formulário confere o token de segurança da página, tanto na janela de Nova pasta quanto na página de confirmação de pasta parecida.
+- Nova pasta e Nova demanda: as sugestões de cliente passam a mostrar só as pastas que a pessoa pode ver (cadeado).
+- Push Processual: ao vincular uma publicação pelo número da pasta, uma pasta que a pessoa não pode ver recebe o mesmo aviso de uma pasta que não existe.
+- Cadastro do cliente: se a pasta de contexto não for visível para quem salva, o cadastro é salvo normalmente e só o registro na pasta deixa de ser gravado.
+- Marcadores do Expediente: só o usuário primário e os administradores do escritório apagam marcador e submarcador. Criar, renomear e reordenar seguem para todos que têm o Expediente. Quem não pode apagar não vê a opção de excluir no trilho.
+- Push Processual, Chat I.A, conector, Agenda, cadastro de processo e "Encaminhar via Chat I.A" seguem as mesmas permissões de pasta, cliente e aba das telas principais.
+- Nova pasta com o nome de um cliente já cadastrado: a ligação com o cadastro segue a permissão de ver clientes de quem cria.
+- Agenda: quem criou o compromisso continua podendo manter ou desligar a pasta dele.
+- Judicializar um caso: a pasta escolhida não pode estar na lixeira.
+- "Indique e ganhe": a janela e os convites acompanham o liga e desliga do recurso.
+- Expediente: a cor do marcador recebe o mesmo tratamento de texto do nome.
+- CNPJ alfanumérico (formato novo, com letras) aceito no Meu Escritório (CNPJ do escritório), no cadastro do cliente empresa (cadastro, edição, conferência de documento já cadastrado, busca e exibição formatada), nos réus e no cadastro da pasta, e nos dados de pagamento das recompensas no Master. Letras gravadas em maiúsculas e sem máscara; o duplicado e a busca comparam as letras. O filtro de documento da listagem, a busca rápida de pastas e o aviso de documento repetido na pasta também reconhecem o CNPJ com letras. CPF e CNPJ só com números seguem iguais, e dígito verificador errado continua recusado.
+- Checkout do Contribua (cartão e Pix recorrente): CNPJ com letras é recusado no servidor, antes de chamar o gateway (Asaas), com a mensagem "O pagamento ainda não aceita CNPJ com letras. Use o CPF do responsável pelo escritório." O campo mantém as letras digitadas e o CNPJ do escritório com letras não é mais pré-preenchido. A comparação de CNPJ da conta com o do indicador (antifraude das recompensas) passa a considerar as letras.
+- Comprovante e folha do Ponto mostram o CNPJ do escritório com letras na máscara certa.
+- Os campos de documento que aceitam CNPJ não abrem mais o teclado só de números no celular.
+- CNPJ alfanumérico (formato novo, com letras) aceito na Cobrança: cadastro e edição de pessoa, pessoa vinculada ao objeto, aviso de pessoa possivelmente duplicada e importação do cadastro de condôminos. Letras gravadas em maiúsculas e sem máscara; a comparação do documento considera as letras, então dois CNPJs com letras diferentes e os mesmos números são pessoas diferentes. CPF e CNPJ só com números seguem casando as mesmas pessoas de antes (inclusive os gravados com máscara), e dígito verificador errado continua recusado. Texto com letras que não é um CNPJ com letras (por exemplo "CPF 123.456.789-01") segue com o tratamento de sempre.
+- O CNPJ da pessoa aparece formatado (com pontos, barra e traço) nas telas de responsáveis e vínculos do objeto, inclusive o CNPJ com letras.
+- Os campos de CNPJ do cadastro de pessoa não abrem mais o teclado só de números no celular e aceitam as 18 posições da máscara.
+- Contribua: a caixa do pedido de espaço, a garantia e a janela "Solicitar mais espaço" dizem que as opções aparecem na hora quando a liberação automática está ligada no Master. Com ela desligada, segue o texto da equipe.
+- Voto: a aba Resultados mostra um aviso quando ainda não há votação encerrada.
+
 ## [3.25.0] - 2026-12-03
 
 ### Alterado
@@ -2960,7 +3029,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.25.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.26.0...HEAD
+[3.26.0]: https://github.com/sfbdata/Prime/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/sfbdata/Prime/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/sfbdata/Prime/compare/v3.24.0...v3.24.1
 [3.24.0]: https://github.com/sfbdata/Prime/compare/v3.23.0...v3.24.0
