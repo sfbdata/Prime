@@ -14,7 +14,7 @@ compactação de contexto, releia antes de continuar.
   como seletor (tradução das telas é projeto à parte); ordem PR 1 (menu) e depois PR 2 (página).
 - 19/10: excluir conta mantém a quarentena de 365 dias, recuperável pelo Master; nada do lado do primário diz
   "irreversível".
-- Decisões da coordenação (19/10): o secundário edita a própria data de admissão, com auditoria; suspenso e em análise
+- Decisões da coordenação (19/10; SUPERADA em 04/12/2026: admissão, início do contrato e CNPJ ficam só para leitura em Meu Perfil, quem altera é o RH e os administradores pela ficha): o secundário editava a própria data de admissão, com auditoria; suspenso e em análise
   não recebem atribuição nova, e editar preserva quem já estava (`ColaboradoresAtribuiveis`).
 
 **Contratos com outras sessões**

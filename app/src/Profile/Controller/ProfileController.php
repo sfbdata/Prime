@@ -87,7 +87,7 @@ final class ProfileController extends AbstractController
 
         return $this->render('profile/index.html.twig', [
             'perfil'      => $output,
-            'completude'  => CompletudeDoCadastro::de($output),
+            'completude'  => CompletudeDoCadastro::de($output, $this->podeAlterarVinculo($user, $userTenant)),
             'preferencias' => $this->obterPreferencias->paraATela($userTenant?->getTenant(), $user),
             'podeAlterarVinculo' => $this->podeAlterarVinculo($user, $userTenant),
             'form_dados' => $formDados->createView(),
