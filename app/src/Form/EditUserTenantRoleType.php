@@ -72,7 +72,39 @@ class EditUserTenantRoleType extends AbstractType
                 'second_options'  => ['label' => 'Confirmar nova senha'],
             ]);
 
+        $this->adicionarContrato($builder, $options);
         $this->adicionarOpcionais($builder, $options);
+    }
+
+    /**
+     * Início do contrato e CNPJ ao lado da admissão (decisão do dono, 04/12/2026: quem altera é o RH, pela ficha).
+     * Só entram os que cabem ao tipo de vínculo da pessoa; o que não está no form não é gravado nem apagado.
+     *
+     * @param array<string, mixed> $options
+     */
+    private function adicionarContrato(FormBuilderInterface $builder, array $options): void
+    {
+        if ($options['com_contrato_inicio'] === true) {
+            $builder->add('contratoInicio', DateType::class, [
+                'label'    => 'Início do contrato',
+                'required' => false,
+                'mapped'   => false,
+                'widget'   => 'single_text',
+                'html5'    => true,
+                'input'    => 'datetime_immutable',
+                'data'     => $options['contrato_inicio'],
+                'attr'     => ['class' => 'form-control'],
+            ]);
+        }
+        if ($options['com_cnpj'] === true) {
+            $builder->add('cnpj', TextType::class, [
+                'label'    => 'CNPJ',
+                'required' => false,
+                'mapped'   => false,
+                'data'     => $options['cnpj'],
+                'attr'     => ['maxlength' => 18, 'class' => 'form-control', 'placeholder' => 'Números ou letras'],
+            ]);
+        }
     }
 
     /** @param array<string, mixed> $options */
@@ -119,6 +151,10 @@ class EditUserTenantRoleType extends AbstractType
             'tenant_cargos'   => [],
             'tenant_lotacoes' => [],
             'data_admissao'   => null,
+            'com_contrato_inicio' => false, // PJ e demais vínculos (não CLT)
+            'com_cnpj'        => false,     // só PJ
+            'contrato_inicio' => null,
+            'cnpj'            => null,
             'pode_marcar_controladoria' => false,
             'pede_senha_atual' => false, // só na própria ficha: trocar a própria senha exige a atual
         ]);
@@ -127,6 +163,10 @@ class EditUserTenantRoleType extends AbstractType
         $resolver->setAllowedTypes('tenant_cargos',   ['array']);
         $resolver->setAllowedTypes('tenant_lotacoes', ['array']);
         $resolver->setAllowedTypes('data_admissao',   ['null', \DateTimeInterface::class]);
+        $resolver->setAllowedTypes('com_contrato_inicio', 'bool');
+        $resolver->setAllowedTypes('com_cnpj', 'bool');
+        $resolver->setAllowedTypes('contrato_inicio', ['null', \DateTimeInterface::class]);
+        $resolver->setAllowedTypes('cnpj', ['null', 'string']);
         $resolver->setAllowedTypes('pode_marcar_controladoria', 'bool');
         $resolver->setAllowedTypes('pede_senha_atual', 'bool');
     }

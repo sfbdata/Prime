@@ -92,6 +92,7 @@
         <div class="tab-pane show active" id="tab-perfil" role="tabpanel" aria-labelledby="tab-perfil-btn">
             <section class="colab-card">
                 {{ form_start(form, {attr: {id: 'form-perfil-colaborador'}}) }}
+                {{ form_errors(form) }}
                 <div class="sc">
                     <div class="st2">{{ 'escritorio.editar_usuario.secao_vinculo'|trans }}</div>
                     <div class="g2">
@@ -121,6 +122,18 @@
                             <small>{{ 'escritorio.editar_usuario.folha_dica'|trans }}</small>
                             {{ form_errors(form.dataAdmissao) }}
                         </label>
+                        {% if form.contratoInicio is defined %}
+                        <label class="f">{{ form.contratoInicio.vars.label|trans }}
+                            {{ form_widget(form.contratoInicio, {attr: {class: 'in'}}) }}
+                            {{ form_errors(form.contratoInicio) }}
+                        </label>
+                        {% endif %}
+                        {% if form.cnpj is defined %}
+                        <label class="f">{{ form.cnpj.vars.label|trans }}
+                            {{ form_widget(form.cnpj, {attr: {class: 'in'}}) }}
+                            {{ form_errors(form.cnpj) }}
+                        </label>
+                        {% endif %}
                     </div>
 
                     {# Spec relatorio-processos-controladoria, D1: quem recebe o relatório mensal de

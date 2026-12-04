@@ -210,6 +210,7 @@ perfil:
         titulo: Editar informações
         vinculo: VÍNCULO COM O ESCRITÓRIO
         vinculo_travado: Definido pelo escritório. Para alterar, fale com o usuário primário.
+        contrato_travado: Só o RH ou um administrador do escritório altera. Para mudar, fale com eles.
         nome_completo: NOME COMPLETO
         frase: FRASE DO PERFIL
         telefone: TELEFONE / WHATSAPP

@@ -41,6 +41,15 @@ final class CompletudeDoCadastroTest extends TestCase
         self::assertSame(['início do contrato'], $c->faltando);
     }
 
+    #[TestDox('quem não altera o contrato pelo Meu Perfil não é cobrado do início do contrato')]
+    public function testSemContratoEditavelNaoCobraInicio(): void
+    {
+        $c = CompletudeDoCadastro::de($this->perfil(vinculo: VinculoColaborador::Socio), false);
+
+        self::assertSame([], $c->faltando);
+        self::assertTrue($c->completo());
+    }
+
     #[TestDox('preferências: padrão ligado; valor gravado que não é booleano também vale ligado')]
     public function testPreferenciasEfetivas(): void
     {

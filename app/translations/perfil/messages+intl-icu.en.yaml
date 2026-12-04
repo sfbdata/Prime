@@ -203,6 +203,7 @@ perfil:
         titulo: Edit information
         vinculo: EMPLOYMENT TYPE WITH THE FIRM
         vinculo_travado: Set by the firm. To change it, contact the primary user.
+        contrato_travado: Only HR or a firm administrator can change this. To update it, contact them.
         nome_completo: FULL NAME
         frase: PROFILE TAGLINE
         telefone: PHONE / WHATSAPP
