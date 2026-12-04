@@ -61,13 +61,22 @@ final class MeuEspacoDaTelaTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('R$ 19,90', (string) $this->client->getCrawler()->filter('#espaco')->html());
         self::assertSelectorCount(1, '#espaco > .ct-espaco-corpo > .ct-pedido[data-espaco-pedido="padrao"]');
         self::assertSelectorTextSame('#espaco .ct-pedido > .ct-pedido-texto > b', 'Precisa de mais espaço?');
-        self::assertSelectorTextContains('#espaco .ct-pedido > .ct-pedido-texto > span', 'Solicite e a equipe BlueJus libera as opções de espaço extra para o seu escritório. O espaço extra é um serviço opcional; solicitar não gera cobrança.');
+        self::assertSelectorTextContains('#espaco .ct-pedido > .ct-pedido-texto > span', 'Solicite e as opções de espaço extra para o seu escritório aparecem na hora. O espaço extra é um serviço opcional; solicitar não gera cobrança.');
         self::assertSelectorTextContains('#espaco .ct-pedido > button[data-espaco-solicitar]', 'Solicitar mais espaço');
         self::assertSelectorTextContains('#espaco > .ct-espaco-topo .ct-espaco-titulos > b', 'Seu espaço de armazenamento');
         self::assertSelectorTextContains('#espaco > .ct-espaco-topo .ct-espaco-titulos > span', 'O BlueJus é gratuito. Se o espaço ficar pequeno, solicite mais espaço. Nada do que você guardou é apagado.');
         self::assertSelectorTextContains('#espaco > .ct-espaco-uso .ct-espaco-uso-texto', 'de 10 GB usados');
         self::assertStringNotContainsString('no plano', (string) $this->client->getCrawler()->filter('#espaco > .ct-espaco-uso')->text());
+        $this->assertGarantias('sem', ['Gratuito', 'Seus arquivos seguros', 'Consulta sempre liberada', 'Liberação na hora']);
+        self::assertStringContainsString('as opções aparecem na hora', $this->client->getCrawler()->filter('[data-es-modal="solicitar"] .es-verde')->text());
+
+        $configuracao = static::getContainer()->get(ConfiguracaoDoEspacoRepository::class)->atual();
+        $configuracao->definirCompraDeEspaco(false, 24);
+        $this->em->flush();
+        $this->abrir($this->primario);
+        self::assertSelectorTextContains('#espaco .ct-pedido > .ct-pedido-texto > span', 'Solicite e a equipe BlueJus libera as opções');
         $this->assertGarantias('sem', ['Gratuito', 'Seus arquivos seguros', 'Consulta sempre liberada', 'Liberação pela equipe']);
+        self::assertStringContainsString('a equipe BlueJus libera as opções', $this->client->getCrawler()->filter('[data-es-modal="solicitar"] .es-verde')->text());
         self::assertSelectorNotExists('#espaco [data-pedidos-espaco]');
         self::assertSelectorNotExists('#espaco [data-abrir-master]');
         self::assertStringNotContainsString('Liberado na hora', (string) $this->client->getResponse()->getContent());

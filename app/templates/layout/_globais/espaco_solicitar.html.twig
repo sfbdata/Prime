@@ -19,7 +19,7 @@
                 <div class="es-topo"><b>{{ 'moldura.aviso_espaco.modal.titulo'|trans }}</b><button type="button" class="es-x" data-es-fechar aria-label="{{ 'moldura.aviso_espaco.fechar'|trans }}">×</button></div>
                 <div data-es-etapa="form">
                     <form class="es-corpo" data-es-form novalidate>
-                        <div class="es-verde"><b>{{ 'moldura.aviso_espaco.modal.gratis_negrito'|trans }}</b> {{ 'moldura.aviso_espaco.modal.gratis_resto'|trans }}</div>
+                        <div class="es-verde"><b>{{ 'moldura.aviso_espaco.modal.gratis_negrito'|trans }}</b> {{ 'moldura.aviso_espaco.modal.gratis_resto'|trans }} {{ (espaco.liberacaoAutomatica ? 'moldura.aviso_espaco.modal.libera_na_hora' : 'moldura.aviso_espaco.modal.libera_equipe')|trans }}</div>
                         <div>{{ 'moldura.aviso_espaco.modal.hoje_usa'|trans }} <b>{{ 'moldura.aviso_espaco.modal.uso_de_limite'|trans({uso: espaco.uso, limite: espaco.limite}) }}</b> {{ 'moldura.aviso_espaco.modal.hoje_usa_percentual'|trans({percentual: espaco.percentual ~ ''}) }}</div>
                         <div>
                             <b class="es-rotulo">{{ 'moldura.aviso_espaco.modal.quanto'|trans }}</b>

@@ -757,6 +757,7 @@ voto:
                 quorum_exigido: 'Quorum required: {q}%'
                 atualizado: 'Updated at {hora}.'
             resultados:
+                vazio: 'No vote has closed yet. Results will appear here when the first one ends.'
                 cedulas: Ballots in the box
                 participacoes: Participations recorded
                 abstencoes: 'Abstentions {n} · Null {nulos}'

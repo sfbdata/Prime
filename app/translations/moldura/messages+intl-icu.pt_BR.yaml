@@ -118,7 +118,9 @@ moldura:
         modal:
             titulo: Solicitar mais espaço
             gratis_negrito: O BlueJus é gratuito
-            gratis_resto: e continua assim. Espaço extra de armazenamento é um serviço opcional, contratado à parte só por quem precisar. Ao solicitar, a equipe BlueJus libera as opções para você escolher.
+            gratis_resto: e continua assim. Espaço extra de armazenamento é um serviço opcional, contratado à parte só por quem precisar.
+            libera_na_hora: 'Ao solicitar, as opções aparecem na hora para você escolher.'
+            libera_equipe: 'Ao solicitar, a equipe BlueJus libera as opções para você escolher.'
             hoje_usa: Hoje você usa
             uso_de_limite: '{uso} de {limite}'
             hoje_usa_percentual: '({percentual}%).'
