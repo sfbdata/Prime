@@ -35,7 +35,7 @@ final class SugerirPessoasDuplicadasUseCase
     public function executar(Tenant $tenant, ?string $cpf, ?string $cnpj): array
     {
         $cpf = NormalizadorDocumento::apenasDigitos($cpf);
-        $cnpj = NormalizadorDocumento::apenasDigitos($cnpj);
+        $cnpj = NormalizadorDocumento::cnpjParaComparacao($cnpj);
 
         if ($cpf === null && $cnpj === null) {
             return [];
