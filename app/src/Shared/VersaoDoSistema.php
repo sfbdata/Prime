@@ -17,5 +17,5 @@ namespace App\Shared;
  */
 final class VersaoDoSistema
 {
-    public const ATUAL = '3.24.1';
+    public const ATUAL = '3.25.0';
 }

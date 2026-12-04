@@ -1,6 +1,13 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.25.0"
+  data: "2026-12-03"
+  itens:
+    - "O CNPJ novo, que tem letras, agora é aceito no Meu Perfil (no CNPJ e na chave PIX) e no cadastro da entidade da assembleia, no Voto."
+    - "No Ponto, a câmera do reconhecimento facial agora espera você: a seta fica verde quando o movimento está certo, a tela avisa o que corrigir e a imagem se ajusta sozinha ao seu rosto."
+    - "No Ponto, o reconhecimento facial ficou mais fácil: a instrução aparece em letras grandes, uma seta mostra para que lado virar o rosto e há mais tempo para cada passo."
+    - "Na Lixeira do escritório, o destaque agora é o que foi excluído, como \"10 documentos na lixeira\". A pasta de onde os arquivos saíram aparece em letra menor, para ninguém achar que a pasta foi excluída."
 - versao: "3.24.1"
   data: "2026-12-03"
   itens:
