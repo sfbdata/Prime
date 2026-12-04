@@ -34,6 +34,20 @@ auditoria:
         alterada_entre: Association changed between
         e: and
         associacao: association
+    # O que a ficha do colaborador registra (HistoricoDaFicha): o rótulo da ação e o nome de cada campo.
+    ficha:
+        senha: Password changed
+        dados: Personal details changed
+        nome: Name changed
+        campos: 'Fields changed: {campos}'
+        campo:
+            fullName: Name
+            password: Password
+            nomeCompleto: Full name
+            cpf: CPF
+            dataNascimento: Date of birth
+            ctps: CTPS
+            serie: CTPS series
     sem_alteracoes: No detailed changes.
     nenhum_registro: No records found for the given filters.
     paginacao: Audit trail pagination

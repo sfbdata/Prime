@@ -14,6 +14,8 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Security\Http\AccessMapInterface;
 
 /**
  * O `type` do convite é gravado em inglês ('platform', 'office') e a leitura comparava com o português
@@ -36,6 +38,21 @@ final class TipoDoConviteTest extends JusPrimeWebTestCase
             '/convite/' . $this->tokenDe($convite) . '/plataforma',
             $crawler->filter('form[method="post"]')->attr('action'),
         );
+    }
+
+    #[TestDox('O link do convite abre sem login; as telas de "Meus convites" exigem login já na configuração de acesso')]
+    public function testSoOLinkDoConviteEPublico(): void
+    {
+        static::createClient();
+        $mapa = static::getContainer()->get('security.access_map');
+        self::assertInstanceOf(AccessMapInterface::class, $mapa);
+
+        foreach (['', '/plataforma', '/criar-conta', '/aceitar', '/recusar'] as $fim) {
+            self::assertSame(['PUBLIC_ACCESS'], $mapa->getPatterns(Request::create('/convite/' . str_repeat('a', 64) . $fim))[0], $fim);
+        }
+        foreach (['/convites', '/convites/1', '/convites/1/aceitar'] as $url) {
+            self::assertSame(['ROLE_USER'], $mapa->getPatterns(Request::create($url))[0], $url);
+        }
     }
 
     #[TestDox('"Meus convites" lista o convite de escritório pendente para o e-mail de quem está logado')]

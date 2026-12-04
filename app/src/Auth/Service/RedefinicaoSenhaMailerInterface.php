@@ -38,4 +38,11 @@ interface RedefinicaoSenhaMailerInterface
      * @throws \RuntimeException se o transporte falhar
      */
     public function avisarTetoDeTentativas(User $user): void;
+
+    /**
+     * Avisa a dona da conta que outra pessoa trocou a senha dela pela ficha do colaborador. A senha não vai no texto.
+     *
+     * @throws \RuntimeException se o transporte falhar
+     */
+    public function avisarSenhaAlterada(User $user, string $escritorio): void;
 }

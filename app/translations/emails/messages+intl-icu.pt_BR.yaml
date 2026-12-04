@@ -51,6 +51,15 @@ emails:
         aconteceu: Alguém digitou o código errado muitas vezes ao tentar trocar a senha da sua conta no BlueJus.
         fechou: Por segurança, a troca de senha por código ficou fechada por um tempo. Sua senha atual continua valendo e você entra normalmente com ela.
         nao_foi_voce: Se não foi você, nada precisa ser feito agora. Se esqueceu a senha, peça um código novo mais tarde.
+    # Aviso de senha trocada por outra pessoa, na ficha do colaborador (RedefinicaoSenhaMailer::avisarSenhaAlterada).
+    senha_alterada:
+        titulo: Sua senha foi alterada
+        ola: 'Olá, {nome}!'
+        aconteceu: A senha da sua conta no BlueJus foi alterada por outra pessoa, pela ficha de colaborador do escritório {escritorio}.
+        se_sabia: Se você já sabia da troca, não precisa fazer nada.
+        se_nao_esperava: Se você não esperava essa troca, crie uma senha nova agora.
+        botao: Criar senha nova
+        nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
     convite_escritorio:
         titulo: Convite para colaborar no BlueJus
         ola_nome: 'Olá, {nome}!'

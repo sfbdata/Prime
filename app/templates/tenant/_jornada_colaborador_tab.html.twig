@@ -317,8 +317,11 @@
         document.getElementById('escalaResumoCargaTenant').textContent =
             ' ' + BJ_T.t('escritorio.jornada_colab.js.semanais', {horas: toHHMM(jornada.cargaHorariaSemanal || 0)});
 
-        document.getElementById('escalaResumoBlocosTenant').innerHTML =
-            resumoDosBlocos(jornada.blocos).map(l => `<div>${l}</div>`).join('');
+        document.getElementById('escalaResumoBlocosTenant').replaceChildren(...resumoDosBlocos(jornada.blocos).map(texto => {
+            const linha = document.createElement('div');
+            linha.textContent = texto;
+            return linha;
+        }));
 
         resumoEl.classList.remove('d-none');
     }
