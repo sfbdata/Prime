@@ -21,6 +21,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[CoversClass(PastaController::class)]
 final class CriarPastaControllerTest extends JusPrimeWebTestCase
 {
+    use EnviaNovaPastaTrait;
+
     private function criarUsuarioAdmin(): array
     {
         $container = static::getContainer();
@@ -74,6 +76,37 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         return [$user, $tenant];
     }
 
+    #[TestDox('POST /nova sem token válido não cria pasta (nem pelo cabeçalho nem pelo campo do formulário)')]
+    public function testSemTokenNaoCriaPasta(): void
+    {
+        $client          = static::createClient();
+        [$user, $tenant] = $this->criarUsuarioAdmin();
+        $this->logarComTenant($client, $user, $tenant);
+
+        $this->postarNova($client, ['nome_cliente' => 'SEM TOKEN', 'nome_acao' => 'X'], [], 'token-falso');
+        self::assertResponseRedirects();
+
+        $client->xmlHttpRequest('POST', '/pasta/nova', ['nome_cliente' => 'SEM TOKEN', 'confirmar' => '1', '_token' => 'falso'], [], ['HTTP_X_CSRF_TOKEN' => 'token-falso']);
+        self::assertResponseStatusCodeSame(403);
+
+        self::assertCount(0, static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Pasta::class)->findBy(['tenant' => $tenant]));
+    }
+
+    #[TestDox('POST /nova pelo formulário sem JS cria a pasta com o campo _token')]
+    public function testFormularioSemJsComCampoToken(): void
+    {
+        $client          = static::createClient();
+        [$user, $tenant] = $this->criarUsuarioAdmin();
+        $this->logarComTenant($client, $user, $tenant);
+
+        $this->postarNova($client, ['nome_cliente' => 'SEM JS', 'nome_acao' => 'X', '_token' => $this->tokenDaSessao($client, 'pasta_nova')], ['HTTP_X_CSRF_TOKEN' => '']);
+        self::assertResponseRedirects();
+
+        self::assertCount(1, static::getContainer()->get(EntityManagerInterface::class)
+            ->getRepository(Pasta::class)->findBy(['tenant' => $tenant]));
+    }
+
     #[TestDox('POST /nova com NUP válido cria pasta e redireciona para pasta_show')]
     public function testSucessoCriaPasta(): void
     {
@@ -82,7 +115,7 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         $nup             = 'NUP-OK-' . strtoupper(uniqid());
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', [
+        $this->postarNova($client, [
             'nup'          => $nup,
             'nome_cliente' => 'Cliente Teste',
             'nome_acao'    => 'Ação Teste',
@@ -110,7 +143,7 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nup' => '   ']);
+        $this->postarNova($client, ['nup' => '   ']);
 
         // Antes do R1 isto era erro ("O NUP é obrigatório") e voltava para o expediente sem
         // criar nada. Agora o sistema atribui o próximo número livre do escritório.
@@ -138,7 +171,7 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
 
         $nups = [];
         for ($i = 0; $i < 3; $i++) {
-            $client->request('POST', '/pasta/nova', ['nup' => '']);
+            $this->postarNova($client, ['nup' => '']);
             self::assertResponseRedirects();
             preg_match('#/pasta/(\d+)$#', (string) $client->getResponse()->headers->get('Location'), $m);
             $em    = static::getContainer()->get(EntityManagerInterface::class);
@@ -161,9 +194,9 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         // O campo saiu do modal, mas o endpoint continua aceitando POST livre: alguém pode
         // reenviar `nup` à mão (curl, formulário salvo, extensão). Este teste fixa que isso não
         // reabre a porta da colisão — o servidor não olha para o valor.
-        $client->request('POST', '/pasta/nova', ['nup' => $nupForjado]);
+        $this->postarNova($client, ['nup' => $nupForjado]);
         self::assertResponseRedirects();
-        $client->request('POST', '/pasta/nova', ['nup' => $nupForjado]);
+        $this->postarNova($client, ['nup' => $nupForjado]);
         self::assertResponseRedirects();
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -193,11 +226,11 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
+        $this->postarNova($client, ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
         self::assertResponseRedirects();
 
         // Segunda tentativa idêntica: não redireciona, mostra a tela de confirmação.
-        $crawler = $client->request('POST', '/pasta/nova', ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
+        $crawler = $this->postarNova($client, ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Já existe uma pasta parecida', $crawler->filter('body')->text());
@@ -217,11 +250,11 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'JOSÉ RICARDO', 'nome_acao' => 'DIVÓRCIO']);
+        $this->postarNova($client, ['nome_cliente' => 'JOSÉ RICARDO', 'nome_acao' => 'DIVÓRCIO']);
         self::assertResponseRedirects();
 
         // Mesmo caso, digitado sem acento e em caixa baixa — é a mesma pasta para quem digita.
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'jose ricardo', 'nome_acao' => 'divorcio']);
+        $this->postarNova($client, ['nome_cliente' => 'jose ricardo', 'nome_acao' => 'divorcio']);
 
         self::assertResponseIsSuccessful('acento/caixa passaram batido — o aviso não pegou a duplicata');
         self::assertCount(1, static::getContainer()->get(EntityManagerInterface::class)
@@ -235,10 +268,10 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'MESMO CLIENTE', 'nome_acao' => 'MESMA ACAO']);
+        $this->postarNova($client, ['nome_cliente' => 'MESMO CLIENTE', 'nome_acao' => 'MESMA ACAO']);
         self::assertResponseRedirects();
 
-        $client->request('POST', '/pasta/nova', [
+        $this->postarNova($client, [
             'nome_cliente' => 'MESMO CLIENTE',
             'nome_acao'    => 'MESMA ACAO',
             'confirmar'    => '1',
@@ -259,10 +292,10 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE A', 'nome_acao' => 'COBRANÇA']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE A', 'nome_acao' => 'COBRANÇA']);
         self::assertResponseRedirects();
 
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE B', 'nome_acao' => 'COBRANÇA']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE B', 'nome_acao' => 'COBRANÇA']);
 
         self::assertTrue(
             $client->getResponse()->isRedirect(),
@@ -279,11 +312,11 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE UNICO', 'nome_acao' => 'EXECUÇÃO']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE UNICO', 'nome_acao' => 'EXECUÇÃO']);
         self::assertResponseRedirects();
 
         // Mesmo cliente pode ter vários casos — é legítimo e não pode incomodar.
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE UNICO', 'nome_acao' => 'DIVÓRCIO']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE UNICO', 'nome_acao' => 'DIVÓRCIO']);
 
         self::assertResponseRedirects();
         self::assertCount(2, static::getContainer()->get(EntityManagerInterface::class)
@@ -297,10 +330,10 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', []);
+        $this->postarNova($client, []);
         self::assertResponseRedirects();
 
-        $client->request('POST', '/pasta/nova', []);
+        $this->postarNova($client, []);
 
         self::assertResponseRedirects();
         self::assertCount(2, static::getContainer()->get(EntityManagerInterface::class)
@@ -316,12 +349,12 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
 
         // O vizinho cria a pasta primeiro.
         $this->logarComTenant($client, $outroUser, $outroTen);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE COMPARTILHADO', 'nome_acao' => 'COBRANÇA']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE COMPARTILHADO', 'nome_acao' => 'COBRANÇA']);
         self::assertResponseRedirects();
 
         // No meu escritório é pasta nova — o aviso não pode enxergar a do vizinho.
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'CLIENTE COMPARTILHADO', 'nome_acao' => 'COBRANÇA']);
+        $this->postarNova($client, ['nome_cliente' => 'CLIENTE COMPARTILHADO', 'nome_acao' => 'COBRANÇA']);
 
         self::assertTrue(
             $client->getResponse()->isRedirect(),
@@ -338,7 +371,7 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioSemModuloPastas();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nup' => 'NUP-SEM-MOD-' . uniqid()]);
+        $this->postarNova($client, ['nup' => 'NUP-SEM-MOD-' . uniqid()]);
 
         self::assertResponseRedirects();
         self::assertStringContainsString('expediente', (string) $client->getResponse()->headers->get('Location'));
@@ -360,14 +393,12 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
+        $this->postarNova($client, ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO']);
         self::assertResponseRedirects();
 
-        $client->request(
-            'POST',
-            '/pasta/nova',
+        $this->postarNova(
+            $client,
             ['nome_cliente' => 'JORGE TEIXEIRA', 'nome_acao' => 'EXECUÇÃO'],
-            [],
             ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
         );
 
@@ -391,11 +422,9 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request(
-            'POST',
-            '/pasta/nova',
+        $this->postarNova(
+            $client,
             ['nome_cliente' => 'CLIENTE NOVO', 'nome_acao' => 'COBRANÇA'],
-            [],
             ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
         );
 
@@ -420,14 +449,12 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioAdmin();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request('POST', '/pasta/nova', ['nome_cliente' => 'MESMO CLIENTE', 'nome_acao' => 'MESMA ACAO']);
+        $this->postarNova($client, ['nome_cliente' => 'MESMO CLIENTE', 'nome_acao' => 'MESMA ACAO']);
         self::assertResponseRedirects();
 
-        $client->request(
-            'POST',
-            '/pasta/nova',
+        $this->postarNova(
+            $client,
             ['nome_cliente' => 'MESMO CLIENTE', 'nome_acao' => 'MESMA ACAO', 'confirmar' => '1'],
-            [],
             ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
         );
 
@@ -446,11 +473,9 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarUsuarioSemModuloPastas();
 
         $this->logarComTenant($client, $user, $tenant);
-        $client->request(
-            'POST',
-            '/pasta/nova',
+        $this->postarNova(
+            $client,
             ['nome_cliente' => 'QUALQUER', 'nome_acao' => 'COISA'],
-            [],
             ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
         );
 
@@ -530,11 +555,11 @@ final class CriarPastaControllerTest extends JusPrimeWebTestCase
 
     private function criarPeloModal(KernelBrowser $client, string $nomeCliente): Pasta
     {
-        $client->xmlHttpRequest('POST', '/pasta/nova', [
+        $this->postarNova($client, [
             'nome_cliente' => $nomeCliente,
             'nome_acao'    => 'Ação ' . uniqid(),
             'confirmar'    => '1',
-        ]);
+        ], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         self::assertResponseIsSuccessful();
         $dados = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         preg_match('#/pasta/(\d+)$#', (string) $dados['redirect'], $m);

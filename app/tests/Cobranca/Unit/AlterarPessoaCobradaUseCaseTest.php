@@ -8,6 +8,8 @@ use App\Cobranca\DTO\AlterarPessoaCobradaInput;
 use App\Cobranca\Entity\CasoCobranca;
 use App\Cobranca\Entity\EventoHistorico;
 use App\Cobranca\Entity\Pessoa;
+use App\Cobranca\Enum\StatusCaso;
+use App\Cobranca\Exception\CasoEncerradoException;
 use App\Cobranca\Exception\CasoNaoEncontradoException;
 use App\Cobranca\Exception\PessoaNaoEncontradaException;
 use App\Cobranca\Repository\CasoCobrancaRepository;
@@ -83,6 +85,27 @@ final class AlterarPessoaCobradaUseCaseTest extends TestCase
 
         self::assertSame($caso, $resultado);
         self::assertSame($novaPessoa, $resultado->getPessoaCobradaAtual());
+    }
+
+    #[Test]
+    public function rejeitaCasoEncerradoSemTrocarAPessoa(): void
+    {
+        $anterior = new Pessoa();
+        $caso = (new CasoCobranca())->setTenant($this->tenant)->setPessoaCobradaAtual($anterior)->setStatus(StatusCaso::Encerrado);
+        $this->casoRepository->method('findOneByIdDoTenant')->willReturn($caso);
+        $this->eventoRepository->expects($this->never())->method('salvar');
+
+        $input = new AlterarPessoaCobradaInput();
+        $input->casoId = 3;
+        $input->novaPessoaCobradaId = 9;
+        $input->motivo = 'x';
+
+        try {
+            $this->sut->executar($input, $this->tenant, $this->usuario);
+            self::fail('Caso encerrado não aceita troca da pessoa cobrada.');
+        } catch (CasoEncerradoException) {
+            self::assertSame($anterior, $caso->getPessoaCobradaAtual());
+        }
     }
 
     #[Test]

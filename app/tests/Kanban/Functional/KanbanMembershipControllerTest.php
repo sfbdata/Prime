@@ -243,6 +243,32 @@ final class KanbanMembershipControllerTest extends JusPrimeWebTestCase
         $this->assertSucessoJson($client);
     }
 
+    #[TestDox('mural editar: participante que não criou leva 403 e nada muda; criador edita')]
+    public function testBoardEditarSoCriador(): void
+    {
+        [$client, $c] = $this->preparar();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $board = $em->find(KanbanBoard::class, $c['boardId']);
+        $nomeOriginal = $board->getNome();
+        $board->adicionarParticipante($c['estranho']);
+        $em->flush();
+
+        $url     = "/kanban/{$c['boardId']}";
+        $payload = ['kanban_board_edit' => ['nome' => 'Nome trocado', 'descricao' => '', 'cor' => '#3b82f6', '_token' => 'TOKEN_kanban_board_edit'], 'participantesIds' => []];
+
+        $this->logar($client, $c['estranho'], $c['tenant']);
+        $client->request('POST', $url, $payload);
+        self::assertResponseStatusCodeSame(403, 'participante não edita o mural');
+        $em->clear();
+        $board = $em->find(KanbanBoard::class, $c['boardId']);
+        self::assertSame($nomeOriginal, $board->getNome());
+        self::assertCount(1, $board->getParticipantes());
+
+        $this->logar($client, $c['dono'], $c['tenant']);
+        $client->request('POST', $url, $payload);
+        $this->assertSucessoJson($client);
+    }
+
     #[TestDox('card mover: estranho ao board privado leva 404 (não 403); dono move')]
     public function testCardMover(): void
     {

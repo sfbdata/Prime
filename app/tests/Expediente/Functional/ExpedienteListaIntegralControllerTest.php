@@ -55,6 +55,53 @@ final class ExpedienteListaIntegralControllerTest extends JusPrimeWebTestCase
         $this->instalarCsrfStorage();
     }
 
+    // ── Apagar marcador: só o primário e os administradores ─────────────
+
+    #[TestDox('apagar marcador: o colaborador leva 403 e o marcador fica; o administrador apaga; criar e renomear seguem abertos')]
+    public function testApagarMarcadorSoParaAdministracao(): void
+    {
+        [$admin, $tenant] = $this->criarAdmin();
+        $colaborador      = $this->criarColaborador($tenant);
+        $marcador         = $this->criarMarcador($tenant, $admin, 'Para apagar');
+        $id               = (int) $marcador->getId();
+        $token            = 'TOKEN_excluir_marcador_' . $id;
+
+        $this->logarComTenant($this->client, $colaborador, $tenant);
+        $this->client->xmlHttpRequest('DELETE', '/expediente/marcador/' . $id, ['_token' => $token]);
+        self::assertResponseStatusCodeSame(403);
+        $this->em()->clear();
+        self::assertNotNull($this->em()->find(Marcador::class, $id), 'quem não administra não apaga');
+
+        // Criar e renomear continuam para quem tem o Expediente.
+        $this->client->xmlHttpRequest('POST', '/expediente/marcador', ['nome' => 'Novo do colaborador ' . uniqid(), '_token' => 'TOKEN_marcador']);
+        self::assertResponseIsSuccessful();
+
+        $this->logarComTenant($this->client, $admin, $tenant);
+        $this->client->xmlHttpRequest('DELETE', '/expediente/marcador/' . $id, ['_token' => $token]);
+        self::assertResponseIsSuccessful();
+        $this->em()->clear();
+        self::assertNull($this->em()->find(Marcador::class, $id));
+    }
+
+    #[TestDox('trilho: a opção de apagar (e o token dela) só vem para o administrador')]
+    public function testTrilhoSoOfereceApagarAoAdministrador(): void
+    {
+        [$admin, $tenant] = $this->criarAdmin();
+        $colaborador      = $this->criarColaborador($tenant);
+        $this->criarMarcador($tenant, $admin, 'Visível');
+
+        $this->logarComTenant($this->client, $colaborador, $tenant);
+        $crawler = $this->client->xmlHttpRequest('GET', '/expediente/trilho');
+        self::assertResponseIsSuccessful();
+        self::assertSame('0', $crawler->filter('#expTrilho')->attr('data-pode-excluir'));
+        self::assertCount(0, $crawler->filter('[data-token-excluir]'));
+
+        $this->logarComTenant($this->client, $admin, $tenant);
+        $crawler = $this->client->xmlHttpRequest('GET', '/expediente/trilho');
+        self::assertSame('1', $crawler->filter('#expTrilho')->attr('data-pode-excluir'));
+        self::assertGreaterThan(0, $crawler->filter('[data-token-excluir]')->count());
+    }
+
     // ── Reordenar marcador ──────────────────────────────────────────────
 
     #[TestDox('reordenar leva o marcador para antes do alvo e renumera o nível')]

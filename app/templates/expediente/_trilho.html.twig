@@ -18,6 +18,7 @@
      data-url-editar="{{ path('expediente_marcador_editar', {id: 0}) }}"
      data-url-excluir="{{ path('expediente_marcador_excluir', {id: 0}) }}"
      data-url-reordenar="{{ path('expediente_marcador_reordenar', {id: 0}) }}"
+     data-pode-excluir="{{ podeExcluirMarcador|default(false) ? '1' : '0' }}"
      data-csrf-criar="{{ csrf_token('marcador') }}"
      data-csrf-lista="{{ csrf_token('expediente_lista') }}"
      data-total="{{ totalPastas }}">
@@ -72,7 +73,7 @@
                      data-cor="{{ marcador.cor }}" data-cor-tela="{{ corTela }}" data-descricao="{{ marcador.descricao }}"
                      data-n="{{ total }}" data-filhos="{{ marcador.filhos|length }}"
                      data-token="{{ csrf_token('editar_marcador_' ~ marcador.id) }}"
-                     data-token-excluir="{{ csrf_token('excluir_marcador_' ~ marcador.id) }}"
+                     {% if podeExcluirMarcador|default(false) %}data-token-excluir="{{ csrf_token('excluir_marcador_' ~ marcador.id) }}"{% endif %}
                      data-tip="{{ marcador.descricao ?: marcador.nome }}" style="--mk-cor: {{ corTela }};">
                     <span class="exp-tri-abrir{% if marcador.filhos is empty %} is-vazio{% endif %} js-tri-abrir"
                           {% if marcador.filhos is not empty %}data-tip="{{ 'expediente.trilho.ver_n_submarcadores'|trans({n: marcador.filhos|length ~ ''}) }}" role="button" aria-label="{{ 'expediente.trilho.ver_submarcadores'|trans }}" aria-expanded="false"{% endif %}>
@@ -96,7 +97,7 @@
                                      data-cor="{{ sub.cor }}" data-cor-tela="{{ corSub }}" data-descricao="{{ sub.descricao }}"
                                      data-n="{{ nSub }}" data-filhos="0"
                                      data-token="{{ csrf_token('editar_marcador_' ~ sub.id) }}"
-                                     data-token-excluir="{{ csrf_token('excluir_marcador_' ~ sub.id) }}"
+                                     {% if podeExcluirMarcador|default(false) %}data-token-excluir="{{ csrf_token('excluir_marcador_' ~ sub.id) }}"{% endif %}
                                      data-tip="{{ sub.descricao ?: sub.nome }}" style="--mk-cor: {{ corSub }};">
                                     <i class="bi bi-folder-fill exp-tri-pasta" aria-hidden="true"></i>
                                     <span class="exp-tri-rotulo exp-tri-nome expediente-item-nome">{{ sub.nome }}</span>

@@ -1470,7 +1470,7 @@ class PastaRepository extends ServiceEntityRepository
     /**
      * Clientes já usados em pastas cujo nome contém o termo, com quantas pastas cada um tem: as sugestões e o
      * aviso "Cliente já cadastrado em N pasta(s)" da Nova Pasta (E12). Casa pelo identificador da pasta. Com
-     * `quemBusca` no acesso restrito, só as pastas sob a responsabilidade dele contam (nome e total).
+     * `quemBusca`, só contam as pastas que ele vê: o acesso restrito e o cadeado valem (nome e total).
      *
      * @return array<string, int> nome => total
      */
@@ -1482,7 +1482,7 @@ class PastaRepository extends ServiceEntityRepository
         }
 
         $qb = $this->createQueryBuilder('p');
-        $this->soNoEscopo($qb, $quemBusca);
+        $this->soAsVisiveis($qb, $quemBusca);
         $linhas = $qb
             ->select('p.nomeCliente AS nome', 'COUNT(p.id) AS total')
             ->andWhere('p.tenant = :tenant')

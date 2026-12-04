@@ -47,6 +47,31 @@ final class AtualizarBoardUseCaseTest extends TestCase
         self::assertSame([2, 3], $ids);
     }
 
+    #[TestDox('editar o mural: só o criador altera nome e participantes')]
+    public function testSoCriadorEditaMural(): void
+    {
+        $tenant = new Tenant();
+        [$criador, $ana, $carla] = [$this->usuario(1), $this->usuario(2), $this->usuario(3)];
+        $board = new KanbanBoard('Mural', $tenant, $criador);
+        $board->adicionarParticipante($ana);
+
+        $input                   = new AtualizarBoardInput();
+        $input->nome             = 'Outro nome';
+        $input->participantesIds = [3];
+        $useCase = new AtualizarBoardUseCase(new ColaboradoresAtribuiveis($this->createStub(UserRepository::class)));
+
+        foreach ([$ana, $carla] as $intruso) {
+            try {
+                $useCase->executar($board, $input, $intruso, $tenant);
+                self::fail('Só o criador pode editar o mural.');
+            } catch (\RuntimeException $e) {
+                self::assertSame('Apenas o criador pode editar o mural.', $e->getMessage());
+            }
+        }
+        self::assertSame('Mural', $board->getNome());
+        self::assertSame([2], array_map(static fn (User $u): ?int => $u->getId(), $board->getParticipantes()->toArray()));
+    }
+
     #[TestDox('criar mural: a suspensa enviada pelo navegador não entra como participante')]
     public function testCriarRecusaSuspensa(): void
     {

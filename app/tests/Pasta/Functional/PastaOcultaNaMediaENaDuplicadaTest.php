@@ -64,7 +64,7 @@ final class PastaOcultaNaMediaENaDuplicadaTest extends JusPrimeWebTestCase
     /** @param array<string, mixed> $corpo @return array<string, mixed> */
     private function postJson(string $rota, array $corpo): array
     {
-        $this->client->request('POST', $rota, $corpo, [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+        $this->client->request('POST', $rota, $corpo, [], ['HTTP_X-Requested-With' => 'XMLHttpRequest', 'HTTP_X_CSRF_TOKEN' => 'TOKEN_ajax']);
 
         return json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -85,7 +85,7 @@ final class PastaOcultaNaMediaENaDuplicadaTest extends JusPrimeWebTestCase
         $this->entrar($ana, $tenant);
         $json = $this->postJson('/pasta/nova', ['nome_cliente' => 'MARIA DA SILVA', 'nome_acao' => 'COBRANÇA']);
 
-        self::assertNotSame('duplicada', $json['status'] ?? null);
+        self::assertSame('ok', $json['status'] ?? null);
     }
 
     #[TestDox('1.07: o primário continua recebendo o aviso com a pasta B')]
