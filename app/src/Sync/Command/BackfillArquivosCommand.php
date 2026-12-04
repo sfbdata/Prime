@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Sync\Command;
 
+use App\Entity\Tenant\Tenant;
 use App\Pasta\Entity\Pasta;
 use App\Repository\TenantRepository;
+use App\Sync\Exception\TenantSemDriveException;
+use App\Sync\Service\GoogleDriveClientFactoryInterface;
 use App\Sync\Service\GoogleDriveClientInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -32,7 +35,7 @@ final class BackfillArquivosCommand extends Command
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TenantRepository $tenantRepository,
-        private readonly GoogleDriveClientInterface $drive,
+        private readonly GoogleDriveClientFactoryInterface $clientFactory,
     ) {
         parent::__construct();
     }
@@ -45,6 +48,18 @@ final class BackfillArquivosCommand extends Command
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Simula sem persistir');
     }
 
+    /** Cliente do Drive DESTE escritório (credencial própria), nunca um cliente global. */
+    private function driveDoTenant(Tenant $tenant, SymfonyStyle $io): ?GoogleDriveClientInterface
+    {
+        try {
+            return $this->clientFactory->paraTenant($tenant)->client;
+        } catch (TenantSemDriveException) {
+            $io->error(sprintf('Tenant %d não tem Drive conectado (conecte em "Conectar meu Drive").', (int) $tenant->getId()));
+
+            return null;
+        }
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io     = new SymfonyStyle($input, $output);
@@ -52,8 +67,12 @@ final class BackfillArquivosCommand extends Command
         $tid    = $input->getOption('tenant-id');
         $dryRun = (bool) $input->getOption('dry-run');
 
-        if ($tid === null || $this->tenantRepository->find((int) $tid) === null) {
-            $io->error('Tenant inválido.');
+        $tenant = $tid !== null ? $this->tenantRepository->find((int) $tid) : null;
+        $drive  = $tenant !== null ? $this->driveDoTenant($tenant, $io) : null;
+        if ($drive === null) {
+            if ($tenant === null) {
+                $io->error('Tenant inválido.');
+            }
 
             return Command::FAILURE;
         }
@@ -94,7 +113,7 @@ final class BackfillArquivosCommand extends Command
             // (CopiarArquivosAcervoCommand). $todosIdsDrive guarda todos os ids p/ contar órfãos.
             $doDrive       = [];
             $todosIdsDrive = [];
-            foreach ($this->drive->listarArquivos($folderId) as $arq) {
+            foreach ($drive->listarArquivos($folderId) as $arq) {
                 $doDrive[$arq['nome']]        = $arq['id'];
                 $todosIdsDrive[$arq['id']]    = true;
             }

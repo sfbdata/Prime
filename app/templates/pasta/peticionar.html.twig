@@ -428,10 +428,10 @@
 (function () {
     'use strict';
 
-    const uploadUrl  = {{ path('pasta_peticionar_upload', {id: pasta.id})|json_encode|raw }};
+    const uploadUrl  = {{ path('pasta_peticionar_upload', {id: pasta.id})|json_no_script }};
     // Quem não pode escrever (leitor, pasta excluída) não recebe token nem abre o editor.
     const podeEditar = {{ podeEditarPasta ? 'true' : 'false' }};
-    const csrfToken  = {{ (podeEditarPasta ? csrf_token('peticionar_upload_' ~ pasta.id) : '')|json_encode|raw }};
+    const csrfToken  = {{ (podeEditarPasta ? csrf_token('peticionar_upload_' ~ pasta.id) : '')|json_no_script }};
 
     // ── Elementos ────────────────────────────────────────────────────────────
 
@@ -678,8 +678,8 @@
 
     // ── URLs e tokens ─────────────────────────────────────────────────────────
 
-    const criarTextoUrl      = {{ path('pasta_peticionar_texto', {id: pasta.id})|json_encode|raw }};
-    const csrfTexto          = {{ (podeEditarPasta ? csrf_token('peticionar_texto_' ~ pasta.id) : '')|json_encode|raw }};
+    const criarTextoUrl      = {{ path('pasta_peticionar_texto', {id: pasta.id})|json_no_script }};
+    const csrfTexto          = {{ (podeEditarPasta ? csrf_token('peticionar_texto_' ~ pasta.id) : '')|json_no_script }};
     const exportarUrlTemplate = '/pasta/documento/__ID__/exportar/__FMT__';
 
     // ── Estado do editor ──────────────────────────────────────────────────────
@@ -751,8 +751,8 @@
                 images_upload_handler: async (blobInfo) => {
                     const formData = new FormData();
                     formData.append('imagem', blobInfo.blob(), blobInfo.filename());
-                    formData.append('_token', {{ (podeEditarPasta ? csrf_token('upload_imagem_editor_' ~ pasta.id) : '')|json_encode|raw }});
-                    const resp = await fetch({{ path('pasta_peticionar_upload_imagem', {id: pasta.id})|json_encode|raw }}, {
+                    formData.append('_token', {{ (podeEditarPasta ? csrf_token('upload_imagem_editor_' ~ pasta.id) : '')|json_no_script }});
+                    const resp = await fetch({{ path('pasta_peticionar_upload_imagem', {id: pasta.id})|json_no_script }}, {
                         method: 'POST',
                         body: formData,
                         headers: { 'X-Requested-With': 'XMLHttpRequest' },

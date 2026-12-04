@@ -222,6 +222,40 @@ final class ConferirSegredosCommandTest extends KernelTestCase
         }
     }
 
+    #[TestDox('PONTO_HMAC_SECRET curto no ambiente falha o comando sem mostrar o valor; senha do banco igual à do modelo também')]
+    public function testAmbienteComSegredoCurtoEPlaceholderFalhaSemMostrarOValor(): void
+    {
+        $segredos = self::segredosBons();
+        $comando = new ConferirSegredosCommand(
+            new ConferenteDeSegredos(),
+            $segredos['APP_SECRET'],
+            $segredos['SYNC_CRYPTO_KEY'],
+            $segredos['CONTRIBUA_CRYPTO_KEY'],
+            $segredos['ASSINATURA_SEGREDO'],
+            $segredos['ASSINATURA_SELFIE_CHAVE'],
+            $segredos['ASSINATURA_SELO_SEGREDO'],
+            '',
+            bin2hex(random_bytes(32)),
+            bin2hex(random_bytes(32)),
+            sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
+            [
+                'POSTGRES_PASSWORD' => 'troque_para_senha_forte',
+                'DATABASE_URL' => 'pgsql://symfony:troque_para_senha_forte@db:5432/saas',
+                'PONTO_HMAC_SECRET' => 'curto-demais',
+            ],
+        );
+        $tester = new CommandTester($comando);
+        $tester->setInputs(["POSTGRES_PASSWORD=troque_para_senha_forte\nDATABASE_URL=pgsql://symfony:troque_para_senha_forte@db:5432/saas\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::FAILURE, $codigo);
+        $saida = $tester->getDisplay();
+        self::assertStringContainsString('POSTGRES_PASSWORD', $saida);
+        self::assertStringContainsString('PONTO_HMAC_SECRET com menos de 32', $saida);
+        self::assertFalse(str_contains($saida, 'curto-demais'), 'O valor do segredo não pode aparecer na saída.');
+        self::assertFalse(str_contains($saida, 'troque_para_senha_forte'), 'A senha não pode aparecer na saída.');
+    }
+
     /** @return iterable<string, array{string}> */
     public static function chaveRepetidaPeloToken(): iterable
     {
@@ -269,6 +303,7 @@ final class ConferirSegredosCommandTest extends KernelTestCase
             $tokenDoFacial ?? bin2hex(random_bytes(32)),
             $chaveDoFacial ?? bin2hex(random_bytes(32)),
             sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
+            [],
         );
     }
 

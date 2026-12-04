@@ -64,7 +64,7 @@
         url.searchParams.delete('esquecimento');
         window.history.replaceState(null, '', url.toString());
         if (alvo) { alvo.scrollIntoView({ block: 'center' }); alvo.click(); return; }
-        if (window.bjAviso) { window.bjAviso({{ 'ponto_pendencias.justificativa.esquecimento.sem_pedido'|trans({data: '__DATA__'})|json_encode|raw }}.replace('__DATA__', formatarData(pedido[1]))); }
+        if (window.bjAviso) { window.bjAviso({{ 'ponto_pendencias.justificativa.esquecimento.sem_pedido'|trans({data: '__DATA__'})|json_no_script }}.replace('__DATA__', formatarData(pedido[1]))); }
     }
     if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', abrirPedidoDoLink); } else { abrirPedidoDoLink(); }
 }());

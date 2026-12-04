@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\DTO\CriarPastaDTO;
 use App\Pasta\UseCase\CriarPastaUseCase;
 use App\Repository\TenantRepository;
+use App\Repository\UserTenantRepository;
 use App\Sync\DTO\DriveDoTenant;
 use App\Sync\DTO\ResultadoReconciliacaoPasta;
 use App\Sync\Enum\ModoSincronizacao;
@@ -54,6 +55,7 @@ final class ReconciliarCommand extends Command
         private readonly AcervoNomesParser $parser,
         private readonly ReconciliadorDePasta $reconciliador,
         private readonly ReconhecimentoPendenteRepository $reconhecimentos,
+        private readonly UserTenantRepository $vinculos,
     ) {
         parent::__construct();
     }
@@ -123,6 +125,11 @@ final class ReconciliarCommand extends Command
         foreach ($alvos as [$tenant, $drive]) {
             /** @var Tenant $tenant */
             /** @var DriveDoTenant $drive */
+            if ($this->semVinculoParaImportar($usuario, $tenant, $modo, $io)) {
+                if ($tid !== null) { return Command::FAILURE; }
+                continue;
+            }
+
             $io->writeln(sprintf(
                 'Reconciliando <info>tenant %d</info> contra a raiz <info>%s</info> [modo: <info>%s</info>]%s',
                 (int) $tenant->getId(),
@@ -149,6 +156,19 @@ final class ReconciliarCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * O usuário só age como criadoPor (importação) em escritório onde tem vínculo ativo. Avisa e devolve true quando não tem.
+     */
+    private function semVinculoParaImportar(User $usuario, Tenant $tenant, ModoSincronizacao $modo, SymfonyStyle $io): bool
+    {
+        if (!$modo->importa() || $this->vinculos->existeVinculoAtivo($usuario, $tenant)) {
+            return false;
+        }
+        $io->warning(sprintf('Usuário %d não tem vínculo ativo com o tenant %d. Tenant pulado.', (int) $usuario->getId(), (int) $tenant->getId()));
+
+        return true;
     }
 
     /**

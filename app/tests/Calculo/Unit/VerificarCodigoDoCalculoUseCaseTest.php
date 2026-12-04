@@ -41,6 +41,25 @@ final class VerificarCodigoDoCalculoUseCaseTest extends TestCase
         }
     }
 
+    public function testCodigoNovoDe12CaracteresEOAntigoDe8SaoAceitosNoFormato(): void
+    {
+        foreach (['BJC-MVV219D2', 'BJC-MVV219D2K7QZ'] as $texto) {
+            $repo = $this->createMock(CalculoEmitidoRepository::class);
+            $repo->expects(self::once())->method('porCodigo')->with($texto)->willReturn(null);
+
+            $r = (new VerificarCodigoDoCalculoUseCase($repo))->executar($texto);
+            self::assertSame(ResultadoDaVerificacao::NAO_ENCONTRADO, $r->estado, $texto);
+        }
+    }
+
+    public function testCodigoGeradoTem12CaracteresEPassaNoFormato(): void
+    {
+        $codigo = \App\Calculo\Service\GeradorDePdfDoCalculo::codigoDeVerificacao();
+
+        self::assertMatchesRegularExpression('/^BJC-[A-Z0-9]{12}$/', $codigo);
+        self::assertLessThanOrEqual(16, strlen($codigo));
+    }
+
     public function testCodigoInexistente(): void
     {
         $r = $this->useCase(null)->executar('BJC-MVV219D2');

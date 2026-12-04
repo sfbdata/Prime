@@ -142,7 +142,7 @@
     var form = raiz.querySelector('[data-filtro-form]');
     if (!form) { return; }
 
-    [['aba', {{ aba.value|json_encode|raw }}, ''], ['etapa', {{ filtros.etapa|default('')|json_encode|raw }}, 'js-filtro-campo']]
+    [['aba', {{ aba.value|json_no_script }}, ''], ['etapa', {{ filtros.etapa|default('')|json_no_script }}, 'js-filtro-campo']]
         .forEach(function (par) {
             if (!par[1]) { return; }
             var campo = document.createElement('input');
@@ -159,7 +159,7 @@
         var etapa = form.querySelector('input[name="etapa"]');
         if (!e.target.closest('.js-filtro-limpar') || !etapa || etapa.value === '') { return; }
         e.stopPropagation();
-        window.location.href = {{ path('tarefa_minhas', {aba: aba.value})|json_encode|raw }};
+        window.location.href = {{ path('tarefa_minhas', {aba: aba.value})|json_no_script }};
     }, true);
 }());
 
@@ -176,7 +176,7 @@
 }());
 
 // Marcador de acompanhamento — alterna sem recarregar a página.
-var ABA_ATUAL = {{ aba.value|json_encode|raw }};
+var ABA_ATUAL = {{ aba.value|json_no_script }};
 document.addEventListener('click', function (e) {
     var botao = e.target.closest('[data-acompanhar]');
     if (!botao) { return; }
