@@ -57,6 +57,17 @@ enum VinculoColaborador: string
         return $this === self::Clt || $this === self::Estagio;
     }
 
+    /** CLT usa a data de admissão, que é outro campo. */
+    public function temInicioDeContrato(): bool
+    {
+        return $this !== self::Clt;
+    }
+
+    public function temCnpj(): bool
+    {
+        return $this === self::Pj;
+    }
+
     public function ajuda(): string
     {
         return match ($this) {

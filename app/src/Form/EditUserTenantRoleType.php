@@ -6,10 +6,12 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Cargo;
 use App\Entity\Tenant\Lotacao;
 use App\Entity\Tenant\TenantRole;
+use App\Profile\Enum\VinculoColaborador;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -77,15 +79,25 @@ class EditUserTenantRoleType extends AbstractType
     }
 
     /**
-     * Início do contrato e CNPJ ao lado da admissão (decisão do dono, 04/12/2026: quem altera é o RH, pela ficha).
-     * Só entram os que cabem ao tipo de vínculo da pessoa; o que não está no form não é gravado nem apagado.
+     * Tipo de vínculo, início do contrato e CNPJ ao lado da admissão (decisão do dono, 04/12/2026: quem altera é o RH e
+     * os administradores, pela ficha). A tela só mostra e só envia o que cabe ao tipo escolhido; o resto não é gravado.
      *
      * @param array<string, mixed> $options
      */
     private function adicionarContrato(FormBuilderInterface $builder, array $options): void
     {
-        if ($options['com_contrato_inicio'] === true) {
-            $builder->add('contratoInicio', DateType::class, [
+        $builder
+            ->add('tipoVinculo', EnumType::class, [
+                'class'        => VinculoColaborador::class,
+                'label'        => 'Tipo de vínculo',
+                'choice_label' => static fn (VinculoColaborador $tipo): string => $tipo->rotulo(),
+                'placeholder'  => false,
+                'required'     => false,
+                'mapped'       => false,
+                'data'         => $options['tipo_vinculo'],
+                'attr'         => ['class' => 'form-select'],
+            ])
+            ->add('contratoInicio', DateType::class, [
                 'label'    => 'Início do contrato',
                 'required' => false,
                 'mapped'   => false,
@@ -94,17 +106,14 @@ class EditUserTenantRoleType extends AbstractType
                 'input'    => 'datetime_immutable',
                 'data'     => $options['contrato_inicio'],
                 'attr'     => ['class' => 'form-control'],
-            ]);
-        }
-        if ($options['com_cnpj'] === true) {
-            $builder->add('cnpj', TextType::class, [
+            ])
+            ->add('cnpj', TextType::class, [
                 'label'    => 'CNPJ',
                 'required' => false,
                 'mapped'   => false,
                 'data'     => $options['cnpj'],
                 'attr'     => ['maxlength' => 18, 'class' => 'form-control', 'placeholder' => 'Números ou letras'],
             ]);
-        }
     }
 
     /** @param array<string, mixed> $options */
@@ -151,8 +160,7 @@ class EditUserTenantRoleType extends AbstractType
             'tenant_cargos'   => [],
             'tenant_lotacoes' => [],
             'data_admissao'   => null,
-            'com_contrato_inicio' => false, // PJ e demais vínculos (não CLT)
-            'com_cnpj'        => false,     // só PJ
+            'tipo_vinculo'    => VinculoColaborador::Clt,
             'contrato_inicio' => null,
             'cnpj'            => null,
             'pode_marcar_controladoria' => false,
@@ -163,8 +171,7 @@ class EditUserTenantRoleType extends AbstractType
         $resolver->setAllowedTypes('tenant_cargos',   ['array']);
         $resolver->setAllowedTypes('tenant_lotacoes', ['array']);
         $resolver->setAllowedTypes('data_admissao',   ['null', \DateTimeInterface::class]);
-        $resolver->setAllowedTypes('com_contrato_inicio', 'bool');
-        $resolver->setAllowedTypes('com_cnpj', 'bool');
+        $resolver->setAllowedTypes('tipo_vinculo', VinculoColaborador::class);
         $resolver->setAllowedTypes('contrato_inicio', ['null', \DateTimeInterface::class]);
         $resolver->setAllowedTypes('cnpj', ['null', 'string']);
         $resolver->setAllowedTypes('pode_marcar_controladoria', 'bool');

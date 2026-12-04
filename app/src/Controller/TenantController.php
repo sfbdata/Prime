@@ -671,13 +671,12 @@ final class TenantController extends AbstractController
         }
         $tenantRoles = $hierarquia->perfisAtribuiveis($currentUser, $tenant, $user, $tenantRoles, $perfilAnterior); // C5: subconjunto e próprio perfil
 
-        // Início do contrato e CNPJ ao lado da admissão, conforme o vínculo (admissão aparece sempre).
+        // Tipo de vínculo, início do contrato e CNPJ ao lado da admissão (a tela mostra os que cabem ao tipo escolhido).
         $vinculoDoContrato = $vinculosNoEscritorio->doUsuarioNoEscritorio($tenant, $user);
         $tipoDoVinculo     = $vinculoDoContrato?->getTipo() ?? VinculoColaborador::Clt;
 
         $form = $this->createForm(EditUserTenantRoleType::class, $userTenant, [
-            'com_contrato_inicio' => $tipoDoVinculo !== VinculoColaborador::Clt,
-            'com_cnpj'            => $tipoDoVinculo === VinculoColaborador::Pj,
+            'tipo_vinculo'        => $tipoDoVinculo,
             'contrato_inicio'     => $vinculoDoContrato?->getContratoInicio(),
             'cnpj'                => $vinculoDoContrato?->getCnpj(),
             'tenant_roles'    => $tenantRoles,
@@ -688,6 +687,7 @@ final class TenantController extends AbstractController
             'pede_senha_atual' => TrocarSenhaPelaFichaUseCase::propria($currentUser, $user),
         ]);
         $form->handleRequest($request);
+        $tipoEscolhido = $form->get('tipoVinculo')->getData() ?? $tipoDoVinculo; // ausente na requisição: vale o gravado
 
         if ($form->isSubmitted()) {
             $eraPrimario  = $perfilAnterior?->isSystem() === true;
@@ -724,7 +724,9 @@ final class TenantController extends AbstractController
                         ? RegraDosPrimarios::RECUSA_SENHA_DE_PRIMARIO : (string) $hierarquia->recusaDaSenha($currentUser, $tenant, $userTenant))
                 )));
             }
-            $this->conferirCnpjDoContrato($form, $vinculoDoContrato?->getCnpj());
+            if ($tipoEscolhido->temCnpj()) {
+                $this->conferirCnpjDoContrato($form, $vinculoDoContrato?->getCnpj());
+            }
             $this->conferirSenhaNova($form, $currentUser, $user, $trocarSenha); // por último: a conferência gasta tentativa
         }
 
@@ -741,10 +743,11 @@ final class TenantController extends AbstractController
             $alterarContrato->executar($currentUser, $userTenant, new ContratoPelaFichaInput(
                 enviouAdmissao: array_key_exists('dataAdmissao', $enviados),
                 dataAdmissao: $form->get('dataAdmissao')->getData(),
-                enviouContratoInicio: $form->has('contratoInicio') && array_key_exists('contratoInicio', $enviados),
-                contratoInicio: $form->has('contratoInicio') ? $form->get('contratoInicio')->getData() : null,
-                enviouCnpj: $form->has('cnpj') && array_key_exists('cnpj', $enviados),
-                cnpj: $form->has('cnpj') ? $form->get('cnpj')->getData() : null,
+                enviouContratoInicio: $tipoEscolhido->temInicioDeContrato() && array_key_exists('contratoInicio', $enviados),
+                contratoInicio: $form->get('contratoInicio')->getData(),
+                enviouCnpj: $tipoEscolhido->temCnpj() && array_key_exists('cnpj', $enviados),
+                cnpj: $form->get('cnpj')->getData(),
+                tipoVinculo: $form->get('tipoVinculo')->getData(),
             ));
             $registrarTrocaDeLotacao->executar($userTenant); // lotação com vigência: a troca vale de hoje (E6 do Ponto)
 
@@ -860,9 +863,6 @@ final class TenantController extends AbstractController
     /** CNPJ da ficha: mesma conferência do Meu Perfil (aceita letras); o que já estava gravado e não mudou não trava. */
     private function conferirCnpjDoContrato(FormInterface $form, ?string $gravado): void
     {
-        if (!$form->has('cnpj')) {
-            return;
-        }
         $cnpj = DigitoVerificador::cnpjSemMascara((string) $form->get('cnpj')->getData());
         if ($cnpj === '' || $cnpj === DigitoVerificador::cnpjSemMascara($gravado) || DigitoVerificador::cnpjValido($cnpj)) {
             return;

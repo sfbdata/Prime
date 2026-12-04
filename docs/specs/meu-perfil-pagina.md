@@ -85,8 +85,8 @@ Fora deste PR: várias inscrições na OAB (PR 3), Excluir conta (PR 5). O card 
 
 - **Vínculo com o escritório** (5 botões: Empregado CLT, Associado, Prestador / PJ, Sócio, Estagiário) com a
   ajuda de cada um. **Só o primário do escritório (ou o Master) altera**; o secundário vê os botões travados
-  e "Definido pelo escritório. Para alterar, fale com o usuário primário." O servidor ignora o vínculo vindo
-  de quem não pode alterar.
+  e "Definido pelo escritório. Para alterar, fale com o RH ou um administrador." O servidor ignora o vínculo vindo
+  de quem não pode alterar. O RH e os administradores escolhem o tipo pela ficha do colaborador (04/12/2026).
 - Nome completo, Frase do perfil, Telefone / WhatsApp, CPF (11 dígitos se informado), Nascimento.
 - Conforme o vínculo escolhido: CLT = CTPS, Série, Data de admissão; PJ = CNPJ (se houver) e Início do contrato;
   Estagiário = Início do estágio; Sócio = Entrada na sociedade; Associado = Início do contrato.
