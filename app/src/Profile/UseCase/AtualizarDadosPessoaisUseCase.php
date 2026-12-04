@@ -21,6 +21,9 @@ use App\Profile\Service\ChavePix;
  *   Gênero e atuação são só declarados pela pessoa (spec docs/specs/meu-perfil-genero-atuacao.md).
  * - O TIPO de vínculo só muda se `$podeAlterarVinculo` (primário do escritório ou Master); para os
  *   demais o que vier no formulário é ignorado e o tipo gravado continua.
+ * - Admissão, início do contrato e CNPJ também só mudam com `$podeAlterarVinculo` (decisão do dono, 04/12/2026):
+ *   quem não pode vê os valores, mas o que vier no formulário (inclusive campo ausente) é ignorado. O RH e os
+ *   administradores alteram pela ficha do colaborador (AlterarContratoPelaFichaUseCase).
  * - As datas valem conforme o tipo: CLT grava a admissão no UserTenant (o espelho de ponto lê
  *   dali); os demais gravam o início do contrato; PJ grava também o CNPJ. Trocar de tipo não apaga
  *   o que foi gravado para o outro. Tudo auditado (UserTenant e VinculoNoEscritorio são Auditavel).
@@ -61,10 +64,15 @@ final class AtualizarDadosPessoaisUseCase
 
     private function gravarVinculo(UserTenant $userTenant, DadosPessoaisInput $input, bool $podeAlterar): void
     {
+        // Sem permissão não há o que gravar: nem a linha do vínculo nasce (o valor enviado não conta).
+        if (!$podeAlterar) {
+            return;
+        }
+
         $vinculo = $this->vinculos->doUsuarioNoEscritorio($userTenant->getTenant(), $userTenant->getUser())
             ?? new VinculoNoEscritorio($userTenant->getTenant(), $userTenant->getUser());
 
-        if ($podeAlterar && $input->vinculo !== null) {
+        if ($input->vinculo !== null) {
             $vinculo->definirTipo($input->vinculo);
         }
 

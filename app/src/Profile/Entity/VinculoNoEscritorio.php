@@ -18,8 +18,9 @@ use Doctrine\ORM\Mapping as ORM;
  * VS 18.10.26). Uma linha por escritório e pessoa. Mora no domínio Profile, ao lado do UserTenant
  * legado, para não crescer a entidade de identidade; a data de admissão continua no UserTenant,
  * de onde o espelho de ponto já lê. Spec: docs/specs/meu-perfil-pagina.md.
- * Auditável: valor antigo e novo, autor e data vão para o audit_log (o secundário edita as
- * próprias datas do contrato, decisão de 19/10/2026).
+ * Auditável: valor antigo e novo, autor e data vão para o audit_log. Decisão de 04/12/2026 (substitui a de
+ * 19/10/2026, em que o secundário editava as próprias datas): início do contrato e CNPJ só para leitura em Meu Perfil
+ * para quem não gere o vínculo; quem altera é o RH e os administradores, pela ficha do colaborador.
  */
 #[ORM\Entity(repositoryClass: VinculoNoEscritorioRepository::class)]
 #[ORM\Table(name: 'vinculo_no_escritorio')]

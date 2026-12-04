@@ -54,7 +54,12 @@ use App\Repository\TenantRepository;
 use App\Repository\UserTenantRepository;
 use App\Repository\UserRepository;
 use App\Repository\TenantRoleRepository;
+use App\Profile\DTO\ContratoPelaFichaInput;
 use App\Profile\DTO\DadosPessoaisInput;
+use App\Profile\Enum\VinculoColaborador;
+use App\Profile\Repository\VinculoNoEscritorioRepository;
+use App\Profile\UseCase\AlterarContratoPelaFichaUseCase;
+use App\Shared\Service\DigitoVerificador;
 use App\Profile\Form\DadosPessoaisType;
 use App\Profile\UseCase\ObterOuCriarPerfilUseCase;
 use App\Shared\Http\EntregaDeArquivo;
@@ -608,7 +613,9 @@ final class TenantController extends AbstractController
         RegraDosPrimarios $regraDosPrimarios,
         HierarquiaDePerfis $hierarquia,
         RegistrarTrocaDeLotacaoUseCase $registrarTrocaDeLotacao,
-        FolhaDoPontoNaFicha $folhaDoPonto
+        FolhaDoPontoNaFicha $folhaDoPonto,
+        VinculoNoEscritorioRepository $vinculosNoEscritorio,
+        AlterarContratoPelaFichaUseCase $alterarContrato
     ): Response {
         $currentUser = $this->getUser();
 
@@ -664,7 +671,15 @@ final class TenantController extends AbstractController
         }
         $tenantRoles = $hierarquia->perfisAtribuiveis($currentUser, $tenant, $user, $tenantRoles, $perfilAnterior); // C5: subconjunto e próprio perfil
 
+        // Início do contrato e CNPJ ao lado da admissão, conforme o vínculo (admissão aparece sempre).
+        $vinculoDoContrato = $vinculosNoEscritorio->doUsuarioNoEscritorio($tenant, $user);
+        $tipoDoVinculo     = $vinculoDoContrato?->getTipo() ?? VinculoColaborador::Clt;
+
         $form = $this->createForm(EditUserTenantRoleType::class, $userTenant, [
+            'com_contrato_inicio' => $tipoDoVinculo !== VinculoColaborador::Clt,
+            'com_cnpj'            => $tipoDoVinculo === VinculoColaborador::Pj,
+            'contrato_inicio'     => $vinculoDoContrato?->getContratoInicio(),
+            'cnpj'                => $vinculoDoContrato?->getCnpj(),
             'tenant_roles'    => $tenantRoles,
             'tenant_cargos'   => $cargos,
             'tenant_lotacoes' => $lotacoes,
@@ -709,7 +724,8 @@ final class TenantController extends AbstractController
                         ? RegraDosPrimarios::RECUSA_SENHA_DE_PRIMARIO : (string) $hierarquia->recusaDaSenha($currentUser, $tenant, $userTenant))
                 )));
             }
-            $this->conferirSenhaNova($form, $currentUser, $user, $trocarSenha);
+            $this->conferirCnpjDoContrato($form, $vinculoDoContrato?->getCnpj());
+            $this->conferirSenhaNova($form, $currentUser, $user, $trocarSenha); // por último: a conferência gasta tentativa
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -720,7 +736,16 @@ final class TenantController extends AbstractController
                 $trocarSenha->executar($currentUser, $user, $tenant, $newPassword);
             }
 
-            $userTenant->setDataAdmissao($form->get('dataAdmissao')->getData());
+            // Só grava o que veio na requisição: campo ausente não apaga o valor gravado.
+            $enviados = $request->request->all($form->getName());
+            $alterarContrato->executar($currentUser, $userTenant, new ContratoPelaFichaInput(
+                enviouAdmissao: array_key_exists('dataAdmissao', $enviados),
+                dataAdmissao: $form->get('dataAdmissao')->getData(),
+                enviouContratoInicio: $form->has('contratoInicio') && array_key_exists('contratoInicio', $enviados),
+                contratoInicio: $form->has('contratoInicio') ? $form->get('contratoInicio')->getData() : null,
+                enviouCnpj: $form->has('cnpj') && array_key_exists('cnpj', $enviados),
+                cnpj: $form->has('cnpj') ? $form->get('cnpj')->getData() : null,
+            ));
             $registrarTrocaDeLotacao->executar($userTenant); // lotação com vigência: a troca vale de hoje (E6 do Ponto)
 
             $entityManager->flush();
@@ -830,6 +855,20 @@ final class TenantController extends AbstractController
         $this->addFlash('success', $this->tradutor->trans('escritorio.flash.nome_do_usuario_atualizado'));
 
         return $this->redirectToRoute('app_tenant_user_edit_role', ['tenantId' => $tenantId, 'id' => $user->getId()]);
+    }
+
+    /** CNPJ da ficha: mesma conferência do Meu Perfil (aceita letras); o que já estava gravado e não mudou não trava. */
+    private function conferirCnpjDoContrato(FormInterface $form, ?string $gravado): void
+    {
+        if (!$form->has('cnpj')) {
+            return;
+        }
+        $cnpj = DigitoVerificador::cnpjSemMascara((string) $form->get('cnpj')->getData());
+        if ($cnpj === '' || $cnpj === DigitoVerificador::cnpjSemMascara($gravado) || DigitoVerificador::cnpjValido($cnpj)) {
+            return;
+        }
+        $mensagem = \strlen($cnpj) === 14 ? 'CNPJ inválido. Confira os números.' : 'O CNPJ precisa ter 14 números (ou letras e números, no formato novo).';
+        $form->get('cnpj')->addError(new FormError($mensagem));
     }
 
     /** A régua da senha e, na própria ficha, a senha atual. Só quando o resto do formulário passou: a conferência gasta tentativa. */

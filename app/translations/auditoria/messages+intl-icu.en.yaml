@@ -48,6 +48,9 @@ auditoria:
             dataNascimento: Date of birth
             ctps: CTPS
             serie: CTPS series
+            dataAdmissao: Hire date
+            contratoInicio: Contract start
+            cnpj: CNPJ
     sem_alteracoes: No detailed changes.
     nenhum_registro: No records found for the given filters.
     paginacao: Audit trail pagination

@@ -269,21 +269,64 @@ final class MeuPerfilPaginaTest extends JusPrimeWebTestCase
         self::assertCount(0, $tela->filter('[data-mp-papel]'));
     }
 
-    #[TestDox('salvar: o secundário que forja o vínculo no POST continua CLT, mas grava a própria admissão')]
+    #[TestDox('salvar: o secundário que envia vínculo, admissão, início do contrato e CNPJ não altera nenhum deles')]
     public function testSecundarioNaoTrocaOVinculo(): void
     {
+        $userTenantAntes = $this->em->getRepository(UserTenant::class)->findOneBy(['tenant' => $this->tenant->getId(), 'user' => $this->secundario->getId()]);
+        $userTenantAntes?->setDataAdmissao(new \DateTimeImmutable('2020-05-04'));
+        $this->em->flush();
+
         $tela  = $this->abrir($this->secundario);
         $token = (string) $tela->filter('#formDadosPessoais input[name="dados_pessoais[_token]"]')->attr('value');
         $this->client->request('POST', '/perfil/dados', ['dados_pessoais' => [
-            '_token' => $token, 'nomeCompleto' => 'Jéssica Martins', 'vinculo' => 'socio', 'dataAdmissao' => '2024-02-10',
+            '_token' => $token, 'nomeCompleto' => 'Jéssica Martins', 'vinculo' => 'pj', 'dataAdmissao' => '2024-02-10',
+            'contratoInicio' => '2026-03-01', 'cnpj' => '11.222.333/0001-81',
         ]]);
 
         self::assertResponseRedirects('/perfil');
         $this->em->clear();
         $vinculo = $this->em->getRepository(VinculoNoEscritorio::class)->findOneBy(['tenant' => $this->tenant->getId(), 'usuario' => $this->secundario->getId()]);
         $userTenant = $this->em->getRepository(UserTenant::class)->findOneBy(['tenant' => $this->tenant->getId(), 'user' => $this->secundario->getId()]);
-        self::assertSame(VinculoColaborador::Clt, $vinculo?->getTipo());
-        self::assertSame('2024-02-10', $userTenant?->getDataAdmissao()?->format('Y-m-d'));
+        self::assertTrue($vinculo === null || $vinculo->getTipo() === VinculoColaborador::Clt);
+        self::assertNull($vinculo?->getContratoInicio());
+        self::assertNull($vinculo?->getCnpj());
+        self::assertSame('2020-05-04', $userTenant?->getDataAdmissao()?->format('Y-m-d'));
+        $perfil = $this->em->getRepository(UserProfile::class)->findOneBy(['user' => $this->secundario->getId()]);
+        self::assertSame('Jéssica Martins', $perfil?->getNomeCompleto(), 'o resto do modal segue gravando');
+    }
+
+    #[TestDox('salvar: o secundário que envia o modal sem os campos do contrato não apaga a admissão gravada')]
+    public function testSecundarioSemOsCamposNaoApagaAAdmissao(): void
+    {
+        $userTenantAntes = $this->em->getRepository(UserTenant::class)->findOneBy(['tenant' => $this->tenant->getId(), 'user' => $this->secundario->getId()]);
+        $userTenantAntes?->setDataAdmissao(new \DateTimeImmutable('2020-05-04'));
+        $this->em->flush();
+
+        $form = $this->abrir($this->secundario)->filter('#formDadosPessoais')->form();
+        $form['dados_pessoais[status]'] = 'Nova frase.';
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/perfil');
+        $this->em->clear();
+        $userTenant = $this->em->getRepository(UserTenant::class)->findOneBy(['tenant' => $this->tenant->getId(), 'user' => $this->secundario->getId()]);
+        self::assertSame('2020-05-04', $userTenant?->getDataAdmissao()?->format('Y-m-d'));
+    }
+
+    #[TestDox('modal: admissão, início do contrato e CNPJ aparecem com o valor, travados e com o aviso, para quem não pode alterar')]
+    public function testContratoTravadoParaOSecundario(): void
+    {
+        $doSecundario = $this->abrir($this->secundario)->filter('#formDadosPessoais');
+        foreach (['dataAdmissao', 'contratoInicio', 'cnpj'] as $campo) {
+            self::assertCount(1, $doSecundario->filter(sprintf('input[name="dados_pessoais[%s]"][disabled]', $campo)), $campo);
+        }
+        self::assertCount(3, $doSecundario->filter('small.mp-travado'));
+        self::assertStringContainsString('Só o RH ou um administrador', $doSecundario->filter('small.mp-travado')->first()->text());
+
+        $doPrimario = $this->abrir($this->primario)->filter('#formDadosPessoais');
+        foreach (['dataAdmissao', 'contratoInicio', 'cnpj'] as $campo) {
+            self::assertCount(1, $doPrimario->filter(sprintf('input[name="dados_pessoais[%s]"]:not([disabled])', $campo)), $campo);
+        }
+        self::assertCount(0, $doPrimario->filter('small.mp-travado'));
     }
 
     #[TestDox('preferências: ligadas por padrão; desligar grava e a tela volta desligada')]

@@ -20,9 +20,13 @@ final readonly class CompletudeDoCadastro
     ) {
     }
 
-    public static function de(PerfilOutput $perfil): self
+    /**
+     * @param bool $contratoEditavel false para quem não altera o contrato pelo Meu Perfil (só o RH e os administradores
+     *                               alteram): o início do contrato não é cobrado de quem não consegue preenchê-lo
+     */
+    public static function de(PerfilOutput $perfil, bool $contratoEditavel = true): self
     {
-        $itens    = self::itens($perfil);
+        $itens    = self::itens($perfil, $contratoEditavel);
         $faltando = array_keys(array_filter($itens, static fn (bool $ok): bool => !$ok));
         $ok       = count($itens) - count($faltando);
 
@@ -35,7 +39,7 @@ final readonly class CompletudeDoCadastro
     }
 
     /** @return array<string, bool> rótulo do chip => preenchido */
-    private static function itens(PerfilOutput $p): array
+    private static function itens(PerfilOutput $p, bool $contratoEditavel): array
     {
         $itens = [
             'foto'       => self::tem($p->fotoUrl),
@@ -47,7 +51,7 @@ final readonly class CompletudeDoCadastro
         ];
         if ($p->vinculo === VinculoColaborador::Clt) {
             $itens['CTPS'] = self::tem($p->ctps);
-        } else {
+        } elseif ($contratoEditavel) {
             $itens['início do contrato'] = $p->contratoInicio !== null;
         }
 
