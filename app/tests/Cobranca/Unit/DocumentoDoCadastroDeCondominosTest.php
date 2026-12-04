@@ -42,4 +42,34 @@ final class DocumentoDoCadastroDeCondominosTest extends TestCase
         self::assertNull($cnpj);
         self::assertStringContainsString('CNPJ inválido', (string) $motivo);
     }
+
+    #[TestDox('CNPJ com letras válido entra, sem máscara e em maiúsculas')]
+    public function testCnpjComLetrasValidoEntra(): void
+    {
+        self::assertSame([null, '12ABC34501DE35', null], $this->documento('12.ABC.345/01DE-35'));
+        self::assertSame([null, '12ABC34501DE35', null], $this->documento('  12abc34501de35 '));
+        self::assertSame([null, 'AB12CD34EF5602', null], $this->documento('AB.12C.D34/EF56-02'));
+    }
+
+    #[TestDox('CNPJ com letras e dígito errado: sem documento, com o mesmo motivo de sempre para dígito errado')]
+    public function testCnpjComLetrasInvalidoNaoEntra(): void
+    {
+        [$cpf, $cnpj, $motivo] = $this->documento('12.ABC.345/01DE-36');
+        self::assertNull($cpf);
+        self::assertNull($cnpj);
+        self::assertStringContainsString('CNPJ', (string) $motivo);
+    }
+
+    #[TestDox('Texto com letras que não é CNPJ com letras segue o tratamento de sempre (só dígitos)')]
+    public function testTextoComLetrasSegueOTratamentoAtual(): void
+    {
+        // Os dígitos são um CPF válido: vira CPF, como antes.
+        self::assertSame(['52998224725', null, null], $this->documento('CPF 529.982.247-25'));
+        self::assertSame(['52998224725', null, null], $this->documento('CPF: 52998224725'));
+        // Lixo com poucos dígitos: motivo de tamanho, como antes.
+        [$cpf, $cnpj, $motivo] = $this->documento('abc 123');
+        self::assertNull($cpf);
+        self::assertNull($cnpj);
+        self::assertStringContainsString('3 dígitos', (string) $motivo);
+    }
 }

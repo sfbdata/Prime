@@ -140,7 +140,9 @@ class PessoaRepository extends ServiceEntityRepository
      * valor gravado a dígitos, então "123.456.789-01" casa com "12345678901". O parâmetro também é
      * reduzido a dígitos AQUI (fronteira auto-defensiva): qualquer chamador — inclusive o futuro
      * importador da Etapa 7 — pode passar o documento formatado sem perder o match. Índices
-     * funcionais equivalentes dão performance (migration Version20260710130000). Usa consulta nativa
+     * funcionais equivalentes davam performance (migration Version20260710130000; já removidos, a consulta é por
+     * `tenant_id`). O CNPJ com letras (formato novo) mantém as letras, em maiúsculas, nos dois lados
+     * ({@see NormalizadorDocumento::cnpjParaComparacao()}); só números segue por dígitos. Usa consulta nativa
      * porque o DQL não expõe `regexp_replace`; hidrata entidades `Pessoa` via ResultSetMappingBuilder.
      *
      * @return Pessoa[]
@@ -148,7 +150,7 @@ class PessoaRepository extends ServiceEntityRepository
     public function buscarPossiveisDuplicadas(Tenant $tenant, ?string $cpf, ?string $cnpj): array
     {
         $cpf = NormalizadorDocumento::apenasDigitos($cpf);
-        $cnpj = NormalizadorDocumento::apenasDigitos($cnpj);
+        $cnpj = NormalizadorDocumento::cnpjParaComparacao($cnpj);
 
         if ($cpf === null && $cnpj === null) {
             return [];
@@ -166,7 +168,7 @@ class PessoaRepository extends ServiceEntityRepository
             $parametros['cpf'] = $cpf;
         }
         if ($cnpj !== null) {
-            $condicoes[] = "regexp_replace(coalesce(p.cnpj, ''), '\\D', '', 'g') = :cnpj";
+            $condicoes[] = NormalizadorDocumento::cnpjSemMascaraSql('p.cnpj') . ' = :cnpj';
             $parametros['cnpj'] = $cnpj;
         }
 

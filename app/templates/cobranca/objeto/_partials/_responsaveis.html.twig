@@ -190,7 +190,7 @@
                    "CPF: não informado" numa empresa seria falso alarme. #}
                 <div class="cob-resp-qualif-item" data-qualif="documento">
                     <span class="cob-resp-qualif-rot">{{ (ficha.cnpj and not ficha.cpf) ? 'CNPJ' : 'CPF' }}</span>
-                    <span class="cob-resp-qualif-val">{{ ficha.cpf ?: ficha.cnpj ?: 'cobranca_objeto.responsaveis.nao_informado'|trans }}</span>
+                    <span class="cob-resp-qualif-val">{{ ficha.cpf ?: (ficha.cnpj ? ficha.cnpj|documento_br : null) ?: 'cobranca_objeto.responsaveis.nao_informado'|trans }}</span>
                 </div>
                 <div class="cob-resp-qualif-item" data-qualif="email">
                     <span class="cob-resp-qualif-rot">{{ 'cobranca_objeto.responsaveis.email'|trans }}</span>
@@ -222,7 +222,7 @@
                que fica atrás da capacidade. #}
             <div class="jp-pessoa-contatos mt-3" data-faixa="qualificacao-restrita">
                 {% if cobradaAtual.cpf %}<span><i class="bi bi-person-vcard"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cpf'|trans }}</span> {{ cobradaAtual.cpf }}</span>{% endif %}
-                {% if cobradaAtual.cnpj %}<span><i class="bi bi-building"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cnpj'|trans }}</span> {{ cobradaAtual.cnpj }}</span>{% endif %}
+                {% if cobradaAtual.cnpj %}<span><i class="bi bi-building"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cnpj'|trans }}</span> {{ cobradaAtual.cnpj|documento_br }}</span>{% endif %}
                 {% if cobradaAtual.telefone %}<a href="tel:{{ cobradaAtual.telefone|e('url') }}"><i class="bi bi-telephone"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.telefone'|trans }}</span> {{ cobradaAtual.telefone|telefone_br }}</a>{% endif %}
                 {% if cobradaAtual.email %}<a href="mailto:{{ cobradaAtual.email|e('url') }}"><i class="bi bi-envelope"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.email_rotulo'|trans }}</span> {{ cobradaAtual.email }}</a>{% endif %}
             </div>
@@ -280,7 +280,7 @@
                         <div class="accordion-body">
                             <div class="jp-pessoa-contatos mb-2">
                                 {% if v.cpf %}<span><i class="bi bi-person-vcard"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cpf'|trans }}</span> {{ v.cpf }}</span>{% endif %}
-                                {% if v.cnpj %}<span><i class="bi bi-building"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cnpj'|trans }}</span> {{ v.cnpj }}</span>{% endif %}
+                                {% if v.cnpj %}<span><i class="bi bi-building"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.cnpj'|trans }}</span> {{ v.cnpj|documento_br }}</span>{% endif %}
                                 {% if v.telefone %}<a href="tel:{{ v.telefone|e('url') }}"><i class="bi bi-telephone"></i><span class="jp-contato-label">{{ 'cobranca_objeto.responsaveis.telefone'|trans }}</span> {{ v.telefone|telefone_br }}</a>{% endif %}
                                 {# E-mail de terceiro vinculado só para quem gerencia: a lista de envolvidos que
                                    esta aba substituiu mostrava documento e telefone, nunca e-mail. Ampliar a

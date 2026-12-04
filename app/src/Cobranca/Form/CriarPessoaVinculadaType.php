@@ -55,7 +55,7 @@ final class CriarPessoaVinculadaType extends AbstractType
                 'label' => 'CNPJ',
                 'required' => false,
                 'constraints' => [new Cnpj(message: 'CNPJ inválido. Confira os números.')],
-                'attr' => ['class' => 'form-control', 'maxlength' => 18],
+                'attr' => ['class' => 'form-control', 'maxlength' => 18, 'autocapitalize' => 'characters', 'spellcheck' => 'false'],
             ])
             ->add('dataNascimento', DateType::class, [
                 'label' => 'Data de nascimento',

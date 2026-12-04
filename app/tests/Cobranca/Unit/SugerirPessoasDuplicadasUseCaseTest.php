@@ -62,4 +62,28 @@ final class SugerirPessoasDuplicadasUseCaseTest extends TestCase
 
         self::assertSame([], $this->sut->executar($this->tenant, '.-/', '  '));
     }
+
+    #[Test]
+    public function cnpjComLetrasChegaAoRepositorioEmMaiusculasESemMascara(): void
+    {
+        $this->pessoaRepository
+            ->expects($this->once())
+            ->method('buscarPossiveisDuplicadas')
+            ->with($this->tenant, null, '12ABC34501DE35')
+            ->willReturn([]);
+
+        $this->sut->executar($this->tenant, null, '12.abc.345/01de-35');
+    }
+
+    #[Test]
+    public function cnpjSoComNumerosSegueIgualDeSempre(): void
+    {
+        $this->pessoaRepository
+            ->expects($this->once())
+            ->method('buscarPossiveisDuplicadas')
+            ->with($this->tenant, null, '11444777000161')
+            ->willReturn([]);
+
+        $this->sut->executar($this->tenant, null, '11.444.777/0001-61');
+    }
 }
