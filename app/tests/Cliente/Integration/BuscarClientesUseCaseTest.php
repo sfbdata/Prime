@@ -60,6 +60,36 @@ final class BuscarClientesUseCaseTest extends KernelTestCase
         self::assertSame([], $this->buscar()->executar(' c ', $pessoa, $escritorio));
     }
 
+    #[TestDox('CNPJ com letras: o termo com as 14 posições, com ou sem pontuação e em minúsculas, é documento inteiro')]
+    public function testCnpjComLetras(): void
+    {
+        $escritorio = $this->escritorio();
+        $outro = $this->escritorio('Outro');
+        $pessoa = $this->pessoa();
+        $this->vinculo($pessoa, $escritorio);
+        $pj = $this->empresa($escritorio, 'Condomínio Sol', '12ABC34501DE35');
+        $this->empresa($outro, 'Condomínio Alheio', '12ABC34501DE35');
+
+        foreach (['12.ABC.345/01DE-35', '12abc34501de35'] as $termo) {
+            $achados = $this->buscar()->executar($termo, $pessoa, $escritorio);
+            self::assertSame([$pj->getId()], array_map(static fn ($a) => $a->cliente->getId(), $achados), $termo);
+            self::assertTrue($achados[0]->documentoInteiro);
+            self::assertSame('12ABC34501DE35', $achados[0]->documentoDigitos);
+        }
+        self::assertSame([], $this->buscar()->executar('12.ABC.345', $pessoa, $escritorio), 'trecho não casa com documento');
+    }
+
+    private function empresa(Tenant $escritorio, string $razao, string $cnpj): \App\Cliente\Entity\ClientePJ
+    {
+        $pj = (new \App\Cliente\Entity\ClientePJ())->setRazaoSocial($razao)->setCnpj($cnpj)->setEnderecSede('')->setRepresentanteLegal('')
+            ->setRepresentanteCpf('')->setRepresentanteRg('')->setRepresentanteCargo('');
+        $pj->setEmail('')->setCep('')->setEndereco('')->setCidade('Brasília')->setEstado('DF')->setTenant($escritorio);
+        $this->em()->persist($pj);
+        $this->em()->flush();
+
+        return $pj;
+    }
+
     private function buscar(): BuscarClientesUseCase
     {
         return static::getContainer()->get(BuscarClientesUseCase::class);

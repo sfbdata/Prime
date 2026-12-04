@@ -75,11 +75,14 @@ class ClienteRepository extends ServiceEntityRepository
         // Filtrar por documento (cpf para PF, cnpj para PJ)
         if (!empty($filters['documento'])) {
             $documento = $filters['documento'];
-            $results = array_filter($results, function ($cliente) use ($documento) {
+            // O CNPJ com letras (formato novo) casa com o termo em maiúsculas e sem pontuação.
+            $doc = strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', $documento));
+            $results = array_filter($results, function ($cliente) use ($documento, $doc) {
                 if ($cliente instanceof ClientePF) {
                     return str_contains($cliente->getCpf(), $documento);
                 } else {
-                    return str_contains($cliente->getCnpj(), $documento);
+                    return str_contains($cliente->getCnpj(), $documento)
+                        || ($doc !== '' && str_contains(strtoupper($cliente->getCnpj()), $doc));
                 }
             });
         }
@@ -180,11 +183,11 @@ class ClienteRepository extends ServiceEntityRepository
     {
         [$tabela, $colNome, $colDoc] = self::colunasDoTipo($cliente);
         $sql = sprintf(
-            "SELECT COUNT(*) FROM cliente c JOIN %s x ON x.id = c.id WHERE c.tenant_id = :tenant AND c.id <> :id AND %s = %s AND regexp_replace(x.%s, '\\D', '', 'g') <> :digitos",
+            "SELECT COUNT(*) FROM cliente c JOIN %s x ON x.id = c.id WHERE c.tenant_id = :tenant AND c.id <> :id AND %s = %s AND %s <> :digitos",
             $tabela,
             sprintf(self::NOME_NORMALIZADO_SQL, 'x.' . $colNome),
             sprintf(self::NOME_NORMALIZADO_SQL, ':nome'),
-            $colDoc,
+            self::documentoSemMascaraSql($cliente, 'x.' . $colDoc),
         );
 
         return (int) $this->getEntityManager()->getConnection()->fetchOne($sql, [
@@ -201,7 +204,7 @@ class ClienteRepository extends ServiceEntityRepository
     public function comOMesmoDocumento(Cliente $cliente, Tenant $tenant, string $digitos): array
     {
         [$tabela, $colNome, $colDoc] = self::colunasDoTipo($cliente);
-        $condicao = sprintf("regexp_replace(x.%s, '\\D', '', 'g') = :digitos", $colDoc);
+        $condicao = self::documentoSemMascaraSql($cliente, 'x.' . $colDoc) . ' = :digitos';
 
         return $this->outrosDoEscritorio($cliente, $tenant, $tabela, $colNome, $colDoc, $condicao, ['digitos' => $digitos]);
     }
@@ -224,6 +227,17 @@ class ClienteRepository extends ServiceEntityRepository
         );
 
         return array_map(static fn (array $l): array => ['id' => (int) $l['id'], 'nome' => (string) $l['nome'], 'documento' => (string) $l['documento']], $linhas);
+    }
+
+    /**
+     * A coluna do documento sem máscara, como o PHP compara. CPF: só os dígitos. CNPJ: letras e números em maiúsculas,
+     * porque o CNPJ novo tem letras ({@see \App\Shared\Service\DigitoVerificador::cnpjSemMascara()}).
+     */
+    private static function documentoSemMascaraSql(Cliente $cliente, string $coluna): string
+    {
+        return $cliente instanceof ClientePJ
+            ? sprintf("upper(regexp_replace(%s, '[^0-9A-Za-z]', '', 'g'))", $coluna)
+            : sprintf("regexp_replace(%s, '\\D', '', 'g')", $coluna);
     }
 
     /** @return array{0: string, 1: string, 2: string} tabela, coluna do nome, coluna do documento */

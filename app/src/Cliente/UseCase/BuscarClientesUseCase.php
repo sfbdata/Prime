@@ -12,13 +12,14 @@ use App\Cliente\Repository\ClienteRepository;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Pasta\Service\EscopoDePastas;
+use App\Shared\Service\DigitoVerificador;
 
 /**
  * A busca de clientes do escritório por nome ou documento, sem sessão: a da tela da pasta (modal "Adicionar Cliente" e
  * busca do cartão Clientes) e a `ler_clientes` do conector (`buscar`).
  *
  * História: quem busca digita um trecho do nome ou o CPF ou CNPJ inteiro. O NOME casa por trecho; o DOCUMENTO só casa
- * quando os dígitos do termo são o documento inteiro (11 de CPF, 14 de CNPJ) e iguais ao gravado. Trecho de dígitos não
+ * quando os dígitos do termo (ou, no CNPJ novo, as 14 posições com letras) são o documento inteiro (11 de CPF, 14 de CNPJ) e iguais ao gravado. Trecho de dígitos não
  * casa com documento: se casasse, buscas por pedaços ("456", "4567"...) confirmariam dígito a dígito o que a máscara
  * esconde. Documento casado vem antes do nome casado; no empate, a ordem do repositório.
  *
@@ -47,7 +48,8 @@ final class BuscarClientesUseCase
             return [];
         }
         $termoMinusculo = mb_strtolower($termo);
-        $termoDigitos = (string) preg_replace('/\D/', '', $termo);
+        // O CNPJ novo tem letras: o termo com as 14 posições (letras e números) também é um documento inteiro.
+        $termoDigitos = DigitoVerificador::cnpjSemMascara($termo);
         $documentoDigitado = \in_array(\strlen($termoDigitos), [11, 14], true);
         $noEscopo = $this->escopo->idsDosClientesNoEscopo($quemBusca, $escritorio);
 
@@ -81,7 +83,7 @@ final class BuscarClientesUseCase
             $cliente instanceof ClientePJ => $cliente->getCnpj(),
             default => '',
         };
-        $digitos = (string) preg_replace('/\D/', '', $documento);
+        $digitos = DigitoVerificador::cnpjSemMascara($documento);
         $documentoInteiro = $documentoDigitado !== null && $digitos === $documentoDigitado;
         $pontos = match (true) {
             $documentoInteiro => self::DOCUMENTO_CASADO,

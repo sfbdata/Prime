@@ -35,7 +35,7 @@ final class ConferirDocumentoDoClienteUseCase
 
     public function executar(string $documento, User $quemOlha, Tenant $escritorio, ?int $excetoClienteId = null): ?Cliente
     {
-        $digitos = DigitoVerificador::digitos($documento);
+        $digitos = DigitoVerificador::cnpjSemMascara($documento);
         $achado = match (\strlen($digitos)) {
             11 => $this->pessoasFisicas->findOneByCpfDoTenant($digitos, $escritorio),
             14 => $this->pessoasJuridicas->findOneByCnpjDoTenant($digitos, $escritorio),

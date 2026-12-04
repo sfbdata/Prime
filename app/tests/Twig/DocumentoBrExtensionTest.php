@@ -69,6 +69,15 @@ final class DocumentoBrExtensionTest extends TestCase
         self::assertSame($entrada, $this->ext->documentoBr($entrada));
     }
 
+    #[TestDox('CNPJ com letras (formato novo): mascara e rotula como CNPJ, com ou sem máscara, letras em maiúsculas')]
+    public function testCnpjComLetras(): void
+    {
+        self::assertSame('12.ABC.345/01DE-35', $this->ext->documentoBr('12ABC34501DE35'));
+        self::assertSame('12.ABC.345/01DE-35', $this->ext->documentoBr('12.abc.345/01de-35'));
+        self::assertSame('CNPJ', $this->ext->documentoBrRotulo('12ABC34501DE35'));
+        self::assertSame('12.345.678/0001-90', $this->ext->documentoBr('12345678000190'), 'só com números segue igual');
+    }
+
     #[TestDox('nulo vira string vazia, para o template não imprimir a palavra null')]
     public function testNuloViraVazio(): void
     {

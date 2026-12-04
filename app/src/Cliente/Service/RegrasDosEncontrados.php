@@ -24,7 +24,7 @@ final class RegrasDosEncontrados
     ) {
     }
 
-    /** Os dígitos do CPF/CNPJ quando o dígito verificador confere; senão null (o bloco não aparece). */
+    /** O CPF/CNPJ sem máscara (o CNPJ com letras mantém as letras) quando o dígito verificador confere; senão null (o bloco não aparece). */
     public static function documentoValido(Cliente $cliente): ?string
     {
         $documento = match (true) {
@@ -34,7 +34,7 @@ final class RegrasDosEncontrados
         };
         $valido = $cliente instanceof ClientePF ? DigitoVerificador::cpfValido($documento) : DigitoVerificador::cnpjValido($documento);
 
-        return $valido ? DocumentoDoCliente::digitos($documento) : null;
+        return $valido ? DocumentoDoCliente::normalizado($documento) : null;
     }
 
     /** @return list<string> as categorias que o cadastro já mostra a este usuário (anexo próprio ou vínculo visível) */

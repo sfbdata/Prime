@@ -119,6 +119,44 @@ final class ClienteRepositoryTest extends KernelTestCase
 
     // ----------------------------------------------------------------- helpers
 
+    #[TestDox('CNPJ com letras: findOneByCnpjDoTenant acha com máscara e em minúsculas, só no escritório certo; comOMesmoDocumento e contarHomonimos comparam as letras')]
+    public function testCnpjComLetras(): void
+    {
+        [$tenantA, $tenantB] = [$this->criarTenant(), $this->criarTenant()];
+        $a1 = $this->criarClientePJ($tenantA);
+        $a1->setCnpj('12ABC34501DE35');
+        $a2 = $this->criarClientePJ($tenantA);
+        $b1 = $this->criarClientePJ($tenantB);
+        $b1->setCnpj('12ABC34501DE35');
+        $this->em->flush();
+
+        /** @var \App\Cliente\Repository\ClientePJRepository $pj */
+        $pj = static::getContainer()->get(\App\Cliente\Repository\ClientePJRepository::class);
+        self::assertSame($a1->getId(), $pj->findOneByCnpjDoTenant('12.abc.345/01de-35', $tenantA)?->getId());
+        self::assertSame($b1->getId(), $pj->findOneByCnpjDoTenant('12ABC34501DE35', $tenantB)?->getId());
+        self::assertNull($pj->findOneByCnpjDoTenant('12ABC34501DE36', $tenantA));
+
+        /** @var ClienteRepository $repo */
+        $repo = $this->em->getRepository(Cliente::class);
+        self::assertSame([$a1->getId()], array_column($repo->comOMesmoDocumento($a2, $tenantA, '12ABC34501DE35'), 'id'));
+        self::assertSame([], $repo->comOMesmoDocumento($a2, $tenantA, '12ABC34501DE36'));
+    }
+
+    #[TestDox('o filtro por documento da listagem acha o CNPJ com letras digitado em minúsculas ou com pontuação')]
+    public function testFiltroPorDocumentoComLetras(): void
+    {
+        $tenant = $this->criarTenant();
+        $a = $this->criarClientePJ($tenant);
+        $a->setCnpj('12ABC34501DE35');
+        $this->criarClientePJ($tenant);
+        $this->em->flush();
+        $this->ligarFiltro((int) $tenant->getId());
+
+        /** @var ClienteRepository $repo */
+        $repo = $this->em->getRepository(Cliente::class);
+        self::assertSame([$a->getId()], array_map(static fn (Cliente $c) => $c->getId(), $repo->findByFilters(['documento' => '12.abc.345'])));
+    }
+
     private function ligarFiltro(int $tenantId): void
     {
         $this->em->getFilters()->enable('tenant')->setParameter('tenant', $tenantId, Types::INTEGER);
