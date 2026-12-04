@@ -577,7 +577,7 @@ document.addEventListener('DOMContentLoaded', function () {
     VisualizadorDocumento.ligarModal(document.getElementById('previewDocModal'), { textoSemSuporteMidia: false });
 
     /* ── Anexos ── */
-    const documentTypeOptions = {{ documentTypeOptions|json_encode|raw }};
+    const documentTypeOptions = {{ documentTypeOptions|json_no_script }};
 
     const btnAdicionar = document.getElementById('btnAdicionarAnexoCliente');
     const inputOculto  = document.getElementById('inputAnexoOcultoCliente');

@@ -78,7 +78,7 @@
 (function () {
     'use strict';
 
-    const hoUrl = {{ path('app_home_office_get', {tenantId: tenantId, id: user.id})|json_encode|raw }};
+    const hoUrl = {{ path('app_home_office_get', {tenantId: tenantId, id: user.id})|json_no_script }};
     let datasAvulsas = [];
 
     function renderDatas() {

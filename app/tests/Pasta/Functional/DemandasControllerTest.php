@@ -37,6 +37,8 @@ use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 #[CoversClass(DemandasLinhaController::class)]
 final class DemandasControllerTest extends JusPrimeWebTestCase
 {
+    use EnviaNovaPastaTrait;
+
     private const TOKEN = 'TOKEN_' . DemandasController::CSRF_LISTA;
 
     private KernelBrowser $client;
@@ -484,7 +486,7 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarAdmin();
         $this->logarComTenant($this->client, $user, $tenant);
 
-        $this->client->xmlHttpRequest('POST', '/pasta/nova', ['nome_cliente' => 'Cliente Demanda ' . uniqid(), 'confirmar' => '1']);
+        $this->postarNovaPastaAjax(['nome_cliente' => 'Cliente Demanda ' . uniqid(), 'confirmar' => '1']);
 
         self::assertResponseIsSuccessful();
         $json  = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -501,7 +503,7 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarAdmin();
         $this->logarComTenant($this->client, $user, $tenant);
 
-        $this->client->xmlHttpRequest('POST', '/pasta/nova', ['nome_cliente' => 'Cliente Pasta ' . uniqid(), 'confirmar' => '1']);
+        $this->postarNovaPastaAjax(['nome_cliente' => 'Cliente Pasta ' . uniqid(), 'confirmar' => '1']);
 
         self::assertResponseIsSuccessful();
         $json  = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
@@ -525,6 +527,32 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
         self::assertArrayHasKey('clientes', $json);
     }
 
+    #[TestDox('sugestões de cliente da Nova pasta não listam nome nem total de pasta escondida pelo cadeado')]
+    public function testSugestoesNaoMostramClienteDePastaEscondidaPeloCadeado(): void
+    {
+        [$admin, $tenant] = $this->criarAdmin();
+        $colaborador      = $this->criarColaborador($tenant, ['modules.pastas.view']);
+        $visivel          = $this->criarPasta($tenant, $colaborador);
+        $visivel->setNomeCliente('ZETA VISIVEL');
+        $trancada = $this->criarPasta($tenant, $colaborador);
+        $trancada->setNomeCliente('ZETA ESCONDIDO');
+        $this->em()->persist(new CadeadoDaPasta($tenant, $trancada, ModoDoCadeado::Todos, $admin, new \DateTimeImmutable()));
+        $this->em()->flush();
+
+        $this->logarComTenant($this->client, $colaborador, $tenant);
+        $this->client->xmlHttpRequest('GET', '/demandas/nova-pasta/sugestoes', ['q' => 'ZETA']);
+        self::assertResponseIsSuccessful();
+        $json  = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $nomes = array_column($json['clientes'], 'nome');
+        self::assertSame(['ZETA VISIVEL'], $nomes);
+
+        // Quem a pasta libera (o responsável fora do cadeado de "ocultar para todos" é o admin) segue vendo as duas.
+        $this->logarComTenant($this->client, $admin, $tenant);
+        $this->client->xmlHttpRequest('GET', '/demandas/nova-pasta/sugestoes', ['q' => 'ZETA']);
+        $json = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertEqualsCanonicalizing(['ZETA VISIVEL', 'ZETA ESCONDIDO'], array_column($json['clientes'], 'nome'));
+    }
+
     // ── Apoio ───────────────────────────────────────────────────────────
 
     private function classesDoCorpo(Crawler $crawler): string
@@ -537,6 +565,12 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
     private function em(): EntityManagerInterface
     {
         return static::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    /** @param array<string, string> $dados */
+    private function postarNovaPastaAjax(array $dados): void
+    {
+        $this->postarNova($this->client, $dados, ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
     }
 
     /** @return array{0: User, 1: Tenant} */

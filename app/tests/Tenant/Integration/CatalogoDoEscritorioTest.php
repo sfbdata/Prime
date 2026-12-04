@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Tenant\Integration;
 
+use App\Auth\UseCase\TrocarSenhaPelaFichaUseCase;
 use App\Tenant\EventListener\BarreiraDoEscritorioInativoNaRota;
 use App\Tenant\Service\RegraDosPrimarios;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -51,6 +52,18 @@ final class CatalogoDoEscritorioTest extends KernelTestCase
         foreach ($recusas as $nome => $texto) {
             self::assertArrayHasKey($texto, RegraDosPrimarios::CHAVE_DA_RECUSA, $nome . ' sem chave no catálogo');
             self::assertSame($texto, $tradutor->trans(RegraDosPrimarios::CHAVE_DA_RECUSA[$texto], [], null, 'pt_BR'), $nome);
+        }
+    }
+
+    #[TestDox('Toda recusa da senha pela ficha tem o mesmo texto em português no catálogo')]
+    public function testRecusasDaSenhaNoCatalogo(): void
+    {
+        self::bootKernel();
+        $tradutor = static::getContainer()->get(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorInterface::class, $tradutor);
+
+        foreach (TrocarSenhaPelaFichaUseCase::CHAVE_DA_RECUSA as $texto => $chave) {
+            self::assertSame($texto, $tradutor->trans($chave, [], null, 'pt_BR'));
         }
     }
 }

@@ -6,6 +6,7 @@ namespace App\Tests\Cobranca\Functional;
 
 use App\Cobranca\Controller\CasoController;
 use App\Cobranca\Entity\CasoCobranca;
+use App\Cobranca\Enum\StatusCaso;
 use App\Tests\Factory\Cobranca\PessoaFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -177,6 +178,31 @@ final class AlterarPessoaCobradaControllerTest extends CobrancaWebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
         self::assertSame($pessoaAtualId, (int) $em->find(CasoCobranca::class, $casoId)->getPessoaCobradaAtual()->getId());
+    }
+
+    #[TestDox('Caso encerrado: alterar pessoa cobrada não troca')]
+    public function testAlterarPessoaEmCasoEncerrado(): void
+    {
+        $client = static::createClient();
+        [, $tenant] = $this->criarAdminLogado($client);
+        [, $caso] = $this->semearGrafo($tenant);
+        $pessoaAtualId = (int) $caso->getPessoaCobradaAtual()->getId();
+        $nova = PessoaFactory::createOne(['tenant' => $tenant])->_real();
+        $casoId = (int) $caso->getId();
+
+        $crawler = $client->request('GET', '/cobrancas/objetos/' . $caso->getObjeto()->getId());
+        $token = $this->tokenDoFormulario($crawler, 'alterar_pessoa_cobrada');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->find(CasoCobranca::class, $casoId)->setStatus(StatusCaso::Encerrado);
+        $em->flush();
+
+        $client->request('POST', '/cobrancas/casos/' . $casoId . '/pessoa-cobrada', [
+            'alterar_pessoa_cobrada' => ['novaPessoaCobradaId' => (string) $nova->getId(), 'motivo' => 'x', '_token' => $token],
+        ]);
+
+        self::assertResponseRedirects('/cobrancas/objetos/' . $caso->getObjeto()->getId());
+        self::assertSame($pessoaAtualId, $this->pessoaCobradaDe($casoId));
     }
 
     /** Lê o estado REAL do banco: o cache de identidade do EM mentiria sobre a troca. */

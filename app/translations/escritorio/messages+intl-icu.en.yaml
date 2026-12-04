@@ -201,6 +201,10 @@ escritorio:
             titular: The primary owner (whoever opened the account) cannot stop being primary.
             ultimo_primario: This is the last primary user of the firm. Promote another primary user before removing this one.
             troca_de_primario: 'A primary user password can only be changed by a primary user or the Master; the primary owner password, only by themselves or the Master.'
+            senha_fora_da_regua: Use at least 8 characters, with letters and numbers.
+            senha_muitas_tentativas: Too many attempts. Try again in a few minutes.
+            senha_atual_incorreta: Incorrect current password. # segredo:permitido mensagem de erro da tela, não é credencial
+            senha_igual_a_atual: The new password must be different from the current one.
         # M8.2 step 2 (design 20): skin of the time clock tabs (schedule, remote work, punches, justifications, paid hours).
         ponto_jornada_so_pessoa: The schedule below applies only to this person.
         ponto_dias_horarios: DAYS AND TIMES

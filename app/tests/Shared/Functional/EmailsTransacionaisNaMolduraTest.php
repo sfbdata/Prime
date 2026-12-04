@@ -98,7 +98,7 @@ final class EmailsTransacionaisNaMolduraTest extends KernelTestCase
     {
         foreach ([
             'acesso_novo', 'cadastro_confirmacao', 'codigo_exclusao_conta', 'codigo_senha', 'convite_escritorio',
-            'convite_plataforma', 'push_aviso_equipe', 'push_cliente', 'redefinicao_senha', 'teto_codigo_senha',
+            'convite_plataforma', 'push_aviso_equipe', 'push_cliente', 'redefinicao_senha', 'senha_alterada', 'teto_codigo_senha',
             'trabalho_externo_convite', 'voto_assembleia_codigo', 'voto_assembleia_link', 'voto_comprovante',
             'assinatura/convite',
         ] as $nome) {

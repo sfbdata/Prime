@@ -19,6 +19,7 @@ use App\Sync\Service\ReconciliadorDePasta;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
+use App\Tests\Sync\Support\CriaUsuarioDoEscritorio;
 use App\Tests\Sync\Support\FakeGoogleDriveClient;
 use App\Tests\Sync\Support\FakeGoogleDriveClientFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +40,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ReconhecimentoBloqueiaEnvioTest extends KernelTestCase
 {
     use Factories;
+    use CriaUsuarioDoEscritorio;
 
     private const ROOT = 'ROOT';
 
@@ -162,7 +164,7 @@ final class ReconhecimentoBloqueiaEnvioTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne()->_real();
-        $user = UserFactory::createOne();
+        $user = $this->usuarioDoEscritorio($tenant);
         $this->pendencia($tenant, 'D-PEND', []);
         $fake = new FakeGoogleDriveClient();
         $fake->seedPasta('D-PEND', '500 - FULANO', self::ROOT);

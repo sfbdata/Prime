@@ -40,9 +40,18 @@ final class GeradorDePdfDoCalculo
         return (string) $dompdf->output();
     }
 
-    /** "BJC-" + 8 caracteres base 36 maiúsculos, como o código do exemplo (BJC-MVV219D2). */
+    /**
+     * "BJC-" + 12 caracteres base 36 maiúsculos (cabe nos 16 da coluna). Os códigos antigos, de 8 caracteres
+     * (BJC-MVV219D2), continuam sendo verificados.
+     */
     public static function codigoDeVerificacao(): string
     {
-        return 'BJC-' . strtoupper(substr(str_pad(base_convert((string) random_int(0, 36 ** 8 - 1), 10, 36), 8, '0', \STR_PAD_LEFT), -8));
+        $alfabeto = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        $sufixo = '';
+        for ($i = 0; $i < 12; ++$i) {
+            $sufixo .= $alfabeto[random_int(0, 35)];
+        }
+
+        return 'BJC-' . $sufixo;
     }
 }

@@ -328,6 +328,34 @@ final class ClienteCadastroControllerTest extends JusPrimeWebTestCase
         self::assertSame(0, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM pasta_mensagem WHERE pasta_id = ?', [$alheia->getId()]));
     }
 
+    #[TestDox('pasta de contexto que a pessoa não vê: o cadastro do cliente é salvo e nada é escrito no Registro da pasta')]
+    public function testPastaDeContextoQueNaoVeNaoGanhaCartao(): void
+    {
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $cliente = $this->criarClientePF($tenant, 'Ana');
+        $pasta = $this->criarPasta($tenant, $gestor, $cliente);
+        $editor = $this->criarColaborador($tenant, []);
+        $ra = new ResourceAccess();
+        $ra->setUser($editor);
+        $ra->setTenant($tenant);
+        $ra->setResourceType('cliente');
+        $ra->setResourceId((int) $cliente->getId());
+        $ra->setCanView(true);
+        $ra->setCanEdit(true);
+        $this->em()->persist($ra);
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $editor, $tenant);
+
+        $this->salvar($cliente->getId(), ['profissao' => 'Professora'], $pasta->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->json()['mudou']);
+        $conn = $this->em()->getConnection();
+        self::assertSame('PROFESSORA', strtoupper((string) $conn->fetchOne('SELECT profissao FROM cliente_pf WHERE id = ?', [$cliente->getId()])));
+        self::assertSame(0, (int) $conn->fetchOne('SELECT COUNT(*) FROM pasta_mensagem WHERE pasta_id = ?', [$pasta->getId()]));
+    }
+
     #[TestDox('CPF de cadastro que o usuário não pode ver: 409 sem dizer de quem é')]
     public function testCpfDeCadastroInvisivel(): void
     {

@@ -222,6 +222,10 @@ escritorio:
             titular: O primário titular (quem abriu a conta) não pode deixar de ser primário.
             ultimo_primario: Este é o último primário do escritório. Promova outro primário antes de removê-lo.
             troca_de_primario: 'A senha de um primário só pode ser trocada por um primário ou pelo Master; a do primário titular, só por ele mesmo ou pelo Master.'
+            senha_fora_da_regua: Use pelo menos 8 caracteres, com letras e números.
+            senha_muitas_tentativas: Muitas tentativas. Tente de novo em alguns minutos.
+            senha_atual_incorreta: Senha atual incorreta.
+            senha_igual_a_atual: A nova senha precisa ser diferente da atual.
         # M8.2 etapa 2 (desenho 20): pele das abas de ponto (jornada, home office, batidas, justificativas, horas pagas).
         ponto_jornada_so_pessoa: A jornada abaixo vale só para esta pessoa.
         ponto_dias_horarios: DIAS E HORÁRIOS

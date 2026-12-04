@@ -1,0 +1,51 @@
+# Varredura semanal de segredos: o histórico inteiro e a árvore atual.
+#
+# O workflow "Guarda de segredos" (segredos.yml, obrigatório no PR) varre só os commits novos de cada evento.
+# Este aqui complementa: uma vez por semana confere TODO o histórico e TODOS os arquivos de hoje, para pegar o
+# que entrou antes da guarda existir ou fora do intervalo. Não bloqueia PR nem publicação.
+#
+# Só leitura. Os logs do Actions são PÚBLICOS: o gitleaks roda com --redact (o valor do segredo nunca vai ao log).
+# Versão da ferramenta igual à de segredos.yml: ao trocar uma, troque a outra.
+
+name: Varredura semanal de segredos
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: segredos-semanal
+  cancel-in-progress: false
+
+jobs:
+  varredura:
+    name: Histórico e árvore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GITLEAKS_IMAGE: zricethezav/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+
+    steps:
+      - name: Checkout com todo o histórico
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks no histórico inteiro
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo "$GITLEAKS_IMAGE" \
+            git . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore \
+            --log-opts="--all" --redact --verbose --no-banner --exit-code 1
+
+      - name: gitleaks na árvore atual
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo "$GITLEAKS_IMAGE" \
+            dir . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore \
+            --redact --verbose --no-banner --exit-code 1

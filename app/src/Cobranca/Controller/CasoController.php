@@ -213,7 +213,7 @@ final class CasoController extends AbstractController
             try {
                 $this->alterarPessoaCobrada->executar($input, $tenant, $this->usuarioLogado());
                 $this->addFlash('success', 'Pessoa cobrada alterada.');
-            } catch (CasoNaoEncontradoException | PessoaNaoEncontradaException $e) {
+            } catch (CasoNaoEncontradoException | CasoEncerradoException | PessoaNaoEncontradaException $e) {
                 $this->addFlash('danger', $e->getMessage());
             }
         } else {

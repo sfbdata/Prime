@@ -2280,9 +2280,9 @@
 
 {# ── Upload por arquivo com barra de progresso (compartilhado: drag-drop + seção) ── #}
 <script>
-    const URL_UPLOAD_PECA  = {{ path('pasta_peticionar_upload', {id: pasta.id})|json_encode|raw }};
-    const CSRF_UPLOAD_PECA = {{ csrf_token('peticionar_upload_' ~ pasta.id)|json_encode|raw }};
-    const PASTA_ID_UPLOAD  = {{ pasta.id|json_encode|raw }};
+    const URL_UPLOAD_PECA  = {{ path('pasta_peticionar_upload', {id: pasta.id})|json_no_script }};
+    const CSRF_UPLOAD_PECA = {{ csrf_token('peticionar_upload_' ~ pasta.id)|json_no_script }};
+    const PASTA_ID_UPLOAD  = {{ pasta.id|json_no_script }};
 
     function formatBytesPeca(b) {
         if (!b || b <= 0) return '0 B';

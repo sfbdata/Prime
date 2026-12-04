@@ -123,6 +123,32 @@ final class JornadaCsrfControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful('save de jornada do tenant com CSRF válido deveria suceder');
     }
 
+    #[TestDox('A jornada com horário fora do formato é recusada, no escritório e no colaborador; a mesma jornada com horário certo é gravada')]
+    public function testHorarioForaDoFormatoERecusado(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $this->instalarCsrfStorage();
+        $tenant = $this->criarTenant();
+        $alvo   = $this->criarUsuario([$tenant]);
+        $client->loginUser($this->criarSuperAdmin());
+        $this->marcarTermosAceitos($client);
+
+        $casos = [
+            "/tenant/{$tenant->getId()}/jornada"                                    => $this->payloadTenant(),
+            "/tenant/{$tenant->getId()}/user/{$alvo->getId()}/jornada-colaborador" => $this->payloadColaborador(),
+        ];
+        foreach ($casos as $url => $payload) {
+            $bloco = ['diasSemana' => [1, 2, 3, 4, 5], 'entrada' => 'ab:cd', 'repouso' => '', 'retorno' => '', 'saida' => '08:00'];
+            $this->postJson($client, $url, ['blocos' => [$bloco]] + $payload, 'TOKEN_ajax');
+            self::assertResponseStatusCodeSame(422, $url);
+            self::assertStringContainsString('horário inválido', (string) (json_decode((string) $client->getResponse()->getContent(), true)['erro'] ?? ''));
+
+            $this->postJson($client, $url, ['blocos' => [['entrada' => '08:00', 'saida' => '16:00'] + $bloco]] + $payload, 'TOKEN_ajax');
+            self::assertResponseIsSuccessful($url);
+        }
+    }
+
     // ----------------------------------------------------------------- helpers
 
     /** @param array<string,mixed> $payload */

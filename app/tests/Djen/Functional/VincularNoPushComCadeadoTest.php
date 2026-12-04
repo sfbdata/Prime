@@ -82,6 +82,13 @@ final class VincularNoPushComCadeadoTest extends JusPrimeWebTestCase
         return $this->client->getRequest()->getSession()->getFlashBag()->peekAll();
     }
 
+    private function ultimoAviso(): ?string
+    {
+        $avisos = $this->flashes()['danger'] ?? [];
+
+        return $avisos === [] ? null : (string) end($avisos);
+    }
+
     private function vinculado(Pasta $pasta): bool
     {
         return (int) $this->em()->getConnection()->fetchOne(
@@ -159,6 +166,33 @@ final class VincularNoPushComCadeadoTest extends JusPrimeWebTestCase
         self::assertNotEmpty($this->flashes()['danger'] ?? []);
         self::assertTrue($this->vinculado($anterior));
         self::assertFalse($this->vinculado($nova));
+    }
+
+    #[TestDox('Pelo NUP: a pasta oculta responde a mesma recusa do NUP que não existe; a que só se visualiza segue com o aviso de permissão')]
+    public function testPeloNupOcultoRespondeIgualAoInexistente(): void
+    {
+        $oculta = $this->criarPasta($this->tenant, 'CLIENTE OCULTO');
+        $this->trancar($oculta, $this->primario);
+        $somenteLeitura = $this->criarPasta($this->tenant, 'CLIENTE SO LEITURA');
+        $this->trancar($somenteLeitura, $this->primario, [[$this->ana, NivelDeAcesso::Visualizar]]);
+        $this->entrar($this->ana, $this->tenant);
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'nup' => $oculta->getNup()]);
+        self::assertResponseRedirects('/push-processual');
+        $mensagemOculta = $this->ultimoAviso();
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'nup' => 'NUP-QUE-NAO-EXISTE']);
+        $mensagemInexistente = $this->ultimoAviso();
+
+        self::assertNotNull($mensagemOculta);
+        self::assertSame(
+            str_replace('NUP-QUE-NAO-EXISTE', (string) $oculta->getNup(), (string) $mensagemInexistente),
+            $mensagemOculta,
+        );
+        self::assertFalse($this->vinculado($oculta));
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'nup' => $somenteLeitura->getNup()]);
+        self::assertStringContainsString('permissão', (string) $this->ultimoAviso());
     }
 
     #[TestDox('O primário vincula normalmente o processo da pasta trancada')]

@@ -19,7 +19,7 @@ final class AtualizarBoardUseCase
 
     public function executar(KanbanBoard $board, AtualizarBoardInput $input, User $usuarioAtual, Tenant $tenant): void
     {
-        if (!$board->temAcesso($usuarioAtual) && $board->getCriadoPor() !== $usuarioAtual) {
+        if ($board->getCriadoPor() !== $usuarioAtual) {
             throw new \RuntimeException('Apenas o criador pode editar o mural.');
         }
 

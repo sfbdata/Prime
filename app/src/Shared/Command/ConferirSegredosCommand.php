@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 #[AsCommand(
     name: 'app:conferir-segredos',
-    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE sem mostrar os valores',
+    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN, PONTO_FACIAL_CHAVE, a senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET e VOTO_APP_SECRET sem mostrar os valores',
 )]
 final class ConferirSegredosCommand extends Command
 {
@@ -58,6 +58,10 @@ final class ConferirSegredosCommand extends Command
         private readonly string $chaveDoFacial,
         #[Autowire('%kernel.project_dir%/../.env.prod.example')]
         private readonly string $caminhoDoModelo,
+        // NOME => valor da senha do banco, da chave da Datajud, do DSN do e-mail e dos segredos do Ponto e do Voto.
+        // Nulo = lê do ambiente (a execução de verdade); os testes passam o array.
+        #[\SensitiveParameter]
+        private readonly ?array $ambiente = null,
     ) {
         parent::__construct();
     }
@@ -83,17 +87,7 @@ final class ConferirSegredosCommand extends Command
             return Command::FAILURE;
         }
 
-        $problemas = array_merge(
-            $this->conferente->conferir(
-                $this->segredoDaAplicacao,
-                $this->chaveDeCifraDoSync,
-                $this->chaveDeCifraDoContribua,
-                $modelo,
-            ),
-            $this->conferente->conferirAssinatura($this->segredoDaAssinatura, $this->chaveDaSelfie, $modelo),
-            $this->conferente->conferirSelo($this->segredoDoSelo, $this->segredoDaAssinatura, $this->segredoDaAplicacao, $modelo),
-            $this->problemasDosServicosInternos($modelo),
-        );
+        $problemas = $this->problemasDeTodos($modelo);
         $avisos = $this->avisos();
 
         if ($avisos !== []) {
@@ -107,9 +101,49 @@ final class ConferirSegredosCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE conferidos.' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
+        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE conferidos, além da senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET e VOTO_APP_SECRET.' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function problemasDeTodos(string $modelo): array
+    {
+        return array_merge(
+            $this->conferente->conferir(
+                $this->segredoDaAplicacao,
+                $this->chaveDeCifraDoSync,
+                $this->chaveDeCifraDoContribua,
+                $modelo,
+            ),
+            $this->conferente->conferirAssinatura($this->segredoDaAssinatura, $this->chaveDaSelfie, $modelo),
+            $this->conferente->conferirSelo($this->segredoDoSelo, $this->segredoDaAssinatura, $this->segredoDaAplicacao, $modelo),
+            $this->problemasDosServicosInternos($modelo),
+            $this->conferente->conferirAmbiente($this->valoresDoAmbiente(), $modelo),
+        );
+    }
+
+    /**
+     * Senha do banco, chave da Datajud, DSN do e-mail e segredos do Ponto e do Voto, como estão no ambiente. Só o
+     * que ainda é o placeholder do modelo (ou curto demais, nos dois segredos) é recusado; vazio é ignorado.
+     *
+     * @return array<string, string>
+     */
+    private function valoresDoAmbiente(): array
+    {
+        if ($this->ambiente !== null) {
+            return $this->ambiente;
+        }
+
+        $valores = [];
+        foreach (['POSTGRES_PASSWORD', 'DATABASE_URL', 'VOTO_DATABASE_URL', 'DATAJUD_API_KEY', 'MAILER_DSN', 'PONTO_HMAC_SECRET', 'VOTO_APP_SECRET'] as $nome) {
+            $valor = $_SERVER[$nome] ?? $_ENV[$nome] ?? getenv($nome);
+            $valores[$nome] = \is_string($valor) ? $valor : '';
+        }
+
+        return $valores;
     }
 
     /**
