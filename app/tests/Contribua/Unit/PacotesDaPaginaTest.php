@@ -279,6 +279,7 @@ final class PacotesDaPaginaTest extends TestCase
             (new \ReflectionClass(VisaoDoMaster::class))->newInstanceWithoutConstructor(),
             new CodigoPixDaContaEstatico(),
             new ChaveDoConvenio($this->configuracaoGlobal($convenioAtivo)),
+            $configuracoes,
         );
 
         return $useCase->executar(new Solicitante(new User(), $escritorio->setName('Escritório'), false, true));

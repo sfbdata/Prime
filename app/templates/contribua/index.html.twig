@@ -162,7 +162,7 @@
             {% else %}
                 <div class="ct-pedido" data-espaco-pedido="padrao">
                     <i class="bi bi-gift ct-pedido-icone"></i>
-                    <div class="ct-pedido-texto"><b>{{ e.pausado ? 'Solicite mais espaço para voltar a enviar arquivos' : 'Precisa de mais espaço?' }}</b><span>Solicite e a equipe BlueJus libera as opções de espaço extra para o seu escritório. O espaço extra é um serviço opcional; solicitar não gera cobrança.</span></div>
+                    <div class="ct-pedido-texto"><b>{{ e.pausado ? 'Solicite mais espaço para voltar a enviar arquivos' : 'Precisa de mais espaço?' }}</b><span>{{ p.liberacaoAutomatica ? 'Solicite e as opções de espaço extra para o seu escritório aparecem na hora.' : 'Solicite e a equipe BlueJus libera as opções de espaço extra para o seu escritório.' }} O espaço extra é um serviço opcional; solicitar não gera cobrança.</span></div>
                     <button type="button" class="ct-pedido-botao" data-espaco-solicitar{{ p.podePedirEspaco ? "" : " disabled" }}><i class="bi bi-plus-circle"></i> Solicitar mais espaço</button>
                 </div>
             {% endif %}
@@ -213,7 +213,7 @@
                 ['bi-gift', 'Gratuito', 'Todos os recursos do BlueJus sem custo para o advogado.'],
                 ['bi-shield-check', 'Seus arquivos seguros', 'Nada é apagado por falta de espaço.'],
                 ['bi-eye', 'Consulta sempre liberada', 'Mesmo com o espaço cheio, você abre e baixa tudo.'],
-                ['bi-person-check', 'Liberação pela equipe', 'Solicite em um clique; avisamos por e-mail.'],
+                p.liberacaoAutomatica ? ['bi-person-check', 'Liberação na hora', 'Solicite em um clique; as opções aparecem em seguida.'] : ['bi-person-check', 'Liberação pela equipe', 'Solicite em um clique; avisamos por e-mail.'],
             ] %}
             <div class="ct-garantias" data-garantias="{{ liberada ? 'com' : 'sem' }}">
                 {% for g in garantias %}

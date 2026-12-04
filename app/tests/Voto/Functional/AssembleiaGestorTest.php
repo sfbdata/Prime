@@ -249,6 +249,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertCount(0, $painel->filter('.voto-decisao'));
         $resultados = $this->client->request('GET', '/voto?aba=tra');
         self::assertCount(0, $resultados->filter('.voto-resultado'));
+        self::assertSame('Nenhuma votação encerrada ainda. Os resultados aparecem aqui quando a primeira terminar.', trim($resultados->filter('.voto-painel[data-aba="tra"] > .vC > .voto-vazio')->text()));
         $acompanhar = $this->client->request('GET', '/voto?aba=aco');
         self::assertSame(['Aprovação de contas', 'Obra ou benfeitoria'], $acompanhar->filter('.voto-aco-linha .voto-aco-nome > b')->each(static fn (Crawler $c): string => $c->text()), 'abertas primeiro');
         self::assertSame('AGO Residencial Jardim 2026 · 3 de 3 votaram', trim($acompanhar->filter('.voto-aco-linha .voto-aco-det')->first()->text()));

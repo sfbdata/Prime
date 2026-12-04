@@ -805,6 +805,7 @@ voto:
                 quorum_exigido: 'Quórum exigido: {q}%'
                 atualizado: 'Atualizado às {hora}.'
             resultados:
+                vazio: 'Nenhuma votação encerrada ainda. Os resultados aparecem aqui quando a primeira terminar.'
                 cedulas: Cédulas na urna
                 participacoes: Participações registradas
                 abstencoes: 'Abstenções {n} · Nulos {nulos}'

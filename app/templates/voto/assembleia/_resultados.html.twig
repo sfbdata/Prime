@@ -52,4 +52,10 @@
         </div>
     {% endfor %}
 </div>
+{% else %}
+<div class="voto-painel" data-aba="tra">
+    <div class="vC">
+        <div class="vLin voto-vazio">{{ 'voto.assembleia.gestor.resultados.vazio'|trans }}</div>
+    </div>
+</div>
 {% endif %}

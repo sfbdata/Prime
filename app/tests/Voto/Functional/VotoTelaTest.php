@@ -236,8 +236,8 @@ final class VotoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('.voto-tela > .voto-painel[data-aba="ges"]'));
     }
 
-    #[TestDox('Resultados sem pauta encerrada: nenhum painel vazio na coluna (Gestão eleitoral: AssembleiaGestorTest)')]
-    public function testAbasSemConteudoNaoDesenhamPainel(): void
+    #[TestDox('Resultados sem pauta encerrada: só o aviso, sem cartão de resultado (Gestão eleitoral: AssembleiaGestorTest)')]
+    public function testResultadosSemPautaEncerradaMostramSoOAviso(): void
     {
         $this->ligar();
         $this->liberarOEscritorio();
@@ -247,7 +247,8 @@ final class VotoTelaTest extends JusPrimeWebTestCase
             $crawler = $this->client->request('GET', '/voto?aba=' . $aba);
             self::assertResponseIsSuccessful();
             self::assertSame($rotulo, trim($crawler->filter('.voto-abas > a.vTabOn')->text()));
-            self::assertCount(0, $crawler->filter('.voto-tela > .voto-painel'));
+            self::assertCount(1, $crawler->filter('.voto-tela > .voto-painel > .vC > .voto-vazio'));
+            self::assertCount(0, $crawler->filter('.voto-resultado'));
         }
     }
 

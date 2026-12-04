@@ -251,6 +251,7 @@ final class AvisoDeEspacoExtension extends AbstractExtension implements ResetInt
             'escritorio' => (string) $quem->escritorio->getName(),
             // Versão 136: por quantas horas as opções ficam visíveis depois da liberação automática (modal "Opções liberadas").
             'horas' => $this->configuracoes->atual()->getHorasDeExibicao(),
+            'liberacaoAutomatica' => $this->configuracoes->atual()->isLiberacaoAutomatica(),
             'percentual' => (int) $r->percentual,
             'largura' => min(100, (int) $r->percentual) . '%',
             'uso' => RetratoDoEspaco::formatarGb($r->bytesUsados),

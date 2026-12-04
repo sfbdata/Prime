@@ -118,7 +118,9 @@ moldura:
         modal:
             titulo: Request more storage
             gratis_negrito: BlueJus is free
-            gratis_resto: and it stays that way. Extra storage is an optional service, purchased separately only by those who need it. When you request it, the BlueJus team unlocks the options for you to choose from.
+            gratis_resto: and it stays that way. Extra storage is an optional service, purchased separately only by those who need it.
+            libera_na_hora: 'When you request it, the options appear right away for you to choose from.'
+            libera_equipe: 'When you request it, the BlueJus team unlocks the options for you to choose from.'
             hoje_usa: Today you use
             uso_de_limite: '{uso} of {limite}'
             hoje_usa_percentual: '({percentual}%).'

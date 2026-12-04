@@ -13,6 +13,7 @@ use App\Contribua\Enum\FaixaDoEspaco;
 use App\Contribua\Enum\OrigemDoLimite;
 use App\Contribua\Enum\TipoDeSugestao;
 use App\Contribua\Repository\ApoioRepository;
+use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\MotivoDeNaoApoiarRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Repository\SugestaoRepository;
@@ -43,6 +44,7 @@ final class MontarPaginaDoContribuaUseCase
         private readonly VisaoDoMaster $visaoDoMaster,
         private readonly CodigoPixDaConta $codigoPix,
         private readonly ChaveDoConvenio $convenio,
+        private readonly ConfiguracaoDoEspacoRepository $configuracaoDoEspaco,
     ) {
     }
 
@@ -66,6 +68,8 @@ final class MontarPaginaDoContribuaUseCase
             'escritorio' => $quem->escritorio->getName(),
             'ehMaster' => $quem->ehMaster,
             'podePedirEspaco' => $quem->ehPrimario || $quem->ehMaster,
+            // O texto da caixa acompanha a chave do Master: com a liberação automática, as opções aparecem na hora.
+            'liberacaoAutomatica' => $this->configuracaoDoEspaco->atual()->isLiberacaoAutomatica(),
             'espaco' => self::cabecalhoDoEspaco($retrato, $planos, $retrato->opcoesLiberadas),
             'pacotes' => $pacotes,
             'convenioAtivo' => $convenioAtivo,
