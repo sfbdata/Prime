@@ -163,6 +163,30 @@ final class MetaDeQuemSoVeAPastaTest extends JusPrimeWebTestCase
         }
     }
 
+    #[TestDox('lista de metas da pasta: renomear e reabrir só aparecem para quem edita a pasta; duplicar segue para quem cuida da meta')]
+    public function testListaSoOfereceRenomearEReabrirAQuemEdita(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        [$dono, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, self::SO_VER);
+        $this->criarMeta($pasta, $dono, [$leitor]);
+        $concluida = $this->criarMeta($pasta, $dono, [$leitor]);
+        $this->em()->getConnection()->executeStatement('UPDATE tarefa SET status = ? WHERE id = ?', [Tarefa::STATUS_CONCLUIDA, $concluida]);
+        $this->em()->clear();
+
+        foreach ([[$leitor, false], [$dono, true]] as [$pessoa, $edita]) {
+            $this->logarComTenant($client, $pessoa, $tenant);
+            $tela = $client->request('GET', '/pasta/' . $pasta->getId());
+            self::assertResponseIsSuccessful();
+            self::assertGreaterThan(0, $tela->filter('form[action$="/duplicar"]')->count());
+            foreach (['[data-ps-meta-renomear]', 'form.ps-meta-renomear', 'form[action="/tarefas/' . $concluida . '/reabrir"]'] as $seletor) {
+                self::assertSame($edita, $tela->filter($seletor)->count() > 0, $seletor);
+            }
+        }
+    }
+
     #[TestDox('só ver a pasta: a tela da meta só oferece despacho, Lembrar e Alterar responsáveis a quem cuida dela')]
     public function testTelaDaMetaAcompanhaARegra(): void
     {

@@ -739,6 +739,13 @@ A permissão entregue por um administrador vale por inteiro; o controle é o reg
 - Modelos de peça e de checklist: são do escritório e quem edita pastas os mantém.
 - Vincular uma pasta existente a um caso de cobrança altera a pasta, então exige editá-la.
 
+### Quem só pode ver a pasta não altera nada nela (decisão do dono, 04/12/2026)
+
+A conferência fica em `BarreiraDoCadeadoListener` (telas e rotas) e `GuardaDaAcaoDoConector`, por `AcessoAPasta::podeMovimentar`:
+- "Só ver" é não editar a pasta nem tê-la recebido compartilhada com "Abrir e movimentar". Esse compartilhamento vale para tudo o que a barreira confere (anotações, metas, links do Push e análises da I.A.).
+- Continuam para quem só vê: coisas da própria pessoa, a meta em que é responsável ou criadora (`ROTAS_DA_META_DE_QUEM_CUIDA`), o compromisso que criou e o que tem permissão própria (`ROTAS_ABERTAS_A_QUEM_SO_VE`). Renomear e reabrir meta pedem editar a pasta.
+- Quem edita a pasta também não mexe no que não pode ver: seção com contrato de honorários sem o Financeiro, processo já cadastrado sem ver processos e arquivo do Drive de outra pasta.
+
 ---
 
 ### Rotas que funcionam sem escritório na sessão (auditoria 1.09, 05/11/2026)
