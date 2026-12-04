@@ -85,6 +85,23 @@ final class RedefinicaoSenhaMailer implements RedefinicaoSenhaMailerInterface
         $this->enviar($email);
     }
 
+    public function avisarSenhaAlterada(User $user, string $escritorio): void
+    {
+        $html = $this->twig->render('email/senha_alterada.html.twig', [
+            'nome'       => $user->getFullName() ?? $user->getEmail(),
+            'escritorio' => $escritorio,
+            'link'       => $this->urlGenerator->generate('auth_senha_esqueci', [], UrlGeneratorInterface::ABSOLUTE_URL),
+        ]);
+
+        $email = (new Email())
+            ->to((string) $user->getEmail())
+            ->html($html);
+
+        $this->identidadeDeEmail->aplicar($email, 'Sua senha foi alterada');
+
+        $this->enviar($email);
+    }
+
     private function enviar(Email $email): void
     {
         try {

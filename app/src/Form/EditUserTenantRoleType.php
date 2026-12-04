@@ -72,9 +72,30 @@ class EditUserTenantRoleType extends AbstractType
                 'second_options'  => ['label' => 'Confirmar nova senha'],
             ]);
 
+        $this->adicionarOpcionais($builder, $options);
+    }
+
+    /** @param array<string, mixed> $options */
+    private function adicionarOpcionais(FormBuilderInterface $builder, array $options): void
+    {
+        if ($options['pede_senha_atual'] === true) {
+            $this->adicionarSenhaAtual($builder);
+        }
+
         if ($options['pode_marcar_controladoria'] === true) {
             $this->adicionarControladoria($builder);
         }
+    }
+
+    /** Na própria ficha: a própria senha só troca com a atual (TrocarSenhaPelaFichaUseCase). */
+    private function adicionarSenhaAtual(FormBuilderInterface $builder): void
+    {
+        $builder->add('senhaAtual', PasswordType::class, [
+            'label'    => 'Senha atual',
+            'mapped'   => false,
+            'required' => false,
+            'attr'     => ['autocomplete' => 'current-password'],
+        ]);
     }
 
     /**
@@ -99,6 +120,7 @@ class EditUserTenantRoleType extends AbstractType
             'tenant_lotacoes' => [],
             'data_admissao'   => null,
             'pode_marcar_controladoria' => false,
+            'pede_senha_atual' => false, // só na própria ficha: trocar a própria senha exige a atual
         ]);
 
         $resolver->setAllowedTypes('tenant_roles',    ['array']);
@@ -106,5 +128,6 @@ class EditUserTenantRoleType extends AbstractType
         $resolver->setAllowedTypes('tenant_lotacoes', ['array']);
         $resolver->setAllowedTypes('data_admissao',   ['null', \DateTimeInterface::class]);
         $resolver->setAllowedTypes('pode_marcar_controladoria', 'bool');
+        $resolver->setAllowedTypes('pede_senha_atual', 'bool');
     }
 }
