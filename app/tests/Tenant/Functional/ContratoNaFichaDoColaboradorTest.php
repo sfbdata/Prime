@@ -52,7 +52,7 @@ final class ContratoNaFichaDoColaboradorTest extends JusPrimeWebTestCase
         $this->logarComTenant($this->client, $this->admin, $this->tenant);
     }
 
-    #[TestDox('CLT: a ficha mostra só a admissão; início do contrato e CNPJ não aparecem')]
+    #[TestDox('CLT: a ficha mostra só a admissão; início do contrato e CNPJ ficam escondidos e não são enviados')]
     public function testCltSoAdmissao(): void
     {
         $pessoa = $this->colaborador(VinculoColaborador::Clt);
@@ -60,8 +60,9 @@ final class ContratoNaFichaDoColaboradorTest extends JusPrimeWebTestCase
         $form = $this->abrir($pessoa)->filter('form[name=edit_user_tenant_role]');
 
         self::assertCount(1, $form->filter('[name="edit_user_tenant_role[dataAdmissao]"]'));
-        self::assertCount(0, $form->filter('[name="edit_user_tenant_role[contratoInicio]"]'));
-        self::assertCount(0, $form->filter('[name="edit_user_tenant_role[cnpj]"]'));
+        self::assertSame('clt', $form->filter('[name="edit_user_tenant_role[tipoVinculo]"] option[selected]')->attr('value'));
+        self::assertEscondido($form, 'contratoInicio', true);
+        self::assertEscondido($form, 'cnpj', true);
     }
 
     #[TestDox('PJ: a ficha mostra admissão, início do contrato e CNPJ com o valor gravado; demais vínculos, sem CNPJ')]
@@ -73,10 +74,12 @@ final class ContratoNaFichaDoColaboradorTest extends JusPrimeWebTestCase
         self::assertSame('2021-01-01', $form->filter('[name="edit_user_tenant_role[contratoInicio]"]')->attr('value'));
         self::assertSame('12345678000190', $form->filter('[name="edit_user_tenant_role[cnpj]"]')->attr('value'));
 
+        self::assertEscondido($form, 'cnpj', false);
+
         $socio = $this->colaborador(VinculoColaborador::Socio, '2022-02-02');
         $form = $this->abrir($socio)->filter('form[name=edit_user_tenant_role]');
-        self::assertCount(1, $form->filter('[name="edit_user_tenant_role[contratoInicio]"]'));
-        self::assertCount(0, $form->filter('[name="edit_user_tenant_role[cnpj]"]'));
+        self::assertEscondido($form, 'contratoInicio', false);
+        self::assertEscondido($form, 'cnpj', true);
     }
 
     #[TestDox('RH altera os três pela ficha: grava e registra os campos no histórico do escritório')]
@@ -114,19 +117,61 @@ final class ContratoNaFichaDoColaboradorTest extends JusPrimeWebTestCase
         self::assertSame('12345678000190', $vinculo?->getCnpj());
     }
 
-    #[TestDox('CLT: início do contrato e CNPJ enviados fora do tipo do vínculo são recusados pelo formulário e nada é gravado')]
+    #[TestDox('CLT: início do contrato e CNPJ enviados fora do tipo do vínculo não são gravados; a admissão é')]
     public function testCltNaoGravaInicioNemCnpj(): void
     {
         $clt = $this->colaborador(VinculoColaborador::Clt);
 
         $this->salvar($clt, ['dataAdmissao' => '2024-02-10', 'contratoInicio' => '2026-03-01', 'cnpj' => '11.222.333/0001-81']);
 
-        self::assertResponseIsSuccessful();
+        self::assertResponseRedirects();
         $this->em()->clear();
         [$userTenant, $vinculo] = $this->gravado($clt);
-        self::assertNull($userTenant?->getDataAdmissao());
+        self::assertSame('2024-02-10', $userTenant?->getDataAdmissao()?->format('Y-m-d'));
         self::assertNull($vinculo?->getContratoInicio());
         self::assertNull($vinculo?->getCnpj());
+    }
+
+    #[TestDox('RH troca o tipo de CLT para PJ já com início e CNPJ; voltar para CLT não apaga os dois; cada troca fica no histórico')]
+    public function testRhTrocaOTipoDeVinculo(): void
+    {
+        $this->logarComTenant($this->client, $this->gestorSoComGestaoDeUsuarios(), $this->tenant);
+        $pessoa = $this->colaborador(VinculoColaborador::Clt);
+
+        $this->salvar($pessoa, ['tipoVinculo' => 'pj', 'contratoInicio' => '2026-03-01', 'cnpj' => '11.222.333/0001-81']);
+        self::assertResponseRedirects();
+        $this->em()->clear();
+        self::assertSame(VinculoColaborador::Pj, $this->gravado($pessoa)[1]?->getTipo());
+
+        $this->salvar($pessoa, ['tipoVinculo' => 'clt'], retirar: ['contratoInicio', 'cnpj']);
+        self::assertResponseRedirects();
+        $this->em()->clear();
+        $vinculo = $this->gravado($pessoa)[1];
+        self::assertSame(VinculoColaborador::Clt, $vinculo?->getTipo());
+        self::assertSame('2026-03-01', $vinculo->getContratoInicio()?->format('Y-m-d'));
+        self::assertSame('11222333000181', $vinculo->getCnpj());
+
+        $registros = $this->em()->getRepository(AuditLog::class)->findBy(['action' => 'dados', 'entityId' => (string) $pessoa->getId(), 'tenantId' => $this->tenant->getId()], ['id' => 'ASC']);
+        self::assertSame(
+            [['tipoVinculo', 'contratoInicio', 'cnpj'], ['tipoVinculo']],
+            array_map(static fn (AuditLog $r): array => array_keys($r->getChanges()['diff']['changes']), $registros),
+        );
+    }
+
+    #[TestDox('Tipo de vínculo ausente na requisição continua o gravado; tipo que não existe é recusado')]
+    public function testTipoAusenteOuInvalido(): void
+    {
+        $pj = $this->colaborador(VinculoColaborador::Pj, '2021-01-01', '12345678000190');
+
+        $this->salvar($pj, [], retirar: ['tipoVinculo']);
+        self::assertResponseRedirects();
+        $this->em()->clear();
+        self::assertSame(VinculoColaborador::Pj, $this->gravado($pj)[1]?->getTipo());
+
+        $this->salvar($pj, ['tipoVinculo' => 'inventado']);
+        self::assertResponseIsSuccessful();
+        $this->em()->clear();
+        self::assertSame(VinculoColaborador::Pj, $this->gravado($pj)[1]?->getTipo());
     }
 
     #[TestDox('CNPJ com dígito errado é recusado como no Meu Perfil; com letras e dígito certo é aceito')]
@@ -203,6 +248,13 @@ final class ContratoNaFichaDoColaboradorTest extends JusPrimeWebTestCase
             [$outroEscritorio->getId(), $estranho->getId()],
         );
         self::assertSame(['cnpj' => '12345678000190', 'contrato_inicio' => null], $linha);
+    }
+
+    private static function assertEscondido(Crawler $form, string $campo, bool $escondido): void
+    {
+        $input = $form->filter('[name="edit_user_tenant_role[' . $campo . ']"]');
+        self::assertSame($escondido, $input->attr('disabled') !== null, $campo);
+        self::assertSame($escondido, str_contains((string) $input->closest('label')?->attr('style'), 'display:none'), $campo);
     }
 
     // ── apoio ──────────────────────────────────────────────────────────────

@@ -12,10 +12,10 @@ use App\Profile\Repository\VinculoNoEscritorioRepository;
 use App\Tenant\Service\HistoricoDaFicha;
 
 /**
- * Data de admissão, início do contrato e CNPJ pela ficha do colaborador (decisão do dono, 04/12/2026: no Meu Perfil
- * esses três ficam só para leitura; quem altera é o RH e os administradores). Quem pode editar a ficha é conferido
+ * Data de admissão, tipo de vínculo, início do contrato e CNPJ pela ficha do colaborador (decisão do dono, 04/12/2026:
+ * no Meu Perfil ficam só para leitura; quem altera é o RH e os administradores). Quem pode editar a ficha é conferido
  * antes, no controller. Só grava o que foi enviado e só registra no histórico do escritório o que mudou (nome do campo,
- * nunca o valor). O tipo de vínculo não muda aqui. Só persiste: o `flush` é de quem chama.
+ * nunca o valor). Trocar o tipo não apaga o que era do tipo anterior. Só persiste: o `flush` é de quem chama.
  */
 final class AlterarContratoPelaFichaUseCase
 {
@@ -35,7 +35,7 @@ final class AlterarContratoPelaFichaUseCase
             $campos[] = 'dataAdmissao';
         }
 
-        if ($input->enviouContratoInicio || $input->enviouCnpj) {
+        if ($input->tipoVinculo !== null || $input->enviouContratoInicio || $input->enviouCnpj) {
             $campos = [...$campos, ...$this->gravarVinculo($userTenant, $input)];
         }
 
@@ -52,6 +52,10 @@ final class AlterarContratoPelaFichaUseCase
         $vinculo = $this->vinculos->doUsuarioNoEscritorio($tenant, $usuario) ?? new VinculoNoEscritorio($tenant, $usuario);
         $campos  = [];
 
+        if ($input->tipoVinculo !== null && $input->tipoVinculo !== $vinculo->getTipo()) {
+            $vinculo->definirTipo($input->tipoVinculo);
+            $campos[] = 'tipoVinculo';
+        }
         if ($input->enviouContratoInicio
             && self::texto($vinculo->getContratoInicio()) !== self::texto($input->contratoInicio)) {
             $vinculo->definirContratoInicio($input->contratoInicio);

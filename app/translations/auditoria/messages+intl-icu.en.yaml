@@ -49,6 +49,7 @@ auditoria:
             ctps: CTPS
             serie: CTPS series
             dataAdmissao: Hire date
+            tipoVinculo: Type of engagement
             contratoInicio: Contract start
             cnpj: CNPJ
     sem_alteracoes: No detailed changes.

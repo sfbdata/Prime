@@ -122,18 +122,22 @@
                             <small>{{ 'escritorio.editar_usuario.folha_dica'|trans }}</small>
                             {{ form_errors(form.dataAdmissao) }}
                         </label>
-                        {% if form.contratoInicio is defined %}
-                        <label class="f">{{ form.contratoInicio.vars.label|trans }}
-                            {{ form_widget(form.contratoInicio, {attr: {class: 'in'}}) }}
+                        {# Início do contrato e CNPJ só aparecem (e só são enviados) quando cabem ao tipo de vínculo escolhido. #}
+                        {% set tipo_vinculo = form.tipoVinculo.vars.value %}
+                        {% set sem_inicio = tipo_vinculo == 'clt' %}
+                        {% set sem_cnpj = tipo_vinculo != 'pj' %}
+                        <label class="f">{{ form.tipoVinculo.vars.label|trans }}
+                            {{ form_widget(form.tipoVinculo, {attr: {class: 'in', 'data-tipo-vinculo': ''}}) }}
+                            {{ form_errors(form.tipoVinculo) }}
+                        </label>
+                        <label class="f" data-vinculo-para="associado pj socio estagio"{{ sem_inicio ? ' style="display:none"' }}>{{ form.contratoInicio.vars.label|trans }}
+                            {{ form_widget(form.contratoInicio, {attr: {class: 'in'}|merge(sem_inicio ? {disabled: 'disabled'} : {})}) }}
                             {{ form_errors(form.contratoInicio) }}
                         </label>
-                        {% endif %}
-                        {% if form.cnpj is defined %}
-                        <label class="f">{{ form.cnpj.vars.label|trans }}
-                            {{ form_widget(form.cnpj, {attr: {class: 'in'}}) }}
+                        <label class="f" data-vinculo-para="pj"{{ sem_cnpj ? ' style="display:none"' }}>{{ form.cnpj.vars.label|trans }}
+                            {{ form_widget(form.cnpj, {attr: {class: 'in'}|merge(sem_cnpj ? {disabled: 'disabled'} : {})}) }}
                             {{ form_errors(form.cnpj) }}
                         </label>
-                        {% endif %}
                     </div>
 
                     {# Spec relatorio-processos-controladoria, D1: quem recebe o relatório mensal de
@@ -556,6 +560,18 @@
             });
         });
 
+
+        // Tipo de vínculo: mostra e envia só os campos que cabem ao tipo escolhido.
+        var tipoVinculo = document.querySelector('[data-tipo-vinculo]');
+        if (tipoVinculo) {
+            tipoVinculo.addEventListener('change', function () {
+                document.querySelectorAll('[data-vinculo-para]').forEach(function (campo) {
+                    var cabe = campo.dataset.vinculoPara.split(' ').indexOf(tipoVinculo.value) !== -1;
+                    campo.style.display = cabe ? '' : 'none';
+                    campo.querySelector('input').disabled = !cabe;
+                });
+            });
+        }
 
         // Cabeçalho (.cab): o lápis troca o nome pelo campo de edição; Cancelar volta o nome como estava.
         var raiz = document.querySelector('[data-colab-ed]');

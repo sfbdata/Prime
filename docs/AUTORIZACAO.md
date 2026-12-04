@@ -87,7 +87,7 @@ sobre um usuário Master:
   sem lixeira para os outros e não entra no select de promover.
 
 Vale também em escritório com `criado_por` nulo. **Não** é garantido o resto: os dados do VÍNCULO do
-Master com o escritório (código do colaborador, cargo, lotação, data de admissão, início do contrato e CNPJ do vínculo (desde 04/12/2026 só pela ficha; em Meu Perfil ficam só para leitura), ponto, jornada e
+Master com o escritório (código do colaborador, cargo, lotação, data de admissão, tipo de vínculo, início do contrato e CNPJ (desde 04/12/2026 só pela ficha; em Meu Perfil ficam só para leitura), ponto, jornada e
 acessos item a item) continuam editáveis por quem administra usuários daquele escritório
 (`admin.users.manage`), como os de qualquer colaborador. Além do `PermissionChecker`, essa role é verificada
 em outros pontos:
