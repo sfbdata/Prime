@@ -11,6 +11,8 @@ use App\Entity\Permission\ResourceAccess;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
+use App\Pasta\Entity\CadeadoDaPasta;
+use App\Pasta\Entity\ModoDoCadeado;
 use App\Pasta\Entity\Pasta;
 use App\Tenant\Controller\AcessoDoColaboradorController;
 use App\Tests\Factory\Pasta\PastaFactory;
@@ -226,6 +228,64 @@ final class AcessoDoColaboradorControllerTest extends JusPrimeWebTestCase
         self::assertNull($this->acesso($this->pessoa, (int) $pasta->getId()));
     }
 
+    #[TestDox('A busca e a concessão seguem o cadeado do escritório da ficha')]
+    public function testCadeadoDoEscritorioDaFicha(): void
+    {
+        $livre = $this->pasta($this->tenant, 'Cliente Livre');
+        $trancada = $this->pasta($this->tenant, 'Cliente Trancado');
+        $this->em()->persist(new CadeadoDaPasta($this->tenant, $trancada, ModoDoCadeado::Todos, null, new \DateTimeImmutable()));
+        $this->em()->flush();
+        $aberto = $this->outroEscritorio($this->admin);
+
+        foreach ([$this->tenant, $aberto] as $daSessao) {
+            $this->logarComTenant($this->client, $this->admin, $daSessao);
+            self::assertSame([$livre->getId()], $this->idsDaBusca('Cliente'), (string) $daSessao->getName());
+            $this->postar($this->pessoa, $trancada->getId(), ['canView' => '1']);
+            self::assertResponseStatusCodeSame(404);
+            self::assertNull($this->acesso($this->pessoa, (int) $trancada->getId()));
+        }
+
+        $this->postar($this->pessoa, $livre->getId(), ['canView' => '1']);
+        self::assertResponseRedirects();
+        self::assertNotNull($this->acesso($this->pessoa, (int) $livre->getId()), 'a pasta livre continua sendo concedida');
+    }
+
+    #[TestDox('O primário do escritório da ficha e o Master alcançam a pasta trancada')]
+    public function testPrimarioEMasterAlcancamATrancada(): void
+    {
+        $trancada = $this->pasta($this->tenant, 'Cliente Trancado');
+        $this->em()->persist(new CadeadoDaPasta($this->tenant, $trancada, ModoDoCadeado::Todos, null, new \DateTimeImmutable()));
+        $primario = $this->criarPessoa('Primária Acessos');
+        $this->vinculo($primario, $this->tenant, [], true);
+        $outro = $this->escritorio('Escritório onde só colabora');
+        $this->vinculo($primario, $outro, []);
+        $master = $this->criarPessoa('Master Acessos')->setRoles(['ROLE_SUPER_ADMIN']);
+        $this->vinculo($master, $outro, []);
+        $this->em()->flush();
+
+        foreach ([[$primario, $this->tenant], [$primario, $outro], [$master, $outro]] as [$quem, $daSessao]) {
+            $this->logarComTenant($this->client, $quem, $daSessao);
+            self::assertSame([$trancada->getId()], $this->idsDaBusca('Cliente'), $quem->getFullName() . ' em ' . $daSessao->getName());
+        }
+    }
+
+    /** @return list<int> */
+    private function idsDaBusca(string $termo): array
+    {
+        $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/user/' . $this->pessoa->getId() . '/acessos/pastas?q=' . $termo);
+        self::assertResponseIsSuccessful();
+
+        return array_column(json_decode((string) $this->client->getResponse()->getContent(), true)['results'], 'id');
+    }
+
+    private function outroEscritorio(User $pessoa): Tenant
+    {
+        $escritorio = $this->escritorio('Escritório próprio');
+        $this->vinculo($pessoa, $escritorio, [], true);
+
+        return $escritorio;
+    }
+
     /** @param array<string, string> $permissoes */
     private function postar(User $alvo, ?int $pastaId, array $permissoes): void
     {
@@ -273,9 +333,9 @@ final class AcessoDoColaboradorControllerTest extends JusPrimeWebTestCase
     }
 
     /** @param list<string> $permissoes */
-    private function vinculo(User $pessoa, Tenant $escritorio, array $permissoes): void
+    private function vinculo(User $pessoa, Tenant $escritorio, array $permissoes, bool $primario = false): void
     {
-        $perfil = (new TenantRole())->setTenant($escritorio)->setName('Equipe ' . uniqid())->setIsSystem(false);
+        $perfil = (new TenantRole())->setTenant($escritorio)->setName('Equipe ' . uniqid())->setIsSystem($primario);
         $this->em()->persist($perfil);
         foreach ($permissoes as $codigo) {
             $ligacao = (new TenantRolePermission())->setTenantRole($perfil)->setPermission($this->permissao($codigo));

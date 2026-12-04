@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\UseCase;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\QuemNaoVotouOutput;
 use App\Voto\DTO\UnidadeSemVoto;
@@ -12,8 +13,10 @@ use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Enum\EstadoDaPauta;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
+use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
+use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\EnderecoPublicoDaAssembleia;
 
 /**
@@ -23,7 +26,8 @@ use App\Voto\Service\EnderecoPublicoDaAssembleia;
  *
  * Pautas consideradas: as abertas; se nenhuma está aberta, as que aguardam a mesa (ninguém votou ainda). Entra quem
  * está sem participação em ao menos uma delas. Pauta encerrada não conta. Outro escritório, rascunho ou assembleia
- * inexistente: AssembleiaNaoEncontradaException (404).
+ * inexistente: AssembleiaNaoEncontradaException (404). Quem não pode ver a relação de votantes
+ * ({@see AcessoAAssembleia::podeVerRelacao()}): SemPermissaoParaVerAsUnidadesException (403).
  */
 final class ListarQuemNaoVotouUseCase
 {
@@ -31,15 +35,19 @@ final class ListarQuemNaoVotouUseCase
         private readonly AssembleiaRepository $assembleias,
         private readonly ParticipacaoNaPautaRepository $participacoes,
         private readonly EnderecoPublicoDaAssembleia $endereco,
+        private readonly AcessoAAssembleia $acesso,
     ) {
     }
 
-    public function executar(Tenant $tenant, int $assembleiaId): QuemNaoVotouOutput
+    public function executar(Tenant $tenant, int $assembleiaId, User $ator): QuemNaoVotouOutput
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
         if (EstadoDaAssembleia::Publicada !== $assembleia->getEstado()) {
             throw new AssembleiaNaoEncontradaException();
+        }
+        if (!$this->acesso->podeVerRelacao($ator, $assembleia)) {
+            throw new SemPermissaoParaVerAsUnidadesException();
         }
 
         $pautas = self::pautasEmVotacao($assembleia->getPautas()->toArray());

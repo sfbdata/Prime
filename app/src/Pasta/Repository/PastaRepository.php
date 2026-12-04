@@ -507,8 +507,9 @@ class PastaRepository extends ServiceEntityRepository
         }
         if ($quemBusca !== null) {
             // Cadeado: vincular escreve na pasta, então só é oferecida a que a pessoa EDITA (não a oculta nem a de só visualizar).
-            $this->nivelNoCadeado?->restringirAoEditavel($qb, 'p', $quemBusca);
-            $this->soNoEscopo($qb, $quemBusca);
+            // As duas regras usam o escritório da busca.
+            $this->nivelNoCadeado?->restringirAoEditavel($qb, 'p', $quemBusca, $tenant);
+            $this->nivelNoCadeado?->restringirAoEscopo($qb, 'p', $quemBusca, $tenant);
         }
 
         $termo = trim($termo);

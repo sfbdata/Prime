@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Pasta\Functional;
 
+use App\Entity\Auth\UserTenant;
 use App\Pasta\Entity\NivelDeAcesso;
 use App\Pasta\Repository\PastaRepository;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -60,6 +61,26 @@ final class BuscaParaVinculoEmCamposTest extends JusPrimeWebTestCase
         }
         self::assertSame([(int) $livre->getId()], array_column($repo->buscarParaVinculoEmCampos('cobranca', $tenant, $ana), 'id'), 'pela ação');
         self::assertSame([(int) $livre->getId()], array_column($repo->buscarParaVinculoEmCampos(strtolower((string) $livre->getNup()), $tenant, $ana), 'id'), 'pelo número');
+    }
+
+    #[TestDox('o cadeado e o acesso restrito valem pelo escritório da busca')]
+    public function testTravasPeloEscritorioDaBusca(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $ana = $this->criarColaborador($tenant);
+        $minha = $this->criarPasta($tenant, 'RITA ESCOPO');
+        $minha->setResponsavel($ana);
+        $this->criarPasta($tenant, 'RITA ESCOPO');
+        $trancada = $this->criarPasta($tenant, 'RITA ESCOPO');
+        $trancada->setResponsavel($ana);
+        $this->trancar($trancada, $primario);
+        $vinculo = $this->em()->getRepository(UserTenant::class)->findOneBy(['user' => $ana, 'tenant' => $tenant]);
+        $vinculo?->getTenantRole()?->restringirAsPastasSobResponsabilidade('Parceiro');
+        $this->em()->flush();
+        $repo = static::getContainer()->get(PastaRepository::class);
+
+        self::assertSame([(int) $minha->getId()], array_column($repo->buscarParaVinculoEmCampos('rita escopo', $tenant, $ana), 'id'));
+        self::assertCount(3, $repo->buscarParaVinculoEmCampos('rita escopo', $tenant, $primario), 'o primário do escritório vê todas');
     }
 
     #[TestDox('o limite vale: as mais recentes primeiro')]
