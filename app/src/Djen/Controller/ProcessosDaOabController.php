@@ -86,7 +86,7 @@ final class ProcessosDaOabController extends AbstractController
         $criterios = $this->criterios($request);
 
         $acompanhados = $this->acompanhados($tenant);
-        $relatorio = $this->processosDaOab->relatorio($tenant, $this->idsOcultos());
+        $relatorio = $this->processosDaOab->relatorio($tenant, $this->idsOcultos(), $this->idsDasPastasOcultas());
         $filtroDoAcervo = $this->filtroDoAcervo($request);
         $acervo = $this->acervoPorJurisdicao->executar($tenant, $hoje, $filtroDoAcervo['grupo'], $filtroDoAcervo['orgao'], $filtroDoAcervo['q'], $this->idsOcultos());
         $semPasta = $this->filtro->semPastaDeTodos($acompanhados, $relatorio);
@@ -145,7 +145,7 @@ final class ProcessosDaOabController extends AbstractController
         $criterios = $this->criterios($request);
         $acompanhados = $this->acompanhados($tenant);
         $conjunto = $criterios['pasta'] === 's'
-            ? $this->filtro->semPastaDeTodos($acompanhados, $this->processosDaOab->relatorio($tenant, $this->idsOcultos()))
+            ? $this->filtro->semPastaDeTodos($acompanhados, $this->processosDaOab->relatorio($tenant, $this->idsOcultos(), $this->idsDasPastasOcultas()))
             : $acompanhados;
         $linhas = $this->filtro->filtrar($conjunto, $criterios, $hoje);
 
@@ -252,7 +252,7 @@ final class ProcessosDaOabController extends AbstractController
 
         $user = $this->getUser();
         $ocultos = $user instanceof User ? $this->acessoAPasta->idsDosProcessosOcultos($user, $tenant) : [];
-        $achados = $this->processosDaOab->buscarCadastrados($tenant, (string) $request->query->get('q', ''), $ocultos);
+        $achados = $this->processosDaOab->buscarCadastrados($tenant, (string) $request->query->get('q', ''), $ocultos, 8, $user instanceof User ? $this->acessoAPasta->idsDasPastasOcultas($user, $tenant) : []);
 
         return $this->json($achados);
     }
@@ -430,7 +430,16 @@ final class ProcessosDaOabController extends AbstractController
     /** @return list<\App\Djen\DTO\LinhaDoProcessoDaOab> */
     private function acompanhados(Tenant $tenant): array
     {
-        return $this->processosDaOab->acompanhados($tenant, $this->idsOcultos());
+        return $this->processosDaOab->acompanhados($tenant, $this->idsOcultos(), $this->idsDasPastasOcultas());
+    }
+
+    /** @return list<int> pastas que a pessoa não vê: não aparecem como pasta do processo */
+    private function idsDasPastasOcultas(): array
+    {
+        $user = $this->getUser();
+        $tenant = $this->tenantContext->getCurrentTenant();
+
+        return $user instanceof User && $tenant !== null ? $this->acessoAPasta->idsDasPastasOcultas($user, $tenant) : [];
     }
 
     /** @return list<int> */

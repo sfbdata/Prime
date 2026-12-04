@@ -120,7 +120,7 @@ class ProcessoController extends AbstractController
             return $this->redirectToRoute('homepage');
         }
 
-        $clientes = $clienteRepo->findAll();
+        $clientes = $this->clientesQueAPessoaVe($clienteRepo, $permissionChecker, $currentUser);
         $processo = new Processo();
 
         if ($request->isMethod('POST')) {
@@ -175,7 +175,7 @@ class ProcessoController extends AbstractController
             return $redirect;
         }
 
-        $clientes = $clienteRepo->findAll();
+        $clientes = $this->clientesQueAPessoaVe($clienteRepo, $permissionChecker, $currentUser);
 
         if ($request->isMethod('POST')) {
             $data = $request->request->all();
@@ -328,6 +328,30 @@ class ProcessoController extends AbstractController
         $response->setEncodingOptions(JSON_UNESCAPED_UNICODE);
 
         return $response;
+    }
+
+    /**
+     * O campo "Cliente" do cadastro e da edição lista só os clientes que a pessoa pode ver. A conferência é em lote
+     * (uma consulta aos acessos item a item), para não pesar em escritório com milhares de clientes; administrador do
+     * escritório e Master passam sem consulta.
+     *
+     * @return list<\App\Cliente\Entity\Cliente>
+     */
+    private function clientesQueAPessoaVe(ClienteRepository $clienteRepo, PermissionChecker $permissionChecker, \App\Entity\Auth\User $usuario): array
+    {
+        $doEscritorio = [];
+        foreach ($clienteRepo->findAll() as $cliente) {
+            $doEscritorio[(int) $cliente->getId()] = $cliente;
+        }
+        $permitidos = $permissionChecker->idsPermitidosComVinculo(
+            $usuario,
+            $this->tenantContext->getCurrentUserTenant(),
+            AccessRequest::RESOURCE_CLIENTE,
+            array_keys($doEscritorio),
+            AccessRequest::ACTION_VIEW,
+        );
+
+        return array_values(array_intersect_key($doEscritorio, array_flip($permitidos)));
     }
 
     /**

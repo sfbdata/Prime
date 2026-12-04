@@ -341,7 +341,7 @@
         cb.id = 'mcb-' + marcador.id;
 
         chip.innerHTML =
-            '<span class="mover-chip-stripe" style="background:' + stripe + ';"></span>' +
+            '<span class="mover-chip-stripe" style="background:' + escHtml(stripe) + ';"></span>' +
             '<i class="bi bi-tag mover-chip-icon" style="color:' + escurecer(cor) + ';"></i>' +
             '<span class="mover-chip-nome">' + escHtml(marcador.nome) + '</span>' +
             '<span class="mover-chip-check"><i class="bi bi-check" style="font-size:.72rem;line-height:1;"></i></span>';

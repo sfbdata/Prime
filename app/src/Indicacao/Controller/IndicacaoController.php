@@ -14,6 +14,7 @@ use App\Indicacao\UseCase\ConferirCodigoDeIndicacaoUseCase;
 use App\Indicacao\UseCase\IndicarPorEmailUseCase;
 use App\Indicacao\UseCase\ObterMinhasIndicacoesUseCase;
 use App\Indicacao\UseCase\RegistrarIndicacaoPorCanalUseCase;
+use App\Master\Service\RecursosDoSistema;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -37,6 +38,7 @@ final class IndicacaoController extends AbstractController
 
     public function __construct(
         private readonly TenantContext $tenantContext,
+        private readonly RecursosDoSistema $recursos,
     ) {
     }
 
@@ -113,6 +115,9 @@ final class IndicacaoController extends AbstractController
 
     private function usuario(): User
     {
+        if (!$this->recursos->visivel('indique')) {
+            throw $this->createNotFoundException();
+        }
         $user = $this->getUser();
 
         return $user instanceof User ? $user : throw $this->createAccessDeniedException();

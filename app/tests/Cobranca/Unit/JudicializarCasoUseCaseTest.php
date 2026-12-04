@@ -183,6 +183,28 @@ final class JudicializarCasoUseCaseTest extends TestCase
     }
 
     #[Test]
+    public function rejeitaPastaNaLixeira(): void
+    {
+        $caso = (new CasoCobranca())->setTenant($this->tenant);
+        $pasta = new Pasta();
+        $pasta->marcarExcluida($this->usuario, new \DateTimeImmutable());
+
+        $this->casoRepository->method('findOneByIdDoTenant')->willReturn($caso);
+        $this->pastaRepository->method('findOneBy')->willReturn($pasta);
+        $this->casoRepository->expects($this->never())->method('salvar');
+        $this->eventoRepository->expects($this->never())->method('salvar');
+
+        $this->expectException(PastaNaoEncontradaException::class);
+
+        $input = new JudicializarCasoInput();
+        $input->casoId = 50;
+        $input->modo = JudicializarCasoInput::MODO_VINCULAR;
+        $input->pastaId = 71;
+
+        $this->sut->executar($input, $this->tenant, $this->usuario);
+    }
+
+    #[Test]
     public function rejeitaPastaDeOutroTenantOuInexistente(): void
     {
         // Guarda crítica multi-tenant: pasta de outro escritório (ou inexistente) devolve null e nada é salvo.
