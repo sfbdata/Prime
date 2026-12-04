@@ -100,7 +100,7 @@ final class AtualizarPastaExclusao implements AtualizarPastaGrupo
     /** @throws ErroDaFerramenta */
     private function pastaParaExcluir(ChamadaDoConector $chamada, int $pastaId): Pasta
     {
-        $pasta = $this->acesso->viva($chamada, 'excluir', $pastaId, false);
+        $pasta = $this->acesso->viva($chamada, 'excluir', $pastaId, true);
         $this->acesso->exigirExclusao($chamada, $pasta);
 
         return $pasta;

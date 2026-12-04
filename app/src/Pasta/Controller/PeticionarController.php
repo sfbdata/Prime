@@ -15,6 +15,7 @@ use App\Pasta\DTO\ExploradorDeDocumentosOutput;
 use App\Pasta\DTO\UploadImagemEditorInput;
 use App\Pasta\Repository\PastaSecaoRepository;
 use App\Pasta\Service\VisibilidadeDasAbasDaPasta;
+use App\Pasta\Service\VisibilidadeDoArquivoDoDrive;
 use App\Pasta\DTO\DocumentoDuplicadoOutput;
 use App\Pasta\UseCase\DefinirDestinoDaPecaUseCase;
 use App\Pasta\UseCase\EditarPecaTextoUseCase;
@@ -69,6 +70,7 @@ final class PeticionarController extends AbstractController
         private readonly VisibilidadeDasAbasDaPasta $visibilidadeDasAbas,
         private readonly GoogleDriveClientFactoryInterface $drives,
         private readonly LoteDoDrive $loteDoDrive,
+        private readonly VisibilidadeDoArquivoDoDrive $visibilidadeDoDrive,
         private readonly LigarPastaImportadaDoDriveUseCase $ligarAoDrive,
     ) {}
 
@@ -226,7 +228,7 @@ final class PeticionarController extends AbstractController
         try {
             $temporario = $area->gravar('');
             try {
-                $nome = $this->loteDoDrive->baixar($this->drives->paraTenant($tenant), $driveFileId, $temporario);
+                $nome = $this->loteDoDrive->baixar($this->drives->paraTenant($tenant), $driveFileId, $temporario, $this->visibilidadeDoDrive->paraPessoa($tenant, $currentUser));
             } catch (ImportacaoDoDriveRecusadaException $e) {
                 return new JsonResponse(['success' => false, 'error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
             } catch (TenantSemDriveException) {

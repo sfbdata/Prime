@@ -23,6 +23,7 @@ use Symfony\Component\DomCrawler\Crawler;
 final class PastaPushLinkExternoTelaTest extends JusPrimeWebTestCase
 {
     use CriaLinkExternoDoPushTrait;
+    use CriaUsuarioComPermissoesTrait;
 
     private function cliente(): KernelBrowser
     {
@@ -213,7 +214,7 @@ final class PastaPushLinkExternoTelaTest extends JusPrimeWebTestCase
         $client = $this->cliente();
         [, $tenant] = $this->criarAdmin();
         [$pasta] = $this->criarPastaComPush($tenant);
-        $leitor = $this->criarUsuarioSemPermissaoDoModulo($tenant);
+        $leitor = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
 
         $this->logarComTenant($client, $leitor, $tenant);
         $crawler = $client->request('GET', "/pasta/{$pasta->getId()}");

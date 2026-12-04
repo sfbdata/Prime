@@ -294,8 +294,8 @@ final class PastaPushLidaControllerTest extends JusPrimeWebTestCase
         self::assertFalse($this->lidaNoBanco($pubId));
     }
 
-    #[TestDox('Quem só pode ver a pasta (sem `modules.djen.view`) marca — ver já marca como lida no teor')]
-    public function testSoComPermissaoDeVerMarca(): void
+    #[TestDox('Quem só pode ver a pasta (sem `modules.djen.view`) não marca como lida para o escritório: recusa e nada muda')]
+    public function testSoComPermissaoDeVerNaoMarca(): void
     {
         $client   = static::createClient();
         $client->disableReboot();
@@ -315,8 +315,8 @@ final class PastaPushLidaControllerTest extends JusPrimeWebTestCase
             'lida'   => '0',
         ]);
 
-        self::assertResponseIsSuccessful();
-        self::assertFalse($this->lidaNoBanco($pubId));
+        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($this->lidaNoBanco($pubId));
     }
 
     #[TestDox('Desmarcar a leitura volta a contar no selo da aba Push')]

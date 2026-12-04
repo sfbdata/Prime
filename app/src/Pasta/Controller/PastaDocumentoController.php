@@ -669,11 +669,7 @@ final class PastaDocumentoController extends AbstractController
      */
     private function temContratoOculto(array $documentos, Pasta $pasta, User $usuario): bool
     {
-        if ($documentos === []) {
-            return false;
-        }
-
-        return \count(VisibilidadeDasAbasDaPasta::documentosVisiveis($documentos, $this->abasOcultas($pasta, $usuario))) !== \count($documentos);
+        return $this->visibilidadeDasAbas->temContratoOculto($documentos, $pasta, $usuario);
     }
 
     /**
@@ -684,18 +680,9 @@ final class PastaDocumentoController extends AbstractController
      *
      * @return list<PastaDocumento>
      */
-    private function documentosDaArvore(array $secoes, int $profundidade = 0): array
+    private function documentosDaArvore(array $secoes): array
     {
-        if ($profundidade >= PastaSecao::LIMITE_SEGURANCA) {
-            return [];
-        }
-        $documentos = [];
-        foreach ($secoes as $secao) {
-            array_push($documentos, ...$secao->getDocumentos()->toArray());
-            array_push($documentos, ...$this->documentosDaArvore($secao->getFilhas()->toArray(), $profundidade + 1));
-        }
-
-        return $documentos;
+        return VisibilidadeDasAbasDaPasta::documentosDaArvore($secoes);
     }
 
     private static function booleanoDoCorpo(mixed $valor): ?bool
@@ -773,6 +760,10 @@ final class PastaDocumentoController extends AbstractController
             ? $this->secoes->findNaLixeiraDaPasta($idsSecoes, $pasta, $tenant)
             : $this->secoes->findTodasDaPasta($idsSecoes, $pasta, $tenant);
         if (count($secoes) !== count($idsSecoes)) {
+            return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
+        }
+        // Contrato de honorários oculto dentro de uma seção escolhida: mesma resposta de id que não existe.
+        if ($this->temContratoOculto($this->documentosDaArvore($secoes), $pasta, $currentUser)) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
         }
 

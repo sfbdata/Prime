@@ -126,6 +126,24 @@ final class AcessoAPasta
         return $this->nivelNoCadeado->idsDosProcessosOcultos($pessoa, $tenant);
     }
 
+    /** A pessoa pode ver este processo (a permissão de ver processos do papel ou a liberação item a item). */
+    public function podeVerProcesso(User $pessoa, Tenant $tenant, int $processoId): bool
+    {
+        return $this->permissionChecker->canAccessResource($pessoa, $tenant, AccessRequest::RESOURCE_PROCESSO, $processoId, AccessRequest::ACTION_VIEW);
+    }
+
+    /**
+     * Dos processos recebidos, os que a pessoa pode ver, numa consulta só (sem uma por processo).
+     *
+     * @param list<int> $processoIds
+     *
+     * @return list<int>
+     */
+    public function idsDosProcessosQueVe(User $pessoa, Tenant $tenant, array $processoIds): array
+    {
+        return $this->permissionChecker->idsPermitidos($pessoa, $tenant, AccessRequest::RESOURCE_PROCESSO, $processoIds, AccessRequest::ACTION_VIEW);
+    }
+
     /** Depois de gravar um cadeado na mesma requisição. */
     public function esquecer(): void
     {

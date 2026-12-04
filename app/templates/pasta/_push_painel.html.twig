@@ -110,11 +110,13 @@
                 <div class="ps-push-sit-rodape">{{ 'pasta_push.painel.situacao.rodape'|trans({aprendizado: situacao.aprendizado}) }}</div>
             </div>
         {% endif %}
+        {% if podeEditarPasta %}
         <button type="button" class="ps-push-buscar" data-push-painel-buscar
                 title="{{ 'pasta_push.painel.buscar_dica'|trans }}"
                 {{ painel.ativo and pastaViva ? '' : 'disabled' }}>
             <i class="bi bi-cloud-download" aria-hidden="true" data-push-painel-buscar-ico></i><span data-push-painel-buscar-txt>{{ 'pasta_push.painel.buscar'|trans }}</span>
         </button>
+        {% endif %}
         <p class="ps-push-painel-msg" data-push-painel-msg role="status" hidden></p>
     </div>
     {% if avisos is defined and avisos is not null %}

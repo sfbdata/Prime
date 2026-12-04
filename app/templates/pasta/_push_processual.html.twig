@@ -20,8 +20,8 @@
 {# FPN-014c: o menu do cartão só oferece a escrita que o servidor vai aceitar. Nota técnica e
    Criar tarefa exigem EDIT da pasta e pasta viva (a lápide é recusada pelo
    PastaSomenteLeituraListener); a nota ainda exige o processo da pasta (sem ele o teor não traz
-   o bloco de notas). "Marcar como (não) lida" é escrita que o `pasta_push_lida` aceita com VIEW,
-   mas é POST com a pasta: na lápide o mesmo listener a recusa, então ela some só ali. Leituras
+   o bloco de notas). "Marcar como (não) lida" é escrita que o `pasta_push_lida` aceita só de quem edita
+   (marca para o escritório inteiro): ela some para quem só vê e na lápide. Leituras
    (Abrir documento, Copiar texto) ficam sempre. `podeEditarPasta` vem do show (fallback: aqui). #}
 {% set podeEditarPasta = podeEditarPasta is defined ? podeEditarPasta : can_access_resource('pasta', pasta.id, 'edit') %}
 {% set pushPastaViva = not pasta.estaExcluida %}
@@ -65,6 +65,8 @@
             {% else %}
                 {% set iaTitulo = 'pasta_push.processual.ia.dica_nova'|trans %}
             {% endif %}
+            {# Pedir a análise grava na pasta: quem só vê não tem o botão. #}
+            {% if podeEditarPasta %}
             {% if ia.estaDisponivel %}
                 <button type="button" class="ps-ia-gerar{{ analisesIa.temEmAndamento ? ' is-carregando' : '' }}"
                         title="{{ iaTitulo }}"
@@ -84,6 +86,7 @@
                         disabled aria-disabled="true">
                     <span class="ps-ia-gerar-ico" aria-hidden="true">✦</span><span class="ps-ia-gerar-rotulo">{{ ia.mensagem }}</span>
                 </button>
+            {% endif %}
             {% endif %}
         {% endif %}
         {# Filtros do desenho (dc L.2420, `pushFiltro`): Todas · Novas · Geram prazo. "Novas" = não
@@ -310,7 +313,7 @@
                     <i class="bi bi-send" aria-hidden="true"></i><span>{{ 'pasta_push.processual.menu.encaminhar'|trans }}</span>
                 </button>
             {% endif %}
-            {% if pushPastaViva %}
+            {% if pushPastaViva and podeEditarPasta %}
                 {# Rótulo e ícone trocados pelo JS conforme a linha esteja nova ou lida. #}
                 <button type="button" class="ps-push-menu-item js-push-menu-lida" role="menuitem">
                     <i class="bi bi-envelope-open" aria-hidden="true"></i><span class="js-push-menu-lida-rotulo">{{ 'pasta_push.processual.menu.marcar_lida'|trans }}</span>

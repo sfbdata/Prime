@@ -203,6 +203,59 @@ final class LoteDoDriveTest extends TestCase
         }
     }
 
+    #[TestDox('o teste de visibilidade recebe o arquivo e os ancestrais; recusado, o arquivo não é baixado')]
+    public function testBaixarRecusaArquivoDePastaQueAPessoaNaoVe(): void
+    {
+        $pastaDoDrive = $this->semear(['PASTA_RESTRITA/doc.pdf']);
+        $arquivo = (string) array_key_first(array_filter($this->fake->arquivos, static fn (array $a): bool => $a['nome'] === 'doc.pdf'));
+        $recebidos = [];
+        $nega = static function (array $ids) use (&$recebidos, $pastaDoDrive): bool {
+            $recebidos = $ids;
+
+            return !in_array($pastaDoDrive, $ids, true);
+        };
+        $destino = (string) tempnam(sys_get_temp_dir(), 'lote-drive-teste-');
+
+        try {
+            $this->lote()->baixar($this->drive(), $arquivo, $destino, $nega);
+            self::fail('devia recusar');
+        } catch (ImportacaoDoDriveRecusadaException $e) {
+            self::assertSame(ImportacaoDoDriveRecusadaException::NAO_ENCONTRADO, $e->getMessage());
+        } finally {
+            @unlink($destino);
+        }
+        self::assertContains($arquivo, $recebidos);
+        self::assertContains($pastaDoDrive, $recebidos);
+    }
+
+    #[TestDox('arquivo comum do Drive segue importável quando nenhuma pasta do sistema o possui')]
+    public function testBaixarArquivoComumComTesteDeVisibilidade(): void
+    {
+        $this->semear(['COMUM/doc.pdf']);
+        $arquivo = (string) array_key_first(array_filter($this->fake->arquivos, static fn (array $a): bool => $a['nome'] === 'doc.pdf'));
+        $destino = (string) tempnam(sys_get_temp_dir(), 'lote-drive-teste-');
+
+        try {
+            self::assertSame('doc.pdf', $this->lote()->baixar($this->drive(), $arquivo, $destino, static fn (array $ids): bool => true));
+        } finally {
+            @unlink($destino);
+        }
+    }
+
+    #[TestDox('a árvore recusa a pasta pedida de pasta invisível e pula as subpastas dela')]
+    public function testArvoreFiltraPastasQueAPessoaNaoVe(): void
+    {
+        $this->semear(['VISIVEL/a.pdf']);
+        $restrita = $this->semear(['RESTRITA/b.pdf']);
+        $visivel = static fn (array $ids): bool => !in_array($restrita, $ids, true);
+
+        $arvoreDaRaiz = $this->lote()->arvore($this->drive(), self::RAIZ, $visivel);
+        self::assertSame(['Escritório/VISIVEL/a.pdf'], self::caminhos($arvoreDaRaiz));
+
+        $this->expectException(ImportacaoDoDriveRecusadaException::class);
+        $this->lote()->arvore($this->drive(), $restrita, $visivel);
+    }
+
     #[TestDox('formulário do Google é recusado no envio')]
     public function testFormularioRecusadoNoEnvio(): void
     {

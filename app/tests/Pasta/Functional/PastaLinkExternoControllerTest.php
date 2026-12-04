@@ -81,7 +81,7 @@ final class PastaLinkExternoControllerTest extends JusPrimeWebTestCase
         $analise->alternarInterna();
         $this->em()->persist($analise);
         $this->em()->flush();
-        $soPasta = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']);
+        $soPasta = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
 
         $this->instalarCsrfPrevisivel();
         $this->logarComTenant($client, $soPasta, $tenant);

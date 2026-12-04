@@ -550,14 +550,14 @@ final class CriarTarefaControllerTest extends JusPrimeWebTestCase
         self::assertSame($notificacoesAntes, $this->contarNotificacoes());
     }
 
-    #[TestDox('C6-SEC-03 (irmão): o mesmo perfil COM resources.pasta.view cria a meta e avisa o responsável')]
+    #[TestDox('C6-SEC-03 (irmão): o mesmo perfil COM resources.pasta.view e a edição da pasta cria a meta e avisa o responsável')]
     public function testComVerAPastaCria(): void
     {
         $client   = static::createClient();
         $tenant   = $this->criarTenant();
         $dono     = $this->criarUsuario($tenant, 'dono_' . uniqid() . '@test.com');
         $resp     = $this->criarUsuario($tenant, 'resp_' . uniqid() . '@test.com');
-        $comVer   = $this->criarUsuarioComPermissoes($tenant, ['modules.tarefas.view', 'resources.pasta.view']);
+        $comVer   = $this->criarUsuarioComPermissoes($tenant, ['modules.tarefas.view', 'resources.pasta.view', 'resources.pasta.edit']);
         $pastaId  = (int) $this->criarPasta($tenant, $dono)->getId();
 
         $this->instalarCsrfStorage();

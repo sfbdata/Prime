@@ -34,7 +34,7 @@ final class VincularNoPushComCadeadoTest extends JusPrimeWebTestCase
 
     private const NUMERO = '07055555520268070001';
     private const INEXISTENTE = '07066666620268070001';
-    private const PERMISSOES = ['modules.djen.view', 'modules.processos.view', 'resources.pasta.view', 'resources.pasta.edit'];
+    private const PERMISSOES = ['modules.djen.view', 'modules.processos.view', 'resources.pasta.view', 'resources.pasta.edit', 'resources.processo.view'];
 
     private User $primario;
     private User $ana;

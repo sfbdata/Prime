@@ -242,8 +242,8 @@ final class PastaPushPainelControllerTest extends JusPrimeWebTestCase
     {
         [$client, , $tenant, $pasta, $processo] = $this->cenario();
         $this->dublarDjen();
-        // Ver a pasta basta para buscar.
-        $this->logarComTenant($client, $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']), $tenant);
+        // Buscar movimentações grava na pasta: pede editar (quem só vê é recusado, ver SoVerNaPastaTest).
+        $this->logarComTenant($client, $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']), $tenant);
 
         $this->postar($client, (int) $pasta->getId(), 'buscar');
 

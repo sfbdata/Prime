@@ -59,6 +59,9 @@
 {% set fotos = fotosResponsaveis|default({}) %}
 {# "Encaminhar via Chat I.A": a Central conferida UMA vez (cada chamada consulta o vínculo). Na
    lápide o servidor dá 404 ao despacho (spec §2.11): nada a oferecer. É o id da pasta ou null. #}
+{# Só ver: quem tem a permissão de ver a pasta sem a de editar não anota, não responde, não edita nem exclui
+   (o servidor recusa também). `podeEditarPasta` vem do show; sem ele, calcula aqui. #}
+{% set soLeitura = pasta.estaExcluida or not (podeEditarPasta is defined ? podeEditarPasta : can_access_resource('pasta', pasta.id, 'edit')) %}
 {% set encaminharPasta = central_disponivel() and not pasta.estaExcluida ? pasta.id : null %}
 
 <style>
@@ -130,9 +133,9 @@
        (PastaSomenteLeituraListener); o compositor nem é montado e entra uma nota
        neutra de só leitura. O JS do show.html.twig já sai cedo sem o
        #formTimelineMensagem (`if (!form) { return; }`). #}
-    {% if pasta.estaExcluida %}
+    {% if soLeitura %}
     <div class="ps-compositor ps-compositor--leitura" id="timelineSomenteLeitura">
-        <span class="ps-compositor-nota"><i class="bi bi-lock" aria-hidden="true"></i> {{ 'pasta_documentos.anotacoes.somente_leitura'|trans }}</span>
+        <span class="ps-compositor-nota"><i class="bi bi-lock" aria-hidden="true"></i> {{ (pasta.estaExcluida ? 'pasta_documentos.anotacoes.somente_leitura' : 'pasta_documentos.anotacoes.somente_ver')|trans }}</span>
     </div>
     {% else %}
     <div class="ps-compositor">
@@ -168,7 +171,7 @@
             <div class="ps-vazio" id="timelineVazio">
                 <i class="bi bi-chat-left-text"></i>
                 <div class="ps-vazio-titulo">{{ 'pasta_documentos.anotacoes.vazio'|trans }}</div>
-                {% if not pasta.estaExcluida %}
+                {% if not soLeitura %}
                     <div class="ps-vazio-nota">{{ 'pasta_documentos.anotacoes.vazio_nota'|trans }}</div>
                 {% endif %}
             </div>
@@ -188,14 +191,14 @@
                     {% set diaAnterior = dia %}
                 {% endif %}
 
-                {{ registro.cartao(item, null, pasta, fotos, extra, encaminharPasta) }}
+                {{ registro.cartao(item, null, pasta, fotos, extra, encaminharPasta, soLeitura) }}
 
                 {# As respostas, recuadas sob a raiz, da mais antiga à mais nova. Escondem e
                    aparecem junto com a raiz (mesma classe `--extra`). #}
                 {% if item.respostas|length > 0 %}
                     <div class="ps-respostas{{ extra ? ' ps-anotacao--extra d-none' : '' }}" data-resposta-de="{{ item.mensagemId }}">
                         {% for resposta in item.respostas %}
-                            {{ registro.cartao(resposta, item, pasta, fotos, false, encaminharPasta) }}
+                            {{ registro.cartao(resposta, item, pasta, fotos, false, encaminharPasta, soLeitura) }}
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -214,7 +217,7 @@
        o JS do show.html.twig tolera a ausência delas). #}
     <div class="ps-reg-menu" id="psRegMenu" role="menu" hidden>
         <div class="ps-processo-menu-titulo js-reg-menu-titulo"></div>
-        {% if not pasta.estaExcluida %}
+        {% if not soLeitura %}
             <button type="button" class="ps-processo-menu-item js-reg-responder" role="menuitem">
                 <i class="bi bi-reply-fill"></i><span>{{ 'pasta_documentos.anotacoes.responder'|trans }}</span>
             </button>
@@ -228,7 +231,7 @@
                 <i class="bi bi-send"></i><span>{{ 'pasta_documentos.anotacoes.encaminhar'|trans }}</span>
             </button>
         {% endif %}
-        {% if not pasta.estaExcluida %}
+        {% if not soLeitura %}
             <div class="ps-processo-menu-sep" role="separator"></div>
             <button type="button" class="ps-processo-menu-item js-reg-editar" role="menuitem">
                 <i class="bi bi-pencil"></i><span>{{ 'pasta_documentos.anotacoes.editar'|trans }}</span>
@@ -246,7 +249,7 @@
    cuja original foi excluída, ou a que responde a algo fora do limite).
    `encaminharPasta`: o id da pasta quando o ↪ "Encaminhar via Chat I.A" entra, ou null.
 #}
-{% macro cartao(item, raiz, pasta, fotos, extra, encaminharPasta) %}
+{% macro cartao(item, raiz, pasta, fotos, extra, encaminharPasta, soLeitura = false) %}
     {% set autor = item.autorNome ?? item.autorEmail ?? '' %}
     {% set partes = autor|trim|split(' ')|filter(p => p is not empty) %}
     {% set iniciais = partes|length > 0
@@ -266,7 +269,7 @@
     {% set podeGerenciar = item.mensagemId and app.user and sem_prazo_libera(pelaRegraReg) %}
     {# PAS-025b: na pasta excluída (lápide) toda escrita é recusada pelo servidor
        (`PastaSomenteLeituraListener`): sem Editar, Excluir nem Responder, como em Detalhes. #}
-    {% set lapide = pasta.estaExcluida %}
+    {% set lapide = pasta.estaExcluida or soLeitura %}
     {# Marcador do sistema (dc 27.10, `ehFase`): o cartão ganha o cabeçalho branco com o título e, à direita, "de → para"
        (lido do texto 'de "A" para "B"'). Com os marcadores desligados o JS troca o cartão por uma bolinha. #}
     {% set marcadorTitulos = {fase: 1, proc: 1, resp: 1, situacao: 1, contrato: 1, probono: 1, pasta: 1, cadastro: 1} %}

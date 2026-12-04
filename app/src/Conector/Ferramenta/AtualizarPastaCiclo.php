@@ -108,7 +108,7 @@ final class AtualizarPastaCiclo implements AtualizarPastaGrupo
     /** @throws ErroDaFerramenta */
     private function duplicarPasta(int $pastaId, ChamadaDoConector $chamada): Pasta
     {
-        $origem = $this->acesso->viva($chamada, 'duplicar', $pastaId, false);
+        $origem = $this->acesso->viva($chamada, 'duplicar', $pastaId, true);
         $contexto = $chamada->contexto;
         $nova = AtualizarPastaRecusa::gravando(fn (): Pasta => $this->duplicar->executar($origem, $contexto->pessoa, $contexto->escritorio), self::RECUSA_DUPLICAR);
         $this->drive->despachar($nova, $contexto->pessoa, $contexto->escritorio);

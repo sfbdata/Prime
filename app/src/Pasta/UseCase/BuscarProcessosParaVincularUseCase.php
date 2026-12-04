@@ -34,7 +34,8 @@ use App\Service\PermissionChecker;
  * vínculos filtram pelo tenant; quem chama já conferiu a permissão de VER a pasta.
  *
  * Cadeado (regra K3, achado 3.04 da auditoria): o processo cujas pastas são TODAS ocultas para quem busca não
- * abre para ela e fica fora da lista (somado aos já vinculados na exclusão da consulta).
+ * abre para ela e fica fora da lista (somado aos já vinculados na exclusão da consulta). Fica fora também o processo
+ * que a pessoa não pode ver (permissão de ver processos), filtrado em lote depois da consulta.
  */
 final class BuscarProcessosParaVincularUseCase
 {
@@ -63,6 +64,10 @@ final class BuscarProcessosParaVincularUseCase
         $idsExcluir = array_values(array_unique([...$idsVinculados, ...$this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant)]));
 
         $processos = array_values($this->processoRepository->buscarPorTermoDoTenant(trim($termo), $tenant, $idsExcluir, self::LIMITE));
+        $ids = array_values(array_filter(array_map(static fn (Processo $p): ?int => $p->getId(), $processos)));
+        // Só entram na lista os processos que a pessoa pode ver (a permissão de ver processos), filtrados em lote.
+        $visiveis = array_flip($this->acessoAPasta->idsDosProcessosQueVe($usuario, $tenant, $ids));
+        $processos = array_values(array_filter($processos, static fn (Processo $p): bool => isset($visiveis[(int) $p->getId()])));
         $ids = array_values(array_filter(array_map(static fn (Processo $p): ?int => $p->getId(), $processos)));
         $origens = $this->origens($this->pastaRepository->vinculosDosProcessos($ids, $tenant), $tenant, $usuario);
 

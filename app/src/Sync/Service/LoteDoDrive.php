@@ -46,10 +46,14 @@ final class LoteDoDrive
      * @return array{itens: list<array{id: string, caminho: string, tamanho: int, recusa: ?string}>, pastas: list<array{id: string, caminho: string}>, truncado: bool}
      *
      * @throws ImportacaoDoDriveRecusadaException
+     * @param (\Closure(list<string>): bool)|null $visivel recebe os ids do item e dos ancestrais e diz se a pessoa pode ver o
+     *                                                       que eles guardam; `false` recusa a pasta pedida e pula as subpastas que
+     *                                                       pertencem a uma pasta do sistema que a pessoa não vê
+     *
      * @throws \InvalidArgumentException quando o texto não traz um id de pasta
      * @throws \App\Sync\Exception\TokenDoDriveRecusadoException|\App\Sync\Exception\DownloadDoDriveFalhouException|\Google\Service\Exception falha do Drive
      */
-    public function arvore(DriveDoTenant $drive, string $linkOuId): array
+    public function arvore(DriveDoTenant $drive, string $linkOuId, ?\Closure $visivel = null): array
     {
         $pastaId = $this->extrator->extrair($linkOuId);
         $pasta   = $drive->client->metadados($pastaId);
@@ -59,12 +63,15 @@ final class LoteDoDrive
         if ($pasta['mimeType'] !== self::PASTA) {
             throw ImportacaoDoDriveRecusadaException::naoEPasta();
         }
-        $this->exigirDentroDaRaiz($drive, $pastaId);
+        $ancestrais = $this->exigirDentroDaRaiz($drive, $pastaId);
+        if ($visivel !== null && !$visivel($ancestrais)) {
+            throw ImportacaoDoDriveRecusadaException::naoEncontrado();
+        }
 
         $itens    = [];
         $pastas   = [];
         $truncado = false;
-        $this->percorrer($drive, $pastaId, self::parte($pasta['nome']), 0, $itens, $pastas, $truncado);
+        $this->percorrer($drive, $pastaId, self::parte($pasta['nome']), 0, $itens, $pastas, $truncado, $visivel);
 
         return ['itens' => $itens, 'pastas' => $pastas, 'truncado' => $truncado];
     }
@@ -90,15 +97,21 @@ final class LoteDoDrive
      * Baixa (ou exporta) o arquivo para $destino e devolve o nome com que ele entra na pasta.
      *
      * @throws ImportacaoDoDriveRecusadaException
+     * @param (\Closure(list<string>): bool)|null $visivel recebe os ids do arquivo e dos ancestrais e diz se a pessoa pode ver
+     *                                                       o que eles guardam; `false` recusa como item que não existe
+     *
      * @throws \App\Sync\Exception\TokenDoDriveRecusadoException|\App\Sync\Exception\DownloadDoDriveFalhouException|\Google\Service\Exception falha do Drive
      */
-    public function baixar(DriveDoTenant $drive, string $fileId, string $destino): string
+    public function baixar(DriveDoTenant $drive, string $fileId, string $destino, ?\Closure $visivel = null): string
     {
         $arquivo = preg_match('#^[A-Za-z0-9_-]{10,}$#', $fileId) === 1 ? $drive->client->metadados($fileId) : null;
         if ($arquivo === null || $arquivo['mimeType'] === self::PASTA) {
             throw ImportacaoDoDriveRecusadaException::naoEncontrado();
         }
-        $this->exigirDentroDaRaiz($drive, $fileId);
+        $ancestrais = $this->exigirDentroDaRaiz($drive, $fileId);
+        if ($visivel !== null && !$visivel($ancestrais)) {
+            throw ImportacaoDoDriveRecusadaException::naoEncontrado();
+        }
 
         $recusa = self::recusa($arquivo['mimeType'], $arquivo['tamanho']);
         if ($recusa !== null) {
@@ -149,8 +162,9 @@ final class LoteDoDrive
     /**
      * @param list<array{id: string, caminho: string, tamanho: int, recusa: ?string}> $itens
      * @param list<array{id: string, caminho: string}>                                $pastas
+     * @param (\Closure(list<string>): bool)|null                                     $visivel
      */
-    private function percorrer(DriveDoTenant $drive, string $pastaId, string $caminho, int $nivel, array &$itens, array &$pastas, bool &$truncado): void
+    private function percorrer(DriveDoTenant $drive, string $pastaId, string $caminho, int $nivel, array &$itens, array &$pastas, bool &$truncado, ?\Closure $visivel = null): void
     {
         if ($truncado || $nivel > self::PROFUNDIDADE_MAXIMA) {
             return;
@@ -172,12 +186,20 @@ final class LoteDoDrive
         }
 
         foreach ($drive->client->listarSubpastas($pastaId) as $sub) {
-            $this->percorrer($drive, $sub['id'], $caminho . '/' . self::parte($sub['nome']), $nivel + 1, $itens, $pastas, $truncado);
+            // Subpasta de uma pasta do sistema que a pessoa não vê: nem entra na lista.
+            if ($visivel !== null && !$visivel([$sub['id']])) {
+                continue;
+            }
+            $this->percorrer($drive, $sub['id'], $caminho . '/' . self::parte($sub['nome']), $nivel + 1, $itens, $pastas, $truncado, $visivel);
         }
     }
 
-    /** Sobe pelos `parents` até a pasta-raiz do escritório; fora dela, recusa. */
-    private function exigirDentroDaRaiz(DriveDoTenant $drive, string $id): void
+    /**
+     * Sobe pelos `parents` até a pasta-raiz do escritório; fora dela, recusa.
+     *
+     * @return list<string> o id pedido e os dos ancestrais que a subida percorreu, até a raiz
+     */
+    private function exigirDentroDaRaiz(DriveDoTenant $drive, string $id): array
     {
         $raiz     = $drive->rootFolderId;
         $fila     = [$id];
@@ -185,7 +207,7 @@ final class LoteDoDrive
         while ($fila !== [] && \count($vistos) < self::PROFUNDIDADE_MAXIMA * 4) {
             $atual = array_shift($fila);
             if ($atual === $raiz) {
-                return;
+                return array_keys($vistos);
             }
             if (isset($vistos[$atual])) {
                 continue;

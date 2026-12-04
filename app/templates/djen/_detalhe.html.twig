@@ -44,11 +44,12 @@
         <div class="pp-det__meta">
             {% if tarefaId %}
                 <a href="{{ path('tarefa_minhas') }}" class="pp-det__meta-link"><i class="bi bi-bullseye"></i> {{ 'djen.detalhe.meta_criada'|trans }}</a>
-            {% elseif prazo and pasta %}
+            {% elseif prazo and pasta and can_access_resource('pasta', pasta.id, 'edit') %}
                 <form method="POST" action="{{ path('push_processual_publicacao_meta', {id: pub.id}) }}">
                     {{ _self.form_campos(voltar) }}
                     <button type="submit" class="pp-det__btn-meta"><i class="bi bi-bullseye"></i> {{ 'djen.detalhe.criar_meta'|trans }}</button>
                 </form>
+            {# Quem só vê a pasta não cria meta por aqui: sem botão. #}
             {% elseif not pasta %}
                 <button type="button" class="pp-det__btn-meta" disabled title="{{ 'djen.detalhe.criar_meta_sem_pasta'|trans }}"><i class="bi bi-bullseye"></i> {{ 'djen.detalhe.criar_meta'|trans }}</button>
             {% endif %}

@@ -46,7 +46,8 @@ final class VincularApensadoUseCase
         $this->garantirMesmoTenant($pasta, $processo);
         $tenant = $pasta->getTenant();
         if ($tenant !== null && $processo->getId() !== null
-            && in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)) {
+            && (in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)
+                || !$this->acessoAPasta->podeVerProcesso($usuario, $tenant, (int) $processo->getId()))) {
             throw new ProcessoOcultoPeloCadeadoException('Processo não encontrado.');
         }
 

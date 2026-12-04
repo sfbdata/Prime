@@ -46,19 +46,45 @@ final class BuscarProcessosParaVincularUseCaseTest extends TestCase
         $this->processos = $this->createMock(ProcessoRepository::class);
         $this->pastas    = $this->createMock(PastaRepository::class);
         $this->permissoes = $this->createMock(PermissionChecker::class);
-        // O AcessoAPasta de verdade (final), sobre um repositório de cadeados dublê: o usuário não é primário
-        // nem Master; os processos de pastas todas ocultas para ele são `$processosOcultos`.
+        // Por padrão a pessoa pode ver todos os processos da lista (o filtro de quem não pode tem teste próprio).
+        $this->permissoes->method('idsPermitidos')->willReturnArgument(3);
+        $this->useCase   = new BuscarProcessosParaVincularUseCase($this->processos, $this->pastas, $this->permissoes, $this->acessoCom($this->permissoes));
+        $this->usuario   = new User();
+        $this->tenant    = new Tenant();
+    }
+
+    /**
+     * O AcessoAPasta de verdade (final), sobre um repositório de cadeados dublê: o usuário não é primário nem Master;
+     * os processos de pastas todas ocultas para ele são `$processosOcultos`.
+     */
+    private function acessoCom(PermissionChecker $permissoes): AcessoAPasta
+    {
         $cadeados = $this->createStub(CadeadoDaPastaRepository::class);
         $cadeados->method('idsDasPastasOcultasPara')->willReturn([900]);
         $cadeados->method('processosSoDestasPastas')->willReturnCallback(fn (): array => $this->processosOcultos);
         $vinculos = $this->createStub(UserTenantRepository::class);
-        $acesso = new AcessoAPasta(
+
+        return new AcessoAPasta(
             new NivelNoCadeado($cadeados, $vinculos, new RegraDosPrimarios($vinculos), (new \ReflectionClass(TenantContext::class))->newInstanceWithoutConstructor()),
-            $this->permissoes,
+            $permissoes,
         );
-        $this->useCase   = new BuscarProcessosParaVincularUseCase($this->processos, $this->pastas, $this->permissoes, $acesso);
-        $this->usuario   = new User();
-        $this->tenant    = new Tenant();
+    }
+
+    #[TestDox('A lista só traz os processos que a pessoa pode ver, filtrados em lote (uma consulta de permissão, não uma por processo)')]
+    public function testSoListaOsProcessosQueAPessoaVe(): void
+    {
+        $pasta = $this->pasta('0100');
+        $visivel = $this->processo(1, '11111111111111111111');
+        $semPermissao = $this->processo(2, '22222222222222222222');
+        $this->processos->method('buscarPorTermoDoTenant')->willReturn([$visivel, $semPermissao]);
+        $this->pastas->method('vinculosDosProcessos')->willReturn([]);
+        $permissoes = $this->createMock(PermissionChecker::class);
+        $permissoes->expects(self::once())->method('idsPermitidos')->willReturn([1]);
+
+        $useCase = new BuscarProcessosParaVincularUseCase($this->processos, $this->pastas, $permissoes, $this->acessoCom($permissoes));
+        $itens = $useCase->executar($pasta, '', $this->tenant, $this->usuario);
+
+        self::assertSame([1], array_map(static fn (ProcessoParaVincularOutput $i): int => $i->paraJson()['id'], $itens));
     }
 
     #[TestDox('Busca no tenant com limite 8, exclui os já vinculados à pasta e repassa o termo aparado')]

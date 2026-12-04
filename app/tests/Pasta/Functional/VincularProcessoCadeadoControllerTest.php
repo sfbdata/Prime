@@ -138,6 +138,19 @@ final class VincularProcessoCadeadoControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, $this->vinculos($c['a'], $c['visivel']));
     }
 
+    #[TestDox('Edita a pasta mas não pode ver processos: vincular processo já cadastrado responde 422 e nada é vinculado')]
+    public function testSemVerProcessosNaoVincula(): void
+    {
+        $c = $this->cenario();
+        $semProcessos = $this->criarColaborador($c['tenant'], 'Sem Processos', ['modules.expediente.view', 'resources.pasta.view', 'resources.pasta.edit']);
+        $this->entrar($semProcessos, $c['tenant']);
+
+        $this->pedirVinculo($c['a'], ['processo_id' => $c['visivel']->getId()]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->vinculos($c['a'], $c['visivel']));
+    }
+
     #[TestDox('3.04: o buscar não lista o processo de pastas todas ocultas (nem por termo); lista o visível')]
     public function testBuscarNaoListaOOculto(): void
     {

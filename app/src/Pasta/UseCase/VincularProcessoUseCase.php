@@ -29,7 +29,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  * Segurança: o processo precisa ser do mesmo escritório (tenant) da pasta — o controller já
  * resolve o processo com lookup tenant-scoped, e aqui reforçamos (defesa em profundidade). Cadeado (regra K3,
  * achado 3.04 da auditoria): o processo cujas pastas são TODAS ocultas para quem vincula não abre para ela, e o
- * vínculo daria a ele uma pasta visível; por isso é recusado ({@see ProcessoOcultoPeloCadeadoException}).
+ * vínculo daria a ele uma pasta visível; por isso é recusado ({@see ProcessoOcultoPeloCadeadoException}). Processo que
+ * já existe só vincula quem pode VER o processo (a mesma permissão da tela de processos); cadastro novo segue como era.
  *
  * Registro (P5d, desenho `autoReg('proc', …)`): o vínculo novo escreve o cartão do sistema "processo N
  * vinculado à pasta (classe · tribunal)." na timeline, em nome de quem vinculou. O cartão (PastaMensagem) é
@@ -128,7 +129,8 @@ final class VincularProcessoUseCase
     {
         $tenant = $pasta->getTenant();
         if ($tenant !== null && $processo->getId() !== null
-            && in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)) {
+            && (in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)
+                || !$this->acessoAPasta->podeVerProcesso($usuario, $tenant, (int) $processo->getId()))) {
             throw new ProcessoOcultoPeloCadeadoException('Processo não encontrado.');
         }
     }

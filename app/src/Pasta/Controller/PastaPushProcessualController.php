@@ -84,7 +84,10 @@ final class PastaPushProcessualController extends AbstractController
             throw $this->createNotFoundException('Publicação não encontrada nesta pasta.');
         }
 
-        if (!$publicacao->isLida()) {
+        // Abrir o teor marca como lida para o escritório inteiro: só quem edita a pasta viva grava por aqui. Quem só vê,
+        // ou abre a pasta na lixeira, lê sem gravar (o botão "Marcar como lida" segue pela rota própria, POST).
+        $podeEditarPasta = $this->permissionChecker->canAccessResource($currentUser, $tenant, 'pasta', (int) $pasta->getId(), 'edit');
+        if (!$publicacao->isLida() && $podeEditarPasta && !$pasta->estaExcluida()) {
             $publicacao->setLida(true);
             $this->publicacaoRepository->salvar($publicacao, true);
         }
@@ -112,7 +115,7 @@ final class PastaPushProcessualController extends AbstractController
             'notaProcessoId' => $processoDaPublicacao?->getId(),
             // FPN-040: os botões de escrita do teor seguem a regra do menu de contexto — Criar
             // tarefa e nota com EDIT e pasta viva; "lida" (VIEW basta) só some na lápide.
-            'podeEditarPasta' => $this->permissionChecker->canAccessResource($currentUser, $tenant, 'pasta', (int) $pasta->getId(), 'edit'),
+            'podeEditarPasta' => $podeEditarPasta,
             'pastaExcluida'   => $pasta->estaExcluida(),
             'notasNaLista'   => $notasNaLista,
             'notasTecnicas'  => $notasNaLista ? [] : array_map(

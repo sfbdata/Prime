@@ -84,7 +84,7 @@ final class SemAcessoAPastaControllerTest extends JusPrimeWebTestCase
     }
 
     /** A prova do guarda: só o acesso à pasta muda. */
-    private function darAcessoDeLeitura(User $user, Tenant $tenant, Pasta $pasta): void
+    private function darAcessoDeLeitura(User $user, Tenant $tenant, Pasta $pasta, bool $editar = false): void
     {
         $acesso = new ResourceAccess();
         $acesso->setUser($user);
@@ -92,6 +92,7 @@ final class SemAcessoAPastaControllerTest extends JusPrimeWebTestCase
         $acesso->setResourceType(ResourceAccess::RESOURCE_PASTA);
         $acesso->setResourceId((int) $pasta->getId());
         $acesso->setCanView(true);
+        $acesso->setCanEdit($editar);
         $this->em()->persist($acesso);
         $this->em()->flush();
     }
@@ -182,7 +183,7 @@ final class SemAcessoAPastaControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, $this->preferenciasDeRecolhida());
     }
 
-    #[TestDox('inteligencia_analise_nao_lida: sem acesso à pasta → 403 e a leitura NÃO é desfeita; com ResourceAccess, desfaz')]
+    #[TestDox('inteligencia_analise_nao_lida: sem acesso à pasta ou só com ver → 403 e a leitura NÃO é desfeita; com ResourceAccess de edição, desfaz')]
     public function testNaoLida(): void
     {
         $client = $this->cliente();
@@ -199,6 +200,12 @@ final class SemAcessoAPastaControllerTest extends JusPrimeWebTestCase
         self::assertTrue($this->lida($analise), 'a recusa não zera lida_em/lida_por');
 
         $this->darAcessoDeLeitura($colega, $tenant, $pasta);
+        $this->postar($client, $pasta, $analise, 'nao-lida');
+        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($this->lida($analise), 'só ver não marca para o escritório inteiro');
+
+        $this->em()->getRepository(ResourceAccess::class)->findOneBy(['resourceId' => $pasta->getId(), 'resourceType' => ResourceAccess::RESOURCE_PASTA])?->setCanEdit(true);
+        $this->em()->flush();
         $this->postar($client, $pasta, $analise, 'nao-lida');
         self::assertResponseIsSuccessful();
         self::assertFalse($this->lida($analise));

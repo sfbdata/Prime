@@ -10,6 +10,8 @@ use App\Pasta\Service\NivelNoCadeado;
 use App\Pasta\Service\TrilhaDoAcessoRestrito;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Auth\User;
+use App\Entity\Tarefa\Tarefa;
+use App\Tarefa\Service\QuemCuidaDaMeta;
 use App\Pasta\Entity\NivelDeAcesso;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Service\AcessoAPasta;
@@ -81,6 +83,64 @@ final class BarreiraDoCadeadoListener
     ];
 
     /**
+     * Quem SÓ PODE VER a pasta (a permissão de ver sem a de editar, pelo papel ou item a item) não altera nada nela:
+     * toda escrita da pasta exige editar (regra do dono de 04/12). O que continua aberto a quem só vê, cada coisa pelo
+     * seu motivo:
+     *  - as preferências e leituras de `ROTAS_DO_VISUALIZAR` (favoritar, acompanhar, estrela do documento, última
+     *    visita, destaque de linha, ZIP do que se vê, registro de exportação, pedir acesso, deixar de colaborar);
+     *  - preferências próprias dos modelos de peça (`pasta_modelos_favoritar`, `pasta_modelos_materia_favoritar`) e
+     *    `pasta_modelos_word` (baixa o modelo, sem gravar na pasta); `inteligencia_analise_recolher` (a escolha de
+     *    recolher o cartão é só da pessoa); `demandas_pasta_destaque` (destaque de linha da Demandas, como o do Expediente);
+     *  - `inteligencia_conversa_perguntar`: a conversa com a I.A. é da pessoa, não vira registro da pasta;
+     *  - `tarefa_acompanhar`: acompanhar a meta é preferência da pessoa.
+     *
+     * Ficam de FORA (recusadas a quem só vê): buscar movimentações agora (`pasta_push_buscar`), os pedidos de análise
+     * da I.A. (`inteligencia_*_solicitar`) e as marcações de lida do escritório inteiro (`pasta_push_lida`,
+     * `inteligencia_analise_lida`, `inteligencia_analise_nao_lida`). As demais ações da meta estão em
+     * `ROTAS_DA_META_DE_QUEM_CUIDA`. Criar meta pela pasta (`tarefa_criar_para_pasta`), duplicar e pedir a análise
+     * do prazo também não estão aqui.
+     *
+     * @var list<string>
+     */
+    public const ROTAS_ABERTAS_A_QUEM_SO_VE = [
+        ...self::ROTAS_DO_VISUALIZAR,
+        'pasta_modelos_favoritar',
+        'pasta_modelos_materia_favoritar',
+        'pasta_modelos_word',
+        'inteligencia_analise_recolher',
+        'inteligencia_conversa_perguntar',
+        'demandas_pasta_destaque',
+        'tarefa_acompanhar',
+        // Já recusam quem não edita por conta própria (cada uma com a resposta que sempre teve): seguem assim.
+        'pasta_cliente_desvincular',
+        'pasta_vincular_processo',
+        'pasta_peticionar_upload',
+    ];
+
+    /**
+     * Ações da meta que quem só vê a pasta faz apenas na meta de que cuida (responsável ou criador, por
+     * `QuemCuidaDaMeta`). Quem edita a pasta passa como sempre; a regra fina de cada ação segue na própria meta.
+     *
+     * @var list<string>
+     */
+    public const ROTAS_DA_META_DE_QUEM_CUIDA = [
+        'tarefa_update_responsaveis',
+        'tarefa_atualizar_prazo',
+        'tarefa_mensagem',
+        'tarefa_mensagem_certificar',
+        'tarefa_concluir',
+        'tarefa_excluir',
+        'tarefa_renomear',
+        'tarefa_reabrir',
+        'tarefa_alertar',
+        'tarefa_passar',
+        'tarefa_devolver',
+        'tarefa_lembrar',
+    ];
+
+    public const MENSAGEM_SO_VER = 'Você só pode ver esta pasta: para alterar, peça permissão de edição.';
+
+    /**
      * Rotas `pasta_*` (ou de path `/pasta/`) que não operam sobre uma pasta existente: não há cadeado para
      * olhar. Estão aqui para o teste de arquitetura distinguir "não precisa" de "esqueceram":
      *  - `pasta_index` e `pasta_new`: a lista e a criação;
@@ -104,7 +164,7 @@ final class BarreiraDoCadeadoListener
      *
      * @var list<string>
      */
-    public const ROTAS_DE_BAIXAR = ['pasta_documento_download', 'pasta_documentos_zip', 'pasta_financeiro_documento_download'];
+    public const ROTAS_DE_BAIXAR = ['pasta_documento_download', 'pasta_documentos_zip', 'pasta_financeiro_documento_download', 'pasta_documento_exportar_texto'];
 
     /** @var list<string> */
     public const ROTAS_DE_ENVIAR = [
@@ -128,6 +188,7 @@ final class BarreiraDoCadeadoListener
         private readonly ?EscopoDePastas $escopoDePastas = null,
         private readonly ?NivelNoCadeado $nivelNoCadeado = null,
         private readonly ?TrilhaDoAcessoRestrito $trilha = null,
+        private readonly QuemCuidaDaMeta $quemCuidaDaMeta = new QuemCuidaDaMeta(),
     ) {
     }
 
@@ -145,7 +206,7 @@ final class BarreiraDoCadeadoListener
         }
         $tenant = $this->tenantDoRestrito($user, $pasta);
         try {
-            $resposta = $this->recusaPara($user, $pasta, $request);
+            $resposta = $this->recusaPara($user, $pasta, $request, $this->metaDosArgumentos($event->getArguments()));
         } catch (NotFoundHttpException $foraDoEscopo) {
             $this->anotarNaTrilha($tenant, $user, $request, $pasta, negado: true);
 
@@ -166,7 +227,7 @@ final class BarreiraDoCadeadoListener
      * rota (spec acesso-restrito-e-compartilhar §5.1), inclusive a tela e o pedido de acesso: não confirma que a pasta
      * existe nem oferece pedir.
      */
-    private function recusaPara(User $user, Pasta $pasta, Request $request): ?Response
+    private function recusaPara(User $user, Pasta $pasta, Request $request, ?Tarefa $meta = null): ?Response
     {
         if ($this->escopoDePastas?->pastaForaDoEscopo($user, $pasta) === true) {
             throw new NotFoundHttpException('Pasta não encontrada.');
@@ -177,11 +238,57 @@ final class BarreiraDoCadeadoListener
         }
         $nivel = $this->acessoAPasta->nivel($user, $pasta);
         if ($peloCompartilhamento === null && !$this->recusa($nivel, $request)) {
-            return null;
+            return $this->recusaDeQuemSoVe($user, $pasta, $nivel, $request, $meta);
         }
         $limitaPeloCompartilhamento = $peloCompartilhamento === false || $this->soOCompartilhamentoLimita($user, $pasta, $nivel);
 
         return $this->resposta($request, $pasta, $nivel, $limitaPeloCompartilhamento ? self::MENSAGEM_COMPARTILHAMENTO : null);
+    }
+
+    /**
+     * Quem só pode ver (o cadeado deixa, mas a permissão de editar a pasta não existe) não escreve: recusa toda escrita
+     * fora de `ROTAS_ABERTAS_A_QUEM_SO_VE`. Leitura (GET, HEAD, OPTIONS) passa; quem nem vê a pasta fica com a resposta da própria ação (404); cada leitura que grava fica no seu controller.
+     */
+    private function recusaDeQuemSoVe(User $user, Pasta $pasta, NivelDeAcesso $nivel, Request $request, ?Tarefa $meta = null): ?Response
+    {
+        if (in_array($request->getMethod(), self::METODOS_DE_LEITURA, true)
+            || in_array((string) $request->attributes->get('_route'), self::ROTAS_ABERTAS_A_QUEM_SO_VE, true)
+            || !$this->acessoAPasta->podeVer($user, $pasta)
+            || $this->acessoAPasta->podeEditar($user, $pasta)
+            || $this->ehDaMetaDeQuemCuida($user, $request, $meta)) {
+            return null;
+        }
+
+        if (!$request->isXmlHttpRequest() && !str_contains((string) $request->headers->get('Accept'), 'json')) {
+            throw new AccessDeniedHttpException(self::MENSAGEM_SO_VER);
+        }
+
+        return $this->resposta($request, $pasta, $nivel, self::MENSAGEM_SO_VER);
+    }
+
+    /** A ação da meta em que a pessoa é responsável ou criadora: passa mesmo sem editar a pasta. */
+    private function ehDaMetaDeQuemCuida(User $user, Request $request, ?Tarefa $meta): bool
+    {
+        return $meta !== null
+            && in_array((string) $request->attributes->get('_route'), self::ROTAS_DA_META_DE_QUEM_CUIDA, true)
+            && $this->quemCuidaDaMeta->ehResponsavelOuCriador($meta, $user);
+    }
+
+    /**
+     * A meta do pedido: o argumento `Tarefa` ou a meta de uma mensagem dela (`getTarefa()`).
+     *
+     * @param array<int, mixed> $argumentos
+     */
+    private function metaDosArgumentos(array $argumentos): ?Tarefa
+    {
+        foreach ($argumentos as $argumento) {
+            $meta = $argumento instanceof Tarefa ? $argumento : (is_object($argumento) && method_exists($argumento, 'getTarefa') ? $argumento->getTarefa() : null);
+            if ($meta instanceof Tarefa) {
+                return $meta;
+            }
+        }
+
+        return null;
     }
 
     /** Regra 7: a recusa sempre; a passagem só quando abre a pasta (a tela, o download ou o ZIP). */

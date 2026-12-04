@@ -139,7 +139,7 @@ final class PastaLinkExternoController extends AbstractController
 
     /**
      * As três camadas do guarda: pasta do escritório da sessão (404, nunca 403: não revela que
-     * existe), permissão de VER a pasta (403) e, na escrita, o CSRF (403).
+     * existe), permissão de VER a pasta (403; EDITAR na escrita) e, na escrita, o CSRF (403).
      */
     private function recusaDoGuarda(Pasta $pasta, ?Request $escrita = null): ?JsonResponse
     {
@@ -147,8 +147,10 @@ final class PastaLinkExternoController extends AbstractController
         if ($tenant === null || $pasta->getTenant() !== $tenant) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
         }
-        if (!$this->permissionChecker->canAccessResource($this->usuario(), $tenant, 'pasta', (int) $pasta->getId(), 'view')) {
-            return $this->json(['erro' => 'Sem permissão para ver esta pasta.'], Response::HTTP_FORBIDDEN);
+        // Listar só exige ver; gerar, revogar, renovar e recusar exigem editar (quem só vê a pasta não altera nada nela).
+        $acao = $escrita !== null ? 'edit' : 'view';
+        if (!$this->permissionChecker->canAccessResource($this->usuario(), $tenant, 'pasta', (int) $pasta->getId(), $acao)) {
+            return $this->json(['erro' => $escrita !== null ? 'Sem permissão para editar esta pasta.' : 'Sem permissão para ver esta pasta.'], Response::HTTP_FORBIDDEN);
         }
         if ($escrita !== null && !$this->isCsrfTokenValid('pasta_push_link_' . $pasta->getId(), (string) $escrita->request->get('_token'))) {
             return $this->json(['erro' => 'Token de segurança inválido.'], Response::HTTP_FORBIDDEN);

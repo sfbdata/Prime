@@ -646,7 +646,7 @@ final class VincularProcessoControllerTest extends JusPrimeWebTestCase
         $processo        = $this->criarProcesso($tenant, '70000000000000000007', 'ORIGEMRESTRITA');
         $this->vincular($pastaB, $processo, principal: true);
         // Papel sem `resources.pasta.view`: edita só a pasta A, por acesso ao recurso (a busca exige EDIT).
-        $usuario = $this->criarUsuarioComPermissoes($tenant, []);
+        $usuario = $this->criarUsuarioComPermissoes($tenant, ['resources.processo.view']);
         $this->darAcessoDeLeitura($usuario, $tenant, $pastaA, editar: true);
 
         $this->autenticar($client, $usuario, $tenant);
@@ -675,7 +675,7 @@ final class VincularProcessoControllerTest extends JusPrimeWebTestCase
         $processo        = $this->criarProcesso($tenant, '80000000000000000008', 'ORIGEMDUPLA');
         $this->vincular($invisivel, $processo, principal: true);
         $this->vincular($visivel, $processo, principal: true);
-        $usuario = $this->criarUsuarioComPermissoes($tenant, []);
+        $usuario = $this->criarUsuarioComPermissoes($tenant, ['resources.processo.view']);
         $this->darAcessoDeLeitura($usuario, $tenant, $pastaA, editar: true);
         $this->darAcessoDeLeitura($usuario, $tenant, $visivel);
 

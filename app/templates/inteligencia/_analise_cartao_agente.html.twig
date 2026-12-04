@@ -10,6 +10,8 @@
    Contexto: `a` (App\Inteligencia\DTO\AnaliseOutput), `pastaId` (int),
    `podeVerMotivoTecnico` (bool), `hojeIa` (Y-m-d), `iaPodeCriarTarefa` (bool).
    ============================================================================ #}
+{# Quem só pode ver a pasta não exclui nem marca como interna (servidor recusa também); marcar como lida é só da própria pessoa. #}
+{% set iaPodeEscrever = can_access_resource('pasta', pastaId, 'edit') %}
 {% set csrfAnalise = csrf_token('inteligencia_analise_' ~ a.id) %}
 {% set ehHoje = a.criadaEm|date('Y-m-d') == hojeIa %}
 {% set pontoDeAcao = a.pontos|filter(p => p.tipo in ['prazo', 'providencia'])|first %}
@@ -48,7 +50,7 @@
                     <i class="bi bi-printer" aria-hidden="true"></i>
                 </button>
             {% endif %}
-            {% if a.terminal %}
+            {% if a.terminal and iaPodeEscrever %}
                 {% set dicaInterna = a.internaDoEscritorio
                     ? 'inteligencia.comum.dica_interna_sim'|trans
                     : 'inteligencia.comum.dica_interna_nao'|trans %}
@@ -78,11 +80,13 @@
                             <button type="submit" class="ia-menu-item" role="menuitem"><i class="bi bi-check2-all" aria-hidden="true"></i>{{ 'inteligencia.comum.marcar_nao_lido'|trans }}</button>
                         </form>
                     {% endif %}
+                    {% if iaPodeEscrever %}
                     <form method="post" action="{{ path('inteligencia_analise_excluir', {id: pastaId, analiseId: a.id}) }}" class="ia-acao" data-ia-acao="excluir"
                           data-ia-confirmar="{{ 'inteligencia.cartao.confirmar_excluir'|trans }}">
                         <input type="hidden" name="_token" value="{{ csrfAnalise }}">
                         <button type="submit" class="ia-menu-item ia-menu-item--perigo" role="menuitem"><i class="bi bi-trash3" aria-hidden="true"></i>{{ 'inteligencia.comum.excluir_analise'|trans }}</button>
                     </form>
+                    {% endif %}
                 </div>
             </div>
         </header>
@@ -144,11 +148,13 @@
         {% endif %}
 
         <footer class="ia-acoes">
+            {% if iaPodeEscrever %}
             <form method="post" action="{{ path('inteligencia_analise_excluir', {id: pastaId, analiseId: a.id}) }}" class="ia-acao" data-ia-acao="excluir"
                   data-ia-confirmar="{{ 'inteligencia.cartao.confirmar_excluir'|trans }}">
                 <input type="hidden" name="_token" value="{{ csrfAnalise }}">
                 <button type="submit" class="ia-botao ia-botao--perigo"><i class="bi bi-trash3" aria-hidden="true"></i> {{ 'inteligencia.comum.excluir'|trans }}</button>
             </form>
+            {% endif %}
             {% if a.terminal and not a.lida %}
                 <form method="post" action="{{ path('inteligencia_analise_lida', {id: pastaId, analiseId: a.id}) }}" class="ia-acao" data-ia-acao="lida">
                     <input type="hidden" name="_token" value="{{ csrfAnalise }}">

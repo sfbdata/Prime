@@ -132,7 +132,7 @@ final class PastaPushPainelTelaTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->contarPrevisoes((int) $processo->getId()), 'pausado não grava previsão');
     }
 
-    #[TestDox('Quem só vê a pasta não alterna o monitoramento: o switch sai desabilitado')]
+    #[TestDox('Quem só vê a pasta não alterna o monitoramento (o switch sai desabilitado) nem busca movimentações (o botão some)')]
     public function testSoLeitorNaoAlterna(): void
     {
         $client   = static::createClient();
@@ -144,7 +144,7 @@ final class PastaPushPainelTelaTest extends JusPrimeWebTestCase
         $painel = $this->abrir($client, $leitor, $tenant, (int) $pasta->getId())->filter(self::PAINEL);
 
         self::assertNotNull($painel->filter('[role="switch"]')->attr('disabled'));
-        self::assertNull($painel->filter('.ps-push-buscar')->attr('disabled'), 'buscar exige só ver');
+        self::assertCount(0, $painel->filter('.ps-push-buscar'), 'buscar movimentações é de quem edita: some para quem só vê');
     }
 
     #[TestDox('Situação atual: campos e textos do desenho, e a previsão é gravada uma vez só (recarregar não duplica)')]

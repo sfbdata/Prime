@@ -89,7 +89,10 @@
                             {% if p.tarefa %}
                                 <span class="pp-diario-dica"><i class="bi bi-bullseye"></i> {{ 'djen.diario.meta_criada'|trans }}</span>
                             {% elseif p.pasta and p.prazoDias %}
+                                {# Quem só vê a pasta não cria meta por aqui: sem botão. #}
+                                {% if can_access_resource('pasta', p.pasta.id, 'edit') %}
                                 <button type="button" class="pp-barra__btn" data-pp-diario-meta><i class="bi bi-bullseye"></i> {{ 'djen.diario.criar_meta'|trans }}</button>
+                                {% endif %}
                             {% else %}
                                 <span class="pp-diario-dica"><i class="bi bi-bullseye"></i> {{ (p.pasta ? 'djen.diario.meta_sem_prazo' : 'djen.diario.meta_sem_pasta')|trans }}</span>
                             {% endif %}
