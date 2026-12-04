@@ -43,6 +43,8 @@ final class PastaOcultaNoModalDeProcessoTest extends JusPrimeWebTestCase
         [$this->primario, $this->tenant] = $this->criarEscritorio();
         $this->ana = $this->criarColaborador($this->tenant, 'Ana Equipe', ['modules.djen.view', 'modules.processos.view', 'resources.pasta.view', 'resources.pasta.edit']);
         $this->pastaOculta = $this->criarPasta($this->tenant, 'CLIENTE RESERVADO SA');
+        // Número fixo: os algarismos do termo também procuram no número do processo, e um número sorteado poderia coincidir.
+        $this->pastaOculta->setNup('CADRSV999');
         $this->pastaVisivel = $this->criarPasta($this->tenant, 'CLIENTE ABERTO LTDA');
 
         $processo = new Processo();
