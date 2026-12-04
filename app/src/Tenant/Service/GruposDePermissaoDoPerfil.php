@@ -31,7 +31,6 @@ final class GruposDePermissaoDoPerfil
             'admin.ponto.manage'            => 'Gestão de ponto (sedes, escalas, aprovações)',
             'admin.roles.manage'            => 'Criar, editar e excluir perfis da conta',
             'admin.servicedesk.manage'      => 'Gestão de chamados Service Desk (TI)',
-            'admin.tarefas.manage'          => 'Gestão completa de tarefas (visão gestor)',
             'admin.tenant.settings.manage'  => 'Editar configurações do escritório',
             'admin.users.invite'            => 'Convidar usuários secundários',
             'admin.users.manage'            => 'Gerenciar colaboradores (editar perfil, desativar)',
