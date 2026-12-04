@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ponto\DTO;
 
 use App\Ponto\Entity\RegistroPonto;
+use App\Shared\Service\DigitoVerificador;
 
 /**
  * O que o comprovante da batida atesta, na forma canônica que o HMAC sela (E15, D9): o que a imagem mostra, e nada
@@ -157,7 +158,7 @@ final readonly class DadosDoComprovante
     /** CNPJ com a máscara quando tem 14 dígitos; senão, como foi cadastrado. Null quando o escritório não tem. */
     public function cnpjFormatado(): ?string
     {
-        $digitos = preg_replace('/\D/', '', (string) $this->cnpj) ?? '';
+        $digitos = DigitoVerificador::cnpjSemMascara($this->cnpj);
         if (strlen($digitos) !== 14) {
             return $this->cnpj === null || trim($this->cnpj) === '' ? null : $this->cnpj;
         }

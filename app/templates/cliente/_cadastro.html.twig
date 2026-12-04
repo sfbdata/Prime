@@ -177,7 +177,7 @@
                     <label class="cad-campo cad-campo--2">
                         <span class="cad-rotulo">{{ 'cliente.cadastro.campo.cnpj'|trans }}</span>
                         <input type="text" name="cnpj" value="{{ cliente.cnpj|documento_br }}" class="cad-input js-cad-cpf" autocomplete="off"
-                               inputmode="numeric" placeholder="00.000.000/0000-00" data-mascara="cnpj" data-obrig="{{ 'cliente.cadastro.pend.cnpj'|trans }}" data-aba="pessoais"
+                               maxlength="18" autocapitalize="characters" spellcheck="false" placeholder="00.000.000/0000-00" data-mascara="cnpj" data-obrig="{{ 'cliente.cadastro.pend.cnpj'|trans }}" data-aba="pessoais"
                                {% if travado %}disabled{% endif %}>
                         <span class="cad-aviso js-cad-cpf-aviso" hidden>{{ 'cliente.cadastro.aviso.cnpj_invalido'|trans }}</span>
                     </label>
@@ -208,7 +208,7 @@
                             </label>
                             <label class="cad-campo cad-campo--2">
                                 <span class="cad-rotulo">{{ 'cliente.cadastro.reu.documento'|trans }}</span>
-                                <input type="text" class="cad-input js-cad-reu-doc" placeholder="{{ 'cliente.cadastro.reu.opcional'|trans }}" inputmode="numeric" maxlength="18" autocomplete="off">
+                                <input type="text" class="cad-input js-cad-reu-doc" placeholder="{{ 'cliente.cadastro.reu.opcional'|trans }}" autocapitalize="characters" spellcheck="false" maxlength="18" autocomplete="off">
                             </label>
                             <div class="cad-campo cad-campo--6 cad-reu-linha-acao">
                                 <span class="cad-aviso js-cad-reu-aviso" hidden></span>

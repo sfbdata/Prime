@@ -59,6 +59,26 @@ final class PastaReuControllerTest extends JusPrimeWebTestCase
             $this->em()->getConnection()->fetchAllAssociative('SELECT documento, ordem FROM pasta_reu WHERE pasta_id = ? ORDER BY ordem', [$pasta->getId()])));
     }
 
+    #[TestDox('réu com CNPJ com letras: grava em maiúsculas sem máscara, mostra formatado, recusa dígito errado e o repetido')]
+    public function testReuComCnpjComLetras(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $this->post($pasta, '', ['nome' => 'Empresa Nova', 'documento' => '12.abc.345/01de-35']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('CNPJ 12.ABC.345/01DE-35', $this->resposta()['reus'][0]['documento']);
+        self::assertSame('12ABC34501DE35', $this->em()->getConnection()->fetchOne('SELECT documento FROM pasta_reu WHERE pasta_id = ?', [$pasta->getId()]));
+
+        $this->post($pasta, '', ['nome' => 'Outro Nome', 'documento' => '12ABC34501DE35']);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->post($pasta, '', ['nome' => 'Outro Nome', 'documento' => '12ABC34501DE36']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('CNPJ inválido: confira os dígitos.', $this->resposta()['erro']);
+    }
+
     #[TestDox('subir troca com o de cima (vira principal); remover tira e renumera')]
     public function testSubirERemover(): void
     {

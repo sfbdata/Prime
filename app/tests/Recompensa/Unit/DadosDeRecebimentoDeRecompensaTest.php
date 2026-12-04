@@ -29,6 +29,20 @@ final class DadosDeRecebimentoDeRecompensaTest extends TestCase
         self::assertSame(['Ana', '11222333000181', 'ana@pix.com'], DadosDeRecebimentoDeRecompensa::normalizar('Ana', '11.222.333/0001-81', ' ana@pix.com '));
     }
 
+    #[TestDox('normaliza: CNPJ com letras (formato novo) fica em maiúsculas, sem máscara; o mascarado mostra só os 2 últimos')]
+    public function testNormalizaCnpjComLetras(): void
+    {
+        self::assertSame(['Ana', '12ABC34501DE35', null], DadosDeRecebimentoDeRecompensa::normalizar('Ana', '12.abc.345/01de-35', null));
+    }
+
+    #[TestDox('recusa CNPJ com letras e dígito verificador errado')]
+    public function testRecusaCnpjComLetrasErrado(): void
+    {
+        $this->expectException(RecompensaRecusada::class);
+
+        DadosDeRecebimentoDeRecompensa::normalizar('Ana', '12.ABC.345/01DE-36', null);
+    }
+
     /** @return iterable<string, array{string, string, ?string, string}> */
     public static function recusas(): iterable
     {

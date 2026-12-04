@@ -211,6 +211,46 @@ final class ClienteCadastroControllerTest extends JusPrimeWebTestCase
         self::assertSame(['representante legal', 'CPF do representante'], $this->json()['alterados']);
     }
 
+    #[TestDox('empresa: CNPJ com letras é aceito, gravado em maiúsculas sem máscara; dígito errado segue recusado')]
+    public function testPessoaJuridicaCnpjComLetras(): void
+    {
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pj = $this->criarPj($tenant, 'Condomínio Sol', '11222333000181');
+        $this->logarComTenant($this->client, $gestor, $tenant);
+
+        $this->salvar($pj->getId(), ['cnpj' => '12.abc.345/01de-36']);
+        self::assertResponseStatusCodeSame(422);
+
+        $this->salvar($pj->getId(), ['cnpj' => '12.abc.345/01de-35']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('12ABC34501DE35', $this->em()->getConnection()->fetchOne('SELECT cnpj FROM cliente_pj WHERE id = ?', [$pj->getId()]));
+
+        $c = $this->client->request('GET', '/clientes/' . $pj->getId() . '/cadastro');
+        self::assertSame('12.ABC.345/01DE-35', $c->filter('input[name="cnpj"]')->attr('value'));
+        self::assertNull($c->filter('input[name="cnpj"]')->attr('inputmode'), 'letras precisam do teclado completo no celular');
+    }
+
+    #[TestDox('empresa: CNPJ com letras de outro cadastro do escritório dá 409 e a conferência acha; de outro escritório não')]
+    public function testCnpjComLetrasDuplicadoEIsolado(): void
+    {
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pj = $this->criarPj($tenant, 'Condomínio Sol', '11222333000181');
+        $outro = $this->criarPj($tenant, 'Condomínio Lua', '12ABC34501DE35');
+        $alheio = $this->criarPj($this->criarTenant(), 'Condomínio Alheio', '12ABC34501DE35');
+        $this->logarComTenant($this->client, $gestor, $tenant);
+
+        $this->salvar($pj->getId(), ['cnpj' => '12.ABC.345/01DE-35']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame($outro->getId(), $this->json()['existente']['id']);
+        self::assertSame('CNPJ 12.ABC.345/01DE-35', $this->json()['existente']['documento']);
+
+        $this->client->xmlHttpRequest('GET', '/clientes/' . $pj->getId() . '/cadastro/documento?doc=12abc34501de35');
+        self::assertSame($outro->getId(), $this->json()['existente']['id']);
+        self::assertNotSame($alheio->getId(), $this->json()['existente']['id'], 'o cadastro de outro escritório nunca aparece');
+    }
+
     #[TestDox('o botão Cadastro do cabeçalho da pasta abre a janela nova')]
     public function testBotaoDoCabecalho(): void
     {
@@ -513,6 +553,20 @@ final class ClienteCadastroControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, (int) $this->em()->getConnection()->fetchOne("SELECT COUNT(*) FROM cliente_pj WHERE cnpj = '11222333000181'"));
     }
 
+    #[TestDox('"Novo cliente" empresa pela pasta aceita CNPJ com letras e grava em maiúsculas')]
+    public function testNovoClienteEmpresaCnpjComLetras(): void
+    {
+        $tenant = $this->criarTenant();
+        $gestor = $this->criarGestor($tenant);
+        $pasta = $this->criarPastaSemCliente($tenant, $gestor, 'Condomínio Sol');
+        $this->logarComTenant($this->client, $gestor, $tenant);
+
+        $this->criar($pasta, ['tipo' => 'pj', 'razao_social' => 'Condomínio Sol', 'cnpj' => '12.abc.345/01de-35']);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, (int) $this->em()->getConnection()->fetchOne("SELECT COUNT(*) FROM cliente_pj WHERE cnpj = '12ABC34501DE35'"));
+    }
+
     #[TestDox('"Novo cliente" de pasta de outro escritório: 404 na janela e no salvar, nada criado')]
     public function testNovoClienteOutroEscritorio(): void
     {
@@ -530,6 +584,19 @@ final class ClienteCadastroControllerTest extends JusPrimeWebTestCase
     }
 
     /** @param array<string, string> $campos */
+    private function criarPj(Tenant $tenant, string $razao, string $cnpj): ClientePJ
+    {
+        $pj = new ClientePJ();
+        $pj->setRazaoSocial($razao)->setCnpj($cnpj)->setEnderecSede('')->setRepresentanteLegal('')
+            ->setRepresentanteCpf('')->setRepresentanteRg('')->setRepresentanteCargo('');
+        $pj->setEmail('')->setCep('')->setEndereco('')->setCidade('')->setEstado('');
+        $pj->setTenant($tenant);
+        $this->em()->persist($pj);
+        $this->em()->flush();
+
+        return $pj;
+    }
+
     private function criar(Pasta $pasta, array $campos): void
     {
         $this->em()->clear();

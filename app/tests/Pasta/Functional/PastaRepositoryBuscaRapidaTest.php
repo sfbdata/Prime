@@ -75,6 +75,22 @@ final class PastaRepositoryBuscaRapidaTest extends KernelTestCase
         self::assertSame([$comCnpj->getId()], $this->idsDoGrupo($porCnpj, OcorrenciaDaBuscaRapida::GRUPO_CLIENTE));
     }
 
+    #[TestDox('CNPJ com letras gravado sem máscara casa pelo texto digitado com ou sem pontuação, em maiúsculas ou não; de outro escritório não')]
+    public function testCnpjComLetras(): void
+    {
+        $tenant = $this->criarTenant();
+        $alheio = $this->criarTenant();
+        $comCnpj = $this->criarPasta($tenant);
+        $comCnpj->addCliente($this->clientePJ($tenant, 'Construtora Letras Ltda', '12ABC34501DE35'));
+        $dele = $this->criarPasta($alheio);
+        $dele->addCliente($this->clientePJ($alheio, 'Construtora Alheia Ltda', '12ABC34501DE35'));
+        $this->em->flush();
+
+        foreach (['12.ABC.345/01DE-35', '12abc34501de35', '12.ABC.345'] as $termo) {
+            self::assertSame([$comCnpj->getId()], $this->idsDoGrupo($this->repo->buscarParaBuscaRapida($termo, $tenant), OcorrenciaDaBuscaRapida::GRUPO_CLIENTE), $termo);
+        }
+    }
+
     #[TestDox('menos de 3 dígitos não compara por dígitos')]
     public function testPoucosDigitosNaoComparaPorDigitos(): void
     {

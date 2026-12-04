@@ -343,6 +343,33 @@ final class MeuEscritorioControllerTest extends JusPrimeWebTestCase
         self::assertSame('Banca Fortex()', $gravado->getName());
     }
 
+    #[TestDox('CNPJ com letras (formato novo) é aceito e gravado em maiúsculas, sem máscara')]
+    public function testCnpjComLetras(): void
+    {
+        $conta = $this->conta();
+        $primario = $this->pessoa($conta, true);
+        $this->logarComTenant($this->client, $primario, $conta);
+
+        $this->postar($conta, 'dados', $this->dados(['doc' => '12.abc.345/01de-35']));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('12ABC34501DE35', $this->recarregar($conta)->getCnpj());
+    }
+
+    #[TestDox('CNPJ com letras e dígito verificador errado continua recusado')]
+    public function testCnpjComLetrasDigitoErrado(): void
+    {
+        $conta = $this->conta();
+        $primario = $this->pessoa($conta, true);
+        $this->logarComTenant($this->client, $primario, $conta);
+        $original = $conta->getCnpj();
+
+        $this->postar($conta, 'dados', $this->dados(['doc' => '12.ABC.345/01DE-36']));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame($original, $this->recarregar($conta)->getCnpj());
+    }
+
     #[TestDox('o endereço só zera número, complemento e bairro quando o texto mudou')]
     public function testEnderecoSoZeraQuandoMuda(): void
     {

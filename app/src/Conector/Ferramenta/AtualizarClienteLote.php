@@ -302,13 +302,15 @@ final class AtualizarClienteLote
     }
 
     /**
-     * O CPF (pessoa física) ou o CNPJ (jurídica) do item, só os dígitos; vazio quando não veio.
+     * O CPF (pessoa física) ou o CNPJ (jurídica, com as letras do formato novo) do item, sem máscara; vazio quando não veio.
      *
      * @param array{item: int, tipo: string, campos: array<string, string>, pasta_id: int|null} $item
      */
     private static function documento(array $item): string
     {
-        return DigitoVerificador::digitos($item['campos'][$item['tipo'] === 'pj' ? 'cnpj' : 'cpf'] ?? '');
+        return $item['tipo'] === 'pj'
+            ? DigitoVerificador::cnpjSemMascara($item['campos']['cnpj'] ?? '')
+            : DigitoVerificador::digitos($item['campos']['cpf'] ?? '');
     }
 
     /**

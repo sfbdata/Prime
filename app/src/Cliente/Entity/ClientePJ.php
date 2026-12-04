@@ -2,6 +2,7 @@
 
 namespace App\Cliente\Entity;
 
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
@@ -49,9 +50,10 @@ class ClientePJ extends Cliente
         return $this->cnpj;
     }
 
+    /** O CNPJ com letras (formato novo) vai sem máscara e em maiúsculas; qualquer outro texto fica como veio. */
     public function setCnpj(string $cnpj): self
     {
-        $this->cnpj = $cnpj;
+        $this->cnpj = DigitoVerificador::ehCnpjAlfanumerico($cnpj) ? DigitoVerificador::cnpjSemMascara($cnpj) : $cnpj;
         return $this;
     }
 

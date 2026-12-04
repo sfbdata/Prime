@@ -204,6 +204,9 @@
         var termo = input.value.trim();
         if (modal && termo !== '') {
             var d = soDigitos(termo);
+            /* CNPJ novo, com letras: as 14 posições (12 de letras ou números e 2 dígitos) vão inteiras ao campo do CNPJ. */
+            var alfa = String(termo).replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+            if (/^[0-9A-Z]{12}\d{2}$/.test(alfa) && /[A-Z]/.test(alfa)) { d = alfa; }
             var campos = d.length >= 6
                 ? (d.length === 14 ? { cnpj: d } : { cpf: d })
                 : { nomeCompleto: termo, razaoSocial: termo };

@@ -62,8 +62,11 @@ final class MeuEscritorioJsTest extends TestCase
         self::assertStringContainsString("fetch('https://viacep.com.br/ws/' + digitos + '/json/')", $js);
         self::assertStringContainsString("fetch('https://brasilapi.com.br/api/cnpj/v1/' + digitos)", $js);
         self::assertStringContainsString("i.dataset.meCampo === 'cep' && n.length === 8", $js);
-        self::assertStringContainsString("i.dataset.meCampo === 'doc' && n.length === 14", $js);
-        self::assertStringContainsString('if (!cnpjOk(n))', $js);
+        self::assertStringContainsString("i.dataset.meCampo === 'doc' && d.length === 14", $js);
+        self::assertStringContainsString('if (!cnpjOk(d))', $js);
+        // CNPJ com letras (formato novo): o documento mantém as letras e o dígito usa o código do caractere menos 48.
+        self::assertStringContainsString("replace(/[^0-9A-Za-z]/g, '').toUpperCase()", $js);
+        self::assertStringContainsString('n.charCodeAt(i) - 48', $js);
         // CNPJ preenche só o que está vazio (e o nome só se vazio ou intocado), como o desenho.
         self::assertStringContainsString('!cep.value', $js);
         self::assertStringContainsString('!end.value', $js);

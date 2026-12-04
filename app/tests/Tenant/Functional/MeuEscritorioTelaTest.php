@@ -168,7 +168,7 @@ final class MeuEscritorioTelaTest extends KernelTestCase
             ['NOME DO ESCRITÓRIO', 'CNPJ OU CPF', 'REGISTRO NA OAB', 'E-MAIL', 'TELEFONE', 'CEP', 'ENDEREÇO', 'CIDADE / UF'],
             $p->filter('.me-form > .me-campo')->each(static fn (Crawler $c): string => trim($c->text())),
         );
-        self::assertSame('Somente números', $p->filter('[data-me-campo="doc"]')->attr('placeholder'));
+        self::assertSame('Números ou letras', $p->filter('[data-me-campo="doc"]')->attr('placeholder'));
         self::assertSame('Ex.: OAB/DF 1234', $p->filter('[data-me-campo="oab"]')->attr('placeholder'));
         self::assertSame('Preenche o endereço', $p->filter('[data-me-campo="cep"]')->attr('placeholder'));
         self::assertSame('Brasília/DF', $p->filter('[data-me-campo="cidadeUf"]')->attr('placeholder'));

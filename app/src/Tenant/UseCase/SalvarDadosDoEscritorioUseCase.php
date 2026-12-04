@@ -146,7 +146,8 @@ final class SalvarDadosDoEscritorioUseCase
 
     private function documento(string $bruto): ?string
     {
-        $digitos = DigitoVerificador::digitos($this->limpar($bruto));
+        // O CNPJ novo tem letras: elas ficam (em maiúsculas); CPF e CNPJ só com números seguem só com dígitos.
+        $digitos = DigitoVerificador::cnpjSemMascara($this->limpar($bruto));
         if ($digitos === '') {
             return null;
         }

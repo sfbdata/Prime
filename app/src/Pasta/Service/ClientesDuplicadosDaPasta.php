@@ -8,6 +8,7 @@ use App\Cliente\Entity\Cliente;
 use App\Cliente\Entity\ClientePF;
 use App\Cliente\Entity\ClientePJ;
 use App\Pasta\Entity\Pasta;
+use App\Shared\Service\DigitoVerificador;
 
 /**
  * Selo "CPF duplicado" do trilho de Clientes da pasta (desenho 02, VS 18.10.26, L1509 e
@@ -64,6 +65,7 @@ final class ClientesDuplicadosDaPasta
             default                       => '',
         };
 
-        return (string) preg_replace('/\D+/', '', $documento);
+        // O CNPJ com letras (formato novo) mantém as letras, em maiúsculas.
+        return DigitoVerificador::cnpjSemMascara($documento);
     }
 }

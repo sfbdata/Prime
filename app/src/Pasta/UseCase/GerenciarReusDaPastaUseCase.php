@@ -48,7 +48,8 @@ final class GerenciarReusDaPastaUseCase
         if (mb_strlen($nome) > 255) {
             throw new \DomainException('O nome do réu passa de 255 caracteres.');
         }
-        $digitos = DigitoVerificador::digitos($documento);
+        // O CNPJ novo tem letras: elas ficam (em maiúsculas), na gravação e na comparação com o réu repetido.
+        $digitos = DigitoVerificador::cnpjSemMascara($documento);
         if ($digitos !== '') {
             if (strlen($digitos) !== 11 && strlen($digitos) !== 14) {
                 throw new \DomainException('CPF com 11 ou CNPJ com 14 dígitos');

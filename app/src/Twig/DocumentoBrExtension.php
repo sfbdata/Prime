@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Shared\Service\DigitoVerificador;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
@@ -53,7 +54,8 @@ final class DocumentoBrExtension extends AbstractExtension
     public function documentoBr(?string $documento): string
     {
         $original = (string) $documento;
-        $digitos  = preg_replace('/\D/', '', $original) ?? '';
+        // O CNPJ novo tem letras nas 12 primeiras posições: elas ficam (em maiúsculas). Fora isso, só os dígitos contam.
+        $digitos  = DigitoVerificador::cnpjSemMascara($original);
 
         if (\strlen($digitos) === 11) {
             return substr($digitos, 0, 3) . '.' . substr($digitos, 3, 3) . '.'
@@ -75,7 +77,7 @@ final class DocumentoBrExtension extends AbstractExtension
      */
     public function documentoBrRotulo(?string $documento): string
     {
-        $digitos = preg_replace('/\D/', '', (string) $documento) ?? '';
+        $digitos = DigitoVerificador::cnpjSemMascara($documento);
 
         return match (\strlen($digitos)) {
             11      => 'CPF',

@@ -20,10 +20,12 @@
     }
 
     function so(v) { return String(v || '').replace(/\D/g, ''); }
+    /* CNPJ: o formato novo tem letras nas 12 primeiras posições; elas ficam (em maiúsculas), só a pontuação sai. */
+    function soCnpj(v) { return String(v || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
     function mascarar(tipo, v) {
         var d = so(v);
         if (tipo === 'cpf') { d = d.slice(0, 11); return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2'); }
-        if (tipo === 'cnpj') { d = d.slice(0, 14); return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d{1,2})$/, '$1-$2'); }
+        if (tipo === 'cnpj') { d = soCnpj(v).slice(0, 14); return d.replace(/^([0-9A-Z]{2})([0-9A-Z])/, '$1.$2').replace(/^([0-9A-Z]{2})\.([0-9A-Z]{3})([0-9A-Z])/, '$1.$2.$3').replace(/\.([0-9A-Z]{3})([0-9A-Z])/, '.$1/$2').replace(/([0-9A-Z]{4})([0-9A-Z]{1,2})$/, '$1-$2'); }
         if (tipo === 'cep') { d = d.slice(0, 8); return d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d; }
         if (tipo === 'tel') {
             d = d.slice(0, 11);
@@ -39,8 +41,8 @@
         return true;
     }
     function cnpjValido(v) {
-        var d = so(v); if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) { return false; }
-        for (var n = 12; n <= 13; n++) { var s = 0, p = n - 7; for (var i = 0; i < n; i++) { s += +d[i] * p--; if (p < 2) { p = 9; } } var dv = s % 11 < 2 ? 0 : 11 - (s % 11); if (dv !== +d[n]) { return false; } }
+        var d = soCnpj(v); if (!/^[0-9A-Z]{12}\d{2}$/.test(d) || /^(\d)\1{13}$/.test(d)) { return false; }
+        for (var n = 12; n <= 13; n++) { var s = 0, p = n - 7; for (var i = 0; i < n; i++) { s += (d.charCodeAt(i) - 48) * p--; if (p < 2) { p = 9; } } var dv = s % 11 < 2 ? 0 : 11 - (s % 11); if (dv !== +d[n]) { return false; } }
         return true;
     }
 
@@ -180,7 +182,7 @@
             var c = e.target;
             if (c.dataset && c.dataset.mascara) { c.value = mascarar(c.dataset.mascara, c.value); }
             if (c.classList.contains('js-cad-cpf')) {
-                var d = so(c.value), tam = pf ? 11 : 14, ok = pf ? cpfValido(d) : cnpjValido(d);
+                var d = pf ? so(c.value) : soCnpj(c.value), tam = pf ? 11 : 14, ok = pf ? cpfValido(d) : cnpjValido(d);
                 var ruim = d.length === tam && !ok;
                 c.classList.toggle('is-invalido', ruim);
                 c.parentNode.querySelector('.js-cad-cpf-aviso').hidden = !ruim;
@@ -196,7 +198,7 @@
         form.addEventListener('change', atualizar);
 
         /* CPF/CNPJ de outro cadastro: aviso ao sair do campo. */
-        var docInicial = so((form.querySelector('.js-cad-cpf') || {}).value);
+        var docInicial = pf ? so((form.querySelector('.js-cad-cpf') || {}).value) : soCnpj((form.querySelector('.js-cad-cpf') || {}).value);
         var existente = null;
         function mostrarExistente(ex) {
             existente = ex;
@@ -208,7 +210,7 @@
         var cpfCampo = form.querySelector('.js-cad-cpf');
         if (cpfCampo) {
             cpfCampo.addEventListener('blur', function () {
-                var d = so(cpfCampo.value);
+                var d = pf ? so(cpfCampo.value) : soCnpj(cpfCampo.value);
                 if (d === docInicial || !(pf ? cpfValido(d) : cnpjValido(d))) { return; }
                 fetch(veu.dataset.urlDocumento + '?doc=' + d, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                     .then(function (r) { return r.json(); }).then(function (j) { mostrarExistente(j.existente); }).catch(function () {});
@@ -507,7 +509,7 @@
             if (inNome) {
                 bAddReu.addEventListener('click', adicionarReu);
                 inNome.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); adicionarReu(); } });
-                inDoc.addEventListener('input', function () { inDoc.value = mascarar(so(inDoc.value).length > 11 ? 'cnpj' : 'cpf', inDoc.value); });
+                inDoc.addEventListener('input', function () { inDoc.value = mascarar(so(inDoc.value).length > 11 || /[A-Za-z]/.test(inDoc.value) ? 'cnpj' : 'cpf', inDoc.value); });
             }
             var listaInicial = []; try { listaInicial = JSON.parse(painelReu.dataset.reus || '[]'); } catch (x) { listaInicial = []; }
             desenharReus(listaInicial);

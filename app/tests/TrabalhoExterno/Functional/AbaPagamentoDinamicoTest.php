@@ -218,6 +218,10 @@ final class AbaPagamentoDinamicoTest extends JusPrimeWebTestCase
         $this->logarComTenant($this->client, $solicitante, $escritorio);
         $r = $this->postarJson($this->client, "/trabalho-externo/api/demandas/$codigo/pagamento/cobranca");
         self::assertStringContainsString('Cadastre o CNPJ do escritório', (string) $r['avisoPagamento']);
+        $this->em()->getConnection()->executeStatement("UPDATE tenant SET cnpj = '12ABC34501DE35' WHERE id = " . (int) $escritorio->getId());
+        $this->em()->clear();
+        $r = $this->postarJson($this->client, "/trabalho-externo/api/demandas/$codigo/pagamento/cobranca");
+        self::assertStringContainsString('ainda não aceita CNPJ com letras', (string) $r['avisoPagamento']);
         self::assertSame(0, $this->contar('pagamento'));
     }
 

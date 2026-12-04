@@ -62,6 +62,8 @@ final class IniciarAssinaturaUseCase
     public const PIX_ANTERIOR_NAO_CANCELADO = 'Não conseguimos cancelar o Pix anterior no gateway. Tente de novo em alguns minutos.';
     public const DOCUMENTO_DO_PAGADOR = 'Informe o CPF ou CNPJ do pagador.';
     public const DOCUMENTO_INVALIDO = 'CPF ou CNPJ inválido. Confira os números.';
+    /** O gateway (Asaas) não documenta se aceita o CNPJ com letras (formato novo): recusa antes de chamar. */
+    public const CNPJ_COM_LETRAS = 'O pagamento ainda não aceita CNPJ com letras. Use o CPF do responsável pelo escritório.';
     public const FORMA_INVALIDA = 'Escolha a forma de pagamento: Pix recorrente ou cartão.';
     private const MINUTOS_DO_CHECKOUT = 60;
     /** Primeira chave da trava consultiva (a segunda é o escritório): só o checkout do Contribua a usa (o encerramento do Pix vencido também). */
@@ -93,6 +95,7 @@ final class IniciarAssinaturaUseCase
     public function executar(Solicitante $quem, string $codigoDoPlano, string $documento, ?string $ip, int $multiplicador = 1, string $forma = 'cartao', ?bool $ampliacaoAutomatica = null): InicioDaAssinatura
     {
         AssinaturaDeEspaco::exigirMultiplicadorValido($multiplicador);
+        self::recusarCnpjComLetras($documento);
         $formaDePagamento = FormaDePagamentoDoEspaco::tryFrom($forma) ?? throw new \DomainException(self::FORMA_INVALIDA);
         $this->conexao->executeStatement('SELECT pg_advisory_lock(?, ?)', [self::TRAVA, $quem->tenantId()]);
         try {
@@ -423,6 +426,14 @@ final class IniciarAssinaturaUseCase
         }
 
         return $digitos;
+    }
+
+    /** Recusa, antes de qualquer chamada ao gateway, o CNPJ alfanumérico (formato novo): o pagamento ainda não o aceita. */
+    public static function recusarCnpjComLetras(string $documento): void
+    {
+        if (DigitoVerificador::ehCnpjAlfanumerico($documento)) {
+            throw new \DomainException(self::CNPJ_COM_LETRAS);
+        }
     }
 
     /** CPF (11) ou CNPJ (14) com o dígito verificador certo (outro tamanho passa: é recusado adiante); o gateway recusaria o número errado só depois. */

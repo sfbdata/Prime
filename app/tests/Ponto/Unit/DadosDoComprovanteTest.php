@@ -142,6 +142,16 @@ final class DadosDoComprovanteTest extends TestCase
         DadosDoComprovante::daBatida($semNsr, 'BJP-ABCD-EFGH-JK23');
     }
 
+    #[TestDox('CNPJ com letras sai com a máscara e sem perder as letras; o de números continua igual')]
+    public function testCnpjFormatadoMantemAsLetras(): void
+    {
+        $batida = $this->batida();
+        self::assertSame('12.345.678/0001-90', DadosDoComprovante::daBatida($batida, 'BJP-ABCD-EFGH-JK23')->cnpjFormatado());
+
+        $batida->getTenant()->setCnpj('12ABC34501DE35');
+        self::assertSame('12.ABC.345/01DE-35', DadosDoComprovante::daBatida($batida, 'BJP-ABCD-EFGH-JK23')->cnpjFormatado());
+    }
+
     private function batida(): RegistroPonto
     {
         $pessoa = new User();

@@ -187,6 +187,21 @@ final class PastaControladoriaTest extends JusPrimeWebTestCase
         self::assertSame(1, (int) $this->em()->getConnection()->fetchOne('SELECT COUNT(*) FROM pasta_reu WHERE pasta_id = ?', [$pasta->getId()]), 'o réu principal é atualizado, não duplicado');
     }
 
+    #[TestDox('cadastro da pasta: o documento do réu aceita CNPJ com letras (grava em maiúsculas); dígito errado é recusado')]
+    public function testSalvarCadastroComCnpjComLetras(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        $pasta = $this->criarPasta($tenant);
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $r = $this->salvar($pasta, ['reu' => 'Empresa Ré', 'cpf' => '12.abc.345/01de-36']);
+        self::assertFalse($r['ok'] ?? false);
+
+        $r = $this->salvar($pasta, ['reu' => 'Empresa Ré', 'cpf' => '12.abc.345/01de-35']);
+        self::assertTrue($r['ok']);
+        self::assertSame('12ABC34501DE35', $this->alertas($pasta)['cadastro']['cpf']);
+    }
+
     #[TestDox('cadastro: CPF inválido, e-mail inválido, data inválida e dado sem nome do réu são recusados e nada é gravado')]
     public function testSalvarCadastroRecusas(): void
     {

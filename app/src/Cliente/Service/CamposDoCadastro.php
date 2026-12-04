@@ -164,11 +164,12 @@ final class CamposDoCadastro
             $cliente->setRazaoSocial((string) preg_replace('/\s+/u', ' ', $c['razao_social']));
         }
         if (array_key_exists('cnpj', $c)) {
-            $digitos = DigitoVerificador::digitos($c['cnpj']);
+            // O CNPJ novo tem letras: elas ficam (em maiúsculas), na gravação e na comparação com o duplicado.
+            $digitos = DigitoVerificador::cnpjSemMascara($c['cnpj']);
             if ($digitos !== '' && !DigitoVerificador::cnpjValido($digitos)) {
                 throw new CadastroInvalidoException('CNPJ inválido: confira os dígitos.');
             }
-            if ($digitos !== DigitoVerificador::digitos($cliente->getCnpj())) {
+            if ($digitos !== DigitoVerificador::cnpjSemMascara($cliente->getCnpj())) {
                 $outro = $digitos === '' ? null : $this->pjRepository->findOneByCnpjDoTenant($digitos, $tenant);
                 if ($outro !== null && $outro->getId() !== $cliente->getId()) {
                     throw new DocumentoJaCadastradoException($outro);
@@ -293,7 +294,7 @@ final class CamposDoCadastro
         }
         if ($c instanceof ClientePJ) {
             $r = [
-                'razao_social' => $c->getRazaoSocial(), 'cnpj' => DigitoVerificador::digitos($c->getCnpj()),
+                'razao_social' => $c->getRazaoSocial(), 'cnpj' => DigitoVerificador::cnpjSemMascara($c->getCnpj()),
                 'nome_fantasia' => (string) $c->getNomeFantasia(), 'inscricao_estadual' => (string) $c->getInscricaoEstadual(),
                 'inscricao_municipal' => (string) $c->getInscricaoMunicipal(), 'representante_legal' => $c->getRepresentanteLegal(),
                 'representante_cpf' => DigitoVerificador::digitos($c->getRepresentanteCpf()), 'representante_rg' => $c->getRepresentanteRg(),

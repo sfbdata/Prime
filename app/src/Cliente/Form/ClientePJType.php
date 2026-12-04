@@ -29,6 +29,7 @@ class ClientePJType extends AbstractType
             ])
             ->add('cnpj', TextType::class, [
                 'label' => 'CNPJ',
+                'attr' => ['maxlength' => 18, 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'placeholder' => 'Números ou letras'],
                 'constraints' => [new Cnpj(inicial: $inicial?->getCnpj(), message: 'CNPJ inválido. Confira os números.')],
             ])
             ->add('inscricaoEstadual', TextType::class, [

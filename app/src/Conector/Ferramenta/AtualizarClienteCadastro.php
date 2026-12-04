@@ -43,7 +43,7 @@ final class AtualizarClienteCadastro
     public const CONTATO_RECUSADO = 'O BlueJus recusou o contato. Mande o celular com DDD (10 ou 11 dígitos) ou um e-mail válido. Nada foi gravado.';
 
     /** Campos comparados só pelos dígitos: a pontuação não faz deles outro valor. */
-    private const SO_DIGITOS = ['cpf', 'cnpj', 'representante_cpf', 'cep', 'telefone', 'whatsapp'];
+    private const SO_DIGITOS = ['cpf', 'representante_cpf', 'cep', 'telefone', 'whatsapp'];
 
     public function __construct(
         private readonly AtualizarClienteAcesso $acesso,
@@ -321,6 +321,9 @@ final class AtualizarClienteCadastro
 
     private static function mesmoValor(string $chave, string $atual, string $novo): bool
     {
+        if ($chave === 'cnpj') {
+            return DigitoVerificador::cnpjSemMascara($atual) === DigitoVerificador::cnpjSemMascara($novo);
+        }
         if (\in_array($chave, self::SO_DIGITOS, true)) {
             return DigitoVerificador::digitos($atual) === DigitoVerificador::digitos($novo);
         }
