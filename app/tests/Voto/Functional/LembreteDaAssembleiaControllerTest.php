@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Voto\Functional;
 
+use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
+use App\Entity\Permission\Permission;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
+use App\Entity\Tenant\TenantRolePermission;
 use App\Master\Entity\RecursoEstado;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
@@ -17,7 +20,9 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Controller\LembreteDaAssembleiaController;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\LiberacaoDoVoto;
+use App\Voto\Entity\MembroDaEquipe;
 use App\Voto\Entity\ParticipacaoNaPauta;
+use App\Voto\Enum\PapelNaEquipe;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -177,6 +182,61 @@ final class LembreteDaAssembleiaControllerTest extends JusPrimeWebTestCase
 
         self::assertStringNotContainsString('Lembrar quem não votou', $painel->filter('#assembleia-' . $rascunho->getId())->text());
         self::assertStringNotContainsString('Lembrar quem não votou', $painel->filter('#assembleia-' . $semAptos->getId())->text());
+    }
+
+    #[TestDox('Com equipe própria, só quem vê a relação de votantes tem a janela, o CSV e o item do menu; sem equipe, quem tem o módulo')]
+    public function testSegueARelacaoDeVotantes(): void
+    {
+        [$a] = $this->cenario();
+        $primario = $this->colega(true);
+        $equipe = ['comissao' => $this->colega(), 'auditoria' => $this->colega(), 'fiscal' => $this->colega(), 'conselho' => $this->colega()];
+
+        $this->logarComTenant($this->client, $equipe['conselho'], $this->escritorio);
+        $this->conferirAcessoAoLembrete($a, true, 'sem equipe própria');
+
+        $assembleia = $this->em->find(Assembleia::class, $a->getId());
+        foreach ($equipe as $papel => $pessoa) {
+            $this->em->persist(new MembroDaEquipe($assembleia, PapelNaEquipe::from($papel), 'Membro ' . $papel, null, '', $this->em->find(User::class, $pessoa->getId())));
+        }
+        $this->em->flush();
+
+        foreach ($equipe + ['Administração' => $primario] as $papel => $pessoa) {
+            $this->logarComTenant($this->client, $pessoa, $this->escritorio);
+            $this->conferirAcessoAoLembrete($a, 'conselho' !== $papel, $papel);
+        }
+    }
+
+    private function conferirAcessoAoLembrete(Assembleia $a, bool $ve, string $quem): void
+    {
+        foreach (['', '/lista.csv'] as $final) {
+            $this->client->request('GET', '/voto/assembleias/' . $a->getId() . '/lembrete' . $final);
+            self::assertResponseStatusCodeSame($ve ? 200 : 403, $quem . $final);
+        }
+        $painel = $this->client->request('GET', '/voto?aba=ges');
+        self::assertResponseIsSuccessful($quem);
+        $cartao = $painel->filter('#assembleia-' . $a->getId());
+        self::assertCount(1, $cartao, $quem . ': o cartão continua no Painel');
+        self::assertCount($ve ? 1 : 0, $cartao->filter('.vKm > a[href$="/lembrete"]'), $quem . ': item do menu');
+        self::assertCount(1, $cartao->filter('.vKm > a[href$="/telao"]'), $quem . ': os demais itens continuam');
+    }
+
+    private function colega(bool $primario = false): User
+    {
+        $user = UserFactory::createOne(['fullName' => 'Pessoa ' . uniqid(), 'roles' => ['ROLE_USER']])->_real();
+        $papel = (new TenantRole())->setTenant($this->escritorio)->setName('Perfil ' . uniqid())->setIsSystem($primario);
+        $this->em->persist($papel);
+        $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => 'modules.voto.view']);
+        if (null === $permissao) {
+            $permissao = (new Permission())->setCode('modules.voto.view')->setDescription('Acesso ao módulo Voto')->setGroup('modules');
+            $this->em->persist($permissao);
+        }
+        $concessao = (new TenantRolePermission())->setTenantRole($papel)->setPermission($permissao);
+        $this->em->persist($concessao);
+        $papel->getTenantRolePermissions()->add($concessao);
+        $this->em->persist((new UserTenant($user, $this->escritorio))->setTenantRole($papel));
+        $this->em->flush();
+
+        return $user;
     }
 
     /**

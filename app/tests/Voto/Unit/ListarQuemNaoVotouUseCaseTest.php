@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Voto\Unit;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Repository\UserTenantRepository;
+use App\Tenant\Service\RegraDosPrimarios;
 use App\Voto\DTO\QuemNaoVotouOutput;
 use App\Voto\DTO\UnidadeSemVoto;
 use App\Voto\Entity\Assembleia;
@@ -14,8 +17,11 @@ use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
+use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Repository\AssembleiaRepository;
+use App\Voto\Repository\MembroDaEquipeRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
+use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\EnderecoPublicoDaAssembleia;
 use App\Voto\UseCase\ListarQuemNaoVotouUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -144,10 +150,10 @@ final class ListarQuemNaoVotouUseCaseTest extends TestCase
         $tenant = new Tenant();
         $repo = $this->createMock(AssembleiaRepository::class);
         $repo->method('buscarDoEscritorio')->willReturn(null);
-        $usecase = new ListarQuemNaoVotouUseCase($repo, $this->createMock(ParticipacaoNaPautaRepository::class), new EnderecoPublicoDaAssembleia('https://bluejus.test'));
+        $usecase = new ListarQuemNaoVotouUseCase($repo, $this->createMock(ParticipacaoNaPautaRepository::class), new EnderecoPublicoDaAssembleia('https://bluejus.test'), $this->acesso());
 
         try {
-            $usecase->executar($tenant, 1);
+            $usecase->executar($tenant, 1, $this->master());
             self::fail('devia lançar');
         } catch (AssembleiaNaoEncontradaException) {
             self::addToAssertionCount(1);
@@ -158,9 +164,26 @@ final class ListarQuemNaoVotouUseCaseTest extends TestCase
         $this->executar($tenant, $rascunho, []);
     }
 
+    #[TestDox('Só quem vê a relação de votantes recebe a lista: na equipe própria, a comissão, a auditoria e o fiscal')]
+    public function testSoQuemVeARelacaoDeVotantes(): void
+    {
+        $tenant = new Tenant();
+        $a = $this->publicada($tenant);
+        $this->pauta($a, 1);
+        $this->unidade($a, 1, '101', 'A', null, null, null);
+
+        foreach ([10 => 'comissao', 11 => 'auditoria', 12 => 'fiscal'] as $id => $papel) {
+            self::assertCount(1, $this->executar($tenant, $a, [], $this->pessoa($id))->unidades, $papel);
+        }
+
+        $this->expectException(SemPermissaoParaVerAsUnidadesException::class);
+        $this->executar($tenant, $a, [], $this->pessoa(13));
+    }
+
     private function publicada(Tenant $tenant): Assembleia
     {
         $a = new Assembleia($tenant, 'AGO 2026', PesoDoVoto::Unidade, 'Gestora');
+        (new \ReflectionProperty(Assembleia::class, 'id'))->setValue($a, 7);
         (new \ReflectionProperty(Assembleia::class, 'estado'))->setValue($a, EstadoDaAssembleia::Publicada);
 
         return $a;
@@ -184,13 +207,40 @@ final class ListarQuemNaoVotouUseCaseTest extends TestCase
     }
 
     /** @param list<array{unidadeId: int, pautaId: int, pauta: string, registradaEm: \DateTimeImmutable}> $participacoes */
-    private function executar(Tenant $tenant, Assembleia $a, array $participacoes): QuemNaoVotouOutput
+    private function executar(Tenant $tenant, Assembleia $a, array $participacoes, ?User $ator = null): QuemNaoVotouOutput
     {
         $repo = $this->createMock(AssembleiaRepository::class);
         $repo->method('buscarDoEscritorio')->with(7, $tenant)->willReturn($a);
         $part = $this->createMock(ParticipacaoNaPautaRepository::class);
         $part->method('paraConferencia')->willReturn($participacoes);
 
-        return (new ListarQuemNaoVotouUseCase($repo, $part, new EnderecoPublicoDaAssembleia('https://bluejus.test')))->executar($tenant, 7);
+        return (new ListarQuemNaoVotouUseCase($repo, $part, new EnderecoPublicoDaAssembleia('https://bluejus.test'), $this->acesso()))->executar($tenant, 7, $ator ?? $this->master());
+    }
+
+    private function master(): User
+    {
+        return (new User())->setRoles(['ROLE_SUPER_ADMIN']);
+    }
+
+    private function pessoa(int $id): User
+    {
+        $pessoa = (new User())->setRoles(['ROLE_USER']);
+        (new \ReflectionProperty(User::class, 'id'))->setValue($pessoa, $id);
+
+        return $pessoa;
+    }
+
+    /** A equipe própria da assembleia 7: uma pessoa em cada papel. */
+    private function acesso(): AcessoAAssembleia
+    {
+        $membros = $this->createMock(MembroDaEquipeRepository::class);
+        $membros->method('linhasDoLote')->willReturn([
+            ['assembleia' => 7, 'user' => 10, 'papel' => 'comissao'],
+            ['assembleia' => 7, 'user' => 11, 'papel' => 'auditoria'],
+            ['assembleia' => 7, 'user' => 12, 'papel' => 'fiscal'],
+            ['assembleia' => 7, 'user' => 13, 'papel' => 'conselho'],
+        ]);
+
+        return new AcessoAAssembleia(new RegraDosPrimarios($this->createMock(UserTenantRepository::class)), $membros, $this->createMock(AssembleiaRepository::class));
     }
 }

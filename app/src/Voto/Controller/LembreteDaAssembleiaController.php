@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Entity\Auth\User;
 use App\Voto\DTO\QuemNaoVotouOutput;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
+use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
 use App\Voto\UseCase\ListarQuemNaoVotouUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -15,7 +17,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * "Lembrar quem não votou" (desenho de 14 e 15/11): a janela (fragmento HTML, aberta por public/js/voto-lembrete.js)
  * e o CSV de quem não votou. Mesma guarda da equipe e mesmo escopo de escritório dos demais controllers da assembleia:
- * de outro escritório dá 404; sem liberação do Voto, 403. O envio é do gestor, pelo WhatsApp dele.
+ * de outro escritório dá 404; sem liberação do Voto, ou sem poder ver a relação de votantes, 403. O envio é do gestor,
+ * pelo WhatsApp dele.
  */
 #[Route('/voto/assembleias/{id}/lembrete', requirements: ['id' => '\d+'])]
 final class LembreteDaAssembleiaController extends AbstractController
@@ -50,10 +53,16 @@ final class LembreteDaAssembleiaController extends AbstractController
     private function montar(int $id): QuemNaoVotouOutput
     {
         $tenant = $this->guarda->exigir();
+        $ator = $this->getUser();
+        if (!$ator instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
         try {
-            return $this->listar->executar($tenant, $id);
+            return $this->listar->executar($tenant, $id, $ator);
         } catch (AssembleiaNaoEncontradaException) {
             throw $this->createNotFoundException();
+        } catch (SemPermissaoParaVerAsUnidadesException) {
+            throw $this->createAccessDeniedException();
         }
     }
 }

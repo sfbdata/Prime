@@ -19,6 +19,7 @@ use App\Voto\Entity\LiberacaoDoVoto;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Zenstruck\Foundry\Test\Factories;
 
 #[CoversClass(PortalDaAssembleiaController::class)]
@@ -113,6 +114,26 @@ final class PortalDaAssembleiaControllerTest extends JusPrimeWebTestCase
         self::assertResponseRedirects($cedula, 303);
         $this->client->submit($form);
         self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testCodigoSaiLogoDepoisDaResposta(): void
+    {
+        UnidadeDaAssembleiaFactory::createOne([
+            'assembleia' => $this->assembleia, 'identificacao' => '101', 'bloco' => 'A',
+            'responsavel' => 'Ana Silva', 'email' => 'ana@example.com',
+        ]);
+        $this->localizar();
+        $crawler = $this->client->followRedirect();
+        $naResposta = null;
+        static::getContainer()->get('event_dispatcher')->addListener(KernelEvents::TERMINATE, static function () use (&$naResposta): void {
+            $naResposta = \count(self::getMailerMessages());
+        }, 1000);
+
+        $this->client->submit($crawler->selectButton('Receber código por e-mail')->form(['email' => 'ana@example.com']));
+
+        self::assertResponseRedirects($this->link(), 303);
+        self::assertSame(0, $naResposta, 'a tela não espera o e-mail');
+        self::assertEmailCount(1);
     }
 
     public function testEmailDiferenteNaoRecebeCodigoENaoRevelaCadastro(): void

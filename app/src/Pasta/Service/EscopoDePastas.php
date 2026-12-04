@@ -127,12 +127,12 @@ final class EscopoDePastas implements ResetInterface
     }
 
     /**
-     * O QueryBuilder passa a devolver só as pastas do escopo de quem busca, no escritório da sessão. Para quem não
-     * é restrito, nada é acrescentado.
+     * O QueryBuilder passa a devolver só as pastas do escopo de quem busca, no escritório da consulta (`$tenant`) ou,
+     * sem ele, no da sessão. Para quem não é restrito, nada é acrescentado.
      */
-    public function restringir(QueryBuilder $qb, string $aliasPasta, User $pessoa): void
+    public function restringir(QueryBuilder $qb, string $aliasPasta, User $pessoa, ?Tenant $tenant = null): void
     {
-        $tenant = $this->tenantContext->getCurrentTenant();
+        $tenant ??= $this->tenantContext->getCurrentTenant();
         if ($tenant === null || !$this->ehRestritoNoEscritorio($pessoa, $tenant)) {
             return;
         }
