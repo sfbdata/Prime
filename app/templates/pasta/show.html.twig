@@ -897,7 +897,7 @@
                                     </div>
                                     <div class="col-12">
                                         <label class="form-label form-label-sm mb-1">CNPJ <span class="text-danger">*</span></label>
-                                        <input type="text" name="cnpj" data-documento="cnpj" class="form-control form-control-sm" placeholder="00.000.000/0000-00">
+                                        <input type="text" name="cnpj" data-documento="cnpj" maxlength="18" autocapitalize="characters" spellcheck="false" class="form-control form-control-sm" placeholder="00.000.000/0000-00">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label form-label-sm mb-1">{{ 'pasta_show.cliente.inscricao_estadual'|trans }}</label>
@@ -1981,7 +1981,7 @@
                                 </label>
                                 <label class="mp-campo">
                                     <span class="mp-rotulo">{{ 'pasta_show.processo.documento'|trans }}</span>
-                                    <input type="text" name="partes[0][documento]" class="mp-ctrl mp-ctrl--num mp-doc" inputmode="numeric" placeholder="{{ 'pasta_show.processo.documento_placeholder'|trans }}">
+                                    <input type="text" name="partes[0][documento]" class="mp-ctrl mp-ctrl--num mp-doc" autocapitalize="characters" placeholder="{{ 'pasta_show.processo.documento_placeholder'|trans }}">
                                 </label>
                                 <label class="mp-campo">
                                     <span class="mp-rotulo">{{ 'pasta_show.processo.papel'|trans }}</span>
@@ -3350,11 +3350,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* Máscara de CPF/CNPJ do documento da parte (desenho `docMask`, N:4532). */
     function mpDocMask(x) {
+        /* O CNPJ novo tem letras nas 12 primeiras posições: elas ficam (em maiúsculas), só a pontuação é nossa. */
+        if (/[A-Za-z]/.test(String(x || ''))) return mpCnpjComLetrasMask(x);
         var d = String(x || '').replace(/\D/g, '').slice(0, 14);
         if (d.length <= 11) {
             return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
         }
         return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+    }
+
+    function mpCnpjComLetrasMask(x) {
+        var a = String(x || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 14);
+        return a.replace(/^([0-9A-Z]{2})([0-9A-Z])/, '$1.$2').replace(/^([0-9A-Z]{2})\.([0-9A-Z]{3})([0-9A-Z])/, '$1.$2.$3').replace(/\.([0-9A-Z]{3})([0-9A-Z])/, '.$1/$2').replace(/([0-9A-Z]{4})([0-9A-Z])/, '$1-$2');
     }
 
     /* Sigla do tribunal pelo número (desenho `procTrib`, N:4509), pela tabela do TribunalCnjResolver que a página
@@ -3629,7 +3636,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <label class="mp-campo"><span class="mp-rotulo">${mpEsc(T('nome'))}</span>
                 <input type="text" name="partes[${idx}][nome]" class="mp-ctrl" value="${mpEsc(parte.nome)}" placeholder="${mpEsc(T('nome_da_parte'))}"></label>
             <label class="mp-campo"><span class="mp-rotulo">${mpEsc(T('documento'))}</span>
-                <input type="text" name="partes[${idx}][documento]" class="mp-ctrl mp-ctrl--num mp-doc" inputmode="numeric" value="${mpEsc(parte.documento)}" placeholder="${mpEsc(T('documento_placeholder'))}"></label>
+                <input type="text" name="partes[${idx}][documento]" class="mp-ctrl mp-ctrl--num mp-doc" autocapitalize="characters" value="${mpEsc(parte.documento)}" placeholder="${mpEsc(T('documento_placeholder'))}"></label>
             <label class="mp-campo"><span class="mp-rotulo">${mpEsc(T('papel'))}</span>
                 <input type="text" name="partes[${idx}][papel]" class="mp-ctrl" value="${mpEsc(parte.papel)}" placeholder="${mpEsc(T('papel_placeholder'))}"></label>
             <button type="button" class="mp-lixeira mp-remove-parte" title="${mpEsc(T('remover_linha'))}" aria-label="${mpEsc(T('remover_linha'))}"><i class="bi bi-trash3"></i></button>

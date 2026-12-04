@@ -74,6 +74,14 @@ final class VincularProcessoJanelaJsTest extends TestCase
         self::assertStringContainsString("e.target.classList.contains('mp-doc')) e.target.value = mpDocMask(e.target.value)", $this->script());
     }
 
+    #[TestDox('Documento da parte: o CNPJ novo, com letras, mantém as letras em maiúsculas na máscara')]
+    public function testMascaraDoDocumentoComLetras(): void
+    {
+        $mask = $this->funcao('mpCnpjComLetrasMask');
+        self::assertStringContainsString("replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 14)", $mask);
+        self::assertStringContainsString("if (/[A-Za-z]/.test(String(x || ''))) return mpCnpjComLetrasMask(x);", $this->funcao('mpDocMask'));
+    }
+
     #[TestDox('"Adicionar movimentação" põe a linha nova no TOPO; "Adicionar parte", no fim; índices nunca se repetem')]
     public function testMovimentacaoNovaNoTopo(): void
     {

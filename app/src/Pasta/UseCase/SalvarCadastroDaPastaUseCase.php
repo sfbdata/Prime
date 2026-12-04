@@ -105,7 +105,8 @@ final class SalvarCadastroDaPastaUseCase
 
     private function documento(string $cpf): ?string
     {
-        $digitos = DigitoVerificador::digitos($cpf);
+        // O CNPJ novo tem letras: elas ficam (em maiúsculas).
+        $digitos = DigitoVerificador::cnpjSemMascara($cpf);
         if ($digitos === '') {
             return null;
         }

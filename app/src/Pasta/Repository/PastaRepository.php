@@ -2081,6 +2081,8 @@ class PastaRepository extends ServiceEntityRepository
     {
         $digitos = preg_replace('/\D/', '', $termo) ?? '';
         $digitos = \strlen($digitos) >= 3 ? $digitos : '';
+        $docAlfa = strtoupper((string) preg_replace('/[^0-9A-Za-z]/', '', $termo));
+        $docAlfa = \strlen($docAlfa) >= 3 && preg_match('/\d/', $docAlfa) === 1 && preg_match('/[A-Z]/', $docAlfa) === 1 ? $docAlfa : '';
 
         return [
             'tenant'      => $tenant->getId(),
@@ -2088,6 +2090,9 @@ class PastaRepository extends ServiceEntityRepository
             'termo'       => '%' . addcslashes($termo, '%_\\') . '%',
             'digitos'     => $digitos,
             'digitosLike' => '%' . $digitos . '%',
+            // CNPJ com letras (formato novo): grava-se sem máscara e em maiúsculas; o termo digitado com pontuação também acha.
+            'docAlfa'     => $docAlfa,
+            'docAlfaLike' => '%' . $docAlfa . '%',
             'limite'      => $limite,
             'ids'         => $somenteIds ?? [],
             'ocultas'     => $ocultas,
@@ -2124,6 +2129,7 @@ class PastaRepository extends ServiceEntityRepository
         . " WHERE unaccent(lower(COALESCE(cpf.nome_completo, cpj.razao_social, ''))) LIKE unaccent(:termo)"
         . " OR lower(COALESCE(cpf.cpf, cpj.cnpj, '')) LIKE :termo"
         . " OR (:digitos <> '' AND regexp_replace(COALESCE(cpf.cpf, cpj.cnpj, ''), '\\D', '', 'g') LIKE :digitosLike)"
+        . " OR (:docAlfa <> '' AND upper(COALESCE(cpj.cnpj, '')) LIKE :docAlfaLike)"
         . " UNION ALL SELECT b.id, 2, 'Cliente', false, b.nome_cliente, NULL, NULL, NULL FROM base b"
         . ' WHERE b.nome_cliente IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pasta_cliente pc2 WHERE pc2.pasta_id = b.id)'
         . ' AND unaccent(lower(b.nome_cliente)) LIKE unaccent(:termo)'

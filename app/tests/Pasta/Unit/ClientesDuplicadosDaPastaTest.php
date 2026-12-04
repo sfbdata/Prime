@@ -54,6 +54,18 @@ final class ClientesDuplicadosDaPastaTest extends TestCase
         self::assertSame([10, 11], $this->ordenado($this->servico->idsDe($pasta)));
     }
 
+    #[TestDox('CNPJ com letras repetido, em maiúsculas ou não, também conta')]
+    public function testCnpjComLetrasRepetido(): void
+    {
+        $pasta = $this->pastaCom(
+            $this->pj(10, '12ABC34501DE35'),
+            $this->pj(11, '12.abc.345/01de-35'),
+            $this->pj(12, '12ABC34501DE36'),
+        );
+
+        self::assertSame([10, 11], $this->ordenado($this->servico->idsDe($pasta)));
+    }
+
     #[TestDox('Três clientes com o mesmo CPF: os três ganham o selo')]
     public function testTresComOMesmoCpf(): void
     {
