@@ -31,7 +31,7 @@ final class CondominoImportavel
     ) {
     }
 
-    /** Documento normalizado (só dígitos) para dedup por (tenant + documento); null quando não há. */
+    /** Documento normalizado (só dígitos; o CNPJ com letras mantém as letras, em maiúsculas) para dedup por (tenant + documento); null quando não há. */
     public function documento(): ?string
     {
         return $this->cpf ?? $this->cnpj;

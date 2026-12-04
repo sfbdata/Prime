@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  *
  * Layout medido em 2026-07-29: uma aba; L1–L6 institucional/título/total; L8 cabeçalho; L9+ dados;
  * 3 linhas de rodapé (Filtros / endereço da contábil / Emissão). Colunas: A Unidade · B Nome ·
- * C Sacado (papel) · D CPF/CNPJ · E Fração ideal · F Endereço · G E-mail · H Telefone.
+ * C Sacado (papel) · D CPF/CNPJ (inclusive o CNPJ com letras) · E Fração ideal · F Endereço · G E-mail · H Telefone.
  *
  * Regras (§5 da spec):
  * - O PAPEL vem da coluna C. `Proprietário` → Proprietario; `Pessoa relacionada` → **Outro** (a fonte
@@ -115,6 +115,18 @@ final class CadastroCondominosAdapter
      */
     private function documento(string $valor): array
     {
+        // CNPJ com letras (formato novo): só quando é um CNPJ válido e o texto não tem nada além de letras, números e
+        // a pontuação do CNPJ. Qualquer outro texto com letras ("CPF 123.456.789-01", lixo) segue pelo caminho dos
+        // dígitos, exatamente como antes.
+        $bruto = trim($valor);
+        if (
+            preg_match('/^[0-9A-Za-z.\/\-]+$/', $bruto) === 1
+            && DigitoVerificador::ehCnpjAlfanumerico($bruto)
+            && DigitoVerificador::cnpjValido($bruto)
+        ) {
+            return [null, DigitoVerificador::cnpjSemMascara($bruto), null];
+        }
+
         $digitos = preg_replace('/\D/', '', trim($valor)) ?? '';
         if ($digitos === '') {
             return [null, null, null]; // documento opcional (SPEC §7) — não é erro

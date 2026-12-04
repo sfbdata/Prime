@@ -276,6 +276,47 @@ final class ImportarCadastroCondominosTest extends KernelTestCase
         self::assertSame(1, $feito->emailsAcrescentados, 'o mesmo e-mail nas duas linhas é um só');
     }
 
+    #[TestDox('CPF e CNPJ só com números casam a pessoa já cadastrada (mesmo gravada com máscara); CNPJ com letras casa pelas letras e não funde com outro de mesmos números')]
+    public function testDocumentoNumericoEComLetrasCasamAsPessoasCertas(): void
+    {
+        $tenant = $this->criarTenant();
+        $user = $this->criarUser($tenant);
+        $carteira = $this->criarCarteira($tenant);
+
+        $cpfMascarado = (new Pessoa())->setTenant($tenant)->setNome('JOAO COM CPF MASCARADO')->setCpf('529.982.247-25');
+        $cnpjMascarado = (new Pessoa())->setTenant($tenant)->setNome('EMPRESA NUMERICA')->setCnpj('11.444.777/0001-61');
+        $this->em->persist($cpfMascarado);
+        $this->em->persist($cnpjMascarado);
+        $this->em->flush();
+
+        $leitura = new ResultadoLeituraCadastro([
+            $this->condomino('LOTE 01', 'JOAO', cpf: '52998224725'),
+            new CondominoImportavel('LOTE 02', 'EMPRESA', TipoVinculo::Proprietario, null, '11444777000161', null, [], []),
+            new CondominoImportavel('LOTE 03', 'EMPRESA ABC', TipoVinculo::Proprietario, null, '12ABC34501DE35', null, [], []),
+            new CondominoImportavel('LOTE 04', 'EMPRESA XYZ', TipoVinculo::Proprietario, null, '12XYZ34501DE35', null, [], []),
+        ], [], 0);
+
+        $previa = $this->importar->prever($carteira, $leitura, $tenant);
+        $feito = $this->importar->confirmar($carteira, $leitura, $tenant, $user);
+
+        self::assertSame(2, $feito->pessoasReaproveitadas, 'CPF e CNPJ só com números casam as pessoas de hoje');
+        self::assertCount(2, $feito->pessoasCriadas, 'duas pessoas novas: um CNPJ com letras cada');
+        self::assertSame($previa->pessoasCriadas, $feito->pessoasCriadas);
+        self::assertSame($previa->pessoasReaproveitadas, $feito->pessoasReaproveitadas);
+        self::assertSame(4, $this->em->getRepository(Pessoa::class)->count(['tenant' => $tenant]));
+
+        $abc = $this->em->getRepository(Pessoa::class)->findOneBy(['tenant' => $tenant, 'cnpj' => '12ABC34501DE35']);
+        $xyz = $this->em->getRepository(Pessoa::class)->findOneBy(['tenant' => $tenant, 'cnpj' => '12XYZ34501DE35']);
+        self::assertNotNull($abc);
+        self::assertNotNull($xyz);
+        self::assertNotSame($abc->getId(), $xyz->getId(), 'mesmos números, letras diferentes: pessoas diferentes');
+
+        // Reimportar não duplica ninguém.
+        $segunda = $this->importar->confirmar($carteira, $leitura, $tenant, $user);
+        self::assertCount(0, $segunda->pessoasCriadas);
+        self::assertSame(4, $this->em->getRepository(Pessoa::class)->count(['tenant' => $tenant]));
+    }
+
     /** @param list<string> $telefones */
     private function condomino(string $unidade, string $nome, ?string $cpf = null, array $telefones = [], ?string $email = null): CondominoImportavel
     {
