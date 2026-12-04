@@ -396,4 +396,65 @@ final class ConferenteDeSegredosTest extends TestCase
             self::assertSame([sprintf('PONTO_FACIAL_CHAVE repete o valor de %s: precisa ser própria. Gere outra com: openssl rand -hex 32', $nome)], $problemas);
         }
     }
+
+    #[TestDox('Ambiente: senha do banco, chave da Datajud e DSN do e-mail iguais aos do modelo são recusados, sem mostrar o valor')]
+    public function testAmbienteComPlaceholderDoModelo(): void
+    {
+        $modelo = "POSTGRES_PASSWORD=troque_para_senha_forte\nDATABASE_URL=pgsql://symfony:troque_para_senha_forte@db:5432/saas\nDATAJUD_API_KEY=sua_chave_aqui\nMAILER_DSN=smtp://usuario:senha@smtp.seuservidor.com:587\nPONTO_HMAC_SECRET=\nVOTO_APP_SECRET=\n";
+        $problemas = (new ConferenteDeSegredos())->conferirAmbiente([
+            'POSTGRES_PASSWORD' => 'troque_para_senha_forte',
+            'DATABASE_URL' => 'pgsql://symfony:troque_para_senha_forte@db:5432/saas',
+            'DATAJUD_API_KEY' => 'sua_chave_aqui',
+            'MAILER_DSN' => 'smtp://usuario:senha@smtp.seuservidor.com:587',
+        ], $modelo);
+
+        self::assertCount(4, $problemas);
+        $texto = implode("\n", $problemas);
+        foreach (['POSTGRES_PASSWORD', 'DATABASE_URL', 'DATAJUD_API_KEY', 'MAILER_DSN'] as $nome) {
+            self::assertStringContainsString($nome, $texto);
+        }
+        foreach (['troque_para_senha_forte', 'sua_chave_aqui', 'usuario:senha'] as $valor) {
+            self::assertStringNotContainsString($valor, $texto);
+        }
+    }
+
+    #[TestDox('Ambiente: valores próprios e variáveis vazias (recurso desligado) passam')]
+    public function testAmbienteBomEVazio(): void
+    {
+        $modelo = "POSTGRES_PASSWORD=troque_para_senha_forte\nDATABASE_URL=pgsql://symfony:troque_para_senha_forte@db:5432/saas\nDATAJUD_API_KEY=sua_chave_aqui\n";
+        $conferente = new ConferenteDeSegredos();
+
+        self::assertSame([], $conferente->conferirAmbiente([
+            'POSTGRES_PASSWORD' => bin2hex(random_bytes(16)),
+            'DATABASE_URL' => 'pgsql://symfony:' . rawurlencode('Sen@ha/forte') . '@db:5432/saas',
+            'DATAJUD_API_KEY' => 'chave-real',
+            'PONTO_HMAC_SECRET' => bin2hex(random_bytes(32)),
+            'VOTO_APP_SECRET' => bin2hex(random_bytes(32)),
+        ], $modelo));
+        self::assertSame([], $conferente->conferirAmbiente([], $modelo));
+    }
+
+    #[TestDox('Ambiente: PONTO_HMAC_SECRET e VOTO_APP_SECRET curtos são recusados; vazios continuam valendo (recurso desligado)')]
+    public function testAmbienteSegredosCurtos(): void
+    {
+        $problemas = (new ConferenteDeSegredos())->conferirAmbiente([
+            'PONTO_HMAC_SECRET' => 'curto123',
+            'VOTO_APP_SECRET' => 'outro-curto',
+        ], '');
+
+        self::assertCount(2, $problemas);
+        self::assertStringContainsString('PONTO_HMAC_SECRET com menos de 32 caracteres', $problemas[0]);
+        self::assertStringContainsString('VOTO_APP_SECRET com menos de 32 caracteres', $problemas[1]);
+        self::assertStringNotContainsString('curto123', implode('', $problemas));
+    }
+
+    #[TestDox('Ambiente: senha do modelo dentro da URL do banco do Voto também é recusada')]
+    public function testAmbienteSenhaDoModeloNaUrlDoVoto(): void
+    {
+        $modelo = "DATABASE_URL=pgsql://symfony:troque_para_senha_forte@db:5432/saas\n";
+        $problemas = (new ConferenteDeSegredos())->conferirAmbiente(['VOTO_DATABASE_URL' => 'pgsql://voto:troque_para_senha_forte@db:5432/voto'], $modelo);
+
+        self::assertCount(1, $problemas);
+        self::assertStringContainsString('VOTO_DATABASE_URL', $problemas[0]);
+    }
 }

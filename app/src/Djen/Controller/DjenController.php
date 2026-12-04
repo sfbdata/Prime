@@ -478,17 +478,16 @@ final class DjenController extends AbstractController
     }
 
     /**
-     * Caminho do próprio sistema, ou null. `//outro-site` e `/\outro-site` são lidos pelo
-     * navegador como OUTRO host mesmo começando com barra — é o disfarce clássico desta validação.
+     * Caminho do próprio sistema, ou null. Aceita só o que começa com uma barra, sem barra invertida e sem caracteres
+     * de controle em qualquer posição, também depois de decodificar o `%xx`.
      */
     public static function caminhoInterno(string $caminho): ?string
     {
-        if ($caminho === '' || !str_starts_with($caminho, '/')) {
-            return null;
-        }
-
-        if (str_starts_with($caminho, '//') || str_starts_with($caminho, '/\\')) {
-            return null;
+        foreach ([$caminho, rawurldecode($caminho)] as $forma) {
+            if ($forma === '' || !str_starts_with($forma, '/') || str_starts_with($forma, '//')
+                || str_contains($forma, '\\') || preg_match('/[\x00-\x1F\x7F]/', $forma) === 1) {
+                return null;
+            }
         }
 
         return $caminho;

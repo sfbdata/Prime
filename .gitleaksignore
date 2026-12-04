@@ -90,3 +90,37 @@ dec1ad624157d3a0ef467d4970f42c4f4f81b078:app/.env.test:segredo-em-variavel-pt:16
 13734e54c378b1d367c175020eef60ea06a4c35c:app/tests/Voto/Unit/EnviarComprovantePorEmailUseCaseTest.php:generic-api-key:42
 # 26/11/2026 (#957): token de EXEMPLO num teste unitário (hex sequencial abcdef0123...), não é segredo; trocado no commit seguinte, mas o CI varre todos os commits do PR.
 5cc310eaee06c854acfb4177bdc62a85e06c5207:app/tests/Voto/Unit/RegistrarOcorrenciaDaVotacaoUseCaseTest.php:generic-api-key:41
+
+# Varredura semanal (.github/workflows/segredos-semanal.yml), conferida em 04/12/2026.
+# Histórico: os dois achados abaixo são os mesmos falsos positivos já aceitos acima, com o hash do commit
+# como está no GitHub (o hash antigo mudou quando as branches foram reescritas): token e chave de TESTE,
+# fixture de teste unitário e configuração versionada do ambiente test.
+c37632c44d33ee4ca1f8deec400a80c6032eb27a:app/.env.test:segredo-em-variavel-pt:14
+8ba3227f74c04e28ce56a2741e5f02d9533837ba:app/tests/Contribua/Functional/ApoioPorPixComBancoBacenTest.php:generic-api-key:48
+# Árvore atual (modo `dir`: impressão digital sem commit, <arquivo>:<regra>:<linha>). Mesmos casos já conferidos:
+# fixtures de teste com token/chave fictícios, nomes de chave de localStorage do protótipo do Designer, ambiente
+# dev/test versionado e o token GitHub fictício das guardas de deploy. Se a linha mudar de lugar o achado volta
+# e precisa ser conferido de novo.
+app/.env.dev:generic-api-key:3
+app/.env.test:segredo-em-variavel-pt:14
+app/.env.test:segredo-em-variavel-pt:16
+app/.env:generic-api-key:58
+app/tests/AssinaturaEletronica/Unit/ChaveDaAssinaturaTest.php:generic-api-key:25
+app/tests/AssinaturaEletronica/Unit/ChaveDaAssinaturaTest.php:generic-api-key:26
+app/tests/AssinaturaEletronica/Unit/MascaraDoTokenNoLogTest.php:generic-api-key:21
+app/tests/Auth/Unit/ConviteMailerTest.php:generic-api-key:35
+app/tests/Comercial/Functional/MontadorDeEmailTest.php:generic-api-key:30
+app/tests/Comercial/Unit/ImagensDaCampanhaTest.php:generic-api-key:31
+app/tests/Shared/Unit/Service/ConferenteDeSegredosTest.php:generic-api-key:212
+app/tests/Shared/Unit/Service/ConferenteDeSegredosTest.php:generic-api-key:213
+app/tests/Voto/Unit/EnviarComprovantePorEmailUseCaseTest.php:generic-api-key:42
+app/tests/Voto/Unit/RegistrarVotoUseCaseTest.php:generic-api-key:53
+docs/design/trabalho-externo/bluejus-central.js:generic-api-key:11
+docs/design/trabalho-externo/bluejus-central.js:generic-api-key:150
+scripts/testar-deploy-guardas.sh:github-pat:61
+scripts/testar-deploy-guardas.sh:github-pat:74
+scripts/testar-deploy-guardas.sh:github-pat:86
+scripts/testar-deploy-guardas.sh:github-pat:180
+scripts/testar-deploy-guardas.sh:github-pat:190
+scripts/testar-deploy-guardas.sh:github-pat:204
+scripts/testar-deploy-guardas.sh:github-pat:222

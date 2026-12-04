@@ -175,7 +175,7 @@
 (function () {
     'use strict';
 
-    const escalaUrl = {{ path('app_jornada_colaborador_get', {tenantId: tenantId, id: user.id})|json_encode|raw }};
+    const escalaUrl = {{ path('app_jornada_colaborador_get', {tenantId: tenantId, id: user.id})|json_no_script }};
 
     function parseHHMM(str) {
         if (!str) return 0;

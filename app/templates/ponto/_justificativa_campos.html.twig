@@ -121,7 +121,7 @@
     checkAbonoParcial.addEventListener('change', function() {
         const numDatas = hiddenDatas.value ? hiddenDatas.value.split(',').filter(Boolean).length : 0;
         if (this.checked && numDatas > 1) {
-            alert({{ 'ponto_pendencias.justificativa.campos.abono_uma_data'|trans|json_encode|raw }});
+            alert({{ 'ponto_pendencias.justificativa.campos.abono_uma_data'|trans|json_no_script }});
             this.checked = false;
             blocoHorario.classList.add('d-none');
             return;

@@ -16,6 +16,7 @@ use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
 use App\Tests\Sync\Support\DriveHttpFalso;
+use App\Tests\Sync\Support\CriaUsuarioDoEscritorio;
 use App\Tests\Sync\Support\FakeGoogleDriveClient;
 use App\Tests\Sync\Support\FakeGoogleDriveClientFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,6 +39,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ReconciliadorFalhaDeDownloadTest extends KernelTestCase
 {
     use Factories;
+    use CriaUsuarioDoEscritorio;
 
     private const ROOT = 'ROOT';
     private const PDF  = "%PDF-1.4\nconteudo-conhecido";
@@ -96,7 +98,7 @@ final class ReconciliadorFalhaDeDownloadTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '801', 'nomeCliente' => 'DT8', 'driveFolderId' => 'CASE-DT8']);
 
         $fake = new FakeGoogleDriveClient();
@@ -125,7 +127,7 @@ final class ReconciliadorFalhaDeDownloadTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '802', 'nomeCliente' => 'DT8', 'driveFolderId' => 'CASE-DT8-B']);
 
         $fake = new FakeGoogleDriveClient();

@@ -55,8 +55,8 @@ check_required_env() {
   fi
 
   case "${value}" in
-    *troque_esta_senha*|*defina_um_secret_forte*|*defina_sua_chave*|*app.seudominio.com*|*smtp.exemplo.com*|*usuario:senha*)
-      warn "${key} parece valor de exemplo; confirme antes do go-live"
+    *troque_esta_senha*|*troque_para_senha_forte*|*defina_um_secret_forte*|*defina_sua_chave*|*sua_chave_aqui*|*app.seudominio.com*|*smtp.exemplo.com*|*smtp.seuservidor.com*|*usuario:senha*)
+      fail "${key} ainda é valor de exemplo do .env.prod.example; troque antes do go-live"
       ;;
     *)
       pass "${key} definido"
@@ -66,6 +66,7 @@ check_required_env() {
 
 echo "==> Validando variáveis essenciais"
 check_required_env "APP_SECRET"
+check_required_env "POSTGRES_PASSWORD"
 check_required_env "DATABASE_URL"
 check_required_env "MAILER_DSN"
 check_required_env "DATAJUD_API_KEY"
