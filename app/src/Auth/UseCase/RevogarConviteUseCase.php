@@ -20,7 +20,8 @@ final class RevogarConviteUseCase
     {
         $invitation = $this->invitationRepository->find($input->conviteId);
 
-        if ($invitation === null) {
+        // O convite precisa ser do escritório informado (o de plataforma não tem escritório); senão, é como se não existisse.
+        if ($invitation === null || $invitation->getTenant()?->getId() !== $input->tenant?->getId()) {
             throw new \DomainException('Convite não encontrado.');
         }
 

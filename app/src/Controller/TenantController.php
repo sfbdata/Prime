@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Auth\UseCase\TrocarSenhaPelaFichaUseCase;
 use App\Ponto\UseCase\ApagarLotacoesQueSairamUseCase;
 use App\Ponto\UseCase\RegistrarTrocaDeLotacaoUseCase;
 use App\Ponto\Controller\PontoController;
@@ -42,6 +43,7 @@ use App\Ponto\Service\DetalheDaTrilhaDoPonto;
 use App\Ponto\Service\GravacaoDoAjusteDoPonto;
 use App\Ponto\Service\TrilhaDoPonto;
 use App\Ponto\Service\RemocaoDaSedeDoPonto;
+use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Processo\Repository\ProcessoRepository;
 use App\Repository\ResourceAccessRepository;
@@ -89,7 +91,6 @@ use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -591,7 +592,7 @@ final class TenantController extends AbstractController
         User $user,
         Request $request,
         EntityManagerInterface $entityManager,
-        UserPasswordHasherInterface $passwordHasher,
+        TrocarSenhaPelaFichaUseCase $trocarSenha,
         TenantRoleRepository $tenantRoleRepository,
         ResourceAccessRepository $resourceAccessRepository,
         ClienteRepository $clienteRepository,
@@ -669,6 +670,7 @@ final class TenantController extends AbstractController
             'tenant_lotacoes' => $lotacoes,
             'data_admissao'   => $userTenant->getDataAdmissao(),
             'pode_marcar_controladoria' => $podeGerirPrimarios,
+            'pede_senha_atual' => TrocarSenhaPelaFichaUseCase::propria($currentUser, $user),
         ]);
         $form->handleRequest($request);
 
@@ -707,19 +709,24 @@ final class TenantController extends AbstractController
                         ? RegraDosPrimarios::RECUSA_SENHA_DE_PRIMARIO : (string) $hierarquia->recusaDaSenha($currentUser, $tenant, $userTenant))
                 )));
             }
+            $this->conferirSenhaNova($form, $currentUser, $user, $trocarSenha);
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $newPassword = $form->get('newPassword')->getData();
 
-            if (is_string($newPassword) && trim($newPassword) !== '') {
-                $user->setPassword($passwordHasher->hashPassword($user, $newPassword));
+            $trocaSenha = is_string($newPassword) && trim($newPassword) !== '';
+            if ($trocaSenha) {
+                $trocarSenha->executar($currentUser, $user, $tenant, $newPassword);
             }
 
             $userTenant->setDataAdmissao($form->get('dataAdmissao')->getData());
             $registrarTrocaDeLotacao->executar($userTenant); // lotação com vigência: a troca vale de hoje (E6 do Ponto)
 
             $entityManager->flush();
+            if ($trocaSenha) {
+                $trocarSenha->avisar($currentUser, $user, $tenant);
+            }
             $this->addFlash('success', $this->tradutor->trans('escritorio.flash.usuario_atualizado'));
             return $this->redirectToRoute('app_tenant_users', ['tenantId' => $tenantId]);
         }
@@ -775,7 +782,8 @@ final class TenantController extends AbstractController
         PermissionChecker $permissionChecker,
         TenantRepository $tenantRepository,
         UserTenantRepository $userTenantRepository,
-        RegraDosPrimarios $regraDosPrimarios
+        RegraDosPrimarios $regraDosPrimarios,
+        EscopoDeAuditoriaDePlataforma $escopoDaTrilha
     ): Response {
         $currentUser = $this->getUser();
 
@@ -817,20 +825,35 @@ final class TenantController extends AbstractController
         }
 
         $user->setFullName($novoNome);
-        $entityManager->flush();
+        // O registro fica no escritório da ficha, mesmo com outro escritório na sessão.
+        $escopoDaTrilha->executarComoConta($tenantId, $entityManager->flush(...));
         $this->addFlash('success', $this->tradutor->trans('escritorio.flash.nome_do_usuario_atualizado'));
 
         return $this->redirectToRoute('app_tenant_user_edit_role', ['tenantId' => $tenantId, 'id' => $user->getId()]);
     }
 
+    /** A régua da senha e, na própria ficha, a senha atual. Só quando o resto do formulário passou: a conferência gasta tentativa. */
+    private function conferirSenhaNova(FormInterface $form, User $ator, User $alvo, TrocarSenhaPelaFichaUseCase $trocarSenha): void
+    {
+        $nova = $form->get('newPassword')->getData();
+        if (!is_string($nova) || trim($nova) === '' || !$form->isValid()) {
+            return;
+        }
+        try {
+            $trocarSenha->conferir($ator, $alvo, $nova, $form->has('senhaAtual') ? (string) $form->get('senhaAtual')->getData() : '');
+        } catch (\DomainException $e) {
+            $form->get('newPassword')->addError(new FormError($this->traduzirRecusa($e->getMessage())));
+        }
+    }
+
     /**
-     * Idioma (spec idioma-do-sistema §27): a recusa da HierarquiaDePerfis ou da RegraDosPrimarios continua sendo o
+     * Idioma (spec idioma-do-sistema §27): a recusa da HierarquiaDePerfis, da RegraDosPrimarios ou da senha continua sendo o
      * português da constante (o que as regras devolvem e os testes comparam) e vai à tela pela chave dela. A que não
      * tem chave (as próprias do RemoverColaboradorDoEscritorioUseCase) sai como veio.
      */
     private function traduzirRecusa(string $recusa): string
     {
-        $chave = HierarquiaDePerfis::CHAVE_DA_RECUSA[$recusa] ?? RegraDosPrimarios::CHAVE_DA_RECUSA[$recusa] ?? null;
+        $chave = HierarquiaDePerfis::CHAVE_DA_RECUSA[$recusa] ?? RegraDosPrimarios::CHAVE_DA_RECUSA[$recusa] ?? TrocarSenhaPelaFichaUseCase::CHAVE_DA_RECUSA[$recusa] ?? null;
 
         return $chave === null ? $recusa : $this->tradutor->trans($chave);
     }

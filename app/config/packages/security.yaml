@@ -75,7 +75,7 @@ security:
         - { path: ^/tenant/new,       roles: ROLE_SUPER_ADMIN }
         - { path: ^/register/confirm, roles: PUBLIC_ACCESS }  # redirect legado
         - { path: ^/invite$,          roles: ROLE_USER }       # redirect legado para auth_gerenciar_convites
-        - { path: ^/convite,          roles: PUBLIC_ACCESS }  # aceite de convite
+        - { path: ^/convite/,         roles: PUBLIC_ACCESS }  # aceite de convite pelo link (/convites, no plural, exige login)
         - { path: ^/trabalho-externo/convite/, roles: PUBLIC_ACCESS }  # convite do Trabalho Externo (o aceite exige login; criar conta, não)
         - { path: ^/p/,               roles: PUBLIC_ACCESS }  # link externo do Push Processual (terceiro sem login, somente leitura)
         - { path: ^/assinar/,         roles: PUBLIC_ACCESS }  # link do signatário da Assinatura de documentos (token; sem login)

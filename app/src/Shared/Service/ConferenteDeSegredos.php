@@ -264,6 +264,116 @@ final class ConferenteDeSegredos
         return [];
     }
 
+    /** Tamanho mínimo do segredo do HMAC do Ponto e do APP_SECRET do Voto (vazio desliga o recurso e não é problema). */
+    public const TAMANHO_MINIMO_DO_SEGREDO_DO_AMBIENTE = 32;
+
+    /**
+     * Senha do banco, chave da Datajud, DSN do e-mail e segredos do Ponto e do Voto: recusa o valor que ainda é o
+     * placeholder do modelo (.env.prod.example, público) e, nos dois segredos, o curto demais. Valor vazio é ignorado
+     * (o recurso está desligado ou a variável não chega a este contêiner). Nunca devolve o valor conferido.
+     *
+     * @param array<string, string> $valores NOME => valor (POSTGRES_PASSWORD, DATABASE_URL, VOTO_DATABASE_URL, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET, VOTO_APP_SECRET)
+     * @param string                $modelo  conteúdo do .env.prod.example, só para comparar (nunca é devolvido)
+     *
+     * @return list<string>
+     */
+    public function conferirAmbiente(#[\SensitiveParameter] array $valores, string $modelo): array
+    {
+        $doModelo = self::valoresDoModelo($modelo);
+
+        return [
+            ...self::problemasDasSenhasDoBanco($valores, $doModelo),
+            ...self::problemasDosValoresDeExemplo($valores, $doModelo),
+            ...self::problemasDosSegredosDoAmbiente($valores, $doModelo),
+        ];
+    }
+
+    /**
+     * @param array<string, string> $valores
+     * @param array<string, string> $doModelo
+     *
+     * @return list<string>
+     */
+    private static function problemasDasSenhasDoBanco(#[\SensitiveParameter] array $valores, array $doModelo): array
+    {
+        $senhasDoModelo = array_filter([
+            $doModelo['POSTGRES_PASSWORD'] ?? '',
+            self::senhaDaUrl($doModelo['DATABASE_URL'] ?? ''),
+            self::senhaDaUrl($doModelo['VOTO_DATABASE_URL'] ?? ''),
+        ], static fn (string $v): bool => $v !== '');
+        $senhasDoAmbiente = [
+            'POSTGRES_PASSWORD' => $valores['POSTGRES_PASSWORD'] ?? '',
+            'DATABASE_URL' => self::senhaDaUrl($valores['DATABASE_URL'] ?? ''),
+            'VOTO_DATABASE_URL' => self::senhaDaUrl($valores['VOTO_DATABASE_URL'] ?? ''),
+        ];
+
+        $problemas = [];
+        foreach ($senhasDoAmbiente as $nome => $senha) {
+            foreach ($senha === '' ? [] : $senhasDoModelo as $doModeloSenha) {
+                if (hash_equals($doModeloSenha, $senha)) {
+                    $problemas[] = sprintf('A senha do banco em %s é a do .env.prod.example (pública no repositório). Gere outra.', $nome);
+                    break;
+                }
+            }
+        }
+
+        return $problemas;
+    }
+
+    /**
+     * @param array<string, string> $valores
+     * @param array<string, string> $doModelo
+     *
+     * @return list<string>
+     */
+    private static function problemasDosValoresDeExemplo(#[\SensitiveParameter] array $valores, array $doModelo): array
+    {
+        $problemas = [];
+        foreach (['DATAJUD_API_KEY', 'MAILER_DSN'] as $nome) {
+            $valor = $valores[$nome] ?? '';
+            if ($valor !== '' && self::igualAoModelo($valor, $doModelo[$nome] ?? '')) {
+                $problemas[] = sprintf('%s é o valor de exemplo do .env.prod.example. Preencha com o valor real.', $nome);
+            }
+        }
+
+        return $problemas;
+    }
+
+    /**
+     * @param array<string, string> $valores
+     * @param array<string, string> $doModelo
+     *
+     * @return list<string>
+     */
+    private static function problemasDosSegredosDoAmbiente(#[\SensitiveParameter] array $valores, array $doModelo): array
+    {
+        $problemas = [];
+        foreach (['PONTO_HMAC_SECRET', 'VOTO_APP_SECRET'] as $nome) {
+            $valor = trim($valores[$nome] ?? '');
+            if ($valor === '') {
+                continue;
+            }
+            if (\strlen($valor) < self::TAMANHO_MINIMO_DO_SEGREDO_DO_AMBIENTE) {
+                $problemas[] = sprintf('%s com menos de %d caracteres. Gere outro com: openssl rand -hex 32', $nome, self::TAMANHO_MINIMO_DO_SEGREDO_DO_AMBIENTE);
+            } elseif (self::igualAoModelo($valor, $doModelo[$nome] ?? '')) {
+                $problemas[] = sprintf('%s é o mesmo do .env.prod.example (público no repositório). Gere outro.', $nome);
+            }
+        }
+
+        return $problemas;
+    }
+
+    /** A senha dentro de uma URL de banco (decodificada); vazio se não houver. */
+    private static function senhaDaUrl(#[\SensitiveParameter] string $url): string
+    {
+        if ($url === '') {
+            return '';
+        }
+        $partes = parse_url($url);
+
+        return \is_array($partes) && isset($partes['pass']) ? rawurldecode($partes['pass']) : '';
+    }
+
     private static function problemaDaChaveDeCifra(string $nome, string $chave, string $doModelo): ?string
     {
         // Mesma decodificação do CifradorDeSegredo e do CofreDeCertificado: base64 estrito de 32 bytes.

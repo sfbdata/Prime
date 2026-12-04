@@ -27,6 +27,7 @@ templates/
 - `|raw` apenas em conteúdo comprovadamente seguro (HTML sanitizado internamente)
 - Para dados em atributos HTML: `|e('html_attr')`
 - Para dados em JavaScript: `json_encode` em data-attributes, nunca `|raw`
+- Texto do catálogo no JS: `BJ_T.t(chave, params)` não escapa os parâmetros. Indo para `innerHTML` com dado de pessoa, use `BJ_T.th(...)` (escapa os parâmetros) ou `esc(...)` em volta; `textContent` não precisa de nada. O `RegrasDoBjTNoHtmlArquiteturaTest` reprova `innerHTML` com `BJ_T.t(chave, {...})` sem `esc(`.
 - Para URLs: `|e('url')`
 
 ```twig

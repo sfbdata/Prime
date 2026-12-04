@@ -135,7 +135,7 @@ final class GerenciarConvitesController extends AbstractController
         $this->exigirConviteNoAlcance($id);
 
         try {
-            $this->revogarUseCase->executar(new RevogarConviteInput($id));
+            $this->revogarUseCase->executar(new RevogarConviteInput($id, $this->tenantContext->getCurrentTenant()));
             $this->addFlash('sucesso', 'Convite revogado.');
         } catch (\DomainException $e) {
             $this->addFlash('erro', $e->getMessage());
@@ -162,7 +162,7 @@ final class GerenciarConvitesController extends AbstractController
         }
 
         try {
-            $emitido = $this->reenviarUseCase->executar(new ReenviarConviteInput($id, $quem));
+            $emitido = $this->reenviarUseCase->executar(new ReenviarConviteInput($id, $quem, $this->tenantContext->getCurrentTenant()));
 
             try {
                 $this->mailer->enviarConviteEscritorio($emitido->convite, $emitido->token);

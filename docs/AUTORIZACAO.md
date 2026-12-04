@@ -207,6 +207,13 @@ tela de seleção de escritório.
     qualquer secundário e trocam senhas como antes; o perfil
     de sistema segue a regra dos primários acima. O select esconde o que não pode e o POST forjado é recusado.
     **Não cobre:** o aceite do convite não revalida o subconjunto (só a regra dos primários).
+  - **regras da senha na ficha** (04/12/2026, `TrocarSenhaPelaFichaUseCase`): a senha nova passa pela `ForcaDaSenha`, a
+    própria exige a senha atual e uma nova diferente dela, toda troca grava a ação `senha` no `audit_log` e cancela os links de redefinição
+    pendentes. Quando outra pessoa troca, a dona da conta recebe um e-mail.
+  - **nome e dados pessoais na ficha** (decisão do Samuel, 04/12/2026): quem tem `admin.users.manage` edita os de
+    QUALQUER pessoa do escritório, inclusive do primário titular; a hierarquia acima não vale aqui (só a conta do Master
+    segue protegida). Em troca, tudo fica no `audit_log` do escritório da ficha: o nome pelo `AuditLogSubscriber`, os
+    dados pessoais pela ação `dados` (`HistoricoDaFicha`: autor, pessoa, data e nome dos campos, nunca os valores).
 - **Análise da própria justificativa de ponto** (P43 a de `docs/specs/ponto-desenho-0811.md`, E3): quem analisa
   pela permissão do perfil (`admin.users.manage`, a que as rotas da ficha do colaborador conferem) e não é primário
   ativo nem Master NÃO analisa a própria justificativa. Na própria ficha ele não abona, não recusa, não volta para

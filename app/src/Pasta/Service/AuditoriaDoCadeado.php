@@ -12,6 +12,7 @@ use App\Entity\Tenant\Tenant;
 use App\Inteligencia\Entity\AnaliseDeInteligencia;
 use App\Pasta\Entity\Pasta;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\Proxy;
 
 /**
  * A auditoria do escritório e o cadeado (spec pasta-cadeado D4, padrão do `ConteudoParticular`): as linhas
@@ -72,7 +73,7 @@ final class AuditoriaDoCadeado
 
     private function pastaDaLinha(AuditLog $linha): ?int
     {
-        $classe = $linha->getEntityClass();
+        $classe = self::semProxy((string) $linha->getEntityClass());
         $id     = is_numeric($linha->getEntityId()) ? (int) $linha->getEntityId() : null;
         $estado = $linha->getChanges()['diff'] ?? [];
 
@@ -84,6 +85,15 @@ final class AuditoriaDoCadeado
             $classe === AnaliseDeInteligencia::class => $this->pastaDaAnalise($estado, $id),
             default                                  => null,
         };
+    }
+
+    /** A linha de uma entidade carregada por referência guarda o nome do proxy do Doctrine: vale a classe de verdade. */
+    private static function semProxy(string $classe): string
+    {
+        $marca = '\\'.Proxy::MARKER.'\\';
+        $posicao = strrpos($classe, $marca);
+
+        return $posicao === false ? $classe : substr($classe, $posicao + \strlen($marca));
     }
 
     /** @param array<string, mixed> $estado */

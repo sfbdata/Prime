@@ -44,6 +44,12 @@
     {% endif %}
 {% endmacro %}
 
+{# Senha e dados pessoais trocados pela ficha do colaborador (HistoricoDaFicha): só o nome dos campos. #}
+{% macro camposDaFicha(changes) %}
+    {%- set nomes = changes|keys|map(campo => ('auditoria.ficha.campo.' ~ campo)|trans) -%}
+    {{- 'auditoria.ficha.campos'|trans({campos: nomes|join(', ')}) -}}
+{% endmacro %}
+
 {% block title %}{{ 'auditoria.titulo'|trans }}{% endblock %}
 
 {% block body %}
@@ -128,6 +134,7 @@
                         </tr>
                     </thead>
                     <tbody>
+                        {% set pessoas = userOptions|column('label', 'value') %}
                         {% for log in auditLogs %}
                             {% set payload = log.changes ?? {} %}
                             {% set diff = payload.diff ?? payload %}
@@ -136,6 +143,9 @@
                             {% if ocultaPeloCadeado %}{% set diff = {} %}{% endif %}
                             {% set context = payload.context ?? payload._meta ?? {} %}
                             {% set detailId = 'audit-detail-' ~ log.id %}
+                            {% set ehPessoa = log.entityClass ends with '\\Auth\\User' %}
+                            {# Chave do rótulo em auditoria.ficha: a senha, os dados pessoais e o nome de uma pessoa. #}
+                            {% set daFicha = not ehPessoa or diff.changes is not defined ? null : (log.action in ['senha', 'dados'] ? log.action : (log.action == 'update' and diff.changes|keys == ['fullName'] ? 'nome')) %}
                             <tr>
                                 <td>
                                     <div>{{ log.createdAt|date('d/m/Y H:i:s') }}</div>
@@ -155,9 +165,12 @@
                                     {% if log.entityId %}
                                         <span class="text-muted">#{{ log.entityId }}</span>
                                     {% endif %}
+                                    {% if ehPessoa and pessoas[log.entityId] is defined %}
+                                        <div><small class="text-muted">{{ pessoas[log.entityId] }}</small></div>
+                                    {% endif %}
                                 </td>
                                 <td>
-                                    <span class="badge {{ auditHelper.actionBadgeClass(log.action) }}">{{ log.action|upper }}</span>
+                                    <span class="badge {{ auditHelper.actionBadgeClass(log.action) }}">{{ daFicha ? ('auditoria.ficha.' ~ daFicha)|trans : log.action|upper }}</span>
                                 </td>
                                 <td>
                                     {% if log.action == 'update' and diff.changes is defined and diff.changes is iterable and diff.changes|length > 0 %}
@@ -166,6 +179,8 @@
                                         {{ 'auditoria.campos_inicializados'|trans({n: diff.after|length ~ ''}) }}
                                     {% elseif log.action == 'delete' and diff.before is defined and diff.before is iterable and diff.before|length > 0 %}
                                         {{ 'auditoria.campos_removidos'|trans({n: diff.before|length ~ ''}) }}
+                                    {% elseif daFicha %}
+                                        {{ auditHelper.camposDaFicha(diff.changes) }}
                                     {% elseif ocultaPeloCadeado %}
                                         <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ 'auditoria.pasta_trancada'|trans }}
                                     {% else %}
@@ -226,7 +241,7 @@
                                                 {% for field, fieldDiff in diff.changes %}
                                                     {% if '[+:' not in field and '[-:' not in field %}
                                                         <li>
-                                                            <strong>{{ field }}</strong>:
+                                                            <strong>{{ daFicha ? 'auditoria.ficha.campo.fullName'|trans : field }}</strong>:
                                                             <span class="text-decoration-line-through text-muted">{{ auditHelper.formatAuditValue(fieldDiff.from ?? null) }}</span>
                                                             <span class="mx-1">→</span>
                                                             <span class="fw-semibold text-primary">{{ auditHelper.formatAuditValue(fieldDiff.to ?? null) }}</span>
@@ -256,6 +271,8 @@
                                                     </li>
                                                 {% endfor %}
                                             </ul>
+                                        {% elseif daFicha %}
+                                            {{ auditHelper.camposDaFicha(diff.changes) }}
                                         {% else %}
                                             <span class="text-muted">{{ 'auditoria.sem_alteracoes'|trans }}</span>
                                         {% endif %}

@@ -61,6 +61,7 @@ ponto_servidor:
         dia_invalido: "Dia inválido no bloco {n}: {dia}."
         dia_repetido: "Dia {dia} aparece em mais de um bloco."
         bloco_carga_invalida: "Bloco {n} tem carga horária inválida (deve ser positiva)."
+        bloco_horario_invalido: "Bloco {n} tem horário inválido. Use hora e minuto, como 08:00."
         soma_blocos: "Soma dos blocos ({soma}) não bate com a carga semanal ({carga})."
     ajuste:
         incluida: "Batida incluída na folha."

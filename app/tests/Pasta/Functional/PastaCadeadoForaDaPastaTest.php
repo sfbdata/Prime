@@ -622,15 +622,16 @@ final class PastaCadeadoForaDaPastaTest extends JusPrimeWebTestCase
             'meta'     => $this->linhaDeAuditoria($tenant, Tarefa::class, (string) $meta->getId(), ['changes' => ['titulo' => ['from' => 'Meta qualquer', 'to' => 'CONTEUDO SECRETO DA META']]]),
             'resposta' => $this->linhaDeAuditoria($tenant, TarefaMensagem::class, '999999', ['after' => ['conteudo' => 'CONTEUDO SECRETO DA RESPOSTA', 'tarefa' => ['id' => (string) $meta->getId()]]], 'create'),
             'analise'  => $this->linhaDeAuditoria($tenant, AnaliseDeInteligencia::class, '999998', ['after' => ['resumo' => 'CONTEUDO SECRETO DA ANALISE', 'alvoTipo' => 'pasta', 'alvoId' => $oculta->getId()]], 'create'),
+            'proxy'    => $this->linhaDeAuditoria($tenant, 'Proxies\\__CG__\\' . Pasta::class, (string) $oculta->getId(), ['changes' => ['descricao' => ['from' => 'antes', 'to' => 'CONTEUDO SECRETO DA PASTA']]]),
         ];
         $this->entrar($auditora, $tenant);
 
         $html = (string) $this->client->request('GET', '/auditoria')->html();
         self::assertResponseIsSuccessful();
-        foreach (['META', 'RESPOSTA', 'ANALISE'] as $segredo) {
+        foreach (['META', 'RESPOSTA', 'ANALISE', 'PASTA'] as $segredo) {
             self::assertStringNotContainsString('CONTEUDO SECRETO DA ' . $segredo, $html, $segredo);
         }
-        self::assertSame(3, substr_count($html, 'Pasta trancada pelo usuário primário'));
+        self::assertSame(4, substr_count($html, 'Pasta trancada pelo usuário primário'));
 
         $this->client->request('POST', '/auditoria/' . $linhas['meta']->getId() . '/desfazer', ['_token' => 'TOKEN_audit_desfazer_' . $linhas['meta']->getId()]);
         self::assertResponseStatusCodeSame(403);

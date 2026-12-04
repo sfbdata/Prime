@@ -84,6 +84,7 @@ final class TextoDoPhpDoPontoTest extends TestCase
         yield 'jornada.dia_invalido' => [sprintf('Dia inválido no bloco %d: %d.', 2, 9), ['n' => 2, 'dia' => 9]];
         yield 'jornada.dia_repetido' => [sprintf('Dia %d aparece em mais de um bloco.', 3), ['dia' => 3]];
         yield 'jornada.bloco_carga_invalida' => [sprintf('Bloco %d tem carga horária inválida (deve ser positiva).', 1), ['n' => 1]];
+        yield 'jornada.bloco_horario_invalido' => [sprintf('Bloco %d tem horário inválido. Use hora e minuto, como 08:00.', 1), ['n' => 1]];
         yield 'jornada.soma_blocos' => [
             sprintf('Soma dos blocos (%dh%02dm) não bate com a carga semanal (%dh%02dm).', 8, 5, 44, 0),
             ['soma' => sprintf('%dh%02dm', 8, 5), 'carga' => sprintf('%dh%02dm', 44, 0)],

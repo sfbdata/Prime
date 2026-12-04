@@ -8,6 +8,7 @@ use App\Ponto\Entity\JornadaTenant;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Repository\JornadaTenantRepository;
 use App\Ponto\Service\ChoqueDeJornadaEntreEscritorios;
+use App\Ponto\Service\HorarioDoBloco;
 use App\Ponto\Service\TextoDoPonto;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
@@ -268,6 +269,10 @@ final class JornadaTenantController extends AbstractController
                     return $this->tradutor->trans('ponto_servidor.jornada.dia_repetido', ['dia' => $dia]);
                 }
                 $diasUsados[] = $dia;
+            }
+
+            if (!HorarioDoBloco::formatoValido($b)) {
+                return $this->tradutor->trans('ponto_servidor.jornada.bloco_horario_invalido', ['n' => $i + 1]);
             }
 
             $bloco = new BlocoJornada();

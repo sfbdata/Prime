@@ -266,7 +266,7 @@ final class CalculoControllerTest extends JusPrimeWebTestCase
         // o PDF emitido fica registrado: código no formato do rodapé e hash dos bytes entregues
         $emitidos = $this->em()->getRepository(CalculoEmitido::class)->findAll();
         self::assertCount(1, $emitidos);
-        self::assertMatchesRegularExpression('/^BJC-[A-Z0-9]{8}$/', $emitidos[0]->getCodigo());
+        self::assertMatchesRegularExpression('/^BJC-[A-Z0-9]{12}$/', $emitidos[0]->getCodigo());
         self::assertSame('20094.57', $emitidos[0]->getTotal());
         self::assertTrue($emitidos[0]->confereComOHash(hash('sha256', (string) $resposta->getContent())));
     }

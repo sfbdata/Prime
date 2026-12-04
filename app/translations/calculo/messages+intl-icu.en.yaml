@@ -170,7 +170,7 @@ calculo:
         confere_sim: 'The uploaded file is identical to the issued PDF.'
         confere_nao: 'The uploaded file is NOT identical to the issued PDF. It was altered or belongs to another calculation.'
         sem_arquivo: 'Upload the PDF to also check the content.'
-        formato_invalido: 'The code must have the format BJC- followed by 8 letters or numbers.'
+        formato_invalido: 'The code must have the format BJC- followed by 8 or 12 letters or numbers.'
         nao_encontrado: 'No PDF was issued with this code.'
         limite: 'Too many consecutive queries. Wait a minute and try again.'
         sessao: 'The page expired. Please submit again.'

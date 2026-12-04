@@ -61,6 +61,7 @@ ponto_servidor:
         dia_invalido: "Invalid day in block {n}: {dia}."
         dia_repetido: "Day {dia} appears in more than one block."
         bloco_carga_invalida: "Block {n} has an invalid workload (it must be positive)."
+        bloco_horario_invalido: "Block {n} has an invalid time. Use hours and minutes, like 08:00."
         soma_blocos: "The sum of the blocks ({soma}) does not match the weekly workload ({carga})."
     ajuste:
         incluida: "Punch added to the timesheet."

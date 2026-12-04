@@ -18,3 +18,19 @@ db_data
 app/.env
 app/.env.*
 !app/.env.test
+
+# Chaves e credenciais: mesmas regras do .gitignore, para nunca irem a uma camada da imagem
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.ppk
+**/id_rsa*
+**/id_ecdsa*
+**/id_ed25519*
+**/client_secret*.json
+**/*service-account*.json
+**/*service_account*.json
+certs

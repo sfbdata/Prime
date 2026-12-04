@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Tenant\Functional;
 
 use App\Auth\Controller\GerenciarConvitesController;
+use App\Auth\Service\ForcaDaSenha;
 use App\Auth\UseCase\CriarConviteEscritorioUseCase;
+use App\Auth\UseCase\TrocarSenhaPelaFichaUseCase;
 use App\Controller\TenantController;
 use App\Controller\TenantRoleController;
+use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\Invitation;
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
@@ -18,6 +21,7 @@ use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
 use App\Tenant\Enum\SituacaoNaEquipe;
 use App\Tenant\Service\HierarquiaDePerfis;
+use App\Tenant\Service\HistoricoDaFicha;
 use App\TrabalhoExterno\DTO\Autor;
 use App\TrabalhoExterno\Entity\ConviteDemanda;
 use App\TrabalhoExterno\Entity\DemandaExterna;
@@ -29,6 +33,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 
@@ -509,6 +514,53 @@ final class HierarquiaDePerfisControllerTest extends JusPrimeWebTestCase
         self::assertSame($this->perfilAmplo->getId(), $this->recarregarVinculo($this->colega)->getTenantRole()?->getId());
     }
 
+    // ── Ficha do colaborador: regras da senha ─────────────────────────────
+
+    #[TestDox('Na ficha, a senha fora da régua é recusada; a que passa é trocada e fica na trilha com quem trocou')]
+    public function testSenhaDoColegaPelaFicha(): void
+    {
+        $this->logarComTenant($this->client, $this->gestor, $this->tenant);
+
+        $this->submeterEditRole($this->colega, $this->perfilRestrito, 'abcdefgh');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(ForcaDaSenha::ERRO, (string) $this->client->getResponse()->getContent());
+        self::assertTrue($this->senhaConfere($this->colega, 'senha123'));
+        self::assertSame([], $this->trocasDeSenhaNaTrilha($this->colega));
+
+        $this->submeterEditRole($this->colega, $this->perfilRestrito, 'SenhaNova#2026');
+        self::assertResponseRedirects();
+        self::assertEmailCount(1);
+        $aviso = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $aviso);
+        self::assertSame($this->colega->getEmail(), $aviso->getTo()[0]->getAddress());
+        self::assertStringContainsString('foi alterada por outra pessoa', (string) $aviso->getHtmlBody());
+        self::assertStringNotContainsString('SenhaNova#2026', (string) $aviso->getHtmlBody());
+        self::assertTrue($this->senhaConfere($this->colega, 'SenhaNova#2026'));
+        self::assertSame([[$this->gestor->getId(), ['diff' => ['changes' => ['password' => []]]]]], $this->trocasDeSenhaNaTrilha($this->colega));
+    }
+
+    #[TestDox('Na própria ficha, a senha só troca com a senha atual; salvar o resto sem senha nova não a pede')]
+    public function testPropriaSenhaPelaFichaPedeAAtual(): void
+    {
+        $this->logarComTenant($this->client, $this->gestor, $this->tenant);
+
+        self::assertCount(0, $this->client->request('GET', $this->urlEditRole($this->colega))->filter('input[name="edit_user_tenant_role[senhaAtual]"]'));
+        self::assertCount(1, $this->client->request('GET', $this->urlEditRole($this->gestor))->filter('input[name="edit_user_tenant_role[senhaAtual]"]'));
+
+        $this->submeterEditRole($this->gestor, $this->perfilGestor, 'SenhaNova#2026', 'errada');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(TrocarSenhaPelaFichaUseCase::SENHA_ATUAL_INCORRETA, (string) $this->client->getResponse()->getContent());
+        self::assertTrue($this->senhaConfere($this->gestor, 'senha123'));
+
+        $this->submeterEditRole($this->gestor, $this->perfilGestor);
+        self::assertResponseRedirects();
+
+        $this->submeterEditRole($this->gestor, $this->perfilGestor, 'SenhaNova#2026', 'senha123');
+        self::assertResponseRedirects();
+        self::assertEmailCount(0);
+        self::assertTrue($this->senhaConfere($this->gestor, 'SenhaNova#2026'));
+    }
+
     // ── C5: convite ────────────────────────────────────────────────────────
 
     #[TestDox('C5/C7: no convite, o secundário com admin.users.invite não vê nem forja perfil acima do dele; com perfil contido, convida')]
@@ -551,6 +603,16 @@ final class HierarquiaDePerfisControllerTest extends JusPrimeWebTestCase
         return $avisos;
     }
 
+    /** @return list<array{?int, ?array<string, mixed>}> */
+    private function trocasDeSenhaNaTrilha(User $alvo): array
+    {
+        $linhas = $this->em->getRepository(AuditLog::class)->findBy([
+            'action' => HistoricoDaFicha::SENHA, 'entityId' => (string) $alvo->getId(), 'tenantId' => $this->tenant->getId(),
+        ]);
+
+        return array_map(static fn (AuditLog $l): array => [$l->getActorUserId(), $l->getChanges()], $linhas);
+    }
+
     /** @return list<string> */
     private function opcoesDoSelect(Crawler $crawler): array
     {
@@ -560,7 +622,7 @@ final class HierarquiaDePerfisControllerTest extends JusPrimeWebTestCase
     }
 
     /** O mesmo envio do PerfisDoEscritorioControllerTest: o perfil entra CRU no POST, para forjar opção escondida. */
-    private function submeterEditRole(User $alvo, ?TenantRole $novoPerfil, ?string $novaSenha = null): void
+    private function submeterEditRole(User $alvo, ?TenantRole $novoPerfil, ?string $novaSenha = null, ?string $senhaAtual = null): void
     {
         $url     = $this->urlEditRole($alvo);
         $crawler = $this->client->request('GET', $url);
@@ -571,6 +633,9 @@ final class HierarquiaDePerfisControllerTest extends JusPrimeWebTestCase
         $valores['edit_user_tenant_role']['tenantRole'] = $novoPerfil === null ? '' : (string) $novoPerfil->getId();
         if ($novaSenha !== null) {
             $valores['edit_user_tenant_role']['newPassword'] = ['first' => $novaSenha, 'second' => $novaSenha];
+        }
+        if ($senhaAtual !== null) {
+            $valores['edit_user_tenant_role']['senhaAtual'] = $senhaAtual;
         }
         $valores['edit_user_tenant_role']['_token'] = (string) $crawler
             ->filter('input[name="edit_user_tenant_role[_token]"]')->attr('value');

@@ -170,7 +170,7 @@ calculo:
         confere_sim: 'O arquivo enviado é idêntico ao PDF emitido.'
         confere_nao: 'O arquivo enviado NÃO é idêntico ao PDF emitido. Ele foi alterado ou é de outro cálculo.'
         sem_arquivo: 'Envie o PDF para conferir também o conteúdo.'
-        formato_invalido: 'O código deve ter o formato BJC- seguido de 8 letras ou números.'
+        formato_invalido: 'O código deve ter o formato BJC- seguido de 8 ou 12 letras ou números.'
         nao_encontrado: 'Nenhum PDF foi emitido com este código.'
         limite: 'Muitas consultas seguidas. Espere um minuto e tente de novo.'
         sessao: 'A página expirou. Envie de novo.'
