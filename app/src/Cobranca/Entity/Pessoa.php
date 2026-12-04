@@ -10,6 +10,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -53,7 +54,7 @@ class Pessoa implements TenantAware, Auditavel
     #[ORM\Column(length: 14, nullable: true)]
     private ?string $cpf = null;
 
-    /** CNPJ em dígitos ou formatado; opcional (SPEC §7). */
+    /** CNPJ em dígitos ou formatado; com letras (formato novo), sem máscara e em maiúsculas; opcional (SPEC §7). */
     #[ORM\Column(length: 18, nullable: true)]
     private ?string $cnpj = null;
 
@@ -183,7 +184,10 @@ class Pessoa implements TenantAware, Auditavel
 
     public function setCnpj(?string $cnpj): self
     {
-        $this->cnpj = $cnpj;
+        // O CNPJ com letras (formato novo, só se válido) vai sem máscara e em maiúsculas; o resto fica como veio.
+        $this->cnpj = $cnpj !== null && DigitoVerificador::cnpjValido($cnpj) && DigitoVerificador::ehCnpjAlfanumerico($cnpj)
+            ? DigitoVerificador::cnpjSemMascara($cnpj)
+            : $cnpj;
 
         return $this;
     }
