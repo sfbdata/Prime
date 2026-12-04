@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Indicacao\Controller\IndicacaoController;
 use App\Indicacao\Entity\IndicacaoPausa;
+use App\Master\Entity\RecursoEstado;
 use App\Profile\Entity\UserProfile;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\DBAL\Connection;
@@ -102,6 +103,25 @@ final class IndicacaoControllerTest extends JusPrimeWebTestCase
     private function contarIndicacoes(User $user): int
     {
         return (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM indicacao WHERE indicado_por_id = ?', [$user->getId()]);
+    }
+
+    #[TestDox('com o recurso "indique" desligado pelo Master, a janela e os envios dão 404 e nada é gravado')]
+    public function testRecursoDesligadoFechaAsRotasDaJanela(): void
+    {
+        $token = $this->token();
+        $estado = $this->em->getRepository(RecursoEstado::class)->findOneBy(['chave' => 'indique']) ?? new RecursoEstado('indique');
+        $estado->desativar(null, null, null, new \DateTimeImmutable());
+        $this->em->persist($estado);
+        $this->em->flush();
+
+        $this->client->request('GET', '/indicacao');
+        self::assertResponseStatusCodeSame(404);
+        $cabecalhos = ['HTTP_X_CSRF_TOKEN' => $token, 'CONTENT_TYPE' => 'application/json'];
+        $this->client->request('POST', '/indicacao/email', server: $cabecalhos, content: '{"email":"zeca@exemplo.com"}');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('POST', '/indicacao/canal/link', server: $cabecalhos, content: '{}');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(0, $this->contarIndicacoes($this->ana));
     }
 
     #[TestDox('a janela exige login')]

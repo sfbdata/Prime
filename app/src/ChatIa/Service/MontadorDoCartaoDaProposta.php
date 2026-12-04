@@ -10,6 +10,7 @@ use App\ChatIa\Enum\EstadoDaProposta;
 use App\ChatIa\Enum\TipoDaProposta;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Repository\PastaRepository;
+use App\Pasta\Service\AcessoAPasta;
 
 /**
  * Monta o {@see PropostaOutput} de uma proposta: o JSON guardado vira a lista de campo e valor, com os avisos que o
@@ -21,6 +22,7 @@ final class MontadorDoCartaoDaProposta
     public function __construct(
         private readonly ValidadorDaProposta $validador,
         private readonly PastaRepository $pastas,
+        private readonly ?AcessoAPasta $acessoAPasta = null,
     ) {
     }
 
@@ -82,7 +84,9 @@ final class MontadorDoCartaoDaProposta
     private function semelhantes(PropostaDeCadastro $proposta, string $nomeCliente, string $nomeAcao): ?array
     {
         $tenant = $proposta->getTenant();
-        $lista = $tenant === null ? [] : $this->pastas->findSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao);
+        // O cartão é de quem pediu a proposta: pasta que o cadeado ou o acesso restrito escondem dele não entra.
+        $ocultas = $tenant === null ? [] : ($this->acessoAPasta?->idsDasPastasOcultas($proposta->getUsuario(), $tenant) ?? []);
+        $lista = $tenant === null ? [] : $this->pastas->findSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao, 5, $ocultas);
         if ($tenant === null || $lista === []) {
             return null;
         }
@@ -94,7 +98,7 @@ final class MontadorDoCartaoDaProposta
                 'nomeCliente' => (string) $p->getNomeCliente(),
                 'nomeAcao' => (string) $p->getNomeAcao(),
             ], $lista),
-            'total' => $this->pastas->contarSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao),
+            'total' => $this->pastas->contarSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao, $ocultas),
         ];
     }
 }

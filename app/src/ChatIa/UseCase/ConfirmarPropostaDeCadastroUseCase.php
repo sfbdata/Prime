@@ -30,6 +30,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Exception\NumeroDePastaEmUsoException;
 use App\Pasta\Repository\PastaRepository;
+use App\Pasta\Service\AcessoAPasta;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -68,6 +69,7 @@ final class ConfirmarPropostaDeCadastroUseCase
         private readonly MontadorDoCartaoDaProposta $cartao,
         private readonly TransacaoDoChat $transacao,
         private readonly ClockInterface $relogio,
+        private readonly ?AcessoAPasta $acessoAPasta = null,
     ) {
     }
 
@@ -113,7 +115,7 @@ final class ConfirmarPropostaDeCadastroUseCase
                 return new PropostaInvalidaException($erros);
             }
             $existente = $this->existenteAUsar($proposta->getTipo(), $input, $validacao->existente, $validacao->documento);
-            $this->exigirSemPastaSemelhante($proposta->getTipo(), $dados, $input, $tenant);
+            $this->exigirSemPastaSemelhante($proposta->getTipo(), $dados, $input, $tenant, $eu);
         } catch (SemPermissaoParaPropostaException|PropostaInvalidaException|CadastroJaExisteNaPropostaException|PastaSemelhanteNaPropostaException $recusa) {
             return $recusa;
         }
@@ -205,14 +207,16 @@ final class ConfirmarPropostaDeCadastroUseCase
      *
      * @throws PastaSemelhanteNaPropostaException
      */
-    private function exigirSemPastaSemelhante(TipoDaProposta $tipo, array $dados, ConfirmarPropostaInput $input, Tenant $tenant): void
+    private function exigirSemPastaSemelhante(TipoDaProposta $tipo, array $dados, ConfirmarPropostaInput $input, Tenant $tenant, User $eu): void
     {
         if ($tipo !== TipoDaProposta::Pasta || $input->criarMesmoAssim) {
             return;
         }
         $nomeCliente = trim((string) $dados['nomeCliente']);
         $nomeAcao = trim((string) $dados['nomeAcao']);
-        $semelhantes = $this->pastas->findSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao);
+        // Pasta que o cadeado ou o acesso restrito escondem de quem confirma não entra no aviso nem na conta.
+        $ocultas = $this->acessoAPasta?->idsDasPastasOcultas($eu, $tenant) ?? [];
+        $semelhantes = $this->pastas->findSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao, 5, $ocultas);
         if ($semelhantes === []) {
             return;
         }
@@ -224,7 +228,7 @@ final class ConfirmarPropostaDeCadastroUseCase
                 'nomeCliente' => (string) $p->getNomeCliente(),
                 'nomeAcao' => (string) $p->getNomeAcao(),
             ], $semelhantes),
-            $this->pastas->contarSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao),
+            $this->pastas->contarSemelhantesPorClienteEAcao($tenant, $nomeCliente, $nomeAcao, $ocultas),
         );
     }
 }
