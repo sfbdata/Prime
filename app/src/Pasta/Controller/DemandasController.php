@@ -141,7 +141,7 @@ final class DemandasController extends AbstractController
         $usuario = $this->getUser();
         $tenant  = $this->exigirModulo($usuario);
 
-        $totais    = $this->pastaRepository->nomesDeClienteParecidos((string) $request->query->get('q', ''), $tenant);
+        $totais    = $this->pastaRepository->nomesDeClienteParecidos((string) $request->query->get('q', ''), $tenant, quemBusca: $usuario);
         $nomes     = array_map('strval', array_keys($totais));
         $cadastros = $this->pastaRepository->cadastroUnicoPorNomeDeCliente($nomes, $tenant);
 

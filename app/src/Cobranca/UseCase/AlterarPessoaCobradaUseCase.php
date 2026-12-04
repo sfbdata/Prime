@@ -6,7 +6,9 @@ namespace App\Cobranca\UseCase;
 
 use App\Cobranca\DTO\AlterarPessoaCobradaInput;
 use App\Cobranca\Entity\CasoCobranca;
+use App\Cobranca\Entity\Pessoa;
 use App\Cobranca\Enum\TipoEventoHistorico;
+use App\Cobranca\Exception\CasoEncerradoException;
 use App\Cobranca\Exception\CasoNaoEncontradoException;
 use App\Cobranca\Exception\PessoaNaoEncontradaException;
 use App\Cobranca\Repository\CasoCobrancaRepository;
@@ -43,6 +45,11 @@ final class AlterarPessoaCobradaUseCase
             throw new CasoNaoEncontradoException((int) $input->casoId);
         }
 
+        // Caso encerrado fica congelado: a pessoa cobrada não muda.
+        if ($caso->estaEncerrado()) {
+            throw new CasoEncerradoException((int) $caso->getId());
+        }
+
         // Guarda multi-tenant: a nova pessoa também precisa ser do próprio escritório.
         $novaPessoa = $this->pessoaRepository->findOneByIdDoTenant((int) $input->novaPessoaCobradaId, $tenant);
 
@@ -55,6 +62,13 @@ final class AlterarPessoaCobradaUseCase
         // Troca manual: não mexe em dívida/pagamentos/acordos (SPEC §8, invariáveis 9/10).
         $caso->definirPessoaCobrada($novaPessoa);
 
+        $this->registrarTroca($caso, $anterior, $novaPessoa, $input, $usuario);
+
+        return $caso;
+    }
+
+    private function registrarTroca(CasoCobranca $caso, ?Pessoa $anterior, Pessoa $novaPessoa, AlterarPessoaCobradaInput $input, User $usuario): void
+    {
         // O caso é managed: o flush do evento commita, na mesma transação, a troca + o evento.
         $this->registrarEvento->registrar(
             $caso,
@@ -68,7 +82,5 @@ final class AlterarPessoaCobradaUseCase
             ],
             flush: true,
         );
-
-        return $caso;
     }
 }

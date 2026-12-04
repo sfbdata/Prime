@@ -126,6 +126,10 @@ final class KanbanBoardController extends AbstractController
             return $this->json(['sucesso' => false, 'mensagem' => 'Mural não encontrado.'], 404);
         }
 
+        if ($board->getCriadoPor() !== $user) {
+            return $this->json(['sucesso' => false, 'mensagem' => 'Apenas o criador pode editar o mural.'], 403);
+        }
+
         $input = new AtualizarBoardInput();
         $form  = $this->createForm(KanbanBoardEditType::class, $input);
         $form->handleRequest($request);

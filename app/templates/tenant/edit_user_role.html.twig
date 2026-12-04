@@ -137,6 +137,15 @@
                     {% endif %}
 
                     <div class="st2">{{ 'escritorio.editar_usuario.secao_senha'|trans }}</div>
+                    {# Só na própria ficha: a própria senha só troca com a atual, como no Meu Perfil. #}
+                    {% if form.senhaAtual is defined %}
+                    <div class="g2">
+                        <label class="f">{{ form.senhaAtual.vars.label|trans }}
+                            {{ form_widget(form.senhaAtual, {attr: {class: 'in'}}) }}
+                            {{ form_errors(form.senhaAtual) }}
+                        </label>
+                    </div>
+                    {% endif %}
                     <div class="g2">
                         <label class="f">{{ form.newPassword.first.vars.label|trans }}
                             {{ form_widget(form.newPassword.first, {attr: {class: 'in'}}) }}

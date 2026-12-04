@@ -253,6 +253,29 @@ class PastaController extends AbstractController
         return $this->redirectToRoute('expediente_index');
     }
 
+    /**
+     * Criar pasta exige token: o `ajax` no cabeçalho X-CSRF-Token (modal por fetch, injetado em base.html.twig)
+     * ou o campo `_token` do formulário sem JS (id `pasta_nova`).
+     */
+    private function recusaPorTokenInvalido(Request $request, bool $ajax): ?Response
+    {
+        if (
+            $this->isCsrfTokenValid('ajax', (string) $request->headers->get('X-CSRF-Token', ''))
+            || $this->isCsrfTokenValid('pasta_nova', (string) $request->request->get('_token', ''))
+        ) {
+            return null;
+        }
+        if ($ajax) {
+            return new JsonResponse(
+                ['status' => 'erro', 'mensagem' => 'Token inválido. Recarregue a página e tente de novo.'],
+                Response::HTTP_FORBIDDEN,
+            );
+        }
+        $this->addFlash('warning', 'Token inválido. Recarregue a página e tente de novo.');
+
+        return $this->redirectToRoute('expediente_index');
+    }
+
     #[Route('/nova', name: 'pasta_new', methods: ['POST'])]
     public function criar(Request $request): Response
     {
@@ -273,6 +296,11 @@ class PastaController extends AbstractController
             }
             $this->addFlash('warning', 'Você não tem permissão para acessar o módulo de pastas.');
             return $this->redirectToRoute('expediente_index');
+        }
+
+        $recusaDeToken = $this->recusaPorTokenInvalido($request, $ajax);
+        if ($recusaDeToken !== null) {
+            return $recusaDeToken;
         }
 
         // R1: o número NÃO vem mais da tela — é sequência interna do escritório, atribuída pelo

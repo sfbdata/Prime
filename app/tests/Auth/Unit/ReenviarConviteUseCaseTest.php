@@ -8,6 +8,7 @@ use App\Auth\DTO\ReenviarConviteInput;
 use App\Auth\UseCase\ReenviarConviteUseCase;
 use App\Entity\Auth\Invitation;
 use App\Entity\Auth\User;
+use App\Entity\Tenant\Tenant;
 use App\Repository\InvitationRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -191,5 +192,31 @@ final class ReenviarConviteUseCaseTest extends TestCase
         $this->invitationRepo->expects($this->once())->method('find')->with(42)->willReturn($convite);
 
         self::assertSame(1, $this->useCase->executar(new ReenviarConviteInput(42, $this->quemConfirmado()))->convite->getReenvioCount());
+    }
+
+    #[TestDox('O convite de um escritório só é alcançado com o escritório dele')]
+    public function testConviteSoDoProprioEscritorio(): void
+    {
+        [$dono, $outro] = array_map(static function (int $id): Tenant {
+            $tenant = new Tenant();
+            (new \ReflectionProperty(Tenant::class, 'id'))->setValue($tenant, $id);
+
+            return $tenant;
+        }, [1, 2]);
+        $convite = new Invitation(email: 'x@example.com', tokenHash: Invitation::hashDoToken('t'), type: Invitation::TIPO_ESCRITORIO, expiresAt: new \DateTimeImmutable('+7 days'));
+        $convite->setTenant($dono);
+        $this->invitationRepo->method('find')->willReturn($convite);
+        $this->em->expects($this->once())->method('flush');
+
+        foreach ([$outro, null] as $tenant) {
+            try {
+                $this->useCase->executar(new ReenviarConviteInput(1, $this->quemConfirmado(), $tenant));
+                self::fail('O convite de outro escritório não podia ser alcançado.');
+            } catch (\DomainException $e) {
+                self::assertSame('Convite não encontrado.', $e->getMessage());
+            }
+        }
+
+        $this->useCase->executar(new ReenviarConviteInput(1, $this->quemConfirmado(), $dono));
     }
 }

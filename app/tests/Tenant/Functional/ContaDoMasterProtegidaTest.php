@@ -145,7 +145,7 @@ final class ContaDoMasterProtegidaTest extends JusPrimeWebTestCase
         $master = $this->criarMaster(false);
 
         $this->logarComTenant($this->client, $master, $this->tenant);
-        $this->postarEditRole($master, $this->perfilSecundario, 'SenhaNova#2026');
+        $this->postarEditRole($master, $this->perfilSecundario, 'SenhaNova#2026', 'senha123');
 
         self::assertResponseRedirects();
         self::assertTrue($this->senhaConfere($master, 'SenhaNova#2026'));
@@ -201,7 +201,7 @@ final class ContaDoMasterProtegidaTest extends JusPrimeWebTestCase
     // ── apoio ──────────────────────────────────────────────────────────────
 
     /** POST direto (sem GET): o CSRF do form é stateless (valor "csrf-token" + Referer da mesma origem). */
-    private function postarEditRole(User $alvo, TenantRole $perfil, ?string $novaSenha = null): void
+    private function postarEditRole(User $alvo, TenantRole $perfil, ?string $novaSenha = null, ?string $senhaAtual = null): void
     {
         $url = sprintf('/tenant/%d/user/%d/edit-role', $this->tenant->getId(), $alvo->getId());
         $this->client->request('POST', $url, ['edit_user_tenant_role' => [
@@ -209,7 +209,7 @@ final class ContaDoMasterProtegidaTest extends JusPrimeWebTestCase
             'tenantRole'        => (string) $perfil->getId(),
             'newPassword'       => ['first' => $novaSenha ?? '', 'second' => $novaSenha ?? ''],
             '_token'            => 'csrf-token',
-        ]], [], ['HTTP_REFERER' => 'http://localhost' . $url]);
+        ] + ($senhaAtual === null ? [] : ['senhaAtual' => $senhaAtual])], [], ['HTTP_REFERER' => 'http://localhost' . $url]);
     }
 
     private function tokenCsrf(string $id): string

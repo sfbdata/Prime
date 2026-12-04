@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Audit\AuditLog;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\Persistence\Proxy;
 
 /**
  * @extends ServiceEntityRepository<AuditLog>
@@ -272,8 +273,10 @@ class AuditLogRepository extends ServiceEntityRepository
 
         if (is_string($entityClass) && trim($entityClass) !== '') {
             $queryBuilder
-                ->andWhere('a.entityClass = :entityClass')
-                ->setParameter('entityClass', trim($entityClass));
+                ->andWhere('a.entityClass IN (:entityClass)')
+                // O registro de uma entidade carregada por referência sai com o nome do proxy do Doctrine (ver
+                // PastaPagamentoRepository::correcoesDeValor): o filtro aceita os dois, inclusive nas linhas antigas.
+                ->setParameter('entityClass', [trim($entityClass), 'Proxies\\'.Proxy::MARKER.'\\'.trim($entityClass)]);
         }
 
         if (is_string($userFilter) && trim($userFilter) !== '') {

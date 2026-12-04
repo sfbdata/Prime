@@ -30,6 +30,7 @@
                         <input type="hidden" name="nome_cliente" value="{{ nomeCliente }}">
                         <input type="hidden" name="nome_acao" value="{{ nomeAcao }}">
                         <input type="hidden" name="confirmar" value="1">
+                        <input type="hidden" name="_token" value="{{ csrf_token('pasta_nova') }}">
                         <button type="submit" class="bjp-btn bjp-btn--primario">
                             <i class="bi bi-check-lg me-1"></i> {{ 'pasta_avisos.duplicada.criar_mesmo_assim'|trans }}
                         </button>

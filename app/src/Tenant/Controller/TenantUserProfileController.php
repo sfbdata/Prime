@@ -6,7 +6,7 @@ use App\Entity\Auth\User;
 use App\Profile\DTO\DadosPessoaisInput;
 use App\Profile\Form\DadosPessoaisType;
 use App\Profile\Entity\UserProfile;
-use App\Profile\UseCase\AtualizarDadosPessoaisUseCase;
+use App\Profile\UseCase\EditarDadosPessoaisPelaFichaUseCase;
 use App\Profile\UseCase\ObterOuCriarPerfilUseCase;
 use App\Repository\TenantRepository;
 use App\Repository\UserTenantRepository;
@@ -22,7 +22,7 @@ final class TenantUserProfileController extends AbstractController
 {
     public function __construct(
         private readonly ObterOuCriarPerfilUseCase $obterOuCriarPerfil,
-        private readonly AtualizarDadosPessoaisUseCase $atualizarDadosPessoais,
+        private readonly EditarDadosPessoaisPelaFichaUseCase $editarDadosPessoais,
         private readonly PermissionChecker $permissionChecker,
         private readonly RegraDosPrimarios $regraDosPrimarios,
     ) {}
@@ -70,7 +70,7 @@ final class TenantUserProfileController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->atualizarDadosPessoais->executar($perfil, $input);
+            $this->editarDadosPessoais->executar($currentUser, $tenant, $perfil, $input);
             $this->addFlash('success', 'Dados pessoais atualizados com sucesso!');
 
             return $this->redirectToRoute('app_tenant_user_edit_role', [
