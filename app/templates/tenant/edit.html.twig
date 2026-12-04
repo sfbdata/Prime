@@ -206,17 +206,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // ---------- CNPJ mask ----------
     const cnpjInput = document.querySelector('[data-cnpj]');
 
+    // O CNPJ novo tem letras nas 12 primeiras posições: elas ficam (em maiúsculas), só a pontuação é nossa.
     function aplicarMascaraCnpj(valor) {
-        let v = valor.replace(/\D/g, '').slice(0, 14);
-        v = v.replace(/^(\d{2})(\d)/, '$1.$2');
-        v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
-        v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
-        v = v.replace(/(\d{4})(\d)/, '$1-$2');
+        let v = valor.replace(/[^0-9A-Za-z]/g, '').toUpperCase().slice(0, 14);
+        v = v.replace(/^([0-9A-Z]{2})([0-9A-Z])/, '$1.$2');
+        v = v.replace(/^([0-9A-Z]{2})\.([0-9A-Z]{3})([0-9A-Z])/, '$1.$2.$3');
+        v = v.replace(/\.([0-9A-Z]{3})([0-9A-Z])/, '.$1/$2');
+        v = v.replace(/([0-9A-Z]{4})([0-9A-Z])/, '$1-$2');
         return v;
     }
 
     if (cnpjInput) {
-        if (cnpjInput.value.replace(/\D/g, '').length === 14) {
+        if (cnpjInput.value.replace(/[^0-9A-Za-z]/g, '').length === 14) {
             cnpjInput.value = aplicarMascaraCnpj(cnpjInput.value);
         }
 
@@ -225,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         cnpjInput.closest('form').addEventListener('submit', function () {
-            cnpjInput.value = cnpjInput.value.replace(/\D/g, '');
+            cnpjInput.value = cnpjInput.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
         });
     }
 

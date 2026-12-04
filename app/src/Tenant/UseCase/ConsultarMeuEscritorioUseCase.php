@@ -73,7 +73,7 @@ final class ConsultarMeuEscritorioUseCase
 
     private function formatarDoc(?string $doc): ?string
     {
-        $d = DigitoVerificador::digitos($doc);
+        $d = DigitoVerificador::cnpjSemMascara($doc);
 
         return match (\strlen($d)) {
             14 => sprintf('%s.%s.%s/%s-%s', substr($d, 0, 2), substr($d, 2, 3), substr($d, 5, 3), substr($d, 8, 4), substr($d, 12, 2)),

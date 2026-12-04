@@ -40,7 +40,7 @@ tenant:
             endereco: ADDRESS
             cidade_uf: CITY / STATE
         placeholder:
-            doc: Numbers only
+            doc: Numbers or letters
             oab: 'E.g.: OAB/DF 1234'
             email: contato@escritorio.com.br
             telefone: (00) 00000-0000

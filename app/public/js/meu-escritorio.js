@@ -17,6 +17,8 @@
     var toastTimer = null;
 
     function so(v) { return String(v || '').replace(/\D/g, ''); }
+    /* Documento: CPF (só números) ou CNPJ, que no formato novo tem letras (maiúsculas). */
+    function docLimpo(v) { return String(v || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
 
     /* ---------- Aviso (toast do desenho: fixo embaixo, some em 3,2 s) ---------- */
     function avisar(texto) {
@@ -141,10 +143,10 @@
 
     /* CNPJ com dígito verificador (igual ao desenho). */
     function cnpjOk(n) {
-        if (!/^\d{14}$/.test(n) || /^(\d)\1+$/.test(n)) { return false; }
+        if (!/^[0-9A-Z]{12}\d{2}$/.test(n) || /^(\d)\1+$/.test(n)) { return false; }
         function dv(b) {
             var s = 0, p = b - 7;
-            for (var i = 0; i < b; i++) { s += +n[i] * p--; if (p < 2) { p = 9; } }
+            for (var i = 0; i < b; i++) { s += (n.charCodeAt(i) - 48) * p--; if (p < 2) { p = 9; } }
             var r = s % 11;
             return r < 2 ? 0 : 11 - r;
         }
@@ -183,15 +185,16 @@
             erro('');
             var n = so(i.value);
             if (i.dataset.meCampo === 'cep' && n.length === 8) { buscaCep(n); }
-            if (i.dataset.meCampo === 'doc' && n.length === 14) {
-                if (!cnpjOk(n)) { erro(T('erro_cnpj')); return; }
-                buscaCnpj(n);
+            var d = docLimpo(i.value);
+            if (i.dataset.meCampo === 'doc' && d.length === 14) {
+                if (!cnpjOk(d)) { erro(T('erro_cnpj')); return; }
+                buscaCnpj(d);
             }
         });
     });
 
     function valida() {
-        var nome = campo('nome'), doc = so(campo('doc').value), email = campo('email').value.trim();
+        var nome = campo('nome'), doc = docLimpo(campo('doc').value), email = campo('email').value.trim();
         if (!nome.value.trim()) { return T('erro_nome'); }
         if (doc && doc.length !== 11 && doc.length !== 14) { return T('erro_doc_tamanho'); }
         if (doc.length === 14 && !cnpjOk(doc)) { return T('erro_cnpj'); }

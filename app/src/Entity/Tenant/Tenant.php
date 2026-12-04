@@ -11,6 +11,7 @@ use App\Repository\TenantRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use App\Shared\Contract\Auditavel;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: TenantRepository::class)]
@@ -148,9 +149,11 @@ class Tenant implements Auditavel
         return $this->cnpj;
     }
 
+    /** Grava sem a máscara; o CNPJ com letras (formato novo) fica em maiúsculas. Vazio e nulo seguem como vieram. */
     public function setCnpj(?string $cnpj): static
     {
-        $this->cnpj = $cnpj;
+        $this->cnpj = $cnpj === null ? null : DigitoVerificador::cnpjSemMascara($cnpj);
+
         return $this;
     }
 
