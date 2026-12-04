@@ -6,10 +6,12 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Cargo;
 use App\Entity\Tenant\Lotacao;
 use App\Entity\Tenant\TenantRole;
+use App\Profile\Enum\VinculoColaborador;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -72,7 +74,46 @@ class EditUserTenantRoleType extends AbstractType
                 'second_options'  => ['label' => 'Confirmar nova senha'],
             ]);
 
+        $this->adicionarContrato($builder, $options);
         $this->adicionarOpcionais($builder, $options);
+    }
+
+    /**
+     * Tipo de vínculo, início do contrato e CNPJ ao lado da admissão (decisão do dono, 04/12/2026: quem altera é o RH e
+     * os administradores, pela ficha). A tela só mostra e só envia o que cabe ao tipo escolhido; o resto não é gravado.
+     *
+     * @param array<string, mixed> $options
+     */
+    private function adicionarContrato(FormBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->add('tipoVinculo', EnumType::class, [
+                'class'        => VinculoColaborador::class,
+                'label'        => 'Tipo de vínculo',
+                'choice_label' => static fn (VinculoColaborador $tipo): string => $tipo->rotulo(),
+                'placeholder'  => false,
+                'required'     => false,
+                'mapped'       => false,
+                'data'         => $options['tipo_vinculo'],
+                'attr'         => ['class' => 'form-select'],
+            ])
+            ->add('contratoInicio', DateType::class, [
+                'label'    => 'Início do contrato',
+                'required' => false,
+                'mapped'   => false,
+                'widget'   => 'single_text',
+                'html5'    => true,
+                'input'    => 'datetime_immutable',
+                'data'     => $options['contrato_inicio'],
+                'attr'     => ['class' => 'form-control'],
+            ])
+            ->add('cnpj', TextType::class, [
+                'label'    => 'CNPJ',
+                'required' => false,
+                'mapped'   => false,
+                'data'     => $options['cnpj'],
+                'attr'     => ['maxlength' => 18, 'class' => 'form-control', 'placeholder' => 'Números ou letras'],
+            ]);
     }
 
     /** @param array<string, mixed> $options */
@@ -119,6 +160,9 @@ class EditUserTenantRoleType extends AbstractType
             'tenant_cargos'   => [],
             'tenant_lotacoes' => [],
             'data_admissao'   => null,
+            'tipo_vinculo'    => VinculoColaborador::Clt,
+            'contrato_inicio' => null,
+            'cnpj'            => null,
             'pode_marcar_controladoria' => false,
             'pede_senha_atual' => false, // só na própria ficha: trocar a própria senha exige a atual
         ]);
@@ -127,6 +171,9 @@ class EditUserTenantRoleType extends AbstractType
         $resolver->setAllowedTypes('tenant_cargos',   ['array']);
         $resolver->setAllowedTypes('tenant_lotacoes', ['array']);
         $resolver->setAllowedTypes('data_admissao',   ['null', \DateTimeInterface::class]);
+        $resolver->setAllowedTypes('tipo_vinculo', VinculoColaborador::class);
+        $resolver->setAllowedTypes('contrato_inicio', ['null', \DateTimeInterface::class]);
+        $resolver->setAllowedTypes('cnpj', ['null', 'string']);
         $resolver->setAllowedTypes('pode_marcar_controladoria', 'bool');
         $resolver->setAllowedTypes('pede_senha_atual', 'bool');
     }

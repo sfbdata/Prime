@@ -19,6 +19,7 @@ use App\Tests\Factory\Pasta\PastaFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * Judicialização do caso (Onda 8B, em CasoController). Desde 2026-08-27
@@ -156,6 +157,29 @@ final class JudicializarMutacaoControllerTest extends CobrancaWebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
         self::assertSame(StatusCaso::Ativo, $em->find(CasoCobranca::class, $casoId)->getStatus());
+    }
+
+    #[TestDox('Vincular pasta existente: quem edita pastas vincula; quem só pode ver recebe o aviso e o caso não muda')]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testVincularSegueAPermissaoDeEditarAPasta(bool $edita): void
+    {
+        $client = static::createClient();
+        $capacidades = ['resources.cobranca.gerenciar', 'modules.pastas.view', 'resources.pasta.view'];
+        [, $tenant] = $this->criarOperadorComCapacidades($client, $edita ? [...$capacidades, 'resources.pasta.edit'] : $capacidades);
+        [, $caso] = $this->semearGrafo($tenant);
+        $pasta = PastaFactory::createOne(['tenant' => $tenant])->_real();
+        $casoId = (int) $caso->getId();
+        $crawler = $client->request('GET', '/cobrancas/objetos/' . $caso->getObjeto()->getId());
+
+        $client->request('POST', '/cobrancas/casos/' . $casoId . '/judicializar', [
+            'judicializar_caso' => ['modo' => 'vincular', 'pastaId' => (string) $pasta->getId(), '_token' => $this->tokenDoFormulario($crawler, 'judicializar_caso')],
+        ]);
+
+        self::assertResponseRedirects('/cobrancas/objetos/' . $caso->getObjeto()->getId());
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertSame($edita ? StatusCaso::Judicializado : StatusCaso::Ativo, $em->find(CasoCobranca::class, $casoId)->getStatus());
     }
 
     #[TestDox('Judicializar sem a capacidade: negado (redirect, não caso)')]

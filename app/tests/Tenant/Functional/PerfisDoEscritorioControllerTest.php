@@ -119,7 +119,7 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         self::assertSame('Usuário Primário', trim($primario->filter('.pf-col-perfil > .pf-perfil-nome > b')->text()));
         self::assertCount(1, $primario->filter('.pf-col-classe > .pf-selo-primario'));
         self::assertStringContainsString('Quem abriu a conta.', $primario->filter('.pf-col-perfil > .pf-perfil-desc')->text());
-        $totalCatalogo = count($this->em->getRepository(Permission::class)->findAll());
+        $totalCatalogo = array_sum(array_map(count(...), $this->em->getRepository(Permission::class)->findAllGrouped()));
         self::assertSame($totalCatalogo . ' permissões', trim($primario->filter('.pf-col-perm > .pf-perm-topo > b')->text()));
         self::assertSame('2', trim($primario->filter('.pf-col-usu > b')->text()), 'titular + sócio');
         self::assertCount(0, $primario->filter('[data-pf-excluir]'), 'o primário não tem lixeira');
@@ -218,7 +218,7 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         $this->darPermissao($this->perfilAdvogado, 'admin.roles.manage');
         $master = $this->criarUsuario('Master Selo', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
         $this->em->flush();
-        $total = count($this->em->getRepository(Permission::class)->findAll());
+        $total = array_sum(array_map(count(...), $this->em->getRepository(Permission::class)->findAllGrouped()));
 
         $this->logarComTenant($this->client, $master, $this->tenant);
         $crawler = $this->client->request('GET', $this->urlLista());

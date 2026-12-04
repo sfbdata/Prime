@@ -48,6 +48,10 @@ auditoria:
             dataNascimento: Data de nascimento
             ctps: CTPS
             serie: Série da CTPS
+            dataAdmissao: Data de admissão
+            tipoVinculo: Tipo de vínculo
+            contratoInicio: Início do contrato
+            cnpj: CNPJ
     sem_alteracoes: Sem alterações detalhadas.
     nenhum_registro: Nenhum registro encontrado para os filtros informados.
     paginacao: Paginação da trilha de auditoria

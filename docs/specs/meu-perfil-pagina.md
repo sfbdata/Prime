@@ -14,7 +14,7 @@ compactação de contexto, releia antes de continuar.
   como seletor (tradução das telas é projeto à parte); ordem PR 1 (menu) e depois PR 2 (página).
 - 19/10: excluir conta mantém a quarentena de 365 dias, recuperável pelo Master; nada do lado do primário diz
   "irreversível".
-- Decisões da coordenação (19/10): o secundário edita a própria data de admissão, com auditoria; suspenso e em análise
+- Decisões da coordenação (19/10; SUPERADA em 04/12/2026: admissão, início do contrato e CNPJ ficam só para leitura em Meu Perfil, quem altera é o RH e os administradores pela ficha): o secundário editava a própria data de admissão, com auditoria; suspenso e em análise
   não recebem atribuição nova, e editar preserva quem já estava (`ColaboradoresAtribuiveis`).
 
 **Contratos com outras sessões**
@@ -85,8 +85,8 @@ Fora deste PR: várias inscrições na OAB (PR 3), Excluir conta (PR 5). O card 
 
 - **Vínculo com o escritório** (5 botões: Empregado CLT, Associado, Prestador / PJ, Sócio, Estagiário) com a
   ajuda de cada um. **Só o primário do escritório (ou o Master) altera**; o secundário vê os botões travados
-  e "Definido pelo escritório. Para alterar, fale com o usuário primário." O servidor ignora o vínculo vindo
-  de quem não pode alterar.
+  e "Definido pelo escritório. Para alterar, fale com o RH ou um administrador." O servidor ignora o vínculo vindo
+  de quem não pode alterar. O RH e os administradores escolhem o tipo pela ficha do colaborador (04/12/2026).
 - Nome completo, Frase do perfil, Telefone / WhatsApp, CPF (11 dígitos se informado), Nascimento.
 - Conforme o vínculo escolhido: CLT = CTPS, Série, Data de admissão; PJ = CNPJ (se houver) e Início do contrato;
   Estagiário = Início do estágio; Sócio = Entrada na sociedade; Associado = Início do contrato.
@@ -111,7 +111,13 @@ Isolamento: `vinculo_no_escritorio` é TenantAware; a leitura e a gravação par
   chave fora do catálogo responde 400.
 - `POST /perfil/revisao` (CSRF): grava a confirmação mensal.
 
-## 5. Pergunta em aberto (enviada ao coordenador)
+## 5. Pergunta em aberto (enviada ao coordenador) e decisão de 04/12/2026
+
+**Decisão do dono (04/12/2026):** a data de admissão, o início do contrato e o CNPJ do vínculo ficam só para
+leitura em Meu Perfil para quem não gere o vínculo (só o primário do escritório ou o Master edita ali). O RH e os
+administradores (`admin.users.manage`) alteram pela ficha do colaborador (`AlterarContratoPelaFichaUseCase`), com
+registro no histórico da ficha. A cobrança de cadastro completo deixa de pedir o início do contrato a quem não o edita.
+O texto abaixo é o histórico da pergunta anterior.
 
 O desenho deixa o secundário editar a própria data de admissão e início do contrato (só o vínculo fica
 travado). A admissão sai no espelho de ponto. Implementado como no desenho; se o dono preferir travar

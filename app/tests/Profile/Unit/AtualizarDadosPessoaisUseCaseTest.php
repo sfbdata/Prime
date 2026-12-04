@@ -184,15 +184,50 @@ final class AtualizarDadosPessoaisUseCaseTest extends TestCase
         self::assertNull($userTenant->getDataAdmissao(), 'PJ não mexe na admissão');
     }
 
-    #[TestDox('secundário: o tipo que vier no formulário é ignorado, mas a admissão (CLT) é gravada')]
-    public function testSecundarioNaoTrocaOTipoMasGravaAdmissao(): void
+    #[TestDox('sem permissão: tipo, admissão, início do contrato e CNPJ enviados são ignorados e nada do vínculo é gravado')]
+    public function testSemPermissaoIgnoraTipoEContrato(): void
+    {
+        $userTenant = new UserTenant(new User(), new Tenant());
+        $userTenant->setDataAdmissao(new \DateTimeImmutable('2020-05-04'));
+        $this->vinculos->expects($this->never())->method('salvar');
+        $input                 = $this->inputCompleto();
+        $input->vinculo        = VinculoColaborador::Pj;
+        $input->dataAdmissao   = new \DateTime('2024-02-10');
+        $input->contratoInicio = new \DateTime('2026-03-01');
+        $input->cnpj           = '12.345.678/0001-90';
+
+        $this->sut->executar($this->perfil, $input, $userTenant, false);
+
+        self::assertSame('2020-05-04', $userTenant->getDataAdmissao()?->format('Y-m-d'));
+        self::assertSame('Maria Souza', $this->perfil->getNomeCompleto(), 'os dados da pessoa seguem gravando');
+    }
+
+    #[TestDox('sem permissão: campo ausente não apaga o contrato gravado')]
+    public function testSemPermissaoCampoAusenteNaoApaga(): void
+    {
+        $userTenant = new UserTenant(new User(), new Tenant());
+        $userTenant->setDataAdmissao(new \DateTimeImmutable('2020-05-04'));
+        $vinculo = new VinculoNoEscritorio(new Tenant(), new User());
+        $vinculo->definirTipo(VinculoColaborador::Pj);
+        $vinculo->definirContratoInicio(new \DateTimeImmutable('2021-01-01'));
+        $vinculo->definirCnpj('12345678000190');
+        $this->vinculos->method('doUsuarioNoEscritorio')->willReturn($vinculo);
+
+        $this->sut->executar($this->perfil, $this->inputCompleto(), $userTenant, false);
+
+        self::assertSame('2020-05-04', $userTenant->getDataAdmissao()?->format('Y-m-d'));
+        self::assertSame('2021-01-01', $vinculo->getContratoInicio()?->format('Y-m-d'));
+        self::assertSame('12345678000190', $vinculo->getCnpj());
+    }
+
+    #[TestDox('com permissão (CLT já gravado): a admissão enviada é gravada')]
+    public function testComPermissaoGravaAdmissao(): void
     {
         [$userTenant, $gravado] = $this->vinculoSemLinha();
         $input               = $this->inputCompleto();
-        $input->vinculo      = VinculoColaborador::Socio;
         $input->dataAdmissao = new \DateTime('2024-02-10');
 
-        $this->sut->executar($this->perfil, $input, $userTenant, false);
+        $this->sut->executar($this->perfil, $input, $userTenant, true);
 
         self::assertSame(VinculoColaborador::Clt, $gravado->valor?->getTipo());
         self::assertSame('2024-02-10', $userTenant->getDataAdmissao()?->format('Y-m-d'));

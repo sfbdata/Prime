@@ -87,7 +87,7 @@ sobre um usuário Master:
   sem lixeira para os outros e não entra no select de promover.
 
 Vale também em escritório com `criado_por` nulo. **Não** é garantido o resto: os dados do VÍNCULO do
-Master com o escritório (código do colaborador, cargo, lotação, data de admissão, ponto, jornada e
+Master com o escritório (código do colaborador, cargo, lotação, data de admissão, tipo de vínculo, início do contrato e CNPJ (desde 04/12/2026 só pela ficha; em Meu Perfil ficam só para leitura), ponto, jornada e
 acessos item a item) continuam editáveis por quem administra usuários daquele escritório
 (`admin.users.manage`), como os de qualquer colaborador. Além do `PermissionChecker`, essa role é verificada
 em outros pontos:
@@ -356,7 +356,7 @@ canAccessModule($u, $t, 'clientes')          == hasPermission($u, $t, 'modules.c
 | `admin.servicedesk.manage` | `ServiceDeskController` (l. 74, 209, 246, 286, 333) | Dashboard + 4 ações | — |
 | `admin.ponto.manage` | `TenantController` (l. 1516, 1570, 1636) | Criar/editar/excluir sede — sem listagem protegida | — |
 | `admin.audit.view` | `AuditLogController` (l. 38) | Listagem e desfazer | Desfazer Sede exige também `admin.ponto.manage`; Cargo e Lotação, `admin.tenant.settings.manage`; Chamado, anexo e interação, `admin.servicedesk.manage`; Evento, `admin.users.manage` ou ser o criador; LegendaCor não se desfaz (achado de auditoria interna F19). Meta e pasta pedem a guarda da tela (`GuardaDaTelaNoDesfazer`: na meta, módulo `tarefas`, `AcessoAMeta` e a barreira do cadeado para qualquer campo, e por campo o que a rota pede (prazo pelo criador; conclusão e reabertura por quem cuida e com edição da pasta; etapa por quem cuida; título com edição da pasta); `AcessoAPasta::podeEditar` na pasta-mãe, e a observação dos Detalhes também pelo `EditarObservacaoDetalhesUseCase::podeEditar`; mensagem da pasta: ver a pasta, cadeado em `Editar` e `EditarMensagemPastaUseCase::podeEditar`); TarefaMensagem e Notificacao não se desfazem. A entidade precisa provar que é do escritório da sessão (`DesfazerAlteracaoAuditLogUseCase::carregarEntidade`, fail-closed: TenantAware, Sede, Cargo e Lotação pelo escritório, anexo e interação pelo chamado); sem prova, "Registro não encontrado.". O log de entidade com dono nasce com o escritório do dono, não com o da sessão (`AuditLogSubscriber::tenantDoRegistro`; auditoria 3.01) |
-| `admin.tarefas.manage` | **NENHUM** | — | **Permissão fantasma** — existe no catálogo e na sidebar mas nenhum controller a verifica |
+| `admin.tarefas.manage` | **NENHUM** | — | Sem função: continua no banco, mas saiu da tela de Perfis em 04/12/2026 (`PermissionRepository::FORA_DA_TELA_DE_PERFIS`) |
 
 ### Seção admin da sidebar
 
@@ -730,6 +730,15 @@ que sobram saem por `TarefaRepository::escoparPelaAba`. Primário e Master veem 
 recomendação (a guarda do "concluir"). A regra acima é só o piso de leitura e escrita por id, que vale para
 todas as ações da meta antes da regra própria de cada uma.
 
+### Quem recebeu a permissão pode usá-la, com registro (decisões do dono, 04/12/2026)
+
+A permissão entregue por um administrador vale por inteiro; o controle é o registro de quem fez e quando.
+- `admin.users.manage`: edita os dados e lança horas pagas de qualquer pessoa do escritório.
+- `admin.access_requests.approve`: aprova qualquer pedido de acesso e, junto com `admin.users.manage`, concede acesso pela ficha. O cadeado da pasta continua sendo o teto.
+- Responsáveis da meta: troca quem edita a pasta.
+- Modelos de peça e de checklist: são do escritório e quem edita pastas os mantém.
+- Vincular uma pasta existente a um caso de cobrança altera a pasta, então exige editá-la.
+
 ---
 
 ### Rotas que funcionam sem escritório na sessão (auditoria 1.09, 05/11/2026)
@@ -799,10 +808,10 @@ nenhuma pasta específica — é apenas o fallback genérico.
 
 ### F4 — admin.tarefas.manage é permissão fantasma
 
-`admin.tarefas.manage` está no catálogo (`PermissionFixture.php`) e
-na condição de visibilidade da seção admin da sidebar
-(`_sidebar.html.twig`, linhas ~65–75). Nenhum controller verifica
+`admin.tarefas.manage` está no catálogo (`PermissionFixture.php`). Nenhum controller verifica
 essa permissão. Atribuí-la não libera nenhuma funcionalidade.
+
+**Resolvido em 04/12/2026 (decisão do dono):** a caixa saiu da tela de Perfis. O código continua no banco.
 
 ### F5 — admin e módulo são tecnicamente a mesma coisa
 

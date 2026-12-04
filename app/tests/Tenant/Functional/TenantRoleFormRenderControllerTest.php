@@ -10,6 +10,8 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Permission\Permission;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
+use App\Entity\Tenant\TenantRolePermission;
+use App\Repository\PermissionRepository;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -59,6 +61,38 @@ final class TenantRoleFormRenderControllerTest extends JusPrimeWebTestCase
             $crawler->filter('input[type=checkbox][value="resources.cobranca.gerenciar"]')->count(),
             'a permissão resources.cobranca.gerenciar deveria ser renderizada (bloco "Outros recursos")',
         );
+    }
+
+    #[TestDox('permissão sem função no sistema não aparece na tela de perfis, nem quando o perfil já a tinha')]
+    public function testPermissaoSemFuncaoNaoAparece(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $codigo = PermissionRepository::FORA_DA_TELA_DE_PERFIS[0];
+        $permissao = $em->getRepository(Permission::class)->findOneBy(['code' => $codigo]);
+        if ($permissao === null) {
+            $permissao = (new Permission())->setCode($codigo)->setDescription($codigo)->setGroup('admin');
+            $em->persist($permissao);
+        }
+        $tenant = $this->criarTenant();
+        $admin  = $this->criarAdmin($tenant);
+        $perfil = (new TenantRole())->setTenant($tenant)->setName('Perfil antigo')->setIsSystem(false);
+        $em->persist($perfil);
+        $vinculo = (new TenantRolePermission())->setTenantRole($perfil)->setPermission($permissao);
+        $em->persist($vinculo);
+        $em->flush();
+        $this->logarComTenant($client, $admin, $tenant);
+
+        foreach (["/tenant/{$tenant->getId()}/roles/new", "/tenant/{$tenant->getId()}/roles/{$perfil->getId()}/edit"] as $url) {
+            $crawler = $client->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            self::assertGreaterThan(0, $crawler->filter('input[type=checkbox][value="admin.users.manage"]')->count());
+            self::assertCount(0, $crawler->filter('input[value="' . $codigo . '"]'));
+        }
+
+        $client->submit($crawler->filter('input[name$="[name]"]')->closest('form')->form());
+        self::assertResponseRedirects();
+        self::assertSame(1, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM tenant_role_permission WHERE tenant_role_id = ?', [$perfil->getId()]), 'salvar o perfil não mexe no que a tela não oferece');
     }
 
     /**

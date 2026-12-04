@@ -120,10 +120,10 @@ final class EditarColaboradorTelaTest extends JusPrimeWebTestCase
         $corpo = $painel->filter('section.colab-card > form#form-perfil-colaborador > .sc');
         self::assertSame(['VÍNCULO', 'ALTERAR SENHA (OPCIONAL)'], $corpo->filter('.sc > .st2')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertSame(
-            ['Código do colaborador', 'Perfil', 'Cargo', 'Lotação', 'Data de admissão'],
+            ['Código do colaborador', 'Perfil', 'Cargo', 'Lotação', 'Data de admissão', 'Tipo de vínculo', 'Início do contrato', 'CNPJ'],
             $corpo->filter('.sc > .g2')->first()->filter('.g2 > label.f')->each(static fn (Crawler $l): string => trim((string) preg_replace('/\s+/', ' ', $l->getNode(0)->firstChild->textContent ?? ''))),
         );
-        self::assertCount(5, $corpo->filter('.sc > .g2')->first()->filter('.g2 > label.f > .in'));
+        self::assertCount(8, $corpo->filter('.sc > .g2')->first()->filter('.g2 > label.f > .in'));
         self::assertSame('Define o que a pessoa vê e faz no sistema.', trim($corpo->filter('.g2 > label.f')->eq(1)->filter('small')->text()));
         self::assertCount(2, $corpo->filter('.sc > .g2')->last()->filter('.g2 > label.f > input.in[type="password"]'));
         self::assertSame('Preencha apenas se quiser alterar a senha.', trim($corpo->filter('.sc > .g2')->last()->filter('small')->text()));
