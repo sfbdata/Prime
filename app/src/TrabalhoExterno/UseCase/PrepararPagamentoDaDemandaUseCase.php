@@ -11,6 +11,7 @@ use App\Pagamento\Enum\StatusDoPagamento;
 use App\Pagamento\UseCase\CancelarCobrancaDaOrigemUseCase;
 use App\Pagamento\UseCase\ConsultarCobrancaDaOrigemUseCase;
 use App\Pagamento\UseCase\EmitirCobrancaPixUseCase;
+use App\Shared\Service\DigitoVerificador;
 use App\TrabalhoExterno\Entity\DemandaExterna;
 use App\TrabalhoExterno\Enum\AcaoDemanda;
 use App\TrabalhoExterno\Service\ApresentadorDoPagamento;
@@ -32,6 +33,7 @@ use App\TrabalhoExterno\Service\PoliticaDaDemanda;
 final class PrepararPagamentoDaDemandaUseCase
 {
     public const VALIDADE_EM_HORAS = 24;
+    public const AVISO_CNPJ_COM_LETRAS = 'A confirmação automática ainda não aceita CNPJ com letras. Pague pelo código abaixo e envie o comprovante.';
     public const AVISO_INDISPONIVEL = 'Confirmação automática indisponível agora. Pague pelo código abaixo e envie o comprovante.';
 
     public function __construct(
@@ -99,6 +101,9 @@ final class PrepararPagamentoDaDemandaUseCase
     private function emitirTentativa(DemandaExterna $demanda, int $centavos, int $tentativa, \DateTimeImmutable $agora): ?string
     {
         $tenant = $demanda->getTenant();
+        if (DigitoVerificador::ehCnpjAlfanumerico($tenant->getCnpj())) {
+            return self::AVISO_CNPJ_COM_LETRAS;
+        }
         try {
             $emitida = $this->emitir->executar(new EmitirCobrancaPixInput(
                 (int) $tenant->getId(),

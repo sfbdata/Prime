@@ -149,10 +149,10 @@ class Tenant implements Auditavel
         return $this->cnpj;
     }
 
-    /** Grava sem a máscara; o CNPJ com letras (formato novo) fica em maiúsculas. Vazio e nulo seguem como vieram. */
+    /** O CNPJ com letras (formato novo) grava sem a máscara e em maiúsculas. O resto segue como veio. */
     public function setCnpj(?string $cnpj): static
     {
-        $this->cnpj = $cnpj === null ? null : DigitoVerificador::cnpjSemMascara($cnpj);
+        $this->cnpj = DigitoVerificador::ehCnpjAlfanumerico($cnpj) ? DigitoVerificador::cnpjSemMascara($cnpj) : $cnpj;
 
         return $this;
     }

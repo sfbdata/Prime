@@ -180,6 +180,19 @@ final class AtualizarClienteConfirmacaoTest extends KernelTestCase
         self::assertSame([2, 4], array_column($resultado['criados'], 'item'));
     }
 
+    #[TestDox('dois CNPJs com letras que só têm os números iguais são empresas diferentes; o mesmo CNPJ em outra escrita é repetido')]
+    public function testCnpjComLetrasNaoSeConfunde(): void
+    {
+        $proposta = $this->chamar(['acao' => 'cadastrar', 'clientes' => [
+            ['tipo' => 'pj', 'campos' => ['razao_social' => 'Empresa Um Ltda', 'cnpj' => '12ABC34501DE35']],
+            ['tipo' => 'pj', 'campos' => ['razao_social' => 'Empresa Dois Ltda', 'cnpj' => '12HLG34501DE35']],
+            ['tipo' => 'pj', 'campos' => ['razao_social' => 'Empresa Um de Novo Ltda', 'cnpj' => '12.ABC.345/01DE-35']],
+        ]]);
+
+        $fora = $proposta->dados['detalhes']['fora_da_lista'];
+        self::assertSame([[3, AtualizarClienteLote::MOTIVO_REPETIDO_NA_LISTA]], array_map(static fn (array $f): array => [$f['item'], $f['motivo']], $fora));
+    }
+
     #[TestDox('12.22: sem resources.carteira.gerenciar, o item sem pasta sai (sem permissão) e o da pasta fica; se nenhum sobra, não há proposta')]
     public function testSemCarteiraGerenciar(): void
     {

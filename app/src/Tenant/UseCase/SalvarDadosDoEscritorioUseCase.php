@@ -180,8 +180,7 @@ final class SalvarDadosDoEscritorioUseCase
 
     private function cep(string $bruto): ?string
     {
-        // O CNPJ novo tem letras: elas ficam (em maiúsculas); CPF e CNPJ só com números seguem só com dígitos.
-        $digitos = DigitoVerificador::cnpjSemMascara($this->limpar($bruto));
+        $digitos = DigitoVerificador::digitos($this->limpar($bruto));
         if ($digitos === '') {
             return null;
         }
