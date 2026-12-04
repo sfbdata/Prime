@@ -95,10 +95,7 @@ final class VincularPublicacaoAPastaUseCase
         $nup = trim($nup);
         // Fora da lixeira na própria busca: com o número da lápide reusado por uma pasta nova, a busca
         // sem esse filtro podia achar a lápide e recusar a pasta viva (18/11/2026).
-        $pasta = $nup === '' ? null : $this->pastas->findDoEscritorioPorNup($nup, $tenant);
-        if (!$pasta instanceof Pasta) {
-            throw new VinculoDaPublicacaoInvalidoException(sprintf('A Pasta %s não existe neste escritório. Use "Abrir nova pasta".', $nup));
-        }
+        $pasta = $this->pastaDoNup($tenant, $usuario, $nup);
 
         return $this->executarPorNumero($tenant, $usuario, $numero, (int) $pasta->getId(), $trocarDaPastaId);
     }
@@ -114,10 +111,7 @@ final class VincularPublicacaoAPastaUseCase
         $nup = trim($nup);
         // Fora da lixeira na própria busca: com o número da lápide reusado por uma pasta nova, a busca
         // sem esse filtro podia achar a lápide e recusar a pasta viva (18/11/2026).
-        $pasta = $nup === '' ? null : $this->pastas->findDoEscritorioPorNup($nup, $tenant);
-        if (!$pasta instanceof Pasta) {
-            throw new VinculoDaPublicacaoInvalidoException(sprintf('A Pasta %s não existe neste escritório. Use "Abrir nova pasta".', $nup));
-        }
+        $pasta = $this->pastaDoNup($tenant, $usuario, $nup);
 
         return $this->executar($tenant, $usuario, $publicacaoId, (int) $pasta->getId(), $trocarDaPastaId);
     }
@@ -154,6 +148,22 @@ final class VincularPublicacaoAPastaUseCase
         }
 
         $this->reconciliar->executar($tenant);
+    }
+
+    /**
+     * Pasta do escritório pelo NUP digitado. A que o cadeado oculta para quem pede recebe a mesma recusa da que
+     * não existe: o aviso não diz se o número é de uma pasta que a pessoa não pode ver.
+     *
+     * @throws VinculoDaPublicacaoInvalidoException
+     */
+    private function pastaDoNup(Tenant $tenant, User $usuario, string $nup): Pasta
+    {
+        $pasta = $nup === '' ? null : $this->pastas->findDoEscritorioPorNup($nup, $tenant);
+        if (!$pasta instanceof Pasta || !$this->acesso->podeVer($usuario, $pasta)) {
+            throw new VinculoDaPublicacaoInvalidoException(sprintf('A Pasta %s não existe neste escritório. Use "Abrir nova pasta".', $nup));
+        }
+
+        return $pasta;
     }
 
     private function pastaEditavel(Tenant $tenant, User $usuario, int $pastaId): Pasta

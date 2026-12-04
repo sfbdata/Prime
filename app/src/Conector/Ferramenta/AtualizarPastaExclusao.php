@@ -219,7 +219,7 @@ final class AtualizarPastaExclusao implements AtualizarPastaGrupo
         $marcador = $this->marcadorConferido($dados, $chamada);
         $id = (int) $marcador->getId();
         $nome = $this->texto->protegido($chamada->contexto->escritorio, $marcador->getNome());
-        AtualizarPastaRecusa::gravando(fn (): Marcador => $this->excluirMarcador->executar($id, $chamada->contexto->escritorio), self::RECUSA);
+        AtualizarPastaRecusa::gravando(fn (): Marcador => $this->excluirMarcador->apagar($id, $chamada->contexto->escritorio), self::RECUSA);
 
         return new ResultadoDaConfirmacao(['estado' => 'excluido', 'alvo' => 'marcador', 'marcador_id' => $id, 'nome' => $nome], [$id], ['marcador' => 1], ['marcador' => [$id]]);
     }

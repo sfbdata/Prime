@@ -31,6 +31,7 @@
             </div>
             {% endif %}
             <form method="post" action="{{ path('pasta_new') }}" id="form-nova-pasta-modal">
+                <input type="hidden" name="_token" value="{{ csrf_token('pasta_nova') }}">
                 {% if desenho11 %}
                 <div class="exp-nova-corpo">
                     <div class="exp-nova-info"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'comum.nova_pasta.numero_automatico'|trans }}</span><span class="exp-nova-prox js-nova-prox"></span></div>

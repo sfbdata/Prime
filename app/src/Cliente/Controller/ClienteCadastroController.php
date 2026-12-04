@@ -146,11 +146,8 @@ final class ClienteCadastroController extends AbstractController
             throw $this->createAccessDeniedException('Sem acesso a este cliente.');
         }
 
-        $pasta = $this->pastaDoContexto($request->query->get('pasta'), $tenant);
         // A pasta de contexto só vale para quem pode VÊ-la: senão, nem aba Réu nem "usar outro cadastro" nela.
-        if ($pasta !== null && !$this->permissionChecker->canAccessResource($usuario, $tenant, AccessRequest::RESOURCE_PASTA, (int) $pasta->getId(), AccessRequest::ACTION_VIEW)) {
-            $pasta = null;
-        }
+        $pasta = $this->pastaDoContextoVisivel($request->query->get('pasta'), $usuario, $tenant);
 
         return $this->renderJanela($cliente, $pasta, $usuario, $tenant, $request, false,
             $this->permissionChecker->canAccessResource($usuario, $tenant, AccessRequest::RESOURCE_CLIENTE, $id, AccessRequest::ACTION_EDIT));
@@ -286,7 +283,7 @@ final class ClienteCadastroController extends AbstractController
         unset($campos['_token'], $campos['pasta']);
         try {
             $alterados = $this->salvar->executar($cliente, array_map('strval', array_filter($campos, 'is_scalar')), $usuario, $tenant,
-                $this->pastaDoContexto($request->request->get('pasta'), $tenant));
+                $this->pastaDoContextoVisivel($request->request->get('pasta'), $usuario, $tenant));
         } catch (SemPermissaoParaEditarClienteException $e) {
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (DocumentoJaCadastradoException $e) {
@@ -381,6 +378,17 @@ final class ClienteCadastroController extends AbstractController
         }
 
         return [$cliente, $tenant];
+    }
+
+    /** Pasta de contexto do escritório que `$usuario` pode ver; sem isso, `null` (o cadastro segue, só sem a pasta). */
+    private function pastaDoContextoVisivel(mixed $pastaId, User $usuario, Tenant $tenant): ?Pasta
+    {
+        $pasta = $this->pastaDoContexto($pastaId, $tenant);
+        if ($pasta !== null && !$this->permissionChecker->canAccessResource($usuario, $tenant, AccessRequest::RESOURCE_PASTA, (int) $pasta->getId(), AccessRequest::ACTION_VIEW)) {
+            return null;
+        }
+
+        return $pasta;
     }
 
     private function pastaDoContexto(mixed $pastaId, Tenant $tenant): ?Pasta

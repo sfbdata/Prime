@@ -133,7 +133,11 @@ final class ExpedienteController extends AbstractController
     /** @return array<string, mixed> */
     private function dadosDoTrilho(Tenant $tenant): array
     {
+        /** @var User $usuario */
+        $usuario = $this->getUser();
+
         return [
+            'podeExcluirMarcador' => $this->excluirMarcadorUseCase->podeExcluir($usuario, $tenant),
             'pastas'              => $this->marcadorRepository->findRaizPorTenant($tenant),
             'contagemPastas'      => $this->pastaRepository->countPorMarcadores($tenant, $this->quemConsulta()),
             'contagemRaiz'        => $this->pastaRepository->countPorMarcadoresDeTopoComFilhos($tenant, $this->quemConsulta()),
@@ -266,8 +270,12 @@ final class ExpedienteController extends AbstractController
             return $this->json(['erro' => 'Token inválido.'], Response::HTTP_FORBIDDEN);
         }
 
+        if (!$this->excluirMarcadorUseCase->podeExcluir($user, $tenant)) {
+            return $this->json(['erro' => ExcluirMarcadorUseCase::RECUSA], Response::HTTP_FORBIDDEN);
+        }
+
         try {
-            $marcador = $this->excluirMarcadorUseCase->executar($id, $tenant);
+            $marcador = $this->excluirMarcadorUseCase->executar($id, $tenant, $user);
         } catch (\DomainException $e) {
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_NOT_FOUND);
         }

@@ -207,10 +207,12 @@
             { rotulo: BJ_T.t('expediente.js.trilho.menu_mover_para_cima'), icone: 'bi-arrow-up', acao: function () { moverVizinho(el, -1); } },
             { rotulo: BJ_T.t('expediente.js.trilho.menu_mover_para_baixo'), icone: 'bi-arrow-down', acao: function () { moverVizinho(el, 1); } },
             { rotulo: BJ_T.t('expediente.js.trilho.menu_editar'), icone: 'bi-pencil', acao: function () { abrirModal({ el: el }); } },
-            { rotulo: BJ_T.t('expediente.js.trilho.menu_duplicar'), icone: 'bi-files', acao: function () { duplicar(el); } },
-            '-',
-            { rotulo: BJ_T.t('expediente.js.trilho.menu_excluir_marcador'), icone: 'bi-trash3', perigo: true, acao: function () { excluir(el); } }
+            { rotulo: BJ_T.t('expediente.js.trilho.menu_duplicar'), icone: 'bi-files', acao: function () { duplicar(el); } }
         ];
+        /* Só o primário e os administradores do escritório apagam marcador (o servidor confere de novo). */
+        if (trilho().dataset.podeExcluir === '1') {
+            lista.push('-', { rotulo: BJ_T.t('expediente.js.trilho.menu_excluir_marcador'), icone: 'bi-trash3', perigo: true, acao: function () { excluir(el); } });
+        }
         window.ExpMenu.abrir(BJ_T.t('expediente.js.trilho.menu_titulo_marcador', { nome: el.dataset.nome, n: el.dataset.n || '0' }), lista, x, y, el, 'marcador');
     }
 
