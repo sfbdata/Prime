@@ -18,6 +18,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -283,6 +284,27 @@ final class RecuperacaoSenhaControllerTest extends JusPrimeWebTestCase
         self::assertTrue($this->senhaValeNoBanco($user, self::SENHA_NOVA));
         self::assertFalse($this->senhaValeNoBanco($user, self::SENHA_ORIGINAL), 'A senha antiga não pode continuar valendo.');
         self::assertTrue($this->pedidoNoBanco((int) $pedido->getId())?->isUsado(), 'O código é de uso único.');
+    }
+
+    #[TestDox('A resposta fica pronta antes de o pedido ser gravado e o e-mail sair; os dois vêm logo em seguida')]
+    public function testEmailSaiDepoisDaResposta(): void
+    {
+        $client = $this->clienteJson();
+        $user   = $this->criarUsuario();
+        $naResposta = null;
+        static::getContainer()->get('event_dispatcher')->addListener(KernelEvents::TERMINATE, function () use (&$naResposta, $user): void {
+            $naResposta = [
+                count(self::getMailerMessages()),
+                $this->em()->getRepository(RedefinicaoSenha::class)->count(['user' => $user->getId()]),
+            ];
+        }, 1000);
+
+        self::assertSame(['ok' => true], $this->pedirCodigo($client, (string) $user->getEmail()));
+
+        self::assertSame([0, 0], $naResposta, 'a tela não espera o e-mail');
+        self::assertEmailCount(1);
+        self::assertSame(1, $this->em()->getRepository(RedefinicaoSenha::class)->count(['user' => $user->getId()]));
+        self::assertMatchesRegularExpression('#src="https?://[^/"]+/[^"]*bluejus-logo-email#', (string) self::getMailerMessage()?->getHtmlBody(), 'o logotipo do e-mail continua com o endereço completo');
     }
 
     #[TestDox('E-mail sem conta: a mesma resposta, nenhum e-mail e nenhum pedido gravado (RN02)')]

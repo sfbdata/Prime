@@ -13,6 +13,7 @@ use App\Auth\UseCase\ConfirmarCodigoSenhaUseCase;
 use App\Auth\UseCase\RedefinirSenhaUseCase;
 use App\Auth\UseCase\SolicitarCodigoSenhaUseCase;
 use App\Security\LimitadorDeTentativasDeLogin;
+use App\Shared\Service\DepoisDaResposta;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -48,6 +49,7 @@ final class RecuperacaoSenhaController extends AbstractController
         private readonly RateLimiterFactoryInterface $senhaEsqueciIpLimiter,
         private readonly RateLimiterFactoryInterface $senhaEsqueciEmailLimiter,
         private readonly RateLimiterFactoryInterface $senhaCodigoEmailLimiter,
+        private readonly DepoisDaResposta $depoisDaResposta,
     ) {
     }
 
@@ -82,7 +84,10 @@ final class RecuperacaoSenhaController extends AbstractController
             return new JsonResponse(['erro' => self::ERRO_LIMITE], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
-        $this->solicitarCodigo->executar($input, (string) $request->getClientIp(), $request->headers->get('User-Agent'));
+        // RN02: a tela responde na hora; o pedido é tratado e o e-mail sai logo depois.
+        $ip        = (string) $request->getClientIp();
+        $navegador = $request->headers->get('User-Agent');
+        $this->depoisDaResposta->executar(fn () => $this->solicitarCodigo->executar($input, $ip, $navegador));
 
         return new JsonResponse(['ok' => true]);
     }

@@ -140,6 +140,23 @@ final class AtualizarClienteConfirmacaoTest extends KernelTestCase
         self::assertSame(24, $this->vinculos($pasta));
     }
 
+    #[TestDox('CPF já cadastrado de um cliente que a pessoa não pode ver: sai só o motivo, sem id nem nome do cadastro')]
+    public function testDuplicadoDeClienteQueNaoPodeVerNaoMostraOCadastro(): void
+    {
+        $this->cliente();
+        $this->tirarPermissao('resources.cliente.view');
+
+        $proposta = $this->chamar(['acao' => 'cadastrar', 'clientes' => [
+            ['tipo' => 'pf', 'campos' => ['nome' => 'Outra Maria', 'cpf' => '52998224725']],
+            ['tipo' => 'pf', 'campos' => ['nome' => 'Primeiro do Lote', 'cpf' => self::CPF_NOVO]],
+        ]]);
+
+        self::assertSame([
+            ['item' => 1, 'motivo' => AtualizarClienteLote::MOTIVO_JA_CADASTRADO, 'mensagem' => AtualizarClienteLote::JA_CADASTRADO],
+        ], $proposta->dados['detalhes']['fora_da_lista']);
+        self::assertStringNotContainsString('MARIA DO BANCO', json_encode($proposta->dados, JSON_THROW_ON_ERROR));
+    }
+
     #[TestDox('12.22: 51 clientes e a lista vazia recusam com a mensagem fixa, sem proposta')]
     public function testCadastrarCinquentaEUm(): void
     {

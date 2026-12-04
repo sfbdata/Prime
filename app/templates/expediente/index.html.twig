@@ -853,7 +853,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var el = document.getElementById('marcadores-popover');
             if (!el) return;
             el.innerHTML = marcadores.map(function (m) {
-                var bg    = m.cor || 'var(--bs-tertiary-bg)';
+                var bg    = escHtmlPop(m.cor || 'var(--bs-tertiary-bg)');
                 var cor   = m.cor ? '#333' : 'var(--bs-body-color)';
                 var borda = m.cor ? 'border:1px solid rgba(0,0,0,.1);' : '';
                 return '<span style="display:inline-block;border-radius:20px;padding:2px 10px;font-size:.72rem;font-weight:500;color:' + cor + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:' + bg + ';' + borda + '">' + escHtmlPop(m.nome) + '</span>';

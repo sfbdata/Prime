@@ -728,7 +728,7 @@
             if (!el) return;
 
             el.innerHTML = marcadores.map(function (m) {
-                var bg    = m.cor || 'var(--bs-tertiary-bg)';
+                var bg    = escHtmlSimples(m.cor || 'var(--bs-tertiary-bg)');
                 var cor   = m.cor ? 'color:#333;' : '';
                 var borda = m.cor ? 'border:1px solid rgba(0,0,0,.1);' : '';
                 return '<span class="marcadores-popover-badge" style="background:' + bg + ';' + cor + borda + '">' +

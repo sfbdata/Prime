@@ -15,6 +15,7 @@ use App\Conector\DTO\ChamadaDoConector;
 use App\Conector\DTO\RespostaDaFerramenta;
 use App\Conector\DTO\ResultadoDaConfirmacao;
 use App\Conector\Exception\ErroDaFerramenta;
+use App\Entity\Permission\AccessRequest;
 use App\Pasta\Entity\Pasta;
 use App\Service\PermissionChecker;
 use App\Shared\Service\DigitoVerificador;
@@ -197,9 +198,13 @@ final class AtualizarClienteLote
         } catch (ErroDaFerramenta $erro) {
             return [self::recusa($item, $erro->motivo, $erro->getMessage()), null];
         } catch (DocumentoJaCadastradoException $erro) {
-            $existente = ['id' => (int) $erro->existente->getId(), 'nome' => $this->nome($erro->existente, $chamada)];
+            $recusa = self::recusa($item, self::MOTIVO_JA_CADASTRADO, self::JA_CADASTRADO);
+            // Quem não pode ver aquele cliente fica só com o motivo: sem id nem nome do cadastro.
+            if ($this->podeVer($erro->existente, $chamada)) {
+                $recusa += ['cadastro_existente' => ['id' => (int) $erro->existente->getId(), 'nome' => $this->nome($erro->existente, $chamada)]];
+            }
 
-            return [self::recusa($item, self::MOTIVO_JA_CADASTRADO, self::JA_CADASTRADO) + ['cadastro_existente' => $existente], null];
+            return [$recusa, null];
         } catch (CadastroInvalidoException|\DomainException) {
             return [self::recusa($item, self::MOTIVO_CADASTRO_RECUSADO, self::CADASTRO_RECUSADO), null];
         }
@@ -321,6 +326,13 @@ final class AtualizarClienteLote
     private static function recusa(array $item, string $motivo, string $mensagem): array
     {
         return ['item' => $item['item'], 'motivo' => $motivo, 'mensagem' => $mensagem];
+    }
+
+    private function podeVer(Cliente $cliente, ChamadaDoConector $chamada): bool
+    {
+        $contexto = $chamada->contexto;
+
+        return $this->permissoes->canAccessResource($contexto->pessoa, $contexto->escritorio, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
     }
 
     private function nome(Cliente $cliente, ChamadaDoConector $chamada): string

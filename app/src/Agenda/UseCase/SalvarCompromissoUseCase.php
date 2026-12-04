@@ -16,6 +16,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Repository\PastaRepository;
+use App\Pasta\Service\AcessoAPasta;
 use App\Repository\UserRepository;
 use App\Service\PermissionChecker;
 
@@ -39,6 +40,8 @@ final class SalvarCompromissoUseCase
         private readonly UserRepository $usuarios,
         private readonly PermissionChecker $permissoes,
         private readonly AvisoDoCompromisso $aviso,
+        // Cadeado: pasta oculta para quem salva não recebe o vínculo e responde como se não existisse.
+        private readonly ?AcessoAPasta $acessoAPasta = null,
     ) {
     }
 
@@ -46,7 +49,7 @@ final class SalvarCompromissoUseCase
     {
         $evento = null === $id ? $this->novo($eu, $tenant) : $this->editavel($id, $eu, $tenant);
         [$inicio, $fim] = $this->horario($in);
-        $pasta = $verPastas ? $this->pastaDoEscritorio($in->pasta, $tenant) : $evento->getPasta();
+        $pasta = $verPastas ? $this->pastaDoEscritorio($in->pasta, $tenant, $eu, $evento) : $evento->getPasta();
         $this->aplicar($evento, $in, $inicio, $fim, $pasta);
         $this->aplicarRepeticao($evento, $in, $inicio);
         $participantesNovos = $this->aplicarParticipantes($evento, $in->participantes, $tenant);
@@ -90,14 +93,30 @@ final class SalvarCompromissoUseCase
         return [$inicio, $fim];
     }
 
-    private function pastaDoEscritorio(string $nup, Tenant $tenant): ?Pasta
+    private function pastaDoEscritorio(string $nup, Tenant $tenant, User $eu, Evento $evento): ?Pasta
     {
+        $atual = $evento->getPasta();
+        // Quem criou o compromisso sempre vê o número da pasta dele: pode manter ou desligar, mesmo que ela tenha ficado oculta.
+        $ehCriador = $evento->getCriador()?->getId() === $eu->getId();
         if ('' === $nup) {
-            return null;
+            // Para os demais, o campo chega vazio porque o número não saiu para eles: a pasta não é desligada sem querer.
+            return null !== $atual && !$ehCriador && $this->estaOculta($atual, $eu, $tenant) ? $atual : null;
+        }
+        $pasta = $this->pastas->findDoEscritorioPorNup($nup, $tenant);
+        if (null !== $pasta && $ehCriador && $pasta === $atual) {
+            return $pasta;
+        }
+        if (null === $pasta || $this->estaOculta($pasta, $eu, $tenant)) {
+            throw new \DomainException('Pasta ' . $nup . ' não encontrada neste escritório.');
         }
 
-        return $this->pastas->findDoEscritorioPorNup($nup, $tenant)
-            ?? throw new \DomainException('Pasta ' . $nup . ' não encontrada neste escritório.');
+        return $pasta;
+    }
+
+    private function estaOculta(Pasta $pasta, User $eu, Tenant $tenant): bool
+    {
+        return null !== $this->acessoAPasta
+            && \in_array($pasta->getId(), $this->acessoAPasta->idsOcultosPara($eu, (int) $tenant->getId()), true);
     }
 
     private function aplicar(Evento $evento, CompromissoInput $in, \DateTimeImmutable $inicio, \DateTimeImmutable $fim, ?Pasta $pasta): void

@@ -233,19 +233,20 @@ final class NivelNoCadeado implements ResetInterface
 
     /**
      * As pastas em que a pessoa EDITA pelo cadeado (sem cadeado, ou `Editar` na lista): para quem vai escrever
-     * na pasta escolhida (a sugestão de vínculo da Cobrança). Master e primário: nada muda.
+     * na pasta escolhida (a sugestão de vínculo da Cobrança). Master e primário: nada muda. Com `$tenant`, o primário é
+     * o do escritório da consulta; sem ele, o da sessão.
      */
-    public function restringirAoEditavel(QueryBuilder $qb, string $aliasPasta, User $pessoa): void
+    public function restringirAoEditavel(QueryBuilder $qb, string $aliasPasta, User $pessoa, ?Tenant $tenant = null): void
     {
-        $criterio = $this->criterio($qb, $aliasPasta, $pessoa, true);
+        $criterio = $this->criterio($qb, $aliasPasta, $pessoa, true, $tenant);
         if ($criterio !== null) {
             $qb->andWhere($criterio);
         }
     }
 
-    private function criterio(QueryBuilder $qb, string $aliasPasta, User $pessoa, bool $soQuemEdita): ?string
+    private function criterio(QueryBuilder $qb, string $aliasPasta, User $pessoa, bool $soQuemEdita, ?Tenant $tenant = null): ?string
     {
-        $tenant = $this->tenantContext->getCurrentTenant();
+        $tenant ??= $this->tenantContext->getCurrentTenant();
         if ($tenant !== null && $this->podeGerirPrimarios($pessoa, $tenant)) {
             return null;
         }
@@ -322,11 +323,12 @@ final class NivelNoCadeado implements ResetInterface
 
     /**
      * Acesso restrito: o QueryBuilder passa a devolver só as pastas do escopo de quem busca. Diferente do cadeado, a
-     * pasta fora do escopo não aparece nem por número e cliente. Para quem não é restrito, nada muda.
+     * pasta fora do escopo não aparece nem por número e cliente. Para quem não é restrito, nada muda. `$tenant` como no
+     * `restringirAoEditavel()`.
      */
-    public function restringirAoEscopo(QueryBuilder $qb, string $aliasPasta, User $pessoa): void
+    public function restringirAoEscopo(QueryBuilder $qb, string $aliasPasta, User $pessoa, ?Tenant $tenant = null): void
     {
-        $this->escopo?->restringir($qb, $aliasPasta, $pessoa);
+        $this->escopo?->restringir($qb, $aliasPasta, $pessoa, $tenant);
     }
 
     /**

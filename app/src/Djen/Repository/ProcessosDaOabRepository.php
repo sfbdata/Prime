@@ -24,10 +24,11 @@ class ProcessosDaOabRepository
      * que não têm processo cadastrado.
      *
      * @param list<int> $processosOcultos ids de processo que a pessoa não pode ver (cadeado da pasta)
+     * @param list<int> $pastasOcultas ids das pastas que a pessoa não pode ver: não entram como pasta do processo
      *
      * @return list<LinhaDoProcessoDaOab>
      */
-    public function acompanhados(Tenant $tenant, array $processosOcultos = []): array
+    public function acompanhados(Tenant $tenant, array $processosOcultos = [], array $pastasOcultas = []): array
     {
         $sql = <<<'SQL'
             WITH proc AS (
@@ -50,7 +51,7 @@ class ProcessosDaOabRepository
             )
             SQL . $this->complemento();
 
-        return $this->linhas($sql, ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}']);
+        return $this->linhas($sql, ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}', 'pastas' => '{' . implode(',', $pastasOcultas) . '}']);
     }
 
     /**
@@ -58,23 +59,24 @@ class ProcessosDaOabRepository
      * número, cliente ou NUP da pasta; até `$limite`. O mais recente primeiro.
      *
      * @param list<int> $processosOcultos ids de processo que a pessoa não pode ver (cadeado da pasta)
+     * @param list<int> $pastasOcultas ids das pastas que a pessoa não pode ver: não entram como pasta do processo
      *
      * @return list<array{numero: string, tribunal: string, pasta: ?string}>
      */
-    public function buscarCadastrados(Tenant $tenant, string $termo, array $processosOcultos = [], int $limite = 8): array
+    public function buscarCadastrados(Tenant $tenant, string $termo, array $processosOcultos = [], int $limite = 8, array $pastasOcultas = []): array
     {
         $termo = trim($termo);
         $digitos = preg_replace('/\D/', '', $termo) ?? '';
         $sql = <<<'SQL'
             SELECT regexp_replace(p.numero_processo, '\D', '', 'g') AS numero, COALESCE(p.sigla_tribunal, '') AS tribunal,
                    (SELECT pa.nup FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id
-                     WHERE pr.processo_id = p.id AND pa.excluida_em IS NULL ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta
+                     WHERE pr.processo_id = p.id AND pa.excluida_em IS NULL AND NOT (pa.id = ANY(CAST(:pastas AS int[]))) ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta
             FROM processo p
             WHERE p.tenant_id = :t AND NOT (p.id = ANY(CAST(:ocultos AS int[])))
               AND (:termo = ''
                    OR (:digitos <> '' AND regexp_replace(p.numero_processo, '\D', '', 'g') LIKE '%' || :digitos || '%')
                    OR EXISTS (SELECT 1 FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id
-                               WHERE pr.processo_id = p.id AND pa.excluida_em IS NULL
+                               WHERE pr.processo_id = p.id AND pa.excluida_em IS NULL AND NOT (pa.id = ANY(CAST(:pastas AS int[])))
                                  AND (pa.nup ILIKE '%' || :termo || '%' OR pa.nome_cliente ILIKE '%' || :termo || '%')))
             ORDER BY p.id DESC
             LIMIT :limite
@@ -82,7 +84,7 @@ class ProcessosDaOabRepository
 
         $linhas = $this->conexao->fetchAllAssociative(
             $sql,
-            ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}', 'termo' => $termo, 'digitos' => $digitos, 'limite' => $limite],
+            ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}', 'pastas' => '{' . implode(',', $pastasOcultas) . '}', 'termo' => $termo, 'digitos' => $digitos, 'limite' => $limite],
             ['limite' => \Doctrine\DBAL\ParameterType::INTEGER],
         );
 
@@ -93,10 +95,11 @@ class ProcessosDaOabRepository
      * Relatório: números que a OAB trouxe em publicação e que ainda não são acompanhados.
      *
      * @param list<int> $processosOcultos ids de processo que a pessoa não pode ver (cadeado da pasta)
+     * @param list<int> $pastasOcultas ids das pastas que a pessoa não pode ver: não entram como pasta do processo
      *
      * @return list<LinhaDoProcessoDaOab>
      */
-    public function relatorio(Tenant $tenant, array $processosOcultos = []): array
+    public function relatorio(Tenant $tenant, array $processosOcultos = [], array $pastasOcultas = []): array
     {
         $sql = <<<'SQL'
             WITH acompanhado AS (
@@ -121,7 +124,7 @@ class ProcessosDaOabRepository
             )
             SQL . $this->complemento();
 
-        return $this->linhas($sql, ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}']);
+        return $this->linhas($sql, ['t' => $tenant->getId(), 'ocultos' => '{' . implode(',', $processosOcultos) . '}', 'pastas' => '{' . implode(',', $pastasOcultas) . '}']);
     }
 
     /**
@@ -150,8 +153,8 @@ class ProcessosDaOabRepository
                    COALESCE(NULLIF(b.orgao_julgador, ''), pub.nome_orgao, '') AS orgao,
                    an.area, an.fase, an.observacao, an.email_alternativo,
                    pub.ultima, pub.oab,
-                   (SELECT pa.id FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id WHERE pr.processo_id = b.processo_id AND pa.excluida_em IS NULL ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta_id,
-                   (SELECT pa.nup FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id WHERE pr.processo_id = b.processo_id AND pa.excluida_em IS NULL ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta_nup,
+                   (SELECT pa.id FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id WHERE pr.processo_id = b.processo_id AND pa.excluida_em IS NULL AND NOT (pa.id = ANY(CAST(:pastas AS int[]))) ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta_id,
+                   (SELECT pa.nup FROM pasta_processo pr JOIN pasta pa ON pa.id = pr.pasta_id WHERE pr.processo_id = b.processo_id AND pa.excluida_em IS NULL AND NOT (pa.id = ANY(CAST(:pastas AS int[]))) ORDER BY pr.principal DESC, pa.id LIMIT 1) AS pasta_nup,
                    COALESCE(total.n, 0) AS publicacoes
             FROM base b
             LEFT JOIN pub ON pub.num = b.num
@@ -162,7 +165,7 @@ class ProcessosDaOabRepository
     }
 
     /**
-     * @param array{t: int|null, ocultos: string} $parametros
+     * @param array{t: int|null, ocultos: string, pastas: string} $parametros
      *
      * @return list<LinhaDoProcessoDaOab>
      */

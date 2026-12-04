@@ -6,11 +6,13 @@ namespace App\Pasta\UseCase;
 
 use App\Cliente\Entity\Cliente;
 use App\Entity\Auth\User;
+use App\Entity\Permission\AccessRequest;
 use App\Pasta\Entity\Pasta;
 use App\Entity\Tenant\Tenant;
 use App\Pasta\DTO\CriarPastaDTO;
 use App\Pasta\Exception\NumeroDePastaEmUsoException;
 use App\Pasta\Repository\PastaRepository;
+use App\Service\PermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 
 final class CriarPastaUseCase
@@ -19,6 +21,7 @@ final class CriarPastaUseCase
         private readonly EntityManagerInterface $em,
         private readonly GerarNumeroDePasta $gerarNumero,
         private readonly PastaRepository $pastaRepository,
+        private readonly ?PermissionChecker $permissoes = null,
     ) {}
 
     /** Com `recusarNumeroEmUso` e o número já em outra pasta viva, lança `NumeroDePastaEmUsoException` (nada é gravado). */
@@ -47,7 +50,7 @@ final class CriarPastaUseCase
             if ($dto->criadorComoResponsavel) {
                 $pasta->setResponsavel($criadoPor);
             }
-            $this->vincularAoCadastroDoMesmoNome($pasta, $dto, $tenant);
+            $this->vincularAoCadastroDoMesmoNome($pasta, $dto, $tenant, $criadoPor);
 
             $this->em->persist($pasta);
             $this->em->flush();
@@ -78,17 +81,24 @@ final class CriarPastaUseCase
     }
 
     /** "Cliente já cadastrado em N pasta(s). A nova pasta será vinculada ao mesmo cadastro." (desenho 03, L276) */
-    private function vincularAoCadastroDoMesmoNome(Pasta $pasta, CriarPastaDTO $dto, Tenant $tenant): void
+    private function vincularAoCadastroDoMesmoNome(Pasta $pasta, CriarPastaDTO $dto, Tenant $tenant, User $criadoPor): void
     {
         $nome = (string) $pasta->getNomeCliente();
         if (!$dto->vincularAoCadastroDoMesmoNome || $nome === '') {
             return;
         }
 
-        $id = $this->pastaRepository->cadastroUnicoPorNomeDeCliente([$nome], $tenant)[$nome] ?? null;
+        $id = $this->pastaRepository->cadastroUnicoPorNomeDeCliente([$nome], $tenant, $criadoPor)[$nome] ?? null;
         $cliente = $id === null ? null : $this->em->find(Cliente::class, $id);
-        if ($cliente !== null) {
+        // Quem não pode ver o cliente cria a pasta só com o nome digitado, sem a ligação ao cadastro.
+        if ($cliente !== null && $this->criadorVeOCliente($cliente, $criadoPor, $tenant)) {
             $pasta->addCliente($cliente);
         }
+    }
+
+    private function criadorVeOCliente(Cliente $cliente, User $criadoPor, Tenant $tenant): bool
+    {
+        return $this->permissoes === null
+            || $this->permissoes->canAccessResource($criadoPor, $tenant, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
     }
 }

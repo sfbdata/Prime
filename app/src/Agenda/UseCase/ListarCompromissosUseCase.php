@@ -13,6 +13,7 @@ use App\Agenda\Service\OcorrenciasDoEvento;
 use App\Agenda\Entity\Evento;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaPrazo;
 use App\Pasta\Repository\PastaPrazoRepository;
 use App\Pasta\Service\AcessoAPasta;
@@ -47,9 +48,10 @@ final class ListarCompromissosUseCase
     public function executar(Tenant $tenant, User $eu, \DateTimeImmutable $de, \DateTimeImmutable $ate, bool $soMinha, bool $verPastas, bool $verPrazos, bool $administra = false): array
     {
         $ateFim = $ate->setTime(23, 59, 59);
+        $pastasOcultas = $this->acessoAPasta?->idsOcultosPara($eu, (int) $tenant->getId()) ?? [];
         $itens = [
-            ...$this->dosEventos($tenant, $eu, $de, $ateFim, $soMinha, $administra, $verPastas),
-            ...($verPrazos ? $this->dosPrazos($tenant, $de, $ate, $this->acessoAPasta?->idsOcultosPara($eu, (int) $tenant->getId()) ?? [], $verPastas) : []),
+            ...$this->dosEventos($tenant, $eu, $de, $ateFim, $soMinha, $administra, $verPastas, $pastasOcultas),
+            ...($verPrazos ? $this->dosPrazos($tenant, $de, $ate, $pastasOcultas, $verPastas) : []),
             ...$this->dosAniversarios($tenant, $de, $ate),
         ];
         usort($itens, static fn (C $a, C $b): int => [$a->data, $a->dia ? '' : $a->h1] <=> [$b->data, $b->dia ? '' : $b->h1]);
@@ -57,15 +59,19 @@ final class ListarCompromissosUseCase
         return $itens;
     }
 
-    /** @return list<C> */
-    private function dosEventos(Tenant $tenant, User $eu, \DateTimeImmutable $de, \DateTimeImmutable $ate, bool $soMinha, bool $administra, bool $verPastas): array
+    /**
+     * @param list<int> $pastasOcultas pastas que o cadeado esconde de quem olha
+     *
+     * @return list<C>
+     */
+    private function dosEventos(Tenant $tenant, User $eu, \DateTimeImmutable $de, \DateTimeImmutable $ate, bool $soMinha, bool $administra, bool $verPastas, array $pastasOcultas): array
     {
         $calPorCor = $this->calendarioPorCor($tenant);
         $saida = [];
         foreach ($this->eventos->doEscritorioNoPeriodo($tenant, $eu, $de, $ate, $soMinha) as $evento) {
             foreach ($this->ocorrencias->noPeriodo($evento, $de, $ate) as $o) {
                 foreach ($this->diasDaOcorrencia($evento, $o['inicio'], $o['fim'], $de, $ate) as $dia) {
-                    $saida[] = $this->compromisso($evento, $eu, $dia, $o['inicio'], $o['fim'], $calPorCor, $administra, $verPastas);
+                    $saida[] = $this->compromisso($evento, $eu, $dia, $o['inicio'], $o['fim'], $calPorCor, $administra, $verPastas, $pastasOcultas);
                 }
             }
         }
@@ -97,10 +103,14 @@ final class ListarCompromissosUseCase
         return $dias;
     }
 
-    /** @param array<string, string> $calPorCor */
-    private function compromisso(Evento $evento, User $eu, string $dia, \DateTimeImmutable $inicio, \DateTimeImmutable $fim, array $calPorCor, bool $administra, bool $verPastas): C
+    /**
+     * @param array<string, string> $calPorCor
+     * @param list<int> $pastasOcultas
+     */
+    private function compromisso(Evento $evento, User $eu, string $dia, \DateTimeImmutable $inicio, \DateTimeImmutable $fim, array $calPorCor, bool $administra, bool $verPastas, array $pastasOcultas): C
     {
         $id = (int) $evento->getId();
+        $pasta = $verPastas ? $this->pastaVisivel($evento, $eu, $pastasOcultas) : null;
         $obs = trim(implode("\n", array_filter([(string) $evento->getLocal(), (string) $evento->getDescricao()])));
 
         return new C(
@@ -119,8 +129,8 @@ final class ListarCompromissosUseCase
             status: $evento->getStatus(),
             recorrente: $evento->isRecorrente(),
             eventoId: $id,
-            pastaId: $verPastas ? $evento->getPasta()?->getId() : null,
-            pastaNup: $verPastas ? $evento->getPasta()?->getNup() : null,
+            pastaId: $pasta?->getId(),
+            pastaNup: $pasta?->getNup(),
             tipo: $evento->getTipo()?->value,
             lembreteMinutos: $evento->getLembreteMinutos(),
             avisados: $evento->getAvisados(),
@@ -134,6 +144,21 @@ final class ListarCompromissosUseCase
             local: '' === (string) $evento->getLocal() ? null : (string) $evento->getLocal(),
             descricao: '' === (string) $evento->getDescricao() ? null : (string) $evento->getDescricao(),
         );
+    }
+
+    /**
+     * Compromisso de colega ligado a pasta que o cadeado esconde de quem olha: some só o número da pasta.
+     *
+     * @param list<int> $pastasOcultas
+     */
+    private function pastaVisivel(Evento $evento, User $eu, array $pastasOcultas): ?Pasta
+    {
+        $pasta = $evento->getPasta();
+        if ($pasta !== null && $evento->getCriador()?->getId() !== $eu->getId() && \in_array($pasta->getId(), $pastasOcultas, true)) {
+            return null;
+        }
+
+        return $pasta;
     }
 
     /** @return array<string, string> cor => calendário (regra única com a contagem da lateral) */

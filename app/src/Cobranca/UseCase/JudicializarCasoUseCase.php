@@ -172,7 +172,8 @@ final class JudicializarCasoUseCase
     {
         $pasta = $this->pastaRepository->findOneBy(['id' => (int) $input->pastaId, 'tenant' => $tenant]);
 
-        if ($pasta === null) {
+        // Pasta na lixeira (lápide) não é oferecida na busca da tela e não pode ser vinculada.
+        if ($pasta === null || $pasta->estaExcluida()) {
             throw new PastaNaoEncontradaException((int) $input->pastaId);
         }
 

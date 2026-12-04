@@ -7,6 +7,7 @@ namespace App\Voto\Controller;
 use App\Voto\DTO\SolicitarCodigoDaAssembleiaInput;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Service\AssembleiaDoPortal;
+use App\Shared\Service\DepoisDaResposta;
 use App\Shared\Service\DigitoVerificador;
 use App\Voto\UseCase\LocalizarEleitorNoPortalUseCase;
 use App\Voto\UseCase\MontarPortalDaAssembleiaUseCase;
@@ -34,6 +35,7 @@ final class PortalDaAssembleiaController extends AbstractController
         private readonly \App\Voto\UseCase\ConferirComprovanteUseCase $conferirComprovante,
         private readonly LocalizarEleitorNoPortalUseCase $localizarEleitor,
         private readonly RateLimiterFactoryInterface $votoPortalLocalizarLimiter,
+        private readonly DepoisDaResposta $depoisDaResposta,
     ) {
     }
 
@@ -153,7 +155,8 @@ final class PortalDaAssembleiaController extends AbstractController
         if (\count($this->validator->validate($input)) > 0) {
             return $this->pagina($request, $codigo, 'Confira os dados e informe o e-mail cadastrado na unidade.', 422);
         }
-        $this->solicitar->executar($a, $input);
+        // A tela responde na hora; o pedido é tratado e o e-mail sai logo depois.
+        $this->depoisDaResposta->executar(fn () => $this->solicitar->executar($a, $input));
         $request->getSession()->set($this->chave($codigo), $estado);
 
         return $this->voltar($codigo);

@@ -11,9 +11,11 @@ use App\Central\Repository\ParticipanteRepository;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Inteligencia\Service\VisibilidadeDoFinanceiroDaPasta;
+use App\Pasta\Entity\AbaDaPasta;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Repository\PastaRepository;
 use App\Pasta\Service\AcessoAPasta;
+use App\Pasta\Service\VisibilidadeDasAbasDaPasta;
 
 /**
  * As perguntas de acesso do "Encaminhar via Chat I.A" (`docs/specs/encaminhar-via-chat-ia.md` §2), comuns à lista de
@@ -21,6 +23,9 @@ use App\Pasta\Service\AcessoAPasta;
  *
  * O cadeado da pasta vale para quem RECEBE: mandar o conteúdo a quem não vê a pasta furaria o cadeado. Quem saiu do
  * escritório (sem vínculo ativo) não conta como membro: já não lê a Central.
+ *
+ * Aba oculta: o item de uma aba que o escritório escondeu da pessoa nesta pasta não passa, nem para quem envia nem para
+ * quem recebe (a mesma regra que a tela da pasta e o contexto da IA aplicam).
  *
  * Registro do Financeiro: além da pasta, a pessoa precisa ver o financeiro dela (`VisibilidadeDoFinanceiroDaPasta`, o
  * mesmo aperto do contexto da IA); vale para quem envia e para cada um que recebe. Conversa sem ninguém que receba
@@ -39,6 +44,7 @@ final class GuardaDoEncaminhamento
         private readonly AcessoAPasta $acessoAPasta,
         private readonly ParticipanteRepository $participantes,
         private readonly VisibilidadeDoFinanceiroDaPasta $financeiro,
+        private readonly ?VisibilidadeDasAbasDaPasta $abas = null,
     ) {
     }
 
@@ -60,8 +66,28 @@ final class GuardaDoEncaminhamento
             return false;
         }
 
+        $aba = self::abaDoTipo($tipo);
+        if ($aba !== null && $this->abas?->ocultaPara($pasta, $aba, $pessoa) === true) {
+            return false;
+        }
+
         return $tipo !== TipoDeItemEncaminhado::RegistroFinanceiro
             || $this->financeiro->podeVer($pessoa, $pasta->getTenant() ?? throw new \LogicException('Pasta sem escritório.'), $pasta);
+    }
+
+    /** A aba da pasta onde mora cada tipo de item (a pasta inteira não é de aba nenhuma). */
+    private static function abaDoTipo(?TipoDeItemEncaminhado $tipo): ?AbaDaPasta
+    {
+        return match ($tipo) {
+            null, TipoDeItemEncaminhado::Pasta => null,
+            TipoDeItemEncaminhado::RegistroDados => AbaDaPasta::Dados,
+            TipoDeItemEncaminhado::RegistroDetalhes => AbaDaPasta::Detalhes,
+            TipoDeItemEncaminhado::RegistroFinanceiro => AbaDaPasta::Financeiro,
+            TipoDeItemEncaminhado::Documento, TipoDeItemEncaminhado::Secao => AbaDaPasta::Documentos,
+            TipoDeItemEncaminhado::Processo, TipoDeItemEncaminhado::NotaTecnica => AbaDaPasta::Processo,
+            TipoDeItemEncaminhado::Meta, TipoDeItemEncaminhado::Prazo => AbaDaPasta::Tarefas,
+            TipoDeItemEncaminhado::Push => AbaDaPasta::Push,
+        };
     }
 
     /**

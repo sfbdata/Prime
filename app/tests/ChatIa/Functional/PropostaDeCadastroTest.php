@@ -16,6 +16,8 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Inteligencia\DTO\ChamadaDeFerramenta;
 use App\Inteligencia\Enum\ModeloDeIa;
+use App\Pasta\Entity\CadeadoDaPasta;
+use App\Pasta\Entity\ModoDoCadeado;
 use App\Pasta\Entity\Pasta;
 use App\Tests\Central\Support\CentralHttpTrait;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -360,6 +362,26 @@ final class PropostaDeCadastroTest extends JusPrimeWebTestCase
         self::assertSame($total, $this->totalDePastas($tenant));
 
         $this->confirmar($client, $segunda, ['criarMesmoAssim' => true]);
+        self::assertResponseIsSuccessful();
+        self::assertSame($total + 1, $this->totalDePastas($tenant));
+    }
+
+    #[TestDox('Pasta parecida que o cadeado esconde de quem confirma: não vira aviso 409 nem aparece no cartão')]
+    public function testPastaParecidaOcultaNaoEntraNoAviso(): void
+    {
+        [$client, $tenant, $ana] = $this->cenario();
+        $reservada = new Pasta();
+        $reservada->setNup('RES' . strtoupper(substr(uniqid(), -6)))->setNomeCliente('MARIA DA SILVA')->setNomeAcao('DIVÓRCIO')->setTenant($tenant);
+        $this->em()->persist($reservada);
+        $this->em()->persist(new CadeadoDaPasta($tenant, $reservada, ModoDoCadeado::Todos, $ana, new \DateTimeImmutable()));
+        $this->em()->flush();
+        $dados = ['nomeCliente' => 'Maria da Silva', 'nomeAcao' => 'Divórcio', 'nup' => '', 'cliente' => null];
+        $id = $this->semear($tenant, $ana, TipoDaProposta::Pasta, $dados);
+        $this->logarComTenant($client, $ana, $tenant);
+        $total = $this->totalDePastas($tenant);
+
+        $this->confirmar($client, $id);
+
         self::assertResponseIsSuccessful();
         self::assertSame($total + 1, $this->totalDePastas($tenant));
     }
