@@ -8,10 +8,13 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
 use App\Sync\Command\BackfillArquivosCommand;
-use App\Sync\Service\GoogleDriveClientInterface;
+use App\Sync\DTO\DriveDoTenant;
+use App\Sync\Exception\TenantSemDriveException;
+use App\Sync\Service\GoogleDriveClientFactoryInterface;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
 use App\Tests\Sync\Support\FakeGoogleDriveClient;
+use App\Tests\Sync\Support\FakeGoogleDriveClientFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -65,7 +68,7 @@ final class BackfillArquivosCommandTest extends KernelTestCase
         $fake->seedArquivo('DRV-FILE-9', 'peca.pdf', 'FOLDER-1');
         // Arquivo do Drive sem par no sistema
         $fake->seedArquivo('DRV-ORFAO', 'so_no_drive.pdf', 'FOLDER-1');
-        self::getContainer()->set(GoogleDriveClientInterface::class, $fake);
+        self::getContainer()->set(GoogleDriveClientFactoryInterface::class, new FakeGoogleDriveClientFactory($fake));
 
         $tester = $this->tester();
         $tester->execute(['--tenant-id' => (string) $tenant->getId()]);
@@ -86,6 +89,25 @@ final class BackfillArquivosCommandTest extends KernelTestCase
         self::assertSame('DRV-FILE-9', $em->find(PastaDocumento::class, $docId)->getDriveFileId());
     }
 
+    #[TestDox('tenant sem Drive conectado falha sem usar cliente de outro escritório')]
+    public function testTenantSemDriveFalha(): void
+    {
+        self::bootKernel();
+        $tenant = TenantFactory::createOne();
+        self::getContainer()->set(GoogleDriveClientFactoryInterface::class, new class implements GoogleDriveClientFactoryInterface {
+            public function paraTenant(Tenant $tenant): DriveDoTenant
+            {
+                throw new TenantSemDriveException();
+            }
+        });
+
+        $tester = $this->tester();
+        $status = $tester->execute(['--tenant-id' => (string) $tenant->getId()]);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('não tem Drive conectado', $tester->getDisplay());
+    }
+
     #[TestDox('dry-run não persiste o vínculo')]
     public function testDryRunNaoPersiste(): void
     {
@@ -100,7 +122,7 @@ final class BackfillArquivosCommandTest extends KernelTestCase
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedArquivo('DRV-FILE-9', 'peca.pdf', 'FOLDER-1');
-        self::getContainer()->set(GoogleDriveClientInterface::class, $fake);
+        self::getContainer()->set(GoogleDriveClientFactoryInterface::class, new FakeGoogleDriveClientFactory($fake));
 
         $tester = $this->tester();
         $tester->execute(['--tenant-id' => (string) $tenant->getId(), '--dry-run' => true]);
@@ -126,7 +148,7 @@ final class BackfillArquivosCommandTest extends KernelTestCase
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedArquivo('DRV-2', 'p2.pdf', 'FOLDER-2');
-        self::getContainer()->set(GoogleDriveClientInterface::class, $fake);
+        self::getContainer()->set(GoogleDriveClientFactoryInterface::class, new FakeGoogleDriveClientFactory($fake));
 
         // Roda para o tenant 1 — o doc do tenant 2 não pode ser tocado
         $tester = $this->tester();
@@ -155,7 +177,7 @@ final class BackfillArquivosCommandTest extends KernelTestCase
         // Um único arquivo no Drive com esse nome → só um drive_file_id disponível.
         $fake = new FakeGoogleDriveClient();
         $fake->seedArquivo('DRV-DUP', 'dup.pdf', 'FOLDER-1');
-        self::getContainer()->set(GoogleDriveClientInterface::class, $fake);
+        self::getContainer()->set(GoogleDriveClientFactoryInterface::class, new FakeGoogleDriveClientFactory($fake));
 
         $tester = $this->tester();
         $tester->execute(['--tenant-id' => (string) $tenant->getId()]);

@@ -16,6 +16,7 @@ use App\Sync\Service\GoogleDriveClientFactoryInterface;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
+use App\Tests\Sync\Support\CriaUsuarioDoEscritorio;
 use App\Tests\Sync\Support\FakeGoogleDriveClient;
 use App\Tests\Sync\Support\FakeGoogleDriveClientFactory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,6 +31,7 @@ use Zenstruck\Foundry\Test\Factories;
 final class ReconciliarCommandTest extends KernelTestCase
 {
     use Factories;
+    use CriaUsuarioDoEscritorio;
 
     private const ROOT = 'ROOT'; // == GOOGLE_DRIVE_SHARED_DRIVE_ID no .env.test (commitado)
 
@@ -49,7 +51,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '777', 'nomeCliente' => 'FULANO']);
 
         $fake   = new FakeGoogleDriveClient();
@@ -74,12 +76,33 @@ final class ReconciliarCommandTest extends KernelTestCase
     // a falha seria silenciosa (pastas aparecendo no sistema vindas do Drive, sem erro).
     // ───────────────────────────────────────────────────────────────────────────────────────
 
+    #[TestDox('usuário sem vínculo ativo com o escritório não importa pasta para ele')]
+    public function testUsuarioSemVinculoNaoImporta(): void
+    {
+        self::bootKernel();
+        $tenant = TenantFactory::createOne();
+        $outro  = TenantFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($outro);
+
+        $fake = new FakeGoogleDriveClient();
+        $fake->seedPasta('DRV-SEM-VINCULO', '888 - SEM VINCULO', self::ROOT);
+
+        $tester = $this->tester($fake);
+        $status = $tester->execute(['--modo' => 'importar', '--tenant-id' => (string) $tenant->getId(), '--usuario-id' => (string) $user->getId()]);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('não tem vínculo ativo', $tester->getDisplay());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertNull($em->getRepository(Pasta::class)->findOneBy(['driveFolderId' => 'DRV-SEM-VINCULO']));
+    }
+
     #[TestDox('R2: SEM --modo (o jeito que o cron roda) NÃO importa pasta do Drive')]
     public function testPadraoNaoImportaPastaDoDrive(): void
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedPasta('DRV-INTRUSA', '999 - NAO DEVE ENTRAR', self::ROOT);
@@ -101,7 +124,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '321', 'nomeCliente' => 'BELTRANO']);
 
         $fake = new FakeGoogleDriveClient();
@@ -133,7 +156,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedPasta('DRV-SOB-DEMANDA', '654 - PEDIDO EXPLICITO', self::ROOT);
@@ -156,7 +179,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '888']);
 
         $fake   = new FakeGoogleDriveClient();
@@ -178,7 +201,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         $tester = $this->tester(new FakeGoogleDriveClient());
         $codigo = $tester->execute([
@@ -196,7 +219,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedPasta('DRV-NEW', '456 - CLIENTE NOVO', self::ROOT);
@@ -218,7 +241,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         // Desambiguação de número repetido: o Drive passa a ter "10A"/"10B" (letra maiúscula).
         $fake = new FakeGoogleDriveClient();
@@ -240,7 +263,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
 
         $fake = new FakeGoogleDriveClient();
         $fake->seedPasta('DRV-X', 'PASTA SEM NUMERO', self::ROOT);
@@ -260,7 +283,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         PastaFactory::createOne(['tenant' => $tenant, 'nup' => '123', 'nomeCliente' => 'X', 'driveFolderId' => 'DRV-9']);
 
         $fake = new FakeGoogleDriveClient();
@@ -280,7 +303,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         PastaFactory::createOne(['tenant' => $tenant, 'nup' => '123', 'nomeCliente' => 'X', 'driveFolderId' => 'DRV-9']);
 
         $fake = new FakeGoogleDriveClient();
@@ -300,7 +323,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '111', 'nomeCliente' => 'A']);
 
         $fake = new FakeGoogleDriveClient();
@@ -329,7 +352,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $p1 = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '111', 'nomeCliente' => 'A']);
         $p2 = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '222', 'nomeCliente' => 'B']);
 
@@ -358,7 +381,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '500', 'nomeCliente' => 'A', 'driveFolderId' => 'CASE-1']);
         $this->criarDocumento($pasta->getId(), null, 'peticao.pdf');
 
@@ -384,7 +407,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '501', 'nomeCliente' => 'B', 'driveFolderId' => 'CASE-2']);
         $secao  = $this->criarSecao($pasta->getId(), 'PETICOES');
         $this->criarDocumento($pasta->getId(), $secao, 'inicial.pdf');
@@ -410,7 +433,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '502', 'nomeCliente' => 'C', 'driveFolderId' => 'CASE-3']);
 
         $fake = new FakeGoogleDriveClient();
@@ -440,7 +463,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         // Pasta já vinculada com um arquivo no Drive que, num run normal, seria baixado.
         PastaFactory::createOne(['tenant' => $tenant, 'nup' => '600', 'nomeCliente' => 'COM ARQUIVO', 'driveFolderId' => 'CASE-SKIP']);
 
@@ -476,7 +499,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '503', 'nomeCliente' => 'D', 'driveFolderId' => 'CASE-4']);
 
         $fake = new FakeGoogleDriveClient();
@@ -501,7 +524,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '504', 'nomeCliente' => 'E', 'driveFolderId' => 'CASE-5']);
 
         $fake = new FakeGoogleDriveClient();
@@ -531,7 +554,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '505', 'nomeCliente' => 'F', 'driveFolderId' => 'CASE-6']);
         $this->criarDocumento($pasta->getId(), null, 'ja.pdf', 'F-JA');
 
@@ -552,7 +575,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '506', 'nomeCliente' => 'G', 'driveFolderId' => 'CASE-7']);
 
         $fake = new FakeGoogleDriveClient();
@@ -570,7 +593,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '507', 'nomeCliente' => 'H', 'driveFolderId' => 'CASE-8']);
         $this->criarDocumento($pasta->getId(), null, 'suben.pdf'); // sem vínculo → subiria
 
@@ -598,7 +621,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '508', 'nomeCliente' => 'I', 'driveFolderId' => 'CASE-9']);
         $secao  = $this->criarSecao($pasta->getId(), 'X');
         $this->criarDocumento($pasta->getId(), $secao, 'unico.pdf');
@@ -624,7 +647,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '509', 'nomeCliente' => 'J', 'driveFolderId' => 'CASE-10']);
 
         $nomeEnorme = str_repeat('a', 300) . '.pdf';
@@ -643,7 +666,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '510', 'nomeCliente' => 'K', 'driveFolderId' => 'CASE-11']);
 
         // "Docs" e "DOCS" sobem para o mesmo UPPER: nenhuma pode ser silenciosamente perdida.
@@ -667,7 +690,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '511', 'nomeCliente' => 'L', 'driveFolderId' => 'CASE-12']);
 
         $fake = new FakeGoogleDriveClient();
@@ -687,7 +710,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pasta  = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '514', 'nomeCliente' => 'O', 'driveFolderId' => 'CASE-13']);
         $this->criarDocumento($pasta->getId(), null, 'raiz.pdf'); // sem seção → sobe para a raiz do caso
 
@@ -708,7 +731,7 @@ final class ReconciliarCommandTest extends KernelTestCase
     {
         self::bootKernel();
         $tenant = TenantFactory::createOne();
-        $user   = UserFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
         $pastaA = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '512', 'nomeCliente' => 'M', 'driveFolderId' => 'CASE-A']);
         $pastaB = PastaFactory::createOne(['tenant' => $tenant, 'nup' => '513', 'nomeCliente' => 'N', 'driveFolderId' => 'CASE-B']);
         $this->criarDocumento($pastaA->getId(), null, 'compartilhado.pdf', 'F-SHARED');
