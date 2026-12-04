@@ -18,6 +18,10 @@
     const $ = (sel, base) => (base || document).querySelector(sel);
     const $$ = (sel, base) => Array.from((base || document).querySelectorAll(sel));
     const soDigitos = (t) => String(t || '').replace(/\D/g, '');
+    /* O CNPJ novo tem letras. O campo as mantém (nada some ao digitar); o pagamento ainda não as aceita, e o servidor também recusa. */
+    const soAlfanumerico = (t) => String(t || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    const temLetras = (t) => /[A-Za-z]/.test(String(t || ''));
+    const MSG_CNPJ_COM_LETRAS = 'O pagamento ainda não aceita CNPJ com letras. Use o CPF do responsável pelo escritório.';
     const MODULOS = { stripe: 'ContribuaStripe', mercado_pago: 'ContribuaMercadoPago', pagarme: 'ContribuaPagarme' };
     let plano = null;
     /* VS 03.11.26: quantas vezes o maior pacote foi dobrado (+ e −), sem limite de vezes */
@@ -200,7 +204,7 @@
     const campoPix = $('[data-pix-documento]', modal);
 
     function documento() {
-        return campoDocumento ? soDigitos(campoDocumento.value) : '';
+        return campoDocumento ? soAlfanumerico(campoDocumento.value) : '';
     }
 
     /* Dígito verificador (documento-valido.js); sem o arquivo, só o tamanho vale e o servidor confere. */
@@ -213,7 +217,9 @@
         if (campo) {
             campo.addEventListener('blur', () => {
                 const d = soDigitos(campo.value);
-                if ([11, 14].includes(d.length) && !documentoOk(d)) {
+                if (temLetras(campo.value)) {
+                    erro(MSG_CNPJ_COM_LETRAS);
+                } else if ([11, 14].includes(d.length) && !documentoOk(d)) {
                     erro(MSG_DOCUMENTO_INVALIDO);
                 }
             });
@@ -222,6 +228,10 @@
 
     /* Pix, passo 1 → servidor (forma=pix) → passo 2 com o QR. A mensagem do servidor (Pix indisponível, gateway fora) vai ao erro. */
     function pagarPorPix() {
+        if (temLetras(campoPix.value)) {
+            erro(MSG_CNPJ_COM_LETRAS);
+            return;
+        }
         if (![11, 14].includes(soDigitos(campoPix.value).length)) {
             erro('Informe o CPF ou CNPJ do pagador.');
             return;
@@ -444,6 +454,10 @@
             pagarPorPix();
             return;
         }
+        if (campoDocumento && temLetras(campoDocumento.value)) {
+            erro(MSG_CNPJ_COM_LETRAS);
+            return;
+        }
         if (campoDocumento && ![11, 14].includes(documento().length)) {
             erro('Informe o CPF ou CNPJ do titular.');
             return;
@@ -504,8 +518,8 @@
             campo.addEventListener('input', () => { campo.value = fn(campo.value); erro(''); });
         }
     }
-    mascarar('[data-cartao-documento]', (v) => soDigitos(v).slice(0, 14));
-    mascarar('[data-pix-documento]', (v) => soDigitos(v).slice(0, 14));
+    mascarar('[data-cartao-documento]', (v) => soAlfanumerico(v).slice(0, 14));
+    mascarar('[data-pix-documento]', (v) => soAlfanumerico(v).slice(0, 14));
 
     $$('[data-pedir-plano]').forEach((b) => b.addEventListener('click', () => {
         if (!b.disabled && raiz.dataset.cartaoLiberado === '1') {

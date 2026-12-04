@@ -45,6 +45,20 @@ final class CheckoutPixJsTest extends TestCase
         self::assertStringNotContainsString('Demonstração de tela', $js);
     }
 
+    #[TestDox('O JS do checkout mantém as letras do CNPJ novo no campo e avisa que o pagamento ainda não as aceita')]
+    public function testCnpjComLetrasNoJs(): void
+    {
+        $js = self::arquivo('public/js/contribua-checkout.js');
+        $twig = self::arquivo('templates/contribua/_checkout.html.twig');
+
+        self::assertStringContainsString("const MSG_CNPJ_COM_LETRAS = 'O pagamento ainda não aceita CNPJ com letras. Use o CPF do responsável pelo escritório.';", $js);
+        self::assertStringContainsString("mascarar('[data-pix-documento]', (v) => soAlfanumerico(v).slice(0, 14));", $js);
+        self::assertStringContainsString("mascarar('[data-cartao-documento]', (v) => soAlfanumerico(v).slice(0, 14));", $js);
+        self::assertGreaterThanOrEqual(3, substr_count($js, 'erro(MSG_CNPJ_COM_LETRAS);'), 'ao sair do campo, no Pix e no cartão');
+        self::assertStringNotContainsString('data-pix-documento inputmode="numeric"', $twig, 'letras precisam do teclado completo');
+        self::assertStringNotContainsString('data-cartao-documento inputmode="numeric"', $twig);
+    }
+
     #[TestDox('Tempo limite do Pix: contagem mm:ss com os segundos do servidor, sem leitura a cada segundo, encerramento no servidor e "Gerar outro QR"')]
     public function testTempoLimiteDoPix(): void
     {

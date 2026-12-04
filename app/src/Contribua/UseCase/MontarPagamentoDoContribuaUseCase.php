@@ -19,6 +19,7 @@ use App\Contribua\Repository\ConfiguracaoDoEspacoRepository;
 use App\Contribua\Repository\EspacoDoEscritorioRepository;
 use App\Contribua\Repository\PlanoRepository;
 use App\Contribua\Service\VisaoDoMaster;
+use App\Shared\Service\DigitoVerificador;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -68,7 +69,8 @@ final class MontarPagamentoDoContribuaUseCase
             'gatewayNome' => $gateway === null ? '' : self::nome($gateway->codigo()),
             // Página hospedada (o cartão é digitado no gateway) ou o formulário do desenho com token no navegador.
             'modo' => self::modoDoGateway($gateway?->codigo()),
-            'documento' => preg_replace('/\D/', '', (string) $quem->escritorio->getCnpj()) ?? '',
+            // O CNPJ com letras (formato novo) não vai para o campo: o pagamento ainda não o aceita.
+            'documento' => DigitoVerificador::ehCnpjAlfanumerico($quem->escritorio->getCnpj()) ? '' : (preg_replace('/\D/', '', (string) $quem->escritorio->getCnpj()) ?? ''),
             // O formulário de cartão do gateway (Stripe, Mercado Pago, Pagar.me) é montado ao abrir o checkout
             // com a chave pública que o Master cadastrou; nome e e-mail vão ao campo seguro do gateway.
             'chavePublica' => $this->configuracao->atual()->getChavePublica() ?? '',

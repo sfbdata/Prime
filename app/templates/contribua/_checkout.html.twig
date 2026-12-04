@@ -57,7 +57,7 @@
                             <button type="button" class="co-meio-op" role="radio" aria-checked="true" data-co-meio="cartao"><span class="co-meio-bola"></span><i class="bi bi-credit-card"></i><span class="co-meio-txt">Cartão de crédito<span>Cobrança mensal no cartão</span></span></button>
                         </div>
                         <div class="co-pix-aviso" data-co-so="pix" data-co-pix-ini hidden>Você autoriza uma única vez no aplicativo do seu banco e a mensalidade passa a ser debitada por Pix todo mês, sem cartão. Para parar, cancele em Meu Perfil ou no próprio banco.</div>
-                        <label class="co-pix-campo" data-co-so="pix" data-co-pix-ini hidden>CPF/CNPJ DO PAGADOR<input data-pix-documento inputmode="numeric" placeholder="do titular da conta"></label>
+                        <label class="co-pix-campo" data-co-so="pix" data-co-pix-ini hidden>CPF/CNPJ DO PAGADOR<input data-pix-documento autocapitalize="characters" spellcheck="false" placeholder="do titular da conta"></label>
                         <div class="co-pix-ag" data-co-so="pix" data-co-pix-ag hidden>
                             <img class="co-pix-qr" data-co-pix-qr alt="QR do Pix" width="176" height="176" hidden>
                             <div class="co-pix-espera" data-co-pix-espera>Gerando o QR do Pix…</div>
@@ -74,7 +74,7 @@
                     {% endif %}
                     {% if pg.modo == 'formulario' %}
                         <div class="co-elemento" data-co-so="cartao" data-co-elemento></div>
-                        <label class="co-campo" data-co-so="cartao">CPF/CNPJ DO TITULAR<input data-cartao-documento inputmode="numeric" placeholder="do titular" value="{{ pg.documento }}"></label>
+                        <label class="co-campo" data-co-so="cartao">CPF/CNPJ DO TITULAR<input data-cartao-documento autocapitalize="characters" spellcheck="false" placeholder="do titular" value="{{ pg.documento }}"></label>
                     {% else %}
                         {# Sem o CPF/CNPJ do titular: a página do gateway já pede (decisão de 07/11/2026, desvio aprovado do desenho 08). #}
                         <div class="co-hospedado" data-co-so="cartao">Você digita o cartão na página segura do {{ pg.gatewayNome }} e volta para o BlueJus quando terminar.</div>

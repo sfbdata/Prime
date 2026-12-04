@@ -162,6 +162,21 @@ final class AssinaturaDeEspacoPorPixTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->contarAssinaturas());
     }
 
+    #[TestDox('CNPJ com letras (formato novo), no Pix e no cartão: recusa com mensagem clara, sem chamar o gateway e sem gravar nada')]
+    public function testCnpjComLetrasERecusado(): void
+    {
+        $this->logarComTenant($this->client, $this->primario, $this->escritorio);
+        foreach (['pix', 'cartao'] as $forma) {
+            foreach (['12.ABC.345/01DE-35', '12abc34501de35'] as $documento) {
+                $resposta = $this->post('/contribua/assinatura', ['plano' => 'essencial', 'forma' => $forma, 'documento' => $documento]);
+                self::assertResponseStatusCodeSame(422, $forma . ' ' . $documento);
+                self::assertSame('O pagamento ainda não aceita CNPJ com letras. Use o CPF do responsável pelo escritório.', $resposta['erro']);
+            }
+        }
+        self::assertNull($this->gateway->ultimoPedidoPix, 'o gateway não foi chamado');
+        self::assertSame(0, $this->contarAssinaturas());
+    }
+
     #[TestDox('Pix com CPF ou CNPJ de dígito verificador errado: "CPF ou CNPJ inválido. Confira os números." e nada é gravado')]
     public function testDocumentoComDigitoErrado(): void
     {

@@ -43,6 +43,7 @@ final class AssinarComTokenUseCase
     /** @return array{proxima: string, acaoNoNavegador: ?string} */
     public function executar(Solicitante $quem, int $pedidoId, string $token, string $documento, ?string $ip): array
     {
+        IniciarAssinaturaUseCase::recusarCnpjComLetras($documento);
         $pedido = $this->pedidoAguardando($quem, $pedidoId);
         $gateway = $this->gateways->porCodigo($pedido->getGateway()) ?? throw new \DomainException('A assinatura por cartão ainda não foi liberada.');
         if (trim($token) === '') {
