@@ -29,7 +29,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  * Segurança: o processo precisa ser do mesmo escritório (tenant) da pasta — o controller já
  * resolve o processo com lookup tenant-scoped, e aqui reforçamos (defesa em profundidade). Cadeado (regra K3,
  * achado 3.04 da auditoria): o processo cujas pastas são TODAS ocultas para quem vincula não abre para ela, e o
- * vínculo daria a ele uma pasta visível; por isso é recusado ({@see ProcessoOcultoPeloCadeadoException}).
+ * vínculo daria a ele uma pasta visível; por isso é recusado ({@see ProcessoOcultoPeloCadeadoException}). Processo que
+ * já existe só vincula quem pode VER o processo (a mesma permissão da tela de processos); cadastro novo segue como era.
  *
  * Registro (P5d, desenho `autoReg('proc', …)`): o vínculo novo escreve o cartão do sistema "processo N
  * vinculado à pasta (classe · tribunal)." na timeline, em nome de quem vinculou. O cartão (PastaMensagem) é
@@ -61,13 +62,16 @@ final class VincularProcessoUseCase
     }
 
     /**
+     * `$conferirVerProcesso`: `false` para o vínculo pela publicação (Push e Diário da OAB), em que a pessoa já vê o processo
+     * pela publicação. O cadeado (K3) é conferido sempre.
+     *
      * @throws DadosDoProcessoInvalidosException  dado manual do cadastro que não passa (nada é gravado)
      * @throws ProcessoOcultoPeloCadeadoException processo de pastas todas ocultas para quem vincula (nada é gravado)
      */
-    public function executar(Pasta $pasta, Processo $processo, User $usuario, ?DadosDoProcessoInput $dadosDoCadastro = null): void
+    public function executar(Pasta $pasta, Processo $processo, User $usuario, ?DadosDoProcessoInput $dadosDoCadastro = null, bool $conferirVerProcesso = true): void
     {
         $this->garantirMesmoTenant($pasta, $processo);
-        $this->garantirProcessoVisivel($pasta, $processo, $usuario);
+        $this->garantirProcessoVisivel($pasta, $processo, $usuario, $conferirVerProcesso);
 
         if ($dadosDoCadastro === null || $this->dadosManuais === null || $pasta->getTenant() === null) {
             $this->vincular($pasta, $processo, $usuario);
@@ -124,11 +128,12 @@ final class VincularProcessoUseCase
             . ($detalhes !== [] ? ' (' . implode(' · ', $detalhes) . ')' : '') . '.';
     }
 
-    private function garantirProcessoVisivel(Pasta $pasta, Processo $processo, User $usuario): void
+    private function garantirProcessoVisivel(Pasta $pasta, Processo $processo, User $usuario, bool $conferirVerProcesso): void
     {
         $tenant = $pasta->getTenant();
         if ($tenant !== null && $processo->getId() !== null
-            && in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)) {
+            && (in_array($processo->getId(), $this->acessoAPasta->idsDosProcessosOcultos($usuario, $tenant), true)
+                || ($conferirVerProcesso && !$this->acessoAPasta->podeVerProcesso($usuario, $tenant, (int) $processo->getId())))) {
             throw new ProcessoOcultoPeloCadeadoException('Processo não encontrado.');
         }
     }

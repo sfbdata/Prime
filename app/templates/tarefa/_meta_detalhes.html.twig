@@ -1,6 +1,6 @@
 {#
     Bloco lateral DETALHES DA META (desenho 04B de 22/10, L85 e L162-164; spec L4), no lugar das 4 caixas do topo.
-    Recebe `situacao` (SituacaoDaMetaOutput), `tarefa` e `podeEditarPrazo`. O "Alterar" do prazo abre o modal de
+    Recebe `situacao` (SituacaoDaMetaOutput), `tarefa`, `podeMexerNaMeta` e `podeEditarPrazo`. O "Alterar" do prazo abre o modal de
     prazo (só para quem pode); o de responsáveis, o de responsáveis. As duas janelas são as do show (meta-detalhe.js).
 #}
 <div class="meta-detalhes" data-detalhes>
@@ -23,9 +23,9 @@
             <div class="meta-detalhes-prazo-data">{{ situacao.prazo ? situacao.prazo|data : 'metas.detalhe.detalhes.sem_prazo'|trans }}</div>
         {% endif %}
     </div>
-    <div class="meta-detalhes-item meta-detalhes-responsaveis" role="button" tabindex="0"
-         data-md-abrir="modalEditarResponsaveis" title="{{ 'metas.detalhe.detalhes.alterar_responsaveis_dica'|trans }}">
-        <div class="meta-detalhes-rotulo">{{ 'metas.detalhe.detalhes.responsaveis'|trans }}<span class="meta-detalhes-alterar">{{ 'metas.detalhe.detalhes.alterar'|trans }}</span></div>
+    <div class="meta-detalhes-item meta-detalhes-responsaveis"
+         {% if podeMexerNaMeta %}role="button" tabindex="0" data-md-abrir="modalEditarResponsaveis" title="{{ 'metas.detalhe.detalhes.alterar_responsaveis_dica'|trans }}"{% endif %}>
+        <div class="meta-detalhes-rotulo">{{ 'metas.detalhe.detalhes.responsaveis'|trans }}{% if podeMexerNaMeta %}<span class="meta-detalhes-alterar">{{ 'metas.detalhe.detalhes.alterar'|trans }}</span>{% endif %}</div>
         {% for resp in tarefa.responsaveis %}
             <div class="meta-detalhes-valor">{{ resp.fullName }}</div>
         {% else %}

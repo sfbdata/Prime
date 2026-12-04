@@ -133,7 +133,7 @@ final class VincularPublicacaoAPastaUseCase
         $conexao = $this->em->getConnection();
         $conexao->beginTransaction();
         try {
-            $this->vincular->executar($pasta, $processo, $usuario);
+            $this->vincular->executar($pasta, $processo, $usuario, conferirVerProcesso: false);
             if ($anterior !== null) {
                 $this->desvincular->executar($anterior, $processo, $usuario);
             }

@@ -36,7 +36,7 @@
 {# FPN-040: a mesma regra do menu de contexto (FPN-014c, _push_processual). Criar tarefa e a nota
    técnica exigem EDIT da pasta e pasta viva (o PastaSomenteLeituraListener recusa POST na lápide);
    a nota exige ainda o processo da pasta (`notaProcessoId`, o `aceitaNotaTecnica` do menu).
-   "Marcar como (não) lida" o `pasta_push_lida` aceita com VIEW, então só some na lápide.
+   "Marcar como (não) lida" o `pasta_push_lida` recusa a quem só vê: some para ele.
    O bloco de notas é leitura também: quem não escreve ainda vê as notas que existem, mas sem
    nenhuma nota o bloco seria só o botão de criar, e não aparece. O botão "Adicionar nota técnica"
    mora no `processo/_notas_tecnicas`, que recebe `podeEscreverNota` daqui (PMC-058). #}
@@ -90,6 +90,7 @@
             <i class="bi bi-send" aria-hidden="true"></i><span>{{ 'pasta_push.teor.encaminhar'|trans }}</span>
         </button>
         {% endif %}
+        {% if pode_movimentar_pasta(pastaId) %}
         <button type="button" class="ps-push-acao js-push-lida"
                 data-url="{{ path('pasta_push_lida', {id: pastaId, publicacaoId: publicacao.id}) }}"
                 data-token="{{ csrf_token('pasta_push_lida_' ~ pastaId) }}"
@@ -97,6 +98,7 @@
             <i class="bi {{ publicacao.lida ? 'bi-envelope' : 'bi-envelope-open' }}" aria-hidden="true"></i>
             <span class="js-push-lida-rotulo">{{ publicacao.lida ? 'pasta_push.teor.marcar_nao_lida'|trans : 'pasta_push.teor.marcar_lida'|trans }}</span>
         </button>
+        {% endif %}
         <span class="ps-push-acao-erro" role="alert" hidden></span>
     </div>
     {% endif %}

@@ -307,7 +307,7 @@ final class LerDocumentosControllerTest extends JusPrimeWebTestCase
         $this->ler($client, (int) $pasta->getId(), [(int) $pdf->getId()]);
         self::assertResponseStatusCodeSame(403);
 
-        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'modules.inteligencia.view'], 'com-ia');
+        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit', 'modules.inteligencia.view'], 'com-ia');
         $this->ocultarAbaParaTodos($pasta, AbaDaPasta::Documentos, $admin);
         $this->logarComTenant($client, $comum, $tenant);
 

@@ -10,8 +10,10 @@ use App\Inteligencia\Service\DisponibilidadeDeInteligencia;
 use App\Master\Service\RecursosDoSistema;
 use App\Pasta\Entity\LinkExternoDoPush;
 use App\Pasta\Entity\Pasta;
+use App\Pasta\EventListener\BarreiraDoCadeadoListener;
 use App\Pasta\Exception\LinkExternoDoPushException;
 use App\Pasta\Repository\LinkExternoDoPushRepository;
+use App\Pasta\Service\AcessoAPasta;
 use App\Pasta\UseCase\GerarLinkExternoDoPushUseCase;
 use App\Pasta\UseCase\ListarLinksExternosDoPushUseCase;
 use App\Pasta\UseCase\RecusarRenovacaoDoLinkUseCase;
@@ -46,6 +48,7 @@ final class PastaLinkExternoController extends AbstractController
         private readonly TenantContext $tenantContext,
         private readonly LinkExternoDoPushRepository $links,
         private readonly CsrfTokenManagerInterface $csrf,
+        private readonly AcessoAPasta $acessoAPasta,
     ) {
     }
 
@@ -57,7 +60,9 @@ final class PastaLinkExternoController extends AbstractController
             return $recusa;
         }
 
-        return $this->json($listar->executar($pasta, $this->podeVerIa())->paraJson());
+        $dados = $listar->executar($pasta, $this->podeVerIa())->paraJson();
+
+        return $this->json($this->acessoAPasta->podeMovimentar($this->usuario(), $pasta) ? $dados : self::soLeitura($dados));
     }
 
     #[Route('', name: 'pasta_push_links_gerar', methods: ['POST'])]
@@ -140,6 +145,7 @@ final class PastaLinkExternoController extends AbstractController
     /**
      * As três camadas do guarda: pasta do escritório da sessão (404, nunca 403: não revela que
      * existe), permissão de VER a pasta (403) e, na escrita, o CSRF (403).
+     * Gerar, revogar, renovar e recusar a `BarreiraDoCadeadoListener` já recusa a quem só vê.
      */
     private function recusaDoGuarda(Pasta $pasta, ?Request $escrita = null): ?JsonResponse
     {
@@ -174,6 +180,21 @@ final class PastaLinkExternoController extends AbstractController
             'url' => $this->generateUrl('conta_confirmacao_reenviar'),
             'token' => $this->csrf->getToken(ContaConfirmacaoController::CSRF)->getValue(),
         ]];
+    }
+
+    /**
+     * Quem só vê a pasta consulta os links, sem gerar, revogar, renovar nem recusar.
+     *
+     * @param array<string, mixed> $dados
+     *
+     * @return array<string, mixed>
+     */
+    private static function soLeitura(array $dados): array
+    {
+        $acoes = ['podeRevogar' => false, 'podeRenovar' => false, 'podeRecusar' => false];
+        $links = array_map(static fn (array $link): array => array_merge($link, $acoes), $dados['links']);
+
+        return array_merge($dados, ['links' => $links, 'podeGerar' => false, 'motivoBloqueio' => BarreiraDoCadeadoListener::MENSAGEM_SO_VER]);
     }
 
     private function usuario(): User

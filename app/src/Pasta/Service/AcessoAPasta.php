@@ -50,6 +50,16 @@ final class AcessoAPasta
     }
 
     /**
+     * Faz mais do que ver: edita a pasta ou a recebeu compartilhada com "Abrir e movimentar". Quem não passa aqui só pode
+     * ver, e não altera nada nela (a regra da `BarreiraDoCadeadoListener`).
+     */
+    public function podeMovimentar(User $pessoa, Pasta $pasta): bool
+    {
+        return $this->podeEditar($pessoa, $pasta)
+            || ($pasta->getId() !== null && $this->permissionChecker->pastaCompartilhadaParaMovimentar($pessoa, $pasta->getTenant(), (int) $pasta->getId()));
+    }
+
+    /**
      * Veria a pasta se ela estivesse livre (a permissão de ver, sem o teto do cadeado). Só para o pedido de
      * acesso: quem não veria nem sem cadeado não tem o que pedir ao primário (K5).
      */
@@ -124,6 +134,24 @@ final class AcessoAPasta
     public function idsDosProcessosOcultos(User $pessoa, Tenant $tenant): array
     {
         return $this->nivelNoCadeado->idsDosProcessosOcultos($pessoa, $tenant);
+    }
+
+    /** A pessoa pode ver este processo (a permissão de ver processos do papel ou a liberação item a item). */
+    public function podeVerProcesso(User $pessoa, Tenant $tenant, int $processoId): bool
+    {
+        return $this->permissionChecker->canAccessResource($pessoa, $tenant, AccessRequest::RESOURCE_PROCESSO, $processoId, AccessRequest::ACTION_VIEW);
+    }
+
+    /**
+     * Dos processos recebidos, os que a pessoa pode ver, numa consulta só (sem uma por processo).
+     *
+     * @param list<int> $processoIds
+     *
+     * @return list<int>
+     */
+    public function idsDosProcessosQueVe(User $pessoa, Tenant $tenant, array $processoIds): array
+    {
+        return $this->permissionChecker->idsPermitidos($pessoa, $tenant, AccessRequest::RESOURCE_PROCESSO, $processoIds, AccessRequest::ACTION_VIEW);
     }
 
     /** Depois de gravar um cadeado na mesma requisição. */

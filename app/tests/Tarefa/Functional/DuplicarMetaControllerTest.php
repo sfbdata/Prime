@@ -412,13 +412,13 @@ final class DuplicarMetaControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, $this->contarMetasDaPasta((int) $pasta->getId()));
     }
 
-    #[TestDox('irmão: o mesmo perfil COM resources.pasta.view duplica')]
+    #[TestDox('irmão: o mesmo perfil COM resources.pasta.view e a edição da pasta duplica')]
     public function testComVerAPastaDuplica(): void
     {
         $client = static::createClient();
         $tenant = $this->criarTenant();
         $dono   = $this->criarUsuario($tenant, 'Dona da pasta');
-        $comVer = $this->criarUsuarioComPermissoes($tenant, ['modules.tarefas.view', 'resources.pasta.view']);
+        $comVer = $this->criarUsuarioComPermissoes($tenant, ['modules.tarefas.view', 'resources.pasta.view', 'resources.pasta.edit']);
         $pasta  = $this->criarPasta($tenant, $dono);
         $meta   = $this->criarMeta($pasta, $dono, [$dono]);
 

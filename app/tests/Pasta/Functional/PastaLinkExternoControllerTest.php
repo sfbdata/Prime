@@ -81,7 +81,7 @@ final class PastaLinkExternoControllerTest extends JusPrimeWebTestCase
         $analise->alternarInterna();
         $this->em()->persist($analise);
         $this->em()->flush();
-        $soPasta = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']);
+        $soPasta = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
 
         $this->instalarCsrfPrevisivel();
         $this->logarComTenant($client, $soPasta, $tenant);
@@ -255,5 +255,23 @@ final class PastaLinkExternoControllerTest extends JusPrimeWebTestCase
         $client->request('POST', "{$base}/{$ativo->getId()}/renovar", $token);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['erro' => 'Só um link expirado pode ser renovado.'], $this->corpo($client));
+    }
+
+    #[TestDox('Quem só vê a pasta lista os links, sem gerar, revogar, renovar nem recusar')]
+    public function testQuemSoVeListaSemAcoes(): void
+    {
+        $client = $this->cliente();
+        [$admin, $tenant] = $this->criarAdmin();
+        [$pasta, $processo] = $this->criarPastaComPush($tenant);
+        $this->criarLink($tenant, $pasta, $processo, $admin);
+
+        foreach ([[['resources.pasta.view'], false], [['resources.pasta.view', 'resources.pasta.edit'], true]] as [$permissoes, $pode]) {
+            $this->logarComTenant($client, $this->criarUsuarioComPermissoes($tenant, $permissoes), $tenant);
+            $client->request('GET', "/pasta/{$pasta->getId()}/push/links");
+            self::assertResponseIsSuccessful();
+            $dados = json_decode((string) $client->getResponse()->getContent(), true);
+            self::assertCount(1, $dados['links']);
+            self::assertSame([$pode, $pode], [$dados['podeGerar'], $dados['links'][0]['podeRevogar']]);
+        }
     }
 }

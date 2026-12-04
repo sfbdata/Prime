@@ -324,6 +324,7 @@ pasta_documentos:
         titulo: Docket log
         contagem_dica: Main entries (replies do not count)
         somente_leitura: 'Matter deleted: the log is read-only.'
+        somente_ver: 'You can only view this matter: ask for edit permission to add notes.'
         placeholder: Add…
         visivel_equipe: Visible to the team
         enviar_dica: Send (Ctrl+Enter)

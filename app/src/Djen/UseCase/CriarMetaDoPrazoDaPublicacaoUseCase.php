@@ -53,7 +53,7 @@ final class CriarMetaDoPrazoDaPublicacaoUseCase
             throw new VinculoDaPublicacaoInvalidoException('Vincule uma pasta para criar a meta.');
         }
         $pasta = $this->pastas->findOneBy(['id' => $local['id'], 'tenant' => $tenant]);
-        if (!$pasta instanceof Pasta || !$this->acesso->podeVer($usuario, $pasta)) {
+        if (!$pasta instanceof Pasta || !$this->acesso->podeMovimentar($usuario, $pasta)) {
             throw new VinculoDaPublicacaoInvalidoException('Você não tem permissão para criar meta nesta pasta.');
         }
 

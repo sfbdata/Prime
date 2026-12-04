@@ -171,6 +171,34 @@ class PermissionChecker implements ResetInterface
         return array_values(array_filter($noCadeado, static fn (int $id): bool => (isset($acessos[$id]) && $acessos[$id]->allows($action)) || $doPapel || in_array($id, $compartilhadas, true)));
     }
 
+    /**
+     * {@see idsPermitidosComVinculo()} resolvendo o vínculo da pessoa no escritório (uma consulta, guardada). Para quem
+     * filtra uma lista de itens e não tem o vínculo à mão.
+     *
+     * @param list<int> $resourceIds
+     *
+     * @return list<int> os ids permitidos, na ordem recebida
+     */
+    public function idsPermitidos(User $user, ?Tenant $tenant, string $resourceType, array $resourceIds, string $action): array
+    {
+        $vinculo = $tenant !== null ? $this->resolveUserTenant($user, $tenant) : null;
+
+        return $this->idsPermitidosComVinculo($user, $vinculo, $resourceType, $resourceIds, $action);
+    }
+
+    /**
+     * A pasta foi compartilhada com a pessoa, na equipe, com "Abrir e movimentar", e o cadeado a deixa editar: ela anota e
+     * cuida das metas mesmo com um perfil sem "Editar pasta". Não vale como permissão de editar.
+     */
+    public function pastaCompartilhadaParaMovimentar(User $user, ?Tenant $tenant, int $pastaId): bool
+    {
+        $vinculo = $tenant !== null ? $this->resolveUserTenant($user, $tenant) : null;
+
+        return $vinculo !== null
+            && $this->compartilhamentos?->ativoPara($pastaId, $user, $this->hoje())?->permissoes()->movimentar === true
+            && $this->nivelNoCadeado->nivelComVinculo($user, $vinculo, $pastaId)->podeEditar();
+    }
+
     private function compartilhadaParaVer(string $resourceType, string $action): bool
     {
         return $resourceType === AccessRequest::RESOURCE_PASTA && $action === AccessRequest::ACTION_VIEW;

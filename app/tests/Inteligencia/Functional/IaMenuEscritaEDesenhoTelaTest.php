@@ -104,9 +104,9 @@ final class IaMenuEscritaEDesenhoTelaTest extends JusPrimeWebTestCase
         self::assertCount(0, $agente->filter('[data-ia-criar-meta]'));
         self::assertStringNotContainsString('Criar tarefa da providência', $push->text());
         self::assertStringNotContainsString('Criar tarefa', $agente->text());
-        // O resto do ⋮ (leitura e lida) continua: só a escrita na pasta sai.
-        self::assertCount(1, $push->filter('.ps-ia-menu form[data-ia-acao="lida"]'));
-        self::assertCount(1, $agente->filter('.ia-menu form[data-ia-acao="lida"]'));
+        // Marcar como lido vale para o escritório todo: também sai para quem só vê.
+        self::assertCount(0, $push->filter('form[data-ia-acao="lida"]'));
+        self::assertCount(0, $agente->filter('form[data-ia-acao="lida"]'));
     }
 
     #[TestDox('C6-IA-03: na pasta excluída (lápide) nem quem edita recebe "Criar tarefa da providência"')]

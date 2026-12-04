@@ -972,7 +972,7 @@ final class AnaliseDaPastaControllerTest extends JusPrimeWebTestCase
         [$pasta] = $this->criarPastaComPublicacao($tenant);
         $this->ligarIaNoTenant($tenant, $admin);
         $documento = $this->criarDocumento($tenant, $pasta, 'Procuracao');
-        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'modules.inteligencia.view']);
+        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit', 'modules.inteligencia.view']);
         $this->ocultarAbaParaTodos($pasta, \App\Pasta\Entity\AbaDaPasta::Documentos, $admin);
         $this->logarComTenant($client, $comum, $tenant);
 

@@ -246,6 +246,17 @@ final class AtualizarPastaFerramentaTest extends KernelTestCase
         self::assertSame($this->escritorio->getId(), $this->pastaAtual((int) $resposta->dados['pasta_id'])->getTenant()?->getId());
     }
 
+    #[TestDox('duplicar e excluir seguem a permissão própria: quem só vê duplica, e quem tem Excluir propõe a exclusão sem precisar editar')]
+    public function testDuplicarEExcluirSemEditar(): void
+    {
+        $pasta = $this->pasta();
+        $this->trocarPessoa([...self::LEITOR, 'resources.pasta.delete']);
+
+        self::assertNotSame($pasta->getId(), $this->executar(['acao' => 'duplicar', 'pasta_id' => $pasta->getId()])->dados['pasta_id']);
+        $this->executar(['acao' => 'excluir', 'alvo' => 'pasta', 'pasta_id' => $pasta->getId()]);
+        self::assertSame(1, $this->contarPropostas());
+    }
+
     #[TestDox('restaurar: a pasta sai da lixeira na hora; pasta viva recusa; sem o recurso de excluir, sem permissão')]
     public function testRestaurar(): void
     {

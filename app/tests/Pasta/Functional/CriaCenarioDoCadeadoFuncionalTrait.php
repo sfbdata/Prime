@@ -78,7 +78,7 @@ trait CriaCenarioDoCadeadoFuncionalTrait
     }
 
     /** @param list<string> $permissoes */
-    private function criarColaborador(Tenant $tenant, string $nome = 'Ana Equipe', array $permissoes = ['modules.expediente.view', 'resources.pasta.view', 'resources.pasta.edit']): User
+    private function criarColaborador(Tenant $tenant, string $nome = 'Ana Equipe', array $permissoes = ['modules.expediente.view', 'resources.pasta.view', 'resources.pasta.edit', 'resources.processo.view']): User
     {
         $user = $this->novoUsuario($nome);
         $this->vincular($user, $tenant, false, $permissoes);

@@ -35,6 +35,9 @@
     {# Trilho ETAPA DA PASTA (L42-44), entre o cabeçalho e as colunas. #}
     {{ include('tarefa/_meta_etapa_trilho.html.twig') }}
 
+    {# Quem só vê a pasta mexe apenas na meta de que cuida (o servidor recusa o resto). #}
+    {% set podeMexerNaMeta = cuida_da_meta(tarefa, app.user) or pode_movimentar_pasta(tarefa.pasta.id) %}
+
     {# Colunas (L47): a meta (flex 999 1 520px) e a lateral (flex 1 1 300px); na tela estreita a lateral desce. #}
     <div class="meta-colunas">
 
@@ -62,8 +65,10 @@
                 </div>
 
                 {# Campo do despacho + ação (L58-66), sempre visível, também na meta concluída: lá o despacho entra
-                   como registro, sem mudar o status. #}
+                   como registro, sem mudar o status. Quem só vê a pasta despacha só na meta de que cuida. #}
+                {% if podeMexerNaMeta %}
                 {{ include('tarefa/_despacho_formulario.html.twig', {formulario: despachos.formulario}) }}
+                {% endif %}
 
                 {# Linha do tempo (L69-71): sem separador por data, sem rolagem própria; "DESPACHO N" do mais antigo
                    ao mais novo; o traço vertical liga cada marcador ao seguinte. #}

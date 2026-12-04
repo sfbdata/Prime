@@ -299,7 +299,7 @@ final class DesfazerSegueOEstadoDaTelaTest extends JusPrimeWebTestCase
     #[TestDox('g) Mensagem de pasta excluída, pelo próprio autor: recusa com a frase da lápide')]
     public function testMensagemDePastaExcluidaRecusa(): void
     {
-        $autor = $this->entrarCom([self::AUDITORIA, self::VER_PASTA]);
+        $autor = $this->entrarCom([self::AUDITORIA, self::VER_PASTA, self::EDITAR_PASTA]);
         $mensagem = (new PastaMensagem())->setPasta($this->pasta(excluida: true))->setTenant($this->tenant)->setAutor($autor)->setConteudo('Texto novo');
         $this->em->persist($mensagem);
         $this->em->flush();

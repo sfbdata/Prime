@@ -112,6 +112,18 @@ final class GuardaDaAcaoDoConector
         }
     }
 
+    /**
+     * Fazer mais do que ver a pasta (editar ou tê-la recebido com "Abrir e movimentar"), como a tela exige para criar meta.
+     *
+     * @throws ErroDaFerramenta
+     */
+    public function exigirMovimentarAPasta(ChamadaDoConector $chamada, Pasta $pasta): void
+    {
+        if ($pasta->getTenant()?->getId() !== $chamada->contexto->escritorio->getId() || !$this->acessoAPasta->podeMovimentar($chamada->contexto->pessoa, $pasta)) {
+            throw ErroDaFerramenta::naoEncontrado();
+        }
+    }
+
     /** @param list<string> $modulos */
     private function temUmDosModulos(ChamadaDoConector $chamada, array $modulos): bool
     {

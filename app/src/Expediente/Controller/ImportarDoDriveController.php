@@ -7,6 +7,7 @@ namespace App\Expediente\Controller;
 use App\Entity\Auth\User;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
+use App\Pasta\Service\VisibilidadeDoArquivoDoDrive;
 use App\Sync\Exception\DownloadDoDriveFalhouException;
 use App\Sync\Exception\ImportacaoDoDriveRecusadaException;
 use App\Sync\Exception\TenantSemDriveException;
@@ -34,6 +35,7 @@ final class ImportarDoDriveController extends AbstractController
         private readonly LoteDoDrive $loteDoDrive,
         private readonly PermissionChecker $permissionChecker,
         private readonly TenantContext $tenantContext,
+        private readonly VisibilidadeDoArquivoDoDrive $visibilidadeDoDrive,
     ) {
     }
 
@@ -49,7 +51,7 @@ final class ImportarDoDriveController extends AbstractController
         }
 
         try {
-            $arvore = $this->loteDoDrive->arvore($this->drives->paraTenant($tenant), (string) $request->query->get('pasta', ''));
+            $arvore = $this->loteDoDrive->arvore($this->drives->paraTenant($tenant), (string) $request->query->get('pasta', ''), $this->visibilidadeDoDrive->paraPessoa($tenant, $user));
         } catch (TenantSemDriveException) {
             return $this->erro(self::SEM_DRIVE, Response::HTTP_CONFLICT);
         } catch (\InvalidArgumentException) {

@@ -164,15 +164,19 @@ final class PrazosEMetasDaPastaFerramentaTest extends KernelTestCase
         self::assertSame(PrazosEMetasDaPastaFerramenta::AVISO_META, $resposta->dados['aviso']);
     }
 
-    #[TestDox('criar_meta funciona para quem só VÊ a pasta e tem o módulo Tarefas (a meta não exige editar)')]
+    #[TestDox('criar_meta é recusado para quem só VÊ a pasta (mesmo com o módulo Tarefas) e nada é criado')]
     public function testCriarMetaSoVendo(): void
     {
         $leitor = $this->pessoaComPermissoes(['modules.pastas.view', 'modules.tarefas.view', 'resources.pasta.view']);
 
-        $resposta = $this->executar($this->pedidoDeMeta(), $leitor);
+        $antes = $this->contarMetas();
+        try {
+            $this->executar($this->pedidoDeMeta(), $leitor);
+            self::fail('quem só vê a pasta não cria meta');
+        } catch (\App\Conector\Exception\ErroDaFerramenta) {
+        }
 
-        self::assertSame(1, $this->contarMetas());
-        self::assertSame('juridico', $resposta->dados['meta']['etapa']);
+        self::assertSame($antes, $this->contarMetas());
     }
 
     // ---------------------------------------------------------------- proposta

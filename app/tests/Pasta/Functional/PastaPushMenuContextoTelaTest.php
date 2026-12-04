@@ -147,11 +147,11 @@ final class PastaPushMenuContextoTelaTest extends JusPrimeWebTestCase
         self::assertSame('1', $item->attr('data-push-aceita-nota'));
         self::assertSame('Clique com o botão direito para adicionar uma nota técnica', $item->filter('.ps-push-cab')->attr('title'));
 
-        // O leitor: o pasta_push_lida aceita VIEW, então "Marcar como lida" fica.
+        // O leitor: "Marcar como lida" vale para o escritório todo e é de quem edita, então sai.
         $this->logarComTenant($client, $leitor, $tenant);
         $crawler = $client->request('GET', "/pasta/{$pasta->getId()}");
         self::assertResponseIsSuccessful();
-        self::assertSame(['Encaminhar via Chat I.A', 'Marcar como lida', 'Abrir documento', 'Copiar texto'], $this->itensDoMenu($crawler));
+        self::assertSame(['Encaminhar via Chat I.A', 'Abrir documento', 'Copiar texto'], $this->itensDoMenu($crawler));
         self::assertCount(1, $crawler->filter('#pushMenuContexto > .ps-push-menu-sep'), 'sem nota, sem o separador dela');
         $item = $crawler->filter('.ps-push-item[data-push-id="' . $pub->getId() . '"]');
         self::assertSame('0', $item->attr('data-push-aceita-nota'));
@@ -249,7 +249,7 @@ final class PastaPushMenuContextoTelaTest extends JusPrimeWebTestCase
         $this->logarComTenant($client, $leitor, $tenant);
         $crawler = $client->request('GET', $url);
         self::assertResponseIsSuccessful();
-        self::assertSame([['encaminhar', 'lida'], false], $this->acoesDoTeor($crawler, (int) $pub->getId()), 'encaminhar não escreve na pasta: fica para quem só vê');
+        self::assertSame([['encaminhar'], false], $this->acoesDoTeor($crawler, (int) $pub->getId()), 'encaminhar não escreve na pasta: fica para quem só vê');
         self::assertCount(0, $crawler->filter('#notas-publicacao-' . $pub->getId()), 'sem nota nenhuma, o bloco seria só o botão de criar');
     }
 

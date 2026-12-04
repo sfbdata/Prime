@@ -131,6 +131,22 @@ final class CompromissoComPastaOcultaTest extends JusPrimeWebTestCase
     }
 
     #[Test]
+    public function quemCriouOCompromissoCancelaMesmoSoVendoAPasta(): void
+    {
+        $this->cenario();
+        $pasta = $this->criarPasta($this->tenant, 'CLIENTE SO PARA VER');
+        $leitora = $this->criarColaborador($this->tenant, 'Lia Leitora', self::PERMISSOES);
+        $this->entrar($leitora, $this->tenant);
+        $id = $this->postar('/agenda/compromissos/novo', ['pasta' => $pasta->getNup()])['id'];
+
+        $this->client->request('POST', "/agenda/{$id}/cancelar", ['_token' => 'TOKEN_cancelar' . $id]);
+
+        self::assertResponseRedirects();
+        $this->em()->clear();
+        self::assertSame(Evento::STATUS_CANCELADO, $this->em()->find(Evento::class, $id)->getStatus());
+    }
+
+    #[Test]
     public function quemCriouOCompromissoMantemOuDesligaAPastaQueFicouOculta(): void
     {
         $this->cenario();

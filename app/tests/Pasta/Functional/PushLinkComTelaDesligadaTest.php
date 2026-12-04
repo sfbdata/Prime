@@ -50,7 +50,7 @@ final class PushLinkComTelaDesligadaTest extends JusPrimeWebTestCase
     {
         $client = $this->cliente();
         [$admin, $tenant] = $this->criarAdmin();
-        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']);
+        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
         [$pasta, $processo] = $this->criarPastaComPush($tenant);
         $link = $this->criarLink($tenant, $pasta, $processo, $admin);
         $expirado = $this->criarLink($tenant, $pasta, $processo, $admin, criadoHa: '-40 days');
@@ -88,7 +88,7 @@ final class PushLinkComTelaDesligadaTest extends JusPrimeWebTestCase
     {
         $client = $this->cliente();
         [$admin, $tenant] = $this->criarAdmin();
-        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']);
+        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
         [$pasta, $processo] = $this->criarPastaComPush($tenant);
         $link = $this->criarLink($tenant, $pasta, $processo, $admin);
         [, $outroTenant] = $this->criarAdmin();
@@ -113,7 +113,7 @@ final class PushLinkComTelaDesligadaTest extends JusPrimeWebTestCase
     {
         $client = $this->cliente();
         [$admin, $tenant] = $this->criarAdmin();
-        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view']);
+        $comum = $this->criarUsuarioComPermissoes($tenant, ['resources.pasta.view', 'resources.pasta.edit']);
         [$pasta] = $this->criarPastaComPush($tenant);
 
         $this->logarComTenant($client, $comum, $tenant);

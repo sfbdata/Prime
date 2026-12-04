@@ -143,6 +143,46 @@ final class PastaAbaOcultaContratoLoteTest extends JusPrimeWebTestCase
         self::assertNotFalse($conexao->fetchOne('SELECT id FROM pasta_secao WHERE id = ?', [$secao->getId()]), 'a subpasta continua no banco');
     }
 
+    #[TestDox('Seção com o contrato dentro: excluir e mover em lote, excluir e mover a seção dão 404 sem efeito para quem tem o Financeiro oculto; o primário segue')]
+    public function testSecaoComContratoDentro(): void
+    {
+        $this->cenario();
+        $secao = $this->secao('COM CONTRATO', null);
+        $filha = $this->secao('FUNDO', $secao);
+        $this->contrato->setSecao($filha);
+        $this->em()->flush();
+        $this->em()->clear();
+        $id = (string) $secao->getId();
+        $lote = ['_token' => 'TOKEN_pex_lote_' . $this->pasta->getId(), 'secoes' => [$id]];
+
+        self::assertSame(404, $this->pedir($this->ana, 'POST', '/documentos/excluir-lote', $lote));
+        self::assertSame(404, $this->pedir($this->ana, 'POST', '/documentos/mover-lote', $lote));
+        $this->logarComTenant($this->client, $this->ana, $this->tenant);
+        $this->client->request('POST', "/pasta/secao/{$id}/excluir", ['_token' => 'TOKEN_pasta_secao_excluir_' . $id], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+        self::assertSame(404, $this->client->getResponse()->getStatusCode());
+        $this->client->request('POST', "/pasta/secao/{$id}/mover", ['_token' => 'TOKEN_pasta_secao_mover_' . $id], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+        self::assertSame(404, $this->client->getResponse()->getStatusCode());
+
+        $conexao = $this->em()->getConnection();
+        self::assertNull($conexao->fetchOne('SELECT excluido_em FROM pasta_secao WHERE id = ?', [$secao->getId()]) ?: null, 'a seção segue viva');
+        self::assertNotSame(404, $this->pedir($this->primario, 'POST', '/documentos/excluir-lote', $lote));
+    }
+
+    #[TestDox('.zip da seção com o contrato dentro: não é recusado a quem tem o Financeiro oculto (baixa o resto, sem o contrato)')]
+    public function testZipDaSecaoComContratoDentro(): void
+    {
+        $this->cenario();
+        $secao = $this->secao('COM CONTRATO', null);
+        $this->contrato->setSecao($secao);
+        $this->documento(PastaDocumento::CATEGORIA_DEMAIS, 'procuracao')->setSecao($secao);
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $status = $this->pedir($this->ana, 'POST', '/documentos/zip', ['_token' => 'TOKEN_pex_lote_' . $this->pasta->getId(), 'secoes' => [(string) $secao->getId()]]);
+
+        self::assertNotSame(404, $status, (string) $this->client->getResponse()->getContent());
+    }
+
     private function secao(string $nome, ?PastaSecao $pai): PastaSecao
     {
         $secao = new PastaSecao();

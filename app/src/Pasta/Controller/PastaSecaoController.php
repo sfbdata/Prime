@@ -12,6 +12,7 @@ use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Entity\PastaSecao;
 use App\Pasta\Repository\PastaDocumentoRepository;
 use App\Pasta\Repository\PastaSecaoRepository;
+use App\Pasta\Service\VisibilidadeDasAbasDaPasta;
 use App\Pasta\UseCase\CriarPastaSecaoUseCase;
 use App\Pasta\UseCase\ExcluirPastaSecaoUseCase;
 use App\Pasta\UseCase\MoverDocumentoParaSecaoUseCase;
@@ -45,6 +46,7 @@ final class PastaSecaoController extends AbstractController
         private readonly MoverPastaSecaoUseCase $moverPastaUseCase,
         private readonly PastaSecaoRepository $secaoRepository,
         private readonly PastaDocumentoRepository $documentoRepository,
+        private readonly VisibilidadeDasAbasDaPasta $visibilidadeDasAbas,
     ) {
     }
 
@@ -144,10 +146,9 @@ final class PastaSecaoController extends AbstractController
         $currentUser = $this->getUser();
         $tenant = $this->tenantContext->getCurrentTenant();
 
-        // Busca escopada ao escritório (guard IDOR): seção de outro escritório responde o mesmo 404
-        // de id inexistente, sem depender do TenantFilter.
+        // Busca escopada ao escritório: seção de outro escritório, ou com contrato de honorários oculto para quem pede, responde 404.
         $secao = $tenant !== null ? $this->secaoRepository->findByIdAndTenant($secaoId, $tenant) : null;
-        if ($secao === null) {
+        if ($secao === null || $this->guardaContratoOculto($secao, $currentUser)) {
             return $this->json(['erro' => 'Seção não encontrada.'], Response::HTTP_NOT_FOUND);
         }
 
@@ -201,6 +202,9 @@ final class PastaSecaoController extends AbstractController
         if (!$this->isCsrfTokenValid('pasta_secao_mover_' . $secaoId, (string) $request->request->get('_token'))) {
             return $this->json(['erro' => 'Token de segurança inválido.'], Response::HTTP_BAD_REQUEST);
         }
+        if ($this->guardaContratoOculto($secao, $currentUser)) {
+            return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
+        }
 
         $destinoId = (int) $request->request->get('destinoId', 0);
         $destino   = null;
@@ -247,6 +251,10 @@ final class PastaSecaoController extends AbstractController
 
         if (!$this->isCsrfTokenValid('pasta_doc_mover_' . $docId, (string) $request->request->get('_token'))) {
             return $this->json(['erro' => 'Token de segurança inválido.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($this->visibilidadeDasAbas->temContratoOculto([$documento], $pastaDoDocumento, $currentUser)) {
+            return $this->json(['erro' => 'Documento não encontrado.'], Response::HTTP_NOT_FOUND);
         }
 
         $secaoIdRaw = $request->request->get('secao_id');
@@ -341,5 +349,16 @@ final class PastaSecaoController extends AbstractController
         }
 
         return $pasta->getTenant()?->getId() === $tenant->getId();
+    }
+
+    /**
+     * Contrato de honorários com o Financeiro oculto para quem pede, em qualquer nível da seção: mover ou excluir a seção
+     * o levaria junto, então responde como item que não existe (sem confirmar que ele está lá).
+     */
+    private function guardaContratoOculto(PastaSecao $secao, User $usuario): bool
+    {
+        $pasta = $secao->getPasta();
+
+        return $pasta !== null && $this->visibilidadeDasAbas->temContratoOcultoNasSecoes([$secao], $pasta, $usuario);
     }
 }

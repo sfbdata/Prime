@@ -77,6 +77,23 @@ final class VincularProcessoCadeadoTest extends TestCase
         self::assertCount(1, $pasta->getPastaProcessos());
     }
 
+    #[TestDox('Vincular e apensar: quem não pode ver processos não vincula processo já cadastrado, e nada é gravado')]
+    public function testSemPermissaoDeVerProcessosRecusa(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::never())->method('flush');
+        $pasta = $this->pasta();
+
+        try {
+            (new VincularProcessoUseCase($em, $this->acesso([self::PROCESSO_OCULTO], veProcessos: false)))
+                ->executar($pasta, $this->processo(self::PROCESSO_VISIVEL), $this->usuario);
+            self::fail('o processo foi vinculado por quem não pode vê-lo');
+        } catch (ProcessoOcultoPeloCadeadoException) {
+        }
+
+        self::assertCount(0, $pasta->getPastaProcessos());
+    }
+
     #[TestDox('Apensado: processo de pastas todas ocultas para a pessoa lança a exceção e não grava nada')]
     public function testApensadoOcultoRecusa(): void
     {
@@ -120,17 +137,20 @@ final class VincularProcessoCadeadoTest extends TestCase
      *
      * @param list<int> $ocultos
      */
-    private function acesso(array $ocultos): AcessoAPasta
+    private function acesso(array $ocultos, bool $veProcessos = true): AcessoAPasta
     {
         $cadeados = $this->createStub(CadeadoDaPastaRepository::class);
         $cadeados->method('idsDasPastasOcultasPara')->willReturn([900]);
         $cadeados->method('processosSoDestasPastas')->willReturn($ocultos);
         $vinculos = $this->createStub(UserTenantRepository::class);
         $tenantContext = (new \ReflectionClass(TenantContext::class))->newInstanceWithoutConstructor();
+        // A pessoa pode ver processos (a permissão de ver processos tem teste próprio nos functionals).
+        $permissoes = $this->createStub(PermissionChecker::class);
+        $permissoes->method('canAccessResource')->willReturn($veProcessos);
 
         return new AcessoAPasta(
             new NivelNoCadeado($cadeados, $vinculos, new RegraDosPrimarios($vinculos), $tenantContext),
-            $this->createStub(PermissionChecker::class),
+            $permissoes,
         );
     }
 

@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  * Spec `docs/specs/desfazer-guarda-da-tela.md`: desfazer uma alteração de meta ou de pasta exige a mesma guarda da tela
  * que faria a alteração. Meta: o módulo `tarefas` e o acesso à meta; o prazo, só quem criou a meta; a conclusão e a
  * reabertura e a etapa, só quem cuida dela. Pasta e filhas: editar a pasta-mãe (com o teto do cadeado); a observação
- * dos Detalhes, também o autor dentro da janela. Mensagem da pasta: ver a pasta, o cadeado deixar escrever e o autor,
+ * dos Detalhes, também o autor dentro da janela. Mensagem da pasta: fazer mais do que ver a pasta, o cadeado deixar escrever e o autor,
  * dentro da janela de edição. Sem a guarda, 403, nada muda e o botão não aparece. A resposta da meta e a
  * notificação não se desfazem.
  */
@@ -372,10 +372,24 @@ final class DesfazerExigeAGuardaDaTelaTest extends JusPrimeWebTestCase
         self::assertSame('Texto novo', $this->conteudoDaMensagem($mensagem));
     }
 
-    #[TestDox('Mensagem da pasta: o autor, dentro da janela de edição e vendo a pasta, desfaz')]
-    public function testMensagemDoAutorDesfaz(): void
+    #[TestDox('Mensagem da pasta: o autor que só pode ver a pasta recebe 403, como na rota de edição')]
+    public function testMensagemDoAutorQueSoVeRecebe403(): void
     {
         $ator = $this->entrarCom([...self::SO_AUDITORIA, self::VER_PASTA]);
+        $mensagem = $this->mensagem($this->pasta(), $ator);
+        $logId = $this->criarLog(PastaMensagem::class, (int) $mensagem->getId(), ['conteudo' => ['from' => 'Texto anterior', 'to' => 'Texto novo']]);
+
+        $this->assertSemBotao($logId);
+        $this->desfazer($logId);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Texto novo', $this->conteudoDaMensagem($mensagem));
+    }
+
+    #[TestDox('Mensagem da pasta: o autor, dentro da janela de edição e editando a pasta, desfaz')]
+    public function testMensagemDoAutorDesfaz(): void
+    {
+        $ator = $this->entrarCom([...self::SO_AUDITORIA, self::VER_PASTA, self::EDITAR_PASTA]);
         $mensagem = $this->mensagem($this->pasta(), $ator);
         $logId = $this->criarLog(PastaMensagem::class, (int) $mensagem->getId(), ['conteudo' => ['from' => 'Texto anterior', 'to' => 'Texto novo']]);
 

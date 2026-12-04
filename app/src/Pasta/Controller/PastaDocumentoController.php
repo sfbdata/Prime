@@ -311,9 +311,6 @@ final class PastaDocumentoController extends AbstractController
                 return $lote;
             }
             [$documentos, $secoes, , $tenant] = $lote;
-            if ($this->temContratoOculto($this->documentosDaArvore($secoes), $pasta, $currentUser)) {
-                return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
-            }
 
             try {
                 $resultado = $this->excluirDeVezUseCase->executar($pasta, $documentos, $secoes, $tenant);
@@ -669,33 +666,7 @@ final class PastaDocumentoController extends AbstractController
      */
     private function temContratoOculto(array $documentos, Pasta $pasta, User $usuario): bool
     {
-        if ($documentos === []) {
-            return false;
-        }
-
-        return \count(VisibilidadeDasAbasDaPasta::documentosVisiveis($documentos, $this->abasOcultas($pasta, $usuario))) !== \count($documentos);
-    }
-
-    /**
-     * Todos os documentos dentro das seções (subárvore inteira, até o limite de segurança), para
-     * conferir o contrato oculto antes do "Excluir de vez".
-     *
-     * @param list<PastaSecao> $secoes
-     *
-     * @return list<PastaDocumento>
-     */
-    private function documentosDaArvore(array $secoes, int $profundidade = 0): array
-    {
-        if ($profundidade >= PastaSecao::LIMITE_SEGURANCA) {
-            return [];
-        }
-        $documentos = [];
-        foreach ($secoes as $secao) {
-            array_push($documentos, ...$secao->getDocumentos()->toArray());
-            array_push($documentos, ...$this->documentosDaArvore($secao->getFilhas()->toArray(), $profundidade + 1));
-        }
-
-        return $documentos;
+        return $this->visibilidadeDasAbas->temContratoOculto($documentos, $pasta, $usuario);
     }
 
     private static function booleanoDoCorpo(mixed $valor): ?bool
@@ -773,6 +744,10 @@ final class PastaDocumentoController extends AbstractController
             ? $this->secoes->findNaLixeiraDaPasta($idsSecoes, $pasta, $tenant)
             : $this->secoes->findTodasDaPasta($idsSecoes, $pasta, $tenant);
         if (count($secoes) !== count($idsSecoes)) {
+            return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
+        }
+        // Contrato oculto numa seção escolhida: como id que não existe. O .zip (VER) baixa o resto, sem o contrato.
+        if ($acao === AccessRequest::ACTION_EDIT && $this->visibilidadeDasAbas->temContratoOcultoNasSecoes($secoes, $pasta, $currentUser)) {
             return $this->json(['erro' => 'Pasta não encontrada.'], Response::HTTP_NOT_FOUND);
         }
 

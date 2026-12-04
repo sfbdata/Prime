@@ -11,6 +11,7 @@ use App\Pasta\Entity\AbaDaPasta;
 use App\Pasta\Entity\AbaOcultaDaPasta;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
+use App\Pasta\Entity\PastaSecao;
 use App\Pasta\Exception\AbaOcultaRecusadaException;
 use App\Pasta\Repository\AbaOcultaDaPastaRepository;
 use App\Tenant\Service\RegraDosPrimarios;
@@ -237,6 +238,55 @@ final class VisibilidadeDasAbasDaPasta implements ResetInterface
     {
         return $categoria !== PastaDocumento::CATEGORIA_CONTRATO
             || !\in_array(AbaDaPasta::Financeiro->value, $abasOcultas, true);
+    }
+
+    /**
+     * Algum dos documentos é contrato de honorários com o Financeiro oculto para esta pessoa? A ação em lote o trata como
+     * id que não existe (404), sem confirmar que ele existe.
+     *
+     * @param list<PastaDocumento> $documentos
+     */
+    public function temContratoOculto(array $documentos, Pasta $pasta, User $user): bool
+    {
+        if ($documentos === []) {
+            return false;
+        }
+        $ocultas = array_map(static fn (AbaDaPasta $a): string => $a->value, $this->abasOcultasPara($pasta, $user));
+
+        return \count(self::documentosVisiveis($documentos, $ocultas)) !== \count($documentos);
+    }
+
+    /**
+     * {@see temContratoOculto()} para a subárvore inteira das seções (até o limite de segurança): mover ou excluir uma
+     * seção leva junto o que está dentro dela.
+     *
+     * @param list<PastaSecao> $secoes
+     */
+    public function temContratoOcultoNasSecoes(array $secoes, Pasta $pasta, User $user): bool
+    {
+        // A regra antes da árvore: sem o Financeiro oculto não há o que procurar nas seções.
+        return $secoes !== []
+            && \in_array(AbaDaPasta::Financeiro, $this->abasOcultasPara($pasta, $user), true)
+            && $this->temContratoOculto(self::documentosDaArvore($secoes), $pasta, $user);
+    }
+
+    /**
+     * @param list<PastaSecao> $secoes
+     *
+     * @return list<PastaDocumento>
+     */
+    public static function documentosDaArvore(array $secoes, int $profundidade = 0): array
+    {
+        if ($profundidade >= PastaSecao::LIMITE_SEGURANCA) {
+            return [];
+        }
+        $documentos = [];
+        foreach ($secoes as $secao) {
+            array_push($documentos, ...$secao->getDocumentos()->toArray());
+            array_push($documentos, ...self::documentosDaArvore($secao->getFilhas()->toArray(), $profundidade + 1));
+        }
+
+        return $documentos;
     }
 
     /**

@@ -101,6 +101,30 @@ final class PastaBuscarProcessosPermissaoTest extends JusPrimeWebTestCase
         $this->semDados();
     }
 
+    #[TestDox('Edita a pasta mas não pode ver processos: a lista vem sem o processo; com a liberação do processo, ele aparece')]
+    public function testSemVerProcessosNaoListaOProcesso(): void
+    {
+        [, $tenant, $pasta] = $this->cenario();
+        $ana = $this->criarColaborador($tenant, 'Sem Processos', ['modules.expediente.view', 'resources.pasta.view', 'resources.pasta.edit']);
+        $this->entrar($ana, $tenant);
+
+        self::assertSame(200, $this->buscar($pasta));
+        $this->semDados();
+
+        $processo = $this->em()->getRepository(Processo::class)->findOneBy(['numeroProcesso' => self::NUMERO]);
+        $acesso = new ResourceAccess();
+        $acesso->setUser($ana);
+        $acesso->setTenant($tenant);
+        $acesso->setResourceType(ResourceAccess::RESOURCE_PROCESSO);
+        $acesso->setResourceId((int) $processo?->getId());
+        $acesso->setCanView(true);
+        $this->em()->persist($acesso);
+        $this->em()->flush();
+
+        self::assertSame(200, $this->buscar($pasta));
+        self::assertStringContainsString(self::NUMERO, (string) $this->client->getResponse()->getContent());
+    }
+
     #[TestDox('Com EDIT na pasta, a lista segue')]
     public function testComEditSegue(): void
     {

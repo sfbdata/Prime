@@ -324,6 +324,7 @@ pasta_documentos:
         titulo: Registro dos expedientes
         contagem_dica: Registros principais (respostas não contam)
         somente_leitura: 'Pasta excluída: o registro fica só para leitura.'
+        somente_ver: 'Você só pode ver esta pasta: para anotar, peça permissão de edição.'
         placeholder: Adicionar…
         visivel_equipe: Visível para a equipe
         enviar_dica: Enviar (Ctrl+Enter)
