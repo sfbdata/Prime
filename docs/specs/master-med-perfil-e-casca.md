@@ -97,6 +97,19 @@ Rota `master_med_painel`, entrada pela linha do perfil e por um link no painel `
 desenho, o aviso "só metadados" e os estados vazios; nenhum dado de demonstração do protótipo vai à tela, e
 nada é gravado em `localStorage` como dado do sistema. Inventário e conferência no próprio PR.
 
+- **Menu de cima** (desenho 21, L149; decisão do Coordenador em 07/12): item "MASTER MED" como último item, aceso
+  na central, só para quem passa em `podeAdministrarOMed` (função Twig `pode_administrar_o_med()`). Para os demais o
+  HTML do menu não muda.
+- **Sem escritório** (Coordenador, 07/12): o Master Med é sempre usuário de uma conta (regra M5 do Perfis 1.2), e
+  `/master/med` recebe do listener global o mesmo tratamento de qualquer rota; nenhuma exceção é aberta.
+- **Ações que dependem de dado** (Nova conta, Exportar CSV, Relatório, salvar configurações, novas campanhas, avisos
+  e patrocínios): aparecem desativadas, com a dica "Disponível quando o Med BlueJus enviar os dados.". Nenhuma finge
+  gravar.
+- **Configurações globais**: os campos vêm sem valor marcado, para não afirmar o que ainda não foi definido; a opção
+  "Modelo de fábrica (site da Dra. Geovanna)" e a dica com o domínio ficam para quando houver dado.
+- **Sites publicados**: a linha de baixo diz "no domínio do Med BlueJus" enquanto o domínio é pergunta aberta
+  (`master-med.md` §12.7).
+
 ## 4b. Limite conhecido
 
 O Master Med chega a `/master/med` com um escritório na sessão. Sem nenhum escritório, o

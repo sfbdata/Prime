@@ -486,8 +486,9 @@ Além das decisões da seção 2:
    que diz 30 dias. Segue para os advogados (J2).
 4. **Custo estimado** não tem fonte (regra 5).
 5. **Menu do protótipo** mostra "MASTER MED" como item do menu de cima, ao lado de Expediente e Agenda. Pela
-   decisão do Coordenador o painel mora em `/master/med`, aberto pela tela Perfis. O item no menu de cima não
-   entra sem o Samuel pedir.
+   decisão do Coordenador o painel mora em `/master/med`, aberto pela tela Perfis. **Decidido em 07/12 (Coordenador):**
+   o item "MASTER MED" entra no menu de cima, como último item, só para quem abre a central (Master do BlueJus e
+   Master Med). É a entrada de quem só é Master Med e não vê a tela Perfis.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
 7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do
