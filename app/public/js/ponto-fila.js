@@ -37,6 +37,10 @@
     // quebra o sigilo do AES-GCM.
     const TAMANHO_DO_IV = 12;
     const CAMPOS_DA_POSICAO = ['latitude', 'longitude', 'precisaoGps'];
+    // A hora ancorada no servidor e o deslocamento medido na abertura da tela (spec `docs/specs/ponto-gps-melhor-leitura.md`
+    // §4.1), inteiros em ms. Só valem juntos, como no servidor: um deles ausente ou que não é inteiro, nenhum dos dois é
+    // guardado nem reenviado, e a batida segue como antes. A ordem da fila e o teto de idade continuam por `horaAparelho`.
+    const CAMPOS_DA_HORA_ANCORADA = ['horaAncorada', 'deslocamentoDoServidor'];
     // E12 (P18): o local e o motivo do trabalho externo têm até 500 caracteres, o limite do servidor e o da janela.
     const LIMITE_DO_MOTIVO_EXTERNO = 500;
     // Transação de escrita que só termina (`oncomplete`) depois de o navegador gravar no disco: a batida guardada não
@@ -257,6 +261,9 @@
      * precisaoGps?, usuarioId, escritorioId, trabalhoExterno?, motivoTrabalhoExterno? }`. Nada da tela entra por acaso.
      * Null quando falta o essencial.
      *
+     * Também `horaAncorada?` e `deslocamentoDoServidor?` (spec ponto-gps-melhor-leitura §4.1): os dois inteiros, ou
+     * nenhum (`CAMPOS_DA_HORA_ANCORADA`).
+     *
      * E12 (P18): a batida de trabalho externo guardada sem internet leva `trabalhoExterno: true` e o local e o motivo
      * (texto, até 500 caracteres). Sem a marca (as entradas de antes da E12 e toda batida comum), nenhum dos dois:
      * a batida segue comum (externo falso). Marca sem texto vai assim mesmo, e o servidor recusa com a frase dele, em
@@ -278,6 +285,11 @@
                 limpa[campo] = entrada[campo];
             }
         });
+        if (CAMPOS_DA_HORA_ANCORADA.every((campo) => Number.isSafeInteger(entrada[campo]))) {
+            CAMPOS_DA_HORA_ANCORADA.forEach((campo) => {
+                limpa[campo] = entrada[campo];
+            });
+        }
         if (entrada.trabalhoExterno === true) {
             const motivo = typeof entrada.motivoTrabalhoExterno === 'string' ? entrada.motivoTrabalhoExterno : '';
             limpa.trabalhoExterno = true;
@@ -548,6 +560,12 @@
                 payload[campo] = entrada[campo];
             }
         });
+        // A hora ancorada vai como foi guardada: os dois juntos, ou nenhum (ver `normalizar`).
+        if (CAMPOS_DA_HORA_ANCORADA.every((campo) => Number.isSafeInteger(entrada[campo]))) {
+            CAMPOS_DA_HORA_ANCORADA.forEach((campo) => {
+                payload[campo] = entrada[campo];
+            });
+        }
         // E12 (P18): o trabalho externo guardado sai com a marca e o local e o motivo. Entrada antiga, sem a marca,
         // sai como batida comum.
         if (entrada.trabalhoExterno === true) {

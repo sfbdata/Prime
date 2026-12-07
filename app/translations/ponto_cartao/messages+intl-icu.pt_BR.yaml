@@ -285,6 +285,7 @@ ponto_cartao:
         gps:
             confirmada: 'Localização confirmada. Precisão de {precisao} m.'
             impreciso: 'GPS impreciso ({precisao} m). O sistema ainda validará se você está dentro do raio de alguma sede.'
+            buscando: 'Buscando a melhor localização. Precisão atual: {precisao} m.'
             fora_da_area: 'Você está a {distancia}m de {sede}, fora da área permitida para bater o ponto.'
             fora_sem_externo: Se está em trabalho externo ou home office, peça ao gestor a liberação do dia e depois atualize esta página.
             verbo_toque: Toque

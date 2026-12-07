@@ -323,6 +323,7 @@ ponto_servidor:
             facial_nao_autorizada: "Facial não autorizada"
             cadastro_facial_excluido: "Cadastro facial excluído"
             facial_nao_conferida: "Facial não conferida"
+            hora_da_batida_divergente: "Hora da batida divergente"
     facial:
         erro:
             desafio_vencido: "A conferência demorou demais. Tente de novo."

@@ -15,8 +15,8 @@ Risco **ALTO** (ponto eletrônico). Aberta em 07/12/2026. Base `origin/master`.
 
 ## 2. Limites desta fase
 
-- Nenhum elemento, texto ou aviso novo na tela. Os avisos de hoje continuam, com os mesmos textos; só muda **qual
-  leitura** eles descrevem (a que será enviada).
+- Nenhum elemento novo na tela. Os avisos de hoje continuam, com os mesmos textos; só muda **qual leitura** eles
+  descrevem (a que será enviada). A única exceção é o texto do aviso amarelo durante a busca (seção 3.4).
 - `CercaDoPonto`, `PosicaoNaCerca`, `SedesDaCercaDoPonto` e `PontoBatida.avaliarPosicao` não mudam.
 - Nenhuma migration. Nenhuma recusa nova. Nenhuma recusa de hoje some.
 - O atalho do cabeçalho (`presenca-ponto.js`) não muda nesta fase.
@@ -72,6 +72,29 @@ Regras:
 
 O payload continua levando `latitude`, `longitude` e `precisaoGps` (agora da melhor leitura). Não há campo novo
 para a idade da leitura nesta fase (não há coluna para ela).
+
+### 3.4 A tela diz que está buscando (pedido do Samuel, 07/12/2026)
+
+Enquanto a leitura está imprecisa, a tela mostra que o sistema está buscando a melhor localização, com a precisão
+melhorando, como um aplicativo de mapa faz. **Sem elemento novo**: é o aviso amarelo que já existe ("GPS impreciso
+(N m)..."), com outro texto durante a busca. Mesmo ícone, mesma cor, mesma caixa.
+
+- **B1** A busca começa em toda chamada de `iniciarGps` (abrir a tela, botão de atualizar a localização, nova
+  tentativa) e dura no máximo `GPS_BUSCA_MAXIMA_MS = 20000` (20 s), contados em tempo decorrido.
+- **B2** Durante a busca, se a melhor leitura da guarda tem precisão acima de 50 m
+  (`GPS_PRECISAO_ACEITAVEL_METROS`, o limite de hoje do aviso amarelo), o aviso amarelo mostra o texto novo
+  `ponto_cartao.js.gps.buscando`: "Buscando a melhor localização. Precisão atual: {precisao} m." A cada leitura que
+  entra na guarda o número é refeito com a melhor leitura (ele só melhora, salvo quando a pessoa andou, L2).
+- **B3** A busca para quando a melhor leitura chega a 50 m ou menos (o aviso vira o verde de hoje, "confirmada") ou
+  quando os 20 s acabam (o aviso amarelo volta ao texto de hoje, "GPS impreciso (N m). O sistema ainda validará...",
+  com a melhor leitura). Depois disso a atualização contínua segue como hoje, em silêncio, e os avisos de hoje
+  continuam valendo.
+- **B4** A busca não bloqueia nem libera o botão: o estado do botão sai da cerca, como hoje. O aviso "fora da área"
+  tem prioridade sobre o texto da busca, como hoje tem sobre o "GPS impreciso".
+- **B5** O texto novo entra no catálogo em todos os idiomas em que `ponto_cartao.js.gps.impreciso` existe, sem
+  travessão. É a única chave de tela nova desta fase.
+- **B6** O fim dos 20 s é um `setTimeout` próprio que só troca o texto; se a aba ficou oculta, ele dispara na
+  volta, e o texto se acerta.
 
 ## 4. (c) Hora da batida guardada sem internet
 

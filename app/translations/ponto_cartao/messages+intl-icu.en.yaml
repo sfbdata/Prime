@@ -284,6 +284,7 @@ ponto_cartao:
         gps:
             confirmada: 'Location confirmed. Accuracy of {precisao} m.'
             impreciso: 'Inaccurate GPS ({precisao} m). The system will still check whether you are within range of one of the locations.'
+            buscando: 'Finding the best location. Current accuracy: {precisao} m.'
             fora_da_area: 'You are {distancia}m from {sede}, outside the area allowed for clocking in.'
             fora_sem_externo: If you are working off-site or from home, ask your manager to release the day and then refresh this page.
             verbo_toque: Tap

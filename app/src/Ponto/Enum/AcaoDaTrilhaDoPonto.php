@@ -48,6 +48,9 @@ enum AcaoDaTrilhaDoPonto: string
     // "Registrar sem facial" (M19.1, P2): depois de 3 falhas seguidas a pessoa bate pelo sistema e a trilha guarda que a
     // facial não foi conferida. Só o nome, como as outras.
     case FacialNaoConferida    = 'facial_nao_conferida';
+    // A hora da batida guardada sem internet divergiu da hora ancorada no servidor (spec ponto-gps-melhor-leitura,
+    // §4.3): entra junto da batida gravada, na mesma transação. Só registra; nunca recusa.
+    case HoraDaBatidaDivergente = 'hora_da_batida_divergente';
 
     public function rotulo(): string
     {
@@ -76,6 +79,7 @@ enum AcaoDaTrilhaDoPonto: string
             self::FacialNaoAutorizada   => 'Facial não autorizada',
             self::CadastroFacialExcluido => 'Cadastro facial excluído',
             self::FacialNaoConferida    => 'Facial não conferida',
+            self::HoraDaBatidaDivergente => 'Hora da batida divergente',
         };
     }
 

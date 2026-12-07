@@ -38,6 +38,21 @@
     // ramo de erro.
     const GPS_PRAZO_ATUALIZACAO_MS = 5000;
 
+    // Melhor leitura recente (spec `docs/specs/ponto-gps-melhor-leitura.md` §3). Antes valia a ÚLTIMA leitura, e a
+    // leitura pedida no toque podia piorar a posição (15 m virava 97 m) e recusar quem estava dentro do raio. Agora a
+    // tela guarda as leituras dos últimos `LEITURA_VALIDADE_MS` e vale a de menor precisão em metros entre elas.
+    //
+    // L1: leitura com mais de 90 s sai da guarda. L2: leitura nova que não se sobrepõe a uma anterior (centros mais
+    // distantes que a soma das duas precisões) tira a anterior: a pessoa andou, e a leitura velha, mesmo mais precisa,
+    // não descreve mais onde ela está. L3: a guarda nunca lança e guarda no máximo `LEITURAS_NA_GUARDA_NO_MAXIMO`.
+    const LEITURA_VALIDADE_MS = 90000;
+    const LEITURAS_NA_GUARDA_NO_MAXIMO = 50;
+
+    // No toque (T1): a precisão que já basta, a mesma medida que o servidor usa para aceitar a margem, e o prazo para
+    // tentar chegar nela. O toque espera até `LIMITE_ATRASO_ENVIO_MS` antes de desistir do envio: 8 s cabem com folga.
+    const GPS_PRECISAO_ALVO_METROS = 50;
+    const GPS_PRAZO_MELHORIA_MS = 8000;
+
     // Teto entre o toque e o envio. O caminho normal gasta no máximo o prazo do GPS acima; só
     // estoura quando a aba ficou congelada no meio. Ver a guarda em `enviarBatida`.
     const LIMITE_ATRASO_ENVIO_MS = 60000;
@@ -279,6 +294,191 @@
     }
 
     /**
+     * A guarda das leituras de posição da tela do ponto (spec `ponto-gps-melhor-leitura.md` §3.1, regras L1 a L3 no
+     * comentário de `LEITURA_VALIDADE_MS`). Devolve `{ guardar, melhor }`:
+     *
+     * - `guardar(leitura, agoraMs)`: `leitura` é `{ latitude, longitude, precisaoGps }`; `agoraMs` é tempo decorrido
+     *   (`performance.now()`), nunca o relógio de parede. Coordenada ou precisão que não é número finito, ou precisão
+     *   menor ou igual a zero, não entra;
+     * - `melhor(agoraMs)`: a leitura de menor `precisaoGps` entre as que têm até `LEITURA_VALIDADE_MS` de idade, como
+     *   `{ latitude, longitude, precisaoGps, idadeMs }`, ou `null`. Empate: a mais nova.
+     *
+     * Pura: não lê o GPS nem a tela. Nunca lança.
+     */
+    function novaGuardaDeLeituras() {
+        let leituras = [];
+
+        function semAsVencidas(agoraMs) {
+            leituras = leituras.filter((leitura) => agoraMs - leitura.chegouEmMs <= LEITURA_VALIDADE_MS);
+        }
+
+        function guardar(leitura, agoraMs) {
+            try {
+                if (!leitura || typeof leitura !== 'object' || !Number.isFinite(agoraMs)) {
+                    return;
+                }
+                const latitude = leitura.latitude;
+                const longitude = leitura.longitude;
+                const precisaoGps = leitura.precisaoGps;
+                if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !Number.isFinite(precisaoGps) || precisaoGps <= 0) {
+                    return;
+                }
+                semAsVencidas(agoraMs);
+                // L2: a anterior que não se sobrepõe à nova descreve outro lugar, e sai.
+                leituras = leituras.filter((anterior) => !(
+                    distanciaEmMetros(anterior.latitude, anterior.longitude, latitude, longitude) > anterior.precisaoGps + precisaoGps
+                ));
+                leituras.push({ latitude, longitude, precisaoGps, chegouEmMs: agoraMs });
+                while (leituras.length > LEITURAS_NA_GUARDA_NO_MAXIMO) {
+                    leituras.shift();   // a mais velha sai
+                }
+            } catch (erro) {
+                // L3: a guarda nunca lança; a leitura que não deu para guardar fica de fora.
+            }
+        }
+
+        function melhor(agoraMs) {
+            try {
+                if (!Number.isFinite(agoraMs)) {
+                    return null;
+                }
+                semAsVencidas(agoraMs);
+                let escolhida = null;
+                for (const leitura of leituras) {
+                    if (escolhida === null || leitura.precisaoGps < escolhida.precisaoGps
+                        || (leitura.precisaoGps === escolhida.precisaoGps && leitura.chegouEmMs >= escolhida.chegouEmMs)) {
+                        escolhida = leitura;
+                    }
+                }
+                if (escolhida === null) {
+                    return null;
+                }
+
+                return {
+                    latitude: escolhida.latitude,
+                    longitude: escolhida.longitude,
+                    precisaoGps: escolhida.precisaoGps,
+                    idadeMs: agoraMs - escolhida.chegouEmMs,
+                };
+            } catch (erro) {
+                return null;
+            }
+        }
+
+        return Object.freeze({ guardar, melhor });
+    }
+
+    /**
+     * A posição do toque pela melhor leitura recente (spec `ponto-gps-melhor-leitura.md` §3.3). `guarda` é a de
+     * `novaGuardaDeLeituras`; `opcoes` é `{ prazoMs, precisaoAlvo, aoChegar }`. Responde com a melhor da guarda
+     * (`{ latitude, longitude, precisaoGps, idadeMs }`) ou `null`, e nunca rejeita.
+     *
+     * - T2: a melhor da guarda já tem precisão menor ou igual ao alvo: responde na hora com ela, sem pedir leitura nova;
+     * - T3: senão, pede leituras novas em alta precisão (`watchPosition`, sem posição guardada pelo navegador) e guarda
+     *   cada uma. Responde assim que a melhor da guarda atinge o alvo, ou quando o prazo acaba, com a melhor da guarda
+     *   naquele momento: a leitura nova só vale se for melhor, pior não troca. O `watch` aberto aqui é encerrado ao
+     *   responder;
+     * - T4: os invariantes de `lerPosicaoComPrazo` continuam. Prazo próprio por `setTimeout` (com a página rodando,
+     *   nunca passa de `prazoMs`), lançamento síncrono da API e navegador sem geolocalização respondem com a melhor da
+     *   guarda, e a resposta vem ANTES de `aoChegar`. Guarda vazia no fim: `null`, e quem chama segue com a última
+     *   posição conhecida. Permissão negada responde na hora; as outras falhas esperam o prazo, porque a leitura
+     *   seguinte pode chegar.
+     *
+     * `aoChegar(position)` é chamado em toda leitura que chega por aqui, depois de ela entrar na guarda e depois de
+     * responder, dentro de um `try`: quem chama acerta a tela com a melhor da guarda (sem guardar a mesma leitura de
+     * novo).
+     */
+    function lerMelhorPosicao(guarda, opcoes) {
+        const config = opcoes && typeof opcoes === 'object' ? opcoes : {};
+        const prazoMs = Number.isFinite(config.prazoMs) && config.prazoMs >= 0 ? config.prazoMs : GPS_PRAZO_MELHORIA_MS;
+        const precisaoAlvo = Number.isFinite(config.precisaoAlvo) ? config.precisaoAlvo : GPS_PRECISAO_ALVO_METROS;
+        const aoChegar = typeof config.aoChegar === 'function' ? config.aoChegar : function () {};
+
+        const melhorDaGuarda = () => {
+            try {
+                return guarda && typeof guarda.melhor === 'function' ? guarda.melhor(performance.now()) : null;
+            } catch (erro) {
+                return null;
+            }
+        };
+        const atingiuOAlvo = (leitura) => !!leitura && leitura.precisaoGps <= precisaoAlvo;
+
+        return new Promise((resolve) => {
+            const inicial = melhorDaGuarda();
+            if (atingiuOAlvo(inicial)) {
+                resolve(inicial);   // T2: já basta, sem pedir leitura nova
+                return;
+            }
+
+            let jaRespondeu = false;
+            let idDoWatch = null;
+            let prazo = null;
+            const encerrarOWatch = () => {
+                if (idDoWatch === null) {
+                    return;
+                }
+                try {
+                    navigator.geolocation.clearWatch(idDoWatch);
+                } catch (erro) {
+                    // Sem como encerrar: o navegador solta o pedido quando a página sai.
+                }
+                idDoWatch = null;
+            };
+            const responder = () => {
+                if (jaRespondeu) {
+                    return;
+                }
+                jaRespondeu = true;
+                clearTimeout(prazo);
+                encerrarOWatch();
+                resolve(melhorDaGuarda());
+            };
+
+            // 🔑 Ordem importa, como em `lerPosicaoComPrazo`: guarda, responde e só então entrega. Nada depois de
+            // `responder` pode impedir o envio.
+            const guardarEResponder = (position) => {
+                try {
+                    const coords = position && position.coords;
+                    if (coords && guarda && typeof guarda.guardar === 'function') {
+                        guarda.guardar({ latitude: coords.latitude, longitude: coords.longitude, precisaoGps: coords.accuracy }, performance.now());
+                    }
+                } catch (erro) {
+                    // A guarda nunca lança; a leitura que não entrou não muda a resposta.
+                }
+                if (atingiuOAlvo(melhorDaGuarda())) {
+                    responder();
+                }
+                try {
+                    aoChegar(position);
+                } catch (erro) {
+                    console.log('aoChegar falhou:', erro);
+                }
+            };
+            const falhou = (erro) => {
+                if (erro && erro.code === 1) {
+                    responder();   // permissão negada não volta sozinha
+                }
+            };
+
+            prazo = setTimeout(responder, prazoMs);
+
+            try {
+                if (!("geolocation" in navigator)) {
+                    responder();
+                    return;
+                }
+                idDoWatch = navigator.geolocation.watchPosition(guardarEResponder, falhou, { enableHighAccuracy: true, maximumAge: 0 });
+                if (jaRespondeu) {
+                    encerrarOWatch();   // respondeu antes de o identificador do watch voltar
+                }
+            } catch (erro) {
+                // Lançamento SÍNCRONO (extensão de privacidade, WebView de MDM): responde com a melhor da guarda.
+                responder();
+            }
+        });
+    }
+
+    /**
      * Identificador único do envio de uma batida (E13): UUID v4 em minúsculas, feito UMA vez no toque e repetido em
      * toda nova tentativa daquela batida (a fila sem internet da tela do ponto, E14). O servidor não grava duas
      * batidas com o mesmo identificador: a segunda resposta diz que ela já tinha sido registrada.
@@ -497,5 +697,11 @@
         buscarTelaDoPonto,
         avisarSincronizacaoDaFila,
         pedirPermissaoDeNotificacao,
+        // Melhor leitura recente (spec `ponto-gps-melhor-leitura.md` §3).
+        LEITURA_VALIDADE_MS,
+        GPS_PRECISAO_ALVO_METROS,
+        GPS_PRAZO_MELHORIA_MS,
+        novaGuardaDeLeituras,
+        lerMelhorPosicao,
     });
 })();
