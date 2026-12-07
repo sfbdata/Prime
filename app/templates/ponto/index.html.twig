@@ -474,6 +474,15 @@
     // decide se a batida passa é a cerca, com a margem da precisão (`PontoBatida.avaliarPosicao`), e o servidor.
     const GPS_PRECISAO_ACEITAVEL_METROS = 50;
 
+    // A tela diz que está buscando (spec `ponto-gps-melhor-leitura.md` §3.4, B1 a B6). Cada `iniciarGps` abre uma busca
+    // de até 20 s, contados em tempo decorrido. Enquanto ela dura e a melhor leitura está acima de 50 m, o aviso amarelo
+    // de hoje mostra "Buscando a melhor localização..." com a precisão atual, em vez do "GPS impreciso". Ela acaba ao
+    // chegar a 50 m ou menos, ou quando o tempo acaba. Sem elemento novo: a mesma caixa, o mesmo ícone e a mesma cor.
+    const GPS_BUSCA_MAXIMA_MS = 20000;
+    let buscaDoGpsAte = null;       // o tempo decorrido (`performance.now()`) em que a busca acaba; null: sem busca
+    let fimDaBuscaDoGps = null;     // o `setTimeout` do fim da busca (B6)
+    let textoDaBuscaNaTela = null;  // o último texto da busca posto na caixa: o fim só o troca se ele ainda está lá
+
     // Data de hoje SEGUNDO O SERVIDOR. Fica no escopo do script inteiro porque dois trechos
     // precisam dela: o relógio, para montar os horários do dia, e a checagem de virada do dia.
     //
@@ -505,16 +514,41 @@
     const FUSO_DO_SERVIDOR = (horaOficialEl && horaOficialEl.dataset.fuso) || undefined;
     const PROXIMA_VIRADA_MS = horaOficialEl ? Number(horaOficialEl.dataset.proximaViradaMs) : NaN;
     let deslocamentoDoServidor = null;
+    // Âncora da hora da batida guardada sem internet (spec `docs/specs/ponto-gps-melhor-leitura.md` §4.1): o instante do
+    // servidor e o relógio de tempo decorrido (`performance.now()`) no MESMO instante da sincronização, mais o
+    // deslocamento medido nela. No toque, a hora do servidor sai dela sem usar o relógio de parede do aparelho
+    // (`aplicarHoraAncorada`). Cada sincronização nova troca a âncora; sem sincronização, não há âncora.
+    let ancoraDoServidor = null;
 
     function agoraNoServidorMs() {
         return deslocamentoDoServidor === null ? null : Date.now() + deslocamentoDoServidor;
     }
 
-    function sincronizarComOServidor(agoraMs, chegadaMs) {
+    // `chegadaDecorridaMs`: a chegada no relógio de tempo decorrido (o mesmo instante de `chegadaMs`); sem ela, o agora.
+    function sincronizarComOServidor(agoraMs, chegadaMs, chegadaDecorridaMs) {
         if (Number.isFinite(agoraMs) && agoraMs > 0) {
             deslocamentoDoServidor = agoraMs - chegadaMs;
+            ancoraDoServidor = {
+                servidorMs: agoraMs,
+                decorridoMs: Number.isFinite(chegadaDecorridaMs) ? chegadaDecorridaMs : performance.now(),
+                deslocamentoMs: deslocamentoDoServidor,
+            };
         }
         desenharHoraOficial();
+    }
+
+    // No toque (`momentoDoToque`, o `performance.now()` do toque): a hora ancorada e o deslocamento, inteiros em ms, vão
+    // no payload; o servidor só os usa na batida que vem da fila sem internet. Sem âncora, nada vai e tudo segue como antes.
+    function aplicarHoraAncorada(payload, momentoDoToque) {
+        if (ancoraDoServidor === null || !Number.isFinite(momentoDoToque)) {
+            return;
+        }
+        const horaAncorada = Math.round(ancoraDoServidor.servidorMs + (momentoDoToque - ancoraDoServidor.decorridoMs));
+        const deslocamento = Math.round(ancoraDoServidor.deslocamentoMs);
+        if (Number.isSafeInteger(horaAncorada) && Number.isSafeInteger(deslocamento)) {
+            payload.horaAncorada = horaAncorada;
+            payload.deslocamentoDoServidor = deslocamento;
+        }
     }
 
     // `idioma`: o locale do formato. Texto que a pessoa lê usa `IDIOMA_DA_TELA` (o idioma dela); o que vira chave, vai
@@ -641,12 +675,14 @@
         }
         if (!doCache) {
             const chegada = navegacao && navegacao.responseStart > 0 ? performance.timeOrigin + navegacao.responseStart : Date.now();
-            sincronizarComOServidor(Number(horaOficialEl.dataset.agoraMs), chegada);
+            // O mesmo instante da chegada no relógio de tempo decorrido (para a âncora da hora da fila).
+            const chegadaDecorrida = navegacao && navegacao.responseStart > 0 ? navegacao.responseStart : performance.now();
+            sincronizarComOServidor(Number(horaOficialEl.dataset.agoraMs), chegada, chegadaDecorrida);
             return;
         }
         window.PontoBatida.buscarTelaDoPonto(window.location.href).then((novo) => {
             const nova = novo.getElementById('ponto-hora-oficial');
-            sincronizarComOServidor(Number(nova && nova.dataset.agoraMs), Date.now());
+            sincronizarComOServidor(Number(nova && nova.dataset.agoraMs), Date.now(), performance.now());
         }).catch(() => desenharHoraOficial());
     }
 
@@ -952,6 +988,45 @@
     const gpsStatus = document.getElementById('gps-status');
     const tipoRegistro = document.getElementById('tipo-registro');
     let currentLocation = null;
+    // Melhor leitura recente (spec `docs/specs/ponto-gps-melhor-leitura.md` §3.2): toda leitura que chega entra na guarda
+    // por `guardarPosicao`, e `currentLocation` passa a ser a melhor das recentes (a que será enviada). Sem o módulo ou
+    // com o módulo antigo no cache (sem `novaGuardaDeLeituras`), fica null e vale a última leitura, como antes.
+    const guardaDeLeituras = window.PontoBatida && typeof window.PontoBatida.novaGuardaDeLeituras === 'function'
+        ? window.PontoBatida.novaGuardaDeLeituras()
+        : null;
+
+    // L1b (spec §3.1): a guarda mede a idade nos dois relógios, o de tempo decorrido (que para com o aparelho dormindo)
+    // e o de parede (que a pessoa pode atrasar); o instante de agora vai nos dois.
+    function agoraDaGuarda() {
+        return { decorridoMs: performance.now(), relogioMs: Date.now() };
+    }
+
+    // L1c (spec §3.1): a tela que volta a ficar visível depois de oculta, ou que volta do cache do navegador (`pageshow`
+    // com `persisted`), esvazia a guarda: o que foi lido antes não vale para o toque seguinte, que pede leitura nova (T3)
+    // e, sem ela, segue com a última posição conhecida, como hoje. Só a guarda: o botão e `currentLocation` ficam como
+    // estão, e a busca que espera a página voltar (`buscarSozinho`) continua no listener dela.
+    function esvaziarAGuarda() {
+        if (guardaDeLeituras !== null && typeof guardaDeLeituras.esvaziar === 'function') {
+            guardaDeLeituras.esvaziar();
+        }
+    }
+    let paginaFicouOculta = document.hidden;
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            paginaFicouOculta = true;
+
+            return;
+        }
+        if (paginaFicouOculta) {
+            paginaFicouOculta = false;
+            esvaziarAGuarda();
+        }
+    });
+    window.addEventListener('pageshow', (evento) => {
+        if (evento.persisted) {
+            esvaziarAGuarda();
+        }
+    });
     // Flag de home office de hoje (controlada pelo servidor): quando true, a batida dispensa GPS.
     const homeOfficeHoje = {{ homeOfficeHoje ? 'true' : 'false' }};
     // E7: a geolocalização desligada (pelo Master ou pelo escritório) também dispensa a posição e a cerca; o servidor
@@ -1133,13 +1208,36 @@
     // com a batida JÁ em envio (callback atrasado do leitor com prazo), e aí `updateButtonState()`
     // reabilitaria um botão que o envio desabilitou — abrindo caminho para batida duplicada. Quem
     // chega atrasado guarda a posição e atualiza o aviso; quem manda no botão é o fluxo do envio.
-    function guardarPosicao(position) {
-        const accuracy = position.coords.accuracy;
-        currentLocation = {
+    //
+    // Melhor leitura recente (spec `ponto-gps-melhor-leitura.md` §3.2): a leitura que chega entra na guarda, e a posição
+    // da tela passa a ser a MELHOR das recentes, não a última. É dela que saem o estado do botão e os avisos abaixo
+    // (confirmada, imprecisa, fora da área), porque é ela que será enviada. `entraNaGuarda === false`: a leitura já está
+    // na guarda (a do toque, que `lerMelhorPosicao` guarda) ou é só a última posição redesenhada; só acerta a tela. Sem a
+    // guarda (módulo antigo), vale a leitura que chegou, como antes.
+    function guardarPosicao(position, entraNaGuarda) {
+        const leitura = {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
-            precisaoGps: accuracy,
+            precisaoGps: position.coords.accuracy,
         };
+        let melhor = null;
+        if (guardaDeLeituras !== null) {
+            const agora = agoraDaGuarda();
+            if (entraNaGuarda !== false) {
+                // L1b e achado 3: a hora da medição do navegador vai junto (a atualização contínua pode entregar uma
+                // posição de até 30 s antes); a idade conta dela.
+                guardaDeLeituras.guardar(Object.assign({}, leitura, { medidaEmMs: position.timestamp }), agora);
+            }
+            melhor = guardaDeLeituras.melhor(agora);
+        }
+        currentLocation = melhor
+            ? { latitude: melhor.latitude, longitude: melhor.longitude, precisaoGps: melhor.precisaoGps }
+            : leitura;
+        const accuracy = currentLocation.precisaoGps;
+        // B3: a melhor leitura chegou a 50 m ou menos, e a busca acaba aqui (o aviso abaixo é o de hoje).
+        if (accuracy <= GPS_PRECISAO_ACEITAVEL_METROS) {
+            encerrarBuscaDoGps();
+        }
 
         // Botão desabilitado precisa DIZER o motivo e o caminho. Antes ele só ficava cinza, e a
         // pessoa fora da área nem sabia por que não conseguia bater nem o que fazer a respeito.
@@ -1170,7 +1268,43 @@
             mostrarGps('success', 'bi-geo-alt-fill', BJ_T.t('ponto_cartao.js.gps.confirmada', { precisao: Math.round(accuracy) }));
             return;
         }
+        // B2: durante a busca, o mesmo aviso amarelo diz que está buscando, com a precisão da melhor leitura, refeito a
+        // cada leitura. O "fora da área" acima continua na frente (B4).
+        if (emBuscaDoGps()) {
+            textoDaBuscaNaTela = BJ_T.t('ponto_cartao.js.gps.buscando', { precisao: window.BJFormato.numero(Math.round(accuracy)) });
+            mostrarGps('warning', 'bi-exclamation-triangle', textoDaBuscaNaTela);
+            return;
+        }
         mostrarGps('warning', 'bi-exclamation-triangle', BJ_T.t('ponto_cartao.js.gps.impreciso', { precisao: window.BJFormato.numero(Math.round(accuracy)) }));
+    }
+
+    // B1: a busca vale até 20 s a partir de agora; uma busca nova recomeça a contagem.
+    function comecarBuscaDoGps() {
+        clearTimeout(fimDaBuscaDoGps);
+        buscaDoGpsAte = performance.now() + GPS_BUSCA_MAXIMA_MS;
+        fimDaBuscaDoGps = setTimeout(acabouOTempoDaBuscaDoGps, GPS_BUSCA_MAXIMA_MS);
+    }
+
+    function encerrarBuscaDoGps() {
+        clearTimeout(fimDaBuscaDoGps);
+        buscaDoGpsAte = null;
+    }
+
+    // Só com a guarda da melhor leitura (módulo novo): com o módulo antigo no cache, o aviso é o de hoje.
+    function emBuscaDoGps() {
+        return guardaDeLeituras !== null && buscaDoGpsAte !== null && performance.now() < buscaDoGpsAte;
+    }
+
+    // B3 e B6: o tempo da busca acabou. Só troca o texto: se a caixa ainda mostra o da busca, ela é redesenhada com a
+    // melhor leitura e volta ao "GPS impreciso" de hoje. Com a aba oculta, o `setTimeout` dispara na volta e acerta o
+    // texto do mesmo jeito. Outro aviso na caixa (fora da área, erro, confirmada) fica como está.
+    function acabouOTempoDaBuscaDoGps() {
+        encerrarBuscaDoGps();
+        const corpo = gpsStatus.querySelector('.pe-caixa-texto');
+        if (textoDaBuscaNaTela !== null && corpo !== null && corpo.textContent === textoDaBuscaNaTela && currentLocation) {
+            redesenharUltimaPosicao();
+        }
+        textoDaBuscaNaTela = null;
     }
 
     // Achado de auditoria interna F2: o nome da sede é digitado por alguém e chega do servidor. A mensagem é
@@ -1365,12 +1499,22 @@
 
     // O botão redondo de atualizar (desenho) fica sempre na caixa, então "Obtendo a sua localização..."
     // também aparece com uma posição já na mão. Se a nova leitura falhar, a caixa volta à última posição.
+    // A última posição NÃO entra de novo na guarda (`false`): seria uma leitura velha passando por nova.
     function redesenharUltimaPosicao() {
         guardarPosicao({ coords: {
             latitude: currentLocation.latitude,
             longitude: currentLocation.longitude,
             accuracy: currentLocation.precisaoGps,
-        } });
+        } }, false);
+    }
+
+    // Antes de usar a posição no toque (spec `ponto-gps-melhor-leitura.md` §3.2): relê a melhor das recentes. Se a guarda
+    // esvaziou pela idade, fica a última posição conhecida, como antes.
+    function relerMelhorLeitura() {
+        const melhor = guardaDeLeituras !== null ? guardaDeLeituras.melhor(agoraDaGuarda()) : null;
+        if (melhor) {
+            currentLocation = { latitude: melhor.latitude, longitude: melhor.longitude, precisaoGps: melhor.precisaoGps };
+        }
     }
 
     function erroGps(error) {
@@ -2063,6 +2207,7 @@
     // `manterWatch` (a busca que recomeça sozinha): a atualização contínua que estiver ligada fica como está.
     function iniciarGps(manterWatch) {
         clearTimeout(novaBuscaDoGps);   // a busca que começa agora (o botão, a permissão) vale pela agendada
+        comecarBuscaDoGps();            // B1: toda chamada abre a busca de até 20 s (spec §3.4)
         const estaTentativa = ++tentativaDoGps;
         const erroDestaTentativa = (error) => {
             if (estaTentativa === tentativaDoGps) {
@@ -2913,6 +3058,8 @@
             return;
         }
 
+        relerMelhorLeitura();   // a posição do toque é a melhor das recentes (ponto-gps-melhor-leitura §3.2)
+
         // P10 (b): sem a posição, a tela vermelha do desenho; a caixa da localização, acima, continua com o passo a passo.
         // E12: no toque do trabalho externo, o tipo é o da batida que falhou, e o "Tentar novamente" a refaz externa.
         if (!dispensaLocalizacao && !currentLocation) {
@@ -2983,24 +3130,48 @@
         if (window.PontoFacial) {
             window.PontoFacial.lembrarToque(externo, payload.confirmarAlerta === true);
         }
+        // Hora da batida guardada sem internet (spec `ponto-gps-melhor-leitura.md` §4.1): a hora ancorada no servidor e o
+        // deslocamento, lidos no toque (o `momentoDoToque` acima), antes de qualquer espera. Sem âncora, nada vai.
+        aplicarHoraAncorada(payload, momentoDoToque);
 
         if (!dispensaLocalizacao) {
             let latitude = currentLocation.latitude;
             let longitude = currentLocation.longitude;
             let precisaoGps = currentLocation.precisaoGps;
 
-            // Atualizar a posição é uma MELHORIA, nunca uma condição para enviar: sem o prazo
-            // próprio de `PontoBatida.lerPosicaoComPrazo`, esta espera trava o envio inteiro (ver o
-            // comentário dela no módulo). Não atualizou, segue com a posição que ligou o botão.
-            // Posição que chega, dentro ou fora do prazo, também vai para `guardarPosicao`.
-            const position = await PontoBatida.lerPosicaoComPrazo(PontoBatida.GPS_PRAZO_ATUALIZACAO_MS, guardarPosicao);
-            if (position) {
-                latitude = position.coords.latitude;
-                longitude = position.coords.longitude;
-                precisaoGps = position.coords.accuracy;
-                currentLocation = { latitude, longitude, precisaoGps };
+            // Melhor leitura recente (spec `ponto-gps-melhor-leitura.md` §3.3): com a guarda, a posição enviada é a
+            // MELHOR das recentes. Já precisa o bastante (até 50 m), vai na hora; senão, o toque pede leituras novas por
+            // até 8 s e fica com a melhor, e a leitura nova só troca se for melhor. Nunca rejeita e tem prazo próprio,
+            // como o leitor de antes. A leitura que chega já entrou na guarda: `guardarPosicao(chegou, false)` só acerta a
+            // tela. Sem a função (módulo antigo no cache) ou sem a guarda, o caminho de antes, que vem primeiro.
+            if (typeof PontoBatida.lerMelhorPosicao !== 'function' || guardaDeLeituras === null) {
+                // Atualizar a posição é uma MELHORIA, nunca uma condição para enviar: sem o prazo
+                // próprio de `PontoBatida.lerPosicaoComPrazo`, esta espera trava o envio inteiro (ver o
+                // comentário dela no módulo). Não atualizou, segue com a posição que ligou o botão.
+                // Posição que chega, dentro ou fora do prazo, também vai para `guardarPosicao`.
+                const position = await PontoBatida.lerPosicaoComPrazo(PontoBatida.GPS_PRAZO_ATUALIZACAO_MS, guardarPosicao);
+                if (position) {
+                    latitude = position.coords.latitude;
+                    longitude = position.coords.longitude;
+                    precisaoGps = position.coords.accuracy;
+                    currentLocation = { latitude, longitude, precisaoGps };
+                } else {
+                    console.log('Não foi possível atualizar o GPS a tempo; usando a última posição conhecida.');
+                }
             } else {
-                console.log('Não foi possível atualizar o GPS a tempo; usando a última posição conhecida.');
+                const melhor = await PontoBatida.lerMelhorPosicao(guardaDeLeituras, {
+                    prazoMs: PontoBatida.GPS_PRAZO_MELHORIA_MS,
+                    precisaoAlvo: PontoBatida.GPS_PRECISAO_ALVO_METROS,
+                    aoChegar: (chegou) => guardarPosicao(chegou, false),
+                });
+                if (melhor) {
+                    latitude = melhor.latitude;
+                    longitude = melhor.longitude;
+                    precisaoGps = melhor.precisaoGps;
+                    currentLocation = { latitude, longitude, precisaoGps };
+                } else {
+                    console.log('Nenhuma leitura recente do GPS; usando a última posição conhecida.');
+                }
             }
 
             payload.latitude = latitude;
