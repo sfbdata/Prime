@@ -405,11 +405,9 @@ final class DetalheDaTrilhaDoPonto
         }
 
         return $quem . ': ' . match ($evento) {
-            AcaoDaTrilhaDoPonto::BatidaRegistrada     => self::textoDaBatida($detalhe, $d),
+            // A divergência de hora (ponto-gps-melhor-leitura §4.3) lê como a batida; o que divergiu está no rótulo e no detalhe.
+            AcaoDaTrilhaDoPonto::BatidaRegistrada, AcaoDaTrilhaDoPonto::HoraDaBatidaDivergente => self::textoDaBatida($detalhe, $d),
             AcaoDaTrilhaDoPonto::BatidaDoEsquecimento => self::textoDaBatida($detalhe, $d) . ' · ' . $d('pedida_no_esquecimento'),
-            // A divergência de hora (ponto-gps-melhor-leitura §4.3) lê como a batida a que se refere; o que divergiu está
-            // no rótulo da ação e no detalhe gravado.
-            AcaoDaTrilhaDoPonto::HoraDaBatidaDivergente => self::textoDaBatida($detalhe, $d),
             AcaoDaTrilhaDoPonto::JustificativaEnviada,
             AcaoDaTrilhaDoPonto::JustificativaLancada,
             AcaoDaTrilhaDoPonto::AbonoEmLote          => self::textoDoLote($detalhe, $d),
