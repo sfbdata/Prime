@@ -2334,9 +2334,152 @@ master:
     blog:
         js:
             secao: Artigos dos blogs
-    # Central do Med BlueJus, /master/med (spec master-med-perfil-e-casca, PR 1): só a moldura, sem dado. As abas do
-    # desenho 21 chegam no PR 2.
+    # Central do Med BlueJus, /master/med (spec master-med-perfil-e-casca, PR 2): a casca do desenho 21, com as 17 abas,
+    # os textos fixos de regra e os estados vazios. Nenhum dado de demonstração do protótipo; as ações que dependem dos
+    # dados do Med ficam desativadas até o contrato com o Med existir.
     med:
         titulo: Master do Sistema Med BlueJus
-        vazio_titulo: Nenhum dado do Med BlueJus chegou a este painel.
-        vazio_texto: As contas dos médicos, os sites publicados, os chamados e o patrocínio do Med aparecem aqui quando o Med BlueJus enviar esses dados ao BlueJus.
+        entrada: Master Med
+        perfis: Perfis
+        relatorio: Relatório
+        aguardando_dados: Disponível quando o Med BlueJus enviar os dados.
+        aviso: Painel exclusivo do Master do Med. Mostra metadados das contas dos médicos (quantidade, consumo, situação, publicidade), nunca prontuário, receita ou dado de paciente.
+        secoes: Seções do painel
+        vazio: Nada para mostrar aqui ainda.
+        nada_pendente: Nada pendente.
+        aba:
+            visao: Visão geral
+            contas: Contas e consultórios
+            crm: Usuários e CRMs
+            planos: Planos e armazenamento
+            fin: Financeiro
+            desemp: Desempenho dos sites
+            audit: Segurança e auditoria
+            config: Configurações globais
+            com: Comercial e e-mails
+            ind: Indicações do Med
+            sd: Chamados e orçamentos
+            recomp: Recompensas
+            notif: Central de Notificações
+            metr: Métricas e cookies
+            blog: Artigos e conteúdo
+            rcrm: Revisão de CRM
+            pub: Patrocínio e publicidade
+        indicador:
+            medicos: MÉDICOS
+            medicos_linha: '{ativos} ativos · {teste} em teste · {suspensas} suspensa'
+            sites: SITES PUBLICADOS
+            sites_linha: no domínio do Med BlueJus
+            secretarias: SECRETÁRIAS # segredo:permitido (secretárias do consultório, não credencial)
+            secretarias_linha: usuários sem acesso clínico # segredo:permitido (secretárias do consultório, não credencial)
+            crms: CRMs ÚNICOS
+            crms_linha: '{n} com inscrição secundária'
+            atendimentos: ATENDIMENTOS
+            atendimentos_linha: registrados pelas contas
+            documentos: DOCUMENTOS
+            documentos_linha: receitas, atestados e relatórios
+            armazenamento: ARMAZENAMENTO
+            armazenamento_valor: '{gb, number, ::.0} GB'
+            armazenamento_linha: 'de {gb, number, ::.0} GB liberados'
+            receita: RECEITA MENSAL
+            receita_linha: patrocínio · 100% BlueJus
+        moeda: '{valor, number, ::currency/BRL}'
+        visao:
+            crescimento: Crescimento
+            crescimento_sub: Contas de médicos e atendimentos registrados, mês a mês.
+            atencao: Precisa da sua atenção
+            atencao_sub: Itens abertos nas contas do Med. Clique para ir direto à seção responsável.
+        contas:
+            subtitulo: 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.'
+            busca: Buscar por médico, especialidade, cidade, CRM ou endereço do site
+            filtro_todas: Todas
+            filtro_ativas: Ativas
+            filtro_teste: Em teste
+            filtro_suspensas: Suspensas
+            filtro_retidos: 'Sites retidos ({n})'
+            contagem: '{n} de {total}'
+            nova: Nova conta
+            csv: Exportar CSV
+            exclusao: A exclusão guarda os dados por 365 dias antes de eliminar.
+        crm:
+            subtitulo: 'O equivalente à OAB no Med. A diferença: o CRM é por estado, o médico pode ter inscrição secundária em outro CRM, e a especialidade só pode ser anunciada com RQE registrado.'
+            regra: 'Regra aplicada aos sites: a Resolução CFM nº 2.336/2023 exige que a peça de publicidade traga o nome do profissional, o número do CRM e a palavra MÉDICO; a especialidade só aparece acompanhada do RQE. Pós-graduação lato sensu sai como "com pós-graduação em [área], NÃO ESPECIALISTA".'
+            busca: Buscar por nome, papel, CRM ou RQE
+            sem_duplicado: Nenhum CRM duplicado entre as contas.
+        planos:
+            subtitulo: 'O plano do médico é gratuito. O que se controla aqui é o consumo: espaço de fotos e documentos, número de usuários e as travas de modalidade e de agenda que a conta escolheu.'
+            telemedicina: 'Contas com telemedicina ativa seguem a Resolução CFM nº 2.314/2022: o paciente autoriza o atendimento e a transmissão de imagens e dados por termo de consentimento, e o atendimento é registrado em prontuário ou em Sistema de Registro Eletrônico em Saúde. O Med guarda o aceite do termo; o registro clínico fica com o médico.'
+        fin:
+            subtitulo: O médico não paga nada pelo sistema. A receita vem do patrocínio e dos ajustes personalizados; o custo é o de manter cada site no ar, que será fechado quando o time de T.I. definir servidor e hospedagem.
+            aviso: Os valores de custo são estimativa de projeto, não contratados. Nenhuma cobrança é feita ao médico por uso do sistema.
+            receita: RECEITA DE PATROCÍNIO
+            receita_linha: por mês · 100% BlueJus
+            ajustes: AJUSTES APROVADOS
+            ajustes_linha: chamados com orçamento aceito
+            custo: CUSTO ESTIMADO
+            custo_linha: a confirmar com o T.I.
+            resultado: RESULTADO
+            resultado_linha: no mês corrente
+        desemp:
+            subtitulo: Cada conta publica um site. Aqui se vê se ele está no ar, quanto demora para abrir no celular do paciente e se registrou erro nas últimas 24 horas.
+        audit:
+            subtitulo: Toda ação do Master fica registrada, com data, responsável e conta atingida.
+            limite: 'Limite de projeto, gravado no sistema: o Master do Med não abre prontuário, receita, atestado, anotação de consulta nem dado de paciente. O que ele enxerga são metadados administrativos. Dado de saúde é dado pessoal sensível na Lei nº 13.709/2018 (LGPD), e sigilo médico não comporta acesso administrativo.'
+            busca: Buscar na trilha de auditoria
+        config:
+            subtitulo: Valem para todas as contas do Med. Ajuste aqui só o que é padrão da plataforma; o que é de um médico só se muda na conta dele, pelo chamado.
+            dominio: Domínio dos sites
+            modelo: Modelo de fábrica
+            modelo_neutro: Modelo neutro (sem foto)
+            modelo_dica: Base de todo site novo, autorizada pelo titular do modelo.
+            armazenamento: Armazenamento padrão
+            armazenamento_dica: Em GB, por conta nova.
+            usuarios: Usuários por conta
+            usuarios_dica: Médico titular mais apoio (secretária).
+            agenda: Agenda padrão
+            agenda_fechada: Fechada
+            agenda_aberta: Aberta
+            agenda_dica: Agenda aberta deixa o paciente escolher o horário livre.
+            travas: Travas de publicação
+            trava_questionario: Exigir questionário completo antes de publicar
+            trava_crm: Exigir conferência de CRM e RQE antes de publicar
+            salvar: Salvar configurações
+        com:
+            subtitulo: 'Captação de médicos para a plataforma. O envio mostra a dor e a solução, não só o convite: quem não tem site perde o paciente que pesquisa antes de marcar.'
+            nova: Nova campanha
+            rodape: O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui.
+        ind:
+            subtitulo: 'Médico indica médico. Como o sistema é gratuito, o prêmio não é desconto: é posição na vitrine e prioridade de atendimento nos chamados.'
+        sd:
+            subtitulo: O sistema é gratuito; o ajuste sob medida é pago. O médico abre o chamado, o técnico avalia, devolve o orçamento em horas e o ajuste entra só naquela conta, sem alterar o sistema dos demais.
+            fluxo: 'Fluxo: chamado aberto · análise técnica · orçamento (horas × valor da hora) · aprovação do médico · execução em ambiente da conta · registro na auditoria.'
+            busca: Buscar por assunto, tipo ou médico
+        recomp:
+            subtitulo: O que o médico ganha ao trazer outro médico. Nada em dinheiro e nada que mexa em preço, porque não há preço a descontar.
+            vitrine: Destaque na vitrine
+            vitrine_texto: O site do médico sobe para o topo da busca por especialidade e cidade, por 30 dias.
+            vitrine_regra: Indicação que virou conta
+            fila: Fila prioritária de chamados
+            fila_texto: O próximo ajuste entra na frente na avaliação técnica.
+            fila_regra: Três indicações aceitas
+            identidade: Identidade visual revisada
+            identidade_texto: Um ajuste de logotipo e cores feito pela equipe, sem custo.
+            identidade_regra: Cinco indicações aceitas
+        notif:
+            subtitulo: Avisos que aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca saem daqui com conteúdo clínico.
+            novo: Novo aviso
+        metr:
+            subtitulo: Quanto o site do médico está sendo visto e de onde vem a visita.
+            regra: 'Regra do produto: nada que indique condição de saúde do visitante é gravado, nem usado para direcionar patrocínio. Dado referente à saúde é dado pessoal sensível na LGPD (Lei nº 13.709/2018) e exige base legal própria. Medimos visita, origem e contato, nunca sintoma pesquisado.'
+        blog:
+            subtitulo: O médico escreve para o próprio site. Antes de publicar, o texto passa pela conferência de publicidade médica.
+            regra: 'Conferência automática pela Resolução CFM nº 2.336/2023: barra promessa de resultado, sensacionalismo, autopromoção e uso de imagem que identifique paciente. Libera conteúdo educativo com nome, CRM e, quando houver especialidade, o RQE.'
+        rcrm:
+            subtitulo: 'O mesmo papel da Revisão de OAB no BlueJus, com as regras da medicina: inscrição principal, inscrição secundária em outro estado e RQE por especialidade.'
+            info: 'O que se confere em cada conta: número e UF do CRM, situação da inscrição, existência de inscrição secundária e RQE registrado para cada especialidade anunciada. Sem RQE, o site publica a formação, não a especialidade.'
+        pub:
+            subtitulo: Farmácias, hospitais e laboratórios patrocinam o espaço. A receita é 100% do BlueJus; o médico não recebe e não precisa fazer nada.
+            travas: 'Travas do produto: o patrocínio nunca aparece como recomendação do médico, não entra em receita, atestado ou documento clínico, e não é direcionado por dado de paciente. A peça vai sempre marcada como publicidade.'
+            busca: Buscar por patrocinador, segmento ou peça
+            novo: Novo patrocínio
+            receita_mes: 'Receita do mês: {valor, number, ::currency/BRL}'

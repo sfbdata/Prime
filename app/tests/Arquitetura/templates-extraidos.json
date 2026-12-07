@@ -337,7 +337,9 @@
             "master/_indicacoes.html.twig",
             "master/_recompensas.html.twig",
             "master/mapa_mundo.html.twig",
-            "master/_voto.html.twig"
+            "master/_voto.html.twig",
+            "master/med/painel.html.twig",
+            "master/med/_blocos.html.twig"
         ],
         "js": [
             "master/painel.js",
