@@ -341,14 +341,18 @@
             );
         }
 
-        // L1b: `position.timestamp` antes da chegada, só entre 0 e 60 s; fora disso, 0 (L1e).
+        // L1b: `position.timestamp` antes da chegada, de 0 a 60 s: negativo vira 0, acima de 60 s vira 60 s (L1e).
         function atrasoDaMedicao(medidaEmMs, chegadaRelogioMs) {
             if (!Number.isFinite(medidaEmMs)) {
                 return 0;
             }
             const atraso = chegadaRelogioMs - medidaEmMs;
 
-            return atraso >= 0 && atraso <= ATRASO_DA_MEDICAO_MAXIMO_MS ? atraso : 0;
+            if (!(atraso >= 0)) {
+                return 0;
+            }
+
+            return Math.min(atraso, ATRASO_DA_MEDICAO_MAXIMO_MS);
         }
 
         // L1d: a hora da medição no relógio de tempo decorrido.

@@ -41,9 +41,10 @@ Regras:
 - **L1** `LEITURA_VALIDADE_MS = 90000` (90 s). Leitura mais velha sai da guarda.
 - **L1b (idade pelos dois relógios; achados das revisões de 07/12)**: cada leitura guarda a chegada nos dois
   relógios (`chegadaDecorridoMs`, `chegadaRelogioMs`) e o **atraso da medição** na chegada: `atrasoMs =
-  chegadaRelogioMs - medidaEmMs`, só quando `medidaEmMs` é finito e o atraso fica entre 0 e
-  `ATRASO_DA_MEDICAO_MAXIMO_MS = 60000`; fora disso o atraso é 0 (o navegador pode carimbar a medição com um relógio
-  que não é o do aparelho, e uma leitura nova não pode ser jogada fora por isso). A idade é
+  chegadaRelogioMs - medidaEmMs`, limitado à faixa de 0 a `ATRASO_DA_MEDICAO_MAXIMO_MS = 60000`: `medidaEmMs` não
+  finito ou atraso negativo dá 0; atraso acima de 60 s vale 60 s (o navegador pode carimbar a medição com um relógio
+  que não é o do aparelho, e uma leitura nova não pode ser jogada fora por isso; mas uma posição de cache velha de
+  verdade não pode valer como nova nem passar à frente das mais novas: com 60 s ela vale só mais 30 s). A idade é
   `atrasoMs + max(decorrido desde a chegada, relógio desde a chegada, 0)`.
   O relógio de tempo decorrido **para com o aparelho dormindo**: só com ele, a leitura feita no escritório 20 minutos
   antes passaria por recente e sairia no toque sem leitura nova. O relógio de parede pode ser atrasado pela pessoa:

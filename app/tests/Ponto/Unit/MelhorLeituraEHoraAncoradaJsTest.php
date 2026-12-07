@@ -118,7 +118,8 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         $atraso = self::compacto(self::corpo($guarda, 'function atrasoDaMedicao(medidaEmMs, chegadaRelogioMs) {'));
         self::assertStringContainsString('if (!Number.isFinite(medidaEmMs)) { return 0; }', $atraso);
         self::assertStringContainsString('const atraso = chegadaRelogioMs - medidaEmMs;', $atraso);
-        self::assertStringContainsString('return atraso >= 0 && atraso <= ATRASO_DA_MEDICAO_MAXIMO_MS ? atraso : 0;', $atraso, 'fora de 0 a 60 s, o atraso é 0 (L1e)');
+        self::assertStringContainsString('return Math.min(atraso, ATRASO_DA_MEDICAO_MAXIMO_MS);', $atraso, 'acima de 60 s, o atraso é 60 s: a leitura entra, mas não vale como nova');
+        self::assertStringContainsString('if (!(atraso >= 0)) {', $atraso, 'atraso negativo ou inválido é 0');
         self::assertStringContainsString('const ATRASO_DA_MEDICAO_MAXIMO_MS = 60000;', self::modulo());
     }
 
