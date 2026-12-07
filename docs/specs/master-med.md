@@ -1,0 +1,507 @@
+# Master Med: painel do Master do Sistema Med BlueJus (desenho 21, VS 07.12.26)
+
+Risco: **ALTO** no perfil novo (identidade e papel de Master) e na entrada de dados (dado de saúde ao lado);
+**MÉDIO** nas abas. Pedido M3 do Farlei (07/12/2026). Itens M3.1 a M3.9 de
+`bluejus-coordenacao/pedidos-farlei-0712.md`.
+
+Este documento é só especificação. Nenhum código, tabela ou rota existe ainda.
+
+## Estado da frente
+
+- 07/12: spec escrita (frente 34). Nada implementado.
+- 07/12, decisões já tomadas pelo Coordenador (`decisoes-0712.md`):
+  - Master Med é **papel novo e separado**, não uma marca no Master do BlueJus. O Master Med vê só o Med; o
+    Master do BlueJus vê os dois (lista "prods" do desenho 05).
+  - A casca do `/master/med` entra antes dos dados: abas com estado vazio, **sem** os dados de demonstração do
+    protótipo.
+  - Nada que grava em `localStorage` vai ao ar como sistema.
+- 07/12, complemento do Samuel: o **Med BlueJus é um sistema diferente** do BlueJus, do mesmo grupo. O painel
+  Master Med mora no Master do BlueJus para o Farlei centralizar o controle. O Med é o dono das contas.
+- 07/12, Coordenador: D3 (aviso de patrocínio 15 dias antes do fim), D4 (365 dias), D5 (simular painel desligado
+  até o Med existir) e D6 (nova conta é pedido ao Med) decididas. Papel `ROLE_MASTER_MED` definido na frente 33.
+- Pendente: as decisões marcadas **DECISÃO DO SAMUEL** na seção 2 (D1, D2, D7). Sem elas, só os PRs 1 e 2 da seção 11 andam.
+
+## 1. O que é, em uma página
+
+- O **Med BlueJus** é outro produto: cria para cada médico um site (em `nome.<domínio do Med>`) e um painel de
+  consultório (agenda, pacientes, prontuário, documentos, financeiro). O modelo de fábrica é o site da
+  Dra. Geovanna (artefato `A6q8jm3PKtfD4unJ9jam3w`: `med.html` é a página de divulgação, `index.html` o site do
+  médico, `admin.html` o painel). Hoje esse artefato é protótipo: grava só no navegador e ainda não está no ar.
+- O **Master Med** é uma tela dentro do Master do BlueJus (`/master/med`) com 17 abas, 8 indicadores e o bloco
+  "Precisa da sua atenção". Fonte do desenho: `21 - Master MED - VS 07.12.26.html` no projeto de desenho
+  `3c9fe618-65e4-457f-8d3d-c31bb68901c8` (protótipo de 738 linhas; a função `semente()` mostra a estrutura de dados
+  que o desenho supõe).
+- **Quem é dono de quê:**
+  - O **Med** é dono das contas dos médicos, dos usuários, dos sites, dos chamados, dos artigos e de todo dado
+    clínico. A verdade sobre "esta conta está suspensa" mora no Med.
+  - O **BlueJus** guarda um **espelho de metadados** (quantidade, consumo, situação, publicidade) recebido por
+    contrato, e nunca dado clínico.
+  - As **ações do Master** (suspender, liberar site, responder chamado, ligar patrocínio) não mudam o espelho
+    direto: viram um **pedido ao Med**, que executa e devolve a confirmação pelo mesmo contrato.
+- O painel precisa ficar pronto para receber os dados **antes** de o Med existir. Por isso o contrato é a peça
+  central desta spec (seções 7 e 8).
+
+### Os dois sentidos do contrato
+
+| Sentido | O que trafega | Exemplos |
+|---|---|---|
+| **Med → BlueJus** (fatos) | metadados e confirmações | conta criada, questionário em 80%, site publicado, consumo do mês, chamado aberto, artigo enviado para conferência, "suspensão executada" |
+| **BlueJus → Med** (pedidos do Master) | comandos administrativos | suspender ou reativar conta, liberar ou reter site, mudar limite, responder chamado, enviar orçamento, liberar ou bloquear artigo, ligar ou desligar patrocínio, aviso no painel do médico, configurações globais |
+
+Regra de tela que decorre disso: depois de um clique do Master, a linha mostra **"pedido enviado, aguardando o
+Med"** até a confirmação chegar. Sem confirmação, o espelho não muda. Se o Med recusar, a linha mostra o motivo.
+
+## 2. Decisões abertas
+
+Nenhuma destas está decidida aqui. A recomendação é só registro. **Abertas, do Samuel: D1, D2 e D7** (D7 mexe em tabela, logo anda
+com a D1). **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0712.md`).
+
+| # | Decisão | Opções | Recomendação registrada |
+|---|---|---|---|
+| D1 | **DECISÃO DO SAMUEL**: tabelas novas e onde ficam | (a) tabelas `med_*` no banco do BlueJus; (b) banco ou esquema separado só para o espelho do Med; (c) sem espelho, tudo consultado ao vivo | (a), com o prefixo `med_` e domínio próprio no código, para sair inteiro no dia em que o Med tiver casa própria |
+| D2 | **DECISÃO DO SAMUEL**: contrato de entrada e saída | A: push assinado (HMAC); B: pull; C: banco separado (seção 7) | A (recomendação do Coordenador em `decisoes-0712.md`) |
+| D3 | Decidida pelo Coordenador em 07/12 (`decisoes-0712.md`); no pedido inicial era **DECISÃO DO SAMUEL**. Antecedência do aviso de patrocínio que vai encerrar | 7, 15, 30 dias, ou "até o fim do mês" | **15 dias** antes do fim |
+| D4 | Decidida pelo Coordenador em 07/12. Prazo de retenção ao excluir conta | 30 dias (desenho 21) ou 365 dias (regra do BlueJus) | **365 dias**, igual ao BlueJus, sem a frase "como prevê a LGPD". O prazo é executado pelo Med. Ver J2 na seção 6 |
+| D5 | Decidida pelo Coordenador em 07/12. "Simular o painel deste médico" | link que abre o Med em modo leitura, ou fora até o Med existir | **desligado até o Med existir**; depois abre o próprio Med em modo leitura. O BlueJus nunca recebe nem repassa tela do painel do médico |
+| D6 | Decidida pelo Coordenador em 07/12. "Nova conta" pelo Master | pedido ao Med, ou fora até o Med existir | **pedido ao Med** (comando, não gravação local), desligado até a conexão |
+| D7 | Dono de patrocínio, campanha, aviso, recompensa e configuração global | BlueJus (Master cadastra, Med recebe e exibe) ou Med | BlueJus, porque é o Master que cadastra e a receita é do BlueJus. Entra na D1 (mais tabelas) |
+
+## 3. Cabeçalho, aviso e navegação
+
+- Título: "Master do Sistema Med BlueJus" (versão curta "Master MED" em tela estreita). Botões: "Perfis" (volta ao
+  desenho 05) e "Relatório" (imprime a lista de contas: médico com CRM e RQE, especialidade, cidade, modalidade,
+  situação, consumo; com data, hora e nome de quem gerou).
+- Aviso fixo abaixo do título, em todas as abas: "Painel exclusivo do Master do Med. Mostra metadados das contas
+  dos médicos (quantidade, consumo, situação, publicidade), nunca prontuário, receita ou dado de paciente."
+- As 17 abas ficam em faixa; em tela estreita viram uma lista suspensa. A aba atual vai no endereço (`#sec=chave`).
+- Contador ao lado do nome em 7 abas: Contas (total), Usuários e CRMs (total), Chamados (abertos), Patrocínio
+  (total), Revisão de CRM (pendentes), Artigos (total), Auditoria (total). Contador zero não aparece.
+- Estado vazio de qualquer tabela: "Nada para mostrar aqui ainda." É o estado de **todas** as abas na casca (PR 2).
+
+## 4. As 17 abas
+
+"Origem" diz de onde vem o dado: **Med** (fato recebido), **BlueJus** (cadastrado pelo Master, ver D7) ou
+**calculado**. "Ações" são sempre pedidos ao Med, salvo quando a origem é BlueJus.
+
+| # | Chave | Aba | O que mostra | Ações | Origem |
+|---|---|---|---|---|---|
+| 1 | `visao` | Visão geral | 8 indicadores (seção 5), gráfico "Crescimento" (contas acumuladas e atendimentos, mês a mês), "Precisa da sua atenção" (seção 6) | clicar em indicador ou alerta leva à aba responsável | calculado |
+| 2 | `contas` | Contas e consultórios | por conta: médico (nome, CRM/UF, RQE), especialidade, cidade, modalidade, site (endereço ou "retido" com o motivo), atendimentos e documentos (só quantidade), situação. Busca, filtros (Todas, Ativas, Em teste, Suspensas, Sites retidos), "Fila de publicação" | ver detalhes, simular painel (D5), exportar dados da conta, suspender ou reativar, excluir, Nova conta (D6), Exportar CSV | Med |
+| 3 | `crm` | Usuários e CRMs | por usuário: nome, papel (titular ou secretária), inscrição (CRM e RQE), publicidade ("Pode anunciar", "Sem RQE", "Acesso de apoio"), situação. Aviso de CRM repetido entre contas | mandar para a Revisão de CRM | Med |
+| 4 | `planos` | Planos e armazenamento | por conta: armazenamento usado e limite (barra), usuários e limite, modalidade, agenda aberta ou fechada | ajustar limite de armazenamento | Med; limite pedido pelo Master |
+| 5 | `fin` | Financeiro | 4 números (receita de patrocínio, ajustes aprovados, custo estimado, resultado) e, por conta: mensalidade (sempre R$ 0,00), custo estimado, ajustes aprovados, consumo | nenhuma | calculado |
+| 6 | `desemp` | Desempenho dos sites | por conta: disponibilidade (30 dias), tempo de abertura do site, erros em 24h, situação (Saudável, Observar, Suspensa) | nenhuma | Med |
+| 7 | `audit` | Segurança e auditoria | trilha: quando, responsável, ação, conta, detalhe. Busca. Texto fixo com o limite de projeto (seção 6, L1) | nenhuma | BlueJus |
+| 8 | `config` | Configurações globais | domínio dos sites, modelo de fábrica, armazenamento padrão (1, 2 ou 5 GB), usuários por conta (2, 3 ou 5), agenda padrão, travas de publicação (questionário completo; conferência de CRM e RQE) | salvar | BlueJus, enviado ao Med |
+| 9 | `com` | Comercial e e-mails | campanhas: nome, público, envio, enviados, abertura, situação (Programada, Enviada) | Nova campanha | BlueJus |
+| 10 | `ind` | Indicações do Med | quem indicou, indicado, data, prêmio, situação (Convite enviado, Conta criada) | nenhuma | Med |
+| 11 | `sd` | Chamados e orçamentos | chamado (assunto e conta), tipo (Dúvida, Problema, Ajuste personalizado), abertura, esforço (horas e valor da hora), valor. Busca | lançar ou revisar orçamento, concluir chamado | Med; orçamento e resposta pedidos pelo Master |
+| 12 | `recomp` | Recompensas | catálogo: Destaque na vitrine (indicação que virou conta), Fila prioritária de chamados (3 indicações), Identidade visual revisada (5 indicações) | nenhuma no desenho | BlueJus |
+| 13 | `notif` | Central de Notificações | avisos para dentro do painel do médico: texto, alvo, data, situação | Novo aviso | BlueJus, enviado ao Med |
+| 14 | `metr` | Métricas e cookies | por conta ativa: visitas (30 dias), conversão em contato, origem, selo "Sem rastreio sensível" | nenhuma | Med |
+| 15 | `blog` | Artigos e conteúdo | título, autor, data, resultado da conferência de publicidade, situação (Publicado, Bloqueado) | liberar ou bloquear | Med; liberação pedida pelo Master |
+| 16 | `rcrm` | Revisão de CRM | por conta: inscrição principal e secundária, RQE por especialidade, publicidade ("Pode anunciar", "Bloquear anúncio"), situação | marcar como conferido (com confirmação extra quando não há RQE) | Med; conferência registrada no BlueJus e enviada ao Med |
+| 17 | `pub` | Patrocínio e publicidade | patrocinador e segmento, peça, período, contas alcançadas, valor por mês, situação (No ar, Programado). Busca. "Receita do mês" | ligar ou desligar, Novo patrocínio | BlueJus, enviado ao Med |
+
+### Regras por aba
+
+1. **Visão geral.** O gráfico usa a data de criação das contas (acumulado por mês) e a soma de atendimentos
+   por mês. No protótipo a série é fixa; no sistema sai do espelho. Sem dado, o cartão mostra o estado vazio.
+2. **Contas.**
+   - Situações da conta: `Ativa`, `Teste`, `Suspensa` (e `Excluída`, fora da lista, só na auditoria).
+   - **Trava de publicação** (o que retém o site): (i) questionário abaixo de 100%, quando a trava "Exigir
+     questionário completo" está ligada; (ii) RQE não conferido, quando a trava "Exigir conferência de CRM e RQE"
+     está ligada; (iii) conta suspensa. Conta suspensa não entra em "Sites retidos" nem na fila.
+   - Quem **decide** se o site está publicado ou retido é o Med, que aplica as travas. O BlueJus mostra o que
+     recebeu e o motivo, não recalcula (ver I2 na seção 5).
+   - Conta nova nasce em `Teste`, agenda no padrão das Configurações globais, limite no padrão.
+   - "Ver detalhes" mostra só: nome, CRM e RQE, especialidade, cidade, modalidade, agenda, endereço do site,
+     questionário (%), criada em, último acesso, e a frase "O painel do Master não abre conteúdo clínico desta
+     conta."
+   - "Exportar os dados desta conta" exporta **os metadados** (os mesmos campos acima mais quantidades). A
+     portabilidade do dado clínico é pedido do titular ao médico, dentro do Med, e não passa pelo BlueJus.
+   - Toda ação registra auditoria (seção 9).
+3. **Usuários e CRMs.** Secretária não tem inscrição ("não é médico", "Acesso de apoio"). Situação: `Regular`,
+   `Sem RQE`, `A conferir`. CRM repetido = mesma UF e mesmo número em duas contas.
+4. **Planos.** O plano do médico é gratuito; controla-se consumo. Limite maior que zero. O ajuste registra o
+   valor antigo e o novo.
+5. **Financeiro.**
+   - Receita de patrocínio = soma do valor mensal dos patrocínios no ar.
+   - Ajustes aprovados = soma de horas × valor da hora dos chamados com orçamento aceito pelo médico.
+   - Custo estimado = soma do custo por conta. O desenho avisa "a confirmar com o T.I.": não existe fonte hoje.
+     Pergunta aberta: lançamento manual pelo Master (como o Custos do Master) ou valor enviado pelo Med.
+   - Resultado = receita + ajustes − custo. Conta suspensa: "Sem custo".
+   - Nenhuma cobrança é feita ao médico pelo uso do sistema.
+6. **Desempenho.** Suspensa: "fora do ar". Com erro em 24h: "Observar". Sem erro: "Saudável".
+7. **Auditoria.** Ver seção 9.
+8. **Configurações globais.** Valem para todas as contas. Mudança = um comando ao Med; só vale depois da
+   confirmação. O "modelo de fábrica" exige autorização do titular do modelo (texto do desenho).
+9. **Comercial.** O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui. O público
+   "CRMs com até 2 anos de inscrição" supõe uma lista de médicos que o BlueJus não tem: de onde vem a lista e
+   com que base legal é item J3 da seção 6.
+10. **Indicações.** Médico indica médico. Prêmio não é dinheiro nem desconto (não há preço): é posição na vitrine
+    e prioridade nos chamados.
+11. **Chamados.** Fluxo do desenho: chamado aberto → análise técnica → orçamento (horas × valor da hora) →
+    aprovação do médico → execução só naquela conta → registro na auditoria. Situações: `Em análise`,
+    `Respondido`, `Aguardando orçamento`, `Orçamento enviado`, `Concluído`. Só "Ajuste personalizado" tem
+    orçamento. O sistema é gratuito; o ajuste sob medida é pago.
+12. **Recompensas.** Catálogo fixo de três itens no desenho. Quem concede e quando é regra a escrever no PR da
+    aba (o desenho só lista).
+13. **Notificações.** Aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca levam conteúdo
+    clínico. Alvo: "Todas as contas" ou um filtro (ex.: "Contas com questionário incompleto").
+14. **Métricas.** Mede visita, origem e contato. Nada que indique condição de saúde do visitante é gravado nem
+    usado para direcionar patrocínio. Os números do protótipo nesta aba são inventados por fórmula; no sistema
+    vêm do Med, agregados por conta e por dia.
+15. **Artigos.** O médico escreve no Med. Antes de publicar, o texto passa por conferência de publicidade médica
+    (feita no Med, que é quem tem o texto). O BlueJus recebe título, autor, data, resultado e motivo, não o corpo.
+16. **Revisão de CRM.** Confere: número e UF do CRM, situação da inscrição, inscrição secundária e RQE de cada
+    especialidade anunciada. Pendente = sem RQE, ou com inscrição secundária, ou conta em teste. Sem RQE, o site
+    publica a formação, não a especialidade.
+17. **Patrocínio.** Travas do produto: nunca aparece como recomendação do médico; não entra em receita,
+    atestado ou documento clínico; não é direcionado por dado de paciente; a peça vai sempre marcada como
+    publicidade. A receita é 100% do BlueJus. Patrocínio novo nasce desligado.
+
+## 5. Os 8 indicadores
+
+| # | Indicador | Regra | Linha de baixo | Clicar leva a |
+|---|---|---|---|---|
+| I1 | MÉDICOS | total de contas no espelho (não excluídas) | "N ativos · N em teste · N suspensa" | Contas |
+| I2 | SITES PUBLICADOS | **proposta, a confirmar** (nota abaixo): contas cujo site o Med informa como publicado. No protótipo: não suspensa e questionário ≥ 60% | "em <domínio dos sites>" | Contas |
+| I3 | SECRETÁRIAS | usuários com papel de secretária | "usuários sem acesso clínico" | Usuários e CRMs |
+| I4 | CRMs ÚNICOS | pares distintos (UF, número) entre as contas | "N com inscrição secundária" | Usuários e CRMs |
+| I5 | ATENDIMENTOS | soma da quantidade de atendimentos das contas | "registrados pelas contas" | Contas |
+| I6 | DOCUMENTOS | soma da quantidade de documentos das contas | "receitas, atestados e relatórios" | Contas |
+| I7 | ARMAZENAMENTO | soma do espaço usado, em GB com uma casa | "de X GB liberados" (soma dos limites) | Planos e armazenamento |
+| I8 | RECEITA MENSAL | soma do valor mensal dos patrocínios no ar | "patrocínio · 100% BlueJus" | Patrocínio e publicidade |
+
+Notas:
+
+- **I2, divergência do protótipo.** O protótipo conta como publicado "não suspensa e questionário ≥ 60%", mas a
+  trava de publicação retém abaixo de 100%. As duas regras não batem. Proposta: o indicador usa a situação do site
+  que o Med informa (uma regra só). Pergunta ao Samuel se o 60% era intenção do Farlei.
+- **I6**: a legenda "receitas, atestados e relatórios" é texto do desenho; o número é o total de documentos, sem
+  recorte por tipo (proibido 9 da seção 8).
+- **I5 e I6** são só contagens por conta. O BlueJus não recebe a lista, a data, o tipo nem o paciente de cada
+  atendimento ou documento (seção 8).
+- **I8** não soma os ajustes aprovados; eles aparecem só na aba Financeiro.
+- Na casca (PR 2) os 8 indicadores mostram zero e o estado vazio, sem números de exemplo.
+
+## 6. "Precisa da sua atenção" e as regras de CFM e LGPD
+
+### Os 5 alertas
+
+Cada item tem ícone, título, uma frase e leva à aba responsável. Sem item: "Nada pendente."
+
+| # | Alerta | Quando aparece | Frase | Leva a |
+|---|---|---|---|---|
+| A1 | Questionário | conta não suspensa com questionário abaixo de 100% | "<médico> · questionário em N%". "O site publica com lacunas enquanto o questionário não é concluído." | Contas |
+| A2 | RQE | conta que anuncia especialidade sem RQE registrado | "<médico> · anuncia especialidade sem RQE". "A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM." | Revisão de CRM |
+| A3 | Site retido | conta não suspensa com alguma trava de publicação | "<médico> · site retido". "Falta: <motivos>." | Contas |
+| A4 | Chamado | chamado em "Aguardando orçamento" ou "Orçamento enviado" | "Chamado de <médico> · <situação>" e o assunto | Chamados e orçamentos |
+| A5 | Patrocínio encerrando | patrocínio no ar cujo fim cai em até **15 dias** (D3). Sem data de fim, não alerta | "<patrocinador> · patrocínio encerra em dd/mm/aaaa". "Renovar ou liberar o espaço na grade." | Patrocínio e publicidade |
+
+Notas: uma conta pode gerar A1 e A3 ao mesmo tempo (o desenho mostra os dois). A frase do A1 ("publica com
+lacunas") só é verdadeira com a trava de questionário desligada; com ela ligada o site fica retido. Proposta:
+trocar a frase conforme a trava. É desvio de texto do desenho, logo pergunta ao Samuel.
+
+### Limites de projeto (LGPD)
+
+- **L1. O Master só vê metadados.** O Master do Med não abre prontuário, receita, atestado, anotação de consulta
+  nem dado de paciente. Dado de saúde é dado pessoal sensível (Lei nº 13.709/2018, art. 5º, II, e art. 11), e
+  sigilo médico não comporta acesso administrativo. Isto vale para a tela, para o banco do BlueJus e para o
+  contrato: o dado clínico **não chega**, então não há o que esconder.
+- **L2. Minimização.** O espelho guarda o mínimo para as 17 abas. Do médico: nome, CRM, RQE, especialidade,
+  cidade, que já são públicos no site dele. Da secretária: nome e papel. Sem CPF, sem e-mail pessoal, sem
+  telefone, salvo se uma aba vier a precisar e o Samuel aprovar. Na aba Indicações o desenho mostra o nome do
+  médico indicado, que é terceiro e ainda não tem conta: guardar só o nome, e apagar se o convite não virar conta
+  (prazo a definir com o jurídico).
+- **L3. Contagem não é inocente.** Contagem muito fina identifica gente (um atendimento, num dia, numa cidade
+  pequena). Por isso: quantidade por conta e por mês, sem recorte por dia, por tipo de documento ou por
+  diagnóstico.
+- **L4. Métricas e patrocínio.** Nada que indique condição de saúde do visitante é gravado. Patrocínio não é
+  direcionado por dado de paciente. O alcance é por conta ou por UF, nunca por perfil de paciente.
+- **L5. Texto livre é o ponto fraco.** Assunto de chamado, título de artigo e motivo de bloqueio são texto do
+  médico e podem trazer nome de paciente. Regra: campos curtos (limite de tamanho), aviso no Med para não citar
+  paciente, e o corpo do chamado e do artigo **não** vem ao BlueJus.
+- **L6. Auditoria.** Toda ação do Master fica registrada com data, responsável e conta atingida.
+
+### Resolução CFM nº 2.336/2023 (publicidade médica)
+
+O que o desenho aplica, e onde:
+
+- A peça traz o nome do profissional, o número do CRM e a palavra MÉDICO (sites; aba 3).
+- Especialidade só aparece com o RQE registrado no CRM. Sem RQE, o site publica a formação, não a especialidade
+  (abas 3 e 16; alerta A2; trava de publicação).
+- Pós-graduação lato sensu sai como "com pós-graduação em [área], NÃO ESPECIALISTA" (aba 3).
+- A conferência de artigos barra promessa de resultado, sensacionalismo, autopromoção e imagem que identifique
+  paciente; libera conteúdo educativo com nome, CRM e, quando houver especialidade, o RQE (aba 15).
+- O patrocínio não aparece como recomendação do médico e vai marcado como publicidade (aba 17).
+
+### Resolução CFM nº 2.314/2022 (telemedicina)
+
+- Conta com telemedicina ativa: o paciente autoriza o atendimento e a transmissão de imagens e dados por termo de
+  consentimento; o atendimento é registrado em prontuário ou em Sistema de Registro Eletrônico em Saúde (aba 4).
+- O Med guarda o aceite do termo; o registro clínico fica com o médico. O BlueJus recebe, no máximo, a modalidade
+  da conta. Nem o termo, nem a sala, nem a gravação.
+
+### Para o pacote jurídico (não trava a implementação)
+
+Anotar em `bluejus-coordenacao/pacote-juridico.md`:
+
+- **J1.** Conferir a redação das duas resoluções contra os textos fixos do desenho (acima) antes de irem ao ar.
+- **J2.** O desenho diz que a exclusão "guarda os dados por 30 dias antes de eliminar, como prevê a LGPD". A LGPD
+  não fixa esse prazo, e o prontuário tem dever de guarda próprio do médico (20 anos, Lei nº 13.787/2018).
+  Excluir a conta no Med não pode apagar prontuário sem dar ao médico a saída dos dados. É regra do Med, mas o
+  texto aparece no painel do Master (liga com a D4).
+- **J3.** Base legal e origem da lista de médicos das campanhas da aba Comercial.
+- **J4.** Papéis na LGPD: o médico é controlador do dado do paciente; o Med é operador; o BlueJus, no Master,
+  trata só dado do médico e da equipe dele. Conferir se o contrato com o médico diz isso.
+
+## 7. Contrato de dados: três opções (**DECISÃO DO SAMUEL**, D2)
+
+Vale para as três: contrato **versionado** (`v1` no caminho ou no cabeçalho), só metadados, lista fechada de
+campos (seção 8), e os dois sentidos descritos na seção 1.
+
+### Opção A: push assinado (recomendada pelo Coordenador)
+
+- **Med → BlueJus.** O Med chama uma API do BlueJus a cada fato ("conta criada", "consumo do dia") ou em lote.
+  Cada chamada vai assinada com HMAC e um segredo por produto: identificador da chave, instante, assinatura do
+  corpo, e um identificador do evento para a mesma mensagem não valer duas vezes. Fora da janela de tempo ou com
+  assinatura errada: recusado.
+- **Atenção, correção de premissa:** a integração do FinBlue (`app/src/Integracao`) **não usa HMAC**. Ela usa um
+  token opaco no cabeçalho `Authorization: Bearer`, guardado só como resumo SHA-256, sem janela de tempo e sem
+  proteção contra repetição. Do FinBlue aproveita-se a casca (seção 10); a assinatura HMAC é peça nova, com
+  precedente em `app/src/ServiceDesk/Service/ReferenciaAssinadaDeRecarga.php` e
+  `app/src/Ponto/Service/SeloDaFolhaHmac.php`. Variante mais barata, a decidir junto com a D2: **A0**, igual ao
+  FinBlue (só o token Bearer), sem assinatura do corpo. Recomendação registrada: HMAC, porque aqui a mensagem
+  muda estado (suspender conta) e o FinBlue só lê.
+- **BlueJus → Med.** Cada clique do Master grava um **comando** numa fila de saída. Duas formas de entregar, a
+  escolher junto com a opção:
+  - A1: o BlueJus chama a API do Med, com a mesma assinatura (precisa do endereço do Med, que ainda não existe);
+  - A2: o Med busca os comandos pendentes na API do BlueJus e confirma cada um com um evento (funciona antes de o
+    Med ter endereço fixo, e o BlueJus não precisa alcançar o Med).
+- Prós: o BlueJus fica pronto sem o Med existir; o Med decide o que manda; nenhum sistema entra no banco do
+  outro; a casca da API (firewall, erro, limites) já existe no FinBlue.
+- Contras: se um evento se perde, o espelho fica velho (precisa de reenvio e de uma conferência periódica:
+  "resumo do dia" com os totais, para o BlueJus detectar diferença).
+
+### Opção B: pull
+
+- **Med → BlueJus.** O BlueJus consulta a API do Med de tempos em tempos (tarefa agendada) e atualiza o espelho.
+- **BlueJus → Med.** O BlueJus chama a API do Med para cada ação.
+- Prós: espelho sempre refeito do zero, sem evento perdido; mais simples de entender.
+- Contras: depende de o Med existir e ter API estável (hoje não tem); o BlueJus guarda credencial que entra no
+  Med, sistema que tem prontuário (alvo pior se vazar); o dado chega com atraso; a lista de campos proibidos
+  passa a depender de o Med nunca devolver campo a mais.
+
+### Opção C: banco separado
+
+- **Med → BlueJus.** O Med grava os metadados num banco (ou esquema) à parte, e o BlueJus lê de lá.
+- **BlueJus → Med.** Uma tabela de comandos nesse mesmo banco, que o Med lê.
+- Prós: sem API; consulta livre para relatório.
+- Contras: os dois sistemas ficam presos ao desenho das mesmas tabelas (mudar um quebra o outro); credencial de
+  banco compartilhada; a barreira "dado clínico não chega" vira disciplina de quem escreve no banco, não uma
+  recusa automática; mais uma peça para a infraestrutura (backup, acesso). Mexe em produção e em banco: além da
+  D2, entra na D1.
+
+### O que não muda com a opção
+
+- **O espelho não é a verdade.** Ação do Master = pedido; o estado só muda com a confirmação do Med.
+- **Idempotência.** A mesma mensagem recebida duas vezes produz um resultado só.
+- **Ordem.** Cada fato leva o instante em que aconteceu no Med; fato mais velho que o já gravado é descartado.
+- **Recusa inteira.** Mensagem com campo fora da lista é recusada por inteiro e registrada, nunca "aceita sem o
+  campo" (seção 8).
+- **Enquanto o Med não existe**, o painel mostra o estado vazio e as ações ficam desligadas, com a frase "O Med
+  ainda não está conectado."
+
+### Mensagens (rascunho, nomes a fechar no PR do contrato)
+
+Med → BlueJus: `conta.criada`, `conta.atualizada` (situação, questionário, site, modalidade, agenda),
+`conta.excluida`, `usuario.criado`, `usuario.removido`, `inscricao.atualizada` (CRM, RQE), `consumo.do_mes`
+(atendimentos, documentos, armazenamento, usuários), `site.desempenho_do_dia`, `site.visitas_do_dia`,
+`chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`, `artigo.atualizado`,
+`indicacao.criada`, `indicacao.atualizada`, `resumo.do_dia` (totais para conferência), `comando.confirmado`,
+`comando.recusado`.
+
+BlueJus → Med: `conta.suspender`, `conta.reativar`, `conta.excluir`, `conta.criar` (D6), `conta.definir_limite`,
+`site.liberar`, `site.reter`, `inscricao.conferida`, `chamado.responder`, `chamado.orcar`, `chamado.concluir`,
+`artigo.liberar`, `artigo.bloquear`, `patrocinio.publicar`, `patrocinio.pausar`, `aviso.publicar`,
+`configuracao.definir`, `recompensa.conceder`.
+
+Cada comando leva: identificador, tipo, conta alvo, dados mínimos, quem pediu (nome do Master), quando.
+Estados do comando: `pendente` → `entregue` → `confirmado` ou `recusado` (com motivo); `expirado` se o Med não
+responder num prazo a definir.
+
+## 8. Campos aceitos e campos proibidos
+
+A entrada é uma **lista fechada**: só passa o que está na lista de aceitos de cada mensagem. A lista de
+proibidos abaixo existe para o teste e para a revisão: qualquer campo com estes nomes ou sentidos derruba a
+mensagem inteira, com registro de segurança.
+
+### Aceitos (o que as 17 abas precisam)
+
+- **Conta:** identificador no Med, nome do médico, especialidade, cidade e UF, modalidade (presencial,
+  telemedicina, as duas), agenda (aberta, fechada), endereço do site, situação do site (publicado, retido, fora do
+  ar) e motivos, situação da conta, questionário (0 a 100), criada em, último acesso (só a data).
+- **Usuário:** identificador, conta, nome, papel (titular, secretária), situação.
+- **Inscrição:** UF e número do CRM, principal ou secundária, situação no conselho; RQE e especialidade.
+- **Consumo (por conta, por mês):** quantidade de atendimentos, quantidade de documentos, armazenamento usado e
+  limite, quantidade de usuários e limite.
+- **Site (por conta, por dia):** disponibilidade, tempo de abertura, quantidade de erros, visitas, contatos
+  gerados, origem agregada (ex.: "Instagram", "busca").
+- **Chamado:** identificador, conta, tipo, assunto (curto), abertura, situação, horas, valor da hora, aprovado.
+- **Artigo:** identificador, conta, título, autor, data, resultado da conferência e motivo curto, situação.
+- **Indicação:** quem indicou (conta), nome do indicado, data, situação.
+
+### Proibidos (nunca entram, em nenhuma opção)
+
+1. **Paciente:** nome, CPF, documento, data de nascimento, telefone, e-mail, endereço, convênio, foto, qualquer
+   identificador de paciente, mesmo embaralhado.
+2. **Clínico:** prontuário, anamnese, queixa, exame físico, hipótese, diagnóstico, CID, conduta, evolução,
+   prescrição, receita, atestado, laudo, exame, imagem ou arquivo clínico, anotação de consulta, restrição de
+   exame ocupacional.
+3. **Agenda individual:** data e hora de consulta ligada a pessoa, motivo da consulta, observação do agendamento,
+   mensagem do paciente pelo site.
+4. **Telemedicina:** link ou código de sala, gravação, termo de consentimento com identificação (só a quantidade
+   de aceites, se um dia for preciso).
+5. **Financeiro do consultório:** receita e despesa do médico, valor de consulta por paciente, recibo, cobrança,
+   chave Pix, dado bancário.
+6. **Acesso:** senha, resumo de senha, segredo de segunda etapa, token de sessão.
+7. **Visitante do site:** IP, identificador de navegador, termo pesquisado, página de sintoma visitada, qualquer
+   sinal de condição de saúde.
+8. **Corpo de texto:** corpo de chamado, corpo de artigo, anexos, texto livre sem limite de tamanho.
+9. **Documento por tipo:** quantidade de receitas, de atestados ou de laudos separada por tipo, por dia ou por
+   diagnóstico (ver L3).
+
+Testes obrigatórios do PR de entrada: uma mensagem válida com um campo proibido a mais é recusada inteira; campo
+desconhecido é recusado; a recusa fica na auditoria sem gravar o valor do campo.
+
+## 9. Entidades e campos propostos (dependem da D1)
+
+Proposta para discussão: nada aqui vale antes da D1 (nas opções (b) e (c) da D1 esta seção muda ou cai). Nome do
+domínio, prefixo, ausência de `tenant_id` e a coluna `produto` são parte da **DECISÃO DO SAMUEL**. Domínio novo no código (nome a fechar: `app/src/MasterMed/`), tabelas com prefixo
+`med_`, **sem `tenant_id`** (é dado de plataforma, como as entidades do Master), e uma coluna `produto` onde
+couber, para o dia em que houver um terceiro produto.
+
+| Entidade | Para quê | Campos principais |
+|---|---|---|
+| `MedConta` | espelho da conta | idNoMed (único), nomeDoMedico, especialidade, cidade, uf, modalidade, agenda, enderecoDoSite, situacaoDoSite, motivosDaRetencao, situacao, questionario, criadaEm, ultimoAcessoEm, limiteDeArmazenamento, limiteDeUsuarios, instanteDoUltimoFato |
+| `MedUsuario` | espelho de usuário | idNoMed, conta, nome, papel, situacao |
+| `MedInscricao` | CRM e RQE | conta, uf, numero, tipo (principal, secundária), situacaoNoConselho, rqe, especialidade, conferidaEm, conferidaPor |
+| `MedConsumoDoMes` | indicadores I5 a I7 e aba 4 | conta, mes, atendimentos, documentos, armazenamentoUsado, usuarios |
+| `MedSiteDoDia` | abas 6 e 14 | conta, dia, disponibilidade, tempoDeAbertura, erros, visitas, contatos, origem |
+| `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, horas, valorDaHora, aprovadoEm, concluidoEm |
+| `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao |
+| `MedIndicacao` | aba 10 | contaQueIndicou, nomeDoIndicado, data, situacao, premio |
+| `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, alcance (todas ou UF), valorMensal, noAr |
+| `MedCampanha` | aba 9 | nome, publico, envioEm, enviados, abertura, situacao |
+| `MedAviso` | aba 13 | texto, alvo, data, situacao |
+| `MedRecompensa` | aba 12 | nome, descricao, criterio |
+| `MedConfiguracao` | aba 8 | dominio, modelo, armazenamentoPadrao, usuariosPorConta, agendaPadrao, exigeQuestionario, exigeConferenciaDeCrm |
+| `MedCustoDaConta` | aba 5 | conta, mes, valor, origem (pergunta aberta da regra 5) |
+| `MedFatoRecebido` | idempotência e trilha da entrada | idDoEvento (único), tipo, versao, aconteceuEm, recebidoEm, resultado (aceito, recusado, repetido), motivo |
+| `MedComando` | fila de saída | id, tipo, contaAlvo, dados, pedidoPor, pedidoEm, estado, tentativas, respondidoEm, motivoDaRecusa |
+| `MedIntegracao` | credencial e estado da ligação | idDaChave, estado, ultimoContatoEm (o segredo fica em variável de ambiente, não na tabela) |
+
+Valores em dinheiro em centavos (inteiro). Armazenamento em bytes. Situações como enum PHP.
+
+Sobre a ordem: `MedConta`, `MedUsuario`, `MedInscricao`, `MedConsumoDoMes`, `MedFatoRecebido`, `MedComando` e
+`MedIntegracao` bastam para a entrada e para as abas 1 a 4 e 16. As demais entram com a aba de cada uma, **uma
+migration por vez** entre os PRs abertos.
+
+### Papel e acesso (M3.1, PR próprio)
+
+- Perfil fixo "Master do Sistema MED BlueJus" no grupo "MASTERS DA PLATAFORMA" da tela Perfis (desenho 05 VS
+  03.11.26): "Mesmos poderes, aplicados ao Med BlueJus: contas dos médicos, sites publicados, chamados e
+  patrocínio. Abre a central do Med."
+- Papel próprio, de menor privilégio: quem é só Master Med entra em `/master/med` e em mais nada do `/master`.
+  O Master do BlueJus entra nos dois.
+- Risco ALTO (identidade): spec própria ou seção nova em `perfis-1.2-masters.md`, com revisão e re-revisão.
+  Ler `docs/AUTORIZACAO.md` antes.
+
+### Auditoria
+
+- Toda ação do Master Med grava: quando, quem, ação, conta, detalhe (ex.: "2 GB → 5 GB"). É a aba 7.
+- O pedido e a resposta do Med são dois registros ("Suspensão pedida", "Suspensão confirmada pelo Med").
+- Ações do protótipo que precisam aparecer: conta criada, suspensa, reativada, excluída; limite de
+  armazenamento; orçamento enviado; chamado concluído; patrocínio cadastrado, ativado, pausado; artigo liberado,
+  bloqueado; CRM conferido; simulação de painel; dados da conta exportados; configurações globais; campanha
+  criada; aviso criado. Mais as do contrato: mensagem recusada por campo proibido, assinatura inválida.
+
+## 10. O que reaproveitar do BlueJus
+
+Reaproveitar é **o padrão e, onde der, o componente**. Nenhuma tela existente do Master muda ou sai.
+
+Conferido no código em 07/12/2026. Não existe nada de Med nem de CRM médico em `app/src`, `app/templates` ou
+`docs/specs`; `perfis-1.2-masters.md` não cita "Masters da plataforma" nem "prods".
+
+| De onde | O que existe | Como serve ao Master Med |
+|---|---|---|
+| `app/src/Integracao` (FinBlue) | API fora da sessão: firewall próprio `finblue_api` (`^/api/finblue/`, `stateless`) antes do `main` em `security.yaml`; token Bearer com resumo SHA-256 (`TokenDoFinblue`, `AutenticacaoDoFinblue`, `hash_equals`); erro `{"erro","mensagem"}`, `Cache-Control: no-store`; limites de pedidos em `integracao_finblue.yaml`; contrato versionado escrito em `configuracoes-m8-secoes-e-finblue.md` §4.1; histórico pelo `audit_log`, sem tabela de evento | modelo da casca da API do Med: firewall `med_api` próprio, formato de erro, limites, contrato na spec. **Não** dá a assinatura HMAC nem a proteção contra repetição: são novas |
+| `app/src/Master` (painel) | controllers com `#[IsGranted('ROLE_SUPER_ADMIN')]` na classe; não há voter nem `ROLE_MASTER`; seções externas por `<div data-sec-externa>` com `include ... ignore missing` em `master/painel.html.twig` e evento `mp:secao` (`public/js/master/painel.js`) | o Master Med precisa de **papel próprio** (`ROLE_MASTER_MED`, frente 33), porque `ROLE_SUPER_ADMIN` abre tudo. A navegação por seções e o `#sec=` são o mesmo padrão; o visual vem do desenho 21, não do painel atual |
+| `RegraDosMasters`, `MastersDoSistemaController`, `perfis-1.2-masters.md` | promover e remover Master, primário e secundários, auditoria de troca de papel com conta nula | base do PR 1: quem promove o Master Med e como a troca é auditada |
+| Revisão de OAB (`RevisaoOabDoMasterController`, `Auth/Entity/InscricaoOab`, `StatusOab`, `TipoInscricaoOab`, `oab-revisao-por-inscricao.md`) | lista por inscrição, filtros (Pendentes, Divergentes, Não verificadas, Confirmadas, Todas), ações confirmar, reverter, reverificar; principal e suplementar | modelo direto da Revisão de CRM: principal e secundária, estados, filtros. Diferença: RQE por especialidade, e a conferência vira comando ao Med. A entidade é nova (`MedInscricao`), não a `InscricaoOab` |
+| `app/src/ServiceDesk` | `ChamadoDeSuporte`, `HistoricoDoChamado`, estados aberto, andamento, resolvido, fechado; saldo e preço; chaves de cobrança em `configuracao_global` | padrão de tela e de histórico. **Não há orçamento** (horas × valor da hora): é novo. O chamado do Med é espelho, não `ChamadoDeSuporte` (que é por escritório) |
+| `app/src/Recompensa` + `RecompensasDoMasterController` | programa, condição, lançamento, caixa | padrão de catálogo e condição. O prêmio do Med não é dinheiro, então caixa e lançamento não se aplicam |
+| `app/src/Indicacao` + `IndicacoesDoMasterController` | indicação, código, configuração, pausa, alerta | padrão da lista e das situações. A indicação do Med nasce no Med e chega como fato |
+| `app/src/Comercial` (`CampanhaDeEmail`, `ContatoComercial`, `EnvioDeEmail`, `FatoDeConsentimento`, controllers `*DoMaster`) | campanhas, base de contatos, descadastro, relatório, consentimento | candidato a reuso real: o disparo é do BlueJus. Avaliar no PR 9 se a campanha do Med é uma campanha do Comercial com público "Med" em vez de tabela nova (reduz a D1). Cota de e-mail da Hostinger vale aqui |
+| `app/src/Blog` + `ArtigosDoBlogMasterController` | artigos dos blogs do BlueJus | só o padrão de lista e situação. O artigo do médico mora no Med; o BlueJus recebe o resumo |
+| `app/src/Metricas` (`MetricaDia`) e `Legal/Entity/ConsentimentoCookies` | métrica diária global sem dado pessoal; consentimento de cookies | modelo de `MedSiteDoDia` (agregado por dia, sem pessoa). O consentimento do visitante do site do médico é do Med |
+| `CentralDeNotificacoesController`, `master-central-de-notificacoes.md` | central que lê mensagens de várias origens | padrão de lista. O aviso do Med é comando de saída, não mensagem recebida |
+| `Master/Entity/MetricaDiariaDoSistema`, `EventoDeDesempenho`, `IncidenteDeDesempenho` | foto diária por métrica; telemetria sem IP; incidente | modelo de tabela global sem conta para consumo e desempenho; gráfico "Crescimento" |
+| `Master/Entity/LancamentoDeCusto` (`master-custos.md`) | custo mensal em centavos, mês `AAAA-MM` | resposta provável ao "custo estimado" da aba Financeiro: lançamento manual com categoria Med |
+| `Master/Entity/ConfiguracaoGlobal`, `CatalogoDeConfiguracoes` | linha única com padrões, auditável | modelo de `MedConfiguracao`; ou chaves `med.*` na própria `configuracao_global` (reduz a D1) |
+| `Shared/Audit/EscopoDeAuditoriaDePlataforma`, `Shared/Contract/Auditavel`, `audit_log` | `executar()` grava como "Plataforma (sem conta)" | toda ação do Master Med roda em `executar()`. A aba Auditoria lê o `audit_log` filtrado pelas entidades `Med*`, como o histórico do FinBlue, sem tabela nova |
+| `app/src/Produto` (`Enum/Produto`, `CatalogoDeProdutos`, `Contratacao`) | produtos contratados por escritório (completo, voto, expediente, ia, ponto, cálculo, kanban, assinatura, cobranças) | **não serve**: é produto dentro do BlueJus, por escritório. O Med é outro sistema. Não acrescentar "med" a esse enum |
+| Scheduler (tarefas agendadas, v2.14.0) | cadeias no worker | reenvio de comando, expiração e conferência do "resumo do dia" |
+
+## 11. Divisão em PRs
+
+Cada PR é pequeno, com `mudancas/`, revisão antes de abrir e, onde houver migration, uma por vez.
+
+| PR | Entrega | Risco | Depende de |
+|---|---|---|---|
+| 1 | Perfil fixo "Master do Sistema MED BlueJus" e grupo "Masters da plataforma" na tela Perfis (M3.1) | ALTO | nada |
+| 2 | Casca do `/master/med`: cabeçalho, aviso de metadados, 17 abas com estado vazio, 8 indicadores em zero, "Nada pendente." (M3.2) | ALTO (acesso) | PR 1 |
+| 3 | Modelo de dados mínimo e migration: conta, usuário, inscrição, consumo, fato recebido, comando, integração (M3.4) | MÉDIO | **D1** |
+| 4 | Entrada dos dados com lista fechada e recusa de campo proibido; testes da seção 8 (M3.5) | ALTO | **D2**, PR 3 |
+| 5 | Saída: fila de comandos, estados, confirmação e recusa, "aguardando o Med" na tela | ALTO | **D2**, PR 3 |
+| 6 | Abas com dado real, grupo 1: Visão geral (indicadores e alertas A1 a A4), Contas, Usuários e CRMs, Revisão de CRM (M3.6) | MÉDIO | PRs 4 e 5 |
+| 7 | Grupo 2: Planos, Financeiro, Desempenho, Métricas, Auditoria, Configurações globais (M3.7) | MÉDIO | PR 6 |
+| 8 | Grupo 3: Chamados e orçamentos, Patrocínio (com o alerta A5), Recompensas, Indicações (M3.8) | MÉDIO | PR 6, D7 |
+| 9 | Grupo 4: Comercial e e-mails, Central de Notificações, Artigos e conteúdo (M3.9) | MÉDIO | PR 6, D7 |
+| 10 | Relatório para impressão, Exportar CSV e exportação dos metadados da conta | BAIXO | PR 6 |
+
+Os PRs 6 a 9 seguem a skill `desenho-fiel` (inventário item a item do desenho 21, valores do CSS do desenho,
+conferência ✓/✗). O protótipo usa `prompt()` e `alert()` do navegador para os formulários: o desenho é omisso
+sobre a janela, então vale a convenção das janelas do desenho 05 (Perfis 1.2).
+
+## 12. Divergências e perguntas abertas
+
+Além das decisões da seção 2:
+
+1. **Indicador "Sites publicados"**: 60% no indicador, 100% na trava (nota do I2).
+2. **Frase do alerta A1** contradiz a trava ligada (nota da seção 6).
+3. **Retenção**: decidida, 365 dias e sem a frase "como prevê a LGPD" (D4). É desvio do texto do desenho 21,
+   que diz 30 dias. Segue para os advogados (J2).
+4. **Custo estimado** não tem fonte (regra 5).
+5. **Menu do protótipo** mostra "MASTER MED" como item do menu de cima, ao lado de Expediente e Agenda. Pela
+   decisão do Coordenador o painel mora em `/master/med`, aberto pela tela Perfis. O item no menu de cima não
+   entra sem o Samuel pedir.
+6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
+   está logado.
+7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do
+   modelo fala em `nome.bluejus.com.br`. Qual vale é pergunta ao Samuel (e mexe em DNS, que é dele).
+8. **Recompensas**: quem concede e como o Med aplica (vitrine, fila) não está no desenho.
+
+## 13. Testes esperados (por PR)
+
+- PR 1 e 2: quem é só Master Med abre `/master/med` e recebe recusa em qualquer outra rota de `/master`; Master
+  do BlueJus abre os dois; usuário comum, primário e não logado recebem recusa; as 17 abas existem na ordem do
+  desenho; nenhum dado de demonstração na página.
+- PR 4: assinatura certa aceita; errada, vencida ou repetida recusa; campo proibido ou desconhecido recusa a
+  mensagem inteira e registra; fato mais velho não sobrescreve; a mesma mensagem duas vezes grava uma vez.
+- PR 5: clique gera comando pendente e auditoria; confirmação muda o espelho; recusa mostra o motivo e não muda;
+  comando duplicado não executa duas vezes.
+- PRs 6 a 9: cada indicador e cada alerta com um caso que liga e um que desliga; A5 nos limites dos 15 dias
+  (14, 15, 16) e sem data de fim; arranjo conferido por filho direto, como manda o `CLAUDE.md`.
