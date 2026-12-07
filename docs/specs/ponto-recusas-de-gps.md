@@ -69,3 +69,46 @@ Motivos (`MotivoDaRecusaDeGps`), um por recusa de GPS que o `POST /ponto/batida`
 
 Tela ou relatório das recusas; prazo de retenção das linhas (pergunta ao Samuel); distância e sede na linha (não
 aprovadas); recusas que acontecem só no aparelho.
+
+## 10. Segunda entrega (decisões de 07/12/2026, PR seguinte ao #1070)
+
+Decisões do Samuel, pelo Coordenador: guardar as recusas por **12 meses**, com limpeza agendada; motivo próprio
+para o escritório sem sede válida; limite de frequência. Sem tabela, sem coluna, sem migration e sem mudança na tela
+nem na resposta ao aparelho.
+
+### 10.1 Limpeza de 12 meses
+- **G1** Uma tarefa agendada apaga de `ponto_batida_recusada` as linhas com `ocorrida_em` anterior a
+  `agora - 12 meses` (`BatidaRecusada::GUARDA_EM_MESES = 12`), de todos os escritórios, numa instrução só
+  (`DELETE ... WHERE ocorrida_em < :corte`), sem carregar entidade.
+- **G2** A linha com exatamente 12 meses fica; só sai a anterior ao corte.
+- **G3** Roda uma vez por dia pelo agendador que o sistema já tem (`App\Shared\Scheduler\AgendaDeTarefas`), do jeito
+  que as outras limpezas diárias estão registradas ali (mesmo padrão de comando, de nome e de teste da agenda).
+- **G4** Devolve e registra no log quantas linhas apagou. Rodar duas vezes seguidas não falha (a segunda apaga 0).
+- **G5** A limpeza é global de propósito (não há leitura por escritório): é a exceção consciente ao filtro por tenant,
+  dita no docblock do método do repository.
+
+### 10.2 Motivo `sem_sede`
+- **S1** `MotivoDaRecusaDeGps::SemSede = 'sem_sede'`: a recusa FORA em que a cerca não achou nenhuma sede válida
+  (`PosicaoNaCerca::$sede === null`). Com sede (mesmo longe) continua `fora_do_raio`; INCERTA continua
+  `gps_impreciso`.
+- **S2** A coluna `motivo` é texto: não há migration. As linhas já gravadas ficam como estão.
+- **S3** A resposta ao aparelho (403 e o texto "O registro exige estar dentro do raio de uma sede do escritório.")
+  não muda.
+
+### 10.3 Limite de frequência
+- **F1** O limite é sobre a **gravação da recusa**, nunca sobre a batida: a rota `POST /ponto/batida` não passa a
+  recusar nem a atrasar ninguém por frequência (risco ALTO: uma batida legítima não pode ser barrada por isso).
+- **F2** Limitador `ponto_batida_recusada`, janela deslizante, **30 gravações a cada 10 minutos por pessoa**
+  (chave: id do usuário). Em arquivo próprio de configuração, no padrão dos outros limitadores.
+- **F3** Acima do limite, a recusa responde exatamente igual e **não grava** a linha. Não há erro, log de erro nem
+  resposta diferente.
+- **F4** O limite é consumido só quando há recusa de GPS (os 6 pontos de hoje), nunca na batida aceita.
+- **F5** Falha do limitador (cache fora) não derruba a recusa: vale a regra R de "a gravação nunca muda a resposta";
+  na dúvida, não grava.
+
+### 10.4 Testes
+- Unit: o corte de 12 meses (borda G2), `SemSede` em `daSituacaoDaCerca` (ou método que o substitua, mantendo os
+  casos de hoje), o use case não gravando acima do limite.
+- Integração: a limpeza apaga só o que passou de 12 meses e devolve a contagem; a agenda tem a tarefa.
+- Functional: escritório sem sede grava `sem_sede`; a 31ª recusa em 10 minutos responde igual e não grava; a
+  batida aceita depois disso entra normalmente.
