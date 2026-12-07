@@ -160,6 +160,12 @@ final class PainelMasterControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString("object-src 'none'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString("connect-src 'self'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
 
+        // A central do Med estende a mesma base e leva a mesma política do painel (spec master-med-perfil-e-casca).
+        $client->request('GET', '/master/med');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("script-src 'self' 'nonce-", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringContainsString("object-src 'none'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+
         foreach (['/master/mapa/brasil', '/master/mapa/mundo'] as $url) {
             $client->request('GET', $url);
             $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');

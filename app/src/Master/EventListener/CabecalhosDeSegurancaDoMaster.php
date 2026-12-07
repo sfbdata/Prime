@@ -42,7 +42,7 @@ final class CabecalhosDeSegurancaDoMaster
         . "base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
     /** Páginas que estendem a base e recebem a CSP do painel. */
-    private const ROTAS_DO_PAINEL = ['master_painel', 'master_blog_artigos_novo', 'master_blog_artigos_editar'];
+    private const ROTAS_DO_PAINEL = ['master_painel', 'master_med_painel', 'master_blog_artigos_novo', 'master_blog_artigos_editar'];
 
     public function __construct(private readonly NonceDaCsp $nonce)
     {

@@ -6,8 +6,8 @@ master:
             pagamento_titulo: Card payment
             pagamento_texto: 'Gateway, public key, package links, grace period and the latest firm subscriptions.'
             configurar: Configure payment
-        titulo_pagina: 'Edit Role | System {papel}'
-        titulo: 'Edit Role: System {papel}'
+        titulo_pagina: 'Edit Role | BlueJus System {papel}'
+        titulo: 'Edit Role: BlueJus System {papel}'
         voltar: Back
         cancelar: Cancel
         aba:

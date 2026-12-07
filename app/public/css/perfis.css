@@ -165,11 +165,12 @@
 .pf-page .pf-linha { position: relative; align-items: center; border-bottom: 1px solid var(--pf-linha-div); cursor: pointer; transition: background .15s; }
 /* Hover pelo guia visual v30: fundo #2b7ab0 e texto branco. O [data-lin]:hover !important global do
    desenho é resto do 1.0; no 1.2 as células perderam o data-hv e o texto escuro fica legível. */
-.pf-page .pf-linha:hover { background: #2b7ab0 !important; box-shadow: inset 4px 0 0 #1f6f9c !important; transition: background .18s; }
-.pf-page .pf-linha:hover *:not(.pf-avatar):not(.pf-perm-barra) { color: #fff !important; border-color: rgba(255,255,255,.45) !important; }
+/* As linhas de Master (.pf-linha-mst) ficam fora deste azul: o hover delas é o lilás do desenho 05 de 03.11, no fim do arquivo. */
+.pf-page .pf-linha:not(.pf-linha-mst):hover { background: #2b7ab0 !important; box-shadow: inset 4px 0 0 #1f6f9c !important; transition: background .18s; }
+.pf-page .pf-linha:not(.pf-linha-mst):hover *:not(.pf-avatar):not(.pf-perm-barra) { color: #fff !important; border-color: rgba(255,255,255,.45) !important; }
 /* M6: na linha azul o fundo claro do hover do botão apagava o ícone branco. */
-.pf-page .pf-linha:hover .pf-col-acoes :is(.pf-acao-editar, .pf-acao-excluir):hover { background: rgba(255,255,255,.2); }
-.pf-page .pf-linha:hover .pf-chip, .pf-page .pf-linha:hover .pf-rs-chip, .pf-page .pf-linha:hover .pf-selo, .pf-page .pf-linha:hover .pf-tag, .pf-page .pf-linha:hover .pf-fixo { background: rgba(255,255,255,.2) !important; color: #fff !important; }
+.pf-page .pf-linha:not(.pf-linha-mst):hover .pf-col-acoes :is(.pf-acao-editar, .pf-acao-excluir):hover { background: rgba(255,255,255,.2); }
+.pf-page .pf-linha:not(.pf-linha-mst):hover .pf-chip, .pf-page .pf-linha:not(.pf-linha-mst):hover .pf-rs-chip, .pf-page .pf-linha:not(.pf-linha-mst):hover .pf-selo, .pf-page .pf-linha:not(.pf-linha-mst):hover .pf-tag, .pf-page .pf-linha:not(.pf-linha-mst):hover .pf-fixo { background: rgba(255,255,255,.2) !important; color: #fff !important; }
 .pf-page .pf-linha.is-oculta { display: none; }
 
 .pf-page .pf-col-perfil { padding: 13px 20px; min-width: 0; display: block; }
@@ -436,11 +437,8 @@
 /* Selo MASTER MED (L1239, CL_MED). */
 .pf-page .pf-selo-med { color: var(--pf-med); background: var(--pf-med-bg); }
 
-/* Hover das linhas de Master (L25-26, `[data-mst="1"]`): lilás com a barra à esquerda e o texto #4b2259, no lugar do
-   azul das demais linhas (que fica como está). Os selos guardam o próprio fundo. */
+/* Hover das linhas de Master (L25, `[data-mst="1"]`): fundo lilás com a barra à esquerda, no lugar do azul das demais
+   linhas (que fica como está). O texto, os selos e o FIXO guardam as próprias cores: o #4b2259 da L26 vale só para
+   `[data-hv]`, que as células da lista não têm. */
 .pf-page .pf-linha.pf-linha-mst:hover { background: #efe3f7 !important; box-shadow: inset 4px 0 0 #7a3e8f !important; }
-.pf-page .pf-linha.pf-linha-mst:hover *:not(.pf-avatar):not(.pf-perm-barra) { color: #4b2259 !important; }
-.pf-page .pf-linha.pf-linha-mst:hover .pf-selo-master { background: var(--pf-master-bg) !important; }
-.pf-page .pf-linha.pf-linha-mst:hover .pf-selo-med { background: var(--pf-med-bg) !important; }
-.pf-page .pf-linha.pf-linha-mst:hover .pf-fixo { background: var(--pf-fixo-bg) !important; }
 .pf-page .pf-linha.pf-linha-mst:hover .pf-col-acoes .pf-acao-editar:hover { background: rgba(122,62,143,.12); }

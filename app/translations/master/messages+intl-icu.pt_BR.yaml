@@ -13,8 +13,8 @@ master:
             pagamento_titulo: Pagamento por cartão
             pagamento_texto: 'Gateway, chave pública, links dos pacotes, carência e as últimas assinaturas dos escritórios.'
             configurar: Configurar pagamento
-        titulo_pagina: 'Editar Perfil | {papel} do Sistema'
-        titulo: 'Editar Perfil: {papel} do Sistema'
+        titulo_pagina: 'Editar Perfil | {papel} do Sistema BlueJus'
+        titulo: 'Editar Perfil: {papel} do Sistema BlueJus'
         voltar: Voltar
         cancelar: Cancelar
         aba:

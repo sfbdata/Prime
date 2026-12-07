@@ -54,8 +54,8 @@ Tudo sob `.pf-page`, com classes `pf-`, valores do CSS do desenho.
   - "Acesso total" + "Med BlueJus", barra em 100%;
   - usuários: quantos têm `ROLE_MASTER_MED`;
   - ações: só o lápis (sem lixeira); linha e lápis abrem `master_med_painel` em outra aba (`rel="noopener"`).
-- **Hover das linhas de Master** (desenho L25-26): fundo `#efe3f7`, `box-shadow: inset 4px 0 0 #7a3e8f`, texto
-  `#4b2259`.
+- **Hover das linhas de Master** (desenho L25-26): fundo `#efe3f7` e `box-shadow: inset 4px 0 0 #7a3e8f`. O texto
+  e os selos guardam as próprias cores (o `#4b2259` da L26 vale só para `[data-hv]`, que as células da lista não têm).
 - **"Ver como"** (só para o Master do BlueJus, como hoje): a prévia "Primário" esconde as linhas de Master
   **e** a faixa "Masters da plataforma"; os chips trocam os números.
 - **Chips**: a visão Master soma as linhas de Master que o ator recebe (perfis, usuários e fixos).

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Master\Functional;
 
+use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\User;
 use App\Master\Command\DefinirMasterMedCommand;
 use Doctrine\ORM\EntityManagerInterface;
@@ -107,6 +108,27 @@ final class DefinirMasterMedCommandTest extends KernelTestCase
         self::assertSame(['ROLE_MASTER_MED', 'ROLE_USER'], array_values($this->recarregar($outroMed)->getRoles()));
         self::assertSame(['ROLE_SUPER_ADMIN', 'ROLE_USER'], array_values($this->recarregar($master)->getRoles()));
         self::assertContains('ROLE_MASTER_MED', $this->recarregar($alvo)->getRoles());
+    }
+
+    #[TestDox('dar e tirar o papel deixam, cada um, uma linha de auditoria da troca de roles, sem escritório')]
+    public function testAuditoria(): void
+    {
+        $user = $this->criarUsuario([]);
+
+        $tester = $this->tester();
+        $tester->execute(['email' => $user->getEmail()]);
+        $tester->assertCommandIsSuccessful();
+        $tester->execute(['email' => $user->getEmail(), '--remover' => true]);
+        $tester->assertCommandIsSuccessful();
+
+        $linhasDeRoles = array_values(array_filter(
+            $this->em->getRepository(AuditLog::class)->findBy(['entityClass' => User::class, 'entityId' => (string) $user->getId(), 'action' => 'update']),
+            static fn (AuditLog $a): bool => str_contains((string) json_encode($a->getChanges()), 'ROLE_MASTER_MED'),
+        ));
+        self::assertCount(2, $linhasDeRoles, 'uma linha ao dar e uma ao tirar');
+        foreach ($linhasDeRoles as $linha) {
+            self::assertNull($linha->getTenantId(), 'ato de plataforma grava sem escritório');
+        }
     }
 
     private function tester(): CommandTester
