@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master MED · BlueJus</title>
+<link href="./bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;font-family:Arial,Helvetica,sans-serif;color:#12242f;font-size:15px}
+header{position:sticky;top:0;z-index:60;background:#0a76a8;color:#fff;height:61px;display:flex;align-items:center;gap:18px;padding:0 24px}
+.tTopoPq{display:none}
+nav{position:sticky;top:61px;z-index:59;height:43px;background:#fff;display:flex;gap:6px;padding:0 16px;box-shadow:0 2px 4px rgba(18,36,47,.06);overflow-x:auto}
+nav a{padding:14px 12px 11px;font-size:12px;font-weight:bold;letter-spacing:.2px;color:#1f3644;border-bottom:3px solid transparent;text-decoration:none;white-space:nowrap}nav a:hover{color:#0a6fa0}
+nav a[aria-current=page]{color:#0a6fa0;border-bottom-color:#0a6fa0}
+main{max-width:1500px;margin:0 auto;padding:30px 28px 56px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:37px;font-weight:normal;display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.m{color:#4a6373}.card{background:#fff;border:1px solid #d6e0e7;border-radius:4px}
+.b{height:38px;padding:0 16px;border:1px solid #c9d6df;border-radius:4px;background:#fff;color:#0a6fa0;font:bold 14px Arial,Helvetica,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none}
+.b:hover{background:#3b8fc2;border-color:#3b8fc2;color:#fff}.b.p{background:#0a6fa0;border-color:#0a6fa0;color:#fff}.b.p:hover{background:#0b5f86;border-color:#0b5f86}.b.pq{height:32px;padding:0 12px;font-size:13px}.b.pg{color:#a3232b}.b.pg:hover{background:#a3232b;border-color:#a3232b;color:#fff}
+.info{background:#eef6fb;border:1px solid #cfe2ee;border-radius:4px;padding:14px 18px;display:flex;gap:12px;font-size:14px;line-height:1.5;color:#1f3644}.info>i{font-size:18px;color:#0a6fa0;flex:none}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kp div{background:#fff;border:1px solid #d6e0e7;border-radius:4px;padding:12px 16px}
+.kp small{display:block;font-size:11px;font-weight:bold;letter-spacing:1.2px;color:#4a6373}.kp b{display:block;font-size:26px;line-height:1.25}.kp span{display:block;font-size:12.5px;color:#4a6373}
+.tabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid #e3eaef;overflow-x:auto;scrollbar-width:none;background:#fff;border-radius:4px 4px 0 0}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;height:46px;padding:0 14px;border:none;border-bottom:3px solid transparent;background:transparent;font:bold 13.5px Arial,Helvetica,sans-serif;color:#34505f;cursor:pointer;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tabs button:hover{color:#0a6fa0;background:#eef6fb}.tabs button[aria-selected=true]{color:#0a6fa0;border-bottom-color:#0a6fa0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid #e3eaef}
+.bs{flex:1;min-width:200px;height:38px;display:flex;align-items:center;gap:8px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;background:#fff}
+.bs input{flex:1;min-width:0;border:none;outline:none;font:15px Arial,Helvetica,sans-serif;color:#12242f}
+select,.in{height:38px;border:1px solid #7b93a2;border-radius:4px;padding:0 12px;font:14px Arial,Helvetica,sans-serif;color:#0f202b;outline:none;background:#fff}
+.in:focus,select:focus{border-color:#0a6fa0;box-shadow:0 0 0 3px rgba(10,111,160,.14)}
+.th,.tr{display:grid;align-items:center;gap:0 14px;padding:0 20px}
+.th{height:44px;background:#f7f9fb;border-bottom:1px solid #d6e0e7;font-size:11.5px;font-weight:bold;letter-spacing:.8px;color:#34505f}.th i{margin-right:6px;font-size:13px}
+.tr{min-height:56px;border-bottom:1px solid #eef2f5;font-size:14.5px}
+.tr:nth-child(even){background:#f4f7f9}.tr:hover{background:#3b8fc2;color:#fff}
+.tr:hover .m,.tr:hover .pfc,.tr:hover a{color:#fff}.tr:hover .pfc{background:rgba(255,255,255,.2)}
+.tr>span{min-width:0;white-space:normal;overflow-wrap:anywhere;padding:10px 0}
+.gc{grid-template-columns:minmax(0,2.1fr) minmax(0,1.6fr) 118px 110px 120px 128px}
+.gh{grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,.9fr) 185px 155px 120px}
+.gp{grid-template-columns:minmax(0,1.7fr) minmax(0,1.5fr) 150px 120px 120px 112px}
+.nm{display:flex!important;align-items:center;gap:10px}
+.av{width:32px;height:32px;flex:none;border-radius:50%;background:#0a6fa0;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:bold}
+.sub{display:block;font-size:12.5px;color:#4a6373}
+.tr:hover .sub{color:#e8f3fa}
+.pfc{display:inline-flex;align-items:center;gap:7px;min-height:24px;padding:3px 9px;border-radius:4px;background:#eef2f5;color:#1f3644;font-size:12.5px;font-weight:bold;max-width:100%;white-space:normal;text-align:left}
+.et{display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:2px 8px;white-space:normal;border-radius:4px;font-size:11.5px;font-weight:bold;color:#fff}
+.et.ok{background:#1e7b45}.et.al{background:#8a5a00}.et.no{background:#a3232b}.et.az{background:#0a6fa0}.et.ci{background:#4a6373}
+.vz{padding:30px 20px;text-align:center;color:#4a6373;border:1px dashed #c9d6df;border-radius:4px;margin:16px 20px}
+.vz i{font-size:26px;display:block;margin-bottom:8px;color:#7b93a2}
+.sc{padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:bold;color:#34505f;min-width:0}
+label.f small{font-weight:normal;color:#4a6373;font-size:12.5px}
+.rod{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #e3eaef;background:#f7f9fb}
+.bq{display:flex;align-items:center;gap:10px}.bq .tl{flex:1;height:8px;background:#e3eaef;border-radius:2px;overflow:hidden}.bq .tl i{display:block;height:100%;background:#0a6fa0}
+.ac{display:flex;gap:6px;justify-content:flex-end}
+.ic{width:32px;height:32px;border:1px solid #c9d6df;border-radius:4px;background:#fff;color:#0a6fa0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.ic:hover{background:#0a6fa0;color:#fff;border-color:#0a6fa0}
+#ok{font-size:13.5px;color:#1e7b45}
+@media (max-width:900px){
+  main{padding:18px 12px 40px}h1{font-size:28px}
+  .th{display:none}
+  .tr{grid-template-columns:1fr!important;padding:12px;gap:4px}
+  .tr>span{white-space:normal}
+  .tr>span[data-r]::before{content:attr(data-r) ": ";font-size:12px;opacity:.75;font-weight:bold}
+  .ac{justify-content:flex-start;margin-top:6px}
+  .sc{padding:16px 14px}.rod{padding:12px 14px}
+}
+
+.secsPq{display:none}
+.secs{display:flex;flex-wrap:wrap;gap:4px;padding:12px 14px;background:#fff;border:1px solid #d6e0e7;border-radius:4px}
+.secs button{height:34px;padding:0 11px;border:1px solid transparent;border-radius:4px;background:transparent;font:bold 12.5px Arial,Helvetica,sans-serif;color:#34505f;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.secs button:hover{background:#eef6fb;color:#0a6fa0}
+.secs button[aria-selected=true]{background:#0a6fa0;border-color:#0a6fa0;color:#fff}
+.secs button .qt{height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:#dfe8ee;color:#1f3644;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.secs button[aria-selected=true] .qt{background:rgba(255,255,255,.25);color:#fff}
+.tt{padding:16px 20px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tt h2{margin:0;font-size:19px;font-weight:bold}.tt p{margin:0;flex:1 0 100%;font-size:13.5px;color:#4a6373;line-height:1.5}
+.av.med{background:#0b6b5e}
+.et.rx{background:#7a3e8f}
+.alerta{background:#fdf3e6;border:1px solid #f0d9b5;border-radius:4px;padding:13px 16px;display:flex;gap:11px;font-size:13.5px;line-height:1.5;color:#5a3c05}.alerta>i{color:#8a5a00;font-size:17px;flex:none}
+.trava{background:#f3e9f7;border:1px solid #e0cbe9;border-radius:4px;padding:13px 16px;display:flex;gap:11px;font-size:13.5px;line-height:1.5;color:#4b2259}.trava>i{color:#7a3e8f;font-size:17px;flex:none}
+.lst{display:flex;flex-direction:column;gap:10px}
+.li{border:1px solid #e3eaef;border-radius:4px;padding:13px 15px;display:flex;gap:12px;align-items:flex-start}
+.li>i:first-child{font-size:17px;color:#0a6fa0;flex:none;margin-top:1px}
+.li b{display:block;font-size:14.5px;margin-bottom:3px}.li span{font-size:13.5px;color:#4a6373;line-height:1.5}
+.gcrm{grid-template-columns:minmax(0,1.8fr) 160px minmax(0,1.6fr) 140px 128px 104px}
+.gsd{grid-template-columns:minmax(0,2.2fr) 160px 128px 128px 118px 120px}
+.gpat{grid-template-columns:minmax(0,1.5fr) minmax(0,1.7fr) 140px 150px 118px 128px}
+.gdes{grid-template-columns:minmax(0,1.7fr) 130px 128px 150px 170px}
+.gaud{grid-template-columns:150px minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,2.4fr)}
+@media (max-width:900px){
+  header{gap:10px;padding:0 13px}
+  .tTopo{display:none}
+  .tTopoPq{display:inline}
+  .uTopo{font-size:10.5px}.uTopo b{font-size:12px}
+  .secs{display:none}
+  .secsPq{display:block;width:100%;height:42px}
+}
+@media (min-width:901px) and (max-width:1180px){
+  nav{padding:0 10px;gap:2px}
+  nav a{padding:14px 9px 11px;font-size:11.5px}
+  main{padding:22px 16px 48px}
+  h1{font-size:30px}
+  .th{font-size:10.5px;letter-spacing:.4px;padding:0 14px;height:auto;min-height:44px;align-items:center}
+  .th>span{white-space:normal;line-height:1.25;padding:9px 0}
+  .tr{font-size:13.5px;padding:0 14px;gap:0 10px}
+  .tr>span{white-space:normal;overflow:visible;text-overflow:clip;padding-top:9px;padding-bottom:9px}
+  .sub{line-height:1.35}
+  .ac{gap:3px}.ic{width:29px;height:29px}
+  .gc{grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) 96px 92px 96px 118px}
+  .gh{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.8fr) 140px 120px 100px}
+  .gaud{grid-template-columns:118px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,2fr)}
+  .gcrm{grid-template-columns:minmax(0,1.5fr) 124px minmax(0,1.3fr) 112px 104px 92px}
+  .gsd{grid-template-columns:minmax(0,1.9fr) 128px 100px 104px 96px 100px}
+  .gpat{grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 118px 120px 100px 110px}
+  .gdes{grid-template-columns:minmax(0,1.5fr) 104px 104px 120px 130px}
+  .kp{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .secs button{font-size:12px;padding:0 10px}
+}
+@media (min-width:601px) and (max-width:900px){
+  .tr{grid-template-columns:1fr 1fr !important;column-gap:20px;padding:14px !important}
+  .tr>span{padding:4px 0}
+  .kp{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <i class="bi bi-list" style="font-size:21px;cursor:pointer"></i>
+  <img src="./bluejus-favicons/bluejus-logo-nav-branco.png" alt="BlueJus" style="height:30px;display:block">
+  <span style="width:1px;height:22px;background:rgba(255,255,255,.45)"></span>
+  <span class="tTopo" style="font-size:15px">Master do Sistema Med BlueJus</span><span class="tTopoPq" style="font-size:14px">Master MED</span>
+  <span class="uTopo" style="margin-left:auto;font-size:12.5px;text-align:right;line-height:1.3">
+    <b style="display:block;font-size:13px">FARLEI ASSIS DA ROCHA</b>
+    MASTER · MED BLUEJUS
+  </span>
+</header>
+<nav>
+  <a href="./03 - EXPEDIENTE - VS 30.10.26.dc.html">EXPEDIENTE</a>
+  <a href="./15 - Demandas - VS 30.10.26.dc.html">DEMANDAS</a>
+  <a href="./04 - Minhas Metas - VS 29.10.26.dc.html">MINHAS METAS</a>
+  <a href="./11 - Push Processual - VS 25.10.26.dc.html">PUSH PROCESSUAL</a>
+  <a href="./17 - Assinatura - VS 08.11.26.dc.html">ASSINATURA</a>
+  <a href="./09 - Agenda - VS 18.10.26.dc.html">AGENDA</a>
+  <a href="./06 - Trabalho Externo -25.10.26.dc.html">TRABALHO EXTERNO</a>
+  <a aria-current="page" href="./21 - Master MED - VS 07.12.26.html">MASTER MED</a>
+</nav>
+<main id="app"></main>
+
+<script>
+(function () {
+  const K = 'bj-mastermed-v1';
+  const $ = (s, c) => (c || document).querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const moeda = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const dataBr = (iso) => iso ? iso.split('-').reverse().join('/') : '-';
+  const iniciais = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+  const agora = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  const gb = (v) => (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
+
+  /* Dados de demonstração: entram na primeira abertura e ficam neste
+     navegador, como nas demais telas do protótipo. Nenhum dado real
+     de paciente trafega aqui, por decisão de projeto. */
+  function semente() {
+    return {
+      contas: [
+        { id: 'geovanna', nome: 'Geovanna Mesquita', esp: 'Cirurgia Geral', crm: '12.345', uf: 'AL', rqe: '8.912', crm2: '', cidade: 'Maceió/AL', modal: 'Presencial e telemedicina', agenda: 'Aberta', site: 'geovanna', criada: '2026-12-05', acesso: '2026-12-07', pac: 10, doc: 14, armaz: 0.42, limArmaz: 2, usu: 2, situacao: 'Ativa', questionario: 100, uptime: 100, carga: 1.1, erros: 0, custo: 11.4 },
+        { id: 'ricardo', nome: 'Ricardo Teles Monteiro', esp: 'Ortopedia e Traumatologia', crm: '18.220', uf: 'DF', rqe: '10.455', crm2: '', cidade: 'Brasília/DF', modal: 'Somente presencial', agenda: 'Fechada', site: 'ricardo', criada: '2026-12-05', acesso: '2026-12-06', pac: 0, doc: 0, armaz: 0.06, limArmaz: 2, usu: 1, situacao: 'Ativa', questionario: 60, uptime: 100, carga: 0.9, erros: 0, custo: 8.2 },
+        { id: 'paulo', nome: 'Paulo Ribeiro Tavares', esp: 'Cardiologia', crm: '9.804', uf: 'DF', rqe: '6.133', crm2: '', cidade: 'Brasília/DF', modal: 'Presencial e telemedicina', agenda: 'Aberta', site: 'paulo', criada: '2026-12-05', acesso: '2026-12-05', pac: 0, doc: 0, armaz: 0.03, limArmaz: 2, usu: 1, situacao: 'Teste', questionario: 20, uptime: 99.8, carga: 1.0, erros: 2, custo: 7.9 },
+        { id: 'marina', nome: 'Marina Alves Peçanha', esp: 'Dermatologia', crm: '21.507', uf: 'DF', rqe: '', crm2: '', cidade: 'Taguatinga/DF', modal: 'Somente presencial', agenda: 'Fechada', site: 'marina', criada: '2026-12-06', acesso: '2026-12-07', pac: 3, doc: 2, armaz: 0.11, limArmaz: 2, usu: 1, situacao: 'Ativa', questionario: 80, uptime: 100, carga: 1.3, erros: 0, custo: 8.6 },
+        { id: 'henrique', nome: 'Henrique Sales Bandeira', esp: 'Clínica Médica', crm: '7.661', uf: 'AL', rqe: '4.208', crm2: 'CRM/PE 15.002', cidade: 'Maceió/AL', modal: 'Somente telemedicina', agenda: 'Aberta', site: 'henrique', criada: '2026-11-28', acesso: '2026-11-30', pac: 0, doc: 0, armaz: 0.02, limArmaz: 2, usu: 1, situacao: 'Suspensa', questionario: 40, uptime: 0, carga: 0, erros: 0, custo: 0 }
+      ],
+      usuarios: [
+        { nome: 'Geovanna Mesquita', conta: 'geovanna', papel: 'Médica (titular)', crm: 'CRM/AL 12.345', rqe: 'RQE 8.912 · Cirurgia Geral', sit: 'Regular' },
+        { nome: 'Luana Freire', conta: 'geovanna', papel: 'Secretária', crm: '', rqe: '', sit: 'Regular' },
+        { nome: 'Ricardo Teles Monteiro', conta: 'ricardo', papel: 'Médico (titular)', crm: 'CRM/DF 18.220', rqe: 'RQE 10.455 · Ortopedia e Traumatologia', sit: 'Regular' },
+        { nome: 'Paulo Ribeiro Tavares', conta: 'paulo', papel: 'Médico (titular)', crm: 'CRM/DF 9.804', rqe: 'RQE 6.133 · Cardiologia', sit: 'Regular' },
+        { nome: 'Marina Alves Peçanha', conta: 'marina', papel: 'Médica (titular)', crm: 'CRM/DF 21.507', rqe: '', sit: 'Sem RQE' },
+        { nome: 'Henrique Sales Bandeira', conta: 'henrique', papel: 'Médico (titular)', crm: 'CRM/AL 7.661 · secundária CRM/PE 15.002', rqe: 'RQE 4.208 · Clínica Médica', sit: 'A conferir' }
+      ],
+      chamados: [
+        { id: 'ch1', conta: 'geovanna', tipo: 'Ajuste personalizado', assunto: 'Relatório de cirurgias por hospital, com exportação', abertura: '2026-12-06', situacao: 'Orçamento enviado', horas: 6, hora: 180, aprovado: false },
+        { id: 'ch2', conta: 'ricardo', tipo: 'Dúvida', assunto: 'Como incluir a secretária sem acesso ao financeiro', abertura: '2026-12-06', situacao: 'Respondido', horas: 0, hora: 0, aprovado: false },
+        { id: 'ch3', conta: 'geovanna', tipo: 'Problema', assunto: 'Logotipo saiu cortado no cabeçalho do atestado', abertura: '2026-12-07', situacao: 'Em análise', horas: 0, hora: 0, aprovado: false },
+        { id: 'ch4', conta: 'marina', tipo: 'Ajuste personalizado', assunto: 'Campo de tipo de pele no formulário de retorno', abertura: '2026-12-07', situacao: 'Aguardando orçamento', horas: 0, hora: 0, aprovado: false }
+      ],
+      patrocinios: [
+        { id: 'pa1', nome: 'Rede Drogaria Vida', segmento: 'Farmácia', peca: 'Faixa no rodapé do painel', inicio: '2026-12-01', fim: '2027-02-28', contas: 'Todas', valor: 1800, ativo: true },
+        { id: 'pa2', nome: 'Hospital Santa Clara', segmento: 'Hospital', peca: 'Aviso na agenda, uma vez por dia', inicio: '2026-11-15', fim: '2026-12-31', contas: 'Contas do DF', valor: 2400, ativo: true },
+        { id: 'pa3', nome: 'Laboratório Exame Já', segmento: 'Laboratório', peca: 'Cartão na tela inicial', inicio: '2027-01-05', fim: '2027-03-05', contas: 'Todas', valor: 1500, ativo: false }
+      ],
+      campanhas: [
+        { nome: 'Convite a médicos recém-formados', publico: 'CRMs com até 2 anos de inscrição', envio: '2026-12-10', enviados: 0, abertura: 0, situacao: 'Programada' },
+        { nome: 'Site gratuito para quem já tem Instagram', publico: 'Médicos com perfil profissional ativo', envio: '2026-12-03', enviados: 240, abertura: 38, situacao: 'Enviada' }
+      ],
+      indicacoes: [
+        { quem: 'Geovanna Mesquita', indicado: 'Marina Alves Peçanha', data: '2026-12-06', situacao: 'Conta criada', premio: 'Destaque na vitrine por 30 dias' },
+        { quem: 'Geovanna Mesquita', indicado: 'Carla Andrade Lopes', data: '2026-12-07', situacao: 'Convite enviado', premio: '-' }
+      ],
+      artigos: [
+        { titulo: 'O que levar na primeira consulta com o cirurgião', autor: 'Geovanna Mesquita', data: '2026-12-06', situacao: 'Publicado', cfm: 'Conforme' },
+        { titulo: 'Resultados garantidos em 30 dias', autor: 'Marina Alves Peçanha', data: '2026-12-07', situacao: 'Bloqueado', cfm: 'Promessa de resultado' }
+      ],
+      notificacoes: [
+        { titulo: 'Complete o questionário do seu site', alvo: 'Contas com questionário incompleto', data: '2026-12-07', situacao: 'Programada' },
+        { titulo: 'Novo modelo de atestado disponível', alvo: 'Todas as contas', data: '2026-12-05', situacao: 'Enviada' }
+      ],
+      aud: [
+        { quando: '07/12/2026 09:12', quem: 'Farlei Assis da Rocha', acao: 'Conta suspensa', conta: 'Henrique Sales Bandeira', det: 'Sem acesso há 7 dias e site sem conteúdo' },
+        { quando: '06/12/2026 16:30', quem: 'Farlei Assis da Rocha', acao: 'Artigo bloqueado', conta: 'Marina Alves Peçanha', det: 'Título com promessa de resultado' },
+        { quando: '05/12/2026 11:02', quem: 'Sistema', acao: 'Conta criada', conta: 'Paulo Ribeiro Tavares', det: 'Cadastro pelo site de divulgação' }
+      ],
+      config: {
+        dominio: 'med.bluejus.com.br', modelo: 'Modelo de fábrica (site da Dra. Geovanna)',
+        limArmaz: 2, limUsu: 3, exigeQuest: true, agendaPadrao: 'Fechada', revisaoCrm: true
+      }
+    };
+  }
+
+  let S;
+  try { S = JSON.parse(localStorage.getItem(K)) || semente(); } catch (e) { S = semente(); }
+  if (!S.config) S = semente();
+  const salvar = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+  const registrar = (acao, conta, det) => { S.aud.unshift({ quando: agora(), quem: 'Farlei Assis da Rocha', acao: acao, conta: conta, det: det }); };
+
+  const SECOES = [
+    ['visao', 'Visão geral', 'bi-speedometer2'],
+    ['contas', 'Contas e consultórios', 'bi-hospital'],
+    ['crm', 'Usuários e CRMs', 'bi-person-vcard'],
+    ['planos', 'Planos e armazenamento', 'bi-sliders'],
+    ['fin', 'Financeiro', 'bi-cash-coin'],
+    ['desemp', 'Desempenho dos sites', 'bi-activity'],
+    ['audit', 'Segurança e auditoria', 'bi-journal-check'],
+    ['config', 'Configurações globais', 'bi-gear'],
+    ['com', 'Comercial e e-mails', 'bi-megaphone'],
+    ['ind', 'Indicações do Med', 'bi-share'],
+    ['sd', 'Chamados e orçamentos', 'bi-headset'],
+    ['recomp', 'Recompensas', 'bi-gift'],
+    ['notif', 'Central de Notificações', 'bi-bell'],
+    ['metr', 'Métricas e cookies', 'bi-bar-chart-line'],
+    ['blog', 'Artigos e conteúdo', 'bi-journal-text'],
+    ['rcrm', 'Revisão de CRM', 'bi-patch-check'],
+    ['pub', 'Patrocínio e publicidade', 'bi-badge-ad']
+  ];
+  let sec = (location.hash.match(/sec=(\w+)/) || [])[1] || 'visao';
+  let busca = '', filtro = '';
+
+  const conta = (id) => S.contas.find((c) => c.id === id) || { nome: id };
+  const nomeConta = (id) => conta(id).nome;
+  const ativas = () => S.contas.filter((c) => c.situacao !== 'Suspensa');
+  const pendCrm = () => S.contas.filter((c) => !c.rqe || c.crm2 || c.situacao === 'Teste');
+  const orcPend = () => S.chamados.filter((h) => h.situacao === 'Aguardando orçamento' || h.situacao === 'Orçamento enviado');
+
+  /* ---------- blocos reutilizáveis ---------- */
+  const et = (txt, cls) => '<span class="et ' + cls + '">' + esc(txt) + '</span>';
+  const etSit = (s) => et(s, s === 'Ativa' ? 'ok' : s === 'Teste' ? 'az' : s === 'Suspensa' ? 'no' : 'ci');
+  const tit = (h, p) => '<div class="tt"><h2>' + h + '</h2><p>' + p + '</p></div>';
+  const vazio = (t) => '<div class="vz"><i class="bi bi-inbox"></i>' + t + '</div>';
+  function tabela(classe, cabecalho, linhas) {
+    if (!linhas.length) return vazio('Nada para mostrar aqui ainda.');
+    const th = '<div class="th ' + classe + '">' + cabecalho.map((c) => '<span>' + c + '</span>').join('') + '</div>';
+    return th + linhas.join('');
+  }
+  function linha(classe, celulas, rotulos) {
+    return '<div class="tr ' + classe + '">' + celulas.map((c, i) => '<span data-r="' + esc(rotulos[i] || '') + '">' + c + '</span>').join('') + '</div>';
+  }
+  const medico = (c) => '<span class="nm"><span class="av med">' + iniciais(c.nome) + '</span><span style="min-width:0"><b>' + esc(c.nome) + '</b><span class="sub">CRM/' + esc(c.uf) + ' ' + esc(c.crm) + (c.rqe ? ' · RQE ' + esc(c.rqe) : '') + '</span></span></span>';
+  const barra = (usado, lim) => { const p = Math.min(100, Math.round((usado / (lim || 1)) * 100)); return '<span class="bq"><span class="tl"><i style="width:' + p + '%"></i></span><span class="sub" style="white-space:nowrap">' + p + '%</span></span>'; };
+
+  /* mês a mês, a partir da data de criação das contas */
+  function serie() {
+    const meses = ['set/26', 'out/26', 'nov/26', 'dez/26'];
+    const acum = [1, 2, 3, S.contas.length];
+    const at = [0, 2, 6, S.contas.reduce((a, c) => a + c.pac, 0)];
+    return { meses: meses, acum: acum, at: at };
+  }
+  function grafico() {
+    const d = serie(), L = 1200, A = 190, pad = 44;
+    const max = Math.max.apply(null, d.acum.concat(d.at)) || 1;
+    const px = (i) => pad + i * ((L - pad * 2) / (d.meses.length - 1));
+    const py = (v) => A - 24 - (v / max) * (A - 54);
+    const pts = (arr) => arr.map((v, i) => px(i) + ',' + py(v)).join(' ');
+    const bolas = (arr, cor) => arr.map((v, i) => '<circle cx="' + px(i) + '" cy="' + py(v) + '" r="3.5" fill="#fff" stroke="' + cor + '" stroke-width="2"></circle>').join('');
+    return '<svg viewBox="0 0 ' + L + ' ' + A + '" style="width:100%;height:190px;display:block" role="img" aria-label="Crescimento de contas e atendimentos">'
+      + [0, .5, 1].map((f) => '<line x1="' + pad + '" x2="' + (L - pad) + '" y1="' + py(max * f) + '" y2="' + py(max * f) + '" stroke="#e3eaef"></line><text x="4" y="' + (py(max * f) + 4) + '" font-size="10" fill="#7b93a2">' + Math.round(max * f) + '</text>').join('')
+      + '<polyline points="' + pts(d.acum) + '" fill="none" stroke="#0b6b5e" stroke-width="2.4"></polyline>' + bolas(d.acum, '#0b6b5e')
+      + '<polyline points="' + pts(d.at) + '" fill="none" stroke="#0a6fa0" stroke-width="2.4" stroke-dasharray="5 4"></polyline>' + bolas(d.at, '#0a6fa0')
+      + d.meses.map((m, i) => '<text x="' + px(i) + '" y="' + (A - 5) + '" font-size="10.5" fill="#4a6373" text-anchor="middle">' + m + '</text>').join('')
+      + '</svg><div style="display:flex;gap:20px;font-size:12.5px;color:#4a6373;padding:2px 4px 4px">'
+      + '<span style="display:inline-flex;align-items:center;gap:7px"><span style="width:18px;height:3px;background:#0b6b5e;display:inline-block"></span>contas de médicos</span>'
+      + '<span style="display:inline-flex;align-items:center;gap:7px"><span style="width:18px;height:3px;display:inline-block;background-image:repeating-linear-gradient(90deg,#0a6fa0 0 5px,#fff 5px 9px)"></span>atendimentos registrados</span></div>';
+  }
+  /* trava de publicação: o que impede o site de ir ao ar */
+  function trava(c) {
+    const f = [];
+    if (S.config.exigeQuest && c.questionario < 100) f.push('questionário em ' + c.questionario + '%');
+    if (S.config.revisaoCrm && !c.rqe) f.push('RQE não conferido');
+    if (c.situacao === 'Suspensa') f.push('conta suspensa');
+    return f;
+  }
+  function baixarCsv(nome, cab, linhas) {
+    const txt = [cab].concat(linhas).map((l) => l.map((x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(';')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }));
+    a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  }
+  const casa = (t) => (t || '').toLowerCase().includes(busca.toLowerCase());
+
+  /* ---------- seções ---------- */
+  const V = {};
+
+  V.visao = function () {
+    const c = S.contas, pub = c.filter((x) => x.situacao !== 'Suspensa' && x.questionario >= 60).length;
+    const crms = new Set(c.map((x) => x.uf + x.crm)).size;
+    const kp = [
+      ['contas', 'MÉDICOS', c.length, c.filter((x) => x.situacao === 'Ativa').length + ' ativos · ' + c.filter((x) => x.situacao === 'Teste').length + ' em teste · ' + c.filter((x) => x.situacao === 'Suspensa').length + ' suspensa'],
+      ['pub2', 'SITES PUBLICADOS', pub, 'em ' + esc(S.config.dominio)],
+      ['crm', 'SECRETÁRIAS', S.usuarios.filter((u) => u.papel === 'Secretária').length, 'usuários sem acesso clínico'],
+      ['crm', 'CRMs ÚNICOS', crms, c.filter((x) => x.crm2).length + ' com inscrição secundária'],
+      ['contas', 'ATENDIMENTOS', c.reduce((a, x) => a + x.pac, 0), 'registrados pelas contas'],
+      ['contas', 'DOCUMENTOS', c.reduce((a, x) => a + x.doc, 0), 'receitas, atestados e relatórios'],
+      ['planos', 'ARMAZENAMENTO', gb(c.reduce((a, x) => a + x.armaz, 0)), 'de ' + gb(c.reduce((a, x) => a + x.limArmaz, 0)) + ' liberados'],
+      ['pub', 'RECEITA MENSAL', moeda(S.patrocinios.filter((x) => x.ativo).reduce((a, x) => a + x.valor, 0)), 'patrocínio · 100% BlueJus']
+    ];
+    const alertas = [];
+    c.filter((x) => x.questionario < 100 && x.situacao !== 'Suspensa').forEach((x) => alertas.push(['bi-clipboard-check', esc(x.nome) + ' · questionário em ' + x.questionario + '%', 'O site publica com lacunas enquanto o questionário não é concluído.', 'contas']));
+    c.filter((x) => !x.rqe).forEach((x) => alertas.push(['bi-patch-exclamation', esc(x.nome) + ' · anuncia especialidade sem RQE', 'A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM.', 'rcrm']));
+    c.forEach((x) => { const f = trava(x); if (f.length && x.situacao !== 'Suspensa') alertas.push(['bi-globe2', esc(x.nome) + ' · site retido', 'Falta: ' + f.join('; ') + '.', 'contas']); });
+    orcPend().forEach((h) => alertas.push(['bi-headset', 'Chamado de ' + esc(nomeConta(h.conta)) + ' · ' + esc(h.situacao), esc(h.assunto), 'sd']));
+    S.patrocinios.filter((x) => x.ativo && x.fim <= '2026-12-31').forEach((x) => alertas.push(['bi-badge-ad', esc(x.nome) + ' · patrocínio encerra em ' + dataBr(x.fim), 'Renovar ou liberar o espaço na grade.', 'pub']));
+    return '<div class="kp">' + kp.map((k) => '<div data-kpi data-ir="' + (k[0] === 'pub2' ? 'contas' : k[0]) + '" style="cursor:pointer"><small>' + k[1] + '</small><b>' + k[2] + '</b><span>' + k[3] + '</span></div>').join('') + '</div>'
+      + '<div class="card">' + tit('Crescimento', 'Contas de médicos e atendimentos registrados, mês a mês.') + '<div class="sc">' + grafico() + '</div></div>'
+      + '<div class="card">' + tit('Precisa da sua atenção', 'Itens abertos nas contas do Med. Clique para ir direto à seção responsável.')
+      + '<div class="sc"><div class="lst">' + (alertas.length ? alertas.map((a) => '<div class="li" data-ir="' + a[3] + '" style="cursor:pointer"><i class="bi ' + a[0] + '"></i><span style="flex:1"><b>' + a[1] + '</b><span>' + a[2] + '</span></span><i class="bi bi-chevron-right" style="color:#7b93a2"></i></div>').join('') : '<div class="vz"><i class="bi bi-check2-circle"></i>Nada pendente.</div>') + '</div></div></div>';
+  };
+
+  V.contas = function () {
+    const f = S.contas.filter((c) => (!busca || casa(c.nome + c.esp + c.cidade + c.site + c.crm))
+      && (!filtro || (filtro === 'retidas' ? trava(c).length && c.situacao !== 'Suspensa' : c.situacao === filtro)));
+    const retidas = S.contas.filter((c) => trava(c).length && c.situacao !== 'Suspensa');
+    const linhas = f.map((c) => {
+      const t = trava(c);
+      return linha('gc', [
+        medico(c),
+        '<b>' + esc(c.esp) + '</b><span class="sub">' + esc(c.cidade) + ' · ' + esc(c.modal) + '</span>',
+        (t.length && c.situacao !== 'Suspensa' ? '<span class="pfc" style="background:#fdf3e6;color:#5a3c05" title="' + esc(t.join('; ')) + '"><i class="bi bi-hourglass-split"></i>retido</span>' : '<span class="pfc"><i class="bi bi-globe2"></i>' + esc(c.site) + '</span>'),
+        '<b>' + c.pac + '</b><span class="sub">' + c.doc + ' documentos</span>',
+        etSit(c.situacao),
+        '<span class="ac"><button class="ic" data-ver="' + c.id + '" title="Ver detalhes"><i class="bi bi-eye"></i></button>'
+        + '<button class="ic" data-sim="' + c.id + '" title="Simular o painel deste médico"><i class="bi bi-box-arrow-up-right"></i></button>'
+        + '<button class="ic" data-port="' + c.id + '" title="Exportar os dados desta conta (portabilidade)"><i class="bi bi-download"></i></button>'
+        + '<button class="ic" data-sit="' + c.id + '" title="' + (c.situacao === 'Suspensa' ? 'Reativar' : 'Suspender') + '"><i class="bi bi-' + (c.situacao === 'Suspensa' ? 'play-circle' : 'pause-circle') + '"></i></button>'
+        + '<button class="ic" data-del="' + c.id + '" title="Excluir conta"><i class="bi bi-trash3"></i></button></span>'
+      ], ['Médico', 'Especialidade', 'Site', 'Atendimentos', 'Situação', 'Ações']);
+    });
+    const fb = (k, r) => '<button class="b pq" data-f="' + k + '"' + (filtro === k ? ' style="background:#0a6fa0;border-color:#0a6fa0;color:#fff"' : '') + '>' + r + '</button>';
+    return '<div class="card">' + tit('Contas e consultórios', 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.')
+      + '<div class="bar"><span class="bs"><i class="bi bi-search" style="color:#4a6373"></i><input id="q" placeholder="Buscar por médico, especialidade, cidade, CRM ou endereço do site" value="' + esc(busca) + '"></span>'
+      + fb('', 'Todas') + fb('Ativa', 'Ativas') + fb('Teste', 'Em teste') + fb('Suspensa', 'Suspensas') + fb('retidas', 'Sites retidos (' + retidas.length + ')')
+      + '<span class="m">' + f.length + ' de ' + S.contas.length + '</span></div>'
+      + tabela('gc', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-clipboard-pulse"></i>ESPECIALIDADE E ATENDIMENTO', '<i class="bi bi-globe2"></i>SITE', '<i class="bi bi-people"></i>MOVIMENTO', '<i class="bi bi-activity"></i>SITUAÇÃO', ''], linhas)
+      + (retidas.length ? '<div class="sc"><div class="alerta"><i class="bi bi-hourglass-split"></i><span><b>Fila de publicação.</b> ' + retidas.length + ' site(s) prontos, mas retidos pelas travas definidas em Configurações globais: ' + retidas.map((c) => esc(c.nome) + ' (' + esc(trava(c).join('; ')) + ')').join(' · ') + '.</span></div></div>' : '')
+      + '<div class="rod"><button class="b p" id="novaConta"><i class="bi bi-plus-lg"></i>Nova conta</button>'
+      + '<button class="b" id="csvContas"><i class="bi bi-filetype-csv"></i>Exportar CSV</button>'
+      + '<span class="m">A exclusão guarda os dados por 30 dias antes de eliminar, como prevê a LGPD para o pedido de eliminação.</span></div></div>';
+  };
+
+  V.crm = function () {
+    const dup = {}; S.contas.forEach((c) => { const k = c.uf + c.crm; dup[k] = (dup[k] || 0) + 1; });
+    const linhas = S.usuarios.filter((u) => !busca || casa(u.nome + u.papel + u.crm + u.rqe)).map((u) => linha('gcrm', [
+      '<span class="nm"><span class="av' + (u.crm ? ' med' : '') + '">' + iniciais(u.nome) + '</span><span style="min-width:0"><b>' + esc(u.nome) + '</b><span class="sub">' + (u.papel.indexOf('titular') > -1 ? 'conta ' + esc(u.conta) + '.' + esc(S.config.dominio) : 'apoio de ' + esc(nomeConta(u.conta))) + '</span></span></span>',
+      '<span class="pfc">' + esc(u.papel) + '</span>',
+      u.crm ? '<b>' + esc(u.crm) + '</b>' + (u.rqe ? '<span class="sub">' + esc(u.rqe) + '</span>' : '<span class="sub">sem RQE registrado</span>') : '<span class="m">não é médico</span>',
+      u.crm ? (u.rqe ? et('Pode anunciar', 'ok') : et('Sem RQE', 'al')) : et('Acesso de apoio', 'ci'),
+      et(u.sit, u.sit === 'Regular' ? 'ok' : u.sit === 'Sem RQE' ? 'al' : 'az'),
+      '<span class="ac"><button class="ic" data-rev="' + esc(u.nome) + '" title="Mandar para a revisão de CRM"><i class="bi bi-patch-check"></i></button></span>'
+    ], ['Usuário', 'Papel', 'Inscrição', 'Publicidade', 'Situação', '']));
+    return '<div class="card">' + tit('Usuários e CRMs', 'O equivalente à OAB no Med. A diferença: o CRM é por estado, o médico pode ter inscrição secundária em outro CRM, e a especialidade só pode ser anunciada com RQE registrado.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-shield-check"></i><span>Regra aplicada aos sites: a Resolução CFM nº 2.336/2023 exige que a peça de publicidade traga o nome do profissional, o número do CRM e a palavra MÉDICO; a especialidade só aparece acompanhada do RQE. Pós-graduação lato sensu sai como "com pós-graduação em [área] – NÃO ESPECIALISTA".</span></div></div>'
+      + '<div class="bar"><span class="bs"><i class="bi bi-search" style="color:#4a6373"></i><input id="q" placeholder="Buscar por nome, papel, CRM ou RQE" value="' + esc(busca) + '"></span></div>' + tabela('gcrm', ['<i class="bi bi-person"></i>USUÁRIO', '<i class="bi bi-diagram-3"></i>PAPEL', '<i class="bi bi-person-vcard"></i>INSCRIÇÃO', '<i class="bi bi-megaphone"></i>PUBLICIDADE', '<i class="bi bi-activity"></i>SITUAÇÃO', ''], linhas)
+      + '<div class="sc">' + (Object.keys(dup).filter((k) => dup[k] > 1).length ? '<div class="alerta"><i class="bi bi-exclamation-triangle"></i><span>Há CRM repetido entre contas. Confira antes de publicar os sites.</span></div>' : '<div class="info"><i class="bi bi-check2-circle"></i><span>Nenhum CRM duplicado entre as contas.</span></div>') + '</div></div>';
+  };
+
+  V.planos = function () {
+    const linhas = S.contas.map((c) => linha('gh', [
+      medico(c),
+      '<span style="display:block"><b>' + gb(c.armaz) + '</b> de ' + gb(c.limArmaz) + '</span>' + barra(c.armaz, c.limArmaz),
+      '<b>' + c.usu + '</b><span class="sub">de ' + S.config.limUsu + ' liberados</span>',
+      '<span class="pfc">' + esc(c.modal) + '</span>',
+      '<span class="pfc"><i class="bi bi-calendar-week"></i>Agenda ' + esc(c.agenda).toLowerCase() + '</span>',
+      '<span class="ac"><button class="ic" data-lim="' + c.id + '" title="Ajustar limite de armazenamento"><i class="bi bi-sliders"></i></button></span>'
+    ], ['Médico', 'Armazenamento', 'Usuários', 'Modalidade', 'Agenda', '']));
+    return '<div class="card">' + tit('Planos e armazenamento', 'O plano do médico é gratuito. O que se controla aqui é o consumo: espaço de fotos e documentos, número de usuários e as travas de modalidade e de agenda que a conta escolheu.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-camera-video"></i><span>Contas com telemedicina ativa seguem a Resolução CFM nº 2.314/2022: o paciente autoriza o atendimento e a transmissão de imagens e dados por termo de consentimento, e o atendimento é registrado em prontuário ou em Sistema de Registro Eletrônico em Saúde. O Med guarda o aceite do termo; o registro clínico fica com o médico.</span></div></div>'
+      + tabela('gh', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-hdd"></i>ARMAZENAMENTO', '<i class="bi bi-people"></i>USUÁRIOS', '<i class="bi bi-camera-video"></i>MODALIDADE', '<i class="bi bi-calendar-week"></i>AGENDA', ''], linhas) + '</div>';
+  };
+
+  V.fin = function () {
+    const receita = S.patrocinios.filter((x) => x.ativo).reduce((a, x) => a + x.valor, 0);
+    const ajustes = S.chamados.filter((h) => h.aprovado).reduce((a, h) => a + h.horas * h.hora, 0);
+    const custo = S.contas.reduce((a, c) => a + c.custo, 0);
+    const linhas = S.contas.map((c) => linha('gh', [
+      medico(c), '<b>' + moeda(0) + '</b><span class="sub">plano gratuito</span>',
+      '<b>' + moeda(c.custo) + '</b><span class="sub">servidor e hospedagem</span>',
+      '<b>' + moeda(S.chamados.filter((h) => h.conta === c.id && h.aprovado).reduce((a, h) => a + h.horas * h.hora, 0)) + '</b><span class="sub">ajustes aprovados</span>',
+      '<span class="pfc">' + gb(c.armaz) + '</span>', et(c.situacao === 'Suspensa' ? 'Sem custo' : 'Em operação', c.situacao === 'Suspensa' ? 'ci' : 'ok')
+    ], ['Médico', 'Mensalidade', 'Custo estimado', 'Ajustes', 'Consumo', 'Situação']));
+    return '<div class="kp">'
+      + '<div data-kpi><small>RECEITA DE PATROCÍNIO</small><b>' + moeda(receita) + '</b><span>por mês · 100% BlueJus</span></div>'
+      + '<div data-kpi><small>AJUSTES APROVADOS</small><b>' + moeda(ajustes) + '</b><span>chamados com orçamento aceito</span></div>'
+      + '<div data-kpi><small>CUSTO ESTIMADO</small><b>' + moeda(custo) + '</b><span>a confirmar com o T.I.</span></div>'
+      + '<div data-kpi><small>RESULTADO</small><b>' + moeda(receita + ajustes - custo) + '</b><span>no mês corrente</span></div></div>'
+      + '<div class="card">' + tit('Financeiro', 'O médico não paga nada pelo sistema. A receita vem do patrocínio e dos ajustes personalizados; o custo é o de manter cada site no ar, que será fechado quando o time de T.I. definir servidor e hospedagem.')
+      + '<div class="sc"><div class="info"><i class="bi bi-info-circle"></i><span>Os valores de custo são estimativa de projeto, não contratados. Nenhuma cobrança é feita ao médico por uso do sistema.</span></div></div>'
+      + tabela('gh', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-cash"></i>MENSALIDADE', '<i class="bi bi-hdd-network"></i>CUSTO', '<i class="bi bi-tools"></i>AJUSTES', '<i class="bi bi-hdd"></i>CONSUMO', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas) + '</div>';
+  };
+
+  V.desemp = function () {
+    const linhas = S.contas.map((c) => linha('gdes', [
+      medico(c),
+      c.situacao === 'Suspensa' ? '<span class="m">fora do ar</span>' : '<b>' + c.uptime.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + '%</b><span class="sub">últimos 30 dias</span>',
+      c.situacao === 'Suspensa' ? '-' : '<b>' + c.carga.toLocaleString('pt-BR', { minimumFractionDigits: 1 }) + 's</b><span class="sub">abertura do site</span>',
+      '<b>' + c.erros + '</b><span class="sub">erros em 24h</span>',
+      c.situacao === 'Suspensa' ? et('Suspensa', 'no') : c.erros ? et('Observar', 'al') : et('Saudável', 'ok')
+    ], ['Médico', 'Disponibilidade', 'Carregamento', 'Erros', 'Situação']));
+    return '<div class="card">' + tit('Desempenho dos sites', 'Cada conta publica um site. Aqui se vê se ele está no ar, quanto demora para abrir no celular do paciente e se registrou erro nas últimas 24 horas.')
+      + tabela('gdes', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-wifi"></i>DISPONIBILIDADE', '<i class="bi bi-stopwatch"></i>CARREGAMENTO', '<i class="bi bi-bug"></i>ERROS', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas) + '</div>';
+  };
+
+  V.audit = function () {
+    const linhas = S.aud.filter((a) => !busca || casa(a.acao + a.conta + a.det + a.quem)).map((a) => linha('gaud', [
+      '<b>' + esc(a.quando) + '</b>', '<span class="pfc"><i class="bi bi-person"></i>' + esc(a.quem) + '</span>',
+      '<b>' + esc(a.acao) + '</b>', '<span class="sub">' + esc(a.conta) + '</span>',
+      '<span class="sub">' + esc(a.det) + '</span>'
+    ], ['Quando', 'Responsável', 'Ação', 'Conta', 'Detalhe']));
+    return '<div class="card">' + tit('Segurança e auditoria', 'Toda ação do Master fica registrada, com data, responsável e conta atingida.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-lock"></i><span>Limite de projeto, gravado no sistema: o Master do Med não abre prontuário, receita, atestado, anotação de consulta nem dado de paciente. O que ele enxerga são metadados administrativos. Dado de saúde é dado pessoal sensível na Lei nº 13.709/2018 (LGPD), e sigilo médico não comporta acesso administrativo.</span></div></div>'
+      + '<div class="bar"><span class="bs"><i class="bi bi-search" style="color:#4a6373"></i><input id="q" placeholder="Buscar na trilha de auditoria" value="' + esc(busca) + '"></span></div>' + tabela('gaud', ['<i class="bi bi-clock"></i>QUANDO', '<i class="bi bi-person"></i>RESPONSÁVEL', '<i class="bi bi-lightning"></i>AÇÃO', '<i class="bi bi-hospital"></i>CONTA', '<i class="bi bi-card-text"></i>DETALHE'], linhas) + '</div>';
+  };
+
+  V.config = function () {
+    const c = S.config;
+    return '<div class="card">' + tit('Configurações globais', 'Valem para todas as contas do Med. Ajuste aqui só o que é padrão da plataforma; o que é de um médico só se muda na conta dele, pelo chamado.')
+      + '<div class="sc"><div class="g2">'
+      + '<label class="f">Domínio dos sites<input class="in" id="cfDom" value="' + esc(c.dominio) + '"><small>Cada conta publica em nome.' + esc(c.dominio) + '</small></label>'
+      + '<label class="f">Modelo de fábrica<select class="in" id="cfMod"><option>' + esc(c.modelo) + '</option><option>Modelo neutro (sem foto)</option></select><small>Base de todo site novo, autorizada pelo titular do modelo.</small></label>'
+      + '<label class="f">Armazenamento padrão<select class="in" id="cfArm"><option' + (c.limArmaz === 1 ? ' selected' : '') + '>1</option><option' + (c.limArmaz === 2 ? ' selected' : '') + '>2</option><option' + (c.limArmaz === 5 ? ' selected' : '') + '>5</option></select><small>Em GB, por conta nova.</small></label>'
+      + '<label class="f">Usuários por conta<select class="in" id="cfUsu"><option' + (c.limUsu === 2 ? ' selected' : '') + '>2</option><option' + (c.limUsu === 3 ? ' selected' : '') + '>3</option><option' + (c.limUsu === 5 ? ' selected' : '') + '>5</option></select><small>Médico titular mais apoio (secretária).</small></label>'
+      + '<label class="f">Agenda padrão<select class="in" id="cfAg"><option' + (c.agendaPadrao === 'Fechada' ? ' selected' : '') + '>Fechada</option><option' + (c.agendaPadrao === 'Aberta' ? ' selected' : '') + '>Aberta</option></select><small>Agenda aberta deixa o paciente escolher o horário livre.</small></label>'
+      + '<label class="f">Travas de publicação<span style="font-weight:normal;font-size:13.5px;display:flex;flex-direction:column;gap:7px;margin-top:3px">'
+      + '<label><input type="checkbox" id="cfQ"' + (c.exigeQuest ? ' checked' : '') + '> Exigir questionário completo antes de publicar</label>'
+      + '<label><input type="checkbox" id="cfC"' + (c.revisaoCrm ? ' checked' : '') + '> Exigir conferência de CRM e RQE antes de publicar</label></span></label>'
+      + '</div></div><div class="rod"><button class="b p" id="cfSalvar"><i class="bi bi-check2"></i>Salvar configurações</button><span id="ok"></span></div></div>';
+  };
+
+  V.com = function () {
+    const linhas = S.campanhas.map((c) => linha('gh', [
+      '<b>' + esc(c.nome) + '</b>', '<span class="sub">' + esc(c.publico) + '</span>',
+      '<b>' + dataBr(c.envio) + '</b>', '<b>' + c.enviados + '</b><span class="sub">destinatários</span>',
+      c.abertura ? '<b>' + c.abertura + '%</b><span class="sub">abertura</span>' : '<span class="m">-</span>',
+      et(c.situacao, c.situacao === 'Enviada' ? 'ok' : 'az')
+    ], ['Campanha', 'Público', 'Envio', 'Enviados', 'Abertura', 'Situação']));
+    return '<div class="card">' + tit('Comercial e e-mails', 'Captação de médicos para a plataforma. O envio mostra a dor e a solução, não só o convite: quem não tem site perde o paciente que pesquisa antes de marcar.')
+      + tabela('gh', ['<i class="bi bi-megaphone"></i>CAMPANHA', '<i class="bi bi-people"></i>PÚBLICO', '<i class="bi bi-calendar"></i>ENVIO', '<i class="bi bi-send"></i>ENVIADOS', '<i class="bi bi-envelope-open"></i>ABERTURA', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas)
+      + '<div class="rod"><button class="b p" id="novaCamp"><i class="bi bi-plus-lg"></i>Nova campanha</button><span class="m">O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui.</span></div></div>';
+  };
+
+  V.ind = function () {
+    const linhas = S.indicacoes.map((i) => linha('gh', [
+      '<b>' + esc(i.quem) + '</b>', '<b>' + esc(i.indicado) + '</b>',
+      '<b>' + dataBr(i.data) + '</b>', '<span class="sub">' + esc(i.premio) + '</span>', '',
+      et(i.situacao, i.situacao === 'Conta criada' ? 'ok' : 'az')
+    ], ['Quem indicou', 'Indicado', 'Data', 'Prêmio', '', 'Situação']));
+    return '<div class="card">' + tit('Indicações do Med', 'Médico indica médico. Como o sistema é gratuito, o prêmio não é desconto: é posição na vitrine e prioridade de atendimento nos chamados.')
+      + tabela('gh', ['<i class="bi bi-person-check"></i>QUEM INDICOU', '<i class="bi bi-person-plus"></i>INDICADO', '<i class="bi bi-calendar"></i>DATA', '<i class="bi bi-gift"></i>PRÊMIO', '', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas) + '</div>';
+  };
+
+  V.sd = function () {
+    const linhas = S.chamados.filter((h) => !busca || casa(h.assunto + h.tipo + nomeConta(h.conta))).map((h) => linha('gsd', [
+      '<b>' + esc(h.assunto) + '</b><span class="sub">' + esc(nomeConta(h.conta)) + '</span>',
+      '<span class="pfc">' + esc(h.tipo) + '</span>',
+      '<b>' + dataBr(h.abertura) + '</b>',
+      h.horas ? '<b>' + h.horas + 'h</b><span class="sub">' + moeda(h.hora) + '/h</span>' : '<span class="m">a avaliar</span>',
+      h.horas ? '<b>' + moeda(h.horas * h.hora) + '</b>' : '<span class="m">-</span>',
+      '<span class="ac">' + (h.tipo === 'Ajuste personalizado' && !h.aprovado ? '<button class="ic" data-orc="' + h.id + '" title="Lançar ou revisar orçamento"><i class="bi bi-calculator"></i></button>' : '')
+      + '<button class="ic" data-fecha="' + h.id + '" title="Concluir chamado"><i class="bi bi-check2"></i></button></span>'
+    ], ['Chamado', 'Tipo', 'Abertura', 'Esforço', 'Valor', '']));
+    return '<div class="card">' + tit('Chamados e orçamentos', 'O sistema é gratuito; o ajuste sob medida é pago. O médico abre o chamado, o técnico avalia, devolve o orçamento em horas e o ajuste entra só naquela conta, sem alterar o sistema dos demais.')
+      + '<div class="sc"><div class="info"><i class="bi bi-diagram-3"></i><span>Fluxo: chamado aberto · análise técnica · orçamento (horas × valor da hora) · aprovação do médico · execução em ambiente da conta · registro na auditoria.</span></div></div>'
+      + '<div class="bar"><span class="bs"><i class="bi bi-search" style="color:#4a6373"></i><input id="q" placeholder="Buscar por assunto, tipo ou médico" value="' + esc(busca) + '"></span></div>' + tabela('gsd', ['<i class="bi bi-chat-left-text"></i>CHAMADO', '<i class="bi bi-tag"></i>TIPO', '<i class="bi bi-calendar"></i>ABERTURA', '<i class="bi bi-clock-history"></i>ESFORÇO', '<i class="bi bi-cash"></i>VALOR', ''], linhas) + '</div>';
+  };
+
+  V.recomp = function () {
+    const itens = [
+      ['bi-star', 'Destaque na vitrine', 'O site do médico sobe para o topo da busca por especialidade e cidade, por 30 dias.', 'Indicação que virou conta'],
+      ['bi-lightning', 'Fila prioritária de chamados', 'O próximo ajuste entra na frente na avaliação técnica.', 'Três indicações aceitas'],
+      ['bi-palette', 'Identidade visual revisada', 'Um ajuste de logotipo e cores feito pela equipe, sem custo.', 'Cinco indicações aceitas']
+    ];
+    return '<div class="card">' + tit('Recompensas', 'O que o médico ganha ao trazer outro médico. Nada em dinheiro e nada que mexa em preço, porque não há preço a descontar.')
+      + '<div class="sc"><div class="lst">' + itens.map((i) => '<div class="li"><i class="bi ' + i[0] + '"></i><span style="flex:1"><b>' + i[1] + '</b><span>' + i[2] + '</span></span><span class="pfc">' + i[3] + '</span></div>').join('') + '</div></div></div>';
+  };
+
+  V.notif = function () {
+    const linhas = S.notificacoes.map((n) => linha('gh', [
+      '<b>' + esc(n.titulo) + '</b>', '<span class="sub">' + esc(n.alvo) + '</span>',
+      '<b>' + dataBr(n.data) + '</b>', '', '', et(n.situacao, n.situacao === 'Enviada' ? 'ok' : 'az')
+    ], ['Aviso', 'Alvo', 'Data', '', '', 'Situação']));
+    return '<div class="card">' + tit('Central de Notificações', 'Avisos que aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca saem daqui com conteúdo clínico.')
+      + tabela('gh', ['<i class="bi bi-bell"></i>AVISO', '<i class="bi bi-people"></i>ALVO', '<i class="bi bi-calendar"></i>DATA', '', '', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas)
+      + '<div class="rod"><button class="b p" id="novoAviso"><i class="bi bi-plus-lg"></i>Novo aviso</button></div></div>';
+  };
+
+  V.metr = function () {
+    const linhas = S.contas.filter((c) => c.situacao !== 'Suspensa').map((c) => linha('gdes', [
+      medico(c), '<b>' + (c.pac * 23 + 140) + '</b><span class="sub">visitas em 30 dias</span>',
+      '<b>' + (c.pac ? Math.round(c.pac / (c.pac * 23 + 140) * 1000) / 10 : 0) + '%</b><span class="sub">viram contato</span>',
+      '<span class="pfc">Instagram e busca</span>', et('Sem rastreio sensível', 'ok')
+    ], ['Médico', 'Visitas', 'Conversão', 'Origem', 'Privacidade']));
+    return '<div class="card">' + tit('Métricas e cookies', 'Quanto o site do médico está sendo visto e de onde vem a visita.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-shield-lock"></i><span>Regra do produto: nada que indique condição de saúde do visitante é gravado, nem usado para direcionar patrocínio. Dado referente à saúde é dado pessoal sensível na LGPD (Lei nº 13.709/2018) e exige base legal própria. Medimos visita, origem e contato, nunca sintoma pesquisado.</span></div></div>'
+      + tabela('gdes', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-eye"></i>VISITAS', '<i class="bi bi-graph-up"></i>CONVERSÃO', '<i class="bi bi-signpost"></i>ORIGEM', '<i class="bi bi-shield"></i>PRIVACIDADE'], linhas) + '</div>';
+  };
+
+  V.blog = function () {
+    const linhas = S.artigos.map((a, i) => linha('gh', [
+      '<b>' + esc(a.titulo) + '</b>', '<span class="sub">' + esc(a.autor) + '</span>',
+      '<b>' + dataBr(a.data) + '</b>', '<span class="sub">' + esc(a.cfm) + '</span>', '',
+      '<span class="ac">' + et(a.situacao, a.situacao === 'Publicado' ? 'ok' : 'no') + '<button class="ic" data-art="' + i + '" title="Liberar ou bloquear"><i class="bi bi-arrow-repeat"></i></button></span>'
+    ], ['Título', 'Autor', 'Data', 'Análise', '', 'Situação']));
+    return '<div class="card">' + tit('Artigos e conteúdo', 'O médico escreve para o próprio site. Antes de publicar, o texto passa pela conferência de publicidade médica.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-journal-check"></i><span>Conferência automática pela Resolução CFM nº 2.336/2023: barra promessa de resultado, sensacionalismo, autopromoção e uso de imagem que identifique paciente. Libera conteúdo educativo com nome, CRM e, quando houver especialidade, o RQE.</span></div></div>'
+      + tabela('gh', ['<i class="bi bi-journal-text"></i>TÍTULO', '<i class="bi bi-person"></i>AUTOR', '<i class="bi bi-calendar"></i>DATA', '<i class="bi bi-search"></i>ANÁLISE', '', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas) + '</div>';
+  };
+
+  V.rcrm = function () {
+    const linhas = S.contas.map((c) => linha('gcrm', [
+      medico(c),
+      '<b>CRM/' + esc(c.uf) + ' ' + esc(c.crm) + '</b>' + (c.crm2 ? '<span class="sub">secundária: ' + esc(c.crm2) + '</span>' : '<span class="sub">inscrição única</span>'),
+      c.rqe ? '<b>RQE ' + esc(c.rqe) + '</b><span class="sub">' + esc(c.esp) + '</span>' : '<span class="m">sem RQE · não pode anunciar a especialidade</span>',
+      c.rqe ? et('Pode anunciar', 'ok') : et('Bloquear anúncio', 'al'),
+      et(c.situacao === 'Suspensa' ? 'Conta suspensa' : 'A conferir', c.situacao === 'Suspensa' ? 'no' : 'rx'),
+      '<span class="ac"><button class="ic" data-ok="' + c.id + '" title="Marcar como conferido"><i class="bi bi-check2-circle"></i></button></span>'
+    ], ['Médico', 'Inscrição', 'RQE', 'Publicidade', 'Situação', '']));
+    return '<div class="card">' + tit('Revisão de CRM', 'O mesmo papel da Revisão de OAB no BlueJus, com as regras da medicina: inscrição principal, inscrição secundária em outro estado e RQE por especialidade.')
+      + '<div class="sc"><div class="info"><i class="bi bi-info-circle"></i><span>O que se confere em cada conta: número e UF do CRM, situação da inscrição, existência de inscrição secundária e RQE registrado para cada especialidade anunciada. Sem RQE, o site publica a formação, não a especialidade.</span></div></div>'
+      + tabela('gcrm', ['<i class="bi bi-person-badge"></i>MÉDICO', '<i class="bi bi-person-vcard"></i>INSCRIÇÃO', '<i class="bi bi-patch-check"></i>RQE', '<i class="bi bi-megaphone"></i>PUBLICIDADE', '<i class="bi bi-activity"></i>SITUAÇÃO', ''], linhas) + '</div>';
+  };
+
+  V.pub = function () {
+    const linhas = S.patrocinios.filter((p) => !busca || casa(p.nome + p.segmento + p.peca)).map((p) => linha('gpat', [
+      '<b>' + esc(p.nome) + '</b><span class="sub">' + esc(p.segmento) + '</span>',
+      '<span class="sub">' + esc(p.peca) + '</span>',
+      '<b>' + dataBr(p.inicio) + '</b><span class="sub">até ' + dataBr(p.fim) + '</span>',
+      '<span class="pfc">' + esc(p.contas) + '</span>',
+      '<b>' + moeda(p.valor) + '</b><span class="sub">por mês</span>',
+      '<span class="ac">' + (p.ativo ? et('No ar', 'ok') : et('Programado', 'az')) + '<button class="ic" data-pat="' + p.id + '" title="Ligar ou desligar"><i class="bi bi-power"></i></button></span>'
+    ], ['Patrocinador', 'Peça', 'Período', 'Contas', 'Valor', 'Situação']));
+    return '<div class="card">' + tit('Patrocínio e publicidade', 'Farmácias, hospitais e laboratórios patrocinam o espaço. A receita é 100% do BlueJus; o médico não recebe e não precisa fazer nada.')
+      + '<div class="sc"><div class="trava"><i class="bi bi-shield-check"></i><span>Travas do produto: o patrocínio nunca aparece como recomendação do médico, não entra em receita, atestado ou documento clínico, e não é direcionado por dado de paciente. A peça vai sempre marcada como publicidade.</span></div></div>'
+      + '<div class="bar"><span class="bs"><i class="bi bi-search" style="color:#4a6373"></i><input id="q" placeholder="Buscar por patrocinador, segmento ou peça" value="' + esc(busca) + '"></span></div>' + tabela('gpat', ['<i class="bi bi-building"></i>PATROCINADOR', '<i class="bi bi-badge-ad"></i>PEÇA', '<i class="bi bi-calendar-range"></i>PERÍODO', '<i class="bi bi-hospital"></i>CONTAS', '<i class="bi bi-cash"></i>VALOR', '<i class="bi bi-activity"></i>SITUAÇÃO'], linhas)
+      + '<div class="rod"><button class="b p" id="novoPat"><i class="bi bi-plus-lg"></i>Novo patrocínio</button><span class="m">Receita do mês: ' + moeda(S.patrocinios.filter((x) => x.ativo).reduce((a, x) => a + x.valor, 0)) + '</span></div></div>';
+  };
+
+  /* ---------- montagem ---------- */
+  function navSecoes() {
+    const qt = { contas: S.contas.length, crm: S.usuarios.length, sd: S.chamados.length, pub: S.patrocinios.length, rcrm: pendCrm().length, blog: S.artigos.length, audit: S.aud.length };
+    const op = '<select class="in secsPq" id="secPq" style="margin-bottom:12px">' + SECOES.map((k) => '<option value="' + k[0] + '"' + (sec === k[0] ? ' selected' : '') + '>' + k[1] + (qt[k[0]] ? ' (' + qt[k[0]] + ')' : '') + '</option>').join('') + '</select>';
+    return op + '<div class="secs">' + SECOES.map((k) => '<button data-sec="' + k[0] + '" aria-selected="' + (sec === k[0]) + '"><i class="bi ' + k[2] + '"></i>' + k[1] + (qt[k[0]] ? '<span class="qt">' + qt[k[0]] + '</span>' : '') + '</button>').join('') + '</div>';
+  }
+
+  function render() {
+    const atual = SECOES.find((k) => k[0] === sec) || SECOES[0];
+    $('#app').innerHTML =
+      '<div class="top"><h1><i class="bi bi-heart-pulse" style="color:#0b6b5e"></i>Master do Sistema Med BlueJus</h1>'
+      + '<a class="b" href="./05 - Perfis 1.2 - VS 03.11.26.dc.html"><i class="bi bi-arrow-left"></i>Perfis</a>'
+      + '<button class="b p" id="exportar"><i class="bi bi-printer"></i>Relatório</button></div>'
+      + '<div class="info"><i class="bi bi-shield-lock"></i><span>Painel exclusivo do Master do Med. Mostra metadados das contas dos médicos (quantidade, consumo, situação, publicidade), nunca prontuário, receita ou dado de paciente.</span></div>'
+      + navSecoes()
+      + (V[sec] ? V[sec]() : V.visao());
+    location.hash = 'sec=' + sec;
+    ligar();
+    const q = $('#q'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  }
+
+  function ir(k) { sec = k; busca = ''; filtro = ''; render(); }
+
+  function ligar() {
+    document.querySelectorAll('[data-sec]').forEach((b) => b.onclick = () => ir(b.dataset.sec));
+    const sp = $('#secPq'); if (sp) sp.onchange = () => ir(sp.value);
+    document.querySelectorAll('[data-ir]').forEach((b) => b.onclick = () => ir(b.dataset.ir));
+    const q = $('#q'); if (q) q.oninput = () => { busca = q.value; const p = q.selectionStart; render(); const n = $('#q'); if (n) { n.focus(); n.setSelectionRange(p, p); } };
+
+    document.querySelectorAll('[data-sit]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.sit); const sus = c.situacao === 'Suspensa';
+      c.situacao = sus ? 'Ativa' : 'Suspensa';
+      registrar(sus ? 'Conta reativada' : 'Conta suspensa', c.nome, sus ? 'Reativada pelo Master' : 'Suspensa pelo Master');
+      salvar(); render();
+    });
+    document.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.ver);
+      alert(c.nome + '\nCRM/' + c.uf + ' ' + c.crm + (c.rqe ? ' · RQE ' + c.rqe : ' · sem RQE')
+        + '\n' + c.esp + ' · ' + c.cidade + '\n' + c.modal + ' · agenda ' + c.agenda.toLowerCase()
+        + '\nSite: ' + c.site + '.' + S.config.dominio
+        + '\nQuestionário: ' + c.questionario + '%\nCriada em ' + dataBr(c.criada) + ' · último acesso ' + dataBr(c.acesso)
+        + '\n\nO painel do Master não abre conteúdo clínico desta conta.');
+    });
+    document.querySelectorAll('[data-lim]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.lim); const v = prompt('Armazenamento liberado para ' + c.nome + ' (em GB):', c.limArmaz);
+      if (v === null) return; const n = Number(String(v).replace(',', '.'));
+      if (!n || n <= 0) return alert('Informe um número maior que zero.');
+      registrar('Limite de armazenamento', c.nome, c.limArmaz + ' GB → ' + n + ' GB'); c.limArmaz = n; salvar(); render();
+    });
+    document.querySelectorAll('[data-orc]').forEach((b) => b.onclick = () => {
+      const h = S.chamados.find((x) => x.id === b.dataset.orc);
+      const hs = prompt('Horas estimadas para: ' + h.assunto, h.horas || 4); if (hs === null) return;
+      const vh = prompt('Valor da hora técnica (R$):', h.hora || 180); if (vh === null) return;
+      h.horas = Number(String(hs).replace(',', '.')) || 0; h.hora = Number(String(vh).replace(',', '.')) || 0;
+      h.situacao = 'Orçamento enviado';
+      registrar('Orçamento enviado', nomeConta(h.conta), h.assunto + ' · ' + h.horas + 'h × ' + moeda(h.hora) + ' = ' + moeda(h.horas * h.hora));
+      salvar(); render();
+    });
+    document.querySelectorAll('[data-fecha]').forEach((b) => b.onclick = () => {
+      const h = S.chamados.find((x) => x.id === b.dataset.fecha);
+      if (!confirm('Concluir o chamado "' + h.assunto + '"?')) return;
+      if (h.horas) h.aprovado = true;
+      registrar('Chamado concluído', nomeConta(h.conta), h.assunto + (h.horas ? ' · ' + moeda(h.horas * h.hora) : ''));
+      S.chamados = S.chamados.filter((x) => x.id !== h.id); salvar(); render();
+    });
+    document.querySelectorAll('[data-pat]').forEach((b) => b.onclick = () => {
+      const p = S.patrocinios.find((x) => x.id === b.dataset.pat); p.ativo = !p.ativo;
+      registrar(p.ativo ? 'Patrocínio ativado' : 'Patrocínio pausado', p.nome, p.peca); salvar(); render();
+    });
+    document.querySelectorAll('[data-art]').forEach((b) => b.onclick = () => {
+      const a = S.artigos[Number(b.dataset.art)];
+      a.situacao = a.situacao === 'Publicado' ? 'Bloqueado' : 'Publicado';
+      registrar(a.situacao === 'Publicado' ? 'Artigo liberado' : 'Artigo bloqueado', a.autor, a.titulo); salvar(); render();
+    });
+    document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.ok);
+      if (!c.rqe && !confirm(c.nome + ' não tem RQE registrado. Confirmar mesmo assim? O site publicará a formação, não a especialidade.')) return;
+      registrar('CRM conferido', c.nome, 'CRM/' + c.uf + ' ' + c.crm + (c.rqe ? ' · RQE ' + c.rqe : ' · sem RQE'));
+      salvar(); alert('Conferência registrada na auditoria.'); render();
+    });
+    document.querySelectorAll('[data-rev]').forEach((b) => b.onclick = () => ir('rcrm'));
+
+    document.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtro = b.dataset.f; render(); });
+    document.querySelectorAll('[data-sim]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.sim);
+      registrar('Simulação de painel', c.nome, 'Master abriu o painel do médico em modo leitura');
+      salvar();
+      alert('Simulação do painel de ' + c.nome + '.\n\nO Master entra em modo leitura: vê as telas e as configurações da conta, sem abrir prontuário, receita ou dado de paciente, e sem gravar nada em nome do médico.\n\nA simulação fica registrada na auditoria.');
+      render();
+    });
+    document.querySelectorAll('[data-port]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.port);
+      baixarCsv('med-' + c.id + '.csv',
+        ['Campo', 'Valor'],
+        [['Médico', c.nome], ['CRM', 'CRM/' + c.uf + ' ' + c.crm], ['RQE', c.rqe || 'sem RQE'], ['Especialidade', c.esp],
+         ['Cidade', c.cidade], ['Modalidade', c.modal], ['Agenda', c.agenda], ['Site', c.site + '.' + S.config.dominio],
+         ['Criada em', dataBr(c.criada)], ['Último acesso', dataBr(c.acesso)], ['Questionário', c.questionario + '%'],
+         ['Atendimentos', c.pac], ['Documentos', c.doc], ['Armazenamento', gb(c.armaz)]]);
+      registrar('Dados da conta exportados', c.nome, 'Portabilidade pedida pelo titular'); salvar();
+    });
+    document.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => {
+      const c = conta(b.dataset.del);
+      if (!confirm('Excluir a conta de ' + c.nome + '?\n\nO site sai do ar agora. Os dados ficam retidos por 30 dias e depois são eliminados. Nesse prazo a conta pode ser restaurada.')) return;
+      registrar('Conta excluída', c.nome, 'Site retirado do ar · dados retidos por 30 dias antes da eliminação');
+      S.contas = S.contas.filter((x) => x.id !== c.id);
+      S.usuarios = S.usuarios.filter((u) => u.conta !== c.id);
+      salvar(); render();
+    });
+    const ncta = $('#novaConta'); if (ncta) ncta.onclick = () => {
+      const nome = prompt('Nome do médico:'); if (!nome) return;
+      const esp = prompt('Especialidade:', 'Clínica Médica') || '-';
+      const crm = prompt('Número do CRM:', ''); if (crm === null) return;
+      const uf = (prompt('UF do CRM:', 'DF') || 'DF').toUpperCase().slice(0, 2);
+      const rqe = prompt('RQE (deixe em branco se não houver):', '') || '';
+      const slug = (prompt('Endereço do site (só o nome):', nome.split(' ')[0].toLowerCase()) || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!slug) return alert('Informe um endereço para o site.');
+      if (S.contas.some((c) => c.id === slug)) return alert('Já existe conta com esse endereço: ' + slug + '.' + S.config.dominio);
+      const hj = new Date().toISOString().slice(0, 10);
+      S.contas.unshift({ id: slug, nome: nome, esp: esp, crm: crm, uf: uf, rqe: rqe, crm2: '', cidade: '-', modal: 'Somente presencial', agenda: S.config.agendaPadrao, site: slug, criada: hj, acesso: hj, pac: 0, doc: 0, armaz: 0, limArmaz: S.config.limArmaz, usu: 1, situacao: 'Teste', questionario: 0, uptime: 100, carga: 1, erros: 0, custo: 0 });
+      S.usuarios.unshift({ nome: nome, conta: slug, papel: esp ? 'Médico (titular)' : 'Médico (titular)', crm: 'CRM/' + uf + ' ' + crm, rqe: rqe ? 'RQE ' + rqe + ' · ' + esp : '', sit: rqe ? 'Regular' : 'Sem RQE' });
+      registrar('Conta criada', nome, 'CRM/' + uf + ' ' + crm + ' · site ' + slug + '.' + S.config.dominio);
+      salvar(); render();
+      alert('Conta criada em modo teste.\n\nO site só vai ao ar quando o questionário for concluído e o CRM conferido, conforme as travas de Configurações globais.');
+    };
+    const csv = $('#csvContas'); if (csv) csv.onclick = () => {
+      baixarCsv('med-contas.csv', ['Médico', 'CRM', 'RQE', 'Especialidade', 'Cidade', 'Modalidade', 'Site', 'Situação', 'Atendimentos', 'Documentos', 'Armazenamento'],
+        S.contas.map((c) => [c.nome, 'CRM/' + c.uf + ' ' + c.crm, c.rqe || 'sem RQE', c.esp, c.cidade, c.modal, c.site + '.' + S.config.dominio, c.situacao, c.pac, c.doc, gb(c.armaz)]));
+    };
+    const cfs = $('#cfSalvar'); if (cfs) cfs.onclick = () => {
+      S.config.dominio = $('#cfDom').value.trim() || S.config.dominio;
+      S.config.modelo = $('#cfMod').value; S.config.limArmaz = Number($('#cfArm').value);
+      S.config.limUsu = Number($('#cfUsu').value); S.config.agendaPadrao = $('#cfAg').value;
+      S.config.exigeQuest = $('#cfQ').checked; S.config.revisaoCrm = $('#cfC').checked;
+      registrar('Configurações globais', 'Todas as contas', 'Padrões do Med atualizados'); salvar();
+      $('#ok').textContent = 'Salvo às ' + agora().slice(11) + '.';
+    };
+    const nc = $('#novaCamp'); if (nc) nc.onclick = () => {
+      const nome = prompt('Nome da campanha:'); if (!nome) return;
+      const pub = prompt('Público:', 'Médicos sem site publicado') || '-';
+      S.campanhas.unshift({ nome: nome, publico: pub, envio: new Date().toISOString().slice(0, 10), enviados: 0, abertura: 0, situacao: 'Programada' });
+      registrar('Campanha criada', 'Comercial', nome); salvar(); render();
+    };
+    const na = $('#novoAviso'); if (na) na.onclick = () => {
+      const t = prompt('Texto do aviso:'); if (!t) return;
+      S.notificacoes.unshift({ titulo: t, alvo: 'Todas as contas', data: new Date().toISOString().slice(0, 10), situacao: 'Programada' });
+      registrar('Aviso criado', 'Todas as contas', t); salvar(); render();
+    };
+    const np = $('#novoPat'); if (np) np.onclick = () => {
+      const nome = prompt('Patrocinador:'); if (!nome) return;
+      const seg = prompt('Segmento (Farmácia, Hospital, Laboratório):', 'Farmácia') || '-';
+      const peca = prompt('Peça:', 'Faixa no rodapé do painel') || '-';
+      const valor = Number(String(prompt('Valor mensal (R$):', '1500') || '0').replace(',', '.')) || 0;
+      S.patrocinios.unshift({ id: 'pa' + Date.now(), nome: nome, segmento: seg, peca: peca, inicio: new Date().toISOString().slice(0, 10), fim: '', contas: 'Todas', valor: valor, ativo: false });
+      registrar('Patrocínio cadastrado', nome, peca + ' · ' + moeda(valor)); salvar(); render();
+    };
+    const ex = $('#exportar'); if (ex) ex.onclick = relatorio;
+  }
+
+  function relatorio() {
+    const w = window.open('', '_blank'); if (!w) return;
+    const l = S.contas.map((c) => '<tr><td>' + esc(c.nome) + '<span> · CRM/' + esc(c.uf) + ' ' + esc(c.crm) + (c.rqe ? ' · RQE ' + esc(c.rqe) : ' · sem RQE') + '</span></td><td>' + esc(c.esp) + '</td><td>' + esc(c.cidade) + '</td><td>' + esc(c.modal) + '</td><td>' + esc(c.situacao) + '</td><td>' + gb(c.armaz) + '</td></tr>').join('');
+    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Med BlueJus · contas</title><style>body{font-family:Arial,sans-serif;color:#12242f;margin:0}header{background:#0b6b5e;color:#fff;padding:18px 28px}h1{font-size:20px;margin:0}main{padding:22px 28px}p{color:#4a6373;font-size:12px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;background:#f5f8fa;border-bottom:2px solid #d6e0e7;padding:8px;font-size:10.5px;letter-spacing:1px}td{border-bottom:1px solid #e6edf2;padding:8px}td span{color:#5b7383}footer{margin-top:18px;font-size:10.5px;color:#7d909d}@page{size:A4 landscape;margin:12mm}@media print{header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body><header><h1>Med BlueJus · contas dos médicos</h1></header><main><p>Gerado em ' + agora() + ' por Farlei Assis da Rocha (Master do Sistema Med BlueJus) · ' + S.contas.length + ' conta(s)</p><table><thead><tr><th>MÉDICO</th><th>ESPECIALIDADE</th><th>CIDADE</th><th>MODALIDADE</th><th>SITUAÇÃO</th><th>CONSUMO</th></tr></thead><tbody>' + l + '</tbody></table><footer>Documento gerado pelo painel do Master. Contém apenas metadados administrativos: nenhum dado de paciente.</footer></main></body></html>');
+    w.document.close(); setTimeout(() => w.print(), 400);
+  }
+
+  window.addEventListener('hashchange', () => { const k = (location.hash.match(/sec=(\w+)/) || [])[1]; if (k && k !== sec) { sec = k; render(); } });
+  render();
+})();
+
+</script>
+</body>
+</html>

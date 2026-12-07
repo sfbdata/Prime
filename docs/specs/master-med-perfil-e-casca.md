@@ -1,0 +1,94 @@
+# Master Med: perfil fixo e casca do painel (frente 33, M3.1 e M3.2)
+
+Risco **ALTO** (identidade User, papel global). Aberta em 07/12/2026. Base `origin/master`.
+
+## 1. Fontes
+
+- Pedido do Farlei (07/12/2026, M3): "considere que o BlueJus será o Master do MED". O Med BlueJus é um
+  **sistema diferente** do BlueJus, do mesmo grupo. O painel do Master Med fica dentro do BlueJus para o
+  Farlei centralizar o controle. Nenhuma conta de médico é criada no BlueJus.
+- Desenhos (cópias em `docs/design/master-med-07-12-26/`):
+  - `05 - Perfis 1.2 - VS 03.11.26.dc.html`: lista de perfis, grupos e linha "Master do Sistema Med BlueJus"
+    (linhas 27-30, 72-79, 760, 1239, 1260, 1274-1275).
+  - `21 - Master MED - VS 07.12.26.html`: painel "Master do Sistema Med BlueJus" (PR 2).
+- Decisões do Coordenador (07/12): papel **novo e separado** (menor privilégio); o Master Med vê só o Med; o
+  Master do BlueJus vê os dois. Casca antes dos dados, sem dado de demonstração. Sem migration nesta frente.
+
+## 2. Decisões
+
+| # | Decisão |
+|---|---|
+| MM1 | Papel global novo `ROLE_MASTER_MED`, gravado em `User.roles` (coluna JSON que já existe; **sem migration**). O nome mora em `RegraDosMasters::PAPEL_MASTER_MED`. |
+| MM2 | `ROLE_MASTER_MED` **não é** `ROLE_SUPER_ADMIN`: não entra em `role_hierarchy`, não ganha bypass no `PermissionChecker`, não abre `/master` nem nenhuma tela do Master do BlueJus, não conta como Master em `ehMaster()`, na lista "Masters do sistema", nos avisos ao Master nem na conta do Master. |
+| MM3 | Quem administra o Med: `RegraDosMasters::podeAdministrarOMed(User)` = tem `ROLE_SUPER_ADMIN` **ou** `ROLE_MASTER_MED`. É a única regra de acesso ao painel `/master/med` (PR 2) e fica num lugar só. |
+| MM4 | Conceder e tirar o papel: comando `app:master-med:definir <email> [--remover]`, rodado pelo dono (mesmo padrão do `app:master:definir`). O desenho não tem tela de concessão ("Concedido pelo Master do Sistema BlueJus"); a tela fica para quando o desenho trouxer. O comando só mexe em `ROLE_MASTER_MED`, nunca nos outros papéis. A troca de `roles` já é auditada pelo `AuditLogSubscriber`. |
+| MM5 | Lista de perfis: a linha "Master do Sistema Med BlueJus" e o grupo "Masters da plataforma" só chegam ao HTML de quem é Master. O Master do BlueJus recebe as duas linhas; quem só tem `ROLE_MASTER_MED` recebe só a linha do Med. Quem não é nenhum dos dois não recebe nada do grupo. |
+| MM6 | A linha do Med abre a central do Med em **outra aba** (desenho: `window.open(alvo, '_blank', 'noopener')`), no clique da linha e no lápis. Destino: rota `master_med_painel` (`/master/med`). |
+
+## 3. PR 1: papel e linha fixa (desenho 05)
+
+### 3.1 Tela (lista "Perfis do Escritório")
+
+Tudo sob `.pf-page`, com classes `pf-`, valores do CSS do desenho.
+
+- **Cabeçalho de grupo** (desenho L72), uma faixa antes da primeira linha de cada grupo:
+  `display:flex; align-items:center; gap:9px; padding:15px 20px 13px; background:#f7f9fb; border-top:1px solid
+  #e3eaef; border-bottom:1px solid #dde5ea; font-size:11.5px; font-weight:bold; letter-spacing:1.2px`.
+  `margin-top: 0` na primeira faixa da tabela, `14px` nas seguintes. O subtítulo é
+  `font-weight:normal; letter-spacing:0; color:#5b7383; text-transform:none`.
+  - Masters: ícone `bi-stars`, cor `#7a3e8f`, texto "MASTERS DA PLATAFORMA", subtítulo
+    " administram os produtos, não entram nas contas".
+  - Escritório: ícone `bi-people`, cor `#0a6fa0`, texto "USUÁRIO BLUEJUS", subtítulo
+    " perfis do escritório, dentro da conta". Aparece para todos (no desenho é o cabeçalho da primeira linha
+    de quem não é Master).
+- **Símbolo do produto** antes do nome, só nas linhas de Master (desenho L27-30, L74): `span.simb` 22x22 com o
+  SVG do desenho; `dir` (balança, `#0a6fa0`, title "BlueJus") e `med` (bastão, `#0b6b5e`, title "Med BlueJus").
+  O nome e o símbolo ficam num flex com `gap:7px`.
+- **Linha Master do BlueJus** (já existe): nome "Master do Sistema BlueJus", selo "MASTER BLUEJUS"
+  (`bi-stars`, `#7a3e8f` sobre `#f3e9f7`), "Acesso total" + "sistema". O resto fica como está.
+- **Linha Master do Med** (nova), logo depois da do BlueJus:
+  - nome "Master do Sistema Med BlueJus", selo FIXO;
+  - descrição "Mesmos poderes, aplicados ao Med BlueJus: contas dos médicos, sites publicados, chamados e
+    patrocínio. Abre a central do Med.";
+  - selo "MASTER MED" (`bi-heart-pulse`, `#0b6b5e` sobre `#e3f4f0`);
+  - "Acesso total" + "Med BlueJus", barra em 100%;
+  - usuários: quantos têm `ROLE_MASTER_MED`;
+  - ações: só o lápis (sem lixeira); linha e lápis abrem `master_med_painel` em outra aba (`rel="noopener"`).
+- **Hover das linhas de Master** (desenho L25-26): fundo `#efe3f7`, `box-shadow: inset 4px 0 0 #7a3e8f`, texto
+  `#4b2259`.
+- **"Ver como"** (só para o Master do BlueJus, como hoje): a prévia "Primário" esconde as linhas de Master
+  **e** a faixa "Masters da plataforma"; os chips trocam os números.
+- **Chips**: a visão Master soma as linhas de Master que o ator recebe (perfis, usuários e fixos).
+
+### 3.2 Servidor
+
+- `RegraDosMasters`: `PAPEL_MASTER_MED`, `ehMasterMed(User)`, `podeAdministrarOMed(User)`.
+- `TenantRoleController::index`: monta as linhas de Master conforme MM5.
+- `/master/med` (`master_med_painel`, GET): controller próprio em `App\Master\Controller`, guardado por
+  `podeAdministrarOMed` (403 para os demais, login para anônimo). No PR 1 entrega só a moldura; as 17 abas
+  são do PR 2. O Master Med sem `ROLE_SUPER_ADMIN` precisa chegar à rota sem que os listeners globais o barrem
+  e sem ganhar nada além dela.
+- Comando `app:master-med:definir` (MM4): recusa e-mail inexistente e conta inativa; idempotente.
+
+### 3.3 Testes
+
+- Unit de `RegraDosMasters`: `ehMasterMed`, `podeAdministrarOMed`, e `ehMaster()` falso para quem só tem
+  `ROLE_MASTER_MED`.
+- Functional da lista: Master do BlueJus recebe as duas linhas e a faixa (arranjo por filho direto); Master Med
+  só a do Med; usuário comum (primário do escritório) não recebe nada do grupo e recebe a faixa "USUÁRIO
+  BLUEJUS"; a linha do Med abre `/master/med` com `target="_blank"`.
+- Functional de acesso: `/master/med` 200 para Master e Master Med, 403 para usuário comum; `/master` 403 para
+  quem só tem `ROLE_MASTER_MED`; Master Med não ganha bypass de permissão (uma rota protegida por permissão
+  continua recusando).
+- Comando: concede, remove, recusa inexistente, não mexe em outros papéis.
+
+## 4. PR 2: casca do painel (desenho 21)
+
+Rota `master_med_painel`, entrada pela linha do perfil e por um link no painel `/master`. As 17 abas do
+desenho, o aviso "só metadados" e os estados vazios; nenhum dado de demonstração do protótipo vai à tela, e
+nada é gravado em `localStorage` como dado do sistema. Inventário e conferência no próprio PR.
+
+## 5. Fora desta frente
+
+Contrato de entrada dos dados do Med, modelo de dados e migration (M3.3 a M3.5, dependem do Samuel), abas com
+dado real (M3.6 a M3.9), tela para conceder o papel.
