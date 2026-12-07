@@ -53,15 +53,16 @@ class BatidaRecusada implements TenantAware
 
     /**
      * R9: a precisão entra só quando é um número finito maior que zero que cabe na coluna, com duas casas; qualquer
-     * outra (ausente, zero, negativa, infinita, NaN, grande demais) fica nula.
+     * outra (ausente, zero, negativa, infinita, NaN, grande demais) fica nula. A conferência é sobre o valor já
+     * arredondado: 0,004 viraria "0.00", que não é maior que zero.
      */
     private static function precisaoGravavel(?float $precisao): ?string
     {
-        if ($precisao === null || !is_finite($precisao) || $precisao <= 0 || round($precisao, 2) > self::PRECISAO_MAXIMA) {
+        if ($precisao === null || !is_finite($precisao) || round($precisao, 2) <= 0 || round($precisao, 2) > self::PRECISAO_MAXIMA) {
             return null;
         }
 
-        return number_format($precisao, 2, '.', '');
+        return number_format(round($precisao, 2), 2, '.', '');
     }
 
     public function getId(): ?int

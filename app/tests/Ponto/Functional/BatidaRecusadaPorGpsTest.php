@@ -112,12 +112,13 @@ final class BatidaRecusadaPorGpsTest extends JusPrimeWebTestCase
     #[TestDox('GPS impreciso: 422 de sempre e uma linha "gps_impreciso" com a precisão')]
     public function testGpsImpreciso(): void
     {
-        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 60.0]);
+        // 300 m: acima do teto da margem da cerca, com qualquer teto (50 m ou o de 100 m da spec ponto-cerca-gps-incerto).
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0]);
 
         self::assertResponseStatusCodeSame(422);
-        $detalhe = 'A precisão do GPS (60 m) não basta para confirmar que você está no raio da sede. Atualize a localização e tente de novo. Se está fora da sede, informe o trabalho externo.';
+        $detalhe = 'A precisão do GPS (300 m) não basta para confirmar que você está no raio da sede. Atualize a localização e tente de novo. Se está fora da sede, informe o trabalho externo.';
         self::assertSame(['success' => false, 'message' => 'GPS impreciso. ' . $detalhe, 'foraDoRaio' => ['titulo' => 'GPS impreciso', 'detalhe' => $detalhe, 'trabalhoExterno' => true]], $resposta);
-        self::assertSame([['tenant_id' => $this->escritorio->getId(), 'motivo' => 'gps_impreciso', 'precisao_gps' => '60.00']], $this->semHora($this->recusasDaAna()));
+        self::assertSame([['tenant_id' => $this->escritorio->getId(), 'motivo' => 'gps_impreciso', 'precisao_gps' => '300.00']], $this->semHora($this->recusasDaAna()));
     }
 
     #[TestDox('R2: a tentativa recusada fora do raio grava; a batida de trabalho externo válida que vem depois não grava')]

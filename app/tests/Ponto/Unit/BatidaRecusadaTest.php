@@ -45,6 +45,8 @@ final class BatidaRecusadaTest extends TestCase
         yield 'o maior que cabe' => [BatidaRecusada::PRECISAO_MAXIMA, '99999999.99'];
         yield 'ausente' => [null, null];
         yield 'zero' => [0.0, null];
+        yield 'arredonda para zero' => [0.004, null];
+        yield 'a menor que sobra depois de arredondar' => [0.005, '0.01'];
         yield 'negativa' => [-3.0, null];
         yield 'infinita' => [\INF, null];
         yield 'NaN' => [\NAN, null];
