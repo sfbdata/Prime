@@ -119,6 +119,26 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertCount(1, $tela->filter('.mmed-page > .mmed-info[data-mmed-aviso] > i.bi-shield-lock'));
     }
 
+    #[TestDox('barra azul (desenho 21, L135): nome da central no lugar de "Perfis", com a versão curta para tela estreita; o motivo das ações desativadas existe uma vez na página')]
+    public function testBarraAzulEMotivo(): void
+    {
+        $tela = $this->abrirCentral(['ROLE_MASTER_MED']);
+
+        self::assertSame('Master do Sistema Med BlueJus', trim($tela->filter('.navtop-page-title > .navtop-titulo-longo')->text()));
+        self::assertSame('Master MED', trim($tela->filter('.navtop-page-title > .navtop-titulo-curto')->text()));
+        self::assertSame(self::AGUARDANDO, trim($tela->filter('.mmed-page > #mmed-aguardando-motivo.mmed-so-leitor')->text()));
+    }
+
+    #[TestDox('o modal de Configurações reordena os atalhos antes do item MASTER MED, que continua o último do menu')]
+    public function testAtalhosEntramAntesDoMasterMed(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__, 3) . '/public/js/configuracoes-usuario.js');
+
+        self::assertStringContainsString("b.querySelector(':scope > a[data-master-med]')", $js);
+        self::assertStringContainsString('b.insertBefore(link, fim);', $js);
+        self::assertStringNotContainsString('b.appendChild(link);', $js);
+    }
+
     #[TestDox('Master sem escritório: "Perfis" leva ao mesmo destino do "Voltar" do /master (o dashboard)')]
     public function testPerfisSemEscritorio(): void
     {
@@ -414,6 +434,7 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertNotNull($no->attr('disabled'), 'disabled');
         self::assertSame('true', $no->attr('aria-disabled'));
         self::assertSame(self::AGUARDANDO, $no->attr('title'));
+        self::assertSame('mmed-aguardando-motivo', $no->attr('aria-describedby'), 'o motivo chega a quem não usa o mouse');
     }
 
     private static function semNbsp(string $texto): string

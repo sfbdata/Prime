@@ -2339,6 +2339,7 @@ master:
     # dados do Med ficam desativadas até o contrato com o Med existir.
     med:
         titulo: Master do Sistema Med BlueJus
+        titulo_curto: Master MED
         entrada: Master Med
         perfis: Perfis
         relatorio: Relatório

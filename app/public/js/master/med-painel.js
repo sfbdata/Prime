@@ -52,6 +52,9 @@
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       ir(el.dataset.mmedIr);
+      /* A Visão geral some com a troca: o foco vai para a aba aberta, em vez de se perder. */
+      const aba = botoes.find(b => b.dataset.mmedSec === atual);
+      if (aba) aba.focus();
     });
   });
 

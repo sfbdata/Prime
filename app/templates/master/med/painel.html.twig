@@ -45,6 +45,7 @@
 {% set aguardando = 'master.med.aguardando_dados'|trans %}
 {% set zeroEmReais = 'master.med.moeda'|trans({valor: 0}) %}
 <div class="mmed-page" data-mmed-painel>
+    <span id="mmed-aguardando-motivo" class="mmed-so-leitor">{{ aguardando }}</span>
     <div class="mmed-topo">
         <h1 class="mmed-titulo"><i class="bi bi-heart-pulse"></i>{{ 'master.med.titulo'|trans }}</h1>
         {# "Perfis" volta à lista de perfis do escritório atual; sem escritório, ao mesmo destino do "Voltar" do /master. #}
@@ -96,11 +97,11 @@
 
     {# ---------- Contas e consultórios (V.contas, L340-369) ---------- #}
     {% set filtrosDasContas %}
-        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" title="{{ aguardando }}">{{ 'master.med.contas.filtro_todas'|trans }}</button>
-        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" title="{{ aguardando }}">{{ 'master.med.contas.filtro_ativas'|trans }}</button>
-        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" title="{{ aguardando }}">{{ 'master.med.contas.filtro_teste'|trans }}</button>
-        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" title="{{ aguardando }}">{{ 'master.med.contas.filtro_suspensas'|trans }}</button>
-        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" title="{{ aguardando }}">{{ 'master.med.contas.filtro_retidos'|trans({n: 0}) }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_todas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_ativas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_teste'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_suspensas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_retidos'|trans({n: 0}) }}</button>
         <span class="mmed-m">{{ 'master.med.contas.contagem'|trans({n: 0, total: 0}) }}</span>
     {% endset %}
     <section class="mmed-secao" id="mmed-secao-contas" data-mmed-secao="contas" role="tabpanel" aria-labelledby="mmed-aba-contas" hidden>
@@ -175,14 +176,14 @@
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.config'|trans, 'master.med.config.subtitulo'|trans) }}
             <div class="mmed-sc"><div class="mmed-g2">
-                <label class="mmed-f">{{ 'master.med.config.dominio'|trans }}<input class="mmed-in" type="text" disabled aria-disabled="true" title="{{ aguardando }}"></label>
-                <label class="mmed-f">{{ 'master.med.config.modelo'|trans }}<select class="mmed-in" disabled aria-disabled="true" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.modelo_neutro'|trans }}</option></select><small>{{ 'master.med.config.modelo_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.armazenamento'|trans }}<select class="mmed-in" disabled aria-disabled="true" title="{{ aguardando }}"><option value="" selected></option><option>1</option><option>2</option><option>5</option></select><small>{{ 'master.med.config.armazenamento_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" disabled aria-disabled="true" title="{{ aguardando }}"><option value="" selected></option><option>2</option><option>3</option><option>5</option></select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" disabled aria-disabled="true" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.agenda_fechada'|trans }}</option><option>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.dominio'|trans }}<input class="mmed-in" type="text" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"></label>
+                <label class="mmed-f">{{ 'master.med.config.modelo'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.modelo_neutro'|trans }}</option></select><small>{{ 'master.med.config.modelo_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.armazenamento'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>1</option><option>2</option><option>5</option></select><small>{{ 'master.med.config.armazenamento_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>2</option><option>3</option><option>5</option></select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.agenda_fechada'|trans }}</option><option>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
                 <div class="mmed-f">{{ 'master.med.config.travas'|trans }}<span class="mmed-travas">
-                    <label><input type="checkbox" disabled aria-disabled="true" title="{{ aguardando }}"> {{ 'master.med.config.trava_questionario'|trans }}</label>
-                    <label><input type="checkbox" disabled aria-disabled="true" title="{{ aguardando }}"> {{ 'master.med.config.trava_crm'|trans }}</label>
+                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_questionario'|trans }}</label>
+                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_crm'|trans }}</label>
                 </span></div>
             </div></div>
             <div class="mmed-rod">{{ bloco.aguardando('mmed-b-p', 'bi-check2', 'master.med.config.salvar'|trans) }}</div>

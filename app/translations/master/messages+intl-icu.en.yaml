@@ -2269,6 +2269,7 @@ master:
             secao: Blog articles
     med:
         titulo: Med BlueJus System Master
+        titulo_curto: Med Master
         entrada: Med Master
         perfis: Profiles
         relatorio: Report

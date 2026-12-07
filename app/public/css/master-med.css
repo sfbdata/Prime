@@ -137,8 +137,16 @@
     padding: 30px 20px; text-align: center; color: var(--mmed-suave); border: 1px dashed #c9d6df; border-radius: 4px; margin: 16px 20px;
 }
 .mmed-page .mmed-vz i { font-size: 26px; display: block; margin-bottom: 8px; color: #7b93a2; }
-/* Dentro da lista "Precisa da sua atenção" o vazio fica no fluxo da lista (L337): sem a margem lateral do cartão. */
-.mmed-page .mmed-lst > .mmed-vz { margin: 0; }
+
+/* Barra azul (L11, L96-97): nome inteiro da central; em tela estreita, a versão curta. */
+.navtop-page-title .navtop-titulo-curto { display: none; }
+@media (max-width: 900px) {
+    .navtop-page-title .navtop-titulo-longo { display: none; }
+    .navtop-page-title .navtop-titulo-curto { display: inline; }
+}
+
+/* Motivo das ações desativadas, para quem navega por leitor de tela (o `title` não chega a quem não usa o mouse). */
+.mmed-page .mmed-so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ---------- corpo, formulário, rodapé, lista (L52-57, L85-88, L47) ---------- */
 .mmed-page .mmed-sc { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }

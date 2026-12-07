@@ -18,7 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * recebem 403 e o anônimo vai ao login (access_control). Sem `#[IsGranted('ROLE_SUPER_ADMIN')]`, de propósito: o
  * Master Med não é Master e só esta rota lhe é aberta.
  *
- * PR 1 da spec: só a moldura, sem dado (nenhum dado do Med chega ao BlueJus ainda). As abas do desenho 21 são do PR 2.
+ * A página é a casca do desenho 21: as 17 abas em estado vazio e os indicadores em zero, porque nenhum dado do Med
+ * chega ao BlueJus ainda. Nenhum dado de demonstração do protótipo vem para cá.
  */
 final class PainelMasterMedController extends AbstractController
 {

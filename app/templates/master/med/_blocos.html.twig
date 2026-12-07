@@ -21,13 +21,13 @@
 
 {# Botão de ação que depende dos dados do Med: desativado, sem nada que finja gravar. #}
 {% macro aguardando(classe, icone, rotulo) %}
-    <button type="button" class="mmed-b {{ classe }}" disabled aria-disabled="true" title="{{ 'master.med.aguardando_dados'|trans }}" data-mmed-aguardando><i class="bi {{ icone }}"></i>{{ rotulo }}</button>
+    <button type="button" class="mmed-b {{ classe }}" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ 'master.med.aguardando_dados'|trans }}" data-mmed-aguardando><i class="bi {{ icone }}"></i>{{ rotulo }}</button>
 {% endmacro %}
 
 {# Barra de busca da aba (`.bar` + `.bs` do desenho). `extra` são os filtros e a contagem da aba Contas. #}
 {% macro busca(placeholder, extra = '') %}
     <div class="mmed-bar">
-        <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" disabled aria-disabled="true" title="{{ 'master.med.aguardando_dados'|trans }}"></span>
+        <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ 'master.med.aguardando_dados'|trans }}"></span>
         {{ extra }}
     </div>
 {% endmacro %}
