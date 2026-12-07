@@ -59,6 +59,7 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         self::assertSame(1, $resultado->linhasPorTabela['voto.liberacao'] ?? 0, 'a liberação do Voto sai pela ordem de deleção, não pela cascata');
         self::assertSame(1, $resultado->linhasPorTabela['ponto_auditoria'] ?? 0, 'a trilha do Ponto (E9) sai pela ordem de deleção');
         self::assertSame(1, $resultado->linhasPorTabela['ponto_cadastro_facial'] ?? 0, 'o cadastro facial (M19.1) sai pela ordem de deleção, com o template');
+        self::assertSame(1, $resultado->linhasPorTabela['ponto_batida_recusada'] ?? 0, 'a batida recusada por GPS sai pela ordem de deleção');
         self::assertSame(5, $resultado->linhasPorTabela['ponto_ajuste'] ?? 0, 'os ajustes de batida (E10) saem antes da justificativa e da batida');
         self::assertSame(1, $resultado->linhasPorTabela['registro_ponto'] ?? 0, 'a batida gravada sai com o escape da purga');
         self::assertSame(1, $resultado->linhasPorTabela['justificativa_ponto'] ?? 0);
@@ -92,6 +93,7 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         self::assertSame($antesB, $this->contarPorTenant((int) $tenantB->getId()), 'nenhuma linha de B pode mudar');
         self::assertSame(1, $antesB['ponto_auditoria'], 'a trilha do Ponto de B fica inteira');
         self::assertSame(1, $antesB['ponto_cadastro_facial'], 'o cadastro facial de B fica');
+        self::assertSame(1, $antesB['ponto_batida_recusada'], 'a batida recusada por GPS de B fica');
         self::assertSame(5, $antesB['ponto_ajuste'], 'os ajustes de batida de B ficam inteiros');
         self::assertSame(1, $antesB['registro_ponto'], 'a batida gravada de B fica');
         self::assertSame([1, 1], [$antesB['ponto_folha_aceite'], $antesB['ponto_folha_emitida']], 'sanidade: B tem folha emitida e aceite (E16)');
@@ -589,6 +591,8 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         $this->ins('ponto_auditoria', ['sequencia' => 1, 'em' => $ts, 'autor_id' => $u, 'autor_nome' => 'Autor', 'acao' => 'batida_registrada', 'detalhe' => '{}', 'tenant_id' => $t]);
         // Cadastro facial do Ponto (M19.1): o template biométrico sai pela ordem de deleção, e o do outro fica.
         $this->ins('ponto_cadastro_facial', ['template_cifrado' => 'template-de-teste', 'versao_chave' => 1, 'versao_modelo' => 'sface_2021dec', 'situacao' => 'autorizado', 'versao_texto_aceite' => 1, 'decidido_em' => $ts, 'user_id' => $u, 'tenant_id' => $t]);
+        // Batida recusada por GPS do Ponto (spec ponto-recusas-de-gps): sai com o escritório, e a do outro fica.
+        $this->ins('ponto_batida_recusada', ['ocorrida_em' => $ts, 'motivo' => 'fora_do_raio', 'precisao_gps' => '12.50', 'user_id' => $u, 'tenant_id' => $t]);
         // Folha emitida e aceite da folha (E16): o aceite aponta para a folha vista (NO ACTION), então a ordem da purga
         // tem que apagar o aceite antes da folha.
         $folha = $this->ins('ponto_folha_emitida', ['ano' => 2020, 'mes' => 1, 'codigo' => 'BJF-' . strtoupper(substr(md5($uid . $t), 0, 14)), 'hmac' => str_repeat('f', 64), 'versao_chave' => 1, 'emitida_em' => $ts, 'impressao_registros' => str_repeat('a', 64), 'dados_assinados' => '{}', 'user_id' => $u, 'emitida_por_id' => $u, 'tenant_id' => $t]);

@@ -428,6 +428,9 @@ final class PurgarEscritorioUseCase
         // Cadastro facial do Ponto (M19.1): o template biométrico cifrado, a decisão e os contadores de cada pessoa. FKs
         // de tenant e pessoa CASCADE; explícito por convenção. Nada o referencia.
         ['ponto_cadastro_facial', 'tenant_id = :tenant'],
+        // Batidas recusadas por GPS do Ponto (spec ponto-recusas-de-gps): FKs de tenant e pessoa CASCADE; explícito por
+        // convenção. Nada as referencia.
+        ['ponto_batida_recusada', 'tenant_id = :tenant'],
         ['home_office_config', 'tenant_id = :tenant'],
         // Configuração do Ponto do escritório (E7): FK tenant_id sem cascata, como a home_office_config.
         ['ponto_config_escritorio', 'tenant_id = :tenant'],
