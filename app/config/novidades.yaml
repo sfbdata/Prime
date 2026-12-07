@@ -1,6 +1,12 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.27.0"
+  data: "2026-12-07"
+  itens:
+    - "O Master do Med BlueJus ganha a sua central com todas as seções do painel: visão geral, contas dos médicos, usuários e CRMs, planos, financeiro, desempenho dos sites, auditoria, configurações, comercial, indicações, chamados, recompensas, notificações, métricas, artigos, revisão de CRM e patrocínio. Por enquanto cada seção aparece vazia e os botões ficam desligados: eles passam a funcionar quando o Med BlueJus começar a enviar os dados. A central abre pelo novo item \"Master Med\" no menu de cima (só para quem administra o Med) e por um botão no Painel do Master."
+    - "Na tela Perfis, quem é Master passa a ver os perfis de Master separados dos perfis do escritório, com o novo perfil \"Master do Sistema Med BlueJus\", que abre a central do Med BlueJus em outra aba. Para os demais usuários, a lista ganha o título \"Usuário BlueJus\" sobre os perfis do escritório."
+    - "No Painel do Master, quem é o Master principal pode escolher o produto ao promover alguém: o BlueJus ou o Med BlueJus. Quem é promovido ao Med BlueJus passa a cuidar só da central do Med e não recebe os poderes do BlueJus. Essas pessoas aparecem na lista de Masters com o selo \"MASTER MED\" e podem ser removidas pela lixeira da linha, como os outros Masters."
 - versao: "3.26.0"
   data: "2026-12-04"
   itens:
