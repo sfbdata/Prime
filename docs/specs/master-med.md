@@ -17,7 +17,9 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - Nada que grava em `localStorage` vai ao ar como sistema.
 - 07/12, complemento do Samuel: o **Med BlueJus é um sistema diferente** do BlueJus, do mesmo grupo. O painel
   Master Med mora no Master do BlueJus para o Farlei centralizar o controle. O Med é o dono das contas.
-- Pendente: as decisões marcadas **DECISÃO DO SAMUEL** na seção 2. Sem elas, só os PRs 1 e 2 da seção 11 andam.
+- 07/12, Coordenador: D3 (aviso de patrocínio 15 dias antes do fim), D4 (365 dias), D5 (simular painel desligado
+  até o Med existir) e D6 (nova conta é pedido ao Med) decididas. Papel `ROLE_MASTER_MED` definido na frente 33.
+- Pendente: as decisões marcadas **DECISÃO DO SAMUEL** na seção 2 (D1, D2, D7). Sem elas, só os PRs 1 e 2 da seção 11 andam.
 
 ## 1. O que é, em uma página
 
@@ -51,17 +53,17 @@ Med"** até a confirmação chegar. Sem confirmação, o espelho não muda. Se o
 
 ## 2. Decisões abertas
 
-Nenhuma destas está decidida aqui. A recomendação é só registro. D1 a D3 são as três que o Coordenador pediu
-para marcar; D4 a D7 também são do Samuel (D7 mexe em tabela, logo entra na D1) e nenhuma foi decidida.
+Nenhuma destas está decidida aqui. A recomendação é só registro. **Abertas, do Samuel: D1, D2 e D7** (D7 mexe em tabela, logo anda
+com a D1). **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0712.md`).
 
 | # | Decisão | Opções | Recomendação registrada |
 |---|---|---|---|
 | D1 | **DECISÃO DO SAMUEL**: tabelas novas e onde ficam | (a) tabelas `med_*` no banco do BlueJus; (b) banco ou esquema separado só para o espelho do Med; (c) sem espelho, tudo consultado ao vivo | (a), com o prefixo `med_` e domínio próprio no código, para sair inteiro no dia em que o Med tiver casa própria |
 | D2 | **DECISÃO DO SAMUEL**: contrato de entrada e saída | A: push assinado (HMAC); B: pull; C: banco separado (seção 7) | A (recomendação do Coordenador em `decisoes-0712.md`) |
-| D3 | **DECISÃO DO SAMUEL**: com quantos dias de antecedência o patrocínio que vai encerrar aparece em "Precisa da sua atenção" | 7, 15, 30 dias, ou "até o fim do mês" | o protótipo usa data fixa (31/12/2026, 24 dias à frente do dia do desenho); o mais próximo é 30 dias |
-| D4 | Prazo de retenção ao excluir conta | 30 dias (desenho 21) ou 365 dias (regra do BlueJus, `perfis-1.2-masters.md`) | pergunta ao Samuel: o desenho diz 30 e o sistema hoje usa 365; o prazo é executado pelo Med, não pelo BlueJus. Ver também J2 na seção 6 |
-| D5 | "Simular o painel deste médico" | (a) link assinado que abre o Med em modo leitura, feito pelo Med; (b) fica fora até o Med existir | (b) agora, (a) depois. O BlueJus nunca recebe nem repassa tela do painel do médico |
-| D6 | "Nova conta" pelo Master | (a) pedido ao Med, que cria; (b) fora até o Med existir | (a): é comando, não gravação local |
+| D3 | Decidida pelo Coordenador em 07/12 (`decisoes-0712.md`); no pedido inicial era **DECISÃO DO SAMUEL**. Antecedência do aviso de patrocínio que vai encerrar | 7, 15, 30 dias, ou "até o fim do mês" | **15 dias** antes do fim |
+| D4 | Decidida pelo Coordenador em 07/12. Prazo de retenção ao excluir conta | 30 dias (desenho 21) ou 365 dias (regra do BlueJus) | **365 dias**, igual ao BlueJus, sem a frase "como prevê a LGPD". O prazo é executado pelo Med. Ver J2 na seção 6 |
+| D5 | Decidida pelo Coordenador em 07/12. "Simular o painel deste médico" | link que abre o Med em modo leitura, ou fora até o Med existir | **desligado até o Med existir**; depois abre o próprio Med em modo leitura. O BlueJus nunca recebe nem repassa tela do painel do médico |
+| D6 | Decidida pelo Coordenador em 07/12. "Nova conta" pelo Master | pedido ao Med, ou fora até o Med existir | **pedido ao Med** (comando, não gravação local), desligado até a conexão |
 | D7 | Dono de patrocínio, campanha, aviso, recompensa e configuração global | BlueJus (Master cadastra, Med recebe e exibe) ou Med | BlueJus, porque é o Master que cadastra e a receita é do BlueJus. Entra na D1 (mais tabelas) |
 
 ## 3. Cabeçalho, aviso e navegação
@@ -196,7 +198,7 @@ Cada item tem ícone, título, uma frase e leva à aba responsável. Sem item: "
 | A2 | RQE | conta que anuncia especialidade sem RQE registrado | "<médico> · anuncia especialidade sem RQE". "A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM." | Revisão de CRM |
 | A3 | Site retido | conta não suspensa com alguma trava de publicação | "<médico> · site retido". "Falta: <motivos>." | Contas |
 | A4 | Chamado | chamado em "Aguardando orçamento" ou "Orçamento enviado" | "Chamado de <médico> · <situação>" e o assunto | Chamados e orçamentos |
-| A5 | Patrocínio encerrando | patrocínio no ar cujo fim cai em até **N dias** (**DECISÃO DO SAMUEL**, D3). Sem data de fim, não alerta | "<patrocinador> · patrocínio encerra em dd/mm/aaaa". "Renovar ou liberar o espaço na grade." | Patrocínio e publicidade |
+| A5 | Patrocínio encerrando | patrocínio no ar cujo fim cai em até **15 dias** (D3). Sem data de fim, não alerta | "<patrocinador> · patrocínio encerra em dd/mm/aaaa". "Renovar ou liberar o espaço na grade." | Patrocínio e publicidade |
 
 Notas: uma conta pode gerar A1 e A3 ao mesmo tempo (o desenho mostra os dois). A frase do A1 ("publica com
 lacunas") só é verdadeira com a trava de questionário desligada; com ela ligada o site fica retido. Proposta:
@@ -436,7 +438,7 @@ Conferido no código em 07/12/2026. Não existe nada de Med nem de CRM médico e
 | De onde | O que existe | Como serve ao Master Med |
 |---|---|---|
 | `app/src/Integracao` (FinBlue) | API fora da sessão: firewall próprio `finblue_api` (`^/api/finblue/`, `stateless`) antes do `main` em `security.yaml`; token Bearer com resumo SHA-256 (`TokenDoFinblue`, `AutenticacaoDoFinblue`, `hash_equals`); erro `{"erro","mensagem"}`, `Cache-Control: no-store`; limites de pedidos em `integracao_finblue.yaml`; contrato versionado escrito em `configuracoes-m8-secoes-e-finblue.md` §4.1; histórico pelo `audit_log`, sem tabela de evento | modelo da casca da API do Med: firewall `med_api` próprio, formato de erro, limites, contrato na spec. **Não** dá a assinatura HMAC nem a proteção contra repetição: são novas |
-| `app/src/Master` (painel) | controllers com `#[IsGranted('ROLE_SUPER_ADMIN')]` na classe; não há voter nem `ROLE_MASTER`; seções externas por `<div data-sec-externa>` com `include ... ignore missing` em `master/painel.html.twig` e evento `mp:secao` (`public/js/master/painel.js`) | o Master Med precisa de **papel próprio** (nome a fechar no PR 1), porque `ROLE_SUPER_ADMIN` abre tudo. A navegação por seções e o `#sec=` são o mesmo padrão; o visual vem do desenho 21, não do painel atual |
+| `app/src/Master` (painel) | controllers com `#[IsGranted('ROLE_SUPER_ADMIN')]` na classe; não há voter nem `ROLE_MASTER`; seções externas por `<div data-sec-externa>` com `include ... ignore missing` em `master/painel.html.twig` e evento `mp:secao` (`public/js/master/painel.js`) | o Master Med precisa de **papel próprio** (`ROLE_MASTER_MED`, frente 33), porque `ROLE_SUPER_ADMIN` abre tudo. A navegação por seções e o `#sec=` são o mesmo padrão; o visual vem do desenho 21, não do painel atual |
 | `RegraDosMasters`, `MastersDoSistemaController`, `perfis-1.2-masters.md` | promover e remover Master, primário e secundários, auditoria de troca de papel com conta nula | base do PR 1: quem promove o Master Med e como a troca é auditada |
 | Revisão de OAB (`RevisaoOabDoMasterController`, `Auth/Entity/InscricaoOab`, `StatusOab`, `TipoInscricaoOab`, `oab-revisao-por-inscricao.md`) | lista por inscrição, filtros (Pendentes, Divergentes, Não verificadas, Confirmadas, Todas), ações confirmar, reverter, reverificar; principal e suplementar | modelo direto da Revisão de CRM: principal e secundária, estados, filtros. Diferença: RQE por especialidade, e a conferência vira comando ao Med. A entidade é nova (`MedInscricao`), não a `InscricaoOab` |
 | `app/src/ServiceDesk` | `ChamadoDeSuporte`, `HistoricoDoChamado`, estados aberto, andamento, resolvido, fechado; saldo e preço; chaves de cobrança em `configuracao_global` | padrão de tela e de histórico. **Não há orçamento** (horas × valor da hora): é novo. O chamado do Med é espelho, não `ChamadoDeSuporte` (que é por escritório) |
@@ -466,7 +468,7 @@ Cada PR é pequeno, com `mudancas/`, revisão antes de abrir e, onde houver migr
 | 5 | Saída: fila de comandos, estados, confirmação e recusa, "aguardando o Med" na tela | ALTO | **D2**, PR 3 |
 | 6 | Abas com dado real, grupo 1: Visão geral (indicadores e alertas A1 a A4), Contas, Usuários e CRMs, Revisão de CRM (M3.6) | MÉDIO | PRs 4 e 5 |
 | 7 | Grupo 2: Planos, Financeiro, Desempenho, Métricas, Auditoria, Configurações globais (M3.7) | MÉDIO | PR 6 |
-| 8 | Grupo 3: Chamados e orçamentos, Patrocínio (com o alerta A5), Recompensas, Indicações (M3.8) | MÉDIO | PR 6, **D3**, D7 |
+| 8 | Grupo 3: Chamados e orçamentos, Patrocínio (com o alerta A5), Recompensas, Indicações (M3.8) | MÉDIO | PR 6, D7 |
 | 9 | Grupo 4: Comercial e e-mails, Central de Notificações, Artigos e conteúdo (M3.9) | MÉDIO | PR 6, D7 |
 | 10 | Relatório para impressão, Exportar CSV e exportação dos metadados da conta | BAIXO | PR 6 |
 
@@ -480,7 +482,8 @@ Além das decisões da seção 2:
 
 1. **Indicador "Sites publicados"**: 60% no indicador, 100% na trava (nota do I2).
 2. **Frase do alerta A1** contradiz a trava ligada (nota da seção 6).
-3. **Retenção de 30 dias** contra os 365 dias do BlueJus, e a frase "como prevê a LGPD" (D4, J2).
+3. **Retenção**: decidida, 365 dias e sem a frase "como prevê a LGPD" (D4). É desvio do texto do desenho 21,
+   que diz 30 dias. Segue para os advogados (J2).
 4. **Custo estimado** não tem fonte (regra 5).
 5. **Menu do protótipo** mostra "MASTER MED" como item do menu de cima, ao lado de Expediente e Agenda. Pela
    decisão do Coordenador o painel mora em `/master/med`, aberto pela tela Perfis. O item no menu de cima não
@@ -500,5 +503,5 @@ Além das decisões da seção 2:
   mensagem inteira e registra; fato mais velho não sobrescreve; a mesma mensagem duas vezes grava uma vez.
 - PR 5: clique gera comando pendente e auditoria; confirmação muda o espelho; recusa mostra o motivo e não muda;
   comando duplicado não executa duas vezes.
-- PRs 6 a 9: cada indicador e cada alerta com um caso que liga e um que desliga; A5 nos limites de N dias
-  (N−1, N, N+1) e sem data de fim; arranjo conferido por filho direto, como manda o `CLAUDE.md`.
+- PRs 6 a 9: cada indicador e cada alerta com um caso que liga e um que desliga; A5 nos limites dos 15 dias
+  (14, 15, 16) e sem data de fim; arranjo conferido por filho direto, como manda o `CLAUDE.md`.
