@@ -100,6 +100,9 @@ nada é gravado em `localStorage` como dado do sistema. Inventário e conferênc
 - **Menu de cima** (desenho 21, L149; decisão do Coordenador em 07/12): item "MASTER MED" como último item, aceso
   na central, só para quem passa em `podeAdministrarOMed` (função Twig `pode_administrar_o_med()`). Para os demais o
   HTML do menu não muda.
+- **Barra azul** (desenho 21, L135-139; Coordenador, 07/12): o título é "Master do Sistema Med BlueJus" ("Master MED"
+  em tela estreita). O papel sob o nome é "MASTER · MED BLUEJUS" dentro da central; fora dela, quem só é Master Med
+  leva "MASTER · MED BLUEJUS" antes do papel no escritório, e o Master do BlueJus continua como era.
 - **Sem escritório** (Coordenador, 07/12): o Master Med é sempre usuário de uma conta (regra M5 do Perfis 1.2), e
   `/master/med` recebe do listener global o mesmo tratamento de qualquer rota; nenhuma exceção é aberta.
 - **Ações que dependem de dado** (Nova conta, Exportar CSV, Relatório, salvar configurações, novas campanhas, avisos

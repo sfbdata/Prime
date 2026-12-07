@@ -129,6 +129,27 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertSame(self::AGUARDANDO, trim($tela->filter('.mmed-page > #mmed-aguardando-motivo.mmed-so-leitor')->text()));
     }
 
+    #[TestDox('papel sob o nome (desenho 21, L136-139): "MASTER · MED BLUEJUS" dentro da central; fora dela o Master Med leva o papel do Med antes do papel no escritório e o Master do BlueJus continua como era')]
+    public function testPapelNaBarra(): void
+    {
+        $tela = $this->abrirCentral(['ROLE_MASTER_MED']);
+        self::assertSame('MASTER · MED BLUEJUS', trim($tela->filter('.navtop-user-info > .navtop-user-papel')->text()));
+
+        $fora = $this->client->request('GET', '/tenant/' . $this->tenant->getId() . '/roles');
+        self::assertStringStartsWith('MASTER · MED BLUEJUS · USUÁRIO ', trim($fora->filter('.navtop-user-info > .navtop-user-papel')->text()));
+    }
+
+    #[TestDox('papel sob o nome para o Master do BlueJus: "MASTER · MED BLUEJUS" só dentro da central do Med')]
+    public function testPapelNaBarraDoMaster(): void
+    {
+        $tela = $this->abrirCentral(['ROLE_SUPER_ADMIN']);
+        self::assertSame('MASTER · MED BLUEJUS', trim($tela->filter('.navtop-user-info > .navtop-user-papel')->text()));
+
+        $fora = $this->client->request('GET', '/master');
+        self::assertStringStartsWith('MASTER', trim($fora->filter('.navtop-user-info > .navtop-user-papel')->text()));
+        self::assertStringNotContainsString('MED BLUEJUS', $fora->filter('.navtop-user-info > .navtop-user-papel')->text());
+    }
+
     #[TestDox('o modal de Configurações reordena os atalhos antes do item MASTER MED, que continua o último do menu')]
     public function testAtalhosEntramAntesDoMasterMed(): void
     {
