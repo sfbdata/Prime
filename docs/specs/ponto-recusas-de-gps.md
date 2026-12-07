@@ -112,3 +112,28 @@ nem na resposta ao aparelho.
 - Integração: a limpeza apaga só o que passou de 12 meses e devolve a contagem; a agenda tem a tarefa.
 - Functional: escritório sem sede grava `sem_sede`; a 31ª recusa em 10 minutos responde igual e não grava; a
   batida aceita depois disso entra normalmente.
+
+### 10.5 Estado da entrega (pausa de 07/12/2026, fim do expediente)
+
+Worktree `ponto-recusas-limpeza-0712`, commit local `502a8ffe3` (sem push). **Nenhum teste rodou ainda, nem o
+`scripts/qa.sh`: nada abaixo está validado.**
+
+Escrito:
+- Limpeza: tarefa `app:ponto:limpar-recusas` no agendador (todo dia, 1h30), UseCase, DELETE em DQL,
+  `GUARDA_EM_MESES = 12`, nome da tarefa em `translations/moldura` (pt_BR e en).
+- `sem_sede`: caso `SemSede` no enum e `daPosicaoNaCerca` no lugar da chamada do controller. Uma asserção
+  existente mudou (`BatidaRecusadaTest::testValoresDosMotivos` espera 5 motivos).
+- Limite: `config/packages/ponto_recusas.yaml` (30 a cada 10 minutos), consumido no
+  `RegistrarBatidaRecusadaUseCase`.
+
+Falta:
+1. Rodar os testes escritos (unit, integração, agenda, `NomeDaTarefaAgendadaTest`) e corrigir o que cair.
+2. Functional do escritório sem sede (`sem_sede`).
+3. Functional da 31ª recusa: o cache de teste zera a cada requisição, então trocar o serviço
+   `limiter.ponto_batida_recusada` por um em memória, como o `AlterarSenhaPerfilTest`; mais um teste de
+   integração com o limitador real.
+4. `mudancas/ponto-recusas-limpeza-0712.md` e `python3 scripts/mudancas.py validar`.
+5. `scripts/qa.sh`, revisão (`feature-review-agent`, risco ALTO), suíte, push e PR.
+
+Próximo comando, de dentro da worktree:
+`../../../scripts/frente-testar.sh ponto-recusas-limpeza-0712 tests/Ponto`
