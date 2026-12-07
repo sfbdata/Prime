@@ -197,10 +197,10 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         self::assertFalse($this->ultimaBatida()['trabalho_externo']);
     }
 
-    #[TestDox('Fora do raio por pouco: com a precisão até 250 m a leitura entra na sede; acima disso, 422 "GPS impreciso" com a saída pelo trabalho externo')]
+    #[TestDox('Fora do raio por pouco: com a precisão até 100 m a leitura entra na sede; acima disso, 422 "GPS impreciso" com a saída pelo trabalho externo')]
     public function testIncerta(): void
     {
-        // Teto de 250 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
+        // Teto de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
         $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0]);
 
         self::assertResponseStatusCodeSame(422);
@@ -251,13 +251,13 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         self::assertSame(['batida_registrada'], array_column($this->eventos(), 'acao'));
     }
 
-    #[TestDox('Com certeza de fora, mesmo com a precisão no teto de 250 m: 403 com o texto de sempre, e nada grava')]
+    #[TestDox('Com certeza de fora, mesmo com a precisão no teto de 100 m: 403 com o texto de sempre, e nada grava')]
     public function testCertezaDeForaNoTeto(): void
     {
         $this->permitir($this->escritorio, false);
         $distancia = number_format(round(CercaDoPonto::distanciaEmMetros(self::FORA, self::LNG, self::LAT, self::LNG)), 0, ',', '.');
 
-        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::FORA, 'longitude' => self::LNG, 'precisaoGps' => 250.0]);
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::FORA, 'longitude' => self::LNG, 'precisaoGps' => 100.0]);
 
         self::assertResponseStatusCodeSame(403);
         $detalhe = 'A sede mais próxima é Sede Paulista, a ' . $distancia . ' m. O raio permitido é de 100 m.';
@@ -277,7 +277,7 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         $this->permitir($outro, false);
         $this->vincularColaborador($this->ana, $outro);
 
-        // Teto de 250 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
+        // Teto de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
         $this->logarComTenant($this->client, $this->ana, $outro);
         $resposta = $this->postar(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0, 'trabalhoExterno' => true, 'motivoTrabalhoExterno' => self::MOTIVO]);
         self::assertResponseStatusCodeSame(422);

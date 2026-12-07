@@ -290,7 +290,7 @@ contando com ~60 m de imprecisão e de que nunca houve problema de localização
 Também decidiu **não** corrigir a coordenada do QNF 03 e **manter** exclusão e alteração de batida
 pelo administrador, para ajustar depois.
 
-Em 07/12/2026 o teto da precisão da cerca do servidor mudou de 50 m para 250 m: ver `docs/specs/ponto-cerca-gps-incerto.md`.
+Em 07/12/2026 o teto da precisão da cerca do servidor mudou de 50 m para 100 m: ver `docs/specs/ponto-cerca-gps-incerto.md`.
 
 Correções de rumo que isso impõe:
 

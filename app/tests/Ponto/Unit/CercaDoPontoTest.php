@@ -32,18 +32,18 @@ final class CercaDoPontoTest extends TestCase
         yield 'distância no raio com precisão 51: entra' => [99.0, 100, 51.0, PosicaoNaCerca::DENTRO];
         yield 'distância menos precisão no raio, precisão 50: entra' => [140.0, 100, 50.0, PosicaoNaCerca::DENTRO];
         yield 'distância menos precisão exatamente no raio, precisão 50: entra' => [150.0, 100, 50.0, PosicaoNaCerca::DENTRO];
-        // Teto de 250 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): estes dois eram INCERTA com o teto de 50 m.
-        yield 'distância menos precisão no raio, precisão 51: entra (teto de 250 m)' => [140.0, 100, 51.0, PosicaoNaCerca::DENTRO];
-        yield 'distância menos precisão exatamente no raio, precisão 51: entra (teto de 250 m)' => [151.0, 100, 51.0, PosicaoNaCerca::DENTRO];
+        // Teto de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): estes dois eram INCERTA com o teto de 50 m.
+        yield 'distância menos precisão no raio, precisão 51: entra (teto de 100 m)' => [140.0, 100, 51.0, PosicaoNaCerca::DENTRO];
+        yield 'distância menos precisão exatamente no raio, precisão 51: entra (teto de 100 m)' => [151.0, 100, 51.0, PosicaoNaCerca::DENTRO];
         yield 'distância menos precisão um metro além do raio, precisão 50: fora' => [151.0, 100, 50.0, PosicaoNaCerca::FORA];
         yield 'longe e com a precisão ruim: fora' => [1000.0, 100, 300.0, PosicaoNaCerca::FORA];
         yield 'precisão 97 com o centro 97 m além do raio: entra' => [197.0, 100, 97.0, PosicaoNaCerca::DENTRO];
-        yield 'distância menos precisão no raio, precisão 250: entra' => [300.0, 100, 250.0, PosicaoNaCerca::DENTRO];
-        yield 'distância menos precisão exatamente no raio, precisão 250: entra' => [350.0, 100, 250.0, PosicaoNaCerca::DENTRO];
-        yield 'distância menos precisão no raio, precisão 250,01: incerta' => [140.0, 100, 250.01, PosicaoNaCerca::INCERTA];
-        yield 'distância menos precisão exatamente no raio, precisão 260: incerta' => [360.0, 100, 260.0, PosicaoNaCerca::INCERTA];
+        yield 'distância menos precisão no raio, precisão 100: entra' => [190.0, 100, 100.0, PosicaoNaCerca::DENTRO];
+        yield 'distância menos precisão exatamente no raio, precisão 100: entra (raio + 100 m)' => [200.0, 100, 100.0, PosicaoNaCerca::DENTRO];
+        yield 'distância menos precisão no raio, precisão 100,01: incerta' => [140.0, 100, 100.01, PosicaoNaCerca::INCERTA];
+        yield 'distância menos precisão exatamente no raio, precisão 110: incerta' => [210.0, 100, 110.0, PosicaoNaCerca::INCERTA];
         yield 'distância menos precisão um metro além do raio, precisão 97: fora' => [198.0, 100, 97.0, PosicaoNaCerca::FORA];
-        yield 'distância menos precisão um metro além do raio, precisão 250: fora' => [351.0, 100, 250.0, PosicaoNaCerca::FORA];
+        yield 'distância menos precisão um metro além do raio, precisão 100: fora' => [201.0, 100, 100.0, PosicaoNaCerca::FORA];
         yield 'certeza de fora com a precisão de 900: fora' => [1001.0, 100, 900.0, PosicaoNaCerca::FORA];
     }
 
@@ -55,8 +55,8 @@ final class CercaDoPontoTest extends TestCase
         yield 'distância exatamente no raio' => [100.0, 100, 30.0, false];
         yield 'só pela precisão, até 50 m (já entrava antes)' => [140.0, 100, 50.0, true];
         yield 'só pela precisão, 97 m' => [197.0, 100, 97.0, true];
-        yield 'só pela precisão, no teto' => [350.0, 100, 250.0, true];
-        yield 'incerta, acima do teto' => [140.0, 100, 250.01, false];
+        yield 'só pela precisão, no teto' => [200.0, 100, 100.0, true];
+        yield 'incerta, acima do teto' => [140.0, 100, 100.01, false];
         yield 'fora' => [1000.0, 100, 10.0, false];
     }
 
@@ -77,38 +77,38 @@ final class CercaDoPontoTest extends TestCase
 
         $pelaMargem = (new CercaDoPonto())->classificar([
             ['sede' => $larga, 'distancia' => 250.0, 'raio' => 300],   // dentro pela distância
-            ['sede' => $justa, 'distancia' => 100.0, 'raio' => 10],    // 100 - 120 abaixo de 10: só pela precisão, e a mais perto
-        ], 120.0);
+            ['sede' => $justa, 'distancia' => 100.0, 'raio' => 10],    // 100 - 95 abaixo de 10: só pela precisão, e a mais perto
+        ], 95.0);
 
         self::assertSame($justa, $pelaMargem->sede);
         self::assertTrue($pelaMargem->aceitaPelaMargem());
 
         $pelaDistancia = (new CercaDoPonto())->classificar([
             ['sede' => $larga, 'distancia' => 250.0, 'raio' => 300],
-            ['sede' => $justa, 'distancia' => 400.0, 'raio' => 10],    // 400 - 120 além de 10: fora
-        ], 120.0);
+            ['sede' => $justa, 'distancia' => 400.0, 'raio' => 10],    // 400 - 95 além de 10: fora
+        ], 95.0);
 
         self::assertSame($larga, $pelaDistancia->sede);
         self::assertFalse($pelaDistancia->aceitaPelaMargem());
     }
 
-    #[TestDox('Teto de 250 m: duas sedes aceitas só pela precisão, vale a mais próxima; acima do teto, as duas ficam incertas')]
+    #[TestDox('Teto de 100 m: duas sedes aceitas só pela precisão, vale a mais próxima; acima do teto, as duas ficam incertas')]
     public function testVariasSedesPelaMargem(): void
     {
         $perto = $this->sede('Perto', 0.0, 0.0, 10);
         $margem = $this->sede('Margem', 0.0, 0.0, 100);
         $medidas = [
-            ['sede' => $margem, 'distancia' => 290.0, 'raio' => 100],  // 290 - 200 abaixo de 100
-            ['sede' => $perto, 'distancia' => 150.0, 'raio' => 10],    // 150 - 200 abaixo de 10
+            ['sede' => $margem, 'distancia' => 180.0, 'raio' => 100],  // 180 - 90 abaixo de 100
+            ['sede' => $perto, 'distancia' => 95.0, 'raio' => 10],     // 95 - 90 abaixo de 10
         ];
 
-        $posicao = (new CercaDoPonto())->classificar($medidas, 200.0);
+        $posicao = (new CercaDoPonto())->classificar($medidas, 90.0);
 
         self::assertTrue($posicao->estaDentro());
         self::assertSame($perto, $posicao->sede, 'a mais próxima entre as aceitas');
         self::assertTrue($posicao->aceitaPelaMargem());
 
-        $acimaDoTeto = (new CercaDoPonto())->classificar($medidas, 251.0);
+        $acimaDoTeto = (new CercaDoPonto())->classificar($medidas, 101.0);
 
         self::assertSame(PosicaoNaCerca::INCERTA, $acimaDoTeto->situacao);
         self::assertSame($perto, $acimaDoTeto->sede, 'a mais próxima entre as incertas');
@@ -152,7 +152,7 @@ final class CercaDoPontoTest extends TestCase
         $dentro = $this->sede('Dentro', 0.0, 0.0, 100);
         $incerta = $this->sede('Incerta', 0.0, 0.0, 10);
 
-        // Precisão acima do teto de 250 m (era 80 com o teto de 50 m, até 07/12/2026): a sede mais perto fica incerta.
+        // Precisão acima do teto de 100 m (era 80 com o teto de 50 m, até 07/12/2026): a sede mais perto fica incerta.
         $posicao = (new CercaDoPonto())->classificar([
             ['sede' => $dentro, 'distancia' => 95.0, 'raio' => 100],
             ['sede' => $incerta, 'distancia' => 60.0, 'raio' => 10],
@@ -229,7 +229,7 @@ final class CercaDoPontoTest extends TestCase
     #[TestDox('Recusa com o GPS impreciso: 422, a precisão arredondada e, com o trabalho externo permitido, a saída por ele')]
     public function testRecusaIncerta(): void
     {
-        // Precisão acima do teto de 250 m (era 80,4 com o teto de 50 m, até 07/12/2026); o texto da recusa não muda.
+        // Precisão acima do teto de 100 m (era 80,4 com o teto de 50 m, até 07/12/2026); o texto da recusa não muda.
         $posicao = (new CercaDoPonto())->classificar([['sede' => $this->sede('Centro', 0.0, 0.0, 100), 'distancia' => 120.0, 'raio' => 100]], 280.4);
 
         self::assertSame(422, $posicao->statusDaRecusa());
