@@ -298,6 +298,7 @@ ponto_servidor:
             configuracao_ativada: "{titulo} turned on"
             configuracao_desativada: "{titulo} turned off"
             sistema: "System"
+            aceita_pela_margem: "{sede} at {distancia} m, radius of {raio} m, GPS accuracy of {precisao} m"
         trilha_acao:
             batida_registrada: "Punch recorded"
             batida_do_esquecimento: "Forgotten punch excused"
@@ -323,6 +324,7 @@ ponto_servidor:
             facial_nao_autorizada: "Facial recognition not authorized"
             cadastro_facial_excluido: "Facial enrollment deleted"
             facial_nao_conferida: "Facial recognition not verified"
+            batida_aceita_pela_margem: "Punch accepted within the GPS margin"
             hora_da_batida_divergente: "Punch time mismatch"
     facial:
         erro:

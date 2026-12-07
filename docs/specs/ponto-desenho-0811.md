@@ -1096,6 +1096,7 @@ versão, `FolhaPontoBuilder.php`, `DadosDaFolhaExportada::montar`, a folha em im
     acima de 50 m e a distância menos a precisão cabe no raio, mas a distância não; responde 422 "GPS impreciso" e
     pede nova leitura. FORA: o resto, inclusive o escritório sem sede; responde 403. Nunca mais rígido que antes: o
     que entrava (distância até o raio) continua entrando, com qualquer precisão;
+    (O teto mudou de 50 m para 100 m em 07/12/2026: ver `docs/specs/ponto-cerca-gps-incerto.md`.)
   - textos do fora do raio (L528). Desvio: a frase " Aproxime-se ou informe o trabalho externo." só aparece com a
     opção ligada, porque com ela desligada mandaria fazer o que o escritório não permite. Os textos de GPS impreciso
     não estão no desenho. O raio e a distância saem com ponto de milhar. A sede citada é a mais próxima em metros,

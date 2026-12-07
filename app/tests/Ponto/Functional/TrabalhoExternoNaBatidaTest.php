@@ -197,13 +197,14 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         self::assertFalse($this->ultimaBatida()['trabalho_externo']);
     }
 
-    #[TestDox('Fora do raio por pouco: com a precisão até 50 m a leitura entra na sede; acima disso, 422 "GPS impreciso" com a saída pelo trabalho externo')]
+    #[TestDox('Fora do raio por pouco: com a precisão até 100 m a leitura entra na sede; acima disso, 422 "GPS impreciso" com a saída pelo trabalho externo')]
     public function testIncerta(): void
     {
-        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 60.0]);
+        // Teto de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0]);
 
         self::assertResponseStatusCodeSame(422);
-        $detalhe = 'A precisão do GPS (60 m) não basta para confirmar que você está no raio da sede. Atualize a localização e tente de novo. Se está fora da sede, informe o trabalho externo.';
+        $detalhe = 'A precisão do GPS (300 m) não basta para confirmar que você está no raio da sede. Atualize a localização e tente de novo. Se está fora da sede, informe o trabalho externo.';
         self::assertSame([
             'success'    => false,
             'message'    => 'GPS impreciso. ' . $detalhe,
@@ -213,7 +214,97 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
 
         $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 50.0]);
         self::assertResponseIsSuccessful();
-        self::assertSame('Sede Paulista', $resposta['data']['sede'], 'distância menos precisão no raio, com a precisão no teto');
+        self::assertSame('Sede Paulista', $resposta['data']['sede'], 'distância menos precisão no raio, com a precisão abaixo do teto');
+    }
+
+    #[TestDox('GPS incerto aceito (spec ponto-cerca-gps-incerto): precisão de 97 m com o centro fora do raio grava na sede e deixa "aceita pela margem" na trilha, com a sede, a distância, o raio e a precisão')]
+    public function testAceitaPelaMargem(): void
+    {
+        $distancia = CercaDoPonto::distanciaEmMetros(self::NA_BORDA, self::LNG, self::LAT, self::LNG);
+        self::assertGreaterThan(100.0, $distancia, 'o centro fica fora do raio');
+        self::assertLessThanOrEqual(197.0, $distancia, 'e o círculo de 97 m encosta no raio');
+
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 97.0]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Ponto registrado com sucesso!', $resposta['message']);
+        self::assertSame('Sede Paulista', $resposta['data']['sede']);
+        self::assertArrayNotHasKey('margem', $resposta['data'], 'nada muda na resposta ao aparelho');
+        $batida = $this->ultimaBatida();
+        self::assertSame([false, $this->sede->getId(), 'Sede Paulista'], [$batida['trabalho_externo'], $batida['sede_id'], $batida['sede_nome_snapshot']]);
+
+        $eventos = $this->eventos();
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_margem'], array_column($eventos, 'acao'));
+        self::assertSame(
+            ['colaborador_id' => $this->ana->getId(), 'colaborador' => $eventos[1]['detalhe']['colaborador'], 'registro_id' => $batida['id'], 'sede' => 'Sede Paulista', 'distancia' => (int) round($distancia), 'raio' => 100, 'precisao' => 97],
+            $eventos[1]['detalhe'],
+        );
+        self::assertSame($batida['id'], $eventos[0]['detalhe']['registro_id']);
+    }
+
+    #[TestDox('O mesmo envio aceito pela margem mandado duas vezes: uma batida e um só evento "aceita pela margem"; a segunda resposta é "já registrada"')]
+    public function testMesmoEnvioPelaMargemDuasVezes(): void
+    {
+        $corpo = ['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 97.0, 'idEnvio' => self::ID];
+
+        $this->bater($corpo);
+        self::assertResponseIsSuccessful();
+        $resposta = $this->bater($corpo);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['data']['jaRegistrada']);
+        self::assertSame(1, $this->contar('registro_ponto'));
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_margem'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('Batida guardada sem internet que entra pela margem: grava na sede e deixa "aceita pela margem" na trilha')]
+    public function testFilaSemInternetPelaMargem(): void
+    {
+        $aparelho = new \DateTimeImmutable('-10 minutes');
+
+        $this->bater([
+            'tipo'         => 'entrada',
+            'latitude'     => self::NA_BORDA,
+            'longitude'    => self::LNG,
+            'precisaoGps'  => 97.0,
+            'idEnvio'      => self::ID,
+            'horaAparelho' => $aparelho->getTimestamp() * 1000,
+            'semInternet'  => true,
+            'usuarioId'    => $this->ana->getId(),
+            'escritorioId' => $this->escritorio->getId(),
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $batida = $this->ultimaBatida();
+        self::assertSame([true, false, $this->sede->getId()], [$batida['enviada_sem_internet'], $batida['trabalho_externo'], $batida['sede_id']]);
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_margem'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('Dentro do raio, mesmo com a precisão acima do teto, a batida não deixa "aceita pela margem" na trilha (a de precisão boa está em testDentroIgnoraOPedido)')]
+    public function testDentroDoRaioSemEventoDaMargem(): void
+    {
+        $this->bater(['tipo' => 'entrada', 'latitude' => self::PERTO, 'longitude' => self::LNG, 'precisaoGps' => 900.0]);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(['batida_registrada'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('Com certeza de fora, mesmo com a precisão no teto de 100 m: 403 com o texto de sempre, e nada grava')]
+    public function testCertezaDeForaNoTeto(): void
+    {
+        $this->permitir($this->escritorio, false);
+        $distancia = number_format(round(CercaDoPonto::distanciaEmMetros(self::FORA, self::LNG, self::LAT, self::LNG)), 0, ',', '.');
+
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::FORA, 'longitude' => self::LNG, 'precisaoGps' => 100.0]);
+
+        self::assertResponseStatusCodeSame(403);
+        $detalhe = 'A sede mais próxima é Sede Paulista, a ' . $distancia . ' m. O raio permitido é de 100 m.';
+        self::assertSame([
+            'success'    => false,
+            'message'    => 'Você está fora do raio permitido. ' . $detalhe,
+            'foraDoRaio' => ['titulo' => 'Você está fora do raio permitido', 'detalhe' => $detalhe, 'trabalhoExterno' => false],
+        ], $resposta);
+        self::assertSame([0, []], [$this->contar('registro_ponto'), $this->eventos()]);
     }
 
     #[TestDox('GPS impreciso sem a função: 422 sem a saída; com a função e o pedido: entra como trabalho externo')]
@@ -224,13 +315,14 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         $this->permitir($outro, false);
         $this->vincularColaborador($this->ana, $outro);
 
+        // Teto de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto): a precisão era 60, que hoje entra pela margem.
         $this->logarComTenant($this->client, $this->ana, $outro);
-        $resposta = $this->postar(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 60.0, 'trabalhoExterno' => true, 'motivoTrabalhoExterno' => self::MOTIVO]);
+        $resposta = $this->postar(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0, 'trabalhoExterno' => true, 'motivoTrabalhoExterno' => self::MOTIVO]);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['GPS impreciso', false], [$resposta['foraDoRaio']['titulo'], $resposta['foraDoRaio']['trabalhoExterno']]);
         self::assertStringEndsWith('Atualize a localização e tente de novo.', $resposta['foraDoRaio']['detalhe']);
 
-        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 60.0, 'trabalhoExterno' => true, 'motivoTrabalhoExterno' => self::MOTIVO]);
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 300.0, 'trabalhoExterno' => true, 'motivoTrabalhoExterno' => self::MOTIVO]);
         self::assertResponseIsSuccessful();
         self::assertTrue($resposta['data']['trabalhoExterno'], 'a configuração do outro escritório não vale aqui');
         self::assertSame([true, null], [$this->ultimaBatida()['trabalho_externo'], $this->ultimaBatida()['sede_id']]);

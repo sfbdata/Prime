@@ -96,6 +96,7 @@ final class DetalheDaTrilhaDoPonto
         'configuracao_ativada' => '{titulo} ativado',
         'configuracao_desativada' => '{titulo} desativado',
         'sistema' => 'Sistema',
+        'aceita_pela_margem' => '{sede} a {distancia} m, raio de {raio} m, precisão do GPS de {precisao} m',
     ];
 
     /** A chave da coluna "Detalhe" no catálogo, pelo nome em {@see self::PORTUGUES}. */
@@ -123,6 +124,23 @@ final class DetalheDaTrilhaDoPonto
             'trabalho_externo' => $batida->isTrabalhoExterno(),   // E12
             'sem_internet'     => $batida->isEnviadaSemInternet(),
         ] + ($metodo === DadosDoComprovante::METODO_FACIAL ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : []);
+    }
+
+    /**
+     * A batida que entrou só pela precisão do GPS (spec ponto-cerca-gps-incerto §3): o colaborador, o id da batida, a
+     * sede aceita e, em metros arredondados, a distância até ela, o raio e a precisão. Sem a coordenada.
+     *
+     * @return array{colaborador_id: ?int, colaborador: ?string, registro_id: ?int, sede: ?string, distancia: ?int, raio: ?int, precisao: int}
+     */
+    public static function daMargem(RegistroPonto $batida, PosicaoNaCerca $posicao): array
+    {
+        return self::colaborador($batida->getUser()) + [
+            'registro_id' => $batida->getId(),
+            'sede'        => $posicao->sede?->getNome(),
+            'distancia'   => $posicao->distancia === null ? null : (int) round($posicao->distancia),
+            'raio'        => $posicao->raio,
+            'precisao'    => (int) round($posicao->precisao),
+        ];
     }
 
     /**
@@ -405,6 +423,7 @@ final class DetalheDaTrilhaDoPonto
             AcaoDaTrilhaDoPonto::FolhaEmitida         => self::textoDaFolhaEmitida($detalhe, $d),
             AcaoDaTrilhaDoPonto::FolhaAssinada,
             AcaoDaTrilhaDoPonto::FolhaAssinadaComRessalva => self::textoDaCompetencia($detalhe, $d),
+            AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem => self::textoDaMargem($detalhe, $d),
             default                                   => self::textoDaJustificativa($detalhe, $d),
         };
     }
@@ -469,6 +488,22 @@ final class DetalheDaTrilhaDoPonto
             . (($detalhe['metodo'] ?? null) === DadosDoComprovante::METODO_FACIAL ? ' · ' . $d('marca_facial') : '');
 
         return ($momento !== null ? $d('as', ['item' => $tipo, 'hora' => $momento]) : $tipo) . $marcas;
+    }
+
+    /**
+     * "Sede Paulista a 133 m, raio de 100 m, precisão do GPS de 97 m" (spec ponto-cerca-gps-incerto §3).
+     *
+     * @param array<string, mixed> $detalhe
+     * @param \Closure(string, array<string, string>=): string $d o pedaço de texto pelo nome (português ou catálogo)
+     */
+    private static function textoDaMargem(array $detalhe, \Closure $d): string
+    {
+        return $d('aceita_pela_margem', [
+            'sede'      => self::textoDe($detalhe, 'sede') ?? '',
+            'distancia' => self::textoDe($detalhe, 'distancia') ?? '',
+            'raio'      => self::textoDe($detalhe, 'raio') ?? '',
+            'precisao'  => self::textoDe($detalhe, 'precisao') ?? '',
+        ]);
     }
 
     /**
