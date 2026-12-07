@@ -116,6 +116,27 @@ O Master Med chega a `/master/med` com um escritório na sessão. Sem nenhum esc
 `TenantContextValidatorListener` o manda à seleção de escritório, como qualquer usuário que não é
 `ROLE_SUPER_ADMIN`. Abrir essa passagem para outro papel é decisão de arquitetura e não entrou.
 
+## 4c. PR 3: escolha do produto ao promover Master (aprovado pelo Samuel em 07/12)
+
+O desenho 05 não mostra a escolha (L627, L1235, L1417); é criação aprovada. Mesmo bloco "Masters do sistema" da
+aba Permissões do `/master`, mesmas guardas e auditoria da spec `perfis-1.2-masters.md` (M3, M5, M7).
+
+| # | Decisão |
+|---|---|
+| P1 | No rodapé "Promover a Master", um select **"Produto"** com "BlueJus" (padrão) e "Med BlueJus", ao lado do select do usuário, no mesmo componente e com os mesmos valores de CSS do select que já existe. Sem escolha enviada, vale "BlueJus": o POST antigo continua fazendo o que fazia. |
+| P2 | Produto "BlueJus": nada muda (dá `ROLE_SUPER_ADMIN`, Master secundário). |
+| P3 | Produto "Med BlueJus": dá **só** `ROLE_MASTER_MED`. Nunca dá `ROLE_SUPER_ADMIN`. Guardas iguais às de hoje: só o Master primário promove; o alvo existe, tem conta ativa e vínculo ATIVO com o escritório em que o primário está. Recusas próprias: o alvo já é Master Med; o alvo já é Master do BlueJus (já administra o Med). Valor de produto desconhecido é recusado, nunca tratado como "BlueJus". |
+| P4 | A lista "Masters do sistema" passa a mostrar também quem só é Master Med, depois dos Masters do BlueJus: avatar e selo "MASTER MED" nas cores do Med (`#0b6b5e` sobre `#e3f4f0`, as do desenho 05 L1239), sufixo " · Med BlueJus", e a lixeira só para o Master primário. A contagem "N Master(s)" soma essas linhas. |
+| P5 | Remover o Master Med: mesma rota de remover, com o produto no POST. Tira **só** `ROLE_MASTER_MED`. Só o Master primário remove. Sem produto, a rota faz o que fazia (tira `ROLE_SUPER_ADMIN`) e recusa quem não é Master do BlueJus. Quem tem os dois papéis aparece como Master do BlueJus; remover o Master dele deixa o Master Med, que então aparece na lista como tal. |
+| P6 | Candidatos: com "BlueJus", a lista de hoje. Com "Med BlueJus", saem também os que já são Master Med. A tela filtra no navegador pelos dados que o servidor manda; o servidor recusa de qualquer jeito (P3). |
+| P7 | Confirmações (mesmo modal interno), textos novos no tom dos atuais. Promover: título "Promover a Master Med", texto `"X" passará a administrar o Med BlueJus (contas dos médicos, sites publicados, chamados e patrocínio), como Master Med. Ele não recebe os poderes do sistema BlueJus.`, botão "Confirmar promoção". Remover: título "Remover Master Med", texto `"X" deixa de ser Master Med e perde o acesso à central do Med. A remoção fica registrada na auditoria.`, botão "Remover Master Med". Flashes: `"X" agora é Master Med.` e `"X" deixou de ser Master Med.` |
+| P8 | Auditoria: a troca de `roles` grava sem escritório (`EscopoDeAuditoriaDePlataforma`), como hoje. O comando `app:master-med:definir` continua como reserva. |
+
+Testes: unit dos dois UseCases (cada recusa de P3 e P5, caminho feliz, papéis que não mudam); functional (primário
+promove e remove no Med; secundário recebe recusa; usuário comum 403; CSRF inválido; produto desconhecido recusado;
+POST sem produto igual a antes; a linha do Master Med e o select no HTML do primário e não no do secundário;
+auditoria sem escritório; quem foi promovido ao Med abre `/master/med` e recebe 403 no `/master`).
+
 ## 5. Fora desta frente
 
 Contrato de entrada dos dados do Med, modelo de dados e migration (M3.3 a M3.5, dependem do Samuel), abas com
