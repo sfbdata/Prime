@@ -6,6 +6,7 @@ namespace App\Master\DTO;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Master\Enum\ProdutoDoMaster;
 
 final readonly class PromoverMasterInput
 {
@@ -16,6 +17,8 @@ final readonly class PromoverMasterInput
         public ?Tenant $escritorio,
         /** Id do usuário escolhido no select; 0 quando nada foi escolhido. */
         public int $alvoId,
+        /** Produto escolhido no select "Produto" (spec master-med §4c, P1): sem escolha, BlueJus, como antes. */
+        public ProdutoDoMaster $produto = ProdutoDoMaster::BlueJus,
     ) {
     }
 }

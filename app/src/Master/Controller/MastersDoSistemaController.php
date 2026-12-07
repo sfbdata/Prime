@@ -7,6 +7,7 @@ namespace App\Master\Controller;
 use App\Entity\Auth\User;
 use App\Master\DTO\PromoverMasterInput;
 use App\Master\DTO\RemoverMasterInput;
+use App\Master\Enum\ProdutoDoMaster;
 use App\Master\Exception\OperacaoDeMasterRecusada;
 use App\Master\UseCase\PromoverMasterUseCase;
 use App\Master\UseCase\RemoverMasterUseCase;
@@ -21,7 +22,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Bloco "Masters do sistema" da aba Permissões de /master (desenho 05 - Perfis 1.2, spec
  * docs/specs/perfis-1.2-masters.md §4.2): promover um secundário do escritório a Master secundário
- * e remover um Master secundário.
+ * e remover um Master secundário. Com o campo `produto` do POST (spec docs/specs/master-med-perfil-e-casca.md §4c), o
+ * mesmo par de rotas promove e remove o Master Med: "med" mexe só no ROLE_MASTER_MED; sem o campo, BlueJus, como antes;
+ * valor desconhecido é recusado no flash sem chegar ao UseCase (nunca vira BlueJus).
  *
  * Duas camadas: ROLE_SUPER_ADMIN na classe (quem não é Master recebe 403) e, nos UseCases, a regra
  * de que só o Master PRIMÁRIO promove e remove (o secundário recebe a recusa no flash).
@@ -45,12 +48,14 @@ final class MastersDoSistemaController extends AbstractController
         $this->exigirCsrf('master_promover', $request);
 
         try {
+            $produto = $this->produto($request);
             $promovido = $promover->executar(new PromoverMasterInput(
                 $this->ator(),
                 $this->tenantContext->getCurrentTenant(),
                 $request->request->getInt('usuario'),
+                $produto,
             ));
-            $this->addFlash('success', $this->texto('master.masters.promovido', $promovido->nome));
+            $this->addFlash('success', $this->texto($produto === ProdutoDoMaster::Med ? 'master.masters.promovido_med' : 'master.masters.promovido', $promovido->nome));
         } catch (OperacaoDeMasterRecusada $e) {
             $this->addFlash('error', $this->texto($e->chave()));
         }
@@ -64,13 +69,28 @@ final class MastersDoSistemaController extends AbstractController
         $this->exigirCsrf('master_remover_' . $userId, $request);
 
         try {
-            $removido = $remover->executar(new RemoverMasterInput($this->ator(), $userId));
-            $this->addFlash('success', $this->texto('master.masters.removido', $removido->nome));
+            $produto = $this->produto($request);
+            $removido = $remover->executar(new RemoverMasterInput($this->ator(), $userId, $produto));
+            $this->addFlash('success', $this->texto($produto === ProdutoDoMaster::Med ? 'master.masters.removido_med' : 'master.masters.removido', $removido->nome));
         } catch (OperacaoDeMasterRecusada $e) {
             $this->addFlash('error', $this->texto($e->chave()));
         }
 
         return $this->voltarParaPermissoes();
+    }
+
+    /**
+     * Produto do POST (P1 e P5): sem o campo, BlueJus (o POST de antes continua igual); valor fora da lista é recusado,
+     * nunca tratado como BlueJus.
+     */
+    private function produto(Request $request): ProdutoDoMaster
+    {
+        if (!$request->request->has('produto')) {
+            return ProdutoDoMaster::BlueJus;
+        }
+
+        return ProdutoDoMaster::tryFrom($request->request->getString('produto'))
+            ?? throw new OperacaoDeMasterRecusada(OperacaoDeMasterRecusada::RECUSA_PRODUTO_DESCONHECIDO);
     }
 
     private function texto(string $chave, string $nome = ''): string

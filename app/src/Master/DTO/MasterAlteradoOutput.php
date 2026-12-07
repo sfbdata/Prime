@@ -6,7 +6,7 @@ namespace App\Master\DTO;
 
 use App\Entity\Auth\User;
 
-/** Quem foi promovido a Master secundário ou deixou de ser Master: base da mensagem de sucesso. */
+/** Quem foi promovido a Master secundário (ou a Master Med) ou deixou de ser: base da mensagem de sucesso. */
 final readonly class MasterAlteradoOutput
 {
     public function __construct(
