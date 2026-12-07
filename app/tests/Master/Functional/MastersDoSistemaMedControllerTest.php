@@ -233,6 +233,26 @@ final class MastersDoSistemaMedControllerTest extends JusPrimeWebTestCase
         self::assertSame([], $this->auditoriaDeRoles($master));
     }
 
+    #[TestDox('Produto enviado como lista é pedido inválido (400) e não muda papel nenhum')]
+    public function testProdutoComoListaRecusado(): void
+    {
+        $alvo = $this->usuario('Ana Secundária', ['ROLE_USER']);
+        $this->vincular($alvo, $this->escritorio, sistema: false);
+        $soMed = $this->usuario('Mara Médica', ['ROLE_MASTER_MED']);
+        $this->entrar($this->primario);
+
+        $this->client->request('POST', '/master/masters/promover', ['_token' => 'TOKEN_master_promover', 'usuario' => $alvo->getId(), 'produto' => ['med']]);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->client->request('POST', '/master/masters/' . $soMed->getId() . '/remover', ['_token' => 'TOKEN_master_remover_' . $soMed->getId(), 'produto' => ['med']]);
+        self::assertResponseStatusCodeSame(400);
+
+        self::assertSame(['ROLE_USER'], array_values($this->recarregar($alvo)->getRoles()));
+        self::assertContains('ROLE_MASTER_MED', $this->recarregar($soMed)->getRoles());
+        self::assertSame([], $this->auditoriaDeRoles($alvo));
+        self::assertSame([], $this->auditoriaDeRoles($soMed));
+    }
+
     #[TestDox('POST sem produto faz o que fazia: promover dá ROLE_SUPER_ADMIN; remover tira só ele e recusa quem só é Master Med')]
     public function testSemProdutoIgualAAntes(): void
     {

@@ -283,7 +283,8 @@ final class MastersDoSistemaControllerTest extends JusPrimeWebTestCase
         $form = $crawler->filter('form[data-mp-form-promover]');
         self::assertSame('/master/masters/promover', $form->attr('action'));
         self::assertSame('Escolha um usuário da conta *', $form->filter('option')->first()->text());
-        $opcoes = $form->filter('option[value!=""]')->each(fn ($o) => $o->text());
+        // O formulário ganhou o select "Produto": os candidatos são as opções do select de usuário.
+        $opcoes = $form->filter('select[name="usuario"] option[value!=""]')->each(fn ($o) => $o->text());
         self::assertSame(['Ana Secundária · Advogado (a)', 'Paulo Primário · Usuário Primário'], $opcoes, 'secundário e primário do escritório; nem de outro escritório, nem inativo, nem Master');
         self::assertStringContainsString('Precisa estar cadastrado antes como usuário da conta.', $form->text());
         self::assertStringContainsString('Master secundário tem os poderes do sistema, mas não pode excluir o Master primário. Toda promoção e remoção vai para a auditoria.', $form->text());
