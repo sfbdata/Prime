@@ -25,7 +25,10 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   cima, como no desenho 21, no PR 2.
 - 07/12, Samuel: **D7 = o BlueJus guarda** patrocínio, campanha, aviso aos médicos, recompensa e configuração
   global do Med. O Master cadastra no BlueJus e o BlueJus manda ao Med pela API do Med. Tabelas novas aprovadas.
-- Nenhuma decisão da seção 2 está pendente. Seguem abertas só as perguntas da seção 12.
+- 07/12, Coordenador: perguntas da seção 12 decididas pela recomendação (indicador de sites publicados, frase
+  do alerta A1, custo estimado, recompensas). O desenho se contradiz no indicador e na frase, então não conta
+  como desvio.
+- Pendente: só o **domínio dos sites** (seção 12, item 7), aguardando o Samuel.
 
 ## 1. O que é, em uma página
 
@@ -138,7 +141,8 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
    - Receita de patrocínio = soma do valor mensal dos patrocínios no ar.
    - Ajustes aprovados = soma de horas × valor da hora dos chamados com orçamento aceito pelo médico.
    - Custo estimado = soma do custo por conta. O desenho avisa "a confirmar com o T.I.": não existe fonte hoje.
-     Pergunta aberta: lançamento manual pelo Master (como o Custos do Master) ou valor enviado pelo Med.
+     Decidido pelo Coordenador em 07/12: lançamento manual pelo Master, no padrão do Custos do Master
+     (`LancamentoDeCusto`). Fica em zero até alguém lançar.
    - Resultado = receita + ajustes − custo. Conta suspensa: "Sem custo".
    - Nenhuma cobrança é feita ao médico pelo uso do sistema.
 6. **Desempenho.** Suspensa: "fora do ar". Com erro em 24h: "Observar". Sem erro: "Saudável".
@@ -154,8 +158,9 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
     aprovação do médico → execução só naquela conta → registro na auditoria. Situações: `Em análise`,
     `Respondido`, `Aguardando orçamento`, `Orçamento enviado`, `Concluído`. Só "Ajuste personalizado" tem
     orçamento. O sistema é gratuito; o ajuste sob medida é pago.
-12. **Recompensas.** Catálogo fixo de três itens no desenho. Quem concede e quando é regra a escrever no PR da
-    aba (o desenho só lista).
+12. **Recompensas.** Catálogo fixo de três itens no desenho. Decidido pelo Coordenador em 07/12: a concessão é
+    **automática** quando a conta atinge o critério (1, 3 ou 5 indicações que viraram conta), com registro na
+    auditoria; o BlueJus manda a ordem `recompensa.conceder` e o Med aplica (vitrine, fila, identidade visual).
 13. **Notificações.** Aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca levam conteúdo
     clínico. Alvo: "Todas as contas" ou um filtro (ex.: "Contas com questionário incompleto").
 14. **Métricas.** Mede visita, origem e contato. Nada que indique condição de saúde do visitante é gravado nem
@@ -175,7 +180,7 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
 | # | Indicador | Regra | Linha de baixo | Clicar leva a |
 |---|---|---|---|---|
 | I1 | MÉDICOS | total de contas no espelho (não excluídas) | "N ativos · N em teste · N suspensa" | Contas |
-| I2 | SITES PUBLICADOS | **proposta, a confirmar** (nota abaixo): contas cujo site o Med informa como publicado. No protótipo: não suspensa e questionário ≥ 60% | "em <domínio dos sites>" | Contas |
+| I2 | SITES PUBLICADOS | contas cujo site o Med informa como publicado (decidido pelo Coordenador em 07/12; nota abaixo) | "em <domínio dos sites>" | Contas |
 | I3 | SECRETÁRIAS | usuários com papel de secretária | "usuários sem acesso clínico" | Usuários e CRMs |
 | I4 | CRMs ÚNICOS | pares distintos (UF, número) entre as contas | "N com inscrição secundária" | Usuários e CRMs |
 | I5 | ATENDIMENTOS | soma da quantidade de atendimentos das contas | "registrados pelas contas" | Contas |
@@ -186,8 +191,8 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
 Notas:
 
 - **I2, divergência do protótipo.** O protótipo conta como publicado "não suspensa e questionário ≥ 60%", mas a
-  trava de publicação retém abaixo de 100%. As duas regras não batem. Proposta: o indicador usa a situação do site
-  que o Med informa (uma regra só). Pergunta ao Samuel se o 60% era intenção do Farlei.
+  trava de publicação retém abaixo de 100%. As duas regras não batem dentro do próprio desenho.
+  Decidido pelo Coordenador em 07/12: uma regra só, o indicador usa a situação do site que o Med informa.
 - **I6**: a legenda "receitas, atestados e relatórios" é texto do desenho; o número é o total de documentos, sem
   recorte por tipo (proibido 9 da seção 8).
 - **I5 e I6** são só contagens por conta. O BlueJus não recebe a lista, a data, o tipo nem o paciente de cada
@@ -210,8 +215,9 @@ Cada item tem ícone, título, uma frase e leva à aba responsável. Sem item: "
 | A5 | Patrocínio encerrando | patrocínio no ar cujo fim cai em até **15 dias** (D3). Sem data de fim, não alerta | "<patrocinador> · patrocínio encerra em dd/mm/aaaa". "Renovar ou liberar o espaço na grade." | Patrocínio e publicidade |
 
 Notas: uma conta pode gerar A1 e A3 ao mesmo tempo (o desenho mostra os dois). A frase do A1 ("publica com
-lacunas") só é verdadeira com a trava de questionário desligada; com ela ligada o site fica retido. Proposta:
-trocar a frase conforme a trava. É desvio de texto do desenho, logo pergunta ao Samuel.
+lacunas") só é verdadeira com a trava de questionário desligada; com ela ligada o site fica retido. Decidido
+pelo Coordenador em 07/12: a frase muda conforme a trava. Desligada, a do desenho. Ligada: "O site fica retido até o
+questionário ser concluído."
 
 ### Limites de projeto (LGPD)
 
@@ -437,7 +443,7 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedAviso` | aba 13 | texto, alvo, data, situacao |
 | `MedRecompensa` | aba 12 | nome, descricao, criterio |
 | `MedConfiguracao` | aba 8 | dominio, modelo, armazenamentoPadrao, usuariosPorConta, agendaPadrao, exigeQuestionario, exigeConferenciaDeCrm |
-| `MedCustoDaConta` | aba 5 | conta, mes, valor, origem (pergunta aberta da regra 5) |
+| `MedCustoDaConta` | aba 5 | conta, mes, valor (lançado pelo Master, regra 5; avaliar no PR 7 se basta o `LancamentoDeCusto` com categoria Med, sem tabela nova) |
 | `MedFatoRecebido` | anti-repetição e trilha da API 1 | idDaMensagem (único), tipo, versao, aconteceuEm, recebidoEm, resultado (aceito, recusado, repetido), motivo |
 | `MedComando` | ordens do Master (API 2) | id, tipo, contaAlvo, dados, pedidoPor, pedidoEm, estado, tentativas, respondidoEm, motivoDaRecusa |
 | `MedIntegracao` | estado da ligação | idDaChave, estado, ultimoFatoEm, ultimaConferenciaEm, correcoesDaUltimaConferencia (os segredos e o endereço do Med ficam em variável de ambiente, não na tabela) |
@@ -519,22 +525,25 @@ Os PRs 6 a 9 seguem a skill `desenho-fiel` (inventário item a item do desenho 2
 conferência ✓/✗). O protótipo usa `prompt()` e `alert()` do navegador para os formulários: o desenho é omisso
 sobre a janela, então vale a convenção das janelas do desenho 05 (Perfis 1.2).
 
-## 12. Divergências e perguntas abertas
+## 12. Divergências e perguntas
 
-Além das decisões da seção 2:
+Além das decisões da seção 2. Só o item 7 está aberto.
 
-1. **Indicador "Sites publicados"**: 60% no indicador, 100% na trava (nota do I2).
-2. **Frase do alerta A1** contradiz a trava ligada (nota da seção 6).
+1. **Indicador "Sites publicados"**: decidido pelo Coordenador em 07/12: conta o site que o Med informa como
+   publicado (nota do I2).
+2. **Frase do alerta A1**: decidido pelo Coordenador em 07/12: muda conforme a trava (nota da seção 6).
 3. **Retenção**: decidida, 365 dias e sem a frase "como prevê a LGPD" (D4). É desvio do texto do desenho 21,
    que diz 30 dias. Segue para os advogados (J2).
-4. **Custo estimado** não tem fonte (regra 5).
+4. **Custo estimado**: decidido pelo Coordenador em 07/12: lançamento manual pelo Master (regra 5).
 5. **Menu do protótipo**: decidido na frente 33 (07/12): a entrada do painel é o item "MASTER MED" no menu de
    cima, como no desenho 21, e entra no PR 2.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
 7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do
-   modelo fala em `nome.bluejus.com.br`. Qual vale é pergunta ao Samuel (e mexe em DNS, que é dele).
-8. **Recompensas**: quem concede e como o Med aplica (vitrine, fila) não está no desenho.
+   modelo fala em `nome.bluejus.com.br`. **Aguardando o Samuel** (mexe em DNS, que é dele).
+   Recomendação registrada: `med.bluejus.com.br`, que separa o Med do BlueJus.
+8. **Recompensas**: decidido pelo Coordenador em 07/12: concessão automática ao atingir o critério, com
+   registro na auditoria; o Med aplica (regra 12 da seção 4).
 
 ## 13. Testes esperados (por PR)
 
