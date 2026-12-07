@@ -8,6 +8,22 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.27.0] - 2026-12-07
+
+### Adicionado
+
+- Master: a central do Med (`/master/med`) ganha a casca do desenho 21: título, botões "Perfis" e "Relatório", o aviso fixo de que o painel mostra só metadados, as 17 abas (em faixa e, em tela estreita, em lista suspensa; a aba aberta vai no endereço `#sec=chave`), os 8 indicadores da Visão geral em zero, "Crescimento" e "Precisa da sua atenção" vazios, e em cada aba o cartão com título, subtítulo, os textos fixos de regra (CFM, LGPD, travas do patrocínio) e o estado vazio. Nenhum dado de exemplo. As ações que dependem dos dados do Med (Nova conta, Exportar CSV, Salvar configurações, Nova campanha, Novo aviso, Novo patrocínio, Relatório, buscas e filtros) ficam desativadas até o Med enviar os dados. A troca de aba é do `public/js/master/med-painel.js`, sem script inline e sem gravar nada no navegador. O cartão provisório do PR anterior ("Nenhum dado do Med BlueJus chegou a este painel.") saiu, substituído pelas abas.
+- Menu de cima: item "MASTER MED" no fim da barra, só para quem abre a central do Med (`RegraDosMasters::podeAdministrarOMed`, pela função Twig nova `pode_administrar_o_med()`); aceso com `aria-current="page"` na própria central. Para os demais usuários o menu não muda.
+- Painel do Master: botão "Master Med" no cabeçalho, ao lado do "Voltar", que abre a central do Med em outra aba.
+- Perfis: papel global novo `ROLE_MASTER_MED` (Master do Sistema Med BlueJus), separado do Master do BlueJus. Não abre o Painel do Master, não ganha passe livre de permissão e não conta como Master. A regra mora em `RegraDosMasters` (`ehMasterMed`, `podeAdministrarOMed`).
+- Perfis: a lista "Perfis do Escritório" ganha as faixas "MASTERS DA PLATAFORMA" e "USUÁRIO BLUEJUS", o símbolo do produto nas linhas de Master e a linha "Master do Sistema Med BlueJus" (selo MASTER MED), que abre a central do Med em outra aba. O Master do BlueJus vê as duas linhas de Master; o Master Med vê só a do Med; os demais não veem nenhuma. A linha do Master passa a se chamar "Master do Sistema BlueJus", com o selo MASTER BLUEJUS, e as linhas de Master ganham o realce lilás do desenho.
+- Master: nova página `/master/med` (`master_med_painel`), por enquanto só com o título e um aviso de que ainda não há dados do Med. Abre para o Master do BlueJus e para o Master Med.
+- Comando `app:master-med:definir <email> [--remover]` para dar ou tirar o papel de Master Med (só mexe nesse papel; a troca vai para a auditoria).
+- Master, aba Permissões, bloco "Masters do sistema": o rodapé "Promover a Master" ganha o select "Produto" ("BlueJus", o padrão, ou "Med BlueJus"), ao lado do select do usuário. Com "Med BlueJus", a promoção dá só o papel `ROLE_MASTER_MED` (nunca `ROLE_SUPER_ADMIN` nem `ROLE_MASTER_PRIMARIO`), com as mesmas guardas de hoje: só o Master primário promove; o usuário existe, tem conta ativa e vínculo ativo com o escritório em que o primário está. Recusas novas: o usuário já é Master Med; o usuário já é Master do BlueJus (já administra o Med); produto fora da lista. Com "Med BlueJus", quem já é Master Med some da lista de usuários.
+- A lista "Masters do sistema" mostra também quem é só Master Med, depois dos Masters do BlueJus, com avatar e selo "MASTER MED" nas cores do Med e o texto " · Med BlueJus". A contagem soma essas linhas. Só o Master primário vê a lixeira dessas linhas; ela tira só o `ROLE_MASTER_MED`. Quem é Master do BlueJus e também tem o papel do Med fica na linha de Master, sem lixeira do Med: para tirar só o papel do Med dessa pessoa, use o comando `app:master-med:definir <email> --remover`.
+- A mesma rota de remover recebe o produto no POST. Sem produto, ela faz o que fazia (tira `ROLE_SUPER_ADMIN` e recusa quem não é Master do BlueJus). A troca de papéis vai para a auditoria sem escritório, como as promoções de hoje. O comando `app:master-med:definir` continua como reserva.
+- Código: enum `App\Master\Enum\ProdutoDoMaster` (o papel de cada produto num lugar só), `PromoverMasterUseCase` e `RemoverMasterUseCase` com o produto nos DTOs, `PainelMasterRepository::mastersMed()` e o campo `masterMed` nos candidatos.
+
 ## [3.26.0] - 2026-12-04
 
 ### Adicionado
@@ -3029,7 +3045,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.26.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.27.0...HEAD
+[3.27.0]: https://github.com/sfbdata/Prime/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/sfbdata/Prime/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/sfbdata/Prime/compare/v3.24.1...v3.25.0
 [3.24.1]: https://github.com/sfbdata/Prime/compare/v3.24.0...v3.24.1
