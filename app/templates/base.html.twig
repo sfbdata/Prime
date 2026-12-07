@@ -321,7 +321,7 @@
                                    aria-haspopup="menu" aria-label="{{ 'moldura.cabecalho.menu_usuario'|trans }}">
                                     <div class="navtop-user-info d-none d-md-flex">
                                         <span class="navtop-username">{{ app.user.fullName }}</span>
-                                        {% set papelNaBarra = papel_na_barra() %}
+                                        {% set papelNaBarra = papel_na_barra((app.request.attributes.get('_route') ?? '') == 'master_med_painel') %}
                                         {% if papelNaBarra %}<span class="navtop-user-papel">{{ papelNaBarra }}</span>{% endif %}
                                     </div>
                                     <span class="navtop-avatar" id="navtopAvatar">
