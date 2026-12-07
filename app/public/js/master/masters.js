@@ -1,6 +1,8 @@
 /* BlueJus · Painel do Master, aba Permissões: bloco "Masters do sistema"
    (desenho docs/design/perfis-1.2/05 - Perfis 1.2 - VS 18.10.26.dc.html, linhas 317-336, 624 e 641-652).
    - select "Promover a Master": mostra "e-mail · OAB" do escolhido e a mensagem de erro sem escolha;
+   - select "Produto" (spec docs/specs/master-med-perfil-e-casca.md §4c, P1 e P6): com "Med BlueJus", quem já é Master Med
+     some da lista de usuários e a escolha que ficar inválida é limpa; a confirmação e o texto mudam para o Master Med;
    - confirmação interna (promover e remover Master) no lugar do window.confirm. A mesma confirmação
      serve ao painel.js (suspender, reativar e excluir conta, esta com a palavra EXCLUIR) por window.BJMasterConf.abrir(op).
    - Textos no catálogo (master.js.masters.*, entregue pelo painel com catalogo_js); o termo Master vem de termos.master.
@@ -12,6 +14,7 @@
 
   const COR_ROXO = '#7a3e8f';
   const COR_PERIGO = '#a3232b';
+  const COR_MED = '#0b6b5e';
   const qs = (sel, el) => (el || raiz).querySelector(sel);
   const T = (chave, params) => window.BJ_T.t(chave, Object.assign({ papel: window.BJ_T.t('termos.master') }, params));
 
@@ -115,7 +118,22 @@
     const sel = qs('[data-mp-promover-select]', form);
     const info = qs('[data-mp-promover-info]', form);
     const msg = qs('[data-mp-promover-msg]', form);
+    const produto = qs('[data-mp-promover-produto]', form);
+    const busca = qs('[data-mp-promover-busca]', form);
     const escolhido = () => sel.options[sel.selectedIndex];
+    const ehMed = () => !!produto && produto.value === 'med';
+    const jaEhMasterMed = op => op.getAttribute('data-master-med') === '1';
+
+    // Busca (pedido M3 do Farlei, 24/11) e produto juntos: o select guarda todos os usuários; a busca esconde as opções
+    // que não casam (o escolhido fica sempre) e o produto Med esconde também quem já é Master Med (P6).
+    const filtrar = () => {
+      const t = busca ? window.BJBusca.termo(busca.value) : '';
+      Array.from(sel.options).forEach(op => {
+        // hidden esconde no Chrome e no Firefox; o Safari ignora hidden em <option>, então ela também fica desabilitada.
+        if (op.value) op.hidden = op.disabled = op.selected ? false : !window.BJBusca.casa(op.getAttribute('data-busca'), t);
+        if (op.value && ehMed() && jaEhMasterMed(op)) op.hidden = op.disabled = true;
+      });
+    };
 
     sel.addEventListener('change', () => {
       info.textContent = sel.value ? escolhido().getAttribute('data-info') : info.getAttribute('data-padrao');
@@ -123,15 +141,30 @@
       msg.classList.remove('is-erro');
     });
 
+    if (produto) produto.addEventListener('change', () => {
+      // A escolha que deixou de valer (já é Master Med, produto Med) volta para "Escolha um usuário".
+      if (ehMed() && sel.value && jaEhMasterMed(escolhido())) {
+        sel.value = '';
+        sel.dispatchEvent(new Event('change'));
+      }
+      filtrar();
+    });
+    if (busca) busca.addEventListener('input', filtrar);
+
     qs('[data-mp-promover]', form).addEventListener('click', () => {
       if (!sel.value) {
         msg.textContent = T('master.js.masters.escolha');
         msg.classList.add('is-erro');
         return;
       }
-      abrirConf({
+      const nome = escolhido().getAttribute('data-nome');
+      abrirConf(ehMed() ? {
+        titulo: T('master.js.masters.promover_med_titulo'), icone: 'bi-heart-pulse', cor: COR_MED, botao: T('master.js.masters.promover_botao'),
+        texto: T('master.js.masters.promover_med_texto', { nome }),
+        aoConfirmar: () => form.submit()
+      } : {
         titulo: T('master.js.masters.promover_titulo'), icone: 'bi-stars', cor: COR_ROXO, botao: T('master.js.masters.promover_botao'),
-        texto: T('master.js.masters.promover_texto', { nome: escolhido().getAttribute('data-nome') }),
+        texto: T('master.js.masters.promover_texto', { nome }),
         aoConfirmar: () => form.submit()
       });
     });
@@ -152,24 +185,19 @@
       if (nenhum) nenhum.hidden = algum || !raiz.querySelector('[data-mp-master-busca]');
     });
   }
-  // Promover: o select guarda todos os usuários; a busca esconde as opções que não casam (o escolhido fica sempre).
-  const buscaPromover = form && qs('[data-mp-promover-busca]', form);
-  if (buscaPromover) {
-    const sel = qs('[data-mp-promover-select]', form);
-    buscaPromover.addEventListener('input', () => {
-      const t = window.BJBusca.termo(buscaPromover.value);
-      Array.from(sel.options).forEach(op => {
-        // hidden esconde no Chrome e no Firefox; o Safari ignora hidden em <option>, então ela também fica desabilitada.
-        if (op.value) op.hidden = op.disabled = op.selected ? false : !window.BJBusca.casa(op.getAttribute('data-busca'), t);
-      });
-    });
-  }
+  // Promover: a busca do select de usuários mora no bloco do formulário, junto com o filtro do produto (filtrar()).
 
-  /* ---------- remover Master secundário (só no HTML do Master primário) ---------- */
+  /* ---------- remover Master secundário ou Master Med (só no HTML do Master primário) ---------- */
   raiz.querySelectorAll('[data-mp-remover-master]').forEach(btn => btn.addEventListener('click', () => {
-    abrirConf({
+    const nome = btn.getAttribute('data-nome');
+    // A linha do Master Med (data-produto="med") manda o produto no POST e tira só o ROLE_MASTER_MED (P5).
+    abrirConf(btn.getAttribute('data-produto') === 'med' ? {
+      titulo: T('master.js.masters.remover_med'), icone: 'bi-heart-pulse', cor: COR_PERIGO, botao: T('master.js.masters.remover_med'),
+      texto: T('master.js.masters.remover_med_texto', { nome }),
+      aoConfirmar: () => btn.closest('form').submit()
+    } : {
       titulo: T('master.js.masters.remover'), icone: 'bi-person-dash', cor: COR_PERIGO, botao: T('master.js.masters.remover'),
-      texto: T('master.js.masters.remover_texto', { nome: btn.getAttribute('data-nome') }),
+      texto: T('master.js.masters.remover_texto', { nome }),
       aoConfirmar: () => btn.closest('form').submit()
     });
   }));

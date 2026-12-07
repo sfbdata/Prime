@@ -46,6 +46,13 @@ master:
             promover_info: Precisa estar cadastrado antes como usuário da conta.
             promover_msg: Master secundário tem os poderes do sistema, mas não pode excluir o Master primário. Toda promoção e remoção vai para a auditoria.
             promover: Promover
+            # Spec master-med-perfil-e-casca §4c (P1, P4): o produto ao promover e as linhas de quem só é Master Med.
+            produto: Produto
+            produto_bluejus: BlueJus
+            produto_med: Med BlueJus
+            produtos_med: Med BlueJus
+            tag_med: '{papel} Med'
+            remover_med: Remover este Master Med
         poderes:
             titulo: Poderes exclusivos do Master
             fixos_dica: Fixos, não podem ser removidos nem transferidos
@@ -557,6 +564,8 @@ master:
     masters:
         promovido: '"{nome}" agora é {papel} secundário.'
         removido: '"{nome}" deixou de ser {papel}.'
+        promovido_med: '"{nome}" agora é {papel} Med.'
+        removido_med: '"{nome}" deixou de ser {papel} Med.'
         recusa:
             so_primario: Só o Master primário pode promover ou remover Masters.
             outro_escritorio: Entre no escritório do usuário para promovê-lo a Master.
@@ -566,6 +575,10 @@ master:
             so_usuario_ativo: Só usuários ativos desta conta podem ser promovidos a Master.
             nao_e_master: Este usuário não é Master.
             excluir_primario: O Master primário não pode ser excluído.
+            produto_desconhecido: Escolha um produto da lista.
+            ja_master_med: Este usuário já é Master Med.
+            ja_administra_o_med: Este usuário já é Master do BlueJus e já administra o Med BlueJus.
+            nao_e_master_med: Este usuário não é Master Med.
     # P3: o mapa mundial (master/mapa_mundo, a página do iframe). O mapa do Brasil fica com a 4b (spec §8).
     mapa:
         titulo_mundo: Mapa mundial por país
@@ -1587,6 +1600,10 @@ master:
             promover_texto: '"{nome}" passará a ter todos os poderes do sistema (contas, limites, planos, configurações e auditoria), como {papel} secundário. Ele não poderá excluir o {papel} primário.'
             remover: 'Remover {papel}'
             remover_texto: '"{nome}" deixa de ser {papel} e perde os poderes do sistema. A remoção fica registrada na auditoria.'
+            promover_med_titulo: 'Promover a {papel} Med'
+            promover_med_texto: '"{nome}" passará a administrar o Med BlueJus (contas dos médicos, sites publicados, chamados e patrocínio), como {papel} Med. Ele não recebe os poderes do sistema BlueJus.'
+            remover_med: 'Remover {papel} Med'
+            remover_med_texto: '"{nome}" deixa de ser {papel} Med e perde o acesso à central do Med. A remoção fica registrada na auditoria.'
         # P3: recursos.js (Telas e recursos). O nome, o grupo e a descrição de cada linha vêm do servidor.
         recursos:
             sem_motivo: Sem motivo informado

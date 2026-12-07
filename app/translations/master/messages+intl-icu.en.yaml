@@ -39,6 +39,12 @@ master:
             promover_info: Must already be registered as a user of the account.
             promover_msg: A secondary Master has the system powers but cannot delete the primary Master. Every promotion and removal goes to the audit trail.
             promover: Promote
+            produto: Product
+            produto_bluejus: BlueJus
+            produto_med: Med BlueJus
+            produtos_med: Med BlueJus
+            tag_med: '{papel} Med'
+            remover_med: Remove this Master Med
         poderes:
             titulo: Master-only powers
             fixos_dica: Fixed, cannot be removed or transferred
@@ -523,6 +529,8 @@ master:
     masters:
         promovido: '"{nome}" is now a secondary {papel}.'
         removido: '"{nome}" is no longer a {papel}.'
+        promovido_med: '"{nome}" is now a {papel} Med.'
+        removido_med: '"{nome}" is no longer a {papel} Med.'
         recusa:
             so_primario: Only the primary Master can promote or remove Masters.
             outro_escritorio: Enter the user firm to promote them to Master.
@@ -532,6 +540,10 @@ master:
             so_usuario_ativo: Only active users of this account can be promoted to Master.
             nao_e_master: This user is not a Master.
             excluir_primario: The primary Master cannot be deleted.
+            produto_desconhecido: Choose a product from the list.
+            ja_master_med: This user is already a Master Med.
+            ja_administra_o_med: This user is already a BlueJus Master and already manages Med BlueJus.
+            nao_e_master_med: This user is not a Master Med.
     mapa:
         titulo_mundo: World map by country
         carregando_mapa: Loading map…
@@ -1531,6 +1543,10 @@ master:
             promover_texto: '"{nome}" will have all system powers (accounts, limits, plans, settings, and audit), as a secondary {papel}. They will not be able to delete the primary {papel}.'
             remover: 'Remove {papel}'
             remover_texto: '"{nome}" is no longer a {papel} and loses the system powers. The removal is recorded in the audit trail.'
+            promover_med_titulo: 'Promote to {papel} Med'
+            promover_med_texto: '"{nome}" will manage Med BlueJus (doctor accounts, published sites, tickets, and sponsorship), as {papel} Med. They do not receive the BlueJus system powers.'
+            remover_med: 'Remove {papel} Med'
+            remover_med_texto: '"{nome}" is no longer a {papel} Med and loses access to the Med center. The removal is recorded in the audit trail.'
         recursos:
             sem_motivo: No reason provided
             volta_em: 'returns on {data}'

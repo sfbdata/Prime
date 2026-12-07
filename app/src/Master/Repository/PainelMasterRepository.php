@@ -503,18 +503,50 @@ class PainelMasterRepository
     }
 
     /**
+     * Quem é SÓ Master Med (`ROLE_MASTER_MED` sem `ROLE_SUPER_ADMIN`), por nome (spec master-med-perfil-e-casca §4c, P4).
+     * Entram na lista "Masters do sistema" depois dos Masters do BlueJus; quem tem os dois papéis já aparece em
+     * masters(), como Master do BlueJus. Mesma busca textual de masters(): o nome exato entre aspas.
+     *
+     * @return list<array{id: int, nome: string, email: string, oabNumero: ?string, oabUf: ?string}>
+     */
+    public function mastersMed(): array
+    {
+        $linhas = $this->conexao->fetchAllAssociative(
+            'SELECT u.id, u.full_name, u.email, u.oab_numero, u.oab_uf
+               FROM "user" u
+              WHERE u.roles::text LIKE :med
+                AND u.roles::text NOT LIKE :papel
+           ORDER BY u.full_name, u.id',
+            [
+                'med'   => '%"' . RegraDosMasters::PAPEL_MASTER_MED . '"%',
+                'papel' => '%"' . RegraDosMasters::PAPEL_MASTER . '"%',
+            ],
+        );
+
+        return array_map(static fn (array $l): array => [
+            'id'        => (int) $l['id'],
+            'nome'      => (string) $l['full_name'],
+            'email'     => (string) $l['email'],
+            'oabNumero' => self::textoOuNulo($l['oab_numero']),
+            'oabUf'     => self::textoOuNulo($l['oab_uf']),
+        ], $linhas);
+    }
+
+    /**
      * Quem pode ser promovido a Master secundário (spec perfis-1.2-masters M5): vínculo ATIVO com o
      * escritório informado (o da sessão do Master), qualquer perfil (o primário do escritório entra, com o
      * nome exibido "Usuário Primário"; decisão do dono em 29/10), conta ativa e ainda sem `ROLE_SUPER_ADMIN`. Recorte por escritório:
-     * nada de outro escritório entra na lista.
+     * nada de outro escritório entra na lista. `masterMed` diz quem já tem `ROLE_MASTER_MED`: a tela o esconde quando o
+     * produto escolhido é o Med (spec master-med-perfil-e-casca §4c, P6); o servidor recusa de qualquer jeito.
      *
-     * @return list<array{id: int, nome: string, email: string, perfil: ?string, oabNumero: ?string, oabUf: ?string}>
+     * @return list<array{id: int, nome: string, email: string, perfil: ?string, oabNumero: ?string, oabUf: ?string, masterMed: bool}>
      */
     public function candidatosAMaster(int $tenantId): array
     {
         $linhas = $this->conexao->fetchAllAssociative(
             'SELECT u.id, u.full_name, u.email, u.oab_numero, u.oab_uf,
-                    CASE WHEN tr.is_system THEN :primario ELSE tr.name END AS perfil
+                    CASE WHEN tr.is_system THEN :primario ELSE tr.name END AS perfil,
+                    (u.roles::text LIKE :med) AS master_med
                FROM user_tenant ut
                JOIN "user" u ON u.id = ut.user_id
           LEFT JOIN tenant_role tr ON tr.id = ut.tenant_role_id
@@ -523,7 +555,12 @@ class PainelMasterRepository
                 AND u.is_active = TRUE
                 AND u.roles::text NOT LIKE :papel
            ORDER BY u.full_name, u.id',
-            ['tenant' => $tenantId, 'primario' => TenantRole::NOME_EXIBIDO_PRIMARIO, 'papel' => '%"' . RegraDosMasters::PAPEL_MASTER . '"%'],
+            [
+                'tenant'   => $tenantId,
+                'primario' => TenantRole::NOME_EXIBIDO_PRIMARIO,
+                'papel'    => '%"' . RegraDosMasters::PAPEL_MASTER . '"%',
+                'med'      => '%"' . RegraDosMasters::PAPEL_MASTER_MED . '"%',
+            ],
             ['tenant' => ParameterType::INTEGER],
         );
 
@@ -534,6 +571,7 @@ class PainelMasterRepository
             'perfil'    => self::textoOuNulo($l['perfil']),
             'oabNumero' => self::textoOuNulo($l['oab_numero']),
             'oabUf'     => self::textoOuNulo($l['oab_uf']),
+            'masterMed' => (bool) $l['master_med'],
         ], $linhas);
     }
 
