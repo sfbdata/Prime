@@ -8,6 +8,24 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.28.0] - 2026-12-07
+
+### Adicionado
+
+- Ponto: as batidas recusadas por GPS no `POST /ponto/batida` passam a ser gravadas na tabela nova `ponto_batida_recusada` (migration `Version20261207190000`), com o escritório, a pessoa, a hora da chegada do pedido (`ocorrida_em`), o motivo (`fora_do_raio`, `gps_impreciso`, `sem_posicao`, `posicao_invalida`) e a precisão do GPS em metros (nula quando não veio número possível). Nenhuma coordenada, sede, distância, IP ou texto livre é gravado.
+- A resposta da batida não muda (mesmo código, mesmo JSON, mesmos textos). A gravação é por DBAL, em transação própria (`RegistrarBatidaRecusadaUseCase` e `BatidaRecusadaRepository`); se falhar, a falha vai para o log e a pessoa recebe a recusa de sempre.
+- As outras recusas da batida (permissão, CSRF, envio repetido, fila, intervalo, facial, motivo do trabalho externo) e o trabalho externo aceito não gravam. Nenhuma tela, rota ou texto novo.
+- As linhas saem com a pessoa e com o escritório (FKs em cascata) e entram na ordem de deleção da purga do escritório.
+
+### Alterado
+
+- Ponto, cerca da batida no servidor (`CercaDoPonto`): o teto da precisão do GPS que conta a favor de quem está perto da borda do raio passa de 50 m para 100 m (`TETO_DA_PRECISAO_METROS`). A batida com o círculo da precisão encostando no raio (distância menos precisão até o raio) é aceita normalmente, sem aviso, com a precisão até 100 m. Acima de 100 m continua a recusa 422 "GPS impreciso"; quem está com certeza fora (distância menos precisão além do raio) continua com a recusa 403 "fora do raio". Os textos e os códigos das recusas, o trabalho externo e a tela não mudam (spec `docs/specs/ponto-cerca-gps-incerto.md`, reabre a decisão de 11/09/2026).
+- Trilha de auditoria do Ponto: ação nova `batida_aceita_pela_margem` ("Batida aceita pela margem do GPS"), gravada na mesma transação da batida quando ela só entrou por causa da precisão (`PosicaoNaCerca::aceitaPelaMargem()`), com o id da batida, a sede, a distância, o raio e a precisão em metros arredondados. Batida de trabalho externo, home office ou com a geolocalização desligada não gera o evento. Rótulo e texto do detalhe no catálogo `ponto_servidor` (pt_BR e en). Sem migration.
+- Ponto: a tela guarda as leituras do GPS dos últimos 90 segundos e envia a mais precisa entre elas, em vez da última. A idade de cada leitura é a maior entre o tempo decorrido, o relógio do aparelho desde a chegada e o relógio desde a medição do navegador, para a leitura velha não passar por recente com o aparelho dormindo ou com o relógio atrasado; a guarda é esvaziada quando a tela volta a ficar visível. Leitura medida antes de outra já guardada, em outro lugar, não entra. Leitura nova que não se sobrepõe a uma anterior tira a anterior (a pessoa andou). No toque, se a melhor leitura já tem até 50 m, a batida sai na hora; senão, o aparelho tenta melhorar por até 8 segundos e fica com a melhor. Novos `PontoBatida.novaGuardaDeLeituras` e `PontoBatida.lerMelhorPosicao`; `lerPosicaoComPrazo` continua igual, e página antiga no cache segue como antes.
+- Ponto: durante a busca do GPS (até 20 segundos a cada início da busca: abrir a tela, atualizar a localização, nova tentativa), enquanto a melhor leitura está acima de 50 m, o aviso amarelo de hoje mostra "Buscando a melhor localização. Precisão atual: N m.", refeito a cada leitura. Ao chegar a 50 m ou menos vira o aviso verde de hoje; aos 20 s volta o "GPS impreciso" de hoje. Mesma caixa, ícone e cor; chave nova `ponto_cartao.js.gps.buscando` em pt_BR e en.
+- Ponto: a batida guardada sem internet leva também a hora do servidor estimada pelo relógio de tempo decorrido (`horaAncorada`) e o deslocamento medido na abertura da tela (`deslocamentoDoServidor`). O servidor escolhe a hora da batida pela tabela H1, H2 e H3 (spec `docs/specs/ponto-gps-melhor-leitura.md` §4.2; no H1, a maior entre a hora do aparelho corrigida e a ancorada), com os limites de 72 h e de 2 min à frente sobre a hora escolhida. Campos ausentes ou inválidos são ignorados e nada é recusado por eles.
+- Ponto: quando a hora do aparelho diverge da hora ancorada, a batida gravada ganha um evento "Hora da batida divergente" na trilha da aba Auditoria, na mesma transação. A divergência não recusa a batida nem muda a resposta ao aparelho.
+
 ## [3.27.0] - 2026-12-07
 
 ### Adicionado
@@ -3045,7 +3063,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.27.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.28.0...HEAD
+[3.28.0]: https://github.com/sfbdata/Prime/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/sfbdata/Prime/compare/v3.26.0...v3.27.0
 [3.26.0]: https://github.com/sfbdata/Prime/compare/v3.25.0...v3.26.0
 [3.25.0]: https://github.com/sfbdata/Prime/compare/v3.24.1...v3.25.0
