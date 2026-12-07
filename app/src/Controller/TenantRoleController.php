@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
 use App\Form\TenantRoleType;
+use App\Master\Service\RegraDosMasters;
 use App\Repository\PermissionRepository;
 use App\Repository\TenantRoleRepository;
 use App\Repository\UserRepository;
@@ -38,8 +39,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Perfis do escritório (desenho "05 - Perfis 1.0", spec docs/specs/perfis-master-1.0.md §4.1/§4.2).
  *
- * Três classificações: MASTER (linha virtual, só para ROLE_SUPER_ADMIN, abre o Painel do
- * Master), PRIMÁRIO (o perfil isSystem do escritório: acesso total, caixas travadas, D5) e
+ * Três classificações: MASTER (linhas virtuais: a do BlueJus, só para ROLE_SUPER_ADMIN, abre o Painel do
+ * Master; a do Med, para quem administra o Med, abre a central do Med em outra aba; spec
+ * master-med-perfil-e-casca MM5 e MM6), PRIMÁRIO (o perfil isSystem do escritório: acesso total, caixas travadas, D5) e
  * SECUNDÁRIO (os demais perfis, editáveis).
  *
  * O texto que vai à tela (flash, erro do formulário, recusa da hierarquia, descrições da lista) sai do catálogo
@@ -50,6 +52,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class TenantRoleController extends AbstractController
 {
     private const DESCRICAO_MASTER   = 'perfis.lista.descricao_master';
+    private const DESCRICAO_MASTER_MED = 'perfis.lista.descricao_master_med';
     private const DESCRICAO_PRIMARIO = 'perfis.lista.descricao_primario';
     private const DESCRICAO_SECUNDARIO_VAZIA = 'perfis.lista.descricao_secundario_vazia';
     /** Desenho Perfis 1.2 (03.11), `salvar`: a descrição vazia do perfil restrito (P11). */
@@ -63,6 +66,7 @@ final class TenantRoleController extends AbstractController
         private readonly HierarquiaDePerfis $hierarquia,
         private readonly TranslatorInterface $tradutor,
         private readonly ConfiguracaoDeEdicaoRepository $configuracaoDeEdicao,
+        private readonly RegraDosMasters $regraDosMasters,
     ) {}
 
     /** @param array<string, mixed> $parametros */
@@ -185,23 +189,54 @@ final class TenantRoleController extends AbstractController
             ] + $this->acoesDoPerfil($tenant, $role);
         }
 
-        // A linha Master só existe para o Master (D2): nada dela chega ao HTML de quem não é.
-        $master = null;
-        if ($this->isGranted('ROLE_SUPER_ADMIN')) {
-            $master = [
-                'nome'      => $this->traduzir('perfis.lista.master_nome', ['papel' => $this->traduzir('termos.master')]),
-                'descricao' => $this->traduzir(self::DESCRICAO_MASTER),
-                'usuarios'  => count($userRepository->findComPapelGlobal('ROLE_SUPER_ADMIN')),
-            ];
-        }
+        $master    = $this->linhaDoMaster($userRepository);
+        $masterMed = $this->linhaDoMasterMed($userRepository);
 
         return $this->renderLista($tenant, [
             'tenantId'        => $tenantId,
             'perfis'          => $perfis,
             'master'          => $master,
+            'masterMed'       => $masterMed,
             'totalDoCatalogo' => $totalDoCatalogo,
-            'resumo'          => $this->resumoDaLista($perfis, $master),
+            'resumo'          => $this->resumoDaLista($perfis, array_values(array_filter([$master, $masterMed]))),
         ]);
+    }
+
+    /**
+     * A linha Master do BlueJus só existe para o Master (D2): nada dela chega ao HTML de quem não é.
+     *
+     * @return array{nome: string, descricao: string, usuarios: int}|null
+     */
+    private function linhaDoMaster(UserRepository $userRepository): ?array
+    {
+        if (!$this->isGranted('ROLE_SUPER_ADMIN')) {
+            return null;
+        }
+
+        return [
+            'nome'      => $this->traduzir('perfis.lista.master_nome', ['papel' => $this->traduzir('termos.master')]),
+            'descricao' => $this->traduzir(self::DESCRICAO_MASTER),
+            'usuarios'  => count($userRepository->findComPapelGlobal('ROLE_SUPER_ADMIN')),
+        ];
+    }
+
+    /**
+     * MM5: a linha "Master do Sistema Med BlueJus" só chega ao HTML de quem administra o Med (o Master do BlueJus ou o
+     * Master Med). Os usuários dela são os que têm `ROLE_MASTER_MED`.
+     *
+     * @return array{nome: string, descricao: string, usuarios: int}|null
+     */
+    private function linhaDoMasterMed(UserRepository $userRepository): ?array
+    {
+        if (!$this->regraDosMasters->podeAdministrarOMed($this->ator())) {
+            return null;
+        }
+
+        return [
+            'nome'      => $this->traduzir('perfis.lista.master_med_nome', ['papel' => $this->traduzir('termos.master')]),
+            'descricao' => $this->traduzir(self::DESCRICAO_MASTER_MED),
+            'usuarios'  => count($userRepository->findComPapelGlobal(RegraDosMasters::PAPEL_MASTER_MED)),
+        ];
     }
 
     /**
@@ -254,15 +289,16 @@ final class TenantRoleController extends AbstractController
 
     /**
      * Chips do resumo da lista (desenho Perfis 1.2, `pfResumo`). A visão "primario" conta só os
-     * perfis do escritório; a "master" soma a linha Master e só existe para o Master (D2), para
-     * o "Ver como Primário" trocar os números sem nada do Master chegar ao HTML de quem não é.
+     * perfis do escritório; a "master" soma as linhas de Master que o ator recebe (a do BlueJus, a do Med ou as
+     * duas; MM5) e só existe para quem recebe alguma, para o "Ver como Primário" trocar os números sem nada do
+     * Master chegar ao HTML de quem não é. Cada linha de Master é um perfil fixo.
      *
      * @param list<array{classificacao: string, usuarios: int}> $perfis
-     * @param array{usuarios: int}|null                         $master
+     * @param list<array{usuarios: int}>                        $linhasDeMaster
      *
      * @return array{primario: array<string, int>, master: array<string, int>|null}
      */
-    private function resumoDaLista(array $perfis, ?array $master): array
+    private function resumoDaLista(array $perfis, array $linhasDeMaster): array
     {
         $fixos    = count(array_filter($perfis, static fn (array $p): bool => $p['classificacao'] !== 'secundario'));
         $primario = [
@@ -274,10 +310,10 @@ final class TenantRoleController extends AbstractController
 
         return [
             'primario' => $primario,
-            'master'   => $master === null ? null : [
-                'perfis'         => $primario['perfis'] + 1,
-                'usuarios'       => $primario['usuarios'] + $master['usuarios'],
-                'fixos'          => $primario['fixos'] + 1,
+            'master'   => $linhasDeMaster === [] ? null : [
+                'perfis'         => $primario['perfis'] + count($linhasDeMaster),
+                'usuarios'       => $primario['usuarios'] + array_sum(array_column($linhasDeMaster, 'usuarios')),
+                'fixos'          => $primario['fixos'] + count($linhasDeMaster),
                 'personalizados' => $primario['personalizados'],
             ],
         ];

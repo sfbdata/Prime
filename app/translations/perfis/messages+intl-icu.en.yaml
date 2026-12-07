@@ -26,8 +26,19 @@ perfis:
         vazio: No roles found.
         fixo: FIXED
         fixo_dica: 'System role: cannot be deleted'
-        master_nome: '{papel} of the System'
+        master_nome: '{papel} of the BlueJus System'
         descricao_master: The creator of BlueJus (primary Master) and whoever they promote (secondary Master).
+        master_med_nome: '{papel} of the Med BlueJus System'
+        descricao_master_med: 'The same powers, applied to Med BlueJus: doctor accounts, published sites, tickets and sponsorship. Opens the Med hub.'
+        selo_master: '{papel} BlueJus'
+        selo_master_med: '{papel} Med'
+        produto_bluejus: BlueJus
+        produto_med: Med BlueJus
+        grupo:
+            masters: PLATFORM MASTERS
+            masters_sub: manage the products, do not enter the accounts
+            usuarios: BLUEJUS USER
+            usuarios_sub: firm roles, inside the account
         descricao_primario: Whoever opened the account. Firm manager; creates and manages the secondary users. Cannot be deleted.
         descricao_secundario_vazia: Secondary user
         restrito_selo: ACCESS RESTRICTED TO ASSIGNED MATTERS

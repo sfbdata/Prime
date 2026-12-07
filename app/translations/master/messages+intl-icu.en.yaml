@@ -2263,3 +2263,7 @@ master:
     blog:
         js:
             secao: Blog articles
+    med:
+        titulo: Med BlueJus System Master
+        vazio_titulo: No Med BlueJus data has reached this panel.
+        vazio_texto: Doctor accounts, published sites, tickets and sponsorship from Med appear here once Med BlueJus sends this data to BlueJus.

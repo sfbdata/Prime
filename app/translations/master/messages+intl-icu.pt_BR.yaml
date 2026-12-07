@@ -2330,3 +2330,9 @@ master:
     blog:
         js:
             secao: Artigos dos blogs
+    # Central do Med BlueJus, /master/med (spec master-med-perfil-e-casca, PR 1): só a moldura, sem dado. As abas do
+    # desenho 21 chegam no PR 2.
+    med:
+        titulo: Master do Sistema Med BlueJus
+        vazio_titulo: Nenhum dado do Med BlueJus chegou a este painel.
+        vazio_texto: As contas dos médicos, os sites publicados, os chamados e o patrocínio do Med aparecem aqui quando o Med BlueJus enviar esses dados ao BlueJus.

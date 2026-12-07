@@ -5,6 +5,10 @@
    e perfis-1.2-lista §2).
    A linha Master e o seletor "Ver como" só existem no HTML de quem é Master (D2/D7): a prévia
    "Primário" esconde a linha no navegador, sem trocar de usuário.
+   Master Med (spec master-med-perfil-e-casca, MM5 e MM6; desenho 05 Perfis 1.2 de 03.11, L72-79 e L1274): as linhas
+   de Master ficam sob a faixa "MASTERS DA PLATAFORMA" (o Master do BlueJus recebe as duas; o Master Med, só a do Med;
+   os demais, nenhuma) e os perfis do escritório sob "USUÁRIO BLUEJUS". A linha do Med abre a central do Med em outra
+   aba. A prévia "Primário" esconde tudo o que tem data-pf-oculta-na-previa (as linhas de Master e a faixa delas).
 #}
 
 {% block title %}{{ 'perfis.titulo'|trans }}{% endblock %}
@@ -64,10 +68,13 @@
                 <div><i class="bi bi-diagram-3"></i>{{ 'perfis.lista.coluna.perfil'|trans }}</div><div><i class="bi bi-tag"></i>{{ 'perfis.lista.coluna.classificacao'|trans }}</div><div><i class="bi bi-key"></i>{{ 'perfis.lista.coluna.permissoes'|trans }}</div><div class="pf-centro"><i class="bi bi-people"></i>{{ 'perfis.lista.coluna.usuarios'|trans }}</div><div class="pf-centro">{{ 'perfis.lista.coluna.acoes'|trans }}</div>
             </div>
 
+            {% if master or masterMed %}
+                {{ _self.faixaDoGrupo('masters', 'bi-stars', 'perfis.lista.grupo.masters'|trans, 'perfis.lista.grupo.masters_sub'|trans, true) }}
+            {% endif %}
             {% if master %}
-                <div class="pf-grade pf-linha" data-pf-linha data-pf-linha-master data-href="{{ path('master_painel') }}">
-                    {{ _self.colunaPerfil(master.nome, master.descricao, true) }}
-                    <div class="pf-col-classe"><span class="pf-selo pf-selo-master"><i class="bi bi-stars"></i>{{ 'termos.master'|trans|upper }}</span></div>
+                <div class="pf-grade pf-linha pf-linha-mst" data-pf-linha data-pf-linha-master data-pf-oculta-na-previa data-href="{{ path('master_painel') }}">
+                    {{ _self.colunaPerfil(master.nome, master.descricao, true, false, 'dir', 'perfis.lista.produto_bluejus'|trans) }}
+                    <div class="pf-col-classe"><span class="pf-selo pf-selo-master"><i class="bi bi-stars"></i>{{ 'perfis.lista.selo_master'|trans({papel: 'termos.master'|trans})|upper }}</span></div>
                     {{ _self.colunaPermissoes('perfis.lista.acesso_total'|trans, 'perfis.lista.sistema'|trans, 100) }}
                     <div class="pf-col-usu"><b>{{ master.usuarios }}</b></div>
                     <div class="pf-col-acoes">
@@ -75,6 +82,20 @@
                     </div>
                 </div>
             {% endif %}
+            {% if masterMed %}
+                {# MM6 (desenho L1274, window.open(alvo, '_blank', 'noopener')): a linha e o lápis abrem a central do Med em outra aba; sem lixeira. #}
+                <div class="pf-grade pf-linha pf-linha-mst" data-pf-linha data-pf-linha-master-med data-pf-oculta-na-previa data-href="{{ path('master_med_painel') }}" data-pf-nova-aba>
+                    {{ _self.colunaPerfil(masterMed.nome, masterMed.descricao, true, false, 'med', 'perfis.lista.produto_med'|trans) }}
+                    <div class="pf-col-classe"><span class="pf-selo pf-selo-med"><i class="bi bi-heart-pulse"></i>{{ 'perfis.lista.selo_master_med'|trans({papel: 'termos.master'|trans})|upper }}</span></div>
+                    {{ _self.colunaPermissoes('perfis.lista.acesso_total'|trans, 'perfis.lista.produto_med'|trans, 100) }}
+                    <div class="pf-col-usu"><b>{{ masterMed.usuarios }}</b></div>
+                    <div class="pf-col-acoes">
+                        <a href="{{ path('master_med_painel') }}" target="_blank" rel="noopener" class="pf-acao pf-acao-editar" title="{{ 'perfis.lista.editar'|trans }}" aria-label="{{ 'perfis.lista.editar'|trans }}"><i class="bi bi-pencil"></i></a>
+                    </div>
+                </div>
+            {% endif %}
+
+            {{ _self.faixaDoGrupo('usuarios', 'bi-people', 'perfis.lista.grupo.usuarios'|trans, 'perfis.lista.grupo.usuarios_sub'|trans) }}
 
             {% for perfil in perfis %}
                 {% set urlEditar = path('app_tenant_role_edit', {tenantId: tenantId, id: perfil.id}) %}
@@ -123,13 +144,20 @@
 {% endblock %}
 
 {# Célula PERFIL (linha 60): nome em maiúsculas, selo FIXO nos perfis do sistema, o selo do acesso restrito (Perfis 1.2
-   de 03.11, L63, `p.restr`) e a descrição embaixo. #}
-{% macro colunaPerfil(nome, descricao, fixo, restrito = false) %}
+   de 03.11, L63, `p.restr`) e a descrição embaixo. Nas linhas de Master, o símbolo do produto antes do nome (L27-30 e
+   L74, `span.simb`): `dir` (BlueJus) ou `med` (Med BlueJus). #}
+{% macro colunaPerfil(nome, descricao, fixo, restrito = false, simbolo = null, simboloTitulo = null) %}
     <div class="pf-col-perfil">
-        <span class="pf-perfil-nome"><b>{{ nome }}</b>{% if fixo %}<span class="pf-fixo" title="{{ 'perfis.lista.fixo_dica'|trans }}"><i class="bi bi-lock-fill"></i>{{ 'perfis.lista.fixo'|trans }}</span>{% endif %}</span>
+        <span class="pf-perfil-nome">{% if simbolo %}<span class="pf-simb" data-s="{{ simbolo }}" title="{{ simboloTitulo }}"></span>{% endif %}<b>{{ nome }}</b>{% if fixo %}<span class="pf-fixo" title="{{ 'perfis.lista.fixo_dica'|trans }}"><i class="bi bi-lock-fill"></i>{{ 'perfis.lista.fixo'|trans }}</span>{% endif %}</span>
         {% if restrito %}<span class="pf-selo-restrito" title="{{ 'perfis.lista.restrito_dica'|trans }}" data-pf-selo-restrito><i class="bi bi-shield-lock-fill"></i>{{ 'perfis.lista.restrito_selo'|trans }}</span>{% endif %}
         <span class="pf-perfil-desc">{{ descricao }}</span>
     </div>
+{% endmacro %}
+
+{# Faixa de grupo (desenho L72, `p.cab`): ícone e texto na cor do grupo, subtítulo em cinza. A dos Masters some na
+   prévia "Primário" do "Ver como". #}
+{% macro faixaDoGrupo(grupo, icone, texto, subtitulo, ocultaNaPrevia = false) %}
+    <div class="pf-grupo pf-grupo-{{ grupo }}" data-pf-grupo="{{ grupo }}"{% if ocultaNaPrevia %} data-pf-oculta-na-previa{% endif %}><i class="bi {{ icone }}"></i>{{ texto }}<span class="pf-grupo-sub">{{ subtitulo }}</span></div>
 {% endmacro %}
 
 {# Célula PERMISSÕES (linha 62): quantidade, "de TOTAL" e a barra proporcional. #}

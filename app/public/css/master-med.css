@@ -1,0 +1,59 @@
+/* =============================================================================
+   master-med.css: central do Med BlueJus, /master/med (spec docs/specs/master-med-perfil-e-casca.md).
+
+   Desenho: docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html. Valores das linhas 9-17
+   (main, h1, .top, .card, .m) e do ícone do título (L577, bi-heart-pulse #0b6b5e). No PR 1 só a moldura;
+   o estado vazio não está no desenho e segue a convenção do sistema (cartão com texto suave).
+
+   Tudo vive sob `.mmed-page`; nenhum seletor global.
+   ============================================================================= */
+
+.mmed-page {
+    --mmed-texto:  #12242f;
+    --mmed-suave:  #4a6373;
+    --mmed-card:   #fff;
+    --mmed-borda:  #d6e0e7;
+    --mmed-med:    #0b6b5e;
+
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 30px 28px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--mmed-texto);
+    line-height: normal;
+}
+
+[data-bs-theme="dark"] .mmed-page {
+    --mmed-texto:  var(--bs-body-color);
+    --mmed-suave:  var(--bs-secondary-color);
+    --mmed-card:   var(--bs-tertiary-bg);
+    --mmed-borda:  var(--bs-border-color);
+}
+
+.mmed-page .mmed-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mmed-page .mmed-titulo {
+    margin: 0; font-size: 37px; font-weight: normal; display: flex; align-items: center; gap: 12px;
+    flex: 1; min-width: 240px; color: var(--mmed-texto);
+}
+.mmed-page .mmed-titulo > .bi { color: var(--mmed-med); }
+
+.mmed-page .mmed-card { background: var(--mmed-card); border: 1px solid var(--mmed-borda); border-radius: 4px; }
+.mmed-page .mmed-vazio {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+    padding: 36px 26px; font-size: 14px; line-height: 1.5;
+}
+.mmed-page .mmed-vazio > .bi { font-size: 26px; color: var(--mmed-med); }
+.mmed-page .mmed-vazio > b { font-size: 15px; color: var(--mmed-texto); }
+.mmed-page .mmed-vazio > span { max-width: 620px; color: var(--mmed-suave); }
+
+/* Desenho L62-63 e L102-106. */
+@media (max-width: 900px) {
+    .mmed-page { padding: 18px 12px 40px; }
+    .mmed-page .mmed-titulo { font-size: 28px; }
+}
+@media (min-width: 901px) and (max-width: 1180px) {
+    .mmed-page { padding: 22px 16px 48px; }
+    .mmed-page .mmed-titulo { font-size: 30px; }
+}

@@ -54,6 +54,8 @@
 
     --pf-master:        #7a3e8f;
     --pf-master-bg:     #f3e9f7;
+    --pf-med:           #0b6b5e;   /* Master Med: CL_MED do desenho 05 de 03.11 (L1239) */
+    --pf-med-bg:        #e3f4f0;
     --pf-sec:           #4a6373;
     --pf-sec-bg:        #eef2f5;
 
@@ -88,6 +90,7 @@
     --pf-azul-escuro:   #9fd0f5;
     --pf-azul-promo:    var(--bs-secondary-bg);
     --pf-master-bg:     rgba(122,62,143,.22);
+    --pf-med-bg:        rgba(11,107,94,.22);
     --pf-sec-bg:        var(--bs-secondary-bg);
     --pf-perigo-bg:     rgba(163,35,43,.18);
     --pf-lista-borda:   var(--bs-border-color);
@@ -306,6 +309,7 @@
 [data-bs-theme="dark"] .pf-page .pf-selo-primario,
 [data-bs-theme="dark"] .pf-page .pf-acao-editar { color: #7cc0ec; }
 [data-bs-theme="dark"] .pf-page .pf-selo-master { color: #d2a8e6; }
+[data-bs-theme="dark"] .pf-page .pf-selo-med { color: #8fd6c8; }
 [data-bs-theme="dark"] .pf-page .pf-selo-secundario { color: var(--bs-body-color); }
 [data-bs-theme="dark"] .pf-page .pf-acao-excluir { color: #f08a90; }
 
@@ -403,3 +407,40 @@
 .pf-page .pf-ver-como-btn:hover { color: var(--bj-master-icone); box-shadow: inset 0 0 0 1px var(--bj-master-icone); }
 .pf-page .pf-ver-como-btn.is-ativo, .pf-page .pf-ver-como-btn.is-ativo:hover, .pf-page .pf-ver-como-btn.is-ativo:focus { background: var(--bj-master); color: #fff; box-shadow: inset 0 0 0 1px var(--bj-master); }
 .pf-page .pf-ver-como-btn.is-ativo:hover, .pf-page .pf-ver-como-btn.is-ativo:focus { background: var(--bj-master-escuro); }
+
+/* ── Masters da plataforma (spec master-med-perfil-e-casca §3.1; desenho "05 - Perfis 1.2 - VS 03.11.26",
+   docs/design/master-med-07-12-26) ─────────────────────────────────────────────────────────────────────── */
+
+/* Faixa de grupo (L72, `p.cab`): antes da primeira linha de cada grupo; a primeira da tabela sem margem, as seguintes
+   com 14px. Na prévia "Primário" a faixa dos Masters some e a do escritório passa a ser a primeira. */
+.pf-page .pf-grupo {
+    display: flex; align-items: center; gap: 9px; padding: 15px 20px 13px; margin-top: 14px; background: #f7f9fb;
+    border-top: 1px solid #e3eaef; border-bottom: 1px solid #dde5ea; font-size: 11.5px; font-weight: bold; letter-spacing: 1.2px;
+}
+.pf-page .pf-tabela-cab + .pf-grupo,
+.pf-page.is-previa-primario .pf-grupo-usuarios { margin-top: 0; }
+.pf-page .pf-grupo-masters  { color: var(--pf-master); }
+.pf-page .pf-grupo-usuarios { color: var(--pf-azul); }
+.pf-page .pf-grupo-sub { font-weight: normal; letter-spacing: 0; color: #5b7383; text-transform: none; }
+.pf-page .pf-grupo.is-oculta { display: none; }
+[data-bs-theme="dark"] .pf-page .pf-grupo { background: var(--bs-secondary-bg); border-color: var(--bs-border-color); }
+[data-bs-theme="dark"] .pf-page .pf-grupo-masters { color: #d2a8e6; }
+[data-bs-theme="dark"] .pf-page .pf-grupo-usuarios { color: #7cc0ec; }
+[data-bs-theme="dark"] .pf-page .pf-grupo-sub { color: var(--bs-secondary-color); }
+
+/* Símbolo do produto antes do nome, só nas linhas de Master (L28-30, `span.simb`): SVG copiado do desenho. */
+.pf-page .pf-simb { width: 22px; height: 22px; flex: none; display: inline-block; background-repeat: no-repeat; background-position: center; background-size: 22px 22px; }
+.pf-page .pf-simb[data-s="dir"] { background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a6fa0' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.2v15.4'/%3E%3Cpath d='M8.4 20.3h7.2'/%3E%3Cpath d='M4.6 7.6h14.8'/%3E%3Ccircle cx='12' cy='5.4' r='1.2' fill='%230a6fa0' stroke='none'/%3E%3Cpath d='M4.6 7.6 2 13.4h5.2z'/%3E%3Cpath d='M19.4 7.6 16.8 13.4H22z'/%3E%3C/svg%3E"); }
+.pf-page .pf-simb[data-s="med"] { background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b6b5e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.6v17'/%3E%3Cpath d='M9.2 20.6h5.6'/%3E%3Cpath d='M12 6.2c3.6 1.1 3.6 3.4 0 4.5-3.6 1.1-3.6 3.4 0 4.5 3.6 1.1 3.6 3.4 0 4.5'/%3E%3Ccircle cx='13.8' cy='4.6' r='1.1' fill='%230b6b5e' stroke='none'/%3E%3C/svg%3E"); }
+
+/* Selo MASTER MED (L1239, CL_MED). */
+.pf-page .pf-selo-med { color: var(--pf-med); background: var(--pf-med-bg); }
+
+/* Hover das linhas de Master (L25-26, `[data-mst="1"]`): lilás com a barra à esquerda e o texto #4b2259, no lugar do
+   azul das demais linhas (que fica como está). Os selos guardam o próprio fundo. */
+.pf-page .pf-linha.pf-linha-mst:hover { background: #efe3f7 !important; box-shadow: inset 4px 0 0 #7a3e8f !important; }
+.pf-page .pf-linha.pf-linha-mst:hover *:not(.pf-avatar):not(.pf-perm-barra) { color: #4b2259 !important; }
+.pf-page .pf-linha.pf-linha-mst:hover .pf-selo-master { background: var(--pf-master-bg) !important; }
+.pf-page .pf-linha.pf-linha-mst:hover .pf-selo-med { background: var(--pf-med-bg) !important; }
+.pf-page .pf-linha.pf-linha-mst:hover .pf-fixo { background: var(--pf-fixo-bg) !important; }
+.pf-page .pf-linha.pf-linha-mst:hover .pf-col-acoes .pf-acao-editar:hover { background: rgba(122,62,143,.12); }

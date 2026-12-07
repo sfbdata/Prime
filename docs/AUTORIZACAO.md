@@ -74,6 +74,14 @@ Por CLI, rodado pelo dono:
 
 Não é atribuída automaticamente no bootstrap de tenant.
 
+**Master Med = `ROLE_MASTER_MED`, papel separado e SEM bypass** (spec `docs/specs/master-med-perfil-e-casca.md`,
+MM1 a MM4). Quem o tem administra só o Med BlueJus: abre `/master/med` (`PainelMasterMedController`, guardado por
+`RegraDosMasters::podeAdministrarOMed`, que aceita também o Master) e vê a linha "Master do Sistema Med BlueJus" na
+lista de perfis. Não está em `role_hierarchy`, não passa no `isGlobalSuperAdmin()` do `PermissionChecker`, não abre
+`/master` e não conta como Master em `ehMaster()`. Dentro do escritório vale só o perfil do vínculo. Sem escritório na
+sessão, o `TenantContextValidatorListener` o manda à seleção de escritório como a qualquer usuário (não há passe sem
+escritório para ele). Dar e tirar: `app:master-med:definir <email> [--remover]`, rodado pelo dono.
+
 **A conta do Master só o próprio Master mexe** (`RegraDosPrimarios::podeAlterarConta()`). Nenhum
 outro usuário, nem o primário do escritório onde o Master tem vínculo (como sócio ou secundário), pode,
 sobre um usuário Master:
