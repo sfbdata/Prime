@@ -1160,10 +1160,12 @@ final class PontoController extends AbstractController
 
         // E15: NSR (D2), comprovante e evento da trilha (E9) na mesma transação do INSERT; o mesmo envio repetido (E13)
         // desfaz tudo e devolve o NSR. Na de trabalho externo (E12), a justificativa ligada entra no mesmo COMMIT.
+        // Spec ponto-cerca-gps-incerto §3: a batida que só entrou pela precisão do GPS deixa "aceita pela margem" na trilha.
         $comprovante = null;
+        $margem = $justificativaExterna === null && $posicao?->aceitaPelaMargem() === true ? $posicao : null;
         try {
-            if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, &$comprovante): void {
-                $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial);
+            if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem, &$comprovante): void {
+                $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem);
             })) {
                 return $this->respostaJaRegistrada($tipo, null);
             }
@@ -1315,13 +1317,15 @@ final class PontoController extends AbstractController
      * trilha entram no mesmo COMMIT (persistida antes, sai no flush do UseCase), com a trava da trilha por último.
      * Devolve o comprovante emitido, ou null. A facial (M19.1, PR 4) entra no mesmo COMMIT: o método facial no
      * comprovante e na trilha com o rosto conferido, e o acerto ou o evento "Facial não conferida" ligado à batida.
+     * Com a posição aceita só pela precisão do GPS (`$margem`, spec ponto-cerca-gps-incerto), o evento "aceita pela
+     * margem" entra no mesmo COMMIT, logo depois do da batida.
      */
-    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null): ?ComprovanteDoPonto
+    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null, ?PosicaoNaCerca $margem = null): ?ComprovanteDoPonto
     {
         $facial ??= FacialDaBatida::nenhuma();
         $registrarFacial = $this->registrarFacialDaBatida;
 
-        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial): ?ComprovanteDoPonto {
+        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial, $margem): ?ComprovanteDoPonto {
             // M19.1: a coluna facial_conferida antes do INSERT, com a regra do evento "Facial não conferida" (o cadastro
             // fica travado até o COMMIT, então o evento gravado abaixo é o que a coluna disse).
             $registrarFacial->marcar($facial, $registro);
@@ -1330,6 +1334,9 @@ final class PontoController extends AbstractController
             }
             $comprovante = $registrarBatida->executar($registro, $facial->metodo());
             $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaRegistrada->value, DetalheDaTrilhaDoPonto::daBatida($registro, $facial->metodo()) + ['registro_id' => $registro->getId()]);
+            if ($margem !== null) {
+                $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem->value, DetalheDaTrilhaDoPonto::daMargem($registro, $margem));
+            }
             if ($justificativaExterna !== null) {
                 $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::JustificativaEnviada->value, DetalheDaTrilhaDoPonto::doLote([$justificativaExterna]));
             }

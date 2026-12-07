@@ -15,7 +15,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Master. O cadastro facial da pessoa (M19.1) entra como "Facial autorizada", "Facial não autorizada", "Facial não conferida" e "Cadastro
  * facial excluído". A chave Escritório de uma função (E7) entra como "Configuração do escritório". Os ajustes de batida (E10)
  * entram como inclusão, ajuste, desconsideração e ajuste desfeito; a inclusão do esquecimento abonado continua como
- * "Batida do esquecimento abonado".
+ * "Batida do esquecimento abonado". A batida que só entrou pela precisão do GPS (spec ponto-cerca-gps-incerto) ganha,
+ * além da "Batida registrada", a "Batida aceita pela margem do GPS".
  */
 enum AcaoDaTrilhaDoPonto: string
 {
@@ -48,6 +49,9 @@ enum AcaoDaTrilhaDoPonto: string
     // "Registrar sem facial" (M19.1, P2): depois de 3 falhas seguidas a pessoa bate pelo sistema e a trilha guarda que a
     // facial não foi conferida. Só o nome, como as outras.
     case FacialNaoConferida    = 'facial_nao_conferida';
+    // A batida com o GPS incerto que entrou só pela precisão (spec ponto-cerca-gps-incerto §3): grava junto com a
+    // batida, com a sede, a distância, o raio e a precisão, para medir o quanto a margem é usada.
+    case BatidaAceitaPelaMargem = 'batida_aceita_pela_margem';
 
     public function rotulo(): string
     {
@@ -76,6 +80,7 @@ enum AcaoDaTrilhaDoPonto: string
             self::FacialNaoAutorizada   => 'Facial não autorizada',
             self::CadastroFacialExcluido => 'Cadastro facial excluído',
             self::FacialNaoConferida    => 'Facial não conferida',
+            self::BatidaAceitaPelaMargem => 'Batida aceita pela margem do GPS',
         };
     }
 
