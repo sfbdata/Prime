@@ -52,6 +52,9 @@ enum AcaoDaTrilhaDoPonto: string
     // A batida com o GPS incerto que entrou só pela precisão (spec ponto-cerca-gps-incerto §3): grava junto com a
     // batida, com a sede, a distância, o raio e a precisão, para medir o quanto a margem é usada.
     case BatidaAceitaPelaMargem = 'batida_aceita_pela_margem';
+    // A hora da batida guardada sem internet divergiu da hora ancorada no servidor (spec ponto-gps-melhor-leitura,
+    // §4.3): entra junto da batida gravada, na mesma transação. Só registra; nunca recusa.
+    case HoraDaBatidaDivergente = 'hora_da_batida_divergente';
 
     public function rotulo(): string
     {
@@ -81,6 +84,7 @@ enum AcaoDaTrilhaDoPonto: string
             self::CadastroFacialExcluido => 'Cadastro facial excluído',
             self::FacialNaoConferida    => 'Facial não conferida',
             self::BatidaAceitaPelaMargem => 'Batida aceita pela margem do GPS',
+            self::HoraDaBatidaDivergente => 'Hora da batida divergente',
         };
     }
 

@@ -144,6 +144,35 @@ final class DetalheDaTrilhaDoPonto
     }
 
     /**
+     * A divergência entre a hora do aparelho e a hora ancorada na batida guardada sem internet (spec
+     * `ponto-gps-melhor-leitura.md` §4.3): o colaborador, a batida gravada (id, tipo, hora que valeu, a marca da fila),
+     * as duas horas com os milissegundos, o deslocamento medido na abertura da tela, as duas diferenças em segundos (a do
+     * relógio do aparelho e a do aparelho corrigido pelo deslocamento), qual hora valeu e o caso (H1, H2 ou H3). Nada
+     * além do que a trilha já guarda da batida. Também a hora escolhida (a que valeu, antes dos limites da chegada) e a
+     * diferença do relógio do aparelho para ela, em segundos: é ela que decide a divergência no H1.
+     *
+     * @return array<string, mixed>
+     */
+    public static function daDivergenciaDeHora(RegistroPonto $batida, DivergenciaDeHora $divergencia): array
+    {
+        return self::colaborador($batida->getUser()) + [
+            'registro_id'                    => $batida->getId(),
+            'tipo'                           => $batida->getTipo(),
+            'data_hora'                      => $batida->getDataHora()?->format('Y-m-d H:i:s'),
+            'sem_internet'                   => $batida->isEnviadaSemInternet(),
+            'hora_aparelho'                  => $divergencia->horaAparelho()->format('Y-m-d H:i:s.v'),
+            'hora_ancorada'                  => $divergencia->horaAncorada()->format('Y-m-d H:i:s.v'),
+            'hora_escolhida'                 => $divergencia->momento()->format('Y-m-d H:i:s.v'),
+            'deslocamento_ms'                => $divergencia->deslocamentoMs,
+            'diferenca_do_aparelho_segundos' => $divergencia->diferencaDoAparelhoEmSegundos(),
+            'diferenca_corrigida_segundos'   => $divergencia->diferencaCorrigidaEmSegundos(),
+            'diferenca_escolhida_segundos'   => $divergencia->diferencaDoAparelhoParaOMomentoEmSegundos(),
+            'valeu'                          => $divergencia->valeu,
+            'caso'                           => $divergencia->caso,
+        ];
+    }
+
+    /**
      * Um ajuste de batida (E10): o colaborador, a linhagem (o ajuste, o alvo, o que ele desfaz, a justificativa) e a
      * marcação antes e depois, cada uma com tipo e data/hora, ou nula onde não há (a inclusão não tem anterior, a
      * desconsideração não tem nova). Sem o motivo, que é texto livre.
@@ -376,7 +405,8 @@ final class DetalheDaTrilhaDoPonto
         }
 
         return $quem . ': ' . match ($evento) {
-            AcaoDaTrilhaDoPonto::BatidaRegistrada     => self::textoDaBatida($detalhe, $d),
+            // A divergência de hora (ponto-gps-melhor-leitura §4.3) lê como a batida; o que divergiu está no rótulo e no detalhe.
+            AcaoDaTrilhaDoPonto::BatidaRegistrada, AcaoDaTrilhaDoPonto::HoraDaBatidaDivergente => self::textoDaBatida($detalhe, $d),
             AcaoDaTrilhaDoPonto::BatidaDoEsquecimento => self::textoDaBatida($detalhe, $d) . ' · ' . $d('pedida_no_esquecimento'),
             AcaoDaTrilhaDoPonto::JustificativaEnviada,
             AcaoDaTrilhaDoPonto::JustificativaLancada,

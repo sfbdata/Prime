@@ -15,6 +15,11 @@ use App\Ponto\Entity\RegistroPonto;
  * batida que já entrou com o mesmo envio. `recusaDaFila` (outra conta ou escritório, além do teto de idade, relógio
  * adiantado) só vale depois dessa procura: a nova tentativa de uma batida que já entrou responde "já registrada" mesmo
  * que o teto tenha passado no meio do caminho.
+ *
+ * Na guardada sem internet com a hora ancorada (spec `docs/specs/ponto-gps-melhor-leitura.md` §4.2), o momento é o
+ * escolhido pela tabela H1, H2 e H3 (a ancorada, a corrigida ou a hora do aparelho), e `divergenciaDeHora` traz a
+ * divergência entre as horas, quando há, para o controller registrar na trilha junto da batida gravada. Ela nunca
+ * recusa. A hora do aparelho continua indo para a batida como veio.
  */
 final readonly class EnvioLidoDaBatida
 {
@@ -26,6 +31,7 @@ final readonly class EnvioLidoDaBatida
         public bool $semInternet = false,
         public ?RecusaDoEnvio $recusaDoPedido = null,
         public ?RecusaDoEnvio $recusaDaFila = null,
+        public ?DivergenciaDeHora $divergenciaDeHora = null,
     ) {
     }
 

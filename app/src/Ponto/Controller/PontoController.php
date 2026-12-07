@@ -67,6 +67,7 @@ use App\Ponto\Service\CartaoDePendenciaDoPonto;
 use App\Ponto\Service\ChoqueDeJornadaEntreEscritorios;
 use App\Ponto\Service\EnvioDaBatida;
 use App\Ponto\Service\EnvioLidoDaBatida;
+use App\Ponto\Service\DivergenciaDeHora;
 use App\Ponto\Repository\RegistroPontoRepository;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
 use App\Ponto\Service\DetalheDaTrilhaDoPonto;
@@ -1149,8 +1150,8 @@ final class PontoController extends AbstractController
         $comprovante = null;
         $margem = $justificativaExterna === null && $posicao?->aceitaPelaMargem() === true ? $posicao : null;
         try {
-            if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem, &$comprovante): void {
-                $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem);
+            if (!$this->gravouSemRepetirOEnvio($envio, function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem, $envio, &$comprovante): void {
+                $comprovante = $this->gravarBatida($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $margem, $envio->divergenciaDeHora);
             })) {
                 return $this->respostaJaRegistrada($tipo, null);
             }
@@ -1296,12 +1297,12 @@ final class PontoController extends AbstractController
      * Com a posição aceita só pela precisão do GPS (`$margem`, spec ponto-cerca-gps-incerto), o evento "aceita pela
      * margem" entra no mesmo COMMIT, logo depois do da batida.
      */
-    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null, ?PosicaoNaCerca $margem = null): ?ComprovanteDoPonto
+    private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null, ?PosicaoNaCerca $margem = null, ?DivergenciaDeHora $divergencia = null): ?ComprovanteDoPonto
     {
         $facial ??= FacialDaBatida::nenhuma();
         $registrarFacial = $this->registrarFacialDaBatida;
 
-        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial, $margem): ?ComprovanteDoPonto {
+        return $trilha->emTransacao(static function () use ($entityManager, $registrarBatida, $trilha, $registro, $tenant, $justificativaExterna, $facial, $registrarFacial, $margem, $divergencia): ?ComprovanteDoPonto {
             // M19.1: a coluna facial_conferida antes do INSERT, com a regra do evento "Facial não conferida" (o cadastro
             // fica travado até o COMMIT, então o evento gravado abaixo é o que a coluna disse).
             $registrarFacial->marcar($facial, $registro);
@@ -1312,6 +1313,11 @@ final class PontoController extends AbstractController
             $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaRegistrada->value, DetalheDaTrilhaDoPonto::daBatida($registro, $facial->metodo()) + ['registro_id' => $registro->getId()]);
             if ($margem !== null) {
                 $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem->value, DetalheDaTrilhaDoPonto::daMargem($registro, $margem));
+            }
+            // A hora da batida da fila divergiu da hora ancorada (ponto-gps-melhor-leitura §4.3): só registra, no mesmo
+            // COMMIT da batida; não recusa nem muda a resposta.
+            if ($divergencia !== null) {
+                $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::HoraDaBatidaDivergente->value, DetalheDaTrilhaDoPonto::daDivergenciaDeHora($registro, $divergencia));
             }
             if ($justificativaExterna !== null) {
                 $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::JustificativaEnviada->value, DetalheDaTrilhaDoPonto::doLote([$justificativaExterna]));
