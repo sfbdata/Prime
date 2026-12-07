@@ -12,7 +12,8 @@ use Symfony\Component\Yaml\Yaml;
  * Melhor leitura do GPS e hora da fila ancorada no servidor (spec `docs/specs/ponto-gps-melhor-leitura.md` §3 e §4.1).
  *
  * Antes valia a ÚLTIMA leitura do GPS, e a leitura pedida no toque podia piorar a posição (15 m virava 97 m). Agora a
- * tela guarda as leituras dos últimos 90 s (`PontoBatida.novaGuardaDeLeituras`) e vale a de menor precisão em metros;
+ * tela guarda as leituras dos últimos 90 s (`PontoBatida.novaGuardaDeLeituras`, idade pelo maior de dois relógios e
+ * pela hora da medição, guarda esvaziada quando a tela volta a ficar visível) e vale a de menor precisão em metros;
  * leitura nova que não se sobrepõe a uma anterior tira a anterior (a pessoa andou). No toque, `lerMelhorPosicao` responde
  * na hora quando a melhor já tem até 50 m e, senão, tenta melhorar por até 8 s, sem nunca rejeitar. Na fila sem
  * internet, o toque leva também a hora do servidor estimada pelo relógio de tempo decorrido (`horaAncorada`) e o
@@ -65,6 +66,14 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         return (string) preg_replace('~^\s*//[^\n]*\n~m', '', $trecho);
     }
 
+    /** O trecho sem as linhas de comentário e com todo espaço em branco reduzido a um só: menos dependência da quebra de linha. */
+    private static function compacto(string $trecho): string
+    {
+        $semComentarioNoFimDaLinha = (string) preg_replace('~ +// [^\n\'"]*$~m', '', self::semComentarios($trecho));
+
+        return (string) preg_replace('/\s+/', ' ', $semComentarioNoFimDaLinha);
+    }
+
     #[TestDox('As medidas da spec: validade de 90 s, no máximo 50 leituras, alvo de 50 m e prazo de 8 s; o prazo de antes continua')]
     public function testMedidasDaSpec(): void
     {
@@ -83,58 +92,74 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         }
     }
 
-    #[TestDox('A guarda: só entra leitura com números finitos e precisão positiva, e o tempo é o decorrido, nunca o relógio de parede')]
+    #[TestDox('A guarda: só entra leitura com números finitos e precisão positiva, e o agora vem nos dois relógios (L1b)')]
     public function testGuardaConfereAsEntradas(): void
     {
-        $guarda = self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {');
+        $guarda = self::compacto(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'));
 
-        self::assertStringContainsString("if (!leitura || typeof leitura !== 'object' || !Number.isFinite(agoraMs)) {", $guarda);
+        self::assertStringContainsString("Number.isFinite(agora.decorridoMs) && Number.isFinite(agora.relogioMs)", $guarda, 'o instante nos dois relógios');
+        self::assertStringContainsString("if (!leitura || typeof leitura !== 'object' || !instanteValido(agora)) {", $guarda);
         self::assertStringContainsString('if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !Number.isFinite(precisaoGps) || precisaoGps <= 0) {', $guarda);
-        self::assertStringNotContainsString('Date.now', $guarda, 'a idade da leitura é medida em tempo decorrido');
+        self::assertStringContainsString('medidaEmMs: Number.isFinite(leitura.medidaEmMs) ? leitura.medidaEmMs : null,', $guarda, 'a hora da medição só quando é número');
+        self::assertStringContainsString('chegouDecorridoMs: agora.decorridoMs, chegouRelogioMs: agora.relogioMs,', $guarda, 'a chegada nos dois relógios');
+        self::assertStringNotContainsString('Date.now', $guarda, 'a guarda é pura: o agora vem de quem chama');
+        self::assertStringNotContainsString('performance.now', $guarda, 'a guarda é pura: o agora vem de quem chama');
         self::assertStringNotContainsString('getCurrentPosition', $guarda, 'a guarda é pura: não lê o GPS');
         self::assertStringNotContainsString('document.', $guarda, 'a guarda é pura: não toca a tela');
     }
 
-    #[TestDox('L1 e L3: leitura com mais de 90 s sai; no máximo 50, a mais velha sai; guardar e melhor nunca lançam')]
-    public function testValidadeTetoENuncaLanca(): void
+    #[TestDox('L1b: a idade é a maior entre o decorrido, o relógio desde a chegada e o relógio desde a medição; relógio para trás conta zero')]
+    public function testIdadePelosDoisRelogios(): void
     {
-        $guarda = self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {');
+        $idade = self::compacto(self::corpo(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'), 'function idadeDe(leitura, agora) {'));
 
-        self::assertStringContainsString('leituras = leituras.filter((leitura) => agoraMs - leitura.chegouEmMs <= LEITURA_VALIDADE_MS);', $guarda);
-        self::assertMatchesRegularExpression('/while \(leituras\.length > LEITURAS_NA_GUARDA_NO_MAXIMO\) \{\s+leituras\.shift\(\);/', $guarda);
-        self::assertMatchesRegularExpression('/function guardar\(leitura, agoraMs\) \{\s+try \{/', $guarda, 'guardar inteiro dentro do try');
-        self::assertMatchesRegularExpression('/function melhor\(agoraMs\) \{\s+try \{/', $guarda, 'melhor inteiro dentro do try');
-        self::assertMatchesRegularExpression('/\} catch \(erro\) \{\s+return null;\s+\}/', $guarda, 'melhor que falha devolve null');
-        self::assertStringContainsString('return Object.freeze({ guardar, melhor });', $guarda);
+        self::assertStringContainsString('Math.max(0, agora.decorridoMs - leitura.chegouDecorridoMs)', $idade);
+        self::assertStringContainsString('Math.max(0, agora.relogioMs - leitura.chegouRelogioMs)', $idade);
+        self::assertStringContainsString('leitura.medidaEmMs !== null && leitura.medidaEmMs <= agora.relogioMs ? agora.relogioMs - leitura.medidaEmMs : 0', $idade, 'medição posterior ao relógio de agora não conta');
+        self::assertStringContainsString('return Math.max(pelaChegadaDecorrida, pelaChegadaNoRelogio, pelaMedicao);', $idade, 'a MAIOR das três');
     }
 
-    #[TestDox('L2: a leitura anterior cujo centro está a mais que a soma das duas precisões sai da guarda (a pessoa andou)')]
+    #[TestDox('L1, L1c e L3: leitura com mais de 90 s sai ou nem entra; esvaziar tira todas; no máximo 50; guardar e melhor nunca lançam')]
+    public function testValidadeTetoENuncaLanca(): void
+    {
+        $guarda = self::compacto(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'));
+
+        self::assertStringContainsString('leituras = leituras.filter((leitura) => idadeDe(leitura, agora) <= LEITURA_VALIDADE_MS);', $guarda);
+        self::assertStringContainsString('if (idadeDe(nova, agora) > LEITURA_VALIDADE_MS) { return; }', $guarda, 'a que já chega velha não entra');
+        self::assertStringContainsString('function esvaziar() { leituras = []; }', $guarda);
+        self::assertStringContainsString('while (leituras.length > LEITURAS_NA_GUARDA_NO_MAXIMO) { leituras.shift(); }', $guarda);
+        self::assertStringContainsString('function guardar(leitura, agora) { try {', $guarda, 'guardar inteiro dentro do try');
+        self::assertStringContainsString('function melhor(agora) { try {', $guarda, 'melhor inteiro dentro do try');
+        self::assertStringContainsString('} catch (erro) { return null; }', $guarda, 'melhor que falha devolve null');
+        self::assertStringContainsString('return Object.freeze({ guardar, melhor, esvaziar });', $guarda);
+    }
+
+    #[TestDox('L2: a anterior que não se sobrepõe à nova sai; com as duas medições, a nova medida antes de uma de outro lugar não entra')]
     public function testLeituraQueNaoSeSobrepoeSai(): void
     {
-        $guardar = self::corpo(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'), 'function guardar(leitura, agoraMs) {');
+        $guardar = self::compacto(self::corpo(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'), 'function guardar(leitura, agora) {'));
 
-        self::assertMatchesRegularExpression(
-            '/leituras = leituras\.filter\(\(anterior\) => !\(\s+distanciaEmMetros\(anterior\.latitude, anterior\.longitude, latitude, longitude\) > anterior\.precisaoGps \+ precisaoGps\s+\)\);/',
-            $guardar
-        );
-        $l2 = strpos($guardar, 'leituras = leituras.filter((anterior)');
-        $entra = strpos($guardar, 'leituras.push({ latitude, longitude, precisaoGps, chegouEmMs: agoraMs });');
+        self::assertStringContainsString('distanciaEmMetros(anterior.latitude, anterior.longitude, latitude, longitude) > anterior.precisaoGps + precisaoGps', $guardar);
+        self::assertStringContainsString('nova.medidaEmMs !== null && anterior.medidaEmMs !== null && nova.medidaEmMs < anterior.medidaEmMs', $guardar, 'compara pela medição só quando as duas a têm');
+        self::assertStringContainsString('if (leituras.some((anterior) => naoSeSobrepoe(anterior) && medidaAntes(anterior))) { return; }', $guardar);
+        $recusa = strpos($guardar, 'leituras.some(');
+        $l2 = strpos($guardar, 'leituras = leituras.filter((anterior) => !naoSeSobrepoe(anterior));');
+        $entra = strpos($guardar, 'leituras.push(nova);');
+        self::assertIsInt($recusa);
         self::assertIsInt($l2);
         self::assertIsInt($entra);
+        self::assertLessThan($l2, $recusa, 'a nova mais velha sai antes de tirar qualquer uma');
         self::assertLessThan($entra, $l2, 'as que não se sobrepõem saem antes de a nova entrar');
     }
 
-    #[TestDox('A melhor: a de menor precisão; no empate, a mais nova; volta com a idade')]
+    #[TestDox('A melhor: a de menor precisão; no empate, a mais nova pela idade; volta com a idade de L1b')]
     public function testMelhorEntreAsRecentes(): void
     {
-        $melhor = self::corpo(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'), 'function melhor(agoraMs) {');
+        $melhor = self::compacto(self::corpo(self::corpo(self::modulo(), 'function novaGuardaDeLeituras() {'), 'function melhor(agora) {'));
 
-        self::assertMatchesRegularExpression(
-            '/if \(escolhida === null \|\| leitura\.precisaoGps < escolhida\.precisaoGps\s+\|\| \(leitura\.precisaoGps === escolhida\.precisaoGps && leitura\.chegouEmMs >= escolhida\.chegouEmMs\)\) \{/',
-            $melhor
-        );
-        self::assertStringContainsString('idadeMs: agoraMs - escolhida.chegouEmMs,', $melhor);
-        self::assertStringContainsString('semAsVencidas(agoraMs);', $melhor, 'a validade vale também na leitura');
+        self::assertStringContainsString('if (escolhida === null || leitura.precisaoGps < escolhida.precisaoGps || (leitura.precisaoGps === escolhida.precisaoGps && idade <= idadeDaEscolhida)) {', $melhor);
+        self::assertStringContainsString('idadeMs: idadeDaEscolhida,', $melhor);
+        self::assertStringContainsString('semAsVencidas(agora);', $melhor, 'a validade vale também na leitura');
     }
 
     #[TestDox('lerMelhorPosicao nunca rejeita; T2 responde na hora sem pedir leitura quando a melhor já atinge o alvo')]
@@ -148,8 +173,11 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         self::assertMatchesRegularExpression('/const inicial = melhorDaGuarda\(\);\s+if \(atingiuOAlvo\(inicial\)\) \{\s+resolve\(inicial\);[^\n]*\n\s+return;/', $leitor);
         self::assertStringContainsString('const atingiuOAlvo = (leitura) => !!leitura && leitura.precisaoGps <= precisaoAlvo;', $leitor, 'menor ou igual ao alvo');
         self::assertLessThan(strpos($leitor, 'watchPosition('), strpos($leitor, 'resolve(inicial);'), 'a resposta na hora vem antes de pedir leitura');
-        self::assertStringContainsString('guarda.melhor(performance.now())', $leitor, 'tempo decorrido');
-        self::assertStringNotContainsString('Date.now', $leitor);
+        self::assertStringContainsString('guarda.melhor(agoraNosDoisRelogios())', $leitor, 'L1b: os dois relógios');
+        self::assertStringContainsString(
+            'return { decorridoMs: performance.now(), relogioMs: Date.now() };',
+            self::compacto(self::corpo(self::modulo(), 'function agoraNosDoisRelogios() {'))
+        );
     }
 
     #[TestDox('T3: pede leituras em alta precisão, guarda cada uma, responde com a melhor da guarda no alvo ou no prazo e encerra o watch')]
@@ -158,7 +186,11 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         $leitor = self::semComentarios(self::corpo(self::modulo(), 'function lerMelhorPosicao(guarda, opcoes) {'));
 
         self::assertStringContainsString('navigator.geolocation.watchPosition(guardarEResponder, falhou, { enableHighAccuracy: true, maximumAge: 0 });', $leitor);
-        self::assertStringContainsString('guarda.guardar({ latitude: coords.latitude, longitude: coords.longitude, precisaoGps: coords.accuracy }, performance.now());', $leitor);
+        self::assertStringContainsString(
+            'guarda.guardar({ latitude: coords.latitude, longitude: coords.longitude, precisaoGps: coords.accuracy, medidaEmMs: position.timestamp, }, agoraNosDoisRelogios());',
+            self::compacto($leitor),
+            'cada leitura do watch com a hora da medição e os dois relógios'
+        );
         self::assertMatchesRegularExpression('/if \(atingiuOAlvo\(melhorDaGuarda\(\)\)\) \{\s+responder\(\);/', $leitor, 'a leitura nova só vale pela guarda: pior não troca');
 
         $responder = self::corpo($leitor, 'const responder = () => {');
@@ -195,14 +227,47 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         self::assertLessThan(strpos($tela, 'function guardarPosicao('), strpos($tela, 'const guardaDeLeituras = '), 'declarada antes do retorno do GPS que a usa');
 
         $guardar = self::corpo($tela, 'function guardarPosicao(position, entraNaGuarda) {');
-        self::assertMatchesRegularExpression('/if \(entraNaGuarda !== false\) \{\s+guardaDeLeituras\.guardar\(leitura, agora\);\s+\}\s+melhor = guardaDeLeituras\.melhor\(agora\);/', $guardar);
-        self::assertStringContainsString('const agora = performance.now();', $guardar);
+        self::assertStringContainsString(
+            'const agora = agoraDaGuarda(); if (entraNaGuarda !== false) { guardaDeLeituras.guardar(Object.assign({}, leitura, { medidaEmMs: position.timestamp }), agora); } melhor = guardaDeLeituras.melhor(agora);',
+            self::compacto($guardar),
+            'a leitura entra com a hora da medição, e a melhor sai do mesmo instante'
+        );
+        self::assertStringContainsString(
+            'return { decorridoMs: performance.now(), relogioMs: Date.now() };',
+            self::compacto(self::corpo($tela, 'function agoraDaGuarda() {'))
+        );
         self::assertMatchesRegularExpression('/currentLocation = melhor\s+\? \{ latitude: melhor\.latitude, longitude: melhor\.longitude, precisaoGps: melhor\.precisaoGps \}\s+: leitura;/', $guardar);
         self::assertStringContainsString('const accuracy = currentLocation.precisaoGps;', $guardar, 'o aviso de precisão descreve a leitura que será enviada');
         self::assertLessThan(strpos($guardar, 'PontoBatida.avaliarPosicao(currentLocation, SEDES)'), strpos($guardar, 'currentLocation = melhor'), 'o fora da área sai da melhor');
 
         self::assertStringContainsString('} }, false);', self::corpo($tela, 'function redesenharUltimaPosicao() {'), 'a última posição redesenhada não entra de novo na guarda como leitura nova');
         self::assertMatchesRegularExpression('/watchPosition\(\s*aplicarPosicao/', $tela, 'a atualização contínua continua passando por guardarPosicao');
+    }
+
+    #[TestDox('L1c: a tela que volta a ficar visível depois de oculta, ou do cache (pageshow persisted), esvazia a guarda e não mexe no botão nem na posição')]
+    public function testTelaEsvaziaAGuardaAoVoltar(): void
+    {
+        $tela = self::tela();
+        $esvaziar = self::compacto(self::corpo($tela, 'function esvaziarAGuarda() {'));
+        self::assertStringContainsString("if (guardaDeLeituras !== null && typeof guardaDeLeituras.esvaziar === 'function') { guardaDeLeituras.esvaziar(); }", $esvaziar);
+
+        $visivel = self::compacto(self::corpo($tela, "document.addEventListener('visibilitychange', () => {"));
+        self::assertStringContainsString('if (document.hidden) { paginaFicouOculta = true; return; }', $visivel);
+        self::assertStringContainsString('if (paginaFicouOculta) { paginaFicouOculta = false; esvaziarAGuarda(); }', $visivel, 'só depois de ter ficado oculta');
+        self::assertStringContainsString(
+            'if (evento.persisted) { esvaziarAGuarda(); }',
+            self::compacto(self::corpo($tela, "window.addEventListener('pageshow', (evento) => {"))
+        );
+        foreach ([$esvaziar, $visivel] as $trecho) {
+            foreach (['btnPonto', 'disabled', 'updateButtonState', 'currentLocation', 'mostrarGps'] as $proibido) {
+                self::assertStringNotContainsString($proibido, $trecho, 'L1c só esvazia a guarda: ' . $proibido);
+            }
+        }
+        self::assertStringContainsString(
+            "if (document.hidden) { document.addEventListener('visibilitychange', buscarSozinho, { once: true }); return; }",
+            self::compacto(self::corpo($tela, 'function buscarSozinho() {')),
+            'a busca que espera a página voltar continua como está'
+        );
     }
 
     #[TestDox('No toque: relê a melhor antes de usar a posição; com o módulo novo usa lerMelhorPosicao, senão o leitor de antes')]
@@ -214,7 +279,7 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
         self::assertIsInt($rele);
         self::assertLessThan((int) strpos($clique, '!dispensaLocalizacao && !currentLocation'), $rele, 'relê antes de conferir a posição e a cerca do toque');
         self::assertStringContainsString(
-            'const melhor = guardaDeLeituras !== null ? guardaDeLeituras.melhor(performance.now()) : null;',
+            'const melhor = guardaDeLeituras !== null ? guardaDeLeituras.melhor(agoraDaGuarda()) : null;',
             self::corpo(self::tela(), 'function relerMelhorLeitura() {')
         );
 
@@ -398,6 +463,8 @@ final class MelhorLeituraEHoraAncoradaJsTest extends TestCase
             self::corpo(self::tela(), 'function encerrarBuscaDoGps() {'),
             self::corpo(self::tela(), 'function emBuscaDoGps() {'),
             self::corpo(self::tela(), 'function acabouOTempoDaBuscaDoGps() {'),
+            self::corpo(self::tela(), 'function agoraDaGuarda() {'),
+            self::corpo(self::tela(), 'function esvaziarAGuarda() {'),
         ];
         foreach ($trechos as $trecho) {
             self::assertDoesNotMatchRegularExpression('/[–—]/u', $trecho);

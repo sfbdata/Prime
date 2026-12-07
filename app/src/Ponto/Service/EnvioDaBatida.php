@@ -108,8 +108,8 @@ final class EnvioDaBatida
      * O momento da batida guardada sem internet pela tabela da spec (`ponto-gps-melhor-leitura.md` §4.2), com a
      * divergência quando há. `corrigida` é a hora do aparelho mais o deslocamento medido na abertura da tela:
      *
-     * - H1, `|corrigida - ancorada| <= 120 s`: vale a ancorada; diverge só se o relógio do aparelho estava errado desde a
-     *   abertura (`|aparelho - ancorada| > 120 s`);
+     * - H1, `|corrigida - ancorada| <= 120 s`: vale a maior entre a corrigida e a ancorada (o momento); diverge só se o
+     *   relógio do aparelho estava errado desde a abertura (`|aparelho - momento| > 120 s`);
      * - H2, `corrigida < ancorada - 120 s` (o relógio do aparelho foi atrasado depois da abertura): vale a ancorada;
      * - H3, `corrigida > ancorada + 120 s` (o relógio foi adiantado, ou o tempo decorrido parou com o aparelho dormindo):
      *   vale a hora do aparelho, como antes. O tempo decorrido pode parar, mas nunca corre mais que o real: a ancorada
@@ -134,14 +134,27 @@ final class EnvioDaBatida
         }
 
         $tolerancia = self::TOLERANCIA_DO_RELOGIO_SEGUNDOS * 1000;
-        $diferenca = $aparelhoMs + $deslocamentoMs - $ancoradaMs;
+        $corrigidaMs = $aparelhoMs + $deslocamentoMs;
+        $diferenca = $corrigidaMs - $ancoradaMs;
         if ($diferenca > $tolerancia) {
-            return [$horaAparelho, new DivergenciaDeHora($aparelhoMs, $ancoradaMs, $deslocamentoMs, DivergenciaDeHora::CASO_H3, DivergenciaDeHora::VALEU_APARELHO)];
+            return [$horaAparelho, new DivergenciaDeHora($aparelhoMs, $ancoradaMs, $deslocamentoMs, DivergenciaDeHora::CASO_H3, DivergenciaDeHora::VALEU_APARELHO, $aparelhoMs)];
         }
-        $caso = $diferenca < -$tolerancia ? DivergenciaDeHora::CASO_H2 : DivergenciaDeHora::CASO_H1;
-        $diverge = $caso === DivergenciaDeHora::CASO_H2 || abs($aparelhoMs - $ancoradaMs) > $tolerancia;
+        if ($diferenca < -$tolerancia) {
+            return [$ancorada, new DivergenciaDeHora($aparelhoMs, $ancoradaMs, $deslocamentoMs, DivergenciaDeHora::CASO_H2, DivergenciaDeHora::VALEU_ANCORADA, $ancoradaMs)];
+        }
 
-        return [$ancorada, $diverge ? new DivergenciaDeHora($aparelhoMs, $ancoradaMs, $deslocamentoMs, $caso, DivergenciaDeHora::VALEU_ANCORADA) : null];
+        // H1: a maior entre a corrigida e a ancorada. A ancorada só erra para trás (aparelho dormindo, latência da carga):
+        // com o relógio do aparelho sem mexer, a corrigida é a hora certa do servidor, e valer a ancorada 90 s atrasada
+        // gravaria a batida 90 s antes do real, sem rastro. A corrigida fica a até 120 s da ancorada (válida aqui); se
+        // mesmo assim não der uma hora possível, vale a ancorada.
+        $momento = $corrigidaMs > $ancoradaMs ? $this->horaAparelho($corrigidaMs) : null;
+        [$momentoMs, $escolhido, $valeu] = $momento !== null
+            ? [$corrigidaMs, $momento, DivergenciaDeHora::VALEU_CORRIGIDA]
+            : [$ancoradaMs, $ancorada, DivergenciaDeHora::VALEU_ANCORADA];
+        // Diverge só se o relógio do aparelho estava errado desde a abertura: longe do momento escolhido.
+        $diverge = abs($aparelhoMs - $momentoMs) > $tolerancia;
+
+        return [$escolhido, $diverge ? new DivergenciaDeHora($aparelhoMs, $ancoradaMs, $deslocamentoMs, DivergenciaDeHora::CASO_H1, $valeu, $momentoMs) : null];
     }
 
     /**

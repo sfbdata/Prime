@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  *
  * A tela guarda, ao abrir, a hora do servidor e o relógio de tempo decorrido daquele instante; no toque, manda a hora
  * ancorada (`horaAncorada`) e o deslocamento medido (`deslocamentoDoServidor`). Com os dois válidos, na batida da fila:
- * H1 (o aparelho corrigido bate com a ancorada) vale a ancorada; H2 (o relógio do aparelho foi atrasado depois da
+ * H1 (o aparelho corrigido bate com a ancorada) vale a maior entre a corrigida e a ancorada; H2 (o relógio do aparelho foi atrasado depois da
  * abertura) vale a ancorada; H3 (o relógio foi adiantado, ou o tempo decorrido parou) vale a hora do aparelho, como
  * hoje. Os limites de hoje (72 h, 2 min à frente) valem sobre o momento escolhido. Campo ausente ou inválido: os dois
  * são ignorados e nada muda. Nunca recusam.
@@ -47,7 +47,7 @@ final class HoraAncoradaDaFilaTest extends TestCase
         $this->chegada = new \DateTimeImmutable('2026-11-09 10:00:00');
     }
 
-    #[TestDox('H1 sem divergência: o aparelho corrigido bate com a ancorada e o relógio estava certo; vale a ancorada')]
+    #[TestDox('H1 sem divergência: a corrigida 30 s à frente da ancorada e o relógio certo; vale a maior, a corrigida')]
     public function testH1SemDivergencia(): void
     {
         $ancorada = $this->ms('-1 hour');
@@ -55,8 +55,30 @@ final class HoraAncoradaDaFilaTest extends TestCase
 
         self::assertNull($envio->recusaDoPedido);
         self::assertNull($envio->recusaDaFila);
-        self::assertSame($ancorada, $this->emMs($envio->momento), 'vale a hora ancorada');
+        self::assertSame($ancorada + 30000, $this->emMs($envio->momento), 'vale a corrigida, a maior das duas');
         self::assertSame($ancorada + 30000, $this->emMs($envio->horaAparelho), 'a hora do aparelho fica guardada como veio');
+        self::assertNull($envio->divergenciaDeHora);
+    }
+
+    #[TestDox('H1 com o aparelho dormindo 90 s: a corrigida 90 s à frente da ancorada; vale a corrigida, sem divergência')]
+    public function testH1AparelhoDormiuNoventaSegundos(): void
+    {
+        $ancorada = $this->ms('-1 hour');
+        $aparelho = $ancorada + 90000 - 2500;   // o relógio do aparelho 2,5 s atrás do servidor desde a abertura
+        $envio = $this->ler($this->fila($aparelho, $ancorada, 2500));
+
+        self::assertNull($envio->recusaDaFila);
+        self::assertSame($ancorada + 90000, $this->emMs($envio->momento), 'a ancorada ficou 90 s para trás com o sono; valer ela gravaria a batida 90 s antes do real');
+        self::assertNull($envio->divergenciaDeHora);
+    }
+
+    #[TestDox('H1 com a ancorada à frente da corrigida: vale a ancorada, a maior das duas')]
+    public function testH1AncoradaAFrente(): void
+    {
+        $ancorada = $this->ms('-1 hour');
+        $envio = $this->ler($this->fila($ancorada - 60000, $ancorada, 0));
+
+        self::assertSame($ancorada, $this->emMs($envio->momento));
         self::assertNull($envio->divergenciaDeHora);
     }
 
@@ -70,7 +92,9 @@ final class HoraAncoradaDaFilaTest extends TestCase
         self::assertSame($ancorada, $this->emMs($envio->momento));
         self::assertNotNull($envio->divergenciaDeHora);
         self::assertSame(DivergenciaDeHora::CASO_H1, $envio->divergenciaDeHora->caso);
-        self::assertSame(DivergenciaDeHora::VALEU_ANCORADA, $envio->divergenciaDeHora->valeu);
+        self::assertSame(DivergenciaDeHora::VALEU_ANCORADA, $envio->divergenciaDeHora->valeu, 'a corrigida é igual à ancorada');
+        self::assertSame($ancorada, $envio->divergenciaDeHora->momentoMs);
+        self::assertSame(600, $envio->divergenciaDeHora->diferencaDoAparelhoParaOMomentoEmSegundos());
         self::assertSame($ancorada + 600000, $envio->divergenciaDeHora->horaAparelhoMs);
         self::assertSame($ancorada, $envio->divergenciaDeHora->horaAncoradaMs);
         self::assertSame(-600000, $envio->divergenciaDeHora->deslocamentoMs);
@@ -106,6 +130,7 @@ final class HoraAncoradaDaFilaTest extends TestCase
         self::assertSame(DivergenciaDeHora::CASO_H2, $envio->divergenciaDeHora?->caso);
         self::assertSame(DivergenciaDeHora::VALEU_ANCORADA, $envio->divergenciaDeHora?->valeu);
         self::assertSame(-600, $envio->divergenciaDeHora?->diferencaCorrigidaEmSegundos());
+        self::assertSame($ancorada, $envio->divergenciaDeHora?->momentoMs);
     }
 
     #[TestDox('H3: o aparelho corrigido está à frente da ancorada (relógio adiantado ou tempo decorrido parado); vale a hora do aparelho, como hoje, com a divergência')]
@@ -119,17 +144,23 @@ final class HoraAncoradaDaFilaTest extends TestCase
         self::assertSame(DivergenciaDeHora::CASO_H3, $envio->divergenciaDeHora?->caso);
         self::assertSame(DivergenciaDeHora::VALEU_APARELHO, $envio->divergenciaDeHora?->valeu);
         self::assertSame(1800, $envio->divergenciaDeHora?->diferencaCorrigidaEmSegundos());
+        self::assertSame($aparelho, $envio->divergenciaDeHora?->momentoMs);
     }
 
     /** @return iterable<string, array{int, int, ?string, string}> diferença corrigida menos ancorada, deslocamento, caso, qual vale */
     public static function bordasDaTolerancia(): iterable
     {
-        yield 'exatamente 2 min à frente: H1, sem divergência' => [self::DOIS_MINUTOS_MS, 0, null, 'ancorada'];
+        yield 'exatamente 2 min à frente: H1, vale a corrigida, sem divergência' => [self::DOIS_MINUTOS_MS, 0, null, 'corrigida'];
         yield '2 min e 1 ms à frente: H3' => [self::DOIS_MINUTOS_MS + 1, 0, DivergenciaDeHora::CASO_H3, 'aparelho'];
         yield 'exatamente 2 min atrás: H1, sem divergência' => [-self::DOIS_MINUTOS_MS, 0, null, 'ancorada'];
         yield '2 min e 1 ms atrás: H2' => [-self::DOIS_MINUTOS_MS - 1, 0, DivergenciaDeHora::CASO_H2, 'ancorada'];
         yield 'aparelho 2 min à frente desde a abertura: H1 sem divergência' => [0, -self::DOIS_MINUTOS_MS, null, 'ancorada'];
         yield 'aparelho 2 min e 1 ms à frente desde a abertura: H1 com divergência' => [0, -self::DOIS_MINUTOS_MS - 1, DivergenciaDeHora::CASO_H1, 'ancorada'];
+        yield 'aparelho 2 min atrás desde a abertura: H1 sem divergência' => [0, self::DOIS_MINUTOS_MS, null, 'ancorada'];
+        yield 'aparelho 2 min e 1 ms atrás desde a abertura: H1 com divergência' => [0, self::DOIS_MINUTOS_MS + 1, DivergenciaDeHora::CASO_H1, 'ancorada'];
+        yield 'corrigida 1 min à frente e aparelho 2 min à frente dela: H1 pela corrigida, sem divergência' => [60000, -self::DOIS_MINUTOS_MS, null, 'corrigida'];
+        yield 'corrigida 1 min à frente e aparelho 2 min e 1 ms à frente dela: H1 pela corrigida, com divergência' => [60000, -self::DOIS_MINUTOS_MS - 1, DivergenciaDeHora::CASO_H1, 'corrigida'];
+        yield 'corrigida 1 min à frente e aparelho 2 min e 1 ms atrás dela: H1 pela corrigida, com divergência' => [60000, self::DOIS_MINUTOS_MS + 1, DivergenciaDeHora::CASO_H1, 'corrigida'];
     }
 
     #[DataProvider('bordasDaTolerancia')]
@@ -140,9 +171,18 @@ final class HoraAncoradaDaFilaTest extends TestCase
         $aparelho = $ancorada + $diferenca - $deslocamento;
         $envio = $this->ler($this->fila($aparelho, $ancorada, $deslocamento));
 
+        $esperado = match ($vale) {
+            'ancorada' => $ancorada,
+            'corrigida' => $aparelho + $deslocamento,
+            default => $aparelho,
+        };
         self::assertNull($envio->recusaDaFila);
         self::assertSame($caso, $envio->divergenciaDeHora?->caso);
-        self::assertSame($vale === 'ancorada' ? $ancorada : $aparelho, $this->emMs($envio->momento));
+        self::assertSame($esperado, $this->emMs($envio->momento));
+        if ($envio->divergenciaDeHora !== null) {
+            self::assertSame($vale, $envio->divergenciaDeHora->valeu);
+            self::assertSame($esperado, $envio->divergenciaDeHora->momentoMs);
+        }
     }
 
     /** @return iterable<string, array{array<string, mixed>}> */
@@ -275,11 +315,11 @@ final class HoraAncoradaDaFilaTest extends TestCase
         self::assertTrue($registro->isEnviadaSemInternet());
     }
 
-    #[TestDox('O detalhe da trilha da divergência: a batida, as duas horas, o deslocamento, as diferenças, qual valeu e o caso')]
+    #[TestDox('O detalhe da trilha da divergência: a batida, as horas (aparelho, ancorada, escolhida), o deslocamento, as diferenças, qual valeu e o caso')]
     public function testDetalheDaDivergencia(): void
     {
         $ancorada = $this->ms('-1 hour');
-        $divergencia = new DivergenciaDeHora($ancorada + 600500, $ancorada, -600000, DivergenciaDeHora::CASO_H1, DivergenciaDeHora::VALEU_ANCORADA);
+        $divergencia = new DivergenciaDeHora($ancorada + 600500, $ancorada, -600000, DivergenciaDeHora::CASO_H1, DivergenciaDeHora::VALEU_ANCORADA, $ancorada);
         $batida = (new RegistroPonto())
             ->setUser((new User())->setEmail('ana@teste.com')->setFullName('Ana'))
             ->setTipo('entrada')
@@ -297,9 +337,11 @@ final class HoraAncoradaDaFilaTest extends TestCase
             'sem_internet'                   => true,
             'hora_aparelho'                  => '2026-11-09 09:10:00.500',
             'hora_ancorada'                  => '2026-11-09 09:00:00.000',
+            'hora_escolhida'                 => '2026-11-09 09:00:00.000',
             'deslocamento_ms'                => -600000,
             'diferenca_do_aparelho_segundos' => 601,
             'diferenca_corrigida_segundos'   => 1,
+            'diferenca_escolhida_segundos'   => 601,
             'valeu'                          => 'ancorada',
             'caso'                           => 'H1',
         ], $detalhe);

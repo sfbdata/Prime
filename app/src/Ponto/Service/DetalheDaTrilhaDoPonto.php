@@ -130,7 +130,8 @@ final class DetalheDaTrilhaDoPonto
      * `ponto-gps-melhor-leitura.md` §4.3): o colaborador, a batida gravada (id, tipo, hora que valeu, a marca da fila),
      * as duas horas com os milissegundos, o deslocamento medido na abertura da tela, as duas diferenças em segundos (a do
      * relógio do aparelho e a do aparelho corrigido pelo deslocamento), qual hora valeu e o caso (H1, H2 ou H3). Nada
-     * além do que a trilha já guarda da batida.
+     * além do que a trilha já guarda da batida. Também a hora escolhida (a que valeu, antes dos limites da chegada) e a
+     * diferença do relógio do aparelho para ela, em segundos: é ela que decide a divergência no H1.
      *
      * @return array<string, mixed>
      */
@@ -143,9 +144,11 @@ final class DetalheDaTrilhaDoPonto
             'sem_internet'                   => $batida->isEnviadaSemInternet(),
             'hora_aparelho'                  => $divergencia->horaAparelho()->format('Y-m-d H:i:s.v'),
             'hora_ancorada'                  => $divergencia->horaAncorada()->format('Y-m-d H:i:s.v'),
+            'hora_escolhida'                 => $divergencia->momento()->format('Y-m-d H:i:s.v'),
             'deslocamento_ms'                => $divergencia->deslocamentoMs,
             'diferenca_do_aparelho_segundos' => $divergencia->diferencaDoAparelhoEmSegundos(),
             'diferenca_corrigida_segundos'   => $divergencia->diferencaCorrigidaEmSegundos(),
+            'diferenca_escolhida_segundos'   => $divergencia->diferencaDoAparelhoParaOMomentoEmSegundos(),
             'valeu'                          => $divergencia->valeu,
             'caso'                           => $divergencia->caso,
         ];

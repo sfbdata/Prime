@@ -12,7 +12,9 @@ namespace App\Ponto\Service;
  * As horas ficam em milissegundos desde a época, como vieram do aparelho. `caso` é o da tabela da spec: H1 (o aparelho
  * corrigido bate com a ancorada, mas o relógio dele estava errado desde a abertura), H2 (o relógio do aparelho foi
  * atrasado depois da abertura) ou H3 (o aparelho corrigido está à frente da ancorada: relógio adiantado, ou o tempo
- * decorrido parou com o aparelho dormindo). `valeu` diz qual hora virou a hora da batida.
+ * decorrido parou com o aparelho dormindo). `valeu` diz qual hora virou a hora da batida, e `momentoMs` é essa hora:
+ * no H1, a maior entre a corrigida e a ancorada (`corrigida` quando a corrigida passa da ancorada); no H2, a ancorada;
+ * no H3, a do aparelho.
  */
 final readonly class DivergenciaDeHora
 {
@@ -22,6 +24,7 @@ final readonly class DivergenciaDeHora
 
     public const VALEU_ANCORADA = 'ancorada';
     public const VALEU_APARELHO = 'aparelho';
+    public const VALEU_CORRIGIDA = 'corrigida';
 
     public function __construct(
         public int $horaAparelhoMs,
@@ -29,6 +32,7 @@ final readonly class DivergenciaDeHora
         public int $deslocamentoMs,
         public string $caso,
         public string $valeu,
+        public int $momentoMs,
     ) {
     }
 
@@ -52,6 +56,18 @@ final readonly class DivergenciaDeHora
     public function horaAncorada(): \DateTimeImmutable
     {
         return self::instante($this->horaAncoradaMs);
+    }
+
+    /** A hora que virou a hora da batida, antes dos limites da chegada (§4.2). */
+    public function momento(): \DateTimeImmutable
+    {
+        return self::instante($this->momentoMs);
+    }
+
+    /** Quanto o relógio do aparelho estava à frente (positivo) ou atrás (negativo) da hora escolhida, em segundos. */
+    public function diferencaDoAparelhoParaOMomentoEmSegundos(): int
+    {
+        return (int) round(($this->horaAparelhoMs - $this->momentoMs) / 1000);
     }
 
     /** O epoch em milissegundos no fuso padrão do PHP (o mesmo de {@see EnvioDaBatida}). */

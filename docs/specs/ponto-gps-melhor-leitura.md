@@ -28,15 +28,27 @@ Risco **ALTO** (ponto eletrônico). Aberta em 07/12/2026. Base `origin/master`.
 
 `PontoBatida.novaGuardaDeLeituras()` devolve um objeto com:
 
-- `guardar(leitura, agoraMs)`: `leitura` é `{ latitude, longitude, precisaoGps }`; `agoraMs` é tempo decorrido
-  (`performance.now()`), nunca o relógio de parede. Leitura com coordenada ou precisão que não é número finito, ou
-  precisão menor ou igual a zero, não entra.
-- `melhor(agoraMs)`: a leitura de **menor `precisaoGps`** entre as que têm até `LEITURA_VALIDADE_MS` de idade, com a
+- `guardar(leitura, agora)`: `leitura` é `{ latitude, longitude, precisaoGps, medidaEmMs? }` (`medidaEmMs` é o
+  `position.timestamp` do navegador, quando veio); `agora` é `{ decorridoMs, relogioMs }` (`performance.now()` e
+  `Date.now()` do mesmo instante). Leitura com coordenada ou precisão que não é número finito, ou precisão menor ou
+  igual a zero, não entra.
+- `melhor(agora)`: a leitura de **menor `precisaoGps`** entre as que têm até `LEITURA_VALIDADE_MS` de idade, com a
   idade: `{ latitude, longitude, precisaoGps, idadeMs }`, ou `null`. Empate: a mais nova.
+- `esvaziar()`: tira todas as leituras.
 
 Regras:
 
 - **L1** `LEITURA_VALIDADE_MS = 90000` (90 s). Leitura mais velha sai da guarda.
+- **L1b (idade pelos dois relógios; achado bloqueante da revisão de 07/12)**: a idade de uma leitura é a **maior**
+  entre: o tempo decorrido desde a chegada (`performance.now()`), o tempo de relógio desde a chegada (`Date.now()`)
+  e, quando `medidaEmMs` é um número finito não posterior ao relógio de agora, o tempo de relógio desde a medição.
+  O relógio de tempo decorrido **para com o aparelho dormindo**: só com ele, a leitura feita no escritório 20 minutos
+  antes passaria por recente e sairia no toque sem leitura nova. O relógio de parede pode ser atrasado pela pessoa:
+  só com ele, o mesmo aconteceria. Pelo maior dos dois, basta um deles estar certo. Diferença negativa conta como
+  zero para aquele relógio.
+- **L1c** Quando a página volta a ficar visível depois de ter ficado oculta (`visibilitychange`), e em `pageshow`
+  de página restaurada do cache, a tela **esvazia a guarda**: o que foi lido antes não vale para o toque seguinte.
+  O toque então pede leitura nova (T3) e, se nenhuma vier no prazo, segue com a última posição conhecida, como hoje.
 - **L2 (a pessoa andou)**: ao guardar uma leitura nova, toda leitura anterior cujo centro está a mais do que a soma
   das duas precisões do centro da nova **sai da guarda**. As duas leituras não descrevem o mesmo lugar: a pessoa se
   deslocou, e a leitura velha (mesmo mais precisa) não pode valer. Sem isto, quem saiu do escritório bateria como
@@ -58,7 +70,7 @@ Regras:
 - **T1** `GPS_PRECISAO_ALVO_METROS = 50` (a mesma medida que o servidor usa para aceitar a margem) e
   `GPS_PRAZO_MELHORIA_MS = 8000`.
 - **T2** Se `guarda.melhor(agora)` já tem precisão menor ou igual ao alvo: responde na hora com ela, sem pedir
-  leitura nova.
+  leitura nova. Só vale porque a idade é a de L1b e a guarda é esvaziada em L1c.
 - **T3** Senão, pede leituras novas em alta precisão (`watchPosition`, `enableHighAccuracy: true`, `maximumAge: 0`)
   e guarda cada uma. Responde assim que a melhor da guarda atinge o alvo, ou quando o prazo acaba, com a **melhor
   da guarda** naquele momento (a leitura nova só vale se for melhor; pior não troca). O `watch` aberto aqui é
@@ -130,7 +142,7 @@ Com os dois válidos, na batida `semInternet`:
 
 | Caso | Condição | Momento da batida | Divergência na trilha |
 |---|---|---|---|
-| H1 | `abs(corrigida - ancorada) <= 120 s` | `horaAncorada` | só se `abs(horaAparelho - ancorada) > 120 s` (relógio do aparelho errado desde a abertura) |
+| H1 | `abs(corrigida - ancorada) <= 120 s` | a **maior** entre `corrigida` e `horaAncorada` | só se `abs(horaAparelho - momento) > 120 s` (relógio do aparelho errado desde a abertura) |
 | H2 | `corrigida < ancorada - 120 s` (o relógio do aparelho foi atrasado depois da abertura) | `horaAncorada` | sim |
 | H3 | `corrigida > ancorada + 120 s` (o relógio foi adiantado, **ou** o relógio de tempo decorrido parou com o aparelho dormindo; não dá para distinguir) | `horaAparelho`, como hoje | sim |
 
@@ -138,6 +150,12 @@ Por que H2 e H3 são diferentes: o relógio de tempo decorrido (`performance.now
 dormindo), mas nunca corre mais que o tempo real. Então a ancorada pode ficar para trás, nunca para a frente. Se o
 aparelho diz uma hora anterior à ancorada, o aparelho está errado. Se diz uma hora posterior, a ancorada pode estar
 atrasada, e trocar a hora do aparelho por ela inventaria um horário.
+
+Por que a maior das duas no H1 (achado da revisão de 07/12): a ancorada só erra para trás (aparelho dormindo,
+latência da carga). Com o relógio do aparelho sem mexer, a corrigida é a hora certa do servidor; se a ancorada
+ficou 90 s para trás por causa do sono, valer a ancorada gravaria a batida 90 s antes do real, sem rastro. A
+corrigida só passa da ancorada por erro quando o relógio foi adiantado, e isso fica limitado aos 120 s da tolerância
+(acima disso é H3) e à chegada.
 
 - Os limites de hoje passam a valer sobre **o momento escolhido**: teto de 72 h antes da chegada (recusa "fila
   vencida"), mais de 120 s à frente da chegada (recusa "relógio adiantado") e, dentro da tolerância à frente, vale

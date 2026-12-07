@@ -994,6 +994,39 @@
     const guardaDeLeituras = window.PontoBatida && typeof window.PontoBatida.novaGuardaDeLeituras === 'function'
         ? window.PontoBatida.novaGuardaDeLeituras()
         : null;
+
+    // L1b (spec §3.1): a guarda mede a idade nos dois relógios, o de tempo decorrido (que para com o aparelho dormindo)
+    // e o de parede (que a pessoa pode atrasar); o instante de agora vai nos dois.
+    function agoraDaGuarda() {
+        return { decorridoMs: performance.now(), relogioMs: Date.now() };
+    }
+
+    // L1c (spec §3.1): a tela que volta a ficar visível depois de oculta, ou que volta do cache do navegador (`pageshow`
+    // com `persisted`), esvazia a guarda: o que foi lido antes não vale para o toque seguinte, que pede leitura nova (T3)
+    // e, sem ela, segue com a última posição conhecida, como hoje. Só a guarda: o botão e `currentLocation` ficam como
+    // estão, e a busca que espera a página voltar (`buscarSozinho`) continua no listener dela.
+    function esvaziarAGuarda() {
+        if (guardaDeLeituras !== null && typeof guardaDeLeituras.esvaziar === 'function') {
+            guardaDeLeituras.esvaziar();
+        }
+    }
+    let paginaFicouOculta = document.hidden;
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            paginaFicouOculta = true;
+
+            return;
+        }
+        if (paginaFicouOculta) {
+            paginaFicouOculta = false;
+            esvaziarAGuarda();
+        }
+    });
+    window.addEventListener('pageshow', (evento) => {
+        if (evento.persisted) {
+            esvaziarAGuarda();
+        }
+    });
     // Flag de home office de hoje (controlada pelo servidor): quando true, a batida dispensa GPS.
     const homeOfficeHoje = {{ homeOfficeHoje ? 'true' : 'false' }};
     // E7: a geolocalização desligada (pelo Master ou pelo escritório) também dispensa a posição e a cerca; o servidor
@@ -1189,9 +1222,11 @@
         };
         let melhor = null;
         if (guardaDeLeituras !== null) {
-            const agora = performance.now();
+            const agora = agoraDaGuarda();
             if (entraNaGuarda !== false) {
-                guardaDeLeituras.guardar(leitura, agora);
+                // L1b e achado 3: a hora da medição do navegador vai junto (a atualização contínua pode entregar uma
+                // posição de até 30 s antes); a idade conta dela.
+                guardaDeLeituras.guardar(Object.assign({}, leitura, { medidaEmMs: position.timestamp }), agora);
             }
             melhor = guardaDeLeituras.melhor(agora);
         }
@@ -1476,7 +1511,7 @@
     // Antes de usar a posição no toque (spec `ponto-gps-melhor-leitura.md` §3.2): relê a melhor das recentes. Se a guarda
     // esvaziou pela idade, fica a última posição conhecida, como antes.
     function relerMelhorLeitura() {
-        const melhor = guardaDeLeituras !== null ? guardaDeLeituras.melhor(performance.now()) : null;
+        const melhor = guardaDeLeituras !== null ? guardaDeLeituras.melhor(agoraDaGuarda()) : null;
         if (melhor) {
             currentLocation = { latitude: melhor.latitude, longitude: melhor.longitude, precisaoGps: melhor.precisaoGps };
         }

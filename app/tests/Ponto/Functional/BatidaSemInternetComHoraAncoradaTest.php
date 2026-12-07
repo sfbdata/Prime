@@ -20,9 +20,10 @@ use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 
 /**
  * A batida guardada sem internet com a hora ancorada no servidor (spec `docs/specs/ponto-gps-melhor-leitura.md` §4.2 e
- * §4.3): grava no momento escolhido (H1 e H2 pela ancorada, H3 pela hora do aparelho) e, quando as horas divergem,
- * registra uma linha própria na trilha do Ponto, na mesma transação da batida. A divergência nunca recusa e não muda a
- * resposta ao aparelho. Campos inválidos são ignorados: a batida segue a regra de hoje.
+ * §4.3): grava no momento escolhido (H1 pela maior entre a corrigida e a ancorada, H2 pela ancorada, H3 pela hora do
+ * aparelho) e, quando as horas divergem, registra uma linha própria na trilha do Ponto, na mesma transação da batida.
+ * A divergência nunca recusa e não muda a resposta ao aparelho. Campos inválidos são ignorados: a batida segue a regra
+ * de hoje.
  *
  * A pessoa bate em home office liberado todos os dias: a cerca não entra na conta.
  */
@@ -101,7 +102,7 @@ final class BatidaSemInternetComHoraAncoradaTest extends JusPrimeWebTestCase
         self::assertSame('aparelho', $divergencias[0]['detalhe']['valeu']);
     }
 
-    #[TestDox('Sem divergência: grava pela ancorada e nenhuma linha nova na trilha')]
+    #[TestDox('Sem divergência: grava pela maior entre a corrigida e a ancorada e nenhuma linha nova na trilha')]
     public function testSemDivergenciaNenhumaLinha(): void
     {
         $ancorada = $this->agoraMs() - 3600000;
@@ -109,7 +110,19 @@ final class BatidaSemInternetComHoraAncoradaTest extends JusPrimeWebTestCase
         $this->postarDaFila($ancorada + 20000, ['horaAncorada' => $ancorada, 'deslocamentoDoServidor' => 0]);
 
         self::assertResponseIsSuccessful();
-        self::assertSame($this->segundos($ancorada), $this->unicaBatida()->getDataHora()?->getTimestamp());
+        self::assertSame($this->segundos($ancorada + 20000), $this->unicaBatida()->getDataHora()?->getTimestamp(), 'a corrigida, 20 s à frente da ancorada');
+        self::assertSame([], $this->divergencias());
+    }
+
+    #[TestDox('Aparelho dormiu 90 s: a corrigida 90 s à frente da ancorada; grava pela corrigida, sem linha na trilha')]
+    public function testAparelhoDormiuGravaPelaCorrigida(): void
+    {
+        $ancorada = $this->agoraMs() - 3600000;
+
+        $this->postarDaFila($ancorada + 90000 - 4000, ['horaAncorada' => $ancorada, 'deslocamentoDoServidor' => 4000]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->segundos($ancorada + 90000), $this->unicaBatida()->getDataHora()?->getTimestamp(), 'não 90 s antes do real');
         self::assertSame([], $this->divergencias());
     }
 

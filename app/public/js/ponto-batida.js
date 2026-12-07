@@ -45,6 +45,11 @@
     // L1: leitura com mais de 90 s sai da guarda. L2: leitura nova que não se sobrepõe a uma anterior (centros mais
     // distantes que a soma das duas precisões) tira a anterior: a pessoa andou, e a leitura velha, mesmo mais precisa,
     // não descreve mais onde ela está. L3: a guarda nunca lança e guarda no máximo `LEITURAS_NA_GUARDA_NO_MAXIMO`.
+    //
+    // L1b: a idade é a MAIOR entre o tempo decorrido desde a chegada, o relógio desde a chegada e o relógio desde a
+    // medição do navegador. O tempo decorrido para com o aparelho dormindo, e o relógio pode ser atrasado pela pessoa:
+    // pelo maior dos dois, basta um estar certo para a leitura velha não passar por recente. L1c: a tela esvazia a
+    // guarda quando volta a ficar visível (ver `esvaziar`).
     const LEITURA_VALIDADE_MS = 90000;
     const LEITURAS_NA_GUARDA_NO_MAXIMO = 50;
 
@@ -295,26 +300,51 @@
 
     /**
      * A guarda das leituras de posição da tela do ponto (spec `ponto-gps-melhor-leitura.md` §3.1, regras L1 a L3 no
-     * comentário de `LEITURA_VALIDADE_MS`). Devolve `{ guardar, melhor }`:
+     * comentário de `LEITURA_VALIDADE_MS`). Devolve `{ guardar, melhor, esvaziar }`:
      *
-     * - `guardar(leitura, agoraMs)`: `leitura` é `{ latitude, longitude, precisaoGps }`; `agoraMs` é tempo decorrido
-     *   (`performance.now()`), nunca o relógio de parede. Coordenada ou precisão que não é número finito, ou precisão
-     *   menor ou igual a zero, não entra;
-     * - `melhor(agoraMs)`: a leitura de menor `precisaoGps` entre as que têm até `LEITURA_VALIDADE_MS` de idade, como
-     *   `{ latitude, longitude, precisaoGps, idadeMs }`, ou `null`. Empate: a mais nova.
+     * - `guardar(leitura, agora)`: `leitura` é `{ latitude, longitude, precisaoGps, medidaEmMs? }` (`medidaEmMs` é o
+     *   `position.timestamp` do navegador, quando veio); `agora` é `{ decorridoMs, relogioMs }`, o `performance.now()` e o
+     *   `Date.now()` do mesmo instante. Coordenada ou precisão que não é número finito, ou precisão menor ou igual a zero,
+     *   não entra; leitura que já chega com mais de `LEITURA_VALIDADE_MS` de idade também não;
+     * - `melhor(agora)`: a leitura de menor `precisaoGps` entre as que têm até `LEITURA_VALIDADE_MS` de idade, como
+     *   `{ latitude, longitude, precisaoGps, idadeMs }`, ou `null`. Empate: a mais nova;
+     * - `esvaziar()`: tira todas as leituras (L1c: a tela voltou a ficar visível, e o que foi lido antes não vale).
+     *
+     * L1b: a idade é a MAIOR entre o tempo decorrido desde a chegada, o relógio desde a chegada e, quando `medidaEmMs` é
+     * um número finito não posterior ao relógio de agora, o relógio desde a medição. Diferença negativa conta zero para
+     * aquele relógio. `idadeMs` é essa idade.
+     *
+     * L2 com a hora da medição: quando a leitura nova e uma guardada que não se sobrepõe a ela têm as duas `medidaEmMs`,
+     * a medida antes é a mais velha. A nova medida antes de uma guardada que não se sobrepõe a ela não entra (a pessoa
+     * já estava em outro lugar depois dela); senão, como antes, a guardada sai.
      *
      * Pura: não lê o GPS nem a tela. Nunca lança.
      */
     function novaGuardaDeLeituras() {
         let leituras = [];
 
-        function semAsVencidas(agoraMs) {
-            leituras = leituras.filter((leitura) => agoraMs - leitura.chegouEmMs <= LEITURA_VALIDADE_MS);
+        function instanteValido(agora) {
+            return !!agora && typeof agora === 'object' && Number.isFinite(agora.decorridoMs) && Number.isFinite(agora.relogioMs);
         }
 
-        function guardar(leitura, agoraMs) {
+        // L1b: a maior das idades; cada relógio que andou para trás conta zero.
+        function idadeDe(leitura, agora) {
+            const pelaChegadaDecorrida = Math.max(0, agora.decorridoMs - leitura.chegouDecorridoMs);
+            const pelaChegadaNoRelogio = Math.max(0, agora.relogioMs - leitura.chegouRelogioMs);
+            const pelaMedicao = leitura.medidaEmMs !== null && leitura.medidaEmMs <= agora.relogioMs
+                ? agora.relogioMs - leitura.medidaEmMs
+                : 0;
+
+            return Math.max(pelaChegadaDecorrida, pelaChegadaNoRelogio, pelaMedicao);
+        }
+
+        function semAsVencidas(agora) {
+            leituras = leituras.filter((leitura) => idadeDe(leitura, agora) <= LEITURA_VALIDADE_MS);
+        }
+
+        function guardar(leitura, agora) {
             try {
-                if (!leitura || typeof leitura !== 'object' || !Number.isFinite(agoraMs)) {
+                if (!leitura || typeof leitura !== 'object' || !instanteValido(agora)) {
                     return;
                 }
                 const latitude = leitura.latitude;
@@ -323,12 +353,27 @@
                 if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !Number.isFinite(precisaoGps) || precisaoGps <= 0) {
                     return;
                 }
-                semAsVencidas(agoraMs);
+                const nova = {
+                    latitude,
+                    longitude,
+                    precisaoGps,
+                    medidaEmMs: Number.isFinite(leitura.medidaEmMs) ? leitura.medidaEmMs : null,
+                    chegouDecorridoMs: agora.decorridoMs,
+                    chegouRelogioMs: agora.relogioMs,
+                };
+                semAsVencidas(agora);
+                if (idadeDe(nova, agora) > LEITURA_VALIDADE_MS) {
+                    return;   // L1: já chegou velha (a medição do navegador tem mais de 90 s)
+                }
+                const naoSeSobrepoe = (anterior) => distanciaEmMetros(anterior.latitude, anterior.longitude, latitude, longitude) > anterior.precisaoGps + precisaoGps;
+                const medidaAntes = (anterior) => nova.medidaEmMs !== null && anterior.medidaEmMs !== null && nova.medidaEmMs < anterior.medidaEmMs;
+                // L2 com a hora da medição: a nova mais velha que uma guardada de outro lugar não entra e não tira nada.
+                if (leituras.some((anterior) => naoSeSobrepoe(anterior) && medidaAntes(anterior))) {
+                    return;
+                }
                 // L2: a anterior que não se sobrepõe à nova descreve outro lugar, e sai.
-                leituras = leituras.filter((anterior) => !(
-                    distanciaEmMetros(anterior.latitude, anterior.longitude, latitude, longitude) > anterior.precisaoGps + precisaoGps
-                ));
-                leituras.push({ latitude, longitude, precisaoGps, chegouEmMs: agoraMs });
+                leituras = leituras.filter((anterior) => !naoSeSobrepoe(anterior));
+                leituras.push(nova);
                 while (leituras.length > LEITURAS_NA_GUARDA_NO_MAXIMO) {
                     leituras.shift();   // a mais velha sai
                 }
@@ -337,17 +382,20 @@
             }
         }
 
-        function melhor(agoraMs) {
+        function melhor(agora) {
             try {
-                if (!Number.isFinite(agoraMs)) {
+                if (!instanteValido(agora)) {
                     return null;
                 }
-                semAsVencidas(agoraMs);
+                semAsVencidas(agora);
                 let escolhida = null;
+                let idadeDaEscolhida = 0;
                 for (const leitura of leituras) {
+                    const idade = idadeDe(leitura, agora);
                     if (escolhida === null || leitura.precisaoGps < escolhida.precisaoGps
-                        || (leitura.precisaoGps === escolhida.precisaoGps && leitura.chegouEmMs >= escolhida.chegouEmMs)) {
+                        || (leitura.precisaoGps === escolhida.precisaoGps && idade <= idadeDaEscolhida)) {
                         escolhida = leitura;
+                        idadeDaEscolhida = idade;
                     }
                 }
                 if (escolhida === null) {
@@ -358,14 +406,23 @@
                     latitude: escolhida.latitude,
                     longitude: escolhida.longitude,
                     precisaoGps: escolhida.precisaoGps,
-                    idadeMs: agoraMs - escolhida.chegouEmMs,
+                    idadeMs: idadeDaEscolhida,
                 };
             } catch (erro) {
                 return null;
             }
         }
 
-        return Object.freeze({ guardar, melhor });
+        function esvaziar() {
+            leituras = [];
+        }
+
+        return Object.freeze({ guardar, melhor, esvaziar });
+    }
+
+    // O instante de agora nos dois relógios, como a guarda pede (L1b).
+    function agoraNosDoisRelogios() {
+        return { decorridoMs: performance.now(), relogioMs: Date.now() };
     }
 
     /**
@@ -373,9 +430,10 @@
      * `novaGuardaDeLeituras`; `opcoes` é `{ prazoMs, precisaoAlvo, aoChegar }`. Responde com a melhor da guarda
      * (`{ latitude, longitude, precisaoGps, idadeMs }`) ou `null`, e nunca rejeita.
      *
-     * - T2: a melhor da guarda já tem precisão menor ou igual ao alvo: responde na hora com ela, sem pedir leitura nova;
+     * - T2: a melhor da guarda já tem precisão menor ou igual ao alvo: responde na hora com ela, sem pedir leitura nova.
+     *   Só vale porque a idade é a de L1b (os dois relógios) e a tela esvazia a guarda ao voltar a ficar visível (L1c);
      * - T3: senão, pede leituras novas em alta precisão (`watchPosition`, sem posição guardada pelo navegador) e guarda
-     *   cada uma. Responde assim que a melhor da guarda atinge o alvo, ou quando o prazo acaba, com a melhor da guarda
+     *   cada uma, com a hora da medição do navegador (`position.timestamp`). Responde assim que a melhor da guarda atinge o alvo, ou quando o prazo acaba, com a melhor da guarda
      *   naquele momento: a leitura nova só vale se for melhor, pior não troca. O `watch` aberto aqui é encerrado ao
      *   responder;
      * - T4: os invariantes de `lerPosicaoComPrazo` continuam. Prazo próprio por `setTimeout` (com a página rodando,
@@ -396,7 +454,7 @@
 
         const melhorDaGuarda = () => {
             try {
-                return guarda && typeof guarda.melhor === 'function' ? guarda.melhor(performance.now()) : null;
+                return guarda && typeof guarda.melhor === 'function' ? guarda.melhor(agoraNosDoisRelogios()) : null;
             } catch (erro) {
                 return null;
             }
@@ -440,7 +498,12 @@
                 try {
                     const coords = position && position.coords;
                     if (coords && guarda && typeof guarda.guardar === 'function') {
-                        guarda.guardar({ latitude: coords.latitude, longitude: coords.longitude, precisaoGps: coords.accuracy }, performance.now());
+                        guarda.guardar({
+                            latitude: coords.latitude,
+                            longitude: coords.longitude,
+                            precisaoGps: coords.accuracy,
+                            medidaEmMs: position.timestamp,
+                        }, agoraNosDoisRelogios());
                     }
                 } catch (erro) {
                     // A guarda nunca lança; a leitura que não entrou não muda a resposta.
