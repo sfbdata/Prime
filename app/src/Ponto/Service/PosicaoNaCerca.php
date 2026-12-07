@@ -43,12 +43,17 @@ final readonly class PosicaoNaCerca
         public ?float $distancia,
         public ?int $raio,
         public float $precisao,
+        private bool $soPelaMargem = false,
     ) {
     }
 
-    public static function dentro(Sede $sede, float $distancia, int $raio, float $precisao): self
+    /**
+     * `$soPelaMargem`: nenhuma sede tinha a distância dentro do raio, e a batida só entrou por causa da precisão
+     * ({@see self::aceitaPelaMargem()}).
+     */
+    public static function dentro(Sede $sede, float $distancia, int $raio, float $precisao, bool $soPelaMargem = false): self
     {
-        return new self(self::DENTRO, $sede, $distancia, $raio, $precisao);
+        return new self(self::DENTRO, $sede, $distancia, $raio, $precisao, $soPelaMargem);
     }
 
     public static function incerta(Sede $sede, float $distancia, int $raio, float $precisao): self
@@ -64,6 +69,17 @@ final readonly class PosicaoNaCerca
     public function estaDentro(): bool
     {
         return $this->situacao === self::DENTRO;
+    }
+
+    /**
+     * A batida entrou só por causa da precisão (spec ponto-cerca-gps-incerto §3): dentro, sem nenhuma sede com a
+     * distância até o raio. Com várias sedes, quem está com certeza dentro de uma delas não entrou pela margem, mesmo
+     * que a sede gravada (a mais próxima entre as aceitas) seja outra. Vale para qualquer precisão até o teto,
+     * inclusive as de até 50 m que já entravam, para a trilha medir o quanto a margem é usada.
+     */
+    public function aceitaPelaMargem(): bool
+    {
+        return $this->situacao === self::DENTRO && $this->soPelaMargem;
     }
 
     /** O status da recusa: 403 fora do raio, 422 com o GPS impreciso (a pessoa pode tentar de novo). */
