@@ -39,13 +39,21 @@ Risco **ALTO** (ponto eletrônico). Aberta em 07/12/2026. Base `origin/master`.
 Regras:
 
 - **L1** `LEITURA_VALIDADE_MS = 90000` (90 s). Leitura mais velha sai da guarda.
-- **L1b (idade pelos dois relógios; achado bloqueante da revisão de 07/12)**: a idade de uma leitura é a **maior**
-  entre: o tempo decorrido desde a chegada (`performance.now()`), o tempo de relógio desde a chegada (`Date.now()`)
-  e, quando `medidaEmMs` é um número finito não posterior ao relógio de agora, o tempo de relógio desde a medição.
+- **L1b (idade pelos dois relógios; achados das revisões de 07/12)**: cada leitura guarda a chegada nos dois
+  relógios (`chegadaDecorridoMs`, `chegadaRelogioMs`) e o **atraso da medição** na chegada: `atrasoMs =
+  chegadaRelogioMs - medidaEmMs`, só quando `medidaEmMs` é finito e o atraso fica entre 0 e
+  `ATRASO_DA_MEDICAO_MAXIMO_MS = 60000`; fora disso o atraso é 0 (o navegador pode carimbar a medição com um relógio
+  que não é o do aparelho, e uma leitura nova não pode ser jogada fora por isso). A idade é
+  `atrasoMs + max(decorrido desde a chegada, relógio desde a chegada, 0)`.
   O relógio de tempo decorrido **para com o aparelho dormindo**: só com ele, a leitura feita no escritório 20 minutos
   antes passaria por recente e sairia no toque sem leitura nova. O relógio de parede pode ser atrasado pela pessoa:
-  só com ele, o mesmo aconteceria. Pelo maior dos dois, basta um deles estar certo. Diferença negativa conta como
-  zero para aquele relógio.
+  só com ele, o mesmo aconteceria. Pelo maior dos dois, basta um deles estar certo.
+- **L1d (ordem das medições)**: a hora da medição de cada leitura, para comparar duas leituras, é
+  `chegadaDecorridoMs - atrasoMs` (no relógio de tempo decorrido, que não volta para trás). Uma leitura nova medida
+  **antes** de uma guardada que não se sobrepõe a ela não entra e não tira nada (posição em cache que chega depois
+  de uma mais nova). Mexer no relógio de parede entre duas leituras não muda essa ordem.
+- **L1e** A guarda nunca rejeita uma leitura só pela idade na chegada: com o atraso limitado a 60 s, toda leitura
+  válida entra (salvo L1d).
 - **L1c** Quando a página volta a ficar visível depois de ter ficado oculta (`visibilitychange`), e em `pageshow`
   de página restaurada do cache, a tela **esvazia a guarda**: o que foi lido antes não vale para o toque seguinte.
   O toque então pede leitura nova (T3) e, se nenhuma vier no prazo, segue com a última posição conhecida, como hoje.
@@ -75,6 +83,8 @@ Regras:
   e guarda cada uma. Responde assim que a melhor da guarda atinge o alvo, ou quando o prazo acaba, com a **melhor
   da guarda** naquele momento (a leitura nova só vale se for melhor; pior não troca). O `watch` aberto aqui é
   encerrado ao responder.
+- **T3b** Se no fim a guarda está vazia mas chegou alguma leitura válida durante o toque, responde com a **última
+  leitura recebida** no toque (nunca com `null` havendo leitura nova na mão).
 - **T4** Nunca rejeita e, com a página rodando, nunca passa de `prazoMs`: os invariantes de `lerPosicaoComPrazo`
   continuam (prazo próprio por `setTimeout`, lançamento síncrono da API, navegador sem geolocalização, responder
   antes de chamar `aoChegar`). Guarda vazia no fim: devolve `null` e a tela segue com a última posição conhecida.
