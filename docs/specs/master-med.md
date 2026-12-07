@@ -28,7 +28,11 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
 - 07/12, Coordenador: perguntas da seção 12 decididas pela recomendação (indicador de sites publicados, frase
   do alerta A1, custo estimado, recompensas). O desenho se contradiz no indicador e na frase, então não conta
   como desvio.
-- Pendente: só o **domínio dos sites** (seção 12, item 7), aguardando o Samuel.
+- 07/12: **domínio dos sites** decidido pelo desenho 21: `med.bluejus.com.br`, cada conta em
+  `nome.med.bluejus.com.br` (seção 12, item 7).
+- Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
+  com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
+  médico indicado).
 
 ## 1. O que é, em uma página
 
@@ -527,7 +531,7 @@ sobre a janela, então vale a convenção das janelas do desenho 05 (Perfis 1.2)
 
 ## 12. Divergências e perguntas
 
-Além das decisões da seção 2. Só o item 7 está aberto.
+Além das decisões da seção 2. Nenhum item está aberto.
 
 1. **Indicador "Sites publicados"**: decidido pelo Coordenador em 07/12: conta o site que o Med informa como
    publicado (nota do I2).
@@ -539,9 +543,11 @@ Além das decisões da seção 2. Só o item 7 está aberto.
    cima, como no desenho 21, e entra no PR 2.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
-7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do
-   modelo fala em `nome.bluejus.com.br`. **Aguardando o Samuel** (mexe em DNS, que é dele).
-   Recomendação registrada: `med.bluejus.com.br`, que separa o Med do BlueJus.
+7. **Domínio dos sites**: **decidido pelo desenho em 07/12**: `med.bluejus.com.br`, cada conta em
+   `nome.med.bluejus.com.br`. O desenho 21 traz a configuração global "Domínio dos sites" com esse valor e o texto
+   "Cada conta publica em nome.med.bluejus.com.br" (linhas 217 e 448 do protótipo). O `med.html` do modelo da
+   Dra. Geovanna, mais antigo, fala em `nome.bluejus.com.br` e perde: esse texto precisa ser corrigido antes de o
+   site de divulgação ir ao ar. O valor continua editável nas Configurações globais. Criar o DNS é ação do Samuel.
 8. **Recompensas**: decidido pelo Coordenador em 07/12: concessão automática ao atingir o critério, com
    registro na auditoria; o Med aplica (regra 12 da seção 4).
 
