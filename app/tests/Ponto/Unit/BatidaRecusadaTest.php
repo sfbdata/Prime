@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Ponto\Unit;
 
 use App\Entity\Auth\User;
+use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Entity\BatidaRecusada;
 use App\Ponto\Enum\MotivoDaRecusaDeGps;
@@ -62,11 +63,11 @@ final class BatidaRecusadaTest extends TestCase
         self::assertSame($gravada, $recusa->getPrecisaoGps());
     }
 
-    #[TestDox('Os quatro motivos têm o valor da spec')]
+    #[TestDox('Os cinco motivos têm o valor da spec (o quinto, sem sede, é da §10.2)')]
     public function testValoresDosMotivos(): void
     {
         self::assertSame(
-            ['fora_do_raio', 'gps_impreciso', 'sem_posicao', 'posicao_invalida'],
+            ['fora_do_raio', 'gps_impreciso', 'sem_posicao', 'posicao_invalida', 'sem_sede'],
             array_map(static fn (MotivoDaRecusaDeGps $m): string => $m->value, MotivoDaRecusaDeGps::cases()),
         );
     }
@@ -76,5 +77,20 @@ final class BatidaRecusadaTest extends TestCase
     {
         self::assertSame(MotivoDaRecusaDeGps::GpsImpreciso, MotivoDaRecusaDeGps::daSituacaoDaCerca(PosicaoNaCerca::INCERTA));
         self::assertSame(MotivoDaRecusaDeGps::ForaDoRaio, MotivoDaRecusaDeGps::daSituacaoDaCerca(PosicaoNaCerca::FORA));
+    }
+
+    /** @return iterable<string, array{PosicaoNaCerca, MotivoDaRecusaDeGps}> */
+    public static function posicoesRecusadas(): iterable
+    {
+        yield 'FORA sem nenhuma sede válida' => [PosicaoNaCerca::fora(null, null, null, 10.0), MotivoDaRecusaDeGps::SemSede];
+        yield 'FORA com sede longe' => [PosicaoNaCerca::fora(new Sede(), 1112.0, 100, 10.0), MotivoDaRecusaDeGps::ForaDoRaio];
+        yield 'INCERTA' => [PosicaoNaCerca::incerta(new Sede(), 133.0, 100, 300.0), MotivoDaRecusaDeGps::GpsImpreciso];
+    }
+
+    #[DataProvider('posicoesRecusadas')]
+    #[TestDox('§10.2 S1: a recusa pela posição inteira, $_dataName')]
+    public function testMotivoDaPosicao(PosicaoNaCerca $posicao, MotivoDaRecusaDeGps $motivo): void
+    {
+        self::assertSame($motivo, MotivoDaRecusaDeGps::daPosicaoNaCerca($posicao));
     }
 }

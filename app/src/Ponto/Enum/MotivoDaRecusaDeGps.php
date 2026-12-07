@@ -12,7 +12,7 @@ use App\Ponto\Service\PosicaoNaCerca;
  */
 enum MotivoDaRecusaDeGps: string
 {
-    /** 403, a cerca diz FORA. */
+    /** 403, a cerca diz FORA, com uma sede válida (mesmo que longe). */
     case ForaDoRaio = 'fora_do_raio';
 
     /** 422, a cerca diz INCERTA (a precisão não basta para confirmar o raio). */
@@ -24,9 +24,28 @@ enum MotivoDaRecusaDeGps: string
     /** 422, coordenada que não é número ou está fora da faixa, ou precisão inválida. */
     case PosicaoInvalida = 'posicao_invalida';
 
+    /**
+     * 403, a cerca diz FORA porque o escritório não tem nenhuma sede válida (spec §10.2, S1). A resposta ao aparelho não
+     * muda (S3): o mesmo 403 de hoje; só a linha gravada diz o motivo.
+     */
+    case SemSede = 'sem_sede';
+
     /** O motivo da recusa da cerca pela situação da posição: INCERTA é GPS impreciso; qualquer outra é fora do raio. */
     public static function daSituacaoDaCerca(string $situacao): self
     {
         return $situacao === PosicaoNaCerca::INCERTA ? self::GpsImpreciso : self::ForaDoRaio;
+    }
+
+    /**
+     * O motivo da recusa pela posição inteira (spec §10.2, S1): FORA sem nenhuma sede válida é sem sede; o resto segue
+     * {@see self::daSituacaoDaCerca()} (FORA com sede, mesmo longe, é fora do raio; INCERTA é GPS impreciso).
+     */
+    public static function daPosicaoNaCerca(PosicaoNaCerca $posicao): self
+    {
+        if ($posicao->situacao === PosicaoNaCerca::FORA && $posicao->sede === null) {
+            return self::SemSede;
+        }
+
+        return self::daSituacaoDaCerca($posicao->situacao);
     }
 }

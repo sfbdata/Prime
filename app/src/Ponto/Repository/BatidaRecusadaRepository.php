@@ -15,7 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
 /**
  * As batidas recusadas por GPS (`ponto_batida_recusada`, spec `ponto-recusas-de-gps.md`). A gravação é por DBAL, em
  * transação própria: não dá `flush()` na unidade de trabalho de quem chama, e um erro do banco desfaz só esta linha,
- * sem fechar o EntityManager. Toda consulta filtra pelo escritório.
+ * sem fechar o EntityManager. Toda consulta filtra pelo escritório; a única exceção é a limpeza de 12 meses
+ * ({@see self::apagarAnterioresA()}), global de propósito.
  *
  * Não é `final`: o teste do UseCase mocka o repositório do domínio (skill criar-repository).
  *
@@ -49,6 +50,25 @@ class BatidaRecusadaRepository extends ServiceEntityRepository
                 'precisao_gps' => $recusa->getPrecisaoGps() === null ? ParameterType::NULL : ParameterType::STRING,
             ]);
         });
+    }
+
+    /**
+     * Apaga, numa instrução só e sem carregar entidade, as recusas com `ocorrida_em` anterior ao corte (spec §10.1, G1).
+     * A linha exatamente no corte fica (G2).
+     *
+     * Exceção consciente ao filtro por escritório (G5): é a limpeza de 12 meses da plataforma, de todos os escritórios de
+     * uma vez, chamada só pela tarefa agendada. Não lê nem devolve dado de nenhum escritório, só a contagem.
+     *
+     * @return int quantas linhas saíram
+     */
+    public function apagarAnterioresA(\DateTimeImmutable $corte): int
+    {
+        return (int) $this->createQueryBuilder('r')
+            ->delete()
+            ->where('r.ocorridaEm < :corte')
+            ->setParameter('corte', $corte, Types::DATETIME_IMMUTABLE)
+            ->getQuery()
+            ->execute();
     }
 
     /**
