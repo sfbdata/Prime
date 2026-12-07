@@ -1,9 +1,10 @@
 /*
  * perfis.js: comportamento da lista e da edição de perfis (desenho "05 - Perfis 1.0").
  *
- * - linha inteira clicável abre a edição (o lápis e a lixeira têm o próprio clique);
- * - "Ver como Master / Primário" (só no HTML do Master): prévia que esconde a linha Master e
- *   troca os números do resumo (D7);
+ * - linha inteira clicável abre a edição (o lápis e a lixeira têm o próprio clique); a linha do
+ *   Master Med abre a central do Med em outra aba (data-pf-nova-aba; spec master-med-perfil-e-casca MM6);
+ * - "Ver como Master / Primário" (só no HTML do Master): prévia que esconde as linhas de Master e a
+ *   faixa "Masters da plataforma" (data-pf-oculta-na-previa) e troca os números do resumo (D7);
  * - confirmação interna do desenho no lugar do window.confirm (excluir perfil, promover e
  *   remover primário);
  * - "Marcar todos / Desmarcar todos" por cartão e o rodapé "N de M permissões ativas".
@@ -89,6 +90,11 @@
                 mostrarAviso(linha.getAttribute('data-pf-recusa') || '');
                 return;
             }
+            // Desenho 05 de 03.11 (L1274): window.open(alvo, '_blank', 'noopener').
+            if (linha.hasAttribute('data-pf-nova-aba')) {
+                window.open(href, '_blank', 'noopener');
+                return;
+            }
             window.location.href = href;
         });
     });
@@ -100,7 +106,10 @@
             btn.addEventListener('click', function () {
                 var souMaster = btn.getAttribute('data-pf-visao') === 'master';
                 qsa('[data-pf-visao]', verComo).forEach(function (b) { b.classList.toggle('is-ativo', b === btn); });
-                qsa('[data-pf-linha-master]').forEach(function (l) { l.classList.toggle('is-oculta', !souMaster); });
+                qsa('[data-pf-oculta-na-previa]').forEach(function (l) { l.classList.toggle('is-oculta', !souMaster); });
+                // Sem a faixa dos Masters, a do escritório vira a primeira da tabela e perde a margem de cima.
+                var pagina = qs('[data-pf-lista]');
+                if (pagina) { pagina.classList.toggle('is-previa-primario', !souMaster); }
                 // Os chips do resumo acompanham a prévia: os dois números vêm prontos do servidor.
                 qsa('[data-pf-chip-n]').forEach(function (n) {
                     n.textContent = n.getAttribute(souMaster ? 'data-master' : 'data-primario');

@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{#
+   Central do Med BlueJus, /master/med (spec docs/specs/master-med-perfil-e-casca.md, PR 1; desenho
+   docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html, título da L577 e CSS das L9-17).
+   Só a moldura: o título do desenho e um estado vazio honesto. Nenhum dado de demonstração do protótipo vem para cá;
+   as abas e os dados chegam no PR 2. Abre para o Master do BlueJus e para o Master Med (RegraDosMasters::podeAdministrarOMed).
+#}
+
+{% block title %}{{ 'master.med.titulo'|trans }}{% endblock %}
+
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ asset('css/master-med.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="mmed-page" data-mmed-painel>
+    <div class="mmed-topo">
+        <h1 class="mmed-titulo"><i class="bi bi-heart-pulse"></i>{{ 'master.med.titulo'|trans }}</h1>
+    </div>
+    <div class="mmed-card mmed-vazio" data-mmed-vazio>
+        <i class="bi bi-inbox"></i>
+        <b>{{ 'master.med.vazio_titulo'|trans }}</b>
+        <span>{{ 'master.med.vazio_texto'|trans }}</span>
+    </div>
+</div>
+{% endblock %}

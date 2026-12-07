@@ -28,8 +28,20 @@ perfis:
         vazio: Nenhum perfil encontrado.
         fixo: FIXO
         fixo_dica: 'Perfil do sistema: não pode ser excluído'
-        master_nome: '{papel} do Sistema'
+        master_nome: '{papel} do Sistema BlueJus'
         descricao_master: O criador do BlueJus (Master primário) e quem ele promover (Master secundário).
+        # Master Med (spec master-med-perfil-e-casca, MM5; desenho 05 Perfis 1.2 de 03.11, L760, L1239 e L1274).
+        master_med_nome: '{papel} do Sistema Med BlueJus'
+        descricao_master_med: 'Mesmos poderes, aplicados ao Med BlueJus: contas dos médicos, sites publicados, chamados e patrocínio. Abre a central do Med.'
+        selo_master: '{papel} BlueJus'
+        selo_master_med: '{papel} Med'
+        produto_bluejus: BlueJus
+        produto_med: Med BlueJus
+        grupo:
+            masters: MASTERS DA PLATAFORMA
+            masters_sub: administram os produtos, não entram nas contas
+            usuarios: USUÁRIO BLUEJUS
+            usuarios_sub: perfis do escritório, dentro da conta
         descricao_primario: Quem abriu a conta. Gestor do escritório; cadastra e administra os secundários. Não pode ser excluído.
         descricao_secundario_vazia: Usuário secundário
         restrito_selo: ACESSO RESTRITO ÀS PASTAS SOB RESPONSABILIDADE

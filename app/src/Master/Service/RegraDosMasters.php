@@ -22,6 +22,11 @@ use App\Master\Repository\ContasDoSistemaRepository;
  * o trancaria fora do próprio escritório. As duas recusas moram aqui, num lugar só, para a decisão de
  * produto poder mudar sem caçar `if` pelo sistema.
  *
+ * Master Med (spec docs/specs/master-med-perfil-e-casca.md, MM1 a MM3): `ROLE_MASTER_MED` é um papel global
+ * SEPARADO, de menor privilégio. Quem o tem administra só o Med BlueJus (`podeAdministrarOMed`); não é Master
+ * (`ehMaster` continua só `ROLE_SUPER_ADMIN`), não ganha bypass no PermissionChecker, não abre o `/master` e não
+ * entra em `role_hierarchy`. O Master do BlueJus administra os dois produtos.
+ *
  * Os nomes dos papéis moram aqui; quem precisar deles (comandos, consultas, UseCases) usa estas
  * constantes. A migration Version20261019120000 repete os textos de propósito: migration não
  * depende de código da aplicação.
@@ -30,6 +35,7 @@ final class RegraDosMasters
 {
     public const PAPEL_MASTER = 'ROLE_SUPER_ADMIN';
     public const PAPEL_MASTER_PRIMARIO = 'ROLE_MASTER_PRIMARIO';
+    public const PAPEL_MASTER_MED = 'ROLE_MASTER_MED';
 
     public const RECUSA_SUSPENDER_CONTA_DO_MASTER = 'Esta conta foi criada por um Master. Suspendê-la tiraria dele o acesso ao próprio escritório.';
     public const RECUSA_EXCLUIR_CONTA_DO_MASTER = 'Esta conta foi criada por um Master e não pode ser excluída.';
@@ -48,6 +54,22 @@ final class RegraDosMasters
     public function ehMasterPrimario(User $user): bool
     {
         return $this->ehMaster($user) && in_array(self::PAPEL_MASTER_PRIMARIO, $user->getRoles(), true);
+    }
+
+    /** Tem o papel do Master Med. Sozinho não faz ninguém Master do BlueJus (MM2). */
+    public function ehMasterMed(User $user): bool
+    {
+        return in_array(self::PAPEL_MASTER_MED, $user->getRoles(), true);
+    }
+
+    /**
+     * MM3: quem administra o Med BlueJus (painel `/master/med` e a linha do Med na lista de perfis). O Master do
+     * BlueJus vê os dois produtos; o Master Med, só o Med. É a única regra de acesso ao Med: mude aqui, não em `if`
+     * espalhado.
+     */
+    public function podeAdministrarOMed(User $user): bool
+    {
+        return $this->ehMaster($user) || $this->ehMasterMed($user);
     }
 
     /**

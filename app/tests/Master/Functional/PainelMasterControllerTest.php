@@ -160,6 +160,12 @@ final class PainelMasterControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString("object-src 'none'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString("connect-src 'self'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
 
+        // A central do Med estende a mesma base e leva a mesma política do painel (spec master-med-perfil-e-casca).
+        $client->request('GET', '/master/med');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("script-src 'self' 'nonce-", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringContainsString("object-src 'none'", (string) $client->getResponse()->headers->get('Content-Security-Policy'));
+
         foreach (['/master/mapa/brasil', '/master/mapa/mundo'] as $url) {
             $client->request('GET', $url);
             $csp = (string) $client->getResponse()->headers->get('Content-Security-Policy');
@@ -234,6 +240,24 @@ final class PainelMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame('/dashboard', $crawler->filter('a.mp-btn-voltar')->attr('href'), 'Master sem escritório volta ao dashboard');
         self::assertStringNotContainsString('—', $html);
         self::assertStringNotContainsString('–', $html);
+    }
+
+    #[TestDox('Aba Permissões (desenho 05 de 03.11): cada Master traz os produtos que administra e o cartão do papel MASTER MED vem depois do MASTER BLUEJUS')]
+    public function testProdutosEDoPapelMasterMed(): void
+    {
+        $client = $this->clienteMaster();
+        $crawler = $client->request('GET', '/master');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('· BlueJus e Med BlueJus', $crawler->filter('.mp-master-primario .mp-master-id > span')->text());
+
+        $selos = $crawler->filter('.mp-papeis > .mp-papel > .mp-papel-selo')->each(static fn ($no): string => trim($no->text()));
+        self::assertSame(['MASTER BLUEJUS', 'MASTER MED', 'PRIMÁRIO', 'SECUNDÁRIO'], $selos);
+
+        $med = $crawler->filter('.mp-papeis > .mp-papel')->eq(1);
+        self::assertCount(1, $med->filter('.mp-papel-selo > i.bi-heart-pulse'));
+        self::assertStringContainsString('Concedido pelo Master do Sistema BlueJus.', $med->filter('.mp-papel-quem')->text());
+        self::assertStringContainsString('não entra no prontuário nem nos documentos do médico', $med->filter('.mp-papel-nao')->text());
     }
 
     #[TestDox('Voltar leva à lista de perfis do escritório atual quando o Master está num escritório')]

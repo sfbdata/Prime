@@ -76,7 +76,7 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         self::assertCount(0, $crawler->filter('.pf-selo-master'));
     }
 
-    #[TestDox('lista do Master: linha "Master do Sistema" com selo MASTER, Acesso total, nº de Masters e lápis para o Painel')]
+    #[TestDox('lista do Master: linha "Master do Sistema BlueJus" com selo MASTER BLUEJUS, Acesso total, nº de Masters e lápis para o Painel')]
     public function testListaDoMasterMostraLinhaMaster(): void
     {
         $master = $this->criarUsuario('Master Teste', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
@@ -90,8 +90,9 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         $linha = $crawler->filter('.pf-tabela-miolo > .pf-linha[data-pf-linha-master]');
         self::assertCount(1, $linha, 'a linha Master é filha direta da tabela');
         self::assertSame('/master', $linha->attr('data-href'));
-        self::assertSame('Master do Sistema', trim($linha->filter('.pf-col-perfil > .pf-perfil-nome > b')->text()));
-        self::assertStringContainsString('MASTER', $linha->filter('.pf-col-classe > .pf-selo-master')->text());
+        // Master Med (spec master-med-perfil-e-casca §3.1): o nome e o selo dizem de qual produto é o Master.
+        self::assertSame('Master do Sistema BlueJus', trim($linha->filter('.pf-col-perfil > .pf-perfil-nome > b')->text()));
+        self::assertSame('MASTER BLUEJUS', trim($linha->filter('.pf-col-classe > .pf-selo-master')->text()));
         self::assertSame('Acesso total', trim($linha->filter('.pf-col-perm > .pf-perm-topo > b')->text()));
         self::assertSame((string) $totalMasters, trim($linha->filter('.pf-col-usu > b')->text()));
         self::assertCount(1, $linha->filter('.pf-col-acoes > a[href="/master"]'));
@@ -164,18 +165,20 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         self::assertCount(0, $crawler->filter('[data-pf-chip-n][data-master]'), 'quem não é Master não recebe os números do Master');
     }
 
-    #[TestDox('1.2: resumo do Master conta a linha Master (perfil, Masters e fixo); a prévia "Primário" tem os números sem ela')]
+    #[TestDox('1.2: resumo do Master conta as linhas de Master (BlueJus e Med: perfis, Masters e fixos); a prévia "Primário" tem os números sem elas')]
     public function testResumoDoMaster(): void
     {
         $master = $this->criarUsuario('Master Resumo', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
         $this->em->flush();
         $totalMasters = $this->contarMasters();
+        $totalMastersMed = $this->contarMasters('ROLE_MASTER_MED');
 
         $this->logarComTenant($this->client, $master, $this->tenant);
         $crawler = $this->client->request('GET', $this->urlLista());
         self::assertResponseIsSuccessful();
 
-        $esperadoMaster = ['perfis' => '3', 'usuarios' => (string) (4 + $totalMasters), 'fixos' => '2', 'personalizados' => '1'];
+        // Spec master-med-perfil-e-casca §3.1 (Chips): a visão Master soma as duas linhas de Master que o Master recebe.
+        $esperadoMaster = ['perfis' => '4', 'usuarios' => (string) (4 + $totalMasters + $totalMastersMed), 'fixos' => '3', 'personalizados' => '1'];
         self::assertSame($esperadoMaster, $this->numerosDosChips($crawler, null), 'o Master abre vendo a visão dele');
         self::assertSame($esperadoMaster, $this->numerosDosChips($crawler, 'data-master'));
         self::assertSame(
@@ -235,7 +238,7 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         self::assertSame('Perfil do sistema: não pode ser excluído', $primario->filter($seloFixo)->attr('title'));
         self::assertSame('FIXO', trim($primario->filter($seloFixo)->text()));
         self::assertCount(1, $primario->filter($seloFixo . ' > i.bi-lock-fill'));
-        self::assertCount(2, $crawler->filter('.pf-tabela-miolo > .pf-linha .pf-fixo'), 'só Master e Primário têm o selo');
+        self::assertCount(3, $crawler->filter('.pf-tabela-miolo > .pf-linha .pf-fixo'), 'só os dois Masters (BlueJus e Med) e o Primário têm o selo');
 
         self::assertSame(['Acesso total', 'sistema'], $this->textosDePermissao($linhaMaster));
         self::assertSame([$total . ' permissões', 'de ' . $total], $this->textosDePermissao($primario));
@@ -806,6 +809,167 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         }
     }
 
+    // ── Master Med: faixas de grupo e linha do Med (spec docs/specs/master-med-perfil-e-casca.md §3.1 e §3.3) ──
+
+    #[TestDox('Master Med, lista do Master do BlueJus: faixa MASTERS DA PLATAFORMA, linha BlueJus, linha Med, faixa USUÁRIO BLUEJUS e os perfis, como filhos diretos da tabela')]
+    public function testListaDoMasterTemOsDoisMastersSobAFaixa(): void
+    {
+        $master = $this->criarUsuario('Master Grupos', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
+        $this->em->flush();
+
+        $this->logarComTenant($this->client, $master, $this->tenant);
+        $crawler = $this->client->request('GET', $this->urlLista());
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(
+            ['cab', 'grupo:masters', 'master', 'med', 'grupo:usuarios', 'perfil', 'perfil'],
+            $this->arranjoDaTabela($crawler),
+        );
+
+        $faixa = $crawler->filter('.pf-page > .pf-tabela > .pf-tabela-miolo > .pf-grupo.pf-grupo-masters[data-pf-grupo="masters"]');
+        self::assertCount(1, $faixa);
+        self::assertCount(1, $faixa->filter('i.bi.bi-stars'));
+        self::assertStringStartsWith('MASTERS DA PLATAFORMA', trim($faixa->text()));
+        self::assertSame('administram os produtos, não entram nas contas', trim($faixa->filter('.pf-grupo > .pf-grupo-sub')->text()));
+
+        $usuarios = $crawler->filter('.pf-tabela-miolo > .pf-grupo.pf-grupo-usuarios[data-pf-grupo="usuarios"]');
+        self::assertCount(1, $usuarios->filter('i.bi.bi-people'));
+        self::assertStringStartsWith('USUÁRIO BLUEJUS', trim($usuarios->text()));
+        self::assertSame('perfis do escritório, dentro da conta', trim($usuarios->filter('.pf-grupo > .pf-grupo-sub')->text()));
+
+        // Símbolo do produto antes do nome, só nas linhas de Master (desenho L27-30).
+        $linhaMaster = $crawler->filter('.pf-tabela-miolo > .pf-linha.pf-linha-mst[data-pf-linha-master]');
+        $simbolo = $linhaMaster->filter('.pf-col-perfil > .pf-perfil-nome > .pf-simb[data-s="dir"]');
+        self::assertCount(1, $simbolo);
+        self::assertSame('BlueJus', $simbolo->attr('title'));
+        self::assertSame(['span', 'b', 'span'], $linhaMaster->filter('.pf-col-perfil > .pf-perfil-nome')->children()->each(static fn ($n): string => $n->nodeName()));
+        self::assertCount(2, $crawler->filter('.pf-tabela-miolo > .pf-linha .pf-simb'), 'os perfis do escritório não têm símbolo');
+    }
+
+    #[TestDox('Master Med, linha do Med: nome, FIXO, descrição, selo MASTER MED, Acesso total / Med BlueJus, nº de Masters Med e só o lápis, em outra aba')]
+    public function testLinhaDoMasterMed(): void
+    {
+        $master = $this->criarUsuario('Master Med Linha', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
+        $this->criarUsuario('Só Master Med', $this->tenant, $this->perfilAdvogado, ['ROLE_MASTER_MED']);
+        $this->em->flush();
+        $totalMastersMed = $this->contarMasters('ROLE_MASTER_MED');
+        self::assertGreaterThanOrEqual(1, $totalMastersMed);
+
+        $this->logarComTenant($this->client, $master, $this->tenant);
+        $crawler = $this->client->request('GET', $this->urlLista());
+        self::assertResponseIsSuccessful();
+
+        $linha = $crawler->filter('.pf-tabela-miolo > .pf-linha.pf-linha-mst[data-pf-linha-master-med]');
+        self::assertCount(1, $linha);
+        self::assertSame('/master/med', $linha->attr('data-href'));
+        self::assertNotNull($linha->attr('data-pf-nova-aba'), 'o clique da linha abre a central do Med em outra aba');
+        self::assertSame('Master do Sistema Med BlueJus', trim($linha->filter('.pf-col-perfil > .pf-perfil-nome > b')->text()));
+        self::assertCount(1, $linha->filter('.pf-col-perfil > .pf-perfil-nome > .pf-fixo'));
+        $simbolo = $linha->filter('.pf-col-perfil > .pf-perfil-nome > .pf-simb[data-s="med"]');
+        self::assertCount(1, $simbolo);
+        self::assertSame('Med BlueJus', $simbolo->attr('title'));
+        self::assertSame(
+            'Mesmos poderes, aplicados ao Med BlueJus: contas dos médicos, sites publicados, chamados e patrocínio. Abre a central do Med.',
+            trim($linha->filter('.pf-col-perfil > .pf-perfil-desc')->text()),
+        );
+        $selo = $linha->filter('.pf-col-classe > .pf-selo.pf-selo-med');
+        self::assertSame('MASTER MED', trim($selo->text()));
+        self::assertCount(1, $selo->filter('i.bi.bi-heart-pulse'));
+        self::assertSame(['Acesso total', 'Med BlueJus'], $this->textosDePermissao($linha));
+        self::assertSame('width: 100%', $linha->filter('.pf-col-perm > .pf-perm-barra > div')->attr('style'));
+        self::assertSame((string) $totalMastersMed, trim($linha->filter('.pf-col-usu > b')->text()));
+
+        $acoes = $linha->filter('.pf-col-acoes > *');
+        self::assertCount(1, $acoes, 'só o lápis, sem lixeira');
+        self::assertCount(1, $linha->filter('.pf-col-acoes > a.pf-acao-editar[href="/master/med"][target="_blank"][rel="noopener"]'));
+        self::assertCount(0, $linha->filter('[data-pf-excluir]'));
+    }
+
+    #[TestDox('Master Med, "Ver como": a prévia Primário esconde as duas linhas de Master e a faixa delas, e nada do escritório')]
+    public function testPreviaEscondeOsMastersEAFaixa(): void
+    {
+        $master = $this->criarUsuario('Master Prévia', $this->tenant, $this->perfilAdvogado, ['ROLE_SUPER_ADMIN']);
+        $this->em->flush();
+
+        $this->logarComTenant($this->client, $master, $this->tenant);
+        $crawler = $this->client->request('GET', $this->urlLista());
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(
+            ['grupo:masters', 'master', 'med'],
+            $this->arranjo($crawler->filter('.pf-tabela-miolo > [data-pf-oculta-na-previa]')),
+        );
+        self::assertCount(3, $crawler->filter('[data-pf-oculta-na-previa]'), 'só os três itens da tabela, nada fora dela');
+        self::assertCount(1, $crawler->filter('.pf-cabecalho > [data-pf-ver-como] > [data-pf-visao="primario"]'));
+    }
+
+    #[TestDox('Master Med sem ser Master: recebe só a linha do Med (com a faixa), sem a do BlueJus, sem "Ver como"; os chips somam a linha do Med')]
+    public function testListaDoMasterMedSoTemOMed(): void
+    {
+        $masterMed = $this->criarUsuario('Master Med Primário', $this->tenant, $this->perfilPrimario, ['ROLE_MASTER_MED']);
+        $this->em->flush();
+        $totalMastersMed = $this->contarMasters('ROLE_MASTER_MED');
+
+        $this->logarComTenant($this->client, $masterMed, $this->tenant);
+        $crawler = $this->client->request('GET', $this->urlLista());
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(
+            ['cab', 'grupo:masters', 'med', 'grupo:usuarios', 'perfil', 'perfil'],
+            $this->arranjoDaTabela($crawler),
+        );
+        self::assertCount(0, $crawler->filter('[data-pf-linha-master]'));
+        self::assertCount(0, $crawler->filter('[data-href="/master"], a[href="/master"]'));
+        self::assertCount(0, $crawler->filter('.pf-selo-master'));
+        self::assertCount(0, $crawler->filter('[data-pf-ver-como]'), '"Ver como" é só do Master do BlueJus');
+        self::assertStringNotContainsString('Master do Sistema BlueJus', (string) $this->client->getResponse()->getContent());
+
+        // Titular, sócio, advogada e o próprio Master Med nos perfis; a linha do Med soma os Masters Med.
+        self::assertSame(
+            ['perfis' => '3', 'usuarios' => (string) (4 + $totalMastersMed), 'fixos' => '2', 'personalizados' => '1'],
+            $this->numerosDosChips($crawler, null),
+        );
+    }
+
+    #[TestDox('Master Med, usuário comum (primário do escritório): nada do grupo dos Masters; recebe a faixa USUÁRIO BLUEJUS')]
+    public function testListaDoComumSemGrupoDosMasters(): void
+    {
+        $this->logarComTenant($this->client, $this->titular, $this->tenant);
+        $crawler = $this->client->request('GET', $this->urlLista());
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(['cab', 'grupo:usuarios', 'perfil', 'perfil'], $this->arranjoDaTabela($crawler));
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('MASTERS DA PLATAFORMA', $html);
+        self::assertStringNotContainsString('Med BlueJus', $html);
+        self::assertStringNotContainsString('/master/med', $html);
+        self::assertCount(0, $crawler->filter('[data-pf-oculta-na-previa], .pf-simb, .pf-selo-med, .pf-linha-mst'));
+        self::assertStringStartsWith('USUÁRIO BLUEJUS', trim($crawler->filter('.pf-tabela-miolo > .pf-grupo-usuarios')->text()));
+    }
+
+    /** @return list<string> o que é cada filho direto da tabela, na ordem */
+    private function arranjoDaTabela(Crawler $crawler): array
+    {
+        return $this->arranjo($crawler->filter('.pf-page > .pf-tabela > .pf-tabela-miolo > *'));
+    }
+
+    /** @return list<string> */
+    private function arranjo(Crawler $itens): array
+    {
+        return $itens->each(static function (Crawler $n): string {
+            $classes = ' ' . $n->attr('class') . ' ';
+
+            return match (true) {
+                str_contains($classes, ' pf-tabela-cab ')      => 'cab',
+                $n->attr('data-pf-grupo') !== null              => 'grupo:' . $n->attr('data-pf-grupo'),
+                $n->attr('data-pf-linha-master') !== null       => 'master',
+                $n->attr('data-pf-linha-master-med') !== null   => 'med',
+                str_contains($classes, ' pf-linha ')           => 'perfil',
+                default                                         => 'outro:' . $n->attr('class'),
+            };
+        });
+    }
+
     // ── apoio ──────────────────────────────────────────────────────────────
 
     private function submeterEditRole(User $alvo, TenantRole $novoPerfil, ?string $novaSenha = null): void
@@ -908,11 +1072,11 @@ final class PerfisDoEscritorioControllerTest extends JusPrimeWebTestCase
         return $linha->filter('.pf-col-perm > .pf-perm-topo > *')->each(static fn ($n): string => trim($n->text()));
     }
 
-    private function contarMasters(): int
+    private function contarMasters(string $papel = 'ROLE_SUPER_ADMIN'): int
     {
         return (int) $this->em->getConnection()->fetchOne(
             'SELECT COUNT(*) FROM "user" WHERE CAST(roles AS TEXT) LIKE :p',
-            ['p' => '%"ROLE_SUPER_ADMIN"%']
+            ['p' => '%"' . $papel . '"%']
         );
     }
 
