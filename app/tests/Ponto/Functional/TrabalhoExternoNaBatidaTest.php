@@ -242,6 +242,44 @@ final class TrabalhoExternoNaBatidaTest extends JusPrimeWebTestCase
         self::assertSame($batida['id'], $eventos[0]['detalhe']['registro_id']);
     }
 
+    #[TestDox('O mesmo envio aceito pela margem mandado duas vezes: uma batida e um só evento "aceita pela margem"; a segunda resposta é "já registrada"')]
+    public function testMesmoEnvioPelaMargemDuasVezes(): void
+    {
+        $corpo = ['tipo' => 'entrada', 'latitude' => self::NA_BORDA, 'longitude' => self::LNG, 'precisaoGps' => 97.0, 'idEnvio' => self::ID];
+
+        $this->bater($corpo);
+        self::assertResponseIsSuccessful();
+        $resposta = $this->bater($corpo);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['data']['jaRegistrada']);
+        self::assertSame(1, $this->contar('registro_ponto'));
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_margem'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('Batida guardada sem internet que entra pela margem: grava na sede e deixa "aceita pela margem" na trilha')]
+    public function testFilaSemInternetPelaMargem(): void
+    {
+        $aparelho = new \DateTimeImmutable('-10 minutes');
+
+        $this->bater([
+            'tipo'         => 'entrada',
+            'latitude'     => self::NA_BORDA,
+            'longitude'    => self::LNG,
+            'precisaoGps'  => 97.0,
+            'idEnvio'      => self::ID,
+            'horaAparelho' => $aparelho->getTimestamp() * 1000,
+            'semInternet'  => true,
+            'usuarioId'    => $this->ana->getId(),
+            'escritorioId' => $this->escritorio->getId(),
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $batida = $this->ultimaBatida();
+        self::assertSame([true, false, $this->sede->getId()], [$batida['enviada_sem_internet'], $batida['trabalho_externo'], $batida['sede_id']]);
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_margem'], array_column($this->eventos(), 'acao'));
+    }
+
     #[TestDox('Dentro do raio, mesmo com a precisão acima do teto, a batida não deixa "aceita pela margem" na trilha (a de precisão boa está em testDentroIgnoraOPedido)')]
     public function testDentroDoRaioSemEventoDaMargem(): void
     {

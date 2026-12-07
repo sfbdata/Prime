@@ -21,8 +21,8 @@ use App\Entity\Tenant\Sede;
  * - FORA: o resto, inclusive o escritório sem sede ou sem sede válida. Leva a sede válida mais próxima, se houver.
  *
  * O teto é de 100 m desde 07/12/2026 (spec ponto-cerca-gps-incerto, decisão do Samuel: passa quem está a até o raio
- * mais 100 m): era de 50 m, o mesmo número do "GPS impreciso" da tela, e recusava quase um quarto das batidas com a pessoa dentro do raio. A
- * cerca continua recusando quem está com certeza fora (a distância menos a precisão além do raio); o aviso visual da
+ * mais 100 m): era de 50 m, o mesmo número do "GPS impreciso" da tela, e em produção 24% das batidas chegam com a
+ * precisão acima de 50 m. A cerca continua recusando quem está com certeza fora (a distância menos a precisão além do raio); o aviso visual da
  * tela (`GPS_PRECISAO_ACEITAVEL_METROS`) não muda. A batida que entra só pela precisão fica marcada na trilha
  * ({@see PosicaoNaCerca::aceitaPelaMargem()}).
  *
@@ -66,8 +66,10 @@ final class CercaDoPonto
         $dentro = null;
         $incerta = null;
         $maisProxima = null;
+        $algumaPelaDistancia = false;   // alguma sede com a distância até o raio: a batida não depende da margem
         foreach ($medidas as $medida) {
             $maisProxima = self::aMaisProxima($maisProxima, $medida);
+            $algumaPelaDistancia = $algumaPelaDistancia || $medida['distancia'] <= $medida['raio'];
             $alcancaComAPrecisao = $medida['distancia'] - $precisao <= $medida['raio'];
             if ($medida['distancia'] <= $medida['raio'] || ($alcancaComAPrecisao && $precisao <= self::TETO_DA_PRECISAO_METROS)) {
                 $dentro = self::aMaisProxima($dentro, $medida);
@@ -77,7 +79,7 @@ final class CercaDoPonto
         }
 
         if ($dentro !== null) {
-            return PosicaoNaCerca::dentro($dentro['sede'], $dentro['distancia'], $dentro['raio'], $precisao);
+            return PosicaoNaCerca::dentro($dentro['sede'], $dentro['distancia'], $dentro['raio'], $precisao, !$algumaPelaDistancia);
         }
         if ($incerta !== null) {
             return PosicaoNaCerca::incerta($incerta['sede'], $incerta['distancia'], $incerta['raio'], $precisao);

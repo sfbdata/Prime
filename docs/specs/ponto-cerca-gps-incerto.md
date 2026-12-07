@@ -38,8 +38,9 @@ melhor leitura (`docs/specs/ponto-gps-melhor-leitura.md`).
 
 ## 3. Evento "aceita pela margem"
 
-- `PosicaoNaCerca::aceitaPelaMargem()`: verdadeiro quando a situação é DENTRO e a distância até a sede aceita é
-  maior que o raio (a batida só entrou por causa da precisão). Vale para qualquer precisão até o teto, inclusive as
+- `PosicaoNaCerca::aceitaPelaMargem()`: verdadeiro quando a situação é DENTRO e **nenhuma** sede tem a distância
+  até o raio (a batida só entrou por causa da precisão). Com várias sedes, quem está com certeza dentro de uma delas
+  não gera o evento, mesmo que a sede gravada (a mais próxima entre as aceitas, regra que não muda) seja outra. Vale para qualquer precisão até o teto, inclusive as
   de até 50 m que já entravam: assim a trilha mede o quanto a margem é usada.
 - Quando a batida é **gravada** e `aceitaPelaMargem()` é verdadeiro, o controller registra na trilha existente
   (`TrilhaDoPonto::registrar`), na mesma transação da batida, uma ação própria com o detalhe: id da batida, sede,

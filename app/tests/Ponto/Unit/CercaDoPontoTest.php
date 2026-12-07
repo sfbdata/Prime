@@ -69,7 +69,7 @@ final class CercaDoPontoTest extends TestCase
         self::assertSame($aceita, $posicao->aceitaPelaMargem());
     }
 
-    #[TestDox('Aceita pela margem olha a sede aceita: a mais próxima entre as aceitas decide')]
+    #[TestDox('Aceita pela margem só quando nenhuma sede tem a distância até o raio; a sede gravada continua a mais próxima entre as aceitas')]
     public function testAceitaPelaMargemComVariasSedes(): void
     {
         $larga = $this->sede('Larga', 0.0, 0.0, 300);
@@ -80,8 +80,16 @@ final class CercaDoPontoTest extends TestCase
             ['sede' => $justa, 'distancia' => 100.0, 'raio' => 10],    // 100 - 95 abaixo de 10: só pela precisão, e a mais perto
         ], 95.0);
 
-        self::assertSame($justa, $pelaMargem->sede);
-        self::assertTrue($pelaMargem->aceitaPelaMargem());
+        self::assertSame($justa, $pelaMargem->sede, 'a sede gravada continua a mais próxima entre as aceitas');
+        self::assertFalse($pelaMargem->aceitaPelaMargem(), 'com certeza dentro da Larga: a batida não dependeu da margem');
+
+        $soPelaMargem = (new CercaDoPonto())->classificar([
+            ['sede' => $larga, 'distancia' => 350.0, 'raio' => 300],   // 350 - 95 abaixo de 300: só pela precisão
+            ['sede' => $justa, 'distancia' => 100.0, 'raio' => 10],    // só pela precisão, e a mais perto
+        ], 95.0);
+
+        self::assertSame($justa, $soPelaMargem->sede);
+        self::assertTrue($soPelaMargem->aceitaPelaMargem(), 'nenhuma sede com a distância até o raio');
 
         $pelaDistancia = (new CercaDoPonto())->classificar([
             ['sede' => $larga, 'distancia' => 250.0, 'raio' => 300],
