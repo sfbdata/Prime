@@ -236,6 +236,24 @@ final class PainelMasterControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('–', $html);
     }
 
+    #[TestDox('Aba Permissões (desenho 05 de 03.11): cada Master traz os produtos que administra e o cartão do papel MASTER MED vem depois do MASTER BLUEJUS')]
+    public function testProdutosEDoPapelMasterMed(): void
+    {
+        $client = $this->clienteMaster();
+        $crawler = $client->request('GET', '/master');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('· BlueJus e Med BlueJus', $crawler->filter('.mp-master-primario .mp-master-id > span')->text());
+
+        $selos = $crawler->filter('.mp-papeis > .mp-papel > .mp-papel-selo')->each(static fn ($no): string => trim($no->text()));
+        self::assertSame(['MASTER BLUEJUS', 'MASTER MED', 'PRIMÁRIO', 'SECUNDÁRIO'], $selos);
+
+        $med = $crawler->filter('.mp-papeis > .mp-papel')->eq(1);
+        self::assertCount(1, $med->filter('.mp-papel-selo > i.bi-heart-pulse'));
+        self::assertStringContainsString('Concedido pelo Master do Sistema BlueJus.', $med->filter('.mp-papel-quem')->text());
+        self::assertStringContainsString('não entra no prontuário nem nos documentos do médico', $med->filter('.mp-papel-nao')->text());
+    }
+
     #[TestDox('Voltar leva à lista de perfis do escritório atual quando o Master está num escritório')]
     public function testVoltarComEscritorio(): void
     {

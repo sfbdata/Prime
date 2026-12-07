@@ -29,6 +29,7 @@ master:
         masters:
             titulo: Masters do sistema
             contagem: '{n} Master(s)'
+            produtos: BlueJus e Med BlueJus
             tag: '{papel} {nivel}'
             primario_dica: O Master primário não pode ser excluído
             remover: Remover este Master
@@ -62,8 +63,11 @@ master:
             faz: 'Faz:'
             nao_faz: 'Não faz:'
             master_quem: O criador do BlueJus (Master primário) e quem ele promover (Master secundário).
-            master_faz: 'administra a plataforma: contas, limites, planos, custos, infraestrutura, configurações globais e auditoria do sistema.'
+            master_faz: 'administra a plataforma jurídica: contas, limites, planos, custos, infraestrutura, configurações globais e auditoria do sistema.'
             master_nao_faz: não atua dentro dos escritórios nem lê o conteúdo jurídico das contas; não tem perfil de primário nem de secundário.
+            master_med_quem: Quem administra o Med BlueJus, a plataforma de sites e gestão para médicos. Concedido pelo Master do Sistema BlueJus.
+            master_med_faz: administra as contas dos médicos, os sites publicados, os chamados de ajuste e as campanhas de patrocínio do Med.
+            master_med_nao_faz: não entra no prontuário nem nos documentos do médico, e não administra as contas jurídicas do BlueJus.
             primario_quem: Quem abriu a conta (titular) e os sócios que ele promover.
             primario_faz: 'gere o próprio escritório: convida e administra secundários, cria perfis, define permissões, configura módulos e audita a conta.'
             primario_nao_faz: não vê nem altera outras contas, limites contratados ou configurações do sistema.

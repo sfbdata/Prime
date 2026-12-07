@@ -22,6 +22,7 @@ master:
         masters:
             titulo: System Masters
             contagem: '{n} Master(s)'
+            produtos: BlueJus and Med BlueJus
             tag: '{papel} {nivel}'
             primario_dica: The primary Master cannot be deleted
             remover: Remove this Master
@@ -55,8 +56,11 @@ master:
             faz: 'Does:'
             nao_faz: 'Does not:'
             master_quem: The creator of BlueJus (primary Master) and whoever they promote (secondary Master).
-            master_faz: 'runs the platform: accounts, limits, plans, costs, infrastructure, global settings, and system audit.'
+            master_faz: 'runs the legal platform: accounts, limits, plans, costs, infrastructure, global settings, and system audit.'
             master_nao_faz: does not act inside the firms or read the legal content of the accounts; has no primary or secondary role.
+            master_med_quem: Whoever runs Med BlueJus, the website and practice management platform for physicians. Granted by the BlueJus System Master.
+            master_med_faz: manages the physicians' accounts, the published websites, the adjustment tickets, and the Med sponsorship campaigns.
+            master_med_nao_faz: does not open the physician's medical records or documents, and does not manage the BlueJus legal accounts.
             primario_quem: Whoever opened the account (owner) and the partners they promote.
             primario_faz: 'manages their own firm: invites and manages secondary users, creates roles, sets permissions, configures modules, and audits the account.'
             primario_nao_faz: does not see or change other accounts, contracted limits, or system settings.

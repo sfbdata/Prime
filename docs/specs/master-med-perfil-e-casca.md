@@ -60,6 +60,15 @@ Tudo sob `.pf-page`, com classes `pf-`, valores do CSS do desenho.
   **e** a faixa "Masters da plataforma"; os chips trocam os números.
 - **Chips**: a visão Master soma as linhas de Master que o ator recebe (perfis, usuários e fixos).
 
+### 3.1b Aba Permissões do `/master` (desenho 05, L1253 e L1260)
+
+- Lista "Masters do sistema": depois do e-mail e da OAB, os produtos que o Master administra. Todo Master do
+  BlueJus abre também a central do Med (MM3), então o texto é " · BlueJus e Med BlueJus".
+- "Atribuições por papel": o primeiro cartão passa a "MASTER BLUEJUS" ("administra a plataforma jurídica: ...") e
+  entra o cartão "MASTER MED" (`bi-heart-pulse`, `#0b6b5e` sobre `#e3f4f0`) logo depois, com os textos do desenho.
+- O desenho **não** mostra escolha de produto ao promover Master (L627, L1235, L1417). Essa escolha fica fora
+  desta frente, como pergunta ao Samuel.
+
 ### 3.2 Servidor
 
 - `RegraDosMasters`: `PAPEL_MASTER_MED`, `ehMasterMed(User)`, `podeAdministrarOMed(User)`.
@@ -87,6 +96,12 @@ Tudo sob `.pf-page`, com classes `pf-`, valores do CSS do desenho.
 Rota `master_med_painel`, entrada pela linha do perfil e por um link no painel `/master`. As 17 abas do
 desenho, o aviso "só metadados" e os estados vazios; nenhum dado de demonstração do protótipo vai à tela, e
 nada é gravado em `localStorage` como dado do sistema. Inventário e conferência no próprio PR.
+
+## 4b. Limite conhecido
+
+O Master Med chega a `/master/med` com um escritório na sessão. Sem nenhum escritório, o
+`TenantContextValidatorListener` o manda à seleção de escritório, como qualquer usuário que não é
+`ROLE_SUPER_ADMIN`. Abrir essa passagem para outro papel é decisão de arquitetura e não entrou.
 
 ## 5. Fora desta frente
 
