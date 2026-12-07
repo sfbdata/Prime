@@ -51,7 +51,8 @@ Med"** até a confirmação chegar. Sem confirmação, o espelho não muda. Se o
 
 ## 2. Decisões abertas
 
-Nenhuma destas está decidida aqui. A recomendação é só registro.
+Nenhuma destas está decidida aqui. A recomendação é só registro. D1 a D3 são as três que o Coordenador pediu
+para marcar; D4 a D7 também são do Samuel (D7 mexe em tabela, logo entra na D1) e nenhuma foi decidida.
 
 | # | Decisão | Opções | Recomendação registrada |
 |---|---|---|---|
@@ -163,7 +164,7 @@ Nenhuma destas está decidida aqui. A recomendação é só registro.
 | # | Indicador | Regra | Linha de baixo | Clicar leva a |
 |---|---|---|---|---|
 | I1 | MÉDICOS | total de contas no espelho (não excluídas) | "N ativos · N em teste · N suspensa" | Contas |
-| I2 | SITES PUBLICADOS | contas cujo site o Med informa como publicado | "em <domínio dos sites>" | Contas |
+| I2 | SITES PUBLICADOS | **proposta, a confirmar** (nota abaixo): contas cujo site o Med informa como publicado. No protótipo: não suspensa e questionário ≥ 60% | "em <domínio dos sites>" | Contas |
 | I3 | SECRETÁRIAS | usuários com papel de secretária | "usuários sem acesso clínico" | Usuários e CRMs |
 | I4 | CRMs ÚNICOS | pares distintos (UF, número) entre as contas | "N com inscrição secundária" | Usuários e CRMs |
 | I5 | ATENDIMENTOS | soma da quantidade de atendimentos das contas | "registrados pelas contas" | Contas |
@@ -176,6 +177,8 @@ Notas:
 - **I2, divergência do protótipo.** O protótipo conta como publicado "não suspensa e questionário ≥ 60%", mas a
   trava de publicação retém abaixo de 100%. As duas regras não batem. Proposta: o indicador usa a situação do site
   que o Med informa (uma regra só). Pergunta ao Samuel se o 60% era intenção do Farlei.
+- **I6**: a legenda "receitas, atestados e relatórios" é texto do desenho; o número é o total de documentos, sem
+  recorte por tipo (proibido 9 da seção 8).
 - **I5 e I6** são só contagens por conta. O BlueJus não recebe a lista, a data, o tipo nem o paciente de cada
   atendimento ou documento (seção 8).
 - **I8** não soma os ajustes aprovados; eles aparecem só na aba Financeiro.
@@ -207,7 +210,9 @@ trocar a frase conforme a trava. É desvio de texto do desenho, logo pergunta ao
   contrato: o dado clínico **não chega**, então não há o que esconder.
 - **L2. Minimização.** O espelho guarda o mínimo para as 17 abas. Do médico: nome, CRM, RQE, especialidade,
   cidade, que já são públicos no site dele. Da secretária: nome e papel. Sem CPF, sem e-mail pessoal, sem
-  telefone, salvo se uma aba vier a precisar e o Samuel aprovar.
+  telefone, salvo se uma aba vier a precisar e o Samuel aprovar. Na aba Indicações o desenho mostra o nome do
+  médico indicado, que é terceiro e ainda não tem conta: guardar só o nome, e apagar se o convite não virar conta
+  (prazo a definir com o jurídico).
 - **L3. Contagem não é inocente.** Contagem muito fina identifica gente (um atendimento, num dia, numa cidade
   pequena). Por isso: quantidade por conta e por mês, sem recorte por dia, por tipo de documento ou por
   diagnóstico.
@@ -371,7 +376,8 @@ desconhecido é recusado; a recusa fica na auditoria sem gravar o valor do campo
 
 ## 9. Entidades e campos propostos (dependem da D1)
 
-Proposta para discussão. Domínio novo no código (nome a fechar: `app/src/MasterMed/`), tabelas com prefixo
+Proposta para discussão: nada aqui vale antes da D1 (nas opções (b) e (c) da D1 esta seção muda ou cai). Nome do
+domínio, prefixo, ausência de `tenant_id` e a coluna `produto` são parte da **DECISÃO DO SAMUEL**. Domínio novo no código (nome a fechar: `app/src/MasterMed/`), tabelas com prefixo
 `med_`, **sem `tenant_id`** (é dado de plataforma, como as entidades do Master), e uma coluna `produto` onde
 couber, para o dia em que houver um terceiro produto.
 
@@ -444,7 +450,7 @@ Conferido no código em 07/12/2026. Não existe nada de Med nem de CRM médico e
 | `Master/Entity/LancamentoDeCusto` (`master-custos.md`) | custo mensal em centavos, mês `AAAA-MM` | resposta provável ao "custo estimado" da aba Financeiro: lançamento manual com categoria Med |
 | `Master/Entity/ConfiguracaoGlobal`, `CatalogoDeConfiguracoes` | linha única com padrões, auditável | modelo de `MedConfiguracao`; ou chaves `med.*` na própria `configuracao_global` (reduz a D1) |
 | `Shared/Audit/EscopoDeAuditoriaDePlataforma`, `Shared/Contract/Auditavel`, `audit_log` | `executar()` grava como "Plataforma (sem conta)" | toda ação do Master Med roda em `executar()`. A aba Auditoria lê o `audit_log` filtrado pelas entidades `Med*`, como o histórico do FinBlue, sem tabela nova |
-| `app/src/Produto` (`Enum/Produto`, `CatalogoDeProdutos`, `Contratacao`) | produtos contratados por escritório (completo, voto, expediente, ia) | **não serve**: é produto dentro do BlueJus, por escritório. O Med é outro sistema. Não acrescentar "med" a esse enum |
+| `app/src/Produto` (`Enum/Produto`, `CatalogoDeProdutos`, `Contratacao`) | produtos contratados por escritório (completo, voto, expediente, ia, ponto, cálculo, kanban, assinatura, cobranças) | **não serve**: é produto dentro do BlueJus, por escritório. O Med é outro sistema. Não acrescentar "med" a esse enum |
 | Scheduler (tarefas agendadas, v2.14.0) | cadeias no worker | reenvio de comando, expiração e conferência do "resumo do dia" |
 
 ## 11. Divisão em PRs
