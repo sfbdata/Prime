@@ -19,7 +19,13 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   Master Med mora no Master do BlueJus para o Farlei centralizar o controle. O Med é o dono das contas.
 - 07/12, Coordenador: D3 (aviso de patrocínio 15 dias antes do fim), D4 (365 dias), D5 (simular painel desligado
   até o Med existir) e D6 (nova conta é pedido ao Med) decididas. Papel `ROLE_MASTER_MED` definido na frente 33.
-- Pendente: as decisões marcadas **DECISÃO DO SAMUEL** na seção 2 (D1, D2, D7). Sem elas, só os PRs 1 e 2 da seção 11 andam.
+- 07/12, Samuel: **D2 = A**, com duas APIs (o BlueJus recebe os números do Med com chave e assinatura; o Med
+  serve a conferência diária e as ordens do Master). **D1 = tabelas novas no banco do BlueJus**, só metadados.
+- 07/12, frente 33: papel e linha fixa no #1061 (mergeado). A entrada do painel é o item MASTER MED no menu de
+  cima, como no desenho 21, no PR 2.
+- 07/12, Samuel: **D7 = o BlueJus guarda** patrocínio, campanha, aviso aos médicos, recompensa e configuração
+  global do Med. O Master cadastra no BlueJus e o BlueJus manda ao Med pela API do Med. Tabelas novas aprovadas.
+- Nenhuma decisão da seção 2 está pendente. Seguem abertas só as perguntas da seção 12.
 
 ## 1. O que é, em uma página
 
@@ -37,34 +43,34 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - O **BlueJus** guarda um **espelho de metadados** (quantidade, consumo, situação, publicidade) recebido por
     contrato, e nunca dado clínico.
   - As **ações do Master** (suspender, liberar site, responder chamado, ligar patrocínio) não mudam o espelho
-    direto: viram um **pedido ao Med**, que executa e devolve a confirmação pelo mesmo contrato.
-- O painel precisa ficar pronto para receber os dados **antes** de o Med existir. Por isso o contrato é a peça
-  central desta spec (seções 7 e 8).
+    direto: viram uma **ordem ao Med**, que executa e confirma (na resposta da ordem, num fato enviado depois ou na
+    conferência diária, seção 7.2).
+- O painel precisa ficar pronto para receber os dados **antes** de o Med existir. Por isso os dois contratos são a
+  peça central desta spec (seções 7 e 8).
 
 ### Os dois sentidos do contrato
 
 | Sentido | O que trafega | Exemplos |
 |---|---|---|
 | **Med → BlueJus** (fatos) | metadados e confirmações | conta criada, questionário em 80%, site publicado, consumo do mês, chamado aberto, artigo enviado para conferência, "suspensão executada" |
-| **BlueJus → Med** (pedidos do Master) | comandos administrativos | suspender ou reativar conta, liberar ou reter site, mudar limite, responder chamado, enviar orçamento, liberar ou bloquear artigo, ligar ou desligar patrocínio, aviso no painel do médico, configurações globais |
+| **BlueJus → Med** (ordens do Master, pela API do Med) | ordens administrativas | suspender ou reativar conta, liberar ou reter site, mudar limite, responder chamado, enviar orçamento, liberar ou bloquear artigo, ligar ou desligar patrocínio, aviso no painel do médico, configurações globais |
 
 Regra de tela que decorre disso: depois de um clique do Master, a linha mostra **"pedido enviado, aguardando o
 Med"** até a confirmação chegar. Sem confirmação, o espelho não muda. Se o Med recusar, a linha mostra o motivo.
 
-## 2. Decisões abertas
+## 2. Decisões
 
-Nenhuma destas está decidida aqui. A recomendação é só registro. **Abertas, do Samuel: D1, D2 e D7** (D7 mexe em tabela, logo anda
-com a D1). **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0712.md`).
+Nenhuma aberta. **Decididas pelo Samuel em 07/12: D1, D2 e D7.** **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0712.md`).
 
 | # | Decisão | Opções | Recomendação registrada |
 |---|---|---|---|
-| D1 | **DECISÃO DO SAMUEL**: tabelas novas e onde ficam | (a) tabelas `med_*` no banco do BlueJus; (b) banco ou esquema separado só para o espelho do Med; (c) sem espelho, tudo consultado ao vivo | (a), com o prefixo `med_` e domínio próprio no código, para sair inteiro no dia em que o Med tiver casa própria |
-| D2 | **DECISÃO DO SAMUEL**: contrato de entrada e saída | A: push assinado (HMAC); B: pull; C: banco separado (seção 7) | A (recomendação do Coordenador em `decisoes-0712.md`) |
+| D1 | **Decidida pelo Samuel em 07/12.** Tabelas novas e onde ficam | (a) tabelas no banco do BlueJus; (b) banco ou esquema separado; (c) sem espelho | **(a) tabelas novas no banco do BlueJus, só metadados.** A lista de tabelas de cada migration ainda passa por ele, PR a PR (seção 9) |
+| D2 | **Decidida pelo Samuel em 07/12.** Contrato de dados | A: push assinado; B: pull; C: banco separado | **A, com duas APIs**: o BlueJus recebe os números do Med (chave e assinatura HMAC, com janela e anti-repetição); o Med serve a conferência diária e as ordens do Master (seção 7) |
 | D3 | Decidida pelo Coordenador em 07/12 (`decisoes-0712.md`); no pedido inicial era **DECISÃO DO SAMUEL**. Antecedência do aviso de patrocínio que vai encerrar | 7, 15, 30 dias, ou "até o fim do mês" | **15 dias** antes do fim |
 | D4 | Decidida pelo Coordenador em 07/12. Prazo de retenção ao excluir conta | 30 dias (desenho 21) ou 365 dias (regra do BlueJus) | **365 dias**, igual ao BlueJus, sem a frase "como prevê a LGPD". O prazo é executado pelo Med. Ver J2 na seção 6 |
 | D5 | Decidida pelo Coordenador em 07/12. "Simular o painel deste médico" | link que abre o Med em modo leitura, ou fora até o Med existir | **desligado até o Med existir**; depois abre o próprio Med em modo leitura. O BlueJus nunca recebe nem repassa tela do painel do médico |
-| D6 | Decidida pelo Coordenador em 07/12. "Nova conta" pelo Master | pedido ao Med, ou fora até o Med existir | **pedido ao Med** (comando, não gravação local), desligado até a conexão |
-| D7 | Dono de patrocínio, campanha, aviso, recompensa e configuração global | BlueJus (Master cadastra, Med recebe e exibe) ou Med | BlueJus, porque é o Master que cadastra e a receita é do BlueJus. Entra na D1 (mais tabelas) |
+| D6 | Decidida pelo Coordenador em 07/12. "Nova conta" pelo Master | pedido ao Med, ou fora até o Med existir | **pedido ao Med** (ordem, não gravação local), desligado até a conexão |
+| D7 | **Decidida pelo Samuel em 07/12.** Dono de patrocínio, campanha, aviso, recompensa e configuração global | BlueJus ou Med | **BlueJus guarda**: o Master cadastra no BlueJus e o BlueJus manda ao Med pela API do Med (seção 7.2). Tabelas novas aprovadas; a lista de cada migration passa pelo Samuel no PR dela |
 
 ## 3. Cabeçalho, aviso e navegação
 
@@ -80,8 +86,11 @@ com a D1). **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0
 
 ## 4. As 17 abas
 
-"Origem" diz de onde vem o dado: **Med** (fato recebido), **BlueJus** (cadastrado pelo Master, ver D7) ou
-**calculado**. "Ações" são sempre pedidos ao Med, salvo quando a origem é BlueJus.
+"Origem" diz de onde vem o dado: **Med** (fato recebido), **BlueJus** (cadastrado pelo Master, D7) ou
+**calculado**. "Ações" são sempre **ordens ao Med** e só valem
+depois da confirmação (seção 7.2). Quando a origem é BlueJus (patrocínio, aviso, configuração, campanha, recompensa;
+D7), o cadastro fica guardado no BlueJus na hora, mas só conta como "no ar", "enviado" ou "em vigor" depois
+que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feito, sem a confirmação.
 
 | # | Chave | Aba | O que mostra | Ações | Origem |
 |---|---|---|---|---|---|
@@ -134,7 +143,7 @@ com a D1). **Decididas pelo Coordenador em 07/12: D3, D4, D5 e D6** (`decisoes-0
    - Nenhuma cobrança é feita ao médico pelo uso do sistema.
 6. **Desempenho.** Suspensa: "fora do ar". Com erro em 24h: "Observar". Sem erro: "Saudável".
 7. **Auditoria.** Ver seção 9.
-8. **Configurações globais.** Valem para todas as contas. Mudança = um comando ao Med; só vale depois da
+8. **Configurações globais.** Valem para todas as contas. Mudança = uma ordem ao Med; só vale depois da
    confirmação. O "modelo de fábrica" exige autorização do titular do modelo (texto do desenho).
 9. **Comercial.** O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui. O público
    "CRMs com até 2 anos de inscrição" supõe uma lista de médicos que o BlueJus não tem: de onde vem a lista e
@@ -257,80 +266,110 @@ Anotar em `bluejus-coordenacao/pacote-juridico.md`:
 - **J4.** Papéis na LGPD: o médico é controlador do dado do paciente; o Med é operador; o BlueJus, no Master,
   trata só dado do médico e da equipe dele. Conferir se o contrato com o médico diz isso.
 
-## 7. Contrato de dados: três opções (**DECISÃO DO SAMUEL**, D2)
+## 7. Contrato de dados: duas APIs (D2 decidida pelo Samuel em 07/12)
 
-Vale para as três: contrato **versionado** (`v1` no caminho ou no cabeçalho), só metadados, lista fechada de
-campos (seção 8), e os dois sentidos descritos na seção 1.
+Decisão do Samuel (`decisoes-0712.md`): são **duas APIs**.
 
-### Opção A: push assinado (recomendada pelo Coordenador)
+1. **O BlueJus recebe.** O Med envia os números ao BlueJus, com chave e assinatura (seção 7.1).
+2. **O Med serve.** O BlueJus chama a API do Med para a **conferência diária** (confere e corrige o espelho) e
+   para as **ordens do Master** (suspender, liberar site, chamado, patrocínio) (seção 7.2).
 
-- **Med → BlueJus.** O Med chama uma API do BlueJus a cada fato ("conta criada", "consumo do dia") ou em lote.
-  Cada chamada vai assinada com HMAC e um segredo por produto: identificador da chave, instante, assinatura do
-  corpo, e um identificador do evento para a mesma mensagem não valer duas vezes. Fora da janela de tempo ou com
-  assinatura errada: recusado.
-- **Atenção, correção de premissa:** a integração do FinBlue (`app/src/Integracao`) **não usa HMAC**. Ela usa um
-  token opaco no cabeçalho `Authorization: Bearer`, guardado só como resumo SHA-256, sem janela de tempo e sem
-  proteção contra repetição. Do FinBlue aproveita-se a casca (seção 10); a assinatura HMAC é peça nova, com
-  precedente em `app/src/ServiceDesk/Service/ReferenciaAssinadaDeRecarga.php` e
-  `app/src/Ponto/Service/SeloDaFolhaHmac.php`. Variante mais barata, a decidir junto com a D2: **A0**, igual ao
-  FinBlue (só o token Bearer), sem assinatura do corpo. Recomendação registrada: HMAC, porque aqui a mensagem
-  muda estado (suspender conta) e o FinBlue só lê.
-- **BlueJus → Med.** Cada clique do Master grava um **comando** numa fila de saída. Duas formas de entregar, a
-  escolher junto com a opção:
-  - A1: o BlueJus chama a API do Med, com a mesma assinatura (precisa do endereço do Med, que ainda não existe);
-  - A2: o Med busca os comandos pendentes na API do BlueJus e confirma cada um com um evento (funciona antes de o
-    Med ter endereço fixo, e o BlueJus não precisa alcançar o Med).
-- Prós: o BlueJus fica pronto sem o Med existir; o Med decide o que manda; nenhum sistema entra no banco do
-  outro; a casca da API (firewall, erro, limites) já existe no FinBlue.
-- Contras: se um evento se perde, o espelho fica velho (precisa de reenvio e de uma conferência periódica:
-  "resumo do dia" com os totais, para o BlueJus detectar diferença).
+As opções B (só pull) e C (banco separado) foram descartadas. Da B ficou a conferência diária, como complemento.
 
-### Opção B: pull
+Vale para as duas: contrato **versionado** (`v1` no caminho), só metadados, lista fechada de campos (seção 8),
+fora da sessão do navegador (firewall próprio e sem estado, como o `finblue_api`), resposta de erro no formato
+`{"erro","mensagem"}`, `Cache-Control: no-store` e limite de pedidos por chave e por IP.
 
-- **Med → BlueJus.** O BlueJus consulta a API do Med de tempos em tempos (tarefa agendada) e atualiza o espelho.
-- **BlueJus → Med.** O BlueJus chama a API do Med para cada ação.
-- Prós: espelho sempre refeito do zero, sem evento perdido; mais simples de entender.
-- Contras: depende de o Med existir e ter API estável (hoje não tem); o BlueJus guarda credencial que entra no
-  Med, sistema que tem prontuário (alvo pior se vazar); o dado chega com atraso; a lista de campos proibidos
-  passa a depender de o Med nunca devolver campo a mais.
+### 7.0 Assinatura (igual nos dois sentidos)
 
-### Opção C: banco separado
+Peça **nova**. Não é o token Bearer do FinBlue: aquele não tem janela de tempo nem proteção contra repetição. Aqui a
+mensagem suspende conta e libera site em outro sistema. Precedente de HMAC no código:
+`app/src/ServiceDesk/Service/ReferenciaAssinadaDeRecarga.php` e `app/src/Ponto/Service/SeloDaFolhaHmac.php`.
 
-- **Med → BlueJus.** O Med grava os metadados num banco (ou esquema) à parte, e o BlueJus lê de lá.
-- **BlueJus → Med.** Uma tabela de comandos nesse mesmo banco, que o Med lê.
-- Prós: sem API; consulta livre para relatório.
-- Contras: os dois sistemas ficam presos ao desenho das mesmas tabelas (mudar um quebra o outro); credencial de
-  banco compartilhada; a barreira "dado clínico não chega" vira disciplina de quem escreve no banco, não uma
-  recusa automática; mais uma peça para a infraestrutura (backup, acesso). Mexe em produção e em banco: além da
-  D2, entra na D1.
+- Quatro cabeçalhos em toda chamada (nomes a fechar no PR 4):
+  - identificador da chave (diz qual segredo usar, permite trocar de chave sem parar);
+  - instante do envio, em ISO 8601 UTC;
+  - identificador único da mensagem (UUID);
+  - assinatura: HMAC-SHA256, em hexadecimal, do texto formado por instante, identificador, método, caminho com a
+    consulta e SHA-256 do corpo, um por linha, nessa ordem.
+- **Janela de tempo:** instante fora de mais ou menos 5 minutos do relógio de quem recebe é recusado (proposta;
+  o número fecha no PR 4).
+- **Anti-repetição:** quem recebe guarda o identificador da mensagem. Identificador já visto não executa de
+  novo: responde "repetido", sem regravar.
+- Comparação da assinatura em tempo constante (`hash_equals`). Corpo com tamanho máximo.
+- **Segredos:** um por sentido (o segredo com que o Med assina não é o mesmo com que o BlueJus assina). Ficam em
+  variável de ambiente, nunca em tabela nem em log. Criar e trocar segredo em produção é ação do Samuel. Duas
+  chaves podem valer ao mesmo tempo, para a troca.
+- Assinatura errada, chave desconhecida, instante fora da janela: 401, com registro de segurança (sem o corpo).
 
-### O que não muda com a opção
+### 7.1 API 1: o BlueJus recebe (Med → BlueJus)
 
-- **O espelho não é a verdade.** Ação do Master = pedido; o estado só muda com a confirmação do Med.
+- O Med chama o BlueJus a cada fato ("conta criada", "site publicado") ou em lote ("consumo do mês").
+- Rota proposta: `POST /api/med/v1/fatos`, firewall `med_api`. O corpo traz um ou mais fatos; cada fato tem tipo,
+  instante em que aconteceu no Med e os campos da lista fechada daquele tipo.
+- Respostas: 200 aceito; 200 repetido; 401 assinatura; 422 campo fora da lista (a mensagem inteira é recusada,
+  seção 8); 429 limite.
+- **Ordem no tempo:** fato mais velho que o já gravado para aquele registro é descartado.
+- **Confirmação de ordem** também chega por aqui (`ordem.confirmada`, `ordem.recusada`).
+- Fica pronta antes de o Med existir: sem chamada, o painel mostra o estado vazio.
+
+### 7.2 API 2: o Med serve (BlueJus → Med)
+
+O BlueJus chama, assinado como na seção 7.0. O endereço da API do Med fica em variável de ambiente; enquanto estiver
+vazio, a conferência não roda, as ações do painel ficam desligadas e a tela diz "O Med ainda não está conectado."
+Esta seção é também o **requisito para quem construir o Med**: a API não existe hoje.
+
+**(a) Conferência diária**
+
+- Uma vez por dia (tarefa agendada, horário a definir), o BlueJus pede ao Med o **retrato** dos metadados: contas,
+  usuários, inscrições, consumo do mês, chamados abertos, artigos, indicações. Rota proposta:
+  `GET /api/bluejus/v1/retrato`, paginada.
+- O retrato usa a **mesma lista fechada** da seção 8. Resposta do Med com campo proibido ou desconhecido: a
+  conferência do dia é abandonada inteira, nada é gravado, e fica o registro de segurança.
+- O BlueJus compara com o espelho e **corrige**: na diferença, vale o Med, que é o dono. Registro que o Med não
+  tem mais sai do espelho.
+- Cada correção fica registrada (qual registro e qual campo diferia), e o total do dia aparece na aba Segurança e
+  auditoria ("Conferência diária: N correções").
+- Serve para três coisas: fato que se perdeu no caminho, ordem cuja confirmação não chegou, e a primeira carga
+  quando o Med for ligado.
+- Falha da conferência (Med fora do ar) não apaga nada: o espelho fica como estava e o painel mostra a data da
+  última conferência boa.
+
+**(b) Ordens do Master**
+
+- Cada clique do Master grava uma **ordem** (a entidade `MedComando`) e a envia ao Med. Rota proposta:
+  `POST /api/bluejus/v1/ordens`. A ordem leva: identificador, tipo, conta alvo, dados mínimos, quem pediu (nome
+  do Master), quando.
+- O Med responde na hora: recebida, executada ou recusada (com motivo). O identificador torna a ordem
+  idempotente: a mesma ordem enviada duas vezes executa uma vez.
+- O **espelho só muda** quando chega a confirmação: na resposta "executada", no fato `ordem.confirmada` da
+  API 1, ou na conferência diária. Até lá a linha mostra "pedido enviado, aguardando o Med".
+- Estados da ordem: `pendente` → `entregue` → `confirmada` ou `recusada` (com motivo); `expirada` se o Med não
+  responder num prazo a definir. Sem resposta, novas tentativas com intervalo crescente.
+- **Limite de alcance da chave:** a chave do BlueJus só pode abrir, no Med, estas rotas administrativas. Ela não
+  pode servir para ler prontuário, agenda ou paciente. É requisito do Med e condição para ligar a API 2.
+
+### O que vale nos dois contratos
+
+- **O espelho não é a verdade.** Ação do Master = ordem; o estado só muda com a confirmação do Med.
 - **Idempotência.** A mesma mensagem recebida duas vezes produz um resultado só.
-- **Ordem.** Cada fato leva o instante em que aconteceu no Med; fato mais velho que o já gravado é descartado.
 - **Recusa inteira.** Mensagem com campo fora da lista é recusada por inteiro e registrada, nunca "aceita sem o
-  campo" (seção 8).
-- **Enquanto o Med não existe**, o painel mostra o estado vazio e as ações ficam desligadas, com a frase "O Med
-  ainda não está conectado."
+  campo" (seção 8). Vale para o que o Med envia e para o que o Med responde.
+- **Nenhum sistema entra no banco do outro.**
 
-### Mensagens (rascunho, nomes a fechar no PR do contrato)
+### Mensagens (rascunho, nomes a fechar nos PRs 4 e 5)
 
-Med → BlueJus: `conta.criada`, `conta.atualizada` (situação, questionário, site, modalidade, agenda),
-`conta.excluida`, `usuario.criado`, `usuario.removido`, `inscricao.atualizada` (CRM, RQE), `consumo.do_mes`
-(atendimentos, documentos, armazenamento, usuários), `site.desempenho_do_dia`, `site.visitas_do_dia`,
-`chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`, `artigo.atualizado`,
-`indicacao.criada`, `indicacao.atualizada`, `resumo.do_dia` (totais para conferência), `comando.confirmado`,
-`comando.recusado`.
+Fatos, Med → BlueJus (API 1): `conta.criada`, `conta.atualizada` (situação, questionário, site, modalidade,
+agenda), `conta.excluida`, `usuario.criado`, `usuario.removido`, `inscricao.atualizada` (CRM, RQE),
+`consumo.do_mes` (atendimentos, documentos, armazenamento, usuários), `site.desempenho_do_dia`,
+`site.visitas_do_dia`, `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`,
+`artigo.atualizado`, `indicacao.criada`, `indicacao.atualizada`, `ordem.confirmada`, `ordem.recusada`.
 
-BlueJus → Med: `conta.suspender`, `conta.reativar`, `conta.excluir`, `conta.criar` (D6), `conta.definir_limite`,
-`site.liberar`, `site.reter`, `inscricao.conferida`, `chamado.responder`, `chamado.orcar`, `chamado.concluir`,
-`artigo.liberar`, `artigo.bloquear`, `patrocinio.publicar`, `patrocinio.pausar`, `aviso.publicar`,
-`configuracao.definir`, `recompensa.conceder`.
-
-Cada comando leva: identificador, tipo, conta alvo, dados mínimos, quem pediu (nome do Master), quando.
-Estados do comando: `pendente` → `entregue` → `confirmado` ou `recusado` (com motivo); `expirado` se o Med não
-responder num prazo a definir.
+Ordens, BlueJus → Med (API 2): `conta.suspender`, `conta.reativar`, `conta.excluir`, `conta.criar` (D6),
+`conta.definir_limite`, `site.liberar`, `site.reter`, `inscricao.conferida`, `chamado.responder`,
+`chamado.orcar`, `chamado.concluir`, `artigo.liberar`, `artigo.bloquear`, `patrocinio.publicar`,
+`patrocinio.pausar`, `aviso.publicar`, `configuracao.definir`, `recompensa.conceder`. As de patrocínio, aviso,
+configuração e recompensa levam ao Med o que o Master cadastrou no BlueJus (D7).
 
 ## 8. Campos aceitos e campos proibidos
 
@@ -353,7 +392,7 @@ mensagem inteira, com registro de segurança.
 - **Artigo:** identificador, conta, título, autor, data, resultado da conferência e motivo curto, situação.
 - **Indicação:** quem indicou (conta), nome do indicado, data, situação.
 
-### Proibidos (nunca entram, em nenhuma opção)
+### Proibidos (nunca entram, em nenhuma das duas APIs)
 
 1. **Paciente:** nome, CPF, documento, data de nascimento, telefone, e-mail, endereço, convênio, foto, qualquer
    identificador de paciente, mesmo embaralhado.
@@ -376,12 +415,12 @@ mensagem inteira, com registro de segurança.
 Testes obrigatórios do PR de entrada: uma mensagem válida com um campo proibido a mais é recusada inteira; campo
 desconhecido é recusado; a recusa fica na auditoria sem gravar o valor do campo.
 
-## 9. Entidades e campos propostos (dependem da D1)
+## 9. Entidades e campos propostos
 
-Proposta para discussão: nada aqui vale antes da D1 (nas opções (b) e (c) da D1 esta seção muda ou cai). Nome do
-domínio, prefixo, ausência de `tenant_id` e a coluna `produto` são parte da **DECISÃO DO SAMUEL**. Domínio novo no código (nome a fechar: `app/src/MasterMed/`), tabelas com prefixo
-`med_`, **sem `tenant_id`** (é dado de plataforma, como as entidades do Master), e uma coluna `produto` onde
-couber, para o dia em que houver um terceiro produto.
+D1 decidida: **tabelas novas no banco do BlueJus, só metadados**. O que segue é a proposta de quais tabelas; a
+lista de cada migration passa pelo Samuel no PR dela (tabela é decisão técnica dele). Domínio novo no código (nome
+a fechar: `app/src/MasterMed/`), tabelas com prefixo `med_`, **sem `tenant_id`** (é dado de plataforma, como as
+entidades do Master), e uma coluna `produto` onde couber, para o dia em que houver um terceiro produto.
 
 | Entidade | Para quê | Campos principais |
 |---|---|---|
@@ -399,9 +438,9 @@ couber, para o dia em que houver um terceiro produto.
 | `MedRecompensa` | aba 12 | nome, descricao, criterio |
 | `MedConfiguracao` | aba 8 | dominio, modelo, armazenamentoPadrao, usuariosPorConta, agendaPadrao, exigeQuestionario, exigeConferenciaDeCrm |
 | `MedCustoDaConta` | aba 5 | conta, mes, valor, origem (pergunta aberta da regra 5) |
-| `MedFatoRecebido` | idempotência e trilha da entrada | idDoEvento (único), tipo, versao, aconteceuEm, recebidoEm, resultado (aceito, recusado, repetido), motivo |
-| `MedComando` | fila de saída | id, tipo, contaAlvo, dados, pedidoPor, pedidoEm, estado, tentativas, respondidoEm, motivoDaRecusa |
-| `MedIntegracao` | credencial e estado da ligação | idDaChave, estado, ultimoContatoEm (o segredo fica em variável de ambiente, não na tabela) |
+| `MedFatoRecebido` | anti-repetição e trilha da API 1 | idDaMensagem (único), tipo, versao, aconteceuEm, recebidoEm, resultado (aceito, recusado, repetido), motivo |
+| `MedComando` | ordens do Master (API 2) | id, tipo, contaAlvo, dados, pedidoPor, pedidoEm, estado, tentativas, respondidoEm, motivoDaRecusa |
+| `MedIntegracao` | estado da ligação | idDaChave, estado, ultimoFatoEm, ultimaConferenciaEm, correcoesDaUltimaConferencia (os segredos e o endereço do Med ficam em variável de ambiente, não na tabela) |
 
 Valores em dinheiro em centavos (inteiro). Armazenamento em bytes. Situações como enum PHP.
 
@@ -440,22 +479,25 @@ Conferido no código em 07/12/2026. Não existe nada de Med nem de CRM médico e
 | `app/src/Integracao` (FinBlue) | API fora da sessão: firewall próprio `finblue_api` (`^/api/finblue/`, `stateless`) antes do `main` em `security.yaml`; token Bearer com resumo SHA-256 (`TokenDoFinblue`, `AutenticacaoDoFinblue`, `hash_equals`); erro `{"erro","mensagem"}`, `Cache-Control: no-store`; limites de pedidos em `integracao_finblue.yaml`; contrato versionado escrito em `configuracoes-m8-secoes-e-finblue.md` §4.1; histórico pelo `audit_log`, sem tabela de evento | modelo da casca da API do Med: firewall `med_api` próprio, formato de erro, limites, contrato na spec. **Não** dá a assinatura HMAC nem a proteção contra repetição: são novas |
 | `app/src/Master` (painel) | controllers com `#[IsGranted('ROLE_SUPER_ADMIN')]` na classe; não há voter nem `ROLE_MASTER`; seções externas por `<div data-sec-externa>` com `include ... ignore missing` em `master/painel.html.twig` e evento `mp:secao` (`public/js/master/painel.js`) | o Master Med precisa de **papel próprio** (`ROLE_MASTER_MED`, frente 33), porque `ROLE_SUPER_ADMIN` abre tudo. A navegação por seções e o `#sec=` são o mesmo padrão; o visual vem do desenho 21, não do painel atual |
 | `RegraDosMasters`, `MastersDoSistemaController`, `perfis-1.2-masters.md` | promover e remover Master, primário e secundários, auditoria de troca de papel com conta nula | base do PR 1: quem promove o Master Med e como a troca é auditada |
-| Revisão de OAB (`RevisaoOabDoMasterController`, `Auth/Entity/InscricaoOab`, `StatusOab`, `TipoInscricaoOab`, `oab-revisao-por-inscricao.md`) | lista por inscrição, filtros (Pendentes, Divergentes, Não verificadas, Confirmadas, Todas), ações confirmar, reverter, reverificar; principal e suplementar | modelo direto da Revisão de CRM: principal e secundária, estados, filtros. Diferença: RQE por especialidade, e a conferência vira comando ao Med. A entidade é nova (`MedInscricao`), não a `InscricaoOab` |
+| Revisão de OAB (`RevisaoOabDoMasterController`, `Auth/Entity/InscricaoOab`, `StatusOab`, `TipoInscricaoOab`, `oab-revisao-por-inscricao.md`) | lista por inscrição, filtros (Pendentes, Divergentes, Não verificadas, Confirmadas, Todas), ações confirmar, reverter, reverificar; principal e suplementar | modelo direto da Revisão de CRM: principal e secundária, estados, filtros. Diferença: RQE por especialidade, e a conferência vira ordem ao Med. A entidade é nova (`MedInscricao`), não a `InscricaoOab` |
 | `app/src/ServiceDesk` | `ChamadoDeSuporte`, `HistoricoDoChamado`, estados aberto, andamento, resolvido, fechado; saldo e preço; chaves de cobrança em `configuracao_global` | padrão de tela e de histórico. **Não há orçamento** (horas × valor da hora): é novo. O chamado do Med é espelho, não `ChamadoDeSuporte` (que é por escritório) |
 | `app/src/Recompensa` + `RecompensasDoMasterController` | programa, condição, lançamento, caixa | padrão de catálogo e condição. O prêmio do Med não é dinheiro, então caixa e lançamento não se aplicam |
 | `app/src/Indicacao` + `IndicacoesDoMasterController` | indicação, código, configuração, pausa, alerta | padrão da lista e das situações. A indicação do Med nasce no Med e chega como fato |
-| `app/src/Comercial` (`CampanhaDeEmail`, `ContatoComercial`, `EnvioDeEmail`, `FatoDeConsentimento`, controllers `*DoMaster`) | campanhas, base de contatos, descadastro, relatório, consentimento | candidato a reuso real: o disparo é do BlueJus. Avaliar no PR 9 se a campanha do Med é uma campanha do Comercial com público "Med" em vez de tabela nova (reduz a D1). Cota de e-mail da Hostinger vale aqui |
+| `app/src/Comercial` (`CampanhaDeEmail`, `ContatoComercial`, `EnvioDeEmail`, `FatoDeConsentimento`, controllers `*DoMaster`) | campanhas, base de contatos, descadastro, relatório, consentimento | candidato a reuso real: o disparo é do BlueJus. Avaliar no PR 9 se a campanha do Med é uma campanha do Comercial com público "Med" em vez de tabela nova (menos tabela nova). Cota de e-mail da Hostinger vale aqui |
 | `app/src/Blog` + `ArtigosDoBlogMasterController` | artigos dos blogs do BlueJus | só o padrão de lista e situação. O artigo do médico mora no Med; o BlueJus recebe o resumo |
 | `app/src/Metricas` (`MetricaDia`) e `Legal/Entity/ConsentimentoCookies` | métrica diária global sem dado pessoal; consentimento de cookies | modelo de `MedSiteDoDia` (agregado por dia, sem pessoa). O consentimento do visitante do site do médico é do Med |
-| `CentralDeNotificacoesController`, `master-central-de-notificacoes.md` | central que lê mensagens de várias origens | padrão de lista. O aviso do Med é comando de saída, não mensagem recebida |
+| `CentralDeNotificacoesController`, `master-central-de-notificacoes.md` | central que lê mensagens de várias origens | padrão de lista. O aviso do Med é ordem de saída, não mensagem recebida |
 | `Master/Entity/MetricaDiariaDoSistema`, `EventoDeDesempenho`, `IncidenteDeDesempenho` | foto diária por métrica; telemetria sem IP; incidente | modelo de tabela global sem conta para consumo e desempenho; gráfico "Crescimento" |
 | `Master/Entity/LancamentoDeCusto` (`master-custos.md`) | custo mensal em centavos, mês `AAAA-MM` | resposta provável ao "custo estimado" da aba Financeiro: lançamento manual com categoria Med |
-| `Master/Entity/ConfiguracaoGlobal`, `CatalogoDeConfiguracoes` | linha única com padrões, auditável | modelo de `MedConfiguracao`; ou chaves `med.*` na própria `configuracao_global` (reduz a D1) |
+| `Master/Entity/ConfiguracaoGlobal`, `CatalogoDeConfiguracoes` | linha única com padrões, auditável | modelo de `MedConfiguracao`; ou chaves `med.*` na própria `configuracao_global` (menos tabela nova) |
 | `Shared/Audit/EscopoDeAuditoriaDePlataforma`, `Shared/Contract/Auditavel`, `audit_log` | `executar()` grava como "Plataforma (sem conta)" | toda ação do Master Med roda em `executar()`. A aba Auditoria lê o `audit_log` filtrado pelas entidades `Med*`, como o histórico do FinBlue, sem tabela nova |
 | `app/src/Produto` (`Enum/Produto`, `CatalogoDeProdutos`, `Contratacao`) | produtos contratados por escritório (completo, voto, expediente, ia, ponto, cálculo, kanban, assinatura, cobranças) | **não serve**: é produto dentro do BlueJus, por escritório. O Med é outro sistema. Não acrescentar "med" a esse enum |
-| Scheduler (tarefas agendadas, v2.14.0) | cadeias no worker | reenvio de comando, expiração e conferência do "resumo do dia" |
+| Scheduler (tarefas agendadas, v2.14.0) | cadeias no worker | conferência diária (seção 7.2), reenvio e expiração de ordem |
 
 ## 11. Divisão em PRs
+
+A API 2 só pode ser testada de ponta a ponta quando o Med existir; até lá os PRs 5 e 5b vão com testes contra um
+Med simulado (cliente HTTP de teste) e sem endereço configurado em produção.
 
 Cada PR é pequeno, com `mudancas/`, revisão antes de abrir e, onde houver migration, uma por vez.
 
@@ -463,13 +505,14 @@ Cada PR é pequeno, com `mudancas/`, revisão antes de abrir e, onde houver migr
 |---|---|---|---|
 | 1 | Perfil fixo "Master do Sistema MED BlueJus" e grupo "Masters da plataforma" na tela Perfis (M3.1) | ALTO | nada |
 | 2 | Casca do `/master/med`: cabeçalho, aviso de metadados, 17 abas com estado vazio, 8 indicadores em zero, "Nada pendente." (M3.2) | ALTO (acesso) | PR 1 |
-| 3 | Modelo de dados mínimo e migration: conta, usuário, inscrição, consumo, fato recebido, comando, integração (M3.4) | MÉDIO | **D1** |
-| 4 | Entrada dos dados com lista fechada e recusa de campo proibido; testes da seção 8 (M3.5) | ALTO | **D2**, PR 3 |
-| 5 | Saída: fila de comandos, estados, confirmação e recusa, "aguardando o Med" na tela | ALTO | **D2**, PR 3 |
+| 3 | Modelo de dados mínimo e migration: conta, usuário, inscrição, consumo, fato recebido, ordem, integração (M3.4) | MÉDIO | PR 2 (D1 decidida) |
+| 4 | API 1, o BlueJus recebe: assinatura HMAC com janela e anti-repetição, lista fechada e recusa de campo proibido; testes da seção 8 (M3.5) | ALTO | PR 3 (D2 decidida) |
+| 5 | API 2, ordens do Master: fila, envio assinado ao Med, estados, confirmação e recusa, "aguardando o Med" na tela | ALTO | PR 4 |
+| 5b | API 2, conferência diária: tarefa agendada, retrato do Med, correção do espelho, registro das correções | ALTO | PR 5 |
 | 6 | Abas com dado real, grupo 1: Visão geral (indicadores e alertas A1 a A4), Contas, Usuários e CRMs, Revisão de CRM (M3.6) | MÉDIO | PRs 4 e 5 |
 | 7 | Grupo 2: Planos, Financeiro, Desempenho, Métricas, Auditoria, Configurações globais (M3.7) | MÉDIO | PR 6 |
-| 8 | Grupo 3: Chamados e orçamentos, Patrocínio (com o alerta A5), Recompensas, Indicações (M3.8) | MÉDIO | PR 6, D7 |
-| 9 | Grupo 4: Comercial e e-mails, Central de Notificações, Artigos e conteúdo (M3.9) | MÉDIO | PR 6, D7 |
+| 8 | Grupo 3: Chamados e orçamentos, Patrocínio (com o alerta A5), Recompensas, Indicações (M3.8) | MÉDIO | PR 6 |
+| 9 | Grupo 4: Comercial e e-mails, Central de Notificações, Artigos e conteúdo (M3.9) | MÉDIO | PR 6 |
 | 10 | Relatório para impressão, Exportar CSV e exportação dos metadados da conta | BAIXO | PR 6 |
 
 Os PRs 6 a 9 seguem a skill `desenho-fiel` (inventário item a item do desenho 21, valores do CSS do desenho,
@@ -485,9 +528,8 @@ Além das decisões da seção 2:
 3. **Retenção**: decidida, 365 dias e sem a frase "como prevê a LGPD" (D4). É desvio do texto do desenho 21,
    que diz 30 dias. Segue para os advogados (J2).
 4. **Custo estimado** não tem fonte (regra 5).
-5. **Menu do protótipo** mostra "MASTER MED" como item do menu de cima, ao lado de Expediente e Agenda. Pela
-   decisão do Coordenador o painel mora em `/master/med`, aberto pela tela Perfis. O item no menu de cima não
-   entra sem o Samuel pedir.
+5. **Menu do protótipo**: decidido na frente 33 (07/12): a entrada do painel é o item "MASTER MED" no menu de
+   cima, como no desenho 21, e entra no PR 2.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
 7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do
@@ -501,7 +543,9 @@ Além das decisões da seção 2:
   desenho; nenhum dado de demonstração na página.
 - PR 4: assinatura certa aceita; errada, vencida ou repetida recusa; campo proibido ou desconhecido recusa a
   mensagem inteira e registra; fato mais velho não sobrescreve; a mesma mensagem duas vezes grava uma vez.
-- PR 5: clique gera comando pendente e auditoria; confirmação muda o espelho; recusa mostra o motivo e não muda;
-  comando duplicado não executa duas vezes.
+- PR 5: clique gera ordem pendente e auditoria; confirmação muda o espelho; recusa mostra o motivo e não muda;
+  ordem duplicada não executa duas vezes; a chamada ao Med sai assinada; sem endereço configurado nada é enviado.
+- PR 5b: campo proibido na resposta do Med abandona a conferência sem gravar; diferença é corrigida a favor do
+  Med e registrada; Med fora do ar não apaga o espelho; sem endereço configurado a tarefa não roda.
 - PRs 6 a 9: cada indicador e cada alerta com um caso que liga e um que desliga; A5 nos limites dos 15 dias
   (14, 15, 16) e sem data de fim; arranjo conferido por filho direto, como manda o `CLAUDE.md`.
