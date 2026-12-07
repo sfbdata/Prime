@@ -10,8 +10,8 @@ Risco **ALTO** (ponto eletrônico). Aberta em 07/12/2026. Base `origin/master`.
 - Análise de 07/12: hoje vale a **última** leitura, não a melhor. O toque pede uma leitura nova (5 s) que pode
   piorar (15 m vira 97 m). Na fila sem internet vale a hora do aparelho: relógio atrasado passa sem prova.
 - Decisão do Coordenador (07/12): fase 1 só com (a) e (c) abaixo. **Sem mudança visual, sem tabela, sem coluna e
-  sem mexer na regra da cerca** (`CercaDoPonto` fica igual). O que fazer quando as horas divergem é pergunta ao
-  Samuel: por ora a divergência só é registrada na trilha, sem recusar.
+  sem mexer na regra da cerca** (`CercaDoPonto` fica igual). Quando as horas divergem, a divergência só é
+  registrada na trilha, sem recusar (decisão do Samuel, 07/12: fica como está; ver §4.3).
 
 ## 2. Limites desta fase
 
@@ -180,8 +180,9 @@ corrigida só passa da ancorada por erro quando o relógio foi adiantado, e isso
   (`TrilhaDoPonto::registrar`), na mesma transação da batida, uma ação própria com o detalhe: id da batida, hora do
   aparelho, hora ancorada, deslocamento, diferença em segundos, qual hora valeu e o caso. Nenhum dado pessoal além
   do que a trilha já guarda.
-- A divergência **não recusa** e não muda a resposta ao aparelho nem a tela. O que fazer com ela é pergunta ao
-  Samuel (fora desta fase).
+- A divergência **não recusa** e não muda a resposta ao aparelho nem a tela. **Decisão do Samuel
+  (07/12/2026): fica como está.** A hora da batida sai da tabela H1, H2 e H3 (§4.2), a divergência só fica anotada
+  na trilha e não há recusa. Não há decisão pendente.
 - A ação nova precisa aparecer na auditoria do Ponto do jeito que as outras ações aparecem (rótulo no catálogo, em
   pt_BR e en), sem tela nova. Se a auditoria tiver lista fechada de ações, a nova entra na lista.
 
