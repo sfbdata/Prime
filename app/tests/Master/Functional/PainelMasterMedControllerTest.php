@@ -56,10 +56,10 @@ final class PainelMasterMedControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Master do Sistema Med BlueJus', trim($crawler->filter('.mmed-page > .mmed-topo > h1.mmed-titulo')->text()));
         self::assertCount(1, $crawler->filter('.mmed-page > .mmed-topo > h1.mmed-titulo > i.bi.bi-heart-pulse'));
-        self::assertSame(
-            'Nenhum dado do Med BlueJus chegou a este painel.',
-            trim($crawler->filter('.mmed-page > .mmed-card.mmed-vazio > b')->text()),
-        );
+        // PR 2: o cartão provisório do PR 1 deu lugar às abas do desenho 21, cada uma com o estado vazio do desenho
+        // (o conteúdo da casca está no CascaDoMasterMedTest).
+        self::assertGreaterThan(0, $crawler->filter('.mmed-page .mmed-vz')->count());
+        self::assertSame('Nada pendente.', trim($crawler->filter('section[data-mmed-secao="visao"] .mmed-lst > .mmed-vz')->text()));
         $html = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('wireframe', mb_strtolower($html));
         self::assertStringNotContainsString('em construção', mb_strtolower($html));

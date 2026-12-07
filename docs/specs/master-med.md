@@ -536,7 +536,7 @@ Além das decisões da seção 2. Só o item 7 está aberto.
    que diz 30 dias. Segue para os advogados (J2).
 4. **Custo estimado**: decidido pelo Coordenador em 07/12: lançamento manual pelo Master (regra 5).
 5. **Menu do protótipo**: decidido na frente 33 (07/12): a entrada do painel é o item "MASTER MED" no menu de
-   cima, como no desenho 21, e entra no PR 2.
+   cima, como no desenho 21 (último item, só para o Master do BlueJus e o Master Med), e entra no PR 2.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
 7. **Domínio dos sites**: o desenho 21 usa `med.bluejus.com.br` (`nome.med.bluejus.com.br`); o `med.html` do

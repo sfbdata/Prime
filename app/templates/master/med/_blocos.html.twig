@@ -1,0 +1,33 @@
+{#
+   Blocos repetidos da central do Med (desenho 21, L258-266 e as barras das abas): título do cartão, estado vazio,
+   aviso fixo dentro do corpo do cartão, barra de busca e botão de ação que espera os dados do Med.
+   Na casca nenhuma ação grava nada: o botão e a busca chegam desativados, com o motivo no title.
+#}
+
+{# `tit()` do desenho (L260). #}
+{% macro titulo(titulo, subtitulo) %}
+    <div class="mmed-tt"><h2>{{ titulo }}</h2><p>{{ subtitulo }}</p></div>
+{% endmacro %}
+
+{# `vazio()` do desenho (L261). `tabela()` (L262-266) devolve só este vazio, sem o cabeçalho, quando não há linhas. #}
+{% macro vazio() %}
+    <div class="mmed-vz" data-mmed-vazio><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+{% endmacro %}
+
+{# Aviso fixo no corpo do cartão: `<div class="sc"><div class="info|trava">` do desenho. #}
+{% macro aviso(classe, icone, texto) %}
+    <div class="mmed-sc"><div class="{{ classe }}"><i class="bi {{ icone }}"></i><span>{{ texto }}</span></div></div>
+{% endmacro %}
+
+{# Botão de ação que depende dos dados do Med: desativado, sem nada que finja gravar. #}
+{% macro aguardando(classe, icone, rotulo) %}
+    <button type="button" class="mmed-b {{ classe }}" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ 'master.med.aguardando_dados'|trans }}" data-mmed-aguardando><i class="bi {{ icone }}"></i>{{ rotulo }}</button>
+{% endmacro %}
+
+{# Barra de busca da aba (`.bar` + `.bs` do desenho). `extra` são os filtros e a contagem da aba Contas. #}
+{% macro busca(placeholder, extra = '') %}
+    <div class="mmed-bar">
+        <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ 'master.med.aguardando_dados'|trans }}"></span>
+        {{ extra }}
+    </div>
+{% endmacro %}

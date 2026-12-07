@@ -1,10 +1,15 @@
 {% extends 'base.html.twig' %}
 
 {#
-   Central do Med BlueJus, /master/med (spec docs/specs/master-med-perfil-e-casca.md, PR 1; desenho
-   docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html, título da L577 e CSS das L9-17).
-   Só a moldura: o título do desenho e um estado vazio honesto. Nenhum dado de demonstração do protótipo vem para cá;
-   as abas e os dados chegam no PR 2. Abre para o Master do BlueJus e para o Master Med (RegraDosMasters::podeAdministrarOMed).
+   Central do Med BlueJus, /master/med (spec docs/specs/master-med-perfil-e-casca.md, PR 2; desenho
+   docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html). A casca do painel: topo (L577-579), aviso
+   fixo (L580), as 17 abas em faixa e em lista suspensa (SECOES L229-247, navSecoes L568-572) e o conteúdo de cada aba
+   (V.<aba>, L315-565) como o desenho o mostra sem nenhuma conta: textos fixos de regra, cabeçalho de cada cartão e o
+   estado vazio. Nenhum dado de demonstração do protótipo (`semente()`) vem para cá, e nada grava: as ações que
+   dependem dos dados do Med (e do contrato com ele, spec docs/specs/master-med.md §7) ficam desativadas.
+   A troca de aba é do public/js/master/med-painel.js (sem script inline, CSP do painel): a aba atual vai no endereço
+   (#sec=chave), como no desenho. Sem JavaScript, a Visão geral fica aberta.
+   Abre para o Master do BlueJus e para o Master Med (RegraDosMasters::podeAdministrarOMed).
 #}
 
 {% block title %}{{ 'master.med.titulo'|trans }}{% endblock %}
@@ -14,14 +19,271 @@
 {% endblock %}
 
 {% block body %}
+{% import 'master/med/_blocos.html.twig' as bloco %}
+{# Ordem, chave e ícone das abas: SECOES do desenho (L229-247). Os contadores ao lado do nome (navSecoes, L569) só
+   aparecem acima de zero; na casca nenhum aparece. #}
+{% set secoes = [
+    ['visao', 'bi-speedometer2'],
+    ['contas', 'bi-hospital'],
+    ['crm', 'bi-person-vcard'],
+    ['planos', 'bi-sliders'],
+    ['fin', 'bi-cash-coin'],
+    ['desemp', 'bi-activity'],
+    ['audit', 'bi-journal-check'],
+    ['config', 'bi-gear'],
+    ['com', 'bi-megaphone'],
+    ['ind', 'bi-share'],
+    ['sd', 'bi-headset'],
+    ['recomp', 'bi-gift'],
+    ['notif', 'bi-bell'],
+    ['metr', 'bi-bar-chart-line'],
+    ['blog', 'bi-journal-text'],
+    ['rcrm', 'bi-patch-check'],
+    ['pub', 'bi-badge-ad'],
+] %}
+{% set tenantAtual = current_tenant() %}
+{% set aguardando = 'master.med.aguardando_dados'|trans %}
+{% set zeroEmReais = 'master.med.moeda'|trans({valor: 0}) %}
 <div class="mmed-page" data-mmed-painel>
+    <span id="mmed-aguardando-motivo" class="mmed-so-leitor">{{ aguardando }}</span>
     <div class="mmed-topo">
         <h1 class="mmed-titulo"><i class="bi bi-heart-pulse"></i>{{ 'master.med.titulo'|trans }}</h1>
+        {# "Perfis" volta à lista de perfis do escritório atual; sem escritório, ao mesmo destino do "Voltar" do /master. #}
+        <a class="mmed-b" data-mmed-perfis href="{{ tenantAtual ? path('app_tenant_role_index', {tenantId: tenantAtual.id}) : path('dashboard_index') }}"><i class="bi bi-arrow-left"></i>{{ 'master.med.perfis'|trans }}</a>
+        {{ bloco.aguardando('mmed-b-p', 'bi-printer', 'master.med.relatorio'|trans) }}
     </div>
-    <div class="mmed-card mmed-vazio" data-mmed-vazio>
-        <i class="bi bi-inbox"></i>
-        <b>{{ 'master.med.vazio_titulo'|trans }}</b>
-        <span>{{ 'master.med.vazio_texto'|trans }}</span>
+
+    <div class="mmed-info" data-mmed-aviso><i class="bi bi-shield-lock"></i><span>{{ 'master.med.aviso'|trans }}</span></div>
+
+    <select class="mmed-in mmed-secs-pq" data-mmed-secs-pq aria-label="{{ 'master.med.secoes'|trans }}">
+        {% for s in secoes %}
+            <option value="{{ s[0] }}"{{ loop.first ? ' selected' }}>{{ ('master.med.aba.' ~ s[0])|trans }}</option>
+        {% endfor %}
+    </select>
+    <div class="mmed-secs" role="tablist" aria-label="{{ 'master.med.secoes'|trans }}">
+        {% for s in secoes %}
+            <button type="button" id="mmed-aba-{{ s[0] }}" data-mmed-sec="{{ s[0] }}" role="tab" aria-controls="mmed-secao-{{ s[0] }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="bi {{ s[1] }}"></i>{{ ('master.med.aba.' ~ s[0])|trans }}</button>
+        {% endfor %}
     </div>
+
+    {# ---------- Visão geral (V.visao, L315-338) ---------- #}
+    {# Os 8 indicadores em zero (spec master-med.md §5). "Sites publicados" leva a Contas (pub2, L334). #}
+    {% set indicadores = [
+        ['contas', 'medicos', '0', 'master.med.indicador.medicos_linha'|trans({ativos: 0, teste: 0, suspensas: 0})],
+        ['contas', 'sites', '0', 'master.med.indicador.sites_linha'|trans],
+        ['crm', 'secretarias', '0', 'master.med.indicador.secretarias_linha'|trans],
+        ['crm', 'crms', '0', 'master.med.indicador.crms_linha'|trans({n: 0})],
+        ['contas', 'atendimentos', '0', 'master.med.indicador.atendimentos_linha'|trans],
+        ['contas', 'documentos', '0', 'master.med.indicador.documentos_linha'|trans],
+        ['planos', 'armazenamento', 'master.med.indicador.armazenamento_valor'|trans({gb: 0}), 'master.med.indicador.armazenamento_linha'|trans({gb: 0})],
+        ['pub', 'receita', zeroEmReais, 'master.med.indicador.receita_linha'|trans],
+    ] %}
+    <section class="mmed-secao" id="mmed-secao-visao" data-mmed-secao="visao" role="tabpanel" aria-labelledby="mmed-aba-visao">
+        <div class="mmed-kp">
+            {% for k in indicadores %}
+                <div data-mmed-kpi="{{ k[1] }}" data-mmed-ir="{{ k[0] }}" role="button" tabindex="0"><small>{{ ('master.med.indicador.' ~ k[1])|trans }}</small><b>{{ k[2] }}</b><span>{{ k[3] }}</span></div>
+            {% endfor %}
+        </div>
+        {# "Crescimento" sem dado: o estado vazio no lugar do gráfico (spec master-med.md §4, regra 1). #}
+        <div class="mmed-card" data-mmed-crescimento>
+            {{ bloco.titulo('master.med.visao.crescimento'|trans, 'master.med.visao.crescimento_sub'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+        <div class="mmed-card" data-mmed-atencao>
+            {{ bloco.titulo('master.med.visao.atencao'|trans, 'master.med.visao.atencao_sub'|trans) }}
+            <div class="mmed-sc"><div class="mmed-lst"><div class="mmed-vz"><i class="bi bi-check2-circle"></i>{{ 'master.med.nada_pendente'|trans }}</div></div></div>
+        </div>
+    </section>
+
+    {# ---------- Contas e consultórios (V.contas, L340-369) ---------- #}
+    {% set filtrosDasContas %}
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_todas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_ativas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_teste'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_suspensas'|trans }}</button>
+        <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_retidos'|trans({n: 0}) }}</button>
+        <span class="mmed-m">{{ 'master.med.contas.contagem'|trans({n: 0, total: 0}) }}</span>
+    {% endset %}
+    <section class="mmed-secao" id="mmed-secao-contas" data-mmed-secao="contas" role="tabpanel" aria-labelledby="mmed-aba-contas" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.contas'|trans, 'master.med.contas.subtitulo'|trans) }}
+            {{ bloco.busca('master.med.contas.busca'|trans, filtrosDasContas) }}
+            {{ bloco.vazio() }}
+            <div class="mmed-rod">
+                {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.contas.nova'|trans) }}
+                {{ bloco.aguardando('', 'bi-filetype-csv', 'master.med.contas.csv'|trans) }}
+                <span class="mmed-m">{{ 'master.med.contas.exclusao'|trans }}</span>
+            </div>
+        </div>
+    </section>
+
+    {# ---------- Usuários e CRMs (V.crm, L371-385) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-crm" data-mmed-secao="crm" role="tabpanel" aria-labelledby="mmed-aba-crm" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.crm'|trans, 'master.med.crm.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-shield-check', 'master.med.crm.regra'|trans) }}
+            {{ bloco.busca('master.med.crm.busca'|trans) }}
+            {{ bloco.vazio() }}
+            {{ bloco.aviso('mmed-info', 'bi-check2-circle', 'master.med.crm.sem_duplicado'|trans) }}
+        </div>
+    </section>
+
+    {# ---------- Planos e armazenamento (V.planos, L387-399) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-planos" data-mmed-secao="planos" role="tabpanel" aria-labelledby="mmed-aba-planos" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.planos'|trans, 'master.med.planos.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-camera-video', 'master.med.planos.telemedicina'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Financeiro (V.fin, L401-419): os 4 números em zero, sem clique (data-kpi sem data-ir no desenho) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-fin" data-mmed-secao="fin" role="tabpanel" aria-labelledby="mmed-aba-fin" hidden>
+        <div class="mmed-kp">
+            {% for k in ['receita', 'ajustes', 'custo', 'resultado'] %}
+                <div data-mmed-kpi="fin-{{ k }}"><small>{{ ('master.med.fin.' ~ k)|trans }}</small><b>{{ zeroEmReais }}</b><span>{{ ('master.med.fin.' ~ k ~ '_linha')|trans }}</span></div>
+            {% endfor %}
+        </div>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.fin'|trans, 'master.med.fin.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-info', 'bi-info-circle', 'master.med.fin.aviso'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Desempenho dos sites (V.desemp, L421-431) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-desemp" data-mmed-secao="desemp" role="tabpanel" aria-labelledby="mmed-aba-desemp" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.desemp'|trans, 'master.med.desemp.subtitulo'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Segurança e auditoria (V.audit, L433-442) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-audit" data-mmed-secao="audit" role="tabpanel" aria-labelledby="mmed-aba-audit" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.audit'|trans, 'master.med.audit.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-lock', 'master.med.audit.limite'|trans) }}
+            {{ bloco.busca('master.med.audit.busca'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Configurações globais (V.config, L444-457) ----------
+       Os campos do desenho, desativados e sem valor: a configuração do Med ainda não existe, e qualquer valor marcado
+       seria afirmação falsa. O endereço "Cada conta publica em nome.<domínio>" volta quando o domínio existir. #}
+    <section class="mmed-secao" id="mmed-secao-config" data-mmed-secao="config" role="tabpanel" aria-labelledby="mmed-aba-config" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.config'|trans, 'master.med.config.subtitulo'|trans) }}
+            <div class="mmed-sc"><div class="mmed-g2">
+                <label class="mmed-f">{{ 'master.med.config.dominio'|trans }}<input class="mmed-in" type="text" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"></label>
+                <label class="mmed-f">{{ 'master.med.config.modelo'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.modelo_neutro'|trans }}</option></select><small>{{ 'master.med.config.modelo_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.armazenamento'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>1</option><option>2</option><option>5</option></select><small>{{ 'master.med.config.armazenamento_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>2</option><option>3</option><option>5</option></select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
+                <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.agenda_fechada'|trans }}</option><option>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
+                <div class="mmed-f">{{ 'master.med.config.travas'|trans }}<span class="mmed-travas">
+                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_questionario'|trans }}</label>
+                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_crm'|trans }}</label>
+                </span></div>
+            </div></div>
+            <div class="mmed-rod">{{ bloco.aguardando('mmed-b-p', 'bi-check2', 'master.med.config.salvar'|trans) }}</div>
+        </div>
+    </section>
+
+    {# ---------- Comercial e e-mails (V.com, L459-469) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-com" data-mmed-secao="com" role="tabpanel" aria-labelledby="mmed-aba-com" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.com'|trans, 'master.med.com.subtitulo'|trans) }}
+            {{ bloco.vazio() }}
+            <div class="mmed-rod">
+                {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.com.nova'|trans) }}
+                <span class="mmed-m">{{ 'master.med.com.rodape'|trans }}</span>
+            </div>
+        </div>
+    </section>
+
+    {# ---------- Indicações do Med (V.ind, L471-479) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-ind" data-mmed-secao="ind" role="tabpanel" aria-labelledby="mmed-aba-ind" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.ind'|trans, 'master.med.ind.subtitulo'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Chamados e orçamentos (V.sd, L481-494) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-sd" data-mmed-secao="sd" role="tabpanel" aria-labelledby="mmed-aba-sd" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.sd'|trans, 'master.med.sd.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-info', 'bi-diagram-3', 'master.med.sd.fluxo'|trans) }}
+            {{ bloco.busca('master.med.sd.busca'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Recompensas (V.recomp, L496-504): o catálogo fixo do desenho, que é regra e não dado ---------- #}
+    <section class="mmed-secao" id="mmed-secao-recomp" data-mmed-secao="recomp" role="tabpanel" aria-labelledby="mmed-aba-recomp" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.recomp'|trans, 'master.med.recomp.subtitulo'|trans) }}
+            <div class="mmed-sc"><div class="mmed-lst">
+                {% for r in [['bi-star', 'vitrine'], ['bi-lightning', 'fila'], ['bi-palette', 'identidade']] %}
+                    <div class="mmed-li" data-mmed-recompensa="{{ r[1] }}"><i class="bi {{ r[0] }}"></i><span><b>{{ ('master.med.recomp.' ~ r[1])|trans }}</b><span>{{ ('master.med.recomp.' ~ r[1] ~ '_texto')|trans }}</span></span><span class="mmed-pfc">{{ ('master.med.recomp.' ~ r[1] ~ '_regra')|trans }}</span></div>
+                {% endfor %}
+            </div></div>
+        </div>
+    </section>
+
+    {# ---------- Central de Notificações (V.notif, L506-514) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-notif" data-mmed-secao="notif" role="tabpanel" aria-labelledby="mmed-aba-notif" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.notif'|trans, 'master.med.notif.subtitulo'|trans) }}
+            {{ bloco.vazio() }}
+            <div class="mmed-rod">{{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.notif.novo'|trans) }}</div>
+        </div>
+    </section>
+
+    {# ---------- Métricas e cookies (V.metr, L516-525) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-metr" data-mmed-secao="metr" role="tabpanel" aria-labelledby="mmed-aba-metr" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.metr'|trans, 'master.med.metr.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-shield-lock', 'master.med.metr.regra'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Artigos e conteúdo (V.blog, L527-536) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-blog" data-mmed-secao="blog" role="tabpanel" aria-labelledby="mmed-aba-blog" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.blog'|trans, 'master.med.blog.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-journal-check', 'master.med.blog.regra'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Revisão de CRM (V.rcrm, L538-550) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-rcrm" data-mmed-secao="rcrm" role="tabpanel" aria-labelledby="mmed-aba-rcrm" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.rcrm'|trans, 'master.med.rcrm.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-info', 'bi-info-circle', 'master.med.rcrm.info'|trans) }}
+            {{ bloco.vazio() }}
+        </div>
+    </section>
+
+    {# ---------- Patrocínio e publicidade (V.pub, L552-565) ---------- #}
+    <section class="mmed-secao" id="mmed-secao-pub" data-mmed-secao="pub" role="tabpanel" aria-labelledby="mmed-aba-pub" hidden>
+        <div class="mmed-card">
+            {{ bloco.titulo('master.med.aba.pub'|trans, 'master.med.pub.subtitulo'|trans) }}
+            {{ bloco.aviso('mmed-trava', 'bi-shield-check', 'master.med.pub.travas'|trans) }}
+            {{ bloco.busca('master.med.pub.busca'|trans) }}
+            {{ bloco.vazio() }}
+            <div class="mmed-rod">
+                {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.pub.novo'|trans) }}
+                <span class="mmed-m">{{ 'master.med.pub.receita_mes'|trans({valor: 0}) }}</span>
+            </div>
+        </div>
+    </section>
 </div>
+{% endblock %}
+
+{% block javascripts %}
+<script src="{{ asset('js/master/med-painel.js') }}"></script>
 {% endblock %}

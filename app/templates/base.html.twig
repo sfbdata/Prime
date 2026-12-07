@@ -151,6 +151,10 @@
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.agenda'|trans %}
                             {% elseif currentRoute starts with 'servicedesk_' or currentRoute starts with 'service_desk_' %}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.service_desk'|trans %}
+                            {% elseif currentRoute == 'master_med_painel' %}
+                                {# Desenho 21 do Master MED, L135: a barra mostra o nome da central; em tela estreita, a versão curta. #}
+                                {% set pageTitle = 'master.med.titulo'|trans %}
+                                {% set pageTitleCurto = 'master.med.titulo_curto'|trans %}
                             {% elseif currentRoute starts with 'app_tenant_role_' or currentRoute starts with 'master_' %}
                                 {# Desenho 05 Perfis 1.2, L39: a barra mostra "Perfis" na lista, na edição e no perfil Master. #}
                                 {% set pageTitle = 'moldura.cabecalho.titulo_pagina.perfis'|trans %}
@@ -179,7 +183,7 @@
                             {% endif %}
                             {% if pageTitle %}
                                 <span class="navtop-page-sep">|</span>
-                                <span class="navtop-page-title">{{ pageTitle }}</span>
+                                <span class="navtop-page-title">{% if pageTitleCurto is defined %}<span class="navtop-titulo-longo">{{ pageTitle }}</span><span class="navtop-titulo-curto">{{ pageTitleCurto }}</span>{% else %}{{ pageTitle }}{% endif %}</span>
                             {% endif %}
                         </div>
 
@@ -317,7 +321,7 @@
                                    aria-haspopup="menu" aria-label="{{ 'moldura.cabecalho.menu_usuario'|trans }}">
                                     <div class="navtop-user-info d-none d-md-flex">
                                         <span class="navtop-username">{{ app.user.fullName }}</span>
-                                        {% set papelNaBarra = papel_na_barra() %}
+                                        {% set papelNaBarra = papel_na_barra((app.request.attributes.get('_route') ?? '') == 'master_med_painel') %}
                                         {% if papelNaBarra %}<span class="navtop-user-papel">{{ papelNaBarra }}</span>{% endif %}
                                     </div>
                                     <span class="navtop-avatar" id="navtopAvatar">
@@ -345,6 +349,11 @@
                         {# Ordem e marcas por pessoa (M12.1, modal Configurações); acesso de cada atalho igual ao do menu lateral. #}
                         {% if produto_inclui('expediente') %}
                             {% include 'menu_usuario/_atalhos_topo.html.twig' with {modo: 'barra'} %}
+                        {% endif %}
+                        {#- Master Med (desenho 21 do Master MED, L149): último item, só para quem abre a central do Med (RegraDosMasters::podeAdministrarOMed). O "-" das tags mantém o HTML dos demais igual ao de antes, até no espaço. -#}
+                        {%- if pode_administrar_o_med() %}
+                            {% set _naCentralDoMed = (app.request.attributes.get('_route') ?? '') == 'master_med_painel' %}
+                            <a href="{{ path('master_med_painel') }}" data-master-med class="navtop-subnav-link{{ _naCentralDoMed ? ' active' }}"{% if _naCentralDoMed %} aria-current="page"{% endif %}>{{ 'moldura.cabecalho.subnav.master_med'|trans }}</a>
                         {% endif %}
                     </div>
 

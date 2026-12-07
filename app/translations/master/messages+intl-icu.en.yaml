@@ -2269,5 +2269,148 @@ master:
             secao: Blog articles
     med:
         titulo: Med BlueJus System Master
-        vazio_titulo: No Med BlueJus data has reached this panel.
-        vazio_texto: Doctor accounts, published sites, tickets and sponsorship from Med appear here once Med BlueJus sends this data to BlueJus.
+        titulo_curto: Med Master
+        entrada: Med Master
+        perfis: Profiles
+        relatorio: Report
+        aguardando_dados: Available once Med BlueJus sends the data.
+        aviso: Panel exclusive to the Med Master. Shows metadata about the doctors' accounts (quantity, usage, status, advertising), never medical records, prescriptions or patient data.
+        secoes: Panel sections
+        vazio: Nothing to show here yet.
+        nada_pendente: Nothing pending.
+        aba:
+            visao: Overview
+            contas: Accounts and practices
+            crm: Users and CRMs
+            planos: Plans and storage
+            fin: Finance
+            desemp: Site performance
+            audit: Security and audit
+            config: Global settings
+            com: Sales and e-mails
+            ind: Med referrals
+            sd: Tickets and quotes
+            recomp: Rewards
+            notif: Notification Center
+            metr: Metrics and cookies
+            blog: Articles and content
+            rcrm: CRM review
+            pub: Sponsorship and advertising
+        indicador:
+            medicos: DOCTORS
+            medicos_linha: '{ativos} active · {teste} on trial · {suspensas} suspended'
+            sites: PUBLISHED SITES
+            sites_linha: on the Med BlueJus domain
+            secretarias: SECRETARIES # segredo:permitido (secretárias do consultório, não credencial)
+            secretarias_linha: users without clinical access
+            crms: UNIQUE CRMs
+            crms_linha: '{n} with a secondary registration'
+            atendimentos: APPOINTMENTS
+            atendimentos_linha: recorded by the accounts
+            documentos: DOCUMENTS
+            documentos_linha: prescriptions, certificates and reports
+            armazenamento: STORAGE
+            armazenamento_valor: '{gb, number, ::.0} GB'
+            armazenamento_linha: 'of {gb, number, ::.0} GB granted'
+            receita: MONTHLY REVENUE
+            receita_linha: sponsorship · 100% BlueJus
+        moeda: '{valor, number, ::currency/BRL}'
+        visao:
+            crescimento: Growth
+            crescimento_sub: Doctor accounts and recorded appointments, month by month.
+            atencao: Needs your attention
+            atencao_sub: Open items in the Med accounts. Click to go straight to the section in charge.
+        contas:
+            subtitulo: 'Each account is a doctor with their site and their panel. The Master sees metadata: quantity, usage and status, never the clinical content.'
+            busca: Search by doctor, specialty, city, CRM or site address
+            filtro_todas: All
+            filtro_ativas: Active
+            filtro_teste: On trial
+            filtro_suspensas: Suspended
+            filtro_retidos: 'Sites on hold ({n})'
+            contagem: '{n} of {total}'
+            nova: New account
+            csv: Export CSV
+            exclusao: Deleting keeps the data for 365 days before erasing it.
+        crm:
+            subtitulo: 'The Med counterpart of the OAB. The difference: the CRM is per state, the doctor may hold a secondary registration in another CRM, and a specialty may only be advertised with a registered RQE.'
+            regra: 'Rule applied to the sites: CFM Resolution No. 2,336/2023 requires the advertising piece to show the professional''s name, the CRM number and the word DOCTOR; the specialty only appears together with the RQE. A lato sensu graduate course shows as "with a graduate course in [field], NOT A SPECIALIST".'
+            busca: Search by name, role, CRM or RQE
+            sem_duplicado: No duplicate CRM across accounts.
+        planos:
+            subtitulo: 'The doctor''s plan is free. What is controlled here is usage: space for photos and documents, number of users and the modality and calendar locks the account chose.'
+            telemedicina: 'Accounts with telemedicine on follow CFM Resolution No. 2,314/2022: the patient authorizes the appointment and the transmission of images and data through a consent form, and the appointment is recorded in the medical record or in an Electronic Health Record System. Med keeps the form acceptance; the clinical record stays with the doctor.'
+        fin:
+            subtitulo: The doctor pays nothing for the system. Revenue comes from sponsorship and custom adjustments; the cost is keeping each site online, which will be settled once the IT team defines server and hosting.
+            aviso: Cost figures are project estimates, not contracted. The doctor is never charged for using the system.
+            receita: SPONSORSHIP REVENUE
+            receita_linha: per month · 100% BlueJus
+            ajustes: APPROVED ADJUSTMENTS
+            ajustes_linha: tickets with an accepted quote
+            custo: ESTIMATED COST
+            custo_linha: to be confirmed with IT
+            resultado: RESULT
+            resultado_linha: in the current month
+        desemp:
+            subtitulo: Each account publishes a site. Here you see whether it is online, how long it takes to open on the patient's phone and whether it logged an error in the last 24 hours.
+        audit:
+            subtitulo: Every Master action is recorded, with date, person in charge and affected account.
+            limite: 'Project limit, built into the system: the Med Master does not open medical records, prescriptions, certificates, consultation notes or patient data. What it sees is administrative metadata. Health data is sensitive personal data under Law No. 13,709/2018 (LGPD), and medical confidentiality does not allow administrative access.'
+            busca: Search the audit trail
+        config:
+            subtitulo: They apply to every Med account. Adjust here only what is the platform default; what belongs to one doctor only changes in their account, through a ticket.
+            dominio: Sites domain
+            modelo: Factory template
+            modelo_neutro: Neutral template (no photo)
+            modelo_dica: Base for every new site, authorized by the template owner.
+            armazenamento: Default storage
+            armazenamento_dica: In GB, per new account.
+            usuarios: Users per account
+            usuarios_dica: Account holder doctor plus support (secretary).
+            agenda: Default calendar
+            agenda_fechada: Closed
+            agenda_aberta: Open
+            agenda_dica: An open calendar lets the patient pick a free time slot.
+            travas: Publishing locks
+            trava_questionario: Require a complete questionnaire before publishing
+            trava_crm: Require CRM and RQE review before publishing
+            salvar: Save settings
+        com:
+            subtitulo: 'Bringing doctors to the platform. The message shows the pain and the solution, not just the invitation: whoever has no site loses the patient who searches before booking.'
+            nova: New campaign
+            rodape: Sending is done by BlueJus; the doctor's account does not e-mail patients from here.
+        ind:
+            subtitulo: 'Doctor refers doctor. Since the system is free, the reward is not a discount: it is a spot in the showcase and priority in tickets.'
+        sd:
+            subtitulo: The system is free; the custom adjustment is paid. The doctor opens the ticket, the technician reviews it, returns the quote in hours and the adjustment goes only into that account, without changing the system for the others.
+            fluxo: 'Flow: ticket opened · technical review · quote (hours × hourly rate) · doctor approval · execution in the account environment · audit record.'
+            busca: Search by subject, type or doctor
+        recomp:
+            subtitulo: What the doctor earns for bringing another doctor. Nothing in money and nothing that touches price, because there is no price to discount.
+            vitrine: Showcase highlight
+            vitrine_texto: The doctor's site rises to the top of the search by specialty and city, for 30 days.
+            vitrine_regra: Referral that became an account
+            fila: Priority ticket queue
+            fila_texto: The next adjustment goes first in the technical review.
+            fila_regra: Three accepted referrals
+            identidade: Revised visual identity
+            identidade_texto: A logo and color adjustment done by the team, at no cost.
+            identidade_regra: Five accepted referrals
+        notif:
+            subtitulo: Notices shown inside the doctor's panel. They never reach the patient and never leave here with clinical content.
+            novo: New notice
+        metr:
+            subtitulo: How much the doctor's site is being seen and where the visit comes from.
+            regra: 'Product rule: nothing that points to the visitor''s health condition is recorded, nor used to target sponsorship. Health data is sensitive personal data under the LGPD (Law No. 13,709/2018) and requires its own legal basis. We measure visit, source and contact, never the symptom searched.'
+        blog:
+            subtitulo: The doctor writes for their own site. Before publishing, the text goes through the medical advertising review.
+            regra: 'Automatic review under CFM Resolution No. 2,336/2023: blocks promises of results, sensationalism, self-promotion and images that identify a patient. Allows educational content with name, CRM and, when there is a specialty, the RQE.'
+        rcrm:
+            subtitulo: 'The same role as the OAB Review in BlueJus, with the rules of medicine: main registration, secondary registration in another state and RQE per specialty.'
+            info: 'What is checked in each account: CRM number and state, registration status, existence of a secondary registration and a registered RQE for each advertised specialty. Without an RQE, the site publishes the training, not the specialty.'
+        pub:
+            subtitulo: Pharmacies, hospitals and laboratories sponsor the space. The revenue is 100% BlueJus; the doctor receives nothing and does not need to do anything.
+            travas: 'Product locks: sponsorship never appears as the doctor''s recommendation, does not go into prescriptions, certificates or clinical documents, and is not targeted by patient data. The piece is always marked as advertising.'
+            busca: Search by sponsor, segment or piece
+            novo: New sponsorship
+            receita_mes: 'Monthly revenue: {valor, number, ::currency/BRL}'

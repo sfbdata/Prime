@@ -6,6 +6,7 @@ namespace App\Twig;
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
+use App\Master\Service\RegraDosMasters;
 use App\Repository\UserTenantRepository;
 use App\Service\Tenant\TenantContext;
 use App\Tenant\Service\BloqueioPorPedidoDeExclusao;
@@ -81,8 +82,12 @@ final class TenantContextExtension extends AbstractExtension implements ResetInt
      * tem o perfil de sistema; "USUÁRIO SECUNDÁRIO" quando tem outro perfil. As partes se juntam
      * com " · ". Roda em TODA página: nunca lança. Sem escritório na sessão sai só o que der
      * (o Master fora de escritório vê só "MASTER"; sem nada, string vazia).
+     *
+     * Med BlueJus (desenho "21 - Master MED", L136-139): dentro da central do Med (`$naCentralDoMed`) o subtítulo é
+     * "MASTER · MED BLUEJUS" para quem a abre. Fora dela, quem tem só o papel de Master Med (sem ROLE_SUPER_ADMIN)
+     * leva "MASTER · MED BLUEJUS" antes do papel no escritório; o Master do BlueJus continua como era.
      */
-    public function papelNaBarra(): string
+    public function papelNaBarra(bool $naCentralDoMed = false): string
     {
         try {
             $user = $this->security->getUser();
@@ -90,9 +95,18 @@ final class TenantContextExtension extends AbstractExtension implements ResetInt
                 return '';
             }
 
+            $papeis = $user->getRoles();
+            $master = in_array(RegraDosMasters::PAPEL_MASTER, $papeis, true);
+            $masterMed = in_array(RegraDosMasters::PAPEL_MASTER_MED, $papeis, true);
+            if ($naCentralDoMed && ($master || $masterMed)) {
+                return 'MASTER · MED BLUEJUS';
+            }
+
             $partes = [];
-            if (in_array('ROLE_SUPER_ADMIN', $user->getRoles(), true)) {
+            if ($master) {
                 $partes[] = 'MASTER';
+            } elseif ($masterMed) {
+                $partes[] = 'MASTER · MED BLUEJUS';
             }
 
             $vinculo = $this->vinculoNoEscritorioAtual();

@@ -77,6 +77,8 @@
     <div class="mp-topo">
         <h1 class="mp-titulo"><i class="bi bi-shield-lock"></i>{{ 'master.painel.titulo'|trans({papel: 'termos.master'|trans}) }}<span class="mp-selo">{{ 'termos.master'|trans|upper }}</span><span class="mp-titulo-traco"></span></h1>
         <a class="mp-btn-voltar" href="{{ tenantAtual ? path('app_tenant_role_index', {tenantId: tenantAtual.id}) : path('dashboard_index') }}"><i class="bi bi-arrow-left"></i>{{ 'master.painel.voltar'|trans }}</a>
+        {# Central do Med (spec master-med-perfil-e-casca, §4): abre em outra aba, como a linha do Med na lista de perfis. #}
+        <a class="mp-btn-voltar" data-mp-master-med href="{{ path('master_med_painel') }}" target="_blank" rel="noopener"><i class="bi bi-heart-pulse"></i>{{ 'master.med.entrada'|trans }}</a>
     </div>
 
     <div class="mp-abas" role="tablist">
