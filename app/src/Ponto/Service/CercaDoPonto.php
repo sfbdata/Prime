@@ -20,12 +20,21 @@ use App\Entity\Tenant\Sede;
  *   leitura não basta para decidir, e a pessoa atualiza a localização.
  * - FORA: o resto, inclusive o escritório sem sede ou sem sede válida. Leva a sede válida mais próxima, se houver.
  *
+ * O teto é de 250 m desde 07/12/2026 (spec ponto-cerca-gps-incerto, decisão do Samuel e do Coordenador): era de 50 m,
+ * o mesmo número do "GPS impreciso" da tela, e recusava quase um quarto das batidas com a pessoa dentro do raio. A
+ * cerca continua recusando quem está com certeza fora (a distância menos a precisão além do raio); o aviso visual da
+ * tela (`GPS_PRECISAO_ACEITAVEL_METROS`) não muda. A batida que entra só pela precisão fica marcada na trilha
+ * ({@see PosicaoNaCerca::aceitaPelaMargem()}).
+ *
  * Limite conhecido (F17, spec seguranca-b-ponto): a posição vem do navegador e pode ser falsa; o servidor não a confirma.
  */
 final class CercaDoPonto
 {
-    /** Acima desta precisão (em metros), a leitura não conta a favor de quem está perto da borda do raio. */
-    public const TETO_DA_PRECISAO_METROS = 50;
+    /**
+     * Acima desta precisão (em metros), a leitura não conta a favor de quem está perto da borda do raio. Era 50 até
+     * 07/12/2026 (spec ponto-cerca-gps-incerto).
+     */
+    public const TETO_DA_PRECISAO_METROS = 250;
 
     private const RAIO_DA_TERRA_METROS = 6371000;
 

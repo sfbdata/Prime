@@ -298,6 +298,7 @@ ponto_servidor:
             configuracao_ativada: "{titulo} ativado"
             configuracao_desativada: "{titulo} desativado"
             sistema: "Sistema"
+            aceita_pela_margem: "{sede} a {distancia} m, raio de {raio} m, precisão do GPS de {precisao} m"
         trilha_acao:
             batida_registrada: "Batida registrada"
             batida_do_esquecimento: "Batida do esquecimento abonado"
@@ -323,6 +324,7 @@ ponto_servidor:
             facial_nao_autorizada: "Facial não autorizada"
             cadastro_facial_excluido: "Cadastro facial excluído"
             facial_nao_conferida: "Facial não conferida"
+            batida_aceita_pela_margem: "Batida aceita pela margem do GPS"
     facial:
         erro:
             desafio_vencido: "A conferência demorou demais. Tente de novo."

@@ -66,6 +66,16 @@ final readonly class PosicaoNaCerca
         return $this->situacao === self::DENTRO;
     }
 
+    /**
+     * A batida entrou só por causa da precisão (spec ponto-cerca-gps-incerto §3): dentro, com a distância até a sede
+     * aceita além do raio. Vale para qualquer precisão até o teto, inclusive as de até 50 m que já entravam, para a
+     * trilha medir o quanto a margem é usada.
+     */
+    public function aceitaPelaMargem(): bool
+    {
+        return $this->situacao === self::DENTRO && $this->distancia !== null && $this->raio !== null && $this->distancia > $this->raio;
+    }
+
     /** O status da recusa: 403 fora do raio, 422 com o GPS impreciso (a pessoa pode tentar de novo). */
     public function statusDaRecusa(): int
     {

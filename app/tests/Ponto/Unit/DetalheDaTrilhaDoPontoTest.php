@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Ponto\Unit;
 
 use App\Entity\Auth\User;
+use App\Entity\Tenant\Sede;
 use App\Ponto\Entity\JustificativaPonto;
 use App\Ponto\Entity\RegistroPonto;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
+use App\Ponto\Service\CercaDoPonto;
 use App\Ponto\Service\DetalheDaTrilhaDoPonto;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +74,10 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         yield 'facial autorizada (M19.1, desenho L812): só o nome' => ['facial_autorizada', $facial, 'Ana'];
         yield 'facial não autorizada: só o nome' => ['facial_nao_autorizada', $facial, 'Ana'];
         yield 'cadastro facial excluído: só o nome' => ['cadastro_facial_excluido', $facial, 'Ana'];
+
+        $margem = ['colaborador_id' => 7, 'colaborador' => 'Ana', 'registro_id' => 31, 'sede' => 'Sede Paulista', 'distancia' => 133, 'raio' => 100, 'precisao' => 97];
+
+        yield 'batida aceita pela margem do GPS (spec ponto-cerca-gps-incerto)' => ['batida_aceita_pela_margem', $margem, 'Ana: Sede Paulista a 133 m, raio de 100 m, precisão do GPS de 97 m'];
     }
 
     /** @param array<string, mixed> $detalhe */
@@ -133,6 +139,21 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         self::assertSame('facial', DetalheDaTrilhaDoPonto::daBatida($batida, 'facial')['metodo']);
         self::assertArrayNotHasKey('metodo', DetalheDaTrilhaDoPonto::daBatida($batida));
         self::assertArrayNotHasKey('metodo', DetalheDaTrilhaDoPonto::daBatida($batida, 'sistema'));
+    }
+
+    #[TestDox('O detalhe gravado da batida aceita pela margem: a pessoa, o id da batida, a sede, a distância, o raio e a precisão (metros arredondados)')]
+    public function testDaMargem(): void
+    {
+        $sede = new Sede();
+        $sede->setNome('Sede Paulista');
+        $batida = (new RegistroPonto())->setUser(self::pessoa(7, 'Ana Lima'))->setTipo('entrada');
+        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 31);
+        $posicao = (new CercaDoPonto())->classificar([['sede' => $sede, 'distancia' => 133.4, 'raio' => 100]], 96.6);
+
+        self::assertSame(
+            ['colaborador_id' => 7, 'colaborador' => 'Ana Lima', 'registro_id' => 31, 'sede' => 'Sede Paulista', 'distancia' => 133, 'raio' => 100, 'precisao' => 97],
+            DetalheDaTrilhaDoPonto::daMargem($batida, $posicao),
+        );
     }
 
     #[TestDox('daEquipe guarda de cada abonada o id, a pessoa e o dia, e a quantidade')]
