@@ -486,6 +486,10 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // O rastro é a trilha encadeada do Ponto (facial_autorizada, facial_nao_autorizada, cadastro_facial_excluido),
         // no mesmo COMMIT, sem dado biométrico.
         \App\Ponto\Entity\CadastroFacialDoPonto::class,
+        // Batida recusada por GPS do Ponto (spec ponto-recusas-de-gps): a linha é ela mesma o registro da recusa, só se
+        // acrescenta e nunca se altera, e é gravada por DBAL em transação própria, fora da unidade de trabalho (o
+        // listener do audit_log nem a veria). Uma linha a mais no audit_log por recusa só repetiria o mesmo fato.
+        \App\Ponto\Entity\BatidaRecusada::class,
     ];
 
     private EntityManagerInterface $em;

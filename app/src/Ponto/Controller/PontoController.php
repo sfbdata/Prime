@@ -67,6 +67,9 @@ use App\Ponto\Service\CartaoDePendenciaDoPonto;
 use App\Ponto\Service\ChoqueDeJornadaEntreEscritorios;
 use App\Ponto\Service\EnvioDaBatida;
 use App\Ponto\Service\EnvioLidoDaBatida;
+use App\Ponto\DTO\RegistrarBatidaRecusadaInput;
+use App\Ponto\Enum\MotivoDaRecusaDeGps;
+use App\Ponto\UseCase\RegistrarBatidaRecusadaUseCase;
 use App\Ponto\Service\DivergenciaDeHora;
 use App\Ponto\Repository\RegistroPontoRepository;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
@@ -176,6 +179,7 @@ final class PontoController extends AbstractController
         private readonly HorarioFuturoDaBatida $horarioFuturo,
         private readonly AlertasAntesDaBatida $alertasAntesDaBatida,
         private readonly BatidaJaRegistrada $batidaJaRegistrada,
+        private readonly RegistrarBatidaRecusadaUseCase $registrarBatidaRecusada,
         private readonly PublicoDosAvisosDePonto $publico,
         private readonly EnvioDaBatida $envioDaBatida,
         private readonly JustificativaPontoRepository $justificativas,
@@ -1052,6 +1056,8 @@ final class PontoController extends AbstractController
 
         if ($cercaVale) {
             if ($latitude === null || $longitude === null) {
+                $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::SemPosicao, $user, $tenant, $envio, $precisaoGps);
+
                 return $this->json([
                     'success' => false,
                     'message' => $this->tradutor->trans('ponto_servidor.ponto.geo_obrigatoria'),
@@ -1059,6 +1065,8 @@ final class PontoController extends AbstractController
             }
 
             if (!is_numeric($latitude) || !is_numeric($longitude)) {
+                $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::PosicaoInvalida, $user, $tenant, $envio, $precisaoGps);
+
                 return $this->json([
                     'success' => false,
                     'message' => $this->tradutor->trans('ponto_servidor.ponto.coordenadas_invalidas'),
@@ -1069,6 +1077,8 @@ final class PontoController extends AbstractController
             $longitudeFloat = (float) $longitude;
 
             if (!is_finite($latitudeFloat) || !is_finite($longitudeFloat) || $latitudeFloat < -90 || $latitudeFloat > 90 || $longitudeFloat < -180 || $longitudeFloat > 180) {
+                $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::PosicaoInvalida, $user, $tenant, $envio, $precisaoGps);
+
                 return $this->json([
                     'success' => false,
                     'message' => $this->tradutor->trans('ponto_servidor.ponto.coordenadas_fora_da_faixa'),
@@ -1076,6 +1086,8 @@ final class PontoController extends AbstractController
             }
 
             if (!is_numeric($precisaoGps)) {
+                $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::PosicaoInvalida, $user, $tenant, $envio, $precisaoGps);
+
                 return $this->json([
                     'success' => false,
                     'message' => $this->tradutor->trans('ponto_servidor.ponto.precisao_invalida'),
@@ -1085,6 +1097,8 @@ final class PontoController extends AbstractController
             $precisaoGpsFloat = (float) $precisaoGps;
 
             if (!is_finite($precisaoGpsFloat) || $precisaoGpsFloat <= 0) {
+                $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::PosicaoInvalida, $user, $tenant, $envio, $precisaoGps);
+
                 return $this->json([
                     'success' => false,
                     'message' => $this->tradutor->trans('ponto_servidor.ponto.precisao_invalida'),
@@ -1098,6 +1112,7 @@ final class PontoController extends AbstractController
                 $permitido = $this->trabalhoExterno->permitido($tenant);
                 if (!$permitido || !TrabalhoExternoDaBatida::foiPedido($data)) {
                     $recusa = $posicao->recusaComChave($permitido);
+                    $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::daSituacaoDaCerca($posicao->situacao), $user, $tenant, $envio, $precisaoGpsFloat);
                     $titulo = $recusa['titulo']->traduzir($this->tradutor);
                     $detalhe = $recusa['detalhe']->traduzir($this->tradutor) . ($recusa['saida']?->traduzir($this->tradutor) ?? '');
 
@@ -1173,6 +1188,15 @@ final class PontoController extends AbstractController
             'data'    => $this->dadosDaBatida($registro, $posicao, $justificativaExterna !== null, $comprovante) + ($facial->conferida ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : []),
             'avisos'  => $this->avisosDaBatida($user, $tenant, $tipo, $hoje, $entradaAberta, $intervalo->textoDoAviso, $semEntrada),
         ]);
+    }
+
+    /**
+     * Spec ponto-recusas-de-gps: grava a recusa de GPS (motivo, chegada do pedido e precisão) em transação própria. A
+     * resposta não muda: o UseCase nunca lança, e a falha na gravação só vai ao log (R3).
+     */
+    private function registrarRecusaDeGps(MotivoDaRecusaDeGps $motivo, User $user, Tenant $tenant, EnvioLidoDaBatida $envio, mixed $precisaoGps): void
+    {
+        $this->registrarBatidaRecusada->executar(RegistrarBatidaRecusadaInput::doPedido($user, $tenant, $envio->chegada, $motivo, $precisaoGps));
     }
 
     /**
