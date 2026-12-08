@@ -1,6 +1,12 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.29.0"
+  data: "2026-12-08"
+  itens:
+    - "No Ponto, o registro das tentativas de batida que o sistema não aceitou por causa da localização passa a ficar guardado por 12 meses. Depois disso, o BlueJus apaga sozinho, todos os dias de madrugada."
+    - "Esse registro agora também diferencia o caso em que o escritório ainda não tem nenhuma sede com endereço válido cadastrada, o que ajuda a achar a causa do erro mais rápido."
+    - "A tela do Ponto e as mensagens continuam iguais, e ninguém deixa de conseguir bater o ponto por causa dessa mudança."
 - versao: "3.28.0"
   data: "2026-12-07"
   itens:
