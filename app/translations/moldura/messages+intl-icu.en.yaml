@@ -188,6 +188,7 @@ moldura:
             voto_executar_programacao: Scheduled opening and closing of Voting
             conector_faxinar: Cleanup of expired AI connector connections
             ponto_limpar_recusas: Cleanup of rejected time clock punches (12 months)
+            ponto_limpar_redes: Cleanup of time clock office networks (14 days)
             backup_vencer: Expired backups cleanup
             outra: Scheduled task
         dispensar: Dismiss

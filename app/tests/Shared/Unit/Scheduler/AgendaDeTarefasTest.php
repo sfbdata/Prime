@@ -48,6 +48,8 @@ final class AgendaDeTarefasTest extends TestCase
             'app:conector:faxinar' => ['app:conector:faxinar --no-interaction', '10 1 * * *', '10 4 * * *'],
             // Nova (ponto, recusas de GPS): guarda de 12 meses das batidas recusadas, 1h30 de Brasília.
             'app:ponto:limpar-recusas' => ['app:ponto:limpar-recusas --no-interaction', '30 1 * * *', '30 4 * * *'],
+            // Nova (ponto, rede do escritório): guarda de 14 dias das redes vistas nas sedes, 1h40 de Brasília.
+            'app:ponto:limpar-redes' => ['app:ponto:limpar-redes --no-interaction', '40 1 * * *', '40 4 * * *'],
             'app:importar-indices-monetarios' => ['app:importar-indices-monetarios --no-interaction', '0 1 11 * *', '0 4 11 * *'],
             // Nova (convênios, PR 3): o "UTC antigo" é a mesma hora em UTC, para a prova do fuso.
             'app:convenios:sincronizar-vinculos' => ['app:convenios:sincronizar-vinculos --no-interaction', '10 2 * * *', '10 5 * * *'],

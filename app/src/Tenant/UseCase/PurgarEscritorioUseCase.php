@@ -431,6 +431,9 @@ final class PurgarEscritorioUseCase
         // Batidas recusadas por GPS do Ponto (spec ponto-recusas-de-gps): FKs de tenant e pessoa CASCADE; explícito por
         // convenção. Nada as referencia.
         ['ponto_batida_recusada', 'tenant_id = :tenant'],
+        // Redes vistas nas sedes do Ponto (spec ponto-sem-gps-rede-do-escritorio): FKs de tenant, sede e pessoa CASCADE;
+        // explícito por convenção, antes da sede. Nada as referencia.
+        ['ponto_rede_da_sede', 'tenant_id = :tenant'],
         ['home_office_config', 'tenant_id = :tenant'],
         // Configuração do Ponto do escritório (E7): FK tenant_id sem cascata, como a home_office_config.
         ['ponto_config_escritorio', 'tenant_id = :tenant'],
