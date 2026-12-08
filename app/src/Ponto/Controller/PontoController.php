@@ -68,8 +68,10 @@ use App\Ponto\Service\ChoqueDeJornadaEntreEscritorios;
 use App\Ponto\Service\EnvioDaBatida;
 use App\Ponto\Service\EnvioLidoDaBatida;
 use App\Ponto\DTO\RegistrarBatidaRecusadaInput;
+use App\Ponto\DTO\RegistrarRedeDaSedeInput;
 use App\Ponto\Enum\MotivoDaRecusaDeGps;
 use App\Ponto\UseCase\RegistrarBatidaRecusadaUseCase;
+use App\Ponto\UseCase\RegistrarRedeDaSedeUseCase;
 use App\Ponto\Service\DivergenciaDeHora;
 use App\Ponto\Repository\RegistroPontoRepository;
 use App\Ponto\Enum\AcaoDaTrilhaDoPonto;
@@ -180,6 +182,7 @@ final class PontoController extends AbstractController
         private readonly AlertasAntesDaBatida $alertasAntesDaBatida,
         private readonly BatidaJaRegistrada $batidaJaRegistrada,
         private readonly RegistrarBatidaRecusadaUseCase $registrarBatidaRecusada,
+        private readonly RegistrarRedeDaSedeUseCase $registrarRedeDaSede,
         private readonly PublicoDosAvisosDePonto $publico,
         private readonly EnvioDaBatida $envioDaBatida,
         private readonly JustificativaPontoRepository $justificativas,
@@ -1174,6 +1177,7 @@ final class PontoController extends AbstractController
             return $this->respostaDaFacial(ConferenciaFacialOutput::semFalhas(0));   // as falhas sumiram no meio do caminho
         }
         $this->fotoDaBatidaFacial->guardar($facial, $registro);   // depois do COMMIT; só com a opção ligada, e a falha só vai ao log
+        $this->aprenderRedeDaSede($user, $tenant, $posicao, $justificativaExterna !== null, $envio, $request->getClientIp());   // depois do COMMIT
         if ($justificativaExterna !== null) {
             $this->trabalhoExterno->avisarGestores($justificativaExterna, $tenant);   // depois do COMMIT; a falha não desfaz a batida
         }
@@ -1197,6 +1201,18 @@ final class PontoController extends AbstractController
     private function registrarRecusaDeGps(MotivoDaRecusaDeGps $motivo, User $user, Tenant $tenant, EnvioLidoDaBatida $envio, mixed $precisaoGps): void
     {
         $this->registrarBatidaRecusada->executar(RegistrarBatidaRecusadaInput::doPedido($user, $tenant, $envio->chegada, $motivo, $precisaoGps));
+    }
+
+    /**
+     * Spec ponto-sem-gps-rede-do-escritorio §3.3: a batida aceita pelo GPS dentro de uma sede ensina a rede de onde veio,
+     * em transação própria. A resposta não muda: o UseCase nunca lança, e a falha na gravação só vai ao log (A4).
+     */
+    private function aprenderRedeDaSede(User $user, Tenant $tenant, ?PosicaoNaCerca $posicao, bool $trabalhoExterno, EnvioLidoDaBatida $envio, ?string $ip): void
+    {
+        $aprender = RegistrarRedeDaSedeInput::daBatidaAceita($user, $tenant, $posicao, $trabalhoExterno, $envio, $ip);
+        if ($aprender !== null) {
+            $this->registrarRedeDaSede->executar($aprender);
+        }
     }
 
     /**

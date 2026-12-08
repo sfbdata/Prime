@@ -23,6 +23,9 @@ final class ChavesDoHmacDoPonto
     /** A finalidade da chave do selo da trilha de auditoria. */
     public const FINALIDADE_TRILHA = 'ponto-trilha';
 
+    /** A finalidade da chave que embaralha a rede de um pedido ({@see RedeDoPedido}). */
+    public const FINALIDADE_REDE = 'ponto-rede';
+
     private const VERSAO_ATUAL = 1;
 
     public function __construct(

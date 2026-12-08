@@ -490,6 +490,10 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // acrescenta e nunca se altera, e é gravada por DBAL em transação própria, fora da unidade de trabalho (o
         // listener do audit_log nem a veria). Uma linha a mais no audit_log por recusa só repetiria o mesmo fato.
         \App\Ponto\Entity\BatidaRecusada::class,
+        // Rede vista numa sede do Ponto (spec ponto-sem-gps-rede-do-escritorio): observação técnica (rede embaralhada,
+        // pessoa e dia), gravada por DBAL em transação própria, fora da unidade de trabalho, e apagada em 14 dias. Não é
+        // ação de ninguém nem dado que alguém edita: uma linha no audit_log por batida só repetiria a batida.
+        \App\Ponto\Entity\RedeDaSede::class,
     ];
 
     private EntityManagerInterface $em;

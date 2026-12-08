@@ -86,6 +86,12 @@ final class AgendaDeTarefas implements ScheduleProviderInterface
             'comando' => 'app:ponto:limpar-recusas --no-interaction',
             'cron'    => '30 1 * * *',
         ],
+        // 1h40: guarda de 14 dias das redes vistas nas sedes do ponto (docs/specs/ponto-sem-gps-rede-do-escritorio.md,
+        // 3.4). Apaga, de todos os escritórios, as observações com mais de 14 dias; rodar de novo apaga 0.
+        'app:ponto:limpar-redes' => [
+            'comando' => 'app:ponto:limpar-redes --no-interaction',
+            'cron'    => '40 1 * * *',
+        ],
         // Dia 11, 1h: importação dos índices do BCB (INPC, IPCA e taxa legal), como no DEPLOY.md
         // (04h UTC). Ligada por decisão do dono em 23/10/2026.
         'app:importar-indices-monetarios' => [
