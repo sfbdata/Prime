@@ -19,6 +19,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Spec `ponto-recusas-de-gps.md`: cada recusa de GPS do POST /ponto/batida grava uma linha com o motivo, a hora da
@@ -173,6 +175,49 @@ final class BatidaRecusadaPorGpsTest extends JusPrimeWebTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertSame([$outro->getId()], array_column($this->recusasDaAna(), 'tenant_id'));
+    }
+
+    #[TestDox('§10.2: o escritório sem nenhuma sede válida responde o 403 de sempre e grava uma linha "sem_sede"')]
+    public function testEscritorioSemSede(): void
+    {
+        $semSede = $this->escritorio('Escritório Sem Sede');
+        $this->vincularColaborador($this->ana, $semSede);
+
+        $this->logarComTenant($this->client, $this->ana, $semSede);
+        $resposta = $this->postar(['tipo' => 'entrada', 'latitude' => self::LAT, 'longitude' => self::LNG, 'precisaoGps' => 10.0]);
+
+        self::assertResponseStatusCodeSame(403);
+        $detalhe = 'O registro exige estar dentro do raio de uma sede do escritório. Aproxime-se ou informe o trabalho externo.';
+        self::assertSame(['success' => false, 'message' => 'Você está fora do raio permitido. ' . $detalhe, 'foraDoRaio' => ['titulo' => 'Você está fora do raio permitido', 'detalhe' => $detalhe, 'trabalhoExterno' => true]], $resposta);
+        self::assertSame([['tenant_id' => $semSede->getId(), 'motivo' => 'sem_sede', 'precisao_gps' => '10.00']], $this->semHora($this->recusasDaAna()));
+    }
+
+    #[TestDox('§10.3: a 31ª recusa em 10 minutos responde igual e não grava; a batida aceita depois disso entra normalmente')]
+    public function testLimiteDeGravacao(): void
+    {
+        // O pool do limitador zera a cada requisição no teste; este soma as 31, com a mesma regra do ponto_recusas.yaml.
+        static::getContainer()->set('limiter.ponto_batida_recusada', new RateLimiterFactory(
+            ['id' => 'ponto_batida_recusada', 'policy' => 'sliding_window', 'limit' => 30, 'interval' => '10 minutes'],
+            new InMemoryStorage(),
+        ));
+        $fora = ['tipo' => 'entrada', 'latitude' => self::FORA, 'longitude' => self::LNG, 'precisaoGps' => 10.0];
+
+        for ($i = 1; $i <= 30; ++$i) {
+            $this->bater($fora);
+            self::assertResponseStatusCodeSame(403);
+        }
+        self::assertCount(30, $this->recusasDaAna());
+
+        $resposta = $this->bater($fora);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame($this->respostaForaDoRaio(), $resposta);
+        self::assertCount(30, $this->recusasDaAna(), 'a 31ª recusa não vira linha');
+
+        $this->bater(['tipo' => 'entrada', 'latitude' => self::LAT, 'longitude' => self::LNG, 'precisaoGps' => 10.0]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->contar('registro_ponto'), 'F1: o limite é da linha da recusa, nunca da batida');
     }
 
     #[TestDox('R3: a gravação falha e a resposta é a mesma de sempre (403 fora do raio), sem nada gravado')]
