@@ -138,6 +138,13 @@ Migration `Version20261208290000`. Decisão do Samuel (08/12): a marca fica em c
 - **T4** Nenhum elemento, texto ou cor nova na tela do toque (não há desenho). As outras respostas do servidor
   (alerta de intervalo, facial, envio repetido) seguem os caminhos de hoje.
 - **T5** O atalho do cabeçalho (`presenca-ponto.js`) não muda nesta entrega.
+- **T6** O toque do **trabalho externo** sem posição continua como hoje: a tela vermelha, direto, sem enviar (enviado
+  sem coordenada, entraria como batida comum na sede, não como trabalho externo).
+- **T7** A tela reconhece a recusa por falta de posição pela mensagem do servidor (`ponto_servidor.ponto.geo_obrigatoria`,
+  traduzida na própria página), porque a resposta do R4 não ganha campo novo.
+- **T8** Envio sem posição que fica **sem resposta** (a rede caiu no meio): não vai para a fila; a tela mostra o aviso
+  de hoje ("sem confirmação" ou "sem rede"), nunca a tela vermelha, porque a batida pode ter entrado.
+- **T9** O toque sem posição vai direto ao servidor, sem esperar uma leitura nova do GPS.
 
 ### 4.4 Selo no espelho
 
