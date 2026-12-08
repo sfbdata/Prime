@@ -48,6 +48,9 @@ final class LimparBatidasRecusadasUseCaseTest extends TestCase
         yield 'sem fração de segundo' => ['2026-12-07 08:00:00', '2025-12-07 08:00:00'];
         yield 'a fração de segundo sai (G2: a linha de 12 meses exatos fica)' => ['2026-12-07 08:00:00.999999', '2025-12-07 08:00:00'];
         yield 'virada do ano' => ['2027-01-01 00:00:05', '2026-01-01 00:00:05'];
+        yield 'fim de mês' => ['2026-12-31 01:30:00', '2025-12-31 01:30:00'];
+        // 29/02 menos 12 meses não existe no ano anterior: o PHP leva para 01/03. Nada sai antes de completar 12 meses.
+        yield '29 de fevereiro' => ['2028-02-29 01:30:00', '2027-03-01 01:30:00'];
     }
 
     #[DataProvider('cortes')]
