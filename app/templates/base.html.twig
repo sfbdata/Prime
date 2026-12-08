@@ -350,11 +350,6 @@
                         {% if produto_inclui('expediente') %}
                             {% include 'menu_usuario/_atalhos_topo.html.twig' with {modo: 'barra'} %}
                         {% endif %}
-                        {#- Master Med (desenho 21 do Master MED, L149): último item, só para quem abre a central do Med (RegraDosMasters::podeAdministrarOMed). O "-" das tags mantém o HTML dos demais igual ao de antes, até no espaço. -#}
-                        {%- if pode_administrar_o_med() %}
-                            {% set _naCentralDoMed = (app.request.attributes.get('_route') ?? '') == 'master_med_painel' %}
-                            <a href="{{ path('master_med_painel') }}" data-master-med class="navtop-subnav-link{{ _naCentralDoMed ? ' active' }}"{% if _naCentralDoMed %} aria-current="page"{% endif %}>{{ 'moldura.cabecalho.subnav.master_med'|trans }}</a>
-                        {% endif %}
                     </div>
 
                 </nav>
