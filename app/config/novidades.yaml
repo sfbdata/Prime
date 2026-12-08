@@ -1,6 +1,17 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.30.0"
+  data: "2026-12-08"
+  itens:
+    - "No Ponto, o BlueJus começa a reconhecer a internet do escritório. Cada vez que alguém bate o ponto dentro da sede com a localização funcionando, o sistema anota, de forma protegida, de qual rede a batida veio."
+    - "Isso prepara a próxima melhoria: quando o computador não conseguir informar a localização, a batida feita pela internet do escritório poderá ser aceita."
+    - "A tela e as mensagens do Ponto seguem como estão nesta etapa. O sistema não guarda o endereço da rede em si, só um código que não permite descobri-lo, e apaga as anotações depois de 14 dias."
+    - "No Ponto, quando o computador não consegue informar a localização, a batida feita pela internet do escritório agora é aceita. O sistema reconhece a internet da sede pelas batidas anteriores feitas com a localização funcionando."
+    - "No espelho do ponto, o dia com uma batida aceita assim mostra a etiqueta \"Rede do escritório\"."
+    - "O comprovante dessa batida mostra \"Rede do escritório\" como local do registro."
+    - "Fora da internet do escritório, sem localização, a batida continua não sendo registrada, com a mesma mensagem de antes."
+    - "A barra de atalhos do topo ficou mais limpa: o \"Master Med\" não aparece mais ali. Quem administra o Med BlueJus abre a central pelo botão \"Master Med\" do Painel do Master ou pela lista de perfis."
 - versao: "3.29.0"
   data: "2026-12-08"
   itens:
