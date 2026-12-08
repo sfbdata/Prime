@@ -32,6 +32,7 @@ use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\HorarioFuturoDaBatida;
 use App\Ponto\Service\EntradaAbertaEmOutroEscritorio;
 use App\Ponto\Service\EsquecimentosRegistrados;
+use App\Ponto\Service\SedePelaRedeDoPedido;
 use App\Ponto\Service\SedesDaCercaDoPonto;
 use App\Ponto\Service\AbaDosComprovantes;
 use App\Ponto\Service\CercaDoPonto;
@@ -81,6 +82,7 @@ use App\Ponto\Service\JustificativasAAnalisarDaEquipe;
 use App\Ponto\Service\TrilhaDoPonto;
 use App\Repository\SedeRepository;
 use App\Repository\UserRepository;
+use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
 use App\Repository\UserTenantRepository;
 use App\Service\NotificacaoService;
@@ -183,6 +185,7 @@ final class PontoController extends AbstractController
         private readonly BatidaJaRegistrada $batidaJaRegistrada,
         private readonly RegistrarBatidaRecusadaUseCase $registrarBatidaRecusada,
         private readonly RegistrarRedeDaSedeUseCase $registrarRedeDaSede,
+        private readonly SedePelaRedeDoPedido $sedePelaRede,
         private readonly PublicoDosAvisosDePonto $publico,
         private readonly EnvioDaBatida $envioDaBatida,
         private readonly JustificativaPontoRepository $justificativas,
@@ -1057,7 +1060,8 @@ final class PontoController extends AbstractController
         $longitudeFloat = null;
         $precisaoGpsFloat = null;
 
-        if ($cercaVale) {
+        $sedeDaRede = $this->sedeDaRedeSemPosicao($cercaVale, $latitude, $longitude, $tenant, $request->getClientIp(), $envio);   // §4.2 R1
+        if ($cercaVale && $sedeDaRede === null) {   // a batida sem posição vinda da rede conhecida pula a cerca (R3)
             if ($latitude === null || $longitude === null) {
                 $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::SemPosicao, $user, $tenant, $envio, $precisaoGps);
 
@@ -1147,6 +1151,7 @@ final class PontoController extends AbstractController
         $registro->setTipo($tipo);
         $envio->gravarEm($registro);
         $registro->setHomeOffice($homeOfficeHoje);
+        $this->marcarPelaRede($registro, $sedeDaRede);   // sem coordenada; o evento da trilha entra em gravarBatida (R8)
 
         $justificativaExterna = null;
         if ($posicao !== null) {
@@ -1216,6 +1221,34 @@ final class PontoController extends AbstractController
     }
 
     /**
+     * Spec ponto-sem-gps-rede-do-escritorio §4.2: a sede da rede conhecida de onde veio o pedido sem latitude ou sem
+     * longitude, só quando a cerca vale (R1). Nulo com qualquer posição enviada, sem a cerca, na fila sem internet (R2),
+     * com a rede desconhecida ou com falha na consulta (R5): aí vale a regra de hoje, com a recusa `sem_posicao` (R4).
+     */
+    private function sedeDaRedeSemPosicao(bool $cercaVale, mixed $latitude, mixed $longitude, Tenant $tenant, ?string $ip, EnvioLidoDaBatida $envio): ?Sede
+    {
+        if (!$cercaVale || ($latitude !== null && $longitude !== null)) {
+            return null;
+        }
+
+        return $this->sedePelaRede->sede($tenant, $ip, $envio);
+    }
+
+    /**
+     * R3: a batida aceita pela rede fica com a sede da rede e o nome dela, sem latitude, longitude e precisão, e com a
+     * marca `validada_pela_rede`. Não é home office nem trabalho externo.
+     */
+    private function marcarPelaRede(RegistroPonto $registro, ?Sede $sedeDaRede): void
+    {
+        if ($sedeDaRede === null) {
+            return;
+        }
+        $registro->setSede($sedeDaRede);
+        $registro->setSedeNomeSnapshot($sedeDaRede->getNome());
+        $registro->setValidadaPelaRede(true);
+    }
+
+    /**
      * A batida guardada sem internet em outra conta ou em outro escritório (spec ponto-desenho-0811 E14) volta 409 logo
      * depois da autenticação: com a sessão já em outro escritório, sem o módulo de ponto, o 403 faria a fila apagar a
      * batida. A resposta só repete o que o pedido trouxe e nada muda.
@@ -1270,7 +1303,8 @@ final class PontoController extends AbstractController
     }
 
     /**
-     * Os dados da tela de resultado da batida que entrou: hora e tipo; a marca do trabalho externo (E12) ou, quando a
+     * Os dados da tela de resultado da batida que entrou: hora e tipo; a marca do trabalho externo (E12); a sede e a
+     * marca `pelaRede` da batida aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio R7); ou, quando a
      * cerca valeu, a sede e a distância; e, com o comprovante emitido, o código e o "Baixar comprovante" (E15; E8,
      * desenho L365 e L368).
      *
@@ -1281,6 +1315,9 @@ final class PontoController extends AbstractController
         $dados = ['hora' => $registro->getDataHora()->format('H:i:s'), 'tipo' => $registro->getTipo()];
         if ($trabalhoExterno) {
             $dados['trabalhoExterno'] = true;
+        } elseif ($registro->isValidadaPelaRede()) {
+            $dados['sede'] = $registro->getSedeNomeSnapshot();   // R7: a sede da rede, sem distância
+            $dados['pelaRede'] = true;
         } elseif ($posicao !== null) {
             $dados['sede'] = $posicao->sede?->getNome();
             $dados['distancia'] = $posicao->distancia !== null ? round($posicao->distancia, 2) : null;
@@ -1335,7 +1372,8 @@ final class PontoController extends AbstractController
      * Devolve o comprovante emitido, ou null. A facial (M19.1, PR 4) entra no mesmo COMMIT: o método facial no
      * comprovante e na trilha com o rosto conferido, e o acerto ou o evento "Facial não conferida" ligado à batida.
      * Com a posição aceita só pela precisão do GPS (`$margem`, spec ponto-cerca-gps-incerto), o evento "aceita pela
-     * margem" entra no mesmo COMMIT, logo depois do da batida.
+     * margem" entra no mesmo COMMIT, logo depois do da batida. A batida sem GPS aceita pela rede do escritório (spec
+     * ponto-sem-gps-rede-do-escritorio R8) ganha, no mesmo COMMIT, o evento "aceita pela rede do escritório".
      */
     private function gravarBatida(EntityManagerInterface $entityManager, RegistrarBatidaDaPessoaUseCase $registrarBatida, TrilhaDoPonto $trilha, RegistroPonto $registro, Tenant $tenant, ?JustificativaPonto $justificativaExterna = null, ?FacialDaBatida $facial = null, ?PosicaoNaCerca $margem = null, ?DivergenciaDeHora $divergencia = null): ?ComprovanteDoPonto
     {
@@ -1353,6 +1391,10 @@ final class PontoController extends AbstractController
             $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaRegistrada->value, DetalheDaTrilhaDoPonto::daBatida($registro, $facial->metodo()) + ['registro_id' => $registro->getId()]);
             if ($margem !== null) {
                 $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem->value, DetalheDaTrilhaDoPonto::daMargem($registro, $margem));
+            }
+            $sedeDaRede = $registro->isValidadaPelaRede() ? $registro->getSede() : null;
+            if ($sedeDaRede !== null) {   // spec ponto-sem-gps-rede-do-escritorio R8: sem rede e sem IP no detalhe
+                $trilha->registrar($tenant, $registro->getUser(), AcaoDaTrilhaDoPonto::BatidaAceitaPelaRede->value, DetalheDaTrilhaDoPonto::daRede($registro, $sedeDaRede));
             }
             // A hora da batida da fila divergiu da hora ancorada (ponto-gps-melhor-leitura §4.3): só registra, no mesmo
             // COMMIT da batida; não recusa nem muda a resposta.

@@ -16,7 +16,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * facial excluído". A chave Escritório de uma função (E7) entra como "Configuração do escritório". Os ajustes de batida (E10)
  * entram como inclusão, ajuste, desconsideração e ajuste desfeito; a inclusão do esquecimento abonado continua como
  * "Batida do esquecimento abonado". A batida que só entrou pela precisão do GPS (spec ponto-cerca-gps-incerto) ganha,
- * além da "Batida registrada", a "Batida aceita pela margem do GPS".
+ * além da "Batida registrada", a "Batida aceita pela margem do GPS". A batida sem GPS que entrou pela rede conhecida
+ * de uma sede (spec ponto-sem-gps-rede-do-escritorio) ganha a "Batida aceita pela rede do escritório".
  */
 enum AcaoDaTrilhaDoPonto: string
 {
@@ -55,6 +56,10 @@ enum AcaoDaTrilhaDoPonto: string
     // A hora da batida guardada sem internet divergiu da hora ancorada no servidor (spec ponto-gps-melhor-leitura,
     // §4.3): entra junto da batida gravada, na mesma transação. Só registra; nunca recusa.
     case HoraDaBatidaDivergente = 'hora_da_batida_divergente';
+    // A batida sem GPS aceita porque o pedido veio de uma rede conhecida de uma sede (spec
+    // ponto-sem-gps-rede-do-escritorio §4.2, R8): grava junto com a batida, com o id dela e o id e o nome da sede. Sem a
+    // rede e sem o IP.
+    case BatidaAceitaPelaRede = 'batida_aceita_pela_rede';
 
     public function rotulo(): string
     {
@@ -85,6 +90,7 @@ enum AcaoDaTrilhaDoPonto: string
             self::FacialNaoConferida    => 'Facial não conferida',
             self::BatidaAceitaPelaMargem => 'Batida aceita pela margem do GPS',
             self::HoraDaBatidaDivergente => 'Hora da batida divergente',
+            self::BatidaAceitaPelaRede  => 'Batida aceita pela rede do escritório',
         };
     }
 

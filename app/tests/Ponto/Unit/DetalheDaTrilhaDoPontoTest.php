@@ -41,6 +41,7 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         yield 'evento antigo, sem a chave trabalho_externo' => ['batida_registrada', ['sem_internet' => false] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026'];
         yield 'evento antigo, sem a chave sem_internet' => ['batida_registrada', ['tipo' => 'saida', 'data_hora' => '2026-03-10 18:00:00'] + $batida, 'Ana: Saída às 18:00:00 de 10/03/2026'];
         yield 'batida com o rosto conferido (M19.1)' => ['batida_registrada', ['metodo' => 'facial'] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026 · facial'];
+        yield 'batida aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio E3)' => ['batida_registrada', ['pela_rede' => true] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026 · rede do escritório'];
         yield 'batida pelo sistema com o método gravado' => ['batida_registrada', ['metodo' => 'sistema'] + $batida, 'Ana: Entrada às 08:01:12 de 10/03/2026'];
         yield 'batida do esquecimento' => ['batida_do_esquecimento', ['tipo' => 'saida', 'data_hora' => '2026-03-09 18:00:00', 'justificativa_id' => 4] + $batida, 'Ana: Saída às 18:00:00 de 09/03/2026 · pedida no esquecimento'];
 
@@ -78,6 +79,10 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         $margem = ['colaborador_id' => 7, 'colaborador' => 'Ana', 'registro_id' => 31, 'sede' => 'Sede Paulista', 'distancia' => 133, 'raio' => 100, 'precisao' => 97];
 
         yield 'batida aceita pela margem do GPS (spec ponto-cerca-gps-incerto)' => ['batida_aceita_pela_margem', $margem, 'Ana: Sede Paulista a 133 m, raio de 100 m, precisão do GPS de 97 m'];
+
+        $rede = ['colaborador_id' => 7, 'colaborador' => 'Ana', 'registro_id' => 31, 'sede_id' => 4, 'sede' => 'Sede Paulista'];
+
+        yield 'batida aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio R8)' => ['batida_aceita_pela_rede', $rede, 'Ana: Sede Paulista, sem leitura de GPS'];
     }
 
     /** @param array<string, mixed> $detalhe */
@@ -153,6 +158,30 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         self::assertSame(
             ['colaborador_id' => 7, 'colaborador' => 'Ana Lima', 'registro_id' => 31, 'sede' => 'Sede Paulista', 'distancia' => 133, 'raio' => 100, 'precisao' => 97],
             DetalheDaTrilhaDoPonto::daMargem($batida, $posicao),
+        );
+    }
+
+    #[TestDox('A batida aceita pela rede grava `pela_rede: true`; as outras ficam com o detalhe de sempre, sem a chave')]
+    public function testDaBatidaGravaAMarcaDaRede(): void
+    {
+        $batida = (new RegistroPonto())->setUser(self::pessoa(7, 'Ana Lima'))->setTipo('entrada');
+
+        self::assertArrayNotHasKey('pela_rede', DetalheDaTrilhaDoPonto::daBatida($batida));
+        self::assertTrue(DetalheDaTrilhaDoPonto::daBatida($batida->setValidadaPelaRede(true))['pela_rede']);
+    }
+
+    #[TestDox('R8: o detalhe gravado da batida aceita pela rede é a pessoa, o id da batida e o id e o nome da sede, sem rede nem IP')]
+    public function testDaRede(): void
+    {
+        $sede = new Sede();
+        $sede->setNome('Sede Paulista');
+        (new \ReflectionProperty(Sede::class, 'id'))->setValue($sede, 4);
+        $batida = (new RegistroPonto())->setUser(self::pessoa(7, 'Ana Lima'))->setTipo('entrada');
+        (new \ReflectionProperty(RegistroPonto::class, 'id'))->setValue($batida, 31);
+
+        self::assertSame(
+            ['colaborador_id' => 7, 'colaborador' => 'Ana Lima', 'registro_id' => 31, 'sede_id' => 4, 'sede' => 'Sede Paulista'],
+            DetalheDaTrilhaDoPonto::daRede($batida, $sede),
         );
     }
 

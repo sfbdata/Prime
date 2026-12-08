@@ -270,6 +270,7 @@ ponto_servidor:
             marca_trabalho_externo: "external work"
             marca_sem_internet: "no internet"
             marca_facial: "facial recognition"
+            marca_rede_do_escritorio: "office network"
             pedida_no_esquecimento: "requested as a forgotten punch"
             incluida: "{batida} added"
             ajustada: "{antes} changed to {depois}"
@@ -299,6 +300,7 @@ ponto_servidor:
             configuracao_desativada: "{titulo} turned off"
             sistema: "System"
             aceita_pela_margem: "{sede} at {distancia} m, radius of {raio} m, GPS accuracy of {precisao} m"
+            aceita_pela_rede: "{sede}, no GPS reading"
         trilha_acao:
             batida_registrada: "Punch recorded"
             batida_do_esquecimento: "Forgotten punch excused"
@@ -326,6 +328,7 @@ ponto_servidor:
             facial_nao_conferida: "Facial recognition not verified"
             batida_aceita_pela_margem: "Punch accepted within the GPS margin"
             hora_da_batida_divergente: "Punch time mismatch"
+            batida_aceita_pela_rede: "Punch accepted by the office network"
     facial:
         erro:
             desafio_vencido: "The check took too long. Try again."
