@@ -159,6 +159,18 @@ final class ColetorDoPontoTest extends KernelTestCase
         self::assertNull($porObservacao['OBS-BATIDA-DO-C']['facial_conferida'], 'a batida sem facial (e as de antes da coluna) vai com null');
     }
 
+    #[TestDox('Spec ponto-sem-gps-rede-do-escritorio E3: cada batida leva a marca da rede do escritório, como o home office')]
+    public function testMarcaDaRedeDoEscritorio(): void
+    {
+        $this->bater($this->t1, $this->c, '2026-10-08 09:00', 'OBS-PELA-REDE', 12, '-22.9000000')->setValidadaPelaRede(true);
+        $this->em()->flush();
+
+        $porObservacao = array_column(self::json($this->backupDe($this->c, $this->t1), 'dados/ponto.json')['batidas'], null, 'observacao');
+
+        self::assertTrue($porObservacao['OBS-PELA-REDE']['validada_pela_rede']);
+        self::assertFalse($porObservacao['OBS-BATIDA-DO-C']['validada_pela_rede']);
+    }
+
     #[TestDox('Sem o módulo ponto não leva nada')]
     public function testSemModulo(): void
     {

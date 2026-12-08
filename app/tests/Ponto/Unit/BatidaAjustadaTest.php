@@ -35,6 +35,8 @@ final class BatidaAjustadaTest extends TestCase
         self::assertNull($batida->getFacialConferida(), 'sem o facial da original, nulo');
         self::assertTrue((new BatidaAjustada(31, null, 44, 5, 'saida', new \DateTimeImmutable('2026-10-21 18:30:00'), $ajuste, facialConferida: true))->getFacialConferida());
         self::assertFalse((new BatidaAjustada(31, null, 44, 5, 'saida', new \DateTimeImmutable('2026-10-21 18:30:00'), $ajuste, facialConferida: false))->getFacialConferida(), 'M19.1: o facial da original fica');
+        self::assertFalse($batida->isValidadaPelaRede(), 'sem a marca da rede na original, falsa');
+        self::assertTrue((new BatidaAjustada(31, null, 44, 5, 'saida', new \DateTimeImmutable('2026-10-21 18:30:00'), $ajuste, validadaPelaRede: true))->isValidadaPelaRede(), 'E3: a marca da rede da original fica');
     }
 
     #[TestDox('Raiz na inclusão: getId nulo (não há registro), alvo a{id}, sem home office, trabalho externo nem observação')]

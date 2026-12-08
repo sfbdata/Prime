@@ -124,6 +124,12 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
     #[ORM\Column(nullable: true)]
     private ?bool $facialConferida = null;
 
+    // Spec ponto-sem-gps-rede-do-escritorio §4.2 (R3): a batida veio sem GPS e entrou porque o pedido chegou de uma rede
+    // conhecida de uma sede do escritório. Fica com a sede da rede e sem latitude, longitude e precisão. Não é home
+    // office nem trabalho externo; a folha mostra o selo "Rede do escritório".
+    #[ORM\Column(options: ['default' => false])]
+    private bool $validadaPelaRede = false;
+
     public function __construct()
     {
         $this->dataHora = new \DateTime();
@@ -365,6 +371,19 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
     {
         $this->exigirAindaNaoGravada();
         $this->facialConferida = $facialConferida;
+
+        return $this;
+    }
+
+    public function isValidadaPelaRede(): bool
+    {
+        return $this->validadaPelaRede;
+    }
+
+    public function setValidadaPelaRede(bool $validadaPelaRede): static
+    {
+        $this->exigirAindaNaoGravada();
+        $this->validadaPelaRede = $validadaPelaRede;
 
         return $this;
     }

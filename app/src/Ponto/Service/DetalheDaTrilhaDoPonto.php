@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ponto\Service;
 
 use App\Entity\Auth\User;
+use App\Entity\Tenant\Sede;
 use App\Ponto\DTO\DadosDoComprovante;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
@@ -68,6 +69,7 @@ final class DetalheDaTrilhaDoPonto
         'marca_trabalho_externo' => 'trabalho externo',
         'marca_sem_internet' => 'sem internet',
         'marca_facial' => 'facial',
+        'marca_rede_do_escritorio' => 'rede do escritório',
         'pedida_no_esquecimento' => 'pedida no esquecimento',
         'incluida' => '{batida} incluída',
         'ajustada' => '{antes} passou para {depois}',
@@ -97,6 +99,7 @@ final class DetalheDaTrilhaDoPonto
         'configuracao_desativada' => '{titulo} desativado',
         'sistema' => 'Sistema',
         'aceita_pela_margem' => '{sede} a {distancia} m, raio de {raio} m, precisão do GPS de {precisao} m',
+        'aceita_pela_rede' => '{sede}, sem leitura de GPS',
     ];
 
     /** A chave da coluna "Detalhe" no catálogo, pelo nome em {@see self::PORTUGUES}. */
@@ -110,7 +113,8 @@ final class DetalheDaTrilhaDoPonto
 
     /**
      * A batida. Com o rosto conferido (M19.1), o `metodo: facial` entra no fim; a batida pelo sistema fica com o detalhe
-     * de sempre, sem a chave.
+     * de sempre, sem a chave. A aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio §4.4, E3) leva
+     * `pela_rede: true`; as outras ficam sem a chave, com o detalhe de sempre.
      *
      * @return array<string, mixed>
      */
@@ -123,7 +127,8 @@ final class DetalheDaTrilhaDoPonto
             'sede'             => $batida->getSedeNomeSnapshot(),
             'trabalho_externo' => $batida->isTrabalhoExterno(),   // E12
             'sem_internet'     => $batida->isEnviadaSemInternet(),
-        ] + ($metodo === DadosDoComprovante::METODO_FACIAL ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : []);
+        ] + ($metodo === DadosDoComprovante::METODO_FACIAL ? ['metodo' => DadosDoComprovante::METODO_FACIAL] : [])
+            + ($batida->isValidadaPelaRede() ? ['pela_rede' => true] : []);
     }
 
     /**
@@ -140,6 +145,21 @@ final class DetalheDaTrilhaDoPonto
             'distancia'   => $posicao->distancia === null ? null : (int) round($posicao->distancia),
             'raio'        => $posicao->raio,
             'precisao'    => (int) round($posicao->precisao),
+        ];
+    }
+
+    /**
+     * A batida sem GPS aceita pela rede conhecida de uma sede (spec ponto-sem-gps-rede-do-escritorio §4.2, R8): o
+     * colaborador, o id da batida e o id e o nome da sede da rede. Sem a rede e sem o IP.
+     *
+     * @return array{colaborador_id: ?int, colaborador: ?string, registro_id: ?int, sede_id: ?int, sede: ?string}
+     */
+    public static function daRede(RegistroPonto $batida, Sede $sede): array
+    {
+        return self::colaborador($batida->getUser()) + [
+            'registro_id' => $batida->getId(),
+            'sede_id'     => $sede->getId(),
+            'sede'        => $sede->getNome(),
         ];
     }
 
@@ -422,6 +442,7 @@ final class DetalheDaTrilhaDoPonto
             AcaoDaTrilhaDoPonto::FolhaAssinada,
             AcaoDaTrilhaDoPonto::FolhaAssinadaComRessalva => self::textoDaCompetencia($detalhe, $d),
             AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem => self::textoDaMargem($detalhe, $d),
+            AcaoDaTrilhaDoPonto::BatidaAceitaPelaRede => $d('aceita_pela_rede', ['sede' => self::textoDe($detalhe, 'sede') ?? '']),
             default                                   => self::textoDaJustificativa($detalhe, $d),
         };
     }
@@ -483,7 +504,8 @@ final class DetalheDaTrilhaDoPonto
         $marcas  = (($detalhe['home_office'] ?? false) === true ? ' · ' . $d('marca_home_office') : '')
             . (($detalhe['trabalho_externo'] ?? false) === true ? ' · ' . $d('marca_trabalho_externo') : '')
             . (($detalhe['sem_internet'] ?? false) === true ? ' · ' . $d('marca_sem_internet') : '')
-            . (($detalhe['metodo'] ?? null) === DadosDoComprovante::METODO_FACIAL ? ' · ' . $d('marca_facial') : '');
+            . (($detalhe['metodo'] ?? null) === DadosDoComprovante::METODO_FACIAL ? ' · ' . $d('marca_facial') : '')
+            . (($detalhe['pela_rede'] ?? false) === true ? ' · ' . $d('marca_rede_do_escritorio') : '');
 
         return ($momento !== null ? $d('as', ['item' => $tipo, 'hora' => $momento]) : $tipo) . $marcas;
     }

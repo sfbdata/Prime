@@ -1961,6 +1961,10 @@
     const TIPO_MASCULINO = { repouso: true, retorno: true };
     const TITULO_SEM_LOCALIZACAO = BJ_T.t('ponto_cartao.js.gps.sem_localizacao_titulo');
     const DETALHE_SEM_LOCALIZACAO = BJ_T.t('ponto_cartao.js.gps.sem_localizacao_detalhe');
+    // A recusa do servidor à batida sem posição que não veio de rede conhecida do escritório (spec
+    // ponto-sem-gps-rede-do-escritorio R4): o texto do sistema, para a tela reconhecer a recusa e mostrar a tela vermelha
+    // de hoje, sem localização (T1).
+    const RECUSA_SEM_POSICAO = '{{ 'ponto_servidor.ponto.geo_obrigatoria'|trans|e('js') }}';
     const AVISO_ATRASADO = BJ_T.t('ponto_cartao.js.aviso.atrasado');
     // A batida que já tinha entrado com o mesmo envio (`data.jaRegistrada`): o texto do sistema (`EnvioDaBatida`).
     const AVISO_JA_REGISTRADA = '{{ 'ponto_servidor.batida.envio.ja_registrada'|trans|e('js') }}';
@@ -2603,6 +2607,9 @@
     // fica na página). Depois de um envio sem resposta, o toque nem chega aqui (`filaAntigaParaOExterno` no handler).
     // Guardada, o texto guardado na página sai.
     async function guardarNaFila(payload) {
+        if (semPosicaoNoCorpo(payload)) {
+            return false;   // T2: a batida sem posição, quando a cerca vale, nunca vai para a fila
+        }
         if (!payload.idEnvio || !filaDisponivel()) {
             return false;
         }
@@ -3062,7 +3069,11 @@
 
         // P10 (b): sem a posição, a tela vermelha do desenho; a caixa da localização, acima, continua com o passo a passo.
         // E12: no toque do trabalho externo, o tipo é o da batida que falhou, e o "Tentar novamente" a refaz externa.
-        if (!dispensaLocalizacao && !currentLocation) {
+        // Spec ponto-sem-gps-rede-do-escritorio T1 e T2: com internet, o toque comum sem posição vai ao servidor sem
+        // coordenada (a rede conhecida do escritório pode aceitá-lo); sem internet, ou no toque do trabalho externo, a
+        // tela vermelha de hoje, direto, e nada vai para a fila.
+        const semPosicao = !currentLocation && !dispensaLocalizacao;
+        if ((externo !== null || navigator.onLine === false) && !dispensaLocalizacao && !currentLocation) {
             mostrarFalhaDoToque(externo !== null ? externo.tipo : tipoRegistro.value, TITULO_SEM_LOCALIZACAO, DETALHE_SEM_LOCALIZACAO, [], externo);
             return;
         }
@@ -3071,6 +3082,7 @@
         // ela só deixava o botão cinza e escrevia em `#gps-status`, no topo do card: quem tocava no
         // botão não recebia resposta nenhuma. O texto de `#gps-status` continua, para informar
         // ANTES do toque; este responde AO toque.
+        // T1: sem posição, `avaliarPosicao` não diz "fora" e o toque segue para o servidor decidir pela rede.
         if (!dispensaLocalizacao) {
             const onde = PontoBatida.avaliarPosicao(currentLocation, SEDES);
             // E12 (P18): o toque de trabalho externo não para aqui; o servidor decide.
@@ -3134,7 +3146,8 @@
         // deslocamento, lidos no toque (o `momentoDoToque` acima), antes de qualquer espera. Sem âncora, nada vai.
         aplicarHoraAncorada(payload, momentoDoToque);
 
-        if (!dispensaLocalizacao) {
+        // T1: sem posição, o corpo de sempre, sem `latitude`, `longitude` e `precisaoGps`.
+        if (!dispensaLocalizacao && !semPosicao) {
             let latitude = currentLocation.latitude;
             let longitude = currentLocation.longitude;
             let precisaoGps = currentLocation.precisaoGps;
@@ -3192,6 +3205,10 @@
 
             // E14: o aparelho sabe que está sem internet, então nem tenta o envio. A batida vai para a fila com a
             // posição lida acima (o GPS funciona sem internet). Sem fila, segue o envio de sempre e o aviso de sem rede.
+            // T2: a batida sem posição nunca vai para a fila; sem internet, a tela vermelha de hoje (nada saiu).
+            if (semPosicao && navigator.onLine === false && falhaSemLocalizacao(payload.tipo)) {
+                return;
+            }
             if (navigator.onLine === false && await guardarNaFila(payload)) {
                 return;
             }
@@ -3212,6 +3229,8 @@
 
             // E14: o envio falhou sem resposta (a rede caiu no meio, o prazo estourou). A batida vai para a fila com o
             // MESMO identificador e a MESMA hora do toque: se ela tiver entrado, o servidor responde que já estava.
+            // T2: a sem posição não vai para a fila (`guardarNaFila` recusa); ela pode ter entrado, então segue o aviso
+            // de sem rede ou de sem confirmação de hoje, abaixo, sem afirmar que não entrou.
             if (resultado.falhaDeRede && await guardarNaFila(payload)) {
                 return;
             }
@@ -3229,6 +3248,11 @@
             }
             // M19.1, PR 4: a recusa da conferência (a tela vermelha da captura) ou a facial obrigatória que faltou.
             if (resultado.tipo === 'recusa' && recusaDaFacial(resultado)) {
+                return;
+            }
+            // Spec ponto-sem-gps-rede-do-escritorio T1: a sem posição recusada por falta de posição (a rede não é
+            // conhecida do escritório) abre a tela vermelha de hoje, sem localização; as outras recusas seguem abaixo.
+            if (semPosicao && resultado.tipo === 'recusa' && resultado.status === 422 && resultado.mensagem === RECUSA_SEM_POSICAO && falhaSemLocalizacao(payload.tipo)) {
                 return;
             }
 
@@ -3310,6 +3334,21 @@
             }
         }
     });
+
+    // Spec ponto-sem-gps-rede-do-escritorio T1 e T2: a tela vermelha de hoje do toque sem posição, com o mesmo título, o
+    // mesmo detalhe e os mesmos botões. Devolve true: a batida não entrou e o toque termina aqui.
+    function falhaSemLocalizacao(tipo) {
+        mostrarFalhaDoToque(tipo, TITULO_SEM_LOCALIZACAO, DETALHE_SEM_LOCALIZACAO, [], null);
+
+        return true;
+    }
+
+    // Spec ponto-sem-gps-rede-do-escritorio T2: a fila sem internet nunca entra pela rede do escritório (R2), então o
+    // corpo sem `latitude` ou sem `longitude`, quando a cerca vale (nem home office nem geolocalização desligada), não é
+    // guardado: seria recusado pelo servidor na volta da internet.
+    function semPosicaoNoCorpo(payload) {
+        return !dispensaLocalizacao && (payload.latitude === undefined || payload.longitude === undefined);
+    }
 
     // M19.1, PR 4: a recusa da batida que é da facial. `facial` (a conferência recusou: rosto, prova de vida, desafio,
     // limite, facial que não se aplica) volta para a tela da captura; `facialObrigatoria` oferece a facial. Devolve se tratou.

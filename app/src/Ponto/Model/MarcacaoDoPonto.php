@@ -28,6 +28,12 @@ interface MarcacaoDoPonto
     public function isTrabalhoExterno(): bool;
 
     /**
+     * A batida sem GPS aceita pela rede conhecida de uma sede (spec ponto-sem-gps-rede-do-escritorio §4.4, E3): só a
+     * marca, como o home office. A ajustada guarda a da original; a inclusão do gestor, false.
+     */
+    public function isValidadaPelaRede(): bool;
+
+    /**
      * O reconhecimento facial da batida (M19.1): true conferido, false sem a facial com o evento "Facial não conferida"
      * gravado, null sem facial. A ajustada guarda o da original; a inclusão do gestor, null.
      */

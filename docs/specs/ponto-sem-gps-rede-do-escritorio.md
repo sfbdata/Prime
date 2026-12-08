@@ -91,3 +91,85 @@ escritório) e a consulta que a responde entram no PR 2, com quem as usa. O PR 1
   desligada, fila sem internet, aceita pela margem, IP privado e envio repetido não gravam; a falha na gravação não
   muda a resposta.
 - Agenda (`AgendaDeTarefasTest`, `NomeDaTarefaAgendadaTest`) e purga do escritório.
+
+## 4. PR 2: aceitar a batida sem GPS vinda de rede conhecida
+
+Migration `Version20261208290000`. Decisão do Samuel (08/12): a marca fica em coluna de `registro_ponto`, como
+`home_office` e `trabalho_externo`. Sem o botão de cadastrar rede à mão: só o aprendizado automático.
+
+### 4.1 Rede conhecida (`RedeDaSedeRepository::sedeDaRedeConhecida`)
+
+- **C1** Uma rede é **conhecida** numa sede quando, nas observações dos últimos `RedeDaSede::GUARDA_EM_DIAS` (14) dias
+  (o mesmo corte da limpeza: `dia >= hoje - 14`), ela foi vista em **2 dias diferentes ou por 2 pessoas diferentes**.
+- **C2** Só vale sede **ativa** (`removida_em IS NULL`) **do escritório da sessão**. A consulta filtra por
+  `tenant_id` na observação e na sede.
+- **C3** A mesma rede conhecida em mais de uma sede do escritório: vale a sede em que foi vista por último (maior
+  `vista_em`); empate, a de menor id.
+- **C4** Uma sede pode ter várias redes conhecidas ao mesmo tempo.
+
+### 4.2 O segundo raciocínio (`POST /ponto/batida`)
+
+- **R1** Só entra em cena quando a cerca vale (não é home office nem geolocalização desligada) e o pedido veio **sem
+  latitude ou sem longitude**. Com qualquer posição enviada, vale a regra de hoje, sem exceção: coordenada inválida,
+  precisão inválida, fora do raio e GPS impreciso continuam recusando, mesmo vindos da rede do escritório.
+- **R2** O pedido da **fila sem internet** nunca entra pela rede (a rede da chegada não é a de onde a pessoa bateu).
+- **R3** Se o IP público do pedido, embaralhado (§3.1), é rede conhecida (§4.1) de uma sede do escritório, a batida
+  **segue o fluxo normal** depois da cerca (alerta de intervalo, facial, NSR, comprovante, trilha) e é gravada com:
+  a sede da rede e o nome dela (`sede`, `sede_nome_snapshot`), **sem** latitude, longitude e precisão, e
+  `validada_pela_rede = true`. Não é home office nem trabalho externo.
+- **R4** Senão, a resposta de hoje, idêntica: 422, "Geolocalização é obrigatória para registrar o ponto.", e a recusa
+  `sem_posicao` gravada.
+- **R5** Falha ao consultar a rede (banco, segredo ausente, IP privado) é "rede não conhecida": vale R4. A consulta
+  nunca lança para a batida; a falha vai para o log, sem o IP.
+- **R6** A batida aceita pela rede **não** ensina rede (§3.3 A1 continua: só a aceita pelo GPS dentro da sede).
+- **R7** Resposta da batida aceita pela rede: a de sucesso de hoje (mesma mensagem "registrado"), com
+  `data.sede` (o nome da sede) e `data.pelaRede = true`; sem `data.distancia`.
+- **R8** Trilha: além do evento da batida, o evento novo "batida aceita pela rede do escritório", no mesmo COMMIT,
+  com o id da batida e o id e o nome da sede. Sem rede, sem IP.
+
+### 4.3 Tela (`templates/ponto/index.html.twig`)
+
+- **T1** Toque sem posição, **com internet**: em vez de abrir a tela vermelha direto, a tela envia a batida sem
+  coordenada (o corpo de sempre, sem `latitude`, `longitude` e `precisaoGps`). Se o servidor aceitar, o resultado é o
+  de sucesso de hoje. Se recusar por falta de posição (422 do R4), a tela vermelha de hoje, com o mesmo título, o
+  mesmo detalhe e os mesmos botões.
+- **T2** Toque sem posição, **sem internet**: a tela vermelha de hoje, direto. Nada vai para a fila sem posição.
+- **T3** Permissão de localização negada, navegador sem geolocalização: valem T1 e T2 (o servidor decide pela rede).
+- **T4** Nenhum elemento, texto ou cor nova na tela do toque (não há desenho). As outras respostas do servidor
+  (alerta de intervalo, facial, envio repetido) seguem os caminhos de hoje.
+- **T5** O atalho do cabeçalho (`presenca-ponto.js`) não muda nesta entrega.
+- **T6** O toque do **trabalho externo** sem posição continua como hoje: a tela vermelha, direto, sem enviar (enviado
+  sem coordenada, entraria como batida comum na sede, não como trabalho externo).
+- **T7** A tela reconhece a recusa por falta de posição pela mensagem do servidor (`ponto_servidor.ponto.geo_obrigatoria`,
+  traduzida na própria página), porque a resposta do R4 não ganha campo novo.
+- **T8** Envio sem posição que fica **sem resposta** (a rede caiu no meio): não vai para a fila; a tela mostra o aviso
+  de hoje ("sem confirmação" ou "sem rede"), nunca a tela vermelha, porque a batida pode ter entrado.
+- **T9** O toque sem posição vai direto ao servidor, sem esperar uma leitura nova do GPS.
+
+### 4.4 Selo no espelho
+
+- **E1** O dia com batida `validada_pela_rede` mostra o selo **"Rede do escritório"** em
+  `templates/ponto/_folha_table.html.twig`, com o mesmo componente e a mesma classe do selo de home office, e a dica
+  "Batida aceita pela rede do escritório, sem leitura de GPS.". Textos em pt_BR e en no catálogo `ponto_folha`.
+- **E2** O cálculo da folha não muda: é só um campo a mais por linha (`pelaRede`), como o `homeOffice`.
+- **E3** A marca acompanha a batida onde a de home office acompanha: `MarcacaoDoPonto`, `BatidaAjustada`, o detalhe
+  da trilha e o backup do escritório (`ColetorDoPonto`).
+- **E4** (achado da revisão) O comprovante da batida aceita pela rede traz, no "Local do registro", o texto
+  **"Rede do escritório"**, e não "Geolocalização não exigida": a cerca valia, e o texto vai selado no comprovante.
+  O formato do comprovante não muda (o campo `local` já é texto livre); comprovantes antigos seguem conferindo.
+- **R9** (comportamento fixado em teste) O pedido sem posição com `trabalhoExterno: true`, vindo da rede conhecida,
+  entra como batida comum pela rede: a marca de trabalho externo e o motivo não são gravados. A tela não envia esse
+  pedido (T6).
+- **Risco aceito:** quem sai para a internet pelo IP do escritório (VPN, área de trabalho remota) bate sem GPS de
+  qualquer lugar. É a premissa do caminho 1 (rede igual a presença); a conferência em 10 minutos (PR 3) reduz o risco.
+
+### 4.5 Testes
+
+- Integração: C1 a C4 (1 dia e 1 pessoa não basta; 2 dias basta; 2 pessoas basta; fora dos 14 dias não conta; sede
+  encerrada não vale; rede de outro escritório não vale; duas sedes, vale a vista por último).
+- Functional: sem posição com rede conhecida entra (sede, sem coordenada, marca, evento na trilha, resposta R7, sem
+  recusa gravada, sem rede anotada); sem posição com rede vista 1 vez por 1 pessoa, IP privado, rede de outro
+  escritório e fila sem internet respondem o 422 de hoje e gravam `sem_posicao`; com posição fora do raio vindo de
+  rede conhecida continua 403; a falha na consulta responde o 422 de hoje.
+- Unit: o serviço que decide (R2, R5), o campo `pelaRede` da folha.
+- Tela: teste de JS no padrão dos que já existem para `ponto-batida.js` e para o `index.html.twig` (T1, T2).

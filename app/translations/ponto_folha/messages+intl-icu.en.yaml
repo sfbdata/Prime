@@ -24,6 +24,8 @@ ponto_folha:
     feriado: Holiday
     home_office: Home Office
     home_office_dica: Entry made from home office
+    rede_do_escritorio: Office network
+    rede_do_escritorio_dica: Entry accepted by the office network, without a GPS reading.
     sem_internet: Offline
     sem_internet_dica: 'Entry sent offline: the device time applies.'
     # M19.1: a coluna "Reconhecimento facial" da folha (valor do dia, dica por batida e legenda do vazio)

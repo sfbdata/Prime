@@ -10,7 +10,7 @@ use App\Shared\Service\DigitoVerificador;
 /**
  * O que o comprovante da batida atesta, na forma canônica que o HMAC sela (E15, D9): o que a imagem mostra, e nada
  * além. Nome inteiro (P50), escritório e CNPJ, data e hora do servidor, tipo, método, o local do registro (P49: as
- * coordenadas com a precisão, ou "Geolocalização não exigida"), as marcas "sem internet" (E13 e E14) e "trabalho
+ * coordenadas com a precisão, "Rede do escritório" na batida aceita pela rede conhecida, ou "Geolocalização não exigida"), as marcas "sem internet" (E13 e E14) e "trabalho
  * externo" (E12) e o NSR, mais o código e o id do escritório: o par escritório e NSR é único (D2) e prende o selo a uma
  * batida só. Sem CPF.
  *
@@ -33,6 +33,7 @@ final readonly class DadosDoComprovante
         RegistroPonto::TIPO_SAIDA   => 'Saída',
     ];
     public const SEM_GEOLOCALIZACAO = 'Geolocalização não exigida';
+    public const PELA_REDE = 'Rede do escritório';
     private const CHAVES = ['formato', 'codigo', 'nsr', 'escritorio_id', 'nome', 'escritorio', 'cnpj', 'data_hora', 'tipo', 'metodo', 'local', 'sem_internet', 'trabalho_externo'];
 
     public function __construct(
@@ -83,12 +84,15 @@ final readonly class DadosDoComprovante
         );
     }
 
-    /** "-23.55000, -46.63000 · precisão 12 m", como o desenho (L581); sem coordenadas, "Geolocalização não exigida". */
+    /**
+     * "-23.55000, -46.63000 · precisão 12 m", como o desenho (L581); sem coordenadas, "Geolocalização não exigida". A
+     * batida aceita pela rede conhecida da sede não tem coordenada, mas a cerca valia: o local é "Rede do escritório".
+     */
     private static function localDaBatida(RegistroPonto $batida): string
     {
         [$latitude, $longitude, $precisao] = [$batida->getLatitude(), $batida->getLongitude(), $batida->getPrecisaoGps()];
         if ($latitude === null || $longitude === null) {
-            return self::SEM_GEOLOCALIZACAO;
+            return $batida->isValidadaPelaRede() ? self::PELA_REDE : self::SEM_GEOLOCALIZACAO;
         }
         $local = sprintf('%.5F, %.5F', (float) $latitude, (float) $longitude);
 

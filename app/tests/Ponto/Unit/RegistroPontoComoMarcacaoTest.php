@@ -54,6 +54,7 @@ final class RegistroPontoComoMarcacaoTest extends TestCase
         yield 'setTrabalhoExterno' => [static fn (RegistroPonto $b): RegistroPonto => $b->setTrabalhoExterno(true)];
         yield 'setMotivoTrabalhoExterno' => [static fn (RegistroPonto $b): RegistroPonto => $b->setMotivoTrabalhoExterno('Cliente')];
         yield 'setFacialConferida' => [static fn (RegistroPonto $b): RegistroPonto => $b->setFacialConferida(false)];
+        yield 'setValidadaPelaRede' => [static fn (RegistroPonto $b): RegistroPonto => $b->setValidadaPelaRede(true)];
     }
 
     /** @param \Closure(RegistroPonto): mixed $mudar */
@@ -160,6 +161,7 @@ final class RegistroPontoComoMarcacaoTest extends TestCase
             'semInternet' => $batida->isEnviadaSemInternet(),
             'idEnvio' => $batida->getIdEnvio(),
             'facialConferida' => $batida->getFacialConferida(),
+            'validadaPelaRede' => $batida->isValidadaPelaRede(),
         ];
     }
 
