@@ -45,7 +45,7 @@ class FolhaPontoBuilder
      *                                            no banco). Admissão e data de cadastro não entram nessa conta.
      * @param ?\DateTimeImmutable $hoje         O dia de hoje da folha (dia futuro e hoje sem saída). Omitido, o de
      *                                            agora; o banco passa o dia de referência dos lotes (E17).
-     * @return array<int, array{diaMes: string, diaSemana: string, entrada: string, repouso: string, retorno: string, saida: string, fimSemana: bool, minutosTrabalhadosDia: int|null, saldoDia: int|null, saldoAcumulado: int|null, saldoAcumuladoAteOntem: int|null, justificadoDia: bool, justificativa: JustificativaPonto|null, homeOffice: bool, semInternet: bool, facial: ?string, facialPorBatida: array<string, bool>, antesDoPrimeiroRegistro: bool, registroIncompleto: bool, aConferir: list<string>, batidasDesconsideradas: list<array{id: ?int, alvo: ?string, cabeca: ?int, tipo: ?string, hora: string}>}>
+     * @return array<int, array{diaMes: string, diaSemana: string, entrada: string, repouso: string, retorno: string, saida: string, fimSemana: bool, minutosTrabalhadosDia: int|null, saldoDia: int|null, saldoAcumulado: int|null, saldoAcumuladoAteOntem: int|null, justificadoDia: bool, justificativa: JustificativaPonto|null, homeOffice: bool, pelaRede: bool, semInternet: bool, facial: ?string, facialPorBatida: array<string, bool>, antesDoPrimeiroRegistro: bool, registroIncompleto: bool, aConferir: list<string>, batidasDesconsideradas: list<array{id: ?int, alvo: ?string, cabeca: ?int, tipo: ?string, hora: string}>}>
      */
     public function buildRows(
         \DateTimeImmutable $inicioMes,
@@ -132,7 +132,7 @@ class FolhaPontoBuilder
                 'saldoAcumuladoAteOntem' => null,   // E17: o "Saldo mês" do dia em andamento (desenho L157)
                 'justificadoDia' => false,
                 'justificativa'  => $justificativasDoMes[$chaveDia] ?? null,
-                ...$this->marcasDoDia($escolha->escolhidas()),   // homeOffice e semInternet
+                ...$this->marcasDoDia($escolha->escolhidas()),   // homeOffice, pelaRede e semInternet
                 ...self::facialDoDia($escolha),                  // facial e facialPorBatida (M19.1)
             ];
 
@@ -284,17 +284,19 @@ class FolhaPontoBuilder
     }
 
     /**
-     * Os selos do dia no espelho, tirados das batidas escolhidas: home office e sem internet. O trabalho externo (E12)
+     * Os selos do dia no espelho, tirados das batidas escolhidas: home office, rede do escritório (spec
+     * ponto-sem-gps-rede-do-escritorio E1 e E2: só o selo, o cálculo não muda) e sem internet. O trabalho externo (E12)
      * não tem selo (decisão C1 de 10/11/2026): ele aparece "Em análise" na coluna Justificativa.
      *
      * @param list<MarcacaoDoPonto> $batidasDoDia as escolhidas do dia
      *
-     * @return array{homeOffice: bool, semInternet: bool}
+     * @return array{homeOffice: bool, pelaRede: bool, semInternet: bool}
      */
     private function marcasDoDia(array $batidasDoDia): array
     {
         return [
             'homeOffice'  => $this->diaTeveHomeOffice($batidasDoDia),
+            'pelaRede'    => array_filter($batidasDoDia, static fn (MarcacaoDoPonto $batida): bool => $batida->isValidadaPelaRede()) !== [],
             'semInternet' => $this->diaTeveBatidaSemInternet($batidasDoDia),
         ];
     }

@@ -164,6 +164,10 @@
                             {%- if linha.homeOffice|default(false) %}
                                 <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.home_office_dica'|trans }}"><i class="bi bi-house-laptop" aria-hidden="true"></i>{{ 'ponto_folha.home_office'|trans }}</span>
                             {%- endif %}
+                            {# Spec ponto-sem-gps-rede-do-escritorio E1: alguma batida do dia entrou sem GPS, pela rede do escritório. #}
+                            {%- if linha.pelaRede|default(false) %}
+                                <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i>{{ 'ponto_folha.rede_do_escritorio'|trans }}</span>
+                            {%- endif %}
                             {# E14: alguma batida do dia veio da fila do aparelho, guardada sem internet (a hora é a do aparelho). #}
                             {%- if linha.semInternet|default(false) %}
                                 <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.sem_internet_dica'|trans }}"><i class="bi bi-wifi-off" aria-hidden="true"></i>{{ 'ponto_folha.sem_internet'|trans }}</span>

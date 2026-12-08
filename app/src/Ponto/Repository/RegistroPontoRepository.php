@@ -513,6 +513,7 @@ SQL, self::sqlDasEfetivas(self::ESCOPO_DA_PESSOA, self::SO_O_ID));
             $original?->getObservacao(),
             $original?->isTrabalhoExterno() ?? false,
             $original?->getFacialConferida(),
+            $original?->isValidadaPelaRede() ?? false,
         );
     }
 

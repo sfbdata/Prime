@@ -104,6 +104,8 @@ final class ColetorDoPonto implements ColetorDoBackup
             'observacao'         => $b->getObservacao(),
             'home_office'        => $b->isHomeOffice(),
             'trabalho_externo'   => $b->isTrabalhoExterno(),
+            // Spec ponto-sem-gps-rede-do-escritorio E3: a batida sem GPS aceita pela rede do escritório
+            'validada_pela_rede' => $b->isValidadaPelaRede(),
             // M19.1: true = rosto conferido; false = sem a facial, com o evento "Facial não conferida"; null = sem facial
             'facial_conferida'   => $b->getFacialConferida(),
             'enviada_sem_internet' => $b->isEnviadaSemInternet(),

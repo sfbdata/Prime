@@ -684,6 +684,28 @@ final class FolhaPontoBuilderTest extends TestCase
         self::assertTrue($linha['semInternet'], 'a batida escolhida que veio da fila acende o selo');
     }
 
+    public function testSeloDaRedeDoEscritorioSemMudarOCalculo(): void
+    {
+        // Spec ponto-sem-gps-rede-do-escritorio E1 e E2: como o home office, o selo olha só as batidas que a folha mostra,
+        // e a batida pela rede conta igual à batida pelo GPS (não é home office).
+        $entrada = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:00', '2026-04-07', 10);
+        $repeticaoPelaRede = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:01', '2026-04-07', 11, static fn (RegistroPonto $r) => $r->setValidadaPelaRede(true));
+        $saida = $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 12);
+
+        $semRede = $this->linhaDoDia7([$entrada, $repeticaoPelaRede, $saida], []);
+        self::assertFalse($semRede['pelaRede'], 'a repetição fora da conta não acende o selo');
+
+        $saidaPelaRede = $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 13, static fn (RegistroPonto $r) => $r->setValidadaPelaRede(true));
+        $comRede = $this->linhaDoDia7([$entrada, $saidaPelaRede], []);
+        self::assertTrue($comRede['pelaRede'], 'a batida escolhida pela rede acende o selo');
+        self::assertFalse($comRede['homeOffice'], 'a batida pela rede não é home office');
+        self::assertSame(
+            [$semRede['minutosTrabalhadosDia'], $semRede['saldoDia']],
+            [$comRede['minutosTrabalhadosDia'], $comRede['saldoDia']],
+            'o cálculo do dia não muda',
+        );
+    }
+
     public function testTrabalhoExternoSemSeloNaFolha(): void
     {
         // E12, decisão C1 de 10/11/2026: o trabalho externo não tem selo na folha (o desenho, L153, só mostra o dia da
