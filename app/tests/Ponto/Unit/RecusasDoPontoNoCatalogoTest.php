@@ -9,6 +9,7 @@ use App\Ponto\Exception\AjusteDeBatidaRecusadoException;
 use App\Ponto\Exception\AnaliseDeJustificativaRecusadaException;
 use App\Ponto\Exception\AssinaturaComSelfieRecusadaException;
 use App\Ponto\Exception\CadastroFacialRecusadoException;
+use App\Ponto\Exception\ConferenciaDeLocalRecusadaException;
 use App\Ponto\Exception\ConfiguracaoDoPontoRecusadaException;
 use App\Ponto\Exception\EscalaDesconhecidaException;
 use App\Ponto\Exception\ExclusaoDeJustificativaRecusadaException;
@@ -54,6 +55,7 @@ final class RecusasDoPontoNoCatalogoTest extends TestCase
         VersaoDaJornadaRecusadaException::class,
         CadastroFacialRecusadoException::class,
         OpcoesDaFacialRecusadasException::class,
+        ConferenciaDeLocalRecusadaException::class,
     ];
 
     /**
