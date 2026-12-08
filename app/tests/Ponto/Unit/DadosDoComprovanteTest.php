@@ -69,6 +69,21 @@ final class DadosDoComprovanteTest extends TestCase
         self::assertTrue(DadosDoComprovante::deCanonico($dados->canonico())->semInternet);
     }
 
+    #[TestDox('Batida aceita pela rede conhecida (sem coordenadas, com a marca): o local é "Rede do escritório", e volta igual do texto selado')]
+    public function testLocalDaBatidaPelaRede(): void
+    {
+        $batida = $this->batida();
+        $batida->setLatitude(null);
+        $batida->setLongitude(null);
+        $batida->setPrecisaoGps(null);
+        $batida->setValidadaPelaRede(true);
+
+        $dados = DadosDoComprovante::daBatida($batida, 'BJP-ABCD-EFGH-JK23');
+
+        self::assertSame('Rede do escritório', $dados->local);
+        self::assertSame('Rede do escritório', DadosDoComprovante::deCanonico($dados->canonico())->local);
+    }
+
     #[TestDox('Trabalho externo (E12): vem da marca da batida e volta igual do texto selado')]
     public function testTrabalhoExterno(): void
     {

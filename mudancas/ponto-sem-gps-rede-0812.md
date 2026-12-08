@@ -7,8 +7,10 @@ tipo: novidade
 - A batida aceita pela rede segue o fluxo normal (alerta de intervalo, facial, NSR, comprovante), responde com `data.sede` e `data.pelaRede`, ganha o evento "Batida aceita pela rede do escritório" na trilha (id da batida, id e nome da sede; sem rede e sem IP) e não ensina rede.
 - Tela do Ponto: o toque sem posição, com internet, vai ao servidor sem coordenada; se a rede não for conhecida, a tela vermelha de hoje. Sem internet, ou no toque do trabalho externo, a tela vermelha de hoje, direto, e a batida sem posição nunca vai para a fila.
 - Espelho: selo "Rede do escritório" no dia com batida aceita pela rede, ao lado do de home office. O cálculo da folha não muda. A marca vai também para a batida ajustada, o detalhe da trilha e o backup do escritório.
+- Comprovante: a batida aceita pela rede traz "Rede do escritório" no local do registro (antes sairia "Geolocalização não exigida"). O formato do comprovante não muda.
 
 ## Para o cliente
 - No Ponto, quando o computador não consegue informar a localização, a batida feita pela internet do escritório agora é aceita. O sistema reconhece a internet da sede pelas batidas anteriores feitas com a localização funcionando.
 - No espelho do ponto, o dia com uma batida aceita assim mostra a etiqueta "Rede do escritório".
+- O comprovante dessa batida mostra "Rede do escritório" como local do registro.
 - Fora da internet do escritório, sem localização, a batida continua não sendo registrada, com a mesma mensagem de antes.

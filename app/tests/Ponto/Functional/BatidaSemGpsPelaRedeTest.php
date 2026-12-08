@@ -7,15 +7,19 @@ namespace App\Tests\Ponto\Functional;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
+use App\Master\Entity\RecursoEstado;
 use App\Ponto\Controller\PontoController;
+use App\Ponto\Entity\HomeOfficeConfig;
 use App\Ponto\Entity\RedeDaSede;
 use App\Ponto\Repository\RedeDaSedeRepository;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
+use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\RedeDoPedido;
 use App\Ponto\Service\SedePelaRedeDoPedido;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -204,6 +208,114 @@ final class BatidaSemGpsPelaRedeTest extends JusPrimeWebTestCase
         $this->redeConhecida($this->sede, $this->escritorio);   // a anotação é a de sempre; só a consulta falha
 
         $this->assertRecusaDeHoje($this->bater(['tipo' => 'entrada']));
+    }
+
+    #[TestDox('E4: o comprovante da batida aceita pela rede diz "Rede do escritório" no local, e não "Geolocalização não exigida"')]
+    public function testComprovanteDizRedeDoEscritorio(): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+
+        $this->bater(['tipo' => 'entrada']);
+
+        self::assertResponseIsSuccessful();
+        $selados = $this->emSemFiltro()->getConnection()->fetchFirstColumn('SELECT dados_assinados FROM ponto_comprovante WHERE tenant_id = ?', [$this->escritorio->getId()]);
+        self::assertCount(1, $selados);
+        self::assertSame('Rede do escritório', json_decode((string) $selados[0], true)['local'] ?? null);
+    }
+
+    #[TestDox('R9: sem posição, com "trabalho externo" e da rede conhecida, entra como batida comum pela rede, sem a marca de trabalho externo')]
+    public function testTrabalhoExternoSemPosicaoEntraComoBatidaComumPelaRede(): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+
+        $resposta = $this->bater(['tipo' => 'entrada', 'trabalhoExterno' => true, 'justificativaExterna' => 'Audiência no fórum']);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['data']['pelaRede'] ?? null);
+        $batida = $this->batidasDaAna();
+        self::assertCount(1, $batida);
+        self::assertTrue($batida[0]['validada_pela_rede']);
+        self::assertFalse($batida[0]['trabalho_externo']);
+    }
+
+    #[TestDox('R1: em home office a rede não é consultada: a batida sem posição entra como home office, sem a marca da rede e sem o evento')]
+    public function testHomeOfficeNaoConsultaARede(): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+        $config = new HomeOfficeConfig();
+        $config->setUser($this->ana);
+        $config->setTenant($this->escritorio);
+        $config->setDiasSemana([1, 2, 3, 4, 5, 6, 7]);
+        $config->setAtivo(true);
+        $this->em()->persist($config);
+        $this->em()->flush();
+
+        $resposta = $this->bater(['tipo' => 'entrada']);
+
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('pelaRede', $resposta['data']);
+        $batida = $this->batidasDaAna();
+        self::assertCount(1, $batida);
+        self::assertFalse($batida[0]['validada_pela_rede']);
+        self::assertTrue($batida[0]['home_office']);
+        self::assertSame(['batida_registrada'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('R1: com a geolocalização desligada a rede não é consultada: a batida sem posição entra sem a marca da rede e sem o evento')]
+    public function testGeolocalizacaoDesligadaNaoConsultaARede(): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+        $estado = $this->em()->getRepository(RecursoEstado::class)->findOneBy(['chave' => FuncoesDoPonto::GEO]) ?? new RecursoEstado(FuncoesDoPonto::GEO);
+        $estado->desativar(null, null, null, new \DateTimeImmutable());
+        $this->em()->persist($estado);
+        $this->em()->flush();
+
+        $resposta = $this->bater(['tipo' => 'entrada']);
+
+        self::assertResponseIsSuccessful();
+        self::assertArrayNotHasKey('pelaRede', $resposta['data']);
+        $batida = $this->batidasDaAna();
+        self::assertCount(1, $batida);
+        self::assertFalse($batida[0]['validada_pela_rede']);
+        self::assertSame(['batida_registrada'], array_column($this->eventos(), 'acao'));
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function latitudesQueNaoSaoAusencia(): iterable
+    {
+        yield 'texto vazio' => [''];
+        yield 'zero' => [0];
+        yield 'falso' => [false];
+        yield 'lista vazia' => [[]];
+    }
+
+    #[DataProvider('latitudesQueNaoSaoAusencia')]
+    #[TestDox('R1: latitude presente mas estranha ($_dataName), com a longitude, não é "sem posição": a rede conhecida não deixa entrar')]
+    public function testLatitudeEstranhaNaoEntraPelaRede(mixed $latitude): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => $latitude, 'longitude' => self::LNG, 'precisaoGps' => 10.0]);
+
+        self::assertFalse($resposta['success'] ?? true);
+        self::assertContains($this->client->getResponse()->getStatusCode(), [403, 422]);
+        self::assertSame([], $this->batidasDaAna());
+    }
+
+    #[TestDox('R3: o mesmo envio repetido da batida pela rede responde "já registrada" e não grava outra batida nem outro evento')]
+    public function testEnvioRepetidoPelaRedeNaoGravaDeNovo(): void
+    {
+        $this->redeConhecida($this->sede, $this->escritorio);
+        $corpo = ['tipo' => 'entrada', 'idEnvio' => '0d0d0d0d-0000-4000-8000-00000000000d'];
+
+        $this->bater($corpo);
+        self::assertResponseIsSuccessful();
+        $repetida = $this->bater($corpo);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($repetida['data']['jaRegistrada'] ?? false, 'o segundo pedido é o mesmo envio');
+        self::assertCount(1, $this->batidasDaAna());
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_rede'], array_column($this->eventos(), 'acao'));
     }
 
     /** @param array<string, mixed> $resposta */

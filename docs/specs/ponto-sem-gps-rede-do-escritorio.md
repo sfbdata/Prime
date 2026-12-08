@@ -154,6 +154,14 @@ Migration `Version20261208290000`. Decisão do Samuel (08/12): a marca fica em c
 - **E2** O cálculo da folha não muda: é só um campo a mais por linha (`pelaRede`), como o `homeOffice`.
 - **E3** A marca acompanha a batida onde a de home office acompanha: `MarcacaoDoPonto`, `BatidaAjustada`, o detalhe
   da trilha e o backup do escritório (`ColetorDoPonto`).
+- **E4** (achado da revisão) O comprovante da batida aceita pela rede traz, no "Local do registro", o texto
+  **"Rede do escritório"**, e não "Geolocalização não exigida": a cerca valia, e o texto vai selado no comprovante.
+  O formato do comprovante não muda (o campo `local` já é texto livre); comprovantes antigos seguem conferindo.
+- **R9** (comportamento fixado em teste) O pedido sem posição com `trabalhoExterno: true`, vindo da rede conhecida,
+  entra como batida comum pela rede: a marca de trabalho externo e o motivo não são gravados. A tela não envia esse
+  pedido (T6).
+- **Risco aceito:** quem sai para a internet pelo IP do escritório (VPN, área de trabalho remota) bate sem GPS de
+  qualquer lugar. É a premissa do caminho 1 (rede igual a presença); a conferência em 10 minutos (PR 3) reduz o risco.
 
 ### 4.5 Testes
 
