@@ -8,6 +8,26 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.30.0] - 2026-12-08
+
+### Adicionado
+
+- Ponto: primeira etapa da batida sem GPS pela rede do escritório (spec `docs/specs/ponto-sem-gps-rede-do-escritorio.md`). A batida aceita pelo GPS dentro de uma sede passa a anotar, na tabela nova `ponto_rede_da_sede` (migration `Version20261208270000`), a rede de onde o pedido veio: escritório, sede, pessoa, dia e a rede embaralhada (HMAC do IP público com o id do escritório). O IP puro nunca é gravado. Uma sede pode ter várias redes.
+- Só IP público é anotado: IP privado, de loopback, reservado ou de operadora compartilhada (CGNAT) não anota nada. Não anotam: home office, geolocalização desligada, trabalho externo, batida que só entrou pela margem da precisão, batida vinda da fila sem internet e qualquer recusa.
+- A anotação é em transação própria, depois de a batida estar gravada. Se falhar, a falha vai para o log e a batida não é afetada.
+- Tarefa agendada nova `app:ponto:limpar-redes`, todo dia à 1h40: apaga as anotações com mais de 14 dias, de todos os escritórios. As linhas também saem com a sede, a pessoa e o escritório, e entram na purga do escritório.
+- A resposta do `POST /ponto/batida`, a regra da cerca, a tela e os textos não mudam nesta etapa.
+- Ponto: a batida sem GPS entra pela rede do escritório (spec `docs/specs/ponto-sem-gps-rede-do-escritorio.md` §4). Quando o `POST /ponto/batida` chega sem latitude ou sem longitude, a cerca vale, não veio da fila sem internet e o IP público do pedido (embaralhado) é rede conhecida de uma sede ativa do escritório (vista em 2 dias diferentes ou por 2 pessoas nos últimos 14 dias), a batida é gravada na sede da rede, sem coordenada, com a marca nova `registro_ponto.validada_pela_rede` (migration `Version20261208290000`).
+- Fora disso, a resposta de hoje, sem mudança: 422 "Geolocalização é obrigatória para registrar o ponto." e a recusa `sem_posicao`. Com posição enviada, a regra da cerca segue igual (fora do raio, GPS impreciso e coordenada inválida continuam recusando). A falha na consulta da rede vai para o log, sem o IP, e vale como rede não conhecida.
+- A batida aceita pela rede segue o fluxo normal (alerta de intervalo, facial, NSR, comprovante), responde com `data.sede` e `data.pelaRede`, ganha o evento "Batida aceita pela rede do escritório" na trilha (id da batida, id e nome da sede; sem rede e sem IP) e não ensina rede.
+- Tela do Ponto: o toque sem posição, com internet, vai ao servidor sem coordenada; se a rede não for conhecida, a tela vermelha de hoje. Sem internet, ou no toque do trabalho externo, a tela vermelha de hoje, direto, e a batida sem posição nunca vai para a fila.
+- Espelho: selo "Rede do escritório" no dia com batida aceita pela rede, ao lado do de home office. O cálculo da folha não muda. A marca vai também para a batida ajustada, o detalhe da trilha e o backup do escritório.
+- Comprovante: a batida aceita pela rede traz "Rede do escritório" no local do registro (antes sairia "Geolocalização não exigida"). O formato do comprovante não muda.
+
+### Alterado
+
+- Moldura: o item "Master Med" saiu da barra de atalhos do topo (`base.html.twig`). A central do Med continua aberta pelo botão "Master Med" do Painel do Master e pela linha do Master Med em Perfis. O modal de Configurações volta a pôr os atalhos no fim da barra.
+
 ## [3.29.0] - 2026-12-08
 
 ### Alterado
@@ -3072,7 +3092,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.29.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.30.0...HEAD
+[3.30.0]: https://github.com/sfbdata/Prime/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/sfbdata/Prime/compare/v3.28.0...v3.29.0
 [3.28.0]: https://github.com/sfbdata/Prime/compare/v3.27.0...v3.28.0
 [3.27.0]: https://github.com/sfbdata/Prime/compare/v3.26.0...v3.27.0
