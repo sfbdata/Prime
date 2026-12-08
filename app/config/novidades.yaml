@@ -1,6 +1,15 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.28.0"
+  data: "2026-12-07"
+  itens:
+    - "No Ponto, quem está dentro do raio da sede, mas com o sinal do GPS do celular fraco, consegue registrar a batida sem receber a mensagem de erro do GPS. A batida só é recusada quando o sistema tem certeza de que a pessoa está fora do raio, ou quando o sinal está muito ruim (precisão acima de 100 m)."
+    - "Na aba Auditoria do Ponto, a batida que entrou graças à margem do GPS aparece também como \"Batida aceita pela margem do GPS\", com a sede, a distância, o raio e a precisão da leitura."
+    - "No ponto pelo celular, o sistema passa a usar a localização mais precisa dos últimos segundos, e não só a última leitura do GPS. Quem está dentro da área do escritório recebe menos avisos de fora da área por causa de uma leitura ruim do GPS na hora do toque."
+    - "Enquanto o GPS ainda está impreciso, o aviso amarelo da tela do ponto mostra que o sistema está buscando a melhor localização e a precisão atual, que vai melhorando, por até 20 segundos."
+    - "Na batida guardada sem internet, passa a valer a hora estimada pelo relógio do servidor, e não mais só a hora do celular. A exceção é quando o relógio do celular está mais de 2 minutos à frente dessa hora: aí vale a hora do celular, como antes. Só a diferença de mais de 2 minutos entre o relógio do celular e a hora que valeu aparece para o gestor na aba Auditoria do Ponto, como \"Hora da batida divergente\"."
+    - "No Ponto, quando o sistema não aceita uma batida por causa da localização do celular (fora do raio da sede, GPS impreciso, localização ausente ou inválida), o BlueJus agora guarda o dia e a hora, o motivo e a precisão do GPS daquela tentativa. Isso ajuda a entender e reduzir os erros de localização. A tela e as mensagens continuam iguais, e nenhuma localização da pessoa é guardada nesse registro."
 - versao: "3.27.0"
   data: "2026-12-07"
   itens:
