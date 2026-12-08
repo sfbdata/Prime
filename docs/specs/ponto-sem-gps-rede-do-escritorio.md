@@ -173,3 +173,73 @@ Migration `Version20261208290000`. Decisão do Samuel (08/12): a marca fica em c
   rede conhecida continua 403; a falha na consulta responde o 422 de hoje.
 - Unit: o serviço que decide (R2, R5), o campo `pelaRede` da folha.
 - Tela: teste de JS no padrão dos que já existem para `ponto-batida.js` e para o `index.html.twig` (T1, T2).
+
+## 5. PR 3: conferir o local depois e a marca "local divergente"
+
+A batida aceita pela rede (§4) entra sem coordenada. Este PR confere o local **depois**: se o GPS do aparelho
+responder em até **10 minutos**, a leitura vai ao servidor e fica registrada ao lado da batida. A batida nunca é
+apagada nem alterada. Migration `Version20261208320000` (número do Coordenador).
+
+### 5.1 O registro (`ponto_conferencia_de_local`, entidade `App\Ponto\Entity\ConferenciaDeLocal`)
+
+- **F1** Uma linha por batida, no máximo (única em `registro_ponto_id`). Colunas: `id`, `tenant_id`,
+  `registro_ponto_id`, `user_id`, `resultado` (`conferido` ou `divergente`, enum PHP com valor em texto),
+  `latitude`, `longitude`, `precisao_gps`, `distancia_metros` (até a sede mais próxima), `sede_id` (a sede em que a
+  leitura caiu, ou a mais próxima quando divergente), `lida_em` (hora do servidor na chegada).
+- **F2** Só leitura depois de gravada (como `RedeDaSede`): sem setter, sem atualização.
+- **F3** Sai junto com o escritório (`PurgarEscritorioUseCase`, antes de `registro_ponto`), entra na cobertura de
+  `AuditavelCoberturaTest` como as outras tabelas do Ponto e no backup do escritório (`ColetorDoPonto`), ao lado da
+  batida.
+
+### 5.2 A rota (`POST /ponto/batida/{id}/conferencia`)
+
+Corpo JSON: `latitude`, `longitude`, `precisaoGps`. Mesma proteção da rota da batida (login, escritório ativo, CSRF,
+permissão de bater ponto). Regras em um UseCase (`ConferirLocalDaBatidaUseCase`), na ordem:
+
+- **V1** A batida é da própria pessoa e do escritório atual. Senão, **404** (nunca 403: não revela que existe).
+- **V2** A batida tem `validada_pela_rede`. Senão, **404**.
+- **V3** A hora do servidor está em até **10 minutos** da hora da batida (`ConferenciaDeLocal::PRAZO_EM_MINUTOS`).
+  Depois disso, **422** "O prazo para conferir o local desta batida terminou.".
+- **V4** A batida ainda não tem conferência. Se tem, **409** "O local desta batida já foi conferido.".
+- **V5** Coordenada ou precisão inválida (mesma validação da batida): **422**, sem registro.
+- **V6** A leitura passa pela mesma `CercaDoPonto::avaliar`, com as sedes ativas do escritório:
+  - dentro de alguma sede: grava `conferido`;
+  - fora com certeza: grava `divergente`;
+  - incerta: **não grava**; responde 200 com `resultado: "incerta"`, e a tela pode tentar de novo dentro do prazo.
+- **V7** O registro e o evento da trilha vão na mesma transação. Dois pedidos ao mesmo tempo: a única do banco
+  decide, e o segundo recebe o 409 de V4 (nunca erro 500).
+- **V8** Trilha: eventos novos `LocalDaBatidaConferido` e `LocalDaBatidaDivergente` em `AcaoDaTrilhaDoPonto`, com o
+  id da batida, o resultado, a sede e a distância. Sem IP e sem a rede. Textos em pt_BR e en.
+- **V9** Resposta de sucesso: `{success: true, data: {resultado}}`. A conferência não muda a batida, o NSR, o
+  comprovante nem o cálculo da folha.
+
+### 5.3 Tela (`templates/ponto/index.html.twig`)
+
+- **K1** Depois da resposta de sucesso com `data.pelaRede`, a tela guarda o id da batida e a hora, e mantém a busca
+  do GPS (`watchPosition`) por 10 minutos.
+- **K2** A primeira leitura que chegar nesse prazo é enviada à rota, sem ação da pessoa e sem mudar a tela.
+- **K3** Resposta `incerta`: a tela pode enviar uma leitura posterior, no máximo **3 envios** por batida. Resposta
+  `conferido`, `divergente`, 404, 409 ou 422: para de tentar.
+- **K4** Falha de rede no envio: conta como uma das 3 tentativas; nada vai para a fila sem internet.
+- **K5** Nenhuma tela ou aviso novo para quem bate o ponto (não há desenho): a conferência é silenciosa.
+- **K6** A resposta da batida precisa trazer o id (`data.id`), se ainda não traz.
+
+### 5.4 Selo no espelho
+
+- **G1** O dia com batida de conferência `divergente` mostra o selo **"Local divergente"** em
+  `templates/ponto/_folha_table.html.twig`, com o mesmo componente e a mesma classe do selo de home office, ícone
+  `bi-geo-alt`, e a dica "A localização lida depois da batida ficou fora da área da sede.". Textos em pt_BR e en.
+- **G2** O selo aparece onde o de home office aparece (espelho da pessoa e visão do gestor), sem mudar o cálculo.
+- **G3** `conferido` não ganha selo: o dia segue só com "Rede do escritório".
+- **G4** A consulta do espelho não ganha consulta por linha (sem N+1): a marca vem junto com as batidas do período.
+
+### 5.5 Testes
+
+- Unit: a regra do prazo (10 min exatos entra, 10 min e 1 s não) e o UseCase (V1 a V6) com repositórios do
+  domínio mockados.
+- Integração: a única por batida (V7) e a purga do escritório (F3).
+- Functional: dentro (conferido, evento, sem selo), fora (divergente, evento, selo no espelho com combinador de
+  filho direto), incerta (200, sem registro, nova tentativa aceita), fora do prazo, segunda tentativa (409), batida
+  de outra pessoa (404), batida de outro escritório (404), batida que não foi pela rede (404), coordenada inválida,
+  sem CSRF.
+- Tela: teste do texto do script (K1 a K4), como o `BatidaSemPosicaoPelaRedeJsTest`.
