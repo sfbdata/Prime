@@ -171,6 +171,25 @@ final class ColetorDoPontoTest extends KernelTestCase
         self::assertFalse($porObservacao['OBS-BATIDA-DO-C']['validada_pela_rede']);
     }
 
+    #[TestDox('Spec ponto-sem-gps-rede-do-escritorio F3: a batida pela rede leva o resultado da conferência do local, sem a coordenada lida')]
+    public function testConferenciaDoLocal(): void
+    {
+        $batida = $this->bater($this->t1, $this->c, '2026-10-09 09:00', 'OBS-CONFERIDA', 13, '-22.9000000')->setValidadaPelaRede(true);
+        $this->em()->flush();
+        $this->em()->getConnection()->insert('ponto_conferencia_de_local', [
+            'tenant_id' => $this->t1->getId(), 'registro_ponto_id' => $batida->getId(), 'user_id' => $this->c->getId(), 'resultado' => 'divergente',
+            'latitude' => '-12.34567890', 'longitude' => '-45.67890123', 'precisao_gps' => '8.00', 'distancia_metros' => 4321, 'lida_em' => '2026-10-09 09:02:00',
+        ]);
+
+        $backup = $this->backupDe($this->c, $this->t1);
+        $porObservacao = array_column(self::json($backup, 'dados/ponto.json')['batidas'], null, 'observacao');
+
+        self::assertSame('divergente', $porObservacao['OBS-CONFERIDA']['conferencia_do_local']);
+        self::assertArrayHasKey('conferencia_do_local', $porObservacao['OBS-BATIDA-DO-C']);
+        self::assertNull($porObservacao['OBS-BATIDA-DO-C']['conferencia_do_local'], 'a batida sem conferência vai com null');
+        self::assertStringNotContainsString('-12.3456', (string) json_encode($backup), 'a coordenada lida não vai ao backup');
+    }
+
     #[TestDox('Sem o módulo ponto não leva nada')]
     public function testSemModulo(): void
     {

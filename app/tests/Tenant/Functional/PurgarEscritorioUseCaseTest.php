@@ -61,6 +61,7 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         self::assertSame(1, $resultado->linhasPorTabela['ponto_cadastro_facial'] ?? 0, 'o cadastro facial (M19.1) sai pela ordem de deleção, com o template');
         self::assertSame(1, $resultado->linhasPorTabela['ponto_batida_recusada'] ?? 0, 'a batida recusada por GPS sai pela ordem de deleção');
         self::assertSame(1, $resultado->linhasPorTabela['ponto_rede_da_sede'] ?? 0, 'a rede vista na sede sai pela ordem de deleção');
+        self::assertSame(1, $resultado->linhasPorTabela['ponto_conferencia_de_local'] ?? 0, 'a conferência do local sai pela ordem de deleção, antes da batida');
         self::assertSame(5, $resultado->linhasPorTabela['ponto_ajuste'] ?? 0, 'os ajustes de batida (E10) saem antes da justificativa e da batida');
         self::assertSame(1, $resultado->linhasPorTabela['registro_ponto'] ?? 0, 'a batida gravada sai com o escape da purga');
         self::assertSame(1, $resultado->linhasPorTabela['justificativa_ponto'] ?? 0);
@@ -96,6 +97,7 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         self::assertSame(1, $antesB['ponto_cadastro_facial'], 'o cadastro facial de B fica');
         self::assertSame(1, $antesB['ponto_batida_recusada'], 'a batida recusada por GPS de B fica');
         self::assertSame(1, $antesB['ponto_rede_da_sede'], 'a rede vista na sede de B fica');
+        self::assertSame(1, $antesB['ponto_conferencia_de_local'], 'a conferência do local de B fica');
         self::assertSame(5, $antesB['ponto_ajuste'], 'os ajustes de batida de B ficam inteiros');
         self::assertSame(1, $antesB['registro_ponto'], 'a batida gravada de B fica');
         self::assertSame([1, 1], [$antesB['ponto_folha_aceite'], $antesB['ponto_folha_emitida']], 'sanidade: B tem folha emitida e aceite (E16)');
@@ -597,6 +599,9 @@ final class PurgarEscritorioUseCaseTest extends KernelTestCase
         $this->ins('ponto_batida_recusada', ['ocorrida_em' => $ts, 'motivo' => 'fora_do_raio', 'precisao_gps' => '12.50', 'user_id' => $u, 'tenant_id' => $t]);
         // Rede vista na sede do Ponto (spec ponto-sem-gps-rede-do-escritorio): sai com o escritório, e a do outro fica.
         $this->ins('ponto_rede_da_sede', ['rede' => str_repeat('a', 64), 'dia' => $d, 'vista_em' => $ts, 'sede_id' => $sedeDoPonto, 'user_id' => $u, 'tenant_id' => $t]);
+        // Conferência do local da batida pela rede (spec ponto-sem-gps-rede-do-escritorio F3): aponta para a batida (NO
+        // ACTION), então a ordem da purga tem que apagá-la antes de registro_ponto; a do outro escritório fica.
+        $this->ins('ponto_conferencia_de_local', ['resultado' => 'divergente', 'latitude' => '-23.55000000', 'longitude' => '-46.63000000', 'precisao_gps' => '10.00', 'distancia_metros' => 1500, 'lida_em' => $ts, 'sede_id' => $sedeDoPonto, 'registro_ponto_id' => $registro, 'user_id' => $u, 'tenant_id' => $t]);
         // Folha emitida e aceite da folha (E16): o aceite aponta para a folha vista (NO ACTION), então a ordem da purga
         // tem que apagar o aceite antes da folha.
         $folha = $this->ins('ponto_folha_emitida', ['ano' => 2020, 'mes' => 1, 'codigo' => 'BJF-' . strtoupper(substr(md5($uid . $t), 0, 14)), 'hmac' => str_repeat('f', 64), 'versao_chave' => 1, 'emitida_em' => $ts, 'impressao_registros' => str_repeat('a', 64), 'dados_assinados' => '{}', 'user_id' => $u, 'emitida_por_id' => $u, 'tenant_id' => $t]);
