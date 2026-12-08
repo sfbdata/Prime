@@ -64,6 +64,39 @@ final class RedesDaSedeNoBancoTest extends KernelTestCase
         self::assertCount(5, $this->linhas());
     }
 
+    #[TestDox('Cada escritório tem as próprias linhas: a mesma rede vista em dois escritórios fica uma em cada um')]
+    public function testCadaEscritorioComAsSuasLinhas(): void
+    {
+        [$a, $b, $pessoa] = [$this->escritorio(), $this->escritorio(), $this->pessoa()];
+        $this->anotar($this->sede($a), $pessoa, self::REDE_A, '2026-12-08 08:00:00');
+        $this->anotar($this->sede($b), $pessoa, self::REDE_A, '2026-12-08 08:00:00');
+
+        $porEscritorio = $this->em->getConnection()->fetchAllKeyValue('SELECT tenant_id, COUNT(*) FROM ponto_rede_da_sede GROUP BY tenant_id');
+
+        self::assertEquals([$a->getId() => 1, $b->getId() => 1], $porEscritorio);
+    }
+
+    #[TestDox('A4: o banco recusa a linha (sede que não existe), a falha sobe só daqui e a conexão segue boa para a próxima gravação')]
+    public function testLinhaRecusadaNaoEstragaAConexao(): void
+    {
+        $escritorio = $this->escritorio();
+        [$sede, $pessoa] = [$this->sede($escritorio), $this->pessoa()];
+        $semSede = new Sede();
+        $semSede->setTenant($escritorio);   // nunca gravada: sem id, o banco recusa a linha
+
+        try {
+            $this->redes->anotarEmTransacaoPropria(new RedeDaSede($escritorio, $semSede, $pessoa, self::REDE_A, new \DateTimeImmutable('2026-12-08 08:00:00')));
+            self::fail('O banco devia recusar a linha sem sede.');
+        } catch (\Doctrine\DBAL\Exception $falha) {
+            self::assertStringNotContainsString('200.160', $falha->getMessage());
+        }
+
+        self::assertTrue($this->em->isOpen(), 'o EntityManager continua aberto');
+        $this->anotar($sede, $pessoa, self::REDE_A, '2026-12-08 08:05:00');
+        $this->em->flush();
+        self::assertCount(1, $this->linhas());
+    }
+
     #[TestDox('L1/L2/L3: apaga, nos dois escritórios, só o que é de mais de 14 dias; a linha de 14 dias exatos fica; rodar de novo apaga 0')]
     public function testLimpeza(): void
     {

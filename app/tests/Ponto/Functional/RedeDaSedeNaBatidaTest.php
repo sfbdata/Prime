@@ -8,9 +8,12 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\Controller\PontoController;
+use App\Ponto\Entity\ConfiguracaoDoPonto;
+use App\Ponto\Entity\HomeOfficeConfig;
 use App\Ponto\Entity\RedeDaSede;
 use App\Ponto\Repository\RedeDaSedeRepository;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
+use App\Ponto\Service\FuncoesDoPonto;
 use App\Ponto\Service\RedeDoPedido;
 use App\Ponto\UseCase\RegistrarRedeDaSedeUseCase;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -112,6 +115,84 @@ final class RedeDaSedeNaBatidaTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->redes());
+    }
+
+    #[TestDox('A2: a batida de home office entra sem posição e não anota rede')]
+    public function testHomeOfficeNaoAnota(): void
+    {
+        $config = new HomeOfficeConfig();
+        $config->setUser($this->ana);
+        $config->setTenant($this->escritorio);
+        $config->setDiasSemana([1, 2, 3, 4, 5, 6, 7]);
+        $config->setAtivo(true);
+        $this->em()->persist($config);
+        $this->em()->flush();
+
+        $resposta = $this->bater(['tipo' => 'entrada']);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['success']);
+        self::assertSame([], $this->redes());
+    }
+
+    #[TestDox('A2: com a geolocalização desligada no escritório, a batida entra sem sede e não anota rede, mesmo com a posição dentro do raio')]
+    public function testGeolocalizacaoDesligadaNaoAnota(): void
+    {
+        $configuracao = new ConfiguracaoDoPonto($this->escritorio);
+        $configuracao->definir(FuncoesDoPonto::GEO, false, $this->ana, new \DateTimeImmutable('2026-11-01'));
+        $this->em()->persist($configuracao);
+        $this->em()->flush();
+
+        $resposta = $this->bater(['tipo' => 'entrada', 'latitude' => self::LAT, 'longitude' => self::LNG, 'precisaoGps' => 10.0]);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['success']);
+        self::assertSame([], $this->redes());
+    }
+
+    #[TestDox('A2: a batida guardada sem internet entra, dentro da sede, e não anota rede (a rede da chegada não é a de onde a pessoa bateu)')]
+    public function testFilaSemInternetNaoAnota(): void
+    {
+        $resposta = $this->bater([
+            'tipo'         => 'entrada',
+            'latitude'     => self::LAT,
+            'longitude'    => self::LNG,
+            'precisaoGps'  => 10.0,
+            'idEnvio'      => '0a0a0a0a-0000-4000-8000-00000000000a',
+            'horaAparelho' => (time() - 60) * 1000,
+            'semInternet'  => true,
+            'usuarioId'    => $this->ana->getId(),
+            'escritorioId' => $this->escritorio->getId(),
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['success']);
+        self::assertSame(1, (int) $this->emSemFiltro()->getConnection()->fetchOne('SELECT COUNT(*) FROM registro_ponto WHERE user_id = ? AND enviada_sem_internet', [$this->ana->getId()]));
+        self::assertSame([], $this->redes());
+    }
+
+    #[TestDox('A2: o mesmo envio repetido não grava outra batida nem anota a rede de novo')]
+    public function testEnvioRepetidoNaoAnotaDeNovo(): void
+    {
+        $espia = new class (static::getContainer()->get(ManagerRegistry::class)) extends RedeDaSedeRepository {
+            public int $anotacoes = 0;
+
+            public function anotarEmTransacaoPropria(RedeDaSede $observacao): void
+            {
+                ++$this->anotacoes;
+                parent::anotarEmTransacaoPropria($observacao);
+            }
+        };
+        static::getContainer()->set(RedeDaSedeRepository::class, $espia);
+        $corpo = ['tipo' => 'entrada', 'latitude' => self::LAT, 'longitude' => self::LNG, 'precisaoGps' => 10.0, 'idEnvio' => '0b0b0b0b-0000-4000-8000-00000000000b'];
+
+        $this->bater($corpo);
+        self::assertResponseIsSuccessful();
+        $repetida = $this->bater($corpo);
+
+        self::assertTrue($repetida['data']['jaRegistrada'] ?? false, 'o segundo pedido é o mesmo envio');
+        self::assertSame(1, $espia->anotacoes);
+        self::assertCount(1, $this->redes());
     }
 
     #[TestDox('A4: a gravação da rede falha e a batida entra com a resposta de sempre')]

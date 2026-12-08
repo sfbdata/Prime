@@ -38,6 +38,9 @@ final class RedeDoPedidoTest extends TestCase
         yield 'IPv6 loopback' => ['::1', null];
         yield 'IPv6 local único' => ['fd00::1', null];
         yield 'IPv6 link local' => ['fe80::1', null];
+        yield 'IPv4 mapeado em IPv6: sem rede, de propósito (na dúvida, não ensina)' => ['::ffff:200.160.2.3', null];
+        yield 'IPv6 de documentação' => ['2001:db8::1', null];
+        yield 'IPv6 6to4: global, vale pelo /64' => ['2002:c8a0:203:1::5', '2002c8a002030001/64'];
     }
 
     #[DataProvider('redes')]

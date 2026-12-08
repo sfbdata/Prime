@@ -35,6 +35,8 @@ As seções dos PRs 2 e 3 entram nesta spec no PR de cada um, antes do código.
 - **N1** Só IP **público** tem rede. IP ausente, inválido, privado, de loopback, de link local, reservado ou de CGNAT
   (100.64.0.0/10) não tem rede: nada é gravado. É a defesa contra proxy mal configurado: se o IP que chega for o do
   nginx (privado), o recurso se desliga sozinho, em vez de todo mundo parecer estar na mesma rede.
+- **N1b** O IPv4 mapeado em IPv6 (`::ffff:a.b.c.d`) também não tem rede: na dúvida, não ensina. Qualquer outro IPv6
+  de alcance global (inclusive 6to4) vale pelo prefixo.
 - **N2** IPv4: o endereço inteiro. IPv6: o prefixo /64 (os 64 bits da rede; o resto muda por aparelho e por dia).
 - **N3** O que se guarda é `HMAC-SHA256(chave, "<id do escritório>|<rede>")`, em hexadecimal (64 caracteres). A chave
   vem de `ChavesDoHmacDoPonto`, finalidade `ponto-rede`. O IP puro nunca é gravado nem vai para o log.
@@ -83,7 +85,9 @@ escritório) e a consulta que a responde entram no PR 2, com quem as usa. O PR 1
 
 - Unit: `RedeDoPedido` (público, privado, loopback, CGNAT, inválido, IPv6 /64, escritórios diferentes, sem segredo);
   o UseCase de registro (grava, não grava sem rede, falha vai para o log sem lançar); o corte da limpeza.
-- Integração: gravação e atualização no mesmo dia, limpeza com a borda de 14 dias, isolamento entre escritórios.
-- Functional: a batida aceita na sede grava uma linha; fora do raio, trabalho externo, home office, fila sem
-  internet e aceita pela margem não gravam; a falha na gravação não muda a resposta.
+- Integração: gravação e atualização no mesmo dia, limpeza com a borda de 14 dias, linhas por escritório, e a linha
+  recusada pelo banco que não estraga a conexão.
+- Functional: a batida aceita na sede grava uma linha; fora do raio, trabalho externo, home office, geolocalização
+  desligada, fila sem internet, aceita pela margem, IP privado e envio repetido não gravam; a falha na gravação não
+  muda a resposta.
 - Agenda (`AgendaDeTarefasTest`, `NomeDaTarefaAgendadaTest`) e purga do escritório.
