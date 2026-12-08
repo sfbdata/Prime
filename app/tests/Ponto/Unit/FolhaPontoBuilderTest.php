@@ -10,6 +10,7 @@ use App\Ponto\Entity\Feriado;
 use App\Ponto\Entity\JornadaColaborador;
 use App\Ponto\Entity\JustificativaPonto;
 use App\Ponto\Entity\RegistroPonto;
+use App\Ponto\Enum\ResultadoDaConferenciaDeLocal;
 use App\Ponto\Enum\TipoDoAjuste;
 use App\Ponto\Model\AjusteDaMarcacao;
 use App\Ponto\Model\BatidaAjustada;
@@ -703,6 +704,34 @@ final class FolhaPontoBuilderTest extends TestCase
             [$semRede['minutosTrabalhadosDia'], $semRede['saldoDia']],
             [$comRede['minutosTrabalhadosDia'], $comRede['saldoDia']],
             'o cálculo do dia não muda',
+        );
+    }
+
+    public function testSeloDoLocalDivergenteSemMudarOCalculo(): void
+    {
+        // Spec ponto-sem-gps-rede-do-escritorio G1 a G3: o selo "Local divergente" olha só as batidas que a folha mostra,
+        // a conferida não ganha selo e o cálculo do dia não muda.
+        $pelaRede = static fn (?ResultadoDaConferenciaDeLocal $resultado): \Closure => static function (RegistroPonto $r) use ($resultado): void {
+            $r->setValidadaPelaRede(true);
+            $r->anotarConferenciaDoLocal($resultado);
+        };
+        $entrada = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:00', '2026-04-07', 10);
+        $saida = $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 12);
+        $repeticaoDivergente = $this->batidaComId(RegistroPonto::TIPO_ENTRADA, '09:01', '2026-04-07', 11, $pelaRede(ResultadoDaConferenciaDeLocal::Divergente));
+
+        $foraDaConta = $this->linhaDoDia7([$entrada, $repeticaoDivergente, $saida], []);
+        self::assertFalse($foraDaConta['localDivergente'], 'a repetição fora da conta não acende o selo');
+
+        $conferida = $this->linhaDoDia7([$entrada, $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 13, $pelaRede(ResultadoDaConferenciaDeLocal::Conferido))], []);
+        self::assertFalse($conferida['localDivergente'], 'G3: a conferida não tem selo');
+        self::assertTrue($conferida['pelaRede'], 'G3: o dia segue com o selo da rede');
+
+        $divergente = $this->linhaDoDia7([$entrada, $this->batidaComId(RegistroPonto::TIPO_SAIDA, '16:00', '2026-04-07', 14, $pelaRede(ResultadoDaConferenciaDeLocal::Divergente))], []);
+        self::assertTrue($divergente['localDivergente'], 'G1: a batida escolhida divergente acende o selo');
+        self::assertSame(
+            [$foraDaConta['minutosTrabalhadosDia'], $foraDaConta['saldoDia']],
+            [$divergente['minutosTrabalhadosDia'], $divergente['saldoDia']],
+            'G2: o cálculo do dia não muda',
         );
     }
 

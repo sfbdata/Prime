@@ -1303,7 +1303,7 @@ final class PontoController extends AbstractController
     }
 
     /**
-     * Os dados da tela de resultado da batida que entrou: hora e tipo; a marca do trabalho externo (E12); a sede e a
+     * Os dados da tela de resultado da batida que entrou: id (K6), hora e tipo; a marca do trabalho externo (E12); a sede e a
      * marca `pelaRede` da batida aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio R7); ou, quando a
      * cerca valeu, a sede e a distância; e, com o comprovante emitido, o código e o "Baixar comprovante" (E15; E8,
      * desenho L365 e L368).
@@ -1312,7 +1312,8 @@ final class PontoController extends AbstractController
      */
     private function dadosDaBatida(RegistroPonto $registro, ?PosicaoNaCerca $posicao, bool $trabalhoExterno, ?ComprovanteDoPonto $comprovante): array
     {
-        $dados = ['hora' => $registro->getDataHora()->format('H:i:s'), 'tipo' => $registro->getTipo()];
+        // Spec ponto-sem-gps-rede-do-escritorio K6: o id da batida, para a tela conferir o local da que entrou pela rede.
+        $dados = ['id' => $registro->getId(), 'hora' => $registro->getDataHora()->format('H:i:s'), 'tipo' => $registro->getTipo()];
         if ($trabalhoExterno) {
             $dados['trabalhoExterno'] = true;
         } elseif ($registro->isValidadaPelaRede()) {

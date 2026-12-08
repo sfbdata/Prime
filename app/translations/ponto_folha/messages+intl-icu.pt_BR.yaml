@@ -27,6 +27,8 @@ ponto_folha:
     home_office_dica: Batida em home office
     rede_do_escritorio: Rede do escritório
     rede_do_escritorio_dica: Batida aceita pela rede do escritório, sem leitura de GPS.
+    local_divergente: Local divergente
+    local_divergente_dica: A localização lida depois da batida ficou fora da área da sede.
     sem_internet: Sem internet
     sem_internet_dica: 'Batida enviada sem internet: vale a hora do aparelho.'
     # M19.1: a coluna "Reconhecimento facial" da folha (valor do dia, dica por batida e legenda do vazio)

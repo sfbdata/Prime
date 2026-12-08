@@ -168,6 +168,11 @@
                             {%- if linha.pelaRede|default(false) %}
                                 <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i>{{ 'ponto_folha.rede_do_escritorio'|trans }}</span>
                             {%- endif %}
+                            {# Spec ponto-sem-gps-rede-do-escritorio G1 a G3: a localização lida depois de alguma batida pela rede ficou fora da
+                               área da sede. A conferida não tem selo. #}
+                            {%- if linha.localDivergente|default(false) %}
+                                <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.local_divergente_dica'|trans }}"><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ 'ponto_folha.local_divergente'|trans }}</span>
+                            {%- endif %}
                             {# E14: alguma batida do dia veio da fila do aparelho, guardada sem internet (a hora é a do aparelho). #}
                             {%- if linha.semInternet|default(false) %}
                                 <span class="pe-tag pe-tag--info pe-tag--extra" title="{{ 'ponto_folha.sem_internet_dica'|trans }}"><i class="bi bi-wifi-off" aria-hidden="true"></i>{{ 'ponto_folha.sem_internet'|trans }}</span>
