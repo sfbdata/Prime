@@ -11,9 +11,9 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * `pode_administrar_o_med()`: se quem está logado abre a central do Med (`/master/med`). Condiciona o item
+ * `pode_administrar_o_med()`: se quem está logado abre a central do Med (`/master/med`). Condicionava o item
  * "MASTER MED" do menu de cima (base.html.twig; desenho docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html,
- * L149). A regra é a mesma da guarda do PainelMasterMedController, num lugar só: `RegraDosMasters::podeAdministrarOMed`
+ * L149), que saiu em 08/12/2026 a pedido do dono (M5.1); a função fica registrada, hoje sem uso em template. A regra é a mesma da guarda do PainelMasterMedController, num lugar só: `RegraDosMasters::podeAdministrarOMed`
  * (spec docs/specs/master-med-perfil-e-casca.md, MM3). Anônimo e usuário comum recebem false.
  */
 final class MasterMedExtension extends AbstractExtension

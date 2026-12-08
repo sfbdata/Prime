@@ -150,14 +150,13 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('MED BLUEJUS', $fora->filter('.navtop-user-info > .navtop-user-papel')->text());
     }
 
-    #[TestDox('o modal de Configurações reordena os atalhos antes do item MASTER MED, que continua o último do menu')]
-    public function testAtalhosEntramAntesDoMasterMed(): void
+    #[TestDox('o modal de Configurações reordena os atalhos no fim da barra, sem procurar o item MASTER MED, que saiu do menu de cima')]
+    public function testAtalhosSemOItemDoMasterMed(): void
     {
         $js = (string) file_get_contents(dirname(__DIR__, 3) . '/public/js/configuracoes-usuario.js');
 
-        self::assertStringContainsString("b.querySelector(':scope > a[data-master-med]')", $js);
-        self::assertStringContainsString('b.insertBefore(link, fim);', $js);
-        self::assertStringNotContainsString('b.appendChild(link);', $js);
+        self::assertStringNotContainsString('data-master-med', $js);
+        self::assertStringContainsString('b.appendChild(link);', $js);
     }
 
     #[TestDox('Master sem escritório: "Perfis" leva ao mesmo destino do "Voltar" do /master (o dashboard)')]
@@ -397,27 +396,18 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
 
     /** @param list<string> $papeis */
     #[DataProvider('quemAdministraOMed')]
-    #[TestDox('menu de cima: "Master Med" é o último item para $_dataName; na central, fica aceso com aria-current')]
-    public function testItemDoMenuDeCima(array $papeis): void
+    #[TestDox('menu de cima: sem o item "Master Med" para $_dataName, no perfil e na central (pedido do dono, 08/12/2026)')]
+    public function testMenuDeCimaSemOItem(array $papeis): void
     {
         $this->entrarComo($papeis);
 
-        $perfil = $this->client->request('GET', '/perfil');
+        foreach (['/perfil', '/master/med'] as $endereco) {
+            $tela = $this->client->request('GET', $endereco);
 
-        self::assertResponseIsSuccessful();
-        $item = $perfil->filter('.navtop-subnav > a.navtop-subnav-link[data-master-med]');
-        self::assertCount(1, $item);
-        self::assertSame('/master/med', $item->attr('href'));
-        self::assertSame('Master Med', trim($item->text()));
-        self::assertNull($item->attr('aria-current'));
-        self::assertStringNotContainsString('active', (string) $item->attr('class'));
-        self::assertSame('/master/med', $perfil->filter('.navtop-subnav > a')->last()->attr('href'), 'último item');
-
-        $central = $this->client->request('GET', '/master/med');
-
-        $ativo = $central->filter('.navtop-subnav > a.navtop-subnav-link.active[data-master-med]');
-        self::assertCount(1, $ativo);
-        self::assertSame('page', $ativo->attr('aria-current'));
+            self::assertResponseIsSuccessful();
+            self::assertCount(0, $tela->filter('.navtop-subnav [data-master-med]'), $endereco);
+            self::assertCount(0, $tela->filter('.navtop-subnav a[href="/master/med"]'), $endereco);
+        }
     }
 
     #[TestDox('menu de cima: usuário comum não recebe o item "Master Med" nem o link da central')]

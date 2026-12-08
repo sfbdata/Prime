@@ -39,13 +39,11 @@
   /* Reflete ordem e marcas na barra do topo, sem recarregar. */
   function barra(atalhos) {
     const b = document.querySelector('.navtop-subnav'); if (!b) return;
-    /* "MASTER MED" (central do Med) é sempre o último item: os atalhos entram antes dele. */
-    const fim = b.querySelector(':scope > a[data-master-med]');
     atalhos.forEach(a => {
       const link = b.querySelector(':scope > a[data-atalho="' + a.k + '"]');
       if (!link) return;
       link.hidden = !a.on;
-      b.insertBefore(link, fim);
+      b.appendChild(link);
     });
   }
 

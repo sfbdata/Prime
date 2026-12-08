@@ -97,9 +97,10 @@ Rota `master_med_painel`, entrada pela linha do perfil e por um link no painel `
 desenho, o aviso "só metadados" e os estados vazios; nenhum dado de demonstração do protótipo vai à tela, e
 nada é gravado em `localStorage` como dado do sistema. Inventário e conferência no próprio PR.
 
-- **Menu de cima** (desenho 21, L149; decisão do Coordenador em 07/12): item "MASTER MED" como último item, aceso
-  na central, só para quem passa em `podeAdministrarOMed` (função Twig `pode_administrar_o_med()`). Para os demais o
-  HTML do menu não muda.
+- **Menu de cima**: sem item do Master Med. O item "MASTER MED" (desenho 21, L149; Coordenador, 07/12) **saiu em
+  08/12/2026, a pedido do dono** (M5.1: "Pode tirar esse Master Med do canto superior"). A central abre pelo botão do
+  Painel do Master e pela linha do Master Med em Perfis. A função Twig `pode_administrar_o_med()` continua registrada,
+  sem uso em template.
 - **Barra azul** (desenho 21, L135-139; Coordenador, 07/12): o título é "Master do Sistema Med BlueJus" ("Master MED"
   em tela estreita). O papel sob o nome é "MASTER · MED BLUEJUS" dentro da central; fora dela, quem só é Master Med
   leva "MASTER · MED BLUEJUS" antes do papel no escritório, e o Master do BlueJus continua como era.
