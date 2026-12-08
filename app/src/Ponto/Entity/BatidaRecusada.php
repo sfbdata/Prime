@@ -27,6 +27,9 @@ class BatidaRecusada implements TenantAware
     /** O maior número que cabe em `precisao_gps` (NUMERIC(10, 2)), o mesmo tipo da precisão da batida gravada. */
     public const PRECISAO_MAXIMA = 99999999.99;
 
+    /** Quanto tempo a linha fica guardada (spec §10.1, G1): depois disso, a limpeza diária apaga. */
+    public const GUARDA_EM_MESES = 12;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]

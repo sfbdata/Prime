@@ -80,6 +80,12 @@ final class AgendaDeTarefas implements ScheduleProviderInterface
             'comando' => 'app:conector:faxinar --no-interaction',
             'cron'    => '10 1 * * *',
         ],
+        // 1h30: guarda de 12 meses das batidas recusadas por GPS do ponto (docs/specs/ponto-recusas-de-gps.md, 10.1).
+        // Apaga, de todos os escritórios, as linhas com mais de 12 meses; rodar de novo apaga 0. Depois das purgas da 0h.
+        'app:ponto:limpar-recusas' => [
+            'comando' => 'app:ponto:limpar-recusas --no-interaction',
+            'cron'    => '30 1 * * *',
+        ],
         // Dia 11, 1h: importação dos índices do BCB (INPC, IPCA e taxa legal), como no DEPLOY.md
         // (04h UTC). Ligada por decisão do dono em 23/10/2026.
         'app:importar-indices-monetarios' => [

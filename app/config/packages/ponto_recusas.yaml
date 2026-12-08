@@ -1,0 +1,11 @@
+# Limite da gravação das batidas recusadas por GPS (spec docs/specs/ponto-recusas-de-gps.md, §10.3). Bloco próprio, fora
+# do framework.yaml (arquivo quente entre sessões); o Symfony junta os limitadores dos arquivos.
+framework:
+    rate_limiter:
+        # A linha da recusa, por pessoa (chave = id do usuário): até 30 a cada 10 minutos. Consumido no
+        # RegistrarBatidaRecusadaUseCase, só quando há recusa de GPS. Limita a GRAVAÇÃO, nunca a batida: acima do
+        # limite a recusa responde igual e a linha não é gravada (F1 a F5).
+        ponto_batida_recusada:
+            policy: sliding_window
+            limit: 30
+            interval: '10 minutes'

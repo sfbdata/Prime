@@ -1112,7 +1112,7 @@ final class PontoController extends AbstractController
                 $permitido = $this->trabalhoExterno->permitido($tenant);
                 if (!$permitido || !TrabalhoExternoDaBatida::foiPedido($data)) {
                     $recusa = $posicao->recusaComChave($permitido);
-                    $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::daSituacaoDaCerca($posicao->situacao), $user, $tenant, $envio, $precisaoGpsFloat);
+                    $this->registrarRecusaDeGps(MotivoDaRecusaDeGps::daPosicaoNaCerca($posicao), $user, $tenant, $envio, $precisaoGpsFloat);
                     $titulo = $recusa['titulo']->traduzir($this->tradutor);
                     $detalhe = $recusa['detalhe']->traduzir($this->tradutor) . ($recusa['saida']?->traduzir($this->tradutor) ?? '');
 

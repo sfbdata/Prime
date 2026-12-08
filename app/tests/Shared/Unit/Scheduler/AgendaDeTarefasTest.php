@@ -46,6 +46,8 @@ final class AgendaDeTarefasTest extends TestCase
             'app:documentos:purgar-lixeira' => ['app:documentos:purgar-lixeira --no-interaction', '50 0 * * *', '50 3 * * *'],
             // Nova (conector de I.A., PR 3): faxina das tabelas do conector, 1h10 de Brasília.
             'app:conector:faxinar' => ['app:conector:faxinar --no-interaction', '10 1 * * *', '10 4 * * *'],
+            // Nova (ponto, recusas de GPS): guarda de 12 meses das batidas recusadas, 1h30 de Brasília.
+            'app:ponto:limpar-recusas' => ['app:ponto:limpar-recusas --no-interaction', '30 1 * * *', '30 4 * * *'],
             'app:importar-indices-monetarios' => ['app:importar-indices-monetarios --no-interaction', '0 1 11 * *', '0 4 11 * *'],
             // Nova (convênios, PR 3): o "UTC antigo" é a mesma hora em UTC, para a prova do fuso.
             'app:convenios:sincronizar-vinculos' => ['app:convenios:sincronizar-vinculos --no-interaction', '10 2 * * *', '10 5 * * *'],
