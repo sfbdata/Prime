@@ -36,7 +36,8 @@ final class RedeDoPedido
     public static function redePublica(?string $ip): ?string
     {
         $ip = $ip === null ? '' : trim($ip);
-        if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+        // O filtro devolve o próprio IP quando ele é válido e de alcance global; qualquer outra resposta é recusa.
+        if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== $ip) {
             return null;
         }
         $bytes = (string) inet_pton($ip);   // o IP já foi validado acima
