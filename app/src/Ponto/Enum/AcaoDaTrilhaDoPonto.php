@@ -17,7 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * entram como inclusão, ajuste, desconsideração e ajuste desfeito; a inclusão do esquecimento abonado continua como
  * "Batida do esquecimento abonado". A batida que só entrou pela precisão do GPS (spec ponto-cerca-gps-incerto) ganha,
  * além da "Batida registrada", a "Batida aceita pela margem do GPS". A batida sem GPS que entrou pela rede conhecida
- * de uma sede (spec ponto-sem-gps-rede-do-escritorio) ganha a "Batida aceita pela rede do escritório".
+ * de uma sede (spec ponto-sem-gps-rede-do-escritorio) ganha a "Batida aceita pela rede do escritório"; a conferência do
+ * local dela, depois, "Local da batida conferido" ou "Local da batida divergente".
  */
 enum AcaoDaTrilhaDoPonto: string
 {
@@ -60,6 +61,11 @@ enum AcaoDaTrilhaDoPonto: string
     // ponto-sem-gps-rede-do-escritorio §4.2, R8): grava junto com a batida, com o id dela e o id e o nome da sede. Sem a
     // rede e sem o IP.
     case BatidaAceitaPelaRede = 'batida_aceita_pela_rede';
+    // A conferência do local da batida aceita pela rede (spec ponto-sem-gps-rede-do-escritorio §5.2, V8): a leitura do
+    // GPS que chegou depois caiu dentro de uma sede (conferido) ou com certeza fora (divergente). Grava junto com a
+    // conferência, com o id da batida, o resultado, a sede e a distância. Sem o IP e sem a rede.
+    case LocalDaBatidaConferido = 'local_da_batida_conferido';
+    case LocalDaBatidaDivergente = 'local_da_batida_divergente';
 
     public function rotulo(): string
     {
@@ -91,6 +97,8 @@ enum AcaoDaTrilhaDoPonto: string
             self::BatidaAceitaPelaMargem => 'Batida aceita pela margem do GPS',
             self::HoraDaBatidaDivergente => 'Hora da batida divergente',
             self::BatidaAceitaPelaRede  => 'Batida aceita pela rede do escritório',
+            self::LocalDaBatidaConferido => 'Local da batida conferido',
+            self::LocalDaBatidaDivergente => 'Local da batida divergente',
         };
     }
 

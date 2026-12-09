@@ -414,6 +414,9 @@ final class PurgarEscritorioUseCase
         // emitida vista (NO ACTION), então sai antes dela; nada aponta para o aceite.
         ['ponto_folha_aceite', 'tenant_id = :tenant'],
         ['ponto_folha_emitida', 'tenant_id = :tenant'],
+        // Conferência do local da batida aceita pela rede (spec ponto-sem-gps-rede-do-escritorio F3): FKs de tenant, batida e
+        // pessoa sem cascata (a da sede SET NULL); sai antes das batidas. Nada a referencia.
+        ['ponto_conferencia_de_local', 'tenant_id = :tenant'],
         // A batida gravada só sai na purga: o gatilho `registro_ponto_so_insercao` deixa o DELETE passar só com
         // `bluejus.purga_do_escritorio` igual ao escritório da linha (ver escapeDaBatidaDoPonto()).
         ['registro_ponto', 'tenant_id = :tenant'],

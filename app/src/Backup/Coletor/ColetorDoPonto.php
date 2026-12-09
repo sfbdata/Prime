@@ -106,6 +106,9 @@ final class ColetorDoPonto implements ColetorDoBackup
             'trabalho_externo'   => $b->isTrabalhoExterno(),
             // Spec ponto-sem-gps-rede-do-escritorio E3: a batida sem GPS aceita pela rede do escritório
             'validada_pela_rede' => $b->isValidadaPelaRede(),
+            // Spec ponto-sem-gps-rede-do-escritorio F3: o resultado da conferência do local dessa batida (conferido ou
+            // divergente), sem a coordenada lida; nulo sem conferência
+            'conferencia_do_local' => $b->resultadoDaConferenciaDoLocal()?->value,
             // M19.1: true = rosto conferido; false = sem a facial, com o evento "Facial não conferida"; null = sem facial
             'facial_conferida'   => $b->getFacialConferida(),
             'enviada_sem_internet' => $b->isEnviadaSemInternet(),

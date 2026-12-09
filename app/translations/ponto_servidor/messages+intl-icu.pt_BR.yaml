@@ -180,6 +180,11 @@ ponto_servidor:
             sem_jornada: "Para escolher só para esta pessoa, salve antes a jornada personalizada dela. Até lá, vale a escolha do escritório."
         equipe:
             fora_da_equipe: "Pessoa não encontrada na equipe deste escritório."
+        # Spec ponto-sem-gps-rede-do-escritorio §5.2: a conferência do local da batida aceita pela rede do escritório.
+        conferencia_local:
+            nao_encontrada: "Batida não encontrada."
+            prazo_terminou: "O prazo para conferir o local desta batida terminou."
+            ja_conferido: "O local desta batida já foi conferido."
         exclusao_justificativa:
             nao_encontrada: "Justificativa não encontrada."
             de_outra_pessoa: "Só quem enviou a justificativa pode excluí-la."
@@ -301,6 +306,8 @@ ponto_servidor:
             sistema: "Sistema"
             aceita_pela_margem: "{sede} a {distancia} m, raio de {raio} m, precisão do GPS de {precisao} m"
             aceita_pela_rede: "{sede}, sem leitura de GPS"
+            local_lido: "{sede} a {distancia} m"
+            local_sem_sede: "nenhuma sede com localização"
         trilha_acao:
             batida_registrada: "Batida registrada"
             batida_do_esquecimento: "Batida do esquecimento abonado"
@@ -329,6 +336,8 @@ ponto_servidor:
             batida_aceita_pela_margem: "Batida aceita pela margem do GPS"
             hora_da_batida_divergente: "Hora da batida divergente"
             batida_aceita_pela_rede: "Batida aceita pela rede do escritório"
+            local_da_batida_conferido: "Local da batida conferido"
+            local_da_batida_divergente: "Local da batida divergente"
     facial:
         erro:
             desafio_vencido: "A conferência demorou demais. Tente de novo."

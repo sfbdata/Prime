@@ -5,6 +5,7 @@ namespace App\Ponto\Entity;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Sede;
 use App\Entity\Tenant\Tenant;
+use App\Ponto\Enum\ResultadoDaConferenciaDeLocal;
 use App\Ponto\Model\AjusteDaMarcacao;
 use App\Ponto\Model\MarcacaoDoPonto;
 use App\Shared\Contract\Auditavel;
@@ -129,6 +130,11 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
     // office nem trabalho externo; a folha mostra o selo "Rede do escritório".
     #[ORM\Column(options: ['default' => false])]
     private bool $validadaPelaRede = false;
+
+    // Spec ponto-sem-gps-rede-do-escritorio §5.4 (G4): o resultado da conferência do local, que mora em outra tabela
+    // (ponto_conferencia_de_local). Não é coluna: o leitor das batidas efetivas o anota junto com as batidas do período,
+    // na mesma consulta, para a folha não consultar por linha. Nulo sem conferência ou fora desse leitor.
+    private ?ResultadoDaConferenciaDeLocal $conferenciaDoLocal = null;
 
     public function __construct()
     {
@@ -386,6 +392,20 @@ class RegistroPonto implements Auditavel, TenantAware, MarcacaoDoPonto
         $this->validadaPelaRede = $validadaPelaRede;
 
         return $this;
+    }
+
+    public function resultadoDaConferenciaDoLocal(): ?ResultadoDaConferenciaDeLocal
+    {
+        return $this->conferenciaDoLocal;
+    }
+
+    /**
+     * Só o leitor das batidas efetivas ({@see \App\Ponto\Repository\RegistroPontoRepository}) chama: anota o resultado
+     * da conferência do local lido na mesma consulta (G4). Não muda a batida gravada nem vai ao banco.
+     */
+    public function anotarConferenciaDoLocal(?ResultadoDaConferenciaDeLocal $resultado): void
+    {
+        $this->conferenciaDoLocal = $resultado;
     }
 
     /**

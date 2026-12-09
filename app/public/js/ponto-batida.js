@@ -692,6 +692,34 @@
     }
 
     /**
+     * Manda ao servidor a leitura do GPS que confere o local da batida aceita pela rede do escritório (spec
+     * ponto-sem-gps-rede-do-escritorio §5.3, K2 a K4). Não mexe na tela e não guarda nada na fila sem internet.
+     *
+     * Resolve com `true` quando vale mandar outra leitura depois: o servidor respondeu `incerta`, ou o envio falhou
+     * (sem rede, ou `ENVIO_PRAZO_MS` estourado). Qualquer outra resposta resolve com `false`: `conferido`,
+     * `divergente` e toda recusa (401, 403, 404, 409, 422, 500). Nunca rejeita.
+     */
+    async function enviarConferenciaDoLocal(url, leitura) {
+        const abortoDoEnvio = new AbortController();
+        const prazoDoEnvio  = setTimeout(() => abortoDoEnvio.abort(), ENVIO_PRAZO_MS);
+        try {
+            const resposta = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ latitude: leitura.latitude, longitude: leitura.longitude, precisaoGps: leitura.precisaoGps }),
+                signal: abortoDoEnvio.signal
+            });
+            const corpo = resposta.ok ? await resposta.json().catch(() => null) : null;
+
+            return !!(corpo && corpo.data && corpo.data.resultado === 'incerta');
+        } catch (erro) {
+            return true;
+        } finally {
+            clearTimeout(prazoDoEnvio);
+        }
+    }
+
+    /**
      * Busca o HTML atual da tela do ponto (mesma URL, `GET`, sem cache) e devolve o documento
      * lido, para quem chama trocar só as regiões que mudaram com a batida, sem recarregar a página.
      * Recarregar zerava a liberação de áudio do navegador e o toque seguinte do alerta do ponto
@@ -785,6 +813,7 @@
         lerPosicaoComPrazo,
         novoIdDeEnvio,
         enviarBatida,
+        enviarConferenciaDoLocal,
         buscarTelaDoPonto,
         avisarSincronizacaoDaFila,
         pedirPermissaoDeNotificacao,

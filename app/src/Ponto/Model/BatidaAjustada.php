@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Ponto\Model;
 
+use App\Ponto\Enum\ResultadoDaConferenciaDeLocal;
+
 /**
  * A batida como a folha a conta depois de ajustada (E10, plano-e10-ponto §6): a cabeça de uma linhagem de
  * `ponto_ajuste`, com o tipo e a data/hora que o último ajuste deu. A raiz é o registro original (alvo 'b{id}') ou a
  * inclusão feita pelo gestor (alvo 'a{id}', sem registro: `getId()` nulo).
  *
  * Da original ficam o home office e o trabalho externo (o lugar do trabalho, E12), a marca da rede do escritório (spec
- * ponto-sem-gps-rede-do-escritorio E3), o reconhecimento facial (M19.1: o
+ * ponto-sem-gps-rede-do-escritorio E3) e a conferência do local dela (§5.4), o reconhecimento facial (M19.1: o
  * ajuste muda a hora ou o tipo, não quem bateu) e a observação, se quem monta quiser preservá-la; a ajustada nunca é "sem internet" nem "feita pelo colaborador": quem deu a forma atual foi o gestor.
  * A inclusão do gestor não tem original: nem home office, nem trabalho externo, nem rede do escritório, nem facial.
  */
@@ -29,6 +31,7 @@ final readonly class BatidaAjustada implements MarcacaoDoPonto
         private bool $trabalhoExterno = false,
         private ?bool $facialConferida = null,
         private bool $validadaPelaRede = false,
+        private ?ResultadoDaConferenciaDeLocal $conferenciaDoLocal = null,
     ) {
         if (($registroId === null) === ($inclusaoId === null)) {
             throw new \LogicException('A batida ajustada tem uma raiz só: o registro original ou a inclusão.');
@@ -73,6 +76,11 @@ final readonly class BatidaAjustada implements MarcacaoDoPonto
     public function isValidadaPelaRede(): bool
     {
         return $this->validadaPelaRede;
+    }
+
+    public function resultadoDaConferenciaDoLocal(): ?ResultadoDaConferenciaDeLocal
+    {
+        return $this->conferenciaDoLocal;
     }
 
     public function getFacialConferida(): ?bool

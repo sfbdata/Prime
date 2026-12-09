@@ -180,6 +180,11 @@ ponto_servidor:
             sem_jornada: "To choose for this person only, first save their custom workday. Until then, the firm's choice applies."
         equipe:
             fora_da_equipe: "Person not found in this firm's team."
+        # Spec ponto-sem-gps-rede-do-escritorio §5.2: a conferência do local da batida aceita pela rede do escritório.
+        conferencia_local:
+            nao_encontrada: "Punch not found."
+            prazo_terminou: "The time to verify the location of this punch is over."
+            ja_conferido: "The location of this punch has already been verified."
         exclusao_justificativa:
             nao_encontrada: "Justification not found."
             de_outra_pessoa: "Only the person who sent the justification can delete it."
@@ -301,6 +306,8 @@ ponto_servidor:
             sistema: "System"
             aceita_pela_margem: "{sede} at {distancia} m, radius of {raio} m, GPS accuracy of {precisao} m"
             aceita_pela_rede: "{sede}, no GPS reading"
+            local_lido: "{sede} at {distancia} m"
+            local_sem_sede: "no office location"
         trilha_acao:
             batida_registrada: "Punch recorded"
             batida_do_esquecimento: "Forgotten punch excused"
@@ -329,6 +336,8 @@ ponto_servidor:
             batida_aceita_pela_margem: "Punch accepted within the GPS margin"
             hora_da_batida_divergente: "Punch time mismatch"
             batida_aceita_pela_rede: "Punch accepted by the office network"
+            local_da_batida_conferido: "Punch location verified"
+            local_da_batida_divergente: "Punch location mismatch"
     facial:
         erro:
             desafio_vencido: "The check took too long. Try again."

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ponto\Model;
 
+use App\Ponto\Enum\ResultadoDaConferenciaDeLocal;
+
 /**
  * Uma batida como a folha a conta (E10, plano-e10-ponto §6): a original sem ajuste ({@see \App\Ponto\Entity\RegistroPonto})
  * ou a cabeça de uma linhagem de ajustes ({@see BatidaAjustada}). Os leitores do Ponto trabalham com esta interface,
@@ -32,6 +34,13 @@ interface MarcacaoDoPonto
      * marca, como o home office. A ajustada guarda a da original; a inclusão do gestor, false.
      */
     public function isValidadaPelaRede(): bool;
+
+    /**
+     * O resultado da conferência do local da batida aceita pela rede (spec ponto-sem-gps-rede-do-escritorio §5.4), lido
+     * junto com as batidas do período (G4): nulo sem conferência. A ajustada guarda o da original; a inclusão do
+     * gestor, nulo.
+     */
+    public function resultadoDaConferenciaDoLocal(): ?ResultadoDaConferenciaDeLocal;
 
     /**
      * O reconhecimento facial da batida (M19.1): true conferido, false sem a facial com o evento "Facial não conferida"

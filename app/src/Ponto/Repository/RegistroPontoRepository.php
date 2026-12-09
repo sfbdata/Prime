@@ -7,6 +7,7 @@ use App\Ponto\Entity\JustificativaPonto;
 use App\Ponto\Entity\PontoAjuste;
 use App\Ponto\Entity\RegistroPonto;
 use App\Entity\Tenant\Tenant;
+use App\Ponto\Enum\ResultadoDaConferenciaDeLocal;
 use App\Ponto\Enum\TipoDoAjuste;
 use App\Ponto\Model\AjusteDaMarcacao;
 use App\Ponto\Model\AlvoDoAjuste;
@@ -43,6 +44,9 @@ class RegistroPontoRepository extends ServiceEntityRepository
      * - `{escopo_o}` e `{escopo_a}`: o mesmo recorte de pessoa e escritório (`ESCOPO_*`), no registro e no ajuste.
      * - `efetiva_*`: a forma que a folha conta. `ajuste_*`: a cabeça, nula na batida sem ajuste; `ajuste_inclusao` é a
      *   raiz da inclusão (o alvo 'a{id}'), nula na linhagem de um registro.
+     * - `conferencia_do_local`: o resultado da conferência do local do registro original (spec
+     *   ponto-sem-gps-rede-do-escritorio §5.4, G4), no mesmo escritório; nulo sem conferência e na inclusão. Vem na mesma
+     *   consulta, para a folha não consultar por linha.
      *
      * Contra o ajuste forjado por SQL cru (a gravação não cria nenhum destes), um ajuste só mexe na conta da pessoa e do
      * escritório dele: preso ao registro de outro escritório ou de outra pessoa, não esconde o registro nem entra na
@@ -54,7 +58,7 @@ class RegistroPontoRepository extends ServiceEntityRepository
 SELECT {colunas}, o.data_hora AS efetiva_quando, o.tipo AS efetiva_tipo, o.user_id AS efetiva_pessoa,
        o.tenant_id AS efetiva_escritorio, NULL::int AS ajuste_id, NULL::int AS ajuste_inclusao,
        NULL::varchar AS ajuste_tipo, NULL::varchar AS ajuste_autor, NULL::timestamp AS ajuste_em,
-       NULL::int AS ajuste_justificativa
+       NULL::int AS ajuste_justificativa, {conferencia} AS conferencia_do_local
 FROM registro_ponto o
 WHERE {escopo_o} AND o.data_hora BETWEEN :inicio AND :fim
   AND NOT EXISTS (SELECT 1 FROM ponto_ajuste l
@@ -62,7 +66,7 @@ WHERE {escopo_o} AND o.data_hora BETWEEN :inicio AND :fim
 UNION ALL
 SELECT {colunas}, a.data_hora_nova, a.tipo_marcacao_nova, a.user_id, a.tenant_id, a.id,
        CASE WHEN a.registro_ponto_id IS NULL THEN COALESCE(a.inclusao_id, a.id) END,
-       a.tipo, a.autor_nome, a.criado_em, a.justificativa_id
+       a.tipo, a.autor_nome, a.criado_em, a.justificativa_id, {conferencia}
 FROM ponto_ajuste a
 LEFT JOIN registro_ponto o ON o.id = a.registro_ponto_id AND o.tenant_id = a.tenant_id AND o.user_id = a.user_id
 WHERE {escopo_a} AND a.data_hora_nova BETWEEN :inicio AND :fim
@@ -70,6 +74,12 @@ WHERE {escopo_a} AND a.data_hora_nova BETWEEN :inicio AND :fim
   AND NOT EXISTS (SELECT 1 FROM ponto_ajuste s
                   WHERE s.anterior_id = a.id AND s.tenant_id = a.tenant_id AND s.user_id = a.user_id)
 SQL;
+
+    /**
+     * O resultado da conferência do local do registro original `o` (spec ponto-sem-gps-rede-do-escritorio §5.4, G4): uma
+     * por batida (a única em `registro_ponto_id`), no mesmo escritório da batida.
+     */
+    private const SQL_CONFERENCIA_DO_LOCAL = '(SELECT c.resultado FROM ponto_conferencia_de_local c WHERE c.registro_ponto_id = o.id AND c.tenant_id = o.tenant_id)';
 
     /** O recorte das efetivas: a pessoa NESTE escritório. `{x}` vira o alias do registro e o do ajuste. */
     private const ESCOPO_DA_PESSOA = '{x}.user_id = :usuario AND {x}.tenant_id = :escritorio';
@@ -105,6 +115,7 @@ SQL;
         'ajuste_autor' => 'string',
         'ajuste_em' => 'datetime_immutable',
         'ajuste_justificativa' => 'integer',
+        'conferencia_do_local' => 'string',
     ];
 
     /** Sem janela de datas: todas as batidas da pessoa (o PostgreSQL compara timestamp com o infinito). */
@@ -295,6 +306,31 @@ SQL, self::sqlDasEfetivas(self::ESCOPO_DA_PESSOA, self::SO_O_ID));
             ->setParameter('tenant', $tenant)
             ->setParameter('idEnvio', $idEnvio)
             ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * A batida da PRÓPRIA pessoa NESTE escritório, pelo id (spec ponto-sem-gps-rede-do-escritorio §5.2, V1): a de outra
+     * pessoa, a de outro escritório e o id que não existe (inclusive acima do maior INT) dão nulo, e quem chama responde
+     * 404. Tenant explícito além do filtro.
+     *
+     * E10: lê o registro ORIGINAL, de propósito. A conferência do local é da batida que entrou pela rede, como o
+     * comprovante (E15), mesmo que um ajuste a tenha corrigido depois.
+     */
+    public function daPessoaPeloId(User $user, Tenant $tenant, int $id): ?RegistroPonto
+    {
+        if ($id < 1 || $id > self::MAIOR_ID) {
+            return null;
+        }
+
+        return $this->createQueryBuilder('r')
+            ->andWhere('r.id = :id')
+            ->andWhere('r.user = :user')
+            ->andWhere('r.tenant = :tenant')
+            ->setParameter('id', $id)
+            ->setParameter('user', $user)
+            ->setParameter('tenant', $tenant)
             ->getQuery()
             ->getOneOrNullResult();
     }
@@ -491,8 +527,14 @@ SQL, self::sqlDasEfetivas(self::ESCOPO_DA_PESSOA, self::SO_O_ID));
     private static function efetivaDaLinha(array $linha): MarcacaoDoPonto
     {
         $original = $linha[0] ?? null;
+        $conferencia = ResultadoDaConferenciaDeLocal::tryFrom((string) ($linha['conferencia_do_local'] ?? ''));
         if ($linha['ajuste_id'] === null) {
-            return $original instanceof RegistroPonto ? $original : throw new \LogicException('Batida efetiva sem registro e sem ajuste.');
+            if (!$original instanceof RegistroPonto) {
+                throw new \LogicException('Batida efetiva sem registro e sem ajuste.');
+            }
+            $original->anotarConferenciaDoLocal($conferencia);   // G4: lida na mesma consulta
+
+            return $original;
         }
         $original = $original instanceof RegistroPonto ? $original : null;
 
@@ -514,6 +556,7 @@ SQL, self::sqlDasEfetivas(self::ESCOPO_DA_PESSOA, self::SO_O_ID));
             $original?->isTrabalhoExterno() ?? false,
             $original?->getFacialConferida(),
             $original?->isValidadaPelaRede() ?? false,
+            $conferencia,
         );
     }
 
@@ -527,6 +570,7 @@ SQL, self::sqlDasEfetivas(self::ESCOPO_DA_PESSOA, self::SO_O_ID));
     {
         return strtr(self::SQL_EFETIVAS, [
             '{colunas}' => $colunas,
+            '{conferencia}' => self::SQL_CONFERENCIA_DO_LOCAL,
             '{escopo_o}' => str_replace('{x}', 'o', $escopo),
             '{escopo_a}' => str_replace('{x}', 'a', $escopo),
         ]);

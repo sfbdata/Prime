@@ -7,6 +7,7 @@ namespace App\Ponto\Service;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Sede;
 use App\Ponto\DTO\DadosDoComprovante;
+use App\Ponto\Entity\ConferenciaDeLocal;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
 use App\Ponto\Entity\JustificativaPonto;
@@ -100,6 +101,8 @@ final class DetalheDaTrilhaDoPonto
         'sistema' => 'Sistema',
         'aceita_pela_margem' => '{sede} a {distancia} m, raio de {raio} m, precisão do GPS de {precisao} m',
         'aceita_pela_rede' => '{sede}, sem leitura de GPS',
+        'local_lido' => '{sede} a {distancia} m',
+        'local_sem_sede' => 'nenhuma sede com localização',
     ];
 
     /** A chave da coluna "Detalhe" no catálogo, pelo nome em {@see self::PORTUGUES}. */
@@ -160,6 +163,24 @@ final class DetalheDaTrilhaDoPonto
             'registro_id' => $batida->getId(),
             'sede_id'     => $sede->getId(),
             'sede'        => $sede->getNome(),
+        ];
+    }
+
+    /**
+     * A conferência do local da batida aceita pela rede (spec ponto-sem-gps-rede-do-escritorio §5.2, V8): o colaborador,
+     * o id da batida, o resultado e a sede gravada (a aceita, no conferido; a mais próxima, no divergente; nenhuma sem
+     * sede válida) com a distância em metros. Sem a coordenada, sem o IP e sem a rede.
+     *
+     * @return array{colaborador_id: ?int, colaborador: ?string, registro_id: ?int, resultado: string, sede_id: ?int, sede: ?string, distancia: ?int}
+     */
+    public static function daConferenciaDeLocal(ConferenciaDeLocal $conferencia): array
+    {
+        return self::colaborador($conferencia->getUser()) + [
+            'registro_id' => $conferencia->getRegistroPonto()->getId(),
+            'resultado'   => $conferencia->getResultado()->value,
+            'sede_id'     => $conferencia->getSede()?->getId(),
+            'sede'        => $conferencia->getSede()?->getNome(),
+            'distancia'   => $conferencia->getDistanciaMetros(),
         ];
     }
 
@@ -442,7 +463,7 @@ final class DetalheDaTrilhaDoPonto
             AcaoDaTrilhaDoPonto::FolhaAssinada,
             AcaoDaTrilhaDoPonto::FolhaAssinadaComRessalva => self::textoDaCompetencia($detalhe, $d),
             AcaoDaTrilhaDoPonto::BatidaAceitaPelaMargem => self::textoDaMargem($detalhe, $d),
-            AcaoDaTrilhaDoPonto::BatidaAceitaPelaRede => $d('aceita_pela_rede', ['sede' => self::textoDe($detalhe, 'sede') ?? '']),
+            AcaoDaTrilhaDoPonto::BatidaAceitaPelaRede, AcaoDaTrilhaDoPonto::LocalDaBatidaConferido, AcaoDaTrilhaDoPonto::LocalDaBatidaDivergente => self::textoDoLocal($evento, $detalhe, $d),
             default                                   => self::textoDaJustificativa($detalhe, $d),
         };
     }
@@ -508,6 +529,24 @@ final class DetalheDaTrilhaDoPonto
             . (($detalhe['pela_rede'] ?? false) === true ? ' · ' . $d('marca_rede_do_escritorio') : '');
 
         return ($momento !== null ? $d('as', ['item' => $tipo, 'hora' => $momento]) : $tipo) . $marcas;
+    }
+
+    /**
+     * O local dos eventos da rede do escritório (spec ponto-sem-gps-rede-do-escritorio): "Sede Paulista, sem leitura de
+     * GPS" na batida aceita pela rede (R8); "Sede Paulista a 1200 m" na conferência do local (V8), ou "nenhuma sede com
+     * localização" quando o escritório não tinha sede válida. O resultado da conferência está no rótulo.
+     *
+     * @param array<string, mixed> $detalhe
+     * @param \Closure(string, array<string, string>=): string $d o pedaço de texto pelo nome (português ou catálogo)
+     */
+    private static function textoDoLocal(?AcaoDaTrilhaDoPonto $evento, array $detalhe, \Closure $d): string
+    {
+        $sede = self::textoDe($detalhe, 'sede');
+        if ($evento === AcaoDaTrilhaDoPonto::BatidaAceitaPelaRede) {
+            return $d('aceita_pela_rede', ['sede' => $sede ?? '']);
+        }
+
+        return $sede === null ? $d('local_sem_sede') : $d('local_lido', ['sede' => $sede, 'distancia' => self::textoDe($detalhe, 'distancia') ?? '']);
     }
 
     /**

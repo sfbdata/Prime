@@ -83,6 +83,12 @@ final class DetalheDaTrilhaDoPontoTest extends TestCase
         $rede = ['colaborador_id' => 7, 'colaborador' => 'Ana', 'registro_id' => 31, 'sede_id' => 4, 'sede' => 'Sede Paulista'];
 
         yield 'batida aceita pela rede do escritório (spec ponto-sem-gps-rede-do-escritorio R8)' => ['batida_aceita_pela_rede', $rede, 'Ana: Sede Paulista, sem leitura de GPS'];
+
+        $local = ['colaborador_id' => 7, 'colaborador' => 'Ana', 'registro_id' => 31, 'sede_id' => 4, 'sede' => 'Sede Paulista'];
+
+        yield 'local da batida conferido (spec ponto-sem-gps-rede-do-escritorio V8)' => ['local_da_batida_conferido', ['resultado' => 'conferido', 'distancia' => 12] + $local, 'Ana: Sede Paulista a 12 m'];
+        yield 'local da batida divergente (V8)' => ['local_da_batida_divergente', ['resultado' => 'divergente', 'distancia' => 1250] + $local, 'Ana: Sede Paulista a 1250 m'];
+        yield 'local da batida divergente sem sede válida (V8)' => ['local_da_batida_divergente', ['resultado' => 'divergente', 'distancia' => null, 'sede_id' => null, 'sede' => null] + $local, 'Ana: nenhuma sede com localização'];
     }
 
     /** @param array<string, mixed> $detalhe */

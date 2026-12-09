@@ -494,6 +494,10 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // pessoa e dia), gravada por DBAL em transação própria, fora da unidade de trabalho, e apagada em 14 dias. Não é
         // ação de ninguém nem dado que alguém edita: uma linha no audit_log por batida só repetiria a batida.
         \App\Ponto\Entity\RedeDaSede::class,
+        // Conferência do local da batida pela rede (spec ponto-sem-gps-rede-do-escritorio §5.1): só se acrescenta e nunca se
+        // altera, é gravada por DBAL fora da unidade de trabalho (o listener do audit_log nem a veria) e o rastro é a trilha
+        // do Ponto (local_da_batida_conferido e local_da_batida_divergente), no mesmo COMMIT, sem a coordenada.
+        \App\Ponto\Entity\ConferenciaDeLocal::class,
     ];
 
     private EntityManagerInterface $em;

@@ -26,6 +26,8 @@ ponto_folha:
     home_office_dica: Entry made from home office
     rede_do_escritorio: Office network
     rede_do_escritorio_dica: Entry accepted by the office network, without a GPS reading.
+    local_divergente: Location mismatch
+    local_divergente_dica: The location read after the entry was outside the office area.
     sem_internet: Offline
     sem_internet_dica: 'Entry sent offline: the device time applies.'
     # M19.1: a coluna "Reconhecimento facial" da folha (valor do dia, dica por batida e legenda do vazio)
