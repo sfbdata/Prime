@@ -8,6 +8,67 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.32.0] - 2026-12-09
+
+### Adicionado
+
+- Acesso guiado, nível 2 "Simulação de atendimento" (desenho bj-guia-v3.js de 09/12/26): 16 cenas numeradas e o "Fim do treinamento", com a cliente fictícia Maria Alves de Souza, em `public/js/acesso-guiado-cenas.js` (pontos de extensão do `BJGuia`).
+- Cena 1 pergunta o tratamento (Dr., Dra., Só pelo nome) e grava em `trat`.
+- Balão com dica (lâmpada verde), aviso "Este comando não está nesta tela" e botão "Abrir esta tela", que só aparece quando o menu oferece a tela (permissão, plano, módulo ligado) e a pessoa não está nela.
+- Mapa de telas no `data-guia-links`: cálculo, ponto, painel e Service Desk somados aos que já existiam.
+- Textos em pt_BR e en no catálogo `menu.usuario.guia.cena`.
+- Acesso guiado, nível 3 "Domínio por módulo" (desenho bj-guia-v3.js de 09/12/26): 7 fases (Expediente, Demandas, Minhas Metas, Push Processual, Assinatura, Agenda, Trabalho Externo) com 29 passos, cada um com texto curto e "Detalhar mais".
+- Janela "APROFUNDADO POR MÓDULO" com a barra de módulos concluídos e uma linha por fase (CONCLUÍDA, passo em que parou ou total de passos); ao concluir uma fase, a janela volta.
+- No balão do nível 3: "Abrir esta tela" leva à aba da fase quando a pessoa está em outra tela, com o aviso de que o comando não está ali; o guia retoma no mesmo passo.
+- Textos do desenho que prometiam função que o sistema não tem foram ajustados ao que cada tela faz (lista no PR). Arquivos próprios: public/js/acesso-guiado-fases.js e public/css/acesso-guiado-fases.css.
+- Acesso guiado em 3 níveis (desenho bj-guia-v3.js de 09/12/26): estado em `guia.estado` com progresso por nível (`base`, `av`, `pro` por fase: fim, passo, vezes), tratamento (`trat`) e sessão para retomar; mesclagem profunda no `GravarEstadoDoGuiaUseCase`; o formato antigo `{fim}` continua aceito.
+- Janela de escolha dos níveis (Conhecer o sistema, Simulação de atendimento, Domínio por módulo) com selos CONCLUÍDO, PAROU NO nº e NÃO VISTO.
+- Entradas novas: capelo na barra do topo, item "Acesso guiado" no menu do perfil e botão "Abrir acesso guiado" em Configurações.
+- Nível base: passos 1, 4, 16 e 17 com os textos do desenho, tratamento Dr./Dra.; "Ver depois" guarda o passo e "Repetir" no último passo.
+- Cadastro pela Assinatura (site assinatura.bluejus.com.br, pedido de 09/12): `/cadastro?produto=assinatura` fica na sessão como o Voto e o Ponto (`ProdutoDoCadastro::PERMITIDOS`); o escritório nasce com a contratação da Assinatura (origem `cadastro`), sem os marcadores do Expediente (`CriarContaEEscritorioUseCase::PRODUTOS_DO_CADASTRO`), e abre na tela da Assinatura (`assinatura_eletronica_index` entra em `DestinoPosLogin::PAGINAS`). O "Criar conta" avisa "Esta conta vai nascer só com o BlueJus Assinatura" e mantém o link para a conta completa. Sem migration. Teste novo `CadastroPelaAssinaturaTest` (e-mail, Google e Facebook). Vhost `scripts/vps/vhosts/assinatura.conf.https-pendente` (cópia do Ponto, inativo até o DNS e o certificado).
+- nginx de produção: `bluejus.com.br/site` passa a entregar a página do programa BlueJus Site (`site.html` do repositório sfbdata/sites-bluejus), no mesmo regex das outras páginas do site (`nginx/conf.d/nginx.prod.conf`). Nenhuma rota do sistema usa `/site`; `/site/...` continua no sistema.
+- `NginxDosSitesEstaticosTest` confere o novo endereço.
+- Voto, janela "Assistir" da pauta (desenho "18 - Voto - VS 09.12.26", `vivoHtml`): botão "Projetar" fixo no canto, que alterna o modo projeção (fundo #0b3550, números de 86px) e pede tela cheia ao navegador; "Sair da projeção" ou o Esc do navegador voltam ao normal.
+- Resultado em verde (`.res`) quando a pauta está apurada, com o mesmo texto do relatório e do telão. Antes da apuração continua sem nenhum parcial de votos.
+- Quórum: "Quórum exigido X%, faltam N votos" (por unidade) ou "faltam X% da fração ideal" (por fração ideal, decisão do Coordenador de 09/12); "Sem exigência de quórum" quando a pauta abriu sem exigência. Antes de abrir, nada é dito sobre o quórum.
+- Cabeçalho com a descrição da pauta; rodapé diz que os votos permanecem cifrados (ou "Votação com voto aberto.").
+- A janela deixa de recarregar a página a cada 5 s: busca só os números numa rota JSON nova (`voto_assembleia_assistir_dados`, sem nome, e-mail nem unidade, `no-store`), então a tela cheia não cai. O cronômetro anda a cada segundo no navegador.
+- Voto aberto ao vivo: a janela lista nome e voto de cada unidade, só para quem já vê a relação nominal (`voto_ve_relacao`); nunca no voto secreto. A lista vai no JSON só nesse caso.
+- Números maiores na janela normal (54px), como no desenho.
+- Voto (desenho "18 - Voto - VS 09.12.26", bloco 3.A): **Canal com a mesa**. Nova tabela `voto.mensagem_da_mesa` (migration `Version20261209200000`), na ordem de purga do escritório.
+- Morador: na cédula, faixa "Canal com a mesa" com "Falar com a mesa", que leva a `/votar/{token}/mesa` (sem conta, pelo token da unidade, TenantFilter desligado como a cédula). Escolhe a votação, escreve (até 1000 caracteres, até 20 mensagens por unidade em cada assembleia) e vê só as mensagens da própria unidade, com a resposta da mesa e o selo de estado.
+- Aba Acompanhar: botão e item de menu "Falar com a mesa" em cada linha (escolhe a votação no cartão e avisa "Escreva a mensagem no canal com a mesa, abaixo.") e o cartão do desenho, com o selo "N aguardando resposta" / "Tudo respondido", o formulário Votação/Mensagem/Enviar e as mensagens com "Resposta da mesa:" e o selo "Respondida", "Com {nome}" ou "Aguardando a mesa".
+- Quem conduz a assembleia (nível Editar: comissão, Administração ou, sem equipe, quem edita o Voto) vê todas as mensagens, responde e encaminha a alguém da equipe com conta. Quem recebeu a mensagem encaminhada responde. Os demais veem só o que escreveram. Uma resposta por mensagem; 404 fora do escritório, 403 para quem vê e não pode.
+- Rotas novas: `voto_assembleia_cedula_mesa(_enviar)` (públicas, na barreira como exceção com motivo) e `voto_canal_mesa_{enviar,responder,encaminhar}` (POST com CSRF). O cartão entra no Acompanhar por `render(controller(...))`.
+- Voto (desenho "18 - Voto - VS 09.12.26", bloco 4): o clique direito numa linha que tem o menu de três pontos abre esse menu, no lugar do botão. Vale para a linha da aba Acompanhar, o cartão da aba Votar e a linha da pauta na gestão (`data-voto-menu-linha`, `js/voto-menu.js`). Linha sem menu, link e campo da linha deixam o menu do navegador. Os itens do menu abrem na mesma janela própria dos botões Assistir e Unidades, e o menu fecha ao clicar num link. A tecla Menu e o Shift+F10 também abrem.
+- Aba Acompanhar: cada linha ganha o menu de três pontos com "Assistir ao vivo" e, para quem vê a relação de votantes, "Lista nominal", que leva ao mesmo painel de Unidades. O botão "Unidades" continua na linha. Pauta que ainda espera a mesa: os itens mostram o aviso "ainda não aberta", como os botões.
+- Voto (desenho "18 - Voto - VS 09.12.26", bloco 1, PR 1.B): depois do voto, o comprovante sai sozinho para o e-mail cadastrado da unidade, pela fila `comercial` (mensagem `EnviarComprovanteDoVoto`, pedida só depois do COMMIT do voto).
+- Envio uma vez só: claim atômico na coluna nova `voto.assembleia_participacao.comprovante_enviado_em` (migration `Version20261209170000`). Falha do envio devolve o claim e a fila tenta de novo.
+- Não envia sem e-mail cadastrado, para unidade não apta nem em simulação. Não consome a cota de 3 reenvios por hora.
+- A linha do comprovante na cédula (`.vCpAut`) mostra "Enviamos o comprovante para {e-mail} assim que o voto foi registrado." depois do envio e "Enviando o comprovante para {e-mail}..." nos primeiros 15 minutos do voto. Voto antigo que nunca saiu sozinho e simulação não mostram a linha.
+- Sigilo: o envio lê só a participação (unidade, pauta e hora); o teste de arquitetura do comprovante passa a cobrir a mensagem, o handler e o UseCase novos.
+- Voto (desenho "18 - Voto - VS 09.12.26", bloco 1, PR 1.A): o cartão da pauta em que a unidade votou mostra o painel verde de voto registrado (`.vVotou`) com data, faixa da hora, código BJV e a frase de sigilo, no lugar da mensagem "Você já votou nesta pauta. Registrado às HH:MM".
+- Comprovante dentro do painel (`.vCp`): "Baixar comprovante" (PDF, rota nova `voto_assembleia_cedula_comprovante_pdf`, sem consumir a cota de 3 envios por hora), "Em imagem" e o campo que vira "Reenviar".
+- `MontadorDoComprovante` e `PdfDoComprovante` separam a montagem do comprovante, usada pelo e-mail e pelo download; o e-mail continua igual.
+- Mensagem de envio passa a citar o endereço: "Comprovante enviado para {e-mail}."
+- Pauta suspensa ou cancelada depois do voto continua mostrando o comprovante como antes.
+- Voto (desenho "18 - Voto - VS 09.12.26", decisões 08/12 "Voto lote 3"): o menu da linha da aba Acompanhar ganha "Documento de auditoria" (`voto_assembleia_documento_auditoria`, GET `/voto/assembleias/{id}/relatorio/pautas/{pauta}/auditoria.pdf`). Versão enxuta, só com dado que existe: nome, identificação, faixa horária (hora cheia) e comprovante BJV de quem votou, mais o código BJA do documento (HMAC da pauta e das fichas). Sem IP, aparelho, localização nem imagens; nunca opção, contador ou voto nominal.
+- Só quem vê a relação de votantes (comissão, auditoria e administração): 403 para os demais e o item some do menu; 404 fora do escritório, em rascunho, arquivada, cenário sem lista ou pauta de outra assembleia; pauta que espera a mesa volta ao Acompanhar com o aviso. Cada emissão grava `voto_audoc` no `audit_log`, só com ids.
+- O texto da aba Acompanhar volta a ser o inteiro do desenho, agora que Lista nominal e Documento de auditoria existem.
+- Voto: "Excluir histórico da assembleia" no menu de três pontos (bloco 5 do desenho "18 - Voto - VS 09.12.26"; spec `docs/specs/voto-excluir-historico-0912.md`). Só quem edita, com a assembleia publicada, fora da simulação e todas as votações encerradas (apuradas ou canceladas); a janela exige escrever EXCLUIR. Numa transação, com as pautas travadas: apaga opções e contadores, votos nominais, participações, unidades, ocorrências e as mensagens do Canal com a mesa (do morador e da equipe); a casca (assembleia, pautas e equipe) fica com `historico_excluido_em` e `historico_excluido_por_nome` (migration `Version20261209210000`); o `audit_log` ganha `voto_exclh` com o selo de integridade (SHA-256 de uma fotografia canônica), os totais por pauta e as contagens, sem dado de votante. As fotos das candidaturas saem do armazenamento depois do COMMIT.
+- Casca: cartão com a faixa "Histórico excluído em ... por ...", sem resultado, aptos nem votantes; fora de Votar, Acompanhar, Resultados e dos KPIs; as rotas que leem ou gravam o dado apagado respondem com o aviso (`BarreiraDoHistoricoExcluidoListener`, com a tabela "Rotas da casca"); o documento de auditoria da pauta também recusa; a casca sai do Canal com a mesa (o link do morador e as mensagens que saíram dão 404); o portal público e a conferência do código BJV tratam como não encontrada. "Apagar votação" continua. Arquivar em lote arquiva a casca, como o arquivar individual.
+- Master: a casca conta como votação, com a marca "histórico excluído", fora das contas de aptos, votantes, participação e quórum, na tela e no CSV.
+
+### Alterado
+
+- Demandas (desenho 15): sem ordenação escolhida, a lista vem pelo número da pasta, do maior para o menor (decisão P2). Urgentes primeiro continua no "Ordenar por" e no cabeçalho Prioridade.
+- Demandas: clicar no título volta à ordem padrão com o efeito "Só um instante, estamos buscando em todo o sistema" (1,3 s, o mesmo do Expediente) e o aviso "Lista atualizada · todas as pastas visíveis".
+- Busca das Demandas e do Expediente (`PastaRepository::aplicarBusca`): acha a pasta pelo número de qualquer processo vinculado, não só o principal, digitado com ou sem a máscara do CNJ (decisão P3). Vale só para termo com cara de número de processo (dígitos e pontuação, 7 dígitos ou mais): "Vara 1" não vira busca por dígitos.
+- Título: só o pedido mais novo escreve na lista (a resposta atrasada não sobrescreve outra busca) e, se o carregamento falhar, a lista de antes volta no lugar do efeito.
+- Testes: `DemandasControllerTest` (ordem padrão numérica, busca pelo processo, termo misto, outro escritório, título) e `ExpedienteFiltroPastasControllerTest` (busca por processo secundário).
+- Menu lateral: o rótulo ADMIN e os itens da administração formam um bloco próprio (`.pje-menu-admin`), com fundo #f1f7fc, faixa azul de 3px à esquerda, rótulo #0a5c86 e item ativo #dfeef8 (desenho bj-menu-v3.js).
+- Acesso guiado: o balão passa a ter bico triangular apontando para o comando (lado escolhido pelo espaço livre), anel âmbar #ffcf4a de 3px pulsando a cada 1,5 s, fundo escurecido a .58, largura de 446px, botão Anterior com borda e a dica "setas do teclado navegam" no rodapé (desenho bj-guia-v3.js).
+
 ## [3.31.0] - 2026-12-09
 
 ### Adicionado
@@ -3106,7 +3167,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.31.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.32.0...HEAD
+[3.32.0]: https://github.com/sfbdata/Prime/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/sfbdata/Prime/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/sfbdata/Prime/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/sfbdata/Prime/compare/v3.28.0...v3.29.0
