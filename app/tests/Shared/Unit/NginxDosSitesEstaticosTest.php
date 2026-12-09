@@ -22,7 +22,7 @@ final class NginxDosSitesEstaticosTest extends TestCase
     public static function locations(): iterable
     {
         yield 'raiz' => ['location = / {\s*root /var/www/sites/site;\s*try_files /index.html =404;\s*}'];
-        yield 'páginas do site' => ['location ~ \^/\(como-funciona\|duvidas\|funcionalidades\|gratuito\|para-escritorios\|seguranca\|sobre\)\$ {\s*root /var/www/sites/site;\s*try_files /\$1\.html =404;\s*}'];
+        yield 'páginas do site' => ['location ~ \^/\(como-funciona\|duvidas\|funcionalidades\|gratuito\|para-escritorios\|seguranca\|site\|sobre\)\$ {\s*root /var/www/sites/site;\s*try_files /\$1\.html =404;\s*}'];
         yield 'robots' => ['location = /robots\.txt {\s*root /var/www/sites/site;\s*try_files \$uri =404;\s*}'];
         yield 'sitemap' => ['location = /sitemap\.xml {\s*root /var/www/sites/site;\s*try_files \$uri =404;\s*}'];
         yield 'sitemap do site' => ['location = /sitemap-site\.xml {\s*root /var/www/sites/site;\s*try_files \$uri =404;\s*}'];
