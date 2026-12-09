@@ -11,6 +11,8 @@ menu:
             indicar: Indicar o BlueJus
             indicar_dir: nova conta
             configuracoes: Configurações
+            acesso_guiado: Acesso guiado
+            acesso_guiado_dir: treinamento
             trocar_conta: Trocar de conta
             exclusivo_master: EXCLUSIVO DO MASTER
             tema_escuro: Tema escuro
@@ -104,8 +106,8 @@ menu:
             minha_conta: Minha conta
             trocar_conta: Trocar de conta
             guia_titulo: ACESSO GUIADO
-            guia_texto: Um passo a passo com balões que explica cada ferramenta do sistema. No balão, os botões A- e A+ mudam o tamanho da letra.
-            guia_ver: Ver acesso guiado
+            guia_texto: 'Três roteiros: um mostra onde fica cada ferramenta, outro simula um atendimento do primeiro contato ao recebimento, cena por cena, e o terceiro percorre cada módulo botão por botão. Dá para voltar e repetir quantas vezes quiser. Também fica no menu do seu perfil, em Acesso guiado. No balão, A- e A+ mudam o tamanho da letra.'
+            guia_ver: Abrir acesso guiado
             guia_auto: Abrir sozinho para quem ainda não concluiu
             topo_titulo: MENU SUPERIOR
             topo_texto: Marque os atalhos que aparecem na barra do topo e use as setas para mudar a ordem. Vale só para você.
@@ -223,9 +225,38 @@ menu:
             concluir: Concluir
             depois: Ver depois
             nao: Não quero ver mais
+            repetir: Repetir
+            rotulo_cena: 'TREINAMENTO · CENA {n} DE {m}'
+            rotulo_cena_nome: 'TREINAMENTO · {cena}'
+            rotulo_fase: 'APROFUNDADO · {modulo}, {n} DE {m}'
+            tratamento:
+                vindo_dr: bem-vindo
+                vindo_dra: bem-vinda
+                vindo_nome: boas-vindas
+            escolha:
+                rotulo: ACESSO GUIADO
+                titulo: '{chamada}, por onde começamos?'
+                texto: Os três ficam guardados no ponto em que você parar, e dá para voltar, pular e repetir quantas vezes quiser.
+                base_titulo: Conhecer o sistema
+                base_texto: Onde fica cada ferramenta, com balões apontando na tela. {n} passos.
+                av_titulo: Simulação de atendimento
+                av_texto: Um caso do primeiro contato ao recebimento, com cliente fictícia, cena por cena. {n} cenas.
+                pro_titulo: Domínio por módulo
+                pro_texto: 'O mais completo: cada aba do sistema em uma fase curta, botão por botão, com a opção de detalhar o que for mais complexo. {n} fases.'
+                selo_concluido: CONCLUÍDO
+                selo_vezes: '{n}X'
+                selo_parou: PAROU NO {n}º
+                selo_nao_visto: NÃO VISTO
+                selo_fases: '{k} DE {m}'
+                continuar: Continuar do {n}º
+                comecar: Começar
+                ver_de_novo: Ver de novo
+                escolher_modulo: Escolher módulo
+                nota: fica no seu perfil, em Acesso guiado
+                depois_da_base: Quer ver o sistema em ação agora?
             p1:
-                titulo: Boas-vindas ao BlueJus
-                texto: Em poucos passos você conhece onde fica cada ferramenta. Use Próximo para avançar. Dá para parar quando quiser e rever depois em Configurações.
+                titulo: '{chamada}, {vindo} ao BlueJus'
+                texto: 'Em poucos passos eu mostro onde fica cada ferramenta. Use Próximo para avançar e Anterior para rever. Dá para parar quando quiser: o guia fica guardado no seu perfil, em Acesso guiado.'
             p2:
                 titulo: Menu do sistema
                 texto: As três linhas abrem o menu completo, com todos os módulos e a área de administração do escritório.
@@ -234,7 +265,7 @@ menu:
                 texto: A lista de pastas do escritório. Aqui você busca, filtra, abre e cria pastas. É o ponto de partida do dia a dia.
             p4:
                 titulo: Nova pasta
-                texto: Cria uma pasta para o cliente. A pasta recebe um número (NUP) e reúne processos, documentos, prazos e o financeiro básico.
+                texto: Cria uma pasta para o cliente. A pasta recebe um número, o NUP, e reúne processos, documentos, prazos e o financeiro básico.
             p5:
                 titulo: Busca de pastas
                 texto: Digite o número, o cliente ou a parte para localizar uma pasta sem percorrer a lista.
@@ -270,10 +301,10 @@ menu:
                 texto: 'O sino reúne os avisos: prazos, pastas recebidas, publicações e mensagens do sistema.'
             p16:
                 titulo: Seu perfil
-                texto: Clique no seu nome para abrir Meu Perfil, Convites do escritório, Configurações e Sair.
+                texto: Clique no seu nome para abrir Meu Perfil, Configurações, Acesso guiado e Sair.
             p17:
-                titulo: Configurações e ajuda
-                texto: Em Configurações, no menu do seu perfil, você ajusta o menu superior, os nomes das colunas, as cores e pode rever este acesso guiado quando quiser. Bom trabalho.
+                titulo: Agora o treinamento
+                texto: 'Você já sabe onde fica cada coisa, {chamada}. O próximo passo é ver o sistema trabalhando: no seu perfil, em Acesso guiado, escolha a simulação de atendimento e acompanhe um caso do começo ao fim. Bom trabalho.'
         js:
             idioma_erro: Não foi possível trocar o idioma.
             aba_erro: Não foi possível carregar agora. Recarregue a página e tente de novo.

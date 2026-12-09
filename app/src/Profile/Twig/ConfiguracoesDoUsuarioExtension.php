@@ -20,17 +20,19 @@ use Twig\TwigFunction;
 
 /**
  * `atalhos_do_topo()`: os 12 atalhos da barra do topo (ordem e marcas) do usuário logado no escritório da sessão;
- * `estado_do_guia()`: `{nao, fim, fonte}` do acesso guiado; `cores_e_contraste()`: `{cor, dalt}`;
+ * `estado_do_guia()`: o estado do acesso guiado ({@see EstadoDoGuia}: nao, fim, fonte, trat, níveis e sessão); `cores_e_contraste()`: `{cor, dalt}`;
  * `nomes_das_colunas()`: `{coluna: nome}` só das colunas do Expediente renomeadas. Sem usuário ou sem escritório, o padrão. A leitura passa
  * pelo repositório de preferências, que lê todas as linhas da pessoa numa consulta só por requisição; a memória aqui
  * evita refazer a normalização e é zerada entre requisições (`ResetInterface`).
+ *
+ * @phpstan-import-type Estado from EstadoDoGuia
  */
 final class ConfiguracoesDoUsuarioExtension extends AbstractExtension implements ResetInterface
 {
     /** @var array<string, list<array{k: string, on: bool}>> */
     private array $atalhos = [];
 
-    /** @var array<string, array{nao: bool, fim: bool, fonte: int}> */
+    /** @var array<string, Estado> */
     private array $guia = [];
 
     /** @var array<string, array{cor: string, dalt: string}> */
@@ -73,7 +75,7 @@ final class ConfiguracoesDoUsuarioExtension extends AbstractExtension implements
         return $this->atalhos[$chave] ??= $this->obterAtalhos->executar($tenant, $usuario);
     }
 
-    /** @return array{nao: bool, fim: bool, fonte: int} */
+    /** @return Estado */
     public function estadoDoGuia(): array
     {
         $usuario = $this->security->getUser();
