@@ -1,49 +1,50 @@
 {#
     "Assistir" (desenho §5, janela L376-378): página própria de uma pauta, para levar a outra tela ou projetar. Abre
-    num pop-up de 620×560 (public/js/voto-assembleia.js) e se atualiza sozinha a cada 5 segundos. Faixa azul com a
+    num pop-up de 620×560 (public/js/voto-assembleia.js) e se atualiza sozinha a cada 5 segundos, por JSON (public/js/voto-assistir.js), sem recarregar (a tela cheia continua). Faixa azul com a
     pauta, a assembleia e a situação; "votaram", "aptos" e o percentual do peso apto (ou "de participação"); barra
     com a marca vermelha do quórum; "Quórum atingido" ou "Quórum exigido"; cronômetro; "Atualizado às HH:MM:SS.".
     Nunca mostra parcial de votos. CSS da janela copiado do desenho em public/css/voto.css (.voto-assistir).
-    Contexto: `assembleia` (AssembleiaNoPainel), `pauta` (PautaNoPainel), `agora`.
+    Projetar (tela cheia), resultado só com a pauta apurada, "faltam N" e "Sem exigência de quórum": desenho 18 (09/12).
+    Contexto: `assembleia` (AssembleiaNoPainel), `pauta` (PautaNoPainel), `agora`, `d` (DadosDoAssistir::montar).
 #}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="refresh" content="5">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ 'voto.assembleia.gestor.assistir.titulo'|trans({pauta: pauta.titulo}) }}</title>
     <link rel="stylesheet" href="{{ asset('css/voto.css') }}">
 </head>
 <body class="voto-assistir">
 {% set p = pauta %}
-{% set segundos = p.segundosRestantes(agora) %}
-<div class="vv">
+<button type="button" id="proj" data-projetar="{{ 'voto.assembleia.gestor.assistir.projetar'|trans }}" data-sair="{{ 'voto.assembleia.gestor.assistir.sair_da_projecao'|trans }}">{{ 'voto.assembleia.gestor.assistir.projetar'|trans }}</button>
+<div class="vv" data-assistir data-dados="{{ path('voto_assembleia_assistir_dados', {id: assembleia.id, pauta: p.id}) }}" data-rotulo-resultado="{{ 'voto.assembleia.gestor.assistir.resultado'|trans }}" data-modelo-cron="{{ 'voto.assembleia.gestor.mesa.encerra_em'|trans({tempo: '{tempo}'}) }}">
     <div class="h">
-        <div><b>{{ p.titulo }}</b><span>{{ assembleia.titulo }}</span></div>
-        <i>{{ p.cancelada ? 'voto.assembleia.gestor.chip_ciclo.cancelada'|trans : (p.suspensa ? 'voto.assembleia.gestor.chip_ciclo.suspensa'|trans : ('voto.assembleia.gestor.situacao.' ~ p.situacao)|trans) }}</i>
+        <div><b>{{ p.titulo }}</b><span>{{ [assembleia.titulo, p.descricao]|filter(t => t is not null and t|trim != '')|join(' · ') }}</span></div>
+        <i data-assistir-chip style="background:{{ d.chipCor }}">{{ d.chip }}</i>
     </div>
+    {% if d.resultado is not null %}
+        <div class="res" data-assistir-res><span>{{ 'voto.assembleia.gestor.assistir.resultado'|trans }}</span><b>{{ d.resultado }}</b></div>
+    {% endif %}
     <div class="g">
-        <div><strong>{{ p.votantes }}</strong><span>{{ 'voto.assembleia.gestor.assistir.votaram'|trans }}</span></div>
-        <div><strong>{{ p.unidadesAptas }}</strong><span>{{ 'voto.assembleia.gestor.assistir.aptos'|trans }}</span></div>
-        <div><strong>{{ p.pctPesoTexto }}%</strong><span>{{ (assembleia.porFracao ? 'voto.assembleia.gestor.assistir.do_peso' : 'voto.assembleia.gestor.assistir.de_participacao')|trans }}</span></div>
+        <div><strong data-assistir-votantes>{{ d.votantes }}</strong><span>{{ 'voto.assembleia.gestor.assistir.votaram'|trans }}</span></div>
+        <div><strong data-assistir-aptos>{{ d.aptos }}</strong><span>{{ 'voto.assembleia.gestor.assistir.aptos'|trans }}</span></div>
+        <div><strong data-assistir-percentual>{{ d.percentual }}</strong><span>{{ (assembleia.porFracao ? 'voto.assembleia.gestor.assistir.do_peso' : 'voto.assembleia.gestor.assistir.de_participacao')|trans }}</span></div>
     </div>
     <div class="b">
-        <u style="width:{{ p.larguraDaBarra }}%"></u>
-        {% if p.exigeQuorum %}<em style="left:{{ p.quorumTexto }}%"></em>{% endif %}
+        <u data-assistir-barra style="width:{{ d.largura }}%"></u>
+        <em data-assistir-marca{% if d.quorumMarca is null %} hidden{% endif %} style="left:{{ d.quorumMarca ?? 0 }}%"></em>
     </div>
-    {% if p.quorumExigido is not null %}
-        {% if p.quorumAtingido %}
-            <p class="ok">{{ 'voto.assembleia.gestor.assistir.quorum_atingido'|trans({q: p.quorumTexto}) }}</p>
-        {% else %}
-            <p>{{ 'voto.assembleia.gestor.assistir.quorum_exigido'|trans({q: p.quorumTexto}) }}</p>
-        {% endif %}
+    <p data-assistir-quorum{% if d.quorumOk %} class="ok"{% endif %}{% if d.quorumTexto is null %} hidden{% endif %}>{{ d.quorumTexto }}</p>
+    {% if d.cronometro is not null %}
+        <p class="voto-assistir-cron" data-assistir-cron{% if d.cronometro.segundos is not null %} data-segundos="{{ d.cronometro.segundos }}"{% endif %}>{{ d.cronometro.texto }}</p>
     {% endif %}
-    {% if p.aberta and not p.suspensa %}
-        <p class="ok voto-assistir-cron">{{ segundos is null ? 'voto.assembleia.gestor.mesa.sem_prazo_definido'|trans : 'voto.assembleia.gestor.mesa.encerra_em'|trans({tempo: '%02d:%02d'|format(segundos // 60, segundos % 60)}) }}</p>
+    {% if d.nominal is not empty %}
+        <div class="nominal" data-assistir-nominal>{% for l in d.nominal %}<div><span>{{ l.nome }}</span><b>{{ l.voto }}</b></div>{% endfor %}</div>
     {% endif %}
-    <small>{{ 'voto.assembleia.gestor.assistir.atualizado'|trans({hora: agora|date('H:i:s')}) }}</small>
+    <small><span data-assistir-atualizado>{{ d.atualizado }}</span> {{ (p.votoAberto ? 'voto.assembleia.gestor.assistir.voto_aberto' : 'voto.assembleia.gestor.assistir.votos_cifrados')|trans }}</small>
 </div>
+<script src="{{ asset('js/voto-assistir.js') }}"></script>
 </body>
 </html>

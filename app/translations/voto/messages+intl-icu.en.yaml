@@ -157,6 +157,8 @@ voto:
             reenviar_aria: E-mail to resend the receipt
             reenviar: Resend
             informe_email: Enter an e-mail below to receive the receipt.
+            enviado: 'We sent the receipt to {email} as soon as the vote was recorded.'
+            enviando: 'Sending the receipt to {email}...'
         comprovante:
             campo: Email to receive the receipt
             enviar: Send by email
@@ -771,6 +773,15 @@ voto:
                 quorum_atingido: 'Quorum reached: {q}%'
                 quorum_exigido: 'Quorum required: {q}%'
                 atualizado: 'Updated at {hora}.'
+                projetar: 'Project'
+                sair_da_projecao: 'Exit projection mode'
+                resultado: 'Result'
+                apurada: 'Tallied'
+                sem_exigencia_de_quorum: 'No quorum requirement'
+                quorum_exigido_faltam: 'Quorum required {q}%, {n, plural, one {# vote} other {# votes}} missing'
+                quorum_exigido_faltam_fracao: 'Quorum required {q}%, {x}% of the ideal fraction missing'
+                voto_aberto: 'Open vote.'
+                votos_cifrados: 'Votes stay encrypted: the result only exists after the tally.'
             resultados:
                 vazio: 'No vote has closed yet. Results will appear here when the first one ends.'
                 cedulas: Ballots in the box

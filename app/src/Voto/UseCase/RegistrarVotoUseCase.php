@@ -12,6 +12,7 @@ use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Entity\VotoNominal;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
+use App\Voto\Message\EnviarComprovanteDoVoto;
 use App\Voto\Repository\OpcaoDaPautaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
@@ -21,6 +22,8 @@ use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\Service\UnidadeDoLink;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * O morador vota numa pauta pelo link pessoal da unidade (spec docs/specs/voto-assembleia-condominio.md, seções 1 e 2).
@@ -43,6 +46,8 @@ use Psr\Clock\ClockInterface;
  * Grupos: a pauta com grupos aptos só aceita a unidade de um deles (comparação do bloco, sem caixa).
  *
  * Devolve o código de comprovante da participação ({@see ComprovanteDoVoto}): prova que a unidade votou, nunca em quê.
+ * Depois do COMMIT, unidade com e-mail cadastrado fora de simulação: pede o envio automático do comprovante
+ * ({@see EnviarComprovanteDoVoto}, fila `comercial`), só com o id da participação.
  *
  * A transação é a {@see TransacaoDoVoto}: uma recusa de negócio desfaz sem fechar o EntityManager.
  */
@@ -71,6 +76,8 @@ final class RegistrarVotoUseCase
         private readonly ClockInterface $relogio,
         private readonly ComprovanteDoVoto $comprovante,
         private readonly VotoNominalRepository $nominais,
+        private readonly MessageBusInterface $bus,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -82,40 +89,57 @@ final class RegistrarVotoUseCase
     {
         $unidade = $this->link->localizar($input->token) ?? throw new CedulaNaoEncontradaException();
         $this->exigirUnidadeApta($unidade);
-        [$recusa, $codigo] = $this->votarNumaTransacao($unidade, $input, $this->relogio->now());
+        [$recusa, $codigo, $participacao] = $this->votarNumaTransacao($unidade, $input, $this->relogio->now());
         if (null !== $recusa || null === $codigo) {
             throw new OperacaoInvalidaNaAssembleiaException($recusa ?? self::PAUTA_NAO_ABERTA);
         }
+        $this->pedirEnvioDoComprovante($unidade, $participacao);
 
         return $codigo;
     }
 
-    /** @return array{0: string|null, 1: string|null} [motivo da recusa que precisou gravar algo (o encerramento pelo prazo), código do comprovante]; recusa nula = voto registrado */
+    /** Já confirmado o voto (fora da transação): o worker envia o comprovante ao e-mail cadastrado. */
+    private function pedirEnvioDoComprovante(UnidadeDaAssembleia $unidade, ?ParticipacaoNaPauta $participacao): void
+    {
+        $id = $participacao?->getId();
+        if (null === $id || '' === trim((string) $unidade->getEmail()) || $unidade->getAssembleia()->isSimulacao()) {
+            return;
+        }
+        try {
+            $this->bus->dispatch(new EnviarComprovanteDoVoto($id));
+        } catch (\Throwable $falha) {
+            // O voto já está confirmado: a fila fora do ar não vira erro na cédula. O eleitor ainda reenvia por lá.
+            $this->logger->warning('Voto: pedido do envio automático do comprovante falhou.', ['participacao' => $id, 'erro' => $falha::class]);
+        }
+    }
+
+    /** @return array{0: string|null, 1: string|null, 2: ParticipacaoNaPauta|null} [motivo da recusa que precisou gravar algo (o encerramento pelo prazo), código do comprovante, participação gravada]; recusa nula = voto registrado */
     private function votarNumaTransacao(UnidadeDaAssembleia $unidade, RegistrarVotoInput $input, \DateTimeImmutable $agora): array
     {
         $codigo = null;
+        $participacao = null;
         try {
-            $recusa = $this->transacao->executar(function () use ($unidade, $input, $agora, &$codigo): ?string {
-                [$motivo, $codigo] = $this->votarNaPautaTravada($unidade, $input, $agora);
+            $recusa = $this->transacao->executar(function () use ($unidade, $input, $agora, &$codigo, &$participacao): ?string {
+                [$motivo, $codigo, $participacao] = $this->votarNaPautaTravada($unidade, $input, $agora);
 
                 return $motivo;
             });
 
-            return [$recusa, $codigo];
+            return [$recusa, $codigo, $participacao];
         } catch (UniqueConstraintViolationException $repetido) {
             // Corrida que escapou da conferência: o UNIQUE(unidade, pauta) decide.
             throw new OperacaoInvalidaNaAssembleiaException(self::JA_VOTOU, 0, $repetido);
         }
     }
 
-    /** @return array{0: string|null, 1: string|null} */
+    /** @return array{0: string|null, 1: string|null, 2: ParticipacaoNaPauta|null} */
     private function votarNaPautaTravada(UnidadeDaAssembleia $unidade, RegistrarVotoInput $input, \DateTimeImmutable $agora): array
     {
         $pauta = $this->pautas->buscarTravadaDaAssembleia($input->pautaId, $unidade->getAssembleia())
             ?? throw new OperacaoInvalidaNaAssembleiaException(self::PAUTA_NAO_ENCONTRADA);
         if ($pauta->encerrarSePrazoVenceu($agora)) {
             // A transação grava o encerramento e confirma; a recusa sai depois dela.
-            return [self::PRAZO_ENCERRADO, null];
+            return [self::PRAZO_ENCERRADO, null, null];
         }
         if (!$pauta->aceitaBloco($unidade->getBloco())) {
             throw new OperacaoInvalidaNaAssembleiaException(self::UNIDADE_FORA_DO_GRUPO);
@@ -123,7 +147,8 @@ final class RegistrarVotoUseCase
         $escolhidas = $this->opcoesQueAceitamVoto($pauta, $input->opcoesIds, $agora, [] !== $input->numerosNulos);
         $this->exigirNulosPermitidos($pauta, $escolhidas, $input->numerosNulos);
         $this->exigirPrimeiroVoto($unidade, $pauta);
-        $this->participacoes->salvar(new ParticipacaoNaPauta($unidade, $pauta, $agora));
+        $participacao = new ParticipacaoNaPauta($unidade, $pauta, $agora);
+        $this->participacoes->salvar($participacao);
         // O INSERT vai antes do contador: um segundo voto para no UNIQUE sem ter somado nada.
         $this->transacao->gravar();
         $this->opcoes->somarVotos($escolhidas, $unidade->pesoDoVoto(), $pauta);
@@ -131,7 +156,7 @@ final class RegistrarVotoUseCase
         $this->registrarVotoAberto($pauta, $unidade, $escolhidas, $input->numerosNulos, $agora);
 
         // O código usa a hora em segundos, como o banco a guarda: a conferência o refaz a partir da participação gravada.
-        return [null, $this->comprovante->codigo((int) $unidade->getId(), (int) $pauta->getId(), $agora)];
+        return [null, $this->comprovante->codigo((int) $unidade->getId(), (int) $pauta->getId(), $agora), $participacao];
     }
 
     /**

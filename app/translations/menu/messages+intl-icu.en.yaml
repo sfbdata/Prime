@@ -397,6 +397,159 @@ menu:
                     nome: End of training
                     titulo: All set, {chamada}
                     texto: 'You just walked the path the office takes every day. Start with what bothers you most today: if it is deadlines, go to Case Push and the Calendar; if it is money, to FinBlue; if it is the team, to Requests. And you can repeat this simulation as many times as you like, whole or going back only to the scene you had doubts about.'
+            fases:
+                detalhar: 'More detail'
+                menos: 'Show less'
+                abrir_tela: 'Open this screen'
+                aviso: 'This command is not on this screen. Use Open this screen to see the button highlighted in the right place.'
+                janela:
+                    rotulo: 'IN DEPTH BY MODULE'
+                    aria: 'In depth by module'
+                    titulo_feitas: 'You have completed {k} of {m} modules'
+                    titulo_inicio: '{chamada}, choose the module'
+                    texto: 'Each phase covers one tab of the system, button by button, in a few minutes. Where there is more to say, the balloon offers More detail. Do them in any order, one at a time.'
+                    selo_concluida: 'COMPLETED'
+                    selo_parou: '{n} OF {m}'
+                    selo_passos: '{m} STEPS'
+                    voltar: 'Back to the tours'
+                    fechar: 'Close'
+                exp:
+                    nome: 'Docket'
+                    sub: 'The list of folders and everything you do from it.'
+                    p1:
+                        titulo: 'The office work screen'
+                        texto: 'The Docket lists every folder in the account. From here you open folders, search, filter, change the view and reach each case.'
+                        mais: 'The list follows your access: a restricted profile sees only the folders it is responsible for and the ones shared with it. The counter at the top shows how many folders exist in total and how many are on the page, and the folder number, the NUP, identifies the case in every module.'
+                    p2:
+                        titulo: 'Search'
+                        texto: 'A single field searches by folder number, client name, defendant, action and case number.'
+                        mais: 'There is no need to choose the kind of search: type what you remember and the system compares it with all those fields at once. Partial text works, accents are ignored, and the search works together with the filters, so it searches inside what is already filtered.'
+                    p3:
+                        titulo: 'Filter by responsible person'
+                        texto: 'Shows only the folders of one team member. Useful to follow up, redistribute and check workload.'
+                        mais: 'Use it with the priority filter to find what is stalled and urgent in someone''s hands. To redistribute, right click the folder row and choose Change responsible person: the folder starts to appear in the new person''s Requests.'
+                    p4:
+                        titulo: 'Priority'
+                        texto: 'Classifies the folder as normal, high or urgent, and the filter separates what needs attention today.'
+                        mais: 'Priority is an office criterion, not a court one. Combine it with the period to build the day queue: high priority plus a close deadline is the first thing to handle in the morning.'
+                    p5:
+                        titulo: 'Period'
+                        texto: 'Limits the list to folders opened between two dates.'
+                        mais: 'It is the filter that answers management questions: how many folders came in this month, what was opened since the last meeting. Combined with the export of the visible columns as a spreadsheet (CSV), it becomes a report.'
+                    p6:
+                        titulo: 'View'
+                        texto: 'Chooses the list mode (details, compact details, list, cards or large cards) and how many folders fit on a page. The columns button, next to the list, chooses which columns appear.'
+                        mais: 'Each person has their own settings, saved in their account, and the column names can be changed to the office vocabulary in Settings. People on small screens usually keep only NUP, client, responsible person and goals.'
+                    p7:
+                        titulo: 'New Folder'
+                        texto: 'Opens the folder form: client name and action. You become the responsible person, and the folder is created with its NUP.'
+                        mais: 'The case is registered inside the folder, not here: open the new folder and add the number in the CNJ format. Once the number is saved, Case Push starts monitoring that case and the updates arrive on their own. A folder can have more than one linked case, useful when an injunction, an enforcement and an appeal run together. If the folder is still a consultation, leave it without a case: the rest of the system works the same way.'
+                    p8:
+                        titulo: 'Labels'
+                        texto: 'The left column groups folders by label, with a count for each group.'
+                        mais: 'Labels belong to the office, not to the case: stage, client portfolio, origin, whatever makes sense. They accept sublabels and can be reordered. Clicking a label filters the list; clicking it again returns to the general collection.'
+                    p9:
+                        titulo: 'The folder row'
+                        texto: 'Clicking opens the folder. Right clicking opens the action menu without leaving the list.'
+                        mais: 'From the right click menu you can open it in another tab, copy the number and the name, change the responsible person and the label, lock the folder and highlight the row. Priority changes by clicking the priority tag on the row. The Trash button, at the top, keeps deleted documents and subfolders for 30 days, with restore, so nothing is lost by mistake.'
+                dem:
+                    nome: 'Requests'
+                    sub: 'The folders in your hands, with the same filters as the Docket.'
+                    p1:
+                        titulo: 'What it is for'
+                        texto: 'Requests is the list of folders you are responsible for, with filters by priority, period and status.'
+                        mais: 'The difference from the Docket is the scope: there you see every folder in the account, here only yours. The difference from My Goals is what you follow: here, folders; there, the goals with deadlines inside them.'
+                    p2:
+                        titulo: 'New demand'
+                        texto: 'Opens a new folder, with the next number of the general collection and you as the responsible person.'
+                        mais: 'The form is the same as New Folder in the Docket: client name and action. To hand the folder to someone else, change the responsible person later by right clicking the row: it leaves your list and enters the other person''s Requests.'
+                    p3:
+                        titulo: 'Group by label'
+                        texto: 'The same labels from the Docket appear here as a column, which you turn on with the columns button.'
+                        mais: 'The folder label changes by right clicking the row, under Change label. To see folders grouped by label, with a count for each, use the left column of the Docket. The label does not change the responsible person or the deadline.'
+                    p4:
+                        titulo: 'Complete and reopen'
+                        texto: 'The Status filter separates active folders from suspended, cancelled and archived ones.'
+                        mais: 'In the list itself, double clicking the status tag switches between Active and Archived; the other statuses change inside the folder. What is completed and reopened, with a record of who did it and when, are the goals, on the My Goals screen.'
+                met:
+                    nome: 'My Goals'
+                    sub: 'What is in your hands today.'
+                    p1:
+                        titulo: 'Your list'
+                        texto: 'Gathers the folder goals assigned to you, in order of urgency.'
+                        mais: 'It is the screen worth starting the day with. Each person sees their own list, including secondary users. Goals come in groups (overdue, due in 7 days, awaiting review, on time, no deadline and completed) and, inside each group, by deadline. The tabs also show the goals you created and the ones you follow.'
+                    p2:
+                        titulo: 'Complete step'
+                        texto: 'Closes the step and moves the goal to the next step of the folder, or closes the folder when it is the last one.'
+                        mais: 'When completing, you choose who takes the next step and its deadline. Your goal is completed and the next person''s goal enters their list, with a notice, without you having to warn them. The button appears on the open goals you take care of.'
+                    p3:
+                        titulo: 'Filters'
+                        texto: 'Narrow by search, priority and deadline when the list grows.'
+                        mais: 'In busy weeks, filter by the Due in 7 days deadline: it is the view that shows what really cannot wait. Clear filters brings back the full list.'
+                push:
+                    nome: 'Case Push'
+                    sub: 'Automatic tracking of cases and publications.'
+                    p1:
+                        titulo: 'What Case Push does'
+                        texto: 'Tracks cases in the courts and the publications of the registered bar numbers (OAB), and notifies you when a publication arrives.'
+                        mais: 'There are two different sources: the docket update, which comes from the court and tells what happened in the case, and the publication, which comes from the official gazette and often starts a deadline. The system keeps them apart, because the handling is different.'
+                    p2:
+                        titulo: 'Register monitoring'
+                        texto: 'Register the office bar number (OAB), under Monitored OABs, or the case by its number to start tracking.'
+                        mais: 'Monitoring by bar number gives coverage: everything published in that lawyer''s name arrives, even for cases not yet in the system. Monitoring by number is for following one specific case in the courts. Bar numbers live in the Monitored OABs tab: register all of the office''s numbers right at the start.'
+                    p3:
+                        titulo: 'Link to the folder'
+                        texto: 'Link the publication or the case to the client folder so the history is complete.'
+                        mais: 'Once linked, the update appears inside the folder, and from the publication you can create the goal with the deadline already set. A publication without a folder shows the Unlinked tag and has its own filter, which is where you find cases nobody registered.'
+                    p4:
+                        titulo: 'Handle what arrived'
+                        texto: 'Mark as read after reading and taking action, to separate what is new from what was already seen.'
+                        mais: 'This is the daily Case Push routine: open, read, create the goal with the deadline when there is one, and mark as read. Unread items stay highlighted and have their own counter; once the deadline is met, mark Deadline met.'
+                ass:
+                    nome: 'Signature'
+                    sub: 'Sending and tracking electronically signed documents.'
+                    p1:
+                        titulo: 'What it is for'
+                        texto: 'Sends powers of attorney, contracts and declarations for electronic signature and tracks who has already signed.'
+                        mais: 'It saves the client a trip to the office to sign on paper, and keeps the proof of acceptance with the document, with the date, time and identification of the signer.'
+                    p2:
+                        titulo: 'New sending'
+                        texto: 'Choose the document, enter the signers and send.'
+                        mais: 'It is worth setting the order when one signature depends on another, for example client first and lawyer second. Each signer gets their own link, and you can send a reminder to whoever is next. The power of attorney, contract and declaration templates already come with the office data; you fill in the client data in the Data step.'
+                    p3:
+                        titulo: 'Tracking'
+                        texto: 'The list shows the status of each sending: awaiting (with how many have signed), completed, refused, expired or cancelled.'
+                        mais: 'A stalled sending is a task, not a wait: from the row menu you can send a reminder to the signer who is next. Once completed, the signed document goes to the folder, if the sending is linked to it.'
+                age:
+                    nome: 'Calendar'
+                    sub: 'Hearings, deadlines and appointments, with reminders.'
+                    p1:
+                        titulo: 'Three things on the same screen'
+                        texto: 'Hearings, court deadlines and internal appointments live together here, because they compete for the same day.'
+                        mais: 'Keeping the calendar apart from deadlines is the most common organization mistake: the deadline decides what you can and cannot schedule in the week. That is why they stay together, in distinct colors.'
+                    p2:
+                        titulo: 'New appointment'
+                        texto: 'Enter type, date, time, linked folder and reminder.'
+                        mais: 'For a deadline, choose the Deadline type and set the reminder with the largest margin, one day before, not for the time it is due. Folder deadlines enter the calendar on their own. Place and video call link go in the notes field.'
+                    p3:
+                        titulo: 'Views'
+                        texto: 'Month to plan, week to work, day to execute.'
+                        mais: 'The week view is the most useful in the office: it shows the real workload and makes the overloaded day obvious, before you accept one more appointment on it.'
+                ext:
+                    nome: 'Field Work'
+                    sub: 'Errands and services done outside the office.'
+                    p1:
+                        titulo: 'What it is for'
+                        texto: 'Sends the errand request to the BlueJus Central, which finds partner professionals in other districts.'
+                        mais: 'It lets you serve a client outside your area without turning the case down or traveling: case copies, physical filing, conciliation hearing, inspection. The service is recorded in the request itself, with the proposals, the checklist, the conversation and the payment.'
+                    p2:
+                        titulo: 'Publish the errand'
+                        texto: 'In New request, describe the service, the district and the deadline.'
+                        mais: 'An objective description gets a better proposal: say what must be done, where, by when and what must come back as proof, in the objective and instructions fields. Attach what the partner needs to take. The price comes in the partner''s proposal.'
+                    p3:
+                        titulo: 'Choose the partner'
+                        texto: 'Proposals arrive inside the request, with price, expenses, deadline and scope.'
+                        mais: 'Compare scope and deadline before price: an errand done twice costs twice. Once the proposal is accepted, the partner follows the checklist and attaches the execution documents to the request itself.'
         js:
             idioma_erro: Could not change the language.
             aba_erro: Could not load right now. Reload the page and try again.
