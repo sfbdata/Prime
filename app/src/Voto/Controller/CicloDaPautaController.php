@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Entity\Auth\User;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Service\AvisosDoVoto;
@@ -15,6 +16,7 @@ use App\Voto\UseCase\DevolverPautaUseCase;
 use App\Voto\UseCase\DefinirLinkDaGravacaoDaAssembleiaUseCase;
 use App\Voto\UseCase\DefinirSalaVirtualDaAssembleiaUseCase;
 use App\Voto\UseCase\ApagarAssembleiaUseCase;
+use App\Voto\UseCase\ExcluirHistoricoDaAssembleiaUseCase;
 use App\Voto\UseCase\ExcluirRascunhoDaAssembleiaUseCase;
 use App\Voto\UseCase\ExcluirSimulacaoDaAssembleiaUseCase;
 use App\Voto\UseCase\ReiniciarSimulacaoDaAssembleiaUseCase;
@@ -165,6 +167,26 @@ final class CicloDaPautaController extends AbstractController
         }, 'voto.assembleia.gestor.ciclo.votacao_apagada');
     }
 
+    /**
+     * Exclui o histórico da assembleia com todas as votações encerradas: o campo `confirmacao` leva EXCLUIR (o UseCase
+     * confere). Fica a casca, com quem excluiu e quando; a trilha `voto_exclh` guarda o selo de integridade.
+     */
+    #[Route('/voto/assembleias/{id}/excluir-historico', name: 'voto_assembleia_excluir_historico', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function excluirHistorico(int $id, Request $request, ExcluirHistoricoDaAssembleiaUseCase $excluir): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $por = $this->guarda->nomeDeQuemOpera();
+        $ator = $this->getUser();
+        if (!$ator instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+        $confirmacao = (string) $request->request->get('confirmacao', '');
+
+        return $this->executar($request, $id, static fn (): array => [
+            'nome' => $excluir->executar($tenant, $ator, $id, $por, $confirmacao),
+        ], 'voto.assembleia.gestor.ciclo.historico_excluido');
+    }
+
     /** Troca o link da sala virtual (campo `link_sala_virtual`; vazio apaga) da votação publicada. */
     #[Route('/voto/assembleias/{id}/sala-virtual', name: 'voto_assembleia_sala_virtual', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function salaVirtual(int $id, Request $request, DefinirSalaVirtualDaAssembleiaUseCase $definir): RedirectResponse
@@ -202,8 +224,9 @@ final class CicloDaPautaController extends AbstractController
             return $this->voltar($request, $id);
         }
         try {
-            $acao();
-            $this->avisos->ok($this->tradutor->trans($avisoOk));
+            // A ação pode devolver os parâmetros do aviso de sucesso (ex.: o nome da assembleia).
+            $parametros = $acao();
+            $this->avisos->ok($this->tradutor->trans($avisoOk, \is_array($parametros) ? $parametros : []));
         } catch (OperacaoInvalidaNaAssembleiaException $e) {
             $this->avisos->erro($e->getMessage());
         } catch (AssembleiaNaoEncontradaException) {

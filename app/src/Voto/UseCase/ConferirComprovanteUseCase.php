@@ -26,7 +26,8 @@ final class ConferirComprovanteUseCase
     public function executar(Assembleia $assembleia, string $texto): ?ComprovanteConferido
     {
         $codigo = ComprovanteDoVoto::normalizar($texto);
-        if ('' === $codigo) {
+        // Histórico excluído: o código antigo responde como não encontrado, sem dizer que houve exclusão.
+        if ('' === $codigo || $assembleia->historicoExcluido()) {
             return null;
         }
         foreach ($this->participacoes->paraConferencia($assembleia) as $p) {

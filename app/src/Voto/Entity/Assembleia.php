@@ -39,6 +39,9 @@ class Assembleia implements TenantAware, Auditavel
     /** Quantas unidades sem fração a recusa nomeia; as demais viram "e mais N". */
     private const MAXIMO_DE_UNIDADES_NA_MENSAGEM = 5;
 
+    /** O aviso das rotas e gravações que a casca (histórico excluído) recusa. */
+    public const AVISO_HISTORICO_EXCLUIDO = 'O histórico desta assembleia foi excluído.';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -127,6 +130,16 @@ class Assembleia implements TenantAware, Auditavel
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $editalEnviadoEm = null;
+
+    /**
+     * Histórico excluído (spec voto-excluir-historico-0912): cédulas, comprovantes, lista de aptos, ocorrências e resultado
+     * saíram; fica a casca (título, datas, pautas, equipe) com quem excluiu e quando. A trilha `voto_exclh` guarda o selo.
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $historicoExcluidoEm = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    private ?string $historicoExcluidoPorNome = null;
 
     /** @var Collection<int, PautaDaAssembleia> */
     #[ORM\OneToMany(mappedBy: 'assembleia', targetEntity: PautaDaAssembleia::class, cascade: ['persist'])]
@@ -435,6 +448,69 @@ class Assembleia implements TenantAware, Auditavel
                 throw new OperacaoInvalidaNaAssembleiaException('Só votação sem pauta aberta ou programada pode ser apagada.');
             }
         }
+    }
+
+    /**
+     * O histórico só se exclui da assembleia publicada (simulação tem Reiniciar e Apagar), com ao menos uma pauta na
+     * ordem do dia e todas elas encerradas (apuradas ou canceladas), uma vez só. Quem chama encerra antes as pautas com
+     * prazo vencido. Arquivada ou não, tanto faz.
+     */
+    public function exigirHistoricoExcluivel(): void
+    {
+        if ($this->historicoExcluido()) {
+            throw new OperacaoInvalidaNaAssembleiaException('O histórico desta assembleia já foi excluído.');
+        }
+        if ($this->simulacao || EstadoDaAssembleia::Publicada !== $this->estado || !$this->ordemDoDiaEncerrada()) {
+            throw new OperacaoInvalidaNaAssembleiaException('O histórico só pode ser excluído com todas as votações encerradas.');
+        }
+    }
+
+    /** Ao menos uma pauta na ordem do dia (não retirada) e todas elas encerradas, apuradas ou canceladas. */
+    private function ordemDoDiaEncerrada(): bool
+    {
+        $naOrdemDoDia = 0;
+        foreach ($this->pautas as $pauta) {
+            if ($pauta->retirada()) {
+                continue;
+            }
+            if (EstadoDaPauta::Encerrada !== $pauta->getEstado()) {
+                return false;
+            }
+            ++$naOrdemDoDia;
+        }
+
+        return $naOrdemDoDia > 0;
+    }
+
+    /** Registra a exclusão do histórico (os dados já saíram por SQL no UseCase, na mesma transação). */
+    public function excluirHistorico(string $porNome, \DateTimeImmutable $em): void
+    {
+        $this->exigirHistoricoExcluivel();
+        $this->historicoExcluidoEm = $em;
+        $this->historicoExcluidoPorNome = mb_substr($porNome, 0, 180);
+    }
+
+    public function historicoExcluido(): bool
+    {
+        return null !== $this->historicoExcluidoEm;
+    }
+
+    /** Leitura ou gravação do que a exclusão apagou (ou de eleição nova na casca): recusa. */
+    public function exigirHistoricoPresente(): void
+    {
+        if ($this->historicoExcluido()) {
+            throw new OperacaoInvalidaNaAssembleiaException(self::AVISO_HISTORICO_EXCLUIDO);
+        }
+    }
+
+    public function getHistoricoExcluidoEm(): ?\DateTimeImmutable
+    {
+        return $this->historicoExcluidoEm;
+    }
+
+    public function getHistoricoExcluidoPorNome(): ?string
+    {
+        return $this->historicoExcluidoPorNome;
     }
 
     public function getArquivadaEm(): ?\DateTimeImmutable

@@ -311,6 +311,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
      */
     public function abrir(string $nome, int $convocacao, ?\DateTimeImmutable $prazoAte, ?\DateTimeImmutable $agora = null): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         $agora ??= new \DateTimeImmutable();
         if (EstadoDaAssembleia::Publicada !== $this->assembleia->getEstado()) {
             throw new OperacaoInvalidaNaAssembleiaException('Publique a assembleia antes de abrir a votação.');
@@ -333,6 +334,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
     /** Define ("Definir prazo") ou retira ("Sem prazo", null) o prazo da pauta aberta. */
     public function definirPrazo(?\DateTimeImmutable $prazoAte, ?\DateTimeImmutable $agora = null): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         $this->exigirEstado(EstadoDaPauta::Aberta, 'Só a pauta aberta tem prazo.');
         if ($this->suspensa()) {
             throw new OperacaoInvalidaNaAssembleiaException('Retome a votação antes de mudar o prazo.');
@@ -398,6 +400,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
      */
     public function suspender(string $motivo, string $por, ?\DateTimeImmutable $agora = null): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         $agora ??= new \DateTimeImmutable();
         if (EstadoDaPauta::Aberta !== $this->estado || $this->prazoVencidoEm($agora)) {
             throw new OperacaoInvalidaNaAssembleiaException('Só votação aberta pode ser suspensa.');
@@ -436,6 +439,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
      */
     public function cancelar(string $motivo, string $por, ?\DateTimeImmutable $agora = null): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         $agora ??= new \DateTimeImmutable();
         if ($this->cancelada()) {
             throw new OperacaoInvalidaNaAssembleiaException('Votação já cancelada.');
@@ -465,6 +469,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
      */
     public function retirarDePauta(string $motivo, string $por, ?\DateTimeImmutable $agora = null): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         if (EstadoDaAssembleia::Publicada !== $this->assembleia->getEstado()) {
             throw new OperacaoInvalidaNaAssembleiaException('Rascunho não se retira de pauta: a pauta pode ser removida.');
         }
@@ -486,6 +491,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
     /** Desfaz a retirada de pauta: a pauta volta a aguardando a abertura (a assembleia não pode estar arquivada). */
     public function devolverAPauta(string $por): void
     {
+        $this->assembleia->exigirHistoricoPresente();
         if (!$this->retirada()) {
             throw new OperacaoInvalidaNaAssembleiaException('A pauta não está retirada.');
         }
