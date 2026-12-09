@@ -42,7 +42,7 @@ final class AcessoGuiadoReproduzODesenhoArquiteturaTest extends TestCase
                 self::assertNotSame('', trim((string) ($guia['p' . $n]['titulo'] ?? '')), "p$n titulo $idioma");
                 self::assertNotSame('', trim((string) ($guia['p' . $n]['texto'] ?? '')), "p$n texto $idioma");
             }
-            foreach (['passo', 'menor', 'maior', 'anterior', 'proximo', 'concluir', 'depois', 'nao'] as $chave) {
+            foreach (['passo', 'menor', 'maior', 'anterior', 'proximo', 'concluir', 'depois', 'nao', 'setas'] as $chave) {
                 self::assertArrayHasKey($chave, $guia);
             }
         }
@@ -51,6 +51,7 @@ final class AcessoGuiadoReproduzODesenhoArquiteturaTest extends TestCase
         self::assertSame('Agora o treinamento', $pt['p17']['titulo']);
         self::assertSame(['vindo_dr' => 'bem-vindo', 'vindo_dra' => 'bem-vinda', 'vindo_nome' => 'boas-vindas'], $pt['tratamento']);
         self::assertSame('ACESSO GUIADO, PASSO {n} DE {m}', $pt['passo']);
+        self::assertSame('setas do teclado navegam', $pt['setas']);
     }
 
     #[TestDox('a janela de escolha (3 níveis) tem os textos do desenho no catálogo (pt_BR e en) e o JS expõe BJGuia.escolher e trata [data-bj-guia]')]
@@ -80,16 +81,45 @@ final class AcessoGuiadoReproduzODesenhoArquiteturaTest extends TestCase
         }
     }
 
-    #[TestDox('o CSS do guia e do modal traz os valores literais do desenho')]
+    #[TestDox('o CSS do guia e do modal traz os valores literais do desenho (balão do bj-guia-v3.js: anel âmbar, pulso, bico, 446px)')]
     public function testValoresLiterais(): void
     {
         $guia = $this->ler('public/css/acesso-guiado.css');
-        foreach (['min(430px, calc(100vw - 20px))', 'rgba(15, 32, 43, .55)', '0 0 0 9999px', '#6cc4ee', '2147483300', 'transition: all .18s'] as $valor) {
+        foreach (['min(446px, calc(100vw - 20px))', 'rgba(15, 32, 43, .58)', '0 0 0 9999px', 'border: solid #ffcf4a', 'border-radius: 5px', '0 0 0 4px rgba(255, 207, 74, .35)', '0 0 0 9px rgba(255, 207, 74, .18)', 'animation: bjgpulso 1.5s ease-in-out infinite', '@keyframes bjgpulso', '2147483300', 'transition: all .2s', 'border: 11px solid transparent', 'border: 1px solid #c9d6df; border-radius: 4px; background: #fff', 'color: #8296a3'] as $valor) {
             self::assertStringContainsString($valor, $guia, $valor);
+        }
+        foreach (['#6cc4ee', 'rgba(15, 32, 43, .55)', '430px'] as $antigo) {
+            self::assertStringNotContainsString($antigo, $guia, $antigo);
         }
         $modal = $this->ler('public/css/configuracoes-usuario.css');
         foreach (['rgba(15, 32, 43, .45)', 'min(560px, 100%)', '#0a6fa0', 'letter-spacing: 1.4px', 'max-height: 300px', '2147483200'] as $valor) {
             self::assertStringContainsString($valor, $modal, $valor);
+        }
+    }
+
+    #[TestDox('o balão tem bico nos quatro lados, preso a 18px das quinas, anel de 3px com folga de 6px e o rodapé "setas do teclado navegam"')]
+    public function testBicoAnelERodape(): void
+    {
+        $js = $this->ler('public/js/acesso-guiado.js');
+        self::assertStringContainsString("no('div', 'bjg-bico')", $js);
+        self::assertStringContainsString("{ cima: [cx - 11, y - 11], baixo: [cx - 11, y + bh], esq: [x - 11, cy - 11], dir: [x + bw, cy - 11] }", $js);
+        self::assertStringContainsString('x + 18', $js);
+        self::assertStringContainsString('x + bw - 18', $js);
+        self::assertStringContainsString("left: (r.left - 6) + 'px'", $js);
+        self::assertStringContainsString("borderWidth: '3px'", $js);
+        self::assertStringContainsString("t('menu.usuario.guia.setas')", $js);
+        $css = $this->ler('public/css/acesso-guiado.css');
+        foreach (['cima' => 'border-bottom-color: #fff', 'baixo' => 'border-top-color: #fff', 'esq' => 'border-right-color: #fff', 'dir' => 'border-left-color: #fff'] as $lado => $cor) {
+            self::assertMatchesRegularExpression('/\[data-lado="' . $lado . '"\] \{ display: block; ' . preg_quote($cor, '/') . '/', $css, $lado);
+        }
+    }
+
+    #[TestDox('o bloco ADMIN do menu lateral leva as cores do desenho bj-menu-v3.js')]
+    public function testBlocoAdminDoMenu(): void
+    {
+        $css = $this->ler('public/css/app.css');
+        foreach (['.pje-menu-list > li.pje-menu-admin { background: #f1f7fc; box-shadow: inset 3px 0 0 #9fcbe6; }', 'color: #0a5c86; border-top-color: #d6e0e7;', '.pje-menu-admin > .pje-menu-link.active { background: #dfeef8; }'] as $valor) {
+            self::assertStringContainsString($valor, $css, $valor);
         }
     }
 

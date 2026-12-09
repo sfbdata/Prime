@@ -254,6 +254,7 @@ menu:
                 escolher_modulo: Choose module
                 nota: it stays in your profile, under Guided tour
                 depois_da_base: Want to see the system in action now?
+            setas: arrow keys navigate
             p1:
                 titulo: '{chamada}, {vindo} to BlueJus'
                 texto: 'In a few steps I show you where each tool is. Use Next to move on and Back to review. You can stop whenever you want: the tour stays saved in your profile, under Guided tour.'
