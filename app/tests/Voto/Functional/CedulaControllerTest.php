@@ -765,6 +765,30 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testPautaSuspensaDepoisDoVotoMantemOComprovante(): void
+    {
+        ParticipacaoNaPautaFactory::createOne(['unidade' => $this->unidade, 'pauta' => $this->pauta]);
+        $pauta = $this->em->find(PautaDaAssembleia::class, $this->pauta->getId());
+        self::assertNotNull($pauta);
+        $pauta->suspender('Conferência da mesa', 'Mesa');
+        $this->em->flush();
+        $pagina = $this->client->request('GET', $this->link());
+        self::assertCount(1, $pagina->filter('.vcPauta [data-vc-suspensa]'));
+        self::assertCount(0, $pagina->filter('.vVotou'), 'suspensa: a mensagem da mesa vem antes do painel de voto registrado');
+        self::assertCount(1, $pagina->filter('.vcPauta > .vcPautaIn > .vcComprovante > form[data-vc-comprovante-email]'));
+        self::assertCount(1, $pagina->filter('.vcComprovante > button[data-vc-comprovante-imagem]'));
+    }
+
+    public function testPdfDeUnidadeInaptaVoltaParaACedulaComAviso(): void
+    {
+        $inapta = UnidadeDaAssembleiaFactory::new()->inapta()->create(['assembleia' => $this->assembleia])->_real();
+        ParticipacaoNaPautaFactory::createOne(['unidade' => $inapta, 'pauta' => $this->pauta]);
+        $link = '/votar/' . UnidadeDaAssembleiaFactory::tokenDe($inapta);
+        $this->client->request('GET', $link . '/pauta/' . $this->pauta->getId() . '/comprovante.pdf');
+        self::assertResponseRedirects($link);
+        self::assertStringContainsString('Comprovante indisponível para este voto.', $this->client->followRedirect()->text());
+    }
+
     public function testPdfSemVotoNaPautaVoltaParaACedulaComAviso(): void
     {
         $this->client->request('GET', $this->link() . '/pauta/' . $this->pauta->getId() . '/comprovante.pdf');
