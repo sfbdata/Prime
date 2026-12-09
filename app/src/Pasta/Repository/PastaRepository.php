@@ -1164,6 +1164,10 @@ class PastaRepository extends ServiceEntityRepository
      * pelo que a linha dela mostra: o número da pasta e o cliente (nome da pasta, cadastro, credor ou
      * devedor). Ação, processo (número, classe, assunto) e réus só casam nas pastas que a pessoa vê. Sem
      * `quemBusca` (consultas internas) ou para quem vê tudo (Master, primário), a busca é a de sempre.
+     *
+     * Número do processo (desenho 15, "Buscar pasta, cliente, ação ou processo"): casa com QUALQUER processo
+     * vinculado à pasta, não só o principal, e o número digitado com máscara do CNJ ("0001234-56.2024.8.26.0100")
+     * acha o gravado só com dígitos.
      */
     private function aplicarBusca(QueryBuilder $qb, string $busca, ?User $quemBusca): void
     {
@@ -1174,6 +1178,11 @@ class PastaRepository extends ServiceEntityRepository
             'UNACCENT(LOWER(proc.assuntoProcessual)) LIKE UNACCENT(:busca)',
             self::existeReuCasando('busca'),
         ];
+        $digitos = (string) preg_replace('/\D+/', '', $busca);
+        if ($digitos !== '') {
+            $doQueVe[] = sprintf('EXISTS (SELECT 1 FROM %s ppn_b JOIN ppn_b.processo prn_b WHERE ppn_b.pasta = p AND prn_b.numeroProcesso LIKE :buscaDigitos)', PastaProcesso::class);
+            $qb->setParameter('buscaDigitos', '%' . $digitos . '%');
+        }
         $visivel = $quemBusca !== null ? $this->nivelNoCadeado?->criterioDeVisivel($qb, 'p', $quemBusca) : null;
 
         $qb->andWhere($qb->expr()->orX(

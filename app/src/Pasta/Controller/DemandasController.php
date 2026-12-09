@@ -196,8 +196,9 @@ final class DemandasController extends AbstractController
         $ordenar = (string) $request->query->get('ordenar', '');
         $direcao = strtolower((string) $request->query->get('direcao', 'desc')) === 'asc' ? 'asc' : 'desc';
 
-        // Sem ordenação explícita, mantém o comportamento histórico das Demandas: urgentes primeiro.
-        return [in_array($ordenar, self::ORDENAVEIS, true) ? $ordenar : 'prioridade', $direcao];
+        // Sem ordenação explícita, a ordem do desenho 15 (dc `ord: 'nup', dir: -1`): número da pasta, do maior para
+        // o menor (decisão P2, 09/12/26). Urgentes primeiro continua no "Ordenar por" e no cabeçalho Prioridade.
+        return [in_array($ordenar, self::ORDENAVEIS, true) ? $ordenar : 'nup', $direcao];
     }
 
     private function porPaginaDaRequest(Request $request): int
