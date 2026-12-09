@@ -145,6 +145,18 @@ voto:
             expirada: The page has expired. Choose again and confirm the vote.
         nulo_numero: 'Number does not exist for a null vote'
         nulo_confirmar: 'Confirm null vote'
+        votou:
+            titulo: You have already voted on this agenda item
+            registrado: 'Recorded on {data}, in the {hora}h hour'
+            codigo: 'code {codigo}'
+            sigilo: The system records that your unit voted, not for whom
+            comprovante_titulo: Voting receipt
+            baixar: Download receipt
+            imagem: As image
+            reenviar_campo: E-mail to resend
+            reenviar_aria: E-mail to resend the receipt
+            reenviar: Resend
+            informe_email: Enter an e-mail below to receive the receipt.
         comprovante:
             campo: Email to receive the receipt
             enviar: Send by email

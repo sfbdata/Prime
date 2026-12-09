@@ -21,6 +21,7 @@ use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\ComprovanteDoVoto;
 use App\Voto\Service\CorreioDoComprovante;
 use App\Voto\Service\LimiteDosEnviosDoComprovante;
+use App\Voto\Service\MontadorDoComprovante;
 use App\Voto\Service\TokenDaUnidade;
 use App\Voto\Service\UnidadeDoLink;
 use App\Voto\UseCase\EnviarComprovantePorEmailUseCase;
@@ -36,6 +37,7 @@ use Symfony\Component\Validator\Validation;
 
 #[CoversClass(EnviarComprovantePorEmailUseCase::class)]
 #[CoversClass(LimiteDosEnviosDoComprovante::class)]
+#[CoversClass(MontadorDoComprovante::class)]
 #[Group('voto')]
 final class EnviarComprovantePorEmailUseCaseTest extends TestCase
 {
@@ -76,7 +78,7 @@ final class EnviarComprovantePorEmailUseCaseTest extends TestCase
         });
         $this->relogio = new MockClock('2026-11-13 12:00:00');
         $limite = new LimiteDosEnviosDoComprovante(new ArrayAdapter(), new LockFactory(new InMemoryStore()), $this->relogio);
-        $this->caso = new EnviarComprovantePorEmailUseCase(new UnidadeDoLink(new TokenDaUnidade('teste'), $unidades, $liberacoes), $pautas, $participacoes, new ComprovanteDoVoto('teste'), $correio, $limite, Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
+        $this->caso = new EnviarComprovantePorEmailUseCase(new UnidadeDoLink(new TokenDaUnidade('teste'), $unidades, $liberacoes), new MontadorDoComprovante($pautas, $participacoes, new ComprovanteDoVoto('teste')), $correio, $limite, Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
     }
 
     public function testEnviaSomenteDadosDaParticipacaoParaODestinatarioEditado(): void
