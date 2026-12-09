@@ -1,0 +1,74 @@
+{% extends 'voto/cedula/_layout.html.twig' %}
+
+{#
+    "Falar com a mesa" do morador pelo link da unidade (Canal com a mesa, desenho 18 de 09/12/26). Componentes do cartão
+    do desenho (.vC, .vH, .vLin, .vL, .vF, .vB, .vChip): a qualificação (só leitura), o formulário (Votação, Mensagem,
+    Enviar) e SÓ as mensagens desta unidade, mais recentes primeiro, com a "Resposta da mesa" e o selo de estado.
+    Contexto: `canal` (App\Voto\DTO\CanalDoEleitor) e `token` (o do link; o CSRF é o da cédula).
+#}
+
+{% block titulo %}{{ 'voto.assembleia.canal.titulo'|trans }}{% endblock %}
+
+{% block conteudo %}
+    <link rel="stylesheet" href="/css/voto-ocorrencia.css">
+    <link rel="stylesheet" href="/css/voto-canal-mesa.css">
+    <div class="vC vcCanal voto-canal" id="canal-da-mesa">
+        <div class="vH"><i class="bi bi-chat-left-text" aria-hidden="true"></i>{{ 'voto.assembleia.canal.titulo'|trans }}</div>
+        <div class="vcCanalCorpo">
+            <dl class="vcOcorrenciaQualificacao" data-vc-canal-qualificacao>
+                <dt>{{ 'voto.assembleia.cedula.ocorrencia.assembleia'|trans }}</dt><dd>{{ canal.assembleia }}</dd>
+                {% if canal.nome is not empty %}<dt>{{ 'voto.assembleia.cedula.ocorrencia.nome'|trans }}</dt><dd>{{ canal.nome }}</dd>{% endif %}
+                <dt>{{ 'voto.assembleia.cedula.ocorrencia.unidade'|trans }}</dt><dd>{{ canal.unidade }}</dd>
+            </dl>
+            <div class="voto-canal-apoio">{{ 'voto.assembleia.canal.apoio_morador'|trans }}</div>
+            {% if not canal.aberto %}
+                <div class="vAviso" data-vc-canal-fechado>{{ 'voto.assembleia.canal.fechado'|trans }}</div>
+            {% elseif canal.restantes < 1 %}
+                <div class="vAviso" data-vc-canal-limite>{{ 'voto.assembleia.canal.limite'|trans({n: canal.maximoPorUnidade}) }}</div>
+            {% else %}
+                <form method="post" action="{{ path('voto_assembleia_cedula_mesa_enviar', {token: token}) }}" class="voto-canal-form" data-voto-canal-form data-vc-canal-form>
+                    <input type="hidden" name="_token" value="{{ csrf_token('voto_cedula_' ~ token) }}">
+                    <label class="vL voto-canal-votacao">{{ 'voto.assembleia.canal.votacao'|trans }}
+                        <select class="vF" name="pauta">
+                            <option value="">{{ 'voto.assembleia.canal.escolha_votacao_opcao'|trans }}</option>
+                            {% for id, titulo in canal.pautas %}<option value="{{ id }}"{% if canal.pautas|length == 1 %} selected{% endif %}>{{ titulo }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="vL voto-canal-mensagem">{{ 'voto.assembleia.canal.mensagem'|trans }}
+                        <input class="vF" type="text" name="texto" maxlength="{{ canal.maximoDoTexto }}" placeholder="{{ 'voto.assembleia.canal.placeholder'|trans }}" aria-label="{{ 'voto.assembleia.canal.aria_mensagem'|trans }}">
+                    </label>
+                    <button type="submit" class="vB vP" data-voto-canal-exige="pauta,texto"><i class="bi bi-send" aria-hidden="true"></i>{{ 'voto.assembleia.canal.enviar'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+        {% for m in canal.mensagens %}
+            <div class="vLin" data-voto-canal-mensagem="{{ m.id }}">
+                <div class="voto-canal-item">
+                    <div class="voto-canal-corpo">
+                        <span class="voto-canal-meta">{{ m.quando|date('d/m/Y H:i:s') }} · {{ m.votacao ?? 'voto.assembleia.canal.votacao_removida'|trans }}</span>
+                        <div class="voto-canal-texto">{{ m.texto }}</div>
+                        {% if m.resposta is not null %}
+                            <div class="voto-canal-resposta" data-voto-canal-resposta><b>{{ 'voto.assembleia.canal.resposta_da_mesa'|trans }}</b> {{ m.resposta }}</div>
+                        {% endif %}
+                    </div>
+                    {% include 'voto/assembleia/_selo_do_canal.html.twig' with {m: m} only %}
+                </div>
+            </div>
+        {% else %}
+            <div class="vLin voto-canal-vazio" data-voto-canal-vazio>{{ 'voto.assembleia.canal.vazio'|trans }}</div>
+        {% endfor %}
+        <div class="vLin vcOcorrenciaAcoes">
+            <a class="vB" href="{{ path('voto_assembleia_cedula', {token: token}) }}">{{ 'voto.assembleia.cedula.ocorrencia.voltar'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block depois %}
+    <script src="/js/voto-canal-mesa.js" defer></script>
+    {% for mensagem in app.flashes('voto_cedula_ok') %}
+        <div class="vcToast" role="status" data-vc-toast>{{ mensagem }}</div>
+    {% endfor %}
+    {% for mensagem in app.flashes('voto_cedula_erro') %}
+        <div class="vcToast vcToastErro" role="status" data-vc-toast>{{ mensagem }}</div>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,30 @@
+/* BlueJus Voto: "Canal com a mesa" (desenho 18 de 09/12/26, aba Acompanhar, linhas 252 a 272) e o "Falar com a mesa" do
+   morador pelo link. Valores do CSS do desenho; .vC, .vH, .vLin, .vL, .vF, .vB, .vP e .vChip vêm de voto.css (gestão) e
+   voto-cedula.css (link). */
+.voto-canal { margin-top: 12px; }
+.voto-canal .vH .voto-canal-espaco { flex: 1; }
+.voto-canal-apoio { font-size: 13px; color: #34505f; }
+.voto-canal-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.voto-canal-form .voto-canal-votacao { flex: 1 1 220px; }
+.voto-canal-form .voto-canal-mensagem { flex: 2 1 300px; }
+.voto-canal-form .voto-canal-responder { flex: 2 1 280px; }
+.voto-canal-form .voto-canal-para { flex: 1 1 210px; }
+.voto-canal-vazio { font-size: 13.5px; color: #5b7383; }
+.voto-canal-item { display: flex; gap: 10px; align-items: flex-start; }
+.voto-canal-corpo { flex: 1; min-width: 0; }
+.voto-canal-autor { font-size: 14px; }
+.voto-canal-meta { font-size: 12.5px; color: #5b7383; }
+.voto-canal-texto { font-size: 14px; color: #12242f; margin-top: 3px; overflow-wrap: anywhere; white-space: pre-line; }
+.voto-canal-resposta { margin-top: 6px; padding: 8px 11px; background: #f1f7fb; border-left: 3px solid #0a6fa0; font-size: 13.5px; color: #1f3644; overflow-wrap: anywhere; white-space: pre-line; }
+.voto-canal-acoes { margin-top: 9px; }
+.voto-canal-acoes form { display: contents; }
+.vChip.voto-canal-respondida { background: #1e7b45; }
+.vChip.voto-canal-encaminhada { background: #8a6200; }
+.vChip.voto-canal-aguardando { background: #a3232b; }
+.vChip.voto-canal-selo-tudo { background: #1e7b45; }
+.vChip.voto-canal-selo-falta { background: #a3232b; }
+.voto-toast.voto-toast-info { background: #0a6fa0; }
+.vcCanalCorpo { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.vcCanal .vLin { padding: 11px 15px; border-top: 1px solid #e6edf2; }
+.vcCanal .vLin:nth-child(even) { background: #f6f9fb; }
+.vcCanal .vB:disabled { opacity: .45; cursor: not-allowed; background: #fff; color: #5b7383; border-color: #c6d3dd; }

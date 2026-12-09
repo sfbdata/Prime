@@ -22,6 +22,8 @@ final class RegistrarAuditoriaDaRelacaoDeVotantesUseCase
 {
     public const ACAO = 'voto_relac';
     public const EVENTO = 'Relação de votantes emitida';
+    public const ACAO_DOCUMENTO = 'voto_audoc';
+    public const EVENTO_DOCUMENTO = 'Documento de auditoria emitido';
 
     public function __construct(private readonly EntityManagerInterface $em)
     {
@@ -39,6 +41,20 @@ final class RegistrarAuditoriaDaRelacaoDeVotantesUseCase
             ->setActorEmail($ator->getEmail())
             ->setChanges(['evento' => self::EVENTO, 'assembleia_id' => $assembleia->getId(), 'pauta_ids' => $pautaIds]);
 
+        $this->em->persist($log);
+    }
+
+    /** O Documento de auditoria de uma pauta saiu (mesma trilha, ação própria): só ids, nenhum nome de votante. */
+    public function emitiuDocumentoDeAuditoria(Tenant $tenant, User $ator, Assembleia $assembleia, int $pautaId): void
+    {
+        $log = (new AuditLog())
+            ->setAction(self::ACAO_DOCUMENTO)
+            ->setEntityClass(Assembleia::class)
+            ->setEntityId((string) $assembleia->getId())
+            ->setTenantId($tenant->getId())
+            ->setActorUserId($ator->getId())
+            ->setActorEmail($ator->getEmail())
+            ->setChanges(['evento' => self::EVENTO_DOCUMENTO, 'assembleia_id' => $assembleia->getId(), 'pauta_ids' => [$pautaId]]);
         $this->em->persist($log);
     }
 }

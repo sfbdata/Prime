@@ -1,0 +1,10 @@
+{#
+    Selo de estado de uma mensagem do Canal com a mesa (desenho 18 de 09/12/26, linha 624): "Respondida" (#1e7b45),
+    "Com {nome}" (#8a6200) e "Aguardando a mesa" (#a3232b). Usado na aba Acompanhar e no link do morador.
+    Contexto: `m` (App\Voto\DTO\MensagemNoCanal).
+#}
+<span class="vChip voto-canal-{{ m.estado }}" data-voto-canal-estado="{{ m.estado }}">
+    {%- if m.estado == 'respondida' -%}{{ 'voto.assembleia.canal.estado.respondida'|trans }}
+    {%- elseif m.estado == 'encaminhada' -%}{{ 'voto.assembleia.canal.estado.encaminhada'|trans({nome: m.encaminhadaPara}) }}
+    {%- else -%}{{ 'voto.assembleia.canal.estado.aguardando'|trans }}{%- endif -%}
+</span>

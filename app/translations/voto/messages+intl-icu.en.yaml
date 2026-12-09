@@ -247,6 +247,44 @@ voto:
         indisponivel: Invalid link or election unavailable.
         limite: Too many requests. Try again in a few minutes.
     assembleia:
+        # Channel with the board (design 18 of 12/09/26, Follow tab; and the resident's "Talk to the board" via the link).
+        canal:
+            titulo: Channel with the board
+            falar: Talk to the board
+            apoio: 'Questions from voters arrive here, for whoever opened the meeting. The manager replies or forwards them to someone on the team, and the conversation is recorded with the vote.'
+            apoio_morador: 'Write your question about a vote here. The board replies on this page, and the conversation is recorded with the vote.'
+            aguardando_resposta: '{n} awaiting reply'
+            tudo_respondido: All answered
+            votacao: Vote
+            escolha_votacao_opcao: Choose the vote
+            mensagem: Message
+            placeholder: Write here to the board
+            aria_mensagem: Message to the board
+            enviar: Send
+            vazio: No messages so far.
+            votacao_removida: Vote removed
+            resposta_da_mesa: 'Board reply:'
+            responder: Reply
+            resposta_ao_eleitor: Reply to the voter
+            encaminhar_para: Forward to
+            escolha_quem_atende: Choose who will handle it
+            encaminhar: Forward
+            escreva_abaixo: 'Write the message in the channel with the board, below.'
+            estado:
+                respondida: Answered
+                encaminhada: 'With {nome}'
+                aguardando: Awaiting the board
+            escreva: Write the message.
+            escolha_votacao: Choose the vote.
+            escolha_destino: Choose who will handle it.
+            texto_longo: 'The message can have up to {n} characters.'
+            limite: 'This unit has already sent {n} messages in this meeting, the maximum. Please speak to the board in person.'
+            fechado: 'This meeting no longer accepts messages.'
+            ja_respondida: This message has already been answered.
+            expirada: 'The page was open for too long. Please try again.'
+            enviada: Message sent to the board.
+            respondida_ok: Reply recorded.
+            encaminhada_ok: 'Forwarded to {nome}.'
         gestor:
             nova: New assembly
             rascunho: 'Draft: {titulo}'
@@ -605,6 +643,18 @@ voto:
                 encerramento_em: 'on {data}, at {hora}'
                 encerramento_as: 'at {hora}'
                 assinatura: '{nome}, {funcao}'
+            auditoria:
+                titulo: Voter list for audit
+                aptos: Eligible
+                votaram: Voted
+                emitido_em: Issued at
+                emitido_por: Issued by
+                restrito: 'Restricted document with personal data. Circulation limited to the committee and the audit, under the LGPD.'
+                sigilo: 'This document does not show whom each person voted for. The vote appears only by time range, to preserve secrecy.'
+                votantes: Voters
+                nenhum: No unit has voted on this agenda item.
+                faixa: 'Voted between {de}h and {ate}h'
+                comprovante: 'Receipt: {codigo}'
             relatorio:
                 titulo: 'Report: {titulo}'
                 fechar: Close
@@ -751,13 +801,14 @@ voto:
                 enviado_em: 'Link sent on {data}.'
                 mensagem: '{assembleia}. Unit {unidade}: this is your unit personal link to vote. Do not forward it. {link}'
             acompanhar:
-                texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected.'
+                texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'
                 detalhe: '{assembleia} · {n} of {aptos} voted'
                 assistir: Watch
                 unidades: Units
                 menu:
                     assistir: Watch live
                     lista_nominal: Voter list
+                    documento: Audit document
             unidades_ao_vivo:
                 titulo: 'Units: {pauta}'
                 votaram: '{n} of {aptos} voted'

@@ -97,6 +97,8 @@ final class DestinoPosLogin
         'servicedesk_show',
         // Ponto
         'ponto_index',
+        // Assinatura: a tela inicial do escritório que só tem a Assinatura (cadastro pelo site da Assinatura)
+        'assinatura_eletronica_index',
         // Voto: a tela inicial do escritório que só tem o Voto (multiproduto, §5)
         'voto_index',
         // Meu Perfil, convites, Contribua, Google Drive

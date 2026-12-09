@@ -74,6 +74,14 @@
     </div>
     {% endif %}
 
+    {# Canal com a mesa (desenho 18 de 09/12/26): o morador escreve à mesa pelo próprio link, sem conta. #}
+    {% if cedula.assembleiaPublicada %}
+    <div class="vC vcSala" data-vc-canal>
+        <span class="vcSalaTitulo"><i class="bi bi-chat-left-text" aria-hidden="true"></i> {{ 'voto.assembleia.canal.titulo'|trans }}</span>
+        <a class="vB" href="{{ path('voto_assembleia_cedula_mesa', {token: token}) }}" data-vc-canal-abrir><i class="bi bi-chat-dots" aria-hidden="true"></i>{{ 'voto.assembleia.canal.falar'|trans }}</a>
+    </div>
+    {% endif %}
+
     {% include 'voto/cedula/_ocorrencia.html.twig' with {token: token} only %}
 
     {# A cabine é fixa na tela; fica no mesmo bloco por causa de `todas` e `votaveis`, que só existem aqui. #}

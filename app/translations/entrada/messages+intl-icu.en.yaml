@@ -78,6 +78,7 @@ entrada:
         cadastro_texto: Create your digital firm in 1 minute. You join as the primary user and then invite your team.
         cadastro_produto_voto: 'This account will start with BlueJus Voto only, for meetings and votes.'
         cadastro_produto_ponto: 'This account will start with BlueJus Ponto only, for your team''s time tracking.'
+        cadastro_produto_assinatura: 'This account will start with BlueJus Assinatura only, to sign documents online.'
         cadastro_produto_completo: I prefer the account with all the tools
         continuar_google: Continue with Google
         ou_outro_email: or with another email

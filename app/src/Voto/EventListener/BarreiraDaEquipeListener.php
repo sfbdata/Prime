@@ -52,6 +52,8 @@ final class BarreiraDaEquipeListener
         'voto_assembleia_cedula_foto' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_ocorrencia' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_ocorrencia_enviar' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
+        'voto_assembleia_cedula_mesa' => 'Canal com a mesa do morador, sem login: chega pelo token da unidade, que não é a equipe.',
+        'voto_assembleia_cedula_mesa_enviar' => 'Canal com a mesa do morador, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_participacao' => 'contagem pública de participação da cédula, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_portal' => 'portal público do evento, sem login: chega pelo código público, que não é a equipe.',
         'voto_assembleia_portal_localizar' => 'portal público do evento, sem login: chega pelo código público, que não é a equipe.',
