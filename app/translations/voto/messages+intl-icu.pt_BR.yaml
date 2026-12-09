@@ -156,6 +156,20 @@ voto:
             expirada: A página expirou. Escolha de novo e confirme o voto.
         nulo_numero: 'Número inexistente para voto nulo'
         nulo_confirmar: 'Confirmar voto nulo'
+        votou:
+            titulo: Você já votou nesta pauta
+            registrado: 'Registrado em {data}, faixa das {hora}h'
+            codigo: 'código {codigo}'
+            sigilo: O sistema registra que a sua unidade votou, não em quem
+            comprovante_titulo: Comprovante de votação
+            baixar: Baixar comprovante
+            imagem: Em imagem
+            reenviar_campo: E-mail para reenviar
+            reenviar_aria: E-mail para reenviar o comprovante
+            reenviar: Reenviar
+            informe_email: Informe um e-mail abaixo para receber o comprovante.
+            enviado: 'Enviamos o comprovante para {email} assim que o voto foi registrado.'
+            enviando: 'Enviando o comprovante para {email}...'
         comprovante:
             campo: E-mail para receber o comprovante
             enviar: Enviar por e-mail
@@ -625,6 +639,19 @@ voto:
                 encerramento_as: 'às {hora}'
                 assinatura: '{nome}, {funcao}'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).
+            # Documento de auditoria (desenho 18 de 09/12/26, docAuditoria), versão com os dados que o sistema tem.
+            auditoria:
+                titulo: Lista de votantes para auditoria
+                aptos: Aptos
+                votaram: Votaram
+                emitido_em: Emitido em
+                emitido_por: Emitido por
+                restrito: 'Documento restrito, com dados pessoais. Circulação limitada à comissão e à auditoria, nos termos da LGPD.'
+                sigilo: 'Este documento não indica em quem cada pessoa votou. O voto consta apenas por faixa horária, para preservar o sigilo.'
+                votantes: Votantes
+                nenhum: Nenhuma unidade votou nesta pauta.
+                faixa: 'Voto na faixa: {de}h às {ate}h'
+                comprovante: 'Comprovante: {codigo}'
             relatorio:
                 titulo: 'Relatório: {titulo}'
                 fechar: Fechar
@@ -784,11 +811,16 @@ voto:
                 enviado_em: 'Link enviado em {data}.'
                 mensagem: '{assembleia}. Unidade {unidade}: este é o link pessoal da sua unidade para votar. Não repasse. {link}'
             acompanhar:
-                # Só o que a assembleia tem: sem a "Lista nominal" e o "Documento de auditoria" de voto.acompanhar.texto.
-                texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado.'
+                # Texto inteiro do desenho 18 (como voto.acompanhar.texto): Lista nominal e Documento de auditoria já existem no menu da linha.
+                texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado. Lista nominal e Documento de auditoria são restritos à comissão, à auditoria e ao Gestor Master; nunca indicam o voto.'
                 detalhe: '{assembleia} · {n} de {aptos} votaram'
                 assistir: Assistir
                 unidades: Unidades
+                # Menu de três pontos da linha (desenho 18 de 09/12/26, kMenu 'a'), também no clique direito.
+                menu:
+                    assistir: Assistir ao vivo
+                    lista_nominal: Lista nominal
+                    documento: Documento de auditoria
             unidades_ao_vivo:
                 titulo: 'Unidades: {pauta}'
                 votaram: '{n} de {aptos} votaram'
@@ -807,6 +839,15 @@ voto:
                 quorum_atingido: 'Quórum atingido: {q}%'
                 quorum_exigido: 'Quórum exigido: {q}%'
                 atualizado: 'Atualizado às {hora}.'
+                projetar: 'Projetar'
+                sair_da_projecao: 'Sair da projeção'
+                resultado: 'Resultado'
+                apurada: 'Apurada'
+                sem_exigencia_de_quorum: 'Sem exigência de quórum'
+                quorum_exigido_faltam: 'Quórum exigido {q}%, faltam {n, plural, one {# voto} other {# votos}}'
+                quorum_exigido_faltam_fracao: 'Quórum exigido {q}%, faltam {x}% da fração ideal'
+                voto_aberto: 'Votação com voto aberto.'
+                votos_cifrados: 'Os votos permanecem cifrados: o resultado só existe depois da apuração.'
             resultados:
                 vazio: 'Nenhuma votação encerrada ainda. Os resultados aparecem aqui quando a primeira terminar.'
                 cedulas: Cédulas na urna

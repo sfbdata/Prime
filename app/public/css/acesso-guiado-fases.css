@@ -1,0 +1,32 @@
+/* BlueJus · Acesso guiado, nível 3 "Domínio por módulo" (public/js/acesso-guiado-fases.js). Valores literais do
+   desenho bj-guia-v3.js de 09/12/26: "Detalhar mais" e "Mostrar menos", aviso de comando fora da tela, botão
+   "Abrir esta tela" e a janela "APROFUNDADO POR MÓDULO". A janela usa as classes .bjge-* de acesso-guiado.css. */
+
+/* Balão: "Detalhar mais" (pílula) e a caixa aberta com "Mostrar menos". */
+#bjguia .bjg-mais-abrir { margin-top: 9px; }
+#bjguia .bjg-mais-bt { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid #c9d6df; border-radius: 15px; background: #fff; font-weight: bold; font-family: Arial, Helvetica, sans-serif; color: #0a6fa0; cursor: pointer; }
+#bjguia .bjg-mais { margin-top: 11px; padding: 11px 12px; background: #f4f8fb; border-left: 3px solid #0a6fa0; border-radius: 0 4px 4px 0; line-height: 1.55; color: #1f3644; }
+#bjguia .bjg-mais-menos { margin-top: 9px; }
+#bjguia .bjg-mais-menos > button { border: none; background: none; padding: 0; font-weight: bold; font-family: Arial, Helvetica, sans-serif; color: #0a6fa0; cursor: pointer; }
+
+/* Aviso: o comando do passo está em outra tela. */
+#bjguia .bjg-aviso { display: flex; gap: 7px; align-items: flex-start; margin-top: 11px; padding: 8px 10px; background: #fff7e6; border-left: 3px solid #d99f14; border-radius: 0 4px 4px 0; line-height: 1.45; color: #6b4e07; }
+
+/* "Abrir esta tela": botão com borda, à esquerda dos demais (o espaço empurra Anterior e Próximo para a direita). */
+#bjguia .bjg-tela { height: 36px; padding: 0 12px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #12242f; font-weight: bold; font-family: Arial, Helvetica, sans-serif; cursor: pointer; }
+#bjguia .bjg-tela > i { margin-right: 6px; }
+#bjguia .bjg-acoes { flex-wrap: wrap; }
+#bjguia .bjg-espaco { flex: 1; }
+
+/* Janela das fases: 500px, barra verde de progresso, uma linha (botão) por fase. */
+#bjguia-esc .bjge-caixa.bjge-fases { width: min(500px, 100%); }
+#bjguia-esc .bjge-fases-texto { margin: 0 0 4px; }
+#bjguia-esc .bjge-fases-trilho { height: 5px; background: #e3eaef; border-radius: 3px; margin: 12px 0 2px; }
+#bjguia-esc .bjge-fases-trilho > div { height: 5px; border-radius: 3px; background: #1d7a5f; }
+#bjguia-esc .bjge-fase { display: block; width: 100%; text-align: left; border: 1px solid #e3eaef; border-radius: 5px; background: #fff; padding: 11px 13px; margin-top: 9px; cursor: pointer; font-family: inherit; }
+#bjguia-esc .bjge-fase-fim { border-color: #d6e7df; background: #f6fbf8; }
+#bjguia-esc .bjge-fase-topo { display: flex; align-items: center; gap: 9px; }
+#bjguia-esc .bjge-fase-topo > i { color: #0a6fa0; font-size: 16px; }
+#bjguia-esc .bjge-fase-topo > b { flex: 1; font-size: 14.5px; color: #12242f; }
+#bjguia-esc .bjge-fase-sub { display: block; margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: #4a6373; }
+#bjguia-esc .bjge-voltar { color: #0a6fa0; }

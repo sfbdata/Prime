@@ -28,6 +28,7 @@ final class CedulaSemTenantFilterListener
     public const ROTAS = [
         'voto_assembleia_cedula', 'voto_assembleia_cedula_votar',
         'voto_assembleia_cedula_comprovante_email',
+        'voto_assembleia_cedula_comprovante_pdf',
         'voto_assembleia_cedula_foto',
         'voto_assembleia_cedula_ocorrencia', 'voto_assembleia_cedula_ocorrencia_enviar',
         'voto_assembleia_cedula_participacao',

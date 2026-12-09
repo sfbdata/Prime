@@ -10,6 +10,7 @@ use App\Entity\Permission\Permission;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
+use App\Profile\Preferencia\EstadoDoGuia;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -168,7 +169,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('Documentos da pasta', $sec->text());
     }
 
-    #[TestDox('ACESSO GUIADO: data-attributes com o estado padrão, caixa marcada e botão Ver acesso guiado')]
+    #[TestDox('ACESSO GUIADO: data-attributes com o estado padrão (os antigos e o JSON dos 3 níveis), o nome da pessoa, caixa marcada e botão Abrir acesso guiado com o capelo')]
     public function testEstadoPadraoDoGuia(): void
     {
         $crawler = $this->abrir($this->primario);
@@ -181,7 +182,10 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertSame('/perfil/configuracoes/guia', $raiz->attr('data-url-guia'));
         self::assertNotNull(json_decode((string) $raiz->attr('data-guia-links'), true)['expediente'] ?? null);
         $secao = $crawler->filter(self::MODAL . ' > [data-bjcf-sec="guia"]');
-        self::assertSame('Ver acesso guiado', trim($secao->filter('button[data-bjcf-guia]')->text()));
+        self::assertSame('Abrir acesso guiado', trim($secao->filter('button[data-bjcf-guia]')->text()));
+        self::assertCount(1, $secao->filter('button[data-bjcf-guia] > i.bi-mortarboard'));
+        self::assertSame(EstadoDoGuia::padrao(), json_decode((string) $raiz->attr('data-guia-estado'), true));
+        self::assertSame('Primário Config', $raiz->attr('data-guia-nome'));
         self::assertCount(1, $secao->filter('label.bjcf-check > input[data-bjcf-guia-auto][checked]'));
     }
 
@@ -193,7 +197,14 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->client->request('POST', '/perfil/configuracoes/guia', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"nao":true,"fonte":2}');
         self::assertResponseIsSuccessful();
 
+        $this->client->request('POST', '/perfil/configuracoes/guia', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], '{"trat":"Dra.","av":{"passo":6}}');
+        self::assertResponseIsSuccessful();
+
         $raiz = $this->abrir($this->primario)->filter('body #bjcf-ov');
+        $estado = json_decode((string) $raiz->attr('data-guia-estado'), true);
+        self::assertSame('Dra.', $estado['trat']);
+        self::assertSame(6, $estado['av']['passo']);
+        self::assertTrue($estado['nao']);
         self::assertSame('1', $raiz->attr('data-guia-nao'));
         self::assertSame('2', $raiz->attr('data-guia-fonte'));
         self::assertCount(0, $raiz->filter('input[data-bjcf-guia-auto][checked]'));
@@ -201,6 +212,28 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $outro = $this->abrir($this->secundario)->filter('body #bjcf-ov');
         self::assertSame('0', $outro->attr('data-guia-nao'));
         self::assertSame('0', $outro->attr('data-guia-fonte'));
+    }
+
+    #[TestDox('entradas do acesso guiado: o capelo na barra do topo, antes do sino, e o item Acesso guiado logo abaixo de Configurações no menu do perfil, com o selo treinamento')]
+    public function testEntradasDoGuia(): void
+    {
+        $crawler = $this->abrir($this->primario);
+
+        $capelo = $crawler->filter('.navtop-action > button.navtop-action-btn.bj-guia-topo[data-bj-guia]');
+        self::assertCount(1, $capelo);
+        self::assertCount(1, $capelo->filter('i.bi-mortarboard'));
+        self::assertSame('Acesso guiado', $capelo->attr('aria-label'));
+        self::assertSame('Acesso guiado: conhecer o sistema e treinar um atendimento', $capelo->attr('data-tip'));
+        $acaoDoCapelo = $capelo->closest('.navtop-action');
+        self::assertNotNull($acaoDoCapelo);
+        $depois = $acaoDoCapelo->nextAll()->first();
+        self::assertCount(1, $depois->filter('#notificacaoDropdownToggle'), 'o sino vem logo depois do capelo');
+
+        $item = $crawler->filter('[data-bj-cfg] + button.mu-item[data-bj-guia]');
+        self::assertCount(1, $item, 'Acesso guiado fica logo abaixo de Configurações');
+        self::assertCount(1, $item->filter('i.bi-mortarboard'));
+        self::assertSame('Acesso guiado', trim($item->filter('.mu-item-titulo')->text()));
+        self::assertSame('treinamento', trim($item->filter('.mu-item-selo-guia')->text()));
     }
 
     #[TestDox('o Expediente traz o marcador data-guia-auto (só ele abre o guia sozinho); o Meu Perfil não')]

@@ -178,7 +178,7 @@ final class JornadaDaAssembleiaTest extends JusPrimeWebTestCase
         self::assertResponseRedirects($local);
         $depois = $this->client->followRedirect();
         self::assertSame('Voto registrado.', $depois->filter('body > .vcToast[data-vc-toast]')->text());
-        self::assertStringStartsWith('Você já votou nesta pauta.', $depois->filter('.vcPauta [data-vc-votou]')->text());
+        self::assertStringStartsWith('Você já votou nesta pauta', $depois->filter('.vcPauta [data-vc-votou]')->text());
         self::assertSame(1, preg_match('/BJV-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}/', (string) $this->client->getResponse()->getContent(), $comprovante), 'a cédula mostra o código do comprovante');
         $crawler = $this->client->request('GET', $portal);
         $conferido = $this->client->submit($crawler->filter('form[data-vp-comprovante]')->form(['comprovante' => $comprovante[0]]));

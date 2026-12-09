@@ -32,7 +32,36 @@
         {% elseif pauta.cancelada() %}
             <div class="vcMsg vcMsgAmbar" data-vc-cancelada><i class="bi bi-x-circle" aria-hidden="true"></i> {{ 'voto.assembleia.cedula.mensagem.cancelada'|trans }}</div>
         {% elseif pauta.votouEm is not null %}
-            <div class="vcMsg vcMsgVerde" data-vc-votou><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ 'voto.assembleia.cedula.mensagem.ja_votou'|trans }} <span class="vcHora">{{ 'voto.assembleia.cedula.mensagem.hora'|trans({hora: pauta.votouEm|date('H:i')}) }}</span></div>
+            {# Voto registrado (desenho 18 de 09/12/26, .vVotou): data, faixa da hora (não a hora exata) e o código; o comprovante
+               (.vCp) vem dentro dele. O detalhe diz que o sistema guarda que a unidade votou, não em quem. #}
+            {%- set _v = 'voto.assembleia.cedula.votou.' -%}
+            <div class="vVotou" data-vc-votou>
+                <i class="bi bi-patch-check-fill" aria-hidden="true"></i>
+                <div class="vVotouTx">
+                    <b>{{ (_v ~ 'titulo')|trans }}</b>
+                    <span>{{ [(_v ~ 'registrado')|trans({data: pauta.votouEm|date('d/m/Y'), hora: pauta.votouEm|date('H')}), pauta.comprovante ? (_v ~ 'codigo')|trans({codigo: pauta.comprovante}) : null, (_v ~ 'sigilo')|trans]|filter(x => x)|join(' · ') }}.</span>
+                    {% if pauta.comprovante is not null and cedula.apta %}
+                        <div class="vCp" data-vc-comprovante>
+                            <div class="vCpT">{{ (_v ~ 'comprovante_titulo')|trans }}</div>
+                            <div class="vCpL">
+                                <a class="vB vP" href="{{ path('voto_assembleia_cedula_comprovante_pdf', {token: token, pauta: pauta.id}) }}" rel="nofollow noreferrer" download data-vc-comprovante-pdf><i class="bi bi-download" aria-hidden="true"></i>{{ (_v ~ 'baixar')|trans }}</a>
+                                <button type="button" class="vB" data-vc-comprovante-imagem="{{ {assembleia: cedula.assembleia, lista: [{pauta: pauta.titulo, codigo: pauta.comprovante}], data: pauta.votouEm|date('d/m/Y H:i:s'), titulo: 'voto.assembleia.cedula.cabine.imagem_titulo'|trans, rodape: 'voto.assembleia.cedula.cabine.imagem_rodape'|trans, arquivo: 'comprovante.png'}|json_encode|e('html_attr') }}"><i class="bi bi-image" aria-hidden="true"></i>{{ (_v ~ 'imagem')|trans }}</button>
+                            </div>
+                            <form class="vCpL" method="post" action="{{ path('voto_assembleia_cedula_comprovante_email', {token: token, pauta: pauta.id}) }}" data-vc-comprovante-email data-vc-erro="{{ 'voto.assembleia.cedula.comprovante.erro'|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('voto_cedula_' ~ token) }}">
+                                <input class="vF" type="email" name="email" value="{{ cedula.email }}" maxlength="180" required autocomplete="email" placeholder="{{ (_v ~ 'reenviar_campo')|trans }}" aria-label="{{ (_v ~ 'reenviar_aria')|trans }}">
+                                <button class="vB" type="submit"><i class="bi bi-envelope" aria-hidden="true"></i>{{ (_v ~ 'reenviar')|trans }}</button>
+                            </form>
+                            {# O envio automático ao e-mail cadastrado (MontarCedulaUseCase::envioDoComprovante): "Enviamos..." só depois de
+                               enviado; "Enviando..." enquanto o voto é recente; sem e-mail, o convite a informar um. Na simulação e no voto
+                               antigo que nunca saiu sozinho, nada: não se promete envio que não vem. #}
+                            {% if cedula.email is empty %}<div class="vCpAut" data-vc-comprovante-auto><i class="bi bi-check2" aria-hidden="true"></i> {{ (_v ~ 'informe_email')|trans }}</div>
+                            {% elseif pauta.envioDoComprovante is not null %}<div class="vCpAut" data-vc-comprovante-auto="{{ pauta.envioDoComprovante }}"><i class="bi bi-check2" aria-hidden="true"></i> {{ (_v ~ pauta.envioDoComprovante)|trans({email: cedula.email}) }}</div>{% endif %}
+                            <div class="vcComprovanteResposta" role="status" aria-live="polite" data-vc-comprovante-resposta></div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
         {% elseif pauta.aberta() and cedula.apta and pauta.segundosAtePrazo is not null %}
             {%- set tempo = '%02d:%02d'|format(pauta.segundosAtePrazo // 60, pauta.segundosAtePrazo % 60) -%}
             <div class="vcMsg vcMsgAmbar" data-vc-prazo="{{ pauta.segundosAtePrazo }}" data-vc-modelo="{{ 'voto.assembleia.cedula.mensagem.encerra_em'|trans({tempo: '{t}'}) }}"><i class="bi bi-info-circle" aria-hidden="true"></i> <span data-vc-prazo-texto>{{ 'voto.assembleia.cedula.mensagem.encerra_em'|trans({tempo: tempo}) }}</span></div>
@@ -42,7 +71,8 @@
             <div class="vcMsg vcMsgAzul" data-vc-aguardando><i class="bi bi-info-circle" aria-hidden="true"></i> {{ 'voto.assembleia.cedula.mensagem.aguardando'|trans }}</div>
         {% endif %}
 
-        {% if pauta.comprovante is not null and cedula.apta %}
+        {# Pauta suspensa ou cancelada depois do voto: o painel de voto registrado não aparece, mas o comprovante continua. #}
+        {% if pauta.comprovante is not null and cedula.apta and (pauta.suspensa() or pauta.cancelada()) %}
             <div class="vcComprovante">
                 <button type="button" class="vB" data-vc-comprovante-imagem="{{ {assembleia: cedula.assembleia, lista: [{pauta: pauta.titulo, codigo: pauta.comprovante}], data: pauta.votouEm|date('d/m/Y H:i:s'), titulo: 'voto.assembleia.cedula.cabine.imagem_titulo'|trans, rodape: 'voto.assembleia.cedula.cabine.imagem_rodape'|trans, arquivo: 'comprovante.png'}|json_encode|e('html_attr') }}"><i class="bi bi-image" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.cabine.comprovante_imagem'|trans }}</button>
                 <form method="post" action="{{ path('voto_assembleia_cedula_comprovante_email', {token: token, pauta: pauta.id}) }}" data-vc-comprovante-email data-vc-erro="{{ 'voto.assembleia.cedula.comprovante.erro'|trans }}">

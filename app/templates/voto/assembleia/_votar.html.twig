@@ -29,7 +29,7 @@
         {% set token = csrf_token('voto_assembleia_' ~ a.id) %}
         <div class="vC voto-votar-cartao" data-pauta="{{ p.id }}" data-assembleia="{{ a.id }}">
             <div class="voto-votar-corpo">
-                <div class="voto-votar-topo">
+                <div class="voto-votar-topo" data-voto-menu-linha>
                     <div class="voto-votar-titulo"><b>{{ p.titulo }}</b>{% if p.descricao %}<div class="voto-votar-desc">{{ p.descricao }}</div>{% endif %}</div>
                     {% include 'voto/assembleia/_chip_da_pauta.html.twig' with {p: p, a: a} only %}
                     {% include 'voto/assembleia/_votar_menu.html.twig' with {a: a, p: p, token: token} only %}

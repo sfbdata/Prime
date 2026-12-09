@@ -1,6 +1,10 @@
 /* BlueJus Voto: menu de três pontos (desenho 18): abre no botão, fecha ao clicar fora, com Esc e com Tab; setas,
    Home e End movem o foco entre os itens. Item de formulário com data-voto-confirmar pede confirmação numa janela
-   do desenho (.vMod/.vModC, public/css/voto-janela.css) antes de enviar. */
+   do desenho (.vMod/.vModC, public/css/voto-janela.css) antes de enviar.
+   Clique direito (desenho 18 de 09/12/26, kCtx): na linha marcada com data-voto-menu-linha, abre o menu de três pontos
+   dela, no lugar do botão (não onde o mouse está). Linha sem menu, ou com o menu vazio, deixa o menu do navegador; link
+   e campo da linha, e o próprio menu aberto, também (abrir em nova aba, copiar, colar).
+   A tecla Menu e o Shift+F10 disparam o mesmo evento, então o teclado também abre. */
 (function () {
     'use strict';
 
@@ -71,6 +75,12 @@
             if (menu.querySelector('.vKm').hidden) { abrir(menu); } else { fechar(menu, true); }
             return;
         }
+        /* Item de link: segue o link (ou a janela própria da tela) e o menu fecha. */
+        var link = ev.target.closest('.vKm a');
+        if (link) {
+            fechar(link.closest('[data-voto-menu]'), false);
+            return;
+        }
         /* Item de botão (ação do JS da tela, fora de <form>): faz a ação e o menu fecha. */
         var acao = ev.target.closest('.vKm button[type="button"]');
         if (acao) {
@@ -78,6 +88,16 @@
             return;
         }
         fecharTodos(ev.target.closest('[data-voto-menu]'));
+    });
+
+    document.addEventListener('contextmenu', function (ev) {
+        if (!ev.target.closest || ev.target.closest('a[href], input, textarea, select, .vKm')) { return; }
+        var linha = ev.target.closest('[data-voto-menu-linha]');
+        var menu = linha ? linha.querySelector('[data-voto-menu]') : null;
+        if (!menu || !itens(menu).length) { return; }
+        ev.preventDefault();
+        ev.stopPropagation();
+        abrir(menu);
     });
 
     document.addEventListener('submit', function (ev) {

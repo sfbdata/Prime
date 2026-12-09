@@ -145,6 +145,20 @@ voto:
             expirada: The page has expired. Choose again and confirm the vote.
         nulo_numero: 'Number does not exist for a null vote'
         nulo_confirmar: 'Confirm null vote'
+        votou:
+            titulo: You have already voted on this agenda item
+            registrado: 'Recorded on {data}, in the {hora}h hour'
+            codigo: 'code {codigo}'
+            sigilo: The system records that your unit voted, not for whom
+            comprovante_titulo: Voting receipt
+            baixar: Download receipt
+            imagem: As image
+            reenviar_campo: E-mail to resend
+            reenviar_aria: E-mail to resend the receipt
+            reenviar: Resend
+            informe_email: Enter an e-mail below to receive the receipt.
+            enviado: 'We sent the receipt to {email} as soon as the vote was recorded.'
+            enviando: 'Sending the receipt to {email}...'
         comprovante:
             campo: Email to receive the receipt
             enviar: Send by email
@@ -591,6 +605,18 @@ voto:
                 encerramento_em: 'on {data}, at {hora}'
                 encerramento_as: 'at {hora}'
                 assinatura: '{nome}, {funcao}'
+            auditoria:
+                titulo: Voter list for audit
+                aptos: Eligible
+                votaram: Voted
+                emitido_em: Issued at
+                emitido_por: Issued by
+                restrito: 'Restricted document with personal data. Circulation limited to the committee and the audit, under the LGPD.'
+                sigilo: 'This document does not show whom each person voted for. The vote appears only by time range, to preserve secrecy.'
+                votantes: Voters
+                nenhum: No unit has voted on this agenda item.
+                faixa: 'Voted between {de}h and {ate}h'
+                comprovante: 'Receipt: {codigo}'
             relatorio:
                 titulo: 'Report: {titulo}'
                 fechar: Close
@@ -737,10 +763,14 @@ voto:
                 enviado_em: 'Link sent on {data}.'
                 mensagem: '{assembleia}. Unit {unidade}: this is your unit personal link to vote. Do not forward it. {link}'
             acompanhar:
-                texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected.'
+                texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'
                 detalhe: '{assembleia} · {n} of {aptos} voted'
                 assistir: Watch
                 unidades: Units
+                menu:
+                    assistir: Watch live
+                    lista_nominal: Voter list
+                    documento: Audit document
             unidades_ao_vivo:
                 titulo: 'Units: {pauta}'
                 votaram: '{n} of {aptos} voted'
@@ -759,6 +789,15 @@ voto:
                 quorum_atingido: 'Quorum reached: {q}%'
                 quorum_exigido: 'Quorum required: {q}%'
                 atualizado: 'Updated at {hora}.'
+                projetar: 'Project'
+                sair_da_projecao: 'Exit projection mode'
+                resultado: 'Result'
+                apurada: 'Tallied'
+                sem_exigencia_de_quorum: 'No quorum requirement'
+                quorum_exigido_faltam: 'Quorum required {q}%, {n, plural, one {# vote} other {# votes}} missing'
+                quorum_exigido_faltam_fracao: 'Quorum required {q}%, {x}% of the ideal fraction missing'
+                voto_aberto: 'Open vote.'
+                votos_cifrados: 'Votes stay encrypted: the result only exists after the tally.'
             resultados:
                 vazio: 'No vote has closed yet. Results will appear here when the first one ends.'
                 cedulas: Ballots in the box

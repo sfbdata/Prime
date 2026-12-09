@@ -9,12 +9,14 @@ use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\AssembleiaInput;
 use App\Voto\DTO\AssembleiaNoPainel;
 use App\Voto\DTO\FiltroDoPainel;
+use App\Voto\DTO\PautaNoPainel;
 use App\Voto\Enum\CenarioDaAssembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\AvisosDoVoto;
+use App\Voto\Service\DadosDoAssistir;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
 use App\Voto\Service\PainelPorEntidade;
 use App\Voto\UseCase\ConferirPublicacaoDaAssembleiaUseCase;
@@ -28,6 +30,7 @@ use App\Voto\UseCase\ObterAtaDaAssembleiaUseCase;
 use App\Voto\UseCase\ObterPainelDoVotoUseCase;
 use App\Voto\UseCase\PublicarAssembleiaUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -257,18 +260,28 @@ final class AssembleiaController extends AbstractController
         return $this->render('voto/assembleia/ata.html.twig', ['ata' => $ata]);
     }
 
-    /** "Assistir": página própria de uma pauta para projetar, que se atualiza sozinha. Nunca mostra parcial de votos. */
+    /** "Assistir": página própria de uma pauta para projetar, atualizada por JSON a cada 5 s. Nunca mostra parcial de votos. */
     #[Route('/{id}/pautas/{pauta}/assistir', name: 'voto_assembleia_assistir', methods: ['GET'])]
-    public function assistir(int $id, int $pauta): Response
+    public function assistir(int $id, int $pauta, DadosDoAssistir $dados): Response
     {
-        $assembleia = $this->lida($this->guarda->exigir(), $id);
-        foreach ($assembleia->pautas as $lida) {
-            if ($lida->id === $pauta && $assembleia->publicada() && !$assembleia->arquivada() && !$lida->retirada()) {
-                return $this->render('voto/assembleia/assistir.html.twig', ['assembleia' => $assembleia, 'pauta' => $lida, 'agora' => new \DateTimeImmutable()]);
-            }
-        }
+        [$assembleia, $lida] = $this->pautaDoAssistir($id, $pauta);
+        $agora = new \DateTimeImmutable();
 
-        throw $this->createNotFoundException();
+        return $this->render('voto/assembleia/assistir.html.twig', ['assembleia' => $assembleia, 'pauta' => $lida, 'agora' => $agora, 'd' => $dados->montar($assembleia, $lida, $agora)]);
+    }
+
+    /** Os números ao vivo do "Assistir" (consultado pelo JS a cada 5 s). Mesma guarda e mesmos 404 da página; sem dado pessoal. */
+    #[Route('/{id}/pautas/{pauta}/assistir/dados', name: 'voto_assembleia_assistir_dados', methods: ['GET'])]
+    public function assistirDados(int $id, int $pauta, DadosDoAssistir $dados): JsonResponse
+    {
+        [$assembleia, $lida] = $this->pautaDoAssistir($id, $pauta);
+        $agora = new \DateTimeImmutable();
+
+        return $this->json(
+            $dados->montar($assembleia, $lida, $agora),
+            Response::HTTP_OK,
+            ['Cache-Control' => 'no-store, private'],
+        );
     }
 
     /**
@@ -287,6 +300,19 @@ final class AssembleiaController extends AbstractController
         }
 
         return $this->render('voto/assembleia/unidades_ao_vivo.html.twig', ['painel' => $painel, 'agora' => new \DateTimeImmutable()]);
+    }
+
+    /** @return array{0: AssembleiaNoPainel, 1: PautaNoPainel} 404 se a assembleia não é do escritório, não está publicada, está arquivada ou a pauta não existe ou foi retirada */
+    private function pautaDoAssistir(int $id, int $pauta): array
+    {
+        $assembleia = $this->lida($this->guarda->exigir(), $id);
+        foreach ($assembleia->pautas as $lida) {
+            if ($lida->id === $pauta && $assembleia->publicada() && !$assembleia->arquivada() && !$lida->retirada()) {
+                return [$assembleia, $lida];
+            }
+        }
+
+        throw $this->createNotFoundException();
     }
 
     private function lida(Tenant $tenant, int $id): AssembleiaNoPainel

@@ -44,6 +44,11 @@ final readonly class PautaNaCedulaOutput
         public int $votaram = 0,
         /** Unidades aptas a votar nesta pauta (dos grupos dela). */
         public int $aptas = 0,
+        /**
+         * O comprovante que sai sozinho para o e-mail cadastrado: 'enviado', 'enviando' (voto recente, a fila ainda não
+         * mandou) ou null (sem voto, sem e-mail, simulação, ou voto antigo que nunca saiu sozinho).
+         */
+        public ?string $envioDoComprovante = null,
     ) {
     }
 

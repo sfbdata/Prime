@@ -42,6 +42,9 @@ use Psr\Clock\ClockInterface;
  */
 final class MontarCedulaUseCase
 {
+    /** Minutos em que a cédula ainda diz "Enviando..." depois do voto: as tentativas da fila `comercial` cabem nisso. */
+    public const ESPERA_DO_ENVIO_AUTOMATICO = 15;
+
     public function __construct(
         private readonly UnidadeDoLink $link,
         private readonly PautaDaAssembleiaRepository $pautas,
@@ -90,6 +93,7 @@ final class MontarCedulaUseCase
     private function pautasDaCedula(UnidadeDaAssembleia $unidade, \DateTimeImmutable $agora): array
     {
         $votouEm = $this->participacoes->horariosDaUnidade($unidade);
+        $enviados = $this->participacoes->comprovantesEnviadosDaUnidade($unidade);
         $aptosPorGrupos = [];
         $presencas = $this->participacoes->contarPorPauta($unidade->getAssembleia());
         $votaramAptas = $this->participacoes->contarAptasPorPauta($unidade->getAssembleia());
@@ -104,7 +108,7 @@ final class MontarCedulaUseCase
                 $this->pautas->relerContadores($pauta);
             }
             $horario = $votouEm[(int) $pauta->getId()] ?? null;
-            $pautas[] = $this->pautaNaCedula($pauta, $unidade, $agora, $horario, $aptos, $presencas[(int) $pauta->getId()] ?? null, $votaramAptas[(int) $pauta->getId()] ?? 0);
+            $pautas[] = $this->pautaNaCedula($pauta, $unidade, $agora, $horario, $aptos, $presencas[(int) $pauta->getId()] ?? null, $votaramAptas[(int) $pauta->getId()] ?? 0, self::envioDoComprovante($unidade, $horario, isset($enviados[(int) $pauta->getId()]), $agora));
         }
 
         return $pautas;
@@ -114,7 +118,7 @@ final class MontarCedulaUseCase
      * @param array{pesoApto: string, unidadesAptas: int}   $aptos     o peso apto dos grupos da pauta
      * @param array{unidades: int, peso: string}|null       $presenca
      */
-    private function pautaNaCedula(PautaDaAssembleia $pauta, UnidadeDaAssembleia $unidade, \DateTimeImmutable $agora, ?\DateTimeImmutable $votouEm, array $aptos, ?array $presenca, int $votaramAptas = 0): PautaNaCedulaOutput
+    private function pautaNaCedula(PautaDaAssembleia $pauta, UnidadeDaAssembleia $unidade, \DateTimeImmutable $agora, ?\DateTimeImmutable $votouEm, array $aptos, ?array $presenca, int $votaramAptas = 0, ?string $envioDoComprovante = null): PautaNaCedulaOutput
     {
         return new PautaNaCedulaOutput(
             id: (int) $pauta->getId(),
@@ -135,7 +139,25 @@ final class MontarCedulaUseCase
             comprovante: null === $votouEm ? null : $this->comprovante->codigo((int) $unidade->getId(), (int) $pauta->getId(), $votouEm),
             votaram: min($votaramAptas, $aptos['unidadesAptas']),
             aptas: $aptos['unidadesAptas'],
+            envioDoComprovante: $envioDoComprovante,
         );
+    }
+
+    /**
+     * O que a cédula diz do comprovante automático: 'enviado' depois do envio; 'enviando' enquanto o voto é recente
+     * (até {@see self::ESPERA_DO_ENVIO_AUTOMATICO} minutos, o tempo das tentativas da fila); null sem voto, sem e-mail,
+     * na simulação (não envia) e no voto antigo que nunca saiu sozinho, para não prometer um envio que não vem.
+     */
+    private static function envioDoComprovante(UnidadeDaAssembleia $unidade, ?\DateTimeImmutable $votouEm, bool $enviado, \DateTimeImmutable $agora): ?string
+    {
+        if (null === $votouEm || '' === trim((string) $unidade->getEmail()) || $unidade->getAssembleia()->isSimulacao()) {
+            return null;
+        }
+        if ($enviado) {
+            return 'enviado';
+        }
+
+        return $votouEm >= $agora->modify('-' . self::ESPERA_DO_ENVIO_AUTOMATICO . ' minutes') ? 'enviando' : null;
     }
 
     /** @param list<PautaNaCedulaOutput> $pautas */
