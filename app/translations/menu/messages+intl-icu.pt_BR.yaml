@@ -254,6 +254,7 @@ menu:
                 escolher_modulo: Escolher módulo
                 nota: fica no seu perfil, em Acesso guiado
                 depois_da_base: Quer ver o sistema em ação agora?
+            setas: setas do teclado navegam
             p1:
                 titulo: '{chamada}, {vindo} ao BlueJus'
                 texto: 'Em poucos passos eu mostro onde fica cada ferramenta. Use Próximo para avançar e Anterior para rever. Dá para parar quando quiser: o guia fica guardado no seu perfil, em Acesso guiado.'

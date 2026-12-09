@@ -208,6 +208,9 @@
                 {% endif %}
 
                 {# Seção ADMIN — visível se o usuário tiver qualquer permissão admin.* #}
+                {# Bloco ADMIN (desenho bj-menu-v3.js, Farlei L2 09/12/26): o rótulo e os itens levam .pje-menu-admin, que
+                   pinta o agrupador (fundo, faixa à esquerda, rótulo azul). Classe em cada <li>, sem invólucro, para os
+                   itens continuarem filhos diretos de .pje-menu-list. #}
                 {% set hasAnyAdminPerm =
                     can_administer('admin.users.invite') or
                     can_administer('admin.users.manage') or
@@ -222,10 +225,10 @@
                 {# Suporte: só o Master e o destinatário do suporte (mesma regra de /suporte/mensagens); null para os outros. #}
                 {% set suportePendentes = suporte_no_menu() %}
                 {% if hasAnyAdminPerm or suportePendentes is not null %}
-                    <li class="pje-menu-separator">{{ 'moldura.menu_lateral.secao_admin'|trans }}</li>
+                    <li class="pje-menu-separator pje-menu-admin">{{ 'moldura.menu_lateral.secao_admin'|trans }}</li>
 
                     {% if can_administer('admin.users.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_tenant_users', {'tenantId': current_tenant().id}) }}"
                                class="pje-menu-link {{ currentRoute == 'app_tenant_users' ? 'active' : '' }}">
                                 <i class="bi bi-people-fill pje-nav-icon"></i>
@@ -235,7 +238,7 @@
                     {% endif %}
 
                     {% if can_administer('admin.tenant.settings.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_tenant_show', {'tenantId': current_tenant().id}) }}"
                                class="pje-menu-link {{ currentRoute == 'app_tenant_show' ? 'active' : '' }}">
                                 <i class="bi bi-building-gear pje-nav-icon"></i>
@@ -245,7 +248,7 @@
                     {% endif %}
 
                     {% if can_administer('admin.roles.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_tenant_role_index', {'tenantId': current_tenant().id}) }}"
                                class="pje-menu-link {{ currentRoute starts with 'app_tenant_role_' ? 'active' : '' }}">
                                 <i class="bi bi-shield-lock pje-nav-icon"></i>
@@ -255,7 +258,7 @@
                     {% endif %}
 
                     {% if can_administer('admin.access_requests.approve') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_access_request_index') }}"
                                class="pje-menu-link {{ currentRoute starts with 'app_access_request_' ? 'active' : '' }}">
                                 <i class="bi bi-key pje-nav-icon"></i>
@@ -265,7 +268,7 @@
                     {% endif %}
 
                     {% if suportePendentes is not null %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('auth_suporte_mensagens') }}"
                                class="pje-menu-link {{ currentRoute == 'auth_suporte_mensagens' ? 'active' : '' }}">
                                 <i class="bi bi-life-preserver pje-nav-icon"></i>
@@ -279,7 +282,7 @@
 
 
                     {% if produto_inclui('expediente') and can_administer('admin.servicedesk.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('servicedesk_index') }}"
                                class="pje-menu-link {{ currentRoute == 'servicedesk_index' ? 'active' : '' }}">
                                 <i class="bi bi-headset pje-nav-icon"></i>
@@ -289,7 +292,7 @@
                     {% endif %}
 
                     {% if produto_inclui('ponto') and can_administer('admin.ponto.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_tenant_sedes', {'tenantId': current_tenant().id}) }}"
                                class="pje-menu-link {{ currentRoute == 'app_tenant_sedes' ? 'active' : '' }}">
                                 <i class="bi bi-geo-alt pje-nav-icon"></i>
@@ -299,7 +302,7 @@
                     {% endif %}
 
                     {% if can_administer('admin.tenant.settings.manage') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('app_feriado_index', {'tenantId': current_tenant().id}) }}"
                                class="pje-menu-link {{ currentRoute starts with 'app_feriado_' ? 'active' : '' }}">
                                 <i class="bi bi-calendar-check pje-nav-icon"></i>
@@ -309,7 +312,7 @@
                     {% endif %}
 
                     {% if produto_inclui('ia') and can_administer('admin.inteligencia.manage') and modulo_ligado('ia') %}
-                        <li class="pje-menu-item" data-modulo="ia">
+                        <li class="pje-menu-admin pje-menu-item" data-modulo="ia">
                             <a href="{{ path('inteligencia_admin_config') }}"
                                class="pje-menu-link {{ currentRoute starts with 'inteligencia_admin_' ? 'active' : '' }}">
                                 <i class="bi bi-stars pje-nav-icon"></i>
@@ -319,7 +322,7 @@
                     {% endif %}
 
                     {% if can_administer('admin.audit.view') %}
-                        <li class="pje-menu-item">
+                        <li class="pje-menu-admin pje-menu-item">
                             <a href="{{ path('audit_log_index') }}"
                                class="pje-menu-link {{ currentRoute starts with 'audit_log_' ? 'active' : '' }}">
                                 <i class="bi bi-shield-check pje-nav-icon"></i>
@@ -333,7 +336,7 @@
                        A janela "Indicar o BlueJus" segue no menu do usuário; os convites da EQUIPE, em "Convites do
                        escritório", também no menu do usuário. #}
                     {% if can_administer('admin.users.invite') and recurso_visivel('indique') %}
-                        <li class="pje-menu-item {{ recurso_marca('indique') }}">
+                        <li class="pje-menu-admin pje-menu-item {{ recurso_marca('indique') }}">
                             <a href="{{ path('indicacao_convidar_amigos') }}" data-menu-convidar-amigos
                                data-busca-alias="indicar indique convite amigo"
                                class="pje-menu-link {{ currentRoute == 'indicacao_convidar_amigos' ? 'active' : '' }}">

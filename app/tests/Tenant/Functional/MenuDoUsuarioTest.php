@@ -138,6 +138,21 @@ final class MenuDoUsuarioTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('Convidar Usuários', $crawler->filter('.pje-menu-list')->text());
     }
 
+    #[TestDox('Farlei L2: o rótulo ADMIN e os itens do ADMIN formam o agrupador .pje-menu-admin, ainda filhos diretos da lista')]
+    public function testBlocoAdminAgrupado(): void
+    {
+        $this->logarComTenant($this->client, $this->titular, $this->tenant);
+        $crawler = $this->client->request('GET', '/perfil');
+        self::assertResponseIsSuccessful();
+
+        self::assertCount(1, $crawler->filter('.pje-menu-list > li.pje-menu-separator.pje-menu-admin'));
+        $bloco = $crawler->filter('.pje-menu-list > li.pje-menu-admin');
+        self::assertGreaterThan(1, $bloco->count());
+        self::assertStringContainsString('pje-menu-separator', (string) $bloco->first()->attr('class'));
+        self::assertCount(1, $bloco->last()->filter('a[data-menu-convidar-amigos]'));
+        self::assertCount(0, $crawler->filter('.pje-menu-list > li.pje-menu-admin a[href="/expediente"]'));
+    }
+
     #[TestDox('Master: selo MASTER e seção com 8 itens; 6 levam ao painel, a Central de vagas e a Campanha por e-mail ao Trabalho Externo')]
     public function testMenuDoMaster(): void
     {
