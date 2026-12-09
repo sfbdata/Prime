@@ -12,6 +12,7 @@ use App\Entity\Tenant\TenantRole;
 use App\Expediente\Controller\ExpedienteController;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PrioridadePasta;
+use App\Processo\Entity\Processo;
 use App\Profile\Entity\UserProfile;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,6 +46,32 @@ final class ExpedienteFiltroPastasControllerTest extends JusPrimeWebTestCase
         $body = (string) $client->getResponse()->getContent();
         self::assertStringContainsString($match->getNup(), $body);
         self::assertStringNotContainsString($outra->getNup(), $body);
+    }
+
+    #[TestDox('acervo geral: a busca acha a pasta pelo número de um processo vinculado que não é o principal, com ou sem a máscara do CNJ (decisão P3, 09/12)')]
+    public function testBuscaPeloNumeroDeProcessoSecundario(): void
+    {
+        $client = static::createClient();
+        $tenant = $this->criarTenant();
+        $admin  = $this->criarUsuario($tenant, 'Admin Processo', admin: true);
+
+        $sufixo = strtoupper(uniqid());
+        $match  = $this->criarPasta($tenant, 'PROC-MATCH-' . $sufixo);
+        $outra  = $this->criarPasta($tenant, 'PROC-OUTRA-' . $sufixo);
+        $match->vincularProcesso($this->criarProcesso($tenant, '07001112220258070001'));
+        $match->vincularProcesso($this->criarProcesso($tenant, '08099315520248070016'));
+        $outra->vincularProcesso($this->criarProcesso($tenant, '07123456720238070001'));
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->logarComTenant($client, $admin, $tenant);
+        foreach (['0809931-55.2024.8.07.0016', '08099315520248070016'] as $termo) {
+            $client->xmlHttpRequest('GET', '/expediente/painel/acervo-geral?busca=' . rawurlencode($termo));
+
+            self::assertResponseIsSuccessful();
+            $body = (string) $client->getResponse()->getContent();
+            self::assertStringContainsString((string) $match->getNup(), $body, $termo);
+            self::assertStringNotContainsString((string) $outra->getNup(), $body, $termo);
+        }
     }
 
     #[TestDox('acervo geral: busca livre ignora acento e ç (reclamacao acha "Reclamação")')]
@@ -356,6 +383,22 @@ final class ExpedienteFiltroPastasControllerTest extends JusPrimeWebTestCase
 
         $pasta->addCliente($cliente);
         $em->flush();
+    }
+
+    private function criarProcesso(Tenant $tenant, string $numero): Processo
+    {
+        $processo = new Processo();
+        $processo->setNumeroProcesso($numero);
+        $processo->setSiglaTribunal('TJDFT');
+        $processo->setOrgaoJulgador('1a Vara');
+        $processo->setClasseProcessual('Procedimento comum');
+        $processo->setAssuntoProcessual('Teste');
+        $processo->setSituacaoProcesso('Em Andamento');
+        $processo->setInstancia('1a Instância');
+        $processo->setTenant($tenant);
+        static::getContainer()->get(EntityManagerInterface::class)->persist($processo);
+
+        return $processo;
     }
 
     private function criarPasta(

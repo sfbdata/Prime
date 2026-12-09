@@ -148,10 +148,11 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
         [$user, $tenant] = $this->criarAdmin();
         $sufixo  = strtoupper(substr(uniqid(), -6));
         $urgente = $this->criarPasta($tenant, $user);
-        $urgente->setNup('DMA' . $sufixo);
+        // 99 x 100: pelo texto, "99" viria antes; pelo número, 100 vem antes. Prova a ordem numérica.
+        $urgente->setNup('99-' . $sufixo);
         $urgente->setPrioridade(PrioridadePasta::Urgente);
         $normal = $this->criarPasta($tenant, $user);
-        $normal->setNup('DMZ' . $sufixo);
+        $normal->setNup('100-' . $sufixo);
         $this->em()->flush();
         $this->logarComTenant($this->client, $user, $tenant);
 
@@ -181,6 +182,30 @@ final class DemandasControllerTest extends JusPrimeWebTestCase
             self::assertStringContainsString((string) $pasta->getNup(), $html, $termo);
             self::assertStringNotContainsString((string) $outra->getNup(), $html, $termo);
         }
+
+        // Texto com um número solto ("Vara 1") ou número curto não vira busca por dígitos do processo.
+        foreach (['Vara 1', '809931'] as $termo) {
+            $this->client->xmlHttpRequest('GET', '/demandas', ['busca' => $termo]);
+            self::assertStringNotContainsString((string) $pasta->getNup(), (string) $this->client->getResponse()->getContent(), $termo);
+        }
+    }
+
+    #[TestDox('a busca pelo número do processo não traz a pasta de outro escritório com o mesmo número')]
+    public function testBuscaPeloNumeroDoProcessoNaoVazaOutroEscritorio(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        [$outroUser, $outroTenant] = $this->criarAdmin();
+        $daqui = $this->criarPasta($tenant, $user);
+        $dali  = $this->criarPasta($outroTenant, $outroUser);
+        $daqui->vincularProcesso($this->criarProcesso($tenant, '07001112220258070001'));
+        $dali->vincularProcesso($this->criarProcesso($outroTenant, '07001112220258070001'));
+        $dali->vincularProcesso($this->criarProcesso($outroTenant, '08099315520248070016'));
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $this->client->xmlHttpRequest('GET', '/demandas', ['busca' => '0809931-55.2024.8.07.0016']);
+
+        self::assertStringNotContainsString((string) $dali->getNup(), (string) $this->client->getResponse()->getContent());
     }
 
     #[TestDox('o título volta ao padrão do desenho 15: número da pasta decrescente, efeito "buscando" de 1,3 s e aviso "Lista atualizada"')]

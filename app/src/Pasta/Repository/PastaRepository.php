@@ -1159,6 +1159,20 @@ class PastaRepository extends ServiceEntityRepository
            ->andWhere('EXISTS (' . $sub . ')');
     }
 
+    private const MINIMO_DE_DIGITOS_DO_PROCESSO = 7;
+
+    /** Os dígitos do termo quando ele só tem dígitos e a pontuação da máscara do CNJ; null para qualquer outro texto. */
+    private static function digitosDoNumeroDoProcesso(string $busca): ?string
+    {
+        $termo = trim($busca);
+        if (preg_match('/^[\d.\-\/\s]+$/', $termo) !== 1) {
+            return null;
+        }
+        $digitos = (string) preg_replace('/\D+/', '', $termo);
+
+        return strlen($digitos) >= self::MINIMO_DE_DIGITOS_DO_PROCESSO ? $digitos : null;
+    }
+
     /**
      * A busca livre da Lista. Pasta OCULTA pelo cadeado para quem busca (spec pasta-cadeado D1) casa só
      * pelo que a linha dela mostra: o número da pasta e o cliente (nome da pasta, cadastro, credor ou
@@ -1167,7 +1181,8 @@ class PastaRepository extends ServiceEntityRepository
      *
      * Número do processo (desenho 15, "Buscar pasta, cliente, ação ou processo"): casa com QUALQUER processo
      * vinculado à pasta, não só o principal, e o número digitado com máscara do CNJ ("0001234-56.2024.8.26.0100")
-     * acha o gravado só com dígitos.
+     * acha o gravado só com dígitos. Só vale para termo com cara de número de processo (dígitos e a pontuação da
+     * máscara, com pelo menos MINIMO_DE_DIGITOS_DO_PROCESSO dígitos): "Silva 2" ou "Vara 1" não viram "%2%".
      */
     private function aplicarBusca(QueryBuilder $qb, string $busca, ?User $quemBusca): void
     {
@@ -1178,8 +1193,8 @@ class PastaRepository extends ServiceEntityRepository
             'UNACCENT(LOWER(proc.assuntoProcessual)) LIKE UNACCENT(:busca)',
             self::existeReuCasando('busca'),
         ];
-        $digitos = (string) preg_replace('/\D+/', '', $busca);
-        if ($digitos !== '') {
+        $digitos = self::digitosDoNumeroDoProcesso($busca);
+        if ($digitos !== null) {
             $doQueVe[] = sprintf('EXISTS (SELECT 1 FROM %s ppn_b JOIN ppn_b.processo prn_b WHERE ppn_b.pasta = p AND prn_b.numeroProcesso LIKE :buscaDigitos)', PastaProcesso::class);
             $qb->setParameter('buscaDigitos', '%' . $digitos . '%');
         }

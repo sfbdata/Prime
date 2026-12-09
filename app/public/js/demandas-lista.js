@@ -12,6 +12,7 @@
     var painel = document.getElementById('demandas-painel');
     if (!painel) { return; }
     var buscaTimer = 0;
+    var pedidoAtual = 0;
 
     function form() { return document.getElementById('formFiltrosPasta'); }
     function avisar(texto) { if (window.ExpAviso) { window.ExpAviso(texto); } else { window.alert(texto); } }
@@ -51,7 +52,8 @@
     }
 
     /* Só os resultados recarregam: a barra de filtro fica, e a busca não perde o foco. Com `opcoes.efeito`, o efeito
-       de busca aparece e, com `opcoes.aviso`, o aviso sai quando a lista nova estiver na tela. */
+       de busca aparece e, com `opcoes.aviso`, o aviso sai quando a lista nova estiver na tela. Só o pedido mais novo
+       escreve na tela: uma resposta atrasada (o efeito segura 1,3 s) não sobrescreve a lista de uma busca posterior. */
     function recarregarResultados(extra, opcoes) {
         var f = form();
         if (!f) { return; }
@@ -60,6 +62,8 @@
         var atual = document.getElementById('pastas-resultado');
         var efeito = !!(opcoes && opcoes.efeito) && !!atual;
         var inicio = Date.now();
+        var pedido = ++pedidoAtual;
+        var anterior = efeito ? Array.prototype.slice.call(atual.childNodes) : null;
         if (efeito) { mostrarEfeitoDeBusca(atual); } else if (atual) { atual.classList.add('pastas-carregando'); }
 
         fetch(f.getAttribute('action') + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
@@ -72,6 +76,7 @@
                 return falta > 0 ? new Promise(function (ok) { setTimeout(function () { ok(html); }, falta); }) : html;
             })
             .then(function (html) {
+                if (pedido !== pedidoAtual) { return; }
                 var novo = new DOMParser().parseFromString(html, 'text/html').getElementById('pastas-resultado');
                 var alvo = document.getElementById('pastas-resultado');
                 if (novo && alvo) {
@@ -81,8 +86,11 @@
                 if (opcoes && opcoes.aviso) { avisar(opcoes.aviso); }
             })
             .catch(function () {
+                if (pedido !== pedidoAtual) { return; }
                 var alvo = document.getElementById('pastas-resultado');
                 if (alvo) { alvo.classList.remove('pastas-carregando'); }
+                // O efeito apagou a lista: no erro, a lista de antes volta no lugar dele.
+                if (alvo && anterior) { alvo.replaceChildren.apply(alvo, anterior); }
                 avisar(BJ_T.t('expediente.js.lista.erro_carregar'));
             });
     }
@@ -107,6 +115,7 @@
     function irPadrao() {
         var f = form();
         if (!f) { return; }
+        clearTimeout(buscaTimer);
         Array.prototype.forEach.call(f.elements, function (el) {
             if (el.matches('.js-pasta-busca, .js-pasta-filtro')) { el.value = ''; }
         });
