@@ -64,6 +64,9 @@
 {% else %}
     <p>{{ (ata.totalDeOcorrencias > 0 ? 'voto.assembleia.gestor.ata.ocorrencias_so_total'|trans({n: ata.totalDeOcorrencias}) : 'voto.assembleia.gestor.ata.nenhuma_ocorrencia'|trans) }}</p>
 {% endfor %}
+{% if a.linkDaGravacao %}
+    <p>{{ (t ~ 'gravacao')|trans({link: a.linkDaGravacao}) }}</p>
+{% endif %}
 <p>{{ (t ~ 'sigilo')|trans }}</p>
 <p>{{ (t ~ 'encerramento')|trans({
     quando: fim is not null ? (t ~ 'encerramento_em')|trans({data: fim|date('d/m/Y'), hora: fim|date('H:i')}) : (t ~ 'encerramento_as')|trans({hora: m.campo(marca, (t ~ 'marca_hora')|trans)}),

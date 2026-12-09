@@ -39,6 +39,7 @@ final class EditarAssembleiaUseCase
         $assembleia->identificarEntidade($input->entidade, $cnpj);
         $assembleia->definirRotulos($input->rotuloUnidade, $input->rotuloBloco);
         $assembleia->definirLinkDaSalaVirtual($input->linkSalaVirtual);
+        $assembleia->definirLinkDaGravacao($input->linkDaGravacao);
         $this->assembleias->salvar($assembleia, flush: true);
     }
 }

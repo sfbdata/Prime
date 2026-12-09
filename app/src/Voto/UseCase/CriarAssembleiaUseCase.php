@@ -29,6 +29,7 @@ final class CriarAssembleiaUseCase
         $assembleia->identificarEntidade($input->entidade, $this->cnpjs->normalizar($input->cnpj));
         $assembleia->definirRotulos($input->rotuloUnidade, $input->rotuloBloco);
         $assembleia->definirLinkDaSalaVirtual($input->linkSalaVirtual);
+        $assembleia->definirLinkDaGravacao($input->linkDaGravacao);
         $this->assembleias->salvar($assembleia, flush: true);
 
         return (int) $assembleia->getId();
