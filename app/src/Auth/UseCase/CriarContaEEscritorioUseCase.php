@@ -74,8 +74,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * pelo controller, D9), na mesma transação o escritório nasce sem os marcadores do Expediente, com a contratação do
  * Voto (origem `cadastro`) e a `LiberacaoDoVoto` liberada; a I.A. não é ligada. O Ponto (site ponto.bluejus.com.br,
  * pedido de 02/12/2026) segue o mesmo caminho: sem os marcadores e com a contratação do Ponto (origem `cadastro`), e o
- * escritório abre na tela do Ponto (PaginaInicialDoEscritorio). Qualquer outro produto é ignorado e o escritório nasce
- * completo, sem linha de contratação, como hoje.
+ * escritório abre na tela do Ponto (PaginaInicialDoEscritorio). A Assinatura (site assinatura.bluejus.com.br, pedido
+ * de 09/12/2026) também: contratação da Assinatura e abertura em `assinatura_eletronica_index`. Qualquer outro
+ * produto é ignorado e o escritório nasce completo, sem linha de contratação, como hoje.
  */
 final class CriarContaEEscritorioUseCase
 {
@@ -87,7 +88,7 @@ final class CriarContaEEscritorioUseCase
     public const ERRO_JA_TEM_CONTA_GOOGLE = 'Já existe uma conta com este e-mail. Entre com o Google.';
 
     /** Os produtos com que um escritório pode nascer pelo cadastro (o resto nasce completo). */
-    private const PRODUTOS_DO_CADASTRO = [Produto::Voto, Produto::Ponto];
+    private const PRODUTOS_DO_CADASTRO = [Produto::Voto, Produto::Ponto, Produto::Assinatura];
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -266,7 +267,7 @@ final class CriarContaEEscritorioUseCase
         $this->em->persist($tenant);
 
         // bootstrap seta criadoPor, cria perfil admin + vínculo dono + seed, e faz flush(). Escritório de um produto
-        // só (Voto ou Ponto): sem os marcadores do Expediente e com a contratação desse produto.
+        // só (Voto, Ponto ou Assinatura): sem os marcadores do Expediente e com a contratação desse produto.
         $produtoDoCadastro = in_array($input->produto, self::PRODUTOS_DO_CADASTRO, true) ? $input->produto : null;
         $this->bootstrap->bootstrap($tenant, $user, semearMarcadores: null === $produtoDoCadastro);
         if (null !== $produtoDoCadastro) {
