@@ -223,6 +223,7 @@ menu:
             concluir: Concluir
             depois: Ver depois
             nao: Não quero ver mais
+            setas: setas do teclado navegam
             p1:
                 titulo: Boas-vindas ao BlueJus
                 texto: Em poucos passos você conhece onde fica cada ferramenta. Use Próximo para avançar. Dá para parar quando quiser e rever depois em Configurações.

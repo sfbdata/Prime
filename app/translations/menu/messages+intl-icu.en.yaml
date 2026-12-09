@@ -223,6 +223,7 @@ menu:
             concluir: Done
             depois: See later
             nao: Do not show again
+            setas: arrow keys navigate
             p1:
                 titulo: Welcome to BlueJus
                 texto: In a few steps you will learn where each tool is. Use Next to move on. You can stop whenever you want and see it again later in Settings.
