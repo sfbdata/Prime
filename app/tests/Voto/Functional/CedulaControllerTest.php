@@ -334,8 +334,8 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $depois = $this->client->followRedirect();
         self::assertSame('Voto registrado.', $depois->filter('body > .vcToast[data-vc-toast]')->text());
-        self::assertStringStartsWith('Você já votou nesta pauta.', $depois->filter('.vcPauta [data-vc-votou]')->text());
-        self::assertMatchesRegularExpression('/Registrado às \d{2}:\d{2}\./', $depois->filter('.vcPauta [data-vc-votou] .vcHora')->text());
+        self::assertSame('Você já votou nesta pauta', $depois->filter('.vcPauta [data-vc-votou] > .vVotouTx > b')->text());
+        self::assertMatchesRegularExpression('#^Registrado em \d{2}/\d{2}/\d{4}, faixa das \d{2}h · código BJV-[0-9A-Z-]+ · O sistema registra que a sua unidade votou, não em quem\.$#u', $depois->filter('.vcPauta [data-vc-votou] > .vVotouTx > span')->text());
         self::assertSame([], $this->dadosDaCabine($depois)['pautas'], 'quem votou não tem mais o que votar na cabine');
         self::assertCount(0, $depois->filter('[data-vc-reserva], form[data-vc-votar]'), 'quem votou também não tem reserva');
         self::assertCount(1, $depois->filter('.vcAcoes > button[data-vc-abrir-cabine][disabled]'), 'o botão Votar fica desabilitado');
@@ -413,7 +413,7 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         $this->client->submit($form, ['numero_nulo' => ['9']]);
         self::assertResponseRedirects($this->link());
         $pagina = $this->client->followRedirect();
-        self::assertStringStartsWith('Você já votou nesta pauta.', $pagina->filter('[data-vc-votou]')->text());
+        self::assertStringStartsWith('Você já votou nesta pauta', $pagina->filter('[data-vc-votou]')->text());
         $pauta = $this->em->find(PautaDaAssembleia::class, $this->pauta->getId());
         $this->em->refresh($pauta);
         self::assertSame(1, $pauta->getNulosUnidades());
@@ -662,11 +662,19 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         self::assertCount(0, $pagina->filter('[data-vc-comprovante-email]'));
         ParticipacaoNaPautaFactory::createOne(['unidade' => $this->unidade, 'pauta' => $this->pauta]);
         $pagina = $this->client->request('GET', $this->link());
-        $form = $pagina->filter('.vcPauta > .vcPautaIn > .vcComprovante > form[data-vc-comprovante-email]');
+        $cp = $pagina->filter('.vcPauta > .vcPautaIn > .vVotou > .vVotouTx > .vCp');
+        self::assertCount(1, $cp);
+        self::assertSame('Comprovante de votação', $cp->filter('.vCp > .vCpT')->text());
+        $form = $cp->filter('.vCp > form.vCpL[data-vc-comprovante-email]');
         self::assertCount(1, $form);
         self::assertSame($this->unidade->getEmail(), $form->filter('input[type="email"]')->attr('value'));
-        self::assertSame('E-mail para receber o comprovante', $form->filter('input[type="email"]')->attr('aria-label'));
-        self::assertCount(1, $pagina->filter('.vcComprovante > button[data-vc-comprovante-imagem]'));
+        self::assertSame('E-mail para reenviar o comprovante', $form->filter('input[type="email"]')->attr('aria-label'));
+        self::assertSame('E-mail para reenviar', $form->filter('input[type="email"]')->attr('placeholder'));
+        self::assertSame('Reenviar', trim($form->filter('button[type="submit"]')->text()));
+        self::assertSame('Baixar comprovante', trim($cp->filter('.vCp > .vCpL > a.vB.vP[data-vc-comprovante-pdf]')->text()));
+        self::assertSame('Em imagem', trim($cp->filter('.vCp > .vCpL > button.vB[data-vc-comprovante-imagem]')->text()));
+        self::assertCount(0, $cp->filter('.vCpAut'), 'com e-mail cadastrado, a linha do envio automático só entra com o envio automático');
+        self::assertCount(0, $pagina->filter('.vcComprovante'), 'o comprovante mora dentro do painel de voto registrado');
     }
 
     public function testEnviaComprovantePorEmailComCsrfEDestinatarioEditado(): void
@@ -680,7 +688,7 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         $pagina = $this->client->request('GET', $this->link());
         $this->client->submit($pagina->filter('form[data-vc-comprovante-email]')->form(), ['email' => 'editado@example.invalid']);
         self::assertResponseRedirects($this->link());
-        self::assertStringContainsString('Comprovante enviado por e-mail.', $this->client->followRedirect()->text());
+        self::assertStringContainsString('Comprovante enviado para editado@example.invalid.', $this->client->followRedirect()->text());
         self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_participacao WHERE pauta_id = ?', [$this->pauta->getId()]));
     }
 
@@ -704,7 +712,7 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         $pagina = $this->client->request('GET', $this->link());
         $this->client->submit($pagina->filter('form[data-vc-comprovante-email]')->form(), ['email' => 'teste@example.invalid']);
         self::assertResponseRedirects($this->link());
-        self::assertStringContainsString('Comprovante enviado por e-mail.', $this->client->followRedirect()->text());
+        self::assertStringContainsString('Comprovante enviado para teste@example.invalid.', $this->client->followRedirect()->text());
     }
 
     public function testFalhaDoCorreioResponde503SemExporDadosInternos(): void
@@ -718,6 +726,59 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         $this->client->request('POST', $this->link() . '/pauta/' . $this->pauta->getId() . '/comprovante/email', ['_token' => $csrf, 'email' => 'teste@example.invalid'], [], ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseStatusCodeSame(503);
         self::assertStringNotContainsString('Detalhe interno', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testSemEmailCadastradoPedeParaInformar(): void
+    {
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia_unidade SET email = NULL WHERE id = ?', [$this->unidade->getId()]);
+        ParticipacaoNaPautaFactory::createOne(['unidade' => $this->unidade, 'pauta' => $this->pauta]);
+        $pagina = $this->client->request('GET', $this->link());
+        self::assertSame('Informe um e-mail abaixo para receber o comprovante.', trim($pagina->filter('.vVotou .vCp > .vCpAut')->text()));
+        self::assertCount(1, $pagina->filter('.vVotou .vCp > .vCpAut > i.bi-check2'));
+    }
+
+    public function testBaixaOPdfDoComprovanteSemConsumirACotaDeEnvios(): void
+    {
+        $correio = $this->createMock(\App\Voto\Service\CorreioDoComprovante::class);
+        $correio->expects(self::once())->method('enviar');
+        static::getContainer()->set(\App\Voto\Service\CorreioDoComprovante::class, $correio);
+        ParticipacaoNaPautaFactory::createOne(['unidade' => $this->unidade, 'pauta' => $this->pauta]);
+        $pagina = $this->client->request('GET', $this->link());
+        $href = $pagina->filter('.vCp a[data-vc-comprovante-pdf]')->attr('href');
+        self::assertSame($this->link() . '/pauta/' . $this->pauta->getId() . '/comprovante.pdf', $href);
+
+        // Baixar 4 vezes passa da cota de 3 envios por hora: baixar não é envio.
+        for ($i = 0; $i < 4; ++$i) {
+            $this->client->request('GET', $href);
+            self::assertResponseIsSuccessful();
+        }
+        $resposta = $this->client->getResponse();
+        self::assertSame('application/pdf', $resposta->headers->get('Content-Type'));
+        self::assertMatchesRegularExpression('/^attachment; filename=BJV-[0-9A-Z-]+\.pdf$/', (string) $resposta->headers->get('Content-Disposition'));
+        self::assertStringStartsWith('%PDF', (string) $resposta->getContent());
+        self::assertStringContainsString('no-store', (string) $resposta->headers->get('Cache-Control'));
+        self::assertSame('noindex, nofollow', $resposta->headers->get('X-Robots-Tag'));
+        self::assertSame('no-referrer', $resposta->headers->get('Referrer-Policy'));
+
+        $csrf = $this->client->request('GET', $this->link())->filter('form[data-vc-comprovante-email] input[name="_token"]')->attr('value');
+        $this->client->request('POST', $this->link() . '/pauta/' . $this->pauta->getId() . '/comprovante/email', ['_token' => $csrf, 'email' => 'teste@example.invalid'], [], ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testPdfSemVotoNaPautaVoltaParaACedulaComAviso(): void
+    {
+        $this->client->request('GET', $this->link() . '/pauta/' . $this->pauta->getId() . '/comprovante.pdf');
+        self::assertResponseRedirects($this->link());
+        self::assertStringContainsString('Comprovante indisponível para este voto.', $this->client->followRedirect()->text());
+    }
+
+    public function testPdfDePautaDeOutraAssembleiaOuLinkInvalidoDa404(): void
+    {
+        $outra = PautaDaAssembleiaFactory::createOne()->_real();
+        $this->client->request('GET', $this->link() . '/pauta/' . $outra->getId() . '/comprovante.pdf');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/votar/' . str_repeat('0', 40) . '/pauta/' . $this->pauta->getId() . '/comprovante.pdf');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testPautaDeOutraAssembleiaNaoPodeSerUsadaNoEnvio(): void

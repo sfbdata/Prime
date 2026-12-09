@@ -156,6 +156,18 @@ voto:
             expirada: A página expirou. Escolha de novo e confirme o voto.
         nulo_numero: 'Número inexistente para voto nulo'
         nulo_confirmar: 'Confirmar voto nulo'
+        votou:
+            titulo: Você já votou nesta pauta
+            registrado: 'Registrado em {data}, faixa das {hora}h'
+            codigo: 'código {codigo}'
+            sigilo: O sistema registra que a sua unidade votou, não em quem
+            comprovante_titulo: Comprovante de votação
+            baixar: Baixar comprovante
+            imagem: Em imagem
+            reenviar_campo: E-mail para reenviar
+            reenviar_aria: E-mail para reenviar o comprovante
+            reenviar: Reenviar
+            informe_email: Informe um e-mail abaixo para receber o comprovante.
         comprovante:
             campo: E-mail para receber o comprovante
             enviar: Enviar por e-mail
