@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Sigilo do voto (spec voto-comprovante-email-1311, restrição 7): o comprovante, por e-mail ou em PDF, é montado só com a
- * participação (unidade, pauta, hora). Nenhuma das peças que o montam pode ler opção, voto nominal ou contadores.
+ * participação (unidade, pauta, hora), também no envio automático pela fila. Nenhuma das peças que o montam pode ler opção, voto nominal ou contadores.
  */
 #[CoversNothing]
 final class ComprovanteDoVotoSemEscolhaArquiteturaTest extends TestCase
@@ -25,6 +25,9 @@ final class ComprovanteDoVotoSemEscolhaArquiteturaTest extends TestCase
             'src/Voto/Service/CorreioDoComprovantePorEmail.php',
             'src/Voto/UseCase/BaixarComprovanteUseCase.php',
             'src/Voto/UseCase/EnviarComprovantePorEmailUseCase.php',
+            'src/Voto/UseCase/EnviarComprovanteDoVotoUseCase.php',
+            'src/Voto/Message/EnviarComprovanteDoVoto.php',
+            'src/Voto/MessageHandler/EnviarComprovanteDoVotoHandler.php',
             'templates/voto/cedula/comprovante_pdf.html.twig',
         ] as $arquivo) {
             yield $arquivo => [$arquivo];

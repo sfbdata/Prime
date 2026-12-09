@@ -52,8 +52,11 @@
                                 <input class="vF" type="email" name="email" value="{{ cedula.email }}" maxlength="180" required autocomplete="email" placeholder="{{ (_v ~ 'reenviar_campo')|trans }}" aria-label="{{ (_v ~ 'reenviar_aria')|trans }}">
                                 <button class="vB" type="submit"><i class="bi bi-envelope" aria-hidden="true"></i>{{ (_v ~ 'reenviar')|trans }}</button>
                             </form>
-                            {# O envio automático ao e-mail cadastrado entra no PR seguinte; até lá, "Enviamos..." seria falso e não aparece. #}
-                            {% if cedula.email is empty %}<div class="vCpAut"><i class="bi bi-check2" aria-hidden="true"></i> {{ (_v ~ 'informe_email')|trans }}</div>{% endif %}
+                            {# O envio automático ao e-mail cadastrado (MontarCedulaUseCase::envioDoComprovante): "Enviamos..." só depois de
+                               enviado; "Enviando..." enquanto o voto é recente; sem e-mail, o convite a informar um. Na simulação e no voto
+                               antigo que nunca saiu sozinho, nada: não se promete envio que não vem. #}
+                            {% if cedula.email is empty %}<div class="vCpAut" data-vc-comprovante-auto><i class="bi bi-check2" aria-hidden="true"></i> {{ (_v ~ 'informe_email')|trans }}</div>
+                            {% elseif pauta.envioDoComprovante is not null %}<div class="vCpAut" data-vc-comprovante-auto="{{ pauta.envioDoComprovante }}"><i class="bi bi-check2" aria-hidden="true"></i> {{ (_v ~ pauta.envioDoComprovante)|trans({email: cedula.email}) }}</div>{% endif %}
                             <div class="vcComprovanteResposta" role="status" aria-live="polite" data-vc-comprovante-resposta></div>
                         </div>
                     {% endif %}

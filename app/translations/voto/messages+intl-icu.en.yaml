@@ -157,6 +157,8 @@ voto:
             reenviar_aria: E-mail to resend the receipt
             reenviar: Resend
             informe_email: Enter an e-mail below to receive the receipt.
+            enviado: 'We sent the receipt to {email} as soon as the vote was recorded.'
+            enviando: 'Sending the receipt to {email}...'
         comprovante:
             campo: Email to receive the receipt
             enviar: Send by email
