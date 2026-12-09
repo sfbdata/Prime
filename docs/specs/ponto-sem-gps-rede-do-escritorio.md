@@ -222,7 +222,9 @@ permissão de bater ponto). Regras em um UseCase (`ConferirLocalDaBatidaUseCase`
   `conferido`, `divergente`, 404, 409 ou 422: para de tentar.
 - **K4** Falha de rede no envio: conta como uma das 3 tentativas; nada vai para a fila sem internet.
 - **K5** Nenhuma tela ou aviso novo para quem bate o ponto (não há desenho): a conferência é silenciosa.
-- **K6** A resposta da batida precisa trazer o id (`data.id`), se ainda não traz.
+- **K6** A resposta da batida aceita pela rede traz o id (`data.id`). As outras respostas da batida não mudam.
+- **K7** O envio sai pelo módulo `PontoBatida` (`enviarConferenciaDoLocal`), com o prazo de envio: a tela não tem
+  `fetch` próprio. Entre um envio e outro a tela espera 30 segundos, para não gastar os 3 envios com leituras iguais.
 
 ### 5.4 Selo no espelho
 

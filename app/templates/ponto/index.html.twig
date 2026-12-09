@@ -2411,6 +2411,75 @@
     const FILA_PRAZO_ANTES_DO_TOQUE_MS = 10000;
     const URL_DA_BATIDA = '{{ path('ponto_batida') }}';
     const URL_DA_SINCRONIZACAO = '{{ path('ponto_fila_sincronizada') }}';
+
+    // Spec ponto-sem-gps-rede-do-escritorio §5.3 (K1 a K5): a batida aceita pela rede do escritório entra sem posição. A
+    // tela guarda o id e a hora dela, lê o GPS por até 10 minutos e manda a primeira leitura ao servidor, que confere se
+    // a pessoa estava na sede. É silenciosa: nada muda na tela, nenhum aviso, e nada vai para a fila sem internet. O
+    // `watchPosition` é próprio (não o `idDoWatch` da tela), para o fim do prazo não desligar a posição da tela.
+    const URL_DA_CONFERENCIA_DO_LOCAL = '{{ path('ponto_batida_conferencia', {id: 0}) }}';
+    const CONFERENCIA_DO_LOCAL_PRAZO_MS = 10 * 60 * 1000;
+    const CONFERENCIA_DO_LOCAL_MAXIMO_DE_ENVIOS = 3;
+    // Depois de uma resposta `incerta` ou de uma falha de rede, a próxima leitura espera este tempo: o GPS tem chance de
+    // melhorar e os 3 envios não se gastam com leituras iguais, uma atrás da outra.
+    const CONFERENCIA_DO_LOCAL_INTERVALO_MS = 30000;
+    let conferenciaDoLocal = null;
+
+    // K1: só a batida que o servidor aceitou pela rede (`data.pelaRede`) e com o id (`data.id`, K6).
+    function iniciarConferenciaDoLocal(dados) {
+        if (!dados || dados.pelaRede !== true || !Number.isInteger(dados.id) || !('geolocation' in navigator)) {
+            return;
+        }
+        pararConferenciaDoLocal(conferenciaDoLocal);
+        const conferencia = { id: dados.id, hora: dados.hora, envios: 0, enviando: false, proximoEnvio: 0, parada: false, idDoWatch: null, prazo: null };
+        conferenciaDoLocal = conferencia;
+        conferencia.prazo = setTimeout(() => pararConferenciaDoLocal(conferencia), CONFERENCIA_DO_LOCAL_PRAZO_MS);
+        try {
+            conferencia.idDoWatch = navigator.geolocation.watchPosition(
+                (posicao) => enviarConferenciaDoLocal(conferencia, posicao),
+                // K5: o erro do GPS só vai ao console; a busca segue até o prazo.
+                (error) => console.log('Conferência do local sem leitura do GPS:', error && error.message),
+                { enableHighAccuracy: true, maximumAge: 0 }
+            );
+        } catch (e) {
+            pararConferenciaDoLocal(conferencia);
+        }
+    }
+
+    function pararConferenciaDoLocal(conferencia) {
+        if (!conferencia) {
+            return;
+        }
+        conferencia.parada = true;
+        clearTimeout(conferencia.prazo);
+        if (conferencia.idDoWatch !== null) {
+            navigator.geolocation.clearWatch(conferencia.idDoWatch);
+            conferencia.idDoWatch = null;
+        }
+        if (conferenciaDoLocal === conferencia) {
+            conferenciaDoLocal = null;
+        }
+    }
+
+    // K2 a K4: um envio por vez, no máximo 3. Só a resposta `incerta` e a falha de rede deixam tentar de novo (a falha
+    // conta como um dos envios); `conferido`, `divergente`, 404, 409, 422 e qualquer outra resposta param a busca.
+    async function enviarConferenciaDoLocal(conferencia, posicao) {
+        if (conferencia.parada || conferencia.enviando || Date.now() < conferencia.proximoEnvio || !posicao || !posicao.coords) {
+            return;
+        }
+        conferencia.enviando = true;
+        conferencia.envios++;
+        // O envio mora no módulo, com o prazo de envio: conexão pendurada não prende a conferência. K4: a falha de rede
+        // volta como "tentar de novo" e nada vai para a fila.
+        const tentarDeNovo = await PontoBatida.enviarConferenciaDoLocal(
+            URL_DA_CONFERENCIA_DO_LOCAL.replace('/0/', '/' + conferencia.id + '/'),
+            { latitude: posicao.coords.latitude, longitude: posicao.coords.longitude, precisaoGps: posicao.coords.accuracy }
+        );
+        conferencia.enviando = false;
+        conferencia.proximoEnvio = Date.now() + CONFERENCIA_DO_LOCAL_INTERVALO_MS;
+        if (!tentarDeNovo || conferencia.envios >= CONFERENCIA_DO_LOCAL_MAXIMO_DE_ENVIOS) {
+            pararConferenciaDoLocal(conferencia);
+        }
+    }
     // Dois textos para a batida guardada: o aparelho sabe que está sem internet (`navigator.onLine === false`), ou diz
     // que tem rede e o envio ficou sem resposta (prazo estourado, servidor fora). No segundo, "Sem internet" mandaria a
     // pessoa olhar um sinal que está bom.
@@ -3277,6 +3346,7 @@
                 // Sem `await`: um erro da atualização não pode cair no `catch` abaixo, que diria "sem confirmação"
                 // de uma batida que o servidor confirmou.
                 atualizarDepoisDaBatida(avisos.length === 0);
+                iniciarConferenciaDoLocal(dadosDaBatida);   // K1: só a batida aceita pela rede, sem mudar a tela
                 // E12: a batida externa entrou; o texto guardado na página sai.
                 if (payload.trabalhoExterno === true) {
                     textoDoTrabalhoExterno = '';
