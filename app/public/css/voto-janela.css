@@ -19,6 +19,9 @@
 .vModCiclo .vModCorpo > b { font-size: 16px; }
 .vModEfeitos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .vModOutras { font-weight: bold; color: #1e7b45; }
+/* Janela "Excluir histórico da assembleia" (bloco 5 do desenho, 09/12): largura min(580px,100%) e a caixa azul da trilha. */
+.vModCiclo.vModExcluirHistorico .vModC { width: min(580px, 100%); }
+.vModCaixaTrilha { padding: 11px 13px; background: #f1f7fb; border-left: 4px solid #0a6fa0; }
 
 /* Janela "Ajustar a foto" da candidatura (_janela_ajustar_foto.html.twig, voto-foto-ajuste.js). Moldura 3x4 de 240x320
    (a .vFotoU da linha é 104 px em 3/4), fundo branco como o JPEG salvo, cores e borda das .vFotoU do desenho 18. */

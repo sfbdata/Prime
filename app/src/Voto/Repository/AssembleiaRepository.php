@@ -146,7 +146,8 @@ class AssembleiaRepository extends ServiceEntityRepository
             $filtros->suspend('tenant');
         }
         try {
-            return $this->findOneBy(['codigoPublico' => $codigo, 'estado' => EstadoDaAssembleia::Publicada]);
+            // Histórico excluído: o portal trata a casca como não encontrada (sem dizer que houve exclusão).
+            return $this->findOneBy(['codigoPublico' => $codigo, 'estado' => EstadoDaAssembleia::Publicada, 'historicoExcluidoEm' => null]);
         } finally {
             if ($ligado) {
                 $filtros->restore('tenant');

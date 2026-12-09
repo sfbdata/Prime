@@ -27,7 +27,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * Fora: rascunho e simulação (a consulta; desenho H466). Pauta cancelada e retirada entram com o chip do estado delas e
  * não contam como realizadas. Lê só números (`montarSoNumeros`: sem relação nominal, sem refresh, sem apuração): o
  * quórum vem da mesma conta da ApuracaoDaPauta sobre a participação, em qualquer estado, e nada além da participação
- * (que já aparece) é exposto. Teto aceito: TODAS as assembleias publicadas, sem paginação, porque os KPIs são do total.
+ * (que já aparece) é exposto. A casca (histórico excluído, bloco 5) entra com a marca e sem quórum. Teto aceito: TODAS as assembleias publicadas, sem paginação, porque os KPIs são do total.
  */
 final class EstatisticasDasVotacoes
 {
@@ -84,12 +84,13 @@ final class EstatisticasDasVotacoes
                 encerramento: $pauta->encerradaEm ?? $pauta->prazoAte ?? $pauta->participacao->encerraEm,
                 aptos: $pauta->unidadesAptas,
                 votantes: $pauta->votantes,
-                quorum: self::quorum($pauta),
+                quorum: $assembleia->historicoExcluido() ? null : self::quorum($pauta),
                 ocorrencias: $contagem['ocorrencias'],
                 pendentes: $contagem['pendentes'],
                 mantidas: $contagem['mantidas'],
                 tornadosAptos: $contagem['tornados_aptos'],
                 primeiraDaAssembleia: [] === $linhas,
+                historicoExcluido: $assembleia->historicoExcluido(),
             );
         }
 

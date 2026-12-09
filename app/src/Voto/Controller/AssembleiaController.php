@@ -99,7 +99,7 @@ final class AssembleiaController extends AbstractController
     public function resultados(): Response
     {
         return $this->render('voto/assembleia/_resultados.html.twig', [
-            'assembleias' => self::semArquivadas($this->obterPainel->executar($this->guarda->exigir(), null, $this->pessoa())),
+            'assembleias' => self::semArquivadasNemCascas($this->obterPainel->executar($this->guarda->exigir(), null, $this->pessoa())),
         ]);
     }
 
@@ -107,7 +107,7 @@ final class AssembleiaController extends AbstractController
     public function acompanhar(): Response
     {
         return $this->render('voto/assembleia/_acompanhar.html.twig', [
-            'assembleias' => self::semArquivadas($this->obterPainel->executar($this->guarda->exigir(), null, $this->pessoa())),
+            'assembleias' => self::semArquivadasNemCascas($this->obterPainel->executar($this->guarda->exigir(), null, $this->pessoa())),
         ]);
     }
 
@@ -138,6 +138,19 @@ final class AssembleiaController extends AbstractController
     private static function semArquivadas(array $assembleias): array
     {
         return array_values(array_filter($assembleias, static fn (AssembleiaNoPainel $a): bool => !$a->arquivada()));
+    }
+
+    /**
+     * Resultados e Acompanhar: além da arquivada, sai a casca (histórico excluído), que não tem resultado, aptos nem
+     * votantes para mostrar.
+     *
+     * @param list<AssembleiaNoPainel> $assembleias
+     *
+     * @return list<AssembleiaNoPainel>
+     */
+    private static function semArquivadasNemCascas(array $assembleias): array
+    {
+        return array_values(array_filter(self::semArquivadas($assembleias), static fn (AssembleiaNoPainel $a): bool => !$a->historicoExcluido()));
     }
 
     #[Route('/nova', name: 'voto_assembleia_nova', methods: ['GET', 'POST'])]

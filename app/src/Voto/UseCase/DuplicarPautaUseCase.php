@@ -37,6 +37,7 @@ final class DuplicarPautaUseCase
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
+        $assembleia->exigirHistoricoPresente();
         $assembleia->exigirPautasAlteraveis();
         $origem = $this->pautas->buscarDaAssembleia($pautaId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
 

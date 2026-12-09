@@ -16,6 +16,7 @@ use App\Voto\Repository\AssembleiaRepository;
  * {@see ArquivarAssembleiaUseCase}, na sua própria transação; a que não se encaixa (rascunho, com votação aberta ou já
  * arquivada) fica como está e entra na contagem das "mantidas". Antes de mexer em qualquer uma, confere que TODAS são
  * do escritório: uma de outro escritório recusa o lote inteiro (AssembleiaNaoEncontradaException, 404), sem arquivar nada.
+ * A casca (histórico excluído) é arquivada como no arquivar individual (spec voto-excluir-historico-0912, "Rotas da casca").
  */
 final class ArquivarAssembleiasEmLoteUseCase
 {

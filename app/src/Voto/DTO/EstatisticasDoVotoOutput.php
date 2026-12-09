@@ -33,12 +33,12 @@ final readonly class EstatisticasDoVotoOutput
 
     public function aptosNasRealizadas(): int
     {
-        return array_sum(array_map(static fn (EstatisticaDaVotacao $l): int => $l->aptos, $this->realizadasLista()));
+        return array_sum(array_map(static fn (EstatisticaDaVotacao $l): int => $l->aptos, $this->realizadasComNumeros()));
     }
 
     public function votantesNasRealizadas(): int
     {
-        return array_sum(array_map(static fn (EstatisticaDaVotacao $l): int => $l->votantes, $this->realizadasLista()));
+        return array_sum(array_map(static fn (EstatisticaDaVotacao $l): int => $l->votantes, $this->realizadasComNumeros()));
     }
 
     /** Votantes ÷ aptos das realizadas, como o desenho ("0%" sem aptos). */
@@ -96,9 +96,20 @@ final readonly class EstatisticasDoVotoOutput
         return array_values(array_filter($this->linhas, static fn (EstatisticaDaVotacao $l): bool => $l->realizada()));
     }
 
+    /**
+     * As realizadas que ainda têm números: a casca (histórico excluído) conta como realizada, mas sem aptos nem votantes
+     * puxaria a participação e o quórum para baixo.
+     *
+     * @return list<EstatisticaDaVotacao>
+     */
+    private function realizadasComNumeros(): array
+    {
+        return array_values(array_filter($this->realizadasLista(), static fn (EstatisticaDaVotacao $l): bool => !$l->historicoExcluido));
+    }
+
     /** @return list<EstatisticaDaVotacao> */
     private function comQuorum(): array
     {
-        return array_values(array_filter($this->realizadasLista(), static fn (EstatisticaDaVotacao $l): bool => EstatisticaDaVotacao::QUORUM_NAO_EXIGIDO !== $l->quorum));
+        return array_values(array_filter($this->realizadasComNumeros(), static fn (EstatisticaDaVotacao $l): bool => EstatisticaDaVotacao::QUORUM_NAO_EXIGIDO !== $l->quorum));
     }
 }

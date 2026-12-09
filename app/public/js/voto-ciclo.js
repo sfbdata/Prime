@@ -7,7 +7,11 @@
    3) Seleção em lote da Gestão eleitoral (selV/selAc do desenho, A6): caixas .vSel[data-voto-lote-item], "Selecionar
       todas" / "N selecionada(s)", "Arquivar (n)" e "Excluir (n)" (contam só as que se encaixam), "Limpar seleção" e as
       duas faixas de confirmação. No envio, os ids marcados viram campos ids[].
-   4) Ao abrir uma janela ou faixa pelo menu, o menu de três pontos se fecha. */
+   4) Ao abrir uma janela ou faixa pelo menu, o menu de três pontos se fecha.
+   5) Excluir histórico da assembleia (bloco 5): no form com data-voto-excluir-historico="PALAVRA", o botão
+      [data-voto-excluir-historico-sim] só habilita com o campo `confirmacao` valendo a palavra (trim().toUpperCase());
+      tentar enviar sem isso (Enter no campo) mostra o toast vermelho de data-voto-excluir-historico-aviso. O servidor
+      confere de novo. */
 (function () {
     'use strict';
 
@@ -71,6 +75,41 @@
             toast(form.getAttribute('data-voto-exige-motivo'), true);
             campo.focus();
         }
+    }, true);
+
+    /* ---- Excluir histórico da assembleia ---- */
+    function formDoExcluirHistorico(elemento) {
+        return elemento && elemento.closest ? elemento.closest('[data-voto-excluir-historico]') : null;
+    }
+
+    function exclusaoConfirmada(form) {
+        var campo = form.querySelector('[name="confirmacao"]');
+
+        return !!campo && campo.value.trim().toUpperCase() === form.getAttribute('data-voto-excluir-historico');
+    }
+
+    document.addEventListener('input', function (ev) {
+        var form = formDoExcluirHistorico(ev.target);
+        if (!form) { return; }
+        var botao = form.querySelector('[data-voto-excluir-historico-sim]');
+        if (botao) { botao.disabled = !exclusaoConfirmada(form); }
+    });
+
+    /* O botão desabilitado impede o envio pelo Enter sem disparar o submit: o aviso sai no keydown. */
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter') { return; }
+        var form = formDoExcluirHistorico(ev.target);
+        if (!form || exclusaoConfirmada(form)) { return; }
+        ev.preventDefault();
+        toast(form.getAttribute('data-voto-excluir-historico-aviso'), true);
+    }, true);
+
+    document.addEventListener('submit', function (ev) {
+        var form = ev.target;
+        if (!form.hasAttribute || !form.hasAttribute('data-voto-excluir-historico') || exclusaoConfirmada(form)) { return; }
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        toast(form.getAttribute('data-voto-excluir-historico-aviso'), true);
     }, true);
 
     /* ---- Seleção em lote ---- */

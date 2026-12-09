@@ -54,6 +54,8 @@ final class DuplicarAssembleiaUseCase
     {
         $origem = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
+        // Histórico excluído: copiaria pautas sem opções e sem lista de aptos.
+        $origem->exigirHistoricoPresente();
 
         $titulo = mb_substr($origem->getTitulo(), 0, self::TITULO_MAXIMO - mb_strlen(self::SUFIXO_DA_COPIA)) . self::SUFIXO_DA_COPIA;
         $copia = new Assembleia($tenant, $titulo, $origem->getPeso(), $criadaPorNome, $origem->getCenario());

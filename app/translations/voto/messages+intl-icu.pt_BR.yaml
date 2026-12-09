@@ -1032,6 +1032,7 @@ voto:
                 simulacao_reiniciada: 'Simulação reiniciada: votos apagados, de volta a rascunho.'
                 simulacao_apagada: Simulação apagada.
                 votacao_apagada: Votação apagada para sempre.
+                historico_excluido: 'Histórico de {nome} excluído. A trilha de auditoria guardou o registro.'
                 sala_virtual_salva: Link da sala virtual salvo.
             # ---- Voto redesign F1-2b e F1-3: telas do ciclo de vida da votação (desenho 18, 16/11).
             link_da_gravacao:
@@ -1061,6 +1062,22 @@ voto:
                 apagar_simulacao: Apagar simulação
                 arquivar: Arquivar
                 desarquivar: Desarquivar
+                excluir_historico: Excluir histórico da assembleia
+            # ---- Voto bloco 5 (09/12): janela "Excluir histórico da assembleia" e a faixa da casca.
+            excluir_historico:
+                titulo: Excluir histórico da assembleia
+                apaga: 'Isto apaga, sem possibilidade de recuperar:'
+                item_cedulas: as cédulas e a urna cifrada
+                item_comprovantes: os comprovantes dos eleitores
+                item_aptos: a lista de aptos e as ocorrências
+                item_resultado: o resultado apurado e a relação de votantes
+                permanece: 'Permanece na trilha de auditoria o registro da exclusão, com autor, data e o selo de integridade, que é o que prova o que existiu. Gere a ata e o relatório antes, se ainda não gerou.'
+                campo: Escreva EXCLUIR para confirmar
+                placeholder: EXCLUIR
+                cancelar: Cancelar
+                sim: Excluir definitivamente
+                confirmar_aviso: Escreva EXCLUIR para confirmar.
+                faixa: 'Histórico excluído em {em} por {por}.'
             janela_ciclo:
                 fechar: Fechar
                 cancelar: Cancelar

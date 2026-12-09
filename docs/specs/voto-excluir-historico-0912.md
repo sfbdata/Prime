@@ -48,8 +48,10 @@ Ordem do desenho, mapeada às tabelas do schema `voto`:
 Arquivos: as fotos das candidaturas (`OpcaoDaPauta.foto`) saem do armazenamento **depois do COMMIT**, pelo mesmo
 `FotosDasCandidaturas::descartar()` (`RemocaoAposTransacao`) do Apagar (skill `armazenamento-de-arquivos`).
 
-**Canal com a mesa (bloco 3):** hoje não existe tabela. Se ela já existir quando esta spec for implementada, as
-mensagens entram na lista do que apaga; se o canal vier depois, a spec dele leva esta regra.
+**Canal com a mesa (bloco 3):** a tabela `voto.mensagem_da_mesa` entrou antes desta implementação. As mensagens
+da assembleia (do morador e da equipe) são apagadas junto, filtradas por escritório e assembleia; a trilha leva só a
+contagem `mensagens_da_mesa`, sem texto. Não entram no selo. A casca sai da lista de votações do canal. O envio da equipe trava a pauta e relê a
+assembleia antes do INSERT: quem envia no meio da exclusão espera o COMMIT e é recusado ("Escolha a votação.").
 
 Fica (a casca):
 
@@ -202,8 +204,8 @@ o desenho é omisso). Com o histórico excluído:
 
   | Recusa com o aviso | Continua |
   |---|---|
-  | `assistir`, `assistir_dados`, `unidades`, `unidades_ao_vivo`, `ocorrencias`, `avaliacoes`, `telao`, `telao_dados`, `lembrete`, `lembrete_csv`, `relatorio_pdf`, `relatorio_imagem`, `divulgacao`, `divulgacao_arquivo`, `ata`, `minuta`, `pauta_minuta`, `conferir_publicacao`, `cedula*` (com `cedula_comprovante_pdf` e `_email`), `lote_*`, documento de auditoria | `arquivar`, `desarquivar`, `sala_virtual`, link da gravação, `edital*`, `apagar`, `unidades_modelo`, `pauta_modelo` (modelos sem dado) |
-  | `unidades_importar`, `unidades_enviar`, `unidade_reenviar`, `unidade_novo_link`, `unidade_editar`, `unidade_remover`, `unidade_ocorrencia`, `avaliacao_decidir`, `pautas`, `passo`, `pauta_prazo`, `pauta_devolver`, `pauta_mover`, `pauta_duplicar`, `foto_candidatura`, publicar, abrir, suspender, cancelar, retirar, Duplicar, `excluir_historico` (já excluído) | `excluir_rascunho`, `excluir_simulacao`: recusam pela regra própria (a casca é publicada e não é simulação) |
+  | `assistir`, `assistir_dados`, `unidades`, `unidades_ao_vivo`, `ocorrencias`, `avaliacoes`, `telao`, `telao_dados`, `lembrete`, `lembrete_csv`, `relatorio_pdf`, `relatorio_imagem`, `divulgacao`, `divulgacao_arquivo`, `ata`, `minuta`, `pauta_minuta`, `conferir_publicacao`, `cedula*` (com `cedula_comprovante_pdf` e `_email`), `documento_auditoria`, canal com a mesa (mensagens e `cedula_mesa*` somem: 404) | `arquivar` (também no lote de arquivar votações), `desarquivar`, `sala_virtual`, link da gravação, `edital*`, `apagar`, `unidades_modelo`, `pauta_modelo` (modelos sem dado) |
+  | `unidades_importar`, `unidades_enviar`, `unidade_reenviar`, `unidade_novo_link`, `unidade_editar`, `unidade_remover`, `unidade_ocorrencia`, `avaliacao_decidir`, `pautas`, `passo`, `pauta_prazo`, `pauta_devolver`, `pauta_mover`, `pauta_duplicar`, `foto_candidatura`, publicar, abrir, suspender, cancelar, retirar, Duplicar, `excluir_historico` (já excluído) | `excluir_rascunho`, `excluir_simulacao`, `lote_excluir`: recusam pela regra própria (a casca é publicada e não é simulação) |
 
   O portal público (`portal*`) trata a casca como assembleia não encontrada. Um functional percorre **todas** as
   rotas `voto_assembleia_*` com `{id}` contra uma casca e falha se alguma não estiver nesta tabela; a implementação

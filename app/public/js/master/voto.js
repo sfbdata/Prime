@@ -170,9 +170,12 @@
     lin.appendChild(nome);
     const p = { n: l.votantes, m: l.aptos, pc: l.participacao };
     // "· N ocorrência(s)" fecha a linha, como o desenho (H466); o número é o da assembleia.
-    const numeros = l.quorum === null
-      ? T('master.js.voto.est_numeros', p)
-      : T('master.js.voto.est_numeros_quorum', Object.assign({ quorum: l.quorum }, p));
+    // A casca (histórico excluído) não tem mais aptos nem votantes: a marca no lugar dos números.
+    const numeros = l.historicoExcluido
+      ? T('master.js.voto.est_historico_excluido')
+      : (l.quorum === null
+        ? T('master.js.voto.est_numeros', p)
+        : T('master.js.voto.est_numeros_quorum', Object.assign({ quorum: l.quorum }, p)));
     lin.appendChild(el('div', 'mp-est-num', numeros + ' · ' + T('master.js.voto.est_ocorrencias', { o: l.ocorrencias })));
     const chip = el('span', 'vChip', l.situacao);
     chip.style.background = l.cor;

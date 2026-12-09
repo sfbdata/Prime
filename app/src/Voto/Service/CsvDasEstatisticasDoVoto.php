@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Service;
 
+use App\Voto\DTO\EstatisticaDaVotacao;
 use App\Voto\DTO\EstatisticasDoVotoOutput;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,11 +33,11 @@ final class CsvDasEstatisticasDoVoto
                 $l->assembleia,
                 $l->pauta,
                 $l->categoria,
-                $this->tradutor->trans('master.voto.estatisticas.situacao.' . $l->situacao),
+                $this->situacao($l),
                 $l->fim() ?? '',
-                $l->aptos,
-                $l->votantes,
-                $l->participacao(),
+                $l->historicoExcluido ? '' : $l->aptos,
+                $l->historicoExcluido ? '' : $l->votantes,
+                $l->historicoExcluido ? '' : $l->participacao(),
                 null === $l->quorum ? '' : $this->tradutor->trans('master.voto.estatisticas.quorum.' . $l->quorum),
                 $l->ocorrencias,
                 $l->pendentes,
@@ -46,6 +47,14 @@ final class CsvDasEstatisticasDoVoto
         }
 
         return "\u{FEFF}" . implode("\n", $linhas) . "\n";
+    }
+
+    /** A situação da pauta; na casca (histórico excluído), com a marca. */
+    private function situacao(EstatisticaDaVotacao $l): string
+    {
+        $situacao = $this->tradutor->trans('master.voto.estatisticas.situacao.' . $l->situacao);
+
+        return $l->historicoExcluido ? $this->tradutor->trans('master.voto.estatisticas.com_historico_excluido', ['situacao' => $situacao]) : $situacao;
     }
 
     private static function campo(string|int $valor): string

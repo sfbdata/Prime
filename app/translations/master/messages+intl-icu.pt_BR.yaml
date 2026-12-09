@@ -531,6 +531,7 @@ master:
                 encerrada: Encerrada
                 cancelada: Cancelada
                 retirada: Retirada da pauta
+            com_historico_excluido: '{situacao}, histórico excluído'
             quorum:
                 atingido: Atingido
                 nao_atingido: Não atingido
@@ -1588,6 +1589,7 @@ master:
             est_ate: 'até {data}'
             est_sem: Nenhuma votação nesta categoria.
             est_numeros: '{n} de {m} votaram ({pc})'
+            est_historico_excluido: Histórico excluído
             est_numeros_quorum: '{n} de {m} votaram ({pc}) · Quórum: {quorum}'
             est_erro_carregar: Não foi possível carregar as estatísticas. Recarregue a página.
         # P3: masters.js (Masters do sistema e a confirmação que o painel.js também usa). A palavra digitada vem de

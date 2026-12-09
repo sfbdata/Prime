@@ -27,6 +27,8 @@ final readonly class EstatisticaDaVotacao
      * @param int  $tornadosAptos as da assembleia: tornados aptos pelo conselho
      * @param bool $primeiraDaAssembleia a assembleia tem uma linha por pauta e os números acima se repetem em cada uma:
      *                                   os KPIs somam só a primeira, para contar cada assembleia uma vez
+     * @param bool $historicoExcluido    a casca (bloco 5): conta como votação, com a marca, mas fica fora das contas de
+     *                                   aptos, votantes, participação e quórum (os dados foram apagados)
      */
     public function __construct(
         public string $escritorio,
@@ -44,6 +46,7 @@ final readonly class EstatisticaDaVotacao
         public int $mantidas = 0,
         public int $tornadosAptos = 0,
         public bool $primeiraDaAssembleia = true,
+        public bool $historicoExcluido = false,
     ) {
     }
 
