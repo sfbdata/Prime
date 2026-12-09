@@ -121,6 +121,28 @@ final class EquipeDaAssembleiaTest extends JusPrimeWebTestCase
         self::assertSame('https://zoom.us/j/1', $banco->fetchOne('SELECT link_sala_virtual FROM voto.assembleia WHERE id = ?', [$a->getId()]));
     }
 
+    #[TestDox('Link da gravação: a auditoria (Visualizar) recebe 403 e nada muda; a comissão passa pela barreira')]
+    public function testLinkDaGravacaoRecusadoEmVisualizar(): void
+    {
+        $a = $this->assembleia('Evento com gravação', true);
+        $auditoria = $this->colega();
+        $comissao = $this->colega();
+        $this->membro($a, PapelNaEquipe::Auditoria, $auditoria);
+        $this->membro($a, PapelNaEquipe::Comissao, $comissao);
+        $corpo = ['_token' => $this->token('voto_assembleia_' . $a->getId()), 'link_da_gravacao' => 'https://drive.google.com/file/d/1/view'];
+        $banco = $this->em->getConnection();
+
+        $this->entrar($auditoria);
+        $this->client->request('POST', '/voto/assembleias/' . $a->getId() . '/link-da-gravacao', $corpo);
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($banco->fetchOne('SELECT link_da_gravacao FROM voto.assembleia WHERE id = ?', [$a->getId()]));
+
+        $this->entrar($comissao);
+        $this->client->request('POST', '/voto/assembleias/' . $a->getId() . '/link-da-gravacao', ['_token' => $this->token('voto_assembleia_' . $a->getId())] + $corpo);
+        self::assertResponseRedirects();
+        self::assertSame('https://drive.google.com/file/d/1/view', $banco->fetchOne('SELECT link_da_gravacao FROM voto.assembleia WHERE id = ?', [$a->getId()]));
+    }
+
     #[TestDox('A auditoria ainda gera a minuta por POST (leitura com motivo): a barreira não recusa')]
     public function testMinutaPorPostPassaEmVisualizar(): void
     {

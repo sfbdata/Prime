@@ -186,6 +186,23 @@ final class LinkDaGravacaoDaAssembleiaTest extends JusPrimeWebTestCase
         self::assertStringStartsWith('%PDF', (string) $this->client->getResponse()->getContent());
     }
 
+    #[TestDox('A minuta de uma votação só também leva a linha, e o link com "&" e aspas sai inteiro no Word, no PDF e no cartão')]
+    public function testMinutaDeUmaPautaSoELinkComCaracteresEspeciais(): void
+    {
+        $a = $this->encerrada('AGO Minuta da pauta');
+        $link = 'https://drive.google.com/file/d/abc/view?usp=sharing&t=1\'30"';
+        $this->gravarLink($a, $link);
+        $pautaId = (int) $this->em->getConnection()->fetchOne('SELECT id FROM voto.assembleia_pauta WHERE assembleia_id = ?', [$a->getId()]);
+        self::assertGreaterThan(0, $pautaId);
+
+        self::assertStringContainsString('Gravação completa da assembleia: ' . $link, $this->docx($a, $pautaId), 'a minuta de uma votação só também leva a linha, com o link inteiro');
+        self::assertStringContainsString('Gravação completa da assembleia: ' . htmlspecialchars($link, \ENT_QUOTES), $this->htmlDoPdf($a), 'escapado na folha do PDF');
+
+        $cartao = $this->client->request('GET', '/voto?aba=ges')->filter('#assembleia-' . $a->getId() . ' > [data-voto-gravacao-gestao] > a');
+        self::assertCount(1, $cartao);
+        self::assertSame($link, $cartao->attr('href'), 'o cartão leva o link inteiro, escapado pelo Twig');
+    }
+
     #[TestDox('O link da gravação não aparece no portal do eleitor')]
     public function testPortalNaoMostra(): void
     {
@@ -198,6 +215,7 @@ final class LinkDaGravacaoDaAssembleiaTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('gravacao-da-assembleia', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsStringIgnoringCase('grava', (string) $this->client->getCrawler()->filter('body')->text(), 'nem o link nem o rótulo da gravação no portal');
     }
 
     #[TestDox('Auditoria: mudar o link da gravação gera registro de atualização no audit_log')]
@@ -215,16 +233,16 @@ final class LinkDaGravacaoDaAssembleiaTest extends JusPrimeWebTestCase
     }
 
     /** Grava o link na entidade lida de novo (depois de uma requisição a instância antiga pode estar solta do gerenciador). */
-    private function gravarLink(Assembleia $a): void
+    private function gravarLink(Assembleia $a, string $link = self::LINK): void
     {
         $viva = $this->em->find(Assembleia::class, $a->getId());
-        $viva->definirLinkDaGravacao(self::LINK);
+        $viva->definirLinkDaGravacao($link);
         $this->em->flush();
     }
 
-    private function docx(Assembleia $a): string
+    private function docx(Assembleia $a, ?int $pautaId = null): string
     {
-        $this->client->request('POST', '/voto/assembleias/' . $a->getId() . '/minuta/docx', ['_token' => $this->token($a)]);
+        $this->client->request('POST', '/voto/assembleias/' . $a->getId() . (null === $pautaId ? '' : '/pautas/' . $pautaId) . '/minuta/docx', ['_token' => $this->token($a)]);
         self::assertResponseIsSuccessful();
         $caminho = (string) tempnam(sys_get_temp_dir(), 'saida');
         file_put_contents($caminho, (string) $this->client->getResponse()->getContent());

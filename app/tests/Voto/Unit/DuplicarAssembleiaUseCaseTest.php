@@ -127,6 +127,20 @@ final class DuplicarAssembleiaUseCaseTest extends TestCase
         self::assertNotNull($originais[0]->getLinkEnviadoEm(), 'o original segue intacto');
     }
 
+    #[TestDox('A cópia não herda o link da gravação da reunião original')]
+    public function testNaoCopiaOLinkDaGravacao(): void
+    {
+        $tenant = new Tenant();
+        $origem = $this->publicadaComVotos($tenant);
+        $origem->definirLinkDaGravacao('https://drive.google.com/file/d/abc/view');
+        $salva = null;
+
+        $this->executar($tenant, $origem, $salva);
+
+        self::assertInstanceOf(Assembleia::class, $salva);
+        self::assertNull($salva->getLinkDaGravacao(), 'a gravação é da reunião original, não da cópia');
+    }
+
     #[TestDox('Título longo mantém o sufixo dentro dos 160 caracteres')]
     public function testTituloLongoMantemOSufixo(): void
     {
