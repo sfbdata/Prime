@@ -430,12 +430,12 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 | `chamado.concluir` | `{"chamado"}` | situação `concluido` |
 | `artigo.liberar` | `{"artigo"}` | artigo `publicado` |
 | `artigo.bloquear` | `{"artigo","motivo"}` (código curto) | artigo `bloqueado` com o motivo |
-
-Conta `eliminada` (09/12, PR 22.4a do Med): a linha da conta fica como lápide (nome "Conta eliminada", endereço
-reservado, sem dado) e toda ordem para ela é recusada com motivo `conta_eliminada`.
 | `patrocinio.publicar` | `{"id","patrocinador","segmento","peca","inicio","fim","ufs"}` | `conta` `null`; cria ou atualiza pelo `id` do BlueJus e põe no ar (`patrocinador` até 80, `segmento` até 60, `peca` até 160, `fim` e `ufs` podem ser `null`) |
 | `patrocinio.pausar` | `{"id"}` | tira do ar; id desconhecido, recusada `nao_encontrado` |
 | `recompensa.conceder` | `{"recompensa"}` (`destaque_na_vitrine`, `fila_prioritaria`, `identidade_visual_revisada`) | grava a recompensa da conta; repetida não duplica |
+
+Conta `eliminada` (09/12, PR 22.4a do Med): a linha da conta fica como lápide (nome "Conta eliminada", endereço
+reservado, sem dado) e toda ordem para ela é recusada com motivo `conta_eliminada`.
 
 Chamado ou artigo inexistente, ou de outra conta que não a da ordem: recusada `nao_encontrado`.
 
