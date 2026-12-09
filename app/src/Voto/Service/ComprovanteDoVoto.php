@@ -29,6 +29,19 @@ final class ComprovanteDoVoto
         return self::PREFIXO . '-' . implode('-', str_split(strtoupper(substr($hash, 0, 12)), 4));
     }
 
+    /**
+     * Código BJA do Documento de auditoria: HMAC do mesmo segredo sobre a pauta e as fichas (identificação, faixa e
+     * comprovante). Muda se uma ficha mudar; não guarda nada, só se refaz a partir dos mesmos dados.
+     *
+     * @param list<string> $fichas
+     */
+    public function codigoDeAuditoria(int $pautaId, array $fichas): string
+    {
+        $hash = hash_hmac('sha256', 'voto-auditoria:' . $pautaId . ':' . implode('|', $fichas), $this->segredo);
+
+        return 'BJA-' . implode('-', str_split(strtoupper(substr($hash, 0, 12)), 4));
+    }
+
     /** Aceita minúsculas, espaços e o prefixo sem os traços; devolve o formato do código ou '' se não parecer um. */
     public static function normalizar(string $texto): string
     {

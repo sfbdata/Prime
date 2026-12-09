@@ -215,9 +215,9 @@ final class VotoTelaTest extends JusPrimeWebTestCase
         $caixa = $crawler->filter('.voto-tela > .voto-painel[data-aba="aco"] > .vC');
         self::assertSame('Acompanhar em tempo real', trim($caixa->filter('.vH')->text()));
         self::assertSame(
-            'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado.',
+            'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado. Lista nominal e Documento de auditoria são restritos à comissão, à auditoria e ao Gestor Master; nunca indicam o voto.',
             $caixa->filter('.vLin.voto-aco-texto')->text(),
-            'só o que a assembleia tem: sem Lista nominal nem Documento de auditoria',
+            'texto inteiro do desenho: Lista nominal e Documento de auditoria já estão no menu da linha',
         );
         self::assertSame('Nenhuma votação publicada.', $caixa->filter('.vLin.voto-aco-vazio')->text());
     }

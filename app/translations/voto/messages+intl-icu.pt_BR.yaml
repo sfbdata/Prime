@@ -639,6 +639,19 @@ voto:
                 encerramento_as: 'às {hora}'
                 assinatura: '{nome}, {funcao}'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).
+            # Documento de auditoria (desenho 18 de 09/12/26, docAuditoria), versão com os dados que o sistema tem.
+            auditoria:
+                titulo: Lista de votantes para auditoria
+                aptos: Aptos
+                votaram: Votaram
+                emitido_em: Emitido em
+                emitido_por: Emitido por
+                restrito: 'Documento restrito, com dados pessoais. Circulação limitada à comissão e à auditoria, nos termos da LGPD.'
+                sigilo: 'Este documento não indica em quem cada pessoa votou. O voto consta apenas por faixa horária, para preservar o sigilo.'
+                votantes: Votantes
+                nenhum: Nenhuma unidade votou nesta pauta.
+                faixa: 'Voto na faixa: {de}h às {ate}h'
+                comprovante: 'Comprovante: {codigo}'
             relatorio:
                 titulo: 'Relatório: {titulo}'
                 fechar: Fechar
@@ -798,8 +811,8 @@ voto:
                 enviado_em: 'Link enviado em {data}.'
                 mensagem: '{assembleia}. Unidade {unidade}: este é o link pessoal da sua unidade para votar. Não repasse. {link}'
             acompanhar:
-                # Só o que a assembleia tem: sem a "Lista nominal" e o "Documento de auditoria" de voto.acompanhar.texto.
-                texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado.'
+                # Texto inteiro do desenho 18 (como voto.acompanhar.texto): Lista nominal e Documento de auditoria já existem no menu da linha.
+                texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado. Lista nominal e Documento de auditoria são restritos à comissão, à auditoria e ao Gestor Master; nunca indicam o voto.'
                 detalhe: '{assembleia} · {n} de {aptos} votaram'
                 assistir: Assistir
                 unidades: Unidades
@@ -807,6 +820,7 @@ voto:
                 menu:
                     assistir: Assistir ao vivo
                     lista_nominal: Lista nominal
+                    documento: Documento de auditoria
             unidades_ao_vivo:
                 titulo: 'Unidades: {pauta}'
                 votaram: '{n} de {aptos} votaram'
