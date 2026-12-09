@@ -807,6 +807,15 @@ voto:
                 quorum_atingido: 'Quórum atingido: {q}%'
                 quorum_exigido: 'Quórum exigido: {q}%'
                 atualizado: 'Atualizado às {hora}.'
+                projetar: 'Projetar'
+                sair_da_projecao: 'Sair da projeção'
+                resultado: 'Resultado'
+                apurada: 'Apurada'
+                sem_exigencia_de_quorum: 'Sem exigência de quórum'
+                quorum_exigido_faltam: 'Quórum exigido {q}%, faltam {n, plural, one {# voto} other {# votos}}'
+                quorum_exigido_faltam_fracao: 'Quórum exigido {q}%, faltam {x}% da fração ideal'
+                voto_aberto: 'Votação com voto aberto.'
+                votos_cifrados: 'Os votos permanecem cifrados: o resultado só existe depois da apuração.'
             resultados:
                 vazio: 'Nenhuma votação encerrada ainda. Os resultados aparecem aqui quando a primeira terminar.'
                 cedulas: Cédulas na urna
