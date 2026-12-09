@@ -61,8 +61,10 @@ final class BotaoIndicarNoCabecalhoTest extends JusPrimeWebTestCase
         self::assertSame('Indicar o BlueJus', $botao->attr('aria-label'));
         self::assertSame('Indique o BlueJus e ganhe recompensa', $botao->attr('data-tip'));
 
-        $irmaoSeguinte = $botao->ancestors()->first()->nextAll()->first();
-        self::assertCount(1, $irmaoSeguinte->filter('#notificacaoDropdownToggle'), 'logo antes do sino');
+        // Desenho bj-topo-v3.js (09/12/26): Indicar, capelo do Acesso guiado e o sino, nessa ordem.
+        $seguintes = $botao->ancestors()->first()->nextAll();
+        self::assertCount(1, $seguintes->eq(0)->filter('button[data-bj-guia]'), 'logo depois vem o capelo do Acesso guiado');
+        self::assertCount(1, $seguintes->eq(1)->filter('#notificacaoDropdownToggle'), 'e depois o sino');
         self::assertCount(1, $crawler->filter('#modalIndicacao'), 'a janela que o botão abre está na página');
     }
 }

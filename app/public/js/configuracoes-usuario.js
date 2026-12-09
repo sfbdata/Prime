@@ -257,7 +257,7 @@
     if (!o || o.hidden) return;
     if (t === o || t.closest('[data-bjcf-x]')) { fechar(); return; }
     if (t.closest('[data-bjcf-conta]')) { fechar(); return; } // a aba abre pelo menu-usuario.js (data-mu-conta)
-    if (t.closest('[data-bjcf-guia]')) { if (window.BJGuia) window.BJGuia.abrir(); return; }
+    if (t.closest('[data-bjcf-guia]')) { if (window.BJGuia) (window.BJGuia.escolher ? window.BJGuia.escolher() : window.BJGuia.abrir()); return; }
     const fb = t.closest('[data-bjcf-fb] [data-fb]');
     if (fb) { if (!fb.disabled) fbClique(fb); return; }
     const sobe = t.closest('[data-up]'), desce = t.closest('[data-dn]');

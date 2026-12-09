@@ -73,7 +73,7 @@ final class ConfiguracoesDoUsuarioController extends AbstractController
         return new JsonResponse(['ok' => true, 'atalhos' => $this->obterAtalhos->executar($tenant, $user)]);
     }
 
-    /** Corpo: patch parcial `{nao?, fim?, fonte?}`. */
+    /** Corpo: patch parcial do estado do guia (`nao`, `fim`, `fonte`, `trat`, `base`, `av`, `pro`, `sessao`; ver EstadoDoGuia). */
     #[Route('/guia', name: '_guia', methods: ['POST'])]
     public function guia(Request $request): JsonResponse
     {

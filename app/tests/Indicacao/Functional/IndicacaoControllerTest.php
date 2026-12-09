@@ -330,8 +330,8 @@ final class IndicacaoControllerTest extends JusPrimeWebTestCase
         $grupo = $this->client->getCrawler()->filter('.menu-usuario > .usuario-dropdown.mu-menu > .mu-grupo')->first();
         $itens = $grupo->children()->each(static fn (Crawler $c): string => trim((string) $c->filter('.mu-item-titulo')->text('')));
 
-        // "Trocar de conta" foi para o modal Configurações (M11.2, desenho bj-topo.js).
-        self::assertSame(['Meu Perfil', 'Convites do escritório', 'Indicar o BlueJus', 'Configurações'], $itens);
+        // "Trocar de conta" foi para o modal Configurações (M11.2, desenho bj-topo.js); "Acesso guiado" entrou no fim (bj-topo-v3.js).
+        self::assertSame(['Meu Perfil', 'Convites do escritório', 'Indicar o BlueJus', 'Configurações', 'Acesso guiado'], $itens);
         $item = $grupo->filter(':scope > button[data-ind-abrir]');
         self::assertCount(1, $item->filter(':scope > i.bi.bi-megaphone'));
         self::assertSame('nova conta', trim($item->filter(':scope > .mu-item-dir')->text()));

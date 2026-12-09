@@ -11,6 +11,8 @@ menu:
             indicar: Refer BlueJus
             indicar_dir: new account
             configuracoes: Settings
+            acesso_guiado: Guided tour
+            acesso_guiado_dir: training
             trocar_conta: Switch account
             exclusivo_master: MASTER ONLY
             tema_escuro: Dark theme
@@ -104,8 +106,8 @@ menu:
             minha_conta: My account
             trocar_conta: Switch account
             guia_titulo: GUIDED TOUR
-            guia_texto: A step-by-step tour with balloons that explains each tool of the system. In the balloon, the A- and A+ buttons change the letter size.
-            guia_ver: Start the guided tour
+            guia_texto: 'Three routes: one shows where each tool is, another simulates a client service from the first contact to the payment, scene by scene, and the third goes through each module button by button. You can go back and repeat as many times as you want. It also stays in your profile menu, under Guided tour. In the balloon, A- and A+ change the letter size.'
+            guia_ver: Open the guided tour
             guia_auto: Open on its own for those who have not finished yet
             topo_titulo: TOP MENU
             topo_texto: Tick the shortcuts that appear on the top bar and use the arrows to change the order. Applies only to you.
@@ -223,10 +225,39 @@ menu:
             concluir: Done
             depois: See later
             nao: Do not show again
+            repetir: Repeat
+            rotulo_cena: 'TRAINING · SCENE {n} OF {m}'
+            rotulo_cena_nome: 'TRAINING · {cena}'
+            rotulo_fase: 'IN DEPTH · {modulo}, {n} OF {m}'
+            tratamento:
+                vindo_dr: welcome
+                vindo_dra: welcome
+                vindo_nome: welcome
+            escolha:
+                rotulo: GUIDED TOUR
+                titulo: '{chamada}, where shall we start?'
+                texto: All three are saved at the point where you stop, and you can go back, skip and repeat as many times as you want.
+                base_titulo: Get to know the system
+                base_texto: Where each tool is, with balloons pointing on the screen. {n} steps.
+                av_titulo: Client service simulation
+                av_texto: A case from the first contact to the payment, with a fictional client, scene by scene. {n} scenes.
+                pro_titulo: Mastery by module
+                pro_texto: 'The most complete: each tab of the system in a short phase, button by button, with the option to detail what is more complex. {n} phases.'
+                selo_concluido: DONE
+                selo_vezes: '{n}X'
+                selo_parou: STOPPED AT {n}
+                selo_nao_visto: NOT SEEN
+                selo_fases: '{k} OF {m}'
+                continuar: Continue from {n}
+                comecar: Start
+                ver_de_novo: See again
+                escolher_modulo: Choose module
+                nota: it stays in your profile, under Guided tour
+                depois_da_base: Want to see the system in action now?
             setas: arrow keys navigate
             p1:
-                titulo: Welcome to BlueJus
-                texto: In a few steps you will learn where each tool is. Use Next to move on. You can stop whenever you want and see it again later in Settings.
+                titulo: '{chamada}, {vindo} to BlueJus'
+                texto: 'In a few steps I show you where each tool is. Use Next to move on and Back to review. You can stop whenever you want: the tour stays saved in your profile, under Guided tour.'
             p2:
                 titulo: System menu
                 texto: The three lines open the full menu, with all the modules and the firm administration area.
@@ -235,7 +266,7 @@ menu:
                 texto: The firm list of folders. Here you search, filter, open and create folders. It is the starting point of the day.
             p4:
                 titulo: New folder
-                texto: Creates a folder for the client. The folder gets a number (NUP) and gathers cases, documents, deadlines and basic finances.
+                texto: Creates a folder for the client. The folder gets a number, the NUP, and gathers cases, documents, deadlines and basic finances.
             p5:
                 titulo: Folder search
                 texto: Type the number, the client or the party to find a folder without scrolling the list.
@@ -271,10 +302,10 @@ menu:
                 texto: 'The bell gathers the alerts: deadlines, received folders, publications and system messages.'
             p16:
                 titulo: Your profile
-                texto: Click your name to open My Profile, Firm invitations, Settings and Sign out.
+                texto: Click your name to open My Profile, Settings, Guided tour and Sign out.
             p17:
-                titulo: Settings and help
-                texto: In Settings, in your profile menu, you adjust the top menu, the column names, the colors and can see this guided tour again whenever you want. Good work.
+                titulo: Now the training
+                texto: 'You already know where everything is, {chamada}. The next step is to see the system at work: in your profile, under Guided tour, choose the client service simulation and follow a case from start to finish. Good work.'
         js:
             idioma_erro: Could not change the language.
             aba_erro: Could not load right now. Reload the page and try again.

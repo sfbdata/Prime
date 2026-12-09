@@ -55,6 +55,12 @@
         <button type="button" class="dropdown-item mu-item" role="menuitem" data-bj-cfg>
             <i class="bi bi-gear"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.configuracoes'|trans }}</span></span>
         </button>
+        {# Acesso guiado (desenho bj-topo-v3.js, 09/12/26): logo abaixo de Configurações, capelo e selo verde "treinamento";
+           abre a janela de escolha dos 3 níveis (public/js/acesso-guiado.js, [data-bj-guia]). #}
+        <button type="button" class="dropdown-item mu-item" role="menuitem" data-bj-guia>
+            <i class="bi bi-mortarboard"></i><span class="mu-item-texto"><span class="mu-item-titulo">{{ 'menu.usuario.dropdown.acesso_guiado'|trans }}</span></span>
+            <span class="mu-item-selo-guia">{{ 'menu.usuario.dropdown.acesso_guiado_dir'|trans }}</span>
+        </button>
     </div>
 
     {% if _ehMaster %}

@@ -36,3 +36,35 @@
 
 /* Enquanto o guia está aberto, a faixa de aviso (#bjp-bar) some, como no desenho bj-guia.js. */
 html.bjguia-aberto #bjp-bar { display: none !important; }
+
+/* Janela de escolha dos 3 níveis (desenho bj-guia-v3.js de 09/12/26, função escolher): fundo, caixa de 470px, três
+   cartões com selo (CONCLUÍDO / PAROU NO nº / NÃO VISTO) e botões. Tudo sob #bjguia-esc. */
+#bjguia-esc { position: fixed; inset: 0; z-index: 2147483300; background: rgba(15, 32, 43, .5); display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Arial, Helvetica, sans-serif; }
+#bjguia-esc, #bjguia-esc * { box-sizing: border-box; }
+#bjguia-esc .bjge-caixa { width: min(470px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #fff; border-radius: 5px; box-shadow: 0 18px 50px rgba(15, 32, 43, .4); padding: 18px 20px 16px; color: #12242f; }
+#bjguia-esc .bjge-cab { display: flex; align-items: center; gap: 8px; }
+#bjguia-esc .bjge-rot { flex: 1; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; color: #0a6fa0; }
+#bjguia-esc .bjge-x { width: 28px; height: 28px; border: none; background: none; color: #4a6373; font-size: 15px; cursor: pointer; padding: 0; }
+#bjguia-esc .bjge-titulo { font-size: 19px; font-weight: bold; margin: 6px 0 4px; }
+#bjguia-esc .bjge-texto { margin: 0; font-size: 13.5px; line-height: 1.5; color: #4a6373; }
+#bjguia-esc .bjge-cartao { border: 1px solid #e3eaef; border-radius: 5px; padding: 14px 15px; margin-top: 12px; }
+#bjguia-esc .bjge-cartao-topo { display: flex; align-items: center; gap: 9px; }
+#bjguia-esc .bjge-cartao-topo > i { color: #0a6fa0; font-size: 17px; }
+#bjguia-esc .bjge-cartao-topo > b { flex: 1; font-size: 15.5px; }
+#bjguia-esc .bjge-cartao > p { margin: 7px 0 11px; font-size: 13.5px; line-height: 1.5; color: #4a6373; }
+#bjguia-esc .bjge-selo { height: 19px; padding: 0 8px; border-radius: 3px; font-size: 10.5px; font-weight: bold; line-height: 19px; white-space: nowrap; }
+#bjguia-esc .bjge-selo-fim { background: #e4f3ec; color: #1d6b52; }
+#bjguia-esc .bjge-selo-parou { background: #fdf1dc; color: #8a5a00; }
+#bjguia-esc .bjge-selo-nada { background: #eef2f5; color: #4a6373; }
+#bjguia-esc .bjge-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+#bjguia-esc .bjge-bt { height: 34px; padding: 0 14px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #12242f; font: bold 13.5px Arial, Helvetica, sans-serif; cursor: pointer; }
+#bjguia-esc .bjge-bt-pri { border: none; background: #0a6fa0; color: #fff; }
+#bjguia-esc .bjge-rodape { border-top: 1px solid #e3eaef; margin-top: 14px; padding-top: 11px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#bjguia-esc .bjge-link { border: none; background: none; padding: 0; font: 13px Arial, Helvetica, sans-serif; color: #4a6373; text-decoration: underline; cursor: pointer; }
+#bjguia-esc .bjge-espaco { flex: 1; }
+#bjguia-esc .bjge-nota { font-size: 11.5px; color: #8296a3; }
+#bjguia-esc button:focus-visible { outline: 2px solid #0a6fa0; outline-offset: 2px; }
+
+/* Capelo da barra do topo (desenho bj-topo-v3.js): o mesmo botão do sino (.navtop-action-btn), em <button>. */
+.navtop-action-btn.bj-guia-topo { border: none; background: transparent; padding: 0; cursor: pointer; }
+.navtop-action-btn.bj-guia-topo:hover { background: var(--header-hover-bg); }
