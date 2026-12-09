@@ -86,6 +86,10 @@ class Assembleia implements TenantAware, Auditavel
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $linkSalaVirtual = null;
 
+    /** Link da gravação da reunião (vídeo do Meet etc.), colado depois do fim; opcional, só https, até 500 caracteres. Sai na ata. */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $linkDaGravacao = null;
+
     /**
      * Simulação (desenho 18, "Votação de simulação"): treino da mesa e teste do link. Marca só em rascunho; pode ser
      * reiniciada e apagada, não se arquiva e fica fora das estatísticas. Entra no hash da configuração só quando verdadeira.
@@ -225,6 +229,33 @@ class Assembleia implements TenantAware, Auditavel
     public function getLinkSalaVirtual(): ?string
     {
         return $this->linkSalaVirtual;
+    }
+
+    /**
+     * Link da gravação da reunião. Vazio apaga. Só https e até 500 caracteres. Como o da sala, é informação de apoio e
+     * não depende do estado da assembleia: o vídeo só existe depois do fim, então vale também encerrada.
+     */
+    public function definirLinkDaGravacao(?string $link): void
+    {
+        $link = trim((string) $link);
+        if ('' === $link) {
+            $this->linkDaGravacao = null;
+
+            return;
+        }
+        if (mb_strlen($link) > 500) {
+            throw new OperacaoInvalidaNaAssembleiaException('O link da gravação tem no máximo 500 caracteres.');
+        }
+        $esquema = strtolower((string) parse_url($link, PHP_URL_SCHEME));
+        if ('https' !== $esquema || false === filter_var($link, FILTER_VALIDATE_URL) || '' === (string) parse_url($link, PHP_URL_HOST)) {
+            throw new OperacaoInvalidaNaAssembleiaException('O link da gravação deve começar com https://.');
+        }
+        $this->linkDaGravacao = $link;
+    }
+
+    public function getLinkDaGravacao(): ?string
+    {
+        return $this->linkDaGravacao;
     }
 
     public function getRotuloUnidade(): string
