@@ -434,6 +434,9 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 | `patrocinio.pausar` | `{"id"}` | tira do ar; id desconhecido, recusada `nao_encontrado` |
 | `recompensa.conceder` | `{"recompensa"}` (`destaque_na_vitrine`, `fila_prioritaria`, `identidade_visual_revisada`) | grava a recompensa da conta; repetida não duplica |
 
+Conta `eliminada` (09/12, PR 22.4a do Med): a linha da conta fica como lápide (nome "Conta eliminada", endereço
+reservado, sem dado) e toda ordem para ela é recusada com motivo `conta_eliminada`.
+
 Chamado ou artigo inexistente, ou de outra conta que não a da ordem: recusada `nao_encontrado`.
 
 Os outros tipos de ordem respondem `recusada` com `nao_suportada` até o PR do Med que os executar.
@@ -494,7 +497,8 @@ mais ou a menos recusa a mensagem inteira (422).
 - `conta.criada`, `conta.atualizada`: `id` (inteiro), `nomeDoMedico`, `especialidade` (texto ou `null`), `cidade` e
   `uf` (`null` até o Med guardar), `modalidade` (`presencial`, `telemedicina`, `as_duas` ou `null`), `agenda`
   (`aberta`, `fechada` ou `null`), `enderecoDoSite` (`nome.bluejus.com.br` ou `null`), `situacaoDoSite` (`publicado`,
-  `retido`, `fora_do_ar`), `motivosDoSite` (lista de códigos curtos, pode ser vazia), `situacaoDaConta`,
+  `retido`, `fora_do_ar`), `motivosDoSite` (lista de códigos curtos, pode ser vazia), `situacaoDaConta` (`em_teste`,
+  `ativa`, `suspensa`, `excluida_em_quarentena` ou `eliminada`; 09/12, PR 22.4a do Med),
   `questionario` (0 a 100 ou `null`), `criadaEm` (`AAAA-MM-DD`), `ultimoAcesso` (`AAAA-MM-DD` ou `null`).
 - `usuario.criado`, `usuario.atualizado`, `usuario.removido`: `id` (inteiro, o usuário no Med), `conta` (inteiro),
   `nome`, `papel` (`titular`, `secretaria`), `situacao` (`ativo`, `inativo`, `removido`). Nunca o e-mail (L2).
