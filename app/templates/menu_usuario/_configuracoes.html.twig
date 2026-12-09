@@ -6,7 +6,8 @@
       - MENU SUPERIOR: lista dos atalhos de atalhos_do_topo(), pelo mesmo _atalhos_topo.html.twig da barra do topo
         (o atalho a que a pessoa não tem acesso não aparece). Só com o Expediente, como a barra. Comportamento em
         public/js/configuracoes-usuario.js.
-      - ACESSO GUIADO: public/js/acesso-guiado.js; o estado vem de estado_do_guia() nos data-guia-*.
+      - ACESSO GUIADO: public/js/acesso-guiado.js; o estado vem de estado_do_guia() no data-guia-estado (JSON dos 3 níveis;
+        os data-guia-nao/fim/fonte seguem para quem lia o formato antigo) e o nome da pessoa no data-guia-nome.
       - NOMES DAS COLUNAS: nomes_das_colunas() preenche os campos; campo em branco é o nome padrão (placeholder). O
         expediente/_lista.html.twig e o CSV da Lista usam os mesmos nomes. Só com o Expediente, como o MENU SUPERIOR.
       - MÓDULOS DO ESCRITÓRIO: modulos_do_escritorio() lista só o que o escritório tem; vale para o escritório inteiro.
@@ -32,6 +33,7 @@
 <div class="bjcf-ov" id="bjcf-ov" hidden
      data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}" data-url-cores="{{ path('perfil_configuracoes_cores') }}" data-url-colunas="{{ path('perfil_configuracoes_colunas') }}" data-url-modulos="{{ path('perfil_configuracoes_modulos') }}"{% if _podeModulos %} data-pode-modulos{% endif %}
      data-guia-nao="{{ _guia.nao ? 1 : 0 }}" data-guia-fim="{{ _guia.fim ? 1 : 0 }}" data-guia-fonte="{{ _guia.fonte }}"
+     data-guia-estado="{{ _guia|json_encode|e('html_attr') }}" data-guia-nome="{{ app.user ? app.user.fullName : '' }}"
      data-guia-links="{{ {
          expediente: path('expediente_index'), demandas: path('demandas_index'), metas: path('tarefa_minhas'), push: path('push_processual_index'),
          assinatura: path('assinatura_eletronica_index'), agenda: path('agenda_index'), trabalho: path('trabalho_externo_index'),
@@ -60,7 +62,7 @@
             <div class="bjcf-t">{{ 'menu.usuario.configuracoes.guia_titulo'|trans }}</div>
             <div class="bjcf-linha">
                 <span class="bjcf-texto-guia">{{ 'menu.usuario.configuracoes.guia_texto'|trans }}</span>
-                <button type="button" class="bjcf-btn" data-bjcf-guia><i class="bi bi-signpost-2"></i>{{ 'menu.usuario.configuracoes.guia_ver'|trans }}</button>
+                <button type="button" class="bjcf-btn" data-bjcf-guia><i class="bi bi-mortarboard"></i>{{ 'menu.usuario.configuracoes.guia_ver'|trans }}</button>
             </div>
             <label class="bjcf-check"><input type="checkbox" data-bjcf-guia-auto{{ _guia.nao ? '' : ' checked' }}>{{ 'menu.usuario.configuracoes.guia_auto'|trans }}</label>
         </div>

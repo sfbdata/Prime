@@ -48,6 +48,8 @@ moldura:
         indicar_botao: Indicar o BlueJus
         indicar_botao_dica: Indique o BlueJus e ganhe recompensa
         indicar_botao_dica_saldo: Indique o BlueJus e ganhe saldo
+        acesso_guiado: Acesso guiado
+        acesso_guiado_dica: 'Acesso guiado: conhecer o sistema e treinar um atendimento'
     notificacoes:
         rotulo: Notificações
         aba_minhas: Minhas

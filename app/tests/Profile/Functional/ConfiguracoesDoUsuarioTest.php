@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Profile\Controller\ConfiguracoesDoUsuarioController;
 use App\Profile\Preferencia\AtalhosDoTopo;
+use App\Profile\Preferencia\EstadoDoGuia;
 use App\Profile\Twig\ConfiguracoesDoUsuarioExtension;
 use App\Profile\UseCase\ObterAtalhosDoTopoUseCase;
 use App\Profile\UseCase\ObterCoresEContrasteUseCase;
@@ -122,18 +123,44 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
 
         $this->postar('/perfil/configuracoes/guia', '{"fonte":2}', $token);
         self::assertResponseIsSuccessful();
-        self::assertSame(['ok' => true, 'guia' => ['nao' => false, 'fim' => false, 'fonte' => 2]], $this->resposta());
+        $esperado = EstadoDoGuia::mesclar(EstadoDoGuia::padrao(), ['fonte' => 2]);
+        self::assertSame(['ok' => true, 'guia' => $esperado], $this->resposta());
 
         $this->postar('/perfil/configuracoes/guia', '{"fim":true}', $token);
-        self::assertSame(['ok' => true, 'guia' => ['nao' => false, 'fim' => true, 'fonte' => 2]], $this->resposta());
-        self::assertSame(['nao' => false, 'fim' => true, 'fonte' => 2], $this->guiaGravado($a, $tenant));
+        $esperado = EstadoDoGuia::mesclar($esperado, ['fim' => true]);
+        self::assertSame(['ok' => true, 'guia' => $esperado], $this->resposta());
+        self::assertTrue($esperado['base']['fim']);
+        self::assertSame($esperado, $this->guiaGravado($a, $tenant));
 
-        foreach (['{"fonte":5}', '{"nao":"sim"}', '{"outro":true}', '"x"', '{quebrado'] as $corpo) {
+        foreach (['{"fonte":5}', '{"nao":"sim"}', '{"outro":true}', '"x"', '{quebrado', '{"base":{"passo":-1}}', '{"pro":{"x":{"passo":1}}}', '{"trat":"Sr."}'] as $corpo) {
             $this->postar('/perfil/configuracoes/guia', $corpo, $token);
             self::assertResponseStatusCodeSame(422, $corpo);
             self::assertArrayHasKey('erro', $this->resposta());
         }
-        self::assertSame(['nao' => false, 'fim' => true, 'fonte' => 2], $this->guiaGravado($a, $tenant));
+        self::assertSame($esperado, $this->guiaGravado($a, $tenant));
+    }
+
+    #[TestDox('guia em 3 níveis: o passo de um nível e de uma fase grava sem apagar os outros, e o tratamento fica guardado')]
+    public function testGuiaPorNivel(): void
+    {
+        [$a, $tenant] = $this->cenario();
+        $token = $this->entrar($a, $tenant);
+
+        $this->postar('/perfil/configuracoes/guia', '{"trat":"Dra.","base":{"passo":4},"sessao":{"tr":"base","passo":4,"fase":"exp"}}', $token);
+        self::assertResponseIsSuccessful();
+        $this->postar('/perfil/configuracoes/guia', '{"av":{"fim":true,"passo":0,"vezes":1},"pro":{"age":{"passo":2}}}', $token);
+        self::assertResponseIsSuccessful();
+        $this->postar('/perfil/configuracoes/guia', '{"pro":{"exp":{"fim":true}},"sessao":null}', $token);
+        self::assertResponseIsSuccessful();
+
+        $gravado = $this->guiaGravado($a, $tenant);
+        self::assertSame('Dra.', $gravado['trat']);
+        self::assertSame(['fim' => false, 'passo' => 4, 'vezes' => 0], $gravado['base']);
+        self::assertSame(['fim' => true, 'passo' => 0, 'vezes' => 1], $gravado['av']);
+        self::assertSame(['fim' => false, 'passo' => 2, 'vezes' => 0], $gravado['pro']['age']);
+        self::assertSame(['fim' => true, 'passo' => 0, 'vezes' => 0], $gravado['pro']['exp']);
+        self::assertNull($gravado['sessao']);
+        self::assertFalse($gravado['fim']);
     }
 
     #[TestDox('cores e contraste: patch parcial mescla com o gravado; inválido dá 422; null volta ao padrão e apaga a linha; vale só para a pessoa naquele escritório')]
@@ -232,7 +259,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
     {
         $extensao = static::getContainer()->get(ConfiguracoesDoUsuarioExtension::class);
         self::assertSame(AtalhosDoTopo::padrao(), $extensao->atalhosDoTopo());
-        self::assertSame(['nao' => false, 'fim' => false, 'fonte' => 0], $extensao->estadoDoGuia());
+        self::assertSame(EstadoDoGuia::padrao(), $extensao->estadoDoGuia());
         $nomes = array_map(static fn ($f): string => $f->getName(), $extensao->getFunctions());
         self::assertSame(['atalhos_do_topo', 'estado_do_guia', 'cores_e_contraste', 'nomes_das_colunas'], $nomes);
         self::assertSame(['cor' => 'padrao', 'dalt' => 'nao'], $extensao->coresEContraste());
@@ -277,7 +304,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         return static::getContainer()->get(ObterAtalhosDoTopoUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));
     }
 
-    /** @return array{nao: bool, fim: bool, fonte: int} */
+    /** @return array<string, mixed> */
     private function guiaGravado(User $user, Tenant $tenant): array
     {
         return static::getContainer()->get(ObterEstadoDoGuiaUseCase::class)->executar($this->em->find(Tenant::class, $tenant->getId()), $this->em->find(User::class, $user->getId()));

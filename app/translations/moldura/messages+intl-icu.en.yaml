@@ -48,6 +48,8 @@ moldura:
         indicar_botao: Refer BlueJus
         indicar_botao_dica: Refer BlueJus and earn a reward
         indicar_botao_dica_saldo: Refer BlueJus and earn credit
+        acesso_guiado: Guided tour
+        acesso_guiado_dica: 'Guided tour: get to know the system and practice a client service'
     notificacoes:
         rotulo: Notifications
         aba_minhas: Mine
