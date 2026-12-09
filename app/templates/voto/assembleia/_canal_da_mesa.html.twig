@@ -1,0 +1,78 @@
+{#
+    Cartão "Canal com a mesa" da aba Acompanhar (desenho 18 de 09/12/26, linhas 252 a 272), embutido por
+    CanalDaMesaController::cartao. Cabeçalho com o selo "N aguardando resposta" / "Tudo respondido", o texto de apoio, o
+    formulário (Votação, Mensagem, Enviar), as mensagens (mais recentes primeiro) com a "Resposta da mesa" e o selo de
+    estado e, para quem conduz ou recebeu a mensagem encaminhada, Responder e Encaminhar. Os botões ficam desabilitados
+    com o campo vazio (js/voto-canal-mesa.js), como no desenho. Nunca nada de voto.
+    Contexto: `canal` (App\Voto\DTO\CanalDaMesa).
+#}
+<link rel="stylesheet" href="{{ asset('css/voto-canal-mesa.css') }}">
+<script src="{{ asset('js/voto-canal-mesa.js') }}" defer></script>
+<div class="vC voto-canal" id="canal-da-mesa" data-voto-canal data-voto-canal-aviso="{{ 'voto.assembleia.canal.escreva_abaixo'|trans }}">
+    <div class="vH">
+        <i class="bi bi-chat-left-text" aria-hidden="true"></i>{{ 'voto.assembleia.canal.titulo'|trans }}
+        <span class="voto-canal-espaco"></span>
+        {% if canal.aguardando > 0 %}
+            <span class="vChip voto-canal-selo-falta" data-voto-canal-selo>{{ 'voto.assembleia.canal.aguardando_resposta'|trans({n: canal.aguardando}) }}</span>
+        {% else %}
+            <span class="vChip voto-canal-selo-tudo" data-voto-canal-selo>{{ 'voto.assembleia.canal.tudo_respondido'|trans }}</span>
+        {% endif %}
+    </div>
+    <div class="vLin voto-canal-apoio">{{ 'voto.assembleia.canal.apoio'|trans }}</div>
+    <div class="vLin">
+        <form method="post" action="{{ path('voto_canal_mesa_enviar') }}" class="voto-canal-form" data-voto-canal-form data-voto-canal-enviar>
+            <input type="hidden" name="_token" value="{{ csrf_token('voto_canal_mesa') }}">
+            <label class="vL voto-canal-votacao">{{ 'voto.assembleia.canal.votacao'|trans }}
+                <select class="vF" name="pauta">
+                    <option value="">{{ 'voto.assembleia.canal.escolha_votacao_opcao'|trans }}</option>
+                    {% for id, rotulo in canal.votacoes %}<option value="{{ id }}">{{ rotulo }}</option>{% endfor %}
+                </select>
+            </label>
+            <label class="vL voto-canal-mensagem">{{ 'voto.assembleia.canal.mensagem'|trans }}
+                <input class="vF" type="text" name="texto" maxlength="{{ canal.maximoDoTexto }}" placeholder="{{ 'voto.assembleia.canal.placeholder'|trans }}" aria-label="{{ 'voto.assembleia.canal.aria_mensagem'|trans }}">
+            </label>
+            <button type="submit" class="vB vP" data-voto-canal-exige="pauta,texto"><i class="bi bi-send" aria-hidden="true"></i>{{ 'voto.assembleia.canal.enviar'|trans }}</button>
+        </form>
+    </div>
+    {% for m in canal.mensagens %}
+        <div class="vLin" data-voto-canal-mensagem="{{ m.id }}">
+            <div class="voto-canal-item">
+                <div class="voto-canal-corpo">
+                    <b class="voto-canal-autor">{{ m.autor }}</b><span class="voto-canal-meta">{% if m.unidade %} · {{ m.unidade }}{% endif %} · {{ m.quando|date('d/m/Y H:i:s') }} · {{ m.votacao ?? 'voto.assembleia.canal.votacao_removida'|trans }}</span>
+                    <div class="voto-canal-texto">{{ m.texto }}</div>
+                    {% if m.resposta is not null %}
+                        <div class="voto-canal-resposta" data-voto-canal-resposta><b>{{ 'voto.assembleia.canal.resposta_da_mesa'|trans }}</b> {{ m.resposta }}</div>
+                    {% endif %}
+                </div>
+                {% include 'voto/assembleia/_selo_do_canal.html.twig' with {m: m} only %}
+            </div>
+            {% if m.podeResponder or m.podeEncaminhar %}
+                <div class="voto-canal-form voto-canal-acoes">
+                    {% if m.podeResponder %}
+                        <form method="post" action="{{ path('voto_canal_mesa_responder', {mensagem: m.id}) }}" data-voto-canal-form>
+                            <input type="hidden" name="_token" value="{{ csrf_token('voto_canal_mesa') }}">
+                            <label class="vL voto-canal-responder">{{ 'voto.assembleia.canal.responder'|trans }}
+                                <input class="vF" type="text" name="resposta" maxlength="{{ canal.maximoDoTexto }}" placeholder="{{ 'voto.assembleia.canal.resposta_ao_eleitor'|trans }}" aria-label="{{ 'voto.assembleia.canal.resposta_ao_eleitor'|trans }}">
+                            </label>
+                            <button type="submit" class="vB vP" data-voto-canal-exige="resposta"><i class="bi bi-reply" aria-hidden="true"></i>{{ 'voto.assembleia.canal.responder'|trans }}</button>
+                        </form>
+                    {% endif %}
+                    {% if m.podeEncaminhar %}
+                        <form method="post" action="{{ path('voto_canal_mesa_encaminhar', {mensagem: m.id}) }}" data-voto-canal-form>
+                            <input type="hidden" name="_token" value="{{ csrf_token('voto_canal_mesa') }}">
+                            <label class="vL voto-canal-para">{{ 'voto.assembleia.canal.encaminhar_para'|trans }}
+                                <select class="vF" name="para">
+                                    <option value="">{{ 'voto.assembleia.canal.escolha_quem_atende'|trans }}</option>
+                                    {% for id, rotulo in m.destinos %}<option value="{{ id }}">{{ rotulo }}</option>{% endfor %}
+                                </select>
+                            </label>
+                            <button type="submit" class="vB" data-voto-canal-exige="para"><i class="bi bi-person-check" aria-hidden="true"></i>{{ 'voto.assembleia.canal.encaminhar'|trans }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="vLin voto-canal-vazio" data-voto-canal-vazio>{{ 'voto.assembleia.canal.vazio'|trans }}</div>
+    {% endfor %}
+</div>

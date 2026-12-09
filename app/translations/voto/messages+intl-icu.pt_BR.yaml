@@ -260,6 +260,44 @@ voto:
     # ---- Assembleia de condomínio, telas do gestor (frente F2). Spec docs/specs/voto-assembleia-condominio.md;
     # textos do desenho pelo insumo docs/specs/voto-assembleia-desenho.md (§2, §3 e §5).
     assembleia:
+        # Canal com a mesa (desenho 18 de 09/12/26, aba Acompanhar; e o "Falar com a mesa" do morador pelo link).
+        canal:
+            titulo: Canal com a mesa
+            falar: Falar com a mesa
+            apoio: 'As dúvidas do eleitor chegam aqui, para quem abriu a assembleia. O gestor responde ou encaminha a alguém da equipe, e a conversa fica registrada junto da votação.'
+            apoio_morador: 'Escreva aqui a sua dúvida sobre uma votação. A mesa responde nesta página, e a conversa fica registrada junto da votação.'
+            aguardando_resposta: '{n} aguardando resposta'
+            tudo_respondido: Tudo respondido
+            votacao: Votação
+            escolha_votacao_opcao: Escolha a votação
+            mensagem: Mensagem
+            placeholder: Escreva aqui para a mesa
+            aria_mensagem: Mensagem para a mesa
+            enviar: Enviar
+            vazio: Nenhuma mensagem até agora.
+            votacao_removida: Votação removida
+            resposta_da_mesa: 'Resposta da mesa:'
+            responder: Responder
+            resposta_ao_eleitor: Resposta ao eleitor
+            encaminhar_para: Encaminhar para
+            escolha_quem_atende: Escolha quem atende
+            encaminhar: Encaminhar
+            escreva_abaixo: 'Escreva a mensagem no canal com a mesa, abaixo.'
+            estado:
+                respondida: Respondida
+                encaminhada: 'Com {nome}'
+                aguardando: Aguardando a mesa
+            escreva: Escreva a mensagem.
+            escolha_votacao: Escolha a votação.
+            escolha_destino: Escolha quem atende.
+            texto_longo: 'A mensagem pode ter até {n} caracteres.'
+            limite: 'Esta unidade já mandou {n} mensagens nesta assembleia, o máximo. Procure a mesa pessoalmente.'
+            fechado: 'Esta assembleia não recebe mais mensagens.'
+            ja_respondida: Esta mensagem já foi respondida.
+            expirada: 'A página ficou muito tempo aberta. Tente de novo.'
+            enviada: Mensagem enviada à mesa.
+            respondida_ok: Resposta registrada.
+            encaminhada_ok: 'Encaminhado para {nome}.'
         gestor:
             nova: Nova assembleia
             rascunho: 'Rascunho: {titulo}'

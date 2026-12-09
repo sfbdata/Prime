@@ -99,14 +99,14 @@ final class PainelDeUnidadesTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
         $aba = $this->client->request('GET', '/voto?aba=aco');
         self::assertCount(0, $aba->filter('[data-voto-unidades]'), 'conselho não vê o botão');
-        self::assertSame(['Assistir ao vivo'], $this->itensDoMenu($aba), 'conselho: só Assistir ao vivo no menu da linha');
+        self::assertSame(['Assistir ao vivo', 'Falar com a mesa'], $this->itensDoMenu($aba), 'conselho: sem Lista nominal no menu da linha');
 
         $this->entrar($comissao);
         $aba = $this->client->request('GET', '/voto?aba=aco');
         self::assertCount(1, $aba->filter('[data-aba="aco"] .voto-aco-linha > a.vB[data-voto-unidades]'), 'a comissão vê o botão');
         self::assertStringContainsString($this->url($assembleia, $pauta), (string) $aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->attr('href'));
         self::assertSame('Unidades', trim($aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->text()));
-        self::assertSame(['Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $this->itensDoMenu($aba), 'comissão: Lista nominal leva ao mesmo painel');
+        self::assertSame(['Assistir ao vivo', 'Falar com a mesa', 'Lista nominal', 'Documento de auditoria'], $this->itensDoMenu($aba), 'comissão: Lista nominal leva ao mesmo painel');
         $lista = $aba->filter('.voto-aco-linha[data-voto-menu-linha] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"][data-voto-unidades]');
         self::assertStringContainsString($this->url($assembleia, $pauta), (string) $lista->attr('href'));
         self::assertSame('_blank', $lista->attr('target'));

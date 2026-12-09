@@ -247,6 +247,44 @@ voto:
         indisponivel: Invalid link or election unavailable.
         limite: Too many requests. Try again in a few minutes.
     assembleia:
+        # Channel with the board (design 18 of 12/09/26, Follow tab; and the resident's "Talk to the board" via the link).
+        canal:
+            titulo: Channel with the board
+            falar: Talk to the board
+            apoio: 'Questions from voters arrive here, for whoever opened the meeting. The manager replies or forwards them to someone on the team, and the conversation is recorded with the vote.'
+            apoio_morador: 'Write your question about a vote here. The board replies on this page, and the conversation is recorded with the vote.'
+            aguardando_resposta: '{n} awaiting reply'
+            tudo_respondido: All answered
+            votacao: Vote
+            escolha_votacao_opcao: Choose the vote
+            mensagem: Message
+            placeholder: Write here to the board
+            aria_mensagem: Message to the board
+            enviar: Send
+            vazio: No messages so far.
+            votacao_removida: Vote removed
+            resposta_da_mesa: 'Board reply:'
+            responder: Reply
+            resposta_ao_eleitor: Reply to the voter
+            encaminhar_para: Forward to
+            escolha_quem_atende: Choose who will handle it
+            encaminhar: Forward
+            escreva_abaixo: 'Write the message in the channel with the board, below.'
+            estado:
+                respondida: Answered
+                encaminhada: 'With {nome}'
+                aguardando: Awaiting the board
+            escreva: Write the message.
+            escolha_votacao: Choose the vote.
+            escolha_destino: Choose who will handle it.
+            texto_longo: 'The message can have up to {n} characters.'
+            limite: 'This unit has already sent {n} messages in this meeting, the maximum. Please speak to the board in person.'
+            fechado: 'This meeting no longer accepts messages.'
+            ja_respondida: This message has already been answered.
+            expirada: 'The page was open for too long. Please try again.'
+            enviada: Message sent to the board.
+            respondida_ok: Reply recorded.
+            encaminhada_ok: 'Forwarded to {nome}.'
         gestor:
             nova: New assembly
             rascunho: 'Draft: {titulo}'
