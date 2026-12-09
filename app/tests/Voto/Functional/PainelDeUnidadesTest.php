@@ -106,8 +106,8 @@ final class PainelDeUnidadesTest extends JusPrimeWebTestCase
         self::assertCount(1, $aba->filter('[data-aba="aco"] .voto-aco-linha > a.vB[data-voto-unidades]'), 'a comissão vê o botão');
         self::assertStringContainsString($this->url($assembleia, $pauta), (string) $aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->attr('href'));
         self::assertSame('Unidades', trim($aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->text()));
-        self::assertSame(['Assistir ao vivo', 'Lista nominal'], $this->itensDoMenu($aba), 'comissão: Lista nominal leva ao mesmo painel');
-        $lista = $aba->filter('.voto-aco-linha[data-voto-menu-linha] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"]')->last();
+        self::assertSame(['Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $this->itensDoMenu($aba), 'comissão: Lista nominal leva ao mesmo painel');
+        $lista = $aba->filter('.voto-aco-linha[data-voto-menu-linha] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"][data-voto-unidades]');
         self::assertStringContainsString($this->url($assembleia, $pauta), (string) $lista->attr('href'));
         self::assertSame('_blank', $lista->attr('target'));
         self::assertNotNull($lista->attr('data-voto-unidades'), 'abre na mesma janela própria do botão Unidades');

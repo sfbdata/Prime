@@ -1,0 +1,75 @@
+{#
+    Folha do PDF "Documento de auditoria" (desenho 18 de 09/12/26, docAuditoria: "LISTA DE VOTANTES PARA AUDITORIA", código
+    BJA, resumo da pauta, aviso de circulação restrita e uma ficha por votante). Versão com os dados que o sistema tem:
+    sem IP, aparelho, localização nem imagens. Nunca em quem cada um votou. Contexto: `documento`
+    (DocumentoDeAuditoria) e `logo` (data URI ou null). Estilo do resumo_resultado_pdf (mesmo boletim do desenho).
+#}
+{%- set _a = 'voto.assembleia.gestor.auditoria.' -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>{{ (_a ~ 'titulo')|trans }}</title>
+    <style>
+        body { font-family:DejaVu Sans,sans-serif; color:#12242f; font-size:12px; margin:24px; }
+        h1 { color:#0b3550; font-size:20px; text-align:center; border-top:6px solid #0a6fa0; padding-top:16px; margin:0 0 6px; }
+        .evento { color:#0b3550; font-size:15px; font-weight:bold; text-align:center; margin:0 0 14px; }
+        .cod { color:#a3232b; font-family:DejaVu Sans Mono,monospace; font-size:18px; font-weight:bold; text-align:center; margin:0 0 14px; }
+        h2 { background:#0b3550; color:#fff; font-size:13.5px; padding:6px 10px; margin:18px 0 6px; }
+        table { width:100%; border-collapse:collapse; margin:4px 0; }
+        td { padding:5px 8px; text-align:left; vertical-align:top; }
+        tr.par td { background:#eef4f8; }
+        .rotulo { color:#4a6373; font-weight:bold; width:160px; }
+        .nota { color:#34505f; margin-top:10px; line-height:1.5; }
+        .ficha td { border-bottom:1px solid #d3dde4; }
+        .ficha b { color:#0b3550; }
+        .ficha .det { color:#34505f; font-size:11px; }
+        .assinaturas { margin-top:52px; }
+        .assinaturas td { width:50%; padding:0 24px; text-align:center; vertical-align:top; }
+        .assinaturas .linha { border-top:1px solid #0b3550; padding-top:5px; color:#243845; font-size:12.5px; }
+        .base { color:#4a6373; font-size:10px; margin-top:10px; }
+    </style>
+</head>
+<body>
+    {% if logo %}<img src="{{ logo }}" alt="" style="height:34px;">{% endif %}
+    <h1>{{ (_a ~ 'titulo')|trans|upper }}</h1>
+    <p class="evento">{{ documento.assembleia }}</p>
+    <p class="cod">{{ documento.codigo }}</p>
+
+    <h2>{{ documento.pauta }}</h2>
+    <table>
+        <tr><td class="rotulo">{{ documento.cenario.entidade }}</td><td>{{ documento.entidade is not empty ? documento.entidade : 'voto.assembleia.gestor.relatorio.entidade_nao_informada'|trans }}</td></tr>
+        <tr class="par"><td class="rotulo">{{ (_a ~ 'aptos')|trans }}</td><td>{{ documento.aptos }}</td></tr>
+        <tr><td class="rotulo">{{ (_a ~ 'votaram')|trans }}</td><td>{{ documento.votaram }}</td></tr>
+        <tr class="par"><td class="rotulo">{{ (_a ~ 'emitido_em')|trans }}</td><td>{{ documento.emitidoEm|date('d/m/Y H:i:s') }}</td></tr>
+        <tr><td class="rotulo">{{ (_a ~ 'emitido_por')|trans }}</td><td>{{ documento.emitidoPor }}</td></tr>
+    </table>
+    <p class="nota">{{ (_a ~ 'restrito')|trans }}</p>
+    <p class="nota">{{ (_a ~ 'sigilo')|trans }}</p>
+
+    <h2>{{ (_a ~ 'votantes')|trans }}</h2>
+    {% if documento.votantes is empty %}
+        <p class="nota">{{ (_a ~ 'nenhum')|trans }}</p>
+    {% else %}
+        <table class="ficha">
+            {% for v in documento.votantes %}
+                <tr class="{{ loop.index is even ? 'par' : '' }}">
+                    <td>
+                        <b>{{ v.nome }}</b> · {{ v.identificacao }}<br>
+                        <span class="det">{{ (_a ~ 'faixa')|trans({de: '%02d'|format(v.faixa|date('G')), ate: '%02d'|format((v.faixa|date('G') + 1) % 24)}) }} · {{ (_a ~ 'comprovante')|trans({codigo: v.comprovante}) }}</span>
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {# Linhas de assinatura do boletim do desenho (rot.a1 e rot.a2 do cenário da assembleia). #}
+    <table class="assinaturas">
+        <tr>
+            <td><div class="linha">{{ documento.cenario.assinatura1 }}</div></td>
+            <td><div class="linha">{{ documento.cenario.assinatura2 }}</div></td>
+        </tr>
+    </table>
+    <p class="base">{{ 'voto.assembleia.gestor.relatorio.rodape_legal'|trans }}</p>
+</body>
+</html>

@@ -5,7 +5,7 @@
     de unidades da pauta, só para quem vê a relação de votantes e em cenário com lista de votantes. Nunca parcial de votos.
     Menu de três pontos da linha (desenho 18 de 09/12/26, kMenu 'a'), que também abre no clique direito da linha
     (data-voto-menu-linha, js/voto-menu.js): "Assistir ao vivo" e, para quem vê a relação, "Lista nominal" (o mesmo painel
-    de Unidades). Os itens abrem na mesma janela própria dos botões (data-voto-assistir e data-voto-unidades,
+    de Unidades) e "Documento de auditoria" (PDF da lista de votantes, RelatorioDaAssembleiaController). Os itens abrem na mesma janela própria dos botões (data-voto-assistir e data-voto-unidades,
     js/voto-assembleia.js). Pauta que espera a mesa: os itens avisam "ainda não aberta", como os botões.
     Retirada e assembleia arquivada não entram; a pauta suspensa ou cancelada leva o chip do ciclo (_chip_da_pauta).
     Contexto: `assembleias` (list<AssembleiaNoPainel>).
@@ -33,6 +33,9 @@
                 {% set itensMenu = itensMenu|merge([espera
                     ? {rotulo: 'voto.assembleia.gestor.acompanhar.menu.lista_nominal'|trans, icone: 'bi-people', atributos: indisponivel}
                     : {rotulo: 'voto.assembleia.gestor.acompanhar.menu.lista_nominal'|trans, icone: 'bi-people', href: path('voto_assembleia_unidades_ao_vivo', {id: linha.a.id, pauta: linha.p.id}), atributos: novaJanela|merge({'data-voto-unidades': ''})}]) %}
+                {% set itensMenu = itensMenu|merge([espera
+                    ? {rotulo: 'voto.assembleia.gestor.acompanhar.menu.documento'|trans, icone: 'bi-file-earmark-pdf', atributos: indisponivel}
+                    : {rotulo: 'voto.assembleia.gestor.acompanhar.menu.documento'|trans, icone: 'bi-file-earmark-pdf', href: path('voto_assembleia_documento_auditoria', {id: linha.a.id, pauta: linha.p.id}), atributos: {'data-voto-documento-auditoria': ''}}]) %}
             {% endif %}
             <div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}" data-voto-menu-linha>
                 <div class="voto-aco-nome">
