@@ -119,9 +119,12 @@ do `voto_exclh`; os totais já estão no `voto_exclh`.
 1. Confere a confirmação: `trim()` + `mb_strtoupper()` igual a `EXCLUIR`; senão `OperacaoInvalida`
    "Escreva EXCLUIR para confirmar." e **nada** muda (antes de qualquer leitura ou trava).
 2. `SerializacaoDaConfiguracao::executar()` com o lock da assembleia (o mesmo do Apagar).
-3. Dentro dele, **uma** `wrapInTransaction` para tudo o que segue (leitura do selo e DELETE na mesma transação):
+3. Dentro dele, **uma** transação pelo `TransacaoDoVotoDoctrine::executar()` (a recusa de negócio faz rollback sem
+   fechar o `EntityManager`, ao contrário de `wrapInTransaction`) para tudo o que segue (leitura do selo e DELETE na mesma transação):
    1. busca com posse do tenant (`AssembleiaNaoEncontradaException`) e trava as linhas das pautas com
-      `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`);
+      `PESSIMISTIC_WRITE` (`SELECT ... FOR UPDATE`), uma a uma em `id` crescente, como `ArquivarAssembleiaUseCase`
+      e `ReiniciarSimulacao` (ordem fixa evita deadlock entre operações de várias pautas). Nenhuma trava de unidade
+      antes das pautas;
    2. `encerrarSePrazoVenceu()` em cada pauta, depois `exigirHistoricoExcluivel()`;
    3. monta o selo e as contagens; colhe as chaves das fotos (`FotosDasCandidaturas::chavesDaPauta`);
    4. apaga por DBAL, filha antes da mãe: votos nominais, participações, ocorrências da votação e da unidade,
@@ -129,17 +132,16 @@ do `voto_exclh`; os totais já estão no `voto_exclh`.
       ignoram o `TenantFilter`); `assembleia_participacao` e `assembleia_voto_nominal` não têm `assembleia_id` e
       filtram por `pauta_id IN (pautas desta assembleia e deste tenant)`, como
       `OpcaoDaPautaRepository::somarNosContadores`;
-   5. `EntityManager::clear()` e recarga da assembleia (o `UnitOfWork` guarda coleções de pautas, opções e
+   5. `flush()` (grava o encerramento por prazo do passo 3.2 e o `audit_log` automático dele), depois
+      `EntityManager::clear()` e recarga da assembleia (o `UnitOfWork` guarda coleções de pautas, opções e
       unidades que o DBAL apagou), `excluirHistorico()`, persiste o `AuditLog`, flush.
 4. Depois do COMMIT: `fotos->descartar(chaves)`.
 
-**Voto em trânsito.** `RegistrarVotoUseCase` e os UseCases que encerram pauta não usam a
-`SerializacaoDaConfiguracao`. Um voto aceito no último instante do prazo pode gravar a participação entre a leitura
-do selo e o DELETE, ou depois dele. Por isso o `RegistrarVotoUseCase` passa a ler a pauta com lock de linha
-(`PESSIMISTIC_READ`, `FOR SHARE`) na transação do voto e a conferir de novo se ela está aberta: com o `FOR UPDATE`
-do passo 3.1, o voto ou termina antes (e entra no selo) ou espera e é recusado com a pauta encerrada. A
-implementação confere primeiro como o voto já serializa os contadores; se ele já trava a linha da pauta, só se
-documenta. Mexe no caminho do voto: a re-revisão (ALTO) olha este ponto em separado.
+**Voto em trânsito.** Nenhuma mudança no voto. `RegistrarVotoUseCase` já trava a linha da pauta com
+`PESSIMISTIC_WRITE` (`PautaDaAssembleiaRepository::buscarTravadaDaAssembleia`) antes de gravar a participação e somar
+os contadores, e `EncerrarPautaUseCase`, `CancelarPautaUseCase` e `EncerrarPautaPorPrazoVencidoUseCase` usam a mesma
+trava. Com o `FOR UPDATE` do passo 3.1, o voto ou termina antes (e entra no selo) ou espera e é recusado por
+`aceitaVotoEm` com a pauta encerrada. O voto trava uma pauta só, então não forma ciclo com a exclusão.
 
 **Comprovante pendente no Messenger.** O envio automático (`EnviarComprovanteDoVotoUseCase`) já é seguro: faz
 `find` e sai se a participação não existe, o claim é um `UPDATE` de 0 linhas e `CedulaNaoEncontrada` devolve o
@@ -188,16 +190,24 @@ o desenho é omisso). Com o histórico excluído:
   `Assembleia::exigirHistoricoPresente()` no UseCase ou controller de cada uma: Assistir (`voto_assembleia_assistir`,
   `_assistir_dados`), Unidades (`_unidades`, `_unidades_ao_vivo`, `_unidades_importar`, `_enviar`, `_reenviar`,
   `_novo_link`), Ocorrências, Avaliações, Telão (`_telao`, `_telao_dados`), Lembrete (`_lembrete`, `_lembrete_csv`),
-  Relatório e Resumo (`_relatorio_pdf`, `_imagem`), Divulgação (`_divulgacao`, `_divulgacao_arquivo`), Ata, Minuta
-  (`_minuta`, `_pauta_minuta`), documento de auditoria (PR #1093) e o comprovante (PDF e e-mail). A lista fecha por
-  teste: um functional percorre **todas** as rotas `voto_assembleia_*` com `{id}` contra uma casca e só aceita as da
-  lista de exceções abaixo;
+  Relatório e Resumo (`_relatorio_pdf`, `_relatorio_imagem`), Divulgação (`_divulgacao`, `_divulgacao_arquivo`), Ata,
+  Minuta (`_minuta`, `_pauta_minuta`), documento de auditoria (PR #1093) e o comprovante (`_cedula_comprovante_pdf`,
+  `_cedula_comprovante_email`). A tabela completa está abaixo ("Rotas da casca");
 - os itens desses caminhos somem do menu, junto com o próprio Excluir histórico;
 - a conferência pública do código BJV responde como código não encontrado, sem dizer que houve exclusão;
-- **gravações**: continuam arquivar, desarquivar, editar os links da sala e da gravação, o edital e o "Apagar
-  votação" (é o que a casca mantém). Recusam com o mesmo aviso, pelo método rico: publicar, criar, editar, abrir,
-  suspender, cancelar ou retirar pauta, importar ou mexer na lista, registrar ocorrência ou avaliação, Duplicar
-  (copiaria pautas sem opções);
+- **gravações**: as recusas da tabela abaixo saem pelo método rico (`exigirHistoricoPresente()`), não só pela rota;
+  Duplicar recusa porque copiaria pautas sem opções;
+- **Rotas da casca** (nomes sem o prefixo `voto_assembleia_`). Regra: lê ou grava dado apagado, ou cria dado de
+  eleição novo, recusa; mexe só no que a casca mantém, continua.
+
+  | Recusa com o aviso | Continua |
+  |---|---|
+  | `assistir`, `assistir_dados`, `unidades`, `unidades_ao_vivo`, `ocorrencias`, `avaliacoes`, `telao`, `telao_dados`, `lembrete`, `lembrete_csv`, `relatorio_pdf`, `relatorio_imagem`, `divulgacao`, `divulgacao_arquivo`, `ata`, `minuta`, `pauta_minuta`, `conferir_publicacao`, `cedula*` (com `cedula_comprovante_pdf` e `_email`), `lote_*`, documento de auditoria | `arquivar`, `desarquivar`, `sala_virtual`, link da gravação, `edital*`, `apagar`, `unidades_modelo`, `pauta_modelo` (modelos sem dado) |
+  | `unidades_importar`, `unidades_enviar`, `unidade_reenviar`, `unidade_novo_link`, `unidade_editar`, `unidade_remover`, `unidade_ocorrencia`, `avaliacao_decidir`, `pautas`, `passo`, `pauta_prazo`, `pauta_devolver`, `pauta_mover`, `pauta_duplicar`, `foto_candidatura`, publicar, abrir, suspender, cancelar, retirar, Duplicar, `excluir_historico` (já excluído) | `excluir_rascunho`, `excluir_simulacao`: recusam pela regra própria (a casca é publicada e não é simulação) |
+
+  O portal público (`portal*`) trata a casca como assembleia não encontrada. Um functional percorre **todas** as
+  rotas `voto_assembleia_*` com `{id}` contra uma casca e falha se alguma não estiver nesta tabela; a implementação
+  confere cada nome com `debug:router` e completa a tabela pela regra;
 - **Master**: `EstatisticasDasVotacoes` e `CsvDasEstatisticasDoVoto` contam a casca como assembleia, com a marca
   "histórico excluído", e a deixam fora das contas de aptos, votantes e participação (senão ela entra como votação
   com 0 aptos e puxa as médias).
@@ -229,6 +239,7 @@ Functional (`ExcluirHistoricoTest`, no molde de `ApagarVotacaoTest`):
 - fotos das candidaturas removidas do armazenamento só depois do COMMIT;
 - mensagem de comprovante pendente no Messenger, processada depois da exclusão: não envia e não estoura;
 - voto em trânsito: um voto que trava a pauta antes da exclusão entra no selo; um que chega depois é recusado;
+- recusa de negócio dentro da transação (pauta aberta, já excluído): o `EntityManager` continua aberto;
 - Master: a casca aparece com a marca e fora das contas de participação, na tela e no CSV;
 - simulação: sem o item no menu e recusa no UseCase.
 
