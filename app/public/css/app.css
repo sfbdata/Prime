@@ -380,7 +380,7 @@ body .app-sidebar {
    borda de cima #d6e0e7, rótulo #0a5c86 e item ativo #dfeef8. O rótulo começa onde começam os ícones (3 + 16px). */
 .pje-menu-list > li.pje-menu-admin { background: #f1f7fc; box-shadow: inset 3px 0 0 #9fcbe6; }
 .pje-menu-list > li.pje-menu-admin:last-child { padding-bottom: 10px; }
-.pje-menu-separator.pje-menu-admin { padding: 14px 16px 6px 19px; font-size: 12px; letter-spacing: 1px; color: #0a5c86; border-top-color: #d6e0e7; }
+.pje-menu-separator.pje-menu-admin { margin-top: 0; padding: 14px 16px 6px 19px; font-size: 12px; letter-spacing: 1px; color: #0a5c86; border-top-color: #d6e0e7; }
 .pje-menu-admin > .pje-menu-link.active { background: #dfeef8; }
 html[data-bs-theme="dark"] .pje-menu-list > li.pje-menu-admin { background: rgba(159, 203, 230, .08); }
 html[data-bs-theme="dark"] .pje-menu-separator.pje-menu-admin { color: #9fcbe6; border-top-color: var(--bs-border-color); }
