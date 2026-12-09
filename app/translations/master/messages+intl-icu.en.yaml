@@ -499,6 +499,7 @@ master:
                 encerrada: Closed
                 cancelada: Canceled
                 retirada: Withdrawn from the agenda
+            com_historico_excluido: '{situacao}, history deleted'
             quorum:
                 atingido: Reached
                 nao_atingido: Not reached
@@ -1533,6 +1534,7 @@ master:
             est_ate: 'until {data}'
             est_sem: No vote in this category.
             est_numeros: '{n} of {m} voted ({pc})'
+            est_historico_excluido: History deleted
             est_numeros_quorum: '{n} of {m} voted ({pc}) · Quorum: {quorum}'
             est_erro_carregar: Could not load the statistics. Reload the page.
         masters:

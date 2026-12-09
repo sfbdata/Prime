@@ -51,6 +51,9 @@ final readonly class AssembleiaNoPainel
         public ?string $linkSalaVirtual = null,
         /** Link da gravação da reunião (vídeo); nulo se ainda não foi colado. Só gestão e ata. */
         public ?string $linkDaGravacao = null,
+        /** Histórico excluído (a casca): quando e por quem; nulos enquanto o histórico existe. */
+        public ?\DateTimeImmutable $historicoExcluidoEm = null,
+        public ?string $historicoExcluidoPorNome = null,
     ) {
     }
 
@@ -80,7 +83,8 @@ final readonly class AssembleiaNoPainel
             rotuloUnidade: $this->rotuloUnidade, rotuloBloco: $this->rotuloBloco,
             editalNome: $this->editalNome, editalTamanho: $this->editalTamanho, editalSha256: $this->editalSha256,
             editalChave: $this->editalChave, editalAlteravel: $this->editalAlteravel, linkSalaVirtual: $this->linkSalaVirtual,
-            linkDaGravacao: $this->linkDaGravacao,
+            linkDaGravacao: $this->linkDaGravacao, historicoExcluidoEm: $this->historicoExcluidoEm,
+            historicoExcluidoPorNome: $this->historicoExcluidoPorNome,
         );
     }
 
@@ -164,6 +168,31 @@ final readonly class AssembleiaNoPainel
         }
 
         return true;
+    }
+
+    /** A casca: o histórico foi excluído (sem resultado, aptos nem votantes na tela). */
+    public function historicoExcluido(): bool
+    {
+        return null !== $this->historicoExcluidoEm;
+    }
+
+    /**
+     * Pode excluir o histórico (o espelho de Assembleia::exigirHistoricoExcluivel()): publicada, não simulação, ainda não
+     * excluído e com ao menos uma pauta na ordem do dia, todas encerradas (apuradas ou canceladas).
+     */
+    public function podeExcluirHistorico(): bool
+    {
+        if (!$this->publicada() || $this->simulacao || $this->historicoExcluido()) {
+            return false;
+        }
+        $naOrdemDoDia = array_filter($this->pautas, static fn (PautaNoPainel $p): bool => !$p->retirada());
+        foreach ($naOrdemDoDia as $pauta) {
+            if (!$pauta->encerrada()) {
+                return false;
+            }
+        }
+
+        return [] !== $naOrdemDoDia;
     }
 
     /** Na seleção em lote: rascunho nunca publicado ou simulação (a simulação se apaga, nunca se arquiva). */

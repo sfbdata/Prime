@@ -95,10 +95,10 @@ final class LeituraDaAssembleia
             rotuloUnidade: $assembleia->getRotuloUnidadePersonalizado(),
             rotuloBloco: $assembleia->getRotuloBlocoPersonalizado(),
             editalNome: $assembleia->getEditalNome(),
-            editalTamanho: $assembleia->getEditalTamanho(),
-            editalSha256: $assembleia->getEditalSha256(),
+            editalTamanho: $assembleia->getEditalTamanho(), editalSha256: $assembleia->getEditalSha256(),
             editalChave: $assembleia->temEdital() ? ChavesDoVoto::edital($assembleia) : null,
             editalAlteravel: $assembleia->podeAlterarEdital(), linkSalaVirtual: $assembleia->getLinkSalaVirtual(), linkDaGravacao: $assembleia->getLinkDaGravacao(),
+            historicoExcluidoEm: $assembleia->getHistoricoExcluidoEm(), historicoExcluidoPorNome: $assembleia->getHistoricoExcluidoPorNome(),
         );
     }
 
@@ -129,7 +129,8 @@ final class LeituraDaAssembleia
             pesoVotante: $contagem['peso'],
             unidadesAptas: $totais['unidadesAptas'],
             pesoApto: $totais['pesoApto'],
-            resultado: $soNumeros ? null : $this->resultado($pauta, $totais, $contagem),
+            // A casca (histórico excluído) não apura: sem opções daria "quórum não atingido" falso e zeros.
+            resultado: $soNumeros || $pauta->getAssembleia()->historicoExcluido() ? null : $this->resultado($pauta, $totais, $contagem),
             criterio: $pauta->getCriterio(),
             base: $pauta->getBase(),
             digitos: $pauta->getDigitos(),

@@ -929,6 +929,7 @@ voto:
                 rascunho_excluido: Draft deleted.
                 simulacao_reiniciada: 'Simulation restarted: votes deleted, back to draft.'
                 simulacao_apagada: Simulation deleted.
+                historico_excluido: 'History of {nome} deleted. The audit trail kept the record.'
             link_da_gravacao:
                 rotulo: 'Recording:'
                 menu: Recording link
@@ -949,6 +950,21 @@ voto:
                 apagar_simulacao: Delete simulation
                 arquivar: Archive
                 desarquivar: Unarchive
+                excluir_historico: Delete meeting history
+            excluir_historico:
+                titulo: Delete meeting history
+                apaga: 'This deletes, with no way to recover:'
+                item_cedulas: the ballots and the encrypted ballot box
+                item_comprovantes: the voters' receipts
+                item_aptos: the list of eligible voters and the incidents
+                item_resultado: the counted result and the list of voters
+                permanece: 'The audit trail keeps the record of the deletion, with author, date and the integrity seal, which proves what existed. Generate the minutes and the report first, if you have not yet.'
+                campo: Type EXCLUIR to confirm
+                placeholder: EXCLUIR
+                cancelar: Cancel
+                sim: Delete permanently
+                confirmar_aviso: Type EXCLUIR to confirm.
+                faixa: 'History deleted on {em} by {por}.'
             janela_ciclo:
                 fechar: Close
                 cancelar: Cancel

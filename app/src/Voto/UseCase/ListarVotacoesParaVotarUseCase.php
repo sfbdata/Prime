@@ -17,7 +17,8 @@ use App\Voto\Service\LeituraDaAssembleia;
 /**
  * Aba "Votar" de /voto (desenho 18): todas as votações publicadas do escritório, uma por pauta, na ordem das
  * assembleias (mais recentes primeiro) e das pautas. Ficam de fora o rascunho, a assembleia arquivada e a pauta
- * retirada da ordem do dia; a cancelada e a encerrada continuam, com o chip e a frase. Só do escritório informado.
+ * retirada da ordem do dia; a cancelada e a encerrada continuam, com o chip e a frase. A casca (histórico excluído)
+ * também fica de fora: não há mais eleitor nem cédula. Só do escritório informado.
  * Antes de montar, grava o encerramento das pautas com prazo vencido. Com `$pessoa`, esconde a assembleia que a equipe
  * própria deixa `Oculto` para ela (teto da equipe).
  */
@@ -38,7 +39,7 @@ final class ListarVotacoesParaVotarUseCase
         $votacoes = [];
         $doEscritorio = $this->assembleias->listarDoEscritorio($tenant);
         foreach (null === $pessoa ? $doEscritorio : $this->acesso->visiveis($pessoa, $doEscritorio) as $assembleia) {
-            if (EstadoDaAssembleia::Publicada !== $assembleia->getEstado() || null !== $assembleia->getArquivadaEm()) {
+            if (EstadoDaAssembleia::Publicada !== $assembleia->getEstado() || null !== $assembleia->getArquivadaEm() || $assembleia->historicoExcluido()) {
                 continue;
             }
             $this->encerrarVencidas->executar($assembleia, $agora);

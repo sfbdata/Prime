@@ -1,0 +1,33 @@
+{#
+    Janela "Excluir histórico da assembleia" (bloco 5 do desenho, 09/12): mesma moldura das janelas de ciclo (.vModCiclo,
+    nunca modal do Bootstrap nem confirm), largura min(580px,100%). Lista o que se apaga sem volta, a caixa azul da trilha
+    (o selo de integridade) e exige escrever EXCLUIR: o botão só habilita com a palavra (voto-ciclo.js, item 5) e o
+    servidor confere de novo. Abre pelo item do menu de três pontos com data-voto-janela="#janela-excluir-historico-{a.id}".
+    CONTRATO: `a` (AssembleiaNoPainel) e `token` (CSRF 'voto_assembleia_{a.id}'). Envia POST para
+    voto_assembleia_excluir_historico.
+#}
+{% set id = 'janela-excluir-historico-' ~ a.id %}
+<div class="vModCiclo vModExcluirHistorico" data-voto-janela-raiz id="{{ id }}" hidden>
+    <div class="vModC" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-titulo">
+        <div class="vH" style="background:#a3232b;"><i class="bi bi-trash3"></i><span id="{{ id }}-titulo">{{ 'voto.assembleia.gestor.excluir_historico.titulo'|trans }}</span><span class="voto-espaco"></span><button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_ciclo.fechar'|trans }}</button></div>
+        <form method="post" action="{{ path('voto_assembleia_excluir_historico', {id: a.id}) }}" class="vModCorpo" data-voto-excluir-historico="EXCLUIR" data-voto-excluir-historico-aviso="{{ 'voto.assembleia.gestor.excluir_historico.confirmar_aviso'|trans }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <b>{{ a.titulo }}</b>
+            <div>{{ 'voto.assembleia.gestor.excluir_historico.apaga'|trans }}</div>
+            <ul class="vModEfeitos">
+                <li>{{ 'voto.assembleia.gestor.excluir_historico.item_cedulas'|trans }}</li>
+                <li>{{ 'voto.assembleia.gestor.excluir_historico.item_comprovantes'|trans }}</li>
+                <li>{{ 'voto.assembleia.gestor.excluir_historico.item_aptos'|trans }}</li>
+                <li>{{ 'voto.assembleia.gestor.excluir_historico.item_resultado'|trans }}</li>
+            </ul>
+            <div class="vModCaixaTrilha">{{ 'voto.assembleia.gestor.excluir_historico.permanece'|trans }}</div>
+            <label class="vL">{{ 'voto.assembleia.gestor.excluir_historico.campo'|trans }}
+                <input class="vF" name="confirmacao" maxlength="20" autocomplete="off" placeholder="{{ 'voto.assembleia.gestor.excluir_historico.placeholder'|trans }}">
+            </label>
+            <div class="vModRodape">
+                <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.excluir_historico.cancelar'|trans }}</button>
+                <button type="submit" class="vB vD" data-voto-excluir-historico-sim disabled><i class="bi bi-trash3"></i>{{ 'voto.assembleia.gestor.excluir_historico.sim'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>

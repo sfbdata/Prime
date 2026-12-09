@@ -76,7 +76,8 @@ final class PainelPorEntidade
     /**
      * Votações abertas (pauta aberta, suspensa ou não) e cédulas depositadas (pautas que já saíram de "aguardando",
      * canceladas incluídas: as cédulas ficam lacradas). Retirada e assembleia arquivada ficam de fora, como em
-     * Acompanhar e Resultados. A simulação conta, como no protótipo (só o Master a ignora, na W2-7).
+     * Acompanhar e Resultados, e a casca (histórico excluído) também. A simulação conta, como no protótipo (só o Master a
+     * ignora, na W2-7).
      *
      * @param list<AssembleiaNoPainel> $assembleias
      */
@@ -86,7 +87,7 @@ final class PainelPorEntidade
         $cedulas = [];
         $total = 0;
         foreach ($assembleias as $assembleia) {
-            if ($assembleia->arquivada() || !$assembleia->publicada()) {
+            if ($assembleia->arquivada() || !$assembleia->publicada() || $assembleia->historicoExcluido()) {
                 continue;
             }
             foreach ($assembleia->pautas as $pauta) {
