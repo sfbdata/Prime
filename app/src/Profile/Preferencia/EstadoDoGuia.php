@@ -135,13 +135,14 @@ final class EstadoDoGuia
                 foreach ($valor as $fase => $progresso) {
                     $novo['pro'][$fase] = array_merge($estado['pro'][$fase] ?? self::progressoVazio(), (array) $progresso);
                 }
-            } elseif ('fim' === $campo) {
-                $novo['base']['fim'] = $valor;
-            } else {
+            } elseif ('fim' !== $campo) {
                 $novo[$campo] = $valor;
             }
         }
-        // `fim` (nome antigo) e `base.fim` andam juntos: o valor que vale é o de base.
+        // `fim` (nome antigo) e `base.fim` andam juntos; no mesmo patch, `fim` vence (igual ao JS).
+        if (array_key_exists('fim', $patch)) {
+            $novo['base']['fim'] = $patch['fim'];
+        }
         unset($novo['fim']);
 
         return self::normalizar($novo);

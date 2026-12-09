@@ -146,6 +146,11 @@ final class EstadoDoGuiaTest extends TestCase
         $reaberto = EstadoDoGuia::mesclar($concluido, ['base' => ['fim' => false]]);
         self::assertFalse($reaberto['fim']);
         self::assertFalse($reaberto['base']['fim']);
+
+        // No mesmo patch, `fim` vence `base.fim` em qualquer ordem (igual ao JS).
+        foreach ([['fim' => true, 'base' => ['fim' => false]], ['base' => ['fim' => false], 'fim' => true]] as $patch) {
+            self::assertTrue(EstadoDoGuia::mesclar(EstadoDoGuia::padrao(), $patch)['base']['fim']);
+        }
     }
 
     #[TestDox('mesclar: a sessão é trocada inteira e null a apaga')]

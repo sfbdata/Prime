@@ -59,7 +59,9 @@
      senão Dr.; "nome" = só pelo nome). */
   function pessoa() {
     const nome = String((raiz() || { dataset: {} }).dataset.guiaNome || '').trim();
-    const primeiro = (nome.split(/\s+/)[0] || '').replace(/^./, c => c.toUpperCase());
+    // Título guardado dentro do nome ("Dra. Ana") não vira o primeiro nome.
+    const partes = nome.split(/\s+/).filter(x => !/^dra?\.?$/i.test(x));
+    const primeiro = (partes[0] || '').replace(/^./, c => c.toUpperCase());
     const tr = ler().trat || (/a$/i.test(primeiro) ? 'Dra.' : 'Dr.');
     const trat = tr === 'nome' ? '' : tr;
     return {
@@ -388,7 +390,9 @@
     const p = ler(), o = raiz(); let d = false;
     try { d = !!sessionStorage.getItem('bj-guia-depois'); } catch (e) { /* sem sessionStorage */ }
     if (!o || !o.hidden || document.getElementById('bjguia') || janela) return;
-    if (p.sessao && TRI[p.sessao.tr] && !p.nao) { abrir(p.sessao.tr, p.sessao.passo, p.sessao.fase); return; }
-    if (document.querySelector('[data-guia-auto]') && !p.nao && !p.base.fim && !d) abrir('base', p.base.passo || 0);
+    // Como no desenho: a sessão gravada retoma mesmo com "Não quero ver mais" (o guia foi aberto à mão);
+    // o abrir sozinho começa do 1º passo (o "Continuar do nº" fica na janela de escolha).
+    if (p.sessao && TRI[p.sessao.tr]) { abrir(p.sessao.tr, p.sessao.passo, p.sessao.fase); return; }
+    if (document.querySelector('[data-guia-auto]') && !p.nao && !p.base.fim && !d) abrir('base', 0);
   }, 2500);
 })();
