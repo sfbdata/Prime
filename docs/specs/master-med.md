@@ -394,7 +394,9 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 **Retrato:** `GET /api/bluejus/v1/retrato?secao=<secao>&depois=<id>&limite=<n>`
 
 - `secao`: `contas`, `usuarios`, `inscricoes`, `consumo`, `chamados`, `artigos`, `indicacoes`. Seção desconhecida:
-  422. As cinco últimas respondem `itens: []` até o PR do Med que fechar as chaves delas (21 a 23).
+  422. `chamados`, `artigos` e `indicacoes` trazem `chamado.atualizado`, `artigo.atualizado` e
+  `indicacao.atualizada` (PR 21 do Med); `inscricoes` e `consumo` respondem `itens: []` até o PR do Med que fechar as
+  chaves delas (22 e 23).
 - Cursor opaco, crescente: `depois` é o `proximo` devolvido pela página anterior (0 ou ausente no começo), nunca o
   `id` de um item. Em `usuarios` o cursor anda pelo vínculo do usuário com a conta (quem está em duas contas aparece
   duas vezes, com o mesmo `id`), então o `id` do último item não serve de cursor. `limite` padrão 200, máximo 500.
@@ -422,7 +424,17 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 | `site.reter` | `{"motivo"}` (código curto) | site `retido`, motivo `master` em `motivosDoSite` |
 | `site.liberar` | `{}` | tira a retenção do Master; a trava do registro profissional continua |
 | `aviso.publicar` | `{"titulo","texto","expiraEm"}` | aviso no painel do Med (`titulo` até 80, `texto` até 500, `expiraEm` instante ou `null`); `conta` `null` = todas |
-| `conta.excluir` | `{}` | inicia a quarentena de 365 dias (seção 6 do Med); até o Med ter a quarentena, recusada `nao_suportada` |
+| `conta.excluir` | `{}` | inicia a quarentena de 365 dias contados da decisão (seção 6 do Med); pedido de exclusão já aberto é adotado, sem segundo pedido nem prazo novo |
+| `chamado.responder` | `{"chamado","texto"}` (`texto` até 2000) | guarda a resposta no Med (não volta ao BlueJus); `em_analise` vira `respondido` |
+| `chamado.orcar` | `{"chamado","minutos","valorDaHoraCentavos"}` | só ajuste personalizado não concluído (senão recusada `tipo_sem_orcamento`); orçamento novo substitui o anterior; situação `orcamento_enviado` |
+| `chamado.concluir` | `{"chamado"}` | situação `concluido` |
+| `artigo.liberar` | `{"artigo"}` | artigo `publicado` |
+| `artigo.bloquear` | `{"artigo","motivo"}` (código curto) | artigo `bloqueado` com o motivo |
+| `patrocinio.publicar` | `{"id","patrocinador","segmento","peca","inicio","fim","ufs"}` | `conta` `null`; cria ou atualiza pelo `id` do BlueJus e põe no ar (`patrocinador` até 80, `segmento` até 60, `peca` até 160, `fim` e `ufs` podem ser `null`) |
+| `patrocinio.pausar` | `{"id"}` | tira do ar; id desconhecido, recusada `nao_encontrado` |
+| `recompensa.conceder` | `{"recompensa"}` (`destaque_na_vitrine`, `fila_prioritaria`, `identidade_visual_revisada`) | grava a recompensa da conta; repetida não duplica |
+
+Chamado ou artigo inexistente, ou de outra conta que não a da ordem: recusada `nao_encontrado`.
 
 Os outros tipos de ordem respondem `recusada` com `nao_suportada` até o PR do Med que os executar.
 
@@ -488,7 +500,17 @@ mais ou a menos recusa a mensagem inteira (422).
   `nome`, `papel` (`titular`, `secretaria`), `situacao` (`ativo`, `inativo`, `removido`). Nunca o e-mail (L2).
 - `ordem.confirmada`, `ordem.recusada` (09/12, PR 20 do Med): `ordem` (o `id` da ordem), `tipo` (o tipo da ordem),
   `conta` (inteiro ou `null`), `motivo` (código curto, `null` na confirmada).
-- Os outros tipos ganham as chaves no PR do Med que os enviar (21 a 23), registradas aqui.
+- `chamado.aberto`, `chamado.atualizado` (09/12, PR 21 do Med): `id`, `conta`, `tipo` (`duvida`, `problema`,
+  `ajuste_personalizado`), `assunto` (até 120), `abertoEm` (instante), `situacao` (`em_analise`, `respondido`,
+  `aguardando_orcamento`, `orcamento_enviado`, `concluido`), `minutos` e `valorDaHoraCentavos` (inteiros ou `null`, do
+  orçamento), `aprovadoEm` (instante ou `null`). Nunca o texto do chamado nem a resposta.
+- `orcamento.respondido`: `chamado` (inteiro), `aceito` (verdadeiro ou falso), `respondidoEm` (instante).
+- `artigo.enviado`, `artigo.atualizado`: `id`, `conta`, `titulo` (até 160), `autor` (até 120), `data`
+  (`AAAA-MM-DD`), `resultadoDaConferencia` (código ou `null`), `motivo` (código ou `null`), `situacao` (`rascunho`,
+  `em_conferencia`, `publicado`, `bloqueado`). Nunca o texto do artigo.
+- `indicacao.criada`, `indicacao.atualizada`: `id`, `conta` (quem indicou), `nomeDoIndicado` (até 120), `data`
+  (`AAAA-MM-DD`), `situacao` (`convite_enviado`, `conta_criada`). Nunca o e-mail do convite.
+- Os outros tipos ganham as chaves no PR do Med que os enviar (22 e 23), registradas aqui.
 
 ### Proibidos (nunca entram, em nenhuma das duas APIs)
 
