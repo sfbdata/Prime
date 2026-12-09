@@ -29,6 +29,7 @@
 {% set _podeModulos = _ehPrimario or _ehMaster %}
 <link rel="stylesheet" href="{{ asset('css/configuracoes-usuario.css') }}">
 <link rel="stylesheet" href="{{ asset('css/acesso-guiado.css') }}">
+<link rel="stylesheet" href="{{ asset('css/acesso-guiado-fases.css') }}">
 {{ catalogo_js('menu.usuario.guia') }}
 <div class="bjcf-ov" id="bjcf-ov" hidden
      data-url-atalhos="{{ path('perfil_configuracoes_atalhos') }}" data-url-guia="{{ path('perfil_configuracoes_guia') }}" data-url-cores="{{ path('perfil_configuracoes_cores') }}" data-url-colunas="{{ path('perfil_configuracoes_colunas') }}" data-url-modulos="{{ path('perfil_configuracoes_modulos') }}"{% if _podeModulos %} data-pode-modulos{% endif %}
@@ -214,3 +215,4 @@
 {% include 'menu_usuario/_filtros_de_cor.html.twig' %}
 <script src="{{ asset('js/configuracoes-usuario.js') }}" defer></script>
 <script src="{{ asset('js/acesso-guiado.js') }}" defer></script>
+<script src="{{ asset('js/acesso-guiado-fases.js') }}" defer></script>{# nível 3, depois do motor #}
