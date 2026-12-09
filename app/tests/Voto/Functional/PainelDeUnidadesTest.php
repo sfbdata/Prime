@@ -99,12 +99,19 @@ final class PainelDeUnidadesTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
         $aba = $this->client->request('GET', '/voto?aba=aco');
         self::assertCount(0, $aba->filter('[data-voto-unidades]'), 'conselho não vê o botão');
+        self::assertSame(['Assistir ao vivo'], $this->itensDoMenu($aba), 'conselho: só Assistir ao vivo no menu da linha');
 
         $this->entrar($comissao);
         $aba = $this->client->request('GET', '/voto?aba=aco');
-        self::assertCount(1, $aba->filter('[data-aba="aco"] [data-voto-unidades]'), 'a comissão vê o botão');
-        self::assertStringContainsString($this->url($assembleia, $pauta), (string) $aba->filter('[data-voto-unidades]')->attr('href'));
-        self::assertSame('Unidades', trim($aba->filter('[data-voto-unidades]')->text()));
+        self::assertCount(1, $aba->filter('[data-aba="aco"] .voto-aco-linha > a.vB[data-voto-unidades]'), 'a comissão vê o botão');
+        self::assertStringContainsString($this->url($assembleia, $pauta), (string) $aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->attr('href'));
+        self::assertSame('Unidades', trim($aba->filter('.voto-aco-linha > a.vB[data-voto-unidades]')->text()));
+        self::assertSame(['Assistir ao vivo', 'Lista nominal'], $this->itensDoMenu($aba), 'comissão: Lista nominal leva ao mesmo painel');
+        $lista = $aba->filter('.voto-aco-linha[data-voto-menu-linha] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"]')->last();
+        self::assertStringContainsString($this->url($assembleia, $pauta), (string) $lista->attr('href'));
+        self::assertSame('_blank', $lista->attr('target'));
+        self::assertNotNull($lista->attr('data-voto-unidades'), 'abre na mesma janela própria do botão Unidades');
+        self::assertCount(1, $lista->filter('i.bi-people'));
         $this->client->request('GET', $this->url($assembleia, $pauta));
         self::assertResponseIsSuccessful();
     }
@@ -203,5 +210,12 @@ final class PainelDeUnidadesTest extends JusPrimeWebTestCase
     private function entrar(User $user): void
     {
         $this->logarComTenant($this->client, $user, $this->escritorio);
+    }
+
+    /** @return list<string> rótulos do menu de três pontos da linha do Acompanhar (desenho 18 de 09/12/26, kMenu 'a') */
+    private function itensDoMenu(\Symfony\Component\DomCrawler\Crawler $aba): array
+    {
+        return $aba->filter('[data-aba="aco"] .voto-aco-linha[data-voto-menu-linha] > .vKw[data-voto-menu] > .vKm [role="menuitem"]')
+            ->each(static fn (\Symfony\Component\DomCrawler\Crawler $c): string => trim($c->text()));
     }
 }

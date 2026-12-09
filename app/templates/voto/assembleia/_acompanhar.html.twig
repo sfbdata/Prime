@@ -3,6 +3,10 @@
     assembleias publicadas (abertas primeiro), nome, "{assembleia} · {n} de {aptos} votaram", chip e "Assistir"
     (vB vP bi-box-arrow-up-right), que abre a página própria para projetar, e "Unidades" (vB bi-grid-3x3-gap), o painel
     de unidades da pauta, só para quem vê a relação de votantes e em cenário com lista de votantes. Nunca parcial de votos.
+    Menu de três pontos da linha (desenho 18 de 09/12/26, kMenu 'a'), que também abre no clique direito da linha
+    (data-voto-menu-linha, js/voto-menu.js): "Assistir ao vivo" e, para quem vê a relação, "Lista nominal" (o mesmo painel
+    de Unidades). Os itens abrem na mesma janela própria dos botões (data-voto-assistir e data-voto-unidades,
+    js/voto-assembleia.js). Pauta que espera a mesa: os itens avisam "ainda não aberta", como os botões.
     Retirada e assembleia arquivada não entram; a pauta suspensa ou cancelada leva o chip do ciclo (_chip_da_pauta).
     Contexto: `assembleias` (list<AssembleiaNoPainel>).
 #}
@@ -19,12 +23,24 @@
         <div class="vH"><i class="bi bi-broadcast"></i>{{ 'voto.acompanhar.titulo'|trans }}</div>
         <div class="vLin voto-aco-texto">{{ 'voto.assembleia.gestor.acompanhar.texto'|trans }}</div>
         {% for linha in linhas %}
-            <div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}">
+            {% set espera = linha.p.aguardandoAMesa %}
+            {% set indisponivel = espera ? {'data-voto-indisponivel': 'voto.indisponivel.pauta_nao_aberta'|trans} : {} %}
+            {% set novaJanela = {target: '_blank', rel: 'noopener'} %}
+            {% set itensMenu = [espera
+                ? {rotulo: 'voto.assembleia.gestor.acompanhar.menu.assistir'|trans, icone: 'bi-box-arrow-up-right', atributos: indisponivel}
+                : {rotulo: 'voto.assembleia.gestor.acompanhar.menu.assistir'|trans, icone: 'bi-box-arrow-up-right', href: path('voto_assembleia_assistir', {id: linha.a.id, pauta: linha.p.id}), atributos: novaJanela|merge({'data-voto-assistir': ''})}] %}
+            {% if voto_ve_relacao(linha.a.id) and linha.a.cenario.temListaDeVotantes %}
+                {% set itensMenu = itensMenu|merge([espera
+                    ? {rotulo: 'voto.assembleia.gestor.acompanhar.menu.lista_nominal'|trans, icone: 'bi-people', atributos: indisponivel}
+                    : {rotulo: 'voto.assembleia.gestor.acompanhar.menu.lista_nominal'|trans, icone: 'bi-people', href: path('voto_assembleia_unidades_ao_vivo', {id: linha.a.id, pauta: linha.p.id}), atributos: novaJanela|merge({'data-voto-unidades': ''})}]) %}
+            {% endif %}
+            <div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}" data-voto-menu-linha>
                 <div class="voto-aco-nome">
                     <b>{{ linha.p.titulo }}</b>
                     <div class="voto-aco-det">{{ 'voto.assembleia.gestor.acompanhar.detalhe'|trans({assembleia: linha.a.titulo, n: linha.p.votantes, aptos: linha.p.unidadesAptas}) }}</div>
                 </div>
                 {% include 'voto/assembleia/_chip_da_pauta.html.twig' with {p: linha.p, a: linha.a} only %}
+                {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itensMenu} only %}
                 {% if voto_ve_relacao(linha.a.id) and linha.a.cenario.temListaDeVotantes %}
                     {% if linha.p.aguardandoAMesa %}<button type="button" class="vB" data-voto-indisponivel="{{ 'voto.indisponivel.pauta_nao_aberta'|trans }}">{% else %}<a class="vB" href="{{ path('voto_assembleia_unidades_ao_vivo', {id: linha.a.id, pauta: linha.p.id}) }}" target="_blank" rel="noopener" data-voto-unidades>{% endif %}<i class="bi bi-grid-3x3-gap"></i>{{ 'voto.assembleia.gestor.acompanhar.unidades'|trans }}{% if linha.p.aguardandoAMesa %}</button>{% else %}</a>{% endif %}
                 {% endif %}

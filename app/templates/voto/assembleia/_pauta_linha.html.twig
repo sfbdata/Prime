@@ -30,7 +30,7 @@
     {% endif %}
 {% endif %}
 <div class="vLin voto-pauta" id="pauta-{{ p.id }}" data-pauta="{{ p.id }}" data-situacao="{{ p.situacao }}">
-    <div class="voto-pauta-topo">
+    <div class="voto-pauta-topo" data-voto-menu-linha>
         <b class="voto-pauta-nome">{{ p.ordem }}. {{ p.titulo }}</b>
         {% include 'voto/assembleia/_chip_da_pauta.html.twig' with {p: p, a: a} only %}
         {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itensMenu} only %}
