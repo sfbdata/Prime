@@ -377,6 +377,54 @@ Esta seção é também o **requisito para quem construir o Med**: a API não ex
 - **Limite de alcance da chave:** a chave do BlueJus só pode abrir, no Med, estas rotas administrativas. Ela não
   pode servir para ler prontuário, agenda ou paciente. É requisito do Med e condição para ligar a API 2.
 
+### 7.3 API 2 em detalhe (v1, fechada em 09/12 no PR 20 do Med)
+
+Vale tudo da seção 7.0. No Med, as rotas ficam num firewall próprio (`^/api/bluejus/`, sem sessão): a chave do
+BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. Nas páginas dos médicos
+(`nome.bluejus.com.br`) as rotas respondem 404.
+
+- **Segredo do Med (só os nomes):** `BLUEJUS_ORDENS_CHAVE_ID` e `BLUEJUS_ORDENS_SEGREDO`, mais
+  `BLUEJUS_ORDENS_CHAVE_ID_2` e `BLUEJUS_ORDENS_SEGREDO_2` para a troca. Vazias, a API 2 responde 401 a tudo. É um
+  segredo diferente do da API 1 (`BLUEJUS_FATOS_*`).
+- **Respostas comuns:** 401 (assinatura, chave ou instante), 413 (corpo acima de 64 KB), 429 (120 por minuto por
+  chave, 60 por minuto por IP), erro sempre em `{"erro","mensagem"}`.
+- **Anti-repetição:** o Med guarda o `X-Bluejus-Mensagem` de cada chamada. No retrato, id repetido responde
+  409 `repetido`; nas ordens, devolve o resultado guardado (abaixo).
+
+**Retrato:** `GET /api/bluejus/v1/retrato?secao=<secao>&depois=<id>&limite=<n>`
+
+- `secao`: `contas`, `usuarios`, `inscricoes`, `consumo`, `chamados`, `artigos`, `indicacoes`. Seção desconhecida:
+  422. As cinco últimas respondem `itens: []` até o PR do Med que fechar as chaves delas (21 a 23).
+- Cursor por identificador crescente: `depois` é o último `id` recebido (0 ou ausente no começo); `limite` padrão
+  200, máximo 500.
+- Resposta 200: `{"versao":1,"secao","itens":[{"tipo","dados"}],"proximo"}`. `tipo` e `dados` são os mesmos dos
+  fatos da API 1 (`conta.atualizada` e `usuario.atualizado`, com as chaves desta seção 8); `proximo` é o `depois` da
+  próxima página, ou `null` na última.
+- O caminho assinado é o pedido cru, com a consulta (seção 7.0).
+
+**Ordens:** `POST /api/bluejus/v1/ordens`
+
+- Corpo: `{"versao":1,"id","tipo","conta","dados","pedidaPor","pedidaEm"}`. `id` igual ao `X-Bluejus-Mensagem`;
+  `conta` é o id da conta no Med (inteiro, ou `null` para ordem de todas as contas); `pedidaPor` é o nome do Master
+  (até 120 caracteres); `pedidaEm` no formato do instante.
+- O Med executa na hora. Resposta 200: `{"resultado":"executada"}` ou
+  `{"resultado":"recusada","motivo":"<codigo>"}`. A mesma ordem de novo devolve o resultado guardado, com
+  `"repetido":true`, sem executar outra vez. O mesmo `id` com outro corpo: 422 `id_com_outro_corpo`.
+- Corpo fora do formato, tipo desconhecido ou campo fora da lista em `dados`: 422, nada é executado.
+- O resultado também volta pela API 1 (`ordem.confirmada` ou `ordem.recusada`).
+
+| tipo | `dados` | regra no Med |
+|---|---|---|
+| `conta.suspender` | `{"motivo"}` (código curto) | a conta fica `suspensa`; ninguém entra |
+| `conta.reativar` | `{}` | só de `suspensa` para `ativa`; em quarentena, recusada `em_quarentena` |
+| `conta.definir_limite` | `{"usuarios"}` (1 a 50) | abaixo dos acessos ativos, recusada `abaixo_do_uso` |
+| `site.reter` | `{"motivo"}` (código curto) | site `retido`, motivo `master` em `motivosDoSite` |
+| `site.liberar` | `{}` | tira a retenção do Master; a trava do registro profissional continua |
+| `aviso.publicar` | `{"titulo","texto","expiraEm"}` | aviso no painel do Med (`titulo` até 80, `texto` até 500, `expiraEm` instante ou `null`); `conta` `null` = todas |
+| `conta.excluir` | `{}` | inicia a quarentena de 365 dias (seção 6 do Med); até o Med ter a quarentena, recusada `nao_suportada` |
+
+Os outros tipos de ordem respondem `recusada` com `nao_suportada` até o PR do Med que os executar.
+
 ### O que vale nos dois contratos
 
 - **O espelho não é a verdade.** Ação do Master = ordem; o estado só muda com a confirmação do Med.
@@ -437,7 +485,9 @@ mais ou a menos recusa a mensagem inteira (422).
   `questionario` (0 a 100 ou `null`), `criadaEm` (`AAAA-MM-DD`), `ultimoAcesso` (`AAAA-MM-DD` ou `null`).
 - `usuario.criado`, `usuario.atualizado`, `usuario.removido`: `id` (inteiro, o usuário no Med), `conta` (inteiro),
   `nome`, `papel` (`titular`, `secretaria`), `situacao` (`ativo`, `inativo`, `removido`). Nunca o e-mail (L2).
-- Os outros tipos ganham as chaves no PR do Med que os enviar (20 a 23), registradas aqui.
+- `ordem.confirmada`, `ordem.recusada` (09/12, PR 20 do Med): `ordem` (o `id` da ordem), `tipo` (o tipo da ordem),
+  `conta` (inteiro ou `null`), `motivo` (código curto, `null` na confirmada).
+- Os outros tipos ganham as chaves no PR do Med que os enviar (21 a 23), registradas aqui.
 
 ### Proibidos (nunca entram, em nenhuma das duas APIs)
 
