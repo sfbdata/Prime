@@ -9,9 +9,10 @@
 # do Med.
 #
 # ── O CURINGA *.bluejus.com.br ────────────────────────────────────────────────
-# O nginx escolhe primeiro o nome EXATO, depois o curinga. Por isso bluejus.com.br, www, voto, sign,
-# connect, reuniao, ponto e assinatura continuam nos seus vhosts. Um subdomínio sem vhost próprio
-# passa a ir ao Med, que responde 404 para nome reservado ou conta inexistente
+# O nginx escolhe primeiro o nome EXATO, depois o curinga. Por isso bluejus.com.br, www, connect,
+# reuniao e sign (porta 80) continuam nos seus vhosts. Os que ainda estão como .https-pendente (voto,
+# ponto, assinatura e o HTTPS do sign) caem no Med até serem ativados; ao ativar, o nome exato volta a
+# ganhar. Um subdomínio sem vhost próprio passa a ir ao Med, que responde 404 para nome reservado ou conta inexistente
 # (EnderecoDaConta::RESERVADOS no Med). ATENÇÃO: server_name com regex (~) perde para o curinga.
 # Antes de ativar, confira que nenhum vhost de bluejus.com.br usa regex ou curinga:
 #   docker exec jusprime_nginx_prod nginx -T 2>/dev/null | grep -n 'server_name' | grep -E '~|\*'
@@ -44,8 +45,13 @@ map $request_uri $med_uri_no_log {
     ~^/senha/confirmar/  /senha/confirmar/[omitido];
     default              $request_uri;
 }
+# O Referer de um pedido feito a partir da página do link leva o mesmo token.
+map $http_referer $med_referer_no_log {
+    ~/senha/confirmar/   [omitido];
+    default              $http_referer;
+}
 log_format med_sem_token '$remote_addr - $remote_user [$time_local] "$request_method $med_uri_no_log $server_protocol" '
-                         '$status $body_bytes_sent "$http_referer" "$http_user_agent" $host';
+                         '$status $body_bytes_sent "$med_referer_no_log" "$http_user_agent" $host';
 
 server {
     listen 80;
@@ -98,7 +104,11 @@ server {
         # que vale para os limites por IP e o IP do termo da telemedicina.
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto https;
+        # Os outros X-Forwarded-* do visitante saem: o Med só confia em for e proto (trusted_headers),
+        # e limpar aqui segura um link absoluto (e-mail de senha) com host, porta ou prefixo forjado.
         proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Prefix "";
         proxy_read_timeout 120s;
     }
 }
