@@ -8,6 +8,20 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.31.0] - 2026-12-09
+
+### Adicionado
+
+- Ponto: conferência do local depois da batida aceita pela rede do escritório (spec `docs/specs/ponto-sem-gps-rede-do-escritorio.md` §5). Rota nova `POST /ponto/batida/{id}/conferencia` (`ponto_batida_conferencia`), com CSRF e o módulo do ponto: recebe latitude, longitude e precisão, avalia na cerca das sedes ativas e grava `conferido` (dentro do raio) ou `divergente` (fora) na tabela nova `ponto_conferencia_de_local` (migration `Version20261208320000`). GPS impreciso responde `incerta` e não grava.
+- Só a batida da própria pessoa, do mesmo escritório e aceita pela rede; até 10 minutos depois da hora da batida (422 depois disso); uma conferência por batida (409 na segunda, inclusive em dois pedidos ao mesmo tempo); batida de outra pessoa ou de outro escritório responde 404. A conferência não muda a batida, o NSR, o comprovante nem o cálculo da folha.
+- Trilha: eventos novos "Local da batida conferido" e "Local da batida divergente", com a batida, o resultado, a sede e a distância (sem IP e sem a rede). Backup do escritório leva o resultado (sem a coordenada); a purga do escritório apaga as conferências.
+- A resposta de sucesso do `POST /ponto/batida` passa a trazer `data.id` na batida aceita pela rede (as outras respostas seguem iguais). Tela do Ponto: depois da batida aceita pela rede, lê o GPS por até 10 minutos e manda a leitura sozinha, no máximo 3 envios, sem aviso e sem fila sem internet.
+- Espelho: selo "Local divergente" (ícone de localização) no dia com batida de conferência divergente, ao lado do selo "Rede do escritório". O resultado vem na mesma consulta das batidas, sem uma consulta por linha.
+- Voto: campo novo "Link da gravação" na assembleia (coluna `voto.assembleia.link_da_gravacao`, migration `Version20261209140000`). Só https, até 500 caracteres; vazio apaga; vale em qualquer estado, inclusive encerrada.
+- Rota nova `POST /voto/assembleias/{id}/link-da-gravacao` (`voto_assembleia_link_da_gravacao`), com CSRF e a mesma guarda da sala virtual; UseCase novo `DefinirLinkDaGravacaoDaAssembleiaUseCase` (outro escritório vira "não encontrada").
+- Formulário de criar e editar ganha o campo logo abaixo da "Sala virtual". O cartão da assembleia ganha o item de menu "Link da gravação" (também com a votação encerrada ou em simulação) e a linha "Gravação: link".
+- A minuta de ata (DOCX e PDF) e a ata imprimível trazem a linha "Gravação completa da assembleia: link" quando o link está preenchido; vazio, ficam iguais. O link não aparece no portal do eleitor nem na cédula.
+
 ## [3.30.0] - 2026-12-08
 
 ### Adicionado
@@ -3092,7 +3106,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.30.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.31.0...HEAD
+[3.31.0]: https://github.com/sfbdata/Prime/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/sfbdata/Prime/compare/v3.29.0...v3.30.0
 [3.29.0]: https://github.com/sfbdata/Prime/compare/v3.28.0...v3.29.0
 [3.28.0]: https://github.com/sfbdata/Prime/compare/v3.27.0...v3.28.0

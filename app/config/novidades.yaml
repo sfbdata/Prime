@@ -1,6 +1,17 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.31.0"
+  data: "2026-12-09"
+  itens:
+    - "Ficou escrito como o BlueJus vai pedir ao Med BlueJus a lista das contas e mandar as ações do Master (suspender, reativar, reter o site, publicar aviso). A ligação ainda não está ativa."
+    - "Ficou mais preciso, na documentação da ligação com o Med BlueJus, como o BlueJus lê a lista de usuários página por página. A ligação ainda não está ativa."
+    - "No Ponto, depois de uma batida aceita pela internet do escritório, o sistema confere sozinho, nos 10 minutos seguintes, se a localização do aparelho estava na sede. Quem bate o ponto não vê nenhuma tela nova."
+    - "Quando a localização lida fica fora da área da sede, o dia mostra a etiqueta \"Local divergente\" no espelho do ponto, para o gestor olhar. A batida continua valendo, com as mesmas horas no espelho."
+    - "O histórico do ponto registra o resultado dessa conferência."
+    - "Agora você pode guardar na assembleia o link do vídeo da reunião gravada (por exemplo, do Meet ou do Google Drive). Cole depois que a reunião terminar, pelo menu da assembleia em \"Link da gravação\" ou pelo formulário de editar."
+    - "O link aparece na tela de gestão da assembleia e na ata (minuta em Word, em PDF e ata para imprimir), para quem lê a ata chegar ao vídeo completo."
+    - "Só links seguros (começam com https://) são aceitos. Os moradores e votantes não veem esse link no portal de votação."
 - versao: "3.30.0"
   data: "2026-12-08"
   itens:
