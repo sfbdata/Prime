@@ -85,7 +85,7 @@ final class ExcluirHistoricoDaAssembleiaUseCaseTest extends TestCase
         $this->historico->method('apagar')->willReturnCallback(function (): array {
             $this->ordem[] = 'apagar';
 
-            return ['votos_nominais' => 0, 'participacoes' => 3, 'ocorrencias_da_votacao' => 1, 'ocorrencias_da_unidade' => 0, 'opcoes' => 4, 'unidades' => 1];
+            return ['votos_nominais' => 0, 'participacoes' => 3, 'ocorrencias_da_votacao' => 1, 'ocorrencias_da_unidade' => 0, 'mensagens_da_mesa' => 2, 'opcoes' => 4, 'unidades' => 1];
         });
         $this->historico->method('gravarEEsquecer')->willReturnCallback(function (): void {
             $this->ordem[] = 'gravar';
@@ -124,7 +124,7 @@ final class ExcluirHistoricoDaAssembleiaUseCaseTest extends TestCase
         $changes = $trilha->getChanges() ?? [];
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $changes['selo']);
         self::assertSame([30, 31], array_column($changes['pautas'], 'id'));
-        self::assertSame(['unidades' => 1, 'ocorrencias_da_unidade' => 0, 'ocorrencias_da_votacao' => 1, 'votos_nominais' => 0, 'fotos' => 0], $changes['apagados']);
+        self::assertSame(['unidades' => 1, 'ocorrencias_da_unidade' => 0, 'ocorrencias_da_votacao' => 1, 'votos_nominais' => 0, 'mensagens_da_mesa' => 2, 'fotos' => 0], $changes['apagados']);
     }
 
     #[TestDox('Uma pauta cancelada e a outra apurada: pode excluir')]

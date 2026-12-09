@@ -16,7 +16,7 @@ use App\Voto\Repository\AssembleiaRepository;
  * {@see ArquivarAssembleiaUseCase}, na sua própria transação; a que não se encaixa (rascunho, com votação aberta ou já
  * arquivada) fica como está e entra na contagem das "mantidas". Antes de mexer em qualquer uma, confere que TODAS são
  * do escritório: uma de outro escritório recusa o lote inteiro (AssembleiaNaoEncontradaException, 404), sem arquivar nada.
- * A assembleia com o histórico excluído (a casca) fica como está e conta como mantida.
+ * A casca (histórico excluído) é arquivada como no arquivar individual (spec voto-excluir-historico-0912, "Rotas da casca").
  */
 final class ArquivarAssembleiasEmLoteUseCase
 {
@@ -33,11 +33,9 @@ final class ArquivarAssembleiasEmLoteUseCase
      */
     public function executar(Tenant $tenant, array $ids, string $motivo, string $por, ?\DateTimeImmutable $agora = null): ResultadoDoLote
     {
-        $cascas = [];
         foreach ($ids as $id) {
-            $assembleia = $this->assembleias->buscarDoEscritorio($id, $tenant) ?? throw new AssembleiaNaoEncontradaException();
-            if ($assembleia->historicoExcluido()) {
-                $cascas[$id] = true;
+            if (null === $this->assembleias->buscarDoEscritorio($id, $tenant)) {
+                throw new AssembleiaNaoEncontradaException();
             }
         }
         if (mb_strlen(trim($motivo)) < PautaDaAssembleia::MOTIVO_MINIMO) {
@@ -46,11 +44,6 @@ final class ArquivarAssembleiasEmLoteUseCase
         $feitas = 0;
         $mantidas = 0;
         foreach ($ids as $id) {
-            if (isset($cascas[$id])) {
-                // Histórico excluído (spec voto-excluir-historico-0912, "Rotas da casca"): o lote não a toca.
-                ++$mantidas;
-                continue;
-            }
             try {
                 $this->arquivar->executar($tenant, $id, $motivo, $por, $agora);
                 ++$feitas;

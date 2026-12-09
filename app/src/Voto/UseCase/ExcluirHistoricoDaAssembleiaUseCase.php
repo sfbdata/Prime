@@ -132,7 +132,7 @@ final class ExcluirHistoricoDaAssembleiaUseCase
      * A trilha `voto_exclh`, no molde da {@see RegistrarAuditoriaDaRelacaoDeVotantesUseCase}: o selo, os totais por pauta
      * e as contagens apagadas. Nenhum dado de votante (identificação, nome, e-mail, telefone, CPF, código BJV).
      *
-     * @param array{votos_nominais: int, participacoes: int, ocorrencias_da_votacao: int, ocorrencias_da_unidade: int, opcoes: int, unidades: int} $apagadas
+     * @param array{votos_nominais: int, participacoes: int, ocorrencias_da_votacao: int, ocorrencias_da_unidade: int, mensagens_da_mesa: int, opcoes: int, unidades: int} $apagadas
      */
     private static function trilha(Tenant $tenant, User $ator, Assembleia $casca, SeloDeIntegridade $selo, array $apagadas, int $fotos): AuditLog
     {
@@ -153,6 +153,7 @@ final class ExcluirHistoricoDaAssembleiaUseCase
                     'ocorrencias_da_unidade' => $apagadas['ocorrencias_da_unidade'],
                     'ocorrencias_da_votacao' => $apagadas['ocorrencias_da_votacao'],
                     'votos_nominais' => $apagadas['votos_nominais'],
+                    'mensagens_da_mesa' => $apagadas['mensagens_da_mesa'],
                     'fotos' => $fotos,
                 ],
             ]);

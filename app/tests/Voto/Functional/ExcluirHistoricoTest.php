@@ -20,6 +20,7 @@ use App\Voto\DTO\ComprovanteDeParticipacao;
 use App\Voto\DTO\RegistrarVotoInput;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\PautaDaAssembleia;
+use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\CenarioDaAssembleia;
 use App\Voto\Enum\PapelNaEquipe;
 use App\Voto\EventListener\BarreiraDoHistoricoExcluidoListener;
@@ -37,6 +38,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -90,26 +92,30 @@ final class ExcluirHistoricoTest extends JusPrimeWebTestCase
         $this->enviados[] = $destinatario;
     }
 
-    #[TestDox('Caminho feliz: as tabelas filhas esvaziam, a casca fica marcada, uma trilha voto_exclh com selo e autor; as outras assembleias ficam intactas')]
+    #[TestDox('Caminho feliz: as tabelas filhas esvaziam (com voto nominal e mensagens do canal), a casca fica marcada, uma trilha voto_exclh com selo e autor; as outras assembleias ficam intactas')]
     public function testCaminhoFeliz(): void
     {
         $a = $this->encerradaComHistorico($this->escritorio, 'AGO Feliz');
         $vizinha = $this->encerradaComHistorico($this->escritorio, 'AGO Vizinha');
         $alheia = $this->encerradaComHistorico(TenantFactory::createOne()->_real(), 'AGO Alheia');
-        $antesVizinha = $this->contagens((int) $vizinha->getId());
-        $antesAlheia = $this->contagens((int) $alheia->getId());
-        self::assertSame(['assembleia' => 1, 'pautas' => 1, 'opcoes' => 3, 'participacoes' => 1, 'votos_nominais' => 0, 'unidades' => 2, 'ocorrencias_da_unidade' => 1, 'ocorrencias_da_votacao' => 1], $antesVizinha);
+        foreach ([$a, $vizinha, $alheia] as $assembleia) {
+            $this->comVotoNominalEMensagens($assembleia, $this->gestor);
+        }
+        $cheia = ['assembleia' => 1, 'pautas' => 2, 'opcoes' => 6, 'participacoes' => 2, 'votos_nominais' => 1, 'unidades' => 2, 'ocorrencias_da_unidade' => 1, 'ocorrencias_da_votacao' => 1, 'mensagens_da_mesa' => 2];
+        self::assertSame($cheia, $this->contagens((int) $a->getId()), 'o DELETE de cada tabela roda com linhas');
+        self::assertSame($cheia, $this->contagens((int) $vizinha->getId()));
+        self::assertSame($cheia, $this->contagens((int) $alheia->getId()));
 
         $this->postar((int) $a->getId(), ' excluir ');
 
         self::assertResponseRedirects('/voto?aba=ges#assembleia-' . $a->getId());
         self::assertSame('Histórico de AGO Feliz excluído. A trilha de auditoria guardou o registro.', $this->avisoDoPainel());
-        self::assertSame(['assembleia' => 1, 'pautas' => 1, 'opcoes' => 0, 'participacoes' => 0, 'votos_nominais' => 0, 'unidades' => 0, 'ocorrencias_da_unidade' => 0, 'ocorrencias_da_votacao' => 0], $this->contagens((int) $a->getId()));
+        self::assertSame(['assembleia' => 1, 'pautas' => 2, 'opcoes' => 0, 'participacoes' => 0, 'votos_nominais' => 0, 'unidades' => 0, 'ocorrencias_da_unidade' => 0, 'ocorrencias_da_votacao' => 0, 'mensagens_da_mesa' => 0], $this->contagens((int) $a->getId()));
         $casca = $this->em->getConnection()->fetchAssociative('SELECT historico_excluido_em, historico_excluido_por_nome FROM voto.assembleia WHERE id = ?', [$a->getId()]);
         self::assertNotNull($casca['historico_excluido_em'] ?? null);
         self::assertSame($this->gestor->getFullName(), $casca['historico_excluido_por_nome']);
-        self::assertSame($antesVizinha, $this->contagens((int) $vizinha->getId()), 'a outra do mesmo escritório fica intacta');
-        self::assertSame($antesAlheia, $this->contagens((int) $alheia->getId()), 'a de outro escritório fica intacta');
+        self::assertSame($cheia, $this->contagens((int) $vizinha->getId()), 'a outra do mesmo escritório fica intacta (voto nominal e mensagens também)');
+        self::assertSame($cheia, $this->contagens((int) $alheia->getId()), 'a de outro escritório fica intacta (voto nominal e mensagens também)');
 
         $trilha = $this->em->getConnection()->fetchAllAssociative(
             "SELECT actor_user_id, actor_email, tenant_id FROM audit_log WHERE action = 'voto_exclh' AND entity_class = ? AND entity_id = ?",
@@ -121,8 +127,14 @@ final class ExcluirHistoricoTest extends JusPrimeWebTestCase
         self::assertSame($this->escritorio->getId(), (int) $trilha[0]['tenant_id']);
         $changes = $this->trilhaDaExclusao((int) $a->getId());
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $changes['selo']);
-        self::assertSame(1, $changes['pautas'][0]['participacoes']);
+        self::assertSame([1, 1], array_column($changes['pautas'], 'participacoes'));
         self::assertSame(2, $changes['apagados']['unidades']);
+        self::assertSame(1, $changes['apagados']['votos_nominais']);
+        self::assertSame(2, $changes['apagados']['mensagens_da_mesa']);
+        $texto = json_encode($changes, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+        foreach (['Posso mudar o voto?', 'A urna fecha às 20h.'] as $mensagem) {
+            self::assertStringNotContainsString($mensagem, $texto, 'as mensagens não vão para a trilha nem para o selo');
+        }
     }
 
     #[TestDox('A trilha não leva dado pessoal: identificação, nome, e-mail, CPF, telefone nem o código BJV')]
@@ -291,6 +303,67 @@ final class ExcluirHistoricoTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->contagens($id)['assembleia']);
     }
 
+    #[TestDox('Canal com a mesa: a casca sai do cartão; enviar para ela é recusado; responder e encaminhar a mensagem que saiu e o canal do morador dão 404')]
+    public function testCanalDaMesaSomeComACasca(): void
+    {
+        $a = $this->encerradaComHistorico($this->escritorio, 'AGO Canal');
+        $this->comVotoNominalEMensagens($a, $this->gestor);
+        $id = (int) $a->getId();
+        $pautaId = (string) $this->primeiraPauta($a)->getId();
+        $ana = $a->getUnidades()->filter(static fn (UnidadeDaAssembleia $u): bool => 'Bloco Azul 1207' === $u->getIdentificacao())->first();
+        self::assertInstanceOf(UnidadeDaAssembleia::class, $ana);
+        $link = '/votar/' . UnidadeDaAssembleiaFactory::tokenDe($ana);
+        $daEquipe = (int) $this->em->getConnection()->fetchOne('SELECT id FROM voto.mensagem_da_mesa WHERE assembleia_id = ? AND autor_id IS NOT NULL', [$id]);
+        $csrfDoMorador = (string) $this->client->request('GET', $link . '/mesa')->filter('input[name=_token]')->attr('value');
+        if ('' === $csrfDoMorador) {
+            $csrfDoMorador = (string) $this->client->request('GET', $link)->filter('input[name=_token]')->attr('value');
+        }
+        $aba = $this->client->request('GET', '/voto?aba=aco');
+        self::assertContains($pautaId, $this->votacoesDoCanal($aba), 'antes da exclusão, a assembleia está no canal');
+        $csrfDaEquipe = (string) $aba->filter('#canal-da-mesa input[name=_token]')->attr('value');
+
+        $this->postar($id, 'EXCLUIR');
+        $this->avisoDoPainel();
+        $this->em->clear();
+
+        $aba = $this->client->request('GET', '/voto?aba=aco');
+        self::assertNotContains($pautaId, $this->votacoesDoCanal($aba), 'a casca sai do canal');
+        self::assertStringNotContainsString('A urna fecha às 20h.', $aba->filter('body')->text());
+        $this->client->request('POST', '/voto/canal/enviar', ['_token' => $csrfDaEquipe, 'pauta' => $pautaId, 'texto' => 'Ainda dá?']);
+        self::assertStringContainsString('Escolha a votação.', $this->client->followRedirect()->filter('[data-voto-toasts]')->text());
+        foreach (['responder' => ['resposta' => 'Tarde'], 'encaminhar' => ['para' => (string) $this->gestor->getId()]] as $acao => $dados) {
+            $this->client->request('POST', '/voto/canal/' . $daEquipe . '/' . $acao, ['_token' => $csrfDaEquipe] + $dados);
+            self::assertResponseStatusCodeSame(404, $acao . ': a mensagem saiu com o histórico');
+        }
+        $this->client->request('GET', $link . '/mesa');
+        self::assertResponseStatusCodeSame(404, 'o canal do morador: a unidade saiu');
+        $this->client->request('POST', $link . '/mesa', ['_token' => $csrfDoMorador, 'texto' => 'Ainda dá?', 'pauta' => $pautaId]);
+        self::assertResponseStatusCodeSame(404, 'enviar pelo link do morador: a unidade saiu');
+        self::assertSame(0, $this->contagens($id)['mensagens_da_mesa'], 'nada foi gravado na casca');
+    }
+
+    #[TestDox('Arquivar em lote: a casca é arquivada como no arquivar individual, junto com uma publicada sem exclusão')]
+    public function testLoteArquivaACasca(): void
+    {
+        $casca = $this->encerradaComHistorico($this->escritorio, 'AGO Lote Casca');
+        $normal = $this->encerradaComHistorico($this->escritorio, 'AGO Lote Normal');
+        $this->postar((int) $casca->getId(), 'EXCLUIR');
+        $this->avisoDoPainel();
+
+        $this->client->request('POST', '/voto/assembleias/lote/arquivar', [
+            '_token' => $this->tokenValido('voto_assembleia_lote'),
+            'ids' => [$casca->getId(), $normal->getId()],
+            'motivo' => 'Assembleias de 2025 concluídas',
+        ]);
+
+        self::assertResponseRedirects('/voto?aba=ges');
+        self::assertSame('2 votação(ões) arquivada(s).', $this->avisoDoPainel());
+        foreach ([$casca, $normal] as $a) {
+            self::assertSame('Assembleias de 2025 concluídas', $this->em->getConnection()->fetchOne('SELECT arquivada_motivo FROM voto.assembleia WHERE id = ?', [$a->getId()]), (string) $a->getTitulo());
+        }
+        self::assertNotFalse($this->em->getConnection()->fetchOne('SELECT historico_excluido_em FROM voto.assembleia WHERE id = ? AND historico_excluido_em IS NOT NULL', [$casca->getId()]), 'continua casca');
+    }
+
     #[TestDox('Fotos das candidaturas: saem do armazenamento com a exclusão')]
     public function testFotosRemovidas(): void
     {
@@ -411,6 +484,12 @@ final class ExcluirHistoricoTest extends JusPrimeWebTestCase
             static fn (array $p): string => $comprovante->codigo($p['unidadeId'], $p['pautaId'], $p['registradaEm']),
             static::getContainer()->get(ParticipacaoNaPautaRepository::class)->paraConferencia($a),
         );
+    }
+
+    /** @return list<string> os ids das votações que o cartão "Canal com a mesa" oferece */
+    private function votacoesDoCanal(Crawler $aba): array
+    {
+        return $aba->filter('#canal-da-mesa select[name=pauta] option')->each(static fn (Crawler $c): string => (string) $c->attr('value'));
     }
 
     private function avisoDoPainel(): string

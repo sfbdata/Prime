@@ -14,10 +14,11 @@ use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\MembroDaEquipeRepository;
 
 /**
- * As assembleias do Canal com a mesa na tela da equipe: publicadas, não arquivadas e que a pessoa vê (o mesmo recorte da
- * aba Acompanhar), com o nível dela em cada uma. Conduz a conversa (vê todas as mensagens, responde e encaminha) quem tem
- * o nível Editar: sem equipe própria, quem edita o módulo; com equipe, a comissão e a Administração (a "mesa" do
- * desenho). Os demais veem só o que escreveram e o que foi encaminhado a eles.
+ * As assembleias do Canal com a mesa na tela da equipe: publicadas, não arquivadas, sem o histórico excluído (a casca
+ * não tem mais as mensagens) e que a pessoa vê (o mesmo recorte da aba Acompanhar), com o nível dela em cada uma.
+ * Conduz a conversa (vê todas as mensagens, responde e encaminha) quem tem o nível Editar: sem equipe própria, quem edita
+ * o módulo; com equipe, a comissão e a Administração (a "mesa" do desenho). Os demais veem só o que escreveram e o que
+ * foi encaminhado a eles.
  */
 final class AssembleiasDoCanalDaMesa
 {
@@ -33,7 +34,7 @@ final class AssembleiasDoCanalDaMesa
     {
         $abertas = array_values(array_filter(
             $this->assembleias->listarDoEscritorio($tenant),
-            static fn (Assembleia $a): bool => EstadoDaAssembleia::Publicada === $a->getEstado() && !$a->arquivada(),
+            static fn (Assembleia $a): bool => EstadoDaAssembleia::Publicada === $a->getEstado() && !$a->arquivada() && !$a->historicoExcluido(),
         ));
         $niveis = $this->acesso->niveisEmLote($pessoa, $abertas);
         $porId = [];
