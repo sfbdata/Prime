@@ -29,14 +29,19 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   do alerta A1, custo estimado, recompensas). O desenho se contradiz no indicador e na frase, então não conta
   como desvio.
 - 07/12: **domínio dos sites** decidido pelo desenho 21: `med.bluejus.com.br`, cada conta em
-  `nome.med.bluejus.com.br` (seção 12, item 7).
+  `nome.med.bluejus.com.br` (seção 12, item 7). **Substituído em 08/12** (abaixo).
+- 08/12, Samuel, depois de falar com o Farlei: plataforma e painel em `med.bluejus.com.br`; **site de cada médico em
+  `nome.bluejus.com.br`**, como no protótipo (ESPEC do Med, seção 1). Vale também para o campo "endereço do site"
+  que o Med manda pela API 1.
+- 08/12, Coordenador (PR 19 do Med): contrato da API 1 fechado nas seções 7.0 e 7.1 (cabeçalhos, texto assinado,
+  vetor de teste, um fato por mensagem) e o fato `usuario.atualizado` acrescentado.
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).
 
 ## 1. O que é, em uma página
 
-- O **Med BlueJus** é outro produto: cria para cada médico um site (em `nome.<domínio do Med>`) e um painel de
+- O **Med BlueJus** é outro produto: cria para cada médico um site (em `nome.bluejus.com.br`, decisão de 08/12) e um painel de
   consultório (agenda, pacientes, prontuário, documentos, financeiro). O modelo de fábrica é o site da
   Dra. Geovanna (artefato `A6q8jm3PKtfD4unJ9jam3w`: `med.html` é a página de divulgação, `index.html` o site do
   médico, `admin.html` o painel). Hoje esse artefato é protótipo: grava só no navegador e ainda não está no ar.
@@ -296,14 +301,24 @@ Peça **nova**. Não é o token Bearer do FinBlue: aquele não tem janela de tem
 mensagem suspende conta e libera site em outro sistema. Precedente de HMAC no código:
 `app/src/ServiceDesk/Service/ReferenciaAssinadaDeRecarga.php` e `app/src/Ponto/Service/SeloDaFolhaHmac.php`.
 
-- Quatro cabeçalhos em toda chamada (nomes a fechar no PR 4):
-  - identificador da chave (diz qual segredo usar, permite trocar de chave sem parar);
-  - instante do envio, em ISO 8601 UTC;
-  - identificador único da mensagem (UUID);
-  - assinatura: HMAC-SHA256, em hexadecimal, do texto formado por instante, identificador, método, caminho com a
-    consulta e SHA-256 do corpo, um por linha, nessa ordem.
-- **Janela de tempo:** instante fora de mais ou menos 5 minutos do relógio de quem recebe é recusado (proposta;
-  o número fecha no PR 4).
+- Quatro cabeçalhos em toda chamada (fechados em 08/12, PR 19 do Med):
+  - `X-Bluejus-Chave`: identificador da chave (diz qual segredo usar, permite trocar de chave sem parar);
+  - `X-Bluejus-Instante`: instante do envio, em UTC, no formato `AAAA-MM-DDTHH:MM:SSZ` (sem fração, com `Z`);
+  - `X-Bluejus-Mensagem`: identificador único da mensagem (UUID v4, minúsculas);
+  - `X-Bluejus-Assinatura`: HMAC-SHA256, em hexadecimal minúsculo, do texto assinado abaixo.
+- **Texto assinado:** cinco linhas unidas por `\n` (sem `\n` no fim), nesta ordem: o instante (igual ao cabeçalho),
+  o identificador da mensagem (igual ao cabeçalho), o método em maiúsculas, o caminho com a consulta exatamente como
+  foi pedido (sem decodificar nem codificar de novo; sem consulta, só o caminho) e o SHA-256 do corpo cru em
+  hexadecimal minúsculo (corpo vazio: o SHA-256 da cadeia vazia).
+- **Vetor de teste** (os dois lados têm um teste que confere exatamente estes valores):
+  - segredo `segredo-de-teste-nao-usar-em-producao`, chave `med-1`;
+  - instante `2026-12-08T12:00:00Z`, mensagem `0b7c2e9a-1f3d-4c5e-8a6b-9d0e1f2a3b4c`, `POST /api/med/v1/fatos`;
+  - corpo (uma linha, bytes exatos):
+    `{"versao":1,"id":"0b7c2e9a-1f3d-4c5e-8a6b-9d0e1f2a3b4c","tipo":"usuario.criado","aconteceuEm":"2026-12-08T11:59:58Z","dados":{"id":34,"conta":12,"nome":"Ana Exemplo","papel":"secretaria","situacao":"ativo"}}`
+  - SHA-256 do corpo: `e82bd27d426c69950002964f1d5dd6eb460d21f5c26dcc6ab1d97860a3df5dde`;
+  - assinatura: `72548a4420582526091eadfe6bea76f9460e5f433448df2776a26da970788216`.
+- **Janela de tempo:** instante fora de mais ou menos 5 minutos do relógio de quem recebe é recusado (fechado em
+  08/12 com o PR 19 do Med; quem envia usa o relógio do servidor em UTC).
 - **Anti-repetição:** quem recebe guarda o identificador da mensagem. Identificador já visto não executa de
   novo: responde "repetido", sem regravar.
 - Comparação da assinatura em tempo constante (`hash_equals`). Corpo com tamanho máximo.
@@ -314,9 +329,12 @@ mensagem suspende conta e libera site em outro sistema. Precedente de HMAC no c�
 
 ### 7.1 API 1: o BlueJus recebe (Med → BlueJus)
 
-- O Med chama o BlueJus a cada fato ("conta criada", "site publicado") ou em lote ("consumo do mês").
-- Rota proposta: `POST /api/med/v1/fatos`, firewall `med_api`. O corpo traz um ou mais fatos; cada fato tem tipo,
-  instante em que aconteceu no Med e os campos da lista fechada daquele tipo.
+- O Med chama o BlueJus a cada fato ("conta criada", "site publicado"); o "consumo do mês" sai como um fato por conta.
+- Rota proposta: `POST /api/med/v1/fatos`, firewall `med_api`. **Um fato por mensagem** (08/12): o corpo é
+  `{"versao":1,"id","tipo","aconteceuEm","dados"}`, com `id` igual ao `X-Bluejus-Mensagem` (é ele que a
+  anti-repetição guarda), `aconteceuEm` no formato do instante e `dados` só com os campos da lista fechada daquele
+  tipo. Cada fato é o **retrato completo** do registro naquele instante, nunca a diferença (a regra de ordem abaixo
+  descarta o mais velho sem perder campo). O "consumo do mês" vai como um fato por conta.
 - Respostas: 200 aceito; 200 repetido; 401 assinatura; 422 campo fora da lista (a mensagem inteira é recusada,
   seção 8); 429 limite.
 - **Ordem no tempo:** fato mais velho que o já gravado para aquele registro é descartado.
@@ -367,10 +385,15 @@ Esta seção é também o **requisito para quem construir o Med**: a API não ex
   campo" (seção 8). Vale para o que o Med envia e para o que o Med responde.
 - **Nenhum sistema entra no banco do outro.**
 
-### Mensagens (rascunho, nomes a fechar nos PRs 4 e 5)
+### Mensagens (nomes dos tipos ainda em rascunho, a fechar nos PRs 4 e 5)
+
+Os cabeçalhos, o corpo e as chaves de `conta.*` e `usuario.*` já estão fechados (seções 7.0, 7.1 e 8). Os demais
+tipos podem mudar de nome até o PR que os enviar.
+
 
 Fatos, Med → BlueJus (API 1): `conta.criada`, `conta.atualizada` (situação, questionário, site, modalidade,
-agenda), `conta.excluida`, `usuario.criado`, `usuario.removido`, `inscricao.atualizada` (CRM, RQE),
+agenda), `conta.excluida`, `usuario.criado`, `usuario.atualizado` (nome, papel, situação; 08/12),
+`usuario.removido`, `inscricao.atualizada` (CRM, RQE),
 `consumo.do_mes` (atendimentos, documentos, armazenamento, usuários), `site.desempenho_do_dia`,
 `site.visitas_do_dia`, `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`,
 `artigo.atualizado`, `indicacao.criada`, `indicacao.atualizada`, `ordem.confirmada`, `ordem.recusada`.
@@ -401,6 +424,20 @@ mensagem inteira, com registro de segurança.
 - **Chamado:** identificador, conta, tipo, assunto (curto), abertura, situação, horas, valor da hora, aprovado.
 - **Artigo:** identificador, conta, título, autor, data, resultado da conferência e motivo curto, situação.
 - **Indicação:** quem indicou (conta), nome do indicado, data, situação.
+
+### Chaves dos `dados` na API 1 (v1, fechadas em 08/12 no PR 19 do Med)
+
+Cada fato leva **todas** as chaves do seu tipo (retrato completo); o que o Med ainda não tem vai como `null`. Chave a
+mais ou a menos recusa a mensagem inteira (422).
+
+- `conta.criada`, `conta.atualizada`: `id` (inteiro), `nomeDoMedico`, `especialidade` (texto ou `null`), `cidade` e
+  `uf` (`null` até o Med guardar), `modalidade` (`presencial`, `telemedicina`, `as_duas` ou `null`), `agenda`
+  (`aberta`, `fechada` ou `null`), `enderecoDoSite` (`nome.bluejus.com.br` ou `null`), `situacaoDoSite` (`publicado`,
+  `retido`, `fora_do_ar`), `motivosDoSite` (lista de códigos curtos, pode ser vazia), `situacaoDaConta`,
+  `questionario` (0 a 100 ou `null`), `criadaEm` (`AAAA-MM-DD`), `ultimoAcesso` (`AAAA-MM-DD` ou `null`).
+- `usuario.criado`, `usuario.atualizado`, `usuario.removido`: `id` (inteiro, o usuário no Med), `conta` (inteiro),
+  `nome`, `papel` (`titular`, `secretaria`), `situacao` (`ativo`, `inativo`, `removido`). Nunca o e-mail (L2).
+- Os outros tipos ganham as chaves no PR do Med que os enviar (20 a 23), registradas aqui.
 
 ### Proibidos (nunca entram, em nenhuma das duas APIs)
 
@@ -543,11 +580,12 @@ Além das decisões da seção 2. Nenhum item está aberto.
    cima, como no desenho 21 (último item, só para o Master do BlueJus e o Master Med), e entra no PR 2.
 6. **Nome no cabeçalho** ("FARLEI ASSIS DA ROCHA · MASTER · MED BLUEJUS") é dado de exemplo: sai o nome de quem
    está logado.
-7. **Domínio dos sites**: **decidido pelo desenho em 07/12**: `med.bluejus.com.br`, cada conta em
-   `nome.med.bluejus.com.br`. O desenho 21 traz a configuração global "Domínio dos sites" com esse valor e o texto
-   "Cada conta publica em nome.med.bluejus.com.br" (linhas 217 e 448 do protótipo). O `med.html` do modelo da
-   Dra. Geovanna, mais antigo, fala em `nome.bluejus.com.br` e perde: esse texto precisa ser corrigido antes de o
-   site de divulgação ir ao ar. O valor continua editável nas Configurações globais. Criar o DNS é ação do Samuel.
+7. **Domínio dos sites**: **substituído em 08/12 pelo Samuel** (seção de decisões): o site de cada médico fica
+   em `nome.bluejus.com.br`, e a plataforma em `med.bluejus.com.br`. O valor padrão de "Domínio dos sites" nas
+   Configurações globais passa a `bluejus.com.br`. O desenho 21 (linhas 217 e 448 do protótipo, "Cada conta publica
+   em nome.med.bluejus.com.br") ficou desatualizado nesse ponto, e o `med.html` do modelo da Dra. Geovanna, que fala
+   em `nome.bluejus.com.br`, está certo. Histórico: em 07/12 valia `nome.med.bluejus.com.br`, pelo desenho 21. O
+   valor continua editável nas Configurações globais. Criar o DNS é ação do Samuel.
 8. **Recompensas**: decidido pelo Coordenador em 07/12: concessão automática ao atingir o critério, com
    registro na auditoria; o Med aplica (regra 12 da seção 4).
 
