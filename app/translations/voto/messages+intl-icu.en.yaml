@@ -755,6 +755,9 @@ voto:
                 detalhe: '{assembleia} · {n} of {aptos} voted'
                 assistir: Watch
                 unidades: Units
+                menu:
+                    assistir: Watch live
+                    lista_nominal: Voter list
             unidades_ao_vivo:
                 titulo: 'Units: {pauta}'
                 votaram: '{n} of {aptos} voted'

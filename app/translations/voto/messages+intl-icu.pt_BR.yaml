@@ -803,6 +803,10 @@ voto:
                 detalhe: '{assembleia} · {n} de {aptos} votaram'
                 assistir: Assistir
                 unidades: Unidades
+                # Menu de três pontos da linha (desenho 18 de 09/12/26, kMenu 'a'), também no clique direito.
+                menu:
+                    assistir: Assistir ao vivo
+                    lista_nominal: Lista nominal
             unidades_ao_vivo:
                 titulo: 'Unidades: {pauta}'
                 votaram: '{n} de {aptos} votaram'

@@ -253,6 +253,16 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $acompanhar = $this->client->request('GET', '/voto?aba=aco');
         self::assertSame(['Aprovação de contas', 'Obra ou benfeitoria'], $acompanhar->filter('.voto-aco-linha .voto-aco-nome > b')->each(static fn (Crawler $c): string => $c->text()), 'abertas primeiro');
         self::assertSame('AGO Residencial Jardim 2026 · 3 de 3 votaram', trim($acompanhar->filter('.voto-aco-linha .voto-aco-det')->first()->text()));
+        // Menu de três pontos da linha, que também abre no clique direito (data-voto-menu-linha): Assistir ao vivo em nova janela.
+        $assistirNoMenu = $acompanhar->filter('.voto-aco-linha[data-voto-menu-linha][data-pauta="' . $contas . '"] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"]')->first();
+        self::assertSame('Assistir ao vivo', trim($assistirNoMenu->text()));
+        self::assertStringEndsWith('/voto/assembleias/' . $id . '/pautas/' . $contas . '/assistir', (string) $assistirNoMenu->attr('href'));
+        self::assertSame('_blank', $assistirNoMenu->attr('target'));
+        self::assertNotNull($assistirNoMenu->attr('data-voto-assistir'), 'abre na mesma janela própria do botão Assistir');
+        self::assertCount(1, $assistirNoMenu->filter('i.bi-box-arrow-up-right'));
+        // Clique direito também na aba Votar e na linha da pauta na gestão: a linha leva o menu como filho direto.
+        self::assertGreaterThan(0, $this->client->request('GET', '/voto?aba=ele')->filter('.voto-votar-topo[data-voto-menu-linha] > .vKw[data-voto-menu]')->count());
+        self::assertCount(1, $painel->filter('#pauta-' . $contas . ' > .voto-pauta-topo[data-voto-menu-linha] > .vKw[data-voto-menu]'));
         $assistir = $this->client->request('GET', '/voto/assembleias/' . $id . '/pautas/' . $contas . '/assistir');
         self::assertResponseIsSuccessful();
         self::assertSame(['3', '3', '100%'], $assistir->filter('.g strong')->each(static fn (Crawler $c): string => $c->text()));
@@ -509,6 +519,8 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
 
         $linha = $tela->filter('[data-pauta="' . $pauta->getId() . '"]');
         self::assertCount(0, $linha->filter('a[data-voto-assistir]'));
+        self::assertCount(0, $linha->filter('.vKm a'), 'o menu da linha também não leva a uma pauta que espera a mesa');
+        self::assertSame('Assistir ao vivo', trim($linha->filter('.vKm > button[role="menuitem"][data-voto-indisponivel]')->first()->text()));
         $avisos = $linha->filter('button[data-voto-indisponivel]');
         self::assertGreaterThanOrEqual(1, $avisos->count());
         self::assertSame('Esta pauta ainda não foi aberta para votação. Abra a pauta em Gestão eleitoral.', $avisos->first()->attr('data-voto-indisponivel'));
