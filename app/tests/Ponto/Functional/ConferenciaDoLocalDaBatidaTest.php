@@ -140,9 +140,12 @@ final class ConferenciaDoLocalDaBatidaTest extends JusPrimeWebTestCase
         // Depois de ligada, a checagem de V4 responde "ainda não tem", como no instante em que dois pedidos chegam juntos.
         $cego = new class (static::getContainer()->get(ManagerRegistry::class)) extends ConferenciaDeLocalRepository {
             public bool $naoVe = false;
+            public int $vezesSemVer = 0;
 
             public function existeDaBatida(Tenant $escritorio, int $batidaId): bool
             {
+                $this->vezesSemVer += $this->naoVe ? 1 : 0;
+
                 return !$this->naoVe && parent::existeDaBatida($escritorio, $batidaId);
             }
         };
@@ -154,6 +157,7 @@ final class ConferenciaDoLocalDaBatidaTest extends JusPrimeWebTestCase
 
         $resposta = $this->conferir($id, self::DENTRO);
 
+        self::assertSame(1, $cego->vezesSemVer, 'sanidade: o pedido passou pela checagem cega e foi a única do banco que decidiu');
         self::assertResponseStatusCodeSame(409);
         self::assertSame(['success' => false, 'message' => 'O local desta batida já foi conferido.'], $resposta);
         self::assertSame(['divergente'], array_column($this->conferencias(), 'resultado'));

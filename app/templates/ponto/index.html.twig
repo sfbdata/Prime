@@ -2440,11 +2440,24 @@
             );
             // O `watchPosition` só avisa quando a posição muda. Com a pessoa parada na mesa, a primeira leitura (em
             // geral imprecisa, `incerta`) seria a única; a releitura pede uma posição nova de tempos em tempos.
-            conferencia.releitura = setInterval(() => navigator.geolocation.getCurrentPosition(
+            conferencia.releitura = setInterval(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);
+        } catch (e) {
+            pararConferenciaDoLocal(conferencia);
+        }
+    }
+
+    // Só pede a posição quando a leitura pode ser enviada: com um envio em curso ou antes do intervalo, o GPS não liga
+    // à toa. O erro síncrono da API (política de permissões) encerra a conferência, em vez de se repetir no console.
+    function relerPosicaoDaConferencia(conferencia) {
+        if (conferencia.parada || conferencia.enviando || Date.now() < conferencia.proximoEnvio) {
+            return;
+        }
+        try {
+            navigator.geolocation.getCurrentPosition(
                 (posicao) => enviarConferenciaDoLocal(conferencia, posicao),
                 () => {},
                 { enableHighAccuracy: true, maximumAge: 0, timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS }
-            ), CONFERENCIA_DO_LOCAL_INTERVALO_MS);
+            );
         } catch (e) {
             pararConferenciaDoLocal(conferencia);
         }

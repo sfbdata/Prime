@@ -121,8 +121,12 @@ final class ConferenciaDoLocalJsTest extends TestCase
         $inicio = self::corpo('function iniciarConferenciaDoLocal(dados) {');
 
         self::assertStringContainsString('const CONFERENCIA_DO_LOCAL_INTERVALO_MS = 30000;', $tela);
-        self::assertStringContainsString('conferencia.releitura = setInterval(() => navigator.geolocation.getCurrentPosition(', $inicio);
-        self::assertMatchesRegularExpression('/timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS \}\s+\), CONFERENCIA_DO_LOCAL_INTERVALO_MS\);/', $inicio);
+        $releitura = self::corpo('function relerPosicaoDaConferencia(conferencia) {');
+        self::assertStringContainsString('conferencia.releitura = setInterval(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);', $inicio);
+        self::assertStringContainsString('if (conferencia.parada || conferencia.enviando || Date.now() < conferencia.proximoEnvio) {', $releitura, 'o GPS não liga à toa');
+        self::assertStringContainsString('navigator.geolocation.getCurrentPosition(', $releitura);
+        self::assertStringContainsString('timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS }', $releitura);
+        self::assertMatchesRegularExpression('/\} catch \(e\) \{\s+pararConferenciaDoLocal\(conferencia\);/', $releitura, 'o erro síncrono da API encerra a conferência');
         self::assertStringNotContainsString('pararConferenciaDoLocal(conferenciaDoLocal)', $tela, 'a batida nova não desliga a conferência da anterior');
     }
 
