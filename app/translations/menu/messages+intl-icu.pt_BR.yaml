@@ -306,6 +306,159 @@ menu:
             p17:
                 titulo: Agora o treinamento
                 texto: 'Você já sabe onde fica cada coisa, {chamada}. O próximo passo é ver o sistema trabalhando: no seu perfil, em Acesso guiado, escolha a simulação de atendimento e acompanhe um caso do começo ao fim. Bom trabalho.'
+            fases:
+                detalhar: 'Detalhar mais'
+                menos: 'Mostrar menos'
+                abrir_tela: 'Abrir esta tela'
+                aviso: 'Este comando não está nesta tela. Use Abrir esta tela para ver o botão destacado no lugar certo.'
+                janela:
+                    rotulo: 'APROFUNDADO POR MÓDULO'
+                    aria: 'Aprofundado por módulo'
+                    titulo_feitas: 'Você já concluiu {k} de {m} módulos'
+                    titulo_inicio: '{chamada}, escolha o módulo'
+                    texto: 'Cada fase cobre uma aba do sistema, botão por botão, em poucos minutos. Onde houver mais a dizer, o balão oferece Detalhar mais. Faça na ordem que quiser, uma por vez.'
+                    selo_concluida: 'CONCLUÍDA'
+                    selo_parou: '{n} DE {m}'
+                    selo_passos: '{m} PASSOS'
+                    voltar: 'Voltar aos roteiros'
+                    fechar: 'Fechar'
+                exp:
+                    nome: 'Expediente'
+                    sub: 'A lista de pastas e tudo o que se faz a partir dela.'
+                    p1:
+                        titulo: 'A tela de trabalho do escritório'
+                        texto: 'O Expediente lista todas as pastas da conta. Daqui saem a abertura de pasta, a busca, os filtros, a visualização e o acesso a cada caso.'
+                        mais: 'A lista respeita o seu acesso: quem tem perfil restrito vê só as pastas em que é responsável e as que foram compartilhadas com ele. O contador no alto mostra quantas pastas existem no total e quantas estão na página, e o número da pasta, o NUP, é o identificador que acompanha o caso em todos os módulos.'
+                    p2:
+                        titulo: 'Busca'
+                        texto: 'Um campo só procura por número da pasta, nome do cliente, réu, ação e número do processo.'
+                        mais: 'Não é preciso escolher o tipo de busca: digite o que lembrar e o sistema compara com todos esses campos ao mesmo tempo. Trechos parciais funcionam, acentos são ignorados, e a busca convive com os filtros, ou seja, ela procura dentro do que já estiver filtrado.'
+                    p3:
+                        titulo: 'Filtro por responsável'
+                        texto: 'Mostra apenas as pastas de uma pessoa da equipe. Serve para cobrar, redistribuir e conferir carga de trabalho.'
+                        mais: 'Use junto com o filtro de prioridade para encontrar o que está parado e urgente na mão de alguém. Para redistribuir, use o clique direito na linha da pasta, em Alterar responsável: a pasta passa a aparecer em Demandas da nova pessoa.'
+                    p4:
+                        titulo: 'Prioridade'
+                        texto: 'Classifica a pasta em normal, alta ou urgente, e o filtro separa o que precisa de atenção hoje.'
+                        mais: 'A prioridade é um critério do escritório, não do processo. Combine com o período para montar a fila do dia: prioridade alta mais prazo próximo é a primeira coisa a resolver pela manhã.'
+                    p5:
+                        titulo: 'Período'
+                        texto: 'Limita a lista às pastas abertas entre duas datas.'
+                        mais: 'É o filtro que responde perguntas de gestão: quantas pastas entraram no mês, o que foi aberto desde a última reunião. Combinado com a exportação das colunas visíveis em planilha (CSV), vira relatório.'
+                    p6:
+                        titulo: 'Visualizar'
+                        texto: 'Escolhe o modo da lista (detalhes, detalhes compactos, lista, cartões ou cartões grandes) e quantas pastas cabem por página. O botão de colunas, ao lado da lista, escolhe quais colunas aparecem.'
+                        mais: 'Cada pessoa tem a sua configuração, salva na própria conta, e os nomes das colunas podem ser trocados para o vocabulário do escritório em Configurações. Quem trabalha em tela pequena costuma deixar só NUP, cliente, responsável e metas.'
+                    p7:
+                        titulo: 'Nova Pasta'
+                        texto: 'Abre o cadastro da pasta: nome do cliente e ação. Você fica como responsável, e a pasta nasce com o NUP.'
+                        mais: 'O cadastro do processo é feito dentro da pasta, não aqui: abra a pasta criada e inclua o número no padrão do CNJ. Com o número salvo, o Push passa a monitorar aquele processo e os andamentos chegam sozinhos. Uma pasta pode ter mais de um processo vinculado, útil quando há cautelar, execução e recurso correndo juntos. Se a pasta ainda for consulta, deixe sem processo: o restante do sistema funciona do mesmo jeito.'
+                    p8:
+                        titulo: 'Marcadores'
+                        texto: 'A coluna da esquerda agrupa pastas por etiqueta, com a contagem de cada grupo.'
+                        mais: 'Marcadores são do escritório, não do processo: fase, carteira de cliente, origem, o que fizer sentido. Aceitam submarcadores e podem ser reordenados. Clicar em um marcador filtra a lista; clicar de novo volta ao acervo geral.'
+                    p9:
+                        titulo: 'A linha da pasta'
+                        texto: 'Clicar abre a pasta. O clique direito abre o menu de ações sem sair da lista.'
+                        mais: 'Pelo menu do clique direito dá para abrir em outra aba, copiar o número e o nome, trocar o responsável e o marcador, trancar a pasta e destacar a linha. A prioridade muda clicando na etiqueta de prioridade da linha. O botão Lixeira, no alto, guarda por 30 dias os documentos e subpastas excluídos, com restauração, então nada se perde por engano.'
+                dem:
+                    nome: 'Demandas'
+                    sub: 'As pastas que estão na sua mão, com os mesmos filtros do Expediente.'
+                    p1:
+                        titulo: 'Para que serve'
+                        texto: 'Demandas é a lista das pastas em que você é o responsável, com filtros por prioridade, período e situação.'
+                        mais: 'A diferença para o Expediente é o recorte: lá aparecem todas as pastas da conta, aqui só as suas. A diferença para Minhas Metas é o que se acompanha: aqui são as pastas; lá, as metas com prazo dentro delas.'
+                    p2:
+                        titulo: 'Nova demanda'
+                        texto: 'Abre uma pasta nova, com o próximo número do acervo geral e você como responsável.'
+                        mais: 'O cadastro é o mesmo da Nova Pasta do Expediente: nome do cliente e ação. Para passar a pasta a outra pessoa, troque o responsável depois, pelo clique direito na linha: ela sai da sua lista e entra nas Demandas da outra pessoa.'
+                    p3:
+                        titulo: 'Agrupar por marcador'
+                        texto: 'Os mesmos marcadores do Expediente aparecem aqui como coluna, que você liga no botão de colunas.'
+                        mais: 'O marcador da pasta muda pelo clique direito na linha, em Alterar marcador. Para ver as pastas agrupadas por marcador, com a contagem de cada um, use a coluna da esquerda do Expediente. O marcador não muda o responsável nem o prazo.'
+                    p4:
+                        titulo: 'Concluir e reabrir'
+                        texto: 'O filtro Situação separa as pastas ativas das suspensas, canceladas e arquivadas.'
+                        mais: 'Na própria lista, o duplo clique no selo da situação alterna entre Ativo e Arquivado; as outras situações mudam dentro da pasta. O que se conclui e se reabre, com o registro de quem fez e quando, são as metas, na tela Minhas Metas.'
+                met:
+                    nome: 'Minhas Metas'
+                    sub: 'O que está na sua mão hoje.'
+                    p1:
+                        titulo: 'A sua lista'
+                        texto: 'Reúne as metas das pastas atribuídas a você, em ordem de urgência.'
+                        mais: 'É a tela por onde vale a pena começar o dia. Cada pessoa vê a própria lista, inclusive quem é secundário. As metas vêm em grupos (atrasadas, vencem em 7 dias, aguardando revisão, no prazo, sem prazo e concluídas) e, dentro de cada grupo, pelo prazo. As abas mostram também as metas que você criou e as que acompanha.'
+                    p2:
+                        titulo: 'Concluir etapa'
+                        texto: 'Dá baixa na etapa e passa a meta para a próxima etapa da pasta, ou encerra a pasta quando é a última.'
+                        mais: 'Ao concluir, você escolhe quem fica com a próxima etapa e o prazo dela. A sua meta é concluída e a da próxima pessoa entra na lista dela, com aviso, sem você precisar avisar. O botão aparece nas metas abertas de que você cuida.'
+                    p3:
+                        titulo: 'Filtros'
+                        texto: 'Separe por busca, prioridade e prazo quando a lista crescer.'
+                        mais: 'Em semanas cheias, filtre pelo prazo Vencem em 7 dias: é o recorte que mostra o que realmente não pode esperar. Limpar filtros devolve a lista completa.'
+                push:
+                    nome: 'Push Processual'
+                    sub: 'O acompanhamento automático dos processos e das publicações.'
+                    p1:
+                        titulo: 'O que o Push faz'
+                        texto: 'Acompanha os processos nos tribunais e as publicações das OABs cadastradas, e avisa quando chega publicação.'
+                        mais: 'São duas fontes diferentes: o andamento, que vem do tribunal e conta o que aconteceu nos autos, e a publicação, que vem do diário oficial e costuma iniciar prazo. O sistema separa as duas, porque a conduta é diferente.'
+                    p2:
+                        titulo: 'Cadastrar o monitoramento'
+                        texto: 'Cadastre a OAB do escritório, em OABs monitoradas, ou o processo pelo número para iniciar o acompanhamento.'
+                        mais: 'Monitorar pela OAB é o que dá cobertura: tudo o que for publicado em nome daquele advogado chega, inclusive de processo que ainda não está no sistema. Monitorar pelo número serve para acompanhar um processo específico nos tribunais. As OABs ficam na aba OABs monitoradas: cadastre todas as do escritório logo no começo.'
+                    p3:
+                        titulo: 'Vincular à pasta'
+                        texto: 'Ligue a publicação ou o processo à pasta do cliente para o histórico ficar completo.'
+                        mais: 'Vinculado, o andamento aparece dentro da pasta, e da publicação dá para criar a meta já com o prazo. Publicação sem pasta aparece com o selo Avulsa e tem filtro próprio, que é onde se descobre processo que ninguém cadastrou.'
+                    p4:
+                        titulo: 'Tratar o que chegou'
+                        texto: 'Marque como lida depois de ler e tomar a providência, para separar o novo do já visto.'
+                        mais: 'Esse é o ritual diário do Push: abrir, ler, criar a meta com o prazo quando houver, e marcar como lida. As não lidas ficam destacadas e têm contador próprio; cumprido o prazo, marque Prazo cumprido.'
+                ass:
+                    nome: 'Assinatura'
+                    sub: 'Envio e acompanhamento de documentos assinados eletronicamente.'
+                    p1:
+                        titulo: 'Para que serve'
+                        texto: 'Envia procuração, contrato e declaração para assinatura eletrônica e acompanha quem já assinou.'
+                        mais: 'Evita a ida do cliente ao escritório para assinar papel, e deixa a prova do aceite guardada junto do documento, com data, hora e identificação de quem assinou.'
+                    p2:
+                        titulo: 'Novo envio'
+                        texto: 'Escolha o documento, informe os signatários e envie.'
+                        mais: 'Vale definir a ordem quando a assinatura de um depende da do outro, por exemplo cliente primeiro e advogado depois. Cada signatário recebe o próprio link, e dá para enviar um lembrete a quem está na vez. Os modelos de procuração, contrato e declaração já vêm com os dados do escritório; os do cliente você preenche no passo Dados.'
+                    p3:
+                        titulo: 'Acompanhamento'
+                        texto: 'A lista mostra a situação de cada envio: aguardando (com quantos já assinaram), concluído, recusado, expirado ou cancelado.'
+                        mais: 'Envio parado é tarefa, não espera: pelo menu da linha dá para enviar um lembrete ao signatário da vez. Concluído, o documento assinado vai para a pasta, se o envio estiver vinculado a ela.'
+                age:
+                    nome: 'Agenda'
+                    sub: 'Audiências, prazos e compromissos, com lembretes.'
+                    p1:
+                        titulo: 'Três coisas na mesma tela'
+                        texto: 'Audiência, prazo processual e compromisso interno convivem aqui, porque disputam o mesmo dia.'
+                        mais: 'Separar agenda de prazo é o erro mais comum de organização: o prazo é o que determina o que você pode e não pode marcar na semana. Por isso eles ficam juntos, com cores distintas.'
+                    p2:
+                        titulo: 'Novo compromisso'
+                        texto: 'Informe tipo, data, horário, pasta vinculada e lembrete.'
+                        mais: 'Para prazo, escolha o tipo Prazo e deixe o lembrete com a maior folga, um dia antes, e não para a hora do vencimento. Os prazos das pastas entram na agenda sozinhos. Local e link de videoconferência vão no campo de observações.'
+                    p3:
+                        titulo: 'Visões'
+                        texto: 'Mês para planejar, semana para trabalhar, dia para executar.'
+                        mais: 'A visão de semana é a que mais rende no escritório: mostra a carga real e deixa evidente o dia que está sobrecarregado, antes de você aceitar mais um compromisso nele.'
+                ext:
+                    nome: 'Trabalho Externo'
+                    sub: 'Diligências e serviços feitos fora do escritório.'
+                    p1:
+                        titulo: 'Para que serve'
+                        texto: 'Envia o pedido de diligência à Central BlueJus, que localiza profissionais parceiros em outras comarcas.'
+                        mais: 'É o que permite atender cliente de fora da sua praça sem recusar o caso nem viajar: cópia de processo, protocolo físico, audiência de conciliação, constatação. O serviço fica registrado na própria solicitação, com as propostas, o checklist, a conversa e o pagamento.'
+                    p2:
+                        titulo: 'Publicar a diligência'
+                        texto: 'Em Nova solicitação, descreva o serviço, a comarca e o prazo.'
+                        mais: 'Descrição objetiva recebe proposta melhor: diga o que precisa ser feito, onde, até quando e o que deve voltar como comprovação, nos campos de objetivo e instruções. Anexe o que o parceiro precisa levar. O valor vem na proposta do parceiro.'
+                    p3:
+                        titulo: 'Escolher o parceiro'
+                        texto: 'As propostas chegam dentro da solicitação, com valor, despesas, prazo e escopo.'
+                        mais: 'Compare escopo e prazo antes do preço: diligência refeita custa duas vezes. Aceita a proposta, o parceiro segue o checklist e anexa os documentos da execução na própria solicitação.'
         js:
             idioma_erro: Não foi possível trocar o idioma.
             aba_erro: Não foi possível carregar agora. Recarregue a página e tente de novo.
