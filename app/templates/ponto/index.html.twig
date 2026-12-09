@@ -2440,7 +2440,7 @@
             );
             // O `watchPosition` só avisa quando a posição muda. Com a pessoa parada na mesa, a primeira leitura (em
             // geral imprecisa, `incerta`) seria a única; a releitura pede uma posição nova de tempos em tempos.
-            conferencia.releitura = setInterval(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);
+            agendarReleituraDaConferencia(conferencia);
         } catch (e) {
             pararConferenciaDoLocal(conferencia);
         }
@@ -2448,8 +2448,17 @@
 
     // Só pede a posição quando a leitura pode ser enviada: com um envio em curso ou antes do intervalo, o GPS não liga
     // à toa. O erro síncrono da API (política de permissões) encerra a conferência, em vez de se repetir no console.
+    // Um prazo de cada vez, remarcado a cada volta (sem tique fixo): parar a conferência desmarca o que estiver armado.
+    function agendarReleituraDaConferencia(conferencia) {
+        conferencia.releitura = setTimeout(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);
+    }
+
     function relerPosicaoDaConferencia(conferencia) {
-        if (conferencia.parada || conferencia.enviando || Date.now() < conferencia.proximoEnvio) {
+        if (conferencia.parada) {
+            return;
+        }
+        agendarReleituraDaConferencia(conferencia);
+        if (conferencia.enviando || Date.now() < conferencia.proximoEnvio) {
             return;
         }
         try {
@@ -2469,7 +2478,7 @@
         }
         conferencia.parada = true;
         clearTimeout(conferencia.prazo);
-        clearInterval(conferencia.releitura);
+        clearTimeout(conferencia.releitura);
         if (conferencia.idDoWatch !== null) {
             navigator.geolocation.clearWatch(conferencia.idDoWatch);
             conferencia.idDoWatch = null;
@@ -2682,6 +2691,13 @@
             depoisDaBusca: ultimaBuscaDaTela,
         };
         confirmadasDaPagina = confirmadasDaPagina.filter((outra) => outra.tipo !== tipo).concat([confirmada]);
+        // Spec ponto-sem-gps-rede-do-escritorio K1: a batida confirmada que entrou pela rede tem o local conferido
+        // depois, sem mudar a tela. O erro daqui nunca chega ao aviso da batida.
+        try {
+            iniciarConferenciaDoLocal(gravada);
+        } catch (e) {
+            console.log('Conferência do local não começou:', e && e.message);
+        }
     }
 
     // Guarda a batida do toque na fila, com o MESMO identificador e a MESMA hora do toque. Devolve false quando não
@@ -3362,7 +3378,6 @@
                 // Sem `await`: um erro da atualização não pode cair no `catch` abaixo, que diria "sem confirmação"
                 // de uma batida que o servidor confirmou.
                 atualizarDepoisDaBatida(avisos.length === 0);
-                iniciarConferenciaDoLocal(dadosDaBatida);   // K1: só a batida aceita pela rede, sem mudar a tela
                 // E12: a batida externa entrou; o texto guardado na página sai.
                 if (payload.trabalhoExterno === true) {
                     textoDoTrabalhoExterno = '';

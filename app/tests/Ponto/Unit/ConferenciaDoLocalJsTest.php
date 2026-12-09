@@ -58,11 +58,10 @@ final class ConferenciaDoLocalJsTest extends TestCase
         $tela = self::tela();
         $inicio = self::corpo('function iniciarConferenciaDoLocal(dados) {');
 
-        self::assertMatchesRegularExpression(
-            '/atualizarDepoisDaBatida\(avisos\.length === 0\);\s+iniciarConferenciaDoLocal\(dadosDaBatida\);/',
-            $tela,
-        );
-        self::assertSame(1, substr_count($tela, 'iniciarConferenciaDoLocal(dadosDaBatida)'), 'só o sucesso do toque começa a conferência');
+        $confirmada = self::corpo('function registrarBatidaConfirmada(tipoDoToque, dados) {');
+        self::assertMatchesRegularExpression('/try \{\s+iniciarConferenciaDoLocal\(gravada\);\s+\} catch \(e\) \{/', $confirmada, 'o erro da conferência não chega ao aviso da batida');
+        self::assertSame(1, substr_count($tela, 'iniciarConferenciaDoLocal(gravada)'), 'só a batida confirmada começa a conferência');
+        self::assertSame(1, substr_count($tela, 'registrarBatidaConfirmada(payload.tipo, resultado.data && resultado.data.data);'), 'e ela só é confirmada no sucesso do toque');
         self::assertStringContainsString("dados.pelaRede !== true || !Number.isInteger(dados.id)", $inicio);
         self::assertStringContainsString('const CONFERENCIA_DO_LOCAL_PRAZO_MS = 10 * 60 * 1000;', $tela);
         self::assertStringContainsString('setTimeout(() => pararConferenciaDoLocal(conferencia), CONFERENCIA_DO_LOCAL_PRAZO_MS);', $inicio);
@@ -122,8 +121,13 @@ final class ConferenciaDoLocalJsTest extends TestCase
 
         self::assertStringContainsString('const CONFERENCIA_DO_LOCAL_INTERVALO_MS = 30000;', $tela);
         $releitura = self::corpo('function relerPosicaoDaConferencia(conferencia) {');
-        self::assertStringContainsString('conferencia.releitura = setInterval(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);', $inicio);
-        self::assertStringContainsString('if (conferencia.parada || conferencia.enviando || Date.now() < conferencia.proximoEnvio) {', $releitura, 'o GPS não liga à toa');
+        self::assertStringContainsString('agendarReleituraDaConferencia(conferencia);', $inicio);
+        self::assertStringContainsString(
+            'conferencia.releitura = setTimeout(() => relerPosicaoDaConferencia(conferencia), CONFERENCIA_DO_LOCAL_INTERVALO_MS);',
+            self::corpo('function agendarReleituraDaConferencia(conferencia) {'),
+        );
+        self::assertMatchesRegularExpression('/if \(conferencia\.parada\) \{\s+return;\s+\}\s+agendarReleituraDaConferencia\(conferencia\);/', $releitura, 'parada, não remarca');
+        self::assertStringContainsString('if (conferencia.enviando || Date.now() < conferencia.proximoEnvio) {', $releitura, 'o GPS não liga à toa');
         self::assertStringContainsString('navigator.geolocation.getCurrentPosition(', $releitura);
         self::assertStringContainsString('timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS }', $releitura);
         self::assertMatchesRegularExpression('/\} catch \(e\) \{\s+pararConferenciaDoLocal\(conferencia\);/', $releitura, 'o erro síncrono da API encerra a conferência');
@@ -137,7 +141,7 @@ final class ConferenciaDoLocalJsTest extends TestCase
 
         self::assertStringContainsString('navigator.geolocation.clearWatch(conferencia.idDoWatch);', $parar);
         self::assertStringContainsString('clearTimeout(conferencia.prazo);', $parar);
-        self::assertStringContainsString('clearInterval(conferencia.releitura);', $parar);
+        self::assertStringContainsString('clearTimeout(conferencia.releitura);', $parar);
         self::assertStringNotContainsString('clearWatch(idDoWatch)', $parar);
     }
 }
