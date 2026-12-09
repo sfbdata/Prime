@@ -159,6 +159,46 @@ class ParticipacaoNaPautaRepository extends ServiceEntityRepository
         return $horarios;
     }
 
+    /**
+     * Pautas em que o comprovante da unidade já saiu sozinho para o e-mail cadastrado, com a hora do envio. Chave: id
+     * da pauta. Só a hora do envio: nada sobre a escolha.
+     *
+     * @return array<int, \DateTimeImmutable>
+     */
+    public function comprovantesEnviadosDaUnidade(UnidadeDaAssembleia $unidade): array
+    {
+        $enviados = [];
+        foreach ($this->findBy(['unidade' => $unidade, 'tenant' => $unidade->getTenant()]) as $participacao) {
+            if (null !== $participacao->getComprovanteEnviadoEm()) {
+                $enviados[(int) $participacao->getPauta()->getId()] = $participacao->getComprovanteEnviadoEm();
+            }
+        }
+
+        return $enviados;
+    }
+
+    /**
+     * Claim atômico do envio automático do comprovante: marca a hora só se ninguém marcou antes. Devolve true para quem
+     * ganhou (e deve enviar); false se outra entrega da mesma mensagem já enviou ou está enviando.
+     */
+    public function reservarEnvioDoComprovante(ParticipacaoNaPauta $participacao, \DateTimeImmutable $agora): bool
+    {
+        return 1 === $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE voto.assembleia_participacao SET comprovante_enviado_em = :agora
+                WHERE id = :id AND tenant_id = :tenant AND comprovante_enviado_em IS NULL',
+            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $participacao->getId(), 'tenant' => $participacao->getTenant()->getId()],
+        );
+    }
+
+    /** O envio falhou: devolve o claim, para a próxima tentativa da fila poder enviar. */
+    public function liberarEnvioDoComprovante(ParticipacaoNaPauta $participacao): void
+    {
+        $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE voto.assembleia_participacao SET comprovante_enviado_em = NULL WHERE id = :id AND tenant_id = :tenant',
+            ['id' => $participacao->getId(), 'tenant' => $participacao->getTenant()->getId()],
+        );
+    }
+
     /** Reiniciar ou apagar a simulação: apaga as participações da assembleia do escritório (SQL direto, na transação do UseCase). */
     public function apagarDaAssembleia(Assembleia $assembleia): void
     {

@@ -34,6 +34,13 @@ class ParticipacaoNaPauta implements TenantAware
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $registradaEm;
 
+    /**
+     * Quando o comprovante saiu sozinho para o e-mail cadastrado da unidade. Gravada só por SQL direto, no claim
+     * atômico do envio ({@see ParticipacaoNaPautaRepository::reservarEnvioDoComprovante()}); nula = não enviado.
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $comprovanteEnviadoEm = null;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: UnidadeDaAssembleia::class)]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -73,5 +80,10 @@ class ParticipacaoNaPauta implements TenantAware
     public function getRegistradaEm(): \DateTimeImmutable
     {
         return $this->registradaEm;
+    }
+
+    public function getComprovanteEnviadoEm(): ?\DateTimeImmutable
+    {
+        return $this->comprovanteEnviadoEm;
     }
 }

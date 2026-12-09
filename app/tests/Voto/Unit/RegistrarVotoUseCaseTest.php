@@ -19,6 +19,7 @@ use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Enum\SigiloDoVoto;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
+use App\Voto\Message\EnviarComprovanteDoVoto;
 use App\Voto\Repository\LiberacaoDoVotoRepository;
 use App\Voto\Repository\OpcaoDaPautaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
@@ -36,7 +37,10 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * O voto do morador (spec docs/specs/voto-assembleia-condominio.md, seções 1 e 2), com os repositórios do domínio
@@ -70,6 +74,9 @@ final class RegistrarVotoUseCaseTest extends TestCase
     private array $somados = [];
     /** @var list<ParticipacaoNaPauta> */
     private array $participacoesSalvas = [];
+    private MessageBusInterface&MockObject $bus;
+    /** @var list<object> */
+    private array $despachadas = [];
 
     protected function setUp(): void
     {
@@ -88,6 +95,14 @@ final class RegistrarVotoUseCaseTest extends TestCase
         $this->participacoes->method('salvar')->willReturnCallback(function (ParticipacaoNaPauta $p): void {
             $this->passos[] = 'insert';
             $this->participacoesSalvas[] = $p;
+            $this->definirId($p, 500);
+        });
+        $this->bus = $this->createMock(MessageBusInterface::class);
+        $this->bus->method('dispatch')->willReturnCallback(function (object $m): Envelope {
+            $this->passos[] = 'dispatch';
+            $this->despachadas[] = $m;
+
+            return new Envelope($m);
         });
         $this->opcoes->method('somarVotos')->willReturnCallback(function (array $escolhidas, string $peso): void {
             $this->passos[] = 'somar';
@@ -565,6 +580,70 @@ final class RegistrarVotoUseCaseTest extends TestCase
         self::assertCount(1, $this->participacoesSalvas);
     }
 
+    #[TestDox('Unidade com e-mail: o envio automático do comprovante é pedido só depois do commit, com o id da participação')]
+    public function testPedeOEnvioDoComprovanteDepoisDoCommit(): void
+    {
+        [$unidade, $pauta] = $this->cenario(PesoDoVoto::Fracao, '0.025000');
+        (new \ReflectionProperty($unidade, 'email'))->setValue($unidade, 'morador@exemplo.com');
+
+        $this->caso()->executar(RegistrarVotoInput::deUma(self::TOKEN, 10, (int) $this->opcao($pauta, 1)->getId()));
+
+        self::assertSame(['begin', 'insert', 'gravar', 'somar', 'flush', 'commit', 'dispatch'], $this->passos);
+        self::assertCount(1, $this->despachadas);
+        self::assertInstanceOf(EnviarComprovanteDoVoto::class, $this->despachadas[0]);
+        self::assertSame(500, $this->despachadas[0]->participacaoId);
+    }
+
+    #[TestDox('Sem e-mail cadastrado: o voto vale e nada vai para a fila')]
+    public function testNaoPedeOEnvioSemEmail(): void
+    {
+        [, $pauta] = $this->cenario(PesoDoVoto::Fracao, '0.025000');
+
+        $this->caso()->executar(RegistrarVotoInput::deUma(self::TOKEN, 10, (int) $this->opcao($pauta, 1)->getId()));
+
+        self::assertCount(1, $this->participacoesSalvas);
+        self::assertSame([], $this->despachadas);
+    }
+
+    #[TestDox('Simulação: o voto vale e nenhum comprovante sai sozinho')]
+    public function testNaoPedeOEnvioNaSimulacao(): void
+    {
+        [$unidade, $pauta] = $this->cenario(PesoDoVoto::Fracao, '0.025000');
+        (new \ReflectionProperty($unidade, 'email'))->setValue($unidade, 'morador@exemplo.com');
+        (new \ReflectionProperty($unidade->getAssembleia(), 'simulacao'))->setValue($unidade->getAssembleia(), true);
+
+        $this->caso()->executar(RegistrarVotoInput::deUma(self::TOKEN, 10, (int) $this->opcao($pauta, 1)->getId()));
+
+        self::assertCount(1, $this->participacoesSalvas);
+        self::assertSame([], $this->despachadas);
+    }
+
+    #[TestDox('Voto recusado: nada vai para a fila')]
+    public function testNaoPedeOEnvioNaRecusa(): void
+    {
+        [$unidade, $pauta] = $this->cenario(PesoDoVoto::Fracao, '0.025000');
+        (new \ReflectionProperty($unidade, 'email'))->setValue($unidade, 'morador@exemplo.com');
+        $this->participacoes->method('jaVotou')->willReturn(true);
+
+        $this->assertRecusa(RegistrarVotoUseCase::JA_VOTOU, (int) $this->opcao($pauta, 1)->getId());
+
+        self::assertSame([], $this->despachadas);
+    }
+
+    #[TestDox('Fila fora do ar ao pedir o envio: o voto já confirmado não vira erro')]
+    public function testFalhaDaFilaNaoDerrubaOVoto(): void
+    {
+        [$unidade, $pauta] = $this->cenario(PesoDoVoto::Fracao, '0.025000');
+        (new \ReflectionProperty($unidade, 'email'))->setValue($unidade, 'morador@exemplo.com');
+        $this->bus = $this->createMock(MessageBusInterface::class);
+        $this->bus->method('dispatch')->willThrowException(new \RuntimeException('fila fora do ar'));
+
+        $codigo = $this->caso()->executar(RegistrarVotoInput::deUma(self::TOKEN, 10, (int) $this->opcao($pauta, 1)->getId()));
+
+        self::assertStringStartsWith('BJV-', $codigo);
+        self::assertContains('commit', $this->passos);
+    }
+
     private function abrirOVoto(PautaDaAssembleia $pauta): void
     {
         $pauta->definirParticipacao(null, null, [], OrdemDasCandidaturas::Fixa, SigiloDoVoto::Aberto);
@@ -574,7 +653,7 @@ final class RegistrarVotoUseCaseTest extends TestCase
     {
         $link = new UnidadeDoLink(new TokenDaUnidade(self::SEGREDO), $this->unidades, $this->liberacoes);
 
-        return new RegistrarVotoUseCase($link, $this->pautas, $this->opcoes, $this->participacoes, $this->transacaoFalsa(), $this->relogio, new \App\Voto\Service\ComprovanteDoVoto('segredo-de-teste'), $this->nominais);
+        return new RegistrarVotoUseCase($link, $this->pautas, $this->opcoes, $this->participacoes, $this->transacaoFalsa(), $this->relogio, new \App\Voto\Service\ComprovanteDoVoto('segredo-de-teste'), $this->nominais, $this->bus, new NullLogger());
     }
 
     /** Transação de mentira que anota begin/gravar/flush/commit/rollback em $this->passos. */

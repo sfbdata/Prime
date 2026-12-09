@@ -673,8 +673,27 @@ final class CedulaControllerTest extends JusPrimeWebTestCase
         self::assertSame('Reenviar', trim($form->filter('button[type="submit"]')->text()));
         self::assertSame('Baixar comprovante', trim($cp->filter('.vCp > .vCpL > a.vB.vP[data-vc-comprovante-pdf]')->text()));
         self::assertSame('Em imagem', trim($cp->filter('.vCp > .vCpL > button.vB[data-vc-comprovante-imagem]')->text()));
-        self::assertCount(0, $cp->filter('.vCpAut'), 'com e-mail cadastrado, a linha do envio automático só entra com o envio automático');
+        self::assertSame('enviando', $cp->filter('.vCp > .vCpAut')->attr('data-vc-comprovante-auto'), 'voto recente com e-mail: a fila ainda vai enviar');
+        self::assertSame('Enviando o comprovante para ' . $this->unidade->getEmail() . '...', trim($cp->filter('.vCp > .vCpAut')->text()));
         self::assertCount(0, $pagina->filter('.vcComprovante'), 'o comprovante mora dentro do painel de voto registrado');
+    }
+
+    #[TestDox('Envio automático: "Enviamos..." depois do envio; voto antigo nunca enviado e simulação não prometem envio')]
+    public function testLinhaDoEnvioAutomaticoSegueOEnvio(): void
+    {
+        $participacao = ParticipacaoNaPautaFactory::createOne(['unidade' => $this->unidade, 'pauta' => $this->pauta, 'registradaEm' => new \DateTimeImmutable('-2 hours')])->_real();
+        $pagina = $this->client->request('GET', $this->link());
+        self::assertCount(1, $pagina->filter('.vVotou .vCp'));
+        self::assertCount(0, $pagina->filter('.vVotou .vCp > .vCpAut'), 'voto antigo que nunca saiu sozinho: nada de "Enviando..."');
+
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia_participacao SET comprovante_enviado_em = now() WHERE id = ?', [$participacao->getId()]);
+        $pagina = $this->client->request('GET', $this->link());
+        self::assertSame('enviado', $pagina->filter('.vVotou .vCp > .vCpAut')->attr('data-vc-comprovante-auto'));
+        self::assertSame('Enviamos o comprovante para ' . $this->unidade->getEmail() . ' assim que o voto foi registrado.', trim($pagina->filter('.vVotou .vCp > .vCpAut')->text()));
+
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia SET simulacao = true WHERE id = ?', [$this->assembleia->getId()]);
+        $pagina = $this->client->request('GET', $this->link());
+        self::assertCount(0, $pagina->filter('.vVotou .vCp > .vCpAut'), 'simulação não envia nem promete envio');
     }
 
     public function testEnviaComprovantePorEmailComCsrfEDestinatarioEditado(): void

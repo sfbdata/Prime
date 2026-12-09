@@ -168,6 +168,8 @@ voto:
             reenviar_aria: E-mail para reenviar o comprovante
             reenviar: Reenviar
             informe_email: Informe um e-mail abaixo para receber o comprovante.
+            enviado: 'Enviamos o comprovante para {email} assim que o voto foi registrado.'
+            enviando: 'Enviando o comprovante para {email}...'
         comprovante:
             campo: E-mail para receber o comprovante
             enviar: Enviar por e-mail
