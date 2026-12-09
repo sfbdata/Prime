@@ -205,14 +205,37 @@ body.voto-assistir { margin: 0; font-family: Arial, sans-serif; background: #f3f
 .voto-assistir .h i { font-style: normal; font-size: 12px; font-weight: bold; padding: 4px 8px; border-radius: 3px; border: 1px solid #fff; }
 .voto-assistir .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
 .voto-assistir .g div { background: #fff; border: 1px solid #d6e3ec; border-radius: 3px; padding: 14px 6px; text-align: center; }
-.voto-assistir .g strong { display: block; font-size: 40px; color: #0a6fa0; }
-.voto-assistir .g span { font-size: 13px; color: #34505f; }
+.voto-assistir .g strong { display: block; font-size: 54px; line-height: 1.05; color: #0a6fa0; }
+.voto-assistir .g span { font-size: 14px; color: #34505f; }
 .voto-assistir .b { position: relative; height: 18px; background: #dfe9f0; border-radius: 3px; }
 .voto-assistir .b u { display: block; height: 100%; background: #0a6fa0; border-radius: 3px; transition: width .4s; }
 .voto-assistir .b em { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #a3232b; }
 .voto-assistir p { font-size: 15px; font-weight: bold; margin: 12px 0 0; color: #8a6200; }
 .voto-assistir p.ok { color: #1e7b45; }
 .voto-assistir small { display: block; margin-top: 14px; font-size: 12px; color: #5b7383; line-height: 1.4; }
+/* Resultado (só pauta apurada) e botão Projetar, do desenho 18 (vivoHtml / vivoAbrir) */
+.voto-assistir .res { margin: 12px 0 0; padding: 13px 15px; background: #eaf7f0; border: 1px solid #bfe3cf; border-left: 5px solid #1e7b45; border-radius: 3px; }
+.voto-assistir .res span { display: block; font-size: 12px; font-weight: bold; letter-spacing: .9px; text-transform: uppercase; color: #1e7b45; }
+.voto-assistir .res b { display: block; margin-top: 3px; font-size: 23px; color: #155e35; }
+.voto-assistir .nominal { margin-top: 12px; font-size: 14px; }
+.voto-assistir .nominal div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #d6e3ec; }
+.pj.voto-assistir .nominal div { border-bottom-color: #2b6a88; }
+#proj { position: fixed; right: 14px; top: 14px; font: bold 12px Arial; color: #0a6fa0; background: #fff; border: 1px solid #cfe0ea; border-radius: 3px; padding: 7px 11px; cursor: pointer; z-index: 9; }
+/* Modo projeção (body.pj): fundo escuro, números enormes */
+body.voto-assistir.pj { background: #0b3550; color: #fff; }
+.pj.voto-assistir .vv { padding: 34px; }
+.pj.voto-assistir .h { background: #06283e; }
+.pj.voto-assistir .g div { background: #12465f; border-color: #2b6a88; }
+.pj.voto-assistir .g strong { color: #8fd2f5; font-size: 86px; }
+.pj.voto-assistir .g span { color: #cfe6f2; font-size: 18px; }
+.pj.voto-assistir .b { background: #1a4f6c; }
+.pj.voto-assistir .b u { background: #8fd2f5; }
+.pj.voto-assistir p { font-size: 22px; }
+.pj.voto-assistir p.ok { color: #8fe3b4; }
+.pj.voto-assistir small { color: #9fc3d6; font-size: 15px; }
+.pj.voto-assistir .res { background: #12465f; border-color: #2b6a88; }
+.pj.voto-assistir .res b { color: #8fe3b4; font-size: 34px; }
+.pj.voto-assistir .res span { color: #8fe3b4; }
 
 /* "Unidades" (painel de unidades da pauta): cores do desenho do Voto; a unidade que votou fica azul clara */
 .voto-assistir .voto-unidades-resumo { color: #12242f; font-size: 18px; margin: 14px 0 8px; }
