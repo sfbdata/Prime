@@ -25,6 +25,8 @@ final class MigracaoDaLiberacaoDoVotoTest extends KernelTestCase
     private const VERSAO = 'DoctrineMigrations\\Version20261109140000';
     /** As tabelas da assembleia de condomínio moram no schema `voto`: saem antes, senão o down do schema para nelas. */
     private const VERSAO_DA_ASSEMBLEIA = 'DoctrineMigrations\\Version20261109170000';
+    /** O Canal com a mesa tem chave estrangeira para a assembleia, a pauta e a unidade: sai antes de tudo. */
+    private const VERSAO_DO_CANAL_DA_MESA = 'DoctrineMigrations\\Version20261209200000';
     /** As ocorrências do eleitor têm chave estrangeira para a assembleia, a unidade e a pauta: saem antes delas. */
     private const VERSAO_DA_OCORRENCIA_DO_ELEITOR = 'DoctrineMigrations\\Version20261126150000';
     /** As ocorrências e avaliações do conselho têm chave estrangeira para a assembleia e a unidade: saem antes de tudo. */
@@ -37,6 +39,9 @@ final class MigracaoDaLiberacaoDoVotoTest extends KernelTestCase
     #[TestDox('down tira a tabela voto.liberacao e o schema voto; up devolve os dois, com a unicidade por escritório e o padrão não liberado')]
     public function testDownEUp(): void
     {
+        self::bootKernel();
+        self::assertSame(0, $this->executar('--down', self::VERSAO_DO_CANAL_DA_MESA));
+        self::ensureKernelShutdown();
         self::bootKernel();
         self::assertSame(0, $this->executar('--down', self::VERSAO_DA_OCORRENCIA_DO_ELEITOR));
         self::ensureKernelShutdown();
