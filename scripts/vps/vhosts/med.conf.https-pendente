@@ -1,0 +1,103 @@
+# vhost do Med BlueJus COM HTTPS, ainda NÃO ativo (pedido de 09/12/2026).
+#
+# ── O QUE SERVE ───────────────────────────────────────────────────────────────
+# med.bluejus.com.br (divulgação, criar conta, entrar e painel) e nome.bluejus.com.br (site de cada
+# médico). O Med roda no compose próprio (repositório sfbdata/med-bluejus, docker-compose.prod.yml,
+# projeto `med`): containers med_*_prod, banco próprio. Este nginx só termina o HTTPS e repassa ao
+# med_nginx_prod pela rede med_borda_net, que tem o label bluejus.nginx=conectar e por isso é ligada
+# a este nginx sozinha (scripts/vps/nginx-redes-conectar.sh). Este nginx nunca vê o PHP nem o banco
+# do Med.
+#
+# ── O CURINGA *.bluejus.com.br ────────────────────────────────────────────────
+# O nginx escolhe primeiro o nome EXATO, depois o curinga. Por isso bluejus.com.br, www, voto, sign,
+# connect, reuniao, ponto e assinatura continuam nos seus vhosts. Um subdomínio sem vhost próprio
+# passa a ir ao Med, que responde 404 para nome reservado ou conta inexistente
+# (EnderecoDaConta::RESERVADOS no Med). ATENÇÃO: server_name com regex (~) perde para o curinga.
+# Antes de ativar, confira que nenhum vhost de bluejus.com.br usa regex ou curinga:
+#   docker exec jusprime_nginx_prod nginx -T 2>/dev/null | grep -n 'server_name' | grep -E '~|\*'
+#
+# ── NÃO COPIE ESTE ARQUIVO PARA nginx/conf.d COMO .conf ANTES DO CERTIFICADO ──
+# O nginx carrega /etc/nginx/conf.d/*.conf. Um bloco `listen 443 ssl` apontando
+# para certificado inexistente faz o nginx FALHAR AO CARREGAR, e este nginx é
+# compartilhado: derrubaria bluejus.com.br, os sites, voto, connect, reuniao e
+# grupojusprime junto. Por isso o arquivo fica com sufixo .https-pendente.
+#
+# ── ORDEM CORRETA ─────────────────────────────────────────────────────────────
+#   1. DNS (Hostinger): registro A `med` e registro A `*`, os dois para o IP da VPS.
+#      O registro explícito ganha do curinga: os que já existem não mudam.
+#   2. conferir:   getent hosts med.bluejus.com.br; getent hosts teste-curinga.bluejus.com.br
+#   3. Med no ar (docs/producao.md do repositório do Med) e a rede ligada:
+#                  docker exec jusprime_nginx_prod getent hosts med_nginx_prod
+#   4. emitir o certificado curinga `curinga.bluejus.com.br` (*.bluejus.com.br), que exige o desafio
+#      DNS-01 (o webroot não serve para curinga). Comando no cabeçalho do gancho, se existir.
+#   5. só então:   cp scripts/vps/vhosts/med.conf.https-pendente nginx/conf.d/med.conf
+#   6. testar:     docker exec jusprime_nginx_prod nginx -t
+#   7. recarregar: docker exec jusprime_nginx_prod nginx -s reload
+#   8. conferir:   curl -sI https://med.bluejus.com.br | head -1
+#
+# O cron das 3h (`certbot renew`) passa a renovar este cert junto com os demais.
+
+# Log de acesso sem o token da troca de senha: o link de /senha/confirmar/ leva o token no caminho
+# (ESPEC do Med, l.431). Nomes com o prefixo med_ porque map e log_format valem para o http inteiro.
+map $request_uri $med_uri_no_log {
+    ~^/senha/confirmar/  /senha/confirmar/[omitido];
+    default              $request_uri;
+}
+log_format med_sem_token '$remote_addr - $remote_user [$time_local] "$request_method $med_uri_no_log $server_protocol" '
+                         '$status $body_bytes_sent "$http_referer" "$http_user_agent" $host';
+
+server {
+    listen 80;
+    server_name med.bluejus.com.br *.bluejus.com.br;
+    server_tokens off;
+    access_log /var/log/nginx/access.log med_sem_token;
+
+    # Precisa vir ANTES do redirect: com `return 301` no nível do server, o
+    # desafio do Let's Encrypt tomaria 301 e a validação falharia.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name med.bluejus.com.br *.bluejus.com.br;
+    server_tokens off;
+    access_log /var/log/nginx/access.log med_sem_token;
+
+    ssl_certificate     /etc/letsencrypt/live/curinga.bluejus.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/curinga.bluejus.com.br/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    # nosniff e Referrer-Policy vêm do nginx do Med. Sem Permissions-Policy de propósito: a sala da
+    # telemedicina usa câmera e microfone.
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # O maior corpo do Med (documentos pessoais, cerca de 34 MB em base64). O nginx do Med corta
+    # cada rota no limite dela (4 MB no geral, 64 KB na API do BlueJus).
+    client_max_body_size 36m;
+
+    location / {
+        # Nome resolvido na hora pelo DNS do Docker: o nginx sobe mesmo com o Med desligado (502 só
+        # aqui, nunca nos outros sites).
+        resolver 127.0.0.11 valid=10s;
+        set $med_upstream http://med_nginx_prod:80;
+        proxy_pass $med_upstream;
+
+        proxy_set_header Host $host;
+        # SOBRESCREVE, não acrescenta: o X-Forwarded-For que o visitante mandar é descartado. O Med
+        # confia só em quem o alcança (SYMFONY_TRUSTED_PROXIES=REMOTE_ADDR) e lê aqui o IP real,
+        # que vale para os limites por IP e o IP do termo da telemedicina.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_read_timeout 120s;
+    }
+}
