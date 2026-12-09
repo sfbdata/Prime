@@ -87,20 +87,29 @@
     if (!ov) return;
     const p = L[i], el = p[0] ? p[0]() : null, foco = ov.querySelector('.bjg-foco'), b = ov.querySelector('.bjg-balao'), W = window.innerWidth, H = window.innerHeight;
     let r = null; if (el) { r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) r = null; }
-    if (r) Object.assign(foco.style, { left: (r.left - 5) + 'px', top: (r.top - 5) + 'px', width: (r.width + 10) + 'px', height: (r.height + 10) + 'px', borderWidth: '2px' });
-    else Object.assign(foco.style, { left: '50%', top: '50%', width: '0', height: '0', borderWidth: '0' });
+    if (r) Object.assign(foco.style, { left: (r.left - 6) + 'px', top: (r.top - 6) + 'px', width: (r.width + 12) + 'px', height: (r.height + 12) + 'px', borderWidth: '3px', opacity: '1' });
+    else Object.assign(foco.style, { left: '50%', top: '50%', width: '0', height: '0', borderWidth: '0', opacity: '0' });
+    const bico = ov.querySelector('.bjg-bico'); delete bico.dataset.lado;
     if (W < 620) {
       const alto = !!r && r.top > H / 2;
       Object.assign(b.style, { left: '10px', right: '10px', width: 'auto', top: alto ? '10px' : 'auto', bottom: alto ? 'auto' : '10px' });
       return;
     }
-    const bw = b.offsetWidth, bh = b.offsetHeight; let x, y;
+    const bw = b.offsetWidth, bh = b.offsetHeight; let x, y, lado = '';
     if (!r) { x = (W - bw) / 2; y = (H - bh) / 2; }
-    else if (r.bottom + bh + 18 < H) { x = r.left + r.width / 2 - bw / 2; y = r.bottom + 16; }
-    else if (r.right + bw + 18 < W) { x = r.right + 16; y = r.top; }
-    else if (r.left - bw - 18 > 0) { x = r.left - bw - 16; y = r.top; }
-    else { x = r.left; y = r.top - bh - 16; }
-    Object.assign(b.style, { left: Math.max(10, Math.min(W - bw - 10, x)) + 'px', top: Math.max(10, Math.min(H - bh - 10, y)) + 'px', right: 'auto', bottom: 'auto' });
+    else if (r.bottom + bh + 20 < H) { lado = 'cima'; x = r.left + r.width / 2 - bw / 2; y = r.bottom + 18; }
+    else if (r.right + bw + 20 < W) { lado = 'esq'; x = r.right + 18; y = Math.max(10, r.top - 10); }
+    else if (r.left - bw - 20 > 0) { lado = 'dir'; x = r.left - bw - 18; y = Math.max(10, r.top - 10); }
+    else { lado = 'baixo'; x = r.left; y = r.top - bh - 18; }
+    x = Math.max(10, Math.min(W - bw - 10, x)); y = Math.max(10, Math.min(H - bh - 10, y));
+    Object.assign(b.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
+    if (lado) posBico(bico, lado, r, x, y, bw, bh);
+  }
+  /* Bico (desenho bj-guia-v3.js): na borda do balão voltada para o comando, preso a 18px das quinas. */
+  function posBico(bico, lado, r, x, y, bw, bh) {
+    const cx = Math.max(x + 18, Math.min(r.left + r.width / 2, x + bw - 18)), cy = Math.max(y + 18, Math.min(r.top + r.height / 2, y + bh - 18));
+    const p = { cima: [cx - 11, y - 11], baixo: [cx - 11, y + bh], esq: [x - 11, cy - 11], dir: [x + bw, cy - 11] }[lado];
+    bico.dataset.lado = lado; bico.style.left = p[0] + 'px'; bico.style.top = p[1] + 'px';
   }
 
   function no(tag, classe, texto) {
@@ -147,9 +156,10 @@
     const rodape = no('div', 'bjg-rodape');
     rodape.appendChild(botao('bjg-link', 'depois', t('menu.usuario.guia.depois'), f - 1.5));
     rodape.appendChild(botao('bjg-link', 'nao', t('menu.usuario.guia.nao'), f - 1.5));
+    const setas = no('span', 'bjg-setas', t('menu.usuario.guia.setas')); setas.style.fontSize = (f - 3) + 'px'; rodape.appendChild(setas);
     balao.appendChild(rodape);
 
-    ov.replaceChildren(foco, balao);
+    ov.replaceChildren(foco, no('div', 'bjg-bico'), balao);
     pos(); setTimeout(pos, 220);
     const prox = ov.querySelector('[data-g="prox"]'); if (prox) prox.focus({ preventScroll: true });
   }
