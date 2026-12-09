@@ -12,6 +12,7 @@
     var painel = document.getElementById('demandas-painel');
     if (!painel) { return; }
     var buscaTimer = 0;
+    var pedidoAtual = 0;
 
     function form() { return document.getElementById('formFiltrosPasta'); }
     function avisar(texto) { if (window.ExpAviso) { window.ExpAviso(texto); } else { window.alert(texto); } }
@@ -27,14 +28,43 @@
         });
     }
 
-    /* Só os resultados recarregam: a barra de filtro fica, e a busca não perde o foco. */
-    function recarregarResultados(extra) {
+    /* Efeito do desenho (dc `bxFx`, 1,3 s, o mesmo do Expediente, CSS em expediente-lista-12.css): "Só um instante,
+       estamos buscando em todo o sistema…" fica no lugar dos resultados até o tempo dele passar. */
+    var EFEITO_MS = 1300;
+    function mostrarEfeitoDeBusca(alvo) {
+        var caixa = document.createElement('div');
+        caixa.className = 'exp-busca-efeito';
+        caixa.setAttribute('role', 'status');
+        var txt = document.createElement('span');
+        txt.className = 'exp-busca-efeito-txt';
+        var ic = document.createElement('i');
+        ic.className = 'bi bi-stars';
+        ic.setAttribute('aria-hidden', 'true');
+        txt.appendChild(ic);
+        txt.appendChild(document.createTextNode(BJ_T.t('expediente.js.lista.buscando')));
+        var barra = document.createElement('span');
+        barra.className = 'exp-busca-efeito-barra';
+        barra.setAttribute('aria-hidden', 'true');
+        barra.appendChild(document.createElement('span'));
+        caixa.appendChild(txt);
+        caixa.appendChild(barra);
+        alvo.replaceChildren(caixa);
+    }
+
+    /* Só os resultados recarregam: a barra de filtro fica, e a busca não perde o foco. Com `opcoes.efeito`, o efeito
+       de busca aparece e, com `opcoes.aviso`, o aviso sai quando a lista nova estiver na tela. Só o pedido mais novo
+       escreve na tela: uma resposta atrasada (o efeito segura 1,3 s) não sobrescreve a lista de uma busca posterior. */
+    function recarregarResultados(extra, opcoes) {
         var f = form();
         if (!f) { return; }
         var params = new URLSearchParams(new FormData(f));
         Object.keys(extra || {}).forEach(function (k) { params.set(k, extra[k]); });
         var atual = document.getElementById('pastas-resultado');
-        if (atual) { atual.classList.add('pastas-carregando'); }
+        var efeito = !!(opcoes && opcoes.efeito) && !!atual;
+        var inicio = Date.now();
+        var pedido = ++pedidoAtual;
+        var anterior = efeito ? Array.prototype.slice.call(atual.childNodes) : null;
+        if (efeito) { mostrarEfeitoDeBusca(atual); } else if (atual) { atual.classList.add('pastas-carregando'); }
 
         fetch(f.getAttribute('action') + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) {
@@ -42,16 +72,25 @@
                 return r.text();
             })
             .then(function (html) {
+                var falta = efeito ? EFEITO_MS - (Date.now() - inicio) : 0;
+                return falta > 0 ? new Promise(function (ok) { setTimeout(function () { ok(html); }, falta); }) : html;
+            })
+            .then(function (html) {
+                if (pedido !== pedidoAtual) { return; }
                 var novo = new DOMParser().parseFromString(html, 'text/html').getElementById('pastas-resultado');
                 var alvo = document.getElementById('pastas-resultado');
                 if (novo && alvo) {
                     injetarHtmlComScripts(alvo, novo.innerHTML);
                     alvo.classList.remove('pastas-carregando');
                 }
+                if (opcoes && opcoes.aviso) { avisar(opcoes.aviso); }
             })
             .catch(function () {
+                if (pedido !== pedidoAtual) { return; }
                 var alvo = document.getElementById('pastas-resultado');
                 if (alvo) { alvo.classList.remove('pastas-carregando'); }
+                // O efeito apagou a lista: no erro, a lista de antes volta no lugar dele.
+                if (alvo && anterior) { alvo.replaceChildren.apply(alvo, anterior); }
                 avisar(BJ_T.t('expediente.js.lista.erro_carregar'));
             });
     }
@@ -71,15 +110,17 @@
         if (d) { d.value = direcao; }
     }
 
-    /* Título do acervo (dc `irTitulo`/`irPadrao`): todas as demandas, sem filtros, na ordem padrão. */
+    /* Título do acervo (dc `irTitulo`/`irPadrao`): todas as demandas, sem filtros, na ordem padrão (número da pasta,
+       do maior para o menor), com o efeito de busca e o aviso "Lista atualizada · todas as pastas visíveis". */
     function irPadrao() {
         var f = form();
         if (!f) { return; }
+        clearTimeout(buscaTimer);
         Array.prototype.forEach.call(f.elements, function (el) {
             if (el.matches('.js-pasta-busca, .js-pasta-filtro')) { el.value = ''; }
         });
-        ordenarPor('', '');
-        recarregarResultados({ page: 1 });
+        ordenarPor('nup', 'desc');
+        recarregarResultados({ page: 1 }, { efeito: true, aviso: BJ_T.t('expediente.js.trilho.lista_atualizada') });
     }
 
     // Busca com espera (mantém o foco); Enter aplica na hora.
