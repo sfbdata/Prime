@@ -57,7 +57,7 @@ final class GerarDocumentoDeAuditoriaUseCase
     /**
      * @throws AssembleiaNaoEncontradaException       404
      * @throws SemPermissaoParaVerAsUnidadesException  403
-     * @throws OperacaoInvalidaNaAssembleiaException   pauta que ainda espera a mesa
+     * @throws OperacaoInvalidaNaAssembleiaException   pauta que ainda espera a mesa, ou histórico da assembleia excluído
      */
     public function executar(Tenant $tenant, int $assembleiaId, int $pautaId, User $ator, string $emitidoPor): DocumentoDeAuditoria
     {
@@ -67,6 +67,8 @@ final class GerarDocumentoDeAuditoriaUseCase
         if (!$this->acesso->podeVerRelacao($ator, $assembleia)) {
             throw new SemPermissaoParaVerAsUnidadesException();
         }
+        // Casca (spec voto-excluir-historico-0912, §7): a lista de votantes e os códigos BJV saíram com o histórico.
+        $assembleia->exigirHistoricoPresente();
         if (EstadoDaPauta::Aguardando === $pauta->getEstado()) {
             throw new OperacaoInvalidaNaAssembleiaException(self::PAUTA_NAO_ABERTA);
         }

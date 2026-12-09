@@ -8,6 +8,7 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Entity\Assembleia;
 use App\Voto\EventListener\BarreiraDoHistoricoExcluidoListener;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
+use App\Voto\UseCase\GerarDocumentoDeAuditoriaUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -23,6 +24,7 @@ use Zenstruck\Foundry\Test\Factories;
  * Rota nova sem decisão faz este teste falhar.
  */
 #[CoversClass(BarreiraDoHistoricoExcluidoListener::class)]
+#[CoversClass(GerarDocumentoDeAuditoriaUseCase::class)]
 #[Group('voto')]
 final class CascaDoHistoricoExcluidoTest extends JusPrimeWebTestCase
 {
@@ -108,6 +110,26 @@ final class CascaDoHistoricoExcluidoTest extends JusPrimeWebTestCase
             } catch (OperacaoInvalidaNaAssembleiaException $e) {
                 self::assertSame(self::AVISO, $e->getMessage(), $acao);
             }
+        }
+    }
+
+    #[TestDox('O documento de auditoria da pauta da casca recusa também no UseCase, com o aviso, sem passar pela rota')]
+    public function testDocumentoDeAuditoriaRecusaNoUseCase(): void
+    {
+        $this->prepararEscritorioDoVoto();
+        $gestor = $this->primario();
+        $casca = $this->encerradaComHistorico($this->escritorio, 'AGO Auditoria');
+        $this->excluirPeloUseCase($casca, $gestor);
+        $this->em->clear();
+        $recarregada = $this->em->getRepository(Assembleia::class)->find($casca->getId());
+        self::assertInstanceOf(Assembleia::class, $recarregada);
+
+        try {
+            static::getContainer()->get(GerarDocumentoDeAuditoriaUseCase::class)
+                ->executar($recarregada->getTenant(), (int) $casca->getId(), (int) $this->primeiraPauta($recarregada)->getId(), $gestor, 'Comissão do Teste');
+            self::fail('O documento de auditoria devia recusar na casca.');
+        } catch (OperacaoInvalidaNaAssembleiaException $e) {
+            self::assertSame(self::AVISO, $e->getMessage());
         }
     }
 
