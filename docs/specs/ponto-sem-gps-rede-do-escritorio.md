@@ -189,7 +189,7 @@ apagada nem alterada. Migration `Version20261208320000` (número do Coordenador)
 - **F2** Só leitura depois de gravada (como `RedeDaSede`): sem setter, sem atualização.
 - **F3** Sai junto com o escritório (`PurgarEscritorioUseCase`, antes de `registro_ponto`), entra na cobertura de
   `AuditavelCoberturaTest` como as outras tabelas do Ponto e no backup do escritório (`ColetorDoPonto`), ao lado da
-  batida.
+  batida. O backup leva só o resultado (como a batida também não leva coordenada); a coordenada lida fica na tabela.
 
 ### 5.2 A rota (`POST /ponto/batida/{id}/conferencia`)
 
@@ -210,6 +210,8 @@ permissão de bater ponto). Regras em um UseCase (`ConferirLocalDaBatidaUseCase`
   decide, e o segundo recebe o 409 de V4 (nunca erro 500).
 - **V8** Trilha: eventos novos `LocalDaBatidaConferido` e `LocalDaBatidaDivergente` em `AcaoDaTrilhaDoPonto`, com o
   id da batida, o resultado, a sede e a distância. Sem IP e sem a rede. Textos em pt_BR e en.
+- **V10** O servidor não limita quantas leituras `incerta` chegam nos 10 minutos (só a tela limita, K3). É aceito:
+  `conferido` e `divergente` são finais, e a posição vem do navegador de qualquer forma (limite conhecido F17).
 - **V9** Resposta de sucesso: `{success: true, data: {resultado}}`. A conferência não muda a batida, o NSR, o
   comprovante nem o cálculo da folha.
 
@@ -217,6 +219,9 @@ permissão de bater ponto). Regras em um UseCase (`ConferirLocalDaBatidaUseCase`
 
 - **K1** Depois da resposta de sucesso com `data.pelaRede`, a tela guarda o id da batida e a hora, e mantém a busca
   do GPS (`watchPosition`) por 10 minutos.
+- **K1b** (achados da revisão) Com a pessoa parada o `watchPosition` pode não avisar de novo: a tela também pede uma
+  posição nova a cada 30 segundos, até o prazo. Cada batida tem a conferência dela: duas batidas pela rede em menos
+  de 10 minutos são conferidas as duas.
 - **K2** A primeira leitura que chegar nesse prazo é enviada à rota, sem ação da pessoa e sem mudar a tela.
 - **K3** Resposta `incerta`: a tela pode enviar uma leitura posterior, no máximo **3 envios** por batida. Resposta
   `conferido`, `divergente`, 404, 409 ou 422: para de tentar.

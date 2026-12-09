@@ -10,12 +10,14 @@ use App\Entity\Tenant\Tenant;
 use App\Ponto\Controller\ConferenciaDoLocalDaBatidaController;
 use App\Ponto\Entity\RedeDaSede;
 use App\Ponto\Entity\RegistroPonto;
+use App\Ponto\Repository\ConferenciaDeLocalRepository;
 use App\Ponto\Repository\RedeDaSedeRepository;
 use App\Ponto\Service\ChavesDoHmacDoPonto;
 use App\Ponto\Service\RedeDoPedido;
 use App\Ponto\UseCase\ConferirLocalDaBatidaUseCase;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\Bundle\DoctrineBundle\DataCollector\DoctrineDataCollector;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -130,6 +132,52 @@ final class ConferenciaDoLocalDaBatidaTest extends JusPrimeWebTestCase
 
         self::assertSame(['success' => true, 'data' => ['resultado' => 'conferido']], $this->conferir($id, self::DENTRO));
         self::assertCount(1, $this->conferencias());
+    }
+
+    #[TestDox('V7: o pedido que perde a corrida (a checagem não viu a conferência do outro) recebe o 409 pela única do banco, e a transação desfeita não deixa outro evento na trilha')]
+    public function testPerdedorDaCorridaNaoGravaEvento(): void
+    {
+        // Depois de ligada, a checagem de V4 responde "ainda não tem", como no instante em que dois pedidos chegam juntos.
+        $cego = new class (static::getContainer()->get(ManagerRegistry::class)) extends ConferenciaDeLocalRepository {
+            public bool $naoVe = false;
+
+            public function existeDaBatida(Tenant $escritorio, int $batidaId): bool
+            {
+                return !$this->naoVe && parent::existeDaBatida($escritorio, $batidaId);
+            }
+        };
+        static::getContainer()->set(ConferenciaDeLocalRepository::class, $cego);
+        $id = $this->baterPelaRede();
+        $this->conferir($id, self::LONGE);
+        self::assertResponseIsSuccessful();
+        $cego->naoVe = true;
+
+        $resposta = $this->conferir($id, self::DENTRO);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['success' => false, 'message' => 'O local desta batida já foi conferido.'], $resposta);
+        self::assertSame(['divergente'], array_column($this->conferencias(), 'resultado'));
+        self::assertSame(['batida_registrada', 'batida_aceita_pela_rede', 'local_da_batida_divergente'], array_column($this->eventos(), 'acao'));
+    }
+
+    #[TestDox('G2: a ficha do colaborador, vista pelo gestor, mostra o selo "Local divergente" no dia da batida')]
+    public function testSeloNaFichaDoGestor(): void
+    {
+        $gestor = $this->pessoa('gestor');
+        $this->vincularPrimario($gestor, $this->escritorio);
+        $id = $this->baterPelaRede();
+        $this->conferir($id, self::LONGE);
+        $hoje = new \DateTimeImmutable();
+
+        $this->logarComTenant($this->client, $gestor, $this->escritorio);
+        $ficha = $this->client->request('GET', sprintf('/tenant/%d/user/%d/edit-role?tab=ponto&competencia=%s', $this->escritorio->getId(), $this->ana->getId(), $hoje->format('Y-m')));
+
+        self::assertResponseIsSuccessful();
+        $linha = $ficha->filter(sprintf('#tab-ponto tr.pe-lin[data-chave-dia="%s"]', $hoje->format('Y-m-d')));
+        self::assertCount(1, $linha);
+        $selo = $linha->filter(sprintf('td.pe-larga:nth-child(2) > span.pe-tag.pe-tag--info.pe-tag--extra[title="%s"]', self::DICA_DO_SELO));
+        self::assertCount(1, $selo);
+        self::assertSame('Local divergente', trim($selo->text()));
     }
 
     #[TestDox('V3: depois de 10 minutos da batida, 422 "O prazo para conferir o local desta batida terminou." e nada gravado')]

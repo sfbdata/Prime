@@ -114,6 +114,18 @@ final class ConferenciaDoLocalJsTest extends TestCase
         self::assertStringNotContainsString('guardar', $envio);
     }
 
+    #[TestDox('K1: com a pessoa parada, a tela pede uma posição nova a cada 30 segundos; e cada batida tem a conferência dela')]
+    public function testReleituraComAPessoaParada(): void
+    {
+        $tela = self::tela();
+        $inicio = self::corpo('function iniciarConferenciaDoLocal(dados) {');
+
+        self::assertStringContainsString('const CONFERENCIA_DO_LOCAL_INTERVALO_MS = 30000;', $tela);
+        self::assertStringContainsString('conferencia.releitura = setInterval(() => navigator.geolocation.getCurrentPosition(', $inicio);
+        self::assertMatchesRegularExpression('/timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS \}\s+\), CONFERENCIA_DO_LOCAL_INTERVALO_MS\);/', $inicio);
+        self::assertStringNotContainsString('pararConferenciaDoLocal(conferenciaDoLocal)', $tela, 'a batida nova não desliga a conferência da anterior');
+    }
+
     #[TestDox('Parar a conferência desliga só a busca dela e o prazo')]
     public function testPararDesligaSoABuscaDaConferencia(): void
     {
@@ -121,6 +133,7 @@ final class ConferenciaDoLocalJsTest extends TestCase
 
         self::assertStringContainsString('navigator.geolocation.clearWatch(conferencia.idDoWatch);', $parar);
         self::assertStringContainsString('clearTimeout(conferencia.prazo);', $parar);
+        self::assertStringContainsString('clearInterval(conferencia.releitura);', $parar);
         self::assertStringNotContainsString('clearWatch(idDoWatch)', $parar);
     }
 }

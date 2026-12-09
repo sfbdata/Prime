@@ -2422,16 +2422,14 @@
     // Depois de uma resposta `incerta` ou de uma falha de rede, a próxima leitura espera este tempo: o GPS tem chance de
     // melhorar e os 3 envios não se gastam com leituras iguais, uma atrás da outra.
     const CONFERENCIA_DO_LOCAL_INTERVALO_MS = 30000;
-    let conferenciaDoLocal = null;
 
     // K1: só a batida que o servidor aceitou pela rede (`data.pelaRede`) e com o id (`data.id`, K6).
     function iniciarConferenciaDoLocal(dados) {
         if (!dados || dados.pelaRede !== true || !Number.isInteger(dados.id) || !('geolocation' in navigator)) {
             return;
         }
-        pararConferenciaDoLocal(conferenciaDoLocal);
-        const conferencia = { id: dados.id, hora: dados.hora, envios: 0, enviando: false, proximoEnvio: 0, parada: false, idDoWatch: null, prazo: null };
-        conferenciaDoLocal = conferencia;
+        // Cada batida tem a conferência dela: duas batidas pela rede em menos de 10 minutos são conferidas as duas.
+        const conferencia = { id: dados.id, hora: dados.hora, envios: 0, enviando: false, proximoEnvio: 0, parada: false, idDoWatch: null, prazo: null, releitura: null };
         conferencia.prazo = setTimeout(() => pararConferenciaDoLocal(conferencia), CONFERENCIA_DO_LOCAL_PRAZO_MS);
         try {
             conferencia.idDoWatch = navigator.geolocation.watchPosition(
@@ -2440,6 +2438,13 @@
                 (error) => console.log('Conferência do local sem leitura do GPS:', error && error.message),
                 { enableHighAccuracy: true, maximumAge: 0 }
             );
+            // O `watchPosition` só avisa quando a posição muda. Com a pessoa parada na mesa, a primeira leitura (em
+            // geral imprecisa, `incerta`) seria a única; a releitura pede uma posição nova de tempos em tempos.
+            conferencia.releitura = setInterval(() => navigator.geolocation.getCurrentPosition(
+                (posicao) => enviarConferenciaDoLocal(conferencia, posicao),
+                () => {},
+                { enableHighAccuracy: true, maximumAge: 0, timeout: CONFERENCIA_DO_LOCAL_INTERVALO_MS }
+            ), CONFERENCIA_DO_LOCAL_INTERVALO_MS);
         } catch (e) {
             pararConferenciaDoLocal(conferencia);
         }
@@ -2451,12 +2456,10 @@
         }
         conferencia.parada = true;
         clearTimeout(conferencia.prazo);
+        clearInterval(conferencia.releitura);
         if (conferencia.idDoWatch !== null) {
             navigator.geolocation.clearWatch(conferencia.idDoWatch);
             conferencia.idDoWatch = null;
-        }
-        if (conferenciaDoLocal === conferencia) {
-            conferenciaDoLocal = null;
         }
     }
 
