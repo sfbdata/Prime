@@ -77,6 +77,12 @@ rodar e incluir CERTBOT_DOMAIN=bluejus.com.br 'CERTBOT_VALIDATION=abc","x":"y'
 confere "valor com aspas" '[ "$(cat $TMP/e.rc)" != 0 ] && [ ! -f $TMP/e.chamadas ]'
 rodar f incluir 'CERTBOT_DOMAIN=a"b.bluejus.com.br' CERTBOT_VALIDATION=abc
 confere "domínio com aspas" '[ "$(cat $TMP/f.rc)" != 0 ] && [ ! -f $TMP/f.chamadas ]'
+rodar e2 incluir CERTBOT_DOMAIN=bluejus.com.br "CERTBOT_VALIDATION=$(printf 'abc\n"},{"x":"y')"
+confere "valor com quebra de linha" '[ "$(cat $TMP/e2.rc)" != 0 ] && [ ! -f $TMP/e2.chamadas ]'
+rodar f2 incluir "CERTBOT_DOMAIN=$(printf 'bluejus.com.br\n"x')" CERTBOT_VALIDATION=abc
+confere "domínio com quebra de linha" '[ "$(cat $TMP/f2.rc)" != 0 ] && [ ! -f $TMP/f2.chamadas ]'
+rodar e3 incluir CERTBOT_DOMAIN=bluejus.com.br
+confere "valor vazio" '[ "$(cat $TMP/e3.rc)" != 0 ] && [ ! -f $TMP/e3.chamadas ]'
 chmod 644 "$TOKEN_ARQ"
 rodar g incluir CERTBOT_DOMAIN=bluejus.com.br CERTBOT_VALIDATION=abc
 confere "token legível por outros (644)" '[ "$(cat $TMP/g.rc)" != 0 ] && [ ! -f $TMP/g.chamadas ] && grep -q "modo 600" $TMP/g.saida'

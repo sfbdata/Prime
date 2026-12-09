@@ -57,8 +57,11 @@ esac
 
 DOMINIO=${CERTBOT_DOMAIN:-}
 [ -n "$DOMINIO" ] || falhar "CERTBOT_DOMAIN vazio (quem chama este gancho é o certbot)"
-# Só letras minúsculas, números, ponto e hífen: o nome vai dentro do JSON.
-printf '%s' "$DOMINIO" | grep -Eq '^[a-z0-9.-]+$' || falhar "domínio com caractere inesperado"
+# Só letras minúsculas, números, ponto e hífen: o nome vai dentro do JSON. `case` confere o texto
+# inteiro (um grep casaria linha a linha e deixaria passar uma quebra de linha).
+case "$DOMINIO" in
+	*[!a-z0-9.-]*) falhar "domínio com caractere inesperado" ;;
+esac
 
 # Nome do registro relativo à zona: bluejus.com.br (o curinga chega sem o "*.") vira _acme-challenge;
 # med.bluejus.com.br vira _acme-challenge.med.
@@ -86,7 +89,9 @@ esac
 umask 077
 CABECALHO=$(mktemp)
 RESPOSTA=$(mktemp)
-trap 'rm -f "$CABECALHO" "$RESPOSTA"' EXIT INT TERM
+trap 'rm -f "$CABECALHO" "$RESPOSTA"' EXIT
+# No sh, o trap de sinal não encerra sozinho: sem o exit, o script seguiria sem o arquivo de cabeçalho.
+trap 'exit 1' INT TERM
 # printf é embutido no shell: o token não aparece na lista de processos.
 printf 'Authorization: Bearer %s\n' "$TOKEN" > "$CABECALHO"
 unset TOKEN
@@ -117,8 +122,10 @@ pedir() {
 
 if [ "$ACAO" = incluir ]; then
 	VALOR=${CERTBOT_VALIDATION:-}
-	# O valor do desafio é base64url: qualquer outro caractere quebraria o JSON.
-	printf '%s' "$VALOR" | grep -Eq '^[A-Za-z0-9_-]+$' || falhar "CERTBOT_VALIDATION vazio ou com caractere inesperado"
+	# O valor do desafio é base64url: qualquer outro caractere (aspas, quebra de linha) quebraria o JSON.
+	case "$VALOR" in
+		''|*[!A-Za-z0-9_-]*) falhar "CERTBOT_VALIDATION vazio ou com caractere inesperado" ;;
+	esac
 	pedir PUT "{\"overwrite\":false,\"zone\":[{\"name\":\"$NOME\",\"type\":\"TXT\",\"ttl\":300,\"records\":[{\"content\":\"$VALOR\"}]}]}"
 	log "TXT $NOME.$ZONA incluído; esperando ${ESPERA}s a publicação"
 	sleep "$ESPERA"
