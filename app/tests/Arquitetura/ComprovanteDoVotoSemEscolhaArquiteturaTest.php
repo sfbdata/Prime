@@ -29,6 +29,11 @@ final class ComprovanteDoVotoSemEscolhaArquiteturaTest extends TestCase
             'src/Voto/Message/EnviarComprovanteDoVoto.php',
             'src/Voto/MessageHandler/EnviarComprovanteDoVotoHandler.php',
             'templates/voto/cedula/comprovante_pdf.html.twig',
+            'src/Voto/UseCase/GerarDocumentoDeAuditoriaUseCase.php',
+            'src/Voto/Service/PdfDoDocumentoDeAuditoria.php',
+            'src/Voto/DTO/DocumentoDeAuditoria.php',
+            'src/Voto/DTO/VotanteNaAuditoria.php',
+            'templates/voto/assembleia/documento_auditoria_pdf.html.twig',
         ] as $arquivo) {
             yield $arquivo => [$arquivo];
         }
