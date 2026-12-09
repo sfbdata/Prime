@@ -395,8 +395,9 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 
 - `secao`: `contas`, `usuarios`, `inscricoes`, `consumo`, `chamados`, `artigos`, `indicacoes`. Seção desconhecida:
   422. As cinco últimas respondem `itens: []` até o PR do Med que fechar as chaves delas (21 a 23).
-- Cursor por identificador crescente: `depois` é o último `id` recebido (0 ou ausente no começo); `limite` padrão
-  200, máximo 500.
+- Cursor opaco, crescente: `depois` é o `proximo` devolvido pela página anterior (0 ou ausente no começo), nunca o
+  `id` de um item. Em `usuarios` o cursor anda pelo vínculo do usuário com a conta (quem está em duas contas aparece
+  duas vezes, com o mesmo `id`), então o `id` do último item não serve de cursor. `limite` padrão 200, máximo 500.
 - Resposta 200: `{"versao":1,"secao","itens":[{"tipo","dados"}],"proximo"}`. `tipo` e `dados` são os mesmos dos
   fatos da API 1 (`conta.atualizada` e `usuario.atualizado`, com as chaves desta seção 8); `proximo` é o `depois` da
   próxima página, ou `null` na última.
