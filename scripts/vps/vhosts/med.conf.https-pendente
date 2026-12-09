@@ -29,7 +29,8 @@
 #   3. Med no ar (docs/producao.md do repositório do Med) e a rede ligada:
 #                  docker exec jusprime_nginx_prod getent hosts med_nginx_prod
 #   4. emitir o certificado curinga `curinga.bluejus.com.br` (*.bluejus.com.br), que exige o desafio
-#      DNS-01 (o webroot não serve para curinga). Comando no cabeçalho do gancho, se existir.
+#      DNS-01 (o webroot não serve para curinga). Instalação, ensaio e emissão no cabeçalho de
+#      scripts/vps/certbot-dns-hostinger.sh (gancho do certbot para a API de DNS da Hostinger).
 #   5. só então:   cp scripts/vps/vhosts/med.conf.https-pendente nginx/conf.d/med.conf
 #   6. testar:     docker exec jusprime_nginx_prod nginx -t
 #   7. recarregar: docker exec jusprime_nginx_prod nginx -s reload
