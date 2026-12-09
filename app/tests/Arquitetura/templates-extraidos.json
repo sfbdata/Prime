@@ -48,7 +48,8 @@
         "js": [
             "menu-usuario.js",
             "configuracoes-usuario.js",
-            "acesso-guiado.js"
+            "acesso-guiado.js",
+            "acesso-guiado-cenas.js"
         ],
         "permitidos": [
             "PIX",

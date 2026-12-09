@@ -305,6 +305,97 @@ menu:
             p17:
                 titulo: Now the training
                 texto: 'You already know where everything is, {chamada}. The next step is to see the system at work: in your profile, under Guided tour, choose the client service simulation and follow a case from start to finish. Good work.'
+            abrir_tela: Open this screen
+            aviso_tela: This command is not on this screen. Use Open this screen to see the button highlighted in the right place.
+            pergunta:
+                dr: Dr.
+                dra: Dra.
+                nome: Just my name
+                chamar: I will call you {chamada}. You can change it later, just come back to this scene.
+            cena:
+                c1:
+                    nome: Before we start
+                    titulo: Shall we train together, {nome}?
+                    texto: 'Instead of explaining screen by screen, we will follow a case from start to finish, just as it happens in a real office. Our client is Maria Alves de Souza. She is fictitious, and nothing here touches your data. Before we start, how would you like me to call you?'
+                c2:
+                    nome: The client arrives
+                    titulo: Maria calls the office
+                    texto: '{chamada}, Maria was charged for a debt she already paid and wants to file a lawsuit. The first move is always the same: open the folder. In New Folder you register Maria and the system gives her a number, the NUP. From then on, everything about Maria lives under that number.'
+                    dica: A folder opened at the first contact is a folder that never gets lost.
+                c3:
+                    nome: Inside the folder
+                    titulo: Everything about Maria in one place
+                    texto: 'This is the folder from the inside: client details, linked lawsuits, documents, case events, deadlines and finances. When Maria calls asking how the case is going, this screen answers in ten seconds.'
+                    dica: Whoever finds things fast serves better, and a well served client recommends another.
+                c4:
+                    nome: Power of attorney and contract
+                    titulo: Maria signs without leaving home
+                    texto: The power of attorney and the fee agreement go from here to electronic signature, and the system shows who has signed and who has not. Until it comes back signed, the pending item shows up for you instead of being forgotten in a paper folder.
+                    dica: A contract signed before the first petition avoids ninety percent of fee disputes.
+                c5:
+                    nome: The case in court
+                    titulo: Push keeps watch while you work
+                    texto: Once the lawsuit is filed, Case Push follows Maria's case in the courts and the publications of the monitored OAB numbers. When something moves, the alert arrives before the deadline gets tight.
+                    dica: 'This is the module that gives back the most time: set up the office OAB numbers right at the start.'
+                c6:
+                    nome: Deadline and hearing
+                    titulo: A deadline is born from a publication
+                    texto: The deadline becomes an appointment with a reminder, next to Maria's hearing. Calendar, deadlines and hearings stay on the same screen, because in practice they compete for the same day.
+                    dica: A deadline that lives in the system does not depend on anyone's memory.
+                c7:
+                    nome: Who does what
+                    titulo: The work gets divided
+                    texto: In Requests you assign the tasks of Maria's folder to the team, with owner, deadline and status. Each person knows what is theirs without having to ask.
+                    dica: This is where the office stops depending only on you.
+                c8:
+                    nome: What is yours
+                    titulo: Your list for the day
+                    texto: 'Each person opens My Goals and sees only what is in their hands: folder goals, deadlines and what still needs an answer. It is the screen worth starting the day with.'
+                    dica: Ten minutes here in the morning save two hours of rushing in the afternoon.
+                c9:
+                    nome: The brief
+                    titulo: Time to write
+                    texto: 'In Petition you build Maria''s brief using what is already in the folder: client details, case number and documents. You write the argument, the system handles the repetitive part.'
+                    dica: Less typing means fewer errors in client details, the most expensive error to fix later.
+                c10:
+                    nome: The math
+                    titulo: How much Maria is owed
+                    texto: Adjustment, interest and settlement, with the indexes applied and the calculation report ready to attach to the case, without a side spreadsheet.
+                    dica: A calculation checked in the system is a calculation you can defend at the hearing.
+                c11:
+                    nome: The field task
+                    titulo: What happens outside the office
+                    texto: A copy is missing at a courthouse in another city. In Field Work you post the task and a partner correspondent takes it, with agreed deadline and price.
+                    dica: Serving outside your district stops being a problem and becomes a service.
+                c12:
+                    nome: The fees
+                    titulo: Winning the case and getting paid
+                    texto: FinBlue manages fees, bills and the office balance, entry by entry, with a comment on each change. It opens from the system menu.
+                    dica: An office that does not control its cash works for free without noticing.
+                c13:
+                    nome: The team
+                    titulo: Who worked, and when
+                    texto: The Time Clock keeps the team punches and issues the monthly timesheet with a validation code. It serves as internal control and as evidence, if ever needed.
+                    dica: Up to date work hours are one of the quietest savings in the office.
+                c14:
+                    nome: The whole office
+                    titulo: A case becomes a number
+                    texto: 'In the Firm Dashboard the cases add up: folders by stage, deadlines of the week, team productivity and revenue. It is the view that supports decisions, not guesses.'
+                    dica: Look at this dashboard once a week, on the same day and at the same time.
+                c15:
+                    nome: When you get stuck
+                    titulo: You are not alone
+                    texto: 'If something does not go as expected, open a ticket in the Service Desk: the answer and the history are recorded, and improvements you request go into the development queue.'
+                    dica: Much of what exists in BlueJus today was born from a ticket like that.
+                c16:
+                    nome: Maria's case
+                    titulo: Full cycle
+                    texto: Folder opened, power of attorney signed, case monitored, deadline met, brief filed, calculation done, field task solved and fee received. All of it went through a single tool, with no loose paper and nothing typed twice.
+                    dica: This is the cycle that repeats with every new client.
+                c17:
+                    nome: End of training
+                    titulo: All set, {chamada}
+                    texto: 'You just walked the path the office takes every day. Start with what bothers you most today: if it is deadlines, go to Case Push and the Calendar; if it is money, to FinBlue; if it is the team, to Requests. And you can repeat this simulation as many times as you like, whole or going back only to the scene you had doubts about.'
         js:
             idioma_erro: Could not change the language.
             aba_erro: Could not load right now. Reload the page and try again.

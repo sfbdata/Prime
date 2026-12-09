@@ -305,6 +305,97 @@ menu:
             p17:
                 titulo: Agora o treinamento
                 texto: 'Você já sabe onde fica cada coisa, {chamada}. O próximo passo é ver o sistema trabalhando: no seu perfil, em Acesso guiado, escolha a simulação de atendimento e acompanhe um caso do começo ao fim. Bom trabalho.'
+            abrir_tela: Abrir esta tela
+            aviso_tela: Este comando não está nesta tela. Use Abrir esta tela para ver o botão destacado no lugar certo.
+            pergunta:
+                dr: Dr.
+                dra: Dra.
+                nome: Só pelo nome
+                chamar: Vou te chamar de {chamada}. Dá para trocar depois, é só voltar nesta cena.
+            cena:
+                c1:
+                    nome: Antes de começar
+                    titulo: Vamos treinar juntos, {nome}?
+                    texto: 'Em vez de explicar tela por tela, a gente vai acompanhar um caso do começo ao fim, como acontece no escritório de verdade. A nossa cliente se chama Maria Alves de Souza, é fictícia, e nada aqui mexe nos seus dados. Antes de começar, como prefere que eu te chame?'
+                c2:
+                    nome: A cliente chega
+                    titulo: Maria liga para o escritório
+                    texto: '{chamada}, Maria foi cobrada por uma dívida que já pagou e quer entrar com ação. O primeiro movimento é sempre o mesmo: abrir a pasta. Em Nova Pasta você cadastra Maria e o sistema entrega um número a ela, o NUP. A partir daí, tudo o que for de Maria mora nesse número.'
+                    dica: Pasta aberta no primeiro contato é pasta que não se perde.
+                c3:
+                    nome: A pasta por dentro
+                    titulo: Tudo de Maria em um lugar só
+                    texto: 'Esta é a pasta por dentro: qualificação, processos vinculados, documentos, andamentos, prazos e o financeiro. Quando Maria ligar perguntando como está o caso, é esta tela que responde em dez segundos.'
+                    dica: Quem encontra rápido atende melhor, e cliente bem atendido indica outro.
+                c4:
+                    nome: Procuração e contrato
+                    titulo: Maria assina sem sair de casa
+                    texto: Procuração e contrato de honorários vão daqui para a assinatura eletrônica, e o sistema mostra quem já assinou e quem ainda não. Enquanto não voltar assinado, o pendente aparece para você, em vez de ficar esquecido numa pasta de papel.
+                    dica: Contrato assinado antes da primeira petição evita noventa por cento das discussões de honorários.
+                c5:
+                    nome: O processo nos tribunais
+                    titulo: O Push vigia enquanto você trabalha
+                    texto: Distribuída a ação, o Push Processual acompanha o processo de Maria nos tribunais e as publicações das OABs monitoradas. Quando alguma coisa se move, o aviso chega antes de o prazo apertar.
+                    dica: 'Este é o módulo que mais devolve tempo: configure as OABs do escritório logo no começo.'
+                c6:
+                    nome: Prazo e audiência
+                    titulo: Da publicação nasce um prazo
+                    texto: O prazo vira compromisso com lembrete, ao lado da audiência de Maria. Agenda, prazos e audiências ficam na mesma tela, porque na prática eles disputam o mesmo dia.
+                    dica: Prazo que mora no sistema não depende da memória de ninguém.
+                c7:
+                    nome: Quem faz o quê
+                    titulo: O trabalho se divide
+                    texto: Em Demandas você distribui as tarefas da pasta de Maria para a equipe, com responsável, prazo e situação. Cada pessoa passa a saber o que é dela sem precisar perguntar.
+                    dica: É aqui que o escritório deixa de depender só de você.
+                c8:
+                    nome: O que é seu
+                    titulo: A lista do seu dia
+                    texto: 'Cada pessoa abre Minhas Metas e vê só o que está na mão dela: metas da pasta, prazos e o que falta responder. É a tela por onde vale a pena começar o dia.'
+                    dica: Dez minutos aqui pela manhã evitam duas horas de corrida à tarde.
+                c9:
+                    nome: A peça
+                    titulo: Hora de escrever
+                    texto: 'Em Peticionar você monta a peça de Maria aproveitando o que já está na pasta: qualificação, número do processo e documentos. Você escreve a tese, o sistema cuida do repetitivo.'
+                    dica: Menos digitação é menos erro de qualificação, que é o erro mais caro de corrigir depois.
+                c10:
+                    nome: A conta
+                    titulo: Quanto Maria tem a receber
+                    texto: Atualização, juros e liquidação, com os índices aplicados e a memória de cálculo pronta para juntar aos autos, sem planilha paralela.
+                    dica: Cálculo conferido no sistema é cálculo que você defende na audiência.
+                c11:
+                    nome: A diligência
+                    titulo: O que acontece fora do escritório
+                    texto: Faltou uma cópia no fórum de outra cidade. Em Trabalho Externo você publica a diligência e um correspondente parceiro assume, com prazo e valor combinados.
+                    dica: Atender fora da sua comarca deixa de ser problema e vira serviço.
+                c12:
+                    nome: Os honorários
+                    titulo: Ganhar o caso e receber por ele
+                    texto: O FinBlue controla honorários, contas e o balanço do escritório, lançamento por lançamento, com comentário em cada alteração. Ele abre pelo menu do sistema.
+                    dica: Escritório que não controla o caixa trabalha de graça sem perceber.
+                c13:
+                    nome: A equipe
+                    titulo: Quem trabalhou, e quando
+                    texto: O Ponto Eletrônico guarda as batidas da equipe e emite a folha do mês com código de validação. Serve de controle interno e de prova, se um dia for preciso.
+                    dica: Registro de jornada em dia é uma das economias mais silenciosas do escritório.
+                c14:
+                    nome: O escritório inteiro
+                    titulo: Um caso vira número
+                    texto: 'No Painel do Escritório os casos aparecem somados: pastas por fase, prazos da semana, produtividade da equipe e faturamento. É a visão que sustenta decisão, e não palpite.'
+                    dica: Olhe este painel uma vez por semana, no mesmo dia e no mesmo horário.
+                c15:
+                    nome: Quando travar
+                    titulo: Você não fica sozinho
+                    texto: 'Se algo não sair como esperado, abra um chamado no Service Desk: a resposta e o histórico ficam registrados, e melhorias pedidas por você entram na fila de desenvolvimento.'
+                    dica: Boa parte do que existe hoje no BlueJus nasceu de um chamado como esse.
+                c16:
+                    nome: O caso de Maria
+                    titulo: Ciclo completo
+                    texto: Pasta aberta, procuração assinada, processo monitorado, prazo cumprido, peça protocolada, cálculo feito, diligência resolvida e honorário recebido. Tudo isso passou por uma ferramenta só, sem papel solto e sem nada digitado duas vezes.
+                    dica: Esse é o ciclo que se repete em cada cliente novo.
+                c17:
+                    nome: Fim do treinamento
+                    titulo: Pronto, {chamada}
+                    texto: 'Você acabou de percorrer o caminho que o escritório faz todo dia. Comece pelo que mais incomoda hoje: se for prazo, vá ao Push e à Agenda; se for dinheiro, ao FinBlue; se for equipe, a Demandas. E pode repetir esta simulação quantas vezes quiser, inteira ou voltando só na cena que ficou em dúvida.'
         js:
             idioma_erro: Não foi possível trocar o idioma.
             aba_erro: Não foi possível carregar agora. Recarregue a página e tente de novo.
