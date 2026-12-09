@@ -48,6 +48,7 @@ final class BarreiraDaEquipeListener
         'voto_assembleia_cedula' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_votar' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_comprovante_email' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
+        'voto_assembleia_cedula_comprovante_pdf' => 'PDF do comprovante do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_foto' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_ocorrencia' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
         'voto_assembleia_cedula_ocorrencia_enviar' => 'tela pública do eleitor, sem login: chega pelo token da unidade, que não é a equipe.',
