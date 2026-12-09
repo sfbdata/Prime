@@ -68,6 +68,11 @@
     {% if podeSala %}
         {% set itens = itens|merge([{rotulo: 'voto.assembleia.gestor.sala_virtual.menu'|trans, icone: 'bi-camera-video', janela: '#janela-sala-' ~ a.id}]) %}
     {% endif %}
+    {# Link da gravação: o vídeo só existe depois do fim, então o item vale também com a votação encerrada e em simulação. #}
+    {% set podeGravacao = edita and a.publicada and not a.arquivada %}
+    {% if podeGravacao %}
+        {% set itens = itens|merge([{rotulo: 'voto.assembleia.gestor.link_da_gravacao.menu'|trans, icone: 'bi-record-circle', janela: '#janela-gravacao-' ~ a.id}]) %}
+    {% endif %}
     {# Apagar votação (depois de Arquivar): só quem edita; janela que exige digitar o nome ou APAGAR. #}
     {% set podeApagar = edita and not a.simulacao and a.podeApagar %}
     {% if podeApagar %}
@@ -119,9 +124,13 @@
         </div>
     {% endif %}
     {% if podeSala %}{% include 'voto/assembleia/_janela_sala.html.twig' with {a: a, token: csrf_token('voto_assembleia_' ~ a.id)} only %}{% endif %}
+    {% if podeGravacao %}{% include 'voto/assembleia/_janela_gravacao.html.twig' with {a: a, token: csrf_token('voto_assembleia_' ~ a.id)} only %}{% endif %}
     {% if podeApagar %}{% include 'voto/assembleia/_janela_apagar.html.twig' with {a: a, token: csrf_token('voto_assembleia_' ~ a.id)} only %}{% endif %}
     {% if a.linkSalaVirtual %}
         <div class="vLin voto-sala-gestao" data-voto-sala-gestao><i class="bi bi-camera-video" aria-hidden="true"></i> {{ 'voto.assembleia.gestor.sala_virtual.rotulo'|trans }} <a href="{{ a.linkSalaVirtual }}" target="_blank" rel="noopener noreferrer">{{ a.linkSalaVirtual }}</a></div>
+    {% endif %}
+    {% if a.linkDaGravacao %}
+        <div class="vLin voto-gravacao-gestao" data-voto-gravacao-gestao><i class="bi bi-record-circle" aria-hidden="true"></i> {{ 'voto.assembleia.gestor.link_da_gravacao.rotulo'|trans }} <a href="{{ a.linkDaGravacao }}" target="_blank" rel="noopener noreferrer">{{ a.linkDaGravacao }}</a></div>
     {% endif %}
     <div class="vLin voto-acoes">
         {% if selecao is defined and selecao and edita %}

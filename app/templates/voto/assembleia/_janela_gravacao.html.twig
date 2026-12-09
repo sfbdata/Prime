@@ -1,0 +1,24 @@
+{#
+    Janela "Link da gravação" (mesma moldura .vModCiclo das janelas de ciclo, nunca modal do Bootstrap): o campo do link do
+    vídeo da reunião, colado depois do fim. Vale em qualquer estado da votação publicada, inclusive encerrada. Vazio apaga.
+    Abre pelo item do menu de três pontos com data-voto-janela="#janela-gravacao-{a.id}". CONTRATO: `a` (AssembleiaNoPainel)
+    e `token` (CSRF 'voto_assembleia_{a.id}'). Envia POST para voto_assembleia_link_da_gravacao; o servidor valida (só https, até 500).
+#}
+{% set id = 'janela-gravacao-' ~ a.id %}
+<div class="vModCiclo" data-voto-janela-raiz id="{{ id }}" hidden>
+    <div class="vModC" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-titulo">
+        <div class="vH"><i class="bi bi-record-circle"></i><span id="{{ id }}-titulo">{{ 'voto.assembleia.gestor.link_da_gravacao.titulo'|trans }}</span><span class="voto-espaco"></span><button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_ciclo.fechar'|trans }}</button></div>
+        <form method="post" action="{{ path('voto_assembleia_link_da_gravacao', {id: a.id}) }}" class="vModCorpo" data-voto-gravacao-form>
+            <input type="hidden" name="_token" value="{{ token }}">
+            <b>{{ a.titulo }}</b>
+            <label class="vL">{{ 'voto.assembleia.gestor.form.link_da_gravacao'|trans }}
+                <input class="vF" type="url" name="link_da_gravacao" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://drive.google.com/..." value="{{ a.linkDaGravacao }}">
+            </label>
+            <div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.link_da_gravacao.dica'|trans }}</div>
+            <div class="vModRodape">
+                <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_ciclo.cancelar'|trans }}</button>
+                <button type="submit" class="vB vP"><i class="bi bi-check2"></i>{{ 'voto.assembleia.gestor.link_da_gravacao.salvar'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>

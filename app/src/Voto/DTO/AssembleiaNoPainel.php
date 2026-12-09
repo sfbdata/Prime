@@ -49,6 +49,8 @@ final readonly class AssembleiaNoPainel
         public bool $editalAlteravel = true,
         /** Link da sala virtual do debate (Meet, Zoom, Teams...); nulo se a organização não informou. */
         public ?string $linkSalaVirtual = null,
+        /** Link da gravação da reunião (vídeo); nulo se ainda não foi colado. Só gestão e ata. */
+        public ?string $linkDaGravacao = null,
     ) {
     }
 
@@ -78,6 +80,7 @@ final readonly class AssembleiaNoPainel
             rotuloUnidade: $this->rotuloUnidade, rotuloBloco: $this->rotuloBloco,
             editalNome: $this->editalNome, editalTamanho: $this->editalTamanho, editalSha256: $this->editalSha256,
             editalChave: $this->editalChave, editalAlteravel: $this->editalAlteravel, linkSalaVirtual: $this->linkSalaVirtual,
+            linkDaGravacao: $this->linkDaGravacao,
         );
     }
 

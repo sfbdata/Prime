@@ -395,6 +395,8 @@ voto:
                 resultados: Resultados
                 relatorio: Relatório consolidado
             form:
+                link_da_gravacao: Link da gravação
+                link_da_gravacao_dica: 'Opcional. Depois da reunião, cole o link do vídeo gravado. Ele aparece na ata.'
                 cenario: Tipo de entidade
                 cnpj: 'CNPJ (opcional, separa entidades com nome parecido)'
                 evento: Evento
@@ -581,6 +583,7 @@ voto:
                 por_tempo: Por tempo definido
             # ---- Voto W2-6 (desenho 18, ataDocx e papel timbrado): minuta de ata em Word e em PDF.
             minuta:
+                gravacao: 'Gravação completa da assembleia: {link}'
                 botao: Minuta de ata
                 botao_pdf: Minuta em PDF
                 timbre: Papel timbrado para ata
@@ -823,6 +826,7 @@ voto:
                 nulo: 'Nulo (nº {numero})'
                 vazia: Nenhum voto registrado.
             ata:
+                gravacao: 'Gravação completa da assembleia: {link}'
                 titulo: RELATÓRIO CONSOLIDADO DA VOTAÇÃO
                 imprimir: Imprimir
                 resumo: Resumo da votação
@@ -938,6 +942,7 @@ voto:
                 ir_apuracao: Ir para a apuração
                 proxima: 'Próxima: {pauta}'
             ciclo:
+                link_da_gravacao_salvo: Link da gravação salvo.
                 suspensa: Votação suspensa. Retome quando a mesa decidir.
                 retomada: Votação retomada.
                 cancelada: Votação cancelada. Os votos ficam lacrados, sem apuração.
@@ -950,6 +955,12 @@ voto:
                 votacao_apagada: Votação apagada para sempre.
                 sala_virtual_salva: Link da sala virtual salvo.
             # ---- Voto redesign F1-2b e F1-3: telas do ciclo de vida da votação (desenho 18, 16/11).
+            link_da_gravacao:
+                rotulo: 'Gravação:'
+                menu: Link da gravação
+                titulo: Link da gravação da reunião
+                dica: 'Cole o link do vídeo gravado (Meet, Drive...). Deixe vazio para tirar o link. Ele aparece na ata.'
+                salvar: Salvar link
             chip_ciclo:
                 arquivada: Arquivada
                 cancelada: Cancelada

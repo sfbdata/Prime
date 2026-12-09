@@ -26,6 +26,8 @@ final readonly class AssembleiaInput
         public string $rotuloBloco = '',
         /** Link da sala virtual do debate (Meet, Zoom, Teams...); opcional, só http ou https. */
         public string $linkSalaVirtual = '',
+        /** Link da gravação da reunião; opcional, só https. */
+        public string $linkDaGravacao = '',
     ) {
     }
 

@@ -12,6 +12,7 @@ use App\Voto\UseCase\ArquivarAssembleiaUseCase;
 use App\Voto\UseCase\CancelarPautaUseCase;
 use App\Voto\UseCase\DesarquivarAssembleiaUseCase;
 use App\Voto\UseCase\DevolverPautaUseCase;
+use App\Voto\UseCase\DefinirLinkDaGravacaoDaAssembleiaUseCase;
 use App\Voto\UseCase\DefinirSalaVirtualDaAssembleiaUseCase;
 use App\Voto\UseCase\ApagarAssembleiaUseCase;
 use App\Voto\UseCase\ExcluirRascunhoDaAssembleiaUseCase;
@@ -174,6 +175,18 @@ final class CicloDaPautaController extends AbstractController
         return $this->executar($request, $id, static function () use ($definir, $tenant, $id, $link): void {
             $definir->executar($tenant, $id, $link);
         }, 'voto.assembleia.gestor.ciclo.sala_virtual_salva');
+    }
+
+    /** Troca o link da gravação (campo `link_da_gravacao`; vazio apaga), em qualquer estado da votação. */
+    #[Route('/voto/assembleias/{id}/link-da-gravacao', name: 'voto_assembleia_link_da_gravacao', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function linkDaGravacao(int $id, Request $request, DefinirLinkDaGravacaoDaAssembleiaUseCase $definir): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $link = trim((string) $request->request->get('link_da_gravacao', ''));
+
+        return $this->executar($request, $id, static function () use ($definir, $tenant, $id, $link): void {
+            $definir->executar($tenant, $id, $link);
+        }, 'voto.assembleia.gestor.ciclo.link_da_gravacao_salvo');
     }
 
     private static function motivo(Request $request): string

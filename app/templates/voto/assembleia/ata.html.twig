@@ -203,6 +203,9 @@
         <p data-voto-ata-sem-ocorrencias>{{ 'voto.assembleia.gestor.ata.nenhuma_ocorrencia'|trans }}</p>
     {% endif %}
 
+    {% if a.linkDaGravacao %}
+        <p data-voto-ata-gravacao>{{ 'voto.assembleia.gestor.ata.gravacao'|trans({link: a.linkDaGravacao}) }}</p>
+    {% endif %}
     <h2>{{ 'voto.assembleia.gestor.ata.termo'|trans }}</h2>
     <p>{{ 'voto.assembleia.gestor.ata.termo_1'|trans }}</p>
     <p>{{ 'voto.assembleia.gestor.ata.termo_2'|trans }}</p>
