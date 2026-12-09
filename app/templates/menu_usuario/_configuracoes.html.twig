@@ -38,6 +38,7 @@
      data-guia-links="{{ {
          expediente: path('expediente_index'), demandas: path('demandas_index'), metas: path('tarefa_minhas'), push: path('push_processual_index'),
          assinatura: path('assinatura_eletronica_index'), agenda: path('agenda_index'), trabalho: path('trabalho_externo_index'),
+         calculo: path('calculo_index'), ponto: path('ponto_index'), painel: path('dashboard_index'), servicedesk: path('service_desk_index'),
      }|json_encode|e('html_attr') }}">
     <div class="bjcf-caixa" role="dialog" aria-modal="true" aria-label="{{ 'menu.usuario.configuracoes.titulo'|trans }}">
         <div class="bjcf-topo">
@@ -215,4 +216,5 @@
 {% include 'menu_usuario/_filtros_de_cor.html.twig' %}
 <script src="{{ asset('js/configuracoes-usuario.js') }}" defer></script>
 <script src="{{ asset('js/acesso-guiado.js') }}" defer></script>
+<script src="{{ asset('js/acesso-guiado-cenas.js') }}" defer></script>
 <script src="{{ asset('js/acesso-guiado-fases.js') }}" defer></script>{# nível 3, depois do motor #}

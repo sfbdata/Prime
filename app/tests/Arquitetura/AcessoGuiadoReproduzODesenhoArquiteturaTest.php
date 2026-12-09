@@ -81,6 +81,60 @@ final class AcessoGuiadoReproduzODesenhoArquiteturaTest extends TestCase
         }
     }
 
+    #[TestDox('simulação de atendimento: 16 cenas numeradas e o fim, com texto, dica, pergunta e telas do desenho')]
+    public function testCenasDaSimulacao(): void
+    {
+        foreach (['pt_BR', 'en'] as $idioma) {
+            $guia = Yaml::parseFile(self::APP . '/translations/menu/messages+intl-icu.' . $idioma . '.yaml')['menu']['usuario']['guia'];
+            for ($n = 1; $n <= 17; ++$n) {
+                foreach (['nome', 'titulo', 'texto'] as $campo) {
+                    self::assertNotSame('', trim((string) ($guia['cena']['c' . $n][$campo] ?? '')), "cena.c$n.$campo $idioma");
+                }
+                // Cena 1 (pergunta) e o fim não têm dica; as outras 15 têm.
+                self::assertSame(!in_array($n, [1, 17], true), isset($guia['cena']['c' . $n]['dica']), "cena.c$n.dica $idioma");
+            }
+            foreach (['abrir_tela', 'aviso_tela'] as $chave) {
+                self::assertNotSame('', trim((string) ($guia[$chave] ?? '')), "$chave $idioma");
+            }
+            foreach (['dr', 'dra', 'nome', 'chamar'] as $chave) {
+                self::assertNotSame('', trim((string) ($guia['pergunta'][$chave] ?? '')), "pergunta.$chave $idioma");
+            }
+            self::assertStringContainsString('{chamada}', $guia['pergunta']['chamar']);
+        }
+
+        $pt = Yaml::parseFile(self::APP . '/translations/menu/messages+intl-icu.pt_BR.yaml')['menu']['usuario']['guia'];
+        self::assertSame('Vamos treinar juntos, {nome}?', $pt['cena']['c1']['titulo']);
+        self::assertSame('O trabalho se divide', $pt['cena']['c7']['titulo']);
+        self::assertSame('Quem faz o quê', $pt['cena']['c7']['nome']);
+        self::assertSame('Pronto, {chamada}', $pt['cena']['c17']['titulo']);
+        self::assertStringStartsWith('{chamada}, Maria foi cobrada', $pt['cena']['c2']['texto']);
+        self::assertSame('Este comando não está nesta tela. Use Abrir esta tela para ver o botão destacado no lugar certo.', $pt['aviso_tela']);
+        self::assertSame('Vou te chamar de {chamada}. Dá para trocar depois, é só voltar nesta cena.', $pt['pergunta']['chamar']);
+        self::assertSame('Só pelo nome', $pt['pergunta']['nome']);
+
+        $js = $this->ler('public/js/acesso-guiado-cenas.js');
+        self::assertSame(17, preg_match_all('/^\s+cena\(\d+,/m', $js), '17 cenas no desenho');
+        self::assertStringContainsString("cena(1, null, null, { pergunta: 1, dica: null })", $js);
+        self::assertStringContainsString("cena(17, null, null, { semNumero: 1, dica: null })", $js);
+        // Cena sem tela no sistema continua, só sem "Abrir esta tela" (Peticionar abre de dentro da pasta; FinBlue é outro sistema).
+        self::assertStringContainsString("cena(9, null,", $js);
+        self::assertStringContainsString("cena(12, null,", $js);
+        foreach (['B.extras.push', 'B.acoesAntes.push', 'B.acoesDoBalao.trat', 'B.acoesDoBalao.tela'] as $ponto) {
+            self::assertStringContainsString($ponto, $js, $ponto);
+        }
+
+        $modal = $this->ler('templates/menu_usuario/_configuracoes.html.twig');
+        self::assertMatchesRegularExpression('#js/acesso-guiado\.js\'\) \}\}" defer></script>\s*<script src="\{\{ asset\(\'js/acesso-guiado-cenas\.js\'\) \}\}" defer>#', $modal);
+        foreach (["calculo: path('calculo_index')", "ponto: path('ponto_index')", "painel: path('dashboard_index')", "servicedesk: path('service_desk_index')"] as $tela) {
+            self::assertStringContainsString($tela, $modal, $tela);
+        }
+
+        $css = $this->ler('public/css/acesso-guiado.css');
+        foreach (['border-radius: 18px', '#e8f3f9', '#eef6f2', '3px solid #1d7a5f', '#1f4738', '#fff7e6', '3px solid #d99f14', '#6b4e07', 'line-height: 1.45'] as $valor) {
+            self::assertStringContainsString($valor, $css, $valor);
+        }
+    }
+
     #[TestDox('o CSS do guia e do modal traz os valores literais do desenho (balão do bj-guia-v3.js: anel âmbar, pulso, bico, 446px)')]
     public function testValoresLiterais(): void
     {
