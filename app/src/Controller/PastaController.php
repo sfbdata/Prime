@@ -375,7 +375,8 @@ class PastaController extends AbstractController
             // ao fallback sem AJAX. Nome grande demais do cliente novo (CadastroInvalido) é o caso real.
             return $this->recusaDaNovaPasta($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $ajax);
         } catch (DocumentoJaCadastradoException | UniqueConstraintViolationException $e) {
-            if ($dto->documentoNovo === null) {
+            // Só a chave do documento vira o aviso de corrida; outra unicidade (NUP...) segue como erro.
+            if ($dto->documentoNovo === null || ($e instanceof UniqueConstraintViolationException && !str_contains($e->getMessage(), 'uniq_cliente_tenant_documento'))) {
                 throw $e;
             }
 
