@@ -1,0 +1,140 @@
+# vhost do Cadastro Urbano COM HTTPS, ainda NÃO ativo (pedido de 10/12/2026).
+#
+# ── O QUE SERVE ───────────────────────────────────────────────────────────────
+# cadastro.bluejus.com.br. O Cadastro roda no compose próprio (repositório sfbdata/cadastro-urbano,
+# projeto `cadastro`): containers cadastro_*_prod, banco próprio. Este nginx só termina o HTTPS e
+# repassa ao cadastro_nginx_prod (porta 80) pela rede do Cadastro que tem o label
+# bluejus.nginx=conectar e por isso é ligada a este nginx sozinha (scripts/vps/nginx-redes-conectar.sh),
+# como no Med. Este nginx nunca vê o PHP nem o banco do Cadastro.
+#
+# ── NOME EXATO GANHA DO CURINGA ───────────────────────────────────────────────
+# O med.conf atende `*.bluejus.com.br`. O nginx escolhe primeiro o nome EXATO, então este vhost
+# tira cadastro.bluejus.com.br do Med. Sem este vhost, o Med responderia 404 neste endereço.
+#
+# ── NÃO COPIE ESTE ARQUIVO PARA nginx/conf.d COMO .conf ANTES DO CERTIFICADO ──
+# O nginx carrega /etc/nginx/conf.d/*.conf. Um bloco `listen 443 ssl` apontando
+# para certificado inexistente faz o nginx FALHAR AO CARREGAR, e este nginx é
+# compartilhado: derrubaria bluejus.com.br, os sites, voto, connect, reuniao, med e
+# grupojusprime junto. Por isso o arquivo fica com sufixo .https-pendente.
+#
+# ── ORDEM CORRETA ─────────────────────────────────────────────────────────────
+#   1. DNS (Hostinger): registro A `cadastro` para o IP da VPS (o curinga `*` do Med já cobre;
+#      o registro explícito ganha do curinga).
+#   2. conferir:   getent hosts cadastro.bluejus.com.br
+#   3. Cadastro no ar (docs de produção do repositório do Cadastro) e a rede ligada:
+#                  docker exec jusprime_nginx_prod getent hosts cadastro_nginx_prod
+#   4. certificado: este vhost usa o curinga `curinga.bluejus.com.br` do Med (DNS-01, ver o cabeçalho
+#      de scripts/vps/certbot-dns-hostinger.sh). SE O MED ATRASAR, o roteiro emite um certificado só
+#      deste nome por webroot (a porta 80 abaixo já serve o desafio) e troca os dois caminhos
+#      ssl_certificate abaixo para /etc/letsencrypt/live/cadastro.bluejus.com.br/:
+#        certbot certonly --webroot -w /var/www/certbot -d cadastro.bluejus.com.br
+#      Para isso, ative antes só o bloco da porta 80 (sem o bloco 443).
+#   5. só então:   cp scripts/vps/vhosts/cadastro.conf.https-pendente nginx/conf.d/cadastro.conf
+#   6. testar:     docker exec jusprime_nginx_prod nginx -t
+#   7. recarregar: docker exec jusprime_nginx_prod nginx -s reload
+#   8. conferir:   curl -sI https://cadastro.bluejus.com.br | head -1
+#
+# O cron das 3h (`certbot renew`) renova o certificado junto com os demais.
+
+# ── LIMITE DE PEDIDOS ─────────────────────────────────────────────────────────
+# Zona própria (cadastro_req), sem colidir com voto_req. 10 pedidos por segundo por IP, rajada de 20.
+# Rede com NAT (escritório, prefeitura) junta muita gente num IP só: reveja se aparecerem 429 legítimos.
+# O limite vale só nas rotas públicas e de entrada (login, sessão do titular e do validador,
+# recuperação de senha e validação pública de certidão): são as que aceitam tentativa sem sessão.
+# As demais rotas /api pedem o usuário da sessão; as de /api/doc/ decidem por coleção
+# (RegrasDeAcesso). O resto é a tela e os arquivos estáticos. Tudo isso fica sem limite aqui
+# (o Cadastro tem os limites dele por trás).
+# Atenção ao log: o aviso do limit_req no error_log traz o IP do cliente.
+limit_req_zone $binary_remote_addr zone=cadastro_req:10m rate=10r/s;
+
+# Log de acesso sem token no Referer e no caminho, como no med.conf. Hoje nenhum link do Cadastro
+# leva token: a senha se redefine com código de 6 dígitos digitado na tela, e o convite aponta para
+# /#/admin. O map fica como guarda, caso um link /senha/<token> apareça. Nomes com o prefixo
+# cadastro_ porque map e log_format valem para o http inteiro.
+map $request_uri $cadastro_uri_no_log {
+    ~^/senha/  /senha/[omitido];
+    default    $request_uri;
+}
+map $http_referer $cadastro_referer_no_log {
+    ~/senha/   [omitido];
+    default    $http_referer;
+}
+log_format cadastro_sem_token '$remote_addr - $remote_user [$time_local] "$request_method $cadastro_uri_no_log $server_protocol" '
+                              '$status $body_bytes_sent "$cadastro_referer_no_log" "$http_user_agent" $host';
+
+server {
+    listen 80;
+    server_name cadastro.bluejus.com.br;
+    server_tokens off;
+    access_log /var/log/nginx/access.log cadastro_sem_token;
+
+    # Precisa vir ANTES do redirect: com `return 301` no nível do server, o
+    # desafio do Let's Encrypt tomaria 301 e a validação falharia.
+    location ^~ /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name cadastro.bluejus.com.br;
+    server_tokens off;
+    access_log /var/log/nginx/access.log cadastro_sem_token;
+
+    ssl_certificate     /etc/letsencrypt/live/curinga.bluejus.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/curinga.bluejus.com.br/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    # Documentos em base64 dentro do JSON: 10 MB de arquivo viram cerca de 14 MB de corpo.
+    client_max_body_size 16m;
+
+    limit_req_status 429;
+
+    # Rotas públicas e de entrada (sem sessão): com limite de pedidos, em qualquer método (o sair,
+    # DELETE da sessão, também entra, sem prejuízo). São /api/sessao, /api/titular/sessao,
+    # /api/validacao/sessao, /api/senha/(recuperacao|redefinicao|conferencia) e
+    # /api/certidoes/validar, com ou sem barra no fim. O proxy se repete porque o nginx não
+    # herda proxy_set_header entre locations.
+    location ~ ^/api/(sessao|titular/sessao|validacao/sessao|senha/(recuperacao|redefinicao|conferencia)|certidoes/validar)/?$ {
+        limit_req zone=cadastro_req burst=20 nodelay;
+
+        resolver 127.0.0.11 valid=10s;
+        set $cadastro_upstream http://cadastro_nginx_prod:80;
+        proxy_pass $cadastro_upstream;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_read_timeout 120s;
+    }
+
+    location / {
+        # Nome resolvido na hora pelo DNS do Docker: o nginx sobe mesmo com o Cadastro desligado
+        # (502 só aqui, nunca nos outros sites).
+        resolver 127.0.0.11 valid=10s;
+        set $cadastro_upstream http://cadastro_nginx_prod:80;
+        proxy_pass $cadastro_upstream;
+
+        proxy_set_header Host $host;
+        # SOBRESCREVE, não acrescenta: o X-Forwarded-For que o visitante mandar é descartado.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        # Os outros X-Forwarded-* do visitante saem (link absoluto com host, porta ou prefixo forjado).
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-Port "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_read_timeout 120s;
+    }
+}
