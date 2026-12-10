@@ -118,6 +118,12 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Master/Entity'
                 prefix: 'App\Master\Entity'
                 alias: AppMaster
+            AppMasterMed:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/MasterMed/Entity'
+                prefix: 'App\MasterMed\Entity'
+                alias: AppMasterMed
             AppPasta:
                 type: attribute
                 is_bundle: false
