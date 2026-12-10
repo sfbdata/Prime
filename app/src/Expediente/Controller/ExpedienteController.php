@@ -11,7 +11,11 @@ use App\Expediente\DTO\ClienteDaNovaPastaOutput;
 use App\Expediente\DTO\CriarMarcadorDTO;
 use App\Expediente\Exception\ColunasDoExpedienteInvalidasException;
 use App\Expediente\Repository\MarcadorRepository;
+use App\Expediente\Exception\ClienteForaDoAlcanceException;
+use App\Expediente\Exception\MuitasConferenciasException;
+use App\Expediente\Service\ClienteDaNovaPasta;
 use App\Expediente\UseCase\BuscarClientesDaNovaPastaUseCase;
+use App\Expediente\UseCase\PainelDoClienteDaNovaPastaUseCase;
 use App\Expediente\UseCase\CriarMarcadorUseCase;
 use App\Expediente\UseCase\EditarMarcadorUseCase;
 use App\Expediente\UseCase\ExcluirMarcadorUseCase;
@@ -604,7 +608,7 @@ final class ExpedienteController extends AbstractController
     {
         /** @var User $user */
         $user   = $this->getUser();
-        $tenant = $this->assertAccess($user);
+        $tenant = $this->assertAccessNovaPasta($user);
         $termo  = (string) $request->query->get('q', '');
 
         return $this->json([
@@ -614,6 +618,51 @@ final class ExpedienteController extends AbstractController
             ),
             'semCadastro' => $buscar->nomesSemCadastro($termo, $user, $tenant),
         ]);
+    }
+
+    /**
+     * O painel do cliente escolhido na Nova Pasta (M1): documento sem o final, pastas e NUPs recentes, a qualificação do
+     * cadastro (também sem o documento inteiro) e os campos que faltam. Cliente de outro escritório, fora do escopo de
+     * quem é restrito ou que a pessoa não vê responde 404.
+     */
+    #[Route('/expediente/nova-pasta/clientes/{id}', name: 'expediente_nova_pasta_cliente', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function clienteDaNovaPasta(int $id, PainelDoClienteDaNovaPastaUseCase $painel): JsonResponse
+    {
+        /** @var User $user */
+        $user   = $this->getUser();
+        $tenant = $this->assertAccessNovaPasta($user);
+
+        try {
+            return $this->json($painel->executar($id, $user, $tenant)->paraJson());
+        } catch (ClienteForaDoAlcanceException $e) {
+            return $this->json(['erro' => $e->getMessage()], Response::HTTP_NOT_FOUND);
+        }
+    }
+
+    /**
+     * Confere os 3 últimos dígitos do documento do cliente escolhido na Nova Pasta (`digitos`). Quem confere é o servidor,
+     * com limite de tentativas. O token CSRF `ajax` vai no cabeçalho `X-CSRF-Token`.
+     */
+    #[Route('/expediente/nova-pasta/clientes/{id}/conferir', name: 'expediente_nova_pasta_cliente_conferir', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function conferirClienteDaNovaPasta(int $id, Request $request, ClienteDaNovaPasta $clienteDaNovaPasta): JsonResponse
+    {
+        /** @var User $user */
+        $user   = $this->getUser();
+        $tenant = $this->assertAccessNovaPasta($user);
+
+        if (!$this->isCsrfTokenValid('ajax', (string) $request->headers->get('X-CSRF-Token', ''))) {
+            return $this->json(['erro' => 'Token inválido. Recarregue a página e tente de novo.'], Response::HTTP_FORBIDDEN);
+        }
+
+        try {
+            $cliente = $clienteDaNovaPasta->doEscritorio($id, $user, $tenant);
+
+            return $this->json(['confere' => $clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('digitos', ''), $user, $tenant)]);
+        } catch (ClienteForaDoAlcanceException $e) {
+            return $this->json(['erro' => $e->getMessage()], Response::HTTP_NOT_FOUND);
+        } catch (MuitasConferenciasException $e) {
+            return $this->json(['erro' => $e->getMessage()], Response::HTTP_TOO_MANY_REQUESTS);
+        }
     }
 
     #[Route('/expediente/painel/acervo-geral', name: 'expediente_acervo_geral')]
@@ -786,6 +835,17 @@ final class ExpedienteController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof User ? $user : null;
+    }
+
+    /** A Nova Pasta também abre nas Minhas Demandas (módulo `pastas`): quem tem `expediente` ou `pastas` entra. */
+    private function assertAccessNovaPasta(User $user): Tenant
+    {
+        $tenant = $this->tenantContext->getCurrentTenant();
+        if ($tenant === null || !($this->permissionChecker->canAccessModule($user, $tenant, 'expediente') || $this->permissionChecker->canAccessModule($user, $tenant, 'pastas'))) {
+            throw $this->createAccessDeniedException('Sem acesso à Nova Pasta.');
+        }
+
+        return $tenant;
     }
 
     private function assertAccess(User $user): Tenant

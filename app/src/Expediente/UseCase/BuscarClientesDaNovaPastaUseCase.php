@@ -10,10 +10,12 @@ use App\Cliente\Service\DocumentoParcial;
 use App\Cliente\Service\NomeNormalizado;
 use App\Cliente\Service\PendenciasDoCadastro;
 use App\Entity\Auth\User;
+use App\Entity\Permission\AccessRequest;
 use App\Entity\Tenant\Tenant;
 use App\Expediente\DTO\ClienteDaNovaPastaOutput;
 use App\Pasta\Repository\PastaRepository;
 use App\Pasta\Service\EscopoDePastas;
+use App\Service\PermissionChecker;
 
 /**
  * A lista de clientes da Nova Pasta (M1 do Farlei, 10/12/2026: cliente único pelo CPF/CNPJ).
@@ -39,6 +41,7 @@ final class BuscarClientesDaNovaPastaUseCase
         private readonly PastaRepository $pastas,
         private readonly EscopoDePastas $escopo,
         private readonly PendenciasDoCadastro $pendencias,
+        private readonly PermissionChecker $permissoes,
     ) {
     }
 
@@ -94,7 +97,7 @@ final class BuscarClientesDaNovaPastaUseCase
     }
 
     /**
-     * Os clientes do escritório (e do escopo de quem é restrito) cujo nome normalizado contém o trecho.
+     * Os clientes do escritório que a pessoa vê (e, se restrita, do escopo dela) cujo nome normalizado contém o trecho.
      *
      * @return list<array{cliente: Cliente, nome: string, posicao: int}>
      */
@@ -109,12 +112,18 @@ final class BuscarClientesDaNovaPastaUseCase
             }
             $nome = NomeNormalizado::de($cliente->getNomeExibicao());
             $posicao = mb_strpos($nome, $trecho);
-            if ($posicao !== false) {
+            // Quem não pode ver o cliente não o encontra: sai antes de contar homônimos e de cortar em {@see LIMITE}.
+            if ($posicao !== false && $this->podeVer($cliente, $quemBusca, $escritorio)) {
                 $achados[] = ['cliente' => $cliente, 'nome' => $nome, 'posicao' => $posicao];
             }
         }
 
         return $achados;
+    }
+
+    private function podeVer(Cliente $cliente, User $quemBusca, Tenant $escritorio): bool
+    {
+        return $this->permissoes->canAccessResource($quemBusca, $escritorio, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
     }
 
     /** @param array<int, array{pastas: int, ultima: ?string}> $resumo */
