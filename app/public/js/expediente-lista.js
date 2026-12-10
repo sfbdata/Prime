@@ -1372,6 +1372,8 @@
     var erro = modal.querySelector('#modalNovaPastaErro');
     var campoId = form.elements.cliente_id;
     var campoDigitos = form.elements.cliente_digitos;
+    var campoDocumento = form.elements.cliente_documento;
+    var campoMesma = form.elements.cliente_mesma;
     var timer = 0;
     var ultimos = {};
     var pedido = 0;        /* a busca mais nova vence (resposta atrasada é ignorada) */
@@ -1382,6 +1384,13 @@
     var carregando = false;
     var confCaixa = null;
     var confStatus = null;
+    var novo = false;      /* painel "Cliente novo" aberto (desenho 03 VS 09.12.26) */
+    var doc = '';          /* só os dígitos do documento */
+    var docInfo = null;    /* resposta da rota do documento, para o documento atual */
+    var mesma = false;     /* caixa "É a mesma pessoa" */
+    var docSeq = 0;        /* idem: a conferência do documento mais nova vence */
+    var docTimer = 0;
+    var novoEl = null;     /* partes do painel novo, montadas uma vez por abertura */
 
     function tx(chave, params) { return BJ_T.t('expediente.js.lista.nova.' + chave, params); }
 
@@ -1416,6 +1425,48 @@
 
     function urlDoCliente(id) { return modal.getAttribute('data-url-cliente').replace(/\/0$/, '/' + id); }
 
+    /* Máscara e validação do desenho (bj-clientes.js 27-46). */
+    function mascaraDoc(d) {
+        if (d.length === 11) { return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4'); }
+        if (d.length === 14) { return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'); }
+        return d;
+    }
+
+    function digitoDoc(base, pesos) {
+        var soma = 0;
+        for (var i = 0; i < pesos.length; i++) { soma += (+base.charAt(i)) * pesos[i]; }
+        var r = soma % 11;
+        return r < 2 ? 0 : 11 - r;
+    }
+
+    function documentoValido(d) {
+        if (d.length === 11) {
+            if (/^(\d)\1{10}$/.test(d)) { return false; }
+            var n = [], i;
+            for (i = 10; i >= 2; i--) { n.push(i); }
+            var a = digitoDoc(d, n);
+            n = [];
+            for (i = 11; i >= 2; i--) { n.push(i); }
+            return a === +d.charAt(9) && digitoDoc(d, n) === +d.charAt(10);
+        }
+        if (d.length === 14) {
+            var p1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+            var p2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+            return digitoDoc(d, p1) === +d.charAt(12) && digitoDoc(d, p2) === +d.charAt(13);
+        }
+        return false;
+    }
+
+    function tipoDoc() { return doc.length > 11 ? 'CNPJ' : 'CPF'; }
+
+    /* O servidor pode recusar um documento que o navegador aceitou: então vale a recusa. */
+    function docConfirmado() { return documentoValido(doc) && !!docInfo && docInfo.valido !== false; }
+
+    function novoLiberado() {
+        if (!docConfirmado()) { return false; }
+        return !docInfo.existe || (!docInfo.existe.oculto && mesma);
+    }
+
     function tipoDoDocumento(d) { return d && d.tipo === 'CNPJ' ? 'CNPJ' : 'CPF'; }
 
     /* Dicas do rodapé (desenho 03 VS 09.12.26, §6): 1 escolhido e conferido, 2 escolhido sem conferir, 4 só texto.
@@ -1423,6 +1474,13 @@
     function textoDaDica(tem) {
         if (sel && conf === 'ok') { return tx('dica_junto', {n: sel.pastas}); }
         if (sel) { return tx('dica_confirme', {tipo: tipoDoDocumento(sel)}); }
+        if (novo) {
+            if (!documentoValido(doc)) { return tx('dica_doc_invalido'); }
+            if (!docConfirmado()) { return ''; }
+            if (docInfo.existe && docInfo.existe.oculto) { return ''; }
+            if (docInfo.existe && !mesma) { return tx('dica_marque_mesma'); }
+            return tx('dica_cadastro_novo');
+        }
         if (tem && existe.hidden) { return tx('dica_sem_cliente'); }
         return '';
     }
@@ -1434,9 +1492,13 @@
         acao.placeholder = tem ? BJ_T.t('expediente.js.lista.nova.acao_exemplo') : BJ_T.t('expediente.js.lista.nova.acao_sem_cliente');
         acao.closest('.exp-nova-campo').classList.toggle('is-desligado', !tem);
         /* Cliente escolhido só salva depois do "confere"; só texto salva como sempre. */
-        salvar.disabled = !tem || carregando || (!!sel && conf !== 'ok');
+        salvar.disabled = !tem || carregando || (!!sel && conf !== 'ok') || (novo && !novoLiberado());
+        /* Só com o painel novo e o Salvar liberado o documento vai no envio. */
+        var leva = novo && !salvar.disabled;
+        campoDocumento.value = leva ? doc : '';
+        campoMesma.value = leva && docInfo.existe && mesma ? '1' : '';
         cliente.classList.toggle('is-preenchido', tem);
-        var n = sel ? null : ultimos[v.toUpperCase()];
+        var n = sel || novo ? null : ultimos[v.toUpperCase()];
         existe.hidden = !n;
         /* A segunda frase só quando o servidor vai mesmo ligar a pasta ao cadastro (um cadastro só por trás do nome). */
         if (n) { existe.querySelector('span').textContent = BJ_T.t('expediente.js.lista.nova.cliente_existe', {total: n.total}) + (n.cadastro ? ' ' + BJ_T.t('expediente.js.lista.nova.cliente_vinculo') : ''); }
@@ -1490,15 +1552,22 @@
                 pintar();
             }));
         });
-        var vazia = lista.childNodes.length === 0;
-        lista.hidden = vazia;
-        homonimo.hidden = vazia || !temHomonimo;
+        /* A linha "Cadastrar" é sempre a última; com 0 resultados é a única (desenho 03 VS 09.12.26, dc 302). */
+        var nome = cliente.value.trim().toUpperCase();
+        var cad = no('button', 'exp-nova-cadastrar');
+        cad.type = 'button';
+        cad.appendChild(icone('bi-person-plus'));
+        cad.appendChild(document.createTextNode(' ' + tx('cadastrar_novo', {nome: nome})));
+        cad.addEventListener('click', function () { abrirNovo(); });
+        lista.appendChild(cad);
+        lista.hidden = false;
+        homonimo.hidden = !temHomonimo;
     }
 
     function pesquisar(q) {
         var meu = ++pedido;
         Promise.all([buscarClientes(q), buscar(q)]).then(function (r) {
-            if (meu !== pedido || sel || carregando) { return; }
+            if (meu !== pedido || sel || novo || carregando) { return; }
             var sug = r[1];
             if (sug && sug.clientes) {
                 sug.clientes.forEach(function (c) { ultimos[c.nome.toUpperCase()] = { total: c.total, cadastro: !!c.cadastro }; });
@@ -1520,8 +1589,144 @@
         campoDigitos.value = '';
         confCaixa = null;
         confStatus = null;
+        limparNovo();
         esvaziar(painel);
+        painel.classList.remove('exp-nova-painel--novo');
         painel.hidden = true;
+    }
+
+    function limparNovo() {
+        novo = false;
+        doc = '';
+        docInfo = null;
+        mesma = false;
+        novoEl = null;
+        docSeq++;
+        clearTimeout(docTimer);
+        campoDocumento.value = '';
+        campoMesma.value = '';
+    }
+
+    /* Painel "Cliente novo" (dc 304): no lugar do painel do cadastro escolhido, nunca os dois. */
+    function abrirNovo() {
+        limparEscolha();
+        fecharLista();
+        mostrarErro('');
+        novo = true;
+        desenharNovo();
+        pintar();
+    }
+
+    function desenharNovo() {
+        esvaziar(painel);
+        painel.classList.add('exp-nova-painel--novo');
+        novoEl = {};
+        var cab = no('div', 'exp-nova-painel-cab');
+        cab.appendChild(icone('bi-person-plus'));
+        novoEl.nome = no('b', 'exp-nova-painel-nome');
+        cab.appendChild(novoEl.nome);
+        var cancelar = no('button', 'exp-nova-trocar exp-nova-novo-cancelar', tx('cancelar_novo'));
+        cancelar.type = 'button';
+        cancelar.addEventListener('click', function () {
+            limparEscolha();
+            pintar();
+            var q = cliente.value.trim();
+            if (q.length >= 2) { pesquisar(q); }
+        });
+        cab.appendChild(cancelar);
+        painel.appendChild(cab);
+
+        var campo = no('label', 'exp-nova-doc');
+        var rot = no('span', 'exp-nova-doc-rotulo', tx('doc_rotulo') + ' ');
+        rot.appendChild(no('span', 'exp-nova-obrig', '*'));
+        campo.appendChild(rot);
+        novoEl.input = no('input', 'exp-nova-doc-input');
+        novoEl.input.type = 'text';
+        novoEl.input.setAttribute('inputmode', 'numeric');
+        novoEl.input.placeholder = '000.000.000-00';
+        novoEl.input.autocomplete = 'off';
+        novoEl.input.addEventListener('input', aoDigitarDoc);
+        campo.appendChild(novoEl.input);
+        painel.appendChild(campo);
+
+        novoEl.erro = no('div', 'exp-nova-doc-erro');
+        novoEl.erro.appendChild(icone('bi-x-circle-fill'));
+        novoEl.erro.appendChild(document.createTextNode(' ' + tx('doc_erro')));
+        painel.appendChild(novoEl.erro);
+
+        novoEl.ok = no('div', 'exp-nova-doc-ok');
+        novoEl.ok.appendChild(icone('bi-check-circle-fill'));
+        novoEl.okTxt = document.createTextNode('');
+        novoEl.ok.appendChild(novoEl.okTxt);
+        painel.appendChild(novoEl.ok);
+
+        novoEl.dup = no('div', 'exp-nova-doc-dup');
+        var aviso = no('div', 'exp-nova-doc-dup-txt');
+        aviso.appendChild(icone('bi-exclamation-triangle-fill'));
+        novoEl.dupTxt = document.createTextNode('');
+        aviso.appendChild(novoEl.dupTxt);
+        novoEl.dup.appendChild(aviso);
+        novoEl.mesma = no('label', 'exp-nova-doc-mesma');
+        novoEl.caixa = no('input');
+        novoEl.caixa.type = 'checkbox';
+        novoEl.caixa.addEventListener('change', function () { mesma = novoEl.caixa.checked; pintar(); atualizarNovo(); });
+        novoEl.mesma.appendChild(novoEl.caixa);
+        novoEl.mesma.appendChild(no('span', '', tx('doc_mesma')));
+        novoEl.dup.appendChild(novoEl.mesma);
+        painel.appendChild(novoEl.dup);
+
+        painel.appendChild(no('div', 'exp-nova-doc-d7', tx('doc_d7')));
+        painel.hidden = false;
+        atualizarNovo();
+    }
+
+    /* Repinta só o que muda (o campo do documento mantém o foco). */
+    function atualizarNovo() {
+        if (!novoEl) { return; }
+        var valido = documentoValido(doc);
+        novoEl.nome.textContent = tx('cliente_novo', {nome: cliente.value.trim().toUpperCase()});
+        novoEl.input.classList.toggle('is-ok', valido);
+        novoEl.input.classList.toggle('is-erro', !valido && doc.length >= 11);
+        novoEl.erro.hidden = valido || doc.length < 11;
+        var existente = valido && docInfo && docInfo.valido !== false ? docInfo.existe : null;
+        var livre = docConfirmado() && !docInfo.existe;
+        novoEl.ok.hidden = !livre;
+        novoEl.okTxt.nodeValue = ' ' + tx('doc_ok', {tipo: tipoDoc()});
+        novoEl.dup.hidden = !existente;
+        if (existente) {
+            if (existente.oculto) {
+                novoEl.dupTxt.nodeValue = ' ' + tx('doc_oculto', {tipo: tipoDoc()});
+            } else {
+                novoEl.dupTxt.nodeValue = ' ' + tx(existente.pastas === 1 ? 'doc_existe_um' : 'doc_existe', {tipo: tipoDoc(), nome: existente.nome, n: existente.pastas});
+            }
+            novoEl.mesma.hidden = !!existente.oculto;
+            novoEl.caixa.checked = mesma;
+        }
+    }
+
+    function aoDigitarDoc() {
+        doc = novoEl.input.value.replace(/\D/g, '');
+        novoEl.input.value = mascaraDoc(doc);
+        mesma = false;
+        docInfo = null;
+        mostrarErro('');
+        var meu = ++docSeq;
+        clearTimeout(docTimer);
+        atualizarNovo();
+        pintar();
+        if (!documentoValido(doc)) { return; }
+        docTimer = setTimeout(function () {
+            fetch(modal.getAttribute('data-url-documento') + '?d=' + encodeURIComponent(doc), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .catch(function () { return null; })
+                .then(function (d) {
+                    if (meu !== docSeq || !novo) { return; }
+                    if (!d) { mostrarErro(tx('erro_documento')); return; }
+                    docInfo = d;
+                    atualizarNovo();
+                    pintar();
+                });
+        }, 250);
     }
 
     function escolher(c) {

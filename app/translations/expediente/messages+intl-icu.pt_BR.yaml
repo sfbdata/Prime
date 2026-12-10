@@ -308,6 +308,8 @@ expediente:
             pasta_criada_responsavel: Pasta {nup} aberta para {cliente}. Você ficou como responsável.
             pasta_aproveitada: Qualificação aproveitada de {n} pasta(s).
             pasta_aproveitada_falta: 'Qualificação aproveitada de {n} pasta(s); falta {falta}.'
+            pasta_cliente_novo: 'Cliente novo, cadastrado pelo {doc}.'
+            pasta_vinculada: Vinculada ao cadastro que já existia.
             favoritos_erro: Não foi possível alterar os favoritos.
             favorito_tirar: Tirar dos favoritos
             favorito_marcar: Marcar como favorito
@@ -428,6 +430,21 @@ expediente:
                 dica_junto: A qualificação de {n} pasta(s) vai junto para a pasta nova.
                 dica_confirme: Confirme os 3 últimos dígitos do {tipo} para continuar.
                 dica_sem_cliente: 'Sem cliente vinculado: dá para informar o documento depois, dentro da pasta.'
+                cadastrar_novo: 'Cadastrar “{nome}” como cliente novo'
+                cliente_novo: 'Cliente novo: {nome}'
+                cancelar_novo: Cancelar
+                doc_rotulo: CPF OU CNPJ
+                doc_erro: Dígitos não conferem. Confira o número digitado.
+                doc_ok: '{tipo} válido. O cliente nasce com este documento como chave.'
+                doc_existe_um: 'Este {tipo} já está cadastrado como {nome}, em 1 pasta.'
+                doc_existe: 'Este {tipo} já está cadastrado como {nome}, em {n} pastas.'
+                doc_oculto: 'Este {tipo} já está cadastrado no escritório, num cliente que você não vê.'
+                doc_mesma: É a mesma pessoa. Use o cadastro que já existe e aproveite a qualificação.
+                doc_d7: O documento é o que identifica o cliente no sistema. Duas pessoas de mesmo nome ficam separadas por ele, e a qualificação de todas as pastas se junta por ele.
+                erro_documento: Não foi possível conferir o documento agora. Tente de novo.
+                dica_doc_invalido: Informe um CPF ou CNPJ válido.
+                dica_marque_mesma: Marque a confirmação de que é a mesma pessoa.
+                dica_cadastro_novo: Cadastro novo pelo documento.
             concluida_no_periodo: Concluídas no período
         compartilhar:
             titulo: Compartilhar pasta {nup}
