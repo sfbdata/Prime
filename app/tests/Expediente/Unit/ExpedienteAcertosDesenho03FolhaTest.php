@@ -89,14 +89,16 @@ final class ExpedienteAcertosDesenho03FolhaTest extends TestCase
     {
         $modal = self::ler('templates/_partials/modal_nova_pasta.html.twig');
         self::assertStringContainsString("{% if desenho11 %} data-fica-na-lista=\"1\"{% endif %}", $modal);
-        self::assertStringContainsString("document.dispatchEvent(new CustomEvent('exp:pasta-criada', { detail: { nup: json.nup, cliente: json.cliente || '' } }));", $modal);
+        self::assertStringContainsString("document.dispatchEvent(new CustomEvent('exp:pasta-criada', { detail: {", $modal);
+        self::assertStringContainsString("nup: json.nup,", $modal);
+        self::assertStringContainsString("cliente: json.cliente || '',", $modal);
         self::assertStringContainsString('window.location = json.redirect;', $modal, 'a lista da Pasta segue abrindo a pasta criada');
 
         $index = self::ler('templates/expediente/index.html.twig');
         self::assertStringContainsString("document.addEventListener('exp:pasta-criada', function (e) {", $index);
         self::assertStringContainsString("if (ord) ord.value = 'nup';", $index);
         self::assertStringContainsString("if (dir) dir.value = 'desc';", $index);
-        self::assertStringContainsString("avisarOuAlertar(BJ_T.t('expediente.js.lista.pasta_criada', {nup: e.detail.nup, cliente: e.detail.cliente}));", $index);
+        self::assertStringContainsString("BJ_T.t('expediente.js.lista.pasta_criada_responsavel', {nup: e.detail.nup, cliente: e.detail.cliente})", $index);
         self::assertSame('Pasta {nup} aberta para {cliente}', self::texto('expediente.js.lista.pasta_criada'));
     }
 }

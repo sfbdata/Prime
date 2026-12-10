@@ -27,6 +27,7 @@ comum:
         nome_cliente: Nome do cliente
         nome_acao: Nome da Ação
         cliente_placeholder: Digite o nome do cliente
+        homonimo: 'Mais de um cliente com esse nome. O que separa um do outro é o documento: confira antes de escolher.'
         acao_placeholder: Informe primeiro o nome do cliente
         importar_lote: Importar em lote
         importar_lote_dica: 'Importar várias pastas de uma vez: cada subpasta vira uma pasta nova com os documentos anexados'
