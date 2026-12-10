@@ -783,26 +783,13 @@ class PastaController extends AbstractController
         $tenant = $this->tenantContext->getCurrentTenant();
         $cliente->setTenant($tenant);
 
-        if ($cliente instanceof ClientePF) {
-            $cpfExistente = $this->clientePFRepository->findOneBy(['cpf' => $cliente->getCpf(), 'tenant' => $tenant]);
-            if ($cpfExistente !== null) {
-                $msg = sprintf('Já existe um cliente cadastrado com o CPF %s.', $cliente->getCpf());
-                if ($isXhr) {
-                    return $this->json(['erro' => $msg], Response::HTTP_UNPROCESSABLE_ENTITY);
-                }
-                $this->addFlash('error', $msg);
-                return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
+        $duplicado = $this->documentoJaCadastrado($cliente, $tenant);
+        if ($duplicado !== null) {
+            if ($isXhr) {
+                return $this->json(['erro' => $duplicado], Response::HTTP_UNPROCESSABLE_ENTITY);
             }
-        } elseif ($cliente instanceof ClientePJ) {
-            $cnpjExistente = $this->clientePJRepository->findOneBy(['cnpj' => $cliente->getCnpj(), 'tenant' => $tenant]);
-            if ($cnpjExistente !== null) {
-                $msg = sprintf('Já existe um cliente cadastrado com o CNPJ %s.', $cliente->getCnpj());
-                if ($isXhr) {
-                    return $this->json(['erro' => $msg], Response::HTTP_UNPROCESSABLE_ENTITY);
-                }
-                $this->addFlash('error', $msg);
-                return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
-            }
+            $this->addFlash('error', $duplicado);
+            return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
         }
 
         $cliente->setCriadoPor($currentUser);
@@ -837,6 +824,29 @@ class PastaController extends AbstractController
         $this->addFlash('success', 'Cliente cadastrado e vinculado à pasta com sucesso.');
 
         return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId(), '_fragment' => 'partes']);
+    }
+
+    /**
+     * A mensagem de "já cadastrado" quando outro cliente do escritório tem o mesmo CPF/CNPJ, ou null. Compara pelo
+     * documento normalizado (só dígitos): '529.982.247-25' e '52998224725' são o mesmo CPF.
+     */
+    private function documentoJaCadastrado(Cliente $cliente, ?Tenant $tenant): ?string
+    {
+        if ($cliente->getDocumento() === null) {
+            return null;
+        }
+        if ($cliente instanceof ClientePF) {
+            $existente = $this->clientePFRepository->findOneBy(['documento' => $cliente->getDocumento(), 'tenant' => $tenant]);
+
+            return $existente !== null ? sprintf('Já existe um cliente cadastrado com o CPF %s.', $cliente->getCpf()) : null;
+        }
+        if ($cliente instanceof ClientePJ) {
+            $existente = $this->clientePJRepository->findOneBy(['documento' => $cliente->getDocumento(), 'tenant' => $tenant]);
+
+            return $existente !== null ? sprintf('Já existe um cliente cadastrado com o CNPJ %s.', $cliente->getCnpj()) : null;
+        }
+
+        return null;
     }
 
     #[Route('/{id}/cliente/{cliente}/desvincular', name: 'pasta_cliente_desvincular', methods: ['POST'])]

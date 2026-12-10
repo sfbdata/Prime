@@ -6,11 +6,16 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Cliente\Repository\ClienteRepository;
 use App\Shared\Contract\TenantAware;
+use App\Shared\Service\DigitoVerificador;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ClienteRepository::class)]
+#[ORM\Table(name: 'cliente')]
+// O cliente é único pelo documento DENTRO do escritório (M1 do Farlei, 10/12/2026): dois cadastros não podem ter o mesmo
+// CPF ou CNPJ, com ou sem máscara. Sem documento (`documento` nulo), não há o que comparar.
+#[ORM\UniqueConstraint(name: 'uniq_cliente_tenant_documento', columns: ['tenant_id', 'documento'], options: ['where' => '(documento IS NOT NULL)'])]
 #[ORM\InheritanceType("JOINED")]
 #[ORM\DiscriminatorColumn(name: "tipo", type: "string")]
 #[ORM\DiscriminatorMap(["pf" => "ClientePF", "pj" => "ClientePJ"])]
@@ -24,6 +29,13 @@ abstract class Cliente implements TenantAware
 
     #[ORM\Column(length: 255)]
     private string $email;
+
+    /**
+     * CPF ou CNPJ normalizado, a chave do cliente no escritório: só dígitos (o CNPJ com letras fica em maiúsculas,
+     * sem máscara). O `setCpf`/`setCnpj` das subclasses o mantém em dia; nulo quando o cadastro não tem documento.
+     */
+    #[ORM\Column(length: 14, nullable: true)]
+    private ?string $documento = null;
 
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $telefoneCelular = null;
@@ -83,6 +95,33 @@ abstract class Cliente implements TenantAware
 
     #[ORM\OneToMany(targetEntity: ClienteDocumento::class, mappedBy: 'cliente', cascade: ['persist', 'remove'], orphanRemoval: true)]
     private Collection $documentos;
+
+    /** A chave de um CPF: só os dígitos; vazio vira nulo. */
+    public static function documentoDoCpf(?string $cpf): ?string
+    {
+        $digitos = DigitoVerificador::digitos($cpf);
+
+        return $digitos !== '' ? $digitos : null;
+    }
+
+    /** A chave de um CNPJ: só os dígitos, ou o CNPJ com letras em maiúsculas sem máscara; vazio vira nulo. */
+    public static function documentoDoCnpj(?string $cnpj): ?string
+    {
+        $normal = DigitoVerificador::cnpjSemMascara($cnpj);
+
+        return $normal !== '' ? $normal : null;
+    }
+
+    public function getDocumento(): ?string
+    {
+        return $this->documento;
+    }
+
+    /** Recebe a chave já normalizada ({@see documentoDoCpf()} ou {@see documentoDoCnpj()}). */
+    protected function definirDocumento(?string $documento): void
+    {
+        $this->documento = $documento;
+    }
 
     public function __construct()
     {

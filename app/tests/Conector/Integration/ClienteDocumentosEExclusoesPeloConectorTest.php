@@ -397,9 +397,12 @@ final class ClienteDocumentosEExclusoesPeloConectorTest extends KernelTestCase
         return $this->em()->find(Tenant::class, $this->escritorio->getId()) ?? self::fail('escritório sumiu');
     }
 
+    /** O CPF é único no escritório (cliente.documento): o 1º cliente leva o CPF fixo do teste, os seguintes um próprio. */
+    private int $cpfsUsados = 0;
+
     private function cliente(?Tenant $escritorio = null): ClientePF
     {
-        $cliente = (new ClientePF())->setNomeCompleto('Maria do Banco ' . substr(uniqid(), -5))->setCpf('000.111.222-33')->setRg('')->setRgOrgaoExpedidor('');
+        $cliente = (new ClientePF())->setNomeCompleto('Maria do Banco ' . substr(uniqid(), -5))->setCpf(($this->cpfsUsados++ === 0 ? '000.111.222-33' : sprintf('%011d', 90000000000 + $this->cpfsUsados)))->setRg('')->setRgOrgaoExpedidor('');
         $cliente->setEmail('cx.' . uniqid() . '@exemplo.com.br')->setTelefoneCelular('(61) 98765-4321')->setCep('')->setEndereco('')->setCidade('Brasília')->setEstado('DF')->setTenant($escritorio ?? $this->escritorio);
         $this->em()->persist($cliente);
         $this->em()->flush();

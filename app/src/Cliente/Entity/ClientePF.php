@@ -6,7 +6,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity]
-#[UniqueEntity(fields: ['cpf', 'tenant'], message: 'Este CPF já está cadastrado.')]
+#[UniqueEntity(fields: ['documento', 'tenant'], message: 'Este CPF já está cadastrado.', errorPath: 'cpf')]
 class ClientePF extends Cliente
 {
     #[ORM\Column(length: 14)]
@@ -54,6 +54,8 @@ class ClientePF extends Cliente
     public function setCpf(string $cpf): self
     {
         $this->cpf = $cpf;
+        $this->definirDocumento(self::documentoDoCpf($cpf));
+
         return $this;
     }
 

@@ -198,12 +198,15 @@ final class AcervoGeralEmLoteTest extends JusPrimeWebTestCase
         $this->em()->flush();
     }
 
+    /** O CPF é único no escritório (cliente.documento): o 1º cliente leva o CPF fixo do teste, os seguintes um próprio. */
+    private int $cpfsUsados = 0;
+
     private function cliente(Pasta $pasta, Tenant $tenant, string $nome): void
     {
         $cliente = new ClientePF();
         $cliente->setTenant($tenant);
         $cliente->setNomeCompleto($nome);
-        $cliente->setCpf('111.222.333-44');
+        $cliente->setCpf(($this->cpfsUsados++ === 0 ? '111.222.333-44' : sprintf('%011d', 90000000000 + $this->cpfsUsados)));
         $cliente->setRg('');
         $cliente->setRgOrgaoExpedidor('');
         $cliente->setEmail('cli_' . uniqid() . '@test.com');

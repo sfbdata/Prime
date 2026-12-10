@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity]
-#[UniqueEntity(fields: ['cnpj', 'tenant'], message: 'Este CNPJ já está cadastrado.')]
+#[UniqueEntity(fields: ['documento', 'tenant'], message: 'Este CNPJ já está cadastrado.', errorPath: 'cnpj')]
 class ClientePJ extends Cliente
 {
     #[ORM\Column(length: 14)]
@@ -54,6 +54,8 @@ class ClientePJ extends Cliente
     public function setCnpj(string $cnpj): self
     {
         $this->cnpj = DigitoVerificador::ehCnpjAlfanumerico($cnpj) ? DigitoVerificador::cnpjSemMascara($cnpj) : $cnpj;
+        $this->definirDocumento(self::documentoDoCnpj($cnpj));
+
         return $this;
     }
 
