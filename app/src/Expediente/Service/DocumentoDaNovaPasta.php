@@ -23,6 +23,8 @@ use App\Shared\Service\DigitoVerificador;
  */
 final class DocumentoDaNovaPasta
 {
+    public const AVISO_SEM_CLIENTE_NO_LOTE = 'Criada sem cliente: o documento é de um cliente que você não vê.';
+
     public function __construct(
         private readonly ClientePFRepository $pessoasFisicas,
         private readonly ClientePJRepository $pessoasJuridicas,
@@ -83,6 +85,33 @@ final class DocumentoDaNovaPasta
         }
 
         return new ClienteResolvidoDaNovaPasta(nomeCliente: $nomeDigitado, documentoNovo: $analise->digitos, clienteNovo: $analise->rotulo());
+    }
+
+    /**
+     * O cliente de uma pasta do "Importar em lote" que trouxe CPF/CNPJ no nome. Sem confirmação por pasta (o documento
+     * válido basta): cadastro que a pessoa vê = liga; documento que não existe = cria o cadastro (nome + documento);
+     * documento inválido = ignora e segue só pelo nome (como sem documento, `vinculado` falso e sem `documentoNovo`).
+     *
+     * @throws DocumentoDaNovaPastaRecusadoException documento de cliente que a pessoa não vê (a mensagem é o aviso da linha)
+     */
+    public function resolverNoLote(string $documento, string $nome, User $pessoa, Tenant $escritorio): ClienteResolvidoDaNovaPasta
+    {
+        $analise = $this->analisar($documento, $pessoa, $escritorio);
+        if (!$analise->valido) {
+            return new ClienteResolvidoDaNovaPasta(nomeCliente: $nome);
+        }
+        if ($analise->existente === null) {
+            return new ClienteResolvidoDaNovaPasta(nomeCliente: $nome, documentoNovo: $analise->digitos, clienteNovo: $analise->rotulo());
+        }
+        if (!$analise->existenteVisivel) {
+            throw new DocumentoDaNovaPastaRecusadoException(self::AVISO_SEM_CLIENTE_NO_LOTE);
+        }
+
+        return new ClienteResolvidoDaNovaPasta(
+            clienteId: $analise->existente->getId(),
+            nomeCliente: mb_strtoupper($analise->existente->getNomeExibicao()),
+            vinculado: true,
+        );
     }
 
     private function ligarAoExistente(AnaliseDoDocumento $analise, bool $mesmaPessoa): ClienteResolvidoDaNovaPasta

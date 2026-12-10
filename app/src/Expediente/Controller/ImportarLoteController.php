@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Expediente\Controller;
 
+use App\Cliente\Exception\CadastroInvalidoException;
+use App\Cliente\Exception\DocumentoJaCadastradoException;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Expediente\DTO\ClienteResolvidoDaNovaPasta;
+use App\Expediente\Exception\DocumentoDaNovaPastaRecusadoException;
+use App\Expediente\Service\DocumentoDaNovaPasta;
 use App\Inteligencia\Exception\AgrupamentoDoLoteFalhouException;
 use App\Inteligencia\Exception\CaminhosDoLoteInvalidosException;
 use App\Inteligencia\Enum\Disponibilidade;
@@ -16,6 +21,8 @@ use App\Pasta\Entity\Pasta;
 use App\Pasta\UseCase\CriarPastaUseCase;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
+use App\Shared\Service\DigitoVerificador;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Sync\Exception\ImportacaoDoDriveRecusadaException;
 use App\Sync\Exception\TenantSemDriveException;
 use App\Sync\UseCase\LigarPastaImportadaDoDriveUseCase;
@@ -51,6 +58,7 @@ final class ImportarLoteController extends AbstractController
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
         private readonly SugerirAgrupamentoDoLoteUseCase $sugerirAgrupamento,
         private readonly LigarPastaImportadaDoDriveUseCase $ligarAoDrive,
+        private readonly DocumentoDaNovaPasta $documentoDaNovaPasta,
     ) {
     }
 
@@ -74,13 +82,15 @@ final class ImportarLoteController extends AbstractController
             return $recusaDoDrive;
         }
 
+        [$cliente, $aviso] = $this->clienteEAvisoDoLote($request, $nomeCliente, $user, $tenant);
+
         // Sem o aviso de pasta duplicada do modal Nova Pasta: o desenho do lote não tem a etapa e
         // cliente repetido é caso real (D3). O número é sempre o do servidor (D5).
-        $pasta = $this->criarPastaUseCase->executar(
-            new CriarPastaDTO(nomeCliente: $nomeCliente, vincularAoCadastroDoMesmoNome: true),
-            $user,
-            $tenant,
-        );
+        $resultado = $this->criarOuRecusar($this->dtoDoLote($request, $cliente, $aviso === null), $user, $tenant);
+        if ($resultado instanceof JsonResponse) {
+            return $resultado;
+        }
+        $pasta = $resultado;
 
         // Ligada antes do despacho: o envio automático usa a pasta de origem em vez de criar outra.
         if ($driveFolderId !== '') {
@@ -88,7 +98,72 @@ final class ImportarLoteController extends AbstractController
         }
         $this->syncDispatcher->despachar($pasta, $user, $tenant);
 
-        return $this->criada($pasta, $user, $tenant);
+        return $this->criada($pasta, $user, $tenant, $cliente, $aviso);
+    }
+
+    /**
+     * O cliente da pasta e o aviso da linha. Documento de cliente que a pessoa não vê: a pasta nasce sem cliente (nem por
+     * nome) e a linha avisa.
+     *
+     * @return array{0: ClienteResolvidoDaNovaPasta, 1: ?string}
+     */
+    private function clienteEAvisoDoLote(Request $request, string $nomeCliente, User $user, Tenant $tenant): array
+    {
+        try {
+            return [$this->clienteDoLote($request, $nomeCliente, $user, $tenant), null];
+        } catch (DocumentoDaNovaPastaRecusadoException $e) {
+            return [new ClienteResolvidoDaNovaPasta(nomeCliente: $nomeCliente), $e->getMessage()];
+        }
+    }
+
+    /**
+     * O cliente da pasta: `documento` (lido do nome da pasta no navegador, nunca confiado) liga o cadastro que a pessoa vê,
+     * cria o que não existe, e o inválido é ignorado. Sem documento: só o nome, como sempre.
+     *
+     * @throws DocumentoDaNovaPastaRecusadoException documento de cliente que a pessoa não vê
+     */
+    private function clienteDoLote(Request $request, string $nomeCliente, User $user, Tenant $tenant): ClienteResolvidoDaNovaPasta
+    {
+        $documento = trim((string) $request->request->get('documento', ''));
+        if (DigitoVerificador::digitos($documento) === '') {
+            return new ClienteResolvidoDaNovaPasta(nomeCliente: $nomeCliente);
+        }
+
+        return $this->documentoDaNovaPasta->resolverNoLote($documento, $nomeCliente, $user, $tenant);
+    }
+
+    private function dtoDoLote(Request $request, ClienteResolvidoDaNovaPasta $cliente, bool $ligarPeloNome): CriarPastaDTO
+    {
+        // O complemento do nome da pasta (ex.: "(trabalhista)") vira a ação da pasta. A coluna tem 255.
+        $acao = mb_substr(trim((string) $request->request->get('complemento', '')), 0, 255);
+
+        return new CriarPastaDTO(
+            nomeCliente: $cliente->nomeCliente,
+            nomeAcao: $acao === '' ? null : $acao,
+            vincularAoCadastroDoMesmoNome: $ligarPeloNome && $cliente->clienteId === null && $cliente->documentoNovo === null,
+            clienteId: $cliente->clienteId,
+            documentoNovo: $cliente->documentoNovo,
+        );
+    }
+
+    /**
+     * Cria a pasta ou devolve a recusa da linha: 422 (nome do cliente novo inválido) e 409 (outra pessoa cadastrou o mesmo
+     * documento no mesmo instante: o índice único recusa e nenhuma pasta nasce; o lote segue nas outras linhas).
+     */
+    private function criarOuRecusar(CriarPastaDTO $dto, User $user, Tenant $tenant): Pasta|JsonResponse
+    {
+        try {
+            return $this->criarPastaUseCase->executar($dto, $user, $tenant);
+        } catch (CadastroInvalidoException $e) {
+            return $this->erro($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (DocumentoJaCadastradoException | UniqueConstraintViolationException $e) {
+            if ($dto->documentoNovo === null || ($e instanceof UniqueConstraintViolationException && !str_contains($e->getMessage(), 'uniq_cliente_tenant_documento'))) {
+                throw $e;
+            }
+            $mensagem = 'Este documento acabou de ser cadastrado por outra pessoa. Busque o cliente pelo nome.';
+
+            return new JsonResponse(['status' => 'erro', 'erro' => $mensagem, 'mensagem' => $mensagem], Response::HTTP_CONFLICT);
+        }
     }
 
     /**
@@ -171,7 +246,7 @@ final class ImportarLoteController extends AbstractController
         return null;
     }
 
-    private function criada(Pasta $pasta, User $user, Tenant $tenant): JsonResponse
+    private function criada(Pasta $pasta, User $user, Tenant $tenant, ClienteResolvidoDaNovaPasta $cliente, ?string $aviso): JsonResponse
     {
         $id = (int) $pasta->getId();
         // O token de upload só vai para quem pode anexar na pasta criada (D2); sem ele a pasta
@@ -191,6 +266,10 @@ final class ImportarLoteController extends AbstractController
             // (`PastaSecaoController::criar`, que reconfere escritório, permissão e o teto de 10 níveis).
             'secaoUrl'    => $podeAnexar ? $this->generateUrl('pasta_secao_criar', ['id' => $id]) : null,
             'secaoToken'  => $podeAnexar ? $this->csrfTokenManager->getToken('pasta_secao_criar_' . $id)->getValue() : null,
+            // Cadastro que já existia e foi ligado pelo documento / cadastro criado agora pelo documento / aviso da linha.
+            'ligada'      => $cliente->vinculado,
+            'clienteNovo' => $cliente->documentoNovo !== null,
+            'aviso'       => $aviso,
         ]);
     }
 

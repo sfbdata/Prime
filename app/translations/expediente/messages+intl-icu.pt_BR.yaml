@@ -637,6 +637,16 @@ expediente:
             faixa: '{de} a {ate}'
             fim: '{pastas} pasta(s) criada(s) (nº {numeros}) com {docs} documento(s) anexado(s)'
             fim_iguais: '. {n} arquivo(s) iguais a documentos de outras pastas'
+            chip_codigo: 'código de origem {codigo}'
+            chip_processo: 'processo {numero}'
+            chip_subpastas: '{n} subpasta(s) mantida(s)'
+            aviso_sem_nome: 'A pasta não traz um nome de cliente: confira antes de importar.'
+            aviso_nome_longo: 'Nome muito longo: parte dele pode ser descrição da matéria.'
+            pasta_de_origem: 'pasta de origem: {nome}'
+            nivel_propria: 'A própria pasta escolhida ({exemplo})'
+            nivel_n: '{nivel}º nível · {quantos} pasta(s) · ex.: {exemplo}'
+            situacao_nao_criada: 'Não criada'
+            fim_ligadas: '. {n} pasta(s) já nasceram ligadas a um cliente que existia, com a qualificação aproveitada'
     trilho:
         filtro:
             resp10:
@@ -783,8 +793,10 @@ expediente:
         voltar_agrupamento: 'Voltar ao agrupamento por pasta'
         escolher_outra: 'Escolher outra pasta'
         col_numero: 'Nº PASTA'
-        col_cliente: 'CLIENTE'
+        col_cliente: 'CLIENTE E O QUE FOI LIDO'
         col_arquivos: 'ARQUIVOS'
         col_situacao: 'SITUAÇÃO'
         cancelar: 'Cancelar'
         importar: 'Importar'
+        nivel_rotulo: 'Cada pasta nova vem de:'
+        nivel_dica: 'O sistema escolheu sozinho. Se a conta não bateu, troque o nível aqui.'
