@@ -50,19 +50,7 @@ final class BuscarClientesDaNovaPastaUseCase
             return [];
         }
 
-        $noEscopo = $this->escopo->idsDosClientesNoEscopo($quemBusca, $escritorio);
-        $achados = [];
-        foreach ($this->clientes->findBy(['tenant' => $escritorio]) as $cliente) {
-            // Defesa em profundidade: a consulta já filtra o escritório.
-            if ($cliente->getTenant()?->getId() !== $escritorio->getId() || ($noEscopo !== null && !\in_array($cliente->getId(), $noEscopo, true))) {
-                continue;
-            }
-            $nome = NomeNormalizado::de($cliente->getNomeExibicao());
-            $posicao = mb_strpos($nome, $trecho);
-            if ($posicao !== false) {
-                $achados[] = ['cliente' => $cliente, 'nome' => $nome, 'posicao' => $posicao];
-            }
-        }
+        $achados = $this->achadosPeloNome($trecho, $quemBusca, $escritorio);
         if ($achados === []) {
             return [];
         }
@@ -103,6 +91,30 @@ final class BuscarClientesDaNovaPastaUseCase
             array_map('strval', array_keys($nomes)),
             array_values($nomes),
         );
+    }
+
+    /**
+     * Os clientes do escritório (e do escopo de quem é restrito) cujo nome normalizado contém o trecho.
+     *
+     * @return list<array{cliente: Cliente, nome: string, posicao: int}>
+     */
+    private function achadosPeloNome(string $trecho, User $quemBusca, Tenant $escritorio): array
+    {
+        $noEscopo = $this->escopo->idsDosClientesNoEscopo($quemBusca, $escritorio);
+        $achados = [];
+        foreach ($this->clientes->findBy(['tenant' => $escritorio]) as $cliente) {
+            // Defesa em profundidade: a consulta já filtra o escritório.
+            if ($cliente->getTenant()?->getId() !== $escritorio->getId() || ($noEscopo !== null && !\in_array($cliente->getId(), $noEscopo, true))) {
+                continue;
+            }
+            $nome = NomeNormalizado::de($cliente->getNomeExibicao());
+            $posicao = mb_strpos($nome, $trecho);
+            if ($posicao !== false) {
+                $achados[] = ['cliente' => $cliente, 'nome' => $nome, 'posicao' => $posicao];
+            }
+        }
+
+        return $achados;
     }
 
     /** @param array<int, array{pastas: int, ultima: ?string}> $resumo */
