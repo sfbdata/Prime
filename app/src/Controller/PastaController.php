@@ -73,7 +73,13 @@ use App\Pasta\Exception\ObservacaoFinanceiraNaoExcluivelException;
 use App\Pasta\Entity\PrioridadePasta;
 use App\Expediente\Exception\ClienteForaDoAlcanceException;
 use App\Expediente\Exception\MuitasConferenciasException;
+use App\Cliente\Exception\CadastroInvalidoException;
+use App\Cliente\Exception\DocumentoJaCadastradoException;
+use App\Expediente\DTO\ClienteResolvidoDaNovaPasta;
+use App\Expediente\Exception\DocumentoDaNovaPastaRecusadoException;
 use App\Expediente\Service\ClienteDaNovaPasta;
+use App\Expediente\Service\DocumentoDaNovaPasta;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Pasta\DTO\CriarPastaDTO;
 use App\Pasta\DTO\EditarPastaDTO;
 use App\Pasta\DTO\PastaFinanceiroOutput;
@@ -309,16 +315,94 @@ class PastaController extends AbstractController
             $recusa = [$e->getMessage(), Response::HTTP_TOO_MANY_REQUESTS];
         }
 
+        return $this->recusaDaNovaPasta($recusa[0], $recusa[1], $ajax);
+    }
+
+    /** A recusa da Nova Pasta: JSON `{status, erro, mensagem}` no AJAX; sem ele, flash e volta para o Expediente. */
+    private function recusaDaNovaPasta(string $mensagem, int $status, bool $ajax): Response
+    {
         if ($ajax) {
-            return new JsonResponse(['status' => 'erro', 'erro' => $recusa[0], 'mensagem' => $recusa[0]], $recusa[1]);
+            return new JsonResponse(['status' => 'erro', 'erro' => $mensagem, 'mensagem' => $mensagem], $status);
         }
-        $this->addFlash('error', $recusa[0]);
+        $this->addFlash('error', $mensagem);
 
         return $this->redirectToRoute('expediente_index');
     }
 
+    /**
+     * O cliente da pasta nova (M1): `cliente_id` (cadastro escolhido e conferido) vale mais que `cliente_documento` (cadastro
+     * novo, ou o que já existe com "é a mesma pessoa"), que vale mais que só o nome (como sempre). Ou a recusa pronta.
+     */
+    private function clienteDaNovaPasta(
+        Request $request,
+        ClienteDaNovaPasta $clienteDaNovaPasta,
+        DocumentoDaNovaPasta $documento,
+        \App\Entity\Auth\User $quem,
+        ?Tenant $tenant,
+        ?string $nome,
+        bool $ajax,
+    ): ClienteResolvidoDaNovaPasta|Response {
+        $escolhido = $this->clienteEscolhidoNaNovaPasta($request, $clienteDaNovaPasta, $quem, $tenant, $ajax);
+        if ($escolhido !== null) {
+            return $escolhido instanceof Response ? $escolhido
+                : new ClienteResolvidoDaNovaPasta($escolhido->getId(), mb_strtoupper($escolhido->getNomeExibicao()));
+        }
+        $digitado = trim((string) $request->request->get('cliente_documento', ''));
+        if ($digitado === '') {
+            return new ClienteResolvidoDaNovaPasta(nomeCliente: $nome);
+        }
+        try {
+            if ($tenant === null) {
+                throw new DocumentoDaNovaPastaRecusadoException('Cliente não encontrado.', Response::HTTP_NOT_FOUND);
+            }
+
+            return $documento->resolver($digitado, $request->request->get('cliente_mesma') === '1', $nome, $quem, $tenant);
+        } catch (DocumentoDaNovaPastaRecusadoException $e) {
+            return $this->recusaDaNovaPasta($e->getMessage(), $e->status, $ajax);
+        }
+    }
+
+    /**
+     * Cria a pasta pelo UseCase, ou devolve a recusa pronta: 422 (dado inválido) e 409 (outra pessoa cadastrou o mesmo
+     * documento no mesmo instante: o índice único recusa e nenhuma pasta é criada).
+     */
+    private function criarPastaDaNovaPasta(CriarPastaDTO $dto, \App\Entity\Auth\User $quem, ?Tenant $tenant, bool $ajax): Pasta|Response
+    {
+        try {
+            return $this->criarPastaUseCase->executar($dto, $quem, $tenant);
+        } catch (\InvalidArgumentException | CadastroInvalidoException $e) {
+            // O número é sempre gerado (nup=null), então o UseCase hoje não lança InvalidArgument aqui: o catch fica simétrico
+            // ao fallback sem AJAX. Nome grande demais do cliente novo (CadastroInvalido) é o caso real.
+            return $this->recusaDaNovaPasta($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $ajax);
+        } catch (DocumentoJaCadastradoException | UniqueConstraintViolationException $e) {
+            // Só a chave do documento vira o aviso de corrida; outra unicidade (NUP...) segue como erro.
+            if ($dto->documentoNovo === null || ($e instanceof UniqueConstraintViolationException && !str_contains($e->getMessage(), 'uniq_cliente_tenant_documento'))) {
+                throw $e;
+            }
+
+            return $this->recusaDaNovaPasta('Este documento acabou de ser cadastrado por outra pessoa. Busque o cliente pelo nome.', Response::HTTP_CONFLICT, $ajax);
+        }
+    }
+
+    private function respostaDaNovaPasta(Pasta $pasta, ClienteResolvidoDaNovaPasta $cliente, bool $ajax): Response
+    {
+        if ($ajax) {
+            return new JsonResponse([
+                'status'      => 'ok',
+                'redirect'    => $this->generateUrl('pasta_show', ['id' => $pasta->getId()]),
+                'nup'         => $pasta->getNup(),   // o Expediente fica na lista e avisa (desenho 03, dc `salvarNovaFn`)
+                'cliente'     => mb_strtoupper((string) $pasta->getNomeCliente()),
+                'clienteNovo' => $cliente->clienteNovo,
+                'vinculado'   => $cliente->vinculado,
+            ]);
+        }
+        $this->addFlash('success', 'Pasta criada com sucesso.');
+
+        return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId()]);
+    }
+
     #[Route('/nova', name: 'pasta_new', methods: ['POST'])]
-    public function criar(Request $request, ClienteDaNovaPasta $clienteDaNovaPasta): Response
+    public function criar(Request $request, ClienteDaNovaPasta $clienteDaNovaPasta, DocumentoDaNovaPasta $documento): Response
     {
         /** @var \App\Entity\Auth\User $currentUser */
         $currentUser = $this->getUser();
@@ -352,10 +436,10 @@ class PastaController extends AbstractController
         $nomeCliente = ($v = trim((string) $request->request->get('nome_cliente', ''))) !== '' ? $v : null;
         $nomeAcao    = ($v = trim((string) $request->request->get('nome_acao', ''))) !== '' ? $v : null;
 
-        // Nova Pasta com cliente já cadastrado (M1): sem `cliente_id` isto não muda nada.
-        $escolhido = $this->clienteEscolhidoNaNovaPasta($request, $clienteDaNovaPasta, $currentUser, $tenant, $ajax);
-        if ($escolhido instanceof Response) { return $escolhido; }
-        $nomeCliente = $escolhido !== null ? mb_strtoupper($escolhido->getNomeExibicao()) : $nomeCliente;
+        // Nova Pasta com cliente já cadastrado ou novo pelo documento (M1): sem `cliente_id` e sem `cliente_documento` isto não muda nada.
+        $cliente = $this->clienteDaNovaPasta($request, $clienteDaNovaPasta, $documento, $currentUser, $tenant, $nomeCliente, $ajax);
+        if ($cliente instanceof Response) { return $cliente; }
+        $nomeCliente = $cliente->nomeCliente;
 
         // Aviso de duplicada (D12.5). A numeração automática fechou a colisão de NÚMERO, não a de
         // PASTA: duas pessoas abrindo o mesmo caso ao mesmo tempo agora ganham 1232 e 1233 — duas
@@ -380,43 +464,17 @@ class PastaController extends AbstractController
         $dto = new CriarPastaDTO(
             nomeCliente: $nomeCliente,
             nomeAcao: $nomeAcao,
-            vincularAoCadastroDoMesmoNome: true, clienteId: $escolhido?->getId(),
+            vincularAoCadastroDoMesmoNome: true, clienteId: $cliente->clienteId, documentoNovo: $cliente->documentoNovo,
         );
 
-        try {
-            $pasta = $this->criarPastaUseCase->executar($dto, $currentUser, $tenant);
-        } catch (\InvalidArgumentException $e) {
-            // Defensivo e simétrico ao caminho não-AJAX (que já tinha este catch): hoje o endpoint
-            // sempre gera o número (nup=null), então o UseCase não lança aqui — por isso não há
-            // teste HTTP do 422. Mantido para não divergir do fallback se uma validação futura
-            // passar a lançar nesta rota.
-            if ($ajax) {
-                return new JsonResponse(
-                    ['status' => 'erro', 'mensagem' => $e->getMessage()],
-                    Response::HTTP_UNPROCESSABLE_ENTITY,
-                );
-            }
-            $this->addFlash('error', $e->getMessage());
-
-            return $this->redirectToRoute('expediente_index');
-        }
+        $pasta = $this->criarPastaDaNovaPasta($dto, $currentUser, $tenant, $ajax);
+        if ($pasta instanceof Response) { return $pasta; }
 
         if ($tenant !== null) {
             $this->syncDispatcher->despachar($pasta, $currentUser, $tenant);
         }
 
-        if ($ajax) {
-            return new JsonResponse([
-                'status'   => 'ok',
-                'redirect' => $this->generateUrl('pasta_show', ['id' => $pasta->getId()]),
-                'nup'      => $pasta->getNup(),   // o Expediente fica na lista e avisa (desenho 03, dc `salvarNovaFn`)
-                'cliente'  => mb_strtoupper((string) $pasta->getNomeCliente()),
-            ]);
-        }
-
-        $this->addFlash('success', 'Pasta criada com sucesso.');
-
-        return $this->redirectToRoute('pasta_show', ['id' => $pasta->getId()]);
+        return $this->respostaDaNovaPasta($pasta, $cliente, $ajax);
     }
 
     #[Route('/{id}', name: 'pasta_show', methods: ['GET'])]

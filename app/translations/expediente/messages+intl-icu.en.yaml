@@ -308,6 +308,8 @@ expediente:
             pasta_criada_responsavel: Matter {nup} opened for {cliente}. You are the person in charge.
             pasta_aproveitada: Qualification reused from {n} matter(s).
             pasta_aproveitada_falta: 'Qualification reused from {n} matter(s); missing {falta}.'
+            pasta_cliente_novo: 'New client, registered by {doc}.'
+            pasta_vinculada: Linked to the record that already existed.
             favoritos_erro: Could not change the favorites.
             favorito_tirar: Remove from favorites
             favorito_marcar: Mark as favorite
@@ -428,6 +430,21 @@ expediente:
                 dica_junto: The qualification from {n} matter(s) goes along to the new matter.
                 dica_confirme: Confirm the last 3 digits of the {tipo} to continue.
                 dica_sem_cliente: 'No client linked: you can enter the document later, inside the matter.'
+                cadastrar_novo: 'Register “{nome}” as a new client'
+                cliente_novo: 'New client: {nome}'
+                cancelar_novo: Cancel
+                doc_rotulo: CPF OR CNPJ
+                doc_erro: Digits do not match. Check the number you typed.
+                doc_ok: '{tipo} is valid. The client is created with this document as its key.'
+                doc_existe_um: 'This {tipo} is already registered as {nome}, in 1 matter.'
+                doc_existe: 'This {tipo} is already registered as {nome}, in {n} matters.'
+                doc_oculto: 'This {tipo} is already registered in the firm, under a client you cannot see.'
+                doc_mesma: It is the same person. Use the existing record and reuse its qualification.
+                doc_d7: The document is what identifies the client in the system. Two people with the same name are kept apart by it, and the qualification of all matters is joined by it.
+                erro_documento: Could not check the document right now. Try again.
+                dica_doc_invalido: Enter a valid CPF or CNPJ.
+                dica_marque_mesma: Check the confirmation that it is the same person.
+                dica_cadastro_novo: New record created from the document.
             concluida_no_periodo: Completed in the period
         compartilhar:
             titulo: Share matter {nup}

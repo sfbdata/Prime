@@ -13,7 +13,7 @@
    telas a pasta nasce com quem cria como responsável (CriarPastaDTO). Sem a rota, o Expediente de sempre. #}
 {% set urlSugestoesNova = urlSugestoesNova ?? (desenho11 ? path('expediente_nova_pasta_sugestoes') : null) %}
 <div class="modal fade{{ desenho11 ? ' exp-nova' }}"{% if desenho11 %} data-fica-na-lista="1"{% endif %} id="modalNovaPasta" tabindex="-1" aria-labelledby="modalNovaPastaLabel" aria-hidden="true"
-     {% if desenho11 %}data-url-sugestoes="{{ urlSugestoesNova }}" data-url-clientes="{{ path('expediente_nova_pasta_clientes') }}" data-url-cliente="{{ path('expediente_nova_pasta_cliente', {id: 0}) }}"{% endif %}>
+     {% if desenho11 %}data-url-sugestoes="{{ urlSugestoesNova }}" data-url-clientes="{{ path('expediente_nova_pasta_clientes') }}" data-url-cliente="{{ path('expediente_nova_pasta_cliente', {id: 0}) }}" data-url-documento="{{ path('expediente_nova_pasta_documento') }}"{% endif %}>
     <div class="modal-dialog modal-dialog-centered" style="max-width:{{ desenho11 ? 'min(520px, calc(100vw - 32px))' : '480px' }};">
         <div class="modal-content">
             {% if desenho11 %}
@@ -36,6 +36,9 @@
                 {# Só com um cliente escolhido e conferido (expediente-lista.js, bloco E12); o servidor confere de novo. #}
                 <input type="hidden" name="cliente_id" value="" class="js-nova-cliente-id">
                 <input type="hidden" name="cliente_digitos" value="">
+                {# Só com o painel "cliente novo" aberto e o Salvar liberado: o documento (dígitos) e a confirmação "é a mesma pessoa". #}
+                <input type="hidden" name="cliente_documento" value="">
+                <input type="hidden" name="cliente_mesma" value="">
                 <div class="exp-nova-corpo">
                     <div class="exp-nova-info"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'comum.nova_pasta.numero_automatico'|trans }}</span><span class="exp-nova-prox js-nova-prox"></span></div>
                     <div class="exp-nova-campo exp-nova-campo--cliente">
@@ -170,6 +173,8 @@
                         nup: json.nup,
                         cliente: json.cliente || '',
                         clienteId: comCliente ? escolhido.value : '',
+                        clienteNovo: json.clienteNovo || '',
+                        vinculado: !!json.vinculado,
                         pastasAproveitadas: comCliente ? parseInt(escolhido.getAttribute('data-pastas') || '0', 10) : 0,
                         faltam: comCliente ? (escolhido.getAttribute('data-faltam') || '') : ''
                     } }));
@@ -222,7 +227,7 @@
             fd.append('nome_cliente', btn.getAttribute('data-nome-cliente') || '');
             fd.append('nome_acao', btn.getAttribute('data-nome-acao') || '');
             // Cliente já cadastrado: o "criar mesmo assim" reenvia o mesmo cadastro e a mesma conferência.
-            ['cliente_id', 'cliente_digitos'].forEach(function (campo) {
+            ['cliente_id', 'cliente_digitos', 'cliente_documento', 'cliente_mesma'].forEach(function (campo) {
                 var c = form.elements[campo];
                 if (c && c.value) { fd.append(campo, c.value); }
             });

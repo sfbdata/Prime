@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Pasta\UseCase;
 
 use App\Cliente\Entity\Cliente;
+use App\Cliente\Service\ClienteNovoDaNovaPasta;
 use App\Entity\Auth\User;
 use App\Entity\Permission\AccessRequest;
 use App\Pasta\Entity\Pasta;
@@ -22,6 +23,7 @@ final class CriarPastaUseCase
         private readonly GerarNumeroDePasta $gerarNumero,
         private readonly PastaRepository $pastaRepository,
         private readonly ?PermissionChecker $permissoes = null,
+        private readonly ?ClienteNovoDaNovaPasta $clienteNovo = null,
     ) {}
 
     /** Com `recusarNumeroEmUso` e o número já em outra pasta viva, lança `NumeroDePastaEmUsoException` (nada é gravado). */
@@ -32,7 +34,7 @@ final class CriarPastaUseCase
         // estar dentro da MESMA transação. Separar os dois reabre a corrida que esta mudança
         // veio fechar. `use_savepoints: true` (doctrine.yaml) deixa isso aninhar em quem já
         // abriu transação — o dry-run do ReconciliarCommand é o caso real.
-        $escolhido = $this->clienteEscolhido($dto, $criadoPor, $tenant);
+        $escolhido = $this->clienteEscolhido($dto, $criadoPor, $tenant) ?? $this->clienteNovoDoDocumento($dto, $criadoPor, $tenant);
         $criada = $this->em->wrapInTransaction(function () use ($dto, $criadoPor, $tenant, $escolhido): Pasta|NumeroDePastaEmUsoException {
             $nup = $this->numeroDaPasta($dto, $tenant);
             if ($nup instanceof NumeroDePastaEmUsoException) {
@@ -51,6 +53,7 @@ final class CriarPastaUseCase
             if ($dto->criadorComoResponsavel) {
                 $pasta->setResponsavel($criadoPor);
             }
+            $this->gravarSeForNovo($escolhido, $criadoPor, $tenant);
             $escolhido !== null ? $pasta->addCliente($escolhido) : $this->vincularAoCadastroDoMesmoNome($pasta, $dto, $tenant, $criadoPor);
 
             $this->em->persist($pasta);
@@ -97,6 +100,29 @@ final class CriarPastaUseCase
         }
 
         return $cliente;
+    }
+
+    /**
+     * O cadastro novo da Nova Pasta pelo documento (`documentoNovo`), montado antes da transação (as recusas de nome e documento
+     * lançam aqui, sem fechar o EntityManager). Documento que já existe no escritório lança `DocumentoJaCadastradoException`.
+     */
+    private function clienteNovoDoDocumento(CriarPastaDTO $dto, User $criadoPor, Tenant $tenant): ?Cliente
+    {
+        if ($dto->documentoNovo === null || $this->clienteNovo === null) {
+            return null;
+        }
+
+        return $this->clienteNovo->montar((string) $dto->nomeCliente, $dto->documentoNovo, $criadoPor, $tenant);
+    }
+
+    /** Dentro da transação da pasta: o cadastro novo (ainda sem id) entra com o histórico "criou o cadastro"; o flush é o da pasta. */
+    private function gravarSeForNovo(?Cliente $cliente, User $criadoPor, Tenant $tenant): void
+    {
+        if ($cliente === null || $cliente->getId() !== null) {
+            return;
+        }
+        $this->em->persist($cliente);
+        $this->clienteNovo?->registrarCriacao($cliente, $criadoPor, $tenant);
     }
 
     /** "Cliente já cadastrado em N pasta(s). A nova pasta será vinculada ao mesmo cadastro." (desenho 03, L276) */

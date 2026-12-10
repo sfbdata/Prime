@@ -62,9 +62,12 @@ final class PastaRepositoryIsolamentoTest extends KernelTestCase
         return $user;
     }
 
+    /** Documento distinto por cliente: o índice único (tenant, documento) recusa repetição, e só os dígitos contam. */
+    private int $documentosUsados = 0;
+
     private function criarClientePF(Tenant $tenant, string $nomeCompleto = 'Cliente ISO Test'): ClientePF
     {
-        $cpf = substr(str_replace('.', '', uniqid('', true)), 0, 14);
+        $cpf = str_pad((string) ++$this->documentosUsados, 11, '0', \STR_PAD_LEFT);
         $cliente = new ClientePF();
         $cliente->setEmail('iso_' . uniqid() . '@test.com');
         $cliente->setCep('01310-100');
@@ -83,7 +86,7 @@ final class PastaRepositoryIsolamentoTest extends KernelTestCase
 
     private function criarClientePJ(Tenant $tenant, string $razaoSocial = 'Empresa ISO Test Ltda'): ClientePJ
     {
-        $cnpj = substr(str_replace('.', '', uniqid('', true)), 0, 14);
+        $cnpj = str_pad((string) ++$this->documentosUsados, 14, '0', \STR_PAD_LEFT);
         $cliente = new ClientePJ();
         $cliente->setEmail('iso_pj_' . uniqid() . '@test.com');
         $cliente->setCep('01310-100');

@@ -14,6 +14,7 @@ use App\Expediente\Repository\MarcadorRepository;
 use App\Expediente\Exception\ClienteForaDoAlcanceException;
 use App\Expediente\Exception\MuitasConferenciasException;
 use App\Expediente\Service\ClienteDaNovaPasta;
+use App\Expediente\Service\DocumentoDaNovaPasta;
 use App\Expediente\UseCase\BuscarClientesDaNovaPastaUseCase;
 use App\Expediente\UseCase\PainelDoClienteDaNovaPastaUseCase;
 use App\Expediente\UseCase\CriarMarcadorUseCase;
@@ -637,6 +638,21 @@ final class ExpedienteController extends AbstractController
         } catch (ClienteForaDoAlcanceException $e) {
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_NOT_FOUND);
         }
+    }
+
+    /**
+     * Consulta o CPF/CNPJ digitado na Nova Pasta (`d`): o tipo, se os dígitos conferem e, quando conferem, se o escritório já tem
+     * esse documento. Cadastro que a pessoa vê vem com nome e pastas dela; o que ela não vê vem só como `{oculto: true}`. O
+     * documento nunca volta na resposta.
+     */
+    #[Route('/expediente/nova-pasta/documento', name: 'expediente_nova_pasta_documento', methods: ['GET'])]
+    public function documentoDaNovaPasta(Request $request, DocumentoDaNovaPasta $documento): JsonResponse
+    {
+        /** @var User $user */
+        $user   = $this->getUser();
+        $tenant = $this->assertAccessNovaPasta($user);
+
+        return $this->json($documento->consultar((string) $request->query->get('d', ''), $user, $tenant));
     }
 
     /**
