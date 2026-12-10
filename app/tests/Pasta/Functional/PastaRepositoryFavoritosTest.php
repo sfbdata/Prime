@@ -76,6 +76,8 @@ final class PastaRepositoryFavoritosTest extends KernelTestCase
         return $pasta;
     }
 
+    private int $cpfsUsados = 0;
+
     private function criarClientePF(Tenant $tenant, string $nome): ClientePF
     {
         $cliente = new ClientePF();
@@ -84,7 +86,8 @@ final class PastaRepositoryFavoritosTest extends KernelTestCase
         $cliente->setEndereco('Av. Paulista, 1000');
         $cliente->setCidade('São Paulo');
         $cliente->setEstado('SP');
-        $cliente->setCpf(substr(str_replace('.', '', uniqid('', true)), 0, 14));
+        // CPF distinto por cliente: o índice único (tenant, documento) recusa repetição, e só os dígitos contam.
+        $cliente->setCpf(str_pad((string) ++$this->cpfsUsados, 11, '0', \STR_PAD_LEFT));
         $cliente->setRg('00.000.000-0');
         $cliente->setRgOrgaoExpedidor('SSP');
         $cliente->setNomeCompleto($nome);

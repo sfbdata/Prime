@@ -80,9 +80,12 @@ final class PastaRepositoryOrdenacaoTest extends KernelTestCase
         return $user;
     }
 
+    /** Documento distinto por cliente: o índice único (tenant, documento) recusa repetição, e só os dígitos contam. */
+    private int $documentosUsados = 0;
+
     private function criarClientePF(Tenant $tenant, string $nome): ClientePF
     {
-        $cpf = substr(str_replace('.', '', uniqid('', true)), 0, 14);
+        $cpf = str_pad((string) ++$this->documentosUsados, 11, '0', \STR_PAD_LEFT);
         $cliente = new ClientePF();
         $cliente->setEmail('ord_' . uniqid() . '@test.com');
         $cliente->setCep('01310-100');
