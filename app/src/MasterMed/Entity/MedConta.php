@@ -31,6 +31,36 @@ class MedConta
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
 
+    #[ORM\Column(name: 'especialidade', type: 'string', length: 120, nullable: true)]
+    private ?string $especialidade = null;
+
+    #[ORM\Column(name: 'cidade', type: 'string', length: 120, nullable: true)]
+    private ?string $cidade = null;
+
+    #[ORM\Column(name: 'modalidade', type: 'string', length: 20, enumType: ModalidadeDoAtendimento::class, nullable: true)]
+    private ?ModalidadeDoAtendimento $modalidade = null;
+
+    #[ORM\Column(name: 'agenda', type: 'string', length: 10, enumType: SituacaoDaAgenda::class, nullable: true)]
+    private ?SituacaoDaAgenda $agenda = null;
+
+    #[ORM\Column(name: 'endereco_do_site', type: 'string', length: 190, nullable: true)]
+    private ?string $enderecoDoSite = null;
+
+    #[ORM\Column(name: 'situacao_do_site', type: 'string', length: 20, enumType: SituacaoDoSite::class, options: ['default' => 'fora_do_ar'])]
+    private SituacaoDoSite $situacaoDoSite = SituacaoDoSite::ForaDoAr;
+
+    #[ORM\Column(name: 'questionario', type: 'smallint', nullable: true)]
+    private ?int $questionario = null;
+
+    #[ORM\Column(name: 'ultimo_acesso_em', type: 'date_immutable', nullable: true)]
+    private ?\DateTimeImmutable $ultimoAcessoEm = null;
+
+    #[ORM\Column(name: 'limite_de_armazenamento', type: 'bigint', nullable: true)]
+    private ?int $limiteDeArmazenamento = null;
+
+    #[ORM\Column(name: 'limite_de_usuarios', type: 'smallint', nullable: true)]
+    private ?int $limiteDeUsuarios = null;
+
     public function __construct(
         #[ORM\Column(name: 'id_no_med', type: 'integer')]
         private int $idNoMed,
@@ -46,32 +76,12 @@ class MedConta
         private string $produto = 'med',
         #[ORM\Column(name: 'nome_do_medico', type: 'string', length: 160, nullable: true)]
         private ?string $nomeDoMedico = null,
-        #[ORM\Column(name: 'especialidade', type: 'string', length: 120, nullable: true)]
-        private ?string $especialidade = null,
-        #[ORM\Column(name: 'cidade', type: 'string', length: 120, nullable: true)]
-        private ?string $cidade = null,
         #[ORM\Column(name: 'uf', type: 'string', length: 2, options: ['fixed' => true], nullable: true)]
         private ?string $uf = null,
-        #[ORM\Column(name: 'modalidade', type: 'string', length: 20, enumType: ModalidadeDoAtendimento::class, nullable: true)]
-        private ?ModalidadeDoAtendimento $modalidade = null,
-        #[ORM\Column(name: 'agenda', type: 'string', length: 10, enumType: SituacaoDaAgenda::class, nullable: true)]
-        private ?SituacaoDaAgenda $agenda = null,
-        #[ORM\Column(name: 'endereco_do_site', type: 'string', length: 190, nullable: true)]
-        private ?string $enderecoDoSite = null,
-        #[ORM\Column(name: 'situacao_do_site', type: 'string', length: 20, enumType: SituacaoDoSite::class, options: ['default' => 'fora_do_ar'])]
-        private SituacaoDoSite $situacaoDoSite = SituacaoDoSite::ForaDoAr,
         #[ORM\Column(name: 'motivos_do_site', type: 'json', options: ['default' => '[]'])]
         private array $motivosDoSite = [],
         #[ORM\Column(name: 'situacao', type: 'string', length: 30, enumType: SituacaoDaConta::class, options: ['default' => 'em_teste'])]
         private SituacaoDaConta $situacao = SituacaoDaConta::EmTeste,
-        #[ORM\Column(name: 'questionario', type: 'smallint', nullable: true)]
-        private ?int $questionario = null,
-        #[ORM\Column(name: 'ultimo_acesso_em', type: 'date_immutable', nullable: true)]
-        private ?\DateTimeImmutable $ultimoAcessoEm = null,
-        #[ORM\Column(name: 'limite_de_armazenamento', type: 'bigint', nullable: true)]
-        private ?int $limiteDeArmazenamento = null,
-        #[ORM\Column(name: 'limite_de_usuarios', type: 'smallint', nullable: true)]
-        private ?int $limiteDeUsuarios = null,
     ) {
     }
 
