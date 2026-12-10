@@ -53,16 +53,20 @@ final class ClienteDaNovaPasta
      */
     public function conferir(Cliente $cliente, string $digitos, User $pessoa, Tenant $escritorio): bool
     {
-        if (!$this->novaPastaConferenciaLimiter->create($escritorio->getId() . ':' . $pessoa->getId())->consume()->isAccepted()) {
+        // Só a tentativa errada gasta ficha: quem confere certo várias vezes seguidas (várias pastas, o reenvio do
+        // aviso de duplicada, o pasta_new que confere de novo) nunca bate no limite.
+        $limite = $this->novaPastaConferenciaLimiter->create($escritorio->getId() . ':' . $pessoa->getId());
+        if ($limite->consume(0)->getRemainingTokens() === 0) {
             throw new MuitasConferenciasException();
         }
 
         $documento = (string) $cliente->getDocumento();
         $informado = (string) preg_replace('/\D/', '', $digitos);
-        if ($documento === '' || \strlen($informado) !== 3) {
-            return false;
+        $confere = $documento !== '' && \strlen($informado) === 3 && hash_equals(substr($documento, -3), $informado);
+        if (!$confere) {
+            $limite->consume();
         }
 
-        return hash_equals(substr($documento, -3), $informado);
+        return $confere;
     }
 }

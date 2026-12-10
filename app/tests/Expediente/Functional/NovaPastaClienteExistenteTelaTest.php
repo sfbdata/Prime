@@ -42,10 +42,10 @@ final class NovaPastaClienteExistenteTelaTest extends JusPrimeWebTestCase
 
         $campo = $crawler->filter('#modalNovaPasta .exp-nova-corpo > .exp-nova-campo--cliente');
         self::assertCount(1, $campo);
-        self::assertCount(1, $campo->filter('> input#modal_nome_cliente[autocomplete="off"][required]'));
-        self::assertCount(1, $campo->filter('> .exp-nova-lista.js-nova-lista[hidden]'), 'a lista fica dentro do campo (âncora do absolute)');
-        self::assertCount(1, $campo->filter('> .exp-nova-homonimo.js-nova-homonimo[hidden]'));
-        self::assertCount(1, $campo->filter('> .exp-nova-existe.js-nova-existe[hidden]'), 'o aviso "mesmo cadastro" continua');
+        self::assertCount(1, $campo->children('input#modal_nome_cliente[autocomplete="off"][required]'));
+        self::assertCount(1, $campo->children('.exp-nova-lista.js-nova-lista[hidden]'), 'a lista fica dentro do campo (âncora do absolute)');
+        self::assertCount(1, $campo->children('.exp-nova-homonimo.js-nova-homonimo[hidden]'));
+        self::assertCount(1, $campo->children('.exp-nova-existe.js-nova-existe[hidden]'), 'o aviso "mesmo cadastro" continua');
         self::assertCount(1, $crawler->filter('#modalNovaPasta .exp-nova-corpo > .exp-nova-painel.js-nova-painel[hidden]'));
 
         self::assertCount(1, $crawler->filter('#form-nova-pasta-modal > input[type="hidden"][name="cliente_id"]'));

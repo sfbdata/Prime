@@ -68,7 +68,8 @@ final class PainelDoClienteDaNovaPastaUseCase
     {
         $parcial = DocumentoParcial::de($chave);
         if ($parcial === '') {
-            return $texto;
+            // Cadastro com documento de tamanho estranho: esconde os 4 últimos dígitos do que está gravado.
+            return $gravado === '' ? $texto : str_replace($gravado, self::semOFinal($gravado), $texto);
         }
 
         // Do mais longo para o mais curto, para a forma sem máscara não quebrar a que tem pontos.
@@ -76,6 +77,20 @@ final class PainelDoClienteDaNovaPastaUseCase
         usort($formas, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
 
         return str_replace($formas, $parcial, $texto);
+    }
+
+    /** Troca os 4 últimos dígitos por "*", mantendo pontos e traços. */
+    private static function semOFinal(string $gravado): string
+    {
+        $faltam = DocumentoParcial::ESCONDIDOS;
+        for ($i = \strlen($gravado) - 1; $i >= 0 && $faltam > 0; --$i) {
+            if (ctype_digit($gravado[$i])) {
+                $gravado[$i] = '*';
+                --$faltam;
+            }
+        }
+
+        return $gravado;
     }
 
     private function documentoGravado(Cliente $cliente): string

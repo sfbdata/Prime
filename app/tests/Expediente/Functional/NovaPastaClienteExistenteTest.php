@@ -98,6 +98,22 @@ final class NovaPastaClienteExistenteTest extends JusPrimeWebTestCase
         }
     }
 
+    #[TestDox('painel: CPF gravado com tamanho estranho também vai sem os 4 últimos dígitos')]
+    public function testPainelComDocumentoDeTamanhoEstranho(): void
+    {
+        $estranho = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Cadastro Antigo', 'cpf' => '123.456.789'])->_real();
+        $this->em()->flush();
+        $this->entrar($this->primario, $this->tenant);
+
+        $this->client->request('GET', '/expediente/nova-pasta/clientes/' . $estranho->getId());
+
+        self::assertResponseIsSuccessful();
+        $corpo = (string) $this->client->getResponse()->getContent();
+        foreach (['123.456.789', '123456789'] as $proibido) {
+            self::assertStringNotContainsString($proibido, $corpo);
+        }
+    }
+
     #[TestDox('painel: cliente de outro escritório e inexistente dão 404 com a mensagem')]
     public function testPainelForaDoEscritorio(): void
     {

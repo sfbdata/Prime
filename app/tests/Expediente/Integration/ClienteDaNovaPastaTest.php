@@ -114,4 +114,17 @@ final class ClienteDaNovaPastaTest extends KernelTestCase
         $this->expectException(MuitasConferenciasException::class);
         $sut->conferir($cliente, '725', $this->admin, $this->tenant);
     }
+
+    #[TestDox('conferir: só a tentativa errada gasta ficha; acertos seguidos nunca batem no limite')]
+    public function testAcertoNaoGastaFicha(): void
+    {
+        $cliente = ClientePFFactory::createOne(['tenant' => $this->tenant, 'cpf' => '529.982.247-25'])->_real();
+        $sut = $this->sut(2);
+
+        for ($i = 0; $i < 5; ++$i) {
+            self::assertTrue($sut->conferir($cliente, '725', $this->admin, $this->tenant));
+        }
+        self::assertFalse($sut->conferir($cliente, '000', $this->admin, $this->tenant));
+        self::assertTrue($sut->conferir($cliente, '725', $this->admin, $this->tenant), 'ainda sobra 1 ficha');
+    }
 }
