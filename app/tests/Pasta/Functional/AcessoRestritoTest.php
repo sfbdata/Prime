@@ -17,6 +17,7 @@ use App\Pasta\Service\TrilhaDoAcessoRestrito;
 use App\Entity\Permission\ResourceAccess;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
+use App\Tests\Factory\Cliente\ClientePFFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -109,6 +110,28 @@ final class AcessoRestritoTest extends JusPrimeWebTestCase
         self::assertStringContainsString('CLIENTE DA RITA', $corpo);
         self::assertStringNotContainsString('CLIENTE DO PRIMARIO', $corpo);
         self::assertStringNotContainsString('CLIENTE SEM NINGUEM', $corpo);
+    }
+
+    #[TestDox('a lista de clientes da Nova Pasta (M1) do restrito só traz os clientes das pastas dele, contando só as pastas dele')]
+    public function testClientesDaNovaPasta(): void
+    {
+        $daRita = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Cliente Rita Cadastro'])->_real();
+        $doPrimario = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Cliente Primario Cadastro'])->_real();
+        $this->minha->addCliente($daRita);
+        $this->alheia->addCliente($daRita);
+        $this->alheia->addCliente($doPrimario);
+        $this->em()->flush();
+        $this->entrar($this->restrito, $this->tenant);
+
+        $this->client->request('GET', '/expediente/nova-pasta/clientes?q=cliente');
+        self::assertResponseIsSuccessful();
+        $dados = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+
+        self::assertSame([$daRita->getId()], array_column($dados['clientes'], 'id'));
+        self::assertSame(1, $dados['clientes'][0]['pastas'], 'a pasta alheia não conta');
+        self::assertSame($this->minha->getNup(), $dados['clientes'][0]['ultima']);
+        // A pasta dela agora tem cadastro; "CLIENTE SEM NINGUEM" (só texto) é de pasta fora do escopo.
+        self::assertSame([], $dados['semCadastro']);
     }
 
     #[TestDox('liberação item a item (ResourceAccess) não passa da lista de liberação do restrito')]

@@ -37,6 +37,17 @@ final class PendenciasDoCadastroTest extends TestCase
         self::assertTrue($this->sut->estaCompleto($cliente));
     }
 
+    #[TestDox('camposQueFaltam: só os campos, pelo rótulo; contato e anexo não entram (o "X campo(s) a completar" da Nova Pasta)')]
+    public function testCamposQueFaltam(): void
+    {
+        $cliente = $this->pfCompleto();
+        self::assertSame([], $this->sut->camposQueFaltam($cliente), 'sem anexo nenhum, mas com todos os campos');
+
+        $cliente->setProfissao('')->setCep('');
+        $cliente->setEmail('');
+        self::assertSame(['Profissão', 'CEP'], $this->sut->camposQueFaltam($cliente));
+    }
+
     /**
      * @return iterable<string, array{0: callable(ClientePF): void, 1: string}>
      */

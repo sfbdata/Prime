@@ -7,9 +7,11 @@ namespace App\Expediente\Controller;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Cobranca\Service\ResolvedorIdentificadorDaPasta;
+use App\Expediente\DTO\ClienteDaNovaPastaOutput;
 use App\Expediente\DTO\CriarMarcadorDTO;
 use App\Expediente\Exception\ColunasDoExpedienteInvalidasException;
 use App\Expediente\Repository\MarcadorRepository;
+use App\Expediente\UseCase\BuscarClientesDaNovaPastaUseCase;
 use App\Expediente\UseCase\CriarMarcadorUseCase;
 use App\Expediente\UseCase\EditarMarcadorUseCase;
 use App\Expediente\UseCase\ExcluirMarcadorUseCase;
@@ -590,6 +592,27 @@ final class ExpedienteController extends AbstractController
                 array_map('strval', array_keys($nomes)),
                 array_values($nomes),
             ),
+        ]);
+    }
+
+    /**
+     * Lista de clientes da Nova Pasta (M1, desenho 03 VS 09.12.26): os cadastros parecidos com o que se digitou, com o
+     * documento sem o final (`123.456.7**-**`), e à parte os nomes que só existem como texto nas pastas.
+     */
+    #[Route('/expediente/nova-pasta/clientes', name: 'expediente_nova_pasta_clientes', methods: ['GET'])]
+    public function clientesDaNovaPasta(Request $request, BuscarClientesDaNovaPastaUseCase $buscar): JsonResponse
+    {
+        /** @var User $user */
+        $user   = $this->getUser();
+        $tenant = $this->assertAccess($user);
+        $termo  = (string) $request->query->get('q', '');
+
+        return $this->json([
+            'clientes'    => array_map(
+                static fn (ClienteDaNovaPastaOutput $c): array => $c->paraJson(),
+                $buscar->executar($termo, $user, $tenant),
+            ),
+            'semCadastro' => $buscar->nomesSemCadastro($termo, $user, $tenant),
         ]);
     }
 
