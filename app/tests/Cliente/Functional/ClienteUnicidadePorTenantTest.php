@@ -6,7 +6,9 @@ namespace App\Tests\Cliente\Functional;
 
 use App\Cliente\Entity\ClientePF;
 use App\Cliente\Entity\ClientePJ;
+use App\Cliente\Repository\ClientePFRepository;
 use App\Entity\Tenant\Tenant;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -117,6 +119,69 @@ final class ClienteUnicidadePorTenantTest extends KernelTestCase
         $outroTenant = $this->novaClientePJ($tenantB, $cnpj);
 
         self::assertSame(0, $this->violacoesNoCampo($outroTenant, 'cnpj'), 'CNPJ em outro tenant NÃO deveria violar');
+    }
+
+    // ------------------------------------------- M1: cliente.documento (chave sem máscara)
+
+    #[TestDox('Validação rejeita o mesmo CPF com outra máscara no mesmo escritório, com o erro no campo cpf')]
+    public function testMesmoCpfComOutraMascaraEhRejeitado(): void
+    {
+        $tenantA = $this->criarTenant();
+        $this->persistir($this->novaClientePF($tenantA, '529.982.247-25'));
+
+        $duplicado = $this->novaClientePF($tenantA, '52998224725');
+
+        self::assertGreaterThan(0, $this->violacoesNoCampo($duplicado, 'cpf'));
+    }
+
+    #[TestDox('Banco recusa o mesmo CPF com outra máscara no mesmo escritório (índice único em cliente.documento)')]
+    public function testBancoRecusaMesmoCpfComOutraMascara(): void
+    {
+        $tenantA = $this->criarTenant();
+        $this->persistir($this->novaClientePF($tenantA, '529.982.247-25'));
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->persistir($this->novaClientePF($tenantA, '52998224725'));
+    }
+
+    #[TestDox('Banco recusa o mesmo CNPJ com letras escrito em minúsculas no mesmo escritório')]
+    public function testBancoRecusaMesmoCnpjComLetrasEmMinusculas(): void
+    {
+        $tenantA = $this->criarTenant();
+        $this->persistir($this->novaClientePJ($tenantA, '12ABC34501DE35'));
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->persistir($this->novaClientePJ($tenantA, '12.abc.345/01de-35'));
+    }
+
+    #[TestDox('Cadastros sem CPF (rascunho) não se chocam: vários no mesmo escritório')]
+    public function testVariosSemDocumentoNoMesmoEscritorio(): void
+    {
+        $tenantA = $this->criarTenant();
+        $a = $this->persistir($this->novaClientePF($tenantA, ''));
+        $b = $this->persistir($this->novaClientePF($tenantA, ''));
+
+        self::assertNull($a->getDocumento());
+        self::assertNotSame($a->getId(), $b->getId());
+        self::assertSame(0, $this->violacoesNoCampo($this->novaClientePF($tenantA, ''), 'cpf'));
+    }
+
+    #[TestDox('findOneByCpfDoTenant acha o cliente com e sem máscara, só no escritório certo; vazio não acha')]
+    public function testBuscaPeloCpfComESemMascara(): void
+    {
+        $tenantA = $this->criarTenant();
+        $tenantB = $this->criarTenant();
+        $a = $this->persistir($this->novaClientePF($tenantA, '529.982.247-25'));
+        $this->persistir($this->novaClientePF($tenantA, ''));
+
+        /** @var ClientePFRepository $repo */
+        $repo = static::getContainer()->get(ClientePFRepository::class);
+        self::assertSame($a->getId(), $repo->findOneByCpfDoTenant('52998224725', $tenantA)?->getId());
+        self::assertSame($a->getId(), $repo->findOneByCpfDoTenant('529.982.247-25', $tenantA)?->getId());
+        self::assertNull($repo->findOneByCpfDoTenant('52998224725', $tenantB));
+        self::assertNull($repo->findOneByCpfDoTenant('', $tenantA));
     }
 
     // ----------------------------------------------------------------- helpers

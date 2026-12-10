@@ -2,9 +2,9 @@
 
 namespace App\Cliente\Repository;
 
+use App\Cliente\Entity\Cliente;
 use App\Cliente\Entity\ClientePJ;
 use App\Entity\Tenant\Tenant;
-use App\Shared\Service\DigitoVerificador;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -19,21 +19,21 @@ class ClientePJRepository extends ServiceEntityRepository
     }
 
     /**
-     * Como o {@see ClientePFRepository::findOneByCpfDoTenant}: aceita CNPJ com máscara e sem, tenant explícito. O CNPJ
-     * com letras (formato novo) é procurado em maiúsculas, como vai gravado.
+     * Como o {@see ClientePFRepository::findOneByCpfDoTenant}: aceita CNPJ com máscara e sem, tenant explícito, pela chave
+     * normalizada `cliente.documento`. O CNPJ com letras (formato novo) é procurado em maiúsculas, como vai gravado.
      */
     public function findOneByCnpjDoTenant(string $digitos, Tenant $tenant): ?ClientePJ
     {
-        $digitos = DigitoVerificador::cnpjSemMascara($digitos);
-        $mascarado = \strlen($digitos) === 14
-            ? sprintf('%s.%s.%s/%s-%s', substr($digitos, 0, 2), substr($digitos, 2, 3), substr($digitos, 5, 3), substr($digitos, 8, 4), substr($digitos, 12, 2))
-            : $digitos;
+        $documento = Cliente::documentoDoCnpj($digitos);
+        if ($documento === null) {
+            return null;
+        }
 
         return $this->createQueryBuilder('c')
             ->andWhere('c.tenant = :tenant')
-            ->andWhere('c.cnpj IN (:formas)')
+            ->andWhere('c.documento = :documento')
             ->setParameter('tenant', $tenant)
-            ->setParameter('formas', array_unique([$digitos, $mascarado]))
+            ->setParameter('documento', $documento)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

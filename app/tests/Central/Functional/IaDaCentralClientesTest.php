@@ -45,12 +45,15 @@ final class IaDaCentralClientesTest extends JusPrimeWebTestCase
         $this->em()->flush();
     }
 
+    /** O CPF é único no escritório (cliente.documento): o 1º cliente leva o CPF fixo do teste, os seguintes um próprio. */
+    private int $cpfsUsados = 0;
+
     private function criarCliente(Tenant $tenant, string $nome): ClientePF
     {
         $cliente = new ClientePF();
         $cliente->setTenant($tenant);
         $cliente->setNomeCompleto($nome);
-        $cliente->setCpf('123.456.789-09');
+        $cliente->setCpf(($this->cpfsUsados++ === 0 ? '123.456.789-09' : sprintf('%011d', 90000000000 + $this->cpfsUsados)));
         $cliente->setRg('12.345.678-9');
         $cliente->setRgOrgaoExpedidor('SSP');
         $cliente->setEmail('c_' . uniqid() . '@test.com');

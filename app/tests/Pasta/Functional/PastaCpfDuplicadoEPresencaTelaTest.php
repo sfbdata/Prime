@@ -77,6 +77,16 @@ final class PastaCpfDuplicadoEPresencaTelaTest extends JusPrimeWebTestCase
         return [$user, $tenant, $pasta];
     }
 
+    /**
+     * Desde a M1 (10/12) o banco recusa dois clientes com o mesmo CPF/CNPJ no escritório (índice
+     * `uniq_cliente_tenant_documento`), então o selo só aparece com dado anterior à chave. Para provar o selo,
+     * o índice sai SÓ dentro da transação deste teste: no PostgreSQL o DDL é transacional e o DAMA o desfaz.
+     */
+    private function permitirDocumentoRepetido(): void
+    {
+        $this->em()->getConnection()->executeStatement('DROP INDEX uniq_cliente_tenant_documento');
+    }
+
     private function pf(Tenant $tenant, string $nome, string $cpf): Cliente
     {
         return ClientePFFactory::createOne(['tenant' => $tenant, 'nomeCompleto' => $nome, 'cpf' => $cpf])->_real();
@@ -102,6 +112,7 @@ final class PastaCpfDuplicadoEPresencaTelaTest extends JusPrimeWebTestCase
     {
         $client = static::createClient();
         [$user, $tenant, $pasta] = $this->cenario();
+        $this->permitirDocumentoRepetido();
         $principal = $this->pf($tenant, 'Gleisson Bruno', '006.462.251-70');
         $gemeo     = $this->pf($tenant, 'Joaozinho', '00646225170');
         $outro     = $this->pf($tenant, 'Paulo Diferente', '022.547.725-45');
@@ -159,6 +170,7 @@ final class PastaCpfDuplicadoEPresencaTelaTest extends JusPrimeWebTestCase
     {
         $client = static::createClient();
         [$user, $tenant, $pasta] = $this->cenario();
+        $this->permitirDocumentoRepetido();
         $this->vincular($pasta, $this->pf($tenant, 'Carlos Aqui', '006.462.251-70'));
 
         $outraPasta = new Pasta();
@@ -179,6 +191,7 @@ final class PastaCpfDuplicadoEPresencaTelaTest extends JusPrimeWebTestCase
     {
         $client = static::createClient();
         [$user, $tenant, $pasta] = $this->cenario();
+        $this->permitirDocumentoRepetido();
         // A coluna tem 14 caracteres: a máscara cheia do CNPJ não cabe, então o par difere só por um separador.
         $a = ClientePJFactory::createOne(['tenant' => $tenant, 'razaoSocial' => 'Empresa A', 'cnpj' => '12345678/0001'])->_real();
         $b = ClientePJFactory::createOne(['tenant' => $tenant, 'razaoSocial' => 'Empresa B', 'cnpj' => '123456780001'])->_real();
@@ -203,6 +216,7 @@ final class PastaCpfDuplicadoEPresencaTelaTest extends JusPrimeWebTestCase
     {
         $client = static::createClient();
         [$user, $tenant, $pasta] = $this->cenario();
+        $this->permitirDocumentoRepetido();
         $this->vincular($pasta, $this->pf($tenant, 'Farlei Existente', '022.547.725-46'));
         $gemeo = $this->pf($tenant, 'Joao Gemeo', '02254772546');
 

@@ -2,6 +2,7 @@
 
 namespace App\Cliente\Repository;
 
+use App\Cliente\Entity\Cliente;
 use App\Cliente\Entity\ClientePF;
 use App\Entity\Tenant\Tenant;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -18,10 +19,9 @@ class ClientePFRepository extends ServiceEntityRepository
     }
 
     /**
-     * Procura o cliente PF de um CPF DENTRO do escritório, aceitando as duas convenções de gravação
-     * que convivem no banco: com máscara (`000.000.000-00`, o que a tela produz) e só dígitos (o que
-     * a importação da cobrança gravou). Comparar apenas a string crua criaria o duplicado que a
-     * unicidade por escritório existe para evitar.
+     * Procura o cliente PF de um CPF DENTRO do escritório. O `cpf` convive no banco com máscara (`000.000.000-00`, o que
+     * a tela produz) e só com dígitos (o que a importação da cobrança gravou); por isso a busca é pela chave normalizada
+     * `cliente.documento`, a mesma do índice único por escritório.
      *
      * O `tenant` entra EXPLICITAMENTE no critério, e não só pelo TenantFilter de sessão: em CLI e
      * super-admin o filtro está desligado, e sem ele esta busca enxergaria cliente de outro
@@ -31,15 +31,16 @@ class ClientePFRepository extends ServiceEntityRepository
      */
     public function findOneByCpfDoTenant(string $digitos, Tenant $tenant): ?ClientePF
     {
-        $mascarado = \strlen($digitos) === 11
-            ? sprintf('%s.%s.%s-%s', substr($digitos, 0, 3), substr($digitos, 3, 3), substr($digitos, 6, 3), substr($digitos, 9, 2))
-            : $digitos;
+        $documento = Cliente::documentoDoCpf($digitos);
+        if ($documento === null) {
+            return null;
+        }
 
         return $this->createQueryBuilder('c')
             ->andWhere('c.tenant = :tenant')
-            ->andWhere('c.cpf IN (:formas)')
+            ->andWhere('c.documento = :documento')
             ->setParameter('tenant', $tenant)
-            ->setParameter('formas', array_unique([$digitos, $mascarado]))
+            ->setParameter('documento', $documento)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

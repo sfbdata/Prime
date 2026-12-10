@@ -108,7 +108,8 @@ final class LerClientesPendenciasTest extends KernelTestCase
     #[TestDox('CPF, RG, e-mail, telefone, CEP, logradouro e nascimento nunca saem, nem do cliente listado nem do que tem tudo preenchido')]
     public function testNenhumValorSensivelSai(): void
     {
-        $this->clientePF('Maria Sem Endereço', semEndereco: true);
+        // O CPF é único no escritório: o fixo (que o teste procura na resposta) fica com quem tem tudo preenchido.
+        $this->clientePF('Maria Sem Endereço', '111.444.777-35', semEndereco: true);
         $this->clientePF('Joana Completa');
 
         foreach ([['faltando' => ['endereco', 'cpf', 'rg', 'email', 'telefone', 'nascimento']], ['faltando' => ['bairro']], []] as $filtro) {

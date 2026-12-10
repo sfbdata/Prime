@@ -117,7 +117,7 @@ final class ClienteInteligenciaCadastralControllerTest extends JusPrimeWebTestCa
         self::assertStringStartsWith('Nome indica uma possibilidade; CNPJ', $ii['nota']);
     }
 
-    #[TestDox('homônimo e mesmo CPF: só do mesmo escritório; o CPF nunca aparece no texto; o nome do outro visível aparece, sem link')]
+    #[TestDox('homônimo só do mesmo escritório; o mesmo CPF em outro escritório não alerta; o CPF nunca aparece no texto')]
     public function testAlertasSoDoEscritorio(): void
     {
         $tenant = $this->criarTenant();
@@ -125,17 +125,16 @@ final class ClienteInteligenciaCadastralControllerTest extends JusPrimeWebTestCa
         $gestor = $this->criarUsuario($tenant, true);
         $cliente = $this->criarClientePF($tenant, 'José da Silva', self::CPF);
         $this->criarClientePF($tenant, 'JOSE DA SILVA.', '111.444.777-35');
-        $this->criarClientePF($tenant, 'J. da Silva', '52998224725');
+        // Desde a M1 (10/12) o CPF é único no escritório também no banco (cliente.documento): um segundo cadastro com o
+        // mesmo CPF não entra mais, então o alerta "mesmo CPF em outro cadastro" só sobra para a pessoa da Cobrança.
         $this->criarClientePF($outro, 'José da Silva', '390.533.447-05');
         $this->criarClientePF($outro, 'Outro Nome', self::CPF);
         $this->logarComTenant($this->client, $gestor, $tenant);
 
         $alertas = $this->retrato((int) $cliente->getId())['alertas'];
 
-        self::assertSame(['homonimo', 'mesmoDocumento'], array_column($alertas, 'tipo'));
+        self::assertSame(['homonimo'], array_column($alertas, 'tipo'));
         self::assertStringStartsWith('1 outro(s) cadastro(s) com o mesmo nome e CPF diferente.', $alertas[0]['texto']);
-        self::assertSame('"J. DA SILVA" em outro cadastro de cliente. Pode ser abreviação ou cadastro duplicado; confira antes de consolidar.', $alertas[1]['texto']);
-        self::assertArrayNotHasKey('abrirUrl', $alertas[1], 'só texto, sem link (decisão do coordenador)');
         $json = (string) json_encode($alertas, JSON_UNESCAPED_UNICODE);
         self::assertStringNotContainsString('529', $json);
         self::assertStringNotContainsString('Outro Nome', $json);

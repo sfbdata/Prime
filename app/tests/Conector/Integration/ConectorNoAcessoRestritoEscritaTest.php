@@ -334,9 +334,12 @@ final class ConectorNoAcessoRestritoEscritaTest extends KernelTestCase
         return $this->chamar(LerClientesFerramenta::class, ['acao' => 'ler', 'cliente_id' => $cliente->getId()], $this->restrito);
     }
 
+    /** O CPF é único no escritório (cliente.documento): o 1º cliente leva o CPF fixo do teste, os seguintes um próprio. */
+    private int $cpfsUsados = 0;
+
     private function cliente(?Pasta $pasta): ClientePF
     {
-        $cliente = (new ClientePF())->setNomeCompleto('Maria Alheia')->setCpf('111.444.777-35')->setRg('7654321')->setRgOrgaoExpedidor('')->setDataNascimento(new \DateTimeImmutable('1985-03-12'))->setEmail('maria@exemplo.com')->setTelefoneCelular('(61) 98765-4321')->setWhatsapp('61912345678')->setCep('70390-100')->setEndereco('Rua A')->setNumero('1')->setCidade('Brasília')->setEstado('DF')->setTenant($this->g($this->escritorio));
+        $cliente = (new ClientePF())->setNomeCompleto('Maria Alheia')->setCpf(($this->cpfsUsados++ === 0 ? '111.444.777-35' : sprintf('%011d', 90000000000 + $this->cpfsUsados)))->setRg('7654321')->setRgOrgaoExpedidor('')->setDataNascimento(new \DateTimeImmutable('1985-03-12'))->setEmail('maria@exemplo.com')->setTelefoneCelular('(61) 98765-4321')->setWhatsapp('61912345678')->setCep('70390-100')->setEndereco('Rua A')->setNumero('1')->setCidade('Brasília')->setEstado('DF')->setTenant($this->g($this->escritorio));
         $this->em()->persist($cliente);
         if ($pasta !== null) {
             $this->g($pasta)->addCliente($cliente);
