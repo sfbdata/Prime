@@ -154,7 +154,10 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
      (`LancamentoDeCusto`). Fica em zero até alguém lançar.
    - Resultado = receita + ajustes − custo. Conta suspensa: "Sem custo".
    - Nenhuma cobrança é feita ao médico pelo uso do sistema.
-6. **Desempenho.** Suspensa: "fora do ar". Com erro em 24h: "Observar". Sem erro: "Saudável".
+6. **Desempenho.** Suspensa: "fora do ar". Com erro em 24h: "Observar". Sem erro: "Saudável". Até o Med medir
+   disponibilidade, tempo e erros (10/12: `site.desempenho_do_dia` fora da lista), só a situação "fora do ar" tem
+   fonte (a situação da conta); o resto da aba fica no estado vazio da casca. O que a aba mostra nesse meio tempo se
+   decide no PR 7 deste plano.
 7. **Auditoria.** Ver seção 9.
 8. **Configurações globais.** Valem para todas as contas. Mudança = uma ordem ao Med; só vale depois da
    confirmação. O "modelo de fábrica" exige autorização do titular do modelo (texto do desenho).
@@ -172,8 +175,9 @@ que o Med confirmar. A regra é uma só: nada muda no Med, nem aparece como feit
     auditoria; o BlueJus manda a ordem `recompensa.conceder` e o Med aplica (vitrine, fila, identidade visual).
 13. **Notificações.** Aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca levam conteúdo
     clínico. Alvo: "Todas as contas" ou um filtro (ex.: "Contas com questionário incompleto").
-14. **Métricas.** Mede visita, origem e contato. Nada que indique condição de saúde do visitante é gravado nem
-    usado para direcionar patrocínio. Os números do protótipo nesta aba são inventados por fórmula; no sistema
+14. **Métricas.** Fonte: `site.visitas_do_dia` (visitas, contatos e origem por dia; os 30 dias são a soma dos
+    fatos diários, a conversão é contatos sobre visitas, `google` aparece como "busca"). Mede visita, origem e
+    contato. Nada que indique condição de saúde do visitante é gravado nem usado para direcionar patrocínio. Os números do protótipo nesta aba são inventados por fórmula; no sistema
     vêm do Med, agregados por conta e por dia.
 15. **Artigos.** O médico escreve no Med. Antes de publicar, o texto passa por conferência de publicidade médica
     (feita no Med, que é quem tem o texto). O BlueJus recebe título, autor, data, resultado e motivo, não o corpo.
@@ -395,8 +399,8 @@ BlueJus não abre rota do painel, e a sessão do painel não abre estas rotas. N
 
 - `secao`: `contas`, `usuarios`, `inscricoes`, `consumo`, `chamados`, `artigos`, `indicacoes`. Seção desconhecida:
   422. `chamados`, `artigos` e `indicacoes` trazem `chamado.atualizado`, `artigo.atualizado` e
-  `indicacao.atualizada` (PR 21 do Med); `inscricoes` e `consumo` respondem `itens: []` até o PR do Med que fechar as
-  chaves delas (22 e 23).
+  `indicacao.atualizada` (PR 21 do Med); `consumo` traz um `consumo.do_mes` por conta não eliminada, com o mês
+  corrente (10/12, M3 do Med); `inscricoes` responde `itens: []` até o PR do Med que fechar as chaves dela.
 - Cursor opaco, crescente: `depois` é o `proximo` devolvido pela página anterior (0 ou ausente no começo), nunca o
   `id` de um item. Em `usuarios` o cursor anda pelo vínculo do usuário com a conta (quem está em duas contas aparece
   duas vezes, com o mesmo `id`), então o `id` do último item não serve de cursor. `limite` padrão 200, máximo 500.
@@ -456,11 +460,15 @@ tipos podem mudar de nome até o PR que os enviar.
 
 
 Fatos, Med → BlueJus (API 1): `conta.criada`, `conta.atualizada` (situação, questionário, site, modalidade,
-agenda), `conta.excluida`, `usuario.criado`, `usuario.atualizado` (nome, papel, situação; 08/12),
+agenda), `usuario.criado`, `usuario.atualizado` (nome, papel, situação; 08/12),
 `usuario.removido`, `inscricao.atualizada` (CRM, RQE),
-`consumo.do_mes` (atendimentos, documentos, armazenamento, usuários), `site.desempenho_do_dia`,
-`site.visitas_do_dia`, `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`,
+`consumo.do_mes` (atendimentos, documentos, armazenamento, usuários), `site.visitas_do_dia`, `chamado.aberto`,
+`chamado.atualizado`, `orcamento.respondido`, `artigo.enviado`,
 `artigo.atualizado`, `indicacao.criada`, `indicacao.atualizada`, `ordem.confirmada`, `ordem.recusada`.
+
+Saíram da lista (10/12): `conta.excluida`, porque a exclusão já chega em `conta.atualizada` (`situacaoDaConta`
+`excluida_em_quarentena` e `eliminada`); e `site.desempenho_do_dia`, porque o Med ainda não mede disponibilidade,
+tempo de abertura nem erros do site. Ele volta, com as chaves, no PR do Med que criar essa medida.
 
 Ordens, BlueJus → Med (API 2): `conta.suspender`, `conta.reativar`, `conta.excluir`, `conta.criar` (D6),
 `conta.definir_limite`, `site.liberar`, `site.reter`, `inscricao.conferida`, `chamado.responder`,
@@ -484,7 +492,7 @@ mensagem inteira, com registro de segurança.
 - **Consumo (por conta, por mês):** quantidade de atendimentos, quantidade de documentos, armazenamento usado e
   limite, quantidade de usuários e limite.
 - **Site (por conta, por dia):** disponibilidade, tempo de abertura, quantidade de erros, visitas, contatos
-  gerados, origem agregada (ex.: "Instagram", "busca").
+  gerados, origem agregada (ex.: "Instagram", "busca"). Disponibilidade, tempo e erros só quando o Med medir (10/12).
 - **Chamado:** identificador, conta, tipo, assunto (curto), abertura, situação, horas, valor da hora, aprovado.
 - **Artigo:** identificador, conta, título, autor, data, resultado da conferência e motivo curto, situação.
 - **Indicação:** quem indicou (conta), nome do indicado, data, situação.
@@ -514,7 +522,17 @@ mais ou a menos recusa a mensagem inteira (422).
   `em_conferencia`, `publicado`, `bloqueado`). Nunca o texto do artigo.
 - `indicacao.criada`, `indicacao.atualizada`: `id`, `conta` (quem indicou), `nomeDoIndicado` (até 120), `data`
   (`AAAA-MM-DD`), `situacao` (`convite_enviado`, `conta_criada`). Nunca o e-mail do convite.
-- Os outros tipos ganham as chaves no PR do Med que os enviar (22 e 23), registradas aqui.
+- `consumo.do_mes` (10/12, M3 do Med, um fato por conta e mês; o comando diário manda o mês de ontem, então no dia 1
+  chega o mês anterior fechado): `conta` (inteiro), `mes` (`AAAA-MM`), `atendimentos` (atendimentos com data no
+  mês), `documentos` (documentos não excluídos, relatórios emitidos e ASO não excluídos do mês),
+  `armazenamentoUsadoBytes`, `armazenamentoLimiteBytes` (`null`: o Med não tem limite de armazenamento), `usuarios`
+  (acessos ativos no momento do envio, sem histórico) e `limiteDeUsuarios`. Contagens aceitam 0. **O armazenamento
+  não conta os PDFs gerados** (o Med não guarda o tamanho deles): o número é menor que o real, e a tela deve
+  mostrá-lo como aproximado. Conta eliminada não recebe mais fato de consumo nem de visitas.
+- `site.visitas_do_dia` (10/12, M3 do Med, um fato por conta, dia e origem; dia sem visita não gera fato): `conta`,
+  `dia` (`AAAA-MM-DD`, dia de Maceió), `origem` (`site`, `instagram`, `whatsapp`, `google`, `facebook`, `outro`; a
+  tela traduz `google` para "busca"), `visitas`, `contatos`. Sem nada do visitante.
+- Os outros tipos (`inscricao.atualizada`) ganham as chaves no PR do Med que os enviar, registradas aqui.
 
 ### Proibidos (nunca entram, em nenhuma das duas APIs)
 
@@ -551,8 +569,8 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedConta` | espelho da conta | idNoMed (único), nomeDoMedico, especialidade, cidade, uf, modalidade, agenda, enderecoDoSite, situacaoDoSite, motivosDaRetencao, situacao, questionario, criadaEm, ultimoAcessoEm, limiteDeArmazenamento, limiteDeUsuarios, instanteDoUltimoFato |
 | `MedUsuario` | espelho de usuário | idNoMed, conta, nome, papel, situacao |
 | `MedInscricao` | CRM e RQE | conta, uf, numero, tipo (principal, secundária), situacaoNoConselho, rqe, especialidade, conferidaEm, conferidaPor |
-| `MedConsumoDoMes` | indicadores I5 a I7 e aba 4 | conta, mes, atendimentos, documentos, armazenamentoUsado, usuarios |
-| `MedSiteDoDia` | abas 6 e 14 | conta, dia, disponibilidade, tempoDeAbertura, erros, visitas, contatos, origem |
+| `MedConsumoDoMes` | indicadores I5 a I7 e aba 4 | conta, mes, atendimentos, documentos, armazenamentoUsado (aproximado), usuarios |
+| `MedSiteDoDia` | abas 6 e 14 | conta, dia, origem, visitas, contatos (disponibilidade, tempoDeAbertura e erros só quando o Med medir) |
 | `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, horas, valorDaHora, aprovadoEm, concluidoEm |
 | `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao |
 | `MedIndicacao` | aba 10 | contaQueIndicou, nomeDoIndicado, data, situacao, premio |
