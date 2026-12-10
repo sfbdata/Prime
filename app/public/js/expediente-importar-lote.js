@@ -40,7 +40,7 @@
         'JURIDICO', 'CIVEL', 'CRIMINAL', 'TRABALHISTA', 'FAMILIA', 'PREVIDENCIARIO', 'TRIBUTARIO', 'CONSUMIDOR', 'EMPRESARIAL',
         'CONDOMINIAL', 'CONDOMINIOS', 'ADMINISTRATIVO', 'CONTRATOS', 'EXTRAJUDICIAL', 'JUDICIAL', 'CONSULTIVO', 'ADVOCACIA',
         'DESKTOP', 'AREA DE TRABALHO', 'DOWNLOADS', 'DOCUMENTS', 'DROPBOX', 'ONEDRIVE', 'GOOGLE DRIVE', 'NUVEM'];
-    var ACOES = ['DIVORCIO', 'INVENTARIO', 'COBRANCA', 'ALIMENTOS', 'INDENIZATORIA', 'TRABALHISTA', 'CRIMINAL', 'EXECUCAO', 'USUCAPIAO',
+    var MATERIAS = ['DIVORCIO', 'INVENTARIO', 'COBRANCA', 'ALIMENTOS', 'INDENIZATORIA', 'TRABALHISTA', 'CRIMINAL', 'EXECUCAO', 'USUCAPIAO',
         'DESPEJO', 'LOCACAO', 'RECLAMATORIA', 'APOSENTADORIA', 'BUSCA E APREENSAO', 'MONITORIA', 'CONSIGNACAO', 'REVISIONAL',
         'GUARDA', 'PARTILHA', 'TESTAMENTO', 'ARROLAMENTO', 'EMBARGOS', 'MANDADO DE SEGURANCA', 'RESCISAO', 'ACORDO', 'HONORARIOS'];
     var REF_PALAVRA = ['PROC', 'PROCESSO', 'PASTA', 'PROTOCOLO', 'CONTRATO', 'OFICIO', 'REF', 'COD', 'CODIGO', 'DOC', 'DOCUMENTO', 'N', 'NO', 'NUMERO'];
@@ -159,7 +159,7 @@
 
         var pal = t.trim().split(/\s+/), corte = -1;
         for (var q = pal.length - 1; q > 0; q--) {
-            if (ACOES.indexOf(normal(pal.slice(q).join(' '))) >= 0 || ACOES.indexOf(normal(pal[q])) >= 0) { corte = q; } else { break; }
+            if (MATERIAS.indexOf(normal(pal.slice(q).join(' '))) >= 0 || MATERIAS.indexOf(normal(pal[q])) >= 0) { corte = q; } else { break; }
         }
         if (corte > 0 && /[A-Za-zÀ-ÿ]{3,}/.test(pal.slice(0, corte).join(' '))) {
             var mat = pal.slice(corte).join(' ');

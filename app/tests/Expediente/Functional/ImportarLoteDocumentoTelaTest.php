@@ -109,6 +109,16 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         self::assertStringNotContainsString("\u{2014}", $this->ler('templates/expediente/_importar_lote_modal.html.twig'));
     }
 
+    #[TestDox('nenhum nome do módulo é declarado duas vezes: a lista de matérias não pode sobrescrever os seletores dos botões (ACOES)')]
+    public function testSemNomeRepetidoNoModulo(): void
+    {
+        $js = $this->ler('public/js/expediente-importar-lote.js');
+        preg_match_all('/^    (?:var|function) ([A-Za-z_]+)/m', $js, $m);
+        self::assertSame([], array_keys(array_filter(array_count_values($m[1]), static fn (int $n): bool => $n > 1)));
+        self::assertMatchesRegularExpression('/^    var ACOES = \'\[data-il="fechar"\]/m', $js);
+        self::assertStringContainsString('e.target.closest(ACOES)', $js);
+    }
+
     private function ler(string $arquivo): string
     {
         $caminho = dirname(__DIR__, 3) . '/' . $arquivo;
