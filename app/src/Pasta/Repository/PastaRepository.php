@@ -1531,6 +1531,88 @@ class PastaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Quantas pastas de cada cliente a pessoa vê, e o identificador da mais recente (data de abertura, depois id): o
+     * "N pastas · última: NUP" da lista de clientes da Nova Pasta (M1). Conta só pasta não excluída e visível para quem
+     * busca (cadeado e acesso restrito, como {@see nomesDeClienteParecidos()}); cliente sem pasta visível não aparece
+     * no retorno.
+     *
+     * @param list<int> $clienteIds
+     *
+     * @return array<int, array{pastas: int, ultima: ?string}> id do cliente => resumo
+     */
+    public function resumoDasPastasDosClientes(array $clienteIds, Tenant $tenant, ?User $quemBusca = null): array
+    {
+        if ($clienteIds === []) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('p');
+        $this->soAsVisiveis($qb, $quemBusca);
+        $linhas = $qb
+            ->select('c.id AS cliente', 'p.nup AS nup')
+            ->join('p.clientes', 'c')
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('p.excluidaEm IS NULL')
+            ->andWhere('c.id IN (:ids)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $clienteIds)
+            ->orderBy('p.dataAbertura', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getArrayResult();
+
+        $resumo = [];
+        foreach ($linhas as $l) {
+            $id = (int) $l['cliente'];
+            $resumo[$id] ??= ['pastas' => 0, 'ultima' => $l['nup'] !== null ? (string) $l['nup'] : null];
+            ++$resumo[$id]['pastas'];
+        }
+
+        return $resumo;
+    }
+
+    /**
+     * Os nomes de cliente que só existem como texto nas pastas (pasta sem nenhum cadastro ligado), parecidos com o
+     * termo e com quantas pastas cada um tem: na lista de clientes da Nova Pasta (M1) eles aparecem como "sem
+     * cadastro", para a sugestão de nome de hoje não sumir. Mesma visibilidade de {@see nomesDeClienteParecidos()}.
+     *
+     * @return array<string, int> nome => total de pastas
+     */
+    public function nomesSoEmTextoParecidos(string $termo, Tenant $tenant, int $limite = 7, ?User $quemBusca = null): array
+    {
+        $termo = mb_strtoupper(trim($termo));
+        if (mb_strlen($termo) < 2) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('p');
+        $this->soAsVisiveis($qb, $quemBusca);
+        $linhas = $qb
+            ->select('p.nomeCliente AS nome', 'COUNT(p.id) AS total')
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('p.excluidaEm IS NULL')
+            ->andWhere('p.clientes IS EMPTY')
+            // Sem diferença de acento, como a lista de cadastros ao lado: "jose" acha "JOSÉ".
+            ->andWhere('UNACCENT(UPPER(p.nomeCliente)) LIKE UNACCENT(:termo)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('termo', '%' . addcslashes($termo, '%_') . '%')
+            ->groupBy('p.nomeCliente')
+            ->orderBy('total', 'DESC')
+            ->addOrderBy('p.nomeCliente', 'ASC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getArrayResult();
+
+        $nomes = [];
+        foreach ($linhas as $l) {
+            $nomes[(string) $l['nome']] = (int) $l['total'];
+        }
+
+        return $nomes;
+    }
+
+    /**
      * O cadastro de cliente de cada nome, quando as pastas com aquele nome apontam para UM cadastro só: é o
      * "A nova pasta será vinculada ao mesmo cadastro" da Nova Pasta (desenho 03, L276). Nome sem cadastro, ou
      * com dois cadastros diferentes (homônimos), fica de fora: a pasta nova não tem a quem se ligar sem

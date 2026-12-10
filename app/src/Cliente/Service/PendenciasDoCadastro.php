@@ -97,6 +97,25 @@ final class PendenciasDoCadastro
         return $pendencias;
     }
 
+    /**
+     * Só os CAMPOS obrigatórios que faltam, pelo rótulo (sem contato nem anexo): é o "X campo(s) a completar" da lista
+     * de clientes da Nova Pasta (desenho 03 VS 09.12.26, `OBRIG`/`OBRIG_PJ` do bj-clientes.js). Pessoa jurídica segue a
+     * lista do sistema (com o representante legal), a mesma do quadro de pendências do cadastro.
+     *
+     * @return list<string>
+     */
+    public function camposQueFaltam(Cliente $cliente): array
+    {
+        $faltam = [];
+        foreach ($this->camposObrigatorios($cliente) as [$rotulo, $valor]) {
+            if (self::vazio($valor)) {
+                $faltam[] = $rotulo;
+            }
+        }
+
+        return $faltam;
+    }
+
     public function estaCompleto(Cliente $cliente): bool
     {
         return $this->porAba($cliente) === [];

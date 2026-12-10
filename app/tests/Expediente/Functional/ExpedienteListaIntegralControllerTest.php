@@ -718,6 +718,68 @@ final class ExpedienteListaIntegralControllerTest extends JusPrimeWebTestCase
         self::assertSame(['LIA HOMONIMA' => false, 'LIA UNICA' => true], $porNome);
     }
 
+    // ── Lista de clientes da Nova Pasta (M1) ────────────────────────────
+
+    #[TestDox('clientes da Nova Pasta: cadastros do escritório pelo nome sem acento, trecho mais cedo primeiro, depois quem tem mais pastas; documento sem o final; selo de nome repetido')]
+    public function testClientesDaNovaPasta(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        [, $outroTenant] = $this->criarAdmin();
+        $jose  = ClientePFFactory::createOne(['tenant' => $tenant, 'nomeCompleto' => 'José da Silva', 'cpf' => '529.982.247-25'])->_real();
+        $xara  = ClientePFFactory::createOne(['tenant' => $tenant, 'nomeCompleto' => 'Jose da Silva', 'cpf' => '111.444.777-35'])->_real();
+        $maria = ClientePFFactory::createOne(['tenant' => $tenant, 'nomeCompleto' => 'Maria José Souza', 'cpf' => '390.533.447-05'])->_real();
+        ClientePFFactory::createOne(['tenant' => $outroTenant, 'nomeCompleto' => 'José de Outro Escritório']);
+        $antiga = $this->criarPasta($tenant, 'ANT', false);
+        $antiga->setDataAbertura(new \DateTimeImmutable('2025-01-10'))->addCliente($jose);
+        $recente = $this->criarPasta($tenant, 'REC', false);
+        $recente->setDataAbertura(new \DateTimeImmutable('2025-06-10'))->addCliente($jose);
+        $excluida = $this->criarPasta($tenant, 'EXC', false);
+        $excluida->setDataAbertura(new \DateTimeImmutable('2025-09-10'))->addCliente($jose);
+        $excluida->marcarExcluida($user, new \DateTimeImmutable('2025-09-11'));
+        $this->criarPasta($tenant, 'MAR', false)->addCliente($maria);
+        $this->criarPasta($tenant, 'TXT', false)->setNomeCliente('JOSÉ SO EM TEXTO'); // o acento não separa
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        $this->client->request('GET', '/expediente/nova-pasta/clientes?q=jose');
+
+        self::assertResponseIsSuccessful();
+        $dados = $this->resposta();
+        self::assertSame([$jose->getId(), $xara->getId(), $maria->getId()], array_column($dados['clientes'], 'id'));
+        self::assertSame([
+            'id'        => $jose->getId(),
+            'nome'      => 'JOSÉ DA SILVA', // o cadastro grava o nome em maiúsculas
+            'tipo'      => 'CPF',
+            'documento' => '529.982.2**-**',
+            'pastas'    => 2,
+            'ultima'    => $recente->getNup(),
+            'faltam'    => 4, // a fábrica não preenche estado civil, profissão, número e bairro
+            'homonimo'  => true,
+        ], $dados['clientes'][0]);
+        self::assertSame([0, null, true], [$dados['clientes'][1]['pastas'], $dados['clientes'][1]['ultima'], $dados['clientes'][1]['homonimo']]);
+        self::assertSame([1, false], [$dados['clientes'][2]['pastas'], $dados['clientes'][2]['homonimo']]);
+        self::assertSame([['nome' => 'JOSÉ SO EM TEXTO', 'pastas' => 1]], $dados['semCadastro']);
+        $corpo = (string) $this->client->getResponse()->getContent();
+        foreach (['52998224725', '529.982.247-25', '11144477735', 'Outro Escrit'] as $proibido) {
+            self::assertStringNotContainsString($proibido, $corpo);
+        }
+    }
+
+    #[TestDox('clientes da Nova Pasta: menos de 2 letras (sem contar pontuação) não busca')]
+    public function testClientesDaNovaPastaPedeDuasLetras(): void
+    {
+        [$user, $tenant] = $this->criarAdmin();
+        ClientePFFactory::createOne(['tenant' => $tenant, 'nomeCompleto' => 'Ana Ana']);
+        $this->criarPasta($tenant, 'TXT', false)->setNomeCliente('ANA SO EM TEXTO');
+        $this->em()->flush();
+        $this->logarComTenant($this->client, $user, $tenant);
+
+        foreach (['a', ' a. '] as $termo) {
+            $this->client->request('GET', '/expediente/nova-pasta/clientes?q=' . rawurlencode($termo));
+            self::assertSame(['clientes' => [], 'semCadastro' => []], $this->resposta(), $termo);
+        }
+    }
+
     // ── helpers ─────────────────────────────────────────────────────────
 
     private function em(): EntityManagerInterface
