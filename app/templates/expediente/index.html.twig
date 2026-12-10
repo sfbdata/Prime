@@ -666,7 +666,15 @@ document.addEventListener('DOMContentLoaded', function () {
         if (ord) ord.value = 'nup';
         if (dir) dir.value = 'desc';
         recarregarResultadosPastas({ page: 1 });
-        avisarOuAlertar(BJ_T.t('expediente.js.lista.pasta_criada', {nup: e.detail.nup, cliente: e.detail.cliente}));
+        /* Aviso do desenho (§10): "Pasta N aberta para NOME. Você ficou como responsável." e, com cliente já cadastrado
+           escolhido, "Qualificação aproveitada de N pasta(s); falta a, b." Dura 5,2 s. */
+        var texto = BJ_T.t('expediente.js.lista.pasta_criada_responsavel', {nup: e.detail.nup, cliente: e.detail.cliente});
+        if (e.detail.clienteId) {
+            texto += ' ' + (e.detail.faltam
+                ? BJ_T.t('expediente.js.lista.pasta_aproveitada_falta', {n: e.detail.pastasAproveitadas, falta: e.detail.faltam})
+                : BJ_T.t('expediente.js.lista.pasta_aproveitada', {n: e.detail.pastasAproveitadas}));
+        }
+        if (window.ExpAviso) { window.ExpAviso(texto, 5200); } else { avisarOuAlertar(texto); }
     });
 
     function recarregarResultadosPastas(extraParams) {

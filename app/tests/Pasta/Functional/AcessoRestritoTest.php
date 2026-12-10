@@ -120,6 +120,7 @@ final class AcessoRestritoTest extends JusPrimeWebTestCase
         $this->minha->addCliente($daRita);
         $this->alheia->addCliente($daRita);
         $this->alheia->addCliente($doPrimario);
+        $this->darPermissao($this->restrito, 'resources.cliente.view'); // a lista só traz o cliente que a pessoa pode ver
         $this->em()->flush();
         $this->entrar($this->restrito, $this->tenant);
 
@@ -288,6 +289,19 @@ final class AcessoRestritoTest extends JusPrimeWebTestCase
         );
 
         return array_map(static fn (array $l): array => [$l['action'], $l['entity_class'], $l['entity_id'], $l['route']], $linhas);
+    }
+
+    private function darPermissao(User $user, string $codigo): void
+    {
+        $role = $this->em()->getRepository(UserTenant::class)->findOneBy(['user' => $user, 'tenant' => $this->tenant])?->getTenantRole();
+        $perm = $this->em()->getRepository(\App\Entity\Permission\Permission::class)->findOneBy(['code' => $codigo]);
+        if ($perm === null) {
+            $perm = (new \App\Entity\Permission\Permission())->setCode($codigo)->setDescription($codigo)->setGroup(explode('.', $codigo)[0]);
+            $this->em()->persist($perm);
+        }
+        $ligacao = (new \App\Entity\Tenant\TenantRolePermission())->setTenantRole($role)->setPermission($perm);
+        $this->em()->persist($ligacao);
+        $role->getTenantRolePermissions()->add($ligacao);
     }
 
     private function restringir(User $user): void

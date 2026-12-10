@@ -27,6 +27,7 @@ comum:
         nome_cliente: Client name
         nome_acao: Action Name
         cliente_placeholder: Enter the client name
+        homonimo: 'More than one client with this name. The document is what tells them apart: check before choosing.'
         acao_placeholder: Enter the client name first
         importar_lote: Bulk import
         importar_lote_dica: 'Import several matters at once: each subfolder becomes a new matter with the attached documents'

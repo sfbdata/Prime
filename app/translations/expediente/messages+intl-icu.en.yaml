@@ -305,6 +305,9 @@ expediente:
             chip_remover_filtro: Remove filter
             limpar_tudo: Clear all
             pasta_criada: Matter {nup} opened for {cliente}
+            pasta_criada_responsavel: Matter {nup} opened for {cliente}. You are the person in charge.
+            pasta_aproveitada: Qualification reused from {n} matter(s).
+            pasta_aproveitada_falta: 'Qualification reused from {n} matter(s); missing {falta}.'
             favoritos_erro: Could not change the favorites.
             favorito_tirar: Remove from favorites
             favorito_marcar: Mark as favorite
@@ -403,6 +406,28 @@ expediente:
                 cliente_existe: Client already registered in {total} matter(s).
                 cliente_vinculo: The new matter will be linked to the same record.
                 proximo_numero: MATTER {numero}
+                det_pasta: '{n} matter'
+                det_pastas: '{n} matters'
+                det_ultima: 'latest: {nup}'
+                det_faltam: '{n} field(s) to complete'
+                det_completa: complete qualification
+                det_sem_cadastro: no record
+                nome_repetido: REPEATED NAME
+                trocar: Change
+                pastas_do_cliente_um: '1 matter for this client: {nups}'
+                pastas_do_cliente: '{n} matters for this client: {nups}'
+                e_outras: ' and others'
+                conferir_texto: 'To make sure it is the same person, enter the last 3 digits of the {tipo}:'
+                confere: matches
+                nao_confere: does not match
+                erro_conferir: Could not check right now. Try again.
+                erro_cliente: Could not open this client record. Try again.
+                qualificacao_resumo: Qualification from the record, used in {n} matter(s).
+                qualificacao_vazia: No qualification data in this client record.
+                ainda_falta: 'Still missing: {campos}. You can complete it inside the matter, and the qualification is updated in all of them.'
+                dica_junto: The qualification from {n} matter(s) goes along to the new matter.
+                dica_confirme: Confirm the last 3 digits of the {tipo} to continue.
+                dica_sem_cliente: 'No client linked: you can enter the document later, inside the matter.'
             concluida_no_periodo: Completed in the period
         compartilhar:
             titulo: Share matter {nup}

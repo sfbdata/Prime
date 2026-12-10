@@ -32,7 +32,8 @@ final class CriarPastaUseCase
         // estar dentro da MESMA transação. Separar os dois reabre a corrida que esta mudança
         // veio fechar. `use_savepoints: true` (doctrine.yaml) deixa isso aninhar em quem já
         // abriu transação — o dry-run do ReconciliarCommand é o caso real.
-        $criada = $this->em->wrapInTransaction(function () use ($dto, $criadoPor, $tenant): Pasta|NumeroDePastaEmUsoException {
+        $escolhido = $this->clienteEscolhido($dto, $criadoPor, $tenant);
+        $criada = $this->em->wrapInTransaction(function () use ($dto, $criadoPor, $tenant, $escolhido): Pasta|NumeroDePastaEmUsoException {
             $nup = $this->numeroDaPasta($dto, $tenant);
             if ($nup instanceof NumeroDePastaEmUsoException) {
                 // Devolvida, não lançada: lançar aqui dentro fecharia o EntityManager de quem chamou.
@@ -50,7 +51,7 @@ final class CriarPastaUseCase
             if ($dto->criadorComoResponsavel) {
                 $pasta->setResponsavel($criadoPor);
             }
-            $this->vincularAoCadastroDoMesmoNome($pasta, $dto, $tenant, $criadoPor);
+            $escolhido !== null ? $pasta->addCliente($escolhido) : $this->vincularAoCadastroDoMesmoNome($pasta, $dto, $tenant, $criadoPor);
 
             $this->em->persist($pasta);
             $this->em->flush();
@@ -78,6 +79,24 @@ final class CriarPastaUseCase
         }
 
         return $nup;
+    }
+
+    /**
+     * O cadastro que a pessoa escolheu na Nova Pasta (`clienteId`), ou nulo quando ela não escolheu. Resolvido antes da
+     * transação (lançar dentro dela fecharia o EntityManager). Cadastro de outro escritório ou que a pessoa não vê não
+     * liga: o controller já recusou, aqui é a defesa em profundidade.
+     */
+    private function clienteEscolhido(CriarPastaDTO $dto, User $criadoPor, Tenant $tenant): ?Cliente
+    {
+        if ($dto->clienteId === null) {
+            return null;
+        }
+        $cliente = $this->em->find(Cliente::class, $dto->clienteId);
+        if ($cliente === null || $cliente->getTenant()?->getId() !== $tenant->getId() || !$this->criadorVeOCliente($cliente, $criadoPor, $tenant)) {
+            throw new \InvalidArgumentException('Cliente não encontrado.');
+        }
+
+        return $cliente;
     }
 
     /** "Cliente já cadastrado em N pasta(s). A nova pasta será vinculada ao mesmo cadastro." (desenho 03, L276) */

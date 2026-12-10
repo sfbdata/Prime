@@ -87,4 +87,40 @@ final class CriarPastaLigaClienteSoQuemVeTest extends JusPrimeWebTestCase
 
         self::assertSame($this->cliente->getId(), $pasta->getClientePrincipal()?->getId());
     }
+
+    #[Test]
+    public function clienteEscolhidoNaNovaPastaLigaEsseCadastroEMesmoComOutroNomeDigitado(): void
+    {
+        $this->cenario();
+        $outroMesmoNome = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'CLIENTE JA CADASTRADO'])->_real();
+        $this->em()->flush();
+        $bia = $this->criarColaborador($this->tenant, 'Bia Escolhe', ['modules.pastas.view', 'resources.pasta.view', 'resources.pasta.edit', 'resources.cliente.view']);
+
+        $pasta = static::getContainer()->get(CriarPastaUseCase::class)->executar(
+            new CriarPastaDTO(nomeCliente: 'CLIENTE JA CADASTRADO', vincularAoCadastroDoMesmoNome: true, clienteId: $outroMesmoNome->getId()),
+            $bia,
+            $this->tenant,
+        );
+
+        self::assertSame([$outroMesmoNome->getId()], array_map(static fn ($c) => $c->getId(), $pasta->getClientes()->toArray()));
+    }
+
+    #[Test]
+    public function clienteEscolhidoDeOutroEscritorioOuSemPermissaoNaoCriaPasta(): void
+    {
+        $this->cenario();
+        $alheio = ClientePFFactory::createOne()->_real();
+        $semPermissao = $this->criarColaborador($this->tenant, 'Ana Sem Ver', ['modules.pastas.view', 'resources.pasta.view', 'resources.pasta.edit']);
+        $this->em()->flush();
+        $usecase = static::getContainer()->get(CriarPastaUseCase::class);
+
+        foreach ([[$alheio->getId(), $semPermissao], [$this->cliente->getId(), $semPermissao]] as [$id, $quem]) {
+            try {
+                $usecase->executar(new CriarPastaDTO(nomeCliente: 'X', clienteId: $id), $quem, $this->tenant);
+                self::fail('devia recusar');
+            } catch (\InvalidArgumentException $e) {
+                self::assertSame('Cliente não encontrado.', $e->getMessage());
+            }
+        }
+    }
 }

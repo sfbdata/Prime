@@ -39,7 +39,7 @@ final class BuscarClientesDaNovaPastaUseCaseTest extends KernelTestCase
         $this->em->persist($this->tenant);
         $this->quemBusca = (new User())->setEmail('m1_' . uniqid() . '@test.com')->setFullName('Quem Busca')->setPassword('x');
         $this->em->persist($this->quemBusca);
-        $this->em->flush();
+        $this->vincular($this->quemBusca, true);
     }
 
     #[TestDox('no empate da posição do trecho, quem tem mais pastas vem antes; no máximo 7 linhas')]
@@ -93,6 +93,30 @@ final class BuscarClientesDaNovaPastaUseCaseTest extends KernelTestCase
         self::assertTrue($porNome['JOSE DA SILVA.'][0]);
         $pj = array_values(array_filter($porNome, static fn (array $v): bool => $v[1] === 'CNPJ'));
         self::assertSame([[false, 'CNPJ', '11.222.333/00**-**']], $pj);
+    }
+
+    #[TestDox('quem não pode ver clientes não encontra nenhum; o corte de 7 conta só quem a pessoa vê')]
+    public function testQuemNaoVeOClienteNaoOEncontra(): void
+    {
+        ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Silva Escondido']);
+        $semPermissao = static::getContainer()->get(BuscarClientesDaNovaPastaUseCase::class);
+        $colaborador = (new User())->setEmail('m1c_' . uniqid() . '@test.com')->setFullName('Sem Clientes')->setPassword('x');
+        $this->em->persist($colaborador);
+        $this->vincular($colaborador, false);
+
+        self::assertSame([], $semPermissao->executar('silva', $colaborador, $this->tenant));
+    }
+
+    /** O administrador (perfil de sistema) vê todos os clientes; o perfil sem permissões não vê nenhum. */
+    private function vincular(User $user, bool $administrador): void
+    {
+        $role = (new \App\Entity\Tenant\TenantRole())->setTenant($this->tenant)->setName('Perfil ' . uniqid());
+        $role->setIsSystem($administrador);
+        $this->em->persist($role);
+        $vinculo = new \App\Entity\Auth\UserTenant($user, $this->tenant);
+        $vinculo->setTenantRole($role);
+        $this->em->persist($vinculo);
+        $this->em->flush();
     }
 
     private function pastaDe(object $cliente): void

@@ -71,6 +71,9 @@ use App\Pasta\Exception\ObservacaoDetalhesNaoExcluivelException;
 use App\Pasta\Exception\ObservacaoFinanceiraNaoEditavelException;
 use App\Pasta\Exception\ObservacaoFinanceiraNaoExcluivelException;
 use App\Pasta\Entity\PrioridadePasta;
+use App\Expediente\Exception\ClienteForaDoAlcanceException;
+use App\Expediente\Exception\MuitasConferenciasException;
+use App\Expediente\Service\ClienteDaNovaPasta;
 use App\Pasta\DTO\CriarPastaDTO;
 use App\Pasta\DTO\EditarPastaDTO;
 use App\Pasta\DTO\PastaFinanceiroOutput;
@@ -276,8 +279,46 @@ class PastaController extends AbstractController
         return $this->redirectToRoute('expediente_index');
     }
 
+    /**
+     * O cadastro escolhido na Nova Pasta (nulo se não escolheu), ou a recusa pronta: 404 (fora do alcance), 422 (os 3 últimos dígitos não
+     * conferem) e 429 (tentativas demais), em JSON `{status, erro, mensagem}` no AJAX e flash com redirecionamento sem ele.
+     */
+    private function clienteEscolhidoNaNovaPasta(
+        Request $request,
+        ClienteDaNovaPasta $clienteDaNovaPasta,
+        \App\Entity\Auth\User $quem,
+        ?Tenant $tenant,
+        bool $ajax,
+    ): Cliente|Response|null {
+        if (trim((string) $request->request->get('cliente_id', '')) === '') {
+            return null;
+        }
+        try {
+            $clienteId = (int) $request->request->get('cliente_id');
+            if ($tenant === null || $clienteId <= 0) {
+                throw new ClienteForaDoAlcanceException();
+            }
+            $cliente = $clienteDaNovaPasta->doEscritorio($clienteId, $quem, $tenant);
+            if ($clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('cliente_digitos', ''), $quem, $tenant)) {
+                return $cliente;
+            }
+            $recusa = ['Os 3 últimos dígitos do documento não conferem.', Response::HTTP_UNPROCESSABLE_ENTITY];
+        } catch (ClienteForaDoAlcanceException $e) {
+            $recusa = [$e->getMessage(), Response::HTTP_NOT_FOUND];
+        } catch (MuitasConferenciasException $e) {
+            $recusa = [$e->getMessage(), Response::HTTP_TOO_MANY_REQUESTS];
+        }
+
+        if ($ajax) {
+            return new JsonResponse(['status' => 'erro', 'erro' => $recusa[0], 'mensagem' => $recusa[0]], $recusa[1]);
+        }
+        $this->addFlash('error', $recusa[0]);
+
+        return $this->redirectToRoute('expediente_index');
+    }
+
     #[Route('/nova', name: 'pasta_new', methods: ['POST'])]
-    public function criar(Request $request): Response
+    public function criar(Request $request, ClienteDaNovaPasta $clienteDaNovaPasta): Response
     {
         /** @var \App\Entity\Auth\User $currentUser */
         $currentUser = $this->getUser();
@@ -311,6 +352,11 @@ class PastaController extends AbstractController
         $nomeCliente = ($v = trim((string) $request->request->get('nome_cliente', ''))) !== '' ? $v : null;
         $nomeAcao    = ($v = trim((string) $request->request->get('nome_acao', ''))) !== '' ? $v : null;
 
+        // Nova Pasta com cliente já cadastrado (M1): sem `cliente_id` isto não muda nada.
+        $escolhido = $this->clienteEscolhidoNaNovaPasta($request, $clienteDaNovaPasta, $currentUser, $tenant, $ajax);
+        if ($escolhido instanceof Response) { return $escolhido; }
+        $nomeCliente = $escolhido !== null ? mb_strtoupper($escolhido->getNomeExibicao()) : $nomeCliente;
+
         // Aviso de duplicada (D12.5). A numeração automática fechou a colisão de NÚMERO, não a de
         // PASTA: duas pessoas abrindo o mesmo caso ao mesmo tempo agora ganham 1232 e 1233 — duas
         // pastas do mesmo processo, e invisíveis para a consulta que procura número repetido.
@@ -334,7 +380,7 @@ class PastaController extends AbstractController
         $dto = new CriarPastaDTO(
             nomeCliente: $nomeCliente,
             nomeAcao: $nomeAcao,
-            vincularAoCadastroDoMesmoNome: true,
+            vincularAoCadastroDoMesmoNome: true, clienteId: $escolhido?->getId(),
         );
 
         try {

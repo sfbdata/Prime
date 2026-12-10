@@ -305,6 +305,9 @@ expediente:
             chip_remover_filtro: Remover filtro
             limpar_tudo: Limpar tudo
             pasta_criada: Pasta {nup} aberta para {cliente}
+            pasta_criada_responsavel: Pasta {nup} aberta para {cliente}. Você ficou como responsável.
+            pasta_aproveitada: Qualificação aproveitada de {n} pasta(s).
+            pasta_aproveitada_falta: 'Qualificação aproveitada de {n} pasta(s); falta {falta}.'
             favoritos_erro: Não foi possível alterar os favoritos.
             favorito_tirar: Tirar dos favoritos
             favorito_marcar: Marcar como favorito
@@ -403,6 +406,28 @@ expediente:
                 cliente_existe: Cliente já cadastrado em {total} pasta(s).
                 cliente_vinculo: A nova pasta será vinculada ao mesmo cadastro.
                 proximo_numero: PASTA {numero}
+                det_pasta: '{n} pasta'
+                det_pastas: '{n} pastas'
+                det_ultima: 'última: {nup}'
+                det_faltam: '{n} campo(s) a completar'
+                det_completa: qualificação completa
+                det_sem_cadastro: sem cadastro
+                nome_repetido: NOME REPETIDO
+                trocar: Trocar
+                pastas_do_cliente_um: '1 pasta deste cliente: {nups}'
+                pastas_do_cliente: '{n} pastas deste cliente: {nups}'
+                e_outras: ' e outras'
+                conferir_texto: 'Para garantir que é a mesma pessoa, digite os 3 últimos dígitos do {tipo}:'
+                confere: confere
+                nao_confere: não confere
+                erro_conferir: Não foi possível conferir agora. Tente de novo.
+                erro_cliente: Não foi possível abrir o cadastro deste cliente. Tente de novo.
+                qualificacao_resumo: Qualificação do cadastro, usada em {n} pasta(s).
+                qualificacao_vazia: Sem dados de qualificação no cadastro deste cliente.
+                ainda_falta: 'Ainda falta: {campos}. Dá para completar dentro da pasta, a qualificação se atualiza em todas.'
+                dica_junto: A qualificação de {n} pasta(s) vai junto para a pasta nova.
+                dica_confirme: Confirme os 3 últimos dígitos do {tipo} para continuar.
+                dica_sem_cliente: 'Sem cliente vinculado: dá para informar o documento depois, dentro da pasta.'
             concluida_no_periodo: Concluídas no período
         compartilhar:
             titulo: Compartilhar pasta {nup}
