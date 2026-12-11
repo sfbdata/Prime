@@ -1,6 +1,13 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.36.0"
+  data: "2026-12-11"
+  itens:
+    - "No Importar em lote, cada pasta mostra antes de importar se o cliente já tem pastas no escritório, com os números."
+    - "Se a mesma pasta de origem já foi importada antes, a linha avisa em qual pasta, e você decide se desmarca."
+    - "Na importação em lote, arquivos .zip, .rar e .7z agora entram na pasta como estão, e a lista avisa que o conteúdo deles não é aberto."
+    - "Todo dia de madrugada o BlueJus confere com o Med BlueJus as contas, os usuários e o consumo do painel do Master Med, e corrige o que estiver diferente, guardando o registro de cada correção. Se o Med mandar algum dado fora da lista combinada, a conferência do dia é descartada inteira e o painel continua com os dados da última conferência boa."
 - versao: "3.35.0"
   data: "2026-12-11"
   itens:
