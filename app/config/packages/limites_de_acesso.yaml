@@ -8,11 +8,3 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'
-
-        # Nova Pasta com cliente já cadastrado (M1): quem confere os 3 últimos dígitos do CPF/CNPJ é o servidor, então
-        # as tentativas têm teto, por pessoa e escritório (chave = tenantId:userId). Consumido no ClienteDaNovaPasta
-        # antes da comparação; vale para a conferência avulsa e para o pasta_new com cliente_id.
-        nova_pasta_conferencia:
-            policy: sliding_window
-            limit: 10
-            interval: '15 minutes'

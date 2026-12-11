@@ -12,7 +12,6 @@ use App\Expediente\DTO\CriarMarcadorDTO;
 use App\Expediente\Exception\ColunasDoExpedienteInvalidasException;
 use App\Expediente\Repository\MarcadorRepository;
 use App\Expediente\Exception\ClienteForaDoAlcanceException;
-use App\Expediente\Exception\MuitasConferenciasException;
 use App\Expediente\Service\ClienteDaNovaPasta;
 use App\Expediente\Service\DocumentoDaNovaPasta;
 use App\Expediente\UseCase\BuscarClientesDaNovaPastaUseCase;
@@ -642,22 +641,27 @@ final class ExpedienteController extends AbstractController
 
     /**
      * Consulta o CPF/CNPJ digitado na Nova Pasta (`d`): o tipo, se os dígitos conferem e, quando conferem, se o escritório já tem
-     * esse documento. Cadastro que a pessoa vê vem com nome e pastas dela; o que ela não vê vem só como `{oculto: true}`. O
-     * documento nunca volta na resposta.
+     * esse documento. Cadastro que a pessoa pode escolher vem com nome e pastas dela; sem a permissão de ver cliente, só como
+     * `{oculto: true}`. O documento nunca volta na resposta. Vai por POST, no corpo, para não ficar no log de acesso nem no
+     * histórico do navegador (auditoria de 11/12/2026); o token CSRF `ajax` vai no cabeçalho `X-CSRF-Token`.
      */
-    #[Route('/expediente/nova-pasta/documento', name: 'expediente_nova_pasta_documento', methods: ['GET'])]
+    #[Route('/expediente/nova-pasta/documento', name: 'expediente_nova_pasta_documento', methods: ['POST'])]
     public function documentoDaNovaPasta(Request $request, DocumentoDaNovaPasta $documento): JsonResponse
     {
         /** @var User $user */
         $user   = $this->getUser();
         $tenant = $this->assertAccessNovaPasta($user);
 
-        return $this->json($documento->consultar((string) $request->query->get('d', ''), $user, $tenant));
+        if (!$this->isCsrfTokenValid('ajax', (string) $request->headers->get('X-CSRF-Token', ''))) {
+            return $this->json(['erro' => 'Token inválido. Recarregue a página e tente de novo.'], Response::HTTP_FORBIDDEN);
+        }
+
+        return $this->json($documento->consultar((string) $request->request->get('d', ''), $user, $tenant));
     }
 
     /**
      * Confere os 3 últimos dígitos do documento do cliente escolhido na Nova Pasta (`digitos`). Quem confere é o servidor,
-     * com limite de tentativas. O token CSRF `ajax` vai no cabeçalho `X-CSRF-Token`.
+     * sem limite de tentativas (decisão do dono, 11/12/2026). O token CSRF `ajax` vai no cabeçalho `X-CSRF-Token`.
      */
     #[Route('/expediente/nova-pasta/clientes/{id}/conferir', name: 'expediente_nova_pasta_cliente_conferir', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function conferirClienteDaNovaPasta(int $id, Request $request, ClienteDaNovaPasta $clienteDaNovaPasta): JsonResponse
@@ -673,11 +677,9 @@ final class ExpedienteController extends AbstractController
         try {
             $cliente = $clienteDaNovaPasta->doEscritorio($id, $user, $tenant);
 
-            return $this->json(['confere' => $clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('digitos', ''), $user, $tenant)]);
+            return $this->json(['confere' => $clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('digitos', ''))]);
         } catch (ClienteForaDoAlcanceException $e) {
             return $this->json(['erro' => $e->getMessage()], Response::HTTP_NOT_FOUND);
-        } catch (MuitasConferenciasException $e) {
-            return $this->json(['erro' => $e->getMessage()], Response::HTTP_TOO_MANY_REQUESTS);
         }
     }
 

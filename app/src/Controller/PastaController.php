@@ -72,7 +72,6 @@ use App\Pasta\Exception\ObservacaoFinanceiraNaoEditavelException;
 use App\Pasta\Exception\ObservacaoFinanceiraNaoExcluivelException;
 use App\Pasta\Entity\PrioridadePasta;
 use App\Expediente\Exception\ClienteForaDoAlcanceException;
-use App\Expediente\Exception\MuitasConferenciasException;
 use App\Cliente\Exception\CadastroInvalidoException;
 use App\Cliente\Exception\DocumentoJaCadastradoException;
 use App\Expediente\DTO\ClienteResolvidoDaNovaPasta;
@@ -287,7 +286,7 @@ class PastaController extends AbstractController
 
     /**
      * O cadastro escolhido na Nova Pasta (nulo se não escolheu), ou a recusa pronta: 404 (fora do alcance), 422 (os 3 últimos dígitos não
-     * conferem) e 429 (tentativas demais), em JSON `{status, erro, mensagem}` no AJAX e flash com redirecionamento sem ele.
+     * conferem), em JSON `{status, erro, mensagem}` no AJAX e flash com redirecionamento sem ele.
      */
     private function clienteEscolhidoNaNovaPasta(
         Request $request,
@@ -305,14 +304,12 @@ class PastaController extends AbstractController
                 throw new ClienteForaDoAlcanceException();
             }
             $cliente = $clienteDaNovaPasta->doEscritorio($clienteId, $quem, $tenant);
-            if ($clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('cliente_digitos', ''), $quem, $tenant)) {
+            if ($clienteDaNovaPasta->conferir($cliente, (string) $request->request->get('cliente_digitos', ''))) {
                 return $cliente;
             }
             $recusa = ['Os 3 últimos dígitos do documento não conferem.', Response::HTTP_UNPROCESSABLE_ENTITY];
         } catch (ClienteForaDoAlcanceException $e) {
             $recusa = [$e->getMessage(), Response::HTTP_NOT_FOUND];
-        } catch (MuitasConferenciasException $e) {
-            $recusa = [$e->getMessage(), Response::HTTP_TOO_MANY_REQUESTS];
         }
 
         return $this->recusaDaNovaPasta($recusa[0], $recusa[1], $ajax);

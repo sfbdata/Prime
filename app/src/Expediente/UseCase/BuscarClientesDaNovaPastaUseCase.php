@@ -14,7 +14,6 @@ use App\Entity\Permission\AccessRequest;
 use App\Entity\Tenant\Tenant;
 use App\Expediente\DTO\ClienteDaNovaPastaOutput;
 use App\Pasta\Repository\PastaRepository;
-use App\Pasta\Service\EscopoDePastas;
 use App\Service\PermissionChecker;
 
 /**
@@ -27,8 +26,9 @@ use App\Service\PermissionChecker;
  * última delas, quantos campos da qualificação faltam e o selo de nome repetido (dois cadastros com o mesmo nome no
  * resultado: o que os separa é o documento).
  *
- * A pessoa com acesso restrito só vê os clientes das pastas sob a responsabilidade dela; o número de pastas conta só as
- * que ela vê (cadeado e acesso restrito). Os nomes que só existem como texto nas pastas, sem cadastro, vêm à parte
+ * Acha os clientes que a pessoa tem permissão de ver, inclusive quem tem acesso restrito e cujas pastas do cliente estão
+ * fora do escopo dela ou com cadeado (regra do dono de 11/12/2026: a pasta nova é um novo contrato). O número de pastas
+ * conta só as que ela vê (cadeado e acesso restrito): as pastas seguem protegidas. Os nomes que só existem como texto nas pastas, sem cadastro, vêm à parte
  * ({@see nomesSemCadastro()}), para a sugestão de nome de hoje não sumir.
  */
 final class BuscarClientesDaNovaPastaUseCase
@@ -39,7 +39,6 @@ final class BuscarClientesDaNovaPastaUseCase
     public function __construct(
         private readonly ClienteRepository $clientes,
         private readonly PastaRepository $pastas,
-        private readonly EscopoDePastas $escopo,
         private readonly PendenciasDoCadastro $pendencias,
         private readonly PermissionChecker $permissoes,
     ) {
@@ -97,17 +96,16 @@ final class BuscarClientesDaNovaPastaUseCase
     }
 
     /**
-     * Os clientes do escritório que a pessoa vê (e, se restrita, do escopo dela) cujo nome normalizado contém o trecho.
+     * Os clientes do escritório que a pessoa pode escolher ({@see podeVer()}) cujo nome normalizado contém o trecho.
      *
      * @return list<array{cliente: Cliente, nome: string, posicao: int}>
      */
     private function achadosPeloNome(string $trecho, User $quemBusca, Tenant $escritorio): array
     {
-        $noEscopo = $this->escopo->idsDosClientesNoEscopo($quemBusca, $escritorio);
         $achados = [];
         foreach ($this->clientes->findBy(['tenant' => $escritorio]) as $cliente) {
             // Defesa em profundidade: a consulta já filtra o escritório.
-            if ($cliente->getTenant()?->getId() !== $escritorio->getId() || ($noEscopo !== null && !\in_array($cliente->getId(), $noEscopo, true))) {
+            if ($cliente->getTenant()?->getId() !== $escritorio->getId()) {
                 continue;
             }
             $nome = NomeNormalizado::de($cliente->getNomeExibicao());
@@ -121,9 +119,10 @@ final class BuscarClientesDaNovaPastaUseCase
         return $achados;
     }
 
+    /** A permissão de ver cliente, sem o teto do acesso restrito (o mesmo de `ClienteDaNovaPasta::alcanca`). */
     private function podeVer(Cliente $cliente, User $quemBusca, Tenant $escritorio): bool
     {
-        return $this->permissoes->canAccessResource($quemBusca, $escritorio, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
+        return $this->permissoes->canAccessResourceIgnoringPastaLock($quemBusca, $escritorio, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
     }
 
     /** @param array<int, array{pastas: int, ultima: ?string}> $resumo */

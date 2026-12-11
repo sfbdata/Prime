@@ -8,6 +8,7 @@ use App\Djen\Exception\VinculoDaPublicacaoInvalidoException;
 use App\Djen\Repository\PublicacaoDjenRepository;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Pasta\Entity\NivelDeAcesso;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Repository\PastaRepository;
 use App\Pasta\Service\AcessoAPasta;
@@ -37,7 +38,8 @@ final class DesvincularPublicacaoDaPastaUseCase
         $processo = $publicacao->getProcesso()
             ?? throw new VinculoDaPublicacaoInvalidoException('A publicação não está vinculada a uma pasta.');
         $pasta = $this->pastas->findOneBy(['id' => $pastaId, 'tenant' => $tenant]);
-        if (!$pasta instanceof Pasta || !$pasta->temProcesso($processo)) {
+        // A pasta que o cadeado oculta recebe a mesma recusa da que não tem o processo: o aviso não a revela.
+        if (!$pasta instanceof Pasta || $this->acesso->nivel($usuario, $pasta) === NivelDeAcesso::Oculto || !$pasta->temProcesso($processo)) {
             throw new VinculoDaPublicacaoInvalidoException('A publicação não está vinculada a esta pasta.');
         }
         if (!$this->acesso->podeEditar($usuario, $pasta)) {
@@ -60,7 +62,8 @@ final class DesvincularPublicacaoDaPastaUseCase
         $processo = $this->processos->findByNumeroProcessoDoTenant($numero, $tenant)
             ?? throw new VinculoDaPublicacaoInvalidoException('O processo não está vinculado a uma pasta.');
         $pasta = $this->pastas->findOneBy(['id' => $pastaId, 'tenant' => $tenant]);
-        if (!$pasta instanceof Pasta || !$pasta->temProcesso($processo)) {
+        // A pasta que o cadeado oculta recebe a mesma recusa da que não tem o processo: o aviso não a revela.
+        if (!$pasta instanceof Pasta || $this->acesso->nivel($usuario, $pasta) === NivelDeAcesso::Oculto || !$pasta->temProcesso($processo)) {
             throw new VinculoDaPublicacaoInvalidoException('O processo não está vinculado a esta pasta.');
         }
         if (!$this->acesso->podeEditar($usuario, $pasta)) {
