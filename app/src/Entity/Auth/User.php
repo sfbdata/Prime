@@ -96,6 +96,29 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
     #[ORM\Column(name: 'codigo_pessoal', length: 20, nullable: true)]
     private ?string $codigoPessoal = null;
 
+    /**
+     * Verificação em duas etapas (spec duas-etapas): segredo TOTP cifrado (`SegredoDoUsuario`). Preenchido com
+     * `doisFatoresAtivadoEm` nulo = ativação em curso. Fica fora da auditoria (`AuditLogSubscriber`).
+     */
+    #[ORM\Column(name: 'dois_fatores_segredo', type: 'text', nullable: true)]
+    private ?string $doisFatoresSegredo = null;
+
+    /** Quando a verificação foi ligada. Não nulo, com o segredo, = verificação ativa. */
+    #[ORM\Column(name: 'dois_fatores_ativado_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $doisFatoresAtivadoEm = null;
+
+    /** Passo de 30 s do último código aceito: o mesmo código não vale duas vezes. Fora da auditoria. */
+    #[ORM\Column(name: 'dois_fatores_ultimo_passo', type: 'bigint', nullable: true)]
+    private ?int $doisFatoresUltimoPasso = null;
+
+    /**
+     * Resumos (HMAC) dos códigos de recuperação ainda válidos, nunca os códigos. Fora da auditoria.
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(name: 'codigos_de_recuperacao', type: 'json', options: ['default' => '[]'])]
+    private array $codigosDeRecuperacao = [];
+
     // -------------------------
     // Construtor
     // -------------------------
@@ -272,6 +295,101 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
     public function encerrarSessoes(\DateTimeImmutable $agora): void
     {
         $this->sessoesEncerradasEm = $agora;
+    }
+
+    // -------------------------
+    // Verificação em duas etapas
+    // -------------------------
+
+    public function temDoisFatores(): bool
+    {
+        return null !== $this->doisFatoresAtivadoEm && null !== $this->doisFatoresSegredo;
+    }
+
+    public function getDoisFatoresAtivadoEm(): ?\DateTimeImmutable
+    {
+        return $this->doisFatoresAtivadoEm;
+    }
+
+    public function getDoisFatoresSegredo(): ?string
+    {
+        return $this->doisFatoresSegredo;
+    }
+
+    /** Começa (ou recomeça) a ativação com um segredo novo, já cifrado. Só sem a verificação ativa. */
+    public function iniciarDoisFatores(string $segredoCifrado): void
+    {
+        $this->exigirDoisFatoresDesligados();
+        $this->doisFatoresSegredo = $segredoCifrado;
+        $this->doisFatoresUltimoPasso = null;
+        $this->codigosDeRecuperacao = [];
+    }
+
+    /**
+     * Liga a verificação depois do primeiro código certo. `$agora` sem fração de segundo: a coluna guarda só segundos.
+     *
+     * @param list<string> $resumosDosCodigos
+     */
+    public function ativarDoisFatores(int $passo, array $resumosDosCodigos, \DateTimeImmutable $agora): void
+    {
+        $this->exigirDoisFatoresDesligados();
+        if (null === $this->doisFatoresSegredo) {
+            throw new \LogicException('Ativação sem segredo.');
+        }
+        $this->doisFatoresAtivadoEm = $agora;
+        $this->doisFatoresUltimoPasso = $passo;
+        $this->codigosDeRecuperacao = $resumosDosCodigos;
+    }
+
+    public function desligarDoisFatores(): void
+    {
+        $this->doisFatoresSegredo = null;
+        $this->doisFatoresAtivadoEm = null;
+        $this->doisFatoresUltimoPasso = null;
+        $this->codigosDeRecuperacao = [];
+    }
+
+    public function getDoisFatoresUltimoPasso(): ?int
+    {
+        return $this->doisFatoresUltimoPasso;
+    }
+
+    public function registrarPassoUsado(int $passo): void
+    {
+        $this->doisFatoresUltimoPasso = $passo;
+    }
+
+    public function quantosCodigosDeRecuperacao(): int
+    {
+        return \count($this->codigosDeRecuperacao);
+    }
+
+    /** @param list<string> $resumos */
+    public function trocarCodigosDeRecuperacao(array $resumos): void
+    {
+        $this->codigosDeRecuperacao = $resumos;
+    }
+
+    /** Tira o código da lista se ele estiver lá. Falso se não estava (errado ou já usado). */
+    public function usarCodigoDeRecuperacao(string $resumo): bool
+    {
+        foreach ($this->codigosDeRecuperacao as $i => $guardado) {
+            if (hash_equals($guardado, $resumo)) {
+                unset($this->codigosDeRecuperacao[$i]);
+                $this->codigosDeRecuperacao = array_values($this->codigosDeRecuperacao);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function exigirDoisFatoresDesligados(): void
+    {
+        if ($this->temDoisFatores()) {
+            throw new \DomainException('A verificação em duas etapas já está ativa.');
+        }
     }
 
     public function getInvitationToken(): ?string
