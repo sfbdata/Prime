@@ -263,7 +263,7 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
 
         $esperados = [
             ['MÉDICOS', '0', '0 ativos · 0 em teste · 0 suspensa', 'contas'],
-            ['SITES PUBLICADOS', '0', 'no domínio do Med BlueJus', 'contas'],
+            ['SITES PUBLICADOS', '0', 'em bluejus.com.br', 'contas'],
             ['SECRETÁRIAS', '0', 'usuários sem acesso clínico', 'crm'],
             ['CRMs ÚNICOS', '0', '0 com inscrição secundária', 'crm'],
             ['ATENDIMENTOS', '0', 'registrados pelas contas', 'contas'],

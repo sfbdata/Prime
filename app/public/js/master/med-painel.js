@@ -6,6 +6,11 @@
    indicadores da Visão geral ([data-mmed-ir]) abrem a aba; a aba atual vai no endereço (#sec=chave) e é lida dele ao
    abrir a página, no Voltar e no Avançar. Chave desconhecida ou ausente abre a Visão geral.
    Só mostra e esconde o que o servidor já montou: não grava nada, não usa localStorage e não tem texto próprio.
+
+   Contas e Usuários e CRMs (PR 6): a busca (texto em minúsculas que o servidor põe em data-mmed-busca, como o
+   `casa()` do desenho L310) e os filtros escondem linhas; a contagem "N de TOTAL" usa o modelo que o servidor manda
+   em data-mmed-modelo. Trocar de aba zera busca e filtro, como o `ir()` do desenho (L588). "Ver detalhes" copia o
+   <template data-mmed-detalhes> da conta para a janela (janela do desenho 05).
 */
 (function () {
   'use strict';
@@ -36,9 +41,95 @@
     if (lista && lista.value !== chave) lista.value = chave;
   }
 
+  /* ---------- busca e filtros das tabelas ---------- */
+  const listas = Array.from(raiz.querySelectorAll('[data-mmed-filtravel]')).map(cartao => {
+    const campo = cartao.querySelector('[data-mmed-busca-campo]');
+    const filtros = Array.from(cartao.querySelectorAll('[data-mmed-filtro]'));
+    const linhas = Array.from(cartao.querySelectorAll('[data-mmed-linha]'));
+    const contagem = cartao.querySelector('[data-mmed-contagem]');
+    const vazio = cartao.querySelector('[data-mmed-vazio-filtro]');
+    const cabecalho = cartao.querySelector('.mmed-th');
+    let filtro = '';
+
+    function casaComFiltro(linha) {
+      if (!filtro) return true;
+      if (filtro === 'retidas') return linha.dataset.mmedRetida === '1';
+      return linha.dataset.mmedSituacao === filtro;
+    }
+
+    function aplicar() {
+      const q = campo ? campo.value.toLowerCase() : '';
+      let visiveis = 0;
+      linhas.forEach(linha => {
+        const mostra = (!q || (linha.dataset.mmedBusca || '').indexOf(q) > -1) && casaComFiltro(linha);
+        linha.hidden = !mostra;
+        linha.classList.toggle('mmed-par', mostra && visiveis % 2 === 1);
+        if (mostra) visiveis += 1;
+      });
+      /* Como o `tabela()` do desenho: sem linha, só o vazio, sem o cabeçalho. */
+      if (vazio) vazio.hidden = visiveis > 0;
+      if (cabecalho) cabecalho.hidden = visiveis === 0;
+      if (contagem && contagem.dataset.mmedModelo) {
+        contagem.textContent = contagem.dataset.mmedModelo.replace('{n}', String(visiveis)).replace('{total}', contagem.dataset.mmedTotal || String(linhas.length));
+      }
+    }
+
+    function definirFiltro(valor) {
+      filtro = valor;
+      filtros.forEach(b => b.setAttribute('aria-pressed', b.dataset.mmedFiltro === valor ? 'true' : 'false'));
+      aplicar();
+    }
+
+    if (campo) campo.addEventListener('input', aplicar);
+    filtros.forEach(b => b.addEventListener('click', () => definirFiltro(b.dataset.mmedFiltro)));
+    return { zerar() { if (campo) campo.value = ''; definirFiltro(''); } };
+  });
+
+  /* ---------- janela "Ver detalhes" ---------- */
+  const janela = raiz.querySelector('[data-mmed-jan]');
+  const corpoDaJanela = janela ? janela.querySelector('[data-mmed-jan-corpo]') : null;
+  let quemAbriu = null;
+
+  function fecharJanela() {
+    if (!janela || janela.hidden) return;
+    janela.hidden = true;
+    corpoDaJanela.replaceChildren();
+    if (quemAbriu) quemAbriu.focus();
+    quemAbriu = null;
+  }
+
+  function abrirJanela(idDaConta, botao) {
+    if (!janela) return;
+    const modelo = Array.from(raiz.querySelectorAll('template[data-mmed-detalhes]')).find(t => t.dataset.mmedDetalhes === idDaConta);
+    if (!modelo) return;
+    corpoDaJanela.replaceChildren(modelo.content.cloneNode(true));
+    quemAbriu = botao;
+    janela.hidden = false;
+    const fechar = janela.querySelector('.mmed-jan-x');
+    if (fechar) fechar.focus();
+  }
+
+  if (janela) {
+    janela.querySelectorAll('[data-mmed-jan-fechar]').forEach(el => el.addEventListener('click', fecharJanela));
+    document.addEventListener('keydown', e => {
+      if (janela.hidden) return;
+      if (e.key === 'Escape') { fecharJanela(); return; }
+      if (e.key !== 'Tab') return;
+      /* aria-modal: o Tab circula dentro da janela aberta. */
+      const focaveis = Array.from(janela.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+    raiz.querySelectorAll('[data-mmed-ver]').forEach(b => b.addEventListener('click', () => abrirJanela(b.dataset.mmedVer, b)));
+  }
+
   /* Abre a aba e grava no endereço com entrada no histórico (o Voltar do navegador volta à aba anterior). */
   function ir(chave) {
     if (chaves.indexOf(chave) < 0 || chave === atual) return;
+    listas.forEach(l => l.zerar());
     mostrar(chave);
     history.pushState(null, '', '#sec=' + chave);
   }
@@ -67,7 +158,13 @@
     botoes[chaves.indexOf(alvo)].focus();
   });
 
-  const sincronizar = () => { const chave = doEndereco(); if (chave !== atual) mostrar(chave); };
+  /* Voltar/Avançar do navegador troca a aba como o clique: zera busca e filtro (o ir() do desenho, L588). */
+  const sincronizar = () => {
+    const chave = doEndereco();
+    if (chave === atual) return;
+    listas.forEach(l => l.zerar());
+    mostrar(chave);
+  };
   window.addEventListener('hashchange', sincronizar);
   window.addEventListener('popstate', sincronizar);
 

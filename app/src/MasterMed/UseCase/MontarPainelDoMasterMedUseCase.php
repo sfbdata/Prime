@@ -1,0 +1,440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\MasterMed\UseCase;
+
+use App\MasterMed\DTO\Painel\AlertaDoPainel;
+use App\MasterMed\DTO\Painel\ContaDoPainel;
+use App\MasterMed\DTO\Painel\GraficoDeCrescimento;
+use App\MasterMed\DTO\Painel\IndicadoresDoPainel;
+use App\MasterMed\DTO\Painel\PainelDoMasterMedOutput;
+use App\MasterMed\DTO\Painel\RevisaoDeCrmDoPainel;
+use App\MasterMed\DTO\Painel\UsuarioDoPainel;
+use App\MasterMed\Entity\MedConta;
+use App\MasterMed\Entity\MedInscricao;
+use App\MasterMed\Entity\MedUsuario;
+use App\MasterMed\Enum\PapelDoUsuario;
+use App\MasterMed\Enum\SituacaoDaConta;
+use App\MasterMed\Enum\SituacaoDoSite;
+use App\MasterMed\Enum\SituacaoDoUsuario;
+use App\MasterMed\Enum\TipoDaInscricao;
+use App\MasterMed\Repository\MedConsumoDoMesRepository;
+use App\MasterMed\Repository\MedContaRepository;
+use App\MasterMed\Repository\MedInscricaoRepository;
+use App\MasterMed\Repository\MedUsuarioRepository;
+use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
+use App\MasterMed\Service\TradutorDosMotivosDoSite;
+
+/**
+ * Monta, só para leitura, o que as quatro abas do grupo 1 do /master/med mostram (spec master-med seções 3 a 6): os 8
+ * indicadores, o gráfico "Crescimento", os alertas, as contas, os usuários e a Revisão de CRM.
+ *
+ * Quem dispara: o Master do BlueJus ou o Master Med, ao abrir a central. Sem transação e sem gravar nada.
+ *
+ * Universo: conta "viva" é a `ativa`, `em_teste` ou `suspensa`; a `excluida_em_quarentena` e a `eliminada` ficam fora
+ * de tudo. Usuário listado é o de conta viva que não foi removido. O painel só enxerga metadados do espelho (sem
+ * tenant): o espelho do Med não tem escritório.
+ *
+ * Poucas consultas para a página inteira: contas, usuários, inscrições e três agregações de consumo.
+ */
+final class MontarPainelDoMasterMedUseCase
+{
+    /** Tamanho máximo da série do gráfico. */
+    private const MESES_DO_GRAFICO = 12;
+    private const BYTES_POR_GB = 1073741824;
+
+    public function __construct(
+        private readonly MedContaRepository $contas,
+        private readonly MedUsuarioRepository $usuarios,
+        private readonly MedInscricaoRepository $inscricoes,
+        private readonly MedConsumoDoMesRepository $consumo,
+        private readonly TradutorDosMotivosDoSite $motivos,
+        private readonly MontadorDoGraficoDeCrescimento $grafico,
+    ) {
+    }
+
+    public function executar(\DateTimeImmutable $agora): PainelDoMasterMedOutput
+    {
+        $contas = $this->contas->vivas();
+        $usuarios = $this->usuarios->listadosDeContasVivas();
+        $inscricoesPorConta = $this->agruparInscricoes($this->inscricoes->deContasVivas());
+        $totais = $this->consumo->totaisPorContaViva();
+        $armazenamento = $this->consumo->armazenamentoMaisRecentePorContaViva();
+
+        $linhasDeContas = [];
+        foreach ($contas as $conta) {
+            $linhasDeContas[] = $this->linhaDaConta($conta, $inscricoesPorConta[(int) $conta->getId()] ?? [], $totais);
+        }
+
+        $linhasDeUsuarios = [];
+        foreach ($usuarios as $usuario) {
+            $linhasDeUsuarios[] = $this->linhaDoUsuario($usuario, $inscricoesPorConta[(int) $usuario->getConta()->getId()] ?? []);
+        }
+
+        $revisao = $this->revisao($contas, $inscricoesPorConta);
+        $pendentes = \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente));
+
+        return new PainelDoMasterMedOutput(
+            indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento),
+            grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
+            alertas: $this->alertas($contas, $inscricoesPorConta),
+            contas: $linhasDeContas,
+            usuarios: $linhasDeUsuarios,
+            revisaoDeCrm: $revisao,
+            pendentesDaRevisao: $pendentes,
+            crmRepetido: $this->haCrmRepetido($inscricoesPorConta),
+        );
+    }
+
+    /**
+     * @param list<MedInscricao> $inscricoes
+     *
+     * @return array<int, list<MedInscricao>> id interno da conta => inscrições, da menor para a maior id
+     */
+    private function agruparInscricoes(array $inscricoes): array
+    {
+        $saida = [];
+        foreach ($inscricoes as $inscricao) {
+            $saida[(int) $inscricao->getConta()->getId()][] = $inscricao;
+        }
+
+        return $saida;
+    }
+
+    /** @param list<MedInscricao> $inscricoes */
+    private function principal(array $inscricoes): ?MedInscricao
+    {
+        foreach ($inscricoes as $inscricao) {
+            if ($inscricao->getTipo() === TipoDaInscricao::Principal) {
+                return $inscricao;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param list<MedInscricao> $inscricoes */
+    private function secundaria(array $inscricoes): ?MedInscricao
+    {
+        foreach ($inscricoes as $inscricao) {
+            if ($inscricao->getTipo() === TipoDaInscricao::Secundaria) {
+                return $inscricao;
+            }
+        }
+
+        return null;
+    }
+
+    private static function crm(?MedInscricao $inscricao): ?string
+    {
+        return $inscricao === null ? null : 'CRM/' . $inscricao->getUf() . ' ' . $inscricao->getNumero();
+    }
+
+    private static function rqe(?MedInscricao $inscricao): ?string
+    {
+        $rqe = $inscricao?->getRqe();
+
+        return $rqe === null || trim($rqe) === '' ? null : trim($rqe);
+    }
+
+    private static function iniciais(?string $nome): string
+    {
+        $palavras = preg_split('/\s+/u', trim((string) $nome), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return mb_strtoupper(implode('', array_map(static fn (string $p): string => mb_substr($p, 0, 1), \array_slice($palavras, 0, 2))));
+    }
+
+    /**
+     * @param list<MedInscricao>                                          $inscricoes
+     * @param array<int, array{atendimentos: int, documentos: int}> $totais
+     */
+    private function linhaDaConta(MedConta $conta, array $inscricoes, array $totais): ContaDoPainel
+    {
+        $principal = $this->principal($inscricoes);
+        $consumo = $totais[(int) $conta->getId()] ?? ['atendimentos' => 0, 'documentos' => 0];
+        $retido = $conta->getSituacaoDoSite() === SituacaoDoSite::Retido && $conta->getSituacao() !== SituacaoDaConta::Suspensa;
+        $crm = self::crm($principal);
+
+        return new ContaDoPainel(
+            idNoMed: $conta->getIdNoMed(),
+            nome: $conta->getNomeDoMedico(),
+            iniciais: self::iniciais($conta->getNomeDoMedico()),
+            crm: $crm,
+            rqe: self::rqe($principal),
+            especialidade: $conta->getEspecialidade(),
+            cidade: $conta->getCidade(),
+            modalidade: $conta->getModalidade()?->value,
+            agenda: $conta->getAgenda()?->value,
+            enderecoDoSite: $conta->getEnderecoDoSite(),
+            situacao: $conta->getSituacao()->value,
+            siteRetido: $retido,
+            motivosDoSite: $retido ? $this->motivos->traduzir($conta->getMotivosDoSite(), $conta->getQuestionario()) : [],
+            questionario: $conta->getQuestionario(),
+            atendimentos: $consumo['atendimentos'],
+            documentos: $consumo['documentos'],
+            criadaEm: $conta->getCriadaEm(),
+            ultimoAcessoEm: $conta->getUltimoAcessoEm(),
+            busca: mb_strtolower(implode(' ', array_filter([
+                $conta->getNomeDoMedico(),
+                $conta->getEspecialidade(),
+                $conta->getCidade(),
+                $conta->getEnderecoDoSite(),
+                $crm,
+            ], static fn (?string $parte): bool => $parte !== null && $parte !== ''))),
+        );
+    }
+
+    /** @param list<MedInscricao> $inscricoes */
+    private function linhaDoUsuario(MedUsuario $usuario, array $inscricoes): UsuarioDoPainel
+    {
+        $conta = $usuario->getConta();
+        $titular = $usuario->getPapel() === PapelDoUsuario::Titular;
+        $principal = $this->principal($inscricoes);
+        $secundaria = $this->secundaria($inscricoes);
+        $rqe = self::rqe($principal);
+        // Só a secundária não basta: sem a principal, a inscrição do médico ainda está "a conferir".
+        $temInscricao = $principal !== null;
+
+        $estado = match (true) {
+            !$titular => UsuarioDoPainel::ESTADO_APOIO,
+            $rqe !== null => UsuarioDoPainel::ESTADO_PODE_ANUNCIAR,
+            $temInscricao => UsuarioDoPainel::ESTADO_SEM_RQE,
+            default => UsuarioDoPainel::ESTADO_A_CONFERIR,
+        };
+
+        return new UsuarioDoPainel(
+            nome: $usuario->getNome(),
+            iniciais: self::iniciais($usuario->getNome()),
+            titular: $titular,
+            comInscricao: $titular && $temInscricao,
+            enderecoDoSite: $conta->getEnderecoDoSite(),
+            nomeDoMedico: $conta->getNomeDoMedico(),
+            crmPrincipal: $titular ? self::crm($principal) : null,
+            crmSecundaria: $titular ? self::crm($secundaria) : null,
+            rqe: $titular ? $rqe : null,
+            especialidade: $titular && $principal !== null ? ($principal->getEspecialidade() ?? $conta->getEspecialidade()) : null,
+            estado: $estado,
+            busca: mb_strtolower(implode(' ', array_filter([
+                $usuario->getNome(),
+                $titular ? self::crm($principal) : null,
+                $titular ? $rqe : null,
+            ], static fn (?string $parte): bool => $parte !== null && $parte !== ''))),
+        );
+    }
+
+    /**
+     * @param list<MedConta>                    $contas
+     * @param array<int, list<MedInscricao>> $inscricoesPorConta
+     *
+     * @return list<RevisaoDeCrmDoPainel>
+     */
+    private function revisao(array $contas, array $inscricoesPorConta): array
+    {
+        $linhas = [];
+        foreach ($contas as $conta) {
+            $inscricoes = $inscricoesPorConta[(int) $conta->getId()] ?? [];
+            if ($inscricoes === []) {
+                continue;
+            }
+            $principal = $this->principal($inscricoes);
+            $secundaria = $this->secundaria($inscricoes);
+            $rqe = self::rqe($principal);
+            $conferida = $principal?->getConferidaEm() !== null;
+            $pendente = !$conferida && ($rqe === null || $secundaria !== null || $conta->getSituacao() === SituacaoDaConta::EmTeste);
+
+            $linhas[] = new RevisaoDeCrmDoPainel(
+                nome: $conta->getNomeDoMedico(),
+                iniciais: self::iniciais($conta->getNomeDoMedico()),
+                crmPrincipal: self::crm($principal),
+                crmSecundaria: self::crm($secundaria),
+                rqe: $rqe,
+                especialidade: $principal?->getEspecialidade() ?? $conta->getEspecialidade(),
+                contaSuspensa: $conta->getSituacao() === SituacaoDaConta::Suspensa,
+                conferida: $conferida,
+                pendente: $pendente,
+            );
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * @param list<MedConta>                                          $contas
+     * @param list<MedUsuario>                                        $usuarios
+     * @param array<int, list<MedInscricao>>                          $inscricoesPorConta
+     * @param array<int, array{atendimentos: int, documentos: int}>   $totais
+     * @param array<int, int>                                         $armazenamento
+     */
+    private function indicadores(array $contas, array $usuarios, array $inscricoesPorConta, array $totais, array $armazenamento): IndicadoresDoPainel
+    {
+        $porSituacao = [SituacaoDaConta::Ativa->value => 0, SituacaoDaConta::EmTeste->value => 0, SituacaoDaConta::Suspensa->value => 0];
+        $publicados = 0;
+        foreach ($contas as $conta) {
+            ++$porSituacao[$conta->getSituacao()->value];
+            if ($conta->getSituacaoDoSite() === SituacaoDoSite::Publicado) {
+                ++$publicados;
+            }
+        }
+        $limite = $this->limiteTotalEmBytes($contas);
+        [$crmsUnicos, $comSecundaria] = $this->contarCrms($contas, $inscricoesPorConta);
+
+        return new IndicadoresDoPainel(
+            medicos: \count($contas),
+            ativas: $porSituacao[SituacaoDaConta::Ativa->value],
+            emTeste: $porSituacao[SituacaoDaConta::EmTeste->value],
+            suspensas: $porSituacao[SituacaoDaConta::Suspensa->value],
+            sitesPublicados: $publicados,
+            secretarias: $this->contarSecretarias($usuarios),
+            crmsUnicos: $crmsUnicos,
+            contasComSecundaria: $comSecundaria,
+            atendimentos: array_sum(array_column($totais, 'atendimentos')),
+            documentos: array_sum(array_column($totais, 'documentos')),
+            armazenamentoEmGb: array_sum($armazenamento) / self::BYTES_POR_GB,
+            limiteEmGb: $limite === null ? null : $limite / self::BYTES_POR_GB,
+            receitaEmCentavos: 0,
+        );
+    }
+
+    /** @param list<MedUsuario> $usuarios */
+    private function contarSecretarias(array $usuarios): int
+    {
+        return \count(array_filter(
+            $usuarios,
+            static fn (MedUsuario $u): bool => $u->getPapel() === PapelDoUsuario::Secretaria && $u->getSituacao() === SituacaoDoUsuario::Ativo,
+        ));
+    }
+
+    /**
+     * Soma dos limites de armazenamento quando TODAS as contas vivas têm limite maior que zero; senão `null`
+     * ("sem limite definido"). Sem nenhuma conta a soma é zero.
+     *
+     * @param list<MedConta> $contas
+     */
+    private function limiteTotalEmBytes(array $contas): ?int
+    {
+        $soma = 0;
+        foreach ($contas as $conta) {
+            $limite = $conta->getLimiteDeArmazenamento();
+            if ($limite === null || $limite <= 0) {
+                return null;
+            }
+            $soma += $limite;
+        }
+
+        return $soma;
+    }
+
+    /**
+     * @param list<MedConta>                    $contas
+     * @param array<int, list<MedInscricao>> $inscricoesPorConta
+     *
+     * @return array{int, int} CRMs únicos (pares UF e número) e contas com inscrição secundária
+     */
+    private function contarCrms(array $contas, array $inscricoesPorConta): array
+    {
+        $crms = [];
+        $comSecundaria = 0;
+        foreach ($contas as $conta) {
+            $temSecundaria = false;
+            foreach ($inscricoesPorConta[(int) $conta->getId()] ?? [] as $inscricao) {
+                $crms[mb_strtoupper($inscricao->getUf()) . '/' . trim($inscricao->getNumero())] = true;
+                $temSecundaria = $temSecundaria || $inscricao->getTipo() === TipoDaInscricao::Secundaria;
+            }
+            if ($temSecundaria) {
+                ++$comSecundaria;
+            }
+        }
+
+        return [\count($crms), $comSecundaria];
+    }
+
+    /**
+     * Todos os A1, depois todos os A2, depois todos os A3 (spec seção 6). A4 e A5 não têm fonte ainda.
+     *
+     * @param list<MedConta>                    $contas
+     * @param array<int, list<MedInscricao>> $inscricoesPorConta
+     *
+     * @return list<AlertaDoPainel>
+     */
+    private function alertas(array $contas, array $inscricoesPorConta): array
+    {
+        $a1 = $a2 = $a3 = [];
+        foreach ($contas as $conta) {
+            $suspensa = $conta->getSituacao() === SituacaoDaConta::Suspensa;
+            $questionario = $conta->getQuestionario();
+            if (!$suspensa && $questionario !== null && $questionario < 100) {
+                $a1[] = new AlertaDoPainel(AlertaDoPainel::TIPO_QUESTIONARIO, 'bi-clipboard-check', 'contas', $conta->getNomeDoMedico(), $questionario);
+            }
+
+            $principal = $this->principal($inscricoesPorConta[(int) $conta->getId()] ?? []);
+            if ($principal !== null && self::rqe($principal) === null && $conta->getEspecialidade() !== null) {
+                $a2[] = new AlertaDoPainel(AlertaDoPainel::TIPO_SEM_RQE, 'bi-patch-exclamation', 'rcrm', $conta->getNomeDoMedico());
+            }
+
+            if (!$suspensa && $conta->getSituacaoDoSite() === SituacaoDoSite::Retido) {
+                $a3[] = new AlertaDoPainel(
+                    AlertaDoPainel::TIPO_SITE_RETIDO,
+                    'bi-globe2',
+                    'contas',
+                    $conta->getNomeDoMedico(),
+                    motivos: $this->motivos->traduzir($conta->getMotivosDoSite(), $questionario),
+                );
+            }
+        }
+
+        return [...$a1, ...$a2, ...$a3];
+    }
+
+    /** @param array<int, list<MedInscricao>> $inscricoesPorConta */
+    private function haCrmRepetido(array $inscricoesPorConta): bool
+    {
+        $contasPorCrm = [];
+        foreach ($inscricoesPorConta as $contaId => $inscricoes) {
+            foreach ($inscricoes as $inscricao) {
+                $contasPorCrm[mb_strtoupper($inscricao->getUf()) . '/' . trim($inscricao->getNumero())][$contaId] = true;
+            }
+        }
+
+        foreach ($contasPorCrm as $contasDoCrm) {
+            if (\count($contasDoCrm) > 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Meses do mais antigo entre a criação das contas e o consumo até o mês corrente (no máximo os últimos 12);
+     * contas acumuladas pela data de criação e atendimentos somados no mês.
+     *
+     * @param non-empty-list<MedConta> $contas
+     */
+    private function graficoDeCrescimento(array $contas, \DateTimeImmutable $agora): GraficoDeCrescimento
+    {
+        $atendimentosPorMes = $this->consumo->atendimentosPorMesDasContasVivas();
+        $mesCorrente = $agora->format('Y-m');
+
+        $criacoes = array_map(static fn (MedConta $c): string => $c->getCriadaEm()->format('Y-m'), $contas);
+        $maisAntigo = min([...$criacoes, ...array_keys($atendimentosPorMes)]);
+        $maisAntigo = min($maisAntigo, $mesCorrente);
+
+        $meses = [];
+        $cursor = new \DateTimeImmutable($maisAntigo . '-01');
+        while ($cursor->format('Y-m') <= $mesCorrente) {
+            $meses[] = $cursor->format('Y-m');
+            $cursor = $cursor->modify('+1 month');
+        }
+        $meses = \array_slice($meses, -self::MESES_DO_GRAFICO);
+
+        $acumuladas = [];
+        $atendimentos = [];
+        foreach ($meses as $mes) {
+            $acumuladas[] = \count(array_filter($criacoes, static fn (string $criada): bool => $criada <= $mes));
+            $atendimentos[] = $atendimentosPorMes[$mes] ?? 0;
+        }
+
+        return $this->grafico->montar($meses, $acumuladas, $atendimentos);
+    }
+}

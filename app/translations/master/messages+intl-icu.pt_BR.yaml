@@ -2367,6 +2367,85 @@ master:
         secoes: Seções do painel
         vazio: Nada para mostrar aqui ainda.
         nada_pendente: Nada pendente.
+        sem_nome: 'Médico sem nome'
+        nao_informado: 'não informado'
+        sem_acesso: 'sem acesso'
+        mes:
+            m01: jan
+            m02: fev
+            m03: mar
+            m04: abr
+            m05: mai
+            m06: jun
+            m07: jul
+            m08: ago
+            m09: set
+            m10: out
+            m11: nov
+            m12: dez
+        motivo:
+            questionario_incompleto: 'questionário incompleto'
+            questionario_em: 'questionário em {n}%'
+            rqe_nao_conferido: 'RQE não conferido'
+            master: 'retido pelo Master'
+            conta_suspensa: 'conta suspensa'
+            outro: 'outro motivo'
+        coluna:
+            medico: 'MÉDICO'
+            especialidade: 'ESPECIALIDADE E ATENDIMENTO'
+            site: 'SITE'
+            movimento: 'MOVIMENTO'
+            situacao: 'SITUAÇÃO'
+            usuario: 'USUÁRIO'
+            papel: 'PAPEL'
+            inscricao: 'INSCRIÇÃO'
+            publicidade: 'PUBLICIDADE'
+            rqe: 'RQE'
+        rotulo:
+            medico: 'Médico'
+            especialidade: 'Especialidade'
+            site: 'Site'
+            atendimentos: 'Atendimentos'
+            situacao: 'Situação'
+            acoes: 'Ações'
+            usuario: 'Usuário'
+            papel: 'Papel'
+            inscricao: 'Inscrição'
+            publicidade: 'Publicidade'
+            rqe: 'RQE'
+        situacao:
+            ativa: 'Ativa'
+            em_teste: 'Teste'
+            suspensa: 'Suspensa'
+        modalidade:
+            presencial: 'Somente presencial'
+            telemedicina: 'Somente telemedicina'
+            as_duas: 'Presencial e telemedicina'
+        agenda:
+            aberta: 'agenda aberta'
+            fechada: 'agenda fechada'
+        selo:
+            pode_anunciar: 'Pode anunciar'
+            sem_rqe: 'Sem RQE'
+            apoio: 'Acesso de apoio'
+            a_conferir: 'A conferir'
+            regular: 'Regular'
+            bloquear: 'Bloquear anúncio'
+            conta_suspensa: 'Conta suspensa'
+            conferido: 'Conferido'
+        janela:
+            titulo: 'Detalhes da conta'
+            fechar: 'Fechar'
+            crm_rqe: 'CRM e RQE'
+            especialidade: 'Especialidade'
+            cidade: 'Cidade'
+            modalidade: 'Modalidade'
+            agenda: 'Agenda'
+            site: 'Endereço do site'
+            questionario: 'Questionário'
+            criada: 'Criada em'
+            acesso: 'Último acesso'
+            frase: 'O painel do Master não abre conteúdo clínico desta conta.'
         aba:
             visao: Visão geral
             contas: Contas e consultórios
@@ -2389,7 +2468,7 @@ master:
             medicos: MÉDICOS
             medicos_linha: '{ativos} ativos · {teste} em teste · {suspensas} suspensa'
             sites: SITES PUBLICADOS
-            sites_linha: no domínio do Med BlueJus
+            sites_linha: 'em {dominio}'
             secretarias: SECRETÁRIAS # segredo:permitido (secretárias do consultório, não credencial)
             secretarias_linha: usuários sem acesso clínico # segredo:permitido (secretárias do consultório, não credencial)
             crms: CRMs ÚNICOS
@@ -2401,6 +2480,7 @@ master:
             armazenamento: ARMAZENAMENTO
             armazenamento_valor: '{gb, number, ::.0} GB'
             armazenamento_linha: 'de {gb, number, ::.0} GB liberados'
+            armazenamento_sem_limite: 'sem limite definido'
             receita: RECEITA MENSAL
             receita_linha: patrocínio · 100% BlueJus
         moeda: '{valor, number, ::currency/BRL}'
@@ -2409,6 +2489,15 @@ master:
             crescimento_sub: Contas de médicos e atendimentos registrados, mês a mês.
             atencao: Precisa da sua atenção
             atencao_sub: Itens abertos nas contas do Med. Clique para ir direto à seção responsável.
+            grafico_aria: 'Crescimento de contas e atendimentos'
+            legenda_contas: 'contas de médicos'
+            legenda_atendimentos: 'atendimentos registrados'
+            a1_titulo: '{nome} · questionário em {n}%'
+            a1_texto: 'O site publica com lacunas enquanto o questionário não é concluído.'
+            a2_titulo: '{nome} · anuncia especialidade sem RQE'
+            a2_texto: 'A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM.'
+            a3_titulo: '{nome} · site retido'
+            a3_texto: 'Falta: {motivos}.'
         contas:
             subtitulo: 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.'
             busca: Buscar por médico, especialidade, cidade, CRM ou endereço do site
@@ -2421,11 +2510,33 @@ master:
             nova: Nova conta
             csv: Exportar CSV
             exclusao: A exclusão guarda os dados por 365 dias antes de eliminar.
+            documentos: '{n} documentos'
+            retido: 'retido'
+            fila_titulo: 'Fila de publicação.'
+            fila_texto: '{n} site(s) prontos, mas retidos pelas travas definidas em Configurações globais: {lista}.'
+            acao_ver: 'Ver detalhes'
+            acao_simular: 'Simular o painel deste médico'
+            acao_exportar: 'Exportar os dados desta conta (portabilidade)'
+            acao_suspender: 'Suspender'
+            acao_reativar: 'Reativar'
+            acao_excluir: 'Excluir conta'
         crm:
             subtitulo: 'O equivalente à OAB no Med. A diferença: o CRM é por estado, o médico pode ter inscrição secundária em outro CRM, e a especialidade só pode ser anunciada com RQE registrado.'
             regra: 'Regra aplicada aos sites: a Resolução CFM nº 2.336/2023 exige que a peça de publicidade traga o nome do profissional, o número do CRM e a palavra MÉDICO; a especialidade só aparece acompanhada do RQE. Pós-graduação lato sensu sai como "com pós-graduação em [área], NÃO ESPECIALISTA".'
             busca: Buscar por nome, papel, CRM ou RQE
             sem_duplicado: Nenhum CRM duplicado entre as contas.
+            papel_titular: 'Médico (titular)'
+            papel_de_apoio: 'Secretária'
+            conta_apoio: 'apoio de {nome}'
+            nao_e_medico: 'não é médico'
+            sem_rqe_registrado: 'sem RQE registrado'
+            inscricao_nao_informada: 'inscrição não informada'
+            secundaria: 'secundária {crm}'
+            rqe: 'RQE {rqe}'
+            crm_e_rqe: '{crm} · RQE {rqe}'
+            rqe_com_especialidade: 'RQE {rqe} · {especialidade}'
+            acao: 'Mandar para a revisão de CRM'
+            repetido: 'Há CRM repetido entre contas. Confira antes de publicar os sites.'
         planos:
             subtitulo: 'O plano do médico é gratuito. O que se controla aqui é o consumo: espaço de fotos e documentos, número de usuários e as travas de modalidade e de agenda que a conta escolheu.'
             telemedicina: 'Contas com telemedicina ativa seguem a Resolução CFM nº 2.314/2022: o paciente autoriza o atendimento e a transmissão de imagens e dados por termo de consentimento, e o atendimento é registrado em prontuário ou em Sistema de Registro Eletrônico em Saúde. O Med guarda o aceite do termo; o registro clínico fica com o médico.'
@@ -2497,6 +2608,11 @@ master:
         rcrm:
             subtitulo: 'O mesmo papel da Revisão de OAB no BlueJus, com as regras da medicina: inscrição principal, inscrição secundária em outro estado e RQE por especialidade.'
             info: 'O que se confere em cada conta: número e UF do CRM, situação da inscrição, existência de inscrição secundária e RQE registrado para cada especialidade anunciada. Sem RQE, o site publica a formação, não a especialidade.'
+            secundaria: 'secundária: {crm}'
+            unica: 'inscrição única'
+            sem_rqe: 'sem RQE · não pode anunciar a especialidade'
+            rqe: 'RQE {rqe}'
+            acao: 'Marcar como conferido'
         pub:
             subtitulo: Farmácias, hospitais e laboratórios patrocinam o espaço. A receita é 100% do BlueJus; o médico não recebe e não precisa fazer nada.
             travas: 'Travas do produto: o patrocínio nunca aparece como recomendação do médico, não entra em receita, atestado ou documento clínico, e não é direcionado por dado de paciente. A peça vai sempre marcada como publicidade.'
