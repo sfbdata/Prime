@@ -68,12 +68,13 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         self::assertStringNotContainsString('cliente já cadastrado', $js, 'o chip 6 do desenho é código morto e não entra');
     }
 
-    #[TestDox('o seletor L2 tem no máximo 4 níveis, começa no nível da resposta da pergunta e trava na importação')]
+    #[TestDox('o seletor L2 tem no máximo 6 níveis, começa no nível descoberto e trava na importação')]
     public function testJsSeletorDeNivel(): void
     {
         $js = $this->ler('public/js/expediente-importar-lote.js');
-        self::assertStringContainsString('if (z >= 4) { return; }', $js);
-        self::assertStringContainsString('montar(files, false, umCliente ? 0 : 1)', $js);
+        self::assertStringContainsString('if (z >= 6) { return; }', $js);
+        self::assertStringContainsString('montar(lista, false, nivelDoCliente(lista));', $js);
+        self::assertStringNotContainsString('s.pergunta', $js);
         self::assertStringContainsString('select.disabled = s.rodando || s.iniciou;', $js);
         self::assertStringContainsString('ops.length < 2', $js);
         self::assertStringContainsString("el('nivel').addEventListener('change'", $js);
@@ -152,7 +153,10 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
             }
         }
         self::assertStringContainsString("tipo_apresentacao_n: '{n} apresentações'", $pt);
-        self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): o conteúdo não é aberto.'", $pt);
+        // Texto do desenho, desde que o upload passou a aceitar .zip, .rar e .7z (#1129); o aviso só conta esses três.
+        self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): entram como estão, sem abrir o conteúdo.'", $pt);
+        self::assertStringContainsString('var COMPACTADO_ACEITO = /\\.(zip|rar|7z)$/i;', $js);
+        self::assertStringContainsString("BJ_T.t('expediente.js.lote.aviso_compactado', { n: guardados })", $js);
     }
 
     #[TestDox('o Esc é só do lote quando ele está aberto e não fecha durante a importação')]

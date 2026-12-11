@@ -1176,7 +1176,7 @@ class PastaRepository extends ServiceEntityRepository
     /**
      * A busca livre da Lista. Pasta OCULTA pelo cadeado para quem busca (spec pasta-cadeado D1) casa só
      * pelo que a linha dela mostra: o número da pasta e o cliente (nome da pasta, cadastro, credor ou
-     * devedor). Ação, processo (número, classe, assunto) e réus só casam nas pastas que a pessoa vê. Sem
+     * devedor). Ação, processo (número, classe, assunto), código de origem e réus só casam nas pastas que a pessoa vê. Sem
      * `quemBusca` (consultas internas) ou para quem vê tudo (Master, primário), a busca é a de sempre.
      *
      * Número do processo (desenho 15, "Buscar pasta, cliente, ação ou processo"): casa com QUALQUER processo
@@ -1191,6 +1191,8 @@ class PastaRepository extends ServiceEntityRepository
             'UNACCENT(LOWER(proc.classeProcessual)) LIKE UNACCENT(:busca)',
             'UNACCENT(LOWER(proc.numeroProcesso)) LIKE UNACCENT(:busca)',
             'UNACCENT(LOWER(proc.assuntoProcessual)) LIKE UNACCENT(:busca)',
+            // O código de origem da pasta importada em lote (M8 de 11/12/2026).
+            'UNACCENT(LOWER(p.codigoOrigem)) LIKE UNACCENT(:busca)',
             self::existeReuCasando('busca'),
         ];
         $digitos = self::digitosDoNumeroDoProcesso($busca);
@@ -1599,6 +1601,73 @@ class PastaRepository extends ServiceEntityRepository
             ->getArrayResult();
 
         return array_values(array_map(static fn (array $l): string => (string) $l['nup'], array_filter($linhas, static fn (array $l): bool => $l['nup'] !== null)));
+    }
+
+    /**
+     * As pastas cujo nome do cliente é igual a um dos nomes, sem acento, sem caixa e sem espaço nas pontas: a etiqueta
+     * "cliente já tem N pasta(s)" do "Importar em lote" (docs/specs/importar-lote-avisos-cliente-e-origem.md). Mesma
+     * visibilidade de {@see resumoDasPastasDosClientes()}; mais recentes primeiro.
+     *
+     * @param list<string> $nomes
+     *
+     * @return list<array<string, ?string>> `nome` e `nup` (nulo na pasta sem número)
+     */
+    public function nupsPorNomeDeCliente(array $nomes, Tenant $tenant, User $quemBusca): array
+    {
+        if ($nomes === []) {
+            return [];
+        }
+        $qb = $this->createQueryBuilder('p');
+        $this->soAsVisiveis($qb, $quemBusca);
+        $iguais = [];
+        foreach ($nomes as $i => $nome) {
+            $iguais[] = sprintf('UNACCENT(LOWER(TRIM(p.nomeCliente))) = UNACCENT(:nomeLote%d)', $i);
+            $qb->setParameter('nomeLote' . $i, mb_strtolower(trim($nome)));
+        }
+
+        return $this->nupsDaConsulta($qb->select('p.nomeCliente AS chave', 'p.nup AS nup')->andWhere($qb->expr()->orX(...$iguais)), $tenant, 'nome');
+    }
+
+    /**
+     * As pastas com um dos códigos de origem (sem caixa): o aviso "Esta mesma pasta de origem já foi importada antes" do
+     * "Importar em lote". Mesma visibilidade de {@see resumoDasPastasDosClientes()}; mais recentes primeiro.
+     *
+     * @param list<string> $codigos
+     *
+     * @return list<array<string, ?string>> `codigo` e `nup` (nulo na pasta sem número)
+     */
+    public function nupsPorCodigoDeOrigem(array $codigos, Tenant $tenant, User $quemBusca): array
+    {
+        if ($codigos === []) {
+            return [];
+        }
+        $qb = $this->createQueryBuilder('p');
+        $this->soAsVisiveis($qb, $quemBusca);
+        $qb->select('p.codigoOrigem AS chave', 'p.nup AS nup')
+            ->andWhere('UPPER(p.codigoOrigem) IN (:codigosLote)')
+            ->setParameter('codigosLote', array_values(array_unique(array_map(static fn (string $c): string => mb_strtoupper(trim($c)), $codigos))));
+
+        return $this->nupsDaConsulta($qb, $tenant, 'codigo');
+    }
+
+    /**
+     * Fecha a consulta das duas buscas do lote: do escritório, sem excluídas, mais recentes primeiro. A pasta sem número
+     * conta, como em {@see resumoDasPastasDosClientes()}.
+     *
+     * @return list<array<string, ?string>>
+     */
+    private function nupsDaConsulta(QueryBuilder $qb, Tenant $tenant, string $campo): array
+    {
+        $linhas = $qb
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('p.excluidaEm IS NULL')
+            ->setParameter('tenant', $tenant)
+            ->orderBy('p.dataAbertura', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_map(static fn (array $l): array => [$campo => (string) $l['chave'], 'nup' => $l['nup'] !== null ? (string) $l['nup'] : null], $linhas);
     }
 
     /**

@@ -68,10 +68,6 @@
 .il-drive-linha { display:flex; gap:8px; }
 .il-drive-link { flex:1; min-width:0; height:36px; border:1px solid #d3dde4; border-radius:3px; padding:0 10px; font:inherit; font-size:13.5px; }
 .il-importar:disabled { opacity:.6; cursor:default; }
-.il-pergunta { display:flex; flex-direction:column; gap:10px; background:#f5fafd; border:1px solid #9fc3d8; border-radius:4px; padding:14px 16px; }
-.il-pergunta b { font-size:15px; color:#12242f; }
-.il-pergunta span { font-size:13px; color:#34505f; line-height:1.5; }
-.il-pergunta-botoes { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
 .il-rodape { padding:12px 18px; border-top:1px solid #eef2f5; display:flex; gap:8px; justify-content:flex-end; }
 .il-cancelar { height:36px; padding:0 14px; border:1px solid #d3dde4; border-radius:3px; background:#fff; color:#34505f; font:inherit; font-size:14px; cursor:pointer; }
 .il-importar { height:36px; padding:0 18px; border:none; border-radius:3px; background:#0a6fa0; color:#fff; font:inherit; font-size:14px; font-weight:bold; cursor:pointer; }
@@ -92,20 +88,10 @@
         <label class="il-soltos"><i class="bi bi-files"></i>{{ 'expediente.importar_lote.arquivos_soltos'|trans }}<input type="file" multiple data-il="ler-arquivos" style="display:none;"></label>
       </div>
       {# "Importar do Google Drive" (spec importar-do-drive.md): o botão do modal Nova Pasta abre o lote com esta entrada no
-         lugar da do computador. Depois de ler a pasta, segue tudo igual (pergunta, tabela, IA, importar). #}
+         lugar da do computador. Depois de ler a pasta, segue tudo igual (nível descoberto, tabela, IA, importar). #}
       <div class="il-vazio" data-il="drive" hidden>
         <div class="il-explica">{{ 'expediente.importar_lote.drive_cole'|trans }} <b>{{ 'expediente.importar_lote.drive_google'|trans }}</b>{{ 'expediente.importar_lote.drive_regras'|trans }} <b>{{ 'expediente.importar_lote.drive_cada_subpasta'|trans }}</b> {{ 'expediente.importar_lote.drive_no_bluejus'|trans }} <b>{{ 'expediente.importar_lote.documentos'|trans }}</b>{{ 'expediente.importar_lote.drive_formatos'|trans }}</div>
         <div class="il-drive-linha"><input type="text" class="il-drive-link" data-il="drive-link" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off" aria-label="{{ 'expediente.importar_lote.drive_link'|trans }}"><button type="button" class="il-importar" data-il="ler-drive"><i class="bi bi-google"></i> <span data-il="ler-drive-txt">{{ 'expediente.importar_lote.ler_pasta'|trans }}</span></button></div>
-      </div>
-      {# D11 (04/11/2026): pasta escolhida com subpasta pergunta sempre. "Criar N pastas": uma por subpasta; "1 pasta só": tudo vira uma pasta. Nas duas, as pastas do computador viram subpastas dos Documentos (D12). O texto e os rótulos vêm do JS. #}
-      <div class="il-pergunta" data-il="pergunta" hidden>
-        <b>{{ 'expediente.importar_lote.pergunta_titulo'|trans }}</b>
-        <span data-il="pergunta-txt"></span>
-        <div class="il-pergunta-botoes">
-          {% if ia_disponibilidade().estaDisponivel() %}
-            <button type="button" class="il-trocar" data-il="sugerir-pergunta" hidden><i class="bi bi-stars"></i> {{ 'expediente.importar_lote.sugerir'|trans }}</button>
-          {% endif %}
-          <button type="button" class="il-trocar" data-il="nao"><span data-il="nao-txt">{{ 'expediente.importar_lote.uma_por_subpasta'|trans }}</span></button><button type="button" class="il-importar" data-il="sim"><span data-il="sim-txt">{{ 'expediente.importar_lote.uma_so'|trans }}</span></button></div>
       </div>
       <div class="il-tem" data-il="tem" hidden>
         <div class="il-cab"><b data-il="resumo"></b>
@@ -116,7 +102,7 @@
           {% endif %}
           <button type="button" class="il-trocar" data-il="trocar">{{ 'expediente.importar_lote.escolher_outra'|trans }}</button></div>
         <div class="il-aviso-ia" data-il="aviso-ia" hidden></div>
-        {# L2 (desenho 03 de 09/12): "Cada pasta nova vem de:" entre o resumo e a tabela. As opções vêm do JS (até 4 níveis); só aparece com 2 ou mais. #}
+        {# L2 (desenho 03 de 09/12): "Cada pasta nova vem de:" entre o resumo e a tabela. As opções vêm do JS (até 6 níveis); só aparece com 2 ou mais. #}
         <div class="il-nivel" data-il="nivel-caixa" hidden><label for="il-nivel-select">{{ 'expediente.importar_lote.nivel_rotulo'|trans }}</label><select id="il-nivel-select" data-il="nivel"></select><span>{{ 'expediente.importar_lote.nivel_dica'|trans }}</span></div>
         <div class="il-tabela">
           <div class="il-tit"><span></span><span>{{ 'expediente.importar_lote.col_numero'|trans }}</span><span>{{ 'expediente.importar_lote.col_cliente'|trans }}</span><span class="il-dir">{{ 'expediente.importar_lote.col_arquivos'|trans }}</span><span class="il-dir">{{ 'expediente.importar_lote.col_situacao'|trans }}</span></div>
