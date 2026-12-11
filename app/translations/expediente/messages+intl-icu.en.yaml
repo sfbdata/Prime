@@ -637,6 +637,16 @@ expediente:
             faixa: '{de} to {ate}'
             fim: '{pastas} matter(s) created (no. {numeros}) with {docs} document(s) attached'
             fim_iguais: '. {n} file(s) identical to documents in other matters'
+            chip_codigo: 'origin code {codigo}'
+            chip_processo: 'case number {numero}'
+            chip_subpastas: '{n} subfolder(s) kept'
+            aviso_sem_nome: 'The folder has no client name: check before importing.'
+            aviso_nome_longo: 'Name too long: part of it may be a description of the subject.'
+            pasta_de_origem: 'origin folder: {nome}'
+            nivel_propria: 'The chosen folder itself ({exemplo})'
+            nivel_n: 'Level {nivel} · {quantos} folder(s) · e.g.: {exemplo}'
+            situacao_nao_criada: 'Not created'
+            fim_ligadas: '. {n} matter(s) were born linked to an existing client, reusing the qualification'
     trilho:
         filtro:
             resp10:
@@ -783,8 +793,10 @@ expediente:
         voltar_agrupamento: 'Back to grouping by folder'
         escolher_outra: 'Choose another folder'
         col_numero: 'MATTER NO.'
-        col_cliente: 'CLIENT'
+        col_cliente: 'CLIENT AND WHAT WAS READ'
         col_arquivos: 'FILES'
         col_situacao: 'STATUS'
         cancelar: 'Cancel'
         importar: 'Import'
+        nivel_rotulo: 'Each new matter comes from:'
+        nivel_dica: 'The system chose on its own. If the count is off, change the level here.'

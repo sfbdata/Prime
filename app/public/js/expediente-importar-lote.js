@@ -21,6 +21,162 @@
     }
     // Só estes disparam ação; o rótulo dentro do botão também tem data-il e não pode interceptar o clique.
     var ACOES = '[data-il="fechar"], [data-il="trocar"], [data-il="importar"], [data-il="sim"], [data-il="nao"], [data-il="sugerir"], [data-il="voltar-regra"], [data-il="ler-drive"]';
+    /* Leitura do nome da pasta (porte do `lerNome` do desenho, bj-lote.js): tira do nome o processo CNJ, o CPF ou CNPJ
+       (só com dígitos verificadores válidos; inválido fica no nome), o código de origem e o complemento (parênteses,
+       texto depois de separador, referência, número solto e palavra de matéria no fim). O documento vem SÓ do nome da
+       pasta. O navegador só lê: o servidor revalida o documento e a existência do cliente. */
+    var RE_CPF = /(?:^|[^\d])(\d{3}\.?\d{3}\.?\d{3}-?\d{2})(?![\d])/;
+    var RE_CNPJ = /(?:^|[^\d])(\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})(?![\d])/;
+    var RE_CNJ = /(\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4})/;
+    /* palavra antes de um número que faz parte do próprio nome: BLOCO 3, LOTE 25 */
+    var PRESO = /\b(BLOCO|QUADRA|QD|LOTE|LT|APTO|APARTAMENTO|CASA|SALA|CONJUNTO|CJ|TORRE|EDIFICIO|ED|RUA|AVENIDA|AV|KM|N|NO|NUM|NUMERO|GRUPO|TURMA|UNIDADE|UND|FILIAL|CNM|QNM|QNA|QNF|QND|QE|QI|SHIS|SQN|SQS|CLN|CLS)\.?\s*$/;
+    /* o que, no fim do nome, é referência da matéria e não parte do nome do cliente */
+    var RE_ART = /\b(ART(?:IGO)?\.?\s*\d+[\wº°.\-\/]*(?:\s*(?:DO|DA|DE)\s+[A-Z]{2,6})?)\s*$/i;
+    var RE_REF = /\b((?:PROC(?:ESSO)?|PASTA|PROTOCOLO|CONTRATO|OF(?:ICIO)?|REF|COD(?:IGO)?|N[º°])\.?\s*(?:N?[ºo°.]*\s*)?[\w.\-\/]+)\s*$/i;
+    /* pastas que servem para organizar, e não nomeiam cliente */
+    var ORG = ['CLIENTE', 'CLIENTES', 'MEUS CLIENTES', 'ACERVO', 'ACERVO GERAL', 'PASTA', 'PASTAS', 'PROCESSO', 'PROCESSOS', 'DOCUMENTO', 'DOCUMENTOS', 'DOCS', 'DOC',
+        'ARQUIVO', 'ARQUIVOS', 'ARQUIVO MORTO', 'BACKUP', 'BACKUPS', 'ESCRITORIO', 'GERAL', 'DIVERSOS', 'OUTROS', 'ANO', 'ANOS',
+        'ATIVOS', 'ATIVAS', 'ARQUIVADOS', 'ARQUIVADAS', 'ENCERRADOS', 'ENCERRADAS', 'ANDAMENTO', 'EM ANDAMENTO', 'NOVOS', 'NOVAS',
+        'JURIDICO', 'CIVEL', 'CRIMINAL', 'TRABALHISTA', 'FAMILIA', 'PREVIDENCIARIO', 'TRIBUTARIO', 'CONSUMIDOR', 'EMPRESARIAL',
+        'CONDOMINIAL', 'CONDOMINIOS', 'ADMINISTRATIVO', 'CONTRATOS', 'EXTRAJUDICIAL', 'JUDICIAL', 'CONSULTIVO', 'ADVOCACIA',
+        'DESKTOP', 'AREA DE TRABALHO', 'DOWNLOADS', 'DOCUMENTS', 'DROPBOX', 'ONEDRIVE', 'GOOGLE DRIVE', 'NUVEM'];
+    var MATERIAS = ['DIVORCIO', 'INVENTARIO', 'COBRANCA', 'ALIMENTOS', 'INDENIZATORIA', 'TRABALHISTA', 'CRIMINAL', 'EXECUCAO', 'USUCAPIAO',
+        'DESPEJO', 'LOCACAO', 'RECLAMATORIA', 'APOSENTADORIA', 'BUSCA E APREENSAO', 'MONITORIA', 'CONSIGNACAO', 'REVISIONAL',
+        'GUARDA', 'PARTILHA', 'TESTAMENTO', 'ARROLAMENTO', 'EMBARGOS', 'MANDADO DE SEGURANCA', 'RESCISAO', 'ACORDO', 'HONORARIOS'];
+    var REF_PALAVRA = ['PROC', 'PROCESSO', 'PASTA', 'PROTOCOLO', 'CONTRATO', 'OFICIO', 'REF', 'COD', 'CODIGO', 'DOC', 'DOCUMENTO', 'N', 'NO', 'NUMERO'];
+    /* pastas que o usuário cria dentro da pasta de um cliente */
+    var INTERNA = ['ANEXOS', 'ANEXO', 'FINANCEIRO', 'PETICOES', 'PETICAO', 'COMPROVANTES', 'RECIBOS', 'NOTAS', 'FOTOS', 'IMAGENS',
+        'AUDIENCIA', 'AUDIENCIAS', 'DECISOES', 'SENTENCA', 'CONTESTACAO', 'PROVAS', 'CORRESPONDENCIA', 'E-MAILS', 'EMAILS',
+        'PESSOAL', 'PESSOAIS', 'IDENTIFICACAO', 'PROCURACAO', 'PROCURACOES', 'DIGITALIZADOS', 'SCANNER', 'ANDAMENTOS', 'CALCULOS'];
+    var MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
+
+    function semAcento(texto) { return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function normal(texto) { return semAcento(texto).toUpperCase().replace(/\s+/g, ' ').trim(); }
+
+    function ehOrganizacional(nome) {
+        var n = normal(nome);
+        if (!n) { return true; }
+        if (ORG.indexOf(n) >= 0 || MESES.indexOf(n) >= 0) { return true; }
+        if (/^(19|20)\d{2}$/.test(n)) { return true; }
+        if (/^ANO\s*(DE\s*)?(19|20)\d{2}$/.test(n)) { return true; }
+        if (/^[A-Z]$/.test(n)) { return true; }
+        if (/^[A-Z]\s*(-|A|ATE|AO)\s*[A-Z]$/.test(n)) { return true; }
+        if (/^(LETRA|GRUPO|CAIXA|VOLUME|VOL)\s*[A-Z0-9]{1,3}$/.test(n)) { return true; }
+        if (/^(PROCESSO|PROC|PASTA|CASO|PARTE|VOLUME|ANEXO|ANEXOS|AUTOS)\s*\d*$/.test(n)) { return true; }
+        if (INTERNA.indexOf(n) >= 0) { return true; }
+
+        return /^\d{1,3}$/.test(n);
+    }
+
+    function soDigitos(texto) { return String(texto || '').replace(/\D/g, ''); }
+
+    function cpfValido(d) {
+        if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) { return false; }
+        for (var n = 9; n <= 10; n++) {
+            var soma = 0;
+            for (var i = 0; i < n; i++) { soma += +d[i] * (n + 1 - i); }
+            if ((soma * 10) % 11 % 10 !== +d[n]) { return false; }
+        }
+
+        return true;
+    }
+
+    function cnpjValido(d) {
+        if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) { return false; }
+        var pesos = [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
+        for (var k = 0; k < 2; k++) {
+            var soma = 0;
+            for (var i = 0; i < pesos[k].length; i++) { soma += +d[i] * pesos[k][i]; }
+            var resto = soma % 11;
+            if (+d[12 + k] !== (resto < 2 ? 0 : 11 - resto)) { return false; }
+        }
+
+        return true;
+    }
+
+    function documentoValido(d) { return d.length === 14 ? cnpjValido(d) : cpfValido(d); }
+
+    function formatarDocumento(d) {
+        return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+    }
+
+    function digitos(texto) { return String(texto || '').replace(/\D/g, ''); }
+
+    /* Porte fiel do `lerNome` do desenho (bj-lote.js). Única diferença: o documento só vale com dígitos verificadores
+       (o desenho cai em "11 ou 14 dígitos" quando não tem o leitor de clientes). */
+    function lerNome(bruto) {
+        var orig = String(bruto || '').trim(), t = orig, r = { original: orig, nome: '', codigo: '', complemento: '', doc: '', processo: '', semNome: false };
+
+        var m = RE_CNJ.exec(t);
+        if (m) { r.processo = m[1]; t = t.replace(m[1], ' '); }
+        m = RE_CNPJ.exec(t);
+        if (m && documentoValido(digitos(m[1]))) {
+            r.doc = digitos(m[1]); t = t.replace(m[1], ' ');
+        } else {
+            m = RE_CPF.exec(t);
+            if (m && documentoValido(digitos(m[1]))) { r.doc = digitos(m[1]); t = t.replace(m[1], ' '); }
+        }
+
+        t = t.replace(/_+/g, ' ');
+
+        t = t.replace(/[\(\[\{]([^\)\]\}]*)[\)\]\}]/g, function (tudo, dentro, pos) {
+            var d = String(dentro).trim();
+            if (!d) { return ' '; }
+            if (!r.codigo && pos === 0 && /^\d{1,6}$/.test(d)) { r.codigo = d; return ' '; }
+            r.complemento = r.complemento ? r.complemento + ' · ' + d : d;
+
+            return ' ';
+        });
+
+        m = /^\s*(\d{1,6})\s*[-\u2013\u2014_.·|)\]]+\s*(.+)$/.exec(t);
+        if (!m) { m = /^\s*(\d{2,6})\s+(\D.+)$/.exec(t); }
+        if (m && /[A-Za-zÀ-ÿ]/.test(m[2])) { r.codigo = m[1]; t = m[2]; }
+
+        var partes = t.split(/\s*[·|\u2013\u2014]\s*|\s+-\s+|\s*;\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (partes.length > 1) {
+            var iNome = -1;
+            for (var i = 0; i < partes.length; i++) {
+                if (/[A-Za-zÀ-ÿ]{2,}/.test(partes[i]) && !RE_ART.test(partes[i]) && !RE_REF.test(partes[i])) { iNome = i; break; }
+            }
+            if (iNome < 0) { iNome = 0; }
+            t = partes[iNome];
+            var resto = partes.filter(function (x, j) { return j !== iNome; }).join(' · ');
+            if (resto) { r.complemento = r.complemento ? r.complemento + ' · ' + resto : resto; }
+        }
+
+        m = RE_ART.exec(t) || RE_REF.exec(t);
+        if (m) { r.complemento = (m[1].trim() + (r.complemento ? ' · ' + r.complemento : '')).trim(); t = t.slice(0, m.index); }
+
+        m = /\s(\d{1,6})[\wº°]*\s*$/.exec(t);
+        if (m) {
+            var antes = normal(t.slice(0, m.index));
+            var sobra = t.slice(0, m.index).replace(/[\s\-_.]+$/, '');
+            if (!PRESO.test(antes) && /[A-Za-zÀ-ÿ]{3,}/.test(sobra)) {
+                r.complemento = (m[1] + (r.complemento ? ' · ' + r.complemento : '')).trim();
+                t = sobra;
+            }
+        }
+
+        var pal = t.trim().split(/\s+/), corte = -1;
+        for (var q = pal.length - 1; q > 0; q--) {
+            if (MATERIAS.indexOf(normal(pal.slice(q).join(' '))) >= 0 || MATERIAS.indexOf(normal(pal[q])) >= 0) { corte = q; } else { break; }
+        }
+        if (corte > 0 && /[A-Za-zÀ-ÿ]{3,}/.test(pal.slice(0, corte).join(' '))) {
+            var mat = pal.slice(corte).join(' ');
+            r.complemento = r.complemento ? mat + ' · ' + r.complemento : mat;
+            t = pal.slice(0, corte).join(' ');
+        }
+
+        t = t.replace(/[_]+/g, ' ').replace(/\s*\.\s*/g, ' ').replace(/[\s\-\u2013\u2014.,;:]+$/g, '').replace(/^[\s\-\u2013\u2014.,;:]+/g, '').replace(/\s+/g, ' ').trim();
+        r.nome = t.toUpperCase();
+        if (!/[A-Za-zÀ-ÿ]{2,}/.test(r.nome) || REF_PALAVRA.indexOf(normal(r.nome)) >= 0 || ehOrganizacional(r.nome)) {
+            r.nome = orig.replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+            r.semNome = true;
+        }
+
+        return r;
+    }
+
     var falhaIa = function () { return BJ_T.t('expediente.js.lote.falha_ia'); };
     var el = function (nome) { return raiz.querySelector('[data-il="' + nome + '"]'); };
     /* Etapa 2 (IA): `origem` guarda os arquivos e a regra do último `montar`, para a IA e o "Voltar"; `modo` é
@@ -76,13 +232,14 @@
     /* Importar é copiar a organização do computador (Samuel, 04/11/2026): as pastas do computador abaixo da pasta
        do BlueJus viram SUBPASTAS dos Documentos, pela mesma rota do explorador (`pasta_secao_criar`). `base` é quantos
        pedaços do caminho formam a pasta do BlueJus: 1 em "1 pasta só" e em "Arquivos sem caso", o tamanho do caminho
-       da pasta na linha da IA, 0 nos arquivos soltos, e -1 em "Criar N pastas" (2 para quem está numa subpasta, 1
-       para o solto na raiz, que vira a pasta com o nome da escolhida). */
+       da pasta na linha da IA e 0 nos arquivos soltos. Nas pastas de nível (L2) vale `nivel`: a pasta nova é a do nível
+       escolhido (0 é a própria pasta escolhida) e o arquivo mais raso fica na pasta do pai. */
     var NIVEIS = 10; // CriarPastaSecaoUseCase::PROFUNDIDADE_MAXIMA
 
     function baseDa(p, partes) {
         if (p.pastaIa) { return p.pastaIa.split('/').length; }
-        if (p.base === -1) { return partes.length > 2 ? 2 : 1; }
+        /* Nível da pasta nova (L2): 0 é a própria pasta escolhida. Arquivo mais raso que o nível fica na pasta do pai. */
+        if (p.nivel !== undefined) { return Math.max(1, Math.min(p.nivel + 1, partes.length - 1)); }
 
         return p.base;
     }
@@ -135,7 +292,7 @@
 
     function lerPasta(files) {
         var e = estruturaDa(files);
-        if (e.subpastas.length === 0) { montar(files, false, false); return; }
+        if (e.subpastas.length === 0) { montar(files, false, 1); return; }
         var lista = Array.prototype.slice.call(files);
         var nome = partesDe(lista[0])[0];
         var t = textoDaPergunta(nome, e);
@@ -153,14 +310,15 @@
         if (!s.pergunta || s.analisando) { return; }
         var files = s.pergunta.files;
         s.pergunta = null;
-        montar(files, false, false);
+        montar(files, false, 1);
         sugerir();
     }
 
+    /* "1 pasta só" é o nível 0; "Criar N pastas" é o 1º nível. O seletor L2 começa neste nível e pode trocá-lo. */
     function responder(umCliente) {
         var files = s.pergunta.files;
         s.pergunta = null;
-        montar(files, false, umCliente);
+        montar(files, false, umCliente ? 0 : 1);
     }
 
     /* "001 - Fulano", "01_Fulano", "1. Fulano" viram "Fulano": só o número da frente seguido de separador
@@ -169,20 +327,81 @@
         return nome.replace(/^\s*\d+(?:\s*[-_.)ºª°]+\s*|\s+)(?=[^\s\-_.)ºª°])/, '');
     }
 
-    function montar(files, solta, umCliente) {
-        s.origem = { files: Array.prototype.slice.call(files), solta: !!solta, umCliente: !!umCliente };
+    /* L2: as pastas do computador por nível, até 4 (0 a 3) e parando no primeiro nível sem pastas. `exemplo` é a
+       primeira pasta do nível (na ordem em que aparece) e `quantos` conta as pastas distintas dele. */
+    function niveisDe(files) {
+        var nomes = [], vistos = [];
+        files.forEach(function (fl) {
+            var pastas = partesDe(fl).slice(0, -1);
+            pastas.forEach(function (nome, z) {
+                if (z >= 4) { return; }
+                var caminho = pastas.slice(0, z + 1).join('/');
+                nomes[z] = nomes[z] || [];
+                vistos[z] = vistos[z] || {};
+                if (!vistos[z][caminho]) { vistos[z][caminho] = true; nomes[z].push(nome); }
+            });
+        });
+
+        return nomes.map(function (lista, z) { return { nivel: z, exemplo: lista[0], quantos: lista.length }; });
+    }
+
+    /* Pasta nova de cada arquivo no nível `nivel`: a pasta daquele nível, ou a do pai quando o arquivo está mais raso. */
+    function chaveDoGrupo(partes, nivel) {
+        var pastas = partes.slice(0, -1);
+        if (!pastas.length) { return 'NOVA PASTA'; }
+
+        return pastas.length > nivel ? pastas.slice(0, nivel + 1).join('/') : pastas.join('/');
+    }
+
+    function subpastasMantidas(p) {
+        var vistas = {};
+        p.files.forEach(function (fl) {
+            var pastas = destinoDo(p, fl).pastas;
+            if (pastas.length) { vistas[pastas.join('/')] = true; }
+        });
+
+        return Object.keys(vistas).length;
+    }
+
+    /* O que o nome da pasta do computador diz (chips do desenho): vira o nome do cliente, o código, o documento, o
+       processo e o complemento. Sem nome utilizável (só ano, "Anexos"...), fica o nome original e a linha avisa. */
+    function lerGrupo(chave) {
+        var bruto = chave.split('/').pop();
+        var lido = lerNome(bruto);
+        var cli = lido.semNome ? lido.nome : lido.nome.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        var avisos = [];
+        if (lido.semNome) { avisos.push(BJ_T.t('expediente.js.lote.aviso_sem_nome')); }
+        if (cli.length > 70) { avisos.push(BJ_T.t('expediente.js.lote.aviso_nome_longo')); }
+
+        return { cli: cli, bruto: bruto, codigo: lido.codigo, doc: lido.doc, processo: lido.processo, complemento: lido.complemento, semNome: lido.semNome, avisos: avisos };
+    }
+
+    /* `nivel` (0 a 3) só vale para pasta do computador; arquivos soltos viram uma pasta só. */
+    function montar(files, solta, nivel) {
+        s.origem = { files: Array.prototype.slice.call(files), solta: !!solta, nivel: nivel };
         s.modo = 'regra';
         s.aviso = '';
         var grupos = {};
         Array.prototype.forEach.call(files, function (fl) {
             var partes = partesDe(fl);
             if (ignorado(partes)) { return; }
-            var k = solta ? 'NOVA PASTA' : umCliente ? partes[0] : (partes.length > 2 ? partes[1] : partes.length === 2 ? partes[0] : 'NOVA PASTA');
+            var k = solta ? 'NOVA PASTA' : chaveDoGrupo(partes, nivel);
             (grupos[k] = grupos[k] || []).push(fl);
         });
         var lote = Object.keys(grupos).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).map(function (k) {
-            return { cli: semNumeroNaFrente(k).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(), files: grupos[k], on: true, feita: false, st: '', nup: '',
-                base: solta ? 0 : umCliente ? 1 : -1 };
+            var p = { cli: '', files: grupos[k], on: true, feita: false, st: '', nup: '', avisos: [] };
+            if (solta) {
+                p.base = 0;
+                p.cli = semNumeroNaFrente(k).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+
+                return p;
+            }
+            p.nivel = nivel;
+            var lido = lerGrupo(k);
+            Object.keys(lido).forEach(function (campo) { p[campo] = lido[campo]; });
+            p.subpastas = subpastasMantidas(p);
+
+            return p;
         });
         if (!lote.length) {
             s.erro = BJ_T.t('expediente.js.lote.sem_arquivo');
@@ -208,6 +427,7 @@
 
     function situacao(p) {
         if (p.st === textoImportada()) { return [p.st, 'importada']; }
+        if (p.erroLinha) { return [p.st, 'recusada']; }
         if (p.st) { return [p.st, 'andando']; }
         if (p.ia && p.on) { return [BJ_T.t('expediente.js.lote.situacao_sugerida'), '']; }
 
@@ -222,6 +442,43 @@
         p.ref.st.className = 'il-dir il-sit ' + sit[1];
         p.ref.st.textContent = sit[0];
         p.ref.cli.disabled = p.feita;
+        p.ref.aviso.hidden = !p.aviso;
+        p.ref.aviso.textContent = '';
+        if (p.aviso) { p.ref.aviso.appendChild(iconeAviso()); p.ref.aviso.appendChild(document.createTextNode(' ' + p.aviso)); }
+        p.ref.erro.hidden = !p.erroLinha;
+        p.ref.erro.textContent = p.erroLinha || '';
+    }
+
+    function iconeAviso() {
+        var i = document.createElement('i');
+        i.className = 'bi bi-exclamation-triangle-fill';
+
+        return i;
+    }
+
+    function chip(classe, texto) {
+        var c = document.createElement('span');
+        c.className = 'il-chip' + (classe ? ' ' + classe : '');
+        c.textContent = texto;
+
+        return c;
+    }
+
+    /* Chips do desenho (A2), nesta ordem: código de origem, CPF/CNPJ, processo, complemento, subpastas mantidas.
+       A linha só existe se há pelo menos um. O chip de vínculo do desenho não entra (a ligação aparece só na mensagem do fim). */
+    function chipsDe(p) {
+        var lista = [];
+        if (p.codigo) { lista.push(chip('', BJ_T.t('expediente.js.lote.chip_codigo', { codigo: p.codigo }))); }
+        if (p.doc) { lista.push(chip('doc', (p.doc.length === 14 ? 'CNPJ ' : 'CPF ') + formatarDocumento(p.doc))); }
+        if (p.processo) { lista.push(chip('processo', BJ_T.t('expediente.js.lote.chip_processo', { numero: p.processo }))); }
+        if (p.complemento) { lista.push(chip('complemento', p.complemento)); }
+        if (p.subpastas > 0) { lista.push(chip('', BJ_T.t('expediente.js.lote.chip_subpastas', { n: p.subpastas }))); }
+        if (!lista.length) { return null; }
+        var linha = document.createElement('span');
+        linha.className = 'il-chips';
+        lista.forEach(function (c) { linha.appendChild(c); });
+
+        return linha;
     }
 
     function renderLinhas() {
@@ -251,17 +508,40 @@
             if (!p.cli) { cli.placeholder = BJ_T.t('expediente.js.lote.nome_cliente'); }
             cli.addEventListener('input', function () { p.cli = cli.value.toUpperCase(); });
 
-            /* Linha da IA: "mesmo cliente que ..." ou "Arquivos sem caso" em texto pequeno sob o nome. */
-            var nome = cli;
+            if (p.semNome) { cli.className += ' sem-nome'; }
+
+            /* Sob o nome: chips lidos do nome da pasta, "mesmo cliente que ..." ou "Arquivos sem caso" (IA), avisos
+               de leitura, a pasta de origem e, na importação, o aviso ou o erro da resposta do servidor. */
+            var nome = document.createElement('div');
+            nome.className = 'il-nome';
+            nome.appendChild(cli);
+            var chips = chipsDe(p);
+            if (chips) { nome.appendChild(chips); }
             if (p.sub) {
-                nome = document.createElement('div');
-                nome.className = 'il-nome';
                 var sub = document.createElement('small');
                 sub.className = 'il-mesmo';
                 sub.textContent = p.sub;
-                nome.appendChild(cli);
                 nome.appendChild(sub);
             }
+            (p.avisos || []).forEach(function (texto) {
+                var av = document.createElement('div');
+                av.className = 'il-aviso-linha';
+                av.appendChild(iconeAviso());
+                av.appendChild(document.createTextNode(' ' + texto));
+                nome.appendChild(av);
+            });
+            if (p.bruto && p.bruto !== p.cli) {
+                var origem = document.createElement('div');
+                origem.className = 'il-origem';
+                origem.textContent = BJ_T.t('expediente.js.lote.pasta_de_origem', { nome: p.bruto });
+                nome.appendChild(origem);
+            }
+            var aviso = document.createElement('div');
+            aviso.className = 'il-aviso-linha';
+            var erro = document.createElement('div');
+            erro.className = 'il-erro-linha';
+            nome.appendChild(aviso);
+            nome.appendChild(erro);
 
             var qtd = document.createElement('span');
             qtd.className = 'il-dir il-qtd';
@@ -271,7 +551,7 @@
 
             [marca, nup, nome, qtd, st].forEach(function (n) { linha.appendChild(n); });
             caixa.appendChild(linha);
-            p.ref = { linha: linha, nup: nup, cli: cli, st: st };
+            p.ref = { linha: linha, nup: nup, cli: cli, st: st, aviso: aviso, erro: erro };
             atualizarLinha(p);
         });
     }
@@ -292,11 +572,38 @@
         el('fim').hidden = !s.fim;
         el('fim-txt').textContent = s.fim;
         renderIa();
+        renderNivel();
         el('erro').hidden = !s.erro;
         el('erro').textContent = s.erro;
         el('importar').hidden = !(s.lote && !s.fim && sel.length > 0);
         el('btn-txt').textContent = s.rodando ? BJ_T.t('expediente.js.lote.importando') : BJ_T.t('expediente.js.lote.importar_n', { n: sel.length });
         raiz.querySelector('.il-cancelar').textContent = s.fim ? BJ_T.t('expediente.js.lote.concluir') : BJ_T.t('expediente.js.lote.cancelar');
+    }
+
+    /* L2: "Cada pasta nova vem de:". Só para pasta do computador (nunca arquivos soltos nem a sugestão da IA) e só com 2
+       ou mais níveis. Começa no nível da resposta da pergunta e trava assim que a importação começa. */
+    function renderNivel() {
+        var caixa = el('nivel-caixa'), select = el('nivel');
+        var ops = s.lote && s.origem && !s.origem.solta && s.modo === 'regra' ? niveisDe(arquivosDaOrigem()) : [];
+        caixa.hidden = ops.length < 2;
+        if (caixa.hidden) { return; }
+        select.textContent = '';
+        ops.forEach(function (o) {
+            var op = document.createElement('option');
+            op.value = String(o.nivel);
+            op.textContent = o.nivel === 0
+                ? BJ_T.t('expediente.js.lote.nivel_propria', { exemplo: o.exemplo })
+                : BJ_T.t('expediente.js.lote.nivel_n', { nivel: o.nivel, quantos: o.quantos, exemplo: o.exemplo });
+            select.appendChild(op);
+        });
+        select.value = String(s.origem.nivel);
+        select.disabled = s.rodando || s.iniciou;
+    }
+
+    /* Trocar o nível reanalisa a pasta e descarta nomes editados e linhas desmarcadas (como no desenho). */
+    function trocarNivel(nivel) {
+        if (!s.origem || s.origem.solta || s.rodando || s.iniciou || isNaN(nivel)) { return; }
+        montar(s.origem.files, false, nivel);
     }
 
     /* Os botões da IA só existem quando a BlueJus IA está disponível (o Twig não os renderiza fora disso). Só para
@@ -392,7 +699,7 @@
         if (!s.origem || s.rodando || s.iniciou) { return; }
         s.vezIa++;
         s.analisando = false;
-        montar(s.origem.files, s.origem.solta, s.origem.umCliente);
+        montar(s.origem.files, s.origem.solta, s.origem.nivel);
     }
 
     /* Drive: a árvore do servidor vira a mesma lista que o navegador dá no lote do computador. */
@@ -461,7 +768,13 @@
     function postar(url, dados) {
         return fetch(url, { method: 'POST', body: dados, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) {
-                return r.json().catch(function () { return { status: 'erro', error: BJ_T.t('expediente.js.lote.motivo_nao_enviar') }; });
+                var http = r.status;
+
+                return r.json().then(function (d) {
+                    if (d && typeof d === 'object') { d.http = http; }
+
+                    return d;
+                }).catch(function () { return { status: 'erro', error: BJ_T.t('expediente.js.lote.motivo_nao_enviar') }; });
             });
     }
 
@@ -552,7 +865,7 @@
             return;
         }
 
-        var tot = totalDeArquivos(sel), feitos = 0, anexados = 0, iguais = 0, recusados = [], novas = [];
+        var tot = totalDeArquivos(sel), feitos = 0, anexados = 0, iguais = 0, ligadas = 0, recusados = [], novas = [];
         s.rodando = true;
         s.iniciou = true;
         s.analisando = false;
@@ -568,11 +881,24 @@
             dados.append('nome_cliente', p.cli.trim());
             var origemNoDrive = pastaDoDrive(p);
             if (origemNoDrive) { dados.append('drive_folder_id', origemNoDrive); }
+            // CPF/CNPJ lido do nome da pasta (dígitos): o servidor revalida e decide se liga ou cria o cadastro.
+            if (p.doc) { dados.append('documento', p.doc); }
+            // Complemento lido do nome (o servidor o grava como ação da pasta quando a linha não tem ação).
+            if (p.complemento) { dados.append('complemento', p.complemento); }
             var criada;
             try {
                 criada = await postar(raiz.dataset.urlPasta, dados);
             } catch (e) {
                 criada = { status: 'erro', mensagem: BJ_T.t('expediente.js.lote.criar_falha_conexao', { cliente: p.cli }) };
+            }
+            if (criada.http === 409 && criada.status !== 'ok') {
+                // Corrida do documento: só esta pasta não nasce, o aviso fica na linha e o lote continua.
+                p.st = BJ_T.t('expediente.js.lote.situacao_nao_criada');
+                p.erroLinha = criada.erro || criada.mensagem || BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli });
+                feitos += p.files.length;
+                progresso(null, tot ? feitos / tot : 1);
+                atualizarLinha(p);
+                continue;
             }
             if (criada.status !== 'ok') {
                 s.erro = criada.mensagem || BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli });
@@ -581,6 +907,10 @@
             // Criada é criada: daqui em diante a linha não volta para a fila, nem se o lote parar no meio.
             p.feita = true;
             p.nup = criada.nup;
+            p.st = '';
+            p.erroLinha = '';
+            p.aviso = criada.aviso || '';
+            if (criada.ligada) { ligadas++; }
             novas.push(criada.nup);
             s.criou = true;
             progresso(BJ_T.t('expediente.js.lote.progresso_pasta', { nup: criada.nup, cliente: p.cli }), tot ? feitos / tot : 0);
@@ -644,6 +974,7 @@
         var frase = novas.length
             ? BJ_T.t('expediente.js.lote.fim', { pastas: novas.length, numeros: novas.length > 1 ? BJ_T.t('expediente.js.lote.faixa', { de: novas[0], ate: novas[novas.length - 1] }) : novas[0], docs: anexados })
                 + (iguais ? BJ_T.t('expediente.js.lote.fim_iguais', { n: iguais }) : '')
+                + (ligadas ? BJ_T.t('expediente.js.lote.fim_ligadas', { n: ligadas }) : '')
                 + (recusados.length ? '. ' + fraseDosRecusados(recusados) : '')
                 + '.'
             : '';
@@ -679,8 +1010,9 @@
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !raiz.hidden) { fechar(); }
     });
+    el('nivel').addEventListener('change', function (e) { trocarNivel(parseInt(e.target.value, 10)); });
     el('ler-pasta').addEventListener('change', function (e) { lerPasta(e.target.files); e.target.value = ''; });
-    el('ler-arquivos').addEventListener('change', function (e) { montar(e.target.files, true, false); e.target.value = ''; });
+    el('ler-arquivos').addEventListener('change', function (e) { montar(e.target.files, true, 0); e.target.value = ''; });
 
     document.addEventListener('bj:importar-lote', abrir);
 })();
