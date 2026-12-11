@@ -16,6 +16,7 @@ use App\Pasta\Service\AcessoAPasta;
 use App\Tarefa\Enum\EtapaDaPasta;
 use App\Tarefa\Enum\PrioridadeDaMeta;
 use App\Tarefa\Service\GravacaoDeMetaNova;
+use Doctrine\ORM\QueryBuilder;
 
 /**
  * "Criar meta com este prazo" (desenho 11). A meta nasce na pasta do processo da publicação, com o
@@ -48,7 +49,8 @@ final class CriarMetaDoPrazoDaPublicacaoUseCase
             throw new VinculoDaPublicacaoInvalidoException('Esta publicação já tem uma meta.');
         }
 
-        $local = $this->publicacoes->pastaDaPublicacao($publicacao);
+        // Só a pasta que a pessoa vê pelo cadeado (mesmo critério da tela da publicação): a de menor id pode ser oculta.
+        $local = $this->publicacoes->pastaVisivelDaPublicacao($publicacao, fn (QueryBuilder $qb) => $this->acesso->restringirAoVisivel($qb, 'pa', $usuario));
         if ($local === null) {
             throw new VinculoDaPublicacaoInvalidoException('Vincule uma pasta para criar a meta.');
         }
