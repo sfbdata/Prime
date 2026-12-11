@@ -70,7 +70,13 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  * O tipo é o que o finfo lê no conteúdo (`getMimeType()`), nunca a extensão do nome: executável ou
  * HTML renomeado para `.odt` chega como `application/x-dosexec`/`text/html` e é recusado. A única
  * vez em que a extensão entra na conta é para RESTRINGIR: `application/zip` com extensão de pacote
- * de escritório (ver `PACOTES_POR_EXTENSAO`) só passa se o pacote declarar o tipo por dentro.
+ * de escritório (ver `PACOTES_POR_EXTENSAO`) só passa se o pacote declarar o tipo por dentro, e programa ou
+ * script é recusado pela extensão mesmo quando o conteúdo parece texto (`EXTENSOES_RECUSADAS`). O contêiner
+ * do Office antigo (`application/CDFV2`) só vale com a extensão de um dos quatro tipos dele
+ * (`OFFICE_ANTIGO_POR_EXTENSAO`). Ali só a extensão separa .doc de .msg (o contêiner é o mesmo): um
+ * contêiner qualquer renomeado entra como o tipo da extensão, o que é aceitável porque o servidor nunca
+ * o executa e a entrega o serve em sandbox. Nesses dois casos o arquivo é gravado com a extensão
+ * conferida, não com a adivinhada do conteúdo (.bin ou .zip).
  */
 final class UploadPecaUseCase
 {
@@ -109,6 +115,45 @@ final class UploadPecaUseCase
         'application/rtf'                                                                    => 10 * 1024 * 1024,
         'text/csv'                                                                           => 5 * 1024 * 1024,
         'message/rfc822'                                                                     => 10 * 1024 * 1024,
+        // Lista ampla (decisão do dono, 11/12/2026): PowerPoint antigo, e-mail do Outlook, áudio WAV e M4A,
+        // compactados RAR e 7z. Guardados como estão: a compressão só trata PDF e imagem. Mesmos tetos do tipo
+        // vizinho: apresentação e e-mail 10 MB, áudio comprimido 10 MB, WAV (sem compressão) e compactados 50 MB.
+        'application/vnd.ms-powerpoint'                                                      => 10 * 1024 * 1024,
+        'application/vnd.ms-outlook'                                                         => 10 * 1024 * 1024,
+        'audio/x-m4a'                                                                        => 10 * 1024 * 1024,
+        'audio/wav'                                                                          => 50 * 1024 * 1024,
+        'audio/x-wav'                                                                        => 50 * 1024 * 1024,
+        'application/vnd.rar'                                                                => 50 * 1024 * 1024,
+        'application/x-rar'                                                                  => 50 * 1024 * 1024,
+        'application/x-rar-compressed'                                                       => 50 * 1024 * 1024,
+        'application/x-7z-compressed'                                                        => 50 * 1024 * 1024,
+    ];
+
+    /**
+     * Programas e scripts ficam de fora pela EXTENSÃO do nome também (decisão do dono, 11/12/2026). O conteúdo
+     * já barra o executável e o script com cabeçalho (`application/x-dosexec`, `text/x-shellscript`...), mas um
+     * script sem cabeçalho (`.js`, `.vbs`, `.ps1`, `.bat`) o finfo lê como `text/plain`: sem esta lista ele
+     * entraria como texto.
+     */
+    private const EXTENSOES_RECUSADAS = [
+        'exe', 'com', 'scr', 'pif', 'msi', 'msp', 'dll', 'cpl', 'sys', 'drv', 'ocx',
+        'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'js', 'jse', 'mjs', 'wsf', 'wsh', 'hta', 'reg', 'lnk', 'inf',
+        'sh', 'bash', 'zsh', 'csh', 'ksh', 'command', 'run', 'elf', 'app', 'dmg', 'pkg', 'deb', 'rpm', 'apk',
+        'jar', 'class', 'py', 'pyc', 'pl', 'rb', 'php', 'phtml', 'cgi', 'asp', 'aspx', 'jsp',
+        'html', 'htm', 'xhtml', 'svg',
+        'url', 'scf', 'jnlp', 'msc', 'vb', 'wsc', 'ws', 'msh', 'ps2', 'shtml', 'mht', 'mhtml',
+        'iqy', 'gadget', 'application', 'settingcontent-ms', 'appref-ms',
+    ];
+
+    /**
+     * O finfo nem sempre reconhece um arquivo do Office antigo pelo identificador interno e devolve só o contêiner
+     * (`application/CDFV2`). Com uma destas extensões, o contêiner vale como o tipo dela; sem, é recusado.
+     */
+    private const OFFICE_ANTIGO_POR_EXTENSAO = [
+        'doc' => 'application/msword',
+        'xls' => 'application/vnd.ms-excel',
+        'ppt' => 'application/vnd.ms-powerpoint',
+        'msg' => 'application/vnd.ms-outlook',
     ];
 
     /**
@@ -126,11 +171,15 @@ final class UploadPecaUseCase
         'ods'  => 'application/vnd.oasis.opendocument.spreadsheet',
         'odp'  => 'application/vnd.oasis.opendocument.presentation',
         'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
 
     /** A parte principal que o `[Content_Types].xml` de um OOXML declara, por MIME do pacote. */
     private const PARTE_PRINCIPAL_OOXML = [
         'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'   => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'         => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml',
     ];
 
     /**
@@ -174,8 +223,20 @@ final class UploadPecaUseCase
 
         $mimeType = $file->getMimeType() ?? '';
 
-        $extensao = strtolower($file->getClientOriginalExtension());
+        // Ponto ou espaço no fim do nome some no Windows ("x.js." vira "x.js"): a extensão é lida sem eles.
+        $extensao = strtolower(pathinfo(rtrim($file->getClientOriginalName(), ". \t"), \PATHINFO_EXTENSION));
+        if (\in_array($extensao, self::EXTENSOES_RECUSADAS, true)) {
+            throw new \InvalidArgumentException(sprintf('Tipo de arquivo não permitido: .%s (programas e scripts não são aceitos).', $extensao));
+        }
+        // Quando o tipo sai da extensão conferida (contêiner do Office antigo ou pacote de escritório),
+        // o arquivo também é gravado com ela: o adivinhado do conteúdo seria .bin ou .zip.
+        $extensaoConferida = null;
+        if ($mimeType === 'application/CDFV2' && isset(self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao])) {
+            $mimeType = self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao];
+            $extensaoConferida = $extensao;
+        }
         if ($mimeType === 'application/zip' && isset(self::PACOTES_POR_EXTENSAO[$extensao])) {
+            $extensaoConferida = $extensao;
             $mimeType = self::mimeDoPacote($file->getPathname(), self::PACOTES_POR_EXTENSAO[$extensao])
                 ?? throw new \InvalidArgumentException(sprintf(
                     '"%s": o conteúdo não é um arquivo .%s válido.',
@@ -211,7 +272,7 @@ final class UploadPecaUseCase
         $paginas = $mimeType === 'application/pdf' ? $this->contadorDePaginas->contar($file->getPathname()) : null;
         $assinado = $this->detectorDeAssinatura->arquivoAssinado($file->getPathname(), $file->getClientOriginalName(), $mimeType);
 
-        $armazenado = $upload->gravarEm($this->armazenamento, ChavesDePasta::novoDocumento($doc, $upload->extensao));
+        $armazenado = $upload->gravarEm($this->armazenamento, ChavesDePasta::novoDocumento($doc, $extensaoConferida ?? $upload->extensao));
         $nomeUnico  = $armazenado->chave->nome;
         // A chave vai já agora para quem roda o upload numa transação maior: se algo falhar daqui em diante, ele decide.
         $aoGravar?->__invoke($armazenado->chave);
