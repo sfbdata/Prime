@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\MasterMed\Repository;
+
+use App\MasterMed\Entity\MedConta;
+use App\MasterMed\Enum\SituacaoDaConta;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * Espelho das contas do Med. Global (sem tenant): só o Master Med chega aqui.
+ *
+ * @extends ServiceEntityRepository<MedConta>
+ */
+class MedContaRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, MedConta::class);
+    }
+
+    public function porIdNoMed(string $produto, int $idNoMed): ?MedConta
+    {
+        return $this->findOneBy(['produto' => $produto, 'idNoMed' => $idNoMed]);
+    }
+
+    /**
+     * Quantas contas há em cada situação (Visão geral).
+     *
+     * @return array<string, int> valor da situação => total
+     */
+    public function totaisPorSituacao(): array
+    {
+        $linhas = $this->createQueryBuilder('c')
+            ->select('c.situacao AS situacao, COUNT(c.id) AS total')
+            ->groupBy('c.situacao')
+            ->getQuery()
+            ->getArrayResult();
+
+        $saida = [];
+        foreach ($linhas as $linha) {
+            $situacao = $linha['situacao'];
+            \assert($situacao instanceof SituacaoDaConta);
+            $saida[$situacao->value] = (int) $linha['total'];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Contas de uma situação, mais recentes primeiro.
+     *
+     * @return list<MedConta>
+     */
+    public function daSituacao(SituacaoDaConta $situacao, int $limite = 50): array
+    {
+        return array_values($this->createQueryBuilder('c')
+            ->andWhere('c.situacao = :situacao')
+            ->setParameter('situacao', $situacao)
+            ->orderBy('c.criadaEm', 'DESC')
+            ->addOrderBy('c.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
+}
