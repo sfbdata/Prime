@@ -1,0 +1,16 @@
+# Master Med (spec docs/specs/master-med.md, seções 7.0 e 7.1). Bloco próprio, fora do framework.yaml (arquivo quente
+# entre sessões); o Symfony junta os arquivos. O mapeamento das entidades mora no doctrine.yaml (P1).
+
+# Limites da API 1, POST /api/med/v1/fatos. Acima deles, 429 limite_de_pedidos com Retry-After.
+framework:
+    rate_limiter:
+        # Por endereço, antes de qualquer outra conferência: freia quem martela a rota sem chave válida.
+        med_fatos_ip:
+            policy: sliding_window
+            limit: 600
+            interval: '1 minute'
+        # Por chave, só depois da assinatura conferida (senão cada chave inventada abriria uma cota nova).
+        med_fatos_chave:
+            policy: sliding_window
+            limit: 600
+            interval: '1 minute'

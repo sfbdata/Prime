@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MasterMed\Entity;
 
+use App\MasterMed\DTO\RetratoDaConta;
 use App\MasterMed\Enum\ModalidadeDoAtendimento;
 use App\MasterMed\Enum\SituacaoDaAgenda;
 use App\MasterMed\Enum\SituacaoDaConta;
@@ -190,5 +191,50 @@ class MedConta
     public function getLimiteDeUsuarios(): ?int
     {
         return $this->limiteDeUsuarios;
+    }
+
+    /** A conta nova no espelho, já com o retrato do primeiro fato que chegou dela. */
+    public static function doRetrato(RetratoDaConta $retrato, \DateTimeImmutable $instanteDoFato, \DateTimeImmutable $agora): self
+    {
+        $conta = new self($retrato->idNoMed, $retrato->criadaEm, $instanteDoFato, $agora, $agora);
+        $conta->aplicarRetrato($retrato, $instanteDoFato, $agora);
+
+        return $conta;
+    }
+
+    /**
+     * Troca a conta inteira pelo retrato do fato (spec master-med 7.1). Fato mais velho que o último aplicado é
+     * descartado e devolve falso; igual ou mais novo aplica tudo.
+     */
+    public function aplicarRetrato(RetratoDaConta $retrato, \DateTimeImmutable $instanteDoFato, \DateTimeImmutable $agora): bool
+    {
+        if ($instanteDoFato < $this->instanteDoUltimoFato) {
+            return false;
+        }
+        $this->nomeDoMedico = $retrato->nomeDoMedico;
+        $this->especialidade = $retrato->especialidade;
+        $this->cidade = $retrato->cidade;
+        $this->uf = $retrato->uf;
+        $this->modalidade = $retrato->modalidade;
+        $this->agenda = $retrato->agenda;
+        $this->enderecoDoSite = $retrato->enderecoDoSite;
+        $this->situacaoDoSite = $retrato->situacaoDoSite;
+        $this->motivosDoSite = $retrato->motivosDoSite;
+        $this->situacao = $retrato->situacao;
+        $this->questionario = $retrato->questionario;
+        $this->criadaEm = $retrato->criadaEm;
+        $this->ultimoAcessoEm = $retrato->ultimoAcessoEm;
+        $this->instanteDoUltimoFato = $instanteDoFato;
+        $this->atualizadoEm = $agora;
+
+        return true;
+    }
+
+    /** Os limites de armazenamento (bytes) e de usuários, que chegam no consumo do mês mais recente da conta. */
+    public function definirLimites(?int $armazenamento, ?int $usuarios, \DateTimeImmutable $agora): void
+    {
+        $this->limiteDeArmazenamento = $armazenamento;
+        $this->limiteDeUsuarios = $usuarios;
+        $this->atualizadoEm = $agora;
     }
 }

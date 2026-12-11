@@ -33,6 +33,14 @@ security:
             stateless: true
             provider: app_user_provider
 
+        # API 1 do Master Med, /api/med/* (spec master-med 7.0 e 7.1): o Med manda fatos de servidor para servidor, sem
+        # cookie, sem sessão e sem login de pessoa, antes do main. A assinatura HMAC é conferida pelo
+        # ApiDeFatosDoMedController, que responde o 401 assinatura_invalida do contrato. Público no access_control abaixo.
+        med_api:
+            pattern: ^/api/med/
+            stateless: true
+            provider: app_user_provider
+
         main:
             lazy: true
             provider: app_user_provider
@@ -114,6 +122,8 @@ security:
         - { path: ^/\.well-known/oauth-protected-resource(/mcp)?$, roles: PUBLIC_ACCESS }
         # API para o FinBlue (firewall finblue_api acima): o token é conferido pelo controller, a cada pedido.
         - { path: ^/api/finblue/, roles: PUBLIC_ACCESS }
+        # API 1 do Master Med (firewall med_api acima): a assinatura é conferida pelo controller, a cada pedido.
+        - { path: ^/api/med/, roles: PUBLIC_ACCESS }
 
         # A partir daqui: apenas usuário autenticado.
         # Autorização fina (o que pode fazer) é responsabilidade dos controllers

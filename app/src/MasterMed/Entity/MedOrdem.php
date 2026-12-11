@@ -149,4 +149,27 @@ class MedOrdem implements Auditavel
     {
         return $this->resultadoVia;
     }
+
+    /**
+     * A resposta do Med a esta ordem (spec master-med 7.1): confirmada ou recusada, com o motivo da recusa. Só muda
+     * ordem ainda aberta (pendente ou entregue); em estado final não mexe e devolve falso.
+     */
+    public function registrarResposta(bool $confirmada, \DateTimeImmutable $respondidaEm, ?string $motivo, ViaDoResultado $via): bool
+    {
+        if (!$this->estaAberta()) {
+            return false;
+        }
+        $this->estado = $confirmada ? EstadoDaOrdem::Confirmada : EstadoDaOrdem::Recusada;
+        $this->respondidaEm = $respondidaEm;
+        $this->motivoDaRecusa = $motivo;
+        $this->resultadoVia = $via;
+
+        return true;
+    }
+
+    /** Pendente ou entregue: o Med ainda não respondeu e o prazo não a encerrou. */
+    public function estaAberta(): bool
+    {
+        return \in_array($this->estado, [EstadoDaOrdem::Pendente, EstadoDaOrdem::Entregue], true);
+    }
 }

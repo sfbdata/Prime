@@ -26,6 +26,19 @@ class MedConsumoDoMesRepository extends ServiceEntityRepository
         return $this->findOneBy(['conta' => $conta, 'mes' => $mes]);
     }
 
+    /** Verdadeiro quando a conta já tem consumo de um mês posterior ao pedido (`AAAA-MM` ordena como texto). */
+    public function temMesPosteriorA(MedConta $conta, string $mes): bool
+    {
+        return (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->andWhere('c.conta = :conta')
+            ->andWhere('c.mes > :mes')
+            ->setParameter('conta', $conta)
+            ->setParameter('mes', $mes)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     /**
      * Totais da plataforma em um mês (Visão geral e Desempenho).
      *
