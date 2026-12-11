@@ -8,6 +8,33 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.35.0] - 2026-12-11
+
+### Adicionado
+
+- Expediente: a busca da lista também acha a pasta pelo código de origem da pasta importada em lote.
+- Importar em lote: rota `expediente_importar_lote_conferir` que diz, por linha, quantas pastas o cliente já tem (pelo CPF/CNPJ de um cadastro visível, senão pelo nome sem acento) e se a mesma pasta de origem já foi importada (pelo código de origem). Só conta pasta que a pessoa vê pelo cadeado.
+- Nova Pasta do Expediente: setas e Enter nas sugestões de cliente, com a linha em foco realçada; cursor nos 3 dígitos depois de escolher o cliente e no documento ao cadastrar um novo.
+- Nova Pasta do Expediente: Enter salva no nome, na ação, nos 3 dígitos e no documento, só quando as conferências do botão Salvar passaram.
+- Nova Pasta do Expediente: Esc fecha primeiro a lista de sugestões e depois a janela; clicar fora da lista fecha as sugestões.
+- Nova Pasta do Expediente: CPF ou CNPJ colado no nome vai direto ao cliente já cadastrado (cursor na conferência) ou abre o cadastro novo com o documento formatado.
+- Master Med, API 2 (spec `docs/specs/master-med.md` 7.2 e 7.3): `PedirOrdemAoMedUseCase` grava a ordem do Master (`med_ordem`, estado pendente, prazo de 24 h) e a envia assinada ao Med em `POST {MED_API_URL}/api/bluejus/v1/ordens` (HMAC-SHA256 da seção 7.0, mensagem igual ao id da ordem, corpo idêntico em todo reenvio). Ainda sem tela: as abas que pedem ordens chegam nos próximos PRs.
+- Lista fechada dos 15 tipos de ordem da tabela 7.3, com tipos estritos, tamanhos e teto de 8 KB; ordem inválida não grava nada. Os dados da ordem ficam cifrados na coluna (sodium secretbox, chave derivada do `kernel.secret`), nunca em log.
+- Respostas: executada vira confirmada, recusada guarda o motivo, 422 recusa sem reenvio, 200 fora do formato fica entregue; 401, 413, 429, 5xx e falha de rede reenviam com espera crescente (1 min dobrando até 1 h, `Retry-After` no 429). Confirmação que chega pelo fato ou pela conferência fecha também a ordem expirada.
+- Cadeia recorrente `CadeiasDoMasterMed` (a cada 60 s, transport `async`, trava `lock.med_ordens`): expira as vencidas e reenvia as pendentes, até 50 por volta e 60 s de envio; falha de uma ordem não para as outras.
+- Ordem cuja conta saiu do espelho expira sem ser enviada (um aviso para uma conta nunca vira aviso para todas).
+- Variáveis novas (vazias = nada é enviado): `MED_API_URL` (só `https://`; `http://` apenas em localhost), `MED_ORDENS_CHAVE_ID`, `MED_ORDENS_SEGREDO`. Documentadas em `.env`, `.env.test` e `.env.prod.example`. Sem migration.
+- Documentos da pasta (e a importação em lote, que usa o mesmo envio) passam a aceitar PowerPoint antigo (.ppt), e-mail do Outlook (.msg), áudio .wav e .m4a e compactados .rar e .7z, com o tipo conferido pelo conteúdo do arquivo.
+- Arquivos do Office antigo (.doc, .xls, .ppt, .msg) que o servidor reconhece só como contêiner genérico ficam com o tipo da extensão; sem uma dessas extensões, continuam recusados. Esses arquivos, e os pacotes conferidos por dentro, são gravados com a extensão conferida (antes saíam .bin ou .zip).
+- .docx e .xlsx agora são conferidos por dentro, como .pptx e .odt: um .zip renomeado para .docx é recusado em vez de ser guardado como zip.
+- Programas e scripts (exe, bat, cmd, js, vbs, msi, ps1, sh e afins) são recusados pela extensão, mesmo quando o conteúdo parece texto ou o nome termina em ponto.
+- Compressão continua só para PDF e imagem; os novos tipos são guardados como estão.
+
+### Alterado
+
+- Importar pastas em lote (Expediente): a árvore de exemplo saiu da janela vazia; o lixo de sistema (.DS_Store, Thumbs.db, desktop.ini, ~$, .tmp, .lnk e afins) é descartado e contado no cabeçalho; cada linha resume os arquivos por tipo e avisa quando há compactado; o Esc com o lote aberto não fecha nada embaixo e não fecha durante a importação.
+- Importar pastas em lote (Expediente): o nível da pasta do cliente é descoberto pela árvore (desce por ano, letra, área e pastas de organização; reconhece a pasta de um cliente só com arquivos soltos ou subpastas internas). A pergunta "Esta é a pasta de um cliente só?" saiu: as duas respostas ficam no seletor "Cada pasta nova vem de:", que agora vai até 6 níveis.
+
 ## [3.34.0] - 2026-12-11
 
 ### Adicionado
@@ -3226,7 +3253,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.34.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.35.0...HEAD
+[3.35.0]: https://github.com/sfbdata/Prime/compare/v3.34.0...v3.35.0
 [3.34.0]: https://github.com/sfbdata/Prime/compare/v3.33.0...v3.34.0
 [3.33.0]: https://github.com/sfbdata/Prime/compare/v3.32.0...v3.33.0
 [3.32.0]: https://github.com/sfbdata/Prime/compare/v3.31.0...v3.32.0
