@@ -168,6 +168,15 @@
 .pp-modal__rodape { display: flex; gap: 8px; flex-wrap: wrap; }
 .pp-modal__espaco { flex: 1; }
 .pp-modal__nova { height: 34px; padding: 0 13px; border: 1px solid #c5d2db; border-radius: 2px; background: #fff; color: #34505f; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+/* Vincular a uma pasta: com muitas partes no processo, a caixa passava da altura da tela e o "+ Abrir nova pasta"
+   sumia embaixo. A caixa fica no máximo do tamanho da janela; as partes rolam dentro de 3 linhas e a lista encolhe,
+   então o rodapé fica sempre à vista. */
+[data-pp-modal-pasta] .pp-modal__caixa { max-height: calc(100vh - 24px); display: flex; flex-direction: column; }
+[data-pp-modal-pasta] .pp-modal__caixa > .pp-modal__topo { flex: none; }
+[data-pp-modal-pasta] .pp-modal__caixa > .pp-modal__corpo { flex: 1 1 auto; min-height: 0; }
+[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__proc > span { display: block; max-height: 4.5em; line-height: 1.5; overflow-y: auto; overflow-wrap: anywhere; }
+[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__lista { flex: 1 1 auto; min-height: 96px; }
+[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__proc, [data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__busca, [data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__rodape { flex: none; }
 
 /* Detalhe da publicação e selo de prazo (desenho 11) */
 .pp-detalhe[hidden] { display: none; }
