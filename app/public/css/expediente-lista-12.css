@@ -743,7 +743,7 @@ body.exp-nova-aberta > .modal-backdrop { --bs-backdrop-bg: #0f202b; --bs-backdro
 .exp-nova-lista { position: absolute; top: 100%; left: 0; right: 0; z-index: 12; margin-top: 4px; background: #fff; border: 1px solid #c9d6df; border-radius: 4px; box-shadow: 0 12px 30px rgba(15,32,43,.2); max-height: 268px; overflow: auto; }
 .exp-nova-lista[hidden], .exp-nova-painel[hidden], .exp-nova-dica[hidden] { display: none; }
 .exp-nova-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-bottom: 1px solid #f1f5f8; background: #fff; font: inherit; text-align: left; cursor: pointer; }
-.exp-nova-item:hover { background: #eef6fb; }
+.exp-nova-item:hover, .exp-nova-item.is-foco { background: #eef6fb; }
 .exp-nova-item > .bi { font-size: 16px; color: #0a6fa0; }
 .exp-nova-item-txt { flex: 1; min-width: 0; }
 .exp-nova-item-nome { font-size: 14px; color: #0f202b; }
