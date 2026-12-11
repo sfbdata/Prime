@@ -30,11 +30,17 @@ final class AnexarAcceptTest extends TestCase
         $novas   = ['.odt', '.ods', '.odp', '.rtf', '.pptx', '.eml', '.csv', '.gif', '.webp', '.tif', '.tiff', '.heic', '.heif', '.p7s'];
         $antigas = ['.png', '.jpg', '.jpeg', '.pdf', '.kml', '.xml', '.xls', '.xlsx', '.doc', '.docx', '.txt', '.zip', '.mp3', '.ogg', '.opus', '.m4a', '.mp4', '.mov'];
 
-        foreach (array_merge($novas, $antigas) as $extensao) {
+        // Lista ampla (decisão do dono, 11/12/2026).
+        $ampla   = ['.ppt', '.msg', '.wav', '.rar', '.7z'];
+
+        foreach (array_merge($novas, $antigas, $ampla) as $extensao) {
             self::assertContains($extensao, $aceitas, $extensao . ' fora do accept');
         }
         self::assertSame(array_values(array_unique($aceitas)), $aceitas, 'sem repetição');
         self::assertNotContains('.html', $aceitas);
         self::assertNotContains('.svg', $aceitas);
+        foreach (['.exe', '.bat', '.js', '.sh', '.msi'] as $programa) {
+            self::assertNotContains($programa, $aceitas);
+        }
     }
 }

@@ -71,6 +71,17 @@ final class AnexarTiposDoDesenhoControllerTest extends JusPrimeWebTestCase
         yield 'WEBP' => ['foto.webp', (string) base64_decode('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', true), 'image/webp'];
         yield 'TIFF' => ['digitalizacao.tif', "II*\x00\x08\x00\x00\x00\x00\x00", 'image/tiff'];
         yield 'HEIC' => ['foto-celular.heic', "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" . str_repeat("\x00", 16), 'image/heic'];
+        // Lista ampla (decisão do dono, 11/12/2026).
+        yield 'RAR'  => ['provas.rar', "Rar!\x1A\x07\x01\x00" . str_repeat("\x00", 32), 'application/x-rar'];
+        yield '7Z'   => ['provas.7z', "7z\xBC\xAF\x27\x1C\x00\x04" . str_repeat("\x00", 32), 'application/x-7z-compressed'];
+        yield 'WAV'  => ['audiencia.wav', self::wav(), 'audio/x-wav'];
+        yield 'M4A'  => ['recado.m4a', "\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00M4A mp42isom" . str_repeat("\x00", 32), 'audio/x-m4a'];
+    }
+
+    /** Um WAV mínimo (PCM, 8 kHz, 1 canal, sem amostras). */
+    private static function wav(): string
+    {
+        return 'RIFF' . pack('V', 36) . 'WAVE' . 'fmt ' . pack('V', 16) . pack('v', 1) . pack('v', 1) . pack('V', 8000) . pack('V', 8000) . pack('v', 1) . pack('v', 8) . 'data' . pack('V', 0);
     }
 
     #[DataProvider('tiposNovos')]
@@ -118,6 +129,16 @@ final class AnexarTiposDoDesenhoControllerTest extends JusPrimeWebTestCase
             'parecer.odt',
             self::odfVistoComoZip('application/vnd.oasis.opendocument.spreadsheet'),
             '"parecer.odt": o conteúdo não é um arquivo .odt válido.',
+        ];
+        yield 'script .js (o finfo lê como texto)' => [
+            'pagamento.js',
+            "var x = 1;\nfunction pagar() { return x; }\n",
+            'Tipo de arquivo não permitido: .js (programas e scripts não são aceitos).',
+        ];
+        yield 'zip genérico com extensão .docx' => [
+            'contrato.docx',
+            self::zip(['[Content_Types].xml' => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>', 'texto.txt' => 'x']),
+            '"contrato.docx": o conteúdo não é um arquivo .docx válido.',
         ];
         yield 'zip genérico com extensão .pptx' => [
             'sustentacao.pptx',

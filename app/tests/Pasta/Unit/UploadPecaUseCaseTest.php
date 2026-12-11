@@ -335,6 +335,15 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'RTF (app)'    => ['application/rtf', 'contrato.rtf'];
         yield 'CSV'          => ['text/csv', 'parcelas.csv'];
         yield 'EML'          => ['message/rfc822', 'email.eml'];
+        // Lista ampla (decisão do dono, 11/12/2026).
+        yield 'PPT'          => ['application/vnd.ms-powerpoint', 'sustentacao.ppt'];
+        yield 'MSG'          => ['application/vnd.ms-outlook', 'email.msg'];
+        yield 'M4A'          => ['audio/x-m4a', 'recado.m4a'];
+        yield 'WAV'          => ['audio/x-wav', 'audiencia.wav'];
+        yield 'WAV (audio)'  => ['audio/wav', 'audiencia.wav'];
+        yield 'RAR'          => ['application/x-rar', 'provas.rar'];
+        yield 'RAR (vnd)'    => ['application/vnd.rar', 'provas.rar'];
+        yield '7Z'           => ['application/x-7z-compressed', 'provas.7z'];
     }
 
     #[DataProvider('mimesDoDesenho')]
@@ -357,6 +366,75 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'apresentação: 10 MB' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'sustentacao.pptx', 10];
         yield 'CSV: 5 MB'           => ['text/csv', 'parcelas.csv', 5];
         yield 'e-mail: 10 MB'       => ['message/rfc822', 'email.eml', 10];
+        yield 'PPT: 10 MB'          => ['application/vnd.ms-powerpoint', 'sustentacao.ppt', 10];
+        yield 'MSG: 10 MB'          => ['application/vnd.ms-outlook', 'email.msg', 10];
+        yield 'M4A: 10 MB'          => ['audio/x-m4a', 'recado.m4a', 10];
+        yield 'WAV: 50 MB'          => ['audio/x-wav', 'audiencia.wav', 50];
+        yield 'RAR: 50 MB'          => ['application/x-rar', 'provas.rar', 50];
+        yield '7Z: 50 MB'           => ['application/x-7z-compressed', 'provas.7z', 50];
+    }
+
+    /** @return iterable<string, array{string, string}> nome => MIME que fica */
+    public static function officeAntigoNoConteiner(): iterable
+    {
+        yield 'DOC' => ['peticao.doc', 'application/msword'];
+        yield 'XLS' => ['calculo.XLS', 'application/vnd.ms-excel'];
+        yield 'PPT' => ['sustentacao.ppt', 'application/vnd.ms-powerpoint'];
+        yield 'MSG' => ['email.msg', 'application/vnd.ms-outlook'];
+    }
+
+    #[DataProvider('officeAntigoNoConteiner')]
+    #[TestDox('Office antigo que o finfo só reconhece como contêiner (application/CDFV2) vale pelo tipo da extensão')]
+    public function testConteinerDoOfficeAntigoFicaComOTipoDaExtensao(string $nome, string $mimeFinal): void
+    {
+        $this->em->expects($this->once())->method('flush');
+
+        $resultado = $this->useCase->executar($this->pasta, null, $this->upload('application/CDFV2', 2048, $nome), 'DEMAIS', null, null, $this->tenant);
+
+        self::assertSame($mimeFinal, $resultado->documento->getMimeType());
+        // gravado com a extensão conferida, não com o .bin que o conteúdo sugeriria
+        self::assertStringEndsWith('.'.strtolower(pathinfo($nome, PATHINFO_EXTENSION)), (string) $resultado->documento->getCaminhoArquivo());
+    }
+
+    #[TestDox('o contêiner do Office antigo com outra extensão segue recusado')]
+    public function testConteinerSemExtensaoDoOfficeERecusado(): void
+    {
+        $this->em->expects($this->never())->method('flush');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Tipo de arquivo não permitido: application/CDFV2.');
+        $this->useCase->executar($this->pasta, null, $this->upload('application/CDFV2', 2048, 'dados.dat'), 'DEMAIS', null, null, $this->tenant);
+    }
+
+    /** @return iterable<string, array{string, string}> nome, MIME que o finfo daria */
+    public static function programasEScripts(): iterable
+    {
+        yield 'JS como texto'   => ['pagamento.js', 'text/plain'];
+        yield 'BAT como texto'  => ['instalar.BAT', 'text/plain'];
+        yield 'VBS como texto'  => ['macro.vbs', 'text/plain'];
+        yield 'PS1 como texto'  => ['script.ps1', 'text/plain'];
+        yield 'CMD como texto'  => ['rodar.cmd', 'text/plain'];
+        yield 'SH como texto'   => ['deploy.sh', 'text/plain'];
+        yield 'MSI'             => ['instalador.msi', 'application/CDFV2'];
+        yield 'EXE como zip'    => ['programa.exe', 'application/zip'];
+        yield 'JS com ponto no fim (o Windows tira o ponto)' => ['pagamento.js.', 'text/plain'];
+        yield 'atalho de internet .url' => ['banco.url', 'text/plain'];
+    }
+
+    #[DataProvider('programasEScripts')]
+    #[TestDox('programas e scripts são recusados pela extensão, mesmo quando o conteúdo parece texto, contêiner ou zip')]
+    public function testProgramaOuScriptERecusadoPelaExtensao(string $nome, string $mime): void
+    {
+        $this->em->expects($this->never())->method('flush');
+
+        try {
+            $this->useCase->executar($this->pasta, null, $this->upload($mime, 1024, $nome), 'DEMAIS', null, null, $this->tenant);
+            self::fail($nome . ' não pode entrar');
+        } catch (\InvalidArgumentException $e) {
+            self::assertSame(sprintf('Tipo de arquivo não permitido: .%s (programas e scripts não são aceitos).', strtolower(pathinfo(rtrim($nome, '.'), \PATHINFO_EXTENSION))), $e->getMessage());
+        }
+
+        self::assertSame([], $this->armazenamento->gravadas);
     }
 
     #[DataProvider('tetosDoDesenho')]
@@ -382,6 +460,8 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'ODS'  => ['calculo.ODS', self::odf('application/vnd.oasis.opendocument.spreadsheet'), 'application/vnd.oasis.opendocument.spreadsheet'];
         yield 'ODP'  => ['audiencia.odp', self::odf('application/vnd.oasis.opendocument.presentation'), 'application/vnd.oasis.opendocument.presentation'];
         yield 'PPTX' => ['sustentacao.pptx', self::zip(['[Content_Types].xml' => self::TIPOS_PPTX]), 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+        yield 'DOCX' => ['contrato.docx', self::zip(['[Content_Types].xml' => '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>']), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        yield 'XLSX' => ['calculo.xlsx', self::zip(['[Content_Types].xml' => '<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>']), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
     }
 
     #[DataProvider('pacotesCoerentes')]
@@ -393,6 +473,8 @@ final class UploadPecaUseCaseTest extends TestCase
         $resultado = $this->useCase->executar($this->pasta, null, $this->upload('application/zip', 2048, $nome, $conteudo), 'DEMAIS', null, null, $this->tenant);
 
         self::assertSame($mimeFinal, $resultado->documento->getMimeType());
+        // gravado com a extensão conferida, não com o .zip que o conteúdo sugeriria
+        self::assertStringEndsWith('.'.strtolower(pathinfo($nome, PATHINFO_EXTENSION)), (string) $resultado->documento->getCaminhoArquivo());
     }
 
     /** @return iterable<string, array{string, string}> nome, conteúdo */
@@ -403,6 +485,8 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'mimetype com sufixo'           => ['parecer.odt', self::odf('application/vnd.oasis.opendocument.text-template')];
         yield 'zip genérico .pptx'            => ['sustentacao.pptx', self::zip(['[Content_Types].xml' => '<Types/>'])];
         yield 'DOCX com .pptx'                => ['sustentacao.pptx', self::zip(['[Content_Types].xml' => '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'])];
+        yield 'zip genérico .docx'            => ['contrato.docx', self::zip(['[Content_Types].xml' => '<Types/>'])];
+        yield 'PPTX com .xlsx'                => ['calculo.xlsx', self::zip(['[Content_Types].xml' => self::TIPOS_PPTX])];
         yield 'nem zip é (finfo mentiu)'      => ['parecer.odt', 'não sou zip'];
     }
 
