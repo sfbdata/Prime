@@ -15,8 +15,6 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Pasta\Functional\CriaCenarioDoCadeadoFuncionalTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * Nova Pasta com cliente já cadastrado (M1, PR 3): painel do cliente, conferência dos 3 últimos dígitos e o pasta_new
@@ -38,11 +36,6 @@ final class NovaPastaClienteExistenteTest extends JusPrimeWebTestCase
     {
         parent::setUp();
         $this->prepararCliente();
-        // O pool do limitador zera a cada requisição no teste; este soma as chamadas.
-        static::getContainer()->set('limiter.nova_pasta_conferencia', new RateLimiterFactory(
-            ['id' => 'nova_pasta_conferencia', 'policy' => 'sliding_window', 'limit' => 10, 'interval' => '15 minutes'],
-            new InMemoryStorage(),
-        ));
         [$this->primario, $this->tenant] = $this->criarEscritorio();
         $this->cliente = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Maria Cadastro', 'cpf' => self::CPF])->_real();
         $this->em()->flush();
@@ -128,7 +121,7 @@ final class NovaPastaClienteExistenteTest extends JusPrimeWebTestCase
         }
     }
 
-    #[TestDox('restrito: cliente fora do escopo dá 404 no painel e na conferência')]
+    #[TestDox('restrito (regra do dono 11/12/2026): cliente fora do escopo abre no painel, confere e liga a pasta nova; a pasta antiga segue fora')]
     public function testRestritoForaDoEscopo(): void
     {
         $rita = $this->criarColaborador($this->tenant, 'Rita Restrita', [...self::PERMISSOES, 'modules.clientes.view', 'resources.cliente.view']);
@@ -141,9 +134,17 @@ final class NovaPastaClienteExistenteTest extends JusPrimeWebTestCase
         $this->entrar($rita, $this->tenant);
 
         $this->client->request('GET', '/expediente/nova-pasta/clientes/' . $this->cliente->getId());
-        self::assertResponseStatusCodeSame(404);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString((string) $pasta->getNup(), (string) $this->client->getResponse()->getContent(), 'a pasta antiga segue protegida');
+        self::assertArrayHasKey('qualificacao', $this->resposta(), 'os dados do cliente o funcionário pode ver');
         $this->conferir($this->cliente->getId(), '725');
-        self::assertResponseStatusCodeSame(404);
+        self::assertSame(['confere' => true], $this->resposta());
+
+        $this->criar(['nome_cliente' => 'maria', 'nome_acao' => 'Novo contrato', 'cliente_id' => $this->cliente->getId(), 'cliente_digitos' => '725']);
+        self::assertResponseIsSuccessful();
+        $json = $this->resposta();
+        $nova = $this->em()->getRepository(Pasta::class)->findOneBy(['nup' => $json['nup'], 'tenant' => $this->tenant]);
+        self::assertSame($this->cliente->getId(), $nova?->getClientePrincipal()?->getId());
     }
 
     #[TestDox('só com o módulo pastas (Minhas Demandas) acessa busca, painel e conferência')]
@@ -191,19 +192,18 @@ final class NovaPastaClienteExistenteTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    #[TestDox('conferir: depois de 10 tentativas a 11ª leva 429 com a mensagem, mesmo com o dígito certo')]
-    public function testConferirLimite(): void
+    #[TestDox('conferir: sem limite de tentativas (decisão do dono, 11/12/2026); depois de 11 erros o dígito certo confere')]
+    public function testConferirSemLimite(): void
     {
         $this->entrar($this->primario, $this->tenant);
-        foreach (range(1, 10) as $i) {
+        foreach (range(1, 11) as $i) {
             $this->conferir($this->cliente->getId(), '000');
-            self::assertResponseIsSuccessful();
+            self::assertSame(['confere' => false], $this->resposta());
         }
 
         $this->conferir($this->cliente->getId(), '725');
 
-        self::assertResponseStatusCodeSame(429);
-        self::assertSame(['erro' => 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'], $this->resposta());
+        self::assertSame(['confere' => true], $this->resposta());
     }
 
     #[TestDox('pasta_new com cliente conferido: liga o cadastro escolhido e usa o nome do cadastro em maiúsculas')]

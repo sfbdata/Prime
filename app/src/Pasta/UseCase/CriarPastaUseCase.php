@@ -108,8 +108,9 @@ final class CriarPastaUseCase
 
     /**
      * O cadastro que a pessoa escolheu na Nova Pasta (`clienteId`), ou nulo quando ela não escolheu. Resolvido antes da
-     * transação (lançar dentro dela fecharia o EntityManager). Cadastro de outro escritório ou que a pessoa não vê não
-     * liga: o controller já recusou, aqui é a defesa em profundidade.
+     * transação (lançar dentro dela fecharia o EntityManager). Cadastro de outro escritório ou sem a permissão de ver
+     * cliente não liga: o controller já recusou, aqui é a defesa em profundidade. O escopo do acesso restrito não conta
+     * (regra do dono de 11/12/2026, ver {@see \App\Expediente\Service\ClienteDaNovaPasta}).
      */
     private function clienteEscolhido(CriarPastaDTO $dto, User $criadoPor, Tenant $tenant): ?Cliente
     {
@@ -117,7 +118,7 @@ final class CriarPastaUseCase
             return null;
         }
         $cliente = $this->em->find(Cliente::class, $dto->clienteId);
-        if ($cliente === null || $cliente->getTenant()?->getId() !== $tenant->getId() || !$this->criadorVeOCliente($cliente, $criadoPor, $tenant)) {
+        if ($cliente === null || $cliente->getTenant()?->getId() !== $tenant->getId() || !$this->criadorAlcancaOCliente($cliente, $criadoPor, $tenant)) {
             throw new \InvalidArgumentException('Cliente não encontrado.');
         }
 
@@ -161,6 +162,13 @@ final class CriarPastaUseCase
         if ($cliente !== null && $this->criadorVeOCliente($cliente, $criadoPor, $tenant)) {
             $pasta->addCliente($cliente);
         }
+    }
+
+    /** O cliente escolhido: a permissão de ver cliente, sem o teto do acesso restrito (Nova Pasta e lote). */
+    private function criadorAlcancaOCliente(Cliente $cliente, User $criadoPor, Tenant $tenant): bool
+    {
+        return $this->permissoes === null
+            || $this->permissoes->canAccessResourceIgnoringPastaLock($criadoPor, $tenant, AccessRequest::RESOURCE_CLIENTE, (int) $cliente->getId(), AccessRequest::ACTION_VIEW);
     }
 
     private function criadorVeOCliente(Cliente $cliente, User $criadoPor, Tenant $tenant): bool

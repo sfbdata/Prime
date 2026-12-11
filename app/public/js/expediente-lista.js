@@ -1737,7 +1737,15 @@
         pintar();
         if (!documentoValido(doc)) { return; }
         docTimer = setTimeout(function () {
-            fetch(modal.getAttribute('data-url-documento') + '?d=' + encodeURIComponent(doc), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            /* POST com o documento no corpo: fora do log de acesso e do histórico do navegador. */
+            var metaDoc = document.querySelector('meta[name="csrf-token"]');
+            var corpoDoc = new URLSearchParams();
+            corpoDoc.set('d', doc);
+            fetch(modal.getAttribute('data-url-documento'), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': metaDoc ? metaDoc.getAttribute('content') : '' },
+                body: corpoDoc
+            })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .catch(function () { return null; })
                 .then(function (d) {

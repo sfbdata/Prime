@@ -10,17 +10,13 @@ use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Expediente\Exception\ClienteForaDoAlcanceException;
-use App\Expediente\Exception\MuitasConferenciasException;
 use App\Expediente\Service\ClienteDaNovaPasta;
-use App\Pasta\Service\EscopoDePastas;
 use App\Service\PermissionChecker;
 use App\Tests\Factory\Cliente\ClientePFFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Zenstruck\Foundry\Test\Factories;
 
 #[CoversClass(ClienteDaNovaPasta::class)]
@@ -56,16 +52,11 @@ final class ClienteDaNovaPastaTest extends KernelTestCase
         return $user;
     }
 
-    private function sut(int $limite = 10): ClienteDaNovaPasta
+    private function sut(): ClienteDaNovaPasta
     {
         $c = static::getContainer();
 
-        return new ClienteDaNovaPasta(
-            $c->get(ClienteRepository::class),
-            $c->get(EscopoDePastas::class),
-            $c->get(PermissionChecker::class),
-            new RateLimiterFactory(['id' => 'x', 'policy' => 'sliding_window', 'limit' => $limite, 'interval' => '15 minutes'], new InMemoryStorage()),
-        );
+        return new ClienteDaNovaPasta($c->get(ClienteRepository::class), $c->get(PermissionChecker::class));
     }
 
     #[TestDox('doEscritorio devolve o cliente do escritório; recusa outro escritório, inexistente e quem não pode ver clientes')]
@@ -93,38 +84,23 @@ final class ClienteDaNovaPastaTest extends KernelTestCase
         $cliente = ClientePFFactory::createOne(['tenant' => $this->tenant, 'cpf' => '529.982.247-25'])->_real();
         $sut = $this->sut();
 
-        self::assertTrue($sut->conferir($cliente, '725', $this->admin, $this->tenant));
-        self::assertTrue($sut->conferir($cliente, '7-2.5', $this->admin, $this->tenant));
+        self::assertTrue($sut->conferir($cliente, '725'));
+        self::assertTrue($sut->conferir($cliente, '7-2.5'));
         foreach (['', '25', '724', '4725'] as $errado) {
-            self::assertFalse($sut->conferir($cliente, $errado, $this->admin, $this->tenant), $errado);
+            self::assertFalse($sut->conferir($cliente, $errado), $errado);
         }
-        self::assertFalse($sut->conferir(new \App\Cliente\Entity\ClientePF(), '725', $this->admin, $this->tenant));
+        self::assertFalse($sut->conferir(new \App\Cliente\Entity\ClientePF(), '725'));
     }
 
-    #[TestDox('conferir: o limite é por pessoa; estourado lança MuitasConferenciasException')]
-    public function testLimite(): void
+    #[TestDox('conferir não tem limite de tentativas (decisão do dono, 11/12/2026): erros seguidos não impedem o acerto')]
+    public function testSemLimiteDeTentativas(): void
     {
         $cliente = ClientePFFactory::createOne(['tenant' => $this->tenant, 'cpf' => '529.982.247-25'])->_real();
-        $sut = $this->sut(2);
+        $sut = $this->sut();
 
-        $sut->conferir($cliente, '000', $this->admin, $this->tenant);
-        $sut->conferir($cliente, '000', $this->admin, $this->tenant);
-        self::assertTrue($sut->conferir($cliente, '725', $this->usuario(true), $this->tenant), 'outra pessoa tem a sua cota');
-
-        $this->expectException(MuitasConferenciasException::class);
-        $sut->conferir($cliente, '725', $this->admin, $this->tenant);
-    }
-
-    #[TestDox('conferir: só a tentativa errada gasta ficha; acertos seguidos nunca batem no limite')]
-    public function testAcertoNaoGastaFicha(): void
-    {
-        $cliente = ClientePFFactory::createOne(['tenant' => $this->tenant, 'cpf' => '529.982.247-25'])->_real();
-        $sut = $this->sut(2);
-
-        for ($i = 0; $i < 5; ++$i) {
-            self::assertTrue($sut->conferir($cliente, '725', $this->admin, $this->tenant));
+        for ($i = 0; $i < 30; ++$i) {
+            self::assertFalse($sut->conferir($cliente, '000'));
         }
-        self::assertFalse($sut->conferir($cliente, '000', $this->admin, $this->tenant));
-        self::assertTrue($sut->conferir($cliente, '725', $this->admin, $this->tenant), 'ainda sobra 1 ficha');
+        self::assertTrue($sut->conferir($cliente, '725'));
     }
 }

@@ -217,7 +217,9 @@ class PermissionChecker implements ResetInterface
     /**
      * O `canAccessResource` SEM o teto do cadeado da pasta: a permissão que a pessoa teria se a pasta
      * estivesse livre. Só para o pedido de acesso (spec pasta-cadeado K5): quem não veria a pasta nem sem
-     * cadeado não tem o que pedir ao primário. Nunca use para liberar uma tela.
+     * cadeado não tem o que pedir ao primário. Nunca use para liberar uma tela, com uma exceção decidida pelo dono
+     * (11/12/2026): achar e ligar o CLIENTE na Nova Pasta e no Importar em lote (`ClienteDaNovaPasta::alcanca`), onde o
+     * escopo do acesso restrito não esconde o cliente. As pastas dele seguem protegidas.
      */
     public function canAccessResourceIgnoringPastaLock(User $user, ?Tenant $tenant, string $resourceType, int $resourceId, string $action): bool
     {

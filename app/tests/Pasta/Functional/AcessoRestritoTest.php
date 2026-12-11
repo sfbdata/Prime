@@ -112,7 +112,7 @@ final class AcessoRestritoTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('CLIENTE SEM NINGUEM', $corpo);
     }
 
-    #[TestDox('a lista de clientes da Nova Pasta (M1) do restrito só traz os clientes das pastas dele, contando só as pastas dele')]
+    #[TestDox('a lista de clientes da Nova Pasta (M1) do restrito traz também os clientes de pastas fora do escopo (regra do dono 11/12/2026), contando só as pastas dele')]
     public function testClientesDaNovaPasta(): void
     {
         $daRita = ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Cliente Rita Cadastro'])->_real();
@@ -128,9 +128,11 @@ final class AcessoRestritoTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $dados = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
 
-        self::assertSame([$daRita->getId()], array_column($dados['clientes'], 'id'));
+        self::assertSame([$daRita->getId(), $doPrimario->getId()], array_column($dados['clientes'], 'id'));
         self::assertSame(1, $dados['clientes'][0]['pastas'], 'a pasta alheia não conta');
         self::assertSame($this->minha->getNup(), $dados['clientes'][0]['ultima']);
+        self::assertSame(0, $dados['clientes'][1]['pastas'], 'o cliente das pastas alheias aparece sem elas');
+        self::assertStringNotContainsString((string) $this->alheia->getNup(), (string) $this->client->getResponse()->getContent());
         // A pasta dela agora tem cadastro; "CLIENTE SEM NINGUEM" (só texto) é de pasta fora do escopo.
         self::assertSame([], $dados['semCadastro']);
     }

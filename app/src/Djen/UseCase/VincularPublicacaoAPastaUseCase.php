@@ -9,6 +9,7 @@ use App\Djen\Exception\VinculoDaPublicacaoInvalidoException;
 use App\Djen\Repository\PublicacaoDjenRepository;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Pasta\Entity\NivelDeAcesso;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Exception\ProcessoOcultoPeloCadeadoException;
 use App\Pasta\Repository\PastaRepository;
@@ -166,10 +167,17 @@ final class VincularPublicacaoAPastaUseCase
         return $pasta;
     }
 
+    /**
+     * Pasta do escritório pelo id escolhido. A que o cadeado oculta para quem pede recebe a mesma recusa da que não
+     * existe (o nível Oculto do cadeado): o aviso não diz se o id é de uma pasta que a pessoa não pode ver. A que ela
+     * vê, mas só visualiza, segue com o aviso de permissão.
+     *
+     * @throws VinculoDaPublicacaoInvalidoException
+     */
     private function pastaEditavel(Tenant $tenant, User $usuario, int $pastaId): Pasta
     {
         $pasta = $this->pastas->findOneBy(['id' => $pastaId, 'tenant' => $tenant]);
-        if (!$pasta instanceof Pasta || $pasta->getExcluidaEm() !== null) {
+        if (!$pasta instanceof Pasta || $pasta->getExcluidaEm() !== null || $this->acesso->nivel($usuario, $pasta) === NivelDeAcesso::Oculto) {
             throw new VinculoDaPublicacaoInvalidoException('Pasta não encontrada.');
         }
         if (!$this->acesso->podeEditar($usuario, $pasta)) {
