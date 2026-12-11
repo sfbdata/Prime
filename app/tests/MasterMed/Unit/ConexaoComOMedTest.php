@@ -31,6 +31,15 @@ final class ConexaoComOMedTest extends TestCase
         self::assertFalse((new ConexaoComOMed(null, null, null))->configurada());
     }
 
+    #[TestDox('Esquema e host em minúscula; o caminho fica como veio')]
+    public function testMinuscula(): void
+    {
+        self::assertSame('https://med.exemplo:8443/Base', (new ConexaoComOMed('HTTPS://Med.EXEMPLO:8443/Base/', 'c', 's'))->url());
+        self::assertSame('http://localhost:8080', (new ConexaoComOMed('HTTP://LOCALHOST:8080', 'c', 's'))->url());
+        self::assertTrue((new ConexaoComOMed('HTTP://LOCALHOST:8080', 'c', 's'))->configurada());
+        self::assertSame('med.exemplo', (new ConexaoComOMed('med.exemplo', 'c', 's'))->url(), 'sem esquema não mexe');
+    }
+
     #[TestDox('Endereço: só https com host; http só no localhost e no 127.0.0.1 do dev')]
     public function testSoHttps(): void
     {

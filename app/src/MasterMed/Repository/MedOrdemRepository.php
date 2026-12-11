@@ -28,7 +28,8 @@ class MedOrdemRepository extends ServiceEntityRepository
     }
 
     /**
-     * Ordens pendentes com a próxima tentativa vencida (tarefa de reenvio), as mais atrasadas primeiro.
+     * Ordens pendentes com a próxima tentativa vencida e o prazo ainda aberto (tarefa de reenvio), as mais atrasadas
+     * primeiro. A de prazo vencido não ocupa vaga: é a expiração que a encerra.
      *
      * @return list<MedOrdem>
      */
@@ -37,6 +38,7 @@ class MedOrdemRepository extends ServiceEntityRepository
         return array_values($this->createQueryBuilder('o')
             ->andWhere('o.estado = :estado')
             ->andWhere('o.proximaTentativaEm <= :agora')
+            ->andWhere('o.expiraEm > :agora')
             ->setParameter('estado', EstadoDaOrdem::Pendente)
             ->setParameter('agora', $agora)
             ->orderBy('o.proximaTentativaEm', 'ASC')

@@ -35,9 +35,22 @@ final class ConexaoComOMed
         #[\SensitiveParameter]
         ?string $segredo,
     ) {
-        $this->url = rtrim(trim((string) $url, self::ESPACOS), '/');
+        $this->url = self::esquemaEHostEmMinuscula(rtrim(trim((string) $url, self::ESPACOS), '/'));
         $this->idDaChave = trim((string) $idDaChave, self::ESPACOS);
         $this->segredo = trim((string) $segredo, self::ESPACOS);
+    }
+
+    /**
+     * Esquema e host em minúscula (`HTTPS://Med.Exemplo` vira `https://med.exemplo`): o `scope` do `med.client` e a
+     * conferência de {@see configurada()} comparam o mesmo texto.
+     */
+    private static function esquemaEHostEmMinuscula(string $url): string
+    {
+        if (preg_match('#^([A-Za-z][A-Za-z0-9+.-]*)://([^/:?\#@]*)(.*)$#sD', $url, $partes) !== 1) {
+            return $url;
+        }
+
+        return strtolower($partes[1]) . '://' . strtolower($partes[2]) . $partes[3];
     }
 
     public function configurada(): bool

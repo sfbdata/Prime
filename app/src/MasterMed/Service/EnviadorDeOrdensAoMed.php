@@ -44,6 +44,12 @@ final class EnviadorDeOrdensAoMed
 
     public const RECUSADA_PELO_MED = 'recusada_pelo_med';
 
+    /**
+     * Os limites da chamada, passados em todo `request()`: valem mesmo quando o endereço escapa do `scope` do
+     * `med.client` (o padrão do Symfony seguiria 20 redirecionamentos levando os cabeçalhos X-Bluejus-* e o corpo).
+     */
+    public const OPCOES_DA_CHAMADA = ['timeout' => 10, 'max_duration' => 15, 'max_redirects' => 0];
+
     /** Corpo de resposta acima disso nem é lido como resultado (a resposta do Med cabe em poucas dezenas de bytes). */
     private const LIMITE_DA_RESPOSTA = 4096;
 
@@ -170,7 +176,7 @@ final class EnviadorDeOrdensAoMed
         $instante = $this->emUtc($agora);
         $id = $ordem->getIdDaOrdem();
         try {
-            $resposta = $this->http->request('POST', $this->conexao->url() . self::CAMINHO, [
+            $resposta = $this->http->request('POST', $this->conexao->url() . self::CAMINHO, self::OPCOES_DA_CHAMADA + [
                 'headers' => [
                     'Content-Type' => 'application/json',
                     'X-Bluejus-Chave' => $this->conexao->idDaChave(),
@@ -191,8 +197,9 @@ final class EnviadorDeOrdensAoMed
     }
 
     /**
-     * O corpo da resposta, só quando o `Content-Length` declarado cabe no limite; acima dele a resposta nem é lida
-     * (fica vazia, isto é, fora do formato). Sem o cabeçalho, lê e o tamanho é conferido depois.
+     * O corpo da resposta, em qualquer status, só até o limite: `Content-Length` declarado acima dele nem é lido; sem o
+     * cabeçalho (resposta em pedaços), lê pedaço a pedaço e cancela ao passar do limite. Nos dois casos o corpo fica
+     * vazio, isto é, fora do formato.
      *
      * @param array<string, list<string>> $cabecalhos
      */
@@ -203,8 +210,17 @@ final class EnviadorDeOrdensAoMed
 
             return '';
         }
+        $corpo = '';
+        foreach ($this->http->stream($resposta) as $pedaco) {
+            $corpo .= $pedaco->getContent();
+            if (\strlen($corpo) > self::LIMITE_DA_RESPOSTA) {
+                $resposta->cancel();
 
-        return $resposta->getContent(false);
+                return '';
+            }
+        }
+
+        return $corpo;
     }
 
     /**

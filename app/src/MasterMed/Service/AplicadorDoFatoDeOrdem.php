@@ -12,8 +12,9 @@ use App\MasterMed\Repository\MedOrdemRepository;
 
 /**
  * `ordem.confirmada` e `ordem.recusada` (spec master-med 7.1): a resposta do Med a uma ordem do Master que chega como
- * fato. A ordem aberta (pendente ou entregue) passa a confirmada ou recusada; a já encerrada não muda; a que não
- * existe aqui só fica registrada no recibo.
+ * fato. A ordem aberta (pendente ou entregue) passa a confirmada ou recusada; a expirada também (o Med é o dono da
+ * verdade, o prazo daqui não desfaz o que ele executou); a confirmada ou recusada não muda; a que não existe aqui só
+ * fica registrada no recibo.
  */
 final class AplicadorDoFatoDeOrdem
 {

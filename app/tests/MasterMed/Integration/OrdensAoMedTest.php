@@ -68,7 +68,7 @@ final class OrdensAoMedTest extends KernelTestCase
 
     private User $master;
 
-    /** @var list<array{metodo: string, url: string, cabecalhos: array<string, string>, corpo: string}> */
+    /** @var list<array{metodo: string, url: string, cabecalhos: array<string, string>, corpo: string, limites: array<mixed>}> */
     private array $chamadas = [];
 
     /** @var list<MockResponse|\Closure(array<string, mixed>): MockResponse> respostas do Med falso, na ordem; vazia = executada */
@@ -426,6 +426,52 @@ final class OrdensAoMedTest extends KernelTestCase
         self::assertSame([EstadoDaOrdem::Confirmada, EstadoDaOrdem::Confirmada, EstadoDaOrdem::Pendente], array_map(fn (string $id): EstadoDaOrdem => $this->ordem($id)->getEstado(), $ids));
     }
 
+    #[TestDox('8j. endereço em maiúscula: vai em minúscula e com timeout 10, max_duration 15 e max_redirects 0 na própria chamada')]
+    public function testLimitesEmTodaChamada(): void
+    {
+        $conexao = new ConexaoComOMed('HTTPS://MED.Teste.Invalid/', $this->ambiente('MED_ORDENS_CHAVE_ID'), $this->ambiente('MED_ORDENS_SEGREDO'));
+
+        $this->pedir('conta.reativar', $this->contaNoEspelho()->getIdNoMed(), [], $conexao);
+
+        self::assertCount(1, $this->chamadas);
+        self::assertSame(self::URL . self::CAMINHO, $this->chamadas[0]['url']);
+        self::assertEquals([10, 15, 0], $this->chamadas[0]['limites']);
+        self::assertSame(['timeout' => 10, 'max_duration' => 15, 'max_redirects' => 0], EnviadorDeOrdensAoMed::OPCOES_DA_CHAMADA);
+    }
+
+    #[TestDox('8k. resposta em pedaços sem Content-Length: lida até 4096 bytes; passou disso, fora do formato')]
+    public function testRespostaEmPedacos(): void
+    {
+        $conta = $this->contaNoEspelho();
+        $this->respostas = [
+            new MockResponse(['{"resultado":', '"executada"}']),
+            new MockResponse(['{"resultado":"executada"', str_repeat(' ', 5000), '}']),
+            new MockResponse(['{"erro":"id_com_outro_corpo"', str_repeat(' ', 5000), '}'], ['http_code' => 422]),
+        ];
+
+        $pequena = $this->ordem($this->pedir('chamado.concluir', $conta->getIdNoMed(), ['chamado' => 1])->idDaOrdem);
+        $grande = $this->ordem($this->pedir('chamado.concluir', $conta->getIdNoMed(), ['chamado' => 2])->idDaOrdem);
+        $grande422 = $this->ordem($this->pedir('chamado.concluir', $conta->getIdNoMed(), ['chamado' => 3])->idDaOrdem);
+
+        self::assertSame(EstadoDaOrdem::Confirmada, $pequena->getEstado());
+        self::assertSame([EstadoDaOrdem::Entregue, null], [$grande->getEstado(), $grande->getResultadoVia()]);
+        self::assertSame([EstadoDaOrdem::Recusada, 'recusada_pelo_med'], [$grande422->getEstado(), $grande422->getMotivoDaRecusa()], 'o erro de um corpo grande nem é lido');
+        self::assertSame(['resposta_fora_do_formato', 'recusada_pelo_med'], array_map(static fn (array $r): mixed => $r[2]['motivo'], $this->registros));
+    }
+
+    #[TestDox('8l. pendente com o prazo vencido não ocupa vaga de reenvio')]
+    public function testVencidaNaoOcupaVaga(): void
+    {
+        $conta = $this->contaNoEspelho();
+        $this->ordemNoBanco($conta, '2026-12-10 09:00:00', '2026-12-11 09:00:00');
+        $valida = $this->ordemNoBanco($conta, '2026-12-11 09:50:00', '2026-12-12 09:50:00');
+
+        $agora = new \DateTimeImmutable('2026-12-11 10:00:00');
+        $pendentes = self::getContainer()->get(MedOrdemRepository::class)->pendentesParaReenviar($agora, 1);
+
+        self::assertSame([$valida->getIdDaOrdem()], array_map(static fn (MedOrdem $o): string => $o->getIdDaOrdem(), $pendentes));
+    }
+
     #[TestDox('9. dados inválidos ou conta fora do espelho: exceção e nenhuma linha em med_ordem')]
     public function testDadosInvalidosNaoGravam(): void
     {
@@ -535,7 +581,8 @@ final class OrdensAoMedTest extends KernelTestCase
             foreach ($opcoes['normalized_headers'] as $nome => $linhas) {
                 $cabecalhos[$nome] = substr((string) $linhas[0], \strlen($nome) + 2);
             }
-            $chamada = ['metodo' => $metodo, 'url' => $url, 'cabecalhos' => $cabecalhos, 'corpo' => (string) $opcoes['body']];
+            $limites = [$opcoes['timeout'] ?? null, $opcoes['max_duration'] ?? null, $opcoes['max_redirects'] ?? null];
+            $chamada = ['metodo' => $metodo, 'url' => $url, 'cabecalhos' => $cabecalhos, 'corpo' => (string) $opcoes['body'], 'limites' => $limites];
             $this->chamadas[] = $chamada;
             $resposta = array_shift($this->respostas) ?? new MockResponse('{"resultado":"executada"}');
 
