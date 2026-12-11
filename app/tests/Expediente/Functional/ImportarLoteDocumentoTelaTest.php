@@ -153,7 +153,10 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
             }
         }
         self::assertStringContainsString("tipo_apresentacao_n: '{n} apresentações'", $pt);
-        self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): o conteúdo não é aberto.'", $pt);
+        // Texto do desenho, desde que o upload passou a aceitar .zip, .rar e .7z (#1129); o aviso só conta esses três.
+        self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): entram como estão, sem abrir o conteúdo.'", $pt);
+        self::assertStringContainsString('var COMPACTADO_ACEITO = /\\.(zip|rar|7z)$/i;', $js);
+        self::assertStringContainsString("BJ_T.t('expediente.js.lote.aviso_compactado', { n: guardados })", $js);
     }
 
     #[TestDox('o Esc é só do lote quando ele está aberto e não fecha durante a importação')]
