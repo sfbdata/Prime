@@ -15,6 +15,8 @@
 #   - PHPStan nível 5 em src/ (app/phpstan.dist.neon): o legado está nos baselines; erro novo
 #     reprova, inclusive em arquivo legado alterado. Lê o container de TESTE, que o cache:warmup
 #     gera logo antes.
+#   - tests/js/*.test.cjs com `node --test`: scripts das telas sem navegador (voto, lote do Expediente).
+#     Antes de 11/12/2026 nenhum check os rodava, e dois ficaram vermelhos sem ninguém ver.
 #   - PHP-CS-Fixer só nos arquivos PHP CRIADOS pelo PR (scripts/qa-arquivos-novos.sh, com -M:
 #     arquivo movido não conta). Só em pull_request: no push o master já recebeu o que o PR
 #     validou, e no workflow_dispatch não há base para saber o que é novo.
@@ -159,3 +161,11 @@ jobs:
           bash scripts/testar-deploy-automatico.sh
           bash scripts/testar-deploy-guardas.sh
           bash scripts/testar-qa-arquivos-novos.sh
+
+      # tests/js: os testes em node dos scripts das telas (voto, lote do Expediente), que rodam o JS real num vm com
+      # um DOM mínimo. O node vem na imagem ubuntu-24.04; `node --test` existe desde o node 18.
+      - name: Testes de JavaScript
+        working-directory: .
+        run: |
+          node --version
+          node --test tests/js/*.test.cjs
