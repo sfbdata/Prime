@@ -8,6 +8,35 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.34.0] - 2026-12-11
+
+### Adicionado
+
+- Push Processual, modal "Vincular a uma pasta": a caixa fica no máximo da altura da janela (`max-height: calc(100vh - 24px)`, coluna flex), as partes do processo rolam dentro de 3 linhas e a lista de pastas encolhe. O "+ Abrir nova pasta" não sai mais da tela. Só esse modal muda; o do apelido da OAB fica igual.
+- Push Processual, tela de uma publicação: botão "Vincular a uma pasta" ao lado do "Voltar", que abre o mesmo modal da lista (`push-publicacoes.js` ficou genérico: sem a lista, liga só o modal). Se a publicação já está numa pasta, o cabeçalho mostra "Pasta N" (com link) e o botão "Desvincular da pasta". Depois de vincular ou desvincular, a própria tela recarrega.
+- Master Med, API 1 (spec `docs/specs/master-med.md` 7.0, 7.1 e 8): nova rota `POST /api/med/v1/fatos`, no firewall próprio `med_api` (sem sessão, sem cookie). O Med manda um fato por mensagem, assinado com HMAC-SHA256 (4 cabeçalhos `X-Bluejus-*`, janela de 5 minutos, `hash_equals`, vetor de teste da spec conferido). Segredo só por variável de ambiente: `MED_FATOS_CHAVE_ID`, `MED_FATOS_SEGREDO` e o par `_2` para a troca; vazias, a rota responde 401 a tudo.
+- Anti-repetição pelo identificador da mensagem (`med_fato_recebido`): a mesma mensagem duas vezes responde "repetido" e grava uma vez. 401 nunca grava o identificador.
+- Lista fechada por tipo de fato: chave a mais, a menos, de formato errado ou da lista de proibidos (paciente, clínico, acesso, visitante) recusa a mensagem inteira com 422. O recibo e o registro de segurança (canal `audit`) guardam o código e o nome do campo, nunca o valor nem o corpo.
+- Espelho: `conta.*`, `usuario.*`, `consumo.do_mes` e `ordem.*` atualizam as tabelas `med_*` do P1; fato mais velho que o gravado é descartado. Chamado, orçamento, artigo, indicação e visitas são validados e registrados, sem espelho até as abas deles.
+- Limites de 600 pedidos por minuto por endereço e por chave (429 com `Retry-After`), corpo até 64 KB (413), `Cache-Control: no-store` em toda resposta de `/api/med/`.
+- Sem migration. Variáveis novas documentadas em `.env`, `.env.test` e `.env.prod.example`.
+
+### Alterado
+
+- Expediente e Minhas Demandas, janela "Nova Pasta" (desenho 03 VS 09.12.26, dc 296-312 e 518; o desenho 15 tem os mesmos valores): a janela abre em `top:14vh` (centrada só na horizontal), o fundo é `rgba(15,32,43,.35)` (classe `exp-nova-aberta` no body, posta pelo `expediente-lista.js`), os campos ficam sem a sombra de foco e o placeholder em `#5b7383`, e o Salvar ganha `padding 0 20px` com hover só em `scale(1.03)`. O aviso flutuante da tela (`.exp-aviso`) passa a `padding 12px 16px`, fonte 14px, gap 10px e sombra `0 8px 24px rgba(15,32,43,.3)`. Fechar por clique fora e por Esc continua.
+
+### Segurança
+
+- Backup dos bancos do BlueJus (inclui o Voto) e da Videoconferência: novo `scripts/vps/backup-cifrado-r2.sh` gera o dump pelo `backup-postgres.sh`, cifra com age (chave pública na VPS, privada só com o responsável) e envia ao bucket R2 `bluejus-db-backups`, conferindo cabeçalho e tamanho. Inclui o teste local `scripts/testar-backup-cifrado-r2.sh`, o teste de restauração `scripts/testar-restauracao-backup-cifrado.sh` e o roteiro `docs/runbooks/backup-cifrado-r2.md`. O `backup-postgres.sh` e o `backup-db.sh` não mudam.
+- Nova Pasta (regra do dono, 11/12/2026): quem tem acesso restrito acha o cliente que já existe e liga a pasta nova a ele, mesmo que as pastas antigas desse cliente estejam fora do escopo dele ou com cadeado (é um novo contrato). O Importar em lote segue fechado ao acesso restrito, como antes. `ClienteDaNovaPasta::alcanca`, a busca da Nova Pasta e o `CriarPastaUseCase` (cliente escolhido) usam a permissão de ver cliente sem o teto do acesso restrito (`canAccessResourceIgnoringPastaLock`). Continua igual: outro escritório não aparece e quem não tem a permissão de ver cliente recebe `{oculto: true}` e a pasta sem cliente. No painel do cliente da Nova Pasta o restrito vê os dados do cliente (nome, documento parcial, qualificação e campos que faltam), como o dono decidiu ("pode ver os dados do cliente"); a ficha do cliente (`/cliente/{id}`) segue fechada pelo escopo. O cadeado e o escopo seguem protegendo as pastas: o número, a contagem e o conteúdo das pastas antigas não aparecem.
+- Conferência dos 3 últimos dígitos: sem limite de tentativas (decisão do dono: não limitar o trabalho do funcionário). Saem o limitador `nova_pasta_conferencia`, a `MuitasConferenciasException` e a resposta 429. Risco aceito pelo dono: com tentativas ilimitadas, quem alcança o cliente pela Nova Pasta reconstrói o documento inteiro pelos 3 dígitos; ver o documento do cliente é permitido ao funcionário.
+- Consulta do CPF/CNPJ da Nova Pasta (`/expediente/nova-pasta/documento`): passa de GET com `?d=` para POST com o documento no corpo e o token CSRF `ajax` no cabeçalho, para o documento não ficar no log de acesso nem no histórico do navegador.
+- Push Processual, vincular e desvincular publicação: a pasta que o cadeado oculta recebe a mesma recusa da pasta que não existe ("Pasta não encontrada." e "não está vinculado a esta pasta"), sem revelar que ela existe. Quem vê a pasta mas só visualiza segue com o aviso de permissão.
+- Spec do Master Med (seção 7.1): a entrada de fatos do Med e a coluna `dados` da `MedOrdem` não guardam dado de paciente.
+- Push Processual, lista de publicações: o número e o link da pasta de cada publicação saem só das pastas que a pessoa vê pelo cadeado (a de menor id entre elas), com o mesmo critério da tela da publicação (#1114, `AcessoAPasta::criterioDeVisivel`). Antes, a lista mostrava a pasta de menor id do processo mesmo quando ela estava trancada para a pessoa. Com o critério, o número mostrado é o da mesma pasta do link. Master e primário: nada muda. Processo só em pastas ocultas: a publicação continua fora da lista, como antes.
+- Push Processual, "Criar meta" da publicação: a meta nasce só em pasta que a pessoa vê pelo cadeado (`CriarMetaDoPrazoDaPublicacaoUseCase` usa `pastaVisivelDaPublicacao`, mesmo critério do #1114 e do #1119), e a data do prazo do teor vem só de pasta visível (cadeado e acesso restrito, `idsDasPastasOcultas`). Antes, com a pasta oculta de menor id, a meta tentava a pasta oculta e a data dela. Quem só vê a pasta continua sem criar meta ("Você não tem permissão para criar meta nesta pasta."). Master e primário: nada muda.
+- Push Processual, selo de prazo da lista e modal da publicação: o prazo que o teor gerou numa pasta oculta para a pessoa (cadeado e acesso restrito, `AcessoAPasta::idsDasPastasOcultas`) não entra mais. `prazosDoPushPorPublicacao` ganhou o filtro opcional `pr.pasta NOT IN (:ocultas)`; sem ele, a conta de sempre (a meta, o acervo por jurisdição e o Master/primário não mudam). O prazo de pasta que a pessoa vê e o prazo escolhido na própria publicação continuam. No modal, o vínculo ("Pasta N") e o "Abrir pasta" passam a mostrar só a pasta que a pessoa vê pelo cadeado (`pastaVisivelDaPublicacao`, mesmo critério do #1114).
+
 ## [3.33.0] - 2026-12-11
 
 ### Adicionado
@@ -3197,7 +3226,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.33.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.34.0...HEAD
+[3.34.0]: https://github.com/sfbdata/Prime/compare/v3.33.0...v3.34.0
 [3.33.0]: https://github.com/sfbdata/Prime/compare/v3.32.0...v3.33.0
 [3.32.0]: https://github.com/sfbdata/Prime/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/sfbdata/Prime/compare/v3.30.0...v3.31.0
