@@ -285,6 +285,14 @@ final class ImportarLoteControllerTest extends BuscaRapidaWebTestCase
         self::assertStringContainsString('Ou selecionar arquivos soltos (vira uma pasta só)', $modal->text());
         self::assertCount(1, $crawler->filter('script[src*="js/expediente-importar-lote.js"]'));
 
+        // M6 do Farlei (11/12, desenho 03 de 09/12): a árvore de exemplo saiu. A janela vazia é só a explicação e a
+        // área de seleção (pasta e arquivos soltos), nesta ordem.
+        self::assertCount(0, $modal->filter('.il-arvore'));
+        self::assertSame(
+            ['il-explica', 'il-soltar', 'il-soltos'],
+            $modal->filter('.il-corpo > .il-vazio[data-il="vazio"] > *')->extract(['class']),
+        );
+
         // D11: pergunta no visual do próprio modal (sem Bootstrap), escondida até ser preciso. Os rótulos
         // ("Criar N pastas" primeiro, '1 pasta só, "X"' depois) vêm do JS, com a contagem das subpastas.
         $pergunta = $modal->filter('.il-corpo > .il-pergunta[data-il="pergunta"][hidden]');

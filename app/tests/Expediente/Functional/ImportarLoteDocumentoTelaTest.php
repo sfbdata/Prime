@@ -119,6 +119,54 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         self::assertStringContainsString('e.target.closest(ACOES)', $js);
     }
 
+    #[TestDox('lixo de sistema sai sem aviso e só é contado no cabeçalho, com as regras do desenho')]
+    public function testLixoDeSistemaContadoNoCabecalho(): void
+    {
+        $js = $this->ler('public/js/expediente-importar-lote.js');
+        self::assertStringContainsString('var LIXO = /^(\\.|~\\$|thumbs\\.db$|desktop\\.ini$|\\.ds_store$|icon\\r?$)/i;', $js);
+        self::assertStringContainsString('var LIXO_EXT = /\\.(tmp|temp|lnk|url|ini|db|part|crdownload)$/i;', $js);
+        self::assertStringContainsString('s.origem.ignorados++', $js);
+        self::assertStringContainsString("'expediente.js.lote.resumo_ignorados'", $js);
+        self::assertStringContainsString("resumo_ignorados: ' · {n} arquivo(s) de sistema ignorado(s)'", $this->ler('translations/expediente/messages+intl-icu.pt_BR.yaml'));
+    }
+
+    #[TestDox('cada linha resume os arquivos por tipo e avisa que compactado não é aberto')]
+    public function testResumoPorTipoEAvisoDeCompactado(): void
+    {
+        $js = $this->ler('public/js/expediente-importar-lote.js');
+        foreach (['documento', 'planilha', 'imagem', 'apresentacao', 'audio_video', 'email', 'compactado', 'assinatura'] as $tipo) {
+            self::assertStringContainsString("['" . $tipo . "', /", $js);
+            self::assertStringContainsString("'expediente.js.lote.tipo_" . $tipo . "_um', 'expediente.js.lote.tipo_" . $tipo . "_n']", $js);
+        }
+        self::assertStringContainsString('BJ_T.t(n === 1 ? t[2] : t[3], { n: n })', $js);
+        self::assertStringNotContainsString("'expediente.js.lote.tipo_' +", $js);
+        self::assertStringContainsString("'expediente.js.lote.aviso_compactado'", $js);
+        self::assertStringContainsString('.il-tipos { font-size:11.5px; color:#5b7383; }', $this->ler('templates/expediente/_importar_lote_modal.html.twig'));
+
+        $pt = $this->ler('translations/expediente/messages+intl-icu.pt_BR.yaml');
+        $en = $this->ler('translations/expediente/messages+intl-icu.en.yaml');
+        foreach (['documento', 'planilha', 'imagem', 'apresentacao', 'audio_video', 'email', 'compactado', 'assinatura', 'outro'] as $tipo) {
+            foreach (['_um:', '_n:'] as $fim) {
+                self::assertStringContainsString('tipo_' . $tipo . $fim, $pt);
+                self::assertStringContainsString('tipo_' . $tipo . $fim, $en);
+            }
+        }
+        self::assertStringContainsString("tipo_apresentacao_n: '{n} apresentações'", $pt);
+        self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): o conteúdo não é aberto.'", $pt);
+    }
+
+    #[TestDox('o Esc é só do lote quando ele está aberto e não fecha durante a importação')]
+    public function testEscEmCamadas(): void
+    {
+        $js = $this->ler('public/js/expediente-importar-lote.js');
+        self::assertMatchesRegularExpression(
+            "/window\\.addEventListener\\('keydown', function \\(e\\) \\{\\s*if \\(e\\.key !== 'Escape' \\|\\| raiz\\.hidden \\|\\| camadaPorCima\\(\\)\\) \\{ return; \\}\\s*e\\.preventDefault\\(\\);\\s*e\\.stopImmediatePropagation\\(\\);\\s*fechar\\(\\);\\s*\\}, true\\);/",
+            $js,
+        );
+        self::assertStringContainsString("document.querySelector('[data-ia-saldo-janela]')", $js);
+        self::assertMatchesRegularExpression('/function fechar\\(\\) \\{\\s*if \\(s\\.rodando\\) \\{ return; \\}/', $js);
+    }
+
     private function ler(string $arquivo): string
     {
         $caminho = dirname(__DIR__, 3) . '/' . $arquivo;
