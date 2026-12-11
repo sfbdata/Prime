@@ -1,6 +1,24 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.33.0"
+  data: "2026-12-11"
+  itens:
+    - "Até o cadastro pela internet abrir, o endereço do Cadastro Urbano mostra só a apresentação do projeto. Nada é enviado nem gravado por ele."
+    - "O Cadastro Urbano ganha o endereço próprio, cadastro.bluejus.com.br. Ele será publicado em breve, quando o sistema entrar no ar."
+    - "Cada CPF ou CNPJ agora pode ter um só cadastro de cliente no escritório. Se alguém tentar cadastrar de novo o mesmo documento, escrito com ou sem pontos e traço, o sistema avisa que ele já está cadastrado."
+    - "O menu que abre com o botão direito numa pasta agora tem um X para fechar, e rola quando a janela é baixa."
+    - "O nome e o papel no canto superior ficaram um pouco menores, como no desenho novo."
+    - "A animação da inteligência artificial na lista ficou um pouco mais perto do centro da tela."
+    - "O sistema ganhou o lugar onde o painel do Master Med vai guardar um resumo das contas de médicos, para a equipe do BlueJus acompanhar o Med. Só números e dados profissionais ficam nessa base. Os dados do seu escritório, dos seus clientes e dos pacientes não entram."
+    - "O sistema passou a saber listar, ao abrir uma pasta, os clientes já cadastrados com aquele nome, com quantas pastas cada um tem e o CPF ou CNPJ parcialmente escondido. A lista aparece na tela de Nova Pasta na próxima etapa."
+    - "Ao abrir uma pasta, você escolhe o cliente numa lista com os que já estão cadastrados. A qualificação dele vem pronta para a pasta nova, e o sistema mostra o que ainda falta preencher."
+    - "Para garantir que é a mesma pessoa, o sistema pede os 3 últimos dígitos do CPF ou CNPJ antes de salvar. O documento completo nunca aparece na tela."
+    - "Ao abrir uma pasta para um cliente que ainda não está no sistema, você informa o CPF ou CNPJ e o cadastro nasce junto com a pasta, já com o documento como identificação."
+    - "Se o documento já pertence a um cliente cadastrado, o sistema avisa e você pode usar o cadastro que já existe, sem duplicar o cliente."
+    - "Ao importar pastas do computador, o sistema reconhece o CPF ou CNPJ escrito no nome da pasta e já liga cada pasta ao cliente certo, ou cadastra o cliente novo com o documento."
+    - "Dá para escolher em que nível das subpastas está o cliente, quando a pasta escolhida tem várias camadas."
+    - "Ao importar pastas do computador, o sistema passa a guardar o código de origem e o número do processo que estavam escritos no nome de cada pasta, em vez de só mostrá-los na prévia. O número do processo só é guardado quando está correto; se estiver errado, a pasta é criada do mesmo jeito, sem ele."
 - versao: "3.32.0"
   data: "2026-12-09"
   itens:

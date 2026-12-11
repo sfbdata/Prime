@@ -8,6 +8,36 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.33.0] - 2026-12-11
+
+### Adicionado
+
+- Nova rota `GET /expediente/nova-pasta/clientes?q=` (`BuscarClientesDaNovaPastaUseCase`): os cadastros do escritório pelo nome (sem acento, a partir de 2 letras, até 7), na ordem do desenho 03 VS 09.12.26, com o documento sem os 4 últimos caracteres (`DocumentoParcial`), quantas pastas a pessoa vê, a última delas, quantos campos da qualificação faltam (`PendenciasDoCadastro::camposQueFaltam`) e o selo de nome repetido. À parte, os nomes que só existem como texto nas pastas (`PastaRepository::nomesSoEmTextoParecidos`). Respeita o cadeado e o acesso restrito.
+- Segundo passo do "cliente único pelo CPF/CNPJ" da Nova Pasta. A tela ainda não usa a rota: entra no próximo passo.
+- Nova Pasta (desenho 03 VS 09.12.26): a lista do próprio desenho substitui a sugestão do navegador. Mostra os cadastros do escritório (documento parcial, pastas, última pasta, campos a completar, selo de nome repetido) e, abaixo, os nomes que só existem como texto nas pastas.
+- Escolher um cadastro abre o painel do cliente: pastas dele, qualificação do cadastro (com o documento parcial) e o que falta preencher. Para salvar, a pessoa digita os 3 últimos dígitos do CPF/CNPJ; quem confere é o servidor (`POST /expediente/nova-pasta/clientes/{id}/conferir`, limite `nova_pasta_conferencia`: 10 tentativas a cada 15 minutos por pessoa), e o `pasta_new` confere de novo antes de ligar o cliente à pasta.
+- Novas rotas `GET /expediente/nova-pasta/clientes/{id}` e o campo opcional `cliente_id` no `pasta_new`. Sem cliente escolhido, a Nova Pasta continua como antes. A busca deixa de fora o cliente que a pessoa não pode ver.
+- Terceiro passo do "cliente único pelo CPF/CNPJ". Cadastrar cliente novo pelo documento vem no próximo passo.
+- Nova Pasta (desenho 03 VS 09.12.26, D4 a D7): a lista ganha a última linha "Cadastrar “NOME” como cliente novo", que abre o painel do cliente novo com o campo CPF OU CNPJ (máscara e dígitos conferidos na hora), o aviso de documento já cadastrado com a caixa "É a mesma pessoa" e o texto fixo sobre o documento como chave.
+- Nova rota `GET /expediente/nova-pasta/documento?d=`: diz se o documento é válido e se já existe no escritório (nome e pastas só para quem vê o cliente; nunca devolve o documento).
+- `pasta_new` aceita `cliente_documento` e `cliente_mesma`: cria o cliente (PF ou PJ) com o nome e o documento na mesma transação da pasta, ou liga ao cadastro que já existe quando a pessoa confirma que é a mesma. O servidor confere os dígitos e o duplicado de novo; cadastro simultâneo do mesmo documento é recusado sem criar a pasta.
+- Quarto passo do "cliente único pelo CPF/CNPJ". Sem os campos novos, a Nova Pasta continua como antes.
+- Importar em lote (desenho 03 VS 09.12.26, L1 e L2): o nome de cada pasta do computador é lido como no desenho (CPF/CNPJ com dígito conferido, processo CNJ, código de origem, complemento) e a linha mostra os chips. O complemento vira a ação da pasta.
+- `expediente_importar_lote_pasta` aceita `documento`: liga a pasta ao cliente que já existe (se a pessoa o vê) ou cria o cadastro com nome e documento, como a Nova Pasta. Documento de cliente que a pessoa não vê: a pasta nasce sem cliente e a linha avisa. Cadastro simultâneo do mesmo documento: a linha avisa e o lote continua.
+- Seletor "Cada pasta nova vem de:" (nível da pasta do cliente), depois da pergunta "Criar N pastas / 1 pasta só", que continua. A mensagem do fim conta as pastas que nasceram ligadas a um cliente que existia.
+- Quinto passo do "cliente único pelo CPF/CNPJ". Código de origem e processo ainda não são guardados na pasta.
+- Importar em lote (M1, PR 5b): o código de origem e o processo (CNJ) lidos do nome da pasta do computador agora são gravados na pasta. Duas colunas novas e anuláveis em `pasta`: `codigo_origem` e `processo_origem` (migration Version20261211100000). Nenhum dado existente muda.
+- `expediente_importar_lote_pasta` aceita `codigo_origem` e `processo`. O servidor revalida o processo (20 dígitos e dígito verificador do CNJ) e grava mascarado; inválido não grava e a pasta nasce como antes. O processo gravado não cria processo na pasta: é só a anotação do que veio no nome.
+- `CriarPastaDTO` ganha `codigoOrigem` e `processoOrigem` (nulos por padrão: Nova Pasta, acervo e Drive não mudam).
+
+### Alterado
+
+- Cliente: nova coluna `cliente.documento` com o CPF ou o CNPJ sem máscara (CNPJ com letras em maiúsculas), preenchida pela migration `Version20261210100000` e mantida pelo `setCpf`/`setCnpj`.
+- Índice único `uniq_cliente_tenant_documento` (escritório + documento, só quando há documento): o banco passa a recusar um segundo cliente com o mesmo CPF ou CNPJ no mesmo escritório, mesmo com outra máscara.
+- A checagem de "já cadastrado" (validação do cadastro, busca por CPF/CNPJ e inclusão de cliente pela pasta) compara pelo documento sem máscara. Primeiro passo do "cliente único pelo CPF/CNPJ" da Nova Pasta.
+- Expediente (desenho 03 VS 09.12.26, M1.5): conferência do CSS contra o desenho. Cabeçalho já em 61px; nome e papel do usuário no topo com as fontes do desenho (14px e 9,5px); `@media (max-width: 900px)` e `gap: 2px` da coluna NUP já batiam e ganharam teste; bloco da I.A. em `top: calc(50% + 104px)` (era 124px).
+- Menu de botão direito da linha: `max-height: calc(100vh - 16px)` com rolagem e botão fechar (24x24, `aria-label` "Fechar"/"Close" no catálogo `expediente.js.lista.menu.fechar`). Menus do marcador e das colunas e o editor de nome rápido seguem sem o botão, como no desenho.
+
 ## [3.32.0] - 2026-12-09
 
 ### Adicionado
@@ -3167,7 +3197,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.32.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.33.0...HEAD
+[3.33.0]: https://github.com/sfbdata/Prime/compare/v3.32.0...v3.33.0
 [3.32.0]: https://github.com/sfbdata/Prime/compare/v3.31.0...v3.32.0
 [3.31.0]: https://github.com/sfbdata/Prime/compare/v3.30.0...v3.31.0
 [3.30.0]: https://github.com/sfbdata/Prime/compare/v3.29.0...v3.30.0
