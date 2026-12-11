@@ -97,7 +97,7 @@ final class DjenController extends AbstractController
         $total = $this->publicacaoRepository->countByFiltros($tenant, $filtros, $ocultos);
         $indicadores = $this->publicacaoRepository->contarIndicadoresDoTenant($tenant, new \DateTimeImmutable('today'), $ocultos);
 
-        $publicacoes = $this->publicacaoRepository->listarItensDoTenant($tenant, $filtros, $pagina, self::POR_PAGINA, $ocultos);
+        $publicacoes = $this->publicacaoRepository->listarItensDoTenant($tenant, $filtros, $pagina, self::POR_PAGINA, $ocultos, $this->criterioDaPastaVisivel());
 
         return $this->render('djen/index.html.twig', [
             'publicacoes' => $publicacoes,
@@ -319,6 +319,21 @@ final class DjenController extends AbstractController
         $this->addFlash('success', $n > 0 ? sprintf('%d publicação(ões) lida(s) excluída(s).', $n) : 'Não há publicações lidas para limpar.');
 
         return $this->voltarDoLote($request);
+    }
+
+    /**
+     * O critério do cadeado para o número e o link da pasta na lista: a de menor id do processo pode ser oculta
+     * para a pessoa (mesma regra da tela da publicação).
+     *
+     * @return (callable(QueryBuilder, string): ?string)|null
+     */
+    private function criterioDaPastaVisivel(): ?callable
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User
+            ? fn (QueryBuilder $qb, string $alias): ?string => $this->acessoAPasta->criterioDeVisivel($qb, $alias, $user)
+            : null;
     }
 
     #[Route('/{id}', name: 'push_processual_show', methods: ['GET'], requirements: ['id' => '\d+'])]
