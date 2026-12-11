@@ -558,7 +558,7 @@
                 nome.appendChild(sub);
             }
             (p.avisos || []).forEach(function (texto) { nome.appendChild(avisoDaLinha(texto)); });
-            // Compactado (.zip, .rar) vai como está: o conteúdo não é aberto nem vira documentos soltos.
+            // Compactado (.zip, .rar, .7z) vai como está: o conteúdo não é aberto nem vira documentos soltos.
             /* Só .zip, .rar e .7z, os compactados que o upload aceita (#1129): .tar e .gz contam no tipo, mas voltam
                recusados no fim, e o aviso não pode dizer que eles entram. */
             var guardados = p.files.filter(function (fl) { return COMPACTADO_ACEITO.test(String(fl.name || '')); }).length;
