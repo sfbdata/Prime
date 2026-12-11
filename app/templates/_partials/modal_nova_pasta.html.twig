@@ -13,7 +13,7 @@
    telas a pasta nasce com quem cria como responsável (CriarPastaDTO). Sem a rota, o Expediente de sempre. #}
 {% set urlSugestoesNova = urlSugestoesNova ?? (desenho11 ? path('expediente_nova_pasta_sugestoes') : null) %}
 <div class="modal fade{{ desenho11 ? ' exp-nova' }}"{% if desenho11 %} data-fica-na-lista="1"{% endif %} id="modalNovaPasta" tabindex="-1" aria-labelledby="modalNovaPastaLabel" aria-hidden="true"
-     {% if desenho11 %}data-url-sugestoes="{{ urlSugestoesNova }}"{% endif %}>
+     {% if desenho11 %}data-url-sugestoes="{{ urlSugestoesNova }}" data-url-clientes="{{ path('expediente_nova_pasta_clientes') }}" data-url-cliente="{{ path('expediente_nova_pasta_cliente', {id: 0}) }}" data-url-documento="{{ path('expediente_nova_pasta_documento') }}"{% endif %}>
     <div class="modal-dialog modal-dialog-centered" style="max-width:{{ desenho11 ? 'min(520px, calc(100vw - 32px))' : '480px' }};">
         <div class="modal-content">
             {% if desenho11 %}
@@ -33,14 +33,24 @@
             <form method="post" action="{{ path('pasta_new') }}" id="form-nova-pasta-modal">
                 <input type="hidden" name="_token" value="{{ csrf_token('pasta_nova') }}">
                 {% if desenho11 %}
+                {# Só com um cliente escolhido e conferido (expediente-lista.js, bloco E12); o servidor confere de novo. #}
+                <input type="hidden" name="cliente_id" value="" class="js-nova-cliente-id">
+                <input type="hidden" name="cliente_digitos" value="">
+                {# Só com o painel "cliente novo" aberto e o Salvar liberado: o documento (dígitos) e a confirmação "é a mesma pessoa". #}
+                <input type="hidden" name="cliente_documento" value="">
+                <input type="hidden" name="cliente_mesma" value="">
                 <div class="exp-nova-corpo">
                     <div class="exp-nova-info"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ 'comum.nova_pasta.numero_automatico'|trans }}</span><span class="exp-nova-prox js-nova-prox"></span></div>
-                    <label class="exp-nova-campo">
-                        <span>{{ 'comum.nova_pasta.nome_cliente'|trans|upper }} <span class="exp-nova-obrig">*</span></span>
-                        <input type="text" id="modal_nome_cliente" name="nome_cliente" list="expNovaClientes" autocomplete="off" required placeholder="{{ 'comum.nova_pasta.cliente_placeholder'|trans }}">
-                        <datalist id="expNovaClientes"></datalist>
+                    <div class="exp-nova-campo exp-nova-campo--cliente">
+                        <label for="modal_nome_cliente" class="exp-nova-rotulo">{{ 'comum.nova_pasta.nome_cliente'|trans|upper }} <span class="exp-nova-obrig">*</span></label>
+                        <input type="text" id="modal_nome_cliente" name="nome_cliente" autocomplete="off" required placeholder="{{ 'comum.nova_pasta.cliente_placeholder'|trans }}">
+                        <span class="exp-nova-homonimo js-nova-homonimo" hidden><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> {{ 'comum.nova_pasta.homonimo'|trans }}</span>
                         <span class="exp-nova-existe js-nova-existe" hidden><i class="bi bi-people" aria-hidden="true"></i> <span></span></span>
-                    </label>
+                        {# A lista do desenho (M1): cadastros e, depois, os nomes sem cadastro. Montada pelo expediente-lista.js (bloco E12). #}
+                        <div class="exp-nova-lista js-nova-lista" hidden></div>
+                    </div>
+                    {# O painel do cliente escolhido (M1): documento parcial, pastas, conferência, qualificação e o que falta. #}
+                    <div class="exp-nova-painel js-nova-painel" hidden></div>
                     <label class="exp-nova-campo exp-nova-campo--acao">
                         <span>{{ 'comum.nova_pasta.nome_acao'|trans|upper }}</span>
                         <input type="text" id="modal_nome_acao" name="nome_acao" autocomplete="off" disabled placeholder="{{ 'comum.nova_pasta.acao_placeholder'|trans }}">
@@ -52,6 +62,7 @@
                     {% if importarDoDrive %}<button type="button" class="exp-nova-lote exp-nova-drive" data-acao="importar-drive" data-tip="{{ 'comum.nova_pasta.importar_drive_dica'|trans }}"><i class="bi bi-google" aria-hidden="true"></i>{{ 'comum.nova_pasta.importar_drive'|trans }}</button>{% endif %}
                     <button type="button" class="exp-btn exp-btn--cinza" data-bs-dismiss="modal">{{ 'comum.cancelar'|trans }}</button>
                     <button type="submit" class="exp-btn exp-btn--azul js-nova-salvar" disabled><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'comum.salvar'|trans }}</button>
+                    <span class="exp-nova-dica js-nova-dica" hidden></span>
                 </div>
                 {% else %}
                 <div class="modal-body py-3">
@@ -154,8 +165,19 @@
                 // No Expediente (desenho 03, dc `salvarNovaFn`) a pasta nova entra na lista, que volta ao NUP do
                 // maior para o menor na página 1, com o aviso "Pasta N aberta para CLIENTE". Fora dele, abre a pasta.
                 if (novaEl && novaEl.getAttribute('data-fica-na-lista') === '1' && json.nup) {
+                    // O que a lista de clientes guardou do cadastro escolhido (data-* do campo oculto) vai no aviso.
+                    var escolhido = form.elements.cliente_id;
+                    var comCliente = !!(escolhido && escolhido.value);
                     fecharModais();
-                    document.dispatchEvent(new CustomEvent('exp:pasta-criada', { detail: { nup: json.nup, cliente: json.cliente || '' } }));
+                    document.dispatchEvent(new CustomEvent('exp:pasta-criada', { detail: {
+                        nup: json.nup,
+                        cliente: json.cliente || '',
+                        clienteId: comCliente ? escolhido.value : '',
+                        clienteNovo: json.clienteNovo || '',
+                        vinculado: !!json.vinculado,
+                        pastasAproveitadas: comCliente ? parseInt(escolhido.getAttribute('data-pastas') || '0', 10) : 0,
+                        faltam: comCliente ? (escolhido.getAttribute('data-faltam') || '') : ''
+                    } }));
                     form.reset();
                     return;
                 }
@@ -204,6 +226,11 @@
             var fd = new FormData();
             fd.append('nome_cliente', btn.getAttribute('data-nome-cliente') || '');
             fd.append('nome_acao', btn.getAttribute('data-nome-acao') || '');
+            // Cliente já cadastrado: o "criar mesmo assim" reenvia o mesmo cadastro e a mesma conferência.
+            ['cliente_id', 'cliente_digitos', 'cliente_documento', 'cliente_mesma'].forEach(function (campo) {
+                var c = form.elements[campo];
+                if (c && c.value) { fd.append(campo, c.value); }
+            });
             fd.append('confirmar', '1');
             enviar(fd, avisoErro).then(function () { btn.disabled = false; });
         });

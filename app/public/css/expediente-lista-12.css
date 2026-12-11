@@ -709,8 +709,8 @@
 .exp-body .exp-chip-marc--cartao { height: 22px; padding: 0 7px; font-size: 10px !important; cursor: inherit; }
 
 /* ── Nova Pasta do desenho (dc L.265-279) ───────────────────────────── */
-.exp-nova .modal-content { border: 0; border-radius: 4px; box-shadow: 0 18px 50px rgba(15,32,43,.3); overflow: hidden; }
-.exp-nova-cab { background: #0a6fa0; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; cursor: move; user-select: none; }
+.exp-nova .modal-content { border: 0; border-radius: 4px; box-shadow: 0 18px 50px rgba(15,32,43,.3); }
+.exp-nova-cab { background: #0a6fa0; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; cursor: move; user-select: none; border-radius: 4px 4px 0 0; }
 .exp-nova-cab > .bi { font-size: 18px; }
 .exp-nova-titulo { flex: 1; font-size: 16px; font-weight: 700; }
 .exp-nova-x { width: 30px; height: 30px; border: 0; border-radius: 3px; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; }
@@ -725,7 +725,7 @@
 .exp-nova-info > span:first-of-type { flex: 1; }
 .exp-nova-prox { font-weight: 700; color: #0a6fa0; white-space: nowrap; }
 .exp-nova-campo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.exp-nova-campo > span:first-child { font-size: 11px; font-weight: 700; letter-spacing: 1.3px; color: #34505f; }
+.exp-nova-campo > span:first-child, .exp-nova-campo > .exp-nova-rotulo { font-size: 11px; font-weight: 700; letter-spacing: 1.3px; color: #34505f; }
 .exp-nova-obrig { color: #c0392b; }
 .exp-nova-campo input { height: 40px; border: 1px solid #d6e0e7; border-radius: 4px; padding: 0 12px; font: inherit; font-size: 15px; color: #0f202b; outline: none; box-sizing: border-box; background: #fff; }
 .exp-nova-campo input.is-preenchido { border-color: #0a6fa0; }
@@ -733,9 +733,65 @@
 .exp-nova-campo--acao.is-desligado { opacity: .55; }
 .exp-nova-campo input:disabled { background: #f4f7f9; }
 .exp-nova-existe { font-size: 12px; color: #0a6fa0; }
-.exp-nova-rodape { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 20px; border-top: 1px solid #eef2f5; margin-top: 14px; }
+/* Cliente já cadastrado (M1, desenho 03 VS 09.12.26): a lista abre sob o campo e pode passar da caixa (D17, sem overflow no .modal-content). */
+.exp-nova-campo--cliente { position: relative; }
+.exp-nova-lista { position: absolute; top: 100%; left: 0; right: 0; z-index: 12; margin-top: 4px; background: #fff; border: 1px solid #c9d6df; border-radius: 4px; box-shadow: 0 12px 30px rgba(15,32,43,.2); max-height: 268px; overflow: auto; }
+.exp-nova-lista[hidden], .exp-nova-painel[hidden], .exp-nova-dica[hidden] { display: none; }
+.exp-nova-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-bottom: 1px solid #f1f5f8; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.exp-nova-item:hover { background: #eef6fb; }
+.exp-nova-item > .bi { font-size: 16px; color: #0a6fa0; }
+.exp-nova-item-txt { flex: 1; min-width: 0; }
+.exp-nova-item-nome { font-size: 14px; color: #0f202b; }
+.exp-nova-item-det { display: block; font-size: 12px; color: #5b7383; }
+.exp-nova-selo { font-size: 10.5px; font-weight: bold; color: #8a6200; background: #fdf3dc; border-radius: 3px; padding: 3px 6px; white-space: nowrap; }
+.exp-nova-homonimo { font-size: 12px; color: #8a6200; }
+.exp-nova-painel { border: 1px solid #cfe0ea; border-left: 4px solid #0a6fa0; background: #f7fbfd; border-radius: 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.exp-nova-painel-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.exp-nova-painel-cab > .bi { font-size: 17px; color: #0a6fa0; }
+.exp-nova-painel-nome { flex: 1 1 180px; min-width: 0; font-size: 14.5px; color: #0b3550; }
+.exp-nova-painel-doc { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: #1f3644; background: #fff; border: 1px solid #d6e0e7; border-radius: 3px; padding: 3px 8px; }
+.exp-nova-trocar { border: 0; background: none; font: inherit; font-size: 12.5px; color: #0a6fa0; font-weight: bold; cursor: pointer; }
+.exp-nova-painel-pastas { font-size: 12.5px; color: #34505f; }
+.exp-nova-conf { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid #d6e0e7; border-radius: 4px; padding: 9px 11px; }
+.exp-nova-conf.is-ok { border-color: #1e7b45; }
+.exp-nova-conf.is-erro { border-color: #c0392b; }
+.exp-nova-conf > .bi { font-size: 16px; color: #8496a3; }
+.exp-nova-conf.is-ok > .bi { color: #1e7b45; }
+.exp-nova-conf.is-erro > .bi { color: #c0392b; }
+.exp-nova-conf-txt { flex: 1 1 200px; font-size: 12.5px; color: #1f3644; line-height: 1.4; }
+.exp-nova-conf-dig { width: 74px; height: 34px; text-align: center; letter-spacing: 3px; border: 1px solid #d6e0e7; border-radius: 4px; font: inherit; font-size: 15px; outline: none; box-sizing: border-box; }
+.exp-nova-conf.is-ok .exp-nova-conf-dig { border-color: #1e7b45; }
+.exp-nova-conf.is-erro .exp-nova-conf-dig { border-color: #c0392b; }
+.exp-nova-confere { font-size: 12.5px; font-weight: bold; color: #1e7b45; white-space: nowrap; }
+.exp-nova-nao-confere { font-size: 12.5px; font-weight: bold; color: #c0392b; white-space: nowrap; }
+.exp-nova-qual-res { font-size: 12.5px; color: #34505f; line-height: 1.45; }
+.exp-nova-qual-res > .bi { color: #0a6fa0; }
+.exp-nova-qual-txt { background: #fff; border: 1px solid #e3ecf2; border-radius: 4px; padding: 10px 12px; font-size: 12.5px; color: #1f3644; line-height: 1.55; max-height: 122px; overflow: auto; }
+.exp-nova-falta { font-size: 12px; color: #8a6200; line-height: 1.4; }
+.exp-nova-dica { flex: 0 0 100%; order: -1; font-size: 12px; color: #8496a3; line-height: 1.4; }
+.exp-nova-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 20px; border-top: 1px solid #eef2f5; margin-top: 14px; }
 .exp-nova-rodape .exp-btn--azul:disabled { background: #9fbccd; cursor: not-allowed; opacity: 1; transform: none; }
 /* "Importar em lote" à esquerda do rodapé (desenho 03 VS 30.10.26 dc L.285). */
+.exp-nova-lista > .exp-nova-cadastrar { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: none; background: #f7fbfd; font: inherit; font-size: 13px; color: #0a6fa0; font-weight: bold; text-align: left; cursor: pointer; }
+.exp-nova-lista > .exp-nova-cadastrar:hover { background: #e5f1f7; }
+/* Painel "Cliente novo" (desenho 03 VS 09.12.26, dc 304): usa o mesmo lugar do painel do cadastro escolhido. */
+.exp-nova-painel.exp-nova-painel--novo { border: 1px solid #cfe0ea; border-left: 4px solid #1e7b45; background: #f6fbf8; gap: 9px; }
+.exp-nova-painel--novo .exp-nova-painel-cab { flex-wrap: nowrap; gap: 9px; }
+.exp-nova-painel--novo .exp-nova-painel-cab > .bi { font-size: 16px; color: #1e7b45; }
+.exp-nova-painel--novo .exp-nova-painel-nome { flex: 1; font-size: 13.5px; }
+.exp-nova-doc { display: flex; flex-direction: column; gap: 5px; margin: 0; }
+.exp-nova-doc-rotulo { font-size: 11px; font-weight: bold; letter-spacing: 1.3px; color: #34505f; }
+.exp-nova-doc-input { height: 38px; border: 1px solid #d6e0e7; border-radius: 4px; padding: 0 12px; font: inherit; font-size: 15px; letter-spacing: .4px; outline: none; box-sizing: border-box; background: #fff; }
+.exp-nova-doc-input.is-ok { border-color: #1e7b45; }
+.exp-nova-doc-input.is-erro { border-color: #c0392b; }
+.exp-nova-doc-erro { font-size: 12px; color: #c0392b; }
+.exp-nova-doc-ok { font-size: 12px; color: #1e7b45; }
+.exp-nova-doc-dup { background: #fdf6e6; border: 1px solid #f0dca8; border-radius: 4px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
+.exp-nova-doc-dup-txt { font-size: 12.5px; color: #6b4f08; line-height: 1.45; }
+.exp-nova-doc-mesma { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: #6b4f08; cursor: pointer; margin: 0; font-weight: normal; }
+.exp-nova-doc-mesma > input { margin-top: 2px; }
+.exp-nova-doc-d7 { font-size: 12px; color: #5b7383; line-height: 1.45; }
+.exp-nova-doc-erro[hidden], .exp-nova-doc-ok[hidden], .exp-nova-doc-dup[hidden], .exp-nova-doc-mesma[hidden] { display: none; }
 .exp-nova-lote { height: 38px; display: flex; align-items: center; gap: 8px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #0a6fa0; font: inherit; font-size: 14px; font-weight: bold; padding: 0 14px; cursor: pointer; margin-right: auto; }
 .exp-nova-lote:hover { background: #e5f1f7; border-color: #0a6fa0; }
 .exp-nova-lote .bi { font-size: 16px; }

@@ -21,6 +21,11 @@ final readonly class CriarPastaDTO
      * @param bool $recusarNumeroEmUso Número digitado por uma pessoa (a proposta de pasta do Chat I.A): recusa se outra
      *                     pasta viva do escritório já o tem, sob a trava da numeração. O acervo e o Drive não ligam,
      *                     porque trazem o número da origem (10A/10B e repetidos do legado) e ele precisa ser preservado.
+     * @param ?int $clienteId A Nova Pasta com cliente já cadastrado (M1): o cadastro escolhido e conferido pelo controller,
+     *                     que a nova pasta liga no lugar de procurar um cadastro pelo nome. `null` = como sempre.
+     * @param ?string $documentoNovo A Nova Pasta com cliente novo pelo documento (M1): CPF (11) ou CNPJ (14) só com dígitos,
+     *                     que não existe no escritório. A pasta nasce com o cadastro novo (nome = `nomeCliente`) criado na mesma
+     *                     transação. Ignorado se `clienteId` vier.
      */
     public function __construct(
         public ?string $nup = null,
@@ -29,5 +34,7 @@ final readonly class CriarPastaDTO
         public bool $vincularAoCadastroDoMesmoNome = false,
         public bool $criadorComoResponsavel = true,
         public bool $recusarNumeroEmUso = false,
+        public ?int $clienteId = null,
+        public ?string $documentoNovo = null,
     ) {}
 }

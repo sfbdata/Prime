@@ -313,6 +313,9 @@ final class PastaRepositoryClientePrincipalEmLoteTest extends KernelTestCase
         return $pasta;
     }
 
+    /** Documento distinto por cliente: o índice único (tenant, documento) recusa repetição, e só os dígitos contam. */
+    private int $documentosUsados = 0;
+
     private function criarClientePF(Tenant $tenant, string $nome): ClientePF
     {
         $cliente = new ClientePF();
@@ -321,7 +324,7 @@ final class PastaRepositoryClientePrincipalEmLoteTest extends KernelTestCase
         $cliente->setEndereco('Av. Paulista, 1000');
         $cliente->setCidade('São Paulo');
         $cliente->setEstado('SP');
-        $cliente->setCpf(substr(str_replace('.', '', uniqid('', true)), 0, 14));
+        $cliente->setCpf(str_pad((string) ++$this->documentosUsados, 11, '0', \STR_PAD_LEFT));
         $cliente->setRg('00.000.000-0');
         $cliente->setRgOrgaoExpedidor('SSP');
         $cliente->setNomeCompleto($nome);
@@ -339,7 +342,7 @@ final class PastaRepositoryClientePrincipalEmLoteTest extends KernelTestCase
         $cliente->setEndereco('Av. Paulista, 2000');
         $cliente->setCidade('São Paulo');
         $cliente->setEstado('SP');
-        $cliente->setCnpj(substr(str_replace('.', '', uniqid('', true)), 0, 14));
+        $cliente->setCnpj(str_pad((string) ++$this->documentosUsados, 14, '0', \STR_PAD_LEFT));
         $cliente->setRazaoSocial($razaoSocial);
         $cliente->setEnderecSede('Av. Paulista, 2000, São Paulo');
         $cliente->setRepresentanteLegal('Representante EQ');

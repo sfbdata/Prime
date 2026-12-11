@@ -3,9 +3,20 @@
 # ── O QUE SERVE ───────────────────────────────────────────────────────────────
 # cadastro.bluejus.com.br. O Cadastro roda no compose próprio (repositório sfbdata/cadastro-urbano,
 # projeto `cadastro`): containers cadastro_*_prod, banco próprio. Este nginx só termina o HTTPS e
-# repassa ao cadastro_nginx_prod (porta 80) pela rede do Cadastro que tem o label
+# repassa ao Cadastro (porta 80: a vitrine até o PR 21, depois o cadastro_nginx_prod) pela rede do Cadastro que tem o label
 # bluejus.nginx=conectar e por isso é ligada a este nginx sozinha (scripts/vps/nginx-redes-conectar.sh),
 # como no Med. Este nginx nunca vê o PHP nem o banco do Cadastro.
+#
+# ── ATÉ O PR 21: SÓ A VITRINE ─────────────────────────────────────────────────
+# Decisão de 10/12/2026: até o PR 21 do Cadastro, o endereço serve só a vitrine estática (`publico/`,
+# container cadastro_vitrine_prod), que não grava nada. O sistema (cadastro_nginx_prod) sobe sem rota
+# pública e o Master entra por túnel ssh até a porta 127.0.0.1 da VPS (docs/producao.md do Cadastro).
+# NO PR 21, três passos, nada mais muda:
+#   1. em `location /`, trocar cadastro_vitrine_prod por cadastro_nginx_prod e apagar a linha de
+#      comentário "Até o PR 21: a vitrine..." logo acima;
+#   2. no bloco do limite de pedidos, tirar o prefixo `# ` de cada linha (`#` sozinho vira linha
+#      vazia); o proxy_pass dele já aponta para o cadastro_nginx_prod;
+#   3. apagar as duas linhas "PR 21: ..." que ficam acima desse bloco.
 #
 # ── NOME EXATO GANHA DO CURINGA ───────────────────────────────────────────────
 # O med.conf atende `*.bluejus.com.br`. O nginx escolhe primeiro o nome EXATO, então este vhost
@@ -22,7 +33,8 @@
 #      o registro explícito ganha do curinga).
 #   2. conferir:   getent hosts cadastro.bluejus.com.br
 #   3. Cadastro no ar (docs de produção do repositório do Cadastro) e a rede ligada:
-#                  docker exec jusprime_nginx_prod getent hosts cadastro_nginx_prod
+#                  docker exec jusprime_nginx_prod getent hosts cadastro_vitrine_prod
+#      (no PR 21, conferir também cadastro_nginx_prod)
 #   4. certificado: este vhost usa o curinga `curinga.bluejus.com.br` do Med (DNS-01, ver o cabeçalho
 #      de scripts/vps/certbot-dns-hostinger.sh). SE O MED ATRASAR, o roteiro emite um certificado só
 #      deste nome por webroot (a porta 80 abaixo já serve o desafio) e troca os dois caminhos
@@ -99,32 +111,35 @@ server {
 
     limit_req_status 429;
 
+    # PR 21: tirar o `# ` deste bloco e apagar estas duas linhas (ver o cabeçalho, "ATÉ O PR 21").
+    # Até lá a vitrine não tem /api (responde 404) e o limite não tem o que proteger.
     # Rotas públicas e de entrada (sem sessão): com limite de pedidos, em qualquer método (o sair,
     # DELETE da sessão, também entra, sem prejuízo). São /api/sessao, /api/titular/sessao,
     # /api/validacao/sessao, /api/senha/(recuperacao|redefinicao|conferencia) e
     # /api/certidoes/validar, com ou sem barra no fim. O proxy se repete porque o nginx não
     # herda proxy_set_header entre locations.
-    location ~ ^/api/(sessao|titular/sessao|validacao/sessao|senha/(recuperacao|redefinicao|conferencia)|certidoes/validar)/?$ {
-        limit_req zone=cadastro_req burst=20 nodelay;
-
-        resolver 127.0.0.11 valid=10s;
-        set $cadastro_upstream http://cadastro_nginx_prod:80;
-        proxy_pass $cadastro_upstream;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto https;
-        proxy_set_header X-Forwarded-Host "";
-        proxy_set_header X-Forwarded-Port "";
-        proxy_set_header X-Forwarded-Prefix "";
-        proxy_read_timeout 120s;
-    }
+    # location ~ ^/api/(sessao|titular/sessao|validacao/sessao|senha/(recuperacao|redefinicao|conferencia)|certidoes/validar)/?$ {
+    #     limit_req zone=cadastro_req burst=20 nodelay;
+    #
+    #     resolver 127.0.0.11 valid=10s;
+    #     set $cadastro_upstream http://cadastro_nginx_prod:80;
+    #     proxy_pass $cadastro_upstream;
+    #
+    #     proxy_set_header Host $host;
+    #     proxy_set_header X-Forwarded-For $remote_addr;
+    #     proxy_set_header X-Forwarded-Proto https;
+    #     proxy_set_header X-Forwarded-Host "";
+    #     proxy_set_header X-Forwarded-Port "";
+    #     proxy_set_header X-Forwarded-Prefix "";
+    #     proxy_read_timeout 120s;
+    # }
 
     location / {
         # Nome resolvido na hora pelo DNS do Docker: o nginx sobe mesmo com o Cadastro desligado
         # (502 só aqui, nunca nos outros sites).
         resolver 127.0.0.11 valid=10s;
-        set $cadastro_upstream http://cadastro_nginx_prod:80;
+        # Até o PR 21: a vitrine. NO PR 21: http://cadastro_nginx_prod:80 (o sistema).
+        set $cadastro_upstream http://cadastro_vitrine_prod:80;
         proxy_pass $cadastro_upstream;
 
         proxy_set_header Host $host;

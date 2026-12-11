@@ -1573,6 +1573,35 @@ class PastaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Os NUPs das pastas mais recentes de um cliente (data de abertura, depois id, decrescente): o "N pastas deste
+     * cliente: a, b ... e outras" do painel da Nova Pasta (M1). Mesma visibilidade de {@see resumoDasPastasDosClientes()}
+     * (sem excluídas; cadeado e acesso restrito de quem busca).
+     *
+     * @return list<string>
+     */
+    public function nupsDasPastasDoCliente(int $clienteId, Tenant $tenant, ?User $quemBusca = null, int $limite = 8): array
+    {
+        $qb = $this->createQueryBuilder('p');
+        $this->soAsVisiveis($qb, $quemBusca);
+        $linhas = $qb
+            ->select('p.nup AS nup')
+            ->join('p.clientes', 'c')
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('p.excluidaEm IS NULL')
+            ->andWhere('c.id = :cliente')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('cliente', $clienteId)
+            ->orderBy('p.dataAbertura', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getArrayResult();
+
+        return array_values(array_map(static fn (array $l): string => (string) $l['nup'], array_filter($linhas, static fn (array $l): bool => $l['nup'] !== null)));
+    }
+
+    /**
      * Os nomes de cliente que só existem como texto nas pastas (pasta sem nenhum cadastro ligado), parecidos com o
      * termo e com quantas pastas cada um tem: na lista de clientes da Nova Pasta (M1) eles aparecem como "sem
      * cadastro", para a sugestão de nome de hoje não sumir. Mesma visibilidade de {@see nomesDeClienteParecidos()}.

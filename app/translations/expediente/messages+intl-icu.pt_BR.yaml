@@ -305,6 +305,11 @@ expediente:
             chip_remover_filtro: Remover filtro
             limpar_tudo: Limpar tudo
             pasta_criada: Pasta {nup} aberta para {cliente}
+            pasta_criada_responsavel: Pasta {nup} aberta para {cliente}. Você ficou como responsável.
+            pasta_aproveitada: Qualificação aproveitada de {n} pasta(s).
+            pasta_aproveitada_falta: 'Qualificação aproveitada de {n} pasta(s); falta {falta}.'
+            pasta_cliente_novo: 'Cliente novo, cadastrado pelo {doc}.'
+            pasta_vinculada: Vinculada ao cadastro que já existia.
             favoritos_erro: Não foi possível alterar os favoritos.
             favorito_tirar: Tirar dos favoritos
             favorito_marcar: Marcar como favorito
@@ -403,6 +408,43 @@ expediente:
                 cliente_existe: Cliente já cadastrado em {total} pasta(s).
                 cliente_vinculo: A nova pasta será vinculada ao mesmo cadastro.
                 proximo_numero: PASTA {numero}
+                det_pasta: '{n} pasta'
+                det_pastas: '{n} pastas'
+                det_ultima: 'última: {nup}'
+                det_faltam: '{n} campo(s) a completar'
+                det_completa: qualificação completa
+                det_sem_cadastro: sem cadastro
+                nome_repetido: NOME REPETIDO
+                trocar: Trocar
+                pastas_do_cliente_um: '1 pasta deste cliente: {nups}'
+                pastas_do_cliente: '{n} pastas deste cliente: {nups}'
+                e_outras: ' e outras'
+                conferir_texto: 'Para garantir que é a mesma pessoa, digite os 3 últimos dígitos do {tipo}:'
+                confere: confere
+                nao_confere: não confere
+                erro_conferir: Não foi possível conferir agora. Tente de novo.
+                erro_cliente: Não foi possível abrir o cadastro deste cliente. Tente de novo.
+                qualificacao_resumo: Qualificação do cadastro, usada em {n} pasta(s).
+                qualificacao_vazia: Sem dados de qualificação no cadastro deste cliente.
+                ainda_falta: 'Ainda falta: {campos}. Dá para completar dentro da pasta, a qualificação se atualiza em todas.'
+                dica_junto: A qualificação de {n} pasta(s) vai junto para a pasta nova.
+                dica_confirme: Confirme os 3 últimos dígitos do {tipo} para continuar.
+                dica_sem_cliente: 'Sem cliente vinculado: dá para informar o documento depois, dentro da pasta.'
+                cadastrar_novo: 'Cadastrar “{nome}” como cliente novo'
+                cliente_novo: 'Cliente novo: {nome}'
+                cancelar_novo: Cancelar
+                doc_rotulo: CPF OU CNPJ
+                doc_erro: Dígitos não conferem. Confira o número digitado.
+                doc_ok: '{tipo} válido. O cliente nasce com este documento como chave.'
+                doc_existe_um: 'Este {tipo} já está cadastrado como {nome}, em 1 pasta.'
+                doc_existe: 'Este {tipo} já está cadastrado como {nome}, em {n} pastas.'
+                doc_oculto: 'Este {tipo} já está cadastrado no escritório, num cliente que você não vê.'
+                doc_mesma: É a mesma pessoa. Use o cadastro que já existe e aproveite a qualificação.
+                doc_d7: O documento é o que identifica o cliente no sistema. Duas pessoas de mesmo nome ficam separadas por ele, e a qualificação de todas as pastas se junta por ele.
+                erro_documento: Não foi possível conferir o documento agora. Tente de novo.
+                dica_doc_invalido: Informe um CPF ou CNPJ válido.
+                dica_marque_mesma: Marque a confirmação de que é a mesma pessoa.
+                dica_cadastro_novo: Cadastro novo pelo documento.
             concluida_no_periodo: Concluídas no período
         compartilhar:
             titulo: Compartilhar pasta {nup}

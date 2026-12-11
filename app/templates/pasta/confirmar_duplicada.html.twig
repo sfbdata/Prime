@@ -29,6 +29,10 @@
                     <form method="post" action="{{ path('pasta_new') }}" class="d-inline">
                         <input type="hidden" name="nome_cliente" value="{{ nomeCliente }}">
                         <input type="hidden" name="nome_acao" value="{{ nomeAcao }}">
+                        {# O cliente escolhido ou novo da Nova Pasta (cliente_id/cliente_digitos, cliente_documento/cliente_mesma) vai junto. #}
+                        {% for campo in ['cliente_id', 'cliente_digitos', 'cliente_documento', 'cliente_mesma'] %}
+                            {% if app.request.request.get(campo) %}<input type="hidden" name="{{ campo }}" value="{{ app.request.request.get(campo) }}">{% endif %}
+                        {% endfor %}
                         <input type="hidden" name="confirmar" value="1">
                         <input type="hidden" name="_token" value="{{ csrf_token('pasta_nova') }}">
                         <button type="submit" class="bjp-btn bjp-btn--primario">
