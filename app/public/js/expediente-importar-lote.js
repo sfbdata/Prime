@@ -53,17 +53,18 @@
     var INTERNA = ['ANEXOS', 'ANEXO', 'FINANCEIRO', 'PETICOES', 'PETICAO', 'COMPROVANTES', 'RECIBOS', 'NOTAS', 'FOTOS', 'IMAGENS',
         'AUDIENCIA', 'AUDIENCIAS', 'DECISOES', 'SENTENCA', 'CONTESTACAO', 'PROVAS', 'CORRESPONDENCIA', 'E-MAILS', 'EMAILS',
         'PESSOAL', 'PESSOAIS', 'IDENTIFICACAO', 'PROCURACAO', 'PROCURACOES', 'DIGITALIZADOS', 'SCANNER', 'ANDAMENTOS', 'CALCULOS'];
-    /* Resumo por tipo de cada linha (desenho 03 de 09/12, bj-lote.js `TIPOS`), nesta ordem de desempate. A chave
-       é o sufixo das traduções `expediente.js.lote.tipo_<chave>_um` e `_n`. */
+    /* Resumo por tipo de cada linha (desenho 03 de 09/12, bj-lote.js `TIPOS`), nesta ordem de desempate. As chaves
+       de tradução vão inteiras (singular e plural): o CatalogoDeTraducaoTest só reconhece chave literal. */
     var TIPOS_DO_LOTE = [
-        ['documento', /\.(pdf|doc|docx|odt|rtf|txt|md|pages)$/i],
-        ['planilha', /\.(xls|xlsx|xlsm|csv|ods|numbers)$/i],
-        ['imagem', /\.(jpe?g|png|gif|bmp|tiff?|webp|heic|heif|svg)$/i],
-        ['apresentacao', /\.(ppt|pptx|odp|key)$/i],
-        ['audio_video', /\.(mp3|m4a|wav|ogg|opus|amr|mp4|mov|avi|mkv|wmv|3gp)$/i],
-        ['email', /\.(eml|msg|mbox)$/i],
-        ['compactado', /\.(zip|rar|7z|tar|gz)$/i],
-        ['assinatura', /\.(p7s|p7m|pfx|cer|crt)$/i]
+        ['documento', /\.(pdf|doc|docx|odt|rtf|txt|md|pages)$/i, 'expediente.js.lote.tipo_documento_um', 'expediente.js.lote.tipo_documento_n'],
+        ['planilha', /\.(xls|xlsx|xlsm|csv|ods|numbers)$/i, 'expediente.js.lote.tipo_planilha_um', 'expediente.js.lote.tipo_planilha_n'],
+        ['imagem', /\.(jpe?g|png|gif|bmp|tiff?|webp|heic|heif|svg)$/i, 'expediente.js.lote.tipo_imagem_um', 'expediente.js.lote.tipo_imagem_n'],
+        ['apresentacao', /\.(ppt|pptx|odp|key)$/i, 'expediente.js.lote.tipo_apresentacao_um', 'expediente.js.lote.tipo_apresentacao_n'],
+        ['audio_video', /\.(mp3|m4a|wav|ogg|opus|amr|mp4|mov|avi|mkv|wmv|3gp)$/i, 'expediente.js.lote.tipo_audio_video_um', 'expediente.js.lote.tipo_audio_video_n'],
+        ['email', /\.(eml|msg|mbox)$/i, 'expediente.js.lote.tipo_email_um', 'expediente.js.lote.tipo_email_n'],
+        ['compactado', /\.(zip|rar|7z|tar|gz)$/i, 'expediente.js.lote.tipo_compactado_um', 'expediente.js.lote.tipo_compactado_n'],
+        ['assinatura', /\.(p7s|p7m|pfx|cer|crt)$/i, 'expediente.js.lote.tipo_assinatura_um', 'expediente.js.lote.tipo_assinatura_n'],
+        ['outro', null, 'expediente.js.lote.tipo_outro_um', 'expediente.js.lote.tipo_outro_n']
     ];
     var MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
@@ -504,7 +505,7 @@
     function tipoDoArquivo(fl) {
         var nome = String(fl.name || '');
         for (var i = 0; i < TIPOS_DO_LOTE.length; i++) {
-            if (TIPOS_DO_LOTE[i][1].test(nome)) { return TIPOS_DO_LOTE[i][0]; }
+            if (TIPOS_DO_LOTE[i][1] && TIPOS_DO_LOTE[i][1].test(nome)) { return TIPOS_DO_LOTE[i][0]; }
         }
 
         return 'outro';
@@ -520,11 +521,9 @@
     }
 
     function resumoDosTipos(conta) {
-        var ordem = TIPOS_DO_LOTE.map(function (t) { return t[0]; }).concat(['outro']);
-
-        return ordem.filter(function (k) { return conta[k]; })
-            .sort(function (a, b) { return conta[b] - conta[a]; })
-            .map(function (k) { return BJ_T.t('expediente.js.lote.tipo_' + k + (conta[k] === 1 ? '_um' : '_n'), { n: conta[k] }); })
+        return TIPOS_DO_LOTE.filter(function (t) { return conta[t[0]]; })
+            .sort(function (a, b) { return conta[b[0]] - conta[a[0]]; })
+            .map(function (t) { var n = conta[t[0]]; return BJ_T.t(n === 1 ? t[2] : t[3], { n: n }); })
             .join(' · ');
     }
 

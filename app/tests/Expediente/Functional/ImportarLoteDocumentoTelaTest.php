@@ -136,8 +136,10 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         $js = $this->ler('public/js/expediente-importar-lote.js');
         foreach (['documento', 'planilha', 'imagem', 'apresentacao', 'audio_video', 'email', 'compactado', 'assinatura'] as $tipo) {
             self::assertStringContainsString("['" . $tipo . "', /", $js);
+            self::assertStringContainsString("'expediente.js.lote.tipo_" . $tipo . "_um', 'expediente.js.lote.tipo_" . $tipo . "_n']", $js);
         }
-        self::assertStringContainsString("'expediente.js.lote.tipo_' + k + (conta[k] === 1 ? '_um' : '_n')", $js);
+        self::assertStringContainsString('BJ_T.t(n === 1 ? t[2] : t[3], { n: n })', $js);
+        self::assertStringNotContainsString("'expediente.js.lote.tipo_' +", $js);
         self::assertStringContainsString("'expediente.js.lote.aviso_compactado'", $js);
         self::assertStringContainsString('.il-tipos { font-size:11.5px; color:#5b7383; }', $this->ler('templates/expediente/_importar_lote_modal.html.twig'));
 
