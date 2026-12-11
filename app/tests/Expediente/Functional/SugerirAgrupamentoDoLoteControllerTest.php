@@ -57,9 +57,9 @@ final class SugerirAgrupamentoDoLoteControllerTest extends BuscaRapidaWebTestCas
     {
         $crawler = $client->request('GET', '/expediente');
         self::assertResponseIsSuccessful();
-        // IA disponível: o botão aparece na tabela e na pergunta D11 (filho direto dos botões da pergunta).
+        // IA disponível: o botão aparece no cabeçalho da tabela (a pergunta D11 saiu em 11/12; o botão dela também).
         self::assertCount(1, $crawler->filter('#il-raiz .il-cab > [data-il="sugerir"]'));
-        self::assertCount(1, $crawler->filter('#il-raiz .il-pergunta-botoes > [data-il="sugerir-pergunta"]'));
+        self::assertCount(0, $crawler->filter('#il-raiz [data-il="sugerir-pergunta"]'));
 
         return (string) $crawler->filter('#il-raiz')->attr('data-token');
     }

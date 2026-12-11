@@ -68,12 +68,13 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         self::assertStringNotContainsString('cliente já cadastrado', $js, 'o chip 6 do desenho é código morto e não entra');
     }
 
-    #[TestDox('o seletor L2 tem no máximo 4 níveis, começa no nível da resposta da pergunta e trava na importação')]
+    #[TestDox('o seletor L2 tem no máximo 6 níveis, começa no nível descoberto e trava na importação')]
     public function testJsSeletorDeNivel(): void
     {
         $js = $this->ler('public/js/expediente-importar-lote.js');
-        self::assertStringContainsString('if (z >= 4) { return; }', $js);
-        self::assertStringContainsString('montar(files, false, umCliente ? 0 : 1)', $js);
+        self::assertStringContainsString('if (z >= 6) { return; }', $js);
+        self::assertStringContainsString('montar(lista, false, nivelDoCliente(lista));', $js);
+        self::assertStringNotContainsString('s.pergunta', $js);
         self::assertStringContainsString('select.disabled = s.rodando || s.iniciou;', $js);
         self::assertStringContainsString('ops.length < 2', $js);
         self::assertStringContainsString("el('nivel').addEventListener('change'", $js);
