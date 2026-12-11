@@ -10,6 +10,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Expediente\DTO\ClienteResolvidoDaNovaPasta;
 use App\Expediente\Exception\DocumentoDaNovaPastaRecusadoException;
+use App\Expediente\Service\ConferenciaDoLote;
 use App\Expediente\Service\DocumentoDaNovaPasta;
 use App\Inteligencia\Exception\AgrupamentoDoLoteFalhouException;
 use App\Inteligencia\Exception\CaminhosDoLoteInvalidosException;
@@ -59,6 +60,7 @@ final class ImportarLoteController extends AbstractController
         private readonly SugerirAgrupamentoDoLoteUseCase $sugerirAgrupamento,
         private readonly LigarPastaImportadaDoDriveUseCase $ligarAoDrive,
         private readonly DocumentoDaNovaPasta $documentoDaNovaPasta,
+        private readonly ConferenciaDoLote $conferenciaDoLote,
     ) {
     }
 
@@ -206,6 +208,60 @@ final class ImportarLoteController extends AbstractController
         }
 
         return new JsonResponse($sugestao->paraJson());
+    }
+
+    /**
+     * Os avisos de cada linha antes de importar (docs/specs/importar-lote-avisos-cliente-e-origem.md): corpo JSON
+     * `{"_token": "...", "linhas": [{"nome", "documento", "codigo_origem"}]}`, resposta `{"linhas": [{"cliente", "origem"}]}`
+     * na mesma ordem. Só informa e só conta pasta que a pessoa vê. Mesma porta do lote: módulo Pastas e CSRF.
+     */
+    #[Route('/expediente/importar-lote/conferir', name: 'expediente_importar_lote_conferir', methods: ['POST'])]
+    public function conferir(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user   = $this->getUser();
+        $tenant = $this->tenantContext->getCurrentTenant();
+
+        if ($tenant === null || !$this->permissionChecker->canAccessModule($user, $tenant, 'pastas')) {
+            return $this->erro('Você não tem permissão para acessar o módulo de pastas.', Response::HTTP_FORBIDDEN);
+        }
+        try {
+            $corpo = $request->toArray();
+        } catch (JsonException) {
+            $corpo = [];
+        }
+        $token = $corpo['_token'] ?? '';
+        if (!is_string($token) || !$this->isCsrfTokenValid(self::CSRF, $token)) {
+            return $this->erro('Sessão expirada. Recarregue a página e tente de novo.', Response::HTTP_FORBIDDEN);
+        }
+        $linhas = $this->linhasDaConferencia($corpo['linhas'] ?? []);
+        if ($linhas === null) {
+            return $this->erro(sprintf('Confira no máximo %d pastas de uma vez.', ConferenciaDoLote::LIMITE_DE_LINHAS), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse(['linhas' => $this->conferenciaDoLote->conferir($linhas, $user, $tenant)]);
+    }
+
+    /**
+     * As linhas do corpo, só com texto (o que não é texto vira vazio, cortado ao tamanho das colunas). Null acima do limite.
+     *
+     * @return ?list<array{nome: string, documento: string, codigo: string}>
+     */
+    private function linhasDaConferencia(mixed $linhas): ?array
+    {
+        if (!is_array($linhas)) {
+            return [];
+        }
+        if (\count($linhas) > ConferenciaDoLote::LIMITE_DE_LINHAS) {
+            return null;
+        }
+        $texto = static fn (mixed $l, string $campo, int $max): string => is_array($l) && is_string($l[$campo] ?? null) ? mb_substr(trim($l[$campo]), 0, $max) : '';
+
+        return array_values(array_map(static fn (mixed $l): array => [
+            'nome' => $texto($l, 'nome', 255),
+            'documento' => $texto($l, 'documento', 30),
+            'codigo' => $texto($l, 'codigo_origem', 30),
+        ], $linhas));
     }
 
     /**
