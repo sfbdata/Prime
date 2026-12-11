@@ -28,6 +28,18 @@ emails:
         se_nao_foi: If it was not you, change your password now.
         botao: Change password
         nao_funcionar: 'If the button does not work, copy and paste this address into your browser:'
+    aviso_dois_fatores:
+        titulo: BlueJus security notice
+        ola: 'Hello, {nome}!'
+        ativada: Two-step verification was turned on for your BlueJus account. From now on, signing in asks for your password and the code from the app.
+        desativada: Two-step verification was turned off for your BlueJus account. Signing in asks only for your password again.
+        codigos_novos: New recovery codes were generated for your BlueJus account. The previous ones no longer work.
+        recuperacao_usada: 'A recovery code was used to sign in to your BlueJus account. {restantes, plural, =0 {None are left: generate new ones in Settings.} one {# code is left.} other {# codes are left.}}'
+        zerada_pelo_suporte: BlueJus support turned off two-step verification for your account, at your request. Signing in asks only for your password again.
+        se_foi_voce: If it was you, you do not need to do anything.
+        se_nao_foi: 'If it was not you, someone may have your password: create a new password now and contact BlueJus support.'
+        botao: Create a new password
+        nao_funcionar: 'If the button does not work, copy and paste this address into your browser:'
     codigo_exclusao_conta:
         titulo: Code to delete the account
         ola: 'Hello, {nome}!'

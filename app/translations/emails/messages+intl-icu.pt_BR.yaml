@@ -28,6 +28,19 @@ emails:
         se_nao_foi: Se não foi você, troque a sua senha agora.
         botao: Trocar a senha
         nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
+    # Aviso da verificação em duas etapas (App\Auth\DoisFatores\AvisoDeSeguranca); o assunto fica no PHP.
+    aviso_dois_fatores:
+        titulo: Aviso de segurança do BlueJus
+        ola: 'Olá, {nome}!'
+        ativada: A verificação em duas etapas foi ativada na sua conta do BlueJus. A partir de agora, a entrada pede a senha e o código do aplicativo.
+        desativada: A verificação em duas etapas foi desativada na sua conta do BlueJus. A entrada volta a pedir somente a senha.
+        codigos_novos: Foram gerados novos códigos de recuperação para a sua conta do BlueJus. Os anteriores deixaram de valer.
+        recuperacao_usada: 'Um código de recuperação foi usado para entrar na sua conta do BlueJus. {restantes, plural, =0 {Não resta nenhum: gere novos nas Configurações.} one {Resta # código.} other {Restam # códigos.}}'
+        zerada_pelo_suporte: O suporte do BlueJus desligou a verificação em duas etapas da sua conta, a seu pedido. A entrada volta a pedir somente a senha.
+        se_foi_voce: Se foi você, não precisa fazer nada.
+        se_nao_foi: 'Se não foi você, alguém pode estar com a sua senha: crie uma senha nova agora e fale com o suporte do BlueJus.'
+        botao: Criar senha nova
+        nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
     codigo_exclusao_conta:
         titulo: Código para excluir a conta
         ola: 'Olá, {nome}!'
