@@ -433,7 +433,11 @@ final class ConferenciaDoMedTest extends KernelTestCase
             'consumo' => [self::pagina('consumo', [self::item('consumo.do_mes', self::dadosDoConsumo(1001))])],
         ];
         $consumos = $this->createMock(MedConsumoDoMesRepository::class);
-        $consumos->method('daContaNoMes')->willThrowException(new \RuntimeException('falha de banco com dado sigiloso'));
+        $consumos->method('daContaNoMes')->willReturnCallback(function (): never {
+            $this->em->close();
+
+            throw new \RuntimeException('falha de banco com dado sigiloso');
+        });
         $console = new Console();
         $console->setAutoExit(false);
         $console->addCommand(new ConferirEspelhoDoMedCommand($this->useCase($this->conexao(), $consumos)));
@@ -535,12 +539,43 @@ final class ConferenciaDoMedTest extends KernelTestCase
         self::assertSame([], $this->correcoes());
     }
 
+    #[TestDox('20. conferência rodando há mais de uma hora (processo que caiu) vira falhou com processo_interrompido; a recente fica')]
+    public function testConferenciaPresaViraInterrompida(): void
+    {
+        $agora = $this->relogio->now();
+        $antiga = new MedConferenciaDiaria($agora->setTime(0, 0), $agora->modify('-61 minutes'));
+        $recente = new MedConferenciaDiaria($agora->setTime(0, 0), $agora->modify('-30 minutes'));
+        $this->em->persist($antiga);
+        $this->em->persist($recente);
+        $this->em->flush();
+        [$idDaAntiga, $idDaRecente] = [$antiga->getId(), $recente->getId()];
+
+        self::assertSame(EstadoDaConferencia::Boa, $this->conferir()->estado);
+
+        $banco = $this->conexaoDoBanco();
+        $estado = static fn (?int $id): array => array_values($banco->fetchAssociative('SELECT estado, motivo FROM med_conferencia_diaria WHERE id = ?', [$id]) ?: []);
+        self::assertSame(['falhou', 'processo_interrompido'], $estado($idDaAntiga));
+        self::assertSame(['rodando', null], $estado($idDaRecente));
+    }
+
+    #[TestDox('21. leitura que passa do prazo falha com prazo_esgotado, sem pedir a página seguinte')]
+    public function testLeituraComPrazoEsgotado(): void
+    {
+        $this->paginas = ['contas' => [self::pagina('contas', [], 1), self::pagina('contas', [])]];
+        $useCase = $this->useCase($this->conexao(), null, [3 => -1]);
+
+        $resultado = $useCase->executar();
+
+        self::assertSame([EstadoDaConferencia::Falhou, 'prazo_esgotado'], [$resultado->estado, $resultado->motivo]);
+        self::assertSame([], $this->chamadas, 'nenhuma página pedida depois do prazo');
+    }
+
     private function conferir(): ResultadoDaConferencia
     {
         return $this->useCase($this->conexao())->executar();
     }
 
-    /** @param array{0?: int, 1?: int, 2?: int} $tetos itens, páginas por seção e memória do leitor */
+    /** @param array{0?: int, 1?: int, 2?: int, 3?: int} $tetos itens, páginas por seção, memória e prazo do leitor */
     private function useCase(ConexaoComOMed $conexao, ?MedConsumoDoMesRepository $consumos = null, array $tetos = []): ConferirEspelhoDoMedUseCase
     {
         $c = self::getContainer();
@@ -553,6 +588,7 @@ final class ConferenciaDoMedTest extends KernelTestCase
             $tetos[0] ?? LeitorDoRetratoDoMed::TETO_DE_ITENS,
             $tetos[1] ?? LeitorDoRetratoDoMed::TETO_DE_PAGINAS_POR_SECAO,
             $tetos[2] ?? LeitorDoRetratoDoMed::TETO_DE_MEMORIA,
+            $tetos[3] ?? LeitorDoRetratoDoMed::PRAZO_DA_LEITURA,
         );
 
         return new ConferirEspelhoDoMedUseCase(

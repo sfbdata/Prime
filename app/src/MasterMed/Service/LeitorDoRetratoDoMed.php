@@ -48,6 +48,12 @@ final class LeitorDoRetratoDoMed
      */
     public const TETO_DE_MEMORIA = 96 * 1024 * 1024;
 
+    /** A memória nunca passa desta fração do `memory_limit` do PHP, qualquer que seja a do início (o worker usa 256M). */
+    public const FRACAO_DO_LIMITE_DO_PHP = 0.75;
+
+    /** Quanto a leitura do retrato inteiro pode durar, em segundos: o worker do agendador é um só e as outras tarefas esperam. */
+    public const PRAZO_DA_LEITURA = 600;
+
     /** O cursor opaco do Med: inteiro não negativo ou texto que vai na URL sem codificar (assinado como enviado). */
     private const PADRAO_DO_CURSOR = '/^[A-Za-z0-9._~-]{1,200}$/D';
 
@@ -72,6 +78,7 @@ final class LeitorDoRetratoDoMed
         private readonly int $tetoDeItens = self::TETO_DE_ITENS,
         private readonly int $tetoDePaginasPorSecao = self::TETO_DE_PAGINAS_POR_SECAO,
         private readonly int $tetoDeMemoria = self::TETO_DE_MEMORIA,
+        private readonly int $prazoDaLeitura = self::PRAZO_DA_LEITURA,
     ) {
     }
 
@@ -81,9 +88,10 @@ final class LeitorDoRetratoDoMed
         $itens = [];
         $inicios = [];
         $total = 0;
-        $memoriaMaxima = memory_get_usage(true) + $this->tetoDeMemoria;
+        $memoriaMaxima = $this->memoriaMaxima();
+        $prazo = $this->relogio->now()->getTimestamp() + $this->prazoDaLeitura;
         foreach (SecaoDaConferencia::cases() as $secao) {
-            [$itens[$secao->value], $inicios[$secao->value]] = $this->lerSecao($secao, $total, $memoriaMaxima);
+            [$itens[$secao->value], $inicios[$secao->value]] = $this->lerSecao($secao, $total, $memoriaMaxima, $prazo);
         }
 
         return new RetratoDoMed($itens, $inicios, $total);
@@ -92,11 +100,14 @@ final class LeitorDoRetratoDoMed
     /**
      * @return array{0: list<FatoDoMed>, 1: \DateTimeImmutable} os itens da seção e o instante da primeira página
      */
-    private function lerSecao(SecaoDaConferencia $secao, int &$total, int $memoriaMaxima): array
+    private function lerSecao(SecaoDaConferencia $secao, int &$total, int $memoriaMaxima, int $prazo): array
     {
         [$itens, $chaves, $cursoresVistos, $cursor, $inicio] = [[], [], [], null, null];
         for ($pagina = 1; ; ++$pagina) {
             $instante = $this->relogio->now()->setTimezone(new \DateTimeZone('UTC'));
+            if ($instante->getTimestamp() > $prazo) {
+                throw ConferenciaInterrompida::prazoEsgotado();
+            }
             $inicio ??= $instante;
             $envelope = $this->pagina($secao, $cursor, $instante);
             foreach ($this->itensDaPagina($secao, $envelope->itens, $instante) as $fato) {
@@ -128,6 +139,33 @@ final class LeitorDoRetratoDoMed
         if ($total > $this->tetoDeItens || $paginasDemais || memory_get_usage(true) > $memoriaMaxima) {
             throw ConferenciaInterrompida::abandonada(ConferenciaInterrompida::RETRATO_GRANDE_DEMAIS);
         }
+    }
+
+    /**
+     * O crescimento permitido a partir do início da leitura, sem passar de 75% do `memory_limit` do PHP: um processo que
+     * já começa pesado abandona antes de cair por falta de memória (o que deixaria a conferência `rodando`).
+     */
+    private function memoriaMaxima(): int
+    {
+        $maxima = memory_get_usage(true) + $this->tetoDeMemoria;
+        $limiteDoPhp = self::emBytes((string) \ini_get('memory_limit'));
+
+        return $limiteDoPhp > 0 ? min($maxima, (int) ($limiteDoPhp * self::FRACAO_DO_LIMITE_DO_PHP)) : $maxima;
+    }
+
+    /** `256M`, `1G`, `524288` em bytes; `-1` (sem limite) ou valor ilegível vira 0. */
+    private static function emBytes(string $valor): int
+    {
+        if (preg_match('/^\s*(\d+)\s*([KMG]?)\s*$/iD', $valor, $partes) !== 1) {
+            return 0;
+        }
+
+        return (int) $partes[1] * match (strtoupper($partes[2])) {
+            'K' => 1024,
+            'M' => 1024 ** 2,
+            'G' => 1024 ** 3,
+            default => 1,
+        };
     }
 
     /** Uma página pedida, assinada e lida, com o envelope conferido. */

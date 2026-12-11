@@ -9,7 +9,8 @@ namespace App\MasterMed\Exception;
  *
  * - abandonada: o Med respondeu fora do contrato (campo proibido ou desconhecido, formato, seção trocada, cursor
  *   repetido, teto, remoções demais). Vai ao registro de segurança.
- * - falhou: o Med não respondeu (transporte, tempo) ou respondeu com status diferente de 200.
+ * - falhou: o Med não respondeu (transporte, tempo), respondeu com status diferente de 200 ou a leitura inteira passou
+ *   do prazo.
  *
  * O motivo é um código curto (até 60), com no máximo o NOME de um campo, nunca o valor.
  */
@@ -25,6 +26,7 @@ final class ConferenciaInterrompida extends \RuntimeException
     public const RESPOSTA_GRANDE_DEMAIS = 'resposta_grande_demais';
     public const REMOCOES_DEMAIS = 'remocoes_demais';
     public const SEM_RESPOSTA = 'sem_resposta';
+    public const PRAZO_ESGOTADO = 'prazo_esgotado';
 
     /** @param array<string, int> $numeros só contagens, para o registro de segurança (nunca id nem nome) */
     private function __construct(
@@ -66,5 +68,11 @@ final class ConferenciaInterrompida extends \RuntimeException
     public static function semResposta(): self
     {
         return new self(false, self::SEM_RESPOSTA);
+    }
+
+    /** A leitura do retrato inteiro passou do prazo: o Med lento demais não segura o worker do agendador. */
+    public static function prazoEsgotado(): self
+    {
+        return new self(false, self::PRAZO_ESGOTADO);
     }
 }

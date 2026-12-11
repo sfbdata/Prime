@@ -50,6 +50,11 @@ final class ConferirEspelhoDoMedUseCase
 
     public const ERRO_AO_APLICAR = 'erro_ao_aplicar';
 
+    public const PROCESSO_INTERROMPIDO = 'processo_interrompido';
+
+    /** Segundos depois do início em que uma conferência ainda `rodando` é dada como interrompida. */
+    public const PRESA_DEPOIS_DE = 3600;
+
     public function __construct(
         private readonly ConexaoComOMed $conexao,
         private readonly LeitorDoRetratoDoMed $leitor,
@@ -92,9 +97,23 @@ final class ConferirEspelhoDoMedUseCase
     {
         $agora = $this->agora();
         $conferencia = new MedConferenciaDiaria($agora->setTime(0, 0), $agora);
-        $this->gravar(fn () => $this->em->persist($conferencia));
+        $this->gravar(function () use ($conferencia, $agora): void {
+            $this->encerrarAsInterrompidas($agora);
+            $this->em->persist($conferencia);
+        });
 
         return $conferencia;
+    }
+
+    /**
+     * Conferência ainda `rodando` há mais de uma hora não está rodando: o processo caiu antes de encerrá-la (a leitura
+     * tem prazo de 10 minutos). Vira `falhou` com `processo_interrompido`, para o Master não a ver rodando para sempre.
+     */
+    private function encerrarAsInterrompidas(\DateTimeImmutable $agora): void
+    {
+        foreach ($this->conferencias->rodandoIniciadasAntesDe($agora->modify('-' . self::PRESA_DEPOIS_DE . ' seconds')) as $presa) {
+            $presa->falhar(self::PROCESSO_INTERROMPIDO, $agora);
+        }
     }
 
     /** As remoções calculadas antes de mexer em qualquer coisa: acima da trava, abandona. */
