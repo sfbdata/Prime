@@ -13,6 +13,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\DTO\CriarPastaDTO;
 use App\Pasta\Exception\NumeroDePastaEmUsoException;
 use App\Pasta\Repository\PastaRepository;
+use App\Processo\Service\ValidadorNumeroCnj;
 use App\Service\PermissionChecker;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -24,6 +25,7 @@ final class CriarPastaUseCase
         private readonly PastaRepository $pastaRepository,
         private readonly ?PermissionChecker $permissoes = null,
         private readonly ?ClienteNovoDaNovaPasta $clienteNovo = null,
+        private readonly ValidadorNumeroCnj $validadorCnj = new ValidadorNumeroCnj(),
     ) {}
 
     /** Com `recusarNumeroEmUso` e o número já em outra pasta viva, lança `NumeroDePastaEmUsoException` (nada é gravado). */
@@ -44,12 +46,7 @@ final class CriarPastaUseCase
 
             // Sem `recusarNumeroEmUso`, o NUP explícito ainda pode repetir (acervo/Drive trazem 10A/10B e
             // números repetidos): a identidade de sincronização é o driveFolderId, não o NUP.
-            $pasta = new Pasta();
-            $pasta->setNup($nup);
-            $pasta->setNomeCliente($dto->nomeCliente);
-            $pasta->setNomeAcao($dto->nomeAcao);
-            $pasta->setCriadoPor($criadoPor);
-            $pasta->setTenant($tenant);
+            $pasta = $this->novaPasta($dto, $nup, $criadoPor, $tenant);
             if ($dto->criadorComoResponsavel) {
                 $pasta->setResponsavel($criadoPor);
             }
@@ -66,6 +63,31 @@ final class CriarPastaUseCase
         }
 
         return $criada;
+    }
+
+    private function novaPasta(CriarPastaDTO $dto, string $nup, User $criadoPor, Tenant $tenant): Pasta
+    {
+        $pasta = new Pasta();
+        $pasta->setNup($nup);
+        $pasta->setNomeCliente($dto->nomeCliente);
+        $pasta->setNomeAcao($dto->nomeAcao);
+        $pasta->setCodigoOrigem($dto->codigoOrigem);
+        $pasta->setProcessoOrigem($this->processoCnjValido($dto->processoOrigem));
+        $pasta->setCriadoPor($criadoPor);
+        $pasta->setTenant($tenant);
+
+        return $pasta;
+    }
+
+    /** O número CNJ mascarado (NNNNNNN-DD.AAAA.J.TR.OOOO), ou nulo quando não tem 20 dígitos ou o dígito verificador não confere. */
+    private function processoCnjValido(?string $processo): ?string
+    {
+        if ($processo === null || !$this->validadorCnj->digitoVerificadorConfere($processo)) {
+            return null;
+        }
+        $d = (string) preg_replace('/\D+/', '', $processo);
+
+        return sprintf('%s-%s.%s.%s.%s.%s', substr($d, 0, 7), substr($d, 7, 2), substr($d, 9, 4), $d[13], substr($d, 14, 2), substr($d, 16, 4));
     }
 
     private function numeroDaPasta(CriarPastaDTO $dto, Tenant $tenant): string|NumeroDePastaEmUsoException

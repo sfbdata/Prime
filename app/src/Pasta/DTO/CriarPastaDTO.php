@@ -26,6 +26,9 @@ final readonly class CriarPastaDTO
      * @param ?string $documentoNovo A Nova Pasta com cliente novo pelo documento (M1): CPF (11) ou CNPJ (14) só com dígitos,
      *                     que não existe no escritório. A pasta nasce com o cadastro novo (nome = `nomeCliente`) criado na mesma
      *                     transação. Ignorado se `clienteId` vier.
+     * @param ?string $codigoOrigem O código de origem lido do nome da pasta pelo "Importar em lote". Só informativo.
+     * @param ?string $processoOrigem O número CNJ lido do nome da pasta pelo "Importar em lote". O UseCase só grava se o
+     *                     formato e o dígito verificador conferem; inválido é ignorado (a pasta nasce sem ele).
      */
     public function __construct(
         public ?string $nup = null,
@@ -36,5 +39,7 @@ final readonly class CriarPastaDTO
         public bool $recusarNumeroEmUso = false,
         public ?int $clienteId = null,
         public ?string $documentoNovo = null,
+        public ?string $codigoOrigem = null,
+        public ?string $processoOrigem = null,
     ) {}
 }
