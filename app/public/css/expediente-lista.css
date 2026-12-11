@@ -655,6 +655,7 @@
 .exp-ctx {
     position: fixed; z-index: 2147483000;
     width: 250px; max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px); overflow: auto;   /* dc 09.12.26 L.465: o menu rola em janela baixa */
     background: var(--ex-card, #fff);
     border: 1px solid var(--ex-borda-menu, #d3dde4);
     border-radius: 4px;
@@ -664,6 +665,12 @@
     animation: exTip .14s ease-out;
 }
 .exp-ctx--marcador { width: 220px; }
+/* Botão fechar do menu da linha (dc 09.12.26 L.466): 24x24, borda #c9d6df, fundo #eef2f5; no hover vira #3b8fc2. */
+.exp-ctx-titulo--com-fechar { display: flex; align-items: center; gap: 8px; }
+.exp-ctx-titulo--com-fechar > .exp-ctx-titulo-texto { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exp-ctx-fechar { width: 24px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid #c9d6df; border-radius: 4px; background: #eef2f5; color: #12242f; cursor: pointer; }
+.exp-ctx-fechar:hover, .exp-ctx-fechar:focus-visible { background: #3b8fc2; border-color: #3b8fc2; color: #fff; outline: none; }
+.exp-ctx-fechar .bi { font-size: 12px; -webkit-text-stroke: .5px currentColor; }
 .exp-ctx[hidden] { display: none; }
 @keyframes exTip { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .exp-ctx { animation: none; } }
