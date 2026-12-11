@@ -58,6 +58,20 @@ class Pasta implements Auditavel, TenantAware
     #[ORM\Column(name: 'drive_folder_id', length: 255, nullable: true)]
     private ?string $driveFolderId = null;
 
+    /**
+     * Código que a pasta tinha na origem (lido do nome da pasta do computador pelo "Importar em lote", ex.: "(123) MARIA").
+     * Só informativo: o número da pasta no sistema continua sendo o `nup`. Nulo = a pasta não veio de lá com código.
+     */
+    #[ORM\Column(name: 'codigo_origem', length: 30, nullable: true)]
+    private ?string $codigoOrigem = null;
+
+    /**
+     * Número do processo (CNJ, já mascarado NNNNNNN-DD.AAAA.J.TR.OOOO) lido do nome da pasta pelo "Importar em lote".
+     * Só aparece aqui se o dígito verificador conferiu. NÃO cria processo na pasta: é a anotação do que veio no nome.
+     */
+    #[ORM\Column(name: 'processo_origem', length: 25, nullable: true)]
+    private ?string $processoOrigem = null;
+
     #[ORM\Column(name: 'drive_synced_at', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $driveSyncedAt = null;
 
@@ -1086,6 +1100,31 @@ $this->documentos = new ArrayCollection();
     {
         $this->driveFolderId   = $driveFolderId;
         $this->driveManterNome = true;
+
+        return $this;
+    }
+
+    public function getCodigoOrigem(): ?string
+    {
+        return $this->codigoOrigem;
+    }
+
+    public function setCodigoOrigem(?string $codigoOrigem): self
+    {
+        $codigoOrigem = $codigoOrigem === null ? '' : mb_substr(trim($codigoOrigem), 0, 30);
+        $this->codigoOrigem = $codigoOrigem === '' ? null : $codigoOrigem;
+
+        return $this;
+    }
+
+    public function getProcessoOrigem(): ?string
+    {
+        return $this->processoOrigem;
+    }
+
+    public function setProcessoOrigem(?string $processoOrigem): self
+    {
+        $this->processoOrigem = $processoOrigem;
 
         return $this;
     }

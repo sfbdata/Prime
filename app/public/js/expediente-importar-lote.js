@@ -885,6 +885,9 @@
             if (p.doc) { dados.append('documento', p.doc); }
             // Complemento lido do nome (o servidor o grava como ação da pasta quando a linha não tem ação).
             if (p.complemento) { dados.append('complemento', p.complemento); }
+            // Código de origem e processo (CNJ) lidos do nome: o servidor revalida o processo e só então grava.
+            if (p.codigo) { dados.append('codigo_origem', p.codigo); }
+            if (p.processo) { dados.append('processo', p.processo); }
             var criada;
             try {
                 criada = await postar(raiz.dataset.urlPasta, dados);

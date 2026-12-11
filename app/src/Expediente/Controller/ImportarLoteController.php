@@ -143,6 +143,9 @@ final class ImportarLoteController extends AbstractController
             vincularAoCadastroDoMesmoNome: $ligarPeloNome && $cliente->clienteId === null && $cliente->documentoNovo === null,
             clienteId: $cliente->clienteId,
             documentoNovo: $cliente->documentoNovo,
+            // Lidos do nome da pasta no navegador: o UseCase revalida o processo (CNJ) e o inválido não grava.
+            codigoOrigem: trim((string) $request->request->get('codigo_origem', '')) ?: null,
+            processoOrigem: trim((string) $request->request->get('processo', '')) ?: null,
         );
     }
 
