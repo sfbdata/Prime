@@ -344,6 +344,11 @@ mensagem suspende conta e libera site em outro sistema. Precedente de HMAC no c�
 - **Ordem no tempo:** fato mais velho que o já gravado para aquele registro é descartado.
 - **Confirmação de ordem** também chega por aqui (`ordem.confirmada`, `ordem.recusada`).
 - Fica pronta antes de o Med existir: sem chamada, o painel mostra o estado vazio.
+- **Nada de dado de paciente** (auditoria de 11/12/2026): nem a entrada (`dados` de cada fato) nem a coluna
+  `dados` da `MedOrdem` (texto livre hoje, `MedOrdem.php`) guardam nome, documento, contato ou qualquer dado de saúde
+  de paciente. A entrada (P2) aceita só os campos da lista fechada da seção 8 e recusa o resto (422), com assinatura
+  em tempo constante, janela e anti-repetição; ela não grava o `dados` da ordem. Quem grava é o P3 (ordens do Master),
+  com lista fechada por tipo de ordem (seção 7.3) e teto de tamanho.
 
 ### 7.2 API 2: o Med serve (BlueJus → Med)
 

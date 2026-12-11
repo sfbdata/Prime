@@ -97,11 +97,11 @@ final class DjenController extends AbstractController
         $total = $this->publicacaoRepository->countByFiltros($tenant, $filtros, $ocultos);
         $indicadores = $this->publicacaoRepository->contarIndicadoresDoTenant($tenant, new \DateTimeImmutable('today'), $ocultos);
 
-        $publicacoes = $this->publicacaoRepository->listarItensDoTenant($tenant, $filtros, $pagina, self::POR_PAGINA, $ocultos);
+        $publicacoes = $this->publicacaoRepository->listarItensDoTenant($tenant, $filtros, $pagina, self::POR_PAGINA, $ocultos, $this->criterioDaPastaVisivel());
 
         return $this->render('djen/index.html.twig', [
             'publicacoes' => $publicacoes,
-            'prazos' => $this->prazosDasPublicacoes->dosItens($tenant, $publicacoes, new \DateTimeImmutable('today')),
+            'prazos' => $this->prazosDasPublicacoes->dosItens($tenant, $publicacoes, new \DateTimeImmutable('today'), $this->pastasOcultas($tenant)),
             'abrir' => (int) $request->query->get('abrir', 0),
             'filtros' => $filtros,
             'tribunais' => $this->publicacaoRepository->listarTribunaisDoTenant($tenant),
@@ -321,6 +321,21 @@ final class DjenController extends AbstractController
         return $this->voltarDoLote($request);
     }
 
+    /**
+     * O critério do cadeado para o número e o link da pasta na lista: a de menor id do processo pode ser oculta
+     * para a pessoa (mesma regra da tela da publicação).
+     *
+     * @return (callable(QueryBuilder, string): ?string)|null
+     */
+    private function criterioDaPastaVisivel(): ?callable
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User
+            ? fn (QueryBuilder $qb, string $alias): ?string => $this->acessoAPasta->criterioDeVisivel($qb, $alias, $user)
+            : null;
+    }
+
     #[Route('/{id}', name: 'push_processual_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id, Request $request, FormatadorTeorDjen $formatadorTeor): Response
     {
@@ -414,6 +429,14 @@ final class DjenController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof User ? $this->acessoAPasta->numerosDeProcessoOcultos($user, $tenant) : [];
+    }
+
+    /** @return list<int> ids das pastas ocultas para a pessoa (cadeado e acesso restrito): o prazo delas sai do selo */
+    private function pastasOcultas(Tenant $tenant): array
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User ? $this->acessoAPasta->idsDasPastasOcultas($user, $tenant) : [];
     }
 
     /**

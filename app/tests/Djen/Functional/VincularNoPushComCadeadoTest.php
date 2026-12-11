@@ -195,6 +195,48 @@ final class VincularNoPushComCadeadoTest extends JusPrimeWebTestCase
         self::assertStringContainsString('permissão', (string) $this->ultimoAviso());
     }
 
+    #[TestDox('Pelo id: a pasta oculta responde a mesma recusa do id que não existe; a que só se visualiza segue com o aviso de permissão')]
+    public function testPeloIdOcultoRespondeIgualAoInexistente(): void
+    {
+        $oculta = $this->criarPasta($this->tenant, 'CLIENTE OCULTO');
+        $this->trancar($oculta, $this->primario);
+        $somenteLeitura = $this->criarPasta($this->tenant, 'CLIENTE SO LEITURA');
+        $this->trancar($somenteLeitura, $this->primario, [[$this->ana, NivelDeAcesso::Visualizar]]);
+        $this->entrar($this->ana, $this->tenant);
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'pasta_id' => $oculta->getId()]);
+        self::assertResponseRedirects('/push-processual');
+        $mensagemOculta = $this->ultimoAviso();
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'pasta_id' => 999999999]);
+        self::assertSame($this->ultimoAviso(), $mensagemOculta);
+        self::assertSame('Pasta não encontrada.', $mensagemOculta);
+        self::assertFalse($this->vinculado($oculta));
+
+        $this->postar('/push-processual/publicacoes/processo/vincular', ['numero' => self::NUMERO, 'pasta_id' => $somenteLeitura->getId()]);
+        self::assertStringContainsString('permissão', (string) $this->ultimoAviso());
+    }
+
+    #[TestDox('Desvincular da pasta oculta responde como a pasta sem o processo e não desvincula')]
+    public function testDesvincularDaPastaOcultaNaoARevela(): void
+    {
+        $oculta = $this->pastaTrancadaComOProcesso();
+        $livre = $this->criarPasta($this->tenant, 'CLIENTE LIVRE');
+        $livre->vincularProcesso($this->processo);
+        $semOProcesso = $this->criarPasta($this->tenant, 'CLIENTE SEM PROCESSO');
+        $this->em()->flush();
+        $this->entrar($this->ana, $this->tenant);
+
+        $this->postar('/push-processual/publicacoes/processo/desvincular', ['numero' => self::NUMERO, 'pasta_id' => $oculta->getId()]);
+        self::assertResponseRedirects('/push-processual');
+        $mensagemOculta = $this->ultimoAviso();
+
+        $this->postar('/push-processual/publicacoes/processo/desvincular', ['numero' => self::NUMERO, 'pasta_id' => $semOProcesso->getId()]);
+        self::assertSame($this->ultimoAviso(), $mensagemOculta);
+        self::assertSame('O processo não está vinculado a esta pasta.', $mensagemOculta);
+        self::assertTrue($this->vinculado($oculta));
+    }
+
     #[TestDox('O primário vincula normalmente o processo da pasta trancada')]
     public function testPrimarioVincula(): void
     {

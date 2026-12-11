@@ -19,13 +19,17 @@ final class PrazosDasPublicacoes
     }
 
     /**
+     * O prazo que o teor gerou numa pasta oculta para a pessoa (`$pastasOcultas`) não entra no selo; o prazo escolhido
+     * na própria publicação continua.
+     *
      * @param list<PublicacaoDjenListaItem> $itens
+     * @param list<int>                     $pastasOcultas
      *
      * @return array<int, PrazoDaPublicacao> só as publicações que têm prazo
      */
-    public function dosItens(Tenant $tenant, array $itens, \DateTimeImmutable $hoje): array
+    public function dosItens(Tenant $tenant, array $itens, \DateTimeImmutable $hoje, array $pastasOcultas = []): array
     {
-        $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, array_map(static fn (PublicacaoDjenListaItem $i): int => $i->id, $itens));
+        $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, array_map(static fn (PublicacaoDjenListaItem $i): int => $i->id, $itens), $pastasOcultas);
         $prazos = [];
         foreach ($itens as $item) {
             $teor = $doTeor[$item->id] ?? null;

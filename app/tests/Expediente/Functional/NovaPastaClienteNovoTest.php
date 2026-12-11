@@ -60,7 +60,7 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
         $this->em()->flush();
         $this->entrar($this->primario, $this->tenant);
 
-        $this->client->request('GET', '/expediente/nova-pasta/documento?d=' . urlencode(self::CPF));
+        $this->postarDocumento(self::CPF);
 
         $corpo = (string) $this->client->getResponse()->getContent();
         $dados = json_decode($corpo, true, 512, \JSON_THROW_ON_ERROR);
@@ -70,7 +70,7 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
         }
     }
 
-    #[TestDox('consulta: restrito fora do escopo recebe só oculto; outro escritório não aparece; sem módulo é 403')]
+    #[TestDox('consulta: restrito fora do escopo acha o cliente (regra do dono 11/12/2026) sem contar a pasta que não vê; sem permissão de ver cliente, só oculto; outro escritório não aparece; sem módulo é 403')]
     public function testConsultaOcultoOutroEscritorioESemModulo(): void
     {
         $rita = $this->criarColaborador($this->tenant, 'Rita Restrita', [...self::PERMISSOES, 'modules.clientes.view', 'resources.cliente.view']);
@@ -81,14 +81,29 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
         $pasta->addCliente($this->cliente);
         ClientePFFactory::createOne(['nomeCompleto' => 'Alheio', 'cpf' => self::CPF_LIVRE]);
         $sem = $this->criarColaborador($this->tenant, 'Sem Modulo', ['modules.clientes.view']);
+        $semCliente = $this->criarColaborador($this->tenant, 'Sem Cliente', self::PERMISSOES);
         $this->em()->flush();
 
         $this->entrar($rita, $this->tenant);
-        self::assertSame(['oculto' => true], $this->consultar(self::CPF)['existe']);
+        self::assertSame(['id' => $this->cliente->getId(), 'nome' => 'MARIA CADASTRO', 'pastas' => 0], $this->consultar(self::CPF)['existe']);
         self::assertNull($this->consultar(self::CPF_LIVRE)['existe']);
 
+        $this->entrar($semCliente, $this->tenant);
+        self::assertSame(['oculto' => true], $this->consultar(self::CPF)['existe']);
+
         $this->entrar($sem, $this->tenant);
+        $this->postarDocumento(self::CPF);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    #[TestDox('consulta: só por POST com o token (o documento fica fora da URL e do log); GET é 405 e sem token é 403')]
+    public function testConsultaSoPorPostComToken(): void
+    {
+        $this->entrar($this->primario, $this->tenant);
+
         $this->client->request('GET', '/expediente/nova-pasta/documento?d=' . urlencode(self::CPF));
+        self::assertResponseStatusCodeSame(405);
+        $this->postarDocumento(self::CPF, 'errado');
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -156,7 +171,7 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
         self::assertSame(1, $this->em()->getRepository(ClientePF::class)->count(['tenant' => $this->tenant]));
     }
 
-    #[TestDox('pasta_new: documento de cliente que a pessoa não vê dá 422 mesmo com "mesma pessoa"')]
+    #[TestDox('pasta_new: sem a permissão de ver cliente o documento dá 422 mesmo com "mesma pessoa"; o restrito fora do escopo liga ao cliente')]
     public function testOculto(): void
     {
         $rita = $this->criarColaborador($this->tenant, 'Rita Restrita', [...self::PERMISSOES, 'modules.clientes.view', 'resources.cliente.view']);
@@ -166,12 +181,20 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
         $pasta->setResponsavel($this->primario);
         $pasta->addCliente($this->cliente);
         $this->em()->flush();
-        $this->entrar($rita, $this->tenant);
+        $semCliente = $this->criarColaborador($this->tenant, 'Sem Cliente', self::PERMISSOES);
+        $this->em()->flush();
 
+        $this->entrar($semCliente, $this->tenant);
         $this->criar(['nome_cliente' => 'x', 'cliente_documento' => self::CPF, 'cliente_mesma' => '1']);
-
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Este documento já está cadastrado num cliente que você não vê.', $this->resposta()['erro']);
+
+        // Regra do dono (11/12/2026): o restrito liga a pasta nova ao cliente cujas pastas estão fora do escopo dele.
+        $this->entrar($rita, $this->tenant);
+        $this->criar(['nome_cliente' => 'x', 'cliente_documento' => self::CPF, 'cliente_mesma' => '1']);
+        self::assertResponseIsSuccessful();
+        $nova = $this->em()->getRepository(\App\Pasta\Entity\Pasta::class)->findOneBy(['nup' => $this->resposta()['nup'], 'tenant' => $this->tenant]);
+        self::assertSame($this->cliente->getId(), $nova?->getClientePrincipal()?->getId());
     }
 
     #[TestDox('pasta_new: sem documento segue como hoje; com cliente_id vale o PR 3 e o documento é ignorado')]
@@ -199,10 +222,15 @@ final class NovaPastaClienteNovoTest extends JusPrimeWebTestCase
     /** @return array<string, mixed> */
     private function consultar(string $documento): array
     {
-        $this->client->request('GET', '/expediente/nova-pasta/documento?d=' . urlencode($documento));
+        $this->postarDocumento($documento);
         self::assertResponseIsSuccessful();
 
         return $this->resposta();
+    }
+
+    private function postarDocumento(string $documento, string $token = 'TOKEN_ajax'): void
+    {
+        $this->client->xmlHttpRequest('POST', '/expediente/nova-pasta/documento', ['d' => $documento], [], ['HTTP_X_CSRF_TOKEN' => $token]);
     }
 
     /** @return array<string, mixed> */

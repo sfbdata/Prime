@@ -1737,7 +1737,15 @@
         pintar();
         if (!documentoValido(doc)) { return; }
         docTimer = setTimeout(function () {
-            fetch(modal.getAttribute('data-url-documento') + '?d=' + encodeURIComponent(doc), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            /* POST com o documento no corpo: fora do log de acesso e do histórico do navegador. */
+            var metaDoc = document.querySelector('meta[name="csrf-token"]');
+            var corpoDoc = new URLSearchParams();
+            corpoDoc.set('d', doc);
+            fetch(modal.getAttribute('data-url-documento'), {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': metaDoc ? metaDoc.getAttribute('content') : '' },
+                body: corpoDoc
+            })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .catch(function () { return null; })
                 .then(function (d) {
@@ -1913,6 +1921,11 @@
         var q = cliente.value.trim();
         if (q.length >= 2 && !sel && !carregando) { pesquisar(q); }
     });
+
+    /* O fundo do desenho (rgba(15,32,43,.35), expediente-lista-12.css): o do Bootstrap nasce no body, fora da janela.
+       A classe entra antes de o fundo aparecer e sai depois de ele sumir. Fechar por clique fora e por Esc continua. */
+    modal.addEventListener('show.bs.modal', function () { document.body.classList.add('exp-nova-aberta'); });
+    modal.addEventListener('hidden.bs.modal', function () { document.body.classList.remove('exp-nova-aberta'); });
 
     /* Arrastar pelo cabeçalho (dc `arrastarNova`), sem sair da tela. */
     var cab = modal.querySelector('.js-nova-arrastar');

@@ -710,6 +710,10 @@
 
 /* ── Nova Pasta do desenho (dc L.265-279) ───────────────────────────── */
 .exp-nova .modal-content { border: 0; border-radius: 4px; box-shadow: 0 18px 50px rgba(15,32,43,.3); }
+/* Desenho 03 VS 09.12.26 (dc 296-298, `novaY`): a janela abre em top:14vh, centrada só na horizontal, e o fundo é
+   rgba(15,32,43,.35). O fundo é o do Bootstrap (fora da janela, no body): a classe vem do expediente-lista.js. */
+.exp-nova .modal-dialog { margin-top: 14vh; margin-left: auto; margin-right: auto; }
+body.exp-nova-aberta > .modal-backdrop { --bs-backdrop-bg: #0f202b; --bs-backdrop-opacity: .35; }
 .exp-nova-cab { background: #0a6fa0; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; cursor: move; user-select: none; border-radius: 4px 4px 0 0; }
 .exp-nova-cab > .bi { font-size: 18px; }
 .exp-nova-titulo { flex: 1; font-size: 16px; font-weight: 700; }
@@ -729,7 +733,8 @@
 .exp-nova-obrig { color: #c0392b; }
 .exp-nova-campo input { height: 40px; border: 1px solid #d6e0e7; border-radius: 4px; padding: 0 12px; font: inherit; font-size: 15px; color: #0f202b; outline: none; box-sizing: border-box; background: #fff; }
 .exp-nova-campo input.is-preenchido { border-color: #0a6fa0; }
-.exp-nova-campo input:focus-visible { box-shadow: 0 0 0 3px rgba(10,111,160,.12); }
+/* Desenho 03 VS 09.12.26 (dc 30, 302): campos sem sombra de foco (a borda azul marca o preenchido) e placeholder #5b7383. */
+.exp-nova input::placeholder { color: #5b7383; opacity: 1; }
 .exp-nova-campo--acao.is-desligado { opacity: .55; }
 .exp-nova-campo input:disabled { background: #f4f7f9; }
 .exp-nova-existe { font-size: 12px; color: #0a6fa0; }
@@ -771,6 +776,9 @@
 .exp-nova-dica { flex: 0 0 100%; order: -1; font-size: 12px; color: #8496a3; line-height: 1.4; }
 .exp-nova-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; padding: 16px 20px; border-top: 1px solid #eef2f5; margin-top: 14px; }
 .exp-nova-rodape .exp-btn--azul:disabled { background: #9fbccd; cursor: not-allowed; opacity: 1; transform: none; }
+/* Salvar do desenho 03 VS 09.12.26 (dc 312): padding 0 20px e, no hover, só scale(1.03) (a cor não muda). */
+.exp-nova-rodape .exp-nova-salvar { padding: 0 20px; }
+.exp-nova-rodape .exp-nova-salvar:hover:not(:disabled) { background: #0a6fa0; }
 /* "Importar em lote" à esquerda do rodapé (desenho 03 VS 30.10.26 dc L.285). */
 .exp-nova-lista > .exp-nova-cadastrar { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: none; background: #f7fbfd; font: inherit; font-size: 13px; color: #0a6fa0; font-weight: bold; text-align: left; cursor: pointer; }
 .exp-nova-lista > .exp-nova-cadastrar:hover { background: #e5f1f7; }
