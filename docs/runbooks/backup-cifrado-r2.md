@@ -13,7 +13,7 @@ nunca na VPS. Quem invadir a VPS ou roubar o token do R2 não consegue ler as c�
 
 **Sobre o nome do BlueJus:** hoje o banco do BlueJus não passa pelo `backup-postgres.sh`. Ele tem o `scripts/backup-db.sh`
 (cron 02:30, `pg_dump` em `.sql.gz`, 7 cópias em `/var/backups/jusprime`), que **continua como está**. O nome `jusprime`
-é novo e vale só para esta rotina. Os dumps dela ficam em `/opt/backups/jusprime` (14 dias).
+é novo e vale só para esta rotina. Os dumps dela ficam em `/opt/backups/jusprime` (3 dias, para poupar disco; a Videoconferência, que é pequena, guarda 14).
 
 **Arquivos na VPS (fora do git), em `/opt/bluejus-backup-r2/`:**
 - `age-destinatario.txt`: a chave **pública** (não é segredo);
@@ -89,15 +89,33 @@ sudo stat -c '%a %U' /opt/bluejus-backup-r2/r2.env /opt/bluejus-backup-r2/age-de
 
 Esperado: as 5 linhas `RCLONE_CONFIG_R2_...` e o modo `600 root` no `r2.env`.
 
-## 6. Rodar uma vez à mão para cada sistema
+## 6. Conferir o disco e o backup-postgres.sh, e rodar uma vez à mão
 
-O script só existe na VPS depois que este PR for mergeado e publicado. Confirme que o `backup-postgres.sh` está em
-`/opt/bluejus-infra/backup-postgres.sh` e que o script novo está em `/opt/jusprime/scripts/vps/` (ajuste o caminho se
-o repositório estiver em outra pasta).
+**6.1. O backup-postgres.sh existe e é executável:**
 
 ```bash
 # Execute manualmente no terminal externo (na VPS)
-sudo /opt/jusprime/scripts/vps/backup-cifrado-r2.sh jusprime_db_prod jusprime 14
+test -x /opt/bluejus-infra/backup-postgres.sh && echo ok || echo FALTA
+```
+
+Se der `FALTA`, **PARE e avise o Coordenador**.
+
+**6.2. Medir o disco:**
+
+```bash
+# Execute manualmente no terminal externo (na VPS)
+df -h /
+sudo du -sh /var/backups/jusprime /opt/backups/* 2>/dev/null
+```
+
+Se o uso do disco passar de 80%, **PARE e avise o Coordenador**.
+
+**6.3. Rodar à mão.** O script só existe na VPS depois que este PR for mergeado e publicado. Confirme que ele está em
+`/opt/jusprime/scripts/vps/` (ajuste o caminho se o repositório estiver em outra pasta).
+
+```bash
+# Execute manualmente no terminal externo (na VPS)
+sudo /opt/jusprime/scripts/vps/backup-cifrado-r2.sh jusprime_db_prod jusprime 3
 sudo /opt/jusprime/scripts/vps/backup-cifrado-r2.sh bluejus_videoconferencia_db bluejus-videoconferencia 14
 ```
 
@@ -107,27 +125,44 @@ veja a seção 9.
 
 ## 7. Crontab (o cron da VPS roda em UTC: Brasília é UTC menos 3 horas)
 
-Horários já ocupados no cron da VPS (UTC), conferidos em `docs/` e no roteiro do R2:
+Horários já ocupados no cron da VPS (UTC):
 - 02:15, cópia diária do backup de uploads;
 - 02:30, `backup-db.sh` (dump do BlueJus em `.sql.gz`);
-- 03:35, dump da Videoconferência (`backup-postgres.sh`).
+- 03:35, dump da Videoconferência, **se** a linha do roteiro da videoconferência (B3.2) já foi posta (veja abaixo).
 
 E as tarefas do próprio sistema (agendador, em horário de Brasília): purga às 00:00, 00:40 e 00:50, espelho às 03:30 e
-04:30. Os dois horários escolhidos ficam fora de tudo isso e separados entre si:
+04:30.
 
 | Sistema | Brasília | UTC (o que vai no crontab) |
 |---|---|---|
 | BlueJus (`jusprime`) | 01:50 | 04:50 |
-| Videoconferência | 02:20 | 05:20 |
+| Videoconferência | 00:35 | 03:35 (o mesmo horário do dump antigo) |
+
+Só faça isto depois dos dois `OK:` do passo 6. Primeiro, guarde uma cópia do crontab e veja se a linha antiga da
+Videoconferência existe, para não haver dois dumps por dia:
 
 ```bash
 # Execute manualmente no terminal externo (na VPS)
 sudo crontab -l > ~/crontab-antes-backup-r2.bak
-(sudo crontab -l; echo "50 4 * * * /opt/jusprime/scripts/vps/backup-cifrado-r2.sh jusprime_db_prod jusprime 14 >> /var/log/bluejus-backup-r2.log 2>&1"; echo "20 5 * * * /opt/jusprime/scripts/vps/backup-cifrado-r2.sh bluejus_videoconferencia_db bluejus-videoconferencia 14 >> /var/log/bluejus-backup-r2.log 2>&1") | sudo crontab -
-sudo crontab -l | grep backup-cifrado-r2
+sudo crontab -l | grep bluejus_videoconferencia_db
 ```
 
-Só faça isto depois dos dois `OK:` do passo 6. Na manhã seguinte confira:
+**Se a linha existir** (`35 3 * * * ... backup-postgres.sh bluejus_videoconferencia_db bluejus-videoconferencia 14`),
+a linha nova SUBSTITUI a antiga, no mesmo horário `35 3` (o backup cifrado já chama o `backup-postgres.sh`):
+
+```bash
+# Execute manualmente no terminal externo (na VPS)
+(sudo crontab -l | grep -v 'backup-postgres.sh bluejus_videoconferencia_db'; echo "50 4 * * * /opt/jusprime/scripts/vps/backup-cifrado-r2.sh jusprime_db_prod jusprime 3 >> /var/log/bluejus-backup-r2.log 2>&1"; echo "35 3 * * * /opt/jusprime/scripts/vps/backup-cifrado-r2.sh bluejus_videoconferencia_db bluejus-videoconferencia 14 >> /var/log/bluejus-backup-r2.log 2>&1") | sudo crontab -
+```
+
+**Se não existir**, o comando é o mesmo (o `grep -v` simplesmente não tira nada), também com `35 3`. Depois confira:
+
+```bash
+# Execute manualmente no terminal externo (na VPS)
+sudo crontab -l | grep -E 'backup-cifrado-r2|bluejus_videoconferencia_db'
+```
+
+Esperado: só duas linhas, as do `backup-cifrado-r2.sh`. Na manhã seguinte:
 
 ```bash
 # Execute manualmente no terminal externo (na VPS)
@@ -160,6 +195,12 @@ Ele baixa o `.age` mais novo, decifra, restaura num PostgreSQL descartável (sem
 termina com `OK: restauração completa. Tabelas e linhas no banco descartável: <tabelas> <linhas>`. Se preferir baixar
 pelo painel (abra o bucket, a pasta, o `.age` mais novo, **Download**), passe o arquivo no lugar do nome:
 `sh scripts/testar-restauracao-backup-cifrado.sh ~/Downloads/<arquivo>.dump.age ~/cofre/bluejus-backup-age.txt`.
+O restaurador usa `postgres:16` de propósito: o `pg_restore` 16 lê dump do PostgreSQL 15 e do 16, mas o 15 não lê o
+formato do 16, e a Videoconferência roda `postgres:16-alpine`. O dump decifrado fica numa pasta temporária criada com
+`umask 077` (só o seu usuário lê) e some ao fim. Se o computador desligar no meio, apague à mão:
+procure a pasta com `ls -d /tmp/tmp.*/banco.dump` e apague a pasta que aparecer
+(`rm -rf /tmp/tmp.XXXXXXXXXX`, com o nome que o `ls` mostrou). Se sobrar um contêiner:
+`docker rm -f $(docker ps -aq --filter name=bluejus-restauracao-teste)`.
 Os números devem ser da ordem do que o sistema tem hoje (um banco com zero linhas é sinal de problema).
 
 ## 9. Se falhar
@@ -177,7 +218,7 @@ Leia a última linha `ERRO:` em `/var/log/bluejus-backup-r2.log` (ou na tela, na
 | `o R2 tem X bytes, o arquivo tem Y` | envio incompleto: rode de novo à mão. Se repetir, confira a Cloudflare em status.cloudflare.com |
 | teste de restauração: `não decifrou` | chave privada errada ou `.age` alterado. Teste com o arquivo mais antigo e com a cópia do pendrive |
 
-Regras que não mudam: o dump em claro de 14 dias continua em `/opt/backups/<nome>` (só root lê), então um dia sem
+Regras que não mudam: o dump em claro (3 dias no BlueJus, 14 na Videoconferência) continua em `/opt/backups/<nome>` (só root lê), então um dia sem
 envio ao R2 não perde dado, mas **corrija no mesmo dia**. Nunca cole o `r2.env` nem a chave privada em conversa, PR ou
 terminal compartilhado. Se a chave privada se perder, gere um par novo (passo 4), troque o `age-destinatario.txt`: as
 cópias antigas só abrem com a chave antiga.

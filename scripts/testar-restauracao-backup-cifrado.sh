@@ -24,7 +24,10 @@ BUCKET=${BLUEJUS_BACKUP_R2_BUCKET:-bluejus-db-backups}
 R2_ENV=${BLUEJUS_RESTAURACAO_R2_ENV:-$HOME/.config/bluejus-backup-r2/r2.env}
 BAIXAR=${BLUEJUS_RESTAURACAO_BAIXAR:-baixar_r2}
 RCLONE_IMAGEM=rclone/rclone:1.71.2
-IMAGEM=postgres:15
+# Imagem do pg_restore e do banco descartável. É a 16 de propósito: o pg_restore 16 lê dump gerado pelo PostgreSQL 15
+# e pelo 16, mas o 15 NÃO lê o formato de arquivo (1.15) do pg_dump 16, e a Videoconferência roda postgres:16-alpine.
+# Trocável por BLUEJUS_RESTAURO_IMAGEM.
+IMAGEM=${BLUEJUS_RESTAURO_IMAGEM:-postgres:16}
 BANCO=bluejus-restauracao-teste-$$
 
 log() { echo "[restauração] $*"; }
