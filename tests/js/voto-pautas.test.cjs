@@ -17,7 +17,8 @@ function ambiente() {
         getAttribute: nome => atributos[nome] ?? null,
         setAttribute: (nome, valor) => { atributos[nome] = valor; },
         querySelector: seletor => campos[(seletor.match(/name="([^"]+)"/) || [])[1]] || null,
-        querySelectorAll: () => numeros,
+        // Só os números das candidaturas: as outras listas da pauta (linhas, fotos, nomes) ficam vazias neste DOM mínimo.
+        querySelectorAll: seletor => seletor === '[data-voto-numero]' ? numeros : [],
         closest: () => form,
     };
     function campo(nome, valor, opcoes) {
@@ -28,6 +29,8 @@ function ambiente() {
             hasAttribute: atributo => atributo === ({ digitos: 'data-voto-digitos', regra_pronta: 'data-voto-regra-pronta', criterio: 'data-voto-regra', base: 'data-voto-regra' }[nome]),
         };
     }
+    // Tipo da pauta (eleição ou deliberação): o iniciar lê o select para ajustar a tela; deliberação é a pauta de regra.
+    campos.tipo = campo('tipo', 'deliberacao', ['eleicao_cargo', 'deliberacao']);
     campos.titulo = campo('titulo', 'Conselho');
     campos.regra_pronta = campo('regra_pronta', '', ['', 'simples', 'absoluta', 'dois', 'unanime']);
     campos.criterio = campo('criterio', 'mais', ['mais', 'absoluta', 'dois', 'unanime']);
