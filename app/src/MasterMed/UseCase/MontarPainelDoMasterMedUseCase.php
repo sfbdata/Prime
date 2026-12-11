@@ -193,7 +193,8 @@ final class MontarPainelDoMasterMedUseCase
         $principal = $this->principal($inscricoes);
         $secundaria = $this->secundaria($inscricoes);
         $rqe = self::rqe($principal);
-        $temInscricao = $inscricoes !== [];
+        // Só a secundária não basta: sem a principal, a inscrição do médico ainda está "a conferir".
+        $temInscricao = $principal !== null;
 
         $estado = match (true) {
             !$titular => UsuarioDoPainel::ESTADO_APOIO,
@@ -201,8 +202,6 @@ final class MontarPainelDoMasterMedUseCase
             $temInscricao => UsuarioDoPainel::ESTADO_SEM_RQE,
             default => UsuarioDoPainel::ESTADO_A_CONFERIR,
         };
-
-        $papel = $titular ? 'médico titular' : 'secretária';
 
         return new UsuarioDoPainel(
             nome: $usuario->getNome(),
@@ -218,7 +217,6 @@ final class MontarPainelDoMasterMedUseCase
             estado: $estado,
             busca: mb_strtolower(implode(' ', array_filter([
                 $usuario->getNome(),
-                $papel,
                 $titular ? self::crm($principal) : null,
                 $titular ? $rqe : null,
             ], static fn (?string $parte): bool => $parte !== null && $parte !== ''))),

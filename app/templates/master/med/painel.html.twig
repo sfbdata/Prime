@@ -158,7 +158,7 @@
             </div>
             {{ bloco.cabecalho('mmed-gc', [['bi-person-badge', 'medico'], ['bi-clipboard-pulse', 'especialidade'], ['bi-globe2', 'site'], ['bi-people', 'movimento'], ['bi-activity', 'situacao'], ['', '']]) }}
             {% for c in painel.contas %}
-                <div class="mmed-tr mmed-gc" data-mmed-linha data-mmed-conta="{{ c.idNoMed }}" data-mmed-busca="{{ c.busca }}" data-mmed-situacao="{{ c.situacao }}" data-mmed-retida="{{ c.siteRetido ? '1' : '0' }}">
+                <div class="mmed-tr mmed-gc{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-conta="{{ c.idNoMed }}" data-mmed-busca="{{ c.busca }}" data-mmed-situacao="{{ c.situacao }}" data-mmed-retida="{{ c.siteRetido ? '1' : '0' }}">
                     <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
                     <span data-r="{{ 'master.med.rotulo.especialidade'|trans }}"><b>{{ c.especialidade }}</b><span class="mmed-sub">{{ [c.cidade, c.modalidade ? ('master.med.modalidade.' ~ c.modalidade)|trans : null]|filter(p => p)|join(' · ') }}</span></span>
                     <span data-r="{{ 'master.med.rotulo.site'|trans }}">
@@ -245,7 +245,7 @@
                 </div>
                 {{ bloco.cabecalho('mmed-gcrm', [['bi-person', 'usuario'], ['bi-diagram-3', 'papel'], ['bi-person-vcard', 'inscricao'], ['bi-megaphone', 'publicidade'], ['bi-activity', 'situacao'], ['', '']]) }}
                 {% for u in painel.usuarios %}
-                    <div class="mmed-tr mmed-gcrm" data-mmed-linha data-mmed-busca="{{ u.busca }}">
+                    <div class="mmed-tr mmed-gcrm{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-busca="{{ u.busca }} {{ (u.titular ? 'master.med.crm.papel_titular' : 'master.med.crm.papel_de_apoio')|trans|lower }}">
                         <span data-r="{{ 'master.med.rotulo.usuario'|trans }}"><span class="mmed-nm"><span class="mmed-av{{ u.comInscricao ? ' mmed-av-med' }}">{{ u.iniciais }}</span><span class="mmed-nm-txt"><b>{{ u.nome }}</b>{% if u.titular %}{% if u.enderecoDoSite %}<span class="mmed-sub">{{ u.enderecoDoSite }}</span>{% endif %}{% else %}<span class="mmed-sub">{{ 'master.med.crm.conta_apoio'|trans({nome: u.nomeDoMedico ?? 'master.med.sem_nome'|trans}) }}</span>{% endif %}</span></span></span>
                         <span data-r="{{ 'master.med.rotulo.papel'|trans }}"><span class="mmed-pfc">{{ u.titular ? 'master.med.crm.papel_titular'|trans : 'master.med.crm.papel_de_apoio'|trans }}</span></span>
                         <span data-r="{{ 'master.med.rotulo.inscricao'|trans }}">
@@ -417,7 +417,7 @@
             {% if painel.revisaoDeCrm %}
                 {{ bloco.cabecalho('mmed-gcrm', [['bi-person-badge', 'medico'], ['bi-person-vcard', 'inscricao'], ['bi-patch-check', 'rqe'], ['bi-megaphone', 'publicidade'], ['bi-activity', 'situacao'], ['', '']]) }}
                 {% for r in painel.revisaoDeCrm %}
-                    <div class="mmed-tr mmed-gcrm" data-mmed-linha>
+                    <div class="mmed-tr mmed-gcrm{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha>
                         <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(r.nome, r.iniciais, r.crmPrincipal, r.rqe) }}</span>
                         <span data-r="{{ 'master.med.rotulo.inscricao'|trans }}">
                             {% if r.crmPrincipal %}

@@ -291,10 +291,8 @@
 }
 
 /* ---------- zebra e hover da linha (L36-38): por último, para vencer a zebra ---------- */
-.mmed-page .mmed-tr:nth-child(even) { background: #f4f7f9; }
-/* Com o filtro, o JS marca quem está visível: a zebra segue as linhas que aparecem, como no desenho (que redesenha). */
-.mmed-page [data-mmed-zebra] .mmed-tr:nth-child(even) { background: transparent; }
-.mmed-page [data-mmed-zebra] .mmed-tr.mmed-par { background: #f4f7f9; }
+/* A 2ª, 4ª... linha da tabela: o servidor marca e, com busca ou filtro, o JS remarca só as visíveis (o desenho redesenha). */
+.mmed-page .mmed-tr.mmed-par { background: #f4f7f9; }
 .mmed-page .mmed-tr:hover,
 .mmed-page [data-mmed-zebra] .mmed-tr:hover { background: #3b8fc2; color: #fff; }
 .mmed-page .mmed-tr:hover .mmed-m, .mmed-page .mmed-tr:hover .mmed-pfc, .mmed-page .mmed-tr:hover a { color: #fff; }

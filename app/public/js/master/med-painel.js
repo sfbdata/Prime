@@ -66,8 +66,6 @@
         linha.classList.toggle('mmed-par', mostra && visiveis % 2 === 1);
         if (mostra) visiveis += 1;
       });
-      /* A zebra do CSS conta irmãos; com linha escondida, ela passa a seguir só as visíveis. */
-      if (q || filtro) cartao.setAttribute('data-mmed-zebra', ''); else cartao.removeAttribute('data-mmed-zebra');
       /* Como o `tabela()` do desenho: sem linha, só o vazio, sem o cabeçalho. */
       if (vazio) vazio.hidden = visiveis > 0;
       if (cabecalho) cabecalho.hidden = visiveis === 0;
@@ -113,7 +111,18 @@
 
   if (janela) {
     janela.querySelectorAll('[data-mmed-jan-fechar]').forEach(el => el.addEventListener('click', fecharJanela));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharJanela(); });
+    document.addEventListener('keydown', e => {
+      if (janela.hidden) return;
+      if (e.key === 'Escape') { fecharJanela(); return; }
+      if (e.key !== 'Tab') return;
+      /* aria-modal: o Tab circula dentro da janela aberta. */
+      const focaveis = Array.from(janela.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')).filter(el => !el.disabled);
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
     raiz.querySelectorAll('[data-mmed-ver]').forEach(b => b.addEventListener('click', () => abrirJanela(b.dataset.mmedVer, b)));
   }
 
@@ -149,7 +158,13 @@
     botoes[chaves.indexOf(alvo)].focus();
   });
 
-  const sincronizar = () => { const chave = doEndereco(); if (chave !== atual) mostrar(chave); };
+  /* Voltar/Avançar do navegador troca a aba como o clique: zera busca e filtro (o ir() do desenho, L588). */
+  const sincronizar = () => {
+    const chave = doEndereco();
+    if (chave === atual) return;
+    listas.forEach(l => l.zerar());
+    mostrar(chave);
+  };
   window.addEventListener('hashchange', sincronizar);
   window.addEventListener('popstate', sincronizar);
 
