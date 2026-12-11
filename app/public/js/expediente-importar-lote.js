@@ -13,6 +13,7 @@
 
     /* Lixo de sistema (desenho 03 de 09/12, bj-lote.js `LIXO` e `LIXO_EXT`): oculto (.DS_Store), temporário do
        Office (~$), Thumbs.db, desktop.ini, Icon do Mac, .tmp, .lnk, atalho .url e download pela metade. */
+    var LIMITE_DA_CONFERENCIA = 500; /* o mesmo da rota (ConferenciaDoLote::LIMITE_DE_LINHAS) */
     var LIXO = /^(\.|~\$|thumbs\.db$|desktop\.ini$|\.ds_store$|icon\r?$)/i;
     var LIXO_EXT = /\.(tmp|temp|lnk|url|ini|db|part|crdownload)$/i;
     /* Arquivo de lixo ou oculto, ou arquivo dentro de PASTA oculta em qualquer nível abaixo da escolhida
@@ -201,7 +202,8 @@
        'regra' ou 'ia'; `iniciou` some com os botões da IA assim que o Importar começa. */
     function estadoInicial() {
         return { lote: null, base: null, rodando: false, criou: false, fim: '', erro: '', pergunta: null,
-            origem: null, modo: 'regra', aviso: '', analisando: false, iniciou: false, vezIa: 0, doDrive: false, drive: null, lendo: false };
+            origem: null, modo: 'regra', aviso: '', analisando: false, iniciou: false, vezIa: 0, doDrive: false, drive: null, lendo: false,
+            vezConferir: 0, timerConferir: 0 };
     }
     var s = estadoInicial();
 
@@ -431,6 +433,7 @@
         s.erro = '';
         s.fim = '';
         render();
+        conferirLote();
     }
 
     function resumo() {
@@ -468,6 +471,54 @@
         if (p.aviso) { p.ref.aviso.appendChild(iconeAviso()); p.ref.aviso.appendChild(document.createTextNode(' ' + p.aviso)); }
         p.ref.erro.hidden = !p.erroLinha;
         p.ref.erro.textContent = p.erroLinha || '';
+        pintarConferencia(p);
+    }
+
+    /* Avisos da conferência no servidor (docs/specs/importar-lote-avisos-cliente-e-origem.md; desenho: achaCli, jaVeio):
+       o cliente que já tem pastas e a pasta de origem já importada. Só informa: a pessoa decide e pode desmarcar. */
+    function conferirLote() {
+        var url = raiz.dataset.urlConferir;
+        /* Depois de começar a importar, não confere mais: a pasta recém-criada acusaria a si mesma. */
+        if (!url || !s.lote || s.iniciou || s.rodando) { return; }
+        var lote = s.lote, vez = ++s.vezConferir;
+        var linhas = lote.slice(0, LIMITE_DA_CONFERENCIA).map(function (p) { return { nome: p.cli || '', documento: p.doc || '', codigo_origem: p.codigo || '' }; });
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ _token: raiz.dataset.token, linhas: linhas })
+        })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (d) {
+                if (vez !== s.vezConferir || s.lote !== lote || s.iniciou) { return; }
+                /* Sem resposta, nenhum aviso velho fica na tela (o nome pode ter mudado). */
+                var linhasDaResposta = d && Array.isArray(d.linhas) ? d.linhas : [];
+                lote.forEach(function (p, i) {
+                    var r = linhasDaResposta[i] || {};
+                    p.jaTem = r.cliente || null;
+                    p.origemJa = r.origem || null;
+                    if (p.ref) { pintarConferencia(p); }
+                });
+            });
+    }
+
+    /* Trocar o nome da linha confere de novo, sem redesenhar a lista (quem digita não perde o foco). */
+    function conferirDepoisDeDigitar() {
+        clearTimeout(s.timerConferir);
+        s.timerConferir = setTimeout(conferirLote, 400);
+    }
+
+    function pintarConferencia(p) {
+        var ja = p.jaTem;
+        p.ref.ja.hidden = !ja;
+        p.ref.ja.textContent = ja ? BJ_T.t('expediente.js.lote.chip_cliente_ja_tem', { n: ja.pastas, nups: ja.nups.join(', ') }) : '';
+        p.ref.chips.hidden = !p.ref.temChips && !ja;
+        p.ref.jaVeio.hidden = !p.origemJa;
+        p.ref.jaVeio.textContent = '';
+        if (p.origemJa) {
+            p.ref.jaVeio.appendChild(iconeAviso());
+            p.ref.jaVeio.appendChild(document.createTextNode(' ' + BJ_T.t('expediente.js.lote.aviso_origem_ja_importada', { nup: p.origemJa })));
+        }
     }
 
     function iconeAviso() {
@@ -561,7 +612,7 @@
             cli.value = p.cli;
             cli.maxLength = 255;
             if (!p.cli) { cli.placeholder = BJ_T.t('expediente.js.lote.nome_cliente'); }
-            cli.addEventListener('input', function () { p.cli = cli.value.toUpperCase(); });
+            cli.addEventListener('input', function () { p.cli = cli.value.toUpperCase(); conferirDepoisDeDigitar(); });
 
             if (p.semNome) { cli.className += ' sem-nome'; }
 
@@ -571,7 +622,12 @@
             nome.className = 'il-nome';
             nome.appendChild(cli);
             var chips = chipsDe(p);
-            if (chips) { nome.appendChild(chips); }
+            var temChips = !!chips;
+            if (!chips) { chips = document.createElement('span'); chips.className = 'il-chips'; }
+            /* Por último entre os chips, como no desenho: "cliente já tem N pasta(s): ...". */
+            var ja = chip('doc', '');
+            chips.appendChild(ja);
+            nome.appendChild(chips);
             var conta = contarTipos(p.files);
             if (p.files.length) {
                 var tipos = document.createElement('span');
@@ -586,6 +642,10 @@
                 nome.appendChild(sub);
             }
             (p.avisos || []).forEach(function (texto) { nome.appendChild(avisoDaLinha(texto)); });
+            /* Depois dos avisos de leitura, como no desenho: "Esta mesma pasta de origem já foi importada antes...". */
+            var jaVeio = document.createElement('div');
+            jaVeio.className = 'il-aviso-linha';
+            nome.appendChild(jaVeio);
             // Compactado (.zip, .rar) vai como está: o conteúdo não é aberto nem vira documentos soltos.
             if (conta.compactado) { nome.appendChild(avisoDaLinha(BJ_T.t('expediente.js.lote.aviso_compactado', { n: conta.compactado }))); }
             if (p.bruto && p.bruto !== p.cli) {
@@ -609,7 +669,7 @@
 
             [marca, nup, nome, qtd, st].forEach(function (n) { linha.appendChild(n); });
             caixa.appendChild(linha);
-            p.ref = { linha: linha, nup: nup, cli: cli, st: st, aviso: aviso, erro: erro };
+            p.ref = { linha: linha, nup: nup, cli: cli, st: st, aviso: aviso, erro: erro, chips: chips, temChips: temChips, ja: ja, jaVeio: jaVeio };
             atualizarLinha(p);
         });
     }
@@ -718,6 +778,7 @@
                 sub: BJ_T.t('expediente.js.lote.sem_caso') });
         }
         s.lote = lote;
+        conferirLote();
         s.modo = 'ia';
         s.aviso = BJ_T.t('expediente.js.lote.aviso_ia')
             + (d.truncado ? BJ_T.t('expediente.js.lote.aviso_ia_truncado') : '');

@@ -661,6 +661,8 @@ expediente:
             chip_codigo: 'origin code {codigo}'
             chip_processo: 'case number {numero}'
             chip_subpastas: '{n} subfolder(s) kept'
+            chip_cliente_ja_tem: 'client already has {n} folder(s): {nups}'
+            aviso_origem_ja_importada: 'This same source folder was already imported before, in folder {nup}. Importing it again creates a second folder.'
             aviso_sem_nome: 'The folder has no client name: check before importing.'
             aviso_nome_longo: 'Name too long: part of it may be a description of the subject.'
             pasta_de_origem: 'origin folder: {nome}'

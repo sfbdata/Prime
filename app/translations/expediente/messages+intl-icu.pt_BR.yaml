@@ -661,6 +661,8 @@ expediente:
             chip_codigo: 'código de origem {codigo}'
             chip_processo: 'processo {numero}'
             chip_subpastas: '{n} subpasta(s) mantida(s)'
+            chip_cliente_ja_tem: 'cliente já tem {n} pasta(s): {nups}'
+            aviso_origem_ja_importada: 'Esta mesma pasta de origem já foi importada antes, na pasta {nup}. Importar de novo cria uma segunda pasta.'
             aviso_sem_nome: 'A pasta não traz um nome de cliente: confira antes de importar.'
             aviso_nome_longo: 'Nome muito longo: parte dele pode ser descrição da matéria.'
             pasta_de_origem: 'pasta de origem: {nome}'
