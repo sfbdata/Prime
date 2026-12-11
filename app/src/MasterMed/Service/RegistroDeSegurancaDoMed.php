@@ -10,7 +10,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * O registro de segurança das recusas da API 1 (spec master-med 7.0 e 8), no canal `audit`: assinatura inválida (401)
  * e fato fora da lista fechada (422). Leva o status, o motivo, a chave e o identificador da mensagem só quando estão no
- * formato, e o endereço. NUNCA o corpo, a assinatura recebida, valor de campo ou segredo.
+ * formato, e o endereço. NUNCA o corpo, a assinatura recebida, valor de campo ou segredo. Também registra as respostas
+ * estranhas do Med às ordens da API 2 ({@see self::anomaliaNaOrdem()}).
  */
 final class RegistroDeSegurancaDoMed
 {
@@ -29,6 +30,21 @@ final class RegistroDeSegurancaDoMed
             'idDaChave' => $this->noFormato($idDaChave, VerificacaoDaAssinaturaDoMed::PADRAO_DA_CHAVE),
             'ip' => $ip,
             'idDaMensagem' => $this->noFormato($idDaMensagem, VerificacaoDaAssinaturaDoMed::PADRAO_DA_MENSAGEM),
+        ], static fn (mixed $valor): bool => $valor !== null));
+    }
+
+    /**
+     * Uma resposta estranha do Med a uma ordem da API 2 (spec master-med 7.3): 401 (chave ou relógio errado), 422, 200
+     * fora do formato ou `dados` que não abrem. Leva o status, o motivo, o tipo e o identificador da ordem. NUNCA o corpo
+     * enviado ou recebido, a assinatura, o segredo nem os dados da ordem.
+     */
+    public function anomaliaNaOrdem(?int $status, string $motivo, string $idDaOrdem, string $tipo): void
+    {
+        $this->logger->warning('med_api.ordem_anomalia', array_filter([
+            'status' => $status,
+            'motivo' => mb_substr($motivo, 0, 60),
+            'idDaOrdem' => $this->noFormato($idDaOrdem, VerificacaoDaAssinaturaDoMed::PADRAO_DA_MENSAGEM),
+            'tipo' => $this->noFormato($tipo, '/^[a-z_]{1,20}\.[a-z_]{1,25}$/D'),
         ], static fn (mixed $valor): bool => $valor !== null));
     }
 

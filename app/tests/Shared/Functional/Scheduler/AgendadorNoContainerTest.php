@@ -8,6 +8,7 @@ use App\Agenda\Message\VarrerGoogleAgenda;
 use App\Agenda\Message\VarrerLembretesDePush;
 use App\Comercial\Message\ExpandirCampanhas;
 use App\Comercial\Message\VarrerAutomacoes;
+use App\MasterMed\Message\ProcessarOrdensDoMed;
 use App\Shared\Scheduler\AgendaDasCadeias;
 use App\Shared\Scheduler\AgendaDeTarefas;
 use App\Shared\Scheduler\AvisoDeFalhaDoAgendador;
@@ -23,7 +24,7 @@ use Symfony\Component\Scheduler\RecurringMessage;
 /**
  * O agendador montado pelo contêiner de verdade (config/packages/lock.yaml e scheduler.yaml): o schedule
  * `default` (transport scheduler_default) lista as tarefas da agenda, o `cadeias` (transport scheduler_cadeias)
- * lista as quatro varreduras, e o aviso de falha está ligado ao FailureEvent. As listas em si são contrato do
+ * lista as cinco varreduras, e o aviso de falha está ligado ao FailureEvent. As listas em si são contrato do
  * AgendaDeTarefasTest e do AgendaDasCadeiasTest; aqui só se prova que o Symfony as enxerga.
  */
 #[CoversClass(AgendaDeTarefas::class)]
@@ -31,12 +32,13 @@ use Symfony\Component\Scheduler\RecurringMessage;
 #[CoversClass(AvisoDeFalhaDoAgendador::class)]
 final class AgendadorNoContainerTest extends KernelTestCase
 {
-    /** As quatro varreduras: mensagem, segundos entre voltas e transport (declaradas em Agenda e Comercial). */
+    /** As cinco varreduras: mensagem, segundos entre voltas e transport (declaradas em Agenda, Comercial e MasterMed). */
     private const CADEIAS = [
         [VarrerLembretesDePush::class, 60, 'async'],
         [VarrerGoogleAgenda::class, 300, 'async'],
         [VarrerAutomacoes::class, 900, 'comercial'],
         [ExpandirCampanhas::class, 60, 'comercial'],
+        [ProcessarOrdensDoMed::class, 60, 'async'],
     ];
 
     public function testDebugSchedulerListaTodasAsTarefasNoScheduleDefault(): void
