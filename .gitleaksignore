@@ -124,3 +124,7 @@ scripts/testar-deploy-guardas.sh:github-pat:180
 scripts/testar-deploy-guardas.sh:github-pat:190
 scripts/testar-deploy-guardas.sh:github-pat:204
 scripts/testar-deploy-guardas.sh:github-pat:222
+
+# app/.env.test:30 MED_ORDENS_CHAVE_ID (segredo-em-variavel-pt): identificador fictício da chave de teste do Master Med
+# (não é segredo; o nome da variável tem CHAVE). Trocado por um valor curto no commit seguinte do PR #1124.
+1a1ebc01e804d07a2d77a44689da7823f0a09f6f:app/.env.test:segredo-em-variavel-pt:30

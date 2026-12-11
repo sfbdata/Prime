@@ -14,3 +14,20 @@ framework:
             policy: sliding_window
             limit: 600
             interval: '1 minute'
+
+    # API 2, o BlueJus manda as ordens do Master ao Med (spec master-med 7.2(b) e 7.3), POST /api/bluejus/v1/ordens.
+    # Cliente nomeado `med.client`, usado pelo App\MasterMed\Service\EnviadorDeOrdensAoMed. Sem base_uri: o endereço
+    # vem da MED_API_URL e pode estar vazio (nada é enviado). 10 s para a resposta, 15 s de teto na chamada inteira e
+    # nenhum redirecionamento: a resposta só vale do próprio Med.
+    http_client:
+        scoped_clients:
+            med.client:
+                # Só https; http apenas no localhost do dev (o mesmo critério da ConexaoComOMed::configurada()).
+                scope: '^(?:https://|http://(?:localhost|127\.0\.0\.1)(?::\d+)?/)'
+                timeout: 10
+                max_duration: 15
+                max_redirects: 0
+    # Uma volta do reenvio das ordens por vez (App\MasterMed\MessageHandler\ProcessarOrdensDoMedHandler), entre
+    # contêineres: a trava fica no banco (tabela lock_keys), como as do lock.yaml. Recurso com nome, nunca `default`.
+    lock:
+        med_ordens: 'doctrine.dbal.default_connection'

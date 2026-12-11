@@ -6,7 +6,10 @@ const path = require('node:path');
 
 function ambiente(vagas = 1, digitos = 1) {
     function elemento() {
-        return { children: [], textContent: '', className: '', appendChild(e) { this.children.push(e); }, setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+        // insertBefore, firstChild e childNodes: a dica da urna sem eleição põe a lista de opções antes da frase (voto-cabine.js).
+        return { children: [], textContent: '', className: '', appendChild(e) { this.children.push(e); }, setAttribute() {}, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
+            insertBefore(e, ref) { const i = this.children.indexOf(ref); if (i < 0) { this.children.push(e); } else { this.children.splice(i, 0, e); } return e; },
+            get firstChild() { return this.children[0] || null; }, get childNodes() { return this.children; } };
     }
     const raiz = elemento();
     const pauta = { id: 5, titulo: 'Conselho', vagas, digitos, opcoes: [

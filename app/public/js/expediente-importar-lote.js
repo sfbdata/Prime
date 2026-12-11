@@ -11,11 +11,16 @@
     var raiz = document.getElementById('il-raiz');
     if (!raiz) { return; }
 
-    var IGNORAR = /^(\.|thumbs\.db$|desktop\.ini$)/i;
+    /* Lixo de sistema (desenho 03 de 09/12, bj-lote.js `LIXO` e `LIXO_EXT`): oculto (.DS_Store), temporário do
+       Office (~$), Thumbs.db, desktop.ini, Icon do Mac, .tmp, .lnk, atalho .url e download pela metade. */
+    var LIXO = /^(\.|~\$|thumbs\.db$|desktop\.ini$|\.ds_store$|icon\r?$)/i;
+    var LIXO_EXT = /\.(tmp|temp|lnk|url|ini|db|part|crdownload)$/i;
     /* Arquivo de lixo ou oculto, ou arquivo dentro de PASTA oculta em qualquer nível abaixo da escolhida
-       (".ocultos/rascunho.pdf", "ANA/.git/config"). A própria pasta escolhida (partes[0]) não conta. */
+       (".ocultos/rascunho.pdf", "ANA/.git/config"). A própria pasta escolhida (partes[0]) não conta.
+       É descartado sem aviso e só contado no resumo do cabeçalho. */
     function ignorado(partes) {
-        if (IGNORAR.test(partes[partes.length - 1])) { return true; }
+        var nome = partes[partes.length - 1];
+        if (LIXO.test(nome) || LIXO_EXT.test(nome)) { return true; }
 
         return partes.slice(1, -1).some(function (pasta) { return pasta.charAt(0) === '.'; });
     }
@@ -48,6 +53,19 @@
     var INTERNA = ['ANEXOS', 'ANEXO', 'FINANCEIRO', 'PETICOES', 'PETICAO', 'COMPROVANTES', 'RECIBOS', 'NOTAS', 'FOTOS', 'IMAGENS',
         'AUDIENCIA', 'AUDIENCIAS', 'DECISOES', 'SENTENCA', 'CONTESTACAO', 'PROVAS', 'CORRESPONDENCIA', 'E-MAILS', 'EMAILS',
         'PESSOAL', 'PESSOAIS', 'IDENTIFICACAO', 'PROCURACAO', 'PROCURACOES', 'DIGITALIZADOS', 'SCANNER', 'ANDAMENTOS', 'CALCULOS'];
+    /* Resumo por tipo de cada linha (desenho 03 de 09/12, bj-lote.js `TIPOS`), nesta ordem de desempate. As chaves
+       de tradução vão inteiras (singular e plural): o CatalogoDeTraducaoTest só reconhece chave literal. */
+    var TIPOS_DO_LOTE = [
+        ['documento', /\.(pdf|doc|docx|odt|rtf|txt|md|pages)$/i, 'expediente.js.lote.tipo_documento_um', 'expediente.js.lote.tipo_documento_n'],
+        ['planilha', /\.(xls|xlsx|xlsm|csv|ods|numbers)$/i, 'expediente.js.lote.tipo_planilha_um', 'expediente.js.lote.tipo_planilha_n'],
+        ['imagem', /\.(jpe?g|png|gif|bmp|tiff?|webp|heic|heif|svg)$/i, 'expediente.js.lote.tipo_imagem_um', 'expediente.js.lote.tipo_imagem_n'],
+        ['apresentacao', /\.(ppt|pptx|odp|key)$/i, 'expediente.js.lote.tipo_apresentacao_um', 'expediente.js.lote.tipo_apresentacao_n'],
+        ['audio_video', /\.(mp3|m4a|wav|ogg|opus|amr|mp4|mov|avi|mkv|wmv|3gp)$/i, 'expediente.js.lote.tipo_audio_video_um', 'expediente.js.lote.tipo_audio_video_n'],
+        ['email', /\.(eml|msg|mbox)$/i, 'expediente.js.lote.tipo_email_um', 'expediente.js.lote.tipo_email_n'],
+        ['compactado', /\.(zip|rar|7z|tar|gz)$/i, 'expediente.js.lote.tipo_compactado_um', 'expediente.js.lote.tipo_compactado_n'],
+        ['assinatura', /\.(p7s|p7m|pfx|cer|crt)$/i, 'expediente.js.lote.tipo_assinatura_um', 'expediente.js.lote.tipo_assinatura_n'],
+        ['outro', null, 'expediente.js.lote.tipo_outro_um', 'expediente.js.lote.tipo_outro_n']
+    ];
     var MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
     function semAcento(texto) { return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -378,13 +396,13 @@
 
     /* `nivel` (0 a 3) só vale para pasta do computador; arquivos soltos viram uma pasta só. */
     function montar(files, solta, nivel) {
-        s.origem = { files: Array.prototype.slice.call(files), solta: !!solta, nivel: nivel };
+        s.origem = { files: Array.prototype.slice.call(files), solta: !!solta, nivel: nivel, ignorados: 0 };
         s.modo = 'regra';
         s.aviso = '';
         var grupos = {};
         Array.prototype.forEach.call(files, function (fl) {
             var partes = partesDe(fl);
-            if (ignorado(partes)) { return; }
+            if (ignorado(partes)) { s.origem.ignorados++; return; }
             var k = solta ? 'NOVA PASTA' : chaveDoGrupo(partes, nivel);
             (grupos[k] = grupos[k] || []).push(fl);
         });
@@ -418,8 +436,11 @@
     function resumo() {
         var sel = s.lote.filter(function (p) { return p.on; });
 
+        var lixo = s.origem ? s.origem.ignorados : 0;
+
         return BJ_T.t('expediente.js.lote.resumo', { pastas: sel.length, arquivos: totalDeArquivos(sel) })
-            + (s.base !== null ? BJ_T.t('expediente.js.lote.resumo_numeracao', { base: s.base }) : '');
+            + (s.base !== null ? BJ_T.t('expediente.js.lote.resumo_numeracao', { base: s.base }) : '')
+            + (lixo ? BJ_T.t('expediente.js.lote.resumo_ignorados', { n: lixo }) : '');
     }
 
     /* `p.st` guarda o texto da situação já no idioma da página; a importada é a única comparada. */
@@ -481,6 +502,40 @@
         return linha;
     }
 
+    function tipoDoArquivo(fl) {
+        var nome = String(fl.name || '');
+        for (var i = 0; i < TIPOS_DO_LOTE.length; i++) {
+            if (TIPOS_DO_LOTE[i][1] && TIPOS_DO_LOTE[i][1].test(nome)) { return TIPOS_DO_LOTE[i][0]; }
+        }
+
+        return 'outro';
+    }
+
+    /* Conta por tipo e devolve "3 documentos · 1 imagem", do tipo com mais arquivos para o com menos (bj-lote.js
+       `resumoTipos`). O plural vem da tradução, não do sufixo do desenho (que daria "apresentaçãos"). */
+    function contarTipos(files) {
+        var conta = {};
+        files.forEach(function (fl) { var k = tipoDoArquivo(fl); conta[k] = (conta[k] || 0) + 1; });
+
+        return conta;
+    }
+
+    function resumoDosTipos(conta) {
+        return TIPOS_DO_LOTE.filter(function (t) { return conta[t[0]]; })
+            .sort(function (a, b) { return conta[b[0]] - conta[a[0]]; })
+            .map(function (t) { var n = conta[t[0]]; return BJ_T.t(n === 1 ? t[2] : t[3], { n: n }); })
+            .join(' · ');
+    }
+
+    function avisoDaLinha(texto) {
+        var av = document.createElement('div');
+        av.className = 'il-aviso-linha';
+        av.appendChild(iconeAviso());
+        av.appendChild(document.createTextNode(' ' + texto));
+
+        return av;
+    }
+
     function renderLinhas() {
         var caixa = el('linhas');
         caixa.textContent = '';
@@ -517,19 +572,22 @@
             nome.appendChild(cli);
             var chips = chipsDe(p);
             if (chips) { nome.appendChild(chips); }
+            var conta = contarTipos(p.files);
+            if (p.files.length) {
+                var tipos = document.createElement('span');
+                tipos.className = 'il-tipos';
+                tipos.textContent = resumoDosTipos(conta);
+                nome.appendChild(tipos);
+            }
             if (p.sub) {
                 var sub = document.createElement('small');
                 sub.className = 'il-mesmo';
                 sub.textContent = p.sub;
                 nome.appendChild(sub);
             }
-            (p.avisos || []).forEach(function (texto) {
-                var av = document.createElement('div');
-                av.className = 'il-aviso-linha';
-                av.appendChild(iconeAviso());
-                av.appendChild(document.createTextNode(' ' + texto));
-                nome.appendChild(av);
-            });
+            (p.avisos || []).forEach(function (texto) { nome.appendChild(avisoDaLinha(texto)); });
+            // Compactado (.zip, .rar) vai como está: o conteúdo não é aberto nem vira documentos soltos.
+            if (conta.compactado) { nome.appendChild(avisoDaLinha(BJ_T.t('expediente.js.lote.aviso_compactado', { n: conta.compactado }))); }
             if (p.bruto && p.bruto !== p.cli) {
                 var origem = document.createElement('div');
                 origem.className = 'il-origem';
@@ -1010,9 +1068,23 @@
     el('drive-link').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); lerDrive(); }
     });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !raiz.hidden) { fechar(); }
-    });
+    /* Janela aberta POR CIMA do lote: o convite do saldo da IA (ia-saldo.js, aberto pelo `sugerir`) ou um modal do
+       Bootstrap que ele abre (indicação). O Esc é dela, não do lote. */
+    function camadaPorCima() {
+        var convite = document.querySelector('[data-ia-saldo-janela]');
+
+        return !!(convite && !convite.hidden) || !!document.querySelector('.modal.show');
+    }
+
+    /* Esc em camadas (desenho 03 de 09/12, `_esc`): com o lote aberto, o Esc é só dele (captura na janela, antes dos
+       outros ouvintes da tela) e não fecha nada embaixo; durante a importação não fecha nem o lote (`fechar` sai).
+       Se há janela por cima do lote, o Esc segue para ela. */
+    window.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || raiz.hidden || camadaPorCima()) { return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        fechar();
+    }, true);
     el('nivel').addEventListener('change', function (e) { trocarNivel(parseInt(e.target.value, 10)); });
     el('ler-pasta').addEventListener('change', function (e) { lerPasta(e.target.files); e.target.value = ''; });
     el('ler-arquivos').addEventListener('change', function (e) { montar(e.target.files, true, 0); e.target.value = ''; });

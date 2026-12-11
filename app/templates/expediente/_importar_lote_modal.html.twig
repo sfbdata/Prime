@@ -1,7 +1,8 @@
 {#
   "Importar pastas em lote" (desenho 03 de 30/10, modal `lotOn`; spec importar-pastas-em-lote.md).
   Abre pelo evento `bj:importar-lote` que o botão do modal Nova Pasta dispara. O comportamento mora
-  em public/js/expediente-importar-lote.js; valores de CSS copiados do desenho.
+  em public/js/expediente-importar-lote.js; valores de CSS copiados do desenho. Desde o desenho 03 de 09/12 (M6 do Farlei,
+  11/12) a janela vazia é só a explicação e a área de seleção: a árvore de exemplo saiu.
 #}
 {{ catalogo_js('expediente.js.lote') }}
 <style>
@@ -15,7 +16,6 @@
 .il-raiz[hidden], .il-raiz [hidden] { display:none !important; }
 .il-vazio, .il-tem { display:flex; flex-direction:column; gap:12px; }
 .il-explica { font-size:13.5px; color:#34505f; line-height:1.55; }
-.il-arvore { display:flex; gap:14px; flex-wrap:wrap; font:12.5px/1.5 monospace; color:#34505f; background:#f5f8fa; border:1px solid #e1e8ed; border-radius:3px; padding:10px 12px; }
 .il-soltar { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:140px; border:2px dashed #9fc3d8; border-radius:4px; background:#f5fafd; color:#0a6fa0; cursor:pointer; text-align:center; padding:16px; margin:0; }
 .il-soltar i { font-size:34px; }
 .il-soltar b { font-size:15px; }
@@ -51,6 +51,7 @@
 .il-chip.doc { color:#1e7b45; background:#e9f6ee; }
 .il-chip.processo { color:#0a5c86; background:#e5f1f7; }
 .il-chip.complemento { color:#6b4f08; background:#fdf6e6; }
+.il-tipos { font-size:11.5px; color:#5b7383; }
 .il-aviso-linha { font-size:11.5px; color:#8a6200; line-height:1.35; }
 .il-erro-linha { font-size:11.5px; color:#a3232b; line-height:1.35; }
 .il-origem { font-size:11px; color:#9aabb7; font-family:ui-monospace,Menlo,Consolas,monospace; }
@@ -87,7 +88,6 @@
     <div class="il-corpo">
       <div class="il-vazio" data-il="vazio">
         <div class="il-explica">{{ 'expediente.importar_lote.explica_a'|trans }} <b>{{ 'expediente.importar_lote.explica_b'|trans }}</b> {{ 'expediente.importar_lote.explica_c'|trans }} <b>{{ 'expediente.importar_lote.documentos'|trans }}</b>.</div>
-        <div class="il-arvore"><span>📁 {{ 'expediente.importar_lote.arvore_clientes'|trans }}<br>&nbsp;&nbsp;📁 MARIA DA SILVA → {{ 'expediente.importar_lote.arvore_pasta_nova'|trans }}<br>&nbsp;&nbsp;&nbsp;&nbsp;📄 {{ 'expediente.importar_lote.arvore_procuracao'|trans }}<br>&nbsp;&nbsp;&nbsp;&nbsp;📄 RG.jpg<br>&nbsp;&nbsp;📁 JOÃO SOUZA → {{ 'expediente.importar_lote.arvore_pasta_nova'|trans }}</span></div>
         <label class="il-soltar"><i class="bi bi-folder2-open"></i><b>{{ 'expediente.importar_lote.selecionar_pasta'|trans }}</b><span>{{ 'expediente.importar_lote.selecionar_pasta_dica'|trans }}</span><input type="file" webkitdirectory directory multiple data-il="ler-pasta" style="display:none;"></label>
         <label class="il-soltos"><i class="bi bi-files"></i>{{ 'expediente.importar_lote.arquivos_soltos'|trans }}<input type="file" multiple data-il="ler-arquivos" style="display:none;"></label>
       </div>

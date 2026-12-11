@@ -13,7 +13,7 @@ use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Ordem do Master para o Med (seção 6): gravada, enviada assinada, confirmada, recusada ou expirada. O espelho só muda com a confirmação. Auditável. `dados` guarda o JSON da ordem CIFRADO (texto), a cifra entra no P3, quando a coluna for escrita pela primeira vez.
+ * Ordem do Master para o Med (seção 6): gravada, enviada assinada, confirmada, recusada ou expirada. O espelho só muda com a confirmação. Auditável. `dados` guarda o JSON da ordem CIFRADO (texto), a cifra entra no P3, quando a coluna for escrita pela primeira vez (App\MasterMed\Service\CofreDasOrdensDoMed).
  *
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
@@ -152,11 +152,13 @@ class MedOrdem implements Auditavel
 
     /**
      * A resposta do Med a esta ordem (spec master-med 7.1): confirmada ou recusada, com o motivo da recusa. Só muda
-     * ordem ainda aberta (pendente ou entregue); em estado final não mexe e devolve falso.
+     * ordem ainda aberta (pendente ou entregue); em estado final não mexe e devolve falso. Exceção: a ordem expirada
+     * aceita o resultado que chega pelo fato ou pela conferência, porque o Med é o dono da verdade (o prazo daqui não
+     * desfaz o que ele executou). Pela resposta da chamada, só a ordem aberta.
      */
     public function registrarResposta(bool $confirmada, \DateTimeImmutable $respondidaEm, ?string $motivo, ViaDoResultado $via): bool
     {
-        if (!$this->estaAberta()) {
+        if (!$this->estaAberta() && !$this->expiradaAceitaResultadoPela($via)) {
             return false;
         }
         $this->estado = $confirmada ? EstadoDaOrdem::Confirmada : EstadoDaOrdem::Recusada;
@@ -165,6 +167,53 @@ class MedOrdem implements Auditavel
         $this->resultadoVia = $via;
 
         return true;
+    }
+
+    /**
+     * O Med recebeu a ordem (resposta 200 da API 2, spec master-med 7.3), mas o resultado ainda não veio: pendente passa
+     * a entregue. Em outro estado não mexe e devolve falso.
+     */
+    public function marcarEntregue(\DateTimeImmutable $agora): bool
+    {
+        if ($this->estado !== EstadoDaOrdem::Pendente) {
+            return false;
+        }
+        $this->estado = EstadoDaOrdem::Entregue;
+        $this->entregueEm = $agora;
+
+        return true;
+    }
+
+    /**
+     * Uma tentativa de envio falhou (Med fora do ar, 5xx, 429, 401): conta a tentativa e marca quando mandar de novo
+     * (spec master-med 7.2(b), intervalo crescente). Só para ordem aberta; devolve falso nas outras.
+     */
+    public function agendarNovaTentativa(\DateTimeImmutable $proxima): bool
+    {
+        if (!$this->estaAberta()) {
+            return false;
+        }
+        $this->tentativas = min($this->tentativas + 1, 32767);
+        $this->proximaTentativaEm = $proxima;
+
+        return true;
+    }
+
+    /** O prazo venceu sem resposta do Med (spec master-med 7.2(b)): a ordem aberta passa a expirada. */
+    public function expirar(): bool
+    {
+        if (!$this->estaAberta()) {
+            return false;
+        }
+        $this->estado = EstadoDaOrdem::Expirada;
+        $this->proximaTentativaEm = null;
+
+        return true;
+    }
+
+    private function expiradaAceitaResultadoPela(ViaDoResultado $via): bool
+    {
+        return $this->estado === EstadoDaOrdem::Expirada && $via !== ViaDoResultado::Resposta;
     }
 
     /** Pendente ou entregue: o Med ainda não respondeu e o prazo não a encerrou. */
