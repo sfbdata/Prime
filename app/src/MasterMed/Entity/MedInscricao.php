@@ -7,6 +7,7 @@ namespace App\MasterMed\Entity;
 use App\Entity\Auth\User;
 use App\MasterMed\Enum\TipoDaInscricao;
 use App\MasterMed\Repository\MedInscricaoRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedInscricaoRepository::class)]
 #[ORM\Table(name: 'med_inscricao')]
 #[ORM\UniqueConstraint(name: 'uniq_med_inscricao_conta_uf_numero_tipo', columns: ['conta_id', 'uf', 'numero', 'tipo'])]

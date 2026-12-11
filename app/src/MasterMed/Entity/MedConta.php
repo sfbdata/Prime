@@ -9,6 +9,7 @@ use App\MasterMed\Enum\SituacaoDaAgenda;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoSite;
 use App\MasterMed\Repository\MedContaRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -17,6 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedContaRepository::class)]
 #[ORM\Table(name: 'med_conta')]
 #[ORM\UniqueConstraint(name: 'uniq_med_conta_produto_id_no_med', columns: ['produto', 'id_no_med'])]

@@ -50,6 +50,16 @@ final class AuditavelCoberturaTest extends KernelTestCase
     // Entidades deliberadamente fora do escopo de Auditavel.
     // Toda entidade ausente desta lista E que não implemente Auditavel quebra o teste.
     private const NAO_AUDITAVEIS = [
+        // Master Med (P1): espelho do que o Med já registra na própria trilha. As linhas chegam pela
+        // sincronização, não por ação de alguém no Prime; a ordem do Master (MedOrdem) é a auditada.
+        \App\MasterMed\Entity\MedConta::class,
+        \App\MasterMed\Entity\MedUsuario::class,
+        \App\MasterMed\Entity\MedInscricao::class,
+        \App\MasterMed\Entity\MedConsumoDoMes::class,
+        \App\MasterMed\Entity\MedFatoRecebido::class,
+        \App\MasterMed\Entity\MedIntegracao::class,
+        \App\MasterMed\Entity\MedConferenciaDiaria::class,
+        \App\MasterMed\Entity\MedCorrecaoDaConferencia::class,
         // Código de 6 dígitos da exclusão da conta (PR 5): só o hash, vive 15 minutos e não diz nada a
         // ninguém. O rastro é o do pedido (PedidoDeExclusaoDeConta, Auditavel).
         \App\Tenant\Entity\CodigoDeExclusaoDeConta::class,

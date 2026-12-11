@@ -63,6 +63,8 @@ final class ColunasDeChaveNoEspelhoArquiteturaTest extends KernelTestCase
         'comercial_data_comemorativa.modelo_chave'     => 'identificador do modelo de e-mail escolhido para a data, não arquivo',
         'comercial_modelo.fixo_chave'                  => 'identificador do modelo padrão cuja versão o Master editou, não arquivo',
         'convenio.instituicao_chave'                   => 'identificador da instituição do convênio (agrupa os convênios dela), não arquivo',
+        'med_fato_recebido.id_da_chave'                => 'identificador da chave que assinou o fato vindo do Med (o segredo não fica em tabela), não arquivo',
+        'med_integracao.id_da_chave'                   => 'identificador da chave de assinatura da integração com o Med (o segredo não fica em tabela), não arquivo',
         'pedido_de_backup.chave_arquivo'               => 'ZIP de backup: descartável (7 dias) e NUNCA espelhado no R2 (PoliticaDeEspelhamento::NUNCA_ESPELHADAS); não há o que reconciliar',
     ];
 

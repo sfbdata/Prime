@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MasterMed\Entity;
 
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -13,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedConsumoDoMesRepository::class)]
 #[ORM\Table(name: 'med_consumo_do_mes')]
 #[ORM\UniqueConstraint(name: 'uniq_med_consumo_do_mes_conta_mes', columns: ['conta_id', 'mes'])]

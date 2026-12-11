@@ -7,6 +7,7 @@ namespace App\MasterMed\Entity;
 use App\MasterMed\Enum\EstadoDaIntegracao;
 use App\MasterMed\Enum\SentidoDaIntegracao;
 use App\MasterMed\Repository\MedIntegracaoRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedIntegracaoRepository::class)]
 #[ORM\Table(name: 'med_integracao')]
 #[ORM\UniqueConstraint(name: 'uniq_med_integracao_chave_sentido', columns: ['id_da_chave', 'sentido'])]

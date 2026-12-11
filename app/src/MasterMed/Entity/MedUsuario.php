@@ -7,6 +7,7 @@ namespace App\MasterMed\Entity;
 use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Repository\MedUsuarioRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedUsuarioRepository::class)]
 #[ORM\Table(name: 'med_usuario')]
 #[ORM\UniqueConstraint(name: 'uniq_med_usuario_conta_id_no_med', columns: ['conta_id', 'id_no_med'])]

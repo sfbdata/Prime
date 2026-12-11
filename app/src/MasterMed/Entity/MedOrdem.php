@@ -9,6 +9,7 @@ use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Enum\ViaDoResultado;
 use App\MasterMed\Repository\MedOrdemRepository;
 use App\Shared\Contract\Auditavel;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -17,6 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedOrdemRepository::class)]
 #[ORM\Table(name: 'med_ordem')]
 #[ORM\UniqueConstraint(name: 'uniq_med_ordem_id_da_ordem', columns: ['id_da_ordem'])]

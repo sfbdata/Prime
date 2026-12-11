@@ -6,6 +6,7 @@ namespace App\MasterMed\Entity;
 
 use App\MasterMed\Enum\ResultadoDoFato;
 use App\MasterMed\Repository\MedFatoRecebidoRepository;
+use App\Shared\Attribute\SemIsolamentoDeTenant;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -14,6 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
  */
+#[SemIsolamentoDeTenant('Espelho global do Med no Prime, só para o painel do Master; o Med é outro sistema e não tem escritório do BlueJus')]
 #[ORM\Entity(repositoryClass: MedFatoRecebidoRepository::class)]
 #[ORM\Table(name: 'med_fato_recebido')]
 #[ORM\UniqueConstraint(name: 'uniq_med_fato_recebido_id_da_mensagem', columns: ['id_da_mensagem'])]
