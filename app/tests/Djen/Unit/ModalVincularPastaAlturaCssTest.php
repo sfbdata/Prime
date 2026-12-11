@@ -23,7 +23,8 @@ final class ModalVincularPastaAlturaCssTest extends TestCase
         $css = (string) file_get_contents(self::CSS);
 
         self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__caixa { max-height: calc(100vh - 24px); display: flex; flex-direction: column; }', $css);
-        self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__caixa > .pp-modal__corpo { flex: 1 1 auto; min-height: 0; }', $css);
+        self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__caixa > .pp-modal__corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; }', $css);
+        self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__caixa { max-height: calc(100dvh - 24px); }', $css);
         self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__proc > span { display: block; max-height: 4.5em; line-height: 1.5; overflow-y: auto;', $css);
         self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__lista { flex: 1 1 auto; min-height: 96px; }', $css);
         self::assertStringContainsString('[data-pp-modal-pasta] .pp-modal__corpo > .pp-modal__rodape { flex: none; }', $css);
