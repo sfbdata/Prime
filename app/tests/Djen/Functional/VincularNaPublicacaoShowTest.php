@@ -29,12 +29,13 @@ final class VincularNaPublicacaoShowTest extends JusPrimeWebTestCase
     private const PERMISSOES = ['modules.djen.view', 'modules.processos.view', 'resources.pasta.view', 'resources.pasta.edit'];
 
     private Tenant $tenant;
+    private \App\Entity\Auth\User $primario;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->prepararCliente();
-        [, $this->tenant] = $this->criarEscritorio();
+        [$this->primario, $this->tenant] = $this->criarEscritorio();
     }
 
     private function processo(Tenant $tenant): Processo
@@ -139,5 +140,47 @@ final class VincularNaPublicacaoShowTest extends JusPrimeWebTestCase
 
         self::assertCount(0, $crawler->filter('[data-pp-pasta-link]'));
         self::assertCount(1, $crawler->filter('[data-pp-vincular-pagina]'));
+    }
+
+    #[TestDox('Cadeado: processo só em pasta oculta para a pessoa, a publicação dá 404')]
+    public function testTodasAsPastasOcultasDa404(): void
+    {
+        $ana = $this->criarColaborador($this->tenant, 'Ana Equipe', self::PERMISSOES);
+        $processo = $this->processo($this->tenant);
+        $oculta = $this->criarPasta($this->tenant, 'CLIENTE TRANCADO');
+        $oculta->vincularProcesso($processo);
+        $this->em()->flush();
+        $this->trancar($oculta, $this->primario);
+        $pub = $this->publicacaoDoProcesso($this->tenant, $processo);
+        $this->entrar($ana, $this->tenant);
+
+        $this->client->request('GET', '/push-processual/' . $pub->getId());
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    #[TestDox('Cadeado: com uma pasta oculta (id menor) e uma visível, só o número da visível aparece')]
+    public function testMostraSoAPastaVisivel(): void
+    {
+        $ana = $this->criarColaborador($this->tenant, 'Ana Equipe', self::PERMISSOES);
+        $processo = $this->processo($this->tenant);
+        $oculta = $this->criarPasta($this->tenant, 'CLIENTE TRANCADO');
+        $visivel = $this->criarPasta($this->tenant, 'CLIENTE LIVRE');
+        $oculta->vincularProcesso($processo);
+        $visivel->vincularProcesso($processo);
+        $this->em()->flush();
+        $this->trancar($oculta, $this->primario);
+        $pub = $this->publicacaoDoProcesso($this->tenant, $processo);
+        $this->entrar($ana, $this->tenant);
+
+        $crawler = $this->client->request('GET', '/push-processual/' . $pub->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertLessThan($visivel->getId(), $oculta->getId());
+        self::assertSame('/pasta/' . $visivel->getId(), $crawler->filter('[data-pp-pasta-link]')->attr('href'));
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Pasta ' . $visivel->getNup(), $html);
+        self::assertStringNotContainsString((string) $oculta->getNup(), $html);
+        self::assertStringNotContainsString('/pasta/' . $oculta->getId(), $html);
     }
 }
