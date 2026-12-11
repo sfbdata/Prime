@@ -372,6 +372,7 @@ expediente:
                 destacar_linha: HIGHLIGHT ROW
                 titulo: Matter {nup}
                 titulo_com_nome: Matter {nup} · {nome}
+                fechar: Close
             coluna:
                 nup: NUP
                 cliente: Client

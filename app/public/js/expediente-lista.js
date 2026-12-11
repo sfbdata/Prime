@@ -50,7 +50,28 @@
         if (titulo) {
             var cab = document.createElement('div');
             cab.className = 'exp-ctx-titulo';
-            cab.textContent = titulo;
+            // Menu da linha (sem variante, dc 09.12.26 L.466): o título vem com o botão fechar de 24x24.
+            // Demandas usa o mesmo JS, mas o desenho 15 (VS 30.10.26, L.405) não tem o X: lá fica só o título.
+            if (!variante && !document.body.classList.contains('exp-demandas')) {
+                cab.classList.add('exp-ctx-titulo--com-fechar');
+                var txt = document.createElement('span');
+                txt.className = 'exp-ctx-titulo-texto';
+                txt.textContent = titulo;
+                cab.appendChild(txt);
+                var fx = document.createElement('button');
+                fx.type = 'button';
+                fx.className = 'exp-ctx-fechar';
+                fx.setAttribute('aria-label', BJ_T.t('expediente.js.lista.menu.fechar'));
+                fx.setAttribute('data-tip', BJ_T.t('expediente.js.lista.menu.fechar'));
+                var fi = document.createElement('i');
+                fi.className = 'bi bi-x-lg';
+                fi.setAttribute('aria-hidden', 'true');
+                fx.appendChild(fi);
+                fx.addEventListener('click', function (ev) { ev.stopPropagation(); fechar(true); });
+                cab.appendChild(fx);
+            } else {
+                cab.textContent = titulo;
+            }
             // Subfrase (ex.: "Ajuste só seu" do menu de colunas): entra antes de medir, para o encaixe na janela valer.
             if (subtitulo) {
                 var sub = document.createElement('span');

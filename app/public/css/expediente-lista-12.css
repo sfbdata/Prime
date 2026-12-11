@@ -256,7 +256,7 @@
 .exp-ai-fx-orbe > i:nth-child(4) { position: absolute; width: 96px; height: 96px; border-radius: 50%; border: 1.5px solid rgba(79,195,232,.8); animation: exAiAnel 1.5s ease-out infinite; }
 .exp-ai-fx-nucleo { position: relative; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4fc3e8, #0a4f7a 70%); box-shadow: 0 0 24px rgba(79,195,232,.6), inset 0 0 14px rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; animation: exAiPulso 1.5s ease-in-out infinite; }
 .exp-ai-fx-nucleo .bi { color: #fff; font-size: 34px; }
-.exp-ai-fx-rotulo { position: absolute; top: calc(50% + 124px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.exp-ai-fx-rotulo { position: absolute; top: calc(50% + 104px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .exp-ai-fx-rotulo > span:first-child { font-size: 14px; font-weight: 700; color: #0a4f7a; letter-spacing: .3px; animation: exAiTxt 1.2s ease-in-out infinite; }
 .exp-ai-barra { width: 160px; }
 @keyframes exAiGira { to { transform: rotate(360deg); } }

@@ -372,6 +372,7 @@ expediente:
                 destacar_linha: DESTACAR LINHA
                 titulo: Pasta {nup}
                 titulo_com_nome: Pasta {nup} · {nome}
+                fechar: Fechar
             coluna:
                 nup: NUP
                 cliente: Cliente
