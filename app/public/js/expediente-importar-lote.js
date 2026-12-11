@@ -66,6 +66,7 @@
         ['assinatura', /\.(p7s|p7m|pfx|cer|crt)$/i, 'expediente.js.lote.tipo_assinatura_um', 'expediente.js.lote.tipo_assinatura_n'],
         ['outro', null, 'expediente.js.lote.tipo_outro_um', 'expediente.js.lote.tipo_outro_n']
     ];
+    var COMPACTADO_ACEITO = /\.(zip|rar|7z)$/i;
     var MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
     function semAcento(texto) { return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -558,7 +559,10 @@
             }
             (p.avisos || []).forEach(function (texto) { nome.appendChild(avisoDaLinha(texto)); });
             // Compactado (.zip, .rar) vai como está: o conteúdo não é aberto nem vira documentos soltos.
-            if (conta.compactado) { nome.appendChild(avisoDaLinha(BJ_T.t('expediente.js.lote.aviso_compactado', { n: conta.compactado }))); }
+            /* Só .zip, .rar e .7z, os compactados que o upload aceita (#1129): .tar e .gz contam no tipo, mas voltam
+               recusados no fim, e o aviso não pode dizer que eles entram. */
+            var guardados = p.files.filter(function (fl) { return COMPACTADO_ACEITO.test(String(fl.name || '')); }).length;
+            if (guardados) { nome.appendChild(avisoDaLinha(BJ_T.t('expediente.js.lote.aviso_compactado', { n: guardados }))); }
             if (p.bruto && p.bruto !== p.cli) {
                 var origem = document.createElement('div');
                 origem.className = 'il-origem';

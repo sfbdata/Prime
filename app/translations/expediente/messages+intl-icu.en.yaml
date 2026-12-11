@@ -586,7 +586,7 @@ expediente:
             resumo: '{pastas} matter(s) · {arquivos} file(s)'
             resumo_numeracao: ' · numbering from {base}'
             resumo_ignorados: ' · {n} system file(s) ignored'
-            aviso_compactado: '{n} compressed file(s): the contents are not opened.'
+            aviso_compactado: '{n} compressed file(s): uploaded as they are, without opening the contents.'
             tipo_documento_um: '1 document'
             tipo_documento_n: '{n} documents'
             tipo_planilha_um: '1 spreadsheet'

@@ -586,7 +586,7 @@ expediente:
             resumo: '{pastas} pasta(s) · {arquivos} arquivo(s)'
             resumo_numeracao: ' · numeração a partir de {base}'
             resumo_ignorados: ' · {n} arquivo(s) de sistema ignorado(s)'
-            aviso_compactado: '{n} arquivo(s) compactado(s): o conteúdo não é aberto.'
+            aviso_compactado: '{n} arquivo(s) compactado(s): entram como estão, sem abrir o conteúdo.'
             tipo_documento_um: '1 documento'
             tipo_documento_n: '{n} documentos'
             tipo_planilha_um: '1 planilha'
