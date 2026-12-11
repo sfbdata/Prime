@@ -33,6 +33,7 @@
         "minishlink/web-push": "^11.0",
         "phpoffice/phpspreadsheet": "^2.4.8",
         "phpoffice/phpword": "^1.4",
+        "spomky-labs/otphp": "^11.6",
         "symfony/asset": "7.4.*",
         "symfony/console": "7.4.*",
         "symfony/doctrine-messenger": "7.4.*",
