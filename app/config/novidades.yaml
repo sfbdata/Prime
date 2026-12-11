@@ -1,6 +1,23 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.35.0"
+  data: "2026-12-11"
+  itens:
+    - "Na busca do Expediente, o código de origem de uma pasta importada em lote agora também encontra a pasta."
+    - "O Importar em lote passa a saber, antes de importar, se o cliente já tem pastas e se a mesma pasta de origem já entrou antes (os avisos aparecem na janela na próxima etapa)."
+    - "Na janela Nova Pasta do Expediente, dá para escolher o cliente pelas setas do teclado e Enter, e o cursor já vai para o próximo campo."
+    - "Enter salva a pasta quando tudo está conferido, e Esc fecha primeiro a lista de sugestões."
+    - "Colar um CPF ou CNPJ no nome do cliente encontra o cadastro na hora ou abre o cadastro novo com o documento preenchido."
+    - "Na janela \"Importar pastas em lote\", o exemplo de pastas saiu: ela abre direto com a explicação e o botão para escolher a pasta."
+    - "Arquivos que o computador cria sozinho (como Thumbs.db, .DS_Store e temporários do Word) não entram mais na importação. O resumo no alto diz quantos foram deixados de fora."
+    - "Cada pasta da lista mostra quantos documentos, planilhas, imagens e outros tipos de arquivo ela tem, e avisa quando há arquivo compactado (.zip, .rar), que não é aberto."
+    - "A tecla Esc não fecha mais a janela enquanto a importação está em andamento."
+    - "Ao importar pastas em lote, o BlueJus descobre sozinho onde estão as pastas dos clientes, mesmo quando elas estão separadas por ano, letra ou área (Cível, Trabalhista). Se a pasta escolhida já for de um cliente só, ele cria uma pasta só."
+    - "A pergunta \"Esta é a pasta de um cliente só?\" não aparece mais. Se a leitura não bater, troque em \"Cada pasta nova vem de:\", logo acima da lista."
+    - "O BlueJus já sabe mandar ao Med BlueJus, com assinatura e dados cifrados, os pedidos do Master (suspender ou reativar conta, reter ou liberar site, responder chamado, publicar aviso), acompanhar a resposta e tentar de novo quando o Med não responde. Os botões que fazem esses pedidos chegam com as próximas abas do painel do Master Med."
+    - "Nos Documentos da pasta você agora pode anexar apresentações antigas do PowerPoint (.ppt), e-mails salvos do Outlook (.msg), áudios .wav e .m4a e arquivos compactados .rar e .7z. Eles ficam guardados como chegaram."
+    - "Programas e scripts (como .exe, .bat e .js) continuam bloqueados, para proteger o escritório."
 - versao: "3.34.0"
   data: "2026-12-11"
   itens:
