@@ -27,6 +27,24 @@ class MedUsuarioRepository extends ServiceEntityRepository
         return $this->findOneBy(['conta' => $conta, 'idNoMed' => $idNoMed]);
     }
 
+    /**
+     * Todos os usuários das contas do produto, já com a conta (a conferência diária compara com o retrato do Med).
+     *
+     * @return list<MedUsuario>
+     */
+    public function todosDoProduto(string $produto): array
+    {
+        return array_values($this->createQueryBuilder('u')
+            ->addSelect('c')
+            ->innerJoin('u.conta', 'c')
+            ->andWhere('c.produto = :produto')
+            ->setParameter('produto', $produto)
+            ->orderBy('c.idNoMed', 'ASC')
+            ->addOrderBy('u.idNoMed', 'ASC')
+            ->getQuery()
+            ->getResult());
+    }
+
     public function contarAtivosDaConta(MedConta $conta): int
     {
         return (int) $this->createQueryBuilder('u')
