@@ -1,6 +1,21 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.34.0"
+  data: "2026-12-11"
+  itens:
+    - "Passamos a guardar uma cópia de segurança dos seus dados também fora do nosso servidor, em um local separado e com trava contra exclusão. A cópia é trancada com uma chave que só a equipe responsável tem, então ninguém consegue ler o conteúdo sem ela. Isso reduz o risco de perder informações se o servidor tiver um problema grave. Você não precisa fazer nada."
+    - "A janela \"Nova Pasta\" ficou igual ao desenho novo: abre um pouco acima do meio da tela, com o fundo mais claro, e o botão Salvar só cresce de leve ao passar o mouse. Os avisos no canto da tela ficaram um pouco maiores e mais fáceis de ler."
+    - "No Push Processual, ao vincular uma publicação a uma pasta, o botão \"+ Abrir nova pasta\" agora aparece sempre, mesmo quando o processo tem muitas partes. Os nomes longos das partes passam a rolar num espaço de 3 linhas."
+    - "Agora dá para vincular uma publicação a uma pasta direto na tela dela, sem voltar para a lista. Se ela já estiver numa pasta, você vê o número da pasta (clique para abrir) e pode desvincular ali mesmo."
+    - "Ao abrir uma pasta nova para um cliente que já é do escritório, a pessoa com acesso restrito agora encontra o cliente e liga a pasta a ele, mesmo que as pastas antigas desse cliente não sejam dela. As pastas antigas continuam protegidas: ela não vê o número nem o conteúdo delas."
+    - "A conferência dos 3 últimos dígitos do CPF/CNPJ não bloqueia mais depois de vários erros."
+    - "A consulta do CPF/CNPJ na Nova Pasta ficou mais segura: o número não aparece mais no endereço da página."
+    - "No Push Processual, ao vincular uma publicação a uma pasta que você não pode ver, o aviso é o mesmo de uma pasta que não existe."
+    - "O BlueJus já sabe receber, com segurança, os avisos do Med BlueJus (conta criada, usuário, consumo do mês, resposta a um pedido do Master). Cada aviso chega assinado, e qualquer aviso que traga dado de paciente ou dado fora da lista combinada é recusado inteiro. Esses avisos vão alimentar o painel do Master Med, que mostra o estado vazio até o Med ser ligado."
+    - "No Push Processual, a lista de publicações não mostra mais o número nem o link de uma pasta trancada para você. Quando o processo também está numa pasta que você pode ver, aparece essa pasta."
+    - "No Push Processual, o botão \"Criar meta\" de uma publicação agora cria a meta na pasta que você pode ver, com o prazo dessa pasta. Uma pasta trancada para você não é mais usada."
+    - "No Push Processual, o selo de prazo de uma publicação não usa mais o prazo de uma pasta trancada para você. Se o prazo está numa pasta que você pode ver, ou se você mesmo escolheu o prazo na publicação, o selo continua aparecendo. Na janela de uma publicação, o número e o botão \"Abrir pasta\" também mostram só a pasta que você pode ver."
 - versao: "3.33.0"
   data: "2026-12-11"
   itens:
