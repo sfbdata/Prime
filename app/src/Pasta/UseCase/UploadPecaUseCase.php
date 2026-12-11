@@ -221,29 +221,7 @@ final class UploadPecaUseCase
             throw new \InvalidArgumentException('Seção não pertence à pasta do documento.');
         }
 
-        $mimeType = $file->getMimeType() ?? '';
-
-        // Ponto ou espaço no fim do nome some no Windows ("x.js." vira "x.js"): a extensão é lida sem eles.
-        $extensao = strtolower(pathinfo(rtrim($file->getClientOriginalName(), ". \t"), \PATHINFO_EXTENSION));
-        if (\in_array($extensao, self::EXTENSOES_RECUSADAS, true)) {
-            throw new \InvalidArgumentException(sprintf('Tipo de arquivo não permitido: .%s (programas e scripts não são aceitos).', $extensao));
-        }
-        // Quando o tipo sai da extensão conferida (contêiner do Office antigo ou pacote de escritório),
-        // o arquivo também é gravado com ela: o adivinhado do conteúdo seria .bin ou .zip.
-        $extensaoConferida = null;
-        if ($mimeType === 'application/CDFV2' && isset(self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao])) {
-            $mimeType = self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao];
-            $extensaoConferida = $extensao;
-        }
-        if ($mimeType === 'application/zip' && isset(self::PACOTES_POR_EXTENSAO[$extensao])) {
-            $extensaoConferida = $extensao;
-            $mimeType = self::mimeDoPacote($file->getPathname(), self::PACOTES_POR_EXTENSAO[$extensao])
-                ?? throw new \InvalidArgumentException(sprintf(
-                    '"%s": o conteúdo não é um arquivo .%s válido.',
-                    $file->getClientOriginalName(),
-                    $extensao,
-                ));
-        }
+        [$mimeType, $extensaoConferida] = self::tipoConferido($file);
 
         if (!array_key_exists($mimeType, self::MIME_LIMITS)) {
             throw new \InvalidArgumentException(sprintf('Tipo de arquivo não permitido: %s.', $mimeType));
@@ -331,6 +309,42 @@ final class UploadPecaUseCase
         if ($avisar) {
             $this->avisoDeAcompanhamento?->aoIncluirDocumento($doc, $pasta, $tenant, $autor);
         }
+    }
+
+    /**
+     * O tipo do arquivo pelo conteúdo, com as duas regras em que a extensão entra: recusar programa ou
+     * script e conferir o contêiner do Office antigo e o pacote de escritório.
+     *
+     * @return array{string, ?string} o MIME que vale e a extensão conferida com que o arquivo é gravado
+     *                                (null: a adivinhada do conteúdo)
+     */
+    private static function tipoConferido(UploadedFile $file): array
+    {
+        $mimeType = $file->getMimeType() ?? '';
+
+        // Ponto ou espaço no fim do nome some no Windows ("x.js." vira "x.js"): a extensão é lida sem eles.
+        $extensao = strtolower(pathinfo(rtrim($file->getClientOriginalName(), ". \t"), \PATHINFO_EXTENSION));
+        if (\in_array($extensao, self::EXTENSOES_RECUSADAS, true)) {
+            throw new \InvalidArgumentException(sprintf('Tipo de arquivo não permitido: .%s (programas e scripts não são aceitos).', $extensao));
+        }
+        // Quando o tipo sai da extensão conferida (contêiner do Office antigo ou pacote de escritório),
+        // o arquivo também é gravado com ela: o adivinhado do conteúdo seria .bin ou .zip.
+        $extensaoConferida = null;
+        if ($mimeType === 'application/CDFV2' && isset(self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao])) {
+            $mimeType = self::OFFICE_ANTIGO_POR_EXTENSAO[$extensao];
+            $extensaoConferida = $extensao;
+        }
+        if ($mimeType === 'application/zip' && isset(self::PACOTES_POR_EXTENSAO[$extensao])) {
+            $extensaoConferida = $extensao;
+            $mimeType = self::mimeDoPacote($file->getPathname(), self::PACOTES_POR_EXTENSAO[$extensao])
+                ?? throw new \InvalidArgumentException(sprintf(
+                    '"%s": o conteúdo não é um arquivo .%s válido.',
+                    $file->getClientOriginalName(),
+                    $extensao,
+                ));
+        }
+
+        return [$mimeType, $extensaoConferida];
     }
 
     /**
