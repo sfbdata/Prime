@@ -4,7 +4,10 @@
 
     var raiz = document.querySelector('[data-pp-publicacoes]');
     var form = document.querySelector('[data-pp-lote]');
-    if (!raiz || !form) { return; }
+    // Na tela de UMA publicação não há lista: só o modal "Vincular a uma pasta" (raiz = [data-pp-publicacao-pasta]).
+    var emLista = !!(raiz && form);
+    if (!emLista) { raiz = document.querySelector('[data-pp-publicacao-pasta]'); }
+    if (!raiz) { return; }
 
     var rotas = {
         leitura: '/push-processual/lote/leitura',
@@ -167,6 +170,34 @@
         buscarPastas();
     }
 
+    function ligarModal() {
+        modal.addEventListener('click', function (e) {
+            if (e.target.closest('[data-pp-modal-fechar]')) { fecharModal(); return; }
+            var usar = e.target.closest('[data-pp-modal-usar]');
+            if (usar && alvo) { enviarVinculo('Vincular', alvo.linha, '', alvo.trocarDe, usar.dataset.nup); return; }
+            if (e.target.closest('[data-pp-modal-nova]') && alvo) {
+                window.location.href = modal.dataset.urlNovaPasta + '#nova-pasta=' + encodeURIComponent(alvo.linha.dataset.numero) +
+                    '&publicacao=' + alvo.linha.dataset.id + '&token=' + encodeURIComponent(modal.dataset.token);
+            }
+        });
+        modal.querySelector('[data-pp-modal-q]').addEventListener('input', function () {
+            window.clearTimeout(temporizador);
+            temporizador = window.setTimeout(buscarPastas, 250);
+        });
+    }
+
+    // Tela de uma publicação: os botões do cabeçalho abrem o mesmo modal e usam o mesmo envio da lista.
+    if (!emLista) {
+        ligarModal();
+        var abrirPagina = raiz.querySelector('[data-pp-vincular-pagina]');
+        var separarPagina = raiz.querySelector('[data-pp-desvincular-pagina]');
+        if (abrirPagina) { abrirPagina.addEventListener('click', function () { abrirModal(raiz); }); }
+        if (separarPagina) { separarPagina.addEventListener('click', function () { desvincular(raiz); }); }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { fecharModal(); } });
+        return;
+    }
+    ligarModal();
+
     function fecharMenu() {
         var m = document.querySelector('[data-pp-ctx]');
         if (m) { m.remove(); }
@@ -286,20 +317,6 @@
         var separar = linha.querySelector('[data-pp-desvincular]');
         if (vincular) { vincular.addEventListener('click', function (e) { e.stopPropagation(); abrirModal(linha); }); }
         if (separar) { separar.addEventListener('click', function (e) { e.stopPropagation(); desvincular(linha); }); }
-    });
-
-    modal.addEventListener('click', function (e) {
-        if (e.target.closest('[data-pp-modal-fechar]')) { fecharModal(); return; }
-        var usar = e.target.closest('[data-pp-modal-usar]');
-        if (usar && alvo) { enviarVinculo('Vincular', alvo.linha, '', alvo.trocarDe, usar.dataset.nup); return; }
-        if (e.target.closest('[data-pp-modal-nova]') && alvo) {
-            window.location.href = modal.dataset.urlNovaPasta + '#nova-pasta=' + encodeURIComponent(alvo.linha.dataset.numero) +
-                '&publicacao=' + alvo.linha.dataset.id + '&token=' + encodeURIComponent(modal.dataset.token);
-        }
-    });
-    modal.querySelector('[data-pp-modal-q]').addEventListener('input', function () {
-        window.clearTimeout(temporizador);
-        temporizador = window.setTimeout(buscarPastas, 250);
     });
 
     botaoTodas.addEventListener('click', function () {

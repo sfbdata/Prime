@@ -241,11 +241,34 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
      */
     public function pastaDaPublicacao(PublicacaoDjen $publicacao): ?array
     {
+        return $this->primeiraPastaDoProcesso($publicacao);
+    }
+
+    /**
+     * Igual a `pastaDaPublicacao()`, mas só entre as pastas que a pessoa vê pelo cadeado: `$restringirAoVisivel`
+     * recebe o QueryBuilder (alias da pasta: `pa`) e aplica o critério (ver `AcessoAPasta::restringirAoVisivel`).
+     *
+     * @param callable(\Doctrine\ORM\QueryBuilder): void $restringirAoVisivel
+     *
+     * @return array{id: int, nup: string}|null
+     */
+    public function pastaVisivelDaPublicacao(PublicacaoDjen $publicacao, callable $restringirAoVisivel): ?array
+    {
+        return $this->primeiraPastaDoProcesso($publicacao, $restringirAoVisivel);
+    }
+
+    /**
+     * @param (callable(\Doctrine\ORM\QueryBuilder): void)|null $restringir
+     *
+     * @return array{id: int, nup: string}|null
+     */
+    private function primeiraPastaDoProcesso(PublicacaoDjen $publicacao, ?callable $restringir = null): ?array
+    {
         if ($publicacao->getProcesso() === null) {
             return null;
         }
 
-        $linha = $this->getEntityManager()->createQueryBuilder()
+        $qb = $this->getEntityManager()->createQueryBuilder()
             ->select('pa.id AS id', 'pa.nup AS nup')
             ->from(PastaProcesso::class, 'pp')
             ->join('pp.pasta', 'pa')
@@ -253,9 +276,11 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
             ->andWhere('pa.excluidaEm IS NULL')
             ->orderBy('pa.id', 'ASC')
             ->setMaxResults(1)
-            ->setParameter('processo', $publicacao->getProcesso())
-            ->getQuery()
-            ->getOneOrNullResult();
+            ->setParameter('processo', $publicacao->getProcesso());
+        if ($restringir !== null) {
+            $restringir($qb);
+        }
+        $linha = $qb->getQuery()->getOneOrNullResult();
 
         return $linha === null ? null : ['id' => (int) $linha['id'], 'nup' => (string) $linha['nup']];
     }

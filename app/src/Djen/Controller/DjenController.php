@@ -24,6 +24,7 @@ use App\Djen\UseCase\RemoverOabMonitoradaUseCase;
 use App\Djen\UseCase\SincronizarPublicacoesDjenUseCase;
 use App\Entity\Auth\User;
 use App\Pasta\Service\AcessoAPasta;
+use Doctrine\ORM\QueryBuilder;
 use App\Entity\Tenant\Tenant;
 use App\Processo\Repository\ProcessoRepository;
 use App\Service\PermissionChecker;
@@ -339,8 +340,14 @@ final class DjenController extends AbstractController
         }
 
         // Teor externo (CNJ): formata/sanitiza mantendo a leitura segura antes de exibir.
+        // Só a pasta que a pessoa vê pelo cadeado: a de menor id pode ser oculta para ela.
+        $user = $this->getUser();
+        $pasta = $user instanceof User
+            ? $this->publicacaoRepository->pastaVisivelDaPublicacao($publicacao, fn (QueryBuilder $qb) => $this->acessoAPasta->restringirAoVisivel($qb, 'pa', $user))
+            : null;
+
         return $this->render('djen/show.html.twig', [
-            'publicacao' => PublicacaoDjenOutput::fromEntity($publicacao, $formatadorTeor->formatar($publicacao->getTexto())),
+            'publicacao' => PublicacaoDjenOutput::fromEntity($publicacao, $formatadorTeor->formatar($publicacao->getTexto()), $pasta['id'] ?? null, $pasta['nup'] ?? null),
             'voltarPara' => $this->destinoDeVolta($request),
         ]);
     }

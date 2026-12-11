@@ -32,14 +32,18 @@ final class PublicacaoDjenOutput
         public readonly ?string $oabRotulo,
         public readonly bool $lida,
         public readonly array $destinatarios,
+        public readonly ?int $pastaId = null,
+        public readonly ?string $pastaNup = null,
     ) {
     }
 
     /**
      * @param ?string $textoHtml teor JÁ sanitizado (o controller passa via HtmlSanitizerInterface).
      *                           Nunca receber HTML cru aqui — o template renderiza com `|raw`.
+     *
+     * `$pastaId`/`$pastaNup`: pasta em que o processo está (a mesma da lista), para o botão de vínculo.
      */
-    public static function fromEntity(PublicacaoDjen $p, ?string $textoHtml = null): self
+    public static function fromEntity(PublicacaoDjen $p, ?string $textoHtml = null, ?int $pastaId = null, ?string $pastaNup = null): self
     {
         return new self(
             (int) $p->getId(),
@@ -57,6 +61,8 @@ final class PublicacaoDjenOutput
             $p->getOabMonitorada()?->getRotulo(),
             $p->isLida(),
             self::destinatarios($p),
+            $pastaId,
+            $pastaNup,
         );
     }
 
