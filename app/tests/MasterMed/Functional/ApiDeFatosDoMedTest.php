@@ -351,6 +351,15 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->linhasDaMensagem($id));
     }
 
+    #[TestDox('14b. Content-Length declarado acima de 65536: 413 antes de ler o corpo')]
+    public function testCorpoGrandeDeclarado(): void
+    {
+        $this->client->request('POST', self::CAMINHO, [], [], ['CONTENT_TYPE' => 'application/json', 'CONTENT_LENGTH' => '70000'], '{}');
+
+        self::assertResponseStatusCodeSame(413);
+        $this->assertSemCache('413 declarado');
+    }
+
     #[TestDox('15. sem nenhum segredo configurado: 401 e nada gravado')]
     public function testSemSegredo(): void
     {

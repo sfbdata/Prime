@@ -29,6 +29,6 @@ final class FatoRecusado extends \RuntimeException
      */
     public function campoSeguro(): string
     {
-        return preg_match('/^[A-Za-z][A-Za-z0-9_]{0,39}$/', $this->campo) === 1 ? $this->campo : 'ilegivel';
+        return preg_match('/^[A-Za-z][A-Za-z0-9_]{0,39}$/D', $this->campo) === 1 ? $this->campo : 'ilegivel';
     }
 }

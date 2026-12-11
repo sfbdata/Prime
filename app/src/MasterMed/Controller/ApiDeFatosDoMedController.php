@@ -58,8 +58,9 @@ final class ApiDeFatosDoMedController extends AbstractController
         if (!$limite->isAccepted()) {
             return $this->limiteDePedidos($limite);
         }
-        $corpo = $request->getContent();
-        if (\strlen($corpo) > self::CORPO_MAXIMO) {
+        // O tamanho declarado é conferido antes de ler o corpo; o lido, de novo depois (pedido sem Content-Length).
+        $corpo = (int) $request->headers->get('Content-Length', '0') > self::CORPO_MAXIMO ? null : $request->getContent();
+        if ($corpo === null || \strlen($corpo) > self::CORPO_MAXIMO) {
             return $this->erro('corpo_muito_grande', 'O corpo passa do tamanho máximo de 64 KB.', Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
         }
         try {
