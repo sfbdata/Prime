@@ -106,4 +106,12 @@ class MedIntegracao
         $this->estado = EstadoDaIntegracao::Ativa;
         $this->atualizadoEm = $agora;
     }
+
+    /** O Med respondeu 200 a uma ordem mandada com esta chave (API 2): a ligação está viva. */
+    public function registrarOrdemEntregue(\DateTimeImmutable $agora): void
+    {
+        $this->ultimaOrdemEntregueEm = $agora;
+        $this->estado = EstadoDaIntegracao::Ativa;
+        $this->atualizadoEm = $agora;
+    }
 }
