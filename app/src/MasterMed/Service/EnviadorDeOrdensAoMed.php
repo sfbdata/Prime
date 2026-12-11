@@ -205,22 +205,7 @@ final class EnviadorDeOrdensAoMed
      */
     private function corpoDentroDoLimite(ResponseInterface $resposta, array $cabecalhos): string
     {
-        if (self::declaradaGrande($cabecalhos)) {
-            $resposta->cancel();
-
-            return '';
-        }
-        $corpo = '';
-        foreach ($this->http->stream($resposta) as $pedaco) {
-            $corpo .= $pedaco->getContent();
-            if (\strlen($corpo) > self::LIMITE_DA_RESPOSTA) {
-                $resposta->cancel();
-
-                return '';
-            }
-        }
-
-        return $corpo;
+        return LeituraLimitadaDaResposta::corpo($this->http, $resposta, $cabecalhos, self::LIMITE_DA_RESPOSTA) ?? '';
     }
 
     /**
@@ -230,9 +215,7 @@ final class EnviadorDeOrdensAoMed
      */
     public static function declaradaGrande(array $cabecalhos): bool
     {
-        $declarado = trim($cabecalhos['content-length'][0] ?? '');
-
-        return $declarado !== '' && (preg_match('/^\d{1,12}$/D', $declarado) !== 1 || (int) $declarado > self::LIMITE_DA_RESPOSTA);
+        return LeituraLimitadaDaResposta::declaradaGrande($cabecalhos, self::LIMITE_DA_RESPOSTA);
     }
 
     /** @param array<string, list<string>> $cabecalhos */

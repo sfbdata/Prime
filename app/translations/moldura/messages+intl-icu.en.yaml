@@ -192,6 +192,7 @@ moldura:
             ponto_limpar_recusas: Cleanup of rejected time clock punches (12 months)
             ponto_limpar_redes: Cleanup of time clock office networks (14 days)
             backup_vencer: Expired backups cleanup
+            master_med_conferir: Daily check of the Med mirror
             outra: Scheduled task
         dispensar: Dismiss
     # Email sending quota notice (layout/_globais/aviso_cota_de_envio)
