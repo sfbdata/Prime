@@ -106,7 +106,8 @@ final class PublicacaoPrazoController extends AbstractController
     public function meta(int $id, Request $request): Response
     {
         return $this->agir($request, $id, function (Tenant $tenant, User $usuario) use ($id): string {
-            $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, [$id])[$id] ?? null;
+            // A data do teor só de pasta que a pessoa vê (cadeado e acesso restrito), como o selo.
+            $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, [$id], $this->acessoAPasta->idsDasPastasOcultas($usuario, $tenant))[$id] ?? null;
             $tarefa = $this->criarMeta->executar($tenant, $usuario, $id, $doTeor['data'] ?? null, new \DateTimeImmutable('today'));
 
             return sprintf('Meta criada com prazo até %s. Veja em Minhas Metas.', $tarefa->getPrazo()?->format('d/m/Y') ?? '');
