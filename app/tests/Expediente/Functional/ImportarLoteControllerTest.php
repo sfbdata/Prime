@@ -293,15 +293,7 @@ final class ImportarLoteControllerTest extends BuscaRapidaWebTestCase
             $modal->filter('.il-corpo > .il-vazio[data-il="vazio"] > *')->extract(['class']),
         );
 
-        // D11: pergunta no visual do próprio modal (sem Bootstrap), escondida até ser preciso. Os rótulos
-        // ("Criar N pastas" primeiro, '1 pasta só, "X"' depois) vêm do JS, com a contagem das subpastas.
-        $pergunta = $modal->filter('.il-corpo > .il-pergunta[data-il="pergunta"][hidden]');
-        self::assertCount(1, $pergunta);
-        self::assertSame('Esta é a pasta de um cliente só?', trim($pergunta->filter('b')->text()));
-        self::assertCount(1, $pergunta->filter('.il-pergunta-botoes > button.il-importar[data-il="sim"] > span[data-il="sim-txt"]'));
-        self::assertCount(1, $pergunta->filter('.il-pergunta-botoes > button.il-trocar[data-il="nao"] > span[data-il="nao-txt"]'));
-        $botoes = $pergunta->filter('.il-pergunta-botoes > button')->extract(['data-il']);
-        self::assertLessThan(array_search('sim', $botoes, true), array_search('nao', $botoes, true), '"Criar N pastas" vem antes de "1 pasta só"');
-        self::assertCount(0, $pergunta->filter('.btn, .modal'), 'componente do modal, não do Bootstrap');
+        // A pergunta D11 ("Esta é a pasta de um cliente só?") saiu: o nível vem descoberto e o seletor troca (M1, 11/12).
+        self::assertCount(0, $modal->filter('.il-pergunta, [data-il="pergunta"], [data-il="sim"], [data-il="nao"]'));
     }
 }

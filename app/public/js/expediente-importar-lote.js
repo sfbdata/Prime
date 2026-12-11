@@ -26,7 +26,7 @@
         return partes.slice(1, -1).some(function (pasta) { return pasta.charAt(0) === '.'; });
     }
     // Só estes disparam ação; o rótulo dentro do botão também tem data-il e não pode interceptar o clique.
-    var ACOES = '[data-il="fechar"], [data-il="trocar"], [data-il="importar"], [data-il="sim"], [data-il="nao"], [data-il="sugerir"], [data-il="voltar-regra"], [data-il="ler-drive"]';
+    var ACOES = '[data-il="fechar"], [data-il="trocar"], [data-il="importar"], [data-il="sugerir"], [data-il="voltar-regra"], [data-il="ler-drive"]';
     /* Leitura do nome da pasta (porte do `lerNome` do desenho, bj-lote.js): tira do nome o processo CNJ, o CPF ou CNPJ
        (só com dígitos verificadores válidos; inválido fica no nome), o código de origem e o complemento (parênteses,
        texto depois de separador, referência, número solto e palavra de matéria no fim). O documento vem SÓ do nome da
@@ -201,7 +201,7 @@
     /* Etapa 2 (IA): `origem` guarda os arquivos e a regra do último `montar`, para a IA e o "Voltar"; `modo` é
        'regra' ou 'ia'; `iniciou` some com os botões da IA assim que o Importar começa. */
     function estadoInicial() {
-        return { lote: null, base: null, rodando: false, criou: false, fim: '', erro: '', pergunta: null,
+        return { lote: null, base: null, rodando: false, criou: false, fim: '', erro: '',
             origem: null, modo: 'regra', aviso: '', analisando: false, iniciou: false, vezIa: 0, doDrive: false, drive: null, lendo: false,
             vezConferir: 0, timerConferir: 0 };
     }
@@ -242,7 +242,6 @@
         if (s.criou) { window.location.reload(); return; }
         raiz.hidden = true;
         s.lote = null;
-        s.pergunta = null;
     }
 
     function partesDe(fl) {
@@ -274,71 +273,12 @@
         return { pastas: pastas.slice(0, NIVEIS), descricao: pastas.slice(NIVEIS).join('/') };
     }
 
-    /* D11 (04/11/2026, pedido do Farlei): a pasta escolhida tem subpasta com arquivo. Aí não dá para saber se é a
-       pasta de um cliente (com subpastas de organização, como Documentos e Processo) ou a pasta de vários clientes:
-       pergunta sempre. Devolve as subpastas (em ordem) e quantos arquivos estão soltos na raiz. */
-    function estruturaDa(files) {
-        var subpastas = {}, soltos = 0;
-        Array.prototype.forEach.call(files, function (fl) {
-            var partes = partesDe(fl);
-            if (ignorado(partes)) { return; }
-            if (partes.length === 2) { soltos++; }
-            if (partes.length > 2) { subpastas[partes[1]] = true; }
-        });
-
-        return { subpastas: Object.keys(subpastas).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }), soltos: soltos };
-    }
-
-    function pastasN(n) { return n === 1 ? BJ_T.t('expediente.js.lote.pastas_um') : BJ_T.t('expediente.js.lote.pastas_n', { n: n }); }
-    function subpastasN(n) { return n === 1 ? BJ_T.t('expediente.js.lote.subpastas_um') : BJ_T.t('expediente.js.lote.subpastas_n', { n: n }); }
-    function soltosN(n) { return n === 1 ? BJ_T.t('expediente.js.lote.soltos_um') : BJ_T.t('expediente.js.lote.soltos_n', { n: n }); }
-
-    /* "A pasta "X" tem 2 subpastas (Documentos, Processo). Criar 2 pastas, uma por subpasta, ou 1 pasta só, "X", com
-       tudo?" Com arquivo solto na raiz, a regra cria mais uma pasta com o nome da escolhida para eles: o texto conta. */
-    function textoDaPergunta(nome, e) {
-        var n = e.subpastas.length, MAX = 5;
-        var nomes = e.subpastas.slice(0, MAX).join(', ') + (n > MAX ? ', ...' : '');
-        var pastas = n + (e.soltos > 0 ? 1 : 0);
-        var comSoltos = e.soltos > 0 ? BJ_T.t('expediente.js.lote.com_soltos', { soltos: soltosN(e.soltos) }) : '';
-        var criar = BJ_T.t('expediente.js.lote.criar', { pastas: pastasN(pastas) }) + (n === 1 ? BJ_T.t('expediente.js.lote.criar_uma_subpasta') : BJ_T.t('expediente.js.lote.criar_uma_por_subpasta'))
-            + (e.soltos > 0 ? (e.soltos === 1 ? BJ_T.t('expediente.js.lote.criar_mais_solto', { nome: nome }) : BJ_T.t('expediente.js.lote.criar_mais_soltos', { nome: nome })) : '');
-
-        return {
-            texto: BJ_T.t('expediente.js.lote.pergunta', { nome: nome, subpastas: subpastasN(n), nomes: nomes, soltos: comSoltos, criar: criar }),
-            nao: BJ_T.t('expediente.js.lote.criar', { pastas: pastasN(pastas) }),
-            sim: BJ_T.t('expediente.js.lote.pergunta_sim', { nome: nome })
-        };
-    }
-
+    /* M1 do Farlei (11/12, desenho 03 de 09/12): o nível do cliente é descoberto pela árvore (`nivelDoCliente`) e a
+       lista já vem montada nele. Substitui a pergunta D11 ("Esta é a pasta de um cliente só?", 04/11): as duas
+       respostas continuam no seletor "Cada pasta nova vem de:" (nível 0 = 1 pasta só; 1º nível = uma por subpasta). */
     function lerPasta(files) {
-        var e = estruturaDa(files);
-        if (e.subpastas.length === 0) { montar(files, false, 1); return; }
         var lista = Array.prototype.slice.call(files);
-        var nome = partesDe(lista[0])[0];
-        var t = textoDaPergunta(nome, e);
-        s.pergunta = { files: lista };
-        s.erro = '';
-        // Pasta = caso: o mesmo cliente pode ter várias pastas. Nas duas respostas, as subpastas viram subpastas dos Documentos (D12).
-        el('pergunta-txt').textContent = t.texto;
-        el('nao-txt').textContent = t.nao;
-        el('sim-txt').textContent = t.sim;
-        render();
-    }
-
-    /* O botão da IA na pergunta: monta pela regra (uma pasta por subpasta) e já pede a sugestão. */
-    function sugerirDaPergunta() {
-        if (!s.pergunta || s.analisando) { return; }
-        var files = s.pergunta.files;
-        s.pergunta = null;
-        montar(files, false, 1);
-        sugerir();
-    }
-
-    /* "1 pasta só" é o nível 0; "Criar N pastas" é o 1º nível. O seletor L2 começa neste nível e pode trocá-lo. */
-    function responder(umCliente) {
-        var files = s.pergunta.files;
-        s.pergunta = null;
-        montar(files, false, umCliente ? 0 : 1);
+        montar(lista, false, nivelDoCliente(lista));
     }
 
     /* "001 - Fulano", "01_Fulano", "1. Fulano" viram "Fulano": só o número da frente seguido de separador
@@ -347,14 +287,15 @@
         return nome.replace(/^\s*\d+(?:\s*[-_.)ºª°]+\s*|\s+)(?=[^\s\-_.)ºª°])/, '');
     }
 
-    /* L2: as pastas do computador por nível, até 4 (0 a 3) e parando no primeiro nível sem pastas. `exemplo` é a
+    /* L2: as pastas do computador por nível, até 6 (0 a 5; eram 4 até a detecção do nível chegar, para caber
+       Clientes/ano/letra/área/cliente) e parando no primeiro nível sem pastas. `exemplo` é a
        primeira pasta do nível (na ordem em que aparece) e `quantos` conta as pastas distintas dele. */
     function niveisDe(files) {
         var nomes = [], vistos = [];
         files.forEach(function (fl) {
             var pastas = partesDe(fl).slice(0, -1);
             pastas.forEach(function (nome, z) {
-                if (z >= 4) { return; }
+                if (z >= 6) { return; }
                 var caminho = pastas.slice(0, z + 1).join('/');
                 nomes[z] = nomes[z] || [];
                 vistos[z] = vistos[z] || {};
@@ -363,6 +304,36 @@
         });
 
         return nomes.map(function (lista, z) { return { nivel: z, exemplo: lista[0], quantos: lista.length }; });
+    }
+
+    /* Nível em que mora a pasta do cliente, descoberto pela árvore (desenho 03 de 09/12, bj-lote.js `nivelCliente`;
+       M1 do Farlei, 11/12). Nível 0 é a própria pasta escolhida: nome de gente ou empresa, com arquivo solto ou só com
+       subpastas internas (Anexos, Petições, Processo 1). Senão desce enquanto o nível de baixo for só divisória (ano,
+       letra, área, Clientes, Acervo) e ainda houver pastas abaixo dele. Para no 5º nível, o último do seletor. */
+    function nivelDoCliente(files) {
+        var porNivel = [], soltos = false;
+        files.forEach(function (fl) {
+            var partes = partesDe(fl);
+            if (ignorado(partes)) { return; }
+            if (partes.length === 2) { soltos = true; }
+            for (var z = 0; z < partes.length - 1; z++) {
+                porNivel[z] = porNivel[z] || {};
+                porNivel[z][partes[z]] = true;
+            }
+        });
+        var N = porNivel.map(function (o) { return Object.keys(o); });
+        if (!N.length) { return 0; }
+        var raiz = N[0][0] || '';
+        if (raiz && !ehOrganizacional(raiz)) {
+            if (soltos) { return 0; }
+            var n1 = N[1] || [];
+            var clientesAbaixo = !!(N[2] && N[2].length && !N[2].every(ehOrganizacional));
+            if (n1.length && n1.every(ehOrganizacional) && !clientesAbaixo) { return 0; }
+        }
+        var d = 0;
+        while (N[d + 1] && N[d + 1].length && N[d + 1].every(ehOrganizacional) && N[d + 2] && N[d + 2].length) { d++; }
+
+        return Math.min(d + 1, 5);
     }
 
     /* Pasta nova de cada arquivo no nível `nivel`: a pasta daquele nível, ou a do pai quando o arquivo está mais raso. */
@@ -396,7 +367,7 @@
         return { cli: cli, bruto: bruto, codigo: lido.codigo, doc: lido.doc, processo: lido.processo, complemento: lido.complemento, semNome: lido.semNome, avisos: avisos };
     }
 
-    /* `nivel` (0 a 3) só vale para pasta do computador; arquivos soltos viram uma pasta só. */
+    /* `nivel` (0 a 5) só vale para pasta do computador; arquivos soltos viram uma pasta só. */
     function montar(files, solta, nivel) {
         s.origem = { files: Array.prototype.slice.call(files), solta: !!solta, nivel: nivel, ignorados: 0 };
         s.modo = 'regra';
@@ -676,11 +647,10 @@
 
     function render() {
         var sel = pendentes();
-        el('vazio').hidden = s.doDrive || !!s.lote || !!s.pergunta;
-        el('drive').hidden = !s.doDrive || !!s.lote || !!s.pergunta;
+        el('vazio').hidden = s.doDrive || !!s.lote;
+        el('drive').hidden = !s.doDrive || !!s.lote;
         el('ler-drive').disabled = s.lendo;
         el('ler-drive-txt').textContent = s.lendo ? BJ_T.t('expediente.js.lote.lendo_pasta') : BJ_T.t('expediente.js.lote.ler_pasta');
-        el('pergunta').hidden = !s.pergunta;
         el('tem').hidden = !s.lote;
         if (s.lote) {
             el('resumo').textContent = resumo();
@@ -699,7 +669,7 @@
     }
 
     /* L2: "Cada pasta nova vem de:". Só para pasta do computador (nunca arquivos soltos nem a sugestão da IA) e só com 2
-       ou mais níveis. Começa no nível da resposta da pergunta e trava assim que a importação começa. */
+       ou mais níveis, inclusive quando a detecção escolheu o nível 0. Começa no nível descoberto e trava assim que a importação começa. */
     function renderNivel() {
         var caixa = el('nivel-caixa'), select = el('nivel');
         var ops = s.lote && s.origem && !s.origem.solta && s.modo === 'regra' ? niveisDe(arquivosDaOrigem()) : [];
@@ -734,8 +704,6 @@
             sugerir.disabled = s.analisando;
             el('sugerir-txt').textContent = s.analisando ? BJ_T.t('expediente.js.lote.analisando') : BJ_T.t('expediente.js.lote.sugerir');
         }
-        var daPergunta = el('sugerir-pergunta');
-        if (daPergunta) { daPergunta.hidden = !s.pergunta; }
         if (voltar) { voltar.hidden = !(pode && s.modo === 'ia') || s.analisando; }
         el('aviso-ia').hidden = !(s.lote && s.modo === 'ia' && s.aviso);
         el('aviso-ia').textContent = s.aviso;
@@ -1115,14 +1083,12 @@
         var acao = alvo.getAttribute('data-il');
         if (acao === 'fechar') { fechar(); }
         if (acao === 'trocar' && !s.rodando) {
-            s.lote = null; s.pergunta = null; s.fim = ''; s.erro = ''; s.origem = null; s.modo = 'regra'; s.aviso = '';
+            s.lote = null; s.fim = ''; s.erro = ''; s.origem = null; s.modo = 'regra'; s.aviso = '';
             s.analisando = false; s.iniciou = false; s.vezIa++;
             render();
         }
         if (acao === 'sugerir') { sugerir(); }
-        if (acao === 'sugerir-pergunta') { sugerirDaPergunta(); }
         if (acao === 'voltar-regra') { voltarARegra(); }
-        if ((acao === 'sim' || acao === 'nao') && s.pergunta) { responder(acao === 'sim'); }
         if (acao === 'importar') { importar(); }
         if (acao === 'ler-drive') { lerDrive(); }
     });
