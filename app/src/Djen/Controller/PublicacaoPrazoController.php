@@ -17,6 +17,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\Service\AcessoAPasta;
 use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
+use Doctrine\ORM\QueryBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,7 +58,8 @@ final class PublicacaoPrazoController extends AbstractController
             $this->publicacoes->salvar($publicacao, true);
         }
 
-        $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, [$id])[$id] ?? null;
+        // O selo do modal segue o da lista: o prazo de pasta oculta para a pessoa não entra.
+        $doTeor = $this->publicacoes->prazosDoPushPorPublicacao($tenant, [$id], $this->acessoAPasta->idsDasPastasOcultas($usuario, $tenant))[$id] ?? null;
         $prazo = $this->calculador->calcular(
             $publicacao->getDataDisponibilizacao(),
             $publicacao->getPrazoDias(),
@@ -66,7 +68,8 @@ final class PublicacaoPrazoController extends AbstractController
             $tenant->getEstado(),
             new \DateTimeImmutable('today'),
         );
-        $pasta = $this->publicacoes->pastaDaPublicacao($publicacao);
+        // Só a pasta que a pessoa vê pelo cadeado (mesmo critério da tela da publicação, #1114): a de menor id pode ser oculta.
+        $pasta = $this->publicacoes->pastaVisivelDaPublicacao($publicacao, fn (QueryBuilder $qb) => $this->acessoAPasta->restringirAoVisivel($qb, 'pa', $usuario));
 
         return $this->render('djen/_detalhe.html.twig', [
             'pub' => PublicacaoDjenOutput::fromEntity($publicacao, $this->formatadorTeor->formatar($publicacao->getTexto())),
