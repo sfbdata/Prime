@@ -1412,6 +1412,8 @@
     var docSeq = 0;        /* idem: a conferência do documento mais nova vence */
     var docTimer = 0;
     var novoEl = null;     /* partes do painel novo, montadas uma vez por abertura */
+    var foco = 0;          /* sugestão realçada pelas setas (0 = nenhuma), como o nFoco2 do desenho */
+    var novoPorDoc = false; /* painel novo aberto por um CPF/CNPJ colado no nome: digitar o nome não o desfaz */
 
     function tx(chave, params) { return BJ_T.t('expediente.js.lista.nova.' + chave, params); }
 
@@ -1529,9 +1531,94 @@
     }
 
     function fecharLista() {
+        foco = 0;
         lista.hidden = true;
         homonimo.hidden = true;
         esvaziar(lista);
+    }
+
+    /* Teclado do desenho 03 VS 09.12.26 (nTecla, nAcaoTecla, focarCampo). */
+    function focarCampo(el) {
+        if (!el) { return; }
+        setTimeout(function () { el.focus(); if (el.select) { el.select(); } }, 60);
+    }
+
+    /* Enter salva só quando as conferências do botão Salvar passaram (o mesmo disabled do pintar). */
+    function salvarSePronto() {
+        pintar();
+        if (!salvar.disabled) { form.requestSubmit(salvar); }
+    }
+
+    function enterSalvaSePronto(e) {
+        if (e.key !== 'Enter') { return; }
+        e.preventDefault();
+        salvarSePronto();
+    }
+
+    /* Só as sugestões andam com as setas; a linha "Cadastrar" fica de fora, como no desenho. */
+    function itensDaLista() { return lista.hidden ? [] : lista.querySelectorAll('.exp-nova-item'); }
+
+    function realcar(itens) {
+        for (var i = 0; i < itens.length; i++) {
+            var ativo = i === foco - 1;
+            itens[i].classList.toggle('is-foco', ativo);
+            itens[i].setAttribute('aria-selected', ativo ? 'true' : 'false');
+            if (ativo) { itens[i].scrollIntoView({ block: 'nearest' }); }
+        }
+    }
+
+    function teclaNoNome(e) {
+        var itens = itensDaLista();
+        var n = itens.length;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (!n) { return; }
+            e.preventDefault();
+            foco = (foco + (e.key === 'ArrowDown' ? 1 : -1) + n + 1) % (n + 1);
+            realcar(itens);
+            return;
+        }
+        if (e.key !== 'Enter') { return; }
+        e.preventDefault();
+        if (n && foco) { itens[foco - 1].click(); return; }
+        salvarSePronto();
+    }
+
+    /* Colar CPF/CNPJ no nome (desenho: onNCli). Cadastro que a pessoa vê: vai direto nele e o cursor cai nos 3 dígitos.
+       Documento sem cadastro (ou de cliente que ela não vê): abre o cadastro novo com o documento formatado. */
+    function documentoColado(texto) {
+        var t = (texto || '').trim();
+        if (!/^[\d.\-\/\s]+$/.test(t)) { return ''; }
+        var d = t.replace(/\D/g, '');
+        return documentoValido(d) ? d : '';
+    }
+
+    function aoColarNoNome(e) {
+        /* Vale o campo inteiro depois de colar (desenho: d === soDig(v)): nome já digitado impede o atalho. */
+        var colado = e.clipboardData ? e.clipboardData.getData('text') : '';
+        var v = cliente.value;
+        var d = documentoColado(v.slice(0, cliente.selectionStart) + colado + v.slice(cliente.selectionEnd));
+        if (!d) { return; }
+        e.preventDefault();
+        clearTimeout(timer);
+        pedido++;
+        limparEscolha();
+        fecharLista();
+        mostrarErro('');
+        cliente.value = '';
+        carregando = true;
+        pintar();
+        var meu = escolhaSeq;
+        consultarDocumento(d).then(function (r) {
+            if (meu !== escolhaSeq) { return; }
+            carregando = false;
+            var ex = r && r.valido !== false ? r.existe : null;
+            if (ex && !ex.oculto && ex.id) { escolher({ id: ex.id, nome: ex.nome }); return; }
+            abrirNovo();
+            novoPorDoc = true;
+            novoEl.input.value = mascaraDoc(d);
+            aoDigitarDoc();
+            cliente.focus();
+        });
     }
 
     /* "TIPO doc  ·  N pasta(s)  ·  última: NUP  ·  X campo(s) a completar" (ou "qualificação completa"). */
@@ -1555,6 +1642,7 @@
     }
 
     function desenharLista(d) {
+        foco = 0;
         esvaziar(lista);
         var temHomonimo = false;
         d.clientes.forEach(function (c) {
@@ -1579,7 +1667,7 @@
         cad.type = 'button';
         cad.appendChild(icone('bi-person-plus'));
         cad.appendChild(document.createTextNode(' ' + tx('cadastrar_novo', {nome: nome})));
-        cad.addEventListener('click', function () { abrirNovo(); });
+        cad.addEventListener('click', function () { abrirNovo(); focarCampo(novoEl.input); });
         lista.appendChild(cad);
         lista.hidden = false;
         homonimo.hidden = !temHomonimo;
@@ -1618,6 +1706,7 @@
 
     function limparNovo() {
         novo = false;
+        novoPorDoc = false;
         doc = '';
         docInfo = null;
         mesma = false;
@@ -1667,6 +1756,7 @@
         novoEl.input.placeholder = '000.000.000-00';
         novoEl.input.autocomplete = 'off';
         novoEl.input.addEventListener('input', aoDigitarDoc);
+        novoEl.input.addEventListener('keydown', enterSalvaSePronto);
         campo.appendChild(novoEl.input);
         painel.appendChild(campo);
 
@@ -1737,25 +1827,28 @@
         pintar();
         if (!documentoValido(doc)) { return; }
         docTimer = setTimeout(function () {
-            /* POST com o documento no corpo: fora do log de acesso e do histórico do navegador. */
-            var metaDoc = document.querySelector('meta[name="csrf-token"]');
-            var corpoDoc = new URLSearchParams();
-            corpoDoc.set('d', doc);
-            fetch(modal.getAttribute('data-url-documento'), {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': metaDoc ? metaDoc.getAttribute('content') : '' },
-                body: corpoDoc
-            })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .catch(function () { return null; })
-                .then(function (d) {
-                    if (meu !== docSeq || !novo) { return; }
-                    if (!d) { mostrarErro(tx('erro_documento')); return; }
-                    docInfo = d;
-                    atualizarNovo();
-                    pintar();
-                });
+            consultarDocumento(doc).then(function (d) {
+                if (meu !== docSeq || !novo) { return; }
+                if (!d) { mostrarErro(tx('erro_documento')); return; }
+                docInfo = d;
+                atualizarNovo();
+                pintar();
+            });
         }, 250);
+    }
+
+    /* POST com o documento no corpo: fora do log de acesso e do histórico do navegador. */
+    function consultarDocumento(d) {
+        var metaDoc = document.querySelector('meta[name="csrf-token"]');
+        var corpoDoc = new URLSearchParams();
+        corpoDoc.set('d', d);
+        return fetch(modal.getAttribute('data-url-documento'), {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': metaDoc ? metaDoc.getAttribute('content') : '' },
+            body: corpoDoc
+        })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
     }
 
     function escolher(c) {
@@ -1776,6 +1869,8 @@
                 sel = d;
                 desenharPainel();
                 pintar();
+                /* Escolhido o cliente, o cursor cai nos 3 dígitos (desenho: focarCampo('input[placeholder="000"]')). */
+                focarCampo(painel.querySelector('.exp-nova-conf-dig'));
             });
     }
 
@@ -1869,8 +1964,8 @@
             dig.value = dig.value.replace(/\D/g, '').slice(0, 3);
             conferir(dig.value);
         });
-        /* Enter aqui não pode salvar a pasta antes de a pessoa ver o "confere". */
-        dig.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+        /* Enter salva só com o "confere" na tela: a mesma regra do botão Salvar (desenho: nAcaoTecla). */
+        dig.addEventListener('keydown', enterSalvaSePronto);
         confCaixa.appendChild(dig);
         painel.appendChild(confCaixa);
 
@@ -1908,6 +2003,11 @@
 
     /* Digitar de novo desfaz o cliente escolhido e a conferência (desenho: onInput zera nSel e nConf). */
     cliente.addEventListener('input', function () {
+        /* Digitar tira o realce: Enter antes de a lista nova chegar não escolhe da lista velha (desenho: nFoco2 0). */
+        foco = 0;
+        realcar(itensDaLista());
+        /* Depois de colar um documento novo, o nome entra sem fechar o cadastro novo já preenchido. */
+        if (novo && novoPorDoc) { atualizarNovo(); pintar(); return; }
         limparEscolha();
         pintar();
         clearTimeout(timer);
@@ -1920,6 +2020,24 @@
     cliente.addEventListener('focus', function () {
         var q = cliente.value.trim();
         if (q.length >= 2 && !sel && !carregando) { pesquisar(q); }
+    });
+
+    cliente.addEventListener('keydown', teclaNoNome);
+    cliente.addEventListener('paste', aoColarNoNome);
+    acao.addEventListener('keydown', enterSalvaSePronto);
+
+    /* Esc em camadas (desenho: _esc): com a lista aberta, fecha só a lista; depois, o Bootstrap fecha a janela.
+       Na captura, antes do keydown do próprio Bootstrap na janela. O Importar em lote cuida do Esc dele. */
+    modal.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || lista.hidden) { return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        fecharLista();
+    }, true);
+
+    /* Clicar fora da lista fecha as sugestões (desenho: _dn, fora de [data-sug]). */
+    document.addEventListener('mousedown', function (e) {
+        if (!lista.hidden && !lista.contains(e.target)) { fecharLista(); }
     });
 
     /* O fundo do desenho (rgba(15,32,43,.35), expediente-lista-12.css): o do Bootstrap nasce no body, fora da janela.
