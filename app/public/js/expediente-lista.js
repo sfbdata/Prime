@@ -51,7 +51,8 @@
             var cab = document.createElement('div');
             cab.className = 'exp-ctx-titulo';
             // Menu da linha (sem variante, dc 09.12.26 L.466): o título vem com o botão fechar de 24x24.
-            if (!variante) {
+            // Demandas usa o mesmo JS, mas o desenho 15 (VS 30.10.26, L.405) não tem o X: lá fica só o título.
+            if (!variante && !document.body.classList.contains('exp-demandas')) {
                 cab.classList.add('exp-ctx-titulo--com-fechar');
                 var txt = document.createElement('span');
                 txt.className = 'exp-ctx-titulo-texto';

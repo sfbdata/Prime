@@ -98,7 +98,7 @@ final class ExpedienteDesenho03CssM15TelaTest extends JusPrimeWebTestCase
         self::assertStringContainsString('.exp-ctx-fechar:hover, .exp-ctx-fechar:focus-visible { background: #3b8fc2; border-color: #3b8fc2; color: #fff;', $css);
 
         $js = self::ler('public/js/expediente-lista.js');
-        self::assertStringContainsString("if (!variante) { cab.classList.add('exp-ctx-titulo--com-fechar');", $js);
+        self::assertStringContainsString("if (!variante && !document.body.classList.contains('exp-demandas')) { cab.classList.add('exp-ctx-titulo--com-fechar');", $js);
         self::assertStringContainsString("fx.className = 'exp-ctx-fechar';", $js);
         self::assertStringContainsString("fx.setAttribute('aria-label', BJ_T.t('expediente.js.lista.menu.fechar'));", $js);
         self::assertStringContainsString("fx.addEventListener('click', function (ev) { ev.stopPropagation(); fechar(true); });", $js);
