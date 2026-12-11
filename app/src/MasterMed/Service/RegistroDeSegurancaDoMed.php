@@ -11,7 +11,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * O registro de segurança das recusas da API 1 (spec master-med 7.0 e 8), no canal `audit`: assinatura inválida (401)
  * e fato fora da lista fechada (422). Leva o status, o motivo, a chave e o identificador da mensagem só quando estão no
  * formato, e o endereço. NUNCA o corpo, a assinatura recebida, valor de campo ou segredo. Também registra as respostas
- * estranhas do Med às ordens da API 2 ({@see self::anomaliaNaOrdem()}).
+ * estranhas do Med às ordens da API 2 ({@see self::anomaliaNaOrdem()}) e as conferências diárias abandonadas ou
+ * recusadas pelo Med ({@see self::conferenciaAbandonada()}, {@see self::conferenciaRecusadaPeloMed()}).
  */
 final class RegistroDeSegurancaDoMed
 {
@@ -46,6 +47,25 @@ final class RegistroDeSegurancaDoMed
             'idDaOrdem' => $this->noFormato($idDaOrdem, VerificacaoDaAssinaturaDoMed::PADRAO_DA_MENSAGEM),
             'tipo' => $this->noFormato($tipo, '/^[a-z_]{1,20}\.[a-z_]{1,25}$/D'),
         ], static fn (mixed $valor): bool => $valor !== null));
+    }
+
+    /**
+     * A conferência diária abandonada porque o Med respondeu fora do contrato (spec master-med 7.2(a)): o motivo curto
+     * (código, com no máximo o NOME de um campo) e, na trava `remocoes_demais`, só as contagens (quantas contas e
+     * quantos usuários sairiam e quantos há no espelho). NUNCA id, nome, valor de campo, corpo, assinatura ou segredo.
+     *
+     * @param array<string, int> $numeros
+     */
+    public function conferenciaAbandonada(string $motivo, array $numeros = []): void
+    {
+        $contagens = array_filter($numeros, static fn (string $chave): bool => preg_match('/^[a-zA-Z]{1,30}$/D', $chave) === 1, \ARRAY_FILTER_USE_KEY);
+        $this->logger->warning('med_api.conferencia_abandonada', ['motivo' => mb_substr($motivo, 0, 60)] + $contagens);
+    }
+
+    /** O Med recusou a assinatura do pedido do retrato (401: chave ou relógio errado). Só o status. */
+    public function conferenciaRecusadaPeloMed(int $status): void
+    {
+        $this->logger->warning('med_api.conferencia_recusada', ['status' => $status]);
     }
 
     private function noFormato(?string $valor, string $padrao): ?string
