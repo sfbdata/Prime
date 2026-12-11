@@ -7,6 +7,7 @@ namespace App\Djen\Repository;
 use App\Djen\DTO\PublicacaoDjenListaItem;
 use App\Djen\Entity\PublicacaoDjen;
 use App\Entity\Tenant\Tenant;
+use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaPrazo;
 use App\Pasta\Entity\PastaProcesso;
 use App\Processo\DTO\HistoricoParaPrevisao;
@@ -115,13 +116,20 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
      * `$numerosOcultos` (dígitos): processos das pastas com cadeado ocultas para quem lista; as publicações
      * deles não entram (spec pasta-cadeado D3).
      *
+     * `$criterioDeVisivel` (opcional): recebe o QueryBuilder e o alias da pasta e devolve o critério do cadeado em
+     * DQL (ver `AcessoAPasta::criterioDeVisivel`), ou null quando a pessoa vê tudo. Com ele, o número e o link da
+     * pasta saem só das pastas que a pessoa vê (a de menor id entre elas), como na tela da publicação.
+     *
      * @param array<string, string> $filtros  busca, tribunal, meio, vinculo (avulsa|vinculada), data_de, data_ate
      * @param list<string>          $numerosOcultos
+     * @param (callable(QueryBuilder, string): ?string)|null $criterioDeVisivel
      * @return PublicacaoDjenListaItem[]
      */
-    public function listarItensDoTenant(Tenant $tenant, array $filtros, int $pagina = 1, int $porPagina = 25, array $numerosOcultos = []): array
+    public function listarItensDoTenant(Tenant $tenant, array $filtros, int $pagina = 1, int $porPagina = 25, array $numerosOcultos = [], ?callable $criterioDeVisivel = null): array
     {
-        $linhas = $this->buildQbFiltros($tenant, $filtros, $numerosOcultos)
+        $qb = $this->buildQbFiltros($tenant, $filtros, $numerosOcultos);
+        [$colunaPastaId, $colunaPastaNup] = $this->colunasDaPasta($qb, $criterioDeVisivel);
+        $linhas = $qb
             ->select(
                 'p.id AS id',
                 'p.siglaTribunal AS siglaTribunal',
@@ -135,8 +143,8 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
                 'p.prazoDias AS prazoDias',
                 'p.prazoCumpridoEm AS prazoCumpridoEm',
                 'IDENTITY(p.tarefa) AS tarefaId',
-                '(SELECT MIN(pa.id) FROM ' . PastaProcesso::class . ' pp JOIN pp.pasta pa WHERE pp.processo = p.processo AND pa.excluidaEm IS NULL) AS pastaId',
-                '(SELECT MIN(pa2.nup) FROM ' . PastaProcesso::class . ' pp2 JOIN pp2.pasta pa2 WHERE pp2.processo = p.processo AND pa2.excluidaEm IS NULL) AS pastaNup',
+                $colunaPastaId,
+                $colunaPastaNup,
             )
             ->orderBy('p.dataDisponibilizacao', 'DESC')
             ->addOrderBy('p.id', 'DESC')
@@ -149,6 +157,33 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
             static fn (array $linha): PublicacaoDjenListaItem => PublicacaoDjenListaItem::fromRow($linha),
             $linhas,
         );
+    }
+
+    /**
+     * As duas colunas da pasta na lista: o id da pasta do processo (a de menor id, não excluída) e o número dela.
+     * Sem critério (Master, primário, ou quem chama sem cadeado), segue a conta de sempre: `MIN` do id e do número.
+     * Com critério, as duas saem da mesma pasta, a de menor id entre as que a pessoa vê.
+     *
+     * @param (callable(QueryBuilder, string): ?string)|null $criterioDeVisivel
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function colunasDaPasta(QueryBuilder $qb, ?callable $criterioDeVisivel): array
+    {
+        $criterioId = $criterioDeVisivel !== null ? $criterioDeVisivel($qb, 'pa') : null;
+        if ($criterioId === null) {
+            return [
+                '(SELECT MIN(pa.id) FROM ' . PastaProcesso::class . ' pp JOIN pp.pasta pa WHERE pp.processo = p.processo AND pa.excluidaEm IS NULL) AS pastaId',
+                '(SELECT MIN(pa2.nup) FROM ' . PastaProcesso::class . ' pp2 JOIN pp2.pasta pa2 WHERE pp2.processo = p.processo AND pa2.excluidaEm IS NULL) AS pastaNup',
+            ];
+        }
+        $criterioNup = (string) $criterioDeVisivel($qb, 'pa3');
+
+        return [
+            '(SELECT MIN(pa.id) FROM ' . PastaProcesso::class . ' pp JOIN pp.pasta pa WHERE pp.processo = p.processo AND pa.excluidaEm IS NULL AND ' . $criterioId . ') AS pastaId',
+            '(SELECT pa2.nup FROM ' . Pasta::class . ' pa2 WHERE pa2.id = (SELECT MIN(pa3.id) FROM ' . PastaProcesso::class . ' pp3 JOIN pp3.pasta pa3'
+                . ' WHERE pp3.processo = p.processo AND pa3.excluidaEm IS NULL AND ' . $criterioNup . ')) AS pastaNup',
+        ];
     }
 
     /**
