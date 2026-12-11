@@ -98,4 +98,12 @@ class MedIntegracao
     {
         return $this->correcoesDaUltimaConferencia;
     }
+
+    /** Um fato aceito por esta chave: a ligação está viva. */
+    public function registrarFatoRecebido(\DateTimeImmutable $agora): void
+    {
+        $this->ultimoFatoEm = $agora;
+        $this->estado = EstadoDaIntegracao::Ativa;
+        $this->atualizadoEm = $agora;
+    }
 }

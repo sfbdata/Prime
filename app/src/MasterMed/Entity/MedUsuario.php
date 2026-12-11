@@ -94,4 +94,27 @@ class MedUsuario
     {
         return $this->atualizadoEm;
     }
+
+    /**
+     * Troca o usuário pelo retrato do fato (spec master-med 7.1). Fato mais velho que o último aplicado é descartado e
+     * devolve falso. `usuario.removido` também passa por aqui: a linha fica, com a situação removido.
+     */
+    public function aplicarRetrato(
+        string $nome,
+        PapelDoUsuario $papel,
+        SituacaoDoUsuario $situacao,
+        \DateTimeImmutable $instanteDoFato,
+        \DateTimeImmutable $agora,
+    ): bool {
+        if ($instanteDoFato < $this->instanteDoUltimoFato) {
+            return false;
+        }
+        $this->nome = $nome;
+        $this->papel = $papel;
+        $this->situacao = $situacao;
+        $this->instanteDoUltimoFato = $instanteDoFato;
+        $this->atualizadoEm = $agora;
+
+        return true;
+    }
 }

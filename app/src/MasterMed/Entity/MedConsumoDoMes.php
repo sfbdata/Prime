@@ -98,4 +98,29 @@ class MedConsumoDoMes
     {
         return $this->usuarios;
     }
+
+    /**
+     * Troca os números do mês pelo retrato do fato (spec master-med 7.1). Fato mais velho que o último aplicado é
+     * descartado e devolve falso.
+     */
+    public function aplicarRetrato(
+        int $atendimentos,
+        int $documentos,
+        int $armazenamentoUsado,
+        int $usuarios,
+        \DateTimeImmutable $instanteDoFato,
+        \DateTimeImmutable $agora,
+    ): bool {
+        if ($instanteDoFato < $this->instanteDoUltimoFato) {
+            return false;
+        }
+        $this->atendimentos = $atendimentos;
+        $this->documentos = $documentos;
+        $this->armazenamentoUsado = $armazenamentoUsado;
+        $this->usuarios = $usuarios;
+        $this->instanteDoUltimoFato = $instanteDoFato;
+        $this->atualizadoEm = $agora;
+
+        return true;
+    }
 }
