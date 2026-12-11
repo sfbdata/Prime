@@ -4,7 +4,8 @@
    Desenho: docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html. Cada classe `mmed-` reproduz a
    classe do desenho com os valores do CSS dele (linhas 9-127): main e body (.mmed-page), h1, .top, .b, .info,
    .kp, .secs/.secsPq, .card, .tt, .bar/.bs, .vz, .sc, .g2, label.f, .rod, .lst/.li, .pfc, .trava, .m e os três
-   @media. O cabeçalho azul e o menu de cima continuam os do sistema (não são recriados aqui).
+   @media. O PR 6 acrescenta as tabelas (.th/.tr e as grades gc/gcrm), .nm/.av/.sub, .et, .ac/.ic, .alerta, .qt, o
+   gráfico e a janela "Ver detalhes" (janela do desenho 05, Perfis 1.2). O cabeçalho azul e o menu de cima continuam os do sistema (não são recriados aqui).
 
    O desenho não mostra botão desativado: na casca, as ações que dependem dos dados do Med ficam `disabled`, com a
    opacidade e o cursor da convenção do sistema, e sem o hover do desenho (que daria a impressão de que funciona).
@@ -188,4 +189,139 @@
 }
 @media (min-width: 601px) and (max-width: 900px) {
     .mmed-page .mmed-kp { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+}
+
+/* ---------- contador da aba (.qt, L77-78) ---------- */
+.mmed-page .mmed-secs > button .mmed-qt {
+    height: 18px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #dfe8ee; color: #1f3644; font-size: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.mmed-page .mmed-secs > button[aria-selected="true"] .mmed-qt { background: rgba(255, 255, 255, .25); color: #fff; }
+
+/* ---------- aviso âmbar (.alerta, L83) ---------- */
+.mmed-page .mmed-alerta {
+    background: #fdf3e6; border: 1px solid #f0d9b5; border-radius: 4px; padding: 13px 16px; display: flex; gap: 11px;
+    font-size: 13.5px; line-height: 1.5; color: #5a3c05;
+}
+.mmed-page .mmed-alerta > i { color: #8a5a00; font-size: 17px; flex: none; }
+
+/* ---------- filtro ativo (inline da L359) ---------- */
+.mmed-page .mmed-b.mmed-b-pq[aria-pressed="true"],
+.mmed-page .mmed-b.mmed-b-pq[aria-pressed="true"]:hover { background: #0a6fa0; border-color: #0a6fa0; color: #fff; }
+
+/* ---------- tabela (L34-39, L40, L89) ---------- */
+.mmed-page .mmed-th, .mmed-page .mmed-tr { display: grid; align-items: center; gap: 0 14px; padding: 0 20px; }
+.mmed-page .mmed-th {
+    height: 44px; background: var(--mmed-rodape); border-bottom: 1px solid var(--mmed-borda); font-size: 11.5px; font-weight: bold;
+    letter-spacing: .8px; color: var(--mmed-forte);
+}
+.mmed-page .mmed-th i { margin-right: 6px; font-size: 13px; }
+.mmed-page .mmed-tr { min-height: 56px; border-bottom: 1px solid #eef2f5; font-size: 14.5px; }
+.mmed-page .mmed-tr > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 10px 0; }
+.mmed-page .mmed-gc { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.6fr) 118px 110px 120px 128px; }
+.mmed-page .mmed-gcrm { grid-template-columns: minmax(0, 1.8fr) 160px minmax(0, 1.6fr) 140px 128px 104px; }
+
+/* ---------- célula: médico, avatar, sub, chips e selos (L44-49, L81-82) ---------- */
+.mmed-page .mmed-nm { display: flex; align-items: center; gap: 10px; }
+.mmed-page .mmed-nm-txt { min-width: 0; }
+.mmed-page .mmed-av {
+    width: 32px; height: 32px; flex: none; border-radius: 50%; background: #0a6fa0; color: #fff; display: inline-flex;
+    align-items: center; justify-content: center; font-size: 11.5px; font-weight: bold;
+}
+.mmed-page .mmed-av.mmed-av-med { background: #0b6b5e; }
+.mmed-page .mmed-sub { display: block; font-size: 12.5px; color: var(--mmed-suave); }
+.mmed-page .mmed-pfc.mmed-pfc-retido { background: #fdf3e6; color: #5a3c05; }
+.mmed-page .mmed-et {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 22px; padding: 2px 8px; white-space: normal; border-radius: 4px;
+    font-size: 11.5px; font-weight: bold; color: #fff;
+}
+.mmed-page .mmed-et-ok { background: #1e7b45; }
+.mmed-page .mmed-et-al { background: #8a5a00; }
+.mmed-page .mmed-et-no { background: #a3232b; }
+.mmed-page .mmed-et-az { background: #0a6fa0; }
+.mmed-page .mmed-et-ci { background: #4a6373; }
+.mmed-page .mmed-et-rx { background: #7a3e8f; }
+
+/* ---------- ações da linha (L58-60) ---------- */
+.mmed-page .mmed-ac { display: flex; gap: 6px; justify-content: flex-end; }
+.mmed-page .mmed-ic {
+    width: 32px; height: 32px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #0a6fa0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 0;
+}
+.mmed-page .mmed-ic:hover { background: #0a6fa0; color: #fff; border-color: #0a6fa0; }
+.mmed-page .mmed-ic:disabled,
+.mmed-page .mmed-ic:disabled:hover { background: #fff; border-color: #c9d6df; color: #0a6fa0; opacity: .55; cursor: not-allowed; }
+
+/* ---------- lista de atenção: item que leva a outra aba (L86-88, inline da L337) ---------- */
+.mmed-page .mmed-li[data-mmed-ir] { cursor: pointer; }
+.mmed-page .mmed-li > .mmed-seta { color: #7b93a2; }
+
+/* ---------- gráfico "Crescimento" (L274-295) ---------- */
+.mmed-page .mmed-grafico { width: 100%; height: 190px; display: block; }
+.mmed-page .mmed-legenda { display: flex; gap: 20px; font-size: 12.5px; color: var(--mmed-suave); padding: 2px 4px 4px; }
+.mmed-page .mmed-legenda > span { display: inline-flex; align-items: center; gap: 7px; }
+.mmed-page .mmed-traco { width: 18px; height: 3px; display: inline-block; }
+.mmed-page .mmed-traco-contas { background: #0b6b5e; }
+.mmed-page .mmed-traco-atendimentos { background-image: repeating-linear-gradient(90deg, #0a6fa0 0 5px, #fff 5px 9px); }
+
+/* ---------- janela "Ver detalhes" (janela do desenho 05: rcDlg, L753) ---------- */
+.mmed-page .mmed-jan-veu { position: fixed; inset: 0; z-index: 9650; background: rgba(18, 36, 47, .35); }
+.mmed-page .mmed-jan-pos {
+    position: fixed; inset: 0; z-index: 9651; display: flex; align-items: center; justify-content: center; padding: 12px; pointer-events: none;
+}
+.mmed-page .mmed-jan {
+    pointer-events: auto; width: min(440px, 100%); max-height: 92vh; display: flex; flex-direction: column; background: #fff;
+    border-radius: 3px; box-shadow: 0 20px 50px rgba(18, 36, 47, .25); overflow: hidden; color: #12242f;
+}
+.mmed-page .mmed-jan-topo { flex: none; background: #0a6fa0; color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 9px; }
+.mmed-page .mmed-jan-topo > b { flex: 1; font-size: 15px; }
+.mmed-page .mmed-jan-x { width: 28px; height: 28px; border: none; border-radius: 2px; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; }
+.mmed-page .mmed-jan-corpo { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
+.mmed-page .mmed-jan-id > b { font-size: 14px; }
+.mmed-page .mmed-jan-id > div { font-size: 12px; color: #5b7383; }
+.mmed-page .mmed-jan-campo { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: bold; color: #4a6373; }
+.mmed-page .mmed-jan-campo > span { font-size: 14px; font-weight: normal; color: #12242f; overflow-wrap: anywhere; }
+.mmed-page .mmed-jan-frase {
+    font-size: 12px; color: #0b5f86; background: #f2f8fc; border: 1px solid #cfe3f0; border-radius: 2px; padding: 7px 10px;
+}
+.mmed-page .mmed-jan-rodape { flex: none; padding: 10px 16px; border-top: 1px solid #eef2f5; display: flex; justify-content: flex-end; gap: 8px; }
+.mmed-page .mmed-jan-btn {
+    height: 34px; padding: 0 13px; border: 1px solid #d3dde4; border-radius: 2px; background: #fff; color: #34505f;
+    font: 13.5px Arial, Helvetica, sans-serif; cursor: pointer;
+}
+
+/* ---------- zebra e hover da linha (L36-38): por último, para vencer a zebra ---------- */
+.mmed-page .mmed-tr:nth-child(even) { background: #f4f7f9; }
+/* Com o filtro, o JS marca quem está visível: a zebra segue as linhas que aparecem, como no desenho (que redesenha). */
+.mmed-page [data-mmed-zebra] .mmed-tr:nth-child(even) { background: transparent; }
+.mmed-page [data-mmed-zebra] .mmed-tr.mmed-par { background: #f4f7f9; }
+.mmed-page .mmed-tr:hover,
+.mmed-page [data-mmed-zebra] .mmed-tr:hover { background: #3b8fc2; color: #fff; }
+.mmed-page .mmed-tr:hover .mmed-m, .mmed-page .mmed-tr:hover .mmed-pfc, .mmed-page .mmed-tr:hover a { color: #fff; }
+.mmed-page .mmed-tr:hover .mmed-pfc { background: rgba(255, 255, 255, .2); }
+.mmed-page .mmed-tr:hover .mmed-pfc.mmed-pfc-retido { background: #fdf3e6; color: #5a3c05; }
+.mmed-page .mmed-tr:hover .mmed-sub { color: #e8f3fa; }
+
+/* ---------- responsivo das tabelas (L63-67, L107-124) ---------- */
+@media (max-width: 900px) {
+    .mmed-page .mmed-th { display: none; }
+    .mmed-page .mmed-tr { grid-template-columns: 1fr !important; padding: 12px; gap: 4px; }
+    .mmed-page .mmed-tr > span { white-space: normal; }
+    .mmed-page .mmed-tr > span[data-r]::before { content: attr(data-r) ": "; font-size: 12px; opacity: .75; font-weight: bold; }
+    .mmed-page .mmed-ac { justify-content: flex-start; margin-top: 6px; }
+}
+@media (min-width: 901px) and (max-width: 1180px) {
+    .mmed-page .mmed-th { font-size: 10.5px; letter-spacing: .4px; padding: 0 14px; height: auto; min-height: 44px; align-items: center; }
+    .mmed-page .mmed-th > span { white-space: normal; line-height: 1.25; padding: 9px 0; }
+    .mmed-page .mmed-tr { font-size: 13.5px; padding: 0 14px; gap: 0 10px; }
+    .mmed-page .mmed-tr > span { white-space: normal; overflow: visible; text-overflow: clip; padding-top: 9px; padding-bottom: 9px; }
+    .mmed-page .mmed-sub { line-height: 1.35; }
+    .mmed-page .mmed-ac { gap: 3px; }
+    .mmed-page .mmed-ic { width: 29px; height: 29px; }
+    .mmed-page .mmed-gc { grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) 96px 92px 96px 118px; }
+    .mmed-page .mmed-gcrm { grid-template-columns: minmax(0, 1.5fr) 124px minmax(0, 1.3fr) 112px 104px 92px; }
+}
+@media (min-width: 601px) and (max-width: 900px) {
+    .mmed-page .mmed-tr { grid-template-columns: 1fr 1fr !important; column-gap: 20px; padding: 14px !important; }
+    .mmed-page .mmed-tr > span { padding: 4px 0; }
 }

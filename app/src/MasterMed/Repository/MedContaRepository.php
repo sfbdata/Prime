@@ -16,6 +16,9 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class MedContaRepository extends ServiceEntityRepository
 {
+    /** Valores de `SituacaoDaConta` das contas que o painel mostra. */
+    public const SITUACOES_VIVAS = ['ativa', 'em_teste', 'suspensa'];
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MedConta::class);
@@ -62,6 +65,23 @@ class MedContaRepository extends ServiceEntityRepository
             ->orderBy('c.criadaEm', 'DESC')
             ->addOrderBy('c.id', 'DESC')
             ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
+
+    /**
+     * Contas "vivas" do painel (ativa, em teste ou suspensa), por nome. As excluídas (em quarentena ou eliminadas)
+     * ficam fora de tudo no painel do Master.
+     *
+     * @return list<MedConta>
+     */
+    public function vivas(): array
+    {
+        return array_values($this->createQueryBuilder('c')
+            ->andWhere('c.situacao IN (:vivas)')
+            ->setParameter('vivas', self::SITUACOES_VIVAS)
+            ->orderBy('c.nomeDoMedico', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
             ->getQuery()
             ->getResult());
     }
