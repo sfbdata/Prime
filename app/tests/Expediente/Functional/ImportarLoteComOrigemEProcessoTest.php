@@ -66,6 +66,14 @@ final class ImportarLoteComOrigemEProcessoTest extends JusPrimeWebTestCase
         self::assertNull($pasta->getProcessoOrigem());
     }
 
+    #[TestDox('código de origem maior que a coluna: cortado em 30 caracteres, sem erro')]
+    public function testCodigoDeOrigemLongoECortado(): void
+    {
+        $pasta = $this->importar(['nome_cliente' => 'Bia', 'codigo_origem' => str_repeat('7', 45)]);
+
+        self::assertSame(str_repeat('7', 30), $pasta->getCodigoOrigem());
+    }
+
     /** @param array<string, string> $dados */
     private function importar(array $dados): Pasta
     {
