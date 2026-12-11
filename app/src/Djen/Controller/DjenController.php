@@ -339,8 +339,10 @@ final class DjenController extends AbstractController
         }
 
         // Teor externo (CNJ): formata/sanitiza mantendo a leitura segura antes de exibir.
+        $pasta = $this->publicacaoRepository->pastaDaPublicacao($publicacao);
+
         return $this->render('djen/show.html.twig', [
-            'publicacao' => PublicacaoDjenOutput::fromEntity($publicacao, $formatadorTeor->formatar($publicacao->getTexto())),
+            'publicacao' => PublicacaoDjenOutput::fromEntity($publicacao, $formatadorTeor->formatar($publicacao->getTexto()), $pasta['id'] ?? null, $pasta['nup'] ?? null),
             'voltarPara' => $this->destinoDeVolta($request),
         ]);
     }

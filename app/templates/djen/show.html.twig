@@ -3,6 +3,7 @@
 {% block title %}{{ 'djen.show.titulo_pagina'|trans }}{% endblock %}
 
 {% block stylesheets %}
+<link rel="stylesheet" href="{{ asset('css/push-processual.css') }}">
 <style>
     .djen-teor { line-height: 1.6; word-break: break-word; }
     .djen-teor table { width: 100%; border-collapse: collapse; margin: .5rem 0; }
@@ -17,12 +18,30 @@
 <section class="content-header">
     <div class="container-fluid d-flex justify-content-between align-items-center">
         <h1 class="m-0">{{ 'djen.show.titulo'|trans }}</h1>
-        {# Volta para a origem quando ela é conhecida e interna (ver DjenController::destinoDeVolta);
-           sem origem, o destino é a lista — que era o comportamento fixo de antes. #}
-        <a href="{{ voltarPara ?: path('push_processual_index') }}"
-           id="push-voltar" class="bjp-btn bjp-btn--secundario">
-            <i class="bi bi-arrow-left me-1"></i> {{ (voltarPara ? 'djen.show.voltar' : 'djen.show.voltar_publicacoes')|trans }}
-        </a>
+        {# Vínculo com a pasta: o mesmo modal e o mesmo JS da lista (push-publicacoes.js). #}
+        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end" data-pp-publicacao-pasta
+             data-id="{{ publicacao.id }}" data-numero="{{ publicacao.numeroProcessoExibicao ?? '' }}"
+             data-pasta-id="{{ publicacao.pastaId ?? '' }}" data-pasta-nup="{{ publicacao.pastaNup ?? '' }}"
+             data-t-confirma-desvincular="{{ 'djen.index.confirma_desvincular'|trans({processo: '%processo%', n: '%n%'})|e('html_attr') }}">
+            {% if publicacao.pastaId is null %}
+                <button type="button" class="bjp-btn bjp-btn--secundario" data-pp-vincular-pagina>
+                    <i class="bi bi-link-45deg me-1"></i> {{ 'djen.index.vincular_pasta'|trans }}
+                </button>
+            {% else %}
+                <a href="{{ path('pasta_show', {id: publicacao.pastaId}) }}" class="bjp-etiqueta bjp-etiqueta--ok bjp-etiqueta--sem-ponto text-decoration-none" data-pp-pasta-link>
+                    <i class="bi bi-folder2 me-1"></i>{{ publicacao.pastaNup ? 'djen.index.pasta_n'|trans({n: publicacao.pastaNup}) : 'djen.index.vinculada'|trans }}
+                </a>
+                <button type="button" class="bjp-btn bjp-btn--secundario" data-pp-desvincular-pagina>
+                    <i class="bi bi-scissors me-1"></i> {{ 'djen.index.desvincular_pasta'|trans }}
+                </button>
+            {% endif %}
+            {# Volta para a origem quando ela é conhecida e interna (ver DjenController::destinoDeVolta);
+               sem origem, o destino é a lista, que era o comportamento fixo de antes. #}
+            <a href="{{ voltarPara ?: path('push_processual_index') }}"
+               id="push-voltar" class="bjp-btn bjp-btn--secundario">
+                <i class="bi bi-arrow-left me-1"></i> {{ (voltarPara ? 'djen.show.voltar' : 'djen.show.voltar_publicacoes')|trans }}
+            </a>
+        </div>
     </div>
 </section>
 
@@ -90,4 +109,19 @@
         </div>
     </div>
 </section>
+
+<form method="POST" class="pp-vinculo-form" data-pp-vinculo-form hidden>
+    <input type="hidden" name="_token" value="{{ csrf_token('push_publicacoes') }}">
+    <input type="hidden" name="voltar" value="{{ app.request.requestUri }}">
+    <input type="hidden" name="numero" value="">
+    <input type="hidden" name="pasta_id" value="">
+    <input type="hidden" name="nup" value="">
+    <input type="hidden" name="trocar_da_pasta_id" value="">
+</form>
+{% include 'djen/_modal_pasta.html.twig' with {url_vincular: '/push-processual/publicacoes/%id%/vincular', url_desvincular: '/push-processual/publicacoes/%id%/desvincular', url_partes: '/push-processual/publicacoes/%id%/partes'} only %}
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script src="{{ asset('js/push-publicacoes.js') }}"></script>
 {% endblock %}
