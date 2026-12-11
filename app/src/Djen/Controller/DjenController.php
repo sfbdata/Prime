@@ -101,7 +101,7 @@ final class DjenController extends AbstractController
 
         return $this->render('djen/index.html.twig', [
             'publicacoes' => $publicacoes,
-            'prazos' => $this->prazosDasPublicacoes->dosItens($tenant, $publicacoes, new \DateTimeImmutable('today')),
+            'prazos' => $this->prazosDasPublicacoes->dosItens($tenant, $publicacoes, new \DateTimeImmutable('today'), $this->pastasOcultas($tenant)),
             'abrir' => (int) $request->query->get('abrir', 0),
             'filtros' => $filtros,
             'tribunais' => $this->publicacaoRepository->listarTribunaisDoTenant($tenant),
@@ -429,6 +429,14 @@ final class DjenController extends AbstractController
         $user = $this->getUser();
 
         return $user instanceof User ? $this->acessoAPasta->numerosDeProcessoOcultos($user, $tenant) : [];
+    }
+
+    /** @return list<int> ids das pastas ocultas para a pessoa (cadeado e acesso restrito): o prazo delas sai do selo */
+    private function pastasOcultas(Tenant $tenant): array
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User ? $this->acessoAPasta->idsDasPastasOcultas($user, $tenant) : [];
     }
 
     /**

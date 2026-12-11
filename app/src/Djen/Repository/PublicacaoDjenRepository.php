@@ -230,17 +230,21 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
      * O prazo que o teor gerou na pasta (origem push, `registro_ref = push:<id>`), por publicação: a menor data
      * entre os prazos (não audiências) e se todos já foram cumpridos. Publicação sem processo em pasta não aparece.
      *
+     * `$pastasOcultas` (ids, `AcessoAPasta::idsDasPastasOcultas`): o prazo dessas pastas não conta, pelo cadeado e
+     * pelo acesso restrito. Sem pasta visível, a publicação fica sem o prazo do teor.
+     *
      * @param list<int> $ids
+     * @param list<int> $pastasOcultas
      *
      * @return array<int, array{data: \DateTimeImmutable, cumprido: bool, algumCumprido: bool}>
      */
-    public function prazosDoPushPorPublicacao(Tenant $tenant, array $ids): array
+    public function prazosDoPushPorPublicacao(Tenant $tenant, array $ids, array $pastasOcultas = []): array
     {
         if ($ids === []) {
             return [];
         }
 
-        $linhas = $this->getEntityManager()->createQueryBuilder()
+        $qb = $this->getEntityManager()->createQueryBuilder()
             ->select('pr.registroRef AS ref', 'pr.data AS data', 'pr.cumpridoEm AS cumpridoEm')
             ->from(PastaPrazo::class, 'pr')
             ->andWhere('pr.tenant = :tenant')
@@ -250,9 +254,11 @@ class PublicacaoDjenRepository extends ServiceEntityRepository
             ->setParameter('tenant', $tenant)
             ->setParameter('origem', PastaPrazo::ORIGEM_PUSH)
             ->setParameter('tipo', PastaPrazo::TIPO_PRAZO)
-            ->setParameter('refs', array_map(static fn (int $id): string => 'push:' . $id, $ids))
-            ->getQuery()
-            ->getArrayResult();
+            ->setParameter('refs', array_map(static fn (int $id): string => 'push:' . $id, $ids));
+        if ($pastasOcultas !== []) {
+            $qb->andWhere('pr.pasta NOT IN (:ocultas)')->setParameter('ocultas', $pastasOcultas);
+        }
+        $linhas = $qb->getQuery()->getArrayResult();
 
         $porPublicacao = [];
         foreach ($linhas as $linha) {
