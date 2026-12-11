@@ -14,7 +14,7 @@
 {% set urlSugestoesNova = urlSugestoesNova ?? (desenho11 ? path('expediente_nova_pasta_sugestoes') : null) %}
 <div class="modal fade{{ desenho11 ? ' exp-nova' }}"{% if desenho11 %} data-fica-na-lista="1"{% endif %} id="modalNovaPasta" tabindex="-1" aria-labelledby="modalNovaPastaLabel" aria-hidden="true"
      {% if desenho11 %}data-url-sugestoes="{{ urlSugestoesNova }}" data-url-clientes="{{ path('expediente_nova_pasta_clientes') }}" data-url-cliente="{{ path('expediente_nova_pasta_cliente', {id: 0}) }}" data-url-documento="{{ path('expediente_nova_pasta_documento') }}"{% endif %}>
-    <div class="modal-dialog modal-dialog-centered" style="max-width:{{ desenho11 ? 'min(520px, calc(100vw - 32px))' : '480px' }};">
+    <div class="modal-dialog{{ desenho11 ? '' : ' modal-dialog-centered' }}" style="max-width:{{ desenho11 ? 'min(520px, calc(100vw - 32px))' : '480px' }};">
         <div class="modal-content">
             {% if desenho11 %}
             <div class="exp-nova-cab js-nova-arrastar">
@@ -61,7 +61,7 @@
                     {% if importarLote %}<button type="button" class="exp-nova-lote" data-acao="importar-lote" data-tip="{{ 'comum.nova_pasta.importar_lote_dica'|trans }}"><i class="bi bi-folder-symlink" aria-hidden="true"></i>{{ 'comum.nova_pasta.importar_lote'|trans }}</button>{% endif %}
                     {% if importarDoDrive %}<button type="button" class="exp-nova-lote exp-nova-drive" data-acao="importar-drive" data-tip="{{ 'comum.nova_pasta.importar_drive_dica'|trans }}"><i class="bi bi-google" aria-hidden="true"></i>{{ 'comum.nova_pasta.importar_drive'|trans }}</button>{% endif %}
                     <button type="button" class="exp-btn exp-btn--cinza" data-bs-dismiss="modal">{{ 'comum.cancelar'|trans }}</button>
-                    <button type="submit" class="exp-btn exp-btn--azul js-nova-salvar" disabled><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'comum.salvar'|trans }}</button>
+                    <button type="submit" class="exp-btn exp-btn--azul exp-nova-salvar js-nova-salvar" disabled><i class="bi bi-check-lg" aria-hidden="true"></i>{{ 'comum.salvar'|trans }}</button>
                     <span class="exp-nova-dica js-nova-dica" hidden></span>
                 </div>
                 {% else %}

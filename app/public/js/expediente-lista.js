@@ -1914,6 +1914,11 @@
         if (q.length >= 2 && !sel && !carregando) { pesquisar(q); }
     });
 
+    /* O fundo do desenho (rgba(15,32,43,.35), expediente-lista-12.css): o do Bootstrap nasce no body, fora da janela.
+       A classe entra antes de o fundo aparecer e sai depois de ele sumir. Fechar por clique fora e por Esc continua. */
+    modal.addEventListener('show.bs.modal', function () { document.body.classList.add('exp-nova-aberta'); });
+    modal.addEventListener('hidden.bs.modal', function () { document.body.classList.remove('exp-nova-aberta'); });
+
     /* Arrastar pelo cabeçalho (dc `arrastarNova`), sem sair da tela. */
     var cab = modal.querySelector('.js-nova-arrastar');
     cab.addEventListener('mousedown', function (e) {

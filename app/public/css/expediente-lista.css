@@ -697,13 +697,14 @@
 .exp-ctx-item--perigo:focus-visible { background: var(--ex-perigo-hover, #fbecec); color: var(--ex-perigo-hover-tx, #8a1d24); }
 .exp-ctx-sep { height: 1px; margin: 4px 0; background: var(--ex-div-linha, #eef2f5); }
 
+/* Toast do desenho 03 VS 09.12.26 (dc 518): padding 12px 16px, fonte 14px, gap 10px, sombra 0 8px 24px rgba(15,32,43,.3). */
 .exp-aviso {
     position: fixed; right: 24px; bottom: 24px; z-index: 2147483400;
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 10px;
     max-width: calc(100vw - 48px);
-    padding: 10px 14px; border-radius: 4px;
-    background: var(--ex-toast, #0f202b); color: #fff; font-size: 13px;
-    box-shadow: 0 14px 30px -12px rgba(0,0,0,.5);
+    padding: 12px 16px; border-radius: 4px;
+    background: var(--ex-toast, #0f202b); color: #fff; font-size: 14px;
+    box-shadow: 0 8px 24px rgba(15,32,43,.3);
 }
 .exp-aviso[hidden] { display: none; }
 .exp-aviso .bi { color: var(--ex-toast-ok, #4fd18a); }
