@@ -42,6 +42,7 @@ use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
 use App\MasterMed\Service\MontadorDosChamadosEIndicacoesDoPainel;
+use App\MasterMed\Service\MontadorDosPatrociniosDoPainel;
 use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
 use App\MasterMed\Service\TradutorDosMotivosDoSite;
 
@@ -60,7 +61,8 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * essas mesmas leituras (sem consulta por linha); a trilha de Auditoria (P7a) tem as próprias consultas, todas com teto
  * (`MontadorDaTrilhaDeAuditoria`). Métricas (P7b) é uma consulta agregada de visitas; Configurações e o custo Med do mês
  * são uma consulta cada. Chamados, indicações e os ajustes aprovados do mês (P8a) são uma consulta cada, no
- * `MontadorDosChamadosEIndicacoesDoPainel`.
+ * `MontadorDosChamadosEIndicacoesDoPainel`. Os patrocínios, a receita do mês e o A5 (P8b) são uma consulta, no
+ * `MontadorDosPatrociniosDoPainel`; as concessões de recompensa que o prêmio das indicações mostra, outra.
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -85,6 +87,7 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MedConfiguracaoRepository $configuracoes,
         private readonly LancamentoDeCustoRepository $custos,
         private readonly MontadorDosChamadosEIndicacoesDoPainel $chamadosEIndicacoes,
+        private readonly MontadorDosPatrociniosDoPainel $patrocinios,
     ) {
     }
 
@@ -95,26 +98,24 @@ final class MontarPainelDoMasterMedUseCase
         $inscricoesPorConta = $this->agruparInscricoes($this->inscricoes->deContasVivas());
         $totais = $this->consumo->totaisPorContaViva();
         $armazenamento = $this->consumo->armazenamentoMaisRecentePorContaViva();
-        $pedidos = $this->ordens->ultimaDeContaDaTelaPorContaViva();
 
         $chamados = $this->chamadosEIndicacoes->chamados($agora);
         $mesCorrente = InstanteDoMed::noFusoDoSistema($agora)->modify('first day of this month')->setTime(0, 0);
         $ajustes = $this->chamadosEIndicacoes->ajustesDoMesPorConta($mesCorrente);
+        $patrocinios = $this->patrocinios->montar($agora, $mesCorrente);
 
-        $linhasDeContas = $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $pedidos, $agora);
-        $linhasDeUsuarios = array_map(fn (MedUsuario $usuario): UsuarioDoPainel => $this->linhaDoUsuario($usuario, $inscricoesPorConta[(int) $usuario->getConta()->getId()] ?? []), $usuarios);
+        $linhasDeContas = $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora);
 
         $revisao = $this->revisao($contas, $inscricoesPorConta);
-        $pendentes = \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente));
 
         return new PainelDoMasterMedOutput(
-            indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento),
+            indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento, $patrocinios->receitaDoMesEmCentavos),
             grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
-            alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados)],
+            alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados), ...$patrocinios->alertas],
             contas: $linhasDeContas,
-            usuarios: $linhasDeUsuarios,
+            usuarios: $this->linhasDosUsuarios($usuarios, $inscricoesPorConta),
             revisaoDeCrm: $revisao,
-            pendentesDaRevisao: $pendentes,
+            pendentesDaRevisao: \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente)),
             crmRepetido: $this->haCrmRepetido($inscricoesPorConta),
             medConectado: $this->conexao->configurada(),
             consumoPorConta: $this->consumoPorConta($contas, $usuarios, $inscricoesPorConta, $armazenamento, $ajustes),
@@ -126,7 +127,20 @@ final class MontarPainelDoMasterMedUseCase
             indicacoes: $this->chamadosEIndicacoes->indicacoes(),
             ajustesDoMesEmCentavos: (int) round(array_sum($ajustes)),
             mesCorrente: $mesCorrente,
+            patrocinios: $patrocinios->linhas,
+            hoje: InstanteDoMed::noFusoDoSistema($agora)->setTime(0, 0),
         );
+    }
+
+    /**
+     * @param list<MedUsuario>               $usuarios
+     * @param array<int, list<MedInscricao>> $inscricoesPorConta
+     *
+     * @return list<UsuarioDoPainel>
+     */
+    private function linhasDosUsuarios(array $usuarios, array $inscricoesPorConta): array
+    {
+        return array_map(fn (MedUsuario $usuario): UsuarioDoPainel => $this->linhaDoUsuario($usuario, $inscricoesPorConta[(int) $usuario->getConta()->getId()] ?? []), $usuarios);
     }
 
     /**
@@ -471,7 +485,7 @@ final class MontarPainelDoMasterMedUseCase
      * @param array<int, array{atendimentos: int, documentos: int}>   $totais
      * @param array<int, int>                                         $armazenamento
      */
-    private function indicadores(array $contas, array $usuarios, array $inscricoesPorConta, array $totais, array $armazenamento): IndicadoresDoPainel
+    private function indicadores(array $contas, array $usuarios, array $inscricoesPorConta, array $totais, array $armazenamento, int $receitaDoMesEmCentavos): IndicadoresDoPainel
     {
         $porSituacao = [SituacaoDaConta::Ativa->value => 0, SituacaoDaConta::EmTeste->value => 0, SituacaoDaConta::Suspensa->value => 0];
         $publicados = 0;
@@ -497,7 +511,7 @@ final class MontarPainelDoMasterMedUseCase
             documentos: array_sum(array_column($totais, 'documentos')),
             armazenamentoEmGb: array_sum($armazenamento) / self::BYTES_POR_GB,
             limiteEmGb: $limite === null ? null : $limite / self::BYTES_POR_GB,
-            receitaEmCentavos: 0,
+            receitaEmCentavos: $receitaDoMesEmCentavos,
         );
     }
 
@@ -556,7 +570,8 @@ final class MontarPainelDoMasterMedUseCase
 
     /**
      * Todos os A1, depois todos os A2, depois todos os A3 (spec seção 6); os A4 (chamados) entram depois, pelo
-     * {@see MontadorDosChamadosEIndicacoesDoPainel}. A5 não tem fonte ainda.
+     * {@see MontadorDosChamadosEIndicacoesDoPainel}, e os A5 (patrocínio no ar que encerra em até 15 dias) por último, pelo
+     * {@see MontadorDosPatrociniosDoPainel}.
      *
      * @param list<MedConta>                    $contas
      * @param array<int, list<MedInscricao>> $inscricoesPorConta

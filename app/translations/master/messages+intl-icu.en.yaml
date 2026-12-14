@@ -2363,6 +2363,10 @@ master:
             abertura: 'OPENED'
             esforco: 'EFFORT'
             valor: 'AMOUNT'
+            patrocinador: 'SPONSOR'
+            peca: 'PIECE'
+            periodo: 'PERIOD'
+            contas: 'ACCOUNTS'
         rotulo:
             medico: 'Doctor'
             especialidade: 'Specialty'
@@ -2404,6 +2408,10 @@ master:
             abertura: 'Opened'
             esforco: 'Effort'
             valor: 'Amount'
+            patrocinador: 'Sponsor'
+            peca: 'Piece'
+            periodo: 'Period'
+            contas: 'Accounts'
         situacao:
             ativa: 'Active'
             em_teste: 'Trial'
@@ -2473,7 +2481,7 @@ master:
             armazenamento_linha: 'of {gb, number, ::.0} GB granted'
             armazenamento_sem_limite: 'no limit set'
             receita: MONTHLY REVENUE
-            receita_linha: sponsorship · 100% BlueJus
+            receita_linha: 'sponsorship · 100% BlueJus · {mes}'
         moeda: '{valor, number, ::currency/BRL}'
         mes_corrente: '{mes} {ano}'
         mes_extenso:
@@ -2515,6 +2523,8 @@ master:
             a3_titulo: '{nome} · site held'
             a3_texto: 'Missing: {motivos}.'
             a4_titulo: 'Ticket from {nome} · {situacao}'
+            a5_titulo: '{nome} · sponsorship ends on {data}'
+            a5_texto: 'Renew it or free the space on the grid.'
         pedido:
             aguardando: 'Request sent, waiting for Med'
             recusado: 'Declined by Med: {motivo}'
@@ -2526,10 +2536,13 @@ master:
                 em_quarentena: 'account in quarantine'
                 nao_encontrado: 'account not found in Med'
                 nao_encontrado_chamado: 'ticket not found in Med'
+                nao_encontrado_patrocinio: 'sponsorship not found in Med'
                 tipo_sem_orcamento: 'this ticket does not take a quote'
                 nao_suportada: 'Med does not run this action yet'
                 desconhecido: 'reason not given by Med'
             desligado_chamado: 'Waiting for Med to answer this ticket''s request.'
+            desligado_patrocinio: 'Waiting for Med to answer this sponsorship''s request.'
+            patrocinio_encerrado: 'Sponsorship ended: it cannot be turned on.'
         excluir:
             titulo: 'Delete the account of {nome}?'
             texto: 'The request goes to Med. The site goes offline when Med confirms. The data is kept for 365 days and then deleted. During that period the account can be restored.'
@@ -2559,6 +2572,22 @@ master:
             chamado_recusa_concluir_sem_confirmacao: 'Confirm in the window to close the ticket.'
             chamado_recusa_horas_invalidas: 'Enter the estimated hours: a number above zero and up to 1,000, like 4 or 4.5.'
             chamado_recusa_valor_invalido: 'Enter the hourly rate: a value above zero and up to R$ 100,000.00, like 180 or 180.50.'
+            patrocinio_cadastrado: 'Sponsorship registered, turned off. To put it live, use the turn-on button on its row.'
+            pedido_patrocinio_publicar: 'Request to turn the sponsorship on sent to Med. It only goes live when Med confirms.'
+            pedido_patrocinio_pausar: 'Request to turn the sponsorship off sent to Med. It only comes down when Med confirms.'
+            patrocinio_recusa_patrocinador_invalido: 'Enter the sponsor, up to 80 characters.'
+            patrocinio_recusa_segmento_invalido: 'Choose the segment: Farmácia, Hospital or Laboratório.'
+            patrocinio_recusa_peca_invalida: 'Enter the piece, up to 160 characters.'
+            patrocinio_recusa_valor_invalido: 'Enter the monthly amount: a value above zero and up to R$ 1,000,000.00, like 1500 or 1500.50.'
+            patrocinio_recusa_inicio_invalido: 'Enter the start date.'
+            patrocinio_recusa_fim_invalido: 'The end date is not valid.'
+            patrocinio_recusa_fim_antes_do_inicio: 'The end cannot be before the start.'
+            patrocinio_recusa_fim_no_passado: 'The end cannot be a date that has already passed.'
+            patrocinio_recusa_ufs_invalidas: 'Enter only valid states, with no repeats, separated by commas, like DF, GO. Empty means all accounts.'
+            patrocinio_acao_recusa_patrocinio_desconhecido: 'This sponsorship is no longer in the list.'
+            patrocinio_acao_recusa_situacao_nao_permite: 'This action does not apply to the current state of the sponsorship.'
+            patrocinio_acao_recusa_med_nao_conectado: 'Med is not connected yet.'
+            patrocinio_acao_recusa_pedido_aberto: 'A request for this sponsorship is already waiting for Med''s answer.'
             conferido: 'Check recorded in the audit trail.'
             conferencia_conta_desconhecida: 'This account is no longer in the list.'
             conferencia_conta_suspensa: 'The account is suspended: reactivate it before checking the CRM.'
@@ -2624,7 +2653,7 @@ master:
             subtitulo: The doctor pays nothing for the system. Revenue comes from sponsorship and custom adjustments; the cost is keeping each site online, which will be settled once the IT team defines server and hosting.
             aviso: Cost figures are project estimates, not contracted. The doctor is never charged for using the system.
             receita: SPONSORSHIP REVENUE
-            receita_linha: per month · 100% BlueJus
+            receita_linha: 'sponsorship live in {mes} · 100% BlueJus'
             ajustes: APPROVED ADJUSTMENTS
             ajustes_linha: 'tickets with an accepted quote in {mes}'
             custo: ESTIMATED COST
@@ -2666,6 +2695,19 @@ master:
                 concluir_confirmada: 'Ticket closed, confirmed by Med'
                 concluir_recusada: 'Ticket closing refused by Med'
                 concluir_sem_resposta: 'Ticket closing with no answer from Med'
+                patrocinio_cadastrado: 'Sponsorship registered'
+                patrocinio_ativar_pedida: 'Sponsorship activation requested'
+                patrocinio_ativar_confirmada: 'Sponsorship activation confirmed by Med'
+                patrocinio_ativar_recusada: 'Sponsorship activation refused by Med'
+                patrocinio_ativar_sem_resposta: 'Sponsorship activation with no answer from Med'
+                patrocinio_pausar_pedida: 'Sponsorship pause requested'
+                patrocinio_pausar_confirmada: 'Sponsorship pause confirmed by Med'
+                patrocinio_pausar_recusada: 'Sponsorship pause refused by Med'
+                patrocinio_pausar_sem_resposta: 'Sponsorship pause with no answer from Med'
+                recompensa_pedida: 'Reward granted'
+                recompensa_confirmada: 'Reward confirmed by Med'
+                recompensa_recusada: 'Reward refused by Med'
+                recompensa_sem_resposta: 'Reward with no answer from Med'
                 pedido_pedida: 'Request sent to Med'
                 pedido_confirmada: 'Request confirmed by Med'
                 pedido_recusada: 'Request refused by Med'
@@ -2674,6 +2716,10 @@ master:
                 conta_criada: 'Account created'
                 mensagem_recusada: 'Message from Med refused'
                 configuracao_salva: 'Global settings'
+            recompensa:
+                destaque_na_vitrine: 'Showcase highlight'
+                fila_prioritaria: 'Priority ticket queue'
+                identidade_visual_revisada: 'Reviewed visual identity'
             responsavel:
                 med: 'Med BlueJus'
                 sistema: 'System'
@@ -2729,6 +2775,9 @@ master:
         ind:
             subtitulo: 'Doctor refers doctor. Since the system is free, the reward is not a discount: it is a spot in the showcase and priority in tickets.'
             premio_vitrine: 'Showcase highlight for 30 days'
+            premio_fila: 'Priority ticket queue'
+            premio_identidade: 'Reviewed visual identity'
+            premio_aguardando: '{premio} · waiting for Med'
             situacao:
                 convite_enviado: 'Invitation sent'
                 conta_criada: 'Account created'
@@ -2799,4 +2848,29 @@ master:
             travas: 'Product locks: sponsorship never appears as the doctor''s recommendation, does not go into prescriptions, certificates or clinical documents, and is not targeted by patient data. The piece is always marked as advertising.'
             busca: Search by sponsor, segment or piece
             novo: New sponsorship
-            receita_mes: 'Monthly revenue: {valor, number, ::currency/BRL}'
+            receita_mes: 'Revenue for {mes}: {valor, number, ::currency/BRL}'
+            sem_fim: 'no end date'
+            ate: 'until {data}'
+            por_mes: 'per month'
+            contas_todas: 'All'
+            contas_uma_uf: 'Accounts in {uf}'
+            contas_varias_ufs: 'Accounts in {lista}'
+            e: 'and'
+            acao: 'Turn on or off'
+            selo:
+                no_ar: 'Live'
+                programado: 'Scheduled'
+                encerrado: 'Ended'
+            janela:
+                titulo: 'New sponsorship'
+                patrocinador: 'Sponsor'
+                segmento: 'Segment'
+                peca: 'Piece'
+                peca_sugestao: 'Banner in the panel footer'
+                valor: 'Monthly amount (R$)'
+                inicio: 'Start'
+                fim: 'End (optional)'
+                ufs: 'States (optional)'
+                ufs_dica: 'Separate with commas, like DF, GO. Empty means all accounts.'
+                dica: 'The sponsorship is created turned off. Turning it on is a separate request that goes to Med and only counts when it confirms.'
+                botao: 'Register sponsorship'

@@ -103,6 +103,26 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
     da aba Chamados é o das linhas listadas (não concluídas, de conta viva).
   - Ajustes aprovados (Financeiro) = soma de minutos x valor da hora / 60 dos chamados com `aprovadoEm` no mês
     corrente, de contas vivas; o mês aparece escrito (pt_BR e en). Resultado = ajustes menos custo.
+- 14/12, **P8b** (esta entrega): aba Patrocínio e publicidade, receita do mês, alerta A5 e recompensas automáticas das
+  indicações. Uma migration (`med_patrocinio` e `med_recompensa_concedida`). Decisões:
+  - `MedPatrocinio` é cadastro do BlueJus (id próprio, que vai ao Med): patrocinador, segmento (Farmácia, Hospital ou
+    Laboratório), peça, início, fim opcional, UFs (nulo = todas as contas), valor mensal em centavos, `noAr`,
+    `ultimaOrdem`, quem cadastrou. "Novo patrocínio" nasce DESLIGADO e nunca manda ordem; ligar (`patrocinio.publicar`,
+    com o cadastro inteiro) e desligar (`patrocinio.pausar`, só o `id`) só PEDEM ao Med, sem conta. `noAr` só muda
+    quando o Med confirma a ordem, pela resposta na hora ou pelo fato `ordem.confirmada`, e só se a ordem for a última
+    do patrocínio (resposta atrasada de ordem antiga não muda nada). Pedido aberto segura o patrocínio (aguardando).
+  - Selo: Encerrado se o fim passou (o fim é inclusive); No ar se ligado e já começou; senão Programado. Encerrado
+    não pode ser ligado; desligar o que está no ar sempre cabe.
+  - Receita do mês = soma do valor mensal dos patrocínios no ar cujo período toca o mês corrente (do dia 1 ao último dia;
+    sem fim não termina). A mesma conta alimenta I8, Financeiro e o rodapé da aba, com o mês escrito.
+  - A5 (depois dos A4): no ar com fim de hoje até hoje+15, inclusive; sem fim não alerta.
+  - Recompensas: catálogo fixo no código (`RecompensaDoMed`): destaque na vitrine (1ª indicação convertida), fila
+    prioritária (3ª) e identidade visual revisada (5ª). A tarefa do worker concede, uma ordem `recompensa.conceder`
+    (com conta, pedida pelo "Sistema"), só a contas ativas ou em teste. `med_recompensa_concedida` tem índice único
+    (conta, recompensa) e trava por concessão. Recusada pelo Med: fica "aguardando o Med", sem repetir. Expirada sem
+    resposta: repete, no máximo 5 pedidos. A concessão não volta atrás se a indicação ou a conta mudar depois.
+  - Aba Indicações: o prêmio aparece só na 1ª, 3ª e 5ª convertida da conta, com "aguardando o Med" até a concessão ser
+    confirmada.
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).
@@ -647,10 +667,10 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, minutos, valorDaHoraCentavos, aprovadoEm, ultimaOrdem (o Med manda minutos e não manda a conclusão: não há `concluidoEm`) |
 | `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao |
 | `MedIndicacao` | aba 10 | idNoMed, contaQueIndicou, nomeDoIndicado, data, situacao (sem coluna `premio`: o prêmio vem da situação) |
-| `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, alcance (todas ou UF), valorMensal, noAr |
+| `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, ufs (nulo = todas), valorMensalCentavos, noAr, ultimaOrdem, criadoPor, criadoPorNome (cadastro do BlueJus, não espelho) |
 | `MedCampanha` | aba 9 | nome, publico, envioEm, enviados, abertura, situacao |
 | `MedAviso` | aba 13 | texto, alvo, data, situacao |
-| `MedRecompensa` | aba 12 | nome, descricao, criterio |
+| `MedRecompensaConcedida` | aba 10 (prêmio) | conta, recompensa (catálogo fixo no código: `RecompensaDoMed`), concedidaEm, pedidos, confirmadaEm, ultimaOrdem; único (conta, recompensa) |
 | `MedConfiguracao` | aba 8 | dominio, modelo, armazenamentoPadrao, usuariosPorConta, agendaPadrao, exigeQuestionario, exigeConferenciaDeCrm |
 | `MedCustoDaConta` | aba 5 | conta, mes, valor (lançado pelo Master, regra 5; avaliar no PR 7 se basta o `LancamentoDeCusto` com categoria Med, sem tabela nova) |
 | `MedFatoRecebido` | anti-repetição e trilha da API 1 | idDaMensagem (único), tipo, versao, aconteceuEm, recebidoEm, resultado (aceito, recusado, repetido), motivo |

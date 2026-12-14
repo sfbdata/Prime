@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\MasterMed\Repository;
 
+use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedIndicacao;
+use App\MasterMed\Enum\SituacaoDaConta;
+use App\MasterMed\Enum\SituacaoDaIndicacao;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -65,5 +68,29 @@ class MedIndicacaoRepository extends ServiceEntityRepository
             ->addOrderBy('i.id', 'DESC')
             ->getQuery()
             ->getResult());
+    }
+
+    /**
+     * As contas elegíveis à recompensa (viva e não suspensa) com quantas indicações em `conta_criada` cada uma tem, numa
+     * consulta agregada só (nunca uma por conta). Conta sem indicação convertida não entra.
+     *
+     * @return list<array{conta: MedConta, total: int}>
+     */
+    public function convertidasPorContaElegivel(): array
+    {
+        $linhas = $this->getEntityManager()->createQueryBuilder()
+            ->select('c', 'COUNT(i.id) AS total')
+            ->from(MedConta::class, 'c')
+            ->innerJoin(MedIndicacao::class, 'i', 'WITH', 'i.conta = c')
+            ->andWhere('c.situacao IN (:elegiveis)')
+            ->andWhere('i.situacao = :criada')
+            ->setParameter('elegiveis', [SituacaoDaConta::Ativa, SituacaoDaConta::EmTeste])
+            ->setParameter('criada', SituacaoDaIndicacao::ContaCriada)
+            ->groupBy('c.id')
+            ->orderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map(static fn (array $l): array => ['conta' => $l[0], 'total' => (int) $l['total']], $linhas);
     }
 }

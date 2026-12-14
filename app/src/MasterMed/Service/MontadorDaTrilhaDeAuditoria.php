@@ -15,6 +15,9 @@ use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedFatoRecebidoRepository;
 use App\MasterMed\Repository\MedInscricaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
+use App\MasterMed\Repository\MedPatrocinioRepository;
+use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
+use App\MasterMed\UseCase\PedirOrdemAoMedUseCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,6 +46,8 @@ final class MontadorDaTrilhaDeAuditoria
         private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
         private readonly TranslatorInterface $tradutor,
         private readonly MedConfiguracaoRepository $configuracoes,
+        private readonly MedPatrocinioRepository $patrocinios,
+        private readonly MedRecompensaConcedidaRepository $recompensas,
     ) {
     }
 
@@ -52,14 +57,17 @@ final class MontadorDaTrilhaDeAuditoria
         $desde = $agora->modify('-' . self::MESES_DA_JANELA . ' months');
         $linhas = [];
 
-        foreach ($this->ordens->pedidasDesde($desde, self::TETO_DE_LINHAS) as $ordem) {
-            array_push($linhas, ...$this->linhasDaOrdem($ordem, $agora));
+        $ordens = $this->ordens->pedidasDesde($desde, self::TETO_DE_LINHAS);
+        $detalhes = $this->detalhesDasOrdens($ordens);
+        foreach ($ordens as $ordem) {
+            array_push($linhas, ...$this->linhasDaOrdem($ordem, $agora, $detalhes[(int) $ordem->getId()] ?? null));
         }
         foreach ($this->linhasDasConferencias($this->inscricoes->conferidasDesde($desde, self::TETO_DE_LINHAS)) as $linha) {
             $linhas[] = $linha;
         }
         array_push($linhas, ...$this->linhasDasContasEDasMensagens($desde));
         array_push($linhas, ...$this->linhasDasConfiguracoes($desde));
+        array_push($linhas, ...$this->linhasDosPatrociniosCadastrados($desde));
 
         // Da mais nova para a mais velha; empate mantém a ordem em que as linhas foram montadas.
         $indexadas = array_map(null, array_keys($linhas), $linhas);
@@ -96,34 +104,77 @@ final class MontadorDaTrilhaDeAuditoria
         return $linhas;
     }
 
-    /** @return list<LinhaDeAuditoriaDoPainel> o pedido e, se houve, a resposta (ou a falta dela) */
-    private function linhasDaOrdem(MedOrdem $ordem, \DateTimeImmutable $agora): array
+    /**
+     * O pedido e, se houve, a resposta (ou a falta dela). `$detalhe` é o do registro a que a ordem se liga (o patrocinador
+     * ou o nome da recompensa), achado pela ligação e nunca decifrando a ordem; nulo nas outras.
+     *
+     * @return list<LinhaDeAuditoriaDoPainel>
+     */
+    private function linhasDaOrdem(MedOrdem $ordem, \DateTimeImmutable $agora, ?string $detalhe): array
     {
         $tipo = $this->tipoDaAcao($ordem->getTipo());
         $conta = $this->contaDaOrdem($ordem);
+        $doSistema = $ordem->getPedidaPor() === null && $ordem->getPedidaPorNome() === PedirOrdemAoMedUseCase::NOME_DO_SISTEMA;
         $linhas = [$this->linha(
             $ordem->getPedidaEm(),
             false,
-            $ordem->getPedidaPorNome(),
+            $doSistema ? $this->t('responsavel.sistema') : $ordem->getPedidaPorNome(),
             $this->t('acao.' . $tipo . '_pedida'),
             $conta,
-            null,
+            $detalhe,
         )];
 
         $estado = $ordem->getEstado();
         if ($estado === EstadoDaOrdem::Confirmada && $ordem->getRespondidaEm() !== null) {
-            $linhas[] = $this->linha($ordem->getRespondidaEm(), false, $this->t('responsavel.med'), $this->t('acao.' . $tipo . '_confirmada'), $conta, null);
+            $linhas[] = $this->linha($ordem->getRespondidaEm(), false, $this->t('responsavel.med'), $this->t('acao.' . $tipo . '_confirmada'), $conta, $detalhe);
         } elseif ($estado === EstadoDaOrdem::Recusada && $ordem->getRespondidaEm() !== null) {
-            $linhas[] = $this->linha($ordem->getRespondidaEm(), false, $this->t('responsavel.med'), $this->t('acao.' . $tipo . '_recusada'), $conta, $this->motivosDaOrdem->traduzir($ordem->getMotivoDaRecusa()));
+            $motivo = $this->motivosDaOrdem->traduzir($ordem->getMotivoDaRecusa());
+            $linhas[] = $this->linha($ordem->getRespondidaEm(), false, $this->t('responsavel.med'), $this->t('acao.' . $tipo . '_recusada'), $conta, $detalhe === null ? $motivo : $detalhe . ' · ' . $motivo);
         } elseif ($estado === EstadoDaOrdem::Expirada || ($ordem->estaAberta() && $ordem->getExpiraEm() <= $agora)) {
-            $linhas[] = $this->linha($ordem->getExpiraEm(), false, $this->t('responsavel.sistema'), $this->t('acao.' . $tipo . '_sem_resposta'), $conta, null);
+            $linhas[] = $this->linha($ordem->getExpiraEm(), false, $this->t('responsavel.sistema'), $this->t('acao.' . $tipo . '_sem_resposta'), $conta, $detalhe);
         }
 
         return $linhas;
     }
 
     /**
-     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado têm texto próprio; qualquer outro tipo vira
+     * O detalhe das ordens de patrocínio (o patrocinador) e de recompensa (o nome da recompensa), pela ligação do registro
+     * com a última ordem dele: uma consulta para cada tipo, nunca uma por ordem. A ordem que o registro já substituiu por
+     * outra mais nova fica sem detalhe.
+     *
+     * @param list<MedOrdem> $ordens
+     *
+     * @return array<int, string> id da ordem => detalhe
+     */
+    private function detalhesDasOrdens(array $ordens): array
+    {
+        $doPatrocinio = array_values(array_filter($ordens, static fn (MedOrdem $o): bool => str_starts_with($o->getTipo(), 'patrocinio.')));
+        $daRecompensa = array_values(array_filter($ordens, static fn (MedOrdem $o): bool => $o->getTipo() === ConfirmadorDaOrdemDoMed::TIPO_DA_RECOMPENSA));
+        $detalhes = [];
+        foreach ($this->patrocinios->porUltimaOrdemDe($doPatrocinio) as $idDaOrdem => $patrocinio) {
+            $detalhes[$idDaOrdem] = $patrocinio->getPatrocinador();
+        }
+        foreach ($this->recompensas->porUltimaOrdemDe($daRecompensa) as $idDaOrdem => $concessao) {
+            $detalhes[$idDaOrdem] = $this->t('recompensa.' . $concessao->getRecompensa()->value);
+        }
+
+        return $detalhes;
+    }
+
+    /** @return list<LinhaDeAuditoriaDoPainel> "Patrocínio cadastrado": quem cadastrou, para todas as contas, com o patrocinador */
+    private function linhasDosPatrociniosCadastrados(\DateTimeImmutable $desde): array
+    {
+        $linhas = [];
+        foreach ($this->patrocinios->cadastradosDesde($desde, self::TETO_DE_LINHAS) as $patrocinio) {
+            $linhas[] = $this->linha($patrocinio->getCriadoEm(), false, $patrocinio->getCriadoPorNome(), $this->t('acao.patrocinio_cadastrado'), $this->t('conta.todas'), $patrocinio->getPatrocinador());
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado, ativação e pausa de patrocínio e concessão de
+     * recompensa têm texto próprio; qualquer outro tipo vira
      * "pedido", nunca o código cru. A ordem do chamado não é decifrada: a linha mostra a conta e nunca o assunto.
      */
     private function tipoDaAcao(string $tipoDaOrdem): string
@@ -134,6 +185,9 @@ final class MontadorDaTrilhaDeAuditoria
             'conta.excluir' => 'excluir',
             'chamado.orcar' => 'orcar',
             'chamado.concluir' => 'concluir',
+            'patrocinio.publicar' => 'patrocinio_ativar',
+            'patrocinio.pausar' => 'patrocinio_pausar',
+            ConfirmadorDaOrdemDoMed::TIPO_DA_RECOMPENSA => 'recompensa',
             default => 'pedido',
         };
     }

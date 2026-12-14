@@ -21,6 +21,10 @@
    abre a janela do orçamento (a pergunta do desenho, L616-624, virou janela do painel), com as horas e o valor da hora
    que o servidor mandou em data-mmed-orc-horas e data-mmed-orc-valor (textContent e value, nunca HTML), e só então grava
    o digitado nos campos e envia. Sem script, o servidor recusa o pedido sem horas. A busca da aba usa a mesma da Contas.
+
+   Patrocínio (P8b): "Novo patrocínio" abre a janela do painel (a pergunta do desenho, L714-721). A janela já é um formulário
+   POST de verdade, com o token e os campos; o script só a abre e a fecha (e o envio sem clique duplo é o de todo formulário
+   data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como suspender e reativar.
 */
 (function () {
   'use strict';
@@ -270,6 +274,38 @@
       if (e.key === 'Escape') { fecharOrcamento(); return; }
       if (e.key !== 'Tab') return;
       const focaveis = Array.from(orcamento.querySelectorAll('button, input')).filter(el => !el.disabled);
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+  }
+
+  /* ---------- novo patrocínio: janela com o formulário ---------- */
+  const novoPatrocinio = raiz.querySelector('[data-mmed-pat]');
+  let quemAbriuOPatrocinio = null;
+
+  function fecharPatrocinio() {
+    if (!novoPatrocinio || novoPatrocinio.hidden) return;
+    novoPatrocinio.hidden = true;
+    if (quemAbriuOPatrocinio) quemAbriuOPatrocinio.focus();
+    quemAbriuOPatrocinio = null;
+  }
+
+  if (novoPatrocinio) {
+    raiz.querySelectorAll('[data-mmed-pat-abrir]').forEach(botao => botao.addEventListener('click', () => {
+      quemAbriuOPatrocinio = botao;
+      novoPatrocinio.hidden = false;
+      const primeiro = novoPatrocinio.querySelector('[data-mmed-pat-primeiro]');
+      if (primeiro) primeiro.focus();
+    }));
+    novoPatrocinio.querySelectorAll('[data-mmed-pat-fechar]').forEach(el => el.addEventListener('click', fecharPatrocinio));
+    document.addEventListener('keydown', e => {
+      if (novoPatrocinio.hidden) return;
+      if (e.key === 'Escape') { fecharPatrocinio(); return; }
+      if (e.key !== 'Tab') return;
+      const focaveis = Array.from(novoPatrocinio.querySelectorAll('button, input, select')).filter(el => !el.disabled && el.type !== 'hidden');
+      if (!focaveis.length) return;
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];
       if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }

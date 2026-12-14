@@ -262,4 +262,14 @@ class MedOrdem implements Auditavel
 
         return $this->estado === EstadoDaOrdem::Confirmada && $chamado->getInstanteDoUltimoFato() < $this->respondidaEm;
     }
+
+    /**
+     * Esta ordem ainda segura o patrocínio (a linha aguarda e um pedido novo sobre ele é recusado)? Só enquanto o Med não
+     * responde e o prazo da ordem (24 h) não venceu. Diferente do chamado e da conta, a confirmação não prende: o `noAr` muda
+     * na própria confirmação ({@see \App\MasterMed\Service\ConfirmadorDaOrdemDoMed}), sem esperar fato do Med.
+     */
+    public function seguraOPatrocinio(\DateTimeImmutable $agora): bool
+    {
+        return $this->expiraEm > $agora && $this->estaAberta();
+    }
 }

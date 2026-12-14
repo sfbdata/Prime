@@ -2434,6 +2434,10 @@ master:
             abertura: 'ABERTURA'
             esforco: 'ESFORÇO'
             valor: 'VALOR'
+            patrocinador: 'PATROCINADOR'
+            peca: 'PEÇA'
+            periodo: 'PERÍODO'
+            contas: 'CONTAS'
         rotulo:
             medico: 'Médico'
             especialidade: 'Especialidade'
@@ -2475,6 +2479,10 @@ master:
             abertura: 'Abertura'
             esforco: 'Esforço'
             valor: 'Valor'
+            patrocinador: 'Patrocinador'
+            peca: 'Peça'
+            periodo: 'Período'
+            contas: 'Contas'
         situacao:
             ativa: 'Ativa'
             em_teste: 'Teste'
@@ -2544,7 +2552,7 @@ master:
             armazenamento_linha: 'de {gb, number, ::.0} GB liberados'
             armazenamento_sem_limite: 'sem limite definido'
             receita: RECEITA MENSAL
-            receita_linha: patrocínio · 100% BlueJus
+            receita_linha: 'patrocínio · 100% BlueJus · {mes}'
         moeda: '{valor, number, ::currency/BRL}'
         mes_corrente: '{mes} de {ano}'
         mes_extenso:
@@ -2586,6 +2594,8 @@ master:
             a3_titulo: '{nome} · site retido'
             a3_texto: 'Falta: {motivos}.'
             a4_titulo: 'Chamado de {nome} · {situacao}'
+            a5_titulo: '{nome} · patrocínio encerra em {data}'
+            a5_texto: 'Renovar ou liberar o espaço na grade.'
         pedido:
             aguardando: 'Pedido enviado, aguardando o Med'
             recusado: 'Recusado pelo Med: {motivo}'
@@ -2597,10 +2607,13 @@ master:
                 em_quarentena: 'conta em quarentena'
                 nao_encontrado: 'conta não encontrada no Med'
                 nao_encontrado_chamado: 'chamado não encontrado no Med'
+                nao_encontrado_patrocinio: 'patrocínio não encontrado no Med'
                 tipo_sem_orcamento: 'este chamado não aceita orçamento'
                 nao_suportada: 'o Med ainda não executa esta ação'
                 desconhecido: 'motivo não informado pelo Med'
             desligado_chamado: 'Aguardando o Med responder ao pedido deste chamado.'
+            desligado_patrocinio: 'Aguardando o Med responder ao pedido deste patrocínio.'
+            patrocinio_encerrado: 'Patrocínio encerrado: não pode ser ligado.'
         excluir:
             titulo: 'Excluir a conta de {nome}?'
             texto: 'O pedido vai ao Med. O site sai do ar quando o Med confirmar. Os dados ficam retidos por 365 dias e depois são eliminados. Nesse prazo a conta pode ser restaurada.'
@@ -2630,6 +2643,22 @@ master:
             chamado_recusa_concluir_sem_confirmacao: 'Confirme na janela para concluir o chamado.'
             chamado_recusa_horas_invalidas: 'Informe as horas estimadas: um número maior que zero e até 1.000, como 4 ou 4,5.'
             chamado_recusa_valor_invalido: 'Informe o valor da hora técnica: um valor maior que zero e até R$ 100.000,00, como 180 ou 180,50.'
+            patrocinio_cadastrado: 'Patrocínio cadastrado, desligado. Para colocá-lo no ar, use o botão de ligar na linha dele.'
+            pedido_patrocinio_publicar: 'Pedido para ligar o patrocínio enviado ao Med. Ele só fica no ar quando o Med confirmar.'
+            pedido_patrocinio_pausar: 'Pedido para desligar o patrocínio enviado ao Med. Ele só sai do ar quando o Med confirmar.'
+            patrocinio_recusa_patrocinador_invalido: 'Informe o patrocinador, com até 80 caracteres.'
+            patrocinio_recusa_segmento_invalido: 'Escolha o segmento: Farmácia, Hospital ou Laboratório.'
+            patrocinio_recusa_peca_invalida: 'Informe a peça, com até 160 caracteres.'
+            patrocinio_recusa_valor_invalido: 'Informe o valor mensal: um valor maior que zero e até R$ 1.000.000,00, como 1500 ou 1500,50.'
+            patrocinio_recusa_inicio_invalido: 'Informe a data de início.'
+            patrocinio_recusa_fim_invalido: 'A data de fim não é válida.'
+            patrocinio_recusa_fim_antes_do_inicio: 'O fim não pode ser antes do início.'
+            patrocinio_recusa_fim_no_passado: 'O fim não pode ser uma data que já passou.'
+            patrocinio_recusa_ufs_invalidas: 'Informe só UFs válidas, sem repetir, separadas por vírgula, como DF, GO. Vazio vale para todas as contas.'
+            patrocinio_acao_recusa_patrocinio_desconhecido: 'Este patrocínio não está mais na lista.'
+            patrocinio_acao_recusa_situacao_nao_permite: 'Esta ação não cabe na situação atual do patrocínio.'
+            patrocinio_acao_recusa_med_nao_conectado: 'O Med ainda não está conectado.'
+            patrocinio_acao_recusa_pedido_aberto: 'Já existe um pedido deste patrocínio aguardando resposta do Med.'
             conferido: 'Conferência registrada na auditoria.'
             conferencia_conta_desconhecida: 'Esta conta não está mais na lista.'
             conferencia_conta_suspensa: 'A conta está suspensa: reative antes de conferir o CRM.'
@@ -2695,7 +2724,7 @@ master:
             subtitulo: O médico não paga nada pelo sistema. A receita vem do patrocínio e dos ajustes personalizados; o custo é o de manter cada site no ar, que será fechado quando o time de T.I. definir servidor e hospedagem.
             aviso: Os valores de custo são estimativa de projeto, não contratados. Nenhuma cobrança é feita ao médico por uso do sistema.
             receita: RECEITA DE PATROCÍNIO
-            receita_linha: por mês · 100% BlueJus
+            receita_linha: 'patrocínio no ar em {mes} · 100% BlueJus'
             ajustes: AJUSTES APROVADOS
             ajustes_linha: 'chamados com orçamento aceito em {mes}'
             custo: CUSTO ESTIMADO
@@ -2737,6 +2766,19 @@ master:
                 concluir_confirmada: 'Chamado concluído, confirmado pelo Med'
                 concluir_recusada: 'Conclusão de chamado recusada pelo Med'
                 concluir_sem_resposta: 'Conclusão de chamado sem resposta do Med'
+                patrocinio_cadastrado: 'Patrocínio cadastrado'
+                patrocinio_ativar_pedida: 'Ativação de patrocínio pedida'
+                patrocinio_ativar_confirmada: 'Ativação de patrocínio confirmada pelo Med'
+                patrocinio_ativar_recusada: 'Ativação de patrocínio recusada pelo Med'
+                patrocinio_ativar_sem_resposta: 'Ativação de patrocínio sem resposta do Med'
+                patrocinio_pausar_pedida: 'Pausa de patrocínio pedida'
+                patrocinio_pausar_confirmada: 'Pausa de patrocínio confirmada pelo Med'
+                patrocinio_pausar_recusada: 'Pausa de patrocínio recusada pelo Med'
+                patrocinio_pausar_sem_resposta: 'Pausa de patrocínio sem resposta do Med'
+                recompensa_pedida: 'Recompensa concedida'
+                recompensa_confirmada: 'Recompensa confirmada pelo Med'
+                recompensa_recusada: 'Recompensa recusada pelo Med'
+                recompensa_sem_resposta: 'Recompensa sem resposta do Med'
                 pedido_pedida: 'Pedido enviado ao Med'
                 pedido_confirmada: 'Pedido confirmado pelo Med'
                 pedido_recusada: 'Pedido recusado pelo Med'
@@ -2745,6 +2787,10 @@ master:
                 conta_criada: 'Conta criada'
                 mensagem_recusada: 'Mensagem do Med recusada'
                 configuracao_salva: 'Configurações globais'
+            recompensa:
+                destaque_na_vitrine: 'Destaque na vitrine'
+                fila_prioritaria: 'Fila prioritária de chamados'
+                identidade_visual_revisada: 'Identidade visual revisada'
             responsavel:
                 med: 'Med BlueJus'
                 sistema: 'Sistema'
@@ -2800,6 +2846,9 @@ master:
         ind:
             subtitulo: 'Médico indica médico. Como o sistema é gratuito, o prêmio não é desconto: é posição na vitrine e prioridade de atendimento nos chamados.'
             premio_vitrine: 'Destaque na vitrine por 30 dias'
+            premio_fila: 'Fila prioritária de chamados'
+            premio_identidade: 'Identidade visual revisada'
+            premio_aguardando: '{premio} · aguardando o Med'
             situacao:
                 convite_enviado: 'Convite enviado'
                 conta_criada: 'Conta criada'
@@ -2870,4 +2919,29 @@ master:
             travas: 'Travas do produto: o patrocínio nunca aparece como recomendação do médico, não entra em receita, atestado ou documento clínico, e não é direcionado por dado de paciente. A peça vai sempre marcada como publicidade.'
             busca: Buscar por patrocinador, segmento ou peça
             novo: Novo patrocínio
-            receita_mes: 'Receita do mês: {valor, number, ::currency/BRL}'
+            receita_mes: 'Receita de {mes}: {valor, number, ::currency/BRL}'
+            sem_fim: 'sem data de fim'
+            ate: 'até {data}'
+            por_mes: 'por mês'
+            contas_todas: 'Todas'
+            contas_uma_uf: 'Contas do {uf}'
+            contas_varias_ufs: 'Contas de {lista}'
+            e: 'e'
+            acao: 'Ligar ou desligar'
+            selo:
+                no_ar: 'No ar'
+                programado: 'Programado'
+                encerrado: 'Encerrado'
+            janela:
+                titulo: 'Novo patrocínio'
+                patrocinador: 'Patrocinador'
+                segmento: 'Segmento'
+                peca: 'Peça'
+                peca_sugestao: 'Faixa no rodapé do painel'
+                valor: 'Valor mensal (R$)'
+                inicio: 'Início'
+                fim: 'Fim (opcional)'
+                ufs: 'UFs (opcional)'
+                ufs_dica: 'Separe por vírgula, como DF, GO. Vazio vale para todas as contas.'
+                dica: 'O patrocínio nasce desligado. Ligar é outro pedido, que vai ao Med e só vale quando ele confirmar.'
+                botao: 'Cadastrar patrocínio'
