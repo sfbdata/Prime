@@ -38,8 +38,11 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * A montagem solta o EntityManager (`clear()` a cada lote dos coletores), e o pedido carregado antes dela fica
  * destacado: gravar nele não grava nada. Por isso o `pronto` e o `falhou` são sempre marcados num pedido recarregado
- * pelo id, com o EntityManager limpo do que a montagem deixou. Se o ZIP foi gravado e o flush do `pronto` falha, o arquivo é apagado
- * depois (fora da transação, pela {@see GuardaDoZip}, no disco ou no depósito) e o pedido também vira `falhou`.
+ * pelo id, com o EntityManager limpo do que a montagem deixou.
+ *
+ * Se o ZIP foi gravado e o flush do `pronto` falha, o arquivo é apagado depois (fora da transação, pela
+ * {@see GuardaDoZip}, no disco ou no depósito) e o pedido também vira `falhou`. O sino vem por último, com a situação
+ * já gravada: se ele falhar, nada muda.
  */
 #[AsMessageHandler]
 final class GerarBackupHandler
