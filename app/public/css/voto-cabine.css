@@ -10,6 +10,8 @@
 @keyframes uEntra { from { opacity:0; } to { opacity:1; } }
 body.uAberta { overflow:hidden; }
 .uBody { position:relative; width:min(1060px, 100%); background:linear-gradient(180deg, #e3e7ec 0, #d5dae1 60%, #c6ccd4 100%); border-radius:14px 14px 10px 10px; padding:clamp(10px, 2vw, 22px) clamp(10px, 2vw, 24px) 10px; box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -3px 0 rgba(90,100,112,.25); box-sizing:border-box; animation:uSobe .5s cubic-bezier(.2,.8,.2,1) both; }
+/* No celular a urna passa da altura da tela: com margem automática ela rola desde o começo, sem cortar o topo. */
+.uBody { margin:auto; }
 @keyframes uSobe { from { transform:translateY(26px) scale(.98); } to { transform:none; } }
 .uGr { display:grid; grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr); gap:clamp(12px, 3vw, 44px); align-items:stretch; }
 .uMold { background:#cdd3da; padding:clamp(5px, .9vw, 10px); border-radius:3px; box-shadow:inset 0 1px 3px rgba(40,50,60,.55), 0 1px 0 rgba(255,255,255,.7); display:flex; }
@@ -76,6 +78,8 @@ body.uAberta { overflow:hidden; }
 .uAchouChapa { font-size:clamp(12px, 1.4vw, 14px); margin-top:6px; white-space:pre-line; line-height:1.3; }
 .uRodDica { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .uRodTx { flex:1 1 220px; }
+/* Entre uma escolha e outra (várias vagas) o rodapé CONFIRMA/CORRIGE fica logo abaixo da dica. */
+.uRodSegue { margin-top:8px; }
 .uOpcoes { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-bottom:10px; max-height:clamp(120px, 24vh, 220px); overflow:auto; padding:2px; }
 .uOpcao { display:flex; align-items:center; gap:10px; min-width:0; padding:6px 8px; background:#fff; border:1px solid #b9c0c9; border-radius:3px; cursor:pointer; text-align:left; font-family:Arial, Helvetica, sans-serif; color:#111; }
 .uOpcao:disabled, .uOpcaoEscolhida { opacity:.5; cursor:not-allowed; background:#eef1f4; }
