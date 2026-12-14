@@ -8,6 +8,12 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.39.0] - 2026-12-14
+
+### Adicionado
+
+- Voto: a lista de presença leva no fim um código de validação (`BJL-...`) com QR. A página pública `/voto/validar/{codigo}` confere a assinatura (HMAC, sem tabela) e mostra entidade, assembleia, data, total de participantes, quando foi gerada e se era parcial; avisa se a lista mudou depois. Nunca nome, CPF nem voto. Limite de 20 consultas por minuto por IP e `noindex`.
+
 ## [3.38.0] - 2026-12-14
 
 ### Adicionado
@@ -3348,7 +3354,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.38.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.39.0...HEAD
+[3.39.0]: https://github.com/sfbdata/Prime/compare/v3.38.0...v3.39.0
 [3.38.0]: https://github.com/sfbdata/Prime/compare/v3.37.0...v3.38.0
 [3.37.0]: https://github.com/sfbdata/Prime/compare/v3.36.0...v3.37.0
 [3.36.0]: https://github.com/sfbdata/Prime/compare/v3.35.0...v3.36.0

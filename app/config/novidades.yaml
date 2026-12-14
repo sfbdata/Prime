@@ -1,6 +1,10 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.39.0"
+  data: "2026-12-14"
+  itens:
+    - "Voto: a lista de presença agora sai com um código e um QR Code no fim. Quem receber o documento aponta a câmera do celular e confere, sem precisar de conta, se a lista foi mesmo gerada pelo BlueJus, de qual assembleia é, quantas pessoas participaram e se houve mudança depois. A página não mostra o nome, o CPF nem o voto de ninguém."
 - versao: "3.38.0"
   data: "2026-12-14"
   itens:
