@@ -2,8 +2,8 @@
     Tela de entrada: desenho "10 - Login - VS 25.10.26" (specs docs/specs/login-desenho-10.md e
     docs/specs/login-desenho-10-24-10.md, o delta da VS 24.10.26).
 
-    Página autônoma, sem o base.html.twig: o Master logado também vê esta tela (com as ferramentas
-    SÓ MASTER), e o base trocaria a tela do desenho pelo layout do sistema. A tela é sempre clara.
+    Página autônoma, sem o base.html.twig: o Master logado também vê esta tela, em `?ver=1` (sem
+    ferramentas, que ficam em /master), e o base trocaria a tela do desenho pelo layout do sistema. A tela é sempre clara.
 
     Contrato do formulário (tela-login-redesenho.md): name="email", name="password", _csrf_token
     ('authenticate'), _remember_me, botão "Entrar" e exatamente um a[href="/senha/esqueci"].

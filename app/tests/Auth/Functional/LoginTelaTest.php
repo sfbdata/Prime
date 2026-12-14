@@ -26,8 +26,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  *    `_remember_me`, botão "Entrar" e um único `a[href="/senha/esqueci"]`. O login pelo formulário
  *    renderizado tem que terminar autenticado;
  * 2. **os textos do desenho**, que o dono pediu exatos;
- * 3. **quem vê o quê**: anônimo não recebe ferramenta nem token de Master, nem link oculto; o Master
- *    logado vê a mesma tela (as ferramentas foram para o /master, M1.2c); outro logado é redirecionado.
+ * 3. **quem vê o quê**: anônimo não recebe ferramenta nem token de Master, nem link oculto; todo
+ *    logado vai para o sistema; só o Master, em `?ver=1`, vê a mesma tela (as ferramentas ficam em /master, M1.2c).
  *
  * O que NENHUM teste aqui vê: posição, cor, tamanho e animação. Isso é smoke na tela, do dono.
  */
