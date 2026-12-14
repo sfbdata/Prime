@@ -44,6 +44,9 @@ interface DepositoDeBackup
     /**
      * Os bytes de `$inicio` a `$fim` (os dois incluídos), em blocos, sem carregar o objeto inteiro em memória.
      *
+     * A rede só é chamada quando se percorre o resultado. Quem responde a um download pergunta {@see tamanhoDe()} antes
+     * de mandar os cabeçalhos e não pede além do último byte: intervalo maior que o objeto é falha.
+     *
      * @return iterable<string>
      *
      * @throws ChaveDeArquivoInvalida

@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -166,7 +167,7 @@ final class DepositoDeBackupR2Test extends TestCase
         yield 'recusa ao iniciar' => ['iniciar', 403];
         yield 'recusa de uma parte' => ['parte', 403];
         yield 'falha ao concluir' => ['concluir', 500];
-        yield 'falha ao conferir' => ['HEAD', 500];
+        yield 'recusa ao conferir' => ['HEAD', 403];
     }
 
     #[DataProvider('passosQueFalham')]
@@ -187,6 +188,28 @@ final class DepositoDeBackupR2Test extends TestCase
         self::assertSame([], $this->s3->chavesGravadas());
         self::assertSame(0, $this->s3->enviosAbertos());
         self::assertSame('0123456789abc', stream_get_contents($stream, -1, 0));
+    }
+
+    #[TestDox('conclusão que valeu com a resposta perdida não derruba o envio: quem decide é o tamanho do objeto')]
+    public function testConclusaoComRespostaPerdida(): void
+    {
+        $this->s3->perderARespostaDe('concluir');
+
+        $this->deposito->enviar($this->chave, self::stream('zip'), 3, hash('sha256', 'zip'));
+
+        self::assertSame('zip', $this->s3->conteudoDe($this->chave));
+        self::assertNotContains('DELETE', $this->s3->operacoes());
+    }
+
+    #[TestDox('soluço na conferência final é repetido, sem jogar fora o ZIP que já chegou')]
+    public function testRepeteConferencia(): void
+    {
+        $this->s3->falharNaOperacao('HEAD', new MockResponse('', ['http_code' => 503]));
+
+        $this->deposito->enviar($this->chave, self::stream('zip'), 3, hash('sha256', 'zip'));
+
+        self::assertSame('zip', $this->s3->conteudoDe($this->chave));
+        self::assertSame([2], $this->pausa->pausas);
     }
 
     #[TestDox('ZIP que não é o declarado (tamanho ou SHA-256) não é concluído')]
@@ -232,6 +255,34 @@ final class DepositoDeBackupR2Test extends TestCase
         $this->deposito->enviar($this->chave, self::stream('zip'), 3, hash('sha256', 'zip'));
     }
 
+    #[TestDox('sobra que não deu para apagar vai para o log, com a chave e sem o segredo')]
+    public function testSobraVaiParaOLog(): void
+    {
+        $registros = new class () extends AbstractLogger {
+            /** @var list<string> */
+            public array $linhas = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->linhas[] = $level . ' ' . $message . ' ' . json_encode($context, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES);
+            }
+        };
+        $cliente  = ClienteR2::criar($this->s3->endpoint, $this->s3->chaveDeAcesso, self::SEGREDO, $this->s3->cliente());
+        $deposito = new DepositoDeBackupR2($this->pausa, $this->s3->endpoint, $this->s3->bucket, $this->s3->chaveDeAcesso, self::SEGREDO, $registros, $cliente);
+        $this->s3->falharNaOperacao('parte', new MockResponse('', ['http_code' => 403]));
+        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 500]));
+
+        try {
+            $deposito->enviar($this->chave, self::stream('zip'), 3, hash('sha256', 'zip'));
+            self::fail('o envio deveria ter falhado');
+        } catch (FalhaNoDeposito) {
+        }
+
+        self::assertCount(1, $registros->linhas);
+        self::assertStringContainsString($this->chave, $registros->linhas[0]);
+        self::assertStringNotContainsString(self::SEGREDO, $registros->linhas[0]);
+    }
+
     #[TestDox('lê o intervalo pedido em blocos, cada um numa requisição com Range')]
     public function testLeIntervalo(): void
     {
@@ -243,22 +294,40 @@ final class DepositoDeBackupR2Test extends TestCase
         self::assertSame(['bytes=1-4', 'bytes=5-8', 'bytes=9-9'], array_map(static fn (array $r): string => $r['cabecalhos']['range'], $this->s3->requisicoes()));
     }
 
-    #[TestDox('leitura: 5xx é repetido, objeto ausente sobe na hora, bloco curto é falha')]
+    #[TestDox('leitura: 5xx é repetido, objeto ausente e intervalo além do fim sobem na hora')]
     public function testFalhasDeLeitura(): void
     {
-        $this->s3->semear($this->chave, '0123');
+        $this->s3->semear($this->chave, '012345');
         $this->s3->falharNaOperacao('GET', new MockResponse('', ['http_code' => 500]));
         self::assertSame(['0123'], [...$this->deposito->ler($this->chave, 0, 3)]);
         self::assertSame([2], $this->pausa->pausas);
 
-        foreach ([[$this->chave, 5], [ChaveNoDeposito::de(8, self::NOME), 3]] as [$chave, $fim]) {
+        foreach ([[$this->chave, 4, 7], [$this->chave, 8, 9], [ChaveNoDeposito::de(8, self::NOME), 0, 3]] as [$chave, $inicio, $fim]) {
             try {
-                [...$this->deposito->ler($chave, 0, $fim)];
+                [...$this->deposito->ler($chave, $inicio, $fim)];
                 self::fail('a leitura deveria ter falhado');
             } catch (FalhaNoDeposito) {
             }
         }
-        self::assertSame([2, 2, 10], $this->pausa->pausas, 'o ausente (404) não espera');
+        self::assertSame([2], $this->pausa->pausas, 'falha definitiva não espera');
+    }
+
+    #[TestDox('a terceira falha passageira seguida sobe, depois das duas pausas')]
+    public function testDesisteDepoisDeTresTentativas(): void
+    {
+        $this->s3->semear($this->chave, '0123');
+        for ($i = 0; $i < 3; ++$i) {
+            $this->s3->falharAProxima(new MockResponse('', ['http_code' => 503]));
+        }
+
+        try {
+            [...$this->deposito->ler($this->chave, 0, 3)];
+            self::fail('a leitura deveria ter falhado');
+        } catch (FalhaNoDeposito $e) {
+            self::assertTrue($e->passageira);
+        }
+        self::assertSame([2, 10], $this->pausa->pausas);
+        self::assertSame(['GET', 'GET', 'GET'], $this->s3->operacoes());
     }
 
     #[TestDox('apaga só o objeto pedido, confere que saiu, e ausente conta como apagado')]

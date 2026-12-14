@@ -40,6 +40,9 @@ final class S3Simulado
     /** @var array<string, MockResponse> operação do S3 (ver {@see operacaoDe()}) => resposta da próxima vez */
     private array $falhasPorOperacao = [];
 
+    /** @var array<string, true> operação que vale, mas cuja resposta se perde da próxima vez */
+    private array $respostasPerdidas = [];
+
     /** Tamanho de cada bloco do corpo do GET: pequeno nos testes, para o download chegar em vários. */
     public int $tamanhoDoBlocoDoGet = 8192;
 
@@ -65,6 +68,12 @@ final class S3Simulado
     public function falharNaOperacao(string $operacao, MockResponse $resposta): void
     {
         $this->falhasPorOperacao[$operacao] = $resposta;
+    }
+
+    /** A próxima requisição desta operação VALE, mas quem pediu recebe 500: a resposta se perdeu no caminho. */
+    public function perderARespostaDe(string $operacao): void
+    {
+        $this->respostasPerdidas[$operacao] = true;
     }
 
     /** @return list<string> as operações, na ordem em que chegaram */
@@ -140,7 +149,7 @@ final class S3Simulado
             return self::erro(400, 'InvalidRequest');
         }
 
-        return match ($operacao) {
+        $resposta = match ($operacao) {
             'PUT'      => $this->put($chave, $corpo, $cabecalhos),
             'HEAD'     => $this->head($chave),
             'GET'      => $this->get($chave, $cabecalhos['range'] ?? null),
@@ -151,6 +160,13 @@ final class S3Simulado
             'desistir' => $this->desistirDoEnvio($url),
             default    => self::erro(405, 'MethodNotAllowed'),
         };
+        if (isset($this->respostasPerdidas[$operacao])) {
+            unset($this->respostasPerdidas[$operacao]);
+
+            return self::erro(500, 'InternalError');
+        }
+
+        return $resposta;
     }
 
     /** O método HTTP ou, no envio em partes, o passo: `iniciar`, `parte`, `concluir` ou `desistir`. */
@@ -313,6 +329,9 @@ final class S3Simulado
 
         $status = 200;
         if ($intervalo !== null && preg_match('/\Abytes=(\d+)-(\d+)\z/', $intervalo, $limites) === 1) {
+            if ((int) $limites[1] >= \strlen($objeto['corpo'])) {
+                return self::erro(416, 'InvalidRange');
+            }
             $objeto['corpo'] = substr($objeto['corpo'], (int) $limites[1], (int) $limites[2] - (int) $limites[1] + 1);
             $status          = 206;
         }

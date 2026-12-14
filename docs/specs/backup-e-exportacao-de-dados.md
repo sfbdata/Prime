@@ -147,7 +147,9 @@ então tem um caminho só dele: porta `App\Shared\DepositoDeBackup\DepositoDeBac
    seção 2; e a chave de acesso só vale a partir dos IPs da VPS).
 6. **Exclusão na hora:** no vencimento e na purga do escritório (LGPD), conferida por HEAD. O bucket não tem trava em
    `core/t/`: a outbox de produção tinha 136 exclusões confirmadas na primeira tentativa em 14/12. Uma regra de
-   expiração do bucket em `core/backups/` (8 dias) recolhe o que uma falha deixar para trás.
+   expiração do bucket em `core/backups/` (8 dias) recolhe o que uma falha deixar para trás. **A regra ainda não existe:
+   o Samuel a cria no painel antes de publicar o PR 2** (é pré-requisito dele, com o passo a passo no corpo do PR).
+   Envio interrompido pela morte do worker deixa só partes soltas, que o R2 descarta sozinho em 7 dias.
 
 **Etapas:** PR 1, o depósito, sem ligar em nada. PR 2, liga envio, entrega, vencimento e purga juntos, para nenhuma
 versão intermediária deixar um ZIP no R2 sem download.

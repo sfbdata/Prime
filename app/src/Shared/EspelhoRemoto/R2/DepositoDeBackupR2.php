@@ -69,11 +69,7 @@ final class DepositoDeBackupR2 implements DepositoDeBackup
         $envio = $this->iniciarEnvio($chave);
         try {
             $partes = $this->enviarPartes($chave, $envio, $zip, $tamanhoBytes, $sha256);
-            $this->concluirEnvio($chave, $envio, $partes);
-            $gravado = $this->tamanhoDe($chave);
-            if ($gravado !== $tamanhoBytes) {
-                throw new FalhaNoDeposito(sprintf('O ZIP no depósito não confere: esperados %d bytes, o destino diz %s.', $tamanhoBytes, $gravado ?? 'ausente'));
-            }
+            $this->concluirEConferir($chave, $envio, $partes, $tamanhoBytes);
         } catch (\Throwable $e) {
             $this->desfazer($chave, $envio);
 
@@ -196,6 +192,26 @@ final class DepositoDeBackupR2 implements DepositoDeBackup
         return $etag !== null && $etag !== '' ? $etag : throw new FalhaNoDeposito('O depósito não confirmou uma parte do ZIP.');
     }
 
+    /**
+     * Conclusão com a resposta perdida (rede, 5xx) pode ter valido: quem decide é o tamanho do objeto, não a resposta.
+     *
+     * @param list<array{PartNumber: int, ETag: string}> $partes
+     */
+    private function concluirEConferir(string $chave, string $envio, array $partes, int $tamanhoBytes): void
+    {
+        $falha = null;
+        try {
+            $this->concluirEnvio($chave, $envio, $partes);
+        } catch (FalhaNoDeposito $e) {
+            $falha = $e->passageira ? $e : throw $e;
+        }
+
+        $gravado = $this->insistir(fn (): ?int => $this->tamanhoDe($chave));
+        if ($gravado !== $tamanhoBytes) {
+            throw $falha ?? new FalhaNoDeposito(sprintf('O ZIP no depósito não confere: esperados %d bytes, o destino diz %s.', $tamanhoBytes, $gravado ?? 'ausente'));
+        }
+    }
+
     /** @param list<array{PartNumber: int, ETag: string}> $partes */
     private function concluirEnvio(string $chave, string $envio, array $partes): void
     {
@@ -255,17 +271,23 @@ final class DepositoDeBackupR2 implements DepositoDeBackup
         }
 
         if (\strlen($bloco) !== $ate - $de + 1) {
-            throw new FalhaNoDeposito(sprintf('O depósito devolveu %d bytes onde eram esperados %d.', \strlen($bloco), $ate - $de + 1), true);
+            throw new FalhaNoDeposito(sprintf('O depósito devolveu %d bytes onde eram esperados %d.', \strlen($bloco), $ate - $de + 1));
         }
 
         return $bloco;
     }
 
     /**
-     * Repete uma parte ou um bloco quando a falha pode passar (rede, 5xx, limite de requisições): um soluço não pode
+     * Repete uma parte, um bloco ou a conferência quando a falha pode passar (rede, 5xx, limite de requisições): um soluço não pode
      * derrubar um ZIP de centenas de partes. Recusa definitiva (403, 404) sobe na hora.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $tentar
+     *
+     * @return T
      */
-    private function insistir(\Closure $tentar): string
+    private function insistir(\Closure $tentar): mixed
     {
         foreach (self::PAUSAS as $segundos) {
             try {
