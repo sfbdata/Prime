@@ -108,6 +108,14 @@ perfil:
         aviso: 'When you change the password, all other connected sessions are ended, including those using "stay signed in".'
         alterar_senha: Change password
         sair_todos: Sign out of all devices
+    # Two-step verification in Settings (spec duas-etapas): JSON responses of /perfil/seguranca/duas-etapas.
+    duas_etapas:
+        ja_ativa: Two-step verification is already on.
+        nao_ativa: Two-step verification is not on.
+        sem_ativacao: Start the activation again.
+        codigo_errado: Incorrect or expired code. Try the current code from the app.
+        tentativas: 'Too many attempts. Try again in {minutos, plural, one {# minute} other {# minutes}}.'
+        indisponivel: Two-step verification is unavailable right now. Try again later.
     # Confirmation modal for "Sign out of all devices" (no design; approved by Samuel on 11/05/2026).
     sair_todos:
         titulo: Sign out of all devices

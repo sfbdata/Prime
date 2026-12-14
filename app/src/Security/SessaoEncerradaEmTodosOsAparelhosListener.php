@@ -32,12 +32,24 @@ final class SessaoEncerradaEmTodosOsAparelhosListener
 {
     /** Instante (segundos Unix) em que esta sessão entrou. */
     public const ENTROU_EM = '_bj_entrou_em';
+    /**
+     * A ativação da verificação em duas etapas que o login viu (segundos Unix; 0 = não estava ativa). Se o banco diz
+     * outra, a pessoa entrou com os dados de antes da ativação, sem passar pelo código: a sessão cai, mesmo que a
+     * entrada tenha terminado depois do corte. Sessão sem a marca (de antes desta regra) é tratada só pelo corte.
+     */
+    public const DUAS_ETAPAS_VISTAS = '_bj_duas_etapas_vistas';
 
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly TranslatorInterface $translator,
     ) {
+    }
+
+    /** O valor de {@see DUAS_ETAPAS_VISTAS} para este usuário, como ele está agora. */
+    public static function ativacaoDe(User $usuario): int
+    {
+        return $usuario->temDoisFatores() ? (int) $usuario->getDoisFatoresAtivadoEm()?->getTimestamp() : 0;
     }
 
     public function __invoke(RequestEvent $event): void
@@ -53,12 +65,15 @@ final class SessaoEncerradaEmTodosOsAparelhosListener
         }
         $user = $this->tokenStorage->getToken()?->getUser();
         $corte = $user instanceof User ? $user->getSessoesEncerradasEm() : null;
+        // Ativar sempre grava um corte, então sem corte também não há ativação a conferir.
         if ($corte === null) {
             return;
         }
         $sessao = $request->getSession();
         $entrouEm = $sessao->get(self::ENTROU_EM);
-        if (is_int($entrouEm) && $entrouEm > $corte->getTimestamp()) {
+        $ativacao = self::ativacaoDe($user);
+        $semCodigo = $ativacao !== 0 && $sessao->get(self::DUAS_ETAPAS_VISTAS, $ativacao) !== $ativacao;
+        if (!$semCodigo && is_int($entrouEm) && $entrouEm > $corte->getTimestamp()) {
             return;
         }
 

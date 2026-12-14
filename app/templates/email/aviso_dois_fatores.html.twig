@@ -1,0 +1,30 @@
+{# Aviso de segurança da verificação em duas etapas (spec duas-etapas, App\Auth\DoisFatores\AvisoDeSeguranca).
+   `aconteceu` já vem traduzido pelo PHP (uma frase por mudança). #}
+{% extends 'email/_moldura.html.twig' %}
+
+{% block titulo_documento %}{{ 'emails.aviso_dois_fatores.titulo'|trans }}{% endblock %}
+
+{% block corpo %}
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#12242f;">{{ 'emails.aviso_dois_fatores.ola'|trans({nome: nome}) }}</p>
+
+<p style="margin:0 0 16px;font-size:15px;color:#34505f;line-height:1.6;">
+    {{ aconteceu }}
+</p>
+<p style="margin:0 0 16px;font-size:15px;color:#34505f;line-height:1.6;">
+    {{ 'emails.aviso_dois_fatores.se_foi_voce'|trans }}
+</p>
+<p style="margin:0 0 24px;font-size:15px;color:#34505f;line-height:1.6;">
+    {{ 'emails.aviso_dois_fatores.se_nao_foi'|trans }}
+</p>
+
+<table cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+    <tr>
+        <td style="background-color:#0a6fa0;border-radius:4px;">
+            <a href="{{ link }}" style="display:inline-block;padding:12px 28px;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">{{ 'emails.aviso_dois_fatores.botao'|trans }}</a>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0 0 8px;font-size:13px;color:#5f7684;line-height:1.6;">{{ 'emails.aviso_dois_fatores.nao_funcionar'|trans }}</p>
+<p style="margin:0;font-size:13px;color:#0a6fa0;word-break:break-all;">{{ link }}</p>
+{% endblock %}

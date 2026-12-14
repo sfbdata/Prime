@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Entity\Auth\User;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
@@ -16,7 +17,8 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  *  - "manter conectado" = o badge do lembrar-me ficou ligado. Decide o servidor, nunca o cookie REMEMBERME que o
  *    cliente pode criar com qualquer valor.
  *
- * E o instante da entrada, que o `SessaoEncerradaEmTodosOsAparelhosListener` compara com o corte do usuário.
+ * E, para o `SessaoEncerradaEmTodosOsAparelhosListener`: o instante da entrada, que ele compara com o corte do
+ * usuário, e a ativação da verificação em duas etapas que este login viu.
  *
  * Prioridade -40: depois do `CheckRememberMeConditionsListener` (-32), que liga o badge quando a pessoa marcou a caixa.
  */
@@ -38,6 +40,10 @@ final class MarcaDaSessaoNoLoginListener
         $sessao = $request->getSession();
         $sessao->set(ExpiracaoDaSessaoListener::CARIMBO, $this->clock->now()->getTimestamp());
         $sessao->set(SessaoEncerradaEmTodosOsAparelhosListener::ENTROU_EM, $this->clock->now()->getTimestamp());
+        $usuario = $event->getUser();
+        if ($usuario instanceof User) {
+            $sessao->set(SessaoEncerradaEmTodosOsAparelhosListener::DUAS_ETAPAS_VISTAS, SessaoEncerradaEmTodosOsAparelhosListener::ativacaoDe($usuario));
+        }
         $sessao->set(ExpiracaoDaSessaoListener::MANTER_CONECTADO, $badge instanceof RememberMeBadge && $badge->isEnabled());
     }
 }

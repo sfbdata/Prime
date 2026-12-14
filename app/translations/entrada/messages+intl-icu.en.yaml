@@ -9,6 +9,16 @@ entrada:
         expirada: Your session expired due to inactivity. Sign in again.
         # "Sign out of all devices" in My Profile: the device that was left out sees this on /login.
         encerrada_em_todos: Your session was ended on all devices. Sign in again.
+    # Two-step verification at sign-in (spec duas-etapas): /login flashes and POST /login/segunda-etapa responses.
+    duas_etapas:
+        cancelada: 'Sign-in canceled: two-step verification is on for this account.'
+        expirada: Two-step verification expired. Sign in with your password again.
+        codigo_errado: Incorrect or expired code. Check the app and try again.
+        recuperacao_errada: Invalid or already used recovery code.
+        tentativas: 'Too many attempts. Sign in with your password again in {minutos, plural, one {# minute} other {# minutes}}.'
+        token: The page was open for too long. Try again.
+        google_falhou: Could not sign in with Google. Try again.
+        indisponivel: Two-step verification is unavailable right now. Try again later.
     # Master sign-up policy notice (spec login-config-cadastro): in place of "Create account" and when the entrances refuse.
     cadastro:
         aviso:

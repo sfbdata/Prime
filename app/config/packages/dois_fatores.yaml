@@ -1,0 +1,10 @@
+# Verificação em duas etapas (spec docs/specs/duas-etapas.md, "Tentativas"): códigos recusados por usuário, de qualquer
+# sessão (App\Auth\DoisFatores\ConferenciaDoCodigo). Sem isso, quem tem a senha testaria os seis dígitos à vontade.
+# Só o código recusado conta. Bloco próprio, fora do framework.yaml (arquivo quente entre sessões); o Symfony junta os
+# limitadores dos arquivos.
+framework:
+    rate_limiter:
+        dois_fatores_por_usuario:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
