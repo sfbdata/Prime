@@ -10,4 +10,4 @@ tipo: novidade
 - Sem migration, sem consulta por linha. Textos novos em pt_BR e en.
 
 ## Para o cliente
-- No painel do Master Med, as abas Planos e armazenamento, Financeiro, Desempenho dos sites e Segurança e auditoria agora mostram os dados das contas dos médicos: quanto cada um usa de espaço e de usuários, o custo do plano (gratuito) e uma lista com tudo o que o Master pediu ao Med e o que o Med respondeu. Nesta etapa a tela só mostra: o ajuste de limite aparece desligado até o Med aceitar essa mudança, e a medição de desempenho dos sites aparece como "Sem medição" até o Med começar a medir.
+- No painel do Master Med, as abas Planos e armazenamento, Financeiro, Desempenho dos sites e Segurança e auditoria agora mostram os dados das contas dos médicos: quanto cada um usa de espaço e de usuários, que o plano é gratuito e uma lista com tudo o que o Master pediu ao Med e o que o Med respondeu. Nesta etapa a tela só mostra: o ajuste de limite aparece desligado até o Med aceitar essa mudança, e a medição de desempenho dos sites aparece como "Sem medição" até o Med começar a medir.

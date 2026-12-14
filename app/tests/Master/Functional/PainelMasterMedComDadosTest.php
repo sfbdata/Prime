@@ -184,6 +184,9 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
     public function testContadoresDasAbas(): void
     {
         $this->cenario();
+        // A trilha só conta contas criadas nos últimos 12 meses: data relativa, para o teste não vencer com o tempo.
+        $this->em->getConnection()->executeStatement('UPDATE med_conta SET criada_em = ?', [$this->agora->modify('-2 months')->format('Y-m-d')]);
+        $this->em->clear();
         $tela = $this->abrir();
 
         $qt = fn (string $chave): string => trim($tela->filter(sprintf('.mmed-secs > button[data-mmed-sec="%s"] > .mmed-qt', $chave))->text());

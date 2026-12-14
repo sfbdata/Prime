@@ -21,7 +21,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Não lê `audit_log` e não decifra o `dados` da ordem.
  *
  * Janela de 12 meses e no máximo 1000 linhas, da mais nova para a mais velha. Cada consulta tem teto próprio (as
- * mensagens recusadas, 200) para que uma enxurrada delas não esconda as ações do Master.
+ * mensagens recusadas, 200) para que uma enxurrada delas não esconda as ações do Master. A janela da ordem é pela data
+ * do pedido: a resposta acompanha o pedido dela.
  */
 final class MontadorDaTrilhaDeAuditoria
 {
@@ -140,7 +141,8 @@ final class MontadorDaTrilhaDeAuditoria
 
     /**
      * Uma linha por conferência: o mesmo ato marca a principal e as secundárias da conta, com o mesmo instante e o
-     * mesmo responsável.
+     * mesmo responsável. O teto da consulta conta inscrições: passando dele, a conferência mais antiga da lista pode
+     * mostrar só parte dos CRMs.
      *
      * @param list<MedInscricao> $inscricoes
      *
@@ -155,6 +157,7 @@ final class MontadorDaTrilhaDeAuditoria
                 continue;
             }
             $chave = $inscricao->getConta()->getId() . '|' . $quando->format('Y-m-d H:i:s.u') . '|' . ($inscricao->getConferidaPor()?->getId() ?? 0);
+            $atos[$chave]['quando'] = $quando;
             $atos[$chave]['inscricoes'][] = $inscricao;
         }
 
@@ -166,7 +169,7 @@ final class MontadorDaTrilhaDeAuditoria
             $crms = array_map(static fn (MedInscricao $i): string => 'CRM/' . $i->getUf() . ' ' . $i->getNumero(), $grupo);
             $nome = $primeira->getConferidaPor()?->getFullName();
             $linhas[] = $this->linha(
-                $primeira->getConferidaEm() ?? new \DateTimeImmutable(),
+                $ato['quando'],
                 false,
                 $nome !== null && $nome !== '' ? $nome : $this->t('responsavel.nao_identificado'),
                 $this->t('acao.crm_conferido'),

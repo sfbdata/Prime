@@ -264,8 +264,11 @@ final class LeituraDeGrupo2DoPainelMasterMedTest extends JusPrimeWebTestCase
     #[TestDox('Auditoria: trilha com data, responsável, ação, conta e detalhe; busca ligada; contador da aba; vale mesmo sem conta viva')]
     public function testAuditoria(): void
     {
-        $eliminada = $this->conta('Dr. Eliminado', SituacaoDaConta::Eliminada, criadaEm: '2026-11-20');
-        $this->em->persist(new MedOrdem('00000000-0000-4000-8000-000000000001', 'conta.excluir', 'Samuel Master', new \DateTimeImmutable('2026-12-10 09:00:00'), new \DateTimeImmutable('2030-01-01'), $eliminada, estado: EstadoDaOrdem::Recusada, respondidaEm: new \DateTimeImmutable('2026-12-10 09:02:00'), motivoDaRecusa: 'em_quarentena'));
+        // Datas relativas: a trilha só mostra os últimos 12 meses.
+        $criada = $this->agora->modify('-20 days');
+        $pedida = $this->agora->modify('-5 days')->setTime(9, 0);
+        $eliminada = $this->conta('Dr. Eliminado', SituacaoDaConta::Eliminada, criadaEm: $criada->format('Y-m-d'));
+        $this->em->persist(new MedOrdem('00000000-0000-4000-8000-000000000001', 'conta.excluir', 'Samuel Master', $pedida, $pedida->modify('+1 day'), $eliminada, estado: EstadoDaOrdem::Recusada, respondidaEm: $pedida->modify('+2 minutes'), motivoDaRecusa: 'em_quarentena'));
         $this->em->flush();
         $tela = $this->abrir();
         $cartao = $tela->filter('section[data-mmed-secao="audit"] > .mmed-card');
@@ -282,9 +285,9 @@ final class LeituraDeGrupo2DoPainelMasterMedTest extends JusPrimeWebTestCase
         $celulas = self::celulas($linhas);
         self::assertCount(3, $linhas);
         self::assertCount(0, $cartao->filter(':scope > .mmed-vz[data-mmed-vazio]:not([hidden])'));
-        self::assertSame(['10/12/2026 09:02', 'Med BlueJus', 'Exclusão recusada pelo Med', 'Dr. Eliminado', 'conta em quarentena'], $celulas[0]);
-        self::assertSame(['10/12/2026 09:00', 'Samuel Master', 'Exclusão pedida', 'Dr. Eliminado', '-'], $celulas[1]);
-        self::assertSame(['20/11/2026', 'Sistema', 'Conta criada', 'Dr. Eliminado', '-'], $celulas[2], 'conta criada: só a data');
+        self::assertSame([$pedida->format('d/m/Y') . ' 09:02', 'Med BlueJus', 'Exclusão recusada pelo Med', 'Dr. Eliminado', 'conta em quarentena'], $celulas[0]);
+        self::assertSame([$pedida->format('d/m/Y') . ' 09:00', 'Samuel Master', 'Exclusão pedida', 'Dr. Eliminado', '-'], $celulas[1]);
+        self::assertSame([$criada->format('d/m/Y'), 'Sistema', 'Conta criada', 'Dr. Eliminado', '-'], $celulas[2], 'conta criada: só a data');
         self::assertStringContainsString('exclusão pedida', (string) $linhas->eq(1)->attr('data-mmed-busca'));
         self::assertStringContainsString('samuel master', (string) $linhas->eq(1)->attr('data-mmed-busca'));
         self::assertStringContainsString('dr. eliminado', (string) $linhas->eq(1)->attr('data-mmed-busca'));
