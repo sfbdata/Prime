@@ -52,6 +52,8 @@
     raiz.dataset.mcIniciada = '1';
     const MODO = Object.prototype.hasOwnProperty.call(MODOS, caixa.dataset.modo) ? caixa.dataset.modo : 'com';
     const M = MODOS[MODO];
+    // PR 9c: a Central aberta pelo Master Med (`/master?central=med`) marca a raiz com `data-central="med"`; o envio leva `central: 'med'`.
+    const CENTRAL_DO_MED = MODO === 'com' && caixa.dataset.central === 'med';
 
     const TOKEN = caixa.dataset.token || '';
     const ROTAS = raiz.dataset;
@@ -505,7 +507,7 @@
           // globais, só na instância `com` (F3h), e os desta instância, pendurados na raiz (`raiz.mcExtrasDoEnvio`).
           const globais = (M.ganchos && window.McCampanha && window.McCampanha.extrasDoEnvio) || [];
           const extras = [...globais, ...(raiz.mcExtrasDoEnvio || [])].map(f => { try { return f() || {}; } catch (x) { return {}; } });
-          postar(ROTAS.urlCampanha, Object.assign(pedidoDoPublico(), ...extras, { chave, modelo: pedido(), frequencia, agendar: agenda, baseLegal }))
+          postar(ROTAS.urlCampanha, Object.assign(pedidoDoPublico(), ...extras, { chave, modelo: pedido(), frequencia, agendar: agenda, baseLegal }, CENTRAL_DO_MED ? { central: 'med' } : {}))
             .then(r => {
               chave = '';
               el('[data-mc-cp-agenda]').value = '';
