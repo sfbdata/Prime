@@ -49,7 +49,8 @@
 
     /* ------------------------------------------------------- contador ------ */
     const pintarRelogio = () => {
-        relogio.textContent = T('entrada.js.duas_etapas.troca_em', { segundos: PASSO - (Math.floor(Date.now() / 1000) % PASSO) });
+        const segundos = PASSO - (Math.floor(Date.now() / 1000) % PASSO);
+        relogio.textContent = segundos === 1 ? T('entrada.js.duas_etapas.troca_em_um') : T('entrada.js.duas_etapas.troca_em', { segundos });
     };
     pintarRelogio();
     const tique = setInterval(pintarRelogio, 1000);
