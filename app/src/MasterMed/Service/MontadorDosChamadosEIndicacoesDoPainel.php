@@ -12,9 +12,12 @@ use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedIndicacao;
 use App\MasterMed\Enum\AcaoSobreOChamado;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Enum\RecompensaDoMed;
+use App\MasterMed\Enum\SituacaoDaIndicacao;
 use App\MasterMed\Enum\SituacaoDoChamado;
 use App\MasterMed\Repository\MedChamadoRepository;
 use App\MasterMed\Repository\MedIndicacaoRepository;
+use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
 
 /**
  * Monta, só para leitura, o que as abas Chamados e orçamentos e Indicações do Med mostram, o alerta A4 da Visão geral e
@@ -33,6 +36,7 @@ final class MontadorDosChamadosEIndicacoesDoPainel
     public function __construct(
         private readonly MedChamadoRepository $chamados,
         private readonly MedIndicacaoRepository $indicacoes,
+        private readonly MedRecompensaConcedidaRepository $recompensas,
         private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
     ) {
     }
@@ -66,13 +70,64 @@ final class MontadorDosChamadosEIndicacoesDoPainel
         return $alertas;
     }
 
-    /** @return list<IndicacaoDoPainel> */
+    /**
+     * As indicações de conta viva, da mais nova para a mais velha. O prêmio é o da posição entre as convertidas da conta
+     * (por data e id): só a 1ª, a 3ª e a 5ª o mostram, porque cada recompensa é concedida uma vez por conta; "aguardando o
+     * Med" até a concessão ser confirmada. Duas consultas: as indicações e as concessões.
+     *
+     * @return list<IndicacaoDoPainel>
+     */
     public function indicacoes(): array
     {
+        $indicacoes = $this->indicacoes->deContasVivas();
+        $premios = $this->premiosPorIndicacao($indicacoes);
+
         return array_map(
-            static fn (MedIndicacao $i): IndicacaoDoPainel => new IndicacaoDoPainel($i->getConta()->getNomeDoMedico(), $i->getNomeDoIndicado(), $i->getData(), $i->getSituacao()->value),
-            $this->indicacoes->deContasVivas(),
+            static fn (MedIndicacao $i): IndicacaoDoPainel => new IndicacaoDoPainel(
+                $i->getConta()->getNomeDoMedico(),
+                $i->getNomeDoIndicado(),
+                $i->getData(),
+                $i->getSituacao()->value,
+                $premios[(int) $i->getId()]['premio'] ?? null,
+                $premios[(int) $i->getId()]['aguardando'] ?? false,
+            ),
+            $indicacoes,
         );
+    }
+
+    /**
+     * @param list<MedIndicacao> $indicacoes
+     *
+     * @return array<int, array{premio: string, aguardando: bool}> id da indicação => prêmio (só a 1ª, a 3ª e a 5ª convertida)
+     */
+    private function premiosPorIndicacao(array $indicacoes): array
+    {
+        $convertidasPorConta = [];
+        foreach ($indicacoes as $indicacao) {
+            if ($indicacao->getSituacao() === SituacaoDaIndicacao::ContaCriada) {
+                $convertidasPorConta[(int) $indicacao->getConta()->getId()][] = $indicacao;
+            }
+        }
+        // Uma consulta só, sempre (com ou sem indicação convertida): o custo da página não depende do número de linhas.
+        $confirmadas = [];
+        foreach ($this->recompensas->todas() as $concessao) {
+            if ($concessao->foiConfirmada()) {
+                $confirmadas[(int) $concessao->getConta()->getId()][$concessao->getRecompensa()->value] = true;
+            }
+        }
+
+        $premios = [];
+        foreach ($convertidasPorConta as $contaId => $convertidas) {
+            usort($convertidas, static fn (MedIndicacao $a, MedIndicacao $b): int => [$a->getData(), $a->getId()] <=> [$b->getData(), $b->getId()]);
+            foreach ($convertidas as $posicao => $indicacao) {
+                $recompensa = RecompensaDoMed::daPosicao($posicao + 1);
+                if ($recompensa !== null) {
+                    $premios[(int) $indicacao->getId()] = ['premio' => $recompensa->value, 'aguardando' => !isset($confirmadas[$contaId][$recompensa->value])];
+                }
+            }
+        }
+
+        return $premios;
     }
 
     /**
