@@ -48,13 +48,25 @@ final class ConferenciaInterrompida extends \RuntimeException
      * A trava de segurança das remoções: o retrato tiraria do espelho contas ou usuários demais (um retrato vazio por
      * defeito do Med nunca esvazia o espelho). Leva só as contagens.
      */
-    public static function remocoesDemais(int $contasARemover, int $contasNoEspelho, int $usuariosARemover, int $usuariosNoEspelho): self
-    {
+    public static function remocoesDemais(
+        int $contasARemover,
+        int $contasNoEspelho,
+        int $usuariosARemover,
+        int $usuariosNoEspelho,
+        int $chamadosARemover = 0,
+        int $chamadosNoEspelho = 0,
+        int $indicacoesARemover = 0,
+        int $indicacoesNoEspelho = 0,
+    ): self {
         return new self(true, self::REMOCOES_DEMAIS, null, [
             'contasARemover' => $contasARemover,
             'contasNoEspelho' => $contasNoEspelho,
             'usuariosARemover' => $usuariosARemover,
             'usuariosNoEspelho' => $usuariosNoEspelho,
+            'chamadosARemover' => $chamadosARemover,
+            'chamadosNoEspelho' => $chamadosNoEspelho,
+            'indicacoesARemover' => $indicacoesARemover,
+            'indicacoesNoEspelho' => $indicacoesNoEspelho,
         ]);
     }
 

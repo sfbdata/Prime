@@ -22,6 +22,8 @@ final readonly class PainelDoMasterMedOutput
      * @param list<ConsumoDaContaDoPainel>      $consumoPorConta     Planos, Financeiro e Desempenho (P7a)
      * @param list<LinhaDeAuditoriaDoPainel>    $auditoria           a trilha, da mais nova para a mais velha (P7a)
      * @param list<MetricaDaContaDoPainel>      $metricas            uma linha por conta viva não suspensa (P7b)
+     * @param list<ChamadoDoPainel>             $chamados            os não concluídos de conta viva, do mais novo para o mais antigo (P8a)
+     * @param list<IndicacaoDoPainel>           $indicacoes          as de conta viva, da mais nova para a mais velha (P8a)
      */
     public function __construct(
         public IndicadoresDoPainel $indicadores,
@@ -41,6 +43,12 @@ final readonly class PainelDoMasterMedOutput
         public ?ConfiguracaoDoPainel $configuracao = null,
         /** Soma dos lançamentos de custo da categoria Med no mês corrente, em centavos (Financeiro, P7b). */
         public int $custoDoMesEmCentavos = 0,
+        public array $chamados = [],
+        public array $indicacoes = [],
+        /** Soma dos orçamentos aceitos no mês corrente nas contas vivas, em centavos (Financeiro, P8a). */
+        public int $ajustesDoMesEmCentavos = 0,
+        /** O mês corrente (dia 1), o mês escrito nos números do Financeiro. */
+        public ?\DateTimeImmutable $mesCorrente = null,
     ) {
     }
 

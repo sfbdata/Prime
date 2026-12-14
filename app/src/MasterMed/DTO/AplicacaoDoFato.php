@@ -18,6 +18,7 @@ final class AplicacaoDoFato
     public const ORDEM_DESCONHECIDA = 'ordem_desconhecida';
     public const ORDEM_ENCERRADA = 'ordem_encerrada';
     public const CONTA_DIVERGENTE = 'conta_divergente';
+    public const CHAMADO_DESCONHECIDO = 'chamado_desconhecido';
 
     public function __construct(
         public readonly ?MedConta $conta,

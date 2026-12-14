@@ -499,7 +499,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         $tela = $this->abrir();
 
         self::assertSame(['receita' => 'R$ 0,00', 'ajustes' => 'R$ 0,00', 'custo' => 'R$ 120,00', 'resultado' => '-R$ 120,00'], $this->numerosDoFinanceiro($tela));
-        self::assertSame('lançado em Custos, no mês corrente · a confirmar com o T.I.', self::limpo($tela->filter('section[data-mmed-secao="fin"] > .mmed-kp > [data-mmed-kpi="fin-custo"] > span')->text()));
+        self::assertSame('lançado em Custos, em ' . self::mesCorrenteEscrito() . ' · a confirmar com o T.I.', self::limpo($tela->filter('section[data-mmed-secao="fin"] > .mmed-kp > [data-mmed-kpi="fin-custo"] > span')->text()));
     }
 
     #[TestDox('Financeiro: por conta o custo segue "-" (sem rateio), mesmo com lançamento Med')]
@@ -513,5 +513,12 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
 
         self::assertSame('-', self::limpo($linha->eq(2)->filter('b')->text()));
         self::assertSame('Custo estimado', $linha->eq(2)->attr('data-r'));
+    }
+
+    private static function mesCorrenteEscrito(): string
+    {
+        $meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+        return $meses[(int) date('n') - 1] . ' de ' . date('Y');
     }
 }

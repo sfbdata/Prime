@@ -44,6 +44,9 @@ final class TradutorDosMotivosDoSite
             'rqe_nao_conferido' => $this->tradutor->trans('master.med.motivo.rqe_nao_conferido'),
             'master' => $this->tradutor->trans('master.med.motivo.master'),
             'conta_suspensa' => $this->tradutor->trans('master.med.motivo.conta_suspensa'),
+            'conta_excluida' => $this->tradutor->trans('master.med.motivo.conta_excluida'),
+            // O Med segura o site enquanto o campo do CRM está vazio (CFM 2.336).
+            'sem_registro_profissional' => $this->tradutor->trans('master.med.motivo.sem_registro_profissional'),
             default => $this->tradutor->trans('master.med.motivo.outro'),
         };
     }

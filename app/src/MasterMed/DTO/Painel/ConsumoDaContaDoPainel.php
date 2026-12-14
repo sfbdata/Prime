@@ -29,6 +29,8 @@ final readonly class ConsumoDaContaDoPainel
         public ?string $modalidade,
         /** Valor de `SituacaoDaAgenda` ou `null`. */
         public ?string $agenda,
+        /** Orçamentos aceitos no mês corrente nesta conta, em centavos (Financeiro); zero quando não há. */
+        public float $ajustesDoMesEmCentavos = 0.0,
     ) {
     }
 }

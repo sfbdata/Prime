@@ -2389,8 +2389,10 @@ master:
             questionario_incompleto: 'questionário incompleto'
             questionario_em: 'questionário em {n}%'
             rqe_nao_conferido: 'RQE não conferido'
+            sem_registro_profissional: 'CRM não informado'
             master: 'retido pelo Master'
             conta_suspensa: 'conta suspensa'
+            conta_excluida: 'conta excluída'
             outro: 'outro motivo'
         coluna:
             medico: 'MÉDICO'
@@ -2423,6 +2425,15 @@ master:
             conversao: 'CONVERSÃO'
             origem: 'ORIGEM'
             privacidade: 'PRIVACIDADE'
+            quem_indicou: 'QUEM INDICOU'
+            indicado: 'INDICADO'
+            data: 'DATA'
+            premio: 'PRÊMIO'
+            chamado: 'CHAMADO'
+            tipo: 'TIPO'
+            abertura: 'ABERTURA'
+            esforco: 'ESFORÇO'
+            valor: 'VALOR'
         rotulo:
             medico: 'Médico'
             especialidade: 'Especialidade'
@@ -2455,6 +2466,15 @@ master:
             conversao: 'Conversão'
             origem: 'Origem'
             privacidade: 'Privacidade'
+            quem_indicou: 'Quem indicou'
+            indicado: 'Indicado'
+            data: 'Data'
+            premio: 'Prêmio'
+            chamado: 'Chamado'
+            tipo: 'Tipo'
+            abertura: 'Abertura'
+            esforco: 'Esforço'
+            valor: 'Valor'
         situacao:
             ativa: 'Ativa'
             em_teste: 'Teste'
@@ -2526,6 +2546,31 @@ master:
             receita: RECEITA MENSAL
             receita_linha: patrocínio · 100% BlueJus
         moeda: '{valor, number, ::currency/BRL}'
+        mes_corrente: '{mes} de {ano}'
+        mes_extenso:
+            m01: janeiro
+            m02: fevereiro
+            m03: março
+            m04: abril
+            m05: maio
+            m06: junho
+            m07: julho
+            m08: agosto
+            m09: setembro
+            m10: outubro
+            m11: novembro
+            m12: dezembro
+        concluir:
+            titulo: 'Concluir o chamado "{assunto}"?'
+            texto: 'O pedido vai ao Med. O chamado sai da lista quando o Med confirmar. Concluir não aprova o orçamento: quem aprova é o médico.'
+            botao: 'Concluir chamado'
+        orcamento:
+            titulo: 'Orçamento do chamado'
+            horas: 'Horas estimadas'
+            valor: 'Valor da hora técnica (R$)'
+            dica: 'O pedido vai ao Med. O orçamento muda quando o Med confirmar; quem aceita é o médico.'
+            botao: 'Enviar orçamento'
+            erro: 'Informe as horas e o valor da hora.'
         visao:
             crescimento: Crescimento
             crescimento_sub: Contas de médicos e atendimentos registrados, mês a mês.
@@ -2540,6 +2585,7 @@ master:
             a2_texto: 'A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM.'
             a3_titulo: '{nome} · site retido'
             a3_texto: 'Falta: {motivos}.'
+            a4_titulo: 'Chamado de {nome} · {situacao}'
         pedido:
             aguardando: 'Pedido enviado, aguardando o Med'
             recusado: 'Recusado pelo Med: {motivo}'
@@ -2550,8 +2596,11 @@ master:
                 conta_eliminada: 'conta eliminada'
                 em_quarentena: 'conta em quarentena'
                 nao_encontrado: 'conta não encontrada no Med'
+                nao_encontrado_chamado: 'chamado não encontrado no Med'
+                tipo_sem_orcamento: 'este chamado não aceita orçamento'
                 nao_suportada: 'o Med ainda não executa esta ação'
                 desconhecido: 'motivo não informado pelo Med'
+            desligado_chamado: 'Aguardando o Med responder ao pedido deste chamado.'
         excluir:
             titulo: 'Excluir a conta de {nome}?'
             texto: 'O pedido vai ao Med. O site sai do ar quando o Med confirmar. Os dados ficam retidos por 365 dias e depois são eliminados. Nesse prazo a conta pode ser restaurada.'
@@ -2572,6 +2621,15 @@ master:
             recusa_med_nao_conectado: 'O Med ainda não está conectado.'
             recusa_pedido_aberto: 'Já existe um pedido desta conta aguardando resposta do Med.'
             recusa_excluir_sem_confirmacao: 'Confirme na janela para excluir a conta.'
+            pedido_chamado_orcar: 'Orçamento enviado ao Med. O chamado muda quando ele confirmar.'
+            pedido_chamado_concluir: 'Pedido de conclusão enviado ao Med. O chamado muda quando ele confirmar.'
+            chamado_recusa_chamado_desconhecido: 'Este chamado não está mais na lista.'
+            chamado_recusa_situacao_nao_permite: 'Esta ação não cabe na situação atual do chamado.'
+            chamado_recusa_med_nao_conectado: 'O Med ainda não está conectado.'
+            chamado_recusa_pedido_aberto: 'Já existe um pedido deste chamado aguardando resposta do Med.'
+            chamado_recusa_concluir_sem_confirmacao: 'Confirme na janela para concluir o chamado.'
+            chamado_recusa_horas_invalidas: 'Informe as horas estimadas: um número maior que zero e até 1.000, como 4 ou 4,5.'
+            chamado_recusa_valor_invalido: 'Informe o valor da hora técnica: um valor maior que zero e até R$ 100.000,00, como 180 ou 180,50.'
             conferido: 'Conferência registrada na auditoria.'
             conferencia_conta_desconhecida: 'Esta conta não está mais na lista.'
             conferencia_conta_suspensa: 'A conta está suspensa: reative antes de conferir o CRM.'
@@ -2639,14 +2697,14 @@ master:
             receita: RECEITA DE PATROCÍNIO
             receita_linha: por mês · 100% BlueJus
             ajustes: AJUSTES APROVADOS
-            ajustes_linha: chamados com orçamento aceito
+            ajustes_linha: 'chamados com orçamento aceito em {mes}'
             custo: CUSTO ESTIMADO
-            custo_linha: lançado em Custos, no mês corrente · a confirmar com o T.I.
+            custo_linha: 'lançado em Custos, em {mes} · a confirmar com o T.I.'
             resultado: RESULTADO
-            resultado_linha: no mês corrente
+            resultado_linha: 'em {mes}'
             plano_gratuito: 'plano gratuito'
             servidor_hospedagem: 'servidor e hospedagem'
-            ajustes_aprovados: 'ajustes aprovados'
+            ajustes_aprovados: 'ajustes aprovados em {mes}'
             selo_sem_custo: 'Sem custo'
             selo_em_operacao: 'Em operação'
         desemp:
@@ -2671,6 +2729,14 @@ master:
                 excluir_confirmada: 'Exclusão confirmada pelo Med'
                 excluir_recusada: 'Exclusão recusada pelo Med'
                 excluir_sem_resposta: 'Exclusão sem resposta do Med'
+                orcar_pedida: 'Orçamento pedido'
+                orcar_confirmada: 'Orçamento confirmado pelo Med'
+                orcar_recusada: 'Orçamento recusado pelo Med'
+                orcar_sem_resposta: 'Orçamento sem resposta do Med'
+                concluir_pedida: 'Conclusão de chamado pedida'
+                concluir_confirmada: 'Chamado concluído, confirmado pelo Med'
+                concluir_recusada: 'Conclusão de chamado recusada pelo Med'
+                concluir_sem_resposta: 'Conclusão de chamado sem resposta do Med'
                 pedido_pedida: 'Pedido enviado ao Med'
                 pedido_confirmada: 'Pedido confirmado pelo Med'
                 pedido_recusada: 'Pedido recusado pelo Med'
@@ -2733,10 +2799,29 @@ master:
             rodape: O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui.
         ind:
             subtitulo: 'Médico indica médico. Como o sistema é gratuito, o prêmio não é desconto: é posição na vitrine e prioridade de atendimento nos chamados.'
+            premio_vitrine: 'Destaque na vitrine por 30 dias'
+            situacao:
+                convite_enviado: 'Convite enviado'
+                conta_criada: 'Conta criada'
         sd:
             subtitulo: O sistema é gratuito; o ajuste sob medida é pago. O médico abre o chamado, o técnico avalia, devolve o orçamento em horas e o ajuste entra só naquela conta, sem alterar o sistema dos demais.
             fluxo: 'Fluxo: chamado aberto · análise técnica · orçamento (horas × valor da hora) · aprovação do médico · execução em ambiente da conta · registro na auditoria.'
             busca: Buscar por assunto, tipo ou médico
+            horas: '{n, number, ::.##}h'
+            valor_da_hora: '{valor, number, ::currency/BRL}/h'
+            a_avaliar: 'a avaliar'
+            acao_orcar: 'Lançar ou revisar orçamento'
+            acao_concluir: 'Concluir chamado'
+            tipo:
+                duvida: 'Dúvida'
+                problema: 'Problema'
+                ajuste_personalizado: 'Ajuste personalizado'
+            situacao:
+                em_analise: 'Em análise'
+                respondido: 'Respondido'
+                aguardando_orcamento: 'Aguardando orçamento'
+                orcamento_enviado: 'Orçamento enviado'
+                concluido: 'Concluído'
         recomp:
             subtitulo: O que o médico ganha ao trazer outro médico. Nada em dinheiro e nada que mexa em preço, porque não há preço a descontar.
             vitrine: Destaque na vitrine
