@@ -551,7 +551,7 @@ final class CampanhasDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->contar('comercial_campanha'));
     }
 
-    #[TestDox('PR 9c: o teste com secao "med" grava a linha de teste na Central Med; secao desconhecida é recusada')]
+    #[TestDox('PR 9c: o teste com secao "med" grava a linha de teste na Central Med; secao desconhecida segue valendo como a Comercial')]
     public function testTesteComSecaoMed(): void
     {
         $client = $this->clienteMaster();
@@ -561,9 +561,8 @@ final class CampanhasDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame(['med'], $this->conexao()->fetchFirstColumn("SELECT central FROM comercial_campanha WHERE estado = 'teste'"));
 
         $this->postar($client, '/master/comercial/teste', $modelo + ['secao' => 'xyz']);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame('Pedido inválido.', $this->json($client)['erro']);
-        self::assertSame(1, $this->contar('comercial_campanha'));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['med', 'comercial'], $this->conexao()->fetchFirstColumn("SELECT central FROM comercial_campanha WHERE estado = 'teste' ORDER BY id"));
     }
 
     private function contar(string $tabela): int

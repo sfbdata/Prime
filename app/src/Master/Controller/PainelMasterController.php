@@ -62,7 +62,7 @@ final class PainelMasterController extends AbstractController
             'serviceDesk' => $serviceDesk->executar()->paraArray(),
             'entrada'     => $paginaDeEntrada->montar($ator instanceof User ? $ator : null),
             // PR 9c: `?central=med` abre a Central de envios do Comercial marcada como Med; qualquer outro valor é ignorado.
-            'centralMed'  => $request->query->get('central') === 'med',
+            'centralMed'  => ($request->query->all()['central'] ?? null) === 'med',
         ]);
     }
 }

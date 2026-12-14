@@ -134,6 +134,18 @@ final class RelatorioDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame('enviada', $this->estado($id), 'a campanha original segue como estava');
     }
 
+    #[TestDox('PR 9c: a cópia encaminhada de uma campanha do Med fica na Central do Med; a do Comercial, no Comercial')]
+    public function testEncaminharMantemACentral(): void
+    {
+        $client = $this->clienteMaster();
+        foreach (['med', 'comercial'] as $central) {
+            $id = $this->campanha(['a@exemplo.com'], ['estado' => 'enviada', 'total' => 1, 'central' => \App\Comercial\Enum\CentralDaCampanha::from($central)]);
+            $this->encaminhar($client, $id, 'bia@exemplo.com');
+            self::assertResponseIsSuccessful();
+        }
+        self::assertSame(['med', 'comercial'], $this->conexao()->fetchFirstColumn("SELECT central FROM comercial_campanha WHERE estado = 'teste' ORDER BY id"));
+    }
+
     #[TestDox('Encaminhar: sem endereço, inválido ou mais de 5 é 422')]
     public function testEncaminharRecusas(): void
     {

@@ -6,7 +6,7 @@ comercial:
         base: 'Saved contacts'
         base_dica: 'Add, import and export saved contacts'
         sub: invitations, offers, thank-yous, and news · individual or large scale
-        med_faixa: 'Med BlueJus campaign. What you create here shows up in the Med Master, and the report below shows only the Med campaigns.'
+        med_faixa: 'Med BlueJus campaign. What you create here shows up in the Med Master, and the report below shows only the Med campaigns. Contacts, templates and automations are the same as BlueJus.'
         med_voltar: 'Back to BlueJus Commercial'
         passo_modelo: 1 · TEMPLATE
         novo_modelo: New template

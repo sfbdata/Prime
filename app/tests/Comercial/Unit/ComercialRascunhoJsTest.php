@@ -28,7 +28,7 @@ final class ComercialRascunhoJsTest extends TestCase
     {
         $js = $this->js();
 
-        self::assertStringContainsString("const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P;", $js);
+        self::assertStringContainsString("const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P + (CENTRAL_DO_MED ? '-med' : '');", $js);
         self::assertStringContainsString('JSON.stringify({ mk, ed, em: Date.now() })', $js);
         self::assertSame(1, substr_count($js, 'localStorage.setItem'), 'só a mensagem é gravada: csvTexto e individual não');
         foreach (['getItem', 'setItem', 'removeItem'] as $metodo) {

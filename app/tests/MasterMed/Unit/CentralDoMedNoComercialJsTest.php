@@ -29,6 +29,15 @@ final class CentralDoMedNoComercialJsTest extends TestCase
         self::assertSame(1, substr_count($js, "{ central: 'med' }"), 'só o envio leva a central; a contagem e a edição não');
     }
 
+    #[TestDox('O rascunho guardado no navegador é separado: o texto do Med nunca volta na Central do BlueJus')]
+    public function testRascunhoSeparado(): void
+    {
+        $js = self::script('comercial-campanha.js');
+        self::assertStringContainsString("const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P + (CENTRAL_DO_MED ? '-med' : '');", $js);
+        self::assertSame(1, substr_count($js, "'bj-mc-rascunho-"), 'nenhum outro ponto monta a chave por conta própria');
+        self::assertLessThan(strpos($js, 'const CHAVE_DO_RASCUNHO'), strpos($js, 'const CENTRAL_DO_MED'), 'a marca vem antes da chave que a usa');
+    }
+
     #[TestDox('O teste leva secao "med" na raiz marcada e continua mandando "ind" no modo venda')]
     public function testTeste(): void
     {

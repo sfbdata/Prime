@@ -103,8 +103,9 @@
     /* M5.15 (pedido do Farlei, 23/11/2026): o rascunho automático. A mensagem em edição (o modelo escolhido e as edições
        por cima dele) fica no navegador, por modo (`mc` e `mc-venda`), e volta ao recarregar. Só a mensagem: as listas de
        e-mails (CSV, individual) não ficam guardadas no aparelho. Sem armazenamento (janela privada, bloqueio), segue sem
-       rascunho. Nada grava antes do primeiro carregamento, para o `ed = null` dele não apagar o rascunho que vai voltar. */
-    const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P;
+       rascunho. Nada grava antes do primeiro carregamento, para o `ed = null` dele não apagar o rascunho que vai voltar.
+       A Central do Med (PR 9c) tem o rascunho dela: o texto escrito para médicos nunca volta na Central do BlueJus. */
+    const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P + (CENTRAL_DO_MED ? '-med' : '');
     let rascunhoLido = false;
     let esperaDoRascunho = null;
     // Se a edição tem algo a perder: liga ao editar e no rascunho recuperado, desliga quando a campanha é confirmada.

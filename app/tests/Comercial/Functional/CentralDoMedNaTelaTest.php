@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -72,7 +73,7 @@ final class CentralDoMedNaTelaTest extends KernelTestCase
         self::assertCount(1, $raiz);
         $faixa = $raiz->filter(':scope > .mc-msg[data-mc-central-med]');
         self::assertCount(1, $faixa);
-        self::assertStringContainsString('Campanha do Med BlueJus. O que for criado aqui aparece no Master Med, e o relatório abaixo mostra só as campanhas do Med.', $faixa->text());
+        self::assertStringContainsString('Campanha do Med BlueJus. O que for criado aqui aparece no Master Med, e o relatório abaixo mostra só as campanhas do Med. Os contatos, os modelos e as automações são os mesmos do BlueJus.', $faixa->text());
         $voltar = $faixa->filter('a[data-mc-central-med-voltar]');
         self::assertSame('Voltar ao Comercial do BlueJus', trim($voltar->text()));
         self::assertSame('/master#sec=com', $voltar->attr('href'));
@@ -82,5 +83,18 @@ final class CentralDoMedNaTelaTest extends KernelTestCase
         self::assertCount(0, $tela->filter('[data-sec-externa="ind"] [data-central]'), 'o modo venda nunca é do Med');
         self::assertStringNotContainsString('—', $faixa->text());
         self::assertStringNotContainsString('–', $faixa->text());
+    }
+
+    #[TestDox('Em inglês a faixa sai traduzida por inteiro')]
+    public function testFaixaEmIngles(): void
+    {
+        self::bootKernel();
+        $tradutor = static::getContainer()->get(TranslatorInterface::class);
+
+        self::assertSame(
+            'Med BlueJus campaign. What you create here shows up in the Med Master, and the report below shows only the Med campaigns. Contacts, templates and automations are the same as BlueJus.',
+            $tradutor->trans('comercial.campanha.med_faixa', [], null, 'en'),
+        );
+        self::assertSame('Back to BlueJus Commercial', $tradutor->trans('comercial.campanha.med_voltar', [], null, 'en'));
     }
 }

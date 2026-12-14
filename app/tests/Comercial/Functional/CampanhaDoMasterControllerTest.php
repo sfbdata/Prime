@@ -449,6 +449,22 @@ final class CampanhaDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame(2, $this->contar('comercial_envio'));
     }
 
+    #[TestDox('PR 9c: o teste do Med gasta o mesmo teto por hora do Comercial, nos dois sentidos')]
+    public function testTetoPorHoraJuntoComOMed(): void
+    {
+        $client = $this->clienteMaster();
+        $this->testesDoMaster(29, '-10 minutes');
+        $this->postar($client, '/master/comercial/teste', $this->convite() + ['secao' => 'med']);
+        self::assertResponseIsSuccessful();
+
+        foreach (['med', 'com'] as $secao) {
+            $this->postar($client, '/master/comercial/teste', $this->convite() + ['secao' => $secao]);
+            self::assertResponseStatusCodeSame(422, $secao);
+            self::assertSame('Limite de 30 testes por hora atingido.', $this->json($client)['erro']);
+        }
+        self::assertSame(1, $this->contar('comercial_envio'));
+    }
+
     #[TestDox('Enviar teste: o teto de um Master não vale para outro')]
     public function testTetoEPorMaster(): void
     {

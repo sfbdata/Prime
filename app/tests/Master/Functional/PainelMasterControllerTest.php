@@ -222,6 +222,19 @@ final class PainelMasterControllerTest extends JusPrimeWebTestCase
         self::assertCount(1, $externa->filter('div.mc[data-mc] > section.mc-caixa[aria-labelledby="mc-auto-titulo"]'), 'o parcial do Comercial (Automações) entra no ponto de entrada');
     }
 
+    #[TestDox('PR 9c: só `?central=med` abre a Central do Med; sem o parâmetro, com outro valor ou com lista, é o Comercial de sempre')]
+    public function testCentralDoMedSoComOValorExato(): void
+    {
+        $client = $this->clienteMaster();
+        foreach (['' => 0, '?central=med' => 1, '?central=outra' => 0, '?central[]=med' => 0] as $query => $marcas) {
+            $crawler = $client->request('GET', '/master' . $query);
+
+            self::assertResponseIsSuccessful($query);
+            self::assertCount($marcas, $crawler->filter('[data-sec-externa="com"] > .mc[data-central="med"]'), $query);
+            self::assertCount(1 - $marcas, $crawler->filter('[data-mc-relatorio="com"]'), $query);
+        }
+    }
+
     #[TestDox('Aba Permissões (desenho 1.2): Master primário com cadeado, "Promover a Master" e 8 poderes; sem escritório, o select vem vazio')]
     public function testAbaPermissoes(): void
     {

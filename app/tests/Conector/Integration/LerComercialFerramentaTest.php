@@ -180,6 +180,19 @@ final class LerComercialFerramentaTest extends KernelTestCase
         self::assertSame([], $vazia['campanhas']);
     }
 
+    #[TestDox('PR 9c: campanhas e o resumo não trazem as campanhas do Med, nem pela busca')]
+    public function testCampanhasSemAsDoMed(): void
+    {
+        $quantas = $this->executar($this->master(), ['acao' => 'resumo'])->dados;
+        $med = $this->campanha(['a@exemplo.com'], ['estado' => 'enviada', 'assunto' => 'Assunto dos médicos', 'central' => \App\Comercial\Enum\CentralDaCampanha::Med]);
+
+        foreach ([[], ['busca' => 'Assunto dos médicos']] as $filtro) {
+            $dados = $this->executar($this->master(), ['acao' => 'campanhas'] + $filtro)->dados;
+            self::assertNotContains($med, array_column($dados['campanhas'], 'id'));
+        }
+        self::assertSame($quantas, $this->executar($this->master(), ['acao' => 'resumo'])->dados);
+    }
+
     #[TestDox('campanhas: aba, busca e página fora do esperado são filtro inválido; a página seguinte vem em proxima_pagina')]
     public function testCampanhasFiltros(): void
     {
