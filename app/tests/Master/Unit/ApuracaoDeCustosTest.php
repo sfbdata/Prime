@@ -107,6 +107,42 @@ final class ApuracaoDeCustosTest extends TestCase
         self::assertSame(100, $r['categorias'][2]['percentual']);
     }
 
+    #[TestDox('lançamento Med soma só no Financeiro do Med: o resultado é idêntico com e sem ele, fora a lista de lançamentos')]
+    public function testLancamentoMedFicaForaDeTodosOsNumeros(): void
+    {
+        $base = [
+            $this->lancamento(CategoriaDeCusto::Armazenamento, 8000),
+            $this->lancamento(CategoriaDeCusto::Backups, 2000),
+            $this->lancamento(CategoriaDeCusto::Hospedagem, 3000),
+        ];
+        $contas = [$this->conta('essencial', 10 * self::GB, 2), $this->conta('essencial', 5 * self::GB, 1, 'dif', 15.5)];
+        $planos = [$this->plano('essencial', 20, 1990)];
+        $sem = ApuracaoDeCustos::apurar('2026-10', $base, $contas, $planos);
+
+        $com = ApuracaoDeCustos::apurar('2026-10', [...$base, $this->lancamento(CategoriaDeCusto::Med, 777700)], $contas, $planos);
+
+        $listaCom = $com['lancamentos'];
+        unset($sem['lancamentos'], $com['lancamentos']);
+        self::assertSame($sem, $com, 'custo total, quantidade, por GB, margem, por conta, por usuário, projeção, percentuais e categorias não mudam');
+        self::assertCount(4, $listaCom, 'a lista traz todos os lançamentos');
+        self::assertSame([false, false, false, true], array_column($listaCom, 'somaSoNoMed'));
+    }
+
+    #[TestDox('só lançamento Med: tudo zerado, sem linha Med no quadro por categoria, mas a lista o traz marcado')]
+    public function testSoLancamentoMed(): void
+    {
+        $r = ApuracaoDeCustos::apurar('2026-10', [$this->lancamento(CategoriaDeCusto::Med, 12000)], [$this->conta('essencial', 0, 1)], [$this->plano('essencial', 20, 1000)]);
+
+        self::assertSame(0, $r['kpis']['custoCentavos']);
+        self::assertSame(0, $r['kpis']['lancamentos']);
+        self::assertSame(1000, $r['kpis']['margemCentavos']);
+        self::assertNotContains('med', array_column($r['categorias'], 'categoria'));
+        self::assertSame(['med'], array_column($r['lancamentos'], 'categoria'));
+        self::assertTrue($r['lancamentos'][0]['somaSoNoMed']);
+        self::assertTrue(CategoriaDeCusto::Med->somaSoNoMed());
+        self::assertFalse(CategoriaDeCusto::Outros->somaSoNoMed());
+    }
+
     #[TestDox('valor zero ou negativo não vira lançamento')]
     public function testValorInvalido(): void
     {

@@ -86,7 +86,7 @@
   function desenharLancamentos(lista) {
     $('[data-cst-vazio]').hidden = lista.length > 0;
     $('[data-cst-lancamentos]').innerHTML = lista.map(l => '<div class="cst-lin">'
-      + '<b>' + esc(T('master.custos.js.categoria.' + l.categoria)) + '</b>'
+      + '<b>' + esc(T('master.custos.js.categoria.' + l.categoria)) + (l.somaSoNoMed ? '<small class="cst-lin-so-med">' + esc(T('master.custos.js.soma_so_no_med')) + '</small>' : '') + '</b>'
       + '<span class="cst-lin-forn">' + esc(l.fornecedor || T('master.custos.js.sem_valor')) + '</span>'
       + '<b>' + esc(reais(l.valorCentavos)) + '</b>'
       + '<span class="cst-lin-origem ' + esc(ORIGEM_TOM[l.origem] || '') + '">' + esc(T('master.custos.js.origem.' + l.origem)) + '</span>'

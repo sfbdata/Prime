@@ -40,6 +40,13 @@ final class ListaFechadaDasOrdensTest extends TestCase
         yield 'patrocinio.publicar nacional' => ['patrocinio.publicar', null, ['id' => 4, 'patrocinador' => 'Lab X', 'segmento' => 'Exames', 'peca' => 'Banner', 'inicio' => '2026-12-01', 'fim' => '2026-12-31', 'ufs' => null], '{"id":4,"patrocinador":"Lab X","segmento":"Exames","peca":"Banner","inicio":"2026-12-01","fim":"2026-12-31","ufs":null}'];
         yield 'patrocinio.pausar' => ['patrocinio.pausar', null, ['id' => 4], '{"id":4}'];
         yield 'recompensa.conceder' => ['recompensa.conceder', 12, ['recompensa' => 'fila_prioritaria'], '{"recompensa":"fila_prioritaria"}'];
+        yield 'configuracao.definir (proposta do BlueJus, P7b)' => ['configuracao.definir', null, self::configuracaoValida(), '{"dominio":"bluejus.com.br","modelo":"fabrica","armazenamentoPadraoBytes":2147483648,"usuariosPorConta":3,"agendaPadrao":"fechada","exigeQuestionario":true,"exigeConferenciaDeCrm":false}'];
+    }
+
+    /** @return array<string, mixed> */
+    private static function configuracaoValida(): array
+    {
+        return ['dominio' => 'bluejus.com.br', 'modelo' => 'fabrica', 'armazenamentoPadraoBytes' => 2147483648, 'usuariosPorConta' => 3, 'agendaPadrao' => 'fechada', 'exigeQuestionario' => true, 'exigeConferenciaDeCrm' => false];
     }
 
     /** @param array<string, mixed> $dados */
@@ -53,13 +60,14 @@ final class ListaFechadaDasOrdensTest extends TestCase
         self::assertSame($json, $lista->validar($tipo, $conta, $dados));
     }
 
-    #[TestDox('Os 15 tipos da tabela 7.3 estão na lista, e só eles')]
+    #[TestDox('Os 15 tipos da tabela 7.3 estão na lista, mais configuracao.definir (P7b); conta.criar segue de fora')]
     public function testTiposDaTabela(): void
     {
         $tipos = array_unique(array_map(static fn (array $caso): string => $caso[0], iterator_to_array(self::validas())));
 
-        self::assertCount(15, $tipos);
-        self::assertFalse((new ListaFechadaDasOrdens())->conhece('configuracao.definir'), 'tipo sem chaves fechadas na v1');
+        self::assertCount(16, $tipos);
+        self::assertTrue((new ListaFechadaDasOrdens())->conhece('configuracao.definir'), 'chaves propostas pelo BlueJus, a confirmar com o PR do Med');
+        self::assertFalse((new ListaFechadaDasOrdens())->conhece('conta.criar'), 'tipo sem chaves fechadas na v1');
     }
 
     /** @return iterable<string, array{string, ?int, array<array-key, mixed>, string, string}> tipo, conta, dados, código, campo */
@@ -77,6 +85,14 @@ final class ListaFechadaDasOrdensTest extends TestCase
         yield 'código com maiúscula' => ['site.reter', 12, ['motivo' => 'Master'], OrdemInvalida::VALOR_INVALIDO, 'motivo'];
         yield 'código de 61' => ['site.reter', 12, ['motivo' => str_repeat('a', 61)], OrdemInvalida::VALOR_INVALIDO, 'motivo'];
         yield 'código nulo' => ['site.reter', 12, ['motivo' => null], OrdemInvalida::VALOR_INVALIDO, 'motivo'];
+        yield 'configuracao com conta' => ['configuracao.definir', 12, self::configuracaoValida(), OrdemInvalida::CONTA_PROIBIDA, 'conta'];
+        yield 'configuracao sem uma chave' => ['configuracao.definir', null, array_diff_key(self::configuracaoValida(), ['agendaPadrao' => 1]), OrdemInvalida::CAMPO_AUSENTE, 'agendaPadrao'];
+        yield 'configuracao com chave a mais' => ['configuracao.definir', null, self::configuracaoValida() + ['cpf' => '1'], OrdemInvalida::CAMPO_DESCONHECIDO, 'cpf'];
+        yield 'configuracao com domínio de esquema' => ['configuracao.definir', null, ['dominio' => 'https://bluejus.com.br'] + self::configuracaoValida(), OrdemInvalida::VALOR_INVALIDO, 'dominio'];
+        yield 'configuracao com domínio em maiúsculas' => ['configuracao.definir', null, ['dominio' => 'BlueJus.com.br'] + self::configuracaoValida(), OrdemInvalida::VALOR_INVALIDO, 'dominio'];
+        yield 'configuracao com modelo fora da lista' => ['configuracao.definir', null, ['modelo' => 'outro'] + self::configuracaoValida(), OrdemInvalida::VALOR_INVALIDO, 'modelo'];
+        yield 'configuracao com travas em texto' => ['configuracao.definir', null, ['exigeQuestionario' => 'sim'] + self::configuracaoValida(), OrdemInvalida::VALOR_INVALIDO, 'exigeQuestionario'];
+        yield 'configuracao com usuários zero' => ['configuracao.definir', null, ['usuariosPorConta' => 0] + self::configuracaoValida(), OrdemInvalida::VALOR_INVALIDO, 'usuariosPorConta'];
         yield 'limite 51' => ['conta.definir_limite', 12, ['usuarios' => 51], OrdemInvalida::VALOR_INVALIDO, 'usuarios'];
         yield 'limite 0' => ['conta.definir_limite', 12, ['usuarios' => 0], OrdemInvalida::VALOR_INVALIDO, 'usuarios'];
         yield 'limite em texto' => ['conta.definir_limite', 12, ['usuarios' => '5'], OrdemInvalida::VALOR_INVALIDO, 'usuarios'];

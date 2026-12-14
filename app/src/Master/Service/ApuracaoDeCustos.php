@@ -17,6 +17,9 @@ use App\Master\Enum\CategoriaDeCusto;
  *   `sem` (como no desenho). É a receita de hoje, não a do mês escolhido (D3).
  * - Custo por GB = (Armazenamento + Backups) / GB armazenados pelas contas ativas; sem GB ou sem lançamento, nulo.
  * - Custo do plano = custo por GB x cota do plano; margem = preço - custo. Plano sem cota ou sem custo por GB: nulos.
+ * - Lançamento da categoria Med ({@see CategoriaDeCusto::somaSoNoMed()}) é de outro produto: fica fora de TODOS os
+ *   números (total, quantidade, por GB, por conta, por usuário, margem, projeção, percentuais e quadro por categoria).
+ *   Só a lista `lancamentos` o traz, marcado com `somaSoNoMed`.
  */
 final class ApuracaoDeCustos
 {
@@ -34,6 +37,8 @@ final class ApuracaoDeCustos
     public static function apurar(string $mes, array $lancamentos, array $contas, array $planos): array
     {
         $ativas = array_values(array_filter($contas, static fn (array $c): bool => $c['situacao'] === self::SITUACAO_ATIVA));
+        $daLista = $lancamentos;
+        $lancamentos = array_values(array_filter($lancamentos, static fn (LancamentoDeCusto $l): bool => !$l->getCategoria()->somaSoNoMed()));
         $custo = array_sum(array_map(static fn (LancamentoDeCusto $l): int => $l->getValorCentavos(), $lancamentos));
         $resumo = self::resumoDasContas($ativas, array_column($planos, 'precoCentavos', 'codigo'));
         $kpis = self::kpis($lancamentos, $custo, $resumo, count($ativas));
@@ -56,11 +61,12 @@ final class ApuracaoDeCustos
             'lancamentos' => array_map(static fn (LancamentoDeCusto $l): array => [
                 'id' => $l->getId(),
                 'categoria' => $l->getCategoria()->value,
+                'somaSoNoMed' => $l->getCategoria()->somaSoNoMed(),
                 'fornecedor' => $l->getFornecedor(),
                 'valorCentavos' => $l->getValorCentavos(),
                 'origem' => $l->getOrigem()->value,
                 'observacao' => $l->getObservacao(),
-            ], $lancamentos),
+            ], $daLista),
         ];
     }
 
@@ -161,6 +167,9 @@ final class ApuracaoDeCustos
     {
         $linhas = [];
         foreach (CategoriaDeCusto::cases() as $categoria) {
+            if ($categoria->somaSoNoMed()) {
+                continue;
+            }
             $deste = array_filter($lancamentos, static fn (LancamentoDeCusto $l): bool => $l->getCategoria() === $categoria);
             $total = array_sum(array_map(static fn (LancamentoDeCusto $l): int => $l->getValorCentavos(), $deste));
             $linhas[] = [

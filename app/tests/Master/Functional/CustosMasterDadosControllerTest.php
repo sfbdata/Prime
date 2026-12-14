@@ -69,6 +69,27 @@ final class CustosMasterDadosControllerTest extends JusPrimeWebTestCase
         self::assertCount(9, $dados['categorias']);
     }
 
+    #[TestDox('lançamento Med vai na lista com a marca "somaSoNoMed" e não entra em nenhum número nem no quadro por categoria')]
+    public function testLancamentoMedFicaForaDosNumeros(): void
+    {
+        $this->em->persist(new LancamentoDeCusto('2031-07', CategoriaDeCusto::Hospedagem, 5000, OrigemDoCusto::Medido, 'Host', null, new \DateTimeImmutable()));
+        $this->em->persist(new LancamentoDeCusto('2031-07', CategoriaDeCusto::Med, 99900, OrigemDoCusto::Estimado, 'Hospedagem do Med', null, new \DateTimeImmutable()));
+        $this->em->flush();
+
+        $dados = $this->consultar('2031-07');
+
+        self::assertSame(5000, $dados['kpis']['custoCentavos']);
+        self::assertSame(1, $dados['kpis']['lancamentos']);
+        self::assertCount(9, $dados['categorias']);
+        self::assertNotContains('med', array_column($dados['categorias'], 'categoria'));
+        self::assertSame(100, array_sum(array_column($dados['categorias'], 'percentual')), 'o percentual não conta o Med');
+        self::assertCount(2, $dados['lancamentos'], 'a lista traz todos');
+        $porCategoria = array_column($dados['lancamentos'], 'somaSoNoMed', 'categoria');
+        ksort($porCategoria);
+        self::assertSame(['hospedagem' => false, 'med' => true], $porCategoria);
+        self::assertSame(5000 * 3, $dados['projecao'][0]['custoCentavos']);
+    }
+
     #[TestDox('vínculos já sincronizados e conta sem vínculo (convênio nulo): o endpoint responde e a conta entra só pelo plano')]
     public function testContaSemConvenioDepoisDaSincronizacao(): void
     {

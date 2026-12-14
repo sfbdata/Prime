@@ -55,6 +55,7 @@ final class AuditavelCoberturaTest extends KernelTestCase
         \App\MasterMed\Entity\MedConta::class,
         \App\MasterMed\Entity\MedUsuario::class,
         \App\MasterMed\Entity\MedConsumoDoMes::class,
+        \App\MasterMed\Entity\MedSiteDoDia::class,
         \App\MasterMed\Entity\MedFatoRecebido::class,
         \App\MasterMed\Entity\MedIntegracao::class,
         \App\MasterMed\Entity\MedConferenciaDiaria::class,

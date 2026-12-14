@@ -65,7 +65,7 @@
                 <p class="cst-dlg-texto" data-cst-dlg-texto hidden></p>
                 <label class="cst-campo" data-cst-campo="categoria"><span>{{ 'master.custos.campo_categoria'|trans }}</span>
                     <select class="cst-entrada" data-cst-in="categoria">
-                        {% for c in ['armazenamento', 'banco_de_dados', 'hospedagem', 'trafego', 'backups', 'apis_de_ia', 'notificacoes', 'integracoes', 'outros'] %}<option value="{{ c }}">{{ ('master.custos.js.categoria.' ~ c)|trans }}</option>{% endfor %}
+                        {% for c in ['armazenamento', 'banco_de_dados', 'hospedagem', 'trafego', 'backups', 'apis_de_ia', 'notificacoes', 'integracoes', 'outros', 'med'] %}<option value="{{ c }}">{{ ('master.custos.js.categoria.' ~ c)|trans }}</option>{% endfor %}
                     </select>
                 </label>
                 <label class="cst-campo" data-cst-campo="valor"><span>{{ 'master.custos.campo_valor'|trans }}</span><input class="cst-entrada" data-cst-in="valor" inputmode="decimal" autocomplete="off"></label>

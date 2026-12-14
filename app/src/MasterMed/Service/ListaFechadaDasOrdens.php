@@ -13,7 +13,8 @@ use App\MasterMed\Exception\OrdemInvalida;
  * ordem inteira com {@see OrdemInvalida}: nada é gravado nem enviado.
  *
  * A conta é obrigatória em todos os tipos, menos `aviso.publicar` (opcional: `null` é todas as contas) e
- * `patrocinio.*` (proibida). Texto: contado em caracteres (`mb_strlen`), UTF-8 válido e sem caractere de controle; só o
+ * `patrocinio.*` e `configuracao.definir` (proibida: valem para todas as contas). As chaves de `configuracao.definir`
+ * são proposta do BlueJus (P7b) e o PR do Med precisa confirmá-las. Texto: contado em caracteres (`mb_strlen`), UTF-8 válido e sem caractere de controle; só o
  * `texto` de `chamado.responder` e de `aviso.publicar` aceita quebra de linha. Todo padrão tem o modificador `D`: um
  * "\n" no fim não passa.
  */
@@ -103,7 +104,7 @@ final class ListaFechadaDasOrdens
     {
         return match (true) {
             $tipo === 'aviso.publicar' => self::CONTA_OPCIONAL,
-            str_starts_with($tipo, 'patrocinio.') => self::CONTA_PROIBIDA,
+            str_starts_with($tipo, 'patrocinio.'), $tipo === 'configuracao.definir' => self::CONTA_PROIBIDA,
             default => self::CONTA_OBRIGATORIA,
         };
     }
@@ -155,6 +156,8 @@ final class ListaFechadaDasOrdens
             'codigo' => \is_string($valor) && preg_match(self::PADRAO_DO_CODIGO, $valor) === 1,
             'opcao' => \is_string($valor) && \in_array($valor, (array) $regra[2], true),
             'data' => \is_string($valor) && InstanteDoMed::data($valor) !== null,
+            'booleano' => \is_bool($valor),
+            'dominio' => \is_string($valor) && DominioDosSites::normalizar($valor) === $valor,
             'instante' => \is_string($valor) && InstanteDoMed::instante($valor) !== null,
             'ufs' => \is_array($valor) && $this->ufsCabem($valor),
             default => false,
@@ -203,6 +206,7 @@ final class ListaFechadaDasOrdens
             'patrocinio.publicar' => $this->camposDoPatrocinio(),
             'patrocinio.pausar' => ['id' => self::id()],
             'recompensa.conceder' => ['recompensa' => ['opcao', false, self::RECOMPENSAS]],
+            'configuracao.definir' => $this->camposDaConfiguracao(),
             default => null,
         };
     }
@@ -214,6 +218,20 @@ final class ListaFechadaDasOrdens
             'titulo' => self::texto(1, 80),
             'texto' => ['texto_com_quebra', false, 1, 500],
             'expiraEm' => ['instante', true],
+        ];
+    }
+
+    /** @return array<string, array{0: string, 1: bool, 2?: mixed, 3?: mixed}> */
+    private function camposDaConfiguracao(): array
+    {
+        return [
+            'dominio' => ['dominio', false],
+            'modelo' => ['opcao', false, ['fabrica', 'neutro']],
+            'armazenamentoPadraoBytes' => self::inteiro(1, \PHP_INT_MAX),
+            'usuariosPorConta' => self::inteiro(1, 50),
+            'agendaPadrao' => ['opcao', false, ['aberta', 'fechada']],
+            'exigeQuestionario' => ['booleano', false],
+            'exigeConferenciaDeCrm' => ['booleano', false],
         ];
     }
 

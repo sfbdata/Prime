@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace App\MasterMed\UseCase;
 
 use App\MasterMed\DTO\Painel\AlertaDoPainel;
+use App\Master\Enum\CategoriaDeCusto;
+use App\Master\Repository\LancamentoDeCustoRepository;
+use App\MasterMed\DTO\ConfiguracaoDoMed;
+use App\MasterMed\DTO\Painel\ConfiguracaoDoPainel;
 use App\MasterMed\DTO\Painel\ConsumoDaContaDoPainel;
+use App\MasterMed\DTO\Painel\MetricaDaContaDoPainel;
 use App\MasterMed\DTO\Painel\ContaDoPainel;
 use App\MasterMed\DTO\Painel\GraficoDeCrescimento;
 use App\MasterMed\DTO\Painel\IndicadoresDoPainel;
@@ -19,15 +24,18 @@ use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Entity\MedUsuario;
 use App\MasterMed\Enum\AcaoSobreAConta;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Enum\OrigemDaVisita;
 use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoSite;
 use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Enum\TipoDaInscricao;
+use App\MasterMed\Repository\MedConfiguracaoRepository;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedInscricaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
+use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
@@ -48,13 +56,16 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * Poucas consultas para a página inteira: contas, usuários, inscrições, três agregações de consumo e o último pedido
  * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b). Planos, Financeiro e Desempenho reaproveitam
  * essas mesmas leituras (sem consulta por linha); a trilha de Auditoria (P7a) tem as próprias consultas, todas com teto
- * (`MontadorDaTrilhaDeAuditoria`).
+ * (`MontadorDaTrilhaDeAuditoria`). Métricas (P7b) é uma consulta agregada de visitas; Configurações e o custo Med do mês
+ * são uma consulta cada.
  */
 final class MontarPainelDoMasterMedUseCase
 {
     /** Tamanho máximo da série do gráfico. */
     private const MESES_DO_GRAFICO = 12;
     private const BYTES_POR_GB = 1073741824;
+    /** A janela das Métricas: 30 dias terminados hoje. */
+    private const DIAS_DAS_METRICAS = 30;
 
     public function __construct(
         private readonly MedContaRepository $contas,
@@ -67,6 +78,9 @@ final class MontarPainelDoMasterMedUseCase
         private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
         private readonly ConexaoComOMed $conexao,
         private readonly MontadorDaTrilhaDeAuditoria $trilha,
+        private readonly MedSiteDoDiaRepository $visitas,
+        private readonly MedConfiguracaoRepository $configuracoes,
+        private readonly LancamentoDeCustoRepository $custos,
     ) {
     }
 
@@ -104,7 +118,78 @@ final class MontarPainelDoMasterMedUseCase
             medConectado: $this->conexao->configurada(),
             consumoPorConta: $this->consumoPorConta($contas, $usuarios, $inscricoesPorConta, $armazenamento),
             auditoria: $this->trilha->montar($agora),
+            metricas: $this->metricas($contas, $inscricoesPorConta, $agora),
+            configuracao: $this->configuracao(),
+            custoDoMesEmCentavos: $this->custos->totalDoMesDaCategoria($agora->format('Y-m'), CategoriaDeCusto::Med),
         );
+    }
+
+    /**
+     * Métricas e cookies (P7b): uma linha por conta viva NÃO suspensa, com a soma dos 30 dias terminados hoje (dia a
+     * partir de hoje menos 29), vinda de uma consulta agregada por conta e origem. Conversão é contatos sobre visitas,
+     * uma casa; com zero visita fica nula, e uma visita com dois contatos não passa de 100%. Origem: as duas maiores por visitas, empate na ordem fixa do enum.
+     *
+     * @param list<MedConta>                 $contas
+     * @param array<int, list<MedInscricao>> $inscricoesPorConta
+     *
+     * @return list<MetricaDaContaDoPainel>
+     */
+    private function metricas(array $contas, array $inscricoesPorConta, \DateTimeImmutable $agora): array
+    {
+        $somas = $this->visitas->somaPorContaVivaEOrigemEntre($agora->modify('-' . (self::DIAS_DAS_METRICAS - 1) . ' days'), $agora);
+        $linhas = [];
+        foreach ($contas as $conta) {
+            if ($conta->getSituacao() === SituacaoDaConta::Suspensa) {
+                continue;
+            }
+            $id = (int) $conta->getId();
+            $principal = $this->principal($inscricoesPorConta[$id] ?? []);
+            $porOrigem = $somas[$id] ?? [];
+            $visitas = array_sum(array_column($porOrigem, 'visitas'));
+            $contatos = array_sum(array_column($porOrigem, 'contatos'));
+            $linhas[] = new MetricaDaContaDoPainel(
+                nome: $conta->getNomeDoMedico(),
+                iniciais: self::iniciais($conta->getNomeDoMedico()),
+                crm: self::crm($principal),
+                rqe: self::rqe($principal),
+                temRegistro: $porOrigem !== [],
+                visitas: $visitas,
+                conversao: $visitas > 0 ? min(100.0, round($contatos / $visitas * 100, 1)) : null,
+                origens: self::duasMaioresOrigens($porOrigem),
+            );
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * @param array<string, array{visitas: int, contatos: int}> $porOrigem
+     *
+     * @return list<OrigemDaVisita>
+     */
+    private static function duasMaioresOrigens(array $porOrigem): array
+    {
+        $candidatas = [];
+        foreach (OrigemDaVisita::cases() as $posicao => $origem) {
+            $visitas = $porOrigem[$origem->value]['visitas'] ?? 0;
+            if ($visitas > 0) {
+                $candidatas[] = [$origem, $visitas, $posicao];
+            }
+        }
+        usort($candidatas, static fn (array $a, array $b): int => [$b[1], $a[2]] <=> [$a[1], $b[2]]);
+
+        return array_map(static fn (array $c): OrigemDaVisita => $c[0], \array_slice($candidatas, 0, 2));
+    }
+
+    /** O salvamento vigente das Configurações globais; sem nenhum, o padrão sugerido. */
+    private function configuracao(): ConfiguracaoDoPainel
+    {
+        $vigente = $this->configuracoes->vigente();
+        if ($vigente === null) {
+            return new ConfiguracaoDoPainel(ConfiguracaoDoMed::padrao(), false);
+        }
+
+        return new ConfiguracaoDoPainel(ConfiguracaoDoMed::daEntidade($vigente), true, $vigente->getSalvaEm(), $vigente->getSalvaPorNome());
     }
 
     /**

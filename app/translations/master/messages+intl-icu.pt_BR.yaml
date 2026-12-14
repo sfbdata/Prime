@@ -2012,6 +2012,7 @@ master:
             gb_armazenados: '{n} GB armazenados'
             nao_lancado: não lançado
             sem_valor: '-'
+            soma_so_no_med: Soma só no Financeiro do Med
             meses: '{n} meses'
             excluir: Excluir
             erro_valor: Informe o valor mensal.
@@ -2036,6 +2037,7 @@ master:
                 notificacoes: Notificações e e-mail
                 integracoes: Integrações
                 outros: Outros
+                med: Med BlueJus
             origem:
                 medido: Medido
                 importado: Importado do fornecedor
@@ -2417,6 +2419,10 @@ master:
             acao: 'AÇÃO'
             conta: 'CONTA'
             detalhe: 'DETALHE'
+            visitas: 'VISITAS'
+            conversao: 'CONVERSÃO'
+            origem: 'ORIGEM'
+            privacidade: 'PRIVACIDADE'
         rotulo:
             medico: 'Médico'
             especialidade: 'Especialidade'
@@ -2445,6 +2451,10 @@ master:
             acao: 'Ação'
             conta: 'Conta'
             detalhe: 'Detalhe'
+            visitas: 'Visitas'
+            conversao: 'Conversão'
+            origem: 'Origem'
+            privacidade: 'Privacidade'
         situacao:
             ativa: 'Ativa'
             em_teste: 'Teste'
@@ -2568,6 +2578,14 @@ master:
             conferencia_sem_inscricao: 'Esta conta ainda não tem inscrição para conferir.'
             conferencia_ja_conferida: 'O CRM desta conta já foi conferido.'
             conferencia_sem_rqe_sem_confirmacao: 'Sem RQE registrado: confirme na janela para conferir mesmo assim.'
+            configuracao_salva: 'Configurações guardadas no BlueJus. Aguardando o Med.'
+            configuracao_sem_mudanca: 'Nada mudou.'
+            configuracao_recusa_dominio: 'O domínio dos sites não é válido. Use só o nome do domínio, como bluejus.com.br.'
+            configuracao_recusa_modelo: 'Escolha um modelo da lista.'
+            configuracao_recusa_armazenamento: 'Escolha 1, 2 ou 5 GB de armazenamento.'
+            configuracao_recusa_usuarios: 'Escolha 2, 3 ou 5 usuários por conta.'
+            configuracao_recusa_agenda: 'Escolha agenda fechada ou aberta.'
+            configuracao_recusa_travas: 'Faltaram as travas de publicação no pedido. Recarregue a página e tente de novo.'
         contas:
             subtitulo: 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.'
             busca: Buscar por médico, especialidade, cidade, CRM ou endereço do site
@@ -2623,7 +2641,7 @@ master:
             ajustes: AJUSTES APROVADOS
             ajustes_linha: chamados com orçamento aceito
             custo: CUSTO ESTIMADO
-            custo_linha: a confirmar com o T.I.
+            custo_linha: lançado em Custos, no mês corrente · a confirmar com o T.I.
             resultado: RESULTADO
             resultado_linha: no mês corrente
             plano_gratuito: 'plano gratuito'
@@ -2660,6 +2678,7 @@ master:
                 crm_conferido: 'CRM conferido'
                 conta_criada: 'Conta criada'
                 mensagem_recusada: 'Mensagem do Med recusada'
+                configuracao_salva: 'Configurações globais'
             responsavel:
                 med: 'Med BlueJus'
                 sistema: 'Sistema'
@@ -2669,6 +2688,23 @@ master:
                 nao_identificada: 'conta não identificada'
             detalhe:
                 mensagem_recusada: 'O BlueJus não aceitou uma mensagem enviada pelo Med.'
+            config:
+                padrao_confirmado: 'Padrão sugerido confirmado'
+                gb: '{n} GB'
+                mudanca: '{campo}: {antes} → {depois}'
+                modelo_fabrica: 'Modelo de fábrica'
+                modelo_neutro: 'Modelo neutro'
+                agenda_fechada: 'Fechada'
+                agenda_aberta: 'Aberta'
+                ligada: 'ligada'
+                desligada: 'desligada'
+                campo_dominio: 'Domínio dos sites'
+                campo_modelo: 'Modelo de fábrica'
+                campo_armazenamento: 'Armazenamento padrão'
+                campo_usuarios: 'Usuários por conta'
+                campo_agenda: 'Agenda padrão'
+                campo_questionario: 'Exigir questionário completo'
+                campo_crm: 'Exigir conferência de CRM e RQE'
         config:
             subtitulo: Valem para todas as contas do Med. Ajuste aqui só o que é padrão da plataforma; o que é de um médico só se muda na conta dele, pelo chamado.
             dominio: Domínio dos sites
@@ -2686,6 +2722,10 @@ master:
             travas: Travas de publicação
             trava_questionario: Exigir questionário completo antes de publicar
             trava_crm: Exigir conferência de CRM e RQE antes de publicar
+            dominio_dica: 'Cada conta publica em nome.{dominio}'
+            modelo_fabrica: 'Modelo de fábrica (site da Dra. Geovanna)'
+            sem_salva: 'Nenhuma configuração salva ainda. Os campos mostram o padrão sugerido.'
+            salva: 'Salvo em {data} às {hora} por {nome}. Guardado no BlueJus, aguardando o Med.'
             salvar: Salvar configurações
         com:
             subtitulo: 'Captação de médicos para a plataforma. O envio mostra a dor e a solução, não só o convite: quem não tem site perde o paciente que pesquisa antes de marcar.'
@@ -2714,6 +2754,19 @@ master:
         metr:
             subtitulo: Quanto o site do médico está sendo visto e de onde vem a visita.
             regra: 'Regra do produto: nada que indique condição de saúde do visitante é gravado, nem usado para direcionar patrocínio. Dado referente à saúde é dado pessoal sensível na LGPD (Lei nº 13.709/2018) e exige base legal própria. Medimos visita, origem e contato, nunca sintoma pesquisado.'
+            visitas_sub: 'visitas em 30 dias'
+            sem_visita: 'sem visita registrada em 30 dias'
+            conversao: '{valor, number, ::.0}%'
+            conversao_sub: 'viram contato'
+            selo: 'Sem rastreio sensível'
+            origem_duas: '{a} e {b}'
+            origem:
+                site: 'Site'
+                instagram: 'Instagram'
+                whatsapp: 'WhatsApp'
+                google: 'busca'
+                facebook: 'Facebook'
+                outro: 'Outras origens'
         blog:
             subtitulo: O médico escreve para o próprio site. Antes de publicar, o texto passa pela conferência de publicidade médica.
             regra: 'Conferência automática pela Resolução CFM nº 2.336/2023: barra promessa de resultado, sensacionalismo, autopromoção e uso de imagem que identifique paciente. Libera conteúdo educativo com nome, CRM e, quando houver especialidade, o RQE.'

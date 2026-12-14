@@ -1945,6 +1945,7 @@ master:
             gb_armazenados: '{n} GB stored'
             nao_lancado: not posted
             sem_valor: '-'
+            soma_so_no_med: Counted only in the Med Finance tab
             meses: '{n} months'
             excluir: Delete
             erro_valor: Enter the monthly amount.
@@ -1969,6 +1970,7 @@ master:
                 notificacoes: Notifications and email
                 integracoes: Integrations
                 outros: Others
+                med: Med BlueJus
             origem:
                 medido: Measured
                 importado: Imported from the vendor
@@ -2346,6 +2348,10 @@ master:
             acao: 'ACTION'
             conta: 'ACCOUNT'
             detalhe: 'DETAIL'
+            visitas: 'VISITS'
+            conversao: 'CONVERSION'
+            origem: 'SOURCE'
+            privacidade: 'PRIVACY'
         rotulo:
             medico: 'Doctor'
             especialidade: 'Specialty'
@@ -2374,6 +2380,10 @@ master:
             acao: 'Action'
             conta: 'Account'
             detalhe: 'Detail'
+            visitas: 'Visits'
+            conversao: 'Conversion'
+            origem: 'Source'
+            privacidade: 'Privacy'
         situacao:
             ativa: 'Active'
             em_teste: 'Trial'
@@ -2497,6 +2507,14 @@ master:
             conferencia_sem_inscricao: 'This account has no registration to check yet.'
             conferencia_ja_conferida: 'The CRM of this account was already checked.'
             conferencia_sem_rqe_sem_confirmacao: 'No RQE registered: confirm in the window to check anyway.'
+            configuracao_salva: 'Settings kept in BlueJus. Waiting for Med.'
+            configuracao_sem_mudanca: 'Nothing changed.'
+            configuracao_recusa_dominio: 'The sites domain is not valid. Use only the domain name, like bluejus.com.br.'
+            configuracao_recusa_modelo: 'Choose a template from the list.'
+            configuracao_recusa_armazenamento: 'Choose 1, 2 or 5 GB of storage.'
+            configuracao_recusa_usuarios: 'Choose 2, 3 or 5 users per account.'
+            configuracao_recusa_agenda: 'Choose a closed or open schedule.'
+            configuracao_recusa_travas: 'The publishing locks were missing. Reload the page and try again.'
         contas:
             subtitulo: 'Each account is a doctor with their site and their panel. The Master sees metadata: quantity, usage and status, never the clinical content.'
             busca: Search by doctor, specialty, city, CRM or site address
@@ -2552,7 +2570,7 @@ master:
             ajustes: APPROVED ADJUSTMENTS
             ajustes_linha: tickets with an accepted quote
             custo: ESTIMATED COST
-            custo_linha: to be confirmed with IT
+            custo_linha: entered in Costs, current month · to be confirmed with IT
             resultado: RESULT
             resultado_linha: in the current month
             plano_gratuito: 'free plan'
@@ -2589,6 +2607,7 @@ master:
                 crm_conferido: 'CRM checked'
                 conta_criada: 'Account created'
                 mensagem_recusada: 'Message from Med refused'
+                configuracao_salva: 'Global settings'
             responsavel:
                 med: 'Med BlueJus'
                 sistema: 'System'
@@ -2598,6 +2617,23 @@ master:
                 nao_identificada: 'unidentified account'
             detalhe:
                 mensagem_recusada: 'BlueJus did not accept a message sent by Med.'
+            config:
+                padrao_confirmado: 'Suggested defaults confirmed'
+                gb: '{n} GB'
+                mudanca: '{campo}: {antes} → {depois}'
+                modelo_fabrica: 'Factory template'
+                modelo_neutro: 'Neutral template'
+                agenda_fechada: 'Closed'
+                agenda_aberta: 'Open'
+                ligada: 'on'
+                desligada: 'off'
+                campo_dominio: 'Sites domain'
+                campo_modelo: 'Factory template'
+                campo_armazenamento: 'Default storage'
+                campo_usuarios: 'Users per account'
+                campo_agenda: 'Default schedule'
+                campo_questionario: 'Require complete questionnaire'
+                campo_crm: 'Require CRM and RQE check'
         config:
             subtitulo: They apply to every Med account. Adjust here only what is the platform default; what belongs to one doctor only changes in their account, through a ticket.
             dominio: Sites domain
@@ -2615,6 +2651,10 @@ master:
             travas: Publishing locks
             trava_questionario: Require a complete questionnaire before publishing
             trava_crm: Require CRM and RQE review before publishing
+            dominio_dica: 'Each account publishes at name.{dominio}'
+            modelo_fabrica: 'Factory template (Dr. Geovanna''s site)'
+            sem_salva: 'No settings saved yet. The fields show the suggested default.'
+            salva: 'Saved on {data} at {hora} by {nome}. Kept in BlueJus, waiting for Med.'
             salvar: Save settings
         com:
             subtitulo: 'Bringing doctors to the platform. The message shows the pain and the solution, not just the invitation: whoever has no site loses the patient who searches before booking.'
@@ -2643,6 +2683,19 @@ master:
         metr:
             subtitulo: How much the doctor's site is being seen and where the visit comes from.
             regra: 'Product rule: nothing that points to the visitor''s health condition is recorded, nor used to target sponsorship. Health data is sensitive personal data under the LGPD (Law No. 13,709/2018) and requires its own legal basis. We measure visit, source and contact, never the symptom searched.'
+            visitas_sub: 'visits in 30 days'
+            sem_visita: 'no visit recorded in 30 days'
+            conversao: '{valor, number, ::.0}%'
+            conversao_sub: 'turn into contact'
+            selo: 'No sensitive tracking'
+            origem_duas: '{a} and {b}'
+            origem:
+                site: 'Site'
+                instagram: 'Instagram'
+                whatsapp: 'WhatsApp'
+                google: 'search'
+                facebook: 'Facebook'
+                outro: 'Other sources'
         blog:
             subtitulo: The doctor writes for their own site. Before publishing, the text goes through the medical advertising review.
             regra: 'Automatic review under CFM Resolution No. 2,336/2023: blocks promises of results, sensationalism, self-promotion and images that identify a patient. Allows educational content with name, CRM and, when there is a specialty, the RQE.'

@@ -9,11 +9,14 @@ use App\Master\Service\AvisoDoPainelDoMasterMed;
 use App\Master\Service\RegraDosMasters;
 use App\MasterMed\DTO\ConferenciaDeCrmInput;
 use App\MasterMed\DTO\PedidoDeMudancaDaContaInput;
+use App\MasterMed\DTO\SalvarConfiguracaoInput;
 use App\MasterMed\Enum\AcaoSobreAConta;
 use App\MasterMed\Exception\ConferenciaDeCrmRecusada;
+use App\MasterMed\Exception\ConfiguracaoRecusada;
 use App\MasterMed\Exception\MudancaDaContaRecusada;
 use App\MasterMed\UseCase\MarcarCrmConferidoUseCase;
 use App\MasterMed\UseCase\PedirMudancaDaContaDoMedUseCase;
+use App\MasterMed\UseCase\SalvarConfiguracaoDoMedUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * As ações das abas Contas e Revisão de CRM do /master/med (spec master-med 4, regras 2 e 16; 7.3). Todas POST, com
+ * As ações das abas Contas, Revisão de CRM e Configurações globais do /master/med (spec master-med 4, regras 2, 8 e 16; 7.3). Todas POST, com
  * CSRF por ação e conta, e todas voltam ao painel (303) com a mensagem no toast do painel.
  *
  * Guarda igual à da central: `RegraDosMasters::podeAdministrarOMed` (Master do BlueJus ou Master Med); os demais 403 e o
@@ -34,6 +37,7 @@ final class AcoesDoPainelMasterMedController extends AbstractController
         private readonly RegraDosMasters $regraDosMasters,
         private readonly PedirMudancaDaContaDoMedUseCase $pedirMudanca,
         private readonly MarcarCrmConferidoUseCase $marcarConferido,
+        private readonly SalvarConfiguracaoDoMedUseCase $salvarConfiguracao,
         private readonly AvisoDoPainelDoMasterMed $aviso,
         private readonly TranslatorInterface $tradutor,
     ) {
@@ -80,6 +84,32 @@ final class AcoesDoPainelMasterMedController extends AbstractController
         }
 
         return $this->voltar('rcrm', AvisoDoPainelDoMasterMed::TIPO_OK, 'master.med.aviso_acao.conferido');
+    }
+
+    #[Route('/master/med/configuracoes', name: 'master_med_configuracao_salvar', methods: ['POST'])]
+    public function salvarConfiguracao(Request $request): RedirectResponse
+    {
+        $ator = $this->exigirMaster();
+        if (!$this->isCsrfTokenValid('master_med_configuracao_salvar', (string) $request->request->get('_token'))) {
+            return $this->voltar('config', AvisoDoPainelDoMasterMed::TIPO_ERRO, 'master.med.aviso_acao.csrf');
+        }
+        $campos = $request->request;
+        try {
+            $gravou = $this->salvarConfiguracao->executar(new SalvarConfiguracaoInput(
+                $campos->getString('dominio'),
+                $campos->getString('modelo'),
+                $campos->getString('armazenamento'),
+                $campos->getString('usuarios'),
+                $campos->getString('agenda'),
+                $campos->has('exige_questionario') ? $campos->getBoolean('exige_questionario') : null,
+                $campos->has('exige_crm') ? $campos->getBoolean('exige_crm') : null,
+                $ator,
+            ));
+        } catch (ConfiguracaoRecusada $recusa) {
+            return $this->voltar('config', AvisoDoPainelDoMasterMed::TIPO_ERRO, 'master.med.aviso_acao.configuracao_recusa_' . $recusa->codigo);
+        }
+
+        return $this->voltar('config', AvisoDoPainelDoMasterMed::TIPO_OK, $gravou ? 'master.med.aviso_acao.configuracao_salva' : 'master.med.aviso_acao.configuracao_sem_mudanca');
     }
 
     private function exigirMaster(): User

@@ -308,7 +308,6 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         $acoes = [
             ['contas', 'Nova conta', 'bi-plus-lg'],
             ['contas', 'Exportar CSV', 'bi-filetype-csv'],
-            ['config', 'Salvar configurações', 'bi-check2'],
             ['com', 'Nova campanha', 'bi-plus-lg'],
             ['notif', 'Novo aviso', 'bi-plus-lg'],
             ['pub', 'Novo patrocínio', 'bi-plus-lg'],
@@ -336,14 +335,10 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         ], $buscas->each(static fn (Crawler $i): string => (string) $i->attr('placeholder')));
         $buscas->each(fn (Crawler $i) => $this->assertDesativado($i));
 
-        $campos = $tela->filter('section[data-mmed-secao="config"] input, section[data-mmed-secao="config"] select');
-        self::assertCount(7, $campos);
-        $campos->each(fn (Crawler $c) => $this->assertDesativado($c));
-        self::assertCount(0, $tela->filter('section[data-mmed-secao="config"] option[selected]:not([value=""])'), 'nenhum valor de configuração inventado');
-        self::assertCount(0, $tela->filter('section[data-mmed-secao="config"] input[checked]'));
-
-        self::assertCount(0, $tela->filter('.mmed-page form'), 'nenhum formulário que grave');
-        self::assertCount(0, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec]):not(.mmed-conf-cancelar):not(.mmed-conf-ok)'), 'fora as abas e os dois botões da janela de confirmação (escondida), nenhum botão ativo');
+        // A aba Configurações deixou de ser casca (P7b): campos e botão ativos, cobertos em ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest.
+        self::assertCount(1, $tela->filter('.mmed-page form'), 'só o formulário da aba Configurações grava');
+        self::assertCount(1, $tela->filter('.mmed-page form button:not([disabled])'), 'o botão de salvar das configurações');
+        self::assertCount(1, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec]):not(.mmed-conf-cancelar):not(.mmed-conf-ok)'), 'fora as abas, a janela de confirmação (escondida) e o salvar das configurações, nenhum botão ativo');
     }
 
     #[TestDox('nenhum dado de demonstração do protótipo (semente) nem texto de protótipo; sem travessão; sem localStorage, prompt ou alert')]
@@ -352,6 +347,8 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         $this->abrirCentral(['ROLE_SUPER_ADMIN']);
         $html = (string) $this->client->getResponse()->getContent();
 
+        // "Geovanna" só aparece no rótulo do modelo de fábrica, texto do desenho 21 (aba Configurações).
+        $html = str_replace('Modelo de fábrica (site da Dra. Geovanna)', '', $html);
         foreach (['Geovanna', 'Ricardo Teles Monteiro', 'Rede Drogaria Vida', 'Hospital Santa Clara', 'Farlei Assis da Rocha', '12.345', 'med.bluejus.com.br', 'R$ 1.800', 'Luana Freire', 'Resultados garantidos em 30 dias'] as $demonstracao) {
             self::assertStringNotContainsString($demonstracao, $html, $demonstracao);
         }

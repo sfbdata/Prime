@@ -12,9 +12,11 @@ use App\MasterMed\Entity\MedFatoRecebido;
 use App\MasterMed\Entity\MedInscricao;
 use App\MasterMed\Entity\MedIntegracao;
 use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Entity\MedSiteDoDia;
 use App\MasterMed\Entity\MedUsuario;
 use App\MasterMed\Enum\EstadoDaConferencia;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Enum\OrigemDaVisita;
 use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\ResultadoDoFato;
 use App\MasterMed\Enum\SecaoDaConferencia;
@@ -219,6 +221,7 @@ final class EspelhoDoMedPersistenciaTest extends KernelTestCase
         yield 'med_fato_recebido id_da_mensagem' => ['fato'];
         yield 'med_ordem id_da_ordem' => ['ordem'];
         yield 'med_integracao (chave, sentido)' => ['integracao'];
+        yield 'med_site_do_dia (conta, dia, origem)' => ['visitas'];
     }
 
     #[DataProvider('duplicatas')]
@@ -235,6 +238,7 @@ final class EspelhoDoMedPersistenciaTest extends KernelTestCase
             'fato' => new MedFatoRecebido(str_repeat('a', 36), 'med-1', 't', $this->agora, ResultadoDoFato::Aceito, str_repeat('b', 64)),
             'ordem' => $this->ordem(str_repeat('1', 36), EstadoDaOrdem::Pendente, null, $this->agora),
             'integracao' => new MedIntegracao('med-1', SentidoDaIntegracao::Fatos, $this->agora, $this->agora),
+            'visitas' => new MedSiteDoDia($conta, $this->agora->modify('-3 days'), OrigemDaVisita::Site, $this->agora, $this->agora, $this->agora, 10, 1),
         };
         if ($chave !== 'conta') {
             $this->em->persist($fabrica());

@@ -16,6 +16,16 @@ enum CategoriaDeCusto: string
     case Notificacoes = 'notificacoes';
     case Integracoes = 'integracoes';
     case Outros = 'outros';
+    case Med = 'med';
+
+    /**
+     * O custo do Med BlueJus (outro produto) soma só na aba Financeiro do Master Med: fica de fora de todos os números
+     * da seção Custos do BlueJus (custo total, por GB, por conta, margem, projeção e quadro por categoria).
+     */
+    public function somaSoNoMed(): bool
+    {
+        return $this === self::Med;
+    }
 
     /** Entram no custo por GB (desenho: `/Armazen|Backup/`). */
     public function contaNoCustoPorGb(): bool
