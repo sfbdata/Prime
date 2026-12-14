@@ -990,6 +990,7 @@ voto:
                 texto: 'Este é o link pessoal da unidade {unidade} para votar na {assembleia}.'
                 botao: Votar
                 aviso: 'Não repasse este link: quem o tiver vota pela sua unidade.'
+                guia: 'Precisa de ajuda para votar? Abra o arquivo "Como votar", anexo a este e-mail: ele mostra cada passo.'
                 nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
             # ---- Voto redesign F3-1: Telão (modo assembleia), desenho 18.
             telao:

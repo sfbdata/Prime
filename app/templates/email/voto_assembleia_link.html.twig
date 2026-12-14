@@ -1,7 +1,8 @@
 {#
     Link pessoal da unidade para votar na assembleia (App\Voto\Service\LinkDaUnidadeMailer). O desenho não tem
     este e-mail: segue o padrão dos e-mails do sistema (convite_escritorio.html.twig).
-    Contexto: `assembleia` (título), `unidade` (rótulo), `responsavel` (ou null) e `link` (absoluto).
+    Contexto: `assembleia` (título), `unidade` (rótulo), `responsavel` (ou null), `link` (absoluto) e `com_guia` (o guia
+    "Como votar" vai anexo).
 #}
 {% extends 'email/_moldura.html.twig' %}
 
@@ -29,6 +30,12 @@
 <p style="margin:0 0 16px;font-size:14px;color:#34505f;line-height:1.6;">
     <strong>{{ 'voto.assembleia.gestor.email.aviso'|trans }}</strong>
 </p>
+{% if com_guia|default(false) %}
+
+<p style="margin:0 0 16px;font-size:14px;color:#34505f;line-height:1.6;" data-guia>
+    {{ 'voto.assembleia.gestor.email.guia'|trans }}
+</p>
+{% endif %}
 
 <p style="margin:0;font-size:13px;color:#5f7684;">
     {{ 'voto.assembleia.gestor.email.nao_funcionar'|trans }}
