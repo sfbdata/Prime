@@ -1,0 +1,6 @@
+{# Botão "Lista de presença" do cartão e a janela dele. Contexto: `a` (AssembleiaNoPainel), publicada e com histórico.
+   Antes da abertura da primeira votação ninguém participou: o botão ainda não aparece. #}
+{% if a.cenario.temListaDeVotantes and a.pautas|filter(p => not p.aguardandoAMesa and not p.retirada)|length > 0 and voto_emite_presenca(a.id) %}
+    <button type="button" class="vB" data-voto-janela="#janela-presenca-{{ a.id }}"><i class="bi bi-person-lines-fill"></i>{{ 'voto.assembleia.gestor.presenca.titulo'|trans }}</button>
+    {% include 'voto/assembleia/_janela_lista_de_presenca.html.twig' with {a: a} only %}
+{% endif %}

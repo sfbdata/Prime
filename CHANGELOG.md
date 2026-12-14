@@ -8,6 +8,57 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.39.0] - 2026-12-14
+
+### Adicionado
+
+- Voto: a lista de presença leva no fim um código de validação (`BJL-...`) com QR. A página pública `/voto/validar/{codigo}` confere a assinatura (HMAC, sem tabela) e mostra entidade, assembleia, data, total de participantes, quando foi gerada e se era parcial; avisa se a lista mudou depois. Nunca nome, CPF nem voto. Limite de 20 consultas por minuto por IP e `noindex`.
+
+## [3.38.0] - 2026-12-14
+
+### Adicionado
+
+- Master Med, aba Artigos e conteúdo (spec `docs/specs/master-med.md`, regra 15): uma linha por artigo de conta viva, do mais novo ao mais antigo, com título, autor, data, análise da conferência de publicidade médica e situação (Publicado, Bloqueado ou Em conferência). Rascunho fica guardado e não aparece. Busca na própria aba por título, autor ou médico e contador no nome da aba.
+- O botão "Liberar ou bloquear" abre uma janela com o título do artigo e só as ações que cabem na situação. Bloquear pede o motivo de uma lista fixa; liberar um artigo "A revisar" ou "Não conforme" avisa antes e é permitido. O botão só PEDE ao Med (ordens `artigo.liberar` e `artigo.bloquear`, ligadas ao artigo); a situação só muda quando o Med confirmar, e a resposta atrasada de um pedido antigo não muda nada. Um pedido por artigo de cada vez, com trava.
+- Fatos `artigo.enviado` e `artigo.atualizado` com o retrato completo (fato mais antigo é descartado) e seção `artigos` na conferência diária: cria, corrige e remove, com a trava de remoções demais e os números no registro. A correção grava só o nome do campo. O texto do artigo nunca vem para o Prime.
+- Auditoria: a trilha mostra "Liberação de artigo" e "Bloqueio de artigo" (pedida, confirmada, recusada, sem resposta), sem o título do artigo.
+- Uma tabela nova (`med_artigo`, uma migration). Textos novos em pt_BR e en.
+- Master Med, aba Chamados e orçamentos (spec `docs/specs/master-med.md`, regra 11): uma linha por chamado não concluído de conta viva, com tipo, abertura, esforço (horas e valor da hora) e valor do orçamento. Busca na própria aba e contador no nome da aba. "Lançar ou revisar orçamento" abre uma janela com horas e valor da hora e "Concluir chamado" pede confirmação; as duas ações só PEDEM ao Med (ordens `chamado.orcar` e `chamado.concluir`, ligadas ao chamado) e o chamado só muda quando o Med confirmar.
+- Master Med, aba Indicações: quem indicou, indicado, data, prêmio (destaque na vitrine por 30 dias quando a conta é criada) e situação.
+- Espelho: entram os fatos `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `indicacao.criada` e `indicacao.atualizada` (tabelas `med_chamado` e `med_indicacao`, uma migration). A conferência diária ganha as seções `chamados` e `indicacoes` (cria, corrige e remove, com a mesma trava de remoções demais), sem guardar o assunto nem o nome do indicado nas correções.
+- Visão geral: novo alerta de chamado aguardando orçamento ou com orçamento enviado. Financeiro: "Ajustes aprovados" passa a somar os orçamentos aceitos no mês corrente, com o mês escrito na tela (pt_BR e en).
+- Textos novos em pt_BR e en.
+- Master Med, aba Métricas (spec `docs/specs/master-med.md`, seção 4): uma linha por conta viva com visitas dos últimos 30 dias, conversão (contatos sobre visitas, uma casa decimal), as duas origens que mais trazem visita e o selo "Sem rastreio sensível". Conta sem visita registrada mostra "-". Nada clínico e nada sobre o visitante.
+- Novo fato `site.visitas_do_dia` no espelho (`MedSiteDoDia`, tabela `med_site_do_dia`): um retrato por conta, dia e origem; fato mais antigo é descartado, o mais novo substitui. Qualquer outro tipo `site.*` segue sem espelho.
+- Master Med, aba Configurações: formulário de verdade (POST `/master/med/configuracoes`, CSRF, só quem administra o Med). Domínio, modelo, armazenamento, usuários por conta, agenda e as duas travas. Cada salvamento vira uma linha no histórico (`med_configuracao`), sem alteração quando nada mudou, auditado e visível na trilha de Segurança e auditoria. Sem linha salva, os campos mostram o padrão sugerido.
+- Envio ao Med (`EnvioDaConfiguracaoAoMed`) pronto e desligado por padrão: a ordem `configuracao.definir` entra na lista fechada, com as chaves propostas pelo BlueJus, que o PR do Med precisa confirmar.
+- Financeiro: custo do mês vem dos lançamentos de Custos na nova categoria "Med BlueJus"; resultado é o custo com sinal negativo. Essa categoria fica fora de todos os números e do quadro por categoria da tela de Custos (só aparece na lista, marcada "soma só no Med").
+- Uma migration (duas tabelas novas). Textos novos em pt_BR e en.
+- Master Med, aba Patrocínio e publicidade (spec `docs/specs/master-med.md`, regra 17): uma linha por patrocínio, com patrocinador, segmento, peça, período, contas (todas ou por UF), valor mensal e selo Encerrado, No ar ou Programado. Busca na própria aba e contador no nome da aba. "Novo patrocínio" abre uma janela e cadastra o patrocínio desligado, sem avisar o Med. O botão de ligar e desligar só PEDE ao Med (ordens `patrocinio.publicar` e `patrocinio.pausar`, ligadas ao patrocínio); ele só entra ou sai do ar quando o Med confirmar, e a resposta atrasada de um pedido antigo não muda nada.
+- Receita do mês: o indicador "Receita mensal" da Visão geral, a "Receita de patrocínio" do Financeiro e o rodapé da aba somam o valor mensal dos patrocínios no ar que tocam o mês corrente, com o mês escrito na tela.
+- Visão geral: novo alerta A5 para patrocínio no ar que termina em até 15 dias.
+- Recompensas automáticas das indicações: a tarefa do worker pede ao Med (`recompensa.conceder`, pelo "Sistema") a recompensa de cada conta ativa ou em teste: destaque na vitrine na 1ª indicação convertida, fila prioritária na 3ª e identidade visual revisada na 5ª. Uma concessão por conta e recompensa (índice único e trava); pedido recusado não repete; sem resposta repete até 5 pedidos. A aba Indicações mostra o prêmio só nessas posições, com "aguardando o Med" até a confirmação.
+- Auditoria: a trilha mostra patrocínio cadastrado, ligado, desligado e recompensa pedida pelo Sistema.
+- Duas tabelas novas (`med_patrocinio` e `med_recompensa_concedida`, uma migration). Textos novos em pt_BR e en.
+- E-mail do link de votar (lote e Reenviar): assembleia com eleição passa a levar anexo o guia "Como votar.pdf", com uma frase no texto avisando dele, também na prévia da janela. Eleição de uma vaga leva a versão de 1 nome; se alguma eleição tem mais de uma vaga, vai a versão de até 3 nomes; assembleia só com deliberação segue sem anexo. Pauta retirada ou cancelada não conta. O arquivo é lido uma vez por lote; se não puder ser lido, o link sai sem o anexo e o log registra.
+- Voto: lista de presença da assembleia em Word e PDF (`POST /voto/assembleias/{id}/lista-de-presenca/{docx|pdf}`), com unidade, nome, CPF opcional e espaço para assinar, só de quem participou de votação que vale. Acesso de comissão, auditoria e Gestor Master; cada emissão vai para o `audit_log`.
+
+### Alterado
+
+- Quem já está logado e abre `/login` vai direto para o sistema, inclusive o Master (antes ele via a tela de entrada). O link "Abrir a tela de entrada" de /master > Configurações globais passa a usar `/login?ver=1`, que mostra a tela só para o Master logado, com a prévia do tema comemorativo. Para os outros logados e para o visitante o parâmetro não muda nada.
+- Master Med, aba Contas: a coluna Site mostra só o nome curto (`teste-um`) quando o endereço é do BlueJus, e o endereço inteiro quando é domínio próprio do médico. O endereço completo continua no balão do selo, em "Ver detalhes" e na busca.
+- Master Med, aba Contas: suspender uma conta passa a abrir a mesma janela de confirmação do excluir, com o nome da conta e o que acontece (o médico e a equipe não entram e o site sai do ar até reativar; nada é apagado). O servidor recusa o pedido de suspender sem a confirmação da janela, sem gravar ordem. Reativar continua com um clique.
+
+### Corrigido
+
+- Backup (ZIP): em escritório com mais de um lote de dados, o pedido ficava preso em `montando` e o ZIP, sem dono, porque os coletores soltam o EntityManager e o `GerarBackupHandler` gravava num pedido destacado. O handler agora recarrega o pedido pelo id (conferindo pessoa e escritório) antes de marcar `pronto` ou `falhou`, e uma falha no aviso do sino não altera o pedido nem perde o ZIP.
+- Master Med: o motivo do site retido ou fora do ar passa a reconhecer os códigos `sem_registro_profissional` ("CRM não informado") e `conta_excluida` ("conta excluída"), que o Med já enviava e apareciam como "outro motivo". Textos em pt_BR e en.
+- Menu de três pontos do Voto (Gestão eleitoral, Acompanhar e Votar): sai o X de fechar automático (fechar-janelas.js), que o CSS do menu esticava na largura toda e deixava em cima do primeiro item. O clique em "Assistir ao vivo" caía no X e só fechava o menu. Agora também só um item fica destacado por vez: passar o mouse leva o foco junto. Nenhum item saiu; o menu continua fechando ao clicar fora, com Esc e no próprio botão.
+
+### Segurança
+
+- A aba que ficou aberta numa conta não grava mais em nome de outra. A página informa de qual conta é em todo envio (cabeçalho `X-Conta-Da-Pagina` ou campo `_conta_da_pagina`), e o `ContaDaPaginaListener` recusa com 409 quando a conta da sessão é outra. Pedido sem a conta da página continua passando.
+
 ## [3.37.0] - 2026-12-14
 
 ### Adicionado
@@ -3303,7 +3354,9 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.37.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.39.0...HEAD
+[3.39.0]: https://github.com/sfbdata/Prime/compare/v3.38.0...v3.39.0
+[3.38.0]: https://github.com/sfbdata/Prime/compare/v3.37.0...v3.38.0
 [3.37.0]: https://github.com/sfbdata/Prime/compare/v3.36.0...v3.37.0
 [3.36.0]: https://github.com/sfbdata/Prime/compare/v3.35.0...v3.36.0
 [3.35.0]: https://github.com/sfbdata/Prime/compare/v3.34.0...v3.35.0

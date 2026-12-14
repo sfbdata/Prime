@@ -38,6 +38,12 @@ framework:
             policy: sliding_window
             limit: 20
             interval: '1 minute'
+        # Validação pública da lista de presença do Voto (GET /voto/validar, sem login): chave = IP. O código é assinado
+        # (HMAC de 56 bits); o limite torna inviável chutar.
+        voto_lista_validacao:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'
         # Imagem do comprovante do ponto (GET /ponto/comprovantes/{id}/baixar): chave = usuário. Cada imagem leva uns
         # 2 s de CPU e uns 50 MB de memória no GD; 10 por minuto cobre baixar de novo e põe teto no laço.
         ponto_comprovante_imagem:

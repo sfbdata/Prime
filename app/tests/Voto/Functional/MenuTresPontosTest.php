@@ -82,6 +82,16 @@ final class MenuTresPontosTest extends KernelTestCase
         self::assertCount(0, $menu->filter('form'));
     }
 
+    #[TestDox('O menu sai do X automático (data-sem-x): o CSS do menu esticava esse X em cima do primeiro item')]
+    public function testMenuSemXAutomatico(): void
+    {
+        $menu = (new Crawler($this->desenhar([['rotulo' => 'Assistir ao vivo', 'icone' => 'bi-box-arrow-up-right', 'href' => '/voto/x']])))->filter('.vKw > .vKm');
+
+        self::assertSame('menu', $menu->attr('role'), 'o papel continua: é ele que o X automático procura');
+        self::assertSame('1', $menu->attr('data-sem-x'));
+        self::assertCount(1, $menu->filter('a, button'), 'só o item pedido');
+    }
+
     #[TestDox('Lista vazia não desenha o menu')]
     public function testListaVazia(): void
     {

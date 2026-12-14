@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\Repository;
 
 use App\Voto\Entity\Assembleia;
+use App\Voto\Entity\ParticipacaoNaPauta;
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
@@ -81,6 +82,24 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
     {
         /** @var list<UnidadeDaAssembleia> $unidades */
         $unidades = $this->daAssembleia($assembleia)->getQuery()->getResult();
+
+        return $unidades;
+    }
+
+    /**
+     * As unidades que votaram em pelo menos uma pauta que vale (nem retirada nem cancelada), uma vez cada, por bloco e
+     * identificação: a lista de presença. Só se participou; nada sobre a hora nem sobre o voto.
+     *
+     * @return list<UnidadeDaAssembleia>
+     */
+    public function listarQueVotaram(Assembleia $assembleia): array
+    {
+        /** @var list<UnidadeDaAssembleia> $unidades */
+        $unidades = $this->daAssembleia($assembleia)
+            ->andWhere('EXISTS (SELECT 1 FROM ' . ParticipacaoNaPauta::class . ' pp JOIN pp.pauta p
+                WHERE pp.unidade = u AND pp.tenant = u.tenant AND p.retiradaEm IS NULL AND p.canceladaEm IS NULL)')
+            ->getQuery()
+            ->getResult();
 
         return $unidades;
     }

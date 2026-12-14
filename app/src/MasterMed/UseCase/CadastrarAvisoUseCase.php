@@ -22,8 +22,8 @@ use Symfony\Component\Lock\LockFactory;
  *
  * Quem dispara: o Master do BlueJus ou o Master Med, pelo POST da janela "Novo aviso". Objetivo: o aviso gravado e a ordem
  * no Med, no MESMO flush ({@see PedirOrdemAoMedUseCase}), sem duplicar.
- * Pré-condições: o Med está conectado; título, texto e "Some em" conferidos pelo {@see LeitorDosDadosDoAviso}; o mesmo
- * título e texto não foram criados nos últimos 5 minutos.
+ * Pré-condições: o Med está conectado; título, texto e "Some em" conferidos pelo {@see LeitorDosDadosDoAviso}; não há
+ * aviso com o mesmo título e texto esperando o Med nem criado nos últimos 5 minutos (o recusado pelo Med não conta).
  * Fluxo principal: pega a trava do aviso (pelo conteúdo), confere a repetição já dentro dela e entrega o aviso novo e o
  * pedido ao {@see PedirOrdemAoMedUseCase}, que grava os dois no mesmo flush e tenta mandar na hora.
  * Fluxos alternativos: qualquer pré-condição falsa é {@see CadastroDeAvisoRecusado} e nada é gravado. Duplo clique ou
@@ -39,7 +39,7 @@ final class CadastrarAvisoUseCase
     /** Folga sobre o envio na hora (teto de 15 s do envio); a trava é solta no fim. */
     public const VIDA_DA_TRAVA = 60.0;
 
-    /** O mesmo título e texto recusados por tanto tempo depois de criados. */
+    /** O mesmo título e texto recusados por tanto tempo depois de criados (e enquanto o Med não responder). */
     public const JANELA_DA_REPETICAO = '-5 minutes';
 
     public function __construct(

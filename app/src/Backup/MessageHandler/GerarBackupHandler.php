@@ -34,8 +34,15 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * fila. O log leva só o id do pedido, a classe da exceção e arquivo:linha, nunca a mensagem dela (pode ter nome de
  * arquivo de cliente). Erro de banco fecha o EntityManager: antes de marcar `falhou` o handler o reabre
  * (`resetManager()`), recarrega o pedido pelo id (o banco ainda o tem em `montando`) e grava a falha, para a mensagem
- * seguinte do mesmo worker também funcionar. Se o ZIP foi gravado e o flush do `pronto` falha, o arquivo é apagado
- * depois (fora da transação, pela {@see GuardaDoZip}, no disco ou no depósito) e o pedido também vira `falhou`.
+ * seguinte do mesmo worker também funcionar.
+ *
+ * A montagem solta o EntityManager (`clear()` a cada lote dos coletores), e o pedido carregado antes dela fica
+ * destacado: gravar nele não grava nada. Por isso o `pronto` e o `falhou` são sempre marcados num pedido recarregado
+ * pelo id, com o EntityManager limpo do que a montagem deixou.
+ *
+ * Se o ZIP foi gravado e o flush do `pronto` falha, o arquivo é apagado depois (fora da transação, pela
+ * {@see GuardaDoZip}, no disco ou no depósito) e o pedido também vira `falhou`. O sino vem por último, com a situação
+ * já gravada: se ele falhar, nada muda.
  */
 #[AsMessageHandler]
 final class GerarBackupHandler
@@ -100,13 +107,14 @@ final class GerarBackupHandler
         $this->concluir($pedido, $resultado);
     }
 
-    private function concluir(PedidoDeBackup $pedido, ResultadoDoBackup $resultado): void
+    /** `$montado` é o pedido de antes da montagem: só serve para saber de quem é o ZIP, nunca para gravar. */
+    private function concluir(PedidoDeBackup $montado, ResultadoDoBackup $resultado): void
     {
-        $id = (int) $pedido->getId();
-        $usuario = $pedido->getUsuario();
-        $tenant = $pedido->getTenant();
-        $zip = ChavesDeBackup::zipPorNome($pedido, $resultado->chaveArquivo);
+        $id = (int) $montado->getId();
+        $zip = ChavesDeBackup::zipPorNome($montado, $resultado->chaveArquivo);
         try {
+            $this->em->clear();
+            $pedido = $this->recarregarOMesmo($montado);
             $agora = $this->agora();
             $pedido->concluir($resultado, $agora, $agora->modify(self::VALIDADE));
             $this->em->flush();
@@ -118,23 +126,28 @@ final class GerarBackupHandler
             return;
         }
 
-        $this->avisar($id, $usuario, $tenant, self::TIPO_PRONTO, 'Seu backup está pronto para baixar.');
+        $this->avisar($id, $pedido->getUsuario(), $pedido->getTenant(), self::TIPO_PRONTO, 'Seu backup está pronto para baixar.');
+    }
+
+    /** O pedido como está no banco, desde que ainda seja da mesma pessoa e do mesmo escritório para quem o ZIP foi montado. */
+    private function recarregarOMesmo(PedidoDeBackup $montado): PedidoDeBackup
+    {
+        $pedido = $this->pedidos->doEscritorio((int) $montado->getId(), (int) $montado->getTenant()->getId());
+        if ($pedido === null || $pedido->getUsuario()->getId() !== $montado->getUsuario()->getId()) {
+            throw new \LogicException('O pedido do backup não é mais o mesmo depois da montagem.');
+        }
+
+        return $pedido;
     }
 
     /** Marca `falhou` (reabrindo o EntityManager se o erro de banco o fechou) e avisa a pessoa pelo sino. */
     private function falhar(int $id, string $motivo): void
     {
         try {
-            $estavaFechado = !$this->em->isOpen();
-            if ($estavaFechado) {
-                $this->doctrine->resetManager();
-            }
+            $this->limparEntityManager(); // descarta o que a tentativa que falhou deixou na memória
             $pedido = $this->pedidos->find($id);
             if ($pedido === null) {
                 return;
-            }
-            if (!$estavaFechado) {
-                $this->em->refresh($pedido); // descarta o que a tentativa que falhou deixou na memória
             }
             $pedido->falhar($motivo, $this->agora());
             $this->em->flush();
@@ -150,12 +163,24 @@ final class GerarBackupHandler
         $this->avisar($id, $usuario, $tenant, self::TIPO_FALHOU, 'Não foi possível gerar seu backup. Peça um novo backup.');
     }
 
+    private function limparEntityManager(): void
+    {
+        if (!$this->em->isOpen()) {
+            $this->doctrine->resetManager();
+
+            return;
+        }
+        $this->em->clear();
+    }
+
+    /** O sino é a última etapa, com a situação já gravada: se ele falhar, o pedido e o ZIP ficam como estão. */
     private function avisar(int $id, User $usuario, Tenant $tenant, string $tipo, string $texto): void
     {
         try {
             $this->notificacoes->criarNotificacao($usuario, $tenant, $tipo, $texto, self::URL_DA_SECAO);
         } catch (\Throwable $e) {
             $this->registrarErro($id, $e);
+            $this->limparEntityManager(); // o aviso que não entrou não pode ir junto na próxima gravação
         }
     }
 
