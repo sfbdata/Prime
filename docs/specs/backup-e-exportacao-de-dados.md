@@ -123,3 +123,31 @@ para quem tem o módulo; ZIP único em vez de partes; 1 pedido por dia por usuá
    que ele não abre, nem a aba Financeiro oculta.
 3. Download: outro usuário, outro escritório, pedido vencido ou não pronto respondem 404.
 4. Purga do escritório apaga os ZIPs e as linhas.
+
+## 9. O ZIP no R2 (14/12/2026)
+
+Decisão do Samuel de 23/11: o ZIP pronto sai do disco da VPS e fica no R2. Teto de 5 GB e validade de 7 dias não mudam.
+
+**Depósito próprio, não espelho.** `BACKUP_ZIP` continua em `PoliticaDeEspelhamento::NUNCA_ESPELHADAS`: o espelho só
+copia (o ZIP seguiria no disco) e passa pela outbox. O ZIP é descartável, pesado e leva os dados de uma pessoa inteira,
+então tem um caminho só dele: porta `App\Shared\DepositoDeBackup\DepositoDeBackup`, adaptador
+`App\Shared\EspelhoRemoto\R2\DepositoDeBackupR2`.
+
+1. **Onde:** o bucket e a credencial do espelho (`ESPELHO_R2_*`), no prefixo `core/backups/t/{escritório}/{32 hex}.zip`.
+   Toda operação recusa chave fora desse formato, antes de qualquer requisição. Sem tabela, coluna, variável ou bucket
+   novo.
+2. **Montagem:** igual à da seção 5, na área temporária do worker. O disco ainda precisa da folga do ZIP enquanto ele é
+   montado e enviado.
+3. **Envio em partes de 16 MiB** (um PUT só vai até 4,995 GiB, e o teto de 5 GB é dos arquivos, não do ZIP). Cada parte
+   leva `Content-MD5`; o SHA-256 do que foi lido é conferido antes de concluir e o tamanho do objeto, depois. Falha de
+   rede ou 5xx repete a parte até 3 vezes.
+4. **A falha nunca perde o ZIP.** O temporário só é descartado depois de o depósito confirmar o tamanho. Envio que falha
+   é desfeito e o ZIP vai para o disco, como antes. Depósito sem configuração: disco, como antes.
+5. **Entrega** pela mesma rota autenticada, com as mesmas regras e a mesma auditoria. Nunca link do R2 (regra 5 da
+   seção 2; e a chave de acesso só vale a partir dos IPs da VPS).
+6. **Exclusão na hora:** no vencimento e na purga do escritório (LGPD), conferida por HEAD. O bucket não tem trava em
+   `core/t/`: a outbox de produção tinha 136 exclusões confirmadas na primeira tentativa em 14/12. Uma regra de
+   expiração do bucket em `core/backups/` (8 dias) recolhe o que uma falha deixar para trás.
+
+**Etapas:** PR 1, o depósito, sem ligar em nada. PR 2, liga envio, entrega, vencimento e purga juntos, para nenhuma
+versão intermediária deixar um ZIP no R2 sem download.

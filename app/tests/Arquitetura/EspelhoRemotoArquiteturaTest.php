@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Arquitetura;
 
+use App\Shared\DepositoDeBackup\ChaveNoDeposito;
 use App\Shared\EspelhoRemoto\EspelhoRemoto;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -56,13 +57,38 @@ final class EspelhoRemotoArquiteturaTest extends TestCase
         }
 
         self::assertSame(['src/Shared/EspelhoRemoto/Replica/ReplicadorDeArquivos.php'], array_values(array_unique($quemApaga)));
-        self::assertSame(['src/Shared/EspelhoRemoto/R2/EspelhoRemotoR2.php'], $this->arquivosQueCasam('/\bdeleteObject\s*\(/'));
+        self::assertSame([self::DEPOSITO, self::ADAPTADOR], $this->arquivosQueCasam('/\bdeleteObject\s*\(/'));
     }
 
     #[TestDox('nenhum arquivo de src/ chama exclusão em lote, expiração, cópia ou retenção do S3')]
     public function testNinguemChamaOperacaoDestrutivaRemota(): void
     {
-        self::assertSame([], $this->arquivosQueCasam('/\b(?:deleteObjects|deleteBucket\w*|putBucketLifecycle\w*|abortMultipartUpload|copyObject|putObjectRetention|putObjectLegalHold|putBucket\w*)\s*\(|\bDeleteObjects?(?:Request|Input)\b/i'));
+        self::assertSame([], $this->arquivosQueCasam('/\b(?:deleteObjects|deleteBucket\w*|putBucketLifecycle\w*|copyObject|putObjectRetention|putObjectLegalHold|putBucket\w*)\s*\(|\bDeleteObjects?(?:Request|Input)\b/i'));
+        // Desistir de um envio em partes só existe no depósito de backups, que é o único que envia em partes.
+        self::assertSame([self::DEPOSITO], $this->arquivosQueCasam('/\w*MultipartUpload\s*\(|\buploadPart\w*\s*\(/i'));
+    }
+
+    /**
+     * Exceção NOMINAL (aprovada em 14/12/2026): o depósito dos ZIPs de backup apaga e envia em partes, mas só em
+     * `core/backups/`. Que ele recusa chave de fora do prefixo se prova em `DepositoDeBackupR2Test`; aqui se trava a lista
+     * de operações e que nenhum método público toca o cliente antes de conferir a chave.
+     */
+    #[TestDox('o depósito de backups só chama as operações da lista, e confere o prefixo antes de qualquer uma')]
+    public function testDepositoDeBackupSoNoPrefixoDele(): void
+    {
+        $codigo = $this->semComentarios((string) file_get_contents(\dirname(__DIR__, 2) . '/' . self::DEPOSITO));
+        preg_match_all('/->cliente\(\)->(\w+)\s*\(/', $codigo, $chamadas);
+        $operacoes = array_values(array_unique($chamadas[1]));
+        sort($operacoes);
+
+        self::assertSame(['abortMultipartUpload', 'completeMultipartUpload', 'createMultipartUpload', 'deleteObject', 'getObject', 'headObject', 'uploadPart'], $operacoes);
+        self::assertSame(1, substr_count($codigo, '->deleteObject('), 'um único ponto de exclusão');
+        self::assertSame(\count($chamadas[0]), preg_match_all('/\'Key\'\s*=>\s*\$chave\b/', $codigo), 'toda operação usa a chave recebida, sem montar outra');
+
+        foreach (['enviar', 'tamanhoDe', 'ler', 'excluir'] as $metodo) {
+            self::assertMatchesRegularExpression('/public function ' . $metodo . '\([^{]*\{\s*ChaveNoDeposito::exigir\(\$chave\);/', $codigo, $metodo . ' confere a chave antes de tudo');
+        }
+        self::assertSame('core/backups/', ChaveNoDeposito::PREFIXO);
     }
 
     /** Lista PERMITIDA, não proibida: o adaptador só pode chamar estas quatro operações no cliente. */
@@ -85,13 +111,15 @@ final class EspelhoRemotoArquiteturaTest extends TestCase
      */
     private const OUTBOX = 'src/Shared/EspelhoRemoto/Outbox/OutboxDeReplicacao.php';
     private const ADAPTADOR = 'src/Shared/EspelhoRemoto/R2/EspelhoRemotoR2.php';
+    /** Não é espelho: guarda os ZIPs de backup em `core/backups/`, e só lá (ver testDepositoDeBackupSoNoPrefixoDele). */
+    private const DEPOSITO = 'src/Shared/EspelhoRemoto/R2/DepositoDeBackupR2.php';
 
-    #[TestDox('dentro do espelho não existe a palavra delete fora de comentário (só o DELETE da retenção da outbox e o deleteObject do adaptador)')]
+    #[TestDox('dentro do espelho não existe a palavra delete fora de comentário (só o DELETE da retenção da outbox e o deleteObject do adaptador e do depósito de backups)')]
     public function testAdaptadorNaoConheceDelete(): void
     {
         $achados = array_filter(
             $this->arquivosQueCasam('/delete/i'),
-            static fn (string $arquivo): bool => str_starts_with($arquivo, self::DIRETORIO_DO_ESPELHO) && $arquivo !== self::OUTBOX && $arquivo !== self::ADAPTADOR,
+            static fn (string $arquivo): bool => str_starts_with($arquivo, self::DIRETORIO_DO_ESPELHO) && $arquivo !== self::OUTBOX && $arquivo !== self::ADAPTADOR && $arquivo !== self::DEPOSITO,
         );
 
         self::assertSame([], array_values($achados));
@@ -102,6 +130,9 @@ final class EspelhoRemotoArquiteturaTest extends TestCase
 
         $adaptador = $this->semComentarios((string) file_get_contents(\dirname(__DIR__, 2) . '/' . self::ADAPTADOR));
         self::assertSame(1, preg_match_all('/delete/i', $adaptador), 'o adaptador só conhece o deleteObject');
+
+        $deposito = $this->semComentarios((string) file_get_contents(\dirname(__DIR__, 2) . '/' . self::DEPOSITO));
+        self::assertSame(1, preg_match_all('/delete/i', $deposito), 'o depósito só conhece o deleteObject');
     }
 
     #[TestDox('o async-aws só é conhecido pelo adaptador R2')]

@@ -23,6 +23,9 @@ Se um código só é usado por um domínio, ele vai no próprio domínio — nã
   repasse puro; com categoria ligada, gravar/excluir viram linhas na outbox (`Outbox/`), que o worker
   (`armazenamento:replicar-espelho`) leva ao R2. **Leitura é sempre do disco local**; exclusão remota
   não existe.
+- `DepositoDeBackup/` — a porta do depósito remoto dos ZIPs de backup (não é espelho: cópia única, só em
+  `core/backups/`, apagada na hora). O adaptador mora em `EspelhoRemoto/R2/DepositoDeBackupR2`, exceção nominal em
+  `EspelhoRemotoArquiteturaTest` (spec `docs/specs/backup-e-exportacao-de-dados.md`, seção 9).
 - `Doctrine/Transacao/` — `TransacaoComArquivoNovo`: confirma no banco uma operação que acabou de
   gravar arquivo e decide, se ela falhar, se o arquivo pode sair (só com a ausência de COMMIT
   PROVADA — ver "Arquivo novo + transação que pode falhar" na skill `armazenamento-de-arquivos`).

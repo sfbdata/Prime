@@ -11,7 +11,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * Um S3 em memória para o `async-aws` falar com ele sem rede (spec P2 §4, P2.2).
  *
  * Entende o mínimo que o espelho usa — `PUT`, `HEAD` e `GET` de objeto em estilo de caminho
- * (`/<bucket>/<chave>`) — e se comporta como o S3/R2 nos pontos que importam para a réplica:
+ * (`/<bucket>/<chave>`), e o envio em partes do depósito de backups — e se comporta como o S3/R2 nos pontos que importam para a réplica:
  *  - recusa `x-amz-checksum-sha256` que não bate com o corpo (`400 BadDigest`), sem gravar;
  *  - `HEAD` de chave inexistente é `404` sem corpo; `GET` de chave inexistente é `404 NoSuchKey`;
  *  - devolve os metadados `x-amz-meta-*` gravados no PUT;
@@ -34,6 +34,12 @@ final class S3Simulado
     /** @var list<MockResponse> */
     private array $falhasProgramadas = [];
 
+    /** @var array<string, array{chave: string, tipo: string, partes: array<int, string>}> envios em partes abertos */
+    private array $envios = [];
+
+    /** @var array<string, MockResponse> operação do S3 (ver {@see operacaoDe()}) => resposta da próxima vez */
+    private array $falhasPorOperacao = [];
+
     /** Tamanho de cada bloco do corpo do GET: pequeno nos testes, para o download chegar em vários. */
     public int $tamanhoDoBlocoDoGet = 8192;
 
@@ -53,6 +59,24 @@ final class S3Simulado
     public function falharAProxima(MockResponse $resposta): void
     {
         $this->falhasProgramadas[] = $resposta;
+    }
+
+    /** Só a próxima requisição desta operação recebe a resposta: `parte`, `iniciar`, `concluir`, `desistir`, `HEAD`... */
+    public function falharNaOperacao(string $operacao, MockResponse $resposta): void
+    {
+        $this->falhasPorOperacao[$operacao] = $resposta;
+    }
+
+    /** @return list<string> as operações, na ordem em que chegaram */
+    public function operacoes(): array
+    {
+        return array_map(static fn (array $r): string => self::operacaoDe($r['metodo'], $r['url']), $this->requisicoes);
+    }
+
+    /** Envios em partes que ninguém concluiu nem desfez. */
+    public function enviosAbertos(): int
+    {
+        return \count($this->envios);
     }
 
     /** @return list<array{metodo: string, url: string, chave: ?string, cabecalhos: array<string, string>}> */
@@ -93,11 +117,19 @@ final class S3Simulado
     {
         $cabecalhos = self::cabecalhos($opcoes);
         $chave      = $this->chaveDaUrl($url);
-        $corpo      = $metodo === 'PUT' ? self::corpo($opcoes) : '';
+        $corpo      = \in_array($metodo, ['PUT', 'POST'], true) ? self::corpo($opcoes) : '';
         $this->requisicoes[] = ['metodo' => $metodo, 'url' => $url, 'chave' => $chave, 'cabecalhos' => $cabecalhos];
 
         if ($this->falhasProgramadas !== []) {
             return array_shift($this->falhasProgramadas);
+        }
+
+        $operacao = self::operacaoDe($metodo, $url);
+        if (isset($this->falhasPorOperacao[$operacao])) {
+            $resposta = $this->falhasPorOperacao[$operacao];
+            unset($this->falhasPorOperacao[$operacao]);
+
+            return $resposta;
         }
 
         if (!$this->assinaturaTemAForma($cabecalhos)) {
@@ -108,13 +140,111 @@ final class S3Simulado
             return self::erro(400, 'InvalidRequest');
         }
 
-        return match ($metodo) {
-            'PUT'    => $this->put($chave, $corpo, $cabecalhos),
-            'HEAD'   => $this->head($chave),
-            'GET'    => $this->get($chave),
-            'DELETE' => $this->delete($chave),
-            default  => self::erro(405, 'MethodNotAllowed'),
+        return match ($operacao) {
+            'PUT'      => $this->put($chave, $corpo, $cabecalhos),
+            'HEAD'     => $this->head($chave),
+            'GET'      => $this->get($chave, $cabecalhos['range'] ?? null),
+            'DELETE'   => $this->delete($chave),
+            'iniciar'  => $this->iniciarEnvio($chave, $cabecalhos),
+            'parte'    => $this->receberParte($chave, $url, $corpo, $cabecalhos),
+            'concluir' => $this->concluirEnvio($chave, $url, $corpo),
+            'desistir' => $this->desistirDoEnvio($url),
+            default    => self::erro(405, 'MethodNotAllowed'),
         };
+    }
+
+    /** O método HTTP ou, no envio em partes, o passo: `iniciar`, `parte`, `concluir` ou `desistir`. */
+    private static function operacaoDe(string $metodo, string $url): string
+    {
+        $query = self::queryDe($url);
+
+        return match (true) {
+            $metodo === 'POST' && isset($query['uploads'])    => 'iniciar',
+            $metodo === 'POST' && isset($query['uploadId'])   => 'concluir',
+            $metodo === 'PUT' && isset($query['uploadId'])    => 'parte',
+            $metodo === 'DELETE' && isset($query['uploadId']) => 'desistir',
+            default                                           => $metodo,
+        };
+    }
+
+    /** @return array<string, string> */
+    private static function queryDe(string $url): array
+    {
+        parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+
+        return array_map(static fn (mixed $v): string => \is_string($v) ? $v : '', $query);
+    }
+
+    /** @param array<string, string> $cabecalhos */
+    private function iniciarEnvio(string $chave, array $cabecalhos): MockResponse
+    {
+        $id = 'envio-' . bin2hex(random_bytes(4));
+        $this->envios[$id] = ['chave' => $chave, 'tipo' => $cabecalhos['content-type'] ?? 'application/octet-stream', 'partes' => []];
+
+        return self::xml(sprintf('<InitiateMultipartUploadResult><Bucket>%s</Bucket><Key>%s</Key><UploadId>%s</UploadId></InitiateMultipartUploadResult>', $this->bucket, $chave, $id));
+    }
+
+    /** @param array<string, string> $cabecalhos */
+    private function receberParte(string $chave, string $url, string $corpo, array $cabecalhos): MockResponse
+    {
+        $query = self::queryDe($url);
+        $id    = $query['uploadId'];
+        if (($this->envios[$id]['chave'] ?? null) !== $chave) {
+            return self::erro(404, 'NoSuchUpload');
+        }
+        $md5 = md5($corpo, true);
+        if (isset($cabecalhos['content-md5']) && !hash_equals(base64_encode($md5), $cabecalhos['content-md5'])) {
+            return self::erro(400, 'BadDigest');
+        }
+        $this->envios[$id]['partes'][(int) $query['partNumber']] = $corpo;
+
+        return new MockResponse('', ['http_code' => 200, 'response_headers' => ['etag' => '"' . bin2hex($md5) . '"']]);
+    }
+
+    /** Como o R2: exige as partes declaradas, com o ETag de cada uma, e todas do mesmo tamanho menos a última. */
+    private function concluirEnvio(string $chave, string $url, string $corpo): MockResponse
+    {
+        $id    = self::queryDe($url)['uploadId'];
+        $envio = $this->envios[$id] ?? null;
+        if ($envio === null || $envio['chave'] !== $chave) {
+            return self::erro(404, 'NoSuchUpload');
+        }
+
+        $conteudo = '';
+        $tamanhos = [];
+        foreach ((new \SimpleXMLElement($corpo))->Part as $parte) {
+            $bytes = $envio['partes'][(int) $parte->PartNumber] ?? null;
+            if ($bytes === null || trim((string) $parte->ETag, '"') !== md5($bytes)) {
+                return self::erro(400, 'InvalidPart');
+            }
+            $conteudo  .= $bytes;
+            $tamanhos[] = \strlen($bytes);
+        }
+        array_pop($tamanhos);
+        if (\count(array_unique($tamanhos)) > 1) {
+            return self::erro(400, 'InvalidPart');
+        }
+
+        unset($this->envios[$id]);
+        $this->semear($chave, $conteudo, [], $envio['tipo']);
+
+        return self::xml(sprintf('<CompleteMultipartUploadResult><Bucket>%s</Bucket><Key>%s</Key><ETag>%s</ETag></CompleteMultipartUploadResult>', $this->bucket, $chave, $this->objetos[$chave]['etag']));
+    }
+
+    private function desistirDoEnvio(string $url): MockResponse
+    {
+        $id = self::queryDe($url)['uploadId'];
+        if (!isset($this->envios[$id])) {
+            return self::erro(404, 'NoSuchUpload');
+        }
+        unset($this->envios[$id]);
+
+        return new MockResponse('', ['http_code' => 204]);
+    }
+
+    private static function xml(string $xml): MockResponse
+    {
+        return new MockResponse('<?xml version="1.0" encoding="UTF-8"?>' . $xml, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/xml']]);
     }
 
     /** @param array<string, string> $cabecalhos */
@@ -174,11 +304,17 @@ final class S3Simulado
         return new MockResponse('', ['http_code' => 200, 'response_headers' => $cabecalhos]);
     }
 
-    private function get(string $chave): MockResponse
+    private function get(string $chave, ?string $intervalo = null): MockResponse
     {
         $objeto = $this->objetos[$chave] ?? null;
         if ($objeto === null) {
             return self::erro(404, 'NoSuchKey');
+        }
+
+        $status = 200;
+        if ($intervalo !== null && preg_match('/\Abytes=(\d+)-(\d+)\z/', $intervalo, $limites) === 1) {
+            $objeto['corpo'] = substr($objeto['corpo'], (int) $limites[1], (int) $limites[2] - (int) $limites[1] + 1);
+            $status          = 206;
         }
 
         $cabecalhos = [
@@ -193,7 +329,7 @@ final class S3Simulado
 
         $blocos = $objeto['corpo'] === '' ? [] : str_split($objeto['corpo'], max(1, $this->tamanhoDoBlocoDoGet));
 
-        return new MockResponse($blocos, ['http_code' => 200, 'response_headers' => $cabecalhos]);
+        return new MockResponse($blocos, ['http_code' => $status, 'response_headers' => $cabecalhos]);
     }
 
     /** A chave em bytes, decodificada da URL em estilo de caminho; null se não for deste bucket. */
