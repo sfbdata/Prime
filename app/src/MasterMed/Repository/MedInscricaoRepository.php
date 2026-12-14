@@ -45,4 +45,22 @@ class MedInscricaoRepository extends ServiceEntityRepository
     {
         return $this->findBy(['uf' => $uf, 'numero' => $numero], ['id' => 'ASC'], 20);
     }
+
+    /**
+     * Inscrições das contas vivas (a conta vem junto, sem N+1), da mais antiga para a mais nova: a principal de menor
+     * id vem primeiro dentro da conta.
+     *
+     * @return list<MedInscricao>
+     */
+    public function deContasVivas(): array
+    {
+        return array_values($this->createQueryBuilder('i')
+            ->addSelect('c')
+            ->join('i.conta', 'c')
+            ->andWhere('c.situacao IN (:vivas)')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->orderBy('i.id', 'ASC')
+            ->getQuery()
+            ->getResult());
+    }
 }

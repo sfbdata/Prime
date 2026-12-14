@@ -2296,6 +2296,85 @@ master:
         secoes: Panel sections
         vazio: Nothing to show here yet.
         nada_pendente: Nothing pending.
+        sem_nome: 'Doctor without a name'
+        nao_informado: 'not provided'
+        sem_acesso: 'no access yet'
+        mes:
+            m01: jan
+            m02: feb
+            m03: mar
+            m04: apr
+            m05: may
+            m06: jun
+            m07: jul
+            m08: aug
+            m09: sep
+            m10: oct
+            m11: nov
+            m12: dec
+        motivo:
+            questionario_incompleto: 'questionnaire incomplete'
+            questionario_em: 'questionnaire at {n}%'
+            rqe_nao_conferido: 'RQE not checked'
+            master: 'held by the Master'
+            conta_suspensa: 'account suspended'
+            outro: 'another reason'
+        coluna:
+            medico: 'DOCTOR'
+            especialidade: 'SPECIALTY AND CARE'
+            site: 'SITE'
+            movimento: 'ACTIVITY'
+            situacao: 'STATUS'
+            usuario: 'USER'
+            papel: 'ROLE'
+            inscricao: 'REGISTRATION'
+            publicidade: 'ADVERTISING'
+            rqe: 'RQE'
+        rotulo:
+            medico: 'Doctor'
+            especialidade: 'Specialty'
+            site: 'Site'
+            atendimentos: 'Appointments'
+            situacao: 'Status'
+            acoes: 'Actions'
+            usuario: 'User'
+            papel: 'Role'
+            inscricao: 'Registration'
+            publicidade: 'Advertising'
+            rqe: 'RQE'
+        situacao:
+            ativa: 'Active'
+            em_teste: 'Trial'
+            suspensa: 'Suspended'
+        modalidade:
+            presencial: 'In person only'
+            telemedicina: 'Telemedicine only'
+            as_duas: 'In person and telemedicine'
+        agenda:
+            aberta: 'open schedule'
+            fechada: 'closed schedule'
+        selo:
+            pode_anunciar: 'Can advertise'
+            sem_rqe: 'No RQE'
+            apoio: 'Support access'
+            a_conferir: 'To check'
+            regular: 'Regular'
+            bloquear: 'Block advertising'
+            conta_suspensa: 'Account suspended'
+            conferido: 'Checked'
+        janela:
+            titulo: 'Account details'
+            fechar: 'Close'
+            crm_rqe: 'CRM and RQE'
+            especialidade: 'Specialty'
+            cidade: 'City'
+            modalidade: 'Care mode'
+            agenda: 'Schedule'
+            site: 'Site address'
+            questionario: 'Questionnaire'
+            criada: 'Created on'
+            acesso: 'Last access'
+            frase: 'The Master panel does not open clinical content of this account.'
         aba:
             visao: Overview
             contas: Accounts and practices
@@ -2318,7 +2397,7 @@ master:
             medicos: DOCTORS
             medicos_linha: '{ativos} active · {teste} on trial · {suspensas} suspended'
             sites: PUBLISHED SITES
-            sites_linha: on the Med BlueJus domain
+            sites_linha: 'on {dominio}'
             secretarias: SECRETARIES # segredo:permitido (secretárias do consultório, não credencial)
             secretarias_linha: users without clinical access
             crms: UNIQUE CRMs
@@ -2330,6 +2409,7 @@ master:
             armazenamento: STORAGE
             armazenamento_valor: '{gb, number, ::.0} GB'
             armazenamento_linha: 'of {gb, number, ::.0} GB granted'
+            armazenamento_sem_limite: 'no limit set'
             receita: MONTHLY REVENUE
             receita_linha: sponsorship · 100% BlueJus
         moeda: '{valor, number, ::currency/BRL}'
@@ -2338,6 +2418,15 @@ master:
             crescimento_sub: Doctor accounts and recorded appointments, month by month.
             atencao: Needs your attention
             atencao_sub: Open items in the Med accounts. Click to go straight to the section in charge.
+            grafico_aria: 'Growth of accounts and appointments'
+            legenda_contas: 'doctor accounts'
+            legenda_atendimentos: 'recorded appointments'
+            a1_titulo: '{nome} · questionnaire at {n}%'
+            a1_texto: 'The site is published with gaps until the questionnaire is completed.'
+            a2_titulo: '{nome} · advertises a specialty without RQE'
+            a2_texto: 'CFM Resolution 2.336/2023 only allows advertising a specialty with the RQE registered at the CRM.'
+            a3_titulo: '{nome} · site held'
+            a3_texto: 'Missing: {motivos}.'
         contas:
             subtitulo: 'Each account is a doctor with their site and their panel. The Master sees metadata: quantity, usage and status, never the clinical content.'
             busca: Search by doctor, specialty, city, CRM or site address
@@ -2350,11 +2439,33 @@ master:
             nova: New account
             csv: Export CSV
             exclusao: Deleting keeps the data for 365 days before erasing it.
+            documentos: '{n} documents'
+            retido: 'held'
+            fila_titulo: 'Publishing queue.'
+            fila_texto: '{n} site(s) ready but held by the locks set in Global settings: {lista}.'
+            acao_ver: 'View details'
+            acao_simular: 'Simulate this doctor panel'
+            acao_exportar: 'Export this account data (portability)'
+            acao_suspender: 'Suspend'
+            acao_reativar: 'Reactivate'
+            acao_excluir: 'Delete account'
         crm:
             subtitulo: 'The Med counterpart of the OAB. The difference: the CRM is per state, the doctor may hold a secondary registration in another CRM, and a specialty may only be advertised with a registered RQE.'
             regra: 'Rule applied to the sites: CFM Resolution No. 2,336/2023 requires the advertising piece to show the professional''s name, the CRM number and the word DOCTOR; the specialty only appears together with the RQE. A lato sensu graduate course shows as "with a graduate course in [field], NOT A SPECIALIST".'
             busca: Search by name, role, CRM or RQE
             sem_duplicado: No duplicate CRM across accounts.
+            papel_titular: 'Doctor (holder)'
+            papel_de_apoio: 'Secretary'
+            conta_apoio: 'support for {nome}'
+            nao_e_medico: 'not a doctor'
+            sem_rqe_registrado: 'no RQE registered'
+            inscricao_nao_informada: 'registration not provided'
+            secundaria: 'secondary {crm}'
+            rqe: 'RQE {rqe}'
+            crm_e_rqe: '{crm} · RQE {rqe}'
+            rqe_com_especialidade: 'RQE {rqe} · {especialidade}'
+            acao: 'Send to CRM review'
+            repetido: 'The same CRM appears in more than one account. Check before publishing the sites.'
         planos:
             subtitulo: 'The doctor''s plan is free. What is controlled here is usage: space for photos and documents, number of users and the modality and calendar locks the account chose.'
             telemedicina: 'Accounts with telemedicine on follow CFM Resolution No. 2,314/2022: the patient authorizes the appointment and the transmission of images and data through a consent form, and the appointment is recorded in the medical record or in an Electronic Health Record System. Med keeps the form acceptance; the clinical record stays with the doctor.'
@@ -2426,6 +2537,11 @@ master:
         rcrm:
             subtitulo: 'The same role as the OAB Review in BlueJus, with the rules of medicine: main registration, secondary registration in another state and RQE per specialty.'
             info: 'What is checked in each account: CRM number and state, registration status, existence of a secondary registration and a registered RQE for each advertised specialty. Without an RQE, the site publishes the training, not the specialty.'
+            secundaria: 'secondary: {crm}'
+            unica: 'single registration'
+            sem_rqe: 'no RQE · cannot advertise the specialty'
+            rqe: 'RQE {rqe}'
+            acao: 'Mark as checked'
         pub:
             subtitulo: Pharmacies, hospitals and laboratories sponsor the space. The revenue is 100% BlueJus; the doctor receives nothing and does not need to do anything.
             travas: 'Product locks: sponsorship never appears as the doctor''s recommendation, does not go into prescriptions, certificates or clinical documents, and is not targeted by patient data. The piece is always marked as advertising.'
