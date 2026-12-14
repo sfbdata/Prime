@@ -19,10 +19,10 @@ final class TradutorDosMotivosDaOrdem
     }
 
     /**
-     * `$doChamado` e `$doPatrocinio`: a ordem era sobre um chamado ou um patrocínio, então "não encontrado" fala dele e não
-     * da conta.
+     * `$doChamado`, `$doPatrocinio` e `$doArtigo`: a ordem era sobre um chamado, um patrocínio ou um artigo, então "não
+     * encontrado" fala dele e não da conta.
      */
-    public function traduzir(?string $codigo, bool $doChamado = false, bool $doPatrocinio = false): string
+    public function traduzir(?string $codigo, bool $doChamado = false, bool $doPatrocinio = false, bool $doArtigo = false): string
     {
         $chave = $codigo !== null && \in_array($codigo, self::CONHECIDOS, true) ? $codigo : 'desconhecido';
         if ($doChamado && $chave === 'nao_encontrado') {
@@ -30,6 +30,9 @@ final class TradutorDosMotivosDaOrdem
         }
         if ($doPatrocinio && $chave === 'nao_encontrado') {
             $chave = 'nao_encontrado_patrocinio';
+        }
+        if ($doArtigo && $chave === 'nao_encontrado') {
+            $chave = 'nao_encontrado_artigo';
         }
 
         return $this->tradutor->trans('master.med.pedido.motivo.' . $chave);

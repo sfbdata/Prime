@@ -264,6 +264,24 @@ class MedOrdem implements Auditavel
     }
 
     /**
+     * Esta ordem ainda segura o artigo (a linha aguarda e um pedido novo sobre ele é recusado)? A mesma regra do chamado
+     * ({@see seguraOChamado()}): sim enquanto o Med não responde e, depois de confirmada, até chegar um fato do artigo mais
+     * novo que a resposta; solta quando o prazo da ordem vence (24 h). O instante do fato é do relógio do Med e o da resposta
+     * é do BlueJus, então o prazo é o teto.
+     */
+    public function seguraOArtigo(MedArtigo $artigo, \DateTimeImmutable $agora): bool
+    {
+        if ($this->expiraEm <= $agora) {
+            return false;
+        }
+        if ($this->estaAberta()) {
+            return true;
+        }
+
+        return $this->estado === EstadoDaOrdem::Confirmada && $artigo->getInstanteDoUltimoFato() < $this->respondidaEm;
+    }
+
+    /**
      * Esta ordem ainda segura o patrocínio (a linha aguarda e um pedido novo sobre ele é recusado)? Só enquanto o Med não
      * responde e o prazo da ordem (24 h) não venceu. Diferente do chamado e da conta, a confirmação não prende: o `noAr` muda
      * na própria confirmação ({@see \App\MasterMed\Service\ConfirmadorDaOrdemDoMed}), sem esperar fato do Med.

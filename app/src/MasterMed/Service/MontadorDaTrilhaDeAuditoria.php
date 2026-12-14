@@ -173,9 +173,9 @@ final class MontadorDaTrilhaDeAuditoria
     }
 
     /**
-     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado, ativação e pausa de patrocínio e concessão de
-     * recompensa têm texto próprio; qualquer outro tipo vira
-     * "pedido", nunca o código cru. A ordem do chamado não é decifrada: a linha mostra a conta e nunca o assunto.
+     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado, liberação e bloqueio de artigo, ativação e pausa
+     * de patrocínio e concessão de recompensa têm texto próprio; qualquer outro tipo vira "pedido", nunca o código cru. A
+     * ordem do chamado e a do artigo não são decifradas: a linha mostra a conta e nunca o assunto nem o título.
      */
     private function tipoDaAcao(string $tipoDaOrdem): string
     {
@@ -185,6 +185,8 @@ final class MontadorDaTrilhaDeAuditoria
             'conta.excluir' => 'excluir',
             'chamado.orcar' => 'orcar',
             'chamado.concluir' => 'concluir',
+            'artigo.liberar' => 'artigo_liberar',
+            'artigo.bloquear' => 'artigo_bloquear',
             'patrocinio.publicar' => 'patrocinio_ativar',
             'patrocinio.pausar' => 'patrocinio_pausar',
             ConfirmadorDaOrdemDoMed::TIPO_DA_RECOMPENSA => 'recompensa',
