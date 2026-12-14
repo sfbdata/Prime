@@ -82,8 +82,20 @@ final class ExportacoesDoPainelMasterMedTest extends JusPrimeWebTestCase
     {
         $id = ++$this->proximoId;
         $conta = MedConta::doRetrato(new RetratoDaConta(
-            $id, $nome, $especialidade, 'Brasília', 'DF', ModalidadeDoAtendimento::AsDuas, SituacaoDaAgenda::Aberta,
-            'medico' . $id . '.bluejus.com.br', SituacaoDoSite::Publicado, [], $situacao, 80, new \DateTimeImmutable('2026-10-10'), $acesso,
+            $id,
+            $nome,
+            $especialidade,
+            'Brasília',
+            'DF',
+            ModalidadeDoAtendimento::AsDuas,
+            SituacaoDaAgenda::Aberta,
+            'medico' . $id . '.bluejus.com.br',
+            SituacaoDoSite::Publicado,
+            [],
+            $situacao,
+            80,
+            new \DateTimeImmutable('2026-10-10'),
+            $acesso,
         ), $this->agora, $this->agora);
         $this->em->persist($conta);
         $this->em->flush();
