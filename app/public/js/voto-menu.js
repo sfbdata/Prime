@@ -1,5 +1,5 @@
 /* BlueJus Voto: menu de três pontos (desenho 18): abre no botão, fecha ao clicar fora, com Esc e com Tab; setas,
-   Home e End movem o foco entre os itens. Item de formulário com data-voto-confirmar pede confirmação numa janela
+   Home e End movem o foco entre os itens, e o mouse leva o foco junto (um item destacado por vez). Item de formulário com data-voto-confirmar pede confirmação numa janela
    do desenho (.vMod/.vModC, public/css/voto-janela.css) antes de enviar.
    Clique direito (desenho 18 de 09/12/26, kCtx): na linha marcada com data-voto-menu-linha, abre o menu de três pontos
    dela, no lugar do botão (não onde o mouse está). Linha sem menu, ou com o menu vazio, deixa o menu do navegador; link
@@ -88,6 +88,12 @@
             return;
         }
         fecharTodos(ev.target.closest('[data-voto-menu]'));
+    });
+
+    /* O mouse leva o foco ao item: sem isso, o item focado ao abrir e o item sob o mouse ficavam azuis juntos. */
+    document.addEventListener('mouseover', function (ev) {
+        var item = ev.target.closest ? ev.target.closest('.vKm a, .vKm button') : null;
+        if (item && item !== document.activeElement) { item.focus({ preventScroll: true }); }
     });
 
     document.addEventListener('contextmenu', function (ev) {
