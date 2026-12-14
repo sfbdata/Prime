@@ -187,12 +187,12 @@
                         <button type="button" class="mmed-ic" data-mmed-ver="{{ c.idNoMed }}" title="{{ 'master.med.contas.acao_ver'|trans }}" aria-label="{{ 'master.med.contas.acao_ver'|trans }}"><i class="bi bi-eye"></i></button>
                         {{ bloco.icone_desativado('bi-box-arrow-up-right', 'master.med.contas.acao_simular'|trans) }}
                         {{ bloco.icone_desativado('bi-download', 'master.med.contas.acao_exportar'|trans) }}
-                        {# Suspender, reativar e excluir PEDEM ao Med (spec master-med 7.3): ligados só com o Med conectado e sem pedido aberto da conta. #}
+                        {# Suspender, reativar e excluir PEDEM ao Med (spec master-med 7.3); suspender e excluir abrem a janela de confirmação, reativar não: ligados só com o Med conectado e sem pedido aberto da conta. #}
                         {% set motivoDesligado = not painel.medConectado ? 'master.med.pedido.desconectado'|trans : 'master.med.pedido.desligado_aguardando'|trans %}
                         {% set podeOrdenar = painel.medConectado and not c.pedido.aguardando %}
                         {% set acaoDaSituacao = c.situacao == 'suspensa' ? 'reativar' : 'suspender' %}
                         {% if podeOrdenar %}
-                            {{ bloco.icone_acao(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: acaoDaSituacao}), csrf_token('master_med_' ~ acaoDaSituacao ~ '_' ~ c.idNoMed)) }}
+                            {{ bloco.icone_acao(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: acaoDaSituacao}), csrf_token('master_med_' ~ acaoDaSituacao ~ '_' ~ c.idNoMed), acaoDaSituacao == 'suspender' ? {cor: 'perigo', icone: 'bi-pause-circle', titulo: 'master.med.suspender.titulo'|trans({nome: c.nome ?? 'master.med.sem_nome'|trans}), texto: 'master.med.suspender.texto'|trans, botao: 'master.med.suspender.botao'|trans} : null, acaoDaSituacao == 'suspender' ? {confirmada: '0'} : {}) }}
                             {{ bloco.icone_acao('bi-trash3', 'master.med.contas.acao_excluir'|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: 'excluir'}), csrf_token('master_med_excluir_' ~ c.idNoMed), {cor: 'perigo', icone: 'bi-exclamation-octagon', titulo: 'master.med.excluir.titulo'|trans({nome: c.nome ?? 'master.med.sem_nome'|trans}), texto: 'master.med.excluir.texto'|trans, botao: 'master.med.excluir.botao'|trans}, {confirmada: '0'}) }}
                         {% else %}
                             {{ bloco.icone_desligado(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, motivoDesligado) }}

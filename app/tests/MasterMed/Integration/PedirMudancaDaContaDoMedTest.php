@@ -246,6 +246,29 @@ final class PedirMudancaDaContaDoMedTest extends KernelTestCase
         self::assertSame([], $this->chamadas);
     }
 
+    #[TestDox('suspender sem a confirmação da janela: recusa com motivo próprio, não grava e não chama o Med; com a confirmação, pede')]
+    public function testSuspenderSemConfirmacao(): void
+    {
+        $conta = $this->conta(SituacaoDaConta::Ativa);
+
+        $this->esperaRecusa(MudancaDaContaRecusada::SUSPENDER_SEM_CONFIRMACAO, fn () => $this->pediIdSolto($conta->getIdNoMed(), AcaoSobreAConta::Suspender, confirmada: false));
+
+        self::assertSame(0, $this->totalDeOrdens());
+        self::assertSame([], $this->chamadas);
+        $this->pediIdSolto($conta->getIdNoMed(), AcaoSobreAConta::Suspender, confirmada: true);
+        self::assertSame(1, $this->totalDeOrdens());
+    }
+
+    #[TestDox('reativar segue com um clique: não exige a confirmação da janela')]
+    public function testReativarSemConfirmacaoSegue(): void
+    {
+        $conta = $this->conta(SituacaoDaConta::Suspensa);
+
+        $this->pediIdSolto($conta->getIdNoMed(), AcaoSobreAConta::Reativar, confirmada: false);
+
+        self::assertSame(1, $this->totalDeOrdens());
+    }
+
     #[TestDox('número maior do que a coluna guarda é conta desconhecida, não erro do banco')]
     public function testIdAcimaDoInteiro(): void
     {

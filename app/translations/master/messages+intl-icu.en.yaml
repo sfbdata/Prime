@@ -2549,6 +2549,10 @@ master:
             desligado_patrocinio: 'Waiting for Med to answer this sponsorship''s request.'
             desligado_artigo: 'Waiting for Med to answer this article''s request.'
             patrocinio_encerrado: 'Sponsorship ended: it cannot be turned on.'
+        suspender:
+            titulo: 'Suspend the account of {nome}?'
+            texto: 'The request goes to Med. When Med confirms, the doctor and the team cannot sign in and the site goes offline until you reactivate it. Nothing is deleted.'
+            botao: 'Suspend account'
         excluir:
             titulo: 'Delete the account of {nome}?'
             texto: 'The request goes to Med. The site goes offline when Med confirms. The data is kept for 365 days and then deleted. During that period the account can be restored.'
@@ -2569,6 +2573,7 @@ master:
             recusa_med_nao_conectado: 'Med is not connected yet.'
             recusa_pedido_aberto: 'A request for this account is already waiting for Med''s answer.'
             recusa_excluir_sem_confirmacao: 'Confirm in the window to delete the account.'
+            recusa_suspender_sem_confirmacao: 'Confirm in the window to suspend the account.'
             pedido_chamado_orcar: 'Quote sent to Med. The ticket changes when Med confirms.'
             pedido_chamado_concluir: 'Closing request sent to Med. The ticket changes when Med confirms.'
             chamado_recusa_chamado_desconhecido: 'This ticket is no longer in the list.'

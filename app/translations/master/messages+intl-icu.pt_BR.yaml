@@ -2620,6 +2620,10 @@ master:
             desligado_patrocinio: 'Aguardando o Med responder ao pedido deste patrocínio.'
             desligado_artigo: 'Aguardando o Med responder ao pedido deste artigo.'
             patrocinio_encerrado: 'Patrocínio encerrado: não pode ser ligado.'
+        suspender:
+            titulo: 'Suspender a conta de {nome}?'
+            texto: 'O pedido vai ao Med. Quando ele confirmar, o médico e a equipe não conseguem entrar e o site sai do ar até você reativar. Nada é apagado.'
+            botao: 'Suspender conta'
         excluir:
             titulo: 'Excluir a conta de {nome}?'
             texto: 'O pedido vai ao Med. O site sai do ar quando o Med confirmar. Os dados ficam retidos por 365 dias e depois são eliminados. Nesse prazo a conta pode ser restaurada.'
@@ -2640,6 +2644,7 @@ master:
             recusa_med_nao_conectado: 'O Med ainda não está conectado.'
             recusa_pedido_aberto: 'Já existe um pedido desta conta aguardando resposta do Med.'
             recusa_excluir_sem_confirmacao: 'Confirme na janela para excluir a conta.'
+            recusa_suspender_sem_confirmacao: 'Confirme na janela para suspender a conta.'
             pedido_chamado_orcar: 'Orçamento enviado ao Med. O chamado muda quando ele confirmar.'
             pedido_chamado_concluir: 'Pedido de conclusão enviado ao Med. O chamado muda quando ele confirmar.'
             chamado_recusa_chamado_desconhecido: 'Este chamado não está mais na lista.'

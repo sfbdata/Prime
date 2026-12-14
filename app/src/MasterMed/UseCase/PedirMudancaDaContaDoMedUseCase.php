@@ -53,7 +53,7 @@ final class PedirMudancaDaContaDoMedUseCase
     public function executar(PedidoDeMudancaDaContaInput $input): OrdemPedidaOutput
     {
         $this->exigirMedConectado();
-        $this->exigirConfirmacaoParaExcluir($input);
+        $this->exigirConfirmacaoParaSuspenderOuExcluir($input);
         $trava = $this->travas->createLock(self::TRAVA . $input->idNoMed, self::VIDA_DA_TRAVA);
         if (!$trava->acquire(false)) {
             throw new MudancaDaContaRecusada(MudancaDaContaRecusada::PEDIDO_ABERTO);
@@ -79,11 +79,17 @@ final class PedirMudancaDaContaDoMedUseCase
         }
     }
 
-    private function exigirConfirmacaoParaExcluir(PedidoDeMudancaDaContaInput $input): void
+    private function exigirConfirmacaoParaSuspenderOuExcluir(PedidoDeMudancaDaContaInput $input): void
     {
-        if ($input->acao === AcaoSobreAConta::Excluir && !$input->confirmada) {
-            throw new MudancaDaContaRecusada(MudancaDaContaRecusada::EXCLUIR_SEM_CONFIRMACAO);
+        if ($input->confirmada) {
+            return;
         }
+        // Reativar segue com um clique; suspender e excluir só pedem depois da janela de confirmação (decisão de 14/12).
+        match ($input->acao) {
+            AcaoSobreAConta::Excluir => throw new MudancaDaContaRecusada(MudancaDaContaRecusada::EXCLUIR_SEM_CONFIRMACAO),
+            AcaoSobreAConta::Suspender => throw new MudancaDaContaRecusada(MudancaDaContaRecusada::SUSPENDER_SEM_CONFIRMACAO),
+            default => null,
+        };
     }
 
     private function contaQueAceita(PedidoDeMudancaDaContaInput $input): MedConta

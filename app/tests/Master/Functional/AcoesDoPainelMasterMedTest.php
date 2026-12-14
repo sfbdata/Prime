@@ -229,9 +229,17 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $ana = $this->conta('Ana Lima', SituacaoDaConta::Ativa);
         $form = $this->acoesDaLinha($this->linhasDeContas($this->abrir())->eq(0))->filter(':scope > form[data-mmed-envio]')->eq(0);
         self::assertSame('/master/med/contas/' . $ana->getIdNoMed() . '/suspender', $form->attr('action'));
-        self::assertNull($form->attr('data-mmed-confirmar'), 'suspender dispara direto, sem janela');
+        self::assertNotNull($form->attr('data-mmed-confirmar'), 'suspender abre a janela de confirmação (decisão de 14/12)');
+        self::assertSame('Suspender a conta de Ana Lima?', $form->attr('data-mmed-conf-titulo'));
+        self::assertSame('O pedido vai ao Med. Quando ele confirmar, o médico e a equipe não conseguem entrar e o site sai do ar até você reativar. Nada é apagado.', $form->attr('data-mmed-conf-texto'));
+        self::assertSame('Suspender conta', $form->attr('data-mmed-conf-botao'));
+        self::assertSame('0', $form->filter('input[name="confirmada"]')->attr('value'), 'o script só vira 1 quando o Master confirma');
 
         $this->enviar($form);
+        self::assertSame(0, $this->totalDeOrdens(), 'sem a confirmação nada é pedido');
+        self::assertSame('Confirme na janela para suspender a conta.', trim($this->abrir()->filter('.mmed-toast-erro > span')->text()));
+
+        $this->enviar($form, ['confirmada' => '1']);
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame('/master/med#sec=contas', $this->client->getResponse()->headers->get('Location'));
@@ -268,7 +276,7 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $this->em->remove($this->em->find(MedConta::class, $ana->getId()) ?? throw new \LogicException("conta sumiu"));
         $this->em->flush();
 
-        $this->enviar($form);
+        $this->enviar($form, ['confirmada' => '1']);
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame(0, $this->totalDeOrdens());
@@ -282,8 +290,8 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $this->conta('Ana Lima', SituacaoDaConta::Ativa);
         $form = $this->acoesDaLinha($this->linhasDeContas($this->abrir())->eq(0))->filter(':scope > form[data-mmed-envio]')->eq(0);
 
-        $this->enviar($form);
-        $this->enviar($form);
+        $this->enviar($form, ['confirmada' => '1']);
+        $this->enviar($form, ['confirmada' => '1']);
 
         self::assertSame(1, $this->totalDeOrdens(), 'a segunda chamada não grava outra ordem');
         $tela = $this->abrir();
@@ -384,7 +392,7 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertSame(['Suspender', 'Excluir conta'], $ana->filter(':scope > form[data-mmed-envio] > button[type="submit"].mmed-ic')->each(fn (Crawler $b): string => (string) $b->attr('title')));
         self::assertSame(['Suspender', 'Excluir conta'], $ana->filter(':scope > form > button')->each(fn (Crawler $b): string => (string) $b->attr('aria-label')));
         self::assertCount(1, $ana->filter(':scope > form > button i.bi-pause-circle'));
-        $excluir = $ana->filter(':scope > form[data-mmed-confirmar]');
+        $excluir = $ana->filter(':scope > form[data-mmed-confirmar][action$="/excluir"]');
         self::assertCount(1, $excluir);
         self::assertSame('Excluir a conta de Ana Lima?', $excluir->attr('data-mmed-conf-titulo'));
         self::assertSame(
@@ -393,6 +401,7 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         );
         self::assertSame('Excluir conta', $excluir->attr('data-mmed-conf-botao'));
         self::assertCount(1, $this->acoesDaLinha($linhas->eq(1))->filter(':scope > form > button[title="Reativar"] i.bi-play-circle'));
+        self::assertNull($this->acoesDaLinha($linhas->eq(1))->filter(':scope > form')->eq(0)->attr('data-mmed-confirmar'), 'reativar segue com um clique, sem janela');
         // Simular e exportar seguem desligados (D5 e PR 10).
         self::assertCount(2, $ana->filter(':scope > button.mmed-ic[disabled]'));
         // A janela de confirmação (desenho 05) existe uma vez, escondida, com Cancelar e o botão da ação.
@@ -409,7 +418,7 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $this->conta('Dora Reis', SituacaoDaConta::Suspensa);
         $linhas = $this->linhasDeContas($this->abrir());
 
-        $excluir = $this->acoesDaLinha($linhas->eq(0))->filter(':scope > form[data-mmed-confirmar]');
+        $excluir = $this->acoesDaLinha($linhas->eq(0))->filter(':scope > form[data-mmed-confirmar][action$="/excluir"]');
         self::assertSame('0', $excluir->filter('input[name="confirmada"]')->attr('value'), 'o script só vira 1 quando o Master confirma');
         $this->enviar($excluir);
         self::assertSame('Confirme na janela para excluir a conta.', trim($this->abrir()->filter('.mmed-toast-erro > span')->text()));

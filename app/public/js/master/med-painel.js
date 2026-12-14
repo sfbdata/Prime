@@ -13,7 +13,7 @@
    <template data-mmed-detalhes> da conta para a janela (janela do desenho 05).
 
    Ações (P5b): suspender, reativar, excluir e "Marcar como conferido" são formulários POST de verdade (o servidor confere
-   tudo); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
+   tudo; suspender e excluir só pedem com `confirmada=1`, reativar segue com um clique); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
    com os data-mmed-conf-* (só textContent), e evita o envio duplo. Ao confirmar um formulário com campo
    escondido `sem_rqe`, ele passa a 1 antes de enviar.
 
@@ -24,7 +24,7 @@
 
    Patrocínio (P8b): "Novo patrocínio" abre a janela do painel (a pergunta do desenho, L714-721). A janela já é um formulário
    POST de verdade, com o token e os campos; o script só a abre e a fecha (e o envio sem clique duplo é o de todo formulário
-   data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como suspender e reativar.
+   data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como o reativar.
 
    Artigos (P9a): o botão "Liberar ou bloquear" da linha abre a janela do painel (o `data-art` do desenho, L636, que trocava a
    situação sem perguntar). O script a preenche com os data-mmed-art-* do botão (título, situação, aviso, ação e token de cada

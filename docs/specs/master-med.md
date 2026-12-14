@@ -134,6 +134,8 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   paciente, outro motivo); liberar artigo "A revisar" ou "Não conforme" avisa e é permitido; o título do artigo não vai à
   trilha nem aos logs; `resultado_da_conferencia` tem 40 e `motivo` 60 caracteres, e o fato com código fora do formato
   da lista fechada é recusado.
+- 14/12, Samuel (desvio do desenho aprovado): **suspender conta pede confirmação**, na mesma janela do excluir (campo
+  `confirmada`). Reativar continua com um clique. O servidor recusa suspender sem `confirmada` (nenhuma ordem gravada).
 - 14/12, fidelidade ao desenho (L349): a coluna Site de Contas mostra só o subdomínio de um endereço do BlueJus
   (`teste-um`); domínio próprio do médico aparece inteiro. O endereço completo fica no `title`, em "Ver detalhes" e na busca.
 
