@@ -45,7 +45,7 @@ final class ConversorDaMinutaParaDocx
             'h2' => $this->paragrafoDe($e, ['b' => true, 'apos' => 100]),
             'table' => $this->tabela($e, str_contains($classes, ' assinar ')),
             'div' => $this->assinaturas($e),
-            // Cada parágrafo da seção prende o seguinte (keepNext); o último não tem o que prender.
+            // Todo parágrafo da seção leva keepNext (prende o seguinte). No fim do documento, o do último não tem efeito.
             'section' => str_replace('<w:pPr>', '<w:pPr><w:keepNext/>', $this->blocos($e)),
             default => str_contains($classes, ' qr ') ? self::qr() : $this->paragrafoDe($e, [
                 'b' => str_contains($classes, ' negrito ') || str_contains($classes, ' faixa '),

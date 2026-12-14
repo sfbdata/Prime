@@ -15,6 +15,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Alfabeto sem I, L, O e U (base 32 de Crockford): quem digita O ou I no lugar de 0 ou 1 acerta igual. Os dados não são
  * cifrados, só assinados: por isso nada de pessoal entra no código, nem em resumo aberto (o resumo também é um HMAC).
+ *
+ * Trocar o segredo da aplicação (APP_SECRET) invalida os códigos já impressos: a página passa a não reconhecê-los.
  */
 final class CodigoDaListaDePresenca
 {
