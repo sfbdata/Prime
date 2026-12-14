@@ -9,9 +9,11 @@ use App\MasterMed\DTO\FatoDoMed;
 use App\MasterMed\DTO\ResultadoDaConferencia;
 use App\MasterMed\DTO\RetratoDaConta;
 use App\MasterMed\DTO\RetratoDaIndicacao;
+use App\MasterMed\DTO\RetratoDoArtigo;
 use App\MasterMed\DTO\RetratoDoChamado;
 use App\MasterMed\Entity\MedConferenciaDiaria;
 use App\MasterMed\Entity\MedConsumoDoMes;
+use App\MasterMed\Entity\MedArtigo;
 use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedIndicacao;
@@ -26,6 +28,7 @@ use App\MasterMed\Enum\SentidoDaIntegracao;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Enum\TipoDaCorrecao;
+use App\MasterMed\Repository\MedArtigoRepository;
 use App\MasterMed\Repository\MedChamadoRepository;
 use App\MasterMed\Repository\MedConferenciaDiariaRepository;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
@@ -35,6 +38,7 @@ use App\MasterMed\Repository\MedIndicacaoRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\AssinaturaDoMed;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\ConferidorDeArtigosDoMed;
 use App\MasterMed\Service\ConferidorDeChamadosDoMed;
 use App\MasterMed\Service\ConferidorDeConsumoDoMed;
 use App\MasterMed\Service\ConferidorDeContasDoMed;
@@ -113,6 +117,7 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $this->consumoNoEspelho($conta);
         $this->chamadoNoEspelho($conta);
         $this->indicacaoNoEspelho($conta);
+        $this->artigoNoEspelho($conta);
         $this->paginas = [
             'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(101))])],
             'usuarios' => [self::pagina('usuarios', [self::item('usuario.atualizado', self::dadosDoUsuario(101, 7))])],
@@ -273,6 +278,90 @@ final class ConferenciaDoMedTest extends KernelTestCase
         self::assertSame([], $this->correcoes());
     }
 
+    #[TestDox('3e. artigo: novo é criado, diferente é corrigido (só o nome do campo, nunca título nem autor), o que sumiu do retrato sai, de conta fora do espelho é ignorado')]
+    public function testArtigosCriadosCorrigidosERemovidos(): void
+    {
+        $conta = $this->contaNoEspelho(213);
+        $this->artigoNoEspelho($conta);
+        $this->artigoNoEspelho($conta, 2);
+        $this->paginas = [
+            'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(213))])],
+            'artigos' => [self::pagina('artigos', [
+                self::item('artigo.atualizado', self::dadosDoArtigo(213, ['situacao' => 'bloqueado', 'motivo' => 'superlativo', 'titulo' => 'Título do Med', 'autor' => 'Autor do Med'])),
+                self::item('artigo.atualizado', self::dadosDoArtigo(213, [], 3)),
+                self::item('artigo.atualizado', self::dadosDoArtigo(999, [], 4)),
+            ])],
+        ];
+
+        $resultado = $this->conferir();
+
+        self::assertSame(EstadoDaConferencia::Boa, $resultado->estado);
+        $banco = $this->conexaoDoBanco();
+        self::assertSame([1, 3], array_map('intval', $banco->fetchFirstColumn('SELECT id_no_med FROM med_artigo ORDER BY id_no_med')), 'o 2 saiu, o 3 entrou, o da conta 999 não');
+        self::assertSame(['bloqueado', 'superlativo', 'Título do Med'], array_values($banco->fetchNumeric('SELECT situacao, motivo, titulo FROM med_artigo WHERE id_no_med = 1') ?: []));
+        self::assertSame([
+            ['artigos', 1, 'campo', 213, 'titulo'],
+            ['artigos', 1, 'campo', 213, 'autor'],
+            ['artigos', 1, 'campo', 213, 'motivo'],
+            ['artigos', 1, 'campo', 213, 'situacao'],
+            ['artigos', 3, 'criado', 213, null],
+            ['artigos', 2, 'removido', 213, null],
+        ], $this->correcoes());
+        $guardado = json_encode($this->correcoes(), \JSON_THROW_ON_ERROR);
+        self::assertStringNotContainsString('Título do Med', $guardado, 'a correção não guarda o título');
+        self::assertStringNotContainsString('Autor do Med', $guardado, 'nem o autor');
+    }
+
+    #[TestDox('3f. trava remocoes_demais também pelos artigos: 11 a remover de uma conta que fica abandona sem mexer em nada')]
+    public function testTravaRemocoesDemaisDeArtigos(): void
+    {
+        $conta = $this->contaNoEspelho(214);
+        foreach (range(1, 11) as $id) {
+            $this->artigoNoEspelho($conta, $id);
+        }
+        $this->paginas = ['contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(214))])]];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Abandonada, 'remocoes_demais'], [$resultado->estado, $resultado->motivo]);
+        self::assertSame(11, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_artigo'));
+        self::assertSame([11, 11], [$this->registros[0][2]['artigosARemover'], $this->registros[0][2]['artigosNoEspelho']]);
+        self::assertSame([], $this->correcoes());
+    }
+
+    #[TestDox('3g. artigo de conta removida sai por CASCADE e não conta para a trava dos artigos')]
+    public function testArtigosDeContaRemovidaSaemPorCascade(): void
+    {
+        $sumida = $this->contaNoEspelho(215);
+        foreach (range(1, 12) as $id) {
+            $this->artigoNoEspelho($sumida, $id);
+        }
+        foreach ([216, 217, 218] as $id) {
+            $this->contaNoEspelho($id);
+        }
+        $this->paginas = ['contas' => [self::pagina('contas', array_map(static fn (int $id): array => self::item('conta.atualizada', self::dadosDaConta($id)), [216, 217, 218]))]];
+
+        $resultado = $this->conferir();
+
+        self::assertSame(EstadoDaConferencia::Boa, $resultado->estado);
+        self::assertSame(0, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_artigo'));
+        self::assertSame([['contas', 215, 'removido', 215, null]], $this->correcoes(), 'só a conta conta como correção');
+    }
+
+    #[TestDox('3h. artigo guardado como rascunho e ausente do retrato (o Med só traz o que não é rascunho) sai como qualquer outro ausente')]
+    public function testRascunhoAusenteDoRetratoSai(): void
+    {
+        $conta = $this->contaNoEspelho(219);
+        $this->artigoNoEspelho($conta, 1);
+        $this->conexaoDoBanco()->executeStatement("UPDATE med_artigo SET situacao = 'rascunho' WHERE id_no_med = 1");
+        $this->paginas = ['contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(219))])]];
+
+        $resultado = $this->conferir();
+
+        self::assertSame(EstadoDaConferencia::Boa, $resultado->estado);
+        self::assertSame(0, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_artigo'));
+    }
+
     #[TestDox('4. trava remocoes_demais: retrato de contas vazio com 10 contas no espelho abandona, nada muda, e o registro leva só as contagens')]
     public function testTravaRemocoesDemaisDeContas(): void
     {
@@ -296,6 +385,8 @@ final class ConferenciaDoMedTest extends KernelTestCase
             'chamadosNoEspelho' => 0,
             'indicacoesARemover' => 0,
             'indicacoesNoEspelho' => 0,
+            'artigosARemover' => 0,
+            'artigosNoEspelho' => 0,
         ]]], $this->registros);
     }
 
@@ -312,7 +403,7 @@ final class ConferenciaDoMedTest extends KernelTestCase
 
         self::assertSame([EstadoDaConferencia::Abandonada, 'remocoes_demais'], [$resultado->estado, $resultado->motivo]);
         self::assertSame(11, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_usuario'));
-        self::assertSame(['contasARemover' => 0, 'contasNoEspelho' => 1, 'usuariosARemover' => 11, 'usuariosNoEspelho' => 11, 'chamadosARemover' => 0, 'chamadosNoEspelho' => 0, 'indicacoesARemover' => 0, 'indicacoesNoEspelho' => 0], array_diff_key($this->registros[0][2], ['motivo' => true]));
+        self::assertSame(['contasARemover' => 0, 'contasNoEspelho' => 1, 'usuariosARemover' => 11, 'usuariosNoEspelho' => 11, 'chamadosARemover' => 0, 'chamadosNoEspelho' => 0, 'indicacoesARemover' => 0, 'indicacoesNoEspelho' => 0, 'artigosARemover' => 0, 'artigosNoEspelho' => 0], array_diff_key($this->registros[0][2], ['motivo' => true]));
     }
 
     #[TestDox('5. campo proibido (cpf) num item abandona: nada aplicado, nem nas seções anteriores; o registro não tem o valor')]
@@ -471,6 +562,42 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $banco = $this->conexaoDoBanco();
         self::assertSame(['em_analise', 'em_analise'], $banco->fetchFirstColumn('SELECT situacao FROM med_chamado ORDER BY id_no_med'), 'o 1 não volta, o 2 não sai');
         self::assertSame(['convite_enviado', 'convite_enviado'], $banco->fetchFirstColumn('SELECT situacao FROM med_indicacao ORDER BY id_no_med'));
+    }
+
+    #[TestDox('9c. artigo com fato mais novo que a leitura: não é desfeito nem removido; o criado depois da leitura fica')]
+    public function testArtigoMaisNovoQueALeituraFica(): void
+    {
+        $conta = $this->contaNoEspelho(804);
+        foreach ([1, 2] as $id) {
+            $this->artigoNoEspelho($conta, $id, '2026-12-11 10:30:00');
+        }
+        $this->paginas = [
+            'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(804))])],
+            'artigos' => [self::pagina('artigos', [self::item('artigo.atualizado', self::dadosDoArtigo(804, ['situacao' => 'bloqueado', 'motivo' => 'superlativo']))])],
+        ];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Boa, 0], [$resultado->estado, $resultado->correcoes]);
+        self::assertSame(['publicado', 'publicado'], $this->conexaoDoBanco()->fetchFirstColumn('SELECT situacao FROM med_artigo ORDER BY id_no_med'), 'o 1 não é desfeito, o 2 não sai');
+    }
+
+    #[TestDox('9d. artigo igual ao espelho, com resultado da conferência e data: zero correção')]
+    public function testArtigoIgualGeraZeroCorrecao(): void
+    {
+        $conta = $this->contaNoEspelho(805);
+        $this->artigoNoEspelho($conta);
+        $this->conexaoDoBanco()->executeStatement("UPDATE med_artigo SET resultado_da_conferencia = 'a_revisar', motivo = NULL");
+        $this->em->clear();
+        $this->paginas = [
+            'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(805))])],
+            'artigos' => [self::pagina('artigos', [self::item('artigo.atualizado', self::dadosDoArtigo(805, ['resultadoDaConferencia' => 'a_revisar']))])],
+        ];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Boa, 0], [$resultado->estado, $resultado->correcoes]);
+        self::assertSame([], $this->correcoes());
     }
 
     #[TestDox('10. sem conexão configurada: o comando sai OK com o aviso, nenhuma chamada e nenhuma linha de conferência')]
@@ -704,12 +831,13 @@ final class ConferenciaDoMedTest extends KernelTestCase
         return new ConferirEspelhoDoMedUseCase(
             $conexao,
             $leitor,
-            new PlanejadorDaConferencia($c->get(MedContaRepository::class), $c->get(MedUsuarioRepository::class), $c->get(MedChamadoRepository::class), $c->get(MedIndicacaoRepository::class)),
+            new PlanejadorDaConferencia($c->get(MedContaRepository::class), $c->get(MedUsuarioRepository::class), $c->get(MedChamadoRepository::class), $c->get(MedIndicacaoRepository::class), $c->get(MedArtigoRepository::class)),
             new ConferidorDeContasDoMed($this->em),
             new ConferidorDeUsuariosDoMed($this->em),
             new ConferidorDeConsumoDoMed($consumos ?? $c->get(MedConsumoDoMesRepository::class), $this->em),
             new ConferidorDeChamadosDoMed($this->em),
             new ConferidorDeIndicacoesDoMed($this->em),
+            new ConferidorDeArtigosDoMed($this->em),
             $c->get(MedConferenciaDiariaRepository::class),
             $c->get(MedIntegracaoRepository::class),
             new RegistroDeSegurancaDoMed($this->logger()),
@@ -861,10 +989,14 @@ final class ConferenciaDoMedTest extends KernelTestCase
         return $muda + ['id' => $id, 'conta' => $conta, 'tipo' => 'duvida', 'assunto' => 'Acesso', 'abertoEm' => '2026-12-10T12:00:00Z', 'situacao' => 'em_analise', 'minutos' => null, 'valorDaHoraCentavos' => null, 'aprovadoEm' => null];
     }
 
-    /** @return array<string, mixed> */
-    private static function dadosDoArtigo(int $conta): array
+    /**
+     * @param array<string, mixed> $muda
+     *
+     * @return array<string, mixed>
+     */
+    private static function dadosDoArtigo(int $conta, array $muda = [], int $id = 1): array
     {
-        return ['id' => 1, 'conta' => $conta, 'titulo' => 'Título', 'autor' => 'Dra. Autora', 'data' => '2026-12-01', 'resultadoDaConferencia' => null, 'motivo' => null, 'situacao' => 'publicado'];
+        return $muda + ['id' => $id, 'conta' => $conta, 'titulo' => 'Título', 'autor' => 'Dra. Autora', 'data' => '2026-12-01', 'resultadoDaConferencia' => null, 'motivo' => null, 'situacao' => 'publicado'];
     }
 
     /**
@@ -902,6 +1034,14 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $antes = new \DateTimeImmutable($instante);
         $retrato = RetratoDoChamado::doFato(new FatoDoMed('', 1, 'chamado.atualizado', $antes, self::dadosDoChamado($conta->getIdNoMed(), [], $id)));
         $this->em->persist(MedChamado::doRetrato($conta, $retrato, $antes, $antes));
+        $this->em->flush();
+    }
+
+    private function artigoNoEspelho(MedConta $conta, int $id = 1, string $instante = self::ANTES): void
+    {
+        $antes = new \DateTimeImmutable($instante);
+        $retrato = RetratoDoArtigo::doFato(new FatoDoMed('', 1, 'artigo.atualizado', $antes, self::dadosDoArtigo($conta->getIdNoMed(), [], $id)));
+        $this->em->persist(MedArtigo::doRetrato($conta, $retrato, $antes, $antes));
         $this->em->flush();
     }
 

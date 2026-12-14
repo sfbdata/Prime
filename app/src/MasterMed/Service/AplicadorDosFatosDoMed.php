@@ -10,9 +10,9 @@ use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Repository\MedContaRepository;
 
 /**
- * Leva um fato já conferido ao espelho, pela família do tipo (spec master-med 7.1). Os tipos ainda sem tabela
- * (artigo, que entra com a aba P9) só passam pela lista fechada e ficam no
- * recibo com o motivo `sem_espelho`. Da família `site` só `site.visitas_do_dia` tem espelho (P7b).
+ * Leva um fato já conferido ao espelho, pela família do tipo (spec master-med 7.1). Os tipos ainda sem tabela só passam
+ * pela lista fechada e ficam no recibo com o motivo `sem_espelho`. Da família `site` só `site.visitas_do_dia` tem espelho
+ * (P7b).
  */
 final class AplicadorDosFatosDoMed
 {
@@ -27,6 +27,7 @@ final class AplicadorDosFatosDoMed
         private readonly AplicadorDoFatoDeVisitas $deVisitas,
         private readonly AplicadorDoFatoDeChamado $deChamado,
         private readonly AplicadorDoFatoDeIndicacao $deIndicacao,
+        private readonly AplicadorDoFatoDeArtigo $deArtigo,
         private readonly MedContaRepository $contas,
     ) {
     }
@@ -42,6 +43,7 @@ final class AplicadorDosFatosDoMed
             'ordem' => $this->deOrdem->aplicar($fato, $instanteDoFato),
             'chamado', 'orcamento' => $this->deChamado->aplicar($fato, $instanteDoFato, $agora),
             'indicacao' => $this->deIndicacao->aplicar($fato, $instanteDoFato, $agora),
+            'artigo' => $this->deArtigo->aplicar($fato, $instanteDoFato, $agora),
             'site' => $fato->tipo === 'site.visitas_do_dia'
                 ? $this->deVisitas->aplicar($fato, $instanteDoFato, $agora)
                 : AplicacaoDoFato::naoAplicado($this->contaReferida($fato), AplicacaoDoFato::SEM_ESPELHO),

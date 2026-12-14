@@ -13,7 +13,7 @@
    <template data-mmed-detalhes> da conta para a janela (janela do desenho 05).
 
    Ações (P5b): suspender, reativar, excluir e "Marcar como conferido" são formulários POST de verdade (o servidor confere
-   tudo); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
+   tudo; suspender e excluir só pedem com `confirmada=1`, reativar segue com um clique); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
    com os data-mmed-conf-* (só textContent), e evita o envio duplo. Ao confirmar um formulário com campo
    escondido `sem_rqe`, ele passa a 1 antes de enviar.
 
@@ -24,7 +24,12 @@
 
    Patrocínio (P8b): "Novo patrocínio" abre a janela do painel (a pergunta do desenho, L714-721). A janela já é um formulário
    POST de verdade, com o token e os campos; o script só a abre e a fecha (e o envio sem clique duplo é o de todo formulário
-   data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como suspender e reativar.
+   data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como o reativar.
+
+   Artigos (P9a): o botão "Liberar ou bloquear" da linha abre a janela do painel (o `data-art` do desenho, L636, que trocava a
+   situação sem perguntar). O script a preenche com os data-mmed-art-* do botão (título, situação, aviso, ação e token de cada
+   ação que cabe), só com textContent e value, e mostra só as ações que cabem; o servidor valida tudo de novo. Sem script, o
+   botão não faz nada e o resto da página segue igual.
 */
 (function () {
   'use strict';
@@ -305,6 +310,69 @@
       if (e.key === 'Escape') { fecharPatrocinio(); return; }
       if (e.key !== 'Tab') return;
       const focaveis = Array.from(novoPatrocinio.querySelectorAll('button, input, select')).filter(el => !el.disabled && el.type !== 'hidden');
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+  }
+
+  /* ---------- artigo: janela "Liberar ou bloquear" ---------- */
+  const janelaDoArtigo = raiz.querySelector('[data-mmed-art]');
+  let quemAbriuOArtigo = null;
+
+  function fecharArtigo() {
+    if (!janelaDoArtigo || janelaDoArtigo.hidden) return;
+    janelaDoArtigo.hidden = true;
+    if (quemAbriuOArtigo) quemAbriuOArtigo.focus();
+    quemAbriuOArtigo = null;
+  }
+
+  if (janelaDoArtigo) {
+    const formularioDoArtigo = janelaDoArtigo.querySelector('[data-mmed-art-form]');
+    const botaoLiberar = janelaDoArtigo.querySelector('[data-mmed-art-liberar]');
+    const botaoBloquear = janelaDoArtigo.querySelector('[data-mmed-art-bloquear]');
+    const blocoDoMotivo = janelaDoArtigo.querySelector('[data-mmed-art-motivo-bloco]');
+    const campoDoMotivo = janelaDoArtigo.querySelector('[data-mmed-art-motivo]');
+    const avisoDoArtigo = janelaDoArtigo.querySelector('[data-mmed-art-aviso]');
+
+    /* Cada botão de envio leva a ação (formaction) e o token da ação dele; a ação que não cabe fica escondida. */
+    const prepararAcao = (botao, url, token) => {
+      botao.hidden = !url;
+      botao.disabled = !url;
+      botao.formAction = url || '';
+      botao.dataset.mmedArtToken = token || '';
+    };
+
+    const abrirArtigo = botao => {
+      const d = botao.dataset;
+      janelaDoArtigo.querySelector('[data-mmed-art-nome]').textContent = d.mmedArtTitulo || '';
+      janelaDoArtigo.querySelector('[data-mmed-art-situacao]').textContent = d.mmedArtSituacao || '';
+      prepararAcao(botaoLiberar, d.mmedArtLiberarUrl, d.mmedArtLiberarToken);
+      prepararAcao(botaoBloquear, d.mmedArtBloquearUrl, d.mmedArtBloquearToken);
+      blocoDoMotivo.hidden = !d.mmedArtBloquearUrl;
+      campoDoMotivo.disabled = !d.mmedArtBloquearUrl;
+      campoDoMotivo.selectedIndex = 0;
+      /* O aviso só vale ao liberar: a conferência automática não aprovou este artigo, mas a decisão é do Master. */
+      avisoDoArtigo.textContent = d.mmedArtAviso || '';
+      avisoDoArtigo.hidden = !d.mmedArtAviso || !d.mmedArtLiberarUrl;
+      quemAbriuOArtigo = botao;
+      janelaDoArtigo.hidden = false;
+      (d.mmedArtBloquearUrl ? campoDoMotivo : botaoLiberar).focus();
+    };
+
+    /* O token vai no campo escondido do formulário no momento do envio, o da ação do botão clicado. */
+    [botaoLiberar, botaoBloquear].forEach(botao => botao.addEventListener('click', () => {
+      formularioDoArtigo.querySelector('input[name="_token"]').value = botao.dataset.mmedArtToken || '';
+    }));
+    raiz.querySelectorAll('[data-mmed-art-abrir]').forEach(botao => botao.addEventListener('click', () => abrirArtigo(botao)));
+    janelaDoArtigo.querySelectorAll('[data-mmed-art-fechar]').forEach(el => el.addEventListener('click', fecharArtigo));
+    document.addEventListener('keydown', e => {
+      if (janelaDoArtigo.hidden) return;
+      if (e.key === 'Escape') { fecharArtigo(); return; }
+      if (e.key !== 'Tab') return;
+      const focaveis = Array.from(janelaDoArtigo.querySelectorAll('button, select')).filter(el => !el.disabled && !el.hidden && !el.closest('[hidden]'));
       if (!focaveis.length) return;
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];

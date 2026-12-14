@@ -16,6 +16,7 @@ use App\MasterMed\Exception\ConferenciaInterrompida;
 use App\MasterMed\Repository\MedConferenciaDiariaRepository;
 use App\MasterMed\Repository\MedIntegracaoRepository;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\ConferidorDeArtigosDoMed;
 use App\MasterMed\Service\ConferidorDeChamadosDoMed;
 use App\MasterMed\Service\ConferidorDeConsumoDoMed;
 use App\MasterMed\Service\ConferidorDeContasDoMed;
@@ -39,7 +40,7 @@ use Psr\Clock\ClockInterface;
  * Pré-condição: conexão configurada; sem ela, nada roda nem é gravado (só a retenção).
  * Fluxo: grava a conferência `rodando` (fica visível que rodou), lê o retrato INTEIRO já conferido pela lista fechada,
  * calcula as remoções e confere a trava, e só então aplica tudo numa transação única: contas, usuários, consumo,
- * chamados e indicações corrigidos a favor do Med, cada correção registrada (registro e campo, nunca valor); a
+ * chamados, indicações e artigos corrigidos a favor do Med, cada correção registrada (registro e campo, nunca valor); a
  * conferência termina `boa` e a ligação das ordens recebe a data e o total de correções. No fim, apaga as conferências com mais de 180 dias.
  * Alternativos: resposta fora do contrato, cursor repetido, teto ou remoções demais: `abandonada`, com registro de
  * segurança; Med fora do ar ou status diferente de 200: `falhou`. Nos dois, NADA do espelho muda e a última
@@ -66,6 +67,7 @@ final class ConferirEspelhoDoMedUseCase
         private readonly ConferidorDeConsumoDoMed $consumo,
         private readonly ConferidorDeChamadosDoMed $chamados,
         private readonly ConferidorDeIndicacoesDoMed $indicacoes,
+        private readonly ConferidorDeArtigosDoMed $artigos,
         private readonly MedConferenciaDiariaRepository $conferencias,
         private readonly MedIntegracaoRepository $integracoes,
         private readonly RegistroDeSegurancaDoMed $registro,
@@ -134,6 +136,8 @@ final class ConferirEspelhoDoMedUseCase
                 \count($plano->chamadosNoEspelho),
                 \count($plano->indicacoesARemover),
                 \count($plano->indicacoesNoEspelho),
+                \count($plano->artigosARemover),
+                \count($plano->artigosNoEspelho),
             );
         }
 
@@ -150,6 +154,7 @@ final class ConferirEspelhoDoMedUseCase
         $this->consumo->aplicar($retrato, $contas, $correcoes, $agora);
         $this->chamados->aplicar($retrato, $plano, $contas, $correcoes, $agora);
         $this->indicacoes->aplicar($retrato, $plano, $contas, $correcoes, $agora);
+        $this->artigos->aplicar($retrato, $plano, $contas, $correcoes, $agora);
         foreach ($correcoes->todas() as $correcao) {
             $this->em->persist($correcao);
         }

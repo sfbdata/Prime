@@ -53,10 +53,12 @@ final class ConferenciaInterrompida extends \RuntimeException
         int $contasNoEspelho,
         int $usuariosARemover,
         int $usuariosNoEspelho,
-        int $chamadosARemover = 0,
-        int $chamadosNoEspelho = 0,
-        int $indicacoesARemover = 0,
-        int $indicacoesNoEspelho = 0,
+        int $chamadosARemover,
+        int $chamadosNoEspelho,
+        int $indicacoesARemover,
+        int $indicacoesNoEspelho,
+        int $artigosARemover,
+        int $artigosNoEspelho,
     ): self {
         return new self(true, self::REMOCOES_DEMAIS, null, [
             'contasARemover' => $contasARemover,
@@ -67,6 +69,8 @@ final class ConferenciaInterrompida extends \RuntimeException
             'chamadosNoEspelho' => $chamadosNoEspelho,
             'indicacoesARemover' => $indicacoesARemover,
             'indicacoesNoEspelho' => $indicacoesNoEspelho,
+            'artigosARemover' => $artigosARemover,
+            'artigosNoEspelho' => $artigosNoEspelho,
         ]);
     }
 
