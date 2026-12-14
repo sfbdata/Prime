@@ -289,6 +289,19 @@ final class ExportacoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertStringEndsWith('· 0 conta(s)', trim($tela->filter('main > p')->text()));
     }
 
+    #[TestDox('quem gerou está sem nome no cadastro: o Relatório e a trilha dizem "Usuário não identificado", nunca em branco')]
+    public function testAutorSemNome(): void
+    {
+        $this->iniciar()->setFullName(' ');
+        $this->em->flush();
+        $this->baixar('/master/med/relatorio');
+        self::assertStringContainsString(' por Usuário não identificado (', $this->client->getCrawler()->filter('main > p')->text());
+
+        $crawler = $this->client->request('GET', '/master/med');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Usuário não identificado', $crawler->filter('[data-mmed-secao="audit"]')->text());
+    }
+
     #[TestDox('em inglês: rótulos do CSV e do Relatório traduzidos, GB com ponto e sem travessão')]
     public function testEmIngles(): void
     {

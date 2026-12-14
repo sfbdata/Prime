@@ -29,6 +29,6 @@ final class GerarRelatorioDeContasDoMedUseCase
         $contas = $this->leitor->todas();
         $this->auditoria->registrar(AcaoDeExportacao::Relatorio, $autor, $agora, linhas: \count($contas));
 
-        return new RelatorioDeContasDoMed((string) $autor->getFullName(), InstanteDoMed::noFusoDoSistema($agora), $contas);
+        return new RelatorioDeContasDoMed(trim((string) $autor->getFullName()), InstanteDoMed::noFusoDoSistema($agora), $contas);
     }
 }

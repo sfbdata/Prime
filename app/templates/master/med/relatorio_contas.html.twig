@@ -16,7 +16,7 @@
 <body>
 <header><h1>{{ 'master.med.exportar.relatorio_titulo'|trans }}</h1></header>
 <main>
-<p>{{ 'master.med.exportar.relatorio_gerado'|trans({quando: relatorio.geradoEm|date('d/m/Y H:i'), quem: relatorio.geradoPor, papel: 'master.med.titulo'|trans, n: relatorio.contas|length}) }}</p>
+<p>{{ 'master.med.exportar.relatorio_gerado'|trans({quando: relatorio.geradoEm|date('d/m/Y H:i'), quem: relatorio.geradoPor ?: 'master.med.audit.responsavel.nao_identificado'|trans, papel: 'master.med.titulo'|trans, n: relatorio.contas|length}) }}</p>
 <table>
 <thead><tr><th>{{ 'master.med.coluna.medico'|trans }}</th><th>{{ 'master.med.exportar.coluna_especialidade'|trans }}</th><th>{{ 'master.med.exportar.coluna_cidade'|trans }}</th><th>{{ 'master.med.coluna.modalidade'|trans }}</th><th>{{ 'master.med.coluna.situacao'|trans }}</th><th>{{ 'master.med.coluna.consumo'|trans }}</th></tr></thead>
 <tbody>

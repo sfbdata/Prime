@@ -46,14 +46,14 @@ class AuditoriaDasExportacoesDoMedRepository
 
     /**
      * As exportações desde `$desde`, da mais nova para a mais velha, com o nome de quem exportou (nulo se a pessoa já não
-     * existe). Uma consulta, com teto.
+     * existe ou está sem nome). Uma consulta, com teto.
      *
      * @return list<array{acao: string, idDaConta: ?int, linhas: ?int, quando: \DateTimeImmutable, autor: ?string}>
      */
     public function desde(\DateTimeImmutable $desde, int $limite): array
     {
         $linhas = $this->conexao->fetchAllAssociative(
-            'SELECT a.action, a.entity_id, a.changes, a.created_at, u.full_name
+            'SELECT a.action, a.entity_id, a.changes, a.created_at, NULLIF(TRIM(u.full_name), \'\') AS full_name
                FROM audit_log a LEFT JOIN "user" u ON u.id = a.actor_user_id
               WHERE a.action IN (:acoes) AND a.entity_class = :classe AND a.created_at >= :desde
               ORDER BY a.created_at DESC, a.id DESC
