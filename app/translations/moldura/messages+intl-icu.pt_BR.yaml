@@ -192,6 +192,7 @@ moldura:
             ponto_limpar_recusas: Limpeza das batidas recusadas do ponto (12 meses)
             ponto_limpar_redes: Limpeza das redes das sedes do ponto (14 dias)
             backup_vencer: Limpeza dos backups vencidos
+            master_med_conferir: Conferência diária do espelho do Med
             outra: Tarefa agendada
         dispensar: Dispensar
     # Aviso da cota de envio de e-mail (layout/_globais/aviso_cota_de_envio, spec comercial-e-emails §3.6)

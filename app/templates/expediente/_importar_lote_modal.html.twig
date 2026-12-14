@@ -76,6 +76,7 @@
      data-url-pasta="{{ path('expediente_importar_lote_pasta') }}"
      data-url-proximo="{{ path('expediente_nova_pasta_sugestoes') }}"
      data-url-sugerir="{{ path('expediente_importar_lote_sugerir') }}"
+     data-url-conferir="{{ path('expediente_importar_lote_conferir') }}"
      data-token="{{ csrf_token('expediente_importar_lote') }}"
      {%- if importarDoDrive ?? false %} data-url-arvore="{{ path('expediente_importar_lote_drive_arvore') }}"{% endif %}>
   <div class="il-fundo" data-il="fechar"></div>

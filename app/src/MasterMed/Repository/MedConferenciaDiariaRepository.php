@@ -34,6 +34,23 @@ class MedConferenciaDiariaRepository extends ServiceEntityRepository
     }
 
     /**
+     * As conferências ainda `rodando` que começaram antes do corte: o processo morreu no meio (falta de memória,
+     * worker derrubado) e ninguém as encerrou.
+     *
+     * @return list<MedConferenciaDiaria>
+     */
+    public function rodandoIniciadasAntesDe(\DateTimeImmutable $corte): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.estado = :estado')
+            ->andWhere('c.iniciadaEm < :corte')
+            ->setParameter('estado', EstadoDaConferencia::Rodando)
+            ->setParameter('corte', $corte, 'datetime_immutable')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Apaga as conferências de dias anteriores ao corte (retenção de 180 dias); as correções vão junto
      * (ON DELETE CASCADE). Devolve quantas conferências apagou.
      */

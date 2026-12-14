@@ -57,6 +57,8 @@ final class AgendaDeTarefasTest extends TestCase
             // Novas (espelho R2, P2.5 e P2.7): o "UTC antigo" é a mesma hora em UTC, para a prova do fuso.
             'armazenamento:reconciliar-espelho' => ['armazenamento:reconciliar-espelho --se-ligado --fatia=auto --no-interaction', '30 3 * * *', '30 6 * * *'],
             'armazenamento:limpar-replicacao' => ['armazenamento:limpar-replicacao --se-ligado --no-interaction', '30 4 * * *', '30 7 * * *'],
+            // Nova (Master Med, P4): conferência diária do espelho pelo retrato do Med, 4h40 de Brasília.
+            'app:master-med:conferir' => ['app:master-med:conferir --no-interaction', '40 4 * * *', '40 7 * * *'],
             'app:push:resumo-semanal-cliente' => ['app:push:resumo-semanal-cliente --no-interaction', '0 8 * * 1', '0 11 * * 1'],
             'app:pastas:rotina-controladoria' => ['app:pastas:rotina-controladoria --no-interaction', '30 7 * * 1', '30 10 * * 1'],
             'app:pastas:relatorio-sem-processo' => ['app:pastas:relatorio-sem-processo --no-interaction', '5 10 * * *', '5 13 * * *'],

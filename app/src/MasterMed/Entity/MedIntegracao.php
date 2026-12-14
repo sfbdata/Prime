@@ -114,4 +114,13 @@ class MedIntegracao
         $this->estado = EstadoDaIntegracao::Ativa;
         $this->atualizadoEm = $agora;
     }
+
+    /** Uma conferência diária boa com esta chave (API 2): quando foi e quantas correções fez. A ligação está viva. */
+    public function registrarConferencia(\DateTimeImmutable $agora, int $correcoes): void
+    {
+        $this->ultimaConferenciaEm = $agora;
+        $this->correcoesDaUltimaConferencia = $correcoes;
+        $this->estado = EstadoDaIntegracao::Ativa;
+        $this->atualizadoEm = $agora;
+    }
 }

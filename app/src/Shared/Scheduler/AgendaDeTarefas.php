@@ -124,6 +124,13 @@ final class AgendaDeTarefas implements ScheduleProviderInterface
             'comando' => 'armazenamento:limpar-replicacao --se-ligado --no-interaction',
             'cron'    => '30 4 * * *',
         ],
+        // 4h40: conferência diária do espelho do Master Med pelo retrato do Med (docs/specs/master-med.md 7.2(a)).
+        // Sem MED_API_URL (ou sem o par MED_ORDENS_*) termina com sucesso sem chamar nada; no fim apaga as
+        // conferências com mais de 180 dias. Depois da limpeza da replicação das 4h30.
+        'app:master-med:conferir' => [
+            'comando' => 'app:master-med:conferir --no-interaction',
+            'cron'    => '40 4 * * *',
+        ],
         // Segunda, 8h: resumo semanal ao cliente.
         'app:push:resumo-semanal-cliente' => [
             'comando' => 'app:push:resumo-semanal-cliente --no-interaction',

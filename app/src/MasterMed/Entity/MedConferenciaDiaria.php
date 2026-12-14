@@ -91,4 +91,35 @@ class MedConferenciaDiaria
     {
         return $this->correcoes;
     }
+
+    /** O retrato foi lido inteiro e aplicado: a conferência do dia é boa (a "última conferência boa" do painel). */
+    public function terminarBoa(\DateTimeImmutable $agora, int $secoesLidas, int $itensLidos, int $correcoes): void
+    {
+        $this->encerrar(EstadoDaConferencia::Boa, null, $agora);
+        $this->secoesLidas = $secoesLidas;
+        $this->itensLidos = $itensLidos;
+        $this->correcoes = $correcoes;
+    }
+
+    /** O Med respondeu fora do contrato: nada foi aplicado. O motivo é um código curto, nunca um valor. */
+    public function abandonar(string $motivo, \DateTimeImmutable $agora): void
+    {
+        $this->encerrar(EstadoDaConferencia::Abandonada, $motivo, $agora);
+    }
+
+    /** O Med não respondeu ou respondeu com erro: nada foi aplicado e o espelho fica como estava. */
+    public function falhar(string $motivo, \DateTimeImmutable $agora): void
+    {
+        $this->encerrar(EstadoDaConferencia::Falhou, $motivo, $agora);
+    }
+
+    private function encerrar(EstadoDaConferencia $estado, ?string $motivo, \DateTimeImmutable $agora): void
+    {
+        if ($this->estado !== EstadoDaConferencia::Rodando) {
+            throw new \DomainException('Só a conferência que está rodando pode ser encerrada.');
+        }
+        $this->estado = $estado;
+        $this->motivo = $motivo === null ? null : mb_substr($motivo, 0, 60);
+        $this->terminadaEm = $agora;
+    }
 }

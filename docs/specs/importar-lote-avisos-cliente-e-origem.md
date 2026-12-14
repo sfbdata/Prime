@@ -38,5 +38,6 @@ Risco MÉDIO (leitura de cliente e de pasta com cadeado e escopo). Sem migration
 
 ## Tela (depois do merge do #1123)
 
-`expediente-importar-lote.js` chama a rota ao montar a lista e pinta a etiqueta e o aviso. Fica para o segundo commit
-deste PR, a partir do `origin/master` atualizado.
+`expediente-importar-lote.js` chama a rota ao montar a lista (regra, IA, Drive) e ao trocar o nome da linha (400 ms), e
+pinta a etiqueta e o aviso sem redesenhar a lista. Depois de começar a importar não confere mais (a pasta recém-criada
+acusaria a si mesma). Sem resposta, os avisos somem. Lote com mais de 500 linhas: só as 500 primeiras são conferidas.

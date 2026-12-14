@@ -27,6 +27,21 @@ class MedContaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Todas as contas do produto no espelho (a conferência diária compara com o retrato inteiro do Med).
+     *
+     * @return list<MedConta>
+     */
+    public function todasDoProduto(string $produto): array
+    {
+        return array_values($this->createQueryBuilder('c')
+            ->andWhere('c.produto = :produto')
+            ->setParameter('produto', $produto)
+            ->orderBy('c.idNoMed', 'ASC')
+            ->getQuery()
+            ->getResult());
+    }
+
+    /**
      * Quantas contas há em cada situação (Visão geral).
      *
      * @return array<string, int> valor da situação => total
