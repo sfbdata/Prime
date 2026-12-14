@@ -65,7 +65,7 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
     public function testConteudoDoWord(): void
     {
         $assembleia = $this->assembleia(['titulo' => 'Assembleia Geral', 'entidadeNome' => 'Condomínio Jardim & Cia']);
-        $assembleia->definirLinkDaSalaVirtual('https://mesa:SenhaDaSala@sala.exemplo.com/j/123?pwd=SenhaDaSala'); // segredo:permitido (endereço e senha inventados: o teste prova que a senha não sai no documento)
+        $assembleia->definirLinkDaSalaVirtual('https://mesa:senha_da_sala@sala.exemplo.com/j/123?pwd=senha_da_sala');
         $pauta = $this->pauta($assembleia, '2026-12-09 08:30:00', encerrada: true);
         $outra = $this->pauta($assembleia, '2026-12-09 09:40:00', encerrada: true);
         $this->unidade($assembleia, 'Zélia Moça', '10', '52998224725', $pauta, $outra);
@@ -79,7 +79,7 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $texto = self::texto($documento);
         self::assertStringContainsString('ASSEMBLEIA GERAL|CONDOMÍNIO JARDIM & CIA|Em 09/12/2026, às 08:30, em 1ª convocação, na sala virtual https://sala.exemplo.com/j/123, participaram', $texto);
-        self::assertStringNotContainsString('SenhaDaSala', $texto, 'a senha da sala não vai para o cartório');
+        self::assertStringNotContainsString('senha_da_sala', $texto, 'a senha da sala não vai para o cartório');
         self::assertStringContainsString('registro em cartório, e a participação se deu por votação eletrônica', $texto);
         self::assertStringEndsWith('LISTA DE PRESENÇA|Unidade|Nome|CPF|Assinatura|2|BETO SILVA|10|ZÉLIA MOÇA|529.982.247-25', self::semVazios($texto), 'ordem de unidade (2 antes de 10), cada um uma vez, sem CPF no cadastro sai em branco, assinatura em branco');
         self::assertStringNotContainsString('CARLA', $texto, 'quem não votou não entra');
