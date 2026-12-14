@@ -96,7 +96,10 @@ final class BackupController extends AbstractController
         $resposta = $backup->noDeposito !== null
             ? $this->entregaDoDeposito->resposta($backup->noDeposito, $backup->nomeDoArquivo, $request)
             : $this->entrega->resposta($backup->chave, $backup->nomeDoArquivo, inline: false);
-        $this->baixar->registrarDownload($backup, $usuario, $tenant);
+        // 416: o navegador pediu um trecho que não existe, e nenhum byte do ZIP sai.
+        if ($resposta->getStatusCode() !== Response::HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+            $this->baixar->registrarDownload($backup, $usuario, $tenant);
+        }
         // Dado de cliente: nunca guardado por cache do navegador ou de proxy (a EntregaDeArquivo compartilhada não é alterada).
         $resposta->headers->set('Cache-Control', 'no-store, private');
         $resposta->headers->set('X-Content-Type-Options', 'nosniff');

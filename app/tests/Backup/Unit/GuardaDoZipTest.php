@@ -98,6 +98,15 @@ final class GuardaDoZipTest extends TestCase
         self::assertSame(0, $this->s3->enviosAbertos());
     }
 
+    #[TestDox('falha que não é do R2 (aqui, um SHA-256 recusado) também não perde o ZIP')]
+    public function testFalhaInesperadaFicaNoDisco(): void
+    {
+        $guardado = $this->guarda()->guardar($this->pedido, $this->temporario, 'sha-invalido');
+
+        self::assertSame(self::CONTEUDO, $this->disco->ler($this->zip($guardado['nome'])));
+        self::assertSame([], $this->s3->requisicoes());
+    }
+
     #[TestDox('sem as variáveis do R2 o ZIP fica no disco, como sempre, sem nenhuma requisição')]
     public function testSemDeposito(): void
     {

@@ -158,8 +158,8 @@ então tem um caminho só dele: porta `App\Shared\DepositoDeBackup\DepositoDeBac
 - **Download:** quem não pode baixar é recusado antes de qualquer requisição ao R2. A `EntregaDoDeposito` transmite em
   blocos de 8 MiB, com `Range` e `If-Range` (ETag = SHA-256 do ZIP), para retomar download que caiu. ZIP ausente nos dois
   lugares: 404. Depósito fora do ar: 503. Nenhum dos dois é auditado.
-- **Vencimento, órfão e purga** apagam depois do commit e não lançam. O que não saiu vai para o log e, na purga, para o
-  resultado dela. A purga lê os nomes dos pedidos antes do DELETE; a simulação conta esses ZIPs sem apagar.
+- **Vencimento, órfão e purga** apagam depois do commit, com até 3 tentativas, e não lançam. O que não saiu vai para o
+  log, para a saída do `app:backup:vencer` e para o resultado da purga; a regra de 8 dias recolhe. A purga lê os nomes dos pedidos antes do DELETE; a simulação conta esses ZIPs sem apagar.
 - **Órfão sem registro:** worker morto entre o fim do envio e o `pronto` deixa um ZIP que nenhum pedido aponta. Só a
   regra de 8 dias o recolhe, muito antes da purga do escritório (365 dias de quarentena).
 - **Falha que se repete:** o aviso "não foi ao depósito e ficou no disco" sai no log como erro. A cópia diária de uploads

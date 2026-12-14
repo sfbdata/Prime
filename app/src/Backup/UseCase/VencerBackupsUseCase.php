@@ -35,7 +35,7 @@ final class VencerBackupsUseCase
     ) {
     }
 
-    /** @return array{vencidos: int, falhos: int} */
+    /** @return array{vencidos: int, falhos: int, sobras: int} `sobras`: ZIPs vencidos que não deu para apagar (detalhe no log) */
     public function executar(): array
     {
         $agora = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -48,9 +48,9 @@ final class VencerBackupsUseCase
         $this->em->flush();
 
         // Só depois do commit: se o flush falhar, nenhum arquivo foi apagado e o pedido ainda aponta para ele.
-        $this->guarda->apagar($paraApagar, 'backup:vencer');
+        $remocao = $this->guarda->apagar($paraApagar, 'backup:vencer');
 
-        return ['vencidos' => $vencidos, 'falhos' => $falhos];
+        return ['vencidos' => $vencidos, 'falhos' => $falhos, 'sobras' => \count($remocao->naoRemovidas)];
     }
 
     /**

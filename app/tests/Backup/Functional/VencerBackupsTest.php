@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Zenstruck\Foundry\Test\Factories;
 
 #[CoversClass(VencerBackupsUseCase::class)]
@@ -123,7 +124,24 @@ final class VencerBackupsTest extends KernelTestCase
         $resumo = static::getContainer()->get(VencerBackupsUseCase::class)->executar();
 
         self::assertSame(1, $resumo['vencidos']);
+        self::assertSame(0, $resumo['sobras']);
         self::assertSame([$chaves['novo']], $s3->chavesGravadas());
+    }
+
+    #[TestDox('ZIP vencido que o R2 não deixa apagar: o pedido vence e o comando avisa a sobra')]
+    public function testSobraApareceNoComando(): void
+    {
+        $s3 = new S3Simulado();
+        static::getContainer()->set(DepositoDeBackupR2::class, DepositoNoR2Simulado::com($s3));
+        $tenant = $this->escritorio();
+        $zip = ChavesDeBackup::zip($this->pronto($tenant, '-1 minute'));
+        $this->armazenamento->excluir($zip);
+        $s3->semear('core/backups/t/' . $tenant->getId() . '/' . $zip->nome, 'zip');
+        $s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 403]));
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:backup:vencer'));
+
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('ZIPs vencidos que não puderam ser apagados: 1', $tester->getDisplay());
     }
 
     #[TestDox('Pronto sem chave vence sem apagar nada e não trava os demais')]

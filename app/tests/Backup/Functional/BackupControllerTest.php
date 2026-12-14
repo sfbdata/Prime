@@ -415,6 +415,11 @@ final class BackupControllerTest extends JusPrimeWebTestCase
         $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar', server: ['HTTP_RANGE' => 'bytes=3-']);
         self::assertResponseStatusCodeSame(206);
         self::assertSame('conteudo-do-zip', $this->client->getInternalResponse()->getContent());
+        self::assertSame(2, $this->auditorias());
+
+        $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar', server: ['HTTP_RANGE' => 'bytes=99-']);
+        self::assertResponseStatusCodeSame(416);
+        self::assertSame(2, $this->auditorias(), 'trecho que não existe não é download');
     }
 
     #[TestDox('ZIP no R2: colega (403), outro escritório e vencido (404) são recusados sem nenhuma requisição ao R2')]

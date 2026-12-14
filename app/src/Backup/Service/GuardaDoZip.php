@@ -47,8 +47,12 @@ final class GuardaDoZip
         if ($this->deposito->estaConfigurado()) {
             try {
                 return $this->guardarNoDeposito($pedido, $caminhoDoZip, $sha256);
-            } catch (FalhaNoDeposito $e) {
-                $this->logger->error('Backup {id} não foi ao depósito e ficou no disco: {erro}', ['id' => $pedido->getId(), 'erro' => $e->getMessage()]);
+            } catch (\Throwable $e) {
+                // Qualquer falha, e não só a do R2: perder o backup por causa do depósito nunca é aceitável.
+                $this->logger->error('Backup {id} não foi ao depósito e ficou no disco: {erro}', [
+                    'id'   => $pedido->getId(),
+                    'erro' => $e instanceof FalhaNoDeposito ? $e->getMessage() : $e::class,
+                ]);
             }
         }
 
