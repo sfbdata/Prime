@@ -2389,8 +2389,10 @@ master:
             questionario_incompleto: 'questionário incompleto'
             questionario_em: 'questionário em {n}%'
             rqe_nao_conferido: 'RQE não conferido'
+            sem_registro_profissional: 'CRM não informado'
             master: 'retido pelo Master'
             conta_suspensa: 'conta suspensa'
+            conta_excluida: 'conta excluída'
             outro: 'outro motivo'
         coluna:
             medico: 'MÉDICO'
