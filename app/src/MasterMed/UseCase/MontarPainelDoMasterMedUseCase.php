@@ -107,13 +107,13 @@ final class MontarPainelDoMasterMedUseCase
         $mesCorrente = InstanteDoMed::noFusoDoSistema($agora)->modify('first day of this month')->setTime(0, 0);
         $ajustes = $this->chamadosEIndicacoes->ajustesDoMesPorConta($mesCorrente);
         $patrocinios = $this->patrocinios->montar($agora, $mesCorrente);
-        $linhasDeContas = $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora);
         $revisao = $this->revisao($contas, $inscricoesPorConta);
+
         return new PainelDoMasterMedOutput(
             indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento, $patrocinios->receitaDoMesEmCentavos),
             grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
             alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados), ...$patrocinios->alertas],
-            contas: $linhasDeContas,
+            contas: $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora),
             usuarios: $this->linhasDosUsuarios($usuarios, $inscricoesPorConta),
             revisaoDeCrm: $revisao,
             pendentesDaRevisao: \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente)),

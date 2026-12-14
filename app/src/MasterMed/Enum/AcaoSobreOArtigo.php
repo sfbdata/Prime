@@ -15,9 +15,6 @@ enum AcaoSobreOArtigo: string
     case Liberar = 'liberar';
     case Bloquear = 'bloquear';
 
-    /** Todos os tipos de ordem que esta tela manda. */
-    public const TIPOS_DE_ORDEM = ['artigo.liberar', 'artigo.bloquear'];
-
     public function tipoDaOrdem(): string
     {
         return 'artigo.' . $this->value;
