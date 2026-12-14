@@ -176,7 +176,7 @@
                         {% if c.siteRetido %}
                             <span class="mmed-pfc mmed-pfc-retido" title="{{ c.motivosDoSite|join('; ') }}"><i class="bi bi-hourglass-split"></i>{{ 'master.med.contas.retido'|trans }}</span>
                         {% elseif c.enderecoDoSite %}
-                            <span class="mmed-pfc"><i class="bi bi-globe2"></i>{{ c.enderecoDoSite }}</span>
+                            <span class="mmed-pfc" title="{{ c.enderecoDoSite }}"><i class="bi bi-globe2"></i>{{ c.nomeCurtoDoSite }}</span>
                         {% endif %}
                     </span>
                     <span data-r="{{ 'master.med.rotulo.atendimentos'|trans }}"><b>{{ c.atendimentos }}</b><span class="mmed-sub">{{ 'master.med.contas.documentos'|trans({n: c.documentos}) }}</span></span>

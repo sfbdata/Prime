@@ -38,6 +38,7 @@ use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\DominioDosSites;
 use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
@@ -360,6 +361,7 @@ final class MontarPainelDoMasterMedUseCase
             modalidade: $conta->getModalidade()?->value,
             agenda: $conta->getAgenda()?->value,
             enderecoDoSite: $conta->getEnderecoDoSite(),
+            nomeCurtoDoSite: DominioDosSites::nomeCurto($conta->getEnderecoDoSite()),
             situacao: $conta->getSituacao()->value,
             siteRetido: $retido,
             motivosDoSite: $retido ? $this->motivos->traduzir($conta->getMotivosDoSite(), $conta->getQuestionario()) : [],
