@@ -12,6 +12,7 @@ use App\Auth\Infra\FacebookLoginApi;
 use App\Auth\Infra\GoogleLoginApi;
 use App\Auth\UseCase\ConferirSegundaEtapaUseCase;
 use App\Entity\Auth\User;
+use App\Security\SessaoEncerradaEmTodosOsAparelhosListener;
 use App\Tests\Auth\Cenario\ContaComDuasEtapas;
 use App\Tests\Auth\FacebookLoginFalso;
 use App\Tests\Auth\GoogleLoginFalso;
@@ -328,6 +329,23 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
 
         self::assertSame('/oauth/authorize', $this->destino($client));
         self::assertSame('client_id=abc', parse_url((string) $client->getResponse()->headers->get('Location'), \PHP_URL_QUERY));
+    }
+
+    #[TestDox('O login grava na sessão a ativação que viu: 0 sem a verificação, o instante da ativação com ela')]
+    public function testSessaoGuardaAAtivacaoVista(): void
+    {
+        $client = $this->cliente();
+        $this->entrarComSenha($client, $this->conta(false));
+        self::assertSame(0, $client->getSession()?->get(SessaoEncerradaEmTodosOsAparelhosListener::DUAS_ETAPAS_VISTAS));
+
+        $client->getCookieJar()->clear();
+        $com = $this->conta(true);
+        $this->entrarComSenha($client, $com);
+        $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
+        self::assertSame(
+            $com->getDoisFatoresAtivadoEm()?->getTimestamp(),
+            $client->getSession()?->get(SessaoEncerradaEmTodosOsAparelhosListener::DUAS_ETAPAS_VISTAS),
+        );
     }
 
     #[TestDox('O segredo não abre (chave do servidor trocada ou ausente): 503, ninguém entra')]
