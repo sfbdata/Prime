@@ -68,7 +68,8 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
     com uma casa; duas origens com mais visitas (empate pela ordem do enum); sem fato aparece "-".
   - Configurações é um HISTÓRICO: cada salvamento é uma linha em `med_configuracao` e a vigente é a última. Sem linha,
     os campos mostram o padrão sugerido (`bluejus.com.br`, modelo de fábrica, 2 GB, 3 usuários, agenda fechada, as duas
-    travas ligadas). Salvar sem mudança não cria linha. Domínio vazio mantém o atual. A trilha de auditoria mostra uma
+    travas ligadas). O primeiro salvamento grava sempre (confirma o padrão);
+    depois, salvar sem mudança não cria linha. Domínio vazio mantém o atual. A trilha de auditoria mostra uma
     linha por salvamento ("Todas as contas").
   - `EnvioDaConfiguracaoAoMed` existe e fica DESLIGADO (`$ligado = false` no construtor, sem env). Para ligar: passar
     `$ligado: true` na definição do serviço, só depois de o Med confirmar o tipo de ordem. As chaves de

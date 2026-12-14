@@ -28,19 +28,20 @@ class MedSiteDoDiaRepository extends ServiceEntityRepository
     }
 
     /**
-     * Visitas e contatos desde o dia (inclusive), somados por conta e origem, numa consulta só. Só contas vivas.
+     * Visitas e contatos entre os dois dias (inclusive), somados por conta e origem, numa consulta só. Só contas vivas.
      *
      * @return array<int, array<string, array{visitas: int, contatos: int}>> id interno da conta => origem => totais
      */
-    public function somaPorContaVivaEOrigemDesde(\DateTimeImmutable $desde): array
+    public function somaPorContaVivaEOrigemEntre(\DateTimeImmutable $desde, \DateTimeImmutable $ate): array
     {
         $linhas = $this->createQueryBuilder('s')
             ->select('IDENTITY(s.conta) AS contaId, s.origem AS origem, SUM(s.visitas) AS visitas, SUM(s.contatos) AS contatos')
             ->join('s.conta', 'k')
             ->andWhere('k.situacao IN (:vivas)')
-            ->andWhere('s.dia >= :desde')
+            ->andWhere('s.dia BETWEEN :desde AND :ate')
             ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
             ->setParameter('desde', $desde->setTime(0, 0), 'date_immutable')
+            ->setParameter('ate', $ate->setTime(0, 0), 'date_immutable')
             ->groupBy('s.conta, s.origem')
             ->getQuery()
             ->getArrayResult();

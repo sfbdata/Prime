@@ -421,8 +421,8 @@
                     <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" name="usuarios">{% for n in [2, 3, 5] %}<option value="{{ n }}"{{ v.usuariosPorConta == n ? ' selected' }}>{{ n }}</option>{% endfor %}</select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
                     <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" name="agenda"><option value="fechada"{{ v.agenda.value == 'fechada' ? ' selected' }}>{{ 'master.med.config.agenda_fechada'|trans }}</option><option value="aberta"{{ v.agenda.value == 'aberta' ? ' selected' }}>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
                     <div class="mmed-f">{{ 'master.med.config.travas'|trans }}<span class="mmed-travas">
-                        <label><input type="checkbox" name="exige_questionario" value="1"{{ v.exigeQuestionario ? ' checked' }}> {{ 'master.med.config.trava_questionario'|trans }}</label>
-                        <label><input type="checkbox" name="exige_crm" value="1"{{ v.exigeConferenciaDeCrm ? ' checked' }}> {{ 'master.med.config.trava_crm'|trans }}</label>
+                        <label><input type="hidden" name="exige_questionario" value="0"><input type="checkbox" name="exige_questionario" value="1"{{ v.exigeQuestionario ? ' checked' }}> {{ 'master.med.config.trava_questionario'|trans }}</label>
+                        <label><input type="hidden" name="exige_crm" value="0"><input type="checkbox" name="exige_crm" value="1"{{ v.exigeConferenciaDeCrm ? ' checked' }}> {{ 'master.med.config.trava_crm'|trans }}</label>
                     </span></div>
                 </div></div>
                 <div class="mmed-rod">

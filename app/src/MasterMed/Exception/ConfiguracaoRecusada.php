@@ -12,6 +12,7 @@ final class ConfiguracaoRecusada extends \DomainException
     public const ARMAZENAMENTO = 'armazenamento';
     public const USUARIOS = 'usuarios';
     public const AGENDA = 'agenda';
+    public const TRAVAS = 'travas';
 
     public function __construct(public readonly string $codigo)
     {

@@ -219,8 +219,8 @@ final class MontadorDaTrilhaDeAuditoria
         return $linhas;
     }
 
-    /** "Armazenamento padrão: 2 GB → 5 GB", um por campo mudado, separados por " · ". Sem mudança, `null`. */
-    private function detalheDaConfiguracao(ConfiguracaoDoMed $nova, ConfiguracaoDoMed $anterior): ?string
+    /** "Armazenamento padrão: 2 GB → 5 GB", um por campo mudado, separados por " · ". Sem mudança: o padrão foi confirmado. */
+    private function detalheDaConfiguracao(ConfiguracaoDoMed $nova, ConfiguracaoDoMed $anterior): string
     {
         $mudancas = [];
         $campos = [
@@ -238,7 +238,7 @@ final class MontadorDaTrilhaDeAuditoria
             }
         }
 
-        return $mudancas === [] ? null : implode(' · ', $mudancas);
+        return $mudancas === [] ? $this->t('config.padrao_confirmado') : implode(' · ', $mudancas);
     }
 
     private function t(string $chave): string

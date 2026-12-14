@@ -26,8 +26,9 @@ use Symfony\Component\Lock\LockFactory;
  * (`MedConfiguracao`) com quem e quando salvou. Pré-condições: cada valor está na lista fechada (modelo de fábrica ou
  * neutro; 1, 2 ou 5 GB; 2, 3 ou 5 usuários; agenda fechada ou aberta; as duas travas) e o domínio, se veio, é um nome de
  * domínio válido; domínio vazio mantém o vigente.
- * Fluxos alternativos: valor fora da lista ou domínio inválido é {@see ConfiguracaoRecusada} e nada é gravado; nada
- * mudou em relação ao vigente (ou ao padrão, se não há linha) não cria linha e devolve falso. Dois salvamentos juntos:
+ * Fluxos alternativos: valor fora da lista, trava ausente no pedido (nunca lida como desligada) ou domínio inválido é
+ * {@see ConfiguracaoRecusada} e nada é gravado; nada mudou em relação à linha vigente não cria linha e devolve falso. Sem
+ * linha, salvar o padrão sugerido grava: é o Master confirmando o padrão. Dois salvamentos juntos:
  * o segundo espera a trava e compara com a linha do primeiro.
  * Pós-condições: a linha vigente é a nova; depois do flush, {@see EnvioDaConfiguracaoAoMed} (desligado até o Med aceitar o
  * tipo de ordem) pode pedir a ordem ao Med. O espelho e o indicador de sites NÃO mudam aqui (regra 8: só depois da confirmação).
@@ -72,7 +73,7 @@ final class SalvarConfiguracaoDoMedUseCase
         $vigente = $this->configuracoes->vigente();
         $atual = $vigente === null ? ConfiguracaoDoMed::padrao() : ConfiguracaoDoMed::daEntidade($vigente);
         $pedida = $this->conferir($input, $atual);
-        if ($pedida->igualA($atual)) {
+        if ($vigente !== null && $pedida->igualA($atual)) {
             return null;
         }
         $nome = trim(mb_scrub((string) $input->salvaPor->getFullName(), 'UTF-8'));
@@ -109,8 +110,8 @@ final class SalvarConfiguracaoDoMedUseCase
             self::daLista($input->armazenamentoEmGb, ConfiguracaoDoMed::ARMAZENAMENTOS_EM_GB, ConfiguracaoRecusada::ARMAZENAMENTO),
             self::daLista($input->usuariosPorConta, ConfiguracaoDoMed::USUARIOS_POR_CONTA, ConfiguracaoRecusada::USUARIOS),
             SituacaoDaAgenda::tryFrom($input->agenda) ?? throw new ConfiguracaoRecusada(ConfiguracaoRecusada::AGENDA),
-            $input->exigeQuestionario,
-            $input->exigeConferenciaDeCrm,
+            $input->exigeQuestionario ?? throw new ConfiguracaoRecusada(ConfiguracaoRecusada::TRAVAS),
+            $input->exigeConferenciaDeCrm ?? throw new ConfiguracaoRecusada(ConfiguracaoRecusada::TRAVAS),
         );
     }
 

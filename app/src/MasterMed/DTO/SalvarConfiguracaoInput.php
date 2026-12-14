@@ -18,8 +18,8 @@ final class SalvarConfiguracaoInput
         public readonly string $armazenamentoEmGb,
         public readonly string $usuariosPorConta,
         public readonly string $agenda,
-        public readonly bool $exigeQuestionario,
-        public readonly bool $exigeConferenciaDeCrm,
+        public readonly ?bool $exigeQuestionario,
+        public readonly ?bool $exigeConferenciaDeCrm,
         public readonly User $salvaPor,
     ) {
     }

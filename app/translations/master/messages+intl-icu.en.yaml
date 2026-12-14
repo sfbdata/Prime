@@ -2514,6 +2514,7 @@ master:
             configuracao_recusa_armazenamento: 'Choose 1, 2 or 5 GB of storage.'
             configuracao_recusa_usuarios: 'Choose 2, 3 or 5 users per account.'
             configuracao_recusa_agenda: 'Choose a closed or open schedule.'
+            configuracao_recusa_travas: 'The publishing locks were missing. Reload the page and try again.'
         contas:
             subtitulo: 'Each account is a doctor with their site and their panel. The Master sees metadata: quantity, usage and status, never the clinical content.'
             busca: Search by doctor, specialty, city, CRM or site address
@@ -2617,6 +2618,7 @@ master:
             detalhe:
                 mensagem_recusada: 'BlueJus did not accept a message sent by Med.'
             config:
+                padrao_confirmado: 'Suggested defaults confirmed'
                 gb: '{n} GB'
                 mudanca: '{campo}: {antes} → {depois}'
                 modelo_fabrica: 'Factory template'

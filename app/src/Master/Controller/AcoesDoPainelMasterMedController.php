@@ -101,8 +101,8 @@ final class AcoesDoPainelMasterMedController extends AbstractController
                 $campos->getString('armazenamento'),
                 $campos->getString('usuarios'),
                 $campos->getString('agenda'),
-                $campos->getBoolean('exige_questionario'),
-                $campos->getBoolean('exige_crm'),
+                $campos->has('exige_questionario') ? $campos->getBoolean('exige_questionario') : null,
+                $campos->has('exige_crm') ? $campos->getBoolean('exige_crm') : null,
                 $ator,
             ));
         } catch (ConfiguracaoRecusada $recusa) {

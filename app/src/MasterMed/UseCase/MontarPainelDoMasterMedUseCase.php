@@ -127,7 +127,7 @@ final class MontarPainelDoMasterMedUseCase
     /**
      * Métricas e cookies (P7b): uma linha por conta viva NÃO suspensa, com a soma dos 30 dias terminados hoje (dia a
      * partir de hoje menos 29), vinda de uma consulta agregada por conta e origem. Conversão é contatos sobre visitas,
-     * uma casa; com zero visita fica nula. Origem: as duas maiores por visitas, empate na ordem fixa do enum.
+     * uma casa; com zero visita fica nula, e uma visita com dois contatos não passa de 100%. Origem: as duas maiores por visitas, empate na ordem fixa do enum.
      *
      * @param list<MedConta>                 $contas
      * @param array<int, list<MedInscricao>> $inscricoesPorConta
@@ -136,7 +136,7 @@ final class MontarPainelDoMasterMedUseCase
      */
     private function metricas(array $contas, array $inscricoesPorConta, \DateTimeImmutable $agora): array
     {
-        $somas = $this->visitas->somaPorContaVivaEOrigemDesde($agora->modify('-' . (self::DIAS_DAS_METRICAS - 1) . ' days'));
+        $somas = $this->visitas->somaPorContaVivaEOrigemEntre($agora->modify('-' . (self::DIAS_DAS_METRICAS - 1) . ' days'), $agora);
         $linhas = [];
         foreach ($contas as $conta) {
             if ($conta->getSituacao() === SituacaoDaConta::Suspensa) {
@@ -154,7 +154,7 @@ final class MontarPainelDoMasterMedUseCase
                 rqe: self::rqe($principal),
                 temRegistro: $porOrigem !== [],
                 visitas: $visitas,
-                conversao: $visitas > 0 ? round($contatos / $visitas * 100, 1) : null,
+                conversao: $visitas > 0 ? min(100.0, round($contatos / $visitas * 100, 1)) : null,
                 origens: self::duasMaioresOrigens($porOrigem),
             );
         }

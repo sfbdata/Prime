@@ -134,6 +134,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         $this->visitas($ana, 29, OrigemDaVisita::Google, 50, 2);
         $this->visitas($ana, 10, OrigemDaVisita::Whatsapp, 20, 1);
         $this->visitas($ana, 30, OrigemDaVisita::Facebook, 1000, 400);
+        $this->visitas($ana, -1, OrigemDaVisita::Facebook, 1000, 400);
         $caio = $this->conta('Caio Prado', SituacaoDaConta::EmTeste);
         $dora = $this->conta('Dora Suspensa', SituacaoDaConta::Suspensa);
         $this->visitas($dora, 1, OrigemDaVisita::Site, 500, 50);
@@ -145,7 +146,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         $gil = $this->conta('Gil Zerado');
         $this->visitas($gil, 1, OrigemDaVisita::Site, 0, 0);
         $hugo = $this->conta('Hugo Um So');
-        $this->visitas($hugo, 5, OrigemDaVisita::Whatsapp, 8, 8);
+        $this->visitas($hugo, 5, OrigemDaVisita::Whatsapp, 8, 9);
         $this->em->flush();
         unset($caio);
     }
@@ -186,7 +187,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         self::assertSame('Privacidade', $primeira->eq(4)->attr('data-r'));
     }
 
-    #[TestDox('Métricas: soma dos 30 dias terminados hoje (hoje menos 29 entra, menos 30 não), conversão com vírgula e uma casa')]
+    #[TestDox('Métricas: soma dos 30 dias terminados hoje (hoje menos 29 entra, menos 30 e dia futuro não), conversão, no máximo 100%, com vírgula e uma casa')]
     public function testMetricasSomaEConversao(): void
     {
         $this->cenarioDeMetricas();
@@ -328,7 +329,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
     #[TestDox('Configurações: salvar grava a linha, volta 303 para a aba config, mostra o aviso e "Salvo em ... por ..." no lugar do #ok')]
     public function testConfiguracaoSalva(): void
     {
-        $this->salvar(['armazenamento' => '5', 'agenda' => 'aberta', 'exige_crm' => null, 'dominio' => 'Sites.Exemplo.com.br']);
+        $this->salvar(['armazenamento' => '5', 'agenda' => 'aberta', 'exige_crm' => '0', 'dominio' => 'Sites.Exemplo.com.br']);
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame('/master/med#sec=config', $this->client->getResponse()->headers->get('Location'));
@@ -363,19 +364,21 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         self::assertStringNotContainsString('sites.exemplo.com.br', self::limpo($tela->filter('[data-mmed-kpi="sites"]')->text()));
     }
 
-    #[TestDox('Configurações: salvar sem mudar nada não cria linha e avisa "Nada mudou."')]
+    #[TestDox('Configurações: o primeiro salvamento grava o padrão; salvar de novo sem mudar nada não cria linha e avisa "Nada mudou."')]
     public function testConfiguracaoNadaMudou(): void
     {
         $this->salvar();
 
         self::assertResponseStatusCodeSame(303);
-        self::assertSame(0, $this->linhasSalvas());
+        self::assertSame(1, $this->linhasSalvas());
+        $this->salvar();
+        self::assertSame(1, $this->linhasSalvas());
         self::assertSame('Nada mudou.', self::limpo($this->abrir()->filter('.mmed-page > .mmed-toast.mmed-toast-ok > span')->text()));
 
         $this->salvar(['armazenamento' => '1']);
         $this->abrir();
         $this->salvar(['armazenamento' => '1']);
-        self::assertSame(1, $this->linhasSalvas());
+        self::assertSame(2, $this->linhasSalvas());
     }
 
     #[TestDox('Configurações: domínio vazio mantém o vigente')]
@@ -398,6 +401,7 @@ final class ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest extends JusPri
         yield 'modelo fora da lista' => [['modelo' => 'hack'], 'Escolha um modelo da lista.'];
         yield 'armazenamento fora da lista' => [['armazenamento' => '7'], 'Escolha 1, 2 ou 5 GB de armazenamento.'];
         yield 'usuários fora da lista' => [['usuarios' => '9'], 'Escolha 2, 3 ou 5 usuários por conta.'];
+        yield 'trava ausente no pedido' => [['exige_crm' => null], 'Faltaram as travas de publicação no pedido. Recarregue a página e tente de novo.'];
         yield 'agenda fora da lista' => [['agenda' => 'tanto-faz'], 'Escolha agenda fechada ou aberta.'];
     }
 

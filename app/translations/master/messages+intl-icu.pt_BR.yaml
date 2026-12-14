@@ -2585,6 +2585,7 @@ master:
             configuracao_recusa_armazenamento: 'Escolha 1, 2 ou 5 GB de armazenamento.'
             configuracao_recusa_usuarios: 'Escolha 2, 3 ou 5 usuários por conta.'
             configuracao_recusa_agenda: 'Escolha agenda fechada ou aberta.'
+            configuracao_recusa_travas: 'Faltaram as travas de publicação no pedido. Recarregue a página e tente de novo.'
         contas:
             subtitulo: 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.'
             busca: Buscar por médico, especialidade, cidade, CRM ou endereço do site
@@ -2688,6 +2689,7 @@ master:
             detalhe:
                 mensagem_recusada: 'O BlueJus não aceitou uma mensagem enviada pelo Med.'
             config:
+                padrao_confirmado: 'Padrão sugerido confirmado'
                 gb: '{n} GB'
                 mudanca: '{campo}: {antes} → {depois}'
                 modelo_fabrica: 'Modelo de fábrica'

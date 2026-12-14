@@ -123,15 +123,16 @@ final class ConfiguracaoGlobalDoMedTest extends KernelTestCase
         self::assertSame(['create', null], [$linhas[0]['action'], $linhas[0]['tenant_id']]);
     }
 
-    #[TestDox('salvar igual ao padrão (sem linha) ou igual ao vigente não cria linha e devolve falso')]
+    #[TestDox('sem linha, salvar o padrão sugerido grava (é o Master confirmando); igual ao vigente não cria linha e devolve falso')]
     public function testNadaMudou(): void
     {
-        self::assertFalse($this->salvar($this->entrada()), 'igual ao padrão sugerido');
-        self::assertSame(0, $this->linhas());
+        self::assertTrue($this->salvar($this->entrada()), 'o primeiro salvamento confirma o padrão');
+        self::assertSame(1, $this->linhas());
 
+        self::assertFalse($this->salvar($this->entrada()));
         $this->salvar($this->entrada(gb: '5'));
         self::assertFalse($this->salvar($this->entrada(gb: '5')));
-        self::assertSame(1, $this->linhas());
+        self::assertSame(2, $this->linhas());
     }
 
     #[TestDox('cada salvamento é uma linha nova e a vigente é a última por (salva_em, id), mesmo no mesmo instante')]
@@ -246,6 +247,7 @@ final class ConfiguracaoGlobalDoMedTest extends KernelTestCase
     {
         $envio = new EnvioDaConfiguracaoAoMed(self::getContainer()->get(PedirOrdemAoMedUseCase::class), new NullLogger(), true);
 
+        $this->salvar($this->entrada());
         $this->salvar($this->entrada(), $envio);
 
         self::assertSame(0, $this->ordens());
@@ -276,6 +278,14 @@ final class ConfiguracaoGlobalDoMedTest extends KernelTestCase
         self::assertSame('Armazenamento padrão: 2 GB → 5 GB · Exigir questionário completo: ligada → desligada', $linhas[1]->detalhe);
         self::assertFalse($linhas[0]->somenteData);
         self::assertStringNotContainsString('—', (string) $linhas[1]->detalhe);
+    }
+
+    #[TestDox('trilha: o primeiro salvamento igual ao padrão aparece como "Padrão sugerido confirmado"')]
+    public function testTrilhaDoPadraoConfirmado(): void
+    {
+        $this->salvar($this->entrada());
+
+        self::assertSame(['Padrão sugerido confirmado'], array_column($this->trilha(), 'detalhe'));
     }
 
     #[TestDox('trilha: o salvamento mais antigo da janela compara com o anterior fora dela, não com o padrão')]
