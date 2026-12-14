@@ -89,6 +89,8 @@ copiar, `CM_STORE` para formato já comprimido) sem alterar o UseCase existente.
 - Mensagem `GerarBackup(pedidoId)` no transport `async`. O handler marca `montando`, monta o ZIP na área
   temporária privada, grava no armazenamento (`BACKUP_ZIP`; o `/tmp` do worker não é compartilhado com o
   php) e marca `pronto`. Erro: marca `falhou` com motivo curto e não derruba a fila.
+- **A montagem solta o EntityManager** (`clear()` a cada lote dos coletores): o pedido carregado antes dela fica
+  destacado, e gravar nele não grava nada. `pronto` e `falhou` são marcados num pedido recarregado pelo id.
 - **Teto por pedido: 5 GB** de arquivos. O que passar fica de fora e é listado no LEIA-ME. Um ZIP só
   (libzip faz ZIP64); dividir em partes fica para quando aparecer escritório que precise.
 - **Validade: 7 dias.** Tarefa agendada nova marca `vencido` e apaga o arquivo.
