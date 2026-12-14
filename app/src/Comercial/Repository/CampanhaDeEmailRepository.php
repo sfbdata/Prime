@@ -108,12 +108,13 @@ class CampanhaDeEmailRepository extends ServiceEntityRepository
 
     /**
      * As campanhas reais enviadas ou agendadas: todas menos as canceladas e os testes (o KPI "Campanhas" do Comercial;
-     * pedido do Farlei M8.3, 23/11/2026: o contador mostrava 4 e eram todas testes).
+     * pedido do Farlei M8.3, 23/11/2026: o contador mostrava 4 e eram todas testes). As do Med não entram (a Central nula
+     * continua entrando).
      */
     public function contarNaoCanceladas(): int
     {
         return (int) $this->conexao()->fetchOne(
-            "SELECT COUNT(*) FROM comercial_campanha WHERE estado NOT IN (:cancelada, 'teste')",
+            "SELECT COUNT(*) FROM comercial_campanha WHERE estado NOT IN (:cancelada, 'teste') AND central IS DISTINCT FROM 'med'",
             ['cancelada' => CampanhaDeEmail::CANCELADA],
         );
     }
@@ -121,7 +122,7 @@ class CampanhaDeEmailRepository extends ServiceEntityRepository
     /** Os e-mails de teste gravados como campanha (estado `teste`), contados à parte no KPI "Campanhas". */
     public function contarTestes(): int
     {
-        return (int) $this->conexao()->fetchOne("SELECT COUNT(*) FROM comercial_campanha WHERE estado = 'teste'");
+        return (int) $this->conexao()->fetchOne("SELECT COUNT(*) FROM comercial_campanha WHERE estado = 'teste' AND central IS DISTINCT FROM 'med'");
     }
 
     /**

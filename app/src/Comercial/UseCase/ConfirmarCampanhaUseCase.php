@@ -142,7 +142,7 @@ final class ConfirmarCampanhaUseCase
             'total' => $publico->total(), 'criada_por' => $master->getId(), 'agora' => $agora,
             'rastrear_leitura' => $pedido->rastrearLeitura,
             'base_legal' => $pedido->baseLegal,
-            'central' => $pedido->publico->ehVenda() ? CentralDaCampanha::Indicacoes : CentralDaCampanha::Comercial,
+            'central' => $pedido->publico->ehVenda() ? CentralDaCampanha::Indicacoes : ($pedido->central ?? CentralDaCampanha::Comercial),
             'sem_nome' => $m->semNome,
         ];
     }

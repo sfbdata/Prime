@@ -11,15 +11,25 @@ namespace App\Comercial\Enum;
  *
  * Nula só nas campanhas de antes deste campo que a migration não conseguiu separar (as que cabiam no modo venda): essas
  * aparecem nas duas seções, como antes.
+ *
+ * A terceira Central é a do Master Med (PR 9c): o /master aberto com `central=med` envia pela mesma Central da seção
+ * Comercial, mas a campanha nasce `med` e só aparece no Relatório dessa abertura e na aba Comercial do Master Med. A
+ * Comercial e as Indicações nunca a listam, e a central nula nunca entra nela. A fila, a cota e a chave do envio são as
+ * mesmas (a caixa de e-mail é uma só).
  */
 enum CentralDaCampanha: string
 {
     case Comercial = 'comercial';
     case Indicacoes = 'indicacoes';
+    case Med = 'med';
 
-    /** A seção do Relatório (`com` ou `ind`, o `data-mc-relatorio` da tela); outro valor vale como a Comercial. */
+    /** A seção do Relatório (`com`, `ind` ou `med`, o `data-mc-relatorio` da tela); outro valor vale como a Comercial. */
     public static function daSecao(mixed $secao): self
     {
-        return $secao === 'ind' ? self::Indicacoes : self::Comercial;
+        return match ($secao) {
+            'ind' => self::Indicacoes,
+            'med' => self::Med,
+            default => self::Comercial,
+        };
     }
 }

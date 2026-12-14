@@ -118,8 +118,9 @@ final class CampanhaDoMasterController extends AbstractController
         return $this->protegido($request, function (array $corpo) use ($teste, $validador): JsonResponse {
             $destinos = DestinosDoTeste::deEntrada($corpo['para'] ?? null, $validador);
             // `secao: ind` vem da seção Indicações (pedido do Farlei M1, D5): o teste fica no Relatório de lá. Não é `modo`,
-            // que no corpo do teste já é o modo do modelo (simples, blocos, html).
-            $saida = $teste->executar(MensagemDaCampanha::deArray($corpo), $this->master(), $destinos->enderecos, self::publico($corpo['publico'] ?? null), CentralDaCampanha::daSecao($corpo['secao'] ?? null));
+            // que no corpo do teste já é o modo do modelo (simples, blocos, html). `secao: med`, da Central aberta pelo
+            // Master Med (PR 9c): o teste fica no Relatório do Med.
+            $saida = $teste->executar(MensagemDaCampanha::deArray($corpo), $this->master(), $destinos->enderecos, self::publico($corpo['publico'] ?? null), self::centralDoTeste($corpo['secao'] ?? null));
 
             return new JsonResponse(['mensagem' => $saida->mensagem(), 'enviados' => $saida->enviados, 'aviso' => $saida->aviso()]);
         });
@@ -216,6 +217,16 @@ final class CampanhaDoMasterController extends AbstractController
     private static function publico(mixed $valor): string
     {
         return \is_string($valor) && \array_key_exists($valor, PublicosDaCampanha::ROTULOS) ? $valor : '';
+    }
+
+    /** A seção de onde veio o teste: as três que a tela manda (`com`, `ind`, `med`) ou nenhuma (a Comercial); outro valor é recusado. */
+    private static function centralDoTeste(mixed $secao): CentralDaCampanha
+    {
+        if ($secao !== null && !\in_array($secao, ['com', 'ind', 'med'], true)) {
+            throw new CampanhaRecusada('Pedido inválido.');
+        }
+
+        return CentralDaCampanha::daSecao($secao);
     }
 
     private static function texto(mixed $valor): string

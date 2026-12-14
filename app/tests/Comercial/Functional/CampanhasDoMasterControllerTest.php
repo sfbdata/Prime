@@ -520,6 +520,52 @@ final class CampanhasDoMasterControllerTest extends JusPrimeWebTestCase
         $this->conexao()->insert('comercial_confirmacao_endereco', ['lista' => $lista, 'email' => $email, 'pedido_em' => $agora, 'confirmado_em' => $agora, 'tenant_id' => null]);
     }
 
+    #[TestDox('PR 9c: o envio com central "med" grava a Central Med, entra na mesma fila (na_fila) e conta na cota; sem central, como hoje')]
+    public function testEnvioComCentralMed(): void
+    {
+        $client = $this->clienteMaster();
+        $email = (string) $this->cadastradoAtivo('med')->getEmail();
+        $this->postar($client, '/master/comercial/campanhas', $this->pedido([$email], ['central' => 'med']));
+        self::assertResponseIsSuccessful();
+        $this->postar($client, '/master/comercial/campanhas', $this->pedido([$email]));
+        self::assertResponseIsSuccessful();
+
+        self::assertSame([['med', 'na_fila'], ['comercial', 'na_fila']], $this->conexao()->fetchAllNumeric('SELECT central, estado FROM comercial_campanha ORDER BY id'));
+        self::assertSame(1, (int) $this->conexao()->fetchOne("SELECT COUNT(*) FROM comercial_campanha WHERE central = 'med' AND estado IN ('na_fila', 'agendada', 'enviando', 'recorrente')"), 'a chave e a fila enxergam a campanha do Med');
+    }
+
+    #[TestDox('PR 9c: central inválida (só "med" vale) e "med" com o modo venda são recusadas em 422 "Pedido inválido." sem gravar nada')]
+    public function testEnvioComCentralInvalida(): void
+    {
+        $client = $this->clienteMaster();
+        $email = (string) $this->cadastradoAtivo('inv')->getEmail();
+        foreach ([['central' => 'indicacoes'], ['central' => 'comercial'], ['central' => ''], ['central' => ['med']], ['central' => 'med', 'modo' => 'venda', 'publico' => 'leads']] as $troca) {
+            $pedido = $this->pedido([$email], $troca);
+            if (($troca['modo'] ?? '') === 'venda') {
+                $pedido['modelo'] = (array) (new ModelosDeCampanha())->fixo('convite');
+            }
+            $this->postar($client, '/master/comercial/campanhas', $pedido);
+            self::assertResponseStatusCodeSame(422, json_encode($troca) ?: '');
+            self::assertSame('Pedido inválido.', $this->json($client)['erro']);
+        }
+        self::assertSame(0, $this->contar('comercial_campanha'));
+    }
+
+    #[TestDox('PR 9c: o teste com secao "med" grava a linha de teste na Central Med; secao desconhecida é recusada')]
+    public function testTesteComSecaoMed(): void
+    {
+        $client = $this->clienteMaster();
+        $modelo = (array) (new ModelosDeCampanha())->fixo('convite');
+        $this->postar($client, '/master/comercial/teste', $modelo + ['secao' => 'med']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['med'], $this->conexao()->fetchFirstColumn("SELECT central FROM comercial_campanha WHERE estado = 'teste'"));
+
+        $this->postar($client, '/master/comercial/teste', $modelo + ['secao' => 'xyz']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Pedido inválido.', $this->json($client)['erro']);
+        self::assertSame(1, $this->contar('comercial_campanha'));
+    }
+
     private function contar(string $tabela): int
     {
         return (int) $this->conexao()->fetchOne('SELECT COUNT(*) FROM ' . $tabela);
