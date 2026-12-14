@@ -9,7 +9,6 @@ use App\MasterMed\DTO\CadastroDeAvisoInput;
 use App\MasterMed\DTO\FatoDoMed;
 use App\MasterMed\DTO\Painel\LinhaDeAuditoriaDoPainel;
 use App\MasterMed\Entity\MedAviso;
-use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Exception\CadastroDeAvisoRecusado;
 use App\MasterMed\Repository\MedAvisoRepository;
