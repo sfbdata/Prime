@@ -53,7 +53,7 @@ tem documentos pessoais e nunca é commitada).
 
 | Método e caminho | Nome | Quem | Corpo | Resposta |
 |---|---|---|---|---|
-| GET `/login` | `app_login` | anônimo; Master logado também vê (a mesma tela do visitante desde 01/12, M1.2c); outro logado é redirecionado | | página |
+| GET `/login` | `app_login` | anônimo; todo logado é redirecionado para `/inicio`, inclusive o Master (14/12); só o Master, em `?ver=1`, vê a tela logado (a mesma do visitante) | `?ver=1` (link "Abrir a tela de entrada" de /master > Configurações globais) | página |
 | GET `/senha/esqueci` | `auth_senha_esqueci` | anônimo | | a página de login com o passo "Recuperar senha" aberto |
 | GET `/cadastro` | `auth_cadastro` | anônimo | | a página de login com "Criar conta e escritório" aberto |
 | POST `/senha/codigo` | `auth_senha_codigo_enviar` | anônimo | JSON `{email, _token}` (CSRF `senha_codigo`) | sempre `200 {ok:true}` (resposta neutra RN02); `429` no limite |

@@ -40,16 +40,18 @@ final class SecurityController extends AbstractController
     private const PASSOS_ABRIVEIS = ['senha', 'cadastro'];
 
     /**
-     * Tela de entrada (desenho 10, spec `login-desenho-10.md`). Anônimo vê a página; o Master logado também, igual
-     * ao visitante (os links do rodapé e quem recebe o suporte ele edita em /master > Configurações globais, M1.2c);
-     * qualquer outro logado segue para o sistema.
+     * Tela de entrada (desenho 10, spec `login-desenho-10.md`). Anônimo vê a página; quem já está logado segue para
+     * o sistema, inclusive o Master. Só o Master, em `?ver=1` (link "Abrir a tela de entrada" de /master >
+     * Configurações globais), vê a tela logado, igual ao visitante e com a prévia do tema comemorativo.
      */
     #[Route(path: '/login', name: 'app_login')]
     public function login(AuthenticationUtils $authenticationUtils, PaginaDeEntrada $paginaDeEntrada, Request $request, UserRepository $userRepository, ContaAConfirmar $contaAConfirmar, CadastroPeloGoogle $cadastroPeloGoogle, GoogleLoginApi $googleLogin, FacebookLoginApi $facebookLogin, CadastroPeloFacebook $cadastroPeloFacebook, PoliticaDeCadastro $politicaDeCadastro): Response
     {
         $logado = $this->getUser();
         $usuario = $logado instanceof User ? $logado : null;
-        if ($logado !== null && !PaginaDeEntrada::ehMaster($usuario)) {
+        // `all()` porque `?ver[]=1` faria o `get()` lançar.
+        $masterVendoATela = PaginaDeEntrada::ehMaster($usuario) && ($request->query->all()['ver'] ?? null) === '1';
+        if ($logado !== null && !$masterVendoATela) {
             return $this->redirectToRoute('homepage');
         }
 

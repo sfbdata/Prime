@@ -58,7 +58,7 @@
         <section class="mcg-grupo" data-mcg-links>
             <div class="mcg-grupo-titulo">{{ (te ~ 'links_titulo')|trans }}</div>
             <div class="mcg-campos">
-                <span class="mcg-ajuda">{{ (te ~ 'links_ajuda')|trans }} <a class="mcg-link-tela" href="{{ path('app_login') }}" target="_blank" rel="noopener">{{ (te ~ 'abrir_tela')|trans }}</a></span>
+                <span class="mcg-ajuda">{{ (te ~ 'links_ajuda')|trans }} <a class="mcg-link-tela" href="{{ path('app_login', {ver: 1}) }}" target="_blank" rel="noopener">{{ (te ~ 'abrir_tela')|trans }}</a></span>
                 {% for l in entrada.links %}
                     <form class="mcg-link" data-mcg-link="{{ l.chave }}" data-url="{{ path('auth_entrada_link_salvar', {chave: l.chave}) }}" data-oculto="{{ l.oculto ? '1' : '0' }}" novalidate>
                         <label class="mcg-campo">

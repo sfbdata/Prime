@@ -386,14 +386,14 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $crawler->filter('#lgSeg .lg-seg__links > a[href="https://www.bluejus.com.br/termos/termos-de-uso.pdf"]'));
     }
 
-    #[TestDox('O Master logado vê a mesma tela de todos: a edição dos links e de quem recebe o suporte foi para o /master (M1.2c)')]
+    #[TestDox('Em ?ver=1 o Master logado vê a mesma tela de todos: a edição dos links e de quem recebe o suporte foi para o /master (M1.2c)')]
     public function testMasterLogadoVeATelaSemFerramentas(): void
     {
         $client = static::createClient();
         $master = $this->entrarComoMaster($client);
         $this->ajustar(AjusteEntrada::chaveDoLink('termos'), null, true, $master);
 
-        $crawler = $client->request('GET', '/login');
+        $crawler = $client->request('GET', '/login?ver=1');
         self::assertResponseIsSuccessful();
 
         $raiz = $crawler->filter('#lgRaiz');
@@ -408,16 +408,39 @@ final class LoginTelaTest extends JusPrimeWebTestCase
         self::assertSame('Privacidade', $crawler->filter('#lgLinks > a[data-chave="priv"]')->attr('title'));
     }
 
-    #[TestDox('Outro usuário logado não vê a tela: é redirecionado como antes')]
-    public function testUsuarioComumLogadoERedirecionado(): void
+    /** @return iterable<string, array{list<string>, string}> */
+    public static function logadosQueVaoParaOSistema(): iterable
+    {
+        yield 'Master sem ver' => [['ROLE_SUPER_ADMIN'], '/login'];
+        yield 'Master com ver diferente de 1' => [['ROLE_SUPER_ADMIN'], '/login?ver=0'];
+        yield 'Master com lista em ver' => [['ROLE_SUPER_ADMIN'], '/login?ver[]=1'];
+        yield 'Master pedindo o cadastro' => [['ROLE_SUPER_ADMIN'], '/login?abrir=cadastro&ind=BJ-QWER2345'];
+        yield 'usuário comum' => [['ROLE_USER'], '/login'];
+        yield 'usuário comum com ver=1' => [['ROLE_USER'], '/login?ver=1'];
+    }
+
+    /** @param list<string> $papeis */
+    #[TestDox('Quem já está logado vai direto para o sistema: $url')]
+    #[DataProvider('logadosQueVaoParaOSistema')]
+    public function testLogadoVaiParaOSistema(array $papeis, string $url): void
     {
         $client = static::createClient();
-        $client->loginUser($this->criarUsuario());
+        $client->loginUser($this->criarUsuario($papeis));
         $this->marcarTermosAceitos($client);
 
-        $client->request('GET', '/login');
+        $client->request('GET', $url);
 
         self::assertResponseRedirects('/inicio');
+    }
+
+    #[TestDox('Para o anônimo, ?ver=1 não muda nada: a tela de entrada de sempre')]
+    public function testAnonimoComVerVeATela(): void
+    {
+        $crawler = static::createClient()->request('GET', '/login?ver=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form#lgForm[action="/login"]'));
+        self::assertSame('', $crawler->filter('#lgRaiz')->attr('data-abrir'));
     }
 
     #[TestDox('O olho da senha e o aviso de Caps Lock')]
