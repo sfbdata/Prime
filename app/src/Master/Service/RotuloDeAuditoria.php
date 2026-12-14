@@ -123,11 +123,6 @@ final class RotuloDeAuditoria
             return self::traduzirRecurso($acao, $mudancas, $recurso);
         }
 
-        // As três exportações do painel do Master Med (P10): rótulo legível e só a quantidade, nunca o código nem valor.
-        if (\in_array($acao, AcaoDeExportacao::valores(), true)) {
-            return self::traduzirExportacaoDoMed(AcaoDeExportacao::from($acao), $mudancas);
-        }
-
         if ($acao === 'purge') {
             return ['acao' => 'Conta excluída definitivamente', 'detalhe' => 'Purga após a quarentena de exclusão'];
         }
@@ -137,10 +132,10 @@ final class RotuloDeAuditoria
             return ['acao' => 'Alerta de consumo', 'detalhe' => sprintf('Passou de %d%% do armazenamento', (int) ($mudancas['limiar'] ?? 0))];
         }
 
-        // Limites, planos e faixas (Contribua): detalhe com os valores, ver RotuloDeAuditoriaDoEspaco.
-        $doEspaco = RotuloDeAuditoriaDoEspaco::traduzir($acao, $entidade, $mudancas, $planoDaConta);
-        if ($doEspaco !== null) {
-            return $doEspaco;
+        // Exportações do Master Med (P10) e limites, planos e faixas (Contribua, ver RotuloDeAuditoriaDoEspaco): texto próprio.
+        $proprio = self::traduzirExportacaoDoMed($acao, $mudancas) ?? RotuloDeAuditoriaDoEspaco::traduzir($acao, $entidade, $mudancas, $planoDaConta);
+        if ($proprio !== null) {
+            return $proprio;
         }
 
         $rotulos = self::ENTIDADE[$entidade] ?? ['Registro criado', 'Registro alterado', 'Registro excluído'];
@@ -161,18 +156,20 @@ final class RotuloDeAuditoria
 
     /**
      * "Dados da conta exportados", "Lista de contas exportada" e "Relatório de contas gerado" (spec master-med 4, regra 2):
-     * a conta leva "Portabilidade pedida pelo titular"; a lista e o Relatório, só a quantidade de contas.
+     * a conta leva "Portabilidade pedida pelo titular"; a lista e o Relatório, só a quantidade de contas. Nulo quando a ação não é
+     * uma exportação do painel do Master Med.
      *
      * @param array<string, mixed> $mudancas
      *
-     * @return array{acao: string, detalhe: string}
+     * @return array{acao: string, detalhe: string}|null
      */
-    private static function traduzirExportacaoDoMed(AcaoDeExportacao $acao, array $mudancas): array
+    private static function traduzirExportacaoDoMed(string $acao, array $mudancas): ?array
     {
-        return match ($acao) {
+        return match (AcaoDeExportacao::tryFrom($acao)) {
             AcaoDeExportacao::Conta => ['acao' => 'Dados da conta exportados', 'detalhe' => 'Portabilidade pedida pelo titular'],
             AcaoDeExportacao::Lista => ['acao' => 'Lista de contas exportada', 'detalhe' => self::quantidadeDeContas($mudancas)],
             AcaoDeExportacao::Relatorio => ['acao' => 'Relatório de contas gerado', 'detalhe' => self::quantidadeDeContas($mudancas)],
+            null => null,
         };
     }
 

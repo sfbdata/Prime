@@ -105,7 +105,6 @@ final class MontarPainelDoMasterMedUseCase
         $contas = $leitura->contas;
         $usuarios = $this->usuarios->listadosDeContasVivas();
         $inscricoesPorConta = $leitura->inscricoesPorConta;
-        $totais = $leitura->totais;
         $armazenamento = $leitura->armazenamento;
 
         $chamados = $this->chamadosEIndicacoes->chamados($agora);
@@ -115,10 +114,10 @@ final class MontarPainelDoMasterMedUseCase
         $revisao = $this->revisao($contas, $inscricoesPorConta);
 
         return new PainelDoMasterMedOutput(
-            indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento, $patrocinios->receitaDoMesEmCentavos),
+            indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $leitura->totais, $armazenamento, $patrocinios->receitaDoMesEmCentavos),
             grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
             alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados), ...$patrocinios->alertas],
-            contas: $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora),
+            contas: $this->linhasDasContas($contas, $inscricoesPorConta, $leitura->totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora),
             usuarios: $this->linhasDosUsuarios($usuarios, $inscricoesPorConta),
             revisaoDeCrm: $revisao,
             pendentesDaRevisao: \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente)),
