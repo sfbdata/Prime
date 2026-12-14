@@ -72,4 +72,77 @@ class MedConsumoDoMesRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
     }
+
+    /**
+     * Atendimentos e documentos de cada conta viva, somando todos os meses guardados.
+     *
+     * @return array<int, array{atendimentos: int, documentos: int}> id da conta (id interno) => totais
+     */
+    public function totaisPorContaViva(): array
+    {
+        $linhas = $this->createQueryBuilder('c')
+            ->select('IDENTITY(c.conta) AS contaId, SUM(c.atendimentos) AS atendimentos, SUM(c.documentos) AS documentos')
+            ->join('c.conta', 'k')
+            ->andWhere('k.situacao IN (:vivas)')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->groupBy('c.conta')
+            ->getQuery()
+            ->getArrayResult();
+
+        $saida = [];
+        foreach ($linhas as $linha) {
+            $saida[(int) $linha['contaId']] = ['atendimentos' => (int) $linha['atendimentos'], 'documentos' => (int) $linha['documentos']];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Armazenamento usado no mês mais recente de cada conta viva (é estoque, não soma de meses).
+     *
+     * @return array<int, int> id da conta (id interno) => bytes
+     */
+    public function armazenamentoMaisRecentePorContaViva(): array
+    {
+        $linhas = $this->createQueryBuilder('c')
+            ->select('IDENTITY(c.conta) AS contaId, c.armazenamentoUsado AS armazenamento')
+            ->join('c.conta', 'k')
+            ->andWhere('k.situacao IN (:vivas)')
+            ->andWhere('c.mes = (SELECT MAX(c2.mes) FROM ' . MedConsumoDoMes::class . ' c2 WHERE c2.conta = c.conta)')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->getQuery()
+            ->getArrayResult();
+
+        $saida = [];
+        foreach ($linhas as $linha) {
+            $saida[(int) $linha['contaId']] = (int) $linha['armazenamento'];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Atendimentos de cada mês somando as contas vivas (série do gráfico "Crescimento").
+     *
+     * @return array<string, int> `AAAA-MM` => atendimentos
+     */
+    public function atendimentosPorMesDasContasVivas(): array
+    {
+        $linhas = $this->createQueryBuilder('c')
+            ->select('c.mes AS mes, SUM(c.atendimentos) AS atendimentos')
+            ->join('c.conta', 'k')
+            ->andWhere('k.situacao IN (:vivas)')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->groupBy('c.mes')
+            ->orderBy('c.mes', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        $saida = [];
+        foreach ($linhas as $linha) {
+            $saida[(string) $linha['mes']] = (int) $linha['atendimentos'];
+        }
+
+        return $saida;
+    }
 }

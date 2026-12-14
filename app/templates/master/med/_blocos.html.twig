@@ -31,3 +31,23 @@
         {{ extra }}
     </div>
 {% endmacro %}
+
+{# `et()` do desenho (L48-49, L82): selo de situação. `classe` é ok, al, no, az, ci ou rx. #}
+{% macro selo(texto, classe) %}
+    <span class="mmed-et mmed-et-{{ classe }}">{{ texto }}</span>
+{% endmacro %}
+
+{# `medico(c)` do desenho (L81): avatar com as iniciais, nome e, abaixo, "CRM/UF número · RQE x". #}
+{% macro medico(nome, iniciais, crm, rqe, verde = true) %}
+    <span class="mmed-nm"><span class="mmed-av{{ verde ? ' mmed-av-med' }}">{{ iniciais }}</span><span class="mmed-nm-txt"><b>{{ nome ?? 'master.med.sem_nome'|trans }}</b>{% if crm %}<span class="mmed-sub">{{ rqe ? 'master.med.crm.crm_e_rqe'|trans({crm: crm, rqe: rqe}) : crm }}</span>{% endif %}</span></span>
+{% endmacro %}
+
+{# Cabeçalho da tabela (`tabela()`, L262-266). `colunas` é uma lista de [ícone, chave da tradução]; ícone vazio = coluna sem título. #}
+{% macro cabecalho(classe, colunas) %}
+    <div class="mmed-th {{ classe }}">{% for c in colunas %}<span>{% if c[0] %}<i class="bi {{ c[0] }}"></i>{% endif %}{% if c[1] %}{{ ('master.med.coluna.' ~ c[1])|trans }}{% endif %}</span>{% endfor %}</div>
+{% endmacro %}
+
+{# Botão de ícone (`.ic`) que ainda não funciona: desativado, com o motivo e o nome da ação para quem usa leitor de tela. #}
+{% macro icone_desativado(icone, rotulo) %}
+    <button type="button" class="mmed-ic" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" aria-label="{{ rotulo }}" title="{{ 'master.med.aguardando_dados'|trans }}" data-mmed-aguardando><i class="bi {{ icone }}"></i></button>
+{% endmacro %}

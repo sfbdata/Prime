@@ -6,6 +6,7 @@ namespace App\Master\Controller;
 
 use App\Entity\Auth\User;
 use App\Master\Service\RegraDosMasters;
+use App\MasterMed\UseCase\MontarPainelDoMasterMedUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -18,13 +19,15 @@ use Symfony\Component\Routing\Attribute\Route;
  * recebem 403 e o anônimo vai ao login (access_control). Sem `#[IsGranted('ROLE_SUPER_ADMIN')]`, de propósito: o
  * Master Med não é Master e só esta rota lhe é aberta.
  *
- * A página é a casca do desenho 21: as 17 abas em estado vazio e os indicadores em zero, porque nenhum dado do Med
- * chega ao BlueJus ainda. Nenhum dado de demonstração do protótipo vem para cá.
+ * A página é a do desenho 21. As abas Visão geral, Contas, Usuários e CRMs e Revisão de CRM mostram o que o espelho
+ * do Med guarda (só leitura, `MontarPainelDoMasterMedUseCase`); sem dado, ficam como a casca: estado vazio e
+ * indicadores em zero. As demais abas seguem em estado vazio. Nenhum dado de demonstração do protótipo vem para cá.
  */
 final class PainelMasterMedController extends AbstractController
 {
     public function __construct(
         private readonly RegraDosMasters $regraDosMasters,
+        private readonly MontarPainelDoMasterMedUseCase $montarPainel,
     ) {
     }
 
@@ -36,6 +39,8 @@ final class PainelMasterMedController extends AbstractController
             throw $this->createAccessDeniedException('Só o Master pode abrir a central do Med BlueJus.');
         }
 
-        return $this->render('master/med/painel.html.twig');
+        return $this->render('master/med/painel.html.twig', [
+            'painel' => $this->montarPainel->executar(new \DateTimeImmutable()),
+        ]);
     }
 }
