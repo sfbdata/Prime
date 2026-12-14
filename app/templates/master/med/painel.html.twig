@@ -44,9 +44,9 @@
 ] %}
 {# Contadores das abas (`qt`, desenho L569): só aparecem acima de zero. Contas e Usuários e CRMs contam as linhas; a
    Revisão de CRM conta só as pendentes (spec master-med.md §3); a Auditoria conta as linhas da trilha; Chamados conta os
-   chamados listados (os não concluídos); Patrocínio conta todos os patrocínios (o `qt` de `pub` do desenho, L568). Indicações não tem
-   contador (o desenho não o mostra). #}
-{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao, audit: painel.auditoria|length, sd: painel.chamados|length, pub: painel.patrocinios|length} %}
+   chamados listados (os não concluídos); Patrocínio conta todos os patrocínios (o `qt` de `pub` do desenho, L568); Artigos conta os
+   artigos listados (o `qt` de `blog`, L569; o rascunho não entra). Indicações não tem contador (o desenho não o mostra). #}
+{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao, audit: painel.auditoria|length, sd: painel.chamados|length, pub: painel.patrocinios|length, blog: painel.artigos|length} %}
 {# O mês corrente escrito por extenso, nos números do Financeiro que valem só para ele (ajustes, custo e resultado). #}
 {% set mesRef = painel.mesCorrente ?? date() %}
 {% set mesEscrito = 'master.med.mes_corrente'|trans({mes: ('master.med.mes_extenso.m' ~ mesRef|date('m'))|trans, ano: mesRef|date('Y')}) %}
@@ -592,11 +592,51 @@
     </section>
 
     {# ---------- Artigos e conteúdo (V.blog, L527-536) ---------- #}
+    {# Uma linha por artigo de conta viva (sem os rascunhos, que o médico guarda no Med), do mais novo para o mais antigo, na
+       grade `.gh` do desenho: título, autor, data, análise, (vazia) e situação com o botão "Liberar ou bloquear". O título e o
+       autor são os únicos textos do artigo que vêm do Med (escape normal; nunca o texto do artigo). O botão PEDE ao Med e
+       abre a janela do painel (abaixo) com só as ações que cabem; fica desligado sem o Med conectado ou com pedido aberto do
+       artigo. Sem artigo, a casca. #}
     <section class="mmed-secao" id="mmed-secao-blog" data-mmed-secao="blog" role="tabpanel" aria-labelledby="mmed-aba-blog" hidden>
-        <div class="mmed-card">
+        <div class="mmed-card"{% if painel.artigos %} data-mmed-filtravel{% endif %}>
             {{ bloco.titulo('master.med.aba.blog'|trans, 'master.med.blog.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-trava', 'bi-journal-check', 'master.med.blog.regra'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.artigos %}
+                {% if not painel.medConectado %}{{ bloco.aviso('mmed-info', 'bi-plug', 'master.med.pedido.desconectado'|trans) }}{% endif %}
+                <div class="mmed-bar">
+                    <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.blog.busca'|trans }}" aria-label="{{ 'master.med.blog.busca'|trans }}"></span>
+                </div>
+                {{ bloco.cabecalho('mmed-gh', [['bi-journal-text', 'titulo'], ['bi-person', 'autor'], ['bi-calendar', 'data'], ['bi-search', 'analise'], ['', ''], ['bi-activity', 'situacao']]) }}
+                {% for a in painel.artigos %}
+                    {% set analiseEscrita = ('master.med.blog.analise.' ~ a.analise)|trans %}
+                    {% set seloDoArtigo = a.situacao == 'publicado' ? 'ok' : (a.situacao == 'bloqueado' ? 'no' : 'az') %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-artigo="{{ a.idNoMed }}" data-mmed-busca="{{ a.busca }}">
+                        <span data-r="{{ 'master.med.rotulo.titulo'|trans }}"><b>{{ a.titulo }}</b>
+                            {% if a.pedido.estado != 'nenhum' %}<span class="mmed-sub" data-mmed-pedido="{{ a.pedido.estado }}">{{ a.pedido.estado == 'aguardando' ? 'master.med.pedido.aguardando'|trans : (a.pedido.estado == 'recusado' ? 'master.med.pedido.recusado'|trans({motivo: a.pedido.motivo}) : 'master.med.pedido.sem_resposta'|trans) }}</span>{% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.autor'|trans }}"><span class="mmed-sub">{{ a.autor }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.data'|trans }}"><b>{{ a.data|date('d/m/Y') }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.analise'|trans }}"><span class="mmed-sub">{{ analiseEscrita }}</span></span>
+                        <span></span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}"><span class="mmed-ac">
+                            {{ bloco.selo(('master.med.blog.selo.' ~ a.situacao)|trans, seloDoArtigo) }}
+                            {% if not painel.medConectado %}
+                                {{ bloco.icone_desligado('bi-arrow-repeat', 'master.med.blog.acao'|trans, 'master.med.pedido.desconectado'|trans) }}
+                            {% elseif a.pedido.aguardando %}
+                                {{ bloco.icone_desligado('bi-arrow-repeat', 'master.med.blog.acao'|trans, 'master.med.pedido.desligado_artigo'|trans) }}
+                            {% else %}
+                                {{ bloco.icone_artigo('bi-arrow-repeat', 'master.med.blog.acao'|trans, a.titulo, 'master.med.blog.janela.situacao_atual'|trans({situacao: ('master.med.blog.selo.' ~ a.situacao)|trans}),
+                                    'liberar' in a.acoes ? {url: path('master_med_artigo_acao', {idNoMed: a.idNoMed, acao: 'liberar'}), token: csrf_token('master_med_artigo_liberar_' ~ a.idNoMed)} : null,
+                                    'bloquear' in a.acoes ? {url: path('master_med_artigo_acao', {idNoMed: a.idNoMed, acao: 'bloquear'}), token: csrf_token('master_med_artigo_bloquear_' ~ a.idNoMed)} : null,
+                                    a.avisoAoLiberar ? 'master.med.blog.janela.aviso_liberar'|trans({analise: analiseEscrita}) : '') }}
+                            {% endif %}
+                        </span></span>
+                    </div>
+                {% endfor %}
+                <div class="mmed-vz" data-mmed-vazio data-mmed-vazio-filtro hidden><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
@@ -733,6 +773,37 @@
                 <small class="mmed-orc-erro" role="alert" data-mmed-orc-erro hidden>{{ 'master.med.orcamento.erro'|trans }}</small>
             </div>
             <div class="mmed-conf-rodape"><button type="button" class="mmed-conf-cancelar" data-mmed-orc-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button><button type="button" class="mmed-conf-ok" data-mmed-orc-ok>{{ 'master.med.orcamento.botao'|trans }}</button></div>
+        </div></div>
+    </div>
+    {% endif %}
+
+    {# Janela "Liberar ou bloquear" do artigo (o botão `data-art` do desenho, L636-640, que alternava a situação sem perguntar):
+       mostra o título, avisa antes de liberar um artigo que a conferência não aprovou e, ao bloquear, pede o motivo numa
+       lista. É um formulário de verdade (POST com o token da ação escolhida): o script preenche a ação, o token e o aviso a
+       partir dos data-mmed-art-* do botão da linha, só com textContent e value; o servidor valida tudo. #}
+    {% if painel.artigos %}
+    <div class="mmed-jan-fundo" data-mmed-art hidden>
+        <div class="mmed-jan-veu" data-mmed-art-fechar></div>
+        <div class="mmed-jan-pos"><div class="mmed-conf" role="dialog" aria-modal="true" aria-labelledby="mmed-art-titulo">
+            <form method="post" action="" data-mmed-envio data-mmed-art-form>
+                <input type="hidden" name="_token" value="">
+                <div class="mmed-conf-topo"><i class="bi bi-arrow-repeat"></i><b id="mmed-art-titulo">{{ 'master.med.blog.janela.titulo'|trans }}</b></div>
+                <div class="mmed-conf-texto mmed-orc-corpo">
+                    <b data-mmed-art-nome></b>
+                    <small data-mmed-art-situacao></small>
+                    <small class="mmed-orc-erro" role="alert" data-mmed-art-aviso hidden></small>
+                    <div data-mmed-art-motivo-bloco hidden><label class="mmed-f">{{ 'master.med.blog.janela.motivo'|trans }}<select class="mmed-in" name="motivo" required data-mmed-art-motivo>
+                        <option value="" selected disabled></option>
+                        {% for motivo in enum_cases('App\\MasterMed\\Enum\\MotivoDoBloqueioDoArtigo') %}<option value="{{ motivo.value }}">{{ ('master.med.blog.analise.motivo.' ~ motivo.value)|trans }}</option>{% endfor %}
+                    </select></label></div>
+                    <small>{{ 'master.med.blog.janela.dica'|trans }}</small>
+                </div>
+                <div class="mmed-conf-rodape">
+                    <button type="button" class="mmed-conf-cancelar" data-mmed-art-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button>
+                    <button type="submit" class="mmed-conf-ok" data-mmed-art-liberar formnovalidate>{{ 'master.med.blog.janela.liberar'|trans }}</button>
+                    <button type="submit" class="mmed-conf-ok mmed-conf-perigo" data-mmed-art-bloquear>{{ 'master.med.blog.janela.bloquear'|trans }}</button>
+                </div>
+            </form>
         </div></div>
     </div>
     {% endif %}

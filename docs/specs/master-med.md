@@ -126,6 +126,14 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).
+- 14/12, PR 9a (aba Artigos e conteúdo, migration `Version20261214160000`, tabela `med_artigo`): fatos `artigo.enviado` e
+  `artigo.atualizado` (retrato completo, o mais antigo é descartado), conferência diária na seção `artigos`, aba `blog` com a
+  grade `.gh` e a janela "Liberar ou bloquear" (ordens `artigo.liberar` e `artigo.bloquear`, ligadas por `ultima_ordem`).
+  Decisões: o rascunho é guardado e não aparece; rascunho ausente da conferência é removido como qualquer ausente; o motivo
+  do bloqueio é uma lista fixa (promessa de resultado, superlativo, sensacionalismo, autopromoção, imagem que identifica
+  paciente, outro motivo); liberar artigo "A revisar" ou "Não conforme" avisa e é permitido; o título do artigo não vai à
+  trilha nem aos logs; `resultado_da_conferencia` tem 40 e `motivo` 60 caracteres, e o fato com código fora do formato
+  da lista fechada é recusado.
 
 ## 1. O que é, em uma página
 
@@ -665,7 +673,7 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedConsumoDoMes` | indicadores I5 a I7 e aba 4 | conta, mes, atendimentos, documentos, armazenamentoUsado (aproximado), usuarios |
 | `MedSiteDoDia` | abas 6 e 14 | conta, dia, origem, visitas, contatos (disponibilidade, tempoDeAbertura e erros só quando o Med medir) |
 | `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, minutos, valorDaHoraCentavos, aprovadoEm, ultimaOrdem (o Med manda minutos e não manda a conclusão: não há `concluidoEm`) |
-| `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao |
+| `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao (rascunho, em_conferencia, publicado, bloqueado), ultimaOrdem (liga o pedido do Master), instanteDoUltimoFato |
 | `MedIndicacao` | aba 10 | idNoMed, contaQueIndicou, nomeDoIndicado, data, situacao (sem coluna `premio`: o prêmio vem da situação) |
 | `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, ufs (nulo = todas), valorMensalCentavos, noAr, ultimaOrdem, criadoPor, criadoPorNome (cadastro do BlueJus, não espelho) |
 | `MedCampanha` | aba 9 | nome, publico, envioEm, enviados, abertura, situacao |
