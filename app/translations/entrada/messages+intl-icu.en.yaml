@@ -9,6 +9,14 @@ entrada:
         expirada: Your session expired due to inactivity. Sign in again.
         # "Sign out of all devices" in My Profile: the device that was left out sees this on /login.
         encerrada_em_todos: Your session was ended on all devices. Sign in again.
+    # Tab left open in another account (ContaDaPaginaListener, spec protecao-das-abas-na-troca-de-conta).
+    conta_trocada:
+        titulo: You switched accounts
+        pagina: 'This page was opened in another account, and nothing was saved. You are now signed in as {email}. To copy what you wrote, use your browser''s Back button.'
+        inicio: Go to the home page
+        dados: You switched accounts in this browser. Nothing was saved. Reload the page.
+        faixa: 'You switched accounts in this browser. This page belongs to the previous account and what you sent was not saved. If you need to, copy what you wrote before reloading.'
+        recarregar: Reload
     # Two-step verification at sign-in (spec duas-etapas): /login flashes and POST /login/segunda-etapa responses.
     duas_etapas:
         cancelada: 'Sign-in canceled: two-step verification is on for this account.'

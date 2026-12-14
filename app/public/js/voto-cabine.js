@@ -217,8 +217,9 @@
         return null;
     }
 
+    /* O número entra na comparação porque na simulação da equipe (aba Votar e "Ver na urna") todas as opções têm id 0. */
     function jaEscolhida(o) {
-        return c.escolhas.some(function (e) { return o.nulo ? e.nulo && e.numero === o.numero : !e.nulo && e.id === o.id; });
+        return c.escolhas.some(function (e) { return o.nulo ? e.nulo && e.numero === o.numero : !e.nulo && e.id === o.id && e.numero === o.numero; });
     }
 
     function podeTeclar() {
@@ -328,6 +329,23 @@
         return quadro;
     }
 
+    /* Dica de como votar e "Conhecer candidaturas"; na pauta sem cartões (deliberação), a lista das opções vem antes. */
+    function dicaDaPauta(p) {
+        var dica = el('div', 'uRod uRodDica');
+        var s = el('span', 'uRodTx');
+        s.appendChild(document.createTextNode(vagasDa(p) > 1 ? texto('dica_varios', {n: String(vagasDa(p))}) : texto(p.eleicao ? 'dica_branco' : 'dica')));
+        dica.appendChild(s);
+        dica.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
+        if (!p.eleicao) {
+            s.insertBefore(el('b', 'uOpcT', p.opcoes.filter(function (o) { return !o.abstencao; }).map(function (o) {
+                return numeroDe(p, o) + ' = ' + o.rotulo;
+            }).join('     ')), s.firstChild);
+            // separa a lista de opções da frase da dica (sem isso as duas ficam coladas)
+            s.insertBefore(document.createElement('br'), s.childNodes[1]);
+        }
+        return dica;
+    }
+
     function telaVotando() {
         var p = pautaAtual();
         var dig = digitosDa(p);
@@ -385,8 +403,18 @@
             linha.appendChild(fotoDaUrna(achou));
         }
         wrap.appendChild(linha);
-        if ((completo && !repetido) || c.branco || (c.escolhas.length > 0 && !c.dig)) {
-            var rod = el('div', 'uRod uFade');
+        var pronto = (completo && !repetido) || c.branco;
+        /* Várias vagas, com vaga sobrando e nada digitado: os cartões continuam na tela para a próxima escolha, e o rodapé
+           CONFIRMA/CORRIGE vem abaixo da dica (CONFIRMA sem número termina; CORRIGE desfaz o último nome). */
+        var entreEscolhas = !pronto && c.escolhas.length > 0 && !c.dig;
+        if (!pronto) {
+            if (p.eleicao) {
+                wrap.appendChild(cartoesDaPauta(p));
+            }
+            wrap.appendChild(dicaDaPauta(p));
+        }
+        if (pronto || entreEscolhas) {
+            var rod = el('div', 'uRod uFade' + (entreEscolhas ? ' uRodSegue' : ''));
             rod.appendChild(document.createTextNode(texto('rodape_titulo')));
             rod.appendChild(document.createElement('br'));
             rod.appendChild(el('b', 'uVerde', texto('rodape_confirma').split(' ')[0]));
@@ -395,22 +423,6 @@
             rod.appendChild(el('b', 'uLaranja', texto('rodape_corrige').split(' ')[0]));
             rod.appendChild(document.createTextNode(' ' + texto('rodape_corrige').split(' ').slice(1).join(' ')));
             wrap.appendChild(rod);
-        } else {
-            var dica = el('div', 'uRod uRodDica');
-            var s = el('span', 'uRodTx');
-            s.appendChild(document.createTextNode(vagasDa(p) > 1 ? texto('dica_varios', {n: String(vagasDa(p))}) : texto(p.eleicao ? 'dica_branco' : 'dica')));
-            dica.appendChild(s);
-            dica.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
-            if (p.eleicao) {
-                wrap.appendChild(cartoesDaPauta(p));
-            } else {
-                s.insertBefore(el('b', 'uOpcT', p.opcoes.filter(function (o) { return !o.abstencao; }).map(function (o) {
-                    return numeroDe(p, o) + ' = ' + o.rotulo;
-                }).join('     ')), s.firstChild);
-                // separa a lista de opções da frase da dica (sem isso as duas ficam coladas)
-                s.insertBefore(document.createElement('br'), s.childNodes[1]);
-            }
-            wrap.appendChild(dica);
         }
         return wrap;
     }

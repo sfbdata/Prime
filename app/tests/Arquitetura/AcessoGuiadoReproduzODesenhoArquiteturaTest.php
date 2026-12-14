@@ -146,7 +146,7 @@ final class AcessoGuiadoReproduzODesenhoArquiteturaTest extends TestCase
             self::assertStringNotContainsString($antigo, $guia, $antigo);
         }
         $modal = $this->ler('public/css/configuracoes-usuario.css');
-        foreach (['rgba(15, 32, 43, .45)', 'min(560px, 100%)', '#0a6fa0', 'letter-spacing: 1.4px', 'max-height: 300px', '2147483200'] as $valor) {
+        foreach (['rgba(15, 32, 43, .45)', 'min(820px, 100%)', 'max-height: 90vh', 'width: 208px', 'min-height: 390px', '@media (max-width: 700px)', '#0a6fa0', 'letter-spacing: 1.4px', 'max-height: 300px', '2147483200'] as $valor) {
             self::assertStringContainsString($valor, $modal, $valor);
         }
     }

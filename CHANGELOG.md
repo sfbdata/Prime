@@ -8,6 +8,41 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.37.0] - 2026-12-14
+
+### Adicionado
+
+- Verificação em duas etapas nas Configurações (spec duas-etapas, PR3; desenhos `bj-config.js` e `bj-2fa.js` de 11/12/26): seção SEGURANÇA DA ENTRADA no modal, entre CONTA e ACESSO GUIADO, com o estado, os códigos de recuperação restantes e os botões Ativar, Desativar e Gerar novos códigos. Ativação em três passos (chave, código, códigos de recuperação com copiar e baixar). Desativar e gerar códigos aceitam também um código de recuperação, como no desenho: quem perdeu o celular consegue trocar de aparelho sozinho. A trilha de auditoria diz com qual código a mudança foi confirmada. Script em `js/duas-etapas-config.js`; a chave e os códigos saem da página ao fechar a janela.
+- Master Med, ações das abas do grupo 1 (spec `docs/specs/master-med.md` 2 D4 e D6, 4 regras 2 e 16, 7.3, 9 e 13 PR 5): na aba Contas, suspender, reativar e excluir viram formulários POST (`/master/med/contas/{idNoMed}/suspender|reativar|excluir`, CSRF por ação e conta, guarda `RegraDosMasters::podeAdministrarOMed`). Cada clique só PEDE ao Med (`PedirMudancaDaContaDoMedUseCase`, ordens `conta.suspender` com o motivo `decisao_do_master`, `conta.reativar`, `conta.excluir`); o espelho só muda quando o Med confirma. Recusa sem gravar nada quando o Med não está conectado, a conta não está viva, a ação não cabe na situação ou o último pedido ainda segura a conta (`MedOrdem::seguraAConta`, conferido dentro da trava `lock.med_ordens` da conta): sem resposta, ou confirmado e ainda sem o fato que muda o espelho, até o prazo de 24 h. Excluir exige `confirmada=1`, que a janela preenche.
+- Revisão de CRM: "Marcar como conferido" (`/master/med/contas/{idNoMed}/crm-conferido`, `MarcarCrmConferidoUseCase`) grava `conferidaEm` e `conferidaPor` na inscrição principal e nas secundárias, pelo relógio injetado, no BlueJus apenas (o Med ainda não tem tipo de ordem para isso). `MedInscricao` passou a ser `Auditavel`: o ato cai no `audit_log` sem escritório ("Plataforma (sem conta)"). Sem RQE o servidor exige `sem_rqe=1` (a janela de confirmação do desenho preenche). Já conferida ou conta suspensa: recusa. Dois cliques juntos registram uma conferência só (trava por conta).
+- Painel: cada conta traz o estado do último pedido (aguardando, recusado com o motivo traduzido, sem resposta) numa consulta só, e se o Med está conectado. Sem o Med conectado, suspender, reativar e excluir ficam desligados e a aba Contas mostra "O Med ainda não está conectado.". Excluir abre a janela de confirmação do desenho 05 com o texto da D4 (365 dias). A mensagem da ação aparece num toast dentro da página (guardada na sessão, não no flash do sistema). Textos novos em pt_BR e en; sem migration.
+- Master do Med (/master/med): as abas Visão geral, Contas e consultórios, Usuários e CRMs e Revisão de CRM passam a mostrar o que o Med já enviou ao espelho, só para leitura: os 8 indicadores, o gráfico "Crescimento", "Precisa da sua atenção" (questionário abaixo de 100%, especialidade sem RQE e site retido), a tabela de contas com busca, filtros, fila de publicação e a janela "Ver detalhes", a tabela de usuários com o aviso de CRM repetido e a Revisão de CRM. Conta excluída e usuário removido ficam fora de tudo. As ações que dependem do Med (simular, exportar, suspender, reativar, excluir, marcar como conferido) aparecem desativadas até o P5b.
+- Master Med, abas do grupo 2 só para leitura (spec `docs/specs/master-med.md` seção 4, regras 4 a 7, e seção 9): Planos e armazenamento, Financeiro, Desempenho dos sites e Segurança e auditoria passam a mostrar uma linha por conta viva (ou a trilha), com as tabelas do desenho 21 (`.gh`, `.gdes`, `.gaud`, barra `.bq`) e o modo cartão no celular. Sem conta viva e sem linha na trilha, cada aba continua como a casca.
+- Planos: armazenamento usado (mês mais recente do consumo) de limite, com barra de percentual que para em 100; sem limite informado, só o usado e "sem limite informado". Usuários ativos da conta no espelho e "de N liberados" quando há limite. Modalidade e agenda, ou "não informado". "Ajustar limite de armazenamento" fica visível e desligada, com o motivo no title (o Med ainda não aceita a ordem).
+- Financeiro: mensalidade R$ 0,00 (plano gratuito), custo e ajustes "-" (ainda sem fonte), consumo em GB e o selo "Em operação" ou "Sem custo" (conta suspensa). Os 4 números do topo seguem em zero.
+- Desempenho: o Med ainda não mede, então as contas mostram "-" e o selo "Sem medição"; a suspensa mostra "fora do ar" e "Suspensa". Nunca "Saudável" nem "Observar".
+- Auditoria: nova trilha de leitura (`MontadorDaTrilhaDeAuditoria`) montada do que o BlueJus guarda do Med, sem ler `audit_log` e sem decifrar o `dados` da ordem: pedidos ao Med e as respostas (confirmada, recusada com o motivo traduzido, sem resposta), conferências de CRM (uma linha por ato), contas criadas (inclusive as que saíram) e mensagens do Med recusadas (texto genérico). Janela de 12 meses, no máximo 1000 linhas e teto de 200 para as mensagens recusadas; busca no cliente por ação, conta, detalhe e responsável; contador da aba com o total de linhas.
+- Sem migration, sem consulta por linha. Textos novos em pt_BR e en.
+- Documentos da pasta (e a importação em lote, que usa o mesmo envio) passam a aceitar compactados .tar e .gz (application/x-tar, application/gzip), conferidos pelo conteúdo, até 50 MB e guardados como estão, sem compressão.
+- O aviso do compactado na importação em lote passa a contar também .tar e .gz.
+
+### Alterado
+
+- Backup e Exportação de Dados, PR 2 de 2 do ZIP no R2 (spec `docs/specs/backup-e-exportacao-de-dados.md`, seção 9): o ZIP pronto vai para `core/backups/` no R2 e sai do disco da VPS. Sem R2, ou se o envio falhar, fica no disco como antes.
+- O download continua na mesma rota, só para o dono e com a mesma auditoria, e passa pelo servidor em blocos, com retomada (`Range`).
+- Vencimento, falha ao concluir e purga do escritório (LGPD) apagam o ZIP no R2 na hora; o que não sair aparece no resultado da purga.
+- Janela Configurações com menu lateral (desenho `bj-config.js` de 14/12/26): as seções que já existiam ficam em cinco abas (Conta e segurança, Minha tela, Aparência, Escritório, Ajuda e privacidade), com cabeçalho e rodapé fixos e a largura nova de 820px. No celular o menu vira uma faixa no topo com os ícones. Aba sem nenhuma seção para a pessoa não aparece. Seção nova Privacidade e cookies, que abre a janela de cookies já existente. Nenhuma seção saiu; "Restaurar padrão" continua valendo para todas. Sem o Expediente, a janela abria com erro no JavaScript (a lista de atalhos não existe) e o foco não ia para o X: corrigido. Os atalhos flutuantes e o envio de documentos ao FinBlue, que o desenho mostra, não existem no sistema e ficaram fora.
+
+### Corrigido
+
+- A marca de sessão `termo_aceito_versao` é apagada a cada entrada. Antes, quem entrava com uma conta por cima de outra, sem sair, herdava a marca da conta anterior e não passava pela tela de aceite dos Termos de Uso.
+- Urna do Voto com mais de uma vaga: depois da primeira escolha, com vaga sobrando e nada digitado, os cartões dos candidatos (ou a lista de opções, na deliberação) continuam na tela, com os já escolhidos desligados, junto da dica de que CONFIRMA sem número termina e do rodapé CONFIRMA/CORRIGE. Na simulação da equipe (aba Votar e "Ver na urna"), o segundo nome não é mais tratado como repetido. No celular, a urna mais alta que a tela rola desde o topo. O servidor e a pauta de uma vaga não mudam.
+
+### Segurança
+
+- Verificação em duas etapas, janela do código na tela de entrada (spec duas-etapas, PR2; desenho "10 - Login - VS 11.12.26"): com a senha conferida, o `/login` abre a janela com o código de seis dígitos, o contador da troca e a opção do código de recuperação. O envio é por `fetch` (`js/auth/segunda-etapa.js`), com a recusa dentro da janela; sem JavaScript os mesmos formulários funcionam. Cancelar, X, Esc e clicar fora desistem também no servidor. CSS próprio em `css/duas-etapas.css`, que a janela das Configurações vai reaproveitar.
+- Verificação em duas etapas (TOTP), parte do servidor (spec duas-etapas, PR1): 4 colunas novas em `user` (migration `Version20261211170000`), ativação em dois passos, desativar e gerar códigos de recuperação com o código atual, conferência na entrada com anti-reuso, lock e limite de 5 tentativas em 15 minutos, 8 códigos de recuperação de uso único e o comando `app:auth:zerar-duas-etapas` para o suporte. Quem tem a verificação ligada só entra depois do código (senha, Google ou Facebook). Ativar, desativar ou zerar encerra as outras sessões e o "Manter conectado". O segredo vai cifrado e os códigos só como resumo; nenhum deles entra na auditoria.
+
 ## [3.36.0] - 2026-12-11
 
 ### Adicionado
@@ -3268,7 +3303,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.36.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.37.0...HEAD
+[3.37.0]: https://github.com/sfbdata/Prime/compare/v3.36.0...v3.37.0
 [3.36.0]: https://github.com/sfbdata/Prime/compare/v3.35.0...v3.36.0
 [3.35.0]: https://github.com/sfbdata/Prime/compare/v3.34.0...v3.35.0
 [3.34.0]: https://github.com/sfbdata/Prime/compare/v3.33.0...v3.34.0
