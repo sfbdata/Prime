@@ -11,7 +11,7 @@ const path = require('node:path');
 class No {
     constructor(atributos = {}, filhos = []) {
         this.atributos = { ...atributos }; this.childNodes = []; this.ouvintes = {}; this.texto = ''; this.value = ''; this.focado = 0;
-        this.disabled = false; this.offsetParent = {}; this.dataset = {}; this.classes = new Set();
+        this.disabled = false; this.offsetParent = {}; this.dataset = {}; this.classes = new Set(); this.style = {};
         this.hidden = 'hidden' in atributos;
         Object.keys(atributos).filter((a) => a.startsWith('data-')).forEach((a) => {
             this.dataset[a.slice(5).replace(/-(\w)/g, (_, l) => l.toUpperCase())] = atributos[a];
@@ -27,6 +27,10 @@ class No {
     setAttribute(n, v) { this.atributos[n] = v; }
     removeAttribute(n) { delete this.atributos[n]; }
     todos() { return this.childNodes.filter((n) => n instanceof No).flatMap((n) => [n, ...n.todos()]); }
+    closest(seletor) { for (let n = this; n; n = n.parentElement) { if (seletor === '[hidden]' ? n.hidden : n.bate(seletor)) { return n; } } return null; }
+    appendChild(n) { this.append(n); }
+    remove() { this.parentElement.childNodes = this.parentElement.childNodes.filter((n) => n !== this); }
+    select() { this.selecionado = true; }
     contains(no) { return no === this || this.todos().includes(no); }
     bate(seletor) {
         return seletor.split(',').some((s) => {
@@ -60,7 +64,7 @@ class No {
 
 const no = (atributos, ...filhos) => new No(atributos, filhos);
 
-function ambiente(respostas = [], { ligada = false } = {}) {
+function ambiente(respostas = [], { ligada = false, area = true, comando = true } = {}) {
     const ids = {};
     const com = (id, n) => { ids[id] = n; return n; };
     const mostra = (estado, extra = {}) => ({ 'data-df-mostra': estado, ...((estado === 'ativa') === ligada ? {} : { hidden: '' }), ...extra });
@@ -93,19 +97,24 @@ function ambiente(respostas = [], { ligada = false } = {}) {
     documento.append(cartao, ativar, confirmar, novos);
     Object.assign(documento, {
         documentElement: { lang: 'pt-BR' }, activeElement: null, getElementById: (id) => ids[id],
-        createElement: () => no({}),
+        createElement: () => no({}), body: no({}),
+        execCommand: () => { const c = documento.body.childNodes[0]; if (comando && c.selecionado) { copiados.push('campo:' + c.value); } return comando; },
     });
     const seletorComum = documento.querySelector.bind(documento);
     documento.querySelector = (s) => (s === 'meta[name="csrf-token"]' ? { content: 'token-ajax' } : seletorComum(s));
-    const envios = []; const copiados = []; const pendentes = [];
+    const envios = []; const copiados = []; const pendentes = []; const parados = []; const depois = []; let relogios = 0;
     const contexto = vm.createContext({
-        document: documento, window: { BJ_T: { t: (chave, campos) => chave.split('.').pop() + (campos ? ':' + Object.values(campos).join() : '') } },
-        navigator: { clipboard: { writeText: async (t) => { copiados.push(t); } } },
-        setInterval: () => 1, clearInterval() {}, setTimeout: (f, ms) => { if (ms === 40) { f(); } },
+        document: documento, window: {
+            BJ_T: { t: (chave, campos) => chave.split('.').pop() + (campos ? ':' + Object.values(campos).join() : '') },
+            BJFormato: { data: (v) => 'data(' + new Date(v).toISOString().slice(0, 10) + ')', dataHora: () => 'dataHora' },
+        },
+        navigator: area ? { clipboard: { writeText: async (t) => { copiados.push(t); } } } : {},
+        setInterval: () => ++relogios, clearInterval: (n) => parados.push(n), setTimeout: (f, ms) => { if (ms === 40) { f(); } else { depois.push(f); } },
         fetch: async (url, opcoes) => {
             envios.push({ url, corpo: JSON.parse(opcoes.body), token: opcoes.headers['X-CSRF-Token'] });
             const r = respostas.shift();
             if (r === 'espera') { await new Promise((solta) => pendentes.push(solta)); return { ok: true, status: 200, json: async () => ({ chave: 'TARDE', endereco: 'x', nomeDaConta: 'y' }) }; }
+            if (r === 'html') { return { ok: false, status: 502, json: async () => { throw new SyntaxError('<html>'); } }; }
             if (!r) { throw new Error('sem rede'); }
 
             return { ok: r.status === 200, status: r.status, json: async () => r.dados };
@@ -116,10 +125,12 @@ function ambiente(respostas = [], { ligada = false } = {}) {
     const botao = (qual) => cartao.querySelector(`[data-df="${qual}"]`);
     const passo = (n) => ativar.querySelector(`[data-df-passo="${n}"]`);
 
-    return { ids, cartao, ativar, confirmar, novos, documento, envios, copiados, pendentes, botao, passo, aviso: () => cartao.querySelector('[data-df-msg]'), formulario: confirmar.querySelector('form') };
+    return { ids, cartao, ativar, confirmar, novos, documento, envios, copiados, pendentes, parados, depois, botao, passo, aviso: () => cartao.querySelector('[data-df-msg]'), formulario: confirmar.querySelector('form') };
 }
 
-const CHAVE = { status: 200, dados: { chave: 'ABCD EFGH', endereco: 'otpauth://totp/x', nomeDaConta: 'BlueJus: ana@adv.com' } };
+const SEGREDO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const EM_BLOCOS = 'ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567';
+const CHAVE = { status: 200, dados: { chave: SEGREDO, endereco: 'otpauth://totp/x', nomeDaConta: 'BlueJus: ana@adv.com' } };
 const OITO = ['AAAA-0001', 'AAAA-0002', 'AAAA-0003', 'AAAA-0004', 'AAAA-0005', 'AAAA-0006', 'AAAA-0007', 'AAAA-0008'];
 const CODIGOS = { status: 200, dados: { ok: true, codigosDeRecuperacao: OITO } };
 
@@ -132,10 +143,12 @@ test('ativar: chave, código e códigos de recuperação; o cartão muda e tudo 
     await a.botao('ativar').click();
     assert.equal(a.ativar.hidden, false);
     assert.deepEqual(a.envios[0], { url: '/a', corpo: {}, token: 'token-ajax' });
-    assert.equal(a.ids.dfChave.value, 'ABCD EFGH');
+    assert.equal(a.ids.dfChave.value, EM_BLOCOS, 'em blocos de quatro, como no desenho');
     assert.equal(a.ids.dfConta.value, 'BlueJus: ana@adv.com');
     await a.ativar.querySelector('[data-df-copiar="endereco"]').click();
-    assert.deepEqual(a.copiados, ['otpauth://totp/x']);
+    await a.ativar.querySelector('[data-df-copiar="chave"]').click();
+    assert.deepEqual(a.copiados, ['otpauth://totp/x', SEGREDO], 'a cópia leva a chave sem espaços');
+    assert.match(a.ativar.querySelector('[data-df-copiar="chave"]').textContent, /copiado$/);
 
     await a.passo(1).disparar('submit');
     assert.equal(a.passo(1).hidden, true);
@@ -150,15 +163,21 @@ test('ativar: chave, código e códigos de recuperação; o cartão muda e tudo 
     assert.equal(a.botao('ativar').hidden, true);
     assert.equal(a.botao('desativar').hidden, false);
     assert.equal(a.cartao.querySelector('[data-df-restam]').textContent, '8');
-    assert.match(a.cartao.querySelector('[data-df-quando]').textContent, /^ativada_em:\d\d\/\d\d\/\d{4}$/);
+    assert.match(a.cartao.querySelector('[data-df-quando]').textContent, /^ativada_em:data\(\d{4}-\d\d-\d\d\)$/);
     assert.equal(a.aviso().textContent, 'ativada');
 
     await a.passo(3).querySelector('[data-df-copiar="codigos"]').click();
-    assert.match(a.copiados[1], /^arquivo_titulo:ana@adv\.com\narquivo_quando:.+\n\nAAAA-0001\n[\s\S]+AAAA-0008\n\narquivo_aviso$/);
+    assert.match(a.copiados[2], /^arquivo_titulo:ana@adv\.com\narquivo_quando:dataHora\n\nAAAA-0001\n[\s\S]+AAAA-0008\n\narquivo_aviso$/);
 
     await a.passo(3).querySelector('[data-df-fechar]').click();
     assert.equal(a.ativar.hidden, true);
-    assert.equal(a.ids.dfChave.value, '');
+    ['dfConta', 'dfChave', 'dfCodigo', 'df2fCodigo', 'df2fRecuperacao'].forEach((c) => assert.equal(a.ids[c].value, '', c));
+    const antes = a.copiados.length;
+    a.depois.splice(0).forEach((f) => f());
+    assert.doesNotMatch(a.ativar.querySelector('[data-df-copiar="chave"]').textContent, /copiado/, 'o botão volta ao que era');
+    await a.passo(3).querySelector('[data-df-copiar="codigos"]').click();
+    await a.ativar.querySelector('[data-df-copiar="endereco"]').click();
+    assert.equal(a.copiados.length, antes, 'fechada, não há mais o que copiar');
     assert.deepEqual(a.passo(3).querySelector('[data-df-codigos]').childNodes, []);
     assert.equal(a.botao('desativar').focado, 1, 'o Ativar sumiu: o foco vai para o Desativar');
 });
@@ -181,7 +200,7 @@ test('ativar: código recusado limpa e marca o campo; falha do servidor não', a
 
     await a.passo(2).querySelector('[data-df-voltar]').click();
     assert.equal(a.passo(1).hidden, false);
-    assert.equal(a.ids.dfChave.value, 'ABCD EFGH', 'voltar mantém a chave já cadastrada');
+    assert.equal(a.ids.dfChave.value, EM_BLOCOS, 'voltar mantém a chave já cadastrada');
 });
 
 test('ativar: sem a chave não há como continuar', async () => {
@@ -210,6 +229,9 @@ test('enquanto o servidor confere, nada fecha a janela (os códigos só aparecem
     await a.passo(1).disparar('submit');
     a.passo(2).disparar('submit');
     await new Promise((r) => setImmediate(r));
+    a.passo(2).disparar('submit');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(a.envios.length, 2, 'o segundo Enter não envia de novo');
     await a.documento.disparar('keydown', { key: 'Escape' });
     await a.ativar.disparar('mousedown');
     await a.passo(2).querySelector('[data-df-voltar]').click();
@@ -226,6 +248,8 @@ test('desativar: pede o código e o cartão volta para desligado', async () => {
     await a.formulario.disparar('submit');
     assert.deepEqual(a.envios[0], { url: '/d', corpo: { codigo: '123456' }, token: 'token-ajax' });
     assert.equal(a.confirmar.hidden, true);
+    assert.ok(a.parados.includes(1), 'o contador para ao fechar');
+    assert.equal(a.ids.df2fCodigo.value, '');
     assert.equal(a.cartao.dataset.estado, 'desativada');
     assert.equal(a.botao('ativar').hidden, false);
     assert.equal(a.aviso().textContent, 'desativada');
@@ -259,4 +283,89 @@ test('Esc fecha só a janela de cima e não chega ao modal Configurações; fech
     assert.equal(a.confirmar.hidden, true);
     assert.equal(a.botao('desativar').focado, 1);
     assert.equal((await a.documento.disparar('keydown', { key: 'Escape' })).parado, false);
+});
+
+test('nos códigos novos, o Esc não fecha nem passa adiante; clicar dentro não fecha e clicar fora fecha', async () => {
+    const a = ambiente([CODIGOS], { ligada: true });
+    await a.botao('novos').click();
+    await a.formulario.disparar('submit');
+    assert.equal((await a.documento.disparar('keydown', { key: 'Escape' })).parado, true);
+    await a.novos.disparar('mousedown', { target: a.novos.querySelector('[data-df-codigos]') });
+    assert.equal(a.novos.hidden, false);
+    await a.novos.disparar('mousedown');
+    assert.equal(a.novos.hidden, true);
+    assert.deepEqual(a.novos.querySelector('[data-df-codigos]').childNodes, []);
+});
+
+test('durante a conferência, trocar de modo e enviar de novo não fazem nada', async () => {
+    const a = ambiente(['espera'], { ligada: true });
+    await a.botao('desativar').click();
+    a.ids.df2fCodigo.value = '123456';
+    a.formulario.disparar('submit');
+    await new Promise((r) => setImmediate(r));
+    await a.ids.df2fTroca.click();
+    a.formulario.disparar('submit');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(a.envios.length, 1);
+    assert.equal(a.ids.df2fCodigo.value, '123456');
+    assert.equal(a.ids.df2fRelogio.hidden, false);
+});
+
+test('fora de ordem: o cartão passa a mostrar o estado que vale no servidor', async () => {
+    const ativa = ambiente([{ status: 409, dados: { erro: 'Já está ativa', estado: { ativa: true, ativadaEm: '2026-12-01T12:00:00+00:00', restantes: 2 } } }]);
+    await ativa.botao('ativar').click();
+    assert.equal(ativa.cartao.dataset.estado, 'ativa');
+    assert.equal(ativa.cartao.querySelector('[data-df-quando]').textContent, 'ativada_em:data(2026-12-01)');
+    assert.equal(ativa.cartao.querySelector('[data-df-restam]').classes.has('bjcf-df-poucos'), true);
+    await ativa.passo(1).querySelector('[data-df-fechar]').click();
+    assert.equal(ativa.botao('desativar').focado, 1);
+
+    const desligada = ambiente([{ status: 409, dados: { erro: 'Não está ativa', estado: { ativa: false, ativadaEm: null, restantes: 0 } } }], { ligada: true });
+    await desligada.botao('novos').click();
+    await desligada.formulario.disparar('submit');
+    assert.equal(desligada.ids.df2fErro.textContent, 'Não está ativa');
+    assert.equal(desligada.cartao.dataset.estado, 'desativada');
+    await desligada.confirmar.querySelector('[data-df-fechar]').click();
+    assert.equal(desligada.botao('ativar').focado, 1, 'o botão que abriu sumiu com o bloco dos códigos');
+});
+
+for (const [caso, respostas] of [['sem rede', []], ['resposta que não é JSON', ['html']]]) {
+    test(`${caso}: o aviso aparece, a janela fica e o código digitado também`, async () => {
+        const a = ambiente(respostas, { ligada: true });
+        await a.botao('desativar').click();
+        a.ids.df2fCodigo.value = '123456';
+        await a.formulario.disparar('submit');
+        assert.equal(a.ids.df2fErro.textContent, 'falha');
+        assert.equal(a.ids.df2fErro.hidden, false);
+        assert.equal(a.ids.df2fCodigo.value, '123456');
+        assert.equal(a.ids.df2fCodigo.getAttribute('aria-invalid'), null);
+        assert.equal(a.formulario.querySelector('[type="submit"]').disabled, false);
+        assert.equal(a.confirmar.hidden, false);
+    });
+}
+
+test('sem a área de transferência, copia por um campo temporário; se nem assim der, o botão não diz que copiou', async () => {
+    for (const comando of [true, false]) {
+        const a = ambiente([CHAVE], { area: false, comando });
+        await a.botao('ativar').click();
+        const botao = a.ativar.querySelector('[data-df-copiar="chave"]');
+        await botao.click();
+        assert.deepEqual(a.copiados, comando ? ['campo:' + SEGREDO] : []);
+        assert.equal(/copiado$/.test(botao.textContent), comando);
+        assert.deepEqual(a.documento.body.childNodes, [], 'a chave não fica num campo esquecido');
+        assert.equal(botao.focado, 1);
+    }
+});
+
+test('Tab dá a volta dentro da janela', async () => {
+    const a = ambiente([], { ligada: true });
+    await a.botao('desativar').click();
+    const alvos = a.confirmar.querySelectorAll('button, input');
+    a.documento.activeElement = alvos[alvos.length - 1];
+    const antes = alvos[0].focado;
+    await a.documento.disparar('keydown', { key: 'Tab' });
+    assert.equal(alvos[0].focado, antes + 1);
+    a.documento.activeElement = alvos[0];
+    await a.documento.disparar('keydown', { key: 'Tab', shiftKey: true });
+    assert.equal(alvos[alvos.length - 1].focado, 1);
 });

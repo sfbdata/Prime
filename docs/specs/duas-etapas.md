@@ -136,7 +136,8 @@ e-mail transacional que o sistema já tem.
 | `POST /perfil/seguranca/duas-etapas/desativar` | logado | pede o código atual ou um de recuperação |
 | `POST /perfil/seguranca/duas-etapas/codigos` | logado | pede o código atual ou um de recuperação; devolve 8 códigos novos |
 
-Todas com CSRF. Rotas de perfil respondem JSON para a janela de Configurações.
+Todas com CSRF. Rotas de perfil respondem JSON para a janela de Configurações. Passo fora de ordem (mudou em outra
+aba, ou a resposta anterior se perdeu) responde 409 com `estado`, e o cartão passa a mostrar o que vale no servidor.
 
 ## Entregas
 

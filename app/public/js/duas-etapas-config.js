@@ -16,7 +16,6 @@
 
     const $ = (id) => document.getElementById(id);
     const T = (chave, campos) => window.BJ_T.t('menu.usuario.configuracoes.duas_etapas.js.' + chave, campos);
-    const IDIOMA = document.documentElement.lang || 'pt-BR';
     const PASSO = 30;
 
     const ativar = $('dfAtivar');
@@ -45,6 +44,11 @@
         b.textContent = String(quantos);
         b.classList.toggle('bjcf-df-poucos', quantos <= 2);
     };
+    const pintarEstado = ({ ativa, ativadaEm, restantes }) => {
+        cartao.querySelector('[data-df-quando]').textContent = ativa ? T('ativada_em', { data: window.BJFormato.data(ativadaEm) }) : '';
+        pintarRestantes(restantes);
+        pintarCartao(ativa);
+    };
 
     /* --------------------------------------------------------- servidor ---- */
     const postar = async (url, corpo) => {
@@ -57,6 +61,10 @@
                 body: JSON.stringify(corpo),
             });
             const dados = (await resposta.json()) || {};
+            // Fora de ordem (mudou em outra aba, ou a resposta anterior se perdeu): o cartão mostra o que vale no servidor.
+            if (dados.estado) {
+                pintarEstado(dados.estado);
+            }
 
             return { ok: resposta.ok, recusado: resposta.status === 422, dados, erro: dados.erro || T('falha') };
         } catch (e) {
@@ -97,7 +105,7 @@
         [$('dfConta'), $('dfChave'), $('dfCodigo'), $('df2fCodigo'), $('df2fRecuperacao')].forEach((c) => { c.value = ''; });
         document.querySelectorAll('[data-df-codigos]').forEach((l) => l.replaceChildren());
         // O botão que abriu pode ter sumido (Ativar vira Desativar): o foco vai para o que ficou no lugar.
-        const volta = origem && !origem.hidden ? origem : cartao.querySelector('[data-df]:not([hidden])');
+        const volta = [origem, ...cartao.querySelectorAll('[data-df]')].find((b) => b && !b.closest('[hidden]'));
         if (volta) {
             volta.focus();
         }
@@ -110,7 +118,7 @@
             return linha;
         }));
         textoDosCodigos = [
-            T('arquivo_titulo', { conta: cartao.dataset.email }), T('arquivo_quando', { quando: new Date().toLocaleString(IDIOMA) }),
+            T('arquivo_titulo', { conta: cartao.dataset.email }), T('arquivo_quando', { quando: window.BJFormato.dataHora(new Date()) }),
             '', ...codigos, '', T('arquivo_aviso'),
         ].join('\n');
     };
@@ -143,7 +151,8 @@
         }
         ativacao = r.dados;
         $('dfConta').value = ativacao.nomeDaConta;
-        $('dfChave').value = ativacao.chave;
+        // Na tela, em blocos de quatro, como no desenho; a cópia leva a chave corrida.
+        $('dfChave').value = ativacao.chave.replace(/(.{4})(?=.)/g, '$1 ');
         continuar.disabled = false;
         continuar.focus();
     };
@@ -173,9 +182,7 @@
         }
         mostrarCodigos(ativar, r.dados.codigosDeRecuperacao);
         passo(3);
-        cartao.querySelector('[data-df-quando]').textContent = T('ativada_em', { data: new Date().toLocaleDateString(IDIOMA) });
-        pintarRestantes(r.dados.codigosDeRecuperacao.length);
-        pintarCartao(true);
+        pintarEstado({ ativa: true, ativadaEm: new Date(), restantes: r.dados.codigosDeRecuperacao.length });
         avisar(T('ativada'));
     });
 
@@ -209,6 +216,10 @@
         tique = setInterval(pintarRelogio, 1000);
     };
     $('df2fTroca').addEventListener('click', () => {
+        // Trocar no meio da conferência apagaria o campo e a recusa apareceria no modo errado.
+        if (ocupado) {
+            return;
+        }
         porRecuperacao = !porRecuperacao;
         pintarModo();
     });
@@ -248,20 +259,47 @@
     [$('dfCodigo'), $('df2fCodigo')].forEach((c) => c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(0, 6); }));
 
     /* --------------------------------------------------- copiar e baixar --- */
-    const copiar = (botao) => {
+    // Sem a área de transferência (HTTP fora do localhost, ou permissão negada): copia por um campo temporário.
+    const copiarPorCampo = (texto) => {
+        const campoTemporario = document.createElement('textarea');
+        campoTemporario.value = texto;
+        campoTemporario.setAttribute('readonly', '');
+        campoTemporario.style.position = 'fixed';
+        campoTemporario.style.opacity = '0';
+        document.body.appendChild(campoTemporario);
+        campoTemporario.select();
+        let copiou = false;
+        try { copiou = document.execCommand('copy'); } catch (e) { copiou = false; }
+        campoTemporario.remove();
+
+        return copiou;
+    };
+    const copiarTexto = async (texto) => {
+        try {
+            await navigator.clipboard.writeText(texto);
+
+            return true;
+        } catch (e) {
+            return copiarPorCampo(texto);
+        }
+    };
+    const copiar = async (botao) => {
         const qual = botao.getAttribute('data-df-copiar');
         const texto = qual === 'codigos' ? textoDosCodigos : (ativacao || {})[qual];
         if (!texto || botao.dataset.copiado) {
             return;
         }
-        navigator.clipboard.writeText(texto).then(() => {
-            const antes = [...botao.childNodes];
-            const marca = document.createElement('i');
-            marca.className = 'bi bi-check2';
-            botao.dataset.copiado = '1';
-            botao.replaceChildren(marca, T(qual === 'codigos' ? 'copiados' : 'copiado'));
-            setTimeout(() => { botao.replaceChildren(...antes); delete botao.dataset.copiado; }, 1600);
-        }, () => {});
+        const copiou = await copiarTexto(texto);
+        botao.focus();
+        if (!copiou || botao.dataset.copiado) {
+            return;
+        }
+        const antes = [...botao.childNodes];
+        const marca = document.createElement('i');
+        marca.className = 'bi bi-check2';
+        botao.dataset.copiado = '1';
+        botao.replaceChildren(marca, T(qual === 'codigos' ? 'copiados' : 'copiado'));
+        setTimeout(() => { botao.replaceChildren(...antes); delete botao.dataset.copiado; }, 1600);
     };
     const baixar = () => {
         const link = document.createElement('a');
@@ -295,7 +333,10 @@
         if (e.key === 'Escape') {
             e.preventDefault();
             e.stopImmediatePropagation();
-            fechar();
+            // Como no desenho: os códigos novos não somem com uma tecla; saem pelo Concluir, pelo X ou clicando fora.
+            if (aberta !== novos) {
+                fechar();
+            }
 
             return;
         }

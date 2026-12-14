@@ -37,6 +37,7 @@ final class ConferirSegundaEtapaUseCase
      *
      * @throws TentativasDemais
      * @throws ForaDeOrdem      a verificação foi desligada enquanto a entrada esperava
+     * @throws \RuntimeException a chave do servidor faltou ou não abriu o segredo
      */
     public function executar(User $usuario, string $codigo, bool $porRecuperacao): bool
     {

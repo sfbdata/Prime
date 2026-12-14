@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Auth\Controller;
 
 use App\Auth\DoisFatores\ConclusaoDaEntrada;
+use App\Auth\DoisFatores\ConferenciaDoCodigo;
 use App\Auth\DoisFatores\ForaDeOrdem;
 use App\Auth\DoisFatores\PendenciaDaSegundaEtapa;
 use App\Auth\DoisFatores\TentativasDemais;
@@ -57,10 +58,9 @@ final class SegundaEtapaController extends AbstractController
             return $this->encerrar($request, 'expirada', $this->tradutor->trans('entrada.duas_etapas.expirada'), Response::HTTP_CONFLICT);
         }
 
-        $recuperacao = self::campo($request, 'recuperacao');
-        $porRecuperacao = '' !== trim($recuperacao);
+        [$codigo, $porRecuperacao] = ConferenciaDoCodigo::escolher(self::campo($request, 'codigo'), self::campo($request, 'recuperacao'));
         try {
-            $valeu = $this->conferir->executar($usuario, $porRecuperacao ? $recuperacao : self::campo($request, 'codigo'), $porRecuperacao);
+            $valeu = $this->conferir->executar($usuario, $codigo, $porRecuperacao);
         } catch (TentativasDemais $e) {
             return $this->encerrar($request, 'tentativas', $this->tradutor->trans('entrada.duas_etapas.tentativas', ['minutos' => $e->minutos]), Response::HTTP_TOO_MANY_REQUESTS);
         } catch (ForaDeOrdem) {
@@ -155,8 +155,8 @@ final class SegundaEtapaController extends AbstractController
         return $request->hasSession() && $this->isCsrfTokenValid(self::TOKEN, \is_string($token) ? $token : '');
     }
 
-    /** Texto curto do formulário ou do corpo JSON; qualquer outra coisa vira vazio. */
-    private static function campo(Request $request, string $nome): string
+    /** Texto curto do formulário ou do corpo JSON; ausente ou qualquer outra coisa vira nulo. */
+    private static function campo(Request $request, string $nome): ?string
     {
         $valor = $request->request->all()[$nome] ?? null;
         if (null === $valor && str_contains((string) $request->headers->get('Content-Type'), 'json')) {
@@ -164,6 +164,6 @@ final class SegundaEtapaController extends AbstractController
             $valor = \is_array($corpo) ? ($corpo[$nome] ?? null) : null;
         }
 
-        return \is_string($valor) ? mb_substr($valor, 0, 64) : '';
+        return \is_string($valor) ? mb_substr($valor, 0, 64) : null;
     }
 }

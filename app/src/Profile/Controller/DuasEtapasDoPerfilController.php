@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Profile\Controller;
 
 use App\Auth\DoisFatores\CodigoRecusado;
+use App\Auth\DoisFatores\ConferenciaDoCodigo;
 use App\Auth\DoisFatores\ForaDeOrdem;
 use App\Auth\DoisFatores\TentativasDemais;
 use App\Auth\UseCase\ConfirmarAtivacaoDoisFatoresUseCase;
@@ -55,7 +56,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     public function confirmarAtivacao(Request $request, ConfirmarAtivacaoDoisFatoresUseCase $useCase): JsonResponse
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
-            $saida = $useCase->executar($usuario, self::texto($request, 'codigo'));
+            $saida = $useCase->executar($usuario, (string) self::texto($request, 'codigo'));
             self::manterEstaSessao($request, $usuario, $saida->corte);
 
             return new JsonResponse(['ok' => true, 'codigosDeRecuperacao' => $saida->codigos]);
@@ -96,11 +97,16 @@ final class DuasEtapasDoPerfilController extends AbstractController
         try {
             return $acao($usuario);
         } catch (CodigoRecusado) {
-            return $this->erro($this->tradutor->trans('' !== self::texto($request, 'recuperacao') ? 'entrada.duas_etapas.recuperacao_errada' : 'entrada.duas_etapas.codigo_errado'), Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->erro($this->tradutor->trans(self::codigoOuRecuperacao($request)[1] ? 'entrada.duas_etapas.recuperacao_errada' : 'entrada.duas_etapas.codigo_errado'), Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (TentativasDemais $e) {
             return $this->erro($this->tradutor->trans('perfil.duas_etapas.tentativas', ['minutos' => $e->minutos]), Response::HTTP_TOO_MANY_REQUESTS);
         } catch (ForaDeOrdem $e) {
-            return $this->erro($this->mensagemForaDeOrdem($e), Response::HTTP_CONFLICT);
+            // A tela estava atrasada (outra aba, resposta perdida): com o estado de agora, o cartão se corrige.
+            return new JsonResponse(['erro' => $this->mensagemForaDeOrdem($e), 'estado' => [
+                'ativa' => $usuario->temDoisFatores(),
+                'ativadaEm' => $usuario->getDoisFatoresAtivadoEm()?->format(\DATE_ATOM),
+                'restantes' => $usuario->quantosCodigosDeRecuperacao(),
+            ]], Response::HTTP_CONFLICT);
         } catch (\RuntimeException $e) {
             // A chave do servidor faltou ou não abriu o segredo: falha fechada, nada mudou.
             $this->logger->error('Verificação em duas etapas indisponível.', ['exception' => $e]);
@@ -135,16 +141,14 @@ final class DuasEtapasDoPerfilController extends AbstractController
     /** @return array{string, bool} o código e se é de recuperação */
     private static function codigoOuRecuperacao(Request $request): array
     {
-        $recuperacao = self::texto($request, 'recuperacao');
-
-        return '' !== $recuperacao ? [$recuperacao, true] : [self::texto($request, 'codigo'), false];
+        return ConferenciaDoCodigo::escolher(self::texto($request, 'codigo'), self::texto($request, 'recuperacao'));
     }
 
-    private static function texto(Request $request, string $campo): string
+    private static function texto(Request $request, string $campo): ?string
     {
         $corpo = json_decode($request->getContent(), true);
         $valor = \is_array($corpo) ? ($corpo[$campo] ?? null) : $request->request->get($campo);
 
-        return \is_string($valor) ? trim(mb_substr($valor, 0, 64)) : '';
+        return \is_string($valor) ? trim(mb_substr($valor, 0, 64)) : null;
     }
 }

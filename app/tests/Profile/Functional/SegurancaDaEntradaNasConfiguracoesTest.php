@@ -119,7 +119,8 @@ final class SegurancaDaEntradaNasConfiguracoesTest extends JusPrimeWebTestCase
         }
         preg_match_all("/\\bT\\('([a-z_]+)'/", (string) file_get_contents(__DIR__ . '/../../../public/js/duas-etapas-config.js'), $usadas);
         self::assertNotEmpty($usadas[1]);
-        foreach (array_map(static fn (string $c): string => 'menu.usuario.configuracoes.duas_etapas.js.' . $c, $usadas[1]) as $chave) {
+        // As duas de `copiar` são escolhidas na hora, então a busca acima não as vê.
+        foreach (array_map(static fn (string $c): string => 'menu.usuario.configuracoes.duas_etapas.js.' . $c, [...$usadas[1], 'copiado', 'copiados']) as $chave) {
             self::assertArrayHasKey($chave, $textos);
             self::assertStringNotContainsString('plural', $textos[$chave]);
         }

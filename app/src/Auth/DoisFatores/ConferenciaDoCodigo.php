@@ -30,6 +30,19 @@ final class ConferenciaDoCodigo
     ) {
     }
 
+    /**
+     * O que a janela mandou: de recuperação quando esse campo veio preenchido, ou quando só ele veio (vazio, para a
+     * recusa falar do campo certo). O formulário sem JavaScript manda os dois campos, e aí vazio não escolhe nada.
+     *
+     * @return array{string, bool} o código e se é de recuperação
+     */
+    public static function escolher(?string $codigo, ?string $recuperacao): array
+    {
+        $porRecuperacao = '' !== trim((string) $recuperacao) || (null !== $recuperacao && null === $codigo);
+
+        return [(string) ($porRecuperacao ? $recuperacao : $codigo), $porRecuperacao];
+    }
+
     /** @throws TentativasDemais */
     public function exigirTentativaLivre(User $usuario): void
     {

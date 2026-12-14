@@ -85,9 +85,35 @@ final class DuasEtapasDoPerfilControllerTest extends JusPrimeWebTestCase
         $user = $this->entrarSemVerificacao($client);
         $this->ligarDuasEtapas($this->recarregar($user));
 
-        $this->postar($client, '/ativacao');
+        $recusa = $this->postar($client, '/ativacao');
 
         self::assertResponseStatusCodeSame(409);
+        self::assertTrue($recusa['estado']['ativa'], 'a tela atrasada se corrige com o estado de agora');
+        self::assertSame(8, $recusa['estado']['restantes']);
+        self::assertSame($this->recarregar($user)->getDoisFatoresAtivadoEm()?->format(\DATE_ATOM), $recusa['estado']['ativadaEm']);
+    }
+
+    #[TestDox('Desativar o que outra aba já desativou: 409 com o estado desligado')]
+    public function testDesativarSemVerificacao(): void
+    {
+        $client = $this->cliente();
+        $this->entrarSemVerificacao($client);
+
+        $recusa = $this->postar($client, '/desativar', ['codigo' => '123456']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['ativa' => false, 'ativadaEm' => null, 'restantes' => 0], $recusa['estado']);
+    }
+
+    #[TestDox('Campo de recuperação enviado vazio: a recusa fala do código de recuperação')]
+    public function testRecuperacaoVazia(): void
+    {
+        $client = $this->cliente();
+        $user = $this->entrarSemVerificacao($client);
+        $this->ligarDuasEtapas($this->recarregar($user));
+
+        self::assertSame('Código de recuperação não confere ou já foi usado.', $this->postar($client, '/desativar', ['recuperacao' => ''])['erro']);
+        self::assertResponseStatusCodeSame(422);
     }
 
     #[TestDox('Desativar exige o código atual: errado não muda nada; certo desliga, apaga as séries e avisa')]
