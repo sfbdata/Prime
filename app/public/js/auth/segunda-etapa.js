@@ -32,11 +32,12 @@
 
     const campo = () => (porRecuperacao ? recuperacao : codigo);
     const focar = () => setTimeout(() => campo().focus(), 40);
-    const mostrarErro = (texto) => {
+    // `noCampo`: só o código recusado pinta o campo; falha de rede ou do servidor não é culpa do que foi digitado.
+    const mostrarErro = (texto, noCampo = false) => {
         erro.textContent = texto;
         erro.hidden = texto === '';
         [codigo, recuperacao].forEach((c) => c.removeAttribute('aria-invalid'));
-        if (texto !== '') {
+        if (noCampo) {
             campo().setAttribute('aria-invalid', 'true');
         }
     };
@@ -57,6 +58,8 @@
         clearInterval(tique);
         janela.remove();
         avisarNoCartao(aviso);
+        // O próximo passo é a senha; sem isto o foco cairia no começo da página.
+        $('lgSenha').focus();
     };
 
     /* ------------------------------------------- código ou recuperação ----- */
@@ -127,8 +130,11 @@
 
             return;
         }
-        campo().value = '';
-        mostrarErro(mensagem);
+        const recusado = dados.erro === 'codigo' || dados.erro === 'recuperacao';
+        if (recusado) {
+            campo().value = '';
+        }
+        mostrarErro(mensagem, recusado);
         focar();
     });
 

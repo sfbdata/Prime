@@ -4,7 +4,8 @@
  # entra, e a recusa volta aqui dentro (`recusa`). Com ele, quem cuida é o js/auth/segunda-etapa.js.
  #}
 <div class="bj2f" id="lg2f" data-cancelar="{{ path('app_login_segunda_etapa_cancelar') }}">
-    <form class="bj2f__janela bj2f__janela--codigo" id="lg2fForm" method="post" action="{{ path('app_login_segunda_etapa') }}" role="dialog" aria-modal="true" aria-labelledby="lg2fTitulo" novalidate>
+    <div class="bj2f__janela bj2f__janela--codigo" role="dialog" aria-modal="true" aria-labelledby="lg2fTitulo">
+    <form id="lg2fForm" method="post" action="{{ path('app_login_segunda_etapa') }}" novalidate>
         <div class="bj2f__topo">
             <div class="bj2f__titulos">
                 <b class="bj2f__titulo" id="lg2fTitulo">{{ 'entrada.duas_etapas.janela.titulo'|trans }}</b>
@@ -16,7 +17,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
             <div data-2f-modo="codigo">
                 <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_codigo'|trans }}</p>
-                <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="lg2fCodigo" name="codigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="lg2fErro" autofocus></label>
+                <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="lg2fCodigo" name="codigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="lg2fErro"{% if recusa is not null %} aria-invalid="true"{% endif %} autofocus></label>
             </div>
             <div data-2f-modo="recuperacao" hidden>
                 <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_recuperacao'|trans }}</p>
@@ -31,6 +32,7 @@
             <button type="submit" class="bj2f__bt bj2f__bt--cheio" id="lg2fEntrar"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'entrada.duas_etapas.janela.entrar'|trans }}</button>
         </div>
     </form>
+    </div>
     <form id="lg2fCancelar" method="post" action="{{ path('app_login_segunda_etapa_cancelar') }}" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
     </form>

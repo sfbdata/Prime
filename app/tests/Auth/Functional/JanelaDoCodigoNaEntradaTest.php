@@ -39,7 +39,7 @@ final class JanelaDoCodigoNaEntradaTest extends JusPrimeWebTestCase
         $this->entrarComSenha($client, $this->conta(true));
         $crawler = $client->request('GET', '/login');
 
-        $janela = $crawler->filter('body > .bj2f#lg2f > form.bj2f__janela--codigo[role="dialog"][aria-modal="true"]');
+        $janela = $crawler->filter('body > .bj2f#lg2f > .bj2f__janela--codigo[role="dialog"][aria-modal="true"] > form#lg2fForm');
         self::assertCount(1, $janela);
         self::assertSame(
             ['bj2f__topo', 'bj2f__corpo', 'bj2f__acoes'],
@@ -83,9 +83,23 @@ final class JanelaDoCodigoNaEntradaTest extends JusPrimeWebTestCase
             'Código incorreto ou já expirado. Use o código que o aplicativo mostra agora.',
             $crawler->filter('#lg2fErro:not([hidden])')->text(),
         );
+        self::assertCount(1, $crawler->filter('#lg2fCodigo[aria-invalid="true"]'));
         self::assertCount(0, $crawler->filter('.lg-flash'), 'o aviso não fica atrás do fundo escuro');
 
         $client->submit($crawler->filter('#lg2fForm')->form(['codigo' => $this->codigo()]));
+        self::assertTrue($this->logado($client));
+    }
+
+    #[TestDox('Sem JavaScript: o campo do código de recuperação fica à vista e entra')]
+    public function testRecuperacaoPeloFormulario(): void
+    {
+        $client = $this->cliente();
+        $this->entrarComSenha($client, $this->conta(true));
+        $crawler = $client->request('GET', '/login');
+        self::assertStringContainsString('#lg2f [data-2f-modo="recuperacao"]{display:block !important', $crawler->filter('head > noscript')->html());
+
+        $client->submit($crawler->filter('#lg2fForm')->form(['recuperacao' => $this->recuperacao[0]]));
+
         self::assertTrue($this->logado($client));
     }
 

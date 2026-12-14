@@ -36,7 +36,7 @@ function ambiente(respostas = []) {
     const x = elemento(); const cancelar = elemento();
     const ids = {
         lg2fCodigo: elemento(), lg2fRecuperacao: elemento(), lg2fErro: elemento({ hidden: true }), lg2fRelogio: relogio,
-        lg2fTroca: elemento(), lg2fEntrar: elemento(), lgErro: elemento({ hidden: true }), lgCartao: elemento(), lg2fCancelar: elemento(),
+        lg2fTroca: elemento(), lg2fEntrar: elemento(), lgErro: elemento({ hidden: true }), lgSenha: elemento(), lgCartao: elemento(), lg2fCancelar: elemento(),
         lg2fForm: elemento({ action: '/login/segunda-etapa', querySelector: () => ({ value: 'token-ficticio' }) }),
         lg2f: elemento({
             dataset: { cancelar: '/login/segunda-etapa/cancelar' },
@@ -104,11 +104,30 @@ test('código errado: aviso na janela, campo limpo e o botão volta', async () =
     assert.ok(a.ids.lg2f.isConnected);
 });
 
-test('sem rede: aviso na janela, que continua aberta', async () => {
-    const a = ambiente([]);
+for (const [caso, respostas, aviso] of [
+    ['sem rede', [], 'entrada.js.erro_generico'],
+    ['servidor indisponível', [{ erro: 'indisponivel', mensagem: 'Tente mais tarde' }], 'Tente mais tarde'],
+]) {
+    test(`${caso}: aviso na janela, que continua aberta, e o código digitado fica`, async () => {
+        const a = ambiente(respostas);
+        a.ids.lg2fCodigo.value = '123456';
+        await a.ids.lg2fForm.disparar('submit');
+        assert.equal(a.ids.lg2fErro.textContent, aviso);
+        assert.equal(a.ids.lg2fCodigo.value, '123456');
+        assert.equal(a.ids.lg2fCodigo.getAttribute('aria-invalid'), null);
+        assert.equal(a.ids.lg2fEntrar.disabled, false);
+        assert.ok(a.ids.lg2f.isConnected);
+    });
+}
+
+test('código de recuperação recusado: aviso, campo limpo e marcado', async () => {
+    const a = ambiente([{ erro: 'recuperacao', mensagem: 'Não confere' }]);
+    await a.ids.lg2fTroca.disparar('click');
+    a.ids.lg2fRecuperacao.value = 'ABCD-EFGH';
     await a.ids.lg2fForm.disparar('submit');
-    assert.equal(a.ids.lg2fErro.textContent, 'entrada.js.erro_generico');
-    assert.ok(a.ids.lg2f.isConnected);
+    assert.equal(a.ids.lg2fErro.textContent, 'Não confere');
+    assert.equal(a.ids.lg2fRecuperacao.value, '');
+    assert.equal(a.ids.lg2fRecuperacao.getAttribute('aria-invalid'), 'true');
 });
 
 for (const erro of ['expirada', 'tentativas', 'recusada', 'google']) {
@@ -118,6 +137,7 @@ for (const erro of ['expirada', 'tentativas', 'recusada', 'google']) {
         assert.equal(a.ids.lg2f.isConnected, false);
         assert.equal(a.ids.lgErro.textContent, 'Entre com a senha de novo.');
         assert.equal(a.ids.lgErro.hidden, false);
+        assert.equal(a.ids.lgSenha.focado, 1);
     });
 }
 
