@@ -16,6 +16,11 @@
    tudo); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
    com os data-mmed-conf-* (só textContent), e evita o envio duplo. Ao confirmar um formulário com campo
    escondido `sem_rqe`, ele passa a 1 antes de enviar.
+
+   Chamados e orçamentos (P8a): "Lançar ou revisar orçamento" é um formulário POST com `horas` e `valor` vazios; o script
+   abre a janela do orçamento (a pergunta do desenho, L616-624, virou janela do painel), com as horas e o valor da hora
+   que o servidor mandou em data-mmed-orc-horas e data-mmed-orc-valor (textContent e value, nunca HTML), e só então grava
+   o digitado nos campos e envia. Sem script, o servidor recusa o pedido sem horas. A busca da aba usa a mesma da Contas.
 */
 (function () {
   'use strict';
@@ -172,9 +177,42 @@
     formulario.submit();
   }
 
+  /* ---------- orçamento do chamado: janela com as horas e o valor da hora ---------- */
+  const orcamento = raiz.querySelector('[data-mmed-orc]');
+  const campoHoras = orcamento ? orcamento.querySelector('[data-mmed-orc-campo-horas]') : null;
+  const campoValor = orcamento ? orcamento.querySelector('[data-mmed-orc-campo-valor]') : null;
+  const erroDoOrcamento = orcamento ? orcamento.querySelector('[data-mmed-orc-erro]') : null;
+  let formularioEmOrcamento = null;
+  let quemAbriuOOrcamento = null;
+
+  function fecharOrcamento() {
+    if (!orcamento || orcamento.hidden) return;
+    orcamento.hidden = true;
+    formularioEmOrcamento = null;
+    if (quemAbriuOOrcamento) quemAbriuOOrcamento.focus();
+    quemAbriuOOrcamento = null;
+  }
+
+  function abrirOrcamento(formulario) {
+    orcamento.querySelector('[data-mmed-orc-assunto]').textContent = formulario.dataset.mmedOrcAssunto || '';
+    campoHoras.value = formulario.dataset.mmedOrcHoras || '';
+    campoValor.value = formulario.dataset.mmedOrcValor || '';
+    erroDoOrcamento.hidden = true;
+    formularioEmOrcamento = formulario;
+    quemAbriuOOrcamento = formulario.querySelector('button[type="submit"]');
+    orcamento.hidden = false;
+    campoHoras.focus();
+    campoHoras.select();
+  }
+
   raiz.querySelectorAll('form[data-mmed-envio]').forEach(formulario => {
     formulario.addEventListener('submit', e => {
       if (formulario.dataset.mmedEnviando === '1') { e.preventDefault(); return; }
+      if (orcamento && formulario.hasAttribute('data-mmed-orcamento') && formulario.dataset.mmedConfirmado !== '1') {
+        e.preventDefault();
+        abrirOrcamento(formulario);
+        return;
+      }
       if (confirmacao && formulario.hasAttribute('data-mmed-confirmar') && formulario.dataset.mmedConfirmado !== '1') {
         e.preventDefault();
         abrirConfirmacao(formulario);
@@ -202,6 +240,36 @@
       if (e.key === 'Escape') { fecharConfirmacao(); return; }
       if (e.key !== 'Tab') return;
       const focaveis = Array.from(confirmacao.querySelectorAll('button')).filter(el => !el.disabled);
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+  }
+
+  if (orcamento) {
+    orcamento.querySelectorAll('[data-mmed-orc-fechar]').forEach(el => el.addEventListener('click', fecharOrcamento));
+    const enviarOrcamento = () => {
+      const formulario = formularioEmOrcamento;
+      if (!formulario) return;
+      /* O servidor confere de novo (horas e valor maiores que zero); aqui só se evita mandar vazio. */
+      if (campoHoras.value.trim() === '' || campoValor.value.trim() === '') { erroDoOrcamento.hidden = false; return; }
+      formulario.querySelector('input[name="horas"]').value = campoHoras.value.trim();
+      formulario.querySelector('input[name="valor"]').value = campoValor.value.trim();
+      formulario.dataset.mmedConfirmado = '1';
+      orcamento.hidden = true;
+      quemAbriuOOrcamento = null;
+      enviar(formulario);
+    };
+    orcamento.querySelector('[data-mmed-orc-ok]').addEventListener('click', enviarOrcamento);
+    [campoHoras, campoValor].forEach(campo => campo.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); enviarOrcamento(); }
+    }));
+    document.addEventListener('keydown', e => {
+      if (orcamento.hidden) return;
+      if (e.key === 'Escape') { fecharOrcamento(); return; }
+      if (e.key !== 'Tab') return;
+      const focaveis = Array.from(orcamento.querySelectorAll('button, input')).filter(el => !el.disabled);
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];
       if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }

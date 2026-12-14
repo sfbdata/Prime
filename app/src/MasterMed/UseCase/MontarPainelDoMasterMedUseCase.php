@@ -38,8 +38,10 @@ use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
+use App\MasterMed\Service\MontadorDosChamadosEIndicacoesDoPainel;
 use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
 use App\MasterMed\Service\TradutorDosMotivosDoSite;
 
@@ -57,7 +59,8 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b). Planos, Financeiro e Desempenho reaproveitam
  * essas mesmas leituras (sem consulta por linha); a trilha de Auditoria (P7a) tem as próprias consultas, todas com teto
  * (`MontadorDaTrilhaDeAuditoria`). Métricas (P7b) é uma consulta agregada de visitas; Configurações e o custo Med do mês
- * são uma consulta cada.
+ * são uma consulta cada. Chamados, indicações e os ajustes aprovados do mês (P8a) são uma consulta cada, no
+ * `MontadorDosChamadosEIndicacoesDoPainel`.
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -81,6 +84,7 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MedSiteDoDiaRepository $visitas,
         private readonly MedConfiguracaoRepository $configuracoes,
         private readonly LancamentoDeCustoRepository $custos,
+        private readonly MontadorDosChamadosEIndicacoesDoPainel $chamadosEIndicacoes,
     ) {
     }
 
@@ -93,15 +97,12 @@ final class MontarPainelDoMasterMedUseCase
         $armazenamento = $this->consumo->armazenamentoMaisRecentePorContaViva();
         $pedidos = $this->ordens->ultimaDeContaDaTelaPorContaViva();
 
-        $linhasDeContas = [];
-        foreach ($contas as $conta) {
-            $linhasDeContas[] = $this->linhaDaConta($conta, $inscricoesPorConta[(int) $conta->getId()] ?? [], $totais, $this->pedidoDaConta($conta, $pedidos[(int) $conta->getId()] ?? null, $agora));
-        }
+        $chamados = $this->chamadosEIndicacoes->chamados($agora);
+        $mesCorrente = InstanteDoMed::noFusoDoSistema($agora)->modify('first day of this month')->setTime(0, 0);
+        $ajustes = $this->chamadosEIndicacoes->ajustesDoMesPorConta($mesCorrente);
 
-        $linhasDeUsuarios = [];
-        foreach ($usuarios as $usuario) {
-            $linhasDeUsuarios[] = $this->linhaDoUsuario($usuario, $inscricoesPorConta[(int) $usuario->getConta()->getId()] ?? []);
-        }
+        $linhasDeContas = $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $pedidos, $agora);
+        $linhasDeUsuarios = array_map(fn (MedUsuario $usuario): UsuarioDoPainel => $this->linhaDoUsuario($usuario, $inscricoesPorConta[(int) $usuario->getConta()->getId()] ?? []), $usuarios);
 
         $revisao = $this->revisao($contas, $inscricoesPorConta);
         $pendentes = \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente));
@@ -109,19 +110,41 @@ final class MontarPainelDoMasterMedUseCase
         return new PainelDoMasterMedOutput(
             indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento),
             grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
-            alertas: $this->alertas($contas, $inscricoesPorConta),
+            alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados)],
             contas: $linhasDeContas,
             usuarios: $linhasDeUsuarios,
             revisaoDeCrm: $revisao,
             pendentesDaRevisao: $pendentes,
             crmRepetido: $this->haCrmRepetido($inscricoesPorConta),
             medConectado: $this->conexao->configurada(),
-            consumoPorConta: $this->consumoPorConta($contas, $usuarios, $inscricoesPorConta, $armazenamento),
+            consumoPorConta: $this->consumoPorConta($contas, $usuarios, $inscricoesPorConta, $armazenamento, $ajustes),
             auditoria: $this->trilha->montar($agora),
             metricas: $this->metricas($contas, $inscricoesPorConta, $agora),
             configuracao: $this->configuracao(),
             custoDoMesEmCentavos: $this->custos->totalDoMesDaCategoria($agora->format('Y-m'), CategoriaDeCusto::Med),
+            chamados: $chamados,
+            indicacoes: $this->chamadosEIndicacoes->indicacoes(),
+            ajustesDoMesEmCentavos: (int) round(array_sum($ajustes)),
+            mesCorrente: $mesCorrente,
         );
+    }
+
+    /**
+     * @param list<MedConta>                                        $contas
+     * @param array<int, list<MedInscricao>>                        $inscricoesPorConta
+     * @param array<int, array{atendimentos: int, documentos: int}> $totais
+     * @param array<int, MedOrdem>                                  $pedidos            o último pedido de cada conta, por id interno
+     *
+     * @return list<ContaDoPainel>
+     */
+    private function linhasDasContas(array $contas, array $inscricoesPorConta, array $totais, array $pedidos, \DateTimeImmutable $agora): array
+    {
+        $linhas = [];
+        foreach ($contas as $conta) {
+            $linhas[] = $this->linhaDaConta($conta, $inscricoesPorConta[(int) $conta->getId()] ?? [], $totais, $this->pedidoDaConta($conta, $pedidos[(int) $conta->getId()] ?? null, $agora));
+        }
+
+        return $linhas;
     }
 
     /**
@@ -200,10 +223,11 @@ final class MontarPainelDoMasterMedUseCase
      * @param list<MedUsuario>                  $usuarios
      * @param array<int, list<MedInscricao>>    $inscricoesPorConta
      * @param array<int, int>                   $armazenamento
+     * @param array<int, float>                 $ajustes            orçamentos aceitos no mês corrente, em centavos, por id interno da conta
      *
      * @return list<ConsumoDaContaDoPainel>
      */
-    private function consumoPorConta(array $contas, array $usuarios, array $inscricoesPorConta, array $armazenamento): array
+    private function consumoPorConta(array $contas, array $usuarios, array $inscricoesPorConta, array $armazenamento, array $ajustes): array
     {
         $ativosPorConta = [];
         foreach ($usuarios as $usuario) {
@@ -234,6 +258,7 @@ final class MontarPainelDoMasterMedUseCase
                 limiteDeUsuarios: $conta->getLimiteDeUsuarios(),
                 modalidade: $conta->getModalidade()?->value,
                 agenda: $conta->getAgenda()?->value,
+                ajustesDoMesEmCentavos: $ajustes[$id] ?? 0.0,
             );
         }
 
@@ -530,7 +555,8 @@ final class MontarPainelDoMasterMedUseCase
     }
 
     /**
-     * Todos os A1, depois todos os A2, depois todos os A3 (spec seção 6). A4 e A5 não têm fonte ainda.
+     * Todos os A1, depois todos os A2, depois todos os A3 (spec seção 6); os A4 (chamados) entram depois, pelo
+     * {@see MontadorDosChamadosEIndicacoesDoPainel}. A5 não tem fonte ainda.
      *
      * @param list<MedConta>                    $contas
      * @param array<int, list<MedInscricao>> $inscricoesPorConta

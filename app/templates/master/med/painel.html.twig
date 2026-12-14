@@ -43,8 +43,12 @@
     ['pub', 'bi-badge-ad'],
 ] %}
 {# Contadores das abas (`qt`, desenho L569): só aparecem acima de zero. Contas e Usuários e CRMs contam as linhas; a
-   Revisão de CRM conta só as pendentes (spec master-med.md §3); a Auditoria conta as linhas da trilha. #}
-{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao, audit: painel.auditoria|length} %}
+   Revisão de CRM conta só as pendentes (spec master-med.md §3); a Auditoria conta as linhas da trilha; Chamados conta os
+   chamados listados (os não concluídos). Indicações não tem contador (o desenho não o mostra). #}
+{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao, audit: painel.auditoria|length, sd: painel.chamados|length} %}
+{# O mês corrente escrito por extenso, nos números do Financeiro que valem só para ele (ajustes, custo e resultado). #}
+{% set mesRef = painel.mesCorrente ?? date() %}
+{% set mesEscrito = 'master.med.mes_corrente'|trans({mes: ('master.med.mes_extenso.m' ~ mesRef|date('m'))|trans, ano: mesRef|date('Y')}) %}
 {% set tenantAtual = current_tenant() %}
 {% set aguardando = 'master.med.aguardando_dados'|trans %}
 {% set zeroEmReais = 'master.med.moeda'|trans({valor: 0}) %}
@@ -127,6 +131,8 @@
                             <b>{{ 'master.med.visao.a1_titulo'|trans({nome: nomeDoAlerta, n: a.questionario}) }}</b><span>{{ 'master.med.visao.a1_texto'|trans }}</span>
                         {% elseif a.tipo == 'a2' %}
                             <b>{{ 'master.med.visao.a2_titulo'|trans({nome: nomeDoAlerta}) }}</b><span>{{ 'master.med.visao.a2_texto'|trans }}</span>
+                        {% elseif a.tipo == 'a4' %}
+                            <b>{{ 'master.med.visao.a4_titulo'|trans({nome: nomeDoAlerta, situacao: ('master.med.sd.situacao.' ~ a.situacao)|trans}) }}</b><span>{{ a.assunto }}</span>
                         {% else %}
                             <b>{{ 'master.med.visao.a3_titulo'|trans({nome: nomeDoAlerta}) }}</b><span>{{ 'master.med.visao.a3_texto'|trans({motivos: (a.motivos ? a.motivos|join('; ') : 'master.med.motivo.outro'|trans)}) }}</span>
                         {% endif %}
@@ -321,14 +327,17 @@
     </section>
 
     {# ---------- Financeiro (V.fin, L401-419): os 4 números em zero, sem clique (data-kpi sem data-ir no desenho) ---------- #}
-    {# Por conta, custo e ajustes seguem "-" (sem rateio nem fonte, nunca R$ 0,00). A mensalidade é sempre zero, o plano é gratuito. #}
+    {# Por conta, o custo segue "-" (sem rateio nem fonte, nunca R$ 0,00); os ajustes são o valor do mês (R$ 0,00 quando não há). A
+       mensalidade é sempre zero, o plano é gratuito. #}
     <section class="mmed-secao" id="mmed-secao-fin" data-mmed-secao="fin" role="tabpanel" aria-labelledby="mmed-aba-fin" hidden>
         <div class="mmed-kp">
-            {# Receita e ajustes seguem zero (PR 8). Custo é a soma dos lançamentos Med do mês corrente; resultado = receita + ajustes - custo. #}
+            {# A receita segue zero (patrocínio, PR 10). Ajustes são os orçamentos aceitos no mês corrente (concluídos também); custo
+               é a soma dos lançamentos Med do mês corrente; resultado = receita + ajustes - custo. O mês vem escrito nos três. #}
             {% set custoDoMes = painel.custoDoMesEmCentavos / 100 %}
-            {% set valoresDoFin = {receita: zeroEmReais, ajustes: zeroEmReais, custo: 'master.med.moeda'|trans({valor: custoDoMes}), resultado: 'master.med.moeda'|trans({valor: -custoDoMes})} %}
+            {% set ajustesDoMes = painel.ajustesDoMesEmCentavos / 100 %}
+            {% set valoresDoFin = {receita: zeroEmReais, ajustes: 'master.med.moeda'|trans({valor: ajustesDoMes}), custo: 'master.med.moeda'|trans({valor: custoDoMes}), resultado: 'master.med.moeda'|trans({valor: ajustesDoMes - custoDoMes})} %}
             {% for k in ['receita', 'ajustes', 'custo', 'resultado'] %}
-                <div data-mmed-kpi="fin-{{ k }}"><small>{{ ('master.med.fin.' ~ k)|trans }}</small><b>{{ valoresDoFin[k] }}</b><span>{{ ('master.med.fin.' ~ k ~ '_linha')|trans }}</span></div>
+                <div data-mmed-kpi="fin-{{ k }}"><small>{{ ('master.med.fin.' ~ k)|trans }}</small><b>{{ valoresDoFin[k] }}</b><span>{{ ('master.med.fin.' ~ k ~ '_linha')|trans({mes: mesEscrito}) }}</span></div>
             {% endfor %}
         </div>
         <div class="mmed-card">
@@ -341,7 +350,7 @@
                         <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
                         <span data-r="{{ 'master.med.rotulo.mensalidade'|trans }}"><b>{{ zeroEmReais }}</b><span class="mmed-sub">{{ 'master.med.fin.plano_gratuito'|trans }}</span></span>
                         <span data-r="{{ 'master.med.rotulo.custo'|trans }}"><b>-</b><span class="mmed-sub">{{ 'master.med.fin.servidor_hospedagem'|trans }}</span></span>
-                        <span data-r="{{ 'master.med.rotulo.ajustes'|trans }}"><b>-</b><span class="mmed-sub">{{ 'master.med.fin.ajustes_aprovados'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.ajustes'|trans }}"><b>{{ 'master.med.moeda'|trans({valor: c.ajustesDoMesEmCentavos / 100}) }}</b><span class="mmed-sub">{{ 'master.med.fin.ajustes_aprovados'|trans({mes: mesEscrito}) }}</span></span>
                         <span data-r="{{ 'master.med.rotulo.consumo'|trans }}"><span class="mmed-pfc">{{ 'master.med.indicador.armazenamento_valor'|trans({gb: c.usadoEmGb}) }}</span></span>
                         <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{% if c.situacao == 'suspensa' %}{{ bloco.selo('master.med.fin.selo_sem_custo'|trans, 'ci') }}{% else %}{{ bloco.selo('master.med.fin.selo_em_operacao'|trans, 'ok') }}{% endif %}</span>
                     </div>
@@ -450,20 +459,77 @@
     </section>
 
     {# ---------- Indicações do Med (V.ind, L471-479) ---------- #}
+    {# Uma linha por indicação de conta viva, da mais nova para a mais velha, na grade `.gh` do desenho. Sem contador e sem
+       ação. O nome do indicado é o único texto que vem do Med (escape normal; nunca o e-mail do convite). Sem linha, a casca. #}
     <section class="mmed-secao" id="mmed-secao-ind" data-mmed-secao="ind" role="tabpanel" aria-labelledby="mmed-aba-ind" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.ind'|trans, 'master.med.ind.subtitulo'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.indicacoes %}
+                {{ bloco.cabecalho('mmed-gh', [['bi-person-check', 'quem_indicou'], ['bi-person-plus', 'indicado'], ['bi-calendar', 'data'], ['bi-gift', 'premio'], ['', ''], ['bi-activity', 'situacao']]) }}
+                {% for i in painel.indicacoes %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-indicacao>
+                        <span data-r="{{ 'master.med.rotulo.quem_indicou'|trans }}"><b>{{ i.quemIndicou ?? 'master.med.sem_nome'|trans }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.indicado'|trans }}"><b>{{ i.nomeDoIndicado }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.data'|trans }}"><b>{{ i.data|date('d/m/Y') }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.premio'|trans }}"><span class="mmed-sub">{{ i.temPremio ? 'master.med.ind.premio_vitrine'|trans : '-' }}</span></span>
+                        <span></span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.ind.situacao.' ~ i.situacao)|trans, i.temPremio ? 'ok' : 'az') }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
     {# ---------- Chamados e orçamentos (V.sd, L481-494) ---------- #}
+    {# Uma linha por chamado NÃO concluído de conta viva, do mais novo para o mais antigo, na grade `.gsd` do desenho. Sem
+       coluna de situação (o desenho não tem). O assunto é o único texto do chamado que vem do Med (escape normal). As ações
+       PEDEM ao Med (orçamento e conclusão) e ficam desligadas sem o Med conectado ou com pedido aberto do chamado. O
+       `prompt()` do desenho virou a janela do orçamento (abaixo). Sem chamado, a casca. #}
     <section class="mmed-secao" id="mmed-secao-sd" data-mmed-secao="sd" role="tabpanel" aria-labelledby="mmed-aba-sd" hidden>
-        <div class="mmed-card">
+        <div class="mmed-card"{% if painel.chamados %} data-mmed-filtravel{% endif %}>
             {{ bloco.titulo('master.med.aba.sd'|trans, 'master.med.sd.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-info', 'bi-diagram-3', 'master.med.sd.fluxo'|trans) }}
-            {{ bloco.busca('master.med.sd.busca'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.chamados %}
+                {% if not painel.medConectado %}{{ bloco.aviso('mmed-info', 'bi-plug', 'master.med.pedido.desconectado'|trans) }}{% endif %}
+                <div class="mmed-bar">
+                    <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.sd.busca'|trans }}" aria-label="{{ 'master.med.sd.busca'|trans }}"></span>
+                </div>
+                {{ bloco.cabecalho('mmed-gsd', [['bi-chat-left-text', 'chamado'], ['bi-tag', 'tipo'], ['bi-calendar', 'abertura'], ['bi-clock-history', 'esforco'], ['bi-cash', 'valor'], ['', '']]) }}
+                {% for h in painel.chamados %}
+                    {% set tipoDoChamado = ('master.med.sd.tipo.' ~ h.tipo)|trans %}
+                    <div class="mmed-tr mmed-gsd{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-chamado="{{ h.idNoMed }}" data-mmed-busca="{{ h.busca }} {{ tipoDoChamado|lower }}">
+                        <span data-r="{{ 'master.med.rotulo.chamado'|trans }}"><b>{{ h.assunto }}</b><span class="mmed-sub">{{ h.nomeDoMedico ?? 'master.med.sem_nome'|trans }}</span>
+                            {% if h.pedido.estado != 'nenhum' %}<span class="mmed-sub" data-mmed-pedido="{{ h.pedido.estado }}">{{ h.pedido.estado == 'aguardando' ? 'master.med.pedido.aguardando'|trans : (h.pedido.estado == 'recusado' ? 'master.med.pedido.recusado'|trans({motivo: h.pedido.motivo}) : 'master.med.pedido.sem_resposta'|trans) }}</span>{% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.tipo'|trans }}"><span class="mmed-pfc">{{ tipoDoChamado }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.abertura'|trans }}"><b>{{ h.abertoEm|date('d/m/Y') }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.esforco'|trans }}">{% if h.horas is not null %}<b>{{ 'master.med.sd.horas'|trans({n: h.horas}) }}</b><span class="mmed-sub">{{ 'master.med.sd.valor_da_hora'|trans({valor: h.valorDaHoraCentavos / 100}) }}</span>{% else %}<span class="mmed-m">{{ 'master.med.sd.a_avaliar'|trans }}</span>{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.valor'|trans }}">{% if h.valorEmCentavos is not null %}<b>{{ 'master.med.moeda'|trans({valor: h.valorEmCentavos / 100}) }}</b>{% else %}<span class="mmed-m">-</span>{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.acoes'|trans }}"><span class="mmed-ac">
+                            {% set podeOrdenar = painel.medConectado and not h.pedido.aguardando %}
+                            {% set motivoDesligado = not painel.medConectado ? 'master.med.pedido.desconectado'|trans : 'master.med.pedido.desligado_chamado'|trans %}
+                            {% if h.podeOrcar %}
+                                {% if podeOrdenar %}
+                                    {{ bloco.icone_orcamento('bi-calculator', 'master.med.sd.acao_orcar'|trans, path('master_med_chamado_acao', {idNoMed: h.idNoMed, acao: 'orcar'}), csrf_token('master_med_chamado_orcar_' ~ h.idNoMed), h.assunto, h.horasNaJanela, h.valorNaJanela) }}
+                                {% else %}
+                                    {{ bloco.icone_desligado('bi-calculator', 'master.med.sd.acao_orcar'|trans, motivoDesligado) }}
+                                {% endif %}
+                            {% endif %}
+                            {% if podeOrdenar %}
+                                {{ bloco.icone_acao('bi-check2', 'master.med.sd.acao_concluir'|trans, path('master_med_chamado_acao', {idNoMed: h.idNoMed, acao: 'concluir'}), csrf_token('master_med_chamado_concluir_' ~ h.idNoMed), {cor: 'azul', icone: 'bi-check2-circle', titulo: 'master.med.concluir.titulo'|trans({assunto: h.assunto}), texto: 'master.med.concluir.texto'|trans, botao: 'master.med.concluir.botao'|trans}, {confirmada: '0'}) }}
+                            {% else %}
+                                {{ bloco.icone_desligado('bi-check2', 'master.med.sd.acao_concluir'|trans, motivoDesligado) }}
+                            {% endif %}
+                        </span></span>
+                    </div>
+                {% endfor %}
+                <div class="mmed-vz" data-mmed-vazio data-mmed-vazio-filtro hidden><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+            {% else %}
+                {{ bloco.busca('master.med.sd.busca'|trans) }}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
@@ -599,6 +665,26 @@
             <div class="mmed-conf-rodape"><button type="button" class="mmed-conf-cancelar" data-mmed-conf-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button><button type="button" class="mmed-conf-ok" data-mmed-conf-ok></button></div>
         </div></div>
     </div>
+
+    {# Janela do orçamento do chamado (o `prompt()` do desenho, L616-624, virou uma janela do próprio painel, no molde da de
+       confirmação): horas estimadas e valor da hora técnica. O script a abre e a preenche com os data-mmed-orc-* do
+       formulário; o servidor valida tudo de novo. Sem script, o formulário vai com os campos vazios e o servidor recusa. #}
+    {% if painel.chamados %}
+    <div class="mmed-jan-fundo" data-mmed-orc hidden>
+        <div class="mmed-jan-veu" data-mmed-orc-fechar></div>
+        <div class="mmed-jan-pos"><div class="mmed-conf" role="dialog" aria-modal="true" aria-labelledby="mmed-orc-titulo">
+            <div class="mmed-conf-topo"><i class="bi bi-calculator"></i><b id="mmed-orc-titulo">{{ 'master.med.orcamento.titulo'|trans }}</b></div>
+            <div class="mmed-conf-texto mmed-orc-corpo">
+                <b data-mmed-orc-assunto></b>
+                <label class="mmed-f">{{ 'master.med.orcamento.horas'|trans }}<input class="mmed-in" type="text" inputmode="decimal" maxlength="12" autocomplete="off" data-mmed-orc-campo-horas></label>
+                <label class="mmed-f">{{ 'master.med.orcamento.valor'|trans }}<input class="mmed-in" type="text" inputmode="decimal" maxlength="14" autocomplete="off" data-mmed-orc-campo-valor></label>
+                <small>{{ 'master.med.orcamento.dica'|trans }}</small>
+                <small class="mmed-orc-erro" role="alert" data-mmed-orc-erro hidden>{{ 'master.med.orcamento.erro'|trans }}</small>
+            </div>
+            <div class="mmed-conf-rodape"><button type="button" class="mmed-conf-cancelar" data-mmed-orc-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button><button type="button" class="mmed-conf-ok" data-mmed-orc-ok>{{ 'master.med.orcamento.botao'|trans }}</button></div>
+        </div></div>
+    </div>
+    {% endif %}
 
     {# A mensagem da última ação (a sessão a guarda e a lê uma vez), dentro da página: sem alerta do sistema. #}
     {% if aviso|default(null) %}

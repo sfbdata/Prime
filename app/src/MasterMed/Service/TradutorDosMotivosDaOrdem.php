@@ -12,15 +12,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class TradutorDosMotivosDaOrdem
 {
-    private const CONHECIDOS = ['conta_eliminada', 'em_quarentena', 'nao_encontrado', 'nao_suportada'];
+    private const CONHECIDOS = ['conta_eliminada', 'em_quarentena', 'nao_encontrado', 'nao_suportada', 'tipo_sem_orcamento'];
 
     public function __construct(private readonly TranslatorInterface $tradutor)
     {
     }
 
-    public function traduzir(?string $codigo): string
+    /** `$doChamado`: a ordem era sobre um chamado, então "não encontrado" fala do chamado e não da conta. */
+    public function traduzir(?string $codigo, bool $doChamado = false): string
     {
         $chave = $codigo !== null && \in_array($codigo, self::CONHECIDOS, true) ? $codigo : 'desconhecido';
+        if ($doChamado && $chave === 'nao_encontrado') {
+            $chave = 'nao_encontrado_chamado';
+        }
 
         return $this->tradutor->trans('master.med.pedido.motivo.' . $chave);
     }

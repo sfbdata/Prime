@@ -217,7 +217,14 @@ final class LeituraDeGrupo2DoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertSame('não informado', trim($linha->filter(':scope > span:nth-child(5) > .mmed-m')->text()));
     }
 
-    #[TestDox('Financeiro: os 4 números ficam em zero; por conta, mensalidade R$ 0,00, custo e ajustes "-" (nunca R$ 0,00), consumo e selo')]
+    private static function mesCorrenteEscrito(): string
+    {
+        $meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+        return $meses[(int) date('n') - 1] . ' de ' . date('Y');
+    }
+
+    #[TestDox('Financeiro: os 4 números ficam em zero; por conta, mensalidade R$ 0,00, custo "-" (sem fonte) e ajustes R$ 0,00 com o mês, consumo e selo')]
     public function testFinanceiro(): void
     {
         $this->cenario();
@@ -230,15 +237,13 @@ final class LeituraDeGrupo2DoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertCount(3, $linhas);
 
         $celulas = self::celulas($linhas);
-        self::assertSame(['R$ 0,00 plano gratuito', '- servidor e hospedagem', '- ajustes aprovados', '1,5 GB', 'Em operação'], \array_slice($celulas[0], 1));
+        self::assertSame(['R$ 0,00 plano gratuito', '- servidor e hospedagem', 'R$ 0,00 ajustes aprovados em ' . self::mesCorrenteEscrito(), '1,5 GB', 'Em operação'], \array_slice($celulas[0], 1));
         self::assertSame('Em operação', $celulas[1][5]);
-        self::assertSame(['R$ 0,00 plano gratuito', '- servidor e hospedagem', '- ajustes aprovados', '3,0 GB', 'Sem custo'], \array_slice($celulas[2], 1));
+        self::assertSame(['R$ 0,00 plano gratuito', '- servidor e hospedagem', 'R$ 0,00 ajustes aprovados em ' . self::mesCorrenteEscrito(), '3,0 GB', 'Sem custo'], \array_slice($celulas[2], 1));
         self::assertCount(1, $linhas->eq(2)->filter(':scope > span:nth-child(6) > .mmed-et.mmed-et-ci'));
         self::assertCount(1, $linhas->eq(0)->filter(':scope > span:nth-child(6) > .mmed-et.mmed-et-ok'));
         self::assertCount(1, $linhas->eq(0)->filter(':scope > span:nth-child(5) > .mmed-pfc'));
-        foreach ([3, 4] as $coluna) {
-            self::assertStringNotContainsString('R$', $linhas->eq(0)->filter(':scope > span:nth-child(' . $coluna . ')')->text(), 'sem fonte, custo e ajustes são "-"');
-        }
+        self::assertStringNotContainsString('R$', $linhas->eq(0)->filter(':scope > span:nth-child(3)')->text(), 'sem fonte, o custo é "-"');
     }
 
     #[TestDox('Desempenho: suspensa "fora do ar" e selo Suspensa; as demais "-" nas três medidas e "Sem medição"; nunca Saudável nem Observar')]

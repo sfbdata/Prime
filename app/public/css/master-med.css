@@ -224,6 +224,8 @@
 .mmed-page .mmed-gh { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, .9fr) 185px 155px 120px; }
 .mmed-page .mmed-gdes { grid-template-columns: minmax(0, 1.7fr) 130px 128px 150px 170px; }
 .mmed-page .mmed-gaud { grid-template-columns: 150px minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 2.4fr); }
+/* Chamados e orçamentos (.gsd, L90). */
+.mmed-page .mmed-gsd { grid-template-columns: minmax(0, 2.2fr) 160px 128px 128px 118px 120px; }
 /* Barra de consumo (.bq e .tl, L57). */
 .mmed-page .mmed-bq { display: flex; align-items: center; gap: 10px; }
 .mmed-page .mmed-bq .mmed-tl { flex: 1; height: 8px; background: #e3eaef; border-radius: 2px; overflow: hidden; }
@@ -353,9 +355,16 @@
     .mmed-page .mmed-gh { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, .8fr) 140px 120px 100px; }
     .mmed-page .mmed-gaud { grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
     .mmed-page .mmed-gdes { grid-template-columns: minmax(0, 1.5fr) 104px 104px 120px 130px; }
+    .mmed-page .mmed-gsd { grid-template-columns: minmax(0, 1.9fr) 128px 100px 104px 96px 100px; }
 }
 @media (min-width: 601px) and (max-width: 900px) {
     .mmed-page .mmed-tr { grid-template-columns: 1fr 1fr !important; column-gap: 20px; padding: 14px !important; }
     .mmed-page .mmed-tr > span { padding: 4px 0; }
 }
 .mmed-page .mmed-ok { font-size: 13.5px; color: #1e7b45; }
+
+/* ---------- janela do orçamento do chamado (o prompt() do desenho, L616-624, no molde da janela de confirmação) ---------- */
+.mmed-page .mmed-orc-corpo { display: flex; flex-direction: column; gap: 12px; }
+.mmed-page .mmed-orc-corpo > b { font-size: 14px; overflow-wrap: anywhere; }
+.mmed-page .mmed-orc-corpo > small { font-size: 12.5px; color: var(--mmed-suave); }
+.mmed-page .mmed-orc-corpo > .mmed-orc-erro { color: #a3232b; font-weight: bold; }
