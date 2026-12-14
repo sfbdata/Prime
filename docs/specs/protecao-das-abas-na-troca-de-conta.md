@@ -1,7 +1,8 @@
 # Proteção das abas na troca de conta
 
-Risco ALTO (identidade). PR 1 do estudo das várias contas no mesmo navegador. Corrige um risco que já existe hoje e
-não depende das decisões do resto do estudo.
+Risco ALTO (identidade). Corrige um risco que já existe hoje: sair e entrar com outra conta numa aba, com outras abas
+ainda abertas. O BlueJus continua com uma conta por vez no navegador; manter várias abertas foi estudado e o Samuel
+decidiu não fazer (14/12/2026).
 
 ## O problema
 
