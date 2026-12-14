@@ -72,4 +72,27 @@ class MedUsuarioRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult());
     }
+
+    /**
+     * Usuários listados no painel: os de conta viva que não foram removidos. Titular antes da secretária dentro de
+     * cada conta. A conta vem junto na mesma consulta (sem N+1).
+     *
+     * @return list<MedUsuario>
+     */
+    public function listadosDeContasVivas(): array
+    {
+        return array_values($this->createQueryBuilder('u')
+            ->addSelect('c')
+            ->join('u.conta', 'c')
+            ->andWhere('c.situacao IN (:vivas)')
+            ->andWhere('u.situacao <> :removido')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->setParameter('removido', SituacaoDoUsuario::Removido->value)
+            ->orderBy('c.nomeDoMedico', 'ASC')
+            ->addOrderBy('c.id', 'ASC')
+            ->addOrderBy('u.papel', 'DESC')
+            ->addOrderBy('u.nome', 'ASC')
+            ->getQuery()
+            ->getResult());
+    }
 }

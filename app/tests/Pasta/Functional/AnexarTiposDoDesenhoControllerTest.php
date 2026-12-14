@@ -74,6 +74,8 @@ final class AnexarTiposDoDesenhoControllerTest extends JusPrimeWebTestCase
         // Lista ampla (decisão do dono, 11/12/2026).
         yield 'RAR'  => ['provas.rar', "Rar!\x1A\x07\x01\x00" . str_repeat("\x00", 32), 'application/x-rar'];
         yield '7Z'   => ['provas.7z', "7z\xBC\xAF\x27\x1C\x00\x04" . str_repeat("\x00", 32), 'application/x-7z-compressed'];
+        yield 'TAR'  => ['provas.tar', self::tar(), 'application/x-tar'];
+        yield 'GZ'   => ['provas.tar.gz', (string) gzencode('conteúdo do pacote'), 'application/gzip'];
         yield 'WAV'  => ['audiencia.wav', self::wav(), 'audio/x-wav'];
         yield 'M4A'  => ['recado.m4a', "\x00\x00\x00\x20ftypM4A \x00\x00\x00\x00M4A mp42isom" . str_repeat("\x00", 32), 'audio/x-m4a'];
     }
@@ -82,6 +84,19 @@ final class AnexarTiposDoDesenhoControllerTest extends JusPrimeWebTestCase
     private static function wav(): string
     {
         return 'RIFF' . pack('V', 36) . 'WAVE' . 'fmt ' . pack('V', 16) . pack('v', 1) . pack('v', 1) . pack('V', 8000) . pack('V', 8000) . pack('v', 1) . pack('v', 8) . 'data' . pack('V', 0);
+    }
+
+    /** Um TAR mínimo: um cabeçalho ustar de 512 bytes (arquivo vazio "a.txt") e os dois blocos zerados do fim. */
+    private static function tar(): string
+    {
+        $cabecalho = str_pad('a.txt', 100, "\x00") . "0000644\x00" . "0000000\x00" . "0000000\x00"
+            . "00000000000\x00" . "00000000000\x00" . str_repeat(' ', 8) . '0' . str_repeat("\x00", 100)
+            . "ustar\x00" . '00';
+        $cabecalho = str_pad($cabecalho, 512, "\x00");
+        $soma = array_sum(array_map('ord', str_split($cabecalho)));
+        $cabecalho = substr_replace($cabecalho, sprintf("%06o\x00 ", $soma), 148, 8);
+
+        return $cabecalho . str_repeat("\x00", 1024);
     }
 
     #[DataProvider('tiposNovos')]

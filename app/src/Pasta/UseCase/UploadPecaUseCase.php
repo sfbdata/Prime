@@ -127,6 +127,10 @@ final class UploadPecaUseCase
         'application/x-rar'                                                                  => 50 * 1024 * 1024,
         'application/x-rar-compressed'                                                       => 50 * 1024 * 1024,
         'application/x-7z-compressed'                                                        => 50 * 1024 * 1024,
+        // .tar e .gz (decisão do dono, 11/12/2026): compactados como .rar e .7z, guardados como estão.
+        'application/x-tar'                                                                  => 50 * 1024 * 1024,
+        'application/gzip'                                                                   => 50 * 1024 * 1024,
+        'application/x-gzip'                                                                 => 50 * 1024 * 1024,
     ];
 
     /**

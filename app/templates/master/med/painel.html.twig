@@ -21,7 +21,7 @@
 {% block body %}
 {% import 'master/med/_blocos.html.twig' as bloco %}
 {# Ordem, chave e ícone das abas: SECOES do desenho (L229-247). Os contadores ao lado do nome (navSecoes, L569) só
-   aparecem acima de zero; na casca nenhum aparece. #}
+   aparecem acima de zero. #}
 {% set secoes = [
     ['visao', 'bi-speedometer2'],
     ['contas', 'bi-hospital'],
@@ -41,6 +41,9 @@
     ['rcrm', 'bi-patch-check'],
     ['pub', 'bi-badge-ad'],
 ] %}
+{# Contadores das abas (`qt`, desenho L569): só aparecem acima de zero. Contas e Usuários e CRMs contam as linhas; a
+   Revisão de CRM conta só as pendentes (spec master-med.md §3). #}
+{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao} %}
 {% set tenantAtual = current_tenant() %}
 {% set aguardando = 'master.med.aguardando_dados'|trans %}
 {% set zeroEmReais = 'master.med.moeda'|trans({valor: 0}) %}
@@ -57,26 +60,29 @@
 
     <select class="mmed-in mmed-secs-pq" data-mmed-secs-pq aria-label="{{ 'master.med.secoes'|trans }}">
         {% for s in secoes %}
-            <option value="{{ s[0] }}"{{ loop.first ? ' selected' }}>{{ ('master.med.aba.' ~ s[0])|trans }}</option>
+            <option value="{{ s[0] }}"{{ loop.first ? ' selected' }}>{{ ('master.med.aba.' ~ s[0])|trans }}{% if contadores[s[0]] is defined and contadores[s[0]] > 0 %} ({{ contadores[s[0]] }}){% endif %}</option>
         {% endfor %}
     </select>
     <div class="mmed-secs" role="tablist" aria-label="{{ 'master.med.secoes'|trans }}">
         {% for s in secoes %}
-            <button type="button" id="mmed-aba-{{ s[0] }}" data-mmed-sec="{{ s[0] }}" role="tab" aria-controls="mmed-secao-{{ s[0] }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="bi {{ s[1] }}"></i>{{ ('master.med.aba.' ~ s[0])|trans }}</button>
+            <button type="button" id="mmed-aba-{{ s[0] }}" data-mmed-sec="{{ s[0] }}" role="tab" aria-controls="mmed-secao-{{ s[0] }}" aria-selected="{{ loop.first ? 'true' : 'false' }}"><i class="bi {{ s[1] }}"></i>{{ ('master.med.aba.' ~ s[0])|trans }}{% if contadores[s[0]] is defined and contadores[s[0]] > 0 %}<span class="mmed-qt">{{ contadores[s[0]] }}</span>{% endif %}</button>
         {% endfor %}
     </div>
 
     {# ---------- Visão geral (V.visao, L315-338) ---------- #}
-    {# Os 8 indicadores em zero (spec master-med.md §5). "Sites publicados" leva a Contas (pub2, L334). #}
+    {# Os 8 indicadores (spec master-med.md §5), com o dado do espelho. "Sites publicados" leva a Contas (pub2, L334). #}
+    {% set ind = painel.indicadores %}
+    {% set dominioDosSites = painel.dominioDosSites %}
+    {% set armazenamentoUsado = 'master.med.indicador.armazenamento_valor'|trans({gb: ind.armazenamentoEmGb}) %}
     {% set indicadores = [
-        ['contas', 'medicos', '0', 'master.med.indicador.medicos_linha'|trans({ativos: 0, teste: 0, suspensas: 0})],
-        ['contas', 'sites', '0', 'master.med.indicador.sites_linha'|trans],
-        ['crm', 'secretarias', '0', 'master.med.indicador.secretarias_linha'|trans],
-        ['crm', 'crms', '0', 'master.med.indicador.crms_linha'|trans({n: 0})],
-        ['contas', 'atendimentos', '0', 'master.med.indicador.atendimentos_linha'|trans],
-        ['contas', 'documentos', '0', 'master.med.indicador.documentos_linha'|trans],
-        ['planos', 'armazenamento', 'master.med.indicador.armazenamento_valor'|trans({gb: 0}), 'master.med.indicador.armazenamento_linha'|trans({gb: 0})],
-        ['pub', 'receita', zeroEmReais, 'master.med.indicador.receita_linha'|trans],
+        ['contas', 'medicos', ind.medicos, 'master.med.indicador.medicos_linha'|trans({ativos: ind.ativas, teste: ind.emTeste, suspensas: ind.suspensas})],
+        ['contas', 'sites', ind.sitesPublicados, 'master.med.indicador.sites_linha'|trans({dominio: dominioDosSites})],
+        ['crm', 'secretarias', ind.secretarias, 'master.med.indicador.secretarias_linha'|trans],
+        ['crm', 'crms', ind.crmsUnicos, 'master.med.indicador.crms_linha'|trans({n: ind.contasComSecundaria})],
+        ['contas', 'atendimentos', ind.atendimentos, 'master.med.indicador.atendimentos_linha'|trans],
+        ['contas', 'documentos', ind.documentos, 'master.med.indicador.documentos_linha'|trans],
+        ['planos', 'armazenamento', armazenamentoUsado, ind.limiteEmGb is null ? 'master.med.indicador.armazenamento_sem_limite'|trans : 'master.med.indicador.armazenamento_linha'|trans({gb: ind.limiteEmGb})],
+        ['pub', 'receita', 'master.med.moeda'|trans({valor: ind.receitaEmCentavos / 100}), 'master.med.indicador.receita_linha'|trans],
     ] %}
     <section class="mmed-secao" id="mmed-secao-visao" data-mmed-secao="visao" role="tabpanel" aria-labelledby="mmed-aba-visao">
         <div class="mmed-kp">
@@ -84,18 +90,128 @@
                 <div data-mmed-kpi="{{ k[1] }}" data-mmed-ir="{{ k[0] }}" role="button" tabindex="0"><small>{{ ('master.med.indicador.' ~ k[1])|trans }}</small><b>{{ k[2] }}</b><span>{{ k[3] }}</span></div>
             {% endfor %}
         </div>
-        {# "Crescimento" sem dado: o estado vazio no lugar do gráfico (spec master-med.md §4, regra 1). #}
+        {# "Crescimento": o gráfico em SVG montado no servidor; sem conta, o estado vazio no lugar dele (spec §4, regra 1). #}
         <div class="mmed-card" data-mmed-crescimento>
             {{ bloco.titulo('master.med.visao.crescimento'|trans, 'master.med.visao.crescimento_sub'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.grafico %}
+                {% set g = painel.grafico %}
+                <div class="mmed-sc">
+                    <svg class="mmed-grafico" viewBox="0 0 {{ g.largura }} {{ g.altura }}" role="img" aria-label="{{ 'master.med.visao.grafico_aria'|trans }}">
+                        {% for guia in g.guias %}
+                            <line x1="{{ g.margem }}" x2="{{ g.largura - g.margem }}" y1="{{ guia.y }}" y2="{{ guia.y }}" stroke="#e3eaef"></line>
+                            <text x="4" y="{{ guia.y + 4 }}" font-size="10" fill="#7b93a2">{{ guia.rotulo }}</text>
+                        {% endfor %}
+                        <polyline points="{{ g.linhaDeContas }}" fill="none" stroke="#0b6b5e" stroke-width="2.4"></polyline>
+                        {% for p in g.pontosDeContas %}<circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="3.5" fill="#fff" stroke="#0b6b5e" stroke-width="2"></circle>{% endfor %}
+                        <polyline points="{{ g.linhaDeAtendimentos }}" fill="none" stroke="#0a6fa0" stroke-width="2.4" stroke-dasharray="5 4"></polyline>
+                        {% for p in g.pontosDeAtendimentos %}<circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="3.5" fill="#fff" stroke="#0a6fa0" stroke-width="2"></circle>{% endfor %}
+                        {% for m in g.meses %}<text x="{{ m.x }}" y="{{ g.altura - 5 }}" font-size="10.5" fill="#4a6373" text-anchor="middle">{{ ('master.med.mes.m' ~ '%02d'|format(m.mes))|trans }}/{{ m.ano }}</text>{% endfor %}
+                    </svg>
+                    <div class="mmed-legenda">
+                        <span><span class="mmed-traco mmed-traco-contas"></span>{{ 'master.med.visao.legenda_contas'|trans }}</span>
+                        <span><span class="mmed-traco mmed-traco-atendimentos"></span>{{ 'master.med.visao.legenda_atendimentos'|trans }}</span>
+                    </div>
+                </div>
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
         <div class="mmed-card" data-mmed-atencao>
             {{ bloco.titulo('master.med.visao.atencao'|trans, 'master.med.visao.atencao_sub'|trans) }}
-            <div class="mmed-sc"><div class="mmed-lst"><div class="mmed-vz"><i class="bi bi-check2-circle"></i>{{ 'master.med.nada_pendente'|trans }}</div></div></div>
+            <div class="mmed-sc"><div class="mmed-lst">
+                {% for a in painel.alertas %}
+                    {% set nomeDoAlerta = a.nomeDoMedico ?? 'master.med.sem_nome'|trans %}
+                    <div class="mmed-li" data-mmed-alerta="{{ a.tipo }}" data-mmed-ir="{{ a.destino }}" role="button" tabindex="0"><i class="bi {{ a.icone }}"></i><span>
+                        {% if a.tipo == 'a1' %}
+                            <b>{{ 'master.med.visao.a1_titulo'|trans({nome: nomeDoAlerta, n: a.questionario}) }}</b><span>{{ 'master.med.visao.a1_texto'|trans }}</span>
+                        {% elseif a.tipo == 'a2' %}
+                            <b>{{ 'master.med.visao.a2_titulo'|trans({nome: nomeDoAlerta}) }}</b><span>{{ 'master.med.visao.a2_texto'|trans }}</span>
+                        {% else %}
+                            <b>{{ 'master.med.visao.a3_titulo'|trans({nome: nomeDoAlerta}) }}</b><span>{{ 'master.med.visao.a3_texto'|trans({motivos: (a.motivos ? a.motivos|join('; ') : 'master.med.motivo.outro'|trans)}) }}</span>
+                        {% endif %}
+                    </span><i class="bi bi-chevron-right mmed-seta"></i></div>
+                {% else %}
+                    <div class="mmed-vz"><i class="bi bi-check2-circle"></i>{{ 'master.med.nada_pendente'|trans }}</div>
+                {% endfor %}
+            </div></div>
         </div>
     </section>
 
     {# ---------- Contas e consultórios (V.contas, L340-369) ---------- #}
+    {# Sem nenhuma conta viva a aba é a casca (busca e filtros desativados, só o estado vazio); com conta, vem a tabela,
+       a busca e os filtros (o JS só esconde e mostra as linhas que o servidor já montou). #}
+    {% set modeloDaContagem = 'master.med.contas.contagem'|trans({n: '{n}', total: '{total}'}) %}
+    {% set retidas = painel.contasRetidas %}
+    {% if painel.contas %}
+    {% set classeDaSituacao = {ativa: 'ok', em_teste: 'az', suspensa: 'no'} %}
+    <section class="mmed-secao" id="mmed-secao-contas" data-mmed-secao="contas" role="tabpanel" aria-labelledby="mmed-aba-contas" hidden>
+        <div class="mmed-card" data-mmed-filtravel>
+            {{ bloco.titulo('master.med.aba.contas'|trans, 'master.med.contas.subtitulo'|trans) }}
+            <div class="mmed-bar">
+                <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.contas.busca'|trans }}" aria-label="{{ 'master.med.contas.busca'|trans }}"></span>
+                <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="" aria-pressed="true">{{ 'master.med.contas.filtro_todas'|trans }}</button>
+                <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="ativa" aria-pressed="false">{{ 'master.med.contas.filtro_ativas'|trans }}</button>
+                <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="em_teste" aria-pressed="false">{{ 'master.med.contas.filtro_teste'|trans }}</button>
+                <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="suspensa" aria-pressed="false">{{ 'master.med.contas.filtro_suspensas'|trans }}</button>
+                <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="retidas" aria-pressed="false">{{ 'master.med.contas.filtro_retidos'|trans({n: retidas|length}) }}</button>
+                <span class="mmed-m" data-mmed-contagem data-mmed-modelo="{{ modeloDaContagem }}" data-mmed-total="{{ painel.contas|length }}">{{ 'master.med.contas.contagem'|trans({n: painel.contas|length, total: painel.contas|length}) }}</span>
+            </div>
+            {{ bloco.cabecalho('mmed-gc', [['bi-person-badge', 'medico'], ['bi-clipboard-pulse', 'especialidade'], ['bi-globe2', 'site'], ['bi-people', 'movimento'], ['bi-activity', 'situacao'], ['', '']]) }}
+            {% for c in painel.contas %}
+                <div class="mmed-tr mmed-gc{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-conta="{{ c.idNoMed }}" data-mmed-busca="{{ c.busca }}" data-mmed-situacao="{{ c.situacao }}" data-mmed-retida="{{ c.siteRetido ? '1' : '0' }}">
+                    <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
+                    <span data-r="{{ 'master.med.rotulo.especialidade'|trans }}"><b>{{ c.especialidade }}</b><span class="mmed-sub">{{ [c.cidade, c.modalidade ? ('master.med.modalidade.' ~ c.modalidade)|trans : null]|filter(p => p)|join(' · ') }}</span></span>
+                    <span data-r="{{ 'master.med.rotulo.site'|trans }}">
+                        {% if c.siteRetido %}
+                            <span class="mmed-pfc mmed-pfc-retido" title="{{ c.motivosDoSite|join('; ') }}"><i class="bi bi-hourglass-split"></i>{{ 'master.med.contas.retido'|trans }}</span>
+                        {% elseif c.enderecoDoSite %}
+                            <span class="mmed-pfc"><i class="bi bi-globe2"></i>{{ c.enderecoDoSite }}</span>
+                        {% endif %}
+                    </span>
+                    <span data-r="{{ 'master.med.rotulo.atendimentos'|trans }}"><b>{{ c.atendimentos }}</b><span class="mmed-sub">{{ 'master.med.contas.documentos'|trans({n: c.documentos}) }}</span></span>
+                    <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.situacao.' ~ c.situacao)|trans, classeDaSituacao[c.situacao]) }}</span>
+                    <span data-r="{{ 'master.med.rotulo.acoes'|trans }}"><span class="mmed-ac">
+                        <button type="button" class="mmed-ic" data-mmed-ver="{{ c.idNoMed }}" title="{{ 'master.med.contas.acao_ver'|trans }}" aria-label="{{ 'master.med.contas.acao_ver'|trans }}"><i class="bi bi-eye"></i></button>
+                        {{ bloco.icone_desativado('bi-box-arrow-up-right', 'master.med.contas.acao_simular'|trans) }}
+                        {{ bloco.icone_desativado('bi-download', 'master.med.contas.acao_exportar'|trans) }}
+                        {% if c.situacao == 'suspensa' %}
+                            {{ bloco.icone_desativado('bi-play-circle', 'master.med.contas.acao_reativar'|trans) }}
+                        {% else %}
+                            {{ bloco.icone_desativado('bi-pause-circle', 'master.med.contas.acao_suspender'|trans) }}
+                        {% endif %}
+                        {{ bloco.icone_desativado('bi-trash3', 'master.med.contas.acao_excluir'|trans) }}
+                    </span></span>
+                </div>
+            {% endfor %}
+            <div class="mmed-vz" data-mmed-vazio data-mmed-vazio-filtro hidden><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+            {% if retidas %}
+                <div class="mmed-sc"><div class="mmed-alerta" data-mmed-fila><i class="bi bi-hourglass-split"></i><span><b>{{ 'master.med.contas.fila_titulo'|trans }}</b> {{ 'master.med.contas.fila_texto'|trans({n: retidas|length, lista: retidas|map(r => (r.nome ?? 'master.med.sem_nome'|trans) ~ ' (' ~ (r.motivosDoSite ? r.motivosDoSite|join('; ') : 'master.med.motivo.outro'|trans) ~ ')')|join(' · ')}) }}</span></div></div>
+            {% endif %}
+            <div class="mmed-rod">
+                {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.contas.nova'|trans) }}
+                {{ bloco.aguardando('', 'bi-filetype-csv', 'master.med.contas.csv'|trans) }}
+                <span class="mmed-m">{{ 'master.med.contas.exclusao'|trans }}</span>
+            </div>
+        </div>
+        {# "Ver detalhes": o corpo de cada janela (spec master-med.md §4.2). O JS copia o `template` da conta para a janela. #}
+        {% for c in painel.contas %}
+            {% set naoInformado = 'master.med.nao_informado'|trans %}
+            <template data-mmed-detalhes="{{ c.idNoMed }}">
+                <div class="mmed-jan-id"><b>{{ c.nome ?? 'master.med.sem_nome'|trans }}</b><div>{{ [c.especialidade, c.cidade]|filter(p => p)|join(' · ') }}</div></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.crm_rqe'|trans }}<span>{{ c.crm ? (c.rqe ? 'master.med.crm.crm_e_rqe'|trans({crm: c.crm, rqe: c.rqe}) : c.crm) : naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.especialidade'|trans }}<span>{{ c.especialidade ?? naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.cidade'|trans }}<span>{{ c.cidade ?? naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.modalidade'|trans }}<span>{{ c.modalidade ? ('master.med.modalidade.' ~ c.modalidade)|trans : naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.agenda'|trans }}<span>{{ c.agenda ? ('master.med.agenda.' ~ c.agenda)|trans : naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.site'|trans }}<span>{{ c.enderecoDoSite ?? naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.questionario'|trans }}<span>{{ c.questionario is not null ? c.questionario ~ '%' : naoInformado }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.criada'|trans }}<span>{{ c.criadaEm|date('d/m/Y') }}</span></div>
+                <div class="mmed-jan-campo">{{ 'master.med.janela.acesso'|trans }}<span>{{ c.ultimoAcessoEm ? c.ultimoAcessoEm|date('d/m/Y') : 'master.med.sem_acesso'|trans }}</span></div>
+                <div class="mmed-jan-frase"><i class="bi bi-shield-lock"></i>{{ 'master.med.janela.frase'|trans }}</div>
+            </template>
+        {% endfor %}
+    </section>
+    {% else %}
     {% set filtrosDasContas %}
         <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_todas'|trans }}</button>
         <button type="button" class="mmed-b mmed-b-pq" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}">{{ 'master.med.contas.filtro_ativas'|trans }}</button>
@@ -116,15 +232,48 @@
             </div>
         </div>
     </section>
+    {% endif %}
 
     {# ---------- Usuários e CRMs (V.crm, L371-385) ---------- #}
     <section class="mmed-secao" id="mmed-secao-crm" data-mmed-secao="crm" role="tabpanel" aria-labelledby="mmed-aba-crm" hidden>
-        <div class="mmed-card">
+        <div class="mmed-card"{% if painel.usuarios %} data-mmed-filtravel{% endif %}>
             {{ bloco.titulo('master.med.aba.crm'|trans, 'master.med.crm.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-trava', 'bi-shield-check', 'master.med.crm.regra'|trans) }}
-            {{ bloco.busca('master.med.crm.busca'|trans) }}
-            {{ bloco.vazio() }}
-            {{ bloco.aviso('mmed-info', 'bi-check2-circle', 'master.med.crm.sem_duplicado'|trans) }}
+            {% if painel.usuarios %}
+                <div class="mmed-bar">
+                    <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.crm.busca'|trans }}" aria-label="{{ 'master.med.crm.busca'|trans }}"></span>
+                </div>
+                {{ bloco.cabecalho('mmed-gcrm', [['bi-person', 'usuario'], ['bi-diagram-3', 'papel'], ['bi-person-vcard', 'inscricao'], ['bi-megaphone', 'publicidade'], ['bi-activity', 'situacao'], ['', '']]) }}
+                {% for u in painel.usuarios %}
+                    <div class="mmed-tr mmed-gcrm{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-busca="{{ u.busca }} {{ (u.titular ? 'master.med.crm.papel_titular' : 'master.med.crm.papel_de_apoio')|trans|lower }}">
+                        <span data-r="{{ 'master.med.rotulo.usuario'|trans }}"><span class="mmed-nm"><span class="mmed-av{{ u.comInscricao ? ' mmed-av-med' }}">{{ u.iniciais }}</span><span class="mmed-nm-txt"><b>{{ u.nome }}</b>{% if u.titular %}{% if u.enderecoDoSite %}<span class="mmed-sub">{{ u.enderecoDoSite }}</span>{% endif %}{% else %}<span class="mmed-sub">{{ 'master.med.crm.conta_apoio'|trans({nome: u.nomeDoMedico ?? 'master.med.sem_nome'|trans}) }}</span>{% endif %}</span></span></span>
+                        <span data-r="{{ 'master.med.rotulo.papel'|trans }}"><span class="mmed-pfc">{{ u.titular ? 'master.med.crm.papel_titular'|trans : 'master.med.crm.papel_de_apoio'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.inscricao'|trans }}">
+                            {% if not u.titular %}
+                                <span class="mmed-m">{{ 'master.med.crm.nao_e_medico'|trans }}</span>
+                            {% elseif u.crmPrincipal %}
+                                <b>{{ u.crmPrincipal }}{% if u.crmSecundaria %} · {{ 'master.med.crm.secundaria'|trans({crm: u.crmSecundaria}) }}{% endif %}</b>
+                                <span class="mmed-sub">{% if u.rqe %}{{ u.especialidade ? 'master.med.crm.rqe_com_especialidade'|trans({rqe: u.rqe, especialidade: u.especialidade}) : 'master.med.crm.rqe'|trans({rqe: u.rqe}) }}{% else %}{{ 'master.med.crm.sem_rqe_registrado'|trans }}{% endif %}</span>
+                            {% else %}
+                                <span class="mmed-m">{{ 'master.med.crm.inscricao_nao_informada'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        {% set classeDoSelo = {apoio: 'ci', pode_anunciar: 'ok', sem_rqe: 'al', a_conferir: 'az'}[u.estado] %}
+                        <span data-r="{{ 'master.med.rotulo.publicidade'|trans }}">{{ bloco.selo({apoio: 'master.med.selo.apoio', pode_anunciar: 'master.med.selo.pode_anunciar', sem_rqe: 'master.med.selo.sem_rqe', a_conferir: 'master.med.selo.a_conferir'}[u.estado]|trans, classeDoSelo) }}</span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo({apoio: 'master.med.selo.regular', pode_anunciar: 'master.med.selo.regular', sem_rqe: 'master.med.selo.sem_rqe', a_conferir: 'master.med.selo.a_conferir'}[u.estado]|trans, {apoio: 'ok', pode_anunciar: 'ok', sem_rqe: 'al', a_conferir: 'az'}[u.estado]) }}</span>
+                        <span><span class="mmed-ac"><button type="button" class="mmed-ic" data-mmed-ir="rcrm" title="{{ 'master.med.crm.acao'|trans }}" aria-label="{{ 'master.med.crm.acao'|trans }}"><i class="bi bi-patch-check"></i></button></span></span>
+                    </div>
+                {% endfor %}
+                <div class="mmed-vz" data-mmed-vazio data-mmed-vazio-filtro hidden><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+            {% else %}
+                {{ bloco.busca('master.med.crm.busca'|trans) }}
+                {{ bloco.vazio() }}
+            {% endif %}
+            {% if painel.crmRepetido %}
+                {{ bloco.aviso('mmed-alerta', 'bi-exclamation-triangle', 'master.med.crm.repetido'|trans) }}
+            {% else %}
+                {{ bloco.aviso('mmed-info', 'bi-check2-circle', 'master.med.crm.sem_duplicado'|trans) }}
+            {% endif %}
         </div>
     </section>
 
@@ -260,11 +409,42 @@
     </section>
 
     {# ---------- Revisão de CRM (V.rcrm, L538-550) ---------- #}
+    {# Uma linha por conta viva que tem inscrição; sem inscrição nenhuma (o Med ainda não mandou), o estado vazio. #}
     <section class="mmed-secao" id="mmed-secao-rcrm" data-mmed-secao="rcrm" role="tabpanel" aria-labelledby="mmed-aba-rcrm" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.rcrm'|trans, 'master.med.rcrm.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-info', 'bi-info-circle', 'master.med.rcrm.info'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.revisaoDeCrm %}
+                {{ bloco.cabecalho('mmed-gcrm', [['bi-person-badge', 'medico'], ['bi-person-vcard', 'inscricao'], ['bi-patch-check', 'rqe'], ['bi-megaphone', 'publicidade'], ['bi-activity', 'situacao'], ['', '']]) }}
+                {% for r in painel.revisaoDeCrm %}
+                    <div class="mmed-tr mmed-gcrm{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha>
+                        <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(r.nome, r.iniciais, r.crmPrincipal, r.rqe) }}</span>
+                        <span data-r="{{ 'master.med.rotulo.inscricao'|trans }}">
+                            {% if r.crmPrincipal %}
+                                <b>{{ r.crmPrincipal }}</b><span class="mmed-sub">{{ r.crmSecundaria ? 'master.med.rcrm.secundaria'|trans({crm: r.crmSecundaria}) : 'master.med.rcrm.unica'|trans }}</span>
+                            {% else %}
+                                <span class="mmed-m">{{ 'master.med.crm.inscricao_nao_informada'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.rqe'|trans }}">
+                            {% if r.rqe %}
+                                <b>{{ 'master.med.rcrm.rqe'|trans({rqe: r.rqe}) }}</b>{% if r.especialidade %}<span class="mmed-sub">{{ r.especialidade }}</span>{% endif %}
+                            {% else %}
+                                <span class="mmed-m">{{ 'master.med.rcrm.sem_rqe'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.publicidade'|trans }}">{% if r.rqe %}{{ bloco.selo('master.med.selo.pode_anunciar'|trans, 'ok') }}{% else %}{{ bloco.selo('master.med.selo.bloquear'|trans, 'al') }}{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">
+                            {% if r.contaSuspensa %}{{ bloco.selo('master.med.selo.conta_suspensa'|trans, 'no') }}
+                            {% elseif r.conferida %}{{ bloco.selo('master.med.selo.conferido'|trans, 'rx') }}
+                            {% else %}{{ bloco.selo('master.med.selo.a_conferir'|trans, 'rx') }}{% endif %}
+                        </span>
+                        <span><span class="mmed-ac">{{ bloco.icone_desativado('bi-check2-circle', 'master.med.rcrm.acao'|trans) }}</span></span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
@@ -281,6 +461,18 @@
             </div>
         </div>
     </section>
+
+    {# Janela "Ver detalhes" (janela do desenho 05, Perfis 1.2: cabeçalho azul, X, rodapé com o botão). Só existe com conta. #}
+    {% if painel.contas %}
+        <div class="mmed-jan-fundo" data-mmed-jan hidden>
+            <div class="mmed-jan-veu" data-mmed-jan-fechar></div>
+            <div class="mmed-jan-pos"><div class="mmed-jan" role="dialog" aria-modal="true" aria-labelledby="mmed-jan-titulo">
+                <div class="mmed-jan-topo"><i class="bi bi-eye"></i><b id="mmed-jan-titulo">{{ 'master.med.janela.titulo'|trans }}</b><button type="button" class="mmed-jan-x" data-mmed-jan-fechar aria-label="{{ 'master.med.janela.fechar'|trans }}"><i class="bi bi-x-lg"></i></button></div>
+                <div class="mmed-jan-corpo" data-mmed-jan-corpo></div>
+                <div class="mmed-jan-rodape"><button type="button" class="mmed-jan-btn" data-mmed-jan-fechar>{{ 'master.med.janela.fechar'|trans }}</button></div>
+            </div></div>
+        </div>
+    {% endif %}
 </div>
 {% endblock %}
 
