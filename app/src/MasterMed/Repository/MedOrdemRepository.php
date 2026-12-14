@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MasterMed\Repository;
 
 use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Enum\AcaoSobreAConta;
 use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Entity\MedConta;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -81,5 +82,55 @@ class MedOrdemRepository extends ServiceEntityRepository
             ->setMaxResults($limite)
             ->getQuery()
             ->getResult());
+    }
+
+    /**
+     * A ordem de suspender, reativar ou excluir ainda aberta da conta (pendente ou entregue, com o prazo por vencer).
+     * Quem pede outra ordem para a conta confere isto antes, dentro da trava da conta.
+     */
+    public function abertaDeContaDaTela(MedConta $conta, \DateTimeImmutable $agora): ?MedOrdem
+    {
+        return $this->createQueryBuilder('o')
+            ->andWhere('o.conta = :conta')
+            ->andWhere('o.tipo IN (:tipos)')
+            ->andWhere('o.estado IN (:abertas)')
+            ->andWhere('o.expiraEm > :agora')
+            ->setParameter('conta', $conta)
+            ->setParameter('tipos', AcaoSobreAConta::TIPOS_DE_ORDEM)
+            ->setParameter('abertas', [EstadoDaOrdem::Pendente, EstadoDaOrdem::Entregue])
+            ->setParameter('agora', $agora)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * O último pedido de suspender, reativar ou excluir de cada conta viva, numa consulta só (sem N+1 no painel).
+     *
+     * @return array<int, MedOrdem> id interno da conta => ordem
+     */
+    public function ultimaDeContaDaTelaPorContaViva(): array
+    {
+        $maisRecente = $this->getEntityManager()->createQueryBuilder()
+            ->select('MAX(o2.id)')
+            ->from(MedOrdem::class, 'o2')
+            ->andWhere('o2.conta = o.conta')
+            ->andWhere('o2.tipo IN (:tipos)')
+            ->getDQL();
+        $ordens = $this->createQueryBuilder('o')
+            ->join('o.conta', 'c')
+            ->andWhere('c.situacao IN (:vivas)')
+            ->andWhere('o.id = (' . $maisRecente . ')')
+            ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->setParameter('tipos', AcaoSobreAConta::TIPOS_DE_ORDEM)
+            ->getQuery()
+            ->getResult();
+
+        $porConta = [];
+        foreach ($ordens as $ordem) {
+            $porConta[(int) $ordem->getConta()?->getId()] = $ordem;
+        }
+
+        return $porConta;
     }
 }

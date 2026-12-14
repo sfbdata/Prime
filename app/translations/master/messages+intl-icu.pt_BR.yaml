@@ -2498,6 +2498,43 @@ master:
             a2_texto: 'A Resolução CFM nº 2.336/2023 só permite anunciar especialidade com o RQE registrado no CRM.'
             a3_titulo: '{nome} · site retido'
             a3_texto: 'Falta: {motivos}.'
+        pedido:
+            aguardando: 'Pedido enviado, aguardando o Med'
+            recusado: 'Recusado pelo Med: {motivo}'
+            sem_resposta: 'O Med não respondeu ao pedido a tempo'
+            desconectado: 'O Med ainda não está conectado.'
+            desligado_aguardando: 'Aguardando o Med responder ao pedido desta conta.'
+            motivo:
+                conta_eliminada: 'conta eliminada'
+                em_quarentena: 'conta em quarentena'
+                nao_encontrado: 'conta não encontrada no Med'
+                nao_suportada: 'o Med ainda não executa esta ação'
+                desconhecido: 'motivo não informado pelo Med'
+        excluir:
+            titulo: 'Excluir a conta de {nome}?'
+            texto: 'O pedido vai ao Med. O site sai do ar quando o Med confirmar. Os dados ficam retidos por 365 dias e depois são eliminados. Nesse prazo a conta pode ser restaurada.'
+            botao: 'Excluir conta'
+            cancelar: 'Cancelar'
+        sem_rqe_janela:
+            titulo: 'Marcar como conferido'
+            texto: '{nome} não tem RQE registrado. Confirmar mesmo assim? O site publicará a formação, não a especialidade.'
+            botao: 'Confirmar'
+        aviso_acao:
+            fechar: 'Fechar aviso'
+            csrf: 'Não foi possível confirmar o pedido. Recarregue a página e tente de novo.'
+            pedido_suspender: 'Pedido de suspensão enviado ao Med. A conta muda quando ele confirmar.'
+            pedido_reativar: 'Pedido de reativação enviado ao Med. A conta muda quando ele confirmar.'
+            pedido_excluir: 'Pedido de exclusão enviado ao Med. A conta muda quando ele confirmar.'
+            recusa_conta_desconhecida: 'Esta conta não está mais na lista.'
+            recusa_situacao_nao_permite: 'Esta ação não cabe na situação atual da conta.'
+            recusa_med_nao_conectado: 'O Med ainda não está conectado.'
+            recusa_pedido_aberto: 'Já existe um pedido desta conta aguardando resposta do Med.'
+            conferido: 'Conferência registrada na auditoria.'
+            conferencia_conta_desconhecida: 'Esta conta não está mais na lista.'
+            conferencia_conta_suspensa: 'A conta está suspensa: reative antes de conferir o CRM.'
+            conferencia_sem_inscricao: 'Esta conta ainda não tem inscrição para conferir.'
+            conferencia_ja_conferida: 'O CRM desta conta já foi conferido.'
+            conferencia_sem_rqe_sem_confirmacao: 'Sem RQE registrado: confirme na janela para conferir mesmo assim.'
         contas:
             subtitulo: 'Cada conta é um médico com seu site e seu painel. O Master vê metadados: quantidade, consumo e situação, nunca o conteúdo clínico.'
             busca: Buscar por médico, especialidade, cidade, CRM ou endereço do site
@@ -2613,6 +2650,8 @@ master:
             sem_rqe: 'sem RQE · não pode anunciar a especialidade'
             rqe: 'RQE {rqe}'
             acao: 'Marcar como conferido'
+            desligado_suspensa: 'A conta está suspensa.'
+            desligado_conferido: 'Este CRM já foi conferido.'
         pub:
             subtitulo: Farmácias, hospitais e laboratórios patrocinam o espaço. A receita é 100% do BlueJus; o médico não recebe e não precisa fazer nada.
             travas: 'Travas do produto: o patrocínio nunca aparece como recomendação do médico, não entra em receita, atestado ou documento clínico, e não é direcionado por dado de paciente. A peça vai sempre marcada como publicidade.'
