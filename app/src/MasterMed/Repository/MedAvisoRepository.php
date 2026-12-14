@@ -6,6 +6,7 @@ namespace App\MasterMed\Repository;
 
 use App\MasterMed\Entity\MedAviso;
 use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Enum\EstadoDaOrdem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -74,17 +75,25 @@ class MedAvisoRepository extends ServiceEntityRepository
         return $mapa;
     }
 
-    /** Já existe um aviso com este título e este texto criado de `$desde` em diante (proteção contra envio duplicado)? */
+    /**
+     * Já existe um aviso com este título e este texto criado de `$desde` em diante, ou ainda esperando o Med (proteção
+     * contra envio duplicado: aviso publicado não se retira)? O que o Med recusou não conta: não saiu para ninguém, e o
+     * Master pode pedir o mesmo de novo.
+     */
     public function existeIgualDesde(string $titulo, string $texto, \DateTimeImmutable $desde): bool
     {
         return (int) $this->createQueryBuilder('a')
             ->select('COUNT(a.id)')
+            ->leftJoin('a.ultimaOrdem', 'o')
             ->andWhere('a.titulo = :titulo')
             ->andWhere('a.texto = :texto')
-            ->andWhere('a.criadoEm >= :desde')
+            ->andWhere('o.id IS NULL OR o.estado <> :recusada')
+            ->andWhere('a.criadoEm >= :desde OR o.estado IN (:abertas)')
             ->setParameter('titulo', $titulo)
             ->setParameter('texto', $texto)
             ->setParameter('desde', $desde)
+            ->setParameter('recusada', EstadoDaOrdem::Recusada)
+            ->setParameter('abertas', [EstadoDaOrdem::Pendente, EstadoDaOrdem::Entregue])
             ->getQuery()
             ->getSingleScalarResult() > 0;
     }
