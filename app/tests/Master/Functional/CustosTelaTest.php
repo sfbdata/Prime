@@ -52,6 +52,17 @@ final class CustosTelaTest extends JusPrimeWebTestCase
         self::assertSame(0, $crawler->filter('[data-sec-externa="custos"] .card, [data-sec-externa="custos"] .modal')->count(), 'sem componente do sistema');
     }
 
+    #[TestDox('o seletor de lançar traz a categoria "Med BlueJus" depois das nove do desenho')]
+    public function testSeletorTemMed(): void
+    {
+        $crawler = $this->client->request('GET', '/master');
+
+        $opcoes = $crawler->filter('[data-sec-externa="custos"] select[data-cst-in="categoria"] > option');
+        self::assertCount(10, $opcoes);
+        self::assertSame('med', $opcoes->last()->attr('value'));
+        self::assertSame('Med BlueJus', trim($opcoes->last()->text()));
+    }
+
     #[TestDox('os textos do desenho estão na tela')]
     public function testTextos(): void
     {

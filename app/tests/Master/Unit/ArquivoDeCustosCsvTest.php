@@ -27,6 +27,21 @@ final class ArquivoDeCustosCsvTest extends TestCase
         self::assertStringContainsString("\"2026-10\";\"Banco de dados\";\"AWS \"\"RDS\"\"\";\"1234,56\";\"Medido\";\"ok\"\r\n", $csv);
     }
 
+    #[TestDox('a categoria Med exporta com o rótulo e volta como Med, pelo rótulo ou pelo código')]
+    public function testCategoriaMed(): void
+    {
+        $rotulos = self::CATEGORIAS + ['med' => 'Med BlueJus'];
+        $l = new LancamentoDeCusto('2026-09', CategoriaDeCusto::Med, 12000, OrigemDoCusto::Estimado, 'Servidor do Med', null, new \DateTimeImmutable());
+
+        $csv = ArquivoDeCustosCsv::gerar([$l], $rotulos, []);
+        $lido = ArquivoDeCustosCsv::ler($csv, '2026-10', $rotulos);
+
+        self::assertStringContainsString('"2026-09";"Med BlueJus";"Servidor do Med";"120,00"', $csv);
+        self::assertSame(CategoriaDeCusto::Med, $lido['linhas'][0]['categoria']);
+        $pelaChave = ArquivoDeCustosCsv::ler("Mês;Categoria;Fornecedor;Valor\n2026-09;med;X;1,00\n", '2026-10', $rotulos);
+        self::assertSame(CategoriaDeCusto::Med, $pelaChave['linhas'][0]['categoria']);
+    }
+
     #[TestDox('texto que começa com fórmula sai como texto (apóstrofo)')]
     public function testFormula(): void
     {

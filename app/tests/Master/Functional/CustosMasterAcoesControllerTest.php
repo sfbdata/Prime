@@ -108,6 +108,32 @@ final class CustosMasterAcoesControllerTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    #[TestDox('categoria Med: lança, copia para o mês seguinte, exporta com o rótulo "Med BlueJus" e importa de volta')]
+    public function testCategoriaMed(): void
+    {
+        $token = $this->entrar(['ROLE_SUPER_ADMIN']);
+
+        $r = $this->enviar('/master/custos/lancamentos', ['categoria' => 'med', 'mes' => '2035-04', 'valor' => '120,00'] + $this->corpo(), $token);
+        self::assertResponseStatusCodeSame(201);
+        $this->em->clear();
+        self::assertSame(CategoriaDeCusto::Med, $this->em->find(LancamentoDeCusto::class, $r['id'])?->getCategoria());
+
+        $copia = $this->enviar('/master/custos/copiar', ['mes' => '2035-05'], $token);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(1, $copia['copiados']);
+        $this->em->clear();
+        self::assertSame(CategoriaDeCusto::Med, $this->em->getRepository(LancamentoDeCusto::class)->doMes('2035-05')[0]->getCategoria());
+
+        $this->client->request('GET', '/master/custos/exportar');
+        $csv = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('"2035-04";"Med BlueJus";', $csv);
+
+        $importado = $this->importar("Mês;Categoria;Fornecedor;Valor\n2033-03;Med BlueJus;Hospedagem do Med;50,00\n", $token);
+        self::assertSame(['importados' => 1, 'ignoradas' => 0], $importado);
+        $this->em->clear();
+        self::assertSame(CategoriaDeCusto::Med, $this->em->getRepository(LancamentoDeCusto::class)->doMes('2033-03')[0]->getCategoria());
+    }
+
     #[TestDox('importa o CSV como importado e conta as linhas ignoradas; sem linha válida dá 422')]
     public function testImportar(): void
     {

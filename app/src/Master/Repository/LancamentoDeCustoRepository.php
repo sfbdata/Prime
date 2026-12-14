@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Master\Repository;
 
 use App\Master\Entity\LancamentoDeCusto;
+use App\Master\Enum\CategoriaDeCusto;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -65,5 +66,18 @@ class LancamentoDeCustoRepository extends ServiceEntityRepository
             ->addOrderBy('l.id', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    /** Soma (centavos) dos lançamentos de uma categoria num mês `AAAA-MM`, numa consulta agregada. */
+    public function totalDoMesDaCategoria(string $mes, CategoriaDeCusto $categoria): int
+    {
+        return (int) $this->createQueryBuilder('l')
+            ->select('COALESCE(SUM(l.valorCentavos), 0)')
+            ->where('l.mes = :mes')
+            ->andWhere('l.categoria = :categoria')
+            ->setParameter('mes', $mes)
+            ->setParameter('categoria', $categoria)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }
