@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Tenant\Functional;
 
-use App\Master\Service\RegraDosMasters;
+use App\Backup\Service\GuardaDoZip;
 use App\Entity\Tenant\Tenant;
+use App\Master\Service\RegraDosMasters;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\ArmazenamentoLocal;
 use App\Shared\Armazenamento\CategoriaDeArquivo;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\EscopoDeArquivo;
-use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
-use App\Shared\Armazenamento\ArmazenamentoLocal;
 use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Shared\Doctrine\Transacao\ConsultaDeDestinoDaTransacao;
 use App\Shared\Doctrine\Transacao\DestinoDaTransacao;
@@ -20,6 +21,7 @@ use App\Tenant\UseCase\PurgarEscritorioUseCase;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Shared\Doubles\ArmazenamentoEmMemoria;
 use App\Tests\Shared\Doubles\ConsultaDeDestinoFixa;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
 use App\Tests\Shared\Doubles\FalhaDeCommitArmavel;
 use App\Tests\Shared\Doubles\LoggerEmMemoria;
 use Doctrine\DBAL\Connection;
@@ -685,6 +687,7 @@ final class PurgaArquivosTest extends KernelTestCase
             $logger,
             (int) static::getContainer()->getParameter('tenant_carencia_purga_dias'),
             static::getContainer()->get(RegraDosMasters::class),
+            new GuardaDoZip($memoria, new RemocaoAposTransacao($memoria, $logger), DepositoNoR2Simulado::desligado(), $logger),
         );
 
         $purga->executar($this->tenant($a), dryRun: false);
@@ -755,6 +758,7 @@ final class PurgaArquivosTest extends KernelTestCase
             $logger,
             (int) $container->getParameter('tenant_carencia_purga_dias'),
             $container->get(RegraDosMasters::class),
+            new GuardaDoZip($disco, new RemocaoAposTransacao($disco, $logger), DepositoNoR2Simulado::desligado(), $logger),
         );
     }
 

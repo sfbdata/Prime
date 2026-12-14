@@ -416,11 +416,15 @@ services:
     # Só o worker e a reconciliação montam o cliente R2; sem estas variáveis eles recusam, e o resto
     # da aplicação nem percebe. Valores só em variável de ambiente de produção, nunca no repositório.
     App\Shared\EspelhoRemoto\FabricaDoEspelhoRemoto:
-        arguments:
+        arguments: &conexao_r2
             $endpoint: '%env(string:default::ESPELHO_R2_ENDPOINT)%'
             $bucket: '%env(string:default::ESPELHO_R2_BUCKET)%'
             $chaveDeAcesso: '%env(string:default::ESPELHO_R2_CHAVE)%'
             $segredo: '%env(string:default::ESPELHO_R2_SEGREDO)%'
+    # O depósito dos ZIPs de backup usa a mesma conexão, só em core/backups/ (docs/specs/backup-e-exportacao-de-dados.md,
+    # seção 9). Aqui a web também lê (o download passa pelo servidor). Sem as variáveis, o ZIP fica no disco.
+    App\Shared\EspelhoRemoto\R2\DepositoDeBackupR2:
+        arguments: *conexao_r2
 
     # Comercial e e-mails: a porta de envio e o registro (contratos para a 0d e a a7). `public` para os testes de
     # contrato alcançarem as portas pelo container mesmo enquanto nenhum consumidor as usa (serviço privado sem

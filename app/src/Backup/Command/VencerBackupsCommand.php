@@ -28,6 +28,9 @@ final class VencerBackupsCommand extends Command
         if ($resumo['vencidos'] > 0 || $resumo['falhos'] > 0) {
             $output->writeln(sprintf('Backups vencidos: %d. Presos em preparo marcados como falhou: %d.', $resumo['vencidos'], $resumo['falhos']));
         }
+        if ($resumo['sobras'] > 0) {
+            $output->writeln(sprintf('ZIPs vencidos que não puderam ser apagados: %d. O log diz quais.', $resumo['sobras']));
+        }
 
         return Command::SUCCESS;
     }

@@ -107,7 +107,11 @@ final class DepositoDeBackupR2 implements DepositoDeBackup
     public function excluir(string $chave): void
     {
         ChaveNoDeposito::exigir($chave);
+        $this->insistir(fn () => $this->apagarEConferir($chave));
+    }
 
+    private function apagarEConferir(string $chave): void
+    {
         try {
             // O R2 responde 204 também para chave que não existe: a exclusão é idempotente.
             $this->cliente()->deleteObject(['Bucket' => $this->bucket, 'Key' => $chave])->resolve();
@@ -278,7 +282,7 @@ final class DepositoDeBackupR2 implements DepositoDeBackup
     }
 
     /**
-     * Repete uma parte, um bloco ou a conferência quando a falha pode passar (rede, 5xx, limite de requisições): um soluço não pode
+     * Repete uma parte, um bloco, a conferência ou a exclusão quando a falha pode passar (rede, 5xx, limite de requisições): um soluço não pode
      * derrubar um ZIP de centenas de partes. Recusa definitiva (403, 404) sobe na hora.
      *
      * @template T
