@@ -2318,8 +2318,10 @@ master:
             questionario_incompleto: 'questionnaire incomplete'
             questionario_em: 'questionnaire at {n}%'
             rqe_nao_conferido: 'RQE not checked'
+            sem_registro_profissional: 'CRM not provided'
             master: 'held by the Master'
             conta_suspensa: 'account suspended'
+            conta_excluida: 'account deleted'
             outro: 'another reason'
         coluna:
             medico: 'DOCTOR'
@@ -2352,6 +2354,15 @@ master:
             conversao: 'CONVERSION'
             origem: 'SOURCE'
             privacidade: 'PRIVACY'
+            quem_indicou: 'REFERRED BY'
+            indicado: 'REFERRED'
+            data: 'DATE'
+            premio: 'REWARD'
+            chamado: 'TICKET'
+            tipo: 'TYPE'
+            abertura: 'OPENED'
+            esforco: 'EFFORT'
+            valor: 'AMOUNT'
         rotulo:
             medico: 'Doctor'
             especialidade: 'Specialty'
@@ -2384,6 +2395,15 @@ master:
             conversao: 'Conversion'
             origem: 'Source'
             privacidade: 'Privacy'
+            quem_indicou: 'Referred by'
+            indicado: 'Referred'
+            data: 'Date'
+            premio: 'Reward'
+            chamado: 'Ticket'
+            tipo: 'Type'
+            abertura: 'Opened'
+            esforco: 'Effort'
+            valor: 'Amount'
         situacao:
             ativa: 'Active'
             em_teste: 'Trial'
@@ -2455,6 +2475,31 @@ master:
             receita: MONTHLY REVENUE
             receita_linha: sponsorship · 100% BlueJus
         moeda: '{valor, number, ::currency/BRL}'
+        mes_corrente: '{mes} {ano}'
+        mes_extenso:
+            m01: January
+            m02: February
+            m03: March
+            m04: April
+            m05: May
+            m06: June
+            m07: July
+            m08: August
+            m09: September
+            m10: October
+            m11: November
+            m12: December
+        concluir:
+            titulo: 'Close the ticket "{assunto}"?'
+            texto: 'The request goes to Med. The ticket leaves the list when Med confirms. Closing does not approve the quote: the doctor approves it.'
+            botao: 'Close ticket'
+        orcamento:
+            titulo: 'Ticket quote'
+            horas: 'Estimated hours'
+            valor: 'Hourly rate (R$)'
+            dica: 'The request goes to Med. The quote changes when Med confirms; the doctor is the one who accepts it.'
+            botao: 'Send quote'
+            erro: 'Enter the hours and the hourly rate.'
         visao:
             crescimento: Growth
             crescimento_sub: Doctor accounts and recorded appointments, month by month.
@@ -2469,6 +2514,7 @@ master:
             a2_texto: 'CFM Resolution 2.336/2023 only allows advertising a specialty with the RQE registered at the CRM.'
             a3_titulo: '{nome} · site held'
             a3_texto: 'Missing: {motivos}.'
+            a4_titulo: 'Ticket from {nome} · {situacao}'
         pedido:
             aguardando: 'Request sent, waiting for Med'
             recusado: 'Declined by Med: {motivo}'
@@ -2479,8 +2525,11 @@ master:
                 conta_eliminada: 'account deleted'
                 em_quarentena: 'account in quarantine'
                 nao_encontrado: 'account not found in Med'
+                nao_encontrado_chamado: 'ticket not found in Med'
+                tipo_sem_orcamento: 'this ticket does not take a quote'
                 nao_suportada: 'Med does not run this action yet'
                 desconhecido: 'reason not given by Med'
+            desligado_chamado: 'Waiting for Med to answer this ticket''s request.'
         excluir:
             titulo: 'Delete the account of {nome}?'
             texto: 'The request goes to Med. The site goes offline when Med confirms. The data is kept for 365 days and then deleted. During that period the account can be restored.'
@@ -2501,6 +2550,15 @@ master:
             recusa_med_nao_conectado: 'Med is not connected yet.'
             recusa_pedido_aberto: 'A request for this account is already waiting for Med''s answer.'
             recusa_excluir_sem_confirmacao: 'Confirm in the window to delete the account.'
+            pedido_chamado_orcar: 'Quote sent to Med. The ticket changes when Med confirms.'
+            pedido_chamado_concluir: 'Closing request sent to Med. The ticket changes when Med confirms.'
+            chamado_recusa_chamado_desconhecido: 'This ticket is no longer in the list.'
+            chamado_recusa_situacao_nao_permite: 'This action does not apply to the current state of the ticket.'
+            chamado_recusa_med_nao_conectado: 'Med is not connected yet.'
+            chamado_recusa_pedido_aberto: 'A request for this ticket is already waiting for Med''s answer.'
+            chamado_recusa_concluir_sem_confirmacao: 'Confirm in the window to close the ticket.'
+            chamado_recusa_horas_invalidas: 'Enter the estimated hours: a number above zero and up to 1,000, like 4 or 4.5.'
+            chamado_recusa_valor_invalido: 'Enter the hourly rate: a value above zero and up to R$ 100,000.00, like 180 or 180.50.'
             conferido: 'Check recorded in the audit trail.'
             conferencia_conta_desconhecida: 'This account is no longer in the list.'
             conferencia_conta_suspensa: 'The account is suspended: reactivate it before checking the CRM.'
@@ -2568,14 +2626,14 @@ master:
             receita: SPONSORSHIP REVENUE
             receita_linha: per month · 100% BlueJus
             ajustes: APPROVED ADJUSTMENTS
-            ajustes_linha: tickets with an accepted quote
+            ajustes_linha: 'tickets with an accepted quote in {mes}'
             custo: ESTIMATED COST
-            custo_linha: entered in Costs, current month · to be confirmed with IT
+            custo_linha: 'entered in Costs, in {mes} · to be confirmed with IT'
             resultado: RESULT
-            resultado_linha: in the current month
+            resultado_linha: 'in {mes}'
             plano_gratuito: 'free plan'
             servidor_hospedagem: 'server and hosting'
-            ajustes_aprovados: 'approved adjustments'
+            ajustes_aprovados: 'approved adjustments in {mes}'
             selo_sem_custo: 'No cost'
             selo_em_operacao: 'In operation'
         desemp:
@@ -2600,6 +2658,14 @@ master:
                 excluir_confirmada: 'Deletion confirmed by Med'
                 excluir_recusada: 'Deletion refused by Med'
                 excluir_sem_resposta: 'Deletion with no answer from Med'
+                orcar_pedida: 'Quote requested'
+                orcar_confirmada: 'Quote confirmed by Med'
+                orcar_recusada: 'Quote refused by Med'
+                orcar_sem_resposta: 'Quote with no answer from Med'
+                concluir_pedida: 'Ticket closing requested'
+                concluir_confirmada: 'Ticket closed, confirmed by Med'
+                concluir_recusada: 'Ticket closing refused by Med'
+                concluir_sem_resposta: 'Ticket closing with no answer from Med'
                 pedido_pedida: 'Request sent to Med'
                 pedido_confirmada: 'Request confirmed by Med'
                 pedido_recusada: 'Request refused by Med'
@@ -2662,10 +2728,29 @@ master:
             rodape: Sending is done by BlueJus; the doctor's account does not e-mail patients from here.
         ind:
             subtitulo: 'Doctor refers doctor. Since the system is free, the reward is not a discount: it is a spot in the showcase and priority in tickets.'
+            premio_vitrine: 'Showcase highlight for 30 days'
+            situacao:
+                convite_enviado: 'Invitation sent'
+                conta_criada: 'Account created'
         sd:
             subtitulo: The system is free; the custom adjustment is paid. The doctor opens the ticket, the technician reviews it, returns the quote in hours and the adjustment goes only into that account, without changing the system for the others.
             fluxo: 'Flow: ticket opened · technical review · quote (hours × hourly rate) · doctor approval · execution in the account environment · audit record.'
             busca: Search by subject, type or doctor
+            horas: '{n, number, ::.##}h'
+            valor_da_hora: '{valor, number, ::currency/BRL}/h'
+            a_avaliar: 'to be reviewed'
+            acao_orcar: 'Enter or review quote'
+            acao_concluir: 'Close ticket'
+            tipo:
+                duvida: 'Question'
+                problema: 'Problem'
+                ajuste_personalizado: 'Custom adjustment'
+            situacao:
+                em_analise: 'Under review'
+                respondido: 'Answered'
+                aguardando_orcamento: 'Waiting for quote'
+                orcamento_enviado: 'Quote sent'
+                concluido: 'Closed'
         recomp:
             subtitulo: What the doctor earns for bringing another doctor. Nothing in money and nothing that touches price, because there is no price to discount.
             vitrine: Showcase highlight

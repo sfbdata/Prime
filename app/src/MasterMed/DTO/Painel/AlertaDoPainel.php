@@ -10,6 +10,7 @@ final readonly class AlertaDoPainel
     public const TIPO_QUESTIONARIO = 'a1';
     public const TIPO_SEM_RQE = 'a2';
     public const TIPO_SITE_RETIDO = 'a3';
+    public const TIPO_CHAMADO = 'a4';
 
     /**
      * @param list<string> $motivos motivos do site já traduzidos (só no A3)
@@ -22,6 +23,9 @@ final readonly class AlertaDoPainel
         public ?string $nomeDoMedico,
         public ?int $questionario = null,
         public array $motivos = [],
+        /** Só no A4: o assunto do chamado (o único texto dele que vem do Med) e a situação (valor de `SituacaoDoChamado`). */
+        public ?string $assunto = null,
+        public ?string $situacao = null,
     ) {
     }
 }

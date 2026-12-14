@@ -306,7 +306,7 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->servico(Connection::class)->fetchOne('SELECT COUNT(*) FROM med_site_do_dia'));
     }
 
-    #[TestDox('11. chamado.aberto válido: 200 aceito com o motivo sem_espelho')]
+    #[TestDox('11. chamado.aberto válido: 200 aceito, o chamado entra no espelho (sem motivo)')]
     public function testChamadoSemEspelho(): void
     {
         $conta = $this->contaNoEspelho();
@@ -319,7 +319,8 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
 
         self::assertResponseStatusCodeSame(200);
         self::assertSame('aceito', $r['resultado']);
-        self::assertSame(['sem_espelho', $conta->getId()], [$this->recibo($id)['motivo'], $this->recibo($id)['conta_id']]);
+        self::assertSame([null, $conta->getId()], [$this->recibo($id)['motivo'], $this->recibo($id)['conta_id']]);
+        self::assertSame(1, (int) $this->servico(Connection::class)->fetchOne('SELECT COUNT(*) FROM med_chamado WHERE id_no_med = 1'));
     }
 
     #[TestDox('12. id do corpo diferente do cabeçalho: 422 corpo_invalido; tipo inscricao.atualizada: 422 tipo_desconhecido')]

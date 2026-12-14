@@ -122,13 +122,18 @@ final class MontadorDaTrilhaDeAuditoria
         return $linhas;
     }
 
-    /** Suspensão, reativação e exclusão têm texto próprio; qualquer outro tipo vira "pedido", nunca o código cru. */
+    /**
+     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado têm texto próprio; qualquer outro tipo vira
+     * "pedido", nunca o código cru. A ordem do chamado não é decifrada: a linha mostra a conta e nunca o assunto.
+     */
     private function tipoDaAcao(string $tipoDaOrdem): string
     {
         return match ($tipoDaOrdem) {
             'conta.suspender' => 'suspender',
             'conta.reativar' => 'reativar',
             'conta.excluir' => 'excluir',
+            'chamado.orcar' => 'orcar',
+            'chamado.concluir' => 'concluir',
             default => 'pedido',
         };
     }

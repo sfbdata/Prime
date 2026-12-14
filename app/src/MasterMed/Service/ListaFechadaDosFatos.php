@@ -8,8 +8,11 @@ use App\MasterMed\Enum\ModalidadeDoAtendimento;
 use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\SituacaoDaAgenda;
 use App\MasterMed\Enum\SituacaoDaConta;
+use App\MasterMed\Enum\SituacaoDaIndicacao;
+use App\MasterMed\Enum\SituacaoDoChamado;
 use App\MasterMed\Enum\SituacaoDoSite;
 use App\MasterMed\Enum\SituacaoDoUsuario;
+use App\MasterMed\Enum\TipoDoChamado;
 use App\MasterMed\Exception\FatoRecusado;
 
 /**
@@ -214,10 +217,10 @@ final class ListaFechadaDosFatos
         return [
             'id' => self::inteiro(1, self::INTEIRO),
             'conta' => self::inteiro(1, self::INTEIRO),
-            'tipo' => self::opcao(['duvida', 'problema', 'ajuste_personalizado']),
+            'tipo' => self::opcao(self::valores(TipoDoChamado::cases())),
             'assunto' => self::texto(1, 120),
             'abertoEm' => ['instante', false],
-            'situacao' => self::opcao(['em_analise', 'respondido', 'aguardando_orcamento', 'orcamento_enviado', 'concluido']),
+            'situacao' => self::opcao(self::valores(SituacaoDoChamado::cases())),
             'minutos' => self::inteiro(0, self::INTEIRO, true),
             'valorDaHoraCentavos' => self::inteiro(0, PHP_INT_MAX, true),
             'aprovadoEm' => ['instante', true],
@@ -257,7 +260,7 @@ final class ListaFechadaDosFatos
             'conta' => self::inteiro(1, self::INTEIRO),
             'nomeDoIndicado' => self::texto(1, 120),
             'data' => ['data', false],
-            'situacao' => self::opcao(['convite_enviado', 'conta_criada']),
+            'situacao' => self::opcao(self::valores(SituacaoDaIndicacao::cases())),
         ];
     }
 

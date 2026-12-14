@@ -36,6 +36,8 @@ use Psr\Log\LoggerInterface;
  * {@see ContaDoMedDesconhecida}; nos dois, nada é gravado. Falha no envio não desfaz a ordem: ela fica pendente e a
  * tarefa de reenvio ({@see ProcessarOrdensDoMedUseCase}) tenta de novo com espera crescente.
  * Pós-condições: a ordem existe (pendente, entregue, confirmada ou recusada) e o painel mostra "aguardando o Med".
+ * Ordem sobre um chamado: o pedido leva o chamado e ele guarda a ordem como a última dele no MESMO flush (a ordem não
+ * diz de que chamado é, porque os dados dela são cifrados).
  * Auditoria: MedOrdem é Auditavel; o pedido é um registro e a resposta do Med outro, os dois sem escritório (spec 9).
  */
 final class PedirOrdemAoMedUseCase
@@ -67,8 +69,9 @@ final class PedirOrdemAoMedUseCase
         $dados = $this->lista->validar($input->tipo, $input->idDaContaNoMed, $input->dados);
         $conta = $this->contaDoEspelho($input->idDaContaNoMed);
         $ordem = $this->novaOrdem($input, $conta, $dados);
-        $this->escopoDePlataforma->executar(function () use ($ordem): void {
+        $this->escopoDePlataforma->executar(function () use ($ordem, $input): void {
             $this->em->persist($ordem);
+            $input->chamado?->ligarAOrdem($ordem);
             $this->em->flush();
         });
         $this->enviarSemDesfazer($ordem);

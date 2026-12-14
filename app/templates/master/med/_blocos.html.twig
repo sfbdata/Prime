@@ -67,3 +67,15 @@
         <button type="submit" class="mmed-ic" title="{{ rotulo }}" aria-label="{{ rotulo }}"><i class="bi {{ icone }}"></i></button>
     </form>
 {% endmacro %}
+
+{# Botão de ícone (`.ic`) do orçamento do chamado: um formulário POST com o token e os campos `horas` e `valor` VAZIOS. O
+   script abre a janela do orçamento (preenchida com `horas` e `valor`, o atual ou o sugerido), grava o que o Master digitou
+   nos campos e envia. Sem script o servidor recusa o pedido sem horas, em vez de mandar um orçamento que ninguém revisou. #}
+{% macro icone_orcamento(icone, rotulo, url, token, assunto, horas, valor) %}
+    <form class="mmed-fm" method="post" action="{{ url }}" data-mmed-envio data-mmed-orcamento data-mmed-orc-assunto="{{ assunto }}" data-mmed-orc-horas="{{ horas }}" data-mmed-orc-valor="{{ valor }}">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="horas" value="">
+        <input type="hidden" name="valor" value="">
+        <button type="submit" class="mmed-ic" title="{{ rotulo }}" aria-label="{{ rotulo }}"><i class="bi {{ icone }}"></i></button>
+    </form>
+{% endmacro %}
