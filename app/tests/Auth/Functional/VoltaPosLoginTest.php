@@ -10,6 +10,8 @@ use App\Entity\Tenant\Tenant;
 use App\Security\PedidoDeNavegacao;
 use App\Security\SessaoVencidaEmPedidoDeDadosListener;
 use App\Security\UserAuthenticator;
+use App\Termo\Entity\AceiteTermo;
+use App\Termo\TermoVigente;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -49,9 +51,9 @@ final class VoltaPosLoginTest extends JusPrimeWebTestCase
         self::assertResponseRedirects('/login');
 
         $crawler = $client->request('GET', '/login');
-        // Termos já aceitos (a sessão migra no login com os atributos): o portão dos Termos não
+        // Termos já aceitos (aceite gravado: a entrada apaga a marca da sessão): o portão dos Termos não
         // pode desviar o véu neste teste.
-        $this->marcarTermosAceitos($client);
+        $this->gravarAceite($user);
         self::assertSame('/agenda?dia=2026-10-19', $this->submeter($client, $crawler, $user));
         self::assertFalse($client->getSession()->has(self::TARGET_PATH), 'O target_path é lido uma vez e sai da sessão.');
 
@@ -274,7 +276,7 @@ final class VoltaPosLoginTest extends JusPrimeWebTestCase
         $master = $this->criarUsuario(escritorios: 2, roles: ['ROLE_USER', 'ROLE_SUPER_ADMIN']);
 
         $crawler = $client->request('GET', '/login');
-        $this->marcarTermosAceitos($client);
+        $this->gravarAceite($master);
         self::assertSame('/escritorio/selecionar', $this->submeter($client, $crawler, $master));
 
         // O véu revalida o destino e, sem escritório na sessão, leva à seleção (não ao Expediente).
@@ -345,6 +347,13 @@ final class VoltaPosLoginTest extends JusPrimeWebTestCase
         $client->request('GET', '/agenda');
 
         self::assertSame('/escritorio/selecionar', $this->entrar($client, $user));
+    }
+
+    private function gravarAceite(User $user): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new AceiteTermo($em->getReference(User::class, $user->getId()), TermoVigente::VERSAO, '127.0.0.1'));
+        $em->flush();
     }
 
     /**
