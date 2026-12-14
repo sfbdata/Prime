@@ -10,6 +10,8 @@ use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
 use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Enum\AcaoDeExportacao;
+use App\MasterMed\Repository\AuditoriaDasExportacoesDoMedRepository;
 use App\MasterMed\Repository\MedAvisoRepository;
 use App\MasterMed\Repository\MedConfiguracaoRepository;
 use App\MasterMed\Repository\MedContaRepository;
@@ -24,7 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Monta a trilha da aba "Segurança e auditoria" (spec master-med seção 9) só com o que o BlueJus guarda do Med: as
  * ordens do Master e as respostas do Med, as conferências de CRM, a criação das contas e as mensagens do Med recusadas.
- * Não lê `audit_log` e não decifra o `dados` da ordem.
+ * Do `audit_log` lê só as três exportações do painel (dados da conta, lista de contas e Relatório, P10), numa consulta
+ * filtrada pelas ações delas. Não decifra o `dados` da ordem.
  *
  * Janela de 12 meses e no máximo 1000 linhas, da mais nova para a mais velha. Cada consulta tem teto próprio (as
  * mensagens recusadas, 200) para que uma enxurrada delas não esconda as ações do Master. A janela da ordem é pela data
@@ -50,6 +53,7 @@ final class MontadorDaTrilhaDeAuditoria
         private readonly MedPatrocinioRepository $patrocinios,
         private readonly MedRecompensaConcedidaRepository $recompensas,
         private readonly MedAvisoRepository $avisos,
+        private readonly AuditoriaDasExportacoesDoMedRepository $exportacoes,
     ) {
     }
 
@@ -70,6 +74,7 @@ final class MontadorDaTrilhaDeAuditoria
         array_push($linhas, ...$this->linhasDasContasEDasMensagens($desde));
         array_push($linhas, ...$this->linhasDasConfiguracoes($desde));
         array_push($linhas, ...$this->linhasDosPatrociniosCadastrados($desde));
+        array_push($linhas, ...$this->linhasDasExportacoes($desde));
 
         // Da mais nova para a mais velha; empate mantém a ordem em que as linhas foram montadas.
         $indexadas = array_map(null, array_keys($linhas), $linhas);
@@ -173,6 +178,33 @@ final class MontadorDaTrilhaDeAuditoria
         $linhas = [];
         foreach ($this->patrocinios->cadastradosDesde($desde, self::TETO_DE_LINHAS) as $patrocinio) {
             $linhas[] = $this->linha($patrocinio->getCriadoEm(), false, $patrocinio->getCriadoPorNome(), $this->t('acao.patrocinio_cadastrado'), $this->t('conta.todas'), $patrocinio->getPatrocinador());
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * As três exportações do painel: quem exportou (ou "não identificado" se a pessoa já não existe), a conta (pelo nome que
+     * a trilha usa hoje, mesmo da conta excluída depois) ou "todas as contas", e a quantidade na lista e no Relatório.
+     *
+     * @return list<LinhaDeAuditoriaDoPainel>
+     */
+    private function linhasDasExportacoes(\DateTimeImmutable $desde): array
+    {
+        $registros = $this->exportacoes->desde($desde, self::TETO_DE_LINHAS);
+        $contas = $this->contas->porIds(array_values(array_filter(array_map(static fn (array $r): ?int => $r['idDaConta'], $registros))));
+        $linhas = [];
+        foreach ($registros as $registro) {
+            $acao = AcaoDeExportacao::from($registro['acao']);
+            $conta = $registro['idDaConta'] === null ? null : ($contas[$registro['idDaConta']] ?? null);
+            $linhas[] = $this->linha(
+                $registro['quando'],
+                false,
+                $registro['autor'] ?? $this->t('responsavel.nao_identificado'),
+                $this->t('acao.' . $acao->value),
+                $acao === AcaoDeExportacao::Conta ? ($conta === null ? $this->t('conta.nao_identificada') : $this->nomeDaConta($conta)) : $this->t('conta.todas'),
+                $acao === AcaoDeExportacao::Conta ? $this->t('detalhe.portabilidade') : $this->tradutor->trans('master.med.audit.detalhe.quantidade', ['n' => $registro['linhas'] ?? 0]),
+            );
         }
 
         return $linhas;

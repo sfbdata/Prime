@@ -23,6 +23,7 @@ use App\Master\Entity\RegistroDeBackup;
 use App\Master\Entity\SeccionalOab;
 use App\Master\Entity\SubsecaoOab;
 use App\Master\Repository\PainelMasterRepository;
+use App\MasterMed\Enum\AcaoDeExportacao;
 use App\ServiceDesk\Entity\ServicoDoServiceDesk;
 
 /**
@@ -122,6 +123,11 @@ final class RotuloDeAuditoria
             return self::traduzirRecurso($acao, $mudancas, $recurso);
         }
 
+        // As três exportações do painel do Master Med (P10): rótulo legível e só a quantidade, nunca o código nem valor.
+        if (\in_array($acao, AcaoDeExportacao::valores(), true)) {
+            return self::traduzirExportacaoDoMed(AcaoDeExportacao::from($acao), $mudancas);
+        }
+
         if ($acao === 'purge') {
             return ['acao' => 'Conta excluída definitivamente', 'detalhe' => 'Purga após a quarentena de exclusão'];
         }
@@ -151,6 +157,29 @@ final class RotuloDeAuditoria
         $detalhe = self::confirmadaPeloMaster($entidade, $mudancas) ? self::DETALHE_DO_MASTER : self::detalheDeCampos($campos);
 
         return ['acao' => self::rotuloDeAlteracao($entidade, $mudancas, $rotulos[1]), 'detalhe' => $detalhe];
+    }
+
+    /**
+     * "Dados da conta exportados", "Lista de contas exportada" e "Relatório de contas gerado" (spec master-med 4, regra 2):
+     * a conta leva "Portabilidade pedida pelo titular"; a lista e o Relatório, só a quantidade de contas.
+     *
+     * @param array<string, mixed> $mudancas
+     *
+     * @return array{acao: string, detalhe: string}
+     */
+    private static function traduzirExportacaoDoMed(AcaoDeExportacao $acao, array $mudancas): array
+    {
+        return match ($acao) {
+            AcaoDeExportacao::Conta => ['acao' => 'Dados da conta exportados', 'detalhe' => 'Portabilidade pedida pelo titular'],
+            AcaoDeExportacao::Lista => ['acao' => 'Lista de contas exportada', 'detalhe' => self::quantidadeDeContas($mudancas)],
+            AcaoDeExportacao::Relatorio => ['acao' => 'Relatório de contas gerado', 'detalhe' => self::quantidadeDeContas($mudancas)],
+        };
+    }
+
+    /** @param array<string, mixed> $mudancas */
+    private static function quantidadeDeContas(array $mudancas): string
+    {
+        return (int) ($mudancas['linhas'] ?? 0) . ' conta(s)';
     }
 
     /**

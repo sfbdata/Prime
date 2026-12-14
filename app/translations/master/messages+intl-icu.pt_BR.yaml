@@ -2372,6 +2372,19 @@ master:
         sem_nome: 'Médico sem nome'
         nao_informado: 'não informado'
         sem_acesso: 'sem acesso'
+        exportar:
+            crm: 'CRM'
+            cidade: 'Cidade'
+            documentos: 'Documentos'
+            questionario: 'Questionário'
+            campo: 'Campo'
+            valor: 'Valor'
+            sem_rqe: 'sem RQE'
+            coluna_especialidade: 'ESPECIALIDADE'
+            coluna_cidade: 'CIDADE'
+            relatorio_titulo: 'Med BlueJus · contas dos médicos'
+            relatorio_gerado: 'Gerado em {quando} por {quem} ({papel}) · {n} conta(s)'
+            relatorio_rodape: 'Documento gerado pelo painel do Master. Contém apenas metadados administrativos: nenhum dado de paciente.'
         mes:
             m01: jan
             m02: fev
@@ -2837,6 +2850,9 @@ master:
                 crm_conferido: 'CRM conferido'
                 conta_criada: 'Conta criada'
                 mensagem_recusada: 'Mensagem do Med recusada'
+                med_export: 'Dados da conta exportados'
+                med_lista: 'Lista de contas exportada'
+                med_relat: 'Relatório de contas gerado'
                 configuracao_salva: 'Configurações globais'
             recompensa:
                 destaque_na_vitrine: 'Destaque na vitrine'
@@ -2851,6 +2867,8 @@ master:
                 nao_identificada: 'conta não identificada'
             detalhe:
                 mensagem_recusada: 'O BlueJus não aceitou uma mensagem enviada pelo Med.'
+                portabilidade: 'Portabilidade pedida pelo titular'
+                quantidade: '{n} conta(s)'
             config:
                 padrao_confirmado: 'Padrão sugerido confirmado'
                 gb: '{n} GB'

@@ -128,10 +128,11 @@ class PainelMasterRepository
     public const ENTIDADE_ALERTA_DE_CONSUMO = EspacoAtingiuFaixa::class;
 
     /**
-     * Filtro da trilha: entidades administrativas, purga e alerta de consumo, na janela `:desde`, sem o
+     * Filtro da trilha: entidades administrativas, purga, alerta de consumo e as três exportações do painel do Master Med
+     * (`AcaoDeExportacao`, P10; sem escritório), na janela `:desde`, sem o
      * carimbo de login do vínculo (só `lastLoginAt`/`updatedAt`), que afogaria a trilha.
      */
-    private const FILTRO_DA_TRILHA = "(a.entity_class IN (:entidades) OR a.action IN ('purge', '" . self::ACAO_ALERTA_DE_CONSUMO . "'))
+    private const FILTRO_DA_TRILHA = "(a.entity_class IN (:entidades) OR a.action IN ('purge', '" . self::ACAO_ALERTA_DE_CONSUMO . "', 'med_export', 'med_lista', 'med_relat'))
                 AND a.created_at >= :desde
                 AND NOT (
                     a.entity_class = :vinculo AND a.action = 'update'
