@@ -17,11 +17,13 @@
               desenho (arquivar, excluir rascunho; public/js/voto-ciclo.js).
     Nos dois casos o menu se fecha ao clicar (voto-janela.js e voto-ciclo.js).
     Lista vazia não desenha nada.
+    data-sem-x: o menu do desenho não tem X (fecha ao clicar fora, com Esc e no próprio botão). Sem isso, o X automático
+    (js/fechar-janelas.js) entra na caixa, o CSS `.vKm button` o estica na largura toda e ele cobre o primeiro item.
 #}
 {% if itens|length > 0 %}
 <div class="vKw" data-voto-menu>
     <button type="button" class="vB vK" aria-label="{{ 'voto.assembleia.gestor.menu.mais_opcoes'|trans }}" aria-haspopup="menu" aria-expanded="false" data-voto-menu-botao><i class="bi bi-three-dots-vertical"></i></button>
-    <div class="vKm" role="menu" hidden>
+    <div class="vKm" role="menu" data-sem-x="1" hidden>
         {% for item in itens %}
             {% set classe = item.destrutivo|default(false) ? 'vKd' : '' %}
             {% set atributos %}{% for nome, valor in item.atributos|default({}) %} {{ nome }}="{{ valor }}"{% endfor %}{% endset %}
