@@ -9,11 +9,15 @@ use App\MasterMed\DTO\Painel\ContaDoPainel;
 use App\MasterMed\DTO\Painel\GraficoDeCrescimento;
 use App\MasterMed\DTO\Painel\IndicadoresDoPainel;
 use App\MasterMed\DTO\Painel\PainelDoMasterMedOutput;
+use App\MasterMed\DTO\Painel\PedidoDaContaDoPainel;
 use App\MasterMed\DTO\Painel\RevisaoDeCrmDoPainel;
 use App\MasterMed\DTO\Painel\UsuarioDoPainel;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
+use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Entity\MedUsuario;
+use App\MasterMed\Enum\AcaoSobreAConta;
+use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoSite;
@@ -22,8 +26,11 @@ use App\MasterMed\Enum\TipoDaInscricao;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedInscricaoRepository;
+use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
+use App\MasterMed\Service\ConexaoComOMed;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
+use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
 use App\MasterMed\Service\TradutorDosMotivosDoSite;
 
 /**
@@ -36,7 +43,8 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * de tudo. Usuário listado é o de conta viva que não foi removido. O painel só enxerga metadados do espelho (sem
  * tenant): o espelho do Med não tem escritório.
  *
- * Poucas consultas para a página inteira: contas, usuários, inscrições e três agregações de consumo.
+ * Poucas consultas para a página inteira: contas, usuários, inscrições, três agregações de consumo e o último pedido
+ * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b).
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -51,6 +59,9 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MedConsumoDoMesRepository $consumo,
         private readonly TradutorDosMotivosDoSite $motivos,
         private readonly MontadorDoGraficoDeCrescimento $grafico,
+        private readonly MedOrdemRepository $ordens,
+        private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
+        private readonly ConexaoComOMed $conexao,
     ) {
     }
 
@@ -61,10 +72,11 @@ final class MontarPainelDoMasterMedUseCase
         $inscricoesPorConta = $this->agruparInscricoes($this->inscricoes->deContasVivas());
         $totais = $this->consumo->totaisPorContaViva();
         $armazenamento = $this->consumo->armazenamentoMaisRecentePorContaViva();
+        $pedidos = $this->ordens->ultimaDeContaDaTelaPorContaViva();
 
         $linhasDeContas = [];
         foreach ($contas as $conta) {
-            $linhasDeContas[] = $this->linhaDaConta($conta, $inscricoesPorConta[(int) $conta->getId()] ?? [], $totais);
+            $linhasDeContas[] = $this->linhaDaConta($conta, $inscricoesPorConta[(int) $conta->getId()] ?? [], $totais, $this->pedidoDaConta($conta, $pedidos[(int) $conta->getId()] ?? null, $agora));
         }
 
         $linhasDeUsuarios = [];
@@ -84,6 +96,7 @@ final class MontarPainelDoMasterMedUseCase
             revisaoDeCrm: $revisao,
             pendentesDaRevisao: $pendentes,
             crmRepetido: $this->haCrmRepetido($inscricoesPorConta),
+            medConectado: $this->conexao->configurada(),
         );
     }
 
@@ -149,7 +162,7 @@ final class MontarPainelDoMasterMedUseCase
      * @param list<MedInscricao>                                          $inscricoes
      * @param array<int, array{atendimentos: int, documentos: int}> $totais
      */
-    private function linhaDaConta(MedConta $conta, array $inscricoes, array $totais): ContaDoPainel
+    private function linhaDaConta(MedConta $conta, array $inscricoes, array $totais, PedidoDaContaDoPainel $pedido): ContaDoPainel
     {
         $principal = $this->principal($inscricoes);
         $consumo = $totais[(int) $conta->getId()] ?? ['atendimentos' => 0, 'documentos' => 0];
@@ -182,7 +195,33 @@ final class MontarPainelDoMasterMedUseCase
                 $conta->getEnderecoDoSite(),
                 $crm,
             ], static fn (?string $parte): bool => $parte !== null && $parte !== ''))),
+            pedido: $pedido,
         );
+    }
+
+    /**
+     * O estado do último pedido da conta: enquanto ele segura a conta (MedOrdem::seguraAConta) é "aguardando";
+     * recusado e sem resposta (expirou) aparecem até
+     * o próximo pedido ou até a situação da conta mudar (a ação já não cabe nela); confirmado e já no espelho não mostra nada.
+     */
+    private function pedidoDaConta(MedConta $conta, ?MedOrdem $ordem, \DateTimeImmutable $agora): PedidoDaContaDoPainel
+    {
+        if ($ordem === null) {
+            return new PedidoDaContaDoPainel();
+        }
+        if ($ordem->seguraAConta($agora)) {
+            return new PedidoDaContaDoPainel(PedidoDaContaDoPainel::AGUARDANDO);
+        }
+        $acao = AcaoSobreAConta::doTipoDaOrdem($ordem->getTipo());
+        if ($acao === null || !$acao->cabeEm($conta->getSituacao())) {
+            return new PedidoDaContaDoPainel();
+        }
+
+        return match ($ordem->getEstado()) {
+            EstadoDaOrdem::Recusada => new PedidoDaContaDoPainel(PedidoDaContaDoPainel::RECUSADO, $this->motivosDaOrdem->traduzir($ordem->getMotivoDaRecusa())),
+            EstadoDaOrdem::Confirmada => new PedidoDaContaDoPainel(),
+            default => new PedidoDaContaDoPainel(PedidoDaContaDoPainel::SEM_RESPOSTA),
+        };
     }
 
     /** @param list<MedInscricao> $inscricoes */
@@ -244,6 +283,7 @@ final class MontarPainelDoMasterMedUseCase
             $pendente = !$conferida && ($rqe === null || $secundaria !== null || $conta->getSituacao() === SituacaoDaConta::EmTeste);
 
             $linhas[] = new RevisaoDeCrmDoPainel(
+                idNoMed: $conta->getIdNoMed(),
                 nome: $conta->getNomeDoMedico(),
                 iniciais: self::iniciais($conta->getNomeDoMedico()),
                 crmPrincipal: self::crm($principal),

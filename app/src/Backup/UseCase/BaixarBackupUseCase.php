@@ -10,10 +10,11 @@ use App\Backup\Entity\PedidoDeBackup;
 use App\Backup\Exception\BackupIndisponivel;
 use App\Backup\Repository\PedidoDeBackupRepository;
 use App\Backup\Service\DonoDoEscritorio;
+use App\Backup\Service\GuardaDoZip;
 use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
-use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\DepositoDeBackup\FalhaNoDeposito;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -21,7 +22,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 /**
  * Autoriza o download do ZIP de um backup (spec backup-e-exportacao-de-dados, seção 2, regras 4, 5 e 7). O pedido é
  * buscado pelo escritório ATUAL (`doEscritorio`) e só sai para o dono, pronto e dentro da validade; qualquer outra
- * situação, inclusive o arquivo ter sumido do armazenamento, é {@see BackupIndisponivel} (404, sem dizer o motivo).
+ * situação, inclusive o arquivo não estar nem no disco nem no depósito, é {@see BackupIndisponivel} (404, sem dizer o motivo).
  *
  * O download não muda a entidade, então o `AuditLogSubscriber` não o veria: é gravado à mão no `audit_log` com a ação
  * {@see ACAO_AUDITORIA} (`audit_log.action` é VARCHAR(10)), depois de a resposta de entrega ser obtida ({@see registrarDownload()}).
@@ -33,7 +34,7 @@ final class BaixarBackupUseCase
 
     public function __construct(
         private readonly PedidoDeBackupRepository $pedidos,
-        private readonly ArmazenamentoDeArquivos $armazenamento,
+        private readonly GuardaDoZip $guarda,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly DonoDoEscritorio $dono,
@@ -43,6 +44,7 @@ final class BaixarBackupUseCase
     /**
      * @throws AccessDeniedException quem não é o dono do escritório (403, antes de qualquer outra checagem)
      * @throws BackupIndisponivel
+     * @throws FalhaNoDeposito o ZIP não está no disco e o depósito não respondeu (503: não é "não existe")
      */
     public function executar(int $pedidoId, User $usuario, Tenant $tenant): BackupParaBaixar
     {
@@ -57,15 +59,16 @@ final class BaixarBackupUseCase
         }
 
         $chave = ChavesDeBackup::zip($pedido);
-        if (!$this->armazenamento->existe($chave)) {
-            throw BackupIndisponivel::porQualquerMotivo();
-        }
+        $noDeposito = $this->guarda->estaNoDisco($chave)
+            ? null
+            : $this->guarda->noDeposito($pedido) ?? throw BackupIndisponivel::porQualquerMotivo();
 
         return new BackupParaBaixar(
             $chave,
             'backup-bluejus-' . ($pedido->getConcluidoEm() ?? $pedido->getPedidoEm())->format('Y-m-d') . '.zip',
             (int) $pedido->getId(),
             $pedido->getTamanhoBytes(),
+            $noDeposito,
         );
     }
 

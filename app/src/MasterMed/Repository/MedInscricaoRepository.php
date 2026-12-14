@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\MasterMed\Repository;
 
+use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -59,6 +60,21 @@ class MedInscricaoRepository extends ServiceEntityRepository
             ->join('i.conta', 'c')
             ->andWhere('c.situacao IN (:vivas)')
             ->setParameter('vivas', MedContaRepository::SITUACOES_VIVAS)
+            ->orderBy('i.id', 'ASC')
+            ->getQuery()
+            ->getResult());
+    }
+
+    /**
+     * Todas as inscrições de uma conta, da mais antiga para a mais nova (a conferência marca principal e secundárias).
+     *
+     * @return list<MedInscricao>
+     */
+    public function daConta(MedConta $conta): array
+    {
+        return array_values($this->createQueryBuilder('i')
+            ->andWhere('i.conta = :conta')
+            ->setParameter('conta', $conta)
             ->orderBy('i.id', 'ASC')
             ->getQuery()
             ->getResult());

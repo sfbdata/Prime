@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tenant\UseCase;
 
+use App\Backup\Service\GuardaDoZip;
 use App\Entity\Tenant\Tenant;
 use App\Master\Service\RegraDosMasters;
 use App\Shared\Armazenamento\ArmazenamentoComPrefixo;
@@ -320,7 +321,8 @@ final class PurgarEscritorioUseCase
         ['chat_ia_mensagem', 'tenant_id = :tenant'],
         ['chat_ia_conversa', 'tenant_id = :tenant'],
         // Backup dos dados de uma pessoa (spec backup-e-exportacao-de-dados.md): a FK de tenant é CASCADE, mas a purga é explícita. O ZIP sai
-        // com o diretório do escritório (`uploads/pastas/backups/<tenantId>/`): a categoria é isolada.
+        // com o diretório do escritório (`uploads/pastas/backups/<tenantId>/`): a categoria é isolada. O que está no
+        // depósito do R2 sai pelo registro ({@see zipsDeBackup()}), coletado antes deste DELETE.
         ['pedido_de_backup', 'tenant_id = :tenant'],
         // Conector de I.A. (spec mcp-remoto-oauth, 13.2): as FKs para o escritório, a pessoa e a tabela pai são CASCADE, mas a
         // purga é explícita, de baixo para cima (proposta e token, depois código, concessão, consentimento). O cliente
@@ -666,6 +668,7 @@ final class PurgarEscritorioUseCase
         private readonly LoggerInterface $logger,
         private readonly int $carenciaPurgaDias,
         private readonly RegraDosMasters $regraDosMasters,
+        private readonly GuardaDoZip $guardaDoZip,
     ) {
     }
 
@@ -698,6 +701,7 @@ final class PurgarEscritorioUseCase
             // que se prova, pelos registros, que cada arquivo plano é só deste escritório.
             ['chaves' => $chaves, 'semProva' => $semProva] = $this->coletarArquivos($conn, $tenantId);
             $foraDoEscopo = $this->anexosDeTarefa($conn, $tenantId);
+            $zips         = $this->zipsDeBackup($conn, $tenantId);
 
             $linhas = [];
 
@@ -745,7 +749,7 @@ final class PurgarEscritorioUseCase
                     'xid'            => $xid,
                     'destino'        => $destino->value,
                     'erro'           => $e->getMessage(),
-                    'seria_removido' => array_map(static fn (ChaveDeArquivo $c): string => $c->comoTexto(), $chaves),
+                    'seria_removido' => array_map(static fn (ChaveDeArquivo $c): string => $c->comoTexto(), [...$chaves, ...$zips]),
                     'prefixos'       => array_map(static fn (CategoriaComIsolamentoFisico $c): string => $c->value, CategoriaComIsolamentoFisico::cases()),
                     'sem_prova'      => $semProva,
                     'fora_da_purga'  => $foraDoEscopo,
@@ -766,7 +770,7 @@ final class PurgarEscritorioUseCase
         }
 
         // Fase 5 — disco, só depois do COMMIT. Nada aqui lança: o que não sair vira registro.
-        ['removidos' => $arquivosRemovidos, 'naoRemovidos' => $sobras] = $this->limparDisco($chaves, $tenantId);
+        ['removidos' => $arquivosRemovidos, 'naoRemovidos' => $sobras] = $this->limparDisco($chaves, $zips, $tenantId);
 
         foreach ($semProva as $item) {
             $this->registrar('error', 'Purga: arquivo sem prova de pertencimento exclusivo ao escritório; ficou no disco.', [
@@ -802,7 +806,7 @@ final class PurgarEscritorioUseCase
     {
         ['chaves' => $chaves, 'semProva' => $semProva] = $this->coletarArquivos($conn, $tenantId);
 
-        $previstos = 0;
+        $previstos = $this->contarZipsNoDeposito($conn, $tenantId, $semProva);
         foreach ($chaves as $chave) {
             try {
                 if ($this->armazenamento->existe($chave)) {
@@ -1096,18 +1100,50 @@ final class PurgarEscritorioUseCase
     }
 
     /**
-     * Remove os arquivos planos um a um e o prefixo físico do escritório nas duas categorias que
+     * Os ZIPs de backup que os pedidos do escritório apontam. O disco não precisa deles (o prefixo sai inteiro); o
+     * depósito do R2, sim: lá não se lista nem se apaga por prefixo.
+     *
+     * @return list<ChaveDeArquivo>
+     */
+    private function zipsDeBackup(Connection $conn, int $tenantId): array
+    {
+        $escopo = EscopoDeArquivo::deTenant($tenantId);
+        $nomes  = $conn->fetchFirstColumn('SELECT chave_arquivo FROM pedido_de_backup WHERE tenant_id = :tenant AND chave_arquivo IS NOT NULL', ['tenant' => $tenantId]);
+
+        return array_map(static fn (mixed $nome): ChaveDeArquivo => new ChaveDeArquivo($escopo, CategoriaDeArquivo::BACKUP_ZIP, (string) $nome), $nomes);
+    }
+
+    /** @param list<string> $semProva recebe os ZIPs que não deu para verificar */
+    private function contarZipsNoDeposito(Connection $conn, int $tenantId, array &$semProva): int
+    {
+        $total = 0;
+        foreach ($this->zipsDeBackup($conn, $tenantId) as $zip) {
+            try {
+                $total += $this->guardaDoZip->tamanhoNoDeposito($zip) === null ? 0 : 1;
+            } catch (\Throwable $e) {
+                $semProva[] = sprintf('%s: não foi possível verificar (%s)', $zip->comoTexto(), $e->getMessage());
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Remove os arquivos planos um a um, os ZIPs de backup (disco e depósito) e o prefixo físico do escritório nas duas categorias que
      * o têm. Nunca lança: o banco já foi confirmado.
      *
      * @param list<ChaveDeArquivo> $chaves
+     * @param list<ChaveDeArquivo> $zips
      *
      * @return array{removidos: int, naoRemovidos: list<string>}
      */
-    private function limparDisco(array $chaves, int $tenantId): array
+    private function limparDisco(array $chaves, array $zips, int $tenantId): array
     {
-        $resultado    = $this->remocao->remover($chaves, sprintf('PurgarEscritorioUseCase: escritório %d', $tenantId));
-        $removidos    = $resultado->removidos;
-        $naoRemovidos = $resultado->naoRemovidas;
+        $contexto     = sprintf('PurgarEscritorioUseCase: escritório %d', $tenantId);
+        $resultado    = $this->remocao->remover($chaves, $contexto);
+        $backups      = $this->guardaDoZip->apagar($zips, $contexto);
+        $removidos    = $resultado->removidos + $backups->removidos;
+        $naoRemovidos = [...$resultado->naoRemovidas, ...$backups->naoRemovidas];
 
         foreach (CategoriaComIsolamentoFisico::cases() as $categoria) {
             try {

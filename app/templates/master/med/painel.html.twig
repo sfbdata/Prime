@@ -5,8 +5,9 @@
    docs/design/master-med-07-12-26/21 - Master MED - VS 07.12.26.html). A casca do painel: topo (L577-579), aviso
    fixo (L580), as 17 abas em faixa e em lista suspensa (SECOES L229-247, navSecoes L568-572) e o conteúdo de cada aba
    (V.<aba>, L315-565) como o desenho o mostra sem nenhuma conta: textos fixos de regra, cabeçalho de cada cartão e o
-   estado vazio. Nenhum dado de demonstração do protótipo (`semente()`) vem para cá, e nada grava: as ações que
-   dependem dos dados do Med (e do contrato com ele, spec docs/specs/master-med.md §7) ficam desativadas.
+   estado vazio. Nenhum dado de demonstração do protótipo (`semente()`) vem para cá. As ações que dependem dos dados do
+   Med (e do contrato com ele, spec docs/specs/master-med.md §7) ficam desativadas; as de Contas (suspender, reativar,
+   excluir) e a de Revisão de CRM (marcar como conferido) agem pelo AcoesDoPainelMasterMedController (P5b).
    A troca de aba é do public/js/master/med-painel.js (sem script inline, CSP do painel): a aba atual vai no endereço
    (#sec=chave), como no desenho. Sem JavaScript, a Visão geral fica aberta.
    Abre para o Master do BlueJus e para o Master Med (RegraDosMasters::podeAdministrarOMed).
@@ -147,6 +148,7 @@
     <section class="mmed-secao" id="mmed-secao-contas" data-mmed-secao="contas" role="tabpanel" aria-labelledby="mmed-aba-contas" hidden>
         <div class="mmed-card" data-mmed-filtravel>
             {{ bloco.titulo('master.med.aba.contas'|trans, 'master.med.contas.subtitulo'|trans) }}
+            {% if not painel.medConectado %}{{ bloco.aviso('mmed-info', 'bi-plug', 'master.med.pedido.desconectado'|trans) }}{% endif %}
             <div class="mmed-bar">
                 <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.contas.busca'|trans }}" aria-label="{{ 'master.med.contas.busca'|trans }}"></span>
                 <button type="button" class="mmed-b mmed-b-pq" data-mmed-filtro="" aria-pressed="true">{{ 'master.med.contas.filtro_todas'|trans }}</button>
@@ -169,17 +171,24 @@
                         {% endif %}
                     </span>
                     <span data-r="{{ 'master.med.rotulo.atendimentos'|trans }}"><b>{{ c.atendimentos }}</b><span class="mmed-sub">{{ 'master.med.contas.documentos'|trans({n: c.documentos}) }}</span></span>
-                    <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.situacao.' ~ c.situacao)|trans, classeDaSituacao[c.situacao]) }}</span>
+                    <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.situacao.' ~ c.situacao)|trans, classeDaSituacao[c.situacao]) }}
+                        {% if c.pedido.estado != 'nenhum' %}<span class="mmed-sub" data-mmed-pedido="{{ c.pedido.estado }}">{{ c.pedido.estado == 'aguardando' ? 'master.med.pedido.aguardando'|trans : (c.pedido.estado == 'recusado' ? 'master.med.pedido.recusado'|trans({motivo: c.pedido.motivo}) : 'master.med.pedido.sem_resposta'|trans) }}</span>{% endif %}
+                    </span>
                     <span data-r="{{ 'master.med.rotulo.acoes'|trans }}"><span class="mmed-ac">
                         <button type="button" class="mmed-ic" data-mmed-ver="{{ c.idNoMed }}" title="{{ 'master.med.contas.acao_ver'|trans }}" aria-label="{{ 'master.med.contas.acao_ver'|trans }}"><i class="bi bi-eye"></i></button>
                         {{ bloco.icone_desativado('bi-box-arrow-up-right', 'master.med.contas.acao_simular'|trans) }}
                         {{ bloco.icone_desativado('bi-download', 'master.med.contas.acao_exportar'|trans) }}
-                        {% if c.situacao == 'suspensa' %}
-                            {{ bloco.icone_desativado('bi-play-circle', 'master.med.contas.acao_reativar'|trans) }}
+                        {# Suspender, reativar e excluir PEDEM ao Med (spec master-med 7.3): ligados só com o Med conectado e sem pedido aberto da conta. #}
+                        {% set motivoDesligado = not painel.medConectado ? 'master.med.pedido.desconectado'|trans : 'master.med.pedido.desligado_aguardando'|trans %}
+                        {% set podeOrdenar = painel.medConectado and not c.pedido.aguardando %}
+                        {% set acaoDaSituacao = c.situacao == 'suspensa' ? 'reativar' : 'suspender' %}
+                        {% if podeOrdenar %}
+                            {{ bloco.icone_acao(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: acaoDaSituacao}), csrf_token('master_med_' ~ acaoDaSituacao ~ '_' ~ c.idNoMed)) }}
+                            {{ bloco.icone_acao('bi-trash3', 'master.med.contas.acao_excluir'|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: 'excluir'}), csrf_token('master_med_excluir_' ~ c.idNoMed), {cor: 'perigo', icone: 'bi-exclamation-octagon', titulo: 'master.med.excluir.titulo'|trans({nome: c.nome ?? 'master.med.sem_nome'|trans}), texto: 'master.med.excluir.texto'|trans, botao: 'master.med.excluir.botao'|trans}, {confirmada: '0'}) }}
                         {% else %}
-                            {{ bloco.icone_desativado('bi-pause-circle', 'master.med.contas.acao_suspender'|trans) }}
+                            {{ bloco.icone_desligado(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, motivoDesligado) }}
+                            {{ bloco.icone_desligado('bi-trash3', 'master.med.contas.acao_excluir'|trans, motivoDesligado) }}
                         {% endif %}
-                        {{ bloco.icone_desativado('bi-trash3', 'master.med.contas.acao_excluir'|trans) }}
                     </span></span>
                 </div>
             {% endfor %}
@@ -439,7 +448,15 @@
                             {% elseif r.conferida %}{{ bloco.selo('master.med.selo.conferido'|trans, 'rx') }}
                             {% else %}{{ bloco.selo('master.med.selo.a_conferir'|trans, 'rx') }}{% endif %}
                         </span>
-                        <span><span class="mmed-ac">{{ bloco.icone_desativado('bi-check2-circle', 'master.med.rcrm.acao'|trans) }}</span></span>
+                        <span><span class="mmed-ac">
+                            {% if r.contaSuspensa %}
+                                {{ bloco.icone_desligado('bi-check2-circle', 'master.med.rcrm.acao'|trans, 'master.med.rcrm.desligado_suspensa'|trans) }}
+                            {% elseif r.conferida %}
+                                {{ bloco.icone_desligado('bi-check2-circle', 'master.med.rcrm.acao'|trans, 'master.med.rcrm.desligado_conferido'|trans) }}
+                            {% else %}
+                                {{ bloco.icone_acao('bi-check2-circle', 'master.med.rcrm.acao'|trans, path('master_med_crm_conferido', {idNoMed: r.idNoMed}), csrf_token('master_med_crm_conferido_' ~ r.idNoMed), r.rqe ? null : {cor: 'azul', icone: 'bi-check2-circle', titulo: 'master.med.sem_rqe_janela.titulo'|trans, texto: 'master.med.sem_rqe_janela.texto'|trans({nome: r.nome ?? 'master.med.sem_nome'|trans}), botao: 'master.med.sem_rqe_janela.botao'|trans}, r.rqe ? {} : {sem_rqe: '0'}) }}
+                            {% endif %}
+                        </span></span>
                     </div>
                 {% endfor %}
             {% else %}
@@ -461,6 +478,25 @@
             </div>
         </div>
     </section>
+
+    {# Janela de confirmação (janela `temConf` do desenho 05, L712-718: cabeçalho colorido com ícone e título, texto, rodapé
+       cinza com Cancelar e o botão da ação). O script a abre e a preenche com os data-mmed-conf-* do formulário. #}
+    <div class="mmed-jan-fundo" data-mmed-conf hidden>
+        <div class="mmed-jan-veu" data-mmed-conf-fechar></div>
+        <div class="mmed-jan-pos"><div class="mmed-conf" role="dialog" aria-modal="true" aria-labelledby="mmed-conf-titulo">
+            <div class="mmed-conf-topo" data-mmed-conf-topo><i class="bi" data-mmed-conf-icone></i><b id="mmed-conf-titulo" data-mmed-conf-titulo></b></div>
+            <div class="mmed-conf-texto" data-mmed-conf-texto></div>
+            <div class="mmed-conf-rodape"><button type="button" class="mmed-conf-cancelar" data-mmed-conf-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button><button type="button" class="mmed-conf-ok" data-mmed-conf-ok></button></div>
+        </div></div>
+    </div>
+
+    {# A mensagem da última ação (a sessão a guarda e a lê uma vez), dentro da página: sem alerta do sistema. #}
+    {% if aviso|default(null) %}
+        <div class="mmed-toast mmed-toast-{{ aviso.tipo }}" role="{{ aviso.tipo == 'erro' ? 'alert' : 'status' }}" data-mmed-toast="{{ aviso.tipo }}">
+            <i class="bi {{ aviso.tipo == 'erro' ? 'bi-exclamation-circle' : 'bi-check2-circle' }}"></i><span>{{ aviso.texto }}</span>
+            <button type="button" data-mmed-toast-fechar aria-label="{{ 'master.med.aviso_acao.fechar'|trans }}"><i class="bi bi-x-lg"></i></button>
+        </div>
+    {% endif %}
 
     {# Janela "Ver detalhes" (janela do desenho 05, Perfis 1.2: cabeçalho azul, X, rodapé com o botão). Só existe com conta. #}
     {% if painel.contas %}

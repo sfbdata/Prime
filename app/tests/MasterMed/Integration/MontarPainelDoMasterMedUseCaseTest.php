@@ -11,6 +11,8 @@ use App\MasterMed\DTO\RetratoDaConta;
 use App\MasterMed\Entity\MedConsumoDoMes;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
+use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Entity\MedUsuario;
 use App\MasterMed\Enum\ModalidadeDoAtendimento;
 use App\MasterMed\Enum\PapelDoUsuario;
@@ -511,5 +513,29 @@ final class MontarPainelDoMasterMedUseCaseTest extends KernelTestCase
         self::assertCount(12, $grafico->meses);
         self::assertSame([1, '26'], [$grafico->meses[0]['mes'], $grafico->meses[0]['ano']]);
         self::assertSame([12, '26'], [$grafico->meses[11]['mes'], $grafico->meses[11]['ano']]);
+    }
+
+    #[TestDox('P5b: pedido da linha vem da última ordem de suspender, reativar ou excluir de cada conta viva; a anterior e a de conta morta não contam')]
+    public function testPedidoDaConta(): void
+    {
+        $ana = $this->conta('Ana');
+        $morta = $this->conta('Morta', SituacaoDaConta::ExcluidaEmQuarentena);
+        $recente = $this->agora->modify('+1 day');
+        $antiga = new MedOrdem('00000000-0000-4000-8000-000000000001', 'conta.excluir', 'Master', $this->agora, $recente, $ana);
+        $antiga->expirar();
+        $atual = new MedOrdem('00000000-0000-4000-8000-000000000002', 'conta.suspender', 'Master', $this->agora->modify('+1 minute'), $recente, $ana);
+        $deAviso = new MedOrdem('00000000-0000-4000-8000-000000000003', 'aviso.publicar', 'Master', $this->agora->modify('+2 minutes'), $recente);
+        $daMorta = new MedOrdem('00000000-0000-4000-8000-000000000004', 'conta.suspender', 'Master', $this->agora, $recente, $morta);
+        foreach ([$antiga, $atual, $deAviso, $daMorta] as $ordem) {
+            $this->em->persist($ordem);
+        }
+
+        $painel = $this->painel();
+
+        self::assertCount(1, $painel->contas);
+        self::assertSame('aguardando', $painel->contas[0]->pedido->estado, 'a última (suspender, aberta) vale; a excluir expirada e o aviso não');
+        self::assertNull($painel->contas[0]->pedido->motivo);
+        self::assertFalse($painel->medConectado, 'a suíte não tem Med configurado');
+        self::assertSame(EstadoDaOrdem::Pendente, $atual->getEstado());
     }
 }

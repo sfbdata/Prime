@@ -8,6 +8,7 @@ namespace App\MasterMed\DTO\Painel;
 final readonly class RevisaoDeCrmDoPainel
 {
     public function __construct(
+        public int $idNoMed,
         public ?string $nome,
         public string $iniciais,
         public ?string $crmPrincipal,

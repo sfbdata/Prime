@@ -22,13 +22,17 @@ use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\Exception\ArquivoIndisponivelNoMomento;
 use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Armazenamento\MaterializadorDeArquivo;
+use App\Shared\EspelhoRemoto\R2\DepositoDeBackupR2;
 use App\Shared\Http\EntregaDeArquivo;
 use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
 use App\Tests\Functional\JusPrimeWebTestCase;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
+use App\Tests\Shared\Doubles\S3Simulado;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -375,6 +379,94 @@ final class BackupControllerTest extends JusPrimeWebTestCase
         self::assertTrue($lancou, 'A entrega deveria ter falhado.');
 
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_log WHERE action = ?', ['backup_dl']));
+    }
+
+    /** Pedido pronto cujo ZIP está só no depósito do R2, e o simulador no lugar do R2. */
+    private function pedidoNoDeposito(Tenant $t, User $u, S3Simulado $s3): PedidoDeBackup
+    {
+        static::getContainer()->set(DepositoDeBackupR2::class, DepositoNoR2Simulado::com($s3));
+        $p = $this->pedido($t, $u, comArquivo: false);
+        $s3->semear('core/backups/t/' . $t->getId() . '/' . $p->getChaveArquivo(), 'PK-conteudo-do-zip');
+
+        return $p;
+    }
+
+    #[TestDox('Download do ZIP que está no R2: mesma rota, passa pelo servidor, mesmos cabeçalhos e auditoria')]
+    public function testDownloadDoDeposito(): void
+    {
+        $s3 = new S3Simulado();
+        $t = $this->escritorio();
+        $u = $this->pessoa($t);
+        $p = $this->pedidoNoDeposito($t, $u, $s3);
+        $this->entrar($u, $t);
+
+        $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar');
+
+        self::assertResponseIsSuccessful();
+        $resposta = $this->client->getResponse();
+        self::assertSame('PK-conteudo-do-zip', $this->client->getInternalResponse()->getContent());
+        self::assertFalse($resposta->isRedirection());
+        self::assertStringContainsString('no-store', (string) $resposta->headers->get('Cache-Control'));
+        self::assertSame('nosniff', $resposta->headers->get('X-Content-Type-Options'));
+        self::assertMatchesRegularExpression('/^attachment; filename=backup-bluejus-\d{4}-\d{2}-\d{2}\.zip$/', (string) $resposta->headers->get('Content-Disposition'));
+        self::assertStringNotContainsString('core/backups', (string) $resposta->headers);
+        self::assertSame(1, $this->auditorias());
+
+        $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar', server: ['HTTP_RANGE' => 'bytes=3-']);
+        self::assertResponseStatusCodeSame(206);
+        self::assertSame('conteudo-do-zip', $this->client->getInternalResponse()->getContent());
+        self::assertSame(2, $this->auditorias());
+
+        $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar', server: ['HTTP_RANGE' => 'bytes=99-']);
+        self::assertResponseStatusCodeSame(416);
+        self::assertSame(2, $this->auditorias(), 'trecho que não existe não é download');
+    }
+
+    #[TestDox('ZIP no R2: colega (403), outro escritório e vencido (404) são recusados sem nenhuma requisição ao R2')]
+    public function testDownloadDoDepositoNegado(): void
+    {
+        $s3 = new S3Simulado();
+        $t = $this->escritorio();
+        $dono = $this->pessoa($t);
+        $colega = $this->pessoa($t);
+        $outro = $this->escritorio();
+        $forasteiro = $this->pessoa($outro);
+        $p = $this->pedidoNoDeposito($t, $dono, $s3);
+        $vencido = $this->pedido($t, $dono, 'pronto', '-1 minute', false);
+
+        foreach ([[$colega, $t, $p, 403], [$forasteiro, $outro, $p, 404], [$dono, $t, $vencido, 404]] as [$pessoa, $escritorio, $pedido, $codigo]) {
+            $this->entrar($pessoa, $escritorio);
+            $this->client->request('GET', '/perfil/backup/' . $pedido->getId() . '/baixar');
+            self::assertResponseStatusCodeSame($codigo);
+        }
+
+        self::assertSame([], $s3->requisicoes());
+        self::assertSame(0, $this->auditorias());
+    }
+
+    #[TestDox('ZIP que não está no disco nem no R2 é 404; R2 fora do ar é 503; nenhum dos dois é auditado')]
+    public function testDepositoAusenteOuForaDoAr(): void
+    {
+        $s3 = new S3Simulado();
+        $t = $this->escritorio();
+        $u = $this->pessoa($t);
+        $p = $this->pedidoNoDeposito($t, $u, $s3);
+        $sumido = $this->pedido($t, $u, comArquivo: false);
+        $this->entrar($u, $t);
+
+        $this->client->request('GET', '/perfil/backup/' . $sumido->getId() . '/baixar');
+        self::assertResponseStatusCodeSame(404);
+
+        $s3->falharNaOperacao('HEAD', new MockResponse('', ['http_code' => 500]));
+        $this->client->request('GET', '/perfil/backup/' . $p->getId() . '/baixar');
+        self::assertResponseStatusCodeSame(503);
+
+        self::assertSame(0, $this->auditorias());
+    }
+
+    private function auditorias(): int
+    {
+        return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_log WHERE action = ?', ['backup_dl']);
     }
 
     #[TestDox('Recusas do pedir saem pelas chaves de tradução, e pt_BR e en têm todas')]

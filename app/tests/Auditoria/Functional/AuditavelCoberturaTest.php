@@ -54,7 +54,6 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // sincronização, não por ação de alguém no Prime; a ordem do Master (MedOrdem) é a auditada.
         \App\MasterMed\Entity\MedConta::class,
         \App\MasterMed\Entity\MedUsuario::class,
-        \App\MasterMed\Entity\MedInscricao::class,
         \App\MasterMed\Entity\MedConsumoDoMes::class,
         \App\MasterMed\Entity\MedFatoRecebido::class,
         \App\MasterMed\Entity\MedIntegracao::class,
