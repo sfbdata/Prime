@@ -32,14 +32,13 @@ use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Enum\TipoDaInscricao;
 use App\MasterMed\Repository\MedConfiguracaoRepository;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
-use App\MasterMed\Repository\MedContaRepository;
-use App\MasterMed\Repository\MedInscricaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
 use App\MasterMed\Service\DominioDosSites;
 use App\MasterMed\Service\InstanteDoMed;
+use App\MasterMed\Service\LeitorDasContasDoPainel;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
 use App\MasterMed\Service\MontadorDasCampanhasDoPainel;
@@ -60,7 +59,8 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * de tudo. Usuário listado é o de conta viva que não foi removido. O painel só enxerga metadados do espelho (sem
  * tenant): o espelho do Med não tem escritório.
  *
- * Poucas consultas para a página inteira: contas, usuários, inscrições, três agregações de consumo e o último pedido
+ * Poucas consultas para a página inteira: contas, usuários, inscrições, três agregações de consumo (contas, inscrições, totais e
+ * armazenamento vêm do `LeitorDasContasDoPainel`, o mesmo do Relatório e das exportações) e o último pedido
  * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b). Planos, Financeiro e Desempenho reaproveitam
  * essas mesmas leituras (sem consulta por linha); a trilha de Auditoria (P7a) tem as próprias consultas, todas com teto
  * (`MontadorDaTrilhaDeAuditoria`). Métricas (P7b) é uma consulta agregada de visitas; Configurações e o custo Med do mês
@@ -78,9 +78,8 @@ final class MontarPainelDoMasterMedUseCase
     private const DIAS_DAS_METRICAS = 30;
 
     public function __construct(
-        private readonly MedContaRepository $contas,
+        private readonly LeitorDasContasDoPainel $leitor,
         private readonly MedUsuarioRepository $usuarios,
-        private readonly MedInscricaoRepository $inscricoes,
         private readonly MedConsumoDoMesRepository $consumo,
         private readonly TradutorDosMotivosDoSite $motivos,
         private readonly MontadorDoGraficoDeCrescimento $grafico,
@@ -102,11 +101,12 @@ final class MontarPainelDoMasterMedUseCase
     /** `$masterId` é quem abre o painel: a aba Comercial respeita o que ele removeu do Relatório (sem id, nada foi removido). */
     public function executar(\DateTimeImmutable $agora, int $masterId = 0): PainelDoMasterMedOutput
     {
-        $contas = $this->contas->vivas();
+        $leitura = $this->leitor->ler();
+        $contas = $leitura->contas;
         $usuarios = $this->usuarios->listadosDeContasVivas();
-        $inscricoesPorConta = $this->agruparInscricoes($this->inscricoes->deContasVivas());
-        $totais = $this->consumo->totaisPorContaViva();
-        $armazenamento = $this->consumo->armazenamentoMaisRecentePorContaViva();
+        $inscricoesPorConta = $leitura->inscricoesPorConta;
+        $totais = $leitura->totais;
+        $armazenamento = $leitura->armazenamento;
 
         $chamados = $this->chamadosEIndicacoes->chamados($agora);
         $mesCorrente = InstanteDoMed::noFusoDoSistema($agora)->modify('first day of this month')->setTime(0, 0);
@@ -288,31 +288,10 @@ final class MontarPainelDoMasterMedUseCase
         return $linhas;
     }
 
-    /**
-     * @param list<MedInscricao> $inscricoes
-     *
-     * @return array<int, list<MedInscricao>> id interno da conta => inscrições, da menor para a maior id
-     */
-    private function agruparInscricoes(array $inscricoes): array
-    {
-        $saida = [];
-        foreach ($inscricoes as $inscricao) {
-            $saida[(int) $inscricao->getConta()->getId()][] = $inscricao;
-        }
-
-        return $saida;
-    }
-
     /** @param list<MedInscricao> $inscricoes */
     private function principal(array $inscricoes): ?MedInscricao
     {
-        foreach ($inscricoes as $inscricao) {
-            if ($inscricao->getTipo() === TipoDaInscricao::Principal) {
-                return $inscricao;
-            }
-        }
-
-        return null;
+        return LeitorDasContasDoPainel::principal($inscricoes);
     }
 
     /** @param list<MedInscricao> $inscricoes */
@@ -329,14 +308,12 @@ final class MontarPainelDoMasterMedUseCase
 
     private static function crm(?MedInscricao $inscricao): ?string
     {
-        return $inscricao === null ? null : 'CRM/' . $inscricao->getUf() . ' ' . $inscricao->getNumero();
+        return LeitorDasContasDoPainel::crm($inscricao);
     }
 
     private static function rqe(?MedInscricao $inscricao): ?string
     {
-        $rqe = $inscricao?->getRqe();
-
-        return $rqe === null || trim($rqe) === '' ? null : trim($rqe);
+        return LeitorDasContasDoPainel::rqe($inscricao);
     }
 
     private static function iniciais(?string $nome): string
