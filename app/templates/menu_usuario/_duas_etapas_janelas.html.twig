@@ -1,0 +1,106 @@
+{#
+    Janelas da verificação em duas etapas nas Configurações (desenho bj-2fa.js: `ativar`, `pedir` e `mostrarCodigos`).
+    Abrem por cima do modal. A chave e os códigos só entram aqui pela resposta do servidor e saem ao fechar.
+    Comportamento em public/js/duas-etapas-config.js; estilo em public/css/duas-etapas.css, o mesmo da entrada.
+#}
+{% set _j = 'menu.usuario.configuracoes.duas_etapas.janela.' %}
+{% macro topo(id, titulo, sub, fechar) %}
+    <div class="bj2f__topo">
+        <div class="bj2f__titulos">
+            <b class="bj2f__titulo" id="{{ id }}">{{ titulo }}</b>
+            {% if sub is not null %}<span class="bj2f__sub">{{ sub }}</span>{% endif %}
+        </div>
+        <button type="button" class="bj2f__x" data-df-fechar aria-label="{{ fechar }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </div>
+{% endmacro %}
+{% macro codigos(copiar, baixar) %}
+    <div class="bj2f__codigos" data-df-codigos></div>
+    <div class="bj2f__linha">
+        <button type="button" class="bj2f__bt" data-df-copiar="codigos"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ copiar }}</button>
+        <button type="button" class="bj2f__bt" data-df-baixar><i class="bi bi-download" aria-hidden="true"></i>{{ baixar }}</button>
+    </div>
+{% endmacro %}
+
+{# Ativação, em três passos: chave, conferência do código e códigos de recuperação. #}
+<div class="bj2f" id="dfAtivar" hidden>
+    <div class="bj2f__janela" role="dialog" aria-modal="true" aria-labelledby="dfAtivarTitulo" tabindex="-1">
+        {{ _self.topo('dfAtivarTitulo', (_j ~ 'ativar_titulo')|trans, (_j ~ 'ativar_sub')|trans, (_j ~ 'fechar')|trans) }}
+        <form data-df-passo="1" novalidate>
+            <div class="bj2f__corpo">
+                <ol class="bj2f__passos">
+                    <li>{{ (_j ~ 'passo_instalar')|trans }}</li>
+                    <li>{{ (_j ~ 'passo_adicionar')|trans }}</li>
+                    <li>{{ (_j ~ 'passo_copiar')|trans }}</li>
+                </ol>
+                <div class="bj2f__grade">
+                    <label class="bj2f__par"><span class="bj2f__rotulo">{{ (_j ~ 'nome_da_conta')|trans }}</span><input class="bj2f__fixo" id="dfConta" readonly></label>
+                    <label class="bj2f__par"><span class="bj2f__rotulo">{{ (_j ~ 'chave')|trans }}</span><input class="bj2f__fixo bj2f__fixo--chave" id="dfChave" readonly autocomplete="off" spellcheck="false"></label>
+                </div>
+                <div class="bj2f__linha">
+                    <button type="button" class="bj2f__bt" data-df-copiar="chave"><i class="bi bi-clipboard" aria-hidden="true"></i>{{ (_j ~ 'copiar_chave')|trans }}</button>
+                    <button type="button" class="bj2f__bt" data-df-copiar="endereco"><i class="bi bi-link-45deg" aria-hidden="true"></i>{{ (_j ~ 'copiar_endereco')|trans }}</button>
+                </div>
+                <div class="bj2f__erro" data-df-erro role="alert" hidden></div>
+                <p class="bj2f__nota">{{ (_j ~ 'sobre_a_chave')|trans }}</p>
+            </div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt" data-df-fechar>{{ (_j ~ 'cancelar')|trans }}</button>
+                <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-chevron-right" aria-hidden="true"></i>{{ (_j ~ 'continuar')|trans }}</button>
+            </div>
+        </form>
+        <form data-df-passo="2" novalidate hidden>
+            <div class="bj2f__corpo">
+                <p class="bj2f__texto">{{ (_j ~ 'digite')|trans }}</p>
+                <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="dfCodigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="dfCodigoErro"></label>
+                <div class="bj2f__erro" id="dfCodigoErro" data-df-erro role="alert" hidden></div>
+                <p class="bj2f__nota">{{ (_j ~ 'hora')|trans }}</p>
+            </div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt" data-df-voltar>{{ (_j ~ 'voltar')|trans }}</button>
+                <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ (_j ~ 'conferir')|trans }}</button>
+            </div>
+        </form>
+        <div data-df-passo="3" hidden>
+            <div class="bj2f__corpo">
+                <div class="bj2f__pronto">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    <div><b>{{ (_j ~ 'ativada')|trans }}</b><div>{{ (_j ~ 'ativada_texto')|trans }}</div></div>
+                </div>
+                <p class="bj2f__guarde"><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto')|trans }}</p>
+                {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
+            </div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt bj2f__bt--cheio" data-df-fechar><i class="bi bi-check-lg" aria-hidden="true"></i>{{ (_j ~ 'concluir')|trans }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# O código que confirma desativar e gerar códigos: a mesma janela da entrada. O JS escolhe o título e o subtítulo. #}
+<div class="bj2f" id="dfConfirmar" hidden
+     data-desativar-titulo="{{ (_j ~ 'desativar_titulo')|trans }}" data-desativar-sub="{{ (_j ~ 'desativar_sub')|trans }}"
+     data-novos-titulo="{{ (_j ~ 'gerar_titulo')|trans }}" data-novos-sub="{{ (_j ~ 'gerar_sub')|trans }}">
+    <div class="bj2f__janela bj2f__janela--codigo" role="dialog" aria-modal="true" aria-labelledby="dfConfirmarTitulo" tabindex="-1">
+        {{ _self.topo('dfConfirmarTitulo', '', '', (_j ~ 'fechar')|trans) }}
+        <form novalidate>
+            <div class="bj2f__corpo">{% include 'security/_corpo_do_codigo.html.twig' with {id: 'df2f', recusa: null, autofoco: false} only %}</div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt" data-df-fechar>{{ (_j ~ 'cancelar')|trans }}</button>
+                <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'entrada.duas_etapas.janela.entrar'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="bj2f" id="dfNovos" hidden>
+    <div class="bj2f__janela bj2f__janela--codigos" role="dialog" aria-modal="true" aria-labelledby="dfNovosTitulo" tabindex="-1">
+        {{ _self.topo('dfNovosTitulo', (_j ~ 'novos_titulo')|trans, null, (_j ~ 'fechar')|trans) }}
+        <div class="bj2f__corpo">
+            <p class="bj2f__guarde"><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto')|trans }}</p>
+            {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
+        </div>
+        <div class="bj2f__acoes">
+            <button type="button" class="bj2f__bt bj2f__bt--cheio" data-df-fechar><i class="bi bi-check-lg" aria-hidden="true"></i>{{ (_j ~ 'concluir')|trans }}</button>
+        </div>
+    </div>
+</div>

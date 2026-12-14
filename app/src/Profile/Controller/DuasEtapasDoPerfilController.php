@@ -26,7 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * pessoa logada, na própria conta (sem escritório: a verificação é da conta). O CSRF vem no cabeçalho X-CSRF-Token,
  * com o token 'ajax' do base, como nas outras rotas do modal Configurações.
  *
- * Desativar e gerar códigos pedem o código atual do aplicativo (corpo `{"codigo"}`). Ativar e desativar derrubam as
+ * Desativar e gerar códigos pedem o código atual do aplicativo (corpo `{"codigo"}`) ou um de recuperação
+ * (`{"recuperacao"}`), como na janela da entrada. Ativar e desativar derrubam as
  * outras sessões e o "Manter conectado"; esta sessão fica marcada logo depois do corte e continua.
  */
 #[Route('/perfil/seguranca/duas-etapas', name: 'app_profile_duas_etapas')]
@@ -54,7 +55,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     public function confirmarAtivacao(Request $request, ConfirmarAtivacaoDoisFatoresUseCase $useCase): JsonResponse
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
-            $saida = $useCase->executar($usuario, self::codigo($request));
+            $saida = $useCase->executar($usuario, self::texto($request, 'codigo'));
             self::manterEstaSessao($request, $usuario, $saida->corte);
 
             return new JsonResponse(['ok' => true, 'codigosDeRecuperacao' => $saida->codigos]);
@@ -65,7 +66,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     public function desativar(Request $request, DesativarDoisFatoresUseCase $useCase): JsonResponse
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
-            self::manterEstaSessao($request, $usuario, $useCase->executar($usuario, self::codigo($request)));
+            self::manterEstaSessao($request, $usuario, $useCase->executar($usuario, ...self::codigoOuRecuperacao($request)));
 
             return new JsonResponse(['ok' => true]);
         });
@@ -76,7 +77,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     public function gerarCodigos(Request $request, GerarCodigosDeRecuperacaoUseCase $useCase): JsonResponse
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
-            return new JsonResponse(['ok' => true, 'codigosDeRecuperacao' => $useCase->executar($usuario, self::codigo($request))->codigos]);
+            return new JsonResponse(['ok' => true, 'codigosDeRecuperacao' => $useCase->executar($usuario, ...self::codigoOuRecuperacao($request))->codigos]);
         });
     }
 
@@ -95,7 +96,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
         try {
             return $acao($usuario);
         } catch (CodigoRecusado) {
-            return $this->erro($this->tradutor->trans('perfil.duas_etapas.codigo_errado'), Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->erro($this->tradutor->trans('' !== self::texto($request, 'recuperacao') ? 'entrada.duas_etapas.recuperacao_errada' : 'entrada.duas_etapas.codigo_errado'), Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (TentativasDemais $e) {
             return $this->erro($this->tradutor->trans('perfil.duas_etapas.tentativas', ['minutos' => $e->minutos]), Response::HTTP_TOO_MANY_REQUESTS);
         } catch (ForaDeOrdem $e) {
@@ -131,11 +132,19 @@ final class DuasEtapasDoPerfilController extends AbstractController
         }
     }
 
-    private static function codigo(Request $request): string
+    /** @return array{string, bool} o código e se é de recuperação */
+    private static function codigoOuRecuperacao(Request $request): array
+    {
+        $recuperacao = self::texto($request, 'recuperacao');
+
+        return '' !== $recuperacao ? [$recuperacao, true] : [self::texto($request, 'codigo'), false];
+    }
+
+    private static function texto(Request $request, string $campo): string
     {
         $corpo = json_decode($request->getContent(), true);
-        $codigo = \is_array($corpo) ? ($corpo['codigo'] ?? null) : $request->request->get('codigo');
+        $valor = \is_array($corpo) ? ($corpo[$campo] ?? null) : $request->request->get($campo);
 
-        return \is_string($codigo) ? mb_substr($codigo, 0, 64) : '';
+        return \is_string($valor) ? trim(mb_substr($valor, 0, 64)) : '';
     }
 }

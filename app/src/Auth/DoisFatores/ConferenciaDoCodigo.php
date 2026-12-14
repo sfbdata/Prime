@@ -43,11 +43,21 @@ final class ConferenciaDoCodigo
     }
 
     /**
+     * O código do aplicativo ou um de recuperação, como a janela do código deixa escolher (entrada e Configurações).
+     *
+     * @throws TentativasDemais quando o erro gastou a última
+     */
+    public function conferir(User $usuario, string $codigo, bool $porRecuperacao): bool
+    {
+        return $porRecuperacao ? $this->conferirDeRecuperacao($usuario, $codigo) : $this->conferirDoAplicativo($usuario, $codigo);
+    }
+
+    /**
      * Certo: guarda o passo usado e devolve true. Recusado: gasta uma tentativa.
      *
      * @throws TentativasDemais quando o erro gastou a última
      */
-    public function conferirDoAplicativo(User $usuario, string $codigo): bool
+    private function conferirDoAplicativo(User $usuario, string $codigo): bool
     {
         $passo = $this->totp->conferir($this->segredo->decifrar($usuario), $codigo, $usuario->getDoisFatoresUltimoPasso());
         if (null === $passo) {
@@ -65,7 +75,7 @@ final class ConferenciaDoCodigo
      *
      * @throws TentativasDemais quando o erro gastou a última
      */
-    public function conferirDeRecuperacao(User $usuario, string $codigo): bool
+    private function conferirDeRecuperacao(User $usuario, string $codigo): bool
     {
         $resumo = $this->codigos->resumoDe($usuario, $codigo);
         if (null !== $resumo && $usuario->usarCodigoDeRecuperacao($resumo)) {

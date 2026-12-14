@@ -18,8 +18,9 @@ SEGURANÇA DA ENTRADA das Configurações e janela de ativação), no artefato d
 2. **Ativar**, em três passos na mesma janela: chave (nome da conta "BlueJus: e-mail", chave em blocos de
    quatro, copiar a chave, copiar o endereço `otpauth://`), conferência do código e os 8 códigos de
    recuperação (copiar, baixar `codigos-de-recuperacao-bluejus.txt`), exibidos uma vez só.
-3. **Desativar** e **Gerar novos códigos** pedem o código do aplicativo (senha vazada não desliga a
-   proteção). Os códigos novos invalidam os antigos.
+3. **Desativar** e **Gerar novos códigos** pedem o código do aplicativo ou um de recuperação, na mesma janela
+   da entrada, como no desenho (senha vazada não desliga a proteção; quem perdeu o celular troca de aparelho
+   sozinho). Os códigos novos invalidam os antigos.
 4. **Entrada**: senha certa e verificação ativa abrem a janela "Verificação em duas etapas" na própria tela
    de login, com o contador de quanto falta para o código trocar e o atalho "Não estou com o celular: usar
    código de recuperação". Código de recuperação usado não vale de novo. Cancelar não entra.
@@ -132,8 +133,8 @@ e-mail transacional que o sistema já tem.
 | `POST /login/segunda-etapa/cancelar` | pendência na sessão | desiste |
 | `POST /perfil/seguranca/duas-etapas/ativacao` | logado | gera segredo pendente; devolve chave, endereço e nome da conta (JSON) |
 | `POST /perfil/seguranca/duas-etapas/ativacao/confirmar` | logado | confere o primeiro código, ativa, devolve os 8 códigos |
-| `POST /perfil/seguranca/duas-etapas/desativar` | logado | pede o código atual |
-| `POST /perfil/seguranca/duas-etapas/codigos` | logado | pede o código atual; devolve 8 códigos novos |
+| `POST /perfil/seguranca/duas-etapas/desativar` | logado | pede o código atual ou um de recuperação |
+| `POST /perfil/seguranca/duas-etapas/codigos` | logado | pede o código atual ou um de recuperação; devolve 8 códigos novos |
 
 Todas com CSRF. Rotas de perfil respondem JSON para a janela de Configurações.
 

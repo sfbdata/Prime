@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Profile\Functional;
 
+use App\Auth\DoisFatores\TrilhaDosDoisFatores;
 use App\Auth\UseCase\ConfirmarAtivacaoDoisFatoresUseCase;
 use App\Auth\UseCase\DesativarDoisFatoresUseCase;
 use App\Auth\UseCase\GerarCodigosDeRecuperacaoUseCase;
 use App\Auth\UseCase\IniciarAtivacaoDoisFatoresUseCase;
+use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\User;
 use App\Profile\Controller\DuasEtapasDoPerfilController;
 use App\Tests\Auth\Cenario\ContaComDuasEtapas;
@@ -125,6 +127,31 @@ final class DuasEtapasDoPerfilControllerTest extends JusPrimeWebTestCase
         self::assertSame([], array_intersect($antigos, $novos));
         self::assertSame(8, $this->recarregar($user)->quantosCodigosDeRecuperacao());
         self::assertEmailCount(1);
+    }
+
+    #[TestDox('Quem está sem o celular desativa e gera códigos com um de recuperação; o já usado não vale')]
+    public function testCodigoDeRecuperacaoConfirmaAMudanca(): void
+    {
+        $client = $this->cliente();
+        $user = $this->entrarSemVerificacao($client);
+        $this->ligarDuasEtapas($this->recarregar($user));
+        $antigo = $this->recuperacao[0];
+
+        $novos = $this->postar($client, '/codigos', ['recuperacao' => strtolower($antigo)])['codigosDeRecuperacao'];
+        self::assertResponseIsSuccessful();
+        self::assertCount(8, $novos);
+
+        $recusa = $this->postar($client, '/desativar', ['recuperacao' => $antigo]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Código de recuperação não confere ou já foi usado.', $recusa['erro']);
+        self::assertTrue($this->recarregar($user)->temDoisFatores());
+        self::assertSame(8, $this->recarregar($user)->quantosCodigosDeRecuperacao());
+
+        $this->postar($client, '/desativar', ['recuperacao' => $novos[0]]);
+        self::assertResponseIsSuccessful();
+        self::assertFalse($this->recarregar($user)->temDoisFatores());
+        $linha = $this->em()->getRepository(AuditLog::class)->findOneBy(['action' => TrilhaDosDoisFatores::DESATIVOU, 'actorUserId' => $user->getId()]);
+        self::assertSame('recuperacao', $linha?->getChanges()['codigo'] ?? null, 'a trilha diz como a pessoa confirmou');
     }
 
     #[TestDox('Sem o token CSRF do cabeçalho, nada acontece (403)')]

@@ -56,9 +56,7 @@ final class ConferirSegundaEtapaUseCase
             throw new ForaDeOrdem(ForaDeOrdem::NAO_ATIVA);
         }
         $this->conferencia->exigirTentativaLivre($usuario);
-        $valeu = $porRecuperacao
-            ? $this->conferencia->conferirDeRecuperacao($usuario, $codigo)
-            : $this->conferencia->conferirDoAplicativo($usuario, $codigo);
+        $valeu = $this->conferencia->conferir($usuario, $codigo, $porRecuperacao);
         if ($valeu && $porRecuperacao) {
             $this->trilha->registrar(TrilhaDosDoisFatores::RECUPERACAO_USADA, $usuario, ['restantes' => $usuario->quantosCodigosDeRecuperacao()]);
         }

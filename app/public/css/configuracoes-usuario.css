@@ -74,14 +74,14 @@
 .bjcf-ov .bjcf-fb [hidden], .bjcf-ov .bjcf-fb-hist[hidden] { display: none !important; }
 .bjcf-ov .bjcf-fb-texto { font-size: 13px; color: #4a6373; margin-bottom: 10px; }
 .bjcf-ov .bjcf-fb { border: 1px solid #d6e0e7; border-radius: 4px; padding: 14px; }
-.bjcf-ov .bjcf-fb[data-estado="vinculado"] { border-color: #b9dcc8; }
+.bjcf-ov .bjcf-fb[data-estado="vinculado"], .bjcf-ov .bjcf-fb[data-estado="ativa"] { border-color: #b9dcc8; }
 .bjcf-ov .bjcf-fb-cab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bjcf-ov .bjcf-fb-icone { width: 40px; height: 40px; flex: none; border-radius: 4px; background: #9fb0bb; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 19px; }
-.bjcf-ov .bjcf-fb[data-estado="vinculado"] .bjcf-fb-icone { background: #1e7b45; }
+.bjcf-ov .bjcf-fb[data-estado="vinculado"] .bjcf-fb-icone, .bjcf-ov .bjcf-fb[data-estado="ativa"] .bjcf-fb-icone { background: #1e7b45; }
 .bjcf-ov .bjcf-fb-nome { flex: 1; min-width: 170px; }
 .bjcf-ov .bjcf-fb-nome > b { font-size: 15.5px; }
 .bjcf-ov .bjcf-fb-estado { font-size: 13px; color: #4a6373; margin-top: 2px; }
-.bjcf-ov .bjcf-fb[data-estado="vinculado"] .bjcf-fb-estado { color: #1e7b45; }
+.bjcf-ov .bjcf-fb[data-estado="vinculado"] .bjcf-fb-estado, .bjcf-ov .bjcf-fb[data-estado="ativa"] .bjcf-fb-estado { color: #1e7b45; }
 .bjcf-ov .bjcf-fb-b { height: 34px; padding: 0 14px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #0a6fa0; font: bold 13.5px Arial, Helvetica, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
 .bjcf-ov .bjcf-fb-b:disabled { opacity: .6; cursor: default; }
 .bjcf-ov .bjcf-fb-b.bjcf-fb-azul { background: #0a6fa0; border-color: #0a6fa0; color: #fff; }
@@ -105,3 +105,8 @@
 .bjcf-ov .bjcf-fb-hist [data-fb-linhas] > div { padding: 5px 0; border-bottom: 1px solid #eef2f5; }
 .bjcf-ov .bjcf-fb-hist-em { color: #4a6373; }
 .bjcf-ov .bjcf-fb-info { margin-top: 10px; font-size: 12.5px; color: #4a6373; display: flex; gap: 8px; }
+/* SEGURANÇA DA ENTRADA (bj-config.js dfUi): o cartão é o bjcf-fb acima; só a faixa dos códigos de recuperação é própria. */
+.bjcf-ov .bjcf-df-codigos { margin-top: 12px; border-top: 1px solid #e3eaef; padding-top: 11px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bjcf-ov .bjcf-df-restam { flex: 1; min-width: 200px; font-size: 13px; color: #4a6373; }
+.bjcf-ov .bjcf-df-restam > b { color: #1e7b45; }
+.bjcf-ov .bjcf-df-restam > b.bjcf-df-poucos { color: #8a6200; }
