@@ -26,7 +26,7 @@ final class SegurancaDaEntradaNasConfiguracoesTest extends JusPrimeWebTestCase
     #[TestDox('Desligada: o cartão diz que a entrada pede só a senha e oferece Ativar; nada dos códigos aparece')]
     public function testDesligada(): void
     {
-        $secao = $this->abrir(false)->filter('#bjcf-ov > .bjcf-caixa > [data-bjcf-sec="entrada"]');
+        $secao = $this->abrir(false)->filter('#bjcf-ov > .bjcf-caixa > .bjcf-grade > .bjcf-painel > [data-bjcf-pagina="conta"] > [data-bjcf-sec="entrada"]');
 
         self::assertSame('SEGURANÇA DA ENTRADA', $secao->filter('.bjcf-sec > .bjcf-t')->text());
         self::assertSame(
