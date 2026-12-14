@@ -9,7 +9,8 @@ namespace App\Voto\Service;
  * Mesmas medidas do desenho (bj-voto-ata.js): Arial 11 pt, justificado, título centralizado em 13 pt, tabela com borda
  * cinza, `<mark>` como destaque amarelo e linha de assinatura centralizada. A lista de presença usa mais três coisas:
  * `p.faixa` (texto branco sobre preto), `table.assinar` (linha alta, à esquerda, que não se parte entre páginas) e `thead` (cabeçalho
- * cinza, repetido em cada página).
+ * cinza, repetido em cada página). `section` agrupa blocos que ficam na mesma página e `p.qr` é a imagem que o
+ * {@see DocxDaMinuta} põe no pacote: o `src` do `<img>` serve só ao PDF, nada é lido dele aqui.
  */
 final class ConversorDaMinutaParaDocx
 {
@@ -20,8 +21,13 @@ final class ConversorDaMinutaParaDocx
             throw new \InvalidArgumentException('O corpo da minuta não é um HTML bem formado.');
         }
 
+        return $this->blocos($dom->documentElement);
+    }
+
+    private function blocos(\DOMElement $pai): string
+    {
         $xml = '';
-        foreach ($dom->documentElement->childNodes as $bloco) {
+        foreach ($pai->childNodes as $bloco) {
             if ($bloco instanceof \DOMElement) {
                 $xml .= $this->bloco($bloco);
             }
@@ -39,7 +45,9 @@ final class ConversorDaMinutaParaDocx
             'h2' => $this->paragrafoDe($e, ['b' => true, 'apos' => 100]),
             'table' => $this->tabela($e, str_contains($classes, ' assinar ')),
             'div' => $this->assinaturas($e),
-            default => $this->paragrafoDe($e, [
+            // Cada parágrafo da seção prende o seguinte (keepNext); o último não tem o que prender.
+            'section' => str_replace('<w:pPr>', '<w:pPr><w:keepNext/>', $this->blocos($e)),
+            default => str_contains($classes, ' qr ') ? self::qr() : $this->paragrafoDe($e, [
                 'b' => str_contains($classes, ' negrito ') || str_contains($classes, ' faixa '),
                 'faixa' => str_contains($classes, ' faixa '),
                 'tam' => str_contains($classes, ' pequeno ') ? 18 : 22,
@@ -171,6 +179,22 @@ final class ConversorDaMinutaParaDocx
         }
 
         return $celulas;
+    }
+
+    /** A imagem do pacote (DocxDaMinuta::RELACAO_DA_IMAGEM), quadrada, com 3 cm, centralizada. */
+    private static function qr(): string
+    {
+        $lado = 1_080_000;
+        $extensao = 'cx="' . $lado . '" cy="' . $lado . '"';
+
+        return '<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing>'
+            . '<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">'
+            . '<wp:extent ' . $extensao . '/><wp:docPr id="9001" name="QR Code de validação"/>'
+            . '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+            . '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="qr.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+            . '<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="' . DocxDaMinuta::RELACAO_DA_IMAGEM . '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+            . '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ' . $extensao . '/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
+            . '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
     }
 
     private function assinaturas(\DOMElement $div): string

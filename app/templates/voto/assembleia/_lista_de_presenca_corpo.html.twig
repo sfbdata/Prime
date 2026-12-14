@@ -1,6 +1,6 @@
 {#
     Corpo da lista de presença (modelo do Farlei de 14/12/2026), no mesmo vocabulário XML de _minuta_ata_corpo.html.twig
-    mais p.faixa, table.assinar e thead (ver ConversorDaMinutaParaDocx). Vira o .docx e o PDF: o texto mora só aqui.
+    mais p.faixa, table.assinar, thead, section (a validação, que não se parte) e p.qr (ver ConversorDaMinutaParaDocx). Vira o .docx e o PDF: o texto mora só aqui.
     Dado que o sistema não tem sai em linha, para completar à mão. Contexto: `lista` (ListaDePresenca).
 #}
 {% set t = 'voto.assembleia.gestor.presenca.' %}
@@ -24,3 +24,10 @@
         {% endfor %}
     </tbody>
 </table>
+<section>
+    <p class="negrito">{{ (t ~ 'validacao_titulo')|trans }}</p>
+    <p>{{ (t ~ 'validacao_origem')|trans({data: lista.emitidaEm|date('d/m/Y'), hora: lista.emitidaEm|date('H:i'), n: lista.presentes|length}) }}</p>
+    <p>{{ (t ~ 'validacao_como')|trans({endereco: lista.validacao.endereco}) }}</p>
+    <p class="negrito">{{ lista.validacao.codigo }}</p>
+    <p class="qr"><img src="{{ lista.validacao.qrEmbutido }}" alt=""/></p>
+</section>

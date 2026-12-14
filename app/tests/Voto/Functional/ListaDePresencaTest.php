@@ -11,6 +11,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
 use App\Master\Entity\RecursoEstado;
+use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Tenant\TenantFactory;
 use App\Tests\Factory\Voto\AssembleiaFactory;
@@ -18,6 +19,7 @@ use App\Tests\Factory\Voto\PautaDaAssembleiaFactory;
 use App\Tests\Factory\Voto\UnidadeDaAssembleiaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Controller\ListaDePresencaController;
+use App\Voto\Controller\ValidacaoDaListaDePresencaController;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\LiberacaoDoVoto;
 use App\Voto\Entity\MembroDaEquipe;
@@ -25,9 +27,11 @@ use App\Voto\Entity\ParticipacaoNaPauta;
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Enum\CenarioDaAssembleia;
 use App\Voto\Enum\PapelNaEquipe;
+use App\Voto\Service\EnderecoPublicoDaAssembleia;
 use App\Voto\Service\HtmlDaListaDePresenca;
 use App\Voto\UseCase\GerarListaDePresencaUseCase;
 use App\Voto\UseCase\RegistrarAuditoriaDaRelacaoDeVotantesUseCase;
+use App\Voto\UseCase\ValidarListaDePresencaUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,11 +43,13 @@ use Zenstruck\Foundry\Test\Factories;
 /**
  * Lista de presença da assembleia (modelo do Farlei de 14/12/2026): unidade, nome, CPF (se pedido) e espaço para assinar,
  * só de quem participou, em ordem de unidade, em Word e PDF. Nunca o voto nem a hora de ninguém. Comissão, auditoria e
- * Gestor Master; cada emissão vai para o audit_log, só com ids.
+ * Gestor Master; cada emissão vai para o audit_log, só com ids. O código no fim do documento abre a validação pública.
  */
 #[CoversClass(ListaDePresencaController::class)]
 #[CoversClass(GerarListaDePresencaUseCase::class)]
 #[CoversClass(HtmlDaListaDePresenca::class)]
+#[CoversClass(ValidacaoDaListaDePresencaController::class)]
+#[CoversClass(ValidarListaDePresencaUseCase::class)]
 #[Group('voto')]
 final class ListaDePresencaTest extends JusPrimeWebTestCase
 {
@@ -65,7 +71,7 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
     public function testConteudoDoWord(): void
     {
         $assembleia = $this->assembleia(['titulo' => 'Assembleia Geral', 'entidadeNome' => 'Condomínio Jardim & Cia']);
-        $assembleia->definirLinkDaSalaVirtual('https://mesa:SenhaDaSala@sala.exemplo.com/j/123?pwd=SenhaDaSala'); // segredo:permitido (endereço e senha inventados: o teste prova que a senha não sai no documento)
+        $assembleia->definirLinkDaSalaVirtual('https://mesa:senha_da_sala@sala.exemplo.com/j/123?pwd=senha_da_sala');
         $pauta = $this->pauta($assembleia, '2026-12-09 08:30:00', encerrada: true);
         $outra = $this->pauta($assembleia, '2026-12-09 09:40:00', encerrada: true);
         $this->unidade($assembleia, 'Zélia Moça', '10', '52998224725', $pauta, $outra);
@@ -79,13 +85,124 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $texto = self::texto($documento);
         self::assertStringContainsString('ASSEMBLEIA GERAL|CONDOMÍNIO JARDIM & CIA|Em 09/12/2026, às 08:30, em 1ª convocação, na sala virtual https://sala.exemplo.com/j/123, participaram', $texto);
-        self::assertStringNotContainsString('SenhaDaSala', $texto, 'a senha da sala não vai para o cartório');
+        self::assertStringNotContainsString('senha_da_sala', $texto, 'a senha da sala não vai para o cartório');
         self::assertStringContainsString('registro em cartório, e a participação se deu por votação eletrônica', $texto);
-        self::assertStringEndsWith('LISTA DE PRESENÇA|Unidade|Nome|CPF|Assinatura|2|BETO SILVA|10|ZÉLIA MOÇA|529.982.247-25', self::semVazios($texto), 'ordem de unidade (2 antes de 10), cada um uma vez, sem CPF no cadastro sai em branco, assinatura em branco');
+        self::assertStringContainsString('LISTA DE PRESENÇA|Unidade|Nome|CPF|Assinatura|2|BETO SILVA|10|ZÉLIA MOÇA|529.982.247-25|Validação desta lista|Lista gerada pelo BlueJus em ', self::semVazios($texto), 'ordem de unidade (2 antes de 10), cada um uma vez, sem CPF no cadastro sai em branco, assinatura em branco');
         self::assertStringNotContainsString('CARLA', $texto, 'quem não votou não entra');
         self::assertStringNotContainsString('09:40', $texto);
         self::assertStringNotContainsString('PARCIAL', $texto);
         self::assertStringContainsString('<w:tblHeader/>', $documento, 'o cabeçalho se repete em cada página');
+    }
+
+    #[TestDox('O código do documento abre a página pública sem login: só entidade, assembleia, data, total, geração e situação')]
+    public function testValidacaoSemLogin(): void
+    {
+        $assembleia = $this->assembleia(['titulo' => 'Assembleia Geral', 'entidadeNome' => 'Condomínio Jardim']);
+        $this->unidade($assembleia, 'Zélia Moça', '10', '52998224725', $this->pauta($assembleia, '2026-12-09 08:30:00', encerrada: true));
+        $codigo = $this->codigoEmitido($assembleia);
+        $this->client->getCookieJar()->clear();
+
+        $tela = $this->client->request('GET', (string) parse_url((new EnderecoPublicoDaAssembleia('https://exemplo.test/'))->daValidacaoDaLista($codigo), \PHP_URL_PATH));
+
+        self::assertResponseIsSuccessful('o endereço do QR é o da página');
+        $ok = $tela->filter('.pv-ok')->text();
+        foreach (['Lista gerada pelo BlueJus.', 'Condomínio Jardim', 'Assembleia Geral', '09/12/2026, 08:30', 'Participantes1', 'SituaçãoCompleta'] as $dado) {
+            self::assertStringContainsString($dado, $ok);
+        }
+        self::assertCount(0, $tela->filter('.pv-aviso, .pv-erro'));
+        self::assertDoesNotMatchRegularExpression('/Z[ée]lia|529\.?982/iu', (string) $this->client->getResponse()->getContent(), 'nunca nome nem CPF');
+        $cabecalhos = $this->client->getResponse()->headers;
+        self::assertSame('noindex, nofollow', $cabecalhos->get('X-Robots-Tag'));
+        self::assertStringContainsString('no-store', (string) $cabecalhos->get('Cache-Control'));
+        $digitado = $this->client->request('GET', '/voto/validar?codigo=' . strtolower(str_replace('-', '', $codigo)));
+        self::assertCount(1, $digitado->filter('.pv-ok'), 'digitado sem traços e em minúsculas');
+    }
+
+    #[TestDox('Voto depois da emissão: o código segue válido, com o total da época, era parcial e avisa que mudou')]
+    public function testValidacaoAvisaMudanca(): void
+    {
+        $assembleia = $this->assembleia();
+        $pauta = $this->pauta($assembleia, '2026-12-09 08:30:00');
+        $this->unidade($assembleia, 'Ana', '1', null, $pauta);
+        $codigo = $this->codigoEmitido($assembleia);
+        $this->em->clear();
+        $assembleia = $this->em->find(Assembleia::class, $assembleia->getId());
+        self::assertNotNull($assembleia);
+        $this->unidade($assembleia, 'Beto', '2', null, $assembleia->getPautas()->first() ?: self::fail('sem pauta'));
+
+        $tela = $this->client->request('GET', '/voto/validar/' . $codigo);
+
+        self::assertStringContainsString('Participantes1', $tela->filter('.pv-ok')->text());
+        self::assertStringContainsString('Parcial', $tela->filter('.pv-ok')->text());
+        self::assertStringContainsString('Houve mudança depois', $tela->filter('.pv-aviso')->text());
+    }
+
+    #[TestDox('Logado em outro escritório, ou sem escritório na sessão, o código vale igual')]
+    public function testValidacaoLogadoEmOutroEscritorio(): void
+    {
+        $assembleia = $this->assembleia();
+        $this->unidade($assembleia, 'Ana', '1', null, $this->pauta($assembleia, '2026-12-09 08:30:00'));
+        $codigo = $this->codigoEmitido($assembleia);
+        $this->escritorio = $this->escritorioLiberado();
+        $visitante = $this->colega();
+
+        $this->entrar($visitante);
+        $tela = $this->client->request('GET', '/voto/validar/' . $codigo);
+        self::assertCount(1, $tela->filter('.pv-ok'));
+        self::assertCount(0, $tela->filter('.pv-aviso'), 'sem o filtro do escritório, a lista de hoje é a mesma');
+
+        $this->client->getCookieJar()->clear();
+        $this->client->loginUser($visitante);
+        self::assertCount(1, $this->client->request('GET', '/voto/validar/' . $codigo)->filter('.pv-ok'));
+    }
+
+    #[TestDox('Código inventado ou alterado não é reconhecido; histórico excluído mostra só o que está no código')]
+    public function testValidacaoRecusaEHistoricoExcluido(): void
+    {
+        $assembleia = $this->assembleia(['titulo' => 'Assembleia Apagada']);
+        $this->unidade($assembleia, 'Ana', '1', null, $this->pauta($assembleia, '2026-12-09 08:30:00', encerrada: true));
+        $codigo = $this->codigoEmitido($assembleia);
+
+        foreach (['qualquer coisa', 'BJL-' . implode('-', array_fill(0, 8, '0000')), substr($codigo, 0, -1) . ('0' === substr($codigo, -1) ? '1' : '0')] as $falso) {
+            $tela = $this->client->request('GET', '/voto/validar', ['codigo' => $falso]);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $tela->filter('.pv-erro'), $falso);
+            self::assertCount(0, $tela->filter('.pv-ok'), $falso);
+        }
+
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia SET historico_excluido_em = now() WHERE id = ?', [$assembleia->getId()]);
+        $this->em->clear();
+        $tela = $this->client->request('GET', '/voto/validar/' . $codigo);
+        self::assertCount(1, $tela->filter('.pv-ok'));
+        self::assertStringNotContainsString('Assembleia Apagada', $tela->text());
+        self::assertStringContainsString('foram excluídos', $tela->filter('.pv-aviso')->text());
+    }
+
+    #[TestDox('Limite: cada código conferido gasta a cota do IP; a página sem código não gasta')]
+    public function testLimiteDaValidacaoPorIp(): void
+    {
+        $espiao = new RateLimiterFactoryEspiao();
+        static::getContainer()->set('limiter.voto_lista_validacao', $espiao);
+        $this->client->disableReboot();
+
+        $vazia = $this->client->request('GET', '/voto/validar', [], [], ['REMOTE_ADDR' => '203.0.113.77']);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $vazia->filter('.pv-ok, .pv-erro, .pv-aviso'));
+        self::assertSame([], $espiao->chavesConsumidas);
+        $this->client->request('GET', '/voto/validar/BJL-0000', [], [], ['REMOTE_ADDR' => '203.0.113.77']);
+        self::assertSame(['203.0.113.77'], $espiao->chavesConsumidas);
+    }
+
+    #[TestDox('Cota estourada: 429 com o aviso, sem conferir o código')]
+    public function testCotaDaValidacaoEstourada(): void
+    {
+        static::getContainer()->set('limiter.voto_lista_validacao', new RateLimiterFactoryEspiao(aceita: false));
+
+        $tela = $this->client->request('GET', '/voto/validar/BJL-0000');
+
+        self::assertResponseStatusCodeSame(429);
+        self::assertStringContainsString('Muitas tentativas', $tela->filter('.pv-aviso')->text());
+        self::assertCount(0, $tela->filter('.pv-erro'));
     }
 
     #[TestDox('Sem "Incluir CPF" a coluna não existe; sem data, sala e entidade sai a linha para completar')]
@@ -206,6 +323,17 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->emissoes());
     }
 
+    /** Emite o Word pela tela e devolve o código impresso no fim dele, com o QR no pacote. */
+    private function codigoEmitido(Assembleia $assembleia): string
+    {
+        $this->entrar($this->colega());
+        $documento = $this->documento($this->baixar($assembleia, 'docx'));
+        self::assertStringContainsString('r:embed="rIdBlueJusValidacao"', $documento);
+        self::assertSame(1, preg_match('/BJL(?:-[0-9A-Z]{4}){8}/', $documento, $achou));
+
+        return $achou[0];
+    }
+
     private function emissoes(): int
     {
         return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM audit_log WHERE action = ? AND tenant_id = ?', [RegistrarAuditoriaDaRelacaoDeVotantesUseCase::ACAO_PRESENCA, $this->escritorio->getId()]);
@@ -237,6 +365,7 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
         $zip = new \ZipArchive();
         self::assertTrue($zip->open($caminho, \ZipArchive::RDONLY), 'a resposta é um .docx (zip)');
         self::assertStringContainsString('NUMPAGES', (string) $zip->getFromName('word/footer1.xml'), 'Página X de Y');
+        self::assertStringStartsWith("\x89PNG", (string) $zip->getFromName('word/media/bluejus-validacao.png'), 'o QR');
         $documento = (string) $zip->getFromName('word/document.xml');
         $zip->close();
         unlink($caminho);

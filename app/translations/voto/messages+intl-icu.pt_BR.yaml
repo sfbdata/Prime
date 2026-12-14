@@ -5,6 +5,26 @@ voto:
     demonstracao:
         rotulo: Ambiente demonstrativo.
         texto: Dados e eleitores são fictícios. Não é votação oficial de nenhuma entidade e o sistema não possui certificação de órgão eleitoral.
+    # Validação pública da lista de presença (/voto/validar, o QR do documento).
+    validar_lista:
+        titulo: Validar lista de presença
+        texto: Confira se a lista de presença da assembleia foi gerada pelo BlueJus.
+        campo: Código da lista
+        botao: Validar
+        limite: Muitas tentativas. Aguarde um minuto e tente de novo.
+        autentica: Lista gerada pelo BlueJus.
+        entidade: Entidade
+        assembleia: Assembleia
+        data: Data
+        participantes: Participantes
+        gerada: Gerada em
+        situacao: Situação
+        parcial: 'Parcial: a votação ainda não tinha terminado'
+        completa: 'Completa: a votação já tinha terminado'
+        compare: Compare com o documento que você tem em mãos. Os dados precisam ser os mesmos.
+        mudou: 'Houve mudança depois: a lista de hoje já não é igual à que foi gerada. Se precisar, peça uma lista nova à administração.'
+        sem_dados: 'Os dados desta assembleia foram excluídos depois. Não dá mais para comparar com a lista de hoje.'
+        invalido: 'Código não reconhecido. Confira a digitação. Lista com código que não é reconhecido não foi gerada pelo BlueJus.'
     indisponivel:
         titulo: Ainda não liberado
         entendi: Entendi
@@ -698,6 +718,9 @@ voto:
                 coluna_nome: Nome
                 coluna_cpf: CPF
                 coluna_assinatura: Assinatura
+                validacao_titulo: Validação desta lista
+                validacao_origem: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico da votação, com {n, plural, one {# participante} other {# participantes}}.'
+                validacao_como: 'Para conferir a autenticidade, leia o QR Code ou acesse {endereco} e digite o código abaixo.'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).
             # Documento de auditoria (desenho 18 de 09/12/26, docAuditoria), versão com os dados que o sistema tem.
             auditoria:

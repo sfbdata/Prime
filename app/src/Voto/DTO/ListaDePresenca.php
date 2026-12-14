@@ -29,6 +29,7 @@ final readonly class ListaDePresenca
         public string $salaVirtual,
         public array $presentes,
         public \DateTimeImmutable $emitidaEm,
+        public ValidacaoDaLista $validacao,
     ) {
     }
 }
