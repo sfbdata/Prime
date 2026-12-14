@@ -136,32 +136,7 @@ final class ConcederRecompensasDoMedUseCase
             return false;
         }
         try {
-            $conta = $this->em->find(MedConta::class, $idDaConta);
-            if ($conta === null) {
-                return false;
-            }
-            // Já dentro da trava: relê do banco o que outra execução pode ter gravado entre a leitura da volta e agora.
-            $concessao = $this->concessoes->findOneBy(['conta' => $conta, 'recompensa' => $recompensa]);
-            if ($concessao !== null) {
-                $this->em->refresh($concessao);
-            }
-            $agora = $this->agoraSemFracao();
-            if (!$this->precisaPedir($concessao, $agora)) {
-                return false;
-            }
-            $concessao ??= new MedRecompensaConcedida($conta, $recompensa, $agora);
-            $this->pedirOrdem->executar(new PedidoDeOrdemInput(
-                'recompensa.conceder',
-                $conta->getIdNoMed(),
-                ['recompensa' => $recompensa->value],
-                null,
-                recompensa: $concessao,
-            ));
-
-            // O envio engole o próprio erro (a ordem já está gravada), mas pode ter fechado o EntityManager.
-            $this->reabrirSeFechou();
-
-            return true;
+            return $this->pedirDentroDaTrava($idDaConta, $recompensa);
         } catch (UniqueConstraintViolationException) {
             // A última defesa: o índice único decidiu. A próxima volta vê a concessão gravada.
             $this->logger->warning('med_api.recompensa_ja_concedida', ['recompensa' => $recompensa->value]);
@@ -176,6 +151,37 @@ final class ConcederRecompensasDoMedUseCase
         } finally {
             $trava->release();
         }
+    }
+
+    /** Falso quando a conta sumiu ou outra execução já pediu no intervalo. */
+    private function pedirDentroDaTrava(int $idDaConta, RecompensaDoMed $recompensa): bool
+    {
+        $conta = $this->em->find(MedConta::class, $idDaConta);
+        if ($conta === null) {
+            return false;
+        }
+        // Já dentro da trava: relê do banco o que outra execução pode ter gravado entre a leitura da volta e agora.
+        $concessao = $this->concessoes->findOneBy(['conta' => $conta, 'recompensa' => $recompensa]);
+        if ($concessao !== null) {
+            $this->em->refresh($concessao);
+        }
+        $agora = $this->agoraSemFracao();
+        if (!$this->precisaPedir($concessao, $agora)) {
+            return false;
+        }
+        $concessao ??= new MedRecompensaConcedida($conta, $recompensa, $agora);
+        $this->pedirOrdem->executar(new PedidoDeOrdemInput(
+            'recompensa.conceder',
+            $conta->getIdNoMed(),
+            ['recompensa' => $recompensa->value],
+            null,
+            recompensa: $concessao,
+        ));
+
+        // O envio engole o próprio erro (a ordem já está gravada), mas pode ter fechado o EntityManager.
+        $this->reabrirSeFechou();
+
+        return true;
     }
 
     /** O erro de gravação fecha o EntityManager: reabre, ou limpa o que ficou na memória, para o resto da tarefa. */
