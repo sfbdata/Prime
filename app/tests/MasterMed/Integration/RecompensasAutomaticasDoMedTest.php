@@ -18,6 +18,7 @@ use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedIndicacaoRepository;
 use App\MasterMed\Repository\MedIntegracaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
+use App\MasterMed\Repository\MedAvisoRepository;
 use App\MasterMed\Repository\MedPatrocinioRepository;
 use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
 use App\MasterMed\Service\AplicadorDoFatoDeOrdem;
@@ -401,7 +402,7 @@ final class RecompensasAutomaticasDoMedTest extends KernelTestCase
 
     private function confirmador(): ConfirmadorDaOrdemDoMed
     {
-        return new ConfirmadorDaOrdemDoMed(self::getContainer()->get(MedPatrocinioRepository::class), $this->concessoes());
+        return new ConfirmadorDaOrdemDoMed(self::getContainer()->get(MedPatrocinioRepository::class), $this->concessoes(), self::getContainer()->get(MedAvisoRepository::class));
     }
 
     private function concessoes(): MedRecompensaConcedidaRepository

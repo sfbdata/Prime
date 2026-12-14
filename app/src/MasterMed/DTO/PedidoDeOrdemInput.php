@@ -6,6 +6,7 @@ namespace App\MasterMed\DTO;
 
 use App\Entity\Auth\User;
 use App\MasterMed\Entity\MedArtigo;
+use App\MasterMed\Entity\MedAviso;
 use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedPatrocinio;
 use App\MasterMed\Entity\MedRecompensaConcedida;
@@ -31,6 +32,8 @@ final class PedidoDeOrdemInput
         public readonly ?MedRecompensaConcedida $recompensa = null,
         /** Só nas ordens sobre um artigo: ele guarda a ordem como a última dele, na mesma gravação. */
         public readonly ?MedArtigo $artigo = null,
+        /** Só em `aviso.publicar` feito pela tela: o aviso novo é gravado na mesma gravação da ordem e guarda a ordem. */
+        public readonly ?MedAviso $aviso = null,
     ) {
     }
 }

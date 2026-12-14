@@ -15,6 +15,7 @@ use App\MasterMed\Enum\AcaoSobreOPatrocinio;
 use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Exception\CadastroDePatrocinioRecusado;
 use App\MasterMed\Exception\MudancaDoPatrocinioRecusada;
+use App\MasterMed\Repository\MedAvisoRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedIntegracaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
@@ -271,7 +272,7 @@ final class PatrocinioDoMedTest extends KernelTestCase
     {
         $c = self::getContainer();
 
-        return new ConfirmadorDaOrdemDoMed($c->get(MedPatrocinioRepository::class), $c->get(MedRecompensaConcedidaRepository::class));
+        return new ConfirmadorDaOrdemDoMed($c->get(MedPatrocinioRepository::class), $c->get(MedRecompensaConcedidaRepository::class), $c->get(MedAvisoRepository::class));
     }
 
     private function aplicarFatoConfirmado(string $idDaOrdem): void

@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * {@see ContaDoMedDesconhecida}; nos dois, nada é gravado. Falha no envio não desfaz a ordem: ela fica pendente e a
  * tarefa de reenvio ({@see ProcessarOrdensDoMedUseCase}) tenta de novo com espera crescente.
  * Pós-condições: a ordem existe (pendente, entregue, confirmada ou recusada) e o painel mostra "aguardando o Med".
- * Ordem sobre um chamado, um artigo, um patrocínio ou uma recompensa: o pedido leva o registro e ele guarda a ordem como a última dele
+ * Ordem sobre um chamado, um artigo, um patrocínio, um aviso ou uma recompensa: o pedido leva o registro e ele guarda a ordem como a última dele
  * no MESMO flush (a ordem não diz de que registro é, porque os dados dela são cifrados). Sem `pedidaPor`, o pedido é do
  * Sistema.
  * Auditoria: MedOrdem é Auditavel; o pedido é um registro e a resposta do Med outro, os dois sem escritório (spec 9).
@@ -78,6 +78,7 @@ final class PedirOrdemAoMedUseCase
             $input->chamado?->ligarAOrdem($ordem);
             $input->artigo?->ligarAOrdem($ordem);
             $input->patrocinio?->ligarAOrdem($ordem, $ordem->getPedidaEm());
+            $this->ligarOAviso($input, $ordem);
             if ($input->recompensa !== null) {
                 $input->recompensa->registrarPedido($ordem);
                 $this->em->persist($input->recompensa);
@@ -87,6 +88,16 @@ final class PedirOrdemAoMedUseCase
         $this->enviarSemDesfazer($ordem);
 
         return OrdemPedidaOutput::fromEntity($ordem);
+    }
+
+    /** O aviso novo nasce junto da ordem: o mesmo flush grava os dois e o aviso já guarda a ordem. */
+    private function ligarOAviso(PedidoDeOrdemInput $input, MedOrdem $ordem): void
+    {
+        if ($input->aviso === null) {
+            return;
+        }
+        $input->aviso->ligarAOrdem($ordem);
+        $this->em->persist($input->aviso);
     }
 
     private function contaDoEspelho(?int $idNoMed): ?MedConta
