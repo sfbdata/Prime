@@ -85,7 +85,7 @@ final class GuiaDoEleitorTest extends TestCase
     /** @return AbstractLogger&object{linhas: list<string>} */
     private static function log(): AbstractLogger
     {
-        return new class extends AbstractLogger {
+        return new class () extends AbstractLogger {
             /** @var list<string> */
             public array $linhas = [];
 
