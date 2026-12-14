@@ -79,6 +79,30 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - Custo: categoria `CategoriaDeCusto::Med` ("Med BlueJus"). Fica fora de todos os números e do quadro por categoria
     da tela de Custos (condição a); a lista de lançamentos mostra todos, com a marca "soma só no Med". O Financeiro
     do painel usa o total do mês corrente da categoria; resultado = custo com sinal negativo, receita e ajustes zero.
+- 14/12, **P8a** (esta entrega): abas Chamados e orçamentos e Indicações, alerta A4 e "Ajustes aprovados" do
+  Financeiro. Uma migration (`med_chamado` e `med_indicacao`). Decisões:
+  - Entram no espelho `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `indicacao.criada` e
+    `indicacao.atualizada`. Fato mais velho é descartado e o mesmo instante aplica. `orcamento.respondido` só grava ou
+    zera a data de aprovação e NÃO avança o instante do retrato: o `chamado.atualizado` que o Med manda junto vale em
+    qualquer ordem de chegada. Conta fora do espelho: `conta_desconhecida`; chamado desconhecido no orçamento:
+    `chamado_desconhecido`; registro de outra conta: `conta_divergente`.
+  - O Med manda `minutos` (não `horas`) e `valorDaHoraCentavos`, e NÃO manda a data de conclusão: por isso `MedChamado`
+    guarda `minutos`, `valorDaHoraCentavos` e `aprovadoEm`, e `concluidoEm` não existe (chamado concluído é só a
+    situação). `MedIndicacao` não tem coluna `premio`: o prêmio (Destaque na vitrine por 30 dias) é regra da situação
+    "conta criada".
+  - Conferência diária ganhou as seções `chamados` e `indicacoes`: cria, corrige (só o nome do campo, nunca o assunto
+    nem o nome do indicado) e remove; a trava `remocoes_demais` olha também as duas seções (o maior entre 10 e 5%).
+    Retrato igual ao espelho não gera nenhuma correção.
+  - Orçar e concluir só PEDEM ao Med (`chamado.orcar` com `minutos` e `valorDaHoraCentavos`; `chamado.concluir`). A
+    ordem fica ligada ao chamado (`ultima_ordem_id`, no mesmo flush) e segura o chamado como a da conta segura a conta
+    (aberta, ou confirmada até chegar fato mais novo, ou 24 h). Pedido do chamado nunca aparece na aba Contas nem
+    segura as ações da conta. Concluir só vale com a confirmação da janela; concluir NÃO aprova o orçamento.
+  - Horas: maiores que 0 e até 1.000, até duas casas (viram minutos); valor da hora: maior que 0 e até R$ 100.000,00.
+    "1.000" sem decimais é recusado, para não virar R$ 1,00.
+  - A4 (Visão geral, depois do A3): chamado aguardando orçamento ou com orçamento enviado, de conta viva. O contador
+    da aba Chamados é o das linhas listadas (não concluídas, de conta viva).
+  - Ajustes aprovados (Financeiro) = soma de minutos x valor da hora / 60 dos chamados com `aprovadoEm` no mês
+    corrente, de contas vivas; o mês aparece escrito (pt_BR e en). Resultado = ajustes menos custo.
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).
@@ -620,9 +644,9 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedInscricao` | CRM e RQE | conta, uf, numero, tipo (principal, secundária), situacaoNoConselho, rqe, especialidade, conferidaEm, conferidaPor |
 | `MedConsumoDoMes` | indicadores I5 a I7 e aba 4 | conta, mes, atendimentos, documentos, armazenamentoUsado (aproximado), usuarios |
 | `MedSiteDoDia` | abas 6 e 14 | conta, dia, origem, visitas, contatos (disponibilidade, tempoDeAbertura e erros só quando o Med medir) |
-| `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, horas, valorDaHora, aprovadoEm, concluidoEm |
+| `MedChamado` | aba 11 | idNoMed, conta, tipo, assunto, abertoEm, situacao, minutos, valorDaHoraCentavos, aprovadoEm, ultimaOrdem (o Med manda minutos e não manda a conclusão: não há `concluidoEm`) |
 | `MedArtigo` | aba 15 | idNoMed, conta, titulo, autor, data, resultadoDaConferencia, motivo, situacao |
-| `MedIndicacao` | aba 10 | contaQueIndicou, nomeDoIndicado, data, situacao, premio |
+| `MedIndicacao` | aba 10 | idNoMed, contaQueIndicou, nomeDoIndicado, data, situacao (sem coluna `premio`: o prêmio vem da situação) |
 | `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, alcance (todas ou UF), valorMensal, noAr |
 | `MedCampanha` | aba 9 | nome, publico, envioEm, enviados, abertura, situacao |
 | `MedAviso` | aba 13 | texto, alvo, data, situacao |
