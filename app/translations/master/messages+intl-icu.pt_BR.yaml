@@ -2529,6 +2529,7 @@ master:
             recusa_situacao_nao_permite: 'Esta ação não cabe na situação atual da conta.'
             recusa_med_nao_conectado: 'O Med ainda não está conectado.'
             recusa_pedido_aberto: 'Já existe um pedido desta conta aguardando resposta do Med.'
+            recusa_excluir_sem_confirmacao: 'Confirme na janela para excluir a conta.'
             conferido: 'Conferência registrada na auditoria.'
             conferencia_conta_desconhecida: 'Esta conta não está mais na lista.'
             conferencia_conta_suspensa: 'A conta está suspensa: reative antes de conferir o CRM.'

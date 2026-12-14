@@ -8,6 +8,7 @@ use App\MasterMed\DTO\OrdemPedidaOutput;
 use App\MasterMed\DTO\PedidoDeMudancaDaContaInput;
 use App\MasterMed\DTO\PedidoDeOrdemInput;
 use App\MasterMed\Entity\MedConta;
+use App\MasterMed\Enum\AcaoSobreAConta;
 use App\MasterMed\Exception\MudancaDaContaRecusada;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
@@ -23,8 +24,9 @@ use Symfony\Component\Lock\LockFactory;
  *
  * Quem dispara: o Master do BlueJus ou o Master Med, pelo POST da tela. Objetivo: uma ordem no Med, sem duplicar.
  * Pré-condições: o Med está conectado ({@see ConexaoComOMed::configurada()}); a conta é viva no espelho e a ação cabe na
- * situação dela ({@see \App\MasterMed\Enum\AcaoSobreAConta::cabeEm()}); não há ordem aberta da tela para a conta.
- * Fluxo principal: pega a trava da conta, confere que não há pedido aberto e entrega o pedido ao
+ * situação dela ({@see AcaoSobreAConta::cabeEm()}); excluir veio confirmado na janela; nenhum pedido
+ * anterior ainda segura a conta ({@see \App\MasterMed\Entity\MedOrdem::seguraAConta()}).
+ * Fluxo principal: pega a trava da conta, lê a conta e o último pedido já dentro dela e entrega o pedido ao
  * {@see PedirOrdemAoMedUseCase}, que grava a ordem pendente (auditada, sem escritório) e tenta mandar na hora.
  * Fluxos alternativos: qualquer pré-condição falsa é {@see MudancaDaContaRecusada} e nada é gravado. Dois cliques ao
  * mesmo tempo: o segundo não pega a trava (ou a pega depois e vê o pedido aberto) e é recusado como `pedido_aberto`.
@@ -51,13 +53,13 @@ final class PedirMudancaDaContaDoMedUseCase
     public function executar(PedidoDeMudancaDaContaInput $input): OrdemPedidaOutput
     {
         $this->exigirMedConectado();
-        $conta = $this->contaQueAceita($input);
+        $this->exigirConfirmacaoParaExcluir($input);
         $trava = $this->travas->createLock(self::TRAVA . $input->idNoMed, self::VIDA_DA_TRAVA);
         if (!$trava->acquire(false)) {
             throw new MudancaDaContaRecusada(MudancaDaContaRecusada::PEDIDO_ABERTO);
         }
         try {
-            $this->exigirSemPedidoAberto($conta);
+            $this->exigirSemPedidoAberto($this->contaQueAceita($input));
 
             return $this->pedirOrdem->executar(new PedidoDeOrdemInput(
                 $input->acao->tipoDaOrdem(),
@@ -77,6 +79,13 @@ final class PedirMudancaDaContaDoMedUseCase
         }
     }
 
+    private function exigirConfirmacaoParaExcluir(PedidoDeMudancaDaContaInput $input): void
+    {
+        if ($input->acao === AcaoSobreAConta::Excluir && !$input->confirmada) {
+            throw new MudancaDaContaRecusada(MudancaDaContaRecusada::EXCLUIR_SEM_CONFIRMACAO);
+        }
+    }
+
     private function contaQueAceita(PedidoDeMudancaDaContaInput $input): MedConta
     {
         $conta = $this->contas->porIdNoMed(AplicadorDosFatosDoMed::PRODUTO, $input->idNoMed)
@@ -90,7 +99,7 @@ final class PedirMudancaDaContaDoMedUseCase
 
     private function exigirSemPedidoAberto(MedConta $conta): void
     {
-        if ($this->ordens->abertaDeContaDaTela($conta, \DateTimeImmutable::createFromInterface($this->relogio->now())) !== null) {
+        if ($this->ordens->ultimaDeContaDaTela($conta)?->seguraAConta(\DateTimeImmutable::createFromInterface($this->relogio->now())) === true) {
             throw new MudancaDaContaRecusada(MudancaDaContaRecusada::PEDIDO_ABERTO);
         }
     }

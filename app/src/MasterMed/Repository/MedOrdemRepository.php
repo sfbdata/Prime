@@ -85,20 +85,17 @@ class MedOrdemRepository extends ServiceEntityRepository
     }
 
     /**
-     * A ordem de suspender, reativar ou excluir ainda aberta da conta (pendente ou entregue, com o prazo por vencer).
-     * Quem pede outra ordem para a conta confere isto antes, dentro da trava da conta.
+     * O último pedido de suspender, reativar ou excluir da conta. Quem pede outra ordem confere, dentro da trava da
+     * conta, se ele ainda a segura ({@see MedOrdem::seguraAConta()}).
      */
-    public function abertaDeContaDaTela(MedConta $conta, \DateTimeImmutable $agora): ?MedOrdem
+    public function ultimaDeContaDaTela(MedConta $conta): ?MedOrdem
     {
         return $this->createQueryBuilder('o')
             ->andWhere('o.conta = :conta')
             ->andWhere('o.tipo IN (:tipos)')
-            ->andWhere('o.estado IN (:abertas)')
-            ->andWhere('o.expiraEm > :agora')
             ->setParameter('conta', $conta)
             ->setParameter('tipos', AcaoSobreAConta::TIPOS_DE_ORDEM)
-            ->setParameter('abertas', [EstadoDaOrdem::Pendente, EstadoDaOrdem::Entregue])
-            ->setParameter('agora', $agora)
+            ->orderBy('o.id', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

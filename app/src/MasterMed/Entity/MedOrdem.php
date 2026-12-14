@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MasterMed\Entity;
 
 use App\Entity\Auth\User;
+use App\MasterMed\Enum\AcaoSobreAConta;
 use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Enum\ViaDoResultado;
 use App\MasterMed\Repository\MedOrdemRepository;
@@ -220,5 +221,25 @@ class MedOrdem implements Auditavel
     public function estaAberta(): bool
     {
         return \in_array($this->estado, [EstadoDaOrdem::Pendente, EstadoDaOrdem::Entregue], true);
+    }
+
+    /**
+     * Esta ordem ainda segura a conta (a linha aguarda e um pedido novo é recusado)? Sim enquanto o Med não responde e,
+     * depois de confirmada, até a mudança chegar ao espelho: entre a resposta e o fato da conta a situação antiga ainda
+     * aparece, e um segundo clique mandaria a mesma ordem. Solta quando a ação já não cabe na conta, quando chega um
+     * fato da conta mais novo que a resposta ou quando o prazo da ordem vence (24 h), o que vier primeiro.
+     */
+    public function seguraAConta(\DateTimeImmutable $agora): bool
+    {
+        if ($this->conta === null || $this->expiraEm <= $agora) {
+            return false;
+        }
+        if ($this->estaAberta()) {
+            return true;
+        }
+
+        return $this->estado === EstadoDaOrdem::Confirmada
+            && $this->conta->getInstanteDoUltimoFato() < $this->respondidaEm
+            && AcaoSobreAConta::doTipoDaOrdem($this->tipo)?->cabeEm($this->conta->getSituacao()) === true;
     }
 }

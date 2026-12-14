@@ -132,13 +132,16 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         return $inscricao;
     }
 
-    private function ordem(MedConta $conta, string $tipo, EstadoDaOrdem $estado, ?string $motivo = null, string $expiraEm = '+24 hours'): MedOrdem
+    private function ordem(MedConta $conta, string $tipo, EstadoDaOrdem $estado, ?string $motivo = null, string $expiraEm = '+24 hours', ?\DateTimeImmutable $respondidaEm = null): MedOrdem
     {
         $pedida = $this->agora->modify('-1 hour');
         // Nasce pendente: só a ordem aberta aceita a resposta do Med (MedOrdem::registrarResposta).
         $ordem = new MedOrdem(bin2hex(random_bytes(4)) . '-0000-4000-8000-' . bin2hex(random_bytes(6)), $tipo, 'Master', $pedida, $this->agora->modify($expiraEm), $conta);
         if ($estado === EstadoDaOrdem::Recusada) {
             $ordem->registrarResposta(false, $this->agora, $motivo, ViaDoResultado::Resposta);
+        }
+        if ($estado === EstadoDaOrdem::Confirmada) {
+            $ordem->registrarResposta(true, $respondidaEm ?? $this->agora, null, ViaDoResultado::Resposta);
         }
         $this->em->persist($ordem);
         $this->em->flush();
@@ -320,6 +323,28 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertCount(2, $this->acoesDaLinha($linhas->eq(0))->filter(':scope > form[data-mmed-envio]'), 'recusada não bloqueia: as ações voltam');
     }
 
+    #[TestDox('confirmada: a linha segue aguardando até o espelho mudar; com um fato mais novo da conta ou depois do prazo, limpa')]
+    public function testConfirmadaAindaForaDoEspelho(): void
+    {
+        $this->iniciar(true);
+        $ana = $this->conta('Ana Lima', SituacaoDaConta::Ativa);
+        $bia = $this->conta('Bia Souza', SituacaoDaConta::Ativa);
+        $caio = $this->conta('Caio Prado', SituacaoDaConta::Ativa);
+        $dora = $this->conta('Dora Reis', SituacaoDaConta::Suspensa);
+        $depois = $this->agora->modify('+1 minute');
+        $this->ordem($ana, 'conta.suspender', EstadoDaOrdem::Confirmada, respondidaEm: $depois);
+        $this->ordem($bia, 'conta.suspender', EstadoDaOrdem::Confirmada, respondidaEm: $this->agora->modify('-1 minute'));
+        $this->ordem($caio, 'conta.suspender', EstadoDaOrdem::Confirmada, null, '-1 minute', $depois);
+        $this->ordem($dora, 'conta.suspender', EstadoDaOrdem::Confirmada, respondidaEm: $depois);
+
+        $linhas = $this->linhasDeContas($this->abrir());
+
+        $aguardando = fn (int $i): int => $linhas->eq($i)->filter(':scope > span:nth-child(5) > .mmed-sub[data-mmed-pedido="aguardando"]')->count();
+        self::assertSame([1, 0, 0, 0], array_map($aguardando, [0, 1, 2, 3]));
+        self::assertCount(0, $this->acoesDaLinha($linhas->eq(0))->filter(':scope > form'), 'sem segundo clique enquanto o espelho não muda');
+        self::assertCount(2, $this->acoesDaLinha($linhas->eq(1))->filter(':scope > form'));
+    }
+
     #[TestDox('Med não conectado: aviso .mmed-info em Contas, suspender, reativar e excluir desligados com o motivo, e o POST recusa sem gravar')]
     public function testMedNaoConectado(): void
     {
@@ -384,7 +409,12 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $this->conta('Dora Reis', SituacaoDaConta::Suspensa);
         $linhas = $this->linhasDeContas($this->abrir());
 
-        $this->enviar($this->acoesDaLinha($linhas->eq(0))->filter(':scope > form[data-mmed-confirmar]'));
+        $excluir = $this->acoesDaLinha($linhas->eq(0))->filter(':scope > form[data-mmed-confirmar]');
+        self::assertSame('0', $excluir->filter('input[name="confirmada"]')->attr('value'), 'o script só vira 1 quando o Master confirma');
+        $this->enviar($excluir);
+        self::assertSame('Confirme na janela para excluir a conta.', trim($this->abrir()->filter('.mmed-toast-erro > span')->text()));
+        self::assertSame(0, $this->totalDeOrdens(), 'sem a confirmação nada é pedido');
+        $this->enviar($excluir, ['confirmada' => '1']);
         self::assertSame('Pedido de exclusão enviado ao Med. A conta muda quando ele confirmar.', trim($this->abrir()->filter('.mmed-toast-ok > span')->text()));
         $this->enviar($this->acoesDaLinha($linhas->eq(1))->filter(':scope > form')->eq(0));
         self::assertSame('Pedido de reativação enviado ao Med. A conta muda quando ele confirmar.', trim($this->abrir()->filter('.mmed-toast-ok > span')->text()));

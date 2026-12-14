@@ -190,8 +190,8 @@
     confirmacao.querySelector('[data-mmed-conf-ok]').addEventListener('click', () => {
       const formulario = formularioEmConfirmacao;
       if (!formulario) return;
-      const semRqe = formulario.querySelector('input[name="sem_rqe"]');
-      if (semRqe) semRqe.value = '1';
+      // O servidor só aceita excluir e conferir sem RQE com este campo em 1.
+      formulario.querySelectorAll('input[name="confirmada"], input[name="sem_rqe"]').forEach(campo => { campo.value = '1'; });
       formulario.dataset.mmedConfirmado = '1';
       confirmacao.hidden = true;
       quemAbriuAConfirmacao = null;

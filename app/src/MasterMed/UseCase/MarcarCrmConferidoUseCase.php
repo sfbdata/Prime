@@ -16,6 +16,8 @@ use App\MasterMed\Service\AplicadorDosFatosDoMed;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * O Master marca o CRM de uma conta como conferido na aba Revisão de CRM (spec master-med 4, regra 16; desenho 21,
@@ -30,16 +32,33 @@ use Psr\Clock\ClockInterface;
  */
 final class MarcarCrmConferidoUseCase
 {
+    public const TRAVA = 'master-med-crm-';
+    public const VIDA_DA_TRAVA = 30.0;
+
     public function __construct(
         private readonly MedContaRepository $contas,
         private readonly MedInscricaoRepository $inscricoes,
         private readonly EscopoDeAuditoriaDePlataforma $escopoDePlataforma,
         private readonly EntityManagerInterface $em,
+        #[Autowire(service: 'lock.med_ordens.factory')]
+        private readonly LockFactory $travas,
         private readonly ClockInterface $relogio,
     ) {
     }
 
     public function executar(ConferenciaDeCrmInput $input): void
+    {
+        // Dois cliques juntos: o segundo espera e lê a conferência do primeiro (já conferida), sem trocar quem conferiu.
+        $trava = $this->travas->createLock(self::TRAVA . $input->idNoMed, self::VIDA_DA_TRAVA);
+        $trava->acquire(true);
+        try {
+            $this->conferir($input);
+        } finally {
+            $trava->release();
+        }
+    }
+
+    private function conferir(ConferenciaDeCrmInput $input): void
     {
         $conta = $this->contaViva($input->idNoMed);
         $inscricoes = $this->inscricoes->daConta($conta);

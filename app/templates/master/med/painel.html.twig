@@ -184,7 +184,7 @@
                         {% set acaoDaSituacao = c.situacao == 'suspensa' ? 'reativar' : 'suspender' %}
                         {% if podeOrdenar %}
                             {{ bloco.icone_acao(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: acaoDaSituacao}), csrf_token('master_med_' ~ acaoDaSituacao ~ '_' ~ c.idNoMed)) }}
-                            {{ bloco.icone_acao('bi-trash3', 'master.med.contas.acao_excluir'|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: 'excluir'}), csrf_token('master_med_excluir_' ~ c.idNoMed), {cor: 'perigo', icone: 'bi-exclamation-octagon', titulo: 'master.med.excluir.titulo'|trans({nome: c.nome ?? 'master.med.sem_nome'|trans}), texto: 'master.med.excluir.texto'|trans, botao: 'master.med.excluir.botao'|trans}) }}
+                            {{ bloco.icone_acao('bi-trash3', 'master.med.contas.acao_excluir'|trans, path('master_med_conta_acao', {idNoMed: c.idNoMed, acao: 'excluir'}), csrf_token('master_med_excluir_' ~ c.idNoMed), {cor: 'perigo', icone: 'bi-exclamation-octagon', titulo: 'master.med.excluir.titulo'|trans({nome: c.nome ?? 'master.med.sem_nome'|trans}), texto: 'master.med.excluir.texto'|trans, botao: 'master.med.excluir.botao'|trans}, {confirmada: '0'}) }}
                         {% else %}
                             {{ bloco.icone_desligado(c.situacao == 'suspensa' ? 'bi-play-circle' : 'bi-pause-circle', ('master.med.contas.acao_' ~ acaoDaSituacao)|trans, motivoDesligado) }}
                             {{ bloco.icone_desligado('bi-trash3', 'master.med.contas.acao_excluir'|trans, motivoDesligado) }}

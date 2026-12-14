@@ -53,7 +53,7 @@ final class AcoesDoPainelMasterMedController extends AbstractController
             return $this->voltar('contas', AvisoDoPainelDoMasterMed::TIPO_ERRO, 'master.med.aviso_acao.csrf');
         }
         try {
-            $this->pedirMudanca->executar(new PedidoDeMudancaDaContaInput($acaoDaConta, $idNoMed, $ator));
+            $this->pedirMudanca->executar(new PedidoDeMudancaDaContaInput($acaoDaConta, $idNoMed, $ator, $request->request->getString('confirmada') === '1'));
         } catch (MudancaDaContaRecusada $recusa) {
             return $this->voltar('contas', AvisoDoPainelDoMasterMed::TIPO_ERRO, 'master.med.aviso_acao.recusa_' . $recusa->codigo);
         }

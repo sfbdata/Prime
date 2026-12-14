@@ -2458,6 +2458,7 @@ master:
             recusa_situacao_nao_permite: 'This action does not apply to the current state of the account.'
             recusa_med_nao_conectado: 'Med is not connected yet.'
             recusa_pedido_aberto: 'A request for this account is already waiting for Med''s answer.'
+            recusa_excluir_sem_confirmacao: 'Confirm in the window to delete the account.'
             conferido: 'Check recorded in the audit trail.'
             conferencia_conta_desconhecida: 'This account is no longer in the list.'
             conferencia_conta_suspensa: 'The account is suspended: reactivate it before checking the CRM.'

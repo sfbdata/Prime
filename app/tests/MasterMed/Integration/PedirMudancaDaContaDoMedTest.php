@@ -195,7 +195,7 @@ final class PedirMudancaDaContaDoMedTest extends KernelTestCase
         self::assertSame($antes + 1, $this->totalDeOrdens(), 'a trava é solta no fim: o clique seguinte passa');
     }
 
-    #[TestDox('ordem recusada, confirmada ou com o prazo vencido não bloqueia um pedido novo')]
+    #[TestDox('ordem recusada ou com o prazo vencido não bloqueia um pedido novo')]
     public function testOrdemEncerradaNaoBloqueia(): void
     {
         $this->medFora = true;
@@ -212,12 +212,52 @@ final class PedirMudancaDaContaDoMedTest extends KernelTestCase
         self::assertSame(3, $this->totalDeOrdens(), 'a pendente de mais de 24 h (prazo vencido) não segura o clique');
     }
 
+    #[TestDox('ordem confirmada segura a conta até o fato do Med chegar ao espelho; o fato mais novo ou o prazo de 24 h solta')]
+    public function testConfirmadaSeguraAteOEspelhoMudar(): void
+    {
+        $conta = $this->conta(SituacaoDaConta::Ativa);
+        $primeira = $this->ordem($this->pedir(AcaoSobreAConta::Suspender, $conta)->idDaOrdem);
+        self::assertSame(EstadoDaOrdem::Confirmada, $primeira->getEstado());
+
+        $this->esperaRecusa(MudancaDaContaRecusada::PEDIDO_ABERTO, fn () => $this->pedir(AcaoSobreAConta::Suspender, $conta));
+        $this->esperaRecusa(MudancaDaContaRecusada::PEDIDO_ABERTO, fn () => $this->pedir(AcaoSobreAConta::Excluir, $conta));
+        self::assertSame(1, $this->totalDeOrdens());
+
+        $this->relogio->sleep(25 * 3600);
+        $this->pedir(AcaoSobreAConta::Suspender, $conta);
+        self::assertSame(2, $this->totalDeOrdens(), 'o fato nunca veio: o prazo da ordem solta a conta');
+
+        $suspensa = $this->conta(SituacaoDaConta::Suspensa);
+        $this->pedir(AcaoSobreAConta::Reativar, $suspensa);
+        $this->em->getConnection()->executeStatement("UPDATE med_conta SET situacao = 'ativa' WHERE id = ?", [$suspensa->getId()]);
+        $this->em->refresh($suspensa);
+        $this->pedir(AcaoSobreAConta::Suspender, $suspensa);
+        self::assertSame(4, $this->totalDeOrdens(), 'o espelho mudou: a conta aceita o próximo pedido na hora');
+    }
+
+    #[TestDox('excluir sem a confirmação da janela: recusa, não grava e não chama o Med')]
+    public function testExcluirSemConfirmacao(): void
+    {
+        $conta = $this->conta(SituacaoDaConta::Ativa);
+
+        $this->esperaRecusa(MudancaDaContaRecusada::EXCLUIR_SEM_CONFIRMACAO, fn () => $this->pediIdSolto($conta->getIdNoMed(), AcaoSobreAConta::Excluir, confirmada: false));
+
+        self::assertSame(0, $this->totalDeOrdens());
+        self::assertSame([], $this->chamadas);
+    }
+
+    #[TestDox('número maior do que a coluna guarda é conta desconhecida, não erro do banco')]
+    public function testIdAcimaDoInteiro(): void
+    {
+        $this->esperaRecusa(MudancaDaContaRecusada::CONTA_DESCONHECIDA, fn () => $this->pediIdSolto(9_999_999_999));
+    }
+
     private function pedir(AcaoSobreAConta $acao, MedConta $conta, ?ConexaoComOMed $conexao = null): \App\MasterMed\DTO\OrdemPedidaOutput
     {
         return $this->pediIdSolto($conta->getIdNoMed(), $acao, $conexao);
     }
 
-    private function pediIdSolto(int $idNoMed, AcaoSobreAConta $acao = AcaoSobreAConta::Suspender, ?ConexaoComOMed $conexao = null): \App\MasterMed\DTO\OrdemPedidaOutput
+    private function pediIdSolto(int $idNoMed, AcaoSobreAConta $acao = AcaoSobreAConta::Suspender, ?ConexaoComOMed $conexao = null, bool $confirmada = true): \App\MasterMed\DTO\OrdemPedidaOutput
     {
         $c = self::getContainer();
         $conexao ??= new ConexaoComOMed(self::URL, $this->ambiente('MED_ORDENS_CHAVE_ID'), $this->ambiente('MED_ORDENS_SEGREDO'));
@@ -244,7 +284,7 @@ final class PedirMudancaDaContaDoMedTest extends KernelTestCase
         );
         $sut = new PedirMudancaDaContaDoMedUseCase($conexao, $c->get(MedContaRepository::class), $c->get(MedOrdemRepository::class), $pedirOrdem, $this->travas, $this->relogio);
 
-        return $sut->executar(new PedidoDeMudancaDaContaInput($acao, $idNoMed, $this->master));
+        return $sut->executar(new PedidoDeMudancaDaContaInput($acao, $idNoMed, $this->master, $confirmada));
     }
 
     private function esperaRecusa(string $codigo, callable $acao): void

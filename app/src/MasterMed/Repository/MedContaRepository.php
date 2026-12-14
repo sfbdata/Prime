@@ -19,13 +19,20 @@ class MedContaRepository extends ServiceEntityRepository
     /** Valores de `SituacaoDaConta` das contas que o painel mostra. */
     public const SITUACOES_VIVAS = ['ativa', 'em_teste', 'suspensa'];
 
+    private const MAIOR_ID_NO_MED = 2_147_483_647;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MedConta::class);
     }
 
+    /** Número acima do que a coluna guarda (integer do PostgreSQL) não é conta nenhuma: devolve nulo em vez de erro do banco. */
     public function porIdNoMed(string $produto, int $idNoMed): ?MedConta
     {
+        if ($idNoMed > self::MAIOR_ID_NO_MED) {
+            return null;
+        }
+
         return $this->findOneBy(['produto' => $produto, 'idNoMed' => $idNoMed]);
     }
 

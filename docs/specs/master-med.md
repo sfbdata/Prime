@@ -46,6 +46,8 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - Suspender, reativar e excluir só PEDEM ao Med (ordem); o espelho muda na confirmação. Med não conectado, conta fora
     do estado certo ou pedido aberto da conta: recusa, nada é gravado (R13). A linha mostra "Pedido enviado, aguardando
     o Med", o motivo da recusa ou "não respondeu a tempo".
+  - A ordem confirmada continua segurando a conta (linha aguardando, clique recusado) até a mudança chegar ao espelho,
+    chegar um fato mais novo da conta ou vencer o prazo de 24 h. Excluir só é aceito com a confirmação da janela.
   - "Marcar como conferido" grava só no BlueJus (`conferidaEm` e `conferidaPor`, auditado como "Plataforma (sem
     conta)"); o envio ao Med espera um tipo de ordem novo (R11). Selo "Conferido" na linha (R12).
   - "Nova conta" segue desligada: depende de um tipo de ordem novo no Med (D6). Simular, Exportar dados e Exportar CSV

@@ -12,7 +12,7 @@ use App\Shared\Contract\Auditavel;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * CRM e RQE do médico, para a revisão de CRM (seção 3). Tabela nova, distinta da InscricaoOab (que é de escritório). Nasce vazia até o Med mandar o fato. Auditável desde o P5b: a conferência do Master (`conferir`) é ato dele e cai no `audit_log` sem escritório (spec master-med 9, "CRM conferido"); o que o Med manda continua no espelho.
+ * CRM e RQE do médico, para a revisão de CRM (seção 3). Tabela nova, distinta da InscricaoOab (que é de escritório). Nasce vazia até o Med mandar o fato. Auditável desde o P5b: a conferência do Master (`conferir`) é ato dele e cai no `audit_log` sem escritório (spec master-med 9, "CRM conferido"). A auditoria é da entidade inteira: a inscrição que o Med incluir ou mudar no espelho também deixa linha.
  *
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.

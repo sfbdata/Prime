@@ -22,6 +22,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Lock\Key;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\PersistingStoreInterface;
+use Symfony\Component\Lock\Store\InMemoryStore;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -120,12 +124,59 @@ final class MarcarCrmConferidoTest extends KernelTestCase
         $this->esperaRecusa(ConferenciaDeCrmRecusada::CONTA_DESCONHECIDA, fn () => $this->executarId(1_999_999_999));
     }
 
+    #[TestDox('dois cliques juntos: o segundo lê a conta dentro da trava, encontra a conferência do primeiro e não troca quem conferiu')]
+    public function testDoisCliquesJuntos(): void
+    {
+        $conta = $this->conta(SituacaoDaConta::Ativa);
+        $inscricao = $this->inscricao($conta, '5', TipoDaInscricao::Principal, '5');
+        $primeiro = UserFactory::createOne(['fullName' => 'Dr. Primeiro Clique'])->_real();
+        $banco = self::getContainer()->get(Connection::class);
+        $this->em->detach($inscricao);
+        // O primeiro clique termina enquanto o segundo espera a trava: a conferência dele já está no banco quando ela abre.
+        $aoPegarATrava = static function () use ($banco, $inscricao, $primeiro): void {
+            $banco->executeStatement("UPDATE med_inscricao SET conferida_em = '2026-12-14 09:59:59', conferida_por_id = ? WHERE id = ?", [$primeiro->getId(), $inscricao->getId()]);
+        };
+        $travas = new LockFactory(new class ($aoPegarATrava) implements PersistingStoreInterface {
+            private InMemoryStore $real;
+
+            public function __construct(private readonly \Closure $aoPegar)
+            {
+                $this->real = new InMemoryStore();
+            }
+
+            public function save(Key $key): void
+            {
+                $this->real->save($key);
+                ($this->aoPegar)();
+            }
+
+            public function delete(Key $key): void
+            {
+                $this->real->delete($key);
+            }
+
+            public function exists(Key $key): bool
+            {
+                return $this->real->exists($key);
+            }
+
+            public function putOffExpiration(Key $key, float $ttl): void
+            {
+                $this->real->putOffExpiration($key, $ttl);
+            }
+        });
+
+        $this->esperaRecusa(ConferenciaDeCrmRecusada::JA_CONFERIDA, fn () => $this->executarId($conta->getIdNoMed(), travas: $travas));
+
+        self::assertSame($primeiro->getId(), (int) $banco->fetchOne('SELECT conferida_por_id FROM med_inscricao WHERE id = ?', [$inscricao->getId()]));
+    }
+
     private function executar(MedConta $conta, bool $confirmadoSemRqe = false): void
     {
         $this->executarId($conta->getIdNoMed(), $confirmadoSemRqe);
     }
 
-    private function executarId(int $idNoMed, bool $confirmadoSemRqe = false): void
+    private function executarId(int $idNoMed, bool $confirmadoSemRqe = false, ?LockFactory $travas = null): void
     {
         $c = self::getContainer();
         $sut = new MarcarCrmConferidoUseCase(
@@ -133,6 +184,7 @@ final class MarcarCrmConferidoTest extends KernelTestCase
             $c->get(MedInscricaoRepository::class),
             $c->get(EscopoDeAuditoriaDePlataforma::class),
             $this->em,
+            $travas ?? new LockFactory(new InMemoryStore()),
             $this->relogio,
         );
         $sut->executar(new ConferenciaDeCrmInput($idNoMed, $this->master, $confirmadoSemRqe));

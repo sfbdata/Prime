@@ -14,6 +14,7 @@ final class MudancaDaContaRecusada extends \DomainException
     public const SITUACAO_NAO_PERMITE = 'situacao_nao_permite';
     public const MED_NAO_CONECTADO = 'med_nao_conectado';
     public const PEDIDO_ABERTO = 'pedido_aberto';
+    public const EXCLUIR_SEM_CONFIRMACAO = 'excluir_sem_confirmacao';
 
     public function __construct(public readonly string $codigo)
     {
