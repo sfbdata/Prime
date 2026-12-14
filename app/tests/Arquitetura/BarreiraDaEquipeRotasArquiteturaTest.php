@@ -84,11 +84,11 @@ final class BarreiraDaEquipeRotasArquiteturaTest extends KernelTestCase
         }
     }
 
-    #[TestDox('o Visualizar alcança só as minutas (leitura) e a decisão do conselho (a única escrita), e a escrita confere o papel no UseCase')]
+    #[TestDox('o Visualizar alcança só as minutas e a lista de presença (leitura) e a decisão do conselho (a única escrita), e a escrita confere o papel no UseCase')]
     public function testVisualizarSoAlcancaAsMinutasEADecisaoDoConselho(): void
     {
         self::assertSame(
-            ['voto_assembleia_minuta', 'voto_assembleia_pauta_minuta', 'voto_assembleia_avaliacao_decidir'],
+            ['voto_assembleia_minuta', 'voto_assembleia_pauta_minuta', 'voto_assembleia_lista_de_presenca', 'voto_assembleia_avaliacao_decidir'],
             array_keys(BarreiraDaEquipeListener::ROTAS_DO_VISUALIZAR),
             'rota nova em ROTAS_DO_VISUALIZAR dá escrita a quem só lê: decisão do Coordenador e re-revisão do teto.',
         );

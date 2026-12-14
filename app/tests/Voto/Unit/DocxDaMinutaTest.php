@@ -63,6 +63,36 @@ final class DocxDaMinutaTest extends TestCase
         self::assertNotFalse(simplexml_load_string($documento));
     }
 
+    #[TestDox('Imagem sem modelo: entra o arquivo, a relação e o tipo png, com e sem rodapé numerado')]
+    public function testImagemSemModelo(): void
+    {
+        foreach ([false, true] as $numerar) {
+            $arquivos = $this->ler($this->docx->montar(self::CORPO, null, $numerar, "\x89PNG-qr"));
+
+            self::assertSame("\x89PNG-qr", $arquivos['word/media/bluejus-validacao.png']);
+            self::assertSame($numerar ? ['rId1', DocxDaMinuta::RELACAO_DA_IMAGEM] : [DocxDaMinuta::RELACAO_DA_IMAGEM], $this->relacoes($arquivos));
+            self::assertSame(1, substr_count($arquivos['[Content_Types].xml'], 'Extension="png"'));
+            self::assertNotFalse(simplexml_load_string($arquivos['[Content_Types].xml']));
+        }
+    }
+
+    #[TestDox('Imagem no modelo: as relações e os tipos dele ficam, e o png não se repete')]
+    public function testImagemNoModelo(): void
+    {
+        $relacoes = '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="t" Target="header1.xml"/></Relationships>';
+        $tipos = '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="PNG" ContentType="image/png"/></Types>';
+        $modelo = $this->zip(['[Content_Types].xml' => $tipos, 'word/_rels/document.xml.rels' => $relacoes, 'word/document.xml' => $this->documento('')]);
+
+        $arquivos = $this->ler($this->docx->montar(self::CORPO, $modelo, false, "\x89PNG-qr"));
+
+        self::assertEqualsCanonicalizing(['rId1', DocxDaMinuta::RELACAO_DA_IMAGEM], $this->relacoes($arquivos));
+        self::assertSame($tipos, $arquivos['[Content_Types].xml']);
+
+        $semRelacoes = $this->ler($this->docx->montar(self::CORPO, $this->zip(['[Content_Types].xml' => '<Types/>', 'word/document.xml' => $this->documento('')]), false, 'x'));
+        self::assertSame([DocxDaMinuta::RELACAO_DA_IMAGEM], $this->relacoes($semRelacoes));
+        self::assertSame('<Types><Default Extension="png" ContentType="image/png"/></Types>', $semRelacoes['[Content_Types].xml']);
+    }
+
     #[TestDox('Modelo cujo body tem atributos também é reconhecido, e vale o último sectPr (o do corpo)')]
     public function testBodyComAtributoEUltimoSectPr(): void
     {
@@ -115,6 +145,24 @@ final class DocxDaMinutaTest extends TestCase
         } catch (ModeloDeAtaInvalidoException $e) {
             self::assertSame(self::PREFIXO . $chave, $e->getMessage());
         }
+    }
+
+    /**
+     * @param array<string, string> $arquivos
+     *
+     * @return list<string> os ids, na ordem do arquivo
+     */
+    private function relacoes(array $arquivos): array
+    {
+        $xml = simplexml_load_string($arquivos['word/_rels/document.xml.rels']);
+        self::assertNotFalse($xml);
+        $ids = [];
+        foreach ($xml->children() as $relacao) {
+            $ids[] = (string) $relacao['Id'];
+        }
+        sort($ids);
+
+        return $ids;
     }
 
     private function documento(string $miolo): string

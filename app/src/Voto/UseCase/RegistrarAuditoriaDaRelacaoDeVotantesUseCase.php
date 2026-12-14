@@ -24,6 +24,8 @@ final class RegistrarAuditoriaDaRelacaoDeVotantesUseCase
     public const EVENTO = 'Relação de votantes emitida';
     public const ACAO_DOCUMENTO = 'voto_audoc';
     public const EVENTO_DOCUMENTO = 'Documento de auditoria emitido';
+    public const ACAO_PRESENCA = 'voto_prese';
+    public const EVENTO_PRESENCA = 'Lista de presença emitida';
 
     public function __construct(private readonly EntityManagerInterface $em)
     {
@@ -55,6 +57,25 @@ final class RegistrarAuditoriaDaRelacaoDeVotantesUseCase
             ->setActorUserId($ator->getId())
             ->setActorEmail($ator->getEmail())
             ->setChanges(['evento' => self::EVENTO_DOCUMENTO, 'assembleia_id' => $assembleia->getId(), 'pauta_ids' => [$pautaId]]);
+        $this->em->persist($log);
+    }
+
+    /**
+     * A lista de presença da assembleia saiu (mesma trilha, ação própria): só ids e se o
+     * CPF foi incluído, nunca nome nem CPF.
+     *
+     * @param list<int> $pautaIds as pautas cujos participantes entraram na lista
+     */
+    public function emitiuListaDePresenca(Tenant $tenant, User $ator, Assembleia $assembleia, array $pautaIds, bool $comCpf): void
+    {
+        $log = (new AuditLog())
+            ->setAction(self::ACAO_PRESENCA)
+            ->setEntityClass(Assembleia::class)
+            ->setEntityId((string) $assembleia->getId())
+            ->setTenantId($tenant->getId())
+            ->setActorUserId($ator->getId())
+            ->setActorEmail($ator->getEmail())
+            ->setChanges(['evento' => self::EVENTO_PRESENCA, 'assembleia_id' => $assembleia->getId(), 'pauta_ids' => $pautaIds, 'com_cpf' => $comCpf]);
         $this->em->persist($log);
     }
 }
