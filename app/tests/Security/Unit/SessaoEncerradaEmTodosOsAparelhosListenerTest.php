@@ -7,6 +7,7 @@ namespace App\Tests\Security\Unit;
 use App\Entity\Auth\User;
 use App\Security\SessaoEncerradaEmTodosOsAparelhosListener;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -62,6 +63,35 @@ final class SessaoEncerradaEmTodosOsAparelhosListenerTest extends TestCase
         self::assertSame(401, $evento->getResponse()?->getStatusCode());
         self::assertNull($this->tokens->getToken());
         self::assertFalse($this->sessao->has('marca'));
+    }
+
+    /** @return iterable<string, array{int|null, bool}> */
+    public static function marcasDaAtivacao(): iterable
+    {
+        yield 'login que não viu a ativação' => [0, true];
+        yield 'login que viu uma ativação anterior' => [1_700_000_000, true];
+        yield 'login que viu esta ativação' => [1_800_000_000, false];
+        yield 'sessão de antes da marca: vale só o corte' => [null, false];
+    }
+
+    #[DataProvider('marcasDaAtivacao')]
+    #[TestDox('Verificação em duas etapas: sessão aberta depois do corte só segue se o login viu a ativação em vigor')]
+    public function testSessaoQueNaoViuAAtivacao(?int $vista, bool $cai): void
+    {
+        $pessoa = new User();
+        $pessoa->encerrarSessoes(new \DateTimeImmutable('@1800000000'));
+        $pessoa->iniciarDoisFatores('cifrado');
+        $pessoa->ativarDoisFatores(1, [], new \DateTimeImmutable('@1800000000'));
+        $this->tokens->setToken(new PostAuthenticationToken($pessoa, 'main', ['ROLE_USER']));
+        $this->sessao->set(SessaoEncerradaEmTodosOsAparelhosListener::ENTROU_EM, 1_800_000_005);
+        if (null !== $vista) {
+            $this->sessao->set(SessaoEncerradaEmTodosOsAparelhosListener::DUAS_ETAPAS_VISTAS, $vista);
+        }
+
+        $evento = $this->executar(semEstado: false);
+
+        self::assertSame($cai ? 401 : null, $evento->getResponse()?->getStatusCode());
+        self::assertSame(!$cai, $this->sessao->has('marca'));
     }
 
     private function executar(bool $semEstado): RequestEvent

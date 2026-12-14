@@ -67,7 +67,10 @@ class AuditLogSubscriber
         // telefone e endereço seguem na trilha como os demais campos do Tenant.
         Tenant::class => ['logoChave', 'alteradoEm', 'alteradoPor'],
         // O código pessoal com que a pessoa recebe pastas de outras contas: quem o lê pode republicar pastas para ela.
-        User::class => ['codigoPessoal'],
+        // Verificação em duas etapas (spec duas-etapas): o segredo cifrado, o último passo e os resumos dos códigos de
+        // recuperação nunca vão para a trilha. Ativar, desativar, gerar códigos, usar um código e zerar entram como
+        // linhas próprias (TrilhaDosDoisFatores).
+        User::class => ['codigoPessoal', 'doisFatoresSegredo', 'doisFatoresUltimoPasso', 'codigosDeRecuperacao'],
         // Chat I.A: o título da conversa pode conter dado de cliente (nasce da pergunta) e o nome do arquivo anexado
         // também. A trilha guarda quem criou, renomeou (a marca `tituloManual`), fixou, trocou o modelo e excluiu,
         // nunca o texto. `atualizadaEm` muda a cada pergunta e só faria ruído.
