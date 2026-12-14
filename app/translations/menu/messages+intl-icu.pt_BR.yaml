@@ -101,6 +101,26 @@ menu:
         configuracoes:
             titulo: Configurações
             fechar: Fechar
+            abas_nome: Seções das configurações
+            aba:
+                conta:
+                    nome: Conta e segurança
+                    texto: 'Quem você é no sistema e como a entrada é protegida.'
+                tela:
+                    nome: Minha tela
+                    texto: 'O que aparece para você: atalhos do topo e nomes das colunas.'
+                visual:
+                    nome: Aparência
+                    texto: 'Cores, contraste e ajustes para leitura.'
+                escritorio:
+                    nome: Escritório
+                    texto: 'Regras que valem para a conta inteira: módulos e integrações.'
+                ajuda:
+                    nome: Ajuda e privacidade
+                    texto: 'Acesso guiado e o que o sistema guarda no navegador.'
+            cookies_titulo: PRIVACIDADE E COOKIES
+            cookies_texto: 'Escolha o que o BlueJus pode guardar neste aparelho: funcionalidade, análise de uso e marketing. Os essenciais ficam sempre ativos.'
+            cookies_ver: Preferências de cookies
             conta_titulo: CONTA
             conta_padrao: Conta do escritório
             minha_conta: Minha conta
