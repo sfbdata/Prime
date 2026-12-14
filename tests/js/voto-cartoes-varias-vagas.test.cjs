@@ -127,3 +127,23 @@ test('uma vaga: cartões antes do número, só o rodapé depois, e CONFIRMA fech
     a.cabine.confirma();
     assert.deepEqual(a.votos(), [{ pauta: 5, opcoes: [12], nulos: [] }]);
 });
+
+test('mais vagas que candidatos: com todos escolhidos, os cartões ficam travados e CONFIRMA termina', () => {
+    const a = ambiente({ vagas: 5 });
+    for (const n of ['1', '2', '3']) { a.cabine.digito(n); a.cabine.confirma(); }
+    const t = a.tela();
+    assert.deepEqual(t.travados, ['1', '2', '3']);
+    assert.match(t.texto, /para terminar antes, aperte CONFIRMA sem número/);
+    a.cabine.confirma();
+    assert.deepEqual(a.votos(), [{ pauta: 5, opcoes: [10, 11, 12], nulos: [] }]);
+});
+
+test('número repetido avisa e não conta; nulo entre escolhas não trava nenhum cartão', () => {
+    const a = ambiente();
+    a.cabine.digito('1'); a.cabine.confirma(); a.cabine.digito('1'); a.cabine.confirma();
+    assert.match(a.tela().texto, /Você já escolheu este nome/);
+    assert.equal(a.cabine.estado().escolhas.length, 1);
+    a.cabine.corrige(); a.cabine.digito('9'); a.cabine.confirma();
+    assert.deepEqual(a.tela().travados, ['1']);
+    assert.equal(a.cabine.estado().escolhas.length, 2);
+});
