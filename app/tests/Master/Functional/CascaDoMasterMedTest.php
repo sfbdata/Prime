@@ -343,7 +343,7 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertCount(0, $tela->filter('section[data-mmed-secao="config"] input[checked]'));
 
         self::assertCount(0, $tela->filter('.mmed-page form'), 'nenhum formulário que grave');
-        self::assertCount(0, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec])'), 'fora as abas, nenhum botão ativo');
+        self::assertCount(0, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec]):not(.mmed-conf-cancelar):not(.mmed-conf-ok)'), 'fora as abas e os dois botões da janela de confirmação (escondida), nenhum botão ativo');
     }
 
     #[TestDox('nenhum dado de demonstração do protótipo (semente) nem texto de protótipo; sem travessão; sem localStorage, prompt ou alert')]

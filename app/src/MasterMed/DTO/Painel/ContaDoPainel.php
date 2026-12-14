@@ -36,6 +36,8 @@ final readonly class ContaDoPainel
         public ?\DateTimeImmutable $ultimoAcessoEm,
         /** Texto da busca no cliente: nome, especialidade, cidade, endereço do site e CRM, em minúsculas. */
         public string $busca,
+        /** O último pedido de suspender, reativar ou excluir (P5b). */
+        public PedidoDaContaDoPainel $pedido = new PedidoDaContaDoPainel(),
     ) {
     }
 }

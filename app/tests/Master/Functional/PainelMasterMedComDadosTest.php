@@ -271,10 +271,16 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
             self::assertSame('Ver detalhes', $acoes->eq(0)->attr('title'));
             self::assertNotNull($acoes->eq(0)->attr('data-mmed-ver'));
             self::assertNull($acoes->eq(0)->attr('disabled'));
-            foreach ([1, 2, 3, 4] as $k) {
+            // Simular e exportar seguem desligados (D5 e PR 10); suspender/reativar e excluir também, porque na suíte o Med
+            // não está conectado (R13): o title diz o motivo.
+            foreach ([1, 2] as $k) {
                 self::assertNotNull($acoes->eq($k)->attr('disabled'), 'ação ' . $k);
                 self::assertSame('Disponível quando o Med BlueJus enviar os dados.', $acoes->eq($k)->attr('title'));
                 self::assertSame('mmed-aguardando-motivo', $acoes->eq($k)->attr('aria-describedby'));
+            }
+            foreach ([3, 4] as $k) {
+                self::assertNotNull($acoes->eq($k)->attr('disabled'), 'ação ' . $k);
+                self::assertSame('O Med ainda não está conectado.', $acoes->eq($k)->attr('title'));
             }
         }
         self::assertSame(
@@ -435,8 +441,10 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
         self::assertSame('Cardiologia', trim($a->filter(':scope > span:nth-child(3) > .mmed-sub')->text()));
         self::assertSame('Pode anunciar', trim($a->filter(':scope > span:nth-child(4) > .mmed-et.mmed-et-ok')->text()));
         self::assertSame('A conferir', trim($a->filter(':scope > span:nth-child(5) > .mmed-et.mmed-et-rx')->text()));
-        $acao = $a->filter(':scope > span:nth-child(6) button.mmed-ic');
-        self::assertNotNull($acao->attr('disabled'));
+        // P5b: com RQE e sem conferir, a ação é um formulário de verdade (a conferência é do AcoesDoPainelMasterMedTest).
+        $acao = $a->filter(':scope > span:nth-child(6) > .mmed-ac > form[data-mmed-envio] > button.mmed-ic');
+        self::assertNull($acao->attr('disabled'));
+        self::assertSame('Marcar como conferido', $acao->attr('title'));
         self::assertCount(1, $acao->filter('i.bi-check2-circle'));
 
         $c = $linhas->eq(1);

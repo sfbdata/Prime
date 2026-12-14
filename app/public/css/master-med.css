@@ -290,6 +290,30 @@
     font: 13.5px Arial, Helvetica, sans-serif; cursor: pointer;
 }
 
+/* ---------- ações do P5b: formulário da ação, janela de confirmação (desenho 05, L712-718) e aviso ---------- */
+/* O formulário não entra no arranjo: o botão fica na fileira de ações como antes. */
+.mmed-page .mmed-fm { display: contents; }
+.mmed-page .mmed-conf {
+    pointer-events: auto; width: 100%; max-width: 440px; background: #fff; border-radius: 4px; overflow: hidden;
+    box-shadow: 0 20px 50px -12px rgba(13, 27, 42, .45); color: #12242f;
+}
+.mmed-page .mmed-conf-topo { color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 10px; font-weight: bold; background: #0a6fa0; }
+.mmed-page .mmed-conf-topo.mmed-conf-perigo { background: #a3232b; }
+.mmed-page .mmed-conf-texto { padding: 18px 20px; font-size: 13.5px; line-height: 1.55; color: #34505f; }
+.mmed-page .mmed-conf-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; background: #f5f8fa; }
+.mmed-page .mmed-conf-cancelar { height: 34px; border: none; background: transparent; font: 13.5px Arial, Helvetica, sans-serif; padding: 0 14px; cursor: pointer; border-radius: 4px; color: #34505f; }
+.mmed-page .mmed-conf-cancelar:hover { background: #e2e9ee; }
+.mmed-page .mmed-conf-ok { height: 34px; border: none; color: #fff; background: #0a6fa0; font: bold 13.5px Arial, Helvetica, sans-serif; padding: 0 16px; cursor: pointer; border-radius: 4px; }
+.mmed-page .mmed-conf-ok.mmed-conf-perigo { background: #a3232b; }
+.mmed-page .mmed-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9700; max-width: min(560px, calc(100% - 24px));
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 4px; background: #12242f; color: #fff;
+    font-size: 13.5px; line-height: 1.4; box-shadow: 0 10px 28px rgba(18, 36, 47, .3);
+}
+.mmed-page .mmed-toast.mmed-toast-erro { background: #a3232b; }
+.mmed-page .mmed-toast > span { flex: 1; }
+.mmed-page .mmed-toast > button { width: 24px; height: 24px; border: none; border-radius: 2px; background: rgba(255, 255, 255, .15); color: #fff; cursor: pointer; }
+
 /* ---------- zebra e hover da linha (L36-38): por último, para vencer a zebra ---------- */
 /* A 2ª, 4ª... linha da tabela: o servidor marca e, com busca ou filtro, o JS remarca só as visíveis (o desenho redesenha). */
 .mmed-page .mmed-tr.mmed-par { background: #f4f7f9; }

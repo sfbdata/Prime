@@ -26,6 +26,8 @@ final readonly class PainelDoMasterMedOutput
         public int $pendentesDaRevisao,
         /** Há o mesmo CRM (UF e número) em mais de uma conta viva. */
         public bool $crmRepetido,
+        /** O Med está conectado (ConexaoComOMed::configurada): sem isso, suspender, reativar e excluir ficam desligados. */
+        public bool $medConectado = false,
     ) {
     }
 

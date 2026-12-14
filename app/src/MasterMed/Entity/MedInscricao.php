@@ -8,10 +8,11 @@ use App\Entity\Auth\User;
 use App\MasterMed\Enum\TipoDaInscricao;
 use App\MasterMed\Repository\MedInscricaoRepository;
 use App\Shared\Attribute\SemIsolamentoDeTenant;
+use App\Shared\Contract\Auditavel;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * CRM e RQE do médico, para a revisão de CRM (seção 3). Tabela nova, distinta da InscricaoOab (que é de escritório). Nasce vazia até o Med mandar o fato.
+ * CRM e RQE do médico, para a revisão de CRM (seção 3). Tabela nova, distinta da InscricaoOab (que é de escritório). Nasce vazia até o Med mandar o fato. Auditável desde o P5b: a conferência do Master (`conferir`) é ato dele e cai no `audit_log` sem escritório (spec master-med 9, "CRM conferido"). A auditoria é da entidade inteira: a inscrição que o Med incluir ou mudar no espelho também deixa linha.
  *
  * GLOBAL, sem tenant (não implementa TenantAware): o Med não é escritório do BlueJus. O acesso é restrito ao Master
  * Med, nunca a uma rota de escritório.
@@ -23,7 +24,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_med_inscricao_conselho_conferida', columns: ['situacao_no_conselho', 'conferida_em'])]
 #[ORM\Index(name: 'idx_med_inscricao_uf_numero', columns: ['uf', 'numero'])]
 #[ORM\Index(name: 'idx_med_inscricao_conferida_por', columns: ['conferida_por_id'])]
-class MedInscricao
+class MedInscricao implements Auditavel
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -130,5 +131,20 @@ class MedInscricao
     public function getConferidaPor(): ?User
     {
         return $this->conferidaPor;
+    }
+
+    /**
+     * O Master marcou a inscrição como conferida (spec master-med 4, regra 16). Só grava no BlueJus: o Med ainda não tem
+     * tipo de ordem para isto. Devolve falso, sem mudar nada, quando já estava conferida.
+     */
+    public function conferir(User $por, \DateTimeImmutable $agora): bool
+    {
+        if ($this->conferidaEm !== null) {
+            return false;
+        }
+        $this->conferidaEm = $agora;
+        $this->conferidaPor = $por;
+
+        return true;
     }
 }

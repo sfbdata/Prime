@@ -35,6 +35,23 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   que o Med manda pela API 1.
 - 08/12, Coordenador (PR 19 do Med): contrato da API 1 fechado nas seções 7.0 e 7.1 (cabeçalhos, texto assinado,
   vetor de teste, um fato por mensagem) e o fato `usuario.atualizado` acrescentado.
+- 14/12, PRs do `/master/med`: **P4 (#1134)** feito (conferência diária). **P5a (#1136)** feito: leitura das abas Visão
+  geral, Contas, Usuários e CRMs e Revisão de CRM. **P5b** (esta entrega): ações de Contas e da Revisão de CRM.
+  Decisões que valem daqui:
+  - CRM e RQE ficam vazios até o Med mandar as inscrições (a seção `inscricoes` do retrato responde `itens: []`).
+  - Alertas A4 e I8 (receita) sem fonte até o PR 8. Atendimentos e documentos somam os meses guardados; o armazenamento
+    é o do mês mais recente.
+  - A Revisão de CRM lista as contas vivas com inscrição; o contador da aba conta só as pendentes.
+  - Suspender não pergunta o motivo: a ordem leva `{"motivo":"decisao_do_master"}` (R10).
+  - Suspender, reativar e excluir só PEDEM ao Med (ordem); o espelho muda na confirmação. Med não conectado, conta fora
+    do estado certo ou pedido aberto da conta: recusa, nada é gravado (R13). A linha mostra "Pedido enviado, aguardando
+    o Med", o motivo da recusa ou "não respondeu a tempo".
+  - A ordem confirmada continua segurando a conta (linha aguardando, clique recusado) até a mudança chegar ao espelho,
+    chegar um fato mais novo da conta ou vencer o prazo de 24 h. Excluir só é aceito com a confirmação da janela.
+  - "Marcar como conferido" grava só no BlueJus (`conferidaEm` e `conferidaPor`, auditado como "Plataforma (sem
+    conta)"); o envio ao Med espera um tipo de ordem novo (R11). Selo "Conferido" na linha (R12).
+  - "Nova conta" segue desligada: depende de um tipo de ordem novo no Med (D6). Simular, Exportar dados e Exportar CSV
+    seguem desligados (D5, PR 10) (R8).
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).

@@ -2427,6 +2427,44 @@ master:
             a2_texto: 'CFM Resolution 2.336/2023 only allows advertising a specialty with the RQE registered at the CRM.'
             a3_titulo: '{nome} · site held'
             a3_texto: 'Missing: {motivos}.'
+        pedido:
+            aguardando: 'Request sent, waiting for Med'
+            recusado: 'Declined by Med: {motivo}'
+            sem_resposta: 'Med did not answer the request in time'
+            desconectado: 'Med is not connected yet.'
+            desligado_aguardando: 'Waiting for Med to answer this account''s request.'
+            motivo:
+                conta_eliminada: 'account deleted'
+                em_quarentena: 'account in quarantine'
+                nao_encontrado: 'account not found in Med'
+                nao_suportada: 'Med does not run this action yet'
+                desconhecido: 'reason not given by Med'
+        excluir:
+            titulo: 'Delete the account of {nome}?'
+            texto: 'The request goes to Med. The site goes offline when Med confirms. The data is kept for 365 days and then deleted. During that period the account can be restored.'
+            botao: 'Delete account'
+            cancelar: 'Cancel'
+        sem_rqe_janela:
+            titulo: 'Mark as checked'
+            texto: '{nome} has no RQE registered. Confirm anyway? The site will publish the training, not the specialty.'
+            botao: 'Confirm'
+        aviso_acao:
+            fechar: 'Close notice'
+            csrf: 'The request could not be confirmed. Reload the page and try again.'
+            pedido_suspender: 'Suspension request sent to Med. The account changes when Med confirms.'
+            pedido_reativar: 'Reactivation request sent to Med. The account changes when Med confirms.'
+            pedido_excluir: 'Deletion request sent to Med. The account changes when Med confirms.'
+            recusa_conta_desconhecida: 'This account is no longer in the list.'
+            recusa_situacao_nao_permite: 'This action does not apply to the current state of the account.'
+            recusa_med_nao_conectado: 'Med is not connected yet.'
+            recusa_pedido_aberto: 'A request for this account is already waiting for Med''s answer.'
+            recusa_excluir_sem_confirmacao: 'Confirm in the window to delete the account.'
+            conferido: 'Check recorded in the audit trail.'
+            conferencia_conta_desconhecida: 'This account is no longer in the list.'
+            conferencia_conta_suspensa: 'The account is suspended: reactivate it before checking the CRM.'
+            conferencia_sem_inscricao: 'This account has no registration to check yet.'
+            conferencia_ja_conferida: 'The CRM of this account was already checked.'
+            conferencia_sem_rqe_sem_confirmacao: 'No RQE registered: confirm in the window to check anyway.'
         contas:
             subtitulo: 'Each account is a doctor with their site and their panel. The Master sees metadata: quantity, usage and status, never the clinical content.'
             busca: Search by doctor, specialty, city, CRM or site address
@@ -2542,6 +2580,8 @@ master:
             sem_rqe: 'no RQE · cannot advertise the specialty'
             rqe: 'RQE {rqe}'
             acao: 'Mark as checked'
+            desligado_suspensa: 'The account is suspended.'
+            desligado_conferido: 'This CRM was already checked.'
         pub:
             subtitulo: Pharmacies, hospitals and laboratories sponsor the space. The revenue is 100% BlueJus; the doctor receives nothing and does not need to do anything.
             travas: 'Product locks: sponsorship never appears as the doctor''s recommendation, does not go into prescriptions, certificates or clinical documents, and is not targeted by patient data. The piece is always marked as advertising.'

@@ -11,6 +11,11 @@
    `casa()` do desenho L310) e os filtros escondem linhas; a contagem "N de TOTAL" usa o modelo que o servidor manda
    em data-mmed-modelo. Trocar de aba zera busca e filtro, como o `ir()` do desenho (L588). "Ver detalhes" copia o
    <template data-mmed-detalhes> da conta para a janela (janela do desenho 05).
+
+   Ações (P5b): suspender, reativar, excluir e "Marcar como conferido" são formulários POST de verdade (o servidor confere
+   tudo); o script só abre a janela de confirmação do desenho 05 nos formulários com data-mmed-confirmar, preenchendo-a
+   com os data-mmed-conf-* (só textContent), e evita o envio duplo. Ao confirmar um formulário com campo
+   escondido `sem_rqe`, ele passa a 1 antes de enviar.
 */
 (function () {
   'use strict';
@@ -124,6 +129,93 @@
       else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
     });
     raiz.querySelectorAll('[data-mmed-ver]').forEach(b => b.addEventListener('click', () => abrirJanela(b.dataset.mmedVer, b)));
+  }
+
+  /* ---------- ações: confirmação (janela do desenho 05) e envio sem clique duplo ---------- */
+  const confirmacao = raiz.querySelector('[data-mmed-conf]');
+  let formularioEmConfirmacao = null;
+  let quemAbriuAConfirmacao = null;
+
+  function fecharConfirmacao() {
+    if (!confirmacao || confirmacao.hidden) return;
+    confirmacao.hidden = true;
+    formularioEmConfirmacao = null;
+    if (quemAbriuAConfirmacao) quemAbriuAConfirmacao.focus();
+    quemAbriuAConfirmacao = null;
+  }
+
+  function abrirConfirmacao(formulario) {
+    const perigo = formulario.dataset.mmedConfCor === 'perigo';
+    const topo = confirmacao.querySelector('[data-mmed-conf-topo]');
+    const ok = confirmacao.querySelector('[data-mmed-conf-ok]');
+    topo.classList.toggle('mmed-conf-perigo', perigo);
+    ok.classList.toggle('mmed-conf-perigo', perigo);
+    confirmacao.querySelector('[data-mmed-conf-icone]').className = 'bi ' + (formulario.dataset.mmedConfIcone || '');
+    confirmacao.querySelector('[data-mmed-conf-titulo]').textContent = formulario.dataset.mmedConfTitulo || '';
+    confirmacao.querySelector('[data-mmed-conf-texto]').textContent = formulario.dataset.mmedConfTexto || '';
+    ok.textContent = formulario.dataset.mmedConfBotao || '';
+    formularioEmConfirmacao = formulario;
+    quemAbriuAConfirmacao = formulario.querySelector('button[type="submit"]');
+    confirmacao.hidden = false;
+    ok.focus();
+  }
+
+  /* Depois do envio começar, trava os botões da página que pedem ao Med (um clique só). */
+  function travarEnvios() {
+    setTimeout(() => raiz.querySelectorAll('[data-mmed-envio] button[type="submit"]').forEach(b => { b.disabled = true; }), 0);
+  }
+
+  function enviar(formulario) {
+    if (formulario.dataset.mmedEnviando === '1') return;
+    formulario.dataset.mmedEnviando = '1';
+    travarEnvios();
+    formulario.submit();
+  }
+
+  raiz.querySelectorAll('form[data-mmed-envio]').forEach(formulario => {
+    formulario.addEventListener('submit', e => {
+      if (formulario.dataset.mmedEnviando === '1') { e.preventDefault(); return; }
+      if (confirmacao && formulario.hasAttribute('data-mmed-confirmar') && formulario.dataset.mmedConfirmado !== '1') {
+        e.preventDefault();
+        abrirConfirmacao(formulario);
+        return;
+      }
+      formulario.dataset.mmedEnviando = '1';
+      travarEnvios();
+    });
+  });
+
+  if (confirmacao) {
+    confirmacao.querySelectorAll('[data-mmed-conf-fechar]').forEach(el => el.addEventListener('click', fecharConfirmacao));
+    confirmacao.querySelector('[data-mmed-conf-ok]').addEventListener('click', () => {
+      const formulario = formularioEmConfirmacao;
+      if (!formulario) return;
+      // O servidor só aceita excluir e conferir sem RQE com este campo em 1.
+      formulario.querySelectorAll('input[name="confirmada"], input[name="sem_rqe"]').forEach(campo => { campo.value = '1'; });
+      formulario.dataset.mmedConfirmado = '1';
+      confirmacao.hidden = true;
+      quemAbriuAConfirmacao = null;
+      enviar(formulario);
+    });
+    document.addEventListener('keydown', e => {
+      if (confirmacao.hidden) return;
+      if (e.key === 'Escape') { fecharConfirmacao(); return; }
+      if (e.key !== 'Tab') return;
+      const focaveis = Array.from(confirmacao.querySelectorAll('button')).filter(el => !el.disabled);
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+  }
+
+  /* O aviso da última ação (toast): fecha no X e some sozinho depois de um tempo, como o do desenho. */
+  const aviso = raiz.querySelector('[data-mmed-toast]');
+  if (aviso) {
+    const fecharAviso = () => { aviso.hidden = true; };
+    const x = aviso.querySelector('[data-mmed-toast-fechar]');
+    if (x) x.addEventListener('click', fecharAviso);
+    if (aviso.dataset.mmedToast === 'ok') setTimeout(fecharAviso, 8000);
   }
 
   /* Abre a aba e grava no endereço com entrada no histórico (o Voltar do navegador volta à aba anterior). */
