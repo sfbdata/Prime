@@ -79,3 +79,10 @@
         <button type="submit" class="mmed-ic" title="{{ rotulo }}" aria-label="{{ rotulo }}"><i class="bi {{ icone }}"></i></button>
     </form>
 {% endmacro %}
+
+{# Botão de ícone (`.ic`) do artigo ("Liberar ou bloquear", `data-art` do desenho, L636): abre a janela do painel com o título, a
+   situação e só as ações que cabem. `liberar` e `bloquear` são {url, token} (ou nulo quando a ação não cabe); `aviso` é o
+   texto de aviso antes de liberar (ou vazio). Tudo vai em atributos; o script os lê com textContent e value. #}
+{% macro icone_artigo(icone, rotulo, titulo, situacao, liberar, bloquear, aviso) %}
+    <button type="button" class="mmed-ic" title="{{ rotulo }}" aria-label="{{ rotulo }}" data-mmed-art-abrir data-mmed-art-titulo="{{ titulo }}" data-mmed-art-situacao="{{ situacao }}" data-mmed-art-aviso="{{ aviso }}"{% if liberar %} data-mmed-art-liberar-url="{{ liberar.url }}" data-mmed-art-liberar-token="{{ liberar.token }}"{% endif %}{% if bloquear %} data-mmed-art-bloquear-url="{{ bloquear.url }}" data-mmed-art-bloquear-token="{{ bloquear.token }}"{% endif %}><i class="bi {{ icone }}"></i></button>
+{% endmacro %}

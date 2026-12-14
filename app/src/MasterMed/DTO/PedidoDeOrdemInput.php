@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MasterMed\DTO;
 
 use App\Entity\Auth\User;
+use App\MasterMed\Entity\MedArtigo;
 use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedPatrocinio;
 use App\MasterMed\Entity\MedRecompensaConcedida;
@@ -28,6 +29,8 @@ final class PedidoDeOrdemInput
         public readonly ?MedPatrocinio $patrocinio = null,
         /** Só em `recompensa.conceder`: a concessão (nova ou já gravada) guarda a ordem e conta o pedido, na mesma gravação. */
         public readonly ?MedRecompensaConcedida $recompensa = null,
+        /** Só nas ordens sobre um artigo: ele guarda a ordem como a última dele, na mesma gravação. */
+        public readonly ?MedArtigo $artigo = null,
     ) {
     }
 }

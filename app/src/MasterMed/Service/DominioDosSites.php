@@ -39,4 +39,24 @@ final class DominioDosSites
 
         return $dominio;
     }
+
+    /**
+     * O nome que a coluna Site de Contas mostra (desenho 05, L349): o subdomínio de um endereço do BlueJus
+     * (`teste-um.bluejus.com.br` vira `teste-um`); domínio próprio do médico fica inteiro; sem endereço, `null`.
+     * `xbluejus.com.br` NÃO é do BlueJus: só vale o ponto antes do domínio.
+     */
+    public static function nomeCurto(?string $endereco, string $dominio = self::PADRAO): ?string
+    {
+        $endereco = trim((string) $endereco);
+        if ($endereco === '') {
+            return null;
+        }
+        $sufixo = '.' . $dominio;
+        $minusculo = mb_strtolower($endereco);
+        if (str_ends_with($minusculo, $sufixo) && \strlen($endereco) > \strlen($sufixo)) {
+            return substr($endereco, 0, -\strlen($sufixo));
+        }
+
+        return $endereco;
+    }
 }

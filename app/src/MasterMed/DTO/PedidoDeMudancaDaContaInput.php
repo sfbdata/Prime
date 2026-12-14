@@ -14,7 +14,7 @@ final class PedidoDeMudancaDaContaInput
         public readonly AcaoSobreAConta $acao,
         public readonly int $idNoMed,
         public readonly User $pedidaPor,
-        /** O Master confirmou na janela (só excluir exige). */
+        /** O Master confirmou na janela (suspender e excluir exigem; reativar não). */
         public readonly bool $confirmada = false,
     ) {
     }

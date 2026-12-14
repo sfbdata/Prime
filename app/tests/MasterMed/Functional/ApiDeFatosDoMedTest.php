@@ -323,6 +323,26 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         self::assertSame(1, (int) $this->servico(Connection::class)->fetchOne('SELECT COUNT(*) FROM med_chamado WHERE id_no_med = 1'));
     }
 
+    #[TestDox('11b. artigo.enviado válido: 200 aceito, o artigo entra no espelho (sem motivo); o rascunho entra também, só a tela o esconde')]
+    public function testArtigoEntraNoEspelho(): void
+    {
+        $conta = $this->contaNoEspelho();
+        $dados = [
+            'id' => 7, 'conta' => $conta->getIdNoMed(), 'titulo' => 'Primeira consulta', 'autor' => 'Dra. Autora', 'data' => '2026-12-06',
+            'resultadoDaConferencia' => 'a_revisar', 'motivo' => null, 'situacao' => 'em_conferencia',
+        ];
+
+        $r = $this->enviarFato('artigo.enviado', $dados, $id = $this->uuid());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('aceito', $r['resultado']);
+        self::assertSame([null, $conta->getId()], [$this->recibo($id)['motivo'], $this->recibo($id)['conta_id']]);
+        self::assertSame('em_conferencia', $this->servico(Connection::class)->fetchOne('SELECT situacao FROM med_artigo WHERE id_no_med = 7'));
+
+        $this->enviarFato('artigo.atualizado', ['id' => 8, 'situacao' => 'rascunho', 'resultadoDaConferencia' => null] + $dados, $outro = $this->uuid());
+        self::assertSame([null, 'rascunho'], [$this->recibo($outro)['motivo'], $this->servico(Connection::class)->fetchOne('SELECT situacao FROM med_artigo WHERE id_no_med = 8')]);
+    }
+
     #[TestDox('12. id do corpo diferente do cabeçalho: 422 corpo_invalido; tipo inscricao.atualizada: 422 tipo_desconhecido')]
     public function testEnvelope(): void
     {

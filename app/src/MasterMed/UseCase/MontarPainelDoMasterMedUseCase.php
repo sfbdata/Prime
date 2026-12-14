@@ -38,9 +38,11 @@ use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\DominioDosSites;
 use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
+use App\MasterMed\Service\MontadorDosArtigosDoPainel;
 use App\MasterMed\Service\MontadorDosChamadosEIndicacoesDoPainel;
 use App\MasterMed\Service\MontadorDosPatrociniosDoPainel;
 use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
@@ -62,7 +64,8 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * (`MontadorDaTrilhaDeAuditoria`). Métricas (P7b) é uma consulta agregada de visitas; Configurações e o custo Med do mês
  * são uma consulta cada. Chamados, indicações e os ajustes aprovados do mês (P8a) são uma consulta cada, no
  * `MontadorDosChamadosEIndicacoesDoPainel`. Os patrocínios, a receita do mês e o A5 (P8b) são uma consulta, no
- * `MontadorDosPatrociniosDoPainel`; as concessões de recompensa que o prêmio das indicações mostra, outra.
+ * `MontadorDosPatrociniosDoPainel`; as concessões de recompensa que o prêmio das indicações mostra, outra. Os artigos (P9a) são
+ * uma consulta, no `MontadorDosArtigosDoPainel`.
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -88,6 +91,7 @@ final class MontarPainelDoMasterMedUseCase
         private readonly LancamentoDeCustoRepository $custos,
         private readonly MontadorDosChamadosEIndicacoesDoPainel $chamadosEIndicacoes,
         private readonly MontadorDosPatrociniosDoPainel $patrocinios,
+        private readonly MontadorDosArtigosDoPainel $artigos,
     ) {
     }
 
@@ -103,16 +107,13 @@ final class MontarPainelDoMasterMedUseCase
         $mesCorrente = InstanteDoMed::noFusoDoSistema($agora)->modify('first day of this month')->setTime(0, 0);
         $ajustes = $this->chamadosEIndicacoes->ajustesDoMesPorConta($mesCorrente);
         $patrocinios = $this->patrocinios->montar($agora, $mesCorrente);
-
-        $linhasDeContas = $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora);
-
         $revisao = $this->revisao($contas, $inscricoesPorConta);
 
         return new PainelDoMasterMedOutput(
             indicadores: $this->indicadores($contas, $usuarios, $inscricoesPorConta, $totais, $armazenamento, $patrocinios->receitaDoMesEmCentavos),
             grafico: $contas === [] ? null : $this->graficoDeCrescimento($contas, $agora),
             alertas: [...$this->alertas($contas, $inscricoesPorConta), ...$this->chamadosEIndicacoes->alertasDosChamados($chamados), ...$patrocinios->alertas],
-            contas: $linhasDeContas,
+            contas: $this->linhasDasContas($contas, $inscricoesPorConta, $totais, $this->ordens->ultimaDeContaDaTelaPorContaViva(), $agora),
             usuarios: $this->linhasDosUsuarios($usuarios, $inscricoesPorConta),
             revisaoDeCrm: $revisao,
             pendentesDaRevisao: \count(array_filter($revisao, static fn (RevisaoDeCrmDoPainel $r): bool => $r->pendente)),
@@ -129,6 +130,7 @@ final class MontarPainelDoMasterMedUseCase
             mesCorrente: $mesCorrente,
             patrocinios: $patrocinios->linhas,
             hoje: InstanteDoMed::noFusoDoSistema($agora)->setTime(0, 0),
+            artigos: $this->artigos->artigos($agora),
         );
     }
 
@@ -359,6 +361,7 @@ final class MontarPainelDoMasterMedUseCase
             modalidade: $conta->getModalidade()?->value,
             agenda: $conta->getAgenda()?->value,
             enderecoDoSite: $conta->getEnderecoDoSite(),
+            nomeCurtoDoSite: DominioDosSites::nomeCurto($conta->getEnderecoDoSite()),
             situacao: $conta->getSituacao()->value,
             siteRetido: $retido,
             motivosDoSite: $retido ? $this->motivos->traduzir($conta->getMotivosDoSite(), $conta->getQuestionario()) : [],

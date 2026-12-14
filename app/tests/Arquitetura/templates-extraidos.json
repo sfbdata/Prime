@@ -359,6 +359,7 @@
         ],
         "permitidos": [
             "App\\\\MasterMed\\\\Enum\\\\SegmentoDoPatrocinio",
+            "App\\\\MasterMed\\\\Enum\\\\MotivoDoBloqueioDoArtigo",
             "Rondônia",
             "Acre",
             "Amazonas",

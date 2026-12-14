@@ -24,6 +24,8 @@ final readonly class ContaDoPainel
         /** Valor de `SituacaoDaAgenda` ou `null`. */
         public ?string $agenda,
         public ?string $enderecoDoSite,
+        /** O que a coluna Site mostra: só o subdomínio do BlueJus, ou o domínio próprio inteiro ({@see \App\MasterMed\Service\DominioDosSites::nomeCurto()}). */
+        public ?string $nomeCurtoDoSite,
         /** Valor de `SituacaoDaConta`: `ativa`, `em_teste` ou `suspensa`. */
         public string $situacao,
         /** Site retido e conta não suspensa (entra no filtro "Sites retidos" e na fila de publicação). */
