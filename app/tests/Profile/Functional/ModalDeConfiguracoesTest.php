@@ -21,7 +21,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 7 seções já entregues (INTEGRAÇÕES só do primário), os atalhos do menu
+ * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 8 seções já entregues (INTEGRAÇÕES só do primário), os atalhos do menu
  * superior na ordem do desenho, o atalho sem acesso que não aparece e o estado do acesso guiado nos data-attributes.
  */
 #[CoversNothing]
@@ -56,7 +56,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('o modal do primário tem, como filhos diretos da caixa: cabeçalho, 7 seções (CONTA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO, INTEGRAÇÕES, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
+    #[TestDox('o modal do primário tem, como filhos diretos da caixa: cabeçalho, 8 seções (CONTA, SEGURANÇA DA ENTRADA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO, INTEGRAÇÕES, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
     public function testSecoes(): void
     {
         $crawler = $this->abrir($this->primario);
@@ -65,8 +65,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertCount(1, $caixa);
         self::assertSame('Configurações', trim($caixa->filter('.bjcf-caixa > .bjcf-topo > b')->text()));
         self::assertCount(1, $caixa->filter('.bjcf-caixa > .bjcf-topo > i.bi-gear'));
-        self::assertSame(['conta', 'guia', 'topo', 'colunas', 'modulos', 'integracoes', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
-        self::assertSame(['CONTA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE', 'MÓDULOS DO ESCRITÓRIO', 'INTEGRAÇÕES', 'CORES E CONTRASTE'],$caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
+        self::assertSame(['conta', 'entrada', 'guia', 'topo', 'colunas', 'modulos', 'integracoes', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
+        self::assertSame(['CONTA', 'SEGURANÇA DA ENTRADA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE', 'MÓDULOS DO ESCRITÓRIO', 'INTEGRAÇÕES', 'CORES E CONTRASTE'],$caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
         self::assertSame('Restaurar padrão', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button[data-bjcf-pad]')->text()));
         self::assertSame('Concluir', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button.bjcf-concluir')->text()));
         self::assertStringContainsString($this->tenant->getName(), $caixa->filter('[data-bjcf-sec="conta"] .bjcf-escritorio')->text());

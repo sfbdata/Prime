@@ -75,6 +75,10 @@
         focar();
     };
     troca.addEventListener('click', () => {
+        // Trocar no meio da conferência apagaria o campo e a recusa apareceria no modo errado.
+        if (ocupado) {
+            return;
+        }
         porRecuperacao = !porRecuperacao;
         pintarModo();
     });

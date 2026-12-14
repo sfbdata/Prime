@@ -15,7 +15,8 @@ use App\Entity\Auth\User;
 
 /**
  * História: nas Configurações, a pessoa logada desativa a verificação (troca de aparelho, por exemplo). Pede o código
- * atual do aplicativo: senha vazada (ou sessão esquecida aberta) não desliga a proteção.
+ * atual do aplicativo ou, para quem está sem o celular, um código de recuperação: senha vazada (ou sessão esquecida
+ * aberta) não desliga a proteção.
  *
  * Fluxo, numa transação com a linha travada: confere que a verificação está ativa, que ainda há tentativa livre e o
  * código (o mesmo limitador da entrada; o errado gasta tentativa); apaga segredo, passo e códigos; registra na
@@ -39,18 +40,18 @@ final class DesativarDoisFatoresUseCase
      * @throws TentativasDemais
      * @throws CodigoRecusado
      */
-    public function executar(User $usuario, string $codigo): \DateTimeImmutable
+    public function executar(User $usuario, string $codigo, bool $porRecuperacao = false): \DateTimeImmutable
     {
-        [, $corte] = $this->mudanca->aplicar($usuario, function (User $u) use ($codigo): void {
+        [, $corte] = $this->mudanca->aplicar($usuario, function (User $u) use ($codigo, $porRecuperacao): void {
             if (!$u->temDoisFatores()) {
                 throw new ForaDeOrdem(ForaDeOrdem::NAO_ATIVA);
             }
             $this->conferencia->exigirTentativaLivre($u);
-            if (!$this->conferencia->conferirDoAplicativo($u, $codigo)) {
+            if (!$this->conferencia->conferir($u, $codigo, $porRecuperacao)) {
                 throw new CodigoRecusado();
             }
             $u->desligarDoisFatores();
-            $this->trilha->registrar(TrilhaDosDoisFatores::DESATIVOU, $u);
+            $this->trilha->registrar(TrilhaDosDoisFatores::DESATIVOU, $u, ['codigo' => $porRecuperacao ? 'recuperacao' : 'aplicativo']);
         });
         $this->aviso->enviar($usuario, AvisoDeSeguranca::DESATIVADA);
 
