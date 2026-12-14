@@ -1,0 +1,34 @@
+{#
+   Relatório de contas do Master Med, /master/med/relatorio (desenho docs/design/master-med-07-12-26/21 - Master MED - VS
+   07.12.26.html, `relatorio()`, L725-730; spec docs/specs/master-med.md seção 3). Página própria, SEM a moldura do
+   sistema: abre em outra aba e imprime sozinha (public/js/master/med-relatorio.js, script externo; a CSP da rota só
+   deixa script do próprio domínio). O HTML e o CSS são os do desenho. Só metadados administrativos: nunca e-mail,
+   telefone nem dado de paciente. Tudo escapado pelo Twig.
+#}
+<!doctype html>
+<html lang="{{ app.request.locale|replace({'_': '-'}) }}">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ 'master.med.exportar.relatorio_titulo'|trans }}</title>
+<style>body{font-family:Arial,sans-serif;color:#12242f;margin:0}header{background:#0b6b5e;color:#fff;padding:18px 28px}h1{font-size:20px;margin:0}main{padding:22px 28px}p{color:#4a6373;font-size:12px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;background:#f5f8fa;border-bottom:2px solid #d6e0e7;padding:8px;font-size:10.5px;letter-spacing:1px}td{border-bottom:1px solid #e6edf2;padding:8px}td span{color:#5b7383}footer{margin-top:18px;font-size:10.5px;color:#7d909d}@page{size:A4 landscape;margin:12mm}@media print{header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
+</head>
+<body>
+<header><h1>{{ 'master.med.exportar.relatorio_titulo'|trans }}</h1></header>
+<main>
+<p>{{ 'master.med.exportar.relatorio_gerado'|trans({quando: relatorio.geradoEm|date('d/m/Y H:i'), quem: relatorio.geradoPor, papel: 'master.med.titulo'|trans, n: relatorio.contas|length}) }}</p>
+<table>
+<thead><tr><th>{{ 'master.med.coluna.medico'|trans }}</th><th>{{ 'master.med.exportar.coluna_especialidade'|trans }}</th><th>{{ 'master.med.exportar.coluna_cidade'|trans }}</th><th>{{ 'master.med.coluna.modalidade'|trans }}</th><th>{{ 'master.med.coluna.situacao'|trans }}</th><th>{{ 'master.med.coluna.consumo'|trans }}</th></tr></thead>
+<tbody>
+{% for c in relatorio.contas %}
+<tr><td>{{ c.nome ?? 'master.med.sem_nome'|trans }}<span> · {{ c.crm ?? 'master.med.nao_informado'|trans }} · {{ c.rqe ? 'master.med.crm.rqe'|trans({rqe: c.rqe}) : 'master.med.exportar.sem_rqe'|trans }}</span></td><td>{{ c.especialidade }}</td><td>{{ c.cidade }}</td><td>{{ c.modalidade ? ('master.med.modalidade.' ~ c.modalidade)|trans }}</td><td>{{ ('master.med.situacao.' ~ c.situacao)|trans }}</td><td>{{ 'master.med.indicador.armazenamento_valor'|trans({gb: c.armazenamentoEmGb}) }}</td></tr>
+{% else %}
+<tr><td colspan="6">{{ 'master.med.vazio'|trans }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<footer>{{ 'master.med.exportar.relatorio_rodape'|trans }}</footer>
+</main>
+<script src="{{ asset('js/master/med-relatorio.js') }}"></script>
+</body>
+</html>
