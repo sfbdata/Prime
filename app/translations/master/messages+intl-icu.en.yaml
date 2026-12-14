@@ -2318,8 +2318,10 @@ master:
             questionario_incompleto: 'questionnaire incomplete'
             questionario_em: 'questionnaire at {n}%'
             rqe_nao_conferido: 'RQE not checked'
+            sem_registro_profissional: 'CRM not provided'
             master: 'held by the Master'
             conta_suspensa: 'account suspended'
+            conta_excluida: 'account deleted'
             outro: 'another reason'
         coluna:
             medico: 'DOCTOR'
