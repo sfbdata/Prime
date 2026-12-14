@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\MasterMed\UseCase;
 
 use App\MasterMed\DTO\Painel\AlertaDoPainel;
+use App\MasterMed\DTO\Painel\ConsumoDaContaDoPainel;
 use App\MasterMed\DTO\Painel\ContaDoPainel;
 use App\MasterMed\DTO\Painel\GraficoDeCrescimento;
 use App\MasterMed\DTO\Painel\IndicadoresDoPainel;
@@ -29,6 +30,7 @@ use App\MasterMed\Repository\MedInscricaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
 use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
 use App\MasterMed\Service\TradutorDosMotivosDoSite;
@@ -44,7 +46,9 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * tenant): o espelho do Med não tem escritório.
  *
  * Poucas consultas para a página inteira: contas, usuários, inscrições, três agregações de consumo e o último pedido
- * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b).
+ * (suspender, reativar ou excluir) de cada conta viva, numa consulta só (P5b). Planos, Financeiro e Desempenho reaproveitam
+ * essas mesmas leituras (sem consulta por linha); a trilha de Auditoria (P7a) tem as próprias consultas, todas com teto
+ * (`MontadorDaTrilhaDeAuditoria`).
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -62,6 +66,7 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MedOrdemRepository $ordens,
         private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
         private readonly ConexaoComOMed $conexao,
+        private readonly MontadorDaTrilhaDeAuditoria $trilha,
     ) {
     }
 
@@ -97,7 +102,57 @@ final class MontarPainelDoMasterMedUseCase
             pendentesDaRevisao: $pendentes,
             crmRepetido: $this->haCrmRepetido($inscricoesPorConta),
             medConectado: $this->conexao->configurada(),
+            consumoPorConta: $this->consumoPorConta($contas, $usuarios, $inscricoesPorConta, $armazenamento),
+            auditoria: $this->trilha->montar($agora),
         );
+    }
+
+    /**
+     * Uma linha por conta viva, na ordem de `vivas()`, para Planos, Financeiro e Desempenho. Usuário contado é o ativo
+     * (o removido já vem fora da lista; o inativo não conta). Limite nulo ou zero vira "sem limite informado".
+     *
+     * @param list<MedConta>                    $contas
+     * @param list<MedUsuario>                  $usuarios
+     * @param array<int, list<MedInscricao>>    $inscricoesPorConta
+     * @param array<int, int>                   $armazenamento
+     *
+     * @return list<ConsumoDaContaDoPainel>
+     */
+    private function consumoPorConta(array $contas, array $usuarios, array $inscricoesPorConta, array $armazenamento): array
+    {
+        $ativosPorConta = [];
+        foreach ($usuarios as $usuario) {
+            if ($usuario->getSituacao() === SituacaoDoUsuario::Ativo) {
+                $id = (int) $usuario->getConta()->getId();
+                $ativosPorConta[$id] = ($ativosPorConta[$id] ?? 0) + 1;
+            }
+        }
+
+        $linhas = [];
+        foreach ($contas as $conta) {
+            $id = (int) $conta->getId();
+            $principal = $this->principal($inscricoesPorConta[$id] ?? []);
+            $usado = $armazenamento[$id] ?? 0;
+            $limite = $conta->getLimiteDeArmazenamento();
+            $temLimite = $limite !== null && $limite > 0;
+
+            $linhas[] = new ConsumoDaContaDoPainel(
+                nome: $conta->getNomeDoMedico(),
+                iniciais: self::iniciais($conta->getNomeDoMedico()),
+                crm: self::crm($principal),
+                rqe: self::rqe($principal),
+                situacao: $conta->getSituacao()->value,
+                usadoEmGb: $usado / self::BYTES_POR_GB,
+                limiteEmGb: $temLimite ? $limite / self::BYTES_POR_GB : null,
+                percentual: $temLimite ? min(100, (int) round($usado / $limite * 100)) : null,
+                usuariosAtivos: $ativosPorConta[$id] ?? 0,
+                limiteDeUsuarios: $conta->getLimiteDeUsuarios(),
+                modalidade: $conta->getModalidade()?->value,
+                agenda: $conta->getAgenda()?->value,
+            );
+        }
+
+        return $linhas;
     }
 
     /**

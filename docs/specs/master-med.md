@@ -52,6 +52,15 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
     conta)"); o envio ao Med espera um tipo de ordem novo (R11). Selo "Conferido" na linha (R12).
   - "Nova conta" segue desligada: depende de um tipo de ordem novo no Med (D6). Simular, Exportar dados e Exportar CSV
     seguem desligados (D5, PR 10) (R8).
+- 14/12, **P7a** (esta entrega): leitura das abas Planos, Financeiro, Desempenho e Auditoria, sem migration. Decisões:
+  - Planos, Financeiro e Desempenho têm uma linha por conta viva. Armazenamento é o do mês mais recente; usuários são só
+    os ativos do espelho; limite nulo ou zero vira "sem limite informado" (sem barra). "Ajustar limite" fica desligado
+    até o Med aceitar a ordem.
+  - Custo e ajustes do Financeiro são "-" (sem fonte), nunca R$ 0,00. O Med ainda não mede o desempenho: "Sem medição",
+    nunca "Saudável" nem "Observar".
+  - A trilha de Auditoria sai do que o BlueJus guarda (ordens e respostas, conferências de CRM, contas criadas, mensagens
+    recusadas), sem `audit_log` e sem decifrar a ordem; 12 meses, 1000 linhas, teto de 200 nas mensagens recusadas. A
+    aba tem conteúdo mesmo sem conta viva.
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).

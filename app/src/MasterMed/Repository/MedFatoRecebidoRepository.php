@@ -50,4 +50,26 @@ class MedFatoRecebidoRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
     }
+
+    /**
+     * Mensagens do Med recusadas desde `$desde`, da mais nova para a mais velha, com a conta na mesma consulta. Teto
+     * próprio: uma enxurrada de recusas não pode esconder as ações do Master na trilha.
+     *
+     * @return list<MedFatoRecebido>
+     */
+    public function recusadosDesde(\DateTimeImmutable $desde, int $limite): array
+    {
+        return array_values($this->createQueryBuilder('f')
+            ->addSelect('c')
+            ->leftJoin('f.conta', 'c')
+            ->andWhere('f.resultado = :resultado')
+            ->andWhere('f.recebidoEm >= :desde')
+            ->setParameter('resultado', ResultadoDoFato::Recusado)
+            ->setParameter('desde', $desde)
+            ->orderBy('f.recebidoEm', 'DESC')
+            ->addOrderBy('f.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
 }
