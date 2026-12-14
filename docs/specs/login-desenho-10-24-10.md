@@ -29,7 +29,8 @@ O desenho, na página do Login, aplica as cores, a fita e os ícones da tarja, e
    abaixo de 640px.
 4. **Brilho** nos logos `bluejus-logo*` (tarja, cartão, painel de segurança, barra do modal) no tema animado.
 5. **Sem selo nem botão redondo.**
-6. Prévia do Master: vale também aqui, pelo mesmo `localStorage` do card de controle (o Master logado vê o login).
+6. Prévia do Master: vale também aqui, pelo mesmo `localStorage` do card de controle (o Master logado vê o login em `/login?ver=1`;
+   desde 14/12, sem o parâmetro ele vai para o sistema como todo logado).
 
 Implementação: reaproveita o parcial `layout/_globais/tema_comemorativo.html.twig` e o `public/js/tema-comemorativo.js`
 com o modo `bjtSemSelo` (atributo `data-sem-selo`): nada novo no servidor, nenhuma rota, nenhuma migration. A tarja é

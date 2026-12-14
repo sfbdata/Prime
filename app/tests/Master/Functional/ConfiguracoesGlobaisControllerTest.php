@@ -254,6 +254,8 @@ final class ConfiguracoesGlobaisControllerTest extends JusPrimeWebTestCase
 
         $entrada = $crawler->filter('div.mp-secao-externa[data-sec-externa="config"] > div.mcg[data-mcg] > div.mcg-grade.mcg-grade-entrada[data-mcg-entrada]');
         self::assertCount(1, $entrada);
+        $verATela = $entrada->filter('section.mcg-grupo[data-mcg-links] > div.mcg-campos > .mcg-ajuda > a.mcg-link-tela[target="_blank"]');
+        self::assertSame('/login?ver=1', $verATela->attr('href'), 'sem o ver=1 o Master logado iria para o sistema');
         $forms = $entrada->filter('div.mcg-grade-entrada > section.mcg-grupo[data-mcg-links] > div.mcg-campos > form.mcg-link');
         self::assertSame(['termos', 'priv', 'linkedin', 'instagram'], $forms->each(static fn ($f): string => (string) $f->attr('data-mcg-link')));
         self::assertSame('/login/links/linkedin', $forms->eq(2)->attr('data-url'));
