@@ -52,7 +52,7 @@ final class AvisoDeSeguranca
                 ->to((string) $usuario->getEmail())
                 ->text($this->twig->render('email/aviso_dois_fatores.txt.twig', $dados))
                 ->html($this->twig->render('email/aviso_dois_fatores.html.twig', $dados));
-            $this->identidadeDeEmail->aplicar($email, 'Aviso de segurança do BlueJus');
+            $this->identidadeDeEmail->aplicar($email, $this->tradutor->trans('emails.aviso_dois_fatores.titulo'));
             $this->mailer->send($email);
         } catch (\Throwable $e) {
             $this->logger->error('Aviso da verificação em duas etapas: o e-mail não saiu.', ['exception' => $e, 'aconteceu' => $aconteceu]);

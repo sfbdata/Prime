@@ -226,6 +226,30 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->series($sem));
     }
 
+    #[TestDox('A volta só com o cookie de "Manter conectado" entra sem pedir o código de novo, sem pendência')]
+    public function testVoltaPeloCookieNaoPedeOCodigo(): void
+    {
+        $client = $this->cliente();
+        $conta = $this->conta(true);
+        $this->entrarComSenha($client, $conta, manter: true);
+        $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
+        $cookie = $client->getCookieJar()->get('REMEMBERME');
+        self::assertNotNull($cookie);
+
+        // Outro dia, sessão vencida: só o cookie volta.
+        $client->getCookieJar()->clear();
+        $client->getCookieJar()->set($cookie);
+
+        $client->request('GET', '/perfil');
+        $resposta = $client->getResponse();
+        self::assertFalse(
+            $resposta->isRedirect() && str_contains((string) $resposta->headers->get('Location'), '/login'),
+            'o cookie entra sem o código, sem voltar ao /login',
+        );
+        self::assertNull($this->pendencia($client), 'a volta pelo cookie não cria pendência');
+        self::assertNotNull($client->getCookieJar()->get('REMEMBERME'), 'o cookie continua');
+    }
+
     #[TestDox('A tela de login recebe a pendência para abrir a janela do código (PR2)')]
     public function testTelaRecebeAPendencia(): void
     {

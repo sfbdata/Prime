@@ -19,6 +19,7 @@ use Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface;
 use Symfony\Component\Security\Http\Authenticator\Debug\TraceableAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
+use Symfony\Component\Security\Http\Authenticator\RememberMeAuthenticator;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
@@ -52,6 +53,11 @@ final class SegundaEtapaNaEntradaListener
         $passaporte = $event->getPassport();
         $usuario = $passaporte->getUser();
         if (!$usuario instanceof User || !$usuario->temDoisFatores() || !self::credenciaisConferidas($passaporte)) {
+            return;
+        }
+        // A volta pelo cookie de "Manter conectado" não pede o código: o cookie só nasce depois dele, e ativar a
+        // verificação apaga as séries antigas (spec duas-etapas, "Manter conectado").
+        if (RememberMeAuthenticator::class === self::classeDo($event->getAuthenticator())) {
             return;
         }
         // Conta "a confirmar" segue o caminho de hoje: o UserChecker a recusa depois, com o aviso dela.
