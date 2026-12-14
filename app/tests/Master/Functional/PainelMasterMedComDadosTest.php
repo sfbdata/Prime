@@ -223,7 +223,8 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
         self::assertSame('CRM/DF 1234 · RQE 55', trim($ana->filter(':scope > span:nth-child(1) .mmed-sub')->text()));
         self::assertSame('Cardiologia', trim($ana->filter(':scope > span:nth-child(2) > b')->text()));
         self::assertSame('Brasília · Presencial e telemedicina', trim($ana->filter(':scope > span:nth-child(2) > .mmed-sub')->text()));
-        self::assertMatchesRegularExpression('/^medico\d+\.bluejus\.com\.br$/', trim($ana->filter(':scope > span:nth-child(3) > .mmed-pfc')->text()));
+        self::assertMatchesRegularExpression('/^medico\d+$/', trim($ana->filter(':scope > span:nth-child(3) > .mmed-pfc')->text()), 'a coluna mostra só o nome curto (desenho 05, L349)');
+        self::assertMatchesRegularExpression('/^medico\d+\.bluejus\.com\.br$/', (string) $ana->filter(':scope > span:nth-child(3) > .mmed-pfc')->attr('title'), 'o endereço completo fica no title');
         self::assertCount(1, $ana->filter(':scope > span:nth-child(3) > .mmed-pfc > i.bi-globe2'));
         self::assertSame('12', trim($ana->filter(':scope > span:nth-child(4) > b')->text()));
         self::assertSame('3 documentos', trim($ana->filter(':scope > span:nth-child(4) > .mmed-sub')->text()));

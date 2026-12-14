@@ -6,19 +6,21 @@ namespace App\MasterMed\Service;
 
 use App\MasterMed\DTO\PlanoDaConferencia;
 use App\MasterMed\DTO\RetratoDoMed;
+use App\MasterMed\Entity\MedArtigo;
 use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedIndicacao;
 use App\MasterMed\Entity\MedUsuario;
 use App\MasterMed\Enum\SecaoDaConferencia;
+use App\MasterMed\Repository\MedArtigoRepository;
 use App\MasterMed\Repository\MedChamadoRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedIndicacaoRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 
 /**
- * Carrega o espelho e calcula o que a conferência diária tiraria dele (spec master-med 7.2(a)): conta ou usuário que o
- * Med não devolveu sai, salvo quando o espelho recebeu fato dele DEPOIS que a seção começou a ser lida (chegou depois
+ * Carrega o espelho e calcula o que a conferência diária tiraria dele (spec master-med 7.2(a)): conta, usuário, chamado,
+ * indicação ou artigo que o Med não devolveu sai, salvo quando o espelho recebeu fato dele DEPOIS que a seção começou a ser lida (chegou depois
  * da leitura: não mexe). Não muda nada: só monta o {@see PlanoDaConferencia} para a trava decidir.
  */
 final class PlanejadorDaConferencia
@@ -28,6 +30,7 @@ final class PlanejadorDaConferencia
         private readonly MedUsuarioRepository $usuarios,
         private readonly MedChamadoRepository $chamados,
         private readonly MedIndicacaoRepository $indicacoes,
+        private readonly MedArtigoRepository $artigos,
     ) {
     }
 
@@ -49,6 +52,10 @@ final class PlanejadorDaConferencia
         foreach ($this->indicacoes->todasDoProduto(AplicadorDosFatosDoMed::PRODUTO) as $indicacao) {
             $indicacoes[$indicacao->getIdNoMed()] = $indicacao;
         }
+        $artigos = [];
+        foreach ($this->artigos->todosDoProduto(AplicadorDosFatosDoMed::PRODUTO) as $artigo) {
+            $artigos[$artigo->getIdNoMed()] = $artigo;
+        }
         $contasARemover = $this->contasARemover($retrato, $contas);
         $contasQueSaem = array_flip(array_map(static fn (MedConta $conta): int => $conta->getIdNoMed(), $contasARemover));
 
@@ -61,7 +68,34 @@ final class PlanejadorDaConferencia
             $indicacoes,
             $this->chamadosARemover($retrato, $chamados, $contasQueSaem),
             $this->indicacoesARemover($retrato, $indicacoes, $contasQueSaem),
+            $artigos,
+            $this->artigosARemover($retrato, $artigos, $contasQueSaem),
         );
+    }
+
+    /**
+     * Os artigos das contas removidas saem junto, por CASCADE, e não entram nesta lista. O retrato traz todos os artigos
+     * que não são rascunho: o que ele não traz já não existe no Med (ou voltou a ser rascunho).
+     *
+     * @param array<int, MedArtigo> $artigos
+     * @param array<int, int>       $contasQueSaem idNoMed da conta => posição (só as chaves importam)
+     *
+     * @return list<MedArtigo>
+     */
+    private function artigosARemover(RetratoDoMed $retrato, array $artigos, array $contasQueSaem): array
+    {
+        $noRetrato = [];
+        foreach ($retrato->itens(SecaoDaConferencia::Artigos) as $fato) {
+            $noRetrato[$fato->inteiro('id')] = true;
+        }
+        $inicio = $retrato->inicio(SecaoDaConferencia::Artigos);
+
+        return array_values(array_filter(
+            $artigos,
+            static fn (MedArtigo $artigo): bool => !isset($noRetrato[$artigo->getIdNoMed()])
+                && !isset($contasQueSaem[$artigo->getConta()->getIdNoMed()])
+                && $artigo->getInstanteDoUltimoFato() <= $inicio,
+        ));
     }
 
     /**
