@@ -134,6 +134,16 @@ class AssembleiaRepository extends ServiceEntityRepository
         return $assembleias;
     }
 
+    /**
+     * A assembleia de um documento que o BlueJus assinou (validação pública da lista de presença), de qualquer escritório. Só
+     * chame com o id que veio de dentro da assinatura conferida. A rota já roda sem o filtro de escritório
+     * ({@see \App\Voto\EventListener\CedulaSemTenantFilterListener}). Histórico excluído conta como não encontrada.
+     */
+    public function buscarPublicadaComHistorico(int $id): ?Assembleia
+    {
+        return $this->findOneBy(['id' => $id, 'estado' => EstadoDaAssembleia::Publicada, 'historicoExcluidoEm' => null]);
+    }
+
     /** O código é público e globalmente único; suspende e restaura o filtro da sessão de outro escritório. */
     public function buscarPublicadaPeloCodigo(string $codigo): ?Assembleia
     {

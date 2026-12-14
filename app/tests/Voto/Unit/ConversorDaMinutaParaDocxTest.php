@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Voto\Unit;
 
 use App\Voto\Service\ConversorDaMinutaParaDocx;
+use App\Voto\Service\DocxDaMinuta;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -53,6 +54,18 @@ final class ConversorDaMinutaParaDocxTest extends TestCase
         self::assertSame(1.0, $xp->evaluate('count(//w:r[2]//w:highlight[@w:val="yellow"])'));
         self::assertSame(0.0, $xp->evaluate('count(//w:r[1]//w:highlight)'));
         self::assertSame(' e secretariados', $runs->item(2)?->textContent);
+    }
+
+    #[TestDox('section: cada parágrafo prende o seguinte na mesma página; p.qr cita a imagem do pacote e ignora o src')]
+    public function testSecaoComQr(): void
+    {
+        $xml = $this->xml('<p>Antes</p><section><p class="negrito">Validação</p><p class="qr"><img src="http://exemplo.invalid/x.png" alt=""/></p></section>');
+        $xp = $this->dom($xml);
+
+        self::assertSame(0.0, $xp->evaluate('count(//w:p[1]//w:keepNext)'));
+        self::assertSame(2.0, $xp->evaluate('count(//w:p[position() > 1]/w:pPr/*[1][self::w:keepNext])'), 'o keepNext vem primeiro no pPr');
+        self::assertStringContainsString('r:embed="' . DocxDaMinuta::RELACAO_DA_IMAGEM . '"', $xml);
+        self::assertStringNotContainsString('exemplo.invalid', $xml);
     }
 
     #[TestDox('Tabela: borda cinza, colunas iguais, cabeçalho em negrito e texto escapado')]

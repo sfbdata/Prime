@@ -134,6 +134,8 @@ final class RotasSemEscritorioListadasArquiteturaTest extends KernelTestCase
         'indicacao_canal',
         'validacao_comprovante_ponto',
         'validacao_comprovante_ponto_codigo',
+        'validacao_lista_de_presenca',
+        'validacao_lista_de_presenca_codigo',
         'conector_oauth_autorizar',
         'conector_oauth_token',
         'conector_oauth_metadado',

@@ -7,12 +7,13 @@ namespace App\Voto\UseCase;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Service\GeradorDePdf;
+use App\Voto\DTO\DadosDoCodigoDaLista;
 use App\Voto\DTO\ListaDePresenca;
 use App\Voto\DTO\ListaDePresencaGerada;
 use App\Voto\DTO\PresenteNaLista;
+use App\Voto\DTO\ValidacaoDaLista;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\PautaDaAssembleia;
-use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Enum\EstadoDaPauta;
 use App\Voto\Enum\FormatoDaMinuta;
@@ -21,12 +22,14 @@ use App\Voto\Exception\ModeloDeAtaInvalidoException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Repository\AssembleiaRepository;
-use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\AcessoAAssembleia;
+use App\Voto\Service\CodigoDaListaDePresenca;
 use App\Voto\Service\ConversorDaMinutaParaDocx;
 use App\Voto\Service\DocxDaMinuta;
+use App\Voto\Service\EnderecoPublicoDaAssembleia;
 use App\Voto\Service\HtmlDaListaDePresenca;
-use App\Voto\Service\IdentificacaoDaUnidade;
+use App\Voto\Service\PresentesDaAssembleia;
+use App\Voto\Service\QrCodeDaAssembleia;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -41,6 +44,8 @@ use Psr\Clock\ClockInterface;
  * Quem emite: comissão, auditoria e Administração ({@see AcessoAAssembleia::podeEmitirListaDePresenca()}), senão 403. 404
  * para outro escritório, rascunho e cenário sem lista de votantes. Arquivada pode: o cartório vem depois da assembleia.
  * Cada emissão vai para o `audit_log`, só com ids e se o CPF foi incluído.
+ *
+ * No fim vai o código de validação com QR ({@see CodigoDaListaDePresenca}), que {@see ValidarListaDePresencaUseCase} confere.
  */
 final class GerarListaDePresencaUseCase
 {
@@ -48,7 +53,10 @@ final class GerarListaDePresencaUseCase
 
     public function __construct(
         private readonly AssembleiaRepository $assembleias,
-        private readonly UnidadeDaAssembleiaRepository $unidades,
+        private readonly PresentesDaAssembleia $presentes,
+        private readonly CodigoDaListaDePresenca $codigo,
+        private readonly EnderecoPublicoDaAssembleia $endereco,
+        private readonly QrCodeDaAssembleia $qr,
         private readonly EncerrarPautaPorPrazoVencidoUseCase $encerrarVencidas,
         private readonly AcessoAAssembleia $acesso,
         private readonly RegistrarAuditoriaDaRelacaoDeVotantesUseCase $trilha,
@@ -78,7 +86,7 @@ final class GerarListaDePresencaUseCase
         $assembleia->exigirHistoricoPresente();
         $this->encerrarVencidas->executar($assembleia, $this->relogio->now());
 
-        $pautas = self::pautasQueContam($assembleia);
+        $pautas = PresentesDaAssembleia::pautasQueContam($assembleia);
         $gerada = $this->arquivo($this->montar($assembleia, $pautas, $comCpf), $assembleiaId, $formato, $modeloDocx);
         $this->trilha->emitiuListaDePresenca($tenant, $ator, $assembleia, array_map(static fn (PautaDaAssembleia $p): int => (int) $p->getId(), $pautas), $comCpf);
         $this->em->flush();
@@ -96,25 +104,16 @@ final class GerarListaDePresencaUseCase
         return $assembleia;
     }
 
-    /** @return list<PautaDaAssembleia> as da ordem do dia que valem: nem retirada nem cancelada */
-    private static function pautasQueContam(Assembleia $assembleia): array
-    {
-        return array_values(array_filter(
-            $assembleia->getPautas()->toArray(),
-            static fn (PautaDaAssembleia $p): bool => !$p->retirada() && !$p->cancelada(),
-        ));
-    }
-
     /** @param list<PautaDaAssembleia> $pautas */
     private function montar(Assembleia $assembleia, array $pautas, bool $comCpf): ListaDePresenca
     {
-        $presentes = $this->presentes($assembleia, $comCpf);
+        $presentes = $this->presentes->listar($assembleia);
         if ([] === $presentes) {
             throw new OperacaoInvalidaNaAssembleiaException(self::NINGUEM_PARTICIPOU);
         }
         $parcial = [] !== array_filter($pautas, static fn (PautaDaAssembleia $p): bool => EstadoDaPauta::Encerrada !== $p->getEstado());
-        $abertas = array_values(array_filter($pautas, static fn (PautaDaAssembleia $p): bool => null !== $p->getAbertaEm()));
-        usort($abertas, static fn (PautaDaAssembleia $x, PautaDaAssembleia $y): int => $x->getAbertaEm() <=> $y->getAbertaEm());
+        $primeira = PresentesDaAssembleia::primeiraAberta($assembleia);
+        $agora = $this->relogio->now();
 
         return new ListaDePresenca(
             assembleia: $assembleia->getTitulo(),
@@ -124,11 +123,12 @@ final class GerarListaDePresencaUseCase
             simulacao: $assembleia->isSimulacao(),
             parcial: $parcial,
             comCpf: $comCpf,
-            inicio: ($abertas[0] ?? null)?->getAbertaEm(),
-            convocacao: ($abertas[0] ?? null)?->getConvocacao(),
+            inicio: $primeira?->getAbertaEm(),
+            convocacao: $primeira?->getConvocacao(),
             salaVirtual: self::salaSemSenha($assembleia->getLinkSalaVirtual()),
-            presentes: $presentes,
-            emitidaEm: $this->relogio->now(),
+            presentes: $comCpf ? $presentes : array_map(static fn (PresenteNaLista $p): PresenteNaLista => new PresenteNaLista($p->identificacao, $p->nome, ''), $presentes),
+            emitidaEm: $agora,
+            validacao: $this->validacao($assembleia, $presentes, $parcial, $agora),
         );
     }
 
@@ -138,32 +138,25 @@ final class GerarListaDePresencaUseCase
         return (string) preg_replace(['/[?#].*$/s', '#^(https?://)[^/]*@#i'], ['', '$1'], (string) $link);
     }
 
-    /**
-     * Uma linha por unidade que votou, em ordem de unidade ("2" antes de "10"). O bloco vem na frente em todas quando a
-     * assembleia repete identificação em blocos diferentes.
-     *
-     * @return list<PresenteNaLista>
-     */
-    private function presentes(Assembleia $assembleia, bool $comCpf): array
+    /** @param list<PresenteNaLista> $presentes */
+    private function validacao(Assembleia $assembleia, array $presentes, bool $parcial, \DateTimeImmutable $agora): ValidacaoDaLista
     {
-        $comBloco = [] !== IdentificacaoDaUnidade::repetidas($this->unidades->listarDaAssembleia($assembleia));
-        $presentes = array_map(static fn (UnidadeDaAssembleia $u): PresenteNaLista => new PresenteNaLista(
-            IdentificacaoDaUnidade::exibir($u, $comBloco),
-            trim((string) $u->getResponsavel()),
-            $comCpf ? PresenteNaLista::formatarCpf((string) $u->getCpf()) : '',
-        ), $this->unidades->listarQueVotaram($assembleia));
-        $colacao = new \Collator('pt_BR');
-        $colacao->setAttribute(\Collator::NUMERIC_COLLATION, \Collator::ON);
-        usort($presentes, static fn (PresenteNaLista $x, PresenteNaLista $y): int => (int) $colacao->compare($x->identificacao, $y->identificacao));
+        $codigo = $this->codigo->emitir(new DadosDoCodigoDaLista(
+            (int) $assembleia->getId(),
+            $agora,
+            $parcial,
+            \count($presentes),
+            $this->codigo->resumir($assembleia->getTitulo(), (string) $assembleia->getEntidadeNome(), PresentesDaAssembleia::primeiraAberta($assembleia)?->getAbertaEm(), $presentes),
+        ));
 
-        return $presentes;
+        return new ValidacaoDaLista($codigo, $this->endereco->daValidacaoDaLista(), $this->qr->png($this->endereco->daValidacaoDaLista($codigo)));
     }
 
     private function arquivo(ListaDePresenca $lista, int $assembleiaId, FormatoDaMinuta $formato, ?string $modeloDocx): ListaDePresencaGerada
     {
         $conteudo = FormatoDaMinuta::Pdf === $formato
             ? $this->pdf->gerar($this->html->folhaDoPdf($lista))
-            : $this->docx->montar($this->conversor->converter($this->html->corpo($lista)), $modeloDocx, numerarPaginas: true);
+            : $this->docx->montar($this->conversor->converter($this->html->corpo($lista)), $modeloDocx, numerarPaginas: true, imagem: $lista->validacao->qr);
 
         return new ListaDePresencaGerada($conteudo, $formato, 'lista-de-presenca-' . $assembleiaId . '.' . $formato->value);
     }
