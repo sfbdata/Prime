@@ -2330,6 +2330,22 @@ master:
             inscricao: 'REGISTRATION'
             publicidade: 'ADVERTISING'
             rqe: 'RQE'
+            armazenamento: 'STORAGE'
+            usuarios: 'USERS'
+            modalidade: 'MODALITY'
+            agenda: 'SCHEDULE'
+            mensalidade: 'MONTHLY FEE'
+            custo: 'COST'
+            ajustes: 'ADJUSTMENTS'
+            consumo: 'USAGE'
+            disponibilidade: 'AVAILABILITY'
+            carregamento: 'LOADING'
+            erros: 'ERRORS'
+            quando: 'WHEN'
+            responsavel: 'RESPONSIBLE'
+            acao: 'ACTION'
+            conta: 'ACCOUNT'
+            detalhe: 'DETAIL'
         rotulo:
             medico: 'Doctor'
             especialidade: 'Specialty'
@@ -2342,6 +2358,22 @@ master:
             inscricao: 'Registration'
             publicidade: 'Advertising'
             rqe: 'RQE'
+            armazenamento: 'Storage'
+            usuarios: 'Users'
+            modalidade: 'Modality'
+            agenda: 'Schedule'
+            mensalidade: 'Monthly fee'
+            custo: 'Estimated cost'
+            ajustes: 'Adjustments'
+            consumo: 'Usage'
+            disponibilidade: 'Availability'
+            carregamento: 'Loading'
+            erros: 'Errors'
+            quando: 'When'
+            responsavel: 'Responsible'
+            acao: 'Action'
+            conta: 'Account'
+            detalhe: 'Detail'
         situacao:
             ativa: 'Active'
             em_teste: 'Trial'
@@ -2507,6 +2539,11 @@ master:
         planos:
             subtitulo: 'The doctor''s plan is free. What is controlled here is usage: space for photos and documents, number of users and the modality and calendar locks the account chose.'
             telemedicina: 'Accounts with telemedicine on follow CFM Resolution No. 2,314/2022: the patient authorizes the appointment and the transmission of images and data through a consent form, and the appointment is recorded in the medical record or in an Electronic Health Record System. Med keeps the form acceptance; the clinical record stays with the doctor.'
+            de_limite: 'of {limite}'
+            sem_limite: 'no limit reported'
+            usuarios_liberados: 'of {n} allowed'
+            acao_limite: 'Adjust storage limit'
+            desligado_limite: 'Med does not yet accept changing the storage limit from here.'
         fin:
             subtitulo: The doctor pays nothing for the system. Revenue comes from sponsorship and custom adjustments; the cost is keeping each site online, which will be settled once the IT team defines server and hosting.
             aviso: Cost figures are project estimates, not contracted. The doctor is never charged for using the system.
@@ -2518,12 +2555,49 @@ master:
             custo_linha: to be confirmed with IT
             resultado: RESULT
             resultado_linha: in the current month
+            plano_gratuito: 'free plan'
+            servidor_hospedagem: 'server and hosting'
+            ajustes_aprovados: 'approved adjustments'
+            selo_sem_custo: 'No cost'
+            selo_em_operacao: 'In operation'
         desemp:
             subtitulo: Each account publishes a site. Here you see whether it is online, how long it takes to open on the patient's phone and whether it logged an error in the last 24 hours.
+            fora_do_ar: 'offline'
+            selo_suspensa: 'Suspended'
+            selo_sem_medicao: 'Not measured'
         audit:
             subtitulo: Every Master action is recorded, with date, person in charge and affected account.
             limite: 'Project limit, built into the system: the Med Master does not open medical records, prescriptions, certificates, consultation notes or patient data. What it sees is administrative metadata. Health data is sensitive personal data under Law No. 13,709/2018 (LGPD), and medical confidentiality does not allow administrative access.'
             busca: Search the audit trail
+            acao:
+                suspender_pedida: 'Suspension requested'
+                suspender_confirmada: 'Suspension confirmed by Med'
+                suspender_recusada: 'Suspension refused by Med'
+                suspender_sem_resposta: 'Suspension with no answer from Med'
+                reativar_pedida: 'Reactivation requested'
+                reativar_confirmada: 'Reactivation confirmed by Med'
+                reativar_recusada: 'Reactivation refused by Med'
+                reativar_sem_resposta: 'Reactivation with no answer from Med'
+                excluir_pedida: 'Deletion requested'
+                excluir_confirmada: 'Deletion confirmed by Med'
+                excluir_recusada: 'Deletion refused by Med'
+                excluir_sem_resposta: 'Deletion with no answer from Med'
+                pedido_pedida: 'Request sent to Med'
+                pedido_confirmada: 'Request confirmed by Med'
+                pedido_recusada: 'Request refused by Med'
+                pedido_sem_resposta: 'Request with no answer from Med'
+                crm_conferido: 'CRM checked'
+                conta_criada: 'Account created'
+                mensagem_recusada: 'Message from Med refused'
+            responsavel:
+                med: 'Med BlueJus'
+                sistema: 'System'
+                nao_identificado: 'Unidentified user'
+            conta:
+                todas: 'All accounts'
+                nao_identificada: 'unidentified account'
+            detalhe:
+                mensagem_recusada: 'BlueJus did not accept a message sent by Med.'
         config:
             subtitulo: They apply to every Med account. Adjust here only what is the platform default; what belongs to one doctor only changes in their account, through a ticket.
             dominio: Sites domain

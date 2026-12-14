@@ -15,6 +15,8 @@ final readonly class PainelDoMasterMedOutput
      * @param list<UsuarioDoPainel>      $usuarios
      * @param list<RevisaoDeCrmDoPainel> $revisaoDeCrm
      * @param list<AlertaDoPainel>       $alertas
+     * @param list<ConsumoDaContaDoPainel>      $consumoPorConta     Planos, Financeiro e Desempenho (P7a)
+     * @param list<LinhaDeAuditoriaDoPainel>    $auditoria           a trilha, da mais nova para a mais velha (P7a)
      */
     public function __construct(
         public IndicadoresDoPainel $indicadores,
@@ -28,6 +30,8 @@ final readonly class PainelDoMasterMedOutput
         public bool $crmRepetido,
         /** O Med está conectado (ConexaoComOMed::configurada): sem isso, suspender, reativar e excluir ficam desligados. */
         public bool $medConectado = false,
+        public array $consumoPorConta = [],
+        public array $auditoria = [],
     ) {
     }
 

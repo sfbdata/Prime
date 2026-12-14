@@ -43,8 +43,8 @@
     ['pub', 'bi-badge-ad'],
 ] %}
 {# Contadores das abas (`qt`, desenho L569): só aparecem acima de zero. Contas e Usuários e CRMs contam as linhas; a
-   Revisão de CRM conta só as pendentes (spec master-med.md §3). #}
-{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao} %}
+   Revisão de CRM conta só as pendentes (spec master-med.md §3); a Auditoria conta as linhas da trilha. #}
+{% set contadores = {contas: painel.contas|length, crm: painel.usuarios|length, rcrm: painel.pendentesDaRevisao, audit: painel.auditoria|length} %}
 {% set tenantAtual = current_tenant() %}
 {% set aguardando = 'master.med.aguardando_dados'|trans %}
 {% set zeroEmReais = 'master.med.moeda'|trans({valor: 0}) %}
@@ -287,15 +287,41 @@
     </section>
 
     {# ---------- Planos e armazenamento (V.planos, L387-399) ---------- #}
+    {# Sem conta viva é a casca (aviso e estado vazio). Com conta, a tabela do desenho: armazenamento com a barra `.bq` (L271),
+       usuários, modalidade e agenda; "Ajustar limite" fica visível e desligado (o Med ainda não aceita a ordem). #}
+    {% set naoInformado = 'master.med.nao_informado'|trans %}
     <section class="mmed-secao" id="mmed-secao-planos" data-mmed-secao="planos" role="tabpanel" aria-labelledby="mmed-aba-planos" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.planos'|trans, 'master.med.planos.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-trava', 'bi-camera-video', 'master.med.planos.telemedicina'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.consumoPorConta %}
+                {{ bloco.cabecalho('mmed-gh', [['bi-person-badge', 'medico'], ['bi-hdd', 'armazenamento'], ['bi-people', 'usuarios'], ['bi-camera-video', 'modalidade'], ['bi-calendar-week', 'agenda'], ['', '']]) }}
+                {% for c in painel.consumoPorConta %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-plano>
+                        <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
+                        <span data-r="{{ 'master.med.rotulo.armazenamento'|trans }}">
+                            {% set usado = 'master.med.indicador.armazenamento_valor'|trans({gb: c.usadoEmGb}) %}
+                            {% if c.limiteEmGb is not null %}
+                                <span style="display:block"><b>{{ usado }}</b> {{ 'master.med.planos.de_limite'|trans({limite: 'master.med.indicador.armazenamento_valor'|trans({gb: c.limiteEmGb})}) }}</span>
+                                <span class="mmed-bq" data-mmed-barra><span class="mmed-tl"><i style="width:{{ c.percentual }}%"></i></span><span class="mmed-sub" style="white-space:nowrap">{{ c.percentual }}%</span></span>
+                            {% else %}
+                                <span style="display:block"><b>{{ usado }}</b></span><span class="mmed-sub">{{ 'master.med.planos.sem_limite'|trans }}</span>
+                            {% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.usuarios'|trans }}"><b>{{ c.usuariosAtivos }}</b>{% if c.limiteDeUsuarios is not null %}<span class="mmed-sub">{{ 'master.med.planos.usuarios_liberados'|trans({n: c.limiteDeUsuarios}) }}</span>{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.modalidade'|trans }}">{% if c.modalidade %}<span class="mmed-pfc">{{ ('master.med.modalidade.' ~ c.modalidade)|trans }}</span>{% else %}<span class="mmed-m">{{ naoInformado }}</span>{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.agenda'|trans }}">{% if c.agenda %}<span class="mmed-pfc"><i class="bi bi-calendar-week"></i>{{ ('master.med.agenda.' ~ c.agenda)|trans|capitalize }}</span>{% else %}<span class="mmed-m">{{ naoInformado }}</span>{% endif %}</span>
+                        <span><span class="mmed-ac">{{ bloco.icone_desligado('bi-sliders', 'master.med.planos.acao_limite'|trans, 'master.med.planos.desligado_limite'|trans) }}</span></span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
     {# ---------- Financeiro (V.fin, L401-419): os 4 números em zero, sem clique (data-kpi sem data-ir no desenho) ---------- #}
+    {# Custo e ajustes ainda não têm fonte: "-" (nunca R$ 0,00). A mensalidade é sempre zero, o plano é gratuito. #}
     <section class="mmed-secao" id="mmed-secao-fin" data-mmed-secao="fin" role="tabpanel" aria-labelledby="mmed-aba-fin" hidden>
         <div class="mmed-kp">
             {% for k in ['receita', 'ajustes', 'custo', 'resultado'] %}
@@ -305,25 +331,72 @@
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.fin'|trans, 'master.med.fin.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-info', 'bi-info-circle', 'master.med.fin.aviso'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.consumoPorConta %}
+                {{ bloco.cabecalho('mmed-gh', [['bi-person-badge', 'medico'], ['bi-cash', 'mensalidade'], ['bi-hdd-network', 'custo'], ['bi-tools', 'ajustes'], ['bi-hdd', 'consumo'], ['bi-activity', 'situacao']]) }}
+                {% for c in painel.consumoPorConta %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-financeiro>
+                        <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
+                        <span data-r="{{ 'master.med.rotulo.mensalidade'|trans }}"><b>{{ zeroEmReais }}</b><span class="mmed-sub">{{ 'master.med.fin.plano_gratuito'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.custo'|trans }}"><b>-</b><span class="mmed-sub">{{ 'master.med.fin.servidor_hospedagem'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.ajustes'|trans }}"><b>-</b><span class="mmed-sub">{{ 'master.med.fin.ajustes_aprovados'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.consumo'|trans }}"><span class="mmed-pfc">{{ 'master.med.indicador.armazenamento_valor'|trans({gb: c.usadoEmGb}) }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{% if c.situacao == 'suspensa' %}{{ bloco.selo('master.med.fin.selo_sem_custo'|trans, 'ci') }}{% else %}{{ bloco.selo('master.med.fin.selo_em_operacao'|trans, 'ok') }}{% endif %}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
     {# ---------- Desempenho dos sites (V.desemp, L421-431) ---------- #}
+    {# O Med ainda não mede disponibilidade, carregamento nem erros: "-" nas três e "Sem medição". Nunca "Saudável" nem "Observar". #}
     <section class="mmed-secao" id="mmed-secao-desemp" data-mmed-secao="desemp" role="tabpanel" aria-labelledby="mmed-aba-desemp" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.desemp'|trans, 'master.med.desemp.subtitulo'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.consumoPorConta %}
+                {{ bloco.cabecalho('mmed-gdes', [['bi-person-badge', 'medico'], ['bi-wifi', 'disponibilidade'], ['bi-stopwatch', 'carregamento'], ['bi-bug', 'erros'], ['bi-activity', 'situacao']]) }}
+                {% for c in painel.consumoPorConta %}
+                    <div class="mmed-tr mmed-gdes{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-desempenho>
+                        <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(c.nome, c.iniciais, c.crm, c.rqe) }}</span>
+                        <span data-r="{{ 'master.med.rotulo.disponibilidade'|trans }}">{% if c.situacao == 'suspensa' %}<span class="mmed-m">{{ 'master.med.desemp.fora_do_ar'|trans }}</span>{% else %}-{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.carregamento'|trans }}">-</span>
+                        <span data-r="{{ 'master.med.rotulo.erros'|trans }}">-</span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{% if c.situacao == 'suspensa' %}{{ bloco.selo('master.med.desemp.selo_suspensa'|trans, 'no') }}{% else %}{{ bloco.selo('master.med.desemp.selo_sem_medicao'|trans, 'ci') }}{% endif %}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
     {# ---------- Segurança e auditoria (V.audit, L433-442) ---------- #}
+    {# A trilha vem do que o BlueJus guarda (MontadorDaTrilhaDeAuditoria), com ou sem conta viva. Sem nenhuma linha, a
+       casca: busca desativada e estado vazio. A busca roda no cliente, como a de Contas. #}
     <section class="mmed-secao" id="mmed-secao-audit" data-mmed-secao="audit" role="tabpanel" aria-labelledby="mmed-aba-audit" hidden>
-        <div class="mmed-card">
+        <div class="mmed-card"{% if painel.auditoria %} data-mmed-filtravel{% endif %}>
             {{ bloco.titulo('master.med.aba.audit'|trans, 'master.med.audit.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-trava', 'bi-lock', 'master.med.audit.limite'|trans) }}
-            {{ bloco.busca('master.med.audit.busca'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.auditoria %}
+                <div class="mmed-bar">
+                    <span class="mmed-bs"><i class="bi bi-search"></i><input type="search" data-mmed-busca-campo placeholder="{{ 'master.med.audit.busca'|trans }}" aria-label="{{ 'master.med.audit.busca'|trans }}"></span>
+                </div>
+                {{ bloco.cabecalho('mmed-gaud', [['bi-clock', 'quando'], ['bi-person', 'responsavel'], ['bi-lightning', 'acao'], ['bi-hospital', 'conta'], ['bi-card-text', 'detalhe']]) }}
+                {% for a in painel.auditoria %}
+                    <div class="mmed-tr mmed-gaud{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-auditoria data-mmed-busca="{{ a.busca }}">
+                        <span data-r="{{ 'master.med.rotulo.quando'|trans }}"><b>{{ a.quando|date(a.somenteData ? 'd/m/Y' : 'd/m/Y H:i') }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.responsavel'|trans }}"><span class="mmed-pfc"><i class="bi bi-person"></i>{{ a.responsavel }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.acao'|trans }}"><b>{{ a.acao }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.conta'|trans }}"><span class="mmed-sub">{{ a.conta }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.detalhe'|trans }}"><span class="mmed-sub">{{ a.detalhe ?? '-' }}</span></span>
+                    </div>
+                {% endfor %}
+                <div class="mmed-vz" data-mmed-vazio data-mmed-vazio-filtro hidden><i class="bi bi-inbox"></i>{{ 'master.med.vazio'|trans }}</div>
+            {% else %}
+                {{ bloco.busca('master.med.audit.busca'|trans) }}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 
