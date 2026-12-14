@@ -29,7 +29,7 @@ function elemento(extra = {}) {
     };
 }
 
-function ambiente(respostas = []) {
+function ambiente(respostas = [], segundo = 1000) {
     const blocoCodigo = elemento(); blocoCodigo.setAttribute('data-2f-modo', 'codigo');
     const blocoRecuperacao = elemento({ hidden: true }); blocoRecuperacao.setAttribute('data-2f-modo', 'recuperacao');
     const relogio = elemento(); relogio.setAttribute('data-2f-modo', 'codigo');
@@ -52,7 +52,7 @@ function ambiente(respostas = []) {
     const contexto = vm.createContext({
         window: janela, document: documento, URLSearchParams,
         HTMLFormElement: { prototype: { submit() { nativos.push(this); } } },
-        Date: { now: () => 1000 * 1000 }, setInterval: () => 1, clearInterval() {},
+        Date: { now: () => segundo * 1000 }, setInterval: () => 1, clearInterval() {},
         setTimeout: (f, ms) => { if (ms === 350) { esperas.push(f); } else { f(); } },
         fetch: async (url, opcoes) => {
             envios.push({ url, corpo: opcoes.body.toString(), token: opcoes.headers['X-CSRF-Token'] });
@@ -77,6 +77,8 @@ test('abre no campo do código, com o contador da troca', () => {
     assert.equal(a.ids.lg2fCodigo.focado, 1);
     // 1000 s: faltam 20 para o próximo passo de 30.
     assert.equal(a.ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.troca_em:{"segundos":20}');
+    // 1019 s: falta 1.
+    assert.equal(ambiente([], 1019).ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.troca_em_um');
 });
 
 test('código certo: envia com o token, o cartão sai e só depois vai ao destino', async () => {

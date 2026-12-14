@@ -152,7 +152,8 @@ entrada:
         mostrar_senha: Mostrar senha
         ocultar_senha: Ocultar senha
         duas_etapas:
-            troca_em: 'O código troca em {segundos, plural, one {# segundo} other {# segundos}}.'
+            troca_em: 'O código troca em {segundos} segundos.'
+            troca_em_um: O código troca em 1 segundo.
             usar_recuperacao: 'Não estou com o celular: usar código de recuperação'
             voltar_ao_codigo: Voltar ao código do aplicativo
         passo:

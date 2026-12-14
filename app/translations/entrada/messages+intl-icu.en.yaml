@@ -152,7 +152,8 @@ entrada:
         mostrar_senha: Show password
         ocultar_senha: Hide password
         duas_etapas:
-            troca_em: 'The code changes in {segundos, plural, one {# second} other {# seconds}}.'
+            troca_em: 'The code changes in {segundos} seconds.'
+            troca_em_um: The code changes in 1 second.
             usar_recuperacao: 'I do not have my phone: use a recovery code'
             voltar_ao_codigo: Back to the app code
         passo:

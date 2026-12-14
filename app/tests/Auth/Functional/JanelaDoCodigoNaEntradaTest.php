@@ -66,6 +66,13 @@ final class JanelaDoCodigoNaEntradaTest extends JusPrimeWebTestCase
         );
         self::assertCount(1, $crawler->filter('link[href*="/css/duas-etapas.css"]'));
         self::assertCount(1, $crawler->filter('script[src*="/js/auth/segunda-etapa.js"][defer]'));
+        // O bj-traducao.js só troca {x}: plural do ICU apareceria cru no contador.
+        $textos = [];
+        foreach ($crawler->filter('script[data-bj-t]') as $no) {
+            $textos += json_decode($no->textContent, true, 512, \JSON_THROW_ON_ERROR);
+        }
+        self::assertSame('O código troca em {segundos} segundos.', $textos['entrada.js.duas_etapas.troca_em'] ?? null);
+        self::assertSame('O código troca em 1 segundo.', $textos['entrada.js.duas_etapas.troca_em_um'] ?? null);
         // O formulário da senha continua na página, atrás da janela.
         self::assertCount(1, $crawler->filter('#lgForm input[name="password"]'));
     }
