@@ -153,9 +153,9 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
             }
         }
         self::assertStringContainsString("tipo_apresentacao_n: '{n} apresentações'", $pt);
-        // Texto do desenho, desde que o upload passou a aceitar .zip, .rar e .7z (#1129); o aviso só conta esses três.
+        // Texto do desenho, desde que o upload passou a aceitar .zip, .rar e .7z (#1129) e depois .tar e .gz; o aviso só conta esses.
         self::assertStringContainsString("aviso_compactado: '{n} arquivo(s) compactado(s): entram como estão, sem abrir o conteúdo.'", $pt);
-        self::assertStringContainsString('var COMPACTADO_ACEITO = /\\.(zip|rar|7z)$/i;', $js);
+        self::assertStringContainsString('var COMPACTADO_ACEITO = /\\.(zip|rar|7z|tar|gz)$/i;', $js);
         self::assertStringContainsString("BJ_T.t('expediente.js.lote.aviso_compactado', { n: guardados })", $js);
     }
 

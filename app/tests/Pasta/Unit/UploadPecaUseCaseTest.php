@@ -344,6 +344,9 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'RAR'          => ['application/x-rar', 'provas.rar'];
         yield 'RAR (vnd)'    => ['application/vnd.rar', 'provas.rar'];
         yield '7Z'           => ['application/x-7z-compressed', 'provas.7z'];
+        yield 'TAR'          => ['application/x-tar', 'provas.tar'];
+        yield 'GZ'           => ['application/gzip', 'provas.tar.gz'];
+        yield 'GZ (x-gzip)'  => ['application/x-gzip', 'provas.gz'];
     }
 
     #[DataProvider('mimesDoDesenho')]
@@ -372,6 +375,8 @@ final class UploadPecaUseCaseTest extends TestCase
         yield 'WAV: 50 MB'          => ['audio/x-wav', 'audiencia.wav', 50];
         yield 'RAR: 50 MB'          => ['application/x-rar', 'provas.rar', 50];
         yield '7Z: 50 MB'           => ['application/x-7z-compressed', 'provas.7z', 50];
+        yield 'TAR: 50 MB'          => ['application/x-tar', 'provas.tar', 50];
+        yield 'GZ: 50 MB'           => ['application/gzip', 'provas.tar.gz', 50];
     }
 
     /** @return iterable<string, array{string, string}> nome => MIME que fica */
