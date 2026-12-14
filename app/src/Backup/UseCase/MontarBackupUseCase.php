@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace App\Backup\UseCase;
 
-use App\Backup\Armazenamento\ChavesDeBackup;
 use App\Backup\Coletor\ColetorDoBackup;
 use App\Backup\DTO\ResultadoDoBackup;
 use App\Backup\Entity\PedidoDeBackup;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\Service\ZipDoBackup;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\AreaTemporariaPrivada;
-use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\Exception\FalhaNoTemporario;
-use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Armazenamento\MaterializadorDeArquivo;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -25,7 +23,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  *
  * Roda no worker, sem sessão: usa só `$pedido->getUsuario()` e `$pedido->getTenant()`, e cada
  * {@see ColetorDoBackup} recebe os dois explícitos. O ZIP nasce numa {@see AreaTemporariaPrivada} (qualquer parcial
- * some com ela, inclusive se a gravação falhar) e vai ao armazenamento pela chave {@see ChavesDeBackup::novoZip()}.
+ * some com ela, inclusive se a gravação falhar) e só sai dela depois de a {@see GuardaDoZip} conferir o destino.
  *
  * Não muda a situação do pedido nem dá flush: isso é do handler. Devolve o {@see ResultadoDoBackup} para ele.
  */
@@ -36,7 +34,7 @@ final class MontarBackupUseCase
     /** @param iterable<ColetorDoBackup> $coletores em ordem estável (prioridade da tag) */
     public function __construct(
         private readonly MaterializadorDeArquivo $materializador,
-        private readonly ArmazenamentoDeArquivos $armazenamento,
+        private readonly GuardaDoZip $guarda,
         private readonly ClockInterface $clock,
         #[AutowireIterator(ColetorDoBackup::TAG)]
         private readonly iterable $coletores,
@@ -64,14 +62,11 @@ final class MontarBackupUseCase
                 throw new FalhaNoTemporario('Não foi possível calcular o sha256 do ZIP do backup.');
             }
 
-            $armazenado = $this->armazenamento->gravar(
-                ChavesDeBackup::novoZip($pedido),
-                FonteDeConteudo::deArquivoLocal($caminhoDoZip, consumirOrigem: true),
-            );
+            $guardado = $this->guarda->guardar($pedido, $caminhoDoZip, $sha256);
 
             return new ResultadoDoBackup(
-                chaveArquivo: $armazenado->chave->nome,
-                tamanhoBytes: $armazenado->tamanhoBytes,
+                chaveArquivo: $guardado['nome'],
+                tamanhoBytes: $guardado['tamanhoBytes'],
                 sha256: $sha256,
                 arquivosIncluidos: $zip->arquivosIncluidos(),
                 arquivosFora: $zip->arquivosFora(),

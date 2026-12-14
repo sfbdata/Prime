@@ -9,16 +9,21 @@ use App\Backup\Entity\PedidoDeBackup;
 use App\Backup\Exception\BackupIndisponivel;
 use App\Backup\Repository\PedidoDeBackupRepository;
 use App\Backup\Service\DonoDoEscritorio;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\UseCase\BaixarBackupUseCase;
 use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\RemocaoAposTransacao;
+use App\Shared\DepositoDeBackup\DepositoDeBackup;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -40,10 +45,15 @@ final class BaixarBackupUseCaseTest extends TestCase
         $this->pedidos = $this->createMock(PedidoDeBackupRepository::class);
         $this->armazenamento = $this->createMock(ArmazenamentoDeArquivos::class);
         $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->useCase = new BaixarBackupUseCase($this->pedidos, $this->armazenamento, $this->em, new MockClock(self::AGORA), new DonoDoEscritorio());
+        $this->useCase = new BaixarBackupUseCase($this->pedidos, $this->guarda(DepositoNoR2Simulado::desligado()), $this->em, new MockClock(self::AGORA), new DonoDoEscritorio());
         $this->dono = self::usuario(7);
         $this->tenant = self::tenant(3);
         $this->tenant->setCriadoPor($this->dono);
+    }
+
+    private function guarda(DepositoDeBackup $deposito): GuardaDoZip
+    {
+        return new GuardaDoZip($this->armazenamento, new RemocaoAposTransacao($this->armazenamento, new NullLogger()), $deposito, new NullLogger());
     }
 
     private static function usuario(int $id): User

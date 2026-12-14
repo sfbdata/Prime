@@ -8,7 +8,7 @@ use App\Backup\Armazenamento\ChavesDeBackup;
 use App\Backup\Entity\PedidoDeBackup;
 use App\Backup\MessageHandler\GerarBackupHandler;
 use App\Backup\Repository\PedidoDeBackupRepository;
-use App\Shared\Armazenamento\RemocaoAposTransacao;
+use App\Backup\Service\GuardaDoZip;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -28,7 +28,7 @@ final class VencerBackupsUseCase
 
     public function __construct(
         private readonly PedidoDeBackupRepository $pedidos,
-        private readonly RemocaoAposTransacao $remocao,
+        private readonly GuardaDoZip $guarda,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
@@ -48,7 +48,7 @@ final class VencerBackupsUseCase
         $this->em->flush();
 
         // Só depois do commit: se o flush falhar, nenhum arquivo foi apagado e o pedido ainda aponta para ele.
-        $this->remocao->remover($paraApagar, 'backup:vencer');
+        $this->guarda->apagar($paraApagar, 'backup:vencer');
 
         return ['vencidos' => $vencidos, 'falhos' => $falhos];
     }

@@ -31,7 +31,7 @@ final class ChaveNoDeposito
         return bin2hex(random_bytes(16)) . '.zip';
     }
 
-    /** O nome tem a forma dos que o depósito cunha? (O ZIP que ficou no disco tem outro nome.) */
+    /** O nome tem a forma dos que o depósito cunha? (O nome do ZIP que ficou no disco tem a mesma forma: ela não diz onde ele está.) */
     public static function ehNomeDoDeposito(string $nome): bool
     {
         return preg_match(self::FORMATO_DO_NOME, $nome) === 1;

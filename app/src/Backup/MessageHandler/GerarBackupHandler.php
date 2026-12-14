@@ -11,11 +11,11 @@ use App\Backup\Enum\SituacaoDoBackup;
 use App\Backup\Message\GerarBackup;
 use App\Backup\Repository\PedidoDeBackupRepository;
 use App\Backup\Service\DonoDoEscritorio;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\UseCase\MontarBackupUseCase;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Service\NotificacaoService;
-use App\Shared\Armazenamento\RemocaoAposTransacao;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
@@ -35,7 +35,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * arquivo de cliente). Erro de banco fecha o EntityManager: antes de marcar `falhou` o handler o reabre
  * (`resetManager()`), recarrega o pedido pelo id (o banco ainda o tem em `montando`) e grava a falha, para a mensagem
  * seguinte do mesmo worker também funcionar. Se o ZIP foi gravado e o flush do `pronto` falha, o arquivo é apagado
- * depois (fora da transação, pela {@see RemocaoAposTransacao}) e o pedido também vira `falhou`.
+ * depois (fora da transação, pela {@see GuardaDoZip}, no disco ou no depósito) e o pedido também vira `falhou`.
  */
 #[AsMessageHandler]
 final class GerarBackupHandler
@@ -52,7 +52,7 @@ final class GerarBackupHandler
     public function __construct(
         private readonly PedidoDeBackupRepository $pedidos,
         private readonly MontarBackupUseCase $montar,
-        private readonly RemocaoAposTransacao $remocao,
+        private readonly GuardaDoZip $guarda,
         private readonly NotificacaoService $notificacoes,
         private readonly EntityManagerInterface $em,
         private readonly ManagerRegistry $doctrine,
@@ -112,7 +112,7 @@ final class GerarBackupHandler
             $this->em->flush();
         } catch (\Throwable $e) {
             $this->registrarErro($id, $e);
-            $this->remocao->remover([$zip], 'backup:zip-orfao');
+            $this->guarda->apagar([$zip], 'backup:zip-orfao');
             $this->falhar($id, self::MOTIVO_GENERICO);
 
             return;

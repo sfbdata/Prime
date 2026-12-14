@@ -11,6 +11,7 @@ use App\Backup\Enum\SituacaoDoBackup;
 use App\Backup\Message\GerarBackup;
 use App\Backup\MessageHandler\GerarBackupHandler;
 use App\Backup\Service\DonoDoEscritorio;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\Service\ZipDoBackup;
 use App\Backup\UseCase\MontarBackupUseCase;
 use App\Backup\UseCase\PedirBackupUseCase;
@@ -20,8 +21,11 @@ use App\Service\NotificacaoService;
 use App\Shared\Armazenamento\CategoriaComIsolamentoFisico;
 use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Shared\Armazenamento\RemocaoAposTransacao;
+use App\Shared\DepositoDeBackup\DepositoDeBackup;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Shared\Doubles\ArmazenamentoEmMemoriaNoContainer;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
+use App\Tests\Shared\Doubles\S3Simulado;
 use Doctrine\ORM\Decorator\EntityManagerDecorator;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -29,6 +33,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Zenstruck\Foundry\Test\Factories;
@@ -75,15 +80,16 @@ final class GerarBackupHandlerTest extends KernelTestCase
     }
 
     /** @param iterable<ColetorDoBackup> $coletores */
-    private function handler(iterable $coletores = [], ?EntityManagerInterface $em = null): GerarBackupHandler
+    private function handler(iterable $coletores = [], ?EntityManagerInterface $em = null, ?DepositoDeBackup $deposito = null): GerarBackupHandler
     {
         $c = static::getContainer();
         $relogio = new MockClock(self::AGORA);
+        $guarda = new GuardaDoZip($this->duble->memoria, new RemocaoAposTransacao($this->duble->memoria, new NullLogger()), $deposito ?? DepositoNoR2Simulado::desligado(), new NullLogger());
 
         return new GerarBackupHandler(
             $this->em->getRepository(PedidoDeBackup::class),
-            new MontarBackupUseCase($this->duble->memoria, $this->duble->memoria, $relogio, $coletores, $this->em),
-            new RemocaoAposTransacao($this->duble->memoria, new NullLogger()),
+            new MontarBackupUseCase($this->duble->memoria, $guarda, $relogio, $coletores, $this->em),
+            $guarda,
             $c->get(NotificacaoService::class),
             $em ?? $this->em,
             static::getContainer()->get('doctrine'),
@@ -123,6 +129,51 @@ final class GerarBackupHandlerTest extends KernelTestCase
         self::assertTrue($this->duble->memoria->existe(ChavesDeBackup::zip($pedido)));
         self::assertSame(1, $this->sinos($dono, GerarBackupHandler::TIPO_PRONTO));
         self::assertSame('/perfil#mpBackup', $this->em->getConnection()->fetchOne('SELECT url FROM notificacao WHERE usuario_id = ? AND tipo = ?', [$dono->getId(), GerarBackupHandler::TIPO_PRONTO]));
+    }
+
+    #[TestDox('Com o depósito ligado: o ZIP montado vai inteiro para o R2, no escritório do pedido, e não fica no disco')]
+    public function testCaminhoFelizNoDeposito(): void
+    {
+        $s3 = new S3Simulado();
+        $pedido = $this->pedido($this->escritorio(), UserFactory::createOne()->_real());
+
+        ($this->handler(deposito: DepositoNoR2Simulado::com($s3)))(new GerarBackup((int) $pedido->getId()));
+
+        $this->em->refresh($pedido);
+        self::assertSame(SituacaoDoBackup::Pronto, $pedido->getSituacao());
+        $chave = 'core/backups/t/' . $pedido->getTenant()->getId() . '/' . $pedido->getChaveArquivo();
+        self::assertSame([$chave], $s3->chavesGravadas());
+        self::assertSame($pedido->getSha256(), hash('sha256', (string) $s3->conteudoDe($chave)));
+        self::assertSame($pedido->getTamanhoBytes(), \strlen((string) $s3->conteudoDe($chave)));
+        self::assertFalse($this->duble->memoria->existe(ChavesDeBackup::zip($pedido)));
+    }
+
+    #[TestDox('Com o depósito fora do ar: o backup fica pronto do mesmo jeito, no disco')]
+    public function testDepositoForaDoArFicaNoDisco(): void
+    {
+        $s3 = new S3Simulado();
+        $s3->falharNaOperacao('iniciar', new MockResponse('', ['http_code' => 500]));
+        $pedido = $this->pedido($this->escritorio(), UserFactory::createOne()->_real());
+
+        ($this->handler(deposito: DepositoNoR2Simulado::com($s3)))(new GerarBackup((int) $pedido->getId()));
+
+        $this->em->refresh($pedido);
+        self::assertSame(SituacaoDoBackup::Pronto, $pedido->getSituacao());
+        self::assertTrue($this->duble->memoria->existe(ChavesDeBackup::zip($pedido)));
+        self::assertSame([], $s3->chavesGravadas());
+    }
+
+    #[TestDox('Flush do pronto falha com o ZIP já no R2: o órfão sai de lá')]
+    public function testFlushDoProntoFalhaApagaOrfaoDoDeposito(): void
+    {
+        $s3 = new S3Simulado();
+        $pedido = $this->pedido($this->escritorio(), UserFactory::createOne()->_real());
+
+        ($this->handler([], $this->emQueFechaNoFlush(2), DepositoNoR2Simulado::com($s3)))(new GerarBackup((int) $pedido->getId()));
+
+        self::assertContains('concluir', $s3->operacoes());
+        self::assertSame([], $s3->chavesGravadas());
+        self::assertSame('falhou', $this->em->getConnection()->fetchOne('SELECT situacao FROM pedido_de_backup WHERE id = ?', [$pedido->getId()]));
     }
 
     #[TestDox('Quem pediu deixou de ser dono: falhou com motivo genérico, nada montado, sem ZIP')]

@@ -247,7 +247,7 @@ final class DepositoDeBackupR2Test extends TestCase
     {
         $this->s3->falharNaOperacao('parte', new MockResponse('', ['http_code' => 403]));
         $this->s3->falharNaOperacao('desistir', new MockResponse('', ['http_code' => 500]));
-        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 500]));
+        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 403]));
 
         $this->expectException(FalhaNoDeposito::class);
         $this->expectExceptionMessage('enviar uma parte');
@@ -270,7 +270,7 @@ final class DepositoDeBackupR2Test extends TestCase
         $cliente  = ClienteR2::criar($this->s3->endpoint, $this->s3->chaveDeAcesso, self::SEGREDO, $this->s3->cliente());
         $deposito = new DepositoDeBackupR2($this->pausa, $this->s3->endpoint, $this->s3->bucket, $this->s3->chaveDeAcesso, self::SEGREDO, $registros, $cliente);
         $this->s3->falharNaOperacao('parte', new MockResponse('', ['http_code' => 403]));
-        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 500]));
+        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 403]));
 
         try {
             $deposito->enviar($this->chave, self::stream('zip'), 3, hash('sha256', 'zip'));
@@ -342,6 +342,18 @@ final class DepositoDeBackupR2Test extends TestCase
 
         self::assertSame([$outro], $this->s3->chavesGravadas());
         self::assertNull($this->deposito->tamanhoDe($this->chave));
+    }
+
+    #[TestDox('soluço ao apagar é repetido: a exclusão não fica para depois')]
+    public function testRepeteExclusao(): void
+    {
+        $this->s3->semear($this->chave, 'a');
+        $this->s3->falharNaOperacao('DELETE', new MockResponse('', ['http_code' => 503]));
+
+        $this->deposito->excluir($this->chave);
+
+        self::assertSame([], $this->s3->chavesGravadas());
+        self::assertSame([2], $this->pausa->pausas);
     }
 
     #[TestDox('objeto que continua lá depois da exclusão é falha')]

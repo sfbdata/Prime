@@ -14,8 +14,11 @@ use App\Backup\UseCase\VencerBackupsUseCase;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Shared\EspelhoRemoto\R2\DepositoDeBackupR2;
 use App\Shared\Scheduler\AgendaDeTarefas;
 use App\Tests\Factory\Auth\UserFactory;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
+use App\Tests\Shared\Doubles\S3Simulado;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -101,6 +104,26 @@ final class VencerBackupsTest extends KernelTestCase
         self::assertFalse($this->armazenamento->existe($chave2));
         self::assertTrue($this->armazenamento->existe($chaveNovo));
         $this->armazenamento->excluir($chaveNovo);
+    }
+
+    #[TestDox('O ZIP vencido que está no R2 é apagado lá, depois do commit; o dentro da validade e o do vizinho ficam')]
+    public function testApagaDoDeposito(): void
+    {
+        $s3 = new S3Simulado();
+        static::getContainer()->set(DepositoDeBackupR2::class, DepositoNoR2Simulado::com($s3));
+        $t = $this->escritorio();
+        $chaves = [];
+        foreach (['velho' => '-1 minute', 'novo' => '+3 days'] as $qual => $expira) {
+            $zip = ChavesDeBackup::zip($this->pronto($t, $expira));
+            $this->armazenamento->excluir($zip);
+            $chaves[$qual] = 'core/backups/t/' . $t->getId() . '/' . $zip->nome;
+            $s3->semear($chaves[$qual], 'zip');
+        }
+
+        $resumo = static::getContainer()->get(VencerBackupsUseCase::class)->executar();
+
+        self::assertSame(1, $resumo['vencidos']);
+        self::assertSame([$chaves['novo']], $s3->chavesGravadas());
     }
 
     #[TestDox('Pronto sem chave vence sem apagar nada e não trava os demais')]
