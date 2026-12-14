@@ -583,6 +583,8 @@
             // um modelo salvo errado, só excluir e refazer.
             if (r.status === 409) {
                 return r.json().then(function (data) {
+                    // Outra conta entrou no navegador (ContaDaPaginaListener): é recado, não pergunta.
+                    if (data.codigo === 'conta_trocada') { throw new Error(data.erro); }
                     // Substituir apaga os itens do modelo existente: janela vermelha, com título próprio.
                     perguntar(BJ_T.t('pasta_scripts.js.checklist.substituir_pergunta', { nome: data.nome }), true)
                         .then(function (sim) { if (sim) { salvarModelo(true); } });
