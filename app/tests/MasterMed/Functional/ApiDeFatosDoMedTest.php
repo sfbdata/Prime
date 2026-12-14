@@ -7,8 +7,10 @@ namespace App\Tests\MasterMed\Functional;
 use App\MasterMed\Entity\MedConsumoDoMes;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Entity\MedSiteDoDia;
 use App\MasterMed\Enum\EstadoDaIntegracao;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Enum\OrigemDaVisita;
 use App\MasterMed\Enum\SentidoDaIntegracao;
 use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Enum\ViaDoResultado;
@@ -16,6 +18,7 @@ use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
 use App\MasterMed\Repository\MedIntegracaoRepository;
 use App\MasterMed\Repository\MedOrdemRepository;
+use App\MasterMed\Repository\MedSiteDoDiaRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\AssinaturaDoMed;
 use App\MasterMed\Service\ChavesDaApiDeFatos;
@@ -269,6 +272,40 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         self::assertNull($this->recibo($id)['motivo']);
     }
 
+    #[TestDox('10b. site.visitas_do_dia cria a linha da conta, dia e origem; fato mais velho é descartado; o mais novo substitui')]
+    public function testVisitasDoDia(): void
+    {
+        $conta = $this->contaNoEspelho();
+        $dados = ['conta' => $conta->getIdNoMed(), 'dia' => self::diaDasVisitas(), 'origem' => 'instagram', 'visitas' => 40, 'contatos' => 3];
+        $agora = time();
+
+        $r = $this->enviarFato('site.visitas_do_dia', $dados, $this->uuid(), $agora - 100);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('aceito', $r['resultado']);
+        $linha = $this->linhaDeVisitas($conta->getIdNoMed());
+        self::assertSame([40, 3], [$linha?->getVisitas(), $linha?->getContatos()]);
+
+        $this->enviarFato('site.visitas_do_dia', ['visitas' => 99] + $dados, $id = $this->uuid(), $agora - 500);
+        self::assertSame('mais_velho', $this->recibo($id)['motivo']);
+        self::assertSame(40, $this->linhaDeVisitas($conta->getIdNoMed())?->getVisitas(), 'o mais velho não sobrescreve');
+
+        $this->enviarFato('site.visitas_do_dia', ['visitas' => 55, 'contatos' => 6] + $dados, $this->uuid(), $agora - 10);
+        $nova = $this->linhaDeVisitas($conta->getIdNoMed());
+        self::assertSame([55, 6], [$nova?->getVisitas(), $nova?->getContatos()]);
+        self::assertSame(1, $this->servico(Connection::class)->fetchOne('SELECT COUNT(*) FROM med_site_do_dia'), 'uma linha por conta, dia e origem');
+    }
+
+    #[TestDox('10c. site.visitas_do_dia de conta desconhecida: aceito conta_desconhecida e nada criado; outro tipo site.* segue sem espelho')]
+    public function testVisitasContaDesconhecidaEOutroTipoSite(): void
+    {
+        $this->enviarFato('site.visitas_do_dia', ['conta' => 987654, 'dia' => self::diaDasVisitas(), 'origem' => 'site', 'visitas' => 1, 'contatos' => 0], $id = $this->uuid());
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('conta_desconhecida', $this->recibo($id)['motivo']);
+        self::assertSame(0, $this->servico(Connection::class)->fetchOne('SELECT COUNT(*) FROM med_site_do_dia'));
+    }
+
     #[TestDox('11. chamado.aberto válido: 200 aceito com o motivo sem_espelho')]
     public function testChamadoSemEspelho(): void
     {
@@ -492,6 +529,18 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         $em->flush();
 
         return $conta;
+    }
+
+    private static function diaDasVisitas(): string
+    {
+        return gmdate('Y-m-d', time() - 5 * 86400);
+    }
+
+    private function linhaDeVisitas(int $idNoMed): ?MedSiteDoDia
+    {
+        $conta = $this->conta($idNoMed);
+
+        return $conta === null ? null : $this->servico(MedSiteDoDiaRepository::class)->daContaNoDia($conta, new \DateTimeImmutable(self::diaDasVisitas()), OrigemDaVisita::Instagram);
     }
 
     private function conta(int $idNoMed): ?MedConta

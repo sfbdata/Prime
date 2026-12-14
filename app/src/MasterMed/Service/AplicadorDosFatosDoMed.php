@@ -11,8 +11,8 @@ use App\MasterMed\Repository\MedContaRepository;
 
 /**
  * Leva um fato já conferido ao espelho, pela família do tipo (spec master-med 7.1). Os tipos ainda sem tabela
- * (chamado, orçamento, artigo, indicação e visitas do site, que entram com as abas P6 a P8) só passam pela lista
- * fechada e ficam no recibo com o motivo `sem_espelho`.
+ * (chamado, orçamento, artigo e indicação, que entram com as abas P8 e P9) só passam pela lista fechada e ficam no
+ * recibo com o motivo `sem_espelho`. Da família `site` só `site.visitas_do_dia` tem espelho (P7b).
  */
 final class AplicadorDosFatosDoMed
 {
@@ -24,6 +24,7 @@ final class AplicadorDosFatosDoMed
         private readonly AplicadorDoFatoDeUsuario $deUsuario,
         private readonly AplicadorDoFatoDeConsumo $deConsumo,
         private readonly AplicadorDoFatoDeOrdem $deOrdem,
+        private readonly AplicadorDoFatoDeVisitas $deVisitas,
         private readonly MedContaRepository $contas,
     ) {
     }
@@ -37,6 +38,9 @@ final class AplicadorDosFatosDoMed
             'usuario' => $this->deUsuario->aplicar($fato, $instanteDoFato, $agora),
             'consumo' => $this->deConsumo->aplicar($fato, $instanteDoFato, $agora),
             'ordem' => $this->deOrdem->aplicar($fato, $instanteDoFato),
+            'site' => $fato->tipo === 'site.visitas_do_dia'
+                ? $this->deVisitas->aplicar($fato, $instanteDoFato, $agora)
+                : AplicacaoDoFato::naoAplicado($this->contaReferida($fato), AplicacaoDoFato::SEM_ESPELHO),
             default => AplicacaoDoFato::naoAplicado($this->contaReferida($fato), AplicacaoDoFato::SEM_ESPELHO),
         };
     }
