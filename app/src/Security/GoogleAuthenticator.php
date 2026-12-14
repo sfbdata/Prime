@@ -49,7 +49,8 @@ final class GoogleAuthenticator extends AbstractAuthenticator
 {
     public const SESSAO = 'login_google_oauth';
     private const ROTA = 'app_login_google_volta';
-    private const IDENTIDADE = '_identidade_do_google';
+    /** Público para a verificação em duas etapas guardar a identidade na pendência e ligar a conta na conclusão. */
+    public const IDENTIDADE = '_identidade_do_google';
     /** Marca da falha que não é erro: leva ao "Criar conta" conectado pelo Google. */
     private const IR_AO_CADASTRO = 'cadastro_pelo_google';
 

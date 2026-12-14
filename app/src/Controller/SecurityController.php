@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Auth\Controller\EntrarComGoogleController;
+use App\Auth\DoisFatores\PendenciaDaSegundaEtapa;
 use App\Auth\Infra\FacebookLoginApi;
 use App\Auth\Infra\GoogleLoginApi;
 use App\Auth\Service\CadastroPeloFacebook;
@@ -81,6 +82,7 @@ final class SecurityController extends AbstractController
             'cadastroSocial' => $usuario === null && $request->hasSession() ? $this->cadastroSocial($request, $cadastroPeloGoogle, $cadastroPeloFacebook) : null,
             // Produto com que a conta nasce (spec multiproduto, §5): o "Criar conta" avisa e oferece desfazer.
             'produtoDoCadastro' => $request->hasSession() ? ProdutoDoCadastro::ler($request->getSession())?->value : null,
+            'segundaEtapa' => PendenciaDaSegundaEtapa::paraATela($request, time()), // a janela do código (spec duas-etapas, PR2)
         ]);
     }
 
