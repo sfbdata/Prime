@@ -67,7 +67,7 @@
         ['assinatura', /\.(p7s|p7m|pfx|cer|crt)$/i, 'expediente.js.lote.tipo_assinatura_um', 'expediente.js.lote.tipo_assinatura_n'],
         ['outro', null, 'expediente.js.lote.tipo_outro_um', 'expediente.js.lote.tipo_outro_n']
     ];
-    var COMPACTADO_ACEITO = /\.(zip|rar|7z)$/i;
+    var COMPACTADO_ACEITO = /\.(zip|rar|7z|tar|gz)$/i;
     var MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
     function semAcento(texto) { return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -618,9 +618,9 @@
             var jaVeio = document.createElement('div');
             jaVeio.className = 'il-aviso-linha';
             nome.appendChild(jaVeio);
-            // Compactado (.zip, .rar, .7z) vai como está: o conteúdo não é aberto nem vira documentos soltos.
-            /* Só .zip, .rar e .7z, os compactados que o upload aceita (#1129): .tar e .gz contam no tipo, mas voltam
-               recusados no fim, e o aviso não pode dizer que eles entram. */
+            // Compactado (.zip, .rar, .7z, .tar, .gz) vai como está: o conteúdo não é aberto nem vira documentos soltos.
+            /* Os mesmos compactados que o upload aceita (#1129; .tar e .gz desde 11/12/2026): o aviso só conta
+               o que entra de fato. */
             var guardados = p.files.filter(function (fl) { return COMPACTADO_ACEITO.test(String(fl.name || '')); }).length;
             if (guardados) { nome.appendChild(avisoDaLinha(BJ_T.t('expediente.js.lote.aviso_compactado', { n: guardados }))); }
             if (p.bruto && p.bruto !== p.cli) {
