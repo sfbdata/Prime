@@ -267,6 +267,7 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
 
         self::assertNotNull($tela);
         self::assertEqualsWithDelta(time() + 600, $tela['expiraEm'], 5);
+        self::assertTrue($tela['porSenha']);
     }
 
     #[TestDox('Entrar com o Google também pede o código; a conta só é ligada ao Google na conclusão')]

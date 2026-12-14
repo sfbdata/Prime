@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth\DoisFatores;
 
+use App\Security\UserAuthenticator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -57,10 +58,10 @@ final class PendenciaDaSegundaEtapa
     }
 
     /**
-     * O que a tela de login precisa para abrir a janela do código (PR2 da spec): null sem pendência válida. A vencida
+     * O que a tela de login precisa para abrir a janela do código: null sem pendência válida. A vencida
      * sai da sessão aqui, e a tela volta a pedir a senha.
      *
-     * @return array{expiraEm: int}|null `expiraEm` em segundos Unix
+     * @return array{expiraEm: int, porSenha: bool}|null `expiraEm` em segundos Unix; `porSenha` escolhe o subtítulo
      */
     public static function paraATela(Request $request, int $agora): ?array
     {
@@ -77,7 +78,10 @@ final class PendenciaDaSegundaEtapa
             return null;
         }
 
-        return ['expiraEm' => $pendencia->desde + self::VALIDADE_EM_SEGUNDOS];
+        return [
+            'expiraEm' => $pendencia->desde + self::VALIDADE_EM_SEGUNDOS,
+            'porSenha' => UserAuthenticator::class === $pendencia->autenticador,
+        ];
     }
 
     public static function esquecer(SessionInterface $sessao): void

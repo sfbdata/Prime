@@ -13,12 +13,25 @@ entrada:
     duas_etapas:
         cancelada: 'Sign-in canceled: two-step verification is on for this account.'
         expirada: Two-step verification expired. Sign in with your password again.
-        codigo_errado: Incorrect or expired code. Check the app and try again.
-        recuperacao_errada: Invalid or already used recovery code.
+        codigo_errado: Incorrect or expired code. Use the code the app shows now.
+        recuperacao_errada: The recovery code does not match or was already used.
         tentativas: 'Too many attempts. Sign in with your password again in {minutos, plural, one {# minute} other {# minutes}}.'
         token: The page was open for too long. Try again.
         google_falhou: Could not sign in with Google. Try again.
         indisponivel: Two-step verification is unavailable right now. Try again later.
+        # The code window (design 10 - Login - VS 11.12.26, BJ2FA.pedir).
+        janela:
+            titulo: Two-step verification
+            sub_senha: Password checked. Now the code from your authenticator app.
+            sub: One more step to confirm it is you.
+            texto_codigo: Open the authenticator app and type the six-digit code for the BlueJus account.
+            rotulo_codigo: SIX-DIGIT CODE
+            texto_recuperacao: Type one of the recovery codes you saved when turning verification on. Each code works once.
+            rotulo_recuperacao: RECOVERY CODE
+            usar_recuperacao: 'I do not have my phone: use a recovery code'
+            fechar: Close
+            cancelar: Cancel
+            entrar: Sign in
     # Master sign-up policy notice (spec login-config-cadastro): in place of "Create account" and when the entrances refuse.
     cadastro:
         aviso:
@@ -138,6 +151,10 @@ entrada:
         informe_a_senha: Enter the password.
         mostrar_senha: Show password
         ocultar_senha: Hide password
+        duas_etapas:
+            troca_em: 'The code changes in {segundos, plural, one {# second} other {# seconds}}.'
+            usar_recuperacao: 'I do not have my phone: use a recovery code'
+            voltar_ao_codigo: Back to the app code
         passo:
             recuperar: Recover password
             enviar_codigo: Send code

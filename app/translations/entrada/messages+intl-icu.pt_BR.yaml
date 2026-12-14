@@ -13,12 +13,25 @@ entrada:
     duas_etapas:
         cancelada: 'Entrada cancelada: a verificação em duas etapas está ativa nesta conta.'
         expirada: A verificação em duas etapas expirou. Entre com a senha de novo.
-        codigo_errado: Código incorreto ou expirado. Confira o aplicativo e tente de novo.
-        recuperacao_errada: Código de recuperação inválido ou já usado.
+        codigo_errado: Código incorreto ou já expirado. Use o código que o aplicativo mostra agora.
+        recuperacao_errada: Código de recuperação não confere ou já foi usado.
         tentativas: 'Muitas tentativas. Entre com a senha de novo em {minutos, plural, one {# minuto} other {# minutos}}.'
         token: A página ficou aberta por muito tempo. Tente de novo.
         google_falhou: Não foi possível entrar com o Google. Tente de novo.
         indisponivel: A verificação em duas etapas está indisponível no momento. Tente mais tarde.
+        # A janela do código (desenho 10 - Login - VS 11.12.26, BJ2FA.pedir).
+        janela:
+            titulo: Verificação em duas etapas
+            sub_senha: Senha conferida. Falta o código do seu aplicativo autenticador.
+            sub: Mais um passo para confirmar que é você.
+            texto_codigo: Abra o aplicativo autenticador e digite o código de seis dígitos da conta do BlueJus.
+            rotulo_codigo: CÓDIGO DE SEIS DÍGITOS
+            texto_recuperacao: Digite um dos códigos de recuperação que você guardou ao ativar a verificação. Cada código serve uma vez.
+            rotulo_recuperacao: CÓDIGO DE RECUPERAÇÃO
+            usar_recuperacao: 'Não estou com o celular: usar código de recuperação'
+            fechar: Fechar
+            cancelar: Cancelar
+            entrar: Entrar
     # Aviso da política de cadastro do Master (spec login-config-cadastro): no lugar do "Criar conta" e na recusa das portas.
     cadastro:
         aviso:
@@ -138,6 +151,10 @@ entrada:
         informe_a_senha: Informe a senha.
         mostrar_senha: Mostrar senha
         ocultar_senha: Ocultar senha
+        duas_etapas:
+            troca_em: 'O código troca em {segundos, plural, one {# segundo} other {# segundos}}.'
+            usar_recuperacao: 'Não estou com o celular: usar código de recuperação'
+            voltar_ao_codigo: Voltar ao código do aplicativo
         passo:
             recuperar: Recuperar senha
             enviar_codigo: Enviar código

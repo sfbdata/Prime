@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="{{ asset('css/bj-padrao.css') }}">
     <link rel="stylesheet" href="{{ asset('css/auth/entrada.css') }}">
+    {% if segundaEtapa %}<link rel="stylesheet" href="{{ asset('css/duas-etapas.css') }}">{% endif %}
     {% include 'cookies/_google_ads.html.twig' %}
 </head>
 <body>
@@ -75,6 +76,8 @@
     <div class="lg-nuvens" aria-hidden="true"></div>
     <div class="lg-veu-ceu" aria-hidden="true"></div>
 
+    {# Com a janela do código aberta, a recusa aparece dentro dela: aqui ficaria atrás do fundo escuro. #}
+    {% set recusaDoCodigo = segundaEtapa ? app.flashes('error')|last : null %}
     {% for label, messages in app.flashes %}
         {% for message in messages %}
             <div class="lg-flash lg-flash--{{ label }}" role="status">{{ message }}</div>
@@ -309,6 +312,10 @@
 {{ catalogo_js('entrada.js', 'auth.js.forca') }}
 <script src="{{ asset('js/bj-traducao.js') }}"></script>
 <script src="{{ asset('js/auth/entrada.js') }}" defer></script>
+{% if segundaEtapa %}
+    {% include 'security/_segunda_etapa.html.twig' with {segundaEtapa: segundaEtapa, recusa: recusaDoCodigo ?: null} only %}
+    <script src="{{ asset('js/auth/segunda-etapa.js') }}" defer></script>
+{% endif %}
 {# Tema comemorativo (desenho 10 VS 24.10.26, bj-tema.js): cores, fita e ícones na tarja; no login não há selo. #}
 {% include 'layout/_globais/tema_comemorativo.html.twig' with {bjtSemSelo: true} only %}
 {% include 'cookies/_painel.html.twig' with {modo: 'senha'} %}

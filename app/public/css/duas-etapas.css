@@ -1,0 +1,33 @@
+/* ==========================================================================
+   Verificação em duas etapas: janelas do desenho (bj-2fa.js, "10 - Login - VS
+   11.12.26"). Cada valor vem do desenho. Usado na tela de entrada; a janela de
+   ativação das Configurações usa a mesma moldura.
+   ========================================================================== */
+
+.bj2f{position:fixed; inset:0; z-index:2147483300; background:rgba(15,32,43,.45); display:flex; align-items:flex-start; justify-content:center; padding:max(12px,7vh) 12px 12px; overflow:auto; font-family:Arial, Helvetica, sans-serif; color:#12242f; box-sizing:border-box}
+.bj2f[hidden], .bj2f [hidden]{display:none !important}
+.bj2f__janela{width:min(620px,100%); background:#fff; border-radius:4px; box-shadow:0 18px 48px rgba(15,32,43,.3); overflow:hidden}
+.bj2f__janela--codigo{width:min(480px,100%)}
+.bj2f__topo{padding:16px 18px 12px 20px; border-bottom:1px solid #e3eaef; display:flex; align-items:flex-start; gap:10px}
+.bj2f__titulos{flex:1}
+.bj2f__titulo{font-size:17px; font-weight:bold; display:block; margin:0; line-height:normal; color:#12242f}
+.bj2f__sub{display:block; font-size:13px; color:#4a6373; margin-top:3px}
+.bj2f__x{width:30px; height:30px; border:1px solid #d6e0e7; border-radius:4px; background:#fff; color:#4a6373; cursor:pointer; padding:0}
+.bj2f__corpo{padding:18px 20px}
+.bj2f__acoes{padding:12px 20px 16px; display:flex; gap:9px; justify-content:flex-end; flex-wrap:wrap}
+
+.bj2f__texto{font-size:14px; color:#1f3644; margin:0 0 12px}
+.bj2f__campo{display:block; max-width:220px}
+.bj2f__campo--recuperacao{max-width:260px}
+.bj2f__rotulo{display:block; font-size:11px; font-weight:bold; letter-spacing:1.2px; color:#34505f; margin-bottom:5px}
+.bj2f__entrada{height:38px; border:1px solid #d6e0e7; border-radius:4px; padding:0 12px; font:inherit; font-size:19px; color:#0f202b; background:#fff; outline:none; box-sizing:border-box; width:100%; text-align:center; letter-spacing:7px; text-transform:uppercase}
+.bj2f__campo--recuperacao .bj2f__entrada{letter-spacing:3px; font-size:16px}
+.bj2f__entrada:focus-visible{border-color:#0a6fa0; box-shadow:0 0 0 2px rgba(10,111,160,.25)}
+.bj2f__entrada[aria-invalid="true"]{border-color:#a3232b}
+.bj2f__erro{font-size:13px; color:#a3232b; font-weight:bold; margin-top:8px}
+.bj2f__relogio{font-size:12.5px; color:#4a6373; margin-top:10px}
+.bj2f__troca{margin-top:12px; border:none; background:none; padding:0; font:inherit; font-size:13px; font-weight:bold; color:#0a6fa0; cursor:pointer; text-align:left}
+
+.bj2f__bt{height:36px; padding:0 14px; border:1px solid #c9d6df; border-radius:4px; background:#fff; color:#0a6fa0; font:bold 14px Arial, Helvetica, sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px}
+.bj2f__bt--cheio{background:#0a6fa0; border-color:#0a6fa0; color:#fff}
+.bj2f__bt:disabled{opacity:.6; cursor:default}
