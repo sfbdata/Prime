@@ -4,7 +4,7 @@
    ativação das Configurações usa a mesma moldura.
    ========================================================================== */
 
-.bj2f{position:fixed; inset:0; z-index:2147483300; background:rgba(15,32,43,.45); display:flex; align-items:flex-start; justify-content:center; padding:max(12px,7vh) 12px 12px; overflow:auto; font-family:Arial, Helvetica, sans-serif; color:#12242f; box-sizing:border-box}
+.bj2f{position:fixed; inset:0; z-index:2147483300; background:rgba(15,32,43,.45); display:flex; align-items:flex-start; justify-content:center; padding:max(12px,7vh) 12px 12px; overflow:auto; font-family:Arial, Helvetica, sans-serif; color:#12242f; line-height:normal; box-sizing:border-box}
 .bj2f[hidden], .bj2f [hidden]{display:none !important}
 .bj2f__janela{width:min(620px,100%); background:#fff; border-radius:4px; box-shadow:0 18px 48px rgba(15,32,43,.3); overflow:hidden}
 .bj2f__janela--codigo{width:min(480px,100%)}
@@ -31,3 +31,24 @@
 .bj2f__bt{height:36px; padding:0 14px; border:1px solid #c9d6df; border-radius:4px; background:#fff; color:#0a6fa0; font:bold 14px Arial, Helvetica, sans-serif; cursor:pointer; display:inline-flex; align-items:center; gap:7px}
 .bj2f__bt--cheio{background:#0a6fa0; border-color:#0a6fa0; color:#fff}
 .bj2f__bt:disabled{opacity:.6; cursor:default}
+
+/* Só nas Configurações: ativação em três passos e lista dos códigos de recuperação (bj-2fa.js `ativar`, `mostrarCodigos`).
+   A página do sistema traz Bootstrap e AdminLTE: label em negrito e com margem, que o desenho não tem. */
+.bj2f label.bj2f__campo, .bj2f label.bj2f__par{margin:0; font-weight:normal}
+.bj2f__janela:focus{outline:none}
+.bj2f__janela--codigos{width:min(560px,100%)}
+.bj2f__passos{margin:0 0 14px; padding-left:20px; font-size:14px; line-height:1.75; color:#1f3644}
+.bj2f__grade{display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px}
+.bj2f__fixo{height:38px; border:1px solid #d6e0e7; border-radius:4px; padding:0 12px; font:inherit; font-size:15px; color:#0f202b; background:#f7f9fb; outline:none; box-sizing:border-box; width:100%}
+.bj2f__fixo:focus-visible{border-color:#0a6fa0; box-shadow:0 0 0 2px rgba(10,111,160,.25)}
+.bj2f__fixo--chave{font-family:ui-monospace, Menlo, Consolas, monospace; letter-spacing:.08em}
+.bj2f__linha{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+.bj2f__nota{font-size:12.5px; color:#4a6373; line-height:1.5; margin:12px 0 0}
+[data-df-passo="2"] .bj2f__nota{line-height:normal}
+.bj2f__pronto{display:flex; gap:12px; align-items:flex-start; background:#eaf7f0; border:1px solid #bfe3cf; border-left:5px solid #1e7b45; border-radius:4px; padding:13px 15px; margin-bottom:14px}
+.bj2f__pronto > .bi{font-size:24px; color:#1e7b45}
+.bj2f__pronto b{font-size:15px}
+.bj2f__pronto b + div{font-size:13.5px; color:#34505f; margin-top:2px}
+.bj2f__guarde{font-size:14px; color:#1f3644; margin:0 0 10px}
+.bj2f__codigos{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; background:#f7f9fb; border:1px solid #e3eaef; border-radius:4px; padding:12px}
+.bj2f__codigos > span{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; letter-spacing:.06em; text-align:center; color:#1f3644}

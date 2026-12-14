@@ -37,6 +37,7 @@ final class ConferirSegundaEtapaUseCase
      *
      * @throws TentativasDemais
      * @throws ForaDeOrdem      a verificação foi desligada enquanto a entrada esperava
+     * @throws \RuntimeException a chave do servidor faltou ou não abriu o segredo
      */
     public function executar(User $usuario, string $codigo, bool $porRecuperacao): bool
     {
@@ -56,9 +57,7 @@ final class ConferirSegundaEtapaUseCase
             throw new ForaDeOrdem(ForaDeOrdem::NAO_ATIVA);
         }
         $this->conferencia->exigirTentativaLivre($usuario);
-        $valeu = $porRecuperacao
-            ? $this->conferencia->conferirDeRecuperacao($usuario, $codigo)
-            : $this->conferencia->conferirDoAplicativo($usuario, $codigo);
+        $valeu = $this->conferencia->conferir($usuario, $codigo, $porRecuperacao);
         if ($valeu && $porRecuperacao) {
             $this->trilha->registrar(TrilhaDosDoisFatores::RECUPERACAO_USADA, $usuario, ['restantes' => $usuario->quantosCodigosDeRecuperacao()]);
         }

@@ -154,7 +154,7 @@ test('token vencido: volta ao login pelo envio comum, para ganhar token novo', a
 });
 
 test('código de recuperação: troca os blocos, limpa o aviso e envia o outro campo', async () => {
-    const a = ambiente([{ erro: 'codigo', mensagem: 'Código incorreto' }, { ok: true, destino: '/x' }]);
+    const a = ambiente([{ erro: 'codigo', mensagem: 'Código incorreto' }, { erro: 'recuperacao', mensagem: 'Não confere' }]);
     await a.ids.lg2fForm.disparar('submit');
     await a.ids.lg2fTroca.disparar('click');
     assert.equal(a.blocoCodigo.hidden, true);
@@ -201,10 +201,13 @@ test('clicar fora desiste sem aviso; clicar dentro não desiste', async () => {
     assert.equal(a.ids.lgErro.hidden, true);
 });
 
-test('com um envio em andamento, o segundo Enter e o Cancelar não fazem nada', async () => {
+test('com um envio em andamento, o segundo Enter, o Cancelar e a troca de modo não fazem nada', async () => {
     const a = ambiente([{ ok: true, destino: '/x' }]);
-    await Promise.all([a.ids.lg2fForm.disparar('submit'), a.ids.lg2fForm.disparar('submit'), a.cancelar.disparar('click')]);
+    a.ids.lg2fCodigo.value = '123456';
+    await Promise.all([a.ids.lg2fForm.disparar('submit'), a.ids.lg2fForm.disparar('submit'), a.cancelar.disparar('click'), a.ids.lg2fTroca.disparar('click')]);
     assert.equal(a.envios.length, 1);
+    assert.equal(a.ids.lg2fCodigo.value, '123456');
+    assert.equal(a.blocoCodigo.hidden, false);
 });
 
 test('Tab dá a volta dentro da janela', async () => {

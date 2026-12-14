@@ -1,0 +1,36 @@
+{#
+    SEGURANÇA DA ENTRADA no modal "Configurações" (spec docs/specs/duas-etapas.md, desenho bj-config.js `dfUi`). O
+    cartão é o mesmo componente da INTEGRAÇÕES (classes bjcf-fb*, mesmos valores no desenho). As janelas de ativar,
+    confirmar e mostrar códigos ficam em _duas_etapas_janelas.html.twig; comportamento em public/js/duas-etapas-config.js.
+#}
+{% set _df = 'menu.usuario.configuracoes.duas_etapas.' %}
+{% set _ativa = app.user.temDoisFatores %}
+{% set _restam = app.user.quantosCodigosDeRecuperacao %}
+{# Partes da frase em volta do número que o JS troca (o § marca o lugar do {n}). #}
+{% set _partes = (_df ~ 'restantes')|trans({n: '§'})|split('§', 2) %}
+<div class="bjcf-sec" data-bjcf-sec="entrada">
+    <div class="bjcf-t">{{ (_df ~ 'titulo')|trans }}</div>
+    <div class="bjcf-fb-texto">{{ (_df ~ 'texto')|trans }}</div>
+    <div class="bjcf-fb" data-df-cartao data-email="{{ app.user.email }}" data-estado="{{ _ativa ? 'ativa' : 'desativada' }}"
+         data-url-ativacao="{{ path('app_profile_duas_etapas_ativacao') }}" data-url-confirmar="{{ path('app_profile_duas_etapas_ativacao_confirmar') }}"
+         data-url-desativar="{{ path('app_profile_duas_etapas_desativar') }}" data-url-codigos="{{ path('app_profile_duas_etapas_codigos') }}">
+        <div class="bjcf-fb-cab">
+            <span class="bjcf-fb-icone" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+            <div class="bjcf-fb-nome">
+                <b>{{ (_df ~ 'nome')|trans }}</b>
+                <div class="bjcf-fb-estado">
+                    <span data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-df-quando>{{ _ativa ? (_df ~ 'ativada_em')|trans({data: app.user.doisFatoresAtivadoEm|data}) : '' }}</span></span>
+                    <span data-df-mostra="desativada"{{ _ativa ? ' hidden' : '' }}>{{ (_df ~ 'desativada')|trans }}</span>
+                </div>
+            </div>
+            <button type="button" class="bjcf-fb-b" data-df="desativar" data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}><i class="bi bi-shield-slash" aria-hidden="true"></i>{{ (_df ~ 'desativar')|trans }}</button>
+            <button type="button" class="bjcf-fb-b bjcf-fb-azul" data-df="ativar" data-df-mostra="desativada"{{ _ativa ? ' hidden' : '' }}><i class="bi bi-shield-check" aria-hidden="true"></i>{{ (_df ~ 'ativar')|trans }}</button>
+        </div>
+        <div class="bjcf-df-codigos" data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}>
+            <span class="bjcf-df-restam">{{ _partes[0] }}<b data-df-restam class="{{ _restam > 2 ? '' : 'bjcf-df-poucos' }}">{{ _restam }}</b>{{ _partes[1] ?? '' }}</span>
+            <button type="button" class="bjcf-fb-b" data-df="novos"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ (_df ~ 'novos')|trans }}</button>
+        </div>
+        <div class="bjcf-fb-msg" role="status" data-df-msg hidden></div>
+    </div>
+    <div class="bjcf-fb-info"><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ (_df ~ 'info')|trans }}</span></div>
+</div>

@@ -101,6 +101,12 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('codigo', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
 
+        // Só o campo de recuperação, vazio: a recusa é dele. O formulário sem JavaScript manda os dois, e aí é do código.
+        $client->request('POST', '/login/segunda-etapa', ['recuperacao' => '', '_token' => $this->token($client)], [], $json);
+        self::assertSame('recuperacao', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
+        $client->request('POST', '/login/segunda-etapa', ['codigo' => '', 'recuperacao' => '', '_token' => $this->token($client)], [], $json);
+        self::assertSame('codigo', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
+
         $client->request('POST', '/login/segunda-etapa', ['codigo' => $this->codigo(), '_token' => $this->token($client)], [], $json);
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('/login/entrando', (string) json_decode((string) $client->getResponse()->getContent(), true)['destino']);

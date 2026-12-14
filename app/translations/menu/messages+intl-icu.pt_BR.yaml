@@ -105,6 +105,60 @@ menu:
             conta_padrao: Conta do escritório
             minha_conta: Minha conta
             trocar_conta: Trocar de conta
+            duas_etapas:
+                titulo: SEGURANÇA DA ENTRADA
+                texto: 'Um código de seis dígitos, que troca a cada trinta segundos, pedido na entrada junto com a senha. Serve para a senha sozinha não abrir a conta.'
+                nome: Verificação em duas etapas
+                ativada_em: 'Ativada em {data}'
+                desativada: 'Desativada: a entrada pede somente a senha.'
+                ativar: Ativar verificação em duas etapas
+                desativar: Desativar
+                restantes: 'Códigos de recuperação disponíveis: {n}. Cada um serve uma vez, para entrar sem o celular.'
+                novos: Gerar novos códigos
+                info: 'Vale para a sua conta de acesso. No sistema, a chave fica no servidor e a conferência acontece no momento da entrada.'
+                janela:
+                    fechar: Fechar
+                    cancelar: Cancelar
+                    voltar: Voltar
+                    copiar: Copiar
+                    baixar: Baixar
+                    concluir: Concluir
+                    ativar_titulo: Ativar a verificação em duas etapas
+                    ativar_sub: 'Depois de ativada, a entrada passa a pedir um código de seis dígitos, além da senha.'
+                    passo_instalar: 'Instale um aplicativo autenticador no celular, como Google Authenticator, Microsoft Authenticator ou Authy.'
+                    passo_adicionar: 'No aplicativo, escolha adicionar conta e depois inserir chave manualmente.'
+                    passo_copiar: Informe o nome da conta e copie a chave abaixo.
+                    nome_da_conta: NOME DA CONTA
+                    chave: CHAVE
+                    copiar_chave: Copiar a chave
+                    copiar_endereco: Copiar o endereço de configuração
+                    sobre_a_chave: 'O tipo é baseado em tempo, com seis dígitos e troca a cada trinta segundos. Guarde a chave em lugar seguro: com ela, qualquer aparelho gera os mesmos códigos.'
+                    continuar: 'Já cadastrei, continuar'
+                    digite: 'Digite o código que o aplicativo está mostrando agora. Ele muda a cada trinta segundos.'
+                    hora: 'Se o código for recusado, confira se a hora do celular está no automático.'
+                    conferir: Conferir e ativar
+                    ativada: Verificação ativada
+                    ativada_texto: A próxima entrada vai pedir a senha e o código do aplicativo.
+                    guarde: Guarde estes códigos de recuperação.
+                    guarde_texto: 'Cada um serve uma vez e é a única forma de entrar se você perder o aparelho. Eles não voltam a ser exibidos.'
+                    desativar_titulo: Desativar a verificação em duas etapas
+                    desativar_sub: 'Confirme com o código do aplicativo. Depois disso, a entrada volta a pedir só a senha.'
+                    gerar_titulo: Gerar novos códigos de recuperação
+                    gerar_sub: 'Confirme com o código do aplicativo. Os códigos antigos deixam de valer.'
+                    novos_titulo: Novos códigos de recuperação
+                    novos_guarde: Guarde estes códigos.
+                    novos_texto: 'Cada um serve uma vez e é a única forma de entrar sem o celular. Os códigos anteriores deixaram de valer.'
+                js:
+                    falha: Não foi possível concluir. Tente de novo.
+                    ativada_em: 'Ativada em {data}'
+                    ativada: 'Verificação em duas etapas ativada. A próxima entrada vai pedir o código.'
+                    desativada: Verificação desativada. A entrada volta a pedir somente a senha.
+                    novos: Novos códigos gerados. Os anteriores não valem mais.
+                    copiado: Copiado
+                    copiados: Copiados
+                    arquivo_titulo: 'Códigos de recuperação do BlueJus, conta {conta}'
+                    arquivo_quando: 'Gerados em {quando}'
+                    arquivo_aviso: Cada código serve uma vez.
             guia_titulo: ACESSO GUIADO
             guia_texto: 'Três roteiros: um mostra onde fica cada ferramenta, outro simula um atendimento do primeiro contato ao recebimento, cena por cena, e o terceiro percorre cada módulo botão por botão. Dá para voltar e repetir quantas vezes quiser. Também fica no menu do seu perfil, em Acesso guiado. No balão, A- e A+ mudam o tamanho da letra.'
             guia_ver: Abrir acesso guiado
