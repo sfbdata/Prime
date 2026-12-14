@@ -8,10 +8,12 @@ use App\Auth\Controller\SegundaEtapaController;
 use App\Auth\DoisFatores\ConclusaoDaEntrada;
 use App\Auth\DoisFatores\PendenciaDaSegundaEtapa;
 use App\Auth\EventListener\SegundaEtapaNaEntradaListener;
+use App\Auth\Infra\FacebookLoginApi;
 use App\Auth\Infra\GoogleLoginApi;
 use App\Auth\UseCase\ConferirSegundaEtapaUseCase;
 use App\Entity\Auth\User;
 use App\Tests\Auth\Cenario\ContaComDuasEtapas;
+use App\Tests\Auth\FacebookLoginFalso;
 use App\Tests\Auth\GoogleLoginFalso;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -285,6 +287,44 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
         self::assertSame('/login/entrando', $this->destino($client));
         self::assertSame($google->sub, $this->recarregar($user)->getGoogleSub());
+    }
+
+    #[TestDox('Entrar com o Facebook também pede o código')]
+    public function testFacebookPedeOCodigo(): void
+    {
+        $client = $this->cliente();
+        $facebook = new FacebookLoginFalso();
+        static::getContainer()->set(FacebookLoginApi::class, $facebook->api());
+        $user = $this->conta(true);
+        $facebook->id = uniqid('fb-');
+        $user->ligarAoFacebook($facebook->id);
+        $this->em()->flush();
+
+        $client->request('GET', (string) $client->request('GET', '/login?abrir=cadastro')->filter('#lgCdFacebook')->attr('href'));
+        parse_str((string) parse_url((string) $client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $ida);
+        $client->request('GET', '/login/facebook/callback?code=abc&state=' . $ida['state']);
+
+        self::assertResponseRedirects('/login');
+        self::assertSame((int) $user->getId(), $this->pendencia($client)['usuario'] ?? null);
+        $client->request('GET', '/perfil');
+        self::assertResponseRedirects('/login');
+
+        $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
+        self::assertSame('/login/entrando', $this->destino($client));
+    }
+
+    #[TestDox('Depois do código a pessoa volta ao pedido que fez antes de entrar, inclusive o /oauth/authorize do conector')]
+    public function testVoltaAoAutorizarDepoisDoCodigo(): void
+    {
+        $client = $this->cliente();
+        $client->request('GET', '/oauth/authorize?client_id=abc');
+        self::assertResponseRedirects('/login');
+
+        $this->entrarComSenha($client, $this->conta(true));
+        self::assertSame('/login', $this->destino($client));
+        $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
+
+        self::assertSame('/oauth/authorize', $this->destino($client));
     }
 
     private function recarregar(User $user): User
