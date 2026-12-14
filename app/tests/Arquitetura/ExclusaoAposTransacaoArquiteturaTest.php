@@ -60,6 +60,8 @@ final class ExclusaoAposTransacaoArquiteturaTest extends TestCase
         'src/Produto/UseCase/DesligarFerramentaUseCase.php',
         'src/Shared/Armazenamento/RemocaoAposTransacao.php',
         'src/Shared/EspelhoRemoto/ArmazenamentoEspelhado.php',
+        // Depósito de backup: desfaz no R2 o envio que ele mesmo não concluiu (nenhuma linha aponta para a chave ainda).
+        'src/Shared/EspelhoRemoto/R2/DepositoDeBackupR2.php',
         // Frente D6: o worker apaga no R2 o que já saiu do disco (excluir() do espelho, não do disco).
         'src/Shared/EspelhoRemoto/Replica/ReplicadorDeArquivos.php',
         'src/Voto/UseCase/AlterarLiberacaoDoVotoUseCase.php',
