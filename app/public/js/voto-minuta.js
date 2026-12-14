@@ -3,7 +3,8 @@
    memória desta página) e vai junto, no campo `timbre`, em cada minuta pedida por [data-voto-minuta]. O formulário baixa
    o .docx ou o PDF por fetch e mostra o toast do desenho; se o servidor recusar (sem votação apurada, modelo inválido) ele
    devolve ao painel com o aviso e o navegador segue o redirecionamento. Modelo acima de 2,5 MB é recusado aqui, antes
-   de guardar. Sem JS o formulário baixa igual, sem timbre. */
+   de guardar. Sem JS o formulário baixa igual, sem timbre. A janela "Lista de presença" usa o mesmo envio; a recusa dela
+   vem em texto (422): vira aviso aqui e a janela fica aberta com a escolha feita. */
 (function () {
     'use strict';
 
@@ -112,6 +113,9 @@
             if (resposta.ok && resposta.redirected && tipo.indexOf('text/html') === 0) {
                 window.location.href = resposta.url;
                 return undefined;
+            }
+            if (resposta.status === 422 && tipo.indexOf('text/plain') === 0) {
+                return resposta.text().then(function (aviso) { avisar(aviso, true); });
             }
             if (!resposta.ok || tipo.indexOf('text/html') === 0) { throw new Error('sem arquivo'); }
             return resposta.blob().then(function (blob) {

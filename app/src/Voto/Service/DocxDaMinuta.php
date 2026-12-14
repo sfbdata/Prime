@@ -37,31 +37,46 @@ final class DocxDaMinuta
      * @param string  $corpo   WordprocessingML do corpo (ConversorDaMinutaParaDocx)
      * @param ?string $modelo  bytes do .docx do usuário, ou null para o documento simples
      *
+     * @param bool    $numerarPaginas rodapé "Página X de Y" no documento simples; no modelo, o rodapé é o dele
+     *
      * @throws ModeloDeAtaInvalidoException
      */
-    public function montar(string $corpo, ?string $modelo = null): string
+    public function montar(string $corpo, ?string $modelo = null, bool $numerarPaginas = false): string
     {
         $area = AreaTemporariaPrivada::criar('minutadeata');
         try {
-            return null === $modelo ? $this->simples($corpo, $area) : $this->noModelo($corpo, $modelo, $area);
+            return null === $modelo ? $this->simples($corpo, $area, $numerarPaginas) : $this->noModelo($corpo, $modelo, $area);
         } finally {
             $area->liberar();
         }
     }
 
-    private function simples(string $corpo, AreaTemporariaPrivada $area): string
+    private function simples(string $corpo, AreaTemporariaPrivada $area, bool $numerarPaginas): string
     {
         $caminho = $area->caminho() . '/minuta.docx';
         $zip = new \ZipArchive();
         if (true !== $zip->open($caminho, \ZipArchive::CREATE | \ZipArchive::OVERWRITE)) {
             throw new \RuntimeException('Não foi possível montar o .docx da minuta.');
         }
-        $zip->addFromString('[Content_Types].xml', self::CABECALHO_XML . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('[Content_Types].xml', self::CABECALHO_XML . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' . ($numerarPaginas ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : '') . '</Types>');
         $zip->addFromString('_rels/.rels', self::CABECALHO_XML . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
-        $zip->addFromString('word/document.xml', self::CABECALHO_XML . '<w:document ' . self::NS . '><w:body>' . $corpo . self::SECAO . '</w:body></w:document>');
+        $zip->addFromString('word/document.xml', self::CABECALHO_XML . '<w:document ' . self::NS . '><w:body>' . $corpo . ($numerarPaginas ? str_replace('<w:sectPr>', '<w:sectPr><w:footerReference w:type="default" r:id="rId1"/>', self::SECAO) : self::SECAO) . '</w:body></w:document>');
+        if ($numerarPaginas) {
+            $zip->addFromString('word/_rels/document.xml.rels', self::CABECALHO_XML . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
+            $zip->addFromString('word/footer1.xml', self::CABECALHO_XML . '<w:ftr ' . self::NS . '>' . self::rodapeComPaginas() . '</w:ftr>');
+        }
         $zip->close();
 
         return $this->ler($caminho);
+    }
+
+    private static function rodapeComPaginas(): string
+    {
+        $fonte = '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="18"/></w:rPr>';
+        $texto = static fn (string $t): string => '<w:r>' . $fonte . '<w:t xml:space="preserve">' . $t . '</w:t></w:r>';
+        $campo = static fn (string $c): string => '<w:fldSimple w:instr=" ' . $c . ' "><w:r>' . $fonte . '<w:t>1</w:t></w:r></w:fldSimple>';
+
+        return '<w:p><w:pPr><w:jc w:val="right"/></w:pPr>' . $texto('Página ') . $campo('PAGE') . $texto(' de ') . $campo('NUMPAGES') . '</w:p>';
     }
 
     private function noModelo(string $corpo, string $modelo, AreaTemporariaPrivada $area): string
