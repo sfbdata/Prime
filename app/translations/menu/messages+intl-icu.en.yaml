@@ -105,6 +105,60 @@ menu:
             conta_padrao: Firm account
             minha_conta: My account
             trocar_conta: Switch account
+            duas_etapas:
+                titulo: SIGN-IN SECURITY
+                texto: 'A six-digit code that changes every thirty seconds, asked at sign-in together with the password. It keeps the password alone from opening the account.'
+                nome: Two-step verification
+                ativada_em: 'On since {data}'
+                desativada: 'Off: sign-in asks only for the password.'
+                ativar: Turn on two-step verification
+                desativar: Turn off
+                restantes: 'Recovery codes available: {n}. Each one works once, to sign in without your phone.'
+                novos: Generate new codes
+                info: 'Applies to your sign-in account. In the system, the key stays on the server and the check happens at sign-in.'
+                janela:
+                    fechar: Close
+                    cancelar: Cancel
+                    voltar: Back
+                    copiar: Copy
+                    baixar: Download
+                    concluir: Done
+                    ativar_titulo: Turn on two-step verification
+                    ativar_sub: 'Once it is on, sign-in also asks for a six-digit code, besides the password.'
+                    passo_instalar: 'Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or Authy.'
+                    passo_adicionar: 'In the app, choose to add an account and then to enter a setup key.'
+                    passo_copiar: Enter the account name and copy the key below.
+                    nome_da_conta: ACCOUNT NAME
+                    chave: KEY
+                    copiar_chave: Copy the key
+                    copiar_endereco: Copy the setup address
+                    sobre_a_chave: 'The type is time-based, with six digits, changing every thirty seconds. Keep the key in a safe place: with it, any device generates the same codes.'
+                    continuar: 'Already added, continue'
+                    digite: 'Type the code the app is showing now. It changes every thirty seconds.'
+                    hora: 'If the code is refused, check that the phone time is set to automatic.'
+                    conferir: Check and turn on
+                    ativada: Verification is on
+                    ativada_texto: The next sign-in will ask for the password and the app code.
+                    guarde: Keep these recovery codes.
+                    guarde_texto: 'Each one works once and is the only way to sign in if you lose your device. They will not be shown again.'
+                    desativar_titulo: Turn off two-step verification
+                    desativar_sub: 'Confirm with the app code. After that, sign-in goes back to asking only for the password.'
+                    gerar_titulo: Generate new recovery codes
+                    gerar_sub: 'Confirm with the app code. The old codes stop working.'
+                    novos_titulo: New recovery codes
+                    novos_guarde: Keep these codes.
+                    novos_texto: 'Each one works once and is the only way to sign in without your phone. The previous codes no longer work.'
+                js:
+                    falha: Could not complete. Try again.
+                    ativada_em: 'On since {data}'
+                    ativada: 'Two-step verification is on. The next sign-in will ask for the code.'
+                    desativada: Verification is off. Sign-in goes back to asking only for the password.
+                    novos: New codes generated. The previous ones no longer work.
+                    copiado: Copied
+                    copiados: Copied
+                    arquivo_titulo: 'BlueJus recovery codes, account {conta}'
+                    arquivo_quando: 'Generated on {quando}'
+                    arquivo_aviso: Each code works once.
             guia_titulo: GUIDED TOUR
             guia_texto: 'Three routes: one shows where each tool is, another simulates a client service from the first contact to the payment, scene by scene, and the third goes through each module button by button. You can go back and repeat as many times as you want. It also stays in your profile menu, under Guided tour. In the balloon, A- and A+ change the letter size.'
             guia_ver: Open the guided tour

@@ -1,0 +1,15 @@
+{#
+ # O corpo da janela do código (BJ2FA.pedir do desenho): código do aplicativo, código de recuperação, recusa, contador
+ # e a troca entre os dois. Na entrada (`id` lg2f) e nas Configurações (`id` df2f).
+ #}
+<div data-2f-modo="codigo">
+    <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_codigo'|trans }}</p>
+    <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="{{ id }}Codigo" name="codigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="{{ id }}Erro"{% if recusa is not null %} aria-invalid="true"{% endif %}{% if autofoco %} autofocus{% endif %}></label>
+</div>
+<div data-2f-modo="recuperacao" hidden>
+    <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_recuperacao'|trans }}</p>
+    <label class="bj2f__campo bj2f__campo--recuperacao"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_recuperacao'|trans }}</span><input class="bj2f__entrada" id="{{ id }}Recuperacao" name="recuperacao" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="{{ id }}Erro"></label>
+</div>
+<div class="bj2f__erro" id="{{ id }}Erro" role="alert"{% if recusa is null %} hidden{% endif %}>{{ recusa }}</div>
+<div class="bj2f__relogio" id="{{ id }}Relogio" data-2f-modo="codigo"></div>
+<button type="button" class="bj2f__troca" id="{{ id }}Troca">{{ 'entrada.duas_etapas.janela.usar_recuperacao'|trans }}</button>

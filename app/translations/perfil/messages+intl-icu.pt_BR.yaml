@@ -120,7 +120,6 @@ perfil:
         ja_ativa: A verificação em duas etapas já está ativa.
         nao_ativa: A verificação em duas etapas não está ativa.
         sem_ativacao: Comece a ativação de novo.
-        codigo_errado: Código incorreto ou expirado. Tente com o código atual do aplicativo.
         tentativas: 'Muitas tentativas. Tente de novo em {minutos, plural, one {# minuto} other {# minutos}}.'
         indisponivel: A verificação em duas etapas está indisponível no momento. Tente mais tarde.
     # Modal de confirmação do "Sair de todos os aparelhos" (sem desenho; aprovado pelo Samuel em 05/11/2026).
