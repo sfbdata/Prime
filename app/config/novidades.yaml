@@ -1,6 +1,21 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.37.0"
+  data: "2026-12-14"
+  itens:
+    - "O arquivo do backup, pedido no Meu Perfil, agora fica num armazenamento próprio até vencer, em 7 dias. Se o download cair no meio, o navegador consegue continuar de onde parou."
+    - "A janela Configurações ficou mais fácil de usar: agora ela tem um menu ao lado com cinco partes. Em \"Conta e segurança\" ficam a sua conta e a verificação em duas etapas; em \"Minha tela\" (para quem usa o Expediente), os atalhos do topo e os nomes das colunas; em \"Aparência\", as cores; em \"Escritório\", os módulos e as integrações; e em \"Ajuda e privacidade\", o acesso guiado e as preferências de cookies. No celular, o menu vira uma faixa de ícones no topo da janela. Tudo o que você já tinha escolhido continua igual."
+    - "Agora dá para proteger a sua entrada com a verificação em duas etapas. Abra o menu do seu perfil, entre em Configurações e, em Segurança da entrada, clique em \"Ativar verificação em duas etapas\". Você cadastra a chave num aplicativo autenticador do celular (como Google Authenticator, Microsoft Authenticator ou Authy) e, a partir daí, a entrada pede a senha e um código de seis dígitos. O sistema entrega oito códigos de recuperação para usar se você ficar sem o celular: guarde em lugar seguro. Ligar é opcional, vale só para a sua conta e você pode desligar quando quiser."
+    - "Quem usa a verificação em duas etapas vê, depois da senha, uma janela que pede o código de seis dígitos do aplicativo autenticador do celular e mostra em quantos segundos ele troca. Sem o celular por perto, dá para entrar com um dos códigos de recuperação."
+    - "O BlueJus ganhou a base da verificação em duas etapas: quem ligar essa proteção vai entrar com a senha e mais um código de seis dígitos do aplicativo autenticador do celular. A opção para ligar fica nas Configurações, em Segurança da entrada."
+    - "No painel do Master Med, quem administra pode agora pedir ao Med para suspender, reativar ou excluir uma conta. O pedido só vale quando o Med confirma, e a linha da conta mostra \"Pedido enviado, aguardando o Med\" até lá. Se o Med recusar, a linha mostra o motivo."
+    - "Na Revisão de CRM, o botão \"Marcar como conferido\" passa a funcionar: fica registrado quem conferiu e quando. Se o médico não tem RQE, o painel pede uma confirmação antes. Enquanto o Med não estiver conectado, as ações de suspender, reativar e excluir ficam desligadas e o painel avisa."
+    - "O painel do Master do Med agora mostra, em tempo real, as contas dos médicos, seus usuários e o andamento da conferência de CRM, com busca, filtros e uma janela de detalhes por conta. Nenhum dado clínico aparece. As ações de alterar uma conta ainda não estão liberadas nesta etapa."
+    - "No painel do Master Med, as abas Planos e armazenamento, Financeiro, Desempenho dos sites e Segurança e auditoria agora mostram os dados das contas dos médicos: quanto cada um usa de espaço e de usuários, que o plano é gratuito e uma lista com tudo o que o Master pediu ao Med e o que o Med respondeu. Nesta etapa a tela só mostra: o ajuste de limite aparece desligado até o Med aceitar essa mudança, e a medição de desempenho dos sites aparece como \"Sem medição\" até o Med começar a medir."
+    - "Ao entrar com outra conta no mesmo navegador, o aceite dos Termos de Uso agora é conferido para a conta que entrou. Quem já aceitou não precisa aceitar de novo."
+    - "Nos Documentos da pasta e na importação em lote, arquivos compactados .tar e .gz agora também entram. Eles ficam guardados como chegaram, sem abrir o conteúdo."
+    - "Na urna do Voto, quando dá para escolher mais de um nome, os cartões dos candidatos agora continuam na tela depois da primeira escolha. É só tocar no próximo nome e apertar CONFIRMA. Os nomes que você já escolheu ficam apagados, e a tela lembra que apertar CONFIRMA sem número termina o voto."
 - versao: "3.36.0"
   data: "2026-12-11"
   itens:
