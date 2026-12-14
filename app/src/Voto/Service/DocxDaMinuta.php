@@ -72,10 +72,13 @@ final class DocxDaMinuta
             $zip->addFromString('word/_rels/document.xml.rels', self::CABECALHO_XML . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>');
             $zip->addFromString('word/footer1.xml', self::CABECALHO_XML . '<w:ftr ' . self::NS . '>' . self::rodapeComPaginas() . '</w:ftr>');
         }
-        if (null !== $imagem) {
-            $this->porImagem($zip, $imagem);
-        }
         $zip->close();
+        if (null !== $imagem) {
+            // Reaberto: as versões antigas da libzip não leem uma parte posta no pacote e ainda não gravada.
+            $zip->open($caminho);
+            $this->porImagem($zip, $imagem);
+            $zip->close();
+        }
 
         return $this->ler($caminho);
     }
