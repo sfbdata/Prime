@@ -8,9 +8,13 @@ use App\MasterMed\Command\ConferirEspelhoDoMedCommand;
 use App\MasterMed\DTO\FatoDoMed;
 use App\MasterMed\DTO\ResultadoDaConferencia;
 use App\MasterMed\DTO\RetratoDaConta;
+use App\MasterMed\DTO\RetratoDaIndicacao;
+use App\MasterMed\DTO\RetratoDoChamado;
 use App\MasterMed\Entity\MedConferenciaDiaria;
 use App\MasterMed\Entity\MedConsumoDoMes;
+use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedConta;
+use App\MasterMed\Entity\MedIndicacao;
 use App\MasterMed\Entity\MedCorrecaoDaConferencia;
 use App\MasterMed\Entity\MedIntegracao;
 use App\MasterMed\Entity\MedUsuario;
@@ -22,15 +26,19 @@ use App\MasterMed\Enum\SentidoDaIntegracao;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoUsuario;
 use App\MasterMed\Enum\TipoDaCorrecao;
+use App\MasterMed\Repository\MedChamadoRepository;
 use App\MasterMed\Repository\MedConferenciaDiariaRepository;
 use App\MasterMed\Repository\MedConsumoDoMesRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedIntegracaoRepository;
+use App\MasterMed\Repository\MedIndicacaoRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 use App\MasterMed\Service\AssinaturaDoMed;
 use App\MasterMed\Service\ConexaoComOMed;
+use App\MasterMed\Service\ConferidorDeChamadosDoMed;
 use App\MasterMed\Service\ConferidorDeConsumoDoMed;
 use App\MasterMed\Service\ConferidorDeContasDoMed;
+use App\MasterMed\Service\ConferidorDeIndicacoesDoMed;
 use App\MasterMed\Service\ConferidorDeUsuariosDoMed;
 use App\MasterMed\Service\LeitorDoRetratoDoMed;
 use App\MasterMed\Service\ListaFechadaDosFatos;
@@ -103,6 +111,8 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $conta = $this->contaNoEspelho(101);
         $this->usuarioNoEspelho($conta, 7);
         $this->consumoNoEspelho($conta);
+        $this->chamadoNoEspelho($conta);
+        $this->indicacaoNoEspelho($conta);
         $this->paginas = [
             'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(101))])],
             'usuarios' => [self::pagina('usuarios', [self::item('usuario.atualizado', self::dadosDoUsuario(101, 7))])],
@@ -189,6 +199,63 @@ final class ConferenciaDoMedTest extends KernelTestCase
         ], $this->correcoes(), 'a remoção da conta é a única correção dos usuários dela');
     }
 
+    #[TestDox('3b. chamado e indicação: novo é criado, diferente é corrigido (só o nome do campo), o que sumiu do retrato sai, de conta fora do espelho é ignorado')]
+    public function testChamadosEIndicacoesCriadosCorrigidosERemovidos(): void
+    {
+        $conta = $this->contaNoEspelho(210);
+        $this->chamadoNoEspelho($conta);
+        $this->chamadoNoEspelho($conta, 2);
+        $this->indicacaoNoEspelho($conta);
+        $this->indicacaoNoEspelho($conta, 2);
+        $this->paginas = [
+            'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(210))])],
+            'chamados' => [self::pagina('chamados', [
+                self::item('chamado.atualizado', self::dadosDoChamado(210, ['situacao' => 'respondido', 'assunto' => 'Texto do Med'])),
+                self::item('chamado.atualizado', self::dadosDoChamado(210, [], 3)),
+                self::item('chamado.atualizado', self::dadosDoChamado(999, [], 4)),
+            ])],
+            'indicacoes' => [self::pagina('indicacoes', [
+                self::item('indicacao.atualizada', self::dadosDaIndicacao(210, ['situacao' => 'conta_criada'])),
+                self::item('indicacao.atualizada', self::dadosDaIndicacao(210, [], 3)),
+            ])],
+        ];
+
+        $resultado = $this->conferir();
+
+        self::assertSame(EstadoDaConferencia::Boa, $resultado->estado);
+        $banco = $this->conexaoDoBanco();
+        self::assertSame([1, 3], array_map('intval', $banco->fetchFirstColumn('SELECT id_no_med FROM med_chamado ORDER BY id_no_med')), 'o 2 saiu, o 3 entrou, o da conta 999 não');
+        self::assertSame([1, 3], array_map('intval', $banco->fetchFirstColumn('SELECT id_no_med FROM med_indicacao ORDER BY id_no_med')));
+        self::assertSame(['respondido', 'Texto do Med'], array_values($banco->fetchNumeric('SELECT situacao, assunto FROM med_chamado WHERE id_no_med = 1') ?: []));
+        self::assertSame([
+            ['chamados', 1, 'campo', 210, 'assunto'],
+            ['chamados', 1, 'campo', 210, 'situacao'],
+            ['chamados', 3, 'criado', 210, null],
+            ['chamados', 2, 'removido', 210, null],
+            ['indicacoes', 1, 'campo', 210, 'situacao'],
+            ['indicacoes', 3, 'criado', 210, null],
+            ['indicacoes', 2, 'removido', 210, null],
+        ], $this->correcoes());
+        self::assertStringNotContainsString('Texto do Med', json_encode($this->correcoes(), \JSON_THROW_ON_ERROR), 'a correção não guarda o texto');
+    }
+
+    #[TestDox('3c. trava remocoes_demais também pelos chamados: 11 a remover de uma conta que fica abandona sem mexer em nada')]
+    public function testTravaRemocoesDemaisDeChamados(): void
+    {
+        $conta = $this->contaNoEspelho(211);
+        foreach (range(1, 11) as $id) {
+            $this->chamadoNoEspelho($conta, $id);
+        }
+        $this->paginas = ['contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(211))])]];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Abandonada, 'remocoes_demais'], [$resultado->estado, $resultado->motivo]);
+        self::assertSame(11, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_chamado'));
+        self::assertSame(11, $this->registros[0][2]['chamadosARemover']);
+        self::assertSame([], $this->correcoes());
+    }
+
     #[TestDox('4. trava remocoes_demais: retrato de contas vazio com 10 contas no espelho abandona, nada muda, e o registro leva só as contagens')]
     public function testTravaRemocoesDemaisDeContas(): void
     {
@@ -208,6 +275,10 @@ final class ConferenciaDoMedTest extends KernelTestCase
             'contasNoEspelho' => 10,
             'usuariosARemover' => 0,
             'usuariosNoEspelho' => 10,
+            'chamadosARemover' => 0,
+            'chamadosNoEspelho' => 0,
+            'indicacoesARemover' => 0,
+            'indicacoesNoEspelho' => 0,
         ]]], $this->registros);
     }
 
@@ -224,7 +295,7 @@ final class ConferenciaDoMedTest extends KernelTestCase
 
         self::assertSame([EstadoDaConferencia::Abandonada, 'remocoes_demais'], [$resultado->estado, $resultado->motivo]);
         self::assertSame(11, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_usuario'));
-        self::assertSame(['contasARemover' => 0, 'contasNoEspelho' => 1, 'usuariosARemover' => 11, 'usuariosNoEspelho' => 11], array_diff_key($this->registros[0][2], ['motivo' => true]));
+        self::assertSame(['contasARemover' => 0, 'contasNoEspelho' => 1, 'usuariosARemover' => 11, 'usuariosNoEspelho' => 11, 'chamadosARemover' => 0, 'chamadosNoEspelho' => 0, 'indicacoesARemover' => 0, 'indicacoesNoEspelho' => 0], array_diff_key($this->registros[0][2], ['motivo' => true]));
     }
 
     #[TestDox('5. campo proibido (cpf) num item abandona: nada aplicado, nem nas seções anteriores; o registro não tem o valor')]
@@ -594,10 +665,12 @@ final class ConferenciaDoMedTest extends KernelTestCase
         return new ConferirEspelhoDoMedUseCase(
             $conexao,
             $leitor,
-            new PlanejadorDaConferencia($c->get(MedContaRepository::class), $c->get(MedUsuarioRepository::class)),
+            new PlanejadorDaConferencia($c->get(MedContaRepository::class), $c->get(MedUsuarioRepository::class), $c->get(MedChamadoRepository::class), $c->get(MedIndicacaoRepository::class)),
             new ConferidorDeContasDoMed($this->em),
             new ConferidorDeUsuariosDoMed($this->em),
             new ConferidorDeConsumoDoMed($consumos ?? $c->get(MedConsumoDoMesRepository::class), $this->em),
+            new ConferidorDeChamadosDoMed($this->em),
+            new ConferidorDeIndicacoesDoMed($this->em),
             $c->get(MedConferenciaDiariaRepository::class),
             $c->get(MedIntegracaoRepository::class),
             new RegistroDeSegurancaDoMed($this->logger()),
@@ -739,10 +812,14 @@ final class ConferenciaDoMedTest extends KernelTestCase
         ], $muda);
     }
 
-    /** @return array<string, mixed> */
-    private static function dadosDoChamado(int $conta): array
+    /**
+     * @param array<string, mixed> $muda
+     *
+     * @return array<string, mixed>
+     */
+    private static function dadosDoChamado(int $conta, array $muda = [], int $id = 1): array
     {
-        return ['id' => 1, 'conta' => $conta, 'tipo' => 'duvida', 'assunto' => 'Acesso', 'abertoEm' => '2026-12-10T12:00:00Z', 'situacao' => 'em_analise', 'minutos' => null, 'valorDaHoraCentavos' => null, 'aprovadoEm' => null];
+        return $muda + ['id' => $id, 'conta' => $conta, 'tipo' => 'duvida', 'assunto' => 'Acesso', 'abertoEm' => '2026-12-10T12:00:00Z', 'situacao' => 'em_analise', 'minutos' => null, 'valorDaHoraCentavos' => null, 'aprovadoEm' => null];
     }
 
     /** @return array<string, mixed> */
@@ -751,10 +828,14 @@ final class ConferenciaDoMedTest extends KernelTestCase
         return ['id' => 1, 'conta' => $conta, 'titulo' => 'Título', 'autor' => 'Dra. Autora', 'data' => '2026-12-01', 'resultadoDaConferencia' => null, 'motivo' => null, 'situacao' => 'publicado'];
     }
 
-    /** @return array<string, mixed> */
-    private static function dadosDaIndicacao(int $conta): array
+    /**
+     * @param array<string, mixed> $muda
+     *
+     * @return array<string, mixed>
+     */
+    private static function dadosDaIndicacao(int $conta, array $muda = [], int $id = 1): array
     {
-        return ['id' => 1, 'conta' => $conta, 'nomeDoIndicado' => 'Fulano', 'data' => '2026-12-01', 'situacao' => 'convite_enviado'];
+        return $muda + ['id' => $id, 'conta' => $conta, 'nomeDoIndicado' => 'Fulano', 'data' => '2026-12-01', 'situacao' => 'convite_enviado'];
     }
 
     /** @param array<string, mixed> $muda */
@@ -774,6 +855,22 @@ final class ConferenciaDoMedTest extends KernelTestCase
     {
         $antes = new \DateTimeImmutable(self::ANTES);
         $this->em->persist(new MedUsuario($conta, $id, 'Usuária ' . $id, PapelDoUsuario::Secretaria, SituacaoDoUsuario::Ativo, $antes, $antes, $antes));
+        $this->em->flush();
+    }
+
+    private function chamadoNoEspelho(MedConta $conta, int $id = 1): void
+    {
+        $antes = new \DateTimeImmutable(self::ANTES);
+        $retrato = RetratoDoChamado::doFato(new FatoDoMed('', 1, 'chamado.atualizado', $antes, self::dadosDoChamado($conta->getIdNoMed(), [], $id)));
+        $this->em->persist(MedChamado::doRetrato($conta, $retrato, $antes, $antes));
+        $this->em->flush();
+    }
+
+    private function indicacaoNoEspelho(MedConta $conta, int $id = 1): void
+    {
+        $antes = new \DateTimeImmutable(self::ANTES);
+        $retrato = RetratoDaIndicacao::doFato(new FatoDoMed('', 1, 'indicacao.atualizada', $antes, self::dadosDaIndicacao($conta->getIdNoMed(), [], $id)));
+        $this->em->persist(MedIndicacao::doRetrato($conta, $retrato, $antes, $antes));
         $this->em->flush();
     }
 

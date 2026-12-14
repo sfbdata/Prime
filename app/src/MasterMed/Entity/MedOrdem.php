@@ -244,4 +244,22 @@ class MedOrdem implements Auditavel
             && $this->conta->getInstanteDoUltimoFato() < $this->respondidaEm
             && AcaoSobreAConta::doTipoDaOrdem($this->tipo)?->cabeEm($this->conta->getSituacao()) === true;
     }
+
+    /**
+     * Esta ordem ainda segura o chamado (a linha aguarda e um pedido novo sobre ele é recusado)? A mesma regra da
+     * conta ({@see seguraAConta()}): sim enquanto o Med não responde e, depois de confirmada, até chegar um fato do
+     * chamado mais novo que a resposta; solta quando o prazo da ordem vence (24 h). O instante do fato é do relógio do
+     * Med e o da resposta é do BlueJus, então o prazo é o teto.
+     */
+    public function seguraOChamado(MedChamado $chamado, \DateTimeImmutable $agora): bool
+    {
+        if ($this->expiraEm <= $agora) {
+            return false;
+        }
+        if ($this->estaAberta()) {
+            return true;
+        }
+
+        return $this->estado === EstadoDaOrdem::Confirmada && $chamado->getInstanteDoUltimoFato() < $this->respondidaEm;
+    }
 }

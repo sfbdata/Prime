@@ -6,10 +6,14 @@ namespace App\MasterMed\Service;
 
 use App\MasterMed\DTO\PlanoDaConferencia;
 use App\MasterMed\DTO\RetratoDoMed;
+use App\MasterMed\Entity\MedChamado;
 use App\MasterMed\Entity\MedConta;
+use App\MasterMed\Entity\MedIndicacao;
 use App\MasterMed\Entity\MedUsuario;
 use App\MasterMed\Enum\SecaoDaConferencia;
+use App\MasterMed\Repository\MedChamadoRepository;
 use App\MasterMed\Repository\MedContaRepository;
+use App\MasterMed\Repository\MedIndicacaoRepository;
 use App\MasterMed\Repository\MedUsuarioRepository;
 
 /**
@@ -22,6 +26,8 @@ final class PlanejadorDaConferencia
     public function __construct(
         private readonly MedContaRepository $contas,
         private readonly MedUsuarioRepository $usuarios,
+        private readonly MedChamadoRepository $chamados,
+        private readonly MedIndicacaoRepository $indicacoes,
     ) {
     }
 
@@ -35,9 +41,75 @@ final class PlanejadorDaConferencia
         foreach ($this->usuarios->todosDoProduto(AplicadorDosFatosDoMed::PRODUTO) as $usuario) {
             $usuarios[PlanoDaConferencia::chaveDoUsuario($usuario->getConta()->getIdNoMed(), $usuario->getIdNoMed())] = $usuario;
         }
+        $chamados = [];
+        foreach ($this->chamados->todosDoProduto(AplicadorDosFatosDoMed::PRODUTO) as $chamado) {
+            $chamados[$chamado->getIdNoMed()] = $chamado;
+        }
+        $indicacoes = [];
+        foreach ($this->indicacoes->todasDoProduto(AplicadorDosFatosDoMed::PRODUTO) as $indicacao) {
+            $indicacoes[$indicacao->getIdNoMed()] = $indicacao;
+        }
         $contasARemover = $this->contasARemover($retrato, $contas);
+        $contasQueSaem = array_flip(array_map(static fn (MedConta $conta): int => $conta->getIdNoMed(), $contasARemover));
 
-        return new PlanoDaConferencia($contas, $usuarios, $contasARemover, $this->usuariosARemover($retrato, $usuarios, $contasARemover));
+        return new PlanoDaConferencia(
+            $contas,
+            $usuarios,
+            $contasARemover,
+            $this->usuariosARemover($retrato, $usuarios, $contasARemover),
+            $chamados,
+            $indicacoes,
+            $this->chamadosARemover($retrato, $chamados, $contasQueSaem),
+            $this->indicacoesARemover($retrato, $indicacoes, $contasQueSaem),
+        );
+    }
+
+    /**
+     * Os chamados das contas removidas saem junto, por CASCADE, e não entram nesta lista.
+     *
+     * @param array<int, MedChamado> $chamados
+     * @param array<int, int>        $contasQueSaem idNoMed da conta => posição (só as chaves importam)
+     *
+     * @return list<MedChamado>
+     */
+    private function chamadosARemover(RetratoDoMed $retrato, array $chamados, array $contasQueSaem): array
+    {
+        $noRetrato = [];
+        foreach ($retrato->itens(SecaoDaConferencia::Chamados) as $fato) {
+            $noRetrato[$fato->inteiro('id')] = true;
+        }
+        $inicio = $retrato->inicio(SecaoDaConferencia::Chamados);
+
+        return array_values(array_filter(
+            $chamados,
+            static fn (MedChamado $chamado): bool => !isset($noRetrato[$chamado->getIdNoMed()])
+                && !isset($contasQueSaem[$chamado->getConta()->getIdNoMed()])
+                && $chamado->getInstanteDoUltimoFato() <= $inicio,
+        ));
+    }
+
+    /**
+     * As indicações das contas removidas saem junto, por CASCADE, e não entram nesta lista.
+     *
+     * @param array<int, MedIndicacao> $indicacoes
+     * @param array<int, int>          $contasQueSaem idNoMed da conta => posição (só as chaves importam)
+     *
+     * @return list<MedIndicacao>
+     */
+    private function indicacoesARemover(RetratoDoMed $retrato, array $indicacoes, array $contasQueSaem): array
+    {
+        $noRetrato = [];
+        foreach ($retrato->itens(SecaoDaConferencia::Indicacoes) as $fato) {
+            $noRetrato[$fato->inteiro('id')] = true;
+        }
+        $inicio = $retrato->inicio(SecaoDaConferencia::Indicacoes);
+
+        return array_values(array_filter(
+            $indicacoes,
+            static fn (MedIndicacao $indicacao): bool => !isset($noRetrato[$indicacao->getIdNoMed()])
+                && !isset($contasQueSaem[$indicacao->getConta()->getIdNoMed()])
+                && $indicacao->getInstanteDoUltimoFato() <= $inicio,
+        ));
     }
 
     /**
