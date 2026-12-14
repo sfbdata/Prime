@@ -134,6 +134,16 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   paciente, outro motivo); liberar artigo "A revisar" ou "Não conforme" avisa e é permitido; o título do artigo não vai à
   trilha nem aos logs; `resultado_da_conferencia` tem 40 e `motivo` 60 caracteres, e o fato com código fora do formato
   da lista fechada é recusado.
+- 14/12, PR 9b (aba Central de Notificações, migration `Version20261214170000`, tabela `med_aviso`): "Novo aviso" é uma
+  janela do painel (título até 80, texto até 500 com quebra de linha, "Some em" opcional a partir de amanhã, válido até o fim do
+  dia no fuso do sistema e enviado em UTC) que grava o aviso e pede `aviso.publicar` (sem conta) no MESMO flush; `publicadoEm`
+  só muda no ponto único da confirmação (`ConfirmadorDaOrdemDoMed`, pelos dois caminhos), e só para a ordem que o aviso guarda.
+  Situação: "Enviada" (Med confirmou) ou "Programada" (pedido aberto, recusado ou sem resposta, com o estado do pedido na linha).
+  Aviso publicado não pode ser retirado (o Med não tem ordem para isso) e a janela avisa antes. Proteção contra envio duplicado:
+  trava pelo conteúdo e recusa do mesmo título e texto criados nos últimos 5 minutos. O alvo da spec NÃO virou coluna: hoje só
+  existe "Todas as contas", porque o Med manda o questionário sempre vazio; o alvo por questionário espera o Med mandar o dado.
+  O "Some em" aceita até 5 anos à frente. A aba não tem contador nem busca (o desenho não tem). Trilha: "Aviso criado" com o
+  responsável, "Todas as contas" e o título, e a resposta do Med; o texto nunca vai para a trilha nem para o log.
 - 14/12, Samuel (desvio do desenho aprovado): **suspender conta pede confirmação**, na mesma janela do excluir (campo
   `confirmada`). Reativar continua com um clique. O servidor recusa suspender sem `confirmada` (nenhuma ordem gravada).
 - 14/12, fidelidade ao desenho (L349): a coluna Site de Contas mostra só o subdomínio de um endereço do BlueJus
@@ -681,7 +691,7 @@ entidades do Master), e uma coluna `produto` onde couber, para o dia em que houv
 | `MedIndicacao` | aba 10 | idNoMed, contaQueIndicou, nomeDoIndicado, data, situacao (sem coluna `premio`: o prêmio vem da situação) |
 | `MedPatrocinio` | aba 17, I8, A5 | patrocinador, segmento, peca, inicio, fim, ufs (nulo = todas), valorMensalCentavos, noAr, ultimaOrdem, criadoPor, criadoPorNome (cadastro do BlueJus, não espelho) |
 | `MedCampanha` | aba 9 | nome, publico, envioEm, enviados, abertura, situacao |
-| `MedAviso` | aba 13 | texto, alvo, data, situacao |
+| `MedAviso` | aba 13 | titulo, texto, expiraEm, publicadoEm (quando o Med CONFIRMOU), ultimaOrdem, criadoEm, criadoPor, criadoPorNome (cadastro do BlueJus, não espelho; sem `alvo`: hoje só "Todas as contas") |
 | `MedRecompensaConcedida` | aba 10 (prêmio) | conta, recompensa (catálogo fixo no código: `RecompensaDoMed`), concedidaEm, pedidos, confirmadaEm, ultimaOrdem; único (conta, recompensa) |
 | `MedConfiguracao` | aba 8 | dominio, modelo, armazenamentoPadrao, usuariosPorConta, agendaPadrao, exigeQuestionario, exigeConferenciaDeCrm |
 | `MedCustoDaConta` | aba 5 | conta, mes, valor (lançado pelo Master, regra 5; avaliar no PR 7 se basta o `LancamentoDeCusto` com categoria Med, sem tabela nova) |
