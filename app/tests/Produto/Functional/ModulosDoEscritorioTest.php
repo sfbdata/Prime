@@ -148,11 +148,16 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         $this->modo('bloqueio');
         $tenant = $this->escritorio(Produto::Ponto);
         self::assertSame(['conta', 'visual', 'escritorio', 'ajuda'], $this->abas($this->abrir($this->primario($tenant), $tenant)), 'sem o Expediente não há Minha tela');
+    }
 
+    #[TestDox('Master sem escritório: sem a aba Escritório, e Conta e segurança continua lá')]
+    public function testMasterSemEscritorioNaoVeAAbaEscritorio(): void
+    {
         $this->client->loginUser($this->pessoa(['ROLE_SUPER_ADMIN'], false));
         $this->marcarTermosAceitos($this->client);
-        $semEscritorio = $this->client->request('GET', '/master');
+        $semEscritorio = $this->client->request('GET', '/master/med');
         self::assertResponseIsSuccessful();
+        self::assertContains('conta', $this->abas($semEscritorio));
         self::assertNotContains('escritorio', $this->abas($semEscritorio), 'sem escritório não há módulos nem integrações');
     }
 
