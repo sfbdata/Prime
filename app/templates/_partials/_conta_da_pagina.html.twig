@@ -1,0 +1,7 @@
+{# De qual conta é esta página (spec protecao-das-abas-na-troca-de-conta). O script leva o número em todo envio, e o
+   ContaDaPaginaListener recusa quando a conta da sessão já é outra. Incluir no <head> de todo layout de dentro que
+   grava, antes dos outros scripts. Sem usuário logado não sai nada. #}
+{% if app.user %}
+<meta name="conta-da-pagina" content="{{ app.user.id }}" data-aviso="{{ 'entrada.conta_trocada.faixa'|trans }}" data-recarregar="{{ 'entrada.conta_trocada.recarregar'|trans }}">
+<script src="{{ asset('js/conta-da-pagina.js') }}"></script>
+{% endif %}

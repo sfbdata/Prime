@@ -1,0 +1,16 @@
+{% extends 'recurso/_layout_simples.html.twig' %}
+
+{# Formulário enviado por uma aba que ficou aberta em outra conta (ContaDaPaginaListener, spec
+   protecao-das-abas-na-troca-de-conta). Status 409: nada foi gravado. Mesma moldura da tela em preparação. Recebe
+   `email`, o da conta que está na sessão. #}
+
+{% block title %}{{ 'entrada.conta_trocada.titulo'|trans }}{% endblock %}
+
+{% block body %}
+<main class="bj-recurso-preparo" role="main">
+    <div class="bj-recurso-preparo-icone" aria-hidden="true"><i class="bi bi-person-exclamation"></i></div>
+    <h1 class="bj-recurso-preparo-titulo">{{ 'entrada.conta_trocada.titulo'|trans }}</h1>
+    <div class="bj-recurso-preparo-texto">{{ 'entrada.conta_trocada.pagina'|trans({email: email}) }}</div>
+    <a class="bj-recurso-preparo-voltar" href="{{ path('homepage') }}">{{ 'entrada.conta_trocada.inicio'|trans }}</a>
+</main>
+{% endblock %}
