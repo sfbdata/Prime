@@ -52,6 +52,11 @@
     <button type="button" class="mmed-ic" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" aria-label="{{ rotulo }}" title="{{ 'master.med.aguardando_dados'|trans }}" data-mmed-aguardando><i class="bi {{ icone }}"></i></button>
 {% endmacro %}
 
+{# Botão de ícone (`.ic`) que é um link (GET, sem formulário): o CSV de uma conta, que o servidor monta e registra. #}
+{% macro icone_link(icone, rotulo, url) %}
+    <a class="mmed-ic" href="{{ url }}" title="{{ rotulo }}" aria-label="{{ rotulo }}"><i class="bi {{ icone }}"></i></a>
+{% endmacro %}
+
 {# Botão de ícone (`.ic`) desligado por regra do momento (Med fora do ar, pedido aberto, CRM já conferido): o motivo vai no title. #}
 {% macro icone_desligado(icone, rotulo, motivo) %}
     <button type="button" class="mmed-ic" disabled aria-disabled="true" aria-label="{{ rotulo }}" title="{{ motivo }}"><i class="bi {{ icone }}"></i></button>

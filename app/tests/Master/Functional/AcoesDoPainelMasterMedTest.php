@@ -299,11 +299,12 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $linha = $this->linhasDeContas($tela)->eq(0);
         self::assertSame('Pedido enviado, aguardando o Med', trim($linha->filter(':scope > span:nth-child(5) > .mmed-sub[data-mmed-pedido="aguardando"]')->text()));
         $acoes = $this->acoesDaLinha($linha)->filter(':scope > button.mmed-ic');
-        self::assertCount(5, $acoes, 'sem formulário: as cinco ações da conta com pedido aberto são botões soltos');
+        self::assertCount(4, $acoes, 'sem formulário: as quatro ações da conta com pedido aberto são botões soltos (o exportar é um link)');
         self::assertCount(0, $this->acoesDaLinha($linha)->filter(':scope > form'));
+        self::assertNotNull($acoes->eq(2)->attr('disabled'));
+        self::assertSame('Aguardando o Med responder ao pedido desta conta.', $acoes->eq(2)->attr('title'));
         self::assertNotNull($acoes->eq(3)->attr('disabled'));
-        self::assertSame('Aguardando o Med responder ao pedido desta conta.', $acoes->eq(3)->attr('title'));
-        self::assertNotNull($acoes->eq(4)->attr('disabled'));
+        self::assertCount(1, $this->acoesDaLinha($linha)->filter(':scope > a.mmed-ic[href$="/dados.csv"]:not([disabled])'), 'o exportar segue ligado com o pedido aberto');
     }
 
     #[TestDox('linha recusada mostra o motivo traduzido; código desconhecido vira "motivo não informado pelo Med"; sem resposta; a mudança de situação limpa')]
@@ -368,7 +369,7 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         $linhas = $this->linhasDeContas($tela);
         foreach ([0, 1] as $i) {
             $acoes = $this->acoesDaLinha($linhas->eq($i))->filter(':scope > button.mmed-ic');
-            foreach ([3, 4] as $k) {
+            foreach ([2, 3] as $k) {
                 self::assertNotNull($acoes->eq($k)->attr('disabled'));
                 self::assertSame('O Med ainda não está conectado.', $acoes->eq($k)->attr('title'));
             }
@@ -402,8 +403,9 @@ final class AcoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertSame('Excluir conta', $excluir->attr('data-mmed-conf-botao'));
         self::assertCount(1, $this->acoesDaLinha($linhas->eq(1))->filter(':scope > form > button[title="Reativar"] i.bi-play-circle'));
         self::assertNull($this->acoesDaLinha($linhas->eq(1))->filter(':scope > form')->eq(0)->attr('data-mmed-confirmar'), 'reativar segue com um clique, sem janela');
-        // Simular e exportar seguem desligados (D5 e PR 10).
-        self::assertCount(2, $ana->filter(':scope > button.mmed-ic[disabled]'));
+        // Simular segue desligado (D5); exportar liga no PR 10, como link para o CSV da conta.
+        self::assertCount(1, $ana->filter(':scope > button.mmed-ic[disabled]'));
+        self::assertCount(1, $ana->filter(':scope > a.mmed-ic[href$="/dados.csv"]:not([disabled])'));
         // A janela de confirmação (desenho 05) existe uma vez, escondida, com Cancelar e o botão da ação.
         $janela = $tela->filter('.mmed-page > .mmed-jan-fundo[data-mmed-conf][hidden]');
         self::assertCount(1, $janela);
