@@ -96,4 +96,19 @@ final class ConversorDaMinutaParaDocxTest extends TestCase
 
         $this->xml('<p>sem fechar');
     }
+
+    #[TestDox('Lista de presença: faixa branca sobre preto, larguras por coluna, cabeçalho cinza repetido e linha que não se parte')]
+    public function testListaDePresenca(): void
+    {
+        $xp = $this->dom($this->xml('<p class="faixa">LISTA</p><table class="assinar"><thead><tr><th width="20%">A</th><th width="80%">B</th></tr></thead><tbody><tr><td>1</td><td></td></tr></tbody></table>'));
+
+        self::assertSame('000000', $xp->evaluate('string(//w:p[1]/w:pPr/w:shd/@w:fill)'));
+        self::assertSame('FFFFFF', $xp->evaluate('string(//w:p[1]//w:color/@w:val)'));
+        self::assertSame('1800', $xp->evaluate('string(//w:gridCol[1]/@w:w)'));
+        self::assertSame('7200', $xp->evaluate('string(//w:tr[2]/w:tc[2]//w:tcW/@w:w)'));
+        self::assertSame(1.0, $xp->evaluate('count(//w:tr[1]/w:trPr/w:tblHeader)'));
+        self::assertSame('D9D9D9', $xp->evaluate('string(//w:tr[1]/w:tc[1]//w:shd/@w:fill)'));
+        self::assertSame(1.0, $xp->evaluate('count(//w:tr[2]/w:trPr/w:cantSplit)'));
+        self::assertSame(0.0, $xp->evaluate('count(//w:tr[2]//w:tblHeader)'));
+    }
 }

@@ -24,6 +24,7 @@
     <div class="vC">
         <div class="vH"><i class="bi bi-broadcast"></i>{{ 'voto.acompanhar.titulo'|trans }}</div>
         <div class="vLin voto-aco-texto">{{ 'voto.assembleia.gestor.acompanhar.texto'|trans }}</div>
+        {% set comPresenca = {} %}
         {% for linha in linhas %}
             {% set espera = linha.p.aguardandoAMesa %}
             {% set indisponivel = espera ? {'data-voto-indisponivel': 'voto.indisponivel.pauta_nao_aberta'|trans} : {} %}
@@ -39,6 +40,12 @@
                 {% set itensMenu = itensMenu|merge([espera
                     ? {rotulo: 'voto.assembleia.gestor.acompanhar.menu.documento'|trans, icone: 'bi-file-earmark-pdf', atributos: indisponivel}
                     : {rotulo: 'voto.assembleia.gestor.acompanhar.menu.documento'|trans, icone: 'bi-file-earmark-pdf', href: path('voto_assembleia_documento_auditoria', {id: linha.a.id, pauta: linha.p.id}), atributos: {'data-voto-documento-auditoria': ''}}]) %}
+            {% endif %}
+            {% if linha.a.cenario.temListaDeVotantes and voto_emite_presenca(linha.a.id) %}
+                {% set comPresenca = comPresenca|merge({('a' ~ linha.a.id): linha.a}) %}
+                {% set itensMenu = itensMenu|merge([espera
+                    ? {rotulo: 'voto.assembleia.gestor.presenca.titulo'|trans, icone: 'bi-person-lines-fill', atributos: indisponivel}
+                    : {rotulo: 'voto.assembleia.gestor.presenca.titulo'|trans, icone: 'bi-person-lines-fill', janela: '#janela-presenca-' ~ linha.a.id}]) %}
             {% endif %}
             <div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}" data-voto-menu-linha>
                 <div class="voto-aco-nome">
@@ -57,5 +64,6 @@
             <div class="vLin voto-aco-vazio">{{ 'voto.acompanhar.vazio'|trans }}</div>
         {% endfor %}
     </div>
+    {% for a in comPresenca %}{% include 'voto/assembleia/_janela_lista_de_presenca.html.twig' with {a: a} only %}{% endfor %}
     {{ render(controller('App\\Voto\\Controller\\CanalDaMesaController::cartao')) }}
 </div>

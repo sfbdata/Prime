@@ -23,10 +23,15 @@ final class HtmlDaMinutaDeAta
         // [[texto]] digitado pelo usuário (título, pauta, opção, nome) nunca vira destaque.
         $marca = bin2hex(random_bytes(8));
         $html = $this->twig->render('voto/assembleia/_minuta_ata_corpo.html.twig', ['ata' => $ata, 'marca' => $marca]);
-        // Caractere que o XML 1.0 não admite (vindo de um título colado) derrubaria a leitura do corpo.
-        $html = (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $html);
+        $html = self::semCaractereInvalido($html);
 
         return (string) preg_replace('/' . $marca . '\[([^\]]*)\]' . $marca . '/', '<mark>[$1]</mark>', $html);
+    }
+
+    /** Tira o caractere que o XML 1.0 não admite (vindo de um título colado), que derrubaria a leitura do corpo. */
+    public static function semCaractereInvalido(string $html): string
+    {
+        return (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $html);
     }
 
     public function folhaDoPdf(AtaDaAssembleia $ata): string

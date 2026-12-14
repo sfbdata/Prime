@@ -655,6 +655,28 @@ voto:
                 nenhum: No unit has voted on this agenda item.
                 faixa: 'Voted between {de}h and {ate}h'
                 comprovante: 'Receipt: {codigo}'
+            # Lista de presença para registro em cartório (modelo do Farlei de 14/12/2026).
+            presenca:
+                titulo: Attendance list
+                texto: 'Who took part in the voting, in unit order, with room for a handwritten signature. It is part of the documents for registration.'
+                incluir_cpf: Include CPF.
+                incluir_cpf_texto: Where the record has no CPF, the cell is left blank.
+                restrito: 'The list contains personal data. Share it only with those who need it for the registration.'
+                baixar_word: Download Word
+                baixar_pdf: Download PDF
+                sucesso: Attendance list generated.
+                sucesso_timbrado: Attendance list generated on letterhead.
+                falhou: 'The attendance list could not be generated.'
+                abertura: 'On {data}, at {hora}{convocacao}, {local}, the people listed below took part in the assembly.'
+                convocacao: ', call no. {n}'
+                sala_virtual: 'in the virtual room {link}'
+                local: 'at {local}'
+                finalidade: 'This is the attendance list that forms part of the assembly documents for registration, and participation took place by electronic voting on the BlueJus Voto platform.'
+                parcial: 'PARTIAL LIST, generated on {data}, at {hora}: voting has not ended yet.'
+                faixa: ATTENDANCE LIST
+                coluna_nome: Name
+                coluna_cpf: CPF
+                coluna_assinatura: Signature
             relatorio:
                 titulo: 'Report: {titulo}'
                 fechar: Close
