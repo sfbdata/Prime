@@ -61,6 +61,23 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - A trilha de Auditoria sai do que o BlueJus guarda (ordens e respostas, conferências de CRM, contas criadas, mensagens
     recusadas), sem `audit_log` e sem decifrar a ordem; 12 meses, 1000 linhas, teto de 200 nas mensagens recusadas. A
     aba tem conteúdo mesmo sem conta viva.
+- 14/12, **P7b** (esta entrega): Métricas, Configurações globais e custo do Med no Financeiro. Uma migration
+  (`med_site_do_dia` e `med_configuracao`). Decisões:
+  - `site.visitas_do_dia` entra no espelho (`MedSiteDoDia`, único por conta, dia e origem; fato mais antigo é
+    descartado). Outros `site.*` seguem sem espelho. Métricas: janela de 30 dias, conversão = contatos sobre visitas
+    com uma casa; duas origens com mais visitas (empate pela ordem do enum); sem fato aparece "-".
+  - Configurações é um HISTÓRICO: cada salvamento é uma linha em `med_configuracao` e a vigente é a última. Sem linha,
+    os campos mostram o padrão sugerido (`bluejus.com.br`, modelo de fábrica, 2 GB, 3 usuários, agenda fechada, as duas
+    travas ligadas). Salvar sem mudança não cria linha. Domínio vazio mantém o atual. A trilha de auditoria mostra uma
+    linha por salvamento ("Todas as contas").
+  - `EnvioDaConfiguracaoAoMed` existe e fica DESLIGADO (`$ligado = false` no construtor, sem env). Para ligar: passar
+    `$ligado: true` na definição do serviço, só depois de o Med confirmar o tipo de ordem. As chaves de
+    `configuracao.definir` (`dominio`, `modelo`, `armazenamentoPadraoBytes`, `usuariosPorConta`, `agendaPadrao`,
+    `exigeQuestionario`, `exigeConferenciaDeCrm`) são PROPOSTA do BlueJus: o PR do Med precisa confirmá-las.
+  - `PainelDoMasterMedOutput::DOMINIO_DOS_SITES` segue `bluejus.com.br` até o Med confirmar (regra 8).
+  - Custo: categoria `CategoriaDeCusto::Med` ("Med BlueJus"). Fica fora de todos os números e do quadro por categoria
+    da tela de Custos (condição a); a lista de lançamentos mostra todos, com a marca "soma só no Med". O Financeiro
+    do painel usa o total do mês corrente da categoria; resultado = custo com sinal negativo, receita e ajustes zero.
 - Nenhuma pergunta da spec está pendente. Criar o DNS do domínio é ação do Samuel, quando o Med for ao ar. Seguem
   com os advogados, sem travar a implementação, os itens J1 a J4 da seção 6 (inclui o prazo de guarda do nome do
   médico indicado).

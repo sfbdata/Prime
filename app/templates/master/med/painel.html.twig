@@ -321,11 +321,14 @@
     </section>
 
     {# ---------- Financeiro (V.fin, L401-419): os 4 números em zero, sem clique (data-kpi sem data-ir no desenho) ---------- #}
-    {# Custo e ajustes ainda não têm fonte: "-" (nunca R$ 0,00). A mensalidade é sempre zero, o plano é gratuito. #}
+    {# Por conta, custo e ajustes seguem "-" (sem rateio nem fonte, nunca R$ 0,00). A mensalidade é sempre zero, o plano é gratuito. #}
     <section class="mmed-secao" id="mmed-secao-fin" data-mmed-secao="fin" role="tabpanel" aria-labelledby="mmed-aba-fin" hidden>
         <div class="mmed-kp">
+            {# Receita e ajustes seguem zero (PR 8). Custo é a soma dos lançamentos Med do mês corrente; resultado = receita + ajustes - custo. #}
+            {% set custoDoMes = painel.custoDoMesEmCentavos / 100 %}
+            {% set valoresDoFin = {receita: zeroEmReais, ajustes: zeroEmReais, custo: 'master.med.moeda'|trans({valor: custoDoMes}), resultado: 'master.med.moeda'|trans({valor: -custoDoMes})} %}
             {% for k in ['receita', 'ajustes', 'custo', 'resultado'] %}
-                <div data-mmed-kpi="fin-{{ k }}"><small>{{ ('master.med.fin.' ~ k)|trans }}</small><b>{{ zeroEmReais }}</b><span>{{ ('master.med.fin.' ~ k ~ '_linha')|trans }}</span></div>
+                <div data-mmed-kpi="fin-{{ k }}"><small>{{ ('master.med.fin.' ~ k)|trans }}</small><b>{{ valoresDoFin[k] }}</b><span>{{ ('master.med.fin.' ~ k ~ '_linha')|trans }}</span></div>
             {% endfor %}
         </div>
         <div class="mmed-card">
@@ -401,23 +404,36 @@
     </section>
 
     {# ---------- Configurações globais (V.config, L444-457) ----------
-       Os campos do desenho, desativados e sem valor: a configuração do Med ainda não existe, e qualquer valor marcado
-       seria afirmação falsa. O endereço "Cada conta publica em nome.<domínio>" volta quando o domínio existir. #}
+       Os campos do desenho, ligados a um POST de verdade (master_med_configuracao_salvar). Sem linha salva mostram o
+       padrão sugerido; com linha, o que está vigente e, no lugar do `#ok` do desenho, quem salvou e quando. O que o
+       Master salva fica guardado no BlueJus: só vale no Med depois que ele confirmar (regra 8 da spec). #}
+    {% set cfg = painel.configuracao %}
+    {% set v = cfg.valores %}
     <section class="mmed-secao" id="mmed-secao-config" data-mmed-secao="config" role="tabpanel" aria-labelledby="mmed-aba-config" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.config'|trans, 'master.med.config.subtitulo'|trans) }}
-            <div class="mmed-sc"><div class="mmed-g2">
-                <label class="mmed-f">{{ 'master.med.config.dominio'|trans }}<input class="mmed-in" type="text" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"></label>
-                <label class="mmed-f">{{ 'master.med.config.modelo'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.modelo_neutro'|trans }}</option></select><small>{{ 'master.med.config.modelo_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.armazenamento'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>1</option><option>2</option><option>5</option></select><small>{{ 'master.med.config.armazenamento_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>2</option><option>3</option><option>5</option></select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
-                <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"><option value="" selected></option><option>{{ 'master.med.config.agenda_fechada'|trans }}</option><option>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
-                <div class="mmed-f">{{ 'master.med.config.travas'|trans }}<span class="mmed-travas">
-                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_questionario'|trans }}</label>
-                    <label><input type="checkbox" disabled aria-disabled="true" aria-describedby="mmed-aguardando-motivo" title="{{ aguardando }}"> {{ 'master.med.config.trava_crm'|trans }}</label>
-                </span></div>
-            </div></div>
-            <div class="mmed-rod">{{ bloco.aguardando('mmed-b-p', 'bi-check2', 'master.med.config.salvar'|trans) }}</div>
+            <form class="mmed-fm" method="post" action="{{ path('master_med_configuracao_salvar') }}" data-mmed-configuracao>
+                <input type="hidden" name="_token" value="{{ csrf_token('master_med_configuracao_salvar') }}">
+                <div class="mmed-sc"><div class="mmed-g2">
+                    <label class="mmed-f">{{ 'master.med.config.dominio'|trans }}<input class="mmed-in" type="text" name="dominio" value="{{ v.dominio }}" maxlength="253" autocomplete="off" spellcheck="false"><small>{{ 'master.med.config.dominio_dica'|trans({dominio: v.dominio}) }}</small></label>
+                    <label class="mmed-f">{{ 'master.med.config.modelo'|trans }}<select class="mmed-in" name="modelo"><option value="fabrica"{{ v.modelo.value == 'fabrica' ? ' selected' }}>{{ 'master.med.config.modelo_fabrica'|trans }}</option><option value="neutro"{{ v.modelo.value == 'neutro' ? ' selected' }}>{{ 'master.med.config.modelo_neutro'|trans }}</option></select><small>{{ 'master.med.config.modelo_dica'|trans }}</small></label>
+                    <label class="mmed-f">{{ 'master.med.config.armazenamento'|trans }}<select class="mmed-in" name="armazenamento">{% for gb in [1, 2, 5] %}<option value="{{ gb }}"{{ v.armazenamentoEmGb == gb ? ' selected' }}>{{ gb }}</option>{% endfor %}</select><small>{{ 'master.med.config.armazenamento_dica'|trans }}</small></label>
+                    <label class="mmed-f">{{ 'master.med.config.usuarios'|trans }}<select class="mmed-in" name="usuarios">{% for n in [2, 3, 5] %}<option value="{{ n }}"{{ v.usuariosPorConta == n ? ' selected' }}>{{ n }}</option>{% endfor %}</select><small>{{ 'master.med.config.usuarios_dica'|trans }}</small></label>
+                    <label class="mmed-f">{{ 'master.med.config.agenda'|trans }}<select class="mmed-in" name="agenda"><option value="fechada"{{ v.agenda.value == 'fechada' ? ' selected' }}>{{ 'master.med.config.agenda_fechada'|trans }}</option><option value="aberta"{{ v.agenda.value == 'aberta' ? ' selected' }}>{{ 'master.med.config.agenda_aberta'|trans }}</option></select><small>{{ 'master.med.config.agenda_dica'|trans }}</small></label>
+                    <div class="mmed-f">{{ 'master.med.config.travas'|trans }}<span class="mmed-travas">
+                        <label><input type="checkbox" name="exige_questionario" value="1"{{ v.exigeQuestionario ? ' checked' }}> {{ 'master.med.config.trava_questionario'|trans }}</label>
+                        <label><input type="checkbox" name="exige_crm" value="1"{{ v.exigeConferenciaDeCrm ? ' checked' }}> {{ 'master.med.config.trava_crm'|trans }}</label>
+                    </span></div>
+                </div></div>
+                <div class="mmed-rod">
+                    <button type="submit" class="mmed-b mmed-b-p"><i class="bi bi-check2"></i>{{ 'master.med.config.salvar'|trans }}</button>
+                    {% if cfg.salva %}
+                        <span class="mmed-ok" data-mmed-config-salva>{{ 'master.med.config.salva'|trans({data: cfg.salvaEm|date('d/m/Y'), hora: cfg.salvaEm|date('H:i'), nome: cfg.salvaPorNome}) }}</span>
+                    {% else %}
+                        <span class="mmed-sub" data-mmed-config-padrao>{{ 'master.med.config.sem_salva'|trans }}</span>
+                    {% endif %}
+                </div>
+            </form>
         </div>
     </section>
 
@@ -473,11 +489,32 @@
     </section>
 
     {# ---------- Métricas e cookies (V.metr, L516-525) ---------- #}
+    {# Uma linha por conta viva e não suspensa, com a soma dos 30 dias terminados hoje (spec §4, regra 14). Conta sem fato
+       no período: "-" e "sem visita registrada em 30 dias", nunca "0%". Nada do visitante. #}
     <section class="mmed-secao" id="mmed-secao-metr" data-mmed-secao="metr" role="tabpanel" aria-labelledby="mmed-aba-metr" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.metr'|trans, 'master.med.metr.subtitulo'|trans) }}
             {{ bloco.aviso('mmed-trava', 'bi-shield-lock', 'master.med.metr.regra'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.metricas %}
+                {{ bloco.cabecalho('mmed-gdes', [['bi-person-badge', 'medico'], ['bi-eye', 'visitas'], ['bi-graph-up', 'conversao'], ['bi-signpost', 'origem'], ['bi-shield', 'privacidade']]) }}
+                {% for m in painel.metricas %}
+                    <div class="mmed-tr mmed-gdes{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-metrica>
+                        <span data-r="{{ 'master.med.rotulo.medico'|trans }}">{{ bloco.medico(m.nome, m.iniciais, m.crm, m.rqe) }}</span>
+                        {% if m.temRegistro %}
+                            <span data-r="{{ 'master.med.rotulo.visitas'|trans }}"><b>{{ m.visitas }}</b><span class="mmed-sub">{{ 'master.med.metr.visitas_sub'|trans }}</span></span>
+                            <span data-r="{{ 'master.med.rotulo.conversao'|trans }}">{% if m.conversao is not null %}<b>{{ 'master.med.metr.conversao'|trans({valor: m.conversao}) }}</b><span class="mmed-sub">{{ 'master.med.metr.conversao_sub'|trans }}</span>{% else %}-{% endif %}</span>
+                            <span data-r="{{ 'master.med.rotulo.origem'|trans }}">{% if m.origens %}<span class="mmed-pfc">{% if m.origens|length == 2 %}{{ 'master.med.metr.origem_duas'|trans({a: ('master.med.metr.origem.' ~ m.origens[0].value)|trans, b: ('master.med.metr.origem.' ~ m.origens[1].value)|trans}) }}{% else %}{{ ('master.med.metr.origem.' ~ m.origens[0].value)|trans }}{% endif %}</span>{% else %}-{% endif %}</span>
+                        {% else %}
+                            <span data-r="{{ 'master.med.rotulo.visitas'|trans }}"><b>-</b><span class="mmed-sub">{{ 'master.med.metr.sem_visita'|trans }}</span></span>
+                            <span data-r="{{ 'master.med.rotulo.conversao'|trans }}">-</span>
+                            <span data-r="{{ 'master.med.rotulo.origem'|trans }}">-</span>
+                        {% endif %}
+                        <span data-r="{{ 'master.med.rotulo.privacidade'|trans }}">{{ bloco.selo('master.med.metr.selo'|trans, 'ok') }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
         </div>
     </section>
 

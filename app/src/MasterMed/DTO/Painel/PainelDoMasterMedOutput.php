@@ -7,7 +7,11 @@ namespace App\MasterMed\DTO\Painel;
 /** Tudo que as quatro abas do grupo 1 do /master/med mostram, montado pelo `MontarPainelDoMasterMedUseCase`. */
 final readonly class PainelDoMasterMedOutput
 {
-    /** Domínio dos sites dos médicos, até a configuração global (PR 7) trazer o valor guardado. */
+    /**
+     * Domínio dos sites dos médicos no indicador "Sites publicados". NÃO segue o domínio salvo nas Configurações
+     * globais: pela regra 8 da spec, a mudança só vale depois que o Med confirmar (ordem `configuracao.definir`, ainda
+     * desligada), então o indicador fica com este valor até lá.
+     */
     public const DOMINIO_DOS_SITES = 'bluejus.com.br';
 
     /**
@@ -17,6 +21,7 @@ final readonly class PainelDoMasterMedOutput
      * @param list<AlertaDoPainel>       $alertas
      * @param list<ConsumoDaContaDoPainel>      $consumoPorConta     Planos, Financeiro e Desempenho (P7a)
      * @param list<LinhaDeAuditoriaDoPainel>    $auditoria           a trilha, da mais nova para a mais velha (P7a)
+     * @param list<MetricaDaContaDoPainel>      $metricas            uma linha por conta viva não suspensa (P7b)
      */
     public function __construct(
         public IndicadoresDoPainel $indicadores,
@@ -32,6 +37,10 @@ final readonly class PainelDoMasterMedOutput
         public bool $medConectado = false,
         public array $consumoPorConta = [],
         public array $auditoria = [],
+        public array $metricas = [],
+        public ?ConfiguracaoDoPainel $configuracao = null,
+        /** Soma dos lançamentos de custo da categoria Med no mês corrente, em centavos (Financeiro, P7b). */
+        public int $custoDoMesEmCentavos = 0,
     ) {
     }
 

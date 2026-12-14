@@ -485,6 +485,8 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
 
         self::assertCount(1, $tela->filter('section[data-mmed-secao="contas"] > .mmed-card > .mmed-tr')->reduce(fn (Crawler $l): bool => str_contains($l->text(), 'Médico sem nome')));
 
+        // "Geovanna" só aparece no rótulo do modelo de fábrica, texto do desenho 21 (aba Configurações).
+        $html = str_replace('Modelo de fábrica (site da Dra. Geovanna)', '', $html);
         foreach (['Geovanna', 'Ricardo Teles Monteiro', 'Rede Drogaria Vida', 'Hospital Santa Clara', 'Farlei Assis da Rocha', 'Luana Freire'] as $demonstracao) {
             self::assertStringNotContainsString($demonstracao, $html);
         }

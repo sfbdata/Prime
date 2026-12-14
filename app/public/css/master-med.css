@@ -358,3 +358,4 @@
     .mmed-page .mmed-tr { grid-template-columns: 1fr 1fr !important; column-gap: 20px; padding: 14px !important; }
     .mmed-page .mmed-tr > span { padding: 4px 0; }
 }
+.mmed-page .mmed-ok { font-size: 13.5px; color: #1e7b45; }
