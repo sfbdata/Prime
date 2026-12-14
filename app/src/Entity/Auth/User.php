@@ -311,6 +311,19 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
         return $this->doisFatoresAtivadoEm;
     }
 
+    /**
+     * O que assina o cookie de "Manter conectado" (`signature_properties` do security.yaml): a senha e, com a
+     * verificação ativa, o instante da ativação. O login que leu o usuário antes da ativação assina sem esse instante,
+     * e o cookie dele não vale depois. Sem a verificação o valor é só a senha, igual ao padrão do Symfony: os cookies
+     * que já existiam continuam valendo.
+     */
+    public function getAssinaturaDoManterConectado(): string
+    {
+        $senha = (string) $this->getPassword();
+
+        return $this->temDoisFatores() ? $senha . '|duas-etapas:' . $this->doisFatoresAtivadoEm?->getTimestamp() : $senha;
+    }
+
     public function getDoisFatoresSegredo(): ?string
     {
         return $this->doisFatoresSegredo;

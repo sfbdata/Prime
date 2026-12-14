@@ -248,6 +248,8 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
             $resposta->isRedirect() && str_contains((string) $resposta->headers->get('Location'), '/login'),
             'o cookie entra sem o código, sem voltar ao /login',
         );
+        self::assertTrue($this->logado($client), 'a pessoa está logada');
+        self::assertNotSame('/login', $this->destino($client));
         self::assertNull($this->pendencia($client), 'a volta pelo cookie não cria pendência');
         self::assertNotNull($client->getCookieJar()->get('REMEMBERME'), 'o cookie continua');
     }
@@ -325,6 +327,22 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
 
         self::assertSame('/oauth/authorize', $this->destino($client));
+        self::assertSame('client_id=abc', parse_url((string) $client->getResponse()->headers->get('Location'), \PHP_URL_QUERY));
+    }
+
+    #[TestDox('O segredo não abre (chave do servidor trocada ou ausente): 503, ninguém entra')]
+    public function testSegredoQueNaoAbre(): void
+    {
+        $client = $this->cliente();
+        $user = $this->conta(true);
+        $this->entrarComSenha($client, $user);
+        $this->em()->getConnection()->executeStatement('UPDATE "user" SET dois_fatores_segredo = ? WHERE id = ?', ['cifra-estragada', $user->getId()]);
+
+        $client->request('POST', '/login/segunda-etapa', ['codigo' => $this->codigo(), '_token' => $this->token($client)], [], ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        self::assertResponseStatusCodeSame(503);
+        self::assertSame('indisponivel', json_decode((string) $client->getResponse()->getContent(), true)['erro']);
+        self::assertFalse($this->logado($client));
     }
 
     private function recarregar(User $user): User

@@ -28,7 +28,7 @@ emails:
         se_nao_foi: Se não foi você, troque a sua senha agora.
         botao: Trocar a senha
         nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
-    # Aviso da verificação em duas etapas (App\Auth\DoisFatores\AvisoDeSeguranca); o assunto fica no PHP.
+    # Aviso da verificação em duas etapas (App\Auth\DoisFatores\AvisoDeSeguranca); o assunto é o título.
     aviso_dois_fatores:
         titulo: Aviso de segurança do BlueJus
         ola: 'Olá, {nome}!'

@@ -18,6 +18,7 @@ entrada:
         tentativas: 'Too many attempts. Sign in with your password again in {minutos, plural, one {# minute} other {# minutes}}.'
         token: The page was open for too long. Try again.
         google_falhou: Could not sign in with Google. Try again.
+        indisponivel: Two-step verification is unavailable right now. Try again later.
     # Master sign-up policy notice (spec login-config-cadastro): in place of "Create account" and when the entrances refuse.
     cadastro:
         aviso:

@@ -55,7 +55,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
             $saida = $useCase->executar($usuario, self::codigo($request));
-            self::manterEstaSessao($request, $saida->corte);
+            self::manterEstaSessao($request, $usuario, $saida->corte);
 
             return new JsonResponse(['ok' => true, 'codigosDeRecuperacao' => $saida->codigos]);
         });
@@ -65,7 +65,7 @@ final class DuasEtapasDoPerfilController extends AbstractController
     public function desativar(Request $request, DesativarDoisFatoresUseCase $useCase): JsonResponse
     {
         return $this->responder($request, function (User $usuario) use ($useCase, $request): JsonResponse {
-            self::manterEstaSessao($request, $useCase->executar($usuario, self::codigo($request)));
+            self::manterEstaSessao($request, $usuario, $useCase->executar($usuario, self::codigo($request)));
 
             return new JsonResponse(['ok' => true]);
         });
@@ -123,10 +123,11 @@ final class DuasEtapasDoPerfilController extends AbstractController
     }
 
     /** As outras sessões caíram no corte; esta fica marcada logo depois dele (como no "Sair de todos os aparelhos"). */
-    private static function manterEstaSessao(Request $request, ?\DateTimeImmutable $corte): void
+    private static function manterEstaSessao(Request $request, User $usuario, ?\DateTimeImmutable $corte): void
     {
         if (null !== $corte) {
             $request->getSession()->set(SessaoEncerradaEmTodosOsAparelhosListener::ENTROU_EM, $corte->getTimestamp() + 1);
+            $request->getSession()->set(SessaoEncerradaEmTodosOsAparelhosListener::DUAS_ETAPAS_VISTAS, SessaoEncerradaEmTodosOsAparelhosListener::ativacaoDe($usuario));
         }
     }
 

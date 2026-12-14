@@ -56,6 +56,7 @@ final class DuasEtapasDoPerfilControllerTest extends JusPrimeWebTestCase
         self::assertCount(8, $fim['codigosDeRecuperacao']);
         self::assertTrue($this->recarregar($user)->temDoisFatores());
         self::assertEmailCount(1);
+        self::assertEmailSubjectContains(self::getMailerMessage(), 'Aviso de segurança do BlueJus');
         self::assertStringContainsString('foi ativada', (string) self::getMailerMessage()?->getHtmlBody());
     }
 

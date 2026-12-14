@@ -64,8 +64,10 @@ security:
                 samesite: lax
                 # Token persistente (auditoria 3.29): cada cookie é uma série na tabela rememberme_token. Sair apaga a
                 # série, então o cookie copiado antes do logout não entra mais. O banco guarda só o HMAC do valor
-                # (TokenDoManterConectado). A senha segue no token (signature_properties padrão): trocar a senha
-                # continua derrubando todos os cookies.
+                # (TokenDoManterConectado). A senha segue no token: trocar a senha continua derrubando todos os cookies.
+                # Com a verificação em duas etapas ativa entra também o instante da ativação
+                # (User::getAssinaturaDoManterConectado); sem ela o valor é igual ao padrão do Symfony.
+                signature_properties: [assinaturaDoManterConectado]
                 token_provider:
                     service: App\Security\TokenDoManterConectado
                 # O mesmo serviço confere o valor (pelo HMAC); sem isto o Symfony põe o CacheTokenVerifier, que compara em claro.

@@ -88,6 +88,10 @@ O monitor de login do Master não registra a pendência como falha de senha.
   `Security::login`). Voltar pelo cookie não pede o código: o cookie é a prova de que a pessoa passou pelas
   duas etapas naquele aparelho. Por isso ativar a verificação apaga as séries de "Manter conectado" do
   usuário (`EncerrarManterConectadoDoUsuario`); desativar e zerar também.
+  Um login que leu o usuário antes da ativação poderia gravar a série depois desse DELETE. Por isso a
+  assinatura do cookie (`signature_properties`) é `User::getAssinaturaDoManterConectado`: a senha e, com a
+  verificação ativa, o instante da ativação. Sem a verificação o valor é igual ao padrão do Symfony, e os
+  cookies que já existiam continuam valendo.
 - **Google e Facebook**: o mesmo listener vale para os três autenticadores (`UserAuthenticator`,
   `GoogleAuthenticator`, `FacebookAuthenticator`), senão o login social seria um atalho. Hoje o botão do
   Google fica escondido sem credencial e nada muda nisso. Se a entrada pelo Google precisar ligar o
@@ -110,6 +114,9 @@ O monitor de login do Master não registra a pendência como falha de senha.
 
 Ativar, desativar ou zerar derruba as outras sessões abertas do usuário (o mesmo corte do "Sair de todos os
 aparelhos") e os cookies de "Manter conectado". A sessão de quem fez a mudança continua.
+
+A sessão guarda a ativação que o login viu. Se o banco diz outra, a sessão cai, mesmo aberta depois do corte:
+é o login que leu o usuário antes da ativação e não passou pelo código.
 
 ## Aviso por e-mail
 

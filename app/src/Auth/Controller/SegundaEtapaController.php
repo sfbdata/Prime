@@ -13,6 +13,7 @@ use App\Entity\Auth\User;
 use App\Repository\UserRepository;
 use App\Security\PedidoDeNavegacao;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,6 +41,7 @@ final class SegundaEtapaController extends AbstractController
         private readonly ConclusaoDaEntrada $conclusao,
         private readonly TranslatorInterface $tradutor,
         private readonly ClockInterface $relogio,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -63,6 +65,11 @@ final class SegundaEtapaController extends AbstractController
             return $this->encerrar($request, 'tentativas', $this->tradutor->trans('entrada.duas_etapas.tentativas', ['minutos' => $e->minutos]), Response::HTTP_TOO_MANY_REQUESTS);
         } catch (ForaDeOrdem) {
             return $this->encerrar($request, 'expirada', $this->tradutor->trans('entrada.duas_etapas.expirada'), Response::HTTP_CONFLICT);
+        } catch (\RuntimeException $e) {
+            // A chave do servidor faltou ou não abriu o segredo: falha fechada, ninguém entra.
+            $this->logger->error('Verificação em duas etapas indisponível na entrada.', ['exception' => $e]);
+
+            return $this->recusar($request, 'indisponivel', $this->tradutor->trans('entrada.duas_etapas.indisponivel'), Response::HTTP_SERVICE_UNAVAILABLE);
         }
         if (!$valeu) {
             return $porRecuperacao
