@@ -212,7 +212,7 @@ final class PedirMudancaDaContaDoMedTest extends KernelTestCase
         self::assertSame(3, $this->totalDeOrdens(), 'a pendente de mais de 24 h (prazo vencido) não segura o clique');
     }
 
-    #[TestDox('ordem confirmada segura a conta até o fato do Med chegar ao espelho; o fato mais novo ou o prazo de 24 h solta')]
+    #[TestDox('ordem confirmada segura a conta até a mudança chegar ao espelho; a situação nova da conta ou o prazo de 24 h solta')]
     public function testConfirmadaSeguraAteOEspelhoMudar(): void
     {
         $conta = $this->conta(SituacaoDaConta::Ativa);

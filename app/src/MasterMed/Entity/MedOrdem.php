@@ -228,6 +228,8 @@ class MedOrdem implements Auditavel
      * depois de confirmada, até a mudança chegar ao espelho: entre a resposta e o fato da conta a situação antiga ainda
      * aparece, e um segundo clique mandaria a mesma ordem. Solta quando a ação já não cabe na conta, quando chega um
      * fato da conta mais novo que a resposta ou quando o prazo da ordem vence (24 h), o que vier primeiro.
+     * O instante do fato é do relógio do Med e o da resposta da chamada é do BlueJus: com os relógios diferentes a conta
+     * pode soltar um pouco antes ou só pela mudança de situação, e o prazo é o teto.
      */
     public function seguraAConta(\DateTimeImmutable $agora): bool
     {

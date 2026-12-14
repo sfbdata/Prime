@@ -200,7 +200,8 @@ final class MontarPainelDoMasterMedUseCase
     }
 
     /**
-     * O estado do último pedido da conta: enquanto ele segura a conta (MedOrdem::seguraAConta) é "aguardando"; recusado e sem resposta (expirou) aparecem até
+     * O estado do último pedido da conta: enquanto ele segura a conta (MedOrdem::seguraAConta) é "aguardando";
+     * recusado e sem resposta (expirou) aparecem até
      * o próximo pedido ou até a situação da conta mudar (a ação já não cabe nela); confirmado e já no espelho não mostra nada.
      */
     private function pedidoDaConta(MedConta $conta, ?MedOrdem $ordem, \DateTimeImmutable $agora): PedidoDaContaDoPainel
