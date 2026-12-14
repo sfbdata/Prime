@@ -12,7 +12,8 @@
   const ov = () => document.getElementById('bjcf-ov');
   const aberto = () => { const o = ov(); return !!o && !o.hidden; };
   const lista = () => $('[data-bjcf-lista]', ov());
-  const itens = () => Array.from(lista().querySelectorAll('.bjcf-item'));
+  /* Sem o Expediente a seção MENU SUPERIOR não existe: lista vazia, e o resto da janela (foco, Restaurar) segue. */
+  const itens = () => { const l = lista(); return l ? Array.from(l.querySelectorAll('.bjcf-item')) : []; };
 
   function post(url, corpo) {
     const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';

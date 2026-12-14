@@ -8,7 +8,7 @@ const path = require('node:path');
  * js/configuracoes-usuario.js: o menu lateral do modal Configurações (desenho bj-config.js de 14/12/26). DOM de mentira,
  * só com o que as abas usam; a marcação de verdade é conferida em ModalDeConfiguracoesTest.
  */
-function ambiente() {
+function ambiente({ comAtalhos = true } = {}) {
     const no = (dataset = {}, marcas = []) => {
         const atributos = {};
 
@@ -23,7 +23,7 @@ function ambiente() {
     const painel = no(); const x = no({}, ['[data-bjcf-x]']); const cookies = no({}, ['[data-bjcf-cookies]']); const abridor = no({}, ['[data-bj-cfg]']);
     const modal = Object.assign(no(), {
         hidden: true,
-        querySelector: (s) => ({ '[data-bjcf-painel]': painel, '[data-bjcf-x]': x, '[data-bjcf-lista]': { querySelectorAll: () => [] } }[s] || null),
+        querySelector: (s) => ({ '[data-bjcf-painel]': painel, '[data-bjcf-x]': x, '[data-bjcf-lista]': comAtalhos ? { querySelectorAll: () => [] } : null }[s] || null),
         querySelectorAll: (s) => ({ '[data-bjcf-aba]': abas, '[data-bjcf-pagina]': paginas }[s] || []),
     });
     const ouvintes = {};
@@ -81,4 +81,11 @@ test('Preferências de cookies fecha o modal e deixa o clique seguir até o cook
     assert.equal(a.modal.hidden, true);
     assert.equal(e.parado, false);
     assert.equal(e.impedido, false);
+});
+
+test('sem o Expediente não há a lista de atalhos: a janela abre e o foco vai para o X', () => {
+    const a = ambiente({ comAtalhos: false });
+    a.clicar(a.abridor);
+    assert.equal(a.modal.hidden, false);
+    assert.equal(a.x.focado, 1);
 });
