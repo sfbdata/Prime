@@ -505,14 +505,14 @@ final class LoginDeContaAConfirmarTest extends JusPrimeWebTestCase
         $this->enviarLogin($client, (string) $user->getEmail(), self::SENHA);
         self::assertSame($user->getId(), $this->chaveNaSessao($client));
 
-        // O Master logado continua vendo a tela de entrada: é por ela que se confere o que sobrou da outra pessoa.
+        // Em ?ver=1 o Master logado vê a tela de entrada: é por ela que se confere o que sobrou da outra pessoa.
         $master = $this->conta(aConfirmar: false)->setRoles(['ROLE_SUPER_ADMIN']);
         $this->em()->flush();
         $this->enviarLogin($client, (string) $master->getEmail(), self::SENHA);
         self::assertEntrouPeloVeu($client);
         self::assertNull($this->chaveNaSessao($client));
 
-        $tela = $client->request('GET', '/login');
+        $tela = $client->request('GET', '/login?ver=1');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $tela->filter('#lgReenviar, form#lgReenvio'));
         self::assertStringNotContainsString((string) $user->getEmail(), (string) $client->getResponse()->getContent());

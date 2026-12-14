@@ -49,9 +49,7 @@ final class SecurityController extends AbstractController
     {
         $logado = $this->getUser();
         $usuario = $logado instanceof User ? $logado : null;
-        // `all()` porque `?ver[]=1` faria o `get()` lançar.
-        $masterVendoATela = PaginaDeEntrada::ehMaster($usuario) && ($request->query->all()['ver'] ?? null) === '1';
-        if ($logado !== null && !$masterVendoATela) {
+        if ($logado !== null && !self::masterVendoATela($usuario, $request)) {
             return $this->redirectToRoute('homepage');
         }
 
@@ -86,6 +84,12 @@ final class SecurityController extends AbstractController
             'produtoDoCadastro' => $request->hasSession() ? ProdutoDoCadastro::ler($request->getSession())?->value : null,
             'segundaEtapa' => PendenciaDaSegundaEtapa::paraATela($request, time()), // a janela do código (spec duas-etapas)
         ]);
+    }
+
+    /** Só o Master, em `?ver=1`, vê a tela estando logado. `all()` porque `?ver[]=1` faria o `get()` lançar. */
+    private static function masterVendoATela(?User $usuario, Request $request): bool
+    {
+        return PaginaDeEntrada::ehMaster($usuario) && ($request->query->all()['ver'] ?? null) === '1';
     }
 
     /**
