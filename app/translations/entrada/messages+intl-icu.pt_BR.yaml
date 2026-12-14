@@ -9,6 +9,14 @@ entrada:
         expirada: Sua sessão expirou por inatividade. Entre novamente.
         # "Sair de todos os aparelhos" no Meu Perfil: o aparelho que ficou de fora vê isto no /login.
         encerrada_em_todos: Sua sessão foi encerrada em todos os aparelhos. Entre novamente.
+    # Aba que ficou aberta em outra conta (ContaDaPaginaListener, spec protecao-das-abas-na-troca-de-conta).
+    conta_trocada:
+        titulo: Você trocou de conta
+        pagina: 'Esta página foi aberta em outra conta, e nada foi gravado. Agora você está em {email}. Para copiar o que escreveu, use o Voltar do navegador.'
+        inicio: Ir para o início
+        dados: Você trocou de conta neste navegador. Nada foi gravado. Recarregue a página.
+        faixa: 'Você trocou de conta neste navegador. Esta página é da conta anterior e o envio não foi gravado. Se precisar, copie o que escreveu antes de recarregar.'
+        recarregar: Recarregar
     # Verificação em duas etapas na entrada (spec duas-etapas): flashes do /login e respostas do POST /login/segunda-etapa.
     duas_etapas:
         cancelada: 'Entrada cancelada: a verificação em duas etapas está ativa nesta conta.'
