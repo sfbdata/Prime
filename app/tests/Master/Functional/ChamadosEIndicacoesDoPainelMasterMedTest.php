@@ -250,6 +250,19 @@ final class ChamadosEIndicacoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertStringContainsString('R$ 360,00', self::limpo($tela->filter('section[data-mmed-secao="fin"] > .mmed-card')->text()));
     }
 
+    #[TestDox('Financeiro: o aceite da meia-noite do dia 1 entra no mês; o do último segundo do mês anterior e o da meia-noite do mês seguinte não')]
+    public function testAjustesNaViradaDoMes(): void
+    {
+        $this->iniciar();
+        $ana = $this->conta('Ana Lima');
+        $diaUm = $this->agora->modify('first day of this month')->setTime(0, 0);
+        foreach (['Dia 1' => [$diaUm, 60], 'Véspera' => [$diaUm->modify('-1 second'), 600], 'Mês seguinte' => [$diaUm->modify('+1 month'), 6000]] as $assunto => [$aceite, $minutos]) {
+            $this->chamado($ana, $assunto, situacao: SituacaoDoChamado::Concluido, minutos: $minutos, valorDaHora: 10000, aprovadoEm: $aceite);
+        }
+
+        self::assertSame('R$ 100,00', self::limpo($this->abrir()->filter('section[data-mmed-secao="fin"] > .mmed-kp > [data-mmed-kpi="fin-ajustes"] > b')->text()));
+    }
+
     #[TestDox('Indicações: grade .gh com as 6 colunas do desenho; prêmio só para conta criada; sem indicação, a casca')]
     public function testIndicacoes(): void
     {

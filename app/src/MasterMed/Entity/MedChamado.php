@@ -198,9 +198,9 @@ class MedChamado
 
     /**
      * O médico respondeu ao orçamento (`orcamento.respondido`): aceito grava a data da aprovação, não aceito a zera. O
-     * fato só diz isso, então não mexe no resto nem avança o instante do último retrato: o `chamado.atualizado` que o
-     * Med manda logo depois, com o retrato completo, ainda vale em qualquer ordem de chegada. Fato mais velho que o
-     * último retrato aplicado é descartado (o retrato mais novo já traz a resposta) e devolve falso.
+     * fato só diz isso, então não mexe no resto, mas avança o instante do último fato: um retrato tirado antes da resposta
+     * que chegue atrasado não apaga a aprovação. O `chamado.atualizado` que o Med manda na mesma gravação, com o retrato
+     * completo, tem instante igual ou maior e ainda aplica. Fato mais velho é descartado e devolve falso.
      */
     public function aplicarRespostaDoOrcamento(bool $aceito, \DateTimeImmutable $respondidoEm, \DateTimeImmutable $instanteDoFato, \DateTimeImmutable $agora): bool
     {
@@ -208,6 +208,7 @@ class MedChamado
             return false;
         }
         $this->aprovadoEm = $aceito ? $respondidoEm : null;
+        $this->instanteDoUltimoFato = $instanteDoFato;
         $this->atualizadoEm = $agora;
 
         return true;

@@ -121,7 +121,7 @@ final class MontarPainelDoMasterMedUseCase
             auditoria: $this->trilha->montar($agora),
             metricas: $this->metricas($contas, $inscricoesPorConta, $agora),
             configuracao: $this->configuracao(),
-            custoDoMesEmCentavos: $this->custos->totalDoMesDaCategoria($agora->format('Y-m'), CategoriaDeCusto::Med),
+            custoDoMesEmCentavos: $this->custos->totalDoMesDaCategoria($mesCorrente->format('Y-m'), CategoriaDeCusto::Med),
             chamados: $chamados,
             indicacoes: $this->chamadosEIndicacoes->indicacoes(),
             ajustesDoMesEmCentavos: (int) round(array_sum($ajustes)),

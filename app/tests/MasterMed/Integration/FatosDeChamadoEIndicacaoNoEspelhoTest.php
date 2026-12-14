@@ -148,6 +148,21 @@ final class FatosDeChamadoEIndicacaoNoEspelhoTest extends KernelTestCase
         self::assertSame(AplicacaoDoFato::CHAMADO_DESCONHECIDO, $this->aplicarChamado('orcamento.respondido', ['chamado' => 777, 'aceito' => true, 'respondidoEm' => '2026-12-10T14:00:00Z'], $this->t0)->motivo);
     }
 
+    #[TestDox('retrato anterior à resposta do orçamento que chega atrasado é descartado e não apaga a aprovação; o retrato final aplica')]
+    public function testRetratoAtrasadoNaoApagaAAprovacao(): void
+    {
+        $orcado = $this->dadosDoChamado(['situacao' => 'orcamento_enviado', 'minutos' => 60, 'valorDaHoraCentavos' => 10000]);
+        $this->aplicarChamado('chamado.aberto', $this->dadosDoChamado(), $this->t0);
+        $daResposta = $this->t0->modify('+90 minutes');
+        $this->aplicarChamado('orcamento.respondido', ['chamado' => 41, 'aceito' => true, 'respondidoEm' => '2026-12-10T13:30:00Z'], $daResposta);
+
+        self::assertSame(AplicacaoDoFato::MAIS_VELHO, $this->aplicarChamado('chamado.atualizado', $orcado, $this->t0->modify('+30 minutes'))->motivo);
+        self::assertSame('2026-12-10T13:30:00Z', MedChamado::noFormatoDoContrato($this->chamado()->getAprovadoEm()));
+
+        self::assertNull($this->aplicarChamado('chamado.atualizado', ['aprovadoEm' => '2026-12-10T13:30:00Z'] + $orcado, $daResposta)->motivo);
+        self::assertSame([60, '2026-12-10T13:30:00Z'], [$this->chamado()->getMinutos(), MedChamado::noFormatoDoContrato($this->chamado()->getAprovadoEm())]);
+    }
+
     #[TestDox('indicação: criada cria, atualizada troca a situação, mais velha é descartada, conta desconhecida ou divergente não aplica')]
     public function testIndicacao(): void
     {

@@ -256,6 +256,23 @@ final class ConferenciaDoMedTest extends KernelTestCase
         self::assertSame([], $this->correcoes());
     }
 
+    #[TestDox('3d. trava remocoes_demais também pelas indicações: 11 a remover de uma conta que fica abandona sem mexer em nada')]
+    public function testTravaRemocoesDemaisDeIndicacoes(): void
+    {
+        $conta = $this->contaNoEspelho(212);
+        foreach (range(1, 11) as $id) {
+            $this->indicacaoNoEspelho($conta, $id);
+        }
+        $this->paginas = ['contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(212))])]];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Abandonada, 'remocoes_demais'], [$resultado->estado, $resultado->motivo]);
+        self::assertSame(11, (int) $this->conexaoDoBanco()->fetchOne('SELECT COUNT(*) FROM med_indicacao'));
+        self::assertSame(11, $this->registros[0][2]['indicacoesARemover']);
+        self::assertSame([], $this->correcoes());
+    }
+
     #[TestDox('4. trava remocoes_demais: retrato de contas vazio com 10 contas no espelho abandona, nada muda, e o registro leva só as contagens')]
     public function testTravaRemocoesDemaisDeContas(): void
     {
@@ -432,6 +449,28 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $this->em->clear();
         self::assertSame(SituacaoDaConta::Ativa, $this->conta(801)->getSituacao(), 'o fato chegou depois da leitura: não mexe');
         self::assertSame(802, $this->conta(802)->getIdNoMed(), 'criada depois da leitura: não sai');
+    }
+
+    #[TestDox('9b. chamado e indicação com fato mais novo que a leitura: não são desfeitos nem removidos')]
+    public function testChamadoEIndicacaoMaisNovosQueALeituraFicam(): void
+    {
+        $conta = $this->contaNoEspelho(803);
+        foreach ([1, 2] as $id) {
+            $this->chamadoNoEspelho($conta, $id, '2026-12-11 10:30:00');
+            $this->indicacaoNoEspelho($conta, $id, '2026-12-11 10:30:00');
+        }
+        $this->paginas = [
+            'contas' => [self::pagina('contas', [self::item('conta.atualizada', self::dadosDaConta(803))])],
+            'chamados' => [self::pagina('chamados', [self::item('chamado.atualizado', self::dadosDoChamado(803, ['situacao' => 'respondido']))])],
+            'indicacoes' => [self::pagina('indicacoes', [self::item('indicacao.atualizada', self::dadosDaIndicacao(803, ['situacao' => 'conta_criada']))])],
+        ];
+
+        $resultado = $this->conferir();
+
+        self::assertSame([EstadoDaConferencia::Boa, 0], [$resultado->estado, $resultado->correcoes]);
+        $banco = $this->conexaoDoBanco();
+        self::assertSame(['em_analise', 'em_analise'], $banco->fetchFirstColumn('SELECT situacao FROM med_chamado ORDER BY id_no_med'), 'o 1 não volta, o 2 não sai');
+        self::assertSame(['convite_enviado', 'convite_enviado'], $banco->fetchFirstColumn('SELECT situacao FROM med_indicacao ORDER BY id_no_med'));
     }
 
     #[TestDox('10. sem conexão configurada: o comando sai OK com o aviso, nenhuma chamada e nenhuma linha de conferência')]
@@ -858,17 +897,17 @@ final class ConferenciaDoMedTest extends KernelTestCase
         $this->em->flush();
     }
 
-    private function chamadoNoEspelho(MedConta $conta, int $id = 1): void
+    private function chamadoNoEspelho(MedConta $conta, int $id = 1, string $instante = self::ANTES): void
     {
-        $antes = new \DateTimeImmutable(self::ANTES);
+        $antes = new \DateTimeImmutable($instante);
         $retrato = RetratoDoChamado::doFato(new FatoDoMed('', 1, 'chamado.atualizado', $antes, self::dadosDoChamado($conta->getIdNoMed(), [], $id)));
         $this->em->persist(MedChamado::doRetrato($conta, $retrato, $antes, $antes));
         $this->em->flush();
     }
 
-    private function indicacaoNoEspelho(MedConta $conta, int $id = 1): void
+    private function indicacaoNoEspelho(MedConta $conta, int $id = 1, string $instante = self::ANTES): void
     {
-        $antes = new \DateTimeImmutable(self::ANTES);
+        $antes = new \DateTimeImmutable($instante);
         $retrato = RetratoDaIndicacao::doFato(new FatoDoMed('', 1, 'indicacao.atualizada', $antes, self::dadosDaIndicacao($conta->getIdNoMed(), [], $id)));
         $this->em->persist(MedIndicacao::doRetrato($conta, $retrato, $antes, $antes));
         $this->em->flush();

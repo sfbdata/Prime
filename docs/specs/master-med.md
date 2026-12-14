@@ -83,8 +83,8 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   Financeiro. Uma migration (`med_chamado` e `med_indicacao`). Decisões:
   - Entram no espelho `chamado.aberto`, `chamado.atualizado`, `orcamento.respondido`, `indicacao.criada` e
     `indicacao.atualizada`. Fato mais velho é descartado e o mesmo instante aplica. `orcamento.respondido` só grava ou
-    zera a data de aprovação e NÃO avança o instante do retrato: o `chamado.atualizado` que o Med manda junto vale em
-    qualquer ordem de chegada. Conta fora do espelho: `conta_desconhecida`; chamado desconhecido no orçamento:
+    zera a data de aprovação e avança o instante do chamado: retrato anterior à resposta que chegue atrasado não apaga
+    a aprovação, e o `chamado.atualizado` que o Med manda junto (instante igual ou maior) ainda aplica. Conta fora do espelho: `conta_desconhecida`; chamado desconhecido no orçamento:
     `chamado_desconhecido`; registro de outra conta: `conta_divergente`.
   - O Med manda `minutos` (não `horas`) e `valorDaHoraCentavos`, e NÃO manda a data de conclusão: por isso `MedChamado`
     guarda `minutos`, `valorDaHoraCentavos` e `aprovadoEm`, e `concluidoEm` não existe (chamado concluído é só a

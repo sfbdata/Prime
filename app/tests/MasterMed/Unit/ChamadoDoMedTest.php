@@ -51,7 +51,7 @@ final class ChamadoDoMedTest extends TestCase
         self::assertSame([SituacaoDoChamado::Respondido, 'Outro'], [$chamado->getSituacao(), $chamado->getAssunto()]);
     }
 
-    #[TestDox('orçamento respondido: aceito grava a data, não aceito zera, mais velho é descartado; não adianta o instante do retrato')]
+    #[TestDox('orçamento respondido: aceito grava a data, não aceito zera, mais velho é descartado; avança o instante do chamado')]
     public function testRespostaDoOrcamento(): void
     {
         $chamado = $this->chamado();
@@ -59,10 +59,10 @@ final class ChamadoDoMedTest extends TestCase
 
         self::assertTrue($chamado->aplicarRespostaDoOrcamento(true, $resposta, $resposta, $resposta));
         self::assertEquals($resposta, $chamado->getAprovadoEm());
-        self::assertEquals($this->t0, $chamado->getInstanteDoUltimoFato(), 'o retrato completo que vem depois ainda vale');
+        self::assertEquals($resposta, $chamado->getInstanteDoUltimoFato(), 'retrato anterior à resposta não vale mais');
         self::assertTrue($chamado->aplicarRespostaDoOrcamento(false, $resposta, $resposta, $resposta));
         self::assertNull($chamado->getAprovadoEm());
-        self::assertFalse($chamado->aplicarRespostaDoOrcamento(true, $resposta, $this->t0->modify('-1 second'), $resposta), 'fato mais velho que o retrato é descartado');
+        self::assertFalse($chamado->aplicarRespostaDoOrcamento(true, $resposta, $resposta->modify('-1 second'), $resposta), 'fato mais velho que o último é descartado');
         self::assertNull($chamado->getAprovadoEm());
     }
 
