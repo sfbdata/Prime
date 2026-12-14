@@ -31,10 +31,11 @@ outra.
 | Sem usuário na sessão | passa (o login e o 401 de sempre decidem) |
 | Rota pública (`PUBLIC_ACCESS`), `_stateless`, ou método de leitura | passa |
 | Conta diferente | 409, sem chegar ao controller |
+| Conta diferente que ainda não aceitou os Termos ou não escolheu o escritório | vai para essas telas, como sempre: elas respondem antes, e também nada é gravado |
 
 A recusa, por tipo de pedido (`PedidoDeNavegacao`):
 - navegação: página 409 "Você trocou de conta", com o botão para o início;
-- pedido de dados: 409 em JSON (`erro`, `message`, `codigo: conta_trocada`) e o cabeçalho `X-Conta-Trocada: 1`. O script
+- pedido de dados: 409 em JSON (a mensagem em `erro`, `mensagem`, `message` e `error`, e `codigo: conta_trocada`) e o cabeçalho `X-Conta-Trocada: 1`. O script
   da página vê o cabeçalho e mostra a faixa com o botão "Recarregar". A faixa não cobre a tela: a pessoa ainda copia o
   que escreveu.
 
@@ -42,7 +43,11 @@ A recusa, por tipo de pedido (`PedidoDeNavegacao`):
 
 `_partials/_conta_da_pagina.html.twig`, só com usuário logado, nos layouts das telas de dentro que gravam:
 `base.html.twig`, `layout_peticionar.html.twig`, `chat_ia/pagina.html.twig`, `termo/aceite.html.twig` (senão a conta 2
-aceitaria os Termos pela tela da conta 1) e `recurso/_layout_simples.html.twig` (autorização do conector de I.A.).
+aceitaria os Termos pela tela da conta 1), `recurso/_layout_simples.html.twig` (autorização do conector de I.A.) e
+`voto/assembleia/telao.html.twig`. Os mapas do Master ficam sem o parcial: lá o token é da sessão e já recusa.
+
+Duas telas tratavam todo 409 como coisa delas e ganharam a exceção do `conta_trocada`: o cartão de proposta do Chat I.A.
+(dizia "Cancelado" e apagava os campos) e os modelos do checklist da pasta (perguntava se queria substituir).
 
 ## Fila do Ponto sem internet
 

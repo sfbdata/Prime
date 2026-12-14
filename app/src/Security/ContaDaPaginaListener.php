@@ -37,6 +37,9 @@ final class ContaDaPaginaListener
     /** Diz ao script da página que este 409 é a troca de conta, e não um conflito da própria tela. */
     public const CABECALHO_DA_RECUSA = 'X-Conta-Trocada';
 
+    /** O `codigo` do JSON, para a tela que trata 409 à sua maneira (Chat I.A., checklist da pasta). */
+    public const CODIGO = 'conta_trocada';
+
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly TranslatorInterface $translator,
@@ -87,9 +90,10 @@ final class ContaDaPaginaListener
 
         $mensagem = $this->translator->trans('entrada.conta_trocada.dados');
 
-        // As telas leem a mensagem por nomes diferentes: `erro` na maioria, `message` no Ponto.
+        // Cada tela lê a mensagem por um nome: `erro` na maioria, `mensagem` no Trabalho Externo e na I.A. da pasta,
+        // `message` no Ponto, `error` nos envios de arquivo.
         return new JsonResponse(
-            ['erro' => $mensagem, 'message' => $mensagem, 'codigo' => 'conta_trocada'],
+            ['erro' => $mensagem, 'mensagem' => $mensagem, 'message' => $mensagem, 'error' => $mensagem, 'codigo' => self::CODIGO],
             Response::HTTP_CONFLICT,
             $cabecalhos,
         );

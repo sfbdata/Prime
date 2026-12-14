@@ -13,6 +13,7 @@ use App\Security\ContaDaPaginaListener;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -88,7 +89,9 @@ final class ContaDaPaginaTest extends JusPrimeWebTestCase
         $corpo = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame('conta_trocada', $corpo['codigo']);
         self::assertStringContainsString('trocou de conta', $corpo['erro']);
-        self::assertSame($corpo['erro'], $corpo['message'], 'a tela do Ponto lê `message`');
+        foreach (['mensagem', 'message', 'error'] as $nome) {
+            self::assertSame($corpo['erro'], $corpo[$nome], 'cada tela lê a mensagem por um nome');
+        }
     }
 
     #[TestDox('Pedido de dados da própria conta não é recusado')]
@@ -102,7 +105,7 @@ final class ContaDaPaginaTest extends JusPrimeWebTestCase
         self::assertNotSame(409, $this->client->getResponse()->getStatusCode());
     }
 
-    #[TestDox('Rota pública (login) não confere a conta da página')]
+    #[TestDox('Rota pública (consentimento de cookies) não confere a conta da página')]
     public function testRotaPublicaFicaDeFora(): void
     {
         $this->logarComTenant($this->client, $this->segunda, $this->escritorio);
@@ -132,6 +135,28 @@ final class ContaDaPaginaTest extends JusPrimeWebTestCase
         $this->client->request('POST', '/termos/aceitar', ['aceito' => '1', '_conta_da_pagina' => $this->contaDa($pagina)]);
 
         self::assertResponseStatusCodeSame(409);
+    }
+
+    /** Layout de dentro sem o parcial deixa as abas dele sem proteção, em silêncio. */
+    #[TestDox('O layout põe a conta da página no <head>')]
+    #[DataProvider('layoutsDeDentro')]
+    public function testLayoutDizDeQualContaE(string $layout): void
+    {
+        $html = (string) file_get_contents(dirname(__DIR__, 3) . '/templates/' . $layout);
+        $cabeca = substr($html, 0, (int) strpos($html, '</head>'));
+
+        self::assertStringContainsString("{% include '_partials/_conta_da_pagina.html.twig' %}", $cabeca);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function layoutsDeDentro(): iterable
+    {
+        yield 'telas do sistema' => ['base.html.twig'];
+        yield 'peticionar' => ['layout_peticionar.html.twig'];
+        yield 'Chat I.A.' => ['chat_ia/pagina.html.twig'];
+        yield 'aceite dos Termos' => ['termo/aceite.html.twig'];
+        yield 'conector de I.A.' => ['recurso/_layout_simples.html.twig'];
+        yield 'telão do Voto' => ['voto/assembleia/telao.html.twig'];
     }
 
     private function abrirFormulario(User $conta): Crawler

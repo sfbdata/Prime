@@ -412,7 +412,7 @@
             c.alterou = false;
         } else if (r.status === 409 && d.codigo === 'pasta_semelhante') {
             c.dados.semelhantes = { lista: d.semelhantes || [], total: d.total || 0 };
-        } else if (r.status === 409) {
+        } else if (r.status === 409 && d.codigo !== 'conta_trocada') {   // outra conta entrou no navegador: a proposta segue pendente
             c.dados = { id: c.dados.id, tipo: c.dados.tipo, estado: d.codigo === 'proposta_vencida' ? 'expirada' : (d.codigo === 'proposta_confirmada' ? 'confirmada' : 'cancelada'), resultado: { tipo: c.dados.tipo } };
             c.aviso = d.mensagem || '';
         } else {
