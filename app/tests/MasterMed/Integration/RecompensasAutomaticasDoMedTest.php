@@ -29,14 +29,21 @@ use App\MasterMed\Service\EnviadorDeOrdensAoMed;
 use App\MasterMed\Service\ListaFechadaDasOrdens;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\RegistroDeSegurancaDoMed;
+use App\MasterMed\MessageHandler\ProcessarOrdensDoMedHandler;
+use App\MasterMed\Message\ProcessarOrdensDoMed;
 use App\MasterMed\UseCase\ConcederRecompensasDoMedUseCase;
 use App\MasterMed\UseCase\PedirOrdemAoMedUseCase;
+use App\MasterMed\UseCase\ProcessarOrdensDoMedUseCase;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnFlushEventArgs;
+use Doctrine\ORM\Events;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -64,6 +71,9 @@ final class RecompensasAutomaticasDoMedTest extends KernelTestCase
 
     /** @var list<string> */
     private array $chamadas = [];
+
+    /** @var list<string> o que a tarefa registrou no log */
+    private array $avisos = [];
 
     protected function setUp(): void
     {
@@ -208,6 +218,41 @@ final class RecompensasAutomaticasDoMedTest extends KernelTestCase
         $this->em->flush();
     }
 
+    #[TestDox('outra execução grava a mesma concessão no meio da volta: o índice recusa, a conta seguinte ganha a dela e o reenvio das ordens ainda sai')]
+    public function testCorridaNoIndiceNaoDerrubaATarefa(): void
+    {
+        $primeira = $this->conta();
+        $this->indicacoes($primeira, 1);
+        $segunda = $this->conta();
+        $this->indicacoes($segunda, 1);
+        $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
+        $esperando = new MedOrdem(idDaOrdem: '11111111-1111-4111-8111-111111111111', tipo: 'conta.suspender', pedidaPorNome: 'Master', pedidaEm: $agora->modify('-10 minutes'), expiraEm: $agora->modify('+1 day'), conta: $segunda, dados: $this->cofre()->cifrar('{"contaNoMed":' . $segunda->getIdNoMed() . ',"dados":{}}'), proximaTentativaEm: $agora->modify('-5 minutes'));
+        $this->em->persist($esperando);
+        $this->em->flush();
+        $this->gravarAntesAConcessaoDa((int) $primeira->getId());
+
+        ($this->handler())(new ProcessarOrdensDoMed());
+
+        self::assertTrue($this->em->isOpen());
+        $banco = self::getContainer()->get(Connection::class);
+        self::assertSame([['pedidos' => 1, 'ultima_ordem_id' => null]], $banco->fetchAllAssociative('SELECT pedidos, ultima_ordem_id FROM med_recompensa_concedida WHERE conta_id = ?', [$primeira->getId()]), 'fica só a da outra execução');
+        self::assertSame(0, (int) $banco->fetchOne('SELECT COUNT(*) FROM med_ordem WHERE conta_id = ?', [$primeira->getId()]), 'a ordem desta volta voltou atrás junto');
+        self::assertSame(['destaque_na_vitrine'], $this->recompensasDa($segunda), 'a volta seguiu com a conta seguinte');
+        self::assertSame('confirmada', $banco->fetchOne('SELECT estado FROM med_ordem WHERE id_da_ordem = ?', [$esperando->getIdDaOrdem()]), 'o reenvio rodou depois da falha');
+        self::assertSame(['med_api.recompensa_ja_concedida'], $this->avisos);
+    }
+
+    #[TestDox('no contêiner a tarefa recebe as recompensas e o envio recebe quem confirma: nenhum dos dois fica nulo em silêncio')]
+    public function testOContainerLigaAsPecas(): void
+    {
+        $handler = self::getContainer()->get(ProcessarOrdensDoMedHandler::class);
+        $enviador = self::getContainer()->get(EnviadorDeOrdensAoMed::class);
+
+        self::assertInstanceOf(ConcederRecompensasDoMedUseCase::class, (new \ReflectionProperty($handler, 'recompensas'))->getValue($handler));
+        self::assertNotNull((new \ReflectionProperty($handler, 'logger'))->getValue($handler));
+        self::assertInstanceOf(ConfirmadorDaOrdemDoMed::class, (new \ReflectionProperty($enviador, 'confirmador'))->getValue($enviador));
+    }
+
     #[TestDox('fato ordem.confirmada fecha a concessão; resposta atrasada de ordem antiga não a fecha')]
     public function testConfirmacaoPeloFatoSoDaUltimaOrdem(): void
     {
@@ -261,11 +306,69 @@ final class RecompensasAutomaticasDoMedTest extends KernelTestCase
         $this->em->flush();
     }
 
-    private function conceder(?ConexaoComOMed $conexao = null): int
+    /** Uma vez só, na hora de gravar a concessão desta conta, outra execução grava a mesma antes. */
+    private function gravarAntesAConcessaoDa(int $idDaConta): void
+    {
+        $this->em->getEventManager()->addEventListener([Events::onFlush], new class ($idDaConta) {
+            private bool $feito = false;
+
+            public function __construct(private readonly int $idDaConta)
+            {
+            }
+
+            public function onFlush(OnFlushEventArgs $args): void
+            {
+                foreach ($args->getObjectManager()->getUnitOfWork()->getScheduledEntityInsertions() as $nova) {
+                    if (!$this->feito && $nova instanceof MedRecompensaConcedida && $nova->getConta()->getId() === $this->idDaConta) {
+                        $this->feito = true;
+                        $args->getObjectManager()->getConnection()->executeStatement(
+                            'INSERT INTO med_recompensa_concedida (conta_id, recompensa, concedida_em, pedidos) VALUES (?, ?, ?, 1)',
+                            [$this->idDaConta, $nova->getRecompensa()->value, '2026-12-14 10:00:00'],
+                        );
+                    }
+                }
+            }
+        });
+    }
+
+    private function handler(): ProcessarOrdensDoMedHandler
     {
         $c = self::getContainer();
-        $conexao ??= new ConexaoComOMed(self::URL, $this->ambiente('MED_ORDENS_CHAVE_ID'), $this->ambiente('MED_ORDENS_SEGREDO'));
-        $enviador = new EnviadorDeOrdensAoMed(
+        $processar = new ProcessarOrdensDoMedUseCase($c->get(MedOrdemRepository::class), $this->conexao(), $this->enviador($this->conexao()), $c->get(EscopoDeAuditoriaDePlataforma::class), $this->em, $this->relogio, new NullLogger());
+
+        return new ProcessarOrdensDoMedHandler($this->travas, $processar, $this->sut($this->conexao()), $this->logger());
+    }
+
+    private function logger(): AbstractLogger
+    {
+        return new class ($this->avisos) extends AbstractLogger {
+            /** @param list<string> $avisos */
+            public function __construct(private array &$avisos)
+            {
+            }
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->avisos[] = (string) $message;
+            }
+        };
+    }
+
+    private function conexao(): ConexaoComOMed
+    {
+        return new ConexaoComOMed(self::URL, $this->ambiente('MED_ORDENS_CHAVE_ID'), $this->ambiente('MED_ORDENS_SEGREDO'));
+    }
+
+    private function conceder(?ConexaoComOMed $conexao = null): int
+    {
+        return $this->sut($conexao ?? $this->conexao())->executar();
+    }
+
+    private function enviador(ConexaoComOMed $conexao): EnviadorDeOrdensAoMed
+    {
+        $c = self::getContainer();
+
+        return new EnviadorDeOrdensAoMed(
             $this->http(),
             $conexao,
             new AssinaturaDoMed(),
@@ -277,19 +380,23 @@ final class RecompensasAutomaticasDoMedTest extends KernelTestCase
             $this->relogio,
             $this->confirmador(),
         );
+    }
+
+    private function sut(ConexaoComOMed $conexao): ConcederRecompensasDoMedUseCase
+    {
+        $c = self::getContainer();
         $pedirOrdem = new PedirOrdemAoMedUseCase(
             new ListaFechadaDasOrdens(),
             $c->get(MedContaRepository::class),
             $this->cofre(),
-            $enviador,
+            $this->enviador($conexao),
             $c->get(EscopoDeAuditoriaDePlataforma::class),
             $this->em,
             $this->relogio,
             new NullLogger(),
         );
-        $sut = new ConcederRecompensasDoMedUseCase($conexao, $c->get(MedIndicacaoRepository::class), $this->concessoes(), $pedirOrdem, $this->em, $this->travas, $this->relogio, new NullLogger());
 
-        return $sut->executar();
+        return new ConcederRecompensasDoMedUseCase($conexao, $c->get(MedIndicacaoRepository::class), $this->concessoes(), $pedirOrdem, $this->em, $c->get(ManagerRegistry::class), $this->travas, $this->relogio, $this->logger());
     }
 
     private function confirmador(): ConfirmadorDaOrdemDoMed
