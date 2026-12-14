@@ -2439,6 +2439,8 @@ master:
             periodo: 'PERÍODO'
             contas: 'CONTAS'
             titulo: 'TÍTULO'
+            aviso: 'AVISO'
+            alvo: 'ALVO'
             autor: 'AUTOR'
             analise: 'ANÁLISE'
         rotulo:
@@ -2487,6 +2489,8 @@ master:
             periodo: 'Período'
             contas: 'Contas'
             titulo: 'Título'
+            aviso: 'Aviso'
+            alvo: 'Alvo'
             autor: 'Autor'
             analise: 'Análise'
         situacao:
@@ -2675,6 +2679,13 @@ master:
             patrocinio_recusa_fim_antes_do_inicio: 'O fim não pode ser antes do início.'
             patrocinio_recusa_fim_no_passado: 'O fim não pode ser uma data que já passou.'
             patrocinio_recusa_ufs_invalidas: 'Informe só UFs válidas, sem repetir, separadas por vírgula, como DF, GO. Vazio vale para todas as contas.'
+            aviso_cadastrado: 'Aviso criado. O pedido foi ao Med e o aviso só aparece no painel do médico quando ele confirmar.'
+            aviso_recusa_titulo_invalido: 'Informe o título, com até 80 caracteres.'
+            aviso_recusa_texto_invalido: 'Informe o texto, com até 500 caracteres.'
+            aviso_recusa_expira_invalida: 'A data em "Some em" não é válida ou está longe demais (até 5 anos).'
+            aviso_recusa_expira_ate_hoje: 'O aviso precisa durar até amanhã ou mais. Escolha uma data a partir de amanhã ou deixe vazio.'
+            aviso_recusa_med_nao_conectado: 'O Med ainda não está conectado.'
+            aviso_recusa_repetido: 'Este aviso já foi pedido há pouco. Confira a lista antes de criar outro igual.'
             patrocinio_acao_recusa_patrocinio_desconhecido: 'Este patrocínio não está mais na lista.'
             patrocinio_acao_recusa_situacao_nao_permite: 'Esta ação não cabe na situação atual do patrocínio.'
             patrocinio_acao_recusa_med_nao_conectado: 'O Med ainda não está conectado.'
@@ -2794,6 +2805,10 @@ master:
                 artigo_bloquear_confirmada: 'Artigo bloqueado, confirmado pelo Med'
                 artigo_bloquear_recusada: 'Bloqueio de artigo recusado pelo Med'
                 artigo_bloquear_sem_resposta: 'Bloqueio de artigo sem resposta do Med'
+                aviso_pedida: 'Aviso criado'
+                aviso_confirmada: 'Aviso publicado, confirmado pelo Med'
+                aviso_recusada: 'Aviso recusado pelo Med'
+                aviso_sem_resposta: 'Aviso sem resposta do Med'
                 patrocinio_cadastrado: 'Patrocínio cadastrado'
                 patrocinio_ativar_pedida: 'Ativação de patrocínio pedida'
                 patrocinio_ativar_confirmada: 'Ativação de patrocínio confirmada pelo Med'
@@ -2913,6 +2928,21 @@ master:
         notif:
             subtitulo: Avisos que aparecem dentro do painel do médico. Nunca chegam ao paciente e nunca saem daqui com conteúdo clínico.
             novo: Novo aviso
+            alvo_todas: 'Todas as contas'
+            selo:
+                enviada: 'Enviada'
+                programada: 'Programada'
+            janela:
+                titulo: 'Novo aviso'
+                titulo_campo: 'Título'
+                texto: 'Texto'
+                expira: 'Some em (opcional)'
+                expira_dica: 'Vale até o fim do dia escolhido. A data começa em amanhã. Vazio é sem prazo.'
+                alvo: 'Alvo'
+                alvo_texto: 'Todas as contas'
+                dica_painel: 'O aviso aparece dentro do painel do médico e nunca chega ao paciente. Não escreva dado de paciente.'
+                dica_definitivo: 'Depois de publicado, o aviso não pode ser retirado.'
+                botao: 'Criar aviso'
         metr:
             subtitulo: Quanto o site do médico está sendo visto e de onde vem a visita.
             regra: 'Regra do produto: nada que indique condição de saúde do visitante é gravado, nem usado para direcionar patrocínio. Dado referente à saúde é dado pessoal sensível na LGPD (Lei nº 13.709/2018) e exige base legal própria. Medimos visita, origem e contato, nunca sintoma pesquisado.'

@@ -179,7 +179,7 @@ final class TrilhaDeAuditoriaDoMasterMedTest extends KernelTestCase
         self::assertSame('2026-12-04 09:00', $linhas[1]->quando->format('Y-m-d H:i'));
     }
 
-    #[TestDox('outro tipo de ordem vira "Pedido enviado ao Med", nunca o código; sem conta: "Todas as contas" (aviso, patrocínio) ou "conta não identificada"')]
+    #[TestDox('outro tipo de ordem vira "Pedido enviado ao Med", nunca o código; sem conta: "Todas as contas" (aviso, patrocínio) ou "conta não identificada"; o aviso tem texto próprio')]
     public function testOutrosTiposESemConta(): void
     {
         $this->ordem('aviso.publicar', null, '2026-12-01 09:00:00', '2027-01-01 09:00:00', EstadoDaOrdem::Confirmada, '2026-12-01 09:01:00');
@@ -193,8 +193,8 @@ final class TrilhaDeAuditoriaDoMasterMedTest extends KernelTestCase
                 ['Pedido enviado ao Med', 'Dra. Eva'],
                 ['Suspensão pedida', 'conta não identificada'],
                 ['Pedido enviado ao Med', 'Todas as contas'],
-                ['Pedido confirmado pelo Med', 'Todas as contas'],
-                ['Pedido enviado ao Med', 'Todas as contas'],
+                ['Aviso publicado, confirmado pelo Med', 'Todas as contas'],
+                ['Aviso criado', 'Todas as contas'],
             ],
             array_map(static fn (LinhaDeAuditoriaDoPainel $l): array => [$l->acao, $l->conta], $linhas),
         );

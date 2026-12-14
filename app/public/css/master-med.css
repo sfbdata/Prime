@@ -374,3 +374,5 @@
 
 /* ---------- janela do novo patrocínio (o prompt() do desenho, L714-721): os campos rolam em tela baixa ---------- */
 .mmed-page .mmed-pat-corpo { max-height: min(62vh, 520px); overflow-y: auto; }
+/* O texto do aviso é uma caixa de várias linhas, no mesmo campo do painel. */
+.mmed-page textarea.mmed-in { height: auto; min-height: 112px; padding: 8px 12px; line-height: 1.4; resize: vertical; }

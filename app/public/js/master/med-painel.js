@@ -26,6 +26,11 @@
    POST de verdade, com o token e os campos; o script só a abre e a fecha (e o envio sem clique duplo é o de todo formulário
    data-mmed-envio). O ligar e desligar do patrocínio é um formulário POST comum, como o reativar.
 
+   Notificações (P9b): "Novo aviso" abre a janela do painel (a pergunta do desenho, L709-713), um formulário POST de verdade com o
+   token e os campos, como a do patrocínio: o script só a abre e a fecha, prende o Tab nela e devolve o foco ao botão. Aviso
+   publicado não volta atrás, e o texto da janela diz isso antes de enviar. O envio sem clique duplo é o de todo formulário
+   data-mmed-envio.
+
    Artigos (P9a): o botão "Liberar ou bloquear" da linha abre a janela do painel (o `data-art` do desenho, L636, que trocava a
    situação sem perguntar). O script a preenche com os data-mmed-art-* do botão (título, situação, aviso, ação e token de cada
    ação que cabe), só com textContent e value, e mostra só as ações que cabem; o servidor valida tudo de novo. Sem script, o
@@ -310,6 +315,38 @@
       if (e.key === 'Escape') { fecharPatrocinio(); return; }
       if (e.key !== 'Tab') return;
       const focaveis = Array.from(novoPatrocinio.querySelectorAll('button, input, select')).filter(el => !el.disabled && el.type !== 'hidden');
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    });
+  }
+
+  /* ---------- novo aviso: janela com o formulário ---------- */
+  const novoAviso = raiz.querySelector('[data-mmed-aviso-jan]');
+  let quemAbriuOAviso = null;
+
+  function fecharAviso() {
+    if (!novoAviso || novoAviso.hidden) return;
+    novoAviso.hidden = true;
+    if (quemAbriuOAviso) quemAbriuOAviso.focus();
+    quemAbriuOAviso = null;
+  }
+
+  if (novoAviso) {
+    raiz.querySelectorAll('[data-mmed-aviso-abrir]').forEach(botao => botao.addEventListener('click', () => {
+      quemAbriuOAviso = botao;
+      novoAviso.hidden = false;
+      const primeiro = novoAviso.querySelector('[data-mmed-aviso-primeiro]');
+      if (primeiro) primeiro.focus();
+    }));
+    novoAviso.querySelectorAll('[data-mmed-aviso-fechar]').forEach(el => el.addEventListener('click', fecharAviso));
+    document.addEventListener('keydown', e => {
+      if (novoAviso.hidden) return;
+      if (e.key === 'Escape') { fecharAviso(); return; }
+      if (e.key !== 'Tab') return;
+      const focaveis = Array.from(novoAviso.querySelectorAll('button, input, textarea')).filter(el => !el.disabled && el.type !== 'hidden');
       if (!focaveis.length) return;
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];

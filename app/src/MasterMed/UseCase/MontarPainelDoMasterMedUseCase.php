@@ -43,6 +43,7 @@ use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
 use App\MasterMed\Service\MontadorDosArtigosDoPainel;
+use App\MasterMed\Service\MontadorDosAvisosDoPainel;
 use App\MasterMed\Service\MontadorDosChamadosEIndicacoesDoPainel;
 use App\MasterMed\Service\MontadorDosPatrociniosDoPainel;
 use App\MasterMed\Service\TradutorDosMotivosDaOrdem;
@@ -65,7 +66,7 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * são uma consulta cada. Chamados, indicações e os ajustes aprovados do mês (P8a) são uma consulta cada, no
  * `MontadorDosChamadosEIndicacoesDoPainel`. Os patrocínios, a receita do mês e o A5 (P8b) são uma consulta, no
  * `MontadorDosPatrociniosDoPainel`; as concessões de recompensa que o prêmio das indicações mostra, outra. Os artigos (P9a) são
- * uma consulta, no `MontadorDosArtigosDoPainel`.
+ * uma consulta, no `MontadorDosArtigosDoPainel`, e os avisos (P9b), outra, no `MontadorDosAvisosDoPainel`.
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -92,6 +93,7 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MontadorDosChamadosEIndicacoesDoPainel $chamadosEIndicacoes,
         private readonly MontadorDosPatrociniosDoPainel $patrocinios,
         private readonly MontadorDosArtigosDoPainel $artigos,
+        private readonly MontadorDosAvisosDoPainel $avisos,
     ) {
     }
 
@@ -131,6 +133,7 @@ final class MontarPainelDoMasterMedUseCase
             patrocinios: $patrocinios->linhas,
             hoje: InstanteDoMed::noFusoDoSistema($agora)->setTime(0, 0),
             artigos: $this->artigos->artigos($agora),
+            avisos: $this->avisos->avisos($agora),
         );
     }
 

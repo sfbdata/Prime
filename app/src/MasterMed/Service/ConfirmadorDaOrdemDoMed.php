@@ -6,6 +6,7 @@ namespace App\MasterMed\Service;
 
 use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Enum\AcaoSobreOPatrocinio;
+use App\MasterMed\Repository\MedAvisoRepository;
 use App\MasterMed\Repository\MedPatrocinioRepository;
 use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
 
@@ -17,7 +18,8 @@ use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
  *
  * - `patrocinio.publicar` confirmada liga o patrocínio (`noAr`); `patrocinio.pausar` confirmada o desliga.
  * - `recompensa.conceder` confirmada marca a concessão como confirmada (`confirmadaEm`).
- * Nos dois casos só vale quando a ordem é a ÚLTIMA pedida do registro: a resposta atrasada de uma ordem antiga (já
+ * - `aviso.publicar` confirmada marca o aviso como publicado (`publicadoEm`, o instante da confirmação).
+ * Em todos só vale quando a ordem é a ÚLTIMA pedida do registro: a resposta atrasada de uma ordem antiga (já
  * substituída por outro pedido) não muda o estado atual.
  *
  * Não grava (sem flush): quem chama já está dentro da gravação da resposta e faz o flush dela.
@@ -25,10 +27,12 @@ use App\MasterMed\Repository\MedRecompensaConcedidaRepository;
 final class ConfirmadorDaOrdemDoMed
 {
     public const TIPO_DA_RECOMPENSA = 'recompensa.conceder';
+    public const TIPO_DO_AVISO = 'aviso.publicar';
 
     public function __construct(
         private readonly MedPatrocinioRepository $patrocinios,
         private readonly MedRecompensaConcedidaRepository $recompensas,
+        private readonly MedAvisoRepository $avisos,
     ) {
     }
 
@@ -43,6 +47,11 @@ final class ConfirmadorDaOrdemDoMed
         }
         if ($ordem->getTipo() === self::TIPO_DA_RECOMPENSA) {
             $this->recompensas->daUltimaOrdem($ordem)?->confirmar($ordem, $quando);
+
+            return;
+        }
+        if ($ordem->getTipo() === self::TIPO_DO_AVISO) {
+            $this->avisos->daUltimaOrdem($ordem)?->confirmarPublicado($ordem, $quando);
         }
     }
 }
