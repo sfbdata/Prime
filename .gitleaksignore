@@ -128,3 +128,8 @@ scripts/testar-deploy-guardas.sh:github-pat:222
 # app/.env.test:30 MED_ORDENS_CHAVE_ID (segredo-em-variavel-pt): identificador fictício da chave de teste do Master Med
 # (não é segredo; o nome da variável tem CHAVE). Trocado por um valor curto no commit seguinte do PR #1124.
 1a1ebc01e804d07a2d77a44689da7823f0a09f6f:app/.env.test:segredo-em-variavel-pt:30
+
+# Lista de presença do Voto (14/12/2026, PR #1158): endereço e senha FICTÍCIOS (sala.exemplo.com) do teste que prova que a
+# senha do link da sala não sai no documento. Trocado pela forma de placeholder no commit seguinte, mas o CI varre todos
+# os commits do PR.
+2fde494ff118fbaeb2574b88d7e3a80b79093790:app/tests/Voto/Functional/ListaDePresencaTest.php:url-com-credencial:68
