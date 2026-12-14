@@ -2401,6 +2401,22 @@ master:
             inscricao: 'INSCRIÇÃO'
             publicidade: 'PUBLICIDADE'
             rqe: 'RQE'
+            armazenamento: 'ARMAZENAMENTO'
+            usuarios: 'USUÁRIOS'
+            modalidade: 'MODALIDADE'
+            agenda: 'AGENDA'
+            mensalidade: 'MENSALIDADE'
+            custo: 'CUSTO'
+            ajustes: 'AJUSTES'
+            consumo: 'CONSUMO'
+            disponibilidade: 'DISPONIBILIDADE'
+            carregamento: 'CARREGAMENTO'
+            erros: 'ERROS'
+            quando: 'QUANDO'
+            responsavel: 'RESPONSÁVEL'
+            acao: 'AÇÃO'
+            conta: 'CONTA'
+            detalhe: 'DETALHE'
         rotulo:
             medico: 'Médico'
             especialidade: 'Especialidade'
@@ -2413,6 +2429,22 @@ master:
             inscricao: 'Inscrição'
             publicidade: 'Publicidade'
             rqe: 'RQE'
+            armazenamento: 'Armazenamento'
+            usuarios: 'Usuários'
+            modalidade: 'Modalidade'
+            agenda: 'Agenda'
+            mensalidade: 'Mensalidade'
+            custo: 'Custo estimado'
+            ajustes: 'Ajustes'
+            consumo: 'Consumo'
+            disponibilidade: 'Disponibilidade'
+            carregamento: 'Carregamento'
+            erros: 'Erros'
+            quando: 'Quando'
+            responsavel: 'Responsável'
+            acao: 'Ação'
+            conta: 'Conta'
+            detalhe: 'Detalhe'
         situacao:
             ativa: 'Ativa'
             em_teste: 'Teste'
@@ -2578,6 +2610,11 @@ master:
         planos:
             subtitulo: 'O plano do médico é gratuito. O que se controla aqui é o consumo: espaço de fotos e documentos, número de usuários e as travas de modalidade e de agenda que a conta escolheu.'
             telemedicina: 'Contas com telemedicina ativa seguem a Resolução CFM nº 2.314/2022: o paciente autoriza o atendimento e a transmissão de imagens e dados por termo de consentimento, e o atendimento é registrado em prontuário ou em Sistema de Registro Eletrônico em Saúde. O Med guarda o aceite do termo; o registro clínico fica com o médico.'
+            de_limite: 'de {limite}'
+            sem_limite: 'sem limite informado'
+            usuarios_liberados: 'de {n} liberados'
+            acao_limite: 'Ajustar limite de armazenamento'
+            desligado_limite: 'O Med ainda não aceita mudar o limite de armazenamento por aqui.'
         fin:
             subtitulo: O médico não paga nada pelo sistema. A receita vem do patrocínio e dos ajustes personalizados; o custo é o de manter cada site no ar, que será fechado quando o time de T.I. definir servidor e hospedagem.
             aviso: Os valores de custo são estimativa de projeto, não contratados. Nenhuma cobrança é feita ao médico por uso do sistema.
@@ -2589,12 +2626,49 @@ master:
             custo_linha: a confirmar com o T.I.
             resultado: RESULTADO
             resultado_linha: no mês corrente
+            plano_gratuito: 'plano gratuito'
+            servidor_hospedagem: 'servidor e hospedagem'
+            ajustes_aprovados: 'ajustes aprovados'
+            selo_sem_custo: 'Sem custo'
+            selo_em_operacao: 'Em operação'
         desemp:
             subtitulo: Cada conta publica um site. Aqui se vê se ele está no ar, quanto demora para abrir no celular do paciente e se registrou erro nas últimas 24 horas.
+            fora_do_ar: 'fora do ar'
+            selo_suspensa: 'Suspensa'
+            selo_sem_medicao: 'Sem medição'
         audit:
             subtitulo: Toda ação do Master fica registrada, com data, responsável e conta atingida.
             limite: 'Limite de projeto, gravado no sistema: o Master do Med não abre prontuário, receita, atestado, anotação de consulta nem dado de paciente. O que ele enxerga são metadados administrativos. Dado de saúde é dado pessoal sensível na Lei nº 13.709/2018 (LGPD), e sigilo médico não comporta acesso administrativo.'
             busca: Buscar na trilha de auditoria
+            acao:
+                suspender_pedida: 'Suspensão pedida'
+                suspender_confirmada: 'Suspensão confirmada pelo Med'
+                suspender_recusada: 'Suspensão recusada pelo Med'
+                suspender_sem_resposta: 'Suspensão sem resposta do Med'
+                reativar_pedida: 'Reativação pedida'
+                reativar_confirmada: 'Reativação confirmada pelo Med'
+                reativar_recusada: 'Reativação recusada pelo Med'
+                reativar_sem_resposta: 'Reativação sem resposta do Med'
+                excluir_pedida: 'Exclusão pedida'
+                excluir_confirmada: 'Exclusão confirmada pelo Med'
+                excluir_recusada: 'Exclusão recusada pelo Med'
+                excluir_sem_resposta: 'Exclusão sem resposta do Med'
+                pedido_pedida: 'Pedido enviado ao Med'
+                pedido_confirmada: 'Pedido confirmado pelo Med'
+                pedido_recusada: 'Pedido recusado pelo Med'
+                pedido_sem_resposta: 'Pedido sem resposta do Med'
+                crm_conferido: 'CRM conferido'
+                conta_criada: 'Conta criada'
+                mensagem_recusada: 'Mensagem do Med recusada'
+            responsavel:
+                med: 'Med BlueJus'
+                sistema: 'Sistema'
+                nao_identificado: 'Usuário não identificado'
+            conta:
+                todas: 'Todas as contas'
+                nao_identificada: 'conta não identificada'
+            detalhe:
+                mensagem_recusada: 'O BlueJus não aceitou uma mensagem enviada pelo Med.'
         config:
             subtitulo: Valem para todas as contas do Med. Ajuste aqui só o que é padrão da plataforma; o que é de um médico só se muda na conta dele, pelo chamado.
             dominio: Domínio dos sites

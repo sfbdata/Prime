@@ -60,6 +60,7 @@ final class MontarPainelDoMasterMedUseCaseTest extends KernelTestCase
         string $criadaEm = '2026-10-10',
         ?int $limite = null,
         ?string $endereco = null,
+        ?int $limiteDeUsuarios = null,
     ): MedConta {
         $id = ++$this->proximoId;
         $conta = MedConta::doRetrato(new RetratoDaConta(
@@ -78,7 +79,7 @@ final class MontarPainelDoMasterMedUseCaseTest extends KernelTestCase
             new \DateTimeImmutable($criadaEm),
             null,
         ), $this->agora, $this->agora);
-        $conta->definirLimites($limite, null, $this->agora);
+        $conta->definirLimites($limite, $limiteDeUsuarios, $this->agora);
         $this->em->persist($conta);
 
         return $conta;
@@ -537,5 +538,68 @@ final class MontarPainelDoMasterMedUseCaseTest extends KernelTestCase
         self::assertNull($painel->contas[0]->pedido->motivo);
         self::assertFalse($painel->medConectado, 'a suíte não tem Med configurado');
         self::assertSame(EstadoDaOrdem::Pendente, $atual->getEstado());
+    }
+
+    #[TestDox('Planos (P7a): uso, limite e percentual por conta; limite nulo ou zero vira "sem limite"; acima do limite a barra para em 100')]
+    public function testPlanosDeArmazenamento(): void
+    {
+        $dentro = $this->conta('Dentro', limite: 2 * self::GB);
+        $this->consumo($dentro, '2026-11', 1, 1, self::GB / 2);
+        $this->consumo($dentro, '2026-12', 1, 1, (int) (1.5 * self::GB));
+        $acima = $this->conta('Acima', limite: self::GB);
+        $this->consumo($acima, '2026-12', 1, 1, 3 * self::GB);
+        $nulo = $this->conta('Sem limite nulo', limite: null);
+        $this->consumo($nulo, '2026-12', 1, 1, self::GB);
+        $zero = $this->conta('Sem limite zero', limite: 0);
+        $semConsumo = $this->conta('Sem consumo', limite: self::GB);
+        $excluida = $this->conta('Excluída', SituacaoDaConta::ExcluidaEmQuarentena, limite: self::GB);
+        $this->consumo($excluida, '2026-12', 1, 1, self::GB);
+        self::assertNotNull($zero);
+        self::assertNotNull($semConsumo);
+
+        $porNome = [];
+        foreach ($this->painel()->consumoPorConta as $linha) {
+            $porNome[(string) $linha->nome] = $linha;
+        }
+
+        self::assertCount(5, $porNome, 'só as contas vivas');
+        self::assertArrayNotHasKey('Excluída', $porNome);
+        self::assertEqualsWithDelta(1.5, $porNome['Dentro']->usadoEmGb, 0.0001, 'o mês mais recente, não a soma');
+        self::assertEqualsWithDelta(2.0, (float) $porNome['Dentro']->limiteEmGb, 0.0001);
+        self::assertSame(75, $porNome['Dentro']->percentual);
+        self::assertSame(100, $porNome['Acima']->percentual, 'passou do limite: a barra para em 100');
+        self::assertEqualsWithDelta(3.0, $porNome['Acima']->usadoEmGb, 0.0001);
+        foreach (['Sem limite nulo', 'Sem limite zero'] as $nome) {
+            self::assertNull($porNome[$nome]->limiteEmGb, $nome);
+            self::assertNull($porNome[$nome]->percentual, $nome);
+        }
+        self::assertEqualsWithDelta(1.0, $porNome['Sem limite nulo']->usadoEmGb, 0.0001);
+        self::assertSame(0.0, $porNome['Sem consumo']->usadoEmGb);
+        self::assertSame(0, $porNome['Sem consumo']->percentual);
+    }
+
+    #[TestDox('Planos (P7a): usuários = só os ativos da conta (inativo e removido não contam); limite de usuários só quando informado; modalidade e agenda do espelho')]
+    public function testPlanosDeUsuarios(): void
+    {
+        $com = $this->conta('Com limite', limiteDeUsuarios: 3);
+        $this->usuario($com, 'Titular');
+        $this->usuario($com, 'Secretária ativa', PapelDoUsuario::Secretaria);
+        $this->usuario($com, 'Secretária inativa', PapelDoUsuario::Secretaria, SituacaoDoUsuario::Inativo);
+        $this->usuario($com, 'Secretária removida', PapelDoUsuario::Secretaria, SituacaoDoUsuario::Removido);
+        $sem = $this->conta('Sem limite');
+        $this->usuario($sem, 'Titular de outra conta');
+
+        $porNome = [];
+        foreach ($this->painel()->consumoPorConta as $linha) {
+            $porNome[(string) $linha->nome] = $linha;
+        }
+
+        self::assertSame(2, $porNome['Com limite']->usuariosAtivos);
+        self::assertSame(3, $porNome['Com limite']->limiteDeUsuarios);
+        self::assertSame(1, $porNome['Sem limite']->usuariosAtivos);
+        self::assertNull($porNome['Sem limite']->limiteDeUsuarios);
+        self::assertSame('as_duas', $porNome['Com limite']->modalidade);
+        self::assertSame('aberta', $porNome['Com limite']->agenda);
+        self::assertSame('ativa', $porNome['Com limite']->situacao);
     }
 }

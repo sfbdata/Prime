@@ -79,4 +79,25 @@ class MedInscricaoRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult());
     }
+
+    /**
+     * Inscrições conferidas desde `$desde` (conta e quem conferiu vêm junto, sem N+1), da conferência mais nova para a
+     * mais velha. A trilha junta as do mesmo ato.
+     *
+     * @return list<MedInscricao>
+     */
+    public function conferidasDesde(\DateTimeImmutable $desde, int $limite): array
+    {
+        return array_values($this->createQueryBuilder('i')
+            ->addSelect('c', 'u')
+            ->join('i.conta', 'c')
+            ->leftJoin('i.conferidaPor', 'u')
+            ->andWhere('i.conferidaEm >= :desde')
+            ->setParameter('desde', $desde)
+            ->orderBy('i.conferidaEm', 'DESC')
+            ->addOrderBy('i.id', 'ASC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
 }

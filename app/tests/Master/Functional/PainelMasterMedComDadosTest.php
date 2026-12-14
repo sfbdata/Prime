@@ -180,17 +180,21 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
         self::assertCount(0, $visao->filter('.mmed-vz'), 'com alerta não há "Nada pendente."');
     }
 
-    #[TestDox('contadores das abas: Contas = vivas, Usuários e CRMs = listados, Revisão = pendentes; na lista suspensa vai " (N)"')]
+    #[TestDox('contadores das abas: Contas = vivas, Usuários e CRMs = listados, Revisão = pendentes, Auditoria = linhas da trilha; na lista suspensa vai " (N)"')]
     public function testContadoresDasAbas(): void
     {
         $this->cenario();
+        // A trilha só conta contas criadas nos últimos 12 meses: data relativa, para o teste não vencer com o tempo.
+        $this->em->getConnection()->executeStatement('UPDATE med_conta SET criada_em = ?', [$this->agora->modify('-2 months')->format('Y-m-d')]);
+        $this->em->clear();
         $tela = $this->abrir();
 
         $qt = fn (string $chave): string => trim($tela->filter(sprintf('.mmed-secs > button[data-mmed-sec="%s"] > .mmed-qt', $chave))->text());
         self::assertSame('3', $qt('contas'));
         self::assertSame('3', $qt('crm'), 'Ana, Bia e Caio; a removida e o usuário da conta excluída ficam fora');
         self::assertSame('1', $qt('rcrm'), 'só Caio: sem RQE, secundária e em teste');
-        foreach (['visao', 'planos', 'fin', 'audit', 'pub'] as $semContador) {
+        self::assertSame('4', $qt('audit'), 'a trilha: uma linha "Conta criada" por conta, a excluída também');
+        foreach (['visao', 'planos', 'fin', 'pub'] as $semContador) {
             self::assertCount(0, $tela->filter(sprintf('.mmed-secs > button[data-mmed-sec="%s"] > .mmed-qt', $semContador)), $semContador);
         }
         self::assertStringContainsString('Contas e consultórios (3)', self::semNbsp($tela->filter('select[data-mmed-secs-pq] > option[value="contas"]')->text()));
