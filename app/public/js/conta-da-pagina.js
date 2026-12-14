@@ -12,7 +12,9 @@
 
     var marca = document.querySelector('meta[name="conta-da-pagina"]');
     var conta = marca ? marca.getAttribute('content') : '';
-    if (!conta) { return; }
+    // Uma vez por página: tela que injeta HTML recria os <script>, e duas voltas mandariam "7, 7" no cabeçalho.
+    if (!conta || window.bjContaDaPagina) { return; }
+    window.bjContaDaPagina = true;
 
     var CABECALHO = 'X-Conta-Da-Pagina';
     var CABECALHO_DA_RECUSA = 'X-Conta-Trocada';

@@ -41,16 +41,18 @@ function ambiente({ conta = '7', cabecalhosDaResposta = {} } = {}) {
         addEventListener(tipo, f) { this.ouvintes[tipo] = f; },
         fetch: async (entrada, opcoes) => { pedidos.push({ entrada, opcoes }); return { status: 409, headers: new Headers(cabecalhosDaResposta) }; },
     };
-    vm.runInNewContext(readFileSync(path.join(__dirname, '../../app/public/js/conta-da-pagina.js'), 'utf8'), {
+    const contexto = vm.createContext({
         window: janela, URL, Headers, Object, String, XMLHttpRequest: Xhr, HTMLFormElement: Formulario, setTimeout: (f) => depois.push(f),
         document: {
             baseURI: ORIGEM + '/pasta/1', body, querySelector: () => marca, createElement: (n) => elemento(n),
             getElementById: (id) => body.filhos.find((f) => f.id === id) ?? null,
         },
     });
+    const rodar = () => vm.runInContext(readFileSync(path.join(__dirname, '../../app/public/js/conta-da-pagina.js'), 'utf8'), contexto);
+    rodar();
     const formulario = (atributos) => Object.assign(Object.create(Formulario.prototype), elemento('form', atributos));
 
-    return { janela, pedidos, nativos, recargas, depois, body, Xhr, formulario };
+    return { janela, pedidos, nativos, recargas, depois, body, Xhr, formulario, rodar };
 }
 
 const conta = (pedido) => new Headers(pedido.opcoes?.headers).get('X-Conta-Da-Pagina');
@@ -159,4 +161,14 @@ test('página sem a marca (ninguém logado) não muda nada', async () => {
 
     assert.equal(conta(a.pedidos[0]), null);
     assert.equal(a.janela.ouvintes.submit, undefined);
+});
+
+test('script injetado de novo na mesma página não dobra a conta', () => {
+    const a = ambiente();
+    const enviarAntes = a.Xhr.prototype.send;
+    const submeterAntes = a.formulario({ method: 'post' }).submit;
+    a.rodar();
+
+    assert.equal(a.Xhr.prototype.send, enviarAntes);
+    assert.equal(a.formulario({ method: 'post' }).submit, submeterAntes);
 });

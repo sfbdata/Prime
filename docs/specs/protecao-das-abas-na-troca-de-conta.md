@@ -46,8 +46,9 @@ A recusa, por tipo de pedido (`PedidoDeNavegacao`):
 aceitaria os Termos pela tela da conta 1), `recurso/_layout_simples.html.twig` (autorização do conector de I.A.) e
 `voto/assembleia/telao.html.twig`. Os mapas do Master ficam sem o parcial: lá o token é da sessão e já recusa.
 
-Duas telas tratavam todo 409 como coisa delas e ganharam a exceção do `conta_trocada`: o cartão de proposta do Chat I.A.
-(dizia "Cancelado" e apagava os campos) e os modelos do checklist da pasta (perguntava se queria substituir).
+Três telas tratavam todo 409 como coisa delas e ganharam a exceção do `conta_trocada`: o cartão de proposta do Chat I.A.
+(dizia "Cancelado" e apagava os campos), os modelos do checklist da pasta (perguntava se queria substituir) e a correção
+de pagamento no financeiro da pasta (recarregava a tela sozinha). Essas exceções não têm teste automático.
 
 ## Fila do Ponto sem internet
 
@@ -58,6 +59,9 @@ pessoa certa. O 409 desta regra cai no mesmo caminho.
 
 - Leitura (GET) na aba antiga: mostra dado da conta 2 na moldura da conta 1, mas não grava.
 - Troca de escritório na mesma conta em outra aba: outro assunto, não coberto aqui.
+- Aviso quando a conta 2 ainda não escolheu o escritório: o pedido de dados segue o redirecionamento e a tela não vê o 409.
+  Nada é gravado; é o comportamento de antes.
+- Rascunho guardado no navegador pela campanha do Comercial (Master): a chave não separa contas. Já era assim.
 - `sendBeacon` das métricas: contagem agregada, sem autor.
 - Páginas públicas, login, cadastro, convite e as APIs sem sessão.
 - Sair (`/logout`) numa aba antiga: o firewall responde antes; sai a conta que está ativa.

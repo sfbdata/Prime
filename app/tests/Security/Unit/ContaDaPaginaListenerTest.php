@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -42,6 +43,29 @@ final class ContaDaPaginaListenerTest extends TestCase
         $evento = $this->passar($this->envio(['_conta_da_pagina' => '7']), new RememberMeToken($this->usuario(8), 'main'));
 
         self::assertSame(409, $evento->getResponse()?->getStatusCode());
+    }
+
+    /** @param array<string, string> $cabecalhos */
+    #[TestDox('A recusa é página para quem navega, inclusive num quadro, e JSON para o pedido de dados')]
+    #[DataProvider('tiposDePedido')]
+    public function testFormatoDaRecusa(array $cabecalhos, string $tipo): void
+    {
+        $request = $this->envio(['_conta_da_pagina' => '7']);
+        $request->headers->add($cabecalhos);
+
+        $resposta = $this->passar($request, $this->logado(8))->getResponse();
+
+        self::assertSame(409, $resposta?->getStatusCode());
+        self::assertSame('1', $resposta->headers->get(ContaDaPaginaListener::CABECALHO_DA_RECUSA));
+        self::assertSame($tipo === 'json', $resposta instanceof JsonResponse);
+    }
+
+    /** @return iterable<string, array{array<string, string>, string}> */
+    public static function tiposDePedido(): iterable
+    {
+        yield 'formulário na página' => [['Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'document'], 'pagina'];
+        yield 'formulário num quadro' => [['Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-Dest' => 'iframe'], 'pagina'];
+        yield 'fetch' => [['Sec-Fetch-Mode' => 'cors', 'Sec-Fetch-Dest' => 'empty'], 'json'];
     }
 
     #[TestDox('Rota sem estado (o /mcp do conector) não lê o token nem a sessão')]

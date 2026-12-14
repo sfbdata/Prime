@@ -213,7 +213,8 @@
                 valor: input.value,
                 valorAnterior: linha.dataset.valor || '',
             });
-            if (status === 409) {
+            // Outra conta entrou no navegador (`conta_trocada`): cai no recado abaixo, sem recarregar a tela sozinha.
+            if (status === 409 && data.codigo !== 'conta_trocada') {
                 // Nada foi gravado. O card volta relido do servidor, já com o
                 // valor que vale agora; a caixa de correção fecha junto.
                 /* Fica o alert do navegador: a página pode recarregar logo em seguida, e o aviso sumiria antes de ser lido. */
