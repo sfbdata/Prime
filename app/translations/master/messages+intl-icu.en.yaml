@@ -2372,6 +2372,10 @@ master:
             alvo: 'TARGET'
             autor: 'AUTHOR'
             analise: 'REVIEW'
+            campanha: 'CAMPAIGN'
+            publico: 'AUDIENCE'
+            envio: 'SEND DATE'
+            enviados: 'SENT'
         rotulo:
             medico: 'Doctor'
             especialidade: 'Specialty'
@@ -2422,6 +2426,10 @@ master:
             alvo: 'Target'
             autor: 'Author'
             analise: 'Review'
+            campanha: 'Campaign'
+            publico: 'Audience'
+            envio: 'Send date'
+            enviados: 'Sent'
         situacao:
             ativa: 'Active'
             em_teste: 'Trial'
@@ -2815,6 +2823,14 @@ master:
             subtitulo: 'Bringing doctors to the platform. The message shows the pain and the solution, not just the invitation: whoever has no site loses the patient who searches before booking.'
             nova: New campaign
             rodape: Sending is done by BlueJus; the doctor's account does not e-mail patients from here.
+            nova_so_bluejus: Only the BlueJus Master sends campaigns.
+            destinatarios: recipients
+            abertura: opened
+            situacao:
+                enviada: Sent
+                programada: Scheduled
+                enviando: Sending
+                cancelada: Canceled
         ind:
             subtitulo: 'Doctor refers doctor. Since the system is free, the reward is not a discount: it is a spot in the showcase and priority in tickets.'
             premio_vitrine: 'Showcase highlight for 30 days'

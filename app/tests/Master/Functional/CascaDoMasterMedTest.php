@@ -314,7 +314,6 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         $acoes = [
             ['contas', 'Nova conta', 'bi-plus-lg'],
             ['contas', 'Exportar CSV', 'bi-filetype-csv'],
-            ['com', 'Nova campanha', 'bi-plus-lg'],
             ['notif', 'Novo aviso', 'bi-plus-lg'],
         ];
         foreach ($acoes as [$chave, $rotulo, $icone]) {
@@ -324,6 +323,11 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
             self::assertCount(1, $botao->filter('i.bi.' . $icone), $rotulo);
             $this->assertDesativado($botao);
         }
+
+        // "Nova campanha" (P9c) é do disparo do BlueJus: para quem é só Master Med fica desligada com o motivo próprio (coberta em ComercialDoPainelMasterMedTest).
+        $nova = $tela->filter('section[data-mmed-secao="com"] > .mmed-card > .mmed-rod > button.mmed-b[data-mmed-nova-campanha]');
+        self::assertCount(1, $nova);
+        self::assertNotNull($nova->attr('disabled'));
 
         $filtros = $tela->filter('section[data-mmed-secao="contas"] > .mmed-card > .mmed-bar > button.mmed-b.mmed-b-pq');
         self::assertSame(['Todas', 'Ativas', 'Em teste', 'Suspensas', 'Sites retidos (0)'], $filtros->each(static fn (Crawler $b): string => trim($b->text())));

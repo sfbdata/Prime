@@ -42,6 +42,7 @@ use App\MasterMed\Service\DominioDosSites;
 use App\MasterMed\Service\InstanteDoMed;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\Service\MontadorDoGraficoDeCrescimento;
+use App\MasterMed\Service\MontadorDasCampanhasDoPainel;
 use App\MasterMed\Service\MontadorDosArtigosDoPainel;
 use App\MasterMed\Service\MontadorDosAvisosDoPainel;
 use App\MasterMed\Service\MontadorDosChamadosEIndicacoesDoPainel;
@@ -66,7 +67,7 @@ use App\MasterMed\Service\TradutorDosMotivosDoSite;
  * são uma consulta cada. Chamados, indicações e os ajustes aprovados do mês (P8a) são uma consulta cada, no
  * `MontadorDosChamadosEIndicacoesDoPainel`. Os patrocínios, a receita do mês e o A5 (P8b) são uma consulta, no
  * `MontadorDosPatrociniosDoPainel`; as concessões de recompensa que o prêmio das indicações mostra, outra. Os artigos (P9a) são
- * uma consulta, no `MontadorDosArtigosDoPainel`, e os avisos (P9b), outra, no `MontadorDosAvisosDoPainel`.
+ * uma consulta, no `MontadorDosArtigosDoPainel`, e os avisos (P9b), outra, no `MontadorDosAvisosDoPainel`. As campanhas do Med (P9c), duas, no `MontadorDasCampanhasDoPainel`.
  */
 final class MontarPainelDoMasterMedUseCase
 {
@@ -94,10 +95,12 @@ final class MontarPainelDoMasterMedUseCase
         private readonly MontadorDosPatrociniosDoPainel $patrocinios,
         private readonly MontadorDosArtigosDoPainel $artigos,
         private readonly MontadorDosAvisosDoPainel $avisos,
+        private readonly MontadorDasCampanhasDoPainel $campanhas,
     ) {
     }
 
-    public function executar(\DateTimeImmutable $agora): PainelDoMasterMedOutput
+    /** `$masterId` é quem abre o painel: a aba Comercial respeita o que ele removeu do Relatório (sem id, nada foi removido). */
+    public function executar(\DateTimeImmutable $agora, int $masterId = 0): PainelDoMasterMedOutput
     {
         $contas = $this->contas->vivas();
         $usuarios = $this->usuarios->listadosDeContasVivas();
@@ -134,6 +137,7 @@ final class MontarPainelDoMasterMedUseCase
             hoje: InstanteDoMed::noFusoDoSistema($agora)->setTime(0, 0),
             artigos: $this->artigos->artigos($agora),
             avisos: $this->avisos->avisos($agora),
+            campanhas: $this->campanhas->campanhas($masterId),
         );
     }
 

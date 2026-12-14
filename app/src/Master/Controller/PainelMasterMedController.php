@@ -43,7 +43,7 @@ final class PainelMasterMedController extends AbstractController
         }
 
         return $this->render('master/med/painel.html.twig', [
-            'painel' => $this->montarPainel->executar(new \DateTimeImmutable()),
+            'painel' => $this->montarPainel->executar(new \DateTimeImmutable(), (int) $ator->getId()),
             'aviso' => $this->aviso->retirar(),
         ]);
     }
