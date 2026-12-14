@@ -54,14 +54,14 @@ final class EntradaTemaComemorativoTest extends JusPrimeWebTestCase
         self::assertNull($crawler->filter('#bjtTema')->attr('data-catalogo'), 'anônimo não recebe o catálogo da prévia');
     }
 
-    #[TestDox('Master logado no login: vem o catálogo da prévia, ainda sem selo')]
+    #[TestDox('Master logado no login (?ver=1): vem o catálogo da prévia, ainda sem selo')]
     public function testMasterNoLoginLevaAPrevia(): void
     {
         $this->gravar('manual', 'outrosa');
         $master = $this->usuario(['ROLE_SUPER_ADMIN', 'ROLE_MASTER_PRIMARIO']);
         $this->client->loginUser($master);
 
-        $crawler = $this->client->request('GET', '/login');
+        $crawler = $this->client->request('GET', '/login?ver=1');
 
         self::assertResponseIsSuccessful();
         $this->assertTemaSemSelo($crawler, '--bjt-p:#d0558f');
