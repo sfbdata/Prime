@@ -60,7 +60,7 @@ Categoria de arquivo `BACKUP_ZIP`, **isolada por escritório no disco** (`upload
 como a Assinatura), **sem espelho no R2 e sem liberação do disco**: é descartável e pesado. A
 `PoliticaDeEspelhamento` recusa a categoria mesmo que alguém a ponha na variável de ambiente. A purga do
 escritório leva o diretório inteiro pelo prefixo, inclusive ZIP órfão (worker que caiu depois de gravar).
-Fábrica de chaves: `ChavesDeBackup`.
+Fábrica de chaves: `ChavesDeBackup`. Com o R2 configurado, o ZIP vai para o depósito e o disco é a reserva (seção 9).
 
 ## 4. Conteúdo do ZIP (PR 2 e PR 5)
 
@@ -150,6 +150,20 @@ então tem um caminho só dele: porta `App\Shared\DepositoDeBackup\DepositoDeBac
    expiração do bucket em `core/backups/` (8 dias) recolhe o que uma falha deixar para trás. **A regra ainda não existe:
    o Samuel a cria no painel antes de publicar o PR 2** (é pré-requisito dele, com o passo a passo no corpo do PR).
    Envio interrompido pela morte do worker deixa só partes soltas, que o R2 descarta sozinho em 7 dias.
+
+**Ligação (PR 2), pela `App\Backup\Service\GuardaDoZip`:**
+
+- O pedido guarda só o nome. Não há coluna dizendo onde o ZIP está: a leitura pergunta ao disco e depois ao depósito, e
+  a exclusão tenta nos dois. ZIP que já estava no disco continua valendo até vencer.
+- **Download:** quem não pode baixar é recusado antes de qualquer requisição ao R2. A `EntregaDoDeposito` transmite em
+  blocos de 8 MiB, com `Range` e `If-Range` (ETag = SHA-256 do ZIP), para retomar download que caiu. ZIP ausente nos dois
+  lugares: 404. Depósito fora do ar: 503. Nenhum dos dois é auditado.
+- **Vencimento, órfão e purga** apagam depois do commit, com até 3 tentativas, e não lançam. O que não saiu vai para o
+  log, para a saída do `app:backup:vencer` e para o resultado da purga; a regra de 8 dias recolhe. A purga lê os nomes dos pedidos antes do DELETE; a simulação conta esses ZIPs sem apagar.
+- **Órfão sem registro:** worker morto entre o fim do envio e o `pronto` deixa um ZIP que nenhum pedido aponta. Só a
+  regra de 8 dias o recolhe, muito antes da purga do escritório (365 dias de quarentena).
+- **Falha que se repete:** o aviso "não foi ao depósito e ficou no disco" sai no log como erro. A cópia diária de uploads
+  da VPS (`r2-p0d.md`), se estiver ligada, leva junto esse ZIP que ficou no disco.
 
 **Etapas:** PR 1, o depósito, sem ligar em nada. PR 2, liga envio, entrega, vencimento e purga juntos, para nenhuma
 versão intermediária deixar um ZIP no R2 sem download.

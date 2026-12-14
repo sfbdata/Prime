@@ -1,0 +1,39 @@
+{#
+ # Janela do código na entrada (desenho "10 - Login - VS 11.12.26", BJ2FA.pedir). Só existe enquanto a pendência da
+ # segunda etapa vale (spec docs/specs/duas-etapas.md). São formulários de verdade: sem JavaScript o código também
+ # entra, e a recusa volta aqui dentro (`recusa`). Com ele, quem cuida é o js/auth/segunda-etapa.js.
+ #}
+<div class="bj2f" id="lg2f" data-cancelar="{{ path('app_login_segunda_etapa_cancelar') }}">
+    <div class="bj2f__janela bj2f__janela--codigo" role="dialog" aria-modal="true" aria-labelledby="lg2fTitulo">
+    <form id="lg2fForm" method="post" action="{{ path('app_login_segunda_etapa') }}" novalidate>
+        <div class="bj2f__topo">
+            <div class="bj2f__titulos">
+                <b class="bj2f__titulo" id="lg2fTitulo">{{ 'entrada.duas_etapas.janela.titulo'|trans }}</b>
+                <span class="bj2f__sub">{{ (segundaEtapa.porSenha ? 'entrada.duas_etapas.janela.sub_senha' : 'entrada.duas_etapas.janela.sub')|trans }}</span>
+            </div>
+            <button type="submit" class="bj2f__x" form="lg2fCancelar" data-2f-cancelar aria-label="{{ 'entrada.duas_etapas.janela.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <div class="bj2f__corpo">
+            <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
+            <div data-2f-modo="codigo">
+                <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_codigo'|trans }}</p>
+                <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="lg2fCodigo" name="codigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="lg2fErro"{% if recusa is not null %} aria-invalid="true"{% endif %} autofocus></label>
+            </div>
+            <div data-2f-modo="recuperacao" hidden>
+                <p class="bj2f__texto">{{ 'entrada.duas_etapas.janela.texto_recuperacao'|trans }}</p>
+                <label class="bj2f__campo bj2f__campo--recuperacao"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_recuperacao'|trans }}</span><input class="bj2f__entrada" id="lg2fRecuperacao" name="recuperacao" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="lg2fErro"></label>
+            </div>
+            <div class="bj2f__erro" id="lg2fErro" role="alert"{% if recusa is null %} hidden{% endif %}>{{ recusa }}</div>
+            <div class="bj2f__relogio" id="lg2fRelogio" data-2f-modo="codigo"></div>
+            <button type="button" class="bj2f__troca" id="lg2fTroca">{{ 'entrada.duas_etapas.janela.usar_recuperacao'|trans }}</button>
+        </div>
+        <div class="bj2f__acoes">
+            <button type="submit" class="bj2f__bt" form="lg2fCancelar" data-2f-cancelar>{{ 'entrada.duas_etapas.janela.cancelar'|trans }}</button>
+            <button type="submit" class="bj2f__bt bj2f__bt--cheio" id="lg2fEntrar"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'entrada.duas_etapas.janela.entrar'|trans }}</button>
+        </div>
+    </form>
+    </div>
+    <form id="lg2fCancelar" method="post" action="{{ path('app_login_segunda_etapa_cancelar') }}" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
+    </form>
+</div>

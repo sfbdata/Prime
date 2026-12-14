@@ -49,6 +49,8 @@ final class ExclusaoAposTransacaoArquiteturaTest extends TestCase
      *  - `AlterarFerramentaDoEscritorioPeloMasterUseCase` (multiproduto, PR 9) — o mesmo `excluir()` da contratação.
      */
     private const QUEM_CHAMA_EXCLUIR = [
+        // ZIP de backup no depósito do R2: só por `apagar()`, que quem chama usa depois do COMMIT, como a remoção.
+        'src/Backup/Service/GuardaDoZip.php',
         'src/Central/UseCase/ExcluirAvisoUseCase.php',
         'src/Central/UseCase/LimparAvisosLidosUseCase.php',
         'src/Contribua/Armazenamento/ArmazenamentoComCota.php',

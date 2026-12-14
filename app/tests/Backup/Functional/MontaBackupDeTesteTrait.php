@@ -7,6 +7,7 @@ namespace App\Tests\Backup\Functional;
 use App\Backup\Coletor\ColetorDoBackup;
 use App\Backup\DTO\ResultadoDoBackup;
 use App\Backup\Entity\PedidoDeBackup;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\UseCase\MontarBackupUseCase;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
@@ -14,8 +15,11 @@ use App\Service\Tenant\TenantContext;
 use App\Shared\Armazenamento\CategoriaDeArquivo;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\EscopoDeArquivo;
+use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Tests\Pasta\Functional\CriaCenarioDoCadeadoFuncionalTrait;
 use App\Tests\Shared\Doubles\ArmazenamentoEmMemoriaNoContainer;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
+use Psr\Log\NullLogger;
 use Symfony\Component\Clock\MockClock;
 
 /**
@@ -44,7 +48,7 @@ trait MontaBackupDeTesteTrait
     {
         self::assertNull(static::getContainer()->get(TenantContext::class)->getCurrentTenant(), 'o worker não tem escritório na sessão');
 
-        $caso = new MontarBackupUseCase($this->duble->memoria, $this->duble->memoria, new MockClock('2026-11-23 10:00:00'), $this->coletores($lote), $this->em());
+        $caso = new MontarBackupUseCase($this->duble->memoria, new GuardaDoZip($this->duble->memoria, new RemocaoAposTransacao($this->duble->memoria, new NullLogger()), DepositoNoR2Simulado::desligado(), new NullLogger()), new MockClock('2026-11-23 10:00:00'), $this->coletores($lote), $this->em());
         $resultado = $caso->executar(new PedidoDeBackup($tenant, $usuario, new \DateTimeImmutable('2026-11-23 10:00:00')));
 
         self::assertInstanceOf(ResultadoDoBackup::class, $resultado);

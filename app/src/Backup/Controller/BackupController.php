@@ -6,16 +6,19 @@ namespace App\Backup\Controller;
 
 use App\Backup\Exception\BackupIndisponivel;
 use App\Backup\Exception\PedidoDeBackupNaoPermitido;
+use App\Backup\Http\EntregaDoDeposito;
 use App\Backup\UseCase\BaixarBackupUseCase;
 use App\Backup\UseCase\PedirBackupUseCase;
 use App\Entity\Auth\User;
 use App\Service\Tenant\TenantContext;
+use App\Shared\DepositoDeBackup\FalhaNoDeposito;
 use App\Shared\Http\EntregaDeArquivo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -38,6 +41,7 @@ final class BackupController extends AbstractController
         private readonly PedirBackupUseCase $pedir,
         private readonly BaixarBackupUseCase $baixar,
         private readonly EntregaDeArquivo $entrega,
+        private readonly EntregaDoDeposito $entregaDoDeposito,
         // `limiter.backup_pedido`: freia o clique repetido; a regra de 1 pedido por dia é do UseCase.
         private readonly RateLimiterFactoryInterface $backupPedidoLimiter,
         private readonly TranslatorInterface $tradutor,
@@ -72,7 +76,7 @@ final class BackupController extends AbstractController
     }
 
     #[Route('/{id}/baixar', name: 'backup_baixar', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function baixarBackup(int $id): Response
+    public function baixarBackup(int $id, Request $request): Response
     {
         $usuario = $this->getUser();
         $tenant = $this->tenantContext->getCurrentTenant();
@@ -84,11 +88,18 @@ final class BackupController extends AbstractController
             $backup = $this->baixar->executar($id, $usuario, $tenant);
         } catch (BackupIndisponivel) {
             throw new NotFoundHttpException();
+        } catch (FalhaNoDeposito $e) {
+            throw new ServiceUnavailableHttpException(null, 'O backup está temporariamente indisponível. Tente de novo em alguns minutos.', $e);
         }
 
         // Se a entrega lançar (404/503 do armazenamento), nada é auditado: o `backup_dl` só vale para download que saiu.
-        $resposta = $this->entrega->resposta($backup->chave, $backup->nomeDoArquivo, inline: false);
-        $this->baixar->registrarDownload($backup, $usuario, $tenant);
+        $resposta = $backup->noDeposito !== null
+            ? $this->entregaDoDeposito->resposta($backup->noDeposito, $backup->nomeDoArquivo, $request)
+            : $this->entrega->resposta($backup->chave, $backup->nomeDoArquivo, inline: false);
+        // 416: o navegador pediu um trecho que não existe, e nenhum byte do ZIP sai.
+        if ($resposta->getStatusCode() !== Response::HTTP_REQUESTED_RANGE_NOT_SATISFIABLE) {
+            $this->baixar->registrarDownload($backup, $usuario, $tenant);
+        }
         // Dado de cliente: nunca guardado por cache do navegador ou de proxy (a EntregaDeArquivo compartilhada não é alterada).
         $resposta->headers->set('Cache-Control', 'no-store, private');
         $resposta->headers->set('X-Content-Type-Options', 'nosniff');

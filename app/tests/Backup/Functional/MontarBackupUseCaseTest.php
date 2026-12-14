@@ -9,6 +9,7 @@ use App\Backup\Coletor\ColetorDePastas;
 use App\Backup\DTO\ResultadoDoBackup;
 use App\Backup\Entity\PedidoDeBackup;
 use App\Backup\Service\DadosDaPastaParaBackup;
+use App\Backup\Service\GuardaDoZip;
 use App\Backup\Service\ZipDoBackup;
 use App\Backup\UseCase\MontarBackupUseCase;
 use App\Cliente\Armazenamento\ChavesDeCliente;
@@ -39,11 +40,14 @@ use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\DiretorioTemporarioPrivado;
 use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Shared\Armazenamento\Exception\FalhaDeArmazenamento;
+use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Tests\Factory\Cliente\ClientePFFactory;
 use App\Tests\Pasta\Functional\CriaCenarioDoCadeadoFuncionalTrait;
 use App\Tests\Shared\Doubles\ArmazenamentoEmMemoriaNoContainer;
+use App\Tests\Shared\Doubles\DepositoNoR2Simulado;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Zenstruck\Foundry\Test\Factories;
@@ -230,7 +234,7 @@ final class MontarBackupUseCaseTest extends KernelTestCase
 
         return new MontarBackupUseCase(
             $this->duble->memoria,
-            $this->duble->memoria,
+            new GuardaDoZip($this->duble->memoria, new RemocaoAposTransacao($this->duble->memoria, new NullLogger()), DepositoNoR2Simulado::desligado(), new NullLogger()),
             new MockClock('2026-11-23 10:00:00'),
             [
                 new ColetorDePastas($permissao, $acesso, $escopo, $c->get(VisibilidadeDasAbasDaPasta::class), new DadosDaPastaParaBackup($this->em()), $this->em(), $lote),
