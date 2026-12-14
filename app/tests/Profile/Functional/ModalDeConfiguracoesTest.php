@@ -21,13 +21,14 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 8 seções já entregues (INTEGRAÇÕES só do primário), os atalhos do menu
+ * Modal "Configurações" (M12.1, M8.1 e M8.2, desenho bj-config.js) renderizado no base: as 5 abas do menu lateral com as suas seções (INTEGRAÇÕES só do primário), os atalhos do menu
  * superior na ordem do desenho, o atalho sem acesso que não aparece e o estado do acesso guiado nos data-attributes.
  */
 #[CoversNothing]
 final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
 {
     private const MODAL = 'body #bjcf-ov > .bjcf-caixa';
+    private const PAGINA = self::MODAL . ' > .bjcf-grade > .bjcf-painel > .bjcf-pagina';
 
     /** Ordem padrão do desenho (spec §3). */
     private const ORDEM_PADRAO = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
@@ -56,20 +57,76 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('o modal do primário tem, como filhos diretos da caixa: cabeçalho, 8 seções (CONTA, SEGURANÇA DA ENTRADA, ACESSO GUIADO, MENU SUPERIOR, NOMES DAS COLUNAS DO EXPEDIENTE, MÓDULOS DO ESCRITÓRIO, INTEGRAÇÕES, CORES E CONTRASTE) e rodapé com Restaurar padrão e Concluir')]
-    public function testSecoes(): void
+    #[TestDox('o modal do primário tem, como filhos diretos da caixa: cabeçalho, grade (menu lateral e painel) e rodapé com Restaurar padrão e Concluir')]
+    public function testMoldura(): void
     {
-        $crawler = $this->abrir($this->primario);
-
-        $caixa = $crawler->filter(self::MODAL);
+        $caixa = $this->abrir($this->primario)->filter(self::MODAL);
         self::assertCount(1, $caixa);
+        self::assertSame(['bjcf-topo', 'bjcf-grade', 'bjcf-rodape'], $caixa->children()->each(static fn (Crawler $f): string => (string) $f->attr('class')));
+        self::assertSame(['bjcf-abas', 'bjcf-painel'], $caixa->filter('.bjcf-caixa > .bjcf-grade')->children()->each(static fn (Crawler $f): string => (string) $f->attr('class')));
         self::assertSame('Configurações', trim($caixa->filter('.bjcf-caixa > .bjcf-topo > b')->text()));
         self::assertCount(1, $caixa->filter('.bjcf-caixa > .bjcf-topo > i.bi-gear'));
-        self::assertSame(['conta', 'entrada', 'guia', 'topo', 'colunas', 'modulos', 'integracoes', 'cores'], $caixa->filter('.bjcf-caixa > .bjcf-sec')->each(static fn (Crawler $s): string => (string) $s->attr('data-bjcf-sec')));
-        self::assertSame(['CONTA', 'SEGURANÇA DA ENTRADA', 'ACESSO GUIADO', 'MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE', 'MÓDULOS DO ESCRITÓRIO', 'INTEGRAÇÕES', 'CORES E CONTRASTE'],$caixa->filter('.bjcf-caixa > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text())));
         self::assertSame('Restaurar padrão', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button[data-bjcf-pad]')->text()));
         self::assertSame('Concluir', trim($caixa->filter('.bjcf-caixa > .bjcf-rodape > button.bjcf-concluir')->text()));
         self::assertStringContainsString($this->tenant->getName(), $caixa->filter('[data-bjcf-sec="conta"] .bjcf-escritorio')->text());
+    }
+
+    #[TestDox('menu lateral: 5 abas do desenho com ícone, nome e nome acessível; só Conta e segurança nasce aberta')]
+    public function testMenuLateral(): void
+    {
+        $caixa = $this->abrir($this->primario)->filter(self::MODAL);
+
+        $abas = $caixa->filter('.bjcf-grade > nav.bjcf-abas[aria-label="Seções das configurações"] > button.bjcf-aba');
+        $nomes = ['Conta e segurança', 'Minha tela', 'Aparência', 'Escritório', 'Ajuda e privacidade'];
+        self::assertSame($nomes, $abas->each(static fn (Crawler $a): string => trim($a->filter('button > span')->text())));
+        self::assertSame($nomes, $abas->each(static fn (Crawler $a): string => (string) $a->attr('aria-label')), 'no celular só o ícone aparece');
+        self::assertSame(['bi bi-person-badge', 'bi bi-layout-text-window-reverse', 'bi bi-palette', 'bi bi-building', 'bi bi-life-preserver'], $abas->filter('button > i')->each(static fn (Crawler $i): string => (string) $i->attr('class')));
+        self::assertSame(['true', 'false', 'false', 'false', 'false'], $abas->each(static fn (Crawler $a): string => (string) $a->attr('aria-current')));
+
+        $paginas = $caixa->filter('.bjcf-painel > .bjcf-pagina');
+        self::assertSame(['conta', 'tela', 'visual', 'escritorio', 'ajuda'], $paginas->each(static fn (Crawler $p): string => (string) $p->attr('data-bjcf-pagina')));
+        self::assertSame($abas->each(static fn (Crawler $a): string => (string) $a->attr('data-bjcf-aba')), $paginas->each(static fn (Crawler $p): string => (string) $p->attr('data-bjcf-pagina')));
+        self::assertSame(['conta'], $caixa->filter('.bjcf-painel > .bjcf-pagina:not([hidden])')->each(static fn (Crawler $p): string => (string) $p->attr('data-bjcf-pagina')));
+        self::assertSame($nomes, $paginas->filter('.bjcf-pagina > .bjcf-pagina-topo > b')->each(static fn (Crawler $b): string => trim($b->text())));
+        self::assertSame([
+            'Quem você é no sistema e como a entrada é protegida.',
+            'O que aparece para você: atalhos do topo e nomes das colunas.',
+            'Cores, contraste e ajustes para leitura.',
+            'Regras que valem para a conta inteira: módulos e integrações.',
+            'Acesso guiado e o que o sistema guarda no navegador.',
+        ], $paginas->filter('.bjcf-pagina > .bjcf-pagina-topo > span')->each(static fn (Crawler $t): string => trim($t->text())));
+    }
+
+    #[TestDox('cada seção fica na aba do desenho, como filha direta da página; nenhuma das que já existiam saiu')]
+    public function testSecoesPorAba(): void
+    {
+        $caixa = $this->abrir($this->primario)->filter(self::MODAL);
+
+        $secoes = [];
+        foreach ($caixa->filter('.bjcf-painel > .bjcf-pagina') as $no) {
+            $pagina = new Crawler($no);
+            $secoes[(string) $pagina->attr('data-bjcf-pagina')] = $pagina->filter('.bjcf-pagina > .bjcf-sec > .bjcf-t')->each(static fn (Crawler $t): string => trim($t->text()));
+        }
+        self::assertSame([
+            'conta' => ['CONTA', 'SEGURANÇA DA ENTRADA'],
+            'tela' => ['MENU SUPERIOR', 'NOMES DAS COLUNAS DO EXPEDIENTE'],
+            'visual' => ['CORES E CONTRASTE'],
+            'escritorio' => ['MÓDULOS DO ESCRITÓRIO', 'INTEGRAÇÕES'],
+            'ajuda' => ['ACESSO GUIADO', 'PRIVACIDADE E COOKIES'],
+        ], $secoes);
+        self::assertStringNotContainsString('flutuantes', $caixa->text(), 'os atalhos flutuantes do desenho ainda não existem');
+    }
+
+    #[TestDox('PRIVACIDADE E COOKIES: o texto do desenho e o botão que abre a janela de cookies que já existe')]
+    public function testPrivacidadeECookies(): void
+    {
+        $tela = $this->abrir($this->primario);
+        $sec = $tela->filter(self::PAGINA . ' > [data-bjcf-sec="cookies"]');
+
+        self::assertSame('Escolha o que o BlueJus pode guardar neste aparelho: funcionalidade, análise de uso e marketing. Os essenciais ficam sempre ativos.', trim($sec->filter('.bjcf-linha > span')->text()));
+        self::assertSame('Preferências de cookies', trim($sec->filter('.bjcf-linha > button[data-bj-cookies][data-bjcf-cookies]')->text()));
+        self::assertCount(1, $sec->filter('button > i.bi-shield-check'));
+        self::assertCount(1, $tela->filter('script[src*="/js/cookies.js"]'));
     }
 
     #[TestDox('MENU SUPERIOR: os atalhos aparecem na ordem do desenho, cada um com caixa, ícone e setas; só expediente e demandas dispensam permissão')]
@@ -137,13 +194,13 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertCount(0, $secundario->filter('[data-bjcf-fb]'));
 
         $primario = $this->abrir($this->primario);
-        self::assertCount(1, $primario->filter(self::MODAL . ' > [data-bjcf-sec="integracoes"]'));
+        self::assertCount(1, $primario->filter(self::PAGINA . ' > [data-bjcf-sec="integracoes"]'));
     }
 
     #[TestDox('INTEGRAÇÕES: textos do desenho, botões de cada estado, rotas da tela e o aviso do segredo de justiça; sem o botão Simular do protótipo')]
     public function testIntegracoesTextosDoDesenho(): void
     {
-        $sec = $this->abrir($this->primario)->filter(self::MODAL . ' > [data-bjcf-sec="integracoes"]');
+        $sec = $this->abrir($this->primario)->filter(self::PAGINA . ' > [data-bjcf-sec="integracoes"]');
 
         self::assertStringStartsWith('O BlueJus cuida das pastas e o FinBlue cuida do financeiro.', trim($sec->filter('.bjcf-sec > .bjcf-fb-texto')->text()));
         $cartao = $sec->filter('.bjcf-sec > .bjcf-fb[data-fbcard]');
@@ -181,7 +238,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertSame('/perfil/configuracoes/atalhos', $raiz->attr('data-url-atalhos'));
         self::assertSame('/perfil/configuracoes/guia', $raiz->attr('data-url-guia'));
         self::assertNotNull(json_decode((string) $raiz->attr('data-guia-links'), true)['expediente'] ?? null);
-        $secao = $crawler->filter(self::MODAL . ' > [data-bjcf-sec="guia"]');
+        $secao = $crawler->filter(self::PAGINA . ' > [data-bjcf-sec="guia"]');
         self::assertSame('Abrir acesso guiado', trim($secao->filter('button[data-bjcf-guia]')->text()));
         self::assertCount(1, $secao->filter('button[data-bjcf-guia] > i.bi-mortarboard'));
         self::assertSame(EstadoDoGuia::padrao(), json_decode((string) $raiz->attr('data-guia-estado'), true));
@@ -285,7 +342,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
     {
         $crawler = $this->abrir($this->primario);
 
-        $sec = $crawler->filter(self::MODAL . ' > [data-bjcf-sec="cores"]');
+        $sec = $crawler->filter(self::PAGINA . ' > [data-bjcf-sec="cores"]');
         self::assertStringContainsString('Vale só para você, em todas as telas.', $sec->filter('.bjcf-sec > .bjcf-texto-cores')->text());
         self::assertSame(['Intensidade das cores', 'Modo para daltonismo', 'Amostra'], $sec->filter('.bjcf-sec > .bjcf-rotulo')->each(static fn (Crawler $r): string => trim($r->text())));
         self::assertSame(['Padrão', 'Mais viva', 'Forte'], $sec->filter('.bjcf-sec > .bjcf-opcoes > button.bjcf-op[data-cor]')->each(static fn (Crawler $b): string => trim($b->text())));
@@ -327,7 +384,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
     #[TestDox('NOMES DAS COLUNAS: texto do desenho e 9 campos na ordem do desenho, rótulo em maiúsculas, placeholder com o nome padrão e campo vazio sem ajuste')]
     public function testColunasPadrao(): void
     {
-        $sec = $this->abrir($this->primario)->filter(self::MODAL . ' > [data-bjcf-sec="colunas"]');
+        $sec = $this->abrir($this->primario)->filter(self::PAGINA . ' > [data-bjcf-sec="colunas"]');
 
         self::assertStringContainsString('por exemplo "Réu/Parte" por "Parte contrária". Deixe em branco para manter o nome padrão.', $sec->filter('.bjcf-sec > .bjcf-texto-colunas')->text());
         $campos = $sec->filter('.bjcf-sec > .bjcf-colunas > label.bjcf-coluna > input[data-col]');
