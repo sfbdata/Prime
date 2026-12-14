@@ -588,7 +588,9 @@
     });
 
     /* ---------------------------------------- ?abrir=senha|cadastro -------- */
-    if (raiz.dataset.abrir === 'senha') {
+    if ($('lg2f')) {
+        /* A janela do código está aberta (segunda-etapa.js): nada abre atrás dela, senão o aviso do cartão ficaria coberto. */
+    } else if (raiz.dataset.abrir === 'senha') {
         abrirSenha();
     } else if (cadastroBloqueado) {
         /* O aviso da política já veio no cartão de login (servidor); ?abrir=cadastro, cupom e #cadastro não abrem o modal. */
