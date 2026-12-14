@@ -35,12 +35,15 @@ use App\Voto\Enum\TipoDaPauta;
 use App\Voto\Repository\OpcaoDaPautaRepository;
 use App\Voto\Service\AvisosDoVoto;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
+use App\Voto\Service\GuiaDoEleitor;
 use App\Voto\Service\LeituraDaAssembleia;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -604,9 +607,75 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertEmailHeaderSame($email, 'To', 'ana.voto@exemplo.com');
         self::assertEmailHtmlBodyContains($email, '/votar/' . $token);
         self::assertEmailHtmlBodyContains($email, 'Olá, Ana.');
+        self::assertEmailAttachmentCount($email, 0, 'assembleia sem eleição não leva o guia');
+        self::assertEmailHtmlBodyNotContains($email, 'Como votar');
         $tela = $this->client->followRedirect();
         self::assertSame('2 enviados. Falhas: 0. Faltam 0.', trim($tela->filter('.voto-toast')->text()));
         self::assertSame('Faltam 0.', trim($tela->filter('.voto-links .voto-acoes .voto-participacao')->text()));
+    }
+
+    #[TestDox('Guia do eleitor: com eleição, a prévia avisa e todo e-mail do lote leva "Como votar.pdf"; o Reenviar leva também, na versão de várias vagas')]
+    public function testGuiaDoEleitorVaiAnexo(): void
+    {
+        $this->liberar();
+        $this->entrar($this->usuario());
+        [$a, $ana] = $this->assembleiaComEleicao(1);
+
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
+        self::assertStringContainsString('anexo a este e-mail', (string) $tela->filter('iframe.voto-enviar-previa')->attr('srcdoc'));
+        $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        self::assertEmailCount(2);
+        $this->exigirGuia(0, GuiaDoEleitor::UM_NOME);
+        $this->exigirGuia(1, GuiaDoEleitor::UM_NOME);
+
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia_pauta SET vagas = 3 WHERE assembleia_id = ?', [$a]);
+        $this->em->clear();
+        $this->client->request('POST', '/voto/assembleias/' . $a . '/unidades/' . $ana . '/reenviar', ['_token' => $this->tokenValido('voto_assembleia_' . $a)]);
+        self::assertEmailCount(1);
+        $this->exigirGuia(0, GuiaDoEleitor::VARIOS_NOMES);
+    }
+
+    #[TestDox('Guia do eleitor ilegível: o link sai do mesmo jeito, sem anexo e sem prometer o anexo')]
+    public function testGuiaIlegivelNaoImpedeOLink(): void
+    {
+        $this->liberar();
+        $this->entrar($this->usuario());
+        static::getContainer()->set(GuiaDoEleitor::class, new GuiaDoEleitor(new NullLogger(), '/pasta/que/nao/existe'));
+        [$a] = $this->assembleiaComEleicao(1);
+
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
+        self::assertStringNotContainsString('anexo a este e-mail', (string) $tela->filter('iframe.voto-enviar-previa')->attr('srcdoc'));
+        $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+
+        self::assertEmailCount(2);
+        $email = self::getMailerMessage(0);
+        self::assertNotNull($email);
+        self::assertEmailAttachmentCount($email, 0);
+        self::assertEmailHtmlBodyContains($email, '/votar/');
+        self::assertEmailHtmlBodyNotContains($email, 'anexo a este e-mail');
+    }
+
+    private function exigirGuia(int $indice, string $arquivo): void
+    {
+        $email = self::getMailerMessage($indice);
+        self::assertInstanceOf(Email::class, $email);
+        self::assertCount(1, $email->getAttachments());
+        $anexo = $email->getAttachments()[0];
+        self::assertSame('Como votar.pdf', $anexo->getFilename());
+        self::assertSame('application/pdf', $anexo->getContentType());
+        self::assertSame(file_get_contents(__DIR__ . '/../../../resources/voto/' . $arquivo), $anexo->getBody());
+        self::assertEmailHtmlBodyContains($email, 'anexo a este e-mail');
+    }
+
+    /** @return array{int, int} id da assembleia publicada (duas unidades com e-mail) e o da primeira unidade */
+    private function assembleiaComEleicao(int $vagas): array
+    {
+        $assembleia = AssembleiaFactory::new(['tenant' => $this->escritorio])->publicada()->create()->_real();
+        PautaDaAssembleiaFactory::new(['assembleia' => $assembleia, 'tipo' => TipoDaPauta::EleicaoDeCargo, 'vagas' => $vagas])->comOpcoesPadrao()->create();
+        $ana = UnidadeDaAssembleiaFactory::createOne(['assembleia' => $assembleia, 'identificacao' => '301', 'email' => 'ana.voto@exemplo.com'])->_real();
+        UnidadeDaAssembleiaFactory::createOne(['assembleia' => $assembleia, 'identificacao' => '302', 'email' => 'bruno.voto@exemplo.com']);
+
+        return [(int) $assembleia->getId(), (int) $ana->getId()];
     }
 
     #[TestDox('Publicar sem unidade apta é recusado com a mensagem e a assembleia segue em rascunho')]
