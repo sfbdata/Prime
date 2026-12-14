@@ -2368,6 +2368,8 @@ master:
             periodo: 'PERIOD'
             contas: 'ACCOUNTS'
             titulo: 'TITLE'
+            aviso: 'NOTICE'
+            alvo: 'TARGET'
             autor: 'AUTHOR'
             analise: 'REVIEW'
         rotulo:
@@ -2416,6 +2418,8 @@ master:
             periodo: 'Period'
             contas: 'Accounts'
             titulo: 'Title'
+            aviso: 'Notice'
+            alvo: 'Target'
             autor: 'Author'
             analise: 'Review'
         situacao:
@@ -2604,6 +2608,13 @@ master:
             patrocinio_recusa_fim_antes_do_inicio: 'The end cannot be before the start.'
             patrocinio_recusa_fim_no_passado: 'The end cannot be a date that has already passed.'
             patrocinio_recusa_ufs_invalidas: 'Enter only valid states, with no repeats, separated by commas, like DF, GO. Empty means all accounts.'
+            aviso_cadastrado: 'Notice created. The request went to Med and the notice only shows in the doctor''s panel once Med confirms.'
+            aviso_recusa_titulo_invalido: 'Enter the title, up to 80 characters.'
+            aviso_recusa_texto_invalido: 'Enter the text, up to 500 characters.'
+            aviso_recusa_expira_invalida: 'The date in "Disappears on" is not valid or is too far away (up to 5 years).'
+            aviso_recusa_expira_ate_hoje: 'The notice has to last until tomorrow or longer. Pick a date from tomorrow on, or leave it empty.'
+            aviso_recusa_med_nao_conectado: 'Med is not connected yet.'
+            aviso_recusa_repetido: 'This notice was requested a moment ago. Check the list before creating an identical one.'
             patrocinio_acao_recusa_patrocinio_desconhecido: 'This sponsorship is no longer in the list.'
             patrocinio_acao_recusa_situacao_nao_permite: 'This action does not apply to the current state of the sponsorship.'
             patrocinio_acao_recusa_med_nao_conectado: 'Med is not connected yet.'
@@ -2723,6 +2734,10 @@ master:
                 artigo_bloquear_confirmada: 'Article blocked, confirmed by Med'
                 artigo_bloquear_recusada: 'Article block refused by Med'
                 artigo_bloquear_sem_resposta: 'Article block with no answer from Med'
+                aviso_pedida: 'Notice created'
+                aviso_confirmada: 'Notice published, confirmed by Med'
+                aviso_recusada: 'Notice refused by Med'
+                aviso_sem_resposta: 'Notice with no answer from Med'
                 patrocinio_cadastrado: 'Sponsorship registered'
                 patrocinio_ativar_pedida: 'Sponsorship activation requested'
                 patrocinio_ativar_confirmada: 'Sponsorship activation confirmed by Med'
@@ -2842,6 +2857,21 @@ master:
         notif:
             subtitulo: Notices shown inside the doctor's panel. They never reach the patient and never leave here with clinical content.
             novo: New notice
+            alvo_todas: 'All accounts'
+            selo:
+                enviada: 'Sent'
+                programada: 'Scheduled'
+            janela:
+                titulo: 'New notice'
+                titulo_campo: 'Title'
+                texto: 'Text'
+                expira: 'Disappears on (optional)'
+                expira_dica: 'Valid until the end of the chosen day. The date starts tomorrow. Empty means no end date.'
+                alvo: 'Target'
+                alvo_texto: 'All accounts'
+                dica_painel: 'The notice shows inside the doctor''s panel and never reaches the patient. Do not write patient data.'
+                dica_definitivo: 'Once published, a notice cannot be taken back.'
+                botao: 'Create notice'
         metr:
             subtitulo: How much the doctor's site is being seen and where the visit comes from.
             regra: 'Product rule: nothing that points to the visitor''s health condition is recorded, nor used to target sponsorship. Health data is sensitive personal data under the LGPD (Law No. 13,709/2018) and requires its own legal basis. We measure visit, source and contact, never the symptom searched.'

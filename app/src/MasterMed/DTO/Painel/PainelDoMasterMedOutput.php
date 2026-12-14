@@ -25,6 +25,7 @@ final readonly class PainelDoMasterMedOutput
      * @param list<ChamadoDoPainel>             $chamados            os não concluídos de conta viva, do mais novo para o mais antigo (P8a)
      * @param list<IndicacaoDoPainel>           $indicacoes          as de conta viva, da mais nova para a mais velha (P8a)
      * @param list<PatrocinioDoPainel>          $patrocinios         do mais novo para o mais antigo (P8b)
+     * @param list<AvisoDoPainel>               $avisos              os avisos da Central de Notificações, do mais novo para o mais antigo (P9b)
      * @param list<ArtigoDoPainel>              $artigos             os de conta viva, sem rascunho, do mais novo para o mais antigo (P9a)
      */
     public function __construct(
@@ -55,6 +56,7 @@ final readonly class PainelDoMasterMedOutput
         /** Hoje (fuso do sistema, meia-noite): o início sugerido na janela "Novo patrocínio". */
         public ?\DateTimeImmutable $hoje = null,
         public array $artigos = [],
+        public array $avisos = [],
     ) {
     }
 

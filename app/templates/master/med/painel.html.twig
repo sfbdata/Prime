@@ -553,11 +553,39 @@
     </section>
 
     {# ---------- Central de Notificações (V.notif, L506-514) ---------- #}
+    {# Uma linha por aviso, do mais novo para o mais antigo, na grade `.gh` do desenho: aviso (o texto inteiro no `title`), alvo
+       (hoje só "Todas as contas"), data de criação, duas colunas vazias e a situação ("Enviada" é o que o Med confirmou;
+       "Programada" enquanto o pedido está aberto). O desenho não tem contador nem busca nesta aba. "Novo aviso" abre a janela do
+       painel (o `prompt()` do desenho, L709-713) e PEDE ao Med; fica desligado sem o Med conectado. Aviso publicado não volta
+       atrás, e a janela diz isso antes de enviar. #}
     <section class="mmed-secao" id="mmed-secao-notif" data-mmed-secao="notif" role="tabpanel" aria-labelledby="mmed-aba-notif" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.notif'|trans, 'master.med.notif.subtitulo'|trans) }}
-            {{ bloco.vazio() }}
-            <div class="mmed-rod">{{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.notif.novo'|trans) }}</div>
+            {% if painel.avisos %}
+                {% if not painel.medConectado %}{{ bloco.aviso('mmed-info', 'bi-plug', 'master.med.pedido.desconectado'|trans) }}{% endif %}
+                {{ bloco.cabecalho('mmed-gh', [['bi-bell', 'aviso'], ['bi-people', 'alvo'], ['bi-calendar', 'data'], ['', ''], ['', ''], ['bi-activity', 'situacao']]) }}
+                {% for a in painel.avisos %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-aviso="{{ a.id }}">
+                        <span data-r="{{ 'master.med.rotulo.aviso'|trans }}" title="{{ a.texto }}"><b>{{ a.titulo }}</b>
+                            {% if a.pedido.estado != 'nenhum' %}<span class="mmed-sub" data-mmed-pedido="{{ a.pedido.estado }}">{{ a.pedido.estado == 'aguardando' ? 'master.med.pedido.aguardando'|trans : (a.pedido.estado == 'recusado' ? 'master.med.pedido.recusado'|trans({motivo: a.pedido.motivo}) : 'master.med.pedido.sem_resposta'|trans) }}</span>{% endif %}
+                        </span>
+                        <span data-r="{{ 'master.med.rotulo.alvo'|trans }}"><span class="mmed-sub">{{ 'master.med.notif.alvo_todas'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.data'|trans }}"><b>{{ a.criadoEm|date('d/m/Y') }}</b></span>
+                        <span></span>
+                        <span></span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.notif.selo.' ~ (a.enviado ? 'enviada' : 'programada'))|trans, a.enviado ? 'ok' : 'az') }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
+            <div class="mmed-rod">
+                {% if painel.medConectado %}
+                    <button type="button" class="mmed-b mmed-b-p" data-mmed-aviso-abrir><i class="bi bi-plus-lg"></i>{{ 'master.med.notif.novo'|trans }}</button>
+                {% else %}
+                    {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.notif.novo'|trans) }}
+                {% endif %}
+            </div>
         </div>
     </section>
 
@@ -834,6 +862,32 @@
             </form>
         </div></div>
     </div>
+
+    {# Janela "Novo aviso" (o `prompt()` do desenho, L709-713, virou uma janela do próprio painel, no molde da de Novo
+       patrocínio): título, texto (com quebra de linha) e "Some em", a partir de amanhã. O alvo é texto fixo: hoje só existe
+       "Todas as contas". É um formulário de verdade (POST com o token): o script só a abre e a fecha; o servidor valida tudo.
+       Só existe com o Med conectado (sem ele o botão da aba fica desligado). #}
+    {% if painel.medConectado %}
+    {% set amanhaNaJanela = (painel.hoje ?? date())|date_modify('+1 day')|date('Y-m-d') %}
+    <div class="mmed-jan-fundo" data-mmed-aviso-jan hidden>
+        <div class="mmed-jan-veu" data-mmed-aviso-fechar></div>
+        <div class="mmed-jan-pos"><div class="mmed-conf" role="dialog" aria-modal="true" aria-labelledby="mmed-aviso-titulo">
+            <form method="post" action="{{ path('master_med_aviso_novo') }}" data-mmed-envio data-mmed-aviso-form>
+                <input type="hidden" name="_token" value="{{ csrf_token('master_med_aviso_novo') }}">
+                <div class="mmed-conf-topo"><i class="bi bi-bell"></i><b id="mmed-aviso-titulo">{{ 'master.med.notif.janela.titulo'|trans }}</b></div>
+                <div class="mmed-conf-texto mmed-orc-corpo mmed-pat-corpo">
+                    <label class="mmed-f">{{ 'master.med.notif.janela.titulo_campo'|trans }}<input class="mmed-in" type="text" name="titulo" maxlength="80" autocomplete="off" required data-mmed-aviso-primeiro></label>
+                    <label class="mmed-f">{{ 'master.med.notif.janela.texto'|trans }}<textarea class="mmed-in" name="texto" rows="5" maxlength="500" required></textarea></label>
+                    <label class="mmed-f">{{ 'master.med.notif.janela.expira'|trans }}<input class="mmed-in" type="date" name="expira" min="{{ amanhaNaJanela }}"><small>{{ 'master.med.notif.janela.expira_dica'|trans }}</small></label>
+                    <div class="mmed-f">{{ 'master.med.notif.janela.alvo'|trans }}<small>{{ 'master.med.notif.janela.alvo_texto'|trans }}</small></div>
+                    <small>{{ 'master.med.notif.janela.dica_painel'|trans }}</small>
+                    <small>{{ 'master.med.notif.janela.dica_definitivo'|trans }}</small>
+                </div>
+                <div class="mmed-conf-rodape"><button type="button" class="mmed-conf-cancelar" data-mmed-aviso-fechar>{{ 'master.med.excluir.cancelar'|trans }}</button><button type="submit" class="mmed-conf-ok">{{ 'master.med.notif.janela.botao'|trans }}</button></div>
+            </form>
+        </div></div>
+    </div>
+    {% endif %}
 
     {# A mensagem da última ação (a sessão a guarda e a lê uma vez), dentro da página: sem alerta do sistema. #}
     {% if aviso|default(null) %}

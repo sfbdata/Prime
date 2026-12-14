@@ -10,6 +10,7 @@ use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
 use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Repository\MedAvisoRepository;
 use App\MasterMed\Repository\MedConfiguracaoRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedFatoRecebidoRepository;
@@ -48,6 +49,7 @@ final class MontadorDaTrilhaDeAuditoria
         private readonly MedConfiguracaoRepository $configuracoes,
         private readonly MedPatrocinioRepository $patrocinios,
         private readonly MedRecompensaConcedidaRepository $recompensas,
+        private readonly MedAvisoRepository $avisos,
     ) {
     }
 
@@ -105,8 +107,8 @@ final class MontadorDaTrilhaDeAuditoria
     }
 
     /**
-     * O pedido e, se houve, a resposta (ou a falta dela). `$detalhe` é o do registro a que a ordem se liga (o patrocinador
-     * ou o nome da recompensa), achado pela ligação e nunca decifrando a ordem; nulo nas outras.
+     * O pedido e, se houve, a resposta (ou a falta dela). `$detalhe` é o do registro a que a ordem se liga (o patrocinador,
+     * o título do aviso ou o nome da recompensa), achado pela ligação e nunca decifrando a ordem; nulo nas outras.
      *
      * @return list<LinhaDeAuditoriaDoPainel>
      */
@@ -138,8 +140,8 @@ final class MontadorDaTrilhaDeAuditoria
     }
 
     /**
-     * O detalhe das ordens de patrocínio (o patrocinador) e de recompensa (o nome da recompensa), pela ligação do registro
-     * com a última ordem dele: uma consulta para cada tipo, nunca uma por ordem. A ordem que o registro já substituiu por
+     * O detalhe das ordens de patrocínio (o patrocinador), de aviso (o título) e de recompensa (o nome da recompensa), pela
+     * ligação do registro com a última ordem dele: uma consulta para cada tipo, nunca uma por ordem. A ordem que o registro já substituiu por
      * outra mais nova fica sem detalhe.
      *
      * @param list<MedOrdem> $ordens
@@ -149,10 +151,14 @@ final class MontadorDaTrilhaDeAuditoria
     private function detalhesDasOrdens(array $ordens): array
     {
         $doPatrocinio = array_values(array_filter($ordens, static fn (MedOrdem $o): bool => str_starts_with($o->getTipo(), 'patrocinio.')));
+        $doAviso = array_values(array_filter($ordens, static fn (MedOrdem $o): bool => $o->getTipo() === ConfirmadorDaOrdemDoMed::TIPO_DO_AVISO));
         $daRecompensa = array_values(array_filter($ordens, static fn (MedOrdem $o): bool => $o->getTipo() === ConfirmadorDaOrdemDoMed::TIPO_DA_RECOMPENSA));
         $detalhes = [];
         foreach ($this->patrocinios->porUltimaOrdemDe($doPatrocinio) as $idDaOrdem => $patrocinio) {
             $detalhes[$idDaOrdem] = $patrocinio->getPatrocinador();
+        }
+        foreach ($this->avisos->porUltimaOrdemDe($doAviso) as $idDaOrdem => $aviso) {
+            $detalhes[$idDaOrdem] = $aviso->getTitulo();
         }
         foreach ($this->recompensas->porUltimaOrdemDe($daRecompensa) as $idDaOrdem => $concessao) {
             $detalhes[$idDaOrdem] = $this->t('recompensa.' . $concessao->getRecompensa()->value);
@@ -173,8 +179,8 @@ final class MontadorDaTrilhaDeAuditoria
     }
 
     /**
-     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado, liberação e bloqueio de artigo, ativação e pausa
-     * de patrocínio e concessão de recompensa têm texto próprio; qualquer outro tipo vira "pedido", nunca o código cru. A
+     * Suspensão, reativação, exclusão, orçamento e conclusão de chamado, liberação e bloqueio de artigo, criação de aviso,
+     * ativação e pausa de patrocínio e concessão de recompensa têm texto próprio; qualquer outro tipo vira "pedido", nunca o código cru. A
      * ordem do chamado e a do artigo não são decifradas: a linha mostra a conta e nunca o assunto nem o título.
      */
     private function tipoDaAcao(string $tipoDaOrdem): string
@@ -187,6 +193,7 @@ final class MontadorDaTrilhaDeAuditoria
             'chamado.concluir' => 'concluir',
             'artigo.liberar' => 'artigo_liberar',
             'artigo.bloquear' => 'artigo_bloquear',
+            'aviso.publicar' => 'aviso',
             'patrocinio.publicar' => 'patrocinio_ativar',
             'patrocinio.pausar' => 'patrocinio_pausar',
             ConfirmadorDaOrdemDoMed::TIPO_DA_RECOMPENSA => 'recompensa',
