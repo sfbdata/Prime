@@ -36,8 +36,9 @@ use Psr\Log\LoggerInterface;
  * {@see ContaDoMedDesconhecida}; nos dois, nada é gravado. Falha no envio não desfaz a ordem: ela fica pendente e a
  * tarefa de reenvio ({@see ProcessarOrdensDoMedUseCase}) tenta de novo com espera crescente.
  * Pós-condições: a ordem existe (pendente, entregue, confirmada ou recusada) e o painel mostra "aguardando o Med".
- * Ordem sobre um chamado: o pedido leva o chamado e ele guarda a ordem como a última dele no MESMO flush (a ordem não
- * diz de que chamado é, porque os dados dela são cifrados).
+ * Ordem sobre um chamado, um patrocínio ou uma recompensa: o pedido leva o registro e ele guarda a ordem como a última dele
+ * no MESMO flush (a ordem não diz de que registro é, porque os dados dela são cifrados). Sem `pedidaPor`, o pedido é do
+ * Sistema.
  * Auditoria: MedOrdem é Auditavel; o pedido é um registro e a resposta do Med outro, os dois sem escritório (spec 9).
  */
 final class PedirOrdemAoMedUseCase
@@ -51,6 +52,9 @@ final class PedirOrdemAoMedUseCase
     public const PRIMEIRO_REENVIO = '+2 minutes';
 
     private const NOME_SEM_CADASTRO = 'Master';
+
+    /** O nome do pedido sem usuário (a concessão automática de recompensa). */
+    public const NOME_DO_SISTEMA = 'Sistema';
 
     public function __construct(
         private readonly ListaFechadaDasOrdens $lista,
@@ -72,6 +76,11 @@ final class PedirOrdemAoMedUseCase
         $this->escopoDePlataforma->executar(function () use ($ordem, $input): void {
             $this->em->persist($ordem);
             $input->chamado?->ligarAOrdem($ordem);
+            $input->patrocinio?->ligarAOrdem($ordem, $ordem->getPedidaEm());
+            if ($input->recompensa !== null) {
+                $input->recompensa->registrarPedido($ordem);
+                $this->em->persist($input->recompensa);
+            }
             $this->em->flush();
         });
         $this->enviarSemDesfazer($ordem);
@@ -95,7 +104,7 @@ final class PedirOrdemAoMedUseCase
         return new MedOrdem(
             idDaOrdem: self::uuid(),
             tipo: $input->tipo,
-            pedidaPorNome: self::nomeDe($input->pedidaPor),
+            pedidaPorNome: $input->pedidaPor === null ? self::NOME_DO_SISTEMA : self::nomeDe($input->pedidaPor),
             pedidaEm: $agora,
             expiraEm: $agora->modify(self::PRAZO),
             conta: $conta,

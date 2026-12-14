@@ -35,7 +35,7 @@ final class LeitorDoOrcamentoDoChamado
     }
 
     /** O número em centésimos (4,5 vira 450), ou nulo quando não é um número com até duas casas. */
-    private static function emCentesimos(string $texto): ?int
+    public static function emCentesimos(string $texto): ?int
     {
         $limpo = (string) preg_replace('/[\s\x{00A0}\x{202F}]/u', '', $texto);
         $ultimaVirgula = strrpos($limpo, ',');

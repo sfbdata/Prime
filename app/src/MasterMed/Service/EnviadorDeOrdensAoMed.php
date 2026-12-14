@@ -31,6 +31,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * - 422: recusada com o código do `erro` (ou `recusada_pelo_med`), sem reenvio;
  * - 401, 413, 429, 5xx, outro status, falha de transporte ou tempo esgotado: nova tentativa com espera crescente
  *   ({@see EsperaDoReenvioDaOrdem}); o 401 vai ao registro de segurança (chave ou relógio errado).
+ * A resposta `executada` também muda o patrocínio ou a recompensa da ordem, pelo ponto único {@see ConfirmadorDaOrdemDoMed}.
  * A cada 200, a ligação desta chave no sentido das ordens fica ativa. Ordem que não dá para montar (dados que não
  * abrem, conta do pedido que sumiu do espelho, em qualquer tipo) expira na hora, com registro de segurança.
  *
@@ -64,6 +65,8 @@ final class EnviadorDeOrdensAoMed
         private readonly EscopoDeAuditoriaDePlataforma $escopoDePlataforma,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $relogio,
+        /** Muda o patrocínio e a recompensa quando a confirmação chega; nulo só onde nada disso importa (testes). */
+        private readonly ?ConfirmadorDaOrdemDoMed $confirmador = null,
     ) {
     }
 
@@ -250,7 +253,9 @@ final class EnviadorDeOrdensAoMed
 
             return;
         }
-        $ordem->registrarResposta($resultado[0], $agora, $resultado[1], ViaDoResultado::Resposta);
+        if ($ordem->registrarResposta($resultado[0], $agora, $resultado[1], ViaDoResultado::Resposta) && $resultado[0]) {
+            $this->confirmador?->confirmada($ordem, $agora);
+        }
     }
 
     /**
