@@ -1,14 +1,37 @@
-/* BlueJus · Modal "Configurações" (M12.1). Valores literais do desenho bj-config.js (01/12/26): overlay, caixa de
-   560px, cabeçalho #0a6fa0, seções com 11px/1.4px, linhas de 36px, botões de 34px. Tudo sob .bjcf-ov (nada vaza).
+/* BlueJus · Modal "Configurações" (M12.1). Valores literais do desenho bj-config.js (14/12/26): overlay, caixa de
+   820px com menu lateral de 208px e miolo que rola (cabeçalho e rodapé fixos), cabeçalho #0a6fa0, seções com 11px/1.4px, linhas de 36px, botões de 34px. Tudo sob .bjcf-ov (nada vaza).
    Marcação em templates/menu_usuario/_configuracoes.html.twig; comportamento em public/js/configuracoes-usuario.js. */
 .bjcf-ov, .bjcf-ov * { box-sizing: border-box; }
-.bjcf-ov { position: fixed; inset: 0; z-index: 2147483200; background: rgba(15, 32, 43, .45); display: flex; align-items: flex-start; justify-content: center; padding: max(12px, 5vh) 12px 12px; overflow: auto; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.bjcf-ov { position: fixed; inset: 0; z-index: 2147483200; background: rgba(15, 32, 43, .45); display: flex; align-items: flex-start; justify-content: center; padding: max(12px, 5vh) 12px 12px; overflow: auto; font-family: Arial, Helvetica, sans-serif; color: #12242f; line-height: normal; }
 .bjcf-ov[hidden] { display: none; }
-.bjcf-ov .bjcf-caixa { width: min(560px, 100%); background: #fff; border-radius: 4px; box-shadow: 0 18px 48px rgba(15, 32, 43, .3); overflow: hidden; }
-.bjcf-ov .bjcf-topo { background: #0a6fa0; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; }
+.bjcf-ov .bjcf-caixa { width: min(820px, 100%); max-height: 90vh; background: #fff; border-radius: 4px; box-shadow: 0 18px 48px rgba(15, 32, 43, .3); overflow: hidden; display: flex; flex-direction: column; }
+.bjcf-ov .bjcf-topo { background: #0a6fa0; color: #fff; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; flex: none; }
 .bjcf-ov .bjcf-topo > .bi { font-size: 17px; }
 .bjcf-ov .bjcf-topo > b { flex: 1; font-size: 16px; }
-.bjcf-ov .bjcf-x { width: 30px; height: 30px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 4px; background: rgba(255, 255, 255, .2); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.bjcf-ov .bjcf-x { width: 30px; height: 30px; border: none; border-radius: 3px; background: rgba(255, 255, 255, .18); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+/* Menu lateral (bj-config.js `bjcfg-g/r/t/p`): aba de 13.5px, escolhida #e3f1f8 com traço azul de 3px; até 700px de tela
+   vira faixa no topo, e só a aba escolhida mostra o nome (as outras, o ícone com aria-label). */
+.bjcf-ov .bjcf-grade { flex: 1; min-height: 0; display: flex; }
+.bjcf-ov .bjcf-abas { flex: none; width: 208px; border-right: 1px solid #e3eaef; background: #f7f9fb; padding: 10px 8px; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
+.bjcf-ov .bjcf-aba { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; border-radius: 4px; background: none; padding: 9px 11px; font: inherit; font-size: 13.5px; color: #34505f; cursor: pointer; transition: background .12s, color .12s; }
+.bjcf-ov .bjcf-aba > .bi { font-size: 15px; width: 18px; flex: none; color: #7a8e9b; }
+.bjcf-ov .bjcf-aba > span { flex: 1; min-width: 0; }
+.bjcf-ov .bjcf-aba:hover { background: #e9f1f6; color: #0b4f75; }
+.bjcf-ov .bjcf-aba[aria-current="true"] { background: #e3f1f8; color: #0b4f75; font-weight: bold; box-shadow: inset 3px 0 0 #0a6fa0; }
+.bjcf-ov .bjcf-aba[aria-current="true"] > .bi { color: #0a6fa0; }
+.bjcf-ov .bjcf-painel { flex: 1; min-width: 0; overflow: auto; min-height: 390px; }
+.bjcf-ov .bjcf-pagina-topo { padding: 16px 20px 4px; }
+.bjcf-ov .bjcf-pagina-topo > b { display: block; font-size: 16px; color: #0b3550; }
+.bjcf-ov .bjcf-pagina-topo > span { font-size: 13px; color: #4a6373; }
+@media (max-width: 700px) {
+  .bjcf-ov .bjcf-grade { flex-direction: column; }
+  .bjcf-ov .bjcf-abas { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #e3eaef; padding: 8px; gap: 6px; }
+  .bjcf-ov .bjcf-aba { width: auto; white-space: nowrap; padding: 8px 12px; }
+  .bjcf-ov .bjcf-aba[aria-current="true"] { box-shadow: inset 0 -3px 0 #0a6fa0; }
+  .bjcf-ov .bjcf-painel { min-height: 0; }
+  .bjcf-ov .bjcf-aba > span { display: none; }
+  .bjcf-ov .bjcf-aba[aria-current="true"] > span { display: inline; }
+}
 .bjcf-ov .bjcf-sec { padding: 16px 20px; border-bottom: 1px solid #e3eaef; }
 .bjcf-ov .bjcf-t { font-size: 11px; font-weight: bold; letter-spacing: 1.4px; color: #4a6373; margin: 0 0 8px; }
 .bjcf-ov .bjcf-linha { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -26,10 +49,12 @@
 .bjcf-ov .bjcf-item-rotulo { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 14.5px; cursor: pointer; margin: 0; }
 .bjcf-ov .bjcf-seta { width: 28px; height: 28px; border: 1px solid #d6e0e7; border-radius: 4px; background: #fff; color: #34505f; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .bjcf-ov .bjcf-seta:disabled { opacity: .35; cursor: default; }
-.bjcf-ov .bjcf-rodape { display: flex; align-items: center; gap: 10px; padding: 12px 20px; }
+.bjcf-ov .bjcf-rodape { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 20px; }
 .bjcf-ov .bjcf-esp { flex: 1; }
 .bjcf-ov .bjcf-concluir { height: 36px; padding: 0 18px; border: none; border-radius: 4px; background: #0a6fa0; color: #fff; font: bold 14px Arial, Helvetica, sans-serif; cursor: pointer; }
 .bjcf-ov button:focus-visible, .bjcf-ov input:focus-visible { outline: 2px solid #0a6fa0; outline-offset: 2px; }
+/* Por dentro: o menu rola e cortaria o contorno de fora. */
+.bjcf-ov .bjcf-aba:focus-visible { outline-offset: -2px; }
 .bjcf-ov .bjcf-topo button:focus-visible, .bjcf-ov .bjcf-concluir:focus-visible { outline-color: #6cc4ee; }
 /* NOMES DAS COLUNAS DO EXPEDIENTE (bj-config.js colsUi): texto 13px #4a6373, grade de 150px, rótulo 11px bold, campo
    34px com borda #7b93a2. O foco segue a regra :focus-visible acima (o outline:none do desenho tiraria o foco do teclado). */

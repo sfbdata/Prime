@@ -87,7 +87,7 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         $comum = $this->pessoa(['ROLE_USER'], false, $tenant);
 
         $tela = $this->abrir($comum, $tenant);
-        $secao = $tela->filter(self::MODAL . ' > .bjcf-sec[data-bjcf-sec="modulos"]');
+        $secao = $tela->filter(self::MODAL . ' > .bjcf-grade > .bjcf-painel > [data-bjcf-pagina="escritorio"] > .bjcf-sec[data-bjcf-sec="modulos"]');
         self::assertCount(1, $secao);
         self::assertSame('Definido pelo usuário primário do escritório. Você pode ver o que está ativo, mas não alterar.', trim($secao->filter('.bjcf-sec > .bjcf-texto-modulos')->text()));
         self::assertCount(1, $secao->filter('.bjcf-texto-modulos > i.bi-lock'));
@@ -113,7 +113,7 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
     {
         $tenant = $this->escritorio();
         $tela = $this->abrir($this->primario($tenant), $tenant);
-        $secao = $tela->filter(self::MODAL . ' > .bjcf-sec[data-bjcf-sec="modulos"]');
+        $secao = $tela->filter(self::MODAL . ' > .bjcf-grade > .bjcf-painel > [data-bjcf-pagina="escritorio"] > .bjcf-sec[data-bjcf-sec="modulos"]');
         self::assertSame('MÓDULOS DO ESCRITÓRIO', trim($secao->filter('.bjcf-sec > .bjcf-t')->text()));
         self::assertStringStartsWith('Você é o usuário primário: o que desativar aqui vale para o escritório inteiro.', trim($secao->filter('.bjcf-sec > .bjcf-texto-modulos')->text()));
         self::assertNotNull($tela->filter('#bjcf-ov')->attr('data-pode-modulos'));
@@ -139,6 +139,21 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         $this->postar($tela, '{"modulo":"agenda","ligado":false}');
         self::assertResponseStatusCodeSame(422);
         self::assertNull($this->linha($tenant, 'agenda'));
+    }
+
+    #[TestDox('menu lateral das Configurações: a aba sem nenhuma seção para a pessoa não aparece; Conta e segurança fica sempre, aberta')]
+    public function testAbaSemSecaoNaoAparece(): void
+    {
+        $this->client->disableReboot();
+        $this->modo('bloqueio');
+        $tenant = $this->escritorio(Produto::Ponto);
+        self::assertSame(['conta', 'visual', 'escritorio', 'ajuda'], $this->abas($this->abrir($this->primario($tenant), $tenant)), 'sem o Expediente não há Minha tela');
+
+        $this->client->loginUser($this->pessoa(['ROLE_SUPER_ADMIN'], false));
+        $this->marcarTermosAceitos($this->client);
+        $semEscritorio = $this->client->request('GET', '/master');
+        self::assertResponseIsSuccessful();
+        self::assertNotContains('escritorio', $this->abas($semEscritorio), 'sem escritório não há módulos nem integrações');
     }
 
     #[TestDox('pedido inválido: 422 {erro} e nada gravado; sem token: 403')]
@@ -262,6 +277,18 @@ final class ModulosDoEscritorioTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
 
         return $crawler;
+    }
+
+    /** @return list<string> as abas do menu, conferindo que cada uma tem a sua página, com ao menos uma seção, e só a primeira aberta */
+    private function abas(Crawler $tela): array
+    {
+        $abas = $tela->filter(self::MODAL . ' > .bjcf-grade > .bjcf-abas > button')->each(static fn (Crawler $a): string => (string) $a->attr('data-bjcf-aba'));
+        $paginas = $tela->filter(self::MODAL . ' > .bjcf-grade > .bjcf-painel > .bjcf-pagina');
+        self::assertSame($abas, $paginas->each(static fn (Crawler $p): string => (string) $p->attr('data-bjcf-pagina')));
+        self::assertNotContains(0, $paginas->each(static fn (Crawler $p): int => $p->filter('.bjcf-pagina > .bjcf-sec')->count()));
+        self::assertSame(['conta'], $paginas->reduce(static fn (Crawler $p): bool => null === $p->attr('hidden'))->each(static fn (Crawler $p): string => (string) $p->attr('data-bjcf-pagina')));
+
+        return $abas;
     }
 
     private function postar(Crawler $tela, string $corpo): void

@@ -231,6 +231,15 @@
     }
   }
 
+  /* Menu lateral: mostra a página da aba e volta a rolagem ao começo. A aba escolhida fica como está ao fechar, e a
+     próxima abertura na mesma página volta nela, como no desenho. */
+  function aba(k) {
+    const o = ov();
+    o.querySelectorAll('[data-bjcf-aba]').forEach(b => b.setAttribute('aria-current', String(b.dataset.bjcfAba === k)));
+    o.querySelectorAll('[data-bjcf-pagina]').forEach(p => { p.hidden = p.dataset.bjcfPagina !== k; });
+    $('[data-bjcf-painel]', o).scrollTop = 0;
+  }
+
   function abrir() {
     const o = ov(); if (!o) return;
     fbCarregar();
@@ -256,6 +265,9 @@
     const o = ov();
     if (!o || o.hidden) return;
     if (t === o || t.closest('[data-bjcf-x]')) { fechar(); return; }
+    const menu = t.closest('[data-bjcf-aba]');
+    if (menu) { aba(menu.dataset.bjcfAba); return; }
+    if (t.closest('[data-bjcf-cookies]')) { fechar(); return; } // a janela abre pelo cookies.js (data-bj-cookies)
     if (t.closest('[data-bjcf-conta]')) { fechar(); return; } // a aba abre pelo menu-usuario.js (data-mu-conta)
     if (t.closest('[data-bjcf-guia]')) { if (window.BJGuia) (window.BJGuia.escolher ? window.BJGuia.escolher() : window.BJGuia.abrir()); return; }
     const fb = t.closest('[data-bjcf-fb] [data-fb]');

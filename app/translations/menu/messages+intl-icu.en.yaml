@@ -101,6 +101,26 @@ menu:
         configuracoes:
             titulo: Settings
             fechar: Close
+            abas_nome: Settings sections
+            aba:
+                conta:
+                    nome: Account and security
+                    texto: 'Who you are in the system and how your sign-in is protected.'
+                tela:
+                    nome: My screen
+                    texto: 'What you see: top bar shortcuts and column names.'
+                visual:
+                    nome: Appearance
+                    texto: 'Colours, contrast and reading adjustments.'
+                escritorio:
+                    nome: Firm
+                    texto: 'Rules that apply to the whole account: modules and integrations.'
+                ajuda:
+                    nome: Help and privacy
+                    texto: 'Guided tour and what the system stores in the browser.'
+            cookies_titulo: PRIVACY AND COOKIES
+            cookies_texto: 'Choose what BlueJus can store on this device: functionality, usage analytics and marketing. The essential ones are always active.'
+            cookies_ver: Cookie preferences
             conta_titulo: ACCOUNT
             conta_padrao: Firm account
             minha_conta: My account
