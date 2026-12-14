@@ -130,4 +130,24 @@ class MedOrdemRepository extends ServiceEntityRepository
 
         return $porConta;
     }
+
+    /**
+     * Ordens pedidas desde `$desde`, de qualquer tipo e de qualquer situação da conta, da mais nova para a mais velha,
+     * com a conta na mesma consulta (sem N+1). Só para a trilha de auditoria: o teto evita ler a fila inteira.
+     *
+     * @return list<MedOrdem>
+     */
+    public function pedidasDesde(\DateTimeImmutable $desde, int $limite): array
+    {
+        return array_values($this->createQueryBuilder('o')
+            ->addSelect('c')
+            ->leftJoin('o.conta', 'c')
+            ->andWhere('o.pedidaEm >= :desde')
+            ->setParameter('desde', $desde)
+            ->orderBy('o.pedidaEm', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
 }

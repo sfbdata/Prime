@@ -107,4 +107,22 @@ class MedContaRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult());
     }
+
+    /**
+     * Contas criadas desde `$desde`, em qualquer situação (a eliminada também), da mais nova para a mais velha. Só para
+     * a trilha de auditoria.
+     *
+     * @return list<MedConta>
+     */
+    public function criadasDesde(\DateTimeImmutable $desde, int $limite): array
+    {
+        return array_values($this->createQueryBuilder('c')
+            ->andWhere('c.criadaEm >= :desde')
+            ->setParameter('desde', $desde, 'date_immutable')
+            ->orderBy('c.criadaEm', 'DESC')
+            ->addOrderBy('c.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult());
+    }
 }
