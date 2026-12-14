@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\MasterMed\Service;
 
 use App\MasterMed\DTO\Painel\LinhaDeAuditoriaDoPainel;
+use App\MasterMed\DTO\ConfiguracaoDoMed;
 use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedInscricao;
 use App\MasterMed\Entity\MedOrdem;
 use App\MasterMed\Enum\EstadoDaOrdem;
+use App\MasterMed\Repository\MedConfiguracaoRepository;
 use App\MasterMed\Repository\MedContaRepository;
 use App\MasterMed\Repository\MedFatoRecebidoRepository;
 use App\MasterMed\Repository\MedInscricaoRepository;
@@ -31,7 +33,7 @@ final class MontadorDaTrilhaDeAuditoria
     public const TETO_DAS_MENSAGENS_RECUSADAS = 200;
 
     /** Tipos de ordem sem conta: valem para todas as contas. */
-    private const PREFIXOS_SEM_CONTA = ['aviso.', 'patrocinio.'];
+    private const PREFIXOS_SEM_CONTA = ['aviso.', 'patrocinio.', 'configuracao.'];
 
     public function __construct(
         private readonly MedOrdemRepository $ordens,
@@ -40,6 +42,7 @@ final class MontadorDaTrilhaDeAuditoria
         private readonly MedFatoRecebidoRepository $fatos,
         private readonly TradutorDosMotivosDaOrdem $motivosDaOrdem,
         private readonly TranslatorInterface $tradutor,
+        private readonly MedConfiguracaoRepository $configuracoes,
     ) {
     }
 
@@ -55,6 +58,20 @@ final class MontadorDaTrilhaDeAuditoria
         foreach ($this->linhasDasConferencias($this->inscricoes->conferidasDesde($desde, self::TETO_DE_LINHAS)) as $linha) {
             $linhas[] = $linha;
         }
+        array_push($linhas, ...$this->linhasDasContasEDasMensagens($desde));
+        array_push($linhas, ...$this->linhasDasConfiguracoes($desde));
+
+        // Da mais nova para a mais velha; empate mantém a ordem em que as linhas foram montadas.
+        $indexadas = array_map(null, array_keys($linhas), $linhas);
+        usort($indexadas, static fn (array $a, array $b): int => [$b[1]->quando, $a[0]] <=> [$a[1]->quando, $b[0]]);
+
+        return \array_slice(array_map(static fn (array $par): LinhaDeAuditoriaDoPainel => $par[1], $indexadas), 0, self::TETO_DE_LINHAS);
+    }
+
+    /** @return list<LinhaDeAuditoriaDoPainel> contas criadas e mensagens do Med recusadas */
+    private function linhasDasContasEDasMensagens(\DateTimeImmutable $desde): array
+    {
+        $linhas = [];
         foreach ($this->contas->criadasDesde($desde, self::TETO_DE_LINHAS) as $conta) {
             $linhas[] = $this->linha(
                 $conta->getCriadaEm(),
@@ -76,11 +93,7 @@ final class MontadorDaTrilhaDeAuditoria
             );
         }
 
-        // Da mais nova para a mais velha; empate mantém a ordem em que as linhas foram montadas.
-        $indexadas = array_map(null, array_keys($linhas), $linhas);
-        usort($indexadas, static fn (array $a, array $b): int => [$b[1]->quando, $a[0]] <=> [$a[1]->quando, $b[0]]);
-
-        return \array_slice(array_map(static fn (array $par): LinhaDeAuditoriaDoPainel => $par[1], $indexadas), 0, self::TETO_DE_LINHAS);
+        return $linhas;
     }
 
     /** @return list<LinhaDeAuditoriaDoPainel> o pedido e, se houve, a resposta (ou a falta dela) */
@@ -179,6 +192,53 @@ final class MontadorDaTrilhaDeAuditoria
         }
 
         return $linhas;
+    }
+
+    /**
+     * Uma linha por salvamento das Configurações globais, com o que mudou em relação ao salvamento anterior. O mais
+     * antigo da lista compara com o anterior a ele, mesmo fora da janela ou do teto; o primeiro de todos, com o padrão.
+     *
+     * @return list<LinhaDeAuditoriaDoPainel>
+     */
+    private function linhasDasConfiguracoes(\DateTimeImmutable $desde): array
+    {
+        $salvas = $this->configuracoes->salvasDesde($desde, self::TETO_DE_LINHAS);
+        $linhas = [];
+        foreach ($salvas as $i => $salva) {
+            $anterior = $salvas[$i + 1] ?? $this->configuracoes->anteriorA($salva);
+            $linhas[] = $this->linha(
+                $salva->getSalvaEm(),
+                false,
+                $salva->getSalvaPorNome(),
+                $this->t('acao.configuracao_salva'),
+                $this->t('conta.todas'),
+                $this->detalheDaConfiguracao(ConfiguracaoDoMed::daEntidade($salva), $anterior === null ? ConfiguracaoDoMed::padrao() : ConfiguracaoDoMed::daEntidade($anterior)),
+            );
+        }
+
+        return $linhas;
+    }
+
+    /** "Armazenamento padrão: 2 GB → 5 GB", um por campo mudado, separados por " · ". Sem mudança, `null`. */
+    private function detalheDaConfiguracao(ConfiguracaoDoMed $nova, ConfiguracaoDoMed $anterior): ?string
+    {
+        $mudancas = [];
+        $campos = [
+            'dominio' => [$anterior->dominio, $nova->dominio],
+            'modelo' => [$this->t('config.modelo_' . $anterior->modelo->value), $this->t('config.modelo_' . $nova->modelo->value)],
+            'armazenamento' => [$this->tradutor->trans('master.med.audit.config.gb', ['n' => $anterior->armazenamentoEmGb]), $this->tradutor->trans('master.med.audit.config.gb', ['n' => $nova->armazenamentoEmGb])],
+            'usuarios' => [(string) $anterior->usuariosPorConta, (string) $nova->usuariosPorConta],
+            'agenda' => [$this->t('config.agenda_' . $anterior->agenda->value), $this->t('config.agenda_' . $nova->agenda->value)],
+            'questionario' => [$this->t($anterior->exigeQuestionario ? 'config.ligada' : 'config.desligada'), $this->t($nova->exigeQuestionario ? 'config.ligada' : 'config.desligada')],
+            'crm' => [$this->t($anterior->exigeConferenciaDeCrm ? 'config.ligada' : 'config.desligada'), $this->t($nova->exigeConferenciaDeCrm ? 'config.ligada' : 'config.desligada')],
+        ];
+        foreach ($campos as $campo => [$antes, $depois]) {
+            if ($antes !== $depois) {
+                $mudancas[] = $this->tradutor->trans('master.med.audit.config.mudanca', ['campo' => $this->t('config.campo_' . $campo), 'antes' => $antes, 'depois' => $depois]);
+            }
+        }
+
+        return $mudancas === [] ? null : implode(' · ', $mudancas);
     }
 
     private function t(string $chave): string
