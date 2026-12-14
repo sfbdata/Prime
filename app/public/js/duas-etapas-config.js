@@ -102,7 +102,7 @@
         // Nada do segredo fica na página depois de fechar.
         ativacao = null;
         textoDosCodigos = '';
-        [$('dfConta'), $('dfChave'), $('dfCodigo'), $('df2fCodigo'), $('df2fRecuperacao')].forEach((c) => { c.value = ''; });
+        [$('dfConta'), $('dfCodigoManual'), $('dfCodigo'), $('df2fCodigo'), $('df2fRecuperacao')].forEach((c) => { c.value = ''; });
         document.querySelectorAll('[data-df-codigos]').forEach((l) => l.replaceChildren());
         // O botão que abriu pode ter sumido (Ativar vira Desativar): o foco vai para o que ficou no lugar.
         const volta = [origem, ...cartao.querySelectorAll('[data-df]')].find((b) => b && !b.closest('[hidden]'));
@@ -152,7 +152,7 @@
         ativacao = r.dados;
         $('dfConta').value = ativacao.nomeDaConta;
         // Na tela, em blocos de quatro, como no desenho; a cópia leva a chave corrida.
-        $('dfChave').value = ativacao.chave.replace(/(.{4})(?=.)/g, '$1 ');
+        $('dfCodigoManual').value = ativacao.chave.replace(/(.{4})(?=.)/g, '$1 ');
         continuar.disabled = false;
         continuar.focus();
     };

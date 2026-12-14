@@ -82,7 +82,7 @@ function ambiente(respostas = [], { ligada = false, area = true, comando = true 
 
     const lista = () => no({ 'data-df-codigos': '' });
     const ativar = com('dfAtivar', no({ hidden: '' }, no({ role: 'dialog' },
-        no({ 'data-df-passo': '1' }, com('dfConta', no({ tag: 'input' })), com('dfChave', no({ tag: 'input' })),
+        no({ 'data-df-passo': '1' }, com('dfConta', no({ tag: 'input' })), com('dfCodigoManual', no({ tag: 'input' })),
             no({ tag: 'button', 'data-df-copiar': 'chave' }), no({ tag: 'button', 'data-df-copiar': 'endereco' }), no({ 'data-df-erro': '', hidden: '' }), fechar(), submeter()),
         no({ 'data-df-passo': '2', hidden: '' }, no({}, entrada('dfCodigo'), com('dfCodigoErro', no({ 'data-df-erro': '', hidden: '' }))), no({ tag: 'button', 'data-df-voltar': '' }), submeter()),
         no({ 'data-df-passo': '3', hidden: '' }, lista(), no({ tag: 'button', 'data-df-copiar': 'codigos' }), no({ tag: 'button', 'data-df-baixar': '' }), fechar()))));
@@ -143,7 +143,7 @@ test('ativar: chave, código e códigos de recuperação; o cartão muda e tudo 
     await a.botao('ativar').click();
     assert.equal(a.ativar.hidden, false);
     assert.deepEqual(a.envios[0], { url: '/a', corpo: {}, token: 'token-ajax' });
-    assert.equal(a.ids.dfChave.value, EM_BLOCOS, 'em blocos de quatro, como no desenho');
+    assert.equal(a.ids.dfCodigoManual.value, EM_BLOCOS, 'em blocos de quatro, como no desenho');
     assert.equal(a.ids.dfConta.value, 'BlueJus: ana@adv.com');
     await a.ativar.querySelector('[data-df-copiar="endereco"]').click();
     await a.ativar.querySelector('[data-df-copiar="chave"]').click();
@@ -171,7 +171,7 @@ test('ativar: chave, código e códigos de recuperação; o cartão muda e tudo 
 
     await a.passo(3).querySelector('[data-df-fechar]').click();
     assert.equal(a.ativar.hidden, true);
-    ['dfConta', 'dfChave', 'dfCodigo', 'df2fCodigo', 'df2fRecuperacao'].forEach((c) => assert.equal(a.ids[c].value, '', c));
+    ['dfConta', 'dfCodigoManual', 'dfCodigo', 'df2fCodigo', 'df2fRecuperacao'].forEach((c) => assert.equal(a.ids[c].value, '', c));
     const antes = a.copiados.length;
     a.depois.splice(0).forEach((f) => f());
     assert.doesNotMatch(a.ativar.querySelector('[data-df-copiar="chave"]').textContent, /copiado/, 'o botão volta ao que era');
@@ -200,7 +200,7 @@ test('ativar: código recusado limpa e marca o campo; falha do servidor não', a
 
     await a.passo(2).querySelector('[data-df-voltar]').click();
     assert.equal(a.passo(1).hidden, false);
-    assert.equal(a.ids.dfChave.value, EM_BLOCOS, 'voltar mantém a chave já cadastrada');
+    assert.equal(a.ids.dfCodigoManual.value, EM_BLOCOS, 'voltar mantém a chave já cadastrada');
 });
 
 test('ativar: sem a chave não há como continuar', async () => {
@@ -220,7 +220,7 @@ test('ativar: a chave que chega depois de fechar não entra na página', async (
     a.pendentes.forEach((solta) => solta());
     await abrindo;
     await new Promise((r) => setImmediate(r));
-    assert.equal(a.ids.dfChave.value, '');
+    assert.equal(a.ids.dfCodigoManual.value, '');
 });
 
 test('enquanto o servidor confere, nada fecha a janela (os códigos só aparecem uma vez)', async () => {
