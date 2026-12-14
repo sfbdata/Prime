@@ -9,6 +9,7 @@ use App\MasterMed\Enum\PapelDoUsuario;
 use App\MasterMed\Enum\SituacaoDaAgenda;
 use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDaIndicacao;
+use App\MasterMed\Enum\SituacaoDoArtigo;
 use App\MasterMed\Enum\SituacaoDoChamado;
 use App\MasterMed\Enum\SituacaoDoSite;
 use App\MasterMed\Enum\SituacaoDoUsuario;
@@ -248,7 +249,7 @@ final class ListaFechadaDosFatos
             'data' => ['data', false],
             'resultadoDaConferencia' => self::padrao(self::PADRAO_DO_CODIGO, true),
             'motivo' => self::padrao(self::PADRAO_DO_MOTIVO, true),
-            'situacao' => self::opcao(['rascunho', 'em_conferencia', 'publicado', 'bloqueado']),
+            'situacao' => self::opcao(self::valores(SituacaoDoArtigo::cases())),
         ];
     }
 
