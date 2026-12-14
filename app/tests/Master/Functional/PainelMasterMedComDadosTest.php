@@ -150,6 +150,9 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
 
         $kpis = $visao->filter(':scope > .mmed-kp > div[data-mmed-ir]');
         $valores = $kpis->each(fn (Crawler $k): array => [trim($k->filter(':scope > small')->text()), self::semNbsp($k->filter(':scope > b')->text()), trim($k->filter(':scope > span')->text()), $k->attr('data-mmed-ir')]);
+        // P8b: a linha da receita traz o mês corrente escrito (muda com o relógio); o resto é fixo.
+        self::assertMatchesRegularExpression('/^patrocínio · 100% BlueJus · \p{L}+ de \d{4}$/u', $valores[7][2]);
+        $valores[7][2] = 'patrocínio · 100% BlueJus';
         self::assertSame([
             ['MÉDICOS', '3', '1 ativos · 1 em teste · 1 suspensa', 'contas'],
             ['SITES PUBLICADOS', '1', 'em bluejus.com.br', 'contas'],

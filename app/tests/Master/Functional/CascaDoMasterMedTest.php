@@ -269,7 +269,7 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
             ['ATENDIMENTOS', '0', 'registrados pelas contas', 'contas'],
             ['DOCUMENTOS', '0', 'receitas, atestados e relatórios', 'contas'],
             ['ARMAZENAMENTO', '0,0 GB', 'de 0,0 GB liberados', 'planos'],
-            ['RECEITA MENSAL', 'R$ 0,00', 'patrocínio · 100% BlueJus', 'pub'],
+            ['RECEITA MENSAL', 'R$ 0,00', 'patrocínio · 100% BlueJus · {mes}', 'pub'],
         ];
         $kpis = $visao->filter(':scope > .mmed-kp > div[data-mmed-ir]');
         self::assertCount(8, $kpis);
@@ -277,7 +277,13 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
             $kpi = $kpis->eq($i);
             self::assertSame($rotulo, trim($kpi->filter(':scope > small')->text()));
             self::assertSame($valor, self::semNbsp($kpi->filter(':scope > b')->text()), $rotulo);
-            self::assertSame($linha, trim($kpi->filter(':scope > span')->text()), $rotulo);
+            // P8b: a linha da receita traz o mês escrito (o mês corrente, que muda com o relógio).
+            $linhaVista = trim($kpi->filter(':scope > span')->text());
+            if (str_contains($linha, '{mes}')) {
+                self::assertMatchesRegularExpression('/^' . preg_quote(str_replace('{mes}', '', $linha), '/') . '\p{L}+ de \d{4}$/u', $linhaVista, $rotulo);
+            } else {
+                self::assertSame($linha, $linhaVista, $rotulo);
+            }
             self::assertSame($destino, $kpi->attr('data-mmed-ir'), $rotulo);
         }
 
@@ -310,7 +316,6 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
             ['contas', 'Exportar CSV', 'bi-filetype-csv'],
             ['com', 'Nova campanha', 'bi-plus-lg'],
             ['notif', 'Novo aviso', 'bi-plus-lg'],
-            ['pub', 'Novo patrocínio', 'bi-plus-lg'],
         ];
         foreach ($acoes as [$chave, $rotulo, $icone]) {
             $botao = $tela->filter(sprintf('section[data-mmed-secao="%s"] > .mmed-card > .mmed-rod > button.mmed-b', $chave))
@@ -336,9 +341,11 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         $buscas->each(fn (Crawler $i) => $this->assertDesativado($i));
 
         // A aba Configurações deixou de ser casca (P7b): campos e botão ativos, cobertos em ConfiguracoesMetricasEFinanceiroDoPainelMasterMedTest.
-        self::assertCount(1, $tela->filter('.mmed-page form'), 'só o formulário da aba Configurações grava');
-        self::assertCount(1, $tela->filter('.mmed-page form button:not([disabled])'), 'o botão de salvar das configurações');
-        self::assertCount(1, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec]):not(.mmed-conf-cancelar):not(.mmed-conf-ok)'), 'fora as abas, a janela de confirmação (escondida) e o salvar das configurações, nenhum botão ativo');
+        // A janela "Novo patrocínio" (P8b) é o segundo formulário e seu botão de abrir é ativo, cobertos em PatrocinioDoPainelMasterMedTest.
+        self::assertCount(2, $tela->filter('.mmed-page form'), 'só o formulário da aba Configurações e o da janela Novo patrocínio gravam');
+        self::assertCount(1, $tela->filter('.mmed-page form:not([data-mmed-pat-form]) button:not([disabled])'), 'o botão de salvar das configurações');
+        self::assertCount(1, $tela->filter('.mmed-page [data-mmed-pat-abrir]:not([disabled])'), 'o botão Novo patrocínio da aba é ativo');
+        self::assertCount(1, $tela->filter('.mmed-page button:not([disabled]):not([data-mmed-sec]):not([data-mmed-pat-abrir]):not(.mmed-conf-cancelar):not(.mmed-conf-ok)'), 'fora as abas, o Novo patrocínio, as janelas de confirmação (escondidas) e o salvar das configurações, nenhum botão ativo');
     }
 
     #[TestDox('nenhum dado de demonstração do protótipo (semente) nem texto de protótipo; sem travessão; sem localStorage, prompt ou alert')]
