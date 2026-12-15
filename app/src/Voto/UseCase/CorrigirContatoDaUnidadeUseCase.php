@@ -14,6 +14,7 @@ use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
+use App\Voto\Service\TransacaoDoVoto;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -39,6 +40,7 @@ final class CorrigirContatoDaUnidadeUseCase
         private readonly LeitorDaListaDeUnidades $leitor,
         private readonly SerializacaoDaConfiguracao $serializacao,
         private readonly RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase $auditoria,
+        private readonly TransacaoDoVoto $transacao,
         private readonly TranslatorInterface $tradutor,
     ) {
     }
@@ -54,7 +56,6 @@ final class CorrigirContatoDaUnidadeUseCase
         $this->serializacao->executar($tenant, $assembleiaId, function () use ($tenant, $assembleiaId, $unidadeId, $campos, $ator): void {
             $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
                 ?? throw new AssembleiaNaoEncontradaException();
-            $unidade = $this->unidades->buscarDaAssembleia($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
             if ($assembleia->podeAlterarUnidades()) {
                 throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.antes_da_abertura'));
             }
@@ -62,25 +63,30 @@ final class CorrigirContatoDaUnidadeUseCase
                 throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.encerrada'));
             }
 
-            // Os campos travados vêm do próprio cadastro (nunca do pedido); o peso por unidade dispensa reler a fração.
-            $linha = $this->leitor->lerUmaLinha([
-                $unidade->getIdentificacao(), $unidade->getBloco(), '', '',
-                $campos['responsavel'], $campos['email'], $campos['telefone'], '', $campos['cpf'],
-            ], PesoDoVoto::Unidade);
+            $this->unidades->buscarDaAssembleia($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+            $this->transacao->executar(function () use ($assembleia, $unidadeId, $campos, $tenant, $ator): void {
+                // Trava a linha da unidade e a recarrega: o voto (que trava pauta e depois esta linha) espera ou já está gravado.
+                $unidade = $this->unidades->buscarDaAssembleiaTravada($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+                // Os campos travados vêm do próprio cadastro (nunca do pedido); o peso por unidade dispensa reler a fração.
+                $linha = $this->leitor->lerUmaLinha([
+                    $unidade->getIdentificacao(), $unidade->getBloco(), '', '',
+                    $campos['responsavel'], $campos['email'], $campos['telefone'], '', $campos['cpf'],
+                ], PesoDoVoto::Unidade);
 
-            $novos = ['responsavel' => $linha->responsavel, 'email' => $linha->email, 'telefone' => $linha->telefone, 'cpf' => $linha->cpf];
-            $atuais = ['responsavel' => $unidade->getResponsavel(), 'email' => $unidade->getEmail(), 'telefone' => $unidade->getTelefone(), 'cpf' => $unidade->getCpf()];
-            $mudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => $novos[$c] !== $atuais[$c]));
-            if ([] === $mudaram) {
-                return;
-            }
-            if ([] !== array_intersect($mudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
-                throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.ja_votou'));
-            }
+                $novos = ['responsavel' => $linha->responsavel, 'email' => $linha->email, 'telefone' => $linha->telefone, 'cpf' => $linha->cpf];
+                $atuais = ['responsavel' => $unidade->getResponsavel(), 'email' => $unidade->getEmail(), 'telefone' => $unidade->getTelefone(), 'cpf' => $unidade->getCpf()];
+                $mudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => $novos[$c] !== $atuais[$c]));
+                if ([] === $mudaram) {
+                    return;
+                }
+                if ([] !== array_intersect($mudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
+                    throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.ja_votou'));
+                }
 
-            $unidade->corrigirContato($linha);
-            $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
-            $this->unidades->salvar($unidade, flush: true);
+                $unidade->corrigirContato($linha);
+                $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
+                $this->unidades->salvar($unidade, flush: true);
+            });
         });
     }
 }

@@ -19,6 +19,7 @@ use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
+use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase;
 use App\Voto\UseCase\RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +45,9 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
 
     /** @var list<object> */
     private array $persistidos = [];
+
+    /** @var list<string> */
+    private array $passos = [];
 
     protected function setUp(): void
     {
@@ -174,6 +178,79 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
             ->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
     }
 
+    #[TestDox('Trava a linha da unidade DENTRO da transação e só então confere a participação (o voto trava a mesma linha antes de inserir)')]
+    public function testTravaAntesDeConferir(): void
+    {
+        $this->caso(salvar: true, jaVotou: false)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
+
+        self::assertSame(['begin', 'trava_unidade', 'confere_participacao', 'commit'], $this->passos);
+    }
+
+    #[TestDox('Trocar o e-mail descarta o código de acesso pendente; link, hora do envio e limite de pedidos ficam')]
+    public function testTrocarEmailDescartaCodigo(): void
+    {
+        $this->unidade->emitirCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:00:00'));
+        $horaDoEnvio = $this->unidade->getLinkEnviadoEm();
+
+        $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'outro@exemplo.com', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);
+
+        self::assertFalse($this->unidade->confirmarCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:01:00')), 'o código pendente não vale mais');
+        self::assertSame('semente-antiga', $this->unidade->getSemente());
+        self::assertSame('hash-antigo', $this->unidade->getTokenHash());
+        self::assertSame($horaDoEnvio, $this->unidade->getLinkEnviadoEm());
+    }
+
+    #[TestDox('Mudar só o telefone não descarta o código pendente')]
+    public function testSemTrocarEmailMantemCodigo(): void
+    {
+        $this->unidade->emitirCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:00:00'));
+
+        $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '(11) 97777-6666', 'cpf' => ''], $this->ator);
+
+        self::assertTrue($this->unidade->confirmarCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:01:00')));
+    }
+
+    #[TestDox('Todas as pautas retiradas, pauta suspensa e simulação: a correção segue liberada')]
+    public function testLiberadaEmRetiradaSuspensaESimulacao(): void
+    {
+        // Suspensa: a votação não acabou.
+        $this->pauta->suspender('Pausa', 'Mesa');
+        $this->caso(salvar: true)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
+        self::assertSame('Maria Nova', $this->unidade->getResponsavel());
+
+        // Simulação (a marca só se define em rascunho; depois a votação abre normalmente).
+        $simulada = new Assembleia($this->tenant, 'Simulação', PesoDoVoto::Unidade, 'Gestora');
+        $simulada->definirSimulacao(true);
+        $pauta = new PautaDaAssembleia($simulada, 1, 'Contas');
+        new OpcaoDaPauta($pauta, 1, 'Sim');
+        new OpcaoDaPauta($pauta, 2, 'Não');
+        new OpcaoDaPauta($pauta, 0, 'Abstenção', true);
+        $unidade = new UnidadeDaAssembleia($simulada, '1', 's', 'h', '', null, null, 'Antiga');
+        $simulada->publicar();
+        $pauta->abrir('Mesa', 1, null);
+        $this->caso(salvar: true, assembleia: $simulada, unidade: $unidade)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
+        self::assertSame('Maria Nova', $unidade->getResponsavel());
+    }
+
+    #[TestDox('Todas as pautas retiradas (nenhuma chegou a abrir): vale a edição completa; a correção de contato recusa e não grava')]
+    public function testTodasRetiradas(): void
+    {
+        $assembleia = new Assembleia($this->tenant, 'Retiradas', PesoDoVoto::Unidade, 'Gestora');
+        $pauta = new PautaDaAssembleia($assembleia, 1, 'Contas');
+        new OpcaoDaPauta($pauta, 1, 'Sim');
+        new OpcaoDaPauta($pauta, 2, 'Não');
+        new OpcaoDaPauta($pauta, 0, 'Abstenção', true);
+        $unidade = new UnidadeDaAssembleia($assembleia, '1', 's', 'h');
+        $assembleia->publicar();
+        $pauta->retirarDePauta('Fora de pauta', 'Mesa');
+        self::assertFalse($assembleia->acabou());
+        self::assertTrue($assembleia->podeAlterarUnidades());
+
+        $this->expectException(OperacaoInvalidaNaAssembleiaException::class);
+        $this->expectExceptionMessage('voto.assembleia.gestor.unidades.corrigir.antes_da_abertura');
+        $this->caso(salvar: false, assembleia: $assembleia, unidade: $unidade)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
+    }
+
     private function caso(bool $salvar, bool $jaVotou = false, ?Assembleia $assembleia = null, ?UnidadeDaAssembleia $unidade = null): CorrigirContatoDaUnidadeUseCase
     {
         $assembleia ??= $this->assembleia;
@@ -182,9 +259,18 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
         $assembleias->method('buscarDoEscritorio')->with(7, $this->tenant)->willReturn($assembleia);
         $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
         $unidades->method('buscarDaAssembleia')->with(5, $assembleia)->willReturn($unidade);
+        $unidades->method('buscarDaAssembleiaTravada')->willReturnCallback(function (int $id, Assembleia $a) use ($assembleia, $unidade): ?UnidadeDaAssembleia {
+            $this->passos[] = 'trava_unidade';
+
+            return 5 === $id && $a === $assembleia ? $unidade : null;
+        });
         $unidades->expects($salvar ? self::once() : self::never())->method('salvar');
         $participacoes = $this->createMock(ParticipacaoNaPautaRepository::class);
-        $participacoes->method('unidadeJaParticipou')->willReturn($jaVotou);
+        $participacoes->method('unidadeJaParticipou')->willReturnCallback(function () use ($jaVotou): bool {
+            $this->passos[] = 'confere_participacao';
+
+            return $jaVotou;
+        });
 
         return $this->montar($assembleias, $unidades, $participacoes);
     }
@@ -203,7 +289,40 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
             new LeitorDaListaDeUnidades(),
             new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())),
             new RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase($em),
+            $this->transacao(),
             new IdentityTranslator(),
         );
+    }
+
+    /** Transação de mentira que anota begin/commit/rollback em $this->passos. */
+    private function transacao(): TransacaoDoVoto
+    {
+        $anotar = function (string $passo): void {
+            $this->passos[] = $passo;
+        };
+
+        return new class ($anotar) implements TransacaoDoVoto {
+            public function __construct(private readonly \Closure $anotar)
+            {
+            }
+
+            public function executar(callable $trabalho): mixed
+            {
+                ($this->anotar)('begin');
+                try {
+                    $resultado = $trabalho();
+                    ($this->anotar)('commit');
+
+                    return $resultado;
+                } catch (\Throwable $erro) {
+                    ($this->anotar)('rollback');
+                    throw $erro;
+                }
+            }
+
+            public function gravar(): void
+            {
+            }
+        };
     }
 }

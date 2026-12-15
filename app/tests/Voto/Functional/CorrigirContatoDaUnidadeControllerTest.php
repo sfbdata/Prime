@@ -152,6 +152,24 @@ final class CorrigirContatoDaUnidadeControllerTest extends JusPrimeWebTestCase
         self::assertSame('Ana Apta', $this->em->getRepository(UnidadeDaAssembleia::class)->find($id)->getResponsavel());
     }
 
+    #[TestDox('Pauta suspensa (a votação não acabou): o Editar abre o formulário de contato e a correção grava')]
+    public function testSuspensa(): void
+    {
+        $a = $this->assembleiaComUnidades('aberta');
+        $a->getPautas()->first()->suspender('Pausa para esclarecimento', 'Mesa');
+        $this->em->flush();
+        $this->entrar($this->colega());
+        $id = (int) $this->unidadeDe($a, '101')->getId();
+
+        $tela = $this->client->request('GET', $this->base($a));
+        self::assertCount(0, $tela->filter('#unidade-' . $id . ' .vKm button[disabled]'));
+        self::assertCount(1, $tela->filter('#corrigir-unidade-' . $id));
+
+        $this->enviar($a, $id, ['responsavel' => 'Ana Suspensa', 'email' => '', 'telefone' => '', 'cpf' => '']);
+        $this->em->clear();
+        self::assertSame('Ana Suspensa', $this->em->getRepository(UnidadeDaAssembleia::class)->find($id)->getResponsavel());
+    }
+
     #[TestDox('Antes da abertura: o Editar completo segue igual e a rota de correção não grava')]
     public function testAntesDaAbertura(): void
     {

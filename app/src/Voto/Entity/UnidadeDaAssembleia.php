@@ -193,6 +193,12 @@ class UnidadeDaAssembleia implements TenantAware
      */
     public function corrigirContato(LinhaDeUnidade $linha): void
     {
+        if ($linha->email !== $this->email) {
+            // O código de acesso pendente foi para o e-mail antigo: some. O limite de tentativas e pedidos fica como está.
+            $this->codigoHash = null;
+            $this->codigoDesafioHash = null;
+            $this->codigoExpiraEm = null;
+        }
         $this->responsavel = $linha->responsavel;
         $this->email = $linha->email;
         $this->telefone = $linha->telefone;

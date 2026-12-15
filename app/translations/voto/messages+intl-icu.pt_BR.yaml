@@ -799,8 +799,8 @@ voto:
                 editar_travada: A lista fica bloqueada depois da abertura da votação.
                 editada: Cadastro atualizado.
                 corrigir:
-                    aviso: 'Com a votação aberta, só o responsável, o e-mail, o telefone e o CPF mudam. O link da unidade continua o mesmo. Se a unidade já votou, o responsável e o CPF não mudam mais; o e-mail e o telefone sim.'
-                    corrigido: Contato atualizado. O link da unidade continua o mesmo.
+                    aviso: 'Com a votação aberta, só o responsável, o e-mail, o telefone e o CPF mudam. O link da unidade continua o mesmo. Se a unidade já votou, o responsável e o CPF não mudam mais; o e-mail e o telefone sim. Se o link já foi para o e-mail errado, use "Gerar novo link": o link antigo continua valendo.'
+                    corrigido: 'Contato atualizado. O link da unidade continua o mesmo. Se ele já foi para o e-mail errado, use "Gerar novo link": o link antigo continua valendo.'
                     antes_da_abertura: A votação ainda não abriu. Use a edição completa da unidade.
                     encerrada: A votação terminou. O contato da unidade não pode mais ser corrigido.
                     ja_votou: Esta unidade já votou. O responsável e o CPF não podem mais mudar; o e-mail e o telefone podem.

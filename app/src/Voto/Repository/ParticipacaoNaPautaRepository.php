@@ -144,6 +144,17 @@ class ParticipacaoNaPautaRepository extends ServiceEntityRepository
         return null !== $this->findOneBy(['unidade' => $unidade, 'pauta' => $pauta, 'tenant' => $unidade->getTenant()]);
     }
 
+    /**
+     * Trava a linha da unidade (SELECT ... FOR UPDATE) e a recarrega do banco, DENTRO da transação do voto e SEMPRE depois de
+     * travar a pauta. Ordem única de bloqueio do módulo: pauta e depois unidade; nenhum fluxo trava a unidade e então a
+     * pauta. Só a linha da unidade vai ao bloqueio: duas unidades votam ao mesmo tempo. A correção do contato
+     * ({@see \App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase}) trava a mesma linha antes de olhar a participação.
+     */
+    public function travarUnidade(UnidadeDaAssembleia $unidade): void
+    {
+        $this->getEntityManager()->refresh($unidade, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+    }
+
     /** A unidade já tem participação em alguma pauta (voto dela ou registrado pela mesa). Só o fato, nunca a escolha. */
     public function unidadeJaParticipou(UnidadeDaAssembleia $unidade): bool
     {
