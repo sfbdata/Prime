@@ -95,7 +95,10 @@ final class CorrigirContatoDaUnidadeUseCase
         }
         // Só a troca de valor trava depois do voto: limpar a marca de um CPF deixado vazio não muda o cadastro.
         if ([] !== array_intersect($valoresMudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
-            throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.ja_votou'));
+            // Com o CPF marcado "Corrigir", a mensagem diz que deixá-lo vazio resolve (a trava só vale para trocar o valor).
+            $chave = isset($unidade->getMarcaCorrigir()['cpf']) ? 'ja_votou_com_marca' : 'ja_votou';
+
+            throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.' . $chave));
         }
 
         $unidade->corrigirContato($linha);

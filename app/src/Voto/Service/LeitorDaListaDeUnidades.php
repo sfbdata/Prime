@@ -76,11 +76,46 @@ final class LeitorDaListaDeUnidades
             if ([] === $colunas || ($pularCabecalho && 0 === \count($lidas['validas']) + \count($lidas['invalidas']) && self::ehCabecalho($colunas))) {
                 continue;
             }
-            $this->classificar($indice + 1, array_map(static fn (string $coluna): string => trim($coluna), array_pad($colunas, 9, '')),
-                $peso, $lidas, $vistas);
+            $colunas = array_map(static fn (string $coluna): string => trim($coluna), array_pad($colunas, 9, ''));
+            if ($pularCabecalho && 0 === \count($lidas['validas']) + \count($lidas['invalidas']) && self::pareceCabecalho($colunas)) {
+                $lidas['invalidas'][] = ['linha' => $indice + 1, 'motivo' => 'Parece o cabeçalho da planilha.'];
+
+                continue;
+            }
+            $this->classificar($indice + 1, $colunas, $peso, $lidas, $vistas);
         }
+        self::recusarColunasTrocadas($lidas['validas']);
 
         return $lidas;
+    }
+
+    /**
+     * Cabeçalho que {@see ehCabecalho()} não reconheceu ("Apartamento;Bloco;;;Nome;E-mail;..."): o e-mail é texto sem "@"
+     * nem dígito, ou o CPF é texto sem nenhum dígito. Dado errado de verdade (com "@" ou dígito) continua entrando com a marca.
+     *
+     * @param list<string> $colunas
+     */
+    private static function pareceCabecalho(array $colunas): bool
+    {
+        $email = $colunas[5];
+        $cpf = $colunas[8];
+
+        return ('' !== $email && !str_contains($email, '@') && 1 !== preg_match('/\d/', $email))
+            || ('' !== $cpf && 1 !== preg_match('/\d/', $cpf));
+    }
+
+    /**
+     * Coluna trocada na planilha: com 5 ou mais linhas aproveitáveis e mais da metade com a marca "Corrigir", a importação
+     * inteira é recusada (nada é gravado). Exatamente a metade passa.
+     *
+     * @param list<LinhaDeUnidade> $validas
+     */
+    private static function recusarColunasTrocadas(array $validas): void
+    {
+        $marcadas = \count(array_filter($validas, static fn (LinhaDeUnidade $l): bool => [] !== $l->corrigir));
+        if (\count($validas) >= 5 && $marcadas * 2 > \count($validas)) {
+            throw new OperacaoInvalidaNaAssembleiaException('Mais da metade das linhas veio com CPF ou e-mail inválido. Confira a ordem das colunas da planilha e envie de novo.');
+        }
     }
 
     /**

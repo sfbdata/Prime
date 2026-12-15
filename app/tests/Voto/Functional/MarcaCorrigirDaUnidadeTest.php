@@ -270,6 +270,41 @@ final class MarcaCorrigirDaUnidadeTest extends JusPrimeWebTestCase
         self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = ?', [$alheia->getId()]));
     }
 
+    #[TestDox('O painel conta as unidades marcadas numa consulta só, não uma por assembleia; as telas de um só registro mostram a contagem')]
+    public function testPainelContaEmUmaConsultaSo(): void
+    {
+        foreach (range(1, 4) as $_) {
+            $this->assembleiaComMarca('aguardando');
+        }
+        $this->entrar($this->colega());
+        $this->client->enableProfiler();
+
+        $painel = $this->client->request('GET', '/voto?aba=ges');
+        self::assertResponseIsSuccessful();
+        $consultas = array_merge(...array_values($this->client->getProfile()->getCollector('db')->getQueries()));
+        $comMarca = array_filter($consultas, static fn (array $q): bool => str_contains((string) $q['sql'], 'marca_corrigir IS NOT NULL'));
+        self::assertCount(1, $comMarca, 'uma consulta agrupada para as 4 assembleias, sem N+1');
+        self::assertGreaterThanOrEqual(4, $painel->filter('[data-voto-corrigir-aviso]')->count(), 'cada janela Abrir votação do painel avisa');
+    }
+
+    #[TestDox('Unidade que já votou com CPF marcado: a recusa diz que deixar o CPF vazio resolve, e deixar vazio limpa a marca')]
+    public function testJaVotouComMarcaNoCpf(): void
+    {
+        $a = $this->assembleiaComMarca('aberta');
+        $this->entrar($this->colega());
+        $u = $this->unidadeDe($a, '201');
+        \App\Tests\Factory\Voto\ParticipacaoNaPautaFactory::createOne(['unidade' => $u, 'pauta' => $a->getPautas()->first()]);
+        $id = (int) $u->getId();
+        $token = $this->token('voto_assembleia_' . $a->getId());
+
+        $this->client->request('POST', $this->base($a) . '/' . $id . '/corrigir-contato', ['_token' => $token, 'responsavel' => 'Lia', 'email' => 'lia@exemplo.com', 'telefone' => '', 'cpf' => '529.982.247-25']);
+        self::assertStringContainsString('deixe o campo do CPF vazio', $this->client->followRedirect()->text());
+        self::assertSame(['cpf' => '999', 'email' => 'lia@'], $this->unidadeDe($this->recarregar($a), '201')->getMarcaCorrigir());
+
+        $this->client->request('POST', $this->base($a) . '/' . $id . '/corrigir-contato', ['_token' => $token, 'responsavel' => 'Lia', 'email' => 'lia@exemplo.com', 'telefone' => '', 'cpf' => '']);
+        self::assertSame([], $this->unidadeDe($this->recarregar($a), '201')->getMarcaCorrigir());
+    }
+
     private function rascunho(): Assembleia
     {
         $a = AssembleiaFactory::new(['tenant' => $this->escritorio, 'titulo' => 'AGO ' . uniqid()])->create()->_real();

@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\AssembleiaNoPainel;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Service\AcessoAAssembleia;
+use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\LeituraDaAssembleia;
 
 /**
@@ -23,6 +24,7 @@ final class ObterPainelDoVotoUseCase
         private readonly EncerrarPautaPorPrazoVencidoUseCase $encerrarVencidas,
         private readonly LeituraDaAssembleia $leitura,
         private readonly AcessoAAssembleia $acesso,
+        private readonly UnidadeDaAssembleiaRepository $unidades,
     ) {
     }
 
@@ -34,8 +36,11 @@ final class ObterPainelDoVotoUseCase
         foreach ($doEscritorio as $assembleia) {
             $this->encerrarVencidas->executar($assembleia, $agora);
         }
-        foreach (null === $pessoa ? $doEscritorio : $this->acesso->visiveis($pessoa, $doEscritorio) as $assembleia) {
-            $lidas[] = $this->leitura->montar($assembleia);
+        $visiveis = null === $pessoa ? $doEscritorio : $this->acesso->visiveis($pessoa, $doEscritorio);
+        // Uma consulta agrupada para todo o painel (a janela Abrir votação avisa das unidades marcadas "Corrigir").
+        $paraCorrigir = $this->unidades->contarParaCorrigirPorAssembleia($tenant, array_map(static fn ($a): int => (int) $a->getId(), $visiveis));
+        foreach ($visiveis as $assembleia) {
+            $lidas[] = $this->leitura->montar($assembleia)->comUnidadesParaCorrigir($paraCorrigir[(int) $assembleia->getId()] ?? 0);
         }
 
         return $lidas;

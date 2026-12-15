@@ -80,16 +80,28 @@ final readonly class AssembleiaNoPainel
      */
     public function comPautas(array $pautas): self
     {
+        return $this->copiar($pautas, $this->unidadesParaCorrigir);
+    }
+
+    /** A mesma assembleia com a contagem de unidades marcadas "Corrigir" (carregada só nas telas que a mostram). */
+    public function comUnidadesParaCorrigir(int $quantas): self
+    {
+        return $this->copiar($this->pautas, $quantas);
+    }
+
+    /** @param list<PautaNoPainel> $pautas */
+    private function copiar(array $pautas, int $paraCorrigir): self
+    {
         return new self(
             $this->id, $this->titulo, $this->peso, $this->estado, $this->criadaPorNome, $this->criadaEm, $this->publicadaEm,
             $this->podeAlterarPautas, $this->podeAlterarUnidades, $this->unidadesAptas, $this->unidadesInaptas, $this->pesoApto,
             $pautas, $this->arquivadaEm, $this->arquivadaMotivo, $this->arquivadaPorNome, $this->entidade, $this->cnpj, $this->cenario,
-            rotuloUnidade: $this->rotuloUnidade, rotuloBloco: $this->rotuloBloco,
+            simulacao: $this->simulacao, rotuloUnidade: $this->rotuloUnidade, rotuloBloco: $this->rotuloBloco,
             editalNome: $this->editalNome, editalTamanho: $this->editalTamanho, editalSha256: $this->editalSha256,
             editalChave: $this->editalChave, editalAlteravel: $this->editalAlteravel, linkSalaVirtual: $this->linkSalaVirtual,
             linkDaGravacao: $this->linkDaGravacao, historicoExcluidoEm: $this->historicoExcluidoEm,
             historicoExcluidoPorNome: $this->historicoExcluidoPorNome,
-            unidadesParaCorrigir: $this->unidadesParaCorrigir,
+            unidadesParaCorrigir: $paraCorrigir,
         );
     }
 

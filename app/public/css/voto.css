@@ -55,6 +55,7 @@
 .voto-tela .vKpi { padding: 13px 15px; background: #fff; border: 1px solid #d3dde4; border-left: 4px solid #0a6fa0; border-radius: 3px; }
 .voto-tela .vKpi b { display: block; font-size: 24px; color: #0b3550; }
 .voto-tela .vKpi span { font-size: 12.5px; color: #5b7383; }
+.voto-tela .vChip.voto-corrigir { background: #8a6200; } /* branco sobre #8a6200: contraste 5,49:1 */
 .voto-tela .vChip { display: inline-block; padding: 3px 9px; color: #fff; font-size: 12px; font-weight: bold; border-radius: 3px; white-space: nowrap; }
 .voto-tela .vMono { font-family: "Courier New", Courier, monospace; word-break: break-all; }
 .voto-tela .voto-espaco { flex: 1; }

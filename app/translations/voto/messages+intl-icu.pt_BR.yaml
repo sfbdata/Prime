@@ -808,6 +808,7 @@ voto:
                     antes_da_abertura: A votação ainda não abriu. Use a edição completa da unidade.
                     encerrada: A votação terminou. O contato da unidade não pode mais ser corrigido.
                     ja_votou: Esta unidade já votou. O responsável e o CPF não podem mais mudar; o e-mail e o telefone podem.
+                    ja_votou_com_marca: Esta unidade já votou. O responsável e o CPF não podem mais mudar; o e-mail e o telefone podem. Para tirar o aviso "Corrigir" do CPF, deixe o campo do CPF vazio.
                 campo_situacao: Situação
                 campo_fracao: Fração
                 coluna_nome: Nome

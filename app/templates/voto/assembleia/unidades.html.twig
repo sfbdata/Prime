@@ -142,7 +142,7 @@
                 {% if u.responsavel %}<span>{{ u.responsavel }}</span>{% endif %}
                 {% if u.email %}<span>{{ u.email }}</span>{% endif %}
                 {% if u.precisaCorrigir %}
-                    <span class="vChip" style="background:#8a6200" data-voto-corrigir>{{ 'voto.assembleia.gestor.unidades.corrigir_etiqueta'|trans }}</span>
+                    <span class="vChip voto-corrigir" data-voto-corrigir>{{ 'voto.assembleia.gestor.unidades.corrigir_etiqueta'|trans }}</span>
                     {% if u.corrigir.cpf is defined %}<span data-voto-corrigir-cpf>{{ 'voto.assembleia.gestor.unidades.corrigir_cpf'|trans({valor: u.corrigir.cpf}) }}</span>{% endif %}
                     {% if u.corrigir.email is defined %}<span data-voto-corrigir-email>{{ 'voto.assembleia.gestor.unidades.corrigir_email'|trans({valor: u.corrigir.email}) }}</span>{% endif %}
                 {% endif %}

@@ -52,6 +52,16 @@ final class LeituraDaAssembleia
     }
 
     /**
+     * Como {@see montar()}, com a contagem de unidades marcadas "Corrigir": só para as telas que a mostram (unidades,
+     * conferência, pautas e telão), porque custa uma consulta. O painel usa a contagem agrupada
+     * ({@see UnidadeDaAssembleiaRepository::contarParaCorrigirPorAssembleia()}).
+     */
+    public function montarComAvisoDeCorrecao(Assembleia $assembleia): AssembleiaNoPainel
+    {
+        return $this->montar($assembleia)->comUnidadesParaCorrigir($this->unidades->contarParaCorrigir($assembleia));
+    }
+
+    /**
      * Só os NÚMEROS (participação e aptos por pauta), para a leitura entre escritórios do Master: não carrega a relação
      * nominal do voto aberto, não relê pauta nem opção e não apura (`resultado` sempre null). Nunca alimenta tela do
      * escritório.
@@ -98,7 +108,7 @@ final class LeituraDaAssembleia
             editalTamanho: $assembleia->getEditalTamanho(), editalSha256: $assembleia->getEditalSha256(),
             editalChave: $assembleia->temEdital() ? ChavesDoVoto::edital($assembleia) : null,
             editalAlteravel: $assembleia->podeAlterarEdital(), linkSalaVirtual: $assembleia->getLinkSalaVirtual(), linkDaGravacao: $assembleia->getLinkDaGravacao(),
-            historicoExcluidoEm: $assembleia->getHistoricoExcluidoEm(), historicoExcluidoPorNome: $assembleia->getHistoricoExcluidoPorNome(), unidadesParaCorrigir: $soNumeros || $assembleia->historicoExcluido() ? 0 : $this->unidades->contarParaCorrigir($assembleia),
+            historicoExcluidoEm: $assembleia->getHistoricoExcluidoEm(), historicoExcluidoPorNome: $assembleia->getHistoricoExcluidoPorNome()
         );
     }
 

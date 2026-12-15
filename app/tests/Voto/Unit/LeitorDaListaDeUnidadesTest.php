@@ -248,4 +248,74 @@ final class LeitorDaListaDeUnidadesTest extends TestCase
         $this->expectExceptionMessage('E-mail inválido.');
         $leitor->lerUmaLinha(['101', 'A', '', '', '', 'ana@', '', '', ''], PesoDoVoto::Unidade);
     }
+
+    #[TestDox('Cabeçalho não reconhecido na primeira linha ("E-mail" sem "@" nem dígito) é inválido, não unidade marcada')]
+    public function testCabecalhoNaoReconhecidoNaoEntra(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("Apartamento;Bloco;;;Nome;E-mail;Telefone\n101;A;;;Ana;ana@exemplo.com\n", PesoDoVoto::Unidade);
+
+        self::assertSame([['linha' => 1, 'motivo' => 'Parece o cabeçalho da planilha.']], $lidas['invalidas']);
+        self::assertCount(1, $lidas['validas']);
+        self::assertSame('101', $lidas['validas'][0]->identificacao);
+
+        $comCpf = (new LeitorDaListaDeUnidades())->ler("Apartamento;Bloco;;;Nome;;;;Documento\n101;A\n", PesoDoVoto::Unidade);
+        self::assertSame('Parece o cabeçalho da planilha.', $comCpf['invalidas'][0]['motivo']);
+    }
+
+    #[TestDox('Primeira linha de dados com e-mail ou CPF errado de verdade (tem "@" ou dígito) continua entrando com a marca')]
+    public function testPrimeiraLinhaDeDadosErradaEntraComMarca(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101;A;;;Ana;ana@;;;123\n", PesoDoVoto::Unidade);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertSame(['cpf' => '123', 'email' => 'ana@'], $lidas['validas'][0]->corrigir);
+    }
+
+    #[TestDox('A tabela da tela (sem cabeçalho) não tem a heurística: "E-mail" na primeira linha é dado marcado')]
+    public function testTabelaDaTelaNaoPulaCabecalho(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->lerTabela([['101', '', '', '', 'Ana', 'sem-arroba', '', '', '']], PesoDoVoto::Unidade, pularCabecalho: false);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertCount(1, $lidas['validas']);
+    }
+
+    /** @return iterable<string, array{int, int, bool}> total de linhas, quantas com e-mail inválido, se a importação é recusada */
+    public static function limitesDaColunaTrocada(): iterable
+    {
+        yield '4 linhas, todas marcadas: passa' => [4, 4, false];
+        yield '5 linhas, 2 marcadas: passa' => [5, 2, false];
+        yield '5 linhas, 3 marcadas: recusa' => [5, 3, true];
+        yield '6 linhas, exatamente a metade: passa' => [6, 3, false];
+        yield '6 linhas, 4 marcadas: recusa' => [6, 4, true];
+    }
+
+    #[DataProvider('limitesDaColunaTrocada')]
+    #[TestDox('Coluna trocada (mais da metade marcada, com 5 ou mais linhas) recusa tudo: $_dataName')]
+    public function testColunaTrocada(int $total, int $marcadas, bool $recusa): void
+    {
+        $linhas = [];
+        for ($i = 1; $i <= $total; ++$i) {
+            $linhas[] = $i <= $marcadas ? "{$i};A;;;Nome;sem-arroba-{$i}@" : "{$i};A;;;Nome;ok{$i}@exemplo.com";
+        }
+        $texto = implode("\n", $linhas);
+        $leitor = new LeitorDaListaDeUnidades();
+        if ($recusa) {
+            $this->expectException(OperacaoInvalidaNaAssembleiaException::class);
+            $this->expectExceptionMessage('Mais da metade das linhas veio com CPF ou e-mail inválido. Confira a ordem das colunas da planilha e envie de novo.');
+        }
+
+        $lidas = $leitor->ler($texto, PesoDoVoto::Unidade);
+
+        self::assertCount($total, $lidas['validas']);
+    }
+
+    #[TestDox('A recusa por coluna trocada vale também para a tabela da tela')]
+    public function testColunaTrocadaNaTabela(): void
+    {
+        $tabela = array_map(static fn (int $i): array => [(string) $i, '', '', '', 'Nome', 'x@', '', '', ''], range(1, 5));
+
+        $this->expectException(OperacaoInvalidaNaAssembleiaException::class);
+        (new LeitorDaListaDeUnidades())->lerTabela($tabela, PesoDoVoto::Unidade, pularCabecalho: false);
+    }
 }

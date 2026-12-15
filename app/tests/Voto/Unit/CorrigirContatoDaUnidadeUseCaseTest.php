@@ -182,7 +182,7 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
             $this->caso(salvar: false, jaVotou: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '11911112222', 'cpf' => '529.982.247-25'], $this->ator);
             self::fail('devia recusar');
         } catch (OperacaoInvalidaNaAssembleiaException $e) {
-            self::assertSame('voto.assembleia.gestor.unidades.corrigir.ja_votou', $e->getMessage());
+            self::assertSame('voto.assembleia.gestor.unidades.corrigir.ja_votou_com_marca', $e->getMessage(), 'a mensagem diz que deixar o CPF vazio resolve');
         }
 
         $this->caso(salvar: true, jaVotou: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);

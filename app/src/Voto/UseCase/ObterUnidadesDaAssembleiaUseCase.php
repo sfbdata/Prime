@@ -45,7 +45,7 @@ final class ObterUnidadesDaAssembleiaUseCase
         $cpfs = $this->unidades->contarAptasPorCpf($assembleia);
 
         return new UnidadesDaAssembleia(
-            assembleia: $this->leitura->montar($assembleia),
+            assembleia: $this->leitura->montarComAvisoDeCorrecao($assembleia),
             unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null), $this->unidades->listarDaAssembleia($assembleia)),
             faltamEnvio: $this->unidades->contarParaEnvioDoLink($assembleia),
             somaDasFracoes: $soma,

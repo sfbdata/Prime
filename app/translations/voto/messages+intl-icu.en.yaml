@@ -770,6 +770,7 @@ voto:
                     antes_da_abertura: Voting has not opened yet. Use the full unit edit.
                     encerrada: Voting has ended. The unit contact can no longer be corrected.
                     ja_votou: This unit has already voted. The contact person and CPF can no longer change; the e-mail and phone can.
+                    ja_votou_com_marca: This unit has already voted. The contact person and CPF can no longer change; the e-mail and phone can. To clear the "Fix" notice on the CPF, leave the CPF field empty.
                 coluna_nome: Name
                 adicionar_linha: Add row
                 remover_linha: Remove row

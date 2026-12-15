@@ -43,7 +43,7 @@ final class TelaoDaAssembleiaController extends AbstractController
         $tenant = $this->guarda->exigir();
         $agora = new \DateTimeImmutable();
         try {
-            $assembleia = $this->obter->executar($tenant, $id, $agora);
+            $assembleia = $this->obter->executar($tenant, $id, $agora, comAvisoDeCorrecao: true);
             $divulgacao = $this->montarDivulgacao->executar($tenant, $id);
         } catch (AssembleiaNaoEncontradaException) {
             throw $this->createNotFoundException();

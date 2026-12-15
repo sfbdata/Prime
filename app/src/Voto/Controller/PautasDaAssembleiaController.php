@@ -58,7 +58,7 @@ final class PautasDaAssembleiaController extends AbstractController
     {
         $tenant = $this->guarda->exigir();
         try {
-            $assembleia = $obter->executar($tenant, $id);
+            $assembleia = $obter->executar($tenant, $id, comAvisoDeCorrecao: true);
         } catch (AssembleiaNaoEncontradaException) {
             throw $this->createNotFoundException();
         }
