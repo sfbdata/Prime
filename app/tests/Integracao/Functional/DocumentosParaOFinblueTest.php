@@ -32,12 +32,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * As três rotas de documentos da API do FinBlue (contrato §4.1, itens 4 a 6): a lista com dados, a lista de ids e o
- * arquivo. O centro é o que NUNCA sai: cada caso é conferido nas três rotas de uma vez ({@see naoSaiEmRotaNenhuma()}).
+ * arquivo. O centro é o que NUNCA sai: cada caso começa com o documento saindo nas três rotas, com arquivo de verdade no
+ * armazenamento ({@see saiNasTresRotas()}), aplica a restrição e confere as três de novo ({@see naoSaiEmRotaNenhuma()}).
+ * Sem o "antes", o 404 do arquivo poderia vir do arquivo ausente, e não da regra.
  */
 #[CoversNothing]
 final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
@@ -171,21 +174,23 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     public function testChaveDesligada(bool $contrato, bool $identificacao, array $tipos): void
     {
         $pasta = $this->pasta($this->escritorio);
-        $porTipo = [
-            'contrato_honorarios' => $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO),
-            'identificacao' => $this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO),
-        ];
-        $lixeiraDe = [
-            'contrato_honorarios' => $this->naLixeira($this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO)),
-            'identificacao' => $this->naLixeira($this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO)),
-        ];
-        $token = $this->vinculado($this->escritorio, $contrato, $identificacao);
+        $categorias = ['contrato_honorarios' => PastaDocumento::CATEGORIA_CONTRATO, 'identificacao' => PastaDocumento::CATEGORIA_IDENTIFICACAO];
+        $vivos = array_map(fn (string $categoria): PastaDocumento => $this->documento($pasta, $categoria), $categorias);
+        $removidos = array_map(fn (string $categoria): PastaDocumento => $this->documento($pasta, $categoria), $categorias);
+        $token = $this->vinculado($this->escritorio);
+        array_map(fn (PastaDocumento $doc) => $this->saiNasTresRotas($doc, $token), [...array_values($vivos), ...array_values($removidos)]);
+        array_map(fn (PastaDocumento $doc) => $this->irParaLixeira($doc, $token), $removidos);
 
-        foreach ($porTipo as $tipo => $doc) {
-            if (!in_array($tipo, $tipos, true)) {
-                $this->naoSaiEmRotaNenhuma($doc, $token);
-                $this->naoSaiEmRotaNenhuma($lixeiraDe[$tipo], $token);
-            }
+        $this->sql('UPDATE integracao_finblue SET envia_contrato = :c, envia_identificacao = :i WHERE tenant_id = :t', [
+            'c' => (int) $contrato, 'i' => (int) $identificacao, 't' => $this->escritorio->getId(),
+        ]);
+
+        foreach (array_diff(array_keys($categorias), $tipos) as $desligado) {
+            $this->naoSaiEmRotaNenhuma($vivos[$desligado], $token);
+            $this->naoSaiEmRotaNenhuma($removidos[$desligado], $token);
+        }
+        foreach ($tipos as $ligado) {
+            $this->saiNasTresRotas($vivos[$ligado], $token);
         }
         $r = $this->lista([], $token);
         self::assertResponseStatusCodeSame(200, 'chave desligada é lista vazia, nunca erro');
@@ -197,11 +202,13 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     public function testVinculoNovoNaoEntregaNada(): void
     {
         $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO);
-        $this->vinculado($this->escritorio);
+        $this->saiNasTresRotas($doc, $this->vinculado($this->escritorio));
         $novo = TokenDoFinblue::gerar();
-        $integracao = $this->em->getRepository(IntegracaoFinblue::class)->findOneBy(['tenant' => $this->escritorio]);
+        $integracao = $this->em->getRepository(IntegracaoFinblue::class)->findOneBy(['tenant' => $this->escritorio->getId()]);
+        $primario = $this->em->find(User::class, $this->primario->getId());
         self::assertNotNull($integracao);
-        $integracao->gerarCodigo(CodigoDeVinculo::resumo('WXYZ6789'), $this->primario, new \DateTimeImmutable());
+        self::assertNotNull($primario);
+        $integracao->gerarCodigo(CodigoDeVinculo::resumo('WXYZ6789'), $primario, new \DateTimeImmutable());
         $integracao->vincular(TokenDoFinblue::resumo($novo), '99', 'Outra conta', new \DateTimeImmutable());
         $this->em->flush();
 
@@ -223,14 +230,17 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     public function testCategoriaForaDasDuas(string $categoria): void
     {
         $pasta = $this->pasta($this->escritorio);
-        $token = $this->vinculado($this->escritorio);
         $documentos = [
-            $this->documento($pasta, $categoria, 'Contrato de honorários assinado.pdf'),
-            $this->documento($pasta, $categoria, 'RG do cliente.pdf'),
-            $this->naLixeira($this->documento($pasta, $categoria)),
+            $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO, 'Contrato de honorários assinado.pdf'),
+            $this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO, 'RG do cliente.pdf'),
+            $removido = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO),
         ];
+        $token = $this->vinculado($this->escritorio);
+        array_map(fn (PastaDocumento $doc) => $this->saiNasTresRotas($doc, $token), $documentos);
+        $this->irParaLixeira($removido, $token);
 
         foreach ($documentos as $documento) {
+            $this->sql('UPDATE pasta_documento SET categoria = :c WHERE id = :id', ['c' => $categoria, 'id' => $documento->getId()]);
             $this->naoSaiEmRotaNenhuma($documento, $token);
         }
     }
@@ -252,14 +262,29 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     {
         $pasta = $this->pasta($this->escritorio);
         $vivo = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO);
-        $removido = $this->naLixeira($this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO));
+        $removido = $this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO);
         $token = $this->vinculado($this->escritorio);
-        self::assertSame([$vivo->getId()], $this->ids([], $token)['ids'], 'antes, saía');
+        $this->saiNasTresRotas($vivo, $token);
+        $this->saiNasTresRotas($removido, $token);
+        $this->irParaLixeira($removido, $token);
 
         $this->fecharPasta($pasta, $caso);
 
         $this->naoSaiEmRotaNenhuma($vivo, $token);
         $this->naoSaiEmRotaNenhuma($removido, $token);
+    }
+
+    #[TestDox('pasta arquivada continua saindo nas três rotas, como na rota das pastas')]
+    public function testPastaArquivadaContinuaSaindo(): void
+    {
+        $pasta = $this->pasta($this->escritorio);
+        $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO);
+        $token = $this->vinculado($this->escritorio);
+
+        $this->sql('UPDATE pasta SET situacao = :s WHERE id = :id', ['s' => Pasta::SITUACAO_ARQUIVADA, 'id' => $pasta->getId()]);
+
+        $this->saiNasTresRotas($doc, $token);
+        self::assertSame(['arquivado'], array_column($this->pedir('/api/finblue/pastas', [], $token)['pastas'], 'situacao'));
     }
 
     #[TestDox('outro escritório: o token de um não lista nem abre o documento do outro, e a recusa é igual à de id inexistente')]
@@ -269,6 +294,8 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         $alheio = $this->documento($this->pasta($this->outro), PastaDocumento::CATEGORIA_CONTRATO);
         $token = $this->vinculado($this->escritorio);
         $tokenDoOutro = $this->vinculado($this->outro);
+        $this->saiNasTresRotas($meu, $token);
+        $this->saiNasTresRotas($alheio, $tokenDoOutro);
 
         $this->naoSaiEmRotaNenhuma($alheio, $token);
         $this->naoSaiEmRotaNenhuma($meu, $tokenDoOutro);
@@ -279,10 +306,13 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     #[TestDox('escritório trocado entre a pasta e o documento (dado inconsistente): não sai para nenhum dos dois')]
     public function testEscritorioDivergente(): void
     {
-        $doc = $this->documento($this->pasta($this->outro), PastaDocumento::CATEGORIA_CONTRATO);
-        $this->sql('UPDATE pasta_documento SET tenant_id = :t WHERE id = :id', ['t' => $this->escritorio->getId(), 'id' => $doc->getId()]);
-
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO);
+        $pastaDoOutro = $this->pasta($this->outro);
         $tokens = [$this->vinculado($this->escritorio), $this->vinculado($this->outro)];
+        $this->saiNasTresRotas($doc, $tokens[0]);
+
+        // Muda a pasta, e não o escritório do documento: o arquivo continua no lugar, e só a regra pode negar.
+        $this->sql('UPDATE pasta_documento SET pasta_id = :p WHERE id = :id', ['p' => $pastaDoOutro->getId(), 'id' => $doc->getId()]);
 
         foreach ($tokens as $token) {
             $this->naoSaiEmRotaNenhuma($doc, $token);
@@ -296,7 +326,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         $secao = $this->secao($pasta, 'HONORÁRIOS');
         $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO, 'c.pdf', $secao);
         $token = $this->vinculado($this->escritorio);
-        self::assertSame([$doc->getId()], $this->ids([], $token)['ids'], 'seção viva não restringe');
+        $this->saiNasTresRotas($doc, $token);
 
         $this->sql('UPDATE pasta_secao SET excluido_em = now() WHERE id = :id', ['id' => $secao->getId()]);
 
@@ -311,8 +341,9 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         $pasta = $this->pasta($this->escritorio);
         $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO, 'RG da Fulana.pdf');
         $this->datar($doc, '2026-12-01 10:00:00');
-        $this->sql('UPDATE pasta_documento SET excluido_em = :q WHERE id = :id', ['q' => '2026-12-14 08:00:00', 'id' => $doc->getId()]);
         $token = $this->vinculado($this->escritorio);
+        $this->saiNasTresRotas($doc, $token);
+        $this->sql('UPDATE pasta_documento SET excluido_em = :q WHERE id = :id', ['q' => '2026-12-14 08:00:00', 'id' => $doc->getId()]);
 
         $r = $this->lista(['desde' => '2026-12-10T00:00:00-03:00'], $token);
 
@@ -330,7 +361,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         $this->sql('UPDATE pasta_documento SET excluido_em = NULL WHERE id = :id', ['id' => $doc->getId()]);
 
         self::assertSame([$doc->getId()], $this->ids([], $token)['ids'], 'a volta aparece nos ids na rodada seguinte');
-        self::assertSame(['disponivel'], array_column($this->lista([], $token)['documentos'], 'estado'));
+        $this->saiNasTresRotas($doc, $token);
     }
 
     // ── página, cursor e desde ──────────────────────────────────────────────────
@@ -403,6 +434,9 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         yield 'lista, cursor estragado' => ['', ['cursor' => 'lixo!'], 'cursor'];
         yield 'lista, cursor com id que o banco não guarda' => ['', ['cursor' => base64_encode('{"t":"2026-12-01T10:00:00-03:00","i":99999999999}')], 'cursor'];
         yield 'lista, desde sem fuso' => ['', ['desde' => '2026-12-01 10:00:00'], 'desde'];
+        yield 'lista, desde no ano 0000' => ['', ['desde' => '0000-01-01T00:00:00Z'], 'desde'];
+        yield 'lista, desde que vira o ano 0 no fuso do sistema' => ['', ['desde' => '0001-01-01T00:00:00Z'], 'desde'];
+        yield 'lista, cursor no ano 0000' => ['', ['cursor' => base64_encode('{"t":"0000-01-01T00:00:00Z","i":1}')], 'cursor'];
         yield 'ids, limite 1001' => ['/disponiveis', ['limite' => '1001'], 'limite'];
         yield 'ids, limite texto' => ['/disponiveis', ['limite' => 'abc'], 'limite'];
         yield 'ids, cursor da outra rota' => ['/disponiveis', ['cursor' => base64_encode('{"t":"2026-12-01T10:00:00-03:00","i":1}')], 'cursor'];
@@ -435,7 +469,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     #[TestDox('arquivo: entrega os bytes em fluxo, como anexo, sem cache e com nosniff')]
     public function testArquivo(): void
     {
-        $doc = $this->documentoComArquivo($this->pasta($this->escritorio), 'Contrato assinado.pdf');
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, 'Contrato assinado.pdf');
 
         $this->arquivo($doc->getId(), $this->vinculado($this->escritorio));
 
@@ -454,7 +488,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     public function testAuditoriaDaLeitura(): void
     {
         $pasta = $this->pasta($this->escritorio);
-        $doc = $this->documentoComArquivo($pasta, 'RG da Fulana.pdf', PastaDocumento::CATEGORIA_IDENTIFICACAO);
+        $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_IDENTIFICACAO, 'RG da Fulana.pdf');
         $token = $this->vinculado($this->escritorio);
 
         $this->arquivo($doc->getId(), $token);
@@ -482,7 +516,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     public function testArquivoReavaliaNaHora(): void
     {
         $pasta = $this->pasta($this->escritorio);
-        $doc = $this->documentoComArquivo($pasta, 'c.pdf');
+        $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO, 'c.pdf');
         $token = $this->vinculado($this->escritorio);
         $this->arquivo($doc->getId(), $token);
         self::assertResponseStatusCodeSame(200);
@@ -496,13 +530,73 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     #[TestDox('arquivo ausente no armazenamento: o mesmo 404, sem registrar leitura que não houve')]
     public function testArquivoAusente(): void
     {
-        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO);
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, caminho: 'nao-existe.pdf');
 
         $r = $this->arquivo($doc->getId(), $this->vinculado($this->escritorio));
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame('documento_indisponivel', $r['erro']);
         self::assertSame([], $this->leiturasAuditadas());
+    }
+
+    #[TestDox('arquivo com caminho impossível no banco: o mesmo 404, sem registrar leitura')]
+    public function testCaminhoInvalidoNoBanco(): void
+    {
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, caminho: '../../outro/segredo.pdf');
+
+        $r = $this->arquivo($doc->getId(), $this->vinculado($this->escritorio));
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(['erro' => 'documento_indisponivel', 'mensagem' => 'Documento indisponível no BlueJus.'], $r);
+        self::assertSame([], $this->leiturasAuditadas());
+    }
+
+    #[TestDox('HEAD no arquivo: responde com as mesmas regras e sem bytes, e não conta como leitura na auditoria')]
+    public function testHeadNaoEhLeitura(): void
+    {
+        $pasta = $this->pasta($this->escritorio);
+        $doc = $this->documento($pasta, PastaDocumento::CATEGORIA_CONTRATO);
+        $cabecalho = ['HTTP_AUTHORIZATION' => 'Bearer ' . $this->vinculado($this->escritorio)];
+        $url = '/api/finblue/documentos/' . $doc->getId() . '/arquivo';
+
+        $this->client->request('HEAD', $url, [], [], $cabecalho);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame('', $this->client->getInternalResponse()->getContent());
+        $this->conferirCabecalhos('application/pdf');
+
+        $this->fecharPasta($pasta, 'cadeado_todos');
+        $this->client->request('HEAD', $url, [], [], $cabecalho);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame([], $this->leiturasAuditadas());
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function nomesHostis(): iterable
+    {
+        yield 'aspas e ponto e vírgula' => ['RG"; filename="x.exe', 'filename="RG\\"; filename=\\"x.exe"', 'RG"; filename="x.exe'];
+        yield 'quebra de linha' => ["RG\r\nSet-Cookie: a=b\r\n\r\n<script>.pdf", 'RGSet-Cookie: a=b<script>.pdf', 'RGSet-Cookie: a=b<script>.pdf'];
+        yield 'acento' => ['Certidão da Antônia.pdf', "filename*=utf-8''Certid%C3%A3o%20da%20Ant%C3%B4nia.pdf", 'Certidão da Antônia.pdf'];
+        yield 'barras' => ['../../etc\\passwd', '..-..-etc-passwd', '..-..-etc-passwd'];
+    }
+
+    #[DataProvider('nomesHostis')]
+    #[TestDox('arquivo: nome hostil sai num cabeçalho só, sempre como anexo ($_dataName)')]
+    public function testNomeHostilNoCabecalho(string $nome, string $trecho, string $lido): void
+    {
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, $nome);
+
+        $this->arquivo($doc->getId(), $this->vinculado($this->escritorio));
+
+        self::assertResponseStatusCodeSame(200);
+        $cabecalhos = $this->client->getResponse()->headers;
+        $disposicao = (string) $cabecalhos->get('Content-Disposition');
+        self::assertCount(1, $cabecalhos->all('Content-Disposition'));
+        self::assertDoesNotMatchRegularExpression('/[\x00-\x1F\x7F]/', $disposicao);
+        self::assertStringStartsWith('attachment; filename=', $disposicao);
+        self::assertStringContainsString($trecho, $disposicao);
+        $partes = HeaderUtils::combine(HeaderUtils::split($disposicao, ';='));
+        self::assertSame($lido, isset($partes['filename*']) ? rawurldecode(substr((string) $partes['filename*'], 7)) : $partes['filename']);
+        self::assertSame([], $cabecalhos->getCookies());
     }
 
     /** @return iterable<string, array{string}> */
@@ -530,7 +624,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     #[TestDox('token errado, ausente ou de vínculo desfeito: 401 nas três rotas')]
     public function testTokenInvalido(): void
     {
-        $doc = $this->documentoComArquivo($this->pasta($this->escritorio), 'c.pdf');
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, 'c.pdf');
         $token = $this->vinculado($this->escritorio);
         $this->client->request('POST', '/api/finblue/desvincular', [], [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $token]);
         self::assertResponseStatusCodeSame(204);
@@ -546,8 +640,8 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
     #[TestDox('conta suspensa pelo Master ou a pedido do primário: 403 nas três rotas, sem ler arquivo')]
     public function testContaForaDoAr(): void
     {
-        $doc = $this->documentoComArquivo($this->pasta($this->escritorio), 'c.pdf');
-        $docDoOutro = $this->documentoComArquivo($this->pasta($this->outro), 'c.pdf');
+        $doc = $this->documento($this->pasta($this->escritorio), PastaDocumento::CATEGORIA_CONTRATO, 'c.pdf');
+        $docDoOutro = $this->documento($this->pasta($this->outro), PastaDocumento::CATEGORIA_CONTRATO, 'c.pdf');
         $casos = [[$this->vinculado($this->escritorio), $doc], [$this->vinculado($this->outro), $docDoOutro]];
         $this->em->persist(new PedidoDeExclusaoDeConta($this->outro, $this->primario, 'Não uso mais', new \DateTimeImmutable()));
         $this->escritorio->setIsActive(false);
@@ -595,6 +689,27 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
 
     // ── apoio ───────────────────────────────────────────────────────────────────
 
+    /** O documento está nas duas listas e o arquivo abre, com os bytes dele. */
+    private function saiNasTresRotas(PastaDocumento $doc, string $token): void
+    {
+        $id = $doc->getId();
+        self::assertContains($id, array_column($this->lista([], $token)['documentos'], 'id'), 'lista');
+        self::assertContains($id, $this->ids([], $token)['ids'], 'ids');
+        $this->arquivo($id, $token);
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(self::CONTEUDO, $this->client->getInternalResponse()->getContent());
+    }
+
+    /** Vai para a lixeira e aparece como `removido`: é o que a restrição seguinte tem de esconder também. */
+    private function irParaLixeira(PastaDocumento $doc, string $token): void
+    {
+        $this->sql('UPDATE pasta_documento SET excluido_em = now() WHERE id = :id', ['id' => $doc->getId()]);
+        $estados = array_column($this->lista(['desde' => '2020-01-01T00:00:00Z'], $token)['documentos'], 'estado', 'id');
+        self::assertSame('removido', $estados[$doc->getId()] ?? null);
+        $this->arquivo($doc->getId(), $token);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     /** O documento não aparece nas duas listas (nem como removido) e o arquivo responde como um id que não existe. */
     private function naoSaiEmRotaNenhuma(PastaDocumento $doc, string $token): void
     {
@@ -609,6 +724,9 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
 
     private function fecharPasta(Pasta $pasta, string $caso): void
     {
+        // As requisições anteriores esvaziaram o EntityManager: a pasta volta do banco.
+        $pasta = $this->em->find(Pasta::class, $pasta->getId());
+        self::assertNotNull($pasta);
         match ($caso) {
             'cadeado_por_pessoa' => $this->trancar($pasta, ModoDoCadeado::PorPessoa),
             'cadeado_todos' => $this->trancar($pasta, ModoDoCadeado::Todos),
@@ -622,7 +740,7 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
 
     private function trancar(Pasta $pasta, ModoDoCadeado $modo): void
     {
-        $this->em->persist(new CadeadoDaPasta($this->escritorio, $pasta, $modo, null, new \DateTimeImmutable()));
+        $this->em->persist(new CadeadoDaPasta($pasta->getTenant(), $pasta, $modo, null, new \DateTimeImmutable()));
         $this->em->flush();
     }
 
@@ -680,10 +798,11 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         return $secao;
     }
 
+    /** Sem `$caminho`, grava um arquivo de verdade no armazenamento (apagado no fim do teste). */
     private function documento(Pasta $pasta, string $categoria, string $nome = 'arquivo.pdf', ?PastaSecao $secao = null, ?string $caminho = null): PastaDocumento
     {
         $doc = (new PastaDocumento())->setTitulo($nome)->setNomeOriginal($nome)->setCategoria($categoria)
-            ->setCaminhoArquivo($caminho ?? 'nao-existe-' . bin2hex(random_bytes(6)) . '.pdf')
+            ->setCaminhoArquivo($caminho ?? $this->gravarArquivo($pasta->getTenant()))
             ->setMimeType('application/pdf')->setTamanhoBytes(10)
             ->setPasta($pasta)->setSecao($secao)->setTenant($pasta->getTenant());
         $this->em->persist($doc);
@@ -692,15 +811,16 @@ final class DocumentosParaOFinblueTest extends JusPrimeWebTestCase
         return $doc;
     }
 
-    private function documentoComArquivo(Pasta $pasta, string $nome, string $categoria = PastaDocumento::CATEGORIA_CONTRATO): PastaDocumento
+
+    private function gravarArquivo(?Tenant $tenant): string
     {
         $chave = static::getContainer()->get(ArmazenamentoDeArquivos::class)->gravar(
-            ChavesDePasta::novoDocumento((new PastaDocumento())->setTenant($pasta->getTenant()), 'pdf'),
+            ChavesDePasta::novoDocumento((new PastaDocumento())->setTenant($tenant), 'pdf'),
             FonteDeConteudo::deTexto(self::CONTEUDO),
         )->chave;
         $this->gravados[] = $chave;
 
-        return $this->documento($pasta, $categoria, $nome, caminho: $chave->nome);
+        return $chave->nome;
     }
 
     private function naLixeira(PastaDocumento $doc): PastaDocumento

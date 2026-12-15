@@ -13,6 +13,10 @@ use App\Integracao\Repository\DocumentosParaOFinblueRepository;
 use App\Integracao\Service\AuditoriaDaLeituraPeloFinblue;
 use App\Integracao\Service\ContaDoEscritorioNoAr;
 use App\Pasta\Armazenamento\ChavesDePasta;
+use App\Pasta\Entity\PastaDocumento;
+use App\Shared\Armazenamento\ChaveDeArquivo;
+use App\Shared\Armazenamento\Exception\ChaveDeArquivoInvalida;
+use Psr\Log\LoggerInterface;
 
 /**
  * O FinBlue abre o arquivo de um documento (`GET /api/finblue/documentos/{id}/arquivo`). As regras da lista valem de
@@ -25,6 +29,7 @@ final class AbrirDocumentoParaOFinblueUseCase
         private readonly DocumentosParaOFinblueRepository $documentos,
         private readonly ContaDoEscritorioNoAr $contaNoAr,
         private readonly AuditoriaDaLeituraPeloFinblue $auditoria,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -43,7 +48,7 @@ final class AbrirDocumentoParaOFinblueUseCase
         }
 
         return new ArquivoParaOFinblue(
-            ChavesDePasta::documento($documento),
+            $this->chave($documento),
             $documento->getNomeOriginal(),
             (int) $documento->getId(),
             (int) $documento->getPasta()?->getId(),
@@ -57,5 +62,21 @@ final class AbrirDocumentoParaOFinblueUseCase
     public function registrarLeitura(IntegracaoFinblue $integracao, ArquivoParaOFinblue $arquivo): void
     {
         $this->auditoria->registrar($integracao->getTenant(), $arquivo->documentoId, $arquivo->pastaId);
+    }
+
+    /** Caminho impossível no banco é dado estragado: vira a recusa de sempre, e o aviso no log não leva caminho nem nome. */
+    private function chave(PastaDocumento $documento): ChaveDeArquivo
+    {
+        try {
+            return ChavesDePasta::documento($documento);
+        } catch (ChaveDeArquivoInvalida) {
+            // A exceção não vai junto: a mensagem dela traz o caminho gravado.
+            $this->logger->error('FinBlue: documento com caminho de arquivo inválido no banco.', [
+                'documento_id' => $documento->getId(),
+                'tenant_id' => $documento->getTenant()?->getId(),
+            ]);
+
+            throw new DocumentoForaDoAlcanceException();
+        }
     }
 }

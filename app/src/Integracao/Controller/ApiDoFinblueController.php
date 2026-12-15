@@ -117,7 +117,10 @@ final class ApiDoFinblueController extends AbstractController
         } catch (DocumentoForaDoAlcanceException | NotFoundHttpException) {
             return $this->erro('documento_indisponivel', 'Documento indisponível no BlueJus.', Response::HTTP_NOT_FOUND);
         }
-        $useCase->registrarLeitura($integracao, $arquivo);
+        // O HEAD (que o GET atende junto) não entrega os bytes: não é leitura.
+        if (!$request->isMethod('HEAD')) {
+            $useCase->registrarLeitura($integracao, $arquivo);
+        }
         $resposta->headers->set('Cache-Control', 'no-store');
 
         return $resposta;

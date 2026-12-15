@@ -233,6 +233,7 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
   resposta é a mesma em todos os casos.
 - `429 muitas_tentativas`: mais de 30 pedidos por minuto do mesmo token, cota separada da das listas.
 - Cada leitura entra na auditoria do escritório com o número do documento e o da pasta, sem nome, tipo nem conteúdo.
+  `HEAD` segue as mesmas regras, não entrega o arquivo e não conta como leitura.
 
 Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
 quebra, e o FinBlue ignora o que não conhece.

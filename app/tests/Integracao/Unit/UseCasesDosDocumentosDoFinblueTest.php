@@ -30,6 +30,8 @@ use App\Repository\UserTenantRepository;
 use App\Tenant\Repository\PedidoDeExclusaoDeContaRepository;
 use App\Tenant\Service\BloqueioPorPedidoDeExclusao;
 use App\Tenant\Service\RegraDosPrimarios;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -50,11 +52,13 @@ final class UseCasesDosDocumentosDoFinblueTest extends TestCase
     private DocumentosParaOFinblueRepository&MockObject $documentos;
     private MockClock $relogio;
     private Tenant $tenant;
+    private TestHandler $log;
 
     protected function setUp(): void
     {
         $this->documentos = $this->createMock(DocumentosParaOFinblueRepository::class);
         $this->relogio = new MockClock('2026-12-15 10:15:00', 'America/Sao_Paulo');
+        $this->log = new TestHandler();
         $this->tenant = (new Tenant())->setName('Escritório X');
         $this->comId($this->tenant, 7);
     }
@@ -121,6 +125,25 @@ final class UseCasesDosDocumentosDoFinblueTest extends TestCase
                 self::assertSame('', $e->getMessage());
             }
         }
+    }
+
+    #[TestDox('arquivo: caminho impossível no banco dá a mesma recusa, e o log leva só os ids, sem caminho nem nome')]
+    public function testCaminhoInvalidoVaiParaOLogSemDado(): void
+    {
+        $this->documentos->method('disponivel')->willReturn($this->documento(981, 1234)->setCaminhoArquivo('../segredo.pdf'));
+
+        try {
+            $this->abrir()->executar($this->vinculada(), '981');
+            self::fail('abriu');
+        } catch (DocumentoForaDoAlcanceException $e) {
+            self::assertNull($e->getPrevious());
+        }
+
+        self::assertCount(1, $this->log->getRecords());
+        $registro = $this->log->getRecords()[0];
+        self::assertSame('ERROR', $registro->level->getName());
+        self::assertSame(['documento_id' => 981, 'tenant_id' => 7], $registro->context);
+        self::assertStringNotContainsString('segredo', $registro->message);
     }
 
     #[TestDox('conta fora do ar (suspensa ou a pedido): os três recusam sem consultar documento')]
@@ -219,7 +242,7 @@ final class UseCasesDosDocumentosDoFinblueTest extends TestCase
         // A auditoria (final) se prova no funcional, com o banco; aqui `executar()` não pode nem tocar nela.
         $auditoria = (new \ReflectionClass(AuditoriaDaLeituraPeloFinblue::class))->newInstanceWithoutConstructor();
 
-        return new AbrirDocumentoParaOFinblueUseCase($this->documentos, $this->contaNoAr($suspensaAPedido), $auditoria);
+        return new AbrirDocumentoParaOFinblueUseCase($this->documentos, $this->contaNoAr($suspensaAPedido), $auditoria, new Logger('teste', [$this->log]));
     }
 
     private function contaNoAr(bool $suspensaAPedido): ContaDoEscritorioNoAr
