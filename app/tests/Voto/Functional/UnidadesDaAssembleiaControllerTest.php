@@ -182,7 +182,7 @@ final class UnidadesDaAssembleiaControllerTest extends JusPrimeWebTestCase
         self::assertSame('101', $this->em->getRepository(UnidadeDaAssembleia::class)->find($id)->getIdentificacao());
     }
 
-    #[TestDox('Depois da abertura da votação o item Editar fica desabilitado com o motivo e o POST não grava')]
+    #[TestDox('Depois da abertura da votação o Editar abre só o formulário de contato e o POST do Editar completo não grava')]
     public function testEditarTravadaDepoisDaAbertura(): void
     {
         [$a] = $this->cenario();
@@ -191,10 +191,9 @@ final class UnidadesDaAssembleiaControllerTest extends JusPrimeWebTestCase
         $id = $u->getId();
 
         $lista = $this->client->request('GET', $this->base($a));
-        $item = $lista->filter('#unidade-' . $id . ' .vKm button[disabled]');
-        self::assertCount(1, $item);
-        self::assertSame('A lista fica bloqueada depois da abertura da votação.', $item->attr('title'));
-        self::assertCount(0, $lista->filter('#editar-unidade-' . $id));
+        self::assertCount(0, $lista->filter('#unidade-' . $id . ' .vKm button[disabled]'), 'com a votação aberta o Editar corrige o contato (CorrigirContatoDaUnidadeControllerTest)');
+        self::assertCount(1, $lista->filter('#corrigir-unidade-' . $id));
+        self::assertCount(0, $lista->filter('#editar-unidade-' . $id), 'o formulário completo só existe antes da abertura');
 
         $token = (string) $lista->filter('#unidade-' . $id . ' input[name="_token"]')->attr('value');
         $this->client->request('POST', $this->base($a) . '/' . $id . '/editar', ['_token' => $token, 'identificacao' => '999']);

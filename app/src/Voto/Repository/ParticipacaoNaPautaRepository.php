@@ -144,6 +144,12 @@ class ParticipacaoNaPautaRepository extends ServiceEntityRepository
         return null !== $this->findOneBy(['unidade' => $unidade, 'pauta' => $pauta, 'tenant' => $unidade->getTenant()]);
     }
 
+    /** A unidade já tem participação em alguma pauta (voto dela ou registrado pela mesa). Só o fato, nunca a escolha. */
+    public function unidadeJaParticipou(UnidadeDaAssembleia $unidade): bool
+    {
+        return null !== $this->findOneBy(['unidade' => $unidade, 'tenant' => $unidade->getTenant()]);
+    }
+
     /**
      * Quando a unidade votou em cada pauta ("Você já votou nesta pauta." com a hora). Chave: id da pauta.
      *

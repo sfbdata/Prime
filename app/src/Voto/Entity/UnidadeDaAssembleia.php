@@ -186,6 +186,19 @@ class UnidadeDaAssembleia implements TenantAware
         $this->cpf = $linha->cpf;
     }
 
+    /**
+     * Correção do contato com a votação aberta: só responsável, e-mail, telefone e CPF. Unidade, bloco, situação, fração e
+     * aptidão (o que entra no hash da lista), o link e a hora do último envio não mudam. Quem confere se pode (votação
+     * acabada, unidade que já votou) é o UseCase.
+     */
+    public function corrigirContato(LinhaDeUnidade $linha): void
+    {
+        $this->responsavel = $linha->responsavel;
+        $this->email = $linha->email;
+        $this->telefone = $linha->telefone;
+        $this->cpf = $linha->cpf;
+    }
+
     /** "Gerar novo link": o anterior deixa de valer e a unidade volta a "ainda não recebeu" o link por e-mail. */
     public function trocarSemente(string $semente, string $tokenHash): void
     {

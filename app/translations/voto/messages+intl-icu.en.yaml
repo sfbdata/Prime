@@ -760,6 +760,12 @@ voto:
                 mensagem_copiada: Message copied.
             unidades:
                 titulo: Units and links
+                corrigir:
+                    aviso: 'While voting is open, only the contact person, e-mail, phone and CPF can change. The unit link stays the same. If the unit has already voted, the contact person and CPF can no longer change; the e-mail and phone can.'
+                    corrigido: Contact updated. The unit link stays the same.
+                    antes_da_abertura: Voting has not opened yet. Use the full unit edit.
+                    encerrada: Voting has ended. The unit contact can no longer be corrected.
+                    ja_votou: This unit has already voted. The contact person and CPF can no longer change; the e-mail and phone can.
                 coluna_nome: Name
                 adicionar_linha: Add row
                 remover_linha: Remove row
