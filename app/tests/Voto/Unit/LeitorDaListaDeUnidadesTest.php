@@ -249,7 +249,16 @@ final class LeitorDaListaDeUnidadesTest extends TestCase
         $leitor->lerUmaLinha(['101', 'A', '', '', '', 'ana@', '', '', ''], PesoDoVoto::Unidade);
     }
 
-    #[TestDox('Cabeçalho não reconhecido na primeira linha ("E-mail" sem "@" nem dígito) é inválido, não unidade marcada')]
+    #[TestDox('Primeira linha de dados com e-mail sem "@" ("ana.exemplo.com") entra com a marca: não é cabeçalho')]
+    public function testPrimeiraLinhaComEmailSemArrobaEntraComMarca(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("Cobertura;A;;;Ana;ana.exemplo.com\n", PesoDoVoto::Unidade);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertSame(['email' => 'ana.exemplo.com'], $lidas['validas'][0]->corrigir);
+    }
+
+    #[TestDox('Cabeçalho não reconhecido na primeira linha ("E-mail" sem "@", ponto nem dígito) é inválido, não unidade marcada')]
     public function testCabecalhoNaoReconhecidoNaoEntra(): void
     {
         $lidas = (new LeitorDaListaDeUnidades())->ler("Apartamento;Bloco;;;Nome;E-mail;Telefone\n101;A;;;Ana;ana@exemplo.com\n", PesoDoVoto::Unidade);

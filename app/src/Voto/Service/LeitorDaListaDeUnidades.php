@@ -90,8 +90,8 @@ final class LeitorDaListaDeUnidades
     }
 
     /**
-     * Cabeçalho que {@see ehCabecalho()} não reconheceu ("Apartamento;Bloco;;;Nome;E-mail;..."): o e-mail é texto sem "@"
-     * nem dígito, ou o CPF é texto sem nenhum dígito. Dado errado de verdade (com "@" ou dígito) continua entrando com a marca.
+     * Cabeçalho que {@see ehCabecalho()} não reconheceu ("Apartamento;Bloco;;;Nome;E-mail;..."): o e-mail é texto sem "@",
+     * ponto nem dígito, ou o CPF é texto sem nenhum dígito. Dado errado de verdade ("ana.gmail.com") continua entrando com a marca.
      *
      * @param list<string> $colunas
      */
@@ -100,7 +100,7 @@ final class LeitorDaListaDeUnidades
         $email = $colunas[5];
         $cpf = $colunas[8];
 
-        return ('' !== $email && !str_contains($email, '@') && 1 !== preg_match('/\d/', $email))
+        return ('' !== $email && 1 !== preg_match('/[@.\d]/', $email))
             || ('' !== $cpf && 1 !== preg_match('/\d/', $cpf));
     }
 
