@@ -1,6 +1,12 @@
 # ---- Pasta: documentos, metas e anotações (pasta/_documentos_*, _metas, _dados_anotacoes)
 pasta_documentos:
     fechar: Fechar
+    finblue:
+        nao_encontrado: Documento não encontrado.
+        token: A página ficou aberta por muito tempo. Atualize e tente de novo.
+        pedido_invalido: Pedido inválido. Atualize a página e tente de novo.
+        sem_permissao: Você não tem permissão para editar esta pasta.
+        mudou: Este documento não está mais esperando resposta. Atualize a página para ver como ele está.
     sugeridos:
         titulo: Documentos sugeridos
         sub: Sugestões pelo catálogo de documentos da fase e do tipo de ação · por regras

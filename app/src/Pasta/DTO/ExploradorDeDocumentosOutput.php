@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Pasta\DTO;
 
+use App\Integracao\DTO\EnvioAoFinblueNaTela;
 use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Entity\PastaSecao;
 use App\Pasta\Service\SugestoesDeLimpeza;
@@ -49,6 +50,10 @@ use App\Pasta\Service\SugestoesDeLimpeza;
  * "Desfazer" do toast e o Restaurar do modal — e `urlLixeira` (GET, JSON) — a lista da lixeira.
  * `urlExcluirDeVez` (POST, o mesmo `csrfLote`) é o "Excluir de vez" do modal (03/11/2026); como
  * `urlRestaurar`, a tela só a usa quando pode escrever na lixeira.
+ *
+ * FinBlue (spec docs-pasta-finblue-1512, D1): `finblue` é NULL em quase todo arquivo. Vem preenchido
+ * (`{tipo, confirmado, url, csrf}`) no que espera resposta a "Enviar ao FinBlue?" e no que já teve o
+ * "Sim"; quem chama só manda isso para quem pode editar a pasta ({@see EnvioAoFinblueNaTela}).
  *
  * Só leitura (DOC-118): o topo traz `podeEditar` — permissão de EDITAR a pasta e pasta fora da
  * lápide, decidido por quem monta (o `PastaController::show`, pelo `PermissionChecker`). Falso, a
@@ -120,8 +125,9 @@ final readonly class ExploradorDeDocumentosOutput
      * @param array{documentos?: array<int, string|true>, secoes?: array<int, string|true>} $favoritos  os do usuário logado, id => hora em que marcou (`PastaDocumentoFavoritoRepository::idsFavoritosDaPasta`); `true` = favorito sem hora conhecida
      * @param bool                                                      $podeEditar       quem chama decide (permissão de EDITAR a pasta E pasta fora da lápide, DOC-118); o padrão é o seguro
      * @param bool                                                      $podeVerLixeira   quem chama decide (a permissão do GET da lixeira: EDITAR a pasta, mesmo na lápide, DOC-118c); o padrão é o seguro
+     * @param array<int, EnvioAoFinblueNaTela>                          $finblue          id do documento => a pergunta ou a confirmação do FinBlue, só para quem pode editar
      */
-    public static function montar(array $secoes, array $documentos, array $rotulosCategoria, callable $url, callable $csrf, int $pastaId, array $favoritos = [], bool $podeEditar = false, bool $podeVerLixeira = false): self
+    public static function montar(array $secoes, array $documentos, array $rotulosCategoria, callable $url, callable $csrf, int $pastaId, array $favoritos = [], bool $podeEditar = false, bool $podeVerLixeira = false, array $finblue = []): self
     {
         $documentosFavoritos = $favoritos['documentos'] ?? [];
         $secoesFavoritas     = $favoritos['secoes'] ?? [];
@@ -177,7 +183,7 @@ final readonly class ExploradorDeDocumentosOutput
         foreach ($documentos as $documento) {
             $id         = (int) $documento->getId();
             $favoritoEm = $documentosFavoritos[$id] ?? null;
-            $arquivo    = self::arquivo($documento, $rotulosCategoria, $url, $csrf, $favoritoEm !== null, is_string($favoritoEm) ? $favoritoEm : null);
+            $arquivo    = self::arquivo($documento, $rotulosCategoria, $url, $csrf, $favoritoEm !== null, is_string($favoritoEm) ? $favoritoEm : null, $finblue[$id] ?? null);
             $arquivo['identicoA']       = $limpeza->identicoA[$id] ?? null;
             $arquivo['nomeParecidoCom'] = $limpeza->nomeParecidoCom[$id] ?? null;
             $arquivo['regraLimpeza']    = $limpeza->regraDe[$id] ?? null;
@@ -234,7 +240,7 @@ final readonly class ExploradorDeDocumentosOutput
      *
      * @return array<string, mixed>
      */
-    public static function arquivo(PastaDocumento $documento, array $rotulosCategoria, callable $url, callable $csrf, bool $favorito = false, ?string $favoritoEm = null): array
+    public static function arquivo(PastaDocumento $documento, array $rotulosCategoria, callable $url, callable $csrf, bool $favorito = false, ?string $favoritoEm = null, ?EnvioAoFinblueNaTela $finblue = null): array
     {
         $id        = (int) $documento->getId();
         $categoria = $documento->getCategoria();
@@ -269,6 +275,7 @@ final readonly class ExploradorDeDocumentosOutput
             'identicoA'       => null,
             'nomeParecidoCom' => null,
             'regraLimpeza'    => null,
+            'finblue'         => $finblue?->paraTela($url('pasta_documento_finblue', ['id' => $id]), $csrf(EnvioAoFinblueNaTela::idDoToken($id))),
         ];
     }
 

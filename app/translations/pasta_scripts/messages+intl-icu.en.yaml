@@ -93,6 +93,18 @@ pasta_scripts:
             selo_muito_grande: Very large
             identico_este_fica: 'Identical content to: {nomes}. This is the oldest (suggested to keep).'
             identico_outro_fica: 'Identical content to: {nomes}. Suggestion: keep "{fica}".'
+            finblue_pergunta_contrato: 'Looks like a fee agreement. Send to FinBlue?'
+            finblue_pergunta_identificacao: 'Looks like an identification document. Send to FinBlue?'
+            finblue_sim: 'Yes'
+            finblue_nao: 'No'
+            finblue_selo: FinBlue
+            finblue_selo_contrato: Confirmed for FinBlue as a fee agreement
+            finblue_selo_identificacao: Confirmed for FinBlue as an identification document
+            finblue_enviar: Send to FinBlue
+            finblue_nao_enviar: Do not send to FinBlue
+            finblue_nao_enviar_mais: Stop sending to FinBlue
+            finblue_toast_sim: Done. This document is now available to FinBlue.
+            finblue_toast_nao: Done. This document will not go to FinBlue.
             selo_identico: Identical
             selo_sugestao_titulo: 'Suggestion to free up space: {motivo}'
             motivo_identico: 'Identical content to "{nome}". The oldest stays.'

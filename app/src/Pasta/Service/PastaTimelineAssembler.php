@@ -964,6 +964,10 @@ class PastaTimelineAssembler
         $to   = $change['to'] ?? null;
         $from = $change['from'] ?? null;
 
+        if ($field === 'enviarAoFinblue' || $field === 'respondidoAoFinbluePor') {
+            return $field === 'enviarAoFinblue' ? self::respostaAoFinblue($to) : null;
+        }
+
         // Associação com label (responsavel, processo, etc.)
         if (is_array($to) && isset($to['label'])) {
             $label = self::FIELD_LABELS[$field] ?? $field;
@@ -1003,6 +1007,16 @@ class PastaTimelineAssembler
         }
 
         return sprintf('%s atualizado', $label);
+    }
+
+    /** "Enviar ao FinBlue?" na aba Documentos; quem respondeu já aparece como autor do evento. */
+    private static function respostaAoFinblue(mixed $resposta): string
+    {
+        return match ($resposta) {
+            true => 'Envio ao FinBlue confirmado',
+            false => 'Marcado para não enviar ao FinBlue',
+            default => 'Resposta sobre o envio ao FinBlue desfeita',
+        };
     }
 
     private function formatarData(string $valor): string
