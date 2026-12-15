@@ -1,0 +1,30 @@
+{#
+    Folha do PDF da lista de presença. O corpo é o mesmo do .docx (_lista_de_presenca_corpo) e chega pronto de
+    HtmlDaListaDePresenca; o "página X de Y" é do GeradorDePdf. O thead se repete em cada página e a linha não se parte.
+#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'voto.assembleia.gestor.presenca.titulo'|trans }}</title>
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; color: #000; font-size: 11px; line-height: 1.5; }
+        h1 { font-size: 13px; text-align: center; margin: 0 0 8px; }
+        p { margin: 8px 0; text-align: justify; }
+        p.negrito { font-weight: bold; }
+        p.faixa { background: #000; color: #fff; font-weight: bold; padding: 4px 8px; margin: 14px 0 6px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #555; padding: 3px 6px; font-size: 10px; text-align: left; vertical-align: middle; }
+        th { background: #d9d9d9; font-weight: bold; }
+        tr { page-break-inside: avoid; }
+        tbody td { height: 20px; }
+        section { page-break-inside: avoid; margin-top: 18px; }
+        section p { margin: 4px 0; }
+        p.qr { text-align: center; }
+        p.qr img { width: 110px; height: 110px; }
+    </style>
+</head>
+<body>
+{{ corpo|raw }}
+</body>
+</html>

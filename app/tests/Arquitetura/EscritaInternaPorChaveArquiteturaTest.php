@@ -72,7 +72,9 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
      *  - `PastaDosPedidos` (painel de artigos dos blogs, P4, 03/11) — lê o `iniciado` e o `resultado.json` que o builder
      *    dos blogs escreve na pasta do pedido (volume `publicacao_blogs`); arquivo pequeno da integração, não do usuário;
      *  - `LogoDaBluejusNoPdf` (Assinatura, etapa 3, 09/11): lê o LOGO estático da aplicação
-     *    (`public/images/assinatura/logo-bluejus.png`) para o cabeçalho do PDF com selo; não é arquivo do usuário.
+     *    (`public/images/assinatura/logo-bluejus.png`) para o cabeçalho do PDF com selo; não é arquivo do usuário;
+     *  - `GuiaDoEleitor` (Voto, 14/12): lê os dois guias em PDF versionados da APLICAÇÃO (`resources/voto`), anexos do
+     *    e-mail do link de votar; não é arquivo do usuário.
      */
     private const QUEM_LE_CRU = [
         'src/AssinaturaEletronica/Service/LogoDaBluejusNoPdf.php',
@@ -90,6 +92,7 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
         'src/Shared/Command/ConferirSegredosCommand.php',
         'src/Shared/EspelhoRemoto/CacheDeLeituraDoEspelho.php',
         'src/Shared/Service/GeradorDePdfComDompdf.php',
+        'src/Voto/Service/GuiaDoEleitor.php',
     ];
 
     /**

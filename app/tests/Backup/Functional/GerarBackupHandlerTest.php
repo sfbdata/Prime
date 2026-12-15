@@ -99,6 +99,14 @@ final class GerarBackupHandlerTest extends KernelTestCase
         );
     }
 
+    /** O handler solta o EntityManager: o pedido do teste fica destacado, e o que vale é o que está no banco. */
+    private function recarregado(PedidoDeBackup $pedido): PedidoDeBackup
+    {
+        $this->em->clear();
+
+        return $this->em->find(PedidoDeBackup::class, $pedido->getId()) ?? self::fail('O pedido sumiu.');
+    }
+
     private function sinos(User $usuario, string $tipo): int
     {
         return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM notificacao WHERE usuario_id = ? AND tipo = ?', [$usuario->getId(), $tipo]);
@@ -123,7 +131,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler())(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Pronto, $pedido->getSituacao());
         self::assertEquals(new \DateTimeImmutable('2026-11-30 10:00:00'), $pedido->getExpiraEm());
         self::assertTrue($this->duble->memoria->existe(ChavesDeBackup::zip($pedido)));
@@ -139,7 +147,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler(deposito: DepositoNoR2Simulado::com($s3)))(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Pronto, $pedido->getSituacao());
         $chave = 'core/backups/t/' . $pedido->getTenant()->getId() . '/' . $pedido->getChaveArquivo();
         self::assertSame([$chave], $s3->chavesGravadas());
@@ -157,7 +165,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler(deposito: DepositoNoR2Simulado::com($s3)))(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Pronto, $pedido->getSituacao());
         self::assertTrue($this->duble->memoria->existe(ChavesDeBackup::zip($pedido)));
         self::assertSame([], $s3->chavesGravadas());
@@ -188,7 +196,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler([$this->falhoNaMontagem()]))(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Falhou, $pedido->getSituacao());
         self::assertSame(GerarBackupHandler::MOTIVO_NAO_E_DONO, $pedido->getErro());
         self::assertSame(0, $this->sinos($dono, GerarBackupHandler::TIPO_PRONTO));
@@ -205,7 +213,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler())(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Falhou, $pedido->getSituacao());
         self::assertSame(GerarBackupHandler::MOTIVO_INTERROMPIDO, $pedido->getErro());
         self::assertNull($pedido->getChaveArquivo());
@@ -220,7 +228,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler([$this->falhoNaMontagem()]))(new GerarBackup((int) $pedido->getId()));
 
-        $this->em->refresh($pedido);
+        $pedido = $this->recarregado($pedido);
         self::assertSame(SituacaoDoBackup::Falhou, $pedido->getSituacao());
         self::assertStringNotContainsString('SIGILOSO', (string) $pedido->getErro());
         self::assertNull($pedido->getChaveArquivo());
@@ -312,7 +320,7 @@ final class GerarBackupHandlerTest extends KernelTestCase
 
         ($this->handler())(new GerarBackup((int) $p1->getId()));
 
-        $this->em->refresh($p2);
+        $p2 = $this->recarregado($p2);
         self::assertSame(SituacaoDoBackup::Pedido, $p2->getSituacao());
         self::assertSame([], iterator_to_array($this->duble->memoria->listar(EscopoDeArquivo::deTenant((int) $t2->getId()), CategoriaComIsolamentoFisico::BACKUP_ZIP)));
         self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM notificacao WHERE tenant_id = ? AND tipo = ?', [$t1->getId(), GerarBackupHandler::TIPO_PRONTO]));

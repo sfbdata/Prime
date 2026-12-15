@@ -5,6 +5,26 @@ voto:
     demonstracao:
         rotulo: Ambiente demonstrativo.
         texto: Dados e eleitores são fictícios. Não é votação oficial de nenhuma entidade e o sistema não possui certificação de órgão eleitoral.
+    # Validação pública da lista de presença (/voto/validar, o QR do documento).
+    validar_lista:
+        titulo: Validar lista de presença
+        texto: Confira se a lista de presença da assembleia foi gerada pelo BlueJus.
+        campo: Código da lista
+        botao: Validar
+        limite: Muitas tentativas. Aguarde um minuto e tente de novo.
+        autentica: Lista gerada pelo BlueJus.
+        entidade: Entidade
+        assembleia: Assembleia
+        data: Data
+        participantes: Participantes
+        gerada: Gerada em
+        situacao: Situação
+        parcial: 'Parcial: a votação ainda não tinha terminado'
+        completa: 'Completa: a votação já tinha terminado'
+        compare: Compare com o documento que você tem em mãos. Os dados precisam ser os mesmos.
+        mudou: 'Houve mudança depois: a lista de hoje já não é igual à que foi gerada. Se precisar, peça uma lista nova à administração.'
+        sem_dados: 'Os dados desta assembleia foram excluídos depois. Não dá mais para comparar com a lista de hoje.'
+        invalido: 'Código não reconhecido. Confira a digitação. Lista com código que não é reconhecido não foi gerada pelo BlueJus.'
     indisponivel:
         titulo: Ainda não liberado
         entendi: Entendi
@@ -676,6 +696,31 @@ voto:
                 encerramento_em: 'em {data}, às {hora}'
                 encerramento_as: 'às {hora}'
                 assinatura: '{nome}, {funcao}'
+            # Lista de presença para registro em cartório (modelo do Farlei de 14/12/2026).
+            presenca:
+                titulo: Lista de presença
+                texto: 'Quem participou da votação, em ordem de unidade, com espaço para assinar à mão. Faz parte dos documentos para registro em cartório.'
+                incluir_cpf: Incluir CPF.
+                incluir_cpf_texto: Onde o cadastro não tem o CPF, a célula sai em branco.
+                restrito: 'A lista traz dados pessoais. Entregue só a quem precisa dela para o registro.'
+                baixar_word: Baixar em Word
+                baixar_pdf: Baixar em PDF
+                sucesso: Lista de presença gerada.
+                sucesso_timbrado: Lista de presença gerada no papel timbrado.
+                falhou: 'Não foi possível gerar a lista de presença.'
+                abertura: 'Em {data}, às {hora}{convocacao}, {local}, participaram da assembleia as pessoas relacionadas abaixo.'
+                convocacao: ', em {n}ª convocação'
+                sala_virtual: 'na sala virtual {link}'
+                local: 'no local {local}'
+                finalidade: 'Esta é a lista de presença que compõe os documentos da assembleia para registro em cartório, e a participação se deu por votação eletrônica na plataforma BlueJus Voto.'
+                parcial: 'LISTA PARCIAL, gerada em {data}, às {hora}: a votação ainda não terminou.'
+                faixa: LISTA DE PRESENÇA
+                coluna_nome: Nome
+                coluna_cpf: CPF
+                coluna_assinatura: Assinatura
+                validacao_titulo: Validação desta lista
+                validacao_origem: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico da votação, com {n, plural, one {# participante} other {# participantes}}.'
+                validacao_como: 'Para conferir a autenticidade, leia o QR Code ou acesse {endereco} e digite o código abaixo.'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).
             # Documento de auditoria (desenho 18 de 09/12/26, docAuditoria), versão com os dados que o sistema tem.
             auditoria:
@@ -990,6 +1035,7 @@ voto:
                 texto: 'Este é o link pessoal da unidade {unidade} para votar na {assembleia}.'
                 botao: Votar
                 aviso: 'Não repasse este link: quem o tiver vota pela sua unidade.'
+                guia: 'Precisa de ajuda para votar? Abra o arquivo "Como votar", anexo a este e-mail: ele mostra cada passo.'
                 nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
             # ---- Voto redesign F3-1: Telão (modo assembleia), desenho 18.
             telao:

@@ -112,6 +112,7 @@ security:
         - { path: ^/e/confirmar/,     roles: PUBLIC_ACCESS }  # Comercial: confirmação de endereço (double opt-in; GET mostra, POST grava)
         - { path: ^/saude-do-voto$,   roles: PUBLIC_ACCESS }  # BlueJus Voto: saúde do container voto (só "ok"; no BlueJus é 404 pelo PapelDoContainer)
         - { path: ^/voto/v/, roles: PUBLIC_ACCESS } # Portal da assembleia; não libera rotas de gestão
+        - { path: ^/voto/validar(/|$), roles: PUBLIC_ACCESS }  # validação da lista de presença (sem login; o QR Code do documento)
         - { path: ^/votar/,           roles: PUBLIC_ACCESS }  # Voto: cédula da assembleia de condomínio pelo link pessoal da unidade (sem login; 404 sem link válido)
         # Conector de I.A. (spec mcp-remoto-oauth 3.3 e 8): o token e o metadado do servidor de autorização são chamados pelo
         # app de I.A., de servidor para servidor, sem login. Só esses dois, com âncora no fim. O /oauth/authorize fica no

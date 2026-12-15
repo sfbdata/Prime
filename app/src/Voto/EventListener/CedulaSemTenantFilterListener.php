@@ -40,6 +40,9 @@ final class CedulaSemTenantFilterListener
         'voto_assembleia_portal_reiniciar',
         'voto_assembleia_portal_sair_terminal',
         'voto_assembleia_portal_comprovante',
+        // Validação pública da lista de presença: quem confere pode estar logado em outro escritório.
+        'validacao_lista_de_presenca',
+        'validacao_lista_de_presenca_codigo',
     ];
 
     public function __construct(

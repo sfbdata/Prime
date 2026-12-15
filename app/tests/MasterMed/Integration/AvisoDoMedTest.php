@@ -215,7 +215,6 @@ final class AvisoDoMedTest extends KernelTestCase
     #[TestDox('duplo clique ou recarregar: o mesmo título e texto nos últimos 5 minutos é recusado; passados 5 minutos, ou com outro texto, cria')]
     public function testDuplicado(): void
     {
-        $this->med = 'fora';
         $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
 
         $this->esperaRecusa(CadastroDeAvisoRecusado::REPETIDO, fn () => $this->criar(titulo: 'Manutenção', texto: 'Hoje.'));
@@ -227,6 +226,36 @@ final class AvisoDoMedTest extends KernelTestCase
         $this->relogio->sleep(2);
         $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
         self::assertSame([3, 3], [$this->total('med_aviso'), $this->total('med_ordem')]);
+    }
+
+    #[TestDox('aviso igual ao que ainda espera o Med é recusado mesmo depois de 5 minutos; expirado o pedido, pode de novo')]
+    public function testDuplicadoEnquantoOMedNaoResponde(): void
+    {
+        $this->med = 'fora';
+        $aviso = $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
+        $this->relogio->sleep(3600);
+
+        $this->esperaRecusa(CadastroDeAvisoRecusado::REPETIDO, fn () => $this->criar(titulo: 'Manutenção', texto: 'Hoje.'));
+        self::assertSame(1, $this->total('med_aviso'));
+
+        $aviso->getUltimaOrdem()?->expirar();
+        $this->em->flush();
+        $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
+        self::assertSame(2, $this->total('med_aviso'));
+    }
+
+    #[TestDox('aviso que o Med recusou não segura o igual: o Master pede o mesmo de novo na hora')]
+    public function testRecusadoPeloMedPodeSerPedidoDeNovo(): void
+    {
+        $this->med = 'recusada';
+        $recusado = $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
+        $this->em->refresh($recusado);
+        self::assertSame(EstadoDaOrdem::Recusada, $recusado->getUltimaOrdem()?->getEstado());
+
+        $this->med = 'fora';
+        $this->criar(titulo: 'Manutenção', texto: 'Hoje.');
+
+        self::assertSame([2, 2], [$this->total('med_aviso'), $this->total('med_ordem')]);
     }
 
     #[TestDox('a trava tomada por outro clique ao mesmo tempo recusa como repetido, sem gravar')]

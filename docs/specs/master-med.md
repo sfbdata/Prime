@@ -140,7 +140,7 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   só muda no ponto único da confirmação (`ConfirmadorDaOrdemDoMed`, pelos dois caminhos), e só para a ordem que o aviso guarda.
   Situação: "Enviada" (Med confirmou) ou "Programada" (pedido aberto, recusado ou sem resposta, com o estado do pedido na linha).
   Aviso publicado não pode ser retirado (o Med não tem ordem para isso) e a janela avisa antes. Proteção contra envio duplicado:
-  trava pelo conteúdo e recusa do mesmo título e texto criados nos últimos 5 minutos. O alvo da spec NÃO virou coluna: hoje só
+  trava pelo conteúdo e recusa do mesmo título e texto criados nos últimos 5 minutos ou ainda esperando o Med (o recusado pelo Med não conta). O alvo da spec NÃO virou coluna: hoje só
   existe "Todas as contas", porque o Med manda o questionário sempre vazio; o alvo por questionário espera o Med mandar o dado.
   O "Some em" aceita até 5 anos à frente. A aba não tem contador nem busca (o desenho não tem). Trilha: "Aviso criado" com o
   responsável, "Todas as contas" e o título, e a resposta do Med; o texto nunca vai para a trilha nem para o log.

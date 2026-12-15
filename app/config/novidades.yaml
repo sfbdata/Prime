@@ -1,6 +1,26 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.39.0"
+  data: "2026-12-14"
+  itens:
+    - "Voto: a lista de presença agora sai com um código e um QR Code no fim. Quem receber o documento aponta a câmera do celular e confere, sem precisar de conta, se a lista foi mesmo gerada pelo BlueJus, de qual assembleia é, quantas pessoas participaram e se houve mudança depois. A página não mostra o nome, o CPF nem o voto de ninguém."
+- versao: "3.38.0"
+  data: "2026-12-14"
+  itens:
+    - "O backup do escritório (Meu Perfil, \"Backup e Exportação de Dados\") volta a ficar pronto para baixar também em escritórios com muitas pastas. Antes, o pedido podia ficar parado em \"Em preparo\". Se o seu ficou parado, peça um novo backup."
+    - "Se você já entrou no BlueJus e abrir a página de entrada de novo, o sistema leva você direto para dentro, sem pedir a senha outra vez. Agora isso vale para todos os usuários, inclusive o Master do sistema."
+    - "No painel do Master Med, a aba Artigos e conteúdo agora lista os artigos que os médicos publicam nos próprios sites, com a análise automática de publicidade médica (conforme, a revisar ou não conforme). Dá para pedir ao Med que libere ou bloqueie um artigo, informando o motivo quando for bloquear, e o artigo só muda quando o Med confirmar."
+    - "No painel do Master Med, a aba Chamados e orçamentos agora mostra os pedidos de ajuste dos médicos: o que foi pedido, quando, quantas horas e quanto custa. Dali dá para lançar o orçamento ou concluir o chamado, e o Med confirma depois. A aba Indicações mostra quem indicou quem e se o convite já virou conta. O Financeiro passa a mostrar quanto foi aprovado em ajustes no mês, e a Visão geral avisa quando há chamado esperando orçamento."
+    - "No painel do Master Med, a aba Métricas mostra quantas visitas cada site de médico recebeu nos últimos 30 dias e quantas viraram contato. A aba Configurações agora salva de verdade as regras gerais dos sites (domínio, espaço, número de usuários e agenda), guarda o histórico de quem mudou o quê e mostra isso na aba de auditoria. Por enquanto essas regras ficam guardadas no BlueJus, aguardando o Med. O custo do Med passa a ser lançado em Custos e aparece no Financeiro do painel, sem misturar com os custos do BlueJus."
+    - "Na lista de contas do painel do Master Med, o endereço do site aparece curto e legível, sem quebrar no meio da palavra."
+    - "No painel do Master Med, suspender a conta de um médico agora pergunta antes, explicando o que muda, para evitar suspender sem querer."
+    - "No painel do Master Med, o aviso de site retido agora diz o motivo certo: quando o médico ainda não informou o CRM, aparece \"CRM não informado\" no lugar de \"outro motivo\"."
+    - "No painel do Master Med, a aba Patrocínio e publicidade agora lista os patrocinadores que aparecem nos sites dos médicos: quem paga, qual peça, em que período, para quais contas e quanto por mês. Dá para cadastrar um patrocínio novo e pedir para ligar ou desligar, e o Med confirma depois. A receita do mês e o aviso de patrocínio que está acabando aparecem na Visão geral e no Financeiro. Quando um médico indica outros e eles criam conta, o sistema pede ao Med as recompensas dele sozinho, e a aba Indicações mostra quais já foram confirmadas."
+    - "Se você entrar com outra conta no mesmo navegador, as abas que ficaram abertas na conta anterior não gravam mais nada em nome da conta nova. O sistema avisa \"Você trocou de conta\" e mostra o botão para recarregar ou ir para o início."
+    - "No Voto, o e-mail com o link de votar agora leva junto um guia em PDF, \"Como votar\", que mostra com figuras cada passo para votar pelo celular. Ele vai sozinho quando a assembleia tem eleição, com a versão certa para uma ou mais vagas."
+    - "Voto: agora dá para baixar a lista de presença da assembleia, em Word ou em PDF, para juntar aos documentos que vão ao cartório. Ela traz o nome do condomínio, a data, o horário e quem participou, com a unidade, o nome, o CPF (se você quiser) e o espaço para assinar. O botão \"Lista de presença\" fica na Gestão eleitoral e no menu de três pontos da aba Acompanhar."
+    - "No Voto, o menu de três pontos não mostra mais um \"x\" em cima da primeira opção. Clicar em \"Assistir ao vivo\" volta a abrir a janela, e só a opção em que o mouse está fica azul."
 - versao: "3.37.0"
   data: "2026-12-14"
   itens:

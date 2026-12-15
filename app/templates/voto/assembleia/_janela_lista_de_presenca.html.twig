@@ -1,0 +1,26 @@
+{#
+    Janela "Lista de presença" (mesma moldura .vModCiclo das janelas de ciclo, nunca modal do Bootstrap): a caixa "Incluir
+    CPF" e os dois formatos. Abre por data-voto-janela="#janela-presenca-{a.id}". public/js/voto-minuta.js baixa por fetch,
+    com o papel timbrado do navegador no Word, e mostra a recusa (422) sem fechar a janela. Só entra na página para quem
+    emite a lista (voto_emite_presenca); o servidor confere de novo. CONTRATO: `a` (AssembleiaNoPainel).
+#}
+{% set id = 'janela-presenca-' ~ a.id %}
+{% set t = 'voto.assembleia.gestor.presenca.' %}
+<div class="vModCiclo" data-voto-janela-raiz id="{{ id }}" hidden>
+    <div class="vModC" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-titulo">
+        <div class="vH"><i class="bi bi-person-lines-fill"></i><span id="{{ id }}-titulo">{{ (t ~ 'titulo')|trans }}</span><span class="voto-espaco"></span><button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_ciclo.fechar'|trans }}</button></div>
+        <form method="post" action="{{ path('voto_assembleia_lista_de_presenca', {id: a.id, formato: 'docx'}) }}" class="vModCorpo" data-voto-minuta
+              data-voto-sucesso="{{ (t ~ 'sucesso')|trans }}" data-voto-sucesso-timbrado="{{ (t ~ 'sucesso_timbrado')|trans }}" data-voto-erro="{{ (t ~ 'falhou')|trans }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_' ~ a.id) }}">
+            <b>{{ a.titulo }}</b>
+            <div class="voto-etapa-sub">{{ (t ~ 'texto')|trans }}</div>
+            <label class="voto-simulacao"><input type="checkbox" name="com_cpf" value="1" checked><span><b>{{ (t ~ 'incluir_cpf')|trans }}</b> {{ (t ~ 'incluir_cpf_texto')|trans }}</span></label>
+            <div class="voto-etapa-sub">{{ (t ~ 'restrito')|trans }}</div>
+            <div class="vModRodape">
+                <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_ciclo.cancelar'|trans }}</button>
+                <button type="submit" class="vB vP"><i class="bi bi-file-earmark-word"></i>{{ (t ~ 'baixar_word')|trans }}</button>
+                <button type="submit" class="vB vP" formaction="{{ path('voto_assembleia_lista_de_presenca', {id: a.id, formato: 'pdf'}) }}"><i class="bi bi-file-earmark-pdf"></i>{{ (t ~ 'baixar_pdf')|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>

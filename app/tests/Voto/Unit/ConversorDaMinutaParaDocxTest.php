@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Voto\Unit;
 
 use App\Voto\Service\ConversorDaMinutaParaDocx;
+use App\Voto\Service\DocxDaMinuta;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,18 @@ final class ConversorDaMinutaParaDocxTest extends TestCase
         self::assertSame(' e secretariados', $runs->item(2)?->textContent);
     }
 
+    #[TestDox('section: cada parágrafo prende o seguinte na mesma página; p.qr cita a imagem do pacote e ignora o src')]
+    public function testSecaoComQr(): void
+    {
+        $xml = $this->xml('<p>Antes</p><section><p class="negrito">Validação</p><p class="qr"><img src="http://exemplo.invalid/x.png" alt=""/></p></section>');
+        $xp = $this->dom($xml);
+
+        self::assertSame(0.0, $xp->evaluate('count(//w:p[1]//w:keepNext)'));
+        self::assertSame(2.0, $xp->evaluate('count(//w:p[position() > 1]/w:pPr/*[1][self::w:keepNext])'), 'o keepNext vem primeiro no pPr');
+        self::assertStringContainsString('r:embed="' . DocxDaMinuta::RELACAO_DA_IMAGEM . '"', $xml);
+        self::assertStringNotContainsString('exemplo.invalid', $xml);
+    }
+
     #[TestDox('Tabela: borda cinza, colunas iguais, cabeçalho em negrito e texto escapado')]
     public function testTabela(): void
     {
@@ -95,5 +108,20 @@ final class ConversorDaMinutaParaDocxTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $this->xml('<p>sem fechar');
+    }
+
+    #[TestDox('Lista de presença: faixa branca sobre preto, larguras por coluna, cabeçalho cinza repetido e linha que não se parte')]
+    public function testListaDePresenca(): void
+    {
+        $xp = $this->dom($this->xml('<p class="faixa">LISTA</p><table class="assinar"><thead><tr><th width="20%">A</th><th width="80%">B</th></tr></thead><tbody><tr><td>1</td><td></td></tr></tbody></table>'));
+
+        self::assertSame('000000', $xp->evaluate('string(//w:p[1]/w:pPr/w:shd/@w:fill)'));
+        self::assertSame('FFFFFF', $xp->evaluate('string(//w:p[1]//w:color/@w:val)'));
+        self::assertSame('1800', $xp->evaluate('string(//w:gridCol[1]/@w:w)'));
+        self::assertSame('7200', $xp->evaluate('string(//w:tr[2]/w:tc[2]//w:tcW/@w:w)'));
+        self::assertSame(1.0, $xp->evaluate('count(//w:tr[1]/w:trPr/w:tblHeader)'));
+        self::assertSame('D9D9D9', $xp->evaluate('string(//w:tr[1]/w:tc[1]//w:shd/@w:fill)'));
+        self::assertSame(1.0, $xp->evaluate('count(//w:tr[2]/w:trPr/w:cantSplit)'));
+        self::assertSame(0.0, $xp->evaluate('count(//w:tr[2]//w:tblHeader)'));
     }
 }

@@ -36,6 +36,12 @@ use App\Voto\Repository\MembroDaEquipeRepository;
  */
 final class AcessoAAssembleia
 {
+    /** Quem, na equipe própria, vê a relação de votantes. */
+    private const PAPEIS_DA_RELACAO = [PapelNaEquipe::Comissao, PapelNaEquipe::Auditoria, PapelNaEquipe::Fiscal];
+
+    /** Quem, na equipe própria, emite a lista de presença: ela pode levar o CPF, e o fiscal (de chapa) não o recebe. */
+    private const PAPEIS_DA_LISTA_DE_PRESENCA = [PapelNaEquipe::Comissao, PapelNaEquipe::Auditoria];
+
     public function __construct(
         private readonly RegraDosPrimarios $regraDosPrimarios,
         private readonly MembroDaEquipeRepository $membros,
@@ -69,13 +75,37 @@ final class AcessoAAssembleia
     }
 
     /**
-     * {@see podeVerRelacao()} para um lote, por id da assembleia (uma consulta de equipes por escritório).
+     * Quem emite a lista de presença, que pode levar o CPF (pedido de 14/12/2026): como a relação de votantes, menos o `fiscal`.
+     * Administração sempre; sem equipe própria, quem tem o módulo; com equipe, `comissao` e `auditoria`. Falha fechado.
+     */
+    public function podeEmitirListaDePresenca(User $pessoa, Assembleia $assembleia): bool
+    {
+        $id = $assembleia->getId();
+
+        return null !== $id && ($this->listaDePresencaEmLote($pessoa, [$assembleia])[$id] ?? false);
+    }
+
+    /**
+     * {@see podeEmitirListaDePresenca()} para um lote, por id da assembleia.
      *
      * @param iterable<Assembleia> $assembleias
      *
      * @return array<int, bool>
      */
-    public function relacaoEmLote(User $pessoa, iterable $assembleias): array
+    public function listaDePresencaEmLote(User $pessoa, iterable $assembleias): array
+    {
+        return $this->relacaoEmLote($pessoa, $assembleias, self::PAPEIS_DA_LISTA_DE_PRESENCA);
+    }
+
+    /**
+     * {@see podeVerRelacao()} para um lote, por id da assembleia (uma consulta de equipes por escritório).
+     *
+     * @param iterable<Assembleia> $assembleias
+     * @param list<PapelNaEquipe>  $papeis      os papéis da equipe própria que podem (a Administração sempre pode)
+     *
+     * @return array<int, bool>
+     */
+    public function relacaoEmLote(User $pessoa, iterable $assembleias, array $papeis = self::PAPEIS_DA_RELACAO): array
     {
         $porEscritorio = [];
         foreach ($assembleias as $assembleia) {
@@ -98,7 +128,7 @@ final class AcessoAAssembleia
                 $equipes[$linha['assembleia']][] = $linha;
             }
             foreach ($equipes as $id => $linhas) {
-                $podem[$id] = self::relacaoPelaEquipe($linhas, (int) $pessoa->getId());
+                $podem[$id] = self::relacaoPelaEquipe($linhas, (int) $pessoa->getId(), $papeis);
             }
         }
 
@@ -293,15 +323,16 @@ final class AcessoAAssembleia
      * A regra da relação de votantes, sem banco: sem equipe vale o módulo; com equipe, só comissão, auditoria e fiscal.
      *
      * @param list<array{assembleia: int, user: int|null, papel: string}> $linhas
+     * @param list<PapelNaEquipe>                                         $papeis os papéis que podem
      */
-    public static function relacaoPelaEquipe(array $linhas, int $pessoaId): bool
+    public static function relacaoPelaEquipe(array $linhas, int $pessoaId, array $papeis = self::PAPEIS_DA_RELACAO): bool
     {
         if ([] === $linhas) {
             return true;
         }
         foreach ($linhas as $linha) {
             if ($linha['user'] === $pessoaId) {
-                return \in_array(PapelNaEquipe::tryFrom($linha['papel']), [PapelNaEquipe::Comissao, PapelNaEquipe::Auditoria, PapelNaEquipe::Fiscal], true);
+                return \in_array(PapelNaEquipe::tryFrom($linha['papel']), $papeis, true);
             }
         }
 

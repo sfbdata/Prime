@@ -66,7 +66,7 @@ final class BarreiraDaEquipeListener
     ];
 
     /**
-     * POSTs que quem está em `Visualizar` ainda faz. As duas minutas de ata só GERAM o arquivo para baixar (POST por causa
+     * POSTs que quem está em `Visualizar` ainda faz. As duas minutas de ata e a lista de presença só GERAM o arquivo para baixar (POST por causa
      * do modelo .docx enviado a cada geração e do token), sem gravar nada. A decisão do conselho sobre uma avaliação é a
      * única que GRAVA, por isso carrega o motivo e a conferência de papel no UseCase.
      *
@@ -75,6 +75,7 @@ final class BarreiraDaEquipeListener
     public const ROTAS_DO_VISUALIZAR = [
         'voto_assembleia_minuta' => 'gera a minuta da ata para baixar; o POST leva o modelo .docx e não grava nada.',
         'voto_assembleia_pauta_minuta' => 'gera a minuta da ata de uma votação para baixar; o POST leva o modelo .docx e não grava nada.',
+        'voto_assembleia_lista_de_presenca' => 'gera a lista de presença para baixar; o POST leva o modelo .docx, que não é gravado; só a emissão vai para a trilha. O papel (comissão, auditoria ou Administração) é conferido no GerarListaDePresencaUseCase, que recusa fiscal e conselho com 403.',
         'voto_assembleia_avaliacao_decidir' => 'A ÚNICA escrita do nível Visualizar (spec voto-avaliacoes-do-conselho-1611): o conselho decide a avaliação de aptidão. A barreira só deixa passar; o papel (conselho ou Administração) é conferido no DecidirAvaliacaoUseCase, que recusa auditoria e fiscal com 403.',
     ];
 
