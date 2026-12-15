@@ -118,7 +118,8 @@ final class CampanhaDoMasterController extends AbstractController
         return $this->protegido($request, function (array $corpo) use ($teste, $validador): JsonResponse {
             $destinos = DestinosDoTeste::deEntrada($corpo['para'] ?? null, $validador);
             // `secao: ind` vem da seção Indicações (pedido do Farlei M1, D5): o teste fica no Relatório de lá. Não é `modo`,
-            // que no corpo do teste já é o modo do modelo (simples, blocos, html).
+            // que no corpo do teste já é o modo do modelo (simples, blocos, html). `secao: med`, da Central aberta pelo
+            // Master Med (PR 9c): o teste fica no Relatório do Med.
             $saida = $teste->executar(MensagemDaCampanha::deArray($corpo), $this->master(), $destinos->enderecos, self::publico($corpo['publico'] ?? null), CentralDaCampanha::daSecao($corpo['secao'] ?? null));
 
             return new JsonResponse(['mensagem' => $saida->mensagem(), 'enviados' => $saida->enviados, 'aviso' => $saida->aviso()]);

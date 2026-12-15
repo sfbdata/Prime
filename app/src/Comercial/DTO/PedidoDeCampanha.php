@@ -6,6 +6,7 @@ namespace App\Comercial\DTO;
 
 use App\Comercial\Entity\CampanhaDeEmail;
 use App\Comercial\Enum\BaseLegalDoEnvio;
+use App\Comercial\Enum\CentralDaCampanha;
 use App\Comercial\Exception\CampanhaRecusada;
 
 /**
@@ -17,6 +18,9 @@ use App\Comercial\Exception\CampanhaRecusada;
  *
  * No modo venda (F3h, seção Indicações; dc 05 VS 21.10.26 L627) o modelo tem de ser um dos quatro fixos que a venda
  * usa ou um modelo próprio (`cu<id>`); os outros são recusados no servidor.
+ *
+ * `central` é a abertura do /master pelo Master Med (PR 9c): só `med` é aceito (lista fechada), e não combina com o modo
+ * venda. Nula: a central de sempre, decidida pelo modo.
  */
 final class PedidoDeCampanha
 {
@@ -34,6 +38,7 @@ final class PedidoDeCampanha
         public readonly ?\DateTimeImmutable $agendarPara,
         public readonly BaseLegalDoEnvio $baseLegal,
         public readonly bool $rastrearLeitura = false,
+        public readonly ?CentralDaCampanha $central = null,
     ) {
         if (preg_match(self::PADRAO_DA_CHAVE, $chave) !== 1) {
             throw new CampanhaRecusada('Pedido inválido.');
@@ -44,6 +49,19 @@ final class PedidoDeCampanha
         if ($publico->ehVenda() && !self::modeloDaVenda($mensagem->chave)) {
             throw new CampanhaRecusada('Modelo inválido para a seção Indicações.');
         }
+        if ($central === CentralDaCampanha::Med && $publico->ehVenda()) {
+            throw new CampanhaRecusada('Pedido inválido.');
+        }
+    }
+
+    /** A Central pedida: ausente é a de sempre (nula); `med` é a única aceita, qualquer outro valor é recusado. */
+    public static function central(mixed $valor): ?CentralDaCampanha
+    {
+        if ($valor === null) {
+            return null;
+        }
+
+        return $valor === CentralDaCampanha::Med->value ? CentralDaCampanha::Med : throw new CampanhaRecusada('Pedido inválido.');
     }
 
     public static function modeloDaVenda(string $chave): bool
@@ -65,6 +83,7 @@ final class PedidoDeCampanha
             self::data($dados['agendar'] ?? ''),
             self::baseLegal($dados['baseLegal'] ?? null),
             ($dados['rastrearLeitura'] ?? false) === true,
+            self::central($dados['central'] ?? null),
         );
     }
 

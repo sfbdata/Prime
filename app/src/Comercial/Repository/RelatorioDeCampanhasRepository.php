@@ -25,7 +25,8 @@ use Doctrine\DBAL\Connection;
  * nenhuma nem conta. Por isso a lista recebe o id do Master logado.
  *
  * A Central (pedido do Farlei M1, D5): a tela de cada seção passa a dela e vê só as campanhas e os testes de lá, mais
- * as antigas sem Central (que a migration não conseguiu separar); sem Central (o conector de I.A.), todas.
+ * as antigas sem Central (que a migration não conseguiu separar). A do Med (PR 9c) não leva as sem Central. Sem Central
+ * pedida (o conector de I.A.), todas menos as do Med: quem não pede o Med não vê o Med.
  *
  * @phpstan-type LinhaDaCampanha array{
  *     id: int, nome: string, assunto: string, titulo: string, modelo_nome: string, publico: string, frequencia: string,
@@ -103,6 +104,28 @@ class RelatorioDeCampanhasRepository
         );
 
         return array_map(self::linha(...), $linhas);
+    }
+
+    /**
+     * As campanhas do Med para a aba Comercial do Master Med (PR 9c), da mais nova à mais antiga, sem os testes e sem as que
+     * o Master removeu do Relatório. Só o que a linha mostra: nunca o conteúdo do e-mail nem um destinatário. O nome fica
+     * como foi gravado (vazio, a tela usa o assunto).
+     *
+     * @return list<array{id: int, nome: string, assunto: string, publico: string, estado: string, agendada_para: ?string, criada_em: string, rastrear_leitura: bool}>
+     */
+    public function doMed(int $masterId, int $limite): array
+    {
+        $linhas = $this->conexao->fetchAllAssociative(
+            'SELECT c.id, c.nome, c.assunto, c.publico, c.estado, c.agendada_para, c.criada_em, c.rastrear_leitura
+             FROM ' . self::MARCAS . " WHERE c.central = 'med' AND c.estado <> 'teste' AND " . self::VISIVEL . ' ORDER BY c.id DESC LIMIT ' . max(1, $limite),
+            ['master' => $masterId],
+        );
+
+        return array_map(static fn (array $l): array => [
+            'id' => (int) $l['id'], 'nome' => (string) $l['nome'], 'assunto' => (string) $l['assunto'], 'publico' => (string) $l['publico'],
+            'estado' => (string) $l['estado'], 'agendada_para' => $l['agendada_para'] === null ? null : (string) $l['agendada_para'],
+            'criada_em' => (string) $l['criada_em'], 'rastrear_leitura' => (bool) $l['rastrear_leitura'],
+        ], $linhas);
     }
 
     /**
@@ -208,18 +231,19 @@ class RelatorioDeCampanhasRepository
     }
 
     /**
-     * As da Central e as antigas sem Central (aparecem nas duas seções); sem Central pedida, nenhuma condição.
+     * As da Central e, na Comercial e nas Indicações, as antigas sem Central (aparecem nas duas seções); na do Med, só as
+     * dela. Sem Central pedida, tudo menos o Med.
      *
      * @param array<string, string|int> $parametros
      */
     private static function condicaoDaCentral(?CentralDaCampanha $central, array &$parametros): string
     {
         if ($central === null) {
-            return '';
+            return " AND c.central IS DISTINCT FROM 'med'";
         }
         $parametros['central'] = $central->value;
 
-        return ' AND (c.central = :central OR c.central IS NULL)';
+        return $central === CentralDaCampanha::Med ? ' AND c.central = :central' : ' AND (c.central = :central OR c.central IS NULL)';
     }
 
     /**

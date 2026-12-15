@@ -13,6 +13,7 @@ use App\Master\Service\RegraDosMasters;
 use App\ServiceDesk\UseCase\ConsultarPainelDoServiceDeskUseCase;
 use App\Service\Tenant\TenantContext;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -43,7 +44,7 @@ final class PainelMasterController extends AbstractController
     }
 
     #[Route('/master', name: 'master_painel', methods: ['GET'])]
-    public function __invoke(MontarConfiguracoesDoContribuaNoMasterUseCase $contribua, PaginaDeEntrada $paginaDeEntrada, ConsultarPainelDoServiceDeskUseCase $serviceDesk): Response
+    public function __invoke(Request $request, MontarConfiguracoesDoContribuaNoMasterUseCase $contribua, PaginaDeEntrada $paginaDeEntrada, ConsultarPainelDoServiceDeskUseCase $serviceDesk): Response
     {
         $ator = $this->getUser();
         $souPrimario = $ator instanceof User && $this->regraDosMasters->ehMasterPrimario($ator);
@@ -60,6 +61,8 @@ final class PainelMasterController extends AbstractController
             'contribua'   => $contribua->executar(),
             'serviceDesk' => $serviceDesk->executar()->paraArray(),
             'entrada'     => $paginaDeEntrada->montar($ator instanceof User ? $ator : null),
+            // PR 9c: `?central=med` abre a Central de envios do Comercial marcada como Med; qualquer outro valor é ignorado.
+            'centralMed'  => ($request->query->all()['central'] ?? null) === 'med',
         ]);
     }
 }

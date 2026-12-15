@@ -7,6 +7,8 @@ comercial:
         base: 'Contatos salvos'
         base_dica: 'Incluir, importar e exportar os contatos salvos'
         sub: convites, ofertas, agradecimentos e novidades · individual ou em grande escala
+        med_faixa: 'Campanha do Med BlueJus. O que for criado aqui aparece no Master Med, e o relatório abaixo mostra só as campanhas do Med. Os contatos, os modelos e as automações são os mesmos do BlueJus.'
+        med_voltar: 'Voltar ao Comercial do BlueJus'
         passo_modelo: 1 · MODELO
         novo_modelo: Novo modelo
         duplicar: Duplicar

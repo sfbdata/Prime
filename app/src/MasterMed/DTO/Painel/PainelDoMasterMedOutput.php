@@ -27,6 +27,7 @@ final readonly class PainelDoMasterMedOutput
      * @param list<PatrocinioDoPainel>          $patrocinios         do mais novo para o mais antigo (P8b)
      * @param list<AvisoDoPainel>               $avisos              os avisos da Central de Notificações, do mais novo para o mais antigo (P9b)
      * @param list<ArtigoDoPainel>              $artigos             os de conta viva, sem rascunho, do mais novo para o mais antigo (P9a)
+     * @param list<CampanhaDoPainel>            $campanhas           as 100 campanhas mais novas da Central de envios do Med, sem testes (P9c)
      */
     public function __construct(
         public IndicadoresDoPainel $indicadores,
@@ -57,6 +58,7 @@ final readonly class PainelDoMasterMedOutput
         public ?\DateTimeImmutable $hoje = null,
         public array $artigos = [],
         public array $avisos = [],
+        public array $campanhas = [],
     ) {
     }
 

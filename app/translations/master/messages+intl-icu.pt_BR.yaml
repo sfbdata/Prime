@@ -2443,6 +2443,10 @@ master:
             alvo: 'ALVO'
             autor: 'AUTOR'
             analise: 'ANÁLISE'
+            campanha: 'CAMPANHA'
+            publico: 'PÚBLICO'
+            envio: 'ENVIO'
+            enviados: 'ENVIADOS'
         rotulo:
             medico: 'Médico'
             especialidade: 'Especialidade'
@@ -2493,6 +2497,10 @@ master:
             alvo: 'Alvo'
             autor: 'Autor'
             analise: 'Análise'
+            campanha: 'Campanha'
+            publico: 'Público'
+            envio: 'Envio'
+            enviados: 'Enviados'
         situacao:
             ativa: 'Ativa'
             em_teste: 'Teste'
@@ -2886,6 +2894,14 @@ master:
             subtitulo: 'Captação de médicos para a plataforma. O envio mostra a dor e a solução, não só o convite: quem não tem site perde o paciente que pesquisa antes de marcar.'
             nova: Nova campanha
             rodape: O disparo é do BlueJus; a conta do médico não envia e-mail a paciente por aqui.
+            nova_so_bluejus: Só o Master do BlueJus envia campanhas.
+            destinatarios: destinatários
+            abertura: abertura
+            situacao:
+                enviada: Enviada
+                programada: Programada
+                enviando: Enviando
+                cancelada: Cancelada
         ind:
             subtitulo: 'Médico indica médico. Como o sistema é gratuito, o prêmio não é desconto: é posição na vitrine e prioridade de atendimento nos chamados.'
             premio_vitrine: 'Destaque na vitrine por 30 dias'

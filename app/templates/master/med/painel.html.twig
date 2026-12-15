@@ -452,12 +452,34 @@
     </section>
 
     {# ---------- Comercial e e-mails (V.com, L459-469) ---------- #}
+    {# As campanhas são as da Central de envios do /master aberta com `central=med` (a tabela do Comercial; nada novo): as 100
+       mais novas, sem os testes, na grade `.gh` do desenho. Só o resumo: nunca o e-mail de um destinatário, o HTML da campanha
+       nem o nome de um contato. "Nova campanha" (`novaCamp`, L707) leva à Central para quem é Master do BlueJus; para quem é só
+       Master Med fica desligado com o motivo, e o servidor também recusa. O disparo é do BlueJus: não depende do Med conectado. #}
     <section class="mmed-secao" id="mmed-secao-com" data-mmed-secao="com" role="tabpanel" aria-labelledby="mmed-aba-com" hidden>
         <div class="mmed-card">
             {{ bloco.titulo('master.med.aba.com'|trans, 'master.med.com.subtitulo'|trans) }}
-            {{ bloco.vazio() }}
+            {% if painel.campanhas %}
+                {{ bloco.cabecalho('mmed-gh', [['bi-megaphone', 'campanha'], ['bi-people', 'publico'], ['bi-calendar', 'envio'], ['bi-send', 'enviados'], ['bi-envelope-open', 'abertura'], ['bi-activity', 'situacao']]) }}
+                {% for c in painel.campanhas %}
+                    <div class="mmed-tr mmed-gh{{ loop.index is even ? ' mmed-par' }}" data-mmed-linha data-mmed-campanha>
+                        <span data-r="{{ 'master.med.rotulo.campanha'|trans }}"><b>{{ c.nome }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.publico'|trans }}"><span class="mmed-sub">{{ c.publicoConhecido ? ('comercial.campanha.publico.' ~ c.publico)|trans : c.publico }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.envio'|trans }}"><b>{{ c.envio|date('d/m/Y') }}</b></span>
+                        <span data-r="{{ 'master.med.rotulo.enviados'|trans }}"><b>{{ c.enviados }}</b><span class="mmed-sub">{{ 'master.med.com.destinatarios'|trans }}</span></span>
+                        <span data-r="{{ 'master.med.rotulo.abertura'|trans }}">{% if c.abertura is not null %}<b>{{ c.abertura }}%</b><span class="mmed-sub">{{ 'master.med.com.abertura'|trans }}</span>{% else %}<span class="mmed-m">-</span>{% endif %}</span>
+                        <span data-r="{{ 'master.med.rotulo.situacao'|trans }}">{{ bloco.selo(('master.med.com.situacao.' ~ c.situacao)|trans, c.seloDaSituacao) }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                {{ bloco.vazio() }}
+            {% endif %}
             <div class="mmed-rod">
-                {{ bloco.aguardando('mmed-b-p', 'bi-plus-lg', 'master.med.com.nova'|trans) }}
+                {% if is_granted('ROLE_SUPER_ADMIN') %}
+                    <a class="mmed-b mmed-b-p" href="{{ path('master_painel', {central: 'med'}) ~ '#sec=com' }}" data-mmed-nova-campanha><i class="bi bi-plus-lg"></i>{{ 'master.med.com.nova'|trans }}</a>
+                {% else %}
+                    <button type="button" class="mmed-b mmed-b-p" disabled aria-disabled="true" title="{{ 'master.med.com.nova_so_bluejus'|trans }}" data-mmed-nova-campanha><i class="bi bi-plus-lg"></i>{{ 'master.med.com.nova'|trans }}</button>
+                {% endif %}
                 <span class="mmed-m">{{ 'master.med.com.rodape'|trans }}</span>
             </div>
         </div>

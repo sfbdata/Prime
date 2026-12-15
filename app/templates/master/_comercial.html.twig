@@ -14,9 +14,13 @@
    modo venda: sem o seletor de modelo (`cmMostraModelo`), passos 1 PARA QUEM e 2 MENSAGEM (`cmNPara`/`cmNMsg`), só
    3 públicos em 3 colunas (`cmPubCols`), o botão "Cadastrar e-mail" (`cmLeadAdd`) e o filtro só com a busca e o
    Estado (`cmNaoVenda`). Cada modo tem a sua raiz, o seu token, as suas URLs e ids próprios (prefixo `mc-venda-`); a
-   raiz da venda não usa `data-mc`, que é dos scripts da seção Comercial (Automações, Descadastrados, Relatório). #}
+   raiz da venda não usa `data-mc`, que é dos scripts da seção Comercial (Automações, Descadastrados, Relatório).
+   PR 9c (Master Med): com `centralMed` (a página aberta em `/master?central=med`) a mesma seção Comercial vira a Central do
+   Med: uma faixa no alto, `data-central="med"` na raiz (o envio e o teste levam `med`) e o Relatório da seção `med`, que
+   lista só as campanhas do Med. Sem o parâmetro, nada disto aparece e o HTML sai como sempre. #}
 {% set modo = modo|default('com') %}
 {% set venda = modo == 'venda' %}
+{% set med = not venda and centralMed|default(false) %}
 {% set ids = venda ? 'mc-venda' : 'mc' %}
 {% set passos = venda ? {para: 1, msg: 2} : {para: 2, msg: 3} %}
 <link rel="stylesheet" href="{{ asset('css/master-comercial.css') }}">
@@ -31,13 +35,16 @@
 {% if venda %}
 <div class="mc mc-venda" data-mc-venda data-modo="venda" data-token="{{ csrf_token('master_comercial') }}">
 {% else %}
-<div class="mc" data-mc data-modo="com"
+<div class="mc" data-mc data-modo="com"{% if med %} data-central="med"{% endif %}
      data-url-automacoes="{{ path('master_comercial_automacoes') }}"
      data-url-alterar="{{ path('master_comercial_automacao', {chave: 'xchavex'}) }}"
      data-url-simular="{{ path('master_comercial_simular') }}"
      data-email-master="{{ app.user ? app.user.email : '' }}"
      data-url-previa="{{ path('master_comercial_previa', {chave: 'xchavex'}) }}"
      data-token="{{ csrf_token('master_comercial') }}">
+    {% if med %}
+    <div class="mc-msg mc-central-med" role="status" data-mc-central-med><i class="bi bi-heart-pulse" aria-hidden="true"></i> {{ 'comercial.campanha.med_faixa'|trans }} <a href="{{ path('master_painel') }}#sec=com" data-mc-central-med-voltar>{{ 'comercial.campanha.med_voltar'|trans }}</a></div>
+    {% endif %}
     {{ include('master/_comercial_descadastrados.html.twig') }}
     {{ include('master/_comercial_base_de_contatos.html.twig') }}
 {% endif %}
@@ -262,7 +269,7 @@
     {# O Relatório da Central de envios nas duas seções (dc `secCom` e `secCentral`; spec comercial-relatorio-venda.md),
        dentro da raiz de cada modo, logo depois da Central e antes dos KPIs (desenho 05 VS 03.11.26, L505-511, versão de 01/12). Os recursos (<link>, <script> e catálogo) vêm só com a da
        seção Comercial, que está sempre no DOM e vem antes no HTML. #}
-    {{ include('master/_comercial_relatorio.html.twig', {secao: venda ? 'ind' : 'com', recursos: not venda}) }}
+    {{ include('master/_comercial_relatorio.html.twig', {secao: venda ? 'ind' : (med ? 'med' : 'com'), recursos: not venda}) }}
     {# dc L324 (`secCom`): os KPIs e as Automações só na seção Comercial. #}
     {% if not venda %}
     {{ include('master/_comercial_kpis.html.twig') }}

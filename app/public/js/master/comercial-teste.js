@@ -58,6 +58,7 @@
      de lá. Não usa `modo`, que no corpo do teste já é o modo do modelo (simples, blocos, html). */
   function secaoDoTeste(aberto) {
     const caixa = aberto.secao ? aberto.secao.closest('[data-modo]') : null;
+    if (caixa && caixa.dataset.central === 'med' && caixa.dataset.modo !== 'venda') return { secao: 'med' };
     return caixa && caixa.dataset.modo === 'venda' ? { secao: 'ind' } : {};
   }
 

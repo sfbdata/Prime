@@ -157,6 +157,20 @@ final class EdicaoDaCampanhaDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('@', (string) $trilha['changes']);
     }
 
+    #[TestDox('PR 9c: editar não troca a Central da campanha, nem com outra central no pedido')]
+    public function testEditarMantemACentral(): void
+    {
+        $client = $this->clienteMaster();
+        $quando = new \DateTimeImmutable('+2 days');
+        foreach (['med' => 'comercial', 'comercial' => 'med'] as $dela => $pedida) {
+            $id = $this->campanha(['a@exemplo.com'], ['estado' => 'agendada', 'agendada_para' => $quando, 'proxima' => $quando, 'central' => \App\Comercial\Enum\CentralDaCampanha::from($dela)]);
+            $this->editar($client, $id, ['central' => $pedida] + $this->corpo('Assunto novo', (new \DateTimeImmutable('+5 days'))->format('Y-m-d\TH:i')));
+
+            self::assertResponseIsSuccessful();
+            self::assertSame(['Assunto novo', $dela], array_values((array) $this->conexao()->fetchAssociative('SELECT assunto, central FROM comercial_campanha WHERE id = ?', [$id])));
+        }
+    }
+
     #[TestDox('Trocar a frequência deixa o estado coerente: outra frequência vira recorrente; única com data, agendada; única sem data, na fila agora')]
     public function testEstadoCoerente(): void
     {

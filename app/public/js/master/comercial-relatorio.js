@@ -63,6 +63,8 @@
     if (raiz.dataset.mcRlIniciado) return;
     raiz.dataset.mcRlIniciado = '1';
     const secao = raiz.dataset.mcRelatorio || 'com';
+    // A Central do Med (`/master?central=med`, PR 9c) é a seção Comercial do painel: abre, carrega e edita como a `com`.
+    const secaoDoPainel = secao === 'med' ? 'com' : secao;
     const el = s => raiz.querySelector(s);
     const lista = el('[data-mc-rl-lista]');
     const ver = el('[data-mc-rl-ver]');
@@ -388,7 +390,7 @@
         // Pedido do Farlei M5.3: só antes de a campanha começar a sair (o servidor diz em `editavel`); senão, desabilitado com o motivo.
         const pode = c.editavel === true;
         // O editor é da seção Comercial: na instância das Indicações (`ind`) o item não aparece.
-        const noEditor = secao === 'com';
+        const noEditor = secaoDoPainel === 'com';
         editar.hidden = !noEditor;
         editar.disabled = !pode;
         editar.classList.toggle('mc-rl-ctx-off', !pode);
@@ -483,9 +485,9 @@
     // Carrega quando a seção desta instância abre (Comercial "com" ou Indicações "ind"), ou já aberta pelo hash.
     const painel = document.getElementById('master-painel');
     if (painel) {
-      painel.addEventListener('mp:secao', e => { if (e.detail && e.detail.sec === secao && !carregado) carregar(); });
+      painel.addEventListener('mp:secao', e => { if (e.detail && e.detail.sec === secaoDoPainel && !carregado) carregar(); });
     }
-    if (new RegExp('[#&]sec=' + secao + '\\b').test(location.hash)) carregar();
+    if (new RegExp('[#&]sec=' + secaoDoPainel + '\\b').test(location.hash)) carregar();
     instancias.push(instancia);
   }
 

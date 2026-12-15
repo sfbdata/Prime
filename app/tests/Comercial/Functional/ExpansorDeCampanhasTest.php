@@ -238,6 +238,22 @@ final class ExpansorDeCampanhasTest extends KernelTestCase
         self::assertSame(2, (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM comercial_campanha_destino WHERE campanha_id = ? AND envio_id IS NULL', [$id]));
     }
 
+    #[TestDox('PR 9c: a campanha do Med gasta o mesmo teto diário: com teto 3 já gasto por ela, a do Comercial espera')]
+    public function testTetoDiarioJuntoComOMed(): void
+    {
+        $emails = $this->emailsDeAtivos(4);
+        $med = $this->campanha(\array_slice($emails, 0, 3), ['central' => \App\Comercial\Enum\CentralDaCampanha::Med]);
+        $expansor = $this->expansor(teto: 3);
+        $expansor->materializarDevidas(new \DateTimeImmutable());
+        self::assertSame(3, $expansor->liberarLote(new \DateTimeImmutable()));
+        $this->conexao->executeStatement("UPDATE comercial_envio SET situacao = 'enviado', enviado_em = ? WHERE origem = ?", [(new \DateTimeImmutable())->format('Y-m-d H:i:s'), 'campanha:' . $med]);
+
+        $comercial = $this->campanha(\array_slice($emails, 3));
+        $expansor->materializarDevidas(new \DateTimeImmutable());
+        self::assertSame(0, $expansor->liberarLote(new \DateTimeImmutable()));
+        self::assertSame(1, (int) $this->conexao->fetchOne('SELECT COUNT(*) FROM comercial_campanha_destino WHERE campanha_id = ? AND envio_id IS NULL', [$comercial]));
+    }
+
     #[TestDox('Cota corrida: os demais e-mails acima da reserva encolhem o lote da campanha (teto 10, campanhas 8, reserva 2, demais 5)')]
     public function testDemaisAcimaDaReservaEncolhemACampanha(): void
     {

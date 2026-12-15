@@ -52,6 +52,8 @@
     raiz.dataset.mcIniciada = '1';
     const MODO = Object.prototype.hasOwnProperty.call(MODOS, caixa.dataset.modo) ? caixa.dataset.modo : 'com';
     const M = MODOS[MODO];
+    // PR 9c: a Central aberta pelo Master Med (`/master?central=med`) marca a raiz com `data-central="med"`; o envio leva `central: 'med'`.
+    const CENTRAL_DO_MED = MODO === 'com' && caixa.dataset.central === 'med';
 
     const TOKEN = caixa.dataset.token || '';
     const ROTAS = raiz.dataset;
@@ -101,8 +103,9 @@
     /* M5.15 (pedido do Farlei, 23/11/2026): o rascunho automático. A mensagem em edição (o modelo escolhido e as edições
        por cima dele) fica no navegador, por modo (`mc` e `mc-venda`), e volta ao recarregar. Só a mensagem: as listas de
        e-mails (CSV, individual) não ficam guardadas no aparelho. Sem armazenamento (janela privada, bloqueio), segue sem
-       rascunho. Nada grava antes do primeiro carregamento, para o `ed = null` dele não apagar o rascunho que vai voltar. */
-    const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P;
+       rascunho. Nada grava antes do primeiro carregamento, para o `ed = null` dele não apagar o rascunho que vai voltar.
+       A Central do Med (PR 9c) tem o rascunho dela: o texto escrito para médicos nunca volta na Central do BlueJus. */
+    const CHAVE_DO_RASCUNHO = 'bj-mc-rascunho-' + P + (CENTRAL_DO_MED ? '-med' : '');
     let rascunhoLido = false;
     let esperaDoRascunho = null;
     // Se a edição tem algo a perder: liga ao editar e no rascunho recuperado, desliga quando a campanha é confirmada.
@@ -505,7 +508,7 @@
           // globais, só na instância `com` (F3h), e os desta instância, pendurados na raiz (`raiz.mcExtrasDoEnvio`).
           const globais = (M.ganchos && window.McCampanha && window.McCampanha.extrasDoEnvio) || [];
           const extras = [...globais, ...(raiz.mcExtrasDoEnvio || [])].map(f => { try { return f() || {}; } catch (x) { return {}; } });
-          postar(ROTAS.urlCampanha, Object.assign(pedidoDoPublico(), ...extras, { chave, modelo: pedido(), frequencia, agendar: agenda, baseLegal }))
+          postar(ROTAS.urlCampanha, Object.assign(pedidoDoPublico(), ...extras, { chave, modelo: pedido(), frequencia, agendar: agenda, baseLegal }, CENTRAL_DO_MED ? { central: 'med' } : {}))
             .then(r => {
               chave = '';
               el('[data-mc-cp-agenda]').value = '';

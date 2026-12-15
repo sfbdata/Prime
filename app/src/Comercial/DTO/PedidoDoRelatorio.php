@@ -10,7 +10,7 @@ use App\Comercial\Repository\RelatorioDeCampanhasRepository;
 /**
  * O pedido da lista do Relatório (desenho 05 VS 21.10.26, L300-305): a aba (`env`, `ag`, `rec`, `est` ou `arq`; fora
  * disso, `env`), a busca por campanha ou e-mail (aparada, até 120 caracteres), a página (a partir de 1) e a seção da
- * tela (`secao`: `com` ou `ind`; pedido do Farlei M1, D5), que decide de qual Central são as campanhas listadas.
+ * tela (`secao`: `com`, `ind` ou `med`; pedido do Farlei M1, D5), que decide de qual Central são as campanhas listadas.
  */
 final class PedidoDoRelatorio
 {
@@ -20,7 +20,7 @@ final class PedidoDoRelatorio
         public readonly string $aba = 'env',
         public readonly string $busca = '',
         public readonly int $pagina = 1,
-        /** Nula: as das duas Centrais (o conector de I.A., que lê o Comercial inteiro, como antes). Pela tela (`deQuery`), sempre a da seção; sem `secao`, a Comercial. */
+        /** Nula: as das duas Centrais do BlueJus, sem as do Med (o conector de I.A., que lê o Comercial inteiro, como antes). Pela tela (`deQuery`), sempre a da seção; sem `secao`, a Comercial. */
         public readonly ?CentralDaCampanha $central = null,
     ) {
     }

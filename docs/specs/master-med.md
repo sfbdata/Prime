@@ -144,6 +144,18 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   existe "Todas as contas", porque o Med manda o questionário sempre vazio; o alvo por questionário espera o Med mandar o dado.
   O "Some em" aceita até 5 anos à frente. A aba não tem contador nem busca (o desenho não tem). Trilha: "Aviso criado" com o
   responsável, "Todas as contas" e o título, e a resposta do Med; o texto nunca vai para a trilha nem para o log.
+- 14/12, PR 9c (aba Comercial e e-mails, SEM migration): reaproveita `comercial_campanha` com a central `med`
+  (`CentralDaCampanha::Med`), sem tabela nova. "Nova campanha" leva o Master do BlueJus a `/master?central=med#sec=com`: a
+  mesma Central de envios da seção Comercial, com uma faixa no alto, o envio e o teste marcados `med` e o Relatório da seção
+  `med` (lista, contagens, busca, CSV, cancelar, editar e excluir só do Med; editar não muda a central e encaminhar a
+  preserva). Isolamento nos dois sentidos: Comercial e Indicações seguem listando a central nula; o Med NÃO lista a nula; pedido
+  sem central (conector da I.A.) deixa o Med de fora; o KPI "Campanhas" e os testes do Comercial não contam o Med. A caixa de
+  e-mail é uma só: fila, expansor, cota diária, chave do envio, teto de testes por hora e descadastro são compartilhados, e a
+  campanha do Med gasta a mesma cota. Servidor: lista fechada (só `med`; outro valor, "Pedido inválido."; `med` com o modo
+  venda é recusado). A aba lista as 100 mais novas (sem testes, sem as que o Master removeu do Relatório) com situação
+  Enviada, Programada (agendada, na fila, recorrente), Enviando e Cancelada; abertura = lidos / enviados arredondada, "-"
+  sem abertura, sem rastreio ou sem envio (duas consultas, sem N+1). Quem é só Master Med vê o botão desligado e o servidor
+  recusa (403). Nenhum e-mail de destinatário, HTML de campanha ou nome de contato chega ao painel do Med.
 - 14/12, Samuel (desvio do desenho aprovado): **suspender conta pede confirmação**, na mesma janela do excluir (campo
   `confirmada`). Reativar continua com um clique. O servidor recusa suspender sem `confirmada` (nenhuma ordem gravada).
 - 14/12, fidelidade ao desenho (L349): a coluna Site de Contas mostra só o subdomínio de um endereço do BlueJus
