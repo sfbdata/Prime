@@ -70,6 +70,9 @@ final class RegistrarVotoUseCaseTest extends TestCase
 
     /** @var list<string> o que aconteceu, na ordem: begin, insert, gravar, somar, flush, commit, rollback */
     private array $passos = [];
+
+    /** @var list<string> a ordem dos bloqueios e do INSERT: pauta, depois a linha da unidade, depois a participação */
+    private array $travas = [];
     /** @var list<array{list<OpcaoDaPauta>, string}> */
     private array $somados = [];
     /** @var list<ParticipacaoNaPauta> */
@@ -94,8 +97,12 @@ final class RegistrarVotoUseCaseTest extends TestCase
 
         $this->participacoes->method('salvar')->willReturnCallback(function (ParticipacaoNaPauta $p): void {
             $this->passos[] = 'insert';
+            $this->travas[] = 'insert';
             $this->participacoesSalvas[] = $p;
             $this->definirId($p, 500);
+        });
+        $this->participacoes->method('travarUnidade')->willReturnCallback(function (UnidadeDaAssembleia $u): void {
+            $this->travas[] = 'unidade';
         });
         $this->bus = $this->createMock(MessageBusInterface::class);
         $this->bus->method('dispatch')->willReturnCallback(function (object $m): Envelope {
@@ -120,6 +127,18 @@ final class RegistrarVotoUseCaseTest extends TestCase
             },
         );
         $this->liberarOEscritorio(true);
+    }
+
+    #[TestDox('Ordem única de bloqueio: trava a pauta, depois a linha da unidade (a mesma da correção do contato), e só então insere a participação')]
+    public function testTravaPautaEDepoisUnidadeAntesDoInsert(): void
+    {
+        [, $pauta] = $this->cenario(PesoDoVoto::Unidade, '0.025000');
+        $sim = $this->opcao($pauta, 1);
+        $this->travas = [];
+
+        $this->caso()->executar(RegistrarVotoInput::deUma(self::TOKEN, 10, (int) $sim->getId()));
+
+        self::assertSame(['pauta', 'unidade', 'insert'], $this->travas);
     }
 
     #[TestDox('Voto registrado: participação (unidade, pauta, hora) gravada ANTES de somar a fração da unidade na opção')]
@@ -736,7 +755,11 @@ final class RegistrarVotoUseCaseTest extends TestCase
             static fn (string $hash): ?UnidadeDaAssembleia => $hash === $tokens->hash(self::TOKEN) ? $unidade : null,
         );
         $this->pautas->method('buscarTravadaDaAssembleia')->willReturnCallback(
-            static fn (int $id, Assembleia $a): ?PautaDaAssembleia => 10 === $id && $a === $assembleia ? $pauta : null,
+            function (int $id, Assembleia $a) use ($assembleia, $pauta): ?PautaDaAssembleia {
+                $this->travas[] = 'pauta';
+
+                return 10 === $id && $a === $assembleia ? $pauta : null;
+            },
         );
 
         return [$unidade, $pauta];
