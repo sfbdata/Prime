@@ -191,6 +191,186 @@ final class IntegracaoFinblueControllerTest extends JusPrimeWebTestCase
         self::assertSame('aguardando', $this->linha($this->tenant)['estado']);
     }
 
+    #[TestDox('Documentos da pasta: o primário liga e desliga as chaves e o modo; o histórico grava cada mudança com o nome; o GET devolve as escolhas')]
+    public function testDocumentosLigaEDesliga(): void
+    {
+        $token = $this->vincularPrimario();
+        $this->client->request('GET', self::URL);
+        self::assertSame(['contrato' => false, 'identificacao' => false, 'modo' => 'referencia'], $this->resposta()['finblue']['documentos']);
+
+        $this->documentos($token, ['contrato' => true, 'identificacao' => true, 'modo' => 'copia']);
+
+        self::assertResponseIsSuccessful();
+        $f = $this->resposta()['finblue'];
+        self::assertSame(['contrato' => true, 'identificacao' => true, 'modo' => 'copia'], $f['documentos']);
+        self::assertSame(
+            ['Documentos enviados por cópia (Primário Tela)', 'Documento de identificação: envio ligado (Primário Tela)', 'Contrato de honorários: envio ligado (Primário Tela)'],
+            array_slice(array_column($f['historico'], 'texto'), 0, 3),
+        );
+        $linha = $this->linha($this->tenant);
+        self::assertTrue($linha['envia_contrato']);
+        self::assertTrue($linha['envia_identificacao']);
+        self::assertSame('copia', $linha['modo_dos_documentos']);
+
+        $this->documentos($token, ['contrato' => false, 'identificacao' => true, 'modo' => 'referencia']);
+
+        $f = $this->resposta()['finblue'];
+        self::assertSame(['contrato' => false, 'identificacao' => true, 'modo' => 'referencia'], $f['documentos']);
+        self::assertSame(
+            ['Documentos enviados por referência (Primário Tela)', 'Contrato de honorários: envio desligado (Primário Tela)'],
+            array_slice(array_column($f['historico'], 'texto'), 0, 2),
+        );
+        $this->client->request('GET', self::URL);
+        self::assertSame(['contrato' => false, 'identificacao' => true, 'modo' => 'referencia'], $this->resposta()['finblue']['documentos']);
+    }
+
+    #[TestDox('Documentos da pasta: repetir o que já vale não enche o histórico')]
+    public function testDocumentosSemMudanca(): void
+    {
+        $token = $this->vincularPrimario();
+        $antes = count($this->historicoAtual());
+
+        $this->documentos($token, ['contrato' => false, 'identificacao' => false, 'modo' => 'referencia']);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount($antes, $this->resposta()['finblue']['historico']);
+    }
+
+    #[TestDox('Documentos da pasta: secundário recebe 403 e nada é gravado')]
+    public function testDocumentosSecundario403(): void
+    {
+        $token = $this->vincularPrimario();
+        $tokenDoSecundario = $this->entrar($this->secundario, $this->tenant);
+
+        $this->documentos($tokenDoSecundario, ['contrato' => true, 'identificacao' => true, 'modo' => 'copia']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Só o usuário primário do escritório altera a integração com o FinBlue.', $this->resposta()['erro']);
+        self::assertFalse($this->linha($this->tenant)['envia_contrato']);
+        self::assertNotSame('', $token);
+    }
+
+    #[TestDox('Documentos da pasta: sem vínculo dá 409 e nada é gravado')]
+    public function testDocumentosSemVinculo(): void
+    {
+        $token = $this->entrar($this->primario, $this->tenant);
+        $this->documentos($token, ['contrato' => true, 'identificacao' => false, 'modo' => 'referencia']);
+        self::assertResponseStatusCodeSame(409);
+
+        $this->postar('/codigo', $token);
+        $this->documentos($token, ['contrato' => true, 'identificacao' => false, 'modo' => 'referencia']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringStartsWith('A integração mudou', $this->resposta()['erro']);
+        self::assertFalse($this->linha($this->tenant)['envia_contrato']);
+    }
+
+    #[TestDox('Documentos da pasta: modo inválido e corpo mal formado dão 422 e nada é gravado')]
+    public function testDocumentosCorpoInvalido(): void
+    {
+        $token = $this->vincularPrimario();
+
+        foreach ([
+            ['contrato' => true, 'identificacao' => false, 'modo' => 'nuvem'],
+            ['contrato' => true, 'identificacao' => false],
+            ['contrato' => 'sim', 'identificacao' => false, 'modo' => 'copia'],
+            [],
+        ] as $corpo) {
+            $this->documentos($token, $corpo);
+            self::assertResponseStatusCodeSame(422, json_encode($corpo));
+        }
+        $this->client->request('POST', self::URL . '/documentos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], 'nao-e-json');
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($this->linha($this->tenant)['envia_contrato']);
+    }
+
+    #[TestDox('Documentos da pasta: sem o CSRF do modal dá 403')]
+    public function testDocumentosSemCsrf(): void
+    {
+        $this->vincularPrimario();
+
+        $this->documentos('token-errado', ['contrato' => true, 'identificacao' => false, 'modo' => 'referencia']);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse($this->linha($this->tenant)['envia_contrato']);
+    }
+
+    #[TestDox('Documentos da pasta: a escolha de um escritório não vaza para o outro')]
+    public function testDocumentosIsolamentoEntreEscritorios(): void
+    {
+        $token = $this->vincularPrimario();
+        $this->documentos($token, ['contrato' => true, 'identificacao' => true, 'modo' => 'copia']);
+        [$outro, $primarioDoOutro] = $this->escritorio('Outro Escritório Docs');
+
+        $tokenDoOutro = $this->entrar($primarioDoOutro, $outro);
+        $this->client->request('GET', self::URL);
+        self::assertSame(['contrato' => false, 'identificacao' => false, 'modo' => 'referencia'], $this->resposta()['finblue']['documentos']);
+        $this->documentos($tokenDoOutro, ['contrato' => true, 'identificacao' => false, 'modo' => 'referencia']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertTrue($this->linha($this->tenant)['envia_identificacao']);
+    }
+
+    #[TestDox('Janela: o bloco "Documentos da pasta" fica dentro do cartão vinculado, entre os dados e os botões, com os textos do desenho; o secundário não recebe a seção')]
+    public function testBlocoNaJanela(): void
+    {
+        $this->entrar($this->primario, $this->tenant);
+        $tela = $this->client->request('GET', '/perfil');
+        $vinculado = '[data-bjcf-fb] > [data-fb-mostra="vinculado"]';
+
+        self::assertCount(1, $tela->filter($vinculado . ' > .bjcf-fb-docs[data-fbdocs]'));
+        self::assertSame(
+            ['bjcf-fb-dados', 'bjcf-fb-docs', 'bjcf-fb-botoes bjcf-fb-acoes', 'bjcf-fb-confirma'],
+            $tela->filter($vinculado . ' > div')->each(static fn ($n): string => (string) $n->attr('class')),
+        );
+        $bloco = $vinculado . ' > .bjcf-fb-docs';
+        self::assertSame('Documentos da pasta enviados ao FinBlue', trim($tela->filter($bloco . ' > .bjcf-fb-rotulo')->text()));
+        self::assertStringStartsWith('Desligado por padrão. Ligue só o que o financeiro precisa.', trim($tela->filter($bloco . ' > .bjcf-fb-docs-texto')->text()));
+        self::assertStringEndsWith('pede confirmação antes de enviar.', trim($tela->filter($bloco . ' > .bjcf-fb-docs-texto')->text()));
+        self::assertSame(
+            ['Contrato de honorários', 'Documento de identificação do cliente'],
+            $tela->filter($bloco . ' > .bjcf-mods > button.bjcf-mod[role="switch"][aria-checked="false"] > .bjcf-mod-nome')->each(static fn ($n): string => trim($n->text())),
+        );
+        self::assertSame(['doc-contrato', 'doc-identificacao'], $tela->filter($bloco . ' > .bjcf-mods > button.bjcf-mod')->each(static fn ($n): string => (string) $n->attr('data-fb')));
+        self::assertCount(1, $tela->filter($bloco . ' > .bjcf-fb-modos[hidden]'), 'os cartões de modo só aparecem com alguma chave ligada (o JS tira o hidden)');
+        self::assertSame(['modo-referencia', 'modo-copia'], $tela->filter($bloco . ' > .bjcf-fb-modos > button[aria-pressed]')->each(static fn ($n): string => (string) $n->attr('data-fb')));
+        self::assertStringContainsString('O arquivo continua no BlueJus. O FinBlue guarda o atalho e abre quando precisar.', $tela->filter($bloco . ' > .bjcf-fb-modos > button[data-fb="modo-referencia"]')->text());
+        self::assertStringContainsString('O FinBlue guarda uma cópia própria do arquivo.', $tela->filter($bloco . ' > .bjcf-fb-modos > button[data-fb="modo-copia"]')->text());
+        self::assertSame('Documento marcado como sigiloso e pasta em segredo de justiça nunca são enviados.', trim($tela->filter($bloco . ' > .bjcf-fb-docs-sigilo')->text()));
+        self::assertSame('/perfil/configuracoes/finblue/documentos', $tela->filter('[data-bjcf-fb]')->attr('data-url-documentos'));
+        // O que já existia continua no cartão.
+        foreach (['sincronizar', 'desvincular'] as $acao) {
+            self::assertCount(1, $tela->filter($vinculado . ' > .bjcf-fb-acoes > button[data-fb="' . $acao . '"]'));
+        }
+
+        $this->entrar($this->secundario, $this->tenant);
+        $tela = $this->client->request('GET', '/perfil');
+        self::assertCount(0, $tela->filter('[data-fbdocs]'));
+    }
+
+    /** Vincula o escritório pelo ciclo real e devolve o CSRF do primário já logado. */
+    private function vincularPrimario(): string
+    {
+        $token = $this->entrar($this->primario, $this->tenant);
+        $this->postar('/codigo', $token);
+        $this->apiVincular((string) CodigoDeVinculo::normalizar($this->resposta()['finblue']['codigo']));
+        self::assertResponseIsSuccessful();
+
+        return $this->entrar($this->primario, $this->tenant);
+    }
+
+    /** @return list<array{em: string, texto: string}> */
+    private function historicoAtual(): array
+    {
+        $this->client->request('GET', self::URL);
+
+        return $this->resposta()['finblue']['historico'];
+    }
+
+    /** @param array<string, mixed> $corpo */
+    private function documentos(string $token, array $corpo): void
+    {
+        $this->client->request('POST', self::URL . '/documentos', [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token], json_encode($corpo, JSON_THROW_ON_ERROR));
+    }
+
     /** @return array{Tenant, User, User} */
     private function escritorio(string $nome): array
     {
