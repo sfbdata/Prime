@@ -18,6 +18,8 @@ final readonly class ResultadoDaImportacao
         public int $importadas,
         public array $invalidas,
         public array $duplicadas,
+        /** Dentre as importadas, quantas entraram com a marca "Corrigir" (CPF ou e-mail inválido); não soma no total. */
+        public int $comCorrecao = 0,
     ) {
     }
 

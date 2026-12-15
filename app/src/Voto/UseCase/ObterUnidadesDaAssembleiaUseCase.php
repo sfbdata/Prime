@@ -70,6 +70,7 @@ final class ObterUnidadesDaAssembleiaUseCase
             email: $unidade->getEmail(),
             telefone: $unidade->getTelefone(),
             cpf: $unidade->getCpf(),
+            corrigir: $unidade->getMarcaCorrigir(),
             token: $this->tokens->token($unidade->getSemente()),
             linkEnviadoEm: $unidade->getLinkEnviadoEm(),
             ocorrencia: null === $ocorrencia ? null : new OcorrenciaNaUnidade(

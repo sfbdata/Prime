@@ -118,6 +118,8 @@ final class DuplicarAssembleiaUseCase
             null,
             $origem->getTelefone(),
             $origem->getCpf(),
+            // Leva o CPF, então leva a marca dele; o e-mail não é copiado, então a marca do e-mail também não.
+            array_intersect_key($origem->getMarcaCorrigir(), ['cpf' => true]),
         );
     }
 }

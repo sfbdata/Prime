@@ -10,7 +10,10 @@ use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Service\CnpjDaEntidade;
 
-/** A assembleia como o gestor a vê, com as pautas em ordem e os totais da lista de unidades. */
+/**
+ * A assembleia como o gestor a vê, com as pautas em ordem e os totais da lista de unidades. `unidadesParaCorrigir` são as
+ * unidades importadas com CPF ou e-mail inválido que ainda têm a marca "Corrigir" (0 nas leituras só de números).
+ */
 final readonly class AssembleiaNoPainel
 {
     /**
@@ -54,6 +57,7 @@ final readonly class AssembleiaNoPainel
         /** Histórico excluído (a casca): quando e por quem; nulos enquanto o histórico existe. */
         public ?\DateTimeImmutable $historicoExcluidoEm = null,
         public ?string $historicoExcluidoPorNome = null,
+        public int $unidadesParaCorrigir = 0,
     ) {
     }
 
@@ -85,6 +89,7 @@ final readonly class AssembleiaNoPainel
             editalChave: $this->editalChave, editalAlteravel: $this->editalAlteravel, linkSalaVirtual: $this->linkSalaVirtual,
             linkDaGravacao: $this->linkDaGravacao, historicoExcluidoEm: $this->historicoExcluidoEm,
             historicoExcluidoPorNome: $this->historicoExcluidoPorNome,
+            unidadesParaCorrigir: $this->unidadesParaCorrigir,
         );
     }
 

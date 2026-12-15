@@ -19,11 +19,16 @@ use function Symfony\Component\String\u;
  *
  * Regras do desenho (importação, N97): linha sem unidade ou com fração menor ou igual a zero é inválida; a mesma
  * unidade no mesmo bloco repetida é duplicada; fração com vírgula ou ponto decimal. Na assembleia por fração ideal
- * a fração é obrigatória. E-mail, se houver, precisa ser válido (é para onde vai o link).
+ * a fração é obrigatória. E-mail e CPF, se houver, precisam ser válidos (o e-mail é para onde vai o link). Na IMPORTAÇÃO,
+ * CPF ou e-mail inválido não derruba a linha: ela entra com a marca "Corrigir" (o valor inválido fica só na marca, nunca
+ * no CPF nem no e-mail da linha). Ao editar uma linha ({@see lerUmaLinha()}) o valor inválido continua recusado.
  */
 final class LeitorDaListaDeUnidades
 {
     public const LIMITE_DE_LINHAS = 3000;
+
+    /** Tamanho máximo do valor inválido guardado na marca "Corrigir". */
+    private const TAMANHO_DA_MARCA = ['cpf' => 30, 'email' => 180];
 
     // "cpf": modelos antigos da associação abriam a primeira coluna com esse rótulo.
     private const CABECALHOS = ['unidade', 'identificacao', 'identificador', 'numero', 'cpf'];
@@ -88,7 +93,7 @@ final class LeitorDaListaDeUnidades
      */
     public function lerUmaLinha(array $colunas, PesoDoVoto $peso): LinhaDeUnidade
     {
-        return self::linha(1, array_map(static fn (string $coluna): string => trim($coluna), array_pad($colunas, 9, '')), $peso);
+        return self::linha(1, array_map(static fn (string $coluna): string => trim($coluna), array_pad($colunas, 9, '')), $peso, false);
     }
 
     /**
@@ -99,7 +104,7 @@ final class LeitorDaListaDeUnidades
     private function classificar(int $numero, array $colunas, PesoDoVoto $peso, array &$lidas, array &$vistas): void
     {
         try {
-            $linha = self::linha($numero, $colunas, $peso);
+            $linha = self::linha($numero, $colunas, $peso, true);
         } catch (OperacaoInvalidaNaAssembleiaException $motivo) {
             $lidas['invalidas'][] = ['linha' => $numero, 'motivo' => $motivo->getMessage()];
 
@@ -133,25 +138,61 @@ final class LeitorDaListaDeUnidades
     }
 
     /** @param list<string> $colunas */
-    private static function linha(int $numero, array $colunas, PesoDoVoto $peso): LinhaDeUnidade
+    private static function linha(int $numero, array $colunas, PesoDoVoto $peso, bool $marcarInvalidos): LinhaDeUnidade
     {
         [$identificacao, $bloco, $situacao, $fracao, $responsavel, $email, $telefone, $ocorrencia, $cpf] = $colunas;
         if ('' === $identificacao) {
             throw new OperacaoInvalidaNaAssembleiaException('Linha sem a unidade.');
         }
+        $fracaoLida = self::fracao($fracao, $peso);
+        $corrigir = [];
+        $cpfLido = self::ouMarca('cpf', $cpf, $marcarInvalidos, $corrigir);
+        $emailLido = self::ouMarca('email', $email, $marcarInvalidos, $corrigir);
 
         return new LinhaDeUnidade(
             linha: $numero,
             identificacao: mb_substr($identificacao, 0, 80),
             bloco: mb_substr($bloco, 0, 40),
             situacao: '' === $situacao ? null : mb_substr($situacao, 0, 40),
-            fracao: self::fracao($fracao, $peso),
+            fracao: $fracaoLida,
             responsavel: '' === $responsavel ? null : mb_substr($responsavel, 0, 160),
-            email: self::email($email),
+            email: $emailLido,
             telefone: self::telefone($telefone),
             ocorrencia: '' === $ocorrencia ? null : mb_substr($ocorrencia, 0, 80),
-            cpf: self::cpf($cpf),
+            cpf: $cpfLido,
+            corrigir: $corrigir,
         );
+    }
+
+    /**
+     * O CPF ou o e-mail lido; inválido, na importação, vira null e o valor da planilha vai para a marca ($corrigir); ao
+     * editar uma linha, a recusa segue.
+     *
+     * @param array<string, string> $corrigir
+     */
+    private static function ouMarca(string $campo, string $valor, bool $marcarInvalidos, array &$corrigir): ?string
+    {
+        try {
+            return 'cpf' === $campo ? self::cpf($valor) : self::email($valor);
+        } catch (OperacaoInvalidaNaAssembleiaException $recusa) {
+            if (!$marcarInvalidos) {
+                throw $recusa;
+            }
+            $corrigir[$campo] = self::valorDaMarca($valor, $campo);
+
+            return null;
+        }
+    }
+
+    /** O valor inválido para a marca: sem caracteres de controle e cortado (a tela o escapa ao mostrar). */
+    private static function valorDaMarca(string $valor, string $campo): string
+    {
+        $limpo = trim(preg_replace('/[\p{C}]+/u', ' ', $valor) ?? '');
+
+        $cortado = mb_substr($limpo, 0, self::TAMANHO_DA_MARCA[$campo]);
+
+        // Valor só de caracteres invisíveis: a marca precisa existir mesmo assim, ou a linha entraria sem aviso.
+        return '' === $cortado ? '?' : $cortado;
     }
 
     private static function fracao(string $fracao, PesoDoVoto $peso): ?string

@@ -436,6 +436,8 @@ voto:
                 escolher_pauta: Choose below the agenda item, the call, and the deadline to start receiving votes.
                 escolher: Choose agenda item
                 agora_nao: Not now
+                corrigir: '{n, plural, one {# unit still needs a fix} other {# units still need a fix}} (invalid CPF or e-mail in the list). You can publish and open anyway.'
+                corrigir_ver: See units
             situacao:
                 rascunho: Draft
                 publicada: Published
@@ -621,6 +623,8 @@ voto:
                 duracao: Duration
                 sem_prazo: 'No deadline: the board closes it when it decides'
                 por_tempo: For a set time
+                corrigir: '{n, plural, one {# unit still needs a fix} other {# units still need a fix}} (invalid CPF or e-mail in the list). You can open anyway.'
+                corrigir_ver: See units
             minuta:
                 gravacao: 'Full recording of the assembly: {link}'
                 botao: Draft minutes
@@ -782,6 +786,12 @@ voto:
                 resumo: '{aptos} eligible and {inaptos} not eligible imported.'
                 obrigatoria: List required in this vote.
                 importadas: '{total} records imported. Invalid: {invalidas}. Duplicates: {duplicadas}.'
+                importadas_corrigir: '{total} records imported, {corrigir} of them with a CPF or e-mail to fix. Invalid: {invalidas}. Duplicates: {duplicadas}.'
+                corrigir_etiqueta: Fix
+                corrigir_cpf: 'Invalid CPF in the spreadsheet: {valor}'
+                corrigir_email: 'Invalid e-mail in the spreadsheet: {valor}'
+                corrigir_aviso: '{n, plural, one {# unit still needs a fix} other {# units still need a fix}}. They were added to the list without the wrong data and vote through the link as usual. Use "Edit" on the row: the value from the spreadsheet is already filled in, and leaving the field empty also resolves it.'
+                corrigir_ir: 'Go to {unidade}'
                 nenhuma_valida: No valid line in the list.
                 invalida: 'Line {linha}: {motivo}'
                 duplicadas: 'Duplicates: lines {linhas}.'

@@ -68,7 +68,7 @@ final class LeitorDaListaDeUnidadesTest extends TestCase
         yield 'fração com letra' => ['101; A; ; 0,0x', PesoDoVoto::Fracao, 'Fração inválida.'];
         yield 'fração negativa' => ['101; A; ; -1', PesoDoVoto::Unidade, 'Fração inválida.'];
         yield 'fração zero' => ['101; A; ; 0,000', PesoDoVoto::Fracao, 'A fração precisa ser maior que zero.'];
-        yield 'e-mail inválido' => ['101; A; ; 0,02; Ana; ana@', PesoDoVoto::Fracao, 'E-mail inválido.'];
+        yield 'fração inválida com CPF e e-mail inválidos' => ['101; A; ; 0,0x; Ana; ana@; ; ; 123', PesoDoVoto::Fracao, 'Fração inválida.'];
     }
 
     #[DataProvider('linhasInvalidas')]
@@ -156,15 +156,96 @@ final class LeitorDaListaDeUnidadesTest extends TestCase
         self::assertSame(['52998224725', '11144477735', null], array_map(static fn (LinhaDeUnidade $l): ?string => $l->cpf, $lidas['validas']));
     }
 
-    #[TestDox('CPF com dígito verificador errado, curto ou repetido vira erro da linha; as outras linhas entram')]
-    public function testCpfInvalidoViraErroDeLinha(): void
+    #[TestDox('CPF com dígito verificador errado, curto ou repetido ENTRA com a marca Corrigir; o CPF da linha fica nulo')]
+    public function testCpfInvalidoEntraComMarca(): void
     {
         $texto = "101; A; ; ; Ana; ; ; ; 529.982.247-26\n102; A; ; ; Beto; ; ; ; 123\n103; A; ; ; Caio; ; ; ; 111.111.111-11\n104; A; ; ; Dora; ; ; ; 529.982.247-25\n";
 
         $lidas = (new LeitorDaListaDeUnidades())->ler($texto, PesoDoVoto::Unidade);
 
-        self::assertSame([['linha' => 1, 'motivo' => 'CPF inválido.'], ['linha' => 2, 'motivo' => 'CPF inválido.'], ['linha' => 3, 'motivo' => 'CPF inválido.']], $lidas['invalidas']);
+        self::assertSame([], $lidas['invalidas']);
+        self::assertCount(4, $lidas['validas']);
+        self::assertSame([null, null, null, '52998224725'], array_map(static fn (LinhaDeUnidade $l): ?string => $l->cpf, $lidas['validas']));
+        self::assertSame(
+            [['cpf' => '529.982.247-26'], ['cpf' => '123'], ['cpf' => '111.111.111-11'], []],
+            array_map(static fn (LinhaDeUnidade $l): array => $l->corrigir, $lidas['validas']),
+        );
+    }
+
+    #[TestDox('E-mail inválido ENTRA com a marca Corrigir; o e-mail da linha fica nulo')]
+    public function testEmailInvalidoEntraComMarca(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101; A; ; 0,02; Ana; ana@\n102; A; ; 0,02; Beto; beto@exemplo.com\n", PesoDoVoto::Fracao);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertNull($lidas['validas'][0]->email);
+        self::assertSame(['email' => 'ana@'], $lidas['validas'][0]->corrigir);
+        self::assertSame('beto@exemplo.com', $lidas['validas'][1]->email);
+        self::assertSame([], $lidas['validas'][1]->corrigir);
+    }
+
+    #[TestDox('CPF e e-mail inválidos na mesma linha: entra com as duas marcas e nenhum dos dois valores nas colunas')]
+    public function testOsDoisInvalidos(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101; A; ; ; Ana; ana@; ; ; 12345\n", PesoDoVoto::Unidade);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertNull($lidas['validas'][0]->cpf);
+        self::assertNull($lidas['validas'][0]->email);
+        self::assertSame(['cpf' => '12345', 'email' => 'ana@'], $lidas['validas'][0]->corrigir);
+        self::assertSame('Ana', $lidas['validas'][0]->responsavel);
+    }
+
+    #[TestDox('Pela tabela da tela e pelo arquivo (lerTabela) vale a mesma regra: entra com a marca')]
+    public function testTabelaTambemMarca(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->lerTabela([['101', '', '', '', 'Ana', 'sem-arroba', '', '', '']], PesoDoVoto::Unidade, pularCabecalho: false);
+
+        self::assertSame([], $lidas['invalidas']);
+        self::assertSame(['email' => 'sem-arroba'], $lidas['validas'][0]->corrigir);
+    }
+
+    #[TestDox('Fração inválida com CPF inválido continua recusando a linha inteira')]
+    public function testFracaoInvalidaContinuaRecusada(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101; A; ; abc; Ana; ana@; ; ; 123\n", PesoDoVoto::Fracao);
+
+        self::assertSame([], $lidas['validas']);
+        self::assertSame([['linha' => 1, 'motivo' => 'Fração inválida.']], $lidas['invalidas']);
+    }
+
+    #[TestDox('Linha duplicada com CPF inválido segue duplicada e não entra')]
+    public function testDuplicadaComCpfInvalido(): void
+    {
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101; A; ; ; Ana\n101; A; ; ; Ana; ; ; ; 123\n", PesoDoVoto::Unidade);
+
         self::assertCount(1, $lidas['validas']);
-        self::assertSame('104', $lidas['validas'][0]->identificacao);
+        self::assertSame([2], $lidas['duplicadas']);
+    }
+
+    #[TestDox('O valor guardado na marca é cortado, sem caracteres de controle; valor só invisível vira "?" para a marca existir')]
+    public function testValorDaMarcaCortadoELimpo(): void
+    {
+        $longo = str_repeat('9', 100);
+        $lidas = (new LeitorDaListaDeUnidades())->ler("101; A; ; ; Ana; ; ; ; " . $longo . "\n", PesoDoVoto::Unidade);
+        self::assertSame(30, mb_strlen($lidas['validas'][0]->corrigir['cpf']));
+
+        $lidas = (new LeitorDaListaDeUnidades())->lerTabela([['101', '', '', '', '', "a\x00b@\u{200B}", '', '', "\u{200B}"]], PesoDoVoto::Unidade, pularCabecalho: false);
+        self::assertSame(['cpf' => '?', 'email' => 'a b@'], array_intersect_key($lidas['validas'][0]->corrigir, ['email' => 1, 'cpf' => 1]));
+    }
+
+    #[TestDox('lerUmaLinha (Editar) continua recusando CPF e e-mail inválidos')]
+    public function testLerUmaLinhaContinuaRecusando(): void
+    {
+        $leitor = new LeitorDaListaDeUnidades();
+        try {
+            $leitor->lerUmaLinha(['101', 'A', '', '', '', '', '', '', '123'], PesoDoVoto::Unidade);
+            self::fail('CPF inválido deveria ser recusado');
+        } catch (OperacaoInvalidaNaAssembleiaException $e) {
+            self::assertSame('CPF inválido.', $e->getMessage());
+        }
+        $this->expectException(OperacaoInvalidaNaAssembleiaException::class);
+        $this->expectExceptionMessage('E-mail inválido.');
+        $leitor->lerUmaLinha(['101', 'A', '', '', '', 'ana@', '', '', ''], PesoDoVoto::Unidade);
     }
 }

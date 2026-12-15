@@ -147,6 +147,48 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
         self::assertSame('Maria Antiga', $this->unidade->getResponsavel());
     }
 
+    #[TestDox('Corrigir com a votação aberta apaga a marca Corrigir do dado corrigido; campo vazio também resolve; inválido segue recusado')]
+    public function testApagaAMarca(): void
+    {
+        $marca = new \ReflectionProperty(UnidadeDaAssembleia::class, 'marcaCorrigir');
+        $marca->setValue($this->unidade, ['cpf' => '123', 'email' => 'ana@']);
+
+        // Valor inválido: recusa, marca fica.
+        try {
+            $this->caso(salvar: false)->executar($this->tenant, 7, 5, [...self::CAMPOS, 'cpf' => '123'], $this->ator);
+            self::fail('devia recusar');
+        } catch (OperacaoInvalidaNaAssembleiaException) {
+            self::assertSame(['cpf' => '123', 'email' => 'ana@'], $this->unidade->getMarcaCorrigir());
+        }
+
+        // Só o e-mail corrigido e o CPF deixado vazio: as duas marcas saem, a trilha leva só os nomes.
+        $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'certo@exemplo.com', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);
+
+        self::assertSame([], $this->unidade->getMarcaCorrigir());
+        self::assertFalse($this->unidade->precisaCorrigir());
+        self::assertNull($this->unidade->getCpf());
+        $log = $this->persistidos[0];
+        self::assertInstanceOf(AuditLog::class, $log);
+        self::assertSame(['email', 'cpf'], $log->getChanges()['campos']);
+        self::assertStringNotContainsString('123', (string) json_encode($log->getChanges()));
+    }
+
+    #[TestDox('Unidade que já votou com CPF marcado: deixar o CPF vazio resolve a marca; digitar um CPF novo continua travado')]
+    public function testJaVotouComMarca(): void
+    {
+        $marca = new \ReflectionProperty(UnidadeDaAssembleia::class, 'marcaCorrigir');
+        $marca->setValue($this->unidade, ['cpf' => '123']);
+        try {
+            $this->caso(salvar: false, jaVotou: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '11911112222', 'cpf' => '529.982.247-25'], $this->ator);
+            self::fail('devia recusar');
+        } catch (OperacaoInvalidaNaAssembleiaException $e) {
+            self::assertSame('voto.assembleia.gestor.unidades.corrigir.ja_votou', $e->getMessage());
+        }
+
+        $this->caso(salvar: true, jaVotou: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);
+        self::assertSame([], $this->unidade->getMarcaCorrigir());
+    }
+
     #[TestDox('Antes da abertura: recusa (o caminho é a edição completa)')]
     public function testAntesDaAbertura(): void
     {

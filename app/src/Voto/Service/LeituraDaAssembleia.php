@@ -98,7 +98,7 @@ final class LeituraDaAssembleia
             editalTamanho: $assembleia->getEditalTamanho(), editalSha256: $assembleia->getEditalSha256(),
             editalChave: $assembleia->temEdital() ? ChavesDoVoto::edital($assembleia) : null,
             editalAlteravel: $assembleia->podeAlterarEdital(), linkSalaVirtual: $assembleia->getLinkSalaVirtual(), linkDaGravacao: $assembleia->getLinkDaGravacao(),
-            historicoExcluidoEm: $assembleia->getHistoricoExcluidoEm(), historicoExcluidoPorNome: $assembleia->getHistoricoExcluidoPorNome(),
+            historicoExcluidoEm: $assembleia->getHistoricoExcluidoEm(), historicoExcluidoPorNome: $assembleia->getHistoricoExcluidoPorNome(), unidadesParaCorrigir: $soNumeros || $assembleia->historicoExcluido() ? 0 : $this->unidades->contarParaCorrigir($assembleia),
         );
     }
 

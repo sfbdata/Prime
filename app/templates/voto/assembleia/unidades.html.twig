@@ -84,6 +84,14 @@
         {% if tela.aptasSemCpf > 0 %}
             <div class="vAviso" data-voto-cpf-faltando>{{ 'voto.assembleia.gestor.unidades.cpf_faltando'|trans({n: tela.aptasSemCpf}) }}</div>
         {% endif %}
+        {% if a.unidadesParaCorrigir > 0 %}
+            <div class="vAviso" data-voto-corrigir-aviso>
+                {{ 'voto.assembleia.gestor.unidades.corrigir_aviso'|trans({n: a.unidadesParaCorrigir}) }}
+                {% for c in tela.unidades|filter(c => c.precisaCorrigir) %}
+                    <a class="vB" href="#unidade-{{ c.id }}" data-voto-corrigir-ir>{{ 'voto.assembleia.gestor.unidades.corrigir_ir'|trans({unidade: c.rotulo}) }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% if tela.somaForaDoEsperado %}
             <div class="vAviso" data-voto-soma-fracoes>{{ 'voto.assembleia.gestor.unidades.soma_fora'|trans({soma: tela.somaDasFracoes|voto_fracao}) }}</div>
         {% endif %}
@@ -133,6 +141,11 @@
                 {% if u.fracao is not null %}<span>{{ 'voto.assembleia.gestor.unidades.fracao'|trans({fracao: u.fracao|voto_fracao}) }}</span>{% endif %}
                 {% if u.responsavel %}<span>{{ u.responsavel }}</span>{% endif %}
                 {% if u.email %}<span>{{ u.email }}</span>{% endif %}
+                {% if u.precisaCorrigir %}
+                    <span class="vChip" style="background:#8a6200" data-voto-corrigir>{{ 'voto.assembleia.gestor.unidades.corrigir_etiqueta'|trans }}</span>
+                    {% if u.corrigir.cpf is defined %}<span data-voto-corrigir-cpf>{{ 'voto.assembleia.gestor.unidades.corrigir_cpf'|trans({valor: u.corrigir.cpf}) }}</span>{% endif %}
+                    {% if u.corrigir.email is defined %}<span data-voto-corrigir-email>{{ 'voto.assembleia.gestor.unidades.corrigir_email'|trans({valor: u.corrigir.email}) }}</span>{% endif %}
+                {% endif %}
                 {% if u.linkEnviadoEm %}<span class="voto-participacao">{{ 'voto.assembleia.gestor.links.enviado_em'|trans({data: u.linkEnviadoEm|date('d/m/Y H:i')}) }}</span>{% endif %}
             </div>
             <div class="voto-unidade-acoes">
@@ -176,9 +189,9 @@
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_situacao'|trans }}<input class="vF" type="text" name="situacao" value="{{ u.situacao }}" maxlength="40"></label>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_fracao'|trans }}<input class="vF" type="text" name="fracao" value="{{ u.fracao is not null ? u.fracao|replace({'.': ','}) : '' }}" inputmode="decimal"></label>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_responsavel'|trans }}<input class="vF" type="text" name="responsavel" value="{{ u.responsavel }}" maxlength="160"></label>
-                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_email'|trans }}<input class="vF" type="email" name="email" value="{{ u.email }}" maxlength="180"></label>
+                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_email'|trans }}<input class="vF" type="email" name="email" value="{{ u.emailParaEditar }}" maxlength="180"></label>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_telefone'|trans }}<input class="vF" type="text" name="telefone" value="{{ u.telefone }}" maxlength="25" inputmode="tel"></label>
-                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_cpf'|trans }}<input class="vF" type="text" name="cpf" value="{{ u.cpf }}" maxlength="14" inputmode="numeric" autocomplete="off"></label>
+                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_cpf'|trans }}<input class="vF" type="text" name="cpf" value="{{ u.cpfParaEditar }}" maxlength="14" inputmode="numeric" autocomplete="off"></label>
                     <div class="voto-editar-unidade-acoes">
                         <button type="submit" class="vB vP"><i class="bi bi-check-lg"></i>{{ 'voto.assembleia.gestor.unidades.salvar_edicao'|trans }}</button>
                         <button type="button" class="vB" data-voto-ocultar>{{ 'voto.assembleia.gestor.unidades.cancelar_edicao'|trans }}</button>
@@ -190,9 +203,9 @@
                     <input type="hidden" name="_token" value="{{ token }}">
                     <div class="vLin voto-texto">{{ 'voto.assembleia.gestor.unidades.corrigir.aviso'|trans }}</div>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_responsavel'|trans }}<input class="vF" type="text" name="responsavel" value="{{ u.responsavel }}" maxlength="160"></label>
-                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_email'|trans }}<input class="vF" type="email" name="email" value="{{ u.email }}" maxlength="180"></label>
+                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_email'|trans }}<input class="vF" type="email" name="email" value="{{ u.emailParaEditar }}" maxlength="180"></label>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_telefone'|trans }}<input class="vF" type="text" name="telefone" value="{{ u.telefone }}" maxlength="25" inputmode="tel"></label>
-                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_cpf'|trans }}<input class="vF" type="text" name="cpf" value="{{ u.cpf }}" maxlength="14" inputmode="numeric" autocomplete="off"></label>
+                    <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_cpf'|trans }}<input class="vF" type="text" name="cpf" value="{{ u.cpfParaEditar }}" maxlength="14" inputmode="numeric" autocomplete="off"></label>
                     <div class="voto-editar-unidade-acoes">
                         <button type="submit" class="vB vP"><i class="bi bi-check-lg"></i>{{ 'voto.assembleia.gestor.unidades.salvar_edicao'|trans }}</button>
                         <button type="button" class="vB" data-voto-ocultar>{{ 'voto.assembleia.gestor.unidades.cancelar_edicao'|trans }}</button>
