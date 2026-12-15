@@ -10,6 +10,7 @@ use App\MasterMed\Entity\MedConta;
 use App\MasterMed\Entity\MedFatoRecebido;
 use App\MasterMed\Entity\MedInscricao;
 use App\MasterMed\Entity\MedOrdem;
+use App\MasterMed\Enum\AcaoDeExportacao;
 use App\MasterMed\Enum\EstadoDaOrdem;
 use App\MasterMed\Enum\ModalidadeDoAtendimento;
 use App\MasterMed\Enum\ResultadoDoFato;
@@ -18,8 +19,10 @@ use App\MasterMed\Enum\SituacaoDaConta;
 use App\MasterMed\Enum\SituacaoDoSite;
 use App\MasterMed\Enum\TipoDaInscricao;
 use App\MasterMed\Enum\ViaDoResultado;
+use App\MasterMed\Repository\AuditoriaDasExportacoesDoMedRepository;
 use App\MasterMed\Service\MontadorDaTrilhaDeAuditoria;
 use App\MasterMed\UseCase\MontarPainelDoMasterMedUseCase;
+use App\Entity\Auth\User;
 use App\Tests\Factory\Auth\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -227,6 +230,30 @@ final class TrilhaDeAuditoriaDoMasterMedTest extends KernelTestCase
         self::assertSame('Dra. Master Teste', $linhas[1]->responsavel);
         self::assertSame('Dr. Davi', $linhas[1]->conta);
         self::assertStringNotContainsString('@', $linhas[1]->busca);
+    }
+
+    #[TestDox('exportações do painel (P10): "Dados da conta exportados", "Lista de contas exportada" e "Relatório de contas gerado", com autor, conta e quantidade; fora da janela e de outro tipo não entram')]
+    public function testExportacoes(): void
+    {
+        $ana = $this->conta('Dra. Ana Lima');
+        $eliminada = $this->conta('Dr. Eliminado', SituacaoDaConta::Eliminada);
+        $marina = UserFactory::createOne(['fullName' => 'Marina Master'])->_real();
+        $this->em->flush();
+        $registro = self::getContainer()->get(AuditoriaDasExportacoesDoMedRepository::class);
+        $registro->registrar(AcaoDeExportacao::Conta, $marina, new \DateTimeImmutable('2026-12-10 09:00:00'), idDaConta: (int) $ana->getId());
+        $registro->registrar(AcaoDeExportacao::Conta, $marina, new \DateTimeImmutable('2026-12-09 09:00:00'), idDaConta: (int) $eliminada->getId());
+        $registro->registrar(AcaoDeExportacao::Lista, $marina, new \DateTimeImmutable('2026-12-11 09:00:00'), linhas: 3);
+        $registro->registrar(AcaoDeExportacao::Relatorio, new User(), new \DateTimeImmutable('2026-12-12 09:00:00'), linhas: 1);
+        $registro->registrar(AcaoDeExportacao::Lista, $marina, new \DateTimeImmutable('2025-01-01 09:00:00'), linhas: 9);
+        $exportacoes = array_values(array_filter($this->trilha(), static fn (LinhaDeAuditoriaDoPainel $l): bool => \in_array($l->acao, ['Dados da conta exportados', 'Lista de contas exportada', 'Relatório de contas gerado'], true)));
+
+        self::assertSame(['Relatório de contas gerado', 'Lista de contas exportada', 'Dados da conta exportados', 'Dados da conta exportados'], self::acoes($exportacoes));
+        self::assertSame(['Usuário não identificado', 'Marina Master', 'Marina Master', 'Marina Master'], array_map(static fn (LinhaDeAuditoriaDoPainel $l): string => $l->responsavel, $exportacoes));
+        self::assertSame(['Todas as contas', 'Todas as contas', 'Dra. Ana Lima', 'Dr. Eliminado'], array_map(static fn (LinhaDeAuditoriaDoPainel $l): string => $l->conta, $exportacoes));
+        self::assertSame(['1 conta(s)', '3 conta(s)', 'Portabilidade pedida pelo titular', 'Portabilidade pedida pelo titular'], array_map(static fn (LinhaDeAuditoriaDoPainel $l): ?string => $l->detalhe, $exportacoes));
+        self::assertTrue($exportacoes[0]->quando > $exportacoes[1]->quando);
+        self::assertFalse($exportacoes[0]->somenteData);
+        self::assertStringNotContainsString('@', implode(' ', array_map(static fn (LinhaDeAuditoriaDoPainel $l): string => $l->busca, $exportacoes)));
     }
 
     #[TestDox('conta criada: só a data, responsável Sistema; entram também as contas que não estão mais vivas, com o nome do espelho')]

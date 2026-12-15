@@ -97,7 +97,7 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         $this->em->flush();
     }
 
-    #[TestDox('topo do desenho: título com bi-heart-pulse, "Perfis" volta à lista de perfis do escritório e "Relatório" desativado; aviso fixo literal')]
+    #[TestDox('topo do desenho: título com bi-heart-pulse, "Perfis" volta à lista de perfis do escritório e "Relatório" ligado como link para outra aba; aviso fixo literal')]
     public function testTopoEAviso(): void
     {
         $tela = $this->abrirCentral(['ROLE_MASTER_MED']);
@@ -110,10 +110,13 @@ final class CascaDoMasterMedTest extends JusPrimeWebTestCase
         self::assertSame('/tenant/' . $this->tenant->getId() . '/roles', $perfis->attr('href'));
         self::assertCount(1, $perfis->filter('i.bi-arrow-left'));
 
-        $relatorio = $tela->filter('.mmed-page > .mmed-topo > button.mmed-b.mmed-b-p');
+        $relatorio = $tela->filter('.mmed-page > .mmed-topo > a.mmed-b.mmed-b-p[data-mmed-relatorio]');
         self::assertSame('Relatório', trim($relatorio->text()));
         self::assertCount(1, $relatorio->filter('i.bi-printer'));
-        $this->assertDesativado($relatorio);
+        self::assertSame('/master/med/relatorio', $relatorio->attr('href'));
+        self::assertSame('_blank', $relatorio->attr('target'));
+        self::assertSame('noopener', $relatorio->attr('rel'));
+        self::assertCount(0, $tela->filter('.mmed-page > .mmed-topo > button'), 'o Relatório liga sempre, mesmo sem nenhuma conta');
 
         self::assertSame(self::AVISO, trim($tela->filter('.mmed-page > .mmed-info[data-mmed-aviso] > span')->text()));
         self::assertCount(1, $tela->filter('.mmed-page > .mmed-info[data-mmed-aviso] > i.bi-shield-lock'));

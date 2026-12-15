@@ -275,30 +275,40 @@ final class PainelMasterMedComDadosTest extends JusPrimeWebTestCase
 
         foreach ($linhas as $i => $linha) {
             $acoes = (new Crawler($linha))->filter(':scope > span:nth-child(6) > .mmed-ac > button.mmed-ic');
-            self::assertCount(5, $acoes, 'linha ' . $i);
+            self::assertCount(4, $acoes, 'linha ' . $i . ' (o exportar é um link, não um botão)');
             self::assertSame('Ver detalhes', $acoes->eq(0)->attr('title'));
             self::assertNotNull($acoes->eq(0)->attr('data-mmed-ver'));
             self::assertNull($acoes->eq(0)->attr('disabled'));
-            // Simular e exportar seguem desligados (D5 e PR 10); suspender/reativar e excluir também, porque na suíte o Med
-            // não está conectado (R13): o title diz o motivo.
-            foreach ([1, 2] as $k) {
-                self::assertNotNull($acoes->eq($k)->attr('disabled'), 'ação ' . $k);
-                self::assertSame('Disponível quando o Med BlueJus enviar os dados.', $acoes->eq($k)->attr('title'));
-                self::assertSame('mmed-aguardando-motivo', $acoes->eq($k)->attr('aria-describedby'));
-            }
-            foreach ([3, 4] as $k) {
+            // Simular segue desligado (D5); suspender/reativar e excluir também, porque na suíte o Med não está conectado
+            // (R13): o title diz o motivo. O exportar da conta (PR 10) é um link ligado, com o texto do desenho.
+            self::assertNotNull($acoes->eq(1)->attr('disabled'));
+            self::assertSame('Disponível quando o Med BlueJus enviar os dados.', $acoes->eq(1)->attr('title'));
+            self::assertSame('mmed-aguardando-motivo', $acoes->eq(1)->attr('aria-describedby'));
+            $exportar = (new Crawler($linha))->filter(':scope > span:nth-child(6) > .mmed-ac > a.mmed-ic');
+            self::assertCount(1, $exportar, 'linha ' . $i);
+            self::assertSame('/master/med/contas/' . (new Crawler($linha))->attr('data-mmed-conta') . '/dados.csv', $exportar->attr('href'));
+            self::assertSame('Exportar os dados desta conta (portabilidade)', $exportar->attr('title'));
+            self::assertSame('Exportar os dados desta conta (portabilidade)', $exportar->attr('aria-label'));
+            self::assertCount(1, $exportar->filter('i.bi-download'));
+            foreach ([2, 3] as $k) {
                 self::assertNotNull($acoes->eq($k)->attr('disabled'), 'ação ' . $k);
                 self::assertSame('O Med ainda não está conectado.', $acoes->eq($k)->attr('title'));
             }
         }
         self::assertSame(
-            ['bi-box-arrow-up-right', 'bi-download', 'bi-pause-circle', 'bi-trash3'],
+            ['bi-box-arrow-up-right', 'bi-pause-circle', 'bi-trash3'],
             $linhas->eq(0)->filter('button.mmed-ic[disabled] > i')->each(fn (Crawler $i): string => str_replace('bi ', '', (string) $i->attr('class'))),
         );
 
+        // Nova conta segue desligada (D6); Exportar CSV (PR 10) liga como link quando há conta.
         $rodape = $cartao->filter(':scope > .mmed-rod > button.mmed-b');
-        self::assertSame(['Nova conta', 'Exportar CSV'], $rodape->each(fn (Crawler $b): string => trim($b->text())));
+        self::assertSame(['Nova conta'], $rodape->each(fn (Crawler $b): string => trim($b->text())));
         $rodape->each(fn (Crawler $b) => self::assertNotNull($b->attr('disabled')));
+        $csv = $cartao->filter(':scope > .mmed-rod > a.mmed-b[data-mmed-csv-contas]');
+        self::assertCount(1, $csv);
+        self::assertSame('Exportar CSV', trim($csv->text()));
+        self::assertSame('/master/med/contas.csv', $csv->attr('href'));
+        self::assertCount(1, $csv->filter('i.bi-filetype-csv'));
         self::assertSame('A exclusão guarda os dados por 365 dias antes de eliminar.', trim($cartao->filter(':scope > .mmed-rod > .mmed-m')->text()));
     }
 

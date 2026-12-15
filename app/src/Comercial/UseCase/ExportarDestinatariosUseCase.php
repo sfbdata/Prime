@@ -8,6 +8,7 @@ use App\Comercial\DTO\DestinatariosEmCsv;
 use App\Comercial\Repository\CampanhaDeEmailRepository;
 use App\Comercial\Repository\RelatorioDeCampanhasRepository;
 use App\Comercial\Service\RastreioDaLeitura;
+use App\Shared\Formato\CelulaDeCsv;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -31,7 +32,7 @@ final class ExportarDestinatariosUseCase
     public const LIDO = 'lido';
     public const AGUARDANDO = 'aguardando';
     private const BOM = "\u{FEFF}";
-    public const PERIGOSOS = ['=', '+', '-', '@', "\t", "\r"];
+    public const PERIGOSOS = CelulaDeCsv::PERIGOSOS;
 
     public function __construct(
         private readonly CampanhaDeEmailRepository $campanhas,
@@ -86,13 +87,6 @@ final class ExportarDestinatariosUseCase
     /** A célula segura: `'` antes do que a planilha leria como fórmula; aspas quando tem separador, aspas ou quebra. */
     public static function celula(string $valor): string
     {
-        if ($valor !== '' && \in_array($valor[0], self::PERIGOSOS, true)) {
-            $valor = "'" . $valor;
-        }
-        if (strpbrk($valor, ";\"\n\r") !== false) {
-            $valor = '"' . str_replace('"', '""', $valor) . '"';
-        }
-
-        return $valor;
+        return CelulaDeCsv::segura($valor);
     }
 }

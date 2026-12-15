@@ -14,6 +14,7 @@ use App\Master\Entity\RecursoEstado;
 use App\Master\Entity\SeccionalOab;
 use App\Master\Entity\SubsecaoOab;
 use App\Master\Service\RotuloDeAuditoria;
+use App\MasterMed\Entity\MedConta;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +30,22 @@ final class RotuloDeAuditoriaTest extends TestCase
         self::assertSame('Usuário alterado', $r['acao']);
         self::assertSame('Campos alterados: senha', $r['detalhe']);
         self::assertStringNotContainsString('$2y$', $r['acao'] . $r['detalhe']);
+    }
+
+    #[TestDox('As três exportações do painel do Master Med têm rótulo legível e só a quantidade, nunca o código cru')]
+    public function testExportacoesDoMasterMed(): void
+    {
+        $conta = RotuloDeAuditoria::traduzir('med_export', MedConta::class, null);
+        $lista = RotuloDeAuditoria::traduzir('med_lista', MedConta::class, '{"linhas":7}');
+        $relatorio = RotuloDeAuditoria::traduzir('med_relat', MedConta::class, '{"linhas":2}');
+
+        self::assertSame(['acao' => 'Dados da conta exportados', 'detalhe' => 'Portabilidade pedida pelo titular'], $conta);
+        self::assertSame(['acao' => 'Lista de contas exportada', 'detalhe' => '7 conta(s)'], $lista);
+        self::assertSame(['acao' => 'Relatório de contas gerado', 'detalhe' => '2 conta(s)'], $relatorio);
+        self::assertSame('0 conta(s)', RotuloDeAuditoria::traduzir('med_lista', MedConta::class, null)['detalhe']);
+        foreach ([$conta, $lista, $relatorio] as $rotulo) {
+            self::assertStringNotContainsString('med_', $rotulo['acao'] . $rotulo['detalhe']);
+        }
     }
 
     #[TestDox('Situação da conta vira "Conta suspensa" / "Conta reativada"')]

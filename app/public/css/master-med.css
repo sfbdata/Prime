@@ -259,6 +259,7 @@
 .mmed-page .mmed-ic {
     width: 32px; height: 32px; border: 1px solid #c9d6df; border-radius: 4px; background: #fff; color: #0a6fa0; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 0;
+    font-size: 13.3333px; /* o do botão: igual quando é um link (<a>), que herdaria o do corpo */
 }
 .mmed-page .mmed-ic:hover { background: #0a6fa0; color: #fff; border-color: #0a6fa0; }
 .mmed-page .mmed-ic:disabled,

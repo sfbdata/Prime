@@ -22,6 +22,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *    `<script>` ou `on*=""` injetado não roda. O CSS e as fontes da moldura (Bootstrap Icons, Font
  *    Awesome, AdminLTE, Select2, OverlayScrollbars) continuam no jsDelivr, e o `style=""` inline
  *    continua liberado. Conexões, frames, objetos, base e formulários só no próprio domínio.
+ *  - Relatório do Med (`master_med_relatorio`, página de impressão sem a moldura): a mesma política estrita dos mapas
+ *    (`CSP_MAPA`); o script que abre a impressão é externo, sem nada inline.
  *  - Prévia do blog (`master_blog_artigos_previa`, página própria sem a moldura e sem script, a única
  *    que imprime HTML guardado com |raw): nada de script, rede ou formulário; só o estilo inline da
  *    página e as imagens do próprio domínio.
@@ -68,6 +70,13 @@ final class CabecalhosDeSegurancaDoMaster
         $cabecalhos->set('X-Content-Type-Options', 'nosniff');
 
         if (str_starts_with($rota, 'master_mapa_')) {
+            $cabecalhos->set('Content-Security-Policy', self::CSP_MAPA);
+
+            return;
+        }
+
+        // Relatório do Med (página própria, sem a moldura): só o script externo que chama a impressão, nada inline.
+        if ($rota === 'master_med_relatorio') {
             $cabecalhos->set('Content-Security-Policy', self::CSP_MAPA);
 
             return;

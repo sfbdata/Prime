@@ -50,8 +50,8 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
     chegar um fato mais novo da conta ou vencer o prazo de 24 h. Excluir só é aceito com a confirmação da janela.
   - "Marcar como conferido" grava só no BlueJus (`conferidaEm` e `conferidaPor`, auditado como "Plataforma (sem
     conta)"); o envio ao Med espera um tipo de ordem novo (R11). Selo "Conferido" na linha (R12).
-  - "Nova conta" segue desligada: depende de um tipo de ordem novo no Med (D6). Simular, Exportar dados e Exportar CSV
-    seguem desligados (D5, PR 10) (R8).
+  - "Nova conta" segue desligada: depende de um tipo de ordem novo no Med (D6). Simular segue desligado (D5) (R8).
+    Exportar dados e Exportar CSV ligaram no PR 10 (ver abaixo).
 - 14/12, **P7a** (esta entrega): leitura das abas Planos, Financeiro, Desempenho e Auditoria, sem migration. Decisões:
   - Planos, Financeiro e Desempenho têm uma linha por conta viva. Armazenamento é o do mês mais recente; usuários são só
     os ativos do espelho; limite nulo ou zero vira "sem limite informado" (sem barra). "Ajustar limite" fica desligado
@@ -59,7 +59,7 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   - Custo e ajustes do Financeiro são "-" (sem fonte), nunca R$ 0,00. O Med ainda não mede o desempenho: "Sem medição",
     nunca "Saudável" nem "Observar".
   - A trilha de Auditoria sai do que o BlueJus guarda (ordens e respostas, conferências de CRM, contas criadas, mensagens
-    recusadas), sem `audit_log` e sem decifrar a ordem; 12 meses, 1000 linhas, teto de 200 nas mensagens recusadas. A
+    recusadas), sem decifrar a ordem (o `audit_log` só entra no P10, para as três exportações); 12 meses, 1000 linhas, teto de 200 nas mensagens recusadas. A
     aba tem conteúdo mesmo sem conta viva.
 - 14/12, **P7b** (esta entrega): Métricas, Configurações globais e custo do Med no Financeiro. Uma migration
   (`med_site_do_dia` e `med_configuracao`). Decisões:
@@ -156,6 +156,25 @@ Este documento é só especificação. Nenhum código, tabela ou rota existe ain
   Enviada, Programada (agendada, na fila, recorrente), Enviando e Cancelada; abertura = lidos / enviados arredondada, "-"
   sem abertura, sem rastreio ou sem envio (duas consultas, sem N+1). Quem é só Master Med vê o botão desligado e o servidor
   recusa (403). Nenhum e-mail de destinatário, HTML de campanha ou nome de contato chega ao painel do Med.
+- 14/12, **P10** (Relatório, Exportar CSV e Exportar os dados desta conta, SEM migration): três saídas GET no servidor,
+  em `ExportacoesDoPainelMasterMedController`, com a mesma guarda das ações (`podeAdministrarOMed`; 403 aos demais, login
+  ao anônimo), `Cache-Control: private, no-store` e `nosniff`. `/master/med/contas.csv` (`med-contas.csv`),
+  `/master/med/contas/{idNoMed}/dados.csv` (`med-conta-{idNoMed}.csv`) e `/master/med/relatorio` (página própria para
+  imprimir, sem a moldura, em outra aba; o script externo `med-relatorio.js` chama a impressão 400 ms depois de carregar;
+  CSP restrita igual à dos mapas, `noindex`). Sempre TODAS as contas vivas, sem depender do filtro da tela; conta que não
+  existe ou não está viva: 404 sem registro. CSV em UTF-8 com BOM e `;`, com a célula segura contra fórmula de planilha
+  (`Shared/Formato/CelulaDeCsv`, a mesma do Comercial), rótulos e valores pela tradução (pt_BR e en), "sem RQE" e
+  "1,5 GB" como o desenho, ausente como na janela "Ver detalhes" ("não informado", "sem acesso"). Nunca e-mail,
+  telefone, dado de paciente nem conteúdo clínico. O Relatório diz "Gerado em dd/mm/aaaa hh:mm por {quem gerou} (Master
+  do Sistema Med BlueJus) · N conta(s)". Leitura: `LeitorDasContasDoPainel` (contas, inscrições, totais e armazenamento,
+  quatro consultas) é dividido com o painel, e as três saídas não montam o painel inteiro; consultas constantes com 1 ou
+  com 30 contas (teste). Registro no `audit_log`, sem escritório ("Plataforma (sem conta)"), com autor, rota e data:
+  `med_export` (a conta, `entity_class` MedConta, `entity_id` o id interno, sem nome nem valor), `med_lista` e `med_relat`
+  (`{"linhas": N}`). Se o registro falha, a exportação não sai. A trilha de Auditoria do Master Med passa a ler essas três
+  ações do `audit_log` (uma consulta com teto, `AuditoriaDasExportacoesDoMedRepository`): "Dados da conta exportados" com o
+  nome da conta e "Portabilidade pedida pelo titular", "Lista de contas exportada" e "Relatório de contas gerado" em "Todas
+  as contas" com a quantidade; o responsável é o nome de quem exportou ou "Usuário não identificado". A trilha geral do
+  `/master` mostra as três com rótulo legível (`RotuloDeAuditoria`). Simular, Nova conta e Ajustar limite seguem desligados.
 - 14/12, Samuel (desvio do desenho aprovado): **suspender conta pede confirmação**, na mesma janela do excluir (campo
   `confirmada`). Reativar continua com um clique. O servidor recusa suspender sem `confirmada` (nenhuma ordem gravada).
 - 14/12, fidelidade ao desenho (L349): a coluna Site de Contas mostra só o subdomínio de um endereço do BlueJus

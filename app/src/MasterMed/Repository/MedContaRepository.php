@@ -109,6 +109,26 @@ class MedContaRepository extends ServiceEntityRepository
     }
 
     /**
+     * As contas com esses ids internos, em qualquer situação (a eliminada também), numa consulta só.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, MedConta> id interno => conta
+     */
+    public function porIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $porId = [];
+        foreach ($this->findBy(['id' => $ids]) as $conta) {
+            $porId[(int) $conta->getId()] = $conta;
+        }
+
+        return $porId;
+    }
+
+    /**
      * Contas criadas desde `$desde`, em qualquer situação (a eliminada também), da mais nova para a mais velha. Só para
      * a trilha de auditoria.
      *
