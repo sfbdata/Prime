@@ -47,6 +47,11 @@ final class VisaoDaIntegracaoFinblue
             $vinculado ? $this->por($integracao) : null,
             $this->consulta($vinculado ? $integracao : null),
             $this->historico->montar($this->repository->linhasDaAuditoria($integracao, HistoricoDaIntegracaoFinblue::MAXIMO * 2), $agora),
+            [
+                'contrato' => $integracao->enviaContrato(),
+                'identificacao' => $integracao->enviaIdentificacao(),
+                'modo' => $integracao->getModoDosDocumentos()->value,
+            ],
         );
     }
 
