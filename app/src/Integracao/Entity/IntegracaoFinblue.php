@@ -139,6 +139,10 @@ class IntegracaoFinblue implements Auditavel, TenantAware
         $this->vinculadoPor = $this->codigoGeradoPor;
         $this->ultimaConsultaEm = null;
         $this->ultimaConsultaPastas = null;
+        // Vínculo novo começa desligado: o código pode ligar outra conta do FinBlue, e contrato ou RG não saem sem nova escolha.
+        $this->enviaContrato = false;
+        $this->enviaIdentificacao = false;
+        $this->modoDosDocumentos = ModoDosDocumentosFinblue::Referencia;
         $this->esquecerCodigo();
         $this->estado = EstadoDaIntegracaoFinblue::Vinculado;
         $this->marcar(EventoDaIntegracaoFinblue::Vinculado, $agora);

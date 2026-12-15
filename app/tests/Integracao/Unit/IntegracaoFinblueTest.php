@@ -194,7 +194,24 @@ final class IntegracaoFinblueTest extends TestCase
         self::assertFalse($i->enviaContrato());
     }
 
-    #[TestDox('documentos da pasta: desvincular guarda as escolhas para quando religar')]
+    #[TestDox('documentos da pasta: vínculo novo (ligar, desvincular, vincular de novo) volta tudo a desligado e referência')]
+    public function testVinculoNovoComecaDesligado(): void
+    {
+        $i = $this->vinculada();
+        $i->enviarContrato(true, $this->agora);
+        $i->enviarIdentificacao(true, $this->agora);
+        $i->escolherModoDosDocumentos(ModoDosDocumentosFinblue::Copia, $this->agora);
+        $i->desvincular(EventoDaIntegracaoFinblue::Desvinculado, $this->agora);
+
+        $i->gerarCodigo('r2', $this->primario, $this->agora);
+        $i->vincular('t2', '78', 'Outra Org', $this->agora);
+
+        self::assertFalse($i->enviaContrato());
+        self::assertFalse($i->enviaIdentificacao());
+        self::assertSame(ModoDosDocumentosFinblue::Referencia, $i->getModoDosDocumentos());
+    }
+
+    #[TestDox('documentos da pasta: desvincular guarda as escolhas até o vínculo novo')]
     public function testDesvincularGuardaAsEscolhas(): void
     {
         $i = $this->vinculada();

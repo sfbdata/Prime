@@ -233,9 +233,11 @@
   }
 
   function fbAcao(c, url, mensagem, corpo) {
+    const origem = document.activeElement;
     c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = true; });
     fbPedir(url, 'POST', corpo).then(r => {
       c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = false; });
+      if (origem && origem.dataset && origem.dataset.fb && document.body.contains(origem)) origem.focus({ preventScroll: true });
       if (r.ok && r.j && r.j.finblue) { fbDesenhar(c, r.j.finblue); fbMensagem(c, mensagem || ''); return; }
       fbMensagem(c, (r.j && r.j.erro) || c.dataset.msgFalha);
     });

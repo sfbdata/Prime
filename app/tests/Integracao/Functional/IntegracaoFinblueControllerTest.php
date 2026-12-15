@@ -224,6 +224,25 @@ final class IntegracaoFinblueControllerTest extends JusPrimeWebTestCase
         self::assertSame(['contrato' => false, 'identificacao' => true, 'modo' => 'referencia'], $this->resposta()['finblue']['documentos']);
     }
 
+    #[TestDox('Documentos da pasta: ligar, desvincular e vincular de novo deixa tudo desligado e por referência')]
+    public function testDocumentosVinculoNovoComecaDesligado(): void
+    {
+        $token = $this->vincularPrimario();
+        $this->documentos($token, ['contrato' => true, 'identificacao' => true, 'modo' => 'copia']);
+        $this->postar('/desvincular', $token);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->linha($this->tenant)['envia_contrato'], 'desvincular guarda as escolhas');
+
+        $this->vincularPrimario();
+
+        $linha = $this->linha($this->tenant);
+        self::assertFalse($linha['envia_contrato']);
+        self::assertFalse($linha['envia_identificacao']);
+        self::assertSame('referencia', $linha['modo_dos_documentos']);
+        $this->client->request('GET', self::URL);
+        self::assertSame(['contrato' => false, 'identificacao' => false, 'modo' => 'referencia'], $this->resposta()['finblue']['documentos']);
+    }
+
     #[TestDox('Documentos da pasta: repetir o que já vale não enche o histórico')]
     public function testDocumentosSemMudanca(): void
     {
