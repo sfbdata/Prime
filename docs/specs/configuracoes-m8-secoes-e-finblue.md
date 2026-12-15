@@ -215,11 +215,12 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
     `sha256` (pode ser `null`), `enviado_em`, `alterado_em`, `estado: "disponivel"`.
   - Removido (foi para a lixeira): só `id`, `pasta_id`, `estado: "removido"` e `alterado_em`. Só vem com `desde`.
 - `alterado_em` é a maior data entre a edição (ou o envio) e a ida para a lixeira. Ordem: `alterado_em` e `id`.
-- Só sai o documento vivo, fora de seção na lixeira, com a categoria exata Contrato de honorários ou Identificação, da
-  chave ligada, em pasta que também sairia no item 2. Sem certeza do tipo, não sai. Chaves desligadas: lista vazia.
-- O que deixa de valer sem ir para a lixeira (chave desligada, cadeado, segredo, pasta excluída, troca de categoria) some
+- Só sai o documento vivo, fora de seção na lixeira, com o tipo certo, da chave ligada, em pasta que também sairia no
+  item 2. Tipo certo é a categoria exata Contrato de honorários ou Identificação ou, sem ela, o "Sim" de quem edita a
+  pasta à pergunta "Enviar ao FinBlue?" (seção 4.2). Sem certeza do tipo, não sai. Chaves desligadas: lista vazia.
+- O que deixa de valer sem ir para a lixeira (chave desligada, cadeado, segredo, pasta excluída, troca de categoria, "Não enviar mais") some
   sem aviso nesta rota; o FinBlue percebe pela falta do `id` no item 5. O que volta a valer sem mudar `alterado_em`
-  (chave ligada, cadeado retirado, documento restaurado) reaparece no item 5 e na leitura sem `desde`.
+  (chave ligada, cadeado retirado, documento restaurado, "Sim" à pergunta) reaparece no item 5 e na leitura sem `desde`.
 
 **5. Conferir os disponíveis**: `GET /api/finblue/documentos/disponiveis?cursor=<texto>&limite=<n>`
 
@@ -237,6 +238,21 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
 
 Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
 quebra, e o FinBlue ignora o que não conhece.
+
+### 4.2 A pergunta "Enviar ao FinBlue?" na aba Documentos
+
+- Quando pergunta: o documento não tem a categoria exata, o nome do arquivo parece contrato de honorários ou identidade
+  (`CatalogoDeDocumentos::TIPOS`), o vínculo está ativo com a chave daquele tipo ligada, ninguém respondeu ainda e nada
+  na pasta impede o envio (cadeado, segredo, excluída, lixeira). Nome que parece os dois: contrato.
+- Quem vê e responde: quem pode EDITAR a pasta. A rota `POST /pasta/documento/{id}/finblue` confere tudo de novo, e o
+  tipo que a tela mostrou. Sem resposta, o documento nunca sai.
+- "Sim" envia com o tipo mostrado; "Não" não pergunta mais. "Não enviar mais ao FinBlue" troca o "Sim" por "Não".
+- Depois da resposta: a categoria exata vale sobre ela; trocar a categoria apaga o "Sim" (o "Não" fica); renomear não
+  muda nada; chave desligada para de enviar sem apagar; vínculo novo apaga todas, porque pode ser outra conta do FinBlue;
+  a cópia do documento nasce sem resposta.
+- Onde fica: `pasta_documento.finblue_enviar`, `finblue_tipo`, `finblue_respondido_por_id` e `finblue_respondido_em`
+  (migration `Version20261215140000`). A resposta não muda o `alterado_em` do §4.1: o FinBlue recebe o documento pelo
+  `id` novo no item 5.
 
 ## Pendente com nome
 
