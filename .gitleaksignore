@@ -133,3 +133,8 @@ scripts/testar-deploy-guardas.sh:github-pat:222
 # senha do link da sala não sai no documento. Trocado pela forma de placeholder no commit seguinte, mas o CI varre todos
 # os commits do PR.
 2fde494ff118fbaeb2574b88d7e3a80b79093790:app/tests/Voto/Functional/ListaDePresencaTest.php:url-com-credencial:68
+
+# Varredura semanal (15/12/2026, árvore atual): TOKEN de TESTE do Voto, valor fictício de 40 caracteres hexadecimais
+# começando por "abcdef", usado só nos testes unitários. Formato da varredura da árvore: <arquivo>:<regra>:<linha>.
+app/tests/Voto/Unit/EnviarComprovantePorEmailUseCaseTest.php:generic-api-key:44
+app/tests/Voto/Unit/RegistrarVotoUseCaseTest.php:generic-api-key:57
