@@ -145,6 +145,24 @@ class ParticipacaoNaPautaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Trava a linha da unidade (SELECT ... FOR UPDATE) e a recarrega do banco, DENTRO da transação do voto e SEMPRE depois de
+     * travar a pauta. A ordem é pauta e depois unidade. Ocorrência e mensagem à mesa pelo link travam a unidade e, ao gravar,
+     * tocam a pauta pela chave estrangeira: no mesmo instante e na MESMA unidade, o PostgreSQL pode recusar um dos dois (já
+     * era assim antes deste bloqueio, pela chave da participação). Só a linha da unidade vai ao bloqueio: duas unidades votam ao mesmo tempo. A correção do contato
+     * ({@see \App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase}) trava a mesma linha antes de olhar a participação.
+     */
+    public function travarUnidade(UnidadeDaAssembleia $unidade): void
+    {
+        $this->getEntityManager()->refresh($unidade, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+    }
+
+    /** A unidade já tem participação em alguma pauta (voto dela ou registrado pela mesa). Só o fato, nunca a escolha. */
+    public function unidadeJaParticipou(UnidadeDaAssembleia $unidade): bool
+    {
+        return null !== $this->findOneBy(['unidade' => $unidade, 'tenant' => $unidade->getTenant()]);
+    }
+
+    /**
      * Quando a unidade votou em cada pauta ("Você já votou nesta pauta." com a hora). Chave: id da pauta.
      *
      * @return array<int, \DateTimeImmutable>

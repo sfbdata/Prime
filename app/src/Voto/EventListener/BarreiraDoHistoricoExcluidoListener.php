@@ -62,6 +62,7 @@ final class BarreiraDoHistoricoExcluidoListener
         'voto_assembleia_unidade_reenviar' => 'envia link de voto de unidade que saiu.',
         'voto_assembleia_unidade_novo_link' => 'grava link novo de unidade que saiu.',
         'voto_assembleia_unidade_editar' => 'grava unidade que saiu.',
+        'voto_assembleia_unidade_corrigir_contato' => 'grava o contato de unidade que saiu.',
         'voto_assembleia_unidade_remover' => 'mexe na lista de aptos, que saiu.',
         'voto_assembleia_unidade_ocorrencia' => 'grava ocorrência de unidade que saiu.',
         'voto_assembleia_avaliacao_decidir' => 'grava decisão sobre ocorrência que saiu.',

@@ -137,6 +137,8 @@ final class RegistrarVotoUseCase
     {
         $pauta = $this->pautas->buscarTravadaDaAssembleia($input->pautaId, $unidade->getAssembleia())
             ?? throw new OperacaoInvalidaNaAssembleiaException(self::PAUTA_NAO_ENCONTRADA);
+        // Ordem única de bloqueio: pauta (acima) e depois a linha desta unidade, que serializa o voto com a correção do contato.
+        $this->participacoes->travarUnidade($unidade);
         if ($pauta->encerrarSePrazoVenceu($agora)) {
             // A transação grava o encerramento e confirma; a recusa sai depois dela.
             return [self::PRAZO_ENCERRADO, null, null];

@@ -13,6 +13,7 @@ use App\Voto\Service\ArquivoDeUnidades;
 use App\Voto\Service\AvisosDoVoto;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
 use App\Voto\Service\LinkDaUnidadeMailer;
+use App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase;
 use App\Voto\UseCase\EditarUnidadeUseCase;
 use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarNovoLinkDaUnidadeUseCase;
@@ -154,6 +155,27 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $this->executar($request, $id, function () use ($editar, $tenant, $id, $unidade, $campos): void {
             $editar->executar($tenant, $id, $unidade, $campos);
             $this->avisar('voto.assembleia.gestor.unidades.editada');
+        });
+
+        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+    }
+
+    /** Corrige só o contato (responsável, e-mail, telefone e CPF) com a votação aberta; qualquer outro campo do POST é ignorado. */
+    #[Route('/{unidade}/corrigir-contato', name: 'voto_assembleia_unidade_corrigir_contato', methods: ['POST'])]
+    public function corrigirContato(int $id, int $unidade, Request $request, CorrigirContatoDaUnidadeUseCase $corrigir): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
+        $campos = ['responsavel' => '', 'email' => '', 'telefone' => '', 'cpf' => ''];
+        foreach (array_keys($campos) as $campo) {
+            $campos[$campo] = $request->request->getString($campo);
+        }
+        $this->executar($request, $id, function () use ($corrigir, $tenant, $id, $unidade, $campos, $usuario): void {
+            if (!$usuario instanceof User) {
+                throw $this->createAccessDeniedException();
+            }
+            $corrigir->executar($tenant, $id, $unidade, $campos, $usuario);
+            $this->avisar('voto.assembleia.gestor.unidades.corrigir.corrigido');
         });
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
