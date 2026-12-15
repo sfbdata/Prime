@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Audit\AuditLog;
+use App\Integracao\Service\AuditoriaDaLeituraPeloFinblue;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Proxy;
@@ -174,6 +175,7 @@ class AuditLogRepository extends ServiceEntityRepository
             FROM audit_log
             WHERE entity_class = 'App\\Pasta\\Entity\\PastaDocumento'
               AND tenant_id = :tenantId
+              AND action <> :leituraPeloFinblue
               AND (
                 entity_id IN (SELECT id::text FROM pasta_documento WHERE pasta_id = :pastaId)
                 OR (changes->'diff'->'after'->'pasta'->>'id')::text = :pastaIdStr
@@ -215,6 +217,8 @@ class AuditLogRepository extends ServiceEntityRepository
             'pastaIdStr' => (string) $pastaId,
             'tenantId'   => $tenantId,
             'limit'      => $limit,
+            // A abertura do arquivo pelo FinBlue fica só na auditoria: não é acontecimento da pasta e tomaria o limite.
+            'leituraPeloFinblue' => AuditoriaDaLeituraPeloFinblue::ACAO,
         ];
 
         if ($processoId !== null) {

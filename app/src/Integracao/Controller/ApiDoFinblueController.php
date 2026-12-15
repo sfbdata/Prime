@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace App\Integracao\Controller;
 
+use App\Integracao\DTO\PedidoDeIdsDeDocumentosInput;
 use App\Integracao\DTO\PedidoDePastasInput;
 use App\Integracao\DTO\PedidoDeVinculoInput;
+use App\Integracao\Entity\IntegracaoFinblue;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
+use App\Integracao\Exception\DocumentoForaDoAlcanceException;
 use App\Integracao\Exception\EscritorioForaDoArException;
 use App\Integracao\Exception\ParametroDaApiInvalidoException;
 use App\Integracao\Exception\PedidoDeVinculoInvalidoException;
 use App\Integracao\Service\AutenticacaoDoFinblue;
 use App\Integracao\Service\TokenDoFinblue;
+use App\Integracao\UseCase\AbrirDocumentoParaOFinblueUseCase;
 use App\Integracao\UseCase\DesvincularPeloFinblueUseCase;
+use App\Integracao\UseCase\LerDocumentosParaOFinblueUseCase;
+use App\Integracao\UseCase\LerIdsDeDocumentosParaOFinblueUseCase;
 use App\Integracao\UseCase\LerPastasParaOFinblueUseCase;
 use App\Integracao\UseCase\VincularPeloFinblueUseCase;
+use App\Shared\Http\EntregaDeArquivo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
@@ -29,9 +37,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * `PUBLIC_ACCESS` no security.yaml). O escritório vem do token, nunca da sessão.
  *
  * Todo erro é `{"erro": "<codigo>", "mensagem": "<texto>"}`; o FinBlue decide pelo `erro`. Limites: 10 pedidos por
- * minuto por endereço no vincular, 60 por minuto por token válido nas pastas e 30 por minuto por endereço para token
- * ausente ou errado (pastas e desvincular); acima, `429 muitas_tentativas` com
- * `Retry-After` em segundos. As rotas são públicas no {@see \App\Produto\Service\CatalogoDeProdutos} (nenhuma guarda de
+ * minuto por endereço no vincular, 60 por minuto por token válido nas listas (pastas, documentos e ids, somados), 30 por
+ * minuto por token válido no arquivo e 30 por minuto por endereço para token ausente ou errado (todas menos vincular);
+ * acima, `429 muitas_tentativas` com `Retry-After` em segundos. As rotas são públicas no {@see \App\Produto\Service\CatalogoDeProdutos} (nenhuma guarda de
  * produto, módulo ou "Telas e recursos" as fecha) e, sem pessoa logada, passam ao largo do termo de aceite e da
  * escolha de escritório.
  */
@@ -42,7 +50,9 @@ final class ApiDoFinblueController extends AbstractController
         private readonly AutenticacaoDoFinblue $autenticacao,
         private readonly RateLimiterFactoryInterface $finblueVincularLimiter,
         private readonly RateLimiterFactoryInterface $finbluePastasLimiter,
+        private readonly RateLimiterFactoryInterface $finblueArquivoLimiter,
         private readonly RateLimiterFactoryInterface $finblueTokenErradoLimiter,
+        private readonly EntregaDeArquivo $entrega,
     ) {
     }
 
@@ -71,25 +81,46 @@ final class ApiDoFinblueController extends AbstractController
     #[Route('/pastas', name: 'pastas', methods: ['GET'])]
     public function pastas(Request $request, LerPastasParaOFinblueUseCase $useCase): JsonResponse
     {
-        $integracao = $this->autenticacao->integracaoDoCabecalho($request->headers->get('Authorization'));
-        if ($integracao === null) {
-            return $this->recusarToken($request);
-        }
-        $limite = $this->finbluePastasLimiter->create($this->chaveDoToken($request))->consume();
-        if (!$limite->isAccepted()) {
-            return $this->muitasTentativas($limite);
-        }
-        try {
-            $pedido = PedidoDePastasInput::daConsulta($request->query->all());
-        } catch (ParametroDaApiInvalidoException $e) {
-            return $this->erro('parametro_invalido', 'Valor fora do formato em "' . $e->campo . '".', Response::HTTP_BAD_REQUEST, ['campo' => $e->campo]);
-        }
+        return $this->lista($request, static fn (IntegracaoFinblue $i): array => $useCase->executar($i, PedidoDePastasInput::daConsulta($request->query->all())));
+    }
 
+    /** Uma página dos documentos das chaves ligadas: novos, alterados e, com `desde`, removidos (contrato, item 4). */
+    #[Route('/documentos', name: 'documentos', methods: ['GET'])]
+    public function documentos(Request $request, LerDocumentosParaOFinblueUseCase $useCase): JsonResponse
+    {
+        return $this->lista($request, static fn (IntegracaoFinblue $i): array => $useCase->executar($i, PedidoDePastasInput::daConsulta($request->query->all())));
+    }
+
+    /** Uma página dos ids de documentos disponíveis agora: o que não vier saiu do ar (contrato, item 5). */
+    #[Route('/documentos/disponiveis', name: 'documentos_disponiveis', methods: ['GET'])]
+    public function documentosDisponiveis(Request $request, LerIdsDeDocumentosParaOFinblueUseCase $useCase): JsonResponse
+    {
+        return $this->lista($request, static fn (IntegracaoFinblue $i): array => $useCase->executar($i, PedidoDeIdsDeDocumentosInput::daConsulta($request->query->all())));
+    }
+
+    /**
+     * O arquivo de um documento, em fluxo, com as regras da lista conferidas de novo (contrato, item 6). O `{id}` é texto
+     * de propósito: valor fora do formato recebe o mesmo 401 ou 404 da API, e não a página de erro do roteador.
+     */
+    #[Route('/documentos/{id}/arquivo', name: 'documento_arquivo', methods: ['GET'])]
+    public function arquivo(string $id, Request $request, AbrirDocumentoParaOFinblueUseCase $useCase): Response
+    {
+        $integracao = $this->entrar($request, $this->finblueArquivoLimiter);
+        if ($integracao instanceof JsonResponse) {
+            return $integracao;
+        }
         try {
-            return $this->semCache(new JsonResponse($useCase->executar($integracao, $pedido)));
+            $arquivo = $useCase->executar($integracao, $id);
+            $resposta = $this->entrega->resposta($arquivo->chave, $arquivo->nome, inline: false);
         } catch (EscritorioForaDoArException) {
             return $this->escritorioSuspenso();
+        } catch (DocumentoForaDoAlcanceException | NotFoundHttpException) {
+            return $this->erro('documento_indisponivel', 'Documento indisponível no BlueJus.', Response::HTTP_NOT_FOUND);
         }
+        $useCase->registrarLeitura($integracao, $arquivo);
+        $resposta->headers->set('Cache-Control', 'no-store');
+
+        return $resposta;
     }
 
     /** O FinBlue desfaz o vínculo (contrato, item 3). */
@@ -106,8 +137,40 @@ final class ApiDoFinblueController extends AbstractController
     }
 
     /**
-     * Token ausente ou errado: 401 do contrato, contado por endereço; acima de 30 por minuto, 429. A cota por token das
-     * pastas só vale para token já conferido (senão cada token inventado abriria uma cota nova).
+     * O caminho comum das três listas: token, cota por token, parâmetros e conta no ar, nessa ordem.
+     *
+     * @param callable(IntegracaoFinblue): array<string, mixed> $ler
+     */
+    private function lista(Request $request, callable $ler): JsonResponse
+    {
+        $integracao = $this->entrar($request, $this->finbluePastasLimiter);
+        if ($integracao instanceof JsonResponse) {
+            return $integracao;
+        }
+        try {
+            return $this->semCache(new JsonResponse($ler($integracao)));
+        } catch (ParametroDaApiInvalidoException $e) {
+            return $this->erro('parametro_invalido', 'Valor fora do formato em "' . $e->campo . '".', Response::HTTP_BAD_REQUEST, ['campo' => $e->campo]);
+        } catch (EscritorioForaDoArException) {
+            return $this->escritorioSuspenso();
+        }
+    }
+
+    /** A integração do token, com a cota conferida, ou a recusa pronta (401 ou 429). */
+    private function entrar(Request $request, RateLimiterFactoryInterface $cota): IntegracaoFinblue|JsonResponse
+    {
+        $integracao = $this->autenticacao->integracaoDoCabecalho($request->headers->get('Authorization'));
+        if ($integracao === null) {
+            return $this->recusarToken($request);
+        }
+        $limite = $cota->create($this->chaveDoToken($request))->consume();
+
+        return $limite->isAccepted() ? $integracao : $this->muitasTentativas($limite);
+    }
+
+    /**
+     * Token ausente ou errado: 401 do contrato, contado por endereço; acima de 30 por minuto, 429. A cota por token
+     * só vale para token já conferido (senão cada token inventado abriria uma cota nova).
      */
     private function recusarToken(Request $request): JsonResponse
     {
@@ -116,7 +179,7 @@ final class ApiDoFinblueController extends AbstractController
         return $limite->isAccepted() ? $this->tokenInvalido() : $this->muitasTentativas($limite);
     }
 
-    /** O limite das pastas é por token: a chave é o resumo dele (o token em si não vai para o cache); sem token, o endereço. */
+    /** O limite das leituras é por token: a chave é o resumo dele (o token em si não vai para o cache); sem token, o endereço. */
     private function chaveDoToken(Request $request): string
     {
         $token = TokenDoFinblue::doCabecalho($request->headers->get('Authorization'));

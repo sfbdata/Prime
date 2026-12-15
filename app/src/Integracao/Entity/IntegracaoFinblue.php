@@ -298,6 +298,20 @@ class IntegracaoFinblue implements Auditavel, TenantAware
         return $this->enviaIdentificacao;
     }
 
+    /** @return list<TipoDeDocumentoDoFinblue> os documentos da pasta que o escritório deixou sair (vazia: nenhum) */
+    public function tiposDeDocumentoLigados(): array
+    {
+        $ligados = [];
+        if ($this->enviaContrato) {
+            $ligados[] = TipoDeDocumentoDoFinblue::ContratoDeHonorarios;
+        }
+        if ($this->enviaIdentificacao) {
+            $ligados[] = TipoDeDocumentoDoFinblue::Identificacao;
+        }
+
+        return $ligados;
+    }
+
     public function getModoDosDocumentos(): ModoDosDocumentosFinblue
     {
         return $this->modoDosDocumentos;
