@@ -188,22 +188,51 @@ datas sem hora como `2026-12-02`. Nenhuma rota usa cookie nem CSRF. Todo erro re
   - `alterada_em`: última alteração da pasta (ou a criação, se nunca alterada).
   - `proximo`: `null` na última página. Para a próxima rodada, o FinBlue guarda o maior `alterada_em` recebido e
     usa como `desde` (repetir pastas é esperado; o `id` resolve).
-- Nunca saem: pasta com algum processo em segredo de justiça, pasta trancada com cadeado e qualquer documento.
+- Nunca saem: pasta com algum processo em segredo de justiça e pasta trancada com cadeado. Documento nunca sai por
+  esta rota; os das chaves ligadas saem pelos itens 4 a 6.
   Esses filtros valem também para o `desde`: a pasta que entra em segredo some das respostas seguintes.
 - `401 token_invalido`: sem token, token errado ou vínculo desfeito no BlueJus. O FinBlue mostra "vínculo
   desfeito" e para de buscar até novo código.
   `400 parametro_invalido` (com `"campo": "desde" | "cursor" | "limite"`): valor fora do formato.
   `403 escritorio_suspenso`: conta do escritório fora do ar (mesmos casos do item 1). O vínculo continua; o FinBlue
   mostra a conta suspensa e tenta de novo depois, sem pedir código novo.
-  `429 muitas_tentativas`: mais de 60 pedidos por minuto do mesmo token; `Retry-After` em segundos.
+  `429 muitas_tentativas`: mais de 60 pedidos por minuto do mesmo token, somando os itens 2, 4 e 5; `Retry-After`
+  em segundos.
   Também `429` (em vez do 401) depois de 30 pedidos por minuto com token ausente ou errado do mesmo endereço,
-  somando pastas e desvincular; a cota do token certo não é afetada.
+  somando todas as rotas com token; a cota do token certo não é afetada.
 
 **3. Desfazer pelo FinBlue**: `POST /api/finblue/desvincular`
 
 - Cabeçalho `Authorization: Bearer <token>`, sem corpo. `204`: vínculo desfeito, token morto na hora, e o
   BlueJus registra na auditoria. `401 token_invalido` se já estava desfeito (e `429` no limite de token errado
   do item 2). Funciona também com a conta do escritório fora do ar.
+
+**4. Ler os documentos**: `GET /api/finblue/documentos?desde=<data e hora>&cursor=<texto>&limite=<n>`
+
+- Mesmo cabeçalho, mesmos parâmetros e mesmos erros do item 2 (`limite` de 1 a 200, padrão 100).
+- `200`: `escritorio`, `consultado_em`, `configuracao` (`{"modo": "referencia" | "copia"}`), `documentos` e `proximo`.
+  - Disponível: `id`, `pasta_id`, `tipo` (`contrato_honorarios` ou `identificacao`), `nome`, `mime`, `tamanho`,
+    `sha256` (pode ser `null`), `enviado_em`, `alterado_em`, `estado: "disponivel"`.
+  - Removido (foi para a lixeira): só `id`, `pasta_id`, `estado: "removido"` e `alterado_em`. Só vem com `desde`.
+- `alterado_em` é a maior data entre a edição (ou o envio) e a ida para a lixeira. Ordem: `alterado_em` e `id`.
+- Só sai o documento vivo, fora de seção na lixeira, com a categoria exata Contrato de honorários ou Identificação, da
+  chave ligada, em pasta que também sairia no item 2. Sem certeza do tipo, não sai. Chaves desligadas: lista vazia.
+- O que deixa de valer sem ir para a lixeira (chave desligada, cadeado, segredo, pasta excluída, troca de categoria) some
+  sem aviso nesta rota; o FinBlue percebe pela falta do `id` no item 5. O que volta a valer sem mudar `alterado_em`
+  (chave ligada, cadeado retirado, documento restaurado) reaparece no item 5 e na leitura sem `desde`.
+
+**5. Conferir os disponíveis**: `GET /api/finblue/documentos/disponiveis?cursor=<texto>&limite=<n>`
+
+- `limite` de 1 a 1000, padrão 500. `200`: como o item 4, com `ids` (números, em ordem crescente) no lugar de
+  `documentos`. É o mesmo conjunto que o item 4 devolve como disponível sem `desde`.
+
+**6. Ler o arquivo**: `GET /api/finblue/documentos/{id}/arquivo`
+
+- As regras do item 4 são reavaliadas na hora do pedido. `200`: o arquivo, como anexo, com `Cache-Control: no-store`.
+- `404 documento_indisponivel`: não existe, é de outro escritório, deixou de valer ou o arquivo não foi achado. A
+  resposta é a mesma em todos os casos.
+- `429 muitas_tentativas`: mais de 30 pedidos por minuto do mesmo token, cota separada da das listas.
+- Cada leitura entra na auditoria do escritório com o número do documento e o da pasta, sem nome, tipo nem conteúdo.
 
 Versão: mudança que quebra o FinBlue ganha caminho novo (`/api/finblue/v2/...`); campo novo na resposta não é
 quebra, e o FinBlue ignora o que não conhece.
