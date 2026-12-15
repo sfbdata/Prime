@@ -184,8 +184,7 @@ final class UseCasesDosDocumentosDoFinblueTest extends TestCase
         self::assertSame(TipoDeDocumentoDoFinblue::Identificacao, TipoDeDocumentoDoFinblue::daCategoria('IDENTIFICACAO'));
         self::assertSame([], $this->vinculada(false, false)->tiposDeDocumentoLigados());
         self::assertSame([TipoDeDocumentoDoFinblue::ContratoDeHonorarios], $this->vinculada(true, false)->tiposDeDocumentoLigados());
-        $this->expectException(\LogicException::class);
-        TipoDeDocumentoDoFinblue::daCategoria('DEMAIS');
+        self::assertNull(TipoDeDocumentoDoFinblue::daCategoria('DEMAIS'));
     }
 
     #[TestDox('ids: limite padrão 500, faixa 1 a 1000')]

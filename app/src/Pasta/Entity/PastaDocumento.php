@@ -6,6 +6,7 @@ namespace App\Pasta\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Integracao\Entity\TipoDeDocumentoDoFinblue;
 use App\Pasta\Enum\OrigemDaAssinatura;
 use App\Pasta\Repository\PastaDocumentoRepository;
 use App\Shared\Contract\Auditavel;
@@ -140,6 +141,27 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
     #[ORM\JoinColumn(name: 'assinado_por_id', nullable: true, onDelete: 'SET NULL')]
     private ?User $assinadoPor = null;
 
+    /**
+     * A resposta a "Enviar ao FinBlue?" (spec docs-pasta-finblue-1512, D1): NULL = ninguém respondeu, e sem resposta o
+     * documento não sai; `true` = sai com o `tipoNoFinblue`; `false` = não sai e a tela não pergunta de novo. Só vale
+     * para documento sem a categoria exata (Contrato ou Identificação), que dispensa a pergunta. Sem setter de
+     * propósito: entra por `responderEnvioAoFinblue()`, e o desfazer da auditoria não confirma envio de ninguém.
+     */
+    #[ORM\Column(name: 'finblue_enviar', nullable: true)]
+    private ?bool $enviarAoFinblue = null;
+
+    /** O tipo reconhecido pelo nome quando alguém respondeu; renomear depois não o muda. */
+    #[ORM\Column(name: 'finblue_tipo', length: 30, nullable: true, enumType: TipoDeDocumentoDoFinblue::class)]
+    private ?TipoDeDocumentoDoFinblue $tipoNoFinblue = null;
+
+    /** Quem respondeu. `SET NULL`: a pessoa sair do sistema não desfaz a resposta. */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'finblue_respondido_por_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $respondidoAoFinbluePor = null;
+
+    #[ORM\Column(name: 'finblue_respondido_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $respondidoAoFinblueEm = null;
+
     #[ORM\ManyToOne(targetEntity: Pasta::class, inversedBy: 'documentos')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Pasta $pasta = null;
@@ -199,8 +221,15 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
         return $this->categoria;
     }
 
+    /**
+     * Trocar a categoria desfaz o "Sim" dado ao FinBlue: quem reclassificou disse que o documento é outra coisa, e ele só
+     * volta a sair pela categoria exata ou com uma resposta nova. O "Não" continua valendo.
+     */
     public function setCategoria(string $categoria): self
     {
+        if ($this->enviarAoFinblue === true && $categoria !== $this->categoria) {
+            $this->esquecerRespostaAoFinblue();
+        }
         $this->categoria = $categoria;
 
         return $this;
@@ -385,6 +414,43 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
         $this->modificadoEm = $instante;
 
         return $this;
+    }
+
+    public function getEnviarAoFinblue(): ?bool
+    {
+        return $this->enviarAoFinblue;
+    }
+
+    public function getTipoNoFinblue(): ?TipoDeDocumentoDoFinblue
+    {
+        return $this->tipoNoFinblue;
+    }
+
+    public function getRespondidoAoFinbluePor(): ?User
+    {
+        return $this->respondidoAoFinbluePor;
+    }
+
+    public function getRespondidoAoFinblueEm(): ?\DateTimeImmutable
+    {
+        return $this->respondidoAoFinblueEm;
+    }
+
+    /** O "Sim" ou o "Não" de quem edita a pasta. Não mexe no `modificadoEm`: o documento em si não mudou. */
+    public function responderEnvioAoFinblue(bool $enviar, TipoDeDocumentoDoFinblue $tipo, User $por, \DateTimeImmutable $em): void
+    {
+        $this->enviarAoFinblue = $enviar;
+        $this->tipoNoFinblue = $tipo;
+        $this->respondidoAoFinbluePor = $por;
+        $this->respondidoAoFinblueEm = $em;
+    }
+
+    private function esquecerRespostaAoFinblue(): void
+    {
+        $this->enviarAoFinblue = null;
+        $this->tipoNoFinblue = null;
+        $this->respondidoAoFinbluePor = null;
+        $this->respondidoAoFinblueEm = null;
     }
 
     public function getPaginas(): ?int

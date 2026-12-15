@@ -273,6 +273,11 @@ class IntegracaoFinblue implements Auditavel, TenantAware
         return $this->organizacaoNome;
     }
 
+    public function estaVinculada(): bool
+    {
+        return $this->tokenResumo !== null;
+    }
+
     public function getVinculadoEm(): ?\DateTimeImmutable
     {
         return $this->vinculadoEm;

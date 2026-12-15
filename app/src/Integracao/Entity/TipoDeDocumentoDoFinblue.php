@@ -8,8 +8,8 @@ use App\Pasta\Entity\PastaDocumento;
 
 /**
  * Os dois documentos da pasta que podem sair para o FinBlue (contrato §4.1, item 4, campo `tipo`), cada um
- * ligado por uma chave da tela ({@see IntegracaoFinblue::tiposDeDocumentoLigados()}). Lista fechada: categoria que não
- * está aqui nunca sai.
+ * ligado por uma chave da tela ({@see IntegracaoFinblue::tiposDeDocumentoLigados()}). Lista fechada: documento de outra
+ * categoria só sai com o "Sim" do escritório a um destes dois tipos.
  */
 enum TipoDeDocumentoDoFinblue: string
 {
@@ -25,8 +25,8 @@ enum TipoDeDocumentoDoFinblue: string
         };
     }
 
-    /** @throws \LogicException categoria que não sai para o FinBlue */
-    public static function daCategoria(string $categoria): self
+    /** Nulo: a categoria, sozinha, não diz que o documento pode sair. */
+    public static function daCategoria(string $categoria): ?self
     {
         foreach (self::cases() as $tipo) {
             if ($tipo->categoria() === $categoria) {
@@ -34,6 +34,6 @@ enum TipoDeDocumentoDoFinblue: string
             }
         }
 
-        throw new \LogicException('Categoria de documento que não sai para o FinBlue.');
+        return null;
     }
 }

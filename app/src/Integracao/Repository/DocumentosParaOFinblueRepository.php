@@ -20,7 +20,7 @@ use Doctrine\ORM\QueryBuilder;
  * nega as outras negam:
  *  - escritório do token, na pasta E no documento;
  *  - pasta que pode sair ({@see PastaVisivelAoFinblue}): sem cadeado, sem processo em segredo e não excluída;
- *  - categoria exata de uma chave ligada ({@see comTipoConfirmado()}).
+ *  - tipo certo, de uma chave ligada ({@see comTipoConfirmado()}): a categoria exata ou o "Sim" do escritório.
  *
  * `disponivel` é ainda o que está fora da lixeira, ele e a seção em que está. O que foi para a lixeira só aparece na
  * lista com `desde`, como `removido`, e some de vez quando a pasta, a categoria ou a chave deixam de valer.
@@ -61,7 +61,7 @@ class DocumentosParaOFinblueRepository
         $qb = $desde === null ? $this->disponiveis($tenant, $tipos) : $this->disponiveisOuNaLixeira($tenant, $tipos, $desde);
         $this->aplicarCursor($qb, $cursor);
         $qb->select('d.id', 'IDENTITY(d.pasta) AS pastaId', 'd.categoria', 'd.nomeOriginal', 'd.titulo', 'd.mimeType')
-            ->addSelect('d.tamanhoBytes', 'd.sha256', 'd.carregadoEm', 'd.excluidoEm', self::ALTERADO . ' AS alterado')
+            ->addSelect('d.tamanhoBytes', 'd.sha256', 'd.carregadoEm', 'd.excluidoEm', 'd.tipoNoFinblue', self::ALTERADO . ' AS alterado')
             ->orderBy('alterado', 'ASC')
             ->addOrderBy('d.id', 'ASC')
             ->setMaxResults($limite);
@@ -114,46 +114,83 @@ class DocumentosParaOFinblueRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * Dos documentos pedidos, os que nenhuma regra de pasta ou de lixeira impede de sair, seja qual for o tipo: é onde a
+     * pergunta "Enviar ao FinBlue?" faz sentido. Pasta com cadeado, em segredo ou excluída nunca pergunta.
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    public function semImpedimento(Tenant $tenant, array $ids): array
+    {
+        $linhas = $this->alcance($tenant)
+            ->select('d.id')
+            ->andWhere($this->foraDaLixeira())
+            ->andWhere('d.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), array_values($linhas));
+    }
+
+    /**
+     * Apaga todas as respostas do escritório a "Enviar ao FinBlue?", inclusive as de documento na lixeira: vínculo novo
+     * pode ser outra conta do FinBlue (D6), e o "Sim" dado para uma não vale para a outra. Direto no banco, pelo índice
+     * do escritório; quem chama abre a transação.
+     */
+    public function esquecerRespostas(Tenant $tenant): void
+    {
+        $this->em->getConnection()->executeStatement(
+            'UPDATE pasta_documento
+                SET finblue_enviar = NULL, finblue_tipo = NULL, finblue_respondido_por_id = NULL, finblue_respondido_em = NULL
+              WHERE tenant_id = :tenant AND finblue_enviar IS NOT NULL',
+            ['tenant' => $tenant->getId()],
+        );
+    }
+
     /** @param list<TipoDeDocumentoDoFinblue> $tipos */
     private function disponiveis(Tenant $tenant, array $tipos): QueryBuilder
     {
-        return $this->alcance($tenant, $tipos)->andWhere($this->foraDaLixeira());
+        return $this->comTipoConfirmado($this->alcance($tenant), $tipos)->andWhere($this->foraDaLixeira());
     }
 
     /** @param list<TipoDeDocumentoDoFinblue> $tipos */
     private function disponiveisOuNaLixeira(Tenant $tenant, array $tipos, \DateTimeImmutable $desde): QueryBuilder
     {
-        return $this->alcance($tenant, $tipos)
+        return $this->comTipoConfirmado($this->alcance($tenant), $tipos)
             ->andWhere('d.excluidoEm IS NOT NULL OR (' . $this->foraDaLixeira() . ')')
             ->andWhere(self::ALTERADO . ' >= :desde')
             ->setParameter('desde', $desde);
     }
 
-    /** @param list<TipoDeDocumentoDoFinblue> $tipos */
-    private function alcance(Tenant $tenant, array $tipos): QueryBuilder
+    private function alcance(Tenant $tenant): QueryBuilder
     {
         $qb = $this->em->createQueryBuilder()
             ->from(PastaDocumento::class, 'd')
             ->join('d.pasta', 'p')
             ->where('d.tenant = :tenant');
-        PastaVisivelAoFinblue::aplicar($qb, 'p', $tenant);
 
-        return $this->comTipoConfirmado($qb, $tipos);
+        return PastaVisivelAoFinblue::aplicar($qb, 'p', $tenant);
     }
 
     /**
-     * Só o documento de que se tem certeza do tipo, e só de chave ligada. Hoje a certeza é a categoria exata marcada na
-     * pasta; documento sem ela não sai, por mais que o nome pareça.
-     *
-     * PONTO DE EXTENSÃO (decisão D1, "Enviar ao FinBlue?"): o documento confirmado com "Sim" pelo escritório entra AQUI,
-     * com um OR por tipo, e em {@see daLinha()}, de onde sai o `tipo` da resposta. As três rotas herdam os dois.
+     * Só o documento de que se tem certeza do tipo, e só de chave ligada. A certeza é a categoria exata marcada na pasta
+     * ou, sem ela, o "Sim" do escritório à pergunta "Enviar ao FinBlue?" (D1), com o tipo que a pergunta mostrou. A
+     * categoria exata vem primeiro: com ela, a resposta antiga não conta, nem para enviar nem para deixar de enviar.
      *
      * @param list<TipoDeDocumentoDoFinblue> $tipos
      */
     private function comTipoConfirmado(QueryBuilder $qb, array $tipos): QueryBuilder
     {
-        return $qb->andWhere('d.categoria IN (:categorias)')
-            ->setParameter('categorias', array_map(static fn (TipoDeDocumentoDoFinblue $t): string => $t->categoria(), $tipos));
+        $categoria = static fn (TipoDeDocumentoDoFinblue $t): string => $t->categoria();
+
+        return $qb
+            ->andWhere('(d.categoria IN (:categorias) OR (d.categoria NOT IN (:exatas) AND d.enviarAoFinblue = true AND d.tipoNoFinblue IN (:tipos)))')
+            ->setParameter('categorias', array_map($categoria, $tipos))
+            ->setParameter('exatas', array_map($categoria, TipoDeDocumentoDoFinblue::cases()))
+            ->setParameter('tipos', array_map(static fn (TipoDeDocumentoDoFinblue $t): string => $t->value, $tipos));
     }
 
     /**
@@ -190,7 +227,7 @@ class DocumentosParaOFinblueRepository
             id: (int) $linha['id'],
             pastaId: (int) $linha['pastaId'],
             alteradoEm: $alteradoEm,
-            tipo: TipoDeDocumentoDoFinblue::daCategoria($linha['categoria']),
+            tipo: TipoDeDocumentoDoFinblue::daCategoria($linha['categoria']) ?? $linha['tipoNoFinblue'],
             nome: trim($linha['nomeOriginal']) !== '' ? $linha['nomeOriginal'] : $linha['titulo'],
             mime: $linha['mimeType'],
             tamanho: (int) $linha['tamanhoBytes'],

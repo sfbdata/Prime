@@ -9,6 +9,7 @@ use App\Integracao\DTO\VinculoComFinblueOutput;
 use App\Integracao\Entity\IntegracaoFinblue;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
 use App\Integracao\Exception\EscritorioForaDoArException;
+use App\Integracao\Repository\DocumentosParaOFinblueRepository;
 use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Service\CodigoDeVinculo;
 use App\Integracao\Service\ContaDoEscritorioNoAr;
@@ -32,6 +33,7 @@ final class VincularPeloFinblueUseCase
         private readonly EscopoDeAuditoriaDePlataforma $escopoDeAuditoria,
         private readonly ClockInterface $relogio,
         private readonly ContaDoEscritorioNoAr $contaNoAr,
+        private readonly DocumentosParaOFinblueRepository $documentos,
     ) {
     }
 
@@ -55,6 +57,8 @@ final class VincularPeloFinblueUseCase
                 (int) $integracao->getTenant()->getId(),
                 fn () => $this->repository->salvar($integracao, flush: true),
             );
+            // O código pode ligar outra conta do FinBlue: como as chaves, o "Sim" dado a cada documento não passa para ela.
+            $this->documentos->esquecerRespostas($integracao->getTenant());
 
             return new VinculoComFinblueOutput($token, (string) $integracao->getTenant()->getName());
         });
