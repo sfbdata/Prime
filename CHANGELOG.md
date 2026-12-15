@@ -8,6 +8,28 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.40.0] - 2026-12-15
+
+### Adicionado
+
+- Master Med, aba Comercial e e-mails (spec `docs/specs/master-med.md`, linha 9): uma linha por campanha da Central do Med, da mais nova para a mais antiga (até 100), com o nome (ou o assunto), o público, a data de envio (a agendada ou a da criação), quantos destinatários receberam, a abertura em porcentagem ("-" quando não há abertura, a leitura não é rastreada ou ninguém recebeu) e a situação: Enviada, Programada, Enviando ou Cancelada. Testes não aparecem, nem as campanhas que o Master removeu do Relatório.
+- O botão "Nova campanha" leva o Master do BlueJus à Central de envios do `/master` aberta como Central do Med (`/master?central=med#sec=com`): uma faixa no alto explica que a campanha aparece no Master Med e traz o link "Voltar ao Comercial do BlueJus". Quem é só Master Med vê o botão desligado, com o motivo, e o servidor recusa o acesso.
+- Sem tabela nova: a campanha do Med é gravada no próprio Comercial com a central `med`. O Comercial e as Indicações não listam, não contam nem buscam as campanhas do Med, e o Med não lista as do Comercial nem as antigas sem central. Pedidos sem central (como o conector de I.A.) também deixam o Med de fora. Sem o parâmetro `central=med`, nada muda na tela, no JSON nem nas consultas do Comercial.
+- A caixa de e-mail é uma só: a campanha do Med entra na mesma fila, gasta a mesma cota diária e para com a mesma chave de envio.
+- O servidor só aceita a central `med` (outro valor é recusado) e recusa `med` no modo venda. Editar uma campanha não troca a central dela, e encaminhar preserva.
+- Textos novos em pt_BR e en. Sem migration.
+- Master Med, três saídas novas no servidor (spec `docs/specs/master-med.md`, PR 10, sem migration): o "Relatório" do topo (`/master/med/relatorio`, página própria que abre em outra aba e chama a impressão sozinha, A4 paisagem), o "Exportar CSV" do rodapé de Contas (`/master/med/contas.csv`) e o ícone "Exportar os dados desta conta (portabilidade)" de cada linha (`/master/med/contas/{id}/dados.csv`). Todas GET, com a mesma guarda das ações do painel (Master do BlueJus ou Master Med), `Cache-Control: private, no-store` e `nosniff`. Sempre todas as contas vivas, sem depender do filtro da tela; conta que não existe ou não está viva dá 404. O Relatório usa uma CSP restrita (script só do próprio domínio, nada inline).
+- CSV em UTF-8 com BOM e `;`, com a célula protegida contra fórmula de planilha (a mesma regra do Comercial, agora em `Shared/Formato/CelulaDeCsv`; o método antigo delega e o comportamento não muda). Rótulos e valores em pt_BR e en. Nunca e-mail, telefone, dado de paciente nem conteúdo clínico.
+- Cada exportação grava uma linha no `audit_log`, sem escritório, com autor, rota e data (`med_export`, `med_lista`, `med_relat`; sem nome, CRM nem valor exportado). Se o registro falha, a exportação não sai. A trilha de Auditoria do Master Med e a trilha geral do `/master` mostram as três ações com texto legível.
+- A leitura das contas vivas (contas, inscrições, totais e armazenamento) saiu do painel para o `LeitorDasContasDoPainel`, que o painel e as três saídas dividem: o painel mostra o mesmo de antes e as saídas fazem o mesmo número de consultas com 1 ou com 30 contas. Simular, Nova conta e Ajustar limite seguem desligados.
+- O ícone de exportar e os botões Relatório e Exportar CSV passam a ser links com o mesmo visual dos botões. Textos novos em pt_BR e en.
+- Master Med, aba Central de Notificações (spec `docs/specs/master-med.md`, regra 13): uma linha por aviso, do mais novo ao mais antigo, com o título (o texto inteiro aparece ao parar o mouse), o alvo ("Todas as contas"), a data de criação e a situação: "Enviada" quando o Med confirmou e "Programada" enquanto o pedido está aberto. Pedido recusado ou sem resposta do Med aparece na própria linha, com o motivo.
+- O botão "Novo aviso" abre uma janela do painel com Título (até 80 caracteres), Texto (até 500, com quebra de linha) e "Some em" (data opcional, a partir de amanhã, vale até o fim do dia). O alvo é um texto fixo, "Todas as contas". A janela avisa que o aviso aparece no painel do médico, nunca chega ao paciente, não deve ter dado de paciente e não pode ser retirado depois de publicado. Fica desligado sem o Med conectado.
+- Criar o aviso grava o aviso e PEDE ao Med que o publique (ordem `aviso.publicar`, sem conta), no mesmo salvamento. O aviso só vira "Enviada" quando o Med confirma essa ordem, pela resposta na hora ou pelo fato `ordem.confirmada`; a resposta de outro pedido não muda nada. O servidor confere tamanhos (depois de tirar os espaços das pontas), UTF-8, caracteres de controle e a data, e recusa o mesmo título e texto pedidos nos últimos 5 minutos ou ainda esperando o Med; o que o Med recusou não conta (duplo clique ou recarregar a página não criam dois avisos).
+- O alvo por questionário (contas com questionário incompleto, do desenho) fica de fora: o Med ainda manda o questionário sempre vazio, então hoje só existe "Todas as contas". Entra quando o Med mandar o dado.
+- Auditoria: a trilha mostra "Aviso criado" (com o responsável, "Todas as contas" e o título) e a resposta do Med (confirmado, recusado ou sem resposta). O texto do aviso não vai para a trilha nem para o log.
+- Uma tabela nova (`med_aviso`, uma migration). Textos novos em pt_BR e en.
+
 ## [3.39.0] - 2026-12-14
 
 ### Adicionado
@@ -3354,7 +3376,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.39.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.40.0...HEAD
+[3.40.0]: https://github.com/sfbdata/Prime/compare/v3.39.0...v3.40.0
 [3.39.0]: https://github.com/sfbdata/Prime/compare/v3.38.0...v3.39.0
 [3.38.0]: https://github.com/sfbdata/Prime/compare/v3.37.0...v3.38.0
 [3.37.0]: https://github.com/sfbdata/Prime/compare/v3.36.0...v3.37.0

@@ -1,6 +1,13 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.40.0"
+  data: "2026-12-15"
+  itens:
+    - "No painel do Master Med, a aba Comercial e e-mails agora mostra as campanhas enviadas para os médicos, com quantos receberam e quantos abriram. Quem administra o BlueJus cria a campanha por lá; a conta do médico não envia e-mail a paciente."
+    - "No painel do Master Med, agora dá para imprimir o relatório com a lista de médicos, baixar essa lista em planilha e baixar os dados cadastrais de uma conta em particular, para quando o médico pedir os dados dele. Cada vez que alguém faz isso, o sistema anota quem fez e quando, na aba de segurança e auditoria. Nada de dado de paciente sai nesses arquivos."
+    - "No painel do Master Med, a Central de Notificações agora permite criar avisos que aparecem dentro do painel de todos os médicos. O aviso só aparece para o médico depois que o Med confirmar o envio, nunca chega ao paciente e, depois de publicado, não pode ser retirado."
+    - "A conferência automática que procura senhas esquecidas no código passou a reconhecer dois valores de teste do Voto, que são fictícios, e voltou a rodar até o fim toda semana."
 - versao: "3.39.0"
   data: "2026-12-14"
   itens:
