@@ -510,6 +510,18 @@ document.addEventListener('DOMContentLoaded', function () {
         form.appendChild(campo);
     }
 
+    /* Um pedido da lista por vez (M3, 16/12/2026): abrir um painel, digitar na busca, filtrar ou mudar de página
+       cancela o pedido anterior. Sem isso, a resposta lenta de "pro" chegava depois da de "procuração" e ficava na tela.
+       Declarado antes do bootstrap, que já abre um painel. */
+    var pedidoDaLista = null;
+
+    function novoPedidoDaLista() {
+        if (pedidoDaLista) pedidoDaLista.abort();
+        pedidoDaLista = new AbortController();
+
+        return pedidoDaLista.signal;
+    }
+
     // ── Bootstrap do painel ──────────────────────────────────────────
     // Deep-link (?painel=acervo-geral) primeiro; depois, se o usuário voltou de uma
     // pasta (pasta_show) e há estado salvo, restaura o painel como estava (filtros +
@@ -557,9 +569,11 @@ document.addEventListener('DOMContentLoaded', function () {
         try { pp = localStorage.getItem('expediente_por_pagina'); } catch (e) { /* indisponível */ }
         if (pp && url.indexOf('por_pagina=') === -1) url += (url.indexOf('?') === -1 ? '?' : '&') + 'por_pagina=' + encodeURIComponent(pp);
         var inicio = Date.now();
+        var sinal  = novoPedidoDaLista();
+        clearTimeout(buscaFiltroTimer); // a busca digitada no painel que saiu não vale no novo
         painel.innerHTML = efeito ? EFEITO_BUSCA : '<div class="p-4 text-center text-muted"><i class="bi bi-hourglass-split"></i> ' + escHtmlChip(BJ_T.t('expediente.js.lista.carregando')) + '</div>';
         if (labelPainel && nomeAtivo) labelPainel.textContent = nomeAtivo;
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: sinal })
             .then(function (r) {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
 
@@ -570,6 +584,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 return falta > 0 ? new Promise(function (ok) { setTimeout(function () { ok(html); }, falta); }) : html;
             })
             .then(function (html) {
+                if (sinal.aborted) return; // outro pedido começou durante a espera do efeito
                 injetarHtmlComScripts(painel, html);
                 // Pós-processamento não-crítico: se algo aqui falhar, a tabela já foi
                 // injetada e continua visível — não escondemos tudo atrás do erro.
@@ -579,6 +594,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 try { construirChipsPastas(); } catch (e) { /* ignora */ }
             })
             .catch(function () {
+                if (sinal.aborted) return;
                 painel.innerHTML = '<div class="p-4 alert alert-danger">' + escHtmlChip(BJ_T.t('expediente.js.lista.erro_carregar')) + '</div>';
             });
     }
@@ -694,9 +710,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var atual = document.getElementById('pastas-resultado');
         if (atual) atual.classList.add('pastas-carregando');
 
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        var sinal = novoPedidoDaLista();
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: sinal })
             .then(function (r) { return r.text(); })
             .then(function (html) {
+                if (sinal.aborted) return;
                 var doc  = new DOMParser().parseFromString(html, 'text/html');
                 var novo = doc.getElementById('pastas-resultado');
                 var alvo = document.getElementById('pastas-resultado');
@@ -710,6 +728,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 salvarEstadoPainel();
             })
             .catch(function () {
+                if (sinal.aborted) return; // cancelado por um pedido mais novo, que segue carregando
                 var alvo = document.getElementById('pastas-resultado');
                 if (alvo) alvo.classList.remove('pastas-carregando');
             });
