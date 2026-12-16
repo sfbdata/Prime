@@ -55,9 +55,11 @@ final class EnfileirarEnvioDosLinksUseCaseTest extends TestCase
             $ordem[] = 'flush';
         });
         $despachadas = [];
+        $atrasos = [];
         $barramento = $this->createMock(MessageBusInterface::class);
-        $barramento->method('dispatch')->willReturnCallback(static function (object $m) use (&$despachadas, &$ordem): Envelope {
+        $barramento->method('dispatch')->willReturnCallback(static function (object $m, array $selos = []) use (&$despachadas, &$ordem, &$atrasos): Envelope {
             $despachadas[] = $m;
+            $atrasos[] = array_map(static fn (object $s): int => $s->getDelay(), $selos);
             $ordem[] = 'fila';
 
             return new Envelope($m);
@@ -67,7 +69,36 @@ final class EnfileirarEnvioDosLinksUseCaseTest extends TestCase
 
         self::assertSame(3, $total);
         self::assertSame(['pedido', 'flush', 'fila', 'fila', 'fila'], $ordem, 'o pedido é gravado antes de qualquer mensagem');
+        self::assertSame([[0], [2000], [4000]], $atrasos, 'cada link espera 2 s a mais que o anterior');
         self::assertEquals([new EnviarLinkDaUnidade(11, 5, 9), new EnviarLinkDaUnidade(12, 5, 9), new EnviarLinkDaUnidade(13, 5, 9)], $despachadas);
+    }
+
+    #[TestDox('Dispatch que falha no meio: a rodada fecha com o total que de fato entrou na fila e o erro sobe')]
+    public function testDispatchFalhaNoMeio(): void
+    {
+        $this->publicar();
+        $log = null;
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('persist')->willReturnCallback(static function (object $l) use (&$log): void {
+            $log = $l;
+        });
+        $chamadas = 0;
+        $barramento = $this->createMock(MessageBusInterface::class);
+        $barramento->method('dispatch')->willReturnCallback(static function (object $m) use (&$chamadas): Envelope {
+            if (2 === ++$chamadas) {
+                throw new \RuntimeException('fila fora');
+            }
+
+            return new Envelope($m);
+        });
+
+        try {
+            $this->caso($em, $barramento, [11, 12, 13])->executar($this->tenant, 9);
+            self::fail('o erro do transporte da fila sobe');
+        } catch (\RuntimeException) {
+            self::assertInstanceOf(AuditLog::class, $log);
+            self::assertSame(1, $log->getChanges()['total'], 'só uma unidade entrou na fila');
+        }
     }
 
     #[TestDox('Sem ninguém pendente: recusa e não despacha nada')]

@@ -114,7 +114,7 @@ final class EnviarLinksParaTodosControllerTest extends JusPrimeWebTestCase
         $this->client->request('GET', $faixa->attr('data-url'));
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        self::assertSame(['existe' => true, 'total' => 5, 'enviados' => 0, 'falhas' => 0, 'concluido' => false, 'faltam' => 5], $this->json());
+        self::assertSame(['existe' => true, 'total' => 5, 'enviados' => 0, 'falhas' => 0, 'concluido' => false, 'faltam' => 5, 'parado' => false, 'restantes' => 5], $this->json());
         self::assertSame(5, $this->contarPendentes($a), 'nenhuma unidade foi marcada como enviada');
     }
 
@@ -124,7 +124,7 @@ final class EnviarLinksParaTodosControllerTest extends JusPrimeWebTestCase
         $assembleia = $this->assembleiaComUnidades(3);
         $a = (int) $assembleia->getId();
         $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
-        self::assertSame(['existe' => false, 'total' => 0, 'enviados' => 0, 'falhas' => 0, 'concluido' => true, 'faltam' => 3], $this->json(), 'sem pedido antes');
+        self::assertSame(['existe' => false, 'total' => 0, 'enviados' => 0, 'falhas' => 0, 'concluido' => true, 'faltam' => 3, 'parado' => false, 'restantes' => 0], $this->json(), 'sem pedido antes');
 
         $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
@@ -134,14 +134,14 @@ final class EnviarLinksParaTodosControllerTest extends JusPrimeWebTestCase
         $barramento->dispatch(new \Symfony\Component\Messenger\Envelope($mensagens[1], [new ReceivedStamp('comercial')]));
 
         $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
-        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 0, 'concluido' => false, 'faltam' => 1], $this->json());
+        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 0, 'concluido' => false, 'faltam' => 1, 'parado' => false, 'restantes' => 1], $this->json());
 
         $this->em->getConnection()->executeStatement('UPDATE voto.assembleia_unidade SET email = ? WHERE id = ?', ['quebrado@@exemplo.com', $mensagens[2]->unidadeId]);
         $this->em->clear();
         $barramento->dispatch(new \Symfony\Component\Messenger\Envelope($mensagens[2], [new ReceivedStamp('comercial')]));
 
         $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
-        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 1, 'concluido' => true, 'faltam' => 1], $this->json());
+        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 1, 'concluido' => true, 'faltam' => 1, 'parado' => false, 'restantes' => 0], $this->json());
         $bruto = (string) $this->client->getResponse()->getContent();
         self::assertStringNotContainsString('@', $bruto);
         self::assertStringNotContainsString('votar', $bruto);
@@ -228,6 +228,56 @@ final class EnviarLinksParaTodosControllerTest extends JusPrimeWebTestCase
         self::assertNotNull($linhas[0]['actor_user_id']);
         self::assertNotNull($linhas[1]['actor_user_id']);
         self::assertSame(1, $this->contarPendentes($a), 'o link novo volta a pendente');
+    }
+
+    #[TestDox('Duas rodadas seguidas: a segunda vale só pelo que faltava, e a mensagem repetida da primeira não duplica nem prende o andamento')]
+    public function testDuasRodadasSeguidas(): void
+    {
+        $assembleia = $this->assembleiaComUnidades(3);
+        $a = (int) $assembleia->getId();
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
+        $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $primeira = $this->mensagensNaFila();
+        $this->entregar($primeira[0]);
+        $this->entregar($primeira[1]);
+
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
+        $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $segunda = $this->mensagensNaFila();
+        self::assertCount(1, $segunda, 'a segunda rodada enfileira só a unidade que faltava');
+        $todas = [...$primeira, ...$segunda];
+        $this->entregar($todas[2]);
+        $this->entregar($todas[3]);
+
+        self::assertSame(3, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = ? AND link_enviado_em IS NOT NULL', [$a]));
+        $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
+        self::assertSame(['existe' => true, 'total' => 1, 'enviados' => 1, 'falhas' => 0, 'concluido' => true, 'faltam' => 0, 'parado' => false, 'restantes' => 0], $this->json());
+    }
+
+    #[TestDox('Rodada parada: 10 minutos sem resultado novo e ainda faltando unidade, o andamento diz "parado" com quantas restam')]
+    public function testRodadaParada(): void
+    {
+        $assembleia = $this->assembleiaComUnidades(4);
+        $a = (int) $assembleia->getId();
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
+        $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $this->entregar($this->mensagensNaFila()[0]);
+
+        $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
+        self::assertFalse($this->json()['parado'], 'recém começou');
+
+        $this->em->getConnection()->executeStatement("UPDATE audit_log SET created_at = created_at - interval '11 minutes' WHERE action = ?", [HistoricoDoEnvioDeLinks::ACAO]);
+        $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
+        $andamento = $this->json();
+        self::assertTrue($andamento['parado']);
+        self::assertFalse($andamento['concluido']);
+        self::assertSame(3, $andamento['restantes']);
+        self::assertSame(1, $andamento['enviados']);
+    }
+
+    private function entregar(EnviarLinkDaUnidade $mensagem): void
+    {
+        static::getContainer()->get('messenger.default_bus')->dispatch(new \Symfony\Component\Messenger\Envelope($mensagem, [new ReceivedStamp('comercial')]));
     }
 
     private function assembleiaComUnidades(int $quantas): Assembleia

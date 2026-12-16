@@ -8,6 +8,7 @@ use App\Entity\Audit\AuditLog;
 use App\Entity\Auth\User;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -46,11 +47,17 @@ final class HistoricoDoEnvioDeLinks
     }
 
     /** O gestor pediu "enviar a todos": a linha que abre a rodada e diz quantas unidades foram para a fila. */
-    public function solicitou(int $tenantId, Assembleia $assembleia, ?User $ator, int $total): void
+    public function solicitou(int $tenantId, Assembleia $assembleia, ?User $ator, int $total): AuditLog
     {
-        $this->gravar($tenantId, Assembleia::class, (int) $assembleia->getId(), (int) $assembleia->getId(), $ator?->getId(), $ator?->getEmail(), [
+        return $this->gravar($tenantId, Assembleia::class, (int) $assembleia->getId(), (int) $assembleia->getId(), $ator?->getId(), $ator?->getEmail(), [
             'modo' => self::MODO_TODOS, 'resultado' => self::SOLICITADO, 'total' => $total,
         ]);
+    }
+
+    /** O despacho parou no meio: o pedido passa a valer só pelo que de fato entrou na fila. Quem chama faz o flush. */
+    public function fecharRodadaCom(AuditLog $pedido, int $total): void
+    {
+        $pedido->setChanges(['total' => $total] + ($pedido->getChanges() ?? []));
     }
 
     public function registrar(UnidadeDaAssembleia $unidade, string $modo, string $resultado, ?User $ator): void
@@ -70,51 +77,60 @@ final class HistoricoDoEnvioDeLinks
     }
 
     /**
-     * A última rodada "enviar a todos" da assembleia: o id da linha do pedido e quantas unidades foram para a fila.
+     * A última rodada "enviar a todos" da assembleia: o id da linha do pedido, quantas unidades foram para a fila e a hora.
      *
-     * @return array{marco: int, total: int}|null
+     * @return array{marco: int, total: int, quando: \DateTimeImmutable}|null
      */
     public function ultimaRodada(int $tenantId, int $assembleiaId): ?array
     {
         $linha = $this->em->getConnection()->fetchAssociative(
-            "SELECT id, (changes::jsonb->>'total')::int AS total FROM audit_log
+            "SELECT id, (changes::jsonb->>'total')::int AS total, created_at FROM audit_log
                 WHERE action = :acao AND tenant_id = :tenant AND entity_class = :classe AND entity_id = :id
                     AND changes::jsonb->>'resultado' = :resultado
                 ORDER BY id DESC LIMIT 1",
             ['acao' => self::ACAO, 'tenant' => $tenantId, 'classe' => Assembleia::class, 'id' => (string) $assembleiaId, 'resultado' => self::SOLICITADO],
         );
 
-        return false === $linha ? null : ['marco' => (int) $linha['id'], 'total' => (int) $linha['total']];
+        return false === $linha ? null : ['marco' => (int) $linha['id'], 'total' => (int) $linha['total'], 'quando' => new \DateTimeImmutable((string) $linha['created_at'])];
     }
 
     /**
-     * Quantas unidades da rodada estão em cada resultado, olhando só a ÚLTIMA linha de cada unidade depois do pedido.
+     * Quantas unidades da rodada estão em cada resultado, olhando só a ÚLTIMA linha de cada unidade depois do pedido, e a
+     * hora da linha mais recente. Lê pelo índice (entity_class, entity_id) e `id > marco`, com os ids das unidades da
+     * assembleia: nunca varre o log do escritório.
      *
-     * @return array<string, int> resultado => unidades
+     * @param list<string> $unidadeIds
+     *
+     * @return array{resultados: array<string, int>, ultima: \DateTimeImmutable|null}
      */
-    public function andamento(int $tenantId, int $assembleiaId, int $marco): array
+    public function andamento(int $tenantId, int $marco, array $unidadeIds): array
     {
-        /** @var list<array{resultado: string, total: int|string}> $linhas */
+        if ([] === $unidadeIds) {
+            return ['resultados' => [], 'ultima' => null];
+        }
+        /** @var list<array{resultado: string, total: int|string, ultimo: string}> $linhas */
         $linhas = $this->em->getConnection()->fetchAllAssociative(
-            "SELECT ultima.resultado AS resultado, COUNT(*) AS total FROM (
-                    SELECT DISTINCT ON (entity_id) changes::jsonb->>'resultado' AS resultado FROM audit_log
-                        WHERE action = :acao AND tenant_id = :tenant AND entity_class = :classe AND id > :marco
-                            AND changes::jsonb->>'assembleia_id' = :assembleia
+            "SELECT ultima.resultado AS resultado, COUNT(*) AS total, MAX(ultima.criado) AS ultimo FROM (
+                    SELECT DISTINCT ON (entity_id) changes::jsonb->>'resultado' AS resultado, created_at AS criado FROM audit_log
+                        WHERE entity_class = :classe AND entity_id IN (:ids) AND id > :marco AND action = :acao AND tenant_id = :tenant
                         ORDER BY entity_id, id DESC
                 ) ultima GROUP BY ultima.resultado",
-            ['acao' => self::ACAO, 'tenant' => $tenantId, 'classe' => UnidadeDaAssembleia::class, 'marco' => $marco, 'assembleia' => (string) $assembleiaId],
-            ['marco' => ParameterType::INTEGER],
+            ['acao' => self::ACAO, 'tenant' => $tenantId, 'classe' => UnidadeDaAssembleia::class, 'marco' => $marco, 'ids' => $unidadeIds],
+            ['marco' => ParameterType::INTEGER, 'ids' => ArrayParameterType::STRING],
         );
         $porResultado = [];
+        $ultima = null;
         foreach ($linhas as $linha) {
             $porResultado[$linha['resultado']] = (int) $linha['total'];
+            $hora = new \DateTimeImmutable($linha['ultimo']);
+            $ultima = null === $ultima || $hora > $ultima ? $hora : $ultima;
         }
 
-        return $porResultado;
+        return ['resultados' => $porResultado, 'ultima' => $ultima];
     }
 
     /** @param array<string, mixed> $dados */
-    private function gravar(int $tenantId, string $classe, int $entidadeId, int $assembleiaId, ?int $atorId, ?string $atorEmail, array $dados): void
+    private function gravar(int $tenantId, string $classe, int $entidadeId, int $assembleiaId, ?int $atorId, ?string $atorEmail, array $dados): AuditLog
     {
         $log = (new AuditLog())
             ->setAction(self::ACAO)
@@ -125,5 +141,7 @@ final class HistoricoDoEnvioDeLinks
             ->setActorEmail($atorEmail)
             ->setChanges(['evento' => self::EVENTO, 'assembleia_id' => $assembleiaId] + $dados);
         $this->em->persist($log);
+
+        return $log;
     }
 }

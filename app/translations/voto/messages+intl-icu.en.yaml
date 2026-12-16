@@ -859,6 +859,7 @@ voto:
                     enviando: 'Sending: {enviados} of {total}'
                     concluido: 'Sending finished: {enviados} of {total} went out.'
                     concluido_falhas: 'Sending finished: {enviados} of {total} went out and {falhas} failed. Failed ones stay pending: check the unit email and send again.'
+                    parado: 'Sending stopped: {restantes} still to go out. Check that email sending is running and click Send links by email again.'
                 enviados: '{enviados} sent. Failures: {falhas}. Remaining: {faltam}.'
                 copiar_link: Copy link
                 copiar_mensagem: Copy message

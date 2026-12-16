@@ -16,13 +16,14 @@ use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LinkDaUnidadeMailer;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 /**
  * "Reenviar" o link de UMA unidade apta, na hora e com resposta na tela (spec voto-assembleia-condominio, seção 1.6),
  * mesmo que ela já tenha recebido. Só depois de publicada. O envio a todas as unidades virou fila
  * ({@see EnfileirarEnvioDosLinksUseCase} e {@see EnviarLinkDaUnidadeUseCase}): não há mais lote de 25 na requisição.
  *
- * Envio aceito marca a unidade e é gravado na hora; a falha do transporte ou o endereço recusado pela RFC só conta (a
+ * Envio aceito marca a unidade, só se ela ainda tem a semente usada no e-mail (link novo no meio não é marcado), e é gravado na hora; a falha do transporte ou o endereço recusado pela RFC só conta (a
  * unidade segue como estava). Cada tentativa vai para o histórico (`audit_log`), com o modo `reenvio`. Devolve o "faltam N".
  */
 final class EnviarLinksPorEmailUseCase
@@ -42,33 +43,37 @@ final class EnviarLinksPorEmailUseCase
         if (EstadoDaAssembleia::Publicada !== $assembleia->getEstado()) {
             throw new OperacaoInvalidaNaAssembleiaException('Publique a assembleia antes de enviar os links.');
         }
-        $enviou = $this->enviar($this->unidadeParaReenvio($assembleia, $unidadeId), $ator);
+        $enviou = $this->enviar($this->unidadeParaReenvio($assembleia, $unidadeId), $ator, $tenant);
 
         return new ResultadoDoEnvioDeLinks($enviou ? 1 : 0, $enviou ? 0 : 1, $this->unidades->contarParaEnvioDoLink($assembleia));
     }
 
-    private function enviar(UnidadeDaAssembleia $unidade, ?User $ator): bool
+    private function enviar(UnidadeDaAssembleia $unidade, ?User $ator, Tenant $tenant): bool
     {
+        $semente = $unidade->getSemente();
         try {
             $this->mailer->enviar($unidade);
-        } catch (\InvalidArgumentException) {
+        } catch (RfcComplianceException) {
             // Endereço fora da RFC (Mime\Address): recusado, não adianta tentar de novo.
-            $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, HistoricoDoEnvioDeLinks::RECUSADO, $ator);
-            $this->unidades->salvar($unidade, flush: true);
-
-            return false;
-        } catch (\RuntimeException) {
-            // O transporte recusou.
-            $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, HistoricoDoEnvioDeLinks::FALHOU, $ator);
-            $this->unidades->salvar($unidade, flush: true);
-
-            return false;
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::RECUSADO, $ator);
+        } catch (\InvalidArgumentException|\RuntimeException) {
+            // O transporte recusou, ou outro erro de argumento: falha (a unidade segue como estava).
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::FALHOU, $ator);
         }
-        $unidade->registrarEnvioDoLink();
-        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, HistoricoDoEnvioDeLinks::ENVIADO, $ator);
+        // A marca só pega com a semente usada no e-mail: um "Gerar novo link" no meio não é marcado como enviado.
+        $marcou = $this->unidades->marcarEnvioDoLink((int) $unidade->getId(), (int) $tenant->getId(), $semente, new \DateTimeImmutable(), soSeNaoEnviada: false);
+        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $marcou ? HistoricoDoEnvioDeLinks::ENVIADO : HistoricoDoEnvioDeLinks::IGNORADA, $ator);
         $this->unidades->salvar($unidade, flush: true);
 
         return true;
+    }
+
+    private function registrarFalha(UnidadeDaAssembleia $unidade, string $resultado, ?User $ator): bool
+    {
+        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $resultado, $ator);
+        $this->unidades->salvar($unidade, flush: true);
+
+        return false;
     }
 
     private function unidadeParaReenvio(Assembleia $assembleia, int $unidadeId): UnidadeDaAssembleia

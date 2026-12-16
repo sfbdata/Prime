@@ -140,18 +140,65 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
     }
 
     /**
-     * A unidade do escritório, relida do banco e travada para escrita (`FOR UPDATE`) até o fim da transação: o envio do
-     * link e o "Gerar novo link" da mesma unidade passam a andar um de cada vez. Só dentro de uma transação. O escritório
-     * vem da mensagem da fila (o worker não tem usuário nem filtro): a linha de outro escritório não aparece.
+     * A unidade do escritório, relida do banco (sem trava: o envio ao servidor de e-mail nunca segura transação nem linha).
+     * O escritório vem da mensagem da fila (o worker não tem usuário nem filtro): a linha de outro escritório não aparece.
      */
-    public function buscarParaEnvioTravada(int $id, int $tenantId): ?UnidadeDaAssembleia
+    public function buscarParaEnvio(int $id, int $tenantId): ?UnidadeDaAssembleia
     {
         $unidade = $this->findOneBy(['id' => $id, 'tenant' => $tenantId]);
         if (null !== $unidade) {
-            $this->getEntityManager()->refresh($unidade, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+            $this->getEntityManager()->refresh($unidade);
         }
 
         return $unidade;
+    }
+
+    /**
+     * Grava "link enviado em" SÓ se a unidade ainda tem a semente com que o e-mail foi montado (um "Gerar novo link" no
+     * meio troca a semente e este UPDATE não pega). Com `$soSeNaoEnviada`, também exige que ninguém tenha marcado antes
+     * (o envio da fila); o "Reenviar" passa false, porque a marca anterior pode existir. Devolve false com zero linhas:
+     * houve link novo ou outro envio no meio, e a unidade não é marcada.
+     */
+    public function marcarEnvioDoLink(int $id, int $tenantId, string $semente, \DateTimeImmutable $agora, bool $soSeNaoEnviada): bool
+    {
+        $sql = 'UPDATE voto.assembleia_unidade SET link_enviado_em = :agora WHERE id = :id AND tenant_id = :tenant AND semente = :semente'
+            . ($soSeNaoEnviada ? ' AND link_enviado_em IS NULL' : '');
+
+        return 1 === $this->getEntityManager()->getConnection()->executeStatement(
+            $sql,
+            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $id, 'tenant' => $tenantId, 'semente' => $semente],
+        );
+    }
+
+    /** "Gerar novo link": depois de a semente nova estar gravada, zera a marca que um envio do link antigo possa ter deixado. */
+    public function zerarMarcaDoEnvio(int $id, int $tenantId): void
+    {
+        $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE voto.assembleia_unidade SET link_enviado_em = NULL WHERE id = :id AND tenant_id = :tenant',
+            ['id' => $id, 'tenant' => $tenantId],
+        );
+    }
+
+    /**
+     * Os ids de todas as unidades da assembleia (para o andamento ler o histórico pelo índice de entidade).
+     *
+     * @return list<string>
+     */
+    public function idsDaAssembleia(Assembleia $assembleia): array
+    {
+        return array_map('strval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId()],
+        ));
+    }
+
+    /** Quantas unidades da assembleia tiveram o link enviado desde a hora dada (o "saíram" do andamento). */
+    public function contarEnviadasDesde(Assembleia $assembleia, \DateTimeImmutable $desde): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND link_enviado_em >= :desde',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId(), 'desde' => $desde->format('Y-m-d H:i:s')],
+        );
     }
 
     /** O "faltam N" do envio por e-mail (só aptas). */

@@ -164,18 +164,28 @@ final class AssembleiaRepositoriosTest extends KernelTestCase
         self::assertSame([$semEnvio->getId()], $repositorio->idsParaEnvioDoLink($assembleia), 'os ids do envio a todos são os mesmos da lista');
     }
 
-    #[TestDox('Envio do link: a unidade só é achada (e travada) no escritório da mensagem')]
-    public function testUnidadeParaEnvioTravadaConfereOEscritorio(): void
+    #[TestDox('Envio do link: a unidade só é achada no escritório da mensagem; a marca só pega com a semente usada')]
+    public function testUnidadeParaEnvioConfereOEscritorioEASemente(): void
     {
         $assembleia = AssembleiaFactory::createOne()->_real();
         $unidade = UnidadeDaAssembleiaFactory::createOne(['assembleia' => $assembleia])->_real();
         $outro = TenantFactory::createOne()->_real();
         $repositorio = static::getContainer()->get(UnidadeDaAssembleiaRepository::class);
-        $this->em->getConnection()->beginTransaction();
+        $id = (int) $unidade->getId();
+        $tenant = (int) $assembleia->getTenant()->getId();
+        $agora = new \DateTimeImmutable();
 
-        self::assertSame($unidade->getId(), $repositorio->buscarParaEnvioTravada((int) $unidade->getId(), (int) $assembleia->getTenant()->getId())?->getId());
-        self::assertNull($repositorio->buscarParaEnvioTravada((int) $unidade->getId(), (int) $outro->getId()));
-        $this->em->getConnection()->rollBack();
+        self::assertSame($unidade->getId(), $repositorio->buscarParaEnvio($id, $tenant)?->getId());
+        self::assertNull($repositorio->buscarParaEnvio($id, (int) $outro->getId()));
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, 'semente-velha', $agora, true), 'semente trocada: não marca');
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, (int) $outro->getId(), $unidade->getSemente(), $agora, true), 'outro escritório: não marca');
+        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, true));
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, true), 'já marcada: a fila não marca de novo');
+        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, false), 'o Reenviar marca por cima, só com a semente');
+        self::assertSame(1, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));
+        $repositorio->zerarMarcaDoEnvio($id, $tenant);
+        self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));
+        self::assertSame([(string) $id], $repositorio->idsDaAssembleia($assembleia));
     }
 
     #[TestDox('Participação: contagem e peso por pauta (inclusive a sem voto), lista nominal, já votou e horários')]

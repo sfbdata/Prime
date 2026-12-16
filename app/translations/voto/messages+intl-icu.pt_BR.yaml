@@ -907,6 +907,7 @@ voto:
                     enviando: 'Enviando: {enviados} de {total}'
                     concluido: 'Envio concluído: {enviados} de {total} saíram.'
                     concluido_falhas: 'Envio concluído: {enviados} de {total} saíram e {falhas} falharam. Quem falhou continua pendente: confira o e-mail da unidade e envie de novo.'
+                    parado: 'O envio parou: faltam {restantes} para sair. Confira se o envio de e-mails está ativo e clique em Enviar links por e-mail de novo.'
                 enviados: '{enviados} enviados. Falhas: {falhas}. Faltam {faltam}.'
                 copiar_link: Copiar link
                 copiar_mensagem: Copiar mensagem

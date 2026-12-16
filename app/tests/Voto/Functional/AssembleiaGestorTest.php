@@ -583,7 +583,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
 
         self::assertEmailCount(2);
         $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
-        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 1, 'concluido' => true, 'faltam' => 1], json_decode((string) $this->client->getResponse()->getContent(), true));
+        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 1, 'concluido' => true, 'faltam' => 1, 'parado' => false, 'restantes' => 0], json_decode((string) $this->client->getResponse()->getContent(), true));
         $enviadas = $this->em->getConnection()->fetchFirstColumn(
             'SELECT identificacao FROM voto.assembleia_unidade WHERE assembleia_id = ? AND link_enviado_em IS NOT NULL ORDER BY identificacao',
             [$a],

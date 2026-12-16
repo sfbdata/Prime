@@ -1,14 +1,14 @@
 /* BlueJus Voto: andamento do "Enviar links por e-mail" a todas as unidades. O servidor só enfileira; esta faixa pergunta
-   a uma rota de leitura (só números) a cada poucos segundos e se atualiza sozinha, sem recarregar a página, até terminar.
+   a uma rota de leitura (só números) a cada 5 segundos (e para quando acaba ou quando o envio parou) e se atualiza sozinha, sem recarregar a página, até terminar.
    Textos vêm do servidor, em data-t-*, com {enviados}, {total} e {falhas} para trocar aqui. Sem JS, a página mostra o
    "Faltam N" de sempre. */
 (function () {
     'use strict';
 
-    var INTERVALO = 3000;
+    var INTERVALO = 5000;
 
     function preencher(texto, dados) {
-        return texto.replace(/\{(enviados|total|falhas)\}/g, function (_, chave) { return String(dados[chave]); });
+        return texto.replace(/\{(enviados|total|falhas|restantes)\}/g, function (_, chave) { return String(dados[chave]); });
     }
 
     function iniciar(faixa) {
@@ -19,10 +19,10 @@
         var mostrando = false;
 
         function mostrar(d) {
-            var chave = !d.concluido ? 'data-t-enviando' : (d.falhas > 0 ? 'data-t-concluido-falhas' : 'data-t-concluido');
+            var chave = d.parado ? 'data-t-parado' : (!d.concluido ? 'data-t-enviando' : (d.falhas > 0 ? 'data-t-concluido-falhas' : 'data-t-concluido'));
             texto.textContent = preencher(faixa.getAttribute(chave) || '', d);
             barra.style.width = (d.total > 0 ? Math.min(100, Math.round(((d.enviados + d.falhas) / d.total) * 100)) : 0) + '%';
-            faixa.classList.toggle('voto-envio-com-falha', d.concluido && d.falhas > 0);
+            faixa.classList.toggle('voto-envio-com-falha', d.parado || (d.concluido && d.falhas > 0));
             faixa.hidden = false;
             mostrando = true;
             if (faltam && faltam.getAttribute('data-t-faltam')) {
@@ -36,7 +36,7 @@
                 .then(function (r) { if (!r.ok) { throw new Error('falhou'); } return r.json(); })
                 .then(function (d) {
                     if (d.existe && (!d.concluido || acompanhar || mostrando)) { mostrar(d); }
-                    if (d.existe && !d.concluido) { agendar(); }
+                    if (d.existe && !d.concluido && !d.parado) { agendar(); }
                 })
                 .catch(agendar);
         }

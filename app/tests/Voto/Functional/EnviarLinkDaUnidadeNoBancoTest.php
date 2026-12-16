@@ -17,6 +17,7 @@ use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\MessageHandler\EnviarLinkDaUnidadeHandler;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\UseCase\EnviarLinkDaUnidadeUseCase;
+use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarNovoLinkDaUnidadeUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,7 +35,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * O worker do envio dos links (uma mensagem por unidade), contra o banco: confere de novo na hora, manda uma vez só,
- * envia a semente ATUAL, não marca a unidade que já tem link novo, falha do servidor volta para a fila, endereço
+ * envia a semente ATUAL, não marca a unidade que já tem link novo (nenhuma transação aberta no envio), falha do servidor volta para a fila, endereço
  * recusado não volta, unidade que saiu não quebra o worker, e o histórico só leva ids e palavras fixas.
  */
 #[CoversClass(EnviarLinkDaUnidadeUseCase::class)]
@@ -94,7 +95,7 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
         $this->entregar($mensagem);
 
         self::assertEmailCount(1);
-        self::assertCount(1, $this->historico((int) $unidade->getId()), 'a repetição não gera linha nem e-mail');
+        self::assertSame(['enviado', 'ignorada'], array_map(static fn (array $l): string => $l['changes']['resultado'], $this->historico((int) $unidade->getId())), 'a repetição não manda e deixa linha final (o andamento não prende)');
     }
 
     #[TestDox('"Gerar novo link" antes do envio: sai o link NOVO e a unidade fica marcada com ele')]
@@ -111,6 +112,7 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
         $email = self::getMailerMessage(0);
         self::assertNotNull($email);
         self::assertEmailHtmlBodyNotContains($email, $antigo);
+        $this->em->clear();
         $nova = $this->em->find(UnidadeDaAssembleia::class, $unidade->getId());
         self::assertEmailHtmlBodyContains($email, '/votar/' . UnidadeDaAssembleiaFactory::tokenDe($nova));
         self::assertNotNull($nova->getLinkEnviadoEm());
@@ -202,7 +204,7 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
 
         self::assertEmailCount(0);
         self::assertNull($this->linkEnviadoEm($marcada));
-        self::assertCount(0, $this->historico((int) $jaEnviada->getId()), 'quem já recebeu não ganha linha');
+        self::assertSame('ignorada', $this->historico((int) $jaEnviada->getId())[0]['changes']['resultado'], 'quem já recebeu também deixa linha final');
         self::assertSame('ignorada', $this->historico((int) $inapta->getId())[0]['changes']['resultado']);
     }
 
@@ -232,6 +234,89 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
         $this->entregar($this->mensagem($unidade));
 
         self::assertSame($antes + 1, (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM comercial_envio WHERE origem = 'sistema'"));
+    }
+
+    #[TestDox('Nenhuma transação nem trava de linha aberta no momento do envio ao servidor (só a do DAMA do teste)')]
+    public function testSemTransacaoNoEnvio(): void
+    {
+        $conexao = $this->em->getConnection();
+        $base = $conexao->getTransactionNestingLevel();
+        $nivelNoEnvio = null;
+        $this->mailerFalso(function () use ($conexao, &$nivelNoEnvio): void {
+            $nivelNoEnvio = $conexao->getTransactionNestingLevel();
+        });
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+
+        $this->entregar($this->mensagem($unidade));
+
+        self::assertSame($base, $nivelNoEnvio, 'o servidor de e-mail é chamado fora de qualquer transação nova');
+        self::assertNotNull($this->linkEnviadoEm($unidade));
+    }
+
+    #[TestDox('"Gerar novo link" DURANTE o envio da fila: o e-mail do link antigo sai, mas a unidade NÃO é marcada e fica pendente')]
+    public function testLinkNovoDuranteOEnvioNaoMarca(): void
+    {
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+        $this->mailerFalso(function () use ($unidade): void {
+            static::getContainer()->get(GerarNovoLinkDaUnidadeUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId());
+        });
+
+        $this->entregar($this->mensagem($unidade));
+
+        self::assertNull($this->linkEnviadoEm($unidade));
+        $resultados = array_map(static fn (array $l): string => $l['changes']['resultado'], $this->historico((int) $unidade->getId()));
+        self::assertSame(['novo_link', 'ignorada'], $resultados);
+    }
+
+    #[TestDox('"Gerar novo link" DURANTE o Reenviar: a unidade não fica marcada com o link novo')]
+    public function testLinkNovoDuranteOReenvioNaoMarca(): void
+    {
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+        $this->mailerFalso(function () use ($unidade): void {
+            static::getContainer()->get(GerarNovoLinkDaUnidadeUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId());
+        });
+
+        static::getContainer()->get(EnviarLinksPorEmailUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId());
+
+        self::assertNull($this->linkEnviadoEm($unidade));
+        $ultimo = array_slice($this->historico((int) $unidade->getId()), -1)[0]['changes'];
+        self::assertSame(['reenvio', 'ignorada'], [$ultimo['modo'], $ultimo['resultado']]);
+    }
+
+    #[TestDox('InvalidArgumentException que não é endereço fora da RFC: falha (volta para a fila), nunca "recusado"; no Reenviar só conta a falha')]
+    public function testArgumentoInvalidoQueNaoEEnderecoEFalha(): void
+    {
+        $this->mailerFalso(static function (): void {
+            throw new \InvalidArgumentException('qualquer outro argumento ana.voto@exemplo.com');
+        });
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+
+        try {
+            $this->entregar($this->mensagem($unidade));
+            self::fail('tem de relançar para a fila tentar de novo');
+        } catch (\RuntimeException $falha) {
+            self::assertStringNotContainsString('ana.voto@exemplo.com', $falha->getMessage());
+        }
+        self::assertSame('falhou', $this->historico((int) $unidade->getId())[0]['changes']['resultado']);
+
+        $resultado = static::getContainer()->get(EnviarLinksPorEmailUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId());
+        self::assertSame(1, $resultado->falhas, 'a resposta da tela é a de sempre');
+        self::assertSame('falhou', array_slice($this->historico((int) $unidade->getId()), -1)[0]['changes']['resultado']);
+        self::assertNull($this->linkEnviadoEm($unidade));
+    }
+
+    private function mailerFalso(callable $aoEnviar): void
+    {
+        static::getContainer()->set('mailer.mailer', new class ($aoEnviar) implements MailerInterface {
+            public function __construct(private readonly \Closure|array|string $aoEnviar)
+            {
+            }
+
+            public function send(RawMessage $message, ?\Symfony\Component\Mailer\Envelope $envelope = null): void
+            {
+                ($this->aoEnviar)();
+            }
+        });
     }
 
     private function unidade(string $identificacao, ?string $email): UnidadeDaAssembleia

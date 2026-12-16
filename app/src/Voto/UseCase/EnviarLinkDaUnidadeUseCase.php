@@ -10,30 +10,35 @@ use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LinkDaUnidadeMailer;
-use App\Voto\Service\TransacaoDoVoto;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 /**
  * Manda o link a UMA unidade, no worker, pela mensagem {@see EnviarLinkDaUnidade} ("Enviar links por e-mail": a
  * requisição só enfileira). O worker não tem usuário nem filtro de escritório: a unidade é lida pelo id E pelo escritório
  * da mensagem.
  *
- * Passos, todos dentro de uma transação que TRAVA a linha da unidade (`FOR UPDATE`):
- *  1. confere de novo: unidade existe no escritório e na assembleia da mensagem, assembleia publicada, unidade apta, com
- *     e-mail, sem a marca "Corrigir" no e-mail e ainda sem o link atual enviado. Qualquer "não": sai sem enviar;
- *  2. envia com a semente ATUAL (se houve "Gerar novo link" no meio, vai o novo);
- *  3. e-mail aceito pelo servidor: grava `link_enviado_em` e o histórico, e confirma.
+ * Passos, SEM transação nem trava de linha (o servidor de e-mail pode demorar, e um voto da mesma unidade não pode esperar):
+ *  1. confere: unidade existe no escritório e na assembleia da mensagem, assembleia publicada, unidade apta, com e-mail,
+ *     sem a marca "Corrigir" no e-mail e ainda sem o link atual enviado. Qualquer "não": grava `ignorada` e sai;
+ *  2. envia com a semente ATUAL, lida no passo 1 (se houve "Gerar novo link" antes, vai o novo);
+ *  3. e-mail aceito: UPDATE condicional `link_enviado_em = agora WHERE ... semente = a usada AND link_enviado_em IS NULL`.
+ *     Zero linhas = houve link novo (ou outro envio) no meio: a unidade NÃO é marcada e o histórico diz `ignorada`.
  *
- * Como não repete nem erra a marca: duas entregas ou dois cliques esperam na trava e a segunda vê a unidade já enviada;
- * "Gerar novo link" espera o envio acabar (e depois zera a marca), ou passa antes e o envio já lê a semente nova. Nenhuma
- * unidade fica marcada sem o e-mail ter sido aceito.
+ * Toda mensagem tratada deixa uma linha final no histórico (enviado, ignorada, recusado) ou volta à fila (falhou): o
+ * andamento da tela nunca fica preso por entrega repetida ("já enviada" grava `ignorada`).
  *
- * Falha do servidor de e-mail: desfaz, grava `falhou` e relança (a fila tenta de novo pela política do transporte). Endereço
- * fora da RFC: grava `recusado` e NÃO relança (não adianta tentar de novo). Nos dois casos a unidade segue pendente.
+ * Falha do servidor de e-mail (ou qualquer erro): grava `falhou` e relança (a fila tenta de novo pela política do
+ * transporte). Só endereço fora da RFC ({@see RfcComplianceException}) vira `recusado` e não relança. Nos dois casos a
+ * unidade segue pendente.
  *
- * RISCO QUE SOBRA: se o worker morrer depois de o servidor aceitar o e-mail e antes do commit, a unidade continua sem a
- * marca e a mensagem volta à fila depois do prazo da entrega: o e-mail sai uma segunda vez (preferimos repetir a perder).
+ * RISCOS QUE SOBRAM (sem trava, por decisão do Coordenador):
+ *  - worker morto depois de o servidor aceitar o e-mail e antes do UPDATE: a mensagem volta à fila e o e-mail sai de novo;
+ *  - duas entregas AO MESMO TEMPO da mesma mensagem (só com mais de um worker ou entrega depois do prazo) podem mandar duas
+ *    vezes; o UPDATE condicional garante só uma marca;
+ *  - link novo durante o envio: o link antigo já saiu (e morreu na hora), a unidade continua pendente e entra no próximo
+ *    "Enviar links por e-mail".
  *
  * SIGILO: não lê participação nem voto. Nada de nome, e-mail, link nem token em log, histórico ou mensagem de erro.
  */
@@ -43,7 +48,6 @@ final class EnviarLinkDaUnidadeUseCase
         private readonly UnidadeDaAssembleiaRepository $unidades,
         private readonly LinkDaUnidadeMailer $mailer,
         private readonly HistoricoDoEnvioDeLinks $historico,
-        private readonly TransacaoDoVoto $transacao,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $relogio,
     ) {
@@ -52,23 +56,26 @@ final class EnviarLinkDaUnidadeUseCase
     public function executar(EnviarLinkDaUnidade $mensagem): void
     {
         try {
-            $this->transacao->executar(fn () => $this->enviarComATrava($mensagem));
+            $this->enviar($mensagem);
         } catch (\Throwable $falha) {
             $this->aoFalhar($falha, $mensagem);
         }
     }
 
-    private function enviarComATrava(EnviarLinkDaUnidade $mensagem): void
+    private function enviar(EnviarLinkDaUnidade $mensagem): void
     {
-        $unidade = $this->unidades->buscarParaEnvioTravada($mensagem->unidadeId, $mensagem->tenantId);
+        $unidade = $this->unidades->buscarParaEnvio($mensagem->unidadeId, $mensagem->tenantId);
         if (!$this->devePassar($unidade, $mensagem)) {
-            $this->registrarSaida($mensagem, $unidade);
+            $this->gravarHistorico($mensagem, HistoricoDoEnvioDeLinks::IGNORADA);
+            $this->em->flush();
 
             return;
         }
+        $semente = $unidade->getSemente();
         $this->mailer->enviar($unidade);
-        $unidade->registrarEnvioDoLink($this->relogio->now());
-        $this->gravarHistorico($mensagem, HistoricoDoEnvioDeLinks::ENVIADO);
+        $marcou = $this->unidades->marcarEnvioDoLink($mensagem->unidadeId, $mensagem->tenantId, $semente, $this->relogio->now(), soSeNaoEnviada: true);
+        $this->gravarHistorico($mensagem, $marcou ? HistoricoDoEnvioDeLinks::ENVIADO : HistoricoDoEnvioDeLinks::IGNORADA);
+        $this->em->flush();
     }
 
     /** Confere de novo na hora de mandar. Devolve false para o "não é mais o caso" (a unidade pode nem existir). */
@@ -86,23 +93,10 @@ final class EnviarLinkDaUnidadeUseCase
             && null === $unidade->getLinkEnviadoEm();
     }
 
-    /**
-     * A unidade já recebeu (outra entrega ou o Reenviar): nada a gravar. Fora isso (sumiu, mudou de caso), a linha
-     * `ignorada` fecha a conta do andamento da tela.
-     */
-    private function registrarSaida(EnviarLinkDaUnidade $mensagem, ?UnidadeDaAssembleia $unidade): void
-    {
-        if (null !== $unidade && null !== $unidade->getLinkEnviadoEm() && (int) $unidade->getAssembleia()->getId() === $mensagem->assembleiaId) {
-            return;
-        }
-        $this->gravarHistorico($mensagem, HistoricoDoEnvioDeLinks::IGNORADA);
-    }
-
     private function aoFalhar(\Throwable $falha, EnviarLinkDaUnidade $mensagem): void
     {
-        // Endereço fora da RFC (Mime\Address no `->to()`): recusado, não volta à fila.
-        $recusado = $falha instanceof \InvalidArgumentException;
-        // Solta o que a tentativa deixou pendente na memória (a unidade já com a marca, por exemplo): só o histórico é gravado.
+        $recusado = $falha instanceof RfcComplianceException;
+        // Solta o que a tentativa deixou na memória: só o histórico é gravado.
         $this->em->clear();
         $this->gravarHistorico($mensagem, $recusado ? HistoricoDoEnvioDeLinks::RECUSADO : HistoricoDoEnvioDeLinks::FALHOU);
         $this->em->flush();
