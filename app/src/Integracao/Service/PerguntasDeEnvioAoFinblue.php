@@ -21,8 +21,11 @@ use App\Pasta\Entity\PastaDocumento;
  *
  * Quem chama confere antes se a pessoa pode EDITAR a pasta: quem só vê não recebe a pergunta.
  *
- * Custo: a triagem é em memória, pelo nome. Pasta sem candidato não faz consulta nenhuma; com candidato, uma (o vínculo) e,
- * só com vínculo ativo e pergunta a fazer, mais uma para todos os documentos juntos.
+ * O selo "Envio ao FinBlue confirmado" segue a condição de saída da API: só aparece no documento que de fato sai, com a
+ * chave do tipo ligada e sem cadeado, segredo, pasta excluída nem lixeira ({@see DocumentosParaOFinblueRepository::semImpedimento()}).
+ *
+ * Custo: a triagem é em memória, pelo nome. Pasta sem candidato nem confirmado não faz consulta nenhuma; com algum, uma (o
+ * vínculo) e, só com vínculo ativo e tipo de chave ligada, mais uma para todos os documentos juntos (selos e perguntas).
  */
 final class PerguntasDeEnvioAoFinblue
 {
@@ -56,9 +59,13 @@ final class PerguntasDeEnvioAoFinblue
         }
         $integracao = $this->integracoes->doEscritorio($tenant);
 
-        return $integracao !== null && $integracao->estaVinculada()
-            ? $confirmados + $this->perguntas($palpites, $integracao)
-            : [];
+        if ($integracao === null || !$integracao->estaVinculada()) {
+            return [];
+        }
+        $livres = $this->livres(array_map(static fn (EnvioAoFinblueNaTela $c): TipoDeDocumentoDoFinblue => $c->tipo, $confirmados) + $palpites, $integracao);
+
+        return array_intersect_key($confirmados, $livres)
+            + array_map(EnvioAoFinblueNaTela::pergunta(...), array_intersect_key($palpites, $livres));
     }
 
     /** O tipo que a pergunta deste documento mostra agora, ou nulo se ele não está esperando resposta. */
@@ -69,7 +76,9 @@ final class PerguntasDeEnvioAoFinblue
             return null;
         }
 
-        return ($this->perguntas([(int) $documento->getId() => $tipo], $integracao)[(int) $documento->getId()] ?? null)?->tipo;
+        $id = (int) $documento->getId();
+
+        return isset($this->livres([$id => $tipo], $integracao)[$id]) ? $tipo : null;
     }
 
     /** O tipo do "Sim" que ainda vale: a categoria exata dada depois dispensa a resposta. */
@@ -81,19 +90,20 @@ final class PerguntasDeEnvioAoFinblue
     }
 
     /**
-     * @param array<int, TipoDeDocumentoDoFinblue> $palpites
+     * Dos documentos pedidos, os de tipo com chave ligada e sem impedimento na pasta: uma consulta só.
      *
-     * @return array<int, EnvioAoFinblueNaTela>
+     * @param array<int, TipoDeDocumentoDoFinblue> $tipos id do documento => tipo
+     *
+     * @return array<int, true> os ids que passam (chave do id)
      */
-    private function perguntas(array $palpites, IntegracaoFinblue $integracao): array
+    private function livres(array $tipos, IntegracaoFinblue $integracao): array
     {
         $ligados = $integracao->tiposDeDocumentoLigados();
-        $palpites = array_filter($palpites, static fn (TipoDeDocumentoDoFinblue $tipo): bool => in_array($tipo, $ligados, true));
-        if ($palpites === []) {
+        $tipos = array_filter($tipos, static fn (TipoDeDocumentoDoFinblue $tipo): bool => in_array($tipo, $ligados, true));
+        if ($tipos === []) {
             return [];
         }
-        $livres = $this->documentos->semImpedimento($integracao->getTenant(), array_keys($palpites));
 
-        return array_map(EnvioAoFinblueNaTela::pergunta(...), array_intersect_key($palpites, array_flip($livres)));
+        return array_fill_keys($this->documentos->semImpedimento($integracao->getTenant(), array_keys($tipos)), true);
     }
 }
