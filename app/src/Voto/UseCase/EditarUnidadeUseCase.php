@@ -56,7 +56,12 @@ final class EditarUnidadeUseCase
                 throw new OperacaoInvalidaNaAssembleiaException('Já existe outra unidade com essa identificação e esse bloco.');
             }
         }
+        $trocouEmail = $linha->email !== $unidade->getEmail();
         $unidade->editarCadastro($linha);
         $this->unidades->salvar($unidade, flush: true);
+        if ($trocouEmail) {
+            // Um envio ao e-mail antigo pode ter marcado a unidade entre a leitura e a gravação: ela volta a "ainda não recebeu".
+            $this->unidades->zerarMarcaDoEnvio($unidadeId, (int) $tenant->getId());
+        }
     }
 }

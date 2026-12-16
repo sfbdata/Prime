@@ -164,7 +164,7 @@ final class AssembleiaRepositoriosTest extends KernelTestCase
         self::assertSame([$semEnvio->getId()], $repositorio->idsParaEnvioDoLink($assembleia), 'os ids do envio a todos são os mesmos da lista');
     }
 
-    #[TestDox('Envio do link: a unidade só é achada no escritório da mensagem; a marca só pega com a semente usada')]
+    #[TestDox('Envio do link: a unidade só é achada no escritório da mensagem; a marca só pega com a semente e o e-mail usados')]
     public function testUnidadeParaEnvioConfereOEscritorioEASemente(): void
     {
         $assembleia = AssembleiaFactory::createOne()->_real();
@@ -174,14 +174,17 @@ final class AssembleiaRepositoriosTest extends KernelTestCase
         $id = (int) $unidade->getId();
         $tenant = (int) $assembleia->getTenant()->getId();
         $agora = new \DateTimeImmutable();
+        $email = $unidade->getEmail();
 
         self::assertSame($unidade->getId(), $repositorio->buscarParaEnvio($id, $tenant)?->getId());
         self::assertNull($repositorio->buscarParaEnvio($id, (int) $outro->getId()));
-        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, 'semente-velha', $agora, true), 'semente trocada: não marca');
-        self::assertFalse($repositorio->marcarEnvioDoLink($id, (int) $outro->getId(), $unidade->getSemente(), $agora, true), 'outro escritório: não marca');
-        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, true));
-        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, true), 'já marcada: a fila não marca de novo');
-        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $agora, false), 'o Reenviar marca por cima, só com a semente');
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, 'semente-velha', $email, $agora, true), 'semente trocada: não marca');
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, (int) $outro->getId(), $unidade->getSemente(), $email, $agora, true), 'outro escritório: não marca');
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), 'antigo@exemplo.com', $agora, true), 'e-mail corrigido no meio: não marca');
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), 'antigo@exemplo.com', $agora, false), 'nem pelo Reenviar');
+        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, true));
+        self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, true), 'já marcada: a fila não marca de novo');
+        self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, false), 'o Reenviar marca por cima, só com a semente');
         self::assertSame(1, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));
         $repositorio->zerarMarcaDoEnvio($id, $tenant);
         self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));

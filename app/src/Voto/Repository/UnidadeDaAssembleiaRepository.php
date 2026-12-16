@@ -155,22 +155,23 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
 
     /**
      * Grava "link enviado em" SÓ se a unidade ainda tem a semente com que o e-mail foi montado (um "Gerar novo link" no
-     * meio troca a semente e este UPDATE não pega). Com `$soSeNaoEnviada`, também exige que ninguém tenha marcado antes
+     * meio troca a semente e este UPDATE não pega) E o mesmo e-mail para onde ele foi (corrigir o e-mail no meio também
+     * não marca: o endereço novo ainda não recebeu). Com `$soSeNaoEnviada`, também exige que ninguém tenha marcado antes
      * (o envio da fila); o "Reenviar" passa false, porque a marca anterior pode existir. Devolve false com zero linhas:
-     * houve link novo ou outro envio no meio, e a unidade não é marcada.
+     * houve link novo, e-mail corrigido ou outro envio no meio, e a unidade não é marcada.
      */
-    public function marcarEnvioDoLink(int $id, int $tenantId, string $semente, \DateTimeImmutable $agora, bool $soSeNaoEnviada): bool
+    public function marcarEnvioDoLink(int $id, int $tenantId, string $semente, ?string $email, \DateTimeImmutable $agora, bool $soSeNaoEnviada): bool
     {
-        $sql = 'UPDATE voto.assembleia_unidade SET link_enviado_em = :agora WHERE id = :id AND tenant_id = :tenant AND semente = :semente'
+        $sql = 'UPDATE voto.assembleia_unidade SET link_enviado_em = :agora WHERE id = :id AND tenant_id = :tenant AND semente = :semente AND email = :email'
             . ($soSeNaoEnviada ? ' AND link_enviado_em IS NULL' : '');
 
         return 1 === $this->getEntityManager()->getConnection()->executeStatement(
             $sql,
-            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $id, 'tenant' => $tenantId, 'semente' => $semente],
+            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $id, 'tenant' => $tenantId, 'semente' => $semente, 'email' => $email],
         );
     }
 
-    /** "Gerar novo link": depois de a semente nova estar gravada, zera a marca que um envio do link antigo possa ter deixado. */
+    /** "Gerar novo link" ou e-mail trocado: depois de gravar, zera a marca que um envio do link antigo (ou ao e-mail antigo) possa ter deixado. */
     public function zerarMarcaDoEnvio(int $id, int $tenantId): void
     {
         $this->getEntityManager()->getConnection()->executeStatement(

@@ -190,6 +190,9 @@ class UnidadeDaAssembleia implements TenantAware
         $this->situacao = $linha->situacao;
         $this->fracao = $linha->fracao;
         $this->responsavel = $linha->responsavel;
+        if ($linha->email !== $this->email) {
+            $this->linkEnviadoEm = null;
+        }
         $this->email = $linha->email;
         $this->telefone = $linha->telefone;
         $this->cpf = $linha->cpf;
@@ -198,8 +201,9 @@ class UnidadeDaAssembleia implements TenantAware
 
     /**
      * Correção do contato com a votação aberta: só responsável, e-mail, telefone e CPF. Unidade, bloco, situação, fração e
-     * aptidão (o que entra no hash da lista), o link e a hora do último envio não mudam. Quem confere se pode (votação
-     * acabada, unidade que já votou) é o UseCase.
+     * aptidão (o que entra no hash da lista) e o link não mudam. E-mail trocado: o link foi para o endereço antigo, então a
+     * unidade volta a "ainda não recebeu" e entra no próximo "Enviar links por e-mail" (nada sai sozinho; o histórico do
+     * envio antigo fica no `audit_log`). Quem confere se pode (votação acabada, unidade que já votou) é o UseCase.
      */
     public function corrigirContato(LinhaDeUnidade $linha): void
     {
@@ -208,6 +212,7 @@ class UnidadeDaAssembleia implements TenantAware
             $this->codigoHash = null;
             $this->codigoDesafioHash = null;
             $this->codigoExpiraEm = null;
+            $this->linkEnviadoEm = null;
         }
         $this->responsavel = $linha->responsavel;
         $this->email = $linha->email;

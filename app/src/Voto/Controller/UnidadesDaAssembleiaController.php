@@ -178,8 +178,8 @@ final class UnidadesDaAssembleiaController extends AbstractController
             if (!$usuario instanceof User) {
                 throw $this->createAccessDeniedException();
             }
-            $corrigir->executar($tenant, $id, $unidade, $campos, $usuario);
-            $this->avisar('voto.assembleia.gestor.unidades.corrigir.corrigido');
+            $faltaReenviar = $corrigir->executar($tenant, $id, $unidade, $campos, $usuario);
+            $this->avisar('voto.assembleia.gestor.unidades.corrigir.' . ($faltaReenviar ? 'corrigido_email' : 'corrigido'));
         });
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
