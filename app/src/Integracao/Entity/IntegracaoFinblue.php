@@ -75,6 +75,15 @@ class IntegracaoFinblue implements Auditavel, TenantAware
     #[ORM\Column(name: 'ultima_consulta_pastas', type: 'integer', nullable: true)]
     private ?int $ultimaConsultaPastas = null;
 
+    #[ORM\Column(name: 'envia_contrato', type: 'boolean', options: ['default' => false])]
+    private bool $enviaContrato = false;
+
+    #[ORM\Column(name: 'envia_identificacao', type: 'boolean', options: ['default' => false])]
+    private bool $enviaIdentificacao = false;
+
+    #[ORM\Column(name: 'modo_dos_documentos', length: 10, enumType: ModoDosDocumentosFinblue::class, options: ['default' => 'referencia'])]
+    private ModoDosDocumentosFinblue $modoDosDocumentos = ModoDosDocumentosFinblue::Referencia;
+
     #[ORM\Column(name: 'ultimo_evento', length: 40, nullable: true, enumType: EventoDaIntegracaoFinblue::class)]
     private ?EventoDaIntegracaoFinblue $ultimoEvento = null;
 
@@ -130,6 +139,10 @@ class IntegracaoFinblue implements Auditavel, TenantAware
         $this->vinculadoPor = $this->codigoGeradoPor;
         $this->ultimaConsultaEm = null;
         $this->ultimaConsultaPastas = null;
+        // Vínculo novo começa desligado: o código pode ligar outra conta do FinBlue, e contrato ou RG não saem sem nova escolha.
+        $this->enviaContrato = false;
+        $this->enviaIdentificacao = false;
+        $this->modoDosDocumentos = ModoDosDocumentosFinblue::Referencia;
         $this->esquecerCodigo();
         $this->estado = EstadoDaIntegracaoFinblue::Vinculado;
         $this->marcar(EventoDaIntegracaoFinblue::Vinculado, $agora);
@@ -159,6 +172,42 @@ class IntegracaoFinblue implements Auditavel, TenantAware
     {
         $this->exigirVinculo();
         $this->marcar(EventoDaIntegracaoFinblue::SincronizacaoPedida, $agora);
+    }
+
+    /**
+     * Liga ou desliga o envio dos contratos de honorários da pasta (desenho: padrão desligado). Só com vínculo. Sem
+     * mudança, nada é gravado nem entra no histórico.
+     */
+    public function enviarContrato(bool $enviar, \DateTimeImmutable $agora): void
+    {
+        $this->exigirVinculo();
+        if ($this->enviaContrato === $enviar) {
+            return;
+        }
+        $this->enviaContrato = $enviar;
+        $this->marcar($enviar ? EventoDaIntegracaoFinblue::ContratoLigado : EventoDaIntegracaoFinblue::ContratoDesligado, $agora);
+    }
+
+    /** O mesmo para o documento de identificação do cliente. */
+    public function enviarIdentificacao(bool $enviar, \DateTimeImmutable $agora): void
+    {
+        $this->exigirVinculo();
+        if ($this->enviaIdentificacao === $enviar) {
+            return;
+        }
+        $this->enviaIdentificacao = $enviar;
+        $this->marcar($enviar ? EventoDaIntegracaoFinblue::IdentificacaoLigada : EventoDaIntegracaoFinblue::IdentificacaoDesligada, $agora);
+    }
+
+    /** Por referência ou por cópia (padrão: referência). Só com vínculo; sem mudança, nada é gravado. */
+    public function escolherModoDosDocumentos(ModoDosDocumentosFinblue $modo, \DateTimeImmutable $agora): void
+    {
+        $this->exigirVinculo();
+        if ($this->modoDosDocumentos === $modo) {
+            return;
+        }
+        $this->modoDosDocumentos = $modo;
+        $this->marcar($modo === ModoDosDocumentosFinblue::Copia ? EventoDaIntegracaoFinblue::DocsPorCopia : EventoDaIntegracaoFinblue::DocsPorReferencia, $agora);
     }
 
     /**
@@ -224,6 +273,11 @@ class IntegracaoFinblue implements Auditavel, TenantAware
         return $this->organizacaoNome;
     }
 
+    public function estaVinculada(): bool
+    {
+        return $this->tokenResumo !== null;
+    }
+
     public function getVinculadoEm(): ?\DateTimeImmutable
     {
         return $this->vinculadoEm;
@@ -237,6 +291,35 @@ class IntegracaoFinblue implements Auditavel, TenantAware
     public function getUltimaConsultaEm(): ?\DateTimeImmutable
     {
         return $this->ultimaConsultaEm;
+    }
+
+    public function enviaContrato(): bool
+    {
+        return $this->enviaContrato;
+    }
+
+    public function enviaIdentificacao(): bool
+    {
+        return $this->enviaIdentificacao;
+    }
+
+    /** @return list<TipoDeDocumentoDoFinblue> os documentos da pasta que o escritório deixou sair (vazia: nenhum) */
+    public function tiposDeDocumentoLigados(): array
+    {
+        $ligados = [];
+        if ($this->enviaContrato) {
+            $ligados[] = TipoDeDocumentoDoFinblue::ContratoDeHonorarios;
+        }
+        if ($this->enviaIdentificacao) {
+            $ligados[] = TipoDeDocumentoDoFinblue::Identificacao;
+        }
+
+        return $ligados;
+    }
+
+    public function getModoDosDocumentos(): ModoDosDocumentosFinblue
+    {
+        return $this->modoDosDocumentos;
     }
 
     public function getUltimaConsultaPastas(): ?int

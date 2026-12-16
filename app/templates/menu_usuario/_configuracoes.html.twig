@@ -176,7 +176,7 @@
                         <div class="bjcf-fb" data-bjcf-fb data-fbcard data-estado=""
                              data-url="{{ path('perfil_configuracoes_finblue') }}" data-url-codigo="{{ path('perfil_configuracoes_finblue_codigo') }}"
                              data-url-cancelar="{{ path('perfil_configuracoes_finblue_cancelar') }}" data-url-sincronizar="{{ path('perfil_configuracoes_finblue_sincronizar') }}"
-                             data-url-desvincular="{{ path('perfil_configuracoes_finblue_desvincular') }}" data-conta="{{ current_tenant().id }}"
+                             data-url-desvincular="{{ path('perfil_configuracoes_finblue_desvincular') }}" data-url-documentos="{{ path('perfil_configuracoes_finblue_documentos') }}" data-conta="{{ current_tenant().id }}"
                              data-msg-copiado="{{ (_fb ~ 'msg_copiado')|trans }}" data-msg-nao-copiou="{{ (_fb ~ 'msg_nao_copiou')|trans }}"
                              data-msg-expirou="{{ (_fb ~ 'msg_expirou')|trans }}" data-msg-sincronizar="{{ (_fb ~ 'msg_sincronizar')|trans }}"
                              data-msg-desvinculado="{{ (_fb ~ 'msg_desvinculado')|trans }}" data-msg-falha="{{ (_fb ~ 'msg_falha')|trans }}">
@@ -209,6 +209,25 @@
                                     <span><span class="bjcf-fb-r">{{ (_fb ~ 'vinculado_em')|trans }}</span><br><b data-fb-em></b></span>
                                     <span><span class="bjcf-fb-r">{{ (_fb ~ 'por')|trans }}</span><br><b data-fb-por></b></span>
                                     <span><span class="bjcf-fb-r">{{ (_fb ~ 'ultima_consulta')|trans }}</span><br><b data-fb-ult></b></span>
+                                </div>
+                                <div class="bjcf-fb-docs" data-fbdocs>
+                                    <div class="bjcf-fb-rotulo">{{ (_fb ~ 'docs_titulo')|trans }}</div>
+                                    <div class="bjcf-fb-docs-texto">{{ (_fb ~ 'docs_texto')|trans }}</div>
+                                    <div class="bjcf-mods">
+                                        {% for _d in ['contrato', 'identificacao'] %}
+                                            <button type="button" class="bjcf-mod" role="switch" aria-checked="false" data-fb="doc-{{ _d }}">
+                                                <span class="bjcf-mod-nome">{{ (_fb ~ 'docs_' ~ _d)|trans }}</span>
+                                                <span class="bjcf-mod-estado" data-on="{{ 'menu.usuario.configuracoes.modulo_ativado'|trans }}" data-off="{{ 'menu.usuario.configuracoes.modulo_desativado'|trans }}">{{ 'menu.usuario.configuracoes.modulo_desativado'|trans }}</span>
+                                                <span class="bjcf-mod-chave" aria-hidden="true"><span></span></span>
+                                            </button>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="bjcf-fb-modos" data-fb-modos hidden>
+                                        {% for _k in ['referencia', 'copia'] %}
+                                            <button type="button" class="bjcf-fb-modo" data-fb="modo-{{ _k }}" aria-pressed="false"><b>{{ (_fb ~ 'docs_modo_' ~ _k)|trans }}</b><br>{{ (_fb ~ 'docs_modo_' ~ _k ~ '_texto')|trans }}</button>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="bjcf-fb-docs-sigilo"><i class="bi bi-shield-lock"></i> {{ (_fb ~ 'docs_sigilo')|trans }}</div>
                                 </div>
                                 <div class="bjcf-fb-botoes bjcf-fb-acoes" data-fb-acoes>
                                     <button type="button" class="bjcf-fb-b" data-fb="sincronizar"><i class="bi bi-arrow-repeat"></i>{{ (_fb ~ 'sincronizar')|trans }}</button>

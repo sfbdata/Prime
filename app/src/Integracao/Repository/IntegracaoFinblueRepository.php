@@ -8,6 +8,7 @@ use App\Entity\Tenant\Tenant;
 use App\Integracao\Entity\IntegracaoFinblue;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -40,6 +41,21 @@ class IntegracaoFinblueRepository extends ServiceEntityRepository
             ->setParameter('resumo', $resumo)
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * A linha do escritório como está no banco agora, travada até o fim da transação: quem responde "Enviar ao FinBlue?"
+     * não pode cruzar com um vínculo novo, que apaga as respostas e pode ser de outra conta. Exige transação aberta.
+     */
+    public function doEscritorioParaResponder(Tenant $tenant): ?IntegracaoFinblue
+    {
+        return $this->createQueryBuilder('i')
+            ->andWhere('i.tenant = :tenant')
+            ->setParameter('tenant', $tenant)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
             ->getOneOrNullResult();
     }
 

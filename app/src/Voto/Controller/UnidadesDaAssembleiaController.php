@@ -15,15 +15,18 @@ use App\Voto\Service\GuardaDaEquipeDoVoto;
 use App\Voto\Service\LinkDaUnidadeMailer;
 use App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase;
 use App\Voto\UseCase\EditarUnidadeUseCase;
+use App\Voto\UseCase\EnfileirarEnvioDosLinksUseCase;
 use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarNovoLinkDaUnidadeUseCase;
 use App\Voto\UseCase\ImportarUnidadesUseCase;
+use App\Voto\UseCase\ObterAndamentoDoEnvioDeLinksUseCase;
 use App\Voto\UseCase\ObterAssembleiaUseCase;
 use App\Voto\UseCase\ObterUnidadesDaAssembleiaUseCase;
 use App\Voto\UseCase\RegistrarOcorrenciaUseCase;
 use App\Voto\UseCase\RemoverUnidadeUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +36,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * "Unidades e links" da assembleia (spec voto-assembleia-condominio, seções 1.4 e 1.6): colar a lista de unidades
  * (relatório de inválidas e duplicadas), remover unidade, copiar link e mensagem, gerar novo link e enviar os links
- * por e-mail em lotes de 25, e registrar uma ocorrência da unidade (spec voto-avaliacoes-do-conselho-1611).
+ * por e-mail (todas as unidades de uma vez, pela fila; o Reenviar de uma unidade é na hora), e registrar uma ocorrência da unidade (spec voto-avaliacoes-do-conselho-1611).
  */
 #[Route('/voto/assembleias/{id}/unidades', requirements: ['id' => '\d+', 'unidade' => '\d+'])]
 final class UnidadesDaAssembleiaController extends AbstractController
@@ -46,7 +49,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
     }
 
     #[Route('', name: 'voto_assembleia_unidades', methods: ['GET'])]
-    public function unidades(int $id, ObterUnidadesDaAssembleiaUseCase $obter, LinkDaUnidadeMailer $mailer): Response
+    public function unidades(int $id, Request $request, ObterUnidadesDaAssembleiaUseCase $obter, LinkDaUnidadeMailer $mailer): Response
     {
         $tenant = $this->guarda->exigir();
         try {
@@ -59,7 +62,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             'tela' => $tela,
             'assembleia' => $tela->assembleia,
             'relatorio' => $this->avisos->retirarRelatorio(),
-            'lote_do_envio' => EnviarLinksPorEmailUseCase::LOTE,
+            'acompanhar_envio' => $request->query->getBoolean('acompanhar'),
             // Prévia do e-mail na janela de confirmação do envio (só depois de publicada; nada é enviado aqui).
             'previa_do_email' => $tela->assembleia->publicada() ? $mailer->previa($tela->assembleia) : null,
         ]);
@@ -186,8 +189,9 @@ final class UnidadesDaAssembleiaController extends AbstractController
     public function novoLink(int $id, int $unidade, Request $request, GerarNovoLinkDaUnidadeUseCase $gerar): RedirectResponse
     {
         $tenant = $this->guarda->exigir();
-        $this->executar($request, $id, function () use ($gerar, $tenant, $id, $unidade): void {
-            $gerar->executar($tenant, $id, $unidade);
+        $usuario = $this->getUser();
+        $this->executar($request, $id, function () use ($gerar, $tenant, $id, $unidade, $usuario): void {
+            $gerar->executar($tenant, $id, $unidade, $usuario instanceof User ? $usuario : null);
             $this->avisar('voto.assembleia.gestor.aviso.novo_link');
         });
 
@@ -216,20 +220,38 @@ final class UnidadesDaAssembleiaController extends AbstractController
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
     }
 
+    /** Põe na fila todas as unidades pendentes e volta na hora; a tela acompanha pelo andamento. */
     #[Route('/enviar-links', name: 'voto_assembleia_unidades_enviar', methods: ['POST'])]
-    public function enviar(int $id, Request $request, EnviarLinksPorEmailUseCase $enviar): RedirectResponse
+    public function enviar(int $id, Request $request, EnfileirarEnvioDosLinksUseCase $enfileirar): RedirectResponse
     {
         $tenant = $this->guarda->exigir();
-        $this->executar($request, $id, fn () => $this->avisarEnvio($enviar->executar($tenant, $id)));
+        $usuario = $this->getUser();
+        $this->executar($request, $id, fn () => $enfileirar->executar($tenant, $id, $usuario instanceof User ? $usuario : null));
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id]);
+        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, 'acompanhar' => 1]);
+    }
+
+    /** Só leitura: os números do último envio a todos, sem dado pessoal. Mesma permissão da tela. */
+    #[Route('/andamento-do-envio', name: 'voto_assembleia_unidades_andamento', methods: ['GET'])]
+    public function andamento(int $id, ObterAndamentoDoEnvioDeLinksUseCase $andamento): JsonResponse
+    {
+        $tenant = $this->guarda->exigir();
+        try {
+            $resposta = new JsonResponse($andamento->executar($tenant, $id)->paraJson());
+        } catch (AssembleiaNaoEncontradaException) {
+            throw $this->createNotFoundException();
+        }
+        $resposta->headers->set('Cache-Control', 'no-store, private');
+
+        return $resposta;
     }
 
     #[Route('/{unidade}/reenviar', name: 'voto_assembleia_unidade_reenviar', methods: ['POST'])]
     public function reenviar(int $id, int $unidade, Request $request, EnviarLinksPorEmailUseCase $enviar): RedirectResponse
     {
         $tenant = $this->guarda->exigir();
-        $this->executar($request, $id, fn () => $this->avisarEnvio($enviar->executar($tenant, $id, $unidade)));
+        $usuario = $this->getUser();
+        $this->executar($request, $id, fn () => $this->avisarEnvio($enviar->executar($tenant, $id, $unidade, $usuario instanceof User ? $usuario : null)));
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
     }

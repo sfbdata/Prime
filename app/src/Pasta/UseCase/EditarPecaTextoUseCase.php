@@ -89,8 +89,7 @@ final class EditarPecaTextoUseCase
 
         $htmlLimpo  = $this->sanitizador->sanitizar($conteudoHtml, $doc->getTenant()?->getId());
         $armazenado = $this->armazenamento->gravar($chave, FonteDeConteudo::deTexto($htmlLimpo));
-        $doc->setTamanhoBytes($armazenado->tamanhoBytes);
-        $doc->setSha256(Sha256DeArquivo::deTexto($htmlLimpo));
+        $doc->trocarConteudo($armazenado->tamanhoBytes, Sha256DeArquivo::deTexto($htmlLimpo));
         $doc->marcarModificadoEm($this->clock->now());
 
         if ($novoTitulo !== null) {
