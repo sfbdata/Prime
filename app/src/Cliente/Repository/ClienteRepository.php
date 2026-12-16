@@ -175,6 +175,37 @@ class ClienteRepository extends ServiceEntityRepository
     private const NOME_NORMALIZADO_SQL = "trim(regexp_replace(lower(unaccent(%s)), '[^a-z0-9]+', ' ', 'g'))";
 
     /**
+     * O mesmo {@see \App\Cliente\Service\NomeNormalizado::de()}, letra por letra: tira os sinais de acento da forma
+     * decomposta em vez de usar `unaccent`, que também troca o que não é acento ("º" por "o", "ø" por "o", "ß" por "ss").
+     */
+    private const NOME_COMPARAVEL_SQL = "btrim(regexp_replace(lower(regexp_replace(normalize(%s, NFD), '[\\u0300-\\u036F\\u1AB0-\\u1ABD\\u1DC0-\\u1DFF\\u20D0-\\u20DC\\uFE20-\\uFE2F]+', '', 'g')), '[^a-z0-9]+', ' ', 'g'))";
+
+    /**
+     * Os clientes DESTE escritório cujo nome comparável contém o trecho, com a posição dele no nome, filtrados no banco e
+     * sem montar entidade (a Nova Pasta pergunta a cada tecla). Sem permissão aplicada: quem chama filtra.
+     * Tenant explícito: não depende do TenantFilter.
+     *
+     * @param string $trecho já comparável ({@see \App\Cliente\Service\NomeNormalizado::de()})
+     *
+     * @return list<array{id: int, nome: string, posicao: int}> em ordem de posição; `nome` é o comparável
+     */
+    public function idsPeloTrechoDoNome(string $trecho, Tenant $tenant): array
+    {
+        if ($trecho === '') {
+            return [];
+        }
+        $sql = sprintf(
+            'SELECT n.id, n.nome, position(:trecho IN n.nome) AS posicao FROM ('
+            . ' SELECT c.id, %s AS nome FROM cliente c LEFT JOIN cliente_pf pf ON pf.id = c.id LEFT JOIN cliente_pj pj ON pj.id = c.id'
+            . ' WHERE c.tenant_id = :tenant OFFSET 0) n WHERE position(:trecho IN n.nome) > 0 ORDER BY posicao, n.nome, n.id',
+            sprintf(self::NOME_COMPARAVEL_SQL, 'COALESCE(pf.nome_completo, pj.razao_social)'),
+        );
+        $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, ['trecho' => $trecho, 'tenant' => $tenant->getId()]);
+
+        return array_map(static fn (array $l): array => ['id' => (int) $l['id'], 'nome' => (string) $l['nome'], 'posicao' => (int) $l['posicao']], $linhas);
+    }
+
+    /**
      * Inteligência cadastral (F-A): quantos OUTROS clientes do mesmo tipo (PF ou PJ), DESTE escritório, têm o nome
      * normalizado igual ao do cliente e documento (em dígitos) diferente: os homônimos. Contado no banco, sem teto.
      * Tenant explícito: não depende do TenantFilter.
