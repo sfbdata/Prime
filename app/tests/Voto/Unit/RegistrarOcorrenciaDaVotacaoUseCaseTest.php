@@ -131,20 +131,25 @@ final class RegistrarOcorrenciaDaVotacaoUseCaseTest extends TestCase
     #[TestDox('A pauta precisa ser da assembleia da unidade: pauta de outra assembleia é recusada')]
     public function testPautaDeOutraAssembleia(): void
     {
-        $this->pautas->method('buscarDaAssembleia')->willReturn(null);
+        $this->pautas->method('buscarTravadaDaAssembleia')->willReturn(null);
 
         $this->assertRecusa('voto.assembleia.cedula.ocorrencia.pauta_invalida', 'Sobre a pauta', 99);
     }
 
-    #[TestDox('Com pauta da assembleia, a ocorrência guarda a pauta')]
+    #[TestDox('Com pauta da assembleia, a ocorrência guarda a pauta, travada ANTES da unidade (a ordem do voto)')]
     public function testComPauta(): void
     {
         $pauta = $this->pautaBase;
-        $this->pautas->method('buscarDaAssembleia')->willReturn($pauta);
+        $this->pautas->expects(self::once())->method('buscarTravadaDaAssembleia')->willReturnCallback(function () use ($pauta): PautaDaAssembleia {
+            self::assertSame([], $this->travadas, 'a pauta é travada antes da unidade');
+
+            return $pauta;
+        });
 
         $ocorrencia = $this->caso()->executar(self::TOKEN, 10, 'Sobre a pauta');
 
         self::assertSame($pauta, $ocorrencia->getPauta());
+        self::assertCount(1, $this->travadas);
     }
 
     #[TestDox('Token que não leva a nenhuma unidade: cédula não encontrada, nada gravado')]

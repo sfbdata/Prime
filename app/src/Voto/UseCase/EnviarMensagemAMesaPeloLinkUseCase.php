@@ -24,7 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * O morador escreve à mesa pelo link pessoal da unidade, sem conta (Canal com a mesa, desenho 18 de 09/12/26). Por
  * votação: a pauta é obrigatória, da MESMA assembleia da unidade, não retirada e do bloco dela (guarda de posse). Texto
  * de 1 a 1000 caracteres; no máximo 20 mensagens por unidade em cada assembleia (o link não tem login: o limite segura
- * abuso). O limite é atômico: a linha da unidade é travada antes da contagem, dentro da transação.
+ * abuso). O limite é atômico: a linha da unidade é travada antes da contagem, dentro da transação, e a da pauta antes dela.
  *
  * Só em assembleia publicada e não arquivada. Nome e unidade congelados na gravação. Token que não leva a nenhuma
  * unidade: {@see CedulaNaoEncontradaException}. Recusa de negócio: {@see OperacaoInvalidaNaAssembleiaException}.
@@ -52,6 +52,9 @@ final class EnviarMensagemAMesaPeloLinkUseCase
         $texto = TextoDoCanalDaMesa::valido($texto, $this->tradutor);
 
         return $this->transacao->executar(function () use ($unidade, $pautaId, $texto): MensagemDaMesa {
+            // Ordem única de bloqueio: pauta e depois a unidade, a mesma do voto ({@see RegistrarVotoUseCase}). Ao contrário,
+            // o INSERT pediria a pauta pela chave estrangeira com a unidade já presa, e o voto no mesmo instante travaria.
+            $pauta = null === $pautaId ? null : $this->pautas->buscarTravadaDaAssembleia($pautaId, $unidade->getAssembleia());
             // A trava serializa dois envios do mesmo morador: a contagem abaixo já enxerga o que o outro gravou.
             $unidade = $this->unidades->buscarDaAssembleiaTravada((int) $unidade->getId(), $unidade->getAssembleia()) ?? throw new CedulaNaoEncontradaException();
             $assembleia = $unidade->getAssembleia();
@@ -63,7 +66,7 @@ final class EnviarMensagemAMesaPeloLinkUseCase
             }
             $mensagem = new MensagemDaMesa(
                 $assembleia,
-                $this->pautaDaUnidade($unidade, $pautaId),
+                $this->pautaDaUnidade($unidade, $pauta),
                 $unidade,
                 null,
                 QualificacaoDoEleitor::nome($unidade),
@@ -77,9 +80,9 @@ final class EnviarMensagemAMesaPeloLinkUseCase
         });
     }
 
-    private function pautaDaUnidade(UnidadeDaAssembleia $unidade, ?int $pautaId): PautaDaAssembleia
+    /** A pauta pedida, já travada, se for visível à unidade. */
+    private function pautaDaUnidade(UnidadeDaAssembleia $unidade, ?PautaDaAssembleia $pauta): PautaDaAssembleia
     {
-        $pauta = null === $pautaId ? null : $this->pautas->buscarDaAssembleia($pautaId, $unidade->getAssembleia());
         if (null === $pauta || $pauta->retirada() || !$pauta->aceitaBloco($unidade->getBloco())) {
             throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.canal.escolha_votacao'));
         }
