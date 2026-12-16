@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\UseCase;
 
 use App\Entity\Tenant\Tenant;
+use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
@@ -29,8 +30,11 @@ final class ArquivarAssembleiaUseCase
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
         $this->transacao->executar(function () use ($assembleia, $motivo, $por, $agora): void {
-            foreach ($assembleia->getPautas() as $pauta) {
-                $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
+            // Em id crescente, como a inclusão de participante e a exclusão do histórico: ordem fixa evita impasse.
+            $ids = array_map(static fn (PautaDaAssembleia $pauta): int => (int) $pauta->getId(), $assembleia->getPautas()->toArray());
+            sort($ids);
+            foreach ($ids as $id) {
+                $this->pautas->buscarTravadaDaAssembleia($id, $assembleia);
             }
             $assembleia->arquivar($motivo, $por, $agora);
         });

@@ -173,7 +173,7 @@ final class ObterAtaDaAssembleiaUseCase
         foreach ($participacoes as $participacao) {
             $votouEm[(int) $participacao->getUnidade()->getId()] = $participacao->getRegistradaEm();
         }
-        $repetidas = IdentificacaoDaUnidade::repetidas($unidades);
+        $repetidas = IdentificacaoDaUnidade::repetidasNaPauta($unidades, $pauta);
         $linhas = [];
         foreach ($unidades as $unidade) {
             if (!$pauta->aceitaUnidade($unidade)) {

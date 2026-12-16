@@ -98,7 +98,7 @@ nunca erro 500.
 | Lista ainda não travada | "A votação ainda não começou: inclua pela lista." (o caminho de hoje) |
 | Assembleia arquivada ou com todas as pautas encerradas | "A assembleia já terminou: não é possível incluir participante." |
 | Histórico excluído | a recusa que já existe (`BarreiraDoHistoricoExcluidoListener`, rota nova na lista) |
-| Motivo com menos de 5 ou mais de 500 caracteres | "Informe o motivo da inclusão." |
+| Motivo com menos de 5 ou mais de 500 caracteres | "Informe o motivo da inclusão, com 5 a 500 caracteres." |
 | Unidade e bloco repetidos na assembleia | "Esta unidade já está na lista." |
 | Situação que não permite votar | "Só é possível incluir participante apto a votar." |
 | Peso por fração, sem fração válida | a mensagem que a lista já usa |
@@ -122,6 +122,8 @@ Um método só, `PautaDaAssembleia::aceitaUnidade(UnidadeDaAssembleia)`, junta o
 | `RegistrarVotoUseCase` | `aceitaUnidade()` no lugar de `aceitaBloco()` (segunda barreira: pauta encerrada já não recebe voto) |
 | `MontarPainelDeUnidadesUseCase`, `GerarDocumentoDeAuditoriaUseCase`, `ObterAtaDaAssembleiaUseCase` | a unidade não aparece como "não votou" na pauta que não é dela |
 | `MontarCanalDoEleitorUseCase`, `EnviarMensagemAMesaPeloLinkUseCase`, `MontarFormularioDaOcorrenciaUseCase`, `RegistrarOcorrenciaDaVotacaoUseCase` | só as pautas da unidade |
+| `IdentificacaoDaUnidade` (painel e relação da ata) | o bloco só aparece se a identificação repetia na lista que valia para a pauta |
+| `ArquivarAssembleiaUseCase` | trava as pautas em id crescente, a mesma ordem da inclusão, para não haver impasse |
 | `Assembleia::reiniciarSimulacao()` | volta tudo para a versão 1: limpa as colunas novas das unidades e das pautas |
 | `DuplicarAssembleiaUseCase` | nada: a cópia nasce com todas na versão 1 |
 | `ListarQuemNaoVotouUseCase`, `PresentesDaAssembleia`, envio de links | nada: só olham pauta não encerrada, quem votou ou quem falta receber |

@@ -54,7 +54,7 @@ final class MontarPainelDeUnidadesUseCase
         foreach ($this->participacoes->listarNominalDaPauta($pauta) as $participacao) {
             $votaram[(int) $participacao->getUnidade()->getId()] = true;
         }
-        $repetidas = IdentificacaoDaUnidade::repetidas($todas);
+        $repetidas = IdentificacaoDaUnidade::repetidasNaPauta($todas, $pauta);
         $daPauta = array_values(array_filter($todas, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaUnidade($u)));
         usort($daPauta, static fn (UnidadeDaAssembleia $x, UnidadeDaAssembleia $y): int => strnatcasecmp($x->getBloco(), $y->getBloco()) ?: strnatcasecmp($x->getIdentificacao(), $y->getIdentificacao()));
 

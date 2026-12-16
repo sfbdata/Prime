@@ -747,8 +747,13 @@ class PautaDaAssembleia implements TenantAware, Auditavel
      */
     public function aceitaUnidade(UnidadeDaAssembleia $unidade): bool
     {
-        return (null === $this->versaoDaLista || $unidade->getVersaoDaLista() <= $this->versaoDaLista)
-            && $this->aceitaBloco($unidade->getBloco());
+        return $this->jaEstavaNaLista($unidade) && $this->aceitaBloco($unidade->getBloco());
+    }
+
+    /** A unidade já estava na lista quando a pauta encerrou (sem olhar o bloco); na pauta não encerrada, sempre. */
+    public function jaEstavaNaLista(UnidadeDaAssembleia $unidade): bool
+    {
+        return null === $this->versaoDaLista || $unidade->getVersaoDaLista() <= $this->versaoDaLista;
     }
 
     public function getVersaoDaLista(): ?int

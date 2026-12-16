@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Service;
 
+use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 
 /**
@@ -31,6 +32,19 @@ final class IdentificacaoDaUnidade
             array_count_values(array_map(static fn (UnidadeDaAssembleia $u): string => $u->getIdentificacao(), $unidades)),
             static fn (int $n): bool => $n > 1,
         );
+    }
+
+    /**
+     * As repetidas na lista que valia para a pauta: a unidade incluída depois do encerramento não muda como as outras
+     * aparecem numa votação já terminada.
+     *
+     * @param list<UnidadeDaAssembleia> $unidades todas as unidades da assembleia
+     *
+     * @return array<string, int>
+     */
+    public static function repetidasNaPauta(array $unidades, PautaDaAssembleia $pauta): array
+    {
+        return self::repetidas(array_values(array_filter($unidades, static fn (UnidadeDaAssembleia $u): bool => $pauta->jaEstavaNaLista($u))));
     }
 
     public static function exibir(UnidadeDaAssembleia $unidade, bool $repetida): string

@@ -290,18 +290,22 @@ final class IncluirParticipanteNoBancoTest extends KernelTestCase
         $auditar = fn () => static::getContainer()->get(GerarDocumentoDeAuditoriaUseCase::class)->executar($this->escritorio, (int) $a->getId(), (int) $this->pauta($a, 1)->getId(), $this->administracao, 'Gestora');
         $painel = fn (int $ordem): array => array_map(static fn ($u): string => $u->identificacao, static::getContainer()->get(MontarPainelDeUnidadesUseCase::class)
             ->executar($this->escritorio, (int) $a->getId(), (int) $this->pauta($a, $ordem)->getId(), $this->administracao)->unidades);
-        $antes = $auditar();
+        $ata = fn () => static::getContainer()->get(ObterAtaDaAssembleiaUseCase::class)->executar($this->escritorio, (int) $a->getId(), 'Gestora', ator: $this->administracao);
+        $primeira = (int) $this->pauta($a, 1)->getId();
+        [$antes, $painelAntes, $relacaoAntes] = [$auditar(), $painel(1), $ata()->relacao[$primeira]];
 
         // Mesma identificação em outro bloco: sem a versão, o bloco apareceria e o código BJA mudaria.
         $this->incluir($a, '101', bloco: 'Z');
 
         $depois = $auditar();
         self::assertSame([$antes->codigo, $antes->aptos], [$depois->codigo, $depois->aptos]);
-        self::assertCount(2, $painel(1));
-        self::assertCount(3, $painel(2));
-        $ata = static::getContainer()->get(ObterAtaDaAssembleiaUseCase::class)->executar($this->escritorio, (int) $a->getId(), 'Gestora', ator: $this->administracao);
-        self::assertCount(2, $ata->relacao[(int) $this->pauta($a, 1)->getId()]);
-        self::assertSame(['Z · 101', self::MOTIVO, 2], [$ata->inclusoes[0]->unidade, $ata->inclusoes[0]->motivo, $ata->inclusoes[0]->versao]);
+        self::assertSame(['101', '102'], $painelAntes);
+        self::assertSame($painelAntes, $painel(1), 'nem o jeito de escrever as unidades muda');
+        self::assertSame(['A · 101', '102', 'Z · 101'], $painel(2));
+        $ataDepois = $ata();
+        self::assertEquals($relacaoAntes, $ataDepois->relacao[$primeira]);
+        $inclusao = $ataDepois->inclusoes[0];
+        self::assertSame(['Z · 101', self::MOTIVO, 2], [$inclusao->unidade, $inclusao->motivo, $inclusao->versao]);
         $semRelacao = static::getContainer()->get(ObterAtaDaAssembleiaUseCase::class)->executar($this->escritorio, (int) $a->getId(), 'Fila');
         self::assertCount(1, $semRelacao->inclusoes);
         self::assertNull($semRelacao->inclusoes[0]->unidade);
