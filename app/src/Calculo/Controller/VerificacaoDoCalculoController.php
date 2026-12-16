@@ -6,6 +6,7 @@ namespace App\Calculo\Controller;
 
 use App\Calculo\DTO\ResultadoDaVerificacao;
 use App\Calculo\UseCase\VerificarCodigoDoCalculoUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +34,7 @@ final class VerificacaoDoCalculoController extends AbstractController
     #[Route('', name: 'calculo_verificar', methods: ['GET', 'POST'])]
     public function verificar(Request $request): Response
     {
-        if (!$this->calculoVerificacaoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->calculoVerificacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina(null, 'limite', Response::HTTP_TOO_MANY_REQUESTS);
         }
 

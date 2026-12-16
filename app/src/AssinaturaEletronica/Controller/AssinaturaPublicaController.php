@@ -29,6 +29,7 @@ use App\AssinaturaEletronica\UseCase\ObterPdfParaAssinarUseCase;
 use App\AssinaturaEletronica\UseCase\RecusarAssinaturaUseCase;
 use App\AssinaturaEletronica\UseCase\SolicitarCodigoUseCase;
 use App\Shared\Http\EntregaDeArquivo;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -293,7 +294,7 @@ final class AssinaturaPublicaController extends AbstractController
     /** O par de limitadores: o do IP primeiro; com token, também o do sha256 do token (nunca o token cru). */
     private static function cabe(RateLimiterFactoryInterface $porIp, RateLimiterFactoryInterface $porToken, Request $request, ?string $token): bool
     {
-        if (!$porIp->create($request->getClientIp() ?? 'sem-ip')->consume()->isAccepted()) {
+        if (!$porIp->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return false;
         }
 

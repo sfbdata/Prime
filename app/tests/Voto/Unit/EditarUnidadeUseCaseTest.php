@@ -14,9 +14,11 @@ use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\UseCase\EditarUnidadeUseCase;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -47,6 +49,20 @@ final class EditarUnidadeUseCaseTest extends TestCase
         self::assertSame('11999990000', $unidade->getTelefone());
         self::assertFalse($unidade->isApta());
         self::assertSame('semente-antiga', $unidade->getSemente(), 'o link não muda');
+    }
+
+    #[TestDox('E-mail trocado antes da abertura: a unidade volta a "ainda não recebeu" o link; sem trocar, a hora do envio fica')]
+    public function testTrocarEmailLimpaAMarcaDoEnvio(): void
+    {
+        [$tenant, $assembleia, $unidade] = $this->cenario();
+        $this->caso($tenant, $assembleia, $unidade, expectSalvar: true)->executar($tenant, 7, 5, self::CAMPOS);
+        $unidade->registrarEnvioDoLink(new \DateTimeImmutable('2026-12-15 08:00:00'));
+
+        $this->caso($tenant, $assembleia, $unidade, expectSalvar: true, expectZerar: false)->executar($tenant, 7, 5, [...self::CAMPOS, 'responsavel' => 'Maria Silva']);
+        self::assertSame('2026-12-15 08:00:00', $unidade->getLinkEnviadoEm()?->format('Y-m-d H:i:s'));
+
+        $this->caso($tenant, $assembleia, $unidade, expectSalvar: true, expectZerar: true)->executar($tenant, 7, 5, [...self::CAMPOS, 'email' => 'certo@exemplo.com']);
+        self::assertNull($unidade->getLinkEnviadoEm());
     }
 
     #[TestDox('Sem mudar a situação, a decisão do conselho (apta) continua valendo')]
@@ -181,7 +197,7 @@ final class EditarUnidadeUseCaseTest extends TestCase
         $unidades->method('buscarDaAssembleia')->willReturn(null);
 
         $this->expectException(AssembleiaNaoEncontradaException::class);
-        (new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao()))->executar($tenant, 7, 5, self::CAMPOS);
+        (new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao(), new HistoricoDoEnvioDeLinks($this->createMock(EntityManagerInterface::class))))->executar($tenant, 7, 5, self::CAMPOS);
     }
 
     /** @return array{Tenant, Assembleia, UnidadeDaAssembleia} */
@@ -194,15 +210,18 @@ final class EditarUnidadeUseCaseTest extends TestCase
         return [$tenant, $assembleia, $unidade];
     }
 
-    private function caso(Tenant $tenant, Assembleia $assembleia, UnidadeDaAssembleia $unidade, bool $expectSalvar): EditarUnidadeUseCase
+    private function caso(Tenant $tenant, Assembleia $assembleia, UnidadeDaAssembleia $unidade, bool $expectSalvar, ?bool $expectZerar = null): EditarUnidadeUseCase
     {
         $assembleias = $this->createMock(AssembleiaRepository::class);
         $assembleias->method('buscarDoEscritorio')->with(7, $tenant)->willReturn($assembleia);
         $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
         $unidades->method('buscarDaAssembleia')->with(5, $assembleia)->willReturn($unidade);
         $unidades->expects($expectSalvar ? self::once() : self::never())->method('salvar');
+        if (null !== $expectZerar) {
+            $unidades->expects($expectZerar ? self::once() : self::never())->method('zerarMarcaDoEnvio');
+        }
 
-        return new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao());
+        return new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao(), new HistoricoDoEnvioDeLinks($this->createMock(EntityManagerInterface::class)));
     }
 
     private static function serializacao(): SerializacaoDaConfiguracao

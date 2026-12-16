@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\UseCase\EnviarMensagemAMesaPeloLinkUseCase;
@@ -72,7 +73,7 @@ final class CanalDoEleitorController extends AbstractController
 
     private function naoEncontrada(Request $request): Response
     {
-        $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+        $aceito = $this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
 
         return $this->protegida($this->render('voto/cedula/indisponivel.html.twig', [
             'limite' => !$aceito,

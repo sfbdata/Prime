@@ -6,6 +6,7 @@ namespace App\Voto\UseCase;
 
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
+use App\Voto\Enum\MotivoDaFalhaDoEnvio;
 use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
@@ -23,8 +24,8 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  *  1. confere: unidade existe no escritório e na assembleia da mensagem, assembleia publicada, unidade apta, com e-mail,
  *     sem a marca "Corrigir" no e-mail e ainda sem o link atual enviado. Qualquer "não": grava `ignorada` e sai;
  *  2. envia com a semente ATUAL, lida no passo 1 (se houve "Gerar novo link" antes, vai o novo);
- *  3. e-mail aceito: UPDATE condicional `link_enviado_em = agora WHERE ... semente = a usada AND link_enviado_em IS NULL`.
- *     Zero linhas = houve link novo (ou outro envio) no meio: a unidade NÃO é marcada e o histórico diz `ignorada`.
+ *  3. e-mail aceito: UPDATE condicional `link_enviado_em = agora WHERE ... semente e e-mail = os usados AND link_enviado_em IS NULL`.
+ *     Zero linhas = houve link novo, e-mail corrigido (ou outro envio) no meio: a unidade NÃO é marcada e o histórico diz `ignorada`.
  *
  * Toda mensagem tratada deixa uma linha final no histórico (enviado, ignorada, recusado) ou volta à fila (falhou): o
  * andamento da tela nunca fica preso por entrega repetida ("já enviada" grava `ignorada`).
@@ -38,7 +39,8 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  *  - duas entregas AO MESMO TEMPO da mesma mensagem (só com mais de um worker ou entrega depois do prazo) podem mandar duas
  *    vezes; o UPDATE condicional garante só uma marca;
  *  - link novo durante o envio: o link antigo já saiu (e morreu na hora), a unidade continua pendente e entra no próximo
- *    "Enviar links por e-mail".
+ *    "Enviar links por e-mail";
+ *  - e-mail corrigido com a mensagem ainda na fila: o link sai para o endereço novo (o pedido de envio já tinha sido feito).
  *
  * SIGILO: não lê participação nem voto. Nada de nome, e-mail, link nem token em log, histórico ou mensagem de erro.
  */
@@ -72,8 +74,9 @@ final class EnviarLinkDaUnidadeUseCase
             return;
         }
         $semente = $unidade->getSemente();
+        $email = $unidade->getEmail();
         $this->mailer->enviar($unidade);
-        $marcou = $this->unidades->marcarEnvioDoLink($mensagem->unidadeId, $mensagem->tenantId, $semente, $this->relogio->now(), soSeNaoEnviada: true);
+        $marcou = $this->unidades->marcarEnvioDoLink($mensagem->unidadeId, $mensagem->tenantId, $semente, $email, $this->relogio->now(), soSeNaoEnviada: true);
         $this->gravarHistorico($mensagem, $marcou ? HistoricoDoEnvioDeLinks::ENVIADO : HistoricoDoEnvioDeLinks::IGNORADA);
         $this->em->flush();
     }
@@ -98,7 +101,7 @@ final class EnviarLinkDaUnidadeUseCase
         $recusado = $falha instanceof RfcComplianceException;
         // Solta o que a tentativa deixou na memória: só o histórico é gravado.
         $this->em->clear();
-        $this->gravarHistorico($mensagem, $recusado ? HistoricoDoEnvioDeLinks::RECUSADO : HistoricoDoEnvioDeLinks::FALHOU);
+        $this->gravarHistorico($mensagem, $recusado ? HistoricoDoEnvioDeLinks::RECUSADO : HistoricoDoEnvioDeLinks::FALHOU, MotivoDaFalhaDoEnvio::de($falha));
         $this->em->flush();
         if ($recusado) {
             return;
@@ -108,7 +111,7 @@ final class EnviarLinkDaUnidadeUseCase
         throw new \RuntimeException('Falha ao enviar o link da unidade ' . $mensagem->unidadeId . ' (' . $falha::class . ').');
     }
 
-    private function gravarHistorico(EnviarLinkDaUnidade $mensagem, string $resultado): void
+    private function gravarHistorico(EnviarLinkDaUnidade $mensagem, string $resultado, ?MotivoDaFalhaDoEnvio $motivo = null): void
     {
         $this->historico->registrarPorId(
             $mensagem->tenantId,
@@ -118,6 +121,7 @@ final class EnviarLinkDaUnidadeUseCase
             $resultado,
             $mensagem->solicitanteId,
             $this->historico->emailDe($mensagem->solicitanteId),
+            $motivo,
         );
     }
 }

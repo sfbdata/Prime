@@ -7,6 +7,7 @@ namespace App\TrabalhoExterno\Controller;
 use App\Auth\Exception\CadastroNaoDisponivel;
 use App\Entity\Auth\User;
 use App\Security\UserAuthenticator;
+use App\Shared\Http\RedeDoCliente;
 use App\TrabalhoExterno\Exception\DadosInvalidos;
 use App\TrabalhoExterno\Exception\DemandaNaoEncontrada;
 use App\TrabalhoExterno\Exception\TransicaoInvalida;
@@ -53,7 +54,7 @@ final class ConviteController extends AbstractController
         Security $security,
         RateLimiterFactory $conviteAceiteLimiter,
     ): Response {
-        if (!$conviteAceiteLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$conviteAceiteLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException();
         }
         if (!$this->isCsrfTokenValid('te_convite_' . $token, (string) $request->request->get('_token'))) {

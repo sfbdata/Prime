@@ -8,6 +8,7 @@ use App\Comercial\Armazenamento\ChavesDeComercial;
 use App\Comercial\Campanha\ImagensDaCampanha;
 use App\Comercial\Repository\ImagemDaCampanhaRepository;
 use App\Shared\Http\EntregaDeArquivo;
+use App\Shared\Http\RedeDoCliente;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,7 +41,7 @@ final class ImagemDaCampanhaController extends AbstractController
     #[Route('/e/i/{token}.{ext}', name: ImagensDaCampanha::ROTA, requirements: ['token' => '[a-f0-9]{32}', 'ext' => 'jpg|png'], methods: ['GET'])]
     public function imagem(Request $request, string $token, string $ext): Response
     {
-        if (!$this->comercialRastreioLimiter->create($request->getClientIp() ?? 'desconhecido')->consume()->isAccepted()) {
+        if (!$this->comercialRastreioLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException(60, 'Muitas requisições.');
         }
         $imagem = $this->imagens->vigente($token, $this->relogio->now());

@@ -10,6 +10,7 @@ use App\Voto\DTO\ResultadoDoEnvioDeLinks;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
+use App\Voto\Enum\MotivoDaFalhaDoEnvio;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
@@ -23,7 +24,7 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  * mesmo que ela já tenha recebido. Só depois de publicada. O envio a todas as unidades virou fila
  * ({@see EnfileirarEnvioDosLinksUseCase} e {@see EnviarLinkDaUnidadeUseCase}): não há mais lote de 25 na requisição.
  *
- * Envio aceito marca a unidade, só se ela ainda tem a semente usada no e-mail (link novo no meio não é marcado), e é gravado na hora; a falha do transporte ou o endereço recusado pela RFC só conta (a
+ * Envio aceito marca a unidade, só se ela ainda tem a semente e o endereço usados no e-mail (link novo ou e-mail corrigido no meio não é marcado), e é gravado na hora; a falha do transporte ou o endereço recusado pela RFC só conta (a
  * unidade segue como estava). Cada tentativa vai para o histórico (`audit_log`), com o modo `reenvio`. Devolve o "faltam N".
  */
 final class EnviarLinksPorEmailUseCase
@@ -51,26 +52,27 @@ final class EnviarLinksPorEmailUseCase
     private function enviar(UnidadeDaAssembleia $unidade, ?User $ator, Tenant $tenant): bool
     {
         $semente = $unidade->getSemente();
+        $email = $unidade->getEmail();
         try {
             $this->mailer->enviar($unidade);
-        } catch (RfcComplianceException) {
+        } catch (RfcComplianceException $falha) {
             // Endereço fora da RFC (Mime\Address): recusado, não adianta tentar de novo.
-            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::RECUSADO, $ator);
-        } catch (\InvalidArgumentException|\RuntimeException) {
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::RECUSADO, $ator, $falha);
+        } catch (\InvalidArgumentException|\RuntimeException $falha) {
             // O transporte recusou, ou outro erro de argumento: falha (a unidade segue como estava).
-            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::FALHOU, $ator);
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::FALHOU, $ator, $falha);
         }
-        // A marca só pega com a semente usada no e-mail: um "Gerar novo link" no meio não é marcado como enviado.
-        $marcou = $this->unidades->marcarEnvioDoLink((int) $unidade->getId(), (int) $tenant->getId(), $semente, new \DateTimeImmutable(), soSeNaoEnviada: false);
+        // A marca só pega com a semente e o endereço usados: "Gerar novo link" ou e-mail corrigido no meio não é marcado como enviado.
+        $marcou = $this->unidades->marcarEnvioDoLink((int) $unidade->getId(), (int) $tenant->getId(), $semente, $email, new \DateTimeImmutable(), soSeNaoEnviada: false);
         $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $marcou ? HistoricoDoEnvioDeLinks::ENVIADO : HistoricoDoEnvioDeLinks::IGNORADA, $ator);
         $this->unidades->salvar($unidade, flush: true);
 
         return true;
     }
 
-    private function registrarFalha(UnidadeDaAssembleia $unidade, string $resultado, ?User $ator): bool
+    private function registrarFalha(UnidadeDaAssembleia $unidade, string $resultado, ?User $ator, \Throwable $falha): bool
     {
-        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $resultado, $ator);
+        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $resultado, $ator, MotivoDaFalhaDoEnvio::de($falha));
         $this->unidades->salvar($unidade, flush: true);
 
         return false;

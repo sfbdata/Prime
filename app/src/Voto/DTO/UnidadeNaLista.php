@@ -36,7 +36,15 @@ final readonly class UnidadeNaLista
         /** Só nas incluídas com a assembleia iniciada; a versão da lista que a inclusão criou vem junto. */
         public ?\DateTimeImmutable $incluidaEm = null,
         public int $versaoDaLista = 1,
+        /** Em que pé está o e-mail com o link; null na inapta e antes de publicar. */
+        public ?SituacaoDoEnvioDoLink $envio = null,
     ) {
+    }
+
+    /** "Ainda não recebeu o acesso": o link atual ainda não saiu para o e-mail atual. */
+    public function semAcesso(): bool
+    {
+        return null !== $this->envio && !$this->envio->estado->saiu();
     }
 
     public function precisaCorrigir(): bool

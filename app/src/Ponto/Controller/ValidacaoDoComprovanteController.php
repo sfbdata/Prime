@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ponto\Controller;
 
 use App\Ponto\UseCase\ValidarCodigoDoPontoUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,7 +47,7 @@ final class ValidacaoDoComprovanteController extends AbstractController
     public function validar(Request $request, string $codigo = ''): Response
     {
         $json = in_array('application/json', $request->getAcceptableContentTypes(), true);
-        if (!$this->pontoValidacaoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->pontoValidacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->resposta($json, null, null, true, Response::HTTP_TOO_MANY_REQUESTS);
         }
 

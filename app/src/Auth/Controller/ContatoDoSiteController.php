@@ -6,6 +6,7 @@ namespace App\Auth\Controller;
 
 use App\Auth\DTO\ContatoDoSiteInput;
 use App\Auth\UseCase\EnviarMensagemSuporteUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,7 +46,7 @@ final class ContatoDoSiteController extends AbstractController
         if (\count($violacoes) > 0) {
             return $this->erro((string) $violacoes[0]->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        if (!$this->suporteEntradaLimiter->create('site:' . (string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->suporteEntradaLimiter->create('site:' . RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->erro('Muitas tentativas. Tente de novo mais tarde.', Response::HTTP_TOO_MANY_REQUESTS);
         }
         $this->enviarMensagem->executar($input->paraMensagemSuporte());

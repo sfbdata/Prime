@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Voto\UseCase;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\LinhaDeUnidade;
+use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 
@@ -25,19 +28,20 @@ final class EditarUnidadeUseCase
         private readonly UnidadeDaAssembleiaRepository $unidades,
         private readonly LeitorDaListaDeUnidades $leitor,
         private readonly SerializacaoDaConfiguracao $serializacao,
+        private readonly HistoricoDoEnvioDeLinks $historico,
     ) {
     }
 
     /** @param array{identificacao: string, bloco: string, situacao: string, fracao: string, responsavel: string, email: string, telefone: string, cpf: string} $campos */
-    public function executar(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos): void
+    public function executar(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos, ?User $ator = null): void
     {
-        $this->serializacao->executar($tenant, $assembleiaId, function () use ($tenant, $assembleiaId, $unidadeId, $campos): void {
-            $this->executarComConfiguracaoReservada($tenant, $assembleiaId, $unidadeId, $campos);
+        $this->serializacao->executar($tenant, $assembleiaId, function () use ($tenant, $assembleiaId, $unidadeId, $campos, $ator): void {
+            $this->executarComConfiguracaoReservada($tenant, $assembleiaId, $unidadeId, $campos, $ator);
         });
     }
 
     /** @param array{identificacao: string, bloco: string, situacao: string, fracao: string, responsavel: string, email: string, telefone: string, cpf: string} $campos */
-    private function executarComConfiguracaoReservada(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos): void
+    private function executarComConfiguracaoReservada(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos, ?User $ator): void
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
@@ -56,7 +60,16 @@ final class EditarUnidadeUseCase
                 throw new OperacaoInvalidaNaAssembleiaException('Já existe outra unidade com essa identificação e esse bloco.');
             }
         }
+        $trocouEmail = $linha->email !== $unidade->getEmail();
         $unidade->editarCadastro($linha);
+        if ($trocouEmail && EstadoDaAssembleia::Publicada === $assembleia->getEstado()) {
+            // Só depois de publicada existe envio: o histórico marca que o que saiu antes foi para outro endereço.
+            $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_EMAIL_TROCADO, HistoricoDoEnvioDeLinks::EMAIL_TROCADO, $ator);
+        }
         $this->unidades->salvar($unidade, flush: true);
+        if ($trocouEmail) {
+            // Um envio ao e-mail antigo pode ter marcado a unidade entre a leitura e a gravação: ela volta a "ainda não recebeu".
+            $this->unidades->zerarMarcaDoEnvio($unidadeId, (int) $tenant->getId());
+        }
     }
 }

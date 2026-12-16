@@ -46,7 +46,7 @@
     {% endif %}
     {% if not casca %}
     <div class="voto-barra-fina"><div style="width:{{ p.pctUnidades }}%;"></div></div>
-    <div class="voto-participacao">{{ 'voto.assembleia.gestor.painel.participacao'|trans({n: p.votantes, aptos: p.unidadesAptas, pct: p.pctUnidades}) }}</div>
+    <div class="voto-participacao">{% include 'voto/assembleia/_n_de_n.html.twig' with {chave: 'voto.assembleia.gestor.painel.participacao', n: p.votantes, aptos: p.unidadesAptas, outros: {pct: p.pctUnidades}} only %}</div>
     {% endif %}
 
     {% if (p.aguardandoAMesa or p.aberta) and not a.arquivada and edita %}
