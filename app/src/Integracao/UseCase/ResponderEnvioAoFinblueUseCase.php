@@ -27,7 +27,8 @@ use Psr\Clock\ClockInterface;
  *
  * Guardas: documento deste escritório (404), permissão de EDITAR a pasta (403, a mesma de renomear e categorizar) e a
  * pergunta aberta neste instante com aquele tipo (422): o que a tela mostrou pode ter mudado desde que abriu. A linha do
- * vínculo fica travada, para a resposta não cruzar com um vínculo novo, que apaga todas.
+ * vínculo fica travada, para a resposta não cruzar com um vínculo novo, que apaga todas. Depois dela, a linha do documento também é travada e relida: duas respostas ao mesmo tempo,
+ * ou uma troca de categoria no meio, não passam as duas.
  */
 final class ResponderEnvioAoFinblueUseCase
 {
@@ -53,6 +54,12 @@ final class ResponderEnvioAoFinblueUseCase
 
         $this->integracoes->emTransacao(function () use ($documento, $tipo, $enviar, $usuario, $tenant): void {
             $integracao = $this->integracoes->doEscritorioParaResponder($tenant);
+            // Sempre nesta ordem (vínculo, depois documento): é a do vínculo novo, que trava o vínculo e só então apaga as
+            // respostas dos documentos. Com o documento relido sob trava, resposta já dada, categoria nova e lixeira
+            // valem pelo que está no banco agora.
+            if (!$this->documentos->travarERecarregar($documento, $tenant)) {
+                throw new RespostaAoFinblueRecusadaException();
+            }
             $desfazendo = !$enviar && PerguntasDeEnvioAoFinblue::tipoConfirmado($documento) === $tipo;
             if (!$desfazendo && $this->perguntas->perguntaAberta($documento, $integracao) !== $tipo) {
                 throw new RespostaAoFinblueRecusadaException();
