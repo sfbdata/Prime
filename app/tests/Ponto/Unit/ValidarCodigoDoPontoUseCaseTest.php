@@ -82,14 +82,24 @@ final class ValidarCodigoDoPontoUseCaseTest extends TestCase
     public function testFolhaComFormatoOuTipoDesconhecido(): void
     {
         $selo = $this->selo();
-        $formato2 = $this->folha($selo, antesDeSelar: fn (string $c): string => str_replace('"formato":1,', '"formato":2,', $c));
-        self::assertTrue($selo->conferir($formato2->getDadosAssinados(), $formato2->getHmac(), 1), 'o selo confere');
-        self::assertNull($this->validar($formato2, $selo, self::FOLHA), 'formato 2');
+        $formato3 = $this->folha($selo, antesDeSelar: fn (string $c): string => str_replace('"formato":2,', '"formato":3,', $c));
+        self::assertTrue($selo->conferir($formato3->getDadosAssinados(), $formato3->getHmac(), 1), 'o selo confere');
+        self::assertNull($this->validar($formato3, $selo, self::FOLHA), 'formato 3');
 
         $aceite = (new DadosDoAceiteDaFolha(7, 9, 2026, 10, 1, self::FOLHA, SituacaoDoAceiteDaFolha::Concordo, null, new \DateTimeImmutable('2026-11-03T09:05:00-03:00'), null, null))->canonico();
         $comAceite = $this->folha($selo, antesDeSelar: fn (): string => $aceite);
         self::assertTrue($selo->conferir($comAceite->getDadosAssinados(), $comAceite->getHmac(), 1), 'o selo confere');
         self::assertNull($this->validar($comAceite, $selo, self::FOLHA), 'texto do aceite');
+    }
+
+    #[TestDox('Folha limpa: a folha emitida antes dela (formato 1) continua autêntica')]
+    public function testFolhaDoFormatoUmContinuaAutentica(): void
+    {
+        $selo = $this->selo();
+        $formato1 = $this->folha($selo, antesDeSelar: fn (string $c): string => str_replace('"formato":2,', '"formato":1,', $c));
+
+        self::assertStringContainsString('"formato":1,', $formato1->getDadosAssinados());
+        self::assertNotNull($this->validar($formato1, $selo, self::FOLHA));
     }
 
     #[TestDox('Folha que não existe: null')]

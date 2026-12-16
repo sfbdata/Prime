@@ -349,7 +349,7 @@ class FolhaPontoBuilder
 
     /**
      * E10: o alvo do ajuste de cada batida escolhida ('b{id}' ou 'a{id}'), a cabeça da linhagem (a "cabeça esperada"
-     * que a tela manda de volta) e o ajuste que a batida efetiva carrega ({tipo, por, em}, para a marca "aj" do
+     * que a tela manda de volta) e o ajuste que a batida efetiva carrega ({tipo, por, em}, para a marca "*" do
      * desenho). Fora de `buildRows` só para o método caber no limite de tamanho; as chaves são o contrato da tela.
      *
      * @return array<string, mixed>
@@ -402,7 +402,7 @@ class FolhaPontoBuilder
     }
 
     /**
-     * O ajuste que a batida efetiva carrega, para a marca "aj" e a dica do desenho ("Ajustado por NOME em dd/mm/aaaa.
+     * O ajuste que a batida efetiva carrega, para a marca "*" e a dica do desenho ("Ajustado por NOME em dd/mm/aaaa.
      * Registro original preservado.", L154 e L749). Nulo na batida como foi batida.
      *
      * @return array{tipo: string, por: string, em: string}|null

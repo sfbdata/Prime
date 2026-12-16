@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Ponto\DTO\CarimboDoAceiteNaFolha;
 use App\Ponto\DTO\ConteudoDaFolha;
+use App\Ponto\DTO\DadosDaFolhaEmitida;
 use App\Ponto\DTO\ValidacaoDaFolha;
 use App\Ponto\Entity\AceiteDaFolhaDoPonto;
 use App\Ponto\Entity\FolhaEmitidaDoPonto;
@@ -42,6 +43,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * Regras: o instante da emissão é um só para o texto selado e a coluna ({@see RelogioDaFolha}). O aceite assinado com
  * selfie (M16.1) leva a localização no carimbo e a selfie aberta pelo cofre na miniatura; se ela não abrir, a folha sai
  * sem a miniatura ({@see SelfieDoAceiteNaFolha}, que registra o erro).
+ * Formato (folha limpa, 16/12/2026): a folha sai sem as anotações do dia. A que leva o carimbo de um aceite sai no
+ * formato da folha que a pessoa assinou, seja quem for que a emita: o empregado e o responsável assinam o mesmo papel.
  */
 final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
 {
@@ -68,7 +71,9 @@ final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
         $agora = $this->relogio->agora();
         $conteudo = $this->conteudos->montar($escritorio, $pessoa, $ano, $mes, $agora);
         $aceite = $this->estado->aceiteQueCarimba($escritorio, $pessoa, $conteudo);
-        $conteudo = $conteudo->comCarimbo($aceite === null ? null : CarimboDoAceiteNaFolha::doAceite($aceite, $this->selfies->jpeg($aceite)));
+        if ($aceite !== null) {
+            $conteudo = $conteudo->noFormato(self::formatoAssinado($aceite))->comCarimbo(CarimboDoAceiteNaFolha::doAceite($aceite, $this->selfies->jpeg($aceite)));
+        }
         if (!$this->selo->disponivel()) {
             return $conteudo;
         }
@@ -76,6 +81,15 @@ final class EmitirFolhaDoPontoUseCase implements EmissorDaFolha
         $folha = $this->trilha->emTransacao(fn (): FolhaEmitidaDoPonto => $this->gravar($conteudo, $escritorio, $pessoa, $emissor, $agora, $aceite));
 
         return $conteudo->comValidacao(ValidacaoDaFolha::daFolha($folha));
+    }
+
+    /**
+     * O formato da folha que a pessoa assinou, lido do texto selado dela. O aceite que carimba já teve esse texto lido
+     * ({@see EstadoDoAceiteDaFolha::aceiteQueCarimba()}); formato ausente ou desconhecido lança, nunca vira o novo.
+     */
+    private static function formatoAssinado(AceiteDaFolhaDoPonto $aceite): int
+    {
+        return DadosDaFolhaEmitida::deCanonico($aceite->getFolhaVista()->getDadosAssinados())->formato;
     }
 
     private function gravar(ConteudoDaFolha $conteudo, Tenant $escritorio, User $pessoa, ?User $emissor, \DateTimeImmutable $agora, ?AceiteDaFolhaDoPonto $aceite): FolhaEmitidaDoPonto

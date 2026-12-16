@@ -40,11 +40,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 /**
  * A folha conta a batida EFETIVA (E10, plano-e10-ponto §1, §4 e §7, bloco A): a desconsiderada sai da conta, a
- * incluída entra e a alterada vale pela hora nova, com a original guardada no banco. O XLSX imprime a hora ajustada
- * com a marca "aj" e, no mês com ajuste, a legenda dela nas observações (decisão 5). A folha em PDF (desenhada em
- * imagem na E16) imprime a hora efetiva sem marca e, nas observações do dia, "<Batida> ajustada em dd/mm/aaaa" de
- * cada batida ajustada (desenho L622; decisão 20 da E16), lida no conteúdo que chegou ao desenho
- * ({@see DesenhoDaFolhaEspiao}).
+ * incluída entra e a alterada vale pela hora nova, com a original guardada no banco. O XLSX e o PDF imprimem
+ * a hora efetiva sem marca nem menção ao ajuste (folha limpa, 16/12/2026): ele aparece na tela e fica nos dados
+ * assinados da folha, como "<Batida> ajustada em dd/mm/aaaa" (decisão 20 da E16), lidos no conteúdo que chegou ao
+ * desenho ({@see DesenhoDaFolhaEspiao}).
  *
  * O dia (sempre ONTEM, como no `FolhaExportacaoMesmaEscolhaTest`): entrada 08:04 (e uma 07:11 desconsiderada),
  * repouso 12:02, retorno 13:03 incluído pelo gestor e a saída 17:05 alterada para 18:37. Conta: 3:58 + 5:34 = 9:32
@@ -108,8 +107,8 @@ final class FolhaComAjusteDeBatidaTest extends JusPrimeWebTestCase
         self::assertSame(572, $banco->saldoAtualMinutos);
     }
 
-    #[TestDox('O XLSX imprime a hora ajustada com "aj", as horas das efetivas e a legenda nas observações')]
-    public function testXlsxMarcaOAjusteEPoeALegenda(): void
+    #[TestDox('Folha limpa: o XLSX imprime a hora ajustada sem marca, as horas das efetivas e nenhuma legenda do ajuste')]
+    public function testXlsxSemMarcaDoAjuste(): void
     {
         $client = static::createClient();
         [$tenant, $colaborador, $dia] = $this->cenario(true);
@@ -117,17 +116,18 @@ final class FolhaComAjusteDeBatidaTest extends JusPrimeWebTestCase
         [$planilha, $linha] = $this->planilhaDoDia($client, $tenant, $colaborador, $dia);
 
         self::assertSame(
-            ['08:04', '12:02', '13:03 aj', '18:37 aj', '9:32'],
+            ['08:04', '12:02', '13:03', '18:37', '9:32'],
             [$planilha->getCell("C{$linha}")->getValue(), $planilha->getCell("D{$linha}")->getValue(), $planilha->getCell("E{$linha}")->getValue(), $planilha->getCell("F{$linha}")->getValue(), $planilha->getCell("G{$linha}")->getValue()],
         );
         $texto = self::textoDa($planilha);
-        self::assertStringContainsString('• ' . FolhaPontoXlsxExporter::LEGENDA_DO_AJUSTE, $texto);
+        self::assertStringNotContainsString('horário ajustado', $texto, 'sem a legenda do ajuste');
+        self::assertStringNotContainsString('Rede do escritório', $texto);
         self::assertStringNotContainsString('07:11', $texto, 'a desconsiderada não sai na planilha');
         self::assertStringNotContainsString('17:05', $texto, 'a hora original da alterada não sai na planilha');
     }
 
-    #[TestDox('O PDF imprime as horas efetivas sem marca e, nas observações do dia, "<Batida> ajustada em dd/mm/aaaa" de cada batida ajustada (decisão 20 da E16)')]
-    public function testPdfMostraOAjusteNasObservacoesDoDia(): void
+    #[TestDox('Folha limpa: o PDF desenha as horas efetivas sem nenhuma menção ao ajuste, que continua inteiro nos dados assinados (decisão 20 da E16)')]
+    public function testPdfSemOAjusteNoPapelEComEleNosDadosAssinados(): void
     {
         $client = static::createClient();
         $client->disableReboot();
@@ -145,11 +145,13 @@ final class FolhaComAjusteDeBatidaTest extends JusPrimeWebTestCase
             $linha->observacao,
         );
         self::assertStringNotContainsString('Entrada ajustada', $linha->observacao);
+        self::assertSame($linha->observacao, $linha->paraAImpressao()['observacao'], 'o ajuste entra nos dados assinados');
+        self::assertStringNotContainsString('ajustada', $desenho->textoDoUltimo(), 'e não sai no papel');
         self::assertStringNotContainsString('07:11', $desenho->textoDoUltimo(), 'a desconsiderada não sai na folha');
         self::assertStringNotContainsString('17:05', $desenho->textoDoUltimo(), 'a hora original da alterada não sai na folha');
     }
 
-    #[TestDox('Sem ajuste no mês, a mesma conta sai sem "ajustada em" no PDF e sem a marca "aj" e a legenda no XLSX')]
+    #[TestDox('Sem ajuste no mês, a mesma conta sai igual no PDF e no XLSX')]
     public function testSemAjusteNaoHaMarcaNemLegenda(): void
     {
         $client = static::createClient();
@@ -165,7 +167,7 @@ final class FolhaComAjusteDeBatidaTest extends JusPrimeWebTestCase
 
         [$planilha, $linha] = $this->planilhaDoDia($client, $tenant, $colaborador, $dia);
         self::assertSame(['13:03', '18:37', '9:32'], [$planilha->getCell("E{$linha}")->getValue(), $planilha->getCell("F{$linha}")->getValue(), $planilha->getCell("G{$linha}")->getValue()]);
-        self::assertStringNotContainsString(FolhaPontoXlsxExporter::LEGENDA_DO_AJUSTE, self::textoDa($planilha));
+        self::assertStringNotContainsString('horário ajustado', self::textoDa($planilha));
     }
 
     /** A linha do dia na folha em PDF, pela rota: o que chegou ao desenho (a página é imagem, sem texto para ler). */
