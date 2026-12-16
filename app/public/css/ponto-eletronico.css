@@ -542,6 +542,10 @@
     white-space: nowrap;
 }
 .pe-tag--extra { margin-left: 6px; }
+/* Ícone ou sinal sozinho que se explica na dica (js/ponto-dica.js): ao passar o mouse, no foco e no toque. Na tela de
+   toque, `pointer`: sem ele o iPhone não gera o clique que abre a dica. O `.pe-tab` vence o `cursor` do `.pe-aj`. */
+.pe-tab .pe-dica { cursor: help; }
+@media (hover: none) { .pe-tab .pe-dica { cursor: pointer; } }
 .pe-tag--erro   { --pe-tag-bd: var(--pe-erro-bd);   --pe-tag-bg: var(--pe-erro-bg);       --pe-tag-cor: var(--pe-erro-cor); }
 .pe-tag--info   { --pe-tag-bd: var(--pe-info-bd);   --pe-tag-bg: var(--pe-info-bg);       --pe-tag-cor: var(--pe-info-cor); }
 .pe-tag--alerta { --pe-tag-bd: var(--pe-alerta-bd); --pe-tag-bg: var(--pe-incompleto-bg); --pe-tag-cor: var(--pe-alerta-cor); }
@@ -1873,11 +1877,16 @@
 .pe-comp-ok[hidden],
 .pe-comp-erro[hidden] { display: none; }
 
-/* --- E10: marca "aj" da batida ajustada (L154, dica L749) e as ações do gestor na ficha. --- */
-/* Depois da hora, um espaço e o "aj" (L154): 10.5px, negrito, azul do desenho (#0a6fa0 no tema claro), com a dica.
-   Ao passar o mouse, fica branco pela regra da linha (L39, `.pe-lin:hover .pe-pl`, que vence por ser mais específica). */
+/* --- E10: marca da batida ajustada (L154, dica L749) e as ações do gestor na ficha. --- */
+/* Depois da hora, um espaço e o "*" (no lugar do "aj" do desenho, pedido do dono de 16/12/2026): negrito, azul do
+   desenho (#0a6fa0 no tema claro), com a dica. Maior que os 10.5px do "aj", porque o sinal é pequeno, e com folga em
+   volta para o toque no celular. Ao passar o mouse, fica branco pela regra da linha (L39, `.pe-lin:hover .pe-pl`, que
+   vence por ser mais específica). */
 .pe-aj {
-    font-size: 10.5px;
+    padding: 6px;
+    margin: 0 -4px;
+    font-size: 15px;
+    line-height: 1;
     font-weight: bold;
     color: var(--pe-link);
     cursor: help;

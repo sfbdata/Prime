@@ -61,7 +61,7 @@ final class ImagemDaFolha implements DesenhoDaFolha
         $sorteio = new SementeDoDesenho(self::semente($conteudo));
         (new PadroesDaFolha($pagina, $sorteio))->desenhar($conteudo->validacao?->codigo, $conteudo->cabecalho->nome);
         (new AltoDaFolha($pagina))->desenhar($conteudo);
-        $fimDaTabela = (new TabelaDaFolha($pagina))->desenhar($conteudo->linhas);
+        $fimDaTabela = (new TabelaDaFolha($pagina))->desenhar($conteudo->linhasDoDesenho());
         $topoDosQuadros = max(self::TOPO_DOS_QUADROS, $fimDaTabela + 6);
         (new QuadrosDaFolha($pagina))->desenhar($conteudo, $topoDosQuadros);
         (new PeDaFolha($pagina, $sorteio, $escala))->desenhar($conteudo, $enderecoDoQr, $enderecoDaPagina, $topoDosQuadros + QuadrosDaFolha::ALTURA + 8);

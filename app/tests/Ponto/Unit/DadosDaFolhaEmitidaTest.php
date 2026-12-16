@@ -47,7 +47,7 @@ final class DadosDaFolhaEmitidaTest extends TestCase
         $canonico = $this->dados()->canonico();
 
         self::assertSame(
-            '{"formato":1,"tipo":"folha","codigo":"BJF-ABCD-EFGH-JK23","competencia":"2026-10","escritorio_id":7,"pessoa_id":11,'
+            '{"formato":2,"tipo":"folha","codigo":"BJF-ABCD-EFGH-JK23","competencia":"2026-10","escritorio_id":7,"pessoa_id":11,'
             . '"pessoa":"Maria da Silva Pereira","escritorio":"Escritório Modelo","cnpj":"12345678000190","emitida_em":"2026-11-03T09:00:00-03:00",'
             . '"emitida_por_id":12,"emitida_por":"Gestor Souza","impressao_registros":"' . $this->impressao() . '",'
             . '"resumo":{"dias":[{"data":"2026-10-01","batidas":["08:00","12:00"],"trabalhado":480,"incompleto":false}],'
@@ -147,7 +147,10 @@ final class DadosDaFolhaEmitidaTest extends TestCase
             'chave a mais'           => json_encode($dados + ['cpf' => '123']),
             'faltando'               => json_encode(array_diff_key($dados, ['resumo' => 0])),
             'fora de ordem'          => json_encode(['codigo' => $dados['codigo']] + $dados),
-            'outro formato'          => $trocar(['formato' => 2]),
+            'formato desconhecido'   => $trocar(['formato' => 3]),
+            'formato zero'           => $trocar(['formato' => 0]),
+            'formato nulo'           => $trocar(['formato' => null]),
+            'sem formato'            => json_encode(array_diff_key($dados, ['formato' => 0])),
             'formato em texto'       => $trocar(['formato' => '1']),
             'tipo do aceite'         => $trocar(['tipo' => 'aceite-folha']),
             'tipo nulo'              => $trocar(['tipo' => null]),
@@ -173,6 +176,22 @@ final class DadosDaFolhaEmitidaTest extends TestCase
                 self::assertTrue(true);
             }
         }
+    }
+
+    #[TestDox('Folha limpa: o texto do formato 1 (folhas de antes de 16/12/2026) continua lido e volta igual, byte a byte; o número desconhecido é recusado também no construtor')]
+    public function testFormatoUmContinuaValendo(): void
+    {
+        $novo = $this->dados($this->aceite(SituacaoDoAceiteDaFolha::Concordo, null));
+        $antigo = str_replace('{"formato":2,', '{"formato":1,', $novo->canonico());
+
+        $lido = DadosDaFolhaEmitida::deCanonico($antigo);
+
+        self::assertSame([DadosDaFolhaEmitida::FORMATO_COM_ANOTACOES, DadosDaFolhaEmitida::FORMATO], [$lido->formato, $novo->formato]);
+        self::assertSame($antigo, $lido->canonico());
+        self::assertSame($novo->textoDaValidacao(), $lido->textoDaValidacao());
+
+        $this->expectException(\InvalidArgumentException::class);
+        new DadosDaFolhaEmitida(...[...get_object_vars($lido), 'formato' => 3]);
     }
 
     private function dados(?AceiteDaFolhaDoPonto $aceite = null): DadosDaFolhaEmitida

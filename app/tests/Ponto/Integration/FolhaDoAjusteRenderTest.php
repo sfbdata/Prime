@@ -14,7 +14,7 @@ use Symfony\Component\Security\Csrf\TokenStorage\ClearableTokenStorageInterface;
 use Twig\Environment;
 
 /**
- * O `_folha_table.html.twig` com uma linha montada à mão, como o FolhaPontoBuilder a entrega na E10: a marca "aj" do
+ * O `_folha_table.html.twig` com uma linha montada à mão, como o FolhaPontoBuilder a entrega na E10: a marca "*" do
  * desenho (L154, dica L749) depois da hora ajustada, na leitura (/ponto) e na ficha; o link "Ajustar batida" e o "x"
  * da janela "Desconsiderar batida" pelo alvo (b{id} e a{id}); a linha "Fora da conta" e a linha "Desconsideradas"
  * com o Restaurar (e sem ele na desconsideração da análise, decisão A).
@@ -58,21 +58,23 @@ final class FolhaDoAjusteRenderTest extends KernelTestCase
         });
     }
 
-    #[TestDox('Leitura (/ponto): o "aj" é filho direto da célula da hora ajustada, depois da hora, com a dica no title e no aria-label')]
+    #[TestDox('Leitura (/ponto): o "*" é filho direto da célula da hora ajustada, depois da hora, com a dica no title e no aria-label')]
     public function testMarcaNaLeitura(): void
     {
         $linha = $this->linha($this->render(false));
 
         $marca = $linha->filter('td[data-r="Saída"] > span.pe-pl.pe-aj');
         self::assertCount(1, $marca);
-        self::assertSame('aj', $marca->text());
+        self::assertSame('*', $marca->text());
+        self::assertSame(['img', '0'], [$marca->attr('role'), $marca->attr('tabindex')], 'o leitor de tela lê a dica, e o foco e o toque chegam nela');
+        self::assertCount(1, $marca->filter('.pe-dica'), 'a dica do js/ponto-dica.js (mouse, teclado e toque)');
         self::assertSame([self::DICA, self::DICA], [$marca->attr('title'), $marca->attr('aria-label')]);
         self::assertStringStartsWith('18:30:00', trim($linha->filter('td[data-r="Saída"]')->text()), 'a hora vem antes da marca');
         self::assertCount(0, $linha->filter('td[data-r="Entrada"] .pe-aj'), 'a batida sem ajuste não leva a marca');
         self::assertCount(0, $linha->filter('a, button.pe-mais--excluir'), 'a leitura não corrige batida');
     }
 
-    #[TestDox('Ficha: a hora é o link "Ajustar batida" pelo alvo, o "aj" vem logo depois dentro da mesma célula e o "x" abre a janela com a cabeça')]
+    #[TestDox('Ficha: a hora é o link "Ajustar batida" pelo alvo, o "*" vem logo depois dentro da mesma célula e o "x" abre a janela com a cabeça')]
     public function testMarcaEAcoesNaFicha(): void
     {
         $linha = $this->linha($this->render(true));
@@ -127,7 +129,7 @@ final class FolhaDoAjusteRenderTest extends KernelTestCase
         self::assertCount(0, $daAnalise->filter('button'));
     }
 
-    #[TestDox('Ficha de quem não pode corrigir (P43, a própria batida): sem link, sem "x", sem Restaurar; o "aj" fica')]
+    #[TestDox('Ficha de quem não pode corrigir (P43, a própria batida): sem link, sem "x", sem Restaurar; o "*" fica')]
     public function testFichaSemCorrecao(): void
     {
         $linha = $this->linha($this->render(true, editar: false));

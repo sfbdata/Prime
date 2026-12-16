@@ -57,7 +57,7 @@ final class DesenhoDaFolhaEspiao implements DesenhoDaFolha
     }
 
     /**
-     * Todo o texto do último conteúdo desenhado, um valor por linha: o cabeçalho, cada célula de cada dia, o resumo, os
+     * Todo o texto do último conteúdo desenhado, um valor por linha: o cabeçalho, cada célula de cada dia como a página o desenha, o resumo, os
      * intervalos, o carimbo e a validação. Serve para "aparece na folha" e "não aparece na folha".
      */
     public function textoDoUltimo(): string
@@ -71,7 +71,7 @@ final class DesenhoDaFolhaEspiao implements DesenhoDaFolha
             $conteudo->carimbo?->textoDaRessalva(),
             $conteudo->validacao?->codigo,
         ];
-        foreach ($conteudo->linhas as $linha) {
+        foreach ($conteudo->linhasDoDesenho() as $linha) {
             array_push($valores, $linha->dia, $linha->semana, ...$linha->batidas);
             array_push($valores, $linha->trabalhadas, $linha->extras, $linha->saldo, $linha->observacao);
         }
