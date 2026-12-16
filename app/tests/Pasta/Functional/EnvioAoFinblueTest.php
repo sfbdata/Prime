@@ -13,8 +13,13 @@ use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
 use App\Integracao\Entity\EventoDaIntegracaoFinblue;
 use App\Integracao\Entity\IntegracaoFinblue;
+use App\Integracao\DTO\PedidoDeVinculoInput;
+use App\Integracao\Repository\DocumentosParaOFinblueRepository;
+use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Service\CodigoDeVinculo;
+use App\Integracao\Service\ContaDoEscritorioNoAr;
 use App\Integracao\Service\TokenDoFinblue;
+use App\Integracao\UseCase\VincularPeloFinblueUseCase;
 use App\Pasta\Armazenamento\ChavesDePasta;
 use App\Pasta\Controller\PastaDocumentoFinblueController;
 use App\Pasta\Entity\CadeadoDaPasta;
@@ -22,12 +27,17 @@ use App\Pasta\Entity\ModoDoCadeado;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Entity\PastaProcesso;
+use App\Pasta\Repository\PastaDocumentoRepository;
+use App\Pasta\UseCase\EditarPecaTextoUseCase;
 use App\Processo\Entity\Processo;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
+use App\Shared\Doctrine\Filter\AcessoALixeira;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -414,6 +424,132 @@ final class EnvioAoFinblueTest extends JusPrimeWebTestCase
             default => self::fail($caso),
         };
         $this->naoSai($doc);
+        if ($caso !== 'lixeira') {
+            self::assertNull($this->naTela($doc), 'o selo "confirmado" só aparece no que de fato sai');
+        }
+    }
+
+    #[TestDox('chave do tipo desligada: o selo some junto com a saída; ligada de novo, volta')]
+    public function testSeloAcompanhaAChave(): void
+    {
+        $this->vincular();
+        $doc = $this->documento('RG do cliente.pdf');
+        $this->responder($doc, true);
+        self::assertTrue($this->naTela($doc)['confirmado'] ?? null);
+
+        $this->sql('UPDATE integracao_finblue SET envia_identificacao = false WHERE tenant_id = :t', ['t' => $this->tenant->getId()]);
+        self::assertNull($this->naTela($doc));
+
+        $this->sql('UPDATE integracao_finblue SET envia_identificacao = true WHERE tenant_id = :t', ['t' => $this->tenant->getId()]);
+        self::assertTrue($this->naTela($doc)['confirmado'] ?? null);
+    }
+
+    /** @return iterable<string, array{string, string, ?string}> categoria, o que foi gravado e o tipo com que sai (nulo: não sai) */
+    public static function simGravadoNoBanco(): iterable
+    {
+        yield 'Sim em "Demais"' => ['DEMAIS', "finblue_enviar = true, finblue_tipo = 'identificacao'", 'identificacao'];
+        yield 'Sim em "Procuração"' => ['PROCURACAO', "finblue_enviar = true, finblue_tipo = 'contrato_honorarios'", 'contrato_honorarios'];
+        yield 'Não em "Demais"' => ['DEMAIS', "finblue_enviar = false, finblue_tipo = 'identificacao'", null];
+        yield 'Sim sem tipo' => ['DEMAIS', 'finblue_enviar = true', null];
+        yield 'Sim de outro tipo em categoria exata: vale a categoria' => ['IDENTIFICACAO', "finblue_enviar = true, finblue_tipo = 'contrato_honorarios'", 'identificacao'];
+        yield 'Não em categoria exata: a categoria vem primeiro' => ['CONTRATO', "finblue_enviar = false, finblue_tipo = 'contrato_honorarios'", 'contrato_honorarios'];
+    }
+
+    #[TestDox('a regra do SQL (categoria exata ou o Sim fora das exatas), com a resposta gravada direto no banco: $_dataName')]
+    #[DataProvider('simGravadoNoBanco')]
+    public function testRegraDoSqlComRespostaNoBanco(string $categoria, string $gravacao, ?string $tipo): void
+    {
+        $this->vincular();
+        $doc = $this->documento('Documento qualquer.pdf', $categoria);
+        $this->sql("UPDATE pasta_documento SET {$gravacao} WHERE id = :id", ['id' => $doc->getId()]);
+        $this->aba(); // a primeira requisição do teste é a da tela; a da API vem depois, sem sessão
+
+        $tipo === null ? $this->naoSai($doc) : $this->sai($doc, $tipo);
+    }
+
+    #[TestDox('editar o conteúdo do documento apaga o Sim: ele deixa de sair e a pergunta volta')]
+    public function testEdicaoDoConteudoApagaOSim(): void
+    {
+        $this->vincular();
+        $doc = $this->documento('RG do cliente.pdf');
+        $this->responder($doc, true);
+        $this->sai($doc, 'identificacao');
+        $this->sql("UPDATE pasta_documento SET sha256 = :h WHERE id = :id", ['h' => hash('sha256', self::CONTEUDO), 'id' => $doc->getId()]);
+
+        $editar = static::getContainer()->get(EditarPecaTextoUseCase::class);
+        $editar->executar($this->em()->find(PastaDocumento::class, $doc->getId()) ?? self::fail('sumiu'), '<p>Texto novo</p>');
+
+        self::assertNull($this->gravado($doc)['finblue_enviar']);
+        $this->naoSai($doc);
+        $this->entrar();
+        self::assertFalse($this->naTela($doc)['confirmado'] ?? null, 'a pergunta volta');
+    }
+
+    #[TestDox('a trava relê o documento do banco por cima da memória; documento na lixeira ou de outro escritório não é travado')]
+    public function testTravarERecarregar(): void
+    {
+        $this->vincular();
+        $doc = $this->documento('RG do cliente.pdf');
+        $repositorio = static::getContainer()->get(PastaDocumentoRepository::class);
+        $emMemoria = $this->em()->find(PastaDocumento::class, $doc->getId()) ?? self::fail('sumiu');
+        self::assertNull($emMemoria->getEnviarAoFinblue());
+        // outra requisição respondeu e o documento da memória ficou velho
+        $this->em()->getConnection()->executeStatement("UPDATE pasta_documento SET finblue_enviar = false, finblue_tipo = 'identificacao' WHERE id = :id", ['id' => $doc->getId()]);
+
+        $travado = $this->em()->wrapInTransaction(fn (): bool => $repositorio->travarERecarregar($emMemoria, $this->tenant));
+
+        self::assertTrue($travado);
+        self::assertFalse($emMemoria->getEnviarAoFinblue(), 'o que está no banco agora');
+
+        [, $outro] = $this->criarEscritorio();
+        self::assertFalse($this->em()->wrapInTransaction(fn (): bool => $repositorio->travarERecarregar($emMemoria, $outro)), 'o tenant é parte da consulta');
+
+        $this->em()->getConnection()->executeStatement('UPDATE pasta_documento SET excluido_em = now() WHERE id = :id', ['id' => $doc->getId()]);
+        self::assertFalse($this->em()->wrapInTransaction(fn (): bool => $repositorio->travarERecarregar($emMemoria, $this->tenant)), 'na lixeira');
+    }
+
+    #[TestDox('se a transação do vínculo novo falha depois de apagar as respostas, as respostas voltam')]
+    public function testVinculoQueFalhaNaoApagaAsRespostas(): void
+    {
+        $this->vincular();
+        $doc = $this->documento('RG do cliente.pdf');
+        $this->responder($doc, true);
+        $codigo = CodigoDeVinculo::gerar();
+        $integracao = $this->em()->getRepository(IntegracaoFinblue::class)->findOneBy(['tenant' => $this->tenant->getId()]) ?? self::fail('sem vínculo');
+        $admin = $this->em()->find(User::class, $this->admin->getId()) ?? self::fail('admin sumiu');
+        $integracao->desvincular(EventoDaIntegracaoFinblue::Desvinculado, new \DateTimeImmutable());
+        $integracao->gerarCodigo(CodigoDeVinculo::resumo($codigo), $admin, new \DateTimeImmutable());
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $c = static::getContainer();
+        $apagaEFalha = new class ($c->get(EntityManagerInterface::class), $c->get(AcessoALixeira::class)) extends DocumentosParaOFinblueRepository {
+            public function esquecerRespostas(Tenant $tenant): void
+            {
+                parent::esquecerRespostas($tenant);
+
+                throw new \RuntimeException('falha depois de apagar');
+            }
+        };
+        $useCase = new VincularPeloFinblueUseCase(
+            $c->get(IntegracaoFinblueRepository::class),
+            $c->get(EscopoDeAuditoriaDePlataforma::class),
+            $c->get(ClockInterface::class),
+            $c->get(ContaDoEscritorioNoAr::class),
+            $apagaEFalha,
+        );
+
+        try {
+            $useCase->executar(PedidoDeVinculoInput::deCorpo(json_encode(['codigo' => $codigo, 'organizacao' => ['id' => '99', 'nome' => 'Outra conta']], JSON_THROW_ON_ERROR)));
+            self::fail('a falha não chegou ao chamador');
+        } catch (\RuntimeException $falha) {
+            self::assertSame('falha depois de apagar', $falha->getMessage());
+        }
+
+        $this->em()->clear();
+        self::assertTrue($this->gravado($doc)['finblue_enviar'], 'o Sim continua: nada foi apagado');
+        $integracaoDepois = $this->em()->getRepository(IntegracaoFinblue::class)->findOneBy(['tenant' => $this->tenant->getId()]);
+        self::assertFalse($integracaoDepois?->estaVinculada(), 'o vínculo novo também não foi gravado');
     }
 
     #[TestDox('arquivo enviado pela aba já volta com a pergunta; a cópia de um documento com Sim nasce sem resposta')]

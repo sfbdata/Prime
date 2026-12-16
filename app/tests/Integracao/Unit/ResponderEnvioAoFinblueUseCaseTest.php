@@ -51,6 +51,7 @@ final class ResponderEnvioAoFinblueUseCaseTest extends TestCase
         $this->integracoes->method('emTransacao')->willReturnCallback(static fn (callable $acao): mixed => $acao());
         $this->livres = $this->createMock(DocumentosParaOFinblueRepository::class);
         $this->documentos = $this->createMock(PastaDocumentoRepository::class);
+        $this->documentos->method('travarERecarregar')->willReturn(true);
         $this->permissao = $this->createMock(PermissionChecker::class);
         $this->relogio = new MockClock('2026-12-15 14:00:00', 'America/Sao_Paulo');
         $this->tenant = new Tenant();
@@ -156,6 +157,98 @@ final class ResponderEnvioAoFinblueUseCaseTest extends TestCase
         $this->useCase()->executar($this->documento(10), self::IDENTIDADE, true, $this->usuario, $this->tenant);
     }
 
+    #[TestDox('o selo só aparece no documento que de fato sai: chave do tipo desligada ou pasta impedida não o mostram')]
+    public function testSeloSoNoQueSai(): void
+    {
+        $confirmado = $this->documento(12);
+        $confirmado->responderEnvioAoFinblue(true, self::IDENTIDADE, $this->usuario, $this->relogio->now());
+
+        // chave de identificação desligada: nem a consulta de impedimento é feita
+        $this->integracoes->method('doEscritorio')->willReturn($this->vinculada(true, false));
+        $this->livres->expects(self::never())->method('semImpedimento');
+        self::assertSame([], $this->perguntas()->nosDocumentos([$confirmado], $this->tenant));
+    }
+
+    #[TestDox('o selo some com cadeado, segredo, pasta excluída ou lixeira (a mesma regra de saída da API)')]
+    public function testSeloSomeComImpedimento(): void
+    {
+        $confirmado = $this->documento(12);
+        $confirmado->responderEnvioAoFinblue(true, self::IDENTIDADE, $this->usuario, $this->relogio->now());
+        $this->integracoes->method('doEscritorio')->willReturn($this->vinculada());
+        $this->livres->expects(self::once())->method('semImpedimento')->with($this->tenant, [12])->willReturn([]);
+
+        self::assertSame([], $this->perguntas()->nosDocumentos([$confirmado], $this->tenant));
+    }
+
+    // ── a trava e a releitura do documento ─────────────────────────────────────
+
+    #[TestDox('a linha do documento é travada e relida DEPOIS da trava do vínculo, e antes de decidir')]
+    public function testTravaDoDocumentoDepoisDoVinculo(): void
+    {
+        $ordem = [];
+        $this->permissao->method('canAccessResource')->willReturn(true);
+        $this->integracoes->method('doEscritorioParaResponder')->willReturnCallback(function () use (&$ordem): IntegracaoFinblue {
+            $ordem[] = 'vinculo';
+
+            return $this->vinculada();
+        });
+        $documentos = $this->createMock(PastaDocumentoRepository::class);
+        $documentos->method('travarERecarregar')->willReturnCallback(function (PastaDocumento $doc, Tenant $tenant) use (&$ordem): bool {
+            $ordem[] = 'documento';
+            self::assertSame($this->tenant, $tenant);
+
+            return true;
+        });
+        $documentos->method('salvar')->willReturnCallback(static function () use (&$ordem): void {
+            $ordem[] = 'salvar';
+        });
+        $this->livres->method('semImpedimento')->willReturnArgument(1);
+        $doc = $this->documento(10);
+
+        $this->useCaseCom($documentos)->executar($doc, self::IDENTIDADE, true, $this->usuario, $this->tenant);
+
+        self::assertSame(['vinculo', 'documento', 'salvar'], $ordem);
+        self::assertTrue($doc->getEnviarAoFinblue());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function mudouDepoisDaLeitura(): iterable
+    {
+        yield 'já respondido por outra pessoa' => ['respondido'];
+        yield 'categoria exata dada no meio' => ['categoria'];
+        yield 'foi para a lixeira ou sumiu' => ['lixeira'];
+    }
+
+    #[TestDox('o que mudou entre a leitura e a trava é conferido sobre o documento relido e recusa: $_dataName')]
+    #[DataProvider('mudouDepoisDaLeitura')]
+    public function testReleituraDecide(string $caso): void
+    {
+        $this->permissao->method('canAccessResource')->willReturn(true);
+        $this->integracoes->method('doEscritorioParaResponder')->willReturn($this->vinculada());
+        $this->livres->method('semImpedimento')->willReturnArgument(1);
+        $documentos = $this->createMock(PastaDocumentoRepository::class);
+        $documentos->expects(self::never())->method('salvar');
+        $outro = new User();
+        $documentos->method('travarERecarregar')->willReturnCallback(function (PastaDocumento $doc) use ($caso, $outro): bool {
+            // o que `HINT_REFRESH` faz: o banco de agora por cima da memória
+            match ($caso) {
+                'respondido' => $doc->responderEnvioAoFinblue(false, self::IDENTIDADE, $outro, $this->relogio->now()),
+                'categoria' => $doc->setCategoria(PastaDocumento::CATEGORIA_IDENTIFICACAO),
+                default => null,
+            };
+
+            return $caso !== 'lixeira';
+        });
+        $doc = $this->documento(10);
+
+        try {
+            $this->useCaseCom($documentos)->executar($doc, self::IDENTIDADE, true, $this->usuario, $this->tenant);
+            self::fail('gravou sobre um documento que mudou');
+        } catch (RespostaAoFinblueRecusadaException) {
+            self::assertNotSame($this->usuario, $doc->getRespondidoAoFinbluePor());
+        }
+    }
+
     // ── a categoria depois da resposta ──────────────────────────────────────────
 
     #[TestDox('trocar a categoria apaga o Sim por inteiro; gravar a mesma categoria não mexe; o Não continua')]
@@ -204,7 +297,12 @@ final class ResponderEnvioAoFinblueUseCaseTest extends TestCase
     public function testUmaConsultaParaTodos(): void
     {
         $this->integracoes->expects(self::once())->method('doEscritorio')->willReturn($this->vinculada());
-        $this->livres->expects(self::once())->method('semImpedimento')->with($this->tenant, [10, 11, 13])->willReturn([10, 13]);
+        $this->livres->expects(self::once())->method('semImpedimento')
+            ->with($this->tenant, self::callback(static function (array $ids): bool {
+                sort($ids);
+
+                return $ids === [10, 11, 12, 13];
+            }))->willReturn([10, 12, 13]);
         $confirmado = $this->documento(12);
         $confirmado->responderEnvioAoFinblue(true, self::IDENTIDADE, $this->usuario, $this->relogio->now());
 
@@ -238,7 +336,12 @@ final class ResponderEnvioAoFinblueUseCaseTest extends TestCase
 
     private function useCase(): ResponderEnvioAoFinblueUseCase
     {
-        return new ResponderEnvioAoFinblueUseCase($this->integracoes, $this->perguntas(), $this->documentos, $this->permissao, $this->relogio);
+        return $this->useCaseCom($this->documentos);
+    }
+
+    private function useCaseCom(PastaDocumentoRepository $documentos): ResponderEnvioAoFinblueUseCase
+    {
+        return new ResponderEnvioAoFinblueUseCase($this->integracoes, $this->perguntas(), $documentos, $this->permissao, $this->relogio);
     }
 
     private function vinculada(bool $contrato = true, bool $identificacao = true): IntegracaoFinblue
