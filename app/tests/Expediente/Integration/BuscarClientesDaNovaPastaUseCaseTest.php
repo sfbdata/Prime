@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Expediente\Integration;
 
+use App\Cliente\Entity\Cliente;
+use App\Cliente\Repository\ClienteRepository;
+use App\Cliente\Service\NomeNormalizado;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Expediente\UseCase\BuscarClientesDaNovaPastaUseCase;
@@ -105,6 +108,52 @@ final class BuscarClientesDaNovaPastaUseCaseTest extends KernelTestCase
         $this->vincular($colaborador, false);
 
         self::assertSame([], $semPermissao->executar('silva', $colaborador, $this->tenant));
+    }
+
+    #[TestDox('o banco compara o nome igual ao NomeNormalizado: acento, cedilha, pontuação, "º", "ø" e "ß"')]
+    public function testBancoNormalizaComoOPhp(): void
+    {
+        $nomes = ['José  D’Ávila-Gonçalves', 'CONCEIÇÃO & Filhos (2º Ofício)', 'Müller Straße Sørensen', "Ângela\tÑuñez, ME.", '  100% Grátis_Já  ', 'Ação n.º 7 ª', "Joa\u{1DC4}o Ra\u{20D7}iz"];
+        $esperado = [];
+        foreach ($nomes as $i => $nome) {
+            $cliente = $i % 2 === 0
+                ? ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => $nome])->_real()
+                : ClientePJFactory::createOne(['tenant' => $this->tenant, 'razaoSocial' => $nome])->_real();
+            $esperado[$cliente->getId()] = NomeNormalizado::de($cliente->getNomeExibicao());
+        }
+
+        $repositorio = static::getContainer()->get(ClienteRepository::class);
+        foreach ($esperado as $id => $nome) {
+            $achados = array_column($repositorio->idsPeloTrechoDoNome($nome, $this->tenant), null, 'id');
+            self::assertSame(['id' => $id, 'nome' => $nome, 'posicao' => 1], $achados[$id] ?? null);
+        }
+    }
+
+    #[TestDox('cliente de outro escritório nunca aparece')]
+    public function testOutroEscritorioNaoAparece(): void
+    {
+        $outro = (new Tenant())->setName('Outro M2 ' . uniqid());
+        $this->em->persist($outro);
+        $this->em->flush();
+        ClientePFFactory::createOne(['tenant' => $outro, 'nomeCompleto' => 'Zulmira Vizinha']);
+
+        self::assertSame([], $this->sut->executar('zulmira', $this->quemBusca, $this->tenant));
+    }
+
+    #[TestDox('só os clientes da lista viram entidade, por maior que seja o número de achados')]
+    public function testSoMontaOsClientesDaLista(): void
+    {
+        foreach (range(1, 15) as $i) {
+            ClientePFFactory::createOne(['tenant' => $this->tenant, 'nomeCompleto' => 'Pereira ' . $i]);
+        }
+        $tenantId = $this->tenant->getId();
+        $pessoaId = $this->quemBusca->getId();
+        $this->em->clear();
+        $achados = $this->sut->executar('pereira', $this->em->find(User::class, $pessoaId), $this->em->find(Tenant::class, $tenantId));
+
+        self::assertCount(BuscarClientesDaNovaPastaUseCase::LIMITE, $achados);
+        $montados = array_filter($this->em->getUnitOfWork()->getIdentityMap()[Cliente::class] ?? []);
+        self::assertCount(BuscarClientesDaNovaPastaUseCase::LIMITE, $montados);
     }
 
     /** O administrador (perfil de sistema) vê todos os clientes; o perfil sem permissões não vê nenhum. */

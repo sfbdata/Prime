@@ -56,6 +56,29 @@ final class PermissionCheckerEmLoteTest extends TestCase
     }
 
     #[DataProvider('cenarios')]
+    #[TestDox('sem o cadeado, lote = item a item: $cenario')]
+    public function testLoteSemCadeadoIgualAoItemAItem(string $cenario): void
+    {
+        $tenant = new Tenant();
+        self::id($tenant, 7);
+        $quem = self::usuario(10, $cenario === 'master' ? ['ROLE_SUPER_ADMIN'] : ['ROLE_USER']);
+        $vinculo = $this->vinculo($cenario, $quem, $tenant);
+        $vinculos = $this->createStub(UserTenantRepository::class);
+        // "De outra pessoa" não existe aqui: o vínculo é procurado pela própria pessoa.
+        $vinculos->method('findOneBy')->willReturn($cenario === 'outra' ? null : $vinculo);
+        $vinculos->method('continuaGerenciado')->willReturn(true);
+        $acessos = [1 => self::acesso($quem, 1, true), 2 => self::acesso($quem, 2, false)];
+        $repo = $this->createMock(ResourceAccessRepository::class);
+        $repo->method('findForUserAndResource')->willReturnCallback(static fn (User $u, string $t, int $id): ?ResourceAccess => $acessos[$id] ?? null);
+        $repo->expects(self::atMost(1))->method('findForUserAndResources')->willReturnCallback(static fn (User $u, string $t, array $ids): array => array_intersect_key($acessos, array_flip($ids)));
+        $checker = $this->checker($repo, [], $vinculos);
+
+        $esperado = array_values(array_filter(self::PASTAS, static fn (int $id): bool => $checker->canAccessResourceIgnoringPastaLock($quem, $tenant, AccessRequest::RESOURCE_PASTA, $id, AccessRequest::ACTION_EDIT)));
+
+        self::assertSame($esperado, $checker->idsPermitidosIgnoringPastaLock($quem, $tenant, AccessRequest::RESOURCE_PASTA, self::PASTAS, AccessRequest::ACTION_EDIT));
+    }
+
+    #[DataProvider('cenarios')]
     #[TestDox('lote = item a item: $cenario')]
     public function testLoteIgualAoItemAItem(string $cenario): void
     {
@@ -94,9 +117,9 @@ final class PermissionCheckerEmLoteTest extends TestCase
     }
 
     /** @param array<int, CadeadoDaPasta> $cadeados */
-    private function checker(ResourceAccessRepository $repo, array $cadeados): PermissionChecker
+    private function checker(ResourceAccessRepository $repo, array $cadeados, ?UserTenantRepository $vinculos = null): PermissionChecker
     {
-        $vinculos = $this->createStub(UserTenantRepository::class);
+        $vinculos ??= $this->createStub(UserTenantRepository::class);
         $regra = new RegraDosPrimarios($vinculos);
         $cadeadoRepo = $this->createStub(CadeadoDaPastaRepository::class);
         $cadeadoRepo->method('daPastaPorId')->willReturnCallback(static fn (int $id): ?CadeadoDaPasta => $cadeados[$id] ?? null);
