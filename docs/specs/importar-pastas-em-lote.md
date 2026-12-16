@@ -52,9 +52,19 @@ Pedido do Samuel em 30/10/2026, aprovado pelo dono. Desenho:
 - **D6 Falhas (desenho omisso, convenção do sistema).** Arquivo recusado (tipo, tamanho) não para o
   lote: conta e entra na mensagem final, cada um com nome e motivo curto ("2 arquivos não foram
   anexados: foto.jpg (passa de 3 MB) e app.exe (tipo não aceito)"; até 5 pelo nome, depois "e mais N"). Espaço esgotado
-  ou falha ao criar a pasta interrompe o lote e mostra o erro no lugar do `lotErro`, junto do que já
-  foi criado. Pasta criada nunca volta para a fila: o botão Importar retoma só as que faltam, e a
-  pasta que parou no meio do envio fica "Incompleta".
+  interrompe o lote e mostra o erro no lugar do `lotErro`, junto do que já foi criado. Pasta criada
+  nunca volta para a fila: o botão Importar retoma só as que faltam, e a pasta que parou no meio do
+  envio fica "Incompleta".
+  **Revisto em 16/12/2026 (M2.1, pedido do Farlei):** recusa ou erro ao criar UMA pasta (409, 422, 500) fica
+  na linha dela e o lote segue com as outras. Só param o lote: espaço esgotado, conexão caída (ou servidor fora,
+  502 em diante), sessão vencida e falta de permissão; as linhas não tentadas continuam à espera, sem erro.
+  - **Tentar de novo não duplica.** Depois de uma tentativa sem resposta certa, a tela manda `tentou_ha`
+    (segundos), `nome_tentado` e `confirmadas`; o servidor (`PastaDaTentativaAnterior`) procura a pasta que a
+    mesma pessoa criou desde então com os mesmos dados da linha e a devolve (`recuperada`) em vez de criar outra.
+    Risco aceito: se a mesma pessoa criou à mão, nesse meio tempo, uma pasta idêntica (nome, ação, código e
+    processo), é ela que volta.
+  - **Queda no meio do envio.** O Importar segue do arquivo seguinte, na mesma pasta. O arquivo que estava a
+    caminho pode ter chegado: não é reenviado e entra na lista dos não anexados, para a pessoa conferir.
 - **D7 ⚠ Desvio de texto aprovado pela regra do pedido.** O desenho diz que arquivo repetido é
   "unificado na central, sem ocupar espaço de novo". O sistema não unifica armazenamento; a frase
   vira a verdade: "N arquivo(s) iguais a documentos de outras pastas" (conta os uploads com
