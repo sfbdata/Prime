@@ -167,3 +167,61 @@ class TrazerOMasterParaABranch(unittest.TestCase):
 
     def test_sem_cwd_falha_fechado(self):
         self.assertEqual(roda('git merge origin/master'), 2)
+
+
+class TrazerOMainNoCadastroUrbano(unittest.TestCase):
+    """No Cadastro Urbano o alvo é `origin/main`, decidido pelo endereço do `origin`. Nos outros, nada muda."""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        cls.dir = pathlib.Path(tempfile.mkdtemp())
+        cls.pastas = {}
+        for nome, branch, origin in (
+                ('frente', 'minha-frente', 'git@github.com:sfbdata/cadastro-urbano.git'),
+                ('frente-https', 'minha-frente', 'https://github.com/sfbdata/cadastro-urbano'),
+                ('oficial', 'main', 'git@github.com:sfbdata/cadastro-urbano.git'),
+                ('bluejus', 'minha-frente', 'git@github.com:sfbdata/Prime.git'),
+                ('cadastro-urbano-falso', 'minha-frente', 'git@github.com:outro/cadastro-urbano.git'),
+                ('parecido', 'minha-frente', 'git@github.com:sfbdata/cadastro-urbano-copia.git')):
+            d = str(cls.dir / nome)
+            subprocess.run(['git', 'init', '-q', '-b', branch, d], check=True)
+            subprocess.run(['git', '-C', d, 'remote', 'add', 'origin', origin], check=True)
+            cls.pastas[nome] = d
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+        shutil.rmtree(cls.dir)
+
+    def roda_em(self, comando, pasta):
+        entrada = json.dumps({'tool_input': {'command': comando}, 'cwd': self.pastas[pasta]})
+        return subprocess.run([sys.executable, str(HOOK)], input=entrada, text=True,
+                              capture_output=True).returncode
+
+    def test_liberado_na_branch_de_trabalho(self):
+        for pasta in ('frente', 'frente-https'):
+            for c in ['git merge origin/main', 'git merge --no-edit origin/main',
+                      'git fetch -q origin && git merge --no-edit origin/main', 'git merge --abort']:
+                with self.subTest(f'{pasta}: {c}'):
+                    self.assertEqual(self.roda_em(c, pasta), 0)
+        self.assertEqual(self.roda_em(f'git -C {self.pastas["frente"]} merge --no-edit origin/main', 'bluejus'), 0)
+
+    def test_bloqueado_no_main_e_em_outro_repositorio(self):
+        for pasta in ('oficial', 'bluejus', 'cadastro-urbano-falso', 'parecido'):
+            with self.subTest(pasta):
+                self.assertEqual(self.roda_em('git merge --no-edit origin/main', pasta), 2)
+        self.assertEqual(self.roda_em(f'git -C {self.pastas["bluejus"]} merge origin/main', 'frente'), 2)
+
+    def test_pasta_inexistente_ou_sem_origin_falha_fechado(self):
+        self.assertEqual(self.roda_em(f'git -C {self.dir}/nao-existe merge origin/main', 'frente'), 2)
+        subprocess.run(['git', 'init', '-q', '-b', 'minha-frente', str(self.dir / 'sem-origin')], check=True)
+        self.assertEqual(self.roda_em(f'git -C {self.dir}/sem-origin merge origin/main', 'frente'), 2)
+
+    def test_bloqueado_outro_alvo_ou_forma(self):
+        for c in ['git merge origin/master', 'git merge main', 'git merge --squash origin/main',
+                  'git merge -X theirs origin/main', 'git merge origin/main outra', 'cd /outro && git merge origin/main',
+                  'git merge --no-edit origin/main && git push origin main', 'git push -f -u origin minha-frente',
+                  'git merge --no-edit origin/main && git reset --hard']:
+            with self.subTest(c):
+                self.assertEqual(self.roda_em(c, 'frente'), 2)

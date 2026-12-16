@@ -121,7 +121,7 @@ origin/master` numa branch de trabalho; leitura (`git status/diff/log/show/fetch
 
 **Exclusivo do dono:** `gh pr merge` (mergear o PR de release é publicar em produção); disparar
 workflow, release, segredos, variáveis, rulesets, configuração do repositório e `gh api` que escreve;
-`merge` em qualquer direção que não seja trazer o `origin/master` para a branch de trabalho; push no
+`merge` em qualquer direção que não seja trazer o `origin/master` (no Cadastro Urbano, `origin/main`) para a branch de trabalho; push no
 master/main, de tag, forçado, de exclusão ou com refspec; `pull`, `rebase`, `reset`, `checkout`,
 `stash` e demais reescrita local (sessões paralelas já perderam trabalho com isso). Quando a tarefa implicar uma dessas, monte o comando, explique, e entregue em
 bloco `# Execute manualmente no terminal externo`.
