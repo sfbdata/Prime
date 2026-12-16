@@ -774,8 +774,29 @@ voto:
                 mensagem_copiada: Message copied.
             unidades:
                 titulo: Units and links
+                incluir:
+                    botao: Add participant
+                    motivo: Reason for adding
+                    motivo_dica: 'The reason is recorded in the minutes. Do not write personal data in it.'
+                    vai_votar: 'Will vote on:'
+                    so_grupos: '(only if from: {grupos})'
+                    nao_vota: 'Will not vote on (already closed):'
+                    aviso: 'The number of eligible voters goes up in the votes this participant can take part in. The addition and its reason are recorded in the minutes and cannot be undone.'
+                    confirmar: Confirm addition
+                    incluida: 'Participant added. Now send the voting link: use "Copy link" or the e-mail option.'
+                    incluida_em: 'Added on {data} (list version {versao})'
+                    hash_da_versao: 'Version {versao}, on {data}. List hash: {hash}'
+                    so_administracao: Only the Administration can add a participant after the assembly has started.
+                    antes_da_abertura: 'Voting has not started yet: add the participant through the list.'
+                    encerrada: 'The assembly has ended: participants can no longer be added.'
+                    motivo_invalido: 'Enter the reason for adding, with 5 to 500 characters.'
+                    repetida: This unit is already on the list.
+                    so_apto: Only participants eligible to vote can be added.
+                    falta_cpf: 'Enter the CPF: access to this assembly is by name and CPF.'
+                    simultanea: Someone else has just added a participant. Check the list and try again.
                 corrigir:
                     aviso: 'While voting is open, only the contact person, e-mail, phone and CPF can change. The unit link stays the same. If the unit has already voted, the contact person and CPF can no longer change; the e-mail and phone can. If the link already went to the wrong e-mail, use "Gerar novo link": the old link stays valid.'
+                    corrigido_email: 'Contact updated. The e-mail changed and the new address has not received the link yet: click "Reenviar" on this unit. If the link already went to the wrong e-mail, click "Gerar novo link" first: the old link stays valid.'
                     corrigido: 'Contact updated. The unit link stays the same. If it already went to the wrong e-mail, use "Gerar novo link": the old link stays valid.'
                     antes_da_abertura: Voting has not opened yet. Use the full unit edit.
                     encerrada: Voting has ended. The unit contact can no longer be corrected.
@@ -881,6 +902,29 @@ voto:
                 abriram: 'Opened the link: {n}'
                 presente: Attending
                 presentes: 'Attending: {n}'
+                reenviar_falhas: 'Resend failures only ({n})'
+                falhas_pergunta: '{n, plural, one {Resend to # person?} other {Resend to # people?}}'
+                falhas_explicacao: 'Goes only to those whose last sending failed. Those who already got it and those in the queue are left out. So are invalid addresses: correct the e-mail first.'
+                situacao:
+                    nao_enviado: Not sent yet
+                    sem_email: No e-mail
+                    na_fila: In the queue
+                    fila_parada: In the queue, no progress
+                    tentando: Failed, trying again
+                    falhou: Failed
+                    enviado: Sent to the e-mail server
+                    reenviado: Resent to the e-mail server
+                    falha: 'Failed on {data}: {motivo}'
+                    reenvio_falhou: 'The last resend failed on {data}: {motivo}'
+                    filtro: 'Show only those who have not received access yet ({n})'
+                    atualizar: Refresh the list
+                    limite: '"Sent to the e-mail server" means the server accepted the message. The system cannot know whether it reached the inbox or was read. If the person cannot find the e-mail, ask them to check the spam folder or use "Copy link".'
+                motivo:
+                    endereco_invalido: the e-mail address is invalid. Correct it and send again.
+                    recusada: the e-mail server refused the message. Check the address. If it is right, try again later.
+                    ocupado: the e-mail server asked to wait. Try again in a few minutes.
+                    sem_conexao: the e-mail server could not be reached. Try again in a few minutes.
+                    outro: the sending did not work. Try again in a few minutes.
                 mensagem: '{assembleia}. Unit {unidade}: this is your unit personal link to vote. Do not forward it. {link}'
             acompanhar:
                 texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'
@@ -1010,6 +1054,10 @@ voto:
                 ocorrencia_pendente: Review pending.
                 ocorrencia_tornado_apto: 'Made eligible on {data}: {justificativa}.'
                 ocorrencia_mantida: 'Ineligibility upheld on {data}: {justificativa}.'
+                inclusoes_titulo: Participants added after opening
+                inclusoes_texto: '{n, plural, one {# participant added} other {# participants added}} after the assembly started. The addition only applies to votes that were not closed yet.'
+                inclusao_item: 'List version {versao}, on {data}: {unidade}, by {por}. Reason: {motivo}'
+                inclusao_item_sem_detalhes: 'List version {versao}, on {data}.'
                 ocorrencias_registradas: Recorded occurrences
                 ocorrencia_eleitor: '{qualificacao}, on {data}. {escopo}: {texto}'
                 nenhuma_ocorrencia: No occurrences recorded

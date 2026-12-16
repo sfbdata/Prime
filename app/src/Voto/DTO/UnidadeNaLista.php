@@ -33,11 +33,22 @@ final readonly class UnidadeNaLista
          * @var array<string, string>
          */
         public array $corrigir = [],
+        /** Só nas incluídas com a assembleia iniciada; a versão da lista que a inclusão criou vem junto. */
+        public ?\DateTimeImmutable $incluidaEm = null,
+        public int $versaoDaLista = 1,
+        /** Em que pé está o e-mail com o link; null na inapta e antes de publicar. */
+        public ?SituacaoDoEnvioDoLink $envio = null,
         /** A primeira vez que o link foi aberto (pode ter sido o antivírus do e-mail); null se ainda não foi. */
         public ?\DateTimeImmutable $linkAbertoEm = null,
         /** Usou a cédula durante a assembleia ou votou. Sempre false para quem não vê a relação de votantes. */
         public bool $presente = false,
     ) {
+    }
+
+    /** "Ainda não recebeu o acesso": o link atual ainda não saiu para o e-mail atual. */
+    public function semAcesso(): bool
+    {
+        return null !== $this->envio && !$this->envio->estado->saiu();
     }
 
     public function precisaCorrigir(): bool

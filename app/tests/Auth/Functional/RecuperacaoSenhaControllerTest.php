@@ -362,6 +362,25 @@ final class RecuperacaoSenhaControllerTest extends JusPrimeWebTestCase
         $this->em()->flush();
     }
 
+    #[TestDox('Teto diário no IPv6: conta pela rede /64, com o IP inteiro gravado; outra rede e IPv4 ficam de fora')]
+    public function testTetoDiarioContaPelaRedeNoIpv6(): void
+    {
+        $this->clienteJson();
+        $user = $this->criarUsuario();
+        $this->semearPedidos($user, 1, '2001:db8:1:1::1');
+        $this->semearPedidos($user, 1, '2001:db8:1:1:ffff::2', 1);
+        $this->semearPedidos($user, 1, '2001:db8:1:2::1', 2);
+        $this->semearPedidos($user, 1, '203.0.113.9', 3);
+        $desde = new \DateTimeImmutable('-24 hours');
+        $repositorio = $this->em()->getRepository(RedefinicaoSenha::class);
+
+        self::assertSame(2, $repositorio->contarPedidosDesde($user, '2001:db8:1:1::3', $desde));
+        self::assertSame(1, $repositorio->contarPedidosDesde($user, '2001:db8:1:2::9', $desde));
+        self::assertSame(1, $repositorio->contarPedidosDesde($user, '203.0.113.9', $desde));
+        self::assertSame(0, $repositorio->contarPedidosDesde($user, '203.0.113.10', $desde));
+        self::assertNotNull($repositorio->findOneBy(['user' => $user->getId(), 'ip' => '2001:db8:1:1:ffff::2']));
+    }
+
     #[TestDox('Teto diário: o 11º pedido do dia vindo do mesmo IP não cria nem envia, e a resposta continua neutra')]
     public function testTetoDiarioPorContaEIp(): void
     {

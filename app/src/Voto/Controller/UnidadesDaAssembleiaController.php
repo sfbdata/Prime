@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Voto\Controller;
 
 use App\Entity\Auth\User;
+use App\Voto\DTO\IncluirParticipanteInput;
 use App\Voto\DTO\ResultadoDoEnvioDeLinks;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
+use App\Voto\Exception\InclusaoSoDaAdministracaoException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Exception\SemPapelNaAvaliacaoException;
 use App\Voto\Service\ArquivoDeUnidades;
@@ -19,6 +21,7 @@ use App\Voto\UseCase\EnfileirarEnvioDosLinksUseCase;
 use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarNovoLinkDaUnidadeUseCase;
 use App\Voto\UseCase\ImportarUnidadesUseCase;
+use App\Voto\UseCase\IncluirParticipanteUseCase;
 use App\Voto\UseCase\ObterAndamentoDoEnvioDeLinksUseCase;
 use App\Voto\UseCase\ObterAssembleiaUseCase;
 use App\Voto\UseCase\ObterUnidadesDaAssembleiaUseCase;
@@ -153,16 +156,58 @@ final class UnidadesDaAssembleiaController extends AbstractController
     public function editar(int $id, int $unidade, Request $request, EditarUnidadeUseCase $editar): RedirectResponse
     {
         $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
         $campos = [];
         foreach (['identificacao', 'bloco', 'situacao', 'fracao', 'responsavel', 'email', 'telefone', 'cpf'] as $campo) {
             $campos[$campo] = $request->request->getString($campo);
         }
-        $this->executar($request, $id, function () use ($editar, $tenant, $id, $unidade, $campos): void {
-            $editar->executar($tenant, $id, $unidade, $campos);
+        $this->executar($request, $id, function () use ($editar, $tenant, $id, $unidade, $campos, $usuario): void {
+            $editar->executar($tenant, $id, $unidade, $campos, $usuario instanceof User ? $usuario : null);
             $this->avisar('voto.assembleia.gestor.unidades.editada');
         });
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+    }
+
+    /** Inclui um participante com a assembleia iniciada: só a Administração, com motivo; a regra inteira está no UseCase. */
+    #[Route('/incluir', name: 'voto_assembleia_unidade_incluir', methods: ['POST'])]
+    public function incluir(int $id, Request $request, IncluirParticipanteUseCase $incluir): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
+        $input = self::participanteDoPedido($request);
+        $por = $this->guarda->nomeDeQuemOpera();
+        $incluida = null;
+        $this->executar($request, $id, function () use ($incluir, $tenant, $id, $input, $usuario, $por, &$incluida): void {
+            if (!$usuario instanceof User) {
+                throw $this->createAccessDeniedException();
+            }
+            try {
+                $incluida = $incluir->executar($tenant, $id, $input, $usuario, $por);
+            } catch (InclusaoSoDaAdministracaoException) {
+                throw $this->createAccessDeniedException($this->tradutor->trans('voto.assembleia.gestor.unidades.incluir.so_administracao'));
+            }
+            $this->avisar('voto.assembleia.gestor.unidades.incluir.incluida');
+        });
+
+        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id] + (null === $incluida ? [] : ['_fragment' => 'unidade-' . $incluida]));
+    }
+
+    private static function participanteDoPedido(Request $request): IncluirParticipanteInput
+    {
+        $campo = static fn (string $nome): string => $request->request->getString($nome);
+
+        return new IncluirParticipanteInput(
+            identificacao: $campo('identificacao'),
+            bloco: $campo('bloco'),
+            situacao: $campo('situacao'),
+            fracao: $campo('fracao'),
+            responsavel: $campo('responsavel'),
+            email: $campo('email'),
+            telefone: $campo('telefone'),
+            cpf: $campo('cpf'),
+            motivo: $campo('motivo'),
+        );
     }
 
     /** Corrige só o contato (responsável, e-mail, telefone e CPF) com a votação aberta; qualquer outro campo do POST é ignorado. */
@@ -179,8 +224,8 @@ final class UnidadesDaAssembleiaController extends AbstractController
             if (!$usuario instanceof User) {
                 throw $this->createAccessDeniedException();
             }
-            $corrigir->executar($tenant, $id, $unidade, $campos, $usuario);
-            $this->avisar('voto.assembleia.gestor.unidades.corrigir.corrigido');
+            $faltaReenviar = $corrigir->executar($tenant, $id, $unidade, $campos, $usuario);
+            $this->avisar('voto.assembleia.gestor.unidades.corrigir.' . ($faltaReenviar ? 'corrigido_email' : 'corrigido'));
         });
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
@@ -228,6 +273,17 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $tenant = $this->guarda->exigir();
         $usuario = $this->getUser();
         $this->executar($request, $id, fn () => $enfileirar->executar($tenant, $id, $usuario instanceof User ? $usuario : null));
+
+        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, 'acompanhar' => 1]);
+    }
+
+    /** "Reenviar só as falhas": a mesma fila do envio a todos, só com as unidades cuja última tentativa falhou. */
+    #[Route('/reenviar-falhas', name: 'voto_assembleia_unidades_reenviar_falhas', methods: ['POST'])]
+    public function reenviarFalhas(int $id, Request $request, EnfileirarEnvioDosLinksUseCase $enfileirar): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
+        $this->executar($request, $id, fn () => $enfileirar->executar($tenant, $id, $usuario instanceof User ? $usuario : null, soFalhas: true));
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, 'acompanhar' => 1]);
     }

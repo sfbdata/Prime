@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
  *  - saíram: unidades da assembleia marcadas com o link enviado desde o pedido (só o e-mail aceito pelo servidor marca;
  *    com o worker parado o número não anda);
  *  - falharam: `desistiu` (a fila esgotou as tentativas) ou `recusado` (endereço inválido);
- *  - acabou: todas as unidades do pedido têm um resultado final (saiu, falhou, ignorada ou ganhou link novo).
+ *  - acabou: todas as unidades do pedido têm um resultado final (saiu, falhou, ignorada, ganhou link novo ou teve o e-mail trocado).
  * `falhou` (a fila ainda vai tentar de novo) não é final. `parado`: {@see SEGUNDOS_SEM_RESULTADO} sem linha nova.
  * A leitura do histórico usa os ids das unidades e o índice (entity_class, entity_id), com `id > marco`.
  */
@@ -29,7 +29,7 @@ final class ObterAndamentoDoEnvioDeLinksUseCase
 
     private const FINAIS = [
         HistoricoDoEnvioDeLinks::ENVIADO, HistoricoDoEnvioDeLinks::DESISTIU, HistoricoDoEnvioDeLinks::RECUSADO,
-        HistoricoDoEnvioDeLinks::IGNORADA, HistoricoDoEnvioDeLinks::NOVO_LINK,
+        HistoricoDoEnvioDeLinks::IGNORADA, HistoricoDoEnvioDeLinks::NOVO_LINK, HistoricoDoEnvioDeLinks::EMAIL_TROCADO,
     ];
 
     public function __construct(
@@ -49,7 +49,9 @@ final class ObterAndamentoDoEnvioDeLinksUseCase
         if (null === $rodada) {
             return AndamentoDoEnvioDeLinks::nenhum($faltam);
         }
-        $lido = $this->historico->andamento((int) $tenant->getId(), $rodada['marco'], $this->unidades->idsDaAssembleia($assembleia));
+        // Só as unidades da rodada: numa rodada "só as falhas", o que sai de outra rodada ainda na fila não conta nesta.
+        $ids = null === $rodada['unidades'] ? $this->unidades->idsDaAssembleia($assembleia) : array_map(strval(...), $rodada['unidades']);
+        $lido = $this->historico->andamento((int) $tenant->getId(), $rodada['marco'], $ids);
         $porResultado = $lido['resultados'];
         $finais = (int) array_sum(array_intersect_key($porResultado, array_flip(self::FINAIS)));
         $concluido = $finais >= $rodada['total'];
@@ -59,7 +61,7 @@ final class ObterAndamentoDoEnvioDeLinksUseCase
             existe: true,
             total: $rodada['total'],
             // Quem recebeu o link desde o pedido: a marca na unidade (barata) é o fato; o histórico só diz quem falhou.
-            enviados: min($rodada['total'], $this->unidades->contarEnviadasDesde($assembleia, $rodada['quando']->modify('-2 seconds'))),
+            enviados: min($rodada['total'], $this->unidades->contarEnviadasDesde($assembleia, $rodada['quando']->modify('-2 seconds'), $ids)),
             falhas: ($porResultado[HistoricoDoEnvioDeLinks::DESISTIU] ?? 0) + ($porResultado[HistoricoDoEnvioDeLinks::RECUSADO] ?? 0),
             concluido: $concluido,
             faltam: $faltam,

@@ -98,16 +98,16 @@ final class MontarCedulaUseCase
     {
         $votouEm = $this->participacoes->horariosDaUnidade($unidade);
         $enviados = $this->participacoes->comprovantesEnviadosDaUnidade($unidade);
-        $aptosPorGrupos = [];
+        $aptosPorLista = [];
         $presencas = $this->participacoes->contarPorPauta($unidade->getAssembleia());
         $votaramAptas = $this->participacoes->contarAptasPorPauta($unidade->getAssembleia());
         $pautas = [];
         foreach ($unidade->getAssembleia()->getPautas() as $pauta) {
             // Retirada da ordem do dia some da cédula; fora dos grupos aptos da pauta a unidade nem a vê.
-            if ($pauta->retirada() || !$pauta->aceitaBloco($unidade->getBloco())) {
+            if ($pauta->retirada() || !$pauta->aceitaUnidade($unidade)) {
                 continue;
             }
-            $aptos = $aptosPorGrupos[implode('|', $pauta->getGrupos())] ??= $this->unidades->totaisAptos($unidade->getAssembleia(), $pauta->getGrupos());
+            $aptos = $aptosPorLista[$pauta->getVersaoDaLista() . '#' . implode('|', $pauta->getGrupos())] ??= $this->unidades->totaisAptosDaPauta($pauta);
             if (self::apurada($pauta)) {
                 $this->pautas->relerContadores($pauta);
             }

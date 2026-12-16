@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Voto\Functional;
 
+use App\Voto\DTO\PresencaPorPauta;
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
 use App\Entity\Permission\Permission;
@@ -229,6 +230,24 @@ final class PresencaNosDocumentosTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString('Zeca', $corpo);
         self::assertSame([], $ata->presentes?->nomes);
         self::assertSame(['Obras do bloco B'], array_column($ata->soComAPauta((int) $this->obras->getId())->presentes->porPauta ?? [], 'pauta'));
+    }
+
+    #[TestDox('Incluída depois de uma pauta encerrada: conta nos presentes, mas não no "Votaram" da pauta que já tinha encerrado')]
+    public function testIncluidaDepoisDeUmaPautaEncerrada(): void
+    {
+        $this->unidade('Ana Votou', '1', 'A', presente: true, votouEm: [$this->contas]);
+        $this->contas->encerrar('Mesa', 'Fim');
+        $nova = $this->unidade('Nilo Chegou', '9', 'B', presente: true);
+        $this->em->refresh($this->assembleia);
+        $this->assembleia->registrarInclusao($nova, Assembleia::VERSAO_DA_ABERTURA, 'Faltou na lista', 'Mesa', new \DateTimeImmutable());
+        $this->em->flush();
+
+        $linhas = static::getContainer()->get(PresentesDaAssembleia::class)->porPauta($this->assembleia);
+        self::assertSame([[1, 1], [0, 1]], array_map(static fn (PresencaPorPauta $p): array => [$p->votaram, $p->presentes], $linhas));
+
+        $ata = $this->ata($this->gestor);
+        self::assertStringContainsString('Presentes: 2 de 2 unidades aptas.', $ata->filter('[data-voto-ata-presentes]')->text());
+        self::assertCount(1, $ata->filter('[data-voto-ata-presentes] ~ .voto-ata-pauta ~ [data-voto-ata-inclusoes]'), 'Presentes, deliberações e só depois as inclusões');
     }
 
     #[TestDox('Unidades: "Abriu o link" para a equipe; "Presente" e o total, sem hora, só para quem vê a relação de votantes')]

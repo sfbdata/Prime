@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\DTO\SolicitarCodigoDaAssembleiaInput;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Service\AssembleiaDoPortal;
@@ -93,7 +94,7 @@ final class PortalDaAssembleiaController extends AbstractController
     /** Passo 1 com CPF (lista em que todas as aptas têm CPF): limitador próprio, nome + CPF e a escolha da unidade. */
     private function localizarPorCpf(Request $request, string $codigo, Assembleia $a, string $nome): Response
     {
-        if (!$this->votoPortalLocalizarLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->votoPortalLocalizarLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina($request, $codigo, 'Muitas solicitações. Aguarde alguns minutos e tente novamente.', 429);
         }
         $cpf = DigitoVerificador::digitos($request->request->getString('cpf'));
@@ -142,7 +143,7 @@ final class PortalDaAssembleiaController extends AbstractController
         if (!$this->csrfValido($request, $codigo)) {
             return $this->pagina($request, $codigo, 'A página expirou. Tente novamente.', 400);
         }
-        if (!$this->votoPortalEnvioLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->votoPortalEnvioLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina($request, $codigo, 'Muitas solicitações. Aguarde alguns minutos e tente novamente.', 429);
         }
         $estado = $this->estado($request, $codigo);
@@ -169,7 +170,7 @@ final class PortalDaAssembleiaController extends AbstractController
         if (!$this->csrfValido($request, $codigo)) {
             return $this->pagina($request, $codigo, 'A página expirou. Tente novamente.', 400);
         }
-        if (!$this->votoPortalConfirmacaoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->votoPortalConfirmacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina($request, $codigo, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.', 429);
         }
         $input = $this->input($this->estado($request, $codigo));
@@ -196,7 +197,7 @@ final class PortalDaAssembleiaController extends AbstractController
         if (!$this->csrfValido($request, $codigo)) {
             return $this->pagina($request, $codigo, 'A página expirou. Tente novamente.', 400);
         }
-        if (!$this->votoPortalConfirmacaoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->votoPortalConfirmacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina($request, $codigo, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.', 429);
         }
         $texto = trim($request->request->getString('comprovante'));

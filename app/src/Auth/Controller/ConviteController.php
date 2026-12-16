@@ -18,6 +18,7 @@ use App\Entity\Auth\Invitation;
 use App\Entity\Auth\User;
 use App\Repository\InvitationRepository;
 use App\Repository\UserRepository;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -311,7 +312,7 @@ final class ConviteController extends AbstractController
 
     private function verificarLimite(Request $request): void
     {
-        if (!$this->conviteAceiteLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->conviteAceiteLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Muitas tentativas. Tente novamente em alguns minutos.');
         }
     }

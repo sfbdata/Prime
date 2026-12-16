@@ -251,6 +251,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         // Pauta aberta: participação sim, parcial de votos nunca (painel, resultados, acompanhar e assistir)
         $painel = $this->client->request('GET', '/voto?aba=ges');
         self::assertSame('Participação 3 de 3 aptos (100%). Conduzida pela mesa.', trim($painel->filter('#pauta-' . $contas . ' .voto-participacao')->text()));
+        self::assertSame('3 de 3', $painel->filter('#pauta-' . $contas . ' .voto-participacao > strong.voto-n-de-n')->text(), 'só o "n de N" em destaque');
         self::assertCount(0, $painel->filter('.voto-decisao'));
         $resultados = $this->client->request('GET', '/voto?aba=tra');
         self::assertCount(0, $resultados->filter('.voto-resultado'));
@@ -258,6 +259,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $acompanhar = $this->client->request('GET', '/voto?aba=aco');
         self::assertSame(['Aprovação de contas', 'Obra ou benfeitoria'], $acompanhar->filter('.voto-aco-linha .voto-aco-nome > b')->each(static fn (Crawler $c): string => $c->text()), 'abertas primeiro');
         self::assertSame('AGO Residencial Jardim 2026 · 3 de 3 votaram', trim($acompanhar->filter('.voto-aco-linha .voto-aco-det')->first()->text()));
+        self::assertSame('3 de 3', $acompanhar->filter('.voto-aco-linha .voto-aco-det > strong.voto-n-de-n')->first()->text());
         // Menu de três pontos da linha, que também abre no clique direito (data-voto-menu-linha): Assistir ao vivo em nova janela.
         $assistirNoMenu = $acompanhar->filter('.voto-aco-linha[data-voto-menu-linha][data-pauta="' . $contas . '"] > .vKw[data-voto-menu] > .vKm > a[role="menuitem"]')->first();
         self::assertSame('Assistir ao vivo', trim($assistirNoMenu->text()));

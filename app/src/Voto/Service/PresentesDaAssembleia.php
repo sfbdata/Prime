@@ -56,7 +56,7 @@ final class PresentesDaAssembleia
                     (int) $pauta->getId(),
                     $pauta->getTitulo(),
                     $votaram[(int) $pauta->getId()]['unidades'] ?? 0,
-                    \count(array_filter($presentes, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaBloco($u->getBloco()))),
+                    \count(array_filter($presentes, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaUnidade($u))),
                 );
             }
         }

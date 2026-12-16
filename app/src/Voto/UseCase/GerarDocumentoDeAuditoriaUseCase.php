@@ -75,7 +75,7 @@ final class GerarDocumentoDeAuditoriaUseCase
 
         $daPauta = array_values(array_filter(
             $this->unidades->listarDaAssembleia($assembleia),
-            static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaBloco($u->getBloco()),
+            static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaUnidade($u),
         ));
         $votantes = $this->votantes($pauta, $daPauta);
         $documento = new DocumentoDeAuditoria(

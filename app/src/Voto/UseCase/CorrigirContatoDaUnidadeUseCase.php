@@ -13,6 +13,7 @@ use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TransacaoDoVoto;
@@ -24,8 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * {@see EditarUnidadeUseCase}, que edita tudo.
  *
  * Unidade, bloco, situação, fração e aptidão não são lidos do pedido: ficam como estão (o hash da lista só leva esses
- * campos, então ele não muda). O link e a hora do último envio também não mudam. Valida com as regras do
- * {@see LeitorDaListaDeUnidades}. Se a unidade já tem participação em alguma pauta (voto dela ou da mesa), responsável e
+ * campos, então ele não muda). O link também não muda. Valida com as regras do {@see LeitorDaListaDeUnidades}.
+ * E-mail trocado: a unidade volta a "ainda não recebeu" o link (nada sai sozinho; a tela oferece o "Reenviar"). Se a unidade já tem participação em alguma pauta (voto dela ou da mesa), responsável e
  * CPF não mudam mais, só e-mail e telefone; a recusa só confirma o que a relação de votantes já mostra a quem edita.
  * Corrigir também apaga a marca "Corrigir" (CPF ou e-mail inválido da importação): campo válido ou deixado vazio resolve;
  * valor inválido segue recusado. Toda correção que muda algo grava a trilha com os NOMES dos campos, nunca os valores
@@ -43,6 +44,7 @@ final class CorrigirContatoDaUnidadeUseCase
         private readonly SerializacaoDaConfiguracao $serializacao,
         private readonly RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase $auditoria,
         private readonly TransacaoDoVoto $transacao,
+        private readonly HistoricoDoEnvioDeLinks $historico,
         private readonly TranslatorInterface $tradutor,
     ) {
     }
@@ -50,12 +52,14 @@ final class CorrigirContatoDaUnidadeUseCase
     /**
      * @param array{responsavel: string, email: string, telefone: string, cpf: string} $campos
      *
+     * @return bool true = o e-mail mudou e a unidade pode receber o link no endereço novo (a tela lembra do "Reenviar")
+     *
      * @throws AssembleiaNaoEncontradaException      assembleia ou unidade fora do escritório
      * @throws OperacaoInvalidaNaAssembleiaException votação ainda não aberta, já acabada, unidade que já votou ou dado inválido
      */
-    public function executar(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos, User $ator): void
+    public function executar(Tenant $tenant, int $assembleiaId, int $unidadeId, array $campos, User $ator): bool
     {
-        $this->serializacao->executar($tenant, $assembleiaId, function () use ($tenant, $assembleiaId, $unidadeId, $campos, $ator): void {
+        return $this->serializacao->executar($tenant, $assembleiaId, function () use ($tenant, $assembleiaId, $unidadeId, $campos, $ator): bool {
             $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
                 ?? throw new AssembleiaNaoEncontradaException();
             if ($assembleia->podeAlterarUnidades()) {
@@ -66,14 +70,15 @@ final class CorrigirContatoDaUnidadeUseCase
             }
 
             $this->unidades->buscarDaAssembleia($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
-            $this->transacao->executar(fn () => $this->corrigirComAUnidadeTravada($tenant, $assembleia, $unidadeId, $campos, $ator));
+
+            return $this->transacao->executar(fn (): bool => $this->corrigirComAUnidadeTravada($tenant, $assembleia, $unidadeId, $campos, $ator));
         });
     }
 
     /**
      * @param array{responsavel: string, email: string, telefone: string, cpf: string} $campos
      */
-    private function corrigirComAUnidadeTravada(Tenant $tenant, Assembleia $assembleia, int $unidadeId, array $campos, User $ator): void
+    private function corrigirComAUnidadeTravada(Tenant $tenant, Assembleia $assembleia, int $unidadeId, array $campos, User $ator): bool
     {
         // Trava a linha da unidade e a recarrega: o voto (que trava pauta e depois esta linha) espera ou já está gravado.
         $unidade = $this->unidades->buscarDaAssembleiaTravada($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
@@ -91,7 +96,7 @@ final class CorrigirContatoDaUnidadeUseCase
         $marcados = array_keys($unidade->getMarcaCorrigir());
         $mudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => \in_array($c, $valoresMudaram, true) || \in_array($c, $marcados, true)));
         if ([] === $mudaram) {
-            return;
+            return false;
         }
         // Só a troca de valor trava depois do voto: limpar a marca de um CPF deixado vazio não muda o cadastro.
         if ([] !== array_intersect($valoresMudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
@@ -103,6 +108,12 @@ final class CorrigirContatoDaUnidadeUseCase
 
         $unidade->corrigirContato($linha);
         $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
+        $trocouEmail = \in_array('email', $valoresMudaram, true);
+        if ($trocouEmail) {
+            $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_EMAIL_TROCADO, HistoricoDoEnvioDeLinks::EMAIL_TROCADO, $ator);
+        }
         $this->unidades->salvar($unidade, flush: true);
+
+        return $trocouEmail && $unidade->isApta() && '' !== (string) $unidade->getEmail();
     }
 }

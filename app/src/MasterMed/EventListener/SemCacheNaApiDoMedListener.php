@@ -20,7 +20,7 @@ final class SemCacheNaApiDoMedListener
 
     public function __invoke(ResponseEvent $evento): void
     {
-        if (!str_starts_with($evento->getRequest()->getPathInfo(), self::PREFIXO)) {
+        if (!str_starts_with(rawurldecode($evento->getRequest()->getPathInfo()), self::PREFIXO)) {
             return;
         }
         $evento->getResponse()->headers->set('Cache-Control', 'no-store');

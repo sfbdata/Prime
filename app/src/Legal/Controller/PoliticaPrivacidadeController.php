@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Legal\Controller;
 
 use App\Legal\PoliticaPrivacidadeVigente;
+use App\Shared\Http\RedeDoCliente;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -56,7 +57,7 @@ final class PoliticaPrivacidadeController extends AbstractController
     #[Route('/politica-de-privacidade.pdf', name: 'legal_politica_privacidade_pdf', methods: ['GET'], locale: 'pt_BR')]
     public function pdf(Request $request): Response
     {
-        if (!$this->politicaPrivacidadePdfLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->politicaPrivacidadePdfLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException(null, 'Muitas requisições. Tente novamente em alguns instantes.');
         }
 

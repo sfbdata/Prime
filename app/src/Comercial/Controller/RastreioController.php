@@ -6,6 +6,7 @@ namespace App\Comercial\Controller;
 
 use App\Comercial\Repository\EnvioDeEmailRepository;
 use App\Comercial\Service\MontadorDeEmail;
+use App\Shared\Http\RedeDoCliente;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -76,7 +77,7 @@ final class RastreioController extends AbstractController
 
     private function limitar(Request $request): void
     {
-        if (!$this->comercialRastreioLimiter->create($request->getClientIp() ?? 'desconhecido')->consume()->isAccepted()) {
+        if (!$this->comercialRastreioLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             throw new TooManyRequestsHttpException(60, 'Muitas requisições.');
         }
     }

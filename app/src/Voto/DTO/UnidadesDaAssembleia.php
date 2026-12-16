@@ -22,9 +22,27 @@ final readonly class UnidadesDaAssembleia
         public bool $aceitaOcorrencia = true,
         /** Lista mista: aptas sem CPF enquanto outras têm. O portal fica no modo antigo (nome, unidade e bloco). */
         public int $aptasSemCpf = 0,
+        /** A votação começou e não acabou: a Administração pode incluir participante (ver `voto_gere_equipe`). */
+        public bool $aceitaInclusao = false,
+        /** O acesso do portal é por nome e CPF: a inclusão exige o CPF. */
+        public bool $inclusaoPedeCpf = false,
+        /** @var list<InclusaoDepoisDaAbertura> uma por versão da lista depois da abertura */
+        public array $inclusoes = [],
         public int $abriramOLink = 0,
         /** Quantas unidades estão presentes; null para quem não vê a relação de votantes. */
         public ?int $presentes = null,
     ) {
+    }
+
+    /** Quantas unidades aptas ainda não receberam o acesso (na fila, com falha, sem e-mail ou sem envio). */
+    public function semAcesso(): int
+    {
+        return \count(array_filter($this->unidades, static fn (UnidadeNaLista $u): bool => $u->semAcesso()));
+    }
+
+    /** Quantas entram no "Reenviar só as falhas". */
+    public function falhasParaReenviar(): int
+    {
+        return \count(array_filter($this->unidades, static fn (UnidadeNaLista $u): bool => true === $u->envio?->valeTentarDeNovo()));
     }
 }

@@ -9,6 +9,7 @@ use App\Conector\Exception\ErroOAuth;
 use App\Conector\Service\ServidorDeAutorizacao;
 use App\Conector\UseCase\TrocarCodigoPorTokenUseCase;
 use App\Conector\UseCase\TrocarRenovacaoUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -83,7 +84,7 @@ final class TokenController extends AbstractController
         // all() e não get(): o get() lança quando o campo vem como lista, e aqui isso é só um pedido malformado.
         $clientId = $request->request->all()['client_id'] ?? null;
 
-        return hash('sha256', \is_string($clientId) ? $clientId : '') . '|' . ($request->getClientIp() ?? '');
+        return hash('sha256', \is_string($clientId) ? $clientId : '') . '|' . RedeDoCliente::chaveDoPedido($request);
     }
 
     private function erro(ErroOAuth $erro, ?int $status = null): JsonResponse

@@ -39,6 +39,13 @@ Não use `private_ranges`. Quando uma conexão chega ao nginx pelo gateway do Do
 próprio host), o `$remote_addr` vira `172.x.0.1`, que é IP privado, e o furo volta. O teste
 `IpDoClienteAtrasDoNginxTest` prende tudo isso.
 
+## IPv6: a chave dos limites é a rede, não o endereço
+
+Todo limite por IP usa `App\Shared\Http\RedeDoCliente` (IPv4 inteiro, IPv6 pelo /64); a auditoria guarda o IP inteiro.
+Antes de criar um registro AAAA para o domínio, ligue o IPv6 também na rede do Docker: sem isso, todos os clientes IPv6
+chegam com o IP do gateway e dividem um limite só. O `limit_req` do nginx do Voto
+(`scripts/vps/vhosts/voto.conf.https-pendente`) ainda conta o endereço inteiro.
+
 ## Passo a passo na VPS (dono)
 
 ### 1. Antes: fotografar o estado (só leitura, na pasta `/opt/jusprime`)

@@ -30,6 +30,7 @@ use App\Comercial\UseCase\ListarDatasComemorativasUseCase;
 use App\Comercial\UseCase\ListarModelosDasDatasUseCase;
 use App\Comercial\UseCase\SimularNovoCadastroUseCase;
 use App\Entity\Auth\User;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -209,7 +210,7 @@ final class ComercialDoMasterController extends AbstractController
         if (!$this->isCsrfTokenValid(self::TOKEN, (string) $request->headers->get('X-CSRF-Token', ''))) {
             return $this->json(['erro' => 'Token CSRF inválido. Recarregue a página.'], Response::HTTP_FORBIDDEN);
         }
-        if (!$comercialContatosMasterLimiter->create($request->getClientIp() ?? 'desconhecido')->consume()->isAccepted()) {
+        if (!$comercialContatosMasterLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->json(['erro' => 'Muitos cadastros em pouco tempo. Tente de novo mais tarde.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
         $corpo = json_decode($request->getContent(), true);

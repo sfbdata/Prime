@@ -6,6 +6,7 @@ namespace App\Indicacao\Controller;
 
 use App\Indicacao\Service\CodigoDeIndicacao;
 use App\Indicacao\UseCase\ConferirCodigoDeIndicacaoUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +32,7 @@ final class ConferirCupomController extends AbstractController
     #[Route('/cadastro/cupom/conferir', name: 'auth_cadastro_cupom_conferir', methods: ['POST'])]
     public function conferir(Request $request, ConferirCodigoDeIndicacaoUseCase $conferir): JsonResponse
     {
-        if (!$this->indicacaoCupomLimiter->create('ip-' . $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->indicacaoCupomLimiter->create('ip-' . RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->semCache(new JsonResponse(['erro' => 'limite'], Response::HTTP_TOO_MANY_REQUESTS));
         }
 

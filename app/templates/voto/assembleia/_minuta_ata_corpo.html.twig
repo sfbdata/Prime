@@ -66,6 +66,13 @@
         <p>{{ resumo(r, t ~ 'comparecimento', {pc: r.quorumPct|number_format(2, ',', '.'), q: p.quorumTexto}) }}</p>
     {% endif %}
 {% endfor %}
+{% if ata.inclusoes is not empty %}
+    <h2>{{ 'voto.assembleia.gestor.ata.inclusoes_titulo'|trans }}</h2>
+    <p>{{ 'voto.assembleia.gestor.ata.inclusoes_texto'|trans({n: ata.inclusoes|length}) }}</p>
+    {% for i in ata.inclusoes %}
+        <p>{{ (i.unidade is not null ? 'voto.assembleia.gestor.ata.inclusao_item' : 'voto.assembleia.gestor.ata.inclusao_item_sem_detalhes')|trans({versao: i.versao, data: i.em|date(dh), por: i.porNome, unidade: i.unidade, motivo: i.motivo}) }}</p>
+    {% endfor %}
+{% endif %}
 <h2>{{ 'voto.assembleia.gestor.ata.ocorrencias_registradas'|trans }}</h2>
 {% for o in ata.ocorrencias %}
     <p>{{ 'voto.assembleia.gestor.ata.ocorrencia_eleitor'|trans({qualificacao: o.qualificacao, data: o.criadaEm|date(dh), escopo: o.pauta is not null ? 'voto.assembleia.gestor.ocorrencias.da_pauta'|trans({pauta: o.pauta}) : 'voto.assembleia.gestor.ocorrencias.da_votacao'|trans, texto: o.texto}) }}</p>

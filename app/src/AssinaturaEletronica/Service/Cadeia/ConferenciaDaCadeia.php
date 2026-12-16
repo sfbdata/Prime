@@ -6,6 +6,7 @@ namespace App\AssinaturaEletronica\Service\Cadeia;
 
 use App\AssinaturaEletronica\Enum\NivelDeAssinatura;
 use App\AssinaturaEletronica\Service\ConferenciaDePdf\ResultadoDaConferencia;
+use App\Shared\Http\RedeDoCliente;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
@@ -37,7 +38,7 @@ final class ConferenciaDaCadeia
 
     public static function quemIp(string $ip): string
     {
-        return 'ip:' . $ip;
+        return 'ip:' . RedeDoCliente::chave($ip);
     }
 
     /**

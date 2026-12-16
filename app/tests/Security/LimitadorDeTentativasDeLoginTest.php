@@ -12,7 +12,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 #[CoversClass(LimitadorDeTentativasDeLogin::class)]
@@ -255,5 +257,51 @@ final class LimitadorDeTentativasDeLoginTest extends TestCase
         $limitador->zerarConta(' ANA@adv.com ');
 
         self::assertSame(1, $limitador->peek($this->pedido('ana@adv.com', '10.7.1.1'))->getRemainingTokens());
+    }
+
+    #[TestDox('IPv4: a chave é a mesma do limitador do Symfony, com o endereço inteiro; o vizinho de IP fica livre')]
+    public function testIpv4ContaPeloEnderecoInteiro(): void
+    {
+        $fabrica = fn (string $id, int $limite): RateLimiterFactory => new RateLimiterFactory(
+            ['id' => $id, 'policy' => 'fixed_window', 'limit' => $limite, 'interval' => '15 minutes'],
+            $this->armazenamento,
+        );
+        $doSymfony = new DefaultLoginRateLimiter($fabrica('_login_global_main', 25), $fabrica('_login_local_main', 5), 'segredo-de-teste');
+        for ($i = 0; $i < 5; ++$i) {
+            $doSymfony->consume($this->pedido('a@adv.com', '203.0.113.9'));
+        }
+        $limitador = $this->limitador(new ConfiguracaoDaPlataformaFalsa());
+
+        self::assertFalse($limitador->consume($this->pedido('a@adv.com', '203.0.113.9'))->isAccepted(), 'a contagem feita com a chave antiga vale');
+        self::assertTrue($limitador->consume($this->pedido('a@adv.com', '203.0.113.10'))->isAccepted());
+    }
+
+    #[TestDox('IPv6: o vizinho do mesmo /64 é barrado junto (usuário+IP e só IP); outro /64 fica livre')]
+    public function testIpv6ContaPelaRede(): void
+    {
+        $limitador = $this->limitador(new ConfiguracaoDaPlataformaFalsa());
+        self::assertSame(5, $this->aceitas($limitador, $this->pedido('a@adv.com', '2001:db8:1:1::1')));
+
+        self::assertFalse($limitador->consume($this->pedido('a@adv.com', '2001:db8:1:1:ffff:ffff:ffff:ffff'))->isAccepted());
+        self::assertTrue($limitador->consume($this->pedido('a@adv.com', '2001:db8:1:2::1'))->isAccepted());
+
+        // Só IP (25): contas diferentes, um endereço novo por tentativa, tudo na mesma rede.
+        for ($i = 1; $i <= 25; ++$i) {
+            self::assertTrue($limitador->consume($this->pedido("conta$i@adv.com", '2001:db8:2:1::' . dechex($i)))->isAccepted());
+        }
+        self::assertFalse($limitador->consume($this->pedido('outra@adv.com', '2001:db8:2:1::ffff'))->isAccepted());
+    }
+
+    #[TestDox('O login certo zera a contagem da rede, e o pedido original guarda o IP inteiro (é o que a auditoria grava)')]
+    public function testIpv6ZeraPelaRedeSemMexerNoPedido(): void
+    {
+        $limitador = $this->limitador(new ConfiguracaoDaPlataformaFalsa());
+        $this->aceitas($limitador, $this->pedido('a@adv.com', '2001:db8:1:1::1'));
+        $vizinho = $this->pedido('a@adv.com', '2001:db8:1:1::2');
+
+        $limitador->reset($vizinho);
+
+        self::assertTrue($limitador->consume($this->pedido('a@adv.com', '2001:db8:1:1::3'))->isAccepted());
+        self::assertSame('2001:db8:1:1::2', $vizinho->getClientIp());
     }
 }

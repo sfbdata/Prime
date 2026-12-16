@@ -27,7 +27,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * unidades votaram e o peso delas) e, só na pauta ENCERRADA, o resultado pela ApuracaoDaPauta da base (a regra não é
  * reescrita aqui). Pauta aberta nunca leva parcial de votos.
  *
- * Pauta com grupos aptos usa o peso apto dos grupos (base do quórum). A relação nominal só vem na pauta de voto
+ * Pauta com grupos aptos usa o peso apto dos grupos (base do quórum), e a encerrada antes de uma inclusão de participante
+ * usa a lista de então. A relação nominal só vem na pauta de voto
  * aberto: depois do encerramento (aberto) ou desde a abertura (aberto ao vivo); a secreta nunca a tem.
  *
  * O contador da opção muda por SQL direto ({@see \App\Voto\Repository\OpcaoDaPautaRepository::somarVoto()}): antes
@@ -77,7 +78,7 @@ final class LeituraDaAssembleia
         $contagem = $this->participacoes->contarPorPauta($assembleia);
         $pautas = [];
         foreach ($assembleia->getPautas() as $pauta) {
-            $totaisDaPauta = [] === $pauta->getGrupos() ? $totais : $this->unidades->totaisAptos($assembleia, $pauta->getGrupos());
+            $totaisDaPauta = [] === $pauta->getGrupos() && null === $pauta->getVersaoDaLista() ? $totais : $this->unidades->totaisAptosDaPauta($pauta);
             $pautas[] = $this->pauta($pauta, $contagem[(int) $pauta->getId()] ?? self::SEM_VOTO, $totaisDaPauta, $soNumeros);
         }
 

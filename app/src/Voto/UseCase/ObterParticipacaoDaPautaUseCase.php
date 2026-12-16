@@ -41,13 +41,13 @@ final class ObterParticipacaoDaPautaUseCase
             return null;
         }
         $votaram = $this->participacoes->contarAptasPorPauta($assembleia);
-        $aptosPorGrupos = [];
+        $aptosPorLista = [];
         $lista = [];
         foreach ($assembleia->getPautas() as $pauta) {
-            if ($pauta->retirada() || !$pauta->aceitaBloco($unidade->getBloco())) {
+            if ($pauta->retirada() || !$pauta->aceitaUnidade($unidade)) {
                 continue;
             }
-            $aptas = $aptosPorGrupos[implode('|', $pauta->getGrupos())] ??= $this->unidades->totaisAptos($assembleia, $pauta->getGrupos())['unidadesAptas'];
+            $aptas = $aptosPorLista[$pauta->getVersaoDaLista() . '#' . implode('|', $pauta->getGrupos())] ??= $this->unidades->totaisAptosDaPauta($pauta)['unidadesAptas'];
             $id = (int) $pauta->getId();
             $lista[] = new ParticipacaoDaPautaOutput($id, $this->estado($pauta), min($votaram[$id] ?? 0, $aptas), $aptas);
         }

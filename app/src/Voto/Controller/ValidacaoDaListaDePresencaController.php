@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\UseCase\ValidarListaDePresencaUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,7 +39,7 @@ final class ValidacaoDaListaDePresencaController extends AbstractController
         if ('' === $codigo) {
             return $this->pagina('', Response::HTTP_OK);
         }
-        if (!$this->votoListaValidacaoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->votoListaValidacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->pagina('', Response::HTTP_TOO_MANY_REQUESTS);
         }
 

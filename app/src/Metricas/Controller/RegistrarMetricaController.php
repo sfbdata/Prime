@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Metricas\Controller;
 
 use App\Metricas\UseCase\RegistrarMetricaUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,7 @@ final class RegistrarMetricaController extends AbstractController
     #[Route('/metricas', name: 'metricas_registrar', methods: ['POST'])]
     public function __invoke(Request $request, RegistrarMetricaUseCase $useCase): Response
     {
-        if (!$this->metricasPublicasLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->metricasPublicasLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return new Response('', Response::HTTP_TOO_MANY_REQUESTS);
         }
         // O corpo legítimo tem poucas dezenas de bytes; acima de 2 KB nem é lido.

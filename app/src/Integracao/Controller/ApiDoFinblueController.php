@@ -22,6 +22,7 @@ use App\Integracao\UseCase\LerIdsDeDocumentosParaOFinblueUseCase;
 use App\Integracao\UseCase\LerPastasParaOFinblueUseCase;
 use App\Integracao\UseCase\VincularPeloFinblueUseCase;
 use App\Shared\Http\EntregaDeArquivo;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -60,7 +61,7 @@ final class ApiDoFinblueController extends AbstractController
     #[Route('/vincular', name: 'vincular', methods: ['POST'])]
     public function vincular(Request $request, VincularPeloFinblueUseCase $useCase): JsonResponse
     {
-        $limite = $this->finblueVincularLimiter->create((string) $request->getClientIp())->consume();
+        $limite = $this->finblueVincularLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume();
         if (!$limite->isAccepted()) {
             return $this->muitasTentativas($limite);
         }
@@ -177,7 +178,7 @@ final class ApiDoFinblueController extends AbstractController
      */
     private function recusarToken(Request $request): JsonResponse
     {
-        $limite = $this->finblueTokenErradoLimiter->create('ip:' . $request->getClientIp())->consume();
+        $limite = $this->finblueTokenErradoLimiter->create('ip:' . RedeDoCliente::chaveDoPedido($request))->consume();
 
         return $limite->isAccepted() ? $this->tokenInvalido() : $this->muitasTentativas($limite);
     }
@@ -187,7 +188,7 @@ final class ApiDoFinblueController extends AbstractController
     {
         $token = TokenDoFinblue::doCabecalho($request->headers->get('Authorization'));
 
-        return $token !== null ? 'token:' . TokenDoFinblue::resumo($token) : 'ip:' . $request->getClientIp();
+        return $token !== null ? 'token:' . TokenDoFinblue::resumo($token) : 'ip:' . RedeDoCliente::chaveDoPedido($request);
     }
 
     private function muitasTentativas(RateLimit $limite): JsonResponse

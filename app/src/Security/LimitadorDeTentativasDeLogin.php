@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security;
 
 use App\Shared\Contract\ConfiguracaoDaPlataforma;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Component\HttpFoundation\RateLimiter\PeekableRequestRateLimiterInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\LimiterInterface;
@@ -25,6 +26,8 @@ use Symfony\Component\Security\Http\SecurityRequestAttributes;
  * Symfony): mudar `n` vale para as janelas novas (usuário+IP ou IP sem contagem ativa) e as já abertas terminam, no
  * máximo em 15 minutos, com o limite antigo. Sem trava (lock) de propósito, como o `login_throttling` sempre foi neste projeto (o `lock.yaml` só tem recurso nomeado).
  * Nunca lança por causa da configuração: ausente, não numérica, fora de 1..50 ou falha do leitor, vale 5.
+ *
+ * O "IP" dos dois é a rede do cliente ({@see RedeDoCliente}): IPv4 inteiro, IPv6 pelo prefixo /64.
  *
  * Teto por conta (auditoria 3.28): os dois limitadores acima têm o IP na chave, e quem troca de IP tenta a senha de
  * uma conta sem fim. No formulário de senha (POST /login) vale também um terceiro, só pelo e-mail normalizado:
@@ -59,7 +62,7 @@ final class LimitadorDeTentativasDeLogin implements PeekableRequestRateLimiterIn
     /** Olha sem gastar: o listener do Symfony só consome na falha do login (como no limitador padrão). */
     public function peek(Request $request): RateLimit
     {
-        $padrao = $this->limitador()->peek($request);
+        $padrao = $this->limitador()->peek(self::pelaRede($request));
         $conta = $this->limitadorDaConta($request)?->consume(0);
         if ($conta === null) {
             return $padrao;
@@ -76,7 +79,7 @@ final class LimitadorDeTentativasDeLogin implements PeekableRequestRateLimiterIn
 
     public function consume(Request $request): RateLimit
     {
-        $padrao = $this->limitador()->consume($request);
+        $padrao = $this->limitador()->consume(self::pelaRede($request));
         $conta = $this->limitadorDaConta($request)?->consume();
 
         return $conta !== null && !$conta->isAccepted() ? $conta : $padrao;
@@ -85,7 +88,7 @@ final class LimitadorDeTentativasDeLogin implements PeekableRequestRateLimiterIn
     /** Zera o contador usuário+IP e o da conta; o do IP sobrevive (igual ao limitador padrão do Symfony). */
     public function reset(Request $request): void
     {
-        $this->limitador()->reset($request);
+        $this->limitador()->reset(self::pelaRede($request));
         $this->limitadorDaConta($request)?->reset();
     }
 
@@ -110,6 +113,19 @@ final class LimitadorDeTentativasDeLogin implements PeekableRequestRateLimiterIn
         $numero = (int) $bruto;
 
         return $numero >= self::MINIMO && $numero <= self::MAXIMO ? $numero : self::PADRAO;
+    }
+
+    /**
+     * O `DefaultLoginRateLimiter` é final e põe o `getClientIp()` nas duas chaves. Recebe uma cópia do pedido com a
+     * rede do cliente ({@see RedeDoCliente}) no lugar do endereço: IPv4 dá a mesma chave de sempre, IPv6 conta pelo /64.
+     * A cópia sai sem o `X-Forwarded-For` (já resolvido aqui); o pedido original fica intacto.
+     */
+    private static function pelaRede(Request $request): Request
+    {
+        $servidor = $request->server->all();
+        unset($servidor['HTTP_X_FORWARDED_FOR'], $servidor['HTTP_FORWARDED']);
+
+        return $request->duplicate(server: ['REMOTE_ADDR' => RedeDoCliente::chaveDoPedido($request)] + $servidor);
     }
 
     private function limitador(): DefaultLoginRateLimiter

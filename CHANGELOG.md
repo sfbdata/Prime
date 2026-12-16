@@ -8,6 +8,40 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.42.0] - 2026-12-16
+
+### Adicionado
+
+- Voto, "Unidades e links": cada unidade mostra a situação do e-mail com o link (ainda não enviado, sem e-mail, na fila, na fila sem andamento, tentando de novo, falhou com o motivo, enviado ou reenviado ao servidor de e-mail), lida do histórico do envio.
+- Voto: filtro "Mostrar só quem ainda não recebeu o acesso" e botão "Reenviar só as falhas", que usa a mesma fila do envio a todos.
+- Voto: o histórico do envio passa a guardar quais unidades foram para a fila, o motivo da falha em palavra fixa e a troca do e-mail, sem dado pessoal.
+
+### Alterado
+
+- Busca de arquivos do Expediente: a página passa a ser lida em blocos de pastas (100 e depois 400), já na ordem da lista, e para quando enche. Se os blocos não bastarem, vale a consulta inteira, com o índice. A lista, a ordem, o total e as permissões são os mesmos, com teste comparando os dois caminhos. Sem migration.
+- Busca de arquivos do Expediente: índice de trigramas (GIN, extensão `pg_trgm`) em `pasta_documento.nome_original`, criado sem travar a gravação de documentos. A expressão da busca passa a morar numa função do banco, `nome_de_busca`, usada pela função DQL `NOME_DE_BUSCA` e pelo índice. Migration `Version20261216120000`, fora de transação e repetível.
+- Voto, Gestão eleitoral e Acompanhar: borda, divisor e sombra mais visíveis, 24 px entre assembleias, cabeçalho da assembleia mais forte que o da entidade e "n de N" em destaque.
+- Voto: a alternância de cor das listas conta só as linhas à vista. Faixas escondidas, textos de ajuda e linhas fora da busca deixam de mudar o listrado.
+
+### Corrigido
+
+- Voto: trocar o e-mail de uma unidade limpa a hora do último envio do link. A unidade volta a contar como "ainda não recebeu" e entra no próximo "Enviar links por e-mail". O histórico do envio antigo continua guardado.
+- Voto: um envio que estava a caminho do e-mail antigo não marca mais a unidade como enviada depois da correção.
+
+### Segurança
+
+- Limites por IP (login, recuperação de senha, cadastro, convite, suporte, assinatura, Voto, vagas, conector e os demais): a chave passa a ser a rede do cliente, pela função única `App\Shared\Http\RedeDoCliente`. IPv4 continua inteiro; IPv6 conta pelo prefixo /64, para quem troca de endereço dentro da própria rede não ganhar um limite novo. Vale também para o teto diário de códigos de senha por conta e IP, contado no banco. IPv4 escrito em IPv6 vira IPv4. Auditoria, aceite de termos e evidência de assinatura seguem com o IP inteiro. Teste de arquitetura recusa limite novo com `getClientIp()` cru.
+- API do Med: o 404 e o 405 também saem com `Cache-Control: no-store` quando o caminho vem codificado.
+
+## [3.41.1] - 2026-12-16
+
+### Corrigido
+
+- Deploy automático: a volta para a versão anterior agora também guarda e religa o container do Voto (quando rodava antes), depois de religar o BlueJus; falha ao religar o Voto só avisa, sem impedir a volta do BlueJus.
+- Deploy automático: antes de recriar os containers na volta, grava o estado do health e as últimas linhas do log do php, do worker e do Voto em arquivo 600 na VPS (o log do Actions mostra só o caminho e o estado).
+- Partida do BlueJus e do Voto em produção: o limite de memória do preparo do cache sobe de 512 MB para 1 GB (o pico medido na v3.41.0 foi de 513 MB e derrubava a partida), e o container do Voto passa de 768 MB para 1280 MB.
+- O CI passa a conferir que o preparo cabe em 768 MB, para a falta de folga aparecer no PR e não na publicação.
+
 ## [3.41.0] - 2026-12-16
 
 ### Adicionado
@@ -3412,7 +3446,9 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.41.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.42.0...HEAD
+[3.42.0]: https://github.com/sfbdata/Prime/compare/v3.41.1...v3.42.0
+[3.41.1]: https://github.com/sfbdata/Prime/compare/v3.41.0...v3.41.1
 [3.41.0]: https://github.com/sfbdata/Prime/compare/v3.40.0...v3.41.0
 [3.40.0]: https://github.com/sfbdata/Prime/compare/v3.39.0...v3.40.0
 [3.39.0]: https://github.com/sfbdata/Prime/compare/v3.38.0...v3.39.0

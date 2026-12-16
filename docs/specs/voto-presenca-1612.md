@@ -167,8 +167,8 @@ tabela não mudam, e ela segue sem hora.
 Quando a assembleia tem ao menos uma `presente_em`:
 
 - depois da tabela entra "Votaram em cada pauta": o título de cada pauta que vale e "38 de 45 presentes votaram", só
-  números. O denominador são os presentes que a pauta aceita (`aceitaBloco()` até a branch da bluejus-45 entrar, depois
-  `PautaDaAssembleia::aceitaUnidade()`). Sem pauta que valha, o bloco não sai;
+  números. O denominador são os presentes que a pauta aceita (`PautaDaAssembleia::aceitaUnidade()`:
+  bloco da pauta e unidade que já estava na lista). Sem pauta que valha, o bloco não sai;
 - os textos dizem "a partir do registro eletrônico de presença e de votação";
 - esses números entram no resumo do código BJL, para ninguém alterá-los no papel sem a conferência acusar.
 

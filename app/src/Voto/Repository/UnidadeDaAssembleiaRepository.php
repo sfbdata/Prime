@@ -174,24 +174,25 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
 
     /**
      * Grava "link enviado em" SÓ se a unidade ainda tem a semente com que o e-mail foi montado (um "Gerar novo link" no
-     * meio troca a semente e este UPDATE não pega). Com `$soSeNaoEnviada`, também exige que ninguém tenha marcado antes
+     * meio troca a semente e este UPDATE não pega) E o mesmo e-mail para onde ele foi (corrigir o e-mail no meio também
+     * não marca: o endereço novo ainda não recebeu). Com `$soSeNaoEnviada`, também exige que ninguém tenha marcado antes
      * (o envio da fila); o "Reenviar" passa false, porque a marca anterior pode existir. Devolve false com zero linhas:
-     * houve link novo ou outro envio no meio, e a unidade não é marcada.
+     * houve link novo, e-mail corrigido ou outro envio no meio, e a unidade não é marcada.
      */
-    public function marcarEnvioDoLink(int $id, int $tenantId, string $semente, \DateTimeImmutable $agora, bool $soSeNaoEnviada): bool
+    public function marcarEnvioDoLink(int $id, int $tenantId, string $semente, ?string $email, \DateTimeImmutable $agora, bool $soSeNaoEnviada): bool
     {
-        $sql = 'UPDATE voto.assembleia_unidade SET link_enviado_em = :agora WHERE id = :id AND tenant_id = :tenant AND semente = :semente'
+        $sql = 'UPDATE voto.assembleia_unidade SET link_enviado_em = :agora WHERE id = :id AND tenant_id = :tenant AND semente = :semente AND email = :email'
             . ($soSeNaoEnviada ? ' AND link_enviado_em IS NULL' : '');
 
         return 1 === $this->getEntityManager()->getConnection()->executeStatement(
             $sql,
-            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $id, 'tenant' => $tenantId, 'semente' => $semente],
+            ['agora' => $agora->format('Y-m-d H:i:s'), 'id' => $id, 'tenant' => $tenantId, 'semente' => $semente, 'email' => $email],
         );
     }
 
     /**
-     * "Gerar novo link": depois de a semente nova estar gravada, zera a marca que um envio do link antigo possa ter
-     * deixado, e com ela a abertura do link, que só vale para o convite vigente.
+     * "Gerar novo link" ou e-mail trocado: depois de gravar, zera a marca que um envio do link antigo (ou ao e-mail antigo)
+     * possa ter deixado, e com ela a abertura do link, que só vale para o convite vigente.
      */
     public function zerarMarcaDoEnvio(int $id, int $tenantId): void
     {
@@ -214,12 +215,21 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         ));
     }
 
-    /** Quantas unidades da assembleia tiveram o link enviado desde a hora dada (o "saíram" do andamento). */
-    public function contarEnviadasDesde(Assembleia $assembleia, \DateTimeImmutable $desde): int
+    /**
+     * Quantas destas unidades da assembleia tiveram o link enviado desde a hora dada (o "saíram" do andamento).
+     *
+     * @param list<string> $ids
+     */
+    public function contarEnviadasDesde(Assembleia $assembleia, \DateTimeImmutable $desde, array $ids): int
     {
+        if ([] === $ids) {
+            return 0;
+        }
+
         return (int) $this->getEntityManager()->getConnection()->fetchOne(
-            'SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND link_enviado_em >= :desde',
-            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId(), 'desde' => $desde->format('Y-m-d H:i:s')],
+            'SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND link_enviado_em >= :desde AND id IN (:ids)',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId(), 'desde' => $desde->format('Y-m-d H:i:s'), 'ids' => array_map(intval(...), $ids)],
+            ['ids' => ArrayParameterType::INTEGER],
         );
     }
 
@@ -239,13 +249,14 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
      * voto.
      *
      * Com `$grupos` (os grupos aptos de uma pauta), só entram as unidades de bloco igual a um deles, sem distinguir
-     * caixa nem espaços das pontas; vazio = todas.
+     * caixa nem espaços das pontas; vazio = todas. Com `$ateVersao`, só entra quem já estava na lista nessa versão. Para os
+     * números de uma pauta, use {@see totaisAptosDaPauta()}.
      *
      * @param list<string> $grupos
      *
      * @return array{pesoApto: string, unidadesAptas: int}
      */
-    public function totaisAptos(Assembleia $assembleia, array $grupos = []): array
+    public function totaisAptos(Assembleia $assembleia, array $grupos = [], ?int $ateVersao = null): array
     {
         $parametros = ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId()];
         $tipos = [];
@@ -255,10 +266,15 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
             $parametros['grupos'] = array_map(static fn (string $g): string => mb_strtolower(trim($g, PautaDaAssembleia::ESPACOS)), $grupos);
             $tipos['grupos'] = ArrayParameterType::STRING;
         }
+        $filtroDeVersao = '';
+        if (null !== $ateVersao) {
+            $filtroDeVersao = ' AND versao_da_lista <= :versao';
+            $parametros['versao'] = $ateVersao;
+        }
         $linha = $this->getEntityManager()->getConnection()->fetchAssociative(
             'SELECT COUNT(*) AS unidades, COALESCE(SUM(fracao), 0) AS fracoes
                FROM voto.assembleia_unidade
-              WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND apta = TRUE' . $filtroDeGrupos,
+              WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND apta = TRUE' . $filtroDeGrupos . $filtroDeVersao,
             $parametros,
             $tipos,
         );
@@ -266,6 +282,26 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         $peso = PesoDoVoto::Unidade === $assembleia->getPeso() ? (string) $unidades : (string) ($linha['fracoes'] ?? '0');
 
         return ['pesoApto' => bcadd($peso, '0', 6), 'unidadesAptas' => $unidades];
+    }
+
+    /**
+     * Os aptos DESTA pauta: só os grupos dela e só quem já estava na lista quando ela encerrou (a regra de
+     * {@see PautaDaAssembleia::aceitaUnidade()}). É o denominador do quórum e dos percentuais.
+     *
+     * @return array{pesoApto: string, unidadesAptas: int}
+     */
+    public function totaisAptosDaPauta(PautaDaAssembleia $pauta): array
+    {
+        return $this->totaisAptos($pauta->getAssembleia(), $pauta->getGrupos(), $pauta->getVersaoDaLista());
+    }
+
+    /** A versão atual da lista: 1 sem nenhuma inclusão depois da abertura. Para gravar, leia com as pautas travadas. */
+    public function versaoAtualDaLista(Assembleia $assembleia): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COALESCE(MAX(versao_da_lista), 1) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId()],
+        );
     }
 
     /**

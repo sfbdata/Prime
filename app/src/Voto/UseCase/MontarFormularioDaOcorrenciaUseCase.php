@@ -31,7 +31,7 @@ final class MontarFormularioDaOcorrenciaUseCase
         $assembleia = $unidade->getAssembleia();
         $pautas = [];
         foreach ($assembleia->getPautas() as $pauta) {
-            if (!$pauta->retirada() && $pauta->aceitaBloco($unidade->getBloco())) {
+            if (!$pauta->retirada() && $pauta->aceitaUnidade($unidade)) {
                 $pautas[(int) $pauta->getId()] = $pauta->getTitulo();
             }
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\DTO\EnviarComprovantePorEmailInput;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\LimiteDeEnviosDoComprovanteException;
@@ -71,7 +72,7 @@ final class ComprovanteDaCedulaController extends AbstractController
         try {
             $arquivo = $this->baixar->executar($token, $pauta);
         } catch (CedulaNaoEncontradaException) {
-            if (!$this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+            if (!$this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
                 return new Response('', Response::HTTP_TOO_MANY_REQUESTS, self::PROTEGIDA);
             }
             throw $this->createNotFoundException();

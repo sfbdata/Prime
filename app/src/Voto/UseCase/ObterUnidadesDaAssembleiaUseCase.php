@@ -6,7 +6,9 @@ namespace App\Voto\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Voto\DTO\InclusaoDepoisDaAbertura;
 use App\Voto\DTO\OcorrenciaNaUnidade;
+use App\Voto\DTO\SituacaoDoEnvioDoLink;
 use App\Voto\DTO\UnidadeNaLista;
 use App\Voto\DTO\UnidadesDaAssembleia;
 use App\Voto\Entity\Assembleia;
@@ -20,6 +22,7 @@ use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\LeituraDaAssembleia;
 use App\Voto\Service\SomaDasFracoes;
+use App\Voto\Service\SituacaoDoEnvioPorUnidade;
 use App\Voto\Service\TokenDaUnidade;
 
 /**
@@ -35,6 +38,7 @@ final class ObterUnidadesDaAssembleiaUseCase
         private readonly LeituraDaAssembleia $leitura,
         private readonly TokenDaUnidade $tokens,
         private readonly OcorrenciaDaUnidadeRepository $ocorrencias,
+        private readonly SituacaoDoEnvioPorUnidade $situacoes,
         private readonly AcessoAAssembleia $acesso,
     ) {
     }
@@ -48,13 +52,13 @@ final class ObterUnidadesDaAssembleiaUseCase
 
         $ultimas = $this->ocorrencias->ultimaPorUnidade($assembleia);
         $cpfs = $this->unidades->contarAptasPorCpf($assembleia);
-
         $unidades = $this->unidades->listarDaAssembleia($assembleia);
+        $envios = $this->situacoes->daAssembleia($assembleia, $unidades);
         $presentes = $this->idsDosPresentes($assembleia, $ator);
 
         return new UnidadesDaAssembleia(
             assembleia: $this->leitura->montarComAvisoDeCorrecao($assembleia),
-            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, isset($presentes[(int) $u->getId()])), $unidades),
+            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null, isset($presentes[(int) $u->getId()])), $unidades),
             faltamEnvio: $this->unidades->contarParaEnvioDoLink($assembleia),
             somaDasFracoes: $soma,
             somaForaDoEsperado: null !== $soma && SomaDasFracoes::foraDoEsperado($soma),
@@ -62,6 +66,9 @@ final class ObterUnidadesDaAssembleiaUseCase
             alteracoesDoConselho: $this->ocorrencias->contarAlteracoesDepoisDaTrava($assembleia),
             aceitaOcorrencia: !$assembleia->acabou(),
             aptasSemCpf: $cpfs['com'] > 0 ? $cpfs['sem'] : 0,
+            aceitaInclusao: $assembleia->aceitaInclusao(),
+            inclusaoPedeCpf: $this->unidades->portalPedeCpf($assembleia),
+            inclusoes: array_map(static fn (UnidadeDaAssembleia $u): InclusaoDepoisDaAbertura => InclusaoDepoisDaAbertura::deUnidade($u, $u->getIdentificacao()), $assembleia->inclusoesDepoisDaAbertura()),
             abriramOLink: \count(array_filter($unidades, static fn (UnidadeDaAssembleia $u): bool => null !== $u->getLinkAbertoEm())),
             presentes: null === $presentes ? null : \count($presentes),
         );
@@ -77,7 +84,7 @@ final class ObterUnidadesDaAssembleiaUseCase
         return array_fill_keys(array_map(static fn (UnidadeDaAssembleia $u): int => (int) $u->getId(), $this->unidades->listarPresentes($assembleia)), true);
     }
 
-    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia, bool $presente): UnidadeNaLista
+    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia, ?SituacaoDoEnvioDoLink $envio, bool $presente): UnidadeNaLista
     {
         return new UnidadeNaLista(
             id: (int) $unidade->getId(),
@@ -93,6 +100,8 @@ final class ObterUnidadesDaAssembleiaUseCase
             corrigir: $unidade->getMarcaCorrigir(),
             token: $this->tokens->token($unidade->getSemente()),
             linkEnviadoEm: $unidade->getLinkEnviadoEm(),
+            incluidaEm: $unidade->getIncluidaEm(),
+            versaoDaLista: $unidade->getVersaoDaLista(),
             linkAbertoEm: $unidade->getLinkAbertoEm(),
             presente: $presente,
             ocorrencia: null === $ocorrencia ? null : new OcorrenciaNaUnidade(
@@ -104,6 +113,7 @@ final class ObterUnidadesDaAssembleiaUseCase
                 $ocorrencia->getDecididaPorNome(),
                 $ocorrencia->getJustificativa(),
             ),
+            envio: $envio,
         );
     }
 }

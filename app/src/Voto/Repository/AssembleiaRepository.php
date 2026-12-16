@@ -31,6 +31,12 @@ class AssembleiaRepository extends ServiceEntityRepository
         }
     }
 
+    /** O estado do banco agora, para conferir regras depois de esperar uma trava; as coleções voltam a ser lidas do banco. */
+    public function reler(Assembleia $assembleia): void
+    {
+        $this->getEntityManager()->refresh($assembleia);
+    }
+
     public function remover(Assembleia $entidade, bool $flush = false): void
     {
         $this->getEntityManager()->remove($entidade);

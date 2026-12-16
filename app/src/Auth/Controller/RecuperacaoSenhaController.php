@@ -13,6 +13,7 @@ use App\Auth\UseCase\ConfirmarCodigoSenhaUseCase;
 use App\Auth\UseCase\RedefinirSenhaUseCase;
 use App\Auth\UseCase\SolicitarCodigoSenhaUseCase;
 use App\Security\LimitadorDeTentativasDeLogin;
+use App\Shared\Http\RedeDoCliente;
 use App\Shared\Service\DepoisDaResposta;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
@@ -102,7 +103,7 @@ final class RecuperacaoSenhaController extends AbstractController
         }
 
         // As 5 tentativas por código são a defesa do código; o limite por IP põe teto em quem varre contas.
-        if (!$this->senhaEsqueciIpLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->senhaEsqueciIpLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return new JsonResponse(['erro' => self::ERRO_LIMITE], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
@@ -180,7 +181,7 @@ final class RecuperacaoSenhaController extends AbstractController
      */
     private function dentroDosLimites(Request $request, string $email): bool
     {
-        if (!$this->senhaEsqueciIpLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->senhaEsqueciIpLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return false;
         }
 

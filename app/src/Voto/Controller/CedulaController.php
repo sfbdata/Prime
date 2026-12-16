@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\Controller;
 
 use App\Entity\Auth\User;
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\DTO\RegistrarVotoInput;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
@@ -86,7 +87,7 @@ final class CedulaController extends AbstractController
         }
         $dados = $this->participacao->executar($token);
         if (null === $dados) {
-            $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+            $aceito = $this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
 
             return $this->protegida(new JsonResponse(['ok' => false], $aceito ? Response::HTTP_NOT_FOUND : Response::HTTP_TOO_MANY_REQUESTS));
         }
@@ -210,7 +211,7 @@ final class CedulaController extends AbstractController
     /** 404 que consome o limitador por IP; estourou, 429. Mesma página nos dois casos. */
     private function naoEncontrada(Request $request): Response
     {
-        $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+        $aceito = $this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
 
         return $this->protegida($this->render('voto/cedula/indisponivel.html.twig', [
             'limite' => !$aceito,
