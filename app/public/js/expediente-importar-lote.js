@@ -207,18 +207,27 @@
             vezConferir: 0, timerConferir: 0 };
     }
     var s = estadoInicial();
+    /* Ids das pastas que o servidor já confirmou nesta página, de qualquer lote: numa nova tentativa, o servidor as
+       descarta ao procurar a pasta que pode ter nascido sem a resposta chegar. */
+    var idsConfirmados = [];
 
     function tamanho(b) {
         return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
     }
 
-    /* Marcadas e ainda não criadas: depois de uma interrupção, o botão retoma só estas (D6). */
+    /* Marcadas e ainda não criadas, ou criadas com arquivos que a queda da conexão deixou para trás (`envio`): depois de
+       uma interrupção, o botão retoma só estas (D6). */
     function pendentes() {
-        return s.lote ? s.lote.filter(function (p) { return p.on && !p.feita; }) : [];
+        return s.lote ? s.lote.filter(function (p) { return p.on && (!p.feita || p.envio); }) : [];
     }
 
     function totalDeArquivos(lista) {
         return lista.reduce(function (a, p) { return a + p.files.length; }, 0);
+    }
+
+    /* Os arquivos que ainda vão ser enviados: na pasta retomada, só os que faltam. */
+    function arquivosAEnviar(lista) {
+        return lista.reduce(function (a, p) { return a + p.files.length - (p.envio ? p.envio.proximo : 0); }, 0);
     }
 
     function abrir(e) {
@@ -865,16 +874,35 @@
                     if (d && typeof d === 'object') { d.http = http; }
 
                     return d;
-                }).catch(function () { return { status: 'erro', error: BJ_T.t('expediente.js.lote.motivo_nao_enviar') }; });
+                }).catch(function () {
+                    // Resposta 2xx cortada no meio também é queda: o servidor pode ter feito o pedido. Desviado = login.
+                    return { status: 'erro', error: BJ_T.t('expediente.js.lote.motivo_nao_enviar'), http: http, caiu: r.ok && !r.redirected, desviado: r.redirected };
+                });
             });
+    }
+
+    /* O pedido não teve resposta do sistema: a conexão caiu, ou quem respondeu foi o servidor da frente com o sistema
+       fora do ar (502 em diante: publicação ou reinício). O erro 500 não entra: é só daquele pedido. */
+    function semResposta(r) { return !!r && (!!r.caiu || r.http >= 502); }
+
+    /* Um envio pode falhar por causa do próprio arquivo (apagado ou mudado no computador) com a conexão boa. Só esta
+       conferência separa os dois casos: true quando o sistema responde. */
+    function conexaoViva() {
+        if (navigator.onLine === false) { return Promise.resolve(false); }
+
+        return fetch(raiz.dataset.urlProximo + '?q=', { cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.status < 502; })
+            .catch(function () { return false; });
     }
 
     /* Cria, na pasta nova, as subpastas que os arquivos da linha pedem, em ordem alfabética (o pai antes do filho),
        pela rota do explorador. Devolve `lugar(destino)`: a subpasta mais funda que existe e a descrição. Se uma
        subpasta não pôde ser criada, o arquivo fica na mais funda que deu certo e o resto do caminho vai na descrição:
-       nenhum arquivo deixa de ser enviado por causa da subpasta. */
-    async function criarSubpastas(p, criada) {
-        var ids = {};
+       nenhum arquivo deixa de ser enviado por causa da subpasta. Devolve null se a conexão caiu; as já criadas ficam em
+       `p.envio.ids` e não se repetem na retomada. */
+    async function criarSubpastas(p) {
+        var criada = p.envio.criada;
+        var ids = p.envio.ids;
         var caminhos = {};
         p.files.forEach(function (fl) {
             var pastas = destinoDo(p, fl).pastas;
@@ -894,7 +922,7 @@
             for (var i = 0; i < ordem.length; i++) {
                 var pastas = caminhos[ordem[i]];
                 var pai = pastas.length > 1 ? ids[pastas.slice(0, -1).join('/')] : null;
-                if (pastas.length > 1 && !pai) { continue; }
+                if (ids[ordem[i]] || (pastas.length > 1 && !pai)) { continue; }
                 var dados = new FormData();
                 dados.append('_token', criada.secaoToken);
                 dados.append('nome', pastas[pastas.length - 1]);
@@ -903,9 +931,10 @@
                 try {
                     r = await postar(criada.secaoUrl, dados);
                 } catch (e) {
-                    r = {};
+                    r = { caiu: true };
                 }
                 if (r && r.id) { ids[ordem[i]] = r.id; }
+                if (semResposta(r) && !(await conexaoViva())) { return null; }
             }
         }
 
@@ -946,6 +975,174 @@
         return (lista.length === 1 ? BJ_T.t('expediente.js.lote.recusados_um') : BJ_T.t('expediente.js.lote.recusados_n', { n: lista.length })) + juntos;
     }
 
+    function avancar(conta, quantos) {
+        conta.feitos += quantos;
+        progresso(null, conta.tot ? conta.feitos / conta.tot : 1);
+    }
+
+    function dadosDaPasta(p) {
+        var dados = new FormData();
+        dados.append('_token', raiz.dataset.token);
+        dados.append('nome_cliente', p.cli.trim());
+        var origemNoDrive = pastaDoDrive(p);
+        if (origemNoDrive) { dados.append('drive_folder_id', origemNoDrive); }
+        // CPF/CNPJ lido do nome da pasta (dígitos): o servidor revalida e decide se liga ou cria o cadastro.
+        if (p.doc) { dados.append('documento', p.doc); }
+        // Complemento lido do nome (o servidor o grava como ação da pasta quando a linha não tem ação).
+        if (p.complemento) { dados.append('complemento', p.complemento); }
+        // Código de origem e processo (CNJ) lidos do nome: o servidor revalida o processo e só então grava.
+        if (p.codigo) { dados.append('codigo_origem', p.codigo); }
+        if (p.processo) { dados.append('processo', p.processo); }
+        // Nova tentativa depois de um pedido sem resposta certa: a pasta pode ter nascido. O servidor a procura antes
+        // de criar outra (há quantos segundos foi a primeira tentativa, com que nome, e as pastas já confirmadas).
+        if (p.duvida) {
+            dados.append('tentou_ha', String(Math.max(0, Math.ceil((Date.now() - p.duvida.quando) / 1000))));
+            dados.append('nome_tentado', p.duvida.nome);
+            dados.append('confirmadas', idsConfirmados.join(','));
+        }
+
+        return dados;
+    }
+
+    /* Cria a pasta da linha. Recusa ou erro desta pasta: o motivo fica na linha e o lote segue. `s.erro` preenchido:
+       o lote para (conexão caída, sessão vencida, sem permissão). Devolve true se a pasta existe e recebe arquivos. */
+    async function criarPastaDaLinha(p, conta) {
+        var tentativa = { quando: Date.now(), nome: p.cli.trim() };
+        var criada;
+        try {
+            criada = await postar(raiz.dataset.urlPasta, dadosDaPasta(p));
+        } catch (e) {
+            criada = { caiu: true };
+        }
+        criada = criada || {};
+        if (criada.status !== 'ok' && (semResposta(criada) || criada.http >= 500)) { p.duvida = p.duvida || tentativa; }
+        if (semResposta(criada)) {
+            s.erro = BJ_T.t('expediente.js.lote.criar_falha_conexao', { cliente: p.cli });
+
+            return false;
+        }
+        if (criada.status !== 'ok' && (criada.http === 409 || criada.http === 422 || criada.http === 500)) {
+            // Só esta pasta não nasce: o aviso fica na linha e o lote continua.
+            p.st = BJ_T.t('expediente.js.lote.situacao_nao_criada');
+            p.erroLinha = criada.erro || criada.mensagem || BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli });
+            conta.naoCriadas++;
+            avancar(conta, p.files.length);
+            atualizarLinha(p);
+
+            return false;
+        }
+        if (criada.status !== 'ok') {
+            s.erro = criada.mensagem || (criada.desviado ? BJ_T.t('expediente.js.lote.sessao_expirada') : BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli }));
+
+            return false;
+        }
+        // Criada é criada: daqui em diante a linha não volta para a fila, nem se o lote parar no meio.
+        p.feita = true;
+        p.duvida = null;
+        p.nup = criada.nup;
+        p.st = '';
+        p.erroLinha = '';
+        p.aviso = criada.aviso || '';
+        if (criada.recuperada) { p.cli = criada.cliente; p.ref.cli.value = p.cli; }
+        idsConfirmados.push(criada.id);
+        if (criada.ligada) { conta.ligadas++; }
+        conta.novas.push(criada.nup);
+        s.criou = true;
+        progresso(BJ_T.t('expediente.js.lote.progresso_pasta', { nup: criada.nup, cliente: p.cli }), conta.tot ? conta.feitos / conta.tot : 0);
+        if (!criada.uploadUrl) {
+            // Pasta criada, mas a pessoa não pode anexar nela (D2).
+            p.st = BJ_T.t('expediente.js.lote.situacao_sem_permissao');
+            avancar(conta, p.files.length);
+            atualizarLinha(p);
+
+            return false;
+        }
+        p.envio = { criada: criada, ids: {}, proximo: 0 };
+
+        return true;
+    }
+
+    async function enviarArquivo(p, fl, secoes) {
+        var criada = p.envio.criada, arq = new FormData(), destino = destinoDo(p, fl), lugar = secoes.lugar(destino);
+        arq.append('_token', criada.uploadToken);
+        // A única diferença entre as origens: o arquivo do computador sobe; o do Drive o servidor baixa.
+        if (fl.driveId) {
+            arq.append('drive_file_id', fl.driveId);
+        } else {
+            arq.append('arquivo', fl);
+        }
+        arq.append('categoria', 'DEMAIS');
+        if (lugar.secaoId) { arq.append('secao_id', String(lugar.secaoId)); }
+        if (lugar.descricao) { arq.append('descricao', lugar.descricao); }
+        try {
+            return await postar(fl.driveId ? criada.uploadDriveUrl : criada.uploadUrl, arq);
+        } catch (e) {
+            return { success: false, caiu: true, error: BJ_T.t('expediente.js.lote.motivo_conexao') };
+        }
+    }
+
+    function pararNoEnvio(p) {
+        s.erro = BJ_T.t('expediente.js.lote.enviar_falha_conexao', { cliente: p.cli });
+        p.st = BJ_T.t('expediente.js.lote.situacao_incompleta');
+        atualizarLinha(p);
+
+        return false;
+    }
+
+    /* Envia os arquivos da linha, do `p.envio.proximo` em diante. Devolve false quando o lote tem de parar: com a conexão
+       caída, `p.envio` fica e o Importar segue dali. O arquivo que estava a caminho na queda não é reenviado (ele pode
+       ter chegado): entra na lista dos não anexados, com o motivo. */
+    async function anexarDaLinha(p, conta) {
+        var secoes = await criarSubpastas(p);
+        if (!secoes) { return pararNoEnvio(p); }
+        while (p.envio.proximo < p.files.length) {
+            var fl = p.files[p.envio.proximo++];
+            if (fl.recusa) {
+                // Drive: o que não dá para baixar (formulário, atalho, grande demais) nem sai do Drive.
+                conta.recusados.push({ nome: fl.name, motivo: fl.recusa });
+                avancar(conta, 1);
+                continue;
+            }
+            var r = (await enviarArquivo(p, fl, secoes)) || {};
+            if (r.success) {
+                conta.anexados++;
+                if (r.duplicadoDe && r.duplicadoDe.length) { conta.iguais++; }
+            } else if (r.codigo === 'espaco_esgotado') {
+                // Cota do plano acabou: os próximos arquivos falhariam todos (D6).
+                s.erro = r.mensagem || r.error;
+                p.st = BJ_T.t('expediente.js.lote.situacao_incompleta');
+                p.envio = null;
+                atualizarLinha(p);
+
+                return false;
+            } else {
+                conta.recusados.push({ nome: fl.name, motivo: motivoCurto(r.error || r.mensagem || '') });
+                if (semResposta(r) && !(await conexaoViva())) { return pararNoEnvio(p); }
+            }
+            avancar(conta, 1);
+        }
+        p.envio = null;
+        p.st = textoImportada();
+        atualizarLinha(p);
+
+        return true;
+    }
+
+    /* "N pasta(s) criada(s) (nº ...) com N documento(s)..."; quando só retomou envios, "N documento(s) anexado(s)". */
+    function fraseDoFim(conta) {
+        var novas = conta.novas;
+        if (!novas.length && !conta.retomadas) { return ''; }
+        var comeco = novas.length
+            ? BJ_T.t('expediente.js.lote.fim', { pastas: novas.length, numeros: novas.length > 1 ? BJ_T.t('expediente.js.lote.faixa', { de: novas[0], ate: novas[novas.length - 1] }) : novas[0], docs: conta.anexados })
+            : BJ_T.t('expediente.js.lote.fim_so_documentos', { docs: conta.anexados });
+
+        return comeco
+            + (conta.iguais ? BJ_T.t('expediente.js.lote.fim_iguais', { n: conta.iguais }) : '')
+            + (conta.ligadas ? BJ_T.t('expediente.js.lote.fim_ligadas', { n: conta.ligadas }) : '')
+            + (conta.recusados.length ? '. ' + fraseDosRecusados(conta.recusados) : '')
+            + '.';
+    }
+
     async function importar() {
         var sel = pendentes();
         if (!sel.length || s.rodando) { return; }
@@ -956,7 +1153,7 @@
             return;
         }
 
-        var tot = totalDeArquivos(sel), feitos = 0, anexados = 0, iguais = 0, ligadas = 0, recusados = [], novas = [];
+        var conta = { tot: arquivosAEnviar(sel), feitos: 0, anexados: 0, iguais: 0, ligadas: 0, naoCriadas: 0, retomadas: 0, recusados: [], novas: [] };
         s.rodando = true;
         s.iniciou = true;
         s.analisando = false;
@@ -965,115 +1162,22 @@
         render();
         progresso(BJ_T.t('expediente.js.lote.preparando'), 0);
 
-        lote: for (var i = 0; i < sel.length; i++) {
+        for (var i = 0; i < sel.length && !s.erro; i++) {
             var p = sel[i];
-            var dados = new FormData();
-            dados.append('_token', raiz.dataset.token);
-            dados.append('nome_cliente', p.cli.trim());
-            var origemNoDrive = pastaDoDrive(p);
-            if (origemNoDrive) { dados.append('drive_folder_id', origemNoDrive); }
-            // CPF/CNPJ lido do nome da pasta (dígitos): o servidor revalida e decide se liga ou cria o cadastro.
-            if (p.doc) { dados.append('documento', p.doc); }
-            // Complemento lido do nome (o servidor o grava como ação da pasta quando a linha não tem ação).
-            if (p.complemento) { dados.append('complemento', p.complemento); }
-            // Código de origem e processo (CNJ) lidos do nome: o servidor revalida o processo e só então grava.
-            if (p.codigo) { dados.append('codigo_origem', p.codigo); }
-            if (p.processo) { dados.append('processo', p.processo); }
-            var criada;
-            try {
-                criada = await postar(raiz.dataset.urlPasta, dados);
-            } catch (e) {
-                criada = { status: 'erro', mensagem: BJ_T.t('expediente.js.lote.criar_falha_conexao', { cliente: p.cli }) };
-            }
-            if (criada.http === 409 && criada.status !== 'ok') {
-                // Corrida do documento: só esta pasta não nasce, o aviso fica na linha e o lote continua.
-                p.st = BJ_T.t('expediente.js.lote.situacao_nao_criada');
-                p.erroLinha = criada.erro || criada.mensagem || BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli });
-                feitos += p.files.length;
-                progresso(null, tot ? feitos / tot : 1);
-                atualizarLinha(p);
+            if (p.envio) {
+                conta.retomadas++;
+                progresso(BJ_T.t('expediente.js.lote.progresso_pasta', { nup: p.nup, cliente: p.cli }), null);
+            } else if (!(await criarPastaDaLinha(p, conta))) {
                 continue;
             }
-            if (criada.status !== 'ok') {
-                s.erro = criada.mensagem || BJ_T.t('expediente.js.lote.criar_erro', { cliente: p.cli });
-                break;
-            }
-            // Criada é criada: daqui em diante a linha não volta para a fila, nem se o lote parar no meio.
-            p.feita = true;
-            p.nup = criada.nup;
-            p.st = '';
-            p.erroLinha = '';
-            p.aviso = criada.aviso || '';
-            if (criada.ligada) { ligadas++; }
-            novas.push(criada.nup);
-            s.criou = true;
-            progresso(BJ_T.t('expediente.js.lote.progresso_pasta', { nup: criada.nup, cliente: p.cli }), tot ? feitos / tot : 0);
-
-            if (!criada.uploadUrl) {
-                // Pasta criada, mas a pessoa não pode anexar nela (D2).
-                p.st = BJ_T.t('expediente.js.lote.situacao_sem_permissao');
-                feitos += p.files.length;
-                progresso(null, tot ? feitos / tot : 1);
-                atualizarLinha(p);
-                continue;
-            }
-
-            var secoes = await criarSubpastas(p, criada);
-            for (var j = 0; j < p.files.length; j++) {
-                var fl = p.files[j];
-                if (fl.recusa) {
-                    // Drive: o que não dá para baixar (formulário, atalho, grande demais) nem sai do Drive.
-                    recusados.push({ nome: fl.name, motivo: fl.recusa });
-                    feitos++;
-                    progresso(null, feitos / tot);
-                    continue;
-                }
-                var arq = new FormData(), destino = destinoDo(p, fl), lugar = secoes.lugar(destino);
-                arq.append('_token', criada.uploadToken);
-                // A única diferença entre as origens: o arquivo do computador sobe; o do Drive o servidor baixa.
-                if (fl.driveId) {
-                    arq.append('drive_file_id', fl.driveId);
-                } else {
-                    arq.append('arquivo', fl);
-                }
-                arq.append('categoria', 'DEMAIS');
-                if (lugar.secaoId) { arq.append('secao_id', String(lugar.secaoId)); }
-                if (lugar.descricao) { arq.append('descricao', lugar.descricao); }
-                var r;
-                try {
-                    r = await postar(fl.driveId ? criada.uploadDriveUrl : criada.uploadUrl, arq);
-                } catch (e) {
-                    r = { success: false, error: BJ_T.t('expediente.js.lote.motivo_conexao') };
-                }
-                if (r.success) {
-                    anexados++;
-                    if (r.duplicadoDe && r.duplicadoDe.length) { iguais++; }
-                } else if (r.codigo === 'espaco_esgotado') {
-                    // Cota do plano acabou: os próximos arquivos falhariam todos (D6).
-                    s.erro = r.mensagem || r.error;
-                    p.st = BJ_T.t('expediente.js.lote.situacao_incompleta');
-                    atualizarLinha(p);
-                    break lote;
-                } else {
-                    recusados.push({ nome: p.files[j].name, motivo: motivoCurto(r.error || r.mensagem || '') });
-                }
-                feitos++;
-                progresso(null, feitos / tot);
-            }
-            p.st = textoImportada();
-            atualizarLinha(p);
+            await anexarDaLinha(p, conta);
         }
 
         s.rodando = false;
-        var frase = novas.length
-            ? BJ_T.t('expediente.js.lote.fim', { pastas: novas.length, numeros: novas.length > 1 ? BJ_T.t('expediente.js.lote.faixa', { de: novas[0], ate: novas[novas.length - 1] }) : novas[0], docs: anexados })
-                + (iguais ? BJ_T.t('expediente.js.lote.fim_iguais', { n: iguais }) : '')
-                + (ligadas ? BJ_T.t('expediente.js.lote.fim_ligadas', { n: ligadas }) : '')
-                + (recusados.length ? '. ' + fraseDosRecusados(recusados) : '')
-                + '.'
-            : '';
+        var frase = fraseDoFim(conta);
+        if (!s.erro && conta.naoCriadas) { s.erro = BJ_T.t('expediente.js.lote.fim_nao_criadas', { n: conta.naoCriadas }); }
         if (s.erro) {
-            // Interrompido: o que já foi criado fica dito junto do erro, e o botão retoma o resto.
+            // Interrompido ou com pasta não criada: o que já foi feito fica dito junto do erro, e o botão retoma o resto.
             s.erro += frase ? ' ' + frase : '';
         } else {
             s.fim = frase;

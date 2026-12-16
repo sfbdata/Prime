@@ -62,7 +62,7 @@ final class ImportarLoteDocumentoTelaTest extends TestCase
         self::assertStringContainsString('criada.http === 409', $js);
         self::assertStringContainsString('p.erroLinha = criada.erro', $js);
         self::assertStringContainsString('p.aviso = criada.aviso', $js);
-        self::assertStringContainsString('if (criada.ligada) { ligadas++; }', $js);
+        self::assertStringContainsString('if (criada.ligada) { conta.ligadas++; }', $js);
         self::assertStringContainsString("'expediente.js.lote.fim_ligadas'", $js);
         self::assertStringContainsString("(p.doc.length === 14 ? 'CNPJ ' : 'CPF ')", $js);
         self::assertStringNotContainsString('cliente já cadastrado', $js, 'o chip 6 do desenho é código morto e não entra');

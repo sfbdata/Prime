@@ -1533,6 +1533,37 @@ class PastaRepository extends ServiceEntityRepository
     }
 
     /**
+     * As pastas vivas que ESTA pessoa criou no escritório de `$desde` em diante, com um destes nomes de cliente, da
+     * mais antiga para a mais nova. Usada pelo "Importar em lote" para achar a pasta de uma tentativa que
+     * ficou sem resposta ({@see \App\Expediente\Service\PastaDaTentativaAnterior}).
+     *
+     * @param list<string> $nomes em maiúsculas, como a pasta guarda
+     *
+     * @return list<Pasta>
+     */
+    public function criadasPelaPessoaDesde(User $pessoa, Tenant $tenant, array $nomes, \DateTimeImmutable $desde): array
+    {
+        if ($nomes === []) {
+            return [];
+        }
+        $pastas = $this->createQueryBuilder('p')
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('p.criadoPor = :pessoa')
+            ->andWhere('p.criadoEm >= :desde')
+            ->andWhere('p.nomeCliente IN (:nomes)')
+            ->andWhere('p.excluidaEm IS NULL')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('pessoa', $pessoa)
+            ->setParameter('desde', $desde)
+            ->setParameter('nomes', $nomes)
+            ->orderBy('p.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_values($pastas);
+    }
+
+    /**
      * Quantas pastas de cada cliente a pessoa vê, e o identificador da mais recente (data de abertura, depois id): o
      * "N pastas · última: NUP" da lista de clientes da Nova Pasta (M1). Conta só pasta não excluída e visível para quem
      * busca (cadeado e acesso restrito, como {@see nomesDeClienteParecidos()}); cliente sem pasta visível não aparece
