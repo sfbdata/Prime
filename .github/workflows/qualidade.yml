@@ -62,7 +62,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:15
+        # Espelho do Docker Hub no Google, mesmo digest: em 16/12/2026 o runner do GitHub parou de baixar do Docker Hub.
+        image: mirror.gcr.io/library/postgres:15
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
