@@ -87,6 +87,11 @@ final class DuplicarAssembleiaUseCaseTest extends TestCase
     {
         $tenant = new Tenant();
         $origem = $this->publicadaComVotos($tenant);
+        foreach ($origem->getUnidades() as $unidade) {
+            foreach (['linkAbertoEm', 'presenteEm'] as $campo) {
+                (new \ReflectionProperty(UnidadeDaAssembleia::class, $campo))->setValue($unidade, new \DateTimeImmutable());
+            }
+        }
         $salva = null;
 
         $this->executar($tenant, $origem, $salva);
@@ -121,6 +126,8 @@ final class DuplicarAssembleiaUseCaseTest extends TestCase
             self::assertNotSame($originais[$i]->getSemente(), $copia->getSemente(), 'o link do original não vale na cópia');
             self::assertNotSame($originais[$i]->getTokenHash(), $copia->getTokenHash());
             self::assertNull($copia->getLinkEnviadoEm());
+            self::assertNull($copia->getLinkAbertoEm());
+            self::assertNull($copia->getPresenteEm());
         }
         self::assertSame('61999990001', $copias[0]->getTelefone());
         self::assertNull($copias[1]->getTelefone());

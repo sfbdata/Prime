@@ -1068,6 +1068,7 @@ voto:
                     total: 'Presentes: {n} de {aptas, plural, one {# unidade apta} other {# unidades aptas}}.'
                     base: 'O quórum e a base "Presentes" de cada pauta consideram as unidades que votaram nela.'
                     nomes: Relação dos presentes
+                    sem_nome: Não informado
                 ocorrencias_so_total: '{n, plural, one {# ocorrência registrada} other {# ocorrências registradas}}; o conteúdo fica com a gestão da assembleia.'
             email:
                 assunto: 'Seu link para votar: {assembleia}'

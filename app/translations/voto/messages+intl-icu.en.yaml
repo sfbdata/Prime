@@ -1018,6 +1018,7 @@ voto:
                     total: 'Attending: {n} of {aptas, plural, one {# eligible unit} other {# eligible units}}.'
                     base: 'The quorum and the "Attending" base of each item consider the units that voted on it.'
                     nomes: List of attendees
+                    sem_nome: Not provided
                 ocorrencias_so_total: '{n, plural, one {# occurrence recorded} other {# occurrences recorded}}; the content stays with the assembly management.'
             email:
                 assunto: 'Your link to vote: {assembleia}'

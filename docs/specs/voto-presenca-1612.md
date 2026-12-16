@@ -93,8 +93,9 @@ UPDATE voto.assembleia_unidade SET link_aberto_em = :agora
 
 Rota nova `POST /votar/{token}/presenca` (`voto_assembleia_cedula_presenca`) e `RegistrarPresencaUseCase`:
 
-1. Localiza a unidade pelo `UnidadeDoLink`. Sem unidade, 404, com o mesmo limite de link inválido.
-2. Confere o CSRF da cédula. Sem ele, 403.
+1. Confere o CSRF da cédula, como no voto. Sem ele, 403. Um token inventado para aqui, porque só a cédula aberta gera o
+   CSRF, e a resposta é igual para token que existe e que não existe.
+2. Localiza a unidade pelo `UnidadeDoLink`. Sem unidade, 404, com o mesmo limite de link inválido.
 3. Abre a `TransacaoDoVoto` e lê as pautas da assembleia com `FOR SHARE`, em ordem crescente de id.
 4. Confere a janela da seção 4 com o estado travado.
 5. Faz o UPDATE condicional de `presente_em`, com as mesmas condições do 6.1. A primeira hora vale; repetir não muda nada.
@@ -127,7 +128,8 @@ seria contado. Não há como excluir isso sem um clique de confirmação, que o 
 - **Equipe conferindo o link:** pessoa logada com vínculo no escritório da assembleia, ou o Master, não grava nenhum dos
   dois fatos. Se ela também for eleitora, o voto a torna presente. Fora do login o sistema não tem como saber.
 - **Unidade não apta:** grava "Abriu o link", não grava presença. O art. 1.335, III, do Código Civil exige estar quite
-  para participar e votar. Se o conselho a tornar apta, o próximo gesto registra.
+  para participar e votar. Se o conselho a tornar apta, o próximo gesto registra. O contrário
+  não acontece: a lista de unidades trava na primeira abertura, então quem tem presença não deixa de ser apto.
 
 ### 6.5 Portal, código e terminal
 

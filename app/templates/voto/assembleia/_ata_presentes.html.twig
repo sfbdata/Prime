@@ -18,7 +18,7 @@
                 <thead><tr><th>{{ 'voto.assembleia.gestor.ata.nome'|trans }}</th><th>{{ a.cenario.identificacao }}</th></tr></thead>
                 <tbody>
                 {% for p in presentes.nomes %}
-                    <tr><td>{{ p.nome }}</td><td>{{ p.identificacao }}</td></tr>
+                    <tr><td>{{ p.nome is not empty ? p.nome : (t ~ 'sem_nome')|trans }}</td><td>{{ p.identificacao }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

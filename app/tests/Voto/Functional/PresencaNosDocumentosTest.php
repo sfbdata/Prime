@@ -162,21 +162,22 @@ final class PresencaNosDocumentosTest extends JusPrimeWebTestCase
         $this->unidade('Zeca Presente', '2', 'A', presente: true);
         $this->unidade('Ana Votou', '1', 'A', votouEm: [$this->contas]);
         $this->unidade('Dora Ausente', '4', 'A');
+        $this->unidade('', '5', 'A', presente: true);
         $conselheiro = $this->colega();
         $this->em->persist(new MembroDaEquipe($this->assembleia, PapelNaEquipe::Comissao, 'Presidência', null, '', $this->gestor));
         $this->em->persist(new MembroDaEquipe($this->assembleia, PapelNaEquipe::Conselho, 'Conselho', null, '', $conselheiro));
         $this->em->flush();
 
         $emAndamento = $this->ata($this->gestor);
-        self::assertStringContainsString('Presentes: 2 de 3 unidades aptas.', $emAndamento->filter('[data-voto-ata-presentes]')->text());
-        self::assertStringContainsString('Contas de 2026: 1 de 2 presentes votou.', $emAndamento->filter('[data-voto-ata-presentes]')->text());
+        self::assertStringContainsString('Presentes: 3 de 4 unidades aptas.', $emAndamento->filter('[data-voto-ata-presentes]')->text());
+        self::assertStringContainsString('Contas de 2026: 1 de 3 presentes votou.', $emAndamento->filter('[data-voto-ata-presentes]')->text());
         self::assertStringContainsString('consideram as unidades que votaram nela.', $emAndamento->filter('[data-voto-ata-presentes]')->text());
         self::assertCount(0, $emAndamento->filter('[data-voto-ata-presentes-nomes]'), 'ainda não terminou');
 
         $this->encerrarTudo();
         $antes = $this->emissoes();
         $ata = $this->ata($this->gestor);
-        self::assertSame(['Ana Votou', 'Zeca Presente'], $ata->filter('[data-voto-ata-presentes-nomes] tbody tr > td:first-child')->each(static fn ($td): string => $td->text()));
+        self::assertSame(['Ana Votou', 'Zeca Presente', 'Não informado'], $ata->filter('[data-voto-ata-presentes-nomes] tbody tr > td:first-child')->each(static fn ($td): string => $td->text()));
         self::assertStringNotContainsString('19:05', $ata->filter('[data-voto-ata-presentes]')->text());
         self::assertSame($antes + 1, $this->emissoes());
         self::assertCount(1, $ata->filter('[data-voto-ata-presentes] ~ .voto-ata-pauta#pauta-' . $this->contas->getId()), 'antes das deliberações');

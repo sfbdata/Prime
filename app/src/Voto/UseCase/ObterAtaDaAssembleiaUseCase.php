@@ -97,13 +97,13 @@ final class ObterAtaDaAssembleiaUseCase
     /**
      * @param list<PresenteNaLista> $lista
      *
-     * @return list<PresenteNaLista> em ordem alfabética do nome, sem o CPF
+     * @return list<PresenteNaLista> em ordem alfabética do nome, sem o CPF; quem não tem nome informado fica no fim
      */
     private static function emOrdemDeNome(array $lista): array
     {
-        $nomes = array_map(static fn (PresenteNaLista $p): PresenteNaLista => new PresenteNaLista($p->identificacao, '' !== $p->nome ? $p->nome : 'Não informado', ''), $lista);
+        $nomes = array_map(static fn (PresenteNaLista $p): PresenteNaLista => new PresenteNaLista($p->identificacao, $p->nome, ''), $lista);
         $colacao = new \Collator('pt_BR');
-        usort($nomes, static fn (PresenteNaLista $x, PresenteNaLista $y): int => $colacao->compare($x->nome, $y->nome) ?: $colacao->compare($x->identificacao, $y->identificacao));
+        usort($nomes, static fn (PresenteNaLista $x, PresenteNaLista $y): int => ('' === $x->nome) <=> ('' === $y->nome) ?: $colacao->compare($x->nome, $y->nome) ?: $colacao->compare($x->identificacao, $y->identificacao));
 
         return $nomes;
     }
