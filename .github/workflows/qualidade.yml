@@ -127,6 +127,19 @@ jobs:
       - name: Gerar o container de teste para o PHPStan
         run: php bin/console cache:warmup
 
+      # O container de produção aquece o cache por cima de um cache que já existe, o caso de maior pico. Em 16/12/2026 ele
+      # passou dos 512M da partida e o deploy da v3.41.0 voltou duas vezes. A partida usa 1G; aqui o teto é 768M, para a
+      # falta de folga reprovar o PR antes de derrubar um deploy. Reprovou? Suba a partida (app/bin/entrypoint.*.sh) e o teto.
+      - name: Partida de produção cabe na memória
+        env:
+          APP_ENV: prod
+          APP_DEBUG: 0
+        run: |
+          for vez in primeira segunda; do
+            php -d memory_limit=768M bin/console cache:warmup --env=prod --no-debug > /tmp/partida.log 2>&1 \
+              || { echo "::error::A partida de produção ($vez vez) não coube em 768M."; tail -c 3000 /tmp/partida.log; exit 1; }
+          done
+
       - name: PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=github
 
