@@ -8,6 +8,15 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.41.1] - 2026-12-16
+
+### Corrigido
+
+- Deploy automático: a volta para a versão anterior agora também guarda e religa o container do Voto (quando rodava antes), depois de religar o BlueJus; falha ao religar o Voto só avisa, sem impedir a volta do BlueJus.
+- Deploy automático: antes de recriar os containers na volta, grava o estado do health e as últimas linhas do log do php, do worker e do Voto em arquivo 600 na VPS (o log do Actions mostra só o caminho e o estado).
+- Partida do BlueJus e do Voto em produção: o limite de memória do preparo do cache sobe de 512 MB para 1 GB (o pico medido na v3.41.0 foi de 513 MB e derrubava a partida), e o container do Voto passa de 768 MB para 1280 MB.
+- O CI passa a conferir que o preparo cabe em 768 MB, para a falta de folga aparecer no PR e não na publicação.
+
 ## [3.41.0] - 2026-12-16
 
 ### Adicionado
@@ -3412,7 +3421,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.41.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.41.1...HEAD
+[3.41.1]: https://github.com/sfbdata/Prime/compare/v3.41.0...v3.41.1
 [3.41.0]: https://github.com/sfbdata/Prime/compare/v3.40.0...v3.41.0
 [3.40.0]: https://github.com/sfbdata/Prime/compare/v3.39.0...v3.40.0
 [3.39.0]: https://github.com/sfbdata/Prime/compare/v3.38.0...v3.39.0

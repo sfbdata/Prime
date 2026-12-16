@@ -1,6 +1,12 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.41.1"
+  data: "2026-12-16"
+  itens:
+    - "Quando uma atualização do sistema precisa ser desfeita automaticamente, a votação online (BlueJus Voto) agora volta ao ar junto com o restante, em vez de ficar fora do ar até alguém religá-la à mão."
+    - "As atualizações do sistema ficam mais seguras: corrigimos a causa de uma atualização que precisou ser desfeita em 16/12 e deixou o BlueJus em manutenção por alguns minutos."
+    - "Ajustamos uma ferramenta interna da nossa equipe, para as melhorias do Cadastro Urbano ficarem prontas mais rápido. As telas do BlueJus continuam iguais."
 - versao: "3.41.0"
   data: "2026-12-16"
   itens:
