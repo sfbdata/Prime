@@ -224,6 +224,12 @@ fi
 if [[ "$(docker inspect -f '{{.State.Running}}' "$VOTO" 2>/dev/null || true)" == true ]]; then
     GUARDADOS+=("$VOTO")
 fi
+# Voto que EXISTE mas não rodava (caso real: um deploy anterior falhou e o deixou em created/exited): não é
+# religado sozinho na volta (pode estar parado de propósito), mas a volta avisa como religá-lo (ver voltar()).
+VOTO_PARADO_IMG=""
+if [[ " ${GUARDADOS[*]} " != *" $VOTO "* ]]; then
+    VOTO_PARADO_IMG="$(docker inspect -f '{{.Config.Image}}' "$VOTO" 2>/dev/null || true)"
+fi
 for c in "${GUARDADOS[@]}"; do
     IMG_NOME[$c]="$(docker inspect -f '{{.Config.Image}}' "$c")"
     IMG_ID[$c]="$(docker inspect -f '{{.Image}}' "$c")"
@@ -268,13 +274,21 @@ guardar_diagnostico() {
     local c arquivo estado
     mkdir -p "$LOGS" 2>/dev/null || true
     for c in "$PHP" "$WORKER" "$VOTO"; do
-        estado="$(docker inspect -f 'status={{.State.Status}} saida={{.State.ExitCode}} oom={{.State.OOMKilled}} health={{.State.Health.Status}} falhas_seguidas={{.State.Health.FailingStreak}}' "$c" 2>/dev/null)" || continue
+        # O worker não tem healthcheck: `.State.Health` é nulo e o template sem o `if` falharia.
+        estado="$(timeout 20 docker inspect -f 'status={{.State.Status}} saida={{.State.ExitCode}} oom={{.State.OOMKilled}} {{if .State.Health}}health={{.State.Health.Status}} falhas_seguidas={{.State.Health.FailingStreak}}{{else}}sem healthcheck{{end}}' "$c" 2>/dev/null)" \
+            || estado="estado ilegível (inspect falhou ou passou de 20 s)"
         arquivo="$LOGS/diagnostico-$TAG-$c-$(date -u +%Y%m%dT%H%M%SZ).log"
-        ( umask 077; docker logs --tail 400 "$c" > "$arquivo" 2>&1 ) || true
-        chmod 600 "$arquivo" 2>/dev/null || true
-        echo "  diagnóstico $c: $estado"
-        echo "    últimas linhas do log guardadas (permissão 600, só na VPS): $arquivo"
+        if ( umask 077; timeout 20 docker logs --tail 400 "$c" > "$arquivo" 2>&1 ); then
+            chmod 600 "$arquivo" 2>/dev/null || true
+            echo "  diagnóstico $c: $estado"
+            echo "    últimas linhas do log guardadas (permissão 600, só na VPS): $arquivo"
+        else
+            rm -f "$arquivo"   # container inexistente (ex.: Voto desligado) ou logs indisponíveis
+            [[ "$estado" == "estado ilegível"* ]] || echo "  diagnóstico $c: $estado (log indisponível)"
+        fi
     done
+    # Só os 10 diagnósticos mais novos ficam na VPS.
+    ls -1t "$LOGS"/diagnostico-*.log 2>/dev/null | tail -n +11 | xargs -r rm -f
     return 0
 }
 
@@ -304,9 +318,10 @@ voltar() {
         docker rm -f "$VOTO" >/dev/null 2>&1 || true
     fi
     "${COMPOSE[@]}" up -d --no-build "${servicos[@]}" || ok=0
-    for _ in $(seq 1 36); do
+    # Os dois números são ajustáveis só para o teste não esperar 3 minutos.
+    for _ in $(seq 1 "${JUSPRIME_VOLTA_ESPERAS:-36}"); do
         if [[ "$(docker inspect -f '{{.State.Health.Status}}' "$PHP" 2>/dev/null)" == healthy ]]; then php_ok=1; break; fi
-        sleep 5
+        sleep "${JUSPRIME_VOLTA_PASSO:-5}"
     done
     rm -f nginx/maintenance/maintenance.on
     if [[ "$voto_antes" == 1 ]]; then
@@ -320,6 +335,9 @@ voltar() {
     # As varreduras periódicas rodam no schedule `cadeias` desde a versão que o trouxe; uma versão anterior a ele
     # depende da semente (docs/specs/scheduler-tarefas-agendadas.md, "Cadeias no Scheduler").
     echo "::warning::Se a versão anterior ainda não tem o schedule cadeias, as varreduras do Comercial precisam ser religadas: docker exec -w /var/www/app $WORKER php bin/console app:comercial:varredura (as da Agenda, push e Google, se religam sozinhas na primeira tela aberta)."
+    if [[ -n "$VOTO_PARADO_IMG" ]]; then
+        echo "::warning::O Voto já estava PARADO antes deste deploy (container existe, não rodava), por isso a volta NÃO o religou. Se ele deve estar no ar, rode em $REPO: docker tag \$(docker inspect -f '{{.Config.Image}}' $PHP) $VOTO_PARADO_IMG && docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build voto (o primeiro comando põe nele a imagem da versão anterior, a do php restaurado, mesmo target prod)."
+    fi
     if [[ "$ok" == 1 ]] && saude; then
         echo "::error::$TAG falhou e produção VOLTOU para $(git describe --tags --always "$ANTES")."
         exit 1
