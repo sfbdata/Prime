@@ -1,0 +1,29 @@
+{# Seção "ARQUIVOS COM ESSE NOME" da busca do Acervo geral (desenho 03 VS 09.12.26, L.293 e L.1099-1131). Sem arquivo, a
+   resposta vem vazia e a seção não existe. O "Mostrar mais" não está no desenho: foi decidido para o que passa de 40.
+   `data-proximo` é de onde continua; o JS junta só as linhas e troca a contagem. #}
+{% if achados.arquivos %}
+<section class="exp-arq" aria-labelledby="expArqTitulo"{% if achados.proximo is not null %} data-proximo="{{ achados.proximo }}"{% endif %}>
+    <div class="exp-arq-cab">
+        <i class="bi bi-paperclip" aria-hidden="true"></i>
+        <h3 class="exp-arq-titulo" id="expArqTitulo">{{ 'expediente.arquivos.titulo'|trans }}</h3>
+        <span class="exp-arq-resumo" role="status">{{ achados.proximo is null ? achados.totalEscrito : 'expediente.arquivos.mostrando'|trans({n: achados.mostrados, total: achados.totalEscrito}) }}</span>
+    </div>
+    <div class="exp-arq-lista">
+        {% for arquivo in achados.arquivos %}
+        {% set detalhe = [('expediente.arquivos.familia.' ~ arquivo.familia.value)|trans, arquivo.tamanho, arquivo.data|date('d/m/Y')]|filter(v => v != '') %}
+        <a class="exp-arq-linha" href="{{ path('pasta_show', {id: arquivo.pastaId, pex_doc: arquivo.id, _fragment: 'documentos'}) }}">
+            <i class="bi {{ arquivo.familia.icone }} exp-arq-ic exp-arq-ic--{{ arquivo.familia.value }}" aria-hidden="true"></i>
+            <span class="exp-arq-meio">
+                <b class="exp-arq-nome">{{ arquivo.nome }}</b>
+                <span class="exp-arq-onde">{% if arquivo.caminho %}<span class="exp-arq-sub">{{ arquivo.caminho }}/ </span>{% endif %}{{ 'expediente.arquivos.pasta'|trans({nup: arquivo.numeroDaPasta}) }}{% if arquivo.cliente %} · {{ arquivo.cliente }}{% endif %}</span>
+            </span>
+            <span class="exp-arq-det">{{ detalhe|join(' · ') }}</span>
+            <i class="bi bi-chevron-right exp-arq-seta" aria-hidden="true"></i>
+        </a>
+        {% endfor %}
+    </div>
+    {% if achados.proximo is not null %}
+    <button type="button" class="exp-arq-mais">{{ 'expediente.arquivos.mostrar_mais'|trans }}</button>
+    {% endif %}
+</section>
+{% endif %}

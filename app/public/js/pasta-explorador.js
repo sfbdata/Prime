@@ -3771,6 +3771,35 @@
         if (!valor || !/^[1-9]\d{0,17}$/.test(valor)) return null;
         return pastaPorId(valor) ? Number(valor) : null;
     }
+    /* `?pex_doc=<id>` (busca de arquivos do Expediente): o documento DESTA pasta que a pessoa clicou, ou NULL. Lido uma
+       vez e tirado do endereço, como o `?pex`. O que não está no #pexDados (excluído, de outra pasta, contrato com o
+       Financeiro oculto) é ignorado em silêncio: a aba abre no nível de sempre. */
+    function arquivoDoLink() {
+        let valor = null;
+        try {
+            const url = new URL(window.location.href);
+            valor = url.searchParams.get('pex_doc');
+            if (valor !== null) {
+                url.searchParams.delete('pex_doc');
+                window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+            }
+        } catch (e) { return null; }
+        if (!valor || !/^[1-9]\d{0,17}$/.test(valor)) return null;
+        return arquivoPorId(valor);
+    }
+    /* Seleciona a linha e a traz para a tela. A aba pode abrir depois daqui (pelo fragmento, no pasta-show.js), e em aba
+       fechada não há para onde rolar: aí a rolagem espera a aba. */
+    function destacarArquivo(arquivo) {
+        const chave = 'arquivo:' + arquivo.id;
+        const linha = linhaDe(chave);
+        if (!linha) return;
+        definirSelecao([chave], { ancora: chave, foco: chave });
+        const rolar = function () { linha.scrollIntoView({ block: 'center' }); };
+        const painel = el.lista.closest('.tab-pane');
+        const aba = document.getElementById('documentos-tab');
+        if (aba && painel && !painel.classList.contains('active')) aba.addEventListener('shown.bs.tab', rolar, { once: true });
+        else rolar();
+    }
     /* `?pex_lixeira=1` (lixeira do escritório, 03/11/2026): abre a lixeira desta pasta ao chegar.
        Lido uma vez e tirado da barra de endereço, como o `?pex`. Quem não pode ver a lixeira
        (`veLixeira()`) fica na aba de sempre, sem aviso. */
@@ -3798,8 +3827,15 @@
             caminho = cadeiaAte(doLink);
             gravarCaminho();
         }
+        // O arquivo clicado na busca vence os dois: abre a subpasta em que ele está.
+        const arquivo = arquivoDoLink();
+        if (arquivo) {
+            caminho = cadeiaAte(arquivo.secaoId);
+            gravarCaminho();
+        }
         atualizarBotaoLimpar();
         renderizar();
+        if (arquivo) destacarArquivo(arquivo);
         // `?pex_lixeira=1`: o link "Abrir a lixeira da pasta" da lixeira do escritório (Expediente).
         if (lixeiraDoLink() && veLixeira()) abrirLixeira();
     })();

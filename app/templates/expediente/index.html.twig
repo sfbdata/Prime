@@ -592,6 +592,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 try { garantirCampoConcluida(url); } catch (e) { /* ignora */ }
                 try { salvarEstadoPainel(); } catch (e) { /* ignora */ }
                 try { construirChipsPastas(); } catch (e) { /* ignora */ }
+                if (window.ExpArquivos) window.ExpArquivos.atualizar();
             })
             .catch(function () {
                 if (sinal.aborted) return;
@@ -726,6 +727,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     injetarHtmlComScripts(painel, html);
                 }
                 salvarEstadoPainel();
+                if (window.ExpArquivos) window.ExpArquivos.atualizar();
             })
             .catch(function () {
                 if (sinal.aborted) return; // cancelado por um pedido mais novo, que segue carregando
@@ -924,6 +926,7 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="{{ asset('js/expediente-lista.js') }}"></script>
 <script src="{{ asset('js/expediente-compartilhar.js') }}"></script>
 <script src="{{ asset('js/expediente-trilho.js') }}"></script>
+<script src="{{ asset('js/expediente-arquivos.js') }}"></script>
 <script src="{{ asset('js/expediente-importar-lote.js') }}"></script>
 {{ catalogo_js('pasta_scripts.js.explorador') }}
 <script src="{{ asset('js/pasta-tipos-de-arquivo.js') }}"></script>

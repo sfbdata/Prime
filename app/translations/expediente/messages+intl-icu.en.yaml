@@ -137,6 +137,23 @@ expediente:
             prazo: Docket with deadline
             metas: Unanswered goals
             protocolar: To file
+    arquivos:
+        titulo: FILES WITH THAT NAME
+        mostrando: 'showing {n} of {total}'
+        mostrar_mais: Show more
+        pasta: 'Matter {nup}'
+        vazio_com_arquivos: No matter with that name. See below the files that match the search.
+        erro: Could not search the files right now. Try again in a moment.
+        familia:
+            documento: document
+            planilha: spreadsheet
+            imagem: image
+            apresentacao: presentation
+            midia: audio or video
+            email: email
+            compactado: compressed
+            assinatura: signature
+            outro: other
     paginacao:
         rotulo: Pagination
         primeira: First page

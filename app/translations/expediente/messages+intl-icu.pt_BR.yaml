@@ -137,6 +137,23 @@ expediente:
             prazo: Expediente com prazo
             metas: Metas não respondidas
             protocolar: Protocolar
+    arquivos:
+        titulo: ARQUIVOS COM ESSE NOME
+        mostrando: 'mostrando {n} de {total}'
+        mostrar_mais: Mostrar mais
+        pasta: 'Pasta {nup}'
+        vazio_com_arquivos: Nenhuma pasta com esse nome. Veja abaixo os arquivos que batem com a busca.
+        erro: Não foi possível buscar os arquivos agora. Tente de novo em instantes.
+        familia:
+            documento: documento
+            planilha: planilha
+            imagem: imagem
+            apresentacao: apresentação
+            midia: áudio ou vídeo
+            email: e-mail
+            compactado: compactado
+            assinatura: assinatura
+            outro: outro
     paginacao:
         rotulo: Paginação
         primeira: Primeira página
