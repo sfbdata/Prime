@@ -4,24 +4,60 @@ declare(strict_types=1);
 
 namespace App\Voto\Service;
 
+use App\Voto\DTO\PresencaPorPauta;
 use App\Voto\DTO\PresenteNaLista;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
+use App\Voto\Repository\ParticipacaoNaPautaRepository;
+use App\Voto\Repository\PresencaDaUnidadeRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 
 /**
- * Quem participou da assembleia e quando ela começou, do mesmo jeito para a lista de presença que sai e para a validação
- * que a compara com a de hoje. Lê só se a unidade participou, nunca opção, contador, voto nominal nem hora de voto.
+ * Quem esteve presente na assembleia e quando ela começou, do mesmo jeito para a lista de presença que sai, para a ata e
+ * para a validação que compara a lista com a de hoje. Presente é quem usou a cédula durante a assembleia ou votou (spec
+ * docs/specs/voto-presenca-1612.md). Lê só se a unidade participou, nunca opção, contador, voto nominal nem hora.
  */
 final class PresentesDaAssembleia
 {
-    public function __construct(private readonly UnidadeDaAssembleiaRepository $unidades)
-    {
+    public function __construct(
+        private readonly UnidadeDaAssembleiaRepository $unidades,
+        private readonly PresencaDaUnidadeRepository $presencas,
+        private readonly ParticipacaoNaPautaRepository $participacoes,
+    ) {
     }
 
     /**
-     * Uma linha por unidade que votou, com o CPF do cadastro, em ordem de unidade ("2" antes de "10"). O bloco vem na frente
+     * "Votaram em cada pauta": as votações abertas que valem, com quantos votaram e quantos presentes a pauta aceita. Vazio
+     * sem nenhuma presença registrada pela cédula: aí presente é igual a quem votou, e a lista sai como antes da presença
+     * (documento, textos e resumo do código BJL idênticos).
+     *
+     * @return list<PresencaPorPauta>
+     */
+    public function porPauta(Assembleia $assembleia): array
+    {
+        if (!$this->presencas->temRegistrada($assembleia)) {
+            return [];
+        }
+        $presentes = $this->unidades->listarPresentes($assembleia);
+        $votaram = $this->participacoes->contarPorPauta($assembleia);
+        $linhas = [];
+        foreach (self::pautasQueContam($assembleia) as $pauta) {
+            if (null !== $pauta->getAbertaEm()) {
+                $linhas[] = new PresencaPorPauta(
+                    (int) $pauta->getId(),
+                    $pauta->getTitulo(),
+                    $votaram[(int) $pauta->getId()]['unidades'] ?? 0,
+                    \count(array_filter($presentes, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaBloco($u->getBloco()))),
+                );
+            }
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Uma linha por unidade presente, com o CPF do cadastro, em ordem de unidade ("2" antes de "10"). O bloco vem na frente
      * em todas quando a assembleia repete identificação em blocos diferentes.
      *
      * @return list<PresenteNaLista>
@@ -33,7 +69,7 @@ final class PresentesDaAssembleia
             IdentificacaoDaUnidade::exibir($u, $comBloco),
             trim((string) $u->getResponsavel()),
             PresenteNaLista::formatarCpf((string) $u->getCpf()),
-        ), $this->unidades->listarQueVotaram($assembleia));
+        ), $this->unidades->listarPresentes($assembleia));
         $colacao = new \Collator('pt_BR');
         $colacao->setAttribute(\Collator::NUMERIC_COLLATION, \Collator::ON);
         usort($presentes, static fn (PresenteNaLista $x, PresenteNaLista $y): int => (int) $colacao->compare($x->identificacao, $y->identificacao));

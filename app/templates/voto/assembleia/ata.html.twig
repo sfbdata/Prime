@@ -67,6 +67,8 @@
         {% endfor %}
     {% endif %}
 
+    {% include 'voto/assembleia/_ata_presentes.html.twig' with {presentes: ata.presentes, a: a} only %}
+
     {% for p in pautas %}
         {% set n = loop.index %}
         {% set r = p.resultado %}

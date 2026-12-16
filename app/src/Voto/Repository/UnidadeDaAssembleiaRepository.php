@@ -24,6 +24,9 @@ use Doctrine\Persistence\ManagerRegistry;
 // Não-final: os testes de UseCase do Voto o substituem por mock.
 class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
 {
+    private const VOTOU_EM_PAUTA_QUE_VALE = 'EXISTS (SELECT 1 FROM ' . ParticipacaoNaPauta::class . ' pp JOIN pp.pauta p
+        WHERE pp.unidade = u AND pp.tenant = u.tenant AND p.retiradaEm IS NULL AND p.canceladaEm IS NULL)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, UnidadeDaAssembleia::class);
@@ -97,8 +100,24 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
     {
         /** @var list<UnidadeDaAssembleia> $unidades */
         $unidades = $this->daAssembleia($assembleia)
-            ->andWhere('EXISTS (SELECT 1 FROM ' . ParticipacaoNaPauta::class . ' pp JOIN pp.pauta p
-                WHERE pp.unidade = u AND pp.tenant = u.tenant AND p.retiradaEm IS NULL AND p.canceladaEm IS NULL)')
+            ->andWhere(self::VOTOU_EM_PAUTA_QUE_VALE)
+            ->getQuery()
+            ->getResult();
+
+        return $unidades;
+    }
+
+    /**
+     * As unidades presentes, por bloco e identificação: as que votaram ({@see listarQueVotaram()}) e as que só usaram a
+     * cédula durante a assembleia (spec voto-presenca-1612). Assembleia sem presença registrada devolve quem votou.
+     *
+     * @return list<UnidadeDaAssembleia>
+     */
+    public function listarPresentes(Assembleia $assembleia): array
+    {
+        /** @var list<UnidadeDaAssembleia> $unidades */
+        $unidades = $this->daAssembleia($assembleia)
+            ->andWhere('u.presenteEm IS NOT NULL OR ' . self::VOTOU_EM_PAUTA_QUE_VALE)
             ->getQuery()
             ->getResult();
 
@@ -170,11 +189,14 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         );
     }
 
-    /** "Gerar novo link": depois de a semente nova estar gravada, zera a marca que um envio do link antigo possa ter deixado. */
+    /**
+     * "Gerar novo link": depois de a semente nova estar gravada, zera a marca que um envio do link antigo possa ter
+     * deixado, e com ela a abertura do link, que só vale para o convite vigente.
+     */
     public function zerarMarcaDoEnvio(int $id, int $tenantId): void
     {
         $this->getEntityManager()->getConnection()->executeStatement(
-            'UPDATE voto.assembleia_unidade SET link_enviado_em = NULL WHERE id = :id AND tenant_id = :tenant',
+            'UPDATE voto.assembleia_unidade SET link_enviado_em = NULL, link_aberto_em = NULL WHERE id = :id AND tenant_id = :tenant',
             ['id' => $id, 'tenant' => $tenantId],
         );
     }

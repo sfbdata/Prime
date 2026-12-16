@@ -51,6 +51,17 @@ class UnidadeDaAssembleia implements TenantAware
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $linkEnviadoEm = null;
 
+    /** A primeira vez que o link pessoal foi aberto. Não prova que uma pessoa leu: pode ter sido o antivírus do e-mail. */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $linkAbertoEm = null;
+
+    /**
+     * O primeiro uso da cédula durante a assembleia (spec voto-presenca-1612). Presente é quem tem esta hora OU votou:
+     * o voto não a grava. Para a equipe ela nunca aparece: só se a unidade está presente.
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $presenteEm = null;
+
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $codigoHash = null;
 
@@ -185,6 +196,7 @@ class UnidadeDaAssembleia implements TenantAware
             $peloConselho = $this->apta && !self::situacaoPermiteVotar($this->situacao);
             $this->apta = $peloConselho || self::situacaoPermiteVotar($linha->situacao);
         }
+        $this->esquecerAberturaSeOEmailMudou($linha);
         $this->identificacao = $linha->identificacao;
         $this->bloco = $linha->bloco;
         $this->situacao = $linha->situacao;
@@ -209,11 +221,20 @@ class UnidadeDaAssembleia implements TenantAware
             $this->codigoDesafioHash = null;
             $this->codigoExpiraEm = null;
         }
+        $this->esquecerAberturaSeOEmailMudou($linha);
         $this->responsavel = $linha->responsavel;
         $this->email = $linha->email;
         $this->telefone = $linha->telefone;
         $this->cpf = $linha->cpf;
         $this->marcaCorrigir = self::marcaLimpa($linha->corrigir);
+    }
+
+    /** A abertura provava a chegada do convite ao e-mail antigo. A presença fica: o link continua o mesmo. */
+    private function esquecerAberturaSeOEmailMudou(LinhaDeUnidade $linha): void
+    {
+        if ($linha->email !== $this->email) {
+            $this->linkAbertoEm = null;
+        }
     }
 
     /** "Gerar novo link": o anterior deixa de valer e a unidade volta a "ainda não recebeu" o link por e-mail. */
@@ -222,18 +243,20 @@ class UnidadeDaAssembleia implements TenantAware
         $this->semente = $semente;
         $this->tokenHash = $tokenHash;
         $this->linkEnviadoEm = null;
+        $this->linkAbertoEm = null;
         $this->codigoHash = null;
         $this->codigoDesafioHash = null;
         $this->codigoExpiraEm = null;
     }
 
-    /** Reiniciar a simulação: link novo (o antigo deixa de valer) e a unidade volta a "ainda não recebeu", sem código pendente. */
+    /** Reiniciar a simulação: link novo (o antigo deixa de valer) e a unidade volta a "ainda não recebeu", sem código pendente nem presença. */
     public function reiniciarAcesso(string $semente, string $tokenHash): void
     {
         $this->trocarSemente($semente, $tokenHash);
         $this->codigoTentativas = 0;
         $this->codigoJanelaEm = null;
         $this->codigoPedidos = 0;
+        $this->presenteEm = null;
     }
 
     public function registrarEnvioDoLink(?\DateTimeImmutable $em = null): void
@@ -364,5 +387,16 @@ class UnidadeDaAssembleia implements TenantAware
     public function getLinkEnviadoEm(): ?\DateTimeImmutable
     {
         return $this->linkEnviadoEm;
+    }
+
+    public function getLinkAbertoEm(): ?\DateTimeImmutable
+    {
+        return $this->linkAbertoEm;
+    }
+
+    /** Só a cédula da própria unidade mostra a hora; lista, ata e telas da equipe dizem apenas "presente". */
+    public function getPresenteEm(): ?\DateTimeImmutable
+    {
+        return $this->presenteEm;
     }
 }

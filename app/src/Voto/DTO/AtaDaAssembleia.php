@@ -27,6 +27,8 @@ final readonly class AtaDaAssembleia
         public array $ocorrencias = [],
         /** Quantas ocorrências o portal registrou (todas as pessoas veem o número; o conteúdo, só quem gere). */
         public int $totalDeOcorrencias = 0,
+        /** A seção "Presentes"; null sem presença registrada pela cédula, e aí a ata é a de antes da presença. */
+        public ?PresentesNaAta $presentes = null,
     ) {
     }
 
@@ -51,6 +53,6 @@ final readonly class AtaDaAssembleia
     {
         $pautas = array_values(array_filter($this->assembleia->pautas, static fn (PautaNoPainel $p): bool => $p->id === $pautaId || $p->retirada()));
 
-        return new self($this->assembleia->comPautas($pautas), $this->emitidaEm, $this->emitidaPor, $this->relacao, $this->blocos, $this->avaliacoes, $this->ocorrencias, $this->totalDeOcorrencias);
+        return new self($this->assembleia->comPautas($pautas), $this->emitidaEm, $this->emitidaPor, $this->relacao, $this->blocos, $this->avaliacoes, $this->ocorrencias, $this->totalDeOcorrencias, $this->presentes?->soComAPauta($pautaId));
     }
 }

@@ -121,6 +121,11 @@ voto:
         titulo: Voto
         aviso_sigilo: 'Seu voto é secreto: o sistema registra que a unidade votou, mas não em quê.'
         nao_apto: Não apto(a)
+        presenca:
+            aviso: 'Ao usar esta página, sua presença na assembleia é registrada.'
+            registrada: 'Presença registrada.'
+            registrada_as: 'Presença registrada às {hora}.'
+            registrada_em: 'Presença registrada em {data}, às {hora}.'
         vazio: Nenhuma votação disponível para o seu cadastro. Se você deveria constar na lista, procure a comissão responsável.
         status:
             rascunho: Rascunho
@@ -723,6 +728,10 @@ voto:
                 coluna_cpf: CPF
                 coluna_assinatura: Assinatura
                 validacao_titulo: Validação desta lista
+                finalidade_presenca: 'Esta é a lista de presença que compõe os documentos da assembleia para registro em cartório, e a participação se deu por presença e votação eletrônicas na plataforma BlueJus Voto.'
+                validacao_origem_presenca: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico de presença e de votação, com {n, plural, one {# participante} other {# participantes}}.'
+                por_pauta: Votaram em cada pauta
+                por_pauta_linha: '{pauta}: {votaram} de {presentes, plural, one {# presente} other {# presentes}} {votaram, plural, one {votou} other {votaram}}.'
                 validacao_origem: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico da votação, com {n, plural, one {# participante} other {# participantes}}.'
                 validacao_como: 'Para conferir a autenticidade, leia o QR Code ou acesse {endereco} e digite o código abaixo.'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).
@@ -789,6 +798,7 @@ voto:
                 pauta_nao_encontrada: Esta pauta não existe mais. Recarregue a página.
                 unidade_removida: Unidade removida.
                 novo_link: Novo link gerado. O anterior deixou de valer.
+                novo_link_presenca: 'Novo link gerado. O anterior deixou de valer, e a presença registrada por ele foi apagada.'
                 sessao_expirada: A sessão expirou. Recarregue a página e tente de novo.
                 copia_criada: Cópia criada como rascunho, sem votos. Confira nome, evento e datas.
                 copia_com_lista: Lista de aptos copiada.
@@ -914,6 +924,11 @@ voto:
                 reenviar: Reenviar
                 novo_link: Gerar novo link
                 enviado_em: 'Link enviado em {data}.'
+                abriu_em: 'Abriu o link em {data} às {hora}.'
+                abriu_dica: 'O convite chegou e o link foi aberto. Pode ter sido o antivírus do e-mail.'
+                abriram: 'Abriram o link: {n}'
+                presente: Presente
+                presentes: 'Presentes: {n}'
                 mensagem: '{assembleia}. Unidade {unidade}: este é o link pessoal da sua unidade para votar. Não repasse. {link}'
             acompanhar:
                 # Texto inteiro do desenho 18 (como voto.acompanhar.texto): Lista nominal e Documento de auditoria já existem no menu da linha.
@@ -1048,6 +1063,11 @@ voto:
                 ocorrencias_registradas: Ocorrências registradas
                 ocorrencia_eleitor: '{qualificacao}, em {data}. {escopo}: {texto}'
                 nenhuma_ocorrencia: Nenhuma ocorrência registrada
+                presentes:
+                    titulo: Presentes
+                    total: 'Presentes: {n} de {aptas, plural, one {# unidade apta} other {# unidades aptas}}.'
+                    base: 'O quórum e a base "Presentes" de cada pauta consideram as unidades que votaram nela.'
+                    nomes: Relação dos presentes
                 ocorrencias_so_total: '{n, plural, one {# ocorrência registrada} other {# ocorrências registradas}}; o conteúdo fica com a gestão da assembleia.'
             email:
                 assunto: 'Seu link para votar: {assembleia}'

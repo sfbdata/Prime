@@ -74,6 +74,30 @@ class PautaDaAssembleiaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Todas as pautas da assembleia com a linha travada para leitura (SELECT ... FOR SHARE), em ordem crescente de id, e
+     * o estado relido do banco: uma presença não espera a outra, só o voto ou o encerramento em curso. Exige transação
+     * aberta. Quem chama trava a unidade DEPOIS daqui, como no voto.
+     *
+     * @return list<PautaDaAssembleia>
+     */
+    public function travarParaLeitura(Assembleia $assembleia): array
+    {
+        /** @var list<PautaDaAssembleia> $pautas */
+        $pautas = $this->createQueryBuilder('p')
+            ->andWhere('p.assembleia = :assembleia')
+            ->andWhere('p.tenant = :tenant')
+            ->setParameter('assembleia', $assembleia)
+            ->setParameter('tenant', $assembleia->getTenant())
+            ->orderBy('p.id', 'ASC')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_READ)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
+
+        return $pautas;
+    }
+
+    /**
      * As pautas que a programação de horário precisa mexer agora, de todos os escritórios (é o agendador do servidor,
      * sem escritório na sessão; cada pauta carrega o seu): as aguardando com a abertura chegada e o encerramento ainda
      * por vir, e as abertas, não suspensas, com o prazo vencido. Só assembleia publicada e não arquivada; pauta retirada

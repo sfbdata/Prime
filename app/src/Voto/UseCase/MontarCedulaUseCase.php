@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\UseCase;
 
+use App\Entity\Auth\User;
 use App\Voto\DTO\CedulaOutput;
 use App\Voto\DTO\OpcaoNaCedulaOutput;
 use App\Voto\DTO\PautaNaCedulaOutput;
@@ -20,6 +21,7 @@ use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\ApuracaoDaPauta;
 use App\Voto\Service\ComprovanteDoVoto;
+use App\Voto\Service\EquipeNoLink;
 use App\Voto\Service\OrdemDasCandidaturasNaCedula;
 use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\Service\UnidadeDoLink;
@@ -56,10 +58,12 @@ final class MontarCedulaUseCase
         private readonly ComprovanteDoVoto $comprovante,
         private readonly OrdemDasCandidaturasNaCedula $ordem,
         private readonly OcorrenciaDaUnidadeRepository $ocorrencias,
+        private readonly EquipeNoLink $equipe,
     ) {
     }
 
-    public function executar(string $token): ?CedulaOutput
+    /** @param User|null $logado quem está logado no navegador: a equipe conferindo o link não registra abertura nem presença */
+    public function executar(string $token, ?User $logado = null): ?CedulaOutput
     {
         $unidade = $this->link->localizar($token);
         if (null === $unidade) {
@@ -69,7 +73,7 @@ final class MontarCedulaUseCase
         $agora = $this->relogio->now();
         $this->encerrarPautasComPrazoVencido($assembleia, $agora);
 
-        return $this->cedula($unidade, $this->pautasDaCedula($unidade, $agora));
+        return $this->cedula($unidade, $this->pautasDaCedula($unidade, $agora), $agora, $this->equipe->estaConferindo($logado, $assembleia->getTenant()));
     }
 
     private function encerrarPautasComPrazoVencido(Assembleia $assembleia, \DateTimeImmutable $agora): void
@@ -161,9 +165,10 @@ final class MontarCedulaUseCase
     }
 
     /** @param list<PautaNaCedulaOutput> $pautas */
-    private function cedula(UnidadeDaAssembleia $unidade, array $pautas): CedulaOutput
+    private function cedula(UnidadeDaAssembleia $unidade, array $pautas, \DateTimeImmutable $agora, bool $daEquipe): CedulaOutput
     {
         $assembleia = $unidade->getAssembleia();
+        $presente = null !== $unidade->getPresenteEm() || self::votouEmPautaQueVale($pautas);
         $ocorrencia = $unidade->isApta() ? null : $this->ocorrencias->ultimaDaUnidade($unidade);
 
         return new CedulaOutput(
@@ -181,7 +186,27 @@ final class MontarCedulaUseCase
             ocorrencia: $ocorrencia?->getTexto(),
             ocorrenciaEmAvaliacao: true === $ocorrencia?->pendente(),
             linkSalaVirtual: $assembleia->getLinkSalaVirtual(),
+            faltaRegistrarAbertura: !$daEquipe && null === $unidade->getLinkAbertoEm() && $assembleia->contaAberturaDoLinkEm($agora),
+            pedePresenca: !$daEquipe && !$presente && $unidade->isApta() && $assembleia->contaPresencaEm($agora),
+            presente: $presente,
+            presenteEm: $unidade->getPresenteEm(),
         );
+    }
+
+    /**
+     * A regra da lista de presença: voto em pauta cancelada não conta (a retirada já nem está na cédula).
+     *
+     * @param list<PautaNaCedulaOutput> $pautas
+     */
+    private static function votouEmPautaQueVale(array $pautas): bool
+    {
+        foreach ($pautas as $pauta) {
+            if (null !== $pauta->votouEm && !$pauta->cancelada) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<OpcaoNaCedulaOutput> as opções de voto pelo número e a abstenção por último */

@@ -1,0 +1,6 @@
+{# "Abriram o link: 52 · Presentes: 45". Cada número só aparece quando existe; `tela.presentes` é null para quem não vê a relação de votantes. Contexto: `tela` (UnidadesDaAssembleia). #}
+{% set partes = [
+    tela.abriramOLink > 0 ? 'voto.assembleia.gestor.links.abriram'|trans({n: tela.abriramOLink}) : null,
+    tela.presentes > 0 ? 'voto.assembleia.gestor.links.presentes'|trans({n: tela.presentes}) : null,
+]|filter(p => p is not null) %}
+{% if partes is not empty %}<div class="vLin voto-texto" data-voto-presenca-resumo>{{ partes|join(' · ') }}</div>{% endif %}

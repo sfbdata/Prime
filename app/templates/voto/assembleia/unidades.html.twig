@@ -141,6 +141,7 @@
             <div class="voto-vazio" data-voto-busca-vazia hidden>{{ 'voto.assembleia.gestor.ocorrencia.nenhuma_unidade'|trans }}</div>
         </div>
     {% endif %}
+    {% include 'voto/assembleia/_presenca_resumo.html.twig' with {tela: tela} only %}
     {% if tela.unidades is not empty %}
         <div class="vLin voto-texto" data-voto-cabecalho-unidades>{{ a.nomeDaUnidade }} · {{ a.nomeDoBloco }}</div>
     {% endif %}
@@ -159,6 +160,7 @@
                     {% if u.corrigir.email is defined %}<span data-voto-corrigir-email>{{ 'voto.assembleia.gestor.unidades.corrigir_email'|trans({valor: u.corrigir.email}) }}</span>{% endif %}
                 {% endif %}
                 {% if u.linkEnviadoEm %}<span class="voto-participacao">{{ 'voto.assembleia.gestor.links.enviado_em'|trans({data: u.linkEnviadoEm|date('d/m/Y H:i')}) }}</span>{% endif %}
+                {% include 'voto/assembleia/_presenca_da_unidade.html.twig' with {u: u} only %}
             </div>
             <div class="voto-unidade-acoes">
                 {% if a.publicada and u.apta and voto_edita(a.id) %}

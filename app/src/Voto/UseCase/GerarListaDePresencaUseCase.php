@@ -10,6 +10,7 @@ use App\Shared\Service\GeradorDePdf;
 use App\Voto\DTO\DadosDoCodigoDaLista;
 use App\Voto\DTO\ListaDePresenca;
 use App\Voto\DTO\ListaDePresencaGerada;
+use App\Voto\DTO\PresencaPorPauta;
 use App\Voto\DTO\PresenteNaLista;
 use App\Voto\DTO\ValidacaoDaLista;
 use App\Voto\Entity\Assembleia;
@@ -35,11 +36,12 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Lista de presença da assembleia em Word (com o papel timbrado, se enviado) ou PDF, para compor os documentos de registro
- * em cartório (pedido e modelo de 14/12/2026): quem participou de pelo menos uma votação, com a unidade, o nome, o CPF (se
+ * em cartório (pedido e modelo de 14/12/2026): quem usou a cédula durante a assembleia ou votou, com a unidade, o nome, o CPF (se
  * pedido) e o espaço da assinatura. Pelo caminho da minuta de ata; não grava arquivo.
  *
- * Quem participou: a mesma base da relação de votantes da ata, isto é, sem pauta retirada nem cancelada. Uma linha por
- * unidade. SIGILO: lê só se a unidade participou, nunca opção, contador, voto nominal nem hora de voto.
+ * Quem votou: a mesma base da relação de votantes da ata, isto é, sem pauta retirada nem cancelada. Uma linha por
+ * unidade. Com presença registrada pela cédula, traz também "Votaram em cada pauta", só números (spec
+ * voto-presenca-1612, seção 8). SIGILO: lê só se a unidade participou, nunca opção, contador, voto nominal nem hora de voto.
  *
  * Quem emite: comissão, auditoria e Administração ({@see AcessoAAssembleia::podeEmitirListaDePresenca()}), senão 403. 404
  * para outro escritório, rascunho e cenário sem lista de votantes. Arquivada pode: o cartório vem depois da assembleia.
@@ -49,7 +51,7 @@ use Psr\Clock\ClockInterface;
  */
 final class GerarListaDePresencaUseCase
 {
-    public const NINGUEM_PARTICIPOU = 'Ninguém votou ainda: a lista de presença sai depois do primeiro voto.';
+    public const NINGUEM_PARTICIPOU = 'Ninguém está presente ainda: a lista de presença sai depois da primeira presença.';
 
     public function __construct(
         private readonly AssembleiaRepository $assembleias,
@@ -74,7 +76,7 @@ final class GerarListaDePresencaUseCase
      *
      * @throws AssembleiaNaoEncontradaException       404
      * @throws SemPermissaoParaVerAsUnidadesException  403
-     * @throws OperacaoInvalidaNaAssembleiaException   ninguém votou ainda, ou histórico da assembleia excluído
+     * @throws OperacaoInvalidaNaAssembleiaException   ninguém presente ainda, ou histórico da assembleia excluído
      * @throws ModeloDeAtaInvalidoException
      */
     public function executar(Tenant $tenant, int $assembleiaId, User $ator, bool $comCpf, FormatoDaMinuta $formato, ?string $modeloDocx = null): ListaDePresencaGerada
@@ -114,6 +116,7 @@ final class GerarListaDePresencaUseCase
         $parcial = [] !== array_filter($pautas, static fn (PautaDaAssembleia $p): bool => EstadoDaPauta::Encerrada !== $p->getEstado());
         $primeira = PresentesDaAssembleia::primeiraAberta($assembleia);
         $agora = $this->relogio->now();
+        $porPauta = $this->presentes->porPauta($assembleia);
 
         return new ListaDePresenca(
             assembleia: $assembleia->getTitulo(),
@@ -128,7 +131,8 @@ final class GerarListaDePresencaUseCase
             salaVirtual: self::salaSemSenha($assembleia->getLinkSalaVirtual()),
             presentes: $comCpf ? $presentes : array_map(static fn (PresenteNaLista $p): PresenteNaLista => new PresenteNaLista($p->identificacao, $p->nome, ''), $presentes),
             emitidaEm: $agora,
-            validacao: $this->validacao($assembleia, $presentes, $parcial, $agora),
+            validacao: $this->validacao($assembleia, $presentes, $porPauta, $parcial, $agora),
+            porPauta: $porPauta,
         );
     }
 
@@ -138,15 +142,18 @@ final class GerarListaDePresencaUseCase
         return (string) preg_replace(['/[?#].*$/s', '#^(https?://)[^/]*@#i'], ['', '$1'], (string) $link);
     }
 
-    /** @param list<PresenteNaLista> $presentes */
-    private function validacao(Assembleia $assembleia, array $presentes, bool $parcial, \DateTimeImmutable $agora): ValidacaoDaLista
+    /**
+     * @param list<PresenteNaLista>  $presentes
+     * @param list<PresencaPorPauta> $porPauta
+     */
+    private function validacao(Assembleia $assembleia, array $presentes, array $porPauta, bool $parcial, \DateTimeImmutable $agora): ValidacaoDaLista
     {
         $codigo = $this->codigo->emitir(new DadosDoCodigoDaLista(
             (int) $assembleia->getId(),
             $agora,
             $parcial,
             \count($presentes),
-            $this->codigo->resumir($assembleia->getTitulo(), (string) $assembleia->getEntidadeNome(), PresentesDaAssembleia::primeiraAberta($assembleia)?->getAbertaEm(), $presentes),
+            $this->codigo->resumir($assembleia->getTitulo(), (string) $assembleia->getEntidadeNome(), PresentesDaAssembleia::primeiraAberta($assembleia)?->getAbertaEm(), $presentes, $porPauta),
         ));
 
         return new ValidacaoDaLista($codigo, $this->endereco->daValidacaoDaLista(), $this->qr->png($this->endereco->daValidacaoDaLista($codigo)));

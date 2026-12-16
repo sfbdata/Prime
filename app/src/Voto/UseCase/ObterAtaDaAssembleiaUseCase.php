@@ -9,6 +9,8 @@ use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\AtaDaAssembleia;
 use App\Voto\DTO\AvaliacaoNaLista;
 use App\Voto\DTO\LinhaDaRelacaoDeVotantes;
+use App\Voto\DTO\PresenteNaLista;
+use App\Voto\DTO\PresentesNaAta;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OcorrenciaDaUnidade;
 use App\Voto\Entity\ParticipacaoNaPauta;
@@ -26,6 +28,7 @@ use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\IdentificacaoDaUnidade;
 use App\Voto\Service\LeituraDaAssembleia;
+use App\Voto\Service\PresentesDaAssembleia;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -51,6 +54,7 @@ final class ObterAtaDaAssembleiaUseCase
         private readonly EntityManagerInterface $em,
         private readonly OcorrenciaDaUnidadeRepository $ocorrencias,
         private readonly OcorrenciaDaVotacaoRepository $ocorrenciasDaVotacao,
+        private readonly PresentesDaAssembleia $presentes,
     ) {
     }
 
@@ -60,11 +64,49 @@ final class ObterAtaDaAssembleiaUseCase
             ?? throw new AssembleiaNaoEncontradaException();
         $this->encerrarVencidas->executar($assembleia, $agora);
         [$participacoes, $blocos] = $comVotantes ? $this->participacaoPorPauta($assembleia) : [[], []];
-        $relacao = $comVotantes && null !== $ator ? $this->relacaoDeVotantes($tenant, $assembleia, $ator, $participacoes) : [];
+        $presentes = $this->presentesNaAta($assembleia, $comVotantes ? $ator : null, $agora ?? new \DateTimeImmutable());
+        $relacao = $comVotantes && null !== $ator ? $this->relacaoDeVotantes($tenant, $assembleia, $ator, $participacoes, [] !== ($presentes->nomes ?? [])) : [];
 
         $avaliacoes = $comVotantes && null !== $ator ? $this->avaliacoes($assembleia, $ator) : [];
 
-        return new AtaDaAssembleia($this->leitura->montar($assembleia), $agora ?? new \DateTimeImmutable(), $emitidaPor, $relacao, $blocos, $avaliacoes, ...$this->ocorrenciasDosEleitores($assembleia, $ator));
+        [$ocorrencias, $totalDeOcorrencias] = $this->ocorrenciasDosEleitores($assembleia, $ator);
+
+        return new AtaDaAssembleia($this->leitura->montar($assembleia), $agora ?? new \DateTimeImmutable(), $emitidaPor, $relacao, $blocos, $avaliacoes, $ocorrencias, $totalDeOcorrencias, $presentes);
+    }
+
+    /**
+     * "Presentes" (spec voto-presenca-1612, seção 9): os totais para todos; os nomes, sem hora, só com a assembleia terminada
+     * e para quem vê a relação de votantes. null no cenário sem lista e sem nenhuma presença registrada pela cédula.
+     */
+    private function presentesNaAta(Assembleia $assembleia, ?User $ator, \DateTimeImmutable $agora): ?PresentesNaAta
+    {
+        $porPauta = $assembleia->getCenario()->temListaDeVotantes() ? $this->presentes->porPauta($assembleia) : [];
+        if ([] === $porPauta) {
+            return null;
+        }
+        $lista = $this->presentes->listar($assembleia);
+        $comNomes = null !== $ator && $assembleia->acabou($agora) && $this->acesso->podeVerRelacao($ator, $assembleia);
+
+        return new PresentesNaAta(
+            \count($lista),
+            $this->unidades->totaisAptos($assembleia)['unidadesAptas'],
+            $porPauta,
+            $comNomes ? self::emOrdemDeNome($lista) : [],
+        );
+    }
+
+    /**
+     * @param list<PresenteNaLista> $lista
+     *
+     * @return list<PresenteNaLista> em ordem alfabética do nome, sem o CPF
+     */
+    private static function emOrdemDeNome(array $lista): array
+    {
+        $nomes = array_map(static fn (PresenteNaLista $p): PresenteNaLista => new PresenteNaLista($p->identificacao, '' !== $p->nome ? $p->nome : 'Não informado', ''), $lista);
+        $colacao = new \Collator('pt_BR');
+        usort($nomes, static fn (PresenteNaLista $x, PresenteNaLista $y): int => $colacao->compare($x->nome, $y->nome) ?: $colacao->compare($x->identificacao, $y->identificacao));
+
+        return $nomes;
     }
 
     /**
@@ -109,13 +151,13 @@ final class ObterAtaDaAssembleiaUseCase
 
     /**
      * A relação de votantes das pautas encerradas, por id da pauta; vazio quando o cenário não tem lista ou a pessoa não
-     * pode vê-la. Grava a trilha (e só quando saiu alguma relação).
+     * pode vê-la. Grava a trilha (e só quando saiu alguma relação ou a lista nominal dos presentes).
      *
      * @param array<int, list<ParticipacaoNaPauta>> $participacoes por id da pauta
      *
      * @return array<int, list<LinhaDaRelacaoDeVotantes>>
      */
-    private function relacaoDeVotantes(Tenant $tenant, Assembleia $assembleia, User $ator, array $participacoes): array
+    private function relacaoDeVotantes(Tenant $tenant, Assembleia $assembleia, User $ator, array $participacoes, bool $comPresentes): array
     {
         if (!$assembleia->getCenario()->temListaDeVotantes() || !$this->acesso->podeVerRelacao($ator, $assembleia)) {
             return [];
@@ -128,7 +170,7 @@ final class ObterAtaDaAssembleiaUseCase
             }
             $relacao[(int) $pauta->getId()] = self::linhasDaRelacao($pauta, $unidades, $participacoes[(int) $pauta->getId()] ?? []);
         }
-        if ([] !== $relacao) {
+        if ([] !== $relacao || $comPresentes) {
             $this->auditoria->emitiu($tenant, $ator, $assembleia, array_keys($relacao));
             $this->em->flush();
         }

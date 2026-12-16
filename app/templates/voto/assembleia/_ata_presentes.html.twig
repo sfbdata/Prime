@@ -1,0 +1,27 @@
+{#
+    Seção "Presentes" da ata (spec voto-presenca-1612, seção 9), antes das deliberações. Só existe quando há presença
+    registrada pela cédula. A relação nominal, sem hora, o UseCase só põe com a assembleia terminada e para quem vê a
+    relação de votantes. Contexto: `presentes` (PresentesNaAta|null) e `a` (AssembleiaNoPainel).
+#}
+{% set t = 'voto.assembleia.gestor.ata.presentes.' %}
+{% if presentes %}
+    <section data-voto-ata-presentes>
+        <h2>{{ (t ~ 'titulo')|trans }}</h2>
+        <p>{{ (t ~ 'total')|trans({n: presentes.total, aptas: presentes.aptas}) }}</p>
+        {% for p in presentes.porPauta %}
+            <p>{{ 'voto.assembleia.gestor.presenca.por_pauta_linha'|trans({pauta: p.pauta, votaram: p.votaram, presentes: p.presentes}) }}</p>
+        {% endfor %}
+        <p>{{ (t ~ 'base')|trans }}</p>
+        {% if presentes.nomes is not empty %}
+            <table class="voto-ata-tabela" data-voto-ata-presentes-nomes>
+                <caption>{{ (t ~ 'nomes')|trans }}</caption>
+                <thead><tr><th>{{ 'voto.assembleia.gestor.ata.nome'|trans }}</th><th>{{ a.cenario.identificacao }}</th></tr></thead>
+                <tbody>
+                {% for p in presentes.nomes %}
+                    <tr><td>{{ p.nome }}</td><td>{{ p.identificacao }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </section>
+{% endif %}

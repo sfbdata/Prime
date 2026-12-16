@@ -36,6 +36,14 @@ final readonly class CedulaOutput
         public bool $ocorrenciaEmAvaliacao = false,
         /** Link da sala virtual do debate (http ou https); null se a organização não informou. */
         public ?string $linkSalaVirtual = null,
+        /** A assembleia conta a abertura do link e ela ainda não foi gravada (spec voto-presenca-1612, 6.1). */
+        public bool $faltaRegistrarAbertura = false,
+        /** A janela da presença está aberta e a unidade, apta, ainda não está presente: o primeiro gesto registra. */
+        public bool $pedePresenca = false,
+        /** Já presente: pela cédula ou por ter votado. */
+        public bool $presente = false,
+        /** Hora da presença pela cédula; null quando a unidade só votou. Só a própria unidade a vê. */
+        public ?\DateTimeImmutable $presenteEm = null,
     ) {
     }
 

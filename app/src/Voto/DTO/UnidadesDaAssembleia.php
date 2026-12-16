@@ -22,6 +22,9 @@ final readonly class UnidadesDaAssembleia
         public bool $aceitaOcorrencia = true,
         /** Lista mista: aptas sem CPF enquanto outras têm. O portal fica no modo antigo (nome, unidade e bloco). */
         public int $aptasSemCpf = 0,
+        public int $abriramOLink = 0,
+        /** Quantas unidades estão presentes; null para quem não vê a relação de votantes. */
+        public ?int $presentes = null,
     ) {
     }
 }

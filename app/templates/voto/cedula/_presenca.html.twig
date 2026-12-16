@@ -1,0 +1,16 @@
+{#
+    A linha da presença no cartão da unidade (spec voto-presenca-1612, seção 10): avisa que usar a página registra a
+    presença e, depois, diz que ela está registrada. Quem só votou aparece sem a hora. O data-vc-presenca-url só existe
+    quando o primeiro gesto deve registrar (js/voto-presenca.js). Contexto: `cedula` (CedulaOutput) e `token`.
+#}
+{% set t = 'voto.assembleia.cedula.presenca.' %}
+{% if cedula.pedePresenca %}
+    <div class="vcPresenca" role="status" data-vc-presenca data-vc-presenca-url="{{ path('voto_assembleia_cedula_presenca', {token: token}) }}" data-vc-presenca-csrf="{{ csrf_token('voto_cedula_' ~ token) }}" data-vc-presenca-texto="{{ (t ~ 'registrada_as')|trans({hora: '{hora}'}) }}">{{ (t ~ 'aviso')|trans }}</div>
+{% elseif cedula.presente %}
+    <div class="vcPresenca" role="status" data-vc-presenca>
+        {%- if cedula.presenteEm is null -%}{{ (t ~ 'registrada')|trans }}
+        {%- elseif cedula.presenteEm|date('Y-m-d') == 'now'|date('Y-m-d') -%}{{ (t ~ 'registrada_as')|trans({hora: cedula.presenteEm|date('H:i')}) }}
+        {%- else -%}{{ (t ~ 'registrada_em')|trans({data: cedula.presenteEm|date('d/m'), hora: cedula.presenteEm|date('H:i')}) }}
+        {%- endif -%}
+    </div>
+{% endif %}

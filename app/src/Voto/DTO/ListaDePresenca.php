@@ -7,12 +7,15 @@ namespace App\Voto\DTO;
 use App\Voto\Enum\CenarioDaAssembleia;
 
 /**
- * A lista de presença da assembleia, para compor os documentos de registro em cartório: quem participou de pelo menos uma
- * votação, com espaço para assinar à mão. Nunca o voto nem a hora de ninguém.
+ * A lista de presença da assembleia, para compor os documentos de registro em cartório: quem esteve presente (usou a
+ * cédula durante a assembleia ou votou), com espaço para assinar à mão. Nunca o voto nem a hora de ninguém.
  */
 final readonly class ListaDePresenca
 {
-    /** @param list<PresenteNaLista> $presentes em ordem de unidade */
+    /**
+     * @param list<PresenteNaLista>  $presentes em ordem de unidade
+     * @param list<PresencaPorPauta> $porPauta  "Votaram em cada pauta"; vazio sem presença registrada pela cédula
+     */
     public function __construct(
         public string $assembleia,
         public string $entidade,
@@ -30,6 +33,7 @@ final readonly class ListaDePresenca
         public array $presentes,
         public \DateTimeImmutable $emitidaEm,
         public ValidacaoDaLista $validacao,
+        public array $porPauta = [],
     ) {
     }
 }

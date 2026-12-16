@@ -33,6 +33,10 @@ final readonly class UnidadeNaLista
          * @var array<string, string>
          */
         public array $corrigir = [],
+        /** A primeira vez que o link foi aberto (pode ter sido o antivírus do e-mail); null se ainda não foi. */
+        public ?\DateTimeImmutable $linkAbertoEm = null,
+        /** Usou a cédula durante a assembleia ou votou. Sempre false para quem não vê a relação de votantes. */
+        public bool $presente = false,
     ) {
     }
 

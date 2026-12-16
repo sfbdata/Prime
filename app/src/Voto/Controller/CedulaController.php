@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Voto\Controller;
 
+use App\Entity\Auth\User;
 use App\Voto\DTO\RegistrarVotoInput;
 use App\Voto\Exception\CedulaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\UseCase\MontarCedulaUseCase;
 use App\Voto\UseCase\ObterParticipacaoDaPautaUseCase;
+use App\Voto\UseCase\RegistrarAberturaDoLinkUseCase;
+use App\Voto\UseCase\RegistrarPresencaUseCase;
 use App\Voto\UseCase\RegistrarVotoUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,6 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * (20 por minuto por IP; estourou, 429). Token válido não passa pelo limitador: na assembleia presencial muitos
  * moradores usam o mesmo wi-fi. Toda resposta sai com `noindex`, sem cache e sem Referer.
  *
+ * Abrir a cédula grava "Abriu o link" e o primeiro gesto da pessoa (js/voto-presenca.js) grava a presença, separados do
+ * voto (spec docs/specs/voto-presenca-1612.md).
+ *
  * O voto é POST com CSRF `voto_cedula_{token}` e volta à cédula (PRG) com a mensagem no aviso da página.
  */
 #[Route('/votar/{token}', requirements: ['token' => '[a-f0-9]{40}'])]
@@ -44,15 +50,21 @@ final class CedulaController extends AbstractController
         private readonly TranslatorInterface $tradutor,
         private readonly ObterParticipacaoDaPautaUseCase $participacao,
         private readonly RateLimiterFactoryInterface $votoCedulaParticipacaoLimiter,
+        private readonly RegistrarAberturaDoLinkUseCase $abertura,
+        private readonly RegistrarPresencaUseCase $presenca,
+        private readonly RateLimiterFactoryInterface $votoCedulaPresencaLimiter,
     ) {
     }
 
     #[Route('', name: 'voto_assembleia_cedula', methods: ['GET'])]
     public function cedula(Request $request, string $token): Response
     {
-        $cedula = $this->montar->executar($token);
+        $cedula = $this->montar->executar($token, $this->logado());
         if (null === $cedula) {
             return $this->naoEncontrada($request);
+        }
+        if ($cedula->faltaRegistrarAbertura && self::abertaDeVerdade($request)) {
+            $this->abertura->executar($token, $this->logado());
         }
 
         return $this->protegida($this->render('voto/cedula/cedula.html.twig', [
@@ -80,6 +92,28 @@ final class CedulaController extends AbstractController
         }
 
         return $this->protegida(new JsonResponse(['pautas' => array_map(static fn ($p): array => $p->paraJson(), $dados)]));
+    }
+
+    /**
+     * Presença pelo primeiro gesto na cédula. Fora da janela (antes da primeira pauta aberta, depois do fim), unidade não
+     * apta ou equipe conferindo o link: `registrada` false, sem erro na tela. Limite próprio por token (10 por minuto).
+     */
+    #[Route('/presenca', name: 'voto_assembleia_cedula_presenca', methods: ['POST'])]
+    public function presenca(Request $request, string $token): Response
+    {
+        if (!$this->votoCedulaPresencaLimiter->create(hash('sha256', $token))->consume()->isAccepted()) {
+            return $this->protegida(new JsonResponse(['registrada' => false], Response::HTTP_TOO_MANY_REQUESTS));
+        }
+        if (!$this->isCsrfTokenValid(self::CSRF_PREFIXO . $token, (string) $request->request->get('_token'))) {
+            return $this->protegida(new JsonResponse(['registrada' => false], Response::HTTP_FORBIDDEN));
+        }
+        try {
+            return $this->protegida(new JsonResponse($this->presenca->executar($token, $this->logado())->paraJson()));
+        } catch (CedulaNaoEncontradaException) {
+            $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+
+            return $this->protegida(new JsonResponse(['registrada' => false], $aceito ? Response::HTTP_NOT_FOUND : Response::HTTP_TOO_MANY_REQUESTS));
+        }
     }
 
     #[Route('/pauta/{pauta}', name: 'voto_assembleia_cedula_votar', requirements: ['pauta' => '\d+'], methods: ['POST'])]
@@ -150,6 +184,20 @@ final class CedulaController extends AbstractController
         }
 
         return $this->protegida(new JsonResponse($corpo, $status));
+    }
+
+    /** HEAD e pré-carregamento do navegador não são alguém abrindo o link. */
+    private static function abertaDeVerdade(Request $request): bool
+    {
+        return $request->isMethod('GET')
+            && !str_contains(strtolower($request->headers->get('Sec-Purpose', '') . $request->headers->get('Purpose', '')), 'prefetch');
+    }
+
+    private function logado(): ?User
+    {
+        $usuario = $this->getUser();
+
+        return $usuario instanceof User ? $usuario : null;
     }
 
     /** 404 que consome o limitador por IP; estourou, 429. Mesma página nos dois casos. */
