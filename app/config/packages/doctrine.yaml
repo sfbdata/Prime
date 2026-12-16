@@ -285,6 +285,7 @@ doctrine:
                 CAST_INT_PREFIXO: App\Shared\Doctrine\DQL\CastIntegerPrefixo
             string_functions:
                 UNACCENT: App\Shared\Doctrine\DQL\Unaccent
+                NOME_DE_BUSCA: App\Shared\Doctrine\DQL\NomeDeBusca
 
 when@test:
     doctrine:

@@ -861,3 +861,45 @@ body.exp-nova-aberta > .modal-backdrop { --bs-backdrop-bg: #0f202b; --bs-backdro
     .exp-body:where(:not(.exp-demandas)) #tabelaPastas { min-width: 900px; }
     .exp-body:where(:not(.exp-demandas)) #tabelaPastas thead { position: static; transform: none !important; }
 }
+
+/* ── "ARQUIVOS COM ESSE NOME" (desenho 03 VS 09.12.26, dc L.293) ─────────────────────────────────────────────
+   Fim do cartão do acervo, depois da lista e do vazio, igual nos cinco modos. Cores do desenho; no escuro, os tokens da
+   Lista e os ícones mais claros, que nas cores do desenho sumiriam no fundo. */
+.exp-body {
+    --ex-arq-topo: #dde6ec;  --ex-arq-bg: #fafcfd;  --ex-arq-div: #edf2f6;  --ex-arq-linha: #fff;  --ex-arq-hover: #f3f8fb;
+    --ex-arq-tx: #5b7383;  --ex-arq-leve: #8496a3;  --ex-arq-seta: #9aabb7;
+    --ex-arq-doc: #0a5c86;  --ex-arq-verde: #1e7b45;  --ex-arq-img: #8a6200;  --ex-arq-slides: #b25b00;  --ex-arq-midia: #6a4bb0;  --ex-arq-zip: #4a6373;
+}
+[data-bs-theme="dark"] .exp-body {
+    --ex-arq-topo: var(--bs-border-color);  --ex-arq-bg: var(--bs-secondary-bg);  --ex-arq-div: var(--bs-border-color-translucent);  --ex-arq-linha: var(--ex-card);  --ex-arq-hover: var(--bs-secondary-bg);
+    --ex-arq-tx: var(--bs-secondary-color);  --ex-arq-leve: var(--bs-secondary-color);  --ex-arq-seta: var(--bs-secondary-color);
+    --ex-arq-doc: #6cb6e6;  --ex-arq-verde: #5fc78a;  --ex-arq-img: #d9b04a;  --ex-arq-slides: #e79a4f;  --ex-arq-midia: #b29be6;  --ex-arq-zip: #a9bcc8;
+}
+.exp-arq { border-top: 2px solid var(--ex-arq-topo); background: var(--ex-arq-bg); }
+.exp-arq-cab { display: flex; align-items: center; gap: 8px; padding: 10px 22px 8px; font-size: 10.5px; font-weight: bold; letter-spacing: .7px; color: var(--ex-arq-tx); }
+.exp-arq-cab > .bi { font-size: 13px; }
+.exp-arq-titulo { margin: 0; font: inherit; letter-spacing: inherit; color: inherit; }
+.exp-arq-resumo { font-weight: normal; letter-spacing: 0; color: var(--ex-arq-leve); }
+.exp-arq-linha { display: flex; align-items: center; gap: 12px; padding: 9px 22px; border-top: 1px solid var(--ex-arq-div); background: var(--ex-arq-linha); color: inherit; text-decoration: none; cursor: pointer; }
+.exp-arq-linha:hover { background: var(--ex-arq-hover); color: inherit; text-decoration: none; }
+.exp-arq-linha:focus-visible { outline: 2px solid var(--ex-azul); outline-offset: -2px; }
+.exp-arq-ic { font-size: 17px; flex: none; color: var(--ex-arq-tx); }
+.exp-arq-ic--documento, .exp-arq-ic--email { color: var(--ex-arq-doc); }
+.exp-arq-ic--planilha, .exp-arq-ic--assinatura { color: var(--ex-arq-verde); }
+.exp-arq-ic--imagem { color: var(--ex-arq-img); }
+.exp-arq-ic--apresentacao { color: var(--ex-arq-slides); }
+.exp-arq-ic--midia { color: var(--ex-arq-midia); }
+.exp-arq-ic--compactado { color: var(--ex-arq-zip); }
+.exp-arq-meio { flex: 1 1 240px; min-width: 0; }
+.exp-arq-nome, .exp-arq-onde { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exp-arq-nome { font-size: 13.5px; font-weight: bold; color: var(--ex-texto-2); }
+.exp-arq-onde { font-size: 12px; color: var(--ex-arq-tx); }
+.exp-arq-sub { color: var(--ex-arq-leve); }
+.exp-arq-det { flex: none; font-size: 12px; color: var(--ex-arq-leve); white-space: nowrap; }
+.exp-arq-seta { flex: none; font-size: 11px; color: var(--ex-arq-seta); }
+/* "Mostrar mais" (fora do desenho, decisão de 16/12/2026): a linha inteira, na cor de link da tela. */
+.exp-arq-mais { display: block; width: 100%; border: 0; border-top: 1px solid var(--ex-arq-div); background: transparent; padding: 10px 22px; font: inherit; font-size: 12.5px; font-weight: bold; color: var(--ex-azul); cursor: pointer; }
+.exp-arq-mais:hover { background: var(--ex-arq-hover); }
+.exp-arq-mais:disabled { opacity: .55; cursor: default; }
+.exp-arq-erro { margin: 0; padding: 12px 22px; border-top: 1px solid var(--ex-arq-div); font-size: 12.5px; color: var(--ex-prio-urg-tx); }
+#arquivos-resultado.is-carregando { opacity: .55; pointer-events: none; transition: opacity .12s ease; }

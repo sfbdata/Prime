@@ -24,4 +24,7 @@
             {{ include('expediente/_paginacao.html.twig', {paginacaoRodape: true}) }}
         </div>
     </div>
+    {# Os arquivos com o nome buscado (desenho 03 VS 09.12.26), depois das pastas e fora do #pastas-resultado: trocar de
+       página ou de filtro não os pede de novo. Quem preenche é expediente-arquivos.js. #}
+    <div id="arquivos-resultado" data-url="{{ path('expediente_painel_arquivos') }}" data-vazio="{{ 'expediente.arquivos.vazio_com_arquivos'|trans }}" data-erro="{{ 'expediente.arquivos.erro'|trans }}"></div>
 </div>
