@@ -477,6 +477,7 @@ final class PresencaNaCedulaTest extends JusPrimeWebTestCase
     {
         $unidade ??= $this->unidade;
         $valor = $this->em->getConnection()->fetchOne('SELECT ' . $coluna . ' FROM voto.assembleia_unidade WHERE id = ?', [$unidade->getId()]);
+
         return \is_string($valor) ? $valor : null;
     }
 
