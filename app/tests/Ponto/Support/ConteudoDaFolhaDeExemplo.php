@@ -115,6 +115,7 @@ final class ConteudoDaFolhaDeExemplo
             $incompleto,
             $feriado,
             $observacao === 'Falta: em análise' ? ['pendente'] : [],
+            observacaoLimpa: $fora || $incompleto ? '' : $observacao,
         );
     }
 }

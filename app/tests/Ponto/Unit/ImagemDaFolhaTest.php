@@ -6,6 +6,7 @@ namespace App\Tests\Ponto\Unit;
 
 use App\Ponto\DTO\CarimboDoAceiteNaFolha;
 use App\Ponto\DTO\ConteudoDaFolha;
+use App\Ponto\DTO\DadosDaFolhaEmitida;
 use App\Ponto\DTO\ValidacaoDaFolha;
 use App\Ponto\Enum\SituacaoDoAceiteDaFolha;
 use App\Ponto\Service\ImagemDaFolha\AltoDaFolha;
@@ -212,14 +213,27 @@ final class ImagemDaFolhaTest extends TestCase
         self::assertSame(10.0, $this->comecandoCom($pagina, 'FARLEI ASSIS')[0]['tamanho'], 'o nome do responsável cabe em 10');
     }
 
-    #[TestDox('A tabela pinta de vermelho as batidas fora de sequência e o saldo negativo')]
-    public function testCoresDaTabela(): void
+    #[TestDox('A folha do formato 1 pinta de vermelho as batidas fora de sequência e escreve as pendências; a folha limpa não faz nem um nem outro. O saldo negativo é vermelho nas duas')]
+    public function testCoresEAnotacoesPeloFormato(): void
     {
-        $pagina = $this->gerador()->desenhar(ConteudoDaFolhaDeExemplo::outubro(), self::QR, self::PAGINA, 0.5);
+        $limpa = ConteudoDaFolhaDeExemplo::outubro();
+        $pagina = $this->gerador()->desenhar($limpa->noFormato(DadosDaFolhaEmitida::FORMATO_COM_ANOTACOES), self::QR, self::PAGINA, 0.5);
 
         self::assertSame('#a3232b', $this->coresDaLinha($pagina, '07')['12:30'], 'fora de sequência');
         self::assertSame('#a3232b', $this->coresDaLinha($pagina, '21')['-7:40'], 'saldo negativo');
         self::assertNotSame('#a3232b', $this->coresDaLinha($pagina, '05')['08:00'], 'o dia comum não é vermelho');
+        $textos = array_column($pagina->textos(), 'texto');
+        self::assertContains('Horário fora de sequência: revisar', $textos);
+        self::assertContains('Registro incompleto', $textos);
+
+        $pagina = $this->gerador()->desenhar($limpa, self::QR, self::PAGINA, 0.5);
+        self::assertNotSame('#a3232b', $this->coresDaLinha($pagina, '07')['12:30'], 'a batida fica, sem a cor de alerta');
+        self::assertSame('#a3232b', $this->coresDaLinha($pagina, '21')['-7:40'], 'saldo negativo');
+        $textos = array_column($pagina->textos(), 'texto');
+        self::assertNotContains('Horário fora de sequência: revisar', $textos);
+        self::assertNotContains('Registro incompleto', $textos);
+        self::assertContains('Feriado: Nossa Senhora Aparecida', $textos);
+        self::assertContains('Falta: em análise', $textos);
     }
 
     #[TestDox('As três frases das observações gerais (P36), inteiras, na ordem, quebradas por palavra no quadro')]

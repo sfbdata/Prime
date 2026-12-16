@@ -1379,6 +1379,22 @@ versão, `FolhaPontoBuilder.php`, `DadosDaFolhaExportada::montar`, a folha em im
       frase no aviso flutuante vermelho. Conferência de 10/11/2026.
   30. Sem o segredo, o cartão "Aceite mensal da folha" não aparece na aba Configurações, como o do comprovante e a aba
       Comprovantes (`ObterConfiguracoesDoPontoUseCase`): sem o segredo não há aceite para ligar.
+  31. Folha limpa (pedido do Farlei, 16/12/2026; prevalece sobre o desenho e sobre as decisões 5 da E10, 20, P29 e
+      P35 no que mostram):
+      - tela (/ponto e ficha do gestor): "Rede do escritório" e "Em andamento" viram só o ícone, com o nome na dica e no
+        leitor de tela; o "aj" vira "*", com a mesma dica de quem ajustou e quando. A dica aparece no mouse, no teclado
+        e no toque (`.pe-dica`, js/ponto-dica.js);
+      - papel (PDF e XLSX): saem "<Batida> ajustada em ...", "Registro incompleto", "Horário fora de sequência: revisar"
+        e as cores de alerta delas; no XLSX, a marca "aj" e a legenda. A rede nunca saiu no papel. Ficam: horários,
+        totais, feriado, justificativas (com "em análise" e "recusada"), reconhecimento facial, "Dias incompletos · a
+        revisar" do resumo, controle de intervalos, assinaturas e código de validação;
+      - o ajuste continua gravado, na tela, na trilha e no resumo selado da folha. A impressão dos registros não mudou:
+        nenhum aceite passa a "alterada depois", e um ajuste novo continua mudando a impressão;
+      - folha já assinada: o PDF é redesenhado a cada download, então o formato selado decide. `DadosDaFolhaEmitida`
+        passa a emitir o formato 2 (limpo) e lê o 1 (com as anotações), com as mesmas chaves. A folha que leva o carimbo
+        de um aceite sai no formato da folha vista nele, seja quem for que a emita (o responsável assina à mão o mesmo
+        papel que o empregado aceitou). Formato ausente ou desconhecido é recusado: o aceite conta como alterado e o
+        código não valida. Sem migration.
 
 **E17. Banco de horas por lotes.**
 - Obrigatória (P51 a).

@@ -50,6 +50,7 @@ final class EmissaoDaFolha
             $conteudo->impressaoDosRegistros(),
             $conteudo->resumoDosRegistros(),
             $aceiteImpresso,
+            $conteudo->formato,
         );
         $canonico = $dados->canonico();
         $selado = $this->selo->selar($canonico);

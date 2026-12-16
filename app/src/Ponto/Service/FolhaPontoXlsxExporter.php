@@ -22,12 +22,8 @@ final class FolhaPontoXlsxExporter
     private const COR_FERIADO     = 'FFCC0000';
     private const COR_CONFORME    = 'FF2E7D32';
 
-    /** E10 (decisão 5): a marca depois da hora que o gestor ajustou ou incluiu, e a legenda dela nas observações. */
-    public const MARCA_DO_AJUSTE = 'aj';
-    public const LEGENDA_DO_AJUSTE = 'aj: horário ajustado pelo gestor; o registro original fica guardado.';
     /** M19.1: a legenda do vazio da coluna K ("Reconhecimento facial"), a mesma do PDF. */
     public const LEGENDA_DO_FACIAL = LinhasDaFolhaImpressa::LEGENDA_DO_FACIAL;
-    private const TIPOS_DA_LINHA = ['entrada', 'repouso', 'retorno', 'saida'];
 
     public function exportar(array $folhaRows, string $nomeArquivo, array $c = []): StreamedResponse
     {
@@ -42,7 +38,7 @@ final class FolhaPontoXlsxExporter
             $linha = $this->escreverDadosEmpregado($sheet, $c, $linha);
             $linha = $this->escreverHeaderTabela($sheet, $linha);
             $linha = $this->escreverLinhasDados($sheet, $folhaRows, $linha);
-            $linha = $this->escreverBlocoInferior($sheet, $c, $linha, self::mesTemAjuste($folhaRows));
+            $linha = $this->escreverBlocoInferior($sheet, $c, $linha);
             $linha = $this->escreverAssinaturas($sheet, $c, $linha);
             $this->escreverRodape($sheet, $linha);
 
@@ -368,7 +364,7 @@ final class FolhaPontoXlsxExporter
     }
 
     /** Escreve os 3 blocos inferiores (resumo / intervalos / observações); retorna próxima linha. */
-    private function escreverBlocoInferior(Worksheet $sheet, array $c, int $inicio, bool $mesTemAjuste = false): int
+    private function escreverBlocoInferior(Worksheet $sheet, array $c, int $inicio): int
     {
         $lin = $inicio;
         $sheet->getRowDimension($lin)->setRowHeight(4);
@@ -422,11 +418,8 @@ final class FolhaPontoXlsxExporter
             '• As horas extras foram autorizadas previamente pela gestão e serão compensadas conforme acordo de banco de horas.',
             '• Feriados trabalhados serão compensados.',
             '• Registros realizados por sistema eletrônico de ponto em conformidade com a Portaria MTP nº 671/2021.',
+            '• ' . self::LEGENDA_DO_FACIAL,
         ];
-        if ($mesTemAjuste) {
-            $observacoes[] = '• ' . self::LEGENDA_DO_AJUSTE;
-        }
-        $observacoes[] = '• ' . self::LEGENDA_DO_FACIAL;
 
         $totalLinhas = max(count($resumo), count($intervalos), count($observacoes));
 
@@ -526,37 +519,16 @@ final class FolhaPontoXlsxExporter
     }
 
     /**
-     * A hora da célula (HH:MM), com a marca do ajuste quando o gestor ajustou ou incluiu a batida; sem batida, "Sem
-     * registro".
+     * A hora da célula (HH:MM); sem batida, "Sem registro". A hora ajustada sai sem marca (folha limpa, 16/12/2026): o
+     * ajuste aparece na tela, com quem ajustou e quando.
      *
      * @param array<string, mixed> $row
      */
     private static function horaDaCelula(array $row, string $tipo): string
     {
         $hora = (string) ($row[$tipo] ?? '');
-        if ($hora === '') {
-            return 'Sem registro';
-        }
 
-        return substr($hora, 0, 5) . (($row[$tipo . 'Ajuste'] ?? null) !== null ? ' ' . self::MARCA_DO_AJUSTE : '');
-    }
-
-    /**
-     * O mês tem hora ajustada impressa (no feriado as horas não saem): a legenda do "aj" entra nas observações.
-     *
-     * @param array<int, array<string, mixed>> $folhaRows
-     */
-    private static function mesTemAjuste(array $folhaRows): bool
-    {
-        foreach ($folhaRows as $row) {
-            foreach (self::TIPOS_DA_LINHA as $tipo) {
-                if (empty($row['isFeriado']) && ($row[$tipo . 'Ajuste'] ?? null) !== null) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return $hora === '' ? 'Sem registro' : substr($hora, 0, 5);
     }
 
     /**

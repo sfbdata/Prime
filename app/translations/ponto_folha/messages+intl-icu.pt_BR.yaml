@@ -26,7 +26,7 @@ ponto_folha:
     home_office: Home Office
     home_office_dica: Batida em home office
     rede_do_escritorio: Rede do escritório
-    rede_do_escritorio_dica: Batida aceita pela rede do escritório, sem leitura de GPS.
+    rede_do_escritorio_dica: 'Rede do escritório: batida aceita sem leitura de GPS.'
     local_divergente: Local divergente
     local_divergente_dica: A localização lida depois da batida ficou fora da área da sede.
     sem_internet: Sem internet
@@ -76,7 +76,7 @@ ponto_folha:
     a_conferir_dica: 'Batidas a conferir: {motivos}. A folha conta a primeira batida de cada tipo e a última saída; as outras ficam fora da conta até serem corrigidas.'
     desconsiderada_por: 'Desconsiderada por {por} em {em}. Registro original preservado.'
     ajustado_por: 'Ajustado por {por} em {em}. Registro original preservado.'
-    sigla_ajuste: aj
+    sigla_ajuste: '*'
     incluir: 'Incluir {rotulo}'
     enviar_esquecimento: 'Enviar registro de esquecimento: {rotulo}'
     batida_em: '{rotulo} {hora} de {dia}'

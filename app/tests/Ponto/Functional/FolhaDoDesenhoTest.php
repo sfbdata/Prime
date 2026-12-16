@@ -204,7 +204,10 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         $hoje = $this->linha($this->tela(), new \DateTimeImmutable('today'));
         $seloHoje = $hoje->filter('td.pe-larga[data-r="Saldo dia"] > span.pe-tag.pe-tag--info');
         self::assertCount(1, $seloHoje->filter('i.bi-clock'));
-        self::assertSame('Em andamento', trim($seloHoje->text()));
+        // Folha limpa (16/12/2026): só o relógio; o nome vai para a dica e para o leitor de tela.
+        self::assertSame('', trim($seloHoje->text()));
+        self::assertSame(['Em andamento', 'Em andamento', 'img', '0'], [$seloHoje->attr('title'), $seloHoje->attr('aria-label'), $seloHoje->attr('role'), $seloHoje->attr('tabindex')]);
+        self::assertCount(1, $seloHoje->filter('.pe-dica'));
     }
 
     #[TestDox('P31 e P30 a: selos da justificativa; "Em análise" com a ampulheta na coluna Justificativa, nunca na célula da batida')]

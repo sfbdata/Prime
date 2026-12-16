@@ -27,6 +27,7 @@ final class FormatosEFrasesDoJsDoPontoTest extends TestCase
         'ponto-comprovantes.js' => ["'Sem resposta do servidor. Confira a conexão e tente de novo.'", "'Content-Disposition'", "'Escape'", "'Tab'"],
         'ponto-configuracoes.js' => ["'Accept'", "'Content-Type'"],
         'ponto-configuracoes-sedes.js' => ["'Escape'", "'Tab'"],
+        'ponto-dica.js' => ["'Escape'"],
         'ponto-equipe.js' => ["'Content-Type'"],
         'ponto-fila.js' => [
             "'O banco da fila está preso por outra aba.'", "'A transação da fila foi desfeita.'", "'A transação da chave foi desfeita.'",
