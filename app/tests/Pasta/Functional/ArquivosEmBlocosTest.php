@@ -87,14 +87,15 @@ final class ArquivosEmBlocosTest extends JusPrimeWebTestCase
         $this->criarPasta($outro)->setNup('9999');
         $this->em()->flush();
         $pastas = fn (User $pessoa, AlcanceDosArquivos $alcance, int $bloco): array => array_values(array_unique(array_column(
-            $this->arquivos->paginaEmBlocos('lote', $pessoa, $this->tenant, $alcance, 0, 2, [$bloco]) ?? [],
+            $this->arquivos->paginaEmBlocos('lote', $pessoa, $this->tenant, $alcance, 0, 4, [$bloco]) ?? [],
             'pastaId',
         )));
 
-        // Pela ordem: 99 (vazia), 60 (na lixeira), 50 (trancada), 10 (a mais nova das duas), 10...
+        // Pela ordem: 9999 (outro escritório), 2026/3, 99 (vazia), 60 (na lixeira), 50 (trancada), 10 (a mais nova), 10...
+        // Três pastas bastam para as 4 linhas, se nenhuma das que ela não alcança entrar na conta.
         $this->naSessaoDe($comum);
-        self::assertSame([(int) $p['10 de novo']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [], []), 2));
-        self::assertSame([(int) $p['10']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [(int) $p['10 de novo']->getId()], []), 2));
+        self::assertSame([(int) $p['2026/3']->getId(), (int) $p['10 de novo']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [], []), 3));
+        self::assertSame([(int) $p['2026/3']->getId(), (int) $p['10']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [(int) $p['10 de novo']->getId()], []), 3));
         self::assertSame([(int) $p['9']->getId()], $pastas($comum, new AlcanceDosArquivos([(int) $p['9']->getId()], [], []), 1));
         $this->naSessaoDe($restrito);
         self::assertSame([(int) $p['da restrita']->getId()], $pastas($restrito, new AlcanceDosArquivos(null, [], []), 1));
