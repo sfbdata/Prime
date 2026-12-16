@@ -22,6 +22,8 @@ $abrir = static fn (): PDO => new PDO(
 $voto = $abrir();
 $observador = $abrir();
 
+// Se o teste falhar com a unidade presa, o voto desiste (55P03) em vez de esperar para sempre.
+$voto->exec("SET lock_timeout = '15s'");
 $voto->beginTransaction();
 $voto->prepare('SELECT id FROM voto.assembleia_pauta WHERE id = ? FOR UPDATE')->execute([$p['pautaId']]);
 fwrite(\STDOUT, "pauta\n");
