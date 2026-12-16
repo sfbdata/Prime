@@ -23,8 +23,8 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  *  1. confere: unidade existe no escritório e na assembleia da mensagem, assembleia publicada, unidade apta, com e-mail,
  *     sem a marca "Corrigir" no e-mail e ainda sem o link atual enviado. Qualquer "não": grava `ignorada` e sai;
  *  2. envia com a semente ATUAL, lida no passo 1 (se houve "Gerar novo link" antes, vai o novo);
- *  3. e-mail aceito: UPDATE condicional `link_enviado_em = agora WHERE ... semente = a usada AND link_enviado_em IS NULL`.
- *     Zero linhas = houve link novo (ou outro envio) no meio: a unidade NÃO é marcada e o histórico diz `ignorada`.
+ *  3. e-mail aceito: UPDATE condicional `link_enviado_em = agora WHERE ... semente e e-mail = os usados AND link_enviado_em IS NULL`.
+ *     Zero linhas = houve link novo, e-mail corrigido (ou outro envio) no meio: a unidade NÃO é marcada e o histórico diz `ignorada`.
  *
  * Toda mensagem tratada deixa uma linha final no histórico (enviado, ignorada, recusado) ou volta à fila (falhou): o
  * andamento da tela nunca fica preso por entrega repetida ("já enviada" grava `ignorada`).
@@ -72,8 +72,9 @@ final class EnviarLinkDaUnidadeUseCase
             return;
         }
         $semente = $unidade->getSemente();
+        $email = $unidade->getEmail();
         $this->mailer->enviar($unidade);
-        $marcou = $this->unidades->marcarEnvioDoLink($mensagem->unidadeId, $mensagem->tenantId, $semente, $this->relogio->now(), soSeNaoEnviada: true);
+        $marcou = $this->unidades->marcarEnvioDoLink($mensagem->unidadeId, $mensagem->tenantId, $semente, $email, $this->relogio->now(), soSeNaoEnviada: true);
         $this->gravarHistorico($mensagem, $marcou ? HistoricoDoEnvioDeLinks::ENVIADO : HistoricoDoEnvioDeLinks::IGNORADA);
         $this->em->flush();
     }

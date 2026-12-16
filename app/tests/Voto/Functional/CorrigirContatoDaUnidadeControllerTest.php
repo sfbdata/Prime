@@ -13,6 +13,8 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Controller\UnidadesDaAssembleiaController;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
+use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Enum\PapelNaEquipe;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -82,9 +84,36 @@ final class CorrigirContatoDaUnidadeControllerTest extends JusPrimeWebTestCase
         self::assertTrue($depois->isApta());
         self::assertSame($semente, $depois->getSemente(), 'o link não muda');
         self::assertSame($tokenHash, $depois->getTokenHash());
-        self::assertSame('2026-12-15 08:00:00', $depois->getLinkEnviadoEm()?->format('Y-m-d H:i:s'));
+        self::assertNull($depois->getLinkEnviadoEm(), 'o endereço novo ainda não recebeu');
         self::assertSame($hashDaLista, $depois->getAssembleia()->getHashDaLista());
         self::assertSame($hashDaLista, Assembleia::hashDasUnidades($depois->getAssembleia()->getUnidades()->toArray()), 'a conferência do hash segue batendo');
+    }
+
+    #[TestDox('E-mail trocado: a unidade entra no "enviar a todos", nada sai sozinho, a tela lembra do Reenviar e o histórico do envio antigo fica')]
+    public function testEmailTrocadoVoltaParaPendente(): void
+    {
+        $a = $this->assembleiaComUnidades('aberta');
+        $this->entrar($this->colega());
+        $u = $this->unidadeDe($a, '101');
+        $id = (int) $u->getId();
+        $u->registrarEnvioDoLink(new \DateTimeImmutable('2026-12-15 08:00:00'));
+        static::getContainer()->get(HistoricoDoEnvioDeLinks::class)->registrar($u, HistoricoDoEnvioDeLinks::MODO_TODOS, HistoricoDoEnvioDeLinks::ENVIADO, null);
+        $this->em->flush();
+        $unidades = static::getContainer()->get(UnidadeDaAssembleiaRepository::class);
+        self::assertNotContains($id, $unidades->idsParaEnvioDoLink($a));
+        $historico = fn (): array => $this->em->getConnection()->fetchAllAssociative('SELECT id, changes FROM audit_log WHERE action = ? AND entity_id = ?', [HistoricoDoEnvioDeLinks::ACAO, (string) $id]);
+        $antes = $historico();
+        self::assertCount(1, $antes);
+
+        $this->enviar($a, $id, ['responsavel' => 'Ana Apta', 'email' => 'certo@exemplo.com', 'telefone' => '', 'cpf' => '']);
+
+        self::assertEmailCount(0);
+        self::assertContains($id, $unidades->idsParaEnvioDoLink($a));
+        self::assertSame($antes, $historico(), 'o envio antigo continua no histórico');
+        $tela = $this->client->followRedirect();
+        self::assertStringContainsString('o endereço novo ainda não recebeu o link: clique em "Reenviar"', $tela->text());
+        self::assertStringNotContainsString('Link enviado em', $tela->filter('#unidade-' . $id)->text());
+        self::assertCount(1, $tela->filter('#unidade-' . $id . ' form[action$="/reenviar"]'));
     }
 
     #[TestDox('A correção grava a trilha com os nomes dos campos e nenhum dado pessoal')]

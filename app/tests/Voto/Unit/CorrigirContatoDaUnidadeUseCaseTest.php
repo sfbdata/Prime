@@ -64,13 +64,13 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
         $this->pauta->abrir('Mesa', 1, null);
     }
 
-    #[TestDox('Votação aberta: corrige os 4 campos, mantém link, hora do envio, hash da lista e o resto do cadastro')]
+    #[TestDox('Votação aberta: corrige os 4 campos, mantém link, hash da lista e o resto do cadastro; o e-mail novo ainda não recebeu o link')]
     public function testCorrige(): void
     {
         $this->assembleia->travarLista();
         $hashAntes = $this->assembleia->getHashDaLista();
 
-        $this->caso(salvar: true)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator);
+        self::assertTrue($this->caso(salvar: true)->executar($this->tenant, 7, 5, self::CAMPOS, $this->ator), 'a tela lembra do Reenviar');
 
         self::assertSame('Maria Nova', $this->unidade->getResponsavel());
         self::assertSame('nova@exemplo.com', $this->unidade->getEmail());
@@ -78,7 +78,7 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
         self::assertSame('52998224725', $this->unidade->getCpf());
         self::assertSame('semente-antiga', $this->unidade->getSemente(), 'o link não muda');
         self::assertSame('hash-antigo', $this->unidade->getTokenHash());
-        self::assertSame('2026-12-15 08:00:00', $this->unidade->getLinkEnviadoEm()?->format('Y-m-d H:i:s'), 'a hora do envio não some');
+        self::assertNull($this->unidade->getLinkEnviadoEm(), 'o link foi para o endereço antigo');
         self::assertSame('101', $this->unidade->getIdentificacao());
         self::assertSame('A', $this->unidade->getBloco());
         self::assertSame('0.250000', $this->unidade->getFracao());
@@ -228,26 +228,36 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
         self::assertSame(['begin', 'trava_unidade', 'confere_participacao', 'commit'], $this->passos);
     }
 
-    #[TestDox('Trocar o e-mail descarta o código de acesso pendente; link, hora do envio e limite de pedidos ficam')]
+    #[TestDox('Trocar o e-mail descarta o código de acesso pendente e a marca do envio; o link e o limite de pedidos ficam')]
     public function testTrocarEmailDescartaCodigo(): void
     {
         $this->unidade->emitirCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:00:00'));
-        $horaDoEnvio = $this->unidade->getLinkEnviadoEm();
 
         $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'outro@exemplo.com', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);
 
         self::assertFalse($this->unidade->confirmarCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:01:00')), 'o código pendente não vale mais');
         self::assertSame('semente-antiga', $this->unidade->getSemente());
         self::assertSame('hash-antigo', $this->unidade->getTokenHash());
-        self::assertSame($horaDoEnvio, $this->unidade->getLinkEnviadoEm());
+        self::assertNull($this->unidade->getLinkEnviadoEm());
     }
 
-    #[TestDox('Mudar só o telefone não descarta o código pendente')]
+    #[TestDox('Apagar o e-mail também limpa a marca do envio, mas não pede o Reenviar (não há para onde mandar)')]
+    public function testApagarEmail(): void
+    {
+        $pede = $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => '', 'telefone' => '11911112222', 'cpf' => ''], $this->ator);
+
+        self::assertFalse($pede);
+        self::assertNull($this->unidade->getEmail());
+        self::assertNull($this->unidade->getLinkEnviadoEm());
+    }
+
+    #[TestDox('Mudar só o telefone não descarta o código pendente nem a hora do envio')]
     public function testSemTrocarEmailMantemCodigo(): void
     {
         $this->unidade->emitirCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:00:00'));
 
-        $this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '(11) 97777-6666', 'cpf' => ''], $this->ator);
+        self::assertFalse($this->caso(salvar: true)->executar($this->tenant, 7, 5, ['responsavel' => 'Maria Antiga', 'email' => 'antiga@exemplo.com', 'telefone' => '(11) 97777-6666', 'cpf' => ''], $this->ator));
+        self::assertSame('2026-12-15 08:00:00', $this->unidade->getLinkEnviadoEm()?->format('Y-m-d H:i:s'));
 
         self::assertTrue($this->unidade->confirmarCodigo('hash-do-codigo', 'hash-do-desafio', new \DateTimeImmutable('2026-12-15 08:01:00')));
     }
