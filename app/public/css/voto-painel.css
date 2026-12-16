@@ -10,7 +10,8 @@
 
 /* Cartões separados (pedido M1.1, 24/11, muda o desenho 18): filtro e cada assembleia num .vC próprio, como em
    Votar e Resultados. O espaço dentro do grupo é margem: <details> não serve de caixa flex em todo navegador.
-   Pedido M4 (16/12/26): 24px entre assembleias e entre grupos abertos; 12px entre as partes do mesmo bloco. */
+   Pedido M4 (16/12/26): 24px entre assembleias e depois de um grupo aberto (12px do gap abaixo
+   mais 12px de margem: mudou o gap, mude a margem); 12px entre as partes do mesmo bloco. */
 .voto-tela .voto-gestao { display: flex; flex-direction: column; gap: 12px; }
 .voto-tela .vGr > .voto-assembleia { margin-top: 12px; }
 .voto-tela .vGr > .voto-assembleia ~ .voto-assembleia { margin-top: 24px; }

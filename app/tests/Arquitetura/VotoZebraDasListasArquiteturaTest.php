@@ -30,12 +30,12 @@ final class VotoZebraDasListasArquiteturaTest extends TestCase
     {
         self::assertSame(1, preg_match('/\.vLin:nth-child\(even of :is\(([^)]+)\):not\(\[hidden\]\)\)/', (string) file_get_contents(self::RAIZ . 'public/css/voto.css'), $regra));
         $templates = '';
-        foreach ((array) glob(self::RAIZ . 'templates/voto/{assembleia,equipe}/*.twig', \GLOB_BRACE) as $arquivo) {
+        foreach ((array) glob(self::RAIZ . 'templates/voto/{assembleia,cedula,equipe}/*.twig', \GLOB_BRACE) as $arquivo) {
             $templates .= (string) file_get_contents((string) $arquivo);
         }
         foreach (explode(', ', $regra[1]) as $seletor) {
             $procura = str_starts_with($seletor, '.')
-                ? '/class="vLin ' . preg_quote(substr($seletor, 1), '/') . '[ "]/'
+                ? '/class="(?=[^"]*\bvLin\b)[^"]*(?<![\w-])' . preg_quote(substr($seletor, 1), '/') . '(?![\w-])/'
                 : '/class="vLin" ' . preg_quote(trim($seletor, '[]'), '/') . '=/';
             self::assertMatchesRegularExpression($procura, $templates, $seletor);
         }
