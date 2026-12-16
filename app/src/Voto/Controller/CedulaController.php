@@ -111,7 +111,7 @@ final class CedulaController extends AbstractController
         try {
             return $this->protegida(new JsonResponse($this->presenca->executar($token, $this->logado($request))->paraJson()));
         } catch (CedulaNaoEncontradaException) {
-            $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+            $aceito = $this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
 
             return $this->protegida(new JsonResponse(['registrada' => false], $aceito ? Response::HTTP_NOT_FOUND : Response::HTTP_TOO_MANY_REQUESTS));
         }
