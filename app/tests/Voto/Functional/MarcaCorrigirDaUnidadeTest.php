@@ -225,14 +225,15 @@ final class MarcaCorrigirDaUnidadeTest extends JusPrimeWebTestCase
     {
         $gestor = $this->primario();
         $a = $this->encerradaComHistorico($this->escritorio, 'AGO Marca');
-        $this->em->getConnection()->executeStatement("UPDATE voto.assembleia_unidade SET marca_corrigir = '{\"cpf\":\"123\"}' WHERE assembleia_id = ?", [$a->getId()]);
+        $this->em->getConnection()->executeStatement("UPDATE voto.assembleia_unidade SET marca_corrigir = '{\"cpf\":\"cpf-errado\"}' WHERE assembleia_id = ?", [$a->getId()]);
         self::assertSame(2, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = ?', [$a->getId()]));
 
         $this->excluirPeloUseCase($a, $gestor);
 
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = ?', [$a->getId()]));
         self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM voto.assembleia_unidade WHERE marca_corrigir IS NOT NULL AND assembleia_id = ?', [$a->getId()]));
-        self::assertStringNotContainsString('123', json_encode($this->trilhaDaExclusao((int) $a->getId()), \JSON_THROW_ON_ERROR));
+        // Valor que o selo (hexadecimal) e os ids da trilha nunca formam por acaso: com "123" o teste falhava de vez em quando.
+        self::assertStringNotContainsString('cpf-errado', json_encode($this->trilhaDaExclusao((int) $a->getId()), \JSON_THROW_ON_ERROR));
     }
 
     #[TestDox('Duplicar a votação leva a marca do CPF (o CPF é copiado) e não leva a do e-mail (o e-mail não é copiado)')]
