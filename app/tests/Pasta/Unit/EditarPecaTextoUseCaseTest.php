@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Pasta\Unit;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Integracao\Entity\TipoDeDocumentoDoFinblue;
 use App\Pasta\Armazenamento\ChavesDePasta;
 use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Exception\TituloDePecaLongoDemaisException;
@@ -15,9 +17,11 @@ use App\Shared\Armazenamento\Exception\ArquivoNaoEncontrado;
 use App\Shared\Armazenamento\Exception\FalhaDeArmazenamento;
 use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Armazenamento\ResolvedorDeCaminhoLocal;
+use App\Shared\Armazenamento\Sha256DeArquivo;
 use App\Tests\Shared\Doubles\ArmazenamentoEmMemoria;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -293,6 +297,51 @@ final class EditarPecaTextoUseCaseTest extends TestCase
         self::assertStringContainsString('Texto', $gravado);
         self::assertSame(hash('sha256', $gravado), $this->doc->getSha256());
         self::assertSame(strlen($gravado), $this->doc->getTamanhoBytes());
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function respostasAoFinblue(): iterable
+    {
+        yield 'o Sim' => [true];
+        yield 'o Não' => [false];
+    }
+
+    #[TestDox('editar o conteúdo apaga a resposta ao FinBlue ($_dataName) e a pergunta volta; salvar o mesmo conteúdo a preserva')]
+    #[DataProvider('respostasAoFinblue')]
+    public function testEdicaoDoConteudoApagaAResposta(bool $enviar): void
+    {
+        $this->doc->setSha256(Sha256DeArquivo::deTexto(self::ORIGINAL));
+        $this->doc->responderEnvioAoFinblue($enviar, TipoDeDocumentoDoFinblue::ContratoDeHonorarios, new User(), new \DateTimeImmutable(self::AGORA));
+
+        $this->useCase->executar($this->doc, self::ORIGINAL, 'Petição Inicial');
+        self::assertSame($enviar, $this->doc->getEnviarAoFinblue(), 'mesmo conteúdo: a resposta fica');
+        self::assertSame(TipoDeDocumentoDoFinblue::ContratoDeHonorarios, $this->doc->getTipoNoFinblue());
+
+        $this->useCase->executar($this->doc, '<p>Outro texto</p>');
+        self::assertSame(
+            [null, null, null, null],
+            [$this->doc->getEnviarAoFinblue(), $this->doc->getTipoNoFinblue(), $this->doc->getRespondidoAoFinbluePor(), $this->doc->getRespondidoAoFinblueEm()],
+        );
+    }
+
+    #[TestDox('peça antiga sem hash: editar o conteúdo apaga a resposta; só calcular o hash do mesmo arquivo não apaga')]
+    public function testPecaSemHash(): void
+    {
+        $this->doc->responderEnvioAoFinblue(true, TipoDeDocumentoDoFinblue::Identificacao, new User(), new \DateTimeImmutable(self::AGORA));
+
+        $this->doc->setSha256(Sha256DeArquivo::deTexto(self::ORIGINAL));
+        self::assertTrue($this->doc->getEnviarAoFinblue(), 'o cálculo do hash de documento antigo não muda o conteúdo');
+
+        $semHash = $this->documento('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.html');
+        $this->armazenamento->gravar(ChavesDePasta::documento($semHash), FonteDeConteudo::deTexto(self::ORIGINAL));
+        $semHash->responderEnvioAoFinblue(true, TipoDeDocumentoDoFinblue::Identificacao, new User(), new \DateTimeImmutable(self::AGORA));
+        $this->useCase->executar($semHash, '<p>Outro texto</p>');
+        self::assertNull($semHash->getEnviarAoFinblue());
+
+        $mesmoTamanho = $this->documento('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html');
+        $mesmoTamanho->responderEnvioAoFinblue(true, TipoDeDocumentoDoFinblue::Identificacao, new User(), new \DateTimeImmutable(self::AGORA));
+        $mesmoTamanho->trocarConteudo(strlen(self::ORIGINAL), Sha256DeArquivo::deTexto(strrev(self::ORIGINAL)));
+        self::assertNull($mesmoTamanho->getEnviarAoFinblue(), 'sem hash, tamanho igual não prova que o conteúdo é o mesmo');
     }
 
     private function documento(string $caminho): PastaDocumento

@@ -11,7 +11,10 @@ namespace App\Integracao\DTO;
  */
 final class IntegracaoFinblueOutput
 {
-    /** @param list<array{em: string, texto: string}> $historico */
+    /**
+     * @param list<array{em: string, texto: string}> $historico
+     * @param array{contrato: bool, identificacao: bool, modo: string} $documentos as chaves dos "Documentos da pasta enviados ao FinBlue"
+     */
     public function __construct(
         public readonly string $estado,
         public readonly ?string $codigo,
@@ -21,6 +24,7 @@ final class IntegracaoFinblueOutput
         public readonly ?string $por,
         public readonly string $ultimaConsulta,
         public readonly array $historico,
+        public readonly array $documentos = ['contrato' => false, 'identificacao' => false, 'modo' => 'referencia'],
     ) {
     }
 
@@ -36,6 +40,7 @@ final class IntegracaoFinblueOutput
             'por' => $this->por,
             'ultimaConsulta' => $this->ultimaConsulta,
             'historico' => $this->historico,
+            'documentos' => $this->documentos,
         ];
     }
 }

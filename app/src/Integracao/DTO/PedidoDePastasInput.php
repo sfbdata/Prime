@@ -11,6 +11,8 @@ use App\Integracao\Service\InstanteDaApi;
  * Os parâmetros de `GET /api/finblue/pastas` (contrato §4.1, item 2): `desde` (data e hora ISO 8601 com fuso,
  * inclusivo), `cursor` (o `proximo` da página anterior) e `limite` (1 a 200, padrão 100). Todos opcionais; o valor fora
  * do formato dá `parametro_invalido` com o nome do campo. Parâmetro repetido (`?limite[]=`) também.
+ *
+ * `GET /api/finblue/documentos` tem os mesmos três parâmetros, com as mesmas regras, e usa este mesmo pedido.
  */
 final class PedidoDePastasInput
 {
@@ -31,36 +33,13 @@ final class PedidoDePastasInput
      */
     public static function daConsulta(array $consulta): self
     {
-        $desde = self::texto($consulta, 'desde');
-        $cursor = self::texto($consulta, 'cursor');
-        $limite = self::texto($consulta, 'limite');
+        $desde = ParametroDaConsulta::texto($consulta, 'desde');
+        $cursor = ParametroDaConsulta::texto($consulta, 'cursor');
 
         return new self(
             $desde === null ? null : (InstanteDaApi::ler($desde) ?? throw new ParametroDaApiInvalidoException('desde')),
             $cursor === null ? null : CursorDasPastas::decodificar($cursor),
-            $limite === null ? self::LIMITE_PADRAO : self::limite($limite),
+            ParametroDaConsulta::limite($consulta, self::LIMITE_PADRAO, self::LIMITE_MAXIMO),
         );
-    }
-
-    /** @param array<string, mixed> $consulta */
-    private static function texto(array $consulta, string $campo): ?string
-    {
-        if (!array_key_exists($campo, $consulta)) {
-            return null;
-        }
-        if (!is_string($consulta[$campo])) {
-            throw new ParametroDaApiInvalidoException($campo);
-        }
-
-        return $consulta[$campo];
-    }
-
-    private static function limite(string $texto): int
-    {
-        if (preg_match('/^\d{1,3}$/', $texto) !== 1 || (int) $texto < 1 || (int) $texto > self::LIMITE_MAXIMO) {
-            throw new ParametroDaApiInvalidoException('limite');
-        }
-
-        return (int) $texto;
     }
 }

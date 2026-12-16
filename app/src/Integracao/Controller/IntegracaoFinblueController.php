@@ -6,10 +6,12 @@ namespace App\Integracao\Controller;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Integracao\DTO\DocumentosDaPastaFinblueInput;
 use App\Integracao\DTO\IntegracaoFinblueOutput;
 use App\Integracao\Exception\AcaoDaIntegracaoInvalidaException;
 use App\Integracao\Exception\SemPermissaoNaIntegracaoException;
 use App\Integracao\UseCase\CancelarCodigoDeVinculoUseCase;
+use App\Integracao\UseCase\DefinirDocumentosDaPastaParaOFinblueUseCase;
 use App\Integracao\UseCase\DesvincularDoFinblueUseCase;
 use App\Integracao\UseCase\GerarCodigoDeVinculoUseCase;
 use App\Integracao\UseCase\ObterIntegracaoFinblueUseCase;
@@ -25,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A seção INTEGRAÇÕES do modal Configurações (desenho bj-config.js, `fbUi`; spec configuracoes-m8-secoes-e-finblue
- * §4): o estado do vínculo com o FinBlue, gerar e cancelar o código de vínculo, "Sincronizar agora" e "Desvincular".
+ * §4): o estado do vínculo com o FinBlue, gerar e cancelar o código de vínculo, "Sincronizar agora", "Desvincular" e
+ * os "Documentos da pasta enviados ao FinBlue" (chaves e modo).
  * Respostas JSON com o estado inteiro; os POSTs exigem o CSRF 'ajax' no X-CSRF-Token, como as outras rotas do modal.
  * Só o usuário primário do escritório da sessão (403 para os outros, Master incluído).
  */
@@ -73,6 +76,23 @@ final class IntegracaoFinblueController extends AbstractController
     public function desvincular(Request $request, DesvincularDoFinblueUseCase $useCase): JsonResponse
     {
         return $this->recusar($request) ?? $this->responder(fn (Tenant $tenant, User $usuario): IntegracaoFinblueOutput => $useCase->executar($tenant, $usuario));
+    }
+
+    /** Corpo: `{contrato: bool, identificacao: bool, modo: 'referencia'|'copia'}`. Corpo fora disso dá 422. */
+    #[Route('/documentos', name: '_documentos', methods: ['POST'])]
+    public function documentos(Request $request, DefinirDocumentosDaPastaParaOFinblueUseCase $useCase): JsonResponse
+    {
+        $recusa = $this->recusar($request);
+        if ($recusa !== null) {
+            return $recusa;
+        }
+        $corpo = json_decode($request->getContent(), true);
+        $pedido = is_array($corpo) ? DocumentosDaPastaFinblueInput::doCorpo($corpo) : null;
+        if ($pedido === null) {
+            return $this->erro('menu.usuario.configuracoes.finblue.erro_documentos', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->responder(fn (Tenant $tenant, User $usuario): IntegracaoFinblueOutput => $useCase->executar($tenant, $usuario, $pedido));
     }
 
     /** @param callable(Tenant, User): IntegracaoFinblueOutput $acao */

@@ -11,6 +11,9 @@ namespace App\Integracao\Service;
  *
  * As colunas do banco guardam a hora local sem fuso e sem fração; por isso a entrada volta convertida para o fuso do
  * sistema e sem a fração (o `desde` é inclusivo: cortar a fração só pode repetir pasta, nunca perder).
+ *
+ * O ano, já no fuso do sistema, vai de 1 a 9999: o PostgreSQL não tem o ano 0, e fora dessa faixa a consulta quebraria
+ * (ou o instante não caberia de volta neste formato, no cursor).
  */
 final class InstanteDaApi
 {
@@ -28,7 +31,10 @@ final class InstanteDaApi
             return null;
         }
 
-        return $instante->setTimezone(self::fuso());
+        $local = $instante->setTimezone(self::fuso());
+        $ano = (int) $local->format('Y');
+
+        return $ano >= 1 && $ano <= 9999 ? $local : null;
     }
 
     public static function escrever(\DateTimeImmutable $instante): string

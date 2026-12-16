@@ -223,7 +223,8 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertSame('Pasta em segredo de justiça não sai pela integração.', trim($sec->filter('.bjcf-sec > .bjcf-fb-info')->text()));
         self::assertStringNotContainsString('Simular', $sec->text());
         self::assertStringNotContainsString('Demonstração', $sec->text());
-        self::assertStringNotContainsString('Documentos da pasta', $sec->text());
+        // Os documentos da pasta entraram com a B1 do FinBlue (spec docs-pasta-finblue-1512); o bloco é conferido em IntegracaoFinblueControllerTest.
+        self::assertCount(1, $cartao->filter('[data-fb-mostra="vinculado"] > .bjcf-fb-docs[data-fbdocs]'));
     }
 
     #[TestDox('ACESSO GUIADO: data-attributes com o estado padrão (os antigos e o JSON dos 3 níveis), o nome da pessoa, caixa marcada e botão Abrir acesso guiado com o capelo')]

@@ -111,7 +111,7 @@ final class PastaExploradorSomenteLeituraJsTest extends TestCase
     private const FUNCOES_DE_ESCRITA = [
         'excluirItens', 'iniciarRenomear', 'salvarRenomear', 'recortar', 'copiar', 'colarEm', 'colarAqui',
         'moverLote', 'copiarLote', 'escolherDestino', 'novaPastaInline', 'criarPasta', 'abrirEditar',
-        'enviarArquivos',
+        'enviarArquivos', 'responderFinblue',
     ];
 
     /**
@@ -183,10 +183,11 @@ final class PastaExploradorSomenteLeituraJsTest extends TestCase
             }
         }
 
-        // Não vazio: as 12 de escrita de hoje (fundo 2, vários 4, um item 6 — Copiar mora no opCopiar)
+        // Não vazio: as 15 de escrita de hoje (fundo 2, vários 4, um item 6 — Copiar mora no opCopiar —, e as 3 do
+        // FinBlue: enviar, não enviar e não enviar mais)
         // e as de leitura que o só leitor tem de continuar vendo.
-        self::assertCount(12, $deEscrita, 'ação de escrita nova? marque-a e ajuste a conta');
-        foreach (["BJ_T.t('pasta_scripts.js.explorador.menu_nova_pasta')", "BJ_T.t('pasta_scripts.js.explorador.menu_colar')", "BJ_T.t('pasta_scripts.js.explorador.menu_recortar')", "BJ_T.t('pasta_scripts.js.explorador.menu_copiar')", "BJ_T.t('pasta_scripts.js.explorador.menu_mover_para')", "BJ_T.t('pasta_scripts.js.explorador.menu_renomear')", "BJ_T.t('pasta_scripts.js.explorador.menu_editar')", "BJ_T.t('pasta_scripts.js.explorador.menu_excluir')", "BJ_T.t('pasta_scripts.js.explorador.menu_excluir_n'"] as $rotulo) {
+        self::assertCount(15, $deEscrita, 'ação de escrita nova? marque-a e ajuste a conta');
+        foreach (["BJ_T.t('pasta_scripts.js.explorador.menu_nova_pasta')", "BJ_T.t('pasta_scripts.js.explorador.menu_colar')", "BJ_T.t('pasta_scripts.js.explorador.menu_recortar')", "BJ_T.t('pasta_scripts.js.explorador.menu_copiar')", "BJ_T.t('pasta_scripts.js.explorador.menu_mover_para')", "BJ_T.t('pasta_scripts.js.explorador.menu_renomear')", "BJ_T.t('pasta_scripts.js.explorador.menu_editar')", "BJ_T.t('pasta_scripts.js.explorador.menu_excluir')", "BJ_T.t('pasta_scripts.js.explorador.menu_excluir_n'", "BJ_T.t('pasta_scripts.js.explorador.finblue_enviar')", "BJ_T.t('pasta_scripts.js.explorador.finblue_nao_enviar')", "BJ_T.t('pasta_scripts.js.explorador.finblue_nao_enviar_mais')"] as $rotulo) {
             self::assertNotEmpty(array_filter($deEscrita, static fn (string $c): bool => str_starts_with($c, 'op(' . $rotulo)), "escrita sem marca ou fora do menu: {$rotulo}");
         }
         foreach (["BJ_T.t('pasta_scripts.js.explorador.menu_abrir')", "BJ_T.t('pasta_scripts.js.explorador.menu_visualizar')", "BJ_T.t('pasta_scripts.js.explorador.baixar')", "BJ_T.t('pasta_scripts.js.explorador.menu_baixar_zip')", "BJ_T.t('pasta_scripts.js.explorador.menu_baixar_zip_n'", "BJ_T.t('pasta_scripts.js.explorador.menu_copiar_link')", 'arqs.length < sel.length ?', "BJ_T.t('pasta_scripts.js.explorador.menu_copiar_caminho')", "BJ_T.t('pasta_scripts.js.explorador.menu_copiar_caminhos')", "BJ_T.t('pasta_scripts.js.explorador.menu_propriedades')", "BJ_T.t('pasta_scripts.js.explorador.menu_selecionar_tudo')", 'rotulo,', 'rotuloLixeira()', 'par[1]', 'painel ?'] as $rotulo) {

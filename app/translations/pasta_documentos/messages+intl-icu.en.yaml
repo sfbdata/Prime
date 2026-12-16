@@ -1,6 +1,12 @@
 # ---- Matter: documents, goals and notes (pasta/_documentos_*, _metas, _dados_anotacoes)
 pasta_documentos:
     fechar: Close
+    finblue:
+        nao_encontrado: Document not found.
+        token: This page has been open for too long. Refresh it and try again.
+        pedido_invalido: Invalid request. Refresh the page and try again.
+        sem_permissao: You do not have permission to edit this folder.
+        mudou: This document is no longer waiting for an answer. Refresh the page to see its current state.
     sugeridos:
         titulo: Suggested documents
         sub: Suggestions from the document catalog for the phase and action type · rule-based

@@ -17,4 +17,10 @@ enum EventoDaIntegracaoFinblue: string
     case SincronizacaoPedida = 'sincronizacao_pedida';
     case Desvinculado = 'desvinculado';
     case DesvinculadoPeloFinblue = 'desvinculado_pelo_finblue';
+    case ContratoLigado = 'contrato_ligado';
+    case ContratoDesligado = 'contrato_desligado';
+    case IdentificacaoLigada = 'identificacao_ligada';
+    case IdentificacaoDesligada = 'identificacao_desligada';
+    case DocsPorReferencia = 'docs_por_referencia';
+    case DocsPorCopia = 'docs_por_copia';
 }

@@ -6,6 +6,7 @@ namespace App\Pasta\Controller;
 
 use App\Cliente\Entity\Cliente;
 use App\Entity\Auth\User;
+use App\Integracao\Service\PerguntasDeEnvioAoFinblue;
 use App\Pasta\Entity\AbaDaPasta;
 use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
@@ -72,6 +73,7 @@ final class PeticionarController extends AbstractController
         private readonly LoteDoDrive $loteDoDrive,
         private readonly VisibilidadeDoArquivoDoDrive $visibilidadeDoDrive,
         private readonly LigarPastaImportadaDoDriveUseCase $ligarAoDrive,
+        private readonly PerguntasDeEnvioAoFinblue $perguntasDoFinblue,
     ) {}
 
     #[Route('/{id}/peticionar', name: 'pasta_peticionar', methods: ['GET'])]
@@ -321,6 +323,7 @@ final class PeticionarController extends AbstractController
             ExploradorDeDocumentosOutput::CATEGORIAS,
             fn (string $rota, array $params): string => $this->generateUrl($rota, $params),
             fn (string $idDoToken): string => $this->csrfTokenManager->getToken($idDoToken)->getValue(),
+            finblue: $tenant !== null ? $this->perguntasDoFinblue->nosDocumentos([$doc], $tenant)[(int) $doc->getId()] ?? null : null,
         );
 
         return new JsonResponse([

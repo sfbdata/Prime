@@ -7,6 +7,8 @@ namespace App\Pasta\Controller;
 use App\Entity\Auth\User;
 use App\Entity\Permission\AccessRequest;
 use App\Entity\Tenant\Tenant;
+use App\Integracao\DTO\EnvioAoFinblueNaTela;
+use App\Integracao\Service\PerguntasDeEnvioAoFinblue;
 use App\Pasta\Attribute\PastaPelaFilha;
 use App\Pasta\DTO\EditarDocumentoDaPastaInput;
 use App\Pasta\DTO\ExploradorDeDocumentosOutput;
@@ -120,6 +122,7 @@ final class PastaDocumentoController extends AbstractController
         private readonly AbrirDocumentoDaLixeiraUseCase $abrirDaLixeiraUseCase,
         private readonly ArmazenamentoDeArquivos $armazenamento,
         private readonly EntregaDeArquivo $entrega,
+        private readonly PerguntasDeEnvioAoFinblue $perguntasDoFinblue,
     ) {
     }
 
@@ -171,7 +174,7 @@ final class PastaDocumentoController extends AbstractController
             // posição dela no topo).
             $favoritoEm = $this->favoritos->marcadoEm($documento, $currentUser, $tenant);
 
-            return $this->json(['ok' => true, 'documento' => $this->arquivoParaATela($documento, $favoritoEm !== null, $favoritoEm)]);
+            return $this->json(['ok' => true, 'documento' => $this->arquivoParaATela($documento, $favoritoEm !== null, $favoritoEm, $this->perguntasDoFinblue->nosDocumentos([$documento], $tenant))]);
         }
 
         $this->addFlash('success', 'Documento atualizado com sucesso.');
@@ -640,9 +643,11 @@ final class PastaDocumentoController extends AbstractController
             return $this->json(['erro' => 'Sem permissão.'], Response::HTTP_FORBIDDEN);
         }
 
+        $finblue = $this->perguntasDoFinblue->nosDocumentos($resultado->copias, $tenant);
+
         return $this->json([
             'ok'       => true,
-            'copiados' => array_map(fn (PastaDocumento $copia): array => $this->arquivoParaATela($copia, false), $resultado->copias),
+            'copiados' => array_map(fn (PastaDocumento $copia): array => $this->arquivoParaATela($copia, false, finblue: $finblue), $resultado->copias),
         ]);
     }
 
@@ -869,8 +874,12 @@ final class PastaDocumentoController extends AbstractController
         throw $this->createAccessDeniedException($mensagem);
     }
 
-    /** @return array<string, mixed> */
-    private function arquivoParaATela(PastaDocumento $documento, bool $favorito, ?string $favoritoEm = null): array
+    /**
+     * @param array<int, EnvioAoFinblueNaTela> $finblue
+     *
+     * @return array<string, mixed>
+     */
+    private function arquivoParaATela(PastaDocumento $documento, bool $favorito, ?string $favoritoEm = null, array $finblue = []): array
     {
         return ExploradorDeDocumentosOutput::arquivo(
             $documento,
@@ -879,6 +888,7 @@ final class PastaDocumentoController extends AbstractController
             fn (string $idDoToken): string => $this->csrfTokenManager->getToken($idDoToken)->getValue(),
             $favorito,
             $favoritoEm,
+            $finblue[(int) $documento->getId()] ?? null,
         );
     }
 }
