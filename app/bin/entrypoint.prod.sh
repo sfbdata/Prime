@@ -17,11 +17,14 @@ chown -R www-data:www-data var
 chmod 775 public/uploads
 chown www-data:www-data public/uploads
 
+# 1G é medido, não chutado: em 16/12/2026 o warmup com cache já existente passou de 512 MB (pico de 513) e derrubou a
+# partida da v3.41.0 duas vezes. O CI prova com 768M (qualidade.yml, "Partida de produção cabe na memória"), então o
+# crescimento aparece no PR, antes de chegar aqui.
 echo "🧹 Limpando cache..."
-php -d memory_limit=512M bin/console cache:clear --env=prod --no-debug || true
+php -d memory_limit=1G bin/console cache:clear --env=prod --no-debug || true
 
 echo "🔥 Recriando cache..."
-php -d memory_limit=512M bin/console cache:warmup --env=prod --no-debug
+php -d memory_limit=1G bin/console cache:warmup --env=prod --no-debug
 
 echo "📦 Copiando assets estáticos (SEM uploads)..."
 # Copia só os assets buildados (build/bundles/css/js/index.php), NUNCA public/uploads: os uploads
@@ -31,7 +34,7 @@ echo "📦 Copiando assets estáticos (SEM uploads)..."
 find public -mindepth 1 -maxdepth 1 ! -name uploads -exec cp -rf {} /var/www/static/ \;
 
 echo "🗄️ Rodando migrations..."
-php -d memory_limit=512M bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
+php -d memory_limit=1G bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration || true
 
 echo "✅ Symfony pronto! Iniciando PHP-FPM..."
 

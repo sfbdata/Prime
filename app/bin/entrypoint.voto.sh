@@ -24,7 +24,7 @@ fi
 cd /var/www/app
 
 echo "Voto: aquecendo o cache..."
-php -d memory_limit=512M bin/console cache:warmup --env=prod --no-debug
+php -d memory_limit=1G bin/console cache:warmup --env=prod --no-debug
 
 echo "Voto: iniciando $*"
 exec "$@"
