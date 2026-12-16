@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Bundle\FrameworkBundle\Test\MailerAssertionsTrait;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -320,6 +321,26 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
         self::assertSame(1, $resultado->falhas, 'a resposta da tela é a de sempre');
         self::assertSame('falhou', array_slice($this->historico((int) $unidade->getId()), -1)[0]['changes']['resultado']);
         self::assertNull($this->linkEnviadoEm($unidade));
+    }
+
+    #[TestDox('O motivo da falha entra no histórico em palavra fixa, na fila e no Reenviar, sem a resposta do servidor')]
+    public function testMotivoDaFalhaNoHistorico(): void
+    {
+        $this->mailerFalso(static function (): void {
+            throw new UnexpectedResponseException('Expected 250 but got 550 ana.voto@exemplo.com', 550);
+        });
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+        try {
+            $this->entregar($this->mensagem($unidade));
+        } catch (\RuntimeException) {
+        }
+        static::getContainer()->get(EnviarLinksPorEmailUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId());
+
+        $linhas = $this->historico((int) $unidade->getId());
+        self::assertSame([['todos', 'falhou', 'recusada'], ['reenvio', 'falhou', 'recusada']], array_map(static fn (array $l): array => [$l['changes']['modo'], $l['changes']['resultado'], $l['changes']['motivo']], $linhas));
+        foreach ($this->todoOHistorico() as $texto) {
+            self::assertStringNotContainsString('exemplo.com', $texto);
+        }
     }
 
     private function mailerFalso(callable $aoEnviar): void

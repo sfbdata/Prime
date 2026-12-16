@@ -6,6 +6,8 @@ namespace App\Voto\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Voto\DTO\SituacaoDoEnvioDoLink;
+use App\Voto\Entity\Assembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
@@ -13,6 +15,7 @@ use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
+use App\Voto\Service\SituacaoDoEnvioPorUnidade;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -44,22 +47,28 @@ final class EnfileirarEnvioDosLinksUseCase
         private readonly HistoricoDoEnvioDeLinks $historico,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $bus,
+        private readonly SituacaoDoEnvioPorUnidade $situacoes,
     ) {
     }
 
-    /** @return int quantas unidades foram para a fila */
-    public function executar(Tenant $tenant, int $assembleiaId, ?User $ator = null): int
+    /**
+     * @param bool $soFalhas true = "Reenviar só as falhas": só as unidades cuja última tentativa falhou e que um novo envio
+     *                       pode resolver (endereço inválido fica de fora até ser corrigido)
+     *
+     * @return int quantas unidades foram para a fila
+     */
+    public function executar(Tenant $tenant, int $assembleiaId, ?User $ator = null, bool $soFalhas = false): int
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
         if (EstadoDaAssembleia::Publicada !== $assembleia->getEstado()) {
             throw new OperacaoInvalidaNaAssembleiaException('Publique a assembleia antes de enviar os links.');
         }
-        $ids = $this->unidades->idsParaEnvioDoLink($assembleia);
+        $ids = $soFalhas ? $this->idsDasFalhas($assembleia) : $this->unidades->idsParaEnvioDoLink($assembleia);
         if ([] === $ids) {
-            throw new OperacaoInvalidaNaAssembleiaException('Não há ninguém para enviar: todas as unidades aptas com e-mail já receberam o link.');
+            throw new OperacaoInvalidaNaAssembleiaException($soFalhas ? 'Nenhum envio com falha para repetir.' : 'Não há ninguém para enviar: todas as unidades aptas com e-mail já receberam o link.');
         }
-        $pedido = $this->historico->solicitou((int) $tenant->getId(), $assembleia, $ator, \count($ids));
+        $pedido = $this->historico->solicitou((int) $tenant->getId(), $assembleia, $ator, $ids);
         $this->em->flush();
         $naFila = 0;
         try {
@@ -80,5 +89,16 @@ final class EnfileirarEnvioDosLinksUseCase
         }
 
         return $naFila;
+    }
+
+    /** @return list<int> */
+    private function idsDasFalhas(Assembleia $assembleia): array
+    {
+        $falhas = array_filter(
+            $this->situacoes->daAssembleia($assembleia, $this->unidades->listarDaAssembleia($assembleia)),
+            static fn (SituacaoDoEnvioDoLink $s): bool => $s->valeTentarDeNovo(),
+        );
+
+        return array_keys($falhas);
     }
 }

@@ -8,17 +8,22 @@
         return t.normalize ? t.normalize('NFD').replace(/[̀-ͯ]/g, '') : t;
     }
 
-    function filtrarUnidades(campo) {
-        var busca = normalizar(campo.value).trim();
+    /* A busca e o "só quem ainda não recebeu o acesso" valem juntos. */
+    function filtrarUnidades() {
+        var campo = document.querySelector('[data-voto-busca-unidade]');
+        var acesso = document.querySelector('[data-voto-filtro-acesso]');
+        var soSemAcesso = !!acesso && acesso.checked;
+        var busca = normalizar(campo ? campo.value : '').trim();
         var vazio = document.querySelector('[data-voto-busca-vazia]');
         var achou = 0;
         Array.prototype.forEach.call(document.querySelectorAll('[data-voto-unidade-busca]'), function (linha) {
-            var casa = '' === busca || normalizar(linha.getAttribute('data-voto-unidade-busca')).indexOf(busca) >= 0;
+            var casa = ('' === busca || normalizar(linha.getAttribute('data-voto-unidade-busca')).indexOf(busca) >= 0)
+                && (!soSemAcesso || linha.hasAttribute('data-voto-sem-acesso'));
             linha.hidden = !casa;
             achou += casa ? 1 : 0;
         });
         if (vazio) {
-            vazio.hidden = '' === busca || achou > 0;
+            vazio.hidden = ('' === busca && !soSemAcesso) || achou > 0;
         }
     }
 
@@ -39,8 +44,8 @@
         if (!alvo || !alvo.matches) {
             return;
         }
-        if (alvo.matches('[data-voto-busca-unidade]')) {
-            filtrarUnidades(alvo);
+        if (alvo.matches('[data-voto-busca-unidade], [data-voto-filtro-acesso]')) {
+            filtrarUnidades();
         }
         if (alvo.matches('[data-voto-exige-texto]') && alvo.form) {
             sincronizar(alvo.form);

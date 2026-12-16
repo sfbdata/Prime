@@ -15,12 +15,14 @@ use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
+use App\Voto\Service\SituacaoDoEnvioPorUnidade;
 use App\Voto\UseCase\EnfileirarEnvioDosLinksUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -48,7 +50,7 @@ final class EnfileirarEnvioDosLinksUseCaseTest extends TestCase
         $em->expects(self::once())->method('persist')->willReturnCallback(static function (object $log) use (&$ordem): void {
             self::assertInstanceOf(AuditLog::class, $log);
             self::assertSame('voto_envlk', $log->getAction());
-            self::assertSame(['evento' => HistoricoDoEnvioDeLinks::EVENTO, 'assembleia_id' => 9, 'modo' => 'todos', 'resultado' => 'solicitado', 'total' => 3], $log->getChanges());
+            self::assertSame(['evento' => HistoricoDoEnvioDeLinks::EVENTO, 'assembleia_id' => 9, 'modo' => 'todos', 'resultado' => 'solicitado', 'total' => 3, 'unidades' => [11, 12, 13]], $log->getChanges());
             $ordem[] = 'pedido';
         });
         $em->expects(self::once())->method('flush')->willReturnCallback(static function () use (&$ordem): void {
@@ -98,6 +100,7 @@ final class EnfileirarEnvioDosLinksUseCaseTest extends TestCase
         } catch (\RuntimeException) {
             self::assertInstanceOf(AuditLog::class, $log);
             self::assertSame(1, $log->getChanges()['total'], 'só uma unidade entrou na fila');
+            self::assertSame([11], $log->getChanges()['unidades']);
         }
     }
 
@@ -142,6 +145,6 @@ final class EnfileirarEnvioDosLinksUseCaseTest extends TestCase
         $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
         $unidades->method('idsParaEnvioDoLink')->willReturn($ids);
 
-        return new EnfileirarEnvioDosLinksUseCase($assembleias, $unidades, new HistoricoDoEnvioDeLinks($em), $em, $barramento);
+        return new EnfileirarEnvioDosLinksUseCase($assembleias, $unidades, $historico = new HistoricoDoEnvioDeLinks($em), $em, $barramento, new SituacaoDoEnvioPorUnidade($historico, new MockClock()));
     }
 }

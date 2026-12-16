@@ -185,9 +185,11 @@ final class AssembleiaRepositoriosTest extends KernelTestCase
         self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, true));
         self::assertFalse($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, true), 'já marcada: a fila não marca de novo');
         self::assertTrue($repositorio->marcarEnvioDoLink($id, $tenant, $unidade->getSemente(), $email, $agora, false), 'o Reenviar marca por cima, só com a semente');
-        self::assertSame(1, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));
+        self::assertSame(1, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute'), [(string) $id]));
+        self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute'), [(string) ($id + 1)]), 'só as unidades pedidas');
+        self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute'), []));
         $repositorio->zerarMarcaDoEnvio($id, $tenant);
-        self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute')));
+        self::assertSame(0, $repositorio->contarEnviadasDesde($assembleia, $agora->modify('-1 minute'), [(string) $id]));
         self::assertSame([(string) $id], $repositorio->idsDaAssembleia($assembleia));
     }
 

@@ -152,12 +152,13 @@ final class UnidadesDaAssembleiaController extends AbstractController
     public function editar(int $id, int $unidade, Request $request, EditarUnidadeUseCase $editar): RedirectResponse
     {
         $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
         $campos = [];
         foreach (['identificacao', 'bloco', 'situacao', 'fracao', 'responsavel', 'email', 'telefone', 'cpf'] as $campo) {
             $campos[$campo] = $request->request->getString($campo);
         }
-        $this->executar($request, $id, function () use ($editar, $tenant, $id, $unidade, $campos): void {
-            $editar->executar($tenant, $id, $unidade, $campos);
+        $this->executar($request, $id, function () use ($editar, $tenant, $id, $unidade, $campos, $usuario): void {
+            $editar->executar($tenant, $id, $unidade, $campos, $usuario instanceof User ? $usuario : null);
             $this->avisar('voto.assembleia.gestor.unidades.editada');
         });
 
@@ -227,6 +228,17 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $tenant = $this->guarda->exigir();
         $usuario = $this->getUser();
         $this->executar($request, $id, fn () => $enfileirar->executar($tenant, $id, $usuario instanceof User ? $usuario : null));
+
+        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, 'acompanhar' => 1]);
+    }
+
+    /** "Reenviar só as falhas": a mesma fila do envio a todos, só com as unidades cuja última tentativa falhou. */
+    #[Route('/reenviar-falhas', name: 'voto_assembleia_unidades_reenviar_falhas', methods: ['POST'])]
+    public function reenviarFalhas(int $id, Request $request, EnfileirarEnvioDosLinksUseCase $enfileirar): RedirectResponse
+    {
+        $tenant = $this->guarda->exigir();
+        $usuario = $this->getUser();
+        $this->executar($request, $id, fn () => $enfileirar->executar($tenant, $id, $usuario instanceof User ? $usuario : null, soFalhas: true));
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, 'acompanhar' => 1]);
     }

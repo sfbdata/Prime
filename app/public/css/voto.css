@@ -80,6 +80,16 @@
 .voto-tela .voto-participacao { font-size: 12.5px; color: #5b7383; }
 .voto-tela .voto-envio-andamento { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #243845; }
 .voto-tela .voto-envio-andamento[hidden] { display: none; }
+.voto-tela .voto-envio-atualizar { align-self: flex-start; }
+.voto-tela .voto-envio-atualizar[hidden] { display: none; }
+/* Situação do e-mail de cada unidade (branco sobre a cor, contraste de 4,5:1 ou mais). */
+.voto-tela .vChip.voto-envio-enviado, .voto-tela .vChip.voto-envio-reenviado { background: #1e7b45; }
+.voto-tela .vChip.voto-envio-na_fila { background: #0a6fa0; }
+.voto-tela .vChip.voto-envio-tentando, .voto-tela .vChip.voto-envio-fila_parada { background: #8a6200; }
+.voto-tela .vChip.voto-envio-falhou { background: #a3232b; }
+.voto-tela .vChip.voto-envio-nao_enviado, .voto-tela .vChip.voto-envio-sem_email { background: #546b7a; }
+.voto-tela .voto-envio-motivo { flex-basis: 100%; font-size: 12.5px; color: #a3232b; }
+.voto-tela .voto-filtro-acesso { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: #34505f; }
 .voto-tela .voto-envio-texto { font-weight: bold; }
 .voto-tela .voto-envio-barra { display: block; height: 6px; background: #dbe5ec; border-radius: 3px; overflow: hidden; }
 .voto-tela .voto-envio-barra > i { display: block; height: 100%; width: 0; background: #1e7b45; transition: width .4s; }

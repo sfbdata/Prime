@@ -915,6 +915,29 @@ voto:
                 reenviar: Reenviar
                 novo_link: Gerar novo link
                 enviado_em: 'Link enviado em {data}.'
+                reenviar_falhas: 'Reenviar só as falhas ({n})'
+                falhas_pergunta: '{n, plural, one {Reenviar para # pessoa?} other {Reenviar para # pessoas?}}'
+                falhas_explicacao: 'Vai só para quem teve falha no último envio. Quem já recebeu e quem está na fila ficam de fora. Endereço inválido também: corrija o e-mail antes.'
+                situacao:
+                    nao_enviado: Ainda não enviado
+                    sem_email: Sem e-mail
+                    na_fila: Na fila
+                    fila_parada: Na fila, sem andamento
+                    tentando: Falhou, tentando de novo
+                    falhou: Falhou
+                    enviado: Enviado ao servidor de e-mail
+                    reenviado: Reenviado ao servidor de e-mail
+                    falha: 'Falha em {data}: {motivo}'
+                    reenvio_falhou: 'O último reenvio falhou em {data}: {motivo}'
+                    filtro: 'Mostrar só quem ainda não recebeu o acesso ({n})'
+                    atualizar: Atualizar a lista
+                    limite: '"Enviado ao servidor de e-mail" quer dizer que o servidor aceitou a mensagem. O sistema não tem como saber se ela chegou à caixa de entrada ou se foi lida. Se a pessoa não achar o e-mail, peça para olhar o spam ou use "Copiar link".'
+                motivo:
+                    endereco_invalido: o endereço de e-mail é inválido. Corrija o e-mail e envie de novo.
+                    recusada: o servidor de e-mail recusou a mensagem. Confira o endereço e envie de novo.
+                    ocupado: o servidor de e-mail pediu para esperar. Tente de novo em alguns minutos.
+                    sem_conexao: não foi possível falar com o servidor de e-mail. Tente de novo em alguns minutos.
+                    outro: o envio não deu certo. Tente de novo em alguns minutos.
                 mensagem: '{assembleia}. Unidade {unidade}: este é o link pessoal da sua unidade para votar. Não repasse. {link}'
             acompanhar:
                 # Texto inteiro do desenho 18 (como voto.acompanhar.texto): Lista nominal e Documento de auditoria já existem no menu da linha.

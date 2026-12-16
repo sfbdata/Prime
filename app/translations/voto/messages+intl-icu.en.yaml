@@ -867,6 +867,29 @@ voto:
                 reenviar: Resend
                 novo_link: Generate new link
                 enviado_em: 'Link sent on {data}.'
+                reenviar_falhas: 'Resend failures only ({n})'
+                falhas_pergunta: '{n, plural, one {Resend to # person?} other {Resend to # people?}}'
+                falhas_explicacao: 'Goes only to those whose last sending failed. Those who already got it and those in the queue are left out. So are invalid addresses: correct the e-mail first.'
+                situacao:
+                    nao_enviado: Not sent yet
+                    sem_email: No e-mail
+                    na_fila: In the queue
+                    fila_parada: In the queue, no progress
+                    tentando: Failed, trying again
+                    falhou: Failed
+                    enviado: Sent to the e-mail server
+                    reenviado: Resent to the e-mail server
+                    falha: 'Failed on {data}: {motivo}'
+                    reenvio_falhou: 'The last resend failed on {data}: {motivo}'
+                    filtro: 'Show only those who have not received access yet ({n})'
+                    atualizar: Refresh the list
+                    limite: '"Sent to the e-mail server" means the server accepted the message. The system cannot know whether it reached the inbox or was read. If the person cannot find the e-mail, ask them to check the spam folder or use "Copy link".'
+                motivo:
+                    endereco_invalido: the e-mail address is invalid. Correct it and send again.
+                    recusada: the e-mail server refused the message. Check the address and send again.
+                    ocupado: the e-mail server asked to wait. Try again in a few minutes.
+                    sem_conexao: the e-mail server could not be reached. Try again in a few minutes.
+                    outro: the sending did not work. Try again in a few minutes.
                 mensagem: '{assembleia}. Unit {unidade}: this is your unit personal link to vote. Do not forward it. {link}'
             acompanhar:
                 texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'

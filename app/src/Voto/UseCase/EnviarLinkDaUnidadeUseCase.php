@@ -6,6 +6,7 @@ namespace App\Voto\UseCase;
 
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
+use App\Voto\Enum\MotivoDaFalhaDoEnvio;
 use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
@@ -100,7 +101,7 @@ final class EnviarLinkDaUnidadeUseCase
         $recusado = $falha instanceof RfcComplianceException;
         // Solta o que a tentativa deixou na memória: só o histórico é gravado.
         $this->em->clear();
-        $this->gravarHistorico($mensagem, $recusado ? HistoricoDoEnvioDeLinks::RECUSADO : HistoricoDoEnvioDeLinks::FALHOU);
+        $this->gravarHistorico($mensagem, $recusado ? HistoricoDoEnvioDeLinks::RECUSADO : HistoricoDoEnvioDeLinks::FALHOU, MotivoDaFalhaDoEnvio::de($falha));
         $this->em->flush();
         if ($recusado) {
             return;
@@ -110,7 +111,7 @@ final class EnviarLinkDaUnidadeUseCase
         throw new \RuntimeException('Falha ao enviar o link da unidade ' . $mensagem->unidadeId . ' (' . $falha::class . ').');
     }
 
-    private function gravarHistorico(EnviarLinkDaUnidade $mensagem, string $resultado): void
+    private function gravarHistorico(EnviarLinkDaUnidade $mensagem, string $resultado, ?MotivoDaFalhaDoEnvio $motivo = null): void
     {
         $this->historico->registrarPorId(
             $mensagem->tenantId,
@@ -120,6 +121,7 @@ final class EnviarLinkDaUnidadeUseCase
             $resultado,
             $mensagem->solicitanteId,
             $this->historico->emailDe($mensagem->solicitanteId),
+            $motivo,
         );
     }
 }

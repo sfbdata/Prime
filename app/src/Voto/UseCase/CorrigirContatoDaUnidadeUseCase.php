@@ -13,6 +13,7 @@ use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TransacaoDoVoto;
@@ -43,6 +44,7 @@ final class CorrigirContatoDaUnidadeUseCase
         private readonly SerializacaoDaConfiguracao $serializacao,
         private readonly RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase $auditoria,
         private readonly TransacaoDoVoto $transacao,
+        private readonly HistoricoDoEnvioDeLinks $historico,
         private readonly TranslatorInterface $tradutor,
     ) {
     }
@@ -106,8 +108,12 @@ final class CorrigirContatoDaUnidadeUseCase
 
         $unidade->corrigirContato($linha);
         $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
+        $trocouEmail = \in_array('email', $valoresMudaram, true);
+        if ($trocouEmail) {
+            $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_EMAIL_TROCADO, HistoricoDoEnvioDeLinks::EMAIL_TROCADO, $ator);
+        }
         $this->unidades->salvar($unidade, flush: true);
 
-        return \in_array('email', $valoresMudaram, true) && $unidade->isApta() && '' !== (string) $unidade->getEmail();
+        return $trocouEmail && $unidade->isApta() && '' !== (string) $unidade->getEmail();
     }
 }
