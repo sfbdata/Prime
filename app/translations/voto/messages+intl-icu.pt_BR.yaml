@@ -892,7 +892,7 @@ voto:
                 confirmar_enviar: Enviar
                 cancelar: Cancelar
                 ninguem: 'Não há ninguém para enviar: todas as unidades aptas com e-mail já receberam o link.'
-                restam_proximo: 'Restam {x} para o próximo envio.'
+                confirmar_fila: 'Os e-mails saem em segundo plano, um depois do outro. Você pode sair desta página: o andamento aparece aqui.'
                 previa_assunto: 'Assunto:'
                 previa_titulo: Prévia do e-mail
                 previa_dica: 'Prévia do e-mail com dados de exemplo. Cada pessoa recebe o próprio link individual.'
@@ -903,6 +903,11 @@ voto:
                 antes_de_publicar: Os links aparecem depois de publicar a assembleia.
                 enviar: Enviar links por e-mail
                 faltam: 'Faltam {n}.'
+                andamento:
+                    enviando: 'Enviando: {enviados} de {total}'
+                    concluido: 'Envio concluído: {enviados} de {total} saíram.'
+                    concluido_falhas: 'Envio concluído: {enviados} de {total} saíram e {falhas} falharam. Quem falhou continua pendente: confira o e-mail da unidade e envie de novo.'
+                    parado: 'O envio parou: faltam {restantes} para sair. Confira se o envio de e-mails está ativo e clique em Enviar links por e-mail de novo.'
                 enviados: '{enviados} enviados. Falhas: {falhas}. Faltam {faltam}.'
                 copiar_link: Copiar link
                 copiar_mensagem: Copiar mensagem

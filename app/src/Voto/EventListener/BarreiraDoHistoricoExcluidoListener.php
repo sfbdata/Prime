@@ -59,6 +59,7 @@ final class BarreiraDoHistoricoExcluidoListener
         'voto_assembleia_conferir_publicacao' => 'revisão para publicar: lê a lista de aptos e as opções, que saíram.',
         'voto_assembleia_unidades_importar' => 'grava lista de aptos nova na casca.',
         'voto_assembleia_unidades_enviar' => 'envia links de voto de unidades que saíram.',
+        'voto_assembleia_unidades_andamento' => 'andamento do envio dos links das unidades que saíram.',
         'voto_assembleia_unidade_reenviar' => 'envia link de voto de unidade que saiu.',
         'voto_assembleia_unidade_novo_link' => 'grava link novo de unidade que saiu.',
         'voto_assembleia_unidade_editar' => 'grava unidade que saiu.',
@@ -106,7 +107,7 @@ final class BarreiraDoHistoricoExcluidoListener
     ];
 
     /** Rotas que respondem dados (JSON) para a tela ao vivo, e não uma tela. */
-    private const ROTAS_DE_DADOS = ['voto_assembleia_assistir_dados', 'voto_assembleia_telao_dados'];
+    private const ROTAS_DE_DADOS = ['voto_assembleia_assistir_dados', 'voto_assembleia_telao_dados', 'voto_assembleia_unidades_andamento'];
 
     public function __construct(
         private readonly AssembleiaDaRota $assembleiaDaRota,

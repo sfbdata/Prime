@@ -75,7 +75,7 @@ final class CascaDoHistoricoExcluidoTest extends JusPrimeWebTestCase
             $caminho = $this->caminho($rota, $parametros);
             $this->client->request($metodo, $caminho, ['_token' => 'qualquer']);
             $resposta = $this->client->getResponse();
-            if (\in_array($nome, ['voto_assembleia_assistir_dados', 'voto_assembleia_telao_dados'], true)) {
+            if (\in_array($nome, ['voto_assembleia_assistir_dados', 'voto_assembleia_telao_dados', 'voto_assembleia_unidades_andamento'], true)) {
                 self::assertSame(409, $resposta->getStatusCode(), $nome);
                 self::assertSame(self::AVISO, json_decode((string) $resposta->getContent(), true)['mensagem'] ?? null, $nome);
                 continue;
