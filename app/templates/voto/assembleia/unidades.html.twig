@@ -116,10 +116,21 @@
             <a class="vB" href="{{ path('voto_assembleia_divulgacao', {id: a.id}) }}"><i class="bi bi-qr-code"></i>Link e QR Code</a>
             {% if voto_edita(a.id) %}
                 <button type="button" class="vB vP" data-voto-janela="#janela-enviar-links"><i class="bi bi-envelope"></i>{{ 'voto.assembleia.gestor.links.enviar'|trans }}</button>
-                {% include 'voto/assembleia/_janela_enviar_links.html.twig' with {a: a, token: token, faltam: tela.faltamEnvio, lote: lote_do_envio, previa: previa_do_email} only %}
+                {% include 'voto/assembleia/_janela_enviar_links.html.twig' with {a: a, token: token, faltam: tela.faltamEnvio, previa: previa_do_email} only %}
             {% endif %}
-            <span class="voto-participacao">{{ 'voto.assembleia.gestor.links.faltam'|trans({n: tela.faltamEnvio}) }}</span>
+            <span class="voto-participacao" data-voto-envio-faltam data-t-faltam="{{ 'voto.assembleia.gestor.links.faltam'|trans({n: '{n}'}) }}">{{ 'voto.assembleia.gestor.links.faltam'|trans({n: tela.faltamEnvio}) }}</span>
         </div>
+        {% if voto_edita(a.id) %}
+            {# Andamento do "enviar a todos" (a fila manda um por vez): os números vêm de uma rota só de leitura e a faixa se atualiza sozinha. #}
+            <div class="vLin voto-envio-andamento" data-voto-envio data-url="{{ path('voto_assembleia_unidades_andamento', {id: a.id}) }}" data-acompanhar="{{ acompanhar_envio ? 1 : 0 }}"
+                 data-t-enviando="{{ 'voto.assembleia.gestor.links.andamento.enviando'|trans({enviados: '{enviados}', total: '{total}'}) }}"
+                 data-t-concluido="{{ 'voto.assembleia.gestor.links.andamento.concluido'|trans({enviados: '{enviados}', total: '{total}'}) }}"
+                 data-t-concluido-falhas="{{ 'voto.assembleia.gestor.links.andamento.concluido_falhas'|trans({enviados: '{enviados}', total: '{total}', falhas: '{falhas}'}) }}"
+                 role="status" aria-live="polite" hidden>
+                <span class="voto-envio-texto" data-voto-envio-texto></span>
+                <span class="voto-envio-barra" aria-hidden="true"><i data-voto-envio-barra></i></span>
+            </div>
+        {% endif %}
     {% else %}
         <div class="vLin voto-texto">{{ 'voto.assembleia.gestor.links.antes_de_publicar'|trans }}</div>
     {% endif %}
@@ -254,4 +265,5 @@
 <script src="{{ asset('js/voto-avaliacoes.js') }}" defer></script>
 <script src="{{ asset('js/voto-ciclo.js') }}" defer></script>
 <script src="{{ asset('js/voto-aptos-tabela.js') }}" defer></script>
+<script src="{{ asset('js/voto-envio-links.js') }}" defer></script>
 {% endblock %}

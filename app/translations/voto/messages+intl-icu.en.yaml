@@ -844,7 +844,7 @@ voto:
                 confirmar_enviar: Send
                 cancelar: Cancel
                 ninguem: 'There is nobody to send to: every eligible unit with an email has already received the link.'
-                restam_proximo: '{x} remaining for the next send.'
+                confirmar_fila: 'The emails go out in the background, one after the other. You can leave this page: the progress shows up here.'
                 previa_assunto: 'Subject:'
                 previa_titulo: Email preview
                 previa_dica: 'Email preview with sample data. Each person receives their own individual link.'
@@ -855,6 +855,10 @@ voto:
                 antes_de_publicar: The links appear after the assembly is published.
                 enviar: Send links by email
                 faltam: '{n} remaining.'
+                andamento:
+                    enviando: 'Sending: {enviados} of {total}'
+                    concluido: 'Sending finished: {enviados} of {total} went out.'
+                    concluido_falhas: 'Sending finished: {enviados} of {total} went out and {falhas} failed. Failed ones stay pending: check the unit email and send again.'
                 enviados: '{enviados} sent. Failures: {falhas}. Remaining: {faltam}.'
                 copiar_link: Copy link
                 copiar_mensagem: Copy message

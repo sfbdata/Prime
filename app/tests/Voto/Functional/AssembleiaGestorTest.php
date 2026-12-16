@@ -21,6 +21,7 @@ use App\Voto\Controller\MesaDaAssembleiaController;
 use App\Voto\Controller\PautasDaAssembleiaController;
 use App\Voto\Controller\UnidadesDaAssembleiaController;
 use App\Voto\Entity\Assembleia;
+use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Entity\LiberacaoDoVoto;
 use App\Voto\Entity\OpcaoDaPauta;
 use App\Voto\Entity\ParticipacaoNaPauta;
@@ -43,6 +44,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 use Symfony\Component\Mime\Email;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -106,7 +108,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $a = $alheia->getId();
         $p = $pauta->getId();
 
-        foreach (['/editar', '/pautas', '/unidades', '/ata', '/pautas/' . $p . '/assistir'] as $tela) {
+        foreach (['/editar', '/pautas', '/unidades', '/unidades/andamento-do-envio', '/ata', '/pautas/' . $p . '/assistir'] as $tela) {
             $this->client->request('GET', '/voto/assembleias/' . $a . $tela);
             self::assertResponseStatusCodeSame(404, $tela);
         }
@@ -474,9 +476,10 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertEmailCount(0);
     }
 
-    #[TestDox('Enviar links: com 30 pendentes a janela diz 25 pessoas (o lote) e "Restam 5 para o próximo envio"')]
-    public function testJanelaDeConfirmacaoRespeitaOLote(): void
+    #[TestDox('Enviar links: com 30 pendentes a janela diz 30 pessoas (todas de uma vez), sem "25" nem "Restam"')]
+    public function testJanelaDeConfirmacaoDizOTotal(): void
     {
+        // Antes: "25 pessoas" e "Restam 5 para o próximo envio" (lote de 25 por clique). Agora um clique enfileira todas.
         $this->liberar();
         $this->entrar($this->usuario());
         $assembleia = AssembleiaFactory::new(['tenant' => $this->escritorio])->publicada()->create()->_real();
@@ -488,8 +491,9 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $tela = $this->client->request('GET', '/voto/assembleias/' . $assembleia->getId() . '/unidades');
 
         $janela = $tela->filter('#janela-enviar-links');
-        self::assertSame('Enviar para 25 pessoas?', trim($janela->filter('.vModCorpo > b')->text()));
-        self::assertSame('Restam 5 para o próximo envio.', trim($janela->filter('.voto-enviar-resto')->text()));
+        self::assertSame('Enviar para 30 pessoas?', trim($janela->filter('.vModCorpo > b')->text()));
+        self::assertStringNotContainsString('Restam', $janela->text());
+        self::assertStringNotContainsString('25', $janela->filter('.vModCorpo > b')->text());
     }
 
     #[TestDox('Enviar links: sem ninguém para enviar, a janela diz isso e não tem o botão Enviar')]
@@ -530,7 +534,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertSame('Ainda não liberado', trim($tela->filter('[data-voto-indisponivel-janela] .vH')->text()));
     }
 
-    #[TestDox('Unidade inapta com e-mail: não recebe no lote, não entra no "faltam" e o Reenviar direto por POST é recusado')]
+    #[TestDox('Unidade inapta com e-mail: não recebe o envio a todos, não entra no "faltam" e o Reenviar direto por POST é recusado')]
     public function testInaptaNaoRecebeOLink(): void
     {
         $this->liberar();
@@ -544,12 +548,13 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
         self::assertSame('Faltam 1.', trim($tela->filter('.voto-links .voto-acoes .voto-participacao')->text()));
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $this->processarFilaDosLinks();
         self::assertEmailCount(1);
         $email = self::getMailerMessage(0);
         self::assertNotNull($email);
         self::assertEmailHeaderSame($email, 'To', 'apta.voto@exemplo.com');
         $tela = $this->client->followRedirect();
-        self::assertSame('1 enviados. Falhas: 0. Faltam 0.', trim($tela->filter('.voto-toast')->text()));
+        self::assertSame('Faltam 0.', trim($tela->filter('.voto-links .voto-acoes .voto-participacao')->text()));
 
         $this->client->request('POST', '/voto/assembleias/' . $a . '/unidades/' . $inapta->getId() . '/reenviar', ['_token' => $this->tokenValido('voto_assembleia_' . $a)]);
         self::assertResponseRedirects();
@@ -559,8 +564,8 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertNull($this->em->getConnection()->fetchOne('SELECT link_enviado_em FROM voto.assembleia_unidade WHERE id = ?', [$inapta->getId()]));
     }
 
-    #[TestDox('Lote de e-mail: endereço fora da RFC conta como falha daquela unidade, o lote segue e as marcas de quem recebeu ficam gravadas')]
-    public function testLoteSegueComEnderecoForaDaRfc(): void
+    #[TestDox('Envio a todos: endereço fora da RFC conta como falha daquela unidade, a fila segue e as marcas de quem recebeu ficam gravadas')]
+    public function testFilaSegueComEnderecoForaDaRfc(): void
     {
         $this->liberar();
         $this->entrar($this->usuario());
@@ -573,10 +578,12 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
 
         $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        self::assertEmailCount(0, 'a requisição só enfileira: nenhum e-mail sai nela');
+        $this->processarFilaDosLinks();
 
         self::assertEmailCount(2);
-        $tela = $this->client->followRedirect();
-        self::assertSame('2 enviados. Falhas: 1. Faltam 1.', trim($tela->filter('.voto-toast.voto-toast-erro')->text()));
+        $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades/andamento-do-envio');
+        self::assertSame(['existe' => true, 'total' => 3, 'enviados' => 2, 'falhas' => 1, 'concluido' => true, 'faltam' => 1], json_decode((string) $this->client->getResponse()->getContent(), true));
         $enviadas = $this->em->getConnection()->fetchFirstColumn(
             'SELECT identificacao FROM voto.assembleia_unidade WHERE assembleia_id = ? AND link_enviado_em IS NOT NULL ORDER BY identificacao',
             [$a],
@@ -600,6 +607,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $tela = $this->client->request('GET', '/voto/assembleias/' . $assembleia->getId() . '/unidades');
         self::assertSame('Faltam 2.', trim($tela->filter('.voto-links .voto-acoes .voto-participacao')->text()));
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $this->processarFilaDosLinks();
 
         self::assertEmailCount(2);
         $email = self::getMailerMessage(0);
@@ -610,11 +618,10 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertEmailAttachmentCount($email, 0, 'assembleia sem eleição não leva o guia');
         self::assertEmailHtmlBodyNotContains($email, 'Como votar');
         $tela = $this->client->followRedirect();
-        self::assertSame('2 enviados. Falhas: 0. Faltam 0.', trim($tela->filter('.voto-toast')->text()));
         self::assertSame('Faltam 0.', trim($tela->filter('.voto-links .voto-acoes .voto-participacao')->text()));
     }
 
-    #[TestDox('Guia do eleitor: com eleição, a prévia avisa e todo e-mail do lote leva "Como votar.pdf"; o Reenviar leva também, na versão de várias vagas')]
+    #[TestDox('Guia do eleitor: com eleição, a prévia avisa e todo e-mail do envio a todos leva "Como votar.pdf"; o Reenviar leva também, na versão de várias vagas')]
     public function testGuiaDoEleitorVaiAnexo(): void
     {
         $this->liberar();
@@ -624,6 +631,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
         self::assertStringContainsString('anexo a este e-mail', (string) $tela->filter('iframe.voto-enviar-previa')->attr('srcdoc'));
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $this->processarFilaDosLinks();
         self::assertEmailCount(2);
         $this->exigirGuia(0, GuiaDoEleitor::UM_NOME);
         $this->exigirGuia(1, GuiaDoEleitor::UM_NOME);
@@ -646,6 +654,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         $tela = $this->client->request('GET', '/voto/assembleias/' . $a . '/unidades');
         self::assertStringNotContainsString('anexo a este e-mail', (string) $tela->filter('iframe.voto-enviar-previa')->attr('srcdoc'));
         $this->client->submit($tela->filter('#janela-enviar-links button[type=submit]')->form());
+        $this->processarFilaDosLinks();
 
         self::assertEmailCount(2);
         $email = self::getMailerMessage(0);
@@ -653,6 +662,19 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertEmailAttachmentCount($email, 0);
         self::assertEmailHtmlBodyContains($email, '/votar/');
         self::assertEmailHtmlBodyNotContains($email, 'anexo a este e-mail');
+    }
+
+    /** Faz o papel do worker: entrega à unidade cada mensagem de envio de link que a requisição deixou na fila `comercial`. */
+    private function processarFilaDosLinks(): void
+    {
+        $fila = static::getContainer()->get('messenger.transport.comercial');
+        $barramento = static::getContainer()->get('messenger.default_bus');
+        foreach ($fila->getSent() as $envelope) {
+            if ($envelope->getMessage() instanceof EnviarLinkDaUnidade) {
+                $barramento->dispatch($envelope->with(new ReceivedStamp('comercial')));
+            }
+        }
+        $fila->reset();
     }
 
     private function exigirGuia(int $indice, string $arquivo): void
