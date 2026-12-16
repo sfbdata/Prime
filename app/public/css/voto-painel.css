@@ -8,25 +8,28 @@
 .voto-tela .voto-fil-situacao { flex: 0 1 200px; }
 .voto-tela .voto-fil-acoes { display: flex; gap: 6px; }
 
-/* Cartões separados (pedido M1.1, 24/11, muda o desenho 18): filtro e cada assembleia num .vC próprio, com 12px entre
-   eles, como em Votar e Resultados. O espaço dentro do grupo é margem: <details> não serve de caixa flex em todo navegador. */
+/* Cartões separados (pedido M1.1, 24/11, muda o desenho 18): filtro e cada assembleia num .vC próprio, como em
+   Votar e Resultados. O espaço dentro do grupo é margem: <details> não serve de caixa flex em todo navegador.
+   Pedido M4 (16/12/26): 24px entre assembleias e entre grupos abertos; 12px entre as partes do mesmo bloco. */
 .voto-tela .voto-gestao { display: flex; flex-direction: column; gap: 12px; }
 .voto-tela .vGr > .voto-assembleia { margin-top: 12px; }
+.voto-tela .vGr > .voto-assembleia ~ .voto-assembleia { margin-top: 24px; }
+.voto-tela .vGr[open] + .vGr { margin-top: 12px; }
 .voto-tela .voto-assembleia > .vEvH:first-child { border-top: 0; border-radius: 3px 3px 0 0; }
 
 /* Grupos por entidade (.vGr, .vGrH, .vEvH); o desenho usa botão, aqui é <details>/<summary> para abrir sem JavaScript.
-   O cabeçalho do grupo tem a borda e a sombra do .vC, já que não há mais um cartão em volta. */
-.voto-tela .vGrH { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; padding: 12px 15px; background: #f2f7fa; border: 1px solid #d3dde4; border-left: 4px solid #0a6fa0; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); font: inherit; cursor: pointer; text-align: left; list-style: none; box-sizing: border-box; }
+   Pedido M4 (16/12/26): o cabeçalho da assembleia (.vEvH) é o título forte; o do grupo só agrupa, sem faixa nem sombra. */
+.voto-tela .vGrH { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; padding: 8px 15px; background: #f3f6f8; border: 1px solid var(--voto-divisor); border-radius: 3px; font: inherit; cursor: pointer; text-align: left; list-style: none; box-sizing: border-box; }
 .voto-tela .vGrH::-webkit-details-marker { display: none; }
 .voto-tela .vGrH:hover { background: #e7f2f9; }
 .voto-tela .vGr[open] .vGrLado, .voto-tela .vGr:not([open]) .vGrBaixo { display: none; }
 .voto-tela .voto-grupo-icone { color: #0a6fa0; }
 .voto-tela .voto-grupo-nome { flex: 1 1 200px; min-width: 0; text-align: left; }
-.voto-tela .voto-grupo-nome b { font-size: 15px; color: #0b3550; }
+.voto-tela .voto-grupo-nome b { font-size: 14px; color: #34505f; }
 .voto-tela .voto-grupo-cnpj { font-size: 12.5px; color: #5b7383; margin-left: 8px; }
 .voto-tela .voto-grupo-resumo { font-size: 12.5px; color: #34505f; }
-.voto-tela .vEvH { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 8px 15px 8px 34px; background: #fafcfd; border-top: 1px solid #e6edf2; font-size: 13px; color: #34505f; }
-.voto-tela .vEvH b { color: #0b3550; font-size: 13.5px; }
+.voto-tela .vEvH { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 12px 15px; background: #dcebf5; border-top: 1px solid var(--voto-divisor); border-left: 4px solid #0a6fa0; font-size: 13px; color: #34505f; }
+.voto-tela .vEvH b { color: #0b3550; font-size: 17px; }
 .voto-tela .vEvH i { color: #0a6fa0; }
 .voto-tela .voto-gestao .voto-assembleia { background: #fff; }
 .voto-tela .vEvH .voto-chip-claro { background: #0a6fa0; }

@@ -50,7 +50,7 @@
             <div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}" data-voto-menu-linha>
                 <div class="voto-aco-nome">
                     <b>{{ linha.p.titulo }}</b>
-                    <div class="voto-aco-det">{{ 'voto.assembleia.gestor.acompanhar.detalhe'|trans({assembleia: linha.a.titulo, n: linha.p.votantes, aptos: linha.p.unidadesAptas}) }}</div>
+                    <div class="voto-aco-det">{% include 'voto/assembleia/_n_de_n.html.twig' with {chave: 'voto.assembleia.gestor.acompanhar.detalhe', n: linha.p.votantes, aptos: linha.p.unidadesAptas, outros: {assembleia: linha.a.titulo}} only %}</div>
                 </div>
                 {% include 'voto/assembleia/_chip_da_pauta.html.twig' with {p: linha.p, a: linha.a} only %}
                 {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itensMenu} only %}

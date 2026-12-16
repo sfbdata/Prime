@@ -1,0 +1,8 @@
+{#
+    Texto de participação com o "n de N" em destaque (M4 do Farlei, 16/12/26). O texto é o da tradução, sem mudar
+    nada: `n` e `aptos` entram com a marca \x01 em volta, e o trecho entre as marcas vai para o <strong>. Vale em
+    qualquer idioma em que `n` vem antes de `aptos`.
+    Contexto: `chave` (tradução), `n`, `aptos` e `outros` (demais parâmetros da tradução).
+#}
+{%- set partes = chave|trans(outros|merge({n: "\x01" ~ n, aptos: aptos ~ "\x01"}))|split("\x01", 3) -%}
+{{ partes[0] }}<strong class="voto-n-de-n">{{ partes[1] }}</strong>{{ partes[2] }}

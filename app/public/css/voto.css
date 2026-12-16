@@ -11,21 +11,25 @@
 
 /* Coluna principal (main do desenho): 1240px, coluna com gap 12px; o respiro lateral é o da moldura do sistema */
 .voto-tela { max-width: 1240px; margin: 0 auto; padding: 18px 0 110px; display: flex; flex-direction: column; gap: 12px; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.voto-tela { --voto-borda: #a9bbc7; --voto-divisor: #c6d3dd; --voto-sombra: 0 2px 6px rgba(18,36,47,.12); --voto-zebra: #f0f5f8; }
 .voto-tela *, .voto-tela *::before, .voto-tela *::after { box-sizing: border-box; }
 .voto-tela .voto-titulo { margin: 0; font-size: 27px; font-weight: normal; color: #12242f; }
 .voto-tela .voto-abas { display: flex; overflow-x: auto; }
 .voto-tela .voto-painel { display: flex; flex-direction: column; gap: 12px; }
 
 /* Componentes do desenho */
-.voto-tela .vC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }
+/* Pedido M4 (16/12/26, muda o desenho 18): borda, divisor e sombra mais visíveis (variáveis acima). */
+.voto-tela .vC { background: #fff; border: 1px solid var(--voto-borda); border-radius: 3px; box-shadow: var(--voto-sombra); }
 .voto-tela .vH { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 10px 16px; background: #0a6fa0; color: #fff; font-size: 15.5px; font-weight: bold; }
 .voto-tela .vTab:focus-visible { outline: 3px solid #3b8fc2; outline-offset: 1px; }
 .voto-tela .vTab { padding: 11px 15px; background: none; border: 0; border-bottom: 3px solid transparent; font: inherit; font-size: 14px; font-weight: bold; color: #34505f; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; }
 .voto-tela a.vTab { text-decoration: none; }
 .voto-tela .vTab:hover { color: #0a6fa0; }
 .voto-tela .vTabOn { color: #0a6fa0; border-bottom-color: #0a6fa0; }
-.voto-tela .vLin { padding: 11px 15px; border-top: 1px solid #e6edf2; }
-.voto-tela .vLin:nth-child(even) { background: #f6f9fb; }
+.voto-tela .vLin { padding: 11px 15px; border-top: 1px solid var(--voto-divisor); }
+/* Zebra só nas linhas de lista e só nas visíveis: texto de ajuda, botões e faixas escondidas não entram na conta, e a
+   busca das unidades refaz a alternância sozinha. Lista nova: a classe da linha entra aqui. */
+.voto-tela .vLin:nth-child(even of :is(.voto-pauta, .voto-aco-linha, .voto-unidade, .voto-avaliacao, .voto-ocorrencia, .voto-kpi-linha, .voto-equipe-linha, .voto-equipe-passo-linha, .voto-lembrar-linha, .voto-regra-da-pauta, .voto-revisao-linha, [data-voto-canal-mensagem]):not([hidden])) { background: var(--voto-zebra); }
 .voto-tela .vAviso { padding: 10px 14px; background: #fff8e6; border: 1px solid #e6c56a; color: #6b4e00; font-size: 13px; border-radius: 3px; line-height: 1.4; }
 
 /* Aba Acompanhar: textos da lista (style inline do desenho) */
@@ -52,7 +56,7 @@
 .voto-tela .voto-simulacao input { margin-top: 2px; }
 .voto-tela .vG2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .voto-tela .vKpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.voto-tela .vKpi { padding: 13px 15px; background: #fff; border: 1px solid #d3dde4; border-left: 4px solid #0a6fa0; border-radius: 3px; }
+.voto-tela .vKpi { padding: 13px 15px; background: #fff; border: 1px solid var(--voto-borda); border-left: 4px solid #0a6fa0; border-radius: 3px; }
 .voto-tela .vKpi b { display: block; font-size: 24px; color: #0b3550; }
 .voto-tela .vKpi span { font-size: 12.5px; color: #5b7383; }
 .voto-tela .vChip.voto-corrigir { background: #8a6200; } /* branco sobre #8a6200: contraste 5,49:1 */
@@ -78,6 +82,7 @@
 .voto-tela .voto-barra-fina { height: 9px; background: #e6edf2; }
 .voto-tela .voto-barra-fina > div { height: 100%; background: #1e7b45; }
 .voto-tela .voto-participacao { font-size: 12.5px; color: #5b7383; }
+.voto-tela .voto-n-de-n { font-size: 20px; color: #0b3550; white-space: nowrap; }
 .voto-tela .voto-envio-andamento { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #243845; }
 .voto-tela .voto-envio-andamento[hidden] { display: none; }
 .voto-tela .voto-envio-texto { font-weight: bold; }
