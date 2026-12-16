@@ -161,14 +161,50 @@ class PermissionChecker implements ResetInterface
         }
 
         $noCadeado = array_values(array_filter($resourceIds, fn (int $id): bool => $this->cabeNoCadeadoDaPasta($user, $userTenant, $resourceType, $id, $action)));
+
+        return $this->idsQueORecursoPermite($user, $userTenant, $resourceType, $noCadeado, $action);
+    }
+
+    /**
+     * O {@see canAccessResourceIgnoringPastaLock()} para uma lista, com UMA consulta aos acessos item a item. Vale a mesma
+     * ressalva: só para achar e ligar o CLIENTE na Nova Pasta (`BuscarClientesDaNovaPastaUseCase`).
+     *
+     * @param list<int> $resourceIds
+     *
+     * @return list<int> os ids permitidos, na ordem recebida
+     */
+    public function idsPermitidosIgnoringPastaLock(User $user, ?Tenant $tenant, string $resourceType, array $resourceIds, string $action): array
+    {
+        if ($this->isGlobalSuperAdmin($user)) {
+            return $resourceIds;
+        }
+        $userTenant = $tenant !== null ? $this->resolveUserTenant($user, $tenant) : null;
+        if ($userTenant === null) {
+            return [];
+        }
+
+        return $this->passeDoPerfilDeSistema($user, $userTenant)
+            ? $resourceIds
+            : $this->idsQueORecursoPermite($user, $userTenant, $resourceType, $resourceIds, $action);
+    }
+
+    /**
+     * O {@see permiteORecurso()} para uma lista.
+     *
+     * @param list<int> $resourceIds
+     *
+     * @return list<int>
+     */
+    private function idsQueORecursoPermite(User $user, UserTenant $userTenant, string $resourceType, array $resourceIds, string $action): array
+    {
         $permissao = sprintf('resources.%s.%s', $resourceType, $action);
         // Acesso restrito: a liberação item a item não passa da lista de liberação (como no `permiteORecurso`).
-        $acessos   = PermissoesDoAcessoRestrito::bloqueia($userTenant->getTenantRole(), $permissao) ? [] : $this->resourceAccessRepository->findForUserAndResources($user, $resourceType, $noCadeado);
+        $acessos   = PermissoesDoAcessoRestrito::bloqueia($userTenant->getTenantRole(), $permissao) ? [] : $this->resourceAccessRepository->findForUserAndResources($user, $resourceType, $resourceIds);
         $doPapel   = $this->hasPermissionFromUserTenant($userTenant, $permissao);
         $compartilhadas = $this->compartilhadaParaVer($resourceType, $action) && $this->compartilhamentos !== null
             ? $this->compartilhamentos->idsDasPastasCompartilhadasCom($user, $userTenant->getTenant(), $this->hoje()) : [];
 
-        return array_values(array_filter($noCadeado, static fn (int $id): bool => (isset($acessos[$id]) && $acessos[$id]->allows($action)) || $doPapel || in_array($id, $compartilhadas, true)));
+        return array_values(array_filter($resourceIds, static fn (int $id): bool => (isset($acessos[$id]) && $acessos[$id]->allows($action)) || $doPapel || in_array($id, $compartilhadas, true)));
     }
 
     /**

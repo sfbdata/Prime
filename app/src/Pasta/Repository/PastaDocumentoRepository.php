@@ -7,7 +7,9 @@ use App\Pasta\Entity\Pasta;
 use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Enum\OrigemDaAssinatura;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -331,6 +333,27 @@ class PastaDocumentoRepository extends ServiceEntityRepository
             ->setParameter('tenant', $tenant)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Trava a linha do documento (`SELECT ... FOR UPDATE`) e relê o que está gravado por cima do que está em memória, até o
+     * fim da transação: quem decide pelo estado do documento (a resposta ao FinBlue) decide com o banco de agora, não com o
+     * que leu antes da transação. O filtro de tenant é explícito. Falso quando o documento não existe mais neste
+     * escritório ou foi para a lixeira (o `LixeiraFilter` o esconde). Exige transação aberta.
+     */
+    public function travarERecarregar(PastaDocumento $documento, Tenant $tenant): bool
+    {
+        $relido = $this->createQueryBuilder('d')
+            ->andWhere('d.id = :id')
+            ->andWhere('d.tenant = :tenant')
+            ->setParameter('id', $documento->getId())
+            ->setParameter('tenant', $tenant)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
+
+        return $relido === $documento && $documento->getExcluidoEm() === null;
     }
 
     /**

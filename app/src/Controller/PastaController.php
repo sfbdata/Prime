@@ -41,6 +41,7 @@ use App\Repository\ClienteDocumentoRepository;
 use App\Pasta\Repository\PastaDocumentoRepository;
 use App\Pasta\Repository\PastaMensagemRepository;
 use App\Pasta\Repository\PastaDocumentoFavoritoRepository;
+use App\Integracao\Service\PerguntasDeEnvioAoFinblue;
 use App\Pasta\Repository\PastaRepository;
 use App\Processo\Repository\ProcessoRepository;
 use App\Processo\Repository\NotaTecnicaRepository;
@@ -486,7 +487,7 @@ class PastaController extends AbstractController
         VisibilidadeDasAbasDaPasta $visibilidadeDasAbas,
         MontarPainelDoPushUseCase $montarPainelDoPush,
         ColaboradoresAtribuiveis $atribuiveis,
-        TribunalCnjResolver $tribunalCnjResolver, HistoricoDaTrilhaDaPasta $historicoDaTrilha, TarefaRepository $tarefas,
+        TribunalCnjResolver $tribunalCnjResolver, HistoricoDaTrilhaDaPasta $historicoDaTrilha, TarefaRepository $tarefas, PerguntasDeEnvioAoFinblue $perguntasDoFinblue,
     ): Response
     {
         /** @var \App\Entity\Auth\User $currentUser */
@@ -568,16 +569,12 @@ class PastaController extends AbstractController
         // Explorador da aba Documentos: pastas, arquivos, rótulos e tokens num JSON só, de UMA
         // consulta (seção joinada). As contagens recursivas de cada pasta — o aviso de exclusão
         // "contém 3 subpastas e 127 arquivos" precisa delas ANTES do clique — saem em memória.
-        $explorador = ExploradorDeDocumentosOutput::montar(
+        $explorador = $this->exploradorDosDocumentos(
+            $pasta,
             $secoes,
-            $tenant !== null ? VisibilidadeDasAbasDaPasta::documentosVisiveis($this->pastaDocumentoRepository->findByPastaComSecao($pasta, $tenant), $abasDaPasta->ocultas) : [], // contrato some com o Financeiro oculto
-            self::DOCUMENT_TYPES,
-            fn (string $rota, array $params): string => $this->generateUrl($rota, $params),
-            fn (string $idDoToken): string => $this->csrfTokenManager->getToken($idDoToken)->getValue(),
-            $pastaId,
+            $abasDaPasta->ocultas,
             $tenant !== null ? $favoritosDeDocumento->idsFavoritosDaPasta($currentUser, $pasta, $tenant) : [], // estrelas DO usuário logado (D2)
-            podeEditar: !$pasta->estaExcluida() && $this->podeEditarPasta($pasta), // DOC-118: só-leitor e lápide não veem escrita
-            podeVerLixeira: $this->podeEditarPasta($pasta), // DOC-118c: a permissão do GET da lixeira, mesmo na lápide
+            $perguntasDoFinblue,
         );
 
         // Faixa do topo da aba Financeiro. A média por CPF é do cliente PRINCIPAL da pasta —
@@ -1708,6 +1705,34 @@ class PastaController extends AbstractController
                 'podeEditarPasta' => $this->podeEditarPasta($pasta),
             ]),
         ], static fn (mixed $valor): bool => $valor !== null));
+    }
+
+    /**
+     * O JSON do explorador da aba Documentos.
+     *
+     * @param \App\Pasta\Entity\PastaSecao[]                                                   $secoes
+     * @param list<string>                                                                    $abasOcultas o contrato some com o Financeiro oculto
+     * @param array{documentos?: array<int, string|true>, secoes?: array<int, string|true>} $favoritos   do usuário logado
+     */
+    private function exploradorDosDocumentos(Pasta $pasta, array $secoes, array $abasOcultas, array $favoritos, PerguntasDeEnvioAoFinblue $perguntasDoFinblue): ExploradorDeDocumentosOutput
+    {
+        $tenant = $this->tenantContext->getCurrentTenant();
+        $documentos = $tenant !== null ? VisibilidadeDasAbasDaPasta::documentosVisiveis($this->pastaDocumentoRepository->findByPastaComSecao($pasta, $tenant), $abasOcultas) : [];
+        $temPermissao = $this->podeEditarPasta($pasta);
+        $podeEditar = !$pasta->estaExcluida() && $temPermissao; // DOC-118: só-leitor e lápide não veem escrita
+
+        return ExploradorDeDocumentosOutput::montar(
+            $secoes,
+            $documentos,
+            self::DOCUMENT_TYPES,
+            fn (string $rota, array $params): string => $this->generateUrl($rota, $params),
+            fn (string $idDoToken): string => $this->csrfTokenManager->getToken($idDoToken)->getValue(),
+            (int) $pasta->getId(),
+            $favoritos,
+            podeEditar: $podeEditar,
+            podeVerLixeira: $temPermissao, // DOC-118c: a permissão do GET da lixeira, mesmo na lápide
+            finblue: $podeEditar && $tenant !== null ? $perguntasDoFinblue->nosDocumentos($documentos, $tenant) : [], // "Enviar ao FinBlue?" só para quem edita
+        );
     }
 
     private function podeEditarPasta(Pasta $pasta): bool

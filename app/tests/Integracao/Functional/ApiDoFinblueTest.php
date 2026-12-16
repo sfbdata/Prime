@@ -404,6 +404,9 @@ final class ApiDoFinblueTest extends JusPrimeWebTestCase
         yield 'limite não numérico' => [['limite' => 'abc'], 'limite'];
         yield 'cursor estragado' => [['cursor' => 'lixo!'], 'cursor'];
         yield 'desde sem formato' => [['desde' => 'ontem'], 'desde'];
+        yield 'desde no ano 0000' => [['desde' => '0000-01-01T00:00:00Z'], 'desde'];
+        yield 'desde que vira o ano 0 no fuso do sistema' => [['desde' => '0001-01-01T00:00:00Z'], 'desde'];
+        yield 'cursor no ano 0000' => [['cursor' => base64_encode('{"t":"0000-01-01T00:00:00Z","i":1}')], 'cursor'];
     }
 
     /** @param array<string, string> $consulta */

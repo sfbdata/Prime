@@ -19,12 +19,18 @@ framework:
             policy: sliding_window
             limit: 10
             interval: '1 minute'
-        # GET /api/finblue/pastas: 60 por minuto por token (a busca do FinBlue lê até 50 páginas seguidas).
+        # GET /api/finblue/pastas, /documentos e /documentos/disponiveis, somados: 60 por minuto por token (a busca do
+        # FinBlue lê até 50 páginas seguidas).
         finblue_pastas:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
-        # Token ausente ou errado nas pastas e no desvincular: 30 por minuto por endereço. A cota das pastas só conta
+        # GET /api/finblue/documentos/{id}/arquivo: 30 por minuto por token. As listas de documentos usam a cota das pastas.
+        finblue_arquivo:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        # Token ausente ou errado em qualquer rota, menos o vincular: 30 por minuto por endereço. A cota das pastas só conta
         # token válido; sem este limite, quem manda tokens inventados ficaria sem freio nenhum.
         finblue_token_errado:
             policy: sliding_window

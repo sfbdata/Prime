@@ -12,6 +12,7 @@ use App\Expediente\DTO\ClienteResolvidoDaNovaPasta;
 use App\Expediente\Exception\DocumentoDaNovaPastaRecusadoException;
 use App\Expediente\Service\ConferenciaDoLote;
 use App\Expediente\Service\DocumentoDaNovaPasta;
+use App\Expediente\Service\PastaDaTentativaAnterior;
 use App\Inteligencia\Exception\AgrupamentoDoLoteFalhouException;
 use App\Inteligencia\Exception\CaminhosDoLoteInvalidosException;
 use App\Inteligencia\Enum\Disponibilidade;
@@ -61,6 +62,7 @@ final class ImportarLoteController extends AbstractController
         private readonly LigarPastaImportadaDoDriveUseCase $ligarAoDrive,
         private readonly DocumentoDaNovaPasta $documentoDaNovaPasta,
         private readonly ConferenciaDoLote $conferenciaDoLote,
+        private readonly PastaDaTentativaAnterior $tentativaAnterior,
     ) {
     }
 
@@ -88,19 +90,35 @@ final class ImportarLoteController extends AbstractController
 
         // Sem o aviso de pasta duplicada do modal Nova Pasta: o desenho do lote não tem a etapa e
         // cliente repetido é caso real (D3). O número é sempre o do servidor (D5).
-        $resultado = $this->criarOuRecusar($this->dtoDoLote($request, $cliente, $aviso === null), $user, $tenant);
+        $dto        = $this->dtoDoLote($request, $cliente, $aviso === null);
+        $recuperada = $this->pastaDaTentativaAnterior($request, $dto, $user, $tenant);
+        $resultado  = $recuperada ?? $this->criarOuRecusar($dto, $user, $tenant);
         if ($resultado instanceof JsonResponse) {
             return $resultado;
         }
-        $pasta = $resultado;
 
         // Ligada antes do despacho: o envio automático usa a pasta de origem em vez de criar outra.
-        if ($driveFolderId !== '') {
-            $this->ligarAoDrive->ligar($pasta, $driveFolderId);
+        if ($driveFolderId !== '' && $resultado->getDriveFolderId() === null) {
+            $this->ligarAoDrive->ligar($resultado, $driveFolderId);
         }
-        $this->syncDispatcher->despachar($pasta, $user, $tenant);
+        $this->syncDispatcher->despachar($resultado, $user, $tenant);
 
-        return $this->criada($pasta, $user, $tenant, $cliente, $aviso);
+        return $this->criada($resultado, $user, $tenant, $cliente, $aviso, $recuperada !== null);
+    }
+
+    /**
+     * Nova tentativa da linha (`tentou_ha`: há quantos segundos foi a primeira) que ficou sem resposta certa do servidor:
+     * a pasta que aquela tentativa pode ter criado, ou nulo para criar. Sem `tentou_ha`, é a primeira tentativa.
+     */
+    private function pastaDaTentativaAnterior(Request $request, CriarPastaDTO $dto, User $user, Tenant $tenant): ?Pasta
+    {
+        $tentouHa = trim((string) $request->request->get('tentou_ha', ''));
+        if (!ctype_digit($tentouHa)) {
+            return null;
+        }
+        $confirmadas = array_map('intval', explode(',', (string) $request->request->get('confirmadas', '')));
+
+        return $this->tentativaAnterior->procurar($dto, (string) $request->request->get('nome_tentado', ''), (int) $tentouHa, $confirmadas, $user, $tenant);
     }
 
     /**
@@ -305,7 +323,7 @@ final class ImportarLoteController extends AbstractController
         return null;
     }
 
-    private function criada(Pasta $pasta, User $user, Tenant $tenant, ClienteResolvidoDaNovaPasta $cliente, ?string $aviso): JsonResponse
+    private function criada(Pasta $pasta, User $user, Tenant $tenant, ClienteResolvidoDaNovaPasta $cliente, ?string $aviso, bool $recuperada): JsonResponse
     {
         $id = (int) $pasta->getId();
         // O token de upload só vai para quem pode anexar na pasta criada (D2); sem ele a pasta
@@ -326,9 +344,11 @@ final class ImportarLoteController extends AbstractController
             'secaoUrl'    => $podeAnexar ? $this->generateUrl('pasta_secao_criar', ['id' => $id]) : null,
             'secaoToken'  => $podeAnexar ? $this->csrfTokenManager->getToken('pasta_secao_criar_' . $id)->getValue() : null,
             // Cadastro que já existia e foi ligado pelo documento / cadastro criado agora pelo documento / aviso da linha.
-            'ligada'      => $cliente->vinculado,
+            // A recuperada não conta como ligada: o cadastro pode ter nascido com ela, na tentativa anterior.
+            'ligada'      => $cliente->vinculado && !$recuperada,
             'clienteNovo' => $cliente->documentoNovo !== null,
             'aviso'       => $aviso,
+            'recuperada'  => $recuperada,
         ]);
     }
 

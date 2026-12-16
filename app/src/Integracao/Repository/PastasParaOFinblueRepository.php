@@ -6,9 +6,7 @@ namespace App\Integracao\Repository;
 
 use App\Entity\Tenant\Tenant;
 use App\Integracao\DTO\CursorDasPastas;
-use App\Pasta\Entity\CadeadoDaPasta;
 use App\Pasta\Entity\Pasta;
-use App\Pasta\Entity\PastaProcesso;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
@@ -16,10 +14,9 @@ use Doctrine\ORM\QueryBuilder;
  * As pastas que o FinBlue pode ler (contrato §4.1, item 2), sempre com o escritório EXPLÍCITO: a rota não tem
  * sessão, então o filtro de escritório do Doctrine não está ligado, e o escritório vem do token.
  *
- * Nunca saem: a pasta excluída (`excluida_em`, na lixeira), a pasta com cadeado (existe linha em `pasta_cadeado`,
- * qualquer modo) e a pasta com algum processo em segredo de justiça, pela mesma regra de
- * {@see \App\Processo\Entity\Processo::emSegredoDeJustica()}: `nivel_sigilo > 0` (o tribunal informou) ou o "Sim" manual
- * (`segredo_manual`). Os filtros valem também com `desde`: a pasta que entra em segredo some das leituras seguintes.
+ * Nunca saem: a pasta excluída, a com cadeado e a com processo em segredo de justiça ({@see PastaVisivelAoFinblue}, a
+ * mesma regra dos documentos). Os filtros valem também com `desde`: a pasta que entra em segredo some das leituras
+ * seguintes.
  *
  * Ordem fixa: `alterada_em` (a última alteração, ou a criação se nunca alterada) e, no empate, `id`.
  */
@@ -53,18 +50,7 @@ class PastasParaOFinblueRepository
 
     private function visiveis(Tenant $tenant): QueryBuilder
     {
-        $cadeado = $this->em->createQueryBuilder()->select('c.id')->from(CadeadoDaPasta::class, 'c')->where('c.pasta = p');
-        $segredo = $this->em->createQueryBuilder()->select('pp.id')->from(PastaProcesso::class, 'pp')->join('pp.processo', 'pr')
-            ->where('pp.pasta = p')
-            ->andWhere('pr.nivelSigilo > 0 OR pr.segredoManual = true');
-
-        return $this->em->createQueryBuilder()
-            ->from(Pasta::class, 'p')
-            ->where('p.tenant = :tenant')
-            ->andWhere('p.excluidaEm IS NULL')
-            ->andWhere('NOT EXISTS (' . $cadeado->getDQL() . ')')
-            ->andWhere('NOT EXISTS (' . $segredo->getDQL() . ')')
-            ->setParameter('tenant', $tenant);
+        return PastaVisivelAoFinblue::aplicar($this->em->createQueryBuilder()->from(Pasta::class, 'p'), 'p', $tenant);
     }
 
     private function aplicarDesde(QueryBuilder $qb, ?\DateTimeImmutable $desde): void

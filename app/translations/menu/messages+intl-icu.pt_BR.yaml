@@ -246,6 +246,16 @@ menu:
                 historico_titulo: 'Histórico da integração ({n})'
                 erro_sem_permissao: Só o usuário primário do escritório altera a integração com o FinBlue.
                 erro_estado: A integração mudou enquanto a tela estava aberta. Feche e abra as configurações de novo.
+                docs_titulo: Documentos da pasta enviados ao FinBlue
+                docs_texto: Desligado por padrão. Ligue só o que o financeiro precisa. O BlueJus reconhece o documento pelo tipo marcado na pasta e, quando não tiver certeza, pede confirmação antes de enviar.
+                docs_contrato: Contrato de honorários
+                docs_identificacao: Documento de identificação do cliente
+                docs_modo_referencia: Referência
+                docs_modo_referencia_texto: O arquivo continua no BlueJus. O FinBlue guarda o atalho e abre quando precisar.
+                docs_modo_copia: Cópia
+                docs_modo_copia_texto: O FinBlue guarda uma cópia própria do arquivo.
+                docs_sigilo: Documento marcado como sigiloso e pasta em segredo de justiça nunca são enviados.
+                erro_documentos: Escolha inválida para os documentos da pasta. Feche e abra as configurações de novo.
                 historico:
                     codigo_gerado: 'Código de vínculo gerado ({quem})'
                     codigo_expirou: Código de vínculo expirou sem uso
@@ -254,6 +264,12 @@ menu:
                     sincronizacao_pedida: 'Sincronização pedida ({quem})'
                     desvinculado: 'Integração desvinculada ({quem})'
                     desvinculado_pelo_finblue: Integração desvinculada pelo FinBlue
+                    contrato_ligado: 'Contrato de honorários: envio ligado ({quem})'
+                    contrato_desligado: 'Contrato de honorários: envio desligado ({quem})'
+                    identificacao_ligada: 'Documento de identificação: envio ligado ({quem})'
+                    identificacao_desligada: 'Documento de identificação: envio desligado ({quem})'
+                    docs_por_referencia: 'Documentos enviados por referência ({quem})'
+                    docs_por_copia: 'Documentos enviados por cópia ({quem})'
                     finblue: FinBlue
             cores_titulo: CORES E CONTRASTE
             cores_texto: Deixe as cores do sistema mais fortes ou adapte para quem tem dificuldade de distinguir cores. Vale só para você, em todas as telas.

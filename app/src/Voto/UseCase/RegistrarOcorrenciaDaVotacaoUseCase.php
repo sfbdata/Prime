@@ -25,7 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * opcional e, se vier, precisa ser da MESMA assembleia da unidade (guarda de posse) e visível a ela.
  *
  * Só em assembleia publicada e não arquivada (rascunho e arquivada recusam). O limite é atômico: a linha da unidade é
- * travada (SELECT ... FOR UPDATE) antes da contagem, dentro da transação.
+ * travada (SELECT ... FOR UPDATE) antes da contagem, dentro da transação. Se veio a pauta, ela é travada antes da unidade.
  *
  * A qualificação (nome e unidade) é congelada na gravação. Token que não leva a nenhuma unidade (ou escritório sem o
  * Voto liberado): {@see CedulaNaoEncontradaException}. Recusa de negócio: {@see OperacaoInvalidaNaAssembleiaException}.
@@ -53,6 +53,9 @@ final class RegistrarOcorrenciaDaVotacaoUseCase
         $texto = $this->textoValido($texto);
 
         return $this->transacao->executar(function () use ($unidade, $pautaId, $texto): OcorrenciaDaVotacao {
+            // Ordem única de bloqueio: pauta e depois a unidade, a mesma do voto ({@see RegistrarVotoUseCase}). Ao contrário,
+            // o INSERT pediria a pauta pela chave estrangeira com a unidade já presa, e o voto no mesmo instante travaria.
+            $pauta = null === $pautaId ? null : $this->pautas->buscarTravadaDaAssembleia($pautaId, $unidade->getAssembleia());
             // A trava serializa dois envios do mesmo eleitor: a contagem abaixo já enxerga o que o outro gravou.
             $unidade = $this->unidades->buscarDaAssembleiaTravada((int) $unidade->getId(), $unidade->getAssembleia()) ?? throw new CedulaNaoEncontradaException();
             $this->exigirAssembleiaAtiva($unidade);
@@ -62,7 +65,7 @@ final class RegistrarOcorrenciaDaVotacaoUseCase
             $ocorrencia = new OcorrenciaDaVotacao(
                 $unidade->getAssembleia(),
                 $unidade,
-                $this->pautaDaUnidade($unidade, $pautaId),
+                null === $pautaId ? null : $this->pautaDaUnidade($unidade, $pauta),
                 $texto,
                 QualificacaoDoEleitor::nome($unidade),
                 QualificacaoDoEleitor::rotulo($unidade),
@@ -100,12 +103,9 @@ final class RegistrarOcorrenciaDaVotacaoUseCase
         return $texto;
     }
 
-    private function pautaDaUnidade(UnidadeDaAssembleia $unidade, ?int $pautaId): ?PautaDaAssembleia
+    /** A pauta pedida, já travada, se for visível à unidade. */
+    private function pautaDaUnidade(UnidadeDaAssembleia $unidade, ?PautaDaAssembleia $pauta): PautaDaAssembleia
     {
-        if (null === $pautaId) {
-            return null;
-        }
-        $pauta = $this->pautas->buscarDaAssembleia($pautaId, $unidade->getAssembleia());
         if (null === $pauta || $pauta->retirada() || !$pauta->aceitaBloco($unidade->getBloco())) {
             throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.cedula.ocorrencia.pauta_invalida'));
         }

@@ -133,9 +133,9 @@
     m.hidden = !texto;
   }
 
-  function fbPedir(url, metodo) {
+  function fbPedir(url, metodo, corpo) {
     const token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
-    return fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: metodo === 'POST' ? '{}' : undefined })
+    return fetch(url, { method: metodo, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token }, body: metodo === 'POST' ? JSON.stringify(corpo || {}) : undefined })
       .then(r => r.json().catch(() => null).then(j => ({ ok: r.ok, j: j })))
       .catch(() => ({ ok: false, j: null }));
   }
@@ -171,6 +171,31 @@
     d.hidden = !(linhas || []).length;
   }
 
+  /* Documentos da pasta enviados ao FinBlue: as duas chaves e, só com alguma ligada, os dois cartões de modo. */
+  function fbDocumentos(c, d) {
+    d = d || {};
+    ['contrato', 'identificacao'].forEach(k => {
+      const b = $('[data-fb="doc-' + k + '"]', c); if (!b) return;
+      b.setAttribute('aria-checked', String(!!d[k]));
+      const estado = $('.bjcf-mod-estado', b); estado.textContent = d[k] ? estado.dataset.on : estado.dataset.off;
+    });
+    const modos = $('[data-fb-modos]', c);
+    if (!modos) return;
+    modos.hidden = !(d.contrato || d.identificacao);
+    modos.querySelectorAll('[data-fb^="modo-"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fb === 'modo-' + (d.modo || 'referencia'))));
+  }
+
+  /* Lê as escolhas que estão na tela, troca só a que foi clicada e manda as três (o servidor grava só o que mudou). */
+  function fbDocsEscolha(c, acao) {
+    const ligado = k => $('[data-fb="doc-' + k + '"]', c).getAttribute('aria-checked') === 'true';
+    const marcado = $('[data-fb-modos] [aria-pressed="true"]', c);
+    const e = { contrato: ligado('contrato'), identificacao: ligado('identificacao'), modo: marcado ? marcado.dataset.fb.slice(5) : 'referencia' };
+    if (acao === 'doc-contrato') e.contrato = !e.contrato;
+    else if (acao === 'doc-identificacao') e.identificacao = !e.identificacao;
+    else e.modo = acao.slice(5);
+    return e;
+  }
+
   /* Desenha o estado que o servidor mandou. `codigo` só vem no POST do código; senão vale o guardado nesta aba, se for
      o mesmo (vence no mesmo instante, com folga de 5 s). */
   function fbDesenhar(c, f) {
@@ -196,6 +221,7 @@
     $('[data-fb-sem-codigo]', c).hidden = !!cod || f.estado !== 'aguardando';
     if (f.estado === 'aguardando') fbContar(c, ate);
     fbHistorico(c, f.historico);
+    fbDocumentos(c, f.documentos);
   }
 
   function fbCarregar(mensagem) {
@@ -206,10 +232,12 @@
     });
   }
 
-  function fbAcao(c, url, mensagem) {
+  function fbAcao(c, url, mensagem, corpo) {
+    const origem = document.activeElement;
     c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = true; });
-    fbPedir(url, 'POST').then(r => {
+    fbPedir(url, 'POST', corpo).then(r => {
       c.querySelectorAll('[data-fb]').forEach(b => { b.disabled = false; });
+      if (origem && origem.dataset && origem.dataset.fb && document.body.contains(origem)) origem.focus({ preventScroll: true });
       if (r.ok && r.j && r.j.finblue) { fbDesenhar(c, r.j.finblue); fbMensagem(c, mensagem || ''); return; }
       fbMensagem(c, (r.j && r.j.erro) || c.dataset.msgFalha);
     });
@@ -221,6 +249,7 @@
     if (a === 'vincular') fbAcao(c, c.dataset.urlCodigo);
     else if (a === 'cancelar') fbAcao(c, c.dataset.urlCancelar);
     else if (a === 'sincronizar') fbAcao(c, c.dataset.urlSincronizar, c.dataset.msgSincronizar);
+    else if (a === 'doc-contrato' || a === 'doc-identificacao' || a.indexOf('modo-') === 0) fbAcao(c, c.dataset.urlDocumentos, '', fbDocsEscolha(c, a));
     else if (a === 'confirmar') fbAcao(c, c.dataset.urlDesvincular, c.dataset.msgDesvinculado);
     else if (a === 'desvincular' || a === 'manter') {
       $('[data-fb-confirma]', c).hidden = a === 'manter';
@@ -314,7 +343,7 @@
       post(o.dataset.urlCores, { cores: null });
       // Do primário (e do Master), "Restaurar padrão" também religa todos os módulos do escritório, como no desenho.
       if (o.hasAttribute('data-pode-modulos') && o.dataset.urlModulos) {
-        const antes = Array.from(o.querySelectorAll('.bjcf-mod')).map(b => [b, b.getAttribute('aria-checked') === 'true']);
+        const antes = Array.from(o.querySelectorAll('[data-bjcf-mods] .bjcf-mod')).map(b => [b, b.getAttribute('aria-checked') === 'true']);
         antes.forEach(([b]) => modulo(b, true));
         // Se o servidor recusar, cada interruptor volta como estava.
         post(o.dataset.urlModulos, { modulos: null }).then(r => { if (!r || !r.ok) antes.forEach(([b, ligado]) => modulo(b, ligado)); });

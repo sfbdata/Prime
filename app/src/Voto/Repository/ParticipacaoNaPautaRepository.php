@@ -146,9 +146,9 @@ class ParticipacaoNaPautaRepository extends ServiceEntityRepository
 
     /**
      * Trava a linha da unidade (SELECT ... FOR UPDATE) e a recarrega do banco, DENTRO da transação do voto e SEMPRE depois de
-     * travar a pauta. A ordem é pauta e depois unidade. Ocorrência e mensagem à mesa pelo link travam a unidade e, ao gravar,
-     * tocam a pauta pela chave estrangeira: no mesmo instante e na MESMA unidade, o PostgreSQL pode recusar um dos dois (já
-     * era assim antes deste bloqueio, pela chave da participação). Só a linha da unidade vai ao bloqueio: duas unidades votam ao mesmo tempo. A correção do contato
+     * travar a pauta. A ordem é pauta e depois unidade, a mesma da ocorrência e da mensagem à mesa pelo link: na ordem contrária,
+     * a chave estrangeira da pauta faria o PostgreSQL recusar um dos dois (deadlock) quando a MESMA unidade vota e envia no
+     * mesmo instante. Só a linha da unidade vai ao bloqueio: duas unidades votam ao mesmo tempo. A correção do contato
      * ({@see \App\Voto\UseCase\CorrigirContatoDaUnidadeUseCase}) trava a mesma linha antes de olhar a participação.
      */
     public function travarUnidade(UnidadeDaAssembleia $unidade): void

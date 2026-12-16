@@ -51,6 +51,8 @@ framework:
             App\Blog\Message\EnviarArtigoPorEmail: comercial
             # Voto: o comprovante que sai sozinho para o e-mail da unidade depois do voto.
             App\Voto\Message\EnviarComprovanteDoVoto: comercial
+            # Voto: o link de votação de cada unidade, no "Enviar links por e-mail" (uma mensagem por unidade; o worker manda um por vez).
+            App\Voto\Message\EnviarLinkDaUnidade: comercial
             # Backup: montar o ZIP de uma pessoa leva minutos e arquivos grandes, então vai para o worker. Fica no `async`
             # (que também leva o Drive e a IA) porque o backup aceita atraso.
             App\Backup\Message\GerarBackup: async

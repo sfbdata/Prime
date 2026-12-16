@@ -246,6 +246,16 @@ menu:
                 historico_titulo: 'Integration history ({n})'
                 erro_sem_permissao: Only the firm's primary user changes the FinBlue integration.
                 erro_estado: The integration changed while the screen was open. Close and open the settings again.
+                docs_titulo: Case file documents sent to FinBlue
+                docs_texto: Off by default. Turn on only what finance needs. BlueJus recognises the document by the type marked on the case file and, when it is not sure, asks for confirmation before sending.
+                docs_contrato: Fee agreement
+                docs_identificacao: Client identification document
+                docs_modo_referencia: Reference
+                docs_modo_referencia_texto: The file stays in BlueJus. FinBlue keeps the shortcut and opens it when needed.
+                docs_modo_copia: Copy
+                docs_modo_copia_texto: FinBlue keeps its own copy of the file.
+                docs_sigilo: Documents marked as confidential and case files under judicial secrecy are never sent.
+                erro_documentos: Invalid choice for the case file documents. Close and open the settings again.
                 historico:
                     codigo_gerado: 'Link code created ({quem})'
                     codigo_expirou: Link code expired unused
@@ -254,6 +264,12 @@ menu:
                     sincronizacao_pedida: 'Sync requested ({quem})'
                     desvinculado: 'Integration unlinked ({quem})'
                     desvinculado_pelo_finblue: Integration unlinked by FinBlue
+                    contrato_ligado: 'Fee agreement: sending turned on ({quem})'
+                    contrato_desligado: 'Fee agreement: sending turned off ({quem})'
+                    identificacao_ligada: 'Identification document: sending turned on ({quem})'
+                    identificacao_desligada: 'Identification document: sending turned off ({quem})'
+                    docs_por_referencia: 'Documents sent by reference ({quem})'
+                    docs_por_copia: 'Documents sent by copy ({quem})'
                     finblue: FinBlue
             cores_titulo: COLOURS AND CONTRAST
             cores_texto: Make the system colours stronger or adapt them for people who find it hard to tell colours apart. Applies only to you, on every screen.

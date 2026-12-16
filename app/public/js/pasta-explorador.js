@@ -39,6 +39,11 @@
    SugestoesDeLimpeza), não IA. Revisar abre a lista com caixas de marcar; excluir vai pelo
    excluir-lote, com a mesma confirmação do Excluir. Dispensar vale para a sessão, por pasta.
 
+   FinBlue (spec docs-pasta-finblue-1512, D1): o arquivo com `finblue` no #pexDados espera a resposta
+   a "Enviar ao FinBlue?" (linha com Sim e Não embaixo do nome no Detalhes, Blocos e Conteúdo, e os
+   mesmos dois itens no menu de contexto em todos os modos) ou já teve o "Sim" (selo "FinBlue" e
+   "Não enviar mais ao FinBlue" no menu). Quem decide o que aparece é o servidor; só quem edita recebe.
+
    L7 (UI): lixeira (D7, DOC-57/58). Excluir continua com confirmação (S-3; janela da tela desde a E7), mas agora manda
    para a lixeira: o toast do desenho (dc L2277, `exp.desfazer` L4935) ganha "Desfazer", que
    chama `urlRestaurar` com o csrfLote e os `ids` DEVOLVIDOS pelo excluir-lote. Os itens saem da
@@ -1034,7 +1039,70 @@
         const selo = identico || seloSugestao(a);
         if (selo) r.linha.querySelector('.pex-cel-nome').appendChild(selo);
         if (identico) r.linha.classList.add('pex-item--identico');
+        if (esperaFinblue(a) && MODOS_COM_PERGUNTA.indexOf(modo) !== -1) r.linha.querySelector('.pex-txt').appendChild(perguntaFinblue(a));
+        if (confirmadoFinblue(a)) r.linha.querySelector('.pex-cel-nome').appendChild(seloFinblue(a));
         return r.linha;
+    }
+
+    // ----------------------------------------------- "Enviar ao FinBlue?" ---
+    /* O nome parece contrato de honorários ou documento de identificação, mas a categoria não confirma:
+       o servidor mandou `finblue` e só o "Sim" envia. Como a estrela e a caixa, os botões não são
+       parada de Tab dentro do listbox: pelo teclado, a resposta são os itens do menu de contexto. */
+    const MODOS_COM_PERGUNTA = ['det', 'blocos', 'cont'];
+    const FINBLUE_PERGUNTA = {
+        contrato_honorarios: BJ_T.t('pasta_scripts.js.explorador.finblue_pergunta_contrato'),
+        identificacao: BJ_T.t('pasta_scripts.js.explorador.finblue_pergunta_identificacao'),
+    };
+    const FINBLUE_CONFIRMADO = {
+        contrato_honorarios: BJ_T.t('pasta_scripts.js.explorador.finblue_selo_contrato'),
+        identificacao: BJ_T.t('pasta_scripts.js.explorador.finblue_selo_identificacao'),
+    };
+    function esperaFinblue(a) { return cfg.podeEditar && !!a.finblue && !a.finblue.confirmado; }
+    function confirmadoFinblue(a) { return cfg.podeEditar && !!a.finblue && a.finblue.confirmado === true; }
+    function perguntaFinblue(a) {
+        const botao = function (enviar, rotulo, acessivel) {
+            return h('button', { type: 'button', class: 'pex-fb-btn' + (enviar ? ' pex-fb-btn--sim' : ''), 'data-pex-finblue': enviar ? '1' : '0', tabindex: '-1', draggable: 'false', 'aria-label': acessivel, text: rotulo });
+        };
+        return h('span', { class: 'pex-fb' }, [
+            h('span', { class: 'pex-fb-txt', text: FINBLUE_PERGUNTA[a.finblue.tipo] || '' }),
+            botao(true, BJ_T.t('pasta_scripts.js.explorador.finblue_sim'), BJ_T.t('pasta_scripts.js.explorador.finblue_enviar')),
+            botao(false, BJ_T.t('pasta_scripts.js.explorador.finblue_nao'), BJ_T.t('pasta_scripts.js.explorador.finblue_nao_enviar')),
+        ]);
+    }
+    function seloFinblue(a) {
+        return h('span', { class: 'pex-selo pex-selo--finblue', title: FINBLUE_CONFIRMADO[a.finblue.tipo] || '' }, [icone('bi-check2'), BJ_T.t('pasta_scripts.js.explorador.finblue_selo')]);
+    }
+    function opFinblue(a) {
+        if (esperaFinblue(a)) {
+            return [
+                op(BJ_T.t('pasta_scripts.js.explorador.finblue_enviar'), 'bi-check2-circle', function () { responderFinblue(a, true); }, { titulo: FINBLUE_PERGUNTA[a.finblue.tipo], escrita: true }),
+                op(BJ_T.t('pasta_scripts.js.explorador.finblue_nao_enviar'), 'bi-slash-circle', function () { responderFinblue(a, false); }, { escrita: true }),
+            ];
+        }
+        return confirmadoFinblue(a) ? [op(BJ_T.t('pasta_scripts.js.explorador.finblue_nao_enviar_mais'), 'bi-slash-circle', function () { responderFinblue(a, false); }, { escrita: true })] : [];
+    }
+    /* Nada muda na tela antes da resposta do servidor: é envio de documento de cliente, e ele confere tudo
+       de novo. Com pedido em voo o documento não aceita outro clique. Na recusa, a pergunta continua. */
+    const finblueEmVoo = new Set();
+    function responderFinblue(a, enviar) {
+        if (!cfg.podeEditar || !a.finblue || finblueEmVoo.has(a.id)) return;
+        finblueEmVoo.add(a.id);
+        const chave = 'arquivo:' + a.id;
+        const linha = linhaDe(chave);
+        const tipoRespondido = a.finblue.tipo;
+        if (linha) linha.querySelectorAll('.pex-fb-btn').forEach(function (b) { b.disabled = true; });
+        postForm(a.finblue.url, { _token: a.finblue.csrf, tipo: a.finblue.tipo, enviar: enviar ? '1' : '0' }).then(function (res) {
+            if (!res.ok || !res.j || !res.j.ok) throw new Error((res.j && res.j.erro) || '');
+            a.finblue = res.j.finblue || null;
+            // Contrato não aparece entre as categorias da tela: depois do Não, só anexar o documento de novo traz a pergunta.
+            toast(enviar ? BJ_T.t('pasta_scripts.js.explorador.finblue_toast_sim')
+                : BJ_T.t(tipoRespondido === 'contrato_honorarios' ? 'pasta_scripts.js.explorador.finblue_toast_nao_contrato' : 'pasta_scripts.js.explorador.finblue_toast_nao'));
+        }).catch(function (err) {
+            toastErro(err instanceof TypeError ? BJ_T.t('pasta_scripts.js.explorador.erro_comunicacao') : (err && err.message));
+        }).then(function () {
+            finblueEmVoo.delete(a.id);
+            renderizarFavoritos({ focar: chave });
+        });
     }
 
     // ------------------------------------------------- painel de detalhes ---
@@ -1587,6 +1655,16 @@
             if (it) alternarFavoritos([it], !ehFavorito(it), { focar: chaveDe(it) });
             return;
         }
+        // "Enviar ao FinBlue?": responde sem mexer na seleção nem abrir o arquivo.
+        const faixaFinblue = e.target.closest('.pex-fb');
+        if (faixaFinblue && item) {
+            e.preventDefault();
+            e.stopPropagation();
+            const btnFinblue = e.target.closest('[data-pex-finblue]');
+            const doFinblue = btnFinblue && !btnFinblue.disabled ? arquivoPorId(item.dataset.pexId) : null;
+            if (doFinblue) responderFinblue(doFinblue, btnFinblue.dataset.pexFinblue === '1');
+            return;
+        }
         const btnMenu = e.target.closest('.pex-menu');
         if (btnMenu && item) {
             e.preventDefault();
@@ -1630,6 +1708,7 @@
     // Duplo clique abre (dc `abrir`, L4758): pasta entra, arquivo pré-visualiza.
     el.lista.addEventListener('dblclick', function (e) {
         if (e.target.closest('.pex-ren, .pex-menu, .pex-fav, .pex-chk')) return;
+        if (e.target.closest('.pex-fb')) return;
         const item = e.target.closest('.pex-item');
         if (item && item.dataset.pexTemp !== undefined) return;
         const chaveDoAlvo = item ? chaveDoElemento(item) : null;
@@ -1736,6 +1815,8 @@
         const baixa = String(k || '').toLowerCase();
         // Enter/Espaço na estrela são do botão (viram o clique dele) — não abrem o item.
         if ((k === 'Enter' || k === ' ') && e.target.closest && e.target.closest('.pex-fav')) return;
+        // Idem nos botões Sim e Não do "Enviar ao FinBlue?": acionam o botão, não abrem o arquivo.
+        if ((k === 'Enter' || k === ' ') && e.target.closest && e.target.closest('.pex-fb-btn')) return;
         if ((k === 'Backspace' || (e.altKey && (k === 'ArrowLeft' || k === 'ArrowUp'))) && caminho.length) {
             e.preventDefault();
             subir();
@@ -2079,7 +2160,7 @@
                 SEP,
                 op(BJ_T.t('pasta_scripts.js.explorador.menu_renomear'), 'bi-input-cursor-text', function () { iniciarRenomear(alvo); }, { atalho: BJ_T.t('pasta_scripts.js.explorador.atalho_f2'), escrita: true }),
             ])
-            .concat(ehPasta ? [] : [op(BJ_T.t('pasta_scripts.js.explorador.menu_editar'), 'bi-pencil', function () { abrirEditar(a); }, { escrita: true })])
+            .concat(ehPasta ? [] : [op(BJ_T.t('pasta_scripts.js.explorador.menu_editar'), 'bi-pencil', function () { abrirEditar(a); }, { escrita: true })].concat(opFinblue(a)))
             .concat([
                 op(BJ_T.t('pasta_scripts.js.explorador.menu_excluir'), 'bi-trash3', function () { excluirItens([alvo]); }, { atalho: BJ_T.t('pasta_scripts.js.explorador.atalho_del'), perigo: true, escrita: true }),
                 SEP,

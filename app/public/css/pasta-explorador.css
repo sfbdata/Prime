@@ -2084,6 +2084,29 @@ a.pex-lix-nome--link:focus-visible { text-decoration: underline; color: var(--bs
 .pex-selo--identico { color: var(--pex-dup-txt); background: var(--pex-dup-bg); box-shadow: inset 0 0 0 1px var(--pex-dup-anel); }
 .pex-selo--sugestao { color: var(--pex-sug-txt); background: var(--pex-sug-bg); box-shadow: inset 0 0 0 1px var(--pex-sug-anel); }
 .pex-selo--sugestao > .bi { font-size: 9.5px; }
+.pex-selo--finblue { color: var(--pex-chip-txt); background: var(--pex-chip-bg); }
+
+/* "Enviar ao FinBlue?" embaixo do nome: texto do .pex-sub e botões do Revisar da limpeza, menores.
+   Quebra a linha em vez de cortar: os botões não podem sumir numa coluna estreita. */
+.pex-fb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 3px 0 2px; white-space: normal; }
+.pex-fb-txt { font-size: 11.5px; line-height: 1.35; color: var(--pex-sub); }
+.pex-fb-btn {
+    height: 22px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 3px;
+    background: var(--pex-chip-bg);
+    color: var(--pex-chip-txt);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.pex-fb-btn:hover { background: var(--pex-chip-x-hover); }
+.pex-fb-btn--sim,
+.pex-fb-btn--sim:hover { background: var(--pex-selo-bg); color: var(--pex-selo-txt); }
+.pex-fb-btn:disabled { opacity: .55; cursor: default; }
+@media (hover: none) { .pex-fb-btn { height: 32px; padding: 0 14px; } }
 
 /* Faixa (dc L2218): margem 0 0 8px, fundo #fffaf0, raio 4, anel #f0d7a6. */
 .pex-limpeza { margin: 0 0 8px; background: var(--pex-limp-bg); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--pex-limp-anel); }

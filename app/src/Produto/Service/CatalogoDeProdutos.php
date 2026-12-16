@@ -147,6 +147,7 @@ final class CatalogoDeProdutos
         // API para o FinBlue (spec configuracoes-m8-secoes-e-finblue 4.1): servidor para servidor, sem pessoa; o
         // escritório vem do token. Nenhuma guarda de produto, módulo ou "Telas e recursos" a fecha.
         'integracao_finblue_api_vincular', 'integracao_finblue_api_pastas', 'integracao_finblue_api_desvincular',
+        'integracao_finblue_api_documentos', 'integracao_finblue_api_documentos_disponiveis', 'integracao_finblue_api_documento_arquivo',
     ];
 
     /**

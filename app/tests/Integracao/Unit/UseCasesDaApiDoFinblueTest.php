@@ -13,6 +13,7 @@ use App\Integracao\Entity\EstadoDaIntegracaoFinblue;
 use App\Integracao\Entity\IntegracaoFinblue;
 use App\Integracao\Exception\CodigoDeVinculoInvalidoException;
 use App\Integracao\Exception\EscritorioForaDoArException;
+use App\Integracao\Repository\DocumentosParaOFinblueRepository;
 use App\Integracao\Repository\IntegracaoFinblueRepository;
 use App\Integracao\Repository\PastasParaOFinblueRepository;
 use App\Integracao\Service\CodigoDeVinculo;
@@ -60,11 +61,14 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $this->repo->method('porCodigoParaTrocar')->with(CodigoDeVinculo::resumo('ABCD2345'))->willReturn($integracao);
         $escopo = new EscopoDeAuditoriaDePlataforma();
         $contaNaHora = null;
+        // D6: vínculo novo pode ser outra conta do FinBlue, então as respostas dadas aos documentos somem junto.
+        $documentos = $this->createMock(DocumentosParaOFinblueRepository::class);
+        $documentos->expects(self::once())->method('esquecerRespostas')->with($this->tenant);
         $this->repo->expects(self::once())->method('salvar')->willReturnCallback(function () use ($escopo, &$contaNaHora): void {
             $contaNaHora = $escopo->contaAlvo();
         });
 
-        $saida = (new VincularPeloFinblueUseCase($this->repo, $escopo, $this->relogio, $this->contaNoAr()))->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"abcd-2345","organizacao":{"id":"77","nome":"Org"}}'));
+        $saida = (new VincularPeloFinblueUseCase($this->repo, $escopo, $this->relogio, $this->contaNoAr(), $documentos))->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"abcd-2345","organizacao":{"id":"77","nome":"Org"}}'));
 
         self::assertSame(['token' => $saida->paraResposta()['token'], 'escritorio' => ['nome' => 'Escritório X']], $saida->paraResposta());
         self::assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $saida->paraResposta()['token']);
@@ -78,7 +82,9 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $vencido = $this->aguardando('ABCD2345');
         $this->repo->method('porCodigoParaTrocar')->willReturnOnConsecutiveCalls(null, $vencido);
         $this->repo->expects(self::never())->method('salvar');
-        $useCase = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr());
+        $documentos = $this->createMock(DocumentosParaOFinblueRepository::class);
+        $documentos->expects(self::never())->method('esquecerRespostas');
+        $useCase = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr(), $documentos);
 
         foreach (['0OI1', 'ZZZZ9999', 'ABCD2345'] as $i => $codigo) {
             if ($i === 2) {
@@ -133,10 +139,12 @@ final class UseCasesDaApiDoFinblueTest extends TestCase
         $this->repo->expects(self::never())->method('salvar');
         $aguardando = $this->aguardando('ABCD2345');
         $this->repo->method('porCodigoParaTrocar')->willReturn($aguardando);
+        $documentos = $this->createMock(DocumentosParaOFinblueRepository::class);
+        $documentos->expects(self::never())->method('esquecerRespostas');
 
         foreach (['suspensa' => false, 'a pedido' => true] as $caso => $aPedido) {
             $this->tenant->setIsActive($aPedido);
-            $vincular = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr($aPedido));
+            $vincular = new VincularPeloFinblueUseCase($this->repo, new EscopoDeAuditoriaDePlataforma(), $this->relogio, $this->contaNoAr($aPedido), $documentos);
             $ler = new LerPastasParaOFinblueUseCase($pastas, $this->repo, $this->relogio, $this->contaNoAr($aPedido));
             try {
                 $vincular->executar(PedidoDeVinculoInput::deCorpo('{"codigo":"ABCD2345","organizacao":{"id":"1"}}'));

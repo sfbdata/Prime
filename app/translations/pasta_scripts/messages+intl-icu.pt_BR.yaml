@@ -93,6 +93,19 @@ pasta_scripts:
             selo_muito_grande: Muito grande
             identico_este_fica: 'Conteúdo idêntico a: {nomes}. Este é o mais antigo (sugerido manter).'
             identico_outro_fica: 'Conteúdo idêntico a: {nomes}. Sugestão: manter "{fica}".'
+            finblue_pergunta_contrato: 'Parece contrato de honorários. Enviar ao FinBlue?'
+            finblue_pergunta_identificacao: 'Parece documento de identificação. Enviar ao FinBlue?'
+            finblue_sim: Sim
+            finblue_nao: Não
+            finblue_selo: FinBlue
+            finblue_selo_contrato: Envio ao FinBlue confirmado como contrato de honorários
+            finblue_selo_identificacao: Envio ao FinBlue confirmado como documento de identificação
+            finblue_enviar: Enviar ao FinBlue
+            finblue_nao_enviar: Não enviar ao FinBlue
+            finblue_nao_enviar_mais: Não enviar mais ao FinBlue
+            finblue_toast_sim: Pronto. Este documento está liberado para o FinBlue.
+            finblue_toast_nao: Pronto. Este documento não vai para o FinBlue.
+            finblue_toast_nao_contrato: Pronto. Este documento não vai para o FinBlue. Para enviar depois, anexe o documento de novo.
             selo_identico: Idêntico
             selo_sugestao_titulo: 'Sugestão para ganhar espaço: {motivo}'
             motivo_identico: 'Conteúdo idêntico a "{nome}". Fica o mais antigo.'
