@@ -131,13 +131,16 @@ jobs:
       # passou dos 512M da partida e o deploy da v3.41.0 voltou duas vezes. A partida usa 1G; aqui o teto é 768M, para a
       # falta de folga reprovar o PR antes de derrubar um deploy. Reprovou? Suba a partida (app/bin/entrypoint.*.sh) e o teto.
       - name: Partida de produção cabe na memória
-        env:
-          APP_ENV: prod
-          APP_DEBUG: 0
         run: |
+          # As mesmas variáveis de mentira do build da imagem, lidas do Dockerfile para as duas não divergirem.
+          printf "$(sed -n 's/^RUN printf "\(APP_ENV=[^"]*\)" > \.env$/\1/p' ../Dockerfile)" > /tmp/partida.env
+          test -s /tmp/partida.env
+          set -a; . /tmp/partida.env; APP_DEBUG=0; set +a
+          echo '<?php register_shutdown_function(static fn () => fwrite(STDERR, sprintf("PICO %d MB\n", memory_get_peak_usage(true) >> 20)));' > /tmp/pico.php
           for vez in primeira segunda; do
-            php -d memory_limit=768M bin/console cache:warmup --env=prod --no-debug > /tmp/partida.log 2>&1 \
-              || { echo "::error::A partida de produção ($vez vez) não coube em 768M."; tail -c 3000 /tmp/partida.log; exit 1; }
+            php -d memory_limit=768M -d auto_prepend_file=/tmp/pico.php bin/console cache:warmup --env=prod --no-debug > /tmp/partida.log 2>&1 \
+              || { tail -c 3000 /tmp/partida.log; echo "::error::A partida de produção falhou ($vez vez, teto de 768M). Veja o erro acima."; exit 1; }
+            echo "$vez vez: $(grep -o 'PICO.*' /tmp/partida.log | tail -n 1)"
           done
 
       - name: PHPStan
