@@ -76,6 +76,30 @@ final class ArquivosEmBlocosTest extends JusPrimeWebTestCase
         }
     }
 
+    #[TestDox('pasta que a pessoa não alcança, apagada ou de outro escritório não ocupa lugar no bloco')]
+    public function testBlocoSoComPastasDaPessoa(): void
+    {
+        $comum = $this->criarColaborador($this->tenant, 'Carlos Comum', self::VE_PASTAS);
+        $restrito = $this->criarColaborador($this->tenant, 'Rita Restrita', self::VE_PASTAS);
+        $this->em()->getRepository(UserTenant::class)->findOneBy(['user' => $restrito])?->getTenantRole()?->restringirAsPastasSobResponsabilidade('Prospectador');
+        $p = $this->montar($comum, $restrito);
+        [, $outro] = $this->criarEscritorio();
+        $this->criarPasta($outro)->setNup('9999');
+        $this->em()->flush();
+        $pastas = fn (User $pessoa, AlcanceDosArquivos $alcance, int $bloco): array => array_values(array_unique(array_column(
+            $this->arquivos->paginaEmBlocos('lote', $pessoa, $this->tenant, $alcance, 0, 2, [$bloco]) ?? [],
+            'pastaId',
+        )));
+
+        // Pela ordem: 99 (vazia), 60 (na lixeira), 50 (trancada), 10 (a mais nova das duas), 10...
+        $this->naSessaoDe($comum);
+        self::assertSame([(int) $p['10 de novo']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [], []), 2));
+        self::assertSame([(int) $p['10']->getId()], $pastas($comum, new AlcanceDosArquivos(null, [(int) $p['10 de novo']->getId()], []), 2));
+        self::assertSame([(int) $p['9']->getId()], $pastas($comum, new AlcanceDosArquivos([(int) $p['9']->getId()], [], []), 1));
+        $this->naSessaoDe($restrito);
+        self::assertSame([(int) $p['da restrita']->getId()], $pastas($restrito, new AlcanceDosArquivos(null, [], []), 1));
+    }
+
     #[TestDox('os blocos têm teto: o que eles não alcançam vai para a consulta inteira, e nada se perde')]
     public function testTetoDosBlocos(): void
     {
@@ -137,6 +161,10 @@ final class ArquivosEmBlocosTest extends JusPrimeWebTestCase
         $secao = (new PastaSecao())->setPasta($p['10'])->setTenant($this->tenant)->setNome('Provas');
         $this->em()->persist($secao);
         $this->documento($p['10'], 'lote na subpasta.pdf')->setSecao($secao);
+        $apagada = (new PastaSecao())->setPasta($p['10'])->setTenant($this->tenant)->setNome('Apagada');
+        $apagada->marcarExcluido($this->primario, new \DateTimeImmutable());
+        $this->em()->persist($apagada);
+        $this->documento($p['10'], 'lote da subpasta apagada.pdf')->setSecao($apagada);
         $p['na lixeira']->marcarExcluida($this->primario, new \DateTimeImmutable());
         $p['da restrita']->setResponsavel($restrito);
         $this->trancar($p['todos'], $this->primario);
