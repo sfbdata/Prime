@@ -7,6 +7,7 @@ namespace App\Pasta\Controller;
 use App\Pasta\DTO\PaginaDoPushCompartilhadoOutput;
 use App\Pasta\UseCase\AbrirLinkExternoDoPushUseCase;
 use App\Pasta\UseCase\PedirRenovacaoDoLinkUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,7 +77,7 @@ final class PushCompartilhadoController extends AbstractController
 
     private function estourouOLimite(Request $request): bool
     {
-        return !$this->pushPublicoLimiter->create($request->getClientIp())->consume()->isAccepted();
+        return !$this->pushPublicoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
     }
 
     private function pagina(PaginaDoPushCompartilhadoOutput $pagina): Response

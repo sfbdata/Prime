@@ -6,6 +6,7 @@ namespace App\Voto\Controller;
 
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\EntregaDeArquivo;
+use App\Shared\Http\RedeDoCliente;
 use App\Voto\Armazenamento\ChavesDoVoto;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Repository\AssembleiaRepository;
@@ -86,7 +87,7 @@ final class FotoDaCandidaturaController extends AbstractController
     /** 404 que consome o limitador por IP; estourou, 429 (a mesma regra da cédula). */
     private function naoEncontrada(Request $request): Response
     {
-        $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
+        $aceito = $this->votoCedulaInvalidoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
 
         return $this->semCorpo($aceito ? Response::HTTP_NOT_FOUND : Response::HTTP_TOO_MANY_REQUESTS);
     }

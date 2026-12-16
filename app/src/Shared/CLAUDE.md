@@ -14,7 +14,8 @@ Se um código só é usado por um domínio, ele vai no próprio domínio — nã
   **Não importa Symfony, Doctrine, AWS nem Cloudflare** (INV-8, travado por
   `tests/Arquitetura/NucleoDeArmazenamentoArquiteturaTest`).
 - `Http/` — a borda HTTP do armazenamento: `EntregaDeArquivo` (download e visualização) e
-  `FonteDeUploadHttp` (upload → armazenamento).
+  `FonteDeUploadHttp` (upload → armazenamento). Também `RedeDoCliente`: a chave de todo limite por IP (IPv4 inteiro,
+  IPv6 pelo /64), nunca `getClientIp()` direto; a auditoria guarda o IP inteiro.
 - `EspelhoRemoto/` — o destino da réplica no R2 (spec `docs/specs/p2-gravacao-dupla.md`):
   `LayoutDeChaveRemota` (chave `core/t/{tenant}/uploads/…`, pura), o contrato `EspelhoRemoto` (só
   `enviar`/`consultar`/`existe` — **nenhuma exclusão remota**) e, em `R2/`, o único lugar que conhece o

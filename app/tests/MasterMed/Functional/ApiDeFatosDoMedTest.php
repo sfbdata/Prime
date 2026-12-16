@@ -51,6 +51,17 @@ final class ApiDeFatosDoMedTest extends JusPrimeWebTestCase
         $this->client = static::createClient();
     }
 
+    #[TestDox('no-store também no 404 e no 405 pedidos com o caminho codificado (/%61pi/med/...)')]
+    public function testNoStoreComOCaminhoCodificado(): void
+    {
+        foreach (['/%61pi/med/v1/fatos' => 405, '/%61pi/med/nao-existe' => 404] as $caminho => $codigo) {
+            $this->client->request('GET', $caminho);
+
+            self::assertResponseStatusCodeSame($codigo, $caminho);
+            self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'), $caminho);
+        }
+    }
+
     #[TestDox('1. conta.criada válida: 200 aceito, conta no espelho, recibo aceito, ligação ativa, no-store e sem cookie')]
     public function testContaCriada(): void
     {

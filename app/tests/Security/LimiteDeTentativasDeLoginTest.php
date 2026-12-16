@@ -272,4 +272,20 @@ final class LimiteDeTentativasDeLoginTest extends JusPrimeWebTestCase
 
         return [$destino, trim($client->followRedirect()->filter('#lgErro')->text())];
     }
+
+    #[TestDox('IPv6 no formulário: o vizinho do mesmo /64 continua barrado com a senha certa; outro /64 entra')]
+    public function testVizinhoDaMesmaRedeIpv6ContinuaBarrado(): void
+    {
+        $client = $this->cliente();
+        $this->tentativas(3);
+        $user = $this->conta();
+        $client->setServerParameter('REMOTE_ADDR', '2001:db8:1:1::1');
+        $this->errar($client, $user, 3);
+
+        $client->setServerParameter('REMOTE_ADDR', '2001:db8:1:1::2');
+        self::assertFalse($this->entrou($client, (string) $user->getEmail(), self::SENHA));
+
+        $client->setServerParameter('REMOTE_ADDR', '2001:db8:1:2::1');
+        self::assertTrue($this->entrou($client, (string) $user->getEmail(), self::SENHA));
+    }
 }

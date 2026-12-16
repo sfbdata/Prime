@@ -15,6 +15,7 @@ use App\Auth\UseCase\DefinirDestinatarioSuporteUseCase;
 use App\Auth\UseCase\EnviarMensagemSuporteUseCase;
 use App\Auth\UseCase\MarcarRespostaDoSuporteUseCase;
 use App\Entity\Auth\User;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -66,7 +67,7 @@ final class SuporteEntradaController extends AbstractController
         if ($invalido !== null) {
             return $this->erro($invalido, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        if (!$this->suporteEntradaLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->suporteEntradaLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->erro('Muitas tentativas. Tente de novo mais tarde.', Response::HTTP_TOO_MANY_REQUESTS);
         }
         $this->enviarMensagem->executar($input);

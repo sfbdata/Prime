@@ -21,6 +21,7 @@ use App\Auth\UseCase\CriarSenhaPeloLinkUseCase;
 use App\Indicacao\Service\CodigoDeIndicacao;
 use App\Master\Service\ConvenioDoCadastro;
 use App\Produto\Enum\Produto;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -91,7 +92,7 @@ final class CadastroController extends AbstractController
         }
 
         // Depois do CSRF: um POST forjado não gasta a cota de quem divide o IP.
-        if (!$this->cadastroAutoLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->cadastroAutoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->json(['erro' => 'Muitas tentativas. Tente de novo mais tarde.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
 
