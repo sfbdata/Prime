@@ -276,10 +276,11 @@ final class CampanhaControllerTest extends JusPrimeWebTestCase
         $this->recusa('/contribua/campanha/devolucao', ['pix' => 'beto@exemplo.com'], $mensagemPrazo);
         self::assertSame('ativa', $this->situacao($id));
 
-        $this->db->executeStatement("UPDATE contribua_campanha_participacao SET pago_em = NOW() - INTERVAL '31 days' WHERE id = ?", [$id]);
+        // pago_em é hora de São Paulo (sem fuso); NOW() puro vem em UTC e, entre 21h e 0h, cai no dia seguinte e erra o prazo por um dia.
+        $this->db->executeStatement("UPDATE contribua_campanha_participacao SET pago_em = (NOW() AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '31 days' WHERE id = ?", [$id]);
         $this->logar($this->ana, $this->escritorio);
         $this->recusa('/contribua/campanha/devolucao', ['pix' => 'ana@exemplo.com'], $mensagemPrazo);
-        $this->db->executeStatement("UPDATE contribua_campanha_participacao SET pago_em = NOW() - INTERVAL '29 days' WHERE id = ?", [$id]);
+        $this->db->executeStatement("UPDATE contribua_campanha_participacao SET pago_em = (NOW() AT TIME ZONE 'America/Sao_Paulo') - INTERVAL '29 days' WHERE id = ?", [$id]);
         self::assertTrue($this->post('/contribua/campanha/devolucao', ['pix' => 'ana@exemplo.com'])['ok']);
     }
 
