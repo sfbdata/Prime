@@ -141,9 +141,21 @@ for trecho in re.split(r'&&|\|\||;|\||\n', sem_msg):
 # (resolver conflito e testar a combinação antes do merge do PR). Só isso é liberado: alvo
 # exatamente origin/master, sem estratégia nem squash, e a branch atual NÃO pode ser master/main.
 # O diretório vem do `-C` ou do cwd da sessão; um `cd` no comando torna isso incerto e é recusado.
+# No Cadastro Urbano a branch oficial se chama `main`: lá, e só lá, o alvo é `origin/main` (Samuel,
+# 16/12/2026). Quem diz qual é o repositório é o endereço do `origin`, nunca o nome da pasta.
 import subprocess
 
 MERGE_FLAGS_OK = {'--no-edit', '-q', '--quiet'}
+ORIGIN_DO_CADASTRO_URBANO = re.compile(
+    r'(?:git@github\.com:|https://github\.com/)sfbdata/cadastro-urbano(?:\.git)?')
+
+
+def alvo_do_merge(diretorio):
+    if not diretorio:
+        return 'origin/master'
+    r = subprocess.run(['git', '-C', diretorio, 'config', '--get', 'remote.origin.url'],
+                       capture_output=True, text=True)
+    return 'origin/main' if ORIGIN_DO_CADASTRO_URBANO.fullmatch(r.stdout.strip()) else 'origin/master'
 
 
 def branch_em(diretorio):
@@ -158,7 +170,7 @@ def merge_de_trabalho_ok(toks, j, diretorio):
     args = toks[j + 1:]
     if args not in (['--abort'], ['--continue']):
         posicionais = [a for a in args if not a.startswith('-')]
-        if posicionais != ['origin/master'] or any(a not in MERGE_FLAGS_OK for a in args if a.startswith('-')):
+        if posicionais != [alvo_do_merge(diretorio)] or any(a not in MERGE_FLAGS_OK for a in args if a.startswith('-')):
             return False
     branch = branch_em(diretorio)
     return branch is not None and branch not in ('master', 'main')
@@ -183,8 +195,8 @@ for trecho in re.split(r'&&|\|\||;|\||\n', sem_msg):
             if diretorio is None:
                 diretorio = None if tem_cd else data.get('cwd')
             if not merge_de_trabalho_ok(toks, j, diretorio):
-                barra("merge só `git merge [--no-edit] origin/master` (ou --abort/--continue), e só "
-                      "numa branch de trabalho (nunca no master); com `cd` no comando, use `git -C <pasta>`.")
+                barra("merge só `git merge [--no-edit] origin/master` (no Cadastro Urbano, `origin/main`; "
+                      "ou --abort/--continue), e só numa branch de trabalho (nunca no master); com `cd` no comando, use `git -C <pasta>`.")
             merges_liberados.append(trecho)
 for trecho in merges_liberados:
     sem_msg = sem_msg.replace(trecho, ' ')
