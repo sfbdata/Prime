@@ -14,11 +14,14 @@
 #      ALTER ... TYPE, RENAME) para o deploy automático. Essas são do dono, à mão;
 #   3. backup do banco (pg_dump -Fc) conferido com pg_restore --list;
 #   2b. crontab do host com tarefa do sistema ativa: o deploy segue, mas SEM ligar o agendador (avisa);
-#   4. guarda a imagem atual do php, do worker e do agendador (tag + container parado + docker save);
+#   4. guarda a imagem atual do php, do worker, do agendador e do Voto (os dois últimos só se já
+#      rodavam; tag + container parado + docker save);
 #   5. posiciona o checkout na tag (fast-forward) e roda scripts/deploy-prod-tls.sh;
 #   6. confere: php saudável, a versão nova dentro do container, manutenção desligada e
 #      https://bluejus.com.br/login respondendo 200;
-#   7. se 5 ou 6 falharem: volta para a imagem e o commit anteriores e desliga a manutenção.
+#   7. se 5 ou 6 falharem: guarda o diagnóstico do php (estado do health e `docker logs`, em arquivo
+#      600 só na VPS), volta para a imagem e o commit anteriores, religa o BlueJus, e SÓ DEPOIS o Voto
+#      (falha ao religar o Voto avisa, nunca impede a volta do BlueJus), e desliga a manutenção.
 #      O banco NÃO volta: por isso o passo 2 manda para o dono toda migration que apaga ou
 #      altera dado (a detecção é conservadora: na dúvida, para).
 #
@@ -39,6 +42,7 @@ TRAVA="${JUSPRIME_TRAVA_DEPLOY:-/var/lock/jusprime-deploy.lock}"
 PHP=jusprime_php_prod
 WORKER=jusprime_worker_prod
 SCHEDULER=jusprime_scheduler_prod
+VOTO=jusprime_voto_prod
 DB=jusprime_db_prod
 COMPOSE=(docker compose -f docker-compose.prod.yml --env-file .env.prod)
 
@@ -214,6 +218,18 @@ GUARDADOS=("$PHP" "$WORKER")
 if [[ "$(docker inspect -f '{{.State.Running}}' "$SCHEDULER" 2>/dev/null || true)" == true ]]; then
     GUARDADOS+=("$SCHEDULER")
 fi
+# O Voto (serviço `voto`, profile `voto`) depende do php saudável (depends_on): se o php não sobe, o deploy
+# recria o container do Voto com a imagem nova mas ele não inicia, e sem guardá-lo a volta o deixava parado
+# (16/12/2026, v3.41.0: 502 em /login e /validar). Mesmo critério do agendador: só se estava RODANDO.
+if [[ "$(docker inspect -f '{{.State.Running}}' "$VOTO" 2>/dev/null || true)" == true ]]; then
+    GUARDADOS+=("$VOTO")
+fi
+# Voto que EXISTE mas não rodava (caso real: um deploy anterior falhou e o deixou em created/exited): não é
+# religado sozinho na volta (pode estar parado de propósito), mas a volta avisa como religá-lo (ver voltar()).
+VOTO_PARADO_IMG=""
+if [[ " ${GUARDADOS[*]} " != *" $VOTO "* ]]; then
+    VOTO_PARADO_IMG="$(docker inspect -f '{{.Config.Image}}' "$VOTO" 2>/dev/null || true)"
+fi
 for c in "${GUARDADOS[@]}"; do
     IMG_NOME[$c]="$(docker inspect -f '{{.Config.Image}}' "$c")"
     IMG_ID[$c]="$(docker inspect -f '{{.Image}}' "$c")"
@@ -250,11 +266,40 @@ done < <(docker ps -a --filter name=jusprime_rollback_ --format '{{.CreatedAt}}|
 # preargv...) não são dele e ficam. Medido no deploy da v2.1.0: o filtro antigo, só por prefixo,
 # apagou os containers preloop1/preloop2 de 13/10 (as cópias em arquivo deles ficaram).
 
+# Guarda o que dá para provar da causa ANTES de a volta recriar os containers (recriar apaga o log e o estado).
+# O `docker logs` pode ter dado de requisição: vai SÓ para arquivo 600 na VPS; o log do Actions (público para
+# quem lê o repositório) recebe só o caminho e o estado do health. Nunca `docker inspect` inteiro: traz o
+# Config.Env (segredos). Nunca falha: diagnóstico não pode atrapalhar a volta.
+guardar_diagnostico() {
+    local c arquivo estado
+    mkdir -p "$LOGS" 2>/dev/null || true
+    for c in "$PHP" "$WORKER" "$VOTO"; do
+        # O worker não tem healthcheck: `.State.Health` é nulo e o template sem o `if` falharia.
+        estado="$(timeout 20 docker inspect -f 'status={{.State.Status}} saida={{.State.ExitCode}} oom={{.State.OOMKilled}} {{if .State.Health}}health={{.State.Health.Status}} falhas_seguidas={{.State.Health.FailingStreak}}{{else}}sem healthcheck{{end}}' "$c" 2>/dev/null)" \
+            || estado="estado ilegível (inspect falhou ou passou de 20 s)"
+        arquivo="$LOGS/diagnostico-$TAG-$c-$(date -u +%Y%m%dT%H%M%SZ).log"
+        if ( umask 077; timeout 20 docker logs --tail 400 "$c" > "$arquivo" 2>&1 ); then
+            chmod 600 "$arquivo" 2>/dev/null || true
+            echo "  diagnóstico $c: $estado"
+            echo "    últimas linhas do log guardadas (permissão 600, só na VPS): $arquivo"
+        else
+            rm -f "$arquivo"   # container inexistente (ex.: Voto desligado) ou logs indisponíveis
+            [[ "$estado" == "estado ilegível"* ]] || echo "  diagnóstico $c: $estado (log indisponível)"
+        fi
+    done
+    # Só os 10 diagnósticos mais novos ficam na VPS.
+    ls -1t "$LOGS"/diagnostico-*.log 2>/dev/null | tail -n +11 | xargs -r rm -f
+    return 0
+}
+
 voltar() {
     trap - ERR
     etapa "VOLTANDO para a versão anterior"
-    local ok=1
+    local ok=1 php_ok=0 voto_antes=0
     local servicos=(php worker)
+    echo "Guardando o diagnóstico antes de recriar os containers"
+    guardar_diagnostico || true
+    [[ " ${GUARDADOS[*]} " == *" $VOTO "* ]] && voto_antes=1
     for c in "${GUARDADOS[@]}"; do
         docker tag "jusprime-rollback:${c}-pre-$TAG" "${IMG_NOME[$c]}" || ok=0
     done
@@ -267,15 +312,32 @@ voltar() {
         # que tiver subido com a versão nova, senão ele seguiria rodando com o código da versão que falhou.
         docker rm -f "$SCHEDULER" >/dev/null 2>&1 || true
     fi
+    # O Voto fica de fora desta chamada: ele só inicia com o php saudável e uma falha dele não pode travar a
+    # volta do BlueJus. Religa depois (abaixo). Se não rodava antes e subiu com a versão nova, desliga.
+    if [[ "$voto_antes" == 0 && "$(docker inspect -f '{{.State.Running}}' "$VOTO" 2>/dev/null || true)" == true ]]; then
+        docker rm -f "$VOTO" >/dev/null 2>&1 || true
+    fi
     "${COMPOSE[@]}" up -d --no-build "${servicos[@]}" || ok=0
-    for _ in $(seq 1 36); do
-        [[ "$(docker inspect -f '{{.State.Health.Status}}' "$PHP" 2>/dev/null)" == healthy ]] && break
-        sleep 5
+    # Os dois números são ajustáveis só para o teste não esperar 3 minutos.
+    for _ in $(seq 1 "${JUSPRIME_VOLTA_ESPERAS:-36}"); do
+        if [[ "$(docker inspect -f '{{.State.Health.Status}}' "$PHP" 2>/dev/null)" == healthy ]]; then php_ok=1; break; fi
+        sleep "${JUSPRIME_VOLTA_PASSO:-5}"
     done
     rm -f nginx/maintenance/maintenance.on
+    if [[ "$voto_antes" == 1 ]]; then
+        if [[ "$php_ok" == 1 ]]; then
+            "${COMPOSE[@]}" up -d --no-build voto \
+                || echo "::warning::O BlueJus voltou, mas o Voto NÃO religou (voto.bluejus.com.br fora do ar). Veja o diagnóstico em $LOGS e rode em $REPO: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build voto"
+        else
+            echo "::warning::O php não ficou saudável na volta, então o Voto NÃO foi religado (ele depende do php). Quando o php estiver saudável, rode em $REPO: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build voto"
+        fi
+    fi
     # As varreduras periódicas rodam no schedule `cadeias` desde a versão que o trouxe; uma versão anterior a ele
     # depende da semente (docs/specs/scheduler-tarefas-agendadas.md, "Cadeias no Scheduler").
     echo "::warning::Se a versão anterior ainda não tem o schedule cadeias, as varreduras do Comercial precisam ser religadas: docker exec -w /var/www/app $WORKER php bin/console app:comercial:varredura (as da Agenda, push e Google, se religam sozinhas na primeira tela aberta)."
+    if [[ -n "$VOTO_PARADO_IMG" ]]; then
+        echo "::warning::O Voto já estava PARADO antes deste deploy (container existe, não rodava), por isso a volta NÃO o religou. Se ele deve estar no ar, rode em $REPO: docker tag \$(docker inspect -f '{{.Config.Image}}' $PHP) $VOTO_PARADO_IMG && docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build voto (o primeiro comando põe nele a imagem da versão anterior, a do php restaurado, mesmo target prod)."
+    fi
     if [[ "$ok" == 1 ]] && saude; then
         echo "::error::$TAG falhou e produção VOLTOU para $(git describe --tags --always "$ANTES")."
         exit 1
