@@ -337,6 +337,11 @@ final class EditarPecaTextoUseCaseTest extends TestCase
         $semHash->responderEnvioAoFinblue(true, TipoDeDocumentoDoFinblue::Identificacao, new User(), new \DateTimeImmutable(self::AGORA));
         $this->useCase->executar($semHash, '<p>Outro texto</p>');
         self::assertNull($semHash->getEnviarAoFinblue());
+
+        $mesmoTamanho = $this->documento('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.html');
+        $mesmoTamanho->responderEnvioAoFinblue(true, TipoDeDocumentoDoFinblue::Identificacao, new User(), new \DateTimeImmutable(self::AGORA));
+        $mesmoTamanho->trocarConteudo(strlen(self::ORIGINAL), Sha256DeArquivo::deTexto(strrev(self::ORIGINAL)));
+        self::assertNull($mesmoTamanho->getEnviarAoFinblue(), 'sem hash, tamanho igual não prova que o conteúdo é o mesmo');
     }
 
     private function documento(string $caminho): PastaDocumento
