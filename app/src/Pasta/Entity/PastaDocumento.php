@@ -306,7 +306,7 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
      */
     public function setTamanhoBytes(int $tamanhoBytes): self
     {
-        if ($this->id !== null && $tamanhoBytes !== $this->tamanhoBytes) {
+        if ($this->id !== null && isset($this->tamanhoBytes) && $tamanhoBytes !== $this->tamanhoBytes) {
             $this->esquecerRespostaAoFinblue();
         }
         $this->tamanhoBytes = $tamanhoBytes;
@@ -465,7 +465,7 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
      */
     public function trocarConteudo(int $tamanhoBytes, string $sha256): self
     {
-        if ($this->sha256 === null && $tamanhoBytes === $this->tamanhoBytes) {
+        if ($this->sha256 === null && isset($this->tamanhoBytes) && $tamanhoBytes === $this->tamanhoBytes) {
             $this->setSha256($sha256);
 
             return $this;
