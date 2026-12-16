@@ -10,6 +10,7 @@ use App\Contribua\Repository\CobrancaPixDaContaRepository;
 use App\Contribua\Repository\NotificacaoRecebidaRepository;
 use App\Pagamento\Message\ReconsultarPagamentoNoBanco;
 use App\Pagamento\Repository\PagamentoRepository;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,7 +50,7 @@ final class WebhookDoBancoController extends AbstractController
     {
         // Acima do limite por IP: 200 sem gravar nem enfileirar. A Cora não deve receber 429, e um laço de avisos
         // inventados não chega nem às consultas de recurso abaixo.
-        if (!$this->webhookCoraLimiter->create($request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->webhookCoraLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->json(['success' => true]);
         }
         $evento = $this->cabecalho($request, 'webhook-event-id');

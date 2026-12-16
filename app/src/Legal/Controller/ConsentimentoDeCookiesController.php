@@ -7,6 +7,7 @@ namespace App\Legal\Controller;
 use App\Entity\Auth\User;
 use App\Legal\DTO\RegistrarConsentimentoInput;
 use App\Legal\UseCase\RegistrarConsentimentoDeCookiesUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,7 @@ final class ConsentimentoDeCookiesController extends AbstractController
     #[Route('/cookies/consentimento', name: 'legal_cookies_consentimento', methods: ['POST'])]
     public function __invoke(Request $request, RegistrarConsentimentoDeCookiesUseCase $useCase): Response
     {
-        if (!$this->consentimentoCookiesLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->consentimentoCookiesLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return new Response('', Response::HTTP_TOO_MANY_REQUESTS);
         }
         // O corpo legítimo tem poucas dezenas de bytes; acima de 2 KB nem é lido.

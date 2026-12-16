@@ -7,6 +7,7 @@ namespace App\Auth\Controller;
 use App\Auth\Exception\EntradaPeloGoogleRecusadaException;
 use App\Auth\Infra\GoogleLoginApi;
 use App\Security\GoogleAuthenticator;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,7 @@ final class EntrarComGoogleController extends AbstractController
 
             return $this->redirectToRoute('app_login', $doCadastro ? ['abrir' => 'cadastro'] : []);
         }
-        if (!$this->loginGoogleLimiter->create('ip-' . $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->loginGoogleLimiter->create('ip-' . RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->voltarComErro($request, self::LIMITE);
         }
         $state = bin2hex(random_bytes(16));

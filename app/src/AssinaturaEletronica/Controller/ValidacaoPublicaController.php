@@ -6,6 +6,7 @@ namespace App\AssinaturaEletronica\Controller;
 
 use App\AssinaturaEletronica\Exception\MuitasTentativas;
 use App\AssinaturaEletronica\UseCase\ValidarCodigoUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -75,6 +76,6 @@ final class ValidacaoPublicaController extends AbstractController
 
     private function dentroDoLimite(Request $request): bool
     {
-        return $this->assinaturaValidacaoLimiter->create($request->getClientIp() ?? 'sem-ip')->consume()->isAccepted();
+        return $this->assinaturaValidacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted();
     }
 }

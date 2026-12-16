@@ -11,6 +11,7 @@ use App\MasterMed\Exception\AssinaturaDoMedRecusada;
 use App\MasterMed\Service\RegistroDeSegurancaDoMed;
 use App\MasterMed\Service\VerificacaoDaAssinaturaDoMed;
 use App\MasterMed\UseCase\ReceberFatoDoMedUseCase;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,7 +55,7 @@ final class ApiDeFatosDoMedController extends AbstractController
     #[Route('/api/med/v1/fatos', name: 'master_med_api_fatos', methods: ['POST'])]
     public function receber(Request $request, ReceberFatoDoMedUseCase $useCase): JsonResponse
     {
-        $limite = $this->medFatosIpLimiter->create('ip:' . $request->getClientIp())->consume();
+        $limite = $this->medFatosIpLimiter->create('ip:' . RedeDoCliente::chaveDoPedido($request))->consume();
         if (!$limite->isAccepted()) {
             return $this->limiteDePedidos($limite);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\TrabalhoExterno\Controller;
 
+use App\Shared\Http\RedeDoCliente;
 use App\TrabalhoExterno\Exception\DadosInvalidos;
 use App\TrabalhoExterno\UseCase\InscreverInteressadoUseCase;
 use App\TrabalhoExterno\UseCase\MontarPaginaDeVagasUseCase;
@@ -49,7 +50,7 @@ final class VagasPublicasController extends AbstractController
     public function link(Request $request, string $token): Response
     {
         $resposta = $this->pagina($token);
-        if ($request->isMethod('GET') && $this->vagasVisitaLimiter->create($request->getClientIp() . '|' . $token)->consume()->isAccepted()) {
+        if ($request->isMethod('GET') && $this->vagasVisitaLimiter->create(RedeDoCliente::chaveDoPedido($request) . '|' . $token)->consume()->isAccepted()) {
             $this->metricas->executar(RegistrarMetricaPublicaUseCase::VISITA, $token, (string) $request->headers->get('User-Agent', ''));
         }
 
@@ -65,7 +66,7 @@ final class VagasPublicasController extends AbstractController
     #[Route('/cta', name: 'vagas_publicas_cta', methods: ['POST'], priority: 10)]
     public function cta(Request $request): Response
     {
-        if (!$this->vagasCtaLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->vagasCtaLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return new Response(null, Response::HTTP_TOO_MANY_REQUESTS);
         }
         if (!self::daPropriaOrigem($request)) {
@@ -96,7 +97,7 @@ final class VagasPublicasController extends AbstractController
     #[Route('/alertas', name: 'trabalho_externo_vagas_alertas', methods: ['POST'], priority: 10)]
     public function alertas(Request $request, InscreverInteressadoUseCase $inscrever): JsonResponse
     {
-        if (!$this->vagasAlertasLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->vagasAlertasLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->json(['ok' => false, 'mensagem' => 'Muitas tentativas. Tente de novo daqui a pouco.'], Response::HTTP_TOO_MANY_REQUESTS);
         }
         $corpo = json_decode($request->getContent() ?: '[]', true);

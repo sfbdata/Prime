@@ -7,6 +7,7 @@ namespace App\Auth\Controller;
 use App\Auth\Exception\EntradaPeloFacebookRecusadaException;
 use App\Auth\Infra\FacebookLoginApi;
 use App\Security\FacebookAuthenticator;
+use App\Shared\Http\RedeDoCliente;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,7 +42,7 @@ final class EntrarComFacebookController extends AbstractController
         if (!$this->facebook->ligado()) {
             throw new NotFoundHttpException();
         }
-        if (!$this->loginFacebookLimiter->create('ip-' . $request->getClientIp())->consume()->isAccepted()) {
+        if (!$this->loginFacebookLimiter->create('ip-' . RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
             return $this->voltarComErro($request, self::LIMITE);
         }
         // Link forjado ou sem o token do botão da tela: recusa, sem ir ao Facebook.
