@@ -29,7 +29,7 @@ final class ArquivarAssembleiaUseCase
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
         $this->transacao->executar(function () use ($assembleia, $motivo, $por, $agora): void {
-            foreach ($assembleia->getPautas() as $pauta) {
+            foreach ($assembleia->pautasNaOrdemDaTrava() as $pauta) {
                 $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
             }
             $assembleia->arquivar($motivo, $por, $agora);

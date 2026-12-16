@@ -8,6 +8,7 @@ declare(strict_types=1);
  * espera até ver a conexão do teste parada numa trava: é o instante em que os dois fluxos se cruzam.
  *
  * Com "encerra", em vez de votar ele encerra a pauta: é a presença que chega no instante em que a mesa encerra a última.
+ * Com "segundaPautaId" ele é a presença: lê as duas pautas com FOR SHARE, em id crescente, e depois pede a unidade.
  *
  * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, ids e o pid da conexão do teste). Saída: "pauta" com
  * a primeira trava na mão e, no fim, "confirmou" ou o SQLSTATE da recusa (40P01 = deadlock).
@@ -27,7 +28,8 @@ $observador = $abrir();
 // Se o teste falhar com a unidade presa, o voto desiste (55P03) em vez de esperar para sempre.
 $voto->exec("SET lock_timeout = '15s'");
 $voto->beginTransaction();
-$voto->prepare('SELECT id FROM voto.assembleia_pauta WHERE id = ? FOR UPDATE')->execute([$p['pautaId']]);
+$segunda = $p['segundaPautaId'] ?? null;
+$voto->prepare('SELECT id FROM voto.assembleia_pauta WHERE id = ? FOR ' . (null === $segunda ? 'UPDATE' : 'SHARE'))->execute([$p['pautaId']]);
 fwrite(\STDOUT, "pauta\n");
 fflush(\STDOUT);
 
@@ -43,6 +45,9 @@ do {
 } while (false === $parado->fetchColumn());
 
 try {
+    if (null !== $segunda) {
+        $voto->prepare('SELECT id FROM voto.assembleia_pauta WHERE id = ? FOR SHARE')->execute([$segunda]);
+    }
     if ($p['encerra'] ?? false) {
         $voto->prepare("UPDATE voto.assembleia_pauta SET estado = 'encerrada', encerrada_em = now() WHERE id = ?")->execute([$p['pautaId']]);
     }

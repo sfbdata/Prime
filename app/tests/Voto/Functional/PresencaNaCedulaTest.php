@@ -266,6 +266,34 @@ final class PresencaNaCedulaTest extends JusPrimeWebTestCase
         self::assertNull($this->coluna('presente_em'));
     }
 
+    #[TestDox('Terminal presencial aberto pela equipe logada: o gesto é do participante e conta')]
+    public function testTerminalDaEquipeLogada(): void
+    {
+        $this->abrirPauta();
+        $this->logarComTenant($this->client, $this->pessoaDo($this->escritorio), $this->escritorio);
+        $sessao = $this->client->getSession();
+        $sessao->set('voto_terminal_codigo', $this->assembleia->getCodigoPublico());
+        $sessao->set('voto_terminal_token_hash', hash('sha256', UnidadeDaAssembleiaFactory::tokenDe($this->unidade)));
+        $sessao->save();
+
+        self::assertCount(1, $this->pedir('GET', $this->link())->filter('[data-vc-presenca-url]'));
+        self::assertTrue($this->registrar()['registrada']);
+        self::assertNotNull($this->coluna('link_aberto_em'));
+    }
+
+    #[TestDox('Novo link com a assembleia arquivada no mesmo instante: a presença fica, porque a lista já é a final')]
+    public function testNovoLinkNaoApagaDeArquivada(): void
+    {
+        $this->abrirPauta();
+        $this->gravarOsDois();
+        $presencas = static::getContainer()->get(PresencaDaUnidadeRepository::class);
+        // Arquivada por fora: a cópia em memória ainda está em andamento.
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia SET arquivada_em = NOW() WHERE id = ?', [$this->assembleia->getId()]);
+
+        self::assertFalse($presencas->apagarPresenca($this->unidade));
+        self::assertNotNull($this->coluna('presente_em'));
+    }
+
     #[TestDox('A linha da cédula: avisa antes, confirma com a hora depois, e sem a hora para quem só votou')]
     public function testLinhaNaCedula(): void
     {

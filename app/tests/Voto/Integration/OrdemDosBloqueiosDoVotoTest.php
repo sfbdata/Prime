@@ -12,9 +12,12 @@ use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Service\TokenDaUnidade;
+use App\Voto\UseCase\ArquivarAssembleiaUseCase;
+use App\Voto\UseCase\EncerrarPautaPorPrazoVencidoUseCase;
 use App\Voto\UseCase\EnviarMensagemAMesaPeloLinkUseCase;
 use App\Voto\UseCase\RegistrarOcorrenciaDaVotacaoUseCase;
 use App\Voto\UseCase\RegistrarPresencaUseCase;
+use App\Voto\UseCase\ReiniciarSimulacaoDaAssembleiaUseCase;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
@@ -107,6 +110,64 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
         }
     }
 
+    /** A mesa moveu a segunda pauta para cima: a ordem da tela é o contrário da ordem dos ids, que é a da presença. */
+    #[TestDox('$_dataName no mesmo instante de uma presença, com as pautas fora da ordem dos ids: nenhum dos dois é recusado')]
+    #[DataProvider('fluxosDeVariasPautas')]
+    public function testFluxoDeVariasPautasTravaNaOrdemDaPresenca(string $fluxo): void
+    {
+        $vencidas = EncerrarPautaPorPrazoVencidoUseCase::class === $fluxo;
+        $cenario = $this->cenarioConfirmadoPorFora(aberta: $vencidas, vencida: $vencidas, simulacao: ReiniciarSimulacaoDaAssembleiaUseCase::class === $fluxo, segundaPauta: true);
+        self::assertLessThan($cenario['segundaPautaId'], $cenario['pautaId']);
+        $conexao = $this->em()->getConnection();
+        $conexao->beginTransaction();
+        try {
+            $conexao->executeStatement("SET LOCAL lock_timeout = '15s'");
+            $presenca = $this->votarEmOutroProcesso($cenario + ['pid' => (int) $conexao->fetchOne('SELECT pg_backend_pid()')], $canais);
+            try {
+                self::assertSame('pauta', trim((string) fgets($canais[1])), 'a presença travou a primeira pauta');
+                $recusa = null;
+                try {
+                    $this->executarFluxo($fluxo, $cenario);
+                } catch (DriverException $erro) {
+                    $recusa = $erro->getSQLState();
+                }
+            } finally {
+                $fim = trim((string) stream_get_contents($canais[1]) . (string) stream_get_contents($canais[2]));
+                proc_close($presenca);
+            }
+
+            self::assertSame([null, 'confirmou'], [$recusa, $fim], 'nenhum dos dois pode ser recusado (40P01 = deadlock)');
+        } finally {
+            try {
+                $conexao->rollBack();
+            } finally {
+                $this->apagarPorFora($cenario['tenantId']);
+            }
+        }
+    }
+
+    /** @return iterable<string, array{class-string}> */
+    public static function fluxosDeVariasPautas(): iterable
+    {
+        yield 'arquivar' => [ArquivarAssembleiaUseCase::class];
+        yield 'reiniciar a simulação' => [ReiniciarSimulacaoDaAssembleiaUseCase::class];
+        yield 'encerrar por prazo vencido' => [EncerrarPautaPorPrazoVencidoUseCase::class];
+    }
+
+    /** @param array{tenantId: int, assembleiaId: int} $cenario */
+    private function executarFluxo(string $fluxo, array $cenario): void
+    {
+        $container = static::getContainer();
+        $assembleia = $this->em()->find(Assembleia::class, $cenario['assembleiaId']);
+        self::assertInstanceOf(Assembleia::class, $assembleia);
+        match ($fluxo) {
+            ArquivarAssembleiaUseCase::class => $container->get(ArquivarAssembleiaUseCase::class)->executar($assembleia->getTenant(), $cenario['assembleiaId'], 'Assembleia terminada', 'Mesa'),
+            ReiniciarSimulacaoDaAssembleiaUseCase::class => $container->get(ReiniciarSimulacaoDaAssembleiaUseCase::class)->executar($assembleia->getTenant(), $cenario['assembleiaId']),
+            EncerrarPautaPorPrazoVencidoUseCase::class => self::assertSame(2, $container->get(EncerrarPautaPorPrazoVencidoUseCase::class)->executar($assembleia)),
+            default => self::fail($fluxo),
+        };
+    }
+
     /** @return iterable<string, array{bool, bool}> */
     public static function presencas(): iterable
     {
@@ -158,8 +219,8 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
         return $voto;
     }
 
-    /** @return array{token: string, pautaId: int, unidadeId: int, tenantId: int} */
-    private function cenarioConfirmadoPorFora(bool $aberta = false): array
+    /** @return array{token: string, pautaId: int, segundaPautaId: int|null, unidadeId: int, assembleiaId: int, tenantId: int} */
+    private function cenarioConfirmadoPorFora(bool $aberta = false, bool $vencida = false, bool $simulacao = false, bool $segundaPauta = false): array
     {
         $doTeste = $this->em();
         $this->parametros = array_intersect_key($doTeste->getConnection()->getParams(), array_flip(['driver', 'host', 'port', 'dbname', 'user', 'password', 'charset', 'serverVersion']));
@@ -176,17 +237,26 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
         $pauta = new PautaDaAssembleia($assembleia, 1, 'Aprovação das contas');
         $opcoes = [new OpcaoDaPauta($pauta, 1, 'Sim', false), new OpcaoDaPauta($pauta, 2, 'Não', false)];
         $unidade = new UnidadeDaAssembleia($assembleia, '101', $semente, $tokens->hash($token), 'A', null, null, 'Pessoa de teste');
-        $assembleia->publicar(new \DateTimeImmutable('-1 hour'));
-        if ($aberta) {
-            $pauta->abrir('Gestor', 1, null, new \DateTimeImmutable('-30 minutes'));
+        $pautas = [$pauta];
+        if ($segundaPauta) {
+            $pautas[] = new PautaDaAssembleia($assembleia, 1, 'Obras');
+            $pauta->reposicionar(2);
+            array_push($opcoes, new OpcaoDaPauta($pautas[1], 1, 'Sim', false), new OpcaoDaPauta($pautas[1], 2, 'Não', false));
         }
-        foreach ([$tenant, $liberacao, $assembleia, $pauta, ...$opcoes, $unidade] as $entidade) {
+        if ($simulacao) {
+            $assembleia->definirSimulacao(true);
+        }
+        $assembleia->publicar(new \DateTimeImmutable('-1 hour'));
+        foreach ($aberta ? $pautas : [] as $item) {
+            $item->abrir('Gestor', 1, $vencida ? new \DateTimeImmutable('-5 minutes') : null, new \DateTimeImmutable('-30 minutes'));
+        }
+        foreach ([$tenant, $liberacao, $assembleia, ...$pautas, ...$opcoes, $unidade] as $entidade) {
             $em->persist($entidade);
         }
         $em->flush();
         $conexao->close();
 
-        return ['token' => $token, 'pautaId' => (int) $pauta->getId(), 'unidadeId' => (int) $unidade->getId(), 'tenantId' => (int) $tenant->getId()];
+        return ['token' => $token, 'pautaId' => (int) $pauta->getId(), 'segundaPautaId' => isset($pautas[1]) ? (int) $pautas[1]->getId() : null, 'unidadeId' => (int) $unidade->getId(), 'assembleiaId' => (int) $assembleia->getId(), 'tenantId' => (int) $tenant->getId()];
     }
 
     /** O resto do cenário cai em cascata com o escritório. */

@@ -59,12 +59,12 @@ final class CedulaController extends AbstractController
     #[Route('', name: 'voto_assembleia_cedula', methods: ['GET'])]
     public function cedula(Request $request, string $token): Response
     {
-        $cedula = $this->montar->executar($token, $this->logado());
+        $cedula = $this->montar->executar($token, $this->logado($request));
         if (null === $cedula) {
             return $this->naoEncontrada($request);
         }
         if ($cedula->faltaRegistrarAbertura && self::abertaDeVerdade($request)) {
-            $this->abertura->executar($token, $this->logado());
+            $this->abertura->executar($token, $this->logado($request));
         }
 
         return $this->protegida($this->render('voto/cedula/cedula.html.twig', [
@@ -108,7 +108,7 @@ final class CedulaController extends AbstractController
             return $this->protegida(new JsonResponse(['registrada' => false], Response::HTTP_FORBIDDEN));
         }
         try {
-            return $this->protegida(new JsonResponse($this->presenca->executar($token, $this->logado())->paraJson()));
+            return $this->protegida(new JsonResponse($this->presenca->executar($token, $this->logado($request))->paraJson()));
         } catch (CedulaNaoEncontradaException) {
             $aceito = $this->votoCedulaInvalidoLimiter->create($request->getClientIp())->consume()->isAccepted();
 
@@ -193,8 +193,15 @@ final class CedulaController extends AbstractController
             && !str_contains(strtolower($request->headers->get('Sec-Purpose', '') . $request->headers->get('Purpose', '')), 'prefetch');
     }
 
-    private function logado(): ?User
+    /**
+     * Quem está logado, para não contar a equipe que só confere o link. No terminal presencial a conta é de quem ligou o
+     * aparelho, e quem usa a cédula é o participante: vale como ninguém logado.
+     */
+    private function logado(Request $request): ?User
     {
+        if ($request->hasPreviousSession() && $request->getSession()->has('voto_terminal_codigo')) {
+            return null;
+        }
         $usuario = $this->getUser();
 
         return $usuario instanceof User ? $usuario : null;

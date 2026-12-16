@@ -17,6 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
 class PresencaDaUnidadeRepository
 {
     private const FORMATO = 'Y-m-d H:i:s';
+    /** Lido do banco, e não da assembleia em memória, que pode ter sido arquivada durante a espera pelas pautas. */
+    private const NAO_ARQUIVADA = 'EXISTS (SELECT 1 FROM voto.assembleia a WHERE a.id = assembleia_id AND a.arquivada_em IS NULL)';
 
     public function __construct(private readonly EntityManagerInterface $em)
     {
@@ -37,7 +39,7 @@ class PresencaDaUnidadeRepository
     {
         return 1 === $this->executar('UPDATE voto.assembleia_unidade SET presente_em = :agora
             WHERE id = :id AND tenant_id = :tenant AND token_hash = :hash AND apta = TRUE AND presente_em IS NULL
-                AND EXISTS (SELECT 1 FROM voto.assembleia a WHERE a.id = assembleia_id AND a.arquivada_em IS NULL)', $unidade, $agora);
+                AND ' . self::NAO_ARQUIVADA, $unidade, $agora);
     }
 
     /** A hora da presença gravada pelo link vigente, lida do banco; null se não há. */
@@ -60,11 +62,15 @@ class PresencaDaUnidadeRepository
         );
     }
 
-    /** "Gerar novo link" com a assembleia em andamento: a presença pelo link antigo não é confiável. Devolve se havia. */
+    /**
+     * "Gerar novo link" com a assembleia em andamento: a presença pelo link antigo não é confiável. Devolve se havia. A
+     * assembleia arquivada no mesmo instante fica como terminou: a lista final não muda.
+     */
     public function apagarPresenca(UnidadeDaAssembleia $unidade): bool
     {
         return 1 === (int) $this->em->getConnection()->executeStatement(
-            'UPDATE voto.assembleia_unidade SET presente_em = NULL WHERE id = :id AND tenant_id = :tenant AND token_hash = :hash AND presente_em IS NOT NULL',
+            'UPDATE voto.assembleia_unidade SET presente_em = NULL
+                WHERE id = :id AND tenant_id = :tenant AND token_hash = :hash AND presente_em IS NOT NULL AND ' . self::NAO_ARQUIVADA,
             self::chaves($unidade),
         );
     }

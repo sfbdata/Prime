@@ -107,6 +107,9 @@ uma lista final já emitida. A ordem é a do voto (pauta, depois unidade) e a da
 então não cria espera cruzada. `FOR SHARE` não faz uma presença esperar a outra; ela só espera o voto em curso naquela
 pauta.
 
+Arquivar, reiniciar a simulação e encerrar por prazo vencido travavam as pautas na ordem da tela, que a mesa pode mudar.
+Com a presença travando por id, os dois lados se bloqueariam. Os três passam a usar `Assembleia::pautasNaOrdemDaTrava()`.
+
 **Limite:** `voto_cedula_presenca`, 10 por minuto, com o token como chave. Por IP não serve: no salão todos usam o mesmo
 wi-fi.
 
@@ -127,6 +130,7 @@ seria contado. Não há como excluir isso sem um clique de confirmação, que o 
 
 - **Equipe conferindo o link:** pessoa logada com vínculo no escritório da assembleia, ou o Master, não grava nenhum dos
   dois fatos. Se ela também for eleitora, o voto a torna presente. Fora do login o sistema não tem como saber.
+  No terminal presencial a conta logada é de quem ligou o aparelho, e quem usa a cédula é o participante: ali conta.
 - **Unidade não apta:** grava "Abriu o link", não grava presença. O art. 1.335, III, do Código Civil exige estar quite
   para participar e votar. Se o conselho a tornar apta, o próximo gesto registra. O contrário
   não acontece: a lista de unidades trava na primeira abertura, então quem tem presença não deixa de ser apto.
@@ -152,7 +156,8 @@ presença. No terminal presencial, a rota nova entra na trava que impede voltar 
   não tem janela de confirmação: quando havia presença, o aviso de sucesso diz que ela foi apagada.
 - **E-mail trocado:** a abertura provava a chegada ao endereço antigo. O link é o mesmo, então a presença fica.
 - O apagar usa a ordem de travas do 6.2 e um UPDATE depois da semente nova, como `zerarMarcaDoEnvio()` já faz. Gravação
-  atrasada do link antigo não pega, porque exige o `token_hash` vigente.
+  atrasada do link antigo não pega, porque exige o `token_hash` vigente. Assembleia arquivada no mesmo instante fica como
+  terminou: o apagar confere isso no banco.
 
 ## 8. Lista de presença
 
@@ -248,7 +253,8 @@ Todas aprovadas em 16/12/2026.
    assembleia sem `presente_em` são idênticos aos de hoje.
 7. **Lista final nova:** depois do fim, POST de presença e novo link não mudam a lista nem a conferência.
 8. Corrida no banco: presença contra encerramento da última pauta, e presença contra voto da mesma unidade, sem
-   presença tardia e sem espera cruzada.
+   presença tardia e sem espera cruzada. Com as pautas fora da ordem dos ids, presença contra arquivar, reiniciar a
+   simulação e encerrar por prazo.
 9. Cada linha da tabela da seção 7, com gravação atrasada do link antigo.
 10. Pessoa da equipe logada e Master não gravam; pessoa logada de outro escritório grava.
 11. Unidade não apta: abre o link, não vira presente; depois da decisão do conselho, vira.
