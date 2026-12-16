@@ -11,9 +11,11 @@ use Doctrine\Migrations\AbstractMigration;
  * Documentos da pasta enviados ao FinBlue, B3 (D1): a resposta a "Enviar ao FinBlue?" em quatro colunas nulas de
  * `pasta_documento` (a resposta, o tipo que a pergunta mostrou, quem respondeu e quando).
  *
- * Peso: as colunas nascem nulas e sem valor padrão, então o PostgreSQL só muda o catálogo, sem reescrever a tabela. A FK
- * e o índice leem a tabela uma vez; nesse intervalo, curto, as gravações em `pasta_documento` esperam. É o mesmo caminho
- * do `assinado_por_id` (Version20261020151000).
+ * Peso: as colunas nascem nulas e sem valor padrão, então o PostgreSQL só muda o catálogo, sem reescrever a tabela. Mas o
+ * ALTER TABLE pede ACCESS EXCLUSIVE em `pasta_documento` e a trava dura até o COMMIT da migration (ela roda numa transação
+ * só), não só durante o ALTER: leituras e gravações da tabela esperam. A FK e o índice leem a tabela uma vez dentro dessa
+ * mesma janela, e a FK ainda trava a gravação em "user" (SHARE ROW EXCLUSIVE). É o mesmo caminho do `assinado_por_id`
+ * (Version20261020151000); rode em horário calmo.
  *
  * O down apaga as respostas dadas.
  */
