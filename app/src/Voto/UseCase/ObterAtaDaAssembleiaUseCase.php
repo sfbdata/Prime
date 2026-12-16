@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\AtaDaAssembleia;
 use App\Voto\DTO\AvaliacaoNaLista;
+use App\Voto\DTO\InclusaoDepoisDaAbertura;
 use App\Voto\DTO\LinhaDaRelacaoDeVotantes;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OcorrenciaDaUnidade;
@@ -64,7 +65,29 @@ final class ObterAtaDaAssembleiaUseCase
 
         $avaliacoes = $comVotantes && null !== $ator ? $this->avaliacoes($assembleia, $ator) : [];
 
-        return new AtaDaAssembleia($this->leitura->montar($assembleia), $agora ?? new \DateTimeImmutable(), $emitidaPor, $relacao, $blocos, $avaliacoes, ...$this->ocorrenciasDosEleitores($assembleia, $ator));
+        return new AtaDaAssembleia($this->leitura->montar($assembleia), $agora ?? new \DateTimeImmutable(), $emitidaPor, $relacao, $blocos, $avaliacoes, ...[...$this->ocorrenciasDosEleitores($assembleia, $ator), $this->inclusoes($assembleia, $ator)]);
+    }
+
+    /**
+     * "Inclusões depois da abertura" (spec voto-incluir-participante-1612, seção 8): a unidade, o motivo e quem incluiu só
+     * saem para quem pode ver a relação de votantes; para os demais, e sem `$ator`, só a quantidade e as horas.
+     *
+     * @return list<InclusaoDepoisDaAbertura>
+     */
+    private function inclusoes(Assembleia $assembleia, ?User $ator): array
+    {
+        $incluidas = $assembleia->inclusoesDepoisDaAbertura();
+        if ([] === $incluidas) {
+            return [];
+        }
+        $comDetalhes = null !== $ator && $this->acesso->podeVerRelacao($ator, $assembleia);
+        $repetidas = IdentificacaoDaUnidade::repetidas(array_values($assembleia->getUnidades()->toArray()));
+
+        return array_map(static function (UnidadeDaAssembleia $u) use ($comDetalhes, $repetidas): InclusaoDepoisDaAbertura {
+            $inclusao = InclusaoDepoisDaAbertura::deUnidade($u, IdentificacaoDaUnidade::exibir($u, isset($repetidas[$u->getIdentificacao()])));
+
+            return $comDetalhes ? $inclusao : $inclusao->semDetalhes();
+        }, $incluidas);
     }
 
     /**
@@ -150,10 +173,10 @@ final class ObterAtaDaAssembleiaUseCase
         foreach ($participacoes as $participacao) {
             $votouEm[(int) $participacao->getUnidade()->getId()] = $participacao->getRegistradaEm();
         }
-        $repetidas = IdentificacaoDaUnidade::repetidas($unidades);
+        $repetidas = IdentificacaoDaUnidade::repetidasNaPauta($unidades, $pauta);
         $linhas = [];
         foreach ($unidades as $unidade) {
-            if (!$pauta->aceitaBloco($unidade->getBloco())) {
+            if (!$pauta->aceitaUnidade($unidade)) {
                 continue;
             }
             $em = $votouEm[(int) $unidade->getId()] ?? null;

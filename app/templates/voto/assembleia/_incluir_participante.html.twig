@@ -1,0 +1,45 @@
+{#
+    "Incluir participante" com a assembleia iniciada (spec voto-incluir-participante-1612): o botão e a janela com os
+    campos da lista, o motivo e o que a inclusão muda. Só a Administração vê (`voto_gere_equipe`), com a lista travada e
+    a assembleia em andamento. É a .vModAbrir do Voto (voto-janela.js); nada é gravado antes do POST de "Confirmar
+    inclusão". Contexto: `a` (assembleia), `token` (CSRF), `pede_cpf` (portal por nome e CPF).
+#}
+{% set t = 'voto.assembleia.gestor.unidades.' %}
+{% set na_ordem = a.pautas|filter(p => not p.retirada) %}
+{% set votam = na_ordem|filter(p => not p.encerrada) %}
+{% set encerradas = na_ordem|filter(p => p.encerrada) %}
+<div class="voto-acoes">
+    <button type="button" class="vB vP" data-voto-janela="#janela-incluir-participante"><i class="bi bi-person-plus"></i>{{ (t ~ 'incluir.botao')|trans }}</button>
+</div>
+<div class="vModAbrir" id="janela-incluir-participante" data-voto-janela-raiz hidden>
+    <div class="vModC" role="dialog" aria-modal="true" aria-labelledby="janela-incluir-participante-titulo">
+        <div class="vH"><i class="bi bi-person-plus"></i><span id="janela-incluir-participante-titulo">{{ (t ~ 'incluir.botao')|trans }}</span></div>
+        <form method="post" class="vModCorpo" action="{{ path('voto_assembleia_unidade_incluir', {id: a.id}) }}" data-voto-incluir-participante>
+            <input type="hidden" name="_token" value="{{ token }}">
+            <label class="vL">{{ a.nomeDaUnidade }}<input class="vF" type="text" name="identificacao" maxlength="80" required></label>
+            <label class="vL">{{ a.nomeDoBloco }}<input class="vF" type="text" name="bloco" maxlength="40"></label>
+            {% if a.porFracao %}<label class="vL">{{ (t ~ 'campo_fracao')|trans }}<input class="vF" type="text" name="fracao" inputmode="decimal" required></label>{% endif %}
+            <label class="vL">{{ (t ~ 'campo_responsavel')|trans }}<input class="vF" type="text" name="responsavel" maxlength="160"></label>
+            <label class="vL">{{ (t ~ 'campo_email')|trans }}<input class="vF" type="email" name="email" maxlength="180"></label>
+            <label class="vL">{{ (t ~ 'campo_telefone')|trans }}<input class="vF" type="text" name="telefone" maxlength="25" inputmode="tel"></label>
+            <label class="vL">{{ (t ~ 'campo_cpf')|trans }}<input class="vF" type="text" name="cpf" maxlength="14" inputmode="numeric" autocomplete="off"{{ pede_cpf ? ' required' }}></label>
+            <label class="vL">{{ (t ~ 'incluir.motivo')|trans }}<textarea class="vF" name="motivo" rows="3" minlength="5" maxlength="500" required></textarea></label>
+            <div class="voto-texto">{{ (t ~ 'incluir.motivo_dica')|trans }}</div>
+            <div data-voto-incluir-votam>
+                <b>{{ (t ~ 'incluir.vai_votar')|trans }}</b>
+                <ul>{% for p in votam %}<li>{{ p.titulo }}{% if p.grupos is not empty %} {{ (t ~ 'incluir.so_grupos')|trans({grupos: p.grupos|join(', ')}) }}{% endif %}</li>{% endfor %}</ul>
+            </div>
+            {% if encerradas is not empty %}
+                <div data-voto-incluir-encerradas>
+                    <b>{{ (t ~ 'incluir.nao_vota')|trans }}</b>
+                    <ul>{% for p in encerradas %}<li>{{ p.titulo }}</li>{% endfor %}</ul>
+                </div>
+            {% endif %}
+            <div class="vAviso">{{ (t ~ 'incluir.aviso')|trans }}</div>
+            <div class="vModRodape">
+                <button type="button" class="vB" data-voto-janela-fechar>{{ (t ~ 'cancelar_edicao')|trans }}</button>
+                <button type="submit" class="vB vP"><i class="bi bi-check-lg"></i>{{ (t ~ 'incluir.confirmar')|trans }}</button>
+            </div>
+        </form>
+    </div>
+</div>

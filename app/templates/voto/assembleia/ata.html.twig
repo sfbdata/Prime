@@ -176,6 +176,17 @@
         </section>
     {% endfor %}
 
+    {# Inclusões depois da abertura: só quando houver; a unidade e o motivo só para quem vê a relação de votantes. #}
+    {% if ata.inclusoes is not empty %}
+        <h2>{{ 'voto.assembleia.gestor.ata.inclusoes_titulo'|trans }}</h2>
+        <p>{{ 'voto.assembleia.gestor.ata.inclusoes_texto'|trans({n: ata.inclusoes|length}) }}</p>
+        <ul data-voto-ata-inclusoes>
+            {% for i in ata.inclusoes %}
+                <li>{{ (i.unidade is not null ? 'voto.assembleia.gestor.ata.inclusao_item' : 'voto.assembleia.gestor.ata.inclusao_item_sem_detalhes')|trans({versao: i.versao, data: i.em|date(dh), por: i.porNome, unidade: i.unidade, motivo: i.motivo}) }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
     {# Ocorrências e avaliações de aptidão (H297/H401): só as ocorrências com avaliação; antes do termo, como o desenho. #}
     {% if ata.avaliacoes is not empty %}
         <h2>{{ 'voto.assembleia.gestor.ata.ocorrencias_titulo'|trans }}</h2>

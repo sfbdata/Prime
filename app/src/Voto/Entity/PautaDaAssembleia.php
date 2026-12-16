@@ -169,6 +169,13 @@ class PautaDaAssembleia implements TenantAware, Auditavel
     #[ORM\Column(length: 12, enumType: SigiloDoVoto::class, options: ['default' => 'secreto'])]
     private SigiloDoVoto $sigilo = SigiloDoVoto::Secreto;
 
+    /**
+     * A última versão da lista de unidades que vale nesta pauta; nula = a lista inteira. Quem a grava é a INCLUSÃO de
+     * participante, nas pautas já encerradas, e não o encerramento ({@see Assembleia::registrarInclusao()}).
+     */
+    #[ORM\Column(type: 'integer', nullable: true)]
+    private ?int $versaoDaLista = null;
+
     /** @var Collection<int, OpcaoDaPauta> */
     #[ORM\OneToMany(mappedBy: 'pauta', targetEntity: OpcaoDaPauta::class, cascade: ['persist'])]
     #[ORM\OrderBy(['abstencao' => 'ASC', 'numero' => 'ASC', 'id' => 'ASC'])]
@@ -733,6 +740,35 @@ class PautaDaAssembleia implements TenantAware, Auditavel
         return false;
     }
 
+    /**
+     * A unidade faz parte desta pauta: é de um bloco apto ({@see aceitaBloco()}) e já estava na lista quando a pauta
+     * encerrou. É a regra que todo leitor usa; a mesma conta em SQL está em
+     * {@see \App\Voto\Repository\UnidadeDaAssembleiaRepository::totaisAptos()}.
+     */
+    public function aceitaUnidade(UnidadeDaAssembleia $unidade): bool
+    {
+        return $this->jaEstavaNaLista($unidade) && $this->aceitaBloco($unidade->getBloco());
+    }
+
+    /** A unidade já estava na lista quando a pauta encerrou (sem olhar o bloco); na pauta não encerrada, sempre. */
+    public function jaEstavaNaLista(UnidadeDaAssembleia $unidade): bool
+    {
+        return null === $this->versaoDaLista || $unidade->getVersaoDaLista() <= $this->versaoDaLista;
+    }
+
+    public function getVersaoDaLista(): ?int
+    {
+        return $this->versaoDaLista;
+    }
+
+    /** @internal Chamado só por {@see Assembleia::registrarInclusao()}. A pauta encerrada fica com a versão da 1ª inclusão depois dela. */
+    public function fixarVersaoDaLista(int $versao): void
+    {
+        if (EstadoDaPauta::Encerrada === $this->estado) {
+            $this->versaoDaLista ??= $versao;
+        }
+    }
+
     public function getOrdemDasCandidaturas(): OrdemDasCandidaturas
     {
         return $this->ordemDasCandidaturas;
@@ -810,6 +846,7 @@ class PautaDaAssembleia implements TenantAware, Auditavel
         $this->retiradaEm = null;
         $this->retiradaMotivo = null;
         $this->retiradaPorNome = null;
+        $this->versaoDaLista = null;
         $this->nulosUnidades = 0;
         $this->nulosPeso = '0.000000';
     }

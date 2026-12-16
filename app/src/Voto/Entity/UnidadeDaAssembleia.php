@@ -31,6 +31,7 @@ use function Symfony\Component\String\u;
 #[ORM\Table(name: 'assembleia_unidade', schema: 'voto')]
 #[ORM\UniqueConstraint(name: 'uniq_voto_assembleia_unidade_token', columns: ['token_hash'])]
 #[ORM\UniqueConstraint(name: 'uniq_voto_assembleia_unidade_identificacao', columns: ['assembleia_id', 'bloco', 'identificacao'])]
+#[ORM\UniqueConstraint(name: 'uniq_voto_assembleia_unidade_versao', columns: ['assembleia_id', 'versao_da_lista'], options: ['where' => '(versao_da_lista > 1)'])]
 class UnidadeDaAssembleia implements TenantAware
 {
     /** Situações que permitem votar, já sem acento e em minúsculas. Vazia também permite. */
@@ -68,6 +69,28 @@ class UnidadeDaAssembleia implements TenantAware
 
     #[ORM\Column(type: 'smallint', options: ['default' => 0])]
     private int $codigoPedidos = 0;
+
+    /**
+     * A versão da lista em que a unidade entrou: 1 é a lista travada na abertura; cada inclusão posterior cria a seguinte
+     * (spec voto-incluir-participante-1612). A pauta encerrada antes da inclusão não conta a unidade
+     * ({@see PautaDaAssembleia::aceitaUnidade()}).
+     */
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
+    private int $versaoDaLista = Assembleia::VERSAO_DA_ABERTURA;
+
+    /** Só nas incluídas depois da abertura, como os três campos seguintes. */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $incluidaEm = null;
+
+    #[ORM\Column(length: 180, nullable: true)]
+    private ?string $incluidaPorNome = null;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $inclusaoMotivo = null;
+
+    /** Hash da lista inteira logo depois desta inclusão; o da abertura fica em {@see Assembleia::getHashDaLista()}. */
+    #[ORM\Column(length: 64, nullable: true, options: ['fixed' => true])]
+    private ?string $inclusaoHash = null;
 
     /** Chamado com a unidade travada. O sexto pedido na mesma hora não substitui o código vigente. */
     public function emitirCodigo(string $hash, string $desafioHash, \DateTimeImmutable $agora): bool
@@ -232,13 +255,31 @@ class UnidadeDaAssembleia implements TenantAware
         $this->codigoExpiraEm = null;
     }
 
-    /** Reiniciar a simulação: link novo (o antigo deixa de valer) e a unidade volta a "ainda não recebeu", sem código pendente. */
+    /**
+     * Reiniciar a simulação: link novo (o antigo deixa de valer) e a unidade volta a "ainda não recebeu", sem código
+     * pendente. A incluída depois da abertura passa a fazer parte da lista inicial: a próxima abertura trava todas.
+     */
     public function reiniciarAcesso(string $semente, string $tokenHash): void
     {
         $this->trocarSemente($semente, $tokenHash);
         $this->codigoTentativas = 0;
         $this->codigoJanelaEm = null;
         $this->codigoPedidos = 0;
+        $this->versaoDaLista = Assembleia::VERSAO_DA_ABERTURA;
+        $this->incluidaEm = null;
+        $this->incluidaPorNome = null;
+        $this->inclusaoMotivo = null;
+        $this->inclusaoHash = null;
+    }
+
+    /** @internal Chamado só por {@see Assembleia::registrarInclusao()}, que confere as regras e conhece a versão. */
+    public function marcarInclusao(int $versao, string $motivo, string $porNome, \DateTimeImmutable $em, string $hash): void
+    {
+        $this->versaoDaLista = $versao;
+        $this->inclusaoMotivo = $motivo;
+        $this->incluidaPorNome = mb_substr($porNome, 0, 180);
+        $this->incluidaEm = $em;
+        $this->inclusaoHash = $hash;
     }
 
     public function registrarEnvioDoLink(?\DateTimeImmutable $em = null): void
@@ -354,6 +395,36 @@ class UnidadeDaAssembleia implements TenantAware
         }
 
         return [] === $limpa ? null : $limpa;
+    }
+
+    public function getVersaoDaLista(): int
+    {
+        return $this->versaoDaLista;
+    }
+
+    public function incluidaDepoisDaAbertura(): bool
+    {
+        return $this->versaoDaLista > Assembleia::VERSAO_DA_ABERTURA;
+    }
+
+    public function getIncluidaEm(): ?\DateTimeImmutable
+    {
+        return $this->incluidaEm;
+    }
+
+    public function getIncluidaPorNome(): ?string
+    {
+        return $this->incluidaPorNome;
+    }
+
+    public function getInclusaoMotivo(): ?string
+    {
+        return $this->inclusaoMotivo;
+    }
+
+    public function getInclusaoHash(): ?string
+    {
+        return $this->inclusaoHash;
     }
 
     public function getSemente(): string

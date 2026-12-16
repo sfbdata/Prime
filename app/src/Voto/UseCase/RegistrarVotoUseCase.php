@@ -143,7 +143,7 @@ final class RegistrarVotoUseCase
             // A transação grava o encerramento e confirma; a recusa sai depois dela.
             return [self::PRAZO_ENCERRADO, null, null];
         }
-        if (!$pauta->aceitaBloco($unidade->getBloco())) {
+        if (!$pauta->aceitaUnidade($unidade)) {
             throw new OperacaoInvalidaNaAssembleiaException(self::UNIDADE_FORA_DO_GRUPO);
         }
         $escolhidas = $this->opcoesQueAceitamVoto($pauta, $input->opcoesIds, $agora, [] !== $input->numerosNulos);

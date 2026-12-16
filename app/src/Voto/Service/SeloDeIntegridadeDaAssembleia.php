@@ -8,6 +8,7 @@ use App\Voto\DTO\SeloDeIntegridade;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OpcaoDaPauta;
 use App\Voto\Entity\PautaDaAssembleia;
+use App\Voto\Entity\UnidadeDaAssembleia;
 
 /**
  * Selo de integridade da assembleia (spec voto-excluir-historico-0912, seção 4): SHA-256 do JSON canônico com a
@@ -47,12 +48,28 @@ final class SeloDeIntegridadeDaAssembleia
                 'codigos' => $codigos[$id] ?? [],
             ];
         }
-        $json = json_encode([
+        $selado = [
             'assembleia' => ['id' => (int) $assembleia->getId(), 'codigo_publico' => $assembleia->getCodigoPublico(), 'hash_da_lista' => $assembleia->getHashDaLista()],
             'pautas' => $canonico,
-        ], self::JSON);
+        ];
+        // Só quando houve inclusão depois da abertura: o selo das demais assembleias continua idêntico ao de antes.
+        $inclusoes = self::inclusoes($assembleia);
+        if ([] !== $inclusoes) {
+            $selado['inclusoes'] = $inclusoes;
+        }
+        $json = json_encode($selado, self::JSON);
 
         return new SeloDeIntegridade($json, hash('sha256', $json), $trilha);
+    }
+
+    /** @return list<array{versao: int, incluida_em: string|null, hash: string|null}> na ordem das versões da lista */
+    private static function inclusoes(Assembleia $assembleia): array
+    {
+        return array_map(static fn (UnidadeDaAssembleia $u): array => [
+            'versao' => $u->getVersaoDaLista(),
+            'incluida_em' => $u->getIncluidaEm()?->format(\DATE_ATOM),
+            'hash' => $u->getInclusaoHash(),
+        ], $assembleia->inclusoesDepoisDaAbertura());
     }
 
     /**

@@ -36,6 +36,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_voto_assembleia_codigo_publico', columns: ['codigo_publico'])]
 class Assembleia implements TenantAware, Auditavel
 {
+    /** A lista travada na abertura; cada inclusão posterior é a versão seguinte. */
+    public const VERSAO_DA_ABERTURA = 1;
+
     /** Quantas unidades sem fração a recusa nomeia; as demais viram "e mais N". */
     private const MAXIMO_DE_UNIDADES_NA_MENSAGEM = 5;
 
@@ -564,6 +567,36 @@ class Assembleia implements TenantAware, Auditavel
     }
 
     /**
+     * Registra a unidade incluída com a assembleia iniciada (spec voto-incluir-participante-1612, seção 3): as pautas já
+     * encerradas ficam presas à versão atual da lista e a unidade abre a seguinte. O hash e a hora da lista da abertura
+     * não mudam. Quem chama já travou todas as pautas e conferiu {@see aceitaInclusao()}.
+     *
+     * @param int $versaoAtual a maior versão da lista gravada no banco, lida com as pautas travadas
+     */
+    public function registrarInclusao(UnidadeDaAssembleia $unidade, int $versaoAtual, string $motivo, string $porNome, \DateTimeImmutable $agora): void
+    {
+        foreach ($this->pautas as $pauta) {
+            $pauta->fixarVersaoDaLista($versaoAtual);
+        }
+        $unidade->marcarInclusao($versaoAtual + 1, $motivo, $porNome, $agora, self::hashDasUnidades($this->unidades->toArray()));
+    }
+
+    /** @return list<UnidadeDaAssembleia> as incluídas com a assembleia iniciada, na ordem das versões da lista */
+    public function inclusoesDepoisDaAbertura(): array
+    {
+        $incluidas = array_values(array_filter($this->unidades->toArray(), static fn (UnidadeDaAssembleia $u): bool => $u->incluidaDepoisDaAbertura()));
+        usort($incluidas, static fn (UnidadeDaAssembleia $x, UnidadeDaAssembleia $y): int => $x->getVersaoDaLista() <=> $y->getVersaoDaLista());
+
+        return $incluidas;
+    }
+
+    /** Dá para incluir participante agora: a votação já começou (antes disso vale a lista) e a assembleia não acabou. */
+    public function aceitaInclusao(?\DateTimeImmutable $agora = null): bool
+    {
+        return EstadoDaAssembleia::Publicada === $this->estado && !$this->podeAlterarUnidades() && !$this->acabou($agora);
+    }
+
+    /**
      * sha256 das unidades em ordem estável (bloco, identificação, aptidão e fração), sem o responsável, o e-mail nem o
      * link: só o que define quem vota e com que peso.
      *
@@ -804,6 +837,20 @@ class Assembleia implements TenantAware, Auditavel
     public function getPautas(): Collection
     {
         return $this->pautas;
+    }
+
+    /**
+     * As pautas em id crescente: a ordem de quem trava mais de uma ao mesmo tempo. A da tela muda quando a mesa move uma
+     * pauta, e dois fluxos travando em ordens diferentes se bloqueiam (40P01).
+     *
+     * @return list<PautaDaAssembleia>
+     */
+    public function pautasNaOrdemDaTrava(): array
+    {
+        $pautas = array_values($this->pautas->toArray());
+        usort($pautas, static fn (PautaDaAssembleia $x, PautaDaAssembleia $y): int => (int) $x->getId() <=> (int) $y->getId());
+
+        return $pautas;
     }
 
     /** @return Collection<int, UnidadeDaAssembleia> por bloco e identificação */

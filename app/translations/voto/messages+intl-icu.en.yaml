@@ -764,6 +764,26 @@ voto:
                 mensagem_copiada: Message copied.
             unidades:
                 titulo: Units and links
+                incluir:
+                    botao: Add participant
+                    motivo: Reason for adding
+                    motivo_dica: 'The reason is recorded in the minutes. Do not write personal data in it.'
+                    vai_votar: 'Will vote on:'
+                    so_grupos: '(only if from: {grupos})'
+                    nao_vota: 'Will not vote on (already closed):'
+                    aviso: 'The number of eligible voters goes up in the votes this participant can take part in. The addition and its reason are recorded in the minutes and cannot be undone.'
+                    confirmar: Confirm addition
+                    incluida: 'Participant added. Now send the voting link: use "Copy link" or the e-mail option.'
+                    incluida_em: 'Added on {data} (list version {versao})'
+                    hash_da_versao: 'Version {versao}, on {data}. List hash: {hash}'
+                    so_administracao: Only the Administration can add a participant after the assembly has started.
+                    antes_da_abertura: 'Voting has not started yet: add the participant through the list.'
+                    encerrada: 'The assembly has ended: participants can no longer be added.'
+                    motivo_invalido: 'Enter the reason for adding, with 5 to 500 characters.'
+                    repetida: This unit is already on the list.
+                    so_apto: Only participants eligible to vote can be added.
+                    falta_cpf: 'Enter the CPF: access to this assembly is by name and CPF.'
+                    simultanea: Someone else has just added a participant. Check the list and try again.
                 corrigir:
                     aviso: 'While voting is open, only the contact person, e-mail, phone and CPF can change. The unit link stays the same. If the unit has already voted, the contact person and CPF can no longer change; the e-mail and phone can. If the link already went to the wrong e-mail, use "Gerar novo link": the old link stays valid.'
                     corrigido_email: 'Contact updated. The e-mail changed and the new address has not received the link yet: click "Reenviar" on this unit. If the link already went to the wrong e-mail, click "Gerar novo link" first: the old link stays valid.'
@@ -1019,6 +1039,10 @@ voto:
                 ocorrencia_pendente: Review pending.
                 ocorrencia_tornado_apto: 'Made eligible on {data}: {justificativa}.'
                 ocorrencia_mantida: 'Ineligibility upheld on {data}: {justificativa}.'
+                inclusoes_titulo: Participants added after opening
+                inclusoes_texto: '{n, plural, one {# participant added} other {# participants added}} after the assembly started. The addition only applies to votes that were not closed yet.'
+                inclusao_item: 'List version {versao}, on {data}: {unidade}, by {por}. Reason: {motivo}'
+                inclusao_item_sem_detalhes: 'List version {versao}, on {data}.'
                 ocorrencias_registradas: Recorded occurrences
                 ocorrencia_eleitor: '{qualificacao}, on {data}. {escopo}: {texto}'
                 nenhuma_ocorrencia: No occurrences recorded

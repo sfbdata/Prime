@@ -58,6 +58,7 @@ final class BarreiraDoHistoricoExcluidoListener
         'voto_assembleia_lista_de_presenca' => 'lista de presença: lista de aptos e participações, que saíram.',
         'voto_assembleia_conferir_publicacao' => 'revisão para publicar: lê a lista de aptos e as opções, que saíram.',
         'voto_assembleia_unidades_importar' => 'grava lista de aptos nova na casca.',
+        'voto_assembleia_unidade_incluir' => 'grava participante novo na casca.',
         'voto_assembleia_unidades_enviar' => 'envia links de voto de unidades que saíram.',
         'voto_assembleia_unidades_reenviar_falhas' => 'envia links de voto de unidades que saíram.',
         'voto_assembleia_unidades_andamento' => 'andamento do envio dos links das unidades que saíram.',

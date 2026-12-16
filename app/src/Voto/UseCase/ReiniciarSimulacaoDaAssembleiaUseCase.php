@@ -42,7 +42,7 @@ final class ReiniciarSimulacaoDaAssembleiaUseCase
                 ?? throw new AssembleiaNaoEncontradaException();
             $assembleia->exigirSimulacao('Só votação de simulação pode ser reiniciada.');
             $this->transacao->executar(function () use ($assembleia): void {
-                foreach ($assembleia->getPautas() as $pauta) {
+                foreach ($assembleia->pautasNaOrdemDaTrava() as $pauta) {
                     $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
                 }
                 $this->participacoes->apagarDaAssembleia($assembleia);

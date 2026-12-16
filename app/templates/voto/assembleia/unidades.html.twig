@@ -77,9 +77,15 @@
         {# Hash da lista (gravado quando ela travou, E232) e as alterações do conselho depois disso (H462). #}
         {% if tela.hashDaLista %}
             <div class="voto-hash vMono" data-voto-hash>{{ 'voto.assembleia.gestor.ocorrencia.hash'|trans({hash: tela.hashDaLista[:32]}) }}</div>
+            {% for v in tela.inclusoes %}
+                <div class="voto-hash vMono" data-voto-hash-versao="{{ v.versao }}">{{ 'voto.assembleia.gestor.unidades.incluir.hash_da_versao'|trans({versao: v.versao, data: v.em|date('d/m/Y H:i'), hash: v.hash[:32]}) }}</div>
+            {% endfor %}
             {% if tela.alteracoesDoConselho > 0 %}
                 <div class="voto-texto" data-voto-alteracoes>{{ 'voto.assembleia.gestor.ocorrencia.alteracoes'|trans({n: tela.alteracoesDoConselho}) }}</div>
             {% endif %}
+        {% endif %}
+        {% if tela.aceitaInclusao and voto_gere_equipe() %}
+            {% include 'voto/assembleia/_incluir_participante.html.twig' with {a: a, token: token, pede_cpf: tela.inclusaoPedeCpf} only %}
         {% endif %}
         {% if tela.aptasSemCpf > 0 %}
             <div class="vAviso" data-voto-cpf-faltando>{{ 'voto.assembleia.gestor.unidades.cpf_faltando'|trans({n: tela.aptasSemCpf}) }}</div>
@@ -174,6 +180,7 @@
                     {% endif %}
                 {% endif %}
                 {% if u.linkEnviadoEm %}<span class="voto-participacao">{{ 'voto.assembleia.gestor.links.enviado_em'|trans({data: u.linkEnviadoEm|date('d/m/Y H:i')}) }}</span>{% endif %}
+                {% if u.incluidaEm %}<span class="voto-participacao" data-voto-incluida>{{ 'voto.assembleia.gestor.unidades.incluir.incluida_em'|trans({data: u.incluidaEm|date('d/m/Y H:i'), versao: u.versaoDaLista}) }}</span>{% endif %}
             </div>
             <div class="voto-unidade-acoes">
                 {% if a.publicada and u.apta and voto_edita(a.id) %}

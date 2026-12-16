@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\UseCase;
 
 use App\Entity\Tenant\Tenant;
+use App\Voto\DTO\InclusaoDepoisDaAbertura;
 use App\Voto\DTO\OcorrenciaNaUnidade;
 use App\Voto\DTO\SituacaoDoEnvioDoLink;
 use App\Voto\DTO\UnidadeNaLista;
@@ -59,6 +60,9 @@ final class ObterUnidadesDaAssembleiaUseCase
             alteracoesDoConselho: $this->ocorrencias->contarAlteracoesDepoisDaTrava($assembleia),
             aceitaOcorrencia: !$assembleia->acabou(),
             aptasSemCpf: $cpfs['com'] > 0 ? $cpfs['sem'] : 0,
+            aceitaInclusao: $assembleia->aceitaInclusao(),
+            inclusaoPedeCpf: $this->unidades->portalPedeCpf($assembleia),
+            inclusoes: array_map(static fn (UnidadeDaAssembleia $u): InclusaoDepoisDaAbertura => InclusaoDepoisDaAbertura::deUnidade($u, $u->getIdentificacao()), $assembleia->inclusoesDepoisDaAbertura()),
         );
     }
 
@@ -78,6 +82,8 @@ final class ObterUnidadesDaAssembleiaUseCase
             corrigir: $unidade->getMarcaCorrigir(),
             token: $this->tokens->token($unidade->getSemente()),
             linkEnviadoEm: $unidade->getLinkEnviadoEm(),
+            incluidaEm: $unidade->getIncluidaEm(),
+            versaoDaLista: $unidade->getVersaoDaLista(),
             ocorrencia: null === $ocorrencia ? null : new OcorrenciaNaUnidade(
                 $ocorrencia->getTexto(),
                 $ocorrencia->getRegistradaEm(),
