@@ -54,7 +54,7 @@ final class ConferirPublicacaoDaAssembleiaUseCase
         $semPessoa = array_filter($equipe, static fn (MembroDaEquipe $m): bool => $m->aDesignar());
 
         return new ConferenciaDaPublicacaoOutput(
-            $this->leitura->montar($assembleia),
+            $this->leitura->montarComAvisoDeCorrecao($assembleia),
             ConfiguracaoDaPublicacao::codigo($assembleia),
             $pendencia,
             $soma,

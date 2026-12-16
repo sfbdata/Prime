@@ -15,6 +15,12 @@
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="voltar" value="{{ voltar }}">
             <b>{{ p.titulo }}</b>
+            {% if a.unidadesParaCorrigir > 0 %}
+                <div class="vAviso" data-voto-corrigir-aviso>
+                    {{ 'voto.assembleia.gestor.janela_abrir.corrigir'|trans({n: a.unidadesParaCorrigir}) }}
+                    <a class="vB" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}">{{ 'voto.assembleia.gestor.janela_abrir.corrigir_ver'|trans }}</a>
+                </div>
+            {% endif %}
             <label class="vL">{{ 'voto.assembleia.gestor.mesa.convocacao'|trans }}
                 <select class="vF" name="convocacao">
                     <option value="1">{{ 'voto.assembleia.gestor.mesa.conv1'|trans }}</option>

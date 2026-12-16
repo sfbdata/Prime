@@ -26,6 +26,10 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * válidas ENTRAM na lista (cada uma com o seu link); quem já estava fica como está, e a linha que repete uma unidade
  * já cadastrada conta como duplicada. Devolve o relatório das inválidas e das duplicadas.
  *
+ * Linha com CPF ou e-mail inválido (ou os dois) também ENTRA, com a marca "Corrigir": o valor inválido fica só na marca
+ * (as colunas cpf e email ficam nulas) e a unidade vota pelo link normalmente. Sem unidade, fração inválida ou faltando e
+ * duplicada continuam recusadas.
+ *
  * A coluna 8 `ocorrencia` (opcional) vira uma ocorrência de origem "importação", sem avaliação (spec
  * voto-avaliacoes-do-conselho-1611, seção 2).
  *
@@ -104,6 +108,7 @@ final class ImportarUnidadesUseCase
         $jaNaLista = self::chavesDaLista($assembleia);
         $duplicadas = $lidas['duplicadas'];
         $importadas = 0;
+        $comCorrecao = 0;
         foreach ($lidas['validas'] as $linha) {
             if (isset($jaNaLista[$linha->chave()])) {
                 $duplicadas[] = $linha->linha;
@@ -117,11 +122,14 @@ final class ImportarUnidadesUseCase
                 $this->ocorrencias->salvar(new OcorrenciaDaUnidade($assembleia, $unidade, $linha->ocorrencia, OrigemDaOcorrencia::Importacao, self::AUTOR_DA_IMPORTACAO));
             }
             ++$importadas;
+            if ([] !== $linha->corrigir) {
+                ++$comCorrecao;
+            }
         }
         $this->assembleias->salvar($assembleia, flush: true);
         sort($duplicadas);
 
-        return new ResultadoDaImportacao($importadas, $lidas['invalidas'], $duplicadas);
+        return new ResultadoDaImportacao($importadas, $lidas['invalidas'], $duplicadas, $comCorrecao);
     }
 
     private function novaUnidade(Assembleia $assembleia, LinhaDeUnidade $linha): UnidadeDaAssembleia
@@ -140,6 +148,7 @@ final class ImportarUnidadesUseCase
             email: $linha->email,
             telefone: $linha->telefone,
             cpf: $linha->cpf,
+            marcaCorrigir: $linha->corrigir,
         );
     }
 

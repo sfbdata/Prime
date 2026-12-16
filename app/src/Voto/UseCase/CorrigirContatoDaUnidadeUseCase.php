@@ -6,6 +6,7 @@ namespace App\Voto\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Voto\Entity\Assembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
@@ -26,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * campos, então ele não muda). O link e a hora do último envio também não mudam. Valida com as regras do
  * {@see LeitorDaListaDeUnidades}. Se a unidade já tem participação em alguma pauta (voto dela ou da mesa), responsável e
  * CPF não mudam mais, só e-mail e telefone; a recusa só confirma o que a relação de votantes já mostra a quem edita.
- * Toda correção que muda algo grava a trilha com os NOMES dos campos, nunca os valores
+ * Corrigir também apaga a marca "Corrigir" (CPF ou e-mail inválido da importação): campo válido ou deixado vazio resolve;
+ * valor inválido segue recusado. Toda correção que muda algo grava a trilha com os NOMES dos campos, nunca os valores
  * ({@see RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase}).
  */
 final class CorrigirContatoDaUnidadeUseCase
@@ -64,29 +66,43 @@ final class CorrigirContatoDaUnidadeUseCase
             }
 
             $this->unidades->buscarDaAssembleia($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
-            $this->transacao->executar(function () use ($assembleia, $unidadeId, $campos, $tenant, $ator): void {
-                // Trava a linha da unidade e a recarrega: o voto (que trava pauta e depois esta linha) espera ou já está gravado.
-                $unidade = $this->unidades->buscarDaAssembleiaTravada($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
-                // Os campos travados vêm do próprio cadastro (nunca do pedido); o peso por unidade dispensa reler a fração.
-                $linha = $this->leitor->lerUmaLinha([
-                    $unidade->getIdentificacao(), $unidade->getBloco(), '', '',
-                    $campos['responsavel'], $campos['email'], $campos['telefone'], '', $campos['cpf'],
-                ], PesoDoVoto::Unidade);
-
-                $novos = ['responsavel' => $linha->responsavel, 'email' => $linha->email, 'telefone' => $linha->telefone, 'cpf' => $linha->cpf];
-                $atuais = ['responsavel' => $unidade->getResponsavel(), 'email' => $unidade->getEmail(), 'telefone' => $unidade->getTelefone(), 'cpf' => $unidade->getCpf()];
-                $mudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => $novos[$c] !== $atuais[$c]));
-                if ([] === $mudaram) {
-                    return;
-                }
-                if ([] !== array_intersect($mudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
-                    throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.ja_votou'));
-                }
-
-                $unidade->corrigirContato($linha);
-                $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
-                $this->unidades->salvar($unidade, flush: true);
-            });
+            $this->transacao->executar(fn () => $this->corrigirComAUnidadeTravada($tenant, $assembleia, $unidadeId, $campos, $ator));
         });
+    }
+
+    /**
+     * @param array{responsavel: string, email: string, telefone: string, cpf: string} $campos
+     */
+    private function corrigirComAUnidadeTravada(Tenant $tenant, Assembleia $assembleia, int $unidadeId, array $campos, User $ator): void
+    {
+        // Trava a linha da unidade e a recarrega: o voto (que trava pauta e depois esta linha) espera ou já está gravado.
+        $unidade = $this->unidades->buscarDaAssembleiaTravada($unidadeId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+        // Os campos travados vêm do próprio cadastro (nunca do pedido); o peso por unidade dispensa reler a fração.
+        $linha = $this->leitor->lerUmaLinha([
+            $unidade->getIdentificacao(), $unidade->getBloco(), '', '',
+            $campos['responsavel'], $campos['email'], $campos['telefone'], '', $campos['cpf'],
+        ], PesoDoVoto::Unidade);
+
+        $novos = ['responsavel' => $linha->responsavel, 'email' => $linha->email, 'telefone' => $linha->telefone, 'cpf' => $linha->cpf];
+        $atuais = ['responsavel' => $unidade->getResponsavel(), 'email' => $unidade->getEmail(), 'telefone' => $unidade->getTelefone(), 'cpf' => $unidade->getCpf()];
+        $valoresMudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => $novos[$c] !== $atuais[$c]));
+        // A marca "Corrigir" sai com este envio: o valor mandado passou na validação (válido ou vazio). Conta como correção
+        // do campo mesmo que a coluna continue nula (campo deixado vazio).
+        $marcados = array_keys($unidade->getMarcaCorrigir());
+        $mudaram = array_values(array_filter(self::CAMPOS, static fn (string $c): bool => \in_array($c, $valoresMudaram, true) || \in_array($c, $marcados, true)));
+        if ([] === $mudaram) {
+            return;
+        }
+        // Só a troca de valor trava depois do voto: limpar a marca de um CPF deixado vazio não muda o cadastro.
+        if ([] !== array_intersect($valoresMudaram, ['responsavel', 'cpf']) && $this->participacoes->unidadeJaParticipou($unidade)) {
+            // Com o CPF marcado "Corrigir", a mensagem diz que deixá-lo vazio resolve (a trava só vale para trocar o valor).
+            $chave = isset($unidade->getMarcaCorrigir()['cpf']) ? 'ja_votou_com_marca' : 'ja_votou';
+
+            throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.gestor.unidades.corrigir.' . $chave));
+        }
+
+        $unidade->corrigirContato($linha);
+        $this->auditoria->corrigiu($tenant, $ator, $assembleia, $unidade, $mudaram);
+        $this->unidades->salvar($unidade, flush: true);
     }
 }

@@ -346,7 +346,8 @@ final class ExportacoesDoPainelMasterMedTest extends JusPrimeWebTestCase
     {
         $user = $this->iniciar();
         $ana = $this->conta('Ana Lima');
-        $this->inscricao($ana, '55');
+        // Número longo de propósito: um curto pode coincidir com o id da conta gravado no registro.
+        $this->inscricao($ana, '90441782');
         $this->conta('Bia Souza');
         $this->baixar('/master/med/contas.csv');
         $this->baixar('/master/med/relatorio');
@@ -363,7 +364,7 @@ final class ExportacoesDoPainelMasterMedTest extends JusPrimeWebTestCase
         self::assertSame(['linhas' => 2], json_decode((string) $registros[0]['changes'], true));
         self::assertSame(['linhas' => 2], json_decode((string) $registros[1]['changes'], true));
         $tudo = json_encode($registros, JSON_THROW_ON_ERROR);
-        foreach (['Ana Lima', 'CRM/DF', 'Cardiologia', '"55"'] as $proibido) {
+        foreach (['Ana Lima', 'CRM/DF', 'Cardiologia', '90441782'] as $proibido) {
             self::assertStringNotContainsString($proibido, $tudo);
         }
     }

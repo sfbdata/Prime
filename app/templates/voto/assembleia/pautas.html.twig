@@ -92,6 +92,9 @@
         <div class="vLin" data-voto-oferta-abertura>
             <b>{{ 'voto.assembleia.gestor.conferencia.abrir_agora'|trans }}</b>
             <p>{{ 'voto.assembleia.gestor.conferencia.escolher_pauta'|trans }}</p>
+            {% if a.unidadesParaCorrigir > 0 %}
+                <p class="vAviso" data-voto-corrigir-aviso>{{ 'voto.assembleia.gestor.conferencia.corrigir'|trans({n: a.unidadesParaCorrigir}) }} <a class="vB" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}">{{ 'voto.assembleia.gestor.conferencia.corrigir_ver'|trans }}</a></p>
+            {% endif %}
             <a class="vB vP" href="#voto-pautas-para-abrir">{{ 'voto.assembleia.gestor.conferencia.escolher'|trans }}</a>
             <a class="vB" href="{{ path('voto_index', {aba: 'ges'}) }}">{{ 'voto.assembleia.gestor.conferencia.agora_nao'|trans }}</a>
         </div>

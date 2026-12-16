@@ -138,7 +138,16 @@ class UnidadeDaAssembleia implements TenantAware
         /** Só os 11 dígitos, com dígitos verificadores válidos (a importação confere). Opcional: liga o portal por nome e CPF. */
         #[ORM\Column(length: 11, nullable: true)]
         private ?string $cpf = null,
+        /**
+         * Marca "Corrigir": o que a importação recusou por estar inválido, só as chaves `cpf` e/ou `email` com o valor
+         * que veio na planilha (cortado). Nunca entra nas colunas cpf e email, que ficam nulas.
+         *
+         * @var array<string, string>|null
+         */
+        #[ORM\Column(name: 'marca_corrigir', type: 'json', nullable: true)]
+        private ?array $marcaCorrigir = null,
     ) {
+        $this->marcaCorrigir = self::marcaLimpa($marcaCorrigir);
         $this->tenant = $assembleia->getTenant();
         $this->apta = self::situacaoPermiteVotar($situacao);
         $assembleia->registrarUnidade($this);
@@ -184,6 +193,7 @@ class UnidadeDaAssembleia implements TenantAware
         $this->email = $linha->email;
         $this->telefone = $linha->telefone;
         $this->cpf = $linha->cpf;
+        $this->marcaCorrigir = self::marcaLimpa($linha->corrigir);
     }
 
     /**
@@ -203,6 +213,7 @@ class UnidadeDaAssembleia implements TenantAware
         $this->email = $linha->email;
         $this->telefone = $linha->telefone;
         $this->cpf = $linha->cpf;
+        $this->marcaCorrigir = self::marcaLimpa($linha->corrigir);
     }
 
     /** "Gerar novo link": o anterior deixa de valer e a unidade volta a "ainda não recebeu" o link por e-mail. */
@@ -303,6 +314,41 @@ class UnidadeDaAssembleia implements TenantAware
     public function getCpf(): ?string
     {
         return $this->cpf;
+    }
+
+    /**
+     * O que a importação recusou (chaves `cpf` e `email` com o valor da planilha). Vazio quando nada precisa de correção.
+     * Dado inválido: só a tela de unidades o mostra, nunca link, portal, ata, lista, relatório, comprovante, log nem auditoria.
+     *
+     * @return array<string, string>
+     */
+    public function getMarcaCorrigir(): array
+    {
+        return $this->marcaCorrigir ?? [];
+    }
+
+    public function precisaCorrigir(): bool
+    {
+        return [] !== $this->getMarcaCorrigir();
+    }
+
+    /**
+     * Só as chaves cpf e email, só texto, vazio vira null (a coluna fica nula, nunca "[]").
+     *
+     * @param array<array-key, mixed>|null $marca
+     *
+     * @return array<string, string>|null
+     */
+    private static function marcaLimpa(?array $marca): ?array
+    {
+        $limpa = [];
+        foreach (['cpf', 'email'] as $chave) {
+            if (isset($marca[$chave]) && \is_string($marca[$chave]) && '' !== $marca[$chave]) {
+                $limpa[$chave] = $marca[$chave];
+            }
+        }
+
+        return [] === $limpa ? null : $limpa;
     }
 
     public function getSemente(): string

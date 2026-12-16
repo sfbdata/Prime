@@ -87,8 +87,9 @@ final class UnidadesDaAssembleiaController extends AbstractController
 
                 return;
             }
-            $this->avisos->ok($this->tradutor->trans('voto.assembleia.gestor.unidades.importadas', [
+            $this->avisos->ok($this->tradutor->trans($resultado->comCorrecao > 0 ? 'voto.assembleia.gestor.unidades.importadas_corrigir' : 'voto.assembleia.gestor.unidades.importadas', [
                 'total' => $resultado->importadas, 'invalidas' => \count($resultado->invalidas), 'duplicadas' => \count($resultado->duplicadas),
+                'corrigir' => $resultado->comCorrecao,
             ]));
         });
 
