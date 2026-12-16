@@ -1,7 +1,7 @@
 # Voto: incluir participante com a assembleia iniciada (M4, ponto 2)
 
 Risco **ALTO**: muda quem vota e o denominador do quórum com a votação em andamento.
-Pedido do Farlei em 16/12/2026. Situação: **para leitura do Coordenador; nenhum código escrito**.
+Pedido do Farlei em 16/12/2026. Situação: **aprovada pelo Coordenador em 16/12/2026**, com os acréscimos das seções 4, 5 e 8.
 
 ## 1. Regras já decididas
 
@@ -43,7 +43,7 @@ atual em cada pauta encerrada que ainda está nula e só depois cria a versão n
 Exemplo: 40 aptas. A pauta 1 encerra com 30 votos. Entra a unidade 41. A pauta 1 recebe versão 1 e segue 30 de 40. A
 pauta 2, aberta, passa a contar 41.
 
-## 4. Dados (uma migration, número a pedir ao Coordenador)
+## 4. Dados (`Version20261216130000`, depois da `Version20261216120000` do PR #1177)
 
 | Tabela | Coluna | Tipo |
 |---|---|---|
@@ -59,6 +59,9 @@ pauta 2, aberta, passa a contar 41.
   a mesma versão. É SQL cru na migration, porque o Doctrine não o representa no mapeamento.
 - `inclusao_hash` é `Assembleia::hashDasUnidades()` da lista inteira logo depois da inclusão. Reflete também a aptidão
   que o conselho tenha mudado até ali. `hash_da_lista` e `lista_travada_em` não são tocados.
+- **Usuário do banco do Voto:** o papel `voto_acesso` (do `voto_app`) recebe permissão por tabela, pelos
+  `ALTER DEFAULT PRIVILEGES` da `Version20261109160000`. Não há GRANT por coluna, então coluna nova já nasce legível e
+  gravável. Um teste abre a cédula de uma unidade incluída, e vota, com `SET ROLE voto_acesso`.
 - Só acrescenta colunas: a versão anterior do sistema continua funcionando com o banco novo.
 
 ## 5. O que a inclusão faz
@@ -78,6 +81,13 @@ pauta 2, aberta, passa a contar 41.
 **Corrida com o voto:** o voto trava a pauta e depois a unidade. A inclusão trava só pautas e insere linha nova, então
 espera o voto em curso e não cria espera cruzada. **Corrida com o encerramento:** quem chega primeiro na trava da pauta
 decide. Se a mesa encerrou antes, a pauta fica com a versão antiga. Se a inclusão entrou antes, a unidade conta nela.
+
+**Duas pessoas ao mesmo tempo:** a segunda espera a trava da configuração e recebe a versão seguinte; as duas entram. Se
+for a mesma unidade, a segunda lê "Esta unidade já está na lista.". Se algo escapar e o banco recusar pelo índice único,
+a transação inteira volta e a tela mostra "Outra pessoa incluiu um participante agora. Confira a lista e tente de novo.",
+nunca erro 500.
+
+**"Suspensa" é pauta não encerrada:** a unidade nova conta nela e vota depois da retomada.
 
 ## 6. Quando é recusada
 
@@ -136,6 +146,10 @@ e a assembleia em andamento. Abre um formulário com os campos da lista e o moti
 Depois de gravar, a tela lembra de enviar o link. O envio é o que já existe: a unidade nova entra como pendente. A linha
 dela mostra "Incluída em 16/12 às 10:32 (versão 2)". O hash original continua no lugar, seguido da lista de versões.
 
+**Envio a todos em andamento.** A unidade incluída no meio da rodada não entra nela: fica pendente até o próximo "Enviar
+links por e-mail" ou o envio individual. A contagem "Enviando 40 de 107" também não muda, nem se o link dela for enviado
+à parte: o andamento só olha as unidades que já estavam na lista quando a rodada foi pedida.
+
 O formulário vai em partial próprio. Em `unidades.html.twig` entra só o `include`, combinado antes com a bluejus-f8.
 
 **Ata e minuta.** Seção "Inclusões depois da abertura", só quando houver: versão, data e hora, quem incluiu, unidade e
@@ -163,6 +177,9 @@ inclusão gera exatamente o mesmo selo de hoje.
 12. Simulação reiniciada volta à versão 1, e a próxima abertura trava a lista inteira.
 13. Banco: o índice único parcial recusa duas unidades na mesma versão.
 14. O código BJA de pauta encerrada é o mesmo antes e depois de incluir unidade com identificação repetida em outro bloco.
+15. Cédula e voto de unidade incluída com o papel `voto_acesso`.
+16. Inclusão no meio de uma rodada de envio: total e contagem da rodada iguais, e a unidade pendente.
+17. Violação do índice único vira mensagem, com nada gravado.
 
 ## 10. Fora desta entrega
 
@@ -170,11 +187,12 @@ inclusão gera exatamente o mesmo selo de hoje.
 - Incluir vários de uma vez por planilha.
 - Remover, ou mudar fração, aptidão, bloco e identificação depois da abertura.
 
-## 11. Para o Coordenador confirmar
+## 11. Confirmado pelo Coordenador em 16/12/2026
 
 1. As seis colunas da seção 4 e o índice.
-2. Só incluir participante já apto (seção 6). As regras recebidas não falam disso.
-3. A unidade nova não vê as pautas encerradas na cédula, porque não fazia parte delas.
+2. Só incluir participante já apto.
+3. A unidade nova não vê as pautas encerradas na cédula.
+4. Desfazer e planilha ficam fora.
 
-Ordem depois da leitura: número da migration, combinar `unidades.html.twig` com a bluejus-f8, testes, código, revisão e
-nova revisão (risco ALTO), PR.
+O PR fica em rascunho até o #1177 entrar, por causa da ordem das migrations. Risco ALTO: revisão, correção e nova revisão
+antes do PR.
