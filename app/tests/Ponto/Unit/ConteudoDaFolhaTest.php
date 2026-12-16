@@ -7,6 +7,7 @@ namespace App\Tests\Ponto\Unit;
 use App\Ponto\DTO\CabecalhoDaFolha;
 use App\Ponto\DTO\CarimboDoAceiteNaFolha;
 use App\Ponto\DTO\ConteudoDaFolha;
+use App\Ponto\DTO\DadosDaFolhaEmitida;
 use App\Ponto\DTO\ResumoDoMesDaFolha;
 use App\Ponto\DTO\ValidacaoDaFolha;
 use App\Ponto\Entity\JustificativaPonto;
@@ -74,6 +75,33 @@ final class ConteudoDaFolhaTest extends TestCase
         $ajustada = $this->conteudo(dia: ['saidaAjuste' => ['tipo' => 'ajuste', 'por' => 'Gestora Ana', 'em' => '06/10/2026']])->impressaoDosRegistros();
 
         self::assertCount(6, array_unique([$base, $outraBatida, $justificada, $abonada, $feriado, $ajustada]));
+    }
+
+    #[TestDox('Folha limpa: a nova desenha os dias sem o ajuste, a pendência e as cores delas; a do formato 1, com tudo; a impressão é a mesma, e o formato segue no carimbo e na validação')]
+    public function testLinhasDoDesenhoPeloFormato(): void
+    {
+        $limpa = $this->conteudo(
+            dia: ['retorno' => '11:00:00', 'isFeriado' => true, 'nomeFeriado' => 'Aniversário da cidade', 'saidaAjuste' => ['tipo' => 'ajuste', 'por' => 'Gestora Ana', 'em' => '06/10/2026']],
+            justificativas: [$this->justificativa('rejeitado')->setData(new \DateTime('2026-10-05'))],
+        );
+        $antiga = $limpa->noFormato(DadosDaFolhaEmitida::FORMATO_COM_ANOTACOES);
+        [$doPapel, $inteira] = [$limpa->linhasDoDesenho()[0], $limpa->linhas[0]];
+
+        self::assertStringContainsString('Saída ajustada em 06/10/2026 · Feriado: Aniversário da cidade · ' . LinhasDaFolhaImpressa::FORA_DE_SEQUENCIA, $inteira->observacao);
+        self::assertStringStartsWith('Feriado: Aniversário da cidade · ', $doPapel->observacao);
+        self::assertStringEndsWith(': recusada', $doPapel->observacao, 'a recusada continua dita: sem isso pareceria aceita');
+        self::assertStringNotContainsString('ajustada', $doPapel->observacao);
+        self::assertStringNotContainsString('sequência', $doPapel->observacao);
+        self::assertSame([true, false, '', $inteira->batidas, $inteira->saldo], [$inteira->foraDeSequencia, $doPapel->foraDeSequencia, $doPapel->ajustes, $doPapel->batidas, $doPapel->saldo]);
+
+        self::assertSame($antiga->linhas, $antiga->linhasDoDesenho());
+        self::assertSame($limpa->impressaoDosRegistros(), $antiga->impressaoDosRegistros());
+        $carimbada = $antiga->comCarimbo(new CarimboDoAceiteNaFolha(SituacaoDoAceiteDaFolha::Concordo, new \DateTimeImmutable('2026-11-03 09:05:00'), null))
+            ->comValidacao(new ValidacaoDaFolha('BJF-ABCD-EFGH-JK23', str_repeat('a', 64), new \DateTimeImmutable('2026-11-03 09:05:00')));
+        self::assertSame(DadosDaFolhaEmitida::FORMATO_COM_ANOTACOES, $carimbada->formato);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $limpa->noFormato(3);
     }
 
     #[TestDox('O resumo dos registros: cada dia como a folha imprime e os totais do mês (sem banco anterior e atual)')]

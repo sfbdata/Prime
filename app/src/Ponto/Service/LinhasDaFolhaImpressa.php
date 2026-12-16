@@ -19,6 +19,9 @@ use App\Ponto\Entity\JustificativaPonto;
  * "<Tipo>: recusada". Ficam fora, como o desenho: "a conferir", "registro em outro escritório" e as marcas de home
  * office, sem internet e trabalho externo.
  *
+ * A folha limpa (16/12/2026) desenha só o feriado e as justificativas (`observacaoLimpa`). A observação inteira continua
+ * montada igual: é dela que sai a impressão dos registros, que diz se a folha mudou depois do aceite.
+ *
  * "Fora de sequência" é a regra da célula "Saldo dia" da tela (`ponto/_folha_saldo_dia.html.twig`): um horário menor
  * que o anterior que existe. As duas ficam iguais (teste de paridade). A marca "incompleto" da linha é a do dia que
  * mostra "Registro incompleto": o motor marca também o dia com as quatro batidas e um par invertido, que aqui mostra
@@ -85,6 +88,8 @@ final class LinhasDaFolhaImpressa
         $feriado = $feriadoDoDia ?? (empty($linha['isFeriado']) ? null : (string) ($linha['nomeFeriado'] ?? ''));
         $semBatida = $feriado !== null && !self::temBatida($linha);
         $ajustes = $this->ajustesDoDia($linha);
+        $doFeriado = $feriado === null ? [] : ['Feriado: ' . $feriado];
+        $dasJustificativas = array_map(self::textoDaJustificativa(...), $justificativasDoDia);
 
         return new LinhaDaFolhaImpressa(
             (string) $linha['chaveDia'],
@@ -96,13 +101,14 @@ final class LinhasDaFolhaImpressa
             self::extras($linha['saldoDia'] ?? null),
             self::saldo(self::saldoDoMes($linha)),
             (self::saldoDoMes($linha) ?? 0) < 0,
-            $this->observacao($ajustes, $linha, $fora, $feriado, $justificativasDoDia),
+            implode(self::SEPARADOR, [...$ajustes, ...$doFeriado, ...self::pendencia($linha, $fora), ...$dasJustificativas]),
             $fora,
             !$fora && !empty($linha['registroIncompleto']),
             $feriado,
             array_map(static fn (JustificativaPonto $justificativa): string => (string) $justificativa->getStatus(), $justificativasDoDia),
             implode(self::SEPARADOR, $ajustes),
             self::textoDoFacial($linha),
+            implode(self::SEPARADOR, [...$doFeriado, ...$dasJustificativas]),
         );
     }
 
@@ -209,32 +215,25 @@ final class LinhasDaFolhaImpressa
     }
 
     /**
-     * @param list<string>             $ajustes             os do dia ({@see ajustesDoDia()}), que vêm primeiro
-     * @param array<string, mixed>     $linha
-     * @param list<JustificativaPonto> $justificativasDoDia
+     * A pendência do dia na observação inteira: fora de sequência vence o registro incompleto.
+     *
+     * @param array<string, mixed> $linha
+     *
+     * @return list<string>
      */
-    private function observacao(array $ajustes, array $linha, bool $fora, ?string $feriado, array $justificativasDoDia): string
+    private static function pendencia(array $linha, bool $fora): array
     {
-        $partes = $ajustes;
-        if ($feriado !== null) {
-            $partes[] = 'Feriado: ' . $feriado;
-        }
         if ($fora) {
-            $partes[] = self::FORA_DE_SEQUENCIA;
-        } elseif (!empty($linha['registroIncompleto'])) {
-            $partes[] = self::INCOMPLETO;
-        }
-        foreach ($justificativasDoDia as $justificativa) {
-            $partes[] = self::textoDaJustificativa($justificativa);
+            return [self::FORA_DE_SEQUENCIA];
         }
 
-        return implode(self::SEPARADOR, $partes);
+        return empty($linha['registroIncompleto']) ? [] : [self::INCOMPLETO];
     }
 
     /**
      * Os ajustes do dia (E10; decisão 20 da E16): "<Batida> ajustada em dd/mm/aaaa" de cada batida efetiva ajustada,
      * a primeira das observações (L622), na ordem Entrada, Repouso, Retorno e Saída. A data é a do ajuste, a mesma da
-     * marca "aj" da tela; lida das chaves `{tipo}Ajuste` da linha (`FolhaPontoBuilder::ajusteDe`), nula na batida como
+     * marca "*" da tela; lida das chaves `{tipo}Ajuste` da linha (`FolhaPontoBuilder::ajusteDe`), nula na batida como
      * foi batida.
      *
      * @param array<string, mixed> $linha

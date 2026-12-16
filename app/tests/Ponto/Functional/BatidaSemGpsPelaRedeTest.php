@@ -101,7 +101,7 @@ final class BatidaSemGpsPelaRedeTest extends JusPrimeWebTestCase
         self::assertSame(2, $this->contarRedes(), 'R6: a batida aceita pela rede não anota rede');
     }
 
-    #[TestDox('E1: o dia com a batida aceita pela rede mostra o selo "Rede do escritório" no espelho, com a dica, na célula da semana')]
+    #[TestDox('E1: o dia com a batida aceita pela rede mostra só o ícone da rede no espelho, com "Rede do escritório" na dica, na célula da semana')]
     public function testEspelhoMostraOSelo(): void
     {
         $this->redeConhecida($this->sede, $this->escritorio);
@@ -114,10 +114,10 @@ final class BatidaSemGpsPelaRedeTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $linha = $tela->filter(sprintf('table.pe-tab.pe-resp > tbody > tr.pe-lin[data-chave-dia="%s"]', $hoje->format('Y-m-d')));
         self::assertCount(1, $linha);
-        $selo = $linha->filter('td.pe-larga:nth-child(2) > span.pe-tag.pe-tag--info.pe-tag--extra[title="Batida aceita pela rede do escritório, sem leitura de GPS."]');
+        $selo = $linha->filter('td.pe-larga:nth-child(2) > span.pe-tag.pe-tag--info.pe-tag--extra.pe-dica[role="img"][tabindex="0"][title="Rede do escritório: batida aceita sem leitura de GPS."]');
         self::assertCount(1, $selo);
         self::assertCount(1, $selo->filter('i.bi.bi-wifi[aria-hidden="true"]'));
-        self::assertSame('Rede do escritório', trim($selo->text()));
+        self::assertSame(['', 'Rede do escritório'], [trim($selo->text()), $selo->attr('aria-label')]);
     }
 
     #[TestDox('R1: sem a longitude (com a latitude), da rede conhecida, também entra pela rede')]

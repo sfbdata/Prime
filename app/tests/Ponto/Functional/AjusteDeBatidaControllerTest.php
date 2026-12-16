@@ -410,13 +410,13 @@ final class AjusteDeBatidaControllerTest extends JusPrimeWebTestCase
         self::assertSame(['alteracao'], array_column($this->ajustes($this->colaborador), 'tipo'));
     }
 
-    // ------------------------------------------------------------------------------------- marca "aj" (E10)
+    // ------------------------------------------------------------------------------------- marca "*" (E10)
 
     /**
      * Ponta a ponta do desenho (L154, dica L749): depende do bloco A da E10 (a folha monta o dia com os ajustes
      * aplicados e preenche `{tipo}Ajuste`). Até ele entrar, a linha ainda mostra a batida gravada sem a marca.
      */
-    #[TestDox('Depois do ajuste, a hora leva a marca "aj" com quem ajustou e quando, na ficha e na tela do colaborador')]
+    #[TestDox('Depois do ajuste, a hora leva a marca "*" com quem ajustou e quando, na ficha e na tela do colaborador')]
     public function testMarcaAjDepoisDoAjuste(): void
     {
         $id = $this->batida($this->colaborador, 'saida', '2026-10-21 18:00:00');
