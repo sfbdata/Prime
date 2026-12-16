@@ -38,7 +38,8 @@ use Symfony\Component\Mime\Exception\RfcComplianceException;
  *  - duas entregas AO MESMO TEMPO da mesma mensagem (só com mais de um worker ou entrega depois do prazo) podem mandar duas
  *    vezes; o UPDATE condicional garante só uma marca;
  *  - link novo durante o envio: o link antigo já saiu (e morreu na hora), a unidade continua pendente e entra no próximo
- *    "Enviar links por e-mail".
+ *    "Enviar links por e-mail";
+ *  - e-mail corrigido com a mensagem ainda na fila: o link sai para o endereço novo (o pedido de envio já tinha sido feito).
  *
  * SIGILO: não lê participação nem voto. Nada de nome, e-mail, link nem token em log, histórico ou mensagem de erro.
  */

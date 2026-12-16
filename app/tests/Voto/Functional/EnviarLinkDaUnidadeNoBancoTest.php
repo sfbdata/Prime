@@ -16,6 +16,7 @@ use App\Voto\EventListener\DesistenciaDoEnvioDeLinkListener;
 use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\MessageHandler\EnviarLinkDaUnidadeHandler;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
+use App\Voto\UseCase\EditarUnidadeUseCase;
 use App\Voto\UseCase\EnviarLinkDaUnidadeUseCase;
 use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarNovoLinkDaUnidadeUseCase;
@@ -116,6 +117,22 @@ final class EnviarLinkDaUnidadeNoBancoTest extends KernelTestCase
         $nova = $this->em->find(UnidadeDaAssembleia::class, $unidade->getId());
         self::assertEmailHtmlBodyContains($email, '/votar/' . UnidadeDaAssembleiaFactory::tokenDe($nova));
         self::assertNotNull($nova->getLinkEnviadoEm());
+    }
+
+    #[TestDox('E-mail trocado antes da abertura com um envio ao e-mail antigo marcando no meio: a unidade fica pendente')]
+    public function testEmailTrocadoNoMeioDoEnvioFicaPendente(): void
+    {
+        $unidade = $this->unidade('301', 'ana.voto@exemplo.com');
+        // A cópia em memória é de antes da marca: sem zerar no banco, o Doctrine veria "nulo e nulo" e não gravaria nada.
+        $copia = $this->em->find(UnidadeDaAssembleia::class, $unidade->getId());
+        self::assertNull($copia?->getLinkEnviadoEm());
+        $this->em->getConnection()->executeStatement('UPDATE voto.assembleia_unidade SET link_enviado_em = now() WHERE id = ?', [$unidade->getId()]);
+
+        static::getContainer()->get(EditarUnidadeUseCase::class)->executar($this->tenant, (int) $this->assembleia->getId(), (int) $unidade->getId(), [
+            'identificacao' => '301', 'bloco' => '', 'situacao' => '', 'fracao' => '', 'responsavel' => 'Ana', 'email' => 'certo.voto@exemplo.com', 'telefone' => '', 'cpf' => '',
+        ]);
+
+        self::assertNull($this->linkEnviadoEm($unidade));
     }
 
     #[TestDox('"Gerar novo link" depois do envio: a unidade volta a pendente (a marca do link antigo não fica de pé) e entra no histórico')]
