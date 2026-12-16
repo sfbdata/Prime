@@ -1,6 +1,20 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.42.0"
+  data: "2026-12-16"
+  itens:
+    - "Os testes automáticos que conferem cada melhoria antes de ela chegar ao sistema agora dependem de menos serviços de fora e ficam menos sujeitos a parar."
+    - "A busca de arquivos do Expediente ficou mais rápida quando você digita poucas letras ou um nome muito comum, como \"pro\" ou \"contrato\"."
+    - "A busca de arquivos do Expediente responde mais rápido, principalmente em escritórios com muitos documentos e quando você digita uma parte maior do nome."
+    - "A proteção contra muitas tentativas seguidas (na entrada, na recuperação de senha, no cadastro e nas páginas públicas) ficou mais forte para conexões de internet do tipo IPv6: trocar de endereço dentro da mesma rede não libera novas tentativas."
+    - "Na assembleia, ao corrigir o e-mail de uma unidade, ela volta para a lista de quem ainda não recebeu o link. O sistema avisa para clicar em \"Reenviar\" e nada é enviado sem o seu clique."
+    - "Na assembleia, a lista de unidades mostra em que pé está o e-mail de cada uma: na fila, enviado, reenviado ou com falha, e por que falhou."
+    - "Dá para ver só quem ainda não recebeu o acesso e reenviar de uma vez só para quem teve falha."
+    - "A tela diz \"Enviado ao servidor de e-mail\" porque é o que o sistema consegue confirmar. Se a pessoa não achar a mensagem, peça para olhar o spam ou copie o link para ela."
+    - "No Voto, ficou mais fácil separar uma assembleia da outra: os cartões têm contorno mais forte e mais espaço entre eles, e o nome da assembleia aparece maior."
+    - "O número de quem já votou (por exemplo, \"12 de 40\") agora aparece grande em cada votação, na Gestão eleitoral e em Acompanhar."
+    - "As listas do Voto agora alternam a cor linha a linha, sem falhas, mesmo depois de uma busca."
 - versao: "3.41.1"
   data: "2026-12-16"
   itens:
