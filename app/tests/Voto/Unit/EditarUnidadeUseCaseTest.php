@@ -106,6 +106,38 @@ final class EditarUnidadeUseCaseTest extends TestCase
         }
     }
 
+    #[TestDox('Editar com CPF e e-mail válidos apaga a marca Corrigir; vazio também resolve; valor inválido segue recusado e a marca fica')]
+    public function testEditarApagaAMarca(): void
+    {
+        foreach ([['email' => 'ok@exemplo.com', 'cpf' => '529.982.247-25'], ['email' => '', 'cpf' => '']] as $troca) {
+            [$tenant, $assembleia, $unidade] = $this->cenario();
+            $this->comMarca($unidade, ['cpf' => '123', 'email' => 'ana@']);
+            self::assertTrue($unidade->precisaCorrigir());
+
+            $this->caso($tenant, $assembleia, $unidade, expectSalvar: true)->executar($tenant, 7, 5, [...self::CAMPOS, ...$troca]);
+
+            self::assertFalse($unidade->precisaCorrigir());
+            self::assertSame([], $unidade->getMarcaCorrigir());
+        }
+
+        [$tenant, $assembleia, $unidade] = $this->cenario();
+        $this->comMarca($unidade, ['cpf' => '123']);
+        try {
+            $this->caso($tenant, $assembleia, $unidade, expectSalvar: false)->executar($tenant, 7, 5, [...self::CAMPOS, 'cpf' => '123']);
+            self::fail('devia recusar');
+        } catch (OperacaoInvalidaNaAssembleiaException) {
+            self::assertSame(['cpf' => '123'], $unidade->getMarcaCorrigir());
+            self::assertNull($unidade->getCpf());
+        }
+    }
+
+    /** @param array<string, string> $marca */
+    private function comMarca(UnidadeDaAssembleia $unidade, array $marca): void
+    {
+        $r = new \ReflectionProperty(UnidadeDaAssembleia::class, 'marcaCorrigir');
+        $r->setValue($unidade, $marca);
+    }
+
     #[TestDox('E-mail inválido, fração faltando no peso por fração e unidade repetida são recusados sem gravar')]
     public function testRecusaInvalidos(): void
     {

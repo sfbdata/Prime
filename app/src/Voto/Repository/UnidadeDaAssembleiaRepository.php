@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Voto\Repository;
 
+use App\Entity\Tenant\Tenant;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\ParticipacaoNaPauta;
 use App\Voto\Entity\PautaDaAssembleia;
@@ -267,6 +268,39 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
             ->getQuery()->getSingleResult();
 
         return ['com' => (int) $linha['com'], 'sem' => (int) $linha['sem']];
+    }
+
+    /** Quantas unidades da assembleia ainda têm a marca "Corrigir" (CPF ou e-mail inválido que veio na importação). */
+    public function contarParaCorrigir(Assembleia $assembleia): int
+    {
+        return (int) $this->createQueryBuilder('u')
+            ->select('COUNT(u.id)')
+            ->andWhere('u.assembleia = :assembleia AND u.tenant = :tenant AND u.marcaCorrigir IS NOT NULL')
+            ->setParameter('assembleia', $assembleia)->setParameter('tenant', $assembleia->getTenant())
+            ->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Unidades com a marca "Corrigir" de várias assembleias do escritório, numa consulta só (o painel).
+     *
+     * @param list<int> $assembleiaIds
+     *
+     * @return array<int, int> assembleia => quantas (só as que têm alguma)
+     */
+    public function contarParaCorrigirPorAssembleia(Tenant $tenant, array $assembleiaIds): array
+    {
+        if ([] === $assembleiaIds) {
+            return [];
+        }
+        /** @var list<array{id: int|string, total: int|string}> $linhas */
+        $linhas = $this->createQueryBuilder('u')
+            ->select('IDENTITY(u.assembleia) AS id', 'COUNT(u.id) AS total')
+            ->andWhere('u.tenant = :tenant AND u.assembleia IN (:ids) AND u.marcaCorrigir IS NOT NULL')
+            ->setParameter('tenant', $tenant)->setParameter('ids', $assembleiaIds)
+            ->groupBy('u.assembleia')
+            ->getQuery()->getArrayResult();
+
+        return array_column(array_map(static fn (array $l): array => [(int) $l['id'], (int) $l['total']], $linhas), 1, 0);
     }
 
     /** O portal identifica o eleitor por nome e CPF: todas as unidades aptas têm CPF (ver contarAptasPorCpf). */

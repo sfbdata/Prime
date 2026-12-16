@@ -22,9 +22,11 @@ use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\TokenDaUnidade;
 use App\Voto\UseCase\ImportarUnidadesUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * Importação da lista de unidades (spec voto-assembleia-condominio, Gestor item 4): só acrescenta (quem já está na
@@ -132,7 +134,7 @@ final class ImportarUnidadesUseCaseTest extends TestCase
         self::assertNull($salvas['104']->getTelefone());
     }
 
-    #[TestDox('O CPF da coluna 9 entra na unidade só com dígitos; a linha com CPF inválido vai para o relatório')]
+    #[TestDox('O CPF da coluna 9 entra na unidade só com dígitos; o CPF inválido entra com a marca Corrigir e a coluna fica nula')]
     public function testImportaCpf(): void
     {
         $tenant = new Tenant();
@@ -154,11 +156,141 @@ final class ImportarUnidadesUseCaseTest extends TestCase
             $this->createMock(OcorrenciaDaUnidadeRepository::class),
         ))->executar($tenant, 7, "101;A;;;Ana;;;;529.982.247-25\n102;A;;;Beto;;;;111\n103;A;;;Caio\n");
 
-        self::assertSame(2, $resultado->importadas);
-        self::assertSame([['linha' => 2, 'motivo' => 'CPF inválido.']], $resultado->invalidas);
+        self::assertSame(3, $resultado->importadas);
+        self::assertSame(1, $resultado->comCorrecao);
+        self::assertSame([], $resultado->invalidas);
+        self::assertSame(3, $resultado->total());
         self::assertSame('52998224725', $salvas['101']->getCpf());
         self::assertNull($salvas['103']->getCpf());
-        self::assertArrayNotHasKey('102', $salvas);
+        self::assertNull($salvas['102']->getCpf(), 'o valor inválido nunca vai para a coluna cpf');
+        self::assertSame(['cpf' => '111'], $salvas['102']->getMarcaCorrigir());
+        self::assertSame([], $salvas['101']->getMarcaCorrigir());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function caminhosDaImportacao(): iterable
+    {
+        yield 'texto colado' => ['texto'];
+        yield 'tabela da tela' => ['tabela'];
+        yield 'arquivo CSV' => ['arquivo'];
+    }
+
+    #[DataProvider('caminhosDaImportacao')]
+    #[TestDox('Pelos três caminhos da importação, CPF e e-mail inválidos entram com a marca e o relatório fecha: $_dataName')]
+    public function testMarcaPelosTresCaminhos(string $caminho): void
+    {
+        $tenant = new Tenant();
+        $assembleia = new Assembleia($tenant, 'AGO 2026', PesoDoVoto::Unidade, 'Gestora');
+        $salvas = [];
+        $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
+        $unidades->method('salvar')->willReturnCallback(static function (UnidadeDaAssembleia $u) use (&$salvas): void {
+            $salvas[$u->getIdentificacao()] = $u;
+        });
+        $caso = (new ImportarUnidadesUseCase(
+            $this->assembleias($tenant, $assembleia),
+            $unidades,
+            new LeitorDaListaDeUnidades(),
+            new TokenDaUnidade('segredo-de-teste'),
+            new ArquivoDeUnidades(),
+            self::serializacao(),
+            $this->createMock(OcorrenciaDaUnidadeRepository::class),
+        ));
+        $linhas = [
+            ['101', 'A', '', '', 'Ana', 'ana@', '', '', '529.982.247-25'],
+            ['102', 'A', '', '', 'Beto', 'beto@exemplo.com', '', '', '123'],
+            ['103', 'A', '', '', 'Caio', 'caio@', '', '', '11144477735'],
+            ['104', 'A', '', '', 'Dora', 'dora@', '', '', '987'],
+            ['', 'A', '', '', 'Sem unidade'],
+            ['101', 'A', '', '', 'Repetida'],
+            ['105', 'A', '', '', 'Ok', 'ok@exemplo.com', '', '', '52998224725'],
+            ['106', 'A', '', '', 'Ok', 'ok6@exemplo.com'],
+            ['107', 'A', '', '', 'Ok', 'ok7@exemplo.com'],
+            ['108', 'A', '', '', 'Ok', 'ok8@exemplo.com'],
+        ];
+        $resultado = match ($caminho) {
+            'texto' => $caso->executar($tenant, 7, implode("\n", array_map(static fn (array $l): string => implode(';', $l), $linhas))),
+            'tabela' => $caso->executarTabela($tenant, 7, array_map(static fn (array $l): array => array_pad($l, 9, ''), $linhas)),
+            default => $caso->executarArquivo($tenant, 7, self::csv($linhas)),
+        };
+
+        self::assertSame(8, $resultado->importadas);
+        self::assertSame(4, $resultado->comCorrecao, 'exatamente a metade ainda entra');
+        self::assertCount(1, $resultado->invalidas);
+        self::assertCount(1, $resultado->duplicadas);
+        self::assertSame(10, $resultado->total(), 'importadas + inválidas + duplicadas fecham com as linhas lidas');
+        self::assertSame(['email' => 'ana@'], $salvas['101']->getMarcaCorrigir(), 'CPF válido não vira marca');
+        self::assertSame(['cpf' => '123'], $salvas['102']->getMarcaCorrigir());
+        self::assertSame(['email' => 'caio@'], $salvas['103']->getMarcaCorrigir());
+        self::assertSame(['cpf' => '987', 'email' => 'dora@'], $salvas['104']->getMarcaCorrigir());
+        self::assertNull($salvas['104']->getEmail());
+        self::assertNull($salvas['104']->getCpf());
+        self::assertSame('Dora', $salvas['104']->getResponsavel());
+        self::assertTrue($salvas['104']->isApta());
+        self::assertSame([], $salvas['105']->getMarcaCorrigir());
+    }
+
+    #[TestDox('Reimportar unidade que já está na lista com marca continua duplicada')]
+    public function testReimportarContinuaDuplicada(): void
+    {
+        $tenant = new Tenant();
+        $assembleia = new Assembleia($tenant, 'AGO 2026', PesoDoVoto::Unidade, 'Gestora');
+        new UnidadeDaAssembleia($assembleia, '101', 'semente', 'hash', 'A', marcaCorrigir: ['cpf' => '123']);
+        $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
+        $unidades->expects(self::never())->method('salvar');
+
+        $resultado = (new ImportarUnidadesUseCase(
+            $this->assembleias($tenant, $assembleia),
+            $unidades,
+            new LeitorDaListaDeUnidades(),
+            new TokenDaUnidade('segredo-de-teste'),
+            new ArquivoDeUnidades(),
+            self::serializacao(),
+            $this->createMock(OcorrenciaDaUnidadeRepository::class),
+        ))->executar($tenant, 7, '101;A;;;Ana;;;;123');
+
+        self::assertSame(0, $resultado->importadas);
+        self::assertSame([1], $resultado->duplicadas);
+    }
+
+    #[TestDox('Coluna trocada: recusa a importação inteira, não grava nada e a lista que já existia fica intacta')]
+    public function testColunaTrocadaNaoGravaNada(): void
+    {
+        $tenant = new Tenant();
+        $assembleia = new Assembleia($tenant, 'AGO 2026', PesoDoVoto::Unidade, 'Gestora');
+        $existente = new UnidadeDaAssembleia($assembleia, '900', 'semente-antiga', 'hash-antigo', 'A', responsavel: 'Antiga', email: 'antiga@exemplo.com');
+        $unidades = $this->createMock(UnidadeDaAssembleiaRepository::class);
+        $unidades->expects(self::never())->method('salvar');
+        $assembleias = $this->assembleias($tenant, $assembleia);
+        $assembleias->expects(self::never())->method('salvar');
+
+        try {
+            (new ImportarUnidadesUseCase(
+                $assembleias,
+                $unidades,
+                new LeitorDaListaDeUnidades(),
+                new TokenDaUnidade('segredo-de-teste'),
+                new ArquivoDeUnidades(),
+                self::serializacao(),
+                $this->createMock(OcorrenciaDaUnidadeRepository::class),
+            ))->executar($tenant, 7, "1;A;;;N;a@\n2;A;;;N;b@\n3;A;;;N;c@\n4;A;;;N;d@\n5;A;;;N;ok@exemplo.com\n");
+            self::fail('devia recusar');
+        } catch (OperacaoInvalidaNaAssembleiaException $e) {
+            self::assertStringContainsString('Confira a ordem das colunas', $e->getMessage());
+        }
+
+        self::assertCount(1, $assembleia->getUnidades());
+        self::assertSame($existente, $assembleia->getUnidades()->first());
+        self::assertSame('antiga@exemplo.com', $existente->getEmail());
+        self::assertSame([], $existente->getMarcaCorrigir());
+    }
+
+    /** @param list<list<string>> $linhas */
+    private static function csv(array $linhas): UploadedFile
+    {
+        $caminho = tempnam(sys_get_temp_dir(), 'unidades') . '.csv';
+        file_put_contents($caminho, implode("\n", array_map(static fn (array $l): string => implode(';', $l), $linhas)));
+
+        return new UploadedFile($caminho, 'unidades.csv', 'text/csv', null, true);
     }
 
     #[TestDox('O modelo para baixar traz a coluna Telefone depois de E-mail')]

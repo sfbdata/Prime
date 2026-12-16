@@ -56,7 +56,8 @@
             {% if conferencia.pendencia %}<div class="voto-pendencia voto-pendencia-bloqueio" role="alert" data-voto-pendencia><i class="bi bi-x-circle-fill"></i> {{ conferencia.pendencia }}</div>{% endif %}
             {% if conferencia.somaForaDoEsperado %}<div class="voto-pendencia voto-pendencia-aviso" data-voto-soma-fracoes><i class="bi bi-exclamation-triangle-fill"></i> {{ 'voto.assembleia.gestor.unidades.soma_fora'|trans({soma: conferencia.somaDasFracoes|voto_fracao}) }}</div>{% endif %}
             {% if conferencia.cargosSemPessoa > 0 %}<div class="voto-pendencia voto-pendencia-aviso" data-voto-cargos-sem-pessoa><i class="bi bi-exclamation-triangle-fill"></i> {{ 'voto.assembleia.gestor.assistente.cargos_sem_pessoa'|trans({n: conferencia.cargosSemPessoa}) }}</div>{% endif %}
-            {% if not conferencia.pendencia and conferencia.cargosSemPessoa == 0 %}<div class="voto-pendencia voto-pendencia-pronto" data-voto-pronto><i class="bi bi-check-circle-fill"></i> {{ 'voto.assembleia.gestor.assistente.pronto'|trans }}</div>{% endif %}
+            {% if a.unidadesParaCorrigir > 0 %}<div class="voto-pendencia voto-pendencia-aviso" data-voto-corrigir-aviso><i class="bi bi-exclamation-triangle-fill"></i> {{ 'voto.assembleia.gestor.conferencia.corrigir'|trans({n: a.unidadesParaCorrigir}) }} <a href="{{ passo3 }}">{{ 'voto.assembleia.gestor.conferencia.corrigir_ver'|trans }}</a></div>{% endif %}
+            {% if not conferencia.pendencia and conferencia.cargosSemPessoa == 0 and a.unidadesParaCorrigir == 0 %}<div class="voto-pendencia voto-pendencia-pronto" data-voto-pronto><i class="bi bi-check-circle-fill"></i> {{ 'voto.assembleia.gestor.assistente.pronto'|trans }}</div>{% endif %}
         </div>
         <div class="voto-rodape">
             <a class="vB" href="{{ path('voto_index', {aba: 'ges'}) }}#assembleia-{{ a.id }}">{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</a>

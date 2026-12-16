@@ -20,6 +20,13 @@ final readonly class LinhaDeUnidade
         public ?string $ocorrencia = null,
         /** Coluna 9 (opcional): CPF só com os 11 dígitos, já conferido. */
         public ?string $cpf = null,
+        /**
+         * Marca "Corrigir" (só na importação): o CPF e/ou o e-mail que vieram inválidos, com o valor da planilha cortado.
+         * Quando preenchida, `cpf`/`email` correspondentes ficam null: o valor inválido nunca vira dado da unidade.
+         *
+         * @var array<string, string>
+         */
+        public array $corrigir = [],
     ) {
     }
 

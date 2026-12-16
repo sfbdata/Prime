@@ -26,7 +26,31 @@ final readonly class UnidadeNaLista
         public ?string $telefone = null,
         /** Só dígitos; aparece só no formulário "Editar" do organizador. */
         public ?string $cpf = null,
+        /**
+         * Marca "Corrigir": o CPF e/ou o e-mail que vieram inválidos na planilha (chaves `cpf` e `email`, valor cortado).
+         * Só a tela de unidades da equipe a mostra; o valor nunca vira CPF nem e-mail da unidade.
+         *
+         * @var array<string, string>
+         */
+        public array $corrigir = [],
     ) {
+    }
+
+    public function precisaCorrigir(): bool
+    {
+        return [] !== $this->corrigir;
+    }
+
+    /** O CPF para o formulário "Editar": o da unidade ou, se veio inválido, o da planilha para ser consertado. */
+    public function cpfParaEditar(): string
+    {
+        return $this->cpf ?? $this->corrigir['cpf'] ?? '';
+    }
+
+    /** O e-mail para o formulário "Editar": o da unidade ou, se veio inválido, o da planilha para ser consertado. */
+    public function emailParaEditar(): string
+    {
+        return $this->email ?? $this->corrigir['email'] ?? '';
     }
 
     /** "A-101 · Bloco A" (unidade e depois o bloco, como o desenho), ou só a unidade sem bloco. */

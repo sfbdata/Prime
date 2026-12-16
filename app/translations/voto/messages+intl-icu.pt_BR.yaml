@@ -451,6 +451,8 @@ voto:
                 escolher_pauta: Escolha abaixo a pauta, a convocação e o prazo para começar a receber votos.
                 escolher: Escolher pauta
                 agora_nao: Agora não
+                corrigir: '{n, plural, one {# unidade ainda precisa de correção} other {# unidades ainda precisam de correção}} (CPF ou e-mail inválido na lista). Você pode publicar e abrir mesmo assim.'
+                corrigir_ver: Ver unidades
             situacao:
                 rascunho: Rascunho
                 publicada: Publicada
@@ -653,6 +655,8 @@ voto:
                 duracao: Duração
                 sem_prazo: 'Sem prazo: a mesa encerra quando decidir'
                 por_tempo: Por tempo definido
+                corrigir: '{n, plural, one {# unidade ainda precisa de correção} other {# unidades ainda precisam de correção}} (CPF ou e-mail inválido na lista). Você pode abrir mesmo assim.'
+                corrigir_ver: Ver unidades
             # ---- Voto W2-6 (desenho 18, ataDocx e papel timbrado): minuta de ata em Word e em PDF.
             minuta:
                 gravacao: 'Gravação completa da assembleia: {link}'
@@ -804,6 +808,7 @@ voto:
                     antes_da_abertura: A votação ainda não abriu. Use a edição completa da unidade.
                     encerrada: A votação terminou. O contato da unidade não pode mais ser corrigido.
                     ja_votou: Esta unidade já votou. O responsável e o CPF não podem mais mudar; o e-mail e o telefone podem.
+                    ja_votou_com_marca: Esta unidade já votou. O responsável e o CPF não podem mais mudar; o e-mail e o telefone podem. Para tirar o aviso "Corrigir" do CPF, deixe o campo do CPF vazio.
                 campo_situacao: Situação
                 campo_fracao: Fração
                 coluna_nome: Nome
@@ -828,6 +833,12 @@ voto:
                 resumo: '{aptos} aptos e {inaptos} não aptos importados.'
                 obrigatoria: Lista obrigatória nesta votação.
                 importadas: '{total} registros importados. Inválidas: {invalidas}. Duplicadas: {duplicadas}.'
+                importadas_corrigir: '{total} registros importados, {corrigir} deles com CPF ou e-mail para corrigir. Inválidas: {invalidas}. Duplicadas: {duplicadas}.'
+                corrigir_etiqueta: Corrigir
+                corrigir_cpf: 'CPF inválido na planilha: {valor}'
+                corrigir_email: 'E-mail inválido na planilha: {valor}'
+                corrigir_aviso: '{n, plural, one {# unidade ainda precisa de correção} other {# unidades ainda precisam de correção}}. Elas entraram na lista sem o dado errado e votam pelo link normalmente. Use "Editar" na linha: o valor que veio na planilha já aparece preenchido, e deixar o campo vazio também resolve.'
+                corrigir_ir: 'Ir para {unidade}'
                 nenhuma_valida: Nenhuma linha válida na lista.
                 invalida: 'Linha {linha}: {motivo}'
                 duplicadas: 'Duplicadas: linhas {linhas}.'
