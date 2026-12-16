@@ -133,7 +133,8 @@ seria contado. Não há como excluir isso sem um clique de confirmação, que o 
   No terminal presencial a conta logada é de quem ligou o aparelho, e quem usa a cédula é o participante: ali conta.
 - **Unidade não apta:** grava "Abriu o link", não grava presença. O art. 1.335, III, do Código Civil exige estar quite
   para participar e votar. Se o conselho a tornar apta, o próximo gesto registra. O contrário
-  não acontece: a lista de unidades trava na primeira abertura, então quem tem presença não deixa de ser apto.
+  não acontece: a aptidão trava na primeira abertura, e a unidade incluída depois dela é
+  sempre apta, então quem tem presença não deixa de ser apto.
 
 ### 6.5 Portal, código e terminal
 
