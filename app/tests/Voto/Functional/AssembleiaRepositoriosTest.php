@@ -161,6 +161,21 @@ final class AssembleiaRepositoriosTest extends KernelTestCase
 
         self::assertSame([$semEnvio], $repositorio->listarParaEnvioDoLink($assembleia));
         self::assertSame(1, $repositorio->contarParaEnvioDoLink($assembleia));
+        self::assertSame([$semEnvio->getId()], $repositorio->idsParaEnvioDoLink($assembleia), 'os ids do envio a todos são os mesmos da lista');
+    }
+
+    #[TestDox('Envio do link: a unidade só é achada (e travada) no escritório da mensagem')]
+    public function testUnidadeParaEnvioTravadaConfereOEscritorio(): void
+    {
+        $assembleia = AssembleiaFactory::createOne()->_real();
+        $unidade = UnidadeDaAssembleiaFactory::createOne(['assembleia' => $assembleia])->_real();
+        $outro = TenantFactory::createOne()->_real();
+        $repositorio = static::getContainer()->get(UnidadeDaAssembleiaRepository::class);
+        $this->em->getConnection()->beginTransaction();
+
+        self::assertSame($unidade->getId(), $repositorio->buscarParaEnvioTravada((int) $unidade->getId(), (int) $assembleia->getTenant()->getId())?->getId());
+        self::assertNull($repositorio->buscarParaEnvioTravada((int) $unidade->getId(), (int) $outro->getId()));
+        $this->em->getConnection()->rollBack();
     }
 
     #[TestDox('Participação: contagem e peso por pauta (inclusive a sem voto), lista nominal, já votou e horários')]

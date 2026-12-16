@@ -122,6 +122,38 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         return $unidades;
     }
 
+    /**
+     * Os ids de todas as unidades do envio por e-mail ("Enviar links por e-mail" enfileira uma mensagem por id): as
+     * mesmas do {@see listarParaEnvioDoLink()}, sem limite e sem carregar a entidade.
+     *
+     * @return list<int>
+     */
+    public function idsParaEnvioDoLink(Assembleia $assembleia): array
+    {
+        /** @var list<array{id: int|string}> $linhas */
+        $linhas = $this->semLinkEnviado($this->daAssembleia($assembleia))
+            ->select('u.id AS id')
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(static fn (array $linha): int => (int) $linha['id'], $linhas);
+    }
+
+    /**
+     * A unidade do escritório, relida do banco e travada para escrita (`FOR UPDATE`) até o fim da transação: o envio do
+     * link e o "Gerar novo link" da mesma unidade passam a andar um de cada vez. Só dentro de uma transação. O escritório
+     * vem da mensagem da fila (o worker não tem usuário nem filtro): a linha de outro escritório não aparece.
+     */
+    public function buscarParaEnvioTravada(int $id, int $tenantId): ?UnidadeDaAssembleia
+    {
+        $unidade = $this->findOneBy(['id' => $id, 'tenant' => $tenantId]);
+        if (null !== $unidade) {
+            $this->getEntityManager()->refresh($unidade, \Doctrine\DBAL\LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $unidade;
+    }
+
     /** O "faltam N" do envio por e-mail (só aptas). */
     public function contarParaEnvioDoLink(Assembleia $assembleia): int
     {
