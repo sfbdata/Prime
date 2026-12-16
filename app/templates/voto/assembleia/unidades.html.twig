@@ -117,6 +117,10 @@
             {% if voto_edita(a.id) %}
                 <button type="button" class="vB vP" data-voto-janela="#janela-enviar-links"><i class="bi bi-envelope"></i>{{ 'voto.assembleia.gestor.links.enviar'|trans }}</button>
                 {% include 'voto/assembleia/_janela_enviar_links.html.twig' with {a: a, token: token, faltam: tela.faltamEnvio, previa: previa_do_email} only %}
+                {% if tela.falhasParaReenviar > 0 %}
+                    <button type="button" class="vB" data-voto-janela="#janela-reenviar-falhas"><i class="bi bi-arrow-repeat"></i>{{ 'voto.assembleia.gestor.links.reenviar_falhas'|trans({n: tela.falhasParaReenviar}) }}</button>
+                    {% include 'voto/assembleia/_janela_enviar_links.html.twig' with {a: a, token: token, faltam: tela.falhasParaReenviar, previa: previa_do_email, id: 'janela-reenviar-falhas', rota: 'voto_assembleia_unidades_reenviar_falhas', pergunta: 'voto.assembleia.gestor.links.falhas_pergunta', explicacao: 'voto.assembleia.gestor.links.falhas_explicacao'} only %}
+                {% endif %}
             {% endif %}
             <span class="voto-participacao" data-voto-envio-faltam data-t-faltam="{{ 'voto.assembleia.gestor.links.faltam'|trans({n: '{n}'}) }}">{{ 'voto.assembleia.gestor.links.faltam'|trans({n: tela.faltamEnvio}) }}</span>
         </div>
@@ -130,14 +134,19 @@
                  role="status" aria-live="polite" hidden>
                 <span class="voto-envio-texto" data-voto-envio-texto></span>
                 <span class="voto-envio-barra" aria-hidden="true"><i data-voto-envio-barra></i></span>
+                <a class="vB voto-envio-atualizar" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}" data-voto-envio-atualizar hidden><i class="bi bi-arrow-clockwise"></i>{{ 'voto.assembleia.gestor.links.situacao.atualizar'|trans }}</a>
             </div>
         {% endif %}
+        <div class="vLin voto-texto" data-voto-envio-limite>{{ 'voto.assembleia.gestor.links.situacao.limite'|trans }}</div>
     {% else %}
         <div class="vLin voto-texto">{{ 'voto.assembleia.gestor.links.antes_de_publicar'|trans }}</div>
     {% endif %}
     {% if tela.unidades is not empty %}
         <div class="vLin">
             <label class="voto-busca">{{ 'voto.assembleia.gestor.ocorrencia.busca'|trans }}<input class="vF" type="search" autocomplete="off" data-voto-busca-unidade></label>
+            {% if a.publicada %}
+                <label class="voto-filtro-acesso"><input type="checkbox" data-voto-filtro-acesso autocomplete="off"{% if tela.semAcesso == 0 %} disabled{% endif %}>{{ 'voto.assembleia.gestor.links.situacao.filtro'|trans({n: tela.semAcesso}) }}</label>
+            {% endif %}
             <div class="voto-vazio" data-voto-busca-vazia hidden>{{ 'voto.assembleia.gestor.ocorrencia.nenhuma_unidade'|trans }}</div>
         </div>
     {% endif %}
@@ -146,7 +155,7 @@
     {% endif %}
     {% for u in tela.unidades %}
         {% set link = url('voto_assembleia_cedula', {token: u.token}) %}
-        <div class="vLin voto-unidade" id="unidade-{{ u.id }}" data-voto-unidade-busca="{{ u.responsavel }} {{ u.identificacao }} {{ u.bloco }}">
+        <div class="vLin voto-unidade" id="unidade-{{ u.id }}" data-voto-unidade-busca="{{ u.responsavel }} {{ u.identificacao }} {{ u.bloco }}"{% if u.semAcesso %} data-voto-sem-acesso{% endif %}>
             <div class="voto-unidade-dados">
                 <b>{{ u.rotulo }}</b>
                 <span class="vChip" style="background:{{ u.apta ? '#1e7b45' : '#a3232b' }}">{{ (u.apta ? 'voto.assembleia.gestor.unidades.apto' : 'voto.assembleia.gestor.unidades.nao_apto')|trans }}</span>
@@ -157,6 +166,12 @@
                     <span class="vChip voto-corrigir" data-voto-corrigir>{{ 'voto.assembleia.gestor.unidades.corrigir_etiqueta'|trans }}</span>
                     {% if u.corrigir.cpf is defined %}<span data-voto-corrigir-cpf>{{ 'voto.assembleia.gestor.unidades.corrigir_cpf'|trans({valor: u.corrigir.cpf}) }}</span>{% endif %}
                     {% if u.corrigir.email is defined %}<span data-voto-corrigir-email>{{ 'voto.assembleia.gestor.unidades.corrigir_email'|trans({valor: u.corrigir.email}) }}</span>{% endif %}
+                {% endif %}
+                {% if u.envio %}
+                    <span class="vChip voto-envio-{{ u.envio.estado.value }}" data-voto-envio-situacao="{{ u.envio.estado.value }}">{{ ('voto.assembleia.gestor.links.situacao.' ~ u.envio.estado.value)|trans }}</span>
+                    {% if u.envio.motivo %}
+                        <span class="voto-envio-motivo" data-voto-envio-motivo>{{ (u.envio.estado.saiu ? 'voto.assembleia.gestor.links.situacao.reenvio_falhou' : 'voto.assembleia.gestor.links.situacao.falha')|trans({data: u.envio.falhouEm|date('d/m/Y H:i'), motivo: ('voto.assembleia.gestor.links.motivo.' ~ u.envio.motivo.value)|trans}) }}</span>
+                    {% endif %}
                 {% endif %}
                 {% if u.linkEnviadoEm %}<span class="voto-participacao">{{ 'voto.assembleia.gestor.links.enviado_em'|trans({data: u.linkEnviadoEm|date('d/m/Y H:i')}) }}</span>{% endif %}
             </div>

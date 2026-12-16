@@ -13,9 +13,9 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Controller\UnidadesDaAssembleiaController;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
+use App\Voto\Enum\PapelNaEquipe;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks;
-use App\Voto\Enum\PapelNaEquipe;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -101,7 +101,7 @@ final class CorrigirContatoDaUnidadeControllerTest extends JusPrimeWebTestCase
         $this->em->flush();
         $unidades = static::getContainer()->get(UnidadeDaAssembleiaRepository::class);
         self::assertNotContains($id, $unidades->idsParaEnvioDoLink($a));
-        $historico = fn (): array => $this->em->getConnection()->fetchAllAssociative('SELECT id, changes FROM audit_log WHERE action = ? AND entity_id = ?', [HistoricoDoEnvioDeLinks::ACAO, (string) $id]);
+        $historico = fn (): array => $this->em->getConnection()->fetchAllAssociative('SELECT id, changes FROM audit_log WHERE action = ? AND entity_id = ? ORDER BY id', [HistoricoDoEnvioDeLinks::ACAO, (string) $id]);
         $antes = $historico();
         self::assertCount(1, $antes);
 
@@ -109,7 +109,10 @@ final class CorrigirContatoDaUnidadeControllerTest extends JusPrimeWebTestCase
 
         self::assertEmailCount(0);
         self::assertContains($id, $unidades->idsParaEnvioDoLink($a));
-        self::assertSame($antes, $historico(), 'o envio antigo continua no histórico');
+        $depois = $historico();
+        self::assertSame($antes[0], $depois[0], 'o envio antigo continua no histórico');
+        self::assertCount(2, $depois);
+        self::assertSame('email_trocado', json_decode((string) $depois[1]['changes'], true)['resultado']);
         $tela = $this->client->followRedirect();
         self::assertStringContainsString('o endereço novo ainda não recebeu o link: clique em "Reenviar"', $tela->text());
         self::assertStringNotContainsString('Link enviado em', $tela->filter('#unidade-' . $id)->text());

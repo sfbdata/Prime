@@ -14,9 +14,11 @@ use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\UseCase\EditarUnidadeUseCase;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -195,7 +197,7 @@ final class EditarUnidadeUseCaseTest extends TestCase
         $unidades->method('buscarDaAssembleia')->willReturn(null);
 
         $this->expectException(AssembleiaNaoEncontradaException::class);
-        (new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao()))->executar($tenant, 7, 5, self::CAMPOS);
+        (new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao(), new HistoricoDoEnvioDeLinks($this->createMock(EntityManagerInterface::class))))->executar($tenant, 7, 5, self::CAMPOS);
     }
 
     /** @return array{Tenant, Assembleia, UnidadeDaAssembleia} */
@@ -219,7 +221,7 @@ final class EditarUnidadeUseCaseTest extends TestCase
             $unidades->expects($expectZerar ? self::once() : self::never())->method('zerarMarcaDoEnvio');
         }
 
-        return new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao());
+        return new EditarUnidadeUseCase($assembleias, $unidades, new LeitorDaListaDeUnidades(), self::serializacao(), new HistoricoDoEnvioDeLinks($this->createMock(EntityManagerInterface::class)));
     }
 
     private static function serializacao(): SerializacaoDaConfiguracao

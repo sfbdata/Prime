@@ -6,6 +6,7 @@ namespace App\Voto\UseCase;
 
 use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\OcorrenciaNaUnidade;
+use App\Voto\DTO\SituacaoDoEnvioDoLink;
 use App\Voto\DTO\UnidadeNaLista;
 use App\Voto\DTO\UnidadesDaAssembleia;
 use App\Voto\Entity\OcorrenciaDaUnidade;
@@ -17,6 +18,7 @@ use App\Voto\Repository\OcorrenciaDaUnidadeRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\LeituraDaAssembleia;
 use App\Voto\Service\SomaDasFracoes;
+use App\Voto\Service\SituacaoDoEnvioPorUnidade;
 use App\Voto\Service\TokenDaUnidade;
 
 /**
@@ -31,6 +33,7 @@ final class ObterUnidadesDaAssembleiaUseCase
         private readonly LeituraDaAssembleia $leitura,
         private readonly TokenDaUnidade $tokens,
         private readonly OcorrenciaDaUnidadeRepository $ocorrencias,
+        private readonly SituacaoDoEnvioPorUnidade $situacoes,
     ) {
     }
 
@@ -43,10 +46,12 @@ final class ObterUnidadesDaAssembleiaUseCase
 
         $ultimas = $this->ocorrencias->ultimaPorUnidade($assembleia);
         $cpfs = $this->unidades->contarAptasPorCpf($assembleia);
+        $unidades = $this->unidades->listarDaAssembleia($assembleia);
+        $envios = $this->situacoes->daAssembleia($assembleia, $unidades);
 
         return new UnidadesDaAssembleia(
             assembleia: $this->leitura->montarComAvisoDeCorrecao($assembleia),
-            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null), $this->unidades->listarDaAssembleia($assembleia)),
+            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null), $unidades),
             faltamEnvio: $this->unidades->contarParaEnvioDoLink($assembleia),
             somaDasFracoes: $soma,
             somaForaDoEsperado: null !== $soma && SomaDasFracoes::foraDoEsperado($soma),
@@ -57,7 +62,7 @@ final class ObterUnidadesDaAssembleiaUseCase
         );
     }
 
-    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia): UnidadeNaLista
+    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia, ?SituacaoDoEnvioDoLink $envio): UnidadeNaLista
     {
         return new UnidadeNaLista(
             id: (int) $unidade->getId(),
@@ -82,6 +87,7 @@ final class ObterUnidadesDaAssembleiaUseCase
                 $ocorrencia->getDecididaPorNome(),
                 $ocorrencia->getJustificativa(),
             ),
+            envio: $envio,
         );
     }
 }

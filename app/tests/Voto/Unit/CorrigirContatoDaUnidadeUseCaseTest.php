@@ -17,6 +17,7 @@ use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\ParticipacaoNaPautaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\HistoricoDoEnvioDeLinks;
 use App\Voto\Service\LeitorDaListaDeUnidades;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TransacaoDoVoto;
@@ -92,7 +93,11 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
     {
         $this->caso(salvar: true)->executar($this->tenant, 7, 5, [...self::CAMPOS, 'telefone' => '11911112222'], $this->ator);
 
-        self::assertCount(1, $this->persistidos);
+        self::assertCount(2, $this->persistidos, 'a trilha da correção e o "e-mail trocado" do histórico do envio');
+        $troca = $this->persistidos[1];
+        self::assertInstanceOf(AuditLog::class, $troca);
+        self::assertSame(['voto_envlk', 'email_trocado'], [$troca->getAction(), $troca->getChanges()['resultado']]);
+        self::assertStringNotContainsString('exemplo.com', (string) json_encode($troca->getChanges()));
         $log = $this->persistidos[0];
         self::assertInstanceOf(AuditLog::class, $log);
         self::assertSame('voto_corri', $log->getAction());
@@ -342,6 +347,7 @@ final class CorrigirContatoDaUnidadeUseCaseTest extends TestCase
             new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())),
             new RegistrarAuditoriaDaCorrecaoDaUnidadeUseCase($em),
             $this->transacao(),
+            new HistoricoDoEnvioDeLinks($em),
             new IdentityTranslator(),
         );
     }

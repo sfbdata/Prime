@@ -3,13 +3,17 @@
     pessoas o envio vai (`faltam`, TODAS as unidades aptas com e-mail que ainda não receberam; sai em segundo plano) e a prévia do e-mail. É a
     .vModAbrir do Voto (voto-janela.js), nunca confirm() nem modal do Bootstrap. O envio só acontece no POST do botão
     "Enviar" desta janela. Contexto: `a` (assembleia), `token` (CSRF), `faltam`, `previa` ({assunto, html}).
+    "Reenviar só as falhas" usa a mesma janela com `id`, `rota`, `pergunta` e `explicacao` próprios.
 #}
-<div class="vModAbrir" id="janela-enviar-links" data-voto-janela-raiz hidden>
-    <div class="vModC voto-enviar-links" role="dialog" aria-modal="true" aria-labelledby="janela-enviar-links-titulo">
-        <div class="vH"><i class="bi bi-envelope"></i><span id="janela-enviar-links-titulo">{{ 'voto.assembleia.gestor.links.confirmar_titulo'|trans }}</span></div>
+{% set id = id|default('janela-enviar-links') %}
+{% set rota = rota|default('voto_assembleia_unidades_enviar') %}
+<div class="vModAbrir" id="{{ id }}" data-voto-janela-raiz hidden>
+    <div class="vModC voto-enviar-links" role="dialog" aria-modal="true" aria-labelledby="{{ id }}-titulo">
+        <div class="vH"><i class="bi bi-envelope"></i><span id="{{ id }}-titulo">{{ 'voto.assembleia.gestor.links.confirmar_titulo'|trans }}</span></div>
         <div class="vModCorpo">
             {% if faltam > 0 %}
-                <b>{{ 'voto.assembleia.gestor.links.confirmar_pergunta'|trans({n: faltam}) }}</b>
+                <b>{{ (pergunta|default('voto.assembleia.gestor.links.confirmar_pergunta'))|trans({n: faltam}) }}</b>
+                {% if explicacao is defined and explicacao %}<div class="voto-enviar-resto">{{ explicacao|trans }}</div>{% endif %}
                 <div class="voto-enviar-resto">{{ 'voto.assembleia.gestor.links.confirmar_fila'|trans }}</div>
                 <div class="voto-enviar-assunto"><span>{{ 'voto.assembleia.gestor.links.previa_assunto'|trans }}</span> {{ previa.assunto }}</div>
                 <iframe class="voto-enviar-previa" sandbox="" title="{{ 'voto.assembleia.gestor.links.previa_titulo'|trans }}" srcdoc="{{ previa.html|e('html_attr') }}"></iframe>
@@ -17,7 +21,7 @@
             {% else %}
                 <b>{{ 'voto.assembleia.gestor.links.ninguem'|trans }}</b>
             {% endif %}
-            <form method="post" action="{{ path('voto_assembleia_unidades_enviar', {id: a.id}) }}" class="voto-enviar-form">
+            <form method="post" action="{{ path(rota, {id: a.id}) }}" class="voto-enviar-form">
                 <input type="hidden" name="_token" value="{{ token }}">
                 <div class="vModRodape">
                     <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.links.cancelar'|trans }}</button>

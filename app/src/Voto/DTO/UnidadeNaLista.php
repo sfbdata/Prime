@@ -33,7 +33,15 @@ final readonly class UnidadeNaLista
          * @var array<string, string>
          */
         public array $corrigir = [],
+        /** Em que pé está o e-mail com o link; null na inapta e antes de publicar. */
+        public ?SituacaoDoEnvioDoLink $envio = null,
     ) {
+    }
+
+    /** "Ainda não recebeu o acesso": o link atual ainda não saiu para o e-mail atual. */
+    public function semAcesso(): bool
+    {
+        return null !== $this->envio && !$this->envio->estado->saiu();
     }
 
     public function precisaCorrigir(): bool

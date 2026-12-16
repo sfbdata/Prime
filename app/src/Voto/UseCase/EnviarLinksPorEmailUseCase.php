@@ -10,6 +10,7 @@ use App\Voto\DTO\ResultadoDoEnvioDeLinks;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaAssembleia;
+use App\Voto\Enum\MotivoDaFalhaDoEnvio;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
@@ -54,12 +55,12 @@ final class EnviarLinksPorEmailUseCase
         $email = $unidade->getEmail();
         try {
             $this->mailer->enviar($unidade);
-        } catch (RfcComplianceException) {
+        } catch (RfcComplianceException $falha) {
             // Endereço fora da RFC (Mime\Address): recusado, não adianta tentar de novo.
-            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::RECUSADO, $ator);
-        } catch (\InvalidArgumentException|\RuntimeException) {
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::RECUSADO, $ator, $falha);
+        } catch (\InvalidArgumentException|\RuntimeException $falha) {
             // O transporte recusou, ou outro erro de argumento: falha (a unidade segue como estava).
-            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::FALHOU, $ator);
+            return $this->registrarFalha($unidade, HistoricoDoEnvioDeLinks::FALHOU, $ator, $falha);
         }
         // A marca só pega com a semente e o endereço usados: "Gerar novo link" ou e-mail corrigido no meio não é marcado como enviado.
         $marcou = $this->unidades->marcarEnvioDoLink((int) $unidade->getId(), (int) $tenant->getId(), $semente, $email, new \DateTimeImmutable(), soSeNaoEnviada: false);
@@ -69,9 +70,9 @@ final class EnviarLinksPorEmailUseCase
         return true;
     }
 
-    private function registrarFalha(UnidadeDaAssembleia $unidade, string $resultado, ?User $ator): bool
+    private function registrarFalha(UnidadeDaAssembleia $unidade, string $resultado, ?User $ator, \Throwable $falha): bool
     {
-        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $resultado, $ator);
+        $this->historico->registrar($unidade, HistoricoDoEnvioDeLinks::MODO_REENVIO, $resultado, $ator, MotivoDaFalhaDoEnvio::de($falha));
         $this->unidades->salvar($unidade, flush: true);
 
         return false;

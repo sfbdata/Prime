@@ -15,6 +15,7 @@
         var texto = faixa.querySelector('[data-voto-envio-texto]');
         var barra = faixa.querySelector('[data-voto-envio-barra]');
         var faltam = document.querySelector('[data-voto-envio-faltam]');
+        var atualizar = faixa.querySelector('[data-voto-envio-atualizar]');
         var acompanhar = faixa.getAttribute('data-acompanhar') === '1';
         var mostrando = false;
 
@@ -23,6 +24,8 @@
             texto.textContent = preencher(faixa.getAttribute(chave) || '', d);
             barra.style.width = (d.total > 0 ? Math.min(100, Math.round(((d.enviados + d.falhas) / d.total) * 100)) : 0) + '%';
             faixa.classList.toggle('voto-envio-com-falha', d.parado || (d.concluido && d.falhas > 0));
+            /* A situação de cada unidade é a de quando a página abriu: no fim (ou parado), oferece recarregar. */
+            if (atualizar) { atualizar.hidden = !d.concluido && !d.parado; }
             faixa.hidden = false;
             mostrando = true;
             if (faltam && faltam.getAttribute('data-t-faltam')) {

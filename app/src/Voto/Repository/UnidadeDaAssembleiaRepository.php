@@ -193,12 +193,21 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         ));
     }
 
-    /** Quantas unidades da assembleia tiveram o link enviado desde a hora dada (o "saíram" do andamento). */
-    public function contarEnviadasDesde(Assembleia $assembleia, \DateTimeImmutable $desde): int
+    /**
+     * Quantas destas unidades da assembleia tiveram o link enviado desde a hora dada (o "saíram" do andamento).
+     *
+     * @param list<string> $ids
+     */
+    public function contarEnviadasDesde(Assembleia $assembleia, \DateTimeImmutable $desde, array $ids): int
     {
+        if ([] === $ids) {
+            return 0;
+        }
+
         return (int) $this->getEntityManager()->getConnection()->fetchOne(
-            'SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND link_enviado_em >= :desde',
-            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId(), 'desde' => $desde->format('Y-m-d H:i:s')],
+            'SELECT COUNT(*) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND link_enviado_em >= :desde AND id IN (:ids)',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId(), 'desde' => $desde->format('Y-m-d H:i:s'), 'ids' => array_map(intval(...), $ids)],
+            ['ids' => ArrayParameterType::INTEGER],
         );
     }
 

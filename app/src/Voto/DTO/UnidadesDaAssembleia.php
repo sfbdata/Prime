@@ -24,4 +24,16 @@ final readonly class UnidadesDaAssembleia
         public int $aptasSemCpf = 0,
     ) {
     }
+
+    /** Quantas unidades aptas ainda não receberam o acesso (na fila, com falha, sem e-mail ou sem envio). */
+    public function semAcesso(): int
+    {
+        return \count(array_filter($this->unidades, static fn (UnidadeNaLista $u): bool => $u->semAcesso()));
+    }
+
+    /** Quantas entram no "Reenviar só as falhas". */
+    public function falhasParaReenviar(): int
+    {
+        return \count(array_filter($this->unidades, static fn (UnidadeNaLista $u): bool => true === $u->envio?->valeTentarDeNovo()));
+    }
 }
