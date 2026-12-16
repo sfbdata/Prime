@@ -300,8 +300,15 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
         return $this->tamanhoBytes;
     }
 
+    /**
+     * Tamanho diferente num documento já gravado é conteúdo trocado: a resposta ao FinBlue deixa de valer
+     * ({@see trocarConteudo()}).
+     */
     public function setTamanhoBytes(int $tamanhoBytes): self
     {
+        if ($this->id !== null && $tamanhoBytes !== $this->tamanhoBytes) {
+            $this->esquecerRespostaAoFinblue();
+        }
         $this->tamanhoBytes = $tamanhoBytes;
 
         return $this;
@@ -386,6 +393,11 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
             throw new \InvalidArgumentException('sha256 inválido: esperado hex minúsculo de 64 caracteres.');
         }
 
+        // Hash novo sobre outro já conhecido: o conteúdo mudou. De nulo para um valor é só o cálculo do hash de documento
+        // antigo (CalcularHashDosDocumentosCommand): o conteúdo é o mesmo e a resposta fica.
+        if ($this->sha256 !== null && $sha256 !== $this->sha256) {
+            $this->esquecerRespostaAoFinblue();
+        }
         $this->sha256 = $sha256;
 
         return $this;
@@ -443,6 +455,28 @@ class PastaDocumento implements Auditavel, TenantAware, Descartavel
         $this->tipoNoFinblue = $tipo;
         $this->respondidoAoFinbluePor = $por;
         $this->respondidoAoFinblueEm = $em;
+    }
+
+    /**
+     * Conteúdo novo no mesmo documento (edição da peça de texto). O "Sim" e o "Não" ao FinBlue valiam para o conteúdo antigo:
+     * a resposta é apagada e a tela pergunta de novo, pelas mesmas condições da primeira vez. Salvar o mesmo conteúdo
+     * preserva a resposta. Documento sem hash gravado não prova que o conteúdo é o mesmo; só o tamanho igual o preserva.
+     * Os setters de hash e de tamanho também apagam, para que nenhum outro caminho de troca de conteúdo esqueça.
+     */
+    public function trocarConteudo(int $tamanhoBytes, string $sha256): self
+    {
+        if ($this->sha256 === null && $tamanhoBytes === $this->tamanhoBytes) {
+            $this->setSha256($sha256);
+
+            return $this;
+        }
+        if ($this->sha256 === null) {
+            $this->esquecerRespostaAoFinblue();
+        }
+        $this->setTamanhoBytes($tamanhoBytes);
+        $this->setSha256($sha256);
+
+        return $this;
     }
 
     private function esquecerRespostaAoFinblue(): void
