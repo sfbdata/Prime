@@ -7,6 +7,8 @@ declare(strict_types=1);
  * RegistrarVotoUseCase, na mesma ordem: a linha da pauta, avisa o teste, e depois a linha da unidade. Entre as duas,
  * espera até ver a conexão do teste parada numa trava: é o instante em que os dois fluxos se cruzam.
  *
+ * Com "encerra", em vez de votar ele encerra a pauta: é a presença que chega no instante em que a mesa encerra a última.
+ *
  * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, ids e o pid da conexão do teste). Saída: "pauta" com
  * a primeira trava na mão e, no fim, "confirmou" ou o SQLSTATE da recusa (40P01 = deadlock).
  */
@@ -41,6 +43,9 @@ do {
 } while (false === $parado->fetchColumn());
 
 try {
+    if ($p['encerra'] ?? false) {
+        $voto->prepare("UPDATE voto.assembleia_pauta SET estado = 'encerrada', encerrada_em = now() WHERE id = ?")->execute([$p['pautaId']]);
+    }
     $voto->prepare('SELECT id FROM voto.assembleia_unidade WHERE id = ? FOR UPDATE')->execute([$p['unidadeId']]);
     $voto->commit();
     fwrite(\STDOUT, "confirmou\n");

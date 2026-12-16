@@ -731,7 +731,7 @@ voto:
                 finalidade_presenca: 'Esta é a lista de presença que compõe os documentos da assembleia para registro em cartório, e a participação se deu por presença e votação eletrônicas na plataforma BlueJus Voto.'
                 validacao_origem_presenca: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico de presença e de votação, com {n, plural, one {# participante} other {# participantes}}.'
                 por_pauta: Votaram em cada pauta
-                por_pauta_linha: '{pauta}: {votaram} de {presentes, plural, one {# presente} other {# presentes}} {votaram, plural, one {votou} other {votaram}}.'
+                por_pauta_linha: '{pauta}: {votaram, number} de {presentes, plural, one {# presente} other {# presentes}} {votaram, plural, one {votou} other {votaram}}.'
                 validacao_origem: 'Lista gerada pelo BlueJus em {data}, às {hora}, a partir do registro eletrônico da votação, com {n, plural, one {# participante} other {# participantes}}.'
                 validacao_como: 'Para conferir a autenticidade, leia o QR Code ou acesse {endereco} e digite o código abaixo.'
             # ---- Voto redesign F3-2: janela "Relatório" e resumos para divulgar (desenho 18, relEscolha e relResumo).

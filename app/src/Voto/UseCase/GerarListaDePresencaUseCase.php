@@ -133,6 +133,7 @@ final class GerarListaDePresencaUseCase
             emitidaEm: $agora,
             validacao: $this->validacao($assembleia, $presentes, $porPauta, $parcial, $agora),
             porPauta: $porPauta,
+            comPresenca: $this->presentes->comPresencaRegistrada($assembleia),
         );
     }
 

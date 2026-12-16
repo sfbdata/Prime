@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Voto\Unit;
 
 use App\Voto\DTO\DadosDoCodigoDaLista;
+use App\Voto\DTO\PresencaPorPauta;
 use App\Voto\DTO\PresenteNaLista;
 use App\Voto\Service\CodigoDaListaDePresenca;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -71,6 +72,25 @@ final class CodigoDaListaDePresencaTest extends TestCase
             $servico->resumir('AGO', 'Cond', $inicio, [$beto, $ana]),
             $servico->resumir('AGO', 'Cond', $inicio, [$ana]),
             $servico->resumir('AGO', 'Cond', $inicio, [new PresenteNaLista('1', 'Ana', '529.982.247-25'), $beto]),
+        ]));
+    }
+
+    #[TestDox('Sem "Votaram em cada pauta" o resumo é o de sempre (código BJL já impresso segue valendo); com ele, muda com os números')]
+    public function testResumoComOsNumerosPorPauta(): void
+    {
+        $servico = new CodigoDaListaDePresenca('um');
+        $inicio = new \DateTimeImmutable('2026-12-15 08:30');
+        $ana = new PresenteNaLista('1', 'Ana', '');
+        $resumir = static fn (array $porPauta): string => $servico->resumir('AGO', 'Cond', $inicio, [$ana], $porPauta);
+        $antes = json_encode(['AGO', 'Cond', $inicio->getTimestamp(), [['1', 'Ana', '']]], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+
+        self::assertSame(substr(hash_hmac('sha256', 'voto-lista-de-presenca-resumo:' . $antes, 'um'), 0, 6), $resumir([]));
+        self::assertCount(5, array_unique([
+            $resumir([]),
+            $resumir([new PresencaPorPauta(1, 'Contas', 1, 2)]),
+            $resumir([new PresencaPorPauta(1, 'Contas', 2, 2)]),
+            $resumir([new PresencaPorPauta(1, 'Contas', 1, 3)]),
+            $resumir([new PresencaPorPauta(1, 'Obras', 1, 2)]),
         ]));
     }
 }

@@ -14,6 +14,7 @@ use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Service\TokenDaUnidade;
 use App\Voto\UseCase\EnviarMensagemAMesaPeloLinkUseCase;
 use App\Voto\UseCase\RegistrarOcorrenciaDaVotacaoUseCase;
+use App\Voto\UseCase\RegistrarPresencaUseCase;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManager;
@@ -34,6 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 #[CoversClass(RegistrarOcorrenciaDaVotacaoUseCase::class)]
 #[CoversClass(EnviarMensagemAMesaPeloLinkUseCase::class)]
+#[CoversClass(RegistrarPresencaUseCase::class)]
 #[Group('voto')]
 final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
 {
@@ -74,6 +76,42 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
                 $this->apagarPorFora($cenario['tenantId']);
             }
         }
+    }
+
+    #[TestDox('presença no mesmo instante de $_dataName: espera a pauta, ninguém é recusado, e a última pauta encerrada não ganha presença')]
+    #[DataProvider('presencas')]
+    public function testPresencaEsperaAPauta(bool $encerra, bool $presente): void
+    {
+        $cenario = $this->cenarioConfirmadoPorFora(aberta: true);
+        $conexao = $this->em()->getConnection();
+        $conexao->beginTransaction();
+        try {
+            $conexao->executeStatement("SET LOCAL lock_timeout = '15s'");
+            $outro = $this->votarEmOutroProcesso($cenario + ['encerra' => $encerra, 'pid' => (int) $conexao->fetchOne('SELECT pg_backend_pid()')], $canais);
+            try {
+                self::assertSame('pauta', trim((string) fgets($canais[1])), 'o outro processo travou a pauta');
+                $saida = static::getContainer()->get(RegistrarPresencaUseCase::class)->executar($cenario['token']);
+            } finally {
+                $fim = trim((string) stream_get_contents($canais[1]) . (string) stream_get_contents($canais[2]));
+                proc_close($outro);
+            }
+
+            self::assertSame(['confirmou', $presente], [$fim, $saida->registrada]);
+            self::assertSame($presente, null !== $conexao->fetchOne('SELECT presente_em FROM voto.assembleia_unidade WHERE id = ?', [$cenario['unidadeId']]));
+        } finally {
+            try {
+                $conexao->rollBack();
+            } finally {
+                $this->apagarPorFora($cenario['tenantId']);
+            }
+        }
+    }
+
+    /** @return iterable<string, array{bool, bool}> */
+    public static function presencas(): iterable
+    {
+        yield 'um voto da mesma unidade' => [false, true];
+        yield 'o encerramento da última pauta' => [true, false];
     }
 
     /** @return iterable<string, array{class-string, string}> */
@@ -121,7 +159,7 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
     }
 
     /** @return array{token: string, pautaId: int, unidadeId: int, tenantId: int} */
-    private function cenarioConfirmadoPorFora(): array
+    private function cenarioConfirmadoPorFora(bool $aberta = false): array
     {
         $doTeste = $this->em();
         $this->parametros = array_intersect_key($doTeste->getConnection()->getParams(), array_flip(['driver', 'host', 'port', 'dbname', 'user', 'password', 'charset', 'serverVersion']));
@@ -139,6 +177,9 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
         $opcoes = [new OpcaoDaPauta($pauta, 1, 'Sim', false), new OpcaoDaPauta($pauta, 2, 'Não', false)];
         $unidade = new UnidadeDaAssembleia($assembleia, '101', $semente, $tokens->hash($token), 'A', null, null, 'Pessoa de teste');
         $assembleia->publicar(new \DateTimeImmutable('-1 hour'));
+        if ($aberta) {
+            $pauta->abrir('Gestor', 1, null, new \DateTimeImmutable('-30 minutes'));
+        }
         foreach ([$tenant, $liberacao, $assembleia, $pauta, ...$opcoes, $unidade] as $entidade) {
             $em->persist($entidade);
         }

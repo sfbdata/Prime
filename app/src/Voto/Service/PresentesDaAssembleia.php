@@ -28,15 +28,23 @@ final class PresentesDaAssembleia
     }
 
     /**
+     * Alguma unidade registrou presença pela cédula. Sem nenhuma, presente é igual a quem votou, e lista e ata saem como
+     * antes da presença (documento, textos e resumo do código BJL idênticos).
+     */
+    public function comPresencaRegistrada(Assembleia $assembleia): bool
+    {
+        return $this->presencas->temRegistrada($assembleia);
+    }
+
+    /**
      * "Votaram em cada pauta": as votações abertas que valem, com quantos votaram e quantos presentes a pauta aceita. Vazio
-     * sem nenhuma presença registrada pela cédula: aí presente é igual a quem votou, e a lista sai como antes da presença
-     * (documento, textos e resumo do código BJL idênticos).
+     * sem presença registrada pela cédula ({@see comPresencaRegistrada()}).
      *
      * @return list<PresencaPorPauta>
      */
     public function porPauta(Assembleia $assembleia): array
     {
-        if (!$this->presencas->temRegistrada($assembleia)) {
+        if (!$this->comPresencaRegistrada($assembleia)) {
             return [];
         }
         $presentes = $this->unidades->listarPresentes($assembleia);

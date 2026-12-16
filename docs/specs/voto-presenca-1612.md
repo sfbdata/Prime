@@ -1,7 +1,8 @@
 # Voto: presença registrada sozinha, separada do voto (M4, ponto 3)
 
 Risco **ALTO**: muda o que a ata e a lista de presença afirmam e grava dado novo sobre o eleitor.
-Pedido do Farlei em 16/12/2026. Situação: **proposta**, aguardando o Coordenador (decisões na seção 12).
+Pedido do Farlei em 16/12/2026. Situação: **aprovada** pelo Coordenador em 16/12/2026, com as seis
+decisões da seção 12 como recomendadas. Limite do robô (6.3) aceito.
 
 ## 1. O pedido e as regras dadas
 
@@ -145,8 +146,8 @@ presença. No terminal presencial, a rota nova entra na trava que impede voltar 
 | Excluir o histórico, apagar a votação, excluir o escritório | sai com a unidade | sai com a unidade |
 
 - **Novo link** costuma ser pedido porque o antigo foi parar com a pessoa errada. A presença por ele não é confiável, e
-  quem está presente volta a ser no primeiro gesto pelo link novo. Quem votou continua presente. A janela de confirmação
-  passa a avisar isso.
+  quem está presente volta a ser no primeiro gesto pelo link novo. Quem votou continua presente. O botão
+  não tem janela de confirmação: quando havia presença, o aviso de sucesso diz que ela foi apagada.
 - **E-mail trocado:** a abertura provava a chegada ao endereço antigo. O link é o mesmo, então a presença fica.
 - O apagar usa a ordem de travas do 6.2 e um UPDATE depois da semente nova, como `zerarMarcaDoEnvio()` já faz. Gravação
   atrasada do link antigo não pega, porque exige o `token_hash` vigente.
@@ -159,7 +160,8 @@ tabela não mudam, e ela segue sem hora.
 Quando a assembleia tem ao menos uma `presente_em`:
 
 - depois da tabela entra "Votaram em cada pauta": o título de cada pauta que vale e "38 de 45 presentes votaram", só
-  números. O denominador são os presentes que a pauta aceita;
+  números. O denominador são os presentes que a pauta aceita (`aceitaBloco()` até a branch da bluejus-45 entrar, depois
+  `PautaDaAssembleia::aceitaUnidade()`). Sem pauta que valha, o bloco não sai;
 - os textos dizem "a partir do registro eletrônico de presença e de votação";
 - esses números entram no resumo do código BJL, para ninguém alterá-los no papel sem a conferência acusar.
 
@@ -222,9 +224,9 @@ em partial próprio, e em `unidades.html.twig` entra só o `include`, combinado 
 - Para os advogados, no pacote jurídico: presença por gesto como prova de comparecimento e a unidade não apta fora da
   lista.
 
-## 12. Decisões para o Coordenador
+## 12. Decisões do Coordenador
 
-Cada linha já traz a recomendação.
+Todas aprovadas em 16/12/2026.
 
 1. As duas colunas da seção 5, sem tabela nova.
 2. Presença só a partir da primeira pauta aberta (seção 4).

@@ -34,6 +34,8 @@ final readonly class ListaDePresenca
         public \DateTimeImmutable $emitidaEm,
         public ValidacaoDaLista $validacao,
         public array $porPauta = [],
+        /** Há presença registrada pela cédula: os textos falam em presença e votação, não só em votação. */
+        public bool $comPresenca = false,
     ) {
     }
 }

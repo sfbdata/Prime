@@ -80,8 +80,7 @@ final class ObterAtaDaAssembleiaUseCase
      */
     private function presentesNaAta(Assembleia $assembleia, ?User $ator, \DateTimeImmutable $agora): ?PresentesNaAta
     {
-        $porPauta = $assembleia->getCenario()->temListaDeVotantes() ? $this->presentes->porPauta($assembleia) : [];
-        if ([] === $porPauta) {
+        if (!$assembleia->getCenario()->temListaDeVotantes() || !$this->presentes->comPresencaRegistrada($assembleia)) {
             return null;
         }
         $lista = $this->presentes->listar($assembleia);
@@ -90,7 +89,7 @@ final class ObterAtaDaAssembleiaUseCase
         return new PresentesNaAta(
             \count($lista),
             $this->unidades->totaisAptos($assembleia)['unidadesAptas'],
-            $porPauta,
+            $this->presentes->porPauta($assembleia),
             $comNomes ? self::emOrdemDeNome($lista) : [],
         );
     }
