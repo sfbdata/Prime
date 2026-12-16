@@ -839,6 +839,20 @@ class Assembleia implements TenantAware, Auditavel
         return $this->pautas;
     }
 
+    /**
+     * As pautas em id crescente: a ordem de quem trava mais de uma ao mesmo tempo. A da tela muda quando a mesa move uma
+     * pauta, e dois fluxos travando em ordens diferentes se bloqueiam (40P01).
+     *
+     * @return list<PautaDaAssembleia>
+     */
+    public function pautasNaOrdemDaTrava(): array
+    {
+        $pautas = array_values($this->pautas->toArray());
+        usort($pautas, static fn (PautaDaAssembleia $x, PautaDaAssembleia $y): int => (int) $x->getId() <=> (int) $y->getId());
+
+        return $pautas;
+    }
+
     /** @return Collection<int, UnidadeDaAssembleia> por bloco e identificação */
     public function getUnidades(): Collection
     {

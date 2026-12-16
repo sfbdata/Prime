@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Voto\Unit;
+
+use App\Entity\Tenant\Tenant;
+use App\Voto\Entity\Assembleia;
+use App\Voto\Entity\OpcaoDaPauta;
+use App\Voto\Entity\PautaDaAssembleia;
+use App\Voto\Entity\UnidadeDaAssembleia;
+use App\Voto\Enum\EstadoDaPauta;
+use App\Voto\Enum\PesoDoVoto;
+use App\Voto\Repository\AssembleiaRepository;
+use App\Voto\Repository\PautaDaAssembleiaRepository;
+use App\Voto\Service\TransacaoDoVoto;
+use App\Voto\UseCase\ArquivarAssembleiaUseCase;
+use App\Voto\UseCase\EncerrarPautaPorPrazoVencidoUseCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Quem trava várias pautas trava em id crescente, a mesma ordem da inclusão de participante. Na ordem da tela, que muda
+ * quando a mesa move uma pauta, os dois fluxos se bloqueariam (40P01).
+ */
+#[CoversClass(EncerrarPautaPorPrazoVencidoUseCase::class)]
+#[CoversClass(ArquivarAssembleiaUseCase::class)]
+#[Group('voto')]
+final class OrdemDaTravaDasPautasTest extends TestCase
+{
+    private Assembleia $assembleia;
+
+    /** @var list<int> ids travados, na ordem */
+    private array $travadas = [];
+
+    protected function setUp(): void
+    {
+        $this->assembleia = new Assembleia(new Tenant(), 'Assembleia', PesoDoVoto::Unidade, 'Gestora');
+        // Na tela: 32, 30, 31. A mesa moveu as pautas depois de criadas.
+        foreach ([32, 30, 31] as $i => $id) {
+            $pauta = new PautaDaAssembleia($this->assembleia, $i + 1, 'Pauta ' . $id);
+            (new \ReflectionProperty(PautaDaAssembleia::class, 'id'))->setValue($pauta, $id);
+            new OpcaoDaPauta($pauta, 1, 'Sim', false);
+            new OpcaoDaPauta($pauta, 2, 'Não', false);
+        }
+        new UnidadeDaAssembleia($this->assembleia, '101', str_repeat('a', 32), str_repeat('b', 64));
+        $this->assembleia->publicar(new \DateTimeImmutable('-3 hours'));
+    }
+
+    #[TestDox('O encerramento por prazo trava as vencidas em id crescente e encerra todas')]
+    public function testEncerramentoPorPrazo(): void
+    {
+        foreach ($this->assembleia->getPautas() as $pauta) {
+            $pauta->abrir('Mesa', 1, new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('-2 hours'));
+        }
+
+        $encerradas = (new EncerrarPautaPorPrazoVencidoUseCase($this->pautas(), $this->transacao()))->executar($this->assembleia);
+
+        self::assertSame(3, $encerradas);
+        self::assertSame([30, 31, 32], $this->travadas);
+        foreach ($this->assembleia->getPautas() as $pauta) {
+            self::assertSame(EstadoDaPauta::Encerrada, $pauta->getEstado());
+        }
+    }
+
+    #[TestDox('O arquivamento trava as pautas em id crescente, e a ordem da tela continua a mesma')]
+    public function testArquivamento(): void
+    {
+        $assembleias = $this->createStub(AssembleiaRepository::class);
+        $assembleias->method('buscarDoEscritorio')->willReturn($this->assembleia);
+
+        (new ArquivarAssembleiaUseCase($assembleias, $this->pautas(), $this->transacao()))->executar(new Tenant(), 9, 'Duplicada', 'Gestora');
+
+        self::assertSame([30, 31, 32], $this->travadas);
+        self::assertTrue($this->assembleia->arquivada());
+        self::assertSame([32, 30, 31], array_map(static fn (PautaDaAssembleia $p): ?int => $p->getId(), $this->assembleia->getPautas()->getValues()));
+    }
+
+    private function pautas(): PautaDaAssembleiaRepository
+    {
+        $pautas = $this->createStub(PautaDaAssembleiaRepository::class);
+        $pautas->method('buscarTravadaDaAssembleia')->willReturnCallback(function (int $id): ?PautaDaAssembleia {
+            $this->travadas[] = $id;
+
+            return $this->assembleia->getPautas()->findFirst(static fn (int $i, PautaDaAssembleia $p): bool => $p->getId() === $id);
+        });
+
+        return $pautas;
+    }
+
+    private function transacao(): TransacaoDoVoto
+    {
+        $transacao = $this->createStub(TransacaoDoVoto::class);
+        $transacao->method('executar')->willReturnCallback(static fn (callable $trabalho): mixed => $trabalho());
+
+        return $transacao;
+    }
+}

@@ -9,7 +9,6 @@ use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\IncluirParticipanteInput;
 use App\Voto\DTO\LinhaDeUnidade;
 use App\Voto\Entity\Assembleia;
-use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\InclusaoSoDaAdministracaoException;
@@ -110,10 +109,8 @@ final class IncluirParticipanteUseCase
     private function carregarComPautasTravadas(Tenant $tenant, int $assembleiaId): Assembleia
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant) ?? throw new AssembleiaNaoEncontradaException();
-        $ids = array_map(static fn (PautaDaAssembleia $pauta): int => (int) $pauta->getId(), $assembleia->getPautas()->toArray());
-        sort($ids);
-        foreach ($ids as $id) {
-            $this->pautas->buscarTravadaDaAssembleia($id, $assembleia);
+        foreach ($assembleia->pautasNaOrdemDaTrava() as $pauta) {
+            $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
         }
         $this->assembleias->reler($assembleia);
 

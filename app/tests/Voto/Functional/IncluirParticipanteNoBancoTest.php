@@ -31,6 +31,7 @@ use App\Voto\Service\SeloDeIntegridadeDaAssembleia;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TokenDaUnidade;
 use App\Voto\Service\TransacaoDoVoto;
+use App\Voto\UseCase\EnviarLinksPorEmailUseCase;
 use App\Voto\UseCase\GerarDocumentoDeAuditoriaUseCase;
 use App\Voto\UseCase\IncluirParticipanteUseCase;
 use App\Voto\UseCase\MontarCedulaUseCase;
@@ -383,14 +384,14 @@ final class IncluirParticipanteNoBancoTest extends KernelTestCase
         $banco->executeStatement('RESET ROLE');
     }
 
-    #[TestDox('Inclusão no meio do "enviar a todos": a rodada não muda e a unidade nova fica pendente')]
+    #[TestDox('Inclusão no meio do "enviar a todos": a rodada não muda, nem quando o link da unidade nova sai à parte')]
     public function testInclusaoNoMeioDoEnvio(): void
     {
         $a = $this->assembleia(['aberta']);
         foreach ($a->getUnidades() as $i => $unidade) {
             (new \ReflectionProperty($unidade, 'email'))->setValue($unidade, 'pessoa' . $i . '@exemplo.com');
         }
-        static::getContainer()->get(HistoricoDoEnvioDeLinks::class)->solicitou((int) $this->escritorio->getId(), $a, $this->administracao, 2);
+        static::getContainer()->get(HistoricoDoEnvioDeLinks::class)->solicitou((int) $this->escritorio->getId(), $a, $this->administracao, array_map(static fn (UnidadeDaAssembleia $u): int => (int) $u->getId(), $a->getUnidades()->getValues()));
         $a->getUnidades()->first()->registrarEnvioDoLink(new \DateTimeImmutable('+1 second'));
         $this->em->flush();
         $andamento = fn () => static::getContainer()->get(ObterAndamentoDoEnvioDeLinksUseCase::class)->executar($this->escritorio, (int) $a->getId());
@@ -402,6 +403,14 @@ final class IncluirParticipanteNoBancoTest extends KernelTestCase
         self::assertSame([2, 1], [$antes->total, $antes->enviados]);
         self::assertSame([$antes->total, $antes->enviados, $antes->falhas, $antes->restantes], [$depois->total, $depois->enviados, $depois->falhas, $depois->restantes]);
         self::assertSame($antes->faltam + 1, $depois->faltam);
+
+        $nova = $this->em->getRepository(UnidadeDaAssembleia::class)->findOneBy(['assembleia' => $a, 'identificacao' => '201']);
+        $envio = static::getContainer()->get(EnviarLinksPorEmailUseCase::class)->executar($this->escritorio, (int) $a->getId(), (int) $nova?->getId(), $this->administracao);
+
+        $final = $andamento();
+        self::assertSame(1, $envio->enviados, 'o link da unidade nova saiu');
+        self::assertSame([2, 1, $antes->falhas, $antes->restantes], [$final->total, $final->enviados, $final->falhas, $final->restantes], 'o envio à parte não conta na rodada');
+        self::assertSame($antes->faltam, $final->faltam);
     }
 
     /**

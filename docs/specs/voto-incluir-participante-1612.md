@@ -123,7 +123,7 @@ Um método só, `PautaDaAssembleia::aceitaUnidade(UnidadeDaAssembleia)`, junta o
 | `MontarPainelDeUnidadesUseCase`, `GerarDocumentoDeAuditoriaUseCase`, `ObterAtaDaAssembleiaUseCase` | a unidade não aparece como "não votou" na pauta que não é dela |
 | `MontarCanalDoEleitorUseCase`, `EnviarMensagemAMesaPeloLinkUseCase`, `MontarFormularioDaOcorrenciaUseCase`, `RegistrarOcorrenciaDaVotacaoUseCase` | só as pautas da unidade |
 | `IdentificacaoDaUnidade` (painel e relação da ata) | o bloco só aparece se a identificação repetia na lista que valia para a pauta |
-| `ArquivarAssembleiaUseCase` | trava as pautas em id crescente, a mesma ordem da inclusão, para não haver impasse |
+| `ArquivarAssembleiaUseCase`, `EncerrarPautaPorPrazoVencidoUseCase` e `ReiniciarSimulacaoDaAssembleiaUseCase` | travam as pautas em id crescente (`Assembleia::pautasNaOrdemDaTrava()`), a mesma ordem da inclusão, para não haver impasse |
 | `Assembleia::reiniciarSimulacao()` | volta tudo para a versão 1: limpa as colunas novas das unidades e das pautas |
 | `DuplicarAssembleiaUseCase` | nada: a cópia nasce com todas na versão 1 |
 | `ListarQuemNaoVotouUseCase`, `PresentesDaAssembleia`, envio de links | nada: só olham pauta não encerrada, quem votou ou quem falta receber |

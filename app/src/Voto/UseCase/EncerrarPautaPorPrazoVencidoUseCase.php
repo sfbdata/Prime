@@ -30,7 +30,7 @@ final class EncerrarPautaPorPrazoVencidoUseCase
     {
         $agora ??= new \DateTimeImmutable();
         $vencidas = array_filter(
-            $assembleia->getPautas()->toArray(),
+            $assembleia->pautasNaOrdemDaTrava(),
             static fn (PautaDaAssembleia $pauta): bool => $pauta->prazoVencidoEm($agora),
         );
         if ([] === $vencidas) {
