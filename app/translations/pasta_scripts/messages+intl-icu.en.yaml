@@ -105,6 +105,7 @@ pasta_scripts:
             finblue_nao_enviar_mais: Stop sending to FinBlue
             finblue_toast_sim: Done. This document is now available to FinBlue.
             finblue_toast_nao: Done. This document will not go to FinBlue.
+            finblue_toast_nao_contrato: Done. This document will not go to FinBlue. To send it later, attach the document again.
             selo_identico: Identical
             selo_sugestao_titulo: 'Suggestion to free up space: {motivo}'
             motivo_identico: 'Identical content to "{nome}". The oldest stays.'

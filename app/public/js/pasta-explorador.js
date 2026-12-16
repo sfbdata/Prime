@@ -1089,11 +1089,14 @@
         finblueEmVoo.add(a.id);
         const chave = 'arquivo:' + a.id;
         const linha = linhaDe(chave);
+        const tipoRespondido = a.finblue.tipo;
         if (linha) linha.querySelectorAll('.pex-fb-btn').forEach(function (b) { b.disabled = true; });
         postForm(a.finblue.url, { _token: a.finblue.csrf, tipo: a.finblue.tipo, enviar: enviar ? '1' : '0' }).then(function (res) {
             if (!res.ok || !res.j || !res.j.ok) throw new Error((res.j && res.j.erro) || '');
             a.finblue = res.j.finblue || null;
-            toast(enviar ? BJ_T.t('pasta_scripts.js.explorador.finblue_toast_sim') : BJ_T.t('pasta_scripts.js.explorador.finblue_toast_nao'));
+            // Contrato não aparece entre as categorias da tela: depois do Não, só anexar o documento de novo traz a pergunta.
+            toast(enviar ? BJ_T.t('pasta_scripts.js.explorador.finblue_toast_sim')
+                : BJ_T.t(tipoRespondido === 'contrato_honorarios' ? 'pasta_scripts.js.explorador.finblue_toast_nao_contrato' : 'pasta_scripts.js.explorador.finblue_toast_nao'));
         }).catch(function (err) {
             toastErro(err instanceof TypeError ? BJ_T.t('pasta_scripts.js.explorador.erro_comunicacao') : (err && err.message));
         }).then(function () {
@@ -1812,6 +1815,8 @@
         const baixa = String(k || '').toLowerCase();
         // Enter/Espaço na estrela são do botão (viram o clique dele) — não abrem o item.
         if ((k === 'Enter' || k === ' ') && e.target.closest && e.target.closest('.pex-fav')) return;
+        // Idem nos botões Sim e Não do "Enviar ao FinBlue?": acionam o botão, não abrem o arquivo.
+        if ((k === 'Enter' || k === ' ') && e.target.closest && e.target.closest('.pex-fb-btn')) return;
         if ((k === 'Backspace' || (e.altKey && (k === 'ArrowLeft' || k === 'ArrowUp'))) && caminho.length) {
             e.preventDefault();
             subir();

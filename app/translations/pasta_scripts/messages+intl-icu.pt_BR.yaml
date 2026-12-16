@@ -105,6 +105,7 @@ pasta_scripts:
             finblue_nao_enviar_mais: Não enviar mais ao FinBlue
             finblue_toast_sim: Pronto. Este documento está liberado para o FinBlue.
             finblue_toast_nao: Pronto. Este documento não vai para o FinBlue.
+            finblue_toast_nao_contrato: Pronto. Este documento não vai para o FinBlue. Para enviar depois, anexe o documento de novo.
             selo_identico: Idêntico
             selo_sugestao_titulo: 'Sugestão para ganhar espaço: {motivo}'
             motivo_identico: 'Conteúdo idêntico a "{nome}". Fica o mais antigo.'
