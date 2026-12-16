@@ -33,6 +33,9 @@ final readonly class UnidadeNaLista
          * @var array<string, string>
          */
         public array $corrigir = [],
+        /** Só nas incluídas com a assembleia iniciada; a versão da lista que a inclusão criou vem junto. */
+        public ?\DateTimeImmutable $incluidaEm = null,
+        public int $versaoDaLista = 1,
     ) {
     }
 

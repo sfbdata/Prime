@@ -22,6 +22,12 @@ final readonly class UnidadesDaAssembleia
         public bool $aceitaOcorrencia = true,
         /** Lista mista: aptas sem CPF enquanto outras têm. O portal fica no modo antigo (nome, unidade e bloco). */
         public int $aptasSemCpf = 0,
+        /** A votação começou e não acabou: a Administração pode incluir participante (ver `voto_gere_equipe`). */
+        public bool $aceitaInclusao = false,
+        /** O acesso do portal é por nome e CPF: a inclusão exige o CPF. */
+        public bool $inclusaoPedeCpf = false,
+        /** @var list<InclusaoDepoisDaAbertura> uma por versão da lista depois da abertura */
+        public array $inclusoes = [],
     ) {
     }
 }

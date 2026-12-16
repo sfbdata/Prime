@@ -802,6 +802,26 @@ voto:
                 editar: Editar
                 editar_travada: A lista fica bloqueada depois da abertura da votação.
                 editada: Cadastro atualizado.
+                incluir:
+                    botao: Incluir participante
+                    motivo: Motivo da inclusão
+                    motivo_dica: 'O motivo vai constar na ata. Não escreva dado pessoal no motivo.'
+                    vai_votar: 'Vai votar em:'
+                    so_grupos: '(só se for de: {grupos})'
+                    nao_vota: 'Não vota em (já encerradas):'
+                    aviso: 'O total de aptos das votações em que ela vota aumenta. A inclusão e o motivo vão constar na ata e não podem ser desfeitos.'
+                    confirmar: Confirmar inclusão
+                    incluida: 'Participante incluído. Agora envie o link de votação: use "Copiar link" ou o envio por e-mail.'
+                    incluida_em: 'Incluída em {data} (versão {versao} da lista)'
+                    hash_da_versao: 'Versão {versao}, em {data}. Hash da lista: {hash}'
+                    so_administracao: Só a Administração inclui participante com a assembleia iniciada.
+                    antes_da_abertura: 'A votação ainda não começou: inclua pela lista.'
+                    encerrada: 'A assembleia já terminou: não é possível incluir participante.'
+                    motivo_invalido: 'Informe o motivo da inclusão, com 5 a 500 caracteres.'
+                    repetida: Esta unidade já está na lista.
+                    so_apto: Só é possível incluir participante apto a votar.
+                    falta_cpf: 'Informe o CPF: nesta assembleia o acesso é por nome e CPF.'
+                    simultanea: Outra pessoa incluiu um participante agora. Confira a lista e tente de novo.
                 corrigir:
                     aviso: 'Com a votação aberta, só o responsável, o e-mail, o telefone e o CPF mudam. O link da unidade continua o mesmo. Se a unidade já votou, o responsável e o CPF não mudam mais; o e-mail e o telefone sim. Se o link já foi para o e-mail errado, use "Gerar novo link": o link antigo continua valendo.'
                     corrigido: 'Contato atualizado. O link da unidade continua o mesmo. Se ele já foi para o e-mail errado, use "Gerar novo link": o link antigo continua valendo.'
@@ -1045,6 +1065,10 @@ voto:
                 ocorrencia_pendente: Avaliação pendente.
                 ocorrencia_tornado_apto: 'Tornado apto em {data}: {justificativa}.'
                 ocorrencia_mantida: 'Inaptidão mantida em {data}: {justificativa}.'
+                inclusoes_titulo: Inclusões depois da abertura
+                inclusoes_texto: '{n, plural, one {# participante incluído} other {# participantes incluídos}} com a assembleia iniciada. A inclusão vale só nas votações que ainda não estavam encerradas.'
+                inclusao_item: 'Versão {versao} da lista, em {data}: {unidade}, por {por}. Motivo: {motivo}'
+                inclusao_item_sem_detalhes: 'Versão {versao} da lista, em {data}.'
                 ocorrencias_registradas: Ocorrências registradas
                 ocorrencia_eleitor: '{qualificacao}, em {data}. {escopo}: {texto}'
                 nenhuma_ocorrencia: Nenhuma ocorrência registrada

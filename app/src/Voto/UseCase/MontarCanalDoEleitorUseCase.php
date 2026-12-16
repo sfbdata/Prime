@@ -51,7 +51,7 @@ final class MontarCanalDoEleitorUseCase
     {
         $pautas = [];
         foreach ($unidade->getAssembleia()->getPautas() as $pauta) {
-            if (!$pauta->retirada() && $pauta->aceitaBloco($unidade->getBloco())) {
+            if (!$pauta->retirada() && $pauta->aceitaUnidade($unidade)) {
                 $pautas[(int) $pauta->getId()] = $pauta->getTitulo();
             }
         }

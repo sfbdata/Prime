@@ -55,7 +55,7 @@ final class MontarPainelDeUnidadesUseCase
             $votaram[(int) $participacao->getUnidade()->getId()] = true;
         }
         $repetidas = IdentificacaoDaUnidade::repetidas($todas);
-        $daPauta = array_values(array_filter($todas, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaBloco($u->getBloco())));
+        $daPauta = array_values(array_filter($todas, static fn (UnidadeDaAssembleia $u): bool => $pauta->aceitaUnidade($u)));
         usort($daPauta, static fn (UnidadeDaAssembleia $x, UnidadeDaAssembleia $y): int => strnatcasecmp($x->getBloco(), $y->getBloco()) ?: strnatcasecmp($x->getIdentificacao(), $y->getIdentificacao()));
 
         return new PainelDeUnidadesDaPauta(

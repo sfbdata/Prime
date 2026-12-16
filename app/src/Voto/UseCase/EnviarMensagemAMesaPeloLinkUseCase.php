@@ -83,7 +83,7 @@ final class EnviarMensagemAMesaPeloLinkUseCase
     /** A pauta pedida, já travada, se for visível à unidade. */
     private function pautaDaUnidade(UnidadeDaAssembleia $unidade, ?PautaDaAssembleia $pauta): PautaDaAssembleia
     {
-        if (null === $pauta || $pauta->retirada() || !$pauta->aceitaBloco($unidade->getBloco())) {
+        if (null === $pauta || $pauta->retirada() || !$pauta->aceitaUnidade($unidade)) {
             throw new OperacaoInvalidaNaAssembleiaException($this->tradutor->trans('voto.assembleia.canal.escolha_votacao'));
         }
 

@@ -217,13 +217,14 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
      * voto.
      *
      * Com `$grupos` (os grupos aptos de uma pauta), só entram as unidades de bloco igual a um deles, sem distinguir
-     * caixa nem espaços das pontas; vazio = todas.
+     * caixa nem espaços das pontas; vazio = todas. Com `$ateVersao`, só entra quem já estava na lista nessa versão. Para os
+     * números de uma pauta, use {@see totaisAptosDaPauta()}.
      *
      * @param list<string> $grupos
      *
      * @return array{pesoApto: string, unidadesAptas: int}
      */
-    public function totaisAptos(Assembleia $assembleia, array $grupos = []): array
+    public function totaisAptos(Assembleia $assembleia, array $grupos = [], ?int $ateVersao = null): array
     {
         $parametros = ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId()];
         $tipos = [];
@@ -233,10 +234,15 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
             $parametros['grupos'] = array_map(static fn (string $g): string => mb_strtolower(trim($g, PautaDaAssembleia::ESPACOS)), $grupos);
             $tipos['grupos'] = ArrayParameterType::STRING;
         }
+        $filtroDeVersao = '';
+        if (null !== $ateVersao) {
+            $filtroDeVersao = ' AND versao_da_lista <= :versao';
+            $parametros['versao'] = $ateVersao;
+        }
         $linha = $this->getEntityManager()->getConnection()->fetchAssociative(
             'SELECT COUNT(*) AS unidades, COALESCE(SUM(fracao), 0) AS fracoes
                FROM voto.assembleia_unidade
-              WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND apta = TRUE' . $filtroDeGrupos,
+              WHERE assembleia_id = :assembleia AND tenant_id = :tenant AND apta = TRUE' . $filtroDeGrupos . $filtroDeVersao,
             $parametros,
             $tipos,
         );
@@ -244,6 +250,26 @@ class UnidadeDaAssembleiaRepository extends ServiceEntityRepository
         $peso = PesoDoVoto::Unidade === $assembleia->getPeso() ? (string) $unidades : (string) ($linha['fracoes'] ?? '0');
 
         return ['pesoApto' => bcadd($peso, '0', 6), 'unidadesAptas' => $unidades];
+    }
+
+    /**
+     * Os aptos DESTA pauta: só os grupos dela e só quem já estava na lista quando ela encerrou (a regra de
+     * {@see PautaDaAssembleia::aceitaUnidade()}). É o denominador do quórum e dos percentuais.
+     *
+     * @return array{pesoApto: string, unidadesAptas: int}
+     */
+    public function totaisAptosDaPauta(PautaDaAssembleia $pauta): array
+    {
+        return $this->totaisAptos($pauta->getAssembleia(), $pauta->getGrupos(), $pauta->getVersaoDaLista());
+    }
+
+    /** A versão atual da lista: 1 sem nenhuma inclusão depois da abertura. Para gravar, leia com as pautas travadas. */
+    public function versaoAtualDaLista(Assembleia $assembleia): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COALESCE(MAX(versao_da_lista), 1) FROM voto.assembleia_unidade WHERE assembleia_id = :assembleia AND tenant_id = :tenant',
+            ['assembleia' => $assembleia->getId(), 'tenant' => $assembleia->getTenant()->getId()],
+        );
     }
 
     /**

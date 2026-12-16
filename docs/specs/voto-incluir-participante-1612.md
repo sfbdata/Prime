@@ -177,7 +177,7 @@ inclusão gera exatamente o mesmo selo de hoje.
 12. Simulação reiniciada volta à versão 1, e a próxima abertura trava a lista inteira.
 13. Banco: o índice único parcial recusa duas unidades na mesma versão.
 14. O código BJA de pauta encerrada é o mesmo antes e depois de incluir unidade com identificação repetida em outro bloco.
-15. Cédula e voto de unidade incluída com o papel `voto_acesso`.
+15. O papel `voto_acesso` lê e grava as colunas novas. A cédula inteira não roda com ele, porque não lê `voto.liberacao`.
 16. Inclusão no meio de uma rodada de envio: total e contagem da rodada iguais, e a unidade pendente.
 17. Violação do índice único vira mensagem, com nada gravado.
 
