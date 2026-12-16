@@ -53,9 +53,17 @@ case "$1" in
   inspect)
     # Por padrão o agendador já existe; FAKE_SEM_AGENDADOR=1 simula o primeiro deploy com ele.
     [[ "${FAKE_SEM_AGENDADOR:-0}" == 1 && "${*: -1}" == jusprime_scheduler_prod ]] && exit 1
+    # O Voto só existe se FAKE_VOTO=1 (rodando) ou FAKE_VOTO=parado; por padrão não existe (o profile está desligado).
+    if [[ "${*: -1}" == jusprime_voto_prod ]]; then
+        [[ "${FAKE_VOTO:-}" == 1 || "${FAKE_VOTO:-}" == parado ]] || exit 1
+        [[ "$3" == *State.Running* && "$FAKE_VOTO" == parado ]] && { echo false; exit 0; }
+    fi
+    # Segredo no ambiente do container: o diagnóstico nunca pode chegar a ele.
+    [[ "$*" == *Config.Env* ]] && echo "VARIAVEL_FALSA_DO_AMBIENTE"
     case "$3" in
       *State.Running*) [[ "${FAKE_AGENDADOR_PARADO:-0}" == 1 ]] && echo false || echo true ;;
       *Config.Image*) echo "jusprime-php" ;;
+      *State.Status*) echo "status=running saida=0 oom=false health=healthy falhas_seguidas=0" ;;
       *State.Health*) echo healthy ;;
       *'.Image}}'*)   echo "sha256:$(cat "$FAKE_ESTADO/imagem")" ;;
     esac ;;
@@ -63,6 +71,7 @@ case "$1" in
     if [[ "$*" == *pg_dump* ]]; then printf 'PGDMP-falso'; fi
     if [[ "$*" == *pg_restore* ]]; then cat > /dev/null; echo "1; 1259 1 TABLE public pasta symfony"; fi
     if [[ "$*" == *"grep -q"* ]]; then [[ "${FAKE_VERSAO_OK:-1}" == 1 ]]; exit $?; fi ;;
+  logs) echo "linha-de-log-do-php-com-dado-sensivel-falso" ;;
   save) [[ "${FAKE_SAVE_FALHA:-0}" == 1 ]] && exit 1; printf 'imagem-falsa' ;;
   ps) printf '%s\n' "2026-10-01 10:00:00|jusprime_rollback_jusprime_php_prod_pre_v1.9.0" \
         "2026-10-01 10:00:00|jusprime_rollback_jusprime_worker_prod_pre_v1.9.0" \
@@ -216,6 +225,42 @@ echo "── Agendador: parado antes do deploy não volta ──"
 montar ""
 rc=$(rodar publicar FAKE_DEPLOY=falha_depois FAKE_AGENDADOR_PARADO=1)
 confere "não guarda o agendador parado e o desliga na volta" '[[ $rc == 1 ]] && ! grep -q "jusprime-rollback:jusprime_scheduler_prod" "$T/log" && grep -q "docker rm -f jusprime_scheduler_prod" "$T/log" && grep -qE "compose .*up -d --no-build php worker$" "$T/log"'
+
+echo "── Diagnóstico do php guardado antes da volta ──"
+montar ""
+rc=$(rodar publicar FAKE_DEPLOY=falha_depois)
+diag="$(ls "$T"/logs/diagnostico-v2.1.0-jusprime_php_prod-*.log 2>/dev/null | head -1)"
+confere "grava o log do php em arquivo na VPS com permissão 600" '[[ -n "$diag" && "$(stat -c %a "$diag")" == 600 ]] && grep -q "dado-sensivel-falso" "$diag"'
+confere "o log do Actions mostra o caminho e o health, nunca o conteúdo do log nem o ambiente" 'grep -q "diagnóstico jusprime_php_prod: status=.*health=healthy" "$T/saida" && grep -q "permissão 600" "$T/saida" && ! grep -q "dado-sensivel-falso" "$T/saida" && ! grep -q "VARIAVEL_FALSA_DO_AMBIENTE" "$T/saida"'
+confere "nunca lê o ambiente do container" '! grep -qE "docker inspect( -f [^ ]*Env[^ ]*)? jusprime_php_prod$" "$T/log" && ! grep -q "Config.Env" "$T/log"'
+confere "o diagnóstico vem ANTES de a volta recriar os containers" '[[ $(grep -n "docker logs" "$T/log" | head -1 | cut -d: -f1) -lt $(grep -n "up -d --no-build" "$T/log" | head -1 | cut -d: -f1) ]]'
+
+echo "── Voto: rodava antes do deploy, volta junto (mas depois do BlueJus) ──"
+montar ""
+rc=$(rodar publicar FAKE_VOTO=1 FAKE_DEPLOY=falha_depois)
+confere "guarda a imagem do Voto (tag, container parado)" 'grep -q "docker tag sha256:velho jusprime-rollback:jusprime_voto_prod-pre-v2.1.0" "$T/log" && grep -q "docker create --name jusprime_rollback_jusprime_voto_prod_pre_v2.1.0" "$T/log"'
+confere "devolve o nome da imagem do Voto na volta" 'grep -q "docker tag jusprime-rollback:jusprime_voto_prod-pre-v2.1.0 jusprime-php" "$T/log"'
+confere "BlueJus volta sem o Voto na mesma chamada, e o Voto sobe DEPOIS" '[[ $rc == 1 ]] && grep -qE "compose .*up -d --no-build php worker scheduler$" "$T/log" && grep -qE "compose .*up -d --no-build voto$" "$T/log" && [[ $(grep -n "up -d --no-build php" "$T/log" | cut -d: -f1) -lt $(grep -n "up -d --no-build voto" "$T/log" | cut -d: -f1) ]]'
+confere "guarda o diagnóstico do Voto também" 'ls "$T"/logs/diagnostico-v2.1.0-jusprime_voto_prod-*.log >/dev/null 2>&1'
+
+echo "── Voto: falha ao religar não impede a volta do BlueJus ──"
+montar ""
+sed -i 's|^  compose) .*|  compose) [[ "$*" == *"up -d --no-build voto"* ]] \&\& exit 1; [[ "$*" == *"up -d --no-build"* ]] \&\& echo velho > "$FAKE_ESTADO/imagem" ;;|' "$T/bin/docker"
+rc=$(rodar publicar FAKE_VOTO=1 FAKE_DEPLOY=falha_depois)
+confere "sai 1 (BlueJus voltou) com aviso claro do Voto" '[[ $rc == 1 && $(head_prod) == $ANTES ]] && grep -q "::warning::O BlueJus voltou, mas o Voto NÃO religou" "$T/saida"'
+
+echo "── Voto: não rodava antes (parado ou inexistente) não é criado na volta ──"
+montar ""
+rc=$(rodar publicar FAKE_DEPLOY=falha_depois)
+confere "inexistente: não guarda nem sobe o Voto" '[[ $rc == 1 ]] && ! grep -qE "jusprime-rollback:jusprime_voto_prod|up -d --no-build voto" "$T/log"'
+montar ""
+rc=$(rodar publicar FAKE_VOTO=parado FAKE_DEPLOY=falha_depois)
+confere "parado: não guarda e não religa o Voto" '[[ $rc == 1 ]] && ! grep -qE "jusprime-rollback:jusprime_voto_prod|up -d --no-build voto" "$T/log"'
+
+echo "── Voto: build quebrado devolve o nome da imagem do Voto ──"
+montar ""
+rc=$(rodar publicar FAKE_VOTO=1 FAKE_DEPLOY=falha_build)
+confere "sai 1 e retagueia o Voto" '[[ $rc == 1 ]] && ! grep -q "up -d --no-build" "$T/log" && [[ $(grep -c "docker tag sha256:velho jusprime-php" "$T/log") -ge 3 ]]'
 
 echo "── Crontab do host com as tarefas do sistema (dono esqueceu a virada) ──"
 CRON_ATIVO_TXT="$(printf '%s\n' '0 2 * * * certbot renew -q' \

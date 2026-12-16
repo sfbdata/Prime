@@ -130,6 +130,7 @@ gh api -X POST repos/sfbdata/Prime/branches/master/protection/required_status_ch
 | Restaurar o banco | o dump de cada deploy fica em `/opt/backups/deploy/jusprime-pre-vX.Y.Z-*.dump` (guarda 5); restaurar com `scripts/restore.sh <arquivo>.dump`, ver [restaurar-backup.md](restaurar-backup.md) |
 | Ver o log de um deploy na VPS | `ls -t /var/log/jusprime-deploy/ | head` |
 | A versão do PR de release ficou sem tag (Release falhou, ou outro PR entrou no meio) | Refaça a execução do Release **do commit do merge do PR de release**: `gh run list --repo sfbdata/Prime --workflow release.yml -L 10` e `gh run rerun <id>` daquela execução. O botão "Run workflow" usa a ponta do master, que já tem mudança nova pendente, e é recusado de propósito. |
+| A volta automática aconteceu: o que conferir | A volta restaura php, worker, agendador e **Voto** (os dois últimos só se rodavam antes do deploy). O Voto é religado por último; se falhar, o job mostra `::warning::O BlueJus voltou, mas o Voto NÃO religou` e o comando para religar à mão. O diagnóstico do php, do worker e do Voto (estado do health e `docker logs --tail 400`) fica em `/var/log/jusprime-deploy/diagnostico-vX.Y.Z-<container>-<data>.log`, permissão 600, **só na VPS**: o log do Actions mostra apenas o caminho e o estado do health |
 | Imagens antigas de rollback | o script guarda as dos 2 últimos deploys (tag, container parado e `.tar.gz`) e apaga as mais antigas sozinho |
 
 ## 5. O que foi testado sem tocar em produção
