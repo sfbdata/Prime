@@ -68,8 +68,11 @@ final class OrdemDosBloqueiosDoVotoTest extends KernelTestCase
             self::assertSame(1, (int) $conexao->fetchOne("SELECT count(*) FROM {$tabela} WHERE unidade_id = ? AND pauta_id = ?", [$cenario['unidadeId'], $cenario['pautaId']]));
         } finally {
             // Desfaz o savepoint para soltar as linhas: o DAMA só desfaz a transação dele no fim da execução inteira.
-            $conexao->rollBack();
-            $this->apagarPorFora($cenario['tenantId']);
+            try {
+                $conexao->rollBack();
+            } finally {
+                $this->apagarPorFora($cenario['tenantId']);
+            }
         }
     }
 
