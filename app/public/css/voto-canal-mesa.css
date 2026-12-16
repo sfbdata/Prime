@@ -26,5 +26,5 @@
 .voto-toast.voto-toast-info { background: #0a6fa0; }
 .vcCanalCorpo { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .vcCanal .vLin { padding: 11px 15px; border-top: 1px solid #e6edf2; }
-.vcCanal .vLin:nth-child(even) { background: #f6f9fb; }
+.vcCanal .vLin:nth-child(even of [data-voto-canal-mensagem]:not([hidden])) { background: #f6f9fb; }
 .vcCanal .vB:disabled { opacity: .45; cursor: not-allowed; background: #fff; color: #5b7383; border-color: #c6d3dd; }
