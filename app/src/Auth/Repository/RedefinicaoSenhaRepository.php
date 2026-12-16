@@ -6,6 +6,7 @@ namespace App\Auth\Repository;
 
 use App\Auth\Entity\RedefinicaoSenha;
 use App\Entity\Auth\User;
+use App\Shared\Http\RedeDoCliente;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -123,20 +124,22 @@ class RedefinicaoSenhaRepository extends ServiceEntityRepository
     /**
      * Quantos pedidos da conta vieram de `$ip` desde `$desde`, consumidos, encerrados ou vivos (teto diário do código).
      * Conta por conta + IP: quem martela a conta de outra pessoa só tranca o próprio IP, e o dono, de outro IP,
-     * continua recebendo código.
+     * continua recebendo código. O IP conta pela rede ({@see RedeDoCliente}: IPv6 pelo /64); a linha guarda o IP inteiro,
+     * então a comparação é aqui. São poucas linhas: os limites do controller seguram 5 pedidos por hora por e-mail.
      */
     public function contarPedidosDesde(User $user, string $ip, \DateTimeImmutable $desde): int
     {
-        return (int) $this->createQueryBuilder('r')
-            ->select('COUNT(r.id)')
+        $ips = $this->createQueryBuilder('r')
+            ->select('r.ip')
             ->where('r.user = :user')
-            ->andWhere('r.ip = :ip')
             ->andWhere('r.criadoEm >= :desde')
             ->setParameter('user', $user)
-            ->setParameter('ip', $ip)
             ->setParameter('desde', $desde)
             ->getQuery()
-            ->getSingleScalarResult();
+            ->getSingleColumnResult();
+        $rede = RedeDoCliente::chave($ip);
+
+        return \count(array_filter($ips, static fn (string $doPedido): bool => RedeDoCliente::chave($doPedido) === $rede));
     }
 
     /**

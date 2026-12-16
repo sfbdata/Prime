@@ -28,7 +28,7 @@ final class LimitePorIpUsaARedeArquiteturaTest extends TestCase
         'src/Auth/Controller/CadastroPeloGoogleController.php' => 1,    // aceite dos termos
         'src/Auth/Controller/ContatoDoSiteController.php' => 1,         // registro da mensagem
         'src/Auth/Controller/ConviteController.php' => 2,               // aceite dos termos
-        'src/Auth/Controller/RecuperacaoSenhaController.php' => 1,      // registro do pedido
+        'src/Auth/Controller/RecuperacaoSenhaController.php' => 1,      // registro do pedido; o teto diário compara pela rede no repositório
         'src/Auth/Controller/SuporteEntradaController.php' => 1,        // registro da mensagem
         'src/MasterMed/Controller/ApiDeFatosDoMedController.php' => 2,  // registro de segurança
         'src/Ponto/Controller/PontoController.php' => 2,                // rede da sede (RedeDoPedido já usa o /64)
@@ -95,7 +95,8 @@ final class LimitePorIpUsaARedeArquiteturaTest extends TestCase
 
     private static function usaLimitador(string $codigo): bool
     {
-        return str_contains($codigo, 'Component\RateLimiter');
+        // Pega também o `Component\HttpFoundation\RateLimiter` e o `Security\Http\RateLimiter`.
+        return str_contains($codigo, 'RateLimiter');
     }
 
     private static function usosDoIpInteiro(string $codigo): int
