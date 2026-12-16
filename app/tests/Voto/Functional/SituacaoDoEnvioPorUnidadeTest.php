@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Voto\Functional;
 
+use App\Tests\Factory\Voto\AssembleiaFactory;
 use App\Tests\Factory\Voto\UnidadeDaAssembleiaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\MotivoDaFalhaDoEnvio;
+use App\Voto\Enum\PapelNaEquipe;
 use App\Voto\Message\EnviarLinkDaUnidade;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
 use App\Voto\Service\HistoricoDoEnvioDeLinks as Historico;
 use App\Voto\Service\SituacaoDoEnvioPorUnidade;
 use App\Voto\UseCase\EnfileirarEnvioDosLinksUseCase;
+use App\Voto\UseCase\ObterAndamentoDoEnvioDeLinksUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -164,7 +167,62 @@ final class SituacaoDoEnvioPorUnidadeTest extends JusPrimeWebTestCase
         self::assertCount(0, $tela->filter('#janela-reenviar-falhas'), 'sem falha para repetir, o botão some');
     }
 
-    #[TestDox('"Reenviar só as falhas" sem falha nenhuma ou com o CSRF errado: não enfileira nada')]
+    #[TestDox('Rodadas sobrepostas: vale a mais nova de cada unidade; "só as falhas" não tira da fila quem ainda espera a rodada anterior')]
+    public function testRodadasSobrepostas(): void
+    {
+        $a = $this->assembleia();
+        $u = ['falhou' => $this->unidade($a, 'falhou'), 'espera' => $this->unidade($a, 'espera')];
+        $enfileirar = static::getContainer()->get(EnfileirarEnvioDosLinksUseCase::class);
+        $enfileirar->executar($this->escritorio, (int) $a->getId());
+        $this->linha($u['falhou'], Historico::FALHOU, motivo: MotivoDaFalhaDoEnvio::Ocupado);
+        $this->linha($u['falhou'], Historico::DESISTIU);
+        self::assertSame(['falhou' => ['falhou', 'ocupado'], 'espera' => ['na_fila', null]], $this->situacoes($a, $u));
+
+        self::assertSame(1, $enfileirar->executar($this->escritorio, (int) $a->getId(), null, soFalhas: true));
+        self::assertSame(['falhou' => ['na_fila', null], 'espera' => ['na_fila', null]], $this->situacoes($a, $u));
+
+        // O que sai da rodada anterior não conta no andamento desta.
+        $this->linha($u['espera'], Historico::ENVIADO);
+        $u['espera']->registrarEnvioDoLink();
+        $this->em->flush();
+        $andamento = static::getContainer()->get(ObterAndamentoDoEnvioDeLinksUseCase::class)->executar($this->escritorio, (int) $a->getId());
+        self::assertSame([1, 0, false, 1], [$andamento->total, $andamento->enviados, $andamento->concluido, $andamento->restantes]);
+
+        $this->linha($u['falhou'], Historico::EMAIL_TROCADO, Historico::MODO_EMAIL_TROCADO);
+        self::assertSame(['na_fila', null], $this->situacoes($a, $u)['falhou'], 'a mensagem na fila ainda vai sair, para o endereço novo');
+    }
+
+    #[TestDox('"Reenviar só as falhas" com falha de verdade: CSRF errado, auditoria (só visualiza) e outro escritório não enfileiram nada')]
+    public function testReenvioSemPermissao(): void
+    {
+        $a = $this->assembleia();
+        $this->linha($this->unidade($a, 'U'), Historico::DESISTIU);
+        $url = '/voto/assembleias/' . $a->getId() . '/unidades/reenviar-falhas';
+        $colega = $this->colega();
+        $this->logarComTenant($this->client, $colega, $this->escritorio);
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a->getId() . '/unidades');
+        $token = (string) $tela->filter('#janela-reenviar-falhas input[name="_token"]')->attr('value');
+        $this->client->request('POST', $url, ['_token' => 'errado']);
+        self::assertSame([], $this->naFila(), 'CSRF errado');
+
+        $outro = AssembleiaFactory::new()->publicada()->create()->_real();
+        $sessao = $this->client->getSession();
+        $sessao->set('_csrf/voto_assembleia_' . $outro->getId(), 'token-da-outra');
+        $sessao->save();
+        $this->client->request('POST', '/voto/assembleias/' . $outro->getId() . '/unidades/reenviar-falhas', ['_token' => 'token-da-outra']);
+        self::assertResponseStatusCodeSame(404);
+
+        $auditor = $this->colega();
+        $this->membro($this->em->getReference(Assembleia::class, $a->getId()), PapelNaEquipe::Auditoria, $auditor);
+        $this->logarComTenant($this->client, $auditor, $this->escritorio);
+        $tela = $this->client->request('GET', '/voto/assembleias/' . $a->getId() . '/unidades');
+        self::assertCount(0, $tela->filter('#janela-reenviar-falhas'));
+        $this->client->request('POST', $url, ['_token' => $token]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->naFila());
+    }
+
+    #[TestDox('"Reenviar só as falhas" sem falha nenhuma: avisa e não enfileira nada')]
     public function testReenvioSemFalhas(): void
     {
         $a = $this->assembleia();
@@ -175,9 +233,8 @@ final class SituacaoDoEnvioPorUnidadeTest extends JusPrimeWebTestCase
         self::assertCount(0, $tela->filter('[data-voto-janela="#janela-reenviar-falhas"]'));
         $token = (string) $tela->filter('#janela-enviar-links input[name="_token"]')->attr('value');
 
-        $this->client->request('POST', $url . '/reenviar-falhas', ['_token' => 'errado']);
         $this->client->request('POST', $url . '/reenviar-falhas', ['_token' => $token]);
-        self::assertStringContainsString('Nenhum envio com falha para repetir.', $this->client->followRedirect()->filter('.voto-toast-erro')->last()->text());
+        self::assertStringContainsString('Nenhum envio com falha para repetir.', $this->client->followRedirect()->filter('.voto-toast-erro')->text());
         self::assertSame([], $this->naFila());
     }
 

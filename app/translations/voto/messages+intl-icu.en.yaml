@@ -886,7 +886,7 @@ voto:
                     limite: '"Sent to the e-mail server" means the server accepted the message. The system cannot know whether it reached the inbox or was read. If the person cannot find the e-mail, ask them to check the spam folder or use "Copy link".'
                 motivo:
                     endereco_invalido: the e-mail address is invalid. Correct it and send again.
-                    recusada: the e-mail server refused the message. Check the address and send again.
+                    recusada: the e-mail server refused the message. Check the address. If it is right, try again later.
                     ocupado: the e-mail server asked to wait. Try again in a few minutes.
                     sem_conexao: the e-mail server could not be reached. Try again in a few minutes.
                     outro: the sending did not work. Try again in a few minutes.

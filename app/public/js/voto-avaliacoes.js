@@ -54,6 +54,8 @@
 
     function iniciar() {
         Array.prototype.forEach.call(document.querySelectorAll('form'), sincronizar);
+        /* O navegador pode devolver a busca e o filtro preenchidos ao voltar à página. */
+        filtrarUnidades();
     }
 
     if (document.readyState === 'loading') {

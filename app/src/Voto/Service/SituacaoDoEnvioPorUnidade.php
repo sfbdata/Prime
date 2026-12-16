@@ -78,6 +78,44 @@ final class SituacaoDoEnvioPorUnidade
      */
     private function situacao(UnidadeDaAssembleia $unidade, array $linhas, ?array $rodada, ?\DateTimeImmutable $ultimaDaFila, \DateTimeImmutable $limite): SituacaoDoEnvioDoLink
     {
+        ['enviados' => $enviados, 'falha' => $falha, 'fimDaFila' => $fimDaFila] = $this->resumir($linhas);
+        $falhouEm = $falha['quando'] ?? null;
+        $motivo = $falha['motivo'] ?? null;
+
+        if (null !== $unidade->getLinkEnviadoEm()) {
+            return new SituacaoDoEnvioDoLink($enviados > 1 ? EstadoDoEnvioDoLink::Reenviado : EstadoDoEnvioDoLink::Enviado, $falhouEm, $motivo);
+        }
+        if ('' === trim((string) $unidade->getEmail())) {
+            return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::SemEmail);
+        }
+        if (null !== $rodada && $fimDaFila < $rodada['marco']) {
+            if (max($rodada['quando'], $ultimaDaFila ?? $rodada['quando']) < $limite) {
+                return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::FilaParada);
+            }
+            // Só conta a falha da fila nesta rodada. A de antes já foi para a fila de novo; a de um "Reenviar" no meio foi
+            // avisada na hora a quem clicou, e a mensagem da fila ainda vai sair.
+            if (null !== $falha && $falha['id'] > $rodada['marco'] && HistoricoDoEnvioDeLinks::MODO_TODOS === $falha['modo']) {
+                return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::TentandoDeNovo, $falhouEm, $motivo);
+            }
+
+            return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::NaFila);
+        }
+
+        return null === $falha
+            ? new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::NaoEnviado)
+            : new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::Falhou, $falhouEm, $motivo);
+    }
+
+    /**
+     * O que as linhas de uma unidade dizem sobre o link e o e-mail ATUAIS: quantas vezes saiu, a última falha ainda não
+     * resolvida (com motivo) e a última linha em que a fila deu a unidade por encerrada.
+     *
+     * @param list<array{unidade: int, id: int, modo: string, resultado: string, motivo: MotivoDaFalhaDoEnvio|null, quando: \DateTimeImmutable}> $linhas
+     *
+     * @return array{enviados: int, falha: array{id: int, modo: string, motivo: MotivoDaFalhaDoEnvio, quando: \DateTimeImmutable}|null, fimDaFila: int}
+     */
+    private function resumir(array $linhas): array
+    {
         $enviados = 0;
         $falha = null;
         $fimDaFila = 0;
@@ -86,9 +124,10 @@ final class SituacaoDoEnvioPorUnidade
                 $fimDaFila = $linha['id'];
             }
             if (\in_array($linha['resultado'], self::FALHAS, true)) {
-                // `desistiu` não traz motivo: vale o da tentativa que falhou antes dele.
-                $linha['motivo'] ??= $falha['motivo'] ?? null;
-                $falha = $linha;
+                // `desistiu` não traz motivo: vale o da tentativa que falhou antes dele. Linha antiga também pode não trazer.
+                $motivo = $linha['motivo'] ?? $falha['motivo']
+                    ?? (HistoricoDoEnvioDeLinks::RECUSADO === $linha['resultado'] ? MotivoDaFalhaDoEnvio::EnderecoInvalido : MotivoDaFalhaDoEnvio::Outro);
+                $falha = ['id' => $linha['id'], 'modo' => $linha['modo'], 'motivo' => $motivo, 'quando' => $linha['quando']];
             } elseif (HistoricoDoEnvioDeLinks::ENVIADO === $linha['resultado']) {
                 ++$enviados;
                 $falha = null;
@@ -98,28 +137,7 @@ final class SituacaoDoEnvioPorUnidade
                 $falha = null;
             }
         }
-        $motivo = null === $falha ? null : ($falha['motivo'] ?? (HistoricoDoEnvioDeLinks::RECUSADO === $falha['resultado'] ? MotivoDaFalhaDoEnvio::EnderecoInvalido : MotivoDaFalhaDoEnvio::Outro));
 
-        if (null !== $unidade->getLinkEnviadoEm()) {
-            return new SituacaoDoEnvioDoLink($enviados > 1 ? EstadoDoEnvioDoLink::Reenviado : EstadoDoEnvioDoLink::Enviado, $falha['quando'] ?? null, $motivo);
-        }
-        if ('' === trim((string) $unidade->getEmail())) {
-            return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::SemEmail);
-        }
-        if (null !== $rodada && $fimDaFila < $rodada['marco']) {
-            if (max($rodada['quando'], $ultimaDaFila ?? $rodada['quando']) < $limite) {
-                return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::FilaParada);
-            }
-            // Só conta a falha desta rodada: a de uma rodada anterior já foi para a fila de novo.
-            if (null !== $falha && $falha['id'] > $rodada['marco'] && HistoricoDoEnvioDeLinks::MODO_TODOS === $falha['modo']) {
-                return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::TentandoDeNovo, $falha['quando'], $motivo);
-            }
-
-            return new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::NaFila);
-        }
-
-        return null === $falha
-            ? new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::NaoEnviado)
-            : new SituacaoDoEnvioDoLink(EstadoDoEnvioDoLink::Falhou, $falha['quando'], $motivo);
+        return ['enviados' => $enviados, 'falha' => $falha, 'fimDaFila' => $fimDaFila];
     }
 }

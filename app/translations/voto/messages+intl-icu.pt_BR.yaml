@@ -934,7 +934,7 @@ voto:
                     limite: '"Enviado ao servidor de e-mail" quer dizer que o servidor aceitou a mensagem. O sistema não tem como saber se ela chegou à caixa de entrada ou se foi lida. Se a pessoa não achar o e-mail, peça para olhar o spam ou use "Copiar link".'
                 motivo:
                     endereco_invalido: o endereço de e-mail é inválido. Corrija o e-mail e envie de novo.
-                    recusada: o servidor de e-mail recusou a mensagem. Confira o endereço e envie de novo.
+                    recusada: o servidor de e-mail recusou a mensagem. Confira o endereço. Se estiver certo, tente de novo mais tarde.
                     ocupado: o servidor de e-mail pediu para esperar. Tente de novo em alguns minutos.
                     sem_conexao: não foi possível falar com o servidor de e-mail. Tente de novo em alguns minutos.
                     outro: o envio não deu certo. Tente de novo em alguns minutos.

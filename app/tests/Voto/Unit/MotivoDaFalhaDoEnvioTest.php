@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mailer\Exception\InvalidArgumentException;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Exception\UnexpectedResponseException;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
@@ -29,6 +30,8 @@ final class MotivoDaFalhaDoEnvioTest extends TestCase
     public static function falhas(): iterable
     {
         yield 'endereço fora da RFC' => [new RfcComplianceException('x'), MotivoDaFalhaDoEnvio::EnderecoInvalido];
+        yield 'acento antes do @, que o servidor não aceita' => [new InvalidArgumentException('x'), MotivoDaFalhaDoEnvio::EnderecoInvalido];
+        yield 'usuário e senha do sistema recusados (535): não é culpa do endereço' => [new TransportException('x', 535), MotivoDaFalhaDoEnvio::SemConexao];
         yield 'servidor recusou (550)' => [new UnexpectedResponseException('x', 550), MotivoDaFalhaDoEnvio::Recusada];
         yield 'servidor pediu para esperar (451)' => [new UnexpectedResponseException('x', 451), MotivoDaFalhaDoEnvio::Ocupado];
         yield 'resposta vazia (sem código)' => [new UnexpectedResponseException('x'), MotivoDaFalhaDoEnvio::SemConexao];
