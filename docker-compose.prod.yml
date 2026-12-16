@@ -191,7 +191,8 @@ services:
     volumes:
       # Pool próprio (pm.max_children e companhia; números provisórios até o teste de carga, D2).
       - ./docker/voto/php-fpm-voto.conf:/usr/local/etc/php-fpm.d/zz-voto.conf:ro
-    mem_limit: 768m
+    # 1280m: o cache:warmup da partida passa de 512 MB (medido em 16/12/2026); com 768m o container podia cair ao ligar.
+    mem_limit: 1280m
     cpus: 1
     healthcheck:
       # Igual ao do php: a porta 9000 só abre depois do cache:warmup do entrypoint.
