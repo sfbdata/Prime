@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * O voto do OrdemDosBloqueiosDoVotoTest, num processo e numa conexão só dele. Pede as mesmas travas do
+ * RegistrarVotoUseCase, na mesma ordem: a linha da pauta, avisa o teste, e depois a linha da unidade. Entre as duas,
+ * espera até ver a conexão do teste parada numa trava: é o instante em que os dois fluxos se cruzam.
+ *
+ * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, ids e o pid da conexão do teste). Saída: "pauta" com
+ * a primeira trava na mão e, no fim, "confirmou" ou o SQLSTATE da recusa (40P01 = deadlock).
+ */
+
+$p = json_decode((string) getenv('VOTO_TRAVA'), true, 512, \JSON_THROW_ON_ERROR);
+
+$abrir = static fn (): PDO => new PDO(
+    sprintf('pgsql:host=%s;port=%d;dbname=%s', $p['host'], $p['port'], $p['dbname']),
+    $p['user'],
+    $p['password'],
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+);
+$voto = $abrir();
+$observador = $abrir();
+
+$voto->beginTransaction();
+$voto->prepare('SELECT id FROM voto.assembleia_pauta WHERE id = ? FOR UPDATE')->execute([$p['pautaId']]);
+fwrite(\STDOUT, "pauta\n");
+fflush(\STDOUT);
+
+$parado = $observador->prepare("SELECT 1 FROM pg_stat_activity WHERE pid = ? AND wait_event_type = 'Lock'");
+$limite = microtime(true) + 10;
+do {
+    if (microtime(true) > $limite) {
+        fwrite(\STDOUT, "o outro fluxo não esperou nenhuma trava\n");
+        exit(1);
+    }
+    usleep(20_000);
+    $parado->execute([$p['pid']]);
+} while (false === $parado->fetchColumn());
+
+try {
+    $voto->prepare('SELECT id FROM voto.assembleia_unidade WHERE id = ? FOR UPDATE')->execute([$p['unidadeId']]);
+    $voto->commit();
+    fwrite(\STDOUT, "confirmou\n");
+} catch (PDOException $recusa) {
+    fwrite(\STDOUT, $recusa->getCode() . "\n");
+}
