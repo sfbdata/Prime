@@ -8,7 +8,7 @@ Desenho: "10 - Login - VS 16.12.26" (Claude Design). Base no sistema: `docs/spec
 
 ## Resumo
 
-1. **Google**: já funciona no código. Falta a aparência do desenho novo e gravar a credencial em produção.
+1. **Google**: já está no ar em produção (28 das 55 contas ligadas em 17/12). Falta só a aparência do desenho novo.
 2. **Código por e-mail**: é a **segunda forma da verificação em duas etapas**, ao lado do aplicativo. Não é
    entrada sem senha. O texto do Farlei: "falta a segunda opção, o código enviado por e-mail, que atende quem
    não quer instalar aplicativo [...] com a pessoa escolhendo entre as duas formas, e com os códigos de
@@ -46,8 +46,9 @@ conta", selo de segurança, recuperação de senha).
   `LigarContaAoGoogleUseCase` ficam como estão.
 - Muda a aparência (itens 2, 3 e 5) e o texto do segundo passo (item 8). `PendenciaDaSegundaEtapa::paraATela`
   passa a devolver o provedor (`senha`, `google` ou `apple`), nunca o e-mail nem o identificador.
-- Para o botão aparecer, o Samuel grava `GOOGLE_LOGIN_OAUTH_CLIENT_ID` e `GOOGLE_LOGIN_OAUTH_CLIENT_SECRET` em
-  produção. Retorno cadastrado no Google: `https://bluejus.com.br/login/google/callback`.
+- A credencial já está em produção: a página de login pública mostra o botão. Nada a gravar.
+- Como o botão está em uso, o PR 1 muda o que o cliente já vê: os testes de hoje da entrada com Google continuam
+  valendo sem alteração.
 
 ## Parte 2: código por e-mail como segunda etapa
 
@@ -96,8 +97,19 @@ está neste plano (pergunta 1).
 - Sai da reserva de 800 por 24 horas que o `CotaDeEnvio` guarda para e-mails do sistema. Campanha não ocupa essa
   reserva. A mesma reserva atende recuperação de senha, convites e avisos.
 - O limite da caixa é 3.000 por 24 horas, e o sistema para em 2.400.
-- **Falta medir**: quantas pessoas entram por dia em produção. A consulta não respondeu em 17/12. A tabela
-  `master_acesso_diario` (uma linha por pessoa por dia) dá o número e deve ser lida antes do PR 2.
+- **Medido em produção em 17/12/2026** (30 dias, só contagens):
+
+  | Medida | Valor |
+  |---|---|
+  | Pessoas que entraram por dia (`master_acesso_diario`) | média 8,4; máximo 16 |
+  | Pessoas diferentes em 30 dias | 27 |
+  | E-mails do sistema por dia (`comercial_envio`, origem `sistema`) | média 25; máximo 317 |
+  | Contas com as duas etapas ativas | 0 |
+
+  Pior caso: as 16 pessoas do dia mais cheio, todas na forma e-mail e gastando os 3 envios, são 48 e-mails. Somados
+  aos 317 do dia de maior envio, dão 365, menos da metade da reserva de 800. **A cota comporta.** A tabela conta
+  cada pessoa uma vez por dia: quem entra várias vezes no dia gasta mais, até o limite de 10 envios por usuário
+  (16 x 10 = 160, total 477, ainda dentro da reserva).
 - Cuidado: com a cota ou o provedor de e-mail fora do ar, quem usa esta forma só entra com código de recuperação.
 
 ### Limite desta proteção
@@ -229,6 +241,7 @@ O código por e-mail não precisa de tabela: fica na sessão, só como resumo, e
 6. **No Master, só o aplicativo autenticador?** Recomendo: sim, porque o Master alcança todos os escritórios.
 7. **Pôr o botão da Apple em "Criar conta"?** O desenho mostra só Google e Facebook. Recomendo: não pôr agora.
    Quem clicar em "Entrar com a Apple" sem ter conta é levado ao cadastro.
-8. **O Google pode ir ao ar antes dos outros?** Recomendo: sim, com o PR 1 e as duas variáveis em produção.
+8. **O visual novo do Google pode sair antes do resto?** O botão já está no ar. Falta
+   só o visual novo. Recomendo: sim, publicar o PR 1 sem esperar os outros.
 9. **Onde fica o manual do usuário que o Farlei citou?** Recomendo: enviar o arquivo ou o link antes do PR 1, para
    o texto sair junto.
