@@ -113,7 +113,7 @@ final class GerarPdfDoCalculoUseCase
             'notaIndices' => $this->apresentacao->notaDeIndices($in),
             'criterioJuros' => $this->apresentacao->criterioDeJuros($in),
             'dataJuros' => $this->apresentacao->dataDosJuros($in),
-            'aviso' => $this->apresentacao->avisoDeProjecao($resultado),
+            'aviso' => $this->apresentacao->avisoDeProjecao($in, $resultado),
             'consultadoEm' => $this->consultadoEm(),
             'logo' => $this->logos->logoEmbutido() ?? '',
         ];

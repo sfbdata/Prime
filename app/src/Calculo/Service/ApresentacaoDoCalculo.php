@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Calculo\Service;
 
+use App\AtualizacaoMonetaria\Enum\SerieIndice;
 use App\Calculo\DTO\CalculoInput;
 use App\Calculo\DTO\ResultadoDoCalculo;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -128,10 +129,17 @@ final class ApresentacaoDoCalculo
         return $linhas;
     }
 
-    /** Aviso de parcelas projetadas ('' se não há). */
-    public function avisoDeProjecao(ResultadoDoCalculo $r): string
+    /** Aviso de parcelas projetadas ('' se não há). As opções de sempre mantêm o texto de sempre; as novas citam as séries usadas. */
+    public function avisoDeProjecao(CalculoInput $in, ResultadoDoCalculo $r): string
     {
-        return $r->parcelasProjetadas > 0 ? $this->tradutor->trans('calculo.aviso.projetadas', ['n' => $r->parcelasProjetadas]) : '';
+        if ($r->parcelasProjetadas <= 0) {
+            return '';
+        }
+        $indices = $in->ehIndiceNovo()
+            ? implode('/', array_map(static fn (SerieIndice $s): string => $s->rotulo(), $in->seriesNecessarias()))
+            : 'INPC/IPCA/Selic';
+
+        return $this->tradutor->trans('calculo.aviso.projetadas', ['n' => $r->parcelasProjetadas, 'indices' => $indices]);
     }
 
     /** Aviso de meses sem índice ('' se não há). */
@@ -165,7 +173,7 @@ final class ApresentacaoDoCalculo
             'resumo' => array_map(static fn (array $x): array => ['r' => $x['rotulo'], 'v' => 'R$ ' . self::dinheiro($x['valor']), 'k' => $x['nivel']], $this->resumo($in, $r)),
             'criterios' => $this->criterios($in),
             'rodape' => $this->notaDeIndices($in) . '. ' . $this->tradutor->trans('calculo.pdf.nota_final'),
-            'aviso' => $this->avisoDeProjecao($r),
+            'aviso' => $this->avisoDeProjecao($in, $r),
             'atencao' => $this->avisoDeMesesSemIndice($r),
             'projTag' => $this->tradutor->trans('calculo.pdf.projecao'),
         ];

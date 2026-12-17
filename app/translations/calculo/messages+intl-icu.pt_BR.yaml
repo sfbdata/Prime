@@ -98,7 +98,7 @@ calculo:
         total: TOTAL DEVIDO
     aviso:
         sem_indice: 'Atenção: {n} mês(es) do período ainda não têm índice publicado e foram considerados sem correção.'
-        projetadas: '{n} parcela(s) com valores projetados: meses ainda sem índice publicado foram estimados pela média dos últimos 12 meses (INPC/IPCA/Selic). O resultado será confirmado quando os índices saírem.'
+        projetadas: '{n} parcela(s) com valores projetados: meses ainda sem índice publicado foram estimados pela média dos últimos 12 meses ({indices}). O resultado será confirmado quando os índices saírem.'
         titulo_atencao: Confira antes de usar o resultado
         titulo_corrigir: Corrija para calcular
     erro:
@@ -167,7 +167,7 @@ calculo:
         projecao: Projeção
         nota: Nota
         nota_indices: 'Índices: Banco Central do Brasil (séries INPC, IPCA e Selic)'
-        nota_indice_serie: 'Índice: {indice}, calculado pelo {orgao} e obtido do Banco Central do Brasil (série SGS {codigo})'
+        nota_indice_serie: 'Índice: {indice}, apurado por {orgao} e obtido do Banco Central do Brasil (série SGS {codigo})'
         nota_consulta: ', consultados em {quando}'
         nota_projecao: 'Parcelas marcadas como PROJEÇÃO ainda vão vencer: o valor é projetado até o vencimento.'
         nota_final: A rotina não atende às regras dos cálculos fazendários. Confira os dados antes de juntar aos autos.

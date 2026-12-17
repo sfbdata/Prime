@@ -362,6 +362,13 @@ final class CalculoControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString('FGV', $json['rodape']);
         self::assertStringContainsString('SGS 189', $json['rodape']);
         self::assertSame('', $json['atencao'], 'ago e set têm IGP-M; outubro (mês final) não entra na conta');
+        self::assertStringContainsString('apurado por FGV', $json['rodape']);
+
+        // Até dezembro faltam outubro e novembro: o aviso de projeção cita o IGP-M, não o INPC.
+        $this->postarJson('/calculo/calcular', ['idx' => 'igp_m', 'jur' => 'nenhum', 'proc' => '', 'credor' => '', 'devedor' => '', 'ate' => '2026-12-10', 'ini' => 'valores', 'proj' => 'media', 'vals' => [['d' => '2026-08-25', 'v' => '1.000,00', 't' => 'Parcela']]]);
+        self::assertResponseIsSuccessful();
+        $projetado = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('últimos 12 meses (IGP-M)', $projetado['aviso']);
 
         $crawler = $this->client->request('GET', '/calculo');
         $detalhes = json_decode((string) $crawler->filter('#calculo')->attr('data-detalhes'), true, 512, \JSON_THROW_ON_ERROR);

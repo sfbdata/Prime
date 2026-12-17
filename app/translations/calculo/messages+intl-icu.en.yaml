@@ -98,7 +98,7 @@ calculo:
         total: TOTAL OWED
     aviso:
         sem_indice: 'Warning: {n} month(s) of the period do not have a published index yet and were treated as unadjusted.'
-        projetadas: '{n} installment(s) with projected amounts: months without a published index yet were estimated using the average of the last 12 months (INPC/IPCA/Selic). The result will be confirmed when the indexes are released.'
+        projetadas: '{n} installment(s) with projected amounts: months without a published index yet were estimated using the average of the last 12 months ({indices}). The result will be confirmed when the indexes are released.'
         titulo_atencao: Check before using the result
         titulo_corrigir: Fix to calculate
     erro:
