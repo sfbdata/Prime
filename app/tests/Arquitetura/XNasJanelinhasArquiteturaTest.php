@@ -85,8 +85,8 @@ final class XNasJanelinhasArquiteturaTest extends TestCase
 
         self::assertStringContainsString("document.createElement('button')", $js);
         self::assertStringContainsString("'bj-x-popup bj-x-popup--canto bj-x-popup--escuro'", $js);
-        // Nos arquivos já extraídos o texto vem do catálogo; nos outros dois, ainda é fixo em português.
-        self::assertMatchesRegularExpression("/setAttribute\\('aria-label', ('Fechar'|BJ_T\\.t\\('moldura\\.js\\.central\\.fechar_aviso'\\))\\)/", $js);
+        // Na Central e no Ponto o texto vem do catálogo; no Push ainda é fixo em português.
+        self::assertMatchesRegularExpression("/setAttribute\\('aria-label', ('Fechar'|BJ_T\\.t\\('(moldura\\.js\\.central\\.fechar_aviso|comum\\.js\\.fechar)'\\))\\)/", $js);
     }
 
     #[TestDox('estilo comum: o X dos avisos repete o do aviso de cookies (13px, #7b93a2, 20px, sem fundo)')]

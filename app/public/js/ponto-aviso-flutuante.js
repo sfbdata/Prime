@@ -83,7 +83,7 @@
         const x = document.createElement('button');
         x.type = 'button';
         x.className = 'bj-x-popup bj-x-popup--canto bj-x-popup--escuro';
-        x.setAttribute('aria-label', 'Fechar');
+        x.setAttribute('aria-label', BJ_T.t('comum.js.fechar'));
         x.textContent = '\u00d7';
         x.addEventListener('click', function () {
             clearTimeout(prazo);
