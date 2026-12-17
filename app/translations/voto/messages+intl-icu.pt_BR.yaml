@@ -443,6 +443,7 @@ voto:
                 votacao: Votação
                 apuracao: Apuração
                 relatorio: Relatório
+                abrir: 'Abrir {etapa}'
             filtros:
                 buscar: Buscar
                 buscar_dica: 'Nome, entidade, evento ou CNPJ'
@@ -718,6 +719,7 @@ voto:
                 mais_opcoes: Mais opções
                 editar_config: Editar configuração
                 link_qr: Link e QR Code
+                lista_de_aptos_da_votacao: Lista de aptos desta votação
                 duplicar: Duplicar votação
             # ---- Voto redesign F3-4: Lembrar quem não votou, desenho 18 (naoVotaram, janela do lembrete).
             lembrar:

@@ -428,6 +428,7 @@ voto:
                 votacao: Voting
                 apuracao: Tally
                 relatorio: Report
+                abrir: 'Open {etapa}'
             filtros:
                 buscar: Search
                 buscar_dica: 'Name, organization, event, or CNPJ'
@@ -687,6 +688,7 @@ voto:
                 mais_opcoes: More options
                 editar_config: Edit setup
                 link_qr: Link and QR Code
+                lista_de_aptos_da_votacao: Eligible voters for this vote
                 duplicar: Duplicate vote
             lembrar:
                 menu: Remind those who have not voted
