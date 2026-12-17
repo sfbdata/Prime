@@ -10,19 +10,30 @@ use App\Voto\DTO\AssembleiaInput;
 use App\Voto\DTO\AssembleiaNoPainel;
 use App\Voto\DTO\FiltroDoPainel;
 use App\Voto\DTO\PautaNoPainel;
+use App\Voto\DTO\PautasDaEtapa1Input;
+use App\Voto\DTO\RascunhoParaNovaPauta;
+use App\Voto\DTO\RegrasComunsDasPautas;
+use App\Voto\DTO\RegrasDaAssembleiaInput;
 use App\Voto\Enum\CenarioDaAssembleia;
+use App\Voto\Enum\OrdemDasCandidaturas;
+use App\Voto\Enum\PesoDoVoto;
+use App\Voto\Enum\SigiloDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Exception\SemPermissaoParaVerAsUnidadesException;
 use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\AvisosDoVoto;
+use App\Voto\Service\CamposDaProgramacao;
 use App\Voto\Service\DadosDoAssistir;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
 use App\Voto\Service\PainelPorEntidade;
 use App\Voto\UseCase\ConferirPublicacaoDaAssembleiaUseCase;
 use App\Voto\UseCase\ObterEquipeDaAssembleiaUseCase;
 use App\Voto\UseCase\CriarAssembleiaUseCase;
+use App\Voto\UseCase\DefinirRegrasDaAssembleiaUseCase;
 use App\Voto\UseCase\EditarAssembleiaUseCase;
+use App\Voto\UseCase\IncluirPautasNoRascunhoUseCase;
+use App\Voto\UseCase\ListarRascunhosParaNovaPautaUseCase;
 use App\Voto\UseCase\ListarVotacoesParaVotarUseCase;
 use App\Voto\UseCase\MontarPainelDeUnidadesUseCase;
 use App\Voto\UseCase\ObterAssembleiaUseCase;
@@ -154,21 +165,35 @@ final class AssembleiaController extends AbstractController
     }
 
     #[Route('/nova', name: 'voto_assembleia_nova', methods: ['GET', 'POST'])]
-    public function nova(Request $request, CriarAssembleiaUseCase $criar): Response
+    public function nova(Request $request, CriarAssembleiaUseCase $criar, IncluirPautasNoRascunhoUseCase $incluir, ListarRascunhosParaNovaPautaUseCase $listarRascunhos): Response
     {
         $tenant = $this->guarda->exigir();
         $input = self::input($request);
+        $pautas = self::pautasDaEtapa1($request);
+        $rascunhos = $listarRascunhos->executar($tenant, $this->pessoa());
+        $escolhido = (int) $request->request->getString('rascunho'); // "Nova assembleia" chega vazio, e getInt() recusa vazio
         if ($request->isMethod('POST') && $this->tokenValido($request, 'voto_assembleia_nova')) {
             try {
-                $id = $criar->executar($tenant, $input, $this->guarda->nomeDeQuemOpera());
+                if ($escolhido > 0) {
+                    // A lista já vem só com o que a pessoa edita neste escritório: fora dela, o id é recusado sem dizer por quê.
+                    if (!\in_array($escolhido, array_map(static fn (RascunhoParaNovaPauta $r): int => $r->id, $rascunhos), true)) {
+                        throw new OperacaoInvalidaNaAssembleiaException('A assembleia escolhida não recebe mais pautas. Escolha outra ou crie uma nova.');
+                    }
+                    $incluir->executar($tenant, $escolhido, $pautas);
+                    $id = $escolhido;
+                } else {
+                    $id = $criar->executar($tenant, $input, $this->guarda->nomeDeQuemOpera(), $pautas);
+                }
 
                 return $this->depoisDeSalvar($request, $id);
             } catch (OperacaoInvalidaNaAssembleiaException $e) {
                 $erro = $e->getMessage();
+            } catch (AssembleiaNaoEncontradaException) {
+                throw $this->createNotFoundException();
             }
         }
 
-        return $this->render('voto/assembleia/form.html.twig', self::contextoDoForm(null, $input, $erro ?? null));
+        return $this->render('voto/assembleia/form.html.twig', self::contextoDoForm(null, $input, $pautas, $erro ?? null, $rascunhos, $escolhido));
     }
 
     #[Route('/{id}/editar', name: 'voto_assembleia_editar', methods: ['GET', 'POST'])]
@@ -178,7 +203,7 @@ final class AssembleiaController extends AbstractController
         $input = $request->isMethod('POST') ? self::input($request) : null;
         if ($input !== null && $this->tokenValido($request, 'voto_assembleia_' . $id)) {
             try {
-                $editar->executar($tenant, $id, $input);
+                $editar->executar($tenant, $id, $input, self::pautasDaEtapa1($request));
 
                 return $this->depoisDeSalvar($request, $id);
             } catch (AssembleiaNaoEncontradaException) {
@@ -191,40 +216,50 @@ final class AssembleiaController extends AbstractController
         $assembleia = $this->lida($tenant, $id);
         $input ??= new AssembleiaInput($assembleia->titulo, $assembleia->peso->value, $assembleia->entidade ?? '', $assembleia->cnpj ?? '', $assembleia->cenario->value, $assembleia->simulacao, $assembleia->rotuloUnidade ?? '', $assembleia->rotuloBloco ?? '', $assembleia->linkSalaVirtual ?? '', $assembleia->linkDaGravacao ?? '');
 
-        return $this->render('voto/assembleia/form.html.twig', self::contextoDoForm($assembleia, $input, $erro ?? null));
+        return $this->render('voto/assembleia/form.html.twig', self::contextoDoForm($assembleia, $input, self::pautasDaEtapa1($request), $erro ?? null));
     }
 
     /**
-     * Passo 4 (Equipe) do assistente de 5 passos (desenho 18). O que eram os passos "Regras e prazo" e "Acesso" mora no
-     * passo 1 (`editar`): o peso do voto, o resumo das regras de cada pauta e o texto do acesso. Os passos 1, 2, 3 e 5 são
-     * `editar`, `pautas`, `unidades` e a conferência. Os endereços antigos /passo/2, /3 e /6 redirecionam. Publicada não tem assistente: vai para a mesa.
+     * Etapa 2 ("Regras e prazo") do assistente de 5 etapas (desenho 18): o peso do voto e as regras que valem para todas as
+     * pautas. As outras etapas são `editar` (1), `pautas` (3), `unidades` (4) e a conferência (5, com a equipe). O Voto
+     * simples não tem esta etapa. Endereços antigos guardados: /passo/3 (lista), /passo/4 e /passo/6 (equipe). Publicada
+     * não tem assistente: vai para a mesa.
      */
-    #[Route('/{id}/passo/{passo}', name: 'voto_assembleia_passo', requirements: ['passo' => '[2346]'], methods: ['GET'])]
-    public function passo(int $id, int $passo, ObterEquipeDaAssembleiaUseCase $obterEquipe, AcessoAAssembleia $acesso): Response
+    #[Route('/{id}/passo/{passo}', name: 'voto_assembleia_passo', requirements: ['passo' => '[2346]'], methods: ['GET', 'POST'])]
+    public function passo(int $id, int $passo, Request $request, DefinirRegrasDaAssembleiaUseCase $definirRegras): Response
     {
         $tenant = $this->guarda->exigir();
         $assembleia = $this->lida($tenant, $id);
-        if (!$assembleia->podeAlterarPautas) {
+        if (!$assembleia->podeAlterarPautas || (2 === $passo && $assembleia->cenario->simples())) {
             return $this->redirectToRoute('voto_assembleia_pautas', ['id' => $id]);
         }
-        // Endereços do assistente de 7 passos (guardados): Regras e Acesso agora estão no passo 1; a Equipe era o 6.
-        if (\in_array($passo, [2, 3], true)) {
-            return $this->redirectToRoute('voto_assembleia_editar', ['id' => $id]);
+        if (2 !== $passo) {
+            return $this->redirectToRoute(3 === $passo ? 'voto_assembleia_unidades' : 'voto_assembleia_conferir_publicacao', ['id' => $id]);
         }
-        if (6 === $passo) {
-            return $this->redirectToRoute('voto_assembleia_passo', ['id' => $id, 'passo' => 4]);
+        if ($request->isMethod('POST') && $this->tokenValido($request, 'voto_assembleia_' . $id)) {
+            try {
+                $definirRegras->executar($tenant, $id, self::regras($request));
+
+                return $this->depoisDeSalvar($request, $id);
+            } catch (AssembleiaNaoEncontradaException) {
+                throw $this->createNotFoundException();
+            } catch (OperacaoInvalidaNaAssembleiaException $e) {
+                $erro = $e->getMessage();
+            }
         }
 
         return $this->render('voto/assembleia/passo.html.twig', [
             'assembleia' => $assembleia,
-            'passo' => $passo,
-            'equipe' => $obterEquipe->executar($tenant, $id),
-            'administracao' => $acesso->ehAdministracao($this->pessoa(), $tenant),
+            'passo' => 2,
+            'regras' => RegrasComunsDasPautas::de($assembleia->pautas),
+            // Envio recusado: a tela volta com o que a pessoa digitou.
+            'digitado' => isset($erro) ? $request->request->all() : [],
+            'erro' => $erro ?? null,
         ]);
     }
 
     #[Route('/{id}/publicar', name: 'voto_assembleia_conferir_publicacao', methods: ['GET'])]
-    public function conferirPublicacao(int $id, ConferirPublicacaoDaAssembleiaUseCase $conferir): Response
+    public function conferirPublicacao(int $id, ConferirPublicacaoDaAssembleiaUseCase $conferir, ObterEquipeDaAssembleiaUseCase $obterEquipe, AcessoAAssembleia $acesso): Response
     {
         $tenant = $this->guarda->exigir();
         try {
@@ -237,7 +272,13 @@ final class AssembleiaController extends AbstractController
             return $this->redirectToRoute('voto_assembleia_pautas', ['id' => $id]);
         }
 
-        return $this->render('voto/assembleia/conferencia.html.twig', ['assembleia' => $conferencia->assembleia, 'conferencia' => $conferencia]);
+        return $this->render('voto/assembleia/conferencia.html.twig', [
+            'assembleia' => $conferencia->assembleia,
+            'conferencia' => $conferencia,
+            'regras' => RegrasComunsDasPautas::de($conferencia->assembleia->pautas),
+            'equipe' => $obterEquipe->executar($tenant, $id),
+            'administracao' => $acesso->ehAdministracao($this->pessoa(), $tenant),
+        ]);
     }
 
     #[Route('/{id}/publicar', name: 'voto_assembleia_publicar', methods: ['POST'])]
@@ -347,12 +388,12 @@ final class AssembleiaController extends AbstractController
         if ('sair' === $depois) {
             return $this->redirectToRoute('voto_index', ['aba' => 'ges', '_fragment' => 'assembleia-' . $id]);
         }
-        $passo = 1 === preg_match('/^passo-([1-5])$/', $depois, $achou) ? (int) $achou[1] : 2;
+        $passo = 1 === preg_match('/^passo-([1-5])$/', $depois, $achou) ? (int) $achou[1] : 3;
 
         return match ($passo) {
             1 => $this->redirectToRoute('voto_assembleia_editar', ['id' => $id]),
-            3 => $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id]),
-            4 => $this->redirectToRoute('voto_assembleia_passo', ['id' => $id, 'passo' => 4]),
+            2 => $this->redirectToRoute('voto_assembleia_passo', ['id' => $id, 'passo' => 2]),
+            4 => $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id]),
             5 => $this->redirectToRoute('voto_assembleia_conferir_publicacao', ['id' => $id]),
             default => $this->redirectToRoute('voto_assembleia_pautas', ['id' => $id]),
         };
@@ -369,18 +410,35 @@ final class AssembleiaController extends AbstractController
     }
 
     /**
-     * Contexto do formulário do passo 1: os cenários e o escolhido (valor desconhecido volta ao padrão, condomínio).
+     * Contexto da etapa 1: o cenário escolhido (valor desconhecido volta ao padrão, condomínio), as linhas de pauta (as
+     * gravadas com o nome digitado agora, se o envio foi recusado, e as novas) e os rascunhos que aceitam pauta.
+     *
+     * @param list<RascunhoParaNovaPauta> $rascunhos
      *
      * @return array<string, mixed>
      */
-    private static function contextoDoForm(?AssembleiaNoPainel $assembleia, AssembleiaInput $input, ?string $erro): array
+    private static function contextoDoForm(?AssembleiaNoPainel $assembleia, AssembleiaInput $input, PautasDaEtapa1Input $pautas, ?string $erro, array $rascunhos = [], int $escolhido = 0): array
     {
+        $linhas = [];
+        foreach ($assembleia->pautas ?? [] as $pauta) {
+            if (!\in_array($pauta->id, $pautas->remover, true)) {
+                $linhas[] = ['id' => $pauta->id, 'nome' => $pautas->titulos[$pauta->id] ?? $pauta->titulo];
+            }
+        }
+        foreach ($pautas->novasPreenchidas() as $nome) {
+            $linhas[] = ['id' => null, 'nome' => $nome];
+        }
+
         return [
             'passo' => 1,
             'assembleia' => $assembleia,
             'input' => $input,
             'erro' => $erro,
-            'cenarios' => CenarioDaAssembleia::cases(),
+            'linhas' => [] === $linhas ? [['id' => null, 'nome' => '']] : $linhas,
+            'removidas' => $pautas->remover,
+            'descricao' => $pautas->descricao ?? $assembleia?->pautas[0]->descricao ?? '',
+            'rascunhos' => $rascunhos,
+            'escolhido' => $escolhido,
             'cenario' => CenarioDaAssembleia::tryFrom($input->cenario) ?? CenarioDaAssembleia::Condominio,
         ];
     }
@@ -389,7 +447,7 @@ final class AssembleiaController extends AbstractController
     {
         return new AssembleiaInput(
             (string) $request->request->get('titulo', ''),
-            (string) $request->request->get('peso', 'fracao'),
+            (string) $request->request->get('peso', ''),
             (string) $request->request->get('entidade', ''),
             (string) $request->request->get('cnpj', ''),
             (string) $request->request->get('cenario', CenarioDaAssembleia::Condominio->value),
@@ -398,6 +456,46 @@ final class AssembleiaController extends AbstractController
             trim((string) $request->request->get('rotulo_bloco', '')),
             trim((string) $request->request->get('link_sala_virtual', '')),
             trim((string) $request->request->get('link_da_gravacao', '')),
+        );
+    }
+
+    /** As pautas da etapa 1: `pauta_nova[]` (linhas sem pauta gravada), `pauta_titulo[ID]`, `pauta_remover[]` e `descricao`. */
+    private static function pautasDaEtapa1(Request $request): PautasDaEtapa1Input
+    {
+        $titulos = [];
+        foreach ($request->request->all('pauta_titulo') as $id => $titulo) {
+            if (\is_string($titulo)) {
+                $titulos[(int) $id] = $titulo;
+            }
+        }
+
+        return new PautasDaEtapa1Input(
+            array_values(array_filter($request->request->all('pauta_nova'), is_string(...))),
+            $titulos,
+            array_values(array_map(intval(...), array_filter($request->request->all('pauta_remover'), is_string(...)))),
+            $request->request->has('descricao') ? $request->request->getString('descricao') : null,
+        );
+    }
+
+    /** Etapa 2: campo ausente ou em branco ("Como está em cada pauta") não muda as pautas. */
+    private static function regras(Request $request): RegrasDaAssembleiaInput
+    {
+        $modo = (string) $request->request->get('modo_horario', '');
+        [$abreEm, $encerraEm] = 'horario' === $modo ? CamposDaProgramacao::horario($request) : [null, null];
+        $grupos = CamposDaProgramacao::grupos($request);
+
+        return new RegrasDaAssembleiaInput(
+            PesoDoVoto::tryFrom((string) $request->request->get('peso', '')) ?? throw new OperacaoInvalidaNaAssembleiaException('Escolha o peso do voto.'),
+            SigiloDoVoto::tryFrom((string) $request->request->get('sigilo_voto', '')),
+            match ($modo) {
+                'horario' => true,
+                'mesa' => false,
+                default => null,
+            },
+            $abreEm,
+            $encerraEm,
+            !$request->request->has('grupos') || ([] === $grupos && $request->request->getBoolean('grupos_de_cada_pauta')) ? null : $grupos,
+            OrdemDasCandidaturas::tryFrom((string) $request->request->get('ordem_candidaturas', '')),
         );
     }
 }
