@@ -38,6 +38,14 @@
     <p>{{ 'voto.assembleia.gestor.ata_ciclo.retirada'|trans({pauta: p.titulo, em: p.retiradaEm|date(dh), motivo: p.retiradaMotivo}) }}</p>
 {% endfor %}
 
+{% if ata.presentes %}
+    <h2>{{ 'voto.assembleia.gestor.ata.presentes.titulo'|trans }}</h2>
+    <p>{{ 'voto.assembleia.gestor.ata.presentes.total'|trans({n: ata.presentes.total, aptas: ata.presentes.aptas}) }}</p>
+    {% for p in ata.presentes.porPauta %}
+        <p>{{ 'voto.assembleia.gestor.presenca.por_pauta_linha'|trans({pauta: p.pauta, votaram: p.votaram, presentes: p.presentes}) }}</p>
+    {% endfor %}
+    <p>{{ 'voto.assembleia.gestor.ata.presentes.base'|trans }}</p>
+{% endif %}
 <h2>{{ (t ~ 'deliberacoes')|trans }}</h2>
 {% for p in pautas %}
     {% set r = p.resultado %}

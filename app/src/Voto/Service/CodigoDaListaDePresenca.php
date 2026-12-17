@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\Service;
 
 use App\Voto\DTO\DadosDoCodigoDaLista;
+use App\Voto\DTO\PresencaPorPauta;
 use App\Voto\DTO\PresenteNaLista;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -62,14 +63,20 @@ final class CodigoDaListaDePresenca
 
     /**
      * Resumo do que a lista diz: assembleia, entidade, abertura e, por linha, unidade, nome e CPF do cadastro (o CPF conta
-     * mesmo na lista gerada sem ele). Muda se qualquer um mudar.
+     * mesmo na lista gerada sem ele). Muda se qualquer um mudar. "Votaram em cada pauta" só entra quando a lista o traz:
+     * sem ele o resumo é o mesmo de antes da presença, e o código já impresso continua conferindo.
      *
-     * @param list<PresenteNaLista> $presentes
+     * @param list<PresenteNaLista>  $presentes
+     * @param list<PresencaPorPauta> $porPauta
      */
-    public function resumir(string $assembleia, string $entidade, ?\DateTimeImmutable $inicio, array $presentes): string
+    public function resumir(string $assembleia, string $entidade, ?\DateTimeImmutable $inicio, array $presentes, array $porPauta = []): string
     {
         $linhas = array_map(static fn (PresenteNaLista $p): array => [$p->identificacao, $p->nome, $p->cpf], $presentes);
-        $json = json_encode([$assembleia, $entidade, $inicio?->getTimestamp(), $linhas], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
+        $conteudo = [$assembleia, $entidade, $inicio?->getTimestamp(), $linhas];
+        if ([] !== $porPauta) {
+            $conteudo[] = array_map(static fn (PresencaPorPauta $p): array => [$p->pauta, $p->votaram, $p->presentes], $porPauta);
+        }
+        $json = json_encode($conteudo, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR);
 
         return substr(hash_hmac('sha256', 'voto-lista-de-presenca-resumo:' . $json, $this->segredo), 0, 6);
     }

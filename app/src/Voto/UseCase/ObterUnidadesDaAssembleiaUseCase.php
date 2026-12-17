@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Voto\UseCase;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Voto\DTO\InclusaoDepoisDaAbertura;
 use App\Voto\DTO\OcorrenciaNaUnidade;
 use App\Voto\DTO\SituacaoDoEnvioDoLink;
 use App\Voto\DTO\UnidadeNaLista;
 use App\Voto\DTO\UnidadesDaAssembleia;
+use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OcorrenciaDaUnidade;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
@@ -17,6 +19,7 @@ use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\OcorrenciaDaUnidadeRepository;
 use App\Voto\Repository\UnidadeDaAssembleiaRepository;
+use App\Voto\Service\AcessoAAssembleia;
 use App\Voto\Service\LeituraDaAssembleia;
 use App\Voto\Service\SomaDasFracoes;
 use App\Voto\Service\SituacaoDoEnvioPorUnidade;
@@ -24,7 +27,8 @@ use App\Voto\Service\TokenDaUnidade;
 
 /**
  * A tela "Unidades e links": a lista por bloco e unidade, cada uma com o token do link recalculado da semente (para
- * "Copiar link" e "Copiar mensagem"), e o "faltam N" do envio por e-mail.
+ * "Copiar link" e "Copiar mensagem"), e o "faltam N" do envio por e-mail. Quem abriu o link
+ * aparece para a equipe; quem está presente, só para quem vê a relação de votantes (spec voto-presenca-1612, seção 10).
  */
 final class ObterUnidadesDaAssembleiaUseCase
 {
@@ -35,10 +39,11 @@ final class ObterUnidadesDaAssembleiaUseCase
         private readonly TokenDaUnidade $tokens,
         private readonly OcorrenciaDaUnidadeRepository $ocorrencias,
         private readonly SituacaoDoEnvioPorUnidade $situacoes,
+        private readonly AcessoAAssembleia $acesso,
     ) {
     }
 
-    public function executar(Tenant $tenant, int $assembleiaId): UnidadesDaAssembleia
+    public function executar(Tenant $tenant, int $assembleiaId, ?User $ator = null): UnidadesDaAssembleia
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
@@ -49,10 +54,11 @@ final class ObterUnidadesDaAssembleiaUseCase
         $cpfs = $this->unidades->contarAptasPorCpf($assembleia);
         $unidades = $this->unidades->listarDaAssembleia($assembleia);
         $envios = $this->situacoes->daAssembleia($assembleia, $unidades);
+        $presentes = $this->idsDosPresentes($assembleia, $ator);
 
         return new UnidadesDaAssembleia(
             assembleia: $this->leitura->montarComAvisoDeCorrecao($assembleia),
-            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null), $unidades),
+            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null, isset($presentes[(int) $u->getId()])), $unidades),
             faltamEnvio: $this->unidades->contarParaEnvioDoLink($assembleia),
             somaDasFracoes: $soma,
             somaForaDoEsperado: null !== $soma && SomaDasFracoes::foraDoEsperado($soma),
@@ -63,10 +69,22 @@ final class ObterUnidadesDaAssembleiaUseCase
             aceitaInclusao: $assembleia->aceitaInclusao(),
             inclusaoPedeCpf: $this->unidades->portalPedeCpf($assembleia),
             inclusoes: array_map(static fn (UnidadeDaAssembleia $u): InclusaoDepoisDaAbertura => InclusaoDepoisDaAbertura::deUnidade($u, $u->getIdentificacao()), $assembleia->inclusoesDepoisDaAbertura()),
+            abriramOLink: \count(array_filter($unidades, static fn (UnidadeDaAssembleia $u): bool => null !== $u->getLinkAbertoEm())),
+            presentes: null === $presentes ? null : \count($presentes),
         );
     }
 
-    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia, ?SituacaoDoEnvioDoLink $envio): UnidadeNaLista
+    /** @return array<int, true>|null por id da unidade; null quando a pessoa não vê a relação de votantes ou o cenário não tem lista */
+    private function idsDosPresentes(Assembleia $assembleia, ?User $ator): ?array
+    {
+        if (null === $ator || !$assembleia->getCenario()->temListaDeVotantes() || !$this->acesso->podeVerRelacao($ator, $assembleia)) {
+            return null;
+        }
+
+        return array_fill_keys(array_map(static fn (UnidadeDaAssembleia $u): int => (int) $u->getId(), $this->unidades->listarPresentes($assembleia)), true);
+    }
+
+    private function naLista(UnidadeDaAssembleia $unidade, ?OcorrenciaDaUnidade $ocorrencia, ?SituacaoDoEnvioDoLink $envio, bool $presente): UnidadeNaLista
     {
         return new UnidadeNaLista(
             id: (int) $unidade->getId(),
@@ -84,6 +102,8 @@ final class ObterUnidadesDaAssembleiaUseCase
             linkEnviadoEm: $unidade->getLinkEnviadoEm(),
             incluidaEm: $unidade->getIncluidaEm(),
             versaoDaLista: $unidade->getVersaoDaLista(),
+            linkAbertoEm: $unidade->getLinkAbertoEm(),
+            presente: $presente,
             ocorrencia: null === $ocorrencia ? null : new OcorrenciaNaUnidade(
                 $ocorrencia->getTexto(),
                 $ocorrencia->getRegistradaEm(),

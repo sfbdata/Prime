@@ -124,6 +124,7 @@ final class RotasSemEscritorioListadasArquiteturaTest extends KernelTestCase
         'voto_assembleia_cedula_comprovante_pdf',
         'voto_assembleia_cedula_foto',
         'voto_assembleia_cedula_participacao',
+        'voto_assembleia_cedula_presenca',
         'trabalho_externo_vagas_publicas',
         'trabalho_externo_vagas_link',
         'trabalho_externo_vagas_alertas',

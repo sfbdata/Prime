@@ -28,6 +28,9 @@ final readonly class UnidadesDaAssembleia
         public bool $inclusaoPedeCpf = false,
         /** @var list<InclusaoDepoisDaAbertura> uma por versão da lista depois da abertura */
         public array $inclusoes = [],
+        public int $abriramOLink = 0,
+        /** Quantas unidades estão presentes; null para quem não vê a relação de votantes. */
+        public ?int $presentes = null,
     ) {
     }
 

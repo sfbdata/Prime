@@ -56,7 +56,8 @@ final class UnidadesDaAssembleiaController extends AbstractController
     {
         $tenant = $this->guarda->exigir();
         try {
-            $tela = $obter->executar($tenant, $id);
+            $usuario = $this->getUser();
+            $tela = $obter->executar($tenant, $id, $usuario instanceof User ? $usuario : null);
         } catch (AssembleiaNaoEncontradaException) {
             throw $this->createNotFoundException();
         }
@@ -236,8 +237,8 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $tenant = $this->guarda->exigir();
         $usuario = $this->getUser();
         $this->executar($request, $id, function () use ($gerar, $tenant, $id, $unidade, $usuario): void {
-            $gerar->executar($tenant, $id, $unidade, $usuario instanceof User ? $usuario : null);
-            $this->avisar('voto.assembleia.gestor.aviso.novo_link');
+            $presencaApagada = $gerar->executar($tenant, $id, $unidade, $usuario instanceof User ? $usuario : null);
+            $this->avisar($presencaApagada ? 'voto.assembleia.gestor.aviso.novo_link_presenca' : 'voto.assembleia.gestor.aviso.novo_link');
         });
 
         return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);

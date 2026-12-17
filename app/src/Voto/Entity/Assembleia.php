@@ -652,6 +652,22 @@ class Assembleia implements TenantAware, Auditavel
         return $naOrdemDoDia > 0;
     }
 
+    /** Abrir o link pessoal conta como "Abriu o link": publicada e ainda em andamento (spec voto-presenca-1612, 6.1). */
+    public function contaAberturaDoLinkEm(\DateTimeImmutable $agora): bool
+    {
+        return EstadoDaAssembleia::Publicada === $this->estado && !$this->acabou($agora);
+    }
+
+    /**
+     * Usar a cédula conta como presença: da primeira abertura de uma pauta da ordem do dia até a assembleia acabar,
+     * inclusive com a pauta suspensa e entre uma pauta e outra (spec voto-presenca-1612, seção 4).
+     */
+    public function contaPresencaEm(\DateTimeImmutable $agora): bool
+    {
+        return $this->contaAberturaDoLinkEm($agora)
+            && $this->pautas->exists(static fn (int $i, PautaDaAssembleia $pauta): bool => !$pauta->retirada() && null !== $pauta->getAbertaEm());
+    }
+
     /**
      * O edital só muda enquanto a votação não começou: com alguma pauta aberta (ou suspensa), encerrada (ou com o prazo
      * vencido) ou com a assembleia arquivada, o arquivo fica fixo (só se baixa). Rascunho e simulação mudam livremente.
@@ -841,7 +857,7 @@ class Assembleia implements TenantAware, Auditavel
 
     /**
      * As pautas em id crescente: a ordem de quem trava mais de uma ao mesmo tempo. A da tela muda quando a mesa move uma
-     * pauta, e dois fluxos travando em ordens diferentes se bloqueiam (40P01).
+     * pauta, e dois fluxos travando em ordens diferentes se bloqueiam (40P01). A presença trava todas nesta ordem.
      *
      * @return list<PautaDaAssembleia>
      */

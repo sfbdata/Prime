@@ -35,7 +35,7 @@ final class ValidarListaDePresencaUseCase
             return new ListaDePresencaValidada($dados->geradaEm, $dados->parcial, $dados->participantes);
         }
         $inicio = PresentesDaAssembleia::primeiraAberta($assembleia)?->getAbertaEm();
-        $hoje = $this->codigo->resumir($assembleia->getTitulo(), (string) $assembleia->getEntidadeNome(), $inicio, $this->presentes->listar($assembleia));
+        $hoje = $this->codigo->resumir($assembleia->getTitulo(), (string) $assembleia->getEntidadeNome(), $inicio, $this->presentes->listar($assembleia), $this->presentes->porPauta($assembleia));
 
         return new ListaDePresencaValidada(
             $dados->geradaEm,

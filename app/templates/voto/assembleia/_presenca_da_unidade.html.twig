@@ -1,0 +1,6 @@
+{#
+    "Abriu o link" e "Presente" na linha da unidade (spec voto-presenca-1612, seção 10). "Presente" sai sem hora e só para
+    quem vê a relação de votantes: para os demais o UseCase manda `u.presente` falso. Contexto: `u` (UnidadeNaLista).
+#}
+{% if u.presente %}<span class="vChip voto-presente" data-voto-presente>{{ 'voto.assembleia.gestor.links.presente'|trans }}</span>{% endif %}
+{% if u.linkAbertoEm %}<span class="voto-participacao" data-voto-link-aberto title="{{ 'voto.assembleia.gestor.links.abriu_dica'|trans }}">{{ 'voto.assembleia.gestor.links.abriu_em'|trans({data: u.linkAbertoEm|date('d/m'), hora: u.linkAbertoEm|date('H:i')}) }}</span>{% endif %}

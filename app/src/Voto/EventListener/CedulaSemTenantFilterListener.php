@@ -33,6 +33,7 @@ final class CedulaSemTenantFilterListener
         'voto_assembleia_cedula_ocorrencia', 'voto_assembleia_cedula_ocorrencia_enviar',
         'voto_assembleia_cedula_mesa', 'voto_assembleia_cedula_mesa_enviar',
         'voto_assembleia_cedula_participacao',
+        'voto_assembleia_cedula_presenca',
         'voto_assembleia_portal',
         'voto_assembleia_portal_localizar',
         'voto_assembleia_portal_solicitar',
