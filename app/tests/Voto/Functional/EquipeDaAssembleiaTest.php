@@ -97,6 +97,25 @@ final class EquipeDaAssembleiaTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    #[TestDox('Testar na urna: aparece para a comissão; a auditoria, que só lê, vê a assembleia sem o item e sem a cabine')]
+    public function testTestarNaUrnaSoParaQuemOpera(): void
+    {
+        $a = $this->assembleia();
+        $comissao = $this->colega();
+        $auditoria = $this->colega();
+        $this->membro($a, PapelNaEquipe::Comissao, $comissao);
+        $this->membro($a, PapelNaEquipe::Auditoria, $auditoria);
+
+        foreach ([[$comissao, 1], [$auditoria, 0]] as [$quem, $esperado]) {
+            $this->entrar($quem);
+            $tela = $this->client->request('GET', '/voto?aba=ges');
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $tela->filter('#assembleia-' . $a->getId()));
+            self::assertCount($esperado, $tela->filter('#assembleia-' . $a->getId() . ' [data-vc-abrir-simulacao]'));
+            self::assertCount($esperado, $tela->filter('[data-vc-cabine]'));
+        }
+    }
+
     #[TestDox('Apagar votação e Sala virtual: a auditoria (Visualizar) recebe 403 e nada muda; a comissão passa pela barreira')]
     public function testApagarESalaVirtualRecusadosEmVisualizar(): void
     {

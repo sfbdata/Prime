@@ -347,6 +347,53 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
         self::assertSame('/voto/assembleias/' . $fim->getId() . '/unidades?pauta=' . $pauta->getId(), $lista->attr('href'));
     }
 
+    #[TestDox('Testar na urna (simulação): no menu da pauta do rascunho e da aberta, só leva dados da cédula, sem token nem URL de voto; a encerrada não tem')]
+    public function testTestarNaUrna(): void
+    {
+        $rascunho = $this->assembleia('AGO Rascunho', 'Jardim', null);
+        $doRascunho = PautaDaAssembleiaFactory::new(['assembleia' => $rascunho])->comOpcoesPadrao()->create();
+        $publicada = $this->assembleia('AGO Aberta', 'Jardim', null, true);
+        $aberta = PautaDaAssembleiaFactory::new(['assembleia' => $publicada, 'ordem' => 1])->comOpcoesPadrao()->aberta()->create();
+        $encerrada = PautaDaAssembleiaFactory::new(['assembleia' => $publicada, 'ordem' => 2])->comOpcoesPadrao()->encerrada()->create();
+
+        $esperadas = ['/voto?aba=ges' => [$doRascunho->getId(), $aberta->getId()], '/voto/assembleias/' . $publicada->getId() . '/pautas' => [$aberta->getId()]];
+        foreach ($esperadas as $url => $ids) {
+            $tela = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            foreach ($ids as $id) {
+                $item = $tela->filter('#pauta-' . $id . ' .vKm > button[role="menuitem"][data-vc-abrir-simulacao]');
+                self::assertSame('Testar na urna (simulação)', trim($item->text()));
+                self::assertSame((string) $id, $item->attr('data-vc-pauta'));
+            }
+            self::assertCount(0, $tela->filter('#pauta-' . $encerrada->getId() . ' [data-vc-abrir-simulacao]'), 'encerrada não se testa');
+            self::assertCount(1, $tela->filter('[data-vc-cabine][hidden]'), 'uma cabine por tela');
+            $dados = json_decode((string) $tela->filter('[data-vc-cabine-dados]')->attr('data-vc-cabine-dados'), true, 512, \JSON_THROW_ON_ERROR);
+            self::assertSame(['', '', []], [$dados['csrf'], $dados['urlVotar'], $dados['pautas']], 'nada pode ser enviado');
+            self::assertEqualsCanonicalizing($ids, array_column($dados['simulacao'], 'id'));
+        }
+    }
+
+    #[TestDox('Testar na urna não aparece, nem a cabine, na pauta retirada e na assembleia arquivada, no painel e na mesa')]
+    public function testTestarNaUrnaForaDaRetiradaEDaArquivada(): void
+    {
+        $comRetirada = $this->assembleia('AGO Retirada', 'Jardim', null, true);
+        $retirada = PautaDaAssembleiaFactory::new(['assembleia' => $comRetirada])->comOpcoesPadrao()->create()->_real();
+        $retirada->retirarDePauta('Sem quórum na convocação', 'Mesa');
+        $arquivada = $this->assembleia('AGO Arquivada', 'Jardim', null, true);
+        $daArquivada = PautaDaAssembleiaFactory::new(['assembleia' => $arquivada])->comOpcoesPadrao()->create()->_real();
+        $arquivada->arquivar('Assembleia adiada', 'Mesa');
+        $this->em->flush();
+
+        foreach (['/voto?aba=ges&arquivadas=1' => [$retirada, $daArquivada], '/voto/assembleias/' . $comRetirada->getId() . '/pautas' => [$retirada], '/voto/assembleias/' . $arquivada->getId() . '/pautas' => [$daArquivada]] as $url => $pautas) {
+            $tela = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            foreach ($pautas as $p) {
+                self::assertCount(1, $tela->filter('#pauta-' . $p->getId()), $url);
+            }
+            self::assertCount(0, $tela->filter('[data-vc-abrir-simulacao], [data-vc-cabine]'), $url);
+        }
+    }
+
     // ---- assistente, passo 1 -------------------------------------------------------------------------------
 
     #[TestDox('Passo 1 mostra Condomínio e "CNPJ (opcional, separa entidades com nome parecido)" com o placeholder do desenho')]

@@ -1,0 +1,22 @@
+{#
+    Cabine de treino da equipe, uma por tela (aba Votar, Gestão eleitoral e mesa): a cabine da cédula (_cabine, js/voto-cabine.js)
+    com `somente_simulacao`: sem token, sem CSRF e sem URL de voto, nada é enviado nem registrado. Quem abre é o botão com
+    `data-vc-abrir-simulacao` e `data-vc-pauta` (id), e só vale a pauta dele. Opção sem nome (rascunho) não entra.
+    Contexto: `itens` (lista de {a: AssembleiaNoPainel, p: PautaNoPainel}); sem nenhuma opção, não desenha nada.
+#}
+{% set simulacao = [] %}
+{% for item in itens %}
+    {% set a = item.a %}
+    {% set p = item.p %}
+    {% set opcoes = [] %}
+    {% for o in p.opcoes|filter(o => o.rotulo is not empty) %}
+        {% set opcoes = opcoes|merge([{id: 0, numero: o.numero, rotulo: o.rotulo, abstencao: false, descricao: o.descricao ?? null, composicao: o.composicao ?? null, foto: (o.foto ?? null) ? path('voto_assembleia_foto_candidatura', {id: a.id, nome: o.foto|split('.')|first}) : null}]) %}
+    {% endfor %}
+    {% if opcoes is not empty %}
+        {% set opcoes = opcoes|merge([{id: 0, numero: 0, rotulo: (p.tipo.eleitoral ? 'voto.assembleia.cedula.voto_em_branco' : 'voto.assembleia.cedula.abstencao')|trans, abstencao: true, descricao: null, composicao: null, foto: null}]) %}
+        {% set simulacao = simulacao|merge([{id: p.id, titulo: p.titulo, vagas: p.vagas, digitos: p.digitos, eleicao: p.tipo.eleitoral, opcoes: opcoes}]) %}
+    {% endif %}
+{% endfor %}
+{% if simulacao is not empty %}
+    {% include 'voto/cedula/_cabine.html.twig' with {cedula: {assembleia: ''}, token: '', votaveis: [], todas: simulacao, somente_simulacao: true} only %}
+{% endif %}

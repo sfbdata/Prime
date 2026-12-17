@@ -725,6 +725,7 @@ voto:
                 mais_opcoes: Mais opções
                 editar_config: Editar configuração
                 link_qr: Link e QR Code
+                testar_na_urna: Testar na urna (simulação)
                 lista_de_aptos_da_votacao: Lista de aptos desta votação
                 duplicar: Duplicar votação
             # ---- Voto redesign F3-4: Lembrar quem não votou, desenho 18 (naoVotaram, janela do lembrete).

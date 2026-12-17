@@ -140,3 +140,11 @@
         {% endfor %}
     </div>
 </div>
+{# Cabine de treino de "Testar na urna (simulação)" (menu de _pauta_linha, mesma condição). #}
+{% set testaveis = [] %}
+{% for g in painel.grupos %}
+    {% for a in g.assembleias|filter(a => not a.arquivada and not a.historicoExcluido and voto_edita(a.id)) %}
+        {% for p in a.pautas|filter(p => p.testavelNaUrna) %}{% set testaveis = testaveis|merge([{a: a, p: p}]) %}{% endfor %}
+    {% endfor %}
+{% endfor %}
+{% include 'voto/assembleia/_cabine_de_treino.html.twig' with {itens: testaveis} only %}

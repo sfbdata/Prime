@@ -65,7 +65,7 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
     // ---- menu e janela -------------------------------------------------------------------------------------
 
-    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só tem a minuta e as consultas; todas abrem a lista de aptos')]
+    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só tem a minuta e as consultas; todas abrem a lista de aptos; antes de encerrar, testa na urna')]
     public function testMenuDaPautaPorSituacao(): void
     {
         $aguardando = $this->pauta(1, 'Aguardando');
@@ -78,12 +78,12 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
         $tela = $this->painel();
 
         $menu = static fn (PautaDaAssembleia $p): Crawler => $tela->filter('#pauta-' . $p->getId() . ' > .voto-pauta-topo > .vKw > .vKm');
-        self::assertSame(['Retirar de pauta ou cancelar'], $menu($aguardando)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Testar na urna (simulação)', 'Retirar de pauta ou cancelar'], $menu($aguardando)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertCount(1, $menu($aguardando)->filter('button.vKd[data-voto-janela="#janela-ciclo-' . $aguardando->getId() . '-ret"]'), 'vermelho e abre a janela');
-        self::assertSame(['Suspender votação', 'Cancelar votação'], $menu($aberta)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
-        self::assertCount(0, $menu($aberta)->filter('button')->eq(0)->filter('.vKd'), 'Suspender não é vermelho');
+        self::assertSame(['Testar na urna (simulação)', 'Suspender votação', 'Cancelar votação'], $menu($aberta)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertCount(0, $menu($aberta)->filter('button')->eq(1)->filter('.vKd'), 'Suspender não é vermelho');
         self::assertCount(1, $menu($aberta)->filter('button.vKd[data-voto-janela="#janela-ciclo-' . $aberta->getId() . '-can"]'));
-        self::assertSame(['Retomar votação', 'Cancelar votação'], $menu($suspensa)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Testar na urna (simulação)', 'Retomar votação', 'Cancelar votação'], $menu($suspensa)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertStringEndsWith('/pautas/' . $suspensa->getId() . '/retomar', (string) $menu($suspensa)->filter('form')->attr('action'));
         self::assertSame(['Minuta de ata', 'Minuta em PDF'], $menu($encerrada)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())), 'encerrada: sem ação de ciclo, só a minuta dela');
         self::assertSame(['Lista de aptos desta votação', 'Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $menu($encerrada)->filter('a')->each(static fn (Crawler $c): string => trim($c->text())), 'o que só existia no Acompanhar continua aqui');

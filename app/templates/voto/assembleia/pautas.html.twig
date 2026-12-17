@@ -105,5 +105,8 @@
         {% include 'voto/assembleia/_pauta_linha.html.twig' with {a: a, p: p, voltar: 'pautas', agora: agora} only %}
     {% endfor %}
 </div>
+{% if not a.arquivada and not a.historicoExcluido and voto_edita(a.id) %}
+    {% include 'voto/assembleia/_cabine_de_treino.html.twig' with {itens: a.pautas|filter(p => p.testavelNaUrna)|map(p => {a: a, p: p})} only %}
+{% endif %}
 {% endif %}
 {% endblock %}
