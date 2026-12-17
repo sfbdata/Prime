@@ -268,7 +268,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertNotNull($assistirNoMenu->attr('data-voto-assistir'), 'abre na mesma janela própria do botão Assistir');
         self::assertCount(1, $assistirNoMenu->filter('i.bi-box-arrow-up-right'));
         // Clique direito também na aba Votar e na linha da pauta na gestão: a linha leva o menu como filho direto.
-        self::assertGreaterThan(0, $this->client->request('GET', '/voto?aba=ele')->filter('.voto-votar-topo[data-voto-menu-linha] > .vKw[data-voto-menu]')->count());
+        self::assertGreaterThan(0, $this->client->request('GET', '/voto?aba=ele')->filter('.voto-votar-faixa[data-voto-menu-linha] > .vKw[data-voto-menu]')->count());
         self::assertCount(1, $painel->filter('#pauta-' . $contas . ' > .voto-pauta-topo[data-voto-menu-linha] > .vKw[data-voto-menu]'));
         $assistir = $this->client->request('GET', '/voto/assembleias/' . $id . '/pautas/' . $contas . '/assistir');
         self::assertResponseIsSuccessful();

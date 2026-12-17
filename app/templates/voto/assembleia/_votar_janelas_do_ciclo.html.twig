@@ -1,0 +1,10 @@
+{#
+    Janelas do ciclo abertas pelo menu de um cartão da aba Votar (_votar_menu). Ficam fora da faixa azul do cartão (.vH), para
+    não herdar a letra branca e em negrito dela. Contexto: `a` (AssembleiaNoPainel), `p` (PautaNoPainel), `token` (CSRF).
+#}
+{% if p.aguardandoAMesa %}
+    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'ret', token: token, voltar: 'votar'} only %}
+{% elseif p.aberta %}
+    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'sus', token: token, voltar: 'votar'} only %}
+    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'can', token: token, voltar: 'votar'} only %}
+{% endif %}

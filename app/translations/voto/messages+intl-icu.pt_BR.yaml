@@ -42,6 +42,7 @@ voto:
         periodo: '{inicio} até {fim}'
         periodo_aberto: 'Aberta em {inicio}'
         simulacao: SIMULAÇÃO
+        voto_aberto: Voto aberto
         codigo: 'Código de conferência {codigo}'
         gerenciar: Gerenciar no Painel
         todos_os_grupos: Todos os grupos
@@ -57,10 +58,11 @@ voto:
             encerrada: Votação apurada. O resultado está em Resultados.
             aberta: Votação aberta. Clique em Votar para abrir a tela do eleitor, a mesma do link e do QR Code.
             aguardando: Aguardando abertura pela mesa.
+            programada: 'Abre em {em}.'
     acompanhar:
         titulo: Acompanhar em tempo real
         texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado. Lista nominal e Documento de auditoria são restritos à comissão, à auditoria e ao Gestor Master; nunca indicam o voto.'
-        vazio: Nenhuma votação publicada.
+        vazio: 'Nenhuma votação em andamento agora. O que já encerrou fica reunido em Gestão eleitoral, e o resultado conferido em Resultados.'
     recusa:
         nao_liberado: O BlueJus Voto ainda não foi liberado para este escritório.
     # ---- Equipe por assembleia (W2-7, bloco A): tela Perfis (desenho 18, H247 e H463-464) e a barreira do teto.

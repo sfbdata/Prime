@@ -40,6 +40,7 @@ voto:
         periodo: '{inicio} to {fim}'
         periodo_aberto: 'Open since {inicio}'
         simulacao: SIMULATION
+        voto_aberto: Open ballot
         codigo: 'Verification code {codigo}'
         gerenciar: Manage in the Dashboard
         todos_os_grupos: All groups
@@ -55,10 +56,11 @@ voto:
             encerrada: Vote tallied. The result is in Results.
             aberta: Vote open. Click Vote to open the voter screen, the same as the link and the QR Code.
             aguardando: Waiting for the board to open it.
+            programada: 'Opens on {em}.'
     acompanhar:
         titulo: Follow in real time
         texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'
-        vazio: No published vote.
+        vazio: 'No vote in progress right now. Closed votes are gathered in Election Management, and the verified result is in Results.'
     recusa:
         nao_liberado: BlueJus Voting has not been enabled for this firm yet.
     equipe:

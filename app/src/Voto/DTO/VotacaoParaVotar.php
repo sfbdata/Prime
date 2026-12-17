@@ -25,8 +25,8 @@ final readonly class VotacaoParaVotar
     }
 
     /**
-     * Chave da frase de situação (voto.votar.aviso.*), na ordem do desenho: suspensa, cancelada, encerrada, aberta e,
-     * por fim, aguardando a mesa.
+     * Chave da frase de situação (voto.votar.aviso.*), na ordem do desenho: suspensa, cancelada, encerrada, aberta,
+     * programada ("Abre em ...") e, por fim, aguardando a mesa.
      */
     public function aviso(): string
     {
@@ -35,6 +35,7 @@ final readonly class VotacaoParaVotar
             $this->pauta->cancelada() => 'cancelada',
             $this->pauta->encerrada() => 'encerrada',
             $this->pauta->aberta() => 'aberta',
+            $this->pauta->programada() => 'programada',
             default => 'aguardando',
         };
     }
@@ -53,10 +54,16 @@ final readonly class VotacaoParaVotar
         };
     }
 
-    /** Fim do período: encerramento, senão o prazo da mesa; null sem nenhum dos dois. */
+    /** Início do período: a abertura, senão o horário programado; null sem nenhum dos dois. */
+    public function inicio(): ?\DateTimeImmutable
+    {
+        return $this->pauta->abertaEm ?? $this->pauta->getAbreEm();
+    }
+
+    /** Fim do período: encerramento, senão o prazo da mesa, senão o horário programado; null sem nenhum dos três. */
     public function fim(): ?\DateTimeImmutable
     {
-        return $this->pauta->encerradaEm ?? $this->pauta->prazoAte;
+        return $this->pauta->encerradaEm ?? $this->pauta->prazoAte ?? $this->pauta->getEncerraEm();
     }
 
     /** Chave da modalidade (desenho: `MODR`): pauta, consulta, individual ou chapa, conforme o cenário e o tipo da pauta. */

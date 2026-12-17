@@ -1,8 +1,9 @@
 {#
     Itens do menu de três pontos de um cartão da aba Votar (desenho 18, kMenu L449): Retirar de pauta ou cancelar
     (publicada, ainda não aberta), Suspender votação, Retomar votação, Cancelar votação (as de janela abrem
-    _janela_ciclo) e, sempre, Gerenciar no Painel (Gestão eleitoral já filtrada pela pauta). Mesmos itens de
-    _pauta_linha, mesmas rotas.
+    _janela_ciclo, em _votar_janelas_do_ciclo, fora da faixa azul), Simular votação (o desenho de 16/12 a tirou da linha de
+    botões; a cabine de treino é a de _votar, js/voto-cabine.js) e, sempre, Gerenciar no Painel (Gestão eleitoral já
+    filtrada pela pauta). Mesmos itens de ciclo de _pauta_linha, mesmas rotas.
     Contexto: `a` (AssembleiaNoPainel), `p` (PautaNoPainel), `token` (CSRF 'voto_assembleia_{a.id}').
 #}
 {% set itens = [] %}
@@ -18,11 +19,8 @@
 {% if p.aberta %}
     {% set itens = itens|merge([{rotulo: 'voto.assembleia.gestor.menu_ciclo.cancelar'|trans, icone: 'bi-x-circle', janela: '#janela-ciclo-' ~ p.id ~ '-can', destrutivo: true}]) %}
 {% endif %}
+{% if p.opcoes is not empty %}
+    {% set itens = itens|merge([{rotulo: 'voto.assembleia.cedula.cabine.simular'|trans, icone: 'bi-play-circle', atributos: {'data-vc-abrir-simulacao': '', 'data-vc-pauta': p.id}}]) %}
+{% endif %}
 {% set itens = itens|merge([{rotulo: 'voto.votar.gerenciar'|trans, icone: 'bi-speedometer2', href: path('voto_index', {aba: 'ges', q: p.titulo})}]) %}
 {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itens} only %}
-{% if p.aguardandoAMesa %}
-    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'ret', token: token, voltar: 'votar'} only %}
-{% elseif p.aberta %}
-    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'sus', token: token, voltar: 'votar'} only %}
-    {% include 'voto/assembleia/_janela_ciclo.html.twig' with {a: a, p: p, tipo: 'can', token: token, voltar: 'votar'} only %}
-{% endif %}
