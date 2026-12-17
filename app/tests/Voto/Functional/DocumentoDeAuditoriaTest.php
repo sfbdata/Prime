@@ -174,6 +174,38 @@ final class DocumentoDeAuditoriaTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->emissoes(), 'abrir a aba não emite nada');
     }
 
+    #[TestDox('Encerrada e cancelada: fora do Acompanhar; a Gestão leva Assistir, Lista nominal e Documento de auditoria, e o conselho só vê Assistir')]
+    public function testEncerradaLevaOsItensParaAGestao(): void
+    {
+        [$assembleia, $encerrada] = $this->assembleiaComPautaAberta(CenarioDaAssembleia::Condominio);
+        $cancelada = PautaDaAssembleiaFactory::new(['assembleia' => $assembleia, 'ordem' => 2, 'titulo' => 'Obra'])->comOpcoesPadrao()->aberta()->create()->_real();
+        $this->unidade($assembleia, 'Ana', '101', $encerrada);
+        $encerrada->encerrar('Mesa', 'Fim');
+        $cancelada->cancelar('Erro na pauta', 'Mesa');
+        $comissao = $this->colega();
+        $conselho = $this->colega();
+        $this->em->persist(new MembroDaEquipe($assembleia, PapelNaEquipe::Comissao, 'Presidência', null, '', $comissao));
+        $this->em->persist(new MembroDaEquipe($assembleia, PapelNaEquipe::Conselho, 'Conselho', null, '', $conselho));
+        $this->em->flush();
+        $menu = fn (PautaDaAssembleia $p): Crawler => $this->client->request('GET', '/voto?aba=ges')
+            ->filter('#pauta-' . $p->getId() . ' > .voto-pauta-topo > .vKw > .vKm > a[role="menuitem"]');
+        $rotulos = static fn (Crawler $itens): array => $itens->each(static fn (Crawler $c): string => trim($c->text()));
+
+        $this->entrar($comissao);
+        self::assertCount(0, $this->client->request('GET', '/voto?aba=aco')->filter('.voto-aco-linha'));
+        foreach ([$encerrada, $cancelada] as $pauta) {
+            $itens = $menu($pauta);
+            self::assertSame(['Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $rotulos($itens));
+            self::assertStringEndsWith($this->url($assembleia, $pauta), (string) $itens->eq(2)->attr('href'));
+        }
+        $this->client->request('GET', $this->url($assembleia, $encerrada));
+        self::assertResponseIsSuccessful();
+
+        $this->entrar($conselho);
+        self::assertSame(['Assistir ao vivo'], $rotulos($menu($encerrada)), 'conselho não vê a relação de votantes');
+        self::assertSame(['Assistir ao vivo'], $rotulos($menu($cancelada)));
+    }
+
     #[TestDox('Cenário sem lista de votantes, outro escritório e pauta de outra assembleia: 404, sem audit_log')]
     public function testForaDoAlcanceDa404(): void
     {

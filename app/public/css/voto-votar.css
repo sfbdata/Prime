@@ -1,13 +1,18 @@
-/* BlueJus Voto: aba Votar (B15), valores copiados do CSS do desenho 18 (VS 08.11.26), aba 'ele' (L187-199).
+/* BlueJus Voto: aba Votar (B15), valores copiados do CSS do desenho 18 (VS 16.12.26), aba 'ele' (L68-71 e L234-248).
    Template: assembleia/_votar. O cartão usa .vC, .vChip, .vB e o menu .vKw do desenho (voto.css, voto-menu.css). */
 .voto-tela .voto-votar-corpo { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.voto-tela .voto-votar-topo { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
-.voto-tela .voto-votar-titulo { flex: 1 1 300px; min-width: 0; }
-.voto-tela .voto-votar-titulo > b { font-size: 19px; color: #0b3550; }
-.voto-tela .voto-votar-desc { font-size: 13.5px; color: #34505f; margin-top: 3px; }
+.voto-tela .voto-votar-cartao { margin-bottom: 4px; }
+.voto-tela .voto-votar-titulo { flex: 1 1 260px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.voto-tela .voto-votar-faixa > .vChip { box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); }
+.voto-tela .voto-votar-faixa > .vKw > .vB.vK { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .55); color: #fff; }
+.voto-tela .voto-votar-desc { font-size: 13.5px; color: #34505f; }
 .voto-tela .voto-votar-meta { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: #34505f; }
 .voto-tela .voto-votar-aviso { font-size: 13.5px; font-weight: bold; }
-.voto-tela .voto-votar-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.voto-tela .voto-votar-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.voto-tela .vVotarB { min-height: 54px; padding: 0 26px; font-size: 17.5px; font-weight: bold; justify-content: center; box-shadow: 0 2px 0 rgba(10, 92, 134, .45); }
+.voto-tela .vVotarB > i { font-size: 21px; }
+.voto-tela .vVotarB:disabled { box-shadow: none; }
+@media (max-width: 620px) { .voto-tela .vVotarB { width: 100%; } }
 
 /* Janela "Conhecer candidaturas" (L155-156 e L295 do desenho): .vMod/.vModC e o corpo com o cartão de cada candidatura */
 .voto-tela .voto-votar-janela { position: fixed; inset: 0; z-index: 4000; background: rgba(11, 53, 80, .55); display: flex; align-items: center; justify-content: center; padding: 14px; }

@@ -15,10 +15,10 @@ use App\Voto\Service\EnderecoPublicoDaAssembleia;
 use App\Voto\Service\LeituraDaAssembleia;
 
 /**
- * Aba "Votar" de /voto (desenho 18): todas as votações publicadas do escritório, uma por pauta, na ordem das
- * assembleias (mais recentes primeiro) e das pautas. Ficam de fora o rascunho, a assembleia arquivada e a pauta
- * retirada da ordem do dia; a cancelada e a encerrada continuam, com o chip e a frase. A casca (histórico excluído)
- * também fica de fora: não há mais eleitor nem cédula. Só do escritório informado.
+ * Aba "Votar" de /voto (desenho 18): todas as votações publicadas ou abertas do escritório, uma por pauta, na ordem das
+ * assembleias (mais recentes primeiro) e das pautas. Ficam de fora o rascunho, a assembleia arquivada, a pauta retirada
+ * da ordem do dia e, desde o desenho de 16/12/2026, a encerrada e a cancelada (estão em Gestão eleitoral e em
+ * Resultados). A casca (histórico excluído) também fica de fora: não há mais eleitor nem cédula. Só do escritório informado.
  * Antes de montar, grava o encerramento das pautas com prazo vencido. Com `$pessoa`, esconde a assembleia que a equipe
  * própria deixa `Oculto` para ela (teto da equipe).
  */
@@ -47,7 +47,7 @@ final class ListarVotacoesParaVotarUseCase
             $codigo = $assembleia->getCodigoPublico();
             $divulgacao = new DivulgacaoDaAssembleiaOutput($lida->id, $lida->titulo, $codigo, $this->endereco->gerar($codigo));
             foreach ($lida->pautas as $pauta) {
-                if (!$pauta->retirada()) {
+                if (!$pauta->retirada() && !$pauta->encerrada()) {
                     $votacoes[] = new VotacaoParaVotar($lida, $pauta, $divulgacao);
                 }
             }
