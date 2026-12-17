@@ -4,7 +4,8 @@
  * - O voto acontece na cabine (js/voto-cabine.js).
  * - "Encerra em mm:ss." conta para trás a partir dos segundos que o servidor mandou (não usa o relógio do aparelho);
  *   ao zerar, recarrega a página, que mostra a pauta encerrada.
- * - Com pauta à espera da mesa (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta.
+ * - Com pauta à espera da mesa ou duas ou mais abertas (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta
+ *   nem com a reserva em uso, o e-mail do comprovante sendo digitado ou uma janela aberta. O foco volta ao Votar em que estava.
  * - O toast some em 3600 ms, como no desenho.
  *
  * Nada aqui escreve HTML vindo de fora: só textos que o servidor já pôs em atributos data-*.
@@ -67,7 +68,9 @@
         });
     });
 
+    var emailDigitadoEm = 0;
     document.querySelectorAll('[data-vc-comprovante-email]').forEach(function (form) {
+        form.addEventListener('input', function () { emailDigitadoEm = Date.now(); });
         form.addEventListener('submit', function (evento) {
             evento.preventDefault();
             if (form.hasAttribute('data-vc-enviando')) { return; }
@@ -84,6 +87,7 @@
                     return r.json();
                 })
                 .then(function (j) {
+                    if (j.ok) { emailDigitadoEm = 0; }
                     resposta.className = 'vcComprovanteResposta ' + (j.ok ? 'vcMsgVerde' : 'vcMsgVermelho');
                     resposta.textContent = j.mensagem || form.getAttribute('data-vc-erro');
                 })
@@ -108,17 +112,54 @@
     var recarregando = false;
     var zerou = false;
 
+    /* A reserva (voto simples, quando a cabine não sobe) com algo marcado, digitado ou em foco: recarregar apagaria. */
+    function reservaEmUso() {
+        return Array.prototype.some.call(document.querySelectorAll('[data-vc-reserva]'), function (r) {
+            return !r.hidden && (r.contains(document.activeElement) || Array.prototype.some.call(r.querySelectorAll('input'), function (i) {
+                return i.type === 'checkbox' ? i.checked : i.type !== 'hidden' && i.value !== '';
+            }));
+        });
+    }
+
+    /* E-mail digitado há pouco e ainda não enviado. O limite de um minuto evita que um campo esquecido esconda a pauta nova. */
+    function emailEmUso() {
+        return emailDigitadoEm > 0 && Date.now() - emailDigitadoEm < 60000;
+    }
+
+    function guardaFoco() {
+        var linha = document.activeElement.closest('[data-vc-liberada]');
+        try {
+            if (linha) { sessionStorage.setItem('vc_foco', linha.getAttribute('data-vc-liberada')); }
+        } catch (e) { /* sem armazenamento, só o foco se perde */ }
+    }
+
+    function devolveFoco() {
+        var id = null;
+        try {
+            id = sessionStorage.getItem('vc_foco');
+            sessionStorage.removeItem('vc_foco');
+        } catch (e) { /* idem */ }
+        var botao = /^\d+$/.test(id || '') ? document.querySelector('[data-vc-liberada="' + id + '"] [data-vc-abrir-cabine]') : null;
+        if (botao) { botao.focus({preventScroll: true}); }
+    }
+
     function recarregar() {
         if (recarregando) {
             return;
         }
-        if (document.body.classList.contains('uAberta') || document.querySelector('[data-vc-enviando]') || document.activeElement.closest('[data-vc-comprovante-email]')) {
+        if (reservaEmUso() || emailEmUso() || document.querySelector('[data-voto-janela-raiz]:not([hidden])') || document.body.classList.contains('uAberta') || document.querySelector('[data-vc-enviando]') || document.activeElement.closest('[data-vc-comprovante-email]')) {
             setTimeout(recarregar, 2000);
             return;
         }
         recarregando = true;
+        guardaFoco();
         window.location.reload();
     }
+
+    // js/voto-acompanhar.js recarrega por aqui quando uma pauta termina: nunca por cima de quem está votando.
+    window.VotoCedula = {recarregar: recarregar};
+
+    devolveFoco();
 
     function contar() {
         var passados = Math.floor((Date.now() - inicio) / 1000);

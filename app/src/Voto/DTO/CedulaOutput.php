@@ -61,6 +61,36 @@ final readonly class CedulaOutput
         return [] !== $this->pautas && $encerradas === \count($this->pautas) ? 'encerrada' : 'aguardando';
     }
 
+    /**
+     * As pautas que a mesa liberou e ainda não encerrou (a suspensa continua aqui): com duas ou mais, a cédula mostra a
+     * lista "N pautas liberadas" e a unidade vota uma de cada vez, na ordem que quiser.
+     *
+     * @return list<PautaNaCedulaOutput>
+     */
+    public function pautasLiberadas(): array
+    {
+        return $this->assembleiaPublicada
+            ? array_values(array_filter($this->pautas, static fn (PautaNaCedulaOutput $p): bool => $p->aberta()))
+            : [];
+    }
+
+    public function temVariasLiberadas(): bool
+    {
+        return \count($this->pautasLiberadas()) > 1;
+    }
+
+    /** A situação da pauta na lista, na ordem do desenho: sem_direito, registrado, suspensa, aberta ou aguardando. */
+    public function situacaoNaLista(PautaNaCedulaOutput $pauta): string
+    {
+        return match (true) {
+            !$this->apta => 'sem_direito',
+            null !== $pauta->votouEm => 'registrado',
+            $pauta->suspensa() => 'suspensa',
+            [] !== $pauta->opcoes => 'aberta',
+            default => 'aguardando',
+        };
+    }
+
     /** Alguma pauta ainda pode mudar sem ação do morador (abrir, encerrar): a página se atualiza sozinha. */
     public function esperaAMesa(): bool
     {
