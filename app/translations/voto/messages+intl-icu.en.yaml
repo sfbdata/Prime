@@ -133,6 +133,18 @@ voto:
                 aguardando: Voting not open yet
                 aberta: Voting open
                 encerrada: Voting closed
+        liberadas:
+            titulo: '{n} agenda items open'
+            texto: Vote on one at a time, in any order you prefer. Each vote is recorded separately, and so is its receipt.
+            votar_aria: 'Vote: {pauta}'
+            em_sequencia: Vote on all, one after another
+            atualiza: 'Updates by itself · {hora} · do not close this page'
+            situacao:
+                sem_direito: Not eligible for this item
+                registrado: Vote recorded
+                suspensa: Suspended by the chair
+                aberta: Open for voting
+                aguardando: Waiting for the chair
         acompanhar:
             titulo: Follow along
             participacao: '{votaram} of {aptas} units have voted'
@@ -227,6 +239,9 @@ voto:
             erro_rede: 'No response from the server. Some votes may already have been recorded: reload the page to check.'
             voltar: Back
             concluir: Finish
+            proxima: Next vote
+            pendente: 'Pending: {nome}'
+            fechar_candidaturas: Close and go back to the ballot box
             simular_de_novo: Simulate again
             candidaturas: Candidates
             rodape_demo: 'BlueJus virtual device, inspired by the familiarity of the Brazilian ballot box. No connection with the Electoral Court. Physical keyboard: numbers, B, Backspace, and Enter.'
