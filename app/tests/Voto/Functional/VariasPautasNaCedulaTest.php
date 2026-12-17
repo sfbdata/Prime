@@ -67,9 +67,10 @@ final class VariasPautasNaCedulaTest extends JusPrimeWebTestCase
     {
         $tela = $this->abrir();
 
-        $cartao = $tela->filter('.vcMain > .vC.vSala[role="status"]');
+        $cartao = $tela->filter('.vcMain > .vC.vSala');
+        self::assertCount(0, $tela->filter('[role="status"] button[data-vc-pauta]'), 'o aviso ao leitor de tela não envolve botão');
         self::assertCount(1, $cartao->filter('.vSala > i.bi-list-check'));
-        self::assertSame('3 pautas liberadas', $cartao->filter('.vSala > b')->text());
+        self::assertSame('3 pautas liberadas', $cartao->filter('.vSala > b[role="status"]')->text());
         self::assertSame(
             'Vote uma de cada vez, na ordem que preferir. Cada voto é registrado em separado e o comprovante também.',
             $cartao->filter('.vSala > .vSalaD')->text(),

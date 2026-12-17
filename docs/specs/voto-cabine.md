@@ -48,9 +48,10 @@ Risco: MÉDIO (tela do voto; a gravação continua no mesmo UseCase e na mesma r
   participação com hora; a ordem em que a unidade vota nas pautas não diz nada da escolha.
 - O FIM oferece "Próxima votação" e "Pendente: {nome}" entre as que faltam (`uProx`); "Concluir" recarrega a lista.
 - "Votar em todas, em sequência" é a cabine de antes (todas as pautas, gravadas no fim): continua abaixo da lista, sem
-  destaque, e some quando só falta uma. Com uma pauta aberta, a tela é a de antes.
+  destaque, e some quando só falta uma. Com uma pauta aberta, a tela é a de antes. Na sequência, a recusa de uma pauta não
+  impede as outras: todas são enviadas e a tela diz qual não entrou, com os comprovantes das que entraram.
 - A página se atualiza a cada 30 s com a lista na tela e quando uma pauta termina, nunca com a cabine aberta nem com a reserva
-  em uso (`window.VotoCedula.recarregar`, chamada também por `voto-acompanhar.js`). "Próxima votação" pula a pauta que o
+  em uso, o e-mail do comprovante sendo digitado (até 1 min) ou uma janela aberta (`window.VotoCedula.recarregar`, chamada também por `voto-acompanhar.js`). "Próxima votação" pula a pauta que o
   "Acompanhar" já mostra suspensa ou encerrada.
 - "Conhecer candidaturas" (`uGrSo`, `.uX`): teclado escondido, largura toda e o X "Fechar e voltar à urna".
 - Fora daqui: os outros estados do cartão `.vSala` (aguardando, aberta, votou, suspensa, encerrada, sem direito), que hoje

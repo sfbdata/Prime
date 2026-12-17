@@ -7,22 +7,28 @@ const path = require('node:path');
 /* A cédula só se recarrega quando ninguém está votando: nem na cabine, nem na reserva (voto simples). Script real. */
 const ler = (nome) => readFileSync(path.resolve(__dirname, '../../app/public/js/' + nome), 'utf8');
 
-function ambiente() {
+function ambiente(guardado = {}) {
     const campos = [{ type: 'hidden', value: 'csrf' }, { type: 'checkbox', checked: false, value: '7' }, { type: 'text', value: '' }];
     const reserva = { hidden: true, contains: (e) => campos.includes(e), querySelectorAll: () => campos };
     const classes = new Set();
     const timers = [];
+    const pecas = { janela: null };
+    const votar = { focos: 0, focus() { this.focos += 1; } };
+    const ouvintes = {};
+    const form = { addEventListener: (t, f) => { ouvintes[t] = f; } };
+    const relogio = { agora: 1000 };
     let recargas = 0;
     const document = {
         body: { classList: { contains: (c) => classes.has(c) }, getAttribute: () => '30' },
         activeElement: { closest: () => null },
-        querySelector: () => null,
-        querySelectorAll: (s) => (s === '[data-vc-reserva]' ? [reserva] : []),
+        querySelector: (s) => (s.startsWith('[data-voto-janela-raiz]') ? pecas.janela : s === '[data-vc-liberada="2"] [data-vc-abrir-cabine]' ? votar : null),
+        querySelectorAll: (s) => ({ '[data-vc-reserva]': [reserva], '[data-vc-comprovante-email]': [form] }[s] || []),
     };
+    const sessionStorage = { getItem: (k) => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; }, removeItem: (k) => { delete guardado[k]; } };
     const window = { location: { reload() { recargas += 1; } } };
-    vm.runInContext(ler('voto-cedula.js'), vm.createContext({ window, document, setTimeout: (f) => timers.push(f), setInterval() {} }));
+    vm.runInContext(ler('voto-cedula.js'), vm.createContext({ window, document, sessionStorage, Date: { now: () => relogio.agora }, setTimeout: (f) => timers.push(f), setInterval() {} }));
 
-    return { campos, reserva, classes, document, window, recargas: () => recargas, passa: () => timers.splice(0).forEach((f) => f()) };
+    return { pecas, votar, guardado, relogio, digitaEmail: () => ouvintes.input(), campos, reserva, classes, document, window, recargas: () => recargas, passa: () => timers.splice(0).forEach((f) => f()) };
 }
 
 test('sem ninguém votando, recarrega', () => {
@@ -54,6 +60,37 @@ test('a recarga pedida quando uma pauta termina também espera a cabine fechar',
     a.classes.delete('uAberta');
     a.passa();
     assert.equal(a.recargas(), 1);
+});
+
+test('janela aberta segura a recarga até fechar', () => {
+    const a = ambiente();
+    a.pecas.janela = {};
+    a.passa();
+    assert.equal(a.recargas(), 0);
+    a.pecas.janela = null;
+    a.passa();
+    assert.equal(a.recargas(), 1);
+});
+
+test('e-mail digitado e não enviado segura a recarga, por até um minuto', () => {
+    const a = ambiente();
+    a.digitaEmail();
+    a.passa();
+    assert.equal(a.recargas(), 0);
+    a.relogio.agora += 60000;
+    a.passa();
+    assert.equal(a.recargas(), 1);
+});
+
+test('quem estava num Votar da lista volta a ele depois da recarga', () => {
+    const antes = ambiente();
+    antes.document.activeElement = { closest: (s) => (s === '[data-vc-liberada]' ? { getAttribute: () => '2' } : null) };
+    antes.passa();
+    assert.equal(antes.recargas(), 1);
+    const depois = ambiente(antes.guardado);
+    assert.equal(depois.votar.focos, 1);
+    assert.deepEqual(depois.guardado, {});
+    assert.equal(ambiente().votar.focos, 0, 'sem foco guardado, nada muda');
 });
 
 /* voto-acompanhar.js inteiro, com uma pauta que a mesa acabou de encerrar. */

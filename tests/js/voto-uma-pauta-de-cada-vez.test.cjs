@@ -7,7 +7,7 @@ const path = require('node:path');
 /* Várias pautas abertas: o Votar de cada linha abre a urna só naquela pauta, em qualquer ordem. Script real e inteiro, DOM mínimo. */
 const TEXTOS = {
     inicio_aperte: 'Aperte {confirma} para iniciar', confirma: 'CONFIRMA', fim: 'FIM', fala_fim: 'Voto registrado. Fim.', concluir: 'Concluir', proxima: 'Próxima votação',
-    pendente: 'Pendente: {nome}', voltar: 'Voltar', erro_titulo: 'Voto não registrado', voto_nulo: 'VOTO NULO', conhecer: 'Conhecer candidaturas', fechar_candidaturas: 'Fechar e voltar à urna',
+    pendente: 'Pendente: {nome}', voltar: 'Voltar', erro_titulo: 'Voto não registrado', erro_rede: 'Sem resposta do servidor.', comprovante_titulo: 'Comprovantes', voto_nulo: 'VOTO NULO', conhecer: 'Conhecer candidaturas', fechar_candidaturas: 'Fechar e voltar à urna',
     rodape_confirma: 'CONFIRMA para CONFIRMAR', rodape_corrige: 'CORRIGE para REINICIAR',
 };
 
@@ -142,6 +142,31 @@ test('voto em sequência continua: todas as pautas e gravação só no fim', asy
     await a.assenta();
     assert.deepEqual(a.envios.map((e) => e.url), ['/pauta/1', '/pauta/2', '/pauta/3']);
     assert.equal(a.botao('Próxima votação'), undefined);
+});
+
+test('sequência com uma pauta encerrada pela mesa: as outras entram e a tela diz qual não entrou', async () => {
+    const recusa = { ok: false, json: async () => ({ ok: false, mensagem: 'A votação desta pauta não está aberta.' }) };
+    const a = ambiente({ resposta: (url) => (url === '/pauta/1' ? recusa : { ok: true, json: async () => ({ ok: true, comprovante: 'COD' + url }) }) });
+    a.sequencia.clicar();
+    a.confirma();
+    for (const n of ['1', '2', '1']) { a.tecla(n); a.confirma(); }
+    await a.assenta();
+    assert.deepEqual(a.envios.map((e) => e.url), ['/pauta/1', '/pauta/2', '/pauta/3'], 'um envio por pauta, sem repetir');
+    assert.match(a.texto(), /Voto não registrado\s+Contas: A votação desta pauta não está aberta\./);
+    assert.match(a.texto(), /Obra COD\/pauta\/2/);
+    assert.match(a.texto(), /Portão COD\/pauta\/3/);
+    assert.doesNotMatch(a.texto(), /FIM|COD\/pauta\/1/);
+    assert.equal(a.fala(), 'Voto não registrado. Contas: A votação desta pauta não está aberta.');
+    a.botao('Voltar').clicar();
+    assert.equal(a.recargas(), 1);
+});
+
+test('sem rede: a mensagem é a do sistema, não a do navegador', async () => {
+    const a = ambiente({ resposta: () => { throw new TypeError('Failed to fetch'); } });
+    a.linhas[2].clicar();
+    await votar(a, '1');
+    assert.match(a.texto(), /Sem resposta do servidor\./);
+    assert.doesNotMatch(a.texto(), /Failed to fetch|Obra:/);
 });
 
 test('simulação de toda a cédula não envia nada nem oferece próxima votação', async () => {

@@ -100,7 +100,7 @@ body.uAberta { overflow:hidden; }
 .uPendente { font-size:13px; margin-top:8px; }
 .uErroIc { font-size:54px; color:#a3232b; }
 .uErroT { font-size:21px; font-weight:bold; margin-top:8px; }
-.uErroTx { font-size:14.5px; margin:8px 0 14px; }
+.uErroTx { font-size:14.5px; margin:8px 0 14px; max-height:40%; overflow:auto; }
 .uVer { justify-content:flex-start; align-items:stretch; text-align:left; overflow:auto; }
 .uVerTopo { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
 /* Com o pai no seletor: nas telas da equipe, .voto-tela .vB venceria a classe sozinha. */

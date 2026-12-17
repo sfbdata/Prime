@@ -7,9 +7,9 @@
 #}
 {%- set _l = 'voto.assembleia.cedula.liberadas.' -%}
 {%- set liberadas = cedula.pautasLiberadas() -%}
-<div class="vC vSala" role="status" aria-live="polite" data-vc-liberadas>
+<div class="vC vSala" data-vc-liberadas>
     <i class="bi bi-list-check vSalaIc" aria-hidden="true"></i>
-    <b class="vSalaT">{{ (_l ~ 'titulo')|trans({n: liberadas|length}) }}</b>
+    <b class="vSalaT" role="status">{{ (_l ~ 'titulo')|trans({n: liberadas|length}) }}</b>
     <div class="vSalaD">{{ (_l ~ 'texto')|trans }}</div>
     <div class="vSalaL">
         {% for pauta in liberadas %}

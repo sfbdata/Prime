@@ -461,6 +461,25 @@
         return d;
     }
 
+    /* Os comprovantes do que foi gravado, no FIM e também quando só parte da sequência entrou. */
+    function juntaComprovantes(d) {
+        if (c.sim || c.comprovantes.length === 0) {
+            return;
+        }
+        var cp = el('div', 'uComp');
+        cp.appendChild(el('div', 'uCompRot', texto('comprovante_titulo')));
+        c.comprovantes.forEach(function (x) {
+            var l = el('div', 'uCompLinha');
+            l.appendChild(el('span', 'uCompPauta', x.pauta));
+            l.appendChild(el('b', 'uCompCodigo', x.codigo));
+            cp.appendChild(l);
+        });
+        d.appendChild(cp);
+        var cb = el('div', 'uFimAcoes');
+        cb.appendChild(botao(texto('comprovante_imagem'), 'bi-image', '', baixarImagem));
+        d.appendChild(cb);
+    }
+
     function telaFim() {
         var d = el('div', 'uFim');
         var ns = 'http://www.w3.org/2000/svg';
@@ -479,20 +498,7 @@
         d.appendChild(svg);
         d.appendChild(el('div', 'uFimGrande', texto('fim')));
         d.appendChild(el('div', 'uFimT', c.sim ? texto('fim_simulacao') : texto('fim_voto')));
-        if (!c.sim && c.comprovantes.length > 0) {
-            var cp = el('div', 'uComp');
-            cp.appendChild(el('div', 'uCompRot', texto('comprovante_titulo')));
-            c.comprovantes.forEach(function (x) {
-                var l = el('div', 'uCompLinha');
-                l.appendChild(el('span', 'uCompPauta', x.pauta));
-                l.appendChild(el('b', 'uCompCodigo', x.codigo));
-                cp.appendChild(l);
-            });
-            d.appendChild(cp);
-            var cb = el('div', 'uFimAcoes');
-            cb.appendChild(botao(texto('comprovante_imagem'), 'bi-image', '', baixarImagem));
-            d.appendChild(cb);
-        }
+        juntaComprovantes(d);
         var acoes = el('div', 'uFimAcoes');
         if (c.sim) {
             acoes.appendChild(botao(texto('simular_de_novo'), 'bi-arrow-repeat', '', function () { abrir(true); }));
@@ -529,7 +535,10 @@
         i.className += ' uErroIc';
         d.appendChild(i);
         d.appendChild(el('div', 'uErroT', texto('erro_titulo')));
-        d.appendChild(el('div', 'uErroTx', c.erro || texto('erro_generico')));
+        var motivos = el('div', 'uErroTx');
+        c.erros.forEach(function (m) { motivos.appendChild(el('div', '', m)); });
+        d.appendChild(motivos);
+        juntaComprovantes(d);
         d.appendChild(botao(texto('voltar'), '', '', fechar));
         return d;
     }
@@ -581,6 +590,9 @@
         if (c.fase === 'fim') {
             var falta = c.sim ? null : proximaPendente();
             return c.sim ? texto('fala_fim_simulacao') : texto('fala_fim') + (falta ? ' ' + texto('pendente', {nome: falta.titulo}) : '');
+        }
+        if (c.fase === 'erro') {
+            return texto('erro_titulo') + '. ' + c.erros.join(' ');
         }
         if (c.fase === 'inicio' && umaPauta && !c.sim) {
             return pautaAtual().titulo;
@@ -754,7 +766,7 @@
             body: corpo,
             credentials: 'same-origin',
             headers: {'Accept': 'application/json'}
-        }, function () {
+        }).catch(function () {
             throw new Error(texto('erro_rede'));
         }).then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (j) {
@@ -766,8 +778,11 @@
         });
     }
 
+    /* Um voto por vez. A recusa de uma pauta (a mesa a encerrou, por exemplo) não impede as outras: todas são enviadas e,
+       no fim, a tela diz qual não entrou e por quê. */
     function gravar(votos) {
         var sessao = c;
+        var erros = [];
         var inicio = Date.now();
         var trabalho = Promise.resolve();
         if (!sessao.sim) {
@@ -778,6 +793,8 @@
                         if (codigo) {
                             sessao.comprovantes.push({pauta: tituloDaPauta(v.pauta), codigo: codigo});
                         }
+                    }).catch(function (erro) {
+                        erros.push((votos.length > 1 ? tituloDaPauta(v.pauta) + ': ' : '') + erro.message);
                     });
                 });
             });
@@ -788,14 +805,13 @@
             if (c !== sessao) {
                 return;
             }
-            definir({fase: 'fim', votos: []});
-            tocar([[392, 0.2], [494, 0.2], [587, 0.34]], 0.08);
-        }).catch(function (erro) {
-            if (c !== sessao) {
+            if (erros.length > 0) {
+                definir({fase: 'erro', erros: erros, votos: []});
+                tocar([[196, 0.22]], 0.07);
                 return;
             }
-            definir({fase: 'erro', erro: erro.message, votos: []});
-            tocar([[196, 0.22]], 0.07);
+            definir({fase: 'fim', votos: []});
+            tocar([[392, 0.2], [494, 0.2], [587, 0.34]], 0.08);
         });
     }
 
@@ -807,7 +823,7 @@
         if (!c) {
             ultimoFoco = document.activeElement;
         }
-        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, erro: '', comprovantes: []};
+        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, erros: [], comprovantes: []};
         raiz.hidden = false;
         document.body.classList.add('uAberta');
         desenhar();
