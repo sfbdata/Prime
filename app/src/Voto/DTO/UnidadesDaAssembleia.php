@@ -31,13 +31,38 @@ final readonly class UnidadesDaAssembleia
         public int $abriramOLink = 0,
         /** Quantas unidades estão presentes; null para quem não vê a relação de votantes. */
         public ?int $presentes = null,
+        /** A votação que abriu a lista; null mostra a lista inteira da assembleia. */
+        public ?int $votacaoId = null,
+        public ?string $votacaoTitulo = null,
+        /** @var list<UnidadeNaLista>|null só as que podem votar nessa votação; null sem ela */
+        public ?array $unidadesDaVotacao = null,
     ) {
+    }
+
+    /** @return list<UnidadeNaLista> as que a tela lista: as da votação escolhida ou todas */
+    public function naTela(): array
+    {
+        return $this->unidadesDaVotacao ?? $this->unidades;
+    }
+
+    /** @return array{aptos: int, inaptos: int} os números da lista que está na tela */
+    public function resumo(): array
+    {
+        $aptos = \count(array_filter($this->naTela(), static fn (UnidadeNaLista $u): bool => $u->apta));
+
+        return ['aptos' => $aptos, 'inaptos' => \count($this->naTela()) - $aptos];
+    }
+
+    /** @return list<UnidadeNaLista> as que ainda precisam de correção, entre as que estão na tela */
+    public function paraCorrigir(): array
+    {
+        return array_values(array_filter($this->naTela(), static fn (UnidadeNaLista $u): bool => $u->precisaCorrigir()));
     }
 
     /** Quantas unidades aptas ainda não receberam o acesso (na fila, com falha, sem e-mail ou sem envio). */
     public function semAcesso(): int
     {
-        return \count(array_filter($this->unidades, static fn (UnidadeNaLista $u): bool => $u->semAcesso()));
+        return \count(array_filter($this->naTela(), static fn (UnidadeNaLista $u): bool => $u->semAcesso()));
     }
 
     /** Quantas entram no "Reenviar só as falhas". */

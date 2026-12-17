@@ -12,6 +12,9 @@
     "Retomar votação" (POST direto), ambos enviados por fetch sem sair do telão (voto-telao.js); chip Suspensa ou Cancelada
     no lugar do chip normal (_chip_da_pauta). O desenho não tem mensagem própria de suspensa no telão: vale o chip. A pauta
     cancelada não tem "Ir para a apuração" (não é apurada) nem resultado. Retirada da ordem do dia não entra em `pautas`.
+    Várias pautas juntas (desenho 18 de 16/12; no desenho os botões ficam na "Central de controle", tela que o sistema não
+    tem): "Liberar pautas (N aguardando)" abre a janela _janela_liberar_pautas; com duas ou mais abertas, a faixa e "Encerrar as
+    N pautas abertas" com a confirmação logo abaixo da barra. A pauta com horário programado não entra na janela.
     Contexto: `a` (AssembleiaNoPainel), `pautas` (a ordem do dia, sem as retiradas), `divulgacao`, `selecionada` (id da pauta),
     `dados` (por id da pauta), `agora`.
 #}
@@ -32,6 +35,12 @@
 {% set token = csrf_token('voto_assembleia_' ~ a.id) %}
 {# Teto da equipe: quem só lê (Visualizar) vê o telão sem os botões da mesa (abrir, suspender, retomar, encerrar), que dariam 403. #}
 {% set edita = voto_edita(a.id) %}
+{% set aguardando = [] %}
+{% set abertas = [] %}
+{% for p in pautas %}
+    {% if p.aguardandoAMesa and not p.programada %}{% set aguardando = aguardando|merge([{n: loop.index, p: p}]) %}{% endif %}
+    {% if p.aberta %}{% set abertas = abertas|merge([p]) %}{% endif %}
+{% endfor %}
 <div class="vAo voto-tela" role="dialog" aria-modal="true" aria-label="{{ 'voto.assembleia.gestor.telao.rotulo'|trans }}"
      data-telao data-dados="{{ path('voto_assembleia_telao_dados', {id: a.id}) }}" data-assembleia="{{ a.id }}">
     <div class="vAoTop">
@@ -42,6 +51,17 @@
         <button type="button" class="vB vAoB" data-telao-tela-cheia><i class="bi bi-fullscreen"></i>{{ 'voto.assembleia.gestor.telao.tela_cheia'|trans }}</button>
         <a class="vB vAoB" href="{{ path('voto_index', {aba: 'ges', _fragment: 'assembleia-' ~ a.id}) }}"><i class="bi bi-x-lg"></i>{{ 'voto.assembleia.gestor.telao.sair'|trans }}</a>
     </div>
+    {% if edita and abertas|length > 1 %}
+        <form method="post" action="{{ path('voto_assembleia_pautas_encerrar', {id: a.id}) }}" class="vAoAsk" role="alertdialog" aria-labelledby="telao-encerrar-todas-titulo" aria-describedby="telao-encerrar-todas-texto" data-telao-encerrar-todas hidden>
+            <input type="hidden" name="_token" value="{{ token }}">
+            <input type="hidden" name="em_foco" value="{{ selecionada }}" data-telao-em-foco>
+            <input type="hidden" name="motivo" value="{{ 'voto.assembleia.gestor.telao.motivo_padrao'|trans }}">
+            {% for p in abertas %}<input type="hidden" name="pautas[]" value="{{ p.id }}">{% endfor %}
+            <div class="vAoAskTexto"><b id="telao-encerrar-todas-titulo">{{ 'voto.assembleia.gestor.mesa_lote.encerrar_pergunta'|trans }}</b><div id="telao-encerrar-todas-texto">{{ 'voto.assembleia.gestor.mesa_lote.encerrar_texto'|trans({n: abertas|length}) }}</div></div>
+            <button type="button" class="vB" data-telao-todas-cancelar>{{ 'voto.assembleia.gestor.mesa_lote.encerrar_cancelar'|trans }}</button>
+            <button type="submit" class="vB vD">{{ 'voto.assembleia.gestor.mesa_lote.encerrar_confirmar'|trans }}</button>
+        </form>
+    {% endif %}
     <div class="vAoG">
         <aside class="vAoL">
             <div class="vAoRotulo">{{ 'voto.assembleia.gestor.telao.ordem_do_dia'|trans }}</div>
@@ -101,6 +121,7 @@
                         </div>
                     </div>
                 {% endif %}
+                {% if abertas|length > 1 %}<div class="vAoJuntas">{{ 'voto.assembleia.gestor.mesa_lote.abertas_juntas'|trans({n: abertas|length}) }}</div>{% endif %}
                 <div class="vAoMesa">
                     {% if edita and p.aguardandoAMesa %}
                         <button type="button" class="vB vAoP" data-voto-janela="#janela-abrir-{{ p.id }}"><i class="bi bi-unlock"></i>{{ 'voto.assembleia.gestor.janela_abrir.abrir'|trans }}</button>
@@ -129,6 +150,14 @@
                     {% elseif p.encerrada and not p.cancelada %}
                         <a class="vB vAoP" href="{{ path('voto_index', {aba: 'tra', _fragment: 'assembleia-' ~ a.id}) }}"><i class="bi bi-calculator"></i>{{ 'voto.assembleia.gestor.telao.ir_apuracao'|trans }}</a>
                     {% endif %}
+                    {% if edita and aguardando|length > 1 %}
+                        <button type="button" class="vB vP vAoLote" data-voto-janela="#janela-liberar-pautas"><i class="bi bi-unlock"></i>{{ 'voto.assembleia.gestor.mesa_lote.botao'|trans({n: aguardando|length}) }}</button>
+                    {% elseif edita and aguardando|length == 1 and (aguardando|first).p.id != p.id %}
+                        <button type="button" class="vB vP vAoLote" data-voto-janela="#janela-liberar-pautas"><i class="bi bi-unlock"></i>{{ 'voto.assembleia.gestor.mesa_lote.botao_uma'|trans({nome: (aguardando|first).p.titulo}) }}</button>
+                    {% endif %}
+                    {% if edita and abertas|length > 1 %}
+                        <button type="button" class="vB vD vAoLote" data-telao-pedir-todas><i class="bi bi-lock-fill"></i>{{ 'voto.assembleia.gestor.mesa_lote.encerrar'|trans({n: abertas|length}) }}</button>
+                    {% endif %}
                     <span class="voto-espaco"></span>
                     {% set proxima = pautas[loop.index0 + 1] ?? null %}
                     {% if proxima is not null %}
@@ -138,10 +167,14 @@
             </main>
         {% endfor %}
     </div>
+    {% if edita and aguardando is not empty %}
+        <div class="voto-telao-janela">{% include 'voto/assembleia/_janela_liberar_pautas.html.twig' with {a: a, aguardando: aguardando, token: token} only %}</div>
+    {% endif %}
 </div>
 {% include 'voto/assembleia/_toast.html.twig' %}
 <script src="{{ asset('js/voto-janela.js') }}"></script>
 <script src="{{ asset('js/voto-ciclo.js') }}"></script>
+<script src="{{ asset('js/voto-liberar.js') }}"></script>
 <script src="{{ asset('js/voto-telao.js') }}"></script>
 </body>
 </html>

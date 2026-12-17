@@ -13,6 +13,14 @@
 .vModRodape { display: flex; gap: 8px; justify-content: flex-end; }
 .vModCampoMin { width: 160px; }
 .vModCampoMin[hidden] { display: none; }
+/* Caixa "QUAIS PAUTAS LIBERAR AGORA" da janela "Liberar pautas" (desenho 18 de 16/12). */
+.vModQuais { border: 1px solid #d3dde4; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+.vModQuaisTopo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vModQuaisTopo b { font-size: 12px; letter-spacing: .05em; color: #4a6373; }
+.vModQuais label { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: #12242f; }
+.vModQuais label input { margin-top: 2px; }
+.vModQuais label span { white-space: pre-wrap; }
+.vModQuaisDica { font-size: 12.5px; color: #5b7383; }
 /* Janela Retirar de pauta / Suspender / Cancelar (desenho 18, retTem): largura min(560px,100%), corpo 13.5px #243845. */
 .vModCiclo .vModC { width: min(560px, 100%); }
 .vModCiclo .vModCorpo { gap: 11px; font-size: 13.5px; color: #243845; line-height: 1.45; }
