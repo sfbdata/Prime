@@ -391,7 +391,7 @@ voto:
                 simples_4: Who votes
                 simples_5: Send and open
                 revisao_pauta: 1st agenda item
-                revisao_outras_pautas: Other items in this assembly
+                revisao_outras_pautas: Already in this assembly
                 revisao_peso_fracao: Weighted by the list
                 revisao_peso_unidade: One vote per voter
                 revisao_sigilo: Secrecy
@@ -486,6 +486,7 @@ voto:
                 alterar: Change
                 alterar_campo: 'Change {campo}'
                 abrir_agora: Do you want to open the vote now?
+                varias_publicadas: '{n} agenda items published in this assembly. At the meeting, the board opens them all at once or one at a time.'
                 escolher_pauta: Choose below the agenda item, the call, and the deadline to start receiving votes.
                 escolher: Choose agenda item
                 agora_nao: Not now
@@ -538,6 +539,9 @@ voto:
                 outras_pautas: Other items of the same assembly (optional)
                 outras_pautas_texto: 'Each item is voted on separately and starts with the same rules, the same eligible list, and the same team as this one. At the assembly, the board opens them all at once or one at a time.'
                 nome_da_pauta: Item name
+                falta_entidade: Enter the entity.
+                falta_pauta: Enter the name of the 1st item.
+                falta_nome_da_pauta: Name every item or remove the blank row.
                 remover_pauta: Remove this item
                 adicionar_pauta: Add item
                 outra_pauta_exemplo_1: 2027 budget and condominium fee
@@ -589,6 +593,8 @@ voto:
                 sigilo_aberto_vivo: 'Open: named, visible in real time'
                 sigilo_aviso: 'In an open vote, each person name and vote are visible. Use only when the bylaws, the convention, or the regulation allow it. The voter is warned before voting.'
                 modo_horario: 'Opening and closing'
+                confira_horario: Check the start and the closing.
+                inicio_futuro: 'The start must be a future date. To open on the spot, choose Run by the board.'
                 modo_horario_programado: 'Scheduled by time'
                 modo_horario_mesa: 'Run by the board'
                 abre_em: Start
@@ -893,6 +899,7 @@ voto:
                 remover_linha: Remove row
                 salvar_tabela: Save the list
                 opcao_avancada: Advanced option (paste the list or import a spreadsheet)
+                quem_nao_consta: Upload an XLSX or CSV spreadsheet. Anyone not on the list does not see the vote.
                 texto_tabela: 'Fill in one row for each {unidade} that can vote: the identification, the name of the voter and the e-mail the link is sent to. Use "Add row" to include more. Anyone already on the list is not repeated.'
                 texto: 'Paste the list, one line per record: {identificacao}; {grupo}; status; fraction; contact person; email; phone (optional); occurrence (optional, up to 80 characters). Without a status, the record is eligible; with one, only "apto", "adimplente", "regular", or "quite" allow voting. A weighted vote requires the fraction. The list is locked after opening.'
                 importacao_arquivo: You can also import an XLSX or CSV file. A second import adds units and keeps the ones already registered.
