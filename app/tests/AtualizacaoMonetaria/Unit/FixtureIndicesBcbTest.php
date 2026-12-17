@@ -83,7 +83,9 @@ final class FixtureIndicesBcbTest extends TestCase
      */
     public static function provedorSeries(): iterable
     {
-        foreach (SerieIndice::cases() as $serie) {
+        // A fixture congelada em 29/07/2026 só tem as quatro séries originais; as opções novas de índice
+        // (IPCA-E, IGP-M, IGP-DI, INCC) são testadas com séries fabricadas nos testes do cálculo.
+        foreach ([SerieIndice::INPC, SerieIndice::IPCA, SerieIndice::TAXA_LEGAL, SerieIndice::SELIC] as $serie) {
             yield $serie->value => [$serie];
         }
     }

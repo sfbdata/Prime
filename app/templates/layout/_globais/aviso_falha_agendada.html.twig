@@ -23,6 +23,8 @@
             <input type="hidden" name="_token" value="{{ csrf_token('dispensar_falhas_agendadas') }}">
             <input type="hidden" name="voltar" value="{{ falhas_agendadas.voltar }}">
             <button type="submit" class="af-dispensar">{{ 'moldura.aviso_falha_agendada.dispensar'|trans }}</button>
+            {# Pedido M4: o X faz o mesmo que "Dispensar" (envia o mesmo formulário), nada além. #}
+            <button type="submit" class="bj-x-popup" aria-label="{{ 'moldura.comum.fechar'|trans }}" title="{{ 'moldura.comum.fechar'|trans }}">×</button>
         </form>
     </div>
 {% endif %}

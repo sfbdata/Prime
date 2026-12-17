@@ -7,6 +7,7 @@ namespace App\Tests\Voto\Unit;
 use App\Voto\DTO\AssembleiaNoPainel;
 use App\Voto\DTO\DivulgacaoDaAssembleiaOutput;
 use App\Voto\DTO\PautaNoPainel;
+use App\Voto\DTO\RegrasDeParticipacaoNoPainel;
 use App\Voto\DTO\VotacaoParaVotar;
 use App\Voto\Enum\EstadoDaAssembleia;
 use App\Voto\Enum\EstadoDaPauta;
@@ -53,6 +54,21 @@ final class VotacaoParaVotarTest extends TestCase
         self::assertNull(self::votacao(self::pauta(EstadoDaPauta::Aberta))->fim());
     }
 
+    #[TestDox('Programada: "Abre em", e o período é o horário marcado até a abertura valer')]
+    public function testProgramada(): void
+    {
+        $abre = new \DateTimeImmutable('2026-12-20 09:00');
+        $encerra = new \DateTimeImmutable('2026-12-21 18:00');
+        $programada = self::votacao(self::pauta(EstadoDaPauta::Aguardando, participacao: new RegrasDeParticipacaoNoPainel($abre, $encerra)));
+
+        self::assertSame('programada', $programada->aviso());
+        self::assertSame('#0a6fa0', $programada->estiloDoAviso()['cor']);
+        self::assertFalse($programada->podeVotar());
+        self::assertSame($abre, $programada->inicio());
+        self::assertSame($encerra, $programada->fim());
+        self::assertNull(self::votacao(self::pauta(EstadoDaPauta::Aguardando))->inicio());
+    }
+
     #[TestDox('O código de conferência sai do código público do evento, sem o token de unidade')]
     public function testCodigoDeConferencia(): void
     {
@@ -71,7 +87,7 @@ final class VotacaoParaVotarTest extends TestCase
         return new VotacaoParaVotar($assembleia, $pauta, new DivulgacaoDaAssembleiaOutput(1, 'AGO', $codigo, 'https://bluejus.com.br/voto/v/' . $codigo));
     }
 
-    private static function pauta(EstadoDaPauta $estado, bool $suspensa = false, bool $cancelada = false, ?\DateTimeImmutable $prazo = null, ?\DateTimeImmutable $encerradaEm = null): PautaNoPainel
+    private static function pauta(EstadoDaPauta $estado, bool $suspensa = false, bool $cancelada = false, ?\DateTimeImmutable $prazo = null, ?\DateTimeImmutable $encerradaEm = null, RegrasDeParticipacaoNoPainel $participacao = new RegrasDeParticipacaoNoPainel()): PautaNoPainel
     {
         return new PautaNoPainel(
             id: 1,
@@ -97,6 +113,7 @@ final class VotacaoParaVotarTest extends TestCase
             tipo: TipoDaPauta::Deliberacao,
             suspensaEm: $suspensa ? new \DateTimeImmutable() : null,
             canceladaEm: $cancelada ? new \DateTimeImmutable() : null,
+            participacao: $participacao,
         );
     }
 }

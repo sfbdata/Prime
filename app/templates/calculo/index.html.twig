@@ -25,7 +25,8 @@
      data-url-indices="{{ path('calculo_indices_atualizar') }}"
      data-url-pdf="{{ path('calculo_pdf') }}"
      data-token="{{ csrf_token('calculo') }}"
-     data-desatualizado="{{ status.desatualizado ? 'sim' : 'nao' }}">
+     data-desatualizado="{{ status.desatualizado ? 'sim' : 'nao' }}"
+     data-detalhes="{{ status.detalhes|json_encode }}">
 <main class="calc-main">
 
     <div class="calc-topo">
@@ -34,6 +35,7 @@
             <div class="calc-topo-sub">{{ 'calculo.pagina.subtitulo'|trans }}</div>
         </div>
         <span class="calc-selo{{ erroSelo ? ' calc-selo--erro' : '' }}" id="calcIndicesSelo" title="{{ status.dica }}"><i class="bi {{ erroSelo ? 'bi-exclamation-triangle' : 'bi-check-circle' }}" aria-hidden="true"></i><span class="calc-selo-txt">{{ status.texto }}</span></span>
+        <span class="calc-selo calc-selo--detalhe" id="calcIndiceDetalhe" hidden><i class="bi bi-info-circle" aria-hidden="true"></i><span class="calc-selo-txt"></span></span>
         <button type="button" class="calc-btn-mini" id="calcBtnIndices" title="{{ 'calculo.tela.atualizar_indices_tip'|trans }}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> {{ 'calculo.tela.atualizar_indices'|trans }}</button>
         <button type="button" class="calc-btn-pdf-topo" id="calcBtnPdf" title="{{ 'calculo.tela.pdf_tip'|trans }}" hidden><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i><span class="calc-btn-txt">{{ 'calculo.tela.pdf'|trans }}</span></button>
     </div>
@@ -50,6 +52,11 @@
                     <option value="oficial">{{ 'calculo.tela.idx_oficial'|trans }}</option>
                     <option value="inpc">{{ 'calculo.tela.idx_inpc'|trans }}</option>
                     <option value="nenhum">{{ 'calculo.tela.idx_nenhum'|trans }}</option>
+                    <option value="ipca">{{ 'calculo.tela.idx_ipca'|trans }}</option>
+                    <option value="ipca_e">{{ 'calculo.tela.idx_ipca_e'|trans }}</option>
+                    <option value="igp_m">{{ 'calculo.tela.idx_igp_m'|trans }}</option>
+                    <option value="igp_di">{{ 'calculo.tela.idx_igp_di'|trans }}</option>
+                    <option value="incc">{{ 'calculo.tela.idx_incc'|trans }}</option>
                 </select>
             </label>
             <label class="calc-rot">{{ 'calculo.tela.jur_rotulo'|trans }}

@@ -9,7 +9,16 @@
         var div = document.createElement('div');
         div.className = 'pp-toast';
         div.setAttribute('role', 'status');
-        div.textContent = mensagem;
+        div.classList.add('bj-tem-x-popup');
+        div.appendChild(document.createTextNode(mensagem));
+        // Pedido M4: o X só tira o toast da tela (o mesmo que esperar os 3,2 s).
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'bj-x-popup bj-x-popup--canto bj-x-popup--escuro';
+        x.setAttribute('aria-label', 'Fechar');
+        x.textContent = '\u00d7';
+        x.addEventListener('click', function () { window.clearTimeout(temporizador); div.remove(); });
+        div.appendChild(x);
         document.body.appendChild(div);
         window.clearTimeout(temporizador);
         temporizador = window.setTimeout(function () { div.remove(); }, 3200);

@@ -1,0 +1,43 @@
+{#
+    Janela "Liberar pautas" do desenho 18 de 16/12 (a mesma .vModAbrir de "Abrir votação", com a caixa QUAIS PAUTAS LIBERAR
+    AGORA). Todas começam marcadas; a desmarcada continua aguardando. Com uma só pauta aguardando, é a janela "Abrir
+    votação" daquela pauta, sem a caixa.
+    CONTRATO: recebe `a` (AssembleiaNoPainel), `aguardando` (lista de {n: posição na ordem do dia, p: PautaNoPainel}) e
+    `token` (CSRF 'voto_assembleia_{a.id}'). Abre pelo botão com data-voto-janela="#janela-liberar-pautas". Envia POST para
+    voto_assembleia_pautas_liberar com pautas[], convocacao, duracao, minutos e em_foco (o telão preenche ao enviar).
+    JS: voto-janela.js (abrir e fechar) e voto-liberar.js (marcar, contar e conferir antes de enviar). O quórum de
+    instalação ("Presentes: N de M aptos") fica de fora pelo mesmo motivo da janela de uma pauta (C9).
+#}
+{% set varias = aguardando|length > 1 %}
+<div class="vModAbrir" data-voto-janela-raiz id="janela-liberar-pautas" hidden>
+    <div class="vModC" role="dialog" aria-modal="true" aria-labelledby="janela-liberar-pautas-titulo">
+        <div class="vH"><i class="bi bi-unlock"></i><span id="janela-liberar-pautas-titulo">{{ (varias ? 'voto.assembleia.gestor.mesa_lote.titulo' : 'voto.assembleia.gestor.janela_abrir.titulo')|trans }}</span><span class="voto-espaco"></span><button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_abrir.fechar'|trans }}</button></div>
+        <form method="post" action="{{ path('voto_assembleia_pautas_liberar', {id: a.id}) }}" class="vModCorpo" data-mesa="liberar" autocomplete="off"
+              data-t-vazio="{{ 'voto.assembleia.gestor.mesa_lote.marque_uma'|trans }}">
+            <input type="hidden" name="_token" value="{{ token }}">
+            <input type="hidden" name="em_foco" value="" data-telao-em-foco>
+            <b>{{ varias ? 'voto.assembleia.gestor.mesa_lote.aguardando'|trans({n: aguardando|length}) : (aguardando|first).p.titulo }}</b>
+            {% if varias %}
+                <div class="vModQuais" role="group" aria-labelledby="janela-liberar-pautas-quais">
+                    <div class="vModQuaisTopo">
+                        <b id="janela-liberar-pautas-quais">{{ 'voto.assembleia.gestor.mesa_lote.quais'|trans }}</b>
+                        <span class="voto-espaco"></span>
+                        <button type="button" class="vB" data-voto-marcar="todas">{{ 'voto.assembleia.gestor.mesa_lote.todas'|trans }}</button>
+                        <button type="button" class="vB" data-voto-marcar="nenhuma">{{ 'voto.assembleia.gestor.mesa_lote.nenhuma'|trans }}</button>
+                    </div>
+                    {% for item in aguardando %}
+                        <label><input type="checkbox" name="pautas[]" value="{{ item.p.id }}" checked data-voto-pauta-marcada><span>{{ 'voto.assembleia.gestor.mesa_lote.pauta'|trans({n: item.n, nome: item.p.titulo}) }}</span></label>
+                    {% endfor %}
+                    <div class="vModQuaisDica"><span data-voto-marcadas aria-live="polite" data-modelo="{{ 'voto.assembleia.gestor.mesa_lote.marcadas'|trans({m: '{m}', n: aguardando|length}) }}">{{ 'voto.assembleia.gestor.mesa_lote.marcadas'|trans({m: aguardando|length, n: aguardando|length}) }}</span>. {{ 'voto.assembleia.gestor.mesa_lote.dica'|trans }}</div>
+                </div>
+            {% else %}
+                <input type="hidden" name="pautas[]" value="{{ (aguardando|first).p.id }}">
+            {% endif %}
+            {% include 'voto/assembleia/_campos_abrir_votacao.html.twig' with {a: a} only %}
+            <div class="vModRodape">
+                <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_abrir.cancelar'|trans }}</button>
+                <button type="submit" class="vB vP"><i class="bi bi-unlock"></i><span data-voto-liberar-rotulo data-uma="{{ 'voto.assembleia.gestor.janela_abrir.abrir'|trans }}" data-varias="{{ 'voto.assembleia.gestor.mesa_lote.liberar_marcadas'|trans({m: '{m}'}) }}">{{ varias ? 'voto.assembleia.gestor.mesa_lote.liberar_marcadas'|trans({m: aguardando|length}) : 'voto.assembleia.gestor.janela_abrir.abrir'|trans }}</span></button>
+            </div>
+        </form>
+    </div>
+</div>

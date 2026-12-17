@@ -13,6 +13,7 @@ use App\Voto\DTO\UnidadeNaLista;
 use App\Voto\DTO\UnidadesDaAssembleia;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OcorrenciaDaUnidade;
+use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
@@ -29,6 +30,7 @@ use App\Voto\Service\TokenDaUnidade;
  * A tela "Unidades e links": a lista por bloco e unidade, cada uma com o token do link recalculado da semente (para
  * "Copiar link" e "Copiar mensagem"), e o "faltam N" do envio por e-mail. Quem abriu o link
  * aparece para a equipe; quem está presente, só para quem vê a relação de votantes (spec voto-presenca-1612, seção 10).
+ * Com uma votação escolhida, a lista e os números dela trazem só as unidades que podem votar nela.
  */
 final class ObterUnidadesDaAssembleiaUseCase
 {
@@ -43,7 +45,7 @@ final class ObterUnidadesDaAssembleiaUseCase
     ) {
     }
 
-    public function executar(Tenant $tenant, int $assembleiaId, ?User $ator = null): UnidadesDaAssembleia
+    public function executar(Tenant $tenant, int $assembleiaId, ?User $ator = null, ?int $pautaId = null): UnidadesDaAssembleia
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
@@ -55,10 +57,13 @@ final class ObterUnidadesDaAssembleiaUseCase
         $unidades = $this->unidades->listarDaAssembleia($assembleia);
         $envios = $this->situacoes->daAssembleia($assembleia, $unidades);
         $presentes = $this->idsDosPresentes($assembleia, $ator);
+        $pauta = null === $pautaId ? null : $this->pautaDaAssembleia($assembleia, $pautaId);
+        $naTela = null === $pauta ? $unidades : array_values(array_filter($unidades, $pauta->aceitaUnidade(...)));
+        $listar = fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null, isset($presentes[(int) $u->getId()]));
 
         return new UnidadesDaAssembleia(
             assembleia: $this->leitura->montarComAvisoDeCorrecao($assembleia),
-            unidades: array_map(fn (UnidadeDaAssembleia $u): UnidadeNaLista => $this->naLista($u, $ultimas[(int) $u->getId()] ?? null, $envios[(int) $u->getId()] ?? null, isset($presentes[(int) $u->getId()])), $unidades),
+            unidades: array_map($listar, $unidades),
             faltamEnvio: $this->unidades->contarParaEnvioDoLink($assembleia),
             somaDasFracoes: $soma,
             somaForaDoEsperado: null !== $soma && SomaDasFracoes::foraDoEsperado($soma),
@@ -69,9 +74,24 @@ final class ObterUnidadesDaAssembleiaUseCase
             aceitaInclusao: $assembleia->aceitaInclusao(),
             inclusaoPedeCpf: $this->unidades->portalPedeCpf($assembleia),
             inclusoes: array_map(static fn (UnidadeDaAssembleia $u): InclusaoDepoisDaAbertura => InclusaoDepoisDaAbertura::deUnidade($u, $u->getIdentificacao()), $assembleia->inclusoesDepoisDaAbertura()),
-            abriramOLink: \count(array_filter($unidades, static fn (UnidadeDaAssembleia $u): bool => null !== $u->getLinkAbertoEm())),
-            presentes: null === $presentes ? null : \count($presentes),
+            abriramOLink: \count(array_filter($naTela, static fn (UnidadeDaAssembleia $u): bool => null !== $u->getLinkAbertoEm())),
+            presentes: null === $presentes ? null : \count(array_filter($naTela, static fn (UnidadeDaAssembleia $u): bool => isset($presentes[(int) $u->getId()]))),
+            votacaoId: $pauta?->getId(),
+            votacaoTitulo: $pauta?->getTitulo(),
+            unidadesDaVotacao: null === $pauta ? null : array_map($listar, $naTela),
         );
+    }
+
+    /** A votação que abriu a lista de aptos ("Lista de aptos desta votação"); de outra assembleia é não encontrada. */
+    private function pautaDaAssembleia(Assembleia $assembleia, int $pautaId): PautaDaAssembleia
+    {
+        foreach ($assembleia->getPautas() as $pauta) {
+            if ($pauta->getId() === $pautaId) {
+                return $pauta;
+            }
+        }
+
+        throw new AssembleiaNaoEncontradaException();
     }
 
     /** @return array<int, true>|null por id da unidade; null quando a pessoa não vê a relação de votantes ou o cenário não tem lista */

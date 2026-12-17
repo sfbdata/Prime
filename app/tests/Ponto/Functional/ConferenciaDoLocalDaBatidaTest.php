@@ -92,7 +92,7 @@ final class ConferenciaDoLocalDaBatidaTest extends JusPrimeWebTestCase
 
         $linha = $this->linhaDeHojeNoEspelho();
         self::assertCount(0, $linha->filter(sprintf('td.pe-larga:nth-child(2) > span.pe-tag[title="%s"]', self::DICA_DO_SELO)), 'G3: conferido não tem selo');
-        self::assertCount(1, $linha->filter('td.pe-larga:nth-child(2) > span.pe-tag > i.bi.bi-wifi'), 'G3: o dia segue com "Rede do escritório"');
+        self::assertCount(1, $linha->filter('td.pe-larga:nth-child(2) > span.pe-rede > i.bi.bi-wifi'), 'G3: o dia segue com "Rede do escritório"');
     }
 
     #[TestDox('V6/V8/G1/G4: a leitura fora da sede grava "divergente" com o evento, e o espelho mostra o selo "Local divergente" na célula da semana, lido junto com as batidas')]

@@ -12,3 +12,18 @@
 .bj-fechar-x--escuro:hover { background: rgba(255, 255, 255, .26); color: #fff; }
 .bj-fechar-x:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 /* Tema escuro: a cor vem do fundo de verdade da janela (fechar-janelas.js `escuro`), sem regra própria. */
+
+/* O X dos avisos e toasts (pedido M4 do dono, 17/12): o mesmo do aviso de cookies (cookies.css .bjck-x): "×" de 13px,
+   cinza #7b93a2, área de 20px, sem fundo. Estilo único: aviso, toast e dispensar usam esta classe. Só esconde. */
+.bj-x-popup {
+    width: 20px; height: 20px; flex: none; padding: 0; border: none; background: none;
+    color: #7b93a2; font: 13px/1 Arial, Helvetica, sans-serif; cursor: pointer; text-align: center;
+}
+.bj-x-popup:hover { color: #4f6878; }
+.bj-x-popup:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+/* Sobre um fundo escuro (toast): branco suave, e branco cheio no hover. */
+.bj-x-popup--escuro { color: rgba(255, 255, 255, .75); }
+.bj-x-popup--escuro:hover { color: #fff; }
+/* Toast sem espaço próprio para o X: canto superior direito, e o texto ganha folga para não ficar por baixo dele. */
+.bj-x-popup--canto { position: absolute; top: 3px; right: 3px; }
+.bj-tem-x-popup.bj-tem-x-popup { padding-right: 28px; }   /* o toast já é fixed (ancora o X); só dá folga ao texto */

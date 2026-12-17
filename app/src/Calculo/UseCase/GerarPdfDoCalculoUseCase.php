@@ -94,7 +94,11 @@ final class GerarPdfDoCalculoUseCase
     private function contexto(CalculoInput $in, ResultadoDoCalculo $resultado, User $usuario, Tenant $tenant, \Closure $t): array
     {
         $mes = static fn (string $iso): string => ApresentacaoDoCalculo::mesAno($iso);
-        $indice = $t($in->indice === 'nenhum' ? 'indice_sem' : ($in->indice === 'inpc' ? 'indice_inpc' : 'indice_oficial'));
+        $indice = $t(match ($in->indice) {
+            'nenhum' => 'indice_sem',
+            'oficial' => 'indice_oficial',
+            default => 'indice_' . $in->indice,
+        });
 
         return [
             'escritorio' => $tenant->getName() ?: $t('escritorio_padrao'),
@@ -106,9 +110,10 @@ final class GerarPdfDoCalculoUseCase
             'indices' => array_map(fn ($l): string => $t('indice_periodo', ['indice' => $indice, 'de' => $mes($l->data), 'ate' => $mes($resultado->ate)]), $resultado->linhas),
             'resumo' => $this->apresentacao->resumo($in, $resultado),
             'criterioIndice' => $this->apresentacao->criterioDeIndice($in),
+            'notaIndices' => $this->apresentacao->notaDeIndices($in),
             'criterioJuros' => $this->apresentacao->criterioDeJuros($in),
             'dataJuros' => $this->apresentacao->dataDosJuros($in),
-            'aviso' => $this->apresentacao->avisoDeProjecao($resultado),
+            'aviso' => $this->apresentacao->avisoDeProjecao($in, $resultado),
             'consultadoEm' => $this->consultadoEm(),
             'logo' => $this->logos->logoEmbutido() ?? '',
         ];

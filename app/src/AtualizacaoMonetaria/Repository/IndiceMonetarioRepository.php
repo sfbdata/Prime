@@ -61,6 +61,33 @@ class IndiceMonetarioRepository extends ServiceEntityRepository
     }
 
     /**
+     * Para cada série gravada: a última competência publicada e a data da última importação
+     * (`importado_em` mais recente, que só anda quando entra mês novo ou revisão, nunca numa tentativa
+     * que não trouxe nada). Série sem linha nenhuma não aparece no mapa.
+     *
+     * @return array<string, array{ultima: \DateTimeImmutable, importadoEm: \DateTimeImmutable}> chave: valor da série
+     */
+    public function resumoPorSerie(): array
+    {
+        /** @var list<array{serie: SerieIndice, ultima: string, importado: string}> $linhas */
+        $linhas = $this->createQueryBuilder('i')
+            ->select('i.serie AS serie', 'MAX(i.competencia) AS ultima', 'MAX(i.importadoEm) AS importado')
+            ->groupBy('i.serie')
+            ->getQuery()
+            ->getArrayResult();
+
+        $resumo = [];
+        foreach ($linhas as $linha) {
+            $resumo[$linha['serie']->value] = [
+                'ultima' => new \DateTimeImmutable($linha['ultima']),
+                'importadoEm' => new \DateTimeImmutable($linha['importado']),
+            ];
+        }
+
+        return $resumo;
+    }
+
+    /**
      * Monta a fotografia em memória consumida pelo motor de cálculo (Parte 3).
      *
      * Consulta escalar (sem hidratar entidade): são ~1.100 linhas somando as três séries, e o motor

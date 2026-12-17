@@ -20,6 +20,7 @@ use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\LiberacaoDoVoto;
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Enum\CenarioDaAssembleia;
+use App\Voto\Enum\SigiloDoVoto;
 use App\Voto\Enum\TipoDaPauta;
 use App\Voto\UseCase\ListarVotacoesParaVotarUseCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,7 +33,7 @@ use Zenstruck\Foundry\Test\Factories;
 
 /**
  * Aba Votar de /voto (B15, desenho 18, aba 'ele'): um cartão por votação publicada, com chip, frase, menu e "Votar".
- * Rascunho, assembleia arquivada, pauta retirada e outro escritório ficam de fora. O arranjo é conferido por filho
+ * Rascunho, assembleia arquivada, pauta retirada, encerrada ou cancelada e outro escritório ficam de fora. O arranjo é conferido por filho
  * direto.
  */
 #[CoversClass(AssembleiaController::class)]
@@ -88,12 +89,14 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         );
         $cartao = $tela->filter(self::CARTAO . '[data-pauta="' . $pauta->getId() . '"]');
         self::assertCount(1, $cartao);
-        $topo = $cartao->filter('.voto-votar-corpo > .voto-votar-topo');
-        self::assertCount(1, $cartao->filter('.voto-votar-corpo > .voto-votar-topo > .vChip'));
-        self::assertCount(1, $cartao->filter('.voto-votar-corpo > .voto-votar-topo > .vKw > .vKm'));
-        self::assertSame('Aprovação das contas', trim($topo->filter('.voto-votar-titulo > b')->text()));
-        self::assertSame('Contas de 2025', trim($topo->filter('.voto-votar-titulo > .voto-votar-desc')->text()));
-        self::assertSame('Votação aberta', trim($topo->filter('.vChip')->text()));
+        $faixa = $tela->filter(self::CARTAO . '[data-pauta="' . $pauta->getId() . '"] > .vH.voto-votar-faixa[data-voto-menu-linha]');
+        self::assertCount(1, $faixa, 'faixa azul do desenho, filha direta do cartão; o clique direito nela abre o menu');
+        self::assertCount(1, $tela->filter(self::CARTAO . ' > .vH > i.bi-check2-square'));
+        self::assertCount(1, $tela->filter(self::CARTAO . ' > .vH > .vKw > .vKm'));
+        self::assertSame('Aprovação das contas', trim($tela->filter(self::CARTAO . ' > .vH > .voto-votar-titulo')->text()));
+        self::assertSame('Votação aberta', trim($tela->filter(self::CARTAO . ' > .vH > .vChip')->text()));
+        self::assertSame('Contas de 2025', trim($tela->filter(self::CARTAO . ' > .voto-votar-corpo > .voto-votar-desc')->text()));
+        self::assertCount(0, $faixa->filter('.vModCiclo'), 'as janelas do ciclo ficam fora da faixa azul');
         $dados = $cartao->filter('.voto-votar-corpo > .voto-votar-meta > span');
         self::assertCount(4, $dados);
         self::assertMatchesRegularExpression('/^\d\d\/\d\d\/\d{4} \d\d:\d\d até|^Aberta em \d\d\/\d\d\/\d{4} \d\d:\d\d$/', trim($dados->eq(0)->text()));
@@ -103,7 +106,7 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         self::assertNull($dados->eq(2)->attr('title'), 'o desenho não tem title na linha de grupos');
         self::assertMatchesRegularExpression('/^Código de conferência [A-F0-9]{4}-[A-F0-9]{4}$/', trim($dados->eq(3)->text()));
         self::assertSame('Votação aberta. Clique em Votar para abrir a tela do eleitor, a mesma do link e do QR Code.', trim($cartao->filter('.voto-votar-corpo > .voto-votar-aviso')->text()));
-        $votar = $cartao->filter('.voto-votar-corpo > .voto-votar-acoes > a.vB.vP[data-voto-votar]');
+        $votar = $cartao->filter('.voto-votar-corpo > .voto-votar-acoes > a.vB.vP.vVotarB[data-voto-votar]');
         self::assertCount(1, $votar);
         self::assertSame('Votar', trim($votar->text()));
         self::assertStringEndsWith('/voto/v/' . $this->assembleia->getCodigoPublico(), (string) $votar->attr('href'));
@@ -118,32 +121,45 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         $cartao = $this->votar()->filter(self::CARTAO . '[data-pauta="' . $pauta->getId() . '"]');
 
         self::assertSame('Aguardando abertura pela mesa.', trim($cartao->filter('.voto-votar-aviso')->text()));
-        self::assertCount(1, $cartao->filter('.voto-votar-acoes > button.vB.vP[disabled]'));
+        self::assertCount(1, $cartao->filter('.voto-votar-acoes > button.vB.vP.vVotarB[disabled]'));
         self::assertCount(0, $cartao->filter('.voto-votar-acoes > a'));
-        self::assertSame('Publicada', trim($cartao->filter('.voto-votar-topo > .vChip')->text()));
+        self::assertSame('Publicada', trim($cartao->filter('.vH > .vChip')->text()));
     }
 
-    #[TestDox('Suspensa e cancelada: chip do ciclo e frase em âmbar; encerrada: aponta para Resultados')]
-    public function testCicloEEncerrada(): void
+    #[TestDox('Suspensa: chip do ciclo e frase em âmbar; encerrada e cancelada saem da aba (estão em Gestão e Resultados)')]
+    public function testSoPublicadaOuAberta(): void
     {
         $suspensa = $this->pauta(1, 'Suspensa', true);
         $suspensa->suspender('Queda de energia', 'Mesa');
-        $cancelada = $this->pauta(2, 'Cancelada', true);
-        $cancelada->cancelar('Erro na pauta', 'Mesa');
-        $encerrada = PautaDaAssembleiaFactory::new(['assembleia' => $this->assembleia, 'ordem' => 3, 'titulo' => 'Encerrada'])->comOpcoesPadrao()->encerrada()->create()->_real();
+        $this->pauta(2, 'Cancelada', true)->cancelar('Erro na pauta', 'Mesa');
+        PautaDaAssembleiaFactory::new(['assembleia' => $this->assembleia, 'ordem' => 3, 'titulo' => 'Encerrada'])->comOpcoesPadrao()->encerrada()->create();
         $this->em->flush();
         $this->em->refresh($this->assembleia);
 
         $tela = $this->votar();
-        $de = static fn (Crawler $t, PautaDaAssembleia $p): Crawler => $t->filter(self::CARTAO . '[data-pauta="' . $p->getId() . '"]');
 
-        self::assertSame('Suspensa', trim($de($tela, $suspensa)->filter('.voto-votar-topo > .vChip')->text()));
-        self::assertSame('Votação suspensa pela mesa. Aguarde a retomada.', trim($de($tela, $suspensa)->filter('.voto-votar-aviso')->text()));
-        self::assertStringContainsString('#8a6200', (string) $de($tela, $suspensa)->filter('.voto-votar-aviso')->attr('style'));
-        self::assertSame('Cancelada', trim($de($tela, $cancelada)->filter('.voto-votar-topo > .vChip')->text()));
-        self::assertSame('Votação cancelada pela comissão.', trim($de($tela, $cancelada)->filter('.voto-votar-aviso')->text()));
-        self::assertSame('Votação apurada. O resultado está em Resultados.', trim($de($tela, $encerrada)->filter('.voto-votar-aviso')->text()));
-        self::assertCount(1, $de($tela, $encerrada)->filter('.voto-votar-acoes > button[disabled]'));
+        self::assertSame(['Suspensa'], $tela->filter(self::CARTAO . ' > .vH > .voto-votar-titulo')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame('Suspensa', trim($tela->filter(self::CARTAO . ' > .vH > .vChip')->text()));
+        self::assertSame('Votação suspensa pela mesa. Aguarde a retomada.', trim($tela->filter(self::CARTAO . ' .voto-votar-aviso')->text()));
+        self::assertStringContainsString('#8a6200', (string) $tela->filter(self::CARTAO . ' .voto-votar-aviso')->attr('style'));
+        $resultados = $this->client->request('GET', '/voto?aba=tra')->filter('.voto-resultado > .vH')->each(static fn (Crawler $c): string => trim($c->text()));
+        self::assertCount(2, $resultados, 'a encerrada e a cancelada continuam em Resultados');
+    }
+
+    #[TestDox('Votação programada e de voto aberto: "Abre em", o período marcado e "Voto aberto" na linha de dados')]
+    public function testProgramadaEVotoAberto(): void
+    {
+        PautaDaAssembleiaFactory::new([
+            'assembleia' => $this->assembleia, 'ordem' => 1, 'titulo' => 'Programada', 'sigilo' => SigiloDoVoto::Aberto,
+            'abreEm' => new \DateTimeImmutable('2030-01-10 09:00'), 'encerraEm' => new \DateTimeImmutable('2030-01-11 18:00'),
+        ])->comOpcoesPadrao()->create();
+        $this->em->refresh($this->assembleia);
+
+        $cartao = $this->votar()->filter(self::CARTAO);
+
+        self::assertSame('Abre em 10/01/2030 09:00.', trim($cartao->filter('.voto-votar-aviso')->text()));
+        self::assertSame('10/01/2030 09:00 até 11/01/2030 18:00', trim($cartao->filter('.voto-votar-meta > span')->eq(0)->text()));
+        self::assertSame('Condomínio · Pautas de assembleia · Voto aberto', trim($cartao->filter('.voto-votar-meta > span')->eq(1)->text()));
     }
 
     #[TestDox('Menu de três pontos: itens do ciclo por situação e Gerenciar no Painel sempre')]
@@ -152,10 +168,10 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         $aguardando = $this->pauta(1, 'Aguardando');
         $aberta = $this->pauta(2, 'Aberta', true);
         $tela = $this->votar();
-        $itens = static fn (PautaDaAssembleia $p): array => $tela->filter(self::CARTAO . '[data-pauta="' . $p->getId() . '"] .voto-votar-topo > .vKw > .vKm')->filter('button, a')->each(static fn (Crawler $c): string => trim($c->text()));
+        $itens = static fn (PautaDaAssembleia $p): array => $tela->filter(self::CARTAO . '[data-pauta="' . $p->getId() . '"] .vH > .vKw > .vKm')->filter('button, a')->each(static fn (Crawler $c): string => trim($c->text()));
 
-        self::assertSame(['Retirar de pauta ou cancelar', 'Gerenciar no Painel'], $itens($aguardando));
-        self::assertSame(['Suspender votação', 'Cancelar votação', 'Gerenciar no Painel'], $itens($aberta));
+        self::assertSame(['Retirar de pauta ou cancelar', 'Simular votação', 'Gerenciar no Painel'], $itens($aguardando));
+        self::assertSame(['Suspender votação', 'Cancelar votação', 'Simular votação', 'Gerenciar no Painel'], $itens($aberta));
         self::assertCount(1, $tela->filter('#janela-ciclo-' . $aguardando->getId() . '-ret.vModCiclo'));
         self::assertCount(1, $tela->filter('#janela-ciclo-' . $aberta->getId() . '-can.vModCiclo'));
         self::assertStringContainsString('aba=ges', (string) $tela->filter(self::CARTAO . ' .vKm a')->first()->attr('href'));
@@ -178,7 +194,7 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
 
         $tela = $this->votar();
 
-        $titulos = $tela->filter(self::CARTAO . ' > .voto-votar-corpo > .voto-votar-topo > .voto-votar-titulo > b')->each(static fn (Crawler $c): string => trim($c->text()));
+        $titulos = $tela->filter(self::CARTAO . ' > .vH > .voto-votar-titulo')->each(static fn (Crawler $c): string => trim($c->text()));
         self::assertSame(['Visível'], $titulos);
         $ids = array_map(static fn (object $v): int => $v->pauta->id, static::getContainer()->get(ListarVotacoesParaVotarUseCase::class)->executar($this->escritorio));
         self::assertSame([(int) $visivel->getId()], $ids);
@@ -199,7 +215,7 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
 
         $tela = $this->votar();
 
-        self::assertSame(['Da nova', 'Da antiga'], $tela->filter(self::CARTAO . ' .voto-votar-titulo > b')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Da nova', 'Da antiga'], $tela->filter(self::CARTAO . ' > .vH > .voto-votar-titulo')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertStringEndsWith($nova->getCodigoPublico(), (string) $tela->filter(self::CARTAO . '[data-pauta="' . $daNova->getId() . '"] a[data-voto-votar]')->attr('href'));
         self::assertCount(0, $tela->filter(self::CARTAO . '[data-pauta="' . $antiga->getId() . '"] a[data-voto-votar]'));
     }
@@ -240,9 +256,9 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         $cartao = $tela->filter(self::CARTAO . '[data-pauta="' . $eleicao->getId() . '"]');
 
         self::assertCount(1, $cartao->filter('.voto-votar-acoes > button.vB[data-voto-janela="#janela-candidaturas-' . $eleicao->getId() . '"]'));
-        self::assertSame(['Conhecer candidaturas', 'Simular votação', 'Votar'], $cartao->filter('.voto-votar-acoes > button')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Votar', 'Conhecer candidaturas'], $cartao->filter('.voto-votar-acoes > button')->each(static fn (Crawler $c): string => trim($c->text())));
         $comum = $tela->filter(self::CARTAO . '[data-pauta="' . $contas->getId() . '"]');
-        self::assertSame(['Conhecer candidaturas', 'Simular votação', 'Votar'], $comum->filter('.voto-votar-acoes > button')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Votar', 'Conhecer candidaturas'], $comum->filter('.voto-votar-acoes > button')->each(static fn (Crawler $c): string => trim($c->text())));
         $opcoes = $comum->filter('.voto-votar-janela[hidden] .voto-votar-cand');
         self::assertSame(['Sim', 'Não'], $opcoes->each(static fn (Crawler $c): string => trim($c->filter('.voto-votar-cand-tx > b')->text())), 'só rótulo, sem a abstenção');
         self::assertCount(0, $opcoes->filter('.vAv'));
@@ -267,8 +283,10 @@ final class VotarNaAbaTest extends JusPrimeWebTestCase
         $pauta = $this->pauta(1, 'Aprovação das contas', true);
         $tela = $this->votar();
 
-        $botao = $tela->filter(self::CARTAO . ' .voto-votar-acoes > button[data-vc-abrir-simulacao]');
-        self::assertCount(1, $botao);
+        self::assertCount(0, $tela->filter(self::CARTAO . ' .voto-votar-acoes [data-vc-abrir-simulacao]'), 'saiu da linha de botões, como no desenho');
+        $botao = $tela->filter(self::CARTAO . ' > .vH > .vKw > .vKm > button[role="menuitem"][data-vc-abrir-simulacao]');
+        self::assertCount(1, $botao, 'a função continua ao alcance, nos três pontos');
+        self::assertSame('Simular votação', trim($botao->text()));
         self::assertSame((string) $pauta->getId(), $botao->attr('data-vc-pauta'));
         $dados = json_decode((string) $tela->filter('[data-vc-cabine-dados]')->attr('data-vc-cabine-dados'), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame('', $dados['csrf']);
