@@ -143,12 +143,22 @@
             ic.setAttribute('aria-hidden', 'true');
             caixa.appendChild(ic);
             caixa.appendChild(document.createTextNode(texto));
+            // Pedido M4: o X só tira o aviso da tela (o mesmo que esperar os 2,6 s).
+            caixa.classList.add('bj-tem-x-popup');
+            var x = document.createElement('button');
+            x.type = 'button';
+            x.className = 'bj-x-popup bj-x-popup--canto bj-x-popup--escuro';
+            x.setAttribute('aria-label', BJ_T.t('moldura.js.central.fechar_aviso'));
+            x.textContent = '\u00d7';
+            x.addEventListener('click', function () { caixa.remove(); if (avisoAtual === caixa) { avisoAtual = null; } });
+            caixa.appendChild(x);
             if (separada) {   // destacada, o aviso sai na janela em que a Central está (no desenho a raiz vai junto)
                 caixa.classList.add('bj-flutuante-aviso--separada');
                 separada.janela.document.body.appendChild(caixa);
             } else {
                 raizLancador.insertBefore(caixa, lancador);
             }
+            if (window.getComputedStyle(caixa).position === 'static') { caixa.style.position = 'relative'; }   // ancora o X
             avisoAtual = caixa;
             window.setTimeout(function () { if (avisoAtual === caixa) { caixa.remove(); avisoAtual = null; } }, AVISO_MS);
         }

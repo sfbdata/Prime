@@ -14,7 +14,7 @@
 .ae-aviso--cheio .ae-barra > div { background: #b02a37; }
 a.ae-aumentar, button.ae-aumentar { height: 34px; padding: 0 14px; border: none; border-radius: 3px; background: #0a6fa0; color: #fff; font: bold 13px Arial, Helvetica, sans-serif; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
 a.ae-aumentar:hover, button.ae-aumentar:hover { background: #0b5f86; color: #fff; }
-.ae-fechar { width: 30px; height: 30px; border: none; border-radius: 3px; background: transparent; color: #7a8e9b; cursor: pointer; font-size: 16px; }
+.ae-fechar { flex: none; }   /* o visual do X é o .bj-x-popup (fechar-janelas.css), igual ao do aviso de cookies */
 
 /* Modais "Solicitar mais espaço" / "Pedido de mais espaço" e pop-up dos 97% (bj-plano.js, caixa()): 520px, topo #0a6fa0. */
 .es-ov { position: fixed; inset: 0; z-index: 2147483300; background: rgba(18, 36, 47, .4); display: flex; align-items: center; justify-content: center; padding: 12px; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
