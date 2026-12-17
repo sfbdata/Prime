@@ -7,7 +7,7 @@
 #}
 {% set itens = [{id: 'painel', icone: 'bi-speedometer2', href: path('voto_index', {aba: 'ges'})}] %}
 {# Perfis (desenho 18, L447): só a Administração, e antes do Painel, como o desenho ordena. #}
-{% if sub == 'perfis' and voto_gere_equipe() %}
+{% if sub|default('') == 'perfis' and voto_gere_equipe() %}
     {% set itens = [{id: 'perfis', icone: 'bi-people', href: path('voto_equipe_index')}]|merge(itens) %}
 {% endif %}
 {% if assembleia is null %}

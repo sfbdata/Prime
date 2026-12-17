@@ -11,7 +11,7 @@ tipo: alteracao
 
 ## Para o cliente
 - Na Gestão eleitoral do Voto, os botões principais (Nova assembleia, Perfis e papel timbrado) agora ficam no topo da tela.
-- Os passos de cada assembleia (Criar, Lista de aptos, Publicar e assim por diante) viraram atalhos: os sublinhados abrem a tela daquele passo com um clique.
+- Os passos de cada assembleia (Criar, Lista de aptos, Publicar e assim por diante) agora servem de atalho: clique em um passo sublinhado para abrir a tela dele.
 - O link e o QR Code da votação estão à mão, na linha de botões da assembleia.
 - O resultado de cada pauta encerrada aparece em verde, logo abaixo da participação.
 - A minuta de ata de uma pauta só continua disponível: está nos três pontos ao lado do nome da pauta.

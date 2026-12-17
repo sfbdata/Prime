@@ -25,7 +25,9 @@
     ]) %}
 {% endif %}
 {% if edita and not a.arquivada and not casca %}
-    {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu.lista_de_aptos_da_votacao'|trans, icone: 'bi-list-check', href: path('voto_assembleia_unidades', {id: a.id, pauta: p.id})}]) %}
+    {% if not p.retirada %}
+        {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu.lista_de_aptos_da_votacao'|trans, icone: 'bi-list-check', href: path('voto_assembleia_unidades', {id: a.id, pauta: p.id})}]) %}
+    {% endif %}
     {% if p.aguardandoAMesa %}
         {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu_ciclo.retirar_ou_cancelar'|trans, icone: 'bi-x-octagon', janela: '#janela-ciclo-' ~ p.id ~ '-ret', destrutivo: true}]) %}
     {% endif %}

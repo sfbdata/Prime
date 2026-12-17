@@ -321,8 +321,9 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
 
         $fim->arquivar('Assembleia concluída', 'Mesa');
         $this->em->flush();
-        $relatorio = $passos($this->painel('&arquivadas=1'), (int) $fim->getId())->eq(2);
-        self::assertSame('/voto/assembleias/' . $fim->getId() . '/ata', $relatorio->attr('href'));
+        $daArquivada = $passos($this->painel('&arquivadas=1'), (int) $fim->getId());
+        self::assertSame(['2. Lista de aptos', '6. Relatório'], $daArquivada->each(static fn (Crawler $c): string => trim($c->text())), 'arquivada não está em Resultados');
+        self::assertSame('/voto/assembleias/' . $fim->getId() . '/ata', $daArquivada->eq(1)->attr('href'));
     }
 
     #[TestDox('Desenho de 17/12: topo acima dos números, cabeçalho "Votações", ações no grupo e resultado na linha da pauta')]

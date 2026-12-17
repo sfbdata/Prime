@@ -4,16 +4,16 @@
     Régua clicável (desenho 18 de 17/12/26): `clicavel` (bool, opcional) liga os passos que abrem algo (vPasBt, title
     "Abrir {passo}"), só para quem opera a votação e nunca na casca: "Lista de aptos" sempre; com tudo encerrado,
     "Apuração" (o resultado, na aba Resultados: aqui a apuração é automática) e "Relatório" (a janela do relatório do
-    cartão; na arquivada, que não tem a janela, a ata). Os demais passos são só texto, como no desenho.
+    cartão). A arquivada não entra em Resultados nem tem a janela: só o Relatório abre, e abre a ata. Os demais passos são só texto, como no desenho.
 #}
 {% set atual = a.etapaAtual() %}
 {% set abre = {} %}
 {% if clicavel|default(false) and not a.historicoExcluido and voto_edita(a.id) %}
     {% set abre = abre|merge({lista_de_aptos: {href: path('voto_assembleia_unidades', {id: a.id})}}) %}
     {% if a.situacao() == 'encerrada' %}
-        {% set abre = abre|merge({
+        {% set abre = abre|merge(a.arquivada ? {relatorio: {href: path('voto_assembleia_ata', {id: a.id}), novaJanela: true}} : {
             apuracao: {href: path('voto_index', {aba: 'tra', _fragment: 'assembleia-' ~ a.id})},
-            relatorio: a.arquivada ? {href: path('voto_assembleia_ata', {id: a.id}), novaJanela: true} : {janela: '#janela-relatorio-' ~ a.id},
+            relatorio: {janela: '#janela-relatorio-' ~ a.id},
         }) %}
     {% endif %}
 {% endif %}
