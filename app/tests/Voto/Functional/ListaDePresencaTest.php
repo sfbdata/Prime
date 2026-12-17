@@ -89,7 +89,9 @@ final class ListaDePresencaTest extends JusPrimeWebTestCase
         self::assertStringContainsString('registro em cartório, e a participação se deu por votação eletrônica', $texto);
         self::assertStringContainsString('LISTA DE PRESENÇA|Unidade|Nome|CPF|Assinatura|2|BETO SILVA|10|ZÉLIA MOÇA|529.982.247-25|Validação desta lista|Lista gerada pelo BlueJus em ', self::semVazios($texto), 'ordem de unidade (2 antes de 10), cada um uma vez, sem CPF no cadastro sai em branco, assinatura em branco');
         self::assertStringNotContainsString('CARLA', $texto, 'quem não votou não entra');
-        self::assertStringNotContainsString('09:40', $texto);
+        // Só a hora da primeira pauta e a da emissão (no rodapé, que é a do relógio e pode ser 09:40 de verdade).
+        self::assertSame(1, preg_match_all('/\d{2}:\d{2}/', explode('Lista gerada pelo BlueJus em', $texto)[0]), 'a hora da segunda pauta não sai');
+        self::assertSame(2, preg_match_all('/\d{2}:\d{2}/', $texto), 'só a hora da abertura e a da emissão');
         self::assertStringNotContainsString('PARCIAL', $texto);
         self::assertStringContainsString('<w:tblHeader/>', $documento, 'o cabeçalho se repete em cada página');
     }
