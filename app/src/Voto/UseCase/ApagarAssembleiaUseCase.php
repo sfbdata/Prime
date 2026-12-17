@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Voto\UseCase;
 
 use App\Entity\Tenant\Tenant;
+use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Voto\Armazenamento\ChavesDoVoto;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
@@ -54,7 +55,7 @@ final class ApagarAssembleiaUseCase
         });
     }
 
-    /** @return list<string> as chaves dos arquivos que saem do armazenamento depois do COMMIT */
+    /** @return list<ChaveDeArquivo> as chaves dos arquivos que saem do armazenamento depois do COMMIT */
     private function remover(Assembleia $assembleia, string $confirmacao): array
     {
         $assembleia->exigirApagavel();

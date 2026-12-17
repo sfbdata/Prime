@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Voto\Unit;
 
 use App\Entity\Tenant\Tenant;
+use App\Voto\Armazenamento\ChavesDoVoto;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\OpcaoDaPauta;
 use App\Voto\Entity\PautaDaAssembleia;
@@ -137,6 +138,27 @@ final class ApagarAssembleiaUseCaseTest extends TestCase
         }
     }
 
+    #[TestDox('O edital só sai do armazenamento depois do COMMIT: se ele falha, o arquivo fica')]
+    public function testArquivoSoSaiDepoisDoCommit(): void
+    {
+        $this->encerrarPauta();
+        (new \ReflectionProperty(Tenant::class, 'id'))->setValue($this->tenant, 3);
+        (new \ReflectionProperty(Assembleia::class, 'editalChave'))->setValue($this->assembleia, 'edital.pdf');
+        $this->fotosDasCandidaturas();
+        $this->armazenamento->semear(ChavesDoVoto::edital($this->assembleia));
+
+        try {
+            $this->caso(new \RuntimeException('COMMIT falhou'))->executar($this->tenant, 5, 'APAGAR');
+            self::fail('Devia repassar a falha.');
+        } catch (\RuntimeException $falha) {
+            self::assertSame('COMMIT falhou', $falha->getMessage());
+        }
+        self::assertSame([], $this->ordem, 'nada foi excluído do armazenamento');
+
+        $this->caso()->executar($this->tenant, 5, 'APAGAR');
+        self::assertSame(['excluir'], $this->ordem);
+    }
+
     #[TestDox('Link da sala virtual: só http ou https, até 500 caracteres; vazio apaga')]
     public function testLinkDaSalaVirtual(): void
     {
@@ -173,10 +195,14 @@ final class ApagarAssembleiaUseCaseTest extends TestCase
         }
     }
 
-    private function caso(): ApagarAssembleiaUseCase
+    private function caso(?\Throwable $noCommit = null): ApagarAssembleiaUseCase
     {
         $transacao = $this->createStub(TransacaoDoVoto::class);
-        $transacao->method('executar')->willReturnCallback(static fn (callable $trabalho): mixed => $trabalho());
+        $transacao->method('executar')->willReturnCallback(static function (callable $trabalho) use ($noCommit): mixed {
+            $resultado = $trabalho();
+
+            return null === $noCommit ? $resultado : throw $noCommit;
+        });
 
         return new ApagarAssembleiaUseCase(
             $this->assembleias,
