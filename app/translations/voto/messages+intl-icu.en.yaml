@@ -673,6 +673,7 @@ voto:
                 mais_opcoes: More options
                 editar_config: Edit setup
                 link_qr: Link and QR Code
+                testar_na_urna: Test on ballot box (simulation)
                 lista_de_aptos_da_votacao: Eligible voters for this vote
                 duplicar: Duplicate vote
             lembrar:

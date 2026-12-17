@@ -6,21 +6,10 @@
     situação e o botão grande "Votar" (.vVotarB), com "Conhecer candidaturas" ao lado. "Votar" abre a tela do eleitor, a mesma do link e do QR Code do evento
     (portal público, nunca o token de uma unidade), e só vale com a votação aberta.
     "Conhecer candidaturas" abre a janela do desenho (.voto-votar-janela, L295) (eleição: número, nome,
-    foto, descrição, propostas e composição; assembleia: as opções da pauta). "Simular votação" fica no menu de três pontos (_votar_menu) e abre a cabine de treino (_cabine, js/voto-cabine.js)
+    foto, descrição, propostas e composição; assembleia: as opções da pauta). "Simular votação" fica no menu de três pontos (_votar_menu) e abre a cabine de treino (_cabine_de_treino, js/voto-cabine.js)
     só com as opções daquela pauta: sem token, sem CSRF e sem enviar nada (`somente_simulacao`).
     Contexto: `votacoes` (list<VotacaoParaVotar>).
 #}
-{% set simulacao = [] %}
-{% for v in votacoes|filter(v => v.pauta.opcoes is not empty) %}
-    {% set a = v.assembleia %}
-    {% set p = v.pauta %}
-    {% set opcoes = [] %}
-    {% for o in p.opcoes %}
-        {% set opcoes = opcoes|merge([{id: 0, numero: o.numero, rotulo: o.rotulo, abstencao: false, descricao: o.descricao ?? null, composicao: o.composicao ?? null, foto: (o.foto ?? null) ? path('voto_assembleia_foto_candidatura', {id: a.id, nome: o.foto|split('.')|first}) : null}]) %}
-    {% endfor %}
-    {% set opcoes = opcoes|merge([{id: 0, numero: 0, rotulo: (p.tipo.eleitoral ? 'voto.assembleia.cedula.voto_em_branco' : 'voto.assembleia.cedula.abstencao')|trans, abstencao: true, descricao: null, composicao: null, foto: null}]) %}
-    {% set simulacao = simulacao|merge([{id: p.id, titulo: p.titulo, vagas: p.vagas, digitos: p.digitos, eleicao: p.tipo.eleitoral, opcoes: opcoes}]) %}
-{% endfor %}
 <div class="voto-painel" data-aba="ele">
     <div class="vAviso" data-voto-votar-aviso>{{ (votacoes is empty ? 'voto.votar.vazio' : 'voto.votar.lista')|trans }}</div>
     {% for v in votacoes %}
@@ -62,6 +51,4 @@
         </div>
     {% endfor %}
 </div>
-{% if simulacao is not empty %}
-    {% include 'voto/cedula/_cabine.html.twig' with {cedula: {assembleia: ''}, token: '', votaveis: [], todas: simulacao, somente_simulacao: true} only %}
-{% endif %}
+{% include 'voto/assembleia/_cabine_de_treino.html.twig' with {itens: votacoes|map(v => {a: v.assembleia, p: v.pauta})} only %}

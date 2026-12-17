@@ -136,6 +136,14 @@ final readonly class PautaNoPainel
         return null !== $this->canceladaEm;
     }
 
+    /** "Testar na urna (simulação)": só antes de encerrar, dentro da ordem do dia e com ao menos uma opção com nome. */
+    public function testavelNaUrna(): bool
+    {
+        return EstadoDaPauta::Encerrada !== $this->estado
+            && !$this->retirada()
+            && [] !== array_filter($this->opcoes, static fn (array $o): bool => '' !== trim($o['rotulo']));
+    }
+
     /** Retirada da ordem do dia (some de Votar, Resultados, Acompanhar e telão). */
     public function retirada(): bool
     {

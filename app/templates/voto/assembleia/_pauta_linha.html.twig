@@ -10,6 +10,7 @@
     linha "próximo passo" da pauta cancelada e da suspensa; a retirada leva a faixa de arquivada do desenho.
     Desenho de 17/12/26: "Lista de aptos desta votação" no menu de quem opera; o resultado (texto da aba Resultados, _decisao) sai em
     verde logo abaixo da participação, seja qual for a decisão (resL do desenho); a minuta só da pauta, que o desenho tirou da linha, mora no menu.
+    "Testar na urna (simulação)", só antes de encerrar (desenho, kMenu): abre a cabine de treino da tela (_cabine_de_treino, incluída por _painel e pautas).
     Casca (histórico excluído, bloco 5): sem menu, barra de participação nem resultado; o cartão mostra a faixa do histórico.
 #}
 {% set token = csrf_token('voto_assembleia_' ~ a.id) %}
@@ -25,6 +26,9 @@
     ]) %}
 {% endif %}
 {% if edita and not a.arquivada and not casca %}
+    {% if p.testavelNaUrna %}
+        {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu.testar_na_urna'|trans, icone: 'bi-play-circle', atributos: {'data-vc-abrir-simulacao': '', 'data-vc-pauta': p.id}}]) %}
+    {% endif %}
     {% if not p.retirada %}
         {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu.lista_de_aptos_da_votacao'|trans, icone: 'bi-list-check', href: path('voto_assembleia_unidades', {id: a.id, pauta: p.id})}]) %}
     {% endif %}
