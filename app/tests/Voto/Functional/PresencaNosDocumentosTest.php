@@ -100,7 +100,8 @@ final class PresencaNosDocumentosTest extends JusPrimeWebTestCase
         self::assertStringContainsString('Votaram em cada pauta|Contas de 2026: 1 de 3 presentes votou.|Obras do bloco B: 1 de 1 presente votou.', $texto);
         self::assertStringContainsString('a partir do registro eletrônico de presença e de votação, com 3 participantes', $texto);
         self::assertStringContainsString('presença e votação eletrônicas', $texto);
-        self::assertStringNotContainsString('19:05', $texto, 'a hora da presença não sai');
+        // Conta as horas em vez de procurar 19:05: a da abertura, a da faixa PARCIAL e a da emissão saem do relógio e podem ser essa de verdade.
+        self::assertSame(3, preg_match_all('/\d{2}:\d{2}/', $texto), 'só as horas da abertura, da faixa e da emissão: a da presença não sai');
     }
 
     #[TestDox('Sem presença registrada a lista é a de antes: só quem votou, sem a seção nova e com os textos antigos')]
@@ -273,7 +274,10 @@ final class PresencaNosDocumentosTest extends JusPrimeWebTestCase
         self::assertCount(1, $tela->filter('#unidade-' . $beto->getId() . ' [data-voto-presente]'));
         self::assertSame('Presente', $tela->filter('#unidade-' . $ana->getId() . ' [data-voto-presente]')->text(), 'quem votou está presente');
         self::assertCount(2, $tela->filter('[data-voto-presente]'));
-        self::assertStringNotContainsString('19:05', (string) $this->client->getResponse()->getContent());
+        // Nas linhas das unidades, não na página: o resto dela pode mostrar a hora do relógio.
+        foreach ([$ana, $beto] as $unidade) {
+            self::assertStringNotContainsString('19:05', $tela->filter('#unidade-' . $unidade->getId())->outerHtml(), 'a hora da presença não sai');
+        }
 
         $this->logarComTenant($this->client, $conselheiro, $this->escritorio);
         $tela = $this->client->request('GET', $url);

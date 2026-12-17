@@ -124,7 +124,10 @@ final class DocumentoDeAuditoriaTest extends JusPrimeWebTestCase
         self::assertStringContainsString($documento->codigo, $html);
         self::assertStringContainsString('Álvaro Lima', $html);
         self::assertStringNotContainsString('Beto Não Votou', $html, 'quem não votou não entra');
-        self::assertStringNotContainsString('14:37', $html, 'nunca o minuto do voto');
+        // Sem a hora da emissão, que é a do relógio e pode ser 14:37 de verdade.
+        $semEmissao = str_replace($documento->emitidoEm->format('d/m/Y H:i:s'), '', $html, $emissoes);
+        self::assertSame(1, $emissoes);
+        self::assertStringNotContainsString('14:37', $semEmissao, 'nunca o minuto do voto');
         self::assertStringNotContainsString('Xyzzy', $html, 'nunca a opção votada');
         self::assertStringNotContainsString('Xyzzy', var_export($documento, true), 'nem no DTO');
     }
@@ -174,7 +177,7 @@ final class DocumentoDeAuditoriaTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->emissoes(), 'abrir a aba não emite nada');
     }
 
-    #[TestDox('Encerrada e cancelada: fora do Acompanhar; a Gestão leva Assistir, Lista nominal e Documento de auditoria, e o conselho só vê Assistir')]
+    #[TestDox('Encerrada e cancelada: fora do Acompanhar; a Gestão leva Lista de aptos, Assistir, Lista nominal e Documento de auditoria, e o conselho só vê Assistir')]
     public function testEncerradaLevaOsItensParaAGestao(): void
     {
         [$assembleia, $encerrada] = $this->assembleiaComPautaAberta(CenarioDaAssembleia::Condominio);
@@ -195,8 +198,8 @@ final class DocumentoDeAuditoriaTest extends JusPrimeWebTestCase
         self::assertCount(0, $this->client->request('GET', '/voto?aba=aco')->filter('.voto-aco-linha'));
         foreach ([$encerrada, $cancelada] as $pauta) {
             $itens = $menu($pauta);
-            self::assertSame(['Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $rotulos($itens));
-            self::assertStringEndsWith($this->url($assembleia, $pauta), (string) $itens->eq(2)->attr('href'));
+            self::assertSame(['Lista de aptos desta votação', 'Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $rotulos($itens));
+            self::assertStringEndsWith($this->url($assembleia, $pauta), (string) $itens->eq(3)->attr('href'));
         }
         $this->client->request('GET', $this->url($assembleia, $encerrada));
         self::assertResponseIsSuccessful();

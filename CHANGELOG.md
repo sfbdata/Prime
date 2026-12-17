@@ -8,6 +8,44 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.43.0] - 2026-12-17
+
+### Adicionado
+
+- Atualização monetária: o campo "Índice de correção monetária" ganhou IPCA durante todo o período, IPCA-E, IGP-M, IGP-DI e INCC, depois das três opções de sempre, que não mudaram.
+- Atualização monetária: perto do selo "Índices até MM/AAAA", a tela mostra, para o índice escolhido, a fonte (IBGE ou FGV, via Banco Central), o último mês disponível e a data da última importação. O PDF cita o índice usado e a fonte.
+- Atualização monetária: o cálculo exige só os índices da opção escolhida e dos juros escolhidos. Índice novo ainda não carregado avisa qual falta e não atrapalha quem usa INPC ou IPCA. Mês de deflação entra no cálculo, e data anterior ao início do índice mostra uma mensagem clara.
+- Atualização automática dos índices: a tarefa passou a rodar nos dias 1 e 11, para pegar também o IGP-M e o IPCA-E, que saem no fim do mês. Falha numa série não impede as outras.
+- Voto: com duas ou mais pautas abertas, a cédula lista as pautas liberadas com a situação de cada uma, e a unidade vota uma de cada vez, na ordem que quiser. Cada voto é gravado em separado e o fim da urna oferece a próxima votação pendente. Votar em todas em sequência continua disponível.
+- Voto: ao conhecer as candidaturas, o teclado da urna sai, a tela ocupa a largura toda e o fechar é um X.
+- Voto: se a urna não carregar, os botões que dependem dela somem, e fica só o voto simples.
+- Voto: a página da cédula não recarrega mais enquanto a pessoa vota em outra pauta, preenche o voto simples, digita o e-mail do comprovante ou está com uma janela aberta.
+- Voto: no voto em sequência, se uma pauta é recusada, as outras são enviadas mesmo assim, e a urna mostra qual não entrou, o motivo e os comprovantes das que entraram.
+- Voto: no celular, a urna aberta pela lista de pautas tem o botão Voltar até a primeira escolha.
+- Voto: a criação da assembleia segue o desenho de 16/12, em 5 etapas: Categoria, Regras e prazo, Cargos e pautas, Lista de aptos e Revisar e publicar. A etapa 1 mostra três categorias e guarda as outras sete em "Personalizar", cria várias pautas de uma vez e permite escolher um rascunho que já existe.
+- Voto: nova categoria "Voto simples", com 4 etapas, uma pergunta só e sem quórum.
+- Voto: "Regras e prazo" preenche peso, horário, sigilo, grupos e ordem em todas as pautas; pautas com regras diferentes entre si ficam como estão. A equipe passou para a etapa de revisão.
+- Voto: condomínio novo nasce com um voto por unidade; assembleias e rascunhos existentes mantêm o peso. Sem migration.
+- Voto: a Administração inclui um participante com a assembleia iniciada, com motivo obrigatório. A inclusão vale só nas pautas ainda não encerradas; o quórum e o resultado das encerradas não mudam, e cada inclusão é uma versão nova da lista, com hora e hash próprios, registrada na ata, na minuta, no selo de integridade e na trilha.
+- Voto: migration `Version20261216130000` (versão da lista em `voto.assembleia_unidade` e `voto.assembleia_pauta`).
+- Voto: no telão, "Liberar pautas (N aguardando)" abre de uma vez as pautas marcadas, com a mesma convocação, duração e hora. Se uma for recusada, as outras abrem e o aviso diz qual foi e por quê.
+- Voto: com duas ou mais pautas abertas, o telão mostra a faixa "N pautas abertas ao mesmo tempo" e o botão "Encerrar as N pautas abertas", com confirmação.
+- Voto: a lista de aptos pode ser aberta por uma votação (`?pauta=`): mostra só as unidades que podem votar nela, com "Ver todas as votações" para voltar à lista inteira. O cabeçalho ganhou "Baixar modelo".
+- Voto: a presença é registrada sozinha no primeiro gesto da pessoa na cédula, com a assembleia em andamento, separada do voto. Abrir o link grava só "Abriu o link", porque o antivírus do e-mail também abre links.
+- Voto: lista de presença, ata e minuta separam "Presentes" de "Votaram em cada pauta" quando há presença registrada. Quem votou conta como presente. Quórum e resultado continuam sobre quem votou, e as listas já emitidas não mudam.
+- Voto: a tela Unidades e links mostra quem abriu o link e, para quem pode ver a relação de votantes, quem está presente.
+
+### Alterado
+
+- Folha de Ponto: o sinal da rede do escritório passa a ser só o símbolo do wi-fi (azul, 13px), sem caixa, com a dica mantida; some na impressão e fica branco ao passar o mouse na linha.
+- Folha de Ponto: o "*" da batida ajustada sobe para 16px, alinhado à hora, e o selo "Personalizada" da jornada ganha a folga vertical do desenho.
+- Folha de Ponto: na coluna "Reconhecimento facial", o "Sim" passa a ser o ícone do rosto, com a dica por batida; o "Não" continua escrito.
+- Voto: na aba Votar, cada votação é um cartão com faixa azul (nome, situação e três pontos) e o botão Votar grande. "Simular votação" passou para os três pontos do cartão.
+- Voto: Votar e Acompanhar mostram só votação publicada ou aberta. O que encerrou ou foi cancelado fica em Gestão eleitoral e em Resultados.
+- Voto: na Gestão eleitoral, os três pontos da votação encerrada ou cancelada levam "Assistir ao vivo", "Lista nominal" e "Documento de auditoria", com as mesmas permissões de antes.
+- Voto: a votação com horário marcado mostra "Abre em" e o período, e a de voto aberto avisa "Voto aberto".
+- Avisos e janelinhas: o aviso de manutenção, os avisos de falha das tarefas agendadas e da cota de e-mail, o aviso de pedidos de espaço, o toast do Push Processual, o aviso flutuante do Ponto e o aviso do lançador da Central ganham um X discreto, igual ao do aviso de cookies (estilo único `.bj-x-popup`). O X só esconde. Nos avisos com "Dispensar", o X faz o mesmo que ele. No aviso de manutenção, fechar vale só para a aba aberta, e um aviso novo volta a aparecer.
+
 ## [3.42.0] - 2026-12-16
 
 ### Adicionado
@@ -3446,7 +3484,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.42.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.43.0...HEAD
+[3.43.0]: https://github.com/sfbdata/Prime/compare/v3.42.0...v3.43.0
 [3.42.0]: https://github.com/sfbdata/Prime/compare/v3.41.1...v3.42.0
 [3.41.1]: https://github.com/sfbdata/Prime/compare/v3.41.0...v3.41.1
 [3.41.0]: https://github.com/sfbdata/Prime/compare/v3.40.0...v3.41.0
