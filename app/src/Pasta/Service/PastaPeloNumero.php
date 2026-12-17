@@ -58,6 +58,9 @@ final class PastaPeloNumero
         if ($nup === null || preg_match('#^' . self::REQUISITO_DO_NUMERO . '$#Du', trim($nup)) !== 1) {
             return null; // vazio ou com "/": a pasta segue abrindo só por id
         }
+        if (\in_array(trim($nup), ['.', '..'], true)) {
+            return null; // o navegador lê "." e ".." como pasta do caminho e trocaria o endereço por outro
+        }
 
         return $this->resolver($nup, $tenant)?->getId() === $pasta->getId() ? trim($nup) : null;
     }

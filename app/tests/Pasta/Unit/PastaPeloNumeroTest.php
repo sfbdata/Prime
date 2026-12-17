@@ -78,7 +78,7 @@ final class PastaPeloNumeroTest extends TestCase
 
     public function testNumeroQueARotaNaoAceitaNaoViraEndereco(): void
     {
-        foreach (['12/2020', '', '   '] as $nup) {
+        foreach (['12/2020', '', '   ', '.', '..'] as $nup) {
             $pasta = $this->pasta(10);
             $pasta->setNup($nup);
 
