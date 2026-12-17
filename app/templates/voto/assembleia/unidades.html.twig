@@ -24,15 +24,18 @@
 {% block conteudo %}
 {% set a = assembleia %}
 {% set token = csrf_token('voto_assembleia_' ~ a.id) %}
+{# Lista aberta por uma votação: os formulários de cada unidade levam a votação junto, para voltar à mesma lista. #}
+{% set na_votacao = tela.votacaoId ? {pauta: tela.votacaoId} : {} %}
 <div class="vC voto-assistente">
-    {% if a.publicada %}
-        <div class="vH"><i class="bi bi-list-check"></i>{{ 'voto.assembleia.gestor.unidades.titulo'|trans }}</div>
+    {% if a.publicada or tela.votacaoId %}
+        <div class="vH"><i class="bi bi-list-check"></i>{{ tela.votacaoId ? 'voto.assembleia.gestor.unidades.titulo_da_votacao'|trans({nome: tela.votacaoTitulo}) : 'voto.assembleia.gestor.unidades.titulo'|trans }}<span class="voto-espaco"></span>{% if tela.votacaoId %}<a class="vB" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}" data-voto-ver-todas><i class="bi bi-arrow-left"></i>{{ 'voto.assembleia.gestor.unidades.ver_todas'|trans }}</a>{% endif %}<a class="vB" href="{{ path('voto_assembleia_unidades_modelo', {id: a.id}) }}"><i class="bi bi-download"></i>{{ 'voto.assembleia.gestor.unidades.modelo'|trans }}</a></div>
     {% else %}
         {% include 'voto/assembleia/_assistente_faixa.html.twig' with {a: a, icone: 'bi-list-check'} only %}
     {% endif %}
     <div class="voto-assistente-corpo">
         {% if not a.publicada %}{% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: a, passo: 3, em_form: false} only %}{% endif %}
         <div class="voto-texto">{{ 'voto.assembleia.gestor.unidades.texto_tabela'|trans({unidade: a.nomeDaUnidade|lower}) }}</div>
+        {% if tela.votacaoId %}<div class="voto-texto" data-voto-so-desta>{{ 'voto.assembleia.gestor.unidades.so_desta_votacao'|trans }}</div>{% endif %}
         {% if a.podeAlterarUnidades and voto_edita(a.id) %}
             {# Forma principal: tabela simples, que grava pelo mesmo caminho da importação (voto_assembleia_unidades_importar). #}
             <form method="post" action="{{ path('voto_assembleia_unidades_importar', {id: a.id}) }}" class="voto-importar voto-aptos-tabela" data-voto-aptos>
@@ -70,7 +73,7 @@
             <div class="voto-texto">{{ 'voto.assembleia.gestor.unidades.bloqueada'|trans }}</div>
         {% endif %}
         {% if a.unidadesAptas + a.unidadesInaptas > 0 %}
-            <div class="voto-estado voto-estado-ok">{{ 'voto.assembleia.gestor.unidades.resumo'|trans({aptos: a.unidadesAptas, inaptos: a.unidadesInaptas}) }}</div>
+            <div class="voto-estado voto-estado-ok">{{ 'voto.assembleia.gestor.unidades.resumo'|trans(tela.resumo) }}</div>
         {% else %}
             <div class="voto-estado voto-estado-erro">{{ 'voto.assembleia.gestor.unidades.obrigatoria'|trans }}</div>
         {% endif %}
@@ -90,10 +93,10 @@
         {% if tela.aptasSemCpf > 0 %}
             <div class="vAviso" data-voto-cpf-faltando>{{ 'voto.assembleia.gestor.unidades.cpf_faltando'|trans({n: tela.aptasSemCpf}) }}</div>
         {% endif %}
-        {% if a.unidadesParaCorrigir > 0 %}
+        {% if tela.paraCorrigir is not empty %}
             <div class="vAviso" data-voto-corrigir-aviso>
-                {{ 'voto.assembleia.gestor.unidades.corrigir_aviso'|trans({n: a.unidadesParaCorrigir}) }}
-                {% for c in tela.unidades|filter(c => c.precisaCorrigir) %}
+                {{ 'voto.assembleia.gestor.unidades.corrigir_aviso'|trans({n: tela.paraCorrigir|length}) }}
+                {% for c in tela.paraCorrigir %}
                     <a class="vB" href="#unidade-{{ c.id }}" data-voto-corrigir-ir>{{ 'voto.assembleia.gestor.unidades.corrigir_ir'|trans({unidade: c.rotulo}) }}</a>
                 {% endfor %}
             </div>
@@ -140,14 +143,14 @@
                  role="status" aria-live="polite" hidden>
                 <span class="voto-envio-texto" data-voto-envio-texto></span>
                 <span class="voto-envio-barra" aria-hidden="true"><i data-voto-envio-barra></i></span>
-                <a class="vB voto-envio-atualizar" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}" data-voto-envio-atualizar hidden><i class="bi bi-arrow-clockwise"></i>{{ 'voto.assembleia.gestor.links.situacao.atualizar'|trans }}</a>
+                <a class="vB voto-envio-atualizar" href="{{ path('voto_assembleia_unidades', {id: a.id}|merge(na_votacao)) }}" data-voto-envio-atualizar hidden><i class="bi bi-arrow-clockwise"></i>{{ 'voto.assembleia.gestor.links.situacao.atualizar'|trans }}</a>
             </div>
         {% endif %}
         <div class="vLin voto-texto" data-voto-envio-limite>{{ 'voto.assembleia.gestor.links.situacao.limite'|trans }}</div>
     {% else %}
         <div class="vLin voto-texto">{{ 'voto.assembleia.gestor.links.antes_de_publicar'|trans }}</div>
     {% endif %}
-    {% if tela.unidades is not empty %}
+    {% if tela.naTela is not empty %}
         <div class="vLin">
             <label class="voto-busca">{{ 'voto.assembleia.gestor.ocorrencia.busca'|trans }}<input class="vF" type="search" autocomplete="off" data-voto-busca-unidade></label>
             {% if a.publicada %}
@@ -157,10 +160,10 @@
         </div>
     {% endif %}
     {% include 'voto/assembleia/_presenca_resumo.html.twig' with {tela: tela} only %}
-    {% if tela.unidades is not empty %}
+    {% if tela.naTela is not empty %}
         <div class="vLin voto-texto" data-voto-cabecalho-unidades>{{ a.nomeDaUnidade }} · {{ a.nomeDoBloco }}</div>
     {% endif %}
-    {% for u in tela.unidades %}
+    {% for u in tela.naTela %}
         {% set link = url('voto_assembleia_cedula', {token: u.token}) %}
         <div class="vLin voto-unidade" id="unidade-{{ u.id }}" data-voto-unidade-busca="{{ u.responsavel }} {{ u.identificacao }} {{ u.bloco }}"{% if u.semAcesso %} data-voto-sem-acesso{% endif %}>
             <div class="voto-unidade-dados">
@@ -189,12 +192,12 @@
                     <button type="button" class="vB vP" data-voto-copiar="{{ link }}" data-voto-copiado="{{ 'voto.assembleia.gestor.aviso.link_copiado'|trans }}"><i class="bi bi-link-45deg"></i>{{ 'voto.assembleia.gestor.links.copiar_link'|trans }}</button>
                     <button type="button" class="vB" data-voto-copiar="{{ 'voto.assembleia.gestor.links.mensagem'|trans({assembleia: a.titulo, unidade: u.rotulo, link: link}) }}" data-voto-copiado="{{ 'voto.assembleia.gestor.aviso.mensagem_copiada'|trans }}"><i class="bi bi-chat-text"></i>{{ 'voto.assembleia.gestor.links.copiar_mensagem'|trans }}</button>
                     {% if u.email %}
-                        <form method="post" action="{{ path('voto_assembleia_unidade_reenviar', {id: a.id, unidade: u.id}) }}" class="voto-form-linha">
+                        <form method="post" action="{{ path('voto_assembleia_unidade_reenviar', {id: a.id, unidade: u.id}|merge(na_votacao)) }}" class="voto-form-linha">
                             <input type="hidden" name="_token" value="{{ token }}">
                             <button type="submit" class="vB"><i class="bi bi-envelope"></i>{{ 'voto.assembleia.gestor.links.reenviar'|trans }}</button>
                         </form>
                     {% endif %}
-                    <form method="post" action="{{ path('voto_assembleia_unidade_novo_link', {id: a.id, unidade: u.id}) }}" class="voto-form-linha">
+                    <form method="post" action="{{ path('voto_assembleia_unidade_novo_link', {id: a.id, unidade: u.id}|merge(na_votacao)) }}" class="voto-form-linha">
                         <input type="hidden" name="_token" value="{{ token }}">
                         <button type="submit" class="vB"><i class="bi bi-arrow-repeat"></i>{{ 'voto.assembleia.gestor.links.novo_link'|trans }}</button>
                     </form>
@@ -211,14 +214,14 @@
                     {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: [itemEditar]} only %}
                 {% endif %}
                 {% if a.podeAlterarUnidades and voto_edita(a.id) %}
-                    <form method="post" action="{{ path('voto_assembleia_unidade_remover', {id: a.id, unidade: u.id}) }}" class="voto-form-linha">
+                    <form method="post" action="{{ path('voto_assembleia_unidade_remover', {id: a.id, unidade: u.id}|merge(na_votacao)) }}" class="voto-form-linha">
                         <input type="hidden" name="_token" value="{{ token }}">
                         <button type="submit" class="vB vD" aria-label="{{ 'voto.assembleia.gestor.unidades.remover'|trans }}" title="{{ 'voto.assembleia.gestor.unidades.remover'|trans }}"><i class="bi bi-trash"></i></button>
                     </form>
                 {% endif %}
             </div>
             {% if a.podeAlterarUnidades and voto_edita(a.id) %}
-                <form method="post" class="voto-editar-unidade" id="editar-unidade-{{ u.id }}" data-voto-revelavel hidden action="{{ path('voto_assembleia_unidade_editar', {id: a.id, unidade: u.id}) }}">
+                <form method="post" class="voto-editar-unidade" id="editar-unidade-{{ u.id }}" data-voto-revelavel hidden action="{{ path('voto_assembleia_unidade_editar', {id: a.id, unidade: u.id}|merge(na_votacao)) }}">
                     <input type="hidden" name="_token" value="{{ token }}">
                     <label class="vL">{{ a.cenario.identificacao }}<input class="vF" type="text" name="identificacao" value="{{ u.identificacao }}" maxlength="80" required></label>
                     <label class="vL">{{ a.cenario.grupo }}<input class="vF" type="text" name="bloco" value="{{ u.bloco }}" maxlength="40"></label>
@@ -235,7 +238,7 @@
                 </form>
             {% endif %}
             {% if not a.podeAlterarUnidades and tela.aceitaOcorrencia and voto_edita(a.id) %}
-                <form method="post" class="voto-editar-unidade" id="corrigir-unidade-{{ u.id }}" data-voto-revelavel hidden action="{{ path('voto_assembleia_unidade_corrigir_contato', {id: a.id, unidade: u.id}) }}">
+                <form method="post" class="voto-editar-unidade" id="corrigir-unidade-{{ u.id }}" data-voto-revelavel hidden action="{{ path('voto_assembleia_unidade_corrigir_contato', {id: a.id, unidade: u.id}|merge(na_votacao)) }}">
                     <input type="hidden" name="_token" value="{{ token }}">
                     <div class="vLin voto-texto">{{ 'voto.assembleia.gestor.unidades.corrigir.aviso'|trans }}</div>
                     <label class="vL">{{ 'voto.assembleia.gestor.unidades.campo_responsavel'|trans }}<input class="vF" type="text" name="responsavel" value="{{ u.responsavel }}" maxlength="160"></label>
@@ -264,7 +267,7 @@
             {% endif %}
             {# Registrar ocorrência: a comissão e a Administração (voto_edita); com avaliação pendente aberta a nova é recusada, então o campo some. #}
             {% if voto_edita(a.id) and tela.aceitaOcorrencia and not (u.ocorrencia and u.ocorrencia.pendente) %}
-                <form method="post" class="voto-ocorrencia" action="{{ path('voto_assembleia_unidade_ocorrencia', {id: a.id, unidade: u.id}) }}">
+                <form method="post" class="voto-ocorrencia" action="{{ path('voto_assembleia_unidade_ocorrencia', {id: a.id, unidade: u.id}|merge(na_votacao)) }}">
                     <input type="hidden" name="_token" value="{{ token }}">
                     <input class="vF" type="text" name="ocorrencia" maxlength="80" placeholder="{{ 'voto.assembleia.gestor.ocorrencia.campo'|trans }}" aria-label="{{ 'voto.assembleia.gestor.ocorrencia.rotulo'|trans }}" data-voto-exige-texto>
                     <button type="submit" class="vB vP" data-voto-exige-botao>{{ 'voto.assembleia.gestor.ocorrencia.registrar'|trans }}</button>

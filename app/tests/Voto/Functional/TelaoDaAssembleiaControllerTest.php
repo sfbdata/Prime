@@ -162,7 +162,8 @@ final class TelaoDaAssembleiaControllerTest extends JusPrimeWebTestCase
         self::assertSame(['3', '0', '0', '0'], $res->filter('.vAoIt > b')->each(static fn (Crawler $c): string => $c->text()));
         self::assertStringContainsString('width:100%', (string) $res->filter('.vAoIt > div > u')->first()->attr('style'));
         $mesa = $painel->filter('.vAoMesa');
-        self::assertCount(0, $mesa->filter('[data-voto-janela], [data-telao-pedir-encerrar]'));
+        self::assertCount(0, $mesa->filter('[data-voto-janela]:not(.vAoLote), [data-telao-pedir-encerrar]'), 'nada que abra ou encerre esta pauta');
+        self::assertCount(1, $mesa->filter('.vAoLote[data-voto-janela="#janela-liberar-pautas"]'), 'a que aguarda pode ser liberada daqui');
         self::assertStringContainsString('aba=tra', (string) $mesa->filter('a.vAoP')->attr('href'));
         self::assertSame('Ir para a apuração', trim($mesa->filter('a.vAoP')->text()));
         self::assertCount(0, $painel->filter('.vAoLinha [data-telao-cron]'));

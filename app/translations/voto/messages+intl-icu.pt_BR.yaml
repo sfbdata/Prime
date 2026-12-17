@@ -662,6 +662,30 @@ voto:
                 por_tempo: Por tempo definido
                 corrigir: '{n, plural, one {# unidade ainda precisa de correção} other {# unidades ainda precisam de correção}} (CPF ou e-mail inválido na lista). Você pode abrir mesmo assim.'
                 corrigir_ver: Ver unidades
+            # ---- Voto mesa 17/12 (desenho 18 de 16/12): liberar várias pautas juntas e encerrar todas as abertas.
+            mesa_lote:
+                titulo: Liberar pautas
+                aguardando: '{n} pautas aguardando liberação nesta assembleia'
+                quais: QUAIS PAUTAS LIBERAR AGORA
+                todas: Todas
+                nenhuma: Nenhuma
+                pauta: '{n}ª  {nome}'
+                marcadas: '{m} de {n} marcada(s)'
+                dica: 'Desmarque a pauta que ficar para depois: ela continua aguardando e a mesa libera quando quiser.'
+                liberar_marcadas: 'Liberar as {m} pautas marcadas'
+                marque_uma: Marque ao menos uma pauta para liberar.
+                botao: 'Liberar pautas ({n} aguardando)'
+                botao_uma: 'Liberar votação de "{nome}"'
+                abertas_juntas: '{n} pautas abertas ao mesmo tempo. Cada eleitor vota uma de cada vez, na ordem que quiser.'
+                encerrar: 'Encerrar as {n} pautas abertas'
+                encerrar_pergunta: Encerrar todas as pautas abertas?
+                encerrar_texto: 'As {n} pautas param de aceitar votos ao mesmo tempo. Quem ainda não votou perde o direito nestas pautas. A ação fica registrada na auditoria com responsável, data e horário.'
+                encerrar_cancelar: Cancelar
+                encerrar_confirmar: Encerrar todas
+                liberadas: '{n, plural, one {Votação aberta pela mesa.} other {# pautas liberadas ao mesmo tempo nos celulares.}}'
+                nao_liberadas: 'Não foi possível liberar: {falhas}'
+                encerradas: '{n, plural, one {Votação encerrada.} other {Pautas encerradas.}}'
+                nao_encerradas: 'Não foi possível encerrar: {falhas}'
             # ---- Voto W2-6 (desenho 18, ataDocx e papel timbrado): minuta de ata em Word e em PDF.
             minuta:
                 gravacao: 'Gravação completa da assembleia: {link}'
@@ -808,7 +832,11 @@ voto:
                 link_copiado: Link copiado.
                 mensagem_copiada: Mensagem copiada.
             unidades:
-                titulo: Unidades e links
+                titulo: Lista de aptos das votações
+                titulo_da_votacao: 'Lista de aptos · {nome}'
+                ver_todas: Ver todas as votações
+                modelo: Baixar modelo
+                so_desta_votacao: 'Aqui aparecem só as unidades que podem votar nesta votação. A lista é uma só para a assembleia: importar, incluir e enviar links valem para todas as votações.'
                 editar: Editar
                 editar_travada: A lista fica bloqueada depois da abertura da votação.
                 editada: Cadastro atualizado.
