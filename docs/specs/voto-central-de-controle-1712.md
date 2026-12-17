@@ -135,6 +135,8 @@ Não mudam: voto, sigilo, cédula gravada, quórum, contagem, selo de integridad
 - "Cadastrados", "Habilitados", "Já votaram" e "Ainda não votaram" são contagens da pauta em foco.
 - "Credenciados" só vai para quem pode ver a relação de votantes (`podeVerRelacao()`). Para os demais, o cartão não vem
   nem no HTML nem no JSON.
+- A contagem de "Credenciados" nasce num método só, `PresentesDaAssembleia::totais()`: unidades presentes e peso presente,
+  só das aptas, com presença registrada ou voto em pauta que vale, sobre os aptos da assembleia inteira. A D9 só lê.
 - Nenhum resultado parcial. O resultado aparece só com a pauta encerrada.
 
 ### 7.2 Encerrar e liberar a próxima
@@ -144,6 +146,8 @@ Não mudam: voto, sigilo, cédula gravada, quórum, contagem, selo de integridad
 3. O pedido leva os dois ids que a mesa viu na confirmação. Se algum mudou de estado, a recusa diz qual.
 4. Cada pauta tem a própria transação, como na liberação em lote. Se encerrar falhar, a próxima não abre. Se a próxima
    for recusada, a atual continua encerrada e o aviso diz o motivo.
+5. Se a D9 trouxer o quórum de instalação, a conferência fica no `AbrirPautaUseCase` e vale também aqui. Abaixo do
+   quórum a próxima é recusada (caso do item 4), e o aviso manda liberar pela janela de abrir.
 
 ### 7.3 Textos que mudam em relação ao desenho
 
