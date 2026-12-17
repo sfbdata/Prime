@@ -1365,6 +1365,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertResponseRedirects('/voto/assembleias/' . $id . '/pautas?publicada=1');
         $oferta = $this->client->followRedirect();
         self::assertStringContainsString('Deseja abrir a votação agora?', $oferta->filter('[data-voto-oferta-abertura]')->text());
+        self::assertSame('2 pautas publicadas nesta assembleia. Na hora, a mesa libera todas de uma vez ou uma de cada vez.', trim($oferta->filter('[data-voto-varias-publicadas]')->text()));
         $painel = $this->client->request('GET', '/voto?aba=ges');
         return $painel;
     }

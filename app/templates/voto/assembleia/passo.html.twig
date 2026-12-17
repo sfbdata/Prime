@@ -45,7 +45,7 @@
                     </select></label>
                     <div class="vAviso voto-linha-inteira" data-voto-regras-sigilo-aviso{{ sigilo in ['', 'secreto'] ? ' hidden' }}>{{ 'voto.assembleia.gestor.pautas.sigilo_aviso'|trans }}</div>
                     <div class="voto-horarios vG2 voto-linha-inteira" data-voto-regras-horario{{ modo == 'horario' ? '' : ' hidden' }}>
-                        <label class="vL">{{ 'voto.assembleia.gestor.pautas.abre_em'|trans }}<input class="vF" type="datetime-local" name="abre_em" value="{{ abre }}"></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.pautas.abre_em'|trans }}<input class="vF" type="datetime-local" name="abre_em" value="{{ abre }}" data-voto-confira="{{ 'voto.assembleia.gestor.pautas.confira_horario'|trans }}" data-voto-futuro="{{ 'voto.assembleia.gestor.pautas.inicio_futuro'|trans }}"></label>
                         <label class="vL">{{ 'voto.assembleia.gestor.pautas.encerra_em'|trans }}<input class="vF" type="datetime-local" name="encerra_em" value="{{ encerra }}"></label>
                     </div>
                     <div class="voto-linha-inteira voto-regras-mesa" data-voto-regras-mesa{{ modo == 'mesa' ? '' : ' hidden' }}>{{ 'voto.assembleia.gestor.regras.mesa'|trans }}</div>

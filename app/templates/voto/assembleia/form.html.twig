@@ -26,7 +26,7 @@
 {% macro linha_de_pauta(n, linha) %}
     <div class="voto-outra-pauta" data-voto-outra-pauta>
         <b data-voto-ordem>{{ n }}ª</b>
-        <input class="vF" name="{{ linha.id ? 'pauta_titulo[' ~ linha.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" value="{{ linha.nome }}" aria-label="{{ 'voto.assembleia.gestor.form.nome_da_pauta'|trans }}" placeholder="{{ ('voto.assembleia.gestor.form.outra_pauta_exemplo_' ~ ((n - 2) % 4 + 1))|trans }}">
+        <input class="vF" name="{{ linha.id ? 'pauta_titulo[' ~ linha.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" value="{{ linha.nome }}" data-voto-falta="{{ 'voto.assembleia.gestor.form.falta_nome_da_pauta'|trans }}" aria-label="{{ 'voto.assembleia.gestor.form.nome_da_pauta'|trans }}" placeholder="{{ ('voto.assembleia.gestor.form.outra_pauta_exemplo_' ~ ((n - 2) % 4 + 1))|trans }}">
         <button type="button" class="vB" data-voto-remover-pauta{% if linha.id %}="{{ linha.id }}"{% endif %} aria-label="{{ 'voto.assembleia.gestor.form.remover_pauta'|trans }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
     </div>
 {% endmacro %}
@@ -57,7 +57,7 @@
             </div>
             <div class="vAviso" data-voto-cenario-ajuda>{{ cenario.ajuda }}</div>
             <div class="vG2">
-                <label class="vL"><span data-voto-cenario-entidade>{{ cenario.entidade }}</span><input class="vF" name="entidade" maxlength="160" required placeholder="{{ cenario.exemploDeEntidade }}" value="{{ input.entidade }}"></label>
+                <label class="vL"><span data-voto-cenario-entidade>{{ cenario.entidade }}</span><input class="vF" name="entidade" maxlength="160" required data-voto-falta="{{ 'voto.assembleia.gestor.form.falta_entidade'|trans }}" placeholder="{{ cenario.exemploDeEntidade }}" value="{{ input.entidade }}"></label>
                 {% if assembleia is null %}
                     <label class="vL">{{ _self.troca('assembleia', simples) }}<select class="vF" name="rascunho" data-voto-rascunho>
                         {% for r in rascunhos %}<option value="{{ r.id }}"{{ r.id == escolhido ? ' selected' }} data-entidade="{{ r.entidade }}" data-cenario="{{ r.cenario.value }}">{{ r.titulo }}{{ rascunhos|filter(o => o.titulo == r.titulo)|length > 1 and r.entidade ? ' (' ~ r.entidade ~ ')' }}</option>{% endfor %}
@@ -65,7 +65,7 @@
                     </select><small>{{ _self.troca('assembleia_dica', simples) }}</small><small data-voto-rascunho-dica hidden>{{ 'voto.assembleia.gestor.form.rascunho_dica'|trans }}</small></label>
                 {% endif %}
                 <label class="vL" data-voto-nome>{{ _self.troca('nome', simples) }}<input class="vF" name="titulo" maxlength="160" required data-voto-troca-exemplo data-comum="{{ 'voto.assembleia.gestor.form.nome_exemplo'|trans }}" data-simples="{{ 'voto.assembleia.gestor.form.nome_exemplo_simples'|trans }}" placeholder="{{ (simples ? 'voto.assembleia.gestor.form.nome_exemplo_simples' : 'voto.assembleia.gestor.form.nome_exemplo')|trans }}" value="{{ input.titulo }}"></label>
-                <label class="vL">{{ _self.troca('pauta', simples) }}<input class="vF" name="{{ primeira.id ? 'pauta_titulo[' ~ primeira.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" required data-voto-primeira-pauta placeholder="{{ cenario.exemploDePauta }}" value="{{ primeira.nome }}"></label>
+                <label class="vL">{{ _self.troca('pauta', simples) }}<input class="vF" name="{{ primeira.id ? 'pauta_titulo[' ~ primeira.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" required data-voto-primeira-pauta data-voto-falta="{{ 'voto.assembleia.gestor.form.falta_pauta'|trans }}" placeholder="{{ cenario.exemploDePauta }}" value="{{ primeira.nome }}"></label>
                 <div class="voto-outras-pautas" data-voto-outras-pautas{{ simples and outras is empty ? ' hidden' }}>
                     <b>{{ 'voto.assembleia.gestor.form.outras_pautas'|trans }}</b>
                     <div class="voto-outras-pautas-texto">{{ 'voto.assembleia.gestor.form.outras_pautas_texto'|trans }}</div>

@@ -193,6 +193,22 @@
         }
     });
 
+    /* Seguir com um campo em branco: a frase do desenho aparece no campo. "Salvar e sair" (formnovalidate) grava como está. */
+    form.addEventListener('click', function (evento) {
+        if (!evento.target.closest('button[name="depois"]')) {
+            return;
+        }
+        todos('[data-voto-falta]').forEach(function (campo) {
+            var conta = !campo.closest('[hidden]') && !campo.readOnly;
+            campo.setCustomValidity(conta && vazio(campo) ? campo.getAttribute('data-voto-falta') : '');
+        });
+    });
+    form.addEventListener('input', function (evento) {
+        if (evento.target.hasAttribute('data-voto-falta')) {
+            evento.target.setCustomValidity('');
+        }
+    });
+
     /* Campo recusado pelo navegador dentro de "Mais opções" fechado: abre para a pessoa ver qual é. */
     form.addEventListener('invalid', function (evento) {
         var recolhido = evento.target.closest('details');

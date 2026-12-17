@@ -90,6 +90,7 @@
     <div class="vH"><i class="bi bi-activity"></i>{{ a.titulo }}<span class="voto-espaco"></span><span class="vChip voto-chip-claro">{{ ('voto.assembleia.gestor.andamento.' ~ a.situacao())|trans }}</span></div>
     {% if app.request.query.get('publicada') == '1' %}
         <div class="vLin" data-voto-oferta-abertura>
+            {% if a.pautas|length > 1 %}<p data-voto-varias-publicadas>{{ 'voto.assembleia.gestor.conferencia.varias_publicadas'|trans({n: a.pautas|length}) }}</p>{% endif %}
             <b>{{ 'voto.assembleia.gestor.conferencia.abrir_agora'|trans }}</b>
             <p>{{ 'voto.assembleia.gestor.conferencia.escolher_pauta'|trans }}</p>
             {% if a.unidadesParaCorrigir > 0 %}

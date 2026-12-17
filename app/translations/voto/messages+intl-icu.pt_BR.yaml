@@ -388,7 +388,7 @@ voto:
                 simples_4: Quem vota
                 simples_5: Enviar e abrir
                 revisao_pauta: 1ª pauta
-                revisao_outras_pautas: Outras pautas desta assembleia
+                revisao_outras_pautas: Já nesta assembleia
                 revisao_peso_fracao: Com peso da lista
                 revisao_peso_unidade: Um voto por eleitor
                 revisao_sigilo: Sigilo
@@ -483,6 +483,7 @@ voto:
                 alterar: Alterar
                 alterar_campo: 'Alterar {campo}'
                 abrir_agora: Deseja abrir a votação agora?
+                varias_publicadas: '{n} pautas publicadas nesta assembleia. Na hora, a mesa libera todas de uma vez ou uma de cada vez.'
                 escolher_pauta: Escolha abaixo a pauta, a convocação e o prazo para começar a receber votos.
                 escolher: Escolher pauta
                 agora_nao: Agora não
@@ -540,6 +541,9 @@ voto:
                 outras_pautas: Outras pautas da mesma assembleia (opcional)
                 outras_pautas_texto: 'Cada pauta é votada em separado e nasce com as mesmas regras, a mesma lista de aptos e a mesma equipe desta aqui. Na assembleia, a mesa libera todas de uma vez ou uma de cada vez.'
                 nome_da_pauta: Nome da pauta
+                falta_entidade: Informe a entidade.
+                falta_pauta: Informe o nome da 1ª pauta.
+                falta_nome_da_pauta: Dê um nome a cada pauta ou remova a linha em branco.
                 remover_pauta: Remover esta pauta
                 adicionar_pauta: Adicionar pauta
                 outra_pauta_exemplo_1: Orçamento e taxa condominial de 2027
@@ -591,6 +595,8 @@ voto:
                 sigilo_aberto_vivo: 'Aberto: nominal, visível em tempo real'
                 sigilo_aviso: 'No voto aberto, o nome e o voto de cada pessoa ficam visíveis. Use somente quando o estatuto, a convenção ou o regulamento permitir. O eleitor é avisado antes de votar.'
                 modo_horario: 'Abertura e encerramento'
+                confira_horario: Confira o início e o encerramento.
+                inicio_futuro: 'O início precisa ser uma data futura. Para abrir na hora, escolha Conduzidos pela mesa.'
                 modo_horario_programado: 'Programados no horário'
                 modo_horario_mesa: 'Conduzidos pela mesa'
                 abre_em: Início
@@ -914,6 +920,7 @@ voto:
                 remover_linha: Remover linha
                 salvar_tabela: Salvar a lista
                 opcao_avancada: Opção avançada (colar a lista ou importar planilha)
+                quem_nao_consta: Envie planilha XLSX ou CSV. Quem não consta na lista não vê a votação.
                 texto_tabela: 'Preencha uma linha para cada {unidade} que pode votar: a identificação, o nome de quem vota e o e-mail para onde vai o link. Use "Adicionar linha" para incluir mais. Quem já está na lista não é repetido.'
                 campo_responsavel: Responsável
                 campo_email: E-mail
