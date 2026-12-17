@@ -547,6 +547,9 @@
 .pe-rede { margin-left: 6px; color: var(--pe-link); font-size: 13px; line-height: 1; vertical-align: middle; cursor: help; }
 .pe-lin:hover .pe-rede { color: #fff; }
 @media print { .pe-rede { display: none; } }
+/* "Sim" da coluna Reconhecimento facial (mesmo desenho, L164): só o ícone; a dica por batida fica no `title` da célula. */
+.pe-facial-sim { color: var(--pe-link); font-size: 13px; line-height: 1; cursor: help; }
+.pe-lin:hover .pe-facial-sim { color: #fff; }
 /* Ícone ou sinal sozinho que se explica na dica (js/ponto-dica.js): ao passar o mouse, no foco e no toque. Na tela de
    toque, `pointer`: sem ele o iPhone não gera o clique que abre a dica. O `.pe-tab` vence o `cursor` do `.pe-aj`. */
 .pe-tab .pe-dica { cursor: help; }
