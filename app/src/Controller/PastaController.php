@@ -479,7 +479,7 @@ class PastaController extends AbstractController
     #[Route('/{id}', name: 'pasta_show', methods: ['GET'])]
     // Endereço pelo número da pasta (pedido M2, 17/12/2026): o NumeroDaPastaNoEnderecoListener troca `numero` por `id` e
     // `_route` por `pasta_show` antes das barreiras, então esta MESMA ação responde, com as mesmas proteções.
-    #[Route('/numero/{numero}', name: 'pasta_show_por_numero', requirements: ['numero' => '[^/]+'], methods: ['GET'], priority: 10)]
+    #[Route('/numero/{numero}', name: 'pasta_show_por_numero', requirements: ['numero' => PastaPeloNumero::REQUISITO_DO_NUMERO], methods: ['GET'], priority: 10)]
     public function show(
         Pasta $pasta,
         PastaPeloNumero $pastaPeloNumero,

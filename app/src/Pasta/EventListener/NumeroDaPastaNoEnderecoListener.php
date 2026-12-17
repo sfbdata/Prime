@@ -11,7 +11,6 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
@@ -24,12 +23,14 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * veem exatamente o que veem em `/pasta/{id}`; a rota nova não tem como ser um atalho que fura proteção.
  *
  * Prioridade 4: depois do firewall e do escritório da sessão, antes das barreiras de prioridade 3 e 2 que leem a rota.
- * Sem escritório ou sem pasta única com esse número: 404 (o mesmo de pasta de outro escritório).
+ * Sem escritório ou sem pasta única com esse número: a rota canônica com id 0, e o 404 vem da própria ação, depois das
+ * travas (o mesmo de pasta de outro escritório ou id inexistente).
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
 final class NumeroDaPastaNoEnderecoListener
 {
     private const SUFIXO = '_por_numero';
+    private const ID_QUE_NAO_EXISTE = 0;
 
     public function __construct(
         private readonly Security $security,
@@ -52,11 +53,12 @@ final class NumeroDaPastaNoEnderecoListener
 
         $tenant = $this->security->getUser() instanceof User ? $this->tenantContext->getCurrentTenant() : null;
         $pasta  = $tenant !== null ? $this->pastaPeloNumero->resolver((string) $request->attributes->get('numero'), $tenant) : null;
-        if ($pasta === null) {
-            throw new NotFoundHttpException('Pasta não encontrada.');
-        }
 
-        $this->reescrever($request, substr($rota, 0, -strlen(self::SUFIXO)), (int) $pasta->getId());
+        // Sem pasta única não se lança 404 aqui: isso responderia ANTES das travas de prioridade 3 e 2 (módulo desligado,
+        // produto, escritório inativo, acesso restrito) e quem está barrado descobriria se o número existe. Troca-se
+        // para a rota canônica com o id 0, que nenhuma pasta tem: o pedido passa pelas mesmas travas e termina no
+        // mesmo 404 do id inexistente (a trava do módulo responde igual para número que existe e que não existe).
+        $this->reescrever($request, substr($rota, 0, -strlen(self::SUFIXO)), $pasta !== null ? (int) $pasta->getId() : self::ID_QUE_NAO_EXISTE);
     }
 
     private function reescrever(Request $request, string $rotaPorId, int $id): void

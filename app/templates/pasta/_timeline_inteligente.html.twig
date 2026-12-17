@@ -35,6 +35,7 @@
 
 <aside class="ps-tl" id="psTimeline" role="dialog" aria-modal="true"
        aria-labelledby="psTimelineTitulo" aria-hidden="true"
+       data-caminhos-da-pasta="{{ ([path('pasta_show', {id: pasta.id})]|merge(numeroNoEndereco|default(null) is not null ? [path('pasta_show_por_numero', {numero: numeroNoEndereco})] : []))|json_encode }}"
        data-url="{{ path('pasta_timeline', {id: pasta.id}) }}"
        data-visita-url="{{ path('pasta_timeline_visita', {id: pasta.id}) }}"
        data-visita-token="{{ csrf_token('pasta_timeline_visita_' ~ pasta.id) }}">

@@ -21,6 +21,13 @@ use App\Pasta\Repository\PastaRepository;
  */
 final class PastaPeloNumero
 {
+    /**
+     * O que a rota `*_por_numero` aceita no `{numero}`: um segmento só, sem barra (12/2020 não cabe num caminho).
+     * As 3 rotas usam esta constante e `enderecoPeloNumero` confere por ela, para a tela nunca pedir à rota um valor
+     * que ela recusa (o `path()` lançaria e a tela daria 500).
+     */
+    public const REQUISITO_DO_NUMERO = '[^/]+';
+
     public function __construct(private readonly PastaRepository $pastas)
     {
     }
@@ -43,13 +50,13 @@ final class PastaPeloNumero
 
     /**
      * O número da pasta serve de endereço dela? Só quando resolve para ELA mesma (único e vivo, ou a única da lixeira).
-     * Devolve o número para o endereço, ou `null`.
+     * Devolve o número para o endereço, ou `null` (também quando a rota não aceitaria o número, como "12/2020").
      */
     public function enderecoPeloNumero(Pasta $pasta, Tenant $tenant): ?string
     {
         $nup = $pasta->getNup();
-        if ($nup === null || trim($nup) === '') {
-            return null;
+        if ($nup === null || preg_match('#^' . self::REQUISITO_DO_NUMERO . '$#Du', trim($nup)) !== 1) {
+            return null; // vazio ou com "/": a pasta segue abrindo só por id
         }
 
         return $this->resolver($nup, $tenant)?->getId() === $pasta->getId() ? trim($nup) : null;

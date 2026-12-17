@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Pasta\Functional;
 
 use App\Entity\Tenant\Tenant;
+use App\Master\Entity\RecursoEstado;
 use App\Pasta\EventListener\NumeroDaPastaNoEnderecoListener;
 use App\Pasta\Entity\Pasta;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -319,6 +320,100 @@ final class PastaPeloNumeroNoEnderecoTest extends JusPrimeWebTestCase
         self::assertStringContainsString('<title>7016 | ', $html);
         self::assertStringContainsString('data-endereco="/pasta/numero/7016/resumo/imprimir"', $html);
         self::assertStringNotContainsString('pasta-endereco-pelo-numero.js', $fragmento);
+    }
+
+    #[TestDox('número com barra (12/2020): as 3 telas abrem normalmente por id, sem 500 e sem o endereço pelo número')]
+    public function testNumeroComBarraNuncaDerrubaATela(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $pasta = $this->comNumero($this->criarPasta($tenant), '12/2020');
+        $this->entrar($primario, $tenant);
+
+        foreach (['', '/peticionar', '/resumo/imprimir?secao=resumo'] as $sufixo) {
+            [$status, , $html] = $this->pegar('/pasta/' . $pasta->getId() . $sufixo);
+
+            self::assertSame(200, $status, 'tela ' . $sufixo);
+            self::assertStringNotContainsString('pasta-endereco-pelo-numero.js', $html, 'tela ' . $sufixo);
+        }
+    }
+
+    #[TestDox('número em branco ou só com espaços também não vira endereço')]
+    public function testNumeroEmBranco(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $pasta = $this->comNumero($this->criarPasta($tenant), '   ');
+        $this->entrar($primario, $tenant);
+
+        [$status, , $html] = $this->pegar('/pasta/' . $pasta->getId());
+
+        self::assertSame(200, $status);
+        self::assertStringNotContainsString('pasta-endereco-pelo-numero.js', $html);
+    }
+
+    #[TestDox('módulo desligado: número que existe e número que não existe dão a MESMA resposta (não revela o número)')]
+    public function testModuloDesligadoNaoRevelaONumero(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $this->comNumero($this->criarPasta($tenant), '7020');
+        $estado = new RecursoEstado('expedientes');
+        $estado->desativar('Revisão', null, null, new \DateTimeImmutable());
+        $this->em()->persist($estado);
+        $this->em()->flush();
+        $this->entrar($primario, $tenant);
+
+        [$statusExiste, , $htmlExiste]   = $this->pegar('/pasta/numero/7020');
+        [$statusNao, , $htmlNao]         = $this->pegar('/pasta/numero/7999');
+
+        self::assertSame(503, $statusExiste);
+        self::assertSame($statusExiste, $statusNao);
+        self::assertSame($htmlExiste, $htmlNao);
+    }
+
+    #[TestDox('sem pasta única o 404 é o do id inexistente (id 0 passa pelos mesmos portões, sem erro)')]
+    public function testSemPastaUnicaDaOMesmo404DoIdInexistente(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $this->entrar($primario, $tenant);
+
+        [$statusNumero] = $this->pegar('/pasta/numero/NAOEXISTE');
+        [$statusId]     = $this->pegar('/pasta/999999999');
+
+        self::assertSame(404, $statusNumero);
+        self::assertSame($statusId, $statusNumero);
+    }
+
+    #[TestDox('a volta do painel do Expediente reconhece a pasta pelos dois endereços e só eles')]
+    public function testVoltaDoExpedienteReconheceOsDoisEnderecos(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $this->entrar($primario, $tenant);
+
+        $this->client->request('GET', '/expediente');
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertSame(1, preg_match('#function voltouDePastaShow\(\).*?return /(.*?)/\.test\(ref\.pathname\);#s', $html, $m), 'o teste do referrer está na página');
+        $regex = '#' . str_replace('\\/', '/', $m[1]) . '#';
+
+        foreach (['/pasta/7', '/pasta/numero/1465', '/pasta/numero/10A'] as $aceita) {
+            self::assertSame(1, preg_match($regex, $aceita), $aceita);
+        }
+        foreach (['/pasta', '/pasta/7/peticionar', '/pasta/numero/1465/peticionar', '/pasta/numero/1465/resumo/imprimir', '/pasta/numero/'] as $recusa) {
+            self::assertSame(0, preg_match($regex, $recusa), $recusa);
+        }
+    }
+
+    #[TestDox('a timeline recebe os dois caminhos da pasta quando o número vale como endereço, e só o do id quando não vale')]
+    public function testTimelineRecebeOsCaminhos(): void
+    {
+        [$primario, $tenant] = $this->criarEscritorio();
+        $unica = $this->comNumero($this->criarPasta($tenant), '7030');
+        $barra = $this->comNumero($this->criarPasta($tenant), '12/2030');
+        $this->entrar($primario, $tenant);
+
+        [, , $html] = $this->pegar('/pasta/' . $unica->getId());
+        self::assertStringContainsString('data-caminhos-da-pasta="[&quot;\/pasta\/' . $unica->getId() . '&quot;,&quot;\/pasta\/numero\/7030&quot;]"', $html);
+
+        [, , $html] = $this->pegar('/pasta/' . $barra->getId());
+        self::assertStringContainsString('data-caminhos-da-pasta="[&quot;\/pasta\/' . $barra->getId() . '&quot;]"', $html);
     }
 
     #[TestDox('o nome da rota não pode furar proteção: nenhuma rota `*_por_numero` existe fora das três declaradas')]

@@ -75,4 +75,14 @@ final class PastaPeloNumeroTest extends TestCase
         self::assertNull($this->servico([$a, $this->pasta(11)])->enderecoPeloNumero($a, new Tenant()));
         self::assertNull($this->servico([$this->pasta(11)])->enderecoPeloNumero($a, new Tenant()));
     }
+
+    public function testNumeroQueARotaNaoAceitaNaoViraEndereco(): void
+    {
+        foreach (['12/2020', '', '   '] as $nup) {
+            $pasta = $this->pasta(10);
+            $pasta->setNup($nup);
+
+            self::assertNull($this->servico([$pasta])->enderecoPeloNumero($pasta, new Tenant()), "[$nup]");
+        }
+    }
 }

@@ -113,7 +113,7 @@ final class PastaResumoController extends AbstractController
     #[Route(
         '/numero/{numero}/resumo/imprimir',
         name: 'pasta_resumo_imprimir_por_numero',
-        requirements: ['numero' => '[^/]+'],
+        requirements: ['numero' => PastaPeloNumero::REQUISITO_DO_NUMERO],
         methods: ['GET'],
         priority: 10,
     )]

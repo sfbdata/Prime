@@ -79,7 +79,7 @@ final class PeticionarController extends AbstractController
 
     #[Route('/{id}/peticionar', name: 'pasta_peticionar', methods: ['GET'])]
     // Endereço pelo número da pasta (pedido M2): ver NumeroDaPastaNoEnderecoListener.
-    #[Route('/numero/{numero}/peticionar', name: 'pasta_peticionar_por_numero', requirements: ['numero' => '[^/]+'], methods: ['GET'], priority: 10)]
+    #[Route('/numero/{numero}/peticionar', name: 'pasta_peticionar_por_numero', requirements: ['numero' => PastaPeloNumero::REQUISITO_DO_NUMERO], methods: ['GET'], priority: 10)]
     public function show(Pasta $pasta, PastaPeloNumero $pastaPeloNumero): Response
     {
         /** @var User $currentUser */
