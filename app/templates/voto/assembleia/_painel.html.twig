@@ -1,10 +1,12 @@
 {#
-    Aba "Gestão eleitoral" de /voto (embutida por render(controller()) de AssembleiaController::painel): a barra
-    com "Nova assembleia" (desenho L189, .vC com o botão vB vP bi-plus-lg) e "Mostrar arquivadas (N)" / "Ocultar arquivadas"
-    (bi-archive / bi-eye-slash, por parâmetro de URL, sem JS), a barra de seleção em lote do desenho (.vSelBar, L241:
+    Aba "Gestão eleitoral" de /voto (embutida por render(controller()) de AssembleiaController::painel): no topo
+    (desenho de 17/12/26) a barra com "Nova assembleia" (.vB.vP bi-plus-lg), "Perfis" e o papel timbrado; a segunda linha do
+    desenho ("Votação" e "Atuando como") é "apenas para demonstração" e não existe aqui. Depois os KPIs e o cartão "Votações"
+    (.vH bi-activity) com "Mostrar arquivadas (N)" / "Ocultar arquivadas" (bi-archive / bi-eye-slash, por parâmetro de URL,
+    sem JS), a barra de seleção em lote do desenho (.vSelBar, L241:
     "Selecionar todas" / "N selecionada(s)", "Arquivar (n)", "Excluir (n)", "Limpar seleção", com as faixas de confirmação
     de arquivar e de excluir; public/js/voto-ciclo.js) e as assembleias agrupadas por entidade (F1-4, desenho 18):
-    KPIs clicáveis (.vKpiB, com o painel de lista), filtros .vFil num .vC próprio (formulário GET: funciona sem JavaScript),
+    KPIs clicáveis (.vKpiB, com o painel de lista), filtros .vFil no mesmo cartão (formulário GET: funciona sem JavaScript),
     grupos .vGr com a entidade (.vGrH: nome, CNPJ e resumo) e cada assembleia num .vC próprio, aberto pelo evento (.vEvH).
     Contexto: `painel` (PainelAgrupado), `kpis` (KpisDoPainel), `kpi` (abe | ced | ''), `filtro` (FiltroDoPainel), `agora`,
     `arquivadas` (bool: mostra também as arquivadas e as pautas retiradas) e `totalArquivadas` (int: assembleias
@@ -20,6 +22,14 @@
     ced: {titulo: 'voto.assembleia.gestor.kpi.titulo_cedulas'|trans, linhas: kpis.cedulas, atalho: 'voto.assembleia.gestor.kpi.resultados'|trans, aba: 'tra'},
 } %}
 <div class="voto-painel" data-aba="ges">
+    <div class="vC voto-barra">
+        <a class="vB vP" href="{{ path('voto_assembleia_nova') }}"><i class="bi bi-plus-lg"></i>{{ 'voto.assembleia.gestor.nova'|trans }}</a>
+        {% if voto_gere_equipe() %}
+            <a class="vB" href="{{ path('voto_equipe_index') }}"><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.sub.perfis'|trans }}</a>
+        {% endif %}
+        <span class="voto-espaco"></span>
+        {% include 'voto/assembleia/_timbre_da_ata.html.twig' only %}
+    </div>
     <div class="vKpis" id="voto-kpis">
         {% for id, rotulo in {abe: 'voto.assembleia.gestor.kpi.abertas'|trans, ced: 'voto.assembleia.gestor.kpi.cedulas'|trans} %}
             <a class="vKpi vKpiB{{ kpi == id ? ' vKpiOn' : '' }}" data-voto-kpi="{{ id }}"{% if kpi == id %} aria-current="true"{% endif %} title="{{ 'voto.assembleia.gestor.kpi.ver_detalhes'|trans }}" href="{{ path('voto_index', kpi == id ? consulta|merge({_fragment: 'voto-kpis'}) : consulta|merge({kpi: id, _fragment: 'voto-kpis'})) }}"><b>{{ id == 'abe' ? kpis.votacoesAbertas : kpis.totalDeCedulas }}</b><span>{{ rotulo }}</span><i class="bi bi-chevron-right vKpiS" aria-hidden="true"></i></a>
@@ -47,47 +57,41 @@
             {% if k.linhas|length > 60 %}<div class="vLin voto-kpi-mais">{{ 'voto.assembleia.gestor.kpi.mostrando'|trans({n: 60, total: k.linhas|length}) }}</div>{% endif %}
         </div>
     {% endif %}
-    <div class="vC voto-barra">
-        <a class="vB vP" href="{{ path('voto_assembleia_nova') }}"><i class="bi bi-plus-lg"></i>{{ 'voto.assembleia.gestor.nova'|trans }}</a>
-        {% if voto_gere_equipe() %}
-            <a class="vB" href="{{ path('voto_equipe_index') }}"><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.sub.perfis'|trans }}</a>
-        {% endif %}
-        <span class="voto-espaco"></span>
-        {% if totalArquivadas > 0 or arquivadas %}
-            <a class="vB" data-voto-arquivadas aria-pressed="{{ arquivadas ? 'true' : 'false' }}" href="{{ path('voto_index', arquivadas ? {aba: 'ges'} : {aba: 'ges', arquivadas: 1}) }}"><i class="bi {{ arquivadas ? 'bi-eye-slash' : 'bi-archive' }}"></i>{{ arquivadas ? 'voto.assembleia.gestor.arquivar.ocultar'|trans : 'voto.assembleia.gestor.arquivar.mostrar'|trans({n: totalArquivadas}) }}</a>
-        {% endif %}
-        {% include 'voto/assembleia/_timbre_da_ata.html.twig' only %}
-    </div>
-    {% if painel.grupos|length > 0 %}
-        <div class="vC voto-lote" data-voto-lote>
-            <div class="vSelBar">
-                <label class="voto-lote-todas"><input type="checkbox" class="vSel" data-voto-lote-todas><span data-voto-lote-tx data-todas="{{ 'voto.assembleia.gestor.lote.selecionar_todas'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.selecionadas'|trans({n: '{n}'}) }}">{{ 'voto.assembleia.gestor.lote.selecionar_todas'|trans }}</span></label>
-                <span class="voto-lote-acoes" data-voto-lote-acoes hidden>
-                    <span class="voto-espaco"></span>
-                    <button type="button" class="vB" data-voto-lote-pedir="arquivar" data-vazio="{{ 'voto.assembleia.gestor.lote.nenhuma_arquivar'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.arquivar'|trans({n: '{n}'}) }}"><i class="bi bi-archive"></i><span></span></button>
-                    <button type="button" class="vB vD" data-voto-lote-pedir="excluir" data-vazio="{{ 'voto.assembleia.gestor.lote.nenhuma_excluir'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.excluir'|trans({n: '{n}'}) }}"><i class="bi bi-trash"></i><span></span></button>
-                    <button type="button" class="vB" data-voto-lote-limpar>{{ 'voto.assembleia.gestor.lote.limpar'|trans }}</button>
-                </span>
-            </div>
-            <form method="post" action="{{ path('voto_assembleia_lote_arquivar') }}" class="vLin voto-faixa-pergunta voto-lote-arquivar" data-voto-lote-form="arquivar" data-voto-exige-motivo="{{ 'voto.assembleia.gestor.lote.motivo_curto'|trans }}" hidden>
-                <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_lote') }}">
-                <div class="voto-faixa-titulo voto-lote-texto"><b data-voto-lote-titulo data-modelo="{{ 'voto.assembleia.gestor.lote.arquivar_titulo'|trans({n: '{n}'}) }}"></b> <span data-voto-lote-obs data-modelo-fora="{{ 'voto.assembleia.gestor.lote.fora'|trans({n: '{n}'}) }}" data-modelo-aberta="{{ 'voto.assembleia.gestor.lote.arquivar_aberta'|trans }}"></span> {{ 'voto.assembleia.gestor.lote.arquivar_texto'|trans }}</div>
-                <label class="vL voto-faixa-motivo">{{ 'voto.assembleia.gestor.lote.motivo'|trans }}<input class="vF" name="motivo" maxlength="200" autocomplete="off" placeholder="{{ 'voto.assembleia.gestor.lote.exemplo'|trans }}"></label>
-                <button type="button" class="vB" data-voto-lote-cancelar>{{ 'voto.assembleia.gestor.lote.cancelar'|trans }}</button>
-                <button type="submit" class="vB vP"><i class="bi bi-archive"></i>{{ 'voto.assembleia.gestor.lote.arquivar_sim'|trans }}</button>
-            </form>
-            <form method="post" action="{{ path('voto_assembleia_lote_excluir') }}" class="vLin voto-faixa-pergunta voto-lote-excluir" data-voto-lote-form="excluir" hidden>
-                <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_lote') }}">
-                <div class="voto-lote-texto"><b data-voto-lote-titulo data-modelo="{{ 'voto.assembleia.gestor.lote.excluir_titulo'|trans({n: '{n}'}) }}"></b> <span data-voto-lote-obs data-modelo-fora="{{ 'voto.assembleia.gestor.lote.fora'|trans({n: '{n}'}) }}"></span> {{ 'voto.assembleia.gestor.lote.excluir_obs'|trans }}</div>
-                <button type="button" class="vB" data-voto-lote-cancelar>{{ 'voto.assembleia.gestor.lote.cancelar'|trans }}</button>
-                <button type="submit" class="vB vD"><i class="bi bi-trash"></i>{{ 'voto.assembleia.gestor.lote.excluir_sim'|trans }}</button>
-            </form>
-        </div>
-    {% endif %}
     {# Pedido M1.1 (24/11, aprovado): o desenho 18 emendava filtro e assembleias num .vC só; agora o filtro tem cartão
        próprio e cada assembleia é um .vC separado, com 12px entre os cartões, como nas abas Votar e Resultados. #}
     <div class="voto-gestao">
         <div class="vC voto-gestao-filtro">
+            <div class="vH"><i class="bi bi-activity"></i>{{ 'voto.assembleia.gestor.painel.votacoes'|trans }}<span class="voto-espaco"></span>
+                {% if totalArquivadas > 0 or arquivadas %}
+                    <a class="vB voto-arquivadas" data-voto-arquivadas aria-pressed="{{ arquivadas ? 'true' : 'false' }}" href="{{ path('voto_index', arquivadas ? {aba: 'ges'} : {aba: 'ges', arquivadas: 1}) }}"><i class="bi {{ arquivadas ? 'bi-eye-slash' : 'bi-archive' }}"></i>{{ arquivadas ? 'voto.assembleia.gestor.arquivar.ocultar'|trans : 'voto.assembleia.gestor.arquivar.mostrar'|trans({n: totalArquivadas}) }}</a>
+                {% endif %}
+            </div>
+            {% if painel.grupos|length > 0 %}
+                <div class="voto-lote" data-voto-lote>
+                    <div class="vSelBar">
+                        <label class="voto-lote-todas"><input type="checkbox" class="vSel" data-voto-lote-todas><span data-voto-lote-tx data-todas="{{ 'voto.assembleia.gestor.lote.selecionar_todas'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.selecionadas'|trans({n: '{n}'}) }}">{{ 'voto.assembleia.gestor.lote.selecionar_todas'|trans }}</span></label>
+                        <span class="voto-lote-acoes" data-voto-lote-acoes hidden>
+                            <span class="voto-espaco"></span>
+                            <button type="button" class="vB" data-voto-lote-pedir="arquivar" data-vazio="{{ 'voto.assembleia.gestor.lote.nenhuma_arquivar'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.arquivar'|trans({n: '{n}'}) }}"><i class="bi bi-archive"></i><span></span></button>
+                            <button type="button" class="vB vD" data-voto-lote-pedir="excluir" data-vazio="{{ 'voto.assembleia.gestor.lote.nenhuma_excluir'|trans }}" data-modelo="{{ 'voto.assembleia.gestor.lote.excluir'|trans({n: '{n}'}) }}"><i class="bi bi-trash"></i><span></span></button>
+                            <button type="button" class="vB" data-voto-lote-limpar>{{ 'voto.assembleia.gestor.lote.limpar'|trans }}</button>
+                        </span>
+                    </div>
+                    <form method="post" action="{{ path('voto_assembleia_lote_arquivar') }}" class="vLin voto-faixa-pergunta voto-lote-arquivar" data-voto-lote-form="arquivar" data-voto-exige-motivo="{{ 'voto.assembleia.gestor.lote.motivo_curto'|trans }}" hidden>
+                        <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_lote') }}">
+                        <div class="voto-faixa-titulo voto-lote-texto"><b data-voto-lote-titulo data-modelo="{{ 'voto.assembleia.gestor.lote.arquivar_titulo'|trans({n: '{n}'}) }}"></b> <span data-voto-lote-obs data-modelo-fora="{{ 'voto.assembleia.gestor.lote.fora'|trans({n: '{n}'}) }}" data-modelo-aberta="{{ 'voto.assembleia.gestor.lote.arquivar_aberta'|trans }}"></span> {{ 'voto.assembleia.gestor.lote.arquivar_texto'|trans }}</div>
+                        <label class="vL voto-faixa-motivo">{{ 'voto.assembleia.gestor.lote.motivo'|trans }}<input class="vF" name="motivo" maxlength="200" autocomplete="off" placeholder="{{ 'voto.assembleia.gestor.lote.exemplo'|trans }}"></label>
+                        <button type="button" class="vB" data-voto-lote-cancelar>{{ 'voto.assembleia.gestor.lote.cancelar'|trans }}</button>
+                        <button type="submit" class="vB vP"><i class="bi bi-archive"></i>{{ 'voto.assembleia.gestor.lote.arquivar_sim'|trans }}</button>
+                    </form>
+                    <form method="post" action="{{ path('voto_assembleia_lote_excluir') }}" class="vLin voto-faixa-pergunta voto-lote-excluir" data-voto-lote-form="excluir" hidden>
+                        <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_lote') }}">
+                        <div class="voto-lote-texto"><b data-voto-lote-titulo data-modelo="{{ 'voto.assembleia.gestor.lote.excluir_titulo'|trans({n: '{n}'}) }}"></b> <span data-voto-lote-obs data-modelo-fora="{{ 'voto.assembleia.gestor.lote.fora'|trans({n: '{n}'}) }}"></span> {{ 'voto.assembleia.gestor.lote.excluir_obs'|trans }}</div>
+                        <button type="button" class="vB" data-voto-lote-cancelar>{{ 'voto.assembleia.gestor.lote.cancelar'|trans }}</button>
+                        <button type="submit" class="vB vD"><i class="bi bi-trash"></i>{{ 'voto.assembleia.gestor.lote.excluir_sim'|trans }}</button>
+                    </form>
+                </div>
+            {% endif %}
             <form class="vFil" method="get" action="{{ path('voto_index') }}" data-voto-filtros>
                 <input type="hidden" name="aba" value="ges">
                 {% if arquivadas %}<input type="hidden" name="arquivadas" value="1">{% endif %}

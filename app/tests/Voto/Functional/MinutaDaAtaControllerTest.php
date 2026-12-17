@@ -25,6 +25,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -241,19 +242,20 @@ final class MinutaDaAtaControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString('voto-minuta.js', (string) $painel->html());
     }
 
-    #[TestDox('Linha da pauta encerrada: formulário da minuta só dela, apontando para a rota da pauta; pauta aguardando não tem')]
+    #[TestDox('Pauta encerrada: a minuta só dela (Word e PDF) mora no menu de três pontos; pauta cancelada não tem')]
     public function testBotaoNaLinhaDaPauta(): void
     {
         [$a, $encerrada, $cancelada] = $this->cenario();
 
         $painel = $this->client->request('GET', '/voto?aba=ges');
 
-        $form = $painel->filter('#pauta-' . $encerrada->getId() . ' form.voto-minuta[data-voto-minuta]');
-        self::assertCount(1, $form);
-        self::assertSame($this->urlDaPauta($a, $encerrada, 'docx'), $form->attr('action'));
-        self::assertSame($this->urlDaPauta($a, $encerrada, 'pdf'), $form->filter('button[formaction]')->attr('formaction'));
-        self::assertSame('Minuta de ata', trim($form->filter('button.vB.vP')->text()));
-        self::assertCount(0, $painel->filter('#pauta-' . $cancelada->getId() . ' form.voto-minuta'));
+        $forms = $painel->filter('#pauta-' . $encerrada->getId() . ' > .voto-pauta-topo .vKm > form[data-voto-minuta]');
+        self::assertSame([$this->urlDaPauta($a, $encerrada, 'docx'), $this->urlDaPauta($a, $encerrada, 'pdf')], $forms->each(static fn (Crawler $f): string => (string) $f->attr('action')));
+        self::assertSame(['Minuta de ata', 'Minuta em PDF'], $forms->each(static fn (Crawler $f): string => trim($f->text())));
+        self::assertSame(['', 'sem-timbre'], $forms->each(static fn (Crawler $f): string => (string) $f->attr('data-voto-minuta')), 'o papel timbrado só vale no .docx');
+        self::assertSame('Minuta de ata gerada.', $forms->attr('data-voto-sucesso'));
+        self::assertCount(0, $painel->filter('.voto-pauta form.voto-minuta'), 'a minuta da pauta saiu da linha');
+        self::assertCount(0, $painel->filter('#pauta-' . $cancelada->getId() . ' form[data-voto-minuta]'));
     }
 
     #[TestDox('Minuta de uma votação só: traz só ela (e as retiradas), com a mesma guarda e nome próprio')]

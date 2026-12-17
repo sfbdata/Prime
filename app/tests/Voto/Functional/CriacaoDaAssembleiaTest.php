@@ -136,6 +136,7 @@ final class CriacaoDaAssembleiaTest extends JusPrimeWebTestCase
         $caminho = '/voto/assembleias/' . $a->getId() . '/passo/2';
         $pagina = $this->client->request('GET', $caminho);
         self::assertStringContainsString('Conduzida pela mesa', $pagina->filter('[data-voto-regras-mesa]:not([hidden])')->text());
+        self::assertSame('Confira o início e o encerramento.', $pagina->filter('input[name="abre_em"]')->attr('data-voto-confira'));
         self::assertCount(1, $pagina->filter('details[data-voto-avancadas]:not([open]) input[name="grupos"]'));
         $this->client->submit($pagina->selectButton('Continuar')->form([
             'peso' => 'unidade', 'modo_horario' => 'horario', 'abre_em' => $abre->format('Y-m-d\TH:i'), 'encerra_em' => $abre->format('Y-m-d\T18:00'),
@@ -268,6 +269,11 @@ final class CriacaoDaAssembleiaTest extends JusPrimeWebTestCase
         foreach (['cnpj', 'simulacao', 'rotulo_unidade', 'rotulo_bloco', 'link_sala_virtual', 'link_da_gravacao'] as $campo) {
             self::assertCount(1, $mais->filter('[name="' . $campo . '"]'), $campo);
         }
+        self::assertSame(
+            ['Informe a entidade.', 'Informe o nome da 1ª pauta.', 'Dê um nome a cada pauta ou remova a linha em branco.'],
+            $nova->filter('[data-voto-falta]')->each(static fn (Crawler $c): string => (string) $c->attr('data-voto-falta')),
+            'as frases do campo que falta (a terceira é da linha de pauta que o botão acrescenta)',
+        );
         $id = $this->criar(['rotulo_unidade' => 'Matrícula', 'link_sala_virtual' => 'https://meet.google.com/abc', 'simulacao' => '1']);
         $a = $this->ler($id);
         self::assertSame('Matrícula', $a->getRotuloUnidade());
@@ -288,7 +294,7 @@ final class CriacaoDaAssembleiaTest extends JusPrimeWebTestCase
         });
         $base = '/voto/assembleias/' . $a->getId();
         self::assertSame(['Contas', $base . '/editar'], $linhas['1ª pauta']);
-        self::assertSame(['Obra', $base . '/editar'], $linhas['Outras pautas desta assembleia']);
+        self::assertSame(['Obra', $base . '/editar'], $linhas['Já nesta assembleia']);
         self::assertSame(['Secreto', $base . '/passo/2'], $linhas['Sigilo']);
         self::assertSame(['Conduzida pela mesa', $base . '/passo/2'], $linhas['Quando']);
         self::assertSame(['Um voto por eleitor', $base . '/passo/2'], $linhas['Peso do voto']);

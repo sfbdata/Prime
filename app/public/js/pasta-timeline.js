@@ -426,10 +426,19 @@
 
     // Link para uma aba DESTA pasta (`#push`): troca a aba aqui, sem recarregar — o
     // pasta-show.js só lê o fragmento na carga da página.
+    // A pasta tem dois endereços (/pasta/{id} e /pasta/numero/{número}); o servidor entrega os dois em
+    // data-caminhos-da-pasta e qualquer um deles conta como "esta pasta".
+    function mesmaPasta(caminho) {
+        if (caminho === window.location.pathname) { return true; }
+        var caminhos = [];
+        try { caminhos = JSON.parse(painel.getAttribute('data-caminhos-da-pasta') || '[]'); } catch (x) { return false; }
+        return caminhos.indexOf(caminho) !== -1 && caminhos.indexOf(window.location.pathname) !== -1;
+    }
+
     function irPara(ev, link) {
         var alvo;
         try { alvo = new URL(link, window.location.href); } catch (x) { return; }
-        if (alvo.pathname !== window.location.pathname || !alvo.hash) { return; }
+        if (!mesmaPasta(alvo.pathname) || !alvo.hash) { return; }
         var gatilho = document.getElementById(alvo.hash.slice(1) + '-tab');
         if (!gatilho || !window.bootstrap) { return; }
         ev.preventDefault();

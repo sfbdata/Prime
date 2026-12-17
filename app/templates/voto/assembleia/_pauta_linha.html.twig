@@ -8,13 +8,26 @@
     e ainda não aberta), "Suspender votação", "Retomar votação" e "Cancelar votação" (aberta; as de janela abrem
     _janela_ciclo) e, na pauta retirada, "Desarquivar"; chip Arquivada, Cancelada ou Suspensa (_chip_da_pauta);
     linha "próximo passo" da pauta cancelada e da suspensa; a retirada leva a faixa de arquivada do desenho.
+    Desenho de 17/12/26: "Lista de aptos desta votação" no menu de quem opera; o resultado (texto da aba Resultados, _decisao) sai em
+    verde logo abaixo da participação, seja qual for a decisão (resL do desenho); a minuta só da pauta, que o desenho tirou da linha, mora no menu.
     Casca (histórico excluído, bloco 5): sem menu, barra de participação nem resultado; o cartão mostra a faixa do histórico.
 #}
 {% set token = csrf_token('voto_assembleia_' ~ a.id) %}
 {% set itensMenu = [] %}
 {% set edita = voto_edita(a.id) %}
 {% set casca = a.historicoExcluido %}
+{% if p.encerrada and p.resultado is not null and not casca %}
+    {% set t = 'voto.assembleia.gestor.minuta.' %}
+    {% set avisos = {'data-voto-sucesso': (t ~ 'sucesso')|trans, 'data-voto-sucesso-timbrado': (t ~ 'sucesso_timbrado')|trans, 'data-voto-erro': (t ~ 'falhou')|trans} %}
+    {% set itensMenu = itensMenu|merge([
+        {rotulo: (t ~ 'botao')|trans, icone: 'bi-file-earmark-word', acao: path('voto_assembleia_pauta_minuta', {id: a.id, pauta: p.id, formato: 'docx'}), token: token, form_atributos: avisos|merge({'data-voto-minuta': ''})},
+        {rotulo: (t ~ 'botao_pdf')|trans, icone: 'bi-file-earmark-pdf', acao: path('voto_assembleia_pauta_minuta', {id: a.id, pauta: p.id, formato: 'pdf'}), token: token, form_atributos: avisos|merge({'data-voto-minuta': 'sem-timbre'})},
+    ]) %}
+{% endif %}
 {% if edita and not a.arquivada and not casca %}
+    {% if not p.retirada %}
+        {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu.lista_de_aptos_da_votacao'|trans, icone: 'bi-list-check', href: path('voto_assembleia_unidades', {id: a.id, pauta: p.id})}]) %}
+    {% endif %}
     {% if p.aguardandoAMesa %}
         {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu_ciclo.retirar_ou_cancelar'|trans, icone: 'bi-x-octagon', janela: '#janela-ciclo-' ~ p.id ~ '-ret', destrutivo: true}]) %}
     {% endif %}
@@ -57,6 +70,7 @@
     {% if not casca %}
     <div class="voto-barra-fina"><div style="width:{{ p.pctUnidades }}%;"></div></div>
     <div class="voto-participacao">{% include 'voto/assembleia/_n_de_n.html.twig' with {chave: 'voto.assembleia.gestor.painel.participacao', n: p.votantes, aptos: p.unidadesAptas, outros: {pct: p.pctUnidades}} only %}</div>
+    {% if p.encerrada and p.resultado is not null %}{% include 'voto/assembleia/_decisao.html.twig' with {r: p.resultado} only %}{% endif %}
     {% endif %}
 
     {% if (p.aguardandoAMesa or p.aberta) and not a.arquivada and edita %}
@@ -95,9 +109,6 @@
                 </form>
             {% endif %}
         </div>
-    {% elseif p.encerrada and p.resultado is not null and not casca %}
-        {% include 'voto/assembleia/_decisao.html.twig' with {r: p.resultado} only %}
-        <div class="voto-pauta-acoes">{% include 'voto/assembleia/_minuta_ata.html.twig' with {a: a, p: p} only %}</div>
     {% endif %}
     {# As janelas ficam fora do menu (o menu é escondido); abrem pelos itens com data-voto-janela. #}
     {% if not edita %}

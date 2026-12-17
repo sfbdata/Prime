@@ -409,6 +409,8 @@ final class EquipeDaAssembleiaTest extends JusPrimeWebTestCase
         self::assertSelectorNotExists('#assembleia-' . $a->getId() . ' input[data-voto-lote-item]');
         self::assertSelectorNotExists('#assembleia-' . $a->getId() . ' [data-voto-revelar]');
         self::assertSelectorNotExists('#assembleia-' . $a->getId() . ' form[action*="/duplicar"]');
+        self::assertSelectorNotExists('#assembleia-' . $a->getId() . ' .vPasBt', 'a régua só leva aonde a pessoa opera');
+        self::assertSelectorCount(6, '#assembleia-' . $a->getId() . ' .voto-etapas > li > span.vPas');
     }
 
     #[TestDox('Quem só lê (auditoria) não vê os botões do telão, de /editar e da conferência; a comissão vê')]

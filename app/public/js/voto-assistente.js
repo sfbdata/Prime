@@ -52,6 +52,31 @@
             }
         });
     }
+    /* Seguir para a frente com horário trocado ou vencido: a frase do desenho aparece no campo. Voltar e "Salvar e sair"
+       não passam por aqui; a regra que vale continua no servidor. */
+    if (modo) {
+        form.addEventListener('click', function (evento) {
+            var botao = evento.target.closest('button[name="depois"]');
+            if (!botao) {
+                return;
+            }
+            var inicio = form.querySelector('[name="abre_em"]');
+            var fim = form.querySelector('[name="encerra_em"]');
+            var confere = modo.value === 'horario' && ['passo-3', 'passo-4', 'passo-5'].indexOf(botao.value) >= 0;
+            /* Rascunho antigo com horário que já passou e que ninguém mexeu segue livre, como no servidor. */
+            var mudou = inicio.value !== inicio.defaultValue || fim.value !== fim.defaultValue;
+            var recusa = '';
+            if (confere && (!inicio.value || !fim.value || new Date(fim.value) <= new Date(inicio.value))) {
+                recusa = inicio.getAttribute('data-voto-confira');
+            } else if (confere && mudou && new Date(inicio.value) <= new Date()) {
+                recusa = inicio.getAttribute('data-voto-futuro');
+            }
+            inicio.setCustomValidity(recusa);
+        });
+        form.addEventListener('input', function () {
+            form.querySelector('[name="abre_em"]').setCustomValidity('');
+        });
+    }
     if (sigilo) {
         sigilo.addEventListener('change', function () {
             form.querySelector('[data-voto-regras-sigilo-aviso]').hidden = sigilo.value === '' || sigilo.value === 'secreto';

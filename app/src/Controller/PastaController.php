@@ -16,6 +16,7 @@ use App\Pasta\DTO\CadeadoNaTelaOutput;
 use App\Tarefa\Repository\TarefaRepository;
 use App\Pasta\Service\AcessoAPasta;
 use App\Pasta\Service\TelaDoCadeado;
+use App\Pasta\Service\PastaPeloNumero;
 use App\Pasta\Exception\PastaDeOutroEscritorioException;
 use App\Pasta\Exception\ResponsavelFixoNoAcessoRestritoException;
 use App\Pasta\Exception\SemPermissaoParaVerPastaException;
@@ -476,8 +477,12 @@ class PastaController extends AbstractController
     }
 
     #[Route('/{id}', name: 'pasta_show', methods: ['GET'])]
+    // Endereço pelo número da pasta (pedido M2, 17/12/2026): o NumeroDaPastaNoEnderecoListener troca `numero` por `id` e
+    // `_route` por `pasta_show` antes das barreiras, então esta MESMA ação responde, com as mesmas proteções.
+    #[Route('/numero/{numero}', name: 'pasta_show_por_numero', requirements: ['numero' => PastaPeloNumero::REQUISITO_DO_NUMERO], methods: ['GET'], priority: 10)]
     public function show(
         Pasta $pasta,
+        PastaPeloNumero $pastaPeloNumero,
         ListarAnalisesDaPastaUseCase $listarAnalisesIa,
         DisponibilidadeDeInteligencia $disponibilidadeIa,
         PastaDocumentoFavoritoRepository $favoritosDeDocumento,
@@ -639,6 +644,8 @@ class PastaController extends AbstractController
         return $this->render('pasta/show.html.twig', [
             'pasta'                       => $pasta,
             'numeroDaLapideOcupado'       => $this->numeroDaLapideOcupado($pasta, $tenant),
+            // Número que a barra de endereço passa a mostrar (M2): só quando ele aponta para ESTA pasta e para mais nenhuma.
+            'numeroNoEndereco'            => $tenant !== null ? $pastaPeloNumero->enderecoPeloNumero($pasta, $tenant) : null,
             // Janela "Vincular processo": a sigla do tribunal enquanto se digita sai da tabela do servidor.
             'tribunaisCnj'                => $tribunalCnjResolver->tabelaDeSiglas(),
             'vizinhas'                    => $vizinhas,
