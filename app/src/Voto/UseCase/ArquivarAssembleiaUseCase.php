@@ -32,6 +32,8 @@ final class ArquivarAssembleiaUseCase
             foreach ($assembleia->pautasNaOrdemDaTrava() as $pauta) {
                 $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
             }
+            // Outro arquivamento pode ter confirmado durante a espera: o motivo dele não é trocado pelo deste.
+            $this->assembleias->reler($assembleia);
             $assembleia->arquivar($motivo, $por, $agora);
         });
     }

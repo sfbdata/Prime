@@ -1183,6 +1183,7 @@ voto:
                 retirada: Agenda item withdrawn. Undo it in Election Management, Show archived.
                 arquivada: Vote archived. Use Show archived to see it.
                 desarquivada: Vote unarchived.
+                devolvida: Item returned to the agenda.
                 rascunho_excluido: Draft deleted.
                 simulacao_reiniciada: 'Simulation restarted: votes deleted, back to draft.'
                 simulacao_apagada: Simulation deleted.

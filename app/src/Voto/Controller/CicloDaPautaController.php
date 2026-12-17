@@ -99,7 +99,7 @@ final class CicloDaPautaController extends AbstractController
 
         return $this->executar($request, $id, static function () use ($devolver, $tenant, $id, $pauta, $por): void {
             $devolver->executar($tenant, $id, $pauta, $por);
-        }, 'voto.assembleia.gestor.ciclo.desarquivada');
+        }, 'voto.assembleia.gestor.ciclo.devolvida');
     }
 
     #[Route('/voto/assembleias/{id}/arquivar', name: 'voto_assembleia_arquivar', requirements: ['id' => '\d+'], methods: ['POST'])]

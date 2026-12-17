@@ -1262,6 +1262,7 @@ voto:
                 retirada: Pauta retirada. Desfaça em Gestão eleitoral, Mostrar arquivadas.
                 arquivada: Votação arquivada. Use Mostrar arquivadas para vê-la.
                 desarquivada: Votação desarquivada.
+                devolvida: Pauta devolvida à ordem do dia.
                 rascunho_excluido: Rascunho excluído.
                 simulacao_reiniciada: 'Simulação reiniciada: votos apagados, de volta a rascunho.'
                 simulacao_apagada: Simulação apagada.

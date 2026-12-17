@@ -15,7 +15,9 @@ use App\Voto\Enum\SigiloDoVoto;
 use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
+use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\SerializacaoDaConfiguracao;
+use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\UseCase\ApagarAssembleiaUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -173,6 +175,15 @@ final class ApagarAssembleiaUseCaseTest extends TestCase
 
     private function caso(): ApagarAssembleiaUseCase
     {
-        return new ApagarAssembleiaUseCase($this->assembleias, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->fotosDasCandidaturas());
+        $transacao = $this->createStub(TransacaoDoVoto::class);
+        $transacao->method('executar')->willReturnCallback(static fn (callable $trabalho): mixed => $trabalho());
+
+        return new ApagarAssembleiaUseCase(
+            $this->assembleias,
+            $this->createStub(PautaDaAssembleiaRepository::class),
+            new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())),
+            $transacao,
+            $this->fotosDasCandidaturas(),
+        );
     }
 }
