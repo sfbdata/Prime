@@ -30,7 +30,7 @@
         {% else %}
             <button type="button" class="ae-aumentar" data-espaco-solicitar>{{ 'moldura.aviso_espaco.solicitar'|trans }}</button>
         {% endif %}
-        <button type="button" class="ae-fechar" data-fechar-aviso-espaco title="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}" aria-label="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}">×</button>
+        <button type="button" class="ae-fechar bj-x-popup" data-fechar-aviso-espaco title="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}" aria-label="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}">×</button>
     </div>
 {% endif %}
 {% if pedidosDoMaster %}
@@ -42,6 +42,6 @@
         </div>
         {# L2-M5: os pedidos de espaço moram no painel do Master, seção dos planos. #}
         <a class="ae-aumentar" href="{{ path('master_painel') }}#aba=painel&amp;sec=custos&amp;fin=pag">{{ 'moldura.aviso_espaco.pedidos_analisar'|trans }}</a>
-        <button type="button" class="ae-fechar" data-fechar-aviso-pedidos title="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}" aria-label="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}">×</button>
+        <button type="button" class="ae-fechar bj-x-popup" data-fechar-aviso-pedidos title="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}" aria-label="{{ 'moldura.aviso_espaco.lembrar_amanha'|trans }}">×</button>
     </div>
 {% endif %}

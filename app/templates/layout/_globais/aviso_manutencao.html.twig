@@ -13,5 +13,8 @@
             <b>{{ 'moldura.aviso_manutencao.titulo'|trans }}</b>
             <div>{{ manutencao }}</div>
         </div>
+        {# Pedido M4: X só esconde, e só nesta aba (sessionStorage, por texto do aviso); um aviso novo volta a aparecer. #}
+        <button type="button" class="bj-x-popup" data-fechar-aviso-manutencao aria-label="{{ 'moldura.comum.fechar'|trans }}" title="{{ 'moldura.comum.fechar'|trans }}">×</button>
     </div>
+    <script src="{{ asset('js/aviso-manutencao.js') }}"></script>
 {% endif %}

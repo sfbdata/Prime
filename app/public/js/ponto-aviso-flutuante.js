@@ -77,8 +77,20 @@
         // A subida do desenho recomeça a cada aviso: sem a classe, um quadro, e de novo com ela.
         el.className = 'pe-flutuante';
         void el.offsetWidth;
-        el.className = 'pe-flutuante pe-flutuante--' + tomDoAviso;
+        el.className = 'pe-flutuante bj-tem-x-popup pe-flutuante--' + tomDoAviso;
         el.textContent = String(texto || '');
+        // Pedido M4: o X só esconde o aviso (o mesmo que esperar os 3,4 s).
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'bj-x-popup bj-x-popup--canto bj-x-popup--escuro';
+        x.setAttribute('aria-label', 'Fechar');
+        x.textContent = '\u00d7';
+        x.addEventListener('click', function () {
+            clearTimeout(prazo);
+            el.hidden = true;
+            el.textContent = '';
+        });
+        el.appendChild(x);
         prazo = setTimeout(function () {
             el.hidden = true;
             el.textContent = '';
