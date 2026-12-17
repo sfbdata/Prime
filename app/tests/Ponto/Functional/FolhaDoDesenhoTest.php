@@ -378,6 +378,9 @@ final class FolhaDoDesenhoTest extends JusPrimeWebTestCase
         self::assertSame(['Reconhecimento facial', 'nao', 'Não', 'Entrada: Sim · Saída: Não'], [$nao->attr('data-r'), $nao->attr('data-facial'), trim($nao->text()), $nao->attr('title')]);
         $sim = $this->linha($tela, $comSim)->filter('td:last-child');
         self::assertSame(['Sim', 'Entrada: Sim'], [trim($sim->text()), $sim->attr('title')], 'a batida sem facial não entra na dica');
+        self::assertCount(1, $sim->filter('td > i.bi-person-bounding-box.pe-facial-sim'), 'o "Sim" é só o ícone do desenho');
+        self::assertCount(1, $sim->filter('td > span.visually-hidden'), 'o texto fica para o leitor de tela');
+        self::assertCount(0, $nao->filter('i'), 'o "Não" continua escrito');
         $vazia = $this->linha($tela, $semFacial)->filter('td:last-child');
         self::assertSame(['', null], [trim($vazia->text()), $vazia->attr('title')]);
         self::assertStringContainsString('pe-vazia', (string) $vazia->attr('class'), 'no celular, a vazia some como as outras');
