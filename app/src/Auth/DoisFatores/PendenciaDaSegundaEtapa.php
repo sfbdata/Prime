@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth\DoisFatores;
 
+use App\Security\GoogleAuthenticator;
 use App\Security\UserAuthenticator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -61,7 +62,8 @@ final class PendenciaDaSegundaEtapa
      * O que a tela de login precisa para abrir a janela do código: null sem pendência válida. A vencida
      * sai da sessão aqui, e a tela volta a pedir a senha.
      *
-     * @return array{expiraEm: int, porSenha: bool}|null `expiraEm` em segundos Unix; `porSenha` escolhe o subtítulo
+     * @return array{expiraEm: int, provedor: string}|null `expiraEm` em segundos Unix; `provedor` (senha, google ou
+     *                                                     outro) escolhe o subtítulo, sem levar e-mail nem identificador
      */
     public static function paraATela(Request $request, int $agora): ?array
     {
@@ -80,7 +82,11 @@ final class PendenciaDaSegundaEtapa
 
         return [
             'expiraEm' => $pendencia->desde + self::VALIDADE_EM_SEGUNDOS,
-            'porSenha' => UserAuthenticator::class === $pendencia->autenticador,
+            'provedor' => match ($pendencia->autenticador) {
+                UserAuthenticator::class => 'senha',
+                GoogleAuthenticator::class => 'google',
+                default => 'outro',
+            },
         ];
     }
 

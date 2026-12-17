@@ -31,6 +31,7 @@ entrada:
         janela:
             titulo: Two-step verification
             sub_senha: Password checked. Now the code from your authenticator app.
+            sub_google: Google account checked. Now the code from your authenticator app.
             sub: One more step to confirm it is you.
             texto_codigo: Open the authenticator app and type the six-digit code for the BlueJus account.
             rotulo_codigo: SIX-DIGIT CODE
@@ -63,6 +64,7 @@ entrada:
         entrar: Sign in
         ou: or
         entrar_google: Sign in with Google
+        entrar_google_dica: Sign in with your Google account
         google_nao_configurado: Google sign-in is not set up in this environment yet. Use your email.
         selo_texto: BlueJus has no access to your files or to the contents of your matters.
         sem_conta: Do not have an account?

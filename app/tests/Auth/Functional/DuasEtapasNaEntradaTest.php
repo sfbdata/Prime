@@ -273,7 +273,8 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
 
         self::assertNotNull($tela);
         self::assertEqualsWithDelta(time() + 600, $tela['expiraEm'], 5);
-        self::assertTrue($tela['porSenha']);
+        self::assertSame(['expiraEm', 'provedor'], array_keys($tela), 'nem e-mail nem identificador chegam à tela');
+        self::assertSame('senha', $tela['provedor']);
     }
 
     #[TestDox('Entrar com o Google também pede o código; a conta só é ligada ao Google na conclusão')]
@@ -293,6 +294,10 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         self::assertResponseRedirects('/login');
         self::assertNull($this->recarregar($user)->getGoogleSub());
         self::assertSame($google->sub, $this->pendencia($client)['google']['sub'] ?? null);
+        self::assertSame(
+            'Conta do Google conferida. Falta o código do seu aplicativo autenticador.',
+            $client->request('GET', '/login')->filter('#lg2f .bj2f__titulos > .bj2f__sub')->text(),
+        );
 
         $this->enviarCodigo($client, ['codigo' => $this->codigo()]);
         self::assertSame('/login/entrando', $this->destino($client));
@@ -315,6 +320,10 @@ final class DuasEtapasNaEntradaTest extends JusPrimeWebTestCase
         $client->request('GET', '/login/facebook/callback?code=abc&state=' . $ida['state']);
 
         self::assertResponseRedirects('/login');
+        self::assertSame(
+            'Mais um passo para confirmar que é você.',
+            $client->request('GET', '/login')->filter('#lg2f .bj2f__titulos > .bj2f__sub')->text(),
+        );
         self::assertSame((int) $user->getId(), $this->pendencia($client)['usuario'] ?? null);
         $client->request('GET', '/perfil');
         self::assertResponseRedirects('/login');
