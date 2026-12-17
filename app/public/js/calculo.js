@@ -80,6 +80,7 @@
       m[k] = c.type === 'checkbox' ? c.checked : c.value;
       gravar(cp(state.f, m));
       if (k === 'ini') desenharDJur();
+      if (k === 'idx') desenharDetalhe();
     });
   });
 
@@ -357,7 +358,7 @@
     try { localStorage.removeItem(CHAVE); } catch (e) { /* ignora */ }
     state.edI = null; state.nv = { v: '', d: '', t: '' }; state.nvErro = '';
     gravar(vazio());
-    preencherCampos(); desenharNv(); desenharVals(); desenharAbats();
+    preencherCampos(); desenharDetalhe(); desenharNv(); desenharVals(); desenharAbats();
   });
 
   // ---------- demonstrativo ----------
@@ -401,7 +402,7 @@
       res.appendChild(lin);
     });
     sec.appendChild(res);
-    sec.appendChild(el('div', 'calc-criterios', (d.criterios ? d.criterios + ' ' : '') + T('calculo.js.rodape_fixo')));
+    sec.appendChild(el('div', 'calc-criterios', (d.criterios ? d.criterios + ' ' : '') + (d.rodape || T('calculo.js.rodape_fixo'))));
     main.appendChild(sec);
   }
 
@@ -440,6 +441,18 @@
     selo.querySelector('.calc-selo-txt').textContent = texto;
     if (dica != null) selo.title = dica;
   }
+  // Fonte, último mês e última importação do índice escolhido; índice novo ainda não importado vira aviso.
+  var detalhes = {};
+  try { detalhes = JSON.parse(raiz.getAttribute('data-detalhes') || '{}') || {}; } catch (e) { detalhes = {}; }
+  var detalheEl = $('calcIndiceDetalhe');
+  function desenharDetalhe() {
+    var d = detalhes[state.f.idx];
+    detalheEl.hidden = !d;
+    if (!d) return;
+    detalheEl.classList.toggle('calc-selo--erro', !d.carregado);
+    detalheEl.querySelector('i').className = 'bi ' + (d.carregado ? 'bi-info-circle' : 'bi-exclamation-triangle');
+    detalheEl.querySelector('.calc-selo-txt').textContent = d.texto;
+  }
   var atualizando = false;
   function atualizarIndices() {
     if (atualizando) return;
@@ -450,7 +463,10 @@
       headers: { 'X-CSRF-Token': raiz.getAttribute('data-token'), 'Accept': 'application/json' }
     }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (d) {
       atualizando = false;
-      if (d && d.status) aplicarSelo(d.status.estado, d.status.texto, d.status.dica);
+      if (d && d.status) {
+        aplicarSelo(d.status.estado, d.status.texto, d.status.dica);
+        if (d.status.detalhes) { detalhes = d.status.detalhes; desenharDetalhe(); }
+      }
       else aplicarSelo('erro', T('calculo.indices.indisponiveis'));
       if (d && d.ok === false && d.erro) mostrarErros([{ campo: '', msg: d.erro }], T('calculo.aviso.titulo_corrigir'));
       else if (!d) mostrarErros([{ campo: '', msg: T('calculo.js.falha_indices') }], T('calculo.aviso.titulo_corrigir'));
@@ -464,6 +480,7 @@
 
   // ---------- início ----------
   preencherCampos();
+  desenharDetalhe();
   desenharNv();
   desenharVals();
   desenharAbats();

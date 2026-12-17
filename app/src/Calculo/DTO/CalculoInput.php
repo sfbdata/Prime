@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Calculo\DTO;
 
+use App\AtualizacaoMonetaria\Enum\SerieIndice;
+
 /**
  * Entrada do cálculo, no formato que o formulário da tela guarda (desenho 14).
  *
- * `indice`: oficial | inpc | nenhum. `projecao`: media | nao. `juros`: legal | 1 | 05 | nenhum.
+ * `indice`: oficial | inpc | ipca | ipca_e | igp_m | igp_di | incc | nenhum. `projecao`: media | nao. `juros`: legal | 1 | 05 | nenhum.
  * `incidencia`: valores | citacao | fixa.
  */
 final readonly class CalculoInput
 {
+    /** Opções do campo "Índice de correção". As três primeiras são as de sempre; a Selic nunca entra (já embute juros). */
+    public const INDICES = ['oficial', 'inpc', 'nenhum', 'ipca', 'ipca_e', 'igp_m', 'igp_di', 'incc'];
+
     /**
      * @param list<ValorDoCalculo> $valores
      * @param list<ValorDoCalculo> $abatimentos
@@ -50,7 +55,7 @@ final readonly class CalculoInput
             $texto('credor'),
             $texto('devedor'),
             $texto('ate'),
-            $opcao('idx', ['oficial', 'inpc', 'nenhum'], 'oficial'),
+            $opcao('idx', self::INDICES, 'oficial'),
             $opcao('proj', ['media', 'nao'], 'media'),
             $opcao('jur', ['legal', '1', '05', 'nenhum'], 'legal'),
             $opcao('ini', ['valores', 'citacao', 'fixa'], 'valores'),
@@ -62,6 +67,53 @@ final readonly class CalculoInput
             $lista($f['vals'] ?? []),
             $lista($f['abats'] ?? []),
         );
+    }
+
+    /** A série única que corrige todo o período, ou null em `oficial` (INPC e IPCA pela data) e `nenhum`. */
+    public function serieEscolhida(): ?SerieIndice
+    {
+        return match ($this->indice) {
+            'inpc' => SerieIndice::INPC,
+            'ipca' => SerieIndice::IPCA,
+            'ipca_e' => SerieIndice::IPCA_E,
+            'igp_m' => SerieIndice::IGP_M,
+            'igp_di' => SerieIndice::IGP_DI,
+            'incc' => SerieIndice::INCC,
+            default => null,
+        };
+    }
+
+    /** Opção que veio depois das três de sempre: só ela ganha a recusa de data anterior ao início da série. */
+    public function ehIndiceNovo(): bool
+    {
+        return $this->indice !== 'oficial' && $this->indice !== 'inpc' && $this->indice !== 'nenhum';
+    }
+
+    /**
+     * As séries que ESTE cálculo lê: as do índice escolhido mais as dos juros escolhidos. Só estas
+     * precisam ter dados; qualquer outra, ainda não importada, não impede o cálculo.
+     *
+     * @return list<SerieIndice>
+     */
+    public function seriesNecessarias(): array
+    {
+        $series = match ($this->indice) {
+            'nenhum' => [],
+            'oficial' => [SerieIndice::INPC, SerieIndice::IPCA],
+            default => [$this->serieEscolhida()],
+        };
+        if ($this->juros === 'legal') {
+            $series = [...$series, SerieIndice::SELIC, SerieIndice::IPCA];
+        }
+
+        $unicas = [];
+        foreach ($series as $serie) {
+            if ($serie !== null) {
+                $unicas[$serie->value] = $serie;
+            }
+        }
+
+        return array_values($unicas);
     }
 
     public function multaPct(): float

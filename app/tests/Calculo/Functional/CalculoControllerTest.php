@@ -287,7 +287,7 @@ final class CalculoControllerTest extends JusPrimeWebTestCase
         self::assertStringContainsString('lculo', $disposicao, 'o nome do arquivo sai em português');
     }
 
-    public function testAtualizarIndicesGravaAsTresSeriesEAtualizaOSelo(): void
+    public function testAtualizarIndicesGravaTodasAsSeriesDoCalculoEAtualizaOSelo(): void
     {
         $this->entrar(true);
         static::getContainer()->set(ClienteSgsBcbInterface::class, new class () implements ClienteSgsBcbInterface {
@@ -304,6 +304,70 @@ final class CalculoControllerTest extends JusPrimeWebTestCase
         self::assertTrue($json['ok'], (string) $json['erro']);
         self::assertSame('ok', $json['status']['estado']);
         self::assertSame('Índices até 09/2026', $json['status']['texto']);
-        self::assertSame(6, $this->em()->getRepository(IndiceMonetario::class)->count([]));
+        self::assertSame(14, $this->em()->getRepository(IndiceMonetario::class)->count([]), '7 séries do cálculo, 2 meses cada');
+    }
+
+    public function testPaginaTemAsOpcoesNovasDepoisDasTresDeSempreEODetalheDoIndice(): void
+    {
+        $this->entrar(true);
+
+        $crawler = $this->client->request('GET', '/calculo');
+
+        self::assertResponseIsSuccessful();
+        $valores = $crawler->filter('select[data-f="idx"] > option')->each(static fn ($o): string => (string) $o->attr('value'));
+        self::assertSame(['oficial', 'inpc', 'nenhum', 'ipca', 'ipca_e', 'igp_m', 'igp_di', 'incc'], $valores);
+        self::assertNotContains('selic', $valores, 'a Selic já embute juros e não é índice de correção');
+        self::assertSame(1, $crawler->filter('.calc-topo > #calcIndiceDetalhe.calc-selo')->count());
+        $detalhes = json_decode((string) $crawler->filter('#calculo')->attr('data-detalhes'), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame(['oficial', 'inpc', 'ipca', 'ipca_e', 'igp_m', 'igp_di', 'incc'], array_keys($detalhes));
+        self::assertFalse($detalhes['igp_m']['carregado']);
+        self::assertStringContainsString('IGP-M ainda não foi carregado', $detalhes['igp_m']['texto']);
+        self::assertDoesNotMatchRegularExpression('/[—–]/u', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testIndiceNovoNaoCarregadoAvisaEMantemOsDeSempreFuncionando(): void
+    {
+        $this->entrar(true);
+        $this->gravarIndicesDaFixture();
+        $exemplo = $this->exemploDoPdf();
+
+        $this->postarJson('/calculo/calcular', ['idx' => 'igp_m'] + $exemplo);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $erro = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertStringContainsString('IGP-M ainda não foi carregado', $erro['erros'][0]['msg']);
+
+        foreach (['oficial', 'inpc', 'ipca'] as $opcao) {
+            $this->postarJson('/calculo/calcular', ['idx' => $opcao] + $exemplo);
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    public function testIndiceNovoCarregadoCalculaECitaAFonteNoRodape(): void
+    {
+        $this->entrar(true);
+        $this->gravarIndicesDaFixture();
+        $agora = new \DateTimeImmutable('2026-12-01 01:00:00');
+        foreach (['2026-08-01' => '0.500000', '2026-09-01' => '-0.250000'] as $competencia => $valor) {
+            $this->em()->persist(new IndiceMonetario(SerieIndice::IGP_M, new \DateTimeImmutable($competencia), $valor, SerieIndice::IGP_M->fonte(), $agora));
+        }
+        $this->em()->flush();
+
+        // R$ 1.000,00 de 25/08 até 30/10 só com IGP-M (ago +0,50%, set -0,25%): 1,005 x 0,9975 = 1,0024875
+        $this->postarJson('/calculo/calcular', ['idx' => 'igp_m', 'jur' => 'nenhum', 'proc' => '', 'credor' => '', 'devedor' => '', 'ate' => '2026-10-30', 'ini' => 'valores', 'proj' => 'nao', 'vals' => [['d' => '2026-08-25', 'v' => '1.000,00', 't' => 'Parcela']]]);
+
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame('1,002488', $json['linhas'][0]['f']);
+        self::assertStringContainsString('IGP-M', $json['criterios']);
+        self::assertStringContainsString('FGV', $json['rodape']);
+        self::assertStringContainsString('SGS 189', $json['rodape']);
+        self::assertSame('', $json['atencao'], 'ago e set têm IGP-M; outubro (mês final) não entra na conta');
+
+        $crawler = $this->client->request('GET', '/calculo');
+        $detalhes = json_decode((string) $crawler->filter('#calculo')->attr('data-detalhes'), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertTrue($detalhes['igp_m']['carregado']);
+        self::assertStringContainsString('FGV, via Banco Central (SGS 189)', $detalhes['igp_m']['texto']);
+        self::assertStringContainsString('Último mês: 09/2026', $detalhes['igp_m']['texto']);
+        self::assertStringContainsString('Última importação: 01/12/2026', $detalhes['igp_m']['texto']);
     }
 }

@@ -16,6 +16,11 @@ calculo:
         idx_oficial: 'Índices oficiais TJDFT (INPC até 31/08/2024 e IPCA a partir de 01/09/2024, Lei 14.905/2024)'
         idx_inpc: 'INPC durante todo o período'
         idx_nenhum: 'Sem correção monetária'
+        idx_ipca: 'IPCA durante todo o período'
+        idx_ipca_e: 'IPCA-E durante todo o período'
+        idx_igp_m: 'IGP-M durante todo o período'
+        idx_igp_di: 'IGP-DI durante todo o período'
+        idx_incc: 'INCC durante todo o período'
         jur_rotulo: 'JUROS DE MORA'
         jur_legal: '1% a.m. até 29/08/2024 e taxa legal depois (Lei 14.905/2024)'
         jur_1: '1% ao mês durante todo o período'
@@ -68,6 +73,11 @@ calculo:
         indice_nenhum: Sem correção monetária.
         indice_inpc: Correção pelo INPC em todo o período.
         indice_oficial: Correção pelo INPC até 08/2024 e pelo IPCA a partir de 09/2024 (Lei 14.905/2024).
+        indice_ipca: Correção pelo IPCA (IBGE) em todo o período.
+        indice_ipca_e: Correção pelo IPCA-E (IBGE) em todo o período.
+        indice_igp_m: Correção pelo IGP-M (FGV) em todo o período.
+        indice_igp_di: Correção pelo IGP-DI (FGV) em todo o período.
+        indice_incc: Correção pelo INCC (FGV) em todo o período.
         juros_nenhum: Sem juros de mora.
         juros_legal: Juros de 1% ao mês até 29/08/2024 e, depois, taxa legal (Selic menos IPCA, art. 406 do CC).
         juros_simples: 'Juros simples de {taxa} ao mês.'
@@ -102,11 +112,16 @@ calculo:
         data_invalida: 'A data informada não é válida: {data}.'
         muitos_valores: 'Há valores demais para calcular (máximo {max}).'
         indices_ocupado: Outra atualização de índices já está em andamento. Tente de novo em instantes.
+        indice_nao_carregado: 'O índice {indice} ainda não foi carregado. Clique em Atualizar índices, no topo da página, e tente de novo. Se continuar, escolha outro índice.'
+        antes_do_inicio_da_serie: 'O {indice} só existe a partir de {inicio} e o valor de {data} é anterior a isso. Escolha outro índice ou use uma data a partir de {inicio}.'
         indices_falha: 'Não foi possível atualizar a série {series} agora. Os índices já gravados continuam valendo.'
     indices:
         ate: 'Índices até {mes}'
         indisponiveis: Índices indisponíveis
         carregando: Carregando índices…
+        detalhe: 'Fonte: {fonte} · Último mês: {ultimo} · Última importação: {importado}'
+        detalhe_fonte: '{orgao}, via Banco Central (SGS {codigos})'
+        detalhe_nao_carregado: 'O {indice} ainda não foi carregado. Clique em Atualizar índices.'
         dica: INPC, IPCA e Selic oficiais do Banco Central (SGS)
         dica_consulta: 'INPC, IPCA e Selic oficiais do Banco Central (SGS) · consultado em {quando}'
     pdf:
@@ -143,10 +158,16 @@ calculo:
         indice_sem: Sem correção
         indice_inpc: INPC
         indice_oficial: INPC/IPCA
+        indice_ipca: IPCA
+        indice_ipca_e: IPCA-E
+        indice_igp_m: IGP-M
+        indice_igp_di: IGP-DI
+        indice_incc: INCC
         indice_periodo: '{indice} de {de} até {ate}'
         projecao: Projeção
         nota: Nota
         nota_indices: 'Índices: Banco Central do Brasil (séries INPC, IPCA e Selic)'
+        nota_indice_serie: 'Índice: {indice}, calculado pelo {orgao} e obtido do Banco Central do Brasil (série SGS {codigo})'
         nota_consulta: ', consultados em {quando}'
         nota_projecao: 'Parcelas marcadas como PROJEÇÃO ainda vão vencer: o valor é projetado até o vencimento.'
         nota_final: A rotina não atende às regras dos cálculos fazendários. Confira os dados antes de juntar aos autos.

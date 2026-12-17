@@ -1,6 +1,6 @@
 {# Demonstrativo em PDF (dompdf), igual ao exemplo do desenho 14: cabeçalho, três cartões, demonstrativo dos
    valores principais, abatimentos, agrupamento e nota. Sem flex/grid (o dompdf não tem): tudo em tabela.
-   Contexto: escritorio, marcaDagua, entrada, resultado, ate, mesAte, indices, resumo, criterioIndice,
+   Contexto: escritorio, marcaDagua, entrada, resultado, ate, mesAte, indices, resumo, criterioIndice, notaIndices,
    criterioJuros, dataJuros, aviso, consultadoEm, logo. #}
 {% macro rs(v) %}R$ {{ v|number_format(2, ',', '.') }}{% endmacro %}
 {% macro pct(v) %}{{ v|number_format(6, ',', '') }}%{% endmacro %}
@@ -124,6 +124,6 @@ table.dados { width: 100%; border-collapse: collapse; table-layout: fixed; }
     </table>
 </div>
 
-<div class="nota"><b>{{ 'calculo.pdf.nota'|trans }}:</b> {{ criterioIndice }} {{ criterioJuros }}{% if aviso %} {{ aviso }}{% endif %} {{ 'calculo.pdf.nota_indices'|trans }}{% if consultadoEm %}{{ 'calculo.pdf.nota_consulta'|trans({quando: consultadoEm}) }}{% endif %}.{% if aviso %} {{ 'calculo.pdf.nota_projecao'|trans }}{% endif %} {{ 'calculo.pdf.nota_final'|trans }}</div>
+<div class="nota"><b>{{ 'calculo.pdf.nota'|trans }}:</b> {{ criterioIndice }} {{ criterioJuros }}{% if aviso %} {{ aviso }}{% endif %} {{ notaIndices }}{% if consultadoEm %}{{ 'calculo.pdf.nota_consulta'|trans({quando: consultadoEm}) }}{% endif %}.{% if aviso %} {{ 'calculo.pdf.nota_projecao'|trans }}{% endif %} {{ 'calculo.pdf.nota_final'|trans }}</div>
 </body>
 </html>

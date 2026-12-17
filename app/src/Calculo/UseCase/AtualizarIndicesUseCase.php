@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Calculo\UseCase;
 
+use App\AtualizacaoMonetaria\Enum\SerieIndice;
 use App\AtualizacaoMonetaria\Service\ImportadorDeIndices;
 use Psr\Clock\ClockInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Botão "Atualizar índices": busca INPC, IPCA e Selic no Banco Central e grava na tabela global.
+ * Botão "Atualizar índices": busca INPC, IPCA, Selic, IPCA-E, IGP-M, IGP-DI e INCC no Banco Central e grava na tabela global.
  * Duas tentativas em menos de um minuto não vão ao BCB de novo: devolvem o estado atual.
  */
 final class AtualizarIndicesUseCase
@@ -26,7 +27,7 @@ final class AtualizarIndicesUseCase
     ) {
     }
 
-    /** @return array{status: array{estado: string, texto: string, dica: string, desatualizado: bool}, erro: string} */
+    /** @return array{status: array<string, mixed>, erro: string} */
     public function executar(): array
     {
         $agora = $this->relogio->now()->getTimestamp();
@@ -45,7 +46,7 @@ final class AtualizarIndicesUseCase
 
         return [
             'status' => $this->status->executar(),
-            'erro' => $resultado['falhas'] === [] ? '' : $this->tradutor->trans('calculo.erro.indices_falha', ['series' => implode(', ', $resultado['falhas'])]),
+            'erro' => $resultado['falhas'] === [] ? '' : $this->tradutor->trans('calculo.erro.indices_falha', ['series' => implode(', ', array_map(static fn (string $v): string => SerieIndice::tryFrom($v)?->rotulo() ?? $v, $resultado['falhas']))]),
         ];
     }
 }

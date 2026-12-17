@@ -44,8 +44,23 @@ final class ApresentacaoDoCalculo
         return $this->tradutor->trans('calculo.criterio.' . match ($in->indice) {
             'nenhum' => 'indice_nenhum',
             'inpc' => 'indice_inpc',
-            default => 'indice_oficial',
+            'oficial' => 'indice_oficial',
+            default => 'indice_' . $in->indice,
         });
+    }
+
+    /**
+     * A frase da fonte dos índices, sem o ponto final: no PDF vai na nota e na tela vai no rodapé.
+     * As três opções de sempre mantêm o texto de sempre; as novas citam o índice, o órgão e a série.
+     */
+    public function notaDeIndices(CalculoInput $in): string
+    {
+        $serie = $in->serieEscolhida();
+        if ($serie === null || !$in->ehIndiceNovo()) {
+            return $this->tradutor->trans('calculo.pdf.nota_indices');
+        }
+
+        return $this->tradutor->trans('calculo.pdf.nota_indice_serie', ['indice' => $serie->rotulo(), 'orgao' => $serie->orgao(), 'codigo' => $serie->codigoSgs()]);
     }
 
     /** Frase dos juros seguida da frase de incidência (é o texto do cartão "Juros" do PDF). */
@@ -149,6 +164,7 @@ final class ApresentacaoDoCalculo
             'linhas' => $linhas,
             'resumo' => array_map(static fn (array $x): array => ['r' => $x['rotulo'], 'v' => 'R$ ' . self::dinheiro($x['valor']), 'k' => $x['nivel']], $this->resumo($in, $r)),
             'criterios' => $this->criterios($in),
+            'rodape' => $this->notaDeIndices($in) . '. ' . $this->tradutor->trans('calculo.pdf.nota_final'),
             'aviso' => $this->avisoDeProjecao($r),
             'atencao' => $this->avisoDeMesesSemIndice($r),
             'projTag' => $this->tradutor->trans('calculo.pdf.projecao'),
