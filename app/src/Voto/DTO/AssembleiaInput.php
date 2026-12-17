@@ -31,6 +31,12 @@ final readonly class AssembleiaInput
     ) {
     }
 
+    /** O peso mora na etapa "Regras e prazo": a etapa 1 não o envia (vazio) e quem grava decide o valor. */
+    public function semPeso(): bool
+    {
+        return '' === $this->peso;
+    }
+
     public function pesoDoVoto(): PesoDoVoto
     {
         return PesoDoVoto::tryFrom($this->peso)

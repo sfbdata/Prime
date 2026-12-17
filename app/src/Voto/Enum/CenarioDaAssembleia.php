@@ -20,6 +20,7 @@ enum CenarioDaAssembleia: string
     case Sociedade = 'sociedade';
     case Ensino = 'ensino';
     case Consulta = 'consulta';
+    case Simples = 'simples';
     case Livre = 'livre';
 
     public function rotulo(): string
@@ -33,6 +34,7 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Sócios ou acionistas',
             self::Ensino => 'Instituição de ensino',
             self::Consulta => 'Consulta interna',
+            self::Simples => 'Voto simples',
             self::Livre => 'Personalizado',
         };
     }
@@ -48,6 +50,7 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Sociedade',
             self::Ensino => 'Instituição',
             self::Consulta => 'Organização',
+            self::Simples => 'Grupo ou evento',
             self::Classe, self::Livre => 'Entidade',
         };
     }
@@ -60,11 +63,12 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Presidência da reunião',
             self::Ensino, self::Livre => 'Presidência da comissão',
             self::Consulta => 'Responsável pela consulta',
+            self::Simples => 'Responsável pela votação',
             self::Condominio, self::Associacao, self::Cooperativa => 'Presidência da assembleia',
         };
     }
 
-    /** Segunda linha de assinatura dos documentos (desenho: `rot.a2`). */
+    /** Segunda linha de assinatura dos documentos (desenho: `rot.a2`). Vazia no Voto simples: só uma pessoa assina. */
     public function assinatura2(): string
     {
         return match ($this) {
@@ -72,6 +76,7 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Secretaria da reunião',
             self::Ensino, self::Livre => 'Membro da comissão',
             self::Consulta => 'Auditoria',
+            self::Simples => '',
             self::Condominio, self::Associacao, self::Cooperativa => 'Secretaria da assembleia',
         };
     }
@@ -88,6 +93,7 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Peso conforme quotas ou ações. Confira contrato social ou estatuto.',
             self::Ensino => 'Grêmios, centros acadêmicos e colegiados.',
             self::Consulta => 'Pesquisas e decisões internas.',
+            self::Simples => 'Para eventos pequenos e informais: sem documentos, sem quórum e sem comissão. Você escreve a pergunta, cadastra os e-mails, envia o convite e abre a votação.',
             self::Livre => 'Configure livremente.',
         };
     }
@@ -103,6 +109,7 @@ enum CenarioDaAssembleia: string
             self::Cooperativa => 'Matrícula de cooperado',
             self::Sociedade => 'Identificação do sócio',
             self::Ensino, self::Consulta => 'Matrícula',
+            self::Simples => 'E-mail',
             self::Livre => 'Identificação',
         };
     }
@@ -116,7 +123,7 @@ enum CenarioDaAssembleia: string
             self::Associacao, self::Sindicato => 'associados',
             self::Cooperativa => 'cooperados',
             self::Sociedade => 'sócios',
-            self::Ensino, self::Consulta, self::Livre => 'votantes',
+            self::Ensino, self::Consulta, self::Simples, self::Livre => 'votantes',
         };
     }
 
@@ -147,13 +154,14 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'Classe',
             self::Ensino => 'Curso',
             self::Consulta => 'Setor',
-            self::Livre => 'Grupo',
+            // No desenho o Voto simples não tem grupo; o rótulo serve só para a coluna da planilha e da ata.
+            self::Simples, self::Livre => 'Grupo',
         };
     }
 
     /**
      * Modalidade da votação (desenho: `modalidade` do cenário e `MODR`), a partir do tipo da pauta: chapa nos cenários de
-     * chapa (classe e sindicato) e eleição individual nos demais; pauta de assembleia, ou consulta no cenário de consulta.
+     * chapa (classe e sindicato) e eleição individual nos demais; pauta de assembleia, ou consulta nos cenários de consulta e de Voto simples.
      * Não grava nada: é só o texto "entidade · modalidade" da cédula e da aba Votar.
      */
     public function modalidade(TipoDaPauta $tipo): string
@@ -162,7 +170,7 @@ enum CenarioDaAssembleia: string
             return \in_array($this, [self::Classe, self::Sindicato], true) ? 'chapa' : 'individual';
         }
 
-        return self::Consulta === $this ? 'consulta' : 'pauta';
+        return \in_array($this, [self::Consulta, self::Simples], true) ? 'consulta' : 'pauta';
     }
 
     /**
@@ -183,7 +191,8 @@ enum CenarioDaAssembleia: string
             self::Sociedade => ['Presidência da reunião', 'Conselho de sócios', 'Auditoria', 'Fiscal da votação'],
             self::Ensino => ['Comissão Eleitoral', 'Colegiado', 'Auditoria', 'Fiscal de chapa'],
             self::Consulta => ['Responsável pela consulta', 'Comitê de avaliação', 'Auditoria', 'Fiscal'],
-            self::Livre => ['Comissão Eleitoral', 'Conselho Eleitoral', 'Auditoria', 'Fiscal'],
+            // O desenho não dá equipe própria ao Voto simples: vale a do Personalizado (`EQ[id] || EQ.livre`).
+            self::Simples, self::Livre => ['Comissão Eleitoral', 'Conselho Eleitoral', 'Auditoria', 'Fiscal'],
         };
 
         return [
@@ -206,16 +215,88 @@ enum CenarioDaAssembleia: string
             self::Sociedade => 'bi-briefcase',
             self::Ensino => 'bi-mortarboard',
             self::Consulta => 'bi-chat-square-text',
+            self::Simples => 'bi-lightning-charge',
             self::Livre => 'bi-sliders',
         };
     }
 
-    /** Peso inicial sugerido (desenho: `ponderacao`: "peso" vira fração ideal, "um" vira uma unidade, um voto). */
+    /**
+     * Peso com que a votação nova nasce (desenho: `ponderacao`: "peso" vira fração ideal, "um" vira um voto por unidade).
+     * É o ÚNICO lugar do padrão. Desde o desenho de 17/12/2026 o condomínio nasce com um voto por unidade; para voltar à
+     * fração ideal basta juntar `self::Condominio` ao `Sociedade`. A etapa "Regras e prazo" mostra o peso e deixa trocar.
+     */
     public function pesoSugerido(): PesoDoVoto
     {
         return match ($this) {
-            self::Condominio, self::Sociedade => PesoDoVoto::Fracao,
+            self::Sociedade => PesoDoVoto::Fracao,
             default => PesoDoVoto::Unidade,
+        };
+    }
+
+    /** Voto simples: assistente de 4 etapas (sem "Regras e prazo"), "Evento" no lugar de "Assembleia" e uma pergunta só. */
+    public function simples(): bool
+    {
+        return self::Simples === $this;
+    }
+
+    /**
+     * Categorias à vista na etapa 1 (desenho: `edCens`), com o nome do botão. "Personalizar" não é categoria: abre as de
+     * {@see self::doPersonalizar()} com o `Livre` escolhido.
+     *
+     * @return array<string, string> valor da categoria => nome do botão
+     */
+    public static function aVista(): array
+    {
+        return [
+            self::Condominio->value => 'Assembleia de condomínio',
+            self::Associacao->value => 'Associação ou entidade de classe',
+            self::Simples->value => 'Voto simples',
+        ];
+    }
+
+    /**
+     * As categorias que o "Personalizar" abre (desenho: `edCensMais`), com o nome do botão.
+     *
+     * @return array<string, string> valor da categoria => nome do botão
+     */
+    public static function doPersonalizar(): array
+    {
+        $nomes = [self::Classe->value => 'Conselho profissional (OAB, CRM, CRC)'];
+        foreach ([self::Sindicato, self::Cooperativa, self::Sociedade, self::Ensino, self::Consulta, self::Livre] as $cenario) {
+            $nomes[$cenario->value] = $cenario->rotulo();
+        }
+
+        return $nomes;
+    }
+
+    /** Exemplo do campo da entidade (desenho: `edPhEnt`). */
+    public function exemploDeEntidade(): string
+    {
+        return match ($this) {
+            self::Condominio => 'Condomínio Edifício Rio Negro',
+            self::Classe => 'OAB/DF, Subseção de Taguatinga',
+            self::Associacao => 'Associação de Moradores do Setor Norte',
+            self::Sindicato => 'Sindicato dos Servidores do DF',
+            self::Cooperativa => 'Cooperativa de Crédito Central',
+            self::Sociedade => 'Prime Gestão Empresarial Ltda',
+            self::Ensino => 'Colégio Projeção, unidade Taguatinga',
+            self::Consulta => 'Nome de quem faz a consulta',
+            self::Simples, self::Livre => 'Nome da entidade',
+        };
+    }
+
+    /** Exemplo do campo "o que será votado" (desenho: `edPhPauta`). */
+    public function exemploDePauta(): string
+    {
+        return match ($this) {
+            self::Condominio => 'Prestação de contas do exercício de 2026',
+            self::Classe => 'Eleição da diretoria',
+            self::Sindicato => 'Pauta de reivindicações',
+            self::Cooperativa => 'Destinação das sobras do exercício',
+            self::Sociedade => 'Aprovação das contas da administração',
+            self::Ensino => 'Representante de turma',
+            self::Consulta => 'Horário de funcionamento da piscina',
+            self::Associacao, self::Simples, self::Livre => 'Eleição do conselho fiscal',
         };
     }
 }

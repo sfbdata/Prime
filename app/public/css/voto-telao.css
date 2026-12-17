@@ -60,4 +60,13 @@ body.voto-telao { margin: 0; background: #0b3550; }
 /* Suspender e Retomar votação (desenho 18, aoPodeSus/aoPodeRet): botões de 48px/16px como os outros da mesa. */
 .vAo .vAoSuspender { min-height: 48px; font-size: 16px; }
 .vAoRetomar { display: contents; }
+/* Várias pautas juntas (desenho 18 de 16/12): faixa das abertas, confirmação de "Encerrar todas" e os dois botões, com a
+   altura e a letra dos outros da mesa. */
+.vAoJuntas { margin-top: auto; padding: 9px 12px; background: #eef7f1; border-left: 4px solid #1e7b45; font-size: 13px; color: #1f3644; }
+.vAoJuntas + .vAoMesa { margin-top: 0; }
+.vAo .vAoLote { min-height: 48px; font-size: 16px; }
+.vAoAsk { margin: 14px 18px 0; padding: 14px; background: #fff; border: 2px solid #b25b00; border-radius: 4px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.vAoAskTexto { flex: 1 1 300px; }
+.vAoAskTexto b { font-size: 16px; color: #12242f; }
+.vAoAskTexto div { font-size: 13.5px; color: #34505f; margin-top: 3px; }
 @media (max-width: 760px) { .vAoG { grid-template-columns: 1fr; } .vAoL { order: 2; } }

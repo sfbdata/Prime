@@ -42,6 +42,7 @@ voto:
         periodo: '{inicio} até {fim}'
         periodo_aberto: 'Aberta em {inicio}'
         simulacao: SIMULAÇÃO
+        voto_aberto: Voto aberto
         codigo: 'Código de conferência {codigo}'
         gerenciar: Gerenciar no Painel
         todos_os_grupos: Todos os grupos
@@ -57,10 +58,11 @@ voto:
             encerrada: Votação apurada. O resultado está em Resultados.
             aberta: Votação aberta. Clique em Votar para abrir a tela do eleitor, a mesma do link e do QR Code.
             aguardando: Aguardando abertura pela mesa.
+            programada: 'Abre em {em}.'
     acompanhar:
         titulo: Acompanhar em tempo real
         texto: 'Clique em Assistir para abrir uma janela própria, que pode ser levada a outra tela. Assistir mostra participação e quórum e pode ser projetado. Lista nominal e Documento de auditoria são restritos à comissão, à auditoria e ao Gestor Master; nunca indicam o voto.'
-        vazio: Nenhuma votação publicada.
+        vazio: 'Nenhuma votação em andamento agora. O que já encerrou fica reunido em Gestão eleitoral, e o resultado conferido em Resultados.'
     recusa:
         nao_liberado: O BlueJus Voto ainda não foi liberado para este escritório.
     # ---- Equipe por assembleia (W2-7, bloco A): tela Perfis (desenho 18, H247 e H463-464) e a barreira do teto.
@@ -329,7 +331,7 @@ voto:
             sub:
                 rotulo: Etapas da assembleia
                 painel: Painel
-                assembleia: Assembleia
+                assembleia: Nova assembleia
                 pautas: Pautas
                 unidades: Unidades e links
                 conferencia: Conferência
@@ -341,20 +343,20 @@ voto:
                 rotulo: Passos do cadastro da assembleia
                 nao_salvas: Alterações ainda não salvas
                 passo_1: Categoria
-                passo_2: Cargos
-                passo_3: Lista de aptos
-                passo_4: Equipe
-                passo_5: Revisar
+                passo_2: Regras e prazo
+                passo_3: Cargos e pautas
+                passo_4: Lista de aptos
+                passo_5: Revisar e publicar
                 titulo_1: Que tipo de votação você vai criar?
-                titulo_2: Cargos e candidaturas
-                titulo_3: Quem pode votar
-                titulo_4: Quem conduz a votação
+                titulo_2: Regras e prazo
+                titulo_3: O que vai na cédula
+                titulo_4: Quem vota e como entra
                 titulo_5: Confira e publique
                 descricao_1: A categoria já traz regras, documentos e cargos prontos. Tudo pode ser ajustado.
-                descricao_2: Inclua cargos, pautas ou perguntas e suas opções.
-                descricao_3: Informe quem está apto a votar.
-                descricao_4: Quem opera a votação é a equipe do escritório com acesso ao Voto.
-                descricao_5: Depois de publicada, a configuração fica bloqueada.
+                descricao_2: Defina como o voto funciona e quando a votação acontece.
+                descricao_3: Inclua os cargos, as pautas ou as perguntas, com as opções que o eleitor vai ver.
+                descricao_4: Importe a relação de quem está apto e escolha como a pessoa se identifica.
+                descricao_5: Designe quem conduz, confira tudo e publique. Depois de publicada, a configuração fica bloqueada.
                 acesso_texto: 'Cada unidade entra pelo próprio link ou QR Code, sem conta no BlueJus. Os links são gerados quando a assembleia é publicada.'
                 equipe_texto: 'A mesa (equipe do escritório com acesso ao Voto) abre, suspende e encerra cada pauta depois de publicar. A convocação e o prazo são escolhidos ao abrir cada pauta.'
                 equipe_padrao: Usar a equipe padrão
@@ -367,7 +369,7 @@ voto:
                 revisao_equipe_propria: 'Própria, {n, plural, one {# cargo} other {# cargos}}'
                 cargos_sem_pessoa: '{n} cargo(s) ainda sem pessoa indicada pela Administração.'
                 regras_das_pautas: Regras de cada pauta
-                regras_das_pautas_dica: 'Sigilo, horário de abertura e encerramento, grupos e ordem das candidaturas são definidos em cada pauta, no passo Cargos.'
+                regras_das_pautas_dica: 'O que você escolher acima vale para todas as pautas. Para mudar só uma, use Alterar (etapa Cargos e pautas).'
                 sem_pautas: Nenhuma pauta incluída ainda.
                 pauta_programada: 'Programada: {abre} até {encerra}'
                 ver_na_urna: Ver na urna
@@ -383,6 +385,36 @@ voto:
                 revisao_soma: Soma das frações
                 pronto: Tudo pronto para publicar.
                 publicar: Publicar votação
+                simples_1: Categoria
+                simples_3: A pergunta
+                simples_4: Quem vota
+                simples_5: Enviar e abrir
+                revisao_pauta: 1ª pauta
+                revisao_outras_pautas: Outras pautas desta assembleia
+                revisao_peso_fracao: Com peso da lista
+                revisao_peso_unidade: Um voto por eleitor
+                revisao_sigilo: Sigilo
+                revisao_sigilo_secreto: Secreto
+                revisao_sigilo_aberto: 'Aberto, após o encerramento'
+                revisao_sigilo_aberto_vivo: 'Aberto, em tempo real'
+                revisao_sigilo_varia: Definido em cada pauta
+                revisao_quando: Quando
+                revisao_quando_mesa: Conduzida pela mesa
+                revisao_quando_programada: '{abre} até {encerra}'
+                revisao_acesso: Acesso
+                revisao_acesso_valor: Pelo link ou QR Code de cada unidade
+                revisao_cedula: Cédula
+            # Etapa 2 do assistente, "Regras e prazo" (desenho 18 de 16/12).
+            regras:
+                peso_unidade: Um voto por eleitor
+                peso_fracao: 'Com peso da lista (fração, quotas)'
+                de_cada_pauta: Como está em cada pauta
+                mesa: 'Conduzida pela mesa: a votação abre e fecha quando a mesa mandar, sem horário fixo.'
+                avancadas: Opções avançadas
+                avancadas_ocultar: Ocultar opções avançadas
+                avancadas_texto: 'Grupos aptos e ordem das candidaturas. O padrão atende à maioria dos casos.'
+                avancadas_texto_aberto: Mexa aqui só se o estatuto ou a convenção exigir.
+                grupos_exemplo: 'Bloco A, Bloco B'
             andamento:
                 rascunho: Rascunho
                 publicada: Publicada, aguardando abertura
@@ -492,7 +524,44 @@ voto:
                 salvar_sair: Salvar e sair
                 continuar: Continuar
                 voltar: Voltar
+                personalizar: Personalizar
+                personalizar_titulo: Escolha o tipo que mais se aproxima
+                assembleia: Assembleia
+                assembleia_simples: Evento
+                assembleia_nova: Nova assembleia
+                assembleia_primeira: Nova assembleia (primeira desta conta)
+                assembleia_dica: A reunião em que esta votação acontece. As pautas da mesma assembleia ficam agrupadas sozinhas.
+                assembleia_dica_simples: Agrupa votações do mesmo evento.
+                rascunho_dica: 'As pautas novas entram neste rascunho, com a categoria e a entidade dele.'
+                nome: Nome da assembleia
+                nome_simples: Nome do evento
+                nome_exemplo: AGE 15/12/2026
+                nome_exemplo_simples: Confraternização de dezembro
+                pauta: '1ª pauta: o que será votado'
+                pauta_simples: O que será votado
+                outras_pautas: Outras pautas da mesma assembleia (opcional)
+                outras_pautas_texto: 'Cada pauta é votada em separado e nasce com as mesmas regras, a mesma lista de aptos e a mesma equipe desta aqui. Na assembleia, a mesa libera todas de uma vez ou uma de cada vez.'
+                nome_da_pauta: Nome da pauta
+                remover_pauta: Remover esta pauta
+                adicionar_pauta: Adicionar pauta
+                outra_pauta_exemplo_1: Orçamento e taxa condominial de 2027
+                outra_pauta_exemplo_2: Obra da fachada
+                outra_pauta_exemplo_3: Alteração do regimento interno
+                outra_pauta_exemplo_4: Reajuste do fundo de reserva
+                pautas_uma: 'Uma pauta por votação: é assim que a mesa consegue liberar e apurar cada ponto em separado.'
+                pautas_varias: 'Serão criadas {n} votações nesta assembleia, uma por pauta.'
+                aparece: 'Vai aparecer assim para o eleitor:'
+                aparece_sem_nome: Assembleia a nomear
+                aparece_sem_pauta: pauta a nomear
+                aparece_mais_uma: (e mais 1 pauta na mesma assembleia)
+                aparece_mais_varias: '(e mais {n} pautas na mesma assembleia)'
+                mais_opcoes: Mais opções
+                descricao: Descrição (opcional)
+                descricao_exemplo: 'Ex.: aprovar as contas de janeiro a dezembro de 2026, conforme balancete e parecer do conselho fiscal.'
+                descricao_dica: 'Um resumo do que será decidido. Justificativas, debates e ressalvas ficam na ata.'
             pautas:
+                titulo_exemplo: Prestação de contas do exercício de 2026
+                titulo_exemplo_pessoa: Síndico
                 tipo: 'Tipo'
                 tipo_deliberacao: 'Pauta ou pergunta (Sim / Não)'
                 tipo_eleicao: 'Eleição de pessoas (com foto)'
@@ -662,6 +731,30 @@ voto:
                 por_tempo: Por tempo definido
                 corrigir: '{n, plural, one {# unidade ainda precisa de correção} other {# unidades ainda precisam de correção}} (CPF ou e-mail inválido na lista). Você pode abrir mesmo assim.'
                 corrigir_ver: Ver unidades
+            # ---- Voto mesa 17/12 (desenho 18 de 16/12): liberar várias pautas juntas e encerrar todas as abertas.
+            mesa_lote:
+                titulo: Liberar pautas
+                aguardando: '{n} pautas aguardando liberação nesta assembleia'
+                quais: QUAIS PAUTAS LIBERAR AGORA
+                todas: Todas
+                nenhuma: Nenhuma
+                pauta: '{n}ª  {nome}'
+                marcadas: '{m} de {n} marcada(s)'
+                dica: 'Desmarque a pauta que ficar para depois: ela continua aguardando e a mesa libera quando quiser.'
+                liberar_marcadas: 'Liberar as {m} pautas marcadas'
+                marque_uma: Marque ao menos uma pauta para liberar.
+                botao: 'Liberar pautas ({n} aguardando)'
+                botao_uma: 'Liberar votação de "{nome}"'
+                abertas_juntas: '{n} pautas abertas ao mesmo tempo. Cada eleitor vota uma de cada vez, na ordem que quiser.'
+                encerrar: 'Encerrar as {n} pautas abertas'
+                encerrar_pergunta: Encerrar todas as pautas abertas?
+                encerrar_texto: 'As {n} pautas param de aceitar votos ao mesmo tempo. Quem ainda não votou perde o direito nestas pautas. A ação fica registrada na auditoria com responsável, data e horário.'
+                encerrar_cancelar: Cancelar
+                encerrar_confirmar: Encerrar todas
+                liberadas: '{n, plural, one {Votação aberta pela mesa.} other {# pautas liberadas ao mesmo tempo nos celulares.}}'
+                nao_liberadas: 'Não foi possível liberar: {falhas}'
+                encerradas: '{n, plural, one {Votação encerrada.} other {Pautas encerradas.}}'
+                nao_encerradas: 'Não foi possível encerrar: {falhas}'
             # ---- Voto W2-6 (desenho 18, ataDocx e papel timbrado): minuta de ata em Word e em PDF.
             minuta:
                 gravacao: 'Gravação completa da assembleia: {link}'
@@ -808,7 +901,11 @@ voto:
                 link_copiado: Link copiado.
                 mensagem_copiada: Mensagem copiada.
             unidades:
-                titulo: Unidades e links
+                titulo: Lista de aptos das votações
+                titulo_da_votacao: 'Lista de aptos · {nome}'
+                ver_todas: Ver todas as votações
+                modelo: Baixar modelo
+                so_desta_votacao: 'Aqui aparecem só as unidades que podem votar nesta votação. A lista é uma só para a assembleia: importar, incluir e enviar links valem para todas as votações.'
                 editar: Editar
                 editar_travada: A lista fica bloqueada depois da abertura da votação.
                 editada: Cadastro atualizado.

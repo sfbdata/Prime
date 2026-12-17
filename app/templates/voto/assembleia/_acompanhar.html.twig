@@ -1,6 +1,7 @@
 {#
-    Aba "Acompanhar" de /voto (desenho L172, embutida por AssembleiaController::acompanhar): por pauta das
-    assembleias publicadas (abertas primeiro), nome, "{assembleia} · {n} de {aptos} votaram", chip e "Assistir"
+    Aba "Acompanhar" de /voto (desenho 18 de 16/12/26, L266, embutida por AssembleiaController::acompanhar): por pauta
+    publicada ou aberta das assembleias publicadas (abertas primeiro; a encerrada fica em Gestão, com os mesmos itens no
+    menu de três pontos dela, e em Resultados), nome, "{assembleia} · {n} de {aptos} votaram", chip e "Assistir"
     (vB vP bi-box-arrow-up-right), que abre a página própria para projetar, e "Unidades" (vB bi-grid-3x3-gap), o painel
     de unidades da pauta, só para quem vê a relação de votantes e em cenário com lista de votantes. Nunca parcial de votos.
     Menu de três pontos da linha (desenho 18 de 09/12/26, kMenu 'a'), que também abre no clique direito da linha
@@ -15,7 +16,7 @@
 {% set linhas = [] %}
 {% for primeiro in [true, false] %}
     {% for a in assembleias|filter(a => a.publicada) %}
-        {% for p in a.pautas|filter(p => p.aberta == primeiro and not p.retirada) %}
+        {% for p in a.pautas|filter(p => p.aberta == primeiro and not p.retirada and not p.encerrada) %}
             {% set linhas = linhas|merge([{a: a, p: p}]) %}
         {% endfor %}
     {% endfor %}

@@ -15,27 +15,7 @@
             <input type="hidden" name="_token" value="{{ token }}">
             <input type="hidden" name="voltar" value="{{ voltar }}">
             <b>{{ p.titulo }}</b>
-            {% if a.unidadesParaCorrigir > 0 %}
-                <div class="vAviso" data-voto-corrigir-aviso>
-                    {{ 'voto.assembleia.gestor.janela_abrir.corrigir'|trans({n: a.unidadesParaCorrigir}) }}
-                    <a class="vB" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}">{{ 'voto.assembleia.gestor.janela_abrir.corrigir_ver'|trans }}</a>
-                </div>
-            {% endif %}
-            <label class="vL">{{ 'voto.assembleia.gestor.mesa.convocacao'|trans }}
-                <select class="vF" name="convocacao">
-                    <option value="1">{{ 'voto.assembleia.gestor.mesa.conv1'|trans }}</option>
-                    <option value="2">{{ 'voto.assembleia.gestor.mesa.conv2'|trans }}</option>
-                </select>
-            </label>
-            <label class="vL">{{ 'voto.assembleia.gestor.janela_abrir.duracao'|trans }}
-                <select class="vF" name="duracao" data-voto-duracao>
-                    <option value="sem">{{ 'voto.assembleia.gestor.janela_abrir.sem_prazo'|trans }}</option>
-                    <option value="min">{{ 'voto.assembleia.gestor.janela_abrir.por_tempo'|trans }}</option>
-                </select>
-            </label>
-            <label class="vL vModCampoMin" data-voto-minutos hidden>{{ 'voto.assembleia.gestor.mesa.minutos_rotulo'|trans }}
-                <input class="vF" name="minutos" inputmode="numeric" value="15">
-            </label>
+            {% include 'voto/assembleia/_campos_abrir_votacao.html.twig' with {a: a} only %}
             <div class="vModRodape">
                 <button type="button" class="vB" data-voto-janela-fechar>{{ 'voto.assembleia.gestor.janela_abrir.cancelar'|trans }}</button>
                 <button type="submit" class="vB vP"><i class="bi bi-unlock"></i>{{ 'voto.assembleia.gestor.janela_abrir.abrir'|trans }}</button>

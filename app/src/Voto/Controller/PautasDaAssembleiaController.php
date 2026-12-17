@@ -16,6 +16,7 @@ use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Service\AvisosDoVoto;
 use App\Voto\Service\GuardaDaEquipeDoVoto;
+use App\Voto\Service\CamposDaProgramacao;
 use App\Voto\Service\ModelosDePautas;
 use App\Voto\UseCase\AdicionarPautaUseCase;
 use App\Voto\UseCase\AplicarModeloDePautasUseCase;
@@ -83,7 +84,7 @@ final class PautasDaAssembleiaController extends AbstractController
         // A leitura do formulário fica dentro da ação: data inválida vira recusa (422), não erro.
         return $this->responder($request, $id, static function () use ($adicionar, $obter, $id, $request, $atalho, $tenant): void {
             $cenario = '' === $atalho ? null : $obter->executar($tenant, $id)->cenario;
-            $adicionar->executar($tenant, $id, self::inputOuAtalho($request, $atalho, $cenario));
+            $adicionar->executar($tenant, $id, self::inputOuAtalho($request, $atalho, $cenario), herdar: null !== $cenario);
         }, 'voto.assembleia.gestor.aviso.pauta_incluida', ['id' => $id]);
     }
 
@@ -256,35 +257,15 @@ final class PautasDaAssembleiaController extends AbstractController
      */
     private static function participacao(Request $request): array
     {
-        $programado = 'horario' === (string) $request->request->get('modo_horario', 'mesa');
-        $abreEm = $programado ? self::dataEHora($request, 'abre_em') : null;
-        $encerraEm = $programado ? self::dataEHora($request, 'encerra_em') : null;
-        if ($programado && (null === $abreEm || null === $encerraEm)) {
-            throw new OperacaoInvalidaNaAssembleiaException('Informe a abertura e o encerramento, ou deixe os dois vazios.');
-        }
+        [$abreEm, $encerraEm] = 'horario' === (string) $request->request->get('modo_horario', 'mesa') ? CamposDaProgramacao::horario($request) : [null, null];
 
         return [
             'abreEm' => $abreEm,
             'encerraEm' => $encerraEm,
-            'grupos' => array_values(array_filter(array_map('trim', explode(',', (string) $request->request->get('grupos', ''))), static fn (string $g): bool => '' !== $g)),
+            'grupos' => CamposDaProgramacao::grupos($request),
             'ordem' => OrdemDasCandidaturas::tryFrom((string) $request->request->get('ordem_candidaturas', '')) ?? OrdemDasCandidaturas::Fixa,
             'sigilo' => SigiloDoVoto::tryFrom((string) $request->request->get('sigilo_voto', '')) ?? SigiloDoVoto::Secreto,
         ];
-    }
-
-    /** Campo `datetime-local` (AAAA-MM-DDTHH:MM) no fuso do servidor; vazio é nulo e outro formato é recusa. */
-    private static function dataEHora(Request $request, string $campo): ?\DateTimeImmutable
-    {
-        $valor = trim((string) $request->request->get($campo, ''));
-        if ('' === $valor) {
-            return null;
-        }
-        $data = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $valor);
-        if (false === $data || $data->format('Y-m-d\TH:i') !== $valor) {
-            throw new OperacaoInvalidaNaAssembleiaException('Confira a data e a hora da programação.');
-        }
-
-        return $data;
     }
 
     private static function inteiroOuPadrao(string $valor, int $padrao): int

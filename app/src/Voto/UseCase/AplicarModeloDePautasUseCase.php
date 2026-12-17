@@ -43,7 +43,7 @@ final class AplicarModeloDePautasUseCase
             }
             $titulos = [];
             foreach ($inputs as $input) {
-                $this->pautas->salvar($this->adicionar->montar($tenant, $assembleiaId, $input));
+                $this->pautas->salvar($this->adicionar->montarNa($assembleia, $input, herdar: true));
                 $titulos[] = $input->titulo;
             }
 

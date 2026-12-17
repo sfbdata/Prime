@@ -89,9 +89,10 @@
     function apagarToasts() {
         var caixa = document.querySelector('[data-voto-toasts]');
         if (!caixa) { return; }
-        setTimeout(function () {
-            Array.prototype.forEach.call(caixa.querySelectorAll('.voto-toast'), function (t) { t.remove(); });
-        }, 3600);
+        /* O aviso vermelho diz qual pauta falhou e por quê: fica mais tempo na tela. */
+        Array.prototype.forEach.call(caixa.querySelectorAll('.voto-toast'), function (t) {
+            setTimeout(function () { t.remove(); }, t.classList.contains('voto-toast-erro') ? 10000 : 3600);
+        });
     }
 
     function urlDoTelao() {
@@ -191,8 +192,10 @@
        JS, ou se algo falhar, o POST normal continua valendo. */
     document.addEventListener('submit', function (ev) {
         var form = ev.target;
-        if (!(form instanceof HTMLFormElement) || !raiz.contains(form) || !form.matches('[data-telao-encerrar], [data-mesa="abrir"], [data-telao-ciclo]')) { return; }
+        if (!(form instanceof HTMLFormElement) || !raiz.contains(form) || !form.matches('[data-telao-encerrar], [data-telao-encerrar-todas], [data-mesa="abrir"], [data-mesa="liberar"], [data-telao-ciclo]')) { return; }
         ev.preventDefault();
+        var emFoco = form.querySelector('[data-telao-em-foco]');
+        if (emFoco) { emFoco.value = atual() || ''; }
         if (pendente) { return; }
         pendente = true;
         if (form.matches('[data-telao-ciclo]')) {
@@ -208,7 +211,25 @@
             .then(function () { pendente = false; });
     });
 
+    /* "Encerrar as N pautas abertas": a confirmação aparece abaixo da barra e recebe o foco; Cancelar (ou Esc) volta. */
+    function confirmarTodas(mostrar) {
+        var ask = raiz.querySelector('[data-telao-encerrar-todas]');
+        if (!ask || ask.hidden !== mostrar) { return; }
+        ask.hidden = !mostrar;
+        var painel = painelDe(atual());
+        var foco = mostrar ? ask.querySelector('[data-telao-todas-cancelar]') : painel && painel.querySelector('[data-telao-pedir-todas]');
+        if (foco) { foco.focus(); }
+    }
+
+    /* Na captura: roda antes do Esc de voto-janela.js, que fecha a janela. Um Esc fecha uma coisa só. */
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !janelaAberta()) { confirmarTodas(false); }
+    }, true);
+
     raiz.addEventListener('click', function (ev) {
+        var todas = ev.target.closest('[data-telao-pedir-todas]');
+        if (todas) { confirmarTodas(true); return; }
+        if (ev.target.closest('[data-telao-todas-cancelar]')) { confirmarTodas(false); return; }
         var ir = ev.target.closest('[data-telao-ir]');
         if (ir) {
             ev.preventDefault();

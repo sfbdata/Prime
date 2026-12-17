@@ -11,15 +11,23 @@ use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\EstadoDaPauta;
 use App\Voto\Enum\PesoDoVoto;
+use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
+use App\Voto\Service\LoteDePautas;
 use App\Voto\Service\TransacaoDoVoto;
+use App\Voto\UseCase\AbrirPautaUseCase;
 use App\Voto\UseCase\ArquivarAssembleiaUseCase;
 use App\Voto\UseCase\EncerrarPautaPorPrazoVencidoUseCase;
+use App\Voto\UseCase\EncerrarPautasUseCase;
+use App\Voto\UseCase\EncerrarPautaUseCase;
+use App\Voto\UseCase\LiberarPautasUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 /**
  * Quem trava várias pautas trava em id crescente, a mesma ordem da inclusão de participante. Na ordem da tela, que muda
@@ -27,6 +35,9 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(EncerrarPautaPorPrazoVencidoUseCase::class)]
 #[CoversClass(ArquivarAssembleiaUseCase::class)]
+#[CoversClass(LoteDePautas::class)]
+#[CoversClass(LiberarPautasUseCase::class)]
+#[CoversClass(EncerrarPautasUseCase::class)]
 #[Group('voto')]
 final class OrdemDaTravaDasPautasTest extends TestCase
 {
@@ -76,6 +87,53 @@ final class OrdemDaTravaDasPautasTest extends TestCase
         self::assertSame([30, 31, 32], $this->travadas);
         self::assertTrue($this->assembleia->arquivada());
         self::assertSame([32, 30, 31], array_map(static fn (PautaDaAssembleia $p): ?int => $p->getId(), $this->assembleia->getPautas()->getValues()));
+    }
+
+    #[TestDox('Liberar e encerrar em lote pela mesa tratam as pautas em id crescente, e a recusada não segura as outras')]
+    public function testMesaEmLote(): void
+    {
+        $assembleias = $this->createStub(AssembleiaRepository::class);
+        $assembleias->method('buscarDoEscritorio')->willReturn($this->assembleia);
+        $lote = new LoteDePautas($assembleias, new NullLogger());
+        $agora = new \DateTimeImmutable('2026-12-17 10:00:00');
+        $liberar = new LiberarPautasUseCase(new AbrirPautaUseCase($assembleias, $this->pautas(), $this->transacao()), $lote);
+
+        $liberadas = $liberar->executar(new Tenant(), 9, [32, 31, 30, 31], 1, null, 'Gestora', $agora);
+
+        self::assertSame([3, []], [$liberadas->feitas, $liberadas->falhas]);
+        self::assertSame([30, 31, 32], $this->travadas);
+
+        $this->travadas = [];
+        $this->assembleia->getPautas()->findFirst(static fn (int $i, PautaDaAssembleia $p): bool => 31 === $p->getId())?->encerrar('Outra pessoa', '', $agora);
+        $encerrar = new EncerrarPautasUseCase(new EncerrarPautaUseCase($assembleias, $this->pautas(), $this->transacao()), $lote);
+
+        $encerradas = $encerrar->executar(new Tenant(), 9, [32, 30, 31], 'Gestora', '', $agora->modify('+1 hour'));
+
+        self::assertSame(2, $encerradas->feitas);
+        self::assertSame('"Pauta 31" (Só a pauta aberta pode ser encerrada.)', $encerradas->falhasEmTexto());
+        self::assertSame([30, 31, 32], $this->travadas);
+    }
+
+    #[TestDox('No lote, a pauta que sumiu e a que deu erro ao gravar viram falha dela: as outras seguem e o erro vai para o log')]
+    public function testErroNoMeioDoLoteNaoPerdeOResumo(): void
+    {
+        $assembleias = $this->createStub(AssembleiaRepository::class);
+        $assembleias->method('buscarDoEscritorio')->willReturn($this->assembleia);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error');
+        $feitas = [];
+
+        $resultado = (new LoteDePautas($assembleias, $logger))->executar(new Tenant(), 9, [30, 31, 32], static function (int $id) use (&$feitas): void {
+            match ($id) {
+                30 => throw new AssembleiaNaoEncontradaException(),
+                31 => throw new \RuntimeException('conexão perdida'),
+                default => $feitas[] = $id,
+            };
+        });
+
+        self::assertSame([32], $feitas);
+        self::assertSame(1, $resultado->feitas);
+        self::assertSame('"Pauta 30" (Esta pauta não existe mais.); "Pauta 31" (Erro ao gravar. Tente de novo.)', $resultado->falhasEmTexto());
     }
 
     private function pautas(): PautaDaAssembleiaRepository

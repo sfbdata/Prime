@@ -65,7 +65,7 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
     // ---- menu e janela -------------------------------------------------------------------------------------
 
-    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada não tem menu')]
+    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só consulta')]
     public function testMenuDaPautaPorSituacao(): void
     {
         $aguardando = $this->pauta(1, 'Aguardando');
@@ -85,7 +85,8 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu($aberta)->filter('button.vKd[data-voto-janela="#janela-ciclo-' . $aberta->getId() . '-can"]'));
         self::assertSame(['Retomar votação', 'Cancelar votação'], $menu($suspensa)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertStringEndsWith('/pautas/' . $suspensa->getId() . '/retomar', (string) $menu($suspensa)->filter('form')->attr('action'));
-        self::assertCount(0, $tela->filter('#pauta-' . $encerrada->getId() . ' .vKw'), 'encerrada: sem menu de ciclo');
+        self::assertCount(0, $menu($encerrada)->filter('button, form'), 'encerrada: nenhum item de ciclo');
+        self::assertSame(['Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $menu($encerrada)->filter('a')->each(static fn (Crawler $c): string => trim($c->text())), 'o que só existia no Acompanhar');
     }
 
     #[TestDox('Janela do ciclo: textos do desenho por tipo, cabeçalho #a3232b (#8a6200 na suspensão), motivo e rodapé verde')]

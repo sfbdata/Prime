@@ -40,6 +40,7 @@ voto:
         periodo: '{inicio} to {fim}'
         periodo_aberto: 'Open since {inicio}'
         simulacao: SIMULATION
+        voto_aberto: Open ballot
         codigo: 'Verification code {codigo}'
         gerenciar: Manage in the Dashboard
         todos_os_grupos: All groups
@@ -55,10 +56,11 @@ voto:
             encerrada: Vote tallied. The result is in Results.
             aberta: Vote open. Click Vote to open the voter screen, the same as the link and the QR Code.
             aguardando: Waiting for the board to open it.
+            programada: 'Opens on {em}.'
     acompanhar:
         titulo: Follow in real time
         texto: 'Click Watch to open a separate window, which can be moved to another screen. Watch shows participation and quorum and can be projected. The named list and the Audit document are restricted to the committee, the audit team, and the Master Manager; they never show how anyone voted.'
-        vazio: No published vote.
+        vazio: 'No vote in progress right now. Closed votes are gathered in Election Management, and the verified result is in Results.'
     recusa:
         nao_liberado: BlueJus Voting has not been enabled for this firm yet.
     equipe:
@@ -316,7 +318,7 @@ voto:
             sub:
                 rotulo: Assembly steps
                 painel: Dashboard
-                assembleia: Assembly
+                assembleia: New assembly
                 pautas: Agenda items
                 unidades: Units and links
                 conferencia: Review
@@ -327,20 +329,20 @@ voto:
                 rotulo: Assembly setup steps
                 nao_salvas: Changes not saved yet
                 passo_1: Category
-                passo_2: Positions
-                passo_3: Eligible list
-                passo_4: Team
-                passo_5: Review
+                passo_2: Rules and schedule
+                passo_3: Positions and items
+                passo_4: Eligible list
+                passo_5: Review and publish
                 titulo_1: What type of vote are you going to create?
-                titulo_2: Positions and candidates
-                titulo_3: Who can vote
-                titulo_4: Who runs the vote
+                titulo_2: Rules and schedule
+                titulo_3: What goes on the ballot
+                titulo_4: Who votes and how they get in
                 titulo_5: Review and publish
                 descricao_1: The category already brings ready-made rules, documents, and positions. Everything can be adjusted.
-                descricao_2: Add positions, agenda items, or questions and their options.
-                descricao_3: Enter who is eligible to vote.
-                descricao_4: The vote is run by the firm team with access to Voting.
-                descricao_5: Once published, the setup is locked.
+                descricao_2: Set how the vote works and when it takes place.
+                descricao_3: 'Add the positions, agenda items, or questions, with the options the voter will see.'
+                descricao_4: Import the list of eligible voters and choose how each person is identified.
+                descricao_5: 'Assign who runs it, check everything, and publish. Once published, the setup is locked.'
                 acesso_texto: 'Each unit gets in through its own link or QR Code, without a BlueJus account. The links are generated when the assembly is published.'
                 equipe_texto: 'The board (firm team with access to Voting) opens, suspends, and closes each agenda item after publishing. The call and the deadline are chosen when each agenda item is opened.'
                 equipe_padrao: Use the default team
@@ -353,7 +355,7 @@ voto:
                 revisao_equipe_propria: 'Dedicated, {n, plural, one {# position} other {# positions}}'
                 cargos_sem_pessoa: '{n} position(s) still without a person assigned by the Administration.'
                 regras_das_pautas: Rules for each agenda item
-                regras_das_pautas_dica: 'Secrecy, opening and closing times, groups, and candidate order are set in each agenda item, in the Positions step.'
+                regras_das_pautas_dica: 'What you choose above applies to every agenda item. To change just one, use Change (Positions and items step).'
                 sem_pautas: No agenda item added yet.
                 pauta_programada: 'Scheduled: {abre} to {encerra}'
                 ver_na_urna: View on ballot box
@@ -369,6 +371,36 @@ voto:
                 revisao_soma: Sum of fractions
                 pronto: All set to publish.
                 publicar: Publish vote
+                simples_1: Category
+                simples_3: The question
+                simples_4: Who votes
+                simples_5: Send and open
+                revisao_pauta: 1st agenda item
+                revisao_outras_pautas: Other items in this assembly
+                revisao_peso_fracao: Weighted by the list
+                revisao_peso_unidade: One vote per voter
+                revisao_sigilo: Secrecy
+                revisao_sigilo_secreto: Secret
+                revisao_sigilo_aberto: 'Open, after closing'
+                revisao_sigilo_aberto_vivo: 'Open, in real time'
+                revisao_sigilo_varia: Set in each agenda item
+                revisao_quando: When
+                revisao_quando_mesa: Run by the board
+                revisao_quando_programada: '{abre} to {encerra}'
+                revisao_acesso: Access
+                revisao_acesso_valor: Through the link or QR Code of each unit
+                revisao_cedula: Ballot
+            # Etapa 2 do assistente, "Regras e prazo" (desenho 18 de 16/12).
+            regras:
+                peso_unidade: One vote per voter
+                peso_fracao: 'Weighted by the list (fraction, shares)'
+                de_cada_pauta: As set in each item
+                mesa: 'Run by the board: the vote opens and closes when the board says so, with no fixed time.'
+                avancadas: Advanced options
+                avancadas_ocultar: Hide advanced options
+                avancadas_texto: 'Eligible groups and order of candidates. The default fits most cases.'
+                avancadas_texto_aberto: Change this only if the bylaws require it.
+                grupos_exemplo: 'Block A, Block B'
             andamento:
                 rascunho: Draft
                 publicada: Published, waiting to open
@@ -472,7 +504,44 @@ voto:
                 salvar_sair: Save and exit
                 continuar: Continue
                 voltar: Back
+                personalizar: Customize
+                personalizar_titulo: Choose the closest type
+                assembleia: Assembly
+                assembleia_simples: Event
+                assembleia_nova: New assembly
+                assembleia_primeira: New assembly (first in this account)
+                assembleia_dica: The meeting where this vote takes place. Items of the same assembly are grouped automatically.
+                assembleia_dica_simples: Groups votes of the same event.
+                rascunho_dica: 'The new items go into this draft, with its category and organization.'
+                nome: Assembly name
+                nome_simples: Event name
+                nome_exemplo: General meeting 12/15/2026
+                nome_exemplo_simples: December get-together
+                pauta: '1st item: what will be voted on'
+                pauta_simples: What will be voted on
+                outras_pautas: Other items of the same assembly (optional)
+                outras_pautas_texto: 'Each item is voted on separately and starts with the same rules, the same eligible list, and the same team as this one. At the assembly, the board opens them all at once or one at a time.'
+                nome_da_pauta: Item name
+                remover_pauta: Remove this item
+                adicionar_pauta: Add item
+                outra_pauta_exemplo_1: 2027 budget and condominium fee
+                outra_pauta_exemplo_2: Facade works
+                outra_pauta_exemplo_3: Changes to the internal rules
+                outra_pauta_exemplo_4: Reserve fund adjustment
+                pautas_uma: 'One item per vote: this is how the board can open and count each point separately.'
+                pautas_varias: '{n} votes will be created in this assembly, one per item.'
+                aparece: 'This is how the voter will see it:'
+                aparece_sem_nome: Unnamed assembly
+                aparece_sem_pauta: unnamed item
+                aparece_mais_uma: (and 1 more item in the same assembly)
+                aparece_mais_varias: '(and {n} more items in the same assembly)'
+                mais_opcoes: More options
+                descricao: Description (optional)
+                descricao_exemplo: 'E.g.: approve the accounts from January to December 2026, per the balance sheet and the audit committee opinion.'
+                descricao_dica: 'A summary of what will be decided. Reasons, debates, and reservations go in the minutes.'
             pautas:
+                titulo_exemplo: Accounts for the 2026 fiscal year
+                titulo_exemplo_pessoa: Property manager
                 tipo: 'Type'
                 tipo_deliberacao: 'Agenda item or question (Yes / No)'
                 tipo_eleicao: 'Election of people (with photo)'
