@@ -167,7 +167,7 @@
                             {# Spec ponto-sem-gps-rede-do-escritorio E1: alguma batida do dia entrou sem GPS, pela rede do escritório.
                                Só o ícone, com o nome na dica (folha limpa, 16/12/2026). #}
                             {%- if linha.pelaRede|default(false) %}
-                                <span class="pe-tag pe-tag--info pe-tag--extra pe-dica" role="img" tabindex="0" data-bs-toggle="tooltip" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}" aria-label="{{ 'ponto_folha.rede_do_escritorio'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i></span>
+                                <span class="pe-rede pe-dica" role="img" tabindex="0" data-bs-toggle="tooltip" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}" aria-label="{{ 'ponto_folha.rede_do_escritorio'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i></span>
                             {%- endif %}
                             {# Spec ponto-sem-gps-rede-do-escritorio G1 a G3: a localização lida depois de alguma batida pela rede ficou fora da
                                área da sede. A conferida não tem selo. #}
