@@ -33,6 +33,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
             '433' => [['data' => '01/06/2026', 'valor' => '0.16']],
             '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
             '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+            '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
         ]);
 
         $tester = $this->rodar();
@@ -63,6 +67,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
             '433' => [['data' => '01/06/2026', 'valor' => '0.16']],
             '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
             '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+            '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
         ]);
 
         self::assertSame(Command::SUCCESS, $this->rodar()->getStatusCode());
@@ -77,7 +85,7 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
         $segundaRodada = $this->rodar();
 
         self::assertSame(Command::SUCCESS, $segundaRodada->getStatusCode());
-        self::assertSame(4, \count($repositorio->findAll()), 'a segunda rodada não pode duplicar');
+        self::assertSame(8, \count($repositorio->findAll()), 'a segunda rodada não pode duplicar');
 
         $depois = $repositorio->findOneBy(['serie' => SerieIndice::INPC]);
         self::assertInstanceOf(IndiceMonetario::class, $depois);
@@ -130,6 +138,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
                 '188' => [['data' => '01/06/2026', 'valor' => '0.14']],
                 '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
                 '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+                '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+                '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+                '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+                '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
             ],
             statusPorSerie: ['433' => 500],
         );
@@ -184,6 +196,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
             '433' => [['data' => '01/06/2026', 'valor' => '0.16']],
             '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
             '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+            '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
         ]);
 
         $tester = $this->rodar(['--dry-run' => true]);
@@ -202,6 +218,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
             '433' => [['data' => '01/06/2026', 'valor' => '0.16']],
             '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
             '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+            '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
         ]);
 
         $tester = $this->rodar(['--serie' => 'IPCA']);
@@ -331,6 +351,10 @@ final class ImportarIndicesMonetariosCommandTest extends KernelTestCase
             '433' => [['data' => '01/06/2026', 'valor' => '0.1234567']],   // 7 casas: não cabe
             '29543' => [['data' => '01/07/2026', 'valor' => '0.706607']],
             '4390' => [['data' => '01/06/2026', 'valor' => '1.14']],
+            '10764' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '189' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '190' => [['data' => '01/06/2026', 'valor' => '0.20']],
+            '192' => [['data' => '01/06/2026', 'valor' => '0.20']],
         ]);
 
         $tester = $this->rodar();

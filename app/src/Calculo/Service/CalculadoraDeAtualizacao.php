@@ -148,7 +148,12 @@ final class CalculadoraDeAtualizacao
             return 0.0;
         }
 
-        return $this->serie($in, $series, $in->indice === 'inpc' || $competencia < self::PRIMEIRO_MES_DO_IPCA ? SerieIndice::INPC : SerieIndice::IPCA, $competencia);
+        $unica = $in->serieEscolhida();
+        if ($unica !== null) {
+            return $this->serie($in, $series, $unica, $competencia);
+        }
+
+        return $this->serie($in, $series, $competencia < self::PRIMEIRO_MES_DO_IPCA ? SerieIndice::INPC : SerieIndice::IPCA, $competencia);
     }
 
     /**

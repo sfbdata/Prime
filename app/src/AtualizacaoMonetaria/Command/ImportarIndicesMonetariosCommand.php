@@ -39,7 +39,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 #[AsCommand(
     name: 'app:importar-indices-monetarios',
-    description: 'Importa INPC, IPCA, taxa legal e Selic do Banco Central para a tabela global de índices.',
+    description: 'Importa INPC, IPCA, IPCA-E, IGP-M, IGP-DI, INCC, taxa legal e Selic do Banco Central para a tabela global de índices.',
 )]
 final class ImportarIndicesMonetariosCommand extends Command
 {
@@ -61,7 +61,7 @@ final class ImportarIndicesMonetariosCommand extends Command
     protected function configure(): void
     {
         $this
-            ->addOption('serie', null, InputOption::VALUE_REQUIRED, 'Restringe a uma série (INPC, IPCA, TAXA_LEGAL ou SELIC).')
+            ->addOption('serie', null, InputOption::VALUE_REQUIRED, 'Restringe a uma série (INPC, IPCA, IPCA_E, IGP_M, IGP_DI, INCC, TAXA_LEGAL ou SELIC).')
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Simula: consulta o BCB e relata, mas não grava.');
     }
 

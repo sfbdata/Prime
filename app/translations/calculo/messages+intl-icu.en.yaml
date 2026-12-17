@@ -16,6 +16,11 @@ calculo:
         idx_oficial: 'Official TJDFT indexes (INPC until 08/31/2024 and IPCA from 09/01/2024, Lei 14.905/2024)'
         idx_inpc: 'INPC for the whole period'
         idx_nenhum: 'No monetary adjustment'
+        idx_ipca: 'IPCA for the whole period'
+        idx_ipca_e: 'IPCA-E for the whole period'
+        idx_igp_m: 'IGP-M for the whole period'
+        idx_igp_di: 'IGP-DI for the whole period'
+        idx_incc: 'INCC for the whole period'
         jur_rotulo: 'LATE-PAYMENT INTEREST'
         jur_legal: '1% per month until 08/29/2024 and the statutory rate after that (Lei 14.905/2024)'
         jur_1: '1% per month for the whole period'
@@ -68,6 +73,11 @@ calculo:
         indice_nenhum: No monetary adjustment.
         indice_inpc: Adjustment by INPC for the whole period.
         indice_oficial: Adjustment by INPC until 08/2024 and by IPCA from 09/2024 (Lei 14.905/2024).
+        indice_ipca: Adjustment by IPCA (IBGE) for the whole period.
+        indice_ipca_e: Adjustment by IPCA-E (IBGE) for the whole period.
+        indice_igp_m: Adjustment by IGP-M (FGV) for the whole period.
+        indice_igp_di: Adjustment by IGP-DI (FGV) for the whole period.
+        indice_incc: Adjustment by INCC (FGV) for the whole period.
         juros_nenhum: No late-payment interest.
         juros_legal: Interest of 1% per month until 08/29/2024 and, after that, the statutory rate (Selic minus IPCA, art. 406 of the Civil Code).
         juros_simples: 'Simple interest of {taxa} per month.'
@@ -88,7 +98,7 @@ calculo:
         total: TOTAL OWED
     aviso:
         sem_indice: 'Warning: {n} month(s) of the period do not have a published index yet and were treated as unadjusted.'
-        projetadas: '{n} installment(s) with projected amounts: months without a published index yet were estimated using the average of the last 12 months (INPC/IPCA/Selic). The result will be confirmed when the indexes are released.'
+        projetadas: '{n} installment(s) with projected amounts: months without a published index yet were estimated using the average of the last 12 months ({indices}). The result will be confirmed when the indexes are released.'
         titulo_atencao: Check before using the result
         titulo_corrigir: Fix to calculate
     erro:
@@ -102,11 +112,16 @@ calculo:
         data_invalida: 'The date entered is not valid: {data}.'
         muitos_valores: 'There are too many amounts to calculate (maximum {max}).'
         indices_ocupado: Another index update is already in progress. Please try again in a moment.
+        indice_nao_carregado: 'The {indice} index has not been loaded yet. Click Update indexes at the top of the page and try again. If it persists, choose another index.'
+        antes_do_inicio_da_serie: 'The {indice} only exists from {inicio} and the amount dated {data} is earlier. Choose another index or use a date from {inicio}.'
         indices_falha: 'Could not update the {series} series now. The indexes already saved remain valid.'
     indices:
         ate: 'Indexes until {mes}'
         indisponiveis: Indexes unavailable
         carregando: Loading indexes…
+        detalhe: 'Source: {fonte} · Latest month: {ultimo} · Last import: {importado}'
+        detalhe_fonte: '{orgao}, via Central Bank (SGS {codigos})'
+        detalhe_nao_carregado: 'The {indice} index has not been loaded yet. Click Update indexes.'
         dica: Official INPC, IPCA and Selic from the Central Bank (SGS)
         dica_consulta: 'Official INPC, IPCA and Selic from the Central Bank (SGS) · queried on {quando}'
     pdf:
@@ -143,10 +158,16 @@ calculo:
         indice_sem: No adjustment
         indice_inpc: INPC
         indice_oficial: INPC/IPCA
+        indice_ipca: IPCA
+        indice_ipca_e: IPCA-E
+        indice_igp_m: IGP-M
+        indice_igp_di: IGP-DI
+        indice_incc: INCC
         indice_periodo: '{indice} from {de} to {ate}'
         projecao: Projection
         nota: Note
         nota_indices: 'Indexes: Central Bank of Brazil (INPC, IPCA and Selic series)'
+        nota_indice_serie: 'Index: {indice}, calculated by {orgao} and obtained from the Central Bank of Brazil (SGS series {codigo})'
         nota_consulta: ', queried on {quando}'
         nota_projecao: 'Installments marked as PROJECTION are not yet due: the amount is projected up to the due date.'
         nota_final: The routine does not follow the rules for calculations against the Treasury. Check the data before filing it in the case.
