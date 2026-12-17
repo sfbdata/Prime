@@ -6,6 +6,7 @@ namespace App\Voto\UseCase;
 
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
+use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\TransacaoDoVoto;
 
@@ -25,6 +26,7 @@ use App\Voto\Service\TransacaoDoVoto;
 final class ExecutarProgramacaoDasPautasUseCase
 {
     public function __construct(
+        private readonly AssembleiaRepository $assembleias,
         private readonly PautaDaAssembleiaRepository $pautas,
         private readonly TransacaoDoVoto $transacao,
     ) {
@@ -54,6 +56,8 @@ final class ExecutarProgramacaoDasPautasUseCase
                 if (null === $pauta) {
                     return null;
                 }
+                // Relida depois da espera: ela pode ter sido arquivada enquanto esta ação aguardava a trava da pauta.
+                $this->assembleias->reler($pauta->getAssembleia());
                 if ($pauta->deveAbrirPorProgramacaoEm($agora)) {
                     $pauta->abrirPorProgramacao($agora);
 

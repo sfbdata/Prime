@@ -35,6 +35,8 @@ final class AbrirPautaUseCase
         $prazo = self::prazo($minutos, $agora);
         $this->transacao->executar(function () use ($assembleia, $pautaId, $convocacao, $prazo, $nome, $agora): void {
             $pauta = $this->pautas->buscarTravadaDaAssembleia($pautaId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+            // Relida depois da espera: ela pode ter sido arquivada enquanto esta ação aguardava a trava da pauta.
+            $this->assembleias->reler($assembleia);
             $pauta->abrir($nome, $convocacao, $prazo, $agora);
         });
     }

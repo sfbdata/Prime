@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 /*
- * O encerramento do InclusaoContraEncerramentoTest, num processo e numa conexão só dele: trava a linha da pauta, avisa
- * o teste, espera até ver a conexão dele parada nessa trava, encerra a pauta e confirma.
+ * A mesa do InclusaoContraEncerramentoTest e do AberturaContraArquivamentoTest, num processo e numa conexão só dela:
+ * trava a linha da pauta, avisa o teste, espera até ver a conexão dele parada nessa trava, encerra a pauta (ou arquiva a
+ * assembleia, com `arquivar`) e confirma.
  *
- * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, id da pauta e o pid da conexão do teste). Saída:
+ * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, ids e o pid da conexão do teste). Saída:
  * "pauta" com a trava na mão e, no fim, "confirmou" ou o motivo da falha.
  */
 
@@ -31,13 +32,17 @@ $parado = $observador->prepare("SELECT 1 FROM pg_stat_activity WHERE pid = ? AND
 $limite = microtime(true) + 10;
 do {
     if (microtime(true) > $limite) {
-        fwrite(\STDOUT, "a inclusão não esperou a trava da pauta\n");
+        fwrite(\STDOUT, "o teste não esperou a trava da pauta\n");
         exit(1);
     }
     usleep(20_000);
     $parado->execute([$p['pid']]);
 } while (false === $parado->fetchColumn());
 
-$mesa->prepare("UPDATE voto.assembleia_pauta SET estado = 'encerrada', encerrada_em = now(), encerrada_por_nome = 'Mesa' WHERE id = ?")->execute([$p['pautaId']]);
+if ($p['arquivar'] ?? false) {
+    $mesa->prepare("UPDATE voto.assembleia SET arquivada_em = now(), arquivada_motivo = 'Criada em duplicidade', arquivada_por_nome = 'Mesa' WHERE id = ?")->execute([$p['assembleiaId']]);
+} else {
+    $mesa->prepare("UPDATE voto.assembleia_pauta SET estado = 'encerrada', encerrada_em = now(), encerrada_por_nome = 'Mesa' WHERE id = ?")->execute([$p['pautaId']]);
+}
 $mesa->commit();
 fwrite(\STDOUT, "confirmou\n");

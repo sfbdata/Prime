@@ -29,6 +29,8 @@ final class DevolverPautaUseCase
             ?? throw new AssembleiaNaoEncontradaException();
         $this->transacao->executar(function () use ($assembleia, $pautaId, $por): void {
             $pauta = $this->pautas->buscarTravadaDaAssembleia($pautaId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+            // Relida depois da espera: ela pode ter sido arquivada enquanto esta ação aguardava a trava da pauta.
+            $this->assembleias->reler($assembleia);
             $pauta->devolverAPauta($por);
         });
     }
