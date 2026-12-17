@@ -21,8 +21,9 @@
 }
 .bj-x-popup:hover { color: #4f6878; }
 .bj-x-popup:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-/* Sobre um fundo escuro (toast): clareia no hover. */
+/* Sobre um fundo escuro (toast): branco suave, e branco cheio no hover. */
+.bj-x-popup--escuro { color: rgba(255, 255, 255, .75); }
 .bj-x-popup--escuro:hover { color: #fff; }
 /* Toast sem espaço próprio para o X: canto superior direito, e o texto ganha folga para não ficar por baixo dele. */
 .bj-x-popup--canto { position: absolute; top: 3px; right: 3px; }
-.bj-tem-x-popup { padding-right: 28px; }   /* o toast já é fixed (ancora o X); só dá folga ao texto */
+.bj-tem-x-popup.bj-tem-x-popup { padding-right: 28px; }   /* o toast já é fixed (ancora o X); só dá folga ao texto */

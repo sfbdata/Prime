@@ -282,6 +282,7 @@ moldura:
             mencao_um: '1 menção'
             mencoes_n: '{n} menções'
             voltar_bluejus: 'Voltar para dentro do BlueJus'
+            fechar_aviso: 'Fechar'
             destacar_dica: 'Destacar: levar o chat para qualquer lugar da tela'
             destacar: 'Destacar'
             restaurar_tamanho: 'Restaurar tamanho'

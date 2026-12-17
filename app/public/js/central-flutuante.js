@@ -148,7 +148,7 @@
             var x = document.createElement('button');
             x.type = 'button';
             x.className = 'bj-x-popup bj-x-popup--canto bj-x-popup--escuro';
-            x.setAttribute('aria-label', 'Fechar');
+            x.setAttribute('aria-label', BJ_T.t('moldura.js.central.fechar_aviso'));
             x.textContent = '\u00d7';
             x.addEventListener('click', function () { caixa.remove(); if (avisoAtual === caixa) { avisoAtual = null; } });
             caixa.appendChild(x);
