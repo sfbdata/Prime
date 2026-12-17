@@ -1,6 +1,14 @@
 /* BlueJus Voto: painel da Gestão eleitoral por entidade (F1-4), valores copiados do CSS do desenho 18 (VS 08.11.26):
    .vFil, .vGr, .vGrH, .vEvH, .vKpiB, .vKpiOn, .vKpiS e .vPasOk. Template: _painel (e _etapas). JS: voto-painel.js. */
 .voto-tela .vPasOk { background: #dcefe3; color: #1e7b45; }
+.voto-tela .vPasBt { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.voto-tela .vPasBt:hover { filter: brightness(.94); }
+.voto-tela .vPasBt:focus-visible { outline: 3px solid #3b8fc2; outline-offset: 1px; }
+
+/* Topo, cabeçalho "Votações" e ações do grupo (desenho de 17/12/26) */
+.voto-tela .voto-barra { gap: 9px; }
+.voto-tela .vH .voto-arquivadas, .voto-tela .vH .voto-arquivadas:hover { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.6); }
+.voto-tela .voto-acoes-grupo { background: #fafcfd; }
 
 /* Filtros (.vFil) */
 .voto-tela .vFil { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; padding: 11px 15px; background: #fff; margin: 0; }
@@ -30,7 +38,7 @@
 .voto-tela .voto-grupo-cnpj { font-size: 12.5px; color: #5b7383; margin-left: 8px; }
 .voto-tela .voto-grupo-resumo { font-size: 12.5px; color: #34505f; }
 .voto-tela .vEvH { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; padding: 12px 15px; background: #dcebf5; border-top: 1px solid var(--voto-divisor); border-left: 4px solid #0a6fa0; font-size: 13px; color: #34505f; }
-.voto-tela .vEvH b { color: #0b3550; font-size: 17px; }
+.voto-tela .vEvH b { flex: 1 1 260px; min-width: 0; color: #0b3550; font-size: 17px; }
 .voto-tela .vEvH i { color: #0a6fa0; }
 .voto-tela .voto-gestao .voto-assembleia { background: #fff; }
 .voto-tela .vEvH .voto-chip-claro { background: #0a6fa0; }

@@ -142,8 +142,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
 
     /**
      * Cartão enxuto do Painel (A2) e janela "Abrir votação" (A3) da assembleia publicada: a linha visível só tem
-     * Relatório consolidado e o menu de três pontos; Pautas, Unidades e links, Link e QR Code e Resultados ficam
-     * só dentro do menu; a abertura mora na janela do desenho, não mais na linha da pauta.
+     * as ações do grupo (desenho de 17/12/26); Pautas, Unidades e links e Resultados ficam só dentro do menu; a abertura mora na janela do desenho, não mais na linha da pauta.
      */
     private function conferirCartaoEnxutoEJanelaDeAbrir(Crawler $cartao, int $id): void
     {
@@ -156,7 +155,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
             $faixa->filter('.vKw > .vKm > a')->each(static fn (Crawler $c): string => trim($c->text())),
             'publicada: a configuração está bloqueada, então "Editar configuração" não entra',
         );
-        self::assertSame(['Relatório consolidado', 'Conduzir no telão'], $linha->filter('.voto-acoes > .vB')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Relatório consolidado', 'Conduzir no telão', 'Link e QR Code'], $linha->filter('.voto-acoes > .vB')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertCount(0, $cartao->filter('.voto-pauta select.voto-mesa-conv, .voto-pauta .voto-mesa-min, .voto-pauta button[name="modo"][value="minutos"]'), 'a convocação e os minutos saíram da linha da pauta');
 
         $pauta = $cartao->filter('.voto-pauta[data-situacao="publicada"]')->first();

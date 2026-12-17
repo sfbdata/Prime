@@ -286,7 +286,7 @@ final class AssistenteDaAssembleiaTest extends JusPrimeWebTestCase
         $id = (int) $this->rascunho()->getId();
         foreach (['/editar', '/pautas', '/unidades', '/publicar', '/passo/4'] as $caminho) {
             $pagina = $this->client->request('GET', '/voto/assembleias/' . $id . $caminho);
-            self::assertSame(['Perfis', 'Painel', 'Assembleia', 'Avaliações'], $pagina->filter('.voto-sub-abas > a.vTab')->each(static fn (Crawler $c): string => trim($c->text())), $caminho);
+            self::assertSame(['Painel', 'Assembleia', 'Avaliações'], $pagina->filter('.voto-sub-abas > a.vTab')->each(static fn (Crawler $c): string => trim($c->text())), $caminho);
             self::assertSame('Assembleia', trim($pagina->filter('.voto-sub-abas > a.vTabOn')->text()), $caminho);
             self::assertCount(0, $pagina->filter('.voto-etapas'), 'as 6 etapas só aparecem depois de publicar');
         }
@@ -299,7 +299,7 @@ final class AssistenteDaAssembleiaTest extends JusPrimeWebTestCase
         $this->client->request('GET', '/voto/assembleias/' . $assembleia->getId() . '/passo/4');
         self::assertResponseRedirects('/voto/assembleias/' . $assembleia->getId() . '/pautas');
         $pagina = $this->client->request('GET', '/voto/assembleias/' . $assembleia->getId() . '/pautas');
-        self::assertSame(['Perfis', 'Painel', 'Pautas', 'Unidades e links', 'Avaliações', 'Ocorrências'], $pagina->filter('.voto-sub-abas > a.vTab')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame(['Painel', 'Pautas', 'Unidades e links', 'Avaliações', 'Ocorrências'], $pagina->filter('.voto-sub-abas > a.vTab')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertCount(0, $pagina->filter('.voto-trilho'));
         self::assertCount(1, $pagina->filter('.voto-etapas'));
     }

@@ -65,7 +65,7 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
     // ---- menu e janela -------------------------------------------------------------------------------------
 
-    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada não tem menu')]
+    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só tem a minuta; todas abrem a lista de aptos')]
     public function testMenuDaPautaPorSituacao(): void
     {
         $aguardando = $this->pauta(1, 'Aguardando');
@@ -85,7 +85,10 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu($aberta)->filter('button.vKd[data-voto-janela="#janela-ciclo-' . $aberta->getId() . '-can"]'));
         self::assertSame(['Retomar votação', 'Cancelar votação'], $menu($suspensa)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertStringEndsWith('/pautas/' . $suspensa->getId() . '/retomar', (string) $menu($suspensa)->filter('form')->attr('action'));
-        self::assertCount(0, $tela->filter('#pauta-' . $encerrada->getId() . ' .vKw'), 'encerrada: sem menu de ciclo');
+        self::assertSame(['Minuta de ata', 'Minuta em PDF'], $menu($encerrada)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())), 'encerrada: sem ação de ciclo, só a minuta dela');
+        foreach ([$aguardando, $aberta, $suspensa, $encerrada] as $p) {
+            self::assertSame(['Lista de aptos desta votação'], $menu($p)->filter('a')->each(static fn (Crawler $c): string => trim($c->text())));
+        }
     }
 
     #[TestDox('Janela do ciclo: textos do desenho por tipo, cabeçalho #a3232b (#8a6200 na suspensão), motivo e rodapé verde')]
@@ -221,14 +224,14 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
         self::assertCount(0, $padrao->filter('#assembleia-' . $arquivada->getId()), 'arquivada fora da lista padrão');
         self::assertCount(0, $padrao->filter('#pauta-' . $retirada->getId()), 'retirada fora da lista padrão');
-        $botao = $padrao->filter('.voto-barra > a[data-voto-arquivadas]');
+        $botao = $padrao->filter('.voto-gestao-filtro > .vH > a[data-voto-arquivadas]');
         self::assertSame('Mostrar arquivadas (2)', trim($botao->text()));
         self::assertCount(1, $botao->filter('i.bi-archive'));
         self::assertSame('/voto?aba=ges&arquivadas=1', $botao->attr('href'));
 
         $ligado = $this->painel('&arquivadas=1');
 
-        $botao = $ligado->filter('.voto-barra > a[data-voto-arquivadas]');
+        $botao = $ligado->filter('.voto-gestao-filtro > .vH > a[data-voto-arquivadas]');
         self::assertSame('Ocultar arquivadas', trim($botao->text()));
         self::assertCount(1, $botao->filter('i.bi-eye-slash'));
         self::assertSame('/voto?aba=ges', $botao->attr('href'));
@@ -259,7 +262,7 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
         $tela = $this->painel();
 
-        $lote = $tela->filter('.voto-painel > .vC[data-voto-lote]');
+        $lote = $tela->filter('.voto-gestao > .vC.voto-gestao-filtro > [data-voto-lote]');
         self::assertSame('Selecionar todas', trim($lote->filter('.vSelBar > label.voto-lote-todas')->text()));
         self::assertCount(1, $lote->filter('.vSelBar > label > input.vSel[type="checkbox"]'));
         self::assertSame(['Arquivar ({n})', 'Excluir ({n})', 'Limpar seleção'], $lote->filter('.vSelBar > .voto-lote-acoes[hidden] > button')->each(static fn (Crawler $c): string => trim($c->text()) ?: (string) $c->attr('data-modelo')));

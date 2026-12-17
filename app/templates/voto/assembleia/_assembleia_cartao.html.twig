@@ -1,7 +1,9 @@
 {#
     Uma assembleia no painel da Gestão eleitoral, num cartão .vC próprio (pedido M1.1, 24/11): evento .vEvH do desenho (bi-calendar-event, nome, data, "N votação(ões)", chip da
     assembleia e, à direita, o menu de três pontos com Editar configuração, Pautas, Unidades e links, Link e QR
-    Code, Resultados, Conduzir no telão, Lembrar quem não votou e Duplicar votação), a linha enxuta do desenho (Publicar ou Relatório consolidado) e uma .vLin por pauta (_pauta_linha). Contexto: `a` (AssembleiaNoPainel), `agora`,
+    Code, Resultados, Conduzir no telão, Lembrar quem não votou e Duplicar votação), a linha de ações do grupo (desenho de 17/12/26:
+    Publicar ou Relatório consolidado, Minuta de ata, Lista de presença, e, publicada ou aberta, Conduzir no telão e Link e QR Code), a régua
+    clicável (_etapas) e uma .vLin por pauta (_pauta_linha). Contexto: `a` (AssembleiaNoPainel), `agora`,
     `arquivadas` (bool: "Mostrar arquivadas" ligado, mostra também as pautas retiradas) e `selecao` (bool: caixa de seleção do lote).
     Ciclo de vida (F1-3, desenho 18): no menu, Excluir rascunho (vermelho, rascunho nunca publicado), Arquivar e Desarquivar;
     faixa da assembleia arquivada (arqTx), confirmações de excluir (exAsk) e de arquivar (arAsk) como faixas escondidas que o menu revela.
@@ -92,14 +94,14 @@
     {% if a.arquivada %}
         {% set itens = itens|merge([{rotulo: 'voto.assembleia.gestor.menu_ciclo.desarquivar'|trans, icone: 'bi-box-arrow-up', acao: path('voto_assembleia_desarquivar', {id: a.id}), token: csrf_token('voto_assembleia_' ~ a.id)}]) %}
     {% endif %}
-    <div class="vEvH"><i class="bi bi-calendar-event"></i><b>{{ a.titulo }}</b><span>{{ (a.publicadaEm ?? a.criadaEm)|date('d/m/Y') }}</span><span class="voto-espaco"></span><span>{{ 'voto.assembleia.gestor.grupo.votacoes'|trans({n: a.pautas|filter(x => not x.retirada)|length}) }}</span>{% if a.arquivada %}<span class="vChip" style="background:#5b7383;">{{ 'voto.assembleia.gestor.chip_ciclo.arquivada'|trans }}</span>{% else %}<span class="vChip voto-chip-claro">{{ ('voto.assembleia.gestor.andamento.' ~ a.situacao())|trans }}</span>{% endif %}{% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itens} only %}</div>
+    <div class="vEvH"><i class="bi bi-calendar-event"></i><b>{{ a.titulo }}</b><span>{{ (a.publicadaEm ?? a.criadaEm)|date('d/m/Y') }}</span><span>{{ 'voto.assembleia.gestor.grupo.votacoes'|trans({n: a.pautas|filter(x => not x.retirada)|length}) }}</span>{% if a.arquivada %}<span class="vChip" style="background:#5b7383;">{{ 'voto.assembleia.gestor.chip_ciclo.arquivada'|trans }}</span>{% else %}<span class="vChip voto-chip-claro">{{ ('voto.assembleia.gestor.andamento.' ~ a.situacao())|trans }}</span>{% endif %}{% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itens} only %}</div>
     {% if editalEditavel %}
         <form method="post" enctype="multipart/form-data" action="{{ path('voto_assembleia_edital_anexar', {id: a.id}) }}" id="edital-form-{{ a.id }}" hidden>
             <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_' ~ a.id) }}">
             <input type="file" name="edital" accept="application/pdf,.pdf" data-voto-edital-arquivo hidden>
         </form>
     {% endif %}
-    {% include 'voto/assembleia/_etapas.html.twig' with {a: a} only %}
+    {% include 'voto/assembleia/_etapas.html.twig' with {a: a, clicavel: true} only %}
     {% if a.arquivada %}
         <div class="vLin"><div class="voto-faixa-arquivada" data-voto-arquivada><i class="bi bi-archive"></i> {{ 'voto.assembleia.gestor.arquivar.faixa'|trans({em: a.arquivadaEm|date('d/m/Y H:i'), sem: a.situacao() == 'encerrada' ? '' : 'voto.assembleia.gestor.arquivar.sem_deliberacao'|trans, motivo: a.arquivadaMotivo}) }}</div></div>
     {% endif %}
@@ -147,7 +149,7 @@
     {% if a.linkDaGravacao %}
         <div class="vLin voto-gravacao-gestao" data-voto-gravacao-gestao><i class="bi bi-record-circle" aria-hidden="true"></i> {{ 'voto.assembleia.gestor.link_da_gravacao.rotulo'|trans }} <a href="{{ a.linkDaGravacao }}" target="_blank" rel="noopener noreferrer">{{ a.linkDaGravacao }}</a></div>
     {% endif %}
-    <div class="vLin voto-acoes">
+    <div class="vLin voto-acoes voto-acoes-grupo">
         {% if selecao is defined and selecao and edita %}
             <input type="checkbox" class="vSel" value="{{ a.id }}" aria-label="{{ 'voto.assembleia.gestor.arquivar.selecionar'|trans({titulo: a.titulo}) }}" data-voto-lote-item data-aberta="{{ a.pautas|filter(x => x.aberta)|length > 0 ? '1' : '0' }}" data-arquivar="{{ podeArquivar and not casca ? '1' : '0' }}" data-excluir="{{ a.podeExcluirEmLote and not a.arquivada ? '1' : '0' }}">
         {% endif %}
@@ -169,7 +171,11 @@
             {% include 'voto/assembleia/_janela_relatorio.html.twig' with {a: a} only %}
             {% if a.pautasEncerradas|length > 0 %}{% include 'voto/assembleia/_minuta_ata.html.twig' with {a: a} only %}{% endif %}
             {% include 'voto/assembleia/_botao_lista_de_presenca.html.twig' with {a: a} only %}
-            <a class="vB" href="{{ path('voto_assembleia_telao', {id: a.id}) }}"><i class="bi bi-display"></i>{{ 'voto.assembleia.gestor.telao.conduzir'|trans }}</a>
+            {# Como o desenho (pLnk): só publicada ou aberta; com tudo encerrado, os dois seguem no menu de três pontos. #}
+            {% if a.situacao() in ['publicada', 'aberta'] %}
+                <a class="vB" href="{{ path('voto_assembleia_telao', {id: a.id}) }}"><i class="bi bi-display"></i>{{ 'voto.assembleia.gestor.telao.conduzir'|trans }}</a>
+                {% if edita %}<a class="vB" href="{{ path('voto_assembleia_divulgacao', {id: a.id}) }}"><i class="bi bi-qr-code"></i>{{ 'voto.assembleia.gestor.menu.link_qr'|trans }}</a>{% endif %}
+            {% endif %}
         {% endif %}
     </div>
     {% for p in (arquivadas is defined and arquivadas ? a.pautas : a.pautas|filter(x => not x.retirada)) %}

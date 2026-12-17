@@ -1,13 +1,39 @@
 {#
     As 6 etapas do desenho (passos): 1. Criar, 2. Lista de aptos, 3. Publicar, 4. Votação, 5. Apuração, 6. Relatório.
     As concluídas levam vPasOk e a atual vPasAt (AssembleiaNoPainel::etapaAtual). Contexto: `a` (AssembleiaNoPainel).
+    Régua clicável (desenho 18 de 17/12/26): `clicavel` (bool, opcional) liga os passos que abrem algo (vPasBt, title
+    "Abrir {passo}"), só para quem opera a votação e nunca na casca: "Lista de aptos" sempre; com tudo encerrado,
+    "Apuração" (o resultado, na aba Resultados: aqui a apuração é automática) e "Relatório" (a janela do relatório do
+    cartão; na arquivada, que não tem a janela, a ata). Os demais passos são só texto, como no desenho.
 #}
 {% set atual = a.etapaAtual() %}
+{% set abre = {} %}
+{% if clicavel|default(false) and not a.historicoExcluido and voto_edita(a.id) %}
+    {% set abre = abre|merge({lista_de_aptos: {href: path('voto_assembleia_unidades', {id: a.id})}}) %}
+    {% if a.situacao() == 'encerrada' %}
+        {% set abre = abre|merge({
+            apuracao: {href: path('voto_index', {aba: 'tra', _fragment: 'assembleia-' ~ a.id})},
+            relatorio: a.arquivada ? {href: path('voto_assembleia_ata', {id: a.id}), novaJanela: true} : {janela: '#janela-relatorio-' ~ a.id},
+        }) %}
+    {% endif %}
+{% endif %}
 <div class="vLin">
     <ol class="voto-etapas" aria-label="{{ 'voto.assembleia.gestor.sub.rotulo'|trans }}">
         {% for etapa in ['criar', 'lista_de_aptos', 'publicar', 'votacao', 'apuracao', 'relatorio'] %}
             {% set i = loop.index0 %}
-            <li class="vPas{{ i < atual ? ' vPasOk' : (i == atual ? ' vPasAt' : '') }}"{% if i == atual %} aria-current="step"{% endif %}>{{ loop.index }}. {{ ('voto.assembleia.gestor.etapas.' ~ etapa)|trans }}</li>
+            {% set nome = ('voto.assembleia.gestor.etapas.' ~ etapa)|trans %}
+            {% set passo = abre[etapa] ?? null %}
+            {% set classe = 'vPas' ~ (i < atual ? ' vPasOk' : (i == atual ? ' vPasAt' : '')) ~ (passo ? ' vPasBt' : '') %}
+            {% set dica = 'voto.assembleia.gestor.etapas.abrir'|trans({etapa: nome}) %}
+            <li{% if i == atual %} aria-current="step"{% endif %}>
+                {%- if passo.janela is defined -%}
+                    <button type="button" class="{{ classe }}" title="{{ dica }}" data-voto-janela="{{ passo.janela }}">{{ loop.index }}. {{ nome }}</button>
+                {%- elseif passo -%}
+                    <a class="{{ classe }}" title="{{ dica }}" href="{{ passo.href }}"{% if passo.novaJanela is defined %} target="_blank" rel="noopener"{% endif %}>{{ loop.index }}. {{ nome }}</a>
+                {%- else -%}
+                    <span class="{{ classe }}">{{ loop.index }}. {{ nome }}</span>
+                {%- endif -%}
+            </li>
         {% endfor %}
     </ol>
 </div>

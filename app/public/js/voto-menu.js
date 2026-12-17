@@ -111,7 +111,11 @@
         if (form.hasAttribute && form.hasAttribute('data-voto-confirmar')) {
             ev.preventDefault();
             confirmar(form);
+            return;
         }
+        /* Item de formulário (a minuta baixa sem sair da página): envia e o menu fecha. */
+        var menu = form.closest && form.closest('.vKm') ? form.closest('[data-voto-menu]') : null;
+        if (menu) { fechar(menu, true); }
     });
 
     document.addEventListener('keydown', function (ev) {
