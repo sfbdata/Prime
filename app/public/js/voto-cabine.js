@@ -7,6 +7,8 @@
  *   BRANCO é a ABSTENÇÃO (o desenho chama assim quando a votação é de pauta); CONFIRMA passa à próxima pauta.
  * - Ao confirmar a última, os votos seguem um a um para o mesmo POST da cédula (`/votar/{token}/pauta/{id}`, CSRF
  *   da página), pedindo JSON. Nada é gravado antes disso; em "Simular votação" nada é enviado.
+ * - Com várias pautas abertas, o Votar de cada linha da lista (data-vc-pauta) abre a cabine só naquela pauta: o voto é
+ *   gravado em separado e o FIM oferece a "Próxima votação" entre as que faltam.
  * - Todo texto vem do servidor (atributo data-vc-cabine-dados) e entra por textContent: nada escreve HTML de fora.
  */
 (function () {
@@ -36,12 +38,34 @@
     var T = D.textos || {};
     // Aba Votar da equipe (sem token): `simulacao` traz as pautas de todas as votações; o botão do cartão (data-vc-pauta)
     // abre o treino só daquela pauta. Sem data-vc-pauta (a cédula), vale a lista inteira, como sempre.
+    // Na lista das pautas abertas, o mesmo atributo separa a pauta a votar (D.pautas) e as candidaturas dela.
     D.todas = D.simulacao || [];
+    D.votaveis = D.pautas || [];
+    var votadas = {}; // pautas com o voto já gravado desde que a página abriu
+    var umaPauta = false; // a cabine foi aberta para uma pauta só
+    function soDaPautaId(id) {
+        function filtrar(lista) {
+            return id ? lista.filter(function (p) { return String(p.id) === id; }) : lista;
+        }
+        umaPauta = !!id;
+        D.simulacao = filtrar(D.todas);
+        D.pautas = filtrar(D.votaveis);
+    }
     function soDaPauta(botao) {
-        var id = botao ? botao.getAttribute('data-vc-pauta') : null;
-        D.simulacao = id ? D.todas.filter(function (p) { return String(p.id) === id; }) : D.todas;
+        soDaPautaId(botao ? botao.getAttribute('data-vc-pauta') : null);
+    }
+    /* A caixa "Acompanhar" da pauta (js/voto-acompanhar.js) se atualiza mesmo com a cabine aberta: diz se a mesa já a fechou. */
+    function segueAberta(p) {
+        var caixa = document.querySelector('[data-vc-acomp="' + p.id + '"]');
+        return !caixa || caixa.getAttribute('data-vc-acomp-estado') === 'aberta';
+    }
+    /* A próxima pauta aberta que falta votar, na ordem da assembleia; null se não falta nenhuma. */
+    function proximaPendente() {
+        return D.votaveis.filter(function (p) { return !votadas[p.id] && segueAberta(p); })[0] || null;
     }
     var tela = raiz.querySelector('[data-u-tela]');
+    var grade = raiz.querySelector('.uGr');
+    var teclado = raiz.querySelector('.uDir');
     var faixa = raiz.querySelector('[data-u-faixa]');
     var faixaAberto = raiz.querySelector('[data-u-faixa-aberto]');
     var faixaTreino = raiz.querySelector('[data-u-faixa-treino]');
@@ -271,6 +295,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
+        c.tocou = true;
         definir({dig: numeroDe(p, o)});
         /* O redesenho destrói o cartão focado: o foco vai para o Confirma, destino previsível. */
         var confirmar = raiz.querySelector('[data-u-confirma]');
@@ -284,13 +309,22 @@
         return d;
     }
 
+    /* "Voltar" à lista das pautas abertas, para quem abriu a pauta errada (aprovado pelo Samuel em 17/12). Só no celular (CSS) e só
+       antes da primeira escolha: depois de um número, um cartão ou o BRANCO ele não volta mais, nem com CORRIGE. Como a sequência só
+       anda com uma escolha, ele nunca descarta voto confirmado. Abrir a urna não fala com o servidor; sair também não. */
+    function juntaVoltar(d) {
+        if (!c.sim && !c.tocou && document.querySelector('[data-vc-liberadas]')) {
+            d.appendChild(botao(texto('voltar'), '', 'uVoltar', fechar));
+        }
+    }
+
     function telaInicio() {
         var d = centro();
         var logo = el('img', 'uLogo');
         logo.src = D.logo;
         logo.alt = 'BlueJus';
         d.appendChild(logo);
-        d.appendChild(el('b', 'uInicioNome', D.assembleia));
+        d.appendChild(el('b', 'uInicioNome', umaPauta && !c.sim ? pautaAtual().titulo : D.assembleia));
         var ap = el('div', 'uInicioDica');
         var partes = texto('inicio_aperte', {confirma: '\u0000'}).split('\u0000');
         ap.appendChild(document.createTextNode(partes[0]));
@@ -298,6 +332,7 @@
         ap.appendChild(document.createTextNode(partes[1] || ''));
         d.appendChild(ap);
         d.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
+        juntaVoltar(d);
         return d;
     }
 
@@ -336,6 +371,7 @@
         s.appendChild(document.createTextNode(vagasDa(p) > 1 ? texto('dica_varios', {n: String(vagasDa(p))}) : texto(p.eleicao ? 'dica_branco' : 'dica')));
         dica.appendChild(s);
         dica.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
+        juntaVoltar(dica);
         if (!p.eleicao) {
             s.insertBefore(el('b', 'uOpcT', p.opcoes.filter(function (o) { return !o.abstencao; }).map(function (o) {
                 return numeroDe(p, o) + ' = ' + o.rotulo;
@@ -437,6 +473,25 @@
         return d;
     }
 
+    /* Os comprovantes do que foi gravado, no FIM e também quando só parte da sequência entrou. */
+    function juntaComprovantes(d) {
+        if (c.sim || c.comprovantes.length === 0) {
+            return;
+        }
+        var cp = el('div', 'uComp');
+        cp.appendChild(el('div', 'uCompRot', texto('comprovante_titulo')));
+        c.comprovantes.forEach(function (x) {
+            var l = el('div', 'uCompLinha');
+            l.appendChild(el('span', 'uCompPauta', x.pauta));
+            l.appendChild(el('b', 'uCompCodigo', x.codigo));
+            cp.appendChild(l);
+        });
+        d.appendChild(cp);
+        var cb = el('div', 'uFimAcoes');
+        cb.appendChild(botao(texto('comprovante_imagem'), 'bi-image', '', baixarImagem));
+        d.appendChild(cb);
+    }
+
     function telaFim() {
         var d = el('div', 'uFim');
         var ns = 'http://www.w3.org/2000/svg';
@@ -455,26 +510,23 @@
         d.appendChild(svg);
         d.appendChild(el('div', 'uFimGrande', texto('fim')));
         d.appendChild(el('div', 'uFimT', c.sim ? texto('fim_simulacao') : texto('fim_voto')));
-        if (!c.sim && c.comprovantes.length > 0) {
-            var cp = el('div', 'uComp');
-            cp.appendChild(el('div', 'uCompRot', texto('comprovante_titulo')));
-            c.comprovantes.forEach(function (x) {
-                var l = el('div', 'uCompLinha');
-                l.appendChild(el('span', 'uCompPauta', x.pauta));
-                l.appendChild(el('b', 'uCompCodigo', x.codigo));
-                cp.appendChild(l);
-            });
-            d.appendChild(cp);
-            var cb = el('div', 'uFimAcoes');
-            cb.appendChild(botao(texto('comprovante_imagem'), 'bi-image', '', baixarImagem));
-            d.appendChild(cb);
-        }
+        juntaComprovantes(d);
         var acoes = el('div', 'uFimAcoes');
         if (c.sim) {
             acoes.appendChild(botao(texto('simular_de_novo'), 'bi-arrow-repeat', '', function () { abrir(true); }));
         }
-        acoes.appendChild(botao(texto('concluir'), '', 'vP', fechar));
+        var proxima = c.sim ? null : proximaPendente();
+        if (proxima) {
+            acoes.appendChild(botao(texto('proxima'), 'bi-arrow-right', 'vP', function () {
+                soDaPautaId(String(proxima.id));
+                abrir(false);
+            }));
+        }
+        acoes.appendChild(botao(texto('concluir'), '', proxima ? '' : 'vP', fechar));
         d.appendChild(acoes);
+        if (proxima) {
+            d.appendChild(el('div', 'uPendente', texto('pendente', {nome: proxima.titulo})));
+        }
         return d;
     }
 
@@ -495,7 +547,10 @@
         i.className += ' uErroIc';
         d.appendChild(i);
         d.appendChild(el('div', 'uErroT', texto('erro_titulo')));
-        d.appendChild(el('div', 'uErroTx', c.erro || texto('erro_generico')));
+        var motivos = el('div', 'uErroTx');
+        c.erros.forEach(function (m) { motivos.appendChild(el('div', '', m)); });
+        d.appendChild(motivos);
+        juntaComprovantes(d);
         d.appendChild(botao(texto('voltar'), '', '', fechar));
         return d;
     }
@@ -504,13 +559,18 @@
         var d = el('div', 'uFim uVer');
         var topo = el('div', 'uVerTopo');
         topo.appendChild(el('b', 'uVerTit', texto('candidaturas')));
-        topo.appendChild(botao(texto('voltar'), 'bi-arrow-left', '', function () {
+        var x = botao('', 'bi-x-lg', 'uX', function () {
             if (c.soVer) {
                 fechar();
                 return;
             }
             definir({ver: false});
-        }));
+            botoes.confirma.focus();
+        });
+        // Aberta pelo botão da cédula, fora da urna, o X volta à página.
+        x.title = texto(c.soVer ? 'voltar' : 'fechar_candidaturas');
+        x.setAttribute('aria-label', x.title);
+        topo.appendChild(x);
         d.appendChild(topo);
         D.simulacao.forEach(function (p) {
             var g = el('div', 'uVerGrupo');
@@ -540,7 +600,14 @@
             return '';
         }
         if (c.fase === 'fim') {
-            return c.sim ? texto('fala_fim_simulacao') : texto('fala_fim');
+            var falta = c.sim ? null : proximaPendente();
+            return c.sim ? texto('fala_fim_simulacao') : texto('fala_fim') + (falta ? ' ' + texto('pendente', {nome: falta.titulo}) : '');
+        }
+        if (c.fase === 'erro') {
+            return texto('erro_titulo') + '. ' + c.erros.join(' ');
+        }
+        if (c.fase === 'inicio' && umaPauta && !c.sim) {
+            return pautaAtual().titulo;
         }
         if (c.fase !== 'urna') {
             return '';
@@ -567,8 +634,15 @@
         while (tela.firstChild) {
             tela.removeChild(tela.firstChild);
         }
+        // Só olhando as candidaturas, o teclado sai e a tela ocupa a largura toda (desenho 18, uGrSo).
+        grade.classList.toggle('uGrSo', !!c.ver);
+        teclado.hidden = !!c.ver;
         if (c.ver) {
             tela.appendChild(telaCandidaturas());
+            var fechaCandidaturas = tela.querySelector('.uX');
+            if (fechaCandidaturas) {
+                fechaCandidaturas.focus(); // o teclado saiu da tela: o foco não pode ficar nele
+            }
         } else if (c.fase === 'inicio') {
             tela.appendChild(telaInicio());
         } else if (c.fase === 'urna') {
@@ -605,7 +679,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
-        definir({dig: c.dig + d});
+        definir({dig: c.dig + d, tocou: true});
     }
 
     function branco() {
@@ -618,7 +692,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
-        definir({branco: true});
+        definir({branco: true, tocou: true});
     }
 
     function corrige() {
@@ -704,7 +778,7 @@
             body: corpo,
             credentials: 'same-origin',
             headers: {'Accept': 'application/json'}
-        }, function () {
+        }).catch(function () {
             throw new Error(texto('erro_rede'));
         }).then(function (r) {
             return r.json().catch(function () { return {}; }).then(function (j) {
@@ -716,17 +790,23 @@
         });
     }
 
+    /* Um voto por vez. A recusa de uma pauta (a mesa a encerrou, por exemplo) não impede as outras: todas são enviadas e,
+       no fim, a tela diz qual não entrou e por quê. */
     function gravar(votos) {
         var sessao = c;
+        var erros = [];
         var inicio = Date.now();
         var trabalho = Promise.resolve();
         if (!sessao.sim) {
             votos.forEach(function (v) {
                 trabalho = trabalho.then(function () {
                     return enviarUm(v).then(function (codigo) {
+                        votadas[v.pauta] = true;
                         if (codigo) {
                             sessao.comprovantes.push({pauta: tituloDaPauta(v.pauta), codigo: codigo});
                         }
+                    }).catch(function (erro) {
+                        erros.push((votos.length > 1 ? tituloDaPauta(v.pauta) + ': ' : '') + erro.message);
                     });
                 });
             });
@@ -737,14 +817,13 @@
             if (c !== sessao) {
                 return;
             }
-            definir({fase: 'fim', votos: []});
-            tocar([[392, 0.2], [494, 0.2], [587, 0.34]], 0.08);
-        }).catch(function (erro) {
-            if (c !== sessao) {
+            if (erros.length > 0) {
+                definir({fase: 'erro', erros: erros, votos: []});
+                tocar([[196, 0.22]], 0.07);
                 return;
             }
-            definir({fase: 'erro', erro: erro.message, votos: []});
-            tocar([[196, 0.22]], 0.07);
+            definir({fase: 'fim', votos: []});
+            tocar([[392, 0.2], [494, 0.2], [587, 0.34]], 0.08);
         });
     }
 
@@ -756,7 +835,7 @@
         if (!c) {
             ultimoFoco = document.activeElement;
         }
-        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, erro: '', comprovantes: []};
+        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, tocou: false, erros: [], comprovantes: []};
         raiz.hidden = false;
         document.body.classList.add('uAberta');
         desenhar();
@@ -764,7 +843,8 @@
     }
 
     function fechar() {
-        var gravou = !!c && !c.sim && (c.fase === 'fim' || c.fase === 'erro');
+        // Quem sai da "Próxima votação" pelo Voltar já votou em outra pauta: a lista também precisa se atualizar.
+        var gravou = !!c && !c.sim && (c.fase === 'fim' || c.fase === 'erro' || Object.keys(votadas).length > 0);
         c = null;
         raiz.hidden = true;
         document.body.classList.remove('uAberta');
@@ -820,7 +900,7 @@
     });
 
     document.querySelectorAll('[data-vc-abrir-cabine]').forEach(function (b) {
-        b.addEventListener('click', function () { abrir(false); });
+        b.addEventListener('click', function () { soDaPauta(b); abrir(false); });
     });
     document.querySelectorAll('[data-vc-abrir-simulacao]').forEach(function (b) {
         b.addEventListener('click', function () { soDaPauta(b); abrir(true); });
