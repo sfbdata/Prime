@@ -191,7 +191,13 @@ done
 
 # Os processos dividem o var/cache/test: compilado antes, nenhum deles disputa a compilação.
 echo "==> aquecendo o cache de teste"
-docker exec "$container" bash -c "cd '$caminho_container' && php -d memory_limit=512M bin/console cache:warmup --env=test >/dev/null"
+# 1G: com o cache frio, compilar traduções e templates passa de 512M. O PHP escreve o erro fatal na saída padrão,
+# por isso ela é guardada e mostrada quando o comando falha.
+if ! saida_do_cache=$(docker exec "$container" bash -c "cd '$caminho_container' && php -d memory_limit=1G bin/console cache:warmup --env=test 2>&1"); then
+    echo "erro: o cache de teste não foi montado, e nenhum teste rodou. Fim da saída do cache:warmup:" >&2
+    tail -n 15 <<<"$saida_do_cache" >&2
+    exit 1
+fi
 
 # Cada argumento extra chega intacto ao paratest (um --filter 'A|B' não pode virar pipe no bash -c).
 extras_citados=""
