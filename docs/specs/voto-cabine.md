@@ -35,7 +35,7 @@ Risco: MÉDIO (tela do voto; a gravação continua no mesmo UseCase e na mesma r
 | Comprovante por e-mail, "Verificar urna", "Pacote público", boletins | não entram | e-mail do comprovante, urna cifrada e boletins são de outras frentes |
 | Rodapé "Demonstração, sem vínculo..." | sem a palavra "Demonstração" | contrato da cédula: não é demonstração |
 | "Protegendo seu voto / Cifrando a cédula" | "Registrando seu voto / Enviando seu voto e separando-o da sua identidade" | não há criptografia (contrato da cédula) |
-| Foto, descrição e chapa da candidatura; vagas múltiplas; "Próxima votação" | não existem | a pauta é Sim/Não/Abstenção; sem esses dados |
+| Foto, descrição e chapa da candidatura; vagas múltiplas; "Próxima votação" | não existiam em 11/11; entraram depois (a próxima votação em 17/12)  | a pauta é Sim/Não/Abstenção; sem esses dados |
 | "Conhecer candidaturas" | lista as opções das pautas abertas (iniciais no `.vAv`) | sem foto nem descrição |
 
 ## Várias pautas abertas: uma de cada vez (17/12, desenho 18 de 16/12/26, D3)
@@ -49,7 +49,9 @@ Risco: MÉDIO (tela do voto; a gravação continua no mesmo UseCase e na mesma r
 - O FIM oferece "Próxima votação" e "Pendente: {nome}" entre as que faltam (`uProx`); "Concluir" recarrega a lista.
 - "Votar em todas, em sequência" é a cabine de antes (todas as pautas, gravadas no fim): continua abaixo da lista, sem
   destaque, e some quando só falta uma. Com uma pauta aberta, a tela é a de antes.
-- A página se atualiza a cada 30 s com a lista na tela, nunca com a cabine aberta.
+- A página se atualiza a cada 30 s com a lista na tela e quando uma pauta termina, nunca com a cabine aberta nem com a reserva
+  em uso (`window.VotoCedula.recarregar`, chamada também por `voto-acompanhar.js`). "Próxima votação" pula a pauta que o
+  "Acompanhar" já mostra suspensa ou encerrada.
 - "Conhecer candidaturas" (`uGrSo`, `.uX`): teclado escondido, largura toda e o X "Fechar e voltar à urna".
 - Fora daqui: os outros estados do cartão `.vSala` (aguardando, aberta, votou, suspensa, encerrada, sem direito), que hoje
   aparecem como mensagem no cartão de cada pauta.

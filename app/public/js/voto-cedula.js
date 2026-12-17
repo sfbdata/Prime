@@ -4,7 +4,8 @@
  * - O voto acontece na cabine (js/voto-cabine.js).
  * - "Encerra em mm:ss." conta para trás a partir dos segundos que o servidor mandou (não usa o relógio do aparelho);
  *   ao zerar, recarrega a página, que mostra a pauta encerrada.
- * - Com pauta à espera da mesa ou duas ou mais abertas (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta.
+ * - Com pauta à espera da mesa ou duas ou mais abertas (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta
+ *   nem com a reserva em uso.
  * - O toast some em 3600 ms, como no desenho.
  *
  * Nada aqui escreve HTML vindo de fora: só textos que o servidor já pôs em atributos data-*.
@@ -108,17 +109,29 @@
     var recarregando = false;
     var zerou = false;
 
+    /* A reserva (voto simples, quando a cabine não sobe) com algo marcado, digitado ou em foco: recarregar apagaria. */
+    function reservaEmUso() {
+        return Array.prototype.some.call(document.querySelectorAll('[data-vc-reserva]'), function (r) {
+            return !r.hidden && (r.contains(document.activeElement) || Array.prototype.some.call(r.querySelectorAll('input'), function (i) {
+                return i.type === 'checkbox' ? i.checked : i.type !== 'hidden' && i.value !== '';
+            }));
+        });
+    }
+
     function recarregar() {
         if (recarregando) {
             return;
         }
-        if (document.body.classList.contains('uAberta') || document.querySelector('[data-vc-enviando]') || document.activeElement.closest('[data-vc-comprovante-email]')) {
+        if (reservaEmUso() || document.body.classList.contains('uAberta') || document.querySelector('[data-vc-enviando]') || document.activeElement.closest('[data-vc-comprovante-email]')) {
             setTimeout(recarregar, 2000);
             return;
         }
         recarregando = true;
         window.location.reload();
     }
+
+    // js/voto-acompanhar.js recarrega por aqui quando uma pauta termina: nunca por cima de quem está votando.
+    window.VotoCedula = {recarregar: recarregar};
 
     function contar() {
         var passados = Math.floor((Date.now() - inicio) / 1000);

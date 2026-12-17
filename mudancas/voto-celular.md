@@ -5,8 +5,10 @@ tipo: novidade
 - Voto: com duas ou mais pautas abertas, a cédula lista as pautas liberadas com a situação de cada uma, e a unidade vota uma de cada vez, na ordem que quiser. Cada voto é gravado em separado e o fim da urna oferece a próxima votação pendente. Votar em todas em sequência continua disponível.
 - Voto: ao conhecer as candidaturas, o teclado da urna sai, a tela ocupa a largura toda e o fechar é um X.
 - Voto: se a urna não carregar, os botões que dependem dela somem, e fica só o voto simples.
+- Voto: a página da cédula não recarrega mais enquanto a pessoa vota em outra pauta ou preenche o voto simples.
 
 ## Para o cliente
 - No Voto, quando a mesa abre várias pautas ao mesmo tempo, quem vota vê no celular a lista das pautas liberadas e escolhe por qual começar. Cada voto é registrado na hora, com o próprio comprovante, e a tela mostra o que ainda falta votar.
 - Quem prefere votar em todas de uma vez continua podendo, pelo botão "Votar em todas, em sequência".
 - A tela para conhecer as candidaturas ficou maior e mais fácil de fechar.
+- Se a mesa encerra uma pauta enquanto a pessoa vota em outra, a página espera o voto terminar antes de se atualizar.

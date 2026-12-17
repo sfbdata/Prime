@@ -6,7 +6,7 @@ const path = require('node:path');
 
 /* Várias pautas abertas: o Votar de cada linha abre a urna só naquela pauta, em qualquer ordem. Script real e inteiro, DOM mínimo. */
 const TEXTOS = {
-    inicio_aperte: 'Aperte {confirma} para iniciar', confirma: 'CONFIRMA', fim: 'FIM', concluir: 'Concluir', proxima: 'Próxima votação',
+    inicio_aperte: 'Aperte {confirma} para iniciar', confirma: 'CONFIRMA', fim: 'FIM', fala_fim: 'Voto registrado. Fim.', concluir: 'Concluir', proxima: 'Próxima votação',
     pendente: 'Pendente: {nome}', voltar: 'Voltar', erro_titulo: 'Voto não registrado', voto_nulo: 'VOTO NULO', conhecer: 'Conhecer candidaturas', fechar_candidaturas: 'Fechar e voltar à urna',
     rodape_confirma: 'CONFIRMA para CONFIRMAR', rodape_corrige: 'CORRIGE para REINICIAR',
 };
@@ -15,7 +15,7 @@ function elemento(tag = '', atributos = {}) {
     const ouvintes = {};
     return {
         tag, atributos, children: [], textContent: '', className: '', hidden: false,
-        classList: { add() {}, remove() {}, toggle(n, v) { this[n] = v; } }, focus() {},
+        classList: { add() {}, remove() {}, toggle(n, v) { this[n] = v; } }, focos: 0, focus() { this.focos += 1; },
         appendChild(e) { this.children.push(e); return e; },
         removeChild(e) { this.children.splice(this.children.indexOf(e), 1); },
         insertBefore(e, ref) { this.children.splice(this.children.indexOf(ref), 0, e); return e; },
@@ -30,7 +30,7 @@ function pauta(id, titulo) {
     return { id, titulo, vagas: 1, digitos: 1, opcoes: [{ id: id * 10 + 1, numero: 1, rotulo: 'Sim' }, { id: id * 10 + 2, numero: 2, rotulo: 'Não' }, { id: id * 10, numero: 0, rotulo: 'ABSTENÇÃO', abstencao: true }] };
 }
 
-function ambiente({ resposta = () => ({ ok: true, json: async () => ({ ok: true, comprovante: 'BJV-X' }) }) } = {}) {
+function ambiente({ estados = {}, resposta = () => ({ ok: true, json: async () => ({ ok: true, comprovante: 'BJV-X' }) }) } = {}) {
     const pautas = [pauta(1, 'Contas'), pauta(2, 'Obra'), pauta(3, 'Portão')];
     const dados = { assembleia: 'AGO Ipê', pautas, simulacao: pautas, csrf: 'x', urlVotar: '/pauta/__PAUTA__', textos: TEXTOS };
     const pecas = {};
@@ -45,7 +45,11 @@ function ambiente({ resposta = () => ({ ok: true, json: async () => ({ ok: true,
     const envios = [];
     let recargas = 0;
     const document = {
-        querySelector: (s) => (s === '[data-vc-cabine]' ? raiz : { getAttribute: () => JSON.stringify(dados) }),
+        querySelector: (s) => {
+            const caixa = s.match(/^\[data-vc-acomp="(\d+)"\]$/);
+            if (caixa) { return elemento('div', { 'data-vc-acomp-estado': estados[caixa[1]] || 'aberta' }); }
+            return s === '[data-vc-cabine]' ? raiz : { getAttribute: () => JSON.stringify(dados) };
+        },
         querySelectorAll: (s) => ({ '[data-vc-abrir-candidaturas]': [conhecer], '[data-vc-abrir-cabine]': [...Object.values(linhas), sequencia], '[data-vc-abrir-simulacao]': [simular] }[s] || []),
         createElement: (t) => elemento(t), createElementNS: (_, t) => elemento(t), createTextNode: (t) => ({ textContent: t }),
         body: elemento('body'), activeElement: null, addEventListener() {},
@@ -59,7 +63,7 @@ function ambiente({ resposta = () => ({ ok: true, json: async () => ({ ok: true,
     const nos = () => todos(pecas['[data-u-tela]']);
 
     return {
-        linhas, sequencia, simular, conhecer, envios, grade: () => pecas['.uGr'], teclado: () => pecas['.uDir'], recargas: () => recargas, raiz,
+        linhas, sequencia, simular, conhecer, envios, fala: () => pecas['[data-u-fala]'].textContent, focosNoConfirma: () => pecas['[data-u-confirma]'].focos, grade: () => pecas['.uGr'], teclado: () => pecas['.uDir'], recargas: () => recargas, raiz,
         texto: () => nos().map((e) => e.textContent || '').join(' '),
         fechaX: () => nos().find((e) => e.className === 'vB uX'),
         botao: (rotulo) => nos().find((e) => e.tag === 'button' && e.children.some((f) => f.textContent === rotulo)),
@@ -80,11 +84,13 @@ test('votar na 2ª antes da 1ª grava só a 2ª e oferece a 1ª como próxima', 
     const a = ambiente();
     a.linhas[2].clicar();
     assert.match(a.texto(), /Obra/, 'a tela inicial diz qual pauta é');
+    assert.equal(a.fala(), 'Obra');
     assert.doesNotMatch(a.texto(), /AGO Ipê/);
     await votar(a, '1');
     assert.deepEqual(a.envios, [{ url: '/pauta/2', opcoes: ['21'], nulos: [] }]);
     assert.match(a.texto(), /FIM/);
     assert.match(a.texto(), /Pendente: Contas/);
+    assert.equal(a.fala(), 'Voto registrado. Fim. Pendente: Contas', 'o leitor de tela também sabe o que falta');
     assert.equal(a.botao('Próxima votação').className, 'vB vP');
     assert.equal(a.botao('Concluir').className, 'vB');
 });
@@ -158,7 +164,9 @@ test('candidaturas: só as da pauta escolhida, sem teclado, e o X volta à urna'
     assert.deepEqual([a.grade().classList.uGrSo, a.teclado().hidden], [true, true]);
     assert.equal(a.fechaX().atributos['aria-label'], 'Fechar e voltar à urna');
     assert.equal(a.fechaX().title, 'Fechar e voltar à urna');
+    const focos = a.focosNoConfirma();
     a.fechaX().clicar();
+    assert.equal(a.focosNoConfirma(), focos + 1, 'o foco volta ao teclado');
     assert.deepEqual([a.grade().classList.uGrSo, a.teclado().hidden, a.raiz.hidden], [false, false, false]);
 });
 
@@ -166,9 +174,25 @@ test('candidaturas pelo botão da cédula mostram todas as pautas e o X fecha a 
     const a = ambiente();
     a.conhecer.clicar();
     assert.match(a.texto(), /Contas.*Obra.*Portão/);
+    assert.equal(a.fechaX().title, 'Voltar', 'fora da urna, o X volta à página');
     a.fechaX().clicar();
     assert.equal(a.raiz.hidden, true);
     assert.equal(a.recargas(), 0);
     a.linhas[1].clicar();
     assert.equal(a.teclado().hidden, false, 'o teclado volta ao abrir para votar');
+});
+
+test('próxima votação pula a que a mesa encerrou ou suspendeu com a urna aberta', async () => {
+    const estados = {};
+    const a = ambiente({ estados });
+    a.linhas[2].clicar();
+    estados[1] = 'encerrada';
+    await votar(a, '1');
+    assert.match(a.texto(), /Pendente: Portão/);
+    estados[3] = 'suspensa';
+    const b = ambiente({ estados });
+    b.linhas[2].clicar();
+    await votar(b, '1');
+    assert.equal(b.botao('Próxima votação'), undefined);
+    assert.equal(b.fala(), 'Voto registrado. Fim.');
 });

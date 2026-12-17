@@ -54,9 +54,14 @@
     function soDaPauta(botao) {
         soDaPautaId(botao ? botao.getAttribute('data-vc-pauta') : null);
     }
-    /* A próxima pauta que falta votar, na ordem da assembleia; null se não falta nenhuma. */
+    /* A caixa "Acompanhar" da pauta (js/voto-acompanhar.js) se atualiza mesmo com a cabine aberta: diz se a mesa já a fechou. */
+    function segueAberta(p) {
+        var caixa = document.querySelector('[data-vc-acomp="' + p.id + '"]');
+        return !caixa || caixa.getAttribute('data-vc-acomp-estado') === 'aberta';
+    }
+    /* A próxima pauta aberta que falta votar, na ordem da assembleia; null se não falta nenhuma. */
     function proximaPendente() {
-        return D.votaveis.filter(function (p) { return !votadas[p.id]; })[0] || null;
+        return D.votaveis.filter(function (p) { return !votadas[p.id] && segueAberta(p); })[0] || null;
     }
     var tela = raiz.querySelector('[data-u-tela]');
     var grade = raiz.querySelector('.uGr');
@@ -541,8 +546,9 @@
             definir({ver: false});
             botoes.confirma.focus();
         });
-        x.setAttribute('aria-label', texto('fechar_candidaturas'));
-        x.title = texto('fechar_candidaturas');
+        // Aberta pelo botão da cédula, fora da urna, o X volta à página.
+        x.title = texto(c.soVer ? 'voltar' : 'fechar_candidaturas');
+        x.setAttribute('aria-label', x.title);
         topo.appendChild(x);
         d.appendChild(topo);
         D.simulacao.forEach(function (p) {
@@ -573,7 +579,11 @@
             return '';
         }
         if (c.fase === 'fim') {
-            return c.sim ? texto('fala_fim_simulacao') : texto('fala_fim');
+            var falta = c.sim ? null : proximaPendente();
+            return c.sim ? texto('fala_fim_simulacao') : texto('fala_fim') + (falta ? ' ' + texto('pendente', {nome: falta.titulo}) : '');
+        }
+        if (c.fase === 'inicio' && umaPauta && !c.sim) {
+            return pautaAtual().titulo;
         }
         if (c.fase !== 'urna') {
             return '';
