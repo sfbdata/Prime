@@ -4,7 +4,7 @@
  * - O voto acontece na cabine (js/voto-cabine.js).
  * - "Encerra em mm:ss." conta para trás a partir dos segundos que o servidor mandou (não usa o relógio do aparelho);
  *   ao zerar, recarrega a página, que mostra a pauta encerrada.
- * - Com pauta à espera da mesa (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta.
+ * - Com pauta à espera da mesa ou duas ou mais abertas (body[data-vc-recarregar]), recarrega a cada N segundos, nunca com a cabine aberta.
  * - O toast some em 3600 ms, como no desenho.
  *
  * Nada aqui escreve HTML vindo de fora: só textos que o servidor já pôs em atributos data-*.

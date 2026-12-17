@@ -65,6 +65,21 @@ a.vB { text-decoration:none; }
 /* Linha da presença, embaixo do nome da unidade, na largura toda do cartão. */
 .vcPresenca { flex-basis:100%; font-size:12.5px; color:#34505f; }
 
+/* Lista das pautas abertas ao mesmo tempo (desenho 18 de 16/12/26, .vSala no estado "varias"), valores literais. */
+.vSala { padding:22px 18px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:10px; border-top:4px solid #0a6fa0; }
+.vSalaIc { font-size:44px; color:#1e7b45; }
+.vSalaT { font-size:21px; color:#1e7b45; }
+.vSalaD { font-size:15px; color:#34505f; line-height:1.45; }
+.vSalaL { width:100%; display:flex; flex-direction:column; gap:8px; }
+.vSalaP { --vSalaCor:#0a6fa0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; border:1px solid #d3dde4; border-left:4px solid var(--vSalaCor); padding:10px 12px; text-align:left; }
+.vSalaP-aberta, .vSalaP-registrado { --vSalaCor:#1e7b45; }
+.vSalaP-suspensa { --vSalaCor:#b25b00; }
+.vSalaP-sem_direito { --vSalaCor:#a3232b; }
+.vSalaPTx { flex:1 1 180px; min-width:0; overflow-wrap:anywhere; }
+.vSalaPTx > b { font-size:15.5px; color:#0b3550; }
+.vSalaPTx > div { font-size:12.5px; font-weight:bold; color:var(--vSalaCor); }
+.vSalaH { font-size:12px; color:#5b7383; }
+
 /* Erro do portal (csErro, L145): vermelho, negrito. */
 .vcErro { padding:15px 16px; color:#a3232b; font-size:13.5px; font-weight:bold; }
 

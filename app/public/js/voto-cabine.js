@@ -7,6 +7,8 @@
  *   BRANCO é a ABSTENÇÃO (o desenho chama assim quando a votação é de pauta); CONFIRMA passa à próxima pauta.
  * - Ao confirmar a última, os votos seguem um a um para o mesmo POST da cédula (`/votar/{token}/pauta/{id}`, CSRF
  *   da página), pedindo JSON. Nada é gravado antes disso; em "Simular votação" nada é enviado.
+ * - Com várias pautas abertas, o Votar de cada linha da lista (data-vc-pauta) abre a cabine só naquela pauta: o voto é
+ *   gravado em separado e o FIM oferece a "Próxima votação" entre as que faltam.
  * - Todo texto vem do servidor (atributo data-vc-cabine-dados) e entra por textContent: nada escreve HTML de fora.
  */
 (function () {
@@ -36,12 +38,29 @@
     var T = D.textos || {};
     // Aba Votar da equipe (sem token): `simulacao` traz as pautas de todas as votações; o botão do cartão (data-vc-pauta)
     // abre o treino só daquela pauta. Sem data-vc-pauta (a cédula), vale a lista inteira, como sempre.
+    // Na lista das pautas abertas, o mesmo atributo separa a pauta a votar (D.pautas) e as candidaturas dela.
     D.todas = D.simulacao || [];
+    D.votaveis = D.pautas || [];
+    var votadas = {}; // pautas com o voto já gravado desde que a página abriu
+    var umaPauta = false; // a cabine foi aberta para uma pauta só
+    function soDaPautaId(id) {
+        function filtrar(lista) {
+            return id ? lista.filter(function (p) { return String(p.id) === id; }) : lista;
+        }
+        umaPauta = !!id;
+        D.simulacao = filtrar(D.todas);
+        D.pautas = filtrar(D.votaveis);
+    }
     function soDaPauta(botao) {
-        var id = botao ? botao.getAttribute('data-vc-pauta') : null;
-        D.simulacao = id ? D.todas.filter(function (p) { return String(p.id) === id; }) : D.todas;
+        soDaPautaId(botao ? botao.getAttribute('data-vc-pauta') : null);
+    }
+    /* A próxima pauta que falta votar, na ordem da assembleia; null se não falta nenhuma. */
+    function proximaPendente() {
+        return D.votaveis.filter(function (p) { return !votadas[p.id]; })[0] || null;
     }
     var tela = raiz.querySelector('[data-u-tela]');
+    var grade = raiz.querySelector('.uGr');
+    var teclado = raiz.querySelector('.uDir');
     var faixa = raiz.querySelector('[data-u-faixa]');
     var faixaAberto = raiz.querySelector('[data-u-faixa-aberto]');
     var faixaTreino = raiz.querySelector('[data-u-faixa-treino]');
@@ -290,7 +309,7 @@
         logo.src = D.logo;
         logo.alt = 'BlueJus';
         d.appendChild(logo);
-        d.appendChild(el('b', 'uInicioNome', D.assembleia));
+        d.appendChild(el('b', 'uInicioNome', umaPauta && !c.sim ? pautaAtual().titulo : D.assembleia));
         var ap = el('div', 'uInicioDica');
         var partes = texto('inicio_aperte', {confirma: '\u0000'}).split('\u0000');
         ap.appendChild(document.createTextNode(partes[0]));
@@ -473,8 +492,18 @@
         if (c.sim) {
             acoes.appendChild(botao(texto('simular_de_novo'), 'bi-arrow-repeat', '', function () { abrir(true); }));
         }
-        acoes.appendChild(botao(texto('concluir'), '', 'vP', fechar));
+        var proxima = c.sim ? null : proximaPendente();
+        if (proxima) {
+            acoes.appendChild(botao(texto('proxima'), 'bi-arrow-right', 'vP', function () {
+                soDaPautaId(String(proxima.id));
+                abrir(false);
+            }));
+        }
+        acoes.appendChild(botao(texto('concluir'), '', proxima ? '' : 'vP', fechar));
         d.appendChild(acoes);
+        if (proxima) {
+            d.appendChild(el('div', 'uPendente', texto('pendente', {nome: proxima.titulo})));
+        }
         return d;
     }
 
@@ -504,13 +533,17 @@
         var d = el('div', 'uFim uVer');
         var topo = el('div', 'uVerTopo');
         topo.appendChild(el('b', 'uVerTit', texto('candidaturas')));
-        topo.appendChild(botao(texto('voltar'), 'bi-arrow-left', '', function () {
+        var x = botao('', 'bi-x-lg', 'uX', function () {
             if (c.soVer) {
                 fechar();
                 return;
             }
             definir({ver: false});
-        }));
+            botoes.confirma.focus();
+        });
+        x.setAttribute('aria-label', texto('fechar_candidaturas'));
+        x.title = texto('fechar_candidaturas');
+        topo.appendChild(x);
         d.appendChild(topo);
         D.simulacao.forEach(function (p) {
             var g = el('div', 'uVerGrupo');
@@ -567,8 +600,15 @@
         while (tela.firstChild) {
             tela.removeChild(tela.firstChild);
         }
+        // Só olhando as candidaturas, o teclado sai e a tela ocupa a largura toda (desenho 18, uGrSo).
+        grade.classList.toggle('uGrSo', !!c.ver);
+        teclado.hidden = !!c.ver;
         if (c.ver) {
             tela.appendChild(telaCandidaturas());
+            var fechaCandidaturas = tela.querySelector('.uX');
+            if (fechaCandidaturas) {
+                fechaCandidaturas.focus(); // o teclado saiu da tela: o foco não pode ficar nele
+            }
         } else if (c.fase === 'inicio') {
             tela.appendChild(telaInicio());
         } else if (c.fase === 'urna') {
@@ -724,6 +764,7 @@
             votos.forEach(function (v) {
                 trabalho = trabalho.then(function () {
                     return enviarUm(v).then(function (codigo) {
+                        votadas[v.pauta] = true;
                         if (codigo) {
                             sessao.comprovantes.push({pauta: tituloDaPauta(v.pauta), codigo: codigo});
                         }
@@ -820,7 +861,7 @@
     });
 
     document.querySelectorAll('[data-vc-abrir-cabine]').forEach(function (b) {
-        b.addEventListener('click', function () { abrir(false); });
+        b.addEventListener('click', function () { soDaPauta(b); abrir(false); });
     });
     document.querySelectorAll('[data-vc-abrir-simulacao]').forEach(function (b) {
         b.addEventListener('click', function () { soDaPauta(b); abrir(true); });

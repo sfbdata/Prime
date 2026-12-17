@@ -142,6 +142,18 @@ voto:
                 aguardando: Votação ainda não aberta
                 aberta: Votação aberta
                 encerrada: Votação encerrada
+        liberadas:
+            titulo: '{n} pautas liberadas'
+            texto: Vote uma de cada vez, na ordem que preferir. Cada voto é registrado em separado e o comprovante também.
+            votar_aria: 'Votar: {pauta}'
+            em_sequencia: Votar em todas, em sequência
+            atualiza: 'Atualiza sozinho · {hora} · não feche esta página'
+            situacao:
+                sem_direito: Sem direito nesta pauta
+                registrado: Voto registrado
+                suspensa: Suspensa pela mesa
+                aberta: Aberta para voto
+                aguardando: Aguardando a mesa
         acompanhar:
             titulo: Acompanhar
             participacao: '{votaram} de {aptas} unidades já votaram'
@@ -236,6 +248,9 @@ voto:
             erro_rede: 'Sem resposta do servidor. Parte dos votos pode já ter sido registrada: recarregue a página para conferir.'
             voltar: Voltar
             concluir: Concluir
+            proxima: Próxima votação
+            pendente: 'Pendente: {nome}'
+            fechar_candidaturas: Fechar e voltar à urna
             simular_de_novo: Simular novamente
             candidaturas: Candidaturas
             rodape_demo: 'Equipamento virtual BlueJus, inspirado na familiaridade da urna brasileira. Sem vínculo com a Justiça Eleitoral. Teclado físico: números, B, Backspace e Enter.'

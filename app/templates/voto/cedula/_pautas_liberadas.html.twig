@@ -1,0 +1,29 @@
+{#
+    Lista das pautas abertas ao mesmo tempo (desenho 18 de 16/12/26, .vSala no estado "varias"): título com a quantidade,
+    uma linha por pauta com a situação e o botão Votar, que abre a cabine só naquela pauta (js/voto-cabine.js, data-vc-pauta).
+    Cada voto segue sozinho para o POST de sempre. Só aparece com duas ou mais pautas abertas.
+    O botão fica num .vcAcoes[data-vc-acoes]: some junto com os outros se a cabine não subir (a reserva está nos cartões).
+    Recebe `cedula` (CedulaOutput).
+#}
+{%- set _l = 'voto.assembleia.cedula.liberadas.' -%}
+{%- set liberadas = cedula.pautasLiberadas() -%}
+<div class="vC vSala" role="status" aria-live="polite" data-vc-liberadas>
+    <i class="bi bi-list-check vSalaIc" aria-hidden="true"></i>
+    <b class="vSalaT">{{ (_l ~ 'titulo')|trans({n: liberadas|length}) }}</b>
+    <div class="vSalaD">{{ (_l ~ 'texto')|trans }}</div>
+    <div class="vSalaL">
+        {% for pauta in liberadas %}
+            {%- set situacao = cedula.situacaoNaLista(pauta) -%}
+            <div class="vSalaP vSalaP-{{ situacao }}" data-vc-liberada="{{ pauta.id }}" data-vc-situacao="{{ situacao }}">
+                <div class="vSalaPTx">
+                    <b>{{ pauta.titulo }}</b>
+                    <div>{{ (_l ~ 'situacao.' ~ situacao)|trans }}</div>
+                </div>
+                {% if situacao == 'aberta' %}
+                    <span class="vcAcoes" data-vc-acoes><button type="button" class="vB vP" data-vc-abrir-cabine data-vc-pauta="{{ pauta.id }}" aria-label="{{ (_l ~ 'votar_aria')|trans({pauta: pauta.titulo}) }}"><i class="bi bi-hand-index-thumb" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.cabine.votar'|trans }}</button></span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    <div class="vSalaH">{{ (_l ~ 'atualiza')|trans({hora: 'now'|date('H:i')}) }}</div>
+</div>

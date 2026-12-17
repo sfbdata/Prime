@@ -14,9 +14,11 @@ body.uAberta { overflow:hidden; }
 .uBody { margin:auto; }
 @keyframes uSobe { from { transform:translateY(26px) scale(.98); } to { transform:none; } }
 .uGr { display:grid; grid-template-columns:minmax(0,1.62fr) minmax(260px,1fr); gap:clamp(12px, 3vw, 44px); align-items:stretch; }
+.uGr.uGrSo { grid-template-columns:1fr; }
 .uMold { background:#cdd3da; padding:clamp(5px, .9vw, 10px); border-radius:3px; box-shadow:inset 0 1px 3px rgba(40,50,60,.55), 0 1px 0 rgba(255,255,255,.7); display:flex; }
 .uTela { position:relative; flex:1; background:#fff; min-height:clamp(330px, 56vh, 470px); padding:clamp(14px, 2.4vw, 26px); box-sizing:border-box; display:flex; flex-direction:column; color:#111; font-family:Arial, Helvetica, sans-serif; overflow:hidden; box-shadow:inset 0 0 16px rgba(40,60,80,.14); }
 .uDir { display:flex; flex-direction:column; gap:8px; }
+.uDir[hidden] { display:none; }
 .uPlaca { display:flex; align-items:center; gap:10px; padding:7px 14px; background:#eef1f4; border:1px solid #b9c0c9; box-shadow:0 1px 0 rgba(255,255,255,.8); }
 .uPlaca img { height:clamp(38px, 5vw, 50px); mix-blend-mode:multiply; }
 .uPlaca b { flex:1; text-align:right; font-size:clamp(16px, 2vw, 22px); line-height:1.05; color:#14181c; }
@@ -95,11 +97,13 @@ body.uAberta { overflow:hidden; }
 .uFimGrande { font-size:clamp(54px, 10vw, 92px); font-weight:bold; line-height:1; margin-top:6px; }
 .uFimT { font-size:clamp(17px, 2.4vw, 22px); font-weight:bold; color:#1e7b45; margin-top:6px; }
 .uFimAcoes { display:flex; gap:8px; margin-top:14px; }
+.uPendente { font-size:13px; margin-top:8px; }
 .uErroIc { font-size:54px; color:#a3232b; }
 .uErroT { font-size:21px; font-weight:bold; margin-top:8px; }
 .uErroTx { font-size:14.5px; margin:8px 0 14px; }
 .uVer { justify-content:flex-start; align-items:stretch; text-align:left; overflow:auto; }
 .uVerTopo { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.uX { width:42px; min-width:42px; height:42px; padding:0; justify-content:center; font-size:19px; }
 .uVerTit { flex:1; font-size:clamp(18px, 2.4vw, 23px); }
 .uVerGrupo { margin-bottom:10px; }
 .uVerNome { font-size:15px; color:#0b3550; }
@@ -110,6 +114,7 @@ body.uAberta { overflow:hidden; }
 
 /* Botões da cédula que abrem a cabine (L153: "Conhecer candidaturas", "Simular votação" e "Votar"). */
 .vcAcoes { display:flex; gap:8px; flex-wrap:wrap; }
+.vcAcoes[hidden] { display:none; }
 
 @media (max-width:760px) { .uGr { grid-template-columns:1fr; } .uFen { display:none; } .uTela { min-height:300px; } }
 @media (prefers-reduced-motion: reduce) { .uBg, .uBody, .uNum, .uFade, .uFim, .uCur { animation:none !important; } .uAnel circle, .uAnel path { animation-duration:.01s !important; animation-delay:0s !important; } }

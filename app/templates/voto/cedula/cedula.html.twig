@@ -10,7 +10,7 @@
 
 {% block titulo %}{{ cedula.assembleia }}{% endblock %}
 
-{% block corpo_atributos %}{% if cedula.esperaAMesa() %} data-vc-recarregar="30"{% endif %}{% endblock %}
+{% block corpo_atributos %}{% if cedula.esperaAMesa() or cedula.temVariasLiberadas() %} data-vc-recarregar="30"{% endif %}{% endblock %}
 
 {% block conteudo %}
     <div class="vC vcUnidade" data-vc-unidade>
@@ -44,11 +44,22 @@
             {% endif %}
         {% endif %}
     {% endfor %}
+    {# Duas ou mais pautas abertas: a lista do desenho é o caminho principal, uma pauta de cada vez. #}
+    {% set varias = cedula.temVariasLiberadas() %}
+    {% if varias %}
+        {% include 'voto/cedula/_pautas_liberadas.html.twig' with {cedula: cedula} only %}
+    {% endif %}
     {% if todas is not empty %}
         <div class="vcAcoes" data-vc-acoes>
             <button type="button" class="vB" data-vc-abrir-candidaturas><i class="bi bi-person-lines-fill" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.cabine.conhecer'|trans }}</button>
             <button type="button" class="vB" data-vc-abrir-simulacao><i class="bi bi-play-circle" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.cabine.simular'|trans }}</button>
+            {# Com a lista, o voto em sequência (todas as pautas, gravadas no fim) continua, com peso menor; com uma só a
+               votar ele seria igual ao Votar da lista e não se repete. #}
+            {% if varias and votaveis|length > 1 %}
+            <button type="button" class="vB" data-vc-abrir-cabine><i class="bi bi-check2-square" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.liberadas.em_sequencia'|trans }}</button>
+            {% elseif not varias %}
             <button type="button" class="vB vP" data-vc-abrir-cabine{{ votaveis is empty ? ' disabled' : '' }}><i class="bi bi-check2-square" aria-hidden="true"></i>{{ 'voto.assembleia.cedula.cabine.votar'|trans }}</button>
+            {% endif %}
         </div>
     {% endif %}
 
