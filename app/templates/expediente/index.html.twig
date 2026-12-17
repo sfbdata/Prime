@@ -391,9 +391,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!document.referrer) return false;
             var ref = new URL(document.referrer);
             if (ref.origin !== window.location.origin) return false;
-            // pasta_show = /pasta/{id} (prefixo de classe /pasta). Exclui /pasta
-            // (index) e rotas com segmentos extras (/pasta/{id}/...).
-            return /^\/pasta\/[^\/]+$/.test(ref.pathname);
+            // pasta_show = /pasta/{id} ou, pelo número da pasta, /pasta/numero/{número}. Exclui /pasta
+            // (index) e as telas filhas (/pasta/{id}/..., /pasta/numero/{número}/...).
+            return /^\/pasta\/(numero\/)?[^\/]+$/.test(ref.pathname);
         } catch (e) { return false; }
     }
 

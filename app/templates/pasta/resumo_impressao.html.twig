@@ -338,7 +338,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="robots" content="noindex">
-    <title>{{ titulo }}</title>
+    <title>{% if resumo.numero|default('') != '' %}{{ resumo.numero }} | {% endif %}{{ titulo }}</title>
     <style>
         {# C6-EDT-07: 18 mm em cima e embaixo de TODA página (bj-visualizar.js, `@page`), não só
            na primeira. Os lados ficam no padding da folha (16 mm) e a 1ª página tem margem de
@@ -403,6 +403,10 @@
         window.addEventListener('load', function () { window.print(); });
     })();
     </script>
+    {# Barra de endereço com o NÚMERO da pasta (pedido M2): /pasta/numero/{número}/resumo/imprimir. #}
+    {% if numeroNoEndereco|default(null) is not null %}
+    <script src="/js/pasta-endereco-pelo-numero.js" data-endereco="{{ path('pasta_resumo_imprimir_por_numero', {numero: numeroNoEndereco}) }}"></script>
+    {% endif %}
 </body>
 </html>
 {% endif %}

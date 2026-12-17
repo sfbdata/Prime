@@ -1,6 +1,6 @@
 # ---- Pasta: Peticionar (pasta/peticionar, layout_peticionar, peticionar-documentos.js)
 pasta_peticionar:
-    titulo: 'Peticionar | {nup}'
+    titulo: '{nup} | Peticionar'
     fechar: Fechar
     cancelar: Cancelar
     salvar: Salvar

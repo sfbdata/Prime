@@ -51,6 +51,8 @@ final class DestinoPosLoginTest extends KernelTestCase
         yield 'expediente_relatorio_processos' => ['expediente_relatorio_processos', '/expediente/relatorio-processos'];
         yield 'pasta_show' => ['pasta_show', '/pasta/7'];
         yield 'pasta_peticionar' => ['pasta_peticionar', '/pasta/7/peticionar'];
+        yield 'pasta_show_por_numero' => ['pasta_show_por_numero', '/pasta/numero/1465'];
+        yield 'pasta_peticionar_por_numero' => ['pasta_peticionar_por_numero', '/pasta/numero/1465/peticionar'];
         yield 'processo_index' => ['processo_index', '/processos/'];
         yield 'processo_show' => ['processo_show', '/processos/7'];
         yield 'processo_new' => ['processo_new', '/processos/novo'];
