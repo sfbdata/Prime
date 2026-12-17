@@ -63,10 +63,12 @@
             var inicio = form.querySelector('[name="abre_em"]');
             var fim = form.querySelector('[name="encerra_em"]');
             var confere = modo.value === 'horario' && ['passo-3', 'passo-4', 'passo-5'].indexOf(botao.value) >= 0;
+            /* Rascunho antigo com horário que já passou e que ninguém mexeu segue livre, como no servidor. */
+            var mudou = inicio.value !== inicio.defaultValue || fim.value !== fim.defaultValue;
             var recusa = '';
             if (confere && (!inicio.value || !fim.value || new Date(fim.value) <= new Date(inicio.value))) {
                 recusa = inicio.getAttribute('data-voto-confira');
-            } else if (confere && new Date(inicio.value) <= new Date()) {
+            } else if (confere && mudou && new Date(inicio.value) <= new Date()) {
                 recusa = inicio.getAttribute('data-voto-futuro');
             }
             inicio.setCustomValidity(recusa);
