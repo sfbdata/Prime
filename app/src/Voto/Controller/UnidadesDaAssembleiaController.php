@@ -57,7 +57,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $tenant = $this->guarda->exigir();
         try {
             $usuario = $this->getUser();
-            $tela = $obter->executar($tenant, $id, $usuario instanceof User ? $usuario : null);
+            $tela = $obter->executar($tenant, $id, $usuario instanceof User ? $usuario : null, self::votacaoEscolhida($request));
         } catch (AssembleiaNaoEncontradaException) {
             throw $this->createNotFoundException();
         }
@@ -149,7 +149,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             $this->avisar('voto.assembleia.gestor.aviso.unidade_removida');
         });
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id]);
+        return $this->voltarALista($request, $id);
     }
 
     #[Route('/{unidade}/editar', name: 'voto_assembleia_unidade_editar', methods: ['POST'])]
@@ -166,7 +166,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             $this->avisar('voto.assembleia.gestor.unidades.editada');
         });
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+        return $this->voltarALista($request, $id, $unidade);
     }
 
     /** Inclui um participante com a assembleia iniciada: só a Administração, com motivo; a regra inteira está no UseCase. */
@@ -228,7 +228,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             $this->avisar('voto.assembleia.gestor.unidades.corrigir.' . ($faltaReenviar ? 'corrigido_email' : 'corrigido'));
         });
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+        return $this->voltarALista($request, $id, $unidade);
     }
 
     #[Route('/{unidade}/novo-link', name: 'voto_assembleia_unidade_novo_link', methods: ['POST'])]
@@ -241,7 +241,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             $this->avisar($presencaApagada ? 'voto.assembleia.gestor.aviso.novo_link_presenca' : 'voto.assembleia.gestor.aviso.novo_link');
         });
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+        return $this->voltarALista($request, $id, $unidade);
     }
 
     #[Route('/{unidade}/ocorrencia', name: 'voto_assembleia_unidade_ocorrencia', methods: ['POST'])]
@@ -263,7 +263,7 @@ final class UnidadesDaAssembleiaController extends AbstractController
             $this->avisar('voto.assembleia.gestor.ocorrencia.registrada');
         });
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+        return $this->voltarALista($request, $id, $unidade);
     }
 
     /** Põe na fila todas as unidades pendentes e volta na hora; a tela acompanha pelo andamento. */
@@ -310,7 +310,23 @@ final class UnidadesDaAssembleiaController extends AbstractController
         $usuario = $this->getUser();
         $this->executar($request, $id, fn () => $this->avisarEnvio($enviar->executar($tenant, $id, $unidade, $usuario instanceof User ? $usuario : null)));
 
-        return $this->redirectToRoute('voto_assembleia_unidades', ['id' => $id, '_fragment' => 'unidade-' . $unidade]);
+        return $this->voltarALista($request, $id, $unidade);
+    }
+
+    /** A votação que abriu a lista de aptos (`?pauta=`); sem ela, a lista inteira. */
+    private static function votacaoEscolhida(Request $request): ?int
+    {
+        $pauta = $request->query->getInt('pauta');
+
+        return $pauta > 0 ? $pauta : null;
+    }
+
+    /** Volta à mesma lista (a inteira ou a da votação) em que a pessoa estava e, com `unidade`, na linha dela. */
+    private function voltarALista(Request $request, int $id, ?int $unidade = null): RedirectResponse
+    {
+        $parametros = ['id' => $id, 'pauta' => self::votacaoEscolhida($request), '_fragment' => null === $unidade ? null : 'unidade-' . $unidade];
+
+        return $this->redirectToRoute('voto_assembleia_unidades', array_filter($parametros, static fn (int|string|null $v): bool => null !== $v));
     }
 
     private function avisar(string $chave): void

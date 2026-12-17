@@ -30,6 +30,8 @@
             <input type="hidden" name="chave" value="{{ cota_de_envio.chave }}">
             <input type="hidden" name="voltar" value="{{ cota_de_envio.voltar }}">
             <button type="submit" class="af-dispensar bj-master">{{ 'moldura.aviso_cota_de_envio.dispensar'|trans }}</button>
+            {# Pedido M4: o X faz o mesmo que "Dispensar" (envia o mesmo formulário), nada além. #}
+            <button type="submit" class="bj-x-popup" aria-label="{{ 'moldura.comum.fechar'|trans }}" title="{{ 'moldura.comum.fechar'|trans }}">×</button>
         </form>
     </div>
 {% endif %}

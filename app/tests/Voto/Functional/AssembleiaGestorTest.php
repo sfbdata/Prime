@@ -193,11 +193,13 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame('Nenhuma votação ainda. Use Nova assembleia.', trim($painel->filter('.voto-tela > .voto-painel[data-aba="ges"] .voto-vazio')->text()));
         self::assertCount(0, $painel->filter('.voto-demonstracao'), 'a assembleia é votação real: sem a faixa de demonstração');
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO Residencial Jardim 2026', 'peso' => 'fracao']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO Residencial Jardim 2026']);
         $this->client->submit($form);
         self::assertResponseRedirects();
-        self::assertSame(1, preg_match('#/voto/assembleias/(\d+)/pautas$#', (string) $this->client->getResponse()->headers->get('Location'), $m), 'Continuar leva ao passo 2 (Cargos)');
+        self::assertSame(1, preg_match('#/voto/assembleias/(\d+)/passo/2$#', (string) $this->client->getResponse()->headers->get('Location'), $m), 'Continuar leva à etapa 2 (Regras e prazo)');
         $id = (int) $m[1];
+        $this->client->submit($this->client->followRedirect()->selectButton('Continuar')->form(['peso' => 'fracao']));
+        self::assertResponseRedirects('/voto/assembleias/' . $id . '/pautas');
 
         // Pautas pelos atalhos (pauta padrão 1 Sim, 2 Não, mais a abstenção)
         $pautas = $this->client->request('GET', '/voto/assembleias/' . $id . '/pautas');
@@ -267,7 +269,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertNotNull($assistirNoMenu->attr('data-voto-assistir'), 'abre na mesma janela própria do botão Assistir');
         self::assertCount(1, $assistirNoMenu->filter('i.bi-box-arrow-up-right'));
         // Clique direito também na aba Votar e na linha da pauta na gestão: a linha leva o menu como filho direto.
-        self::assertGreaterThan(0, $this->client->request('GET', '/voto?aba=ele')->filter('.voto-votar-topo[data-voto-menu-linha] > .vKw[data-voto-menu]')->count());
+        self::assertGreaterThan(0, $this->client->request('GET', '/voto?aba=ele')->filter('.voto-votar-faixa[data-voto-menu-linha] > .vKw[data-voto-menu]')->count());
         self::assertCount(1, $painel->filter('#pauta-' . $contas . ' > .voto-pauta-topo[data-voto-menu-linha] > .vKw[data-voto-menu]'));
         $assistir = $this->client->request('GET', '/voto/assembleias/' . $id . '/pautas/' . $contas . '/assistir');
         self::assertResponseIsSuccessful();
@@ -1137,7 +1139,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
         self::assertSame('Modelo aplicado: Alteração da convenção. Ajuste o que precisar.', trim($tela->filter('.voto-toast')->text()));
         $id = (int) $this->em->getConnection()->fetchOne('SELECT id FROM voto.assembleia_pauta WHERE assembleia_id = ?', [$assembleia->getId()]);
         self::assertSame(['dois', 'aptos', '0.00', null], array_values($this->em->getConnection()->fetchAssociative('SELECT criterio, base, quorum_primeira, quorum_segunda FROM voto.assembleia_pauta WHERE id = ?', [$id])));
-        $detalhe = $tela->filter('#pauta-' . $id . ' > details.vDet');
+        $detalhe = $tela->filter('#pauta-' . $id . ' > details.vDet:not(.voto-pauta-participacao)');
         self::assertCount(1, $detalhe);
         self::assertNull($detalhe->attr('open'));
         self::assertSame('Regra detalhada: dois terços sobre total de aptos, 1 dígito(s)', trim($detalhe->filter('summary')->text()));
@@ -1353,7 +1355,7 @@ final class AssembleiaGestorTest extends JusPrimeWebTestCase
 
     private function publicarPelaConferencia(Crawler $unidades, int $id): Crawler
     {
-        self::assertSame('/voto/assembleias/' . $id . '/passo/4', $unidades->selectLink('Continuar')->attr('href'), 'a lista leva à Equipe, e esta à revisão');
+        self::assertSame('/voto/assembleias/' . $id . '/publicar', $unidades->selectLink('Continuar')->attr('href'), 'a lista leva à revisão, com a equipe na mesma etapa');
         $revisao = $this->client->request('GET', '/voto/assembleias/' . $id . '/publicar');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('0,900000', $revisao->filter('[data-voto-conferencia]')->text());

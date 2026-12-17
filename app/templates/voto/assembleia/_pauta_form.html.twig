@@ -22,7 +22,7 @@
 {% set tipo = p.tipo.value ?? 'deliberacao' %}
 {% set criterio = p.criterio.value ?? 'mais' %}
 {% set base = p.base.value ?? 'validos' %}
-{% set primeira = p.quorumPrimeira ?? '50.00' %}
+{% set primeira = p.quorumPrimeira ?? (a.cenario.simples ? '0.00' : '50.00') %}
 {% set segunda = p is null ? '0.00' : p.quorumSegunda %}
 {% set presets = {simples: ['mais', 'validos', 50], absoluta: ['absoluta', 'aptos', 0], dois: ['dois', 'aptos', 0], unanime: ['unanime', 'aptos', 0]} %}
 {% set preset = '' %}
@@ -55,11 +55,11 @@
             <option value="eleicao_cargo"{% if eleicao %} selected{% endif %}>{{ 'voto.assembleia.gestor.pautas.tipo_eleicao'|trans }}</option>
             <option value="deliberacao"{% if not eleicao %} selected{% endif %}>{{ 'voto.assembleia.gestor.pautas.tipo_deliberacao'|trans }}</option>
         </select></label>
-        <label class="vL voto-pauta-titulo">{{ 'voto.assembleia.gestor.pautas.pauta'|trans }}<input class="vF" name="titulo" maxlength="200" required value="{{ p.titulo ?? '' }}"></label>
+        <label class="vL voto-pauta-titulo">{{ 'voto.assembleia.gestor.pautas.pauta'|trans }}<input class="vF" name="titulo" maxlength="200" required placeholder="{{ ('voto.assembleia.gestor.pautas.titulo_exemplo' ~ (eleicao ? '_pessoa' : ''))|trans }}" data-voto-ph-pessoa="{{ 'voto.assembleia.gestor.pautas.titulo_exemplo_pessoa'|trans }}" data-voto-ph-pauta="{{ 'voto.assembleia.gestor.pautas.titulo_exemplo'|trans }}" value="{{ p.titulo ?? '' }}"></label>
         <label class="vL voto-pauta-regra">{{ 'voto.assembleia.gestor.pautas.regra_pronta'|trans }}<select class="vF" name="regra_pronta" data-voto-regra-pronta>
             {% for chave in ['', 'simples', 'absoluta', 'dois', 'unanime'] %}<option value="{{ chave }}"{% if preset == chave %} selected{% endif %}>{{ ('voto.assembleia.gestor.pautas.preset_' ~ (chave ?: 'personalizada') ~ (chave == 'simples' and a.cenario.value != 'condominio' ? '_geral' : ''))|trans({votantes: a.cenario.votantes, documento: a.cenario.documentoDasRegras}) }}</option>{% endfor %}
         </select></label>
-        <label class="vL voto-pauta-vagas">{{ 'voto.assembleia.gestor.pautas.vagas'|trans }}<input class="vF" name="vagas" inputmode="numeric" data-voto-limite="vagas" value="{{ p.vagas ?? 1 }}"></label>
+        <label class="vL voto-pauta-vagas">{{ 'voto.assembleia.gestor.pautas.vagas'|trans }}<input class="vF" name="vagas" inputmode="numeric" data-voto-limite="vagas" placeholder="1" value="{{ p.vagas ?? 1 }}"></label>
         {% include 'voto/assembleia/_menu_tres_pontos.html.twig' with {itens: itensDoCargo} only %}
     </div>
     <details class="vDet" data-voto-regra-detalhada data-voto-regra-modelo="{{ 'voto.assembleia.gestor.pautas_regra.resumo'|trans({texto: '{texto}'}) }}"
@@ -80,15 +80,17 @@
             <label class="vL voto-pauta-base">{{ 'voto.assembleia.gestor.pautas.base'|trans }}<select class="vF" name="base" data-voto-regra>
                 {% for chave in ['validos', 'presentes', 'aptos'] %}<option value="{{ chave }}"{% if base == chave %} selected{% endif %}>{{ ('voto.assembleia.gestor.pautas.base_' ~ chave)|trans }}</option>{% endfor %}
             </select></label>
-            <label class="vL voto-pauta-quorum">{{ 'voto.assembleia.gestor.pautas.quorum_primeira'|trans }}<input class="vF" name="quorum_primeira" inputmode="numeric" data-voto-limite="primeira" value="{{ primeira + 0 }}"></label>
-            <label class="vL voto-pauta-quorum-segunda">{{ 'voto.assembleia.gestor.pautas.quorum_segunda'|trans }}<input class="vF" name="quorum_segunda" inputmode="numeric" data-voto-limite="segunda" value="{{ segunda is null ? '' : segunda + 0 }}"></label>
+            <label class="vL voto-pauta-quorum">{{ 'voto.assembleia.gestor.pautas.quorum_primeira'|trans }}<input class="vF" name="quorum_primeira" inputmode="numeric" data-voto-limite="primeira" placeholder="50" value="{{ primeira + 0 }}"></label>
+            <label class="vL voto-pauta-quorum-segunda">{{ 'voto.assembleia.gestor.pautas.quorum_segunda'|trans }}<input class="vF" name="quorum_segunda" inputmode="numeric" data-voto-limite="segunda" placeholder="0" value="{{ segunda is null ? '' : segunda + 0 }}"></label>
         </div>
     </details>
-    {# Programação, grupos, ordem das candidaturas e sigilo (desenho 18, passo 2): sempre à vista e fixos depois de publicar. #}
-    {% set programada = p is not null and p.programada %}
-    {% set sigilo = p.sigilo.value ?? 'secreto' %}
-    <div class="voto-pauta-participacao" data-voto-participacao>
-        <b class="voto-pauta-participacao-titulo">{{ 'voto.assembleia.gestor.pautas.participacao'|trans }}</b>
+    {# Programação, grupos, ordem das candidaturas e sigilo: a etapa 2 define para todas; aqui (recolhido) só esta pauta muda.
+       A pauta nova nasce com os da 1ª pauta. Tudo fixo depois de publicar. #}
+    {% set base_da_nova = p ?? (a.pautas|first ?: null) %}
+    {% set programada = base_da_nova is not null and base_da_nova.programada %}
+    {% set sigilo = base_da_nova.sigilo.value ?? 'secreto' %}
+    <details class="vDet voto-pauta-participacao" data-voto-participacao>
+        <summary>{{ 'voto.assembleia.gestor.pautas.participacao'|trans }}</summary>
         <div class="voto-pauta-detalhe">
             <label class="vL voto-pauta-sigilo">{{ 'voto.assembleia.gestor.pautas.sigilo'|trans }}<select class="vF" name="sigilo_voto" data-voto-sigilo>
                 {% for chave in ['secreto', 'aberto', 'aberto_vivo'] %}<option value="{{ chave }}"{% if sigilo == chave %} selected{% endif %}>{{ ('voto.assembleia.gestor.pautas.sigilo_' ~ chave)|trans }}</option>{% endfor %}
@@ -98,14 +100,14 @@
                 <option value="horario"{% if programada %} selected{% endif %}>{{ 'voto.assembleia.gestor.pautas.modo_horario_programado'|trans }}</option>
                 <option value="mesa"{% if not programada %} selected{% endif %}>{{ 'voto.assembleia.gestor.pautas.modo_horario_mesa'|trans }}</option>
             </select></label>
-            <label class="vL voto-pauta-horario" data-voto-horario{% if not programada %} hidden{% endif %}>{{ 'voto.assembleia.gestor.pautas.abre_em'|trans }}<input class="vF" type="datetime-local" name="abre_em" value="{{ programada ? p.abreEm|date('Y-m-d\\TH:i') : '' }}"></label>
-            <label class="vL voto-pauta-horario" data-voto-horario{% if not programada %} hidden{% endif %}>{{ 'voto.assembleia.gestor.pautas.encerra_em'|trans }}<input class="vF" type="datetime-local" name="encerra_em" value="{{ programada ? p.encerraEm|date('Y-m-d\\TH:i') : '' }}"></label>
-            <label class="vL voto-pauta-grupos">{{ 'voto.assembleia.gestor.pautas.grupos'|trans }}<input class="vF" name="grupos" maxlength="500" value="{{ (p.grupos ?? [])|join(', ') }}"></label>
+            <label class="vL voto-pauta-horario" data-voto-horario{% if not programada %} hidden{% endif %}>{{ 'voto.assembleia.gestor.pautas.abre_em'|trans }}<input class="vF" type="datetime-local" name="abre_em" value="{{ programada ? base_da_nova.abreEm|date('Y-m-d\\TH:i') : '' }}"></label>
+            <label class="vL voto-pauta-horario" data-voto-horario{% if not programada %} hidden{% endif %}>{{ 'voto.assembleia.gestor.pautas.encerra_em'|trans }}<input class="vF" type="datetime-local" name="encerra_em" value="{{ programada ? base_da_nova.encerraEm|date('Y-m-d\\TH:i') : '' }}"></label>
+            <label class="vL voto-pauta-grupos">{{ 'voto.assembleia.gestor.pautas.grupos'|trans }}<input class="vF" name="grupos" maxlength="500" value="{{ (base_da_nova.grupos ?? [])|join(', ') }}"></label>
             <label class="vL voto-pauta-ordem">{{ 'voto.assembleia.gestor.pautas.ordem_candidaturas'|trans }}<select class="vF" name="ordem_candidaturas">
-                {% for chave in ['fixa', 'sorteada'] %}<option value="{{ chave }}"{% if (p.ordemDasCandidaturas.value ?? 'fixa') == chave %} selected{% endif %}>{{ ('voto.assembleia.gestor.pautas.ordem_' ~ chave)|trans }}</option>{% endfor %}
+                {% for chave in ['fixa', 'sorteada'] %}<option value="{{ chave }}"{% if (base_da_nova.ordemDasCandidaturas.value ?? 'fixa') == chave %} selected{% endif %}>{{ ('voto.assembleia.gestor.pautas.ordem_' ~ chave)|trans }}</option>{% endfor %}
             </select></label>
         </div>
-    </div>
+    </details>
     <p class="voto-texto" data-voto-dica-eleicao{% if not eleicao %} hidden{% endif %}>{{ 'voto.assembleia.gestor.pautas.dica_eleicao'|trans }}</p>
     <label class="vL">{{ 'voto.assembleia.gestor.pautas.descricao'|trans }}<textarea class="vF" name="descricao">{{ p.descricao ?? '' }}</textarea></label>
     <div class="voto-opcoes" data-voto-opcoes>

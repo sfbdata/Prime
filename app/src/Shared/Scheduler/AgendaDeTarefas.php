@@ -92,11 +92,12 @@ final class AgendaDeTarefas implements ScheduleProviderInterface
             'comando' => 'app:ponto:limpar-redes --no-interaction',
             'cron'    => '40 1 * * *',
         ],
-        // Dia 11, 1h: importação dos índices do BCB (INPC, IPCA e taxa legal), como no DEPLOY.md
-        // (04h UTC). Ligada por decisão do dono em 23/10/2026.
+        // Dias 1 e 11, 1h: importação dos índices do BCB (INPC, IPCA, taxa legal, Selic, IPCA-E, IGP-M, IGP-DI e
+        // INCC), como no DEPLOY.md (04h UTC). Ligada por decisão do dono em 23/10/2026. O dia 11 pega o INPC e o
+        // IPCA; o dia 1 pega o IGP-M e o IPCA-E, que saem no fim do mês. Série que falha não impede as outras.
         'app:importar-indices-monetarios' => [
             'comando' => 'app:importar-indices-monetarios --no-interaction',
-            'cron'    => '0 1 11 * *',
+            'cron'    => '0 1 1,11 * *',
         ],
         // 2h10: vínculos dos escritórios com os convênios (docs/specs/convenios.md, §5.1). Cria o vínculo OAB de quem
         // cabe, marca a prova pendente e encerra o que saiu (estado, UF sem convênio, 30 dias sem prova, validade).

@@ -126,11 +126,11 @@ final class EquipeDoVotoController extends AbstractController
         return $this->voltar($id, $request);
     }
 
-    /** Volta à tela Perfis; se a ação veio do passo 4 do assistente (`depois=passo-4`), volta ao passo 4. */
+    /** Volta à tela Perfis; se a ação veio do assistente (`depois=passo-5`; `passo-4` é o formulário antigo guardado), volta à etapa Revisar. */
     private function voltar(int $id, Request $request): RedirectResponse
     {
-        if ('passo-4' === $request->request->get('depois')) {
-            return $this->redirectToRoute('voto_assembleia_passo', ['id' => $id, 'passo' => 4]);
+        if (\in_array($request->request->get('depois'), ['passo-4', 'passo-5'], true)) {
+            return $this->redirectToRoute('voto_assembleia_conferir_publicacao', ['id' => $id]);
         }
 
         return $this->redirectToRoute('voto_equipe_index', ['grupo' => $id, '_fragment' => 'equipe-' . $id]);

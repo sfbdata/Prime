@@ -65,7 +65,7 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
 
     // ---- menu e janela -------------------------------------------------------------------------------------
 
-    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só tem a minuta; todas abrem a lista de aptos')]
+    #[TestDox('Menu da pauta por situação: publicada retira, aberta suspende e cancela, suspensa retoma e cancela, encerrada só tem a minuta e as consultas; todas abrem a lista de aptos')]
     public function testMenuDaPautaPorSituacao(): void
     {
         $aguardando = $this->pauta(1, 'Aguardando');
@@ -86,7 +86,8 @@ final class CicloNasTelasTest extends JusPrimeWebTestCase
         self::assertSame(['Retomar votação', 'Cancelar votação'], $menu($suspensa)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())));
         self::assertStringEndsWith('/pautas/' . $suspensa->getId() . '/retomar', (string) $menu($suspensa)->filter('form')->attr('action'));
         self::assertSame(['Minuta de ata', 'Minuta em PDF'], $menu($encerrada)->filter('button')->each(static fn (Crawler $c): string => trim($c->text())), 'encerrada: sem ação de ciclo, só a minuta dela');
-        foreach ([$aguardando, $aberta, $suspensa, $encerrada] as $p) {
+        self::assertSame(['Lista de aptos desta votação', 'Assistir ao vivo', 'Lista nominal', 'Documento de auditoria'], $menu($encerrada)->filter('a')->each(static fn (Crawler $c): string => trim($c->text())), 'o que só existia no Acompanhar continua aqui');
+        foreach ([$aguardando, $aberta, $suspensa] as $p) {
             self::assertSame(['Lista de aptos desta votação'], $menu($p)->filter('a')->each(static fn (Crawler $c): string => trim($c->text())));
         }
     }

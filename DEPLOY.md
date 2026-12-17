@@ -221,7 +221,7 @@ php e o worker. A lista e os horários estão em `app/src/Shared/Scheduler/Agend
 | Tarefa | Quando (Brasília) | O que faz |
 |---|---|---|
 | `app:purgar-dados-expirados --force` | todo dia, 0h | apaga cadastros pendentes expirados e escritórios em quarentena vencida (RN09); depois dos backups das 23h e 23h30 |
-| `app:importar-indices-monetarios` | dia 11, 1h | importa os índices do BCB (INPC, IPCA e taxa legal) |
+| `app:importar-indices-monetarios` | dias 1 e 11, 1h | importa os índices do BCB (INPC, IPCA, taxa legal, Selic, IPCA-E, IGP-M, IGP-DI e INCC) |
 | `app:djen:sincronizar --dias=2` | todo dia, 3h | captação das comunicações do DJEN dos últimos 2 dias |
 | `app:push:resumo-semanal-cliente` | segunda, 8h | resumo semanal das movimentações aos clientes |
 | `app:pastas:relatorio-sem-processo` | todo dia, 10h05 | relatório mensal de pastas sem processo (só envia na primeira segunda-feira do mês, uma vez por escritório) |

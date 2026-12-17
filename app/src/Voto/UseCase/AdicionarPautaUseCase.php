@@ -34,14 +34,14 @@ final class AdicionarPautaUseCase
     ) {
     }
 
-    public function executar(Tenant $tenant, int $assembleiaId, PautaInput $input): int
+    public function executar(Tenant $tenant, int $assembleiaId, PautaInput $input, bool $herdar = false): int
     {
-        return $this->serializacao->executar($tenant, $assembleiaId, fn (): int => $this->executarComConfiguracaoReservada($tenant, $assembleiaId, $input));
+        return $this->serializacao->executar($tenant, $assembleiaId, fn (): int => $this->executarComConfiguracaoReservada($tenant, $assembleiaId, $input, $herdar));
     }
 
-    private function executarComConfiguracaoReservada(Tenant $tenant, int $assembleiaId, PautaInput $input): int
+    private function executarComConfiguracaoReservada(Tenant $tenant, int $assembleiaId, PautaInput $input, bool $herdar): int
     {
-        $pauta = $this->montar($tenant, $assembleiaId, $input);
+        $pauta = $this->montar($tenant, $assembleiaId, $input, $herdar);
         // A foto 3x4 das candidaturas (só na eleição de pessoas) entra junto com a pauta nova.
         $plano = $this->fotos->planejar($pauta, $input->opcoes, array_map(
             static fn (OpcaoDaPauta $o): array => ['numero' => $o->getNumero(), 'rotulo' => $o->getRotulo()],
@@ -61,16 +61,32 @@ final class AdicionarPautaUseCase
      * Monta a pauta (validação, ordem, opções e abstenção) e a deixa pendente na assembleia, sem trava e sem gravar.
      * Quem chama é dono da trava de configuração e da transação (AplicarModeloDePautasUseCase grava o modelo inteiro de uma vez).
      */
-    public function montar(Tenant $tenant, int $assembleiaId, PautaInput $input): PautaDaAssembleia
+    public function montar(Tenant $tenant, int $assembleiaId, PautaInput $input, bool $herdar = false): PautaDaAssembleia
     {
         $assembleia = $this->assembleias->buscarDoEscritorio($assembleiaId, $tenant)
             ?? throw new AssembleiaNaoEncontradaException();
+
+        return $this->montarNa($assembleia, $input, $herdar);
+    }
+
+    /**
+     * A mesma montagem numa assembleia já carregada (ou ainda não gravada, na criação). `herdar`: a pauta nasce com o
+     * horário, os grupos, a ordem das candidaturas e o sigilo da 1ª pauta, as "mesmas regras" da etapa Regras e prazo.
+     */
+    public function montarNa(Assembleia $assembleia, PautaInput $input, bool $herdar = false): PautaDaAssembleia
+    {
         $assembleia->exigirPautasAlteraveis();
+        $primeira = $herdar ? ($assembleia->getPautas()->first() ?: null) : null;
         $regras = $input->regras ?? new RegrasDaPautaInput();
         $opcoes = $this->opcoesDaPauta->validar(trim($input->titulo), $input->opcoes, $regras->digitos, $input->tipo->eleitoral());
         $pauta = new PautaDaAssembleia($assembleia, self::proximaOrdem($assembleia), $input->titulo, $input->descricaoLimpa(), $input->tipo);
         $pauta->configurar($regras->criterio, $regras->base, $regras->digitos, $regras->vagas, $regras->quorumPrimeira, $regras->quorumSegunda);
         $pauta->definirParticipacao($regras->abreEm, $regras->encerraEm, $regras->grupos, $regras->ordem, $regras->sigilo);
+        if (null !== $primeira) {
+            // Horário que já passou não se herda: a pauta nova ficaria presa na recusa do encerramento.
+            $vale = null !== $primeira->getEncerraEm() && $primeira->getEncerraEm() > new \DateTimeImmutable();
+            $pauta->definirParticipacao($vale ? $primeira->getAbreEm() : null, $vale ? $primeira->getEncerraEm() : null, $primeira->getGrupos(), $primeira->getOrdemDasCandidaturas(), $primeira->getSigilo());
+        }
         foreach ($opcoes as $opcao) {
             (new OpcaoDaPauta($pauta, $opcao['numero'], $opcao['rotulo']))->detalhar($opcao['descricao'], $opcao['propostas'], $opcao['composicao'], $opcao['unidade']);
         }

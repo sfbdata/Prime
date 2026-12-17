@@ -22,9 +22,12 @@ use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Repository\VotoNominalRepository;
 use App\Voto\Service\CnpjDaEntidade;
 use App\Voto\Service\ConfiguracaoDaPublicacao;
+use App\Voto\Service\OpcoesDaPauta;
+use App\Voto\Service\PautasDaEtapa1;
 use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TokenDaUnidade;
 use App\Voto\Service\TransacaoDoVoto;
+use App\Voto\UseCase\AdicionarPautaUseCase;
 use App\Voto\UseCase\CriarAssembleiaUseCase;
 use App\Voto\UseCase\ExcluirSimulacaoDaAssembleiaUseCase;
 use App\Voto\UseCase\ReiniciarSimulacaoDaAssembleiaUseCase;
@@ -224,7 +227,10 @@ final class SimulacaoDaAssembleiaTest extends TestCase
         });
         $cnpjs = new CnpjDaEntidade($this->createStub(ValidatorInterface::class));
 
-        (new CriarAssembleiaUseCase($assembleias, $cnpjs))->executar($this->tenant, new AssembleiaInput('Treino', 'unidade', simulacao: true), 'Maria');
+        $pautas = $this->createStub(PautaDaAssembleiaRepository::class);
+        $daEtapa1 = new PautasDaEtapa1(new AdicionarPautaUseCase($assembleias, $pautas, new OpcoesDaPauta(), new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->fotosDasCandidaturas()), $pautas);
+
+        (new CriarAssembleiaUseCase($assembleias, $cnpjs, $daEtapa1))->executar($this->tenant, new AssembleiaInput('Treino', 'unidade', simulacao: true), 'Maria');
 
         self::assertInstanceOf(Assembleia::class, $criada);
         self::assertTrue($criada->isSimulacao());

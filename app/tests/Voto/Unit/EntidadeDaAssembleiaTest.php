@@ -10,8 +10,12 @@ use App\Voto\Entity\Assembleia;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
+use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\CnpjDaEntidade;
+use App\Voto\Service\OpcoesDaPauta;
+use App\Voto\Service\PautasDaEtapa1;
 use App\Voto\Service\SerializacaoDaConfiguracao;
+use App\Voto\UseCase\AdicionarPautaUseCase;
 use App\Voto\UseCase\CriarAssembleiaUseCase;
 use App\Voto\UseCase\EditarAssembleiaUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -27,6 +31,17 @@ use Symfony\Component\Validator\Validation;
 #[CoversClass(EditarAssembleiaUseCase::class)]
 final class EntidadeDaAssembleiaTest extends TestCase
 {
+    use ComFotosDasCandidaturas;
+
+    /** As pautas da etapa 1, com os mesmos dublês dos outros testes de pauta (nada vai ao banco nem ao armazenamento). */
+    private function pautasDaEtapa1(): PautasDaEtapa1
+    {
+        $pautas = $this->createMock(PautaDaAssembleiaRepository::class);
+        $adicionar = new AdicionarPautaUseCase($this->createMock(AssembleiaRepository::class), $pautas, new OpcoesDaPauta(), new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->fotosDasCandidaturas());
+
+        return new PautasDaEtapa1($adicionar, $pautas);
+    }
+
     private function cnpjs(): CnpjDaEntidade
     {
         return new CnpjDaEntidade(Validation::createValidator());
@@ -41,7 +56,7 @@ final class EntidadeDaAssembleiaTest extends TestCase
             $salva = $a;
         });
 
-        (new CriarAssembleiaUseCase($repo, $this->cnpjs()))->executar(new Tenant(), new AssembleiaInput('AGO', 'fracao', '  Residencial Jardim ', '11.222.333/0001-81'), 'Gestora');
+        (new CriarAssembleiaUseCase($repo, $this->cnpjs(), $this->pautasDaEtapa1()))->executar(new Tenant(), new AssembleiaInput('AGO', 'fracao', '  Residencial Jardim ', '11.222.333/0001-81'), 'Gestora');
 
         self::assertInstanceOf(Assembleia::class, $salva);
         self::assertSame('Residencial Jardim', $salva->getEntidadeNome());
@@ -74,7 +89,7 @@ final class EntidadeDaAssembleiaTest extends TestCase
             $salva = $a;
         });
 
-        (new CriarAssembleiaUseCase($repo, $this->cnpjs()))->executar(new Tenant(), new AssembleiaInput('AGO', 'unidade'), 'Gestora');
+        (new CriarAssembleiaUseCase($repo, $this->cnpjs(), $this->pautasDaEtapa1()))->executar(new Tenant(), new AssembleiaInput('AGO', 'unidade'), 'Gestora');
 
         self::assertNull($salva->getEntidadeNome());
         self::assertNull($salva->getCnpj());
@@ -87,7 +102,7 @@ final class EntidadeDaAssembleiaTest extends TestCase
         $repo->expects(self::never())->method('salvar');
 
         $this->expectException(OperacaoInvalidaNaAssembleiaException::class);
-        (new CriarAssembleiaUseCase($repo, $this->cnpjs()))->executar(new Tenant(), new AssembleiaInput('AGO', 'fracao', 'Jardim', '11.222.333/0001-82'), 'Gestora');
+        (new CriarAssembleiaUseCase($repo, $this->cnpjs(), $this->pautasDaEtapa1()))->executar(new Tenant(), new AssembleiaInput('AGO', 'fracao', 'Jardim', '11.222.333/0001-82'), 'Gestora');
     }
 
     #[TestDox('Editar troca a entidade e limpa o CNPJ quando vem vazio; CNPJ inválido recusa sem mexer no título')]
@@ -98,7 +113,7 @@ final class EntidadeDaAssembleiaTest extends TestCase
         $assembleia->identificarEntidade('Velho', '11222333000181');
         $repo = $this->createMock(AssembleiaRepository::class);
         $repo->method('buscarDoEscritorio')->willReturn($assembleia);
-        $usecase = new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs());
+        $usecase = new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs(), $this->pautasDaEtapa1(), $this->fotosDasCandidaturas());
 
         $usecase->executar($tenant, 1, new AssembleiaInput('AGO nova', 'fracao', 'Novo', ''));
         self::assertSame('Novo', $assembleia->getEntidadeNome());
@@ -142,13 +157,13 @@ final class EntidadeDaAssembleiaTest extends TestCase
         $repo->method('salvar')->willReturnCallback(static function (Assembleia $a) use (&$criada): void {
             $criada = $a;
         });
-        (new CriarAssembleiaUseCase($repo, $this->cnpjs()))->executar($tenant, new AssembleiaInput('Eleição', 'unidade', rotuloUnidade: '  Matrícula ', rotuloBloco: 'Seção'), 'Gestora');
+        (new CriarAssembleiaUseCase($repo, $this->cnpjs(), $this->pautasDaEtapa1()))->executar($tenant, new AssembleiaInput('Eleição', 'unidade', rotuloUnidade: '  Matrícula ', rotuloBloco: 'Seção'), 'Gestora');
         self::assertSame('Matrícula', $criada->getRotuloUnidade());
         self::assertSame('Seção', $criada->getRotuloBloco());
 
         $repo = $this->createMock(AssembleiaRepository::class);
         $repo->method('buscarDoEscritorio')->willReturn($assembleia);
-        $editar = new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs());
+        $editar = new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs(), $this->pautasDaEtapa1(), $this->fotosDasCandidaturas());
         $editar->executar($tenant, 1, new AssembleiaInput('Eleição', 'unidade', rotuloUnidade: 'Matrícula'));
         self::assertSame('Matrícula', $assembleia->getRotuloUnidade());
         self::assertSame('Bloco', $assembleia->getRotuloBloco());

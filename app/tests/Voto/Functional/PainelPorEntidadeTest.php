@@ -365,7 +365,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar com entidade e CNPJ mascarado grava só os dígitos; a edição mostra a máscara')]
     public function testCriarGravaSoDigitos(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => '  Residencial Jardim ', 'cnpj' => '11.222.333/0001-81']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => '  Residencial Jardim ', 'cnpj' => '11.222.333/0001-81']);
         $this->client->submit($form);
 
         self::assertResponseRedirects();
@@ -381,7 +381,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar com CNPJ com letras grava em maiúsculas; a edição mostra a máscara; dígito errado volta como digitado')]
     public function testCriarComCnpjComLetras(): void
     {
-        $nova = fn (string $cnpj) => $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => 'Jardim', 'cnpj' => $cnpj]));
+        $nova = fn (string $cnpj) => $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => 'Jardim', 'cnpj' => $cnpj]));
 
         $tela = $nova('12.ABC.345/01DE-36');
         self::assertStringContainsString('CNPJ válido', $tela->filter('.voto-erro')->text());
@@ -398,7 +398,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar sem entidade nem CNPJ funciona (ambos opcionais)')]
     public function testCriarSemEntidade(): void
     {
-        $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'unidade']));
+        $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026']));
 
         self::assertResponseRedirects();
         $linha = $this->em->getConnection()->fetchAssociative('SELECT entidade_nome, cnpj FROM voto.assembleia WHERE tenant_id = ?', [$this->escritorio->getId()]);
@@ -409,7 +409,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('CNPJ inválido é recusado: nada é criado e o formulário volta com o erro e o que foi digitado')]
     public function testCnpjInvalidoRecusado(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => 'Jardim', 'cnpj' => '11.222.333/0001-82']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => 'Jardim', 'cnpj' => '11.222.333/0001-82']);
         $tela = $this->client->submit($form);
 
         self::assertResponseIsSuccessful();

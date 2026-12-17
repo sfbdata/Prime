@@ -68,7 +68,7 @@ final class FolhaDoDesenhoCssTest extends TestCase
         yield 'Recusada' => ['.pe-just--recusada,.pe-just--nao-abonada', ['background' => '#a3232b']];
         // E10: a marca da batida ajustada, "*" no lugar do "aj" (16/12/2026; L154: bold, #0a6fa0 = --pe-link, cursor help); no hover da linha
         // ela fica branca pela regra dos saldos (L39), que alcança todo `.pe-pl`.
-        yield 'marca "*" do ajuste (L154)' => ['.pe-aj', ['font-size' => '15px', 'font-weight' => 'bold', 'color' => 'var(--pe-link)', 'cursor' => 'help']];
+        yield 'marca "*" do ajuste (L154)' => ['.pe-aj', ['font-size' => '16px', 'font-weight' => 'bold', 'color' => 'var(--pe-link)', 'cursor' => 'help']];
         yield 'Restaurar da ficha (E10, sistema)' => ['.pe-mais--restaurar', ['color' => 'var(--pe-link)']];
         yield 'folha vazia (L160)' => ['.pe-tab.pe-resp td.pe-folha-vazia', ['padding' => '18px', 'color' => 'var(--pe-mudo)', 'text-align' => 'center']];
     }

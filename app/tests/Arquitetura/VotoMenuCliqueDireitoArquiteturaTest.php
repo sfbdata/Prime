@@ -33,7 +33,7 @@ final class VotoMenuCliqueDireitoArquiteturaTest extends TestCase
     {
         foreach ([
             'templates/voto/assembleia/_acompanhar.html.twig' => '<div class="vLin voto-aco-linha" data-pauta="{{ linha.p.id }}" data-voto-menu-linha>',
-            'templates/voto/assembleia/_votar.html.twig' => '<div class="voto-votar-topo" data-voto-menu-linha>',
+            'templates/voto/assembleia/_votar.html.twig' => '<div class="vH voto-votar-faixa" data-voto-menu-linha>',
             'templates/voto/assembleia/_pauta_linha.html.twig' => '<div class="voto-pauta-topo" data-voto-menu-linha>',
         ] as $arquivo => $linha) {
             self::assertStringContainsString($linha, (string) file_get_contents(self::APP . '/' . $arquivo), $arquivo);

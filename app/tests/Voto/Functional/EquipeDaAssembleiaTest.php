@@ -217,6 +217,23 @@ final class EquipeDaAssembleiaTest extends JusPrimeWebTestCase
         $fora = $this->colega();
         $this->membro($oculta, PapelNaEquipe::Comissao, $comissao);
 
+        // Só com pauta encerrada, a assembleia sai de Votar e Acompanhar, mas nunca do sistema.
+        $this->entrar($fora);
+        foreach (['ges' => true, 'tra' => true, 'ele' => false] as $aba => $aparece) {
+            $this->client->request('GET', '/voto?aba=' . $aba);
+            self::assertResponseIsSuccessful();
+            self::assertSame($aparece, str_contains((string) $this->client->getResponse()->getContent(), 'Visível para todos'), $aba . ': só com pauta encerrada');
+        }
+        // No Acompanhar, sai só da lista: o "Canal com a mesa" continua a oferecê-la.
+        $acompanhar = $this->client->request('GET', '/voto?aba=aco');
+        self::assertCount(0, $acompanhar->filter('.voto-aco-linha'), 'aco: só com pauta encerrada');
+        self::assertStringContainsString('Visível para todos', $acompanhar->html(), 'aco: o canal com a mesa continua');
+
+        // Com uma pauta aberta, ela está nas quatro abas.
+        foreach ([$visivel, $oculta] as $a) {
+            PautaDaAssembleiaFactory::new(['assembleia' => $a, 'ordem' => 2, 'titulo' => $a->getTitulo()])->comOpcoesPadrao()->aberta()->create();
+        }
+
         foreach (['ges', 'tra', 'aco', 'ele'] as $aba) {
             $this->entrar($fora);
             $this->client->request('GET', '/voto?aba=' . $aba);
@@ -224,6 +241,10 @@ final class EquipeDaAssembleiaTest extends JusPrimeWebTestCase
             $html = (string) $this->client->getResponse()->getContent();
             self::assertStringContainsString('Visível para todos', $html, $aba . ': a sem equipe continua');
             self::assertStringNotContainsString('Só da comissão', $html, $aba . ': a oculta some');
+            if ('aco' === $aba) {
+                self::assertSelectorCount(1, '.voto-aco-linha');
+                self::assertSelectorTextContains('.voto-aco-linha', 'Visível para todos');
+            }
 
             $this->entrar($comissao);
             $this->client->request('GET', '/voto?aba=' . $aba);

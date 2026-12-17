@@ -44,6 +44,16 @@
         {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.menu_ciclo.desarquivar'|trans, icone: 'bi-box-arrow-up', acao: path('voto_assembleia_pauta_devolver', {id: a.id, pauta: p.id}), token: token}]) %}
     {% endif %}
 {% endif %}
+{% if p.encerrada and not p.retirada and not a.arquivada and not casca %}
+    {# A encerrada saiu do Acompanhar (desenho 18 de 16/12/26): os itens que só existiam lá ficam aqui, com as mesmas permissões. #}
+    {% set itensMenu = itensMenu|merge([{rotulo: 'voto.assembleia.gestor.acompanhar.menu.assistir'|trans, icone: 'bi-box-arrow-up-right', href: path('voto_assembleia_assistir', {id: a.id, pauta: p.id}), atributos: {target: '_blank', rel: 'noopener', 'data-voto-assistir': ''}}]) %}
+    {% if voto_ve_relacao(a.id) and a.cenario.temListaDeVotantes %}
+        {% set itensMenu = itensMenu|merge([
+            {rotulo: 'voto.assembleia.gestor.acompanhar.menu.lista_nominal'|trans, icone: 'bi-people', href: path('voto_assembleia_unidades_ao_vivo', {id: a.id, pauta: p.id}), atributos: {target: '_blank', rel: 'noopener', 'data-voto-unidades': ''}},
+            {rotulo: 'voto.assembleia.gestor.acompanhar.menu.documento'|trans, icone: 'bi-file-earmark-pdf', href: path('voto_assembleia_documento_auditoria', {id: a.id, pauta: p.id}), atributos: {'data-voto-documento-auditoria': ''}},
+        ]) %}
+    {% endif %}
+{% endif %}
 <div class="vLin voto-pauta" id="pauta-{{ p.id }}" data-pauta="{{ p.id }}" data-situacao="{{ p.situacao }}">
     <div class="voto-pauta-topo" data-voto-menu-linha>
         <b class="voto-pauta-nome">{{ p.ordem }}. {{ p.titulo }}</b>

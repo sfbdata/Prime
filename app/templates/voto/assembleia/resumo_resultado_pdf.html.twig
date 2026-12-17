@@ -75,7 +75,7 @@
     <table class="assinaturas">
         <tr>
             <td><div class="linha">{{ resumo.cenario.assinatura1 }}</div></td>
-            <td><div class="linha">{{ resumo.cenario.assinatura2 }}</div></td>
+            {% if resumo.cenario.assinatura2 %}<td><div class="linha">{{ resumo.cenario.assinatura2 }}</div></td>{% endif %}
         </tr>
     </table>
     <p class="base">{{ 'voto.assembleia.gestor.relatorio.rodape_legal'|trans }}</p>
