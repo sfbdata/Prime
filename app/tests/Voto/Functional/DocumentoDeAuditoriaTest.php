@@ -124,7 +124,10 @@ final class DocumentoDeAuditoriaTest extends JusPrimeWebTestCase
         self::assertStringContainsString($documento->codigo, $html);
         self::assertStringContainsString('Álvaro Lima', $html);
         self::assertStringNotContainsString('Beto Não Votou', $html, 'quem não votou não entra');
-        self::assertStringNotContainsString('14:37', $html, 'nunca o minuto do voto');
+        // Sem a hora da emissão, que é a do relógio e pode ser 14:37 de verdade.
+        $semEmissao = str_replace($documento->emitidoEm->format('d/m/Y H:i:s'), '', $html, $emissoes);
+        self::assertSame(1, $emissoes);
+        self::assertStringNotContainsString('14:37', $semEmissao, 'nunca o minuto do voto');
         self::assertStringNotContainsString('Xyzzy', $html, 'nunca a opção votada');
         self::assertStringNotContainsString('Xyzzy', var_export($documento, true), 'nem no DTO');
     }
