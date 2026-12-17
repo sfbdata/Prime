@@ -13,9 +13,14 @@ use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Enum\TipoDaPauta;
 use App\Voto\Exception\OperacaoInvalidaNaAssembleiaException;
 use App\Voto\Repository\AssembleiaRepository;
+use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\CnpjDaEntidade;
 use App\Voto\Service\ConfiguracaoDaPublicacao;
+use App\Voto\Service\ModelosDePautas;
+use App\Voto\Service\OpcoesDaPauta;
+use App\Voto\Service\PautasDaEtapa1;
 use App\Voto\Service\SerializacaoDaConfiguracao;
+use App\Voto\UseCase\AdicionarPautaUseCase;
 use App\Voto\UseCase\CriarAssembleiaUseCase;
 use App\Voto\UseCase\EditarAssembleiaUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -34,6 +39,8 @@ use Symfony\Component\Validator\Validation;
 #[CoversClass(EditarAssembleiaUseCase::class)]
 final class CenarioDaAssembleiaTest extends TestCase
 {
+    use ComFotosDasCandidaturas;
+
     /** @return iterable<string, array{CenarioDaAssembleia, string, string, string}> */
     public static function rotulosDoDesenho(): iterable
     {
@@ -68,6 +75,7 @@ final class CenarioDaAssembleiaTest extends TestCase
         yield 'sociedade' => [CenarioDaAssembleia::Sociedade, 'Identificação do sócio', 'Classe'];
         yield 'ensino' => [CenarioDaAssembleia::Ensino, 'Matrícula', 'Curso'];
         yield 'consulta' => [CenarioDaAssembleia::Consulta, 'Matrícula', 'Setor'];
+        yield 'simples' => [CenarioDaAssembleia::Simples, 'E-mail', 'Grupo'];
         yield 'livre' => [CenarioDaAssembleia::Livre, 'Identificação', 'Grupo'];
     }
 
@@ -89,6 +97,27 @@ final class CenarioDaAssembleiaTest extends TestCase
         self::assertSame('consulta', CenarioDaAssembleia::Consulta->modalidade(TipoDaPauta::Deliberacao));
         self::assertSame('pauta', CenarioDaAssembleia::Condominio->modalidade(TipoDaPauta::Deliberacao));
         self::assertSame('pauta', CenarioDaAssembleia::Classe->modalidade(TipoDaPauta::Deliberacao));
+        self::assertSame('consulta', CenarioDaAssembleia::Simples->modalidade(TipoDaPauta::Deliberacao));
+    }
+
+    #[TestDox('Os botões da etapa 1 somam todos os cenários, sem repetir: três à vista e sete em Personalizar')]
+    public function testBotoesDaEtapa1CobremTodosOsCenarios(): void
+    {
+        $vista = array_keys(CenarioDaAssembleia::aVista());
+        $personalizar = array_keys(CenarioDaAssembleia::doPersonalizar());
+        self::assertSame(['condominio', 'associacao', 'simples'], $vista);
+        self::assertCount(7, $personalizar);
+        self::assertEqualsCanonicalizing(array_map(static fn (CenarioDaAssembleia $c): string => $c->value, CenarioDaAssembleia::cases()), [...$vista, ...$personalizar]);
+    }
+
+    #[TestDox('Voto simples: a pergunta nasce com Sim e Não, mais votos e sem quórum')]
+    public function testModeloDoVotoSimples(): void
+    {
+        $pauta = ModelosDePautas::pauta('simples', 'Onde será a confraternização?');
+        self::assertSame(TipoDaPauta::Deliberacao, $pauta->tipo);
+        self::assertSame(['Sim', 'Não'], array_column($pauta->opcoes, 'rotulo'));
+        self::assertSame(0, $pauta->regras->quorumPrimeira);
+        self::assertSame([], ModelosDePautas::atalhos('simples'));
     }
 
     #[TestDox('Vocabulário das regras prontas: associados na associação, condôminos só no condomínio, estatuto fora dele')]
@@ -107,23 +136,26 @@ final class CenarioDaAssembleiaTest extends TestCase
         }
     }
 
-    #[TestDox('São os 9 cenários do desenho, cada um com rótulo, aviso e ícone, e nenhum texto com travessão')]
+    #[TestDox('São os 10 cenários do desenho, cada um com rótulo, aviso e ícone, e nenhum texto com travessão')]
     public function testCatalogoCompletoSemTravessao(): void
     {
-        self::assertCount(9, CenarioDaAssembleia::cases());
+        self::assertCount(10, CenarioDaAssembleia::cases());
         foreach (CenarioDaAssembleia::cases() as $cenario) {
-            foreach ([$cenario->rotulo(), $cenario->ajuda(), $cenario->entidade(), $cenario->assinatura1(), $cenario->assinatura2(), $cenario->identificacao(), $cenario->grupo()] as $texto) {
+            foreach ([$cenario->rotulo(), $cenario->ajuda(), $cenario->entidade(), $cenario->assinatura1(), $cenario->identificacao(), $cenario->grupo()] as $texto) {
                 self::assertNotSame('', $texto);
                 self::assertDoesNotMatchRegularExpression('/[—–]/u', $texto);
             }
+            self::assertSame($cenario->simples(), '' === $cenario->assinatura2(), 'só o Voto simples fica sem a segunda assinatura');
+            self::assertDoesNotMatchRegularExpression('/[—–]/u', $cenario->assinatura2());
             self::assertStringStartsWith('bi-', $cenario->icone());
         }
     }
 
-    #[TestDox('Peso sugerido: fração ideal só no condomínio e nos sócios; os demais, uma unidade um voto')]
+    #[TestDox('Peso sugerido: fração ideal só nos sócios; o condomínio e os demais, uma unidade um voto (desenho de 17/12)')]
     public function testPesoSugerido(): void
     {
-        self::assertSame(PesoDoVoto::Fracao, CenarioDaAssembleia::Condominio->pesoSugerido());
+        self::assertSame(PesoDoVoto::Unidade, CenarioDaAssembleia::Condominio->pesoSugerido());
+        self::assertSame(PesoDoVoto::Unidade, CenarioDaAssembleia::Simples->pesoSugerido());
         self::assertSame(PesoDoVoto::Fracao, CenarioDaAssembleia::Sociedade->pesoSugerido());
         self::assertSame(PesoDoVoto::Unidade, CenarioDaAssembleia::Cooperativa->pesoSugerido());
         self::assertSame(PesoDoVoto::Unidade, CenarioDaAssembleia::Livre->pesoSugerido());
@@ -152,7 +184,7 @@ final class CenarioDaAssembleiaTest extends TestCase
             $salva = $a;
         });
 
-        (new CriarAssembleiaUseCase($repo, $this->cnpjs()))->executar(new Tenant(), new AssembleiaInput('AGO', 'unidade', cenario: 'cooperativa'), 'Gestora');
+        (new CriarAssembleiaUseCase($repo, $this->cnpjs(), $this->pautasDaEtapa1()))->executar(new Tenant(), new AssembleiaInput('AGO', 'unidade', cenario: 'cooperativa'), 'Gestora');
 
         self::assertInstanceOf(Assembleia::class, $salva);
         self::assertSame(CenarioDaAssembleia::Cooperativa, $salva->getCenario());
@@ -188,6 +220,15 @@ final class CenarioDaAssembleiaTest extends TestCase
         self::assertSame(ConfiguracaoDaPublicacao::codigo($condominio), ConfiguracaoDaPublicacao::codigo($consulta));
     }
 
+    /** As pautas da etapa 1, com os mesmos dublês dos outros testes de pauta (nada vai ao banco nem ao armazenamento). */
+    private function pautasDaEtapa1(): PautasDaEtapa1
+    {
+        $pautas = $this->createMock(PautaDaAssembleiaRepository::class);
+        $adicionar = new AdicionarPautaUseCase($this->createMock(AssembleiaRepository::class), $pautas, new OpcoesDaPauta(), new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->fotosDasCandidaturas());
+
+        return new PautasDaEtapa1($adicionar, $pautas);
+    }
+
     private function cnpjs(): CnpjDaEntidade
     {
         return new CnpjDaEntidade(Validation::createValidator());
@@ -198,6 +239,6 @@ final class CenarioDaAssembleiaTest extends TestCase
         $repo = $this->createMock(AssembleiaRepository::class);
         $repo->method('buscarDoEscritorio')->willReturn($assembleia);
 
-        return new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs());
+        return new EditarAssembleiaUseCase($repo, new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())), $this->cnpjs(), $this->pautasDaEtapa1(), $this->fotosDasCandidaturas());
     }
 }

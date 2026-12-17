@@ -82,10 +82,12 @@ final class JornadaDaAssembleiaTest extends JusPrimeWebTestCase
     {
         // 1. A síndica entra no escritório e cria a assembleia pelo formulário.
         $this->entrarComoSindica();
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO Jornada 2026', 'peso' => 'fracao']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO Jornada 2026']);
         $this->client->submit($form);
-        self::assertSame(1, preg_match('#/voto/assembleias/(\d+)/pautas$#', (string) $this->client->getResponse()->headers->get('Location'), $m), 'Continuar leva ao passo 2 (Cargos)');
+        self::assertSame(1, preg_match('#/voto/assembleias/(\d+)/passo/2$#', (string) $this->client->getResponse()->headers->get('Location'), $m), 'Continuar leva à etapa 2 (Regras e prazo)');
         $id = (int) $m[1];
+        $this->client->submit($this->client->followRedirect()->selectButton('Continuar')->form(['peso' => 'fracao']));
+        self::assertResponseRedirects('/voto/assembleias/' . $id . '/pautas');
 
         // 2. Importa a lista de unidades colando o texto na tela.
         $unidades = $this->client->request('GET', '/voto/assembleias/' . $id . '/unidades');

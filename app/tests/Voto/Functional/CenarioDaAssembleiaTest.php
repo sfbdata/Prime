@@ -67,25 +67,34 @@ final class CenarioDaAssembleiaTest extends JusPrimeWebTestCase
         $this->logarComTenant($this->client, $user, $this->escritorio);
     }
 
-    #[TestDox('Passo 1: 9 botões de categoria, condomínio marcado, rótulo "Condomínio" e o aviso do condomínio')]
+    #[TestDox('Etapa 1: três categorias à vista, "Personalizar" fechado com as outras sete, condomínio marcado, rótulo e aviso dele')]
     public function testFormNovaMostraOsCenarios(): void
     {
         $form = $this->client->request('GET', '/voto/assembleias/nova');
         self::assertResponseIsSuccessful();
-        self::assertCount(9, $form->filter('.vCats > label.vCat'));
+        self::assertSame(
+            ['Assembleia de condomínio', 'Associação ou entidade de classe', 'Voto simples', 'Personalizar'],
+            $form->filter('[data-voto-cenarios] > .vCats > .vCat')->each(static fn (Crawler $c): string => trim($c->text())),
+        );
+        self::assertCount(1, $form->filter('[data-voto-cenarios] > [data-voto-personalizar-tipos][hidden]'));
+        self::assertSame(
+            ['Conselho profissional (OAB, CRM, CRC)', 'Sindicato', 'Cooperativa', 'Sócios ou acionistas', 'Instituição de ensino', 'Consulta interna', 'Personalizado'],
+            $form->filter('[data-voto-personalizar-tipos] > .vCats > label.vCat')->each(static fn (Crawler $c): string => trim($c->text())),
+        );
+        self::assertCount(10, $form->filter('input[type="radio"][name="cenario"]'));
         self::assertSame('Assembleia de condomínio', trim($form->filter('.vCats > label.vCatOn')->text()));
         self::assertSame('condominio', $form->filter('.vCats input[name="cenario"][checked]')->attr('value'));
         self::assertSame('Condomínio', trim($form->filter('[data-voto-cenario-entidade]')->text()));
         self::assertStringStartsWith('Votos por fração ideal', trim($form->filter('[data-voto-cenario-ajuda]')->text()));
         self::assertSame('cooperativa', $form->filter('input[name="cenario"][value="cooperativa"]')->attr('value'));
         self::assertSame('Cooperativa', $form->filter('input[value="cooperativa"]')->attr('data-entidade'));
-        self::assertSame('unidade', $form->filter('input[value="cooperativa"]')->attr('data-peso'));
+        self::assertSame('Condomínio Edifício Rio Negro', $form->filter('input[name="entidade"]')->attr('placeholder'));
     }
 
     #[TestDox('Criar com outro cenário grava, e o rascunho reabre com o rótulo e o botão do cenário')]
     public function testCriarGravaEMostraOCenario(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'Eleição do sindicato', 'peso' => 'unidade', 'cenario' => 'sindicato']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'Eleição do sindicato', 'cenario' => 'sindicato']);
         $this->client->submit($form);
         self::assertResponseRedirects();
         $a = $this->em->getRepository(Assembleia::class)->findOneBy(['titulo' => 'Eleição do sindicato']);
@@ -94,6 +103,8 @@ final class CenarioDaAssembleiaTest extends JusPrimeWebTestCase
 
         $editar = $this->client->request('GET', '/voto/assembleias/' . $a->getId() . '/editar');
         self::assertSame('Sindicato', trim($editar->filter('.vCats > label.vCatOn')->text()));
+        self::assertCount(1, $editar->filter('[data-voto-personalizar].vCatOn[aria-expanded="true"]'));
+        self::assertCount(1, $editar->filter('[data-voto-personalizar-tipos]:not([hidden])'));
         self::assertSame('Sindicato', trim($editar->filter('[data-voto-cenario-entidade]')->text()));
         self::assertSame('Confira no estatuto as regras de chapa e de quórum.', trim($editar->filter('[data-voto-cenario-ajuda]')->text()));
     }
@@ -101,7 +112,7 @@ final class CenarioDaAssembleiaTest extends JusPrimeWebTestCase
     #[TestDox('Sem o campo cenário no POST, a assembleia fica como condomínio')]
     public function testPostSemCenarioFicaCondominio(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO sem campo', 'peso' => 'fracao']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Continuar')->form(['titulo' => 'AGO sem campo']);
         $valores = $form->getPhpValues();
         unset($valores['cenario']);
         $this->client->request('POST', '/voto/assembleias/nova', $valores);
