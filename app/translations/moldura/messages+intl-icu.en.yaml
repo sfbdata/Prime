@@ -282,6 +282,7 @@ moldura:
             mencao_um: '1 mention'
             mencoes_n: '{n} mentions'
             voltar_bluejus: 'Back into BlueJus'
+            fechar_aviso: 'Close'
             destacar_dica: 'Pop out: move the chat anywhere on the screen'
             destacar: 'Pop out'
             restaurar_tamanho: 'Restore size'

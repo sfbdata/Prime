@@ -273,12 +273,13 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
         $this->assembleia('AGO Jardim', 'Jardim', null);
 
         $etapas = $this->painel()->filter('.voto-assembleia .voto-etapas > li');
+        $passos = $etapas->filter('.vPas');
 
         self::assertSame(['1. Criar', '2. Lista de aptos', '3. Publicar', '4. Votação', '5. Apuração', '6. Relatório'], $etapas->each(static fn (Crawler $l): string => trim($l->text())));
-        self::assertSame('vPas vPasOk', $etapas->eq(0)->attr('class'));
-        self::assertSame('vPas vPasAt', $etapas->eq(1)->attr('class'), 'rascunho sem lista de aptos: está em "Lista de aptos"');
+        self::assertSame('vPas vPasOk', $passos->eq(0)->attr('class'));
+        self::assertSame('vPas vPasAt vPasBt', $passos->eq(1)->attr('class'), 'rascunho sem lista de aptos: está em "Lista de aptos"');
         self::assertSame('step', $etapas->eq(1)->attr('aria-current'));
-        self::assertSame('vPas', $etapas->eq(2)->attr('class'));
+        self::assertSame('vPas', $passos->eq(2)->attr('class'));
     }
 
     #[TestDox('Etapa da votação aberta e da encerrada')]
@@ -290,10 +291,60 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
         PautaDaAssembleiaFactory::new(['assembleia' => $fim])->comOpcoesPadrao()->encerrada()->create();
 
         $tela = $this->painel();
-        $classes = static fn (string $titulo): array => $tela->filter('.voto-assembleia')->reduce(static fn (Crawler $c): bool => str_contains($c->filter('.vEvH')->text(), $titulo))->filter('.voto-etapas > li')->each(static fn (Crawler $l): string => (string) $l->attr('class'));
+        $classes = static fn (string $titulo): array => $tela->filter('.voto-assembleia')->reduce(static fn (Crawler $c): bool => str_contains($c->filter('.vEvH')->text(), $titulo))->filter('.voto-etapas > li > .vPas')->each(static fn (Crawler $l): string => (string) $l->attr('class'));
 
-        self::assertSame(['vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk', 'vPas vPasAt', 'vPas', 'vPas'], $classes('AGO Aberta'));
-        self::assertSame(['vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk'], $classes('AGO Fim'));
+        self::assertSame(['vPas vPasOk', 'vPas vPasOk vPasBt', 'vPas vPasOk', 'vPas vPasAt', 'vPas', 'vPas'], $classes('AGO Aberta'));
+        self::assertSame(['vPas vPasOk', 'vPas vPasOk vPasBt', 'vPas vPasOk', 'vPas vPasOk', 'vPas vPasOk vPasBt', 'vPas vPasOk vPasBt'], $classes('AGO Fim'));
+    }
+
+    #[TestDox('Régua clicável (17/12): Lista de aptos sempre; Apuração e Relatório só com tudo encerrado; na arquivada o relatório abre a ata')]
+    public function testReguaClicavel(): void
+    {
+        $aberta = $this->assembleia('AGO Aberta', 'Jardim', null, true);
+        PautaDaAssembleiaFactory::new(['assembleia' => $aberta])->comOpcoesPadrao()->aberta()->create();
+        $fim = $this->assembleia('AGO Fim', 'Jardim', null, true);
+        PautaDaAssembleiaFactory::new(['assembleia' => $fim])->comOpcoesPadrao()->encerrada()->create();
+
+        $tela = $this->painel();
+        $passos = static fn (Crawler $t, int $id): Crawler => $t->filter('#assembleia-' . $id . ' .voto-etapas > li > .vPasBt');
+
+        $daAberta = $passos($tela, (int) $aberta->getId());
+        self::assertSame(['2. Lista de aptos'], $daAberta->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame('/voto/assembleias/' . $aberta->getId() . '/unidades', $daAberta->attr('href'));
+        self::assertSame('Abrir Lista de aptos', $daAberta->attr('title'));
+
+        $doFim = $passos($tela, (int) $fim->getId());
+        self::assertSame(['2. Lista de aptos', '5. Apuração', '6. Relatório'], $doFim->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertSame('/voto?aba=tra#assembleia-' . $fim->getId(), $doFim->eq(1)->attr('href'));
+        self::assertSame('#janela-relatorio-' . $fim->getId(), $doFim->eq(2)->attr('data-voto-janela'));
+        self::assertCount(1, $tela->filter('#janela-relatorio-' . $fim->getId()), 'a janela que o passo abre existe');
+
+        $fim->arquivar('Assembleia concluída', 'Mesa');
+        $this->em->flush();
+        $daArquivada = $passos($this->painel('&arquivadas=1'), (int) $fim->getId());
+        self::assertSame(['2. Lista de aptos', '6. Relatório'], $daArquivada->each(static fn (Crawler $c): string => trim($c->text())), 'arquivada não está em Resultados');
+        self::assertSame('/voto/assembleias/' . $fim->getId() . '/ata', $daArquivada->eq(1)->attr('href'));
+    }
+
+    #[TestDox('Desenho de 17/12: topo acima dos números, cabeçalho "Votações", ações no grupo e resultado na linha da pauta')]
+    public function testArranjoDaGestao(): void
+    {
+        $fim = $this->assembleia('AGO Fim', 'Jardim', null, true);
+        $pauta = PautaDaAssembleiaFactory::new(['assembleia' => $fim])->comOpcoesPadrao()->encerrada()->create();
+        $aberta = $this->assembleia('AGO Aberta', 'Jardim', null, true);
+        PautaDaAssembleiaFactory::new(['assembleia' => $aberta])->comOpcoesPadrao()->aberta()->create();
+
+        $tela = $this->painel();
+
+        self::assertCount(1, $tela->filter('.voto-painel > .voto-barra:first-child + .vKpis'), 'a barra do topo vem antes dos números');
+        self::assertSame('Votações', trim($tela->filter('.voto-gestao-filtro > .vH:first-child')->text()));
+        self::assertCount(1, $tela->filter('.voto-gestao-filtro > .vH + [data-voto-lote] + form.vFil'));
+        $qr = static fn (int $id): Crawler => $tela->filter('#assembleia-' . $id . ' > .voto-acoes-grupo > a.vB[href$="/divulgacao"]');
+        self::assertCount(1, $qr((int) $aberta->getId()));
+        self::assertCount(0, $qr((int) $fim->getId()), 'encerrada: o link fica só no menu');
+        self::assertCount(1, $tela->filter('#pauta-' . $pauta->getId() . ' > .voto-participacao + .voto-decisao'), 'resultado logo abaixo da participação');
+        $lista = $tela->filter('#pauta-' . $pauta->getId() . ' .vKm > a')->reduce(static fn (Crawler $c): bool => 'Lista de aptos desta votação' === trim($c->text()));
+        self::assertSame('/voto/assembleias/' . $fim->getId() . '/unidades?pauta=' . $pauta->getId(), $lista->attr('href'));
     }
 
     // ---- assistente, passo 1 -------------------------------------------------------------------------------
@@ -314,7 +365,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar com entidade e CNPJ mascarado grava só os dígitos; a edição mostra a máscara')]
     public function testCriarGravaSoDigitos(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => '  Residencial Jardim ', 'cnpj' => '11.222.333/0001-81']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => '  Residencial Jardim ', 'cnpj' => '11.222.333/0001-81']);
         $this->client->submit($form);
 
         self::assertResponseRedirects();
@@ -330,7 +381,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar com CNPJ com letras grava em maiúsculas; a edição mostra a máscara; dígito errado volta como digitado')]
     public function testCriarComCnpjComLetras(): void
     {
-        $nova = fn (string $cnpj) => $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => 'Jardim', 'cnpj' => $cnpj]));
+        $nova = fn (string $cnpj) => $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => 'Jardim', 'cnpj' => $cnpj]));
 
         $tela = $nova('12.ABC.345/01DE-36');
         self::assertStringContainsString('CNPJ válido', $tela->filter('.voto-erro')->text());
@@ -347,7 +398,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('Criar sem entidade nem CNPJ funciona (ambos opcionais)')]
     public function testCriarSemEntidade(): void
     {
-        $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'unidade']));
+        $this->client->submit($this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026']));
 
         self::assertResponseRedirects();
         $linha = $this->em->getConnection()->fetchAssociative('SELECT entidade_nome, cnpj FROM voto.assembleia WHERE tenant_id = ?', [$this->escritorio->getId()]);
@@ -358,7 +409,7 @@ final class PainelPorEntidadeTest extends JusPrimeWebTestCase
     #[TestDox('CNPJ inválido é recusado: nada é criado e o formulário volta com o erro e o que foi digitado')]
     public function testCnpjInvalidoRecusado(): void
     {
-        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'peso' => 'fracao', 'entidade' => 'Jardim', 'cnpj' => '11.222.333/0001-82']);
+        $form = $this->client->request('GET', '/voto/assembleias/nova')->selectButton('Salvar e sair')->form(['titulo' => 'AGO 2026', 'entidade' => 'Jardim', 'cnpj' => '11.222.333/0001-82']);
         $tela = $this->client->submit($form);
 
         self::assertResponseIsSuccessful();

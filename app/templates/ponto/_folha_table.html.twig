@@ -167,7 +167,7 @@
                             {# Spec ponto-sem-gps-rede-do-escritorio E1: alguma batida do dia entrou sem GPS, pela rede do escritório.
                                Só o ícone, com o nome na dica (folha limpa, 16/12/2026). #}
                             {%- if linha.pelaRede|default(false) %}
-                                <span class="pe-tag pe-tag--info pe-tag--extra pe-dica" role="img" tabindex="0" data-bs-toggle="tooltip" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}" aria-label="{{ 'ponto_folha.rede_do_escritorio'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i></span>
+                                <span class="pe-rede pe-dica" role="img" tabindex="0" data-bs-toggle="tooltip" title="{{ 'ponto_folha.rede_do_escritorio_dica'|trans }}" aria-label="{{ 'ponto_folha.rede_do_escritorio'|trans }}"><i class="bi bi-wifi" aria-hidden="true"></i></span>
                             {%- endif %}
                             {# Spec ponto-sem-gps-rede-do-escritorio G1 a G3: a localização lida depois de alguma batida pela rede ficou fora da
                                área da sede. A conferida não tem selo. #}
@@ -307,14 +307,15 @@
                         {% endif %}
 
                         {# M19.1: o reconhecimento facial do dia, decidido no FolhaPontoBuilder (`facial` e `facialPorBatida`);
-                           a dica traz o detalhe por batida ("Entrada: Sim · Saída: Não"). Vazio: sem reconhecimento facial. #}
+                           a dica traz o detalhe por batida ("Entrada: Sim · Saída: Não"). Vazio: sem reconhecimento facial.
+                           Desenho de 17/12/2026: o "Sim" é só o ícone (o texto fica para o leitor de tela). O "Não" continua escrito. #}
                         {% set facialDoDia = linha.facial|default(null) %}
                         {% set dicaDoFacial = [] %}
                         {% for tipoFacial, conferida in linha.facialPorBatida|default({}) %}
                             {% set dicaDoFacial = dicaDoFacial|merge([(rotulosBatida[tipoFacial] ?? tipoFacial) ~ ': ' ~ (conferida ? 'ponto_folha.facial.sim'|trans : 'ponto_folha.facial.nao'|trans)]) %}
                         {% endfor %}
                         <td{% if facialDoDia is null %} class="pe-vazia"{% endif %} data-r="{{ 'ponto_folha.coluna.facial'|trans }}" data-facial="{{ facialDoDia }}"{% if dicaDoFacial is not empty %} title="{{ dicaDoFacial|join(' · ') }}"{% endif %}>
-                            {%- if facialDoDia == 'sim' %}{{ 'ponto_folha.facial.sim'|trans }}{% elseif facialDoDia == 'nao' %}{{ 'ponto_folha.facial.nao'|trans }}{% endif -%}
+                            {%- if facialDoDia == 'sim' %}<i class="bi bi-person-bounding-box pe-facial-sim" aria-hidden="true"></i><span class="visually-hidden">{{ 'ponto_folha.facial.sim'|trans }}</span>{% elseif facialDoDia == 'nao' %}{{ 'ponto_folha.facial.nao'|trans }}{% endif -%}
                         </td>
                     </tr>
                 {% else %}

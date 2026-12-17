@@ -219,7 +219,7 @@ final class VotoTelaTest extends JusPrimeWebTestCase
             $caixa->filter('.vLin.voto-aco-texto')->text(),
             'texto inteiro do desenho: Lista nominal e Documento de auditoria já estão no menu da linha',
         );
-        self::assertSame('Nenhuma votação publicada.', $caixa->filter('.vLin.voto-aco-vazio')->text());
+        self::assertSame('Nenhuma votação em andamento agora. O que já encerrou fica reunido em Gestão eleitoral, e o resultado conferido em Resultados.', $caixa->filter('.vLin.voto-aco-vazio')->text());
     }
 
     #[TestDox('aba desconhecida na URL cai em Gestão eleitoral')]

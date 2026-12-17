@@ -3,7 +3,8 @@
    memória desta página) e vai junto, no campo `timbre`, em cada minuta pedida por [data-voto-minuta]. O formulário baixa
    o .docx ou o PDF por fetch e mostra o toast do desenho; se o servidor recusar (sem votação apurada, modelo inválido) ele
    devolve ao painel com o aviso e o navegador segue o redirecionamento. Modelo acima de 2,5 MB é recusado aqui, antes
-   de guardar. Sem JS o formulário baixa igual, sem timbre. A janela "Lista de presença" usa o mesmo envio; a recusa dela
+   de guardar. O item de PDF do menu da pauta leva data-voto-minuta="sem-timbre": o papel timbrado só vale no .docx.
+   Sem JS o formulário baixa igual, sem timbre. A janela "Lista de presença" usa o mesmo envio; a recusa dela
    vem em texto (422): vira aviso aqui e a janela fica aberta com a escolha feita. */
 (function () {
     'use strict';
@@ -133,7 +134,7 @@
         ev.preventDefault();
         var botao = ev.submitter;
         var acao = botao && botao.getAttribute('formaction') ? botao.getAttribute('formaction') : form.getAttribute('action');
-        enviar(form, acao, acao === form.getAttribute('action'));
+        enviar(form, acao, acao === form.getAttribute('action') && form.getAttribute('data-voto-minuta') !== 'sem-timbre');
     });
 
     document.addEventListener('change', function (ev) {

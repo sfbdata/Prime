@@ -31,12 +31,17 @@
         caixa.querySelector('[data-vc-acomp-pct]').textContent = preencher(caixa.getAttribute('data-vc-acomp-modelo-percentual'), { pct: d.percentual });
     }
 
+    /* Pela cédula, que espera quem está votando em outra pauta; sem ela (arquivo não carregado), recarrega direto. */
+    function recarregar() {
+        if (window.VotoCedula) { window.VotoCedula.recarregar(); } else { window.location.reload(); }
+    }
+
     function mudouDeEstado(caixa, d) {
         var estados = JSON.parse(caixa.getAttribute('data-vc-acomp-estados') || '{}');
         var chip = caixa.querySelector('[data-vc-acomp-chip]');
         caixa.setAttribute('data-vc-acomp-estado', d.estado);
         if (chip && estados[d.estado]) { chip.textContent = estados[d.estado]; }
-        if (d.terminou) { setTimeout(function () { window.location.reload(); }, 1500); }
+        if (d.terminou) { setTimeout(recarregar, 1500); }
     }
 
     function aplicar(pautas) {

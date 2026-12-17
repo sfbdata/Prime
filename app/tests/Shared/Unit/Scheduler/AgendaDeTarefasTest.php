@@ -50,7 +50,7 @@ final class AgendaDeTarefasTest extends TestCase
             'app:ponto:limpar-recusas' => ['app:ponto:limpar-recusas --no-interaction', '30 1 * * *', '30 4 * * *'],
             // Nova (ponto, rede do escritório): guarda de 14 dias das redes vistas nas sedes, 1h40 de Brasília.
             'app:ponto:limpar-redes' => ['app:ponto:limpar-redes --no-interaction', '40 1 * * *', '40 4 * * *'],
-            'app:importar-indices-monetarios' => ['app:importar-indices-monetarios --no-interaction', '0 1 11 * *', '0 4 11 * *'],
+            'app:importar-indices-monetarios' => ['app:importar-indices-monetarios --no-interaction', '0 1 1,11 * *', '0 4 1,11 * *'],
             // Nova (convênios, PR 3): o "UTC antigo" é a mesma hora em UTC, para a prova do fuso.
             'app:convenios:sincronizar-vinculos' => ['app:convenios:sincronizar-vinculos --no-interaction', '10 2 * * *', '10 5 * * *'],
             'app:djen:sincronizar' => ['app:djen:sincronizar --dias=2 --no-interaction', '0 3 * * *', '0 6 * * *'],

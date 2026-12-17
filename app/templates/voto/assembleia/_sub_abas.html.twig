@@ -1,15 +1,17 @@
 {#
-    Sub-abas da Gestão eleitoral (componente .vTab do desenho, L387-388). Perfis aparece só para a Administração.
-    Em rascunho o assistente de 5 passos é uma aba só ("Assembleia"; os passos estão no trilho, _assistente_trilho):
-    Perfis, Painel e Assembleia. Publicada: Perfis, Painel, Pautas e Unidades e links. "Avaliações" entra ao fim (também em rascunho), só para quem decide a avaliação.
+    Sub-abas da Gestão eleitoral (componente .vTab do desenho, L387-388). Perfis, só para a Administração, aparece só quando é a aba
+    aberta (desenho de 17/12/26): a entrada é o botão do topo da Gestão eleitoral (_painel).
+    Em rascunho o assistente de 5 etapas é uma aba só ("Nova assembleia"; as etapas estão no trilho, _assistente_trilho):
+    Painel e Nova assembleia. Fora do assistente ela não aparece (desenho de 16/12): cria-se pelo botão do Painel. Publicada: Painel, Pautas e Unidades e links. "Avaliações" entra ao fim (também em rascunho), só para quem decide a avaliação.
     Contexto: `assembleia` (AssembleiaNoPainel ou null, na criação) e `sub`.
 #}
 {% set itens = [{id: 'painel', icone: 'bi-speedometer2', href: path('voto_index', {aba: 'ges'})}] %}
 {# Perfis (desenho 18, L447): só a Administração, e antes do Painel, como o desenho ordena. #}
-{% if voto_gere_equipe() %}
+{% if sub|default('') == 'perfis' and voto_gere_equipe() %}
     {% set itens = [{id: 'perfis', icone: 'bi-people', href: path('voto_equipe_index')}]|merge(itens) %}
 {% endif %}
-{% if assembleia is null %}
+{% if assembleia is null and sub != 'assembleia' %}
+{% elseif assembleia is null %}
     {% set itens = itens|merge([{id: 'assembleia', icone: 'bi-plus-square', href: path('voto_assembleia_nova')}]) %}
 {% elseif assembleia.podeAlterarPautas %}
     {% set sub = 'assembleia' %}

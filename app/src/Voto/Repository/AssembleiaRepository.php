@@ -67,6 +67,29 @@ class AssembleiaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Os rascunhos do escritório (com as pautas, numa consulta só), mais recentes primeiro.
+     *
+     * @return list<Assembleia>
+     */
+    public function rascunhosDoEscritorio(Tenant $tenant): array
+    {
+        /** @var list<Assembleia> $rascunhos */
+        $rascunhos = $this->createQueryBuilder('a')
+            ->leftJoin('a.pautas', 'p')
+            ->addSelect('p')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('a.estado = :rascunho')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('rascunho', EstadoDaAssembleia::Rascunho)
+            ->orderBy('a.criadaEm', 'DESC')
+            ->addOrderBy('a.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        return $rascunhos;
+    }
+
+    /**
      * Para as estatísticas do Master: as assembleias PUBLICADAS e que não são simulação, de todos os escritórios
      * (arquivadas entram), da categoria pedida ou de todas. Sem filtro de escritório: quem chama exigiu o Master e
      * suspendeu o TenantFilter durante toda a leitura.

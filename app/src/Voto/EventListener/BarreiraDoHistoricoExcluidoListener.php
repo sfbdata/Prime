@@ -76,6 +76,8 @@ final class BarreiraDoHistoricoExcluidoListener
         'voto_assembleia_pauta_editar' => 'grava opções e candidaturas de pauta na casca.',
         'voto_assembleia_pauta_remover' => 'mexe nas pautas da casca como se fosse rascunho.',
         'voto_assembleia_pauta_abrir' => 'abre votação nova na casca.',
+        'voto_assembleia_pautas_liberar' => 'abre várias votações novas na casca.',
+        'voto_assembleia_pautas_encerrar' => 'encerra várias votações na casca.',
         'voto_assembleia_pauta_prazo' => 'grava prazo de votação na casca.',
         'voto_assembleia_pauta_encerrar' => 'encerra votação na casca.',
         'voto_assembleia_pauta_suspender' => 'grava suspensão de votação na casca.',

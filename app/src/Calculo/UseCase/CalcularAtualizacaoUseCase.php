@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Calculo\UseCase;
 
 use App\AtualizacaoMonetaria\Repository\IndiceMonetarioRepository;
+use App\AtualizacaoMonetaria\Service\ImportadorDeIndices;
 use App\Calculo\DTO\CalculoInput;
 use App\Calculo\DTO\ErroDoCalculo;
 use App\Calculo\DTO\ResultadoDoCalculo;
 use App\Calculo\DTO\ValorDoCalculo;
+use App\Calculo\Service\ApresentacaoDoCalculo;
 use App\Calculo\Service\CalculadoraDeAtualizacao;
 use App\Calculo\Service\SeriesDoCalculo;
 use Psr\Clock\ClockInterface;
@@ -42,11 +44,47 @@ final class CalcularAtualizacaoUseCase
         }
 
         $series = new SeriesDoCalculo($this->indices->carregarTabela());
-        if (($in->indice !== 'nenhum' || $in->juros === 'legal') && !$series->temDados()) {
-            return new ErroDoCalculo($this->t('erro.sem_indices'));
+        // Só as séries que ESTE cálculo lê precisam ter dados: índice novo ainda não importado nunca derruba
+        // quem usa INPC ou IPCA, e quem escolheu o novo recebe o aviso de qual índice falta.
+        $faltando = $series->primeiraFaltando($in->seriesNecessarias());
+        if ($faltando !== null) {
+            return new ErroDoCalculo(\in_array($faltando, ImportadorDeIndices::SERIES_ESSENCIAIS, true)
+                ? $this->t('erro.sem_indices')
+                : $this->t('erro.indice_nao_carregado', ['indice' => $faltando->rotulo()]));
+        }
+        $antes = $this->antesDoInicioDaSerie($in, $series);
+        if ($antes !== null) {
+            return $antes;
         }
 
         return $this->calculadora->calcular($in, $series, $this->relogio->now()->setTimezone(new \DateTimeZone('America/Sao_Paulo'))->format('Y-m-d'));
+    }
+
+    /**
+     * Data anterior ao primeiro mês da série do índice escolhido: erro claro, nunca taxa zero calada
+     * (nem projeção pela média de uma série que ainda nem existia). Vale para as opções novas; as três
+     * de sempre mantêm o comportamento que já tinham.
+     */
+    private function antesDoInicioDaSerie(CalculoInput $in, SeriesDoCalculo $series): ?ErroDoCalculo
+    {
+        $serie = $in->serieEscolhida();
+        $inicio = $serie === null ? null : $series->primeira($serie);
+        if (!$in->ehIndiceNovo() || $serie === null || $inicio === null) {
+            return null;
+        }
+        $mesFinal = substr($in->ate, 0, 7);
+        foreach ([...$in->valores, ...$in->abatimentos] as $v) {
+            $mes = substr($v->data, 0, 7);
+            if ($v->completo() && $mes < $inicio && $mes < $mesFinal) {
+                return new ErroDoCalculo($this->t('erro.antes_do_inicio_da_serie', [
+                    'indice' => $serie->rotulo(),
+                    'inicio' => substr($inicio, 5, 2) . '/' . substr($inicio, 0, 4),
+                    'data' => ApresentacaoDoCalculo::data($v->data),
+                ]));
+            }
+        }
+
+        return null;
     }
 
     private function validar(CalculoInput $in): ?ErroDoCalculo

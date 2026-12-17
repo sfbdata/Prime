@@ -114,8 +114,9 @@ final class BatidaSemGpsPelaRedeTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $linha = $tela->filter(sprintf('table.pe-tab.pe-resp > tbody > tr.pe-lin[data-chave-dia="%s"]', $hoje->format('Y-m-d')));
         self::assertCount(1, $linha);
-        $selo = $linha->filter('td.pe-larga:nth-child(2) > span.pe-tag.pe-tag--info.pe-tag--extra.pe-dica[role="img"][tabindex="0"][title="Rede do escritório: batida aceita sem leitura de GPS."]');
+        $selo = $linha->filter('td.pe-larga:nth-child(2) > span.pe-rede.pe-dica[role="img"][tabindex="0"][title="Rede do escritório: batida aceita sem leitura de GPS."]');
         self::assertCount(1, $selo);
+        self::assertCount(0, $linha->filter('td.pe-larga:nth-child(2) .pe-tag'), 'sem caixa: só o símbolo (17/12/2026)');
         self::assertCount(1, $selo->filter('i.bi.bi-wifi[aria-hidden="true"]'));
         self::assertSame(['', 'Rede do escritório'], [trim($selo->text()), $selo->attr('aria-label')]);
     }

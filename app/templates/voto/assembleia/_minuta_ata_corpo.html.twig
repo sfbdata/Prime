@@ -89,5 +89,5 @@
 }) }}</p>
 <div class="assinaturas">
     <p>{{ (t ~ 'assinatura')|trans({nome: presidente, funcao: a.cenario.assinatura1}) }}</p>
-    <p>{{ (t ~ 'assinatura')|trans({nome: secretario, funcao: a.cenario.assinatura2}) }}</p>
+    {% if a.cenario.assinatura2 %}<p>{{ (t ~ 'assinatura')|trans({nome: secretario, funcao: a.cenario.assinatura2}) }}</p>{% endif %}
 </div>

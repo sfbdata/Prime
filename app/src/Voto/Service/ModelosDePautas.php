@@ -29,6 +29,7 @@ final class ModelosDePautas
         'sindicato' => ['pauta' => false, 'criterio' => 'mais', 'base' => 'validos', 'quorum' => 0, 'pessoas' => []],
         'ensino' => ['pauta' => false, 'criterio' => 'mais', 'base' => 'validos', 'quorum' => 0, 'pessoas' => []],
         'consulta' => ['pauta' => true, 'criterio' => 'mais', 'base' => 'validos', 'quorum' => 0, 'pessoas' => []],
+        'simples' => ['pauta' => true, 'criterio' => 'mais', 'base' => 'validos', 'quorum' => 0, 'pessoas' => []],
         'livre' => ['pauta' => false, 'criterio' => 'mais', 'base' => 'validos', 'quorum' => 0, 'pessoas' => []],
     ];
 

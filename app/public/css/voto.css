@@ -114,6 +114,8 @@
 .voto-tela .voto-mesa-motivo { flex: 1 1 220px; width: auto; }
 .voto-tela .voto-decisao { font-size: 13.5px; font-weight: bold; color: #a3232b; margin-top: 4px; }
 .voto-tela .voto-decisao-ok { color: #1e7b45; }
+/* Na linha da pauta o resultado é sempre verde, 13px (resL do desenho de 17/12/26); o vermelho fica na aba Resultados. */
+.voto-tela .voto-pauta > .voto-decisao { font-size: 13px; color: #1e7b45; margin-top: 0; }
 
 /* Assistente (L209-227): corpo, título da etapa, rodapé, erro */
 .voto-tela .voto-assistente-corpo { padding: 16px 16px 96px; display: flex; flex-direction: column; gap: 14px; margin: 0; }
@@ -122,7 +124,8 @@
 .voto-tela .voto-rodape { display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid #e3ecf2; padding-top: 12px; }
 .voto-tela .vLin.voto-rodape { padding: 12px 15px; }
 .voto-tela .voto-erro { color: #a3232b; font-size: 13.5px; font-weight: bold; }
-.voto-tela .voto-etapas { display:flex; flex-wrap:wrap; gap:5px; list-style:none; margin:0; padding:0; }
+.voto-tela .voto-etapas { display:flex; flex-wrap:wrap; gap:4px; list-style:none; margin:0; padding:0; }
+.voto-tela .voto-etapas .vPas { display:inline-block; border:0; font-family:inherit; line-height:normal; }
 .voto-tela .voto-trilho { display:flex; flex-wrap:wrap; gap:5px; }
 .voto-tela .voto-trilho > .vPas { border:0; cursor:pointer; font:inherit; font-size:13px; padding:6px 10px; text-decoration:none; }
 .voto-tela .voto-trilho > .vPasOk { background:#dcefe3; color:#1e7b45; }

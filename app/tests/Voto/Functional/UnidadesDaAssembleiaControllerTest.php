@@ -20,10 +20,13 @@ use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\LiberacaoDoVoto;
 use App\Voto\Entity\UnidadeDaAssembleia;
 use App\Voto\Enum\CenarioDaAssembleia;
+use App\Voto\Enum\OrdemDasCandidaturas;
+use App\Voto\Enum\SigiloDoVoto;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -301,6 +304,58 @@ final class UnidadesDaAssembleiaControllerTest extends JusPrimeWebTestCase
         $this->client->request('POST', '/voto/assembleias/' . $alheia->getId() . '/unidades/importar', ['_token' => 'x', 'linha_unidade' => ['1'], 'linha_nome' => ['Ana'], 'linha_email' => ['']]);
         $this->em->clear();
         self::assertCount(0, $this->em->getRepository(UnidadeDaAssembleia::class)->findBy(['assembleia' => $alheia->getId()]));
+    }
+
+    #[TestDox('Lista aberta por uma votação: título com o nome, "Ver todas as votações" e só as unidades que podem votar nela')]
+    public function testListaDeUmaVotacao(): void
+    {
+        $this->liberar();
+        $this->entrar();
+        $a = AssembleiaFactory::new(['tenant' => $this->escritorio])->create()->_real();
+        UnidadeDaAssembleiaFactory::createOne(['assembleia' => $a, 'identificacao' => '101', 'bloco' => 'A']);
+        UnidadeDaAssembleiaFactory::new(['assembleia' => $a, 'identificacao' => '102', 'bloco' => 'A'])->inapta()->create();
+        UnidadeDaAssembleiaFactory::createOne(['assembleia' => $a, 'identificacao' => '201', 'bloco' => 'B']);
+        $doBlocoA = PautaDaAssembleiaFactory::new(['assembleia' => $a, 'ordem' => 1, 'titulo' => 'Pintura do bloco A'])->comOpcoesPadrao()->create()->_real();
+        $doBlocoA->definirParticipacao(null, null, ['A'], OrdemDasCandidaturas::Fixa, SigiloDoVoto::Secreto);
+        $deTodos = PautaDaAssembleiaFactory::new(['assembleia' => $a, 'ordem' => 2, 'titulo' => 'Orçamento'])->comOpcoesPadrao()->create()->_real();
+        $this->em->flush();
+        $this->em->refresh($a);
+        $a->publicar();
+        $this->em->flush();
+
+        $inteira = $this->client->request('GET', $this->base($a));
+        self::assertSame('Lista de aptos das votações', trim($inteira->filter('.voto-assistente > .vH')->getNode(0)->childNodes->item(1)->textContent));
+        self::assertSame(['Baixar modelo'], $inteira->filter('.voto-assistente > .vH > a.vB')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertCount(3, $inteira->filter('.voto-unidade'));
+        self::assertCount(0, $inteira->filter('[data-voto-ver-todas], [data-voto-so-desta]'));
+        self::assertStringContainsString('2 aptos', $inteira->filter('.voto-estado-ok')->text());
+
+        $lista = $this->client->request('GET', $this->base($a) . '?pauta=' . $doBlocoA->getId());
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Lista de aptos · Pintura do bloco A', $lista->filter('.voto-assistente > .vH')->text());
+        self::assertSame(['Ver todas as votações', 'Baixar modelo'], $lista->filter('.voto-assistente > .vH > a.vB')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertStringEndsWith($this->base($a), (string) $lista->filter('a[data-voto-ver-todas]')->attr('href'));
+        self::assertSame(['101 · A', '102 · A'], $lista->filter('.voto-unidade .voto-unidade-dados > b')->each(static fn (Crawler $c): string => trim($c->text())));
+        self::assertStringContainsString('1 aptos', $lista->filter('.voto-estado-ok')->text());
+        self::assertCount(1, $lista->filter('[data-voto-so-desta]'));
+        self::assertCount(3, $this->client->request('GET', $this->base($a) . '?pauta=' . $deTodos->getId())->filter('.voto-unidade'), 'sem grupos, todas votam');
+    }
+
+    #[TestDox('Na lista de uma votação, editar a unidade volta para a mesma lista; votação de outra assembleia dá 404')]
+    public function testEditarNaListaDeUmaVotacao(): void
+    {
+        [$a] = $this->cenario();
+        $u = UnidadeDaAssembleiaFactory::createOne(['assembleia' => $a, 'identificacao' => '101', 'bloco' => 'A'])->_real();
+        $pauta = PautaDaAssembleiaFactory::new(['assembleia' => $a, 'titulo' => 'Orçamento'])->comOpcoesPadrao()->create()->_real();
+        $alheia = PautaDaAssembleiaFactory::new(['assembleia' => AssembleiaFactory::new(['tenant' => $this->escritorio])->create()->_real()])->create()->_real();
+        $this->em->refresh($a);
+
+        $form = $this->client->request('GET', $this->base($a) . '?pauta=' . $pauta->getId())->filter('#editar-unidade-' . $u->getId());
+        $this->client->request('POST', (string) $form->attr('action'), ['_token' => (string) $form->filter('input[name="_token"]')->attr('value'), 'identificacao' => '102', 'bloco' => 'A']);
+        self::assertResponseRedirects($this->base($a) . '?pauta=' . $pauta->getId() . '#unidade-' . $u->getId());
+
+        $this->client->request('GET', $this->base($a) . '?pauta=' . $alheia->getId());
+        self::assertResponseStatusCodeSame(404);
     }
 
     private function liberar(): void

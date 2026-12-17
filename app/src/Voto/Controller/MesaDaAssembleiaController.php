@@ -74,9 +74,9 @@ final class MesaDaAssembleiaController extends AbstractController
 
     /**
      * "Sem prazo" (modo=sem) e a janela "Abrir votação" com Duração "Sem prazo" (duracao=sem) não têm prazo; os outros
-     * envios mandam os minutos digitados.
+     * envios mandam os minutos digitados. Pública para o {@see MesaEmLoteController}, que recebe os mesmos campos.
      */
-    private static function minutos(Request $request): ?int
+    public static function minutos(Request $request): ?int
     {
         if ('sem' === $request->request->get('modo') || 'sem' === $request->request->get('duracao')) {
             return null;

@@ -24,8 +24,22 @@ final class ImportadorDeIndices
     /** Mesmo arquivo de lock do comando: cron e botão nunca importam ao mesmo tempo. */
     public const ARQUIVO_LOCK = 'jusprime-importar-indices-monetarios.lock';
 
-    /** Séries que o cálculo de atualização monetária lê. */
-    public const SERIES_DO_CALCULO = [SerieIndice::INPC, SerieIndice::IPCA, SerieIndice::SELIC];
+    /** Séries que o cálculo de atualização monetária lê (as opções de índice e a Selic dos juros). */
+    public const SERIES_DO_CALCULO = [
+        SerieIndice::INPC,
+        SerieIndice::IPCA,
+        SerieIndice::SELIC,
+        SerieIndice::IPCA_E,
+        SerieIndice::IGP_M,
+        SerieIndice::IGP_DI,
+        SerieIndice::INCC,
+    ];
+
+    /**
+     * As séries do cálculo que já existiam antes das opções novas. O selo "Índices até MM/AAAA" só vira erro
+     * por falta de uma delas: série nova ainda não importada nunca derruba o aviso de quem usa INPC ou IPCA.
+     */
+    public const SERIES_ESSENCIAIS = [SerieIndice::INPC, SerieIndice::IPCA, SerieIndice::SELIC];
 
     public function __construct(
         private readonly ClienteSgsBcbInterface $cliente,
