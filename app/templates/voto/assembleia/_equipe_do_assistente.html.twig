@@ -1,0 +1,42 @@
+{#
+    A equipe da assembleia na etapa 5 do assistente (desenho 18, edP6/edP7: "Designe quem conduz"): "Usar a equipe padrão" /
+    "Equipe própria com os cargos desta categoria" (.vCat/.vCatOn), a lista cargo + nome ("A designar"), "A Administração
+    indica o nome e o e-mail de cada cargo." e [Indicar pessoas] (abre a tela Perfis no grupo desta assembleia).
+    Contexto: `a` (AssembleiaNoPainel), `equipe` (list<LinhaDaEquipe>, vazia = equipe padrão) e `administracao` (bool): só a
+    Administração escolhe e indica; os demais veem só leitura.
+#}
+{% set propria = equipe|length > 0 %}
+{% set token = csrf_token('voto_equipe') %}
+<div class="voto-equipe-passo" data-voto-equipe-passo>
+    <div class="vCats voto-equipe-passo-cats">
+        {% if administracao and propria %}
+            <form method="post" action="{{ path('voto_equipe_padrao', {id: a.id}) }}" data-voto-equipe-padrao>
+                <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="depois" value="passo-5">
+                <button type="submit" class="vCat"><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.assistente.equipe_padrao'|trans }}</button>
+            </form>
+        {% else %}
+            <button type="button" class="vCat {{ propria ? '' : 'vCatOn' }}" disabled aria-pressed="{{ propria ? 'false' : 'true' }}" data-voto-equipe-padrao><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.assistente.equipe_padrao'|trans }}</button>
+        {% endif %}
+        {% if administracao and not propria %}
+            <form method="post" action="{{ path('voto_equipe_categoria', {id: a.id}) }}" data-voto-equipe-propria>
+                <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="depois" value="passo-5"><input type="hidden" name="categoria" value="{{ a.cenario.value }}">
+                <button type="submit" class="vCat"><i class="bi bi-person-badge"></i>{{ 'voto.assembleia.gestor.assistente.equipe_propria'|trans }}</button>
+            </form>
+        {% else %}
+            <button type="button" class="vCat {{ propria ? 'vCatOn' : '' }}" disabled aria-pressed="{{ propria ? 'true' : 'false' }}" data-voto-equipe-propria><i class="bi bi-person-badge"></i>{{ 'voto.assembleia.gestor.assistente.equipe_propria'|trans }}</button>
+        {% endif %}
+    </div>
+    {% if propria %}
+        <div class="voto-equipe-passo-lista" data-voto-equipe-lista>
+            {% for linha in equipe %}
+                <div class="vLin voto-equipe-passo-linha"><b>{{ linha.rotulo }}</b><span>{{ linha.aDesignar ? 'voto.assembleia.gestor.assistente.a_designar'|trans : (linha.email ? linha.nome ~ ' · ' ~ linha.email : linha.nome) }}</span></div>
+            {% endfor %}
+        </div>
+        <div class="voto-equipe-passo-indicar">
+            <span>{{ 'voto.assembleia.gestor.assistente.indicar_texto'|trans }}</span>
+            {% if administracao %}<a class="vB" href="{{ path('voto_equipe_index', {grupo: a.id}) }}#equipe-{{ a.id }}" data-voto-indicar-pessoas><i class="bi bi-person-gear"></i>{{ 'voto.assembleia.gestor.assistente.indicar_pessoas'|trans }}</a>{% endif %}
+        </div>
+    {% else %}
+        <div class="vAviso" data-voto-passo-texto>{{ 'voto.assembleia.gestor.assistente.equipe_texto'|trans }}</div>
+    {% endif %}
+</div>

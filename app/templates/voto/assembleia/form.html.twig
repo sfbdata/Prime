@@ -1,70 +1,97 @@
 {% extends 'voto/assembleia/_moldura.html.twig' %}
 
 {#
-    Passo 1 (Categoria) do assistente de 5 passos (desenho 18, L254-258): os botões da categoria (.vCats/.vCat/.vCatOn, 9
-    cenários), o aviso do cenário (.vAviso), "Votação de simulação", o rótulo da entidade do cenário (condomínio por padrão),
-    "CNPJ (opcional, separa entidades com nome parecido)" com a máscara na exibição e "Evento". Logo abaixo ficam as regras
-    que eram dos antigos passos "Regras e prazo" e "Acesso": "Peso do voto" ("Fração ideal" ou "Uma unidade, um voto"), o
-    resumo das regras de cada pauta (que se editam no passo Cargos) e o texto de como o votante entra. Tudo grava pelo
-    MESMO formulário (editar/criar). Escolher o cenário troca o rótulo da entidade, o aviso e o peso sugerido
-    (public/js/voto-cenario.js; sem JS o servidor mostra o escolhido). Rodapé "Salvar e sair" | "Continuar". Sem data (modo mesa).
-    Contexto: `assembleia` (AssembleiaNoPainel ou null), `input` (AssembleiaInput), `erro`, `cenarios`, `cenario` e `passo` (1).
+    Etapa 1 (Categoria) do assistente de 5 etapas (desenho 18 de 16/12, edP1): três categorias à vista e "Personalizar", que
+    abre as outras sete; o aviso da categoria; a entidade; a "Assembleia" (só ao criar: uma nova ou um rascunho que ainda
+    aceita pauta); o nome dela; a 1ª pauta e as outras; como o eleitor vai ver; "Mais opções" recolhido (CNPJ, simulação e o
+    que o sistema tem e o desenho não mostra: nomes dos campos Unidade e Bloco, sala virtual e gravação) e a descrição da 1ª
+    pauta. O peso do voto e o resumo das regras de cada pauta moram na etapa 2; o texto de como se entra, na 4. O Voto simples
+    troca os rótulos e tem uma pergunta só. Quem troca tudo ao escolher e pinta o campo da vez de laranja é
+    public/js/voto-cenario.js; sem JavaScript o servidor mostra o escolhido e o formulário grava do mesmo jeito.
+    Contexto: `assembleia` (AssembleiaNoPainel ou null), `input` (AssembleiaInput), `erro`, `cenario`, `linhas` (id e nome das
+    pautas), `removidas` (ids), `descricao`, `rascunhos` (RascunhoParaNovaPauta), `escolhido` (id) e `passo` (1).
 #}
 
 {% set sub = 'assembleia' %}
 {% set cnpj_formatado = input.cnpj|voto_cnpj %}
 
+{% macro categoria(valor, nome, cenario) %}
+    {% set c = enum('App\\Voto\\Enum\\CenarioDaAssembleia').from(valor) %}
+    <label class="vCat{{ c == cenario ? ' vCatOn' : '' }}"><input type="radio" class="voto-cat-radio" name="cenario" value="{{ c.value }}"{{ c == cenario ? ' checked' : '' }} data-entidade="{{ c.entidade }}" data-entidade-exemplo="{{ c.exemploDeEntidade }}" data-pauta-exemplo="{{ c.exemploDePauta }}" data-ajuda="{{ c.ajuda }}"{{ c.simples ? ' data-simples' }}><i class="bi {{ c.icone }}" aria-hidden="true"></i>{{ nome }}</label>
+{% endmacro %}
+
+{# Um texto que muda no Voto simples: o JS troca pelos dois data-*. #}
+{% macro troca(chave, simples) %}{% set t = 'voto.assembleia.gestor.form.' ~ chave %}<span data-voto-troca data-comum="{{ t|trans }}" data-simples="{{ (t ~ '_simples')|trans }}">{{ (simples ? t ~ '_simples' : t)|trans }}</span>{% endmacro %}
+
+{% macro linha_de_pauta(n, linha) %}
+    <div class="voto-outra-pauta" data-voto-outra-pauta>
+        <b data-voto-ordem>{{ n }}ª</b>
+        <input class="vF" name="{{ linha.id ? 'pauta_titulo[' ~ linha.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" value="{{ linha.nome }}" aria-label="{{ 'voto.assembleia.gestor.form.nome_da_pauta'|trans }}" placeholder="{{ ('voto.assembleia.gestor.form.outra_pauta_exemplo_' ~ ((n - 2) % 4 + 1))|trans }}">
+        <button type="button" class="vB" data-voto-remover-pauta{% if linha.id %}="{{ linha.id }}"{% endif %} aria-label="{{ 'voto.assembleia.gestor.form.remover_pauta'|trans }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+    </div>
+{% endmacro %}
+
 {% block conteudo %}
 {# Teto da equipe: em Visualizar a página abre só leitura (campos desabilitados, trilho por links, sem salvar/continuar). #}
 {% set so_le = assembleia is not null and not voto_edita(assembleia.id) %}
+{% set a_vista = enum('App\\Voto\\Enum\\CenarioDaAssembleia').aVista() %}
+{% set personalizar = cenario.value not in a_vista|keys %}
+{% set simples = cenario.simples %}
+{% set primeira = linhas|first %}
+{% set outras = linhas|slice(1) %}
 <div class="vC voto-assistente" data-voto-assistente>
     {% include 'voto/assembleia/_assistente_faixa.html.twig' with {a: assembleia} only %}
-    <form method="post" class="voto-assistente-corpo" data-voto-assistente-form action="{{ assembleia is null ? path('voto_assembleia_nova') : path('voto_assembleia_editar', {id: assembleia.id}) }}">
+    <form method="post" class="voto-assistente-corpo" data-voto-assistente-form data-voto-etapa-1 action="{{ assembleia is null ? path('voto_assembleia_nova') : path('voto_assembleia_editar', {id: assembleia.id}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token(assembleia is null ? 'voto_assembleia_nova' : 'voto_assembleia_' ~ assembleia.id) }}">
-        {% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: assembleia, passo: passo, em_form: not so_le} only %}
-        <fieldset class="voto-fieldset-leitura" style="border:0;margin:0;padding:0;min-width:0;"{{ so_le ? ' disabled' : '' }}>
-            <div class="vCats" role="radiogroup" aria-label="{{ 'voto.assembleia.gestor.form.cenario'|trans }}" data-voto-cenarios>
-                {% for c in cenarios %}
-                    <label class="vCat{{ c == cenario ? ' vCatOn' : '' }}"><input type="radio" class="voto-cat-radio" name="cenario" value="{{ c.value }}"{{ c == cenario ? ' checked' : '' }} data-entidade="{{ c.entidade }}" data-ajuda="{{ c.ajuda }}" data-peso="{{ c.pesoSugerido.value }}"><i class="bi {{ c.icone }}" aria-hidden="true"></i>{{ c.rotulo }}</label>
-                {% endfor %}
+        {% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: assembleia, passo: passo, em_form: not so_le, simples: simples} only %}
+        <fieldset class="voto-fieldset-leitura voto-etapa-1"{{ so_le ? ' disabled' : '' }}>
+            <div class="voto-categorias" role="radiogroup" aria-label="{{ 'voto.assembleia.gestor.form.cenario'|trans }}" data-voto-cenarios>
+                <div class="vCats">
+                    {% for valor, nome in a_vista %}{{ _self.categoria(valor, nome, cenario) }}{% endfor %}
+                    <button type="button" class="vCat{{ personalizar ? ' vCatOn' }}" aria-expanded="{{ personalizar ? 'true' : 'false' }}" aria-controls="voto-personalizar" data-voto-personalizar><i class="bi bi-sliders" aria-hidden="true"></i>{{ 'voto.assembleia.gestor.form.personalizar'|trans }}</button>
+                </div>
+                <div class="voto-personalizar" id="voto-personalizar" data-voto-personalizar-tipos{{ personalizar ? '' : ' hidden' }}>
+                    <b>{{ 'voto.assembleia.gestor.form.personalizar_titulo'|trans }}</b>
+                    <div class="vCats">{% for valor, nome in enum('App\\Voto\\Enum\\CenarioDaAssembleia').doPersonalizar() %}{{ _self.categoria(valor, nome, cenario) }}{% endfor %}</div>
+                </div>
             </div>
             <div class="vAviso" data-voto-cenario-ajuda>{{ cenario.ajuda }}</div>
             <div class="vG2">
-                {# Votação de simulação (desenho 18, passo 1, primeiro item da grade): só em rascunho, porque o formulário só abre em rascunho. #}
-                <label class="voto-simulacao"><input type="checkbox" name="simulacao" value="1"{{ input.simulacao ? ' checked' }}><span><b>{{ 'voto.assembleia.gestor.form.simulacao_destaque'|trans }}</b>{{ 'voto.assembleia.gestor.form.simulacao_texto'|trans }}</span></label>
-                <label class="vL"><span data-voto-cenario-entidade>{{ cenario.entidade }}</span><input class="vF" name="entidade" maxlength="160" value="{{ input.entidade }}"></label>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.cnpj'|trans }}<input class="vF" name="cnpj" maxlength="18" placeholder="00.000.000/0000-00" value="{{ cnpj_formatado }}"></label>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.evento'|trans }}<input class="vF" name="titulo" maxlength="160" required value="{{ input.titulo }}"></label>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.rotulo_unidade'|trans }}<input class="vF" name="rotulo_unidade" maxlength="40" placeholder="Unidade" value="{{ input.rotuloUnidade }}"></label>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.rotulo_bloco'|trans }}<input class="vF" name="rotulo_bloco" maxlength="40" placeholder="Bloco" value="{{ input.rotuloBloco }}"></label>
-                <div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.form.rotulo_dica'|trans }}</div>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.sala_virtual'|trans }}<input class="vF" type="url" name="link_sala_virtual" maxlength="500" inputmode="url" placeholder="https://meet.google.com/..." value="{{ input.linkSalaVirtual }}"></label>
-                <div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.form.sala_virtual_dica'|trans }}</div>
-                <label class="vL">{{ 'voto.assembleia.gestor.form.link_da_gravacao'|trans }}<input class="vF" type="url" name="link_da_gravacao" maxlength="500" inputmode="url" placeholder="https://drive.google.com/..." value="{{ input.linkDaGravacao }}"></label>
-                <div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.form.link_da_gravacao_dica'|trans }}</div>
-            </div>
-            <div class="vG2">
-                <label class="vL">{{ 'voto.assembleia.gestor.form.peso'|trans }}<select class="vF" name="peso" data-voto-cenario-peso>
-                    <option value="fracao" {{ input.peso == 'fracao' ? 'selected' }}>{{ 'voto.assembleia.gestor.form.peso_fracao'|trans }}</option>
-                    <option value="unidade" {{ input.peso == 'unidade' ? 'selected' }}>{{ 'voto.assembleia.gestor.form.peso_unidade'|trans }}</option>
-                </select></label>
-            </div>
-            {% if assembleia is not null %}
-                <div class="vC voto-regras-das-pautas" data-voto-regras-das-pautas>
-                    <div class="vLin"><b>{{ 'voto.assembleia.gestor.assistente.regras_das_pautas'|trans }}</b><div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.assistente.regras_das_pautas_dica'|trans }}</div></div>
-                    {% for p in assembleia.pautas %}
-                        <div class="vLin voto-regra-da-pauta" data-voto-regra-da-pauta>
-                            <b>{{ p.titulo }}</b>
-                            <span>{{ ('voto.assembleia.gestor.pautas.sigilo_' ~ p.sigilo.value)|trans }}</span>
-                            <span>{{ p.programada ? 'voto.assembleia.gestor.assistente.pauta_programada'|trans({abre: p.abreEm|date('d/m/Y H:i'), encerra: p.encerraEm|date('d/m/Y H:i')}) : 'voto.assembleia.gestor.pautas.modo_horario_mesa'|trans }}</span>
-                            <a class="vB" href="{{ path('voto_assembleia_pautas', {id: assembleia.id}) }}#pauta-{{ p.id }}">{{ 'voto.assembleia.gestor.conferencia.alterar'|trans }}</a>
-                        </div>
-                    {% else %}
-                        <div class="vLin voto-vazio">{{ 'voto.assembleia.gestor.assistente.sem_pautas'|trans }}</div>
-                    {% endfor %}
+                <label class="vL"><span data-voto-cenario-entidade>{{ cenario.entidade }}</span><input class="vF" name="entidade" maxlength="160" required placeholder="{{ cenario.exemploDeEntidade }}" value="{{ input.entidade }}"></label>
+                {% if assembleia is null %}
+                    <label class="vL">{{ _self.troca('assembleia', simples) }}<select class="vF" name="rascunho" data-voto-rascunho>
+                        {% for r in rascunhos %}<option value="{{ r.id }}"{{ r.id == escolhido ? ' selected' }} data-entidade="{{ r.entidade }}" data-cenario="{{ r.cenario.value }}">{{ r.titulo }}{{ rascunhos|filter(o => o.titulo == r.titulo)|length > 1 and r.entidade ? ' (' ~ r.entidade ~ ')' }}</option>{% endfor %}
+                        <option value=""{{ rascunhos|filter(r => r.id == escolhido) is empty ? ' selected' }}>{{ (rascunhos is empty ? 'voto.assembleia.gestor.form.assembleia_primeira' : 'voto.assembleia.gestor.form.assembleia_nova')|trans }}</option>
+                    </select><small>{{ _self.troca('assembleia_dica', simples) }}</small><small data-voto-rascunho-dica hidden>{{ 'voto.assembleia.gestor.form.rascunho_dica'|trans }}</small></label>
+                {% endif %}
+                <label class="vL" data-voto-nome>{{ _self.troca('nome', simples) }}<input class="vF" name="titulo" maxlength="160" required data-voto-troca-exemplo data-comum="{{ 'voto.assembleia.gestor.form.nome_exemplo'|trans }}" data-simples="{{ 'voto.assembleia.gestor.form.nome_exemplo_simples'|trans }}" placeholder="{{ (simples ? 'voto.assembleia.gestor.form.nome_exemplo_simples' : 'voto.assembleia.gestor.form.nome_exemplo')|trans }}" value="{{ input.titulo }}"></label>
+                <label class="vL">{{ _self.troca('pauta', simples) }}<input class="vF" name="{{ primeira.id ? 'pauta_titulo[' ~ primeira.id ~ ']' : 'pauta_nova[]' }}" maxlength="200" required data-voto-primeira-pauta placeholder="{{ cenario.exemploDePauta }}" value="{{ primeira.nome }}"></label>
+                <div class="voto-outras-pautas" data-voto-outras-pautas{{ simples and outras is empty ? ' hidden' }}>
+                    <b>{{ 'voto.assembleia.gestor.form.outras_pautas'|trans }}</b>
+                    <div class="voto-outras-pautas-texto">{{ 'voto.assembleia.gestor.form.outras_pautas_texto'|trans }}</div>
+                    <div class="voto-outras-pautas-linhas" data-voto-outras-linhas>{% for linha in outras %}{{ _self.linha_de_pauta(loop.index + 1, linha) }}{% endfor %}</div>
+                    {% for id in removidas %}<input type="hidden" name="pauta_remover[]" value="{{ id }}">{% endfor %}
+                    <div class="voto-outras-pautas-rodape">
+                        <button type="button" class="vB" data-voto-adicionar-pauta><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'voto.assembleia.gestor.form.adicionar_pauta'|trans }}</button>
+                        <span data-voto-resumo-pautas data-uma="{{ 'voto.assembleia.gestor.form.pautas_uma'|trans }}" data-varias="{{ 'voto.assembleia.gestor.form.pautas_varias'|trans({n: '{n}'}) }}">{{ outras is empty ? 'voto.assembleia.gestor.form.pautas_uma'|trans : 'voto.assembleia.gestor.form.pautas_varias'|trans({n: linhas|length}) }}</span>
+                    </div>
+                    <template data-voto-outra-pauta-modelo data-exemplos="{{ (1..4)|map(n => ('voto.assembleia.gestor.form.outra_pauta_exemplo_' ~ n)|trans)|json_encode|e('html_attr') }}">{{ _self.linha_de_pauta(2, {id: null, nome: ''}) }}</template>
                 </div>
-            {% endif %}
-            <div class="vAviso" data-voto-passo-texto>{{ 'voto.assembleia.gestor.assistente.acesso_texto'|trans }}</div>
+                <div class="voto-como-aparece"><i class="bi bi-diagram-2" aria-hidden="true"></i><span>{{ 'voto.assembleia.gestor.form.aparece'|trans }} <b><span data-voto-aparece-nome data-vazio="{{ 'voto.assembleia.gestor.form.aparece_sem_nome'|trans }}">{{ input.titulo ?: 'voto.assembleia.gestor.form.aparece_sem_nome'|trans }}</span> › <span data-voto-aparece-pauta data-vazio="{{ 'voto.assembleia.gestor.form.aparece_sem_pauta'|trans }}">{{ primeira.nome ?: 'voto.assembleia.gestor.form.aparece_sem_pauta'|trans }}</span></b> <span data-voto-aparece-mais data-uma="{{ 'voto.assembleia.gestor.form.aparece_mais_uma'|trans }}" data-varias="{{ 'voto.assembleia.gestor.form.aparece_mais_varias'|trans({n: '{n}'}) }}">{{ outras is empty ? '' : (outras|length == 1 ? 'voto.assembleia.gestor.form.aparece_mais_uma'|trans : 'voto.assembleia.gestor.form.aparece_mais_varias'|trans({n: outras|length})) }}</span></span></div>
+                <details class="voto-mais-opcoes" data-voto-mais-opcoes{{ erro ? ' open' }}>
+                    <summary class="vB"><i class="bi bi-sliders" aria-hidden="true"></i>{{ 'voto.assembleia.gestor.form.mais_opcoes'|trans }}</summary>
+                    <div class="vG2">
+                        <label class="vL">{{ 'voto.assembleia.gestor.form.cnpj'|trans }}<input class="vF" name="cnpj" maxlength="18" placeholder="00.000.000/0000-00" value="{{ cnpj_formatado }}"></label>
+                        {# Votação de simulação: só em rascunho, porque o formulário só abre em rascunho. #}
+                        <label class="voto-simulacao"><input type="checkbox" name="simulacao" value="1"{{ input.simulacao ? ' checked' }}><span><b>{{ 'voto.assembleia.gestor.form.simulacao_destaque'|trans }}</b>{{ 'voto.assembleia.gestor.form.simulacao_texto'|trans }}</span></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.form.rotulo_unidade'|trans }}<input class="vF" name="rotulo_unidade" maxlength="40" placeholder="Unidade" value="{{ input.rotuloUnidade }}"></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.form.rotulo_bloco'|trans }}<input class="vF" name="rotulo_bloco" maxlength="40" placeholder="Bloco" value="{{ input.rotuloBloco }}"><small>{{ 'voto.assembleia.gestor.form.rotulo_dica'|trans }}</small></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.form.sala_virtual'|trans }}<input class="vF" type="url" name="link_sala_virtual" maxlength="500" inputmode="url" placeholder="https://meet.google.com/..." value="{{ input.linkSalaVirtual }}"><small>{{ 'voto.assembleia.gestor.form.sala_virtual_dica'|trans }}</small></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.form.link_da_gravacao'|trans }}<input class="vF" type="url" name="link_da_gravacao" maxlength="500" inputmode="url" placeholder="https://drive.google.com/..." value="{{ input.linkDaGravacao }}"><small>{{ 'voto.assembleia.gestor.form.link_da_gravacao_dica'|trans }}</small></label>
+                    </div>
+                </details>
+                <label class="vL voto-linha-inteira">{{ 'voto.assembleia.gestor.form.descricao'|trans }}<textarea class="vF" name="descricao" placeholder="{{ 'voto.assembleia.gestor.form.descricao_exemplo'|trans }}">{{ descricao }}</textarea><small>{{ 'voto.assembleia.gestor.form.descricao_dica'|trans }}</small></label>
+            </div>
         </fieldset>
         {% if erro %}<div class="voto-erro" role="alert">{{ erro }}</div>{% endif %}
         {% if so_le %}
@@ -73,9 +100,9 @@
         </div>
         {% else %}
         <div class="voto-rodape">
-            <button type="submit" class="vB" name="depois" value="sair">{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</button>
+            <button type="submit" class="vB" name="depois" value="sair" formnovalidate>{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</button>
             <span class="voto-espaco"></span>
-            <button type="submit" class="vB vP" name="depois" value="passo-2">{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></button>
+            <button type="submit" class="vB vP" name="depois" value="passo-2" data-voto-continuar>{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></button>
         </div>
         {% endif %}
     </form>
