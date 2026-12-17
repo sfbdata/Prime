@@ -15,6 +15,7 @@ use App\Pasta\Exception\TituloDePecaLongoDemaisException;
 use App\Pasta\DTO\ExploradorDeDocumentosOutput;
 use App\Pasta\DTO\UploadImagemEditorInput;
 use App\Pasta\Repository\PastaSecaoRepository;
+use App\Pasta\Service\PastaPeloNumero;
 use App\Pasta\Service\VisibilidadeDasAbasDaPasta;
 use App\Pasta\Service\VisibilidadeDoArquivoDoDrive;
 use App\Pasta\DTO\DocumentoDuplicadoOutput;
@@ -77,7 +78,9 @@ final class PeticionarController extends AbstractController
     ) {}
 
     #[Route('/{id}/peticionar', name: 'pasta_peticionar', methods: ['GET'])]
-    public function show(Pasta $pasta): Response
+    // Endereço pelo número da pasta (pedido M2): ver NumeroDaPastaNoEnderecoListener.
+    #[Route('/numero/{numero}/peticionar', name: 'pasta_peticionar_por_numero', requirements: ['numero' => '[^/]+'], methods: ['GET'], priority: 10)]
+    public function show(Pasta $pasta, PastaPeloNumero $pastaPeloNumero): Response
     {
         /** @var User $currentUser */
         $currentUser = $this->getUser();
@@ -106,6 +109,7 @@ final class PeticionarController extends AbstractController
 
         return $this->render('pasta/peticionar.html.twig', [
             'pasta'           => $pasta,
+            'numeroNoEndereco' => $tenant !== null ? $pastaPeloNumero->enderecoPeloNumero($pasta, $tenant) : null,
             'documentos'      => $documentos,
             'nomeCliente'     => $nomeCliente,
             'secoes'          => $secoes,

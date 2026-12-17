@@ -1,6 +1,6 @@
 # ---- Matter: Filing (pasta/peticionar, layout_peticionar, peticionar-documentos.js)
 pasta_peticionar:
-    titulo: 'File | {nup}'
+    titulo: '{nup} | File'
     fechar: Close
     cancelar: Cancel
     salvar: Save

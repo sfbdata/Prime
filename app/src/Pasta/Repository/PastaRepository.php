@@ -266,6 +266,27 @@ class PastaRepository extends ServiceEntityRepository
     }
 
     /**
+     * Até `$limite` pastas do escritório com o número (NUP), SÓ vivas ou SÓ da lixeira. Base do endereço
+     * `/pasta/numero/{numero}`: quem decide se o número é único é o chamador, que pede 2 para saber "mais de uma"
+     * sem carregar a lista toda. Mesma normalização do `findDoEscritorioPorNup` (sem espaços nas pontas, maiúsculas).
+     *
+     * @return list<Pasta>
+     */
+    public function porNupDoEscritorio(string $nup, Tenant $tenant, bool $naLixeira, int $limite = 2): array
+    {
+        $consulta = $this->createQueryBuilder('p')
+            ->andWhere('p.tenant = :tenant')
+            ->andWhere('p.nup = :nup')
+            ->andWhere($naLixeira ? 'p.excluidaEm IS NOT NULL' : 'p.excluidaEm IS NULL')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('nup', mb_strtoupper(trim($nup)))
+            ->orderBy('p.id', 'ASC')
+            ->setMaxResults($limite);
+
+        return array_values($consulta->getQuery()->getResult());
+    }
+
+    /**
      * Pastas do escritório com o MESMO cliente e a MESMA ação — base do aviso de duplicada na
      * criação (spec fase2 §12.5/D12.5).
      *

@@ -4930,6 +4930,10 @@ document.addEventListener('DOMContentLoaded', function () {
 <script src="/js/pasta-tipos-de-arquivo.js"></script>
 <script src="/js/pasta-lixeira.js"></script>
 <script src="/js/pasta-explorador.js"></script>
+{# Barra de endereço com o NÚMERO da pasta (pedido M2, 17/12/2026): troca /pasta/{id} por /pasta/numero/{número}, sem recarregar. #}
+{% if numeroNoEndereco is not null %}
+<script src="/js/pasta-endereco-pelo-numero.js" data-endereco="{{ path('pasta_show_por_numero', {numero: numeroNoEndereco}) }}"></script>
+{% endif %}
 {# Indicador das abas, drawer do histórico e popovers do cabeçalho redesenhado. #}
 <script src="/js/pasta-show.js"></script>
 {# Timeline inteligente: carrega os eventos sob demanda e desenha só com textContent. #}

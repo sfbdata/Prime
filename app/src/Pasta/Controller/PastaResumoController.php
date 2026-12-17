@@ -10,6 +10,7 @@ use App\Entity\Permission\AccessRequest;
 use App\Entity\Tenant\Tenant;
 use App\Inteligencia\Service\VisibilidadeDoFinanceiroDaPasta;
 use App\Pasta\Entity\AbaDaPasta;
+use App\Pasta\Service\PastaPeloNumero;
 use App\Pasta\Service\VisibilidadeDasAbasDaPasta;
 use App\Pasta\DTO\PastaExtratoImpressaoOutput;
 use App\Pasta\DTO\PastaImpressaoOpcoes;
@@ -108,7 +109,15 @@ final class PastaResumoController extends AbstractController
         requirements: ['id' => '\d+'],
         methods: ['GET'],
     )]
-    public function imprimir(Pasta $pasta, Request $request): Response
+    // Endereço pelo número da pasta (pedido M2): ver NumeroDaPastaNoEnderecoListener.
+    #[Route(
+        '/numero/{numero}/resumo/imprimir',
+        name: 'pasta_resumo_imprimir_por_numero',
+        requirements: ['numero' => '[^/]+'],
+        methods: ['GET'],
+        priority: 10,
+    )]
+    public function imprimir(Pasta $pasta, Request $request, PastaPeloNumero $pastaPeloNumero): Response
     {
         $fragmento = $request->query->getBoolean('fragmento');
         $opcoes    = PastaImpressaoOpcoes::daQuery($request->query);
@@ -122,6 +131,8 @@ final class PastaResumoController extends AbstractController
 
         $resposta = $this->render('pasta/resumo_impressao.html.twig', $contexto + [
             'modo' => $fragmento ? 'fragmento' : 'pagina',
+            // Barra de endereço com o número (M2): só na página inteira, nunca no pedaço que a janela da tela carrega.
+            'numeroNoEndereco' => !$fragmento && ($tenant = $this->tenantContext->getCurrentTenant()) !== null ? $pastaPeloNumero->enderecoPeloNumero($pasta, $tenant) : null,
         ]);
         $resposta->headers->set('X-Robots-Tag', 'noindex');
 

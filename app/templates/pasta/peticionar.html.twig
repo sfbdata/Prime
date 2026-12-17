@@ -422,6 +422,10 @@
 {% endblock %}
 
 {% block javascripts %}
+{# Barra de endereço com o NÚMERO da pasta (pedido M2): /pasta/numero/{número}/peticionar. #}
+{% if numeroNoEndereco is not null %}
+<script src="/js/pasta-endereco-pelo-numero.js" data-endereco="{{ path('pasta_peticionar_por_numero', {numero: numeroNoEndereco}) }}"></script>
+{% endif %}
 {# Textos do script inline abaixo e do peticionar-documentos.js (o bj-traducao.js vem do layout_peticionar). #}
 {{ catalogo_js('pasta_peticionar.js') }}
 <script>
