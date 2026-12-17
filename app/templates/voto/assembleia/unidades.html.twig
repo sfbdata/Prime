@@ -31,7 +31,7 @@
         {% include 'voto/assembleia/_assistente_faixa.html.twig' with {a: a, icone: 'bi-list-check'} only %}
     {% endif %}
     <div class="voto-assistente-corpo">
-        {% if not a.publicada %}{% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: a, passo: 3, em_form: false} only %}{% endif %}
+        {% if not a.publicada %}{% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: a, passo: 4, em_form: false} only %}<div class="vAviso" data-voto-passo-texto>{{ 'voto.assembleia.gestor.assistente.acesso_texto'|trans }}</div>{% endif %}
         <div class="voto-texto">{{ 'voto.assembleia.gestor.unidades.texto_tabela'|trans({unidade: a.nomeDaUnidade|lower}) }}</div>
         {% if a.podeAlterarUnidades and voto_edita(a.id) %}
             {# Forma principal: tabela simples, que grava pelo mesmo caminho da importação (voto_assembleia_unidades_importar). #}
@@ -279,7 +279,7 @@
             <a class="vB" href="{{ path('voto_index', {aba: 'ges'}) }}#assembleia-{{ a.id }}">{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</a>
             <span class="voto-espaco"></span>
             <a class="vB" href="{{ path('voto_assembleia_pautas', {id: a.id}) }}"><i class="bi bi-arrow-left"></i>{{ 'voto.assembleia.gestor.form.voltar'|trans }}</a>
-            <a class="vB vP" href="{{ path('voto_assembleia_passo', {id: a.id, passo: 4}) }}">{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></a>
+            <a class="vB vP vNext" href="{{ path('voto_assembleia_conferir_publicacao', {id: a.id}) }}">{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></a>
         </div>
     {% endif %}
 </div>

@@ -1,65 +1,97 @@
 {% extends 'voto/assembleia/_moldura.html.twig' %}
 
 {#
-    Passo 4 (Equipe, "Quem conduz a votação") do assistente de 5 passos (desenho 18, L254-258). O que eram os passos
-    "Regras e prazo" e "Acesso" mora no passo 1 (form.html.twig). Rodapé "Salvar e sair" | "Voltar" | "Continuar".
-    Contexto: `assembleia` (AssembleiaNoPainel) e `passo` (4).
-
-    Passo 4 (desenho 18, H266, edP6): "Usar a equipe padrão" / "Equipe própria com os cargos desta categoria" (.vCat/.vCatOn),
-    a lista cargo + nome ("A designar"), "A Administração indica o nome e o e-mail de cada cargo." e [Indicar pessoas] (irPerfis:
-    abre a tela Perfis no grupo desta assembleia). Contexto extra do passo 4: `equipe` (list<LinhaDaEquipe>, vazia = equipe
-    padrão) e `administracao` (bool): só a Administração escolhe e indica; os demais veem só leitura.
+    Etapa 2 (Regras e prazo) do assistente de 5 etapas (desenho 18 de 16/12, edP2): peso do voto, abertura e encerramento,
+    sigilo e, em "Opções avançadas" (recolhido), os grupos aptos e a ordem das candidaturas. O que se escolhe aqui vale para
+    todas as pautas do rascunho; depois cada pauta ainda se ajusta na etapa 3. Quando as pautas já diferem entre si, o campo
+    mostra "Como está em cada pauta" e nada muda nelas até a pessoa escolher outro valor. Abaixo, o resumo das regras de cada
+    pauta. Sem pautas, só o peso (o resto nasce com a pauta).
+    Contexto: `assembleia` (AssembleiaNoPainel), `regras` (RegrasComunsDasPautas), `digitado` (o envio recusado ou vazio),
+    `erro` e `passo` (2).
 #}
 
 {% set sub = 'assembleia' %}
 
 {% block conteudo %}
 {% set a = assembleia %}
+{% set so_le = not voto_edita(a.id) %}
+{% set peso = digitado.peso ?? a.peso.value %}
+{% set modo = digitado.modo_horario ?? (regras.programada is null ? '' : (regras.programada ? 'horario' : 'mesa')) %}
+{% set sigilo = digitado.sigilo_voto ?? (regras.sigilo.value ?? '') %}
+{% set ordem = digitado.ordem_candidaturas ?? (regras.ordem.value ?? '') %}
+{% set grupos = digitado.grupos ?? (regras.grupos ?? [])|join(', ') %}
+{% set abre = digitado.abre_em ?? (regras.abreEm ? regras.abreEm|date('Y-m-d\\TH:i') : '') %}
+{% set encerra = digitado.encerra_em ?? (regras.encerraEm ? regras.encerraEm|date('Y-m-d\\TH:i') : '') %}
+{% set de_cada = 'voto.assembleia.gestor.regras.de_cada_pauta'|trans %}
 <div class="vC voto-assistente" data-voto-assistente>
     {% include 'voto/assembleia/_assistente_faixa.html.twig' with {a: a} only %}
-    <div class="voto-assistente-corpo">
-        {% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: a, passo: passo, em_form: false} only %}
-            {% set propria = equipe|length > 0 %}
-            {% set token = csrf_token('voto_equipe') %}
-            <div class="voto-equipe-passo" data-voto-equipe-passo>
-                <div class="vCats voto-equipe-passo-cats">
-                    {% if administracao and propria %}
-                        <form method="post" action="{{ path('voto_equipe_padrao', {id: a.id}) }}" data-voto-equipe-padrao>
-                            <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="depois" value="passo-4">
-                            <button type="submit" class="vCat"><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.assistente.equipe_padrao'|trans }}</button>
-                        </form>
-                    {% else %}
-                        <button type="button" class="vCat {{ propria ? '' : 'vCatOn' }}" disabled aria-pressed="{{ propria ? 'false' : 'true' }}" data-voto-equipe-padrao><i class="bi bi-people"></i>{{ 'voto.assembleia.gestor.assistente.equipe_padrao'|trans }}</button>
-                    {% endif %}
-                    {% if administracao and not propria %}
-                        <form method="post" action="{{ path('voto_equipe_categoria', {id: a.id}) }}" data-voto-equipe-propria>
-                            <input type="hidden" name="_token" value="{{ token }}"><input type="hidden" name="depois" value="passo-4"><input type="hidden" name="categoria" value="{{ a.cenario.value }}">
-                            <button type="submit" class="vCat"><i class="bi bi-person-badge"></i>{{ 'voto.assembleia.gestor.assistente.equipe_propria'|trans }}</button>
-                        </form>
-                    {% else %}
-                        <button type="button" class="vCat {{ propria ? 'vCatOn' : '' }}" disabled aria-pressed="{{ propria ? 'true' : 'false' }}" data-voto-equipe-propria><i class="bi bi-person-badge"></i>{{ 'voto.assembleia.gestor.assistente.equipe_propria'|trans }}</button>
-                    {% endif %}
-                </div>
-                {% if propria %}
-                    <div class="voto-equipe-passo-lista" data-voto-equipe-lista>
-                        {% for linha in equipe %}
-                            <div class="vLin voto-equipe-passo-linha"><b>{{ linha.rotulo }}</b><span>{{ linha.aDesignar ? 'voto.assembleia.gestor.assistente.a_designar'|trans : (linha.email ? linha.nome ~ ' · ' ~ linha.email : linha.nome) }}</span></div>
-                        {% endfor %}
+    <form method="post" class="voto-assistente-corpo" data-voto-assistente-form data-voto-regras action="{{ path('voto_assembleia_passo', {id: a.id, passo: 2}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('voto_assembleia_' ~ a.id) }}">
+        {% include 'voto/assembleia/_assistente_trilho.html.twig' with {a: a, passo: 2, em_form: not so_le} only %}
+        <fieldset class="voto-fieldset-leitura voto-etapa-1"{{ so_le ? ' disabled' : '' }}>
+            <div class="vG2">
+                <label class="vL">{{ 'voto.assembleia.gestor.form.peso'|trans }}<select class="vF" name="peso">
+                    {% for chave in ['unidade', 'fracao'] %}<option value="{{ chave }}"{{ peso == chave ? ' selected' }}>{{ ('voto.assembleia.gestor.regras.peso_' ~ chave)|trans }}</option>{% endfor %}
+                </select></label>
+                {% if regras.temPautas %}
+                    <label class="vL">{{ 'voto.assembleia.gestor.pautas.modo_horario'|trans }}<select class="vF" name="modo_horario" data-voto-regras-modo>
+                        {% if regras.programada is null %}<option value=""{{ modo == '' ? ' selected' }}>{{ de_cada }}</option>{% endif %}
+                        <option value="horario"{{ modo == 'horario' ? ' selected' }}>{{ 'voto.assembleia.gestor.pautas.modo_horario_programado'|trans }}</option>
+                        <option value="mesa"{{ modo == 'mesa' ? ' selected' }}>{{ 'voto.assembleia.gestor.pautas.modo_horario_mesa'|trans }}</option>
+                    </select></label>
+                    <label class="vL">{{ 'voto.assembleia.gestor.pautas.sigilo'|trans }}<select class="vF" name="sigilo_voto" data-voto-regras-sigilo>
+                        {% if regras.sigilo is null %}<option value=""{{ sigilo == '' ? ' selected' }}>{{ de_cada }}</option>{% endif %}
+                        {% for chave in ['secreto', 'aberto', 'aberto_vivo'] %}<option value="{{ chave }}"{{ sigilo == chave ? ' selected' }}>{{ ('voto.assembleia.gestor.pautas.sigilo_' ~ chave)|trans }}</option>{% endfor %}
+                    </select></label>
+                    <div class="vAviso voto-linha-inteira" data-voto-regras-sigilo-aviso{{ sigilo in ['', 'secreto'] ? ' hidden' }}>{{ 'voto.assembleia.gestor.pautas.sigilo_aviso'|trans }}</div>
+                    <div class="voto-horarios vG2 voto-linha-inteira" data-voto-regras-horario{{ modo == 'horario' ? '' : ' hidden' }}>
+                        <label class="vL">{{ 'voto.assembleia.gestor.pautas.abre_em'|trans }}<input class="vF" type="datetime-local" name="abre_em" value="{{ abre }}"></label>
+                        <label class="vL">{{ 'voto.assembleia.gestor.pautas.encerra_em'|trans }}<input class="vF" type="datetime-local" name="encerra_em" value="{{ encerra }}"></label>
                     </div>
-                    <div class="voto-equipe-passo-indicar">
-                        <span>{{ 'voto.assembleia.gestor.assistente.indicar_texto'|trans }}</span>
-                        {% if administracao %}<a class="vB" href="{{ path('voto_equipe_index', {grupo: a.id}) }}#equipe-{{ a.id }}" data-voto-indicar-pessoas><i class="bi bi-person-gear"></i>{{ 'voto.assembleia.gestor.assistente.indicar_pessoas'|trans }}</a>{% endif %}
-                    </div>
-                {% else %}
-                    <div class="vAviso" data-voto-passo-texto>{{ 'voto.assembleia.gestor.assistente.equipe_texto'|trans }}</div>
+                    <div class="voto-linha-inteira voto-regras-mesa" data-voto-regras-mesa{{ modo == 'mesa' ? '' : ' hidden' }}>{{ 'voto.assembleia.gestor.regras.mesa'|trans }}</div>
+                    <details class="voto-avancadas voto-linha-inteira" data-voto-avancadas{{ erro ? ' open' }}>
+                        <summary>
+                            <span class="vB voto-avancadas-fechado"><i class="bi bi-sliders" aria-hidden="true"></i>{{ 'voto.assembleia.gestor.regras.avancadas'|trans }}</span>
+                            <span class="vB voto-avancadas-aberto"><i class="bi bi-chevron-up" aria-hidden="true"></i>{{ 'voto.assembleia.gestor.regras.avancadas_ocultar'|trans }}</span>
+                            <span class="voto-avancadas-texto voto-avancadas-fechado">{{ 'voto.assembleia.gestor.regras.avancadas_texto'|trans }}</span>
+                            <span class="voto-avancadas-texto voto-avancadas-aberto">{{ 'voto.assembleia.gestor.regras.avancadas_texto_aberto'|trans }}</span>
+                        </summary>
+                        <div class="vG2">
+                            <label class="vL">{{ 'voto.assembleia.gestor.pautas.grupos'|trans }}<input class="vF" name="grupos" maxlength="500" placeholder="{{ regras.grupos is null ? de_cada : 'voto.assembleia.gestor.regras.grupos_exemplo'|trans }}" value="{{ grupos }}">{% if regras.grupos is null %}<input type="hidden" name="grupos_de_cada_pauta" value="1">{% endif %}</label>
+                            <label class="vL">{{ 'voto.assembleia.gestor.pautas.ordem_candidaturas'|trans }}<select class="vF" name="ordem_candidaturas">
+                                {% if regras.ordem is null %}<option value=""{{ ordem == '' ? ' selected' }}>{{ de_cada }}</option>{% endif %}
+                                {% for chave in ['fixa', 'sorteada'] %}<option value="{{ chave }}"{{ ordem == chave ? ' selected' }}>{{ ('voto.assembleia.gestor.pautas.ordem_' ~ chave)|trans }}</option>{% endfor %}
+                            </select></label>
+                        </div>
+                    </details>
                 {% endif %}
             </div>
-        <div class="voto-rodape">
-            <a class="vB" href="{{ path('voto_index', {aba: 'ges'}) }}#assembleia-{{ a.id }}">{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</a>
-            <span class="voto-espaco"></span>
-            <a class="vB" href="{{ path('voto_assembleia_unidades', {id: a.id}) }}"><i class="bi bi-arrow-left"></i>{{ 'voto.assembleia.gestor.form.voltar'|trans }}</a>
-            <a class="vB vP" href="{{ path('voto_assembleia_conferir_publicacao', {id: a.id}) }}">{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></a>
+        </fieldset>
+        <div class="vC voto-regras-das-pautas" data-voto-regras-das-pautas>
+            <div class="vLin"><b>{{ 'voto.assembleia.gestor.assistente.regras_das_pautas'|trans }}</b><div class="voto-etapa-sub">{{ 'voto.assembleia.gestor.assistente.regras_das_pautas_dica'|trans }}</div></div>
+            {% for p in a.pautas %}
+                <div class="vLin voto-regra-da-pauta" data-voto-regra-da-pauta>
+                    <b>{{ p.titulo }}</b>
+                    <span>{{ ('voto.assembleia.gestor.pautas.sigilo_' ~ p.sigilo.value)|trans }}</span>
+                    <span>{{ p.programada ? 'voto.assembleia.gestor.assistente.pauta_programada'|trans({abre: p.abreEm|date('d/m/Y H:i'), encerra: p.encerraEm|date('d/m/Y H:i')}) : 'voto.assembleia.gestor.pautas.modo_horario_mesa'|trans }}</span>
+                    <a class="vB" href="{{ path('voto_assembleia_pautas', {id: a.id}) }}#pauta-{{ p.id }}">{{ 'voto.assembleia.gestor.conferencia.alterar'|trans }}</a>
+                </div>
+            {% else %}
+                <div class="vLin voto-vazio">{{ 'voto.assembleia.gestor.assistente.sem_pautas'|trans }}</div>
+            {% endfor %}
         </div>
-    </div>
+        {% if erro %}<div class="voto-erro" role="alert">{{ erro }}</div>{% endif %}
+        <div class="voto-rodape">
+            {% if so_le %}
+                <a class="vB" href="{{ path('voto_index', {aba: 'ges'}) }}#assembleia-{{ a.id }}">{{ 'voto.assembleia.gestor.telao.sair'|trans }}</a>
+            {% else %}
+                <button type="submit" class="vB" name="depois" value="sair">{{ 'voto.assembleia.gestor.form.salvar_sair'|trans }}</button>
+                <span class="voto-espaco"></span>
+                <button type="submit" class="vB" name="depois" value="passo-1"><i class="bi bi-arrow-left"></i>{{ 'voto.assembleia.gestor.form.voltar'|trans }}</button>
+                <button type="submit" class="vB vP vNext" name="depois" value="passo-3">{{ 'voto.assembleia.gestor.form.continuar'|trans }}<i class="bi bi-arrow-right"></i></button>
+            {% endif %}
+        </div>
+    </form>
 </div>
+<script src="{{ asset('js/voto-assistente.js') }}" defer></script>
 {% endblock %}
