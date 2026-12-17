@@ -13,6 +13,7 @@ use App\Voto\Enum\EstadoDaPauta;
 use App\Voto\Enum\OrdemDasCandidaturas;
 use App\Voto\Enum\PesoDoVoto;
 use App\Voto\Enum\SigiloDoVoto;
+use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\UseCase\ExecutarProgramacaoDasPautasUseCase;
@@ -130,7 +131,7 @@ final class ExecutarProgramacaoDasPautasUseCaseTest extends TestCase
             }
         };
 
-        return new ExecutarProgramacaoDasPautasUseCase($this->pautas, $transacao);
+        return new ExecutarProgramacaoDasPautasUseCase($this->createStub(AssembleiaRepository::class), $this->pautas, $transacao);
     }
 
     /** Uma assembleia própria, publicada, com a pauta de id dado programada das 9h às 11h. */
