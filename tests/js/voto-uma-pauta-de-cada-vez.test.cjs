@@ -30,7 +30,7 @@ function pauta(id, titulo) {
     return { id, titulo, vagas: 1, digitos: 1, opcoes: [{ id: id * 10 + 1, numero: 1, rotulo: 'Sim' }, { id: id * 10 + 2, numero: 2, rotulo: 'Não' }, { id: id * 10, numero: 0, rotulo: 'ABSTENÇÃO', abstencao: true }] };
 }
 
-function ambiente({ estados = {}, resposta = () => ({ ok: true, json: async () => ({ ok: true, comprovante: 'BJV-X' }) }) } = {}) {
+function ambiente({ lista = true, estados = {}, resposta = () => ({ ok: true, json: async () => ({ ok: true, comprovante: 'BJV-X' }) }) } = {}) {
     const pautas = [pauta(1, 'Contas'), pauta(2, 'Obra'), pauta(3, 'Portão')];
     const dados = { assembleia: 'AGO Ipê', pautas, simulacao: pautas, csrf: 'x', urlVotar: '/pauta/__PAUTA__', textos: TEXTOS };
     const pecas = {};
@@ -48,6 +48,7 @@ function ambiente({ estados = {}, resposta = () => ({ ok: true, json: async () =
         querySelector: (s) => {
             const caixa = s.match(/^\[data-vc-acomp="(\d+)"\]$/);
             if (caixa) { return elemento('div', { 'data-vc-acomp-estado': estados[caixa[1]] || 'aberta' }); }
+            if (s === '[data-vc-liberadas]') { return lista ? elemento() : null; }
             return s === '[data-vc-cabine]' ? raiz : { getAttribute: () => JSON.stringify(dados) };
         },
         querySelectorAll: (s) => ({ '[data-vc-abrir-candidaturas]': [conhecer], '[data-vc-abrir-cabine]': [...Object.values(linhas), sequencia], '[data-vc-abrir-simulacao]': [simular] }[s] || []),
@@ -67,7 +68,7 @@ function ambiente({ estados = {}, resposta = () => ({ ok: true, json: async () =
         texto: () => nos().map((e) => e.textContent || '').join(' '),
         fechaX: () => nos().find((e) => e.className === 'vB uX'),
         botao: (rotulo) => nos().find((e) => e.tag === 'button' && e.children.some((f) => f.textContent === rotulo)),
-        confirma: () => pecas['[data-u-confirma]'].clicar(), branco: () => pecas['[data-u-branco]'].clicar(),
+        confirma: () => pecas['[data-u-confirma]'].clicar(), branco: () => pecas['[data-u-branco]'].clicar(), corrige: () => pecas['[data-u-corrige]'].clicar(),
         tecla: (n) => teclas.find((t) => t.atributos['data-u-tecla'] === n).clicar(),
         assenta: async () => { for (let i = 0; i < 30; i++) { await new Promise((ok) => setImmediate(ok)); } },
     };
@@ -167,6 +168,53 @@ test('sem rede: a mensagem é a do sistema, não a do navegador', async () => {
     await votar(a, '1');
     assert.match(a.texto(), /Sem resposta do servidor\./);
     assert.doesNotMatch(a.texto(), /Failed to fetch|Obra:/);
+});
+
+test('Voltar: aparece até a primeira escolha, volta à lista e não envia nada', async () => {
+    const a = ambiente();
+    a.linhas[2].clicar();
+    assert.equal(a.botao('Voltar').className, 'vB uVoltar', 'na tela inicial');
+    a.confirma();
+    a.botao('Voltar').clicar();
+    await a.assenta();
+    assert.deepEqual([a.raiz.hidden, a.envios.length, a.recargas()], [true, 0, 0]);
+    a.linhas[1].clicar();
+    assert.match(a.texto(), /Contas/, 'abre a pauta certa, do começo');
+    assert.ok(a.botao('Voltar'));
+    await votar(a, '1');
+    assert.deepEqual(a.envios.map((e) => e.url), ['/pauta/1']);
+});
+
+test('Voltar some de vez no primeiro número ou no BRANCO, mesmo depois de CORRIGE e na pauta seguinte da sequência', () => {
+    for (const escolhe of [(a) => a.tecla('1'), (a) => a.branco()]) {
+        const a = ambiente();
+        a.sequencia.clicar();
+        a.confirma();
+        assert.ok(a.botao('Voltar'));
+        escolhe(a);
+        assert.equal(a.botao('Voltar'), undefined);
+        a.corrige();
+        assert.equal(a.botao('Voltar'), undefined);
+        escolhe(a); a.confirma();
+        assert.match(a.texto(), /Obra/);
+        assert.equal(a.botao('Voltar'), undefined);
+        assert.equal(a.envios.length, 0);
+    }
+});
+
+test('Voltar depois de já ter votado em outra pauta atualiza a lista; sem lista ou na simulação, não existe', async () => {
+    const a = ambiente();
+    a.linhas[2].clicar();
+    await votar(a, '1');
+    a.botao('Próxima votação').clicar();
+    a.botao('Voltar').clicar();
+    assert.deepEqual([a.envios.length, a.recargas()], [1, 1]);
+    const semLista = ambiente({ lista: false });
+    semLista.sequencia.clicar();
+    assert.equal(semLista.botao('Voltar'), undefined);
+    const simula = ambiente();
+    simula.simular.clicar();
+    assert.equal(simula.botao('Voltar'), undefined);
 });
 
 test('simulação de toda a cédula não envia nada nem oferece próxima votação', async () => {

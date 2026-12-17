@@ -53,6 +53,9 @@ Risco: MÉDIO (tela do voto; a gravação continua no mesmo UseCase e na mesma r
 - A página se atualiza a cada 30 s com a lista na tela e quando uma pauta termina, nunca com a cabine aberta nem com a reserva
   em uso, o e-mail do comprovante sendo digitado (até 1 min) ou uma janela aberta (`window.VotoCedula.recarregar`, chamada também por `voto-acompanhar.js`). "Próxima votação" pula a pauta que o
   "Acompanhar" já mostra suspensa ou encerrada.
+- "Voltar" (`.uVoltar`, aprovado pelo Samuel em 17/12, fora do desenho): no celular e com a lista na tela, a urna volta à lista
+  antes da primeira escolha. Some de vez no primeiro número, cartão ou BRANCO, mesmo depois de CORRIGE. Não envia nem grava nada;
+  abrir a urna também não. Na sequência, só existe antes da primeira escolha, então não há voto confirmado a perder.
 - "Conhecer candidaturas" (`uGrSo`, `.uX`): teclado escondido, largura toda e o X "Fechar e voltar à urna".
 - Fora daqui: os outros estados do cartão `.vSala` (aguardando, aberta, votou, suspensa, encerrada, sem direito), que hoje
   aparecem como mensagem no cartão de cada pauta.

@@ -295,6 +295,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
+        c.tocou = true;
         definir({dig: numeroDe(p, o)});
         /* O redesenho destrói o cartão focado: o foco vai para o Confirma, destino previsível. */
         var confirmar = raiz.querySelector('[data-u-confirma]');
@@ -306,6 +307,15 @@
     function centro() {
         var d = el('div', 'uFade uCentro');
         return d;
+    }
+
+    /* "Voltar" à lista das pautas abertas, para quem abriu a pauta errada (aprovado pelo Samuel em 17/12). Só no celular (CSS) e só
+       antes da primeira escolha: depois de um número, um cartão ou o BRANCO ele não volta mais, nem com CORRIGE. Como a sequência só
+       anda com uma escolha, ele nunca descarta voto confirmado. Abrir a urna não fala com o servidor; sair também não. */
+    function juntaVoltar(d) {
+        if (!c.sim && !c.tocou && document.querySelector('[data-vc-liberadas]')) {
+            d.appendChild(botao(texto('voltar'), '', 'uVoltar', fechar));
+        }
     }
 
     function telaInicio() {
@@ -322,6 +332,7 @@
         ap.appendChild(document.createTextNode(partes[1] || ''));
         d.appendChild(ap);
         d.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
+        juntaVoltar(d);
         return d;
     }
 
@@ -360,6 +371,7 @@
         s.appendChild(document.createTextNode(vagasDa(p) > 1 ? texto('dica_varios', {n: String(vagasDa(p))}) : texto(p.eleicao ? 'dica_branco' : 'dica')));
         dica.appendChild(s);
         dica.appendChild(botao(texto('conhecer'), 'bi-person-lines-fill', '', function () { definir({ver: true}); }));
+        juntaVoltar(dica);
         if (!p.eleicao) {
             s.insertBefore(el('b', 'uOpcT', p.opcoes.filter(function (o) { return !o.abstencao; }).map(function (o) {
                 return numeroDe(p, o) + ' = ' + o.rotulo;
@@ -667,7 +679,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
-        definir({dig: c.dig + d});
+        definir({dig: c.dig + d, tocou: true});
     }
 
     function branco() {
@@ -680,7 +692,7 @@
             return;
         }
         tocar([[440, 0.06]], 0.05);
-        definir({branco: true});
+        definir({branco: true, tocou: true});
     }
 
     function corrige() {
@@ -823,7 +835,7 @@
         if (!c) {
             ultimoFoco = document.activeElement;
         }
-        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, erros: [], comprovantes: []};
+        c = {fase: 'inicio', sim: !!simulacao, soVer: !!soVer, i: 0, dig: '', branco: false, escolhas: [], votos: [], ver: !!soVer, tocou: false, erros: [], comprovantes: []};
         raiz.hidden = false;
         document.body.classList.add('uAberta');
         desenhar();
@@ -831,7 +843,8 @@
     }
 
     function fechar() {
-        var gravou = !!c && !c.sim && (c.fase === 'fim' || c.fase === 'erro');
+        // Quem sai da "Próxima votação" pelo Voltar já votou em outra pauta: a lista também precisa se atualizar.
+        var gravou = !!c && !c.sim && (c.fase === 'fim' || c.fase === 'erro' || Object.keys(votadas).length > 0);
         c = null;
         raiz.hidden = true;
         document.body.classList.remove('uAberta');

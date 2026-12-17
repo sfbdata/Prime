@@ -120,5 +120,7 @@ body.uAberta { overflow:hidden; }
 .vcAcoes { display:flex; gap:8px; flex-wrap:wrap; }
 .vcAcoes[hidden] { display:none; }
 
+/* "Voltar" à lista antes da primeira escolha: só no celular. */
+@media (min-width:761px) { .uTela .uVoltar { display:none; } }
 @media (max-width:760px) { .uGr { grid-template-columns:1fr; } .uFen { display:none; } .uTela { min-height:300px; } }
 @media (prefers-reduced-motion: reduce) { .uBg, .uBody, .uNum, .uFade, .uFim, .uCur { animation:none !important; } .uAnel circle, .uAnel path { animation-duration:.01s !important; animation-delay:0s !important; } }
