@@ -22,7 +22,9 @@ class No {
     replaceChildren(...nos) { this.childNodes = []; this.texto = ''; this.append(...nos); }
     get textContent() { return this.texto + this.childNodes.map((n) => (n instanceof No ? n.textContent : n)).join(''); }
     set textContent(t) { this.childNodes = []; this.texto = String(t); }
-    get classList() { return { toggle: (c, sim) => (sim ? this.classes.add(c) : this.classes.delete(c)) }; }
+    get classList() {
+        return { toggle: (c, sim) => (sim ? this.classes.add(c) : this.classes.delete(c)), add: (c) => this.classes.add(c), remove: (c) => this.classes.delete(c) };
+    }
     getAttribute(n) { return this.atributos[n] ?? null; }
     setAttribute(n, v) { this.atributos[n] = v; }
     removeAttribute(n) { delete this.atributos[n]; }
@@ -64,7 +66,8 @@ class No {
 
 const no = (atributos, ...filhos) => new No(atributos, filhos);
 
-function ambiente(respostas = [], { ligada = false, area = true, comando = true } = {}) {
+// `master` (o padrão aqui) vai direto ao aplicativo, como antes da forma e-mail; `master: false` passa pela escolha.
+function ambiente(respostas = [], { ligada = false, area = true, comando = true, master = true, forma = 'aplicativo' } = {}) {
     const ids = {};
     const com = (id, n) => { ids[id] = n; return n; };
     const mostra = (estado, extra = {}) => ({ 'data-df-mostra': estado, ...((estado === 'ativa') === ligada ? {} : { hidden: '' }), ...extra });
@@ -74,23 +77,31 @@ function ambiente(respostas = [], { ligada = false, area = true, comando = true 
 
     const cartao = no({
         'data-df-cartao': '', 'data-email': 'ana@adv.com', 'data-url-ativacao': '/a', 'data-url-confirmar': '/a/c', 'data-url-desativar': '/d', 'data-url-codigos': '/n',
+        'data-url-email-enviar': '/e', 'data-url-email-confirmar': '/e/c', 'data-master': master ? '1' : '0', 'data-forma': forma,
     },
-    no(mostra('ativa'), no({ 'data-df-quando': '' })), no(mostra('desativada')),
+    no(mostra('ativa'), no({ 'data-df-quando': '' }), no({ 'data-df-forma-nome': '' })), no(mostra('desativada')),
     no(mostra('ativa', { tag: 'button', 'data-df': 'desativar' })), no(mostra('desativada', { tag: 'button', 'data-df': 'ativar' })),
     no(mostra('ativa'), no({ 'data-df-restam': '' }), no({ tag: 'button', 'data-df': 'novos' })),
     no({ 'data-df-msg': '', hidden: '' }));
 
     const lista = () => no({ 'data-df-codigos': '' });
+    const radio = (valor) => Object.assign(no({ tag: 'input', name: 'dfForma', value: valor }), { value: valor, checked: false });
     const ativar = com('dfAtivar', no({ hidden: '' }, no({ role: 'dialog' },
+        no({ 'data-df-passo': '0', hidden: '' }, radio('aplicativo'), radio('email'), no({ 'data-df-erro': '', hidden: '' }), fechar(), submeter()),
+        no({ 'data-df-passo': 'email', hidden: '' }, no({ tag: 'p' }, no({ 'data-df-destino': '' })),
+            no({}, entrada('dfEmailCodigo'), com('dfEmailErro', no({ 'data-df-erro': '', hidden: '' }))),
+            com('dfEmailRelogio', no({})), com('dfEmailReenviar', no({ tag: 'button' })), no({ tag: 'button', 'data-df-voltar-escolha': '' }), submeter()),
         no({ 'data-df-passo': '1' }, com('dfConta', no({ tag: 'input' })), com('dfCodigoManual', no({ tag: 'input' })),
             no({ tag: 'button', 'data-df-copiar': 'chave' }), no({ tag: 'button', 'data-df-copiar': 'endereco' }), no({ 'data-df-erro': '', hidden: '' }), fechar(), submeter()),
         no({ 'data-df-passo': '2', hidden: '' }, no({}, entrada('dfCodigo'), com('dfCodigoErro', no({ 'data-df-erro': '', hidden: '' }))), no({ tag: 'button', 'data-df-voltar': '' }), submeter()),
-        no({ 'data-df-passo': '3', hidden: '' }, lista(), no({ tag: 'button', 'data-df-copiar': 'codigos' }), no({ tag: 'button', 'data-df-baixar': '' }), fechar()))));
+        no({ 'data-df-passo': '3', hidden: '' }, no({ 'data-df-forma': 'aplicativo' }), no({ 'data-df-forma': 'email', hidden: '' }), lista(), no({ tag: 'button', 'data-df-copiar': 'codigos' }), no({ tag: 'button', 'data-df-baixar': '' }), fechar()))));
     const confirmar = com('dfConfirmar', no({
         hidden: '', 'data-desativar-titulo': 'Desativar', 'data-desativar-sub': 'sub desativar', 'data-novos-titulo': 'Gerar', 'data-novos-sub': 'sub gerar',
+        'data-desativar-sub-email': 'sub desativar email', 'data-novos-sub-email': 'sub gerar email',
     }, no({ role: 'dialog' }, com('dfConfirmarTitulo', no({})), no({ class: 'bj2f__sub' }), no({ tag: 'form' },
-        no({ 'data-2f-modo': 'codigo' }, entrada('df2fCodigo')), no({ 'data-2f-modo': 'recuperacao', hidden: '' }, entrada('df2fRecuperacao')),
-        com('df2fErro', no({ hidden: '' })), com('df2fRelogio', no({ 'data-2f-modo': 'codigo' })), com('df2fTroca', no({ tag: 'button' })), fechar(), submeter()))));
+        no({ 'data-2f-modo': 'codigo' }, no({ tag: 'p', 'data-2f-forma': 'aplicativo' }), no({ tag: 'p', 'data-2f-forma': 'email', hidden: '' }, no({ 'data-2f-destino': '' })), entrada('df2fCodigo')), no({ 'data-2f-modo': 'recuperacao', hidden: '' }, entrada('df2fRecuperacao')),
+        com('df2fErro', no({ hidden: '' })), com('df2fRelogio', no({ 'data-2f-modo': 'codigo' })),
+        no({ 'data-2f-modo': 'codigo' }, com('df2fReenviar', no({ tag: 'button', 'data-2f-forma': 'email', hidden: '' }))), com('df2fTroca', no({ tag: 'button' })), fechar(), submeter()))));
     const novos = com('dfNovos', no({ hidden: '' }, no({ role: 'dialog' }, lista(), fechar())));
 
     const documento = new No();
@@ -368,4 +379,101 @@ test('Tab dá a volta dentro da janela', async () => {
     a.documento.activeElement = alvos[0];
     await a.documento.disparar('keydown', { key: 'Tab', shiftKey: true });
     assert.equal(alvos[alvos.length - 1].focado, 1);
+});
+
+/* ----------------------------------- forma e-mail (spec entrada-google-apple-codigo-por-email) ----- */
+const ENVIADO = (falta = 60) => ({ status: 200, dados: { ok: true, destino: 'a•••@adv.com', reenvioFalta: falta } });
+
+test('ativar sem ser Master: a escolha vem primeiro, e o aplicativo segue o caminho de sempre', async () => {
+    const a = ambiente([CHAVE], { master: false });
+    await a.botao('ativar').click();
+    assert.equal(a.passo(0).hidden, false);
+    assert.equal(a.passo(1).hidden, true);
+    assert.equal(a.envios.length, 0, 'nada vai ao servidor antes da escolha');
+    assert.equal(a.passo(0).querySelectorAll('[name="dfForma"]').find((r) => r.checked).value, 'aplicativo', 'o aplicativo vem marcado');
+    await a.passo(0).disparar('submit');
+    assert.equal(a.passo(1).hidden, false);
+    assert.equal(a.envios[0].url, '/a');
+    assert.equal(a.ids.dfCodigoManual.value, EM_BLOCOS);
+});
+
+test('ativar pelo e-mail: manda o código, mostra o endereço, confere e mostra os códigos de recuperação', async () => {
+    const a = ambiente([ENVIADO(), CODIGOS], { master: false });
+    await a.botao('ativar').click();
+    a.passo(0).querySelectorAll('[name="dfForma"]').forEach((r) => { r.checked = r.value === 'email'; });
+    await a.passo(0).disparar('submit');
+    assert.equal(a.passo('email').hidden, false);
+    assert.deepEqual(a.envios[0], { url: '/e', corpo: { finalidade: 'ativacao' }, token: 'token-ajax' });
+    assert.equal(a.passo('email').querySelector('[data-df-destino]').textContent, 'a•••@adv.com');
+    assert.equal(a.ids.dfEmailReenviar.disabled, true, 'o reenvio espera os 60 segundos');
+    assert.match(a.ids.dfEmailRelogio.textContent, /^reenviar_em:\d+$/);
+
+    a.ids.dfEmailCodigo.value = '654321';
+    await a.passo('email').disparar('submit');
+    assert.deepEqual(a.envios[1], { url: '/e/c', corpo: { codigo: '654321' }, token: 'token-ajax' });
+    assert.equal(a.passo(3).hidden, false);
+    assert.equal(a.passo(3).querySelector('[data-df-forma="email"]').hidden, false);
+    assert.equal(a.passo(3).querySelector('[data-df-forma="aplicativo"]').hidden, true);
+    assert.equal(a.cartao.dataset.estado, 'ativa');
+    assert.equal(a.cartao.dataset.forma, 'email');
+    assert.equal(a.cartao.querySelector('[data-df-forma-nome]').textContent, 'forma_email');
+    assert.equal(a.aviso().textContent, 'ativada_email');
+    await a.passo(3).querySelector('[data-df-fechar]').click();
+    assert.equal(a.ids.dfEmailCodigo.value, '');
+});
+
+test('ativar pelo e-mail: código recusado marca o campo; reenviar manda outro e avisa', async () => {
+    const a = ambiente([ENVIADO(0), { status: 422, dados: { erro: 'Código incorreto' } }, ENVIADO()], { master: false });
+    await a.botao('ativar').click();
+    a.passo(0).querySelectorAll('[name="dfForma"]').forEach((r) => { r.checked = r.value === 'email'; });
+    await a.passo(0).disparar('submit');
+    a.ids.dfEmailCodigo.value = '000000';
+    await a.passo('email').disparar('submit');
+    assert.equal(a.ids.dfEmailErro.textContent, 'Código incorreto');
+    assert.equal(a.ids.dfEmailCodigo.getAttribute('aria-invalid'), 'true');
+    assert.equal(a.ids.dfEmailReenviar.disabled, false);
+    await a.ids.dfEmailReenviar.click();
+    assert.deepEqual(a.envios[2].corpo, { finalidade: 'ativacao' });
+    assert.equal(a.ids.dfEmailErro.textContent, 'reenviado');
+    assert.equal(a.ids.dfEmailErro.classes.has('bj2f__erro--aviso'), true);
+    assert.equal(a.ids.dfEmailReenviar.disabled, true);
+
+    await a.passo('email').querySelector('[data-df-voltar-escolha]').click();
+    assert.equal(a.passo(0).hidden, false);
+});
+
+test('ativar pelo e-mail: recusa do envio aparece na janela', async () => {
+    const a = ambiente([{ status: 429, dados: { erro: 'Limite de códigos' } }], { master: false });
+    await a.botao('ativar').click();
+    a.passo(0).querySelectorAll('[name="dfForma"]').forEach((r) => { r.checked = r.value === 'email'; });
+    await a.passo(0).disparar('submit');
+    assert.equal(a.ids.dfEmailErro.textContent, 'Limite de códigos');
+    assert.equal(a.ids.dfEmailErro.hidden, false);
+});
+
+test('desativar na forma e-mail: abrir manda o código, o texto é o do e-mail e o código confere', async () => {
+    const a = ambiente([ENVIADO(), { status: 200, dados: { ok: true } }], { ligada: true, forma: 'email', master: false });
+    await a.botao('desativar').click();
+    assert.deepEqual(a.envios[0].corpo, { finalidade: 'confirmacao' });
+    assert.equal(a.confirmar.querySelector('.bj2f__sub').textContent, 'sub desativar email');
+    assert.equal(a.confirmar.querySelector('[data-2f-forma="email"]').hidden, false);
+    assert.equal(a.confirmar.querySelector('[data-2f-forma="aplicativo"]').hidden, true);
+    assert.equal(a.ids.df2fReenviar.hidden, false);
+    assert.equal(a.confirmar.querySelector('[data-2f-destino]').textContent, 'a•••@adv.com');
+    a.ids.df2fCodigo.value = '123456';
+    await a.formulario.disparar('submit');
+    assert.deepEqual(a.envios[1], { url: '/d', corpo: { codigo: '123456' }, token: 'token-ajax' });
+    assert.equal(a.cartao.dataset.estado, 'desativada');
+    assert.equal(a.cartao.dataset.forma, 'aplicativo', 'desligada, a forma volta ao padrão');
+});
+
+test('gerar códigos na forma aplicativo não manda e-mail', async () => {
+    const a = ambiente([CODIGOS], { ligada: true, master: false });
+    await a.botao('novos').click();
+    assert.equal(a.confirmar.querySelector('.bj2f__sub').textContent, 'sub gerar');
+    assert.equal(a.ids.df2fReenviar.hidden, true);
+    a.ids.df2fCodigo.value = '123456';
+    await a.formulario.disparar('submit');
+    assert.equal(a.envios.length, 1);
+    assert.equal(a.envios[0].url, '/n');
 });

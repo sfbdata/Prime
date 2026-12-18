@@ -64,7 +64,7 @@ final class GerarCodigosDeRecuperacaoUseCase
 
         $novos = $this->codigos->gerar($usuario);
         $usuario->trocarCodigosDeRecuperacao($novos['resumos']);
-        $this->trilha->registrar(TrilhaDosDoisFatores::CODIGOS_NOVOS, $usuario, ['codigo' => $porRecuperacao ? 'recuperacao' : 'aplicativo']);
+        $this->trilha->registrar(TrilhaDosDoisFatores::CODIGOS_NOVOS, $usuario, ['codigo' => $porRecuperacao ? 'recuperacao' : $usuario->getFormaDaSegundaEtapa()->value]);
         $this->em->flush();
 
         return $novos['visiveis'];

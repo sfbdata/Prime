@@ -41,6 +41,8 @@ trait ContaComDuasEtapas
         $client = static::createClient();
         $client->disableReboot();
         static::getContainer()->set('limiter.storage.dois_fatores_por_usuario', new InMemoryStorage());
+        static::getContainer()->set('limiter.storage.dois_fatores_envio_por_hora', new InMemoryStorage());
+        static::getContainer()->set('limiter.storage.dois_fatores_envio_por_dia', new InMemoryStorage());
 
         return $client;
     }
@@ -77,6 +79,27 @@ trait ContaComDuasEtapas
         $user->iniciarDoisFatores($container->get(SegredoDoUsuario::class)->cifrar($user, $this->segredo));
         $user->ativarDoisFatores(intdiv(time(), 30) - 10, $codigos['resumos'], new \DateTimeImmutable('2026-12-01 10:00:00'));
         $this->em()->flush();
+    }
+
+    /** Liga na forma e-mail direto pela entidade (spec entrada-google-apple-codigo-por-email). */
+    private function ligarDuasEtapasPorEmail(User $user): void
+    {
+        $codigos = static::getContainer()->get(CodigosDeRecuperacao::class)->gerar($user);
+        $this->recuperacao = $codigos['visiveis'];
+        $user->ativarDoisFatoresPorEmail($codigos['resumos'], new \DateTimeImmutable('2026-12-01 10:00:00'));
+        $this->em()->flush();
+    }
+
+    /** O código de seis dígitos do último e-mail do pedido anterior; falha se não houve. */
+    private function codigoDoEmail(): string
+    {
+        $mensagem = self::getMailerMessage();
+        \assert($mensagem instanceof \Symfony\Component\Mime\Email);
+        if (1 !== preg_match('/^(\d{6})$/m', (string) $mensagem->getTextBody(), $achado)) {
+            throw new \LogicException('O e-mail não trouxe o código.');
+        }
+
+        return $achado[1];
     }
 
     /** Código do aplicativo; `$passos` desloca de 30 em 30 s (a janela aceita -1, 0 e +1). */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth\DoisFatores;
 
+use App\Auth\Enum\FormaDaSegundaEtapa;
 use App\Entity\Auth\User;
 use App\Shared\Email\IdentidadeDeEmail;
 use Psr\Log\LoggerInterface;
@@ -43,7 +44,7 @@ final class AvisoDeSeguranca
     {
         $dados = [
             'nome' => $usuario->getFullName() ?? $usuario->getEmail(),
-            'aconteceu' => $this->frase($aconteceu, $restantes),
+            'aconteceu' => $this->frase($aconteceu, $restantes, $usuario->getFormaDaSegundaEtapa()),
             'link' => $this->urlGenerator->generate('auth_senha_esqueci', [], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
 
@@ -59,10 +60,10 @@ final class AvisoDeSeguranca
         }
     }
 
-    private function frase(string $aconteceu, int $restantes): string
+    private function frase(string $aconteceu, int $restantes, FormaDaSegundaEtapa $forma): string
     {
         return match ($aconteceu) {
-            self::ATIVADA => $this->tradutor->trans('emails.aviso_dois_fatores.ativada'),
+            self::ATIVADA => $this->tradutor->trans(FormaDaSegundaEtapa::Email === $forma ? 'emails.aviso_dois_fatores.ativada_email' : 'emails.aviso_dois_fatores.ativada'),
             self::DESATIVADA => $this->tradutor->trans('emails.aviso_dois_fatores.desativada'),
             self::CODIGOS_NOVOS => $this->tradutor->trans('emails.aviso_dois_fatores.codigos_novos'),
             self::RECUPERACAO_USADA => $this->tradutor->trans('emails.aviso_dois_fatores.recuperacao_usada', ['restantes' => $restantes]),

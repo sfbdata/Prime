@@ -8,12 +8,15 @@ use App\Auth\DoisFatores\CodigosDeRecuperacao;
 use App\Auth\DoisFatores\PendenciaDaSegundaEtapa;
 use App\Auth\DoisFatores\SegredoDoUsuario;
 use App\Auth\DoisFatores\Totp;
+use App\Auth\Enum\FormaDaSegundaEtapa;
 use App\Entity\Auth\User;
 use App\Sync\Service\CifradorDeSegredo;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
  * Núcleo da verificação em duas etapas (spec duas-etapas, "Testes", unit): os vetores do RFC 6238, a janela de um
@@ -200,5 +203,48 @@ final class DoisFatoresTest extends TestCase
 
         self::assertFalse($pendencia->vencida(1000 + 600));
         self::assertTrue($pendencia->vencida(1000 + 601));
+    }
+
+    #[TestDox('Forma e-mail na entidade: liga sem segredo, desligar volta ao aplicativo e o aplicativo exige o segredo')]
+    public function testFormaEmailNaEntidade(): void
+    {
+        $ana = self::usuario(1);
+        self::assertSame(FormaDaSegundaEtapa::Aplicativo, $ana->getFormaDaSegundaEtapa(), 'o padrão de quem já existia');
+        $ana->iniciarDoisFatores('cifrado');
+
+        $ana->ativarDoisFatoresPorEmail(['r1'], new \DateTimeImmutable('2026-12-18 10:00:00'));
+        self::assertTrue($ana->temDoisFatores(), 'na forma e-mail, ativa sem segredo');
+        self::assertNull($ana->getDoisFatoresSegredo(), 'o segredo da ativação em curso pelo aplicativo é descartado');
+        self::assertSame(FormaDaSegundaEtapa::Email, $ana->getFormaDaSegundaEtapa());
+        self::assertStringContainsString('|duas-etapas:', $ana->getAssinaturaDoManterConectado(), 'a assinatura do cookie muda também');
+
+        try {
+            $ana->ativarDoisFatoresPorEmail([], new \DateTimeImmutable());
+            self::fail('Com a verificação ativa, não liga de novo.');
+        } catch (\DomainException) {
+        }
+
+        $ana->desligarDoisFatores();
+        self::assertFalse($ana->temDoisFatores());
+        self::assertSame(FormaDaSegundaEtapa::Aplicativo, $ana->getFormaDaSegundaEtapa());
+
+        $ana->iniciarDoisFatores('cifrado');
+        $ana->ativarDoisFatores(5, [], new \DateTimeImmutable('2026-12-18 10:00:00'));
+        self::assertSame(FormaDaSegundaEtapa::Aplicativo, $ana->getFormaDaSegundaEtapa());
+    }
+
+    #[TestDox('A pendência guarda a forma e o endereço mascarado; a antiga, sem forma, é do aplicativo')]
+    public function testPendenciaGuardaAForma(): void
+    {
+        $sessao = new Session(new MockArraySessionStorage());
+        (new PendenciaDaSegundaEtapa(1, 1000, false, 'X', null, FormaDaSegundaEtapa::Email, 'a•••@adv.com'))->guardar($sessao);
+
+        $lida = PendenciaDaSegundaEtapa::daSessao($sessao);
+        self::assertSame(FormaDaSegundaEtapa::Email, $lida?->forma);
+        self::assertSame('a•••@adv.com', $lida?->destino);
+        self::assertSame(1600, $lida?->validaAte());
+
+        $sessao->set(PendenciaDaSegundaEtapa::SESSAO, ['usuario' => 1, 'desde' => 1000]);
+        self::assertSame(FormaDaSegundaEtapa::Aplicativo, PendenciaDaSegundaEtapa::daSessao($sessao)?->forma);
     }
 }

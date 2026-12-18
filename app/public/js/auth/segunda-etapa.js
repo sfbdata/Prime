@@ -3,6 +3,9 @@
  *
  * O servidor só manda a janela (#lg2f) enquanto a senha conferida espera o código. Aqui ficam o contador, a troca
  * para o código de recuperação e o envio sem recarregar. Quem confere é sempre o servidor.
+ *
+ * Forma e-mail (spec entrada-google-apple-codigo-por-email, `data-forma="email"`): sem o contador de trinta segundos;
+ * no lugar dele, a espera até poder pedir outro código e o botão "Reenviar código".
  */
 (() => {
     'use strict';
@@ -25,7 +28,9 @@
     const relogio = $('lg2fRelogio');
     const troca = $('lg2fTroca');
     const entrar = $('lg2fEntrar');
+    const reenviar = $('lg2fReenviar');
     const token = form.querySelector('[name="_token"]').value;
+    const porEmail = janela.dataset.forma === 'email';
 
     let porRecuperacao = false;
     let ocupado = false;
@@ -34,6 +39,7 @@
     const focar = () => setTimeout(() => campo().focus(), 40);
     // `noCampo`: só o código recusado pinta o campo; falha de rede ou do servidor não é culpa do que foi digitado.
     const mostrarErro = (texto, noCampo = false) => {
+        erro.classList.remove('bj2f__erro--aviso');
         erro.textContent = texto;
         erro.hidden = texto === '';
         [codigo, recuperacao].forEach((c) => c.removeAttribute('aria-invalid'));
@@ -48,7 +54,27 @@
     };
 
     /* ------------------------------------------------------- contador ------ */
+    // Na forma e-mail o servidor diz quantos segundos faltam para o reenvio; o relógio do aparelho só conta a partir daí.
+    let reenvioLivreEm = Date.now() + (Number(janela.dataset.reenvioFalta) || 0) * 1000;
+    let podeReenviar = janela.dataset.podeReenviar !== '0';
+    const pintarReenvio = () => {
+        if (!podeReenviar) {
+            relogio.textContent = T('entrada.js.duas_etapas.sem_reenvio');
+            reenviar.hidden = true;
+
+            return;
+        }
+        const segundos = Math.ceil((reenvioLivreEm - Date.now()) / 1000);
+        relogio.textContent = segundos > 0 ? T('entrada.js.duas_etapas.reenviar_em', { segundos }) : '';
+        reenviar.hidden = false;
+        reenviar.disabled = segundos > 0 || ocupado;
+    };
     const pintarRelogio = () => {
+        if (porEmail) {
+            pintarReenvio();
+
+            return;
+        }
         const segundos = PASSO - (Math.floor(Date.now() / 1000) % PASSO);
         relogio.textContent = segundos === 1 ? T('entrada.js.duas_etapas.troca_em_um') : T('entrada.js.duas_etapas.troca_em', { segundos });
     };
@@ -68,7 +94,9 @@
         janela.querySelectorAll('[data-2f-modo]').forEach((el) => {
             el.hidden = el.getAttribute('data-2f-modo') !== (porRecuperacao ? 'recuperacao' : 'codigo');
         });
-        troca.textContent = porRecuperacao ? T('entrada.js.duas_etapas.voltar_ao_codigo') : T('entrada.js.duas_etapas.usar_recuperacao');
+        troca.textContent = porRecuperacao
+            ? T(porEmail ? 'entrada.js.duas_etapas.voltar_ao_codigo_email' : 'entrada.js.duas_etapas.voltar_ao_codigo')
+            : T('entrada.js.duas_etapas.usar_recuperacao');
         mostrarErro('');
         codigo.value = '';
         recuperacao.value = '';
@@ -142,6 +170,50 @@
         mostrarErro(mensagem, recusado);
         focar();
     });
+
+    /* --------------------------------------------------------- reenviar ----- */
+    // Pedido de outro código por e-mail: o novo anula o anterior. A recusa (espere, limite, falha) não fecha a janela.
+    if (reenviar) {
+        reenviar.addEventListener('click', async (e) => {
+            e.preventDefault();
+            if (ocupado || reenviar.disabled) {
+                return;
+            }
+            ocupar(true);
+            reenviar.disabled = true;
+            const dados = await postar(janela.dataset.reenviar, {});
+            if (dados.erro === 'token') {
+                renovar($('lg2fReenviarForm'));
+
+                return;
+            }
+            ocupar(false);
+            if (ENCERRADA.includes(dados.erro)) {
+                fechar(dados.mensagem || T('entrada.js.erro_generico'));
+
+                return;
+            }
+            if (dados.ok) {
+                reenvioLivreEm = Date.now() + (Number(dados.reenvioFalta) || 0) * 1000;
+                podeReenviar = dados.podeReenviar !== false;
+                codigo.value = '';
+                mostrarErro('');
+                erro.textContent = dados.mensagem || '';
+                erro.hidden = !dados.mensagem;
+                erro.classList.add('bj2f__erro--aviso');
+            } else {
+                if (dados.erro === 'espere') {
+                    reenvioLivreEm = Date.now() + (Number(dados.reenvioFalta) || 0) * 1000;
+                }
+                if (dados.erro === 'limite') {
+                    podeReenviar = false;
+                }
+                mostrarErro(dados.mensagem || T('entrada.js.erro_generico'));
+            }
+            pintarReenvio();
+            focar();
+        });
+    }
 
     /* -------------------------------------------------------- desistir ----- */
     // `calado`: clicar fora fecha sem aviso, como no desenho.

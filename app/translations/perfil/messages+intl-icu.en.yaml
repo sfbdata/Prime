@@ -115,6 +115,10 @@ perfil:
         sem_ativacao: Start the activation again.
         tentativas: 'Too many attempts. Try again in {minutos, plural, one {# minute} other {# minutes}}.'
         indisponivel: Two-step verification is unavailable right now. Try again later.
+        so_aplicativo: 'On the Master account, two-step verification works only with the authenticator app.'
+        outra_forma: 'This account uses the authenticator app: use the code from the app.'
+        envio_limite: 'Email code limit reached. Try again in {minutos, plural, one {# minute} other {# minutes}}.'
+        envio_falhou: 'We could not send the code right now. Try resending in a moment.'
     # Confirmation modal for "Sign out of all devices" (no design; approved by Samuel on 11/05/2026).
     sair_todos:
         titulo: Sign out of all devices

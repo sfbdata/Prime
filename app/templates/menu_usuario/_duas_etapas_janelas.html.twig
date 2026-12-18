@@ -21,10 +21,41 @@
     </div>
 {% endmacro %}
 
-{# Ativação, em três passos: chave, conferência do código e códigos de recuperação. #}
+{#
+    Ativação: a escolha da forma (passo 0, fora para o Master), e então a chave e a conferência do código do aplicativo
+    (passos 1 e 2) ou a conferência do código por e-mail (passo "email"); por fim, os códigos de recuperação (passo 3).
+#}
+{% set _partesDoEmail = (_j ~ 'email_digite')|trans({destino: '§'})|split('§', 2) %}
 <div class="bj2f" id="dfAtivar" hidden>
     <div class="bj2f__janela" role="dialog" aria-modal="true" aria-labelledby="dfAtivarTitulo" tabindex="-1">
         {{ _self.topo('dfAtivarTitulo', (_j ~ 'ativar_titulo')|trans, (_j ~ 'ativar_sub')|trans, (_j ~ 'fechar')|trans) }}
+        <form data-df-passo="0" novalidate hidden>
+            <div class="bj2f__corpo">
+                <p class="bj2f__texto">{{ (_j ~ 'escolha_texto')|trans }}</p>
+                <div class="bj2f__formas" role="radiogroup" aria-labelledby="dfAtivarTitulo">
+                    <label class="bj2f__forma"><input type="radio" name="dfForma" value="aplicativo" checked><span><b>{{ (_j ~ 'forma_aplicativo_nome')|trans }}</b><span>{{ (_j ~ 'forma_aplicativo_texto')|trans }}</span></span></label>
+                    <label class="bj2f__forma"><input type="radio" name="dfForma" value="email"><span><b>{{ (_j ~ 'forma_email_nome')|trans }}</b><span>{{ (_j ~ 'forma_email_texto')|trans({email: app.user.email}) }}</span></span></label>
+                </div>
+                <div class="bj2f__erro" data-df-erro role="alert" hidden></div>
+            </div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt" data-df-fechar>{{ (_j ~ 'cancelar')|trans }}</button>
+                <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-chevron-right" aria-hidden="true"></i>{{ (_j ~ 'continuar_escolha')|trans }}</button>
+            </div>
+        </form>
+        <form data-df-passo="email" novalidate hidden>
+            <div class="bj2f__corpo">
+                <p class="bj2f__texto">{{ _partesDoEmail[0] }}<b data-df-destino></b>{{ _partesDoEmail[1] ?? '' }}</p>
+                <label class="bj2f__campo"><span class="bj2f__rotulo">{{ 'entrada.duas_etapas.janela.rotulo_codigo'|trans }}</span><input class="bj2f__entrada" id="dfEmailCodigo" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" aria-describedby="dfEmailErro"></label>
+                <div class="bj2f__erro" id="dfEmailErro" data-df-erro role="alert" hidden></div>
+                <div class="bj2f__relogio" id="dfEmailRelogio"></div>
+                <button type="button" class="bj2f__troca bj2f__reenviar" id="dfEmailReenviar"><i class="bi bi-envelope" aria-hidden="true"></i> {{ 'entrada.duas_etapas.janela.reenviar'|trans }}</button>
+            </div>
+            <div class="bj2f__acoes">
+                <button type="button" class="bj2f__bt" data-df-voltar-escolha>{{ (_j ~ 'voltar')|trans }}</button>
+                <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-check-lg" aria-hidden="true"></i>{{ (_j ~ 'email_conferir')|trans }}</button>
+            </div>
+        </form>
         <form data-df-passo="1" novalidate>
             <div class="bj2f__corpo">
                 <ol class="bj2f__passos">
@@ -64,9 +95,10 @@
             <div class="bj2f__corpo">
                 <div class="bj2f__pronto">
                     <i class="bi bi-shield-check" aria-hidden="true"></i>
-                    <div><b>{{ (_j ~ 'ativada')|trans }}</b><div>{{ (_j ~ 'ativada_texto')|trans }}</div></div>
+                    <div><b>{{ (_j ~ 'ativada')|trans }}</b><div data-df-forma="aplicativo">{{ (_j ~ 'ativada_texto')|trans }}</div><div data-df-forma="email" hidden>{{ (_j ~ 'ativada_texto_email')|trans }}</div></div>
                 </div>
-                <p class="bj2f__guarde"><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto')|trans }}</p>
+                <p class="bj2f__guarde" data-df-forma="aplicativo"><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto')|trans }}</p>
+                <p class="bj2f__guarde" data-df-forma="email" hidden><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto_email')|trans }}</p>
                 {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
             </div>
             <div class="bj2f__acoes">
@@ -79,11 +111,12 @@
 {# O código que confirma desativar e gerar códigos: a mesma janela da entrada. O JS escolhe o título e o subtítulo. #}
 <div class="bj2f" id="dfConfirmar" hidden
      data-desativar-titulo="{{ (_j ~ 'desativar_titulo')|trans }}" data-desativar-sub="{{ (_j ~ 'desativar_sub')|trans }}"
-     data-novos-titulo="{{ (_j ~ 'gerar_titulo')|trans }}" data-novos-sub="{{ (_j ~ 'gerar_sub')|trans }}">
+     data-novos-titulo="{{ (_j ~ 'gerar_titulo')|trans }}" data-novos-sub="{{ (_j ~ 'gerar_sub')|trans }}"
+     data-desativar-sub-email="{{ (_j ~ 'desativar_sub_email')|trans }}" data-novos-sub-email="{{ (_j ~ 'gerar_sub_email')|trans }}">
     <div class="bj2f__janela bj2f__janela--codigo" role="dialog" aria-modal="true" aria-labelledby="dfConfirmarTitulo" tabindex="-1">
         {{ _self.topo('dfConfirmarTitulo', '', '', (_j ~ 'fechar')|trans) }}
         <form novalidate>
-            <div class="bj2f__corpo">{% include 'security/_corpo_do_codigo.html.twig' with {id: 'df2f', recusa: null, autofoco: false} only %}</div>
+            <div class="bj2f__corpo">{% include 'security/_corpo_do_codigo.html.twig' with {id: 'df2f', recusa: null, autofoco: false, forma: app.user.formaDaSegundaEtapa.value} only %}</div>
             <div class="bj2f__acoes">
                 <button type="button" class="bj2f__bt" data-df-fechar>{{ (_j ~ 'cancelar')|trans }}</button>
                 <button type="submit" class="bj2f__bt bj2f__bt--cheio"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ 'entrada.duas_etapas.janela.entrar'|trans }}</button>
@@ -96,7 +129,9 @@
     <div class="bj2f__janela bj2f__janela--codigos" role="dialog" aria-modal="true" aria-labelledby="dfNovosTitulo" tabindex="-1">
         {{ _self.topo('dfNovosTitulo', (_j ~ 'novos_titulo')|trans, null, (_j ~ 'fechar')|trans) }}
         <div class="bj2f__corpo">
-            <p class="bj2f__guarde"><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto')|trans }}</p>
+            {% set _novos_email = app.user.formaDaSegundaEtapa.value == 'email' %}
+            <p class="bj2f__guarde" data-df-forma="aplicativo"{{ _novos_email ? ' hidden' : '' }}><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto')|trans }}</p>
+            <p class="bj2f__guarde" data-df-forma="email"{{ _novos_email ? '' : ' hidden' }}><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto_email')|trans }}</p>
             {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
         </div>
         <div class="bj2f__acoes">
