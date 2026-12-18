@@ -680,7 +680,7 @@
         linha.appendChild(el('span', 'waAvM waAvOff'));
       } else {
         const quem = m.autor ? m.autor.nome : '';
-        const av = el('span', 'waAvM', m.autor ? (m.autor.iniciais || '') : '');
+        const av = el('span', 'waAvM', m.autor ? (m.autor.iniciais || 'E') : 'E'); // sem autor, o desenho usa ini('Escritório')
         av.style.background = m.direcao === 'nota' ? '#c18a16' : '#0a6fa0';
         dica(av, m.direcao === 'nota' ? 'Nota interna de ' + (quem || 'colega') : (quem || 'Escritório'));
         linha.appendChild(av);
@@ -833,7 +833,7 @@
     if (!c) {
       return;
     }
-    const chave = JSON.stringify([c.bloqueio, c.trava, c.horasDesdeCliente, estado.nota, estado.erro, EU.primario]);
+    const chave = JSON.stringify([c.bloqueio, c.trava, c.horasDesdeCliente, c.foraDoHorario, estado.nota, estado.erro, EU.primario]);
     if (chave === assinaturaAvisos) {
       return;
     }
@@ -847,6 +847,12 @@
         ? 'O cliente ainda não escreveu. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.'
         : 'A última mensagem do cliente foi há ' + c.horasDesdeCliente + ' horas. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.';
       itens.push(aviso('waAviso', 'bi-clock-history', txt));
+    }
+    if (c.foraDoHorario) {
+      // V5: só informa, não bloqueia o envio.
+      const aus = aviso('waTrava', 'bi-moon-stars', 'Fora do horário de atendimento. Quem escrever agora recebe automaticamente o aviso de ausência, e a conversa fica na fila para o próximo dia útil.');
+      aus.setAttribute('style', 'background:#f8fbfd; border-color:#d3dde4;');
+      itens.push(aus);
     }
     if (c.bloqueio === 'bloqueado') {
       itens.push(aviso('waAviso waAvisoRed', 'bi-slash-circle', 'Contato bloqueado: este número não consegue enviar mensagens ao escritório, e o escritório não envia para ele. Pelo menu da conversa é possível desbloquear.'));
@@ -1041,7 +1047,7 @@
             estado.msgs.push(res.d.mensagem);
           }
           elTexto.value = '';
-          ajustarAltura();
+          elTexto.style.height = '42px'; // o desenho volta à altura inicial depois de enviar
           estado.erro = '';
           pintarMensagens(true);
           pintarCompositor();

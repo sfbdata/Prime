@@ -47,6 +47,7 @@ final readonly class EscreverNotaInternaUseCase
         if ($this->visibilidade->ehDeOutro($usuario, $tenant, $conversa)) {
             throw new ConversaDeOutroResponsavel($conversa->getResponsavel()?->getFullName() ?? '');
         }
+        MensagemDoWhatsapp::textoValido($texto); // fora da transação: a exceção não fecha o EntityManager
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto): MensagemDoWhatsapp {
             $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());

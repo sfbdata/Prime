@@ -1,0 +1,33 @@
+{#
+    Cadastro do número na Meta pelo Embedded Signup (PR 1.2; spec whatsapp-api-oficial-1812, B1 e §2.1). Incluído pelo
+    whatsapp/index.html.twig (PR 1.1) dentro do formulário "Conectar WhatsApp", perto do botão F13
+    (`data-whatsapp-cadastro`, `data-url-aceite`). O comportamento mora em public/js/whatsapp/cadastro-meta.js.
+    A janela do PIN não está no desenho (ele é omisso: a Meta exige um PIN de 6 dígitos para registrar o número); usa o
+    modal do desenho (linhas 686 a 697) com os valores de public/css/whatsapp-conexao.css.
+    Fica DENTRO do formulário do aceite: nada aqui tem `name` (o PIN nunca vai no POST do aceite) e os botões são
+    type="button". O PIN não vai para log, armazenamento nem endereço.
+#}
+<link rel="stylesheet" href="{{ asset('css/whatsapp-conexao.css') }}">
+<div class="wa-cm" data-whatsapp-cadastro-meta
+     data-url-cadastro="{{ path('whatsapp_conexao_cadastro') }}"
+     data-url-concluir="{{ path('whatsapp_conexao_concluir') }}"
+     data-token="{{ csrf_token('whatsapp_conexao') }}">
+    <span class="waNota wa-cm-aviso" data-cm-aviso role="status" aria-live="polite" hidden></span>
+    <div class="wa-cm-fundo" data-cm-janela hidden>
+        <div class="waC wa-cm-caixa" role="dialog" aria-modal="true" aria-labelledby="wa-cm-titulo" tabindex="-1">
+            <div class="waH"><i class="bi bi-shield-lock"></i><span id="wa-cm-titulo">{{ 'whatsapp.conexao.cadastro.pin_titulo'|trans }}</span></div>
+            <div class="wa-cm-caixa-corpo">
+                <div class="wa-cm-caixa-sub">{{ 'whatsapp.conexao.cadastro.pin_texto'|trans }}</div>
+                <label class="waL" for="wa-cm-pin">{{ 'whatsapp.conexao.cadastro.pin_rotulo'|trans }}</label>
+                <input class="waIn wa-cm-pin" id="wa-cm-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" spellcheck="false" data-cm-pin>
+                <span class="waNota wa-cm-msg" data-cm-erro role="alert" hidden></span>
+                <div class="wa-cm-caixa-acoes">
+                    <button type="button" class="waB2" data-cm-cancelar>{{ 'whatsapp.conexao.cadastro.cancelar'|trans }}</button>
+                    <button type="button" class="waB1" data-cm-concluir><i class="bi bi-whatsapp"></i>{{ 'whatsapp.conexao.cadastro.concluir'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ catalogo_js('whatsapp.conexao.js') }}
+<script src="{{ asset('js/whatsapp/cadastro-meta.js') }}" defer></script>

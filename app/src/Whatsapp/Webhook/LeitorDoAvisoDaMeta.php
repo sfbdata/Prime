@@ -12,8 +12,8 @@ use App\Whatsapp\Enum\TipoDeMensagem;
  * BlueJus usa: as mensagens recebidas e os carimbos das nossas. Roda no worker, depois de a assinatura conferir.
  *
  * Tudo vem de fora: cada campo é conferido pelo tipo e cortado no tamanho da coluna, e o que não tem a forma esperada é
- * ignorado sem derrubar o resto do corpo. Os outros campos do webhook (`account_update`, qualidade, modelos) são do
- * PR 4.1 e aqui são ignorados.
+ * ignorado sem derrubar o resto do corpo. Os outros campos do webhook (`account_update`, limite, modelos) aqui são
+ * ignorados: quem os lê é o {@see LeitorDosAvisosDaConta} (PR 4.1).
  */
 final class LeitorDoAvisoDaMeta
 {
