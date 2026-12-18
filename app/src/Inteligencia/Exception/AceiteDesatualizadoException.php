@@ -13,9 +13,15 @@ final class AceiteDesatualizadoException extends \DomainException
 {
     public const MOTIVO = 'aceite_desatualizado';
 
-    public function __construct()
+    public function __construct(string $mensagem = 'A leitura de documentos espera o aceite novo do escritório: o administrador renova o aceite na configuração da BlueJus IA.')
     {
-        parent::__construct('A leitura de documentos espera o aceite novo do escritório: o administrador renova o aceite na configuração da BlueJus IA.');
+        parent::__construct($mensagem);
+    }
+
+    /** O aceite ainda não cita as conversas do WhatsApp ({@see \App\Inteligencia\Enum\VersaoDoAceiteDaIa::ComConversasDoWhatsapp}). */
+    public static function semConversasDoWhatsapp(): self
+    {
+        return new self('A IA nas conversas do WhatsApp espera o aceite novo do escritório: o administrador renova o aceite na configuração da BlueJus IA.');
     }
 
     public function motivo(): string

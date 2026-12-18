@@ -22,8 +22,11 @@ use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDoWhatsapp;
+use App\Whatsapp\Enum\CategoriaDoModelo;
 use App\Whatsapp\Enum\OrigemDaConexao;
 use App\Whatsapp\Enum\OrigemDoConsentimento;
+use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Enum\TipoDeConsentimento;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use App\Whatsapp\Service\CofreDoWhatsapp;
@@ -40,7 +43,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - Pedro: responsável A, pasta P1 → C vê; tem uma mensagem apagada, com anexo;
  * - Ana: responsável A, pasta P2 oculta → só A;
  * - Zé: responsável A, sem pasta → só A.
- * O contato Solto não tem conversa: só o primário leva.
+ * O contato Solto não tem conversa: só o primário leva. Os modelos de mensagem (um escrito no BlueJus, um vindo da Meta)
+ * também só o primário leva, sem o id da Meta e sem os componentes da Meta.
  */
 #[CoversClass(ColetorDoWhatsapp::class)]
 final class ColetorDoWhatsappTest extends KernelTestCase
@@ -80,6 +84,10 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         $solto = $this->contato($this->t1, 'Contato Solto', '5561999990006');
         $this->em()->persist(new ConsentimentoDoWhatsapp($this->t1, $solto, TipoDeConsentimento::Concedido, OrigemDoConsentimento::Declaracao, new \DateTimeImmutable('2026-12-01 10:00'), 'DECLARACAO DO SOLTO'));
 
+        $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t1, 'lembrete_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO LEMBRETE {{1}}', ['EXEMPLO DO LEMBRETE'], $this->a, new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(ModeloDoWhatsapp::daMeta($this->t1, 'META-ID-DO-MODELO', 'boas_vindas', 'pt_BR', CategoriaDoModelo::Marketing, SituacaoDoModelo::Aprovado, 'CORPO DA META', [['type' => 'HEADER', 'example' => ['header_handle' => ['https://midia.da.meta/temporaria']]]], new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t2, 'modelo_do_beto', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO BETO', [], $this->b, new \DateTimeImmutable('2026-12-10 10:00')));
+
         $this->conversa($this->t2, 'Beto', '5561999990007', 'TEXTO DO BETO', null, null);
         $this->em()->flush();
     }
@@ -113,8 +121,13 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertSame('+556130000000', $dados['conexao']['numero']);
         self::assertSame('09:00', $dados['configuracao']['hora_inicio']);
         self::assertCount(5, $dados['conversas']);
+        self::assertSame(['boas_vindas', 'lembrete_audiencia'], array_column($dados['modelos'], 'nome'));
+        self::assertSame('CORPO DO LEMBRETE {{1}}', $dados['modelos'][1]['corpo']);
+        self::assertSame(['EXEMPLO DO LEMBRETE'], $dados['modelos'][1]['exemplos']);
+        self::assertSame('PENDING', $dados['modelos'][1]['situacao']);
+        self::assertSame('APPROVED', $dados['modelos'][0]['situacao']);
         self::assertSame('BYTES DO ANEXO DA MARIA', self::entradaCom($zip, 'anexos/foto'));
-        foreach (['TEXTO DO BETO', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1'] as $fora) {
+        foreach (['TEXTO DO BETO', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO'] as $fora) {
             self::assertStringNotContainsString($fora, $tudo, $fora);
         }
     }
@@ -134,6 +147,7 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         $dados = self::json($zip, 'dados/whatsapp.json');
         self::assertArrayNotHasKey('conexao', $dados);
         self::assertArrayNotHasKey('configuracao', $dados);
+        self::assertArrayNotHasKey('modelos', $dados);
         self::assertSame(['Maria', 'Joao', 'Pedro'], array_column($dados['conversas'], 'contato'));
     }
 

@@ -105,6 +105,13 @@ conector:
             atualizar_cliente: 'Cadastrar, completar e atualizar clientes, ligar o cliente à pasta e excluir cadastro ou documento'
             processos_da_pasta: Vincular e atualizar os processos da pasta
             gravar_na_agenda: Criar e mudar os seus compromissos na agenda e avisar colegas
+            ler_conversas: 'Listar as conversas do WhatsApp com situação, responsável, pasta e pendências'
+            ler_conversa: 'Abrir o histórico de uma conversa do WhatsApp, com notas internas e anexos'
+            buscar_mensagens: 'Procurar no WhatsApp por texto, contato, arquivo ou período'
+            resumir_atendimento: 'Resumir o atendimento do WhatsApp: o que foi prometido e o que está pendente'
+            rascunhar_resposta: 'Escrever um rascunho de resposta no WhatsApp, sem enviar'
+            registrar_nota_interna: 'Anotar na conversa do WhatsApp o que foi apurado, visível só para a equipe'
+            enviar_mensagem: 'Enviar mensagem ao cliente pelo WhatsApp, só depois da sua confirmação'
             confirmar_acao: Confirmar a ação proposta
         desconectar:
             titulo: Desconectar
