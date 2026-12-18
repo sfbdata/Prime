@@ -21,9 +21,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
- * Telas do registro (PR 2.6, desenho 22): exportar conversa, pacote com link e auditoria dentro da central, sem componente do sistema,
- * textos literais do desenho e
- * arquivos de front sem travessão.
+ * Telas do registro (PR 2.6, desenho 22): exportar conversa, pacote com link e auditoria dentro da central, sem
+ * componente do sistema, com os textos literais do desenho e os arquivos de front sem travessão.
  */
 final class TelaDoRegistroTest extends JusPrimeWebTestCase
 {
@@ -82,7 +81,7 @@ final class TelaDoRegistroTest extends JusPrimeWebTestCase
         self::assertStringContainsString('Uma única mensagem com link para a área de download do escritório. Prazo de validade, registro de quem abriu e nada ocupa a memória do telefone do cliente.', $pac->text());
     }
 
-    #[TestDox('A auditoria tem os textos do desenho; Equipe e os avisos por papel vêm do servidor, não da marcação')]
+    #[TestDox('A auditoria tem os textos do desenho; o chip Equipe e os avisos por papel não estão na marcação (o JS os monta com o papel que o servidor devolve)')]
     public function testAuditoria(): void
     {
         $this->entrar($this->usuario(false));

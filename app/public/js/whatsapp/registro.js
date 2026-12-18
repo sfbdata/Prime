@@ -100,6 +100,13 @@
       r(v);
     }
   }
+  // Fechar pela pessoa (Fechar, fundo, Esc) espera o pedido em voo: o servidor já pode ter gravado o registro ou
+  // enviado o link, e quem abriu a janela precisa receber o resultado para recarregar a conversa.
+  function fecharPeloUsuario() {
+    if (!est.ocupado) {
+      fechar();
+    }
+  }
   function abrir(chave, preparar) {
     if (est.aberta) {
       fechar();
@@ -268,12 +275,16 @@
       carregarAuditoria(j, 'meu');
     });
   }
+  let pedidoDaAuditoria = 0;
   function carregarAuditoria(j, escopo) {
     const caixa = estado(j);
+    const meu = ++pedidoDaAuditoria;
     limpar(caixa);
+    j.querySelector('[data-wr-conteudo]').hidden = true;
     caixa.appendChild(el('div', 'waNota', 'Carregando o registro.'));
     pedir(D.urlAuditoria + '?escopo=' + encodeURIComponent(escopo)).then(function (res) {
-      if (est.aberta !== 'aud') {
+      // Só a resposta do último clique entre Meus registros e Equipe vale.
+      if (est.aberta !== 'aud' || meu !== pedidoDaAuditoria) {
         return;
       }
       limpar(caixa);
@@ -283,7 +294,7 @@
       }
       pintarAuditoria(j, res.d, escopo);
     }).catch(function () {
-      if (est.aberta !== 'aud') {
+      if (est.aberta !== 'aud' || meu !== pedidoDaAuditoria) {
         return;
       }
       limpar(caixa);
@@ -348,11 +359,11 @@
     const j = janelas[chave];
     j.addEventListener('click', function (e) {
       if (e.target === j) {
-        fechar();
+        fecharPeloUsuario();
       }
     });
     j.querySelectorAll('[data-wr-fechar]').forEach(function (b) {
-      b.addEventListener('click', fechar);
+      b.addEventListener('click', fecharPeloUsuario);
     });
   });
   janelas.exp.querySelectorAll('[data-wr-notas]').forEach(function (b) {
@@ -360,12 +371,13 @@
   });
   janelas.pac.querySelector('[data-wr-enviar]').addEventListener('click', function () { enviarPacote(janelas.pac); });
 
-  // Na captura, antes do Esc da central: com a janela aberta, o Esc só fecha a janela.
+  // Na captura, antes do Esc da central: com a janela aberta, o Esc só fecha a janela (nem a central nem a janela de
+  // modelos, que escuta no mesmo lugar, recebem o mesmo Esc).
   document.addEventListener('keydown', function (e) {
     if (est.aberta && e.key === 'Escape') {
       e.preventDefault();
-      e.stopPropagation();
-      fechar();
+      e.stopImmediatePropagation();
+      fecharPeloUsuario();
     }
   }, true);
 
