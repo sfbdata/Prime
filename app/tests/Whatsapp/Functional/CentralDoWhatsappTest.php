@@ -14,6 +14,7 @@ use App\Master\Entity\RecursoEstado;
 use App\Master\Service\RegraDosMasters;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tenant\Enum\SituacaoNaEquipe;
+use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -285,22 +286,32 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(404, 'mensagem apagada não entrega o anexo');
     }
 
-    #[TestDox('Limite de respostas por pessoa e conversa: depois de 20 no minuto, 429 sem gravar; outra conversa segue livre')]
-    public function testLimiteDeRespostas(): void
+    #[TestDox('Limite de respostas: a chave é a pessoa e a conversa')]
+    public function testLimiteDeRespostasUsaPessoaEConversa(): void
     {
-        $this->entrar($this->usuario(primario: true));
+        $espiao = new RateLimiterFactoryEspiao(aceita: true);
+        static::getContainer()->set('limiter.whatsapp_responder', $espiao);
+        $eu = $this->usuario(primario: true);
+        $this->entrar($eu);
         $conversa = $this->conversa('5561955559999', 'Maria Souza');
-        $outra = $this->conversa('5561955550000', 'José Souza');
-        $token = $this->token();
-        for ($i = 1; $i <= 20; ++$i) {
-            $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi ' . $i]);
-            self::assertResponseIsSuccessful((string) $i);
-        }
-        $recusa = $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi 21']);
+        $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $this->token(), 'texto' => 'Oi']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$eu->getId() . '-' . $conversa->getId()], $espiao->chavesConsumidas);
+    }
+
+    #[TestDox('Limite de respostas: acima do limite, 429 e nada vai para a fila')]
+    public function testLimiteDeRespostasRecusa(): void
+    {
+        static::getContainer()->set('limiter.whatsapp_responder', new RateLimiterFactoryEspiao(aceita: false));
+        $eu = $this->usuario(primario: true);
+        $this->entrar($eu);
+        $conversa = $this->conversa('5561955559999', 'Maria Souza');
+        $recusa = $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $this->token(), 'texto' => 'Oi']);
         self::assertResponseStatusCodeSame(429);
         self::assertSame('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', $recusa['erro']);
-        $this->json('POST', '/whatsapp/central/conversas/' . $outra->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi']);
-        self::assertResponseIsSuccessful();
+        $fila = static::getContainer()->get('messenger.transport.whatsapp');
+        self::assertInstanceOf(InMemoryTransport::class, $fila);
+        self::assertCount(0, $fila->getSent(), 'a resposta recusada não vai para a fila');
     }
 
     #[TestDox('B5: o Master membro do escritório usa a central; o Master que não é membro recebe 403 em toda rota de conversa')]
