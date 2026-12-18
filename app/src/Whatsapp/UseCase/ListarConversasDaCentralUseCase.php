@@ -18,7 +18,8 @@ use Psr\Clock\ClockInterface;
 /**
  * A lista da central (PR 2.2), consultada a cada 5 segundos (A11): as conversas que a pessoa vê (B4), os KPIs e os
  * contadores dos chips calculados sobre todas elas, e as 300 primeiras na ordem do desenho. Com busca, também os
- * quatro grupos de resultados (conversas, mensagens, documentos, fotos e vídeos).
+ * quatro grupos de resultados (conversas, mensagens, documentos, fotos e vídeos). PR 2.3: as arquivadas entram só com
+ * "Mostrar arquivadas", e os contadores trazem também um chip por etiqueta usada (`etq:<id>`).
  */
 final readonly class ListarConversasDaCentralUseCase
 {
@@ -37,9 +38,9 @@ final readonly class ListarConversasDaCentralUseCase
     /**
      * @return array<string, mixed>
      */
-    public function executar(User $usuario, Tenant $tenant, ?string $termo): array
+    public function executar(User $usuario, Tenant $tenant, ?string $termo, bool $comArquivadas = false): array
     {
-        $visiveis = $this->visiveis($usuario, $tenant);
+        $visiveis = $this->visiveis($usuario, $tenant, $comArquivadas);
         $ids = array_map(static fn (ConversaDoWhatsapp $c): int => (int) $c->getId(), $visiveis);
         $direcoes = $this->mensagens->direcaoDaUltima($tenant, $ids);
         $naoLidas = $this->mensagens->naoLidasPorConversa($tenant, array_values(array_map(
@@ -55,7 +56,7 @@ final readonly class ListarConversasDaCentralUseCase
         return [
             'agora' => $this->relogio->now()->format(\DATE_ATOM),
             'kpis' => FiltrosDaCentral::contar($itens, FiltrosDaCentral::KPIS),
-            'contadores' => FiltrosDaCentral::contar($itens, FiltrosDaCentral::CHIPS),
+            'contadores' => FiltrosDaCentral::contar($itens, [...FiltrosDaCentral::CHIPS, ...FiltrosDaCentral::chavesDeEtiqueta($itens)]),
             'conversas' => \array_slice($itens, 0, self::LIMITE_DA_LISTA),
             'busca' => '' === $termo ? null : $this->busca->buscar($tenant, $itens, $termo),
         ];
@@ -67,9 +68,9 @@ final readonly class ListarConversasDaCentralUseCase
      *
      * @return list<ConversaDoWhatsapp>
      */
-    private function visiveis(User $usuario, Tenant $tenant): array
+    private function visiveis(User $usuario, Tenant $tenant, bool $comArquivadas): array
     {
-        $qb = $this->conversas->consultaDaCentral($tenant);
+        $qb = $this->conversas->consultaDaCentral($tenant, $comArquivadas);
         $this->visibilidade->restringir($qb, 'c', $usuario, $tenant);
         /** @var list<ConversaDoWhatsapp> $conversas */
         $conversas = $qb->getQuery()->getResult();

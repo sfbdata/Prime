@@ -57,7 +57,7 @@ final class CentralDoWhatsappController extends AbstractController
     {
         [$usuario, $tenant] = $this->assertAcesso();
 
-        return new JsonResponse($listar->executar($usuario, $tenant, $request->query->getString('busca')));
+        return new JsonResponse($listar->executar($usuario, $tenant, $request->query->getString('busca'), $request->query->getBoolean('arquivadas')));
     }
 
     #[Route('/conversas/{id}', name: 'whatsapp_central_conversa', requirements: ['id' => '\d+'], methods: ['GET'])]

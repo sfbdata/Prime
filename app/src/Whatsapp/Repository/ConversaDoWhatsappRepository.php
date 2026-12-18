@@ -70,19 +70,25 @@ class ConversaDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
-     * A consulta da lista da central: conversas do escritório não arquivadas, com o contato e o responsável, fixadas
-     * primeiro e depois a última mensagem mais recente. Quem chama aplica a visibilidade (B4) antes de executar.
+     * A consulta da lista da central: conversas do escritório, com o contato, o responsável e as etiquetas, fixadas
+     * primeiro e depois a última mensagem mais recente. As arquivadas só entram com `$comArquivadas` ("Mostrar
+     * arquivadas" da engrenagem, PR 2.3). Quem chama aplica a visibilidade (B4) antes de executar.
      */
-    public function consultaDaCentral(Tenant $tenant): QueryBuilder
+    public function consultaDaCentral(Tenant $tenant, bool $comArquivadas = false): QueryBuilder
     {
-        return $this->createQueryBuilder('c')
+        $qb = $this->createQueryBuilder('c')
             ->join('c.contato', 'contato')->addSelect('contato')
             ->leftJoin('c.responsavel', 'responsavel')->addSelect('responsavel')
+            ->leftJoin('c.etiquetas', 'etiqueta')->addSelect('etiqueta')
             ->andWhere('c.tenant = :tenant')
-            ->andWhere('c.arquivada = false')
             ->setParameter('tenant', $tenant)
             ->orderBy('c.fixada', 'DESC')
             ->addOrderBy('c.ultimaMensagemEm', 'DESC')
             ->addOrderBy('c.id', 'DESC');
+        if (!$comArquivadas) {
+            $qb->andWhere('c.arquivada = false');
+        }
+
+        return $qb;
     }
 }
