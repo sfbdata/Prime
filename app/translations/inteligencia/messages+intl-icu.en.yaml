@@ -175,8 +175,10 @@ inteligencia:
             push: 'in Case Push Summarize with AI: the DJEN publications and the Datajud updates of the linked cases (date, type, court, body and text);'
             analise_anterior: the summary of the previous analysis made by the AI itself in the same matter, sent again so that it does not repeat itself;
             documentos: 'in Read matter documents: the content of the PDF and image files the person chooses, up to 3 at a time, with the name of each one.'
+            whatsapp: 'in Ask Claude on WhatsApp: the recent messages of the open conversation (text from the contact and from the firm, with the contact''s first name), without internal notes and without attachments.'
             fim: 'Financial data is sent only when the person requesting the analysis can see it. Personal data (CPF, CNPJ, phone and email) is masked by default. Cases under seal are never sent.'
         aceite_documentos: 'The consent text changed on 10/24/2026 and now mentions reading the documents chosen. Save with the AI on to renew the consent; until then, the AI does not read documents.'
+        aceite_whatsapp: 'The consent text changed on 12/18/2026 and now mentions WhatsApp conversations. Save with the AI on to renew the consent; until then, the AI does not read WhatsApp conversations.'
         consentimento: 'Consent recorded on {quando}.'
         consentimento_por: 'Consent recorded on {quando} by {nome}.'
         cotas: Quotas count every request made in the firm, including those that failed.

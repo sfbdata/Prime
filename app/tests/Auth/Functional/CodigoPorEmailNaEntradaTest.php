@@ -99,7 +99,8 @@ final class CodigoPorEmailNaEntradaTest extends JusPrimeWebTestCase
         $this->postarJson($client, '/login/segunda-etapa/reenviar');
         self::assertResponseIsSuccessful();
         self::assertTrue($this->json($client)['ok'] ?? false);
-        self::assertSame(60, $this->json($client)['reenvioFalta'] ?? null);
+        // O controller lê a hora antes do envio e o envio lê de novo: se o segundo virar entre as duas, 61 também é certo.
+        self::assertContains($this->json($client)['reenvioFalta'] ?? null, [60, 61]);
         self::assertEmailCount(1);
         $segundo = $this->codigoDoEmail();
         self::assertNotNull($this->pendencia($client), 'reenviar não mexe na pendência');

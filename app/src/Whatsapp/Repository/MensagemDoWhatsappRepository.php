@@ -9,6 +9,7 @@ use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
+use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -47,6 +48,8 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->andWhere('m.direcao = :saida')
             ->andWhere('m.tipo = :modelo')
             ->andWhere('m.momento >= :desde')
+            ->andWhere('(m.situacao IS NULL OR m.situacao <> :falha)')
+            ->setParameter('falha', SituacaoDaMensagem::Falha)
             ->setParameter('tenant', $tenant)
             ->setParameter('saida', DirecaoDaMensagem::Saida)
             ->setParameter('modelo', TipoDeMensagem::Modelo)
@@ -55,7 +58,7 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
-    /** Se a conversa já recebeu modelo desde `$desde`: um modelo a mais para ela não ocupa vaga nova no limite. */
+    /** Se a conversa já recebeu modelo desde `$desde` (o que falhou não conta): um modelo a mais para ela não ocupa vaga nova. */
     public function conversaRecebeuModeloDesde(ConversaDoWhatsapp $conversa, \DateTimeImmutable $desde): bool
     {
         return null !== $this->createQueryBuilder('m')
@@ -64,6 +67,8 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->andWhere('m.direcao = :saida')
             ->andWhere('m.tipo = :modelo')
             ->andWhere('m.momento >= :desde')
+            ->andWhere('(m.situacao IS NULL OR m.situacao <> :falha)')
+            ->setParameter('falha', SituacaoDaMensagem::Falha)
             ->setParameter('conversa', $conversa)
             ->setParameter('saida', DirecaoDaMensagem::Saida)
             ->setParameter('modelo', TipoDeMensagem::Modelo)

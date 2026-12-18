@@ -492,6 +492,8 @@ final class PurgarEscritorioUseCase
         ['whatsapp_trilha', 'tenant_id = :tenant'],
         ['whatsapp_anexo', 'tenant_id = :tenant'],
         ['whatsapp_mensagem', 'tenant_id = :tenant'],
+        // Os modelos (PR 2.5) depois das mensagens, que apontam para eles.
+        ['whatsapp_modelo', 'tenant_id = :tenant'],
         ['whatsapp_atendimento', 'tenant_id = :tenant'],
         ['whatsapp_conversa', 'tenant_id = :tenant'],
         ['whatsapp_consentimento', 'tenant_id = :tenant'],
