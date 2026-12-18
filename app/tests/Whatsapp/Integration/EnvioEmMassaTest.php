@@ -156,24 +156,29 @@ final class EnvioEmMassaTest extends KernelTestCase
         $this->criar()->executar($this->colaboradorDe($this->tenant), $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
     }
 
-    #[TestDox('Um envio por vez: com uma agendada, criar outra (agendada ou não) é recusado; cancelada, libera; com a fila andando, agendar também é recusado')]
-    public function testUmEnvioPorVezComAgendada(): void
+    #[TestDox('Agendadas: duas diferentes passam; a repetida (mesmo modelo, valores e horário) é recusada; com a fila andando, o envio imediato segue recusado')]
+    public function testAgendadasDiferentesERepetida(): void
     {
         $this->contato('5561999990001', 'Ana');
         $modelo = $this->modelo();
-        $daqui = fn (string $quanto): \DateTimeImmutable => $this->relogio->now()->modify($quanto);
-        $agendada = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'], $daqui('+1 day')));
+        $amanha = $this->relogio->now()->modify('+1 day');
+        $agendar = fn (array $valores, \DateTimeImmutable $quando): CampanhaDoWhatsapp => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), $valores, $quando));
 
-        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::JA_AGENDADO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'])));
-        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::JA_AGENDADO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'], $daqui('+2 days'))));
-        self::assertSame($agendada, static::getContainer()->get(CampanhaDoWhatsappRepository::class)->pendenteDoEscritorio($this->tenant));
+        $primeira = $agendar(['Oi', 'mês'], $amanha);
+        $outroHorario = $agendar(['Oi', 'mês'], $amanha->modify('+1 hour'));
+        $outrosValores = $agendar(['Olá', 'mês'], $amanha);
+        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::REPETIDO, fn () => $agendar(['Oi', 'mês'], $amanha));
 
-        $this->controlar()->cancelar($this->primario, $this->tenant, (int) $agendada->getId());
-        $agora = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês']));
-        self::assertSame(SituacaoDaCampanha::Enviando, $agora->getSituacao());
+        self::assertSame(
+            [$primeira, $outrosValores, $outroHorario],
+            static::getContainer()->get(CampanhaDoWhatsappRepository::class)->agendadasDoEscritorio($this->tenant),
+            'da mais próxima para a mais distante',
+        );
 
-        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::EM_ANDAMENTO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'], $daqui('+1 day'))));
-        self::assertSame(0, $this->em->getRepository(CampanhaDoWhatsapp::class)->count(['tenant' => $this->tenant, 'situacao' => SituacaoDaCampanha::Agendada]));
+        $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
+        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::EM_ANDAMENTO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b'])));
+        $agendar(['Oi', 'mês'], $amanha->modify('+2 hours'));
+        self::assertCount(4, static::getContainer()->get(CampanhaDoWhatsappRepository::class)->agendadasDoEscritorio($this->tenant), 'agendar não espera a fila');
     }
 
     #[TestDox('Worker: o modelo sai com o nome de cada contato; a mensagem fica na conversa e o último da fila conclui a campanha')]
@@ -395,8 +400,6 @@ final class EnvioEmMassaTest extends KernelTestCase
         $dentro = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'], new \DateTimeImmutable('2026-12-17 14:00:00 UTC')));
         self::assertSame(SituacaoDaCampanha::Agendada, $dentro->getSituacao());
         self::assertSame(3_600_000, $this->fila->doTipo(IniciarCampanhaDoWhatsapp::class)[0]['espera']);
-        // Um envio por vez: o primeiro agendamento sai antes de marcar o outro.
-        $this->controlar()->cancelar($this->primario, $this->tenant, (int) $dentro->getId());
 
         // Sexta, 20h em Brasília: fora do horário, vai para segunda às 9h.
         $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês'], new \DateTimeImmutable('2026-12-18 23:00:00 UTC')));
@@ -418,10 +421,7 @@ final class EnvioEmMassaTest extends KernelTestCase
         self::assertSame(3_600_000, $this->fila->doTipo(IniciarCampanhaDoWhatsapp::class)[0]['espera']);
 
         $this->relogio->modify('+1 hour');
-        // Com a agendada pendente o criar recusa outra; a que segura a fila entra direto, como dado antigo.
-        $outra = CampanhaDoWhatsapp::nova($this->tenant, $modelo, ['Oi', 'mês'], ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], $this->primario, $this->relogio->now());
-        $this->em->persist($outra);
-        $this->em->flush();
+        $outra = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['Oi', 'mês']));
         $this->fila->enviadas = [];
         $this->iniciar()->executar((int) $agendada->getId());
         self::assertSame(FilaDaCampanha::ESPERA_DA_OUTRA_MS, $this->fila->doTipo(IniciarCampanhaDoWhatsapp::class)[0]['espera']);

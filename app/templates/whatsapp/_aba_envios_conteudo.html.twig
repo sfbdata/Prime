@@ -29,12 +29,7 @@
     {% set _aviso = 'Nenhum contato elegível neste público. Ajuste o público ou importe contatos.' %}
 {% endif %}
 {% set _pausada = _a and _a.situacao == 'pausada' %}
-{# Agendada (F112): a mesma barra da fila mostra o texto do agendamento do desenho, só com Cancelar; ao disparar, vira a fila. #}
-{% set _agendada = _a and _a.situacao == 'agendada' %}
-{% if _agendada %}
-    {% set _filaTxt = 'Campanha agendada para ' ~ _a.agendadaPara|date('d/m/Y H:i') ~ ', com ' ~ _a.total ~ ' destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.' %}
-    {% set _filaPct = 0 %}
-{% elseif _a %}
+{% if _a %}
     {% set _filaTxt = _pausada ? 'Pausado em ' ~ _a.feitos ~ ' de ' ~ _a.total : 'Enviando ' ~ min(_a.feitos + 1, _a.total) ~ ' de ' ~ _a.total ~ ' · próxima em ' ~ aba.ritmoEmSegundos ~ 's' %}
     {% set _filaPct = _a.total > 0 ? (_a.feitos * 100 / _a.total)|round : 0 %}
 {% endif %}
@@ -51,7 +46,8 @@
          data-ritmo="{{ aba.ritmoEmSegundos }}"
          data-limite="{{ _p.limite is null ? '' : _p.limite }}"
          data-contato="{{ _p.contato_da_previa ?? 'Cliente' }}"
-         data-andamento="{{ (_a ? _a.paraArray() : null)|json_encode|e('html_attr') }}">
+         data-andamento="{{ (_a ? _a.paraArray() : null)|json_encode|e('html_attr') }}"
+         data-agendadas="{{ aba.agendadas|map(_g => _g.paraArray())|json_encode|e('html_attr') }}">
     <div class="waH"><i class="bi bi-megaphone"></i>Envio em massa, pelas regras da Meta</div>
     <div class="waLin wa-ev-regras">
         <b class="wa-ev-regras-t">Antes de disparar, confira</b>
@@ -112,12 +108,22 @@
     <div class="waLin wa-ev-fila" data-ev-fila{{ _a ? '' : ' hidden' }}>
         <div class="wa-ev-fila-topo">
             <b class="wa-ev-fila-txt" data-ev-fila-txt>{{ _a ? _filaTxt : '' }}</b><span class="wa-ev-fila-esp"></span>
-            <button type="button" class="waB2" data-ev-pausar{{ _agendada ? ' hidden' }}><i class="bi {{ _pausada ? 'bi-play-fill' : 'bi-pause-fill' }}" data-ev-pausar-ic></i><span data-ev-pausar-txt>{{ _pausada ? 'Retomar' : 'Pausar' }}</span></button>
+            <button type="button" class="waB2" data-ev-pausar><i class="bi {{ _pausada ? 'bi-play-fill' : 'bi-pause-fill' }}" data-ev-pausar-ic></i><span data-ev-pausar-txt>{{ _pausada ? 'Retomar' : 'Pausar' }}</span></button>
             <button type="button" class="waB2 wa-ev-cancelar" data-ev-cancelar><i class="bi bi-x-circle"></i>Cancelar</button>
         </div>
-        <div class="wa-ev-barra" data-ev-barra-caixa{{ _agendada ? ' hidden' }}><div class="wa-ev-barra-v" data-ev-barra style="width:{{ _a ? _filaPct : 0 }}%;"></div></div>
+        <div class="wa-ev-barra"><div class="wa-ev-barra-v" data-ev-barra style="width:{{ _a ? _filaPct : 0 }}%;"></div></div>
     </div>
-    <div class="waLin wa-ev-final">
+    {# Agendadas (F112): cada uma na barra da fila do desenho (F115), com o texto do agendamento e só o Cancelar. O JS
+       remonta estas linhas (data-agendadas), acrescenta a que acabou de ser agendada e tira a cancelada ou a que disparou. #}
+    {% for _g in aba.agendadas %}
+        <div class="waLin wa-ev-fila wa-ev-agendada" data-ev-agendada="{{ _g.id }}">
+            <div class="wa-ev-fila-topo">
+                <b class="wa-ev-fila-txt">Campanha agendada para {{ _g.agendadaPara|date('d/m/Y H:i') }}, com {{ _g.total }} destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.</b><span class="wa-ev-fila-esp"></span>
+                <button type="button" class="waB2 wa-ev-cancelar" data-ev-cancelar-agendada><i class="bi bi-x-circle"></i>Cancelar</button>
+            </div>
+        </div>
+    {% endfor %}
+    <div class="waLin wa-ev-final" data-ev-final>
         <button type="button" class="waB1" data-ev-enviar{{ _p.elegiveis > 0 and _modelo ? '' : ' disabled' }}{{ _a ? ' hidden' : '' }}><i class="bi bi-send"></i>Enviar em fila</button>
         <span class="waNota wa-ev-aviso" data-ev-aviso aria-live="polite">{{ _aviso }}</span>
     </div>

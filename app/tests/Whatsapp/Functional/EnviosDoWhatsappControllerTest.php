@@ -141,19 +141,21 @@ final class EnviosDoWhatsappControllerTest extends JusPrimeWebTestCase
         self::assertSame(1, $andamento['total']);
         self::assertNotNull($andamento['agendadaPara']);
         self::assertSame($quando->getTimestamp(), (new \DateTimeImmutable($andamento['agendadaPara']))->getTimestamp());
-        // Um envio por vez: com a agendada pendente, nem outro agendamento nem o envio imediato; Cancelar libera.
+        // Outra agendada, em outro horário, passa; a repetida (mesmo modelo, valores e horário) é recusada; o envio
+        // imediato não espera a agendada. Cancelar tira só a agendada pedida.
         $this->postar('/whatsapp/envios/campanhas', ['modelo' => $modelo->getId(), 'agendadaPara' => $quando->modify('+1 day')->format('Y-m-d\TH:i:s.v\Z')], self::TOKEN);
+        self::assertResponseIsSuccessful();
+        $this->postar('/whatsapp/envios/campanhas', ['modelo' => $modelo->getId(), 'agendadaPara' => $quando->format('Y-m-d\TH:i:s.v\Z')], self::TOKEN);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(CriarCampanhaDoWhatsappUseCase::JA_AGENDADO, $this->json()['erro']);
+        self::assertSame(CriarCampanhaDoWhatsappUseCase::REPETIDO, $this->json()['erro']);
         $this->postar('/whatsapp/envios/campanhas', ['modelo' => $modelo->getId()], self::TOKEN);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSame(CriarCampanhaDoWhatsappUseCase::JA_AGENDADO, $this->json()['erro']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('enviando', $this->json()['andamento']['situacao']);
 
         $this->postar('/whatsapp/envios/campanhas/' . $andamento['id'] . '/cancelar', [], self::TOKEN);
         self::assertResponseIsSuccessful();
         self::assertSame('cancelada', $this->json()['andamento']['situacao']);
-        $this->postar('/whatsapp/envios/campanhas', ['modelo' => $modelo->getId()], self::TOKEN);
-        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->em->getRepository(CampanhaDoWhatsapp::class)->count(['tenant' => $tenant, 'situacao' => SituacaoDaCampanha::Agendada]));
     }
 
     #[TestDox('acompanhar, pausar, retomar e cancelar pelo servidor; ação que não cabe dá 422')]

@@ -68,6 +68,8 @@
 /* F115: fila de envio */
 .wa-ev .wa-ev-fila { display: block; background: #f3f8fb; }
 .wa-ev .wa-ev-fila-topo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 7px; }
+/* Agendada (F112): a mesma barra da fila, sem a barra de progresso embaixo. */
+.wa-ev .wa-ev-agendada .wa-ev-fila-topo { margin-bottom: 0; }
 .wa-ev .wa-ev-fila-txt { font-size: 13.5px; color: #0b3550; }
 .wa-ev .wa-ev-fila-esp { flex: 1; }
 .wa-ev .wa-ev-barra { height: 8px; background: #e6edf2; border-radius: 4px; overflow: hidden; }

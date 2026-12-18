@@ -58,15 +58,14 @@ class CampanhaDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
-     * A que ainda não terminou: agendada, enviando ou pausada. O escritório tem uma por vez (criar recusa outra), e a
-     * aba Envios mostra esta na barra da fila, com Cancelar.
+     * As agendadas do escritório, da mais próxima para a mais distante: a aba Envios mostra cada uma com Cancelar, e
+     * criar confere se o mesmo envio já está agendado.
+     *
+     * @return list<CampanhaDoWhatsapp>
      */
-    public function pendenteDoEscritorio(Tenant $tenant): ?CampanhaDoWhatsapp
+    public function agendadasDoEscritorio(Tenant $tenant): array
     {
-        return $this->findOneBy(
-            ['tenant' => $tenant, 'situacao' => [SituacaoDaCampanha::Agendada, SituacaoDaCampanha::Enviando, SituacaoDaCampanha::Pausada]],
-            ['id' => 'ASC'],
-        );
+        return $this->findBy(['tenant' => $tenant, 'situacao' => SituacaoDaCampanha::Agendada], ['agendadaPara' => 'ASC', 'id' => 'ASC']);
     }
 
     /** @return list<CampanhaDoWhatsapp> as mais recentes primeiro */

@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\DTO\AbaDeEnviosOutput;
 use App\Whatsapp\DTO\AndamentoDaCampanhaOutput;
+use App\Whatsapp\Entity\CampanhaDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Envio\FilaDaCampanha;
 use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
@@ -23,7 +24,8 @@ use App\Whatsapp\Service\PrimarioDoWhatsapp;
  * - Modelos: os aprovados que já estão na Meta (os únicos que a campanha aceita), na ordem do repositório, com o texto,
  *   quantas variáveis `{{n}}` ele tem e os exemplos de cada uma (os campos das variáveis e a prévia a cada tecla).
  * - Prévia e KPIs: do primeiro modelo da lista (sem modelo, só os números).
- * - Andamento: o envio do escritório que ainda não terminou (agendado, enviando ou pausado), se houver.
+ * - Andamento: o envio que segura a fila do escritório (enviando ou pausado), se houver.
+ * - Agendadas: todas as do escritório, da mais próxima para a mais distante, cada uma com Cancelar na aba.
  */
 final readonly class ObterAbaDeEnviosUseCase
 {
@@ -47,7 +49,7 @@ final readonly class ObterAbaDeEnviosUseCase
             $this->modelos->aprovados($tenant),
             static fn (ModeloDoWhatsapp $m): bool => null !== $m->getMetaId() && $m->getSituacao()->podeSerEnviado(),
         ));
-        $pendente = $this->campanhas->pendenteDoEscritorio($tenant);
+        $ativa = $this->campanhas->ativaDoEscritorio($tenant);
 
         return new AbaDeEnviosOutput(
             array_map(static fn (ModeloDoWhatsapp $m): array => [
@@ -59,7 +61,8 @@ final readonly class ObterAbaDeEnviosUseCase
                 'exemplos' => $m->getExemplos() ?? [],
             ], $modelos),
             $this->prever->executar($usuario, $tenant, [] === $modelos ? null : $modelos[0]->getId()),
-            null === $pendente ? null : AndamentoDaCampanhaOutput::daConsulta($this->consultar->executar($usuario, $tenant, (int) $pendente->getId())),
+            null === $ativa ? null : AndamentoDaCampanhaOutput::daConsulta($this->consultar->executar($usuario, $tenant, (int) $ativa->getId())),
+            array_map(fn (CampanhaDoWhatsapp $c): AndamentoDaCampanhaOutput => AndamentoDaCampanhaOutput::daConsulta($this->consultar->executar($usuario, $tenant, (int) $c->getId())), $this->campanhas->agendadasDoEscritorio($tenant)),
             intdiv(FilaDaCampanha::RITMO_MS, 1000),
         );
     }

@@ -13,7 +13,6 @@ use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\MotivoForaDoEnvio;
-use App\Whatsapp\Enum\SituacaoDaCampanha;
 use App\Whatsapp\Envio\FilaDaCampanha;
 use App\Whatsapp\Envio\PublicoDoEnvio;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
@@ -31,9 +30,9 @@ use Psr\Clock\ClockInterface;
  *
  * 1. Só o primário (§5), com o WhatsApp conectado e um modelo aprovado que já está na Meta. Cada variável recebe um
  *    valor (até 1.024 caracteres; `{nome}` vira o nome de cada contato). A data do agendamento fica no futuro.
- * 2. O escritório tem um envio por vez: com outra campanha agendada, enviando ou pausada, criar outra (agendada ou
- *    não) é recusado; a aba Envios mostra a pendente com Cancelar. A fila do escritório fica travada na transação,
- *    para duas requisições juntas (o clique duplo) não abrirem dois envios.
+ * 2. O escritório tem uma fila por vez: com outra campanha enviando ou pausada, o envio imediato é recusado (o
+ *    agendado espera a vez sozinho). O mesmo envio (modelo, valores e horário) não é agendado duas vezes. A fila do
+ *    escritório fica travada na transação, para duas requisições juntas (o clique duplo) não abrirem dois envios.
  * 3. Cada contato vira um destino: na fila, ou fora com o motivo (descadastro, bloqueio, sem número, conversa
  *    arquivada). O consentimento não tira ninguém (B14). Ninguém elegível: nada é gravado.
  * 4. A trilha registra (sem o texto) e a fila recebe os contatos com o ritmo, ou a mensagem do agendamento, na mesma
@@ -45,7 +44,7 @@ final readonly class CriarCampanhaDoWhatsappUseCase
 
     public const EM_ANDAMENTO = 'Já há um envio em andamento. Aguarde terminar, ou cancele, para começar outro.';
 
-    public const JA_AGENDADO = 'Já há um envio agendado. Cancele o agendamento para começar outro.';
+    public const REPETIDO = 'Este envio já está agendado para esse horário.';
 
     private const LOTE = 200;
 
@@ -88,9 +87,11 @@ final readonly class CriarCampanhaDoWhatsappUseCase
     private function criar(User $usuario, Tenant $tenant, ModeloDoWhatsapp $modelo, array $valores, ?\DateTimeImmutable $agendadaPara, \DateTimeImmutable $agora): CampanhaDoWhatsapp|string
     {
         $this->campanhas->travarAFilaDoEscritorio($tenant);
-        $pendente = $this->campanhas->pendenteDoEscritorio($tenant);
-        if (null !== $pendente) {
-            return SituacaoDaCampanha::Agendada === $pendente->getSituacao() ? self::JA_AGENDADO : self::EM_ANDAMENTO;
+        if (null === $agendadaPara && null !== $this->campanhas->ativaDoEscritorio($tenant)) {
+            return self::EM_ANDAMENTO;
+        }
+        if (null !== $agendadaPara && $this->jaAgendado($tenant, $modelo, $valores, $agendadaPara)) {
+            return self::REPETIDO;
         }
         $avaliados = $this->publico->avaliar($tenant);
         if ([] === array_filter($avaliados, static fn (array $a): bool => null === $a['motivo'])) {
@@ -112,6 +113,23 @@ final readonly class CriarCampanhaDoWhatsappUseCase
             : $this->fila->agendarInicio($campanha, $agendadaPara, $agora);
 
         return $campanha;
+    }
+
+    /**
+     * O mesmo envio já agendado no escritório: o mesmo modelo, os mesmos valores e o mesmo horário.
+     *
+     * @param list<string> $valores
+     */
+    private function jaAgendado(Tenant $tenant, ModeloDoWhatsapp $modelo, array $valores, \DateTimeImmutable $agendadaPara): bool
+    {
+        foreach ($this->campanhas->agendadasDoEscritorio($tenant) as $agendada) {
+            if ($agendada->getModelo() === $modelo && $agendada->getVariaveis() === $valores
+                && $agendada->getAgendadaPara()?->getTimestamp() === $agendadaPara->getTimestamp()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function modeloParaEnviar(Tenant $tenant, int $modeloId): ModeloDoWhatsapp

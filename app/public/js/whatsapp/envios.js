@@ -7,8 +7,9 @@
    - Fila (F115): o estado vem do servidor; enquanto envia, é consultado no ritmo da fila ("próxima em Ns").
      Pausar, Retomar e Cancelar são pedidos ao servidor. Recusa do servidor (403, 409, 422) para a consulta e aparece
      na nota; só a falha de rede tenta de novo.
-   - Agendada (F112): a mesma barra mostra "Campanha agendada para ..." só com Cancelar, e é consultada a cada minuto;
-     quando o servidor dispara, vira a fila. Com agendada ou fila, Enviar teste, Agendar e Enviar em fila saem.
+   - Agendadas (F112): cada uma na barra da fila do desenho (F115), com "Campanha agendada para ..." e só o Cancelar,
+     consultadas a cada minuto: a cancelada ou concluída sai; a que o servidor disparou vira a fila. Agendada não
+     esconde nem trava botão nenhum (Enviar teste, Agendar e Enviar em fila só saem com a fila ativa, como no desenho).
    - Enviar teste (F111): o modelo vai ao número do escritório; o resultado aparece na nota, como no desenho.
    - Agendar envio (F112): o prompt() do desenho vira um campo de data e hora na própria caixa; o servidor agenda.
    - Importar (F113): a declaração libera "Escolher a planilha"; a planilha sobe e as contagens voltam na nota.
@@ -30,7 +31,7 @@
     const FALHA = 'Não foi possível falar com o servidor agora. Tente de novo.';
     const SEM_ELEGIVEL = 'Nenhum contato elegível neste público. Ajuste o público ou importe contatos.';
     const CANCELADA = 'Campanha cancelada. O que já saiu permanece registrado.';
-    const ATIVAS = ['agendada', 'enviando', 'pausada'];
+    const ATIVAS = ['enviando', 'pausada'];
     const CONSULTA_DA_AGENDADA = 60;
 
     const lerJson = (texto) => {
@@ -43,6 +44,8 @@
 
     const estado = {
         andamento: lerJson(D.andamento),
+        agendadas: lerJson(D.agendadas) || [],
+        relogioDasAgendadas: null,
         elegiveis: parseInt(($('[data-ev-kpi="elegiveis"] .waKpiV') || {}).textContent, 10) || 0,
         limite: D.limite === '' || D.limite === undefined ? null : parseInt(D.limite, 10),
         contato: D.contato || 'Cliente',
@@ -249,14 +252,6 @@
         }
         const a = estado.andamento;
         const pausada = a.situacao === 'pausada';
-        const agendada = a.situacao === 'agendada';
-        $('[data-ev-pausar]').hidden = agendada;
-        $('[data-ev-barra-caixa]').hidden = agendada;
-        if (agendada) {
-            $('[data-ev-fila-txt]').textContent = textoDaAgendada(a);
-
-            return;
-        }
         $('[data-ev-fila-txt]').textContent = pausada
             ? 'Pausado em ' + a.feitos + ' de ' + a.total
             : 'Enviando ' + Math.min(a.feitos + 1, a.total) + ' de ' + a.total + ' · próxima em ' + RITMO + 's';
@@ -265,13 +260,11 @@
         $('[data-ev-pausar-txt]').textContent = pausada ? 'Retomar' : 'Pausar';
     };
 
-    // Consulta o servidor: no ritmo da fila enquanto envia; a cada minuto enquanto agendada (para virar a fila quando
-    // o servidor disparar). Recusa do servidor (sem acesso, desconectado, envio não encontrado) para e vai para a nota;
-    // só a falha de rede tenta de novo.
+    // Consulta o servidor no ritmo da fila enquanto envia. Recusa do servidor (sem acesso, desconectado, envio não
+    // encontrado) para e vai para a nota; só a falha de rede tenta de novo.
     const acompanhar = () => {
         clearTimeout(estado.relogio);
-        const situacao = ativa() ? estado.andamento.situacao : '';
-        if (situacao !== 'enviando' && situacao !== 'agendada') {
+        if (!ativa() || estado.andamento.situacao !== 'enviando') {
             return;
         }
         estado.relogio = setTimeout(async () => {
@@ -288,7 +281,93 @@
             } else {
                 resultado(r.erro, true);
             }
-        }, (situacao === 'agendada' ? CONSULTA_DA_AGENDADA : RITMO) * 1000);
+        }, RITMO * 1000);
+    };
+
+    /* ----------------------------------------------------------- agendadas ---- */
+    // Uma linha por agendada, com a barra da fila do desenho (sem a barra de progresso) e só o Cancelar vermelho.
+    const pintarAgendadas = () => {
+        $$('[data-ev-agendada]').forEach((linha) => linha.remove());
+        const depois = $('[data-ev-final]');
+        estado.agendadas.forEach((g) => {
+            const linha = document.createElement('div');
+            linha.className = 'waLin wa-ev-fila wa-ev-agendada';
+            linha.setAttribute('data-ev-agendada', String(g.id));
+            const topo = document.createElement('div');
+            topo.className = 'wa-ev-fila-topo';
+            const texto = document.createElement('b');
+            texto.className = 'wa-ev-fila-txt';
+            texto.textContent = textoDaAgendada(g);
+            const espaco = document.createElement('span');
+            espaco.className = 'wa-ev-fila-esp';
+            const cancelar = document.createElement('button');
+            cancelar.type = 'button';
+            cancelar.className = 'waB2 wa-ev-cancelar';
+            cancelar.setAttribute('data-ev-cancelar-agendada', '');
+            const icone = document.createElement('i');
+            icone.className = 'bi bi-x-circle';
+            cancelar.append(icone, 'Cancelar');
+            cancelar.addEventListener('click', () => cancelarAgendada(g.id));
+            topo.append(texto, espaco, cancelar);
+            linha.append(topo);
+            raiz.insertBefore(linha, depois);
+        });
+    };
+
+    // O que o servidor diz de uma agendada: segue agendada, saiu (cancelada ou concluída) ou disparou (vira a fila).
+    const receberAgendada = (g) => {
+        if (g.situacao === 'agendada') {
+            estado.agendadas = estado.agendadas.map((x) => (x.id === g.id ? g : x));
+        } else {
+            estado.agendadas = estado.agendadas.filter((x) => x.id !== g.id);
+            if (ATIVAS.indexOf(g.situacao) >= 0 && !ativa()) {
+                receber(g);
+            }
+        }
+        pintarAgendadas();
+    };
+
+    const cancelarAgendada = async (id) => {
+        if (estado.ocupado) {
+            return;
+        }
+        estado.ocupado = true;
+        const r = await pedir('POST', comId(D.urlControlar, id, 'cancelar'), {});
+        estado.ocupado = false;
+        if (!r.ok) {
+            resultado(r.erro, true);
+
+            return;
+        }
+        resultado(CANCELADA);
+        receberAgendada(r.dados.andamento);
+    };
+
+    // A cada minuto, cada agendada é conferida no servidor. Recusa do servidor para e vai para a nota; só a falha de
+    // rede tenta de novo.
+    const acompanharAgendadas = () => {
+        clearTimeout(estado.relogioDasAgendadas);
+        if (!estado.agendadas.length) {
+            return;
+        }
+        estado.relogioDasAgendadas = setTimeout(async () => {
+            if (document.hidden) {
+                acompanharAgendadas();
+
+                return;
+            }
+            for (const g of estado.agendadas.slice()) {
+                const r = await pedir('GET', comId(D.urlCampanha, g.id));
+                if (r.ok && r.dados.andamento) {
+                    receberAgendada(r.dados.andamento);
+                } else if (r.status !== 0) {
+                    resultado(r.erro, true);
+
+                    return;
+                }
+            }
+            acompanharAgendadas();
+        }, CONSULTA_DA_AGENDADA * 1000);
     };
 
     // O andamento que o servidor devolveu: a barra, ou o texto do fim (concluída ou cancelada).
@@ -407,7 +486,10 @@
         }
         quando.hidden = true;
         resultado('');
-        receber(r.dados.andamento);
+        estado.agendadas = estado.agendadas.concat([r.dados.andamento])
+            .sort((x, y) => String(x.agendadaPara).localeCompare(String(y.agendadaPara)) || x.id - y.id);
+        pintarAgendadas();
+        acompanharAgendadas();
     });
 
     /* ------------------------------------------------------------ importar ---- */
@@ -447,4 +529,6 @@
     montarCampos();
     pintarFila();
     acompanhar();
+    pintarAgendadas();
+    acompanharAgendadas();
 })();

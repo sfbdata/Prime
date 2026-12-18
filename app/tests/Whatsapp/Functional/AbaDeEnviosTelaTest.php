@@ -209,36 +209,51 @@ final class AbaDeEnviosTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $c->filter('button[data-ev-enviar][disabled]'));
     }
 
-    #[TestDox('agendada: a barra da fila mostra o texto do agendamento (F112) só com Cancelar; teste, agendar e enviar saem')]
-    public function testComAgendada(): void
+    #[TestDox('agendadas: cada uma na barra da fila do desenho (F112/F115), da mais próxima para a mais distante, com o texto e só o Cancelar; nenhum botão some')]
+    public function testComAgendadas(): void
     {
         $tenant = $this->cenario();
         $modelo = $this->modelo($tenant, 'atualizacao_processual');
         $contatos = [$this->contato($tenant, 'Maria Souza'), $this->contato($tenant, 'João Lima')];
-        $agora = new \DateTimeImmutable();
-        $campanha = CampanhaDoWhatsapp::nova($tenant, $modelo, [], ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], null, $agora, new \DateTimeImmutable('2099-12-19 09:30:00'));
-        $this->em->persist($campanha);
-        foreach ($contatos as $i => $contato) {
-            $this->em->persist(DestinoDaCampanha::naFila($campanha, $contato, $i, $agora));
-        }
-        $campanha->definirTotal(2);
-        $this->em->flush();
+        $depois = $this->agendada($tenant, $modelo, $contatos, '2099-12-20 14:00:00');
+        $antes = $this->agendada($tenant, $modelo, $contatos, '2099-12-19 09:30:00');
 
         $c = $this->aba();
 
-        self::assertCount(1, $c->filter('section.wa-ev > .wa-ev-fila[data-ev-fila]:not([hidden])'));
+        $linhas = $c->filter('section.wa-ev > .waLin.wa-ev-fila.wa-ev-agendada[data-ev-agendada]');
+        self::assertSame([(string) $antes->getId(), (string) $depois->getId()], $linhas->each(static fn (Crawler $n): string => (string) $n->attr('data-ev-agendada')));
         self::assertSame(
-            'Campanha agendada para 19/12/2099 09:30, com 2 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.',
-            $c->filter('section.wa-ev > .wa-ev-fila > .wa-ev-fila-topo > [data-ev-fila-txt]')->text(),
+            [
+                'Campanha agendada para 19/12/2099 09:30, com 2 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.',
+                'Campanha agendada para 20/12/2099 14:00, com 2 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.',
+            ],
+            $c->filter('.wa-ev-agendada > .wa-ev-fila-topo > b.wa-ev-fila-txt')->each(static fn (Crawler $n): string => $n->text()),
         );
-        self::assertCount(1, $c->filter('.wa-ev-fila-topo > button.wa-ev-cancelar[data-ev-cancelar]:not([hidden])'));
-        self::assertCount(1, $c->filter('.wa-ev-fila-topo > button[data-ev-pausar][hidden]'));
-        self::assertCount(1, $c->filter('.wa-ev-fila > .wa-ev-barra[data-ev-barra-caixa][hidden]'));
+        self::assertCount(2, $c->filter('.wa-ev-agendada > .wa-ev-fila-topo > button.waB2.wa-ev-cancelar[data-ev-cancelar-agendada]'));
+        self::assertCount(0, $c->filter('.wa-ev-agendada [data-ev-pausar], .wa-ev-agendada .wa-ev-barra'));
+        self::assertCount(1, $c->filter('section.wa-ev > [data-ev-fila][hidden]'), 'a fila do envio imediato continua escondida');
+        self::assertCount(1, $c->filter('section.wa-ev > .wa-ev-agendada + .wa-ev-agendada + .wa-ev-final'), 'logo antes de Enviar em fila');
         foreach (['[data-ev-teste]', '[data-ev-agendar]', '[data-ev-enviar]'] as $botao) {
-            self::assertCount(1, $c->filter($botao . '[hidden]'), $botao . ' sai com a agendada');
+            self::assertCount(0, $c->filter($botao . '[hidden]'), $botao . ' continua com agendada');
         }
-        $andamento = json_decode((string) $c->filter('[data-wa-envios]')->attr('data-andamento'), true);
-        self::assertSame(['id' => $campanha->getId(), 'situacao' => 'agendada'], ['id' => $andamento['id'], 'situacao' => $andamento['situacao']]);
+        self::assertCount(0, $c->filter('[data-ev-enviar][disabled]'));
+        $agendadas = json_decode((string) $c->filter('[data-wa-envios]')->attr('data-agendadas'), true);
+        self::assertSame([$antes->getId(), $depois->getId()], array_column($agendadas, 'id'));
+    }
+
+    #[TestDox('agendadas são do escritório: as de outro escritório não aparecem')]
+    public function testAgendadasDeOutroEscritorio(): void
+    {
+        $outro = $this->escritorio();
+        $this->conexaoConectada($outro, 'PN' . uniqid(), 'WABA' . uniqid());
+        $this->agendada($outro, $this->modelo($outro, 'de_fora'), [$this->contato($outro, 'Pedro')], '2099-12-19 09:30:00');
+        $tenant = $this->cenario();
+        $this->modelo($tenant, 'atualizacao_processual');
+
+        $c = $this->aba();
+
+        self::assertCount(0, $c->filter('[data-ev-agendada]'));
+        self::assertSame('[]', $c->filter('[data-wa-envios]')->attr('data-agendadas'));
     }
 
     #[TestDox('modelo sem variável: a linha dos campos existe vazia e escondida')]
@@ -396,6 +411,21 @@ final class AbaDeEnviosTelaTest extends JusPrimeWebTestCase
     {
         $agora = new \DateTimeImmutable();
         $campanha = CampanhaDoWhatsapp::nova($tenant, $modelo, [], ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], null, $agora);
+        $this->em->persist($campanha);
+        foreach ($contatos as $i => $contato) {
+            $this->em->persist(DestinoDaCampanha::naFila($campanha, $contato, $i, $agora));
+        }
+        $campanha->definirTotal(\count($contatos));
+        $this->em->flush();
+
+        return $campanha;
+    }
+
+    /** @param list<ContatoDoWhatsapp> $contatos */
+    private function agendada(Tenant $tenant, ModeloDoWhatsapp $modelo, array $contatos, string $quando): CampanhaDoWhatsapp
+    {
+        $agora = new \DateTimeImmutable();
+        $campanha = CampanhaDoWhatsapp::nova($tenant, $modelo, [], ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], null, $agora, new \DateTimeImmutable($quando));
         $this->em->persist($campanha);
         foreach ($contatos as $i => $contato) {
             $this->em->persist(DestinoDaCampanha::naFila($campanha, $contato, $i, $agora));

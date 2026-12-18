@@ -24,7 +24,7 @@ No.prototype.insertBefore = function (novo, referencia) {
 
 const ANDAMENTO = { id: 7, situacao: 'enviando', modelo: 'atualizacao_processual', feitos: 0, total: 2, enviadas: 0, agendadaPara: null };
 
-function ambiente(rotas = {}, { andamento = null, confirmar = true, elegiveis = '2' } = {}) {
+function ambiente(rotas = {}, { andamento = null, agendadas = [], confirmar = true, elegiveis = '2' } = {}) {
     const opcao = (v, r, categoria, texto, variaveis = 0, exemplos = []) => {
         const o = no({ tag: 'option', value: v, 'data-categoria': categoria, 'data-texto': texto, 'data-variaveis': String(variaveis), 'data-exemplos': JSON.stringify(exemplos) });
         o.textContent = r;
@@ -44,7 +44,7 @@ function ambiente(rotas = {}, { andamento = null, confirmar = true, elegiveis = 
         'data-wa-envios': '', 'data-url-previa': '/previa', 'data-url-criar': '/criar', 'data-url-campanha': '/c/__ID__',
         'data-url-controlar': '/c/__ID__/__ACAO__', 'data-url-teste': '/teste', 'data-url-importar': '/importar',
         'data-url-modelo-planilha': '/modelo.csv', 'data-token': 'TK', 'data-ritmo': '3', 'data-limite': '',
-        'data-andamento': JSON.stringify(andamento), 'data-contato': 'Ana',
+        'data-andamento': JSON.stringify(andamento), 'data-agendadas': JSON.stringify(agendadas), 'data-contato': 'Ana',
     },
     no({}, modelo, no({ 'data-ev-categoria': '' }, 'Categoria utilidade.')),
     no({ 'data-ev-campos': '', hidden: '' }, no({ 'data-ev-campos-l': '' }), no({ class: 'waNota' }, 'Escreva {nome} num campo e ele vira o nome de cada contato.')),
@@ -55,8 +55,8 @@ function ambiente(rotas = {}, { andamento = null, confirmar = true, elegiveis = 
     no({ 'data-ev-fora': '' }, 'Contato bloqueado'),
     no({ 'data-ev-imp-h': '' }),
     no({}, no({ tag: 'input', 'data-ev-decl': '' }), no({ 'data-ev-escolher': '' }, arquivo), no({ tag: 'button', 'data-ev-modelo-planilha': '' }), no({ 'data-ev-imp-txt': '' }, 'Marque a declaração para liberar a importação.')),
-    no({ 'data-ev-fila': '', hidden: '' }, no({ 'data-ev-fila-txt': '' }), no({ tag: 'button', 'data-ev-pausar': '' }, no({ tag: 'i', 'data-ev-pausar-ic': '' }), no({ 'data-ev-pausar-txt': '' }, 'Pausar')), no({ tag: 'button', 'data-ev-cancelar': '' }), no({ 'data-ev-barra-caixa': '' }, barra)),
-    no({}, no({ tag: 'button', 'data-ev-enviar': '' }), no({ 'data-ev-aviso': '' })));
+    no({ 'data-ev-fila': '', hidden: '' }, no({ 'data-ev-fila-txt': '' }), no({ tag: 'button', 'data-ev-pausar': '' }, no({ tag: 'i', 'data-ev-pausar-ic': '' }), no({ 'data-ev-pausar-txt': '' }, 'Pausar')), no({ tag: 'button', 'data-ev-cancelar': '' }), barra),
+    no({ 'data-ev-final': '' }, no({ tag: 'button', 'data-ev-enviar': '' }), no({ 'data-ev-aviso': '' })));
 
     const envios = []; const perguntas = []; const relogios = []; const location = { href: '' };
     const documento = {
@@ -80,6 +80,7 @@ function ambiente(rotas = {}, { andamento = null, confirmar = true, elegiveis = 
 }
 
 const nota = (a) => a.$('[data-ev-imp-txt]').textContent;
+const linhasAgendadas = (a) => a.raiz.querySelectorAll('[data-ev-agendada]').map((l) => [l.getAttribute('data-ev-agendada'), l.querySelector('b').textContent]);
 
 test('sem a aba na página o script não faz nada', () => {
     vm.runInContext(readFileSync(ARQUIVO, 'utf8'), vm.createContext({ document: { querySelector: () => null } }));
@@ -220,10 +221,9 @@ test('Agendar envio: abre o campo de data e hora (amanhã 09:30), agenda no serv
     assert.equal(corpo.modelo, 1);
     assert.equal(corpo.agendadaPara, new Date('2026-12-19T09:30').toISOString());
     assert.equal(a.$('[data-ev-quando]').hidden, true);
-    assert.equal(a.$('[data-ev-fila]').hidden, false, 'a agendada aparece na barra da fila');
-    assert.equal(a.$('[data-ev-fila-txt]').textContent, 'Campanha agendada para 19/12/2026 09:30, com 2 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.');
-    assert.equal(a.$('[data-ev-agendar]').hidden, true);
-    assert.equal(a.$('[data-ev-enviar]').hidden, true);
+    assert.equal(a.$('[data-ev-fila]').hidden, true, 'a fila do envio imediato não muda');
+    assert.deepEqual(linhasAgendadas(a), [['7', 'Campanha agendada para 19/12/2026 09:30, com 2 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.']]);
+    assert.deepEqual(['[data-ev-teste]', '[data-ev-agendar]', '[data-ev-enviar]'].map((b) => a.$(b).hidden), [false, false, false]);
 });
 
 test('Agendar sem elegíveis não abre o campo (como o desenho)', async () => {
@@ -349,42 +349,60 @@ test('com campo vazio nada vai ao servidor; voltar a um modelo sem variáveis ti
 });
 
 const AGENDADA = { ...ANDAMENTO, situacao: 'agendada', total: 3, agendadaPara: '2026-12-19T09:30:00-03:00' };
+const OUTRA = { ...ANDAMENTO, id: 8, situacao: 'agendada', total: 3, agendadaPara: '2026-12-20T14:00:00-03:00' };
 
-test('agendada ao abrir: a barra mostra o texto do agendamento só com Cancelar; Enviar teste, Agendar e Enviar em fila saem', () => {
-    const a = ambiente({}, { andamento: AGENDADA });
+test('agendadas ao abrir: uma linha da barra da fila para cada, com o texto do F112 e só o Cancelar; nenhum botão some', () => {
+    const a = ambiente({}, { agendadas: [AGENDADA, OUTRA] });
 
-    assert.equal(a.$('[data-ev-fila]').hidden, false);
-    assert.equal(a.$('[data-ev-fila-txt]').textContent, 'Campanha agendada para 19/12/2026 09:30, com 3 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.');
-    assert.equal(a.$('[data-ev-pausar]').hidden, true);
-    assert.equal(a.$('[data-ev-barra-caixa]').hidden, true);
-    assert.equal(a.$('[data-ev-cancelar]').hidden, false);
-    assert.deepEqual(['[data-ev-teste]', '[data-ev-agendar]', '[data-ev-enviar]'].map((b) => a.$(b).hidden), [true, true, true]);
-    assert.equal(a.relogios[0].ms, 60000, 'agendada: consulta a cada minuto');
+    assert.deepEqual(linhasAgendadas(a), [
+        ['7', 'Campanha agendada para 19/12/2026 09:30, com 3 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.'],
+        ['8', 'Campanha agendada para 20/12/2026 14:00, com 3 destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.'],
+    ]);
+    assert.equal(a.raiz.querySelectorAll('[data-ev-agendada] [data-ev-cancelar-agendada]').length, 2);
+    assert.equal(a.$('[data-ev-fila]').hidden, true);
+    assert.deepEqual(['[data-ev-teste]', '[data-ev-agendar]', '[data-ev-enviar]'].map((b) => a.$(b).hidden), [false, false, false]);
+    assert.equal(a.$('[data-ev-enviar]').disabled, false);
+    const final = a.$('[data-ev-final]');
+    assert.equal(a.raiz.childNodes.indexOf(a.raiz.querySelectorAll('[data-ev-agendada]')[1]) + 1, a.raiz.childNodes.indexOf(final), 'as agendadas ficam logo antes de Enviar em fila');
+    assert.deepEqual(a.relogios.map((f) => f.ms), [60000], 'agendadas: consulta a cada minuto');
 });
 
-test('Cancelar a agendada: pedido ao servidor, a barra sai e Agendar e Enviar em fila voltam', async () => {
-    const a = ambiente({
-        '/c/7/cancelar': [{ status: 200, dados: { andamento: { ...AGENDADA, situacao: 'cancelada' } } }],
-        '/previa?modelo=1': [{ status: 200, dados: { elegiveis: 2, fora: 0, limite: null, previa: 'Olá.', fora_por_motivo: [] } }],
-    }, { andamento: AGENDADA });
-    await a.$('[data-ev-cancelar]').click();
+test('Cancelar uma agendada: pedido ao servidor só daquela, e só ela sai', async () => {
+    const a = ambiente({ '/c/7/cancelar': [{ status: 200, dados: { andamento: { ...AGENDADA, situacao: 'cancelada' } } }] }, { agendadas: [AGENDADA, OUTRA] });
+    await a.$('[data-ev-agendada="7"] [data-ev-cancelar-agendada]').click();
     await esperar();
 
     assert.deepEqual(a.posts().map((p) => p.url), ['/c/7/cancelar']);
-    assert.equal(a.$('[data-ev-fila]').hidden, true);
+    assert.deepEqual(linhasAgendadas(a).map((l) => l[0]), ['8']);
     assert.equal(nota(a), 'Campanha cancelada. O que já saiu permanece registrado.');
-    assert.deepEqual(['[data-ev-teste]', '[data-ev-agendar]', '[data-ev-enviar]'].map((b) => a.$(b).hidden), [false, false, false]);
 });
 
-test('quando o servidor dispara a agendada, a barra vira a fila normal', async () => {
-    const a = ambiente({ '/c/7': [{ status: 200, dados: { andamento: { ...AGENDADA, situacao: 'enviando', feitos: 1 } } }] }, { andamento: AGENDADA });
+test('a cada minuto: a agendada que o servidor disparou vira a fila; a que segue agendada fica', async () => {
+    const a = ambiente({
+        '/c/7': [{ status: 200, dados: { andamento: { ...AGENDADA, situacao: 'enviando', feitos: 1 } } }],
+        '/c/8': [{ status: 200, dados: { andamento: OUTRA } }],
+    }, { agendadas: [AGENDADA, OUTRA] });
     await a.relogios.shift()();
     await esperar();
 
+    assert.deepEqual(linhasAgendadas(a).map((l) => l[0]), ['8']);
+    assert.equal(a.$('[data-ev-fila]').hidden, false);
     assert.equal(a.$('[data-ev-fila-txt]').textContent, 'Enviando 2 de 3 · próxima em 3s');
-    assert.equal(a.$('[data-ev-pausar]').hidden, false);
-    assert.equal(a.$('[data-ev-barra-caixa]').hidden, false);
-    assert.equal(a.relogios[0].ms, 3000, 'enviando: no ritmo da fila');
+    assert.deepEqual(a.relogios.map((f) => f.ms).sort(), [3000, 60000], 'a fila no ritmo; a agendada que sobrou, a cada minuto');
+});
+
+test('a cada minuto: recusa do servidor para a consulta das agendadas e vai para a nota; falha de rede tenta de novo', async () => {
+    const a = ambiente({ '/c/7': [{ status: 422, dados: { erro: 'Envio não encontrado.' } }] }, { agendadas: [AGENDADA] });
+    await a.relogios.shift()();
+    await esperar();
+    assert.equal(a.relogios.length, 0);
+    assert.equal(nota(a), 'Envio não encontrado.');
+
+    const rede = ambiente({ '/c/7': ['rede'] }, { agendadas: [AGENDADA] });
+    await rede.relogios.shift()();
+    await esperar();
+    assert.equal(rede.relogios.length, 1);
+    assert.deepEqual(linhasAgendadas(rede).map((l) => l[0]), ['7']);
 });
 
 test('acompanhar: recusa do servidor (403, 409, 422) para a consulta e vai para a nota; falha de rede tenta de novo', async () => {
