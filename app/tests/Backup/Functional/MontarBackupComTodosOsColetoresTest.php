@@ -19,6 +19,7 @@ use App\Backup\Coletor\ColetorDoPerfil;
 use App\Backup\Coletor\ColetorDoPonto;
 use App\Backup\Coletor\ColetorDoServiceDesk;
 use App\Backup\Coletor\ColetorDoTrabalhoExterno;
+use App\Backup\Coletor\ColetorDoWhatsapp;
 use App\Backup\Service\DadosDaPastaParaBackup;
 use App\Backup\Service\ZipDoBackup;
 use App\Backup\UseCase\MontarBackupUseCase;
@@ -37,6 +38,7 @@ use App\ServiceDesk\Entity\ChamadoDeSuporte;
 use App\ServiceDesk\Enum\PrioridadeDoChamado;
 use App\ServiceDesk\Enum\TipoDeChamado;
 use App\Tarefa\Service\AcessoAMeta;
+use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -92,6 +94,7 @@ final class MontarBackupComTodosOsColetoresTest extends KernelTestCase
             new ColetorDoPonto($permissao, $c->get(RegistroPontoRepository::class), $em, $lote),
             new ColetorDoTrabalhoExterno($permissao, $em, $lote),
             new ColetorDoServiceDesk($permissao, $em, $lote),
+            new ColetorDoWhatsapp($permissao, $c->get(PrimarioDoWhatsapp::class), $acesso, $escopo, $em, $lote, $lote),
             new ColetorDoPerfil($em),
         ];
 

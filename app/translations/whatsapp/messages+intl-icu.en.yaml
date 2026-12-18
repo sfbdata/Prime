@@ -26,3 +26,210 @@ whatsapp:
         termos: Check the four statements to continue.
         ja_conectado: The office already has a connected number. To change it, disconnect the current one first.
         em_andamento: Another acceptance for this office was just recorded. Reload the page to see the connection.
+    # ---- PR 1.2 (aba Conexão e plano B do Master)
+    conexao:
+        ok:
+            conectado: Number connected.
+            desconectado: Number disconnected. Conversations and records are kept.
+            horario: Service hours saved.
+            automaticas: Automatic messages saved.
+            nome: Name sent to Meta. It stays under review until Meta approves it.
+            foto: Profile photo updated.
+        recusa:
+            sem_acesso: You do not have access to this office's WhatsApp.
+            so_primario: Only the office's primary user changes the WhatsApp connection.
+            token_invalido: Invalid CSRF token. Reload the page.
+            nao_configurado: The connection with Meta is not configured on this server yet.
+            meta: Meta did not complete the request. Try again in a few minutes.
+            sem_aceite: Accept the WhatsApp terms before connecting the number.
+            numero_de_outro_escritorio: This number is already connected to another office.
+            conta_de_outro_escritorio: This WhatsApp Business account is already connected to another office. Use your office's account.
+            trocar_numero: To change the number, disconnect the current one first.
+            nao_conectada: This office's WhatsApp is not connected.
+            reconectar: The stored WhatsApp access could not be read. Connect the number again.
+            codigo_invalido: The Meta window did not return the signup code. Open the window again.
+            identificadores_invalidos: The Meta account and number identifiers are not valid.
+            pin_invalido: The PIN must have 6 digits.
+            token_da_meta_invalido: Enter the Meta access token, without spaces.
+            dias_invalidos: Choose the service days.
+            horario_invalido: Enter the start and the end as hour:minute.
+            horario_fim_antes: The end of service must be after the start.
+            automaticas_invalidas: Say whether each automatic message is on and give its text.
+            texto_vazio: Write the text of the automatic message that is on.
+            texto_longo: Each automatic message can have up to 1000 characters.
+            nome_tamanho: The name must have 3 to 120 characters.
+            foto_ausente: Choose an image for the profile photo.
+            foto_formato: The photo must be JPG or PNG.
+            foto_grande: The photo can be up to 5 MB.
+            escritorio_nao_encontrado: Office not found.
+        # PR 1.2, screens: "Connection and compliance" tab (whatsapp/_aba_conexao_conteudo, design 22 lines 541 to 569; C01 to C12).
+        aba:
+            titulo: Connection, terms and compliance
+            nao_informado: Not provided
+            linha:
+                numero: Connected number
+                forma: Integration method
+                aceite: Terms acceptance
+                versao: Terms version
+                conta: Account
+                janela: Service window
+                descadastramento: Unsubscriptions
+                verificada: Verified account
+                protocolo: Protocol
+                perfil: Profile in use
+                bloqueios: Blocks
+                horario: Service hours
+                sigilo: Professional secrecy
+            valor:
+                forma: WhatsApp Business Platform (Meta official API) or authorized provider
+                aceite: '{nome} · {data}'
+                versao: 'BlueJus WhatsApp Terms v{versao} · {data}'
+                janela: Free replies for 24 hours after the contact's last message. Outside it, only approved templates.
+                verificada_sim: 'Yes. Meta recognized the number as an Official Business Account: the contact sees the blue badge next to the office name.'
+                verificada_pendente: Pending. The Official Business Account is requested in WhatsApp Manager and requires the business verified by Meta, 30 days on the platform, two-step verification on the number and an approved display name.
+                protocolo: Each conversation gets a number, cited in the folder and in the reports.
+                perfil: 'Master manager: sees all conversations, replies even when someone else is in charge, exports, blocks and configures. Every step is logged.'
+                bloqueios: Not provided. Meta only allows blocking people who wrote in the last 24 hours, and the list is limited to 64 thousand numbers.
+                horario_com_aviso: '{dias}, from {inicio} to {fim}. Outside it, automatic away message.'
+                horario_sem_aviso: '{dias}, from {inicio} to {fim}. No automatic message outside it.'
+                sigilo: 'The conversation is an office record: access by profile, everything audited and nothing deleted without a trace.'
+            nota: 'The acceptance does not replace each contact''s permission to receive messages. Indiscriminate mass sending is not offered: the module was designed for customer service, and proactive sending depends on an approved template and on recording where the consent came from.'
+            horario:
+                titulo: Service hours and automatic messages
+                dias: Service days
+                inicio: Start
+                fim: End
+                seg_sex: Monday to Friday
+                seg_sab: Monday to Saturday
+                todos: Every day
+                aberto: '{dias}, from {inicio} to {fim}. Service is open now.'
+                fechado: '{dias}, from {inicio} to {fim}. Outside this period, whoever writes gets the away message, if it is on.'
+            automaticas:
+                boas_vindas: Welcome
+                boas_vindas_resto: on the first contact, identifying the office
+                ausencia: Away message
+                ausencia_resto: for messages received outside service hours
+                chaves: 'Keys the system replaces with the real data:'
+                previa: 'Preview:'
+                nota: 'Both reply within the 24-hour window, so they do not depend on an approved template. They do not replace the service: the conversation stays in the queue until someone takes it.'
+            foto:
+                titulo: Business profile photo
+                nota: It is the image the contact sees next to the office name. The same photo goes up to the WhatsApp Business profile through the API.
+                enviar: Upload photo
+            nome:
+                titulo: Display name on WhatsApp
+                nota: It is the name the contact sees next to the photo. The new name goes to Meta's review and only shows after it is approved.
+                alterar: Change
+                dica: Only the primary user changes the office's public name
+                em_analise: 'Under review by Meta: {nome}'
+            desconectar:
+                botao: Disconnect number
+                nota: Conversations and records are kept. It only stops sending and receiving.
+                janela_titulo: Disconnect number
+                janela_texto: The number {numero} stops sending and receiving messages through BlueJus. Conversations and records are kept.
+                cancelar: Cancel
+                confirmar: Disconnect number
+        cadastro:
+            pin_titulo: Number PIN
+            pin_texto: Create a 6-digit PIN for the number's two-step verification on WhatsApp. Keep the PIN; Meta may ask for it again. It is not saved in BlueJus.
+            pin_rotulo: 6-digit PIN
+            cancelar: Cancel
+            concluir: Finish connecting
+        js:
+            falha: Could not reach the server. Try again.
+            salvando: Saving...
+            nao_informado: Not provided
+            horario_aberto: '{dias}, from {inicio} to {fim}. Service is open now.'
+            horario_fechado: '{dias}, from {inicio} to {fim}. Outside this period, whoever writes gets the away message, if it is on.'
+            linha_horario_com_aviso: '{dias}, from {inicio} to {fim}. Outside it, automatic away message.'
+            linha_horario_sem_aviso: '{dias}, from {inicio} to {fim}. No automatic message outside it.'
+            previa_sem_pasta: no linked folder
+            previa_horario: '{inicio} to {fim}'
+            foto_enviar: Upload photo
+            foto_trocar: Change photo
+            foto_enviando: Sending the photo to Meta...
+            nome_pergunta: 'Name the contact sees on WhatsApp:'
+            nome_em_analise: 'Under review by Meta: {nome}'
+            desconectando: Disconnecting the number...
+            cadastro_preparando: Opening the Meta window...
+            cadastro_sdk_falhou: Could not open the Meta window. Check your internet and try again.
+            cadastro_carregando: The Meta window is still loading. Wait a moment and click again.
+            cadastro_cancelado: The Meta signup was cancelled. Click the button to try again.
+            cadastro_erro_meta: Meta did not complete the signup in its window. Click the button to try again.
+            cadastro_sem_numero: The Meta window did not return the account and the number. Click the button to try again.
+            cadastro_pin_invalido: The PIN must have 6 digits.
+            cadastro_concluindo: Connecting the number...
+    plano_b:
+        titulo: 'Plan B: connect with the token'
+        nota: For when the signup through the Meta window does not work. Paste the access token, the account ID (WABA) and the number ID, which the office gets from WhatsApp Manager. The Master only sees the connection state, never the conversations.
+        escritorio: Office
+        escritorio_escolha: Choose the office
+        escritorio_id: Office number (id)
+        token: Meta access token
+        waba_id: Account ID (WABA)
+        phone_number_id: Number ID (phone_number_id)
+        ver: See state
+        conectar: Connect
+        desconectar: Disconnect
+        estado_titulo: Connection state
+        js:
+            escolha: Choose the office.
+            falha: Could not reach the server. Try again.
+            sem_conexao: This office has no WhatsApp connection.
+            nao_informado: Not provided
+            situacao: Status
+            origem: Origin
+            numero: Number
+            phone_number_id: Number ID
+            waba_id: Account ID (WABA)
+            conectada_em: Connected at
+            desconectada_em: Disconnected at
+            atualizada_em: Updated at
+            situacao_conectando: Connecting
+            situacao_conectada: Connected
+            situacao_desconectada: Disconnected
+            situacao_suspensa: Suspended
+            origem_cadastro_meta: Signup through the Meta window
+            origem_manual: Plan B, by the Master
+            desconectar_titulo: Disconnect WhatsApp
+            desconectar_texto: 'The office {nome} stops sending and receiving WhatsApp messages. Conversations are kept.'
+            desconectar_botao: Disconnect
+    # Code of the day (F09, F120, C27; PR 5.1). The ready-made texts go to Brazilian clients and stay in Portuguese.
+    codigo_do_dia:
+        titulo: Client security check
+        de_hoje: Code of the day · changes at 00:00
+        explicacao: The code is drawn every day for this office and only those who speak through our official channel know it. Ask the client to demand the code from whoever is charging on our behalf and type here what they received.
+        nao_publique: Do not post the code in groups or send it unless the client asks.
+        campo: Code given to the client
+        exemplo: 'E.g.: KP 482'
+        verificar: Check
+        texto_pronto: Ready-made text for the client
+        copiar: Copy
+        fechar: Close
+        limite: Too many checks in a row. Wait a few minutes and try again.
+        falha: Could not reach the server right now. Try again.
+        roteiro:
+            titulo: How to take the scammer down
+            passo1: Whoever was approached reports it on their own phone
+            passo1_detalhe: Open the chat with the number on the phone, tap the name, scroll down to Report contact and also check block. WhatsApp receives the last five messages from that number and reviews them. No form is needed.
+            passo2: Brand report, filed by the office
+            passo2_detalhe: When the scammer uses the name, logo or photo of the office, the strongest path is the WhatsApp trademark form, which does not depend on the number of reports.
+            passo3: Warning to clients
+            passo3_detalhe: In the Alert tab, warn your client base so that whoever is approached reports it. Real reports, from people who actually received the scam, are what speed up the removal of the number.
+        resultado:
+            confere:
+                titulo: The code matches today's code.
+                descricao: Whoever gave this code to the client has today's code, which only circulates in our channel. Even so, confirm internally who is handling the charge before releasing any payment.
+                texto_pronto: 'Conferência feita aqui no sistema do escritório: o código informado confere com o código de hoje. Ainda assim, qualquer pagamento só deve ser feito depois de confirmarmos por esta conversa o valor e a forma. Nunca pagamos por chave PIX enviada em outro número.'
+            vencido:
+                titulo: This code expired at midnight.
+                descricao: It was yesterday's code. The client may be late, but it may also be someone who got the previous code. Ask for today's code before any payment.
+                texto_pronto: 'Conferimos aqui: esse código era o de ontem e venceu à meia-noite. Por favor, peça de novo o código de hoje a quem está falando com o senhor ou a senhora e nos envie aqui. Até lá, não faça nenhum pagamento e não clique em links.'
+            nao_confere:
+                titulo: The code does not match. Treat it as a scam.
+                descricao: No code with these characters was generated today for the office. Tell the client to stop the payment, keep the screenshots and file a report.
+                texto_pronto: 'Conferimos aqui no sistema do escritório e esse código não é o nosso. Não faça nenhum pagamento, não envie dados e não clique em links desse contato. O nosso único número é o desta conversa, e qualquer valor devido ao escritório é tratado por aqui. Por favor, não apague as mensagens e nos envie os prints: vamos denunciar o número e orientar os demais clientes.'
+            formato_invalido:
+                titulo: Invalid format.
+                descricao: 'The code has two letters and three digits, like {exemplo}. Ask the client to copy exactly what they received.'
+                texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?

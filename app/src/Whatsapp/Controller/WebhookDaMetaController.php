@@ -32,12 +32,18 @@ final class WebhookDaMetaController extends AbstractController
         private readonly AssinaturaDaMeta $assinatura,
         private readonly MessageBusInterface $bus,
         private readonly RateLimiterFactoryInterface $webhookWhatsappLimiter,
+        private readonly RateLimiterFactoryInterface $webhookWhatsappVerificacaoLimiter,
     ) {
     }
 
     #[Route('/api/webhooks/whatsapp-meta', name: 'whatsapp_webhook_verificar', methods: ['GET'])]
     public function verificar(Request $request): Response
     {
+        // Acima do limite por IP: 429 antes de comparar o token. A Meta só chama este GET ao cadastrar o webhook; o
+        // limite trava o chute do token de verificação.
+        if (!$this->webhookWhatsappVerificacaoLimiter->create(RedeDoCliente::chaveDoPedido($request))->consume()->isAccepted()) {
+            return new Response('', Response::HTTP_TOO_MANY_REQUESTS);
+        }
         $token = (string) $request->query->get('hub_verify_token', '');
         if ('subscribe' !== $request->query->get('hub_mode') || !$this->assinatura->tokenDeVerificacaoConfere($token)) {
             return new Response('', Response::HTTP_FORBIDDEN);

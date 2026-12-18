@@ -10,6 +10,7 @@ use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDaConversa;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
+use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
@@ -33,6 +34,7 @@ final readonly class AbrirConversaDaCentralUseCase
         private GuardaDeEnvioDoWhatsapp $guarda,
         private ApresentacaoDaCentral $apresentacao,
         private ClockInterface $relogio,
+        private ConfiguracaoDoWhatsappRepository $configuracoes,
     ) {
     }
 
@@ -66,7 +68,7 @@ final readonly class AbrirConversaDaCentralUseCase
     }
 
     /**
-     * @return array{janelaAberta: bool, horasDesdeCliente: ?int, podeEnviar: bool, bloqueio: ?string, trava: ?array{responsavel: string}}
+     * @return array{janelaAberta: bool, horasDesdeCliente: ?int, podeEnviar: bool, bloqueio: ?string, trava: ?array{responsavel: string}, foraDoHorario: bool}
      */
     private function compositor(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa): array
     {
@@ -87,6 +89,17 @@ final readonly class AbrirConversaDaCentralUseCase
             'podeEnviar' => null === $bloqueio,
             'bloqueio' => $bloqueio,
             'trava' => $deOutro ? ['responsavel' => (string) $responsavel->getFullName()] : null,
+            'foraDoHorario' => $this->foraDoHorario($tenant),
         ];
+    }
+
+    /** Aviso V5, só informativo: aviso de ausência ligado e agora fora do horário de atendimento do escritório. */
+    private function foraDoHorario(Tenant $tenant): bool
+    {
+        $configuracao = $this->configuracoes->doEscritorio($tenant);
+
+        return null !== $configuracao
+            && $configuracao->isAusenciaLigada()
+            && !$configuracao->estaNoHorario(\DateTimeImmutable::createFromInterface($this->relogio->now()));
     }
 }

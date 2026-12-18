@@ -1,0 +1,56 @@
+{#
+    Modal "Verificação de segurança do cliente" (F120, C27), desenho docs/design/whatsapp-17-12-26/22 - WhatsApp - VS
+    17.12.26.dc.html (`segAb`). Peça pronta do PR 5.1: a central de atendimento a inclui junto com o botão "Código do
+    dia" (F09), que abre o modal por `data-wa-seg-abrir`. CSS em css/whatsapp-codigo-do-dia.css, JS em
+    js/whatsapp/codigo-do-dia.js.
+
+    O código de hoje não vem no HTML: o JS pede a cada abertura (rota whatsapp_codigo_do_dia), e o "Verificar" confere
+    no servidor (whatsapp_codigo_do_dia_conferir), com limite por usuário e registro na trilha.
+
+    Ficam para depois (spec, PRs seguintes): "Enviar nesta conversa" e "Enviar aviso ao cliente" (com o envio da 2.2),
+    "Avisar meus clientes" e "Avisar toda a base (Alerta)" (PR 5.2).
+#}
+<div class="wa-seg" data-wa-seg hidden
+     data-url-codigo="{{ path('whatsapp_codigo_do_dia') }}"
+     data-url-conferir="{{ path('whatsapp_codigo_do_dia_conferir') }}"
+     data-token="{{ csrf_token('whatsapp_codigo_do_dia') }}"
+     data-falha="{{ 'whatsapp.codigo_do_dia.falha'|trans }}">
+    <div class="wa-seg-fundo" data-wa-seg-fechar>
+        <div class="waC wa-seg-caixa" role="dialog" aria-modal="true" aria-labelledby="wa-seg-titulo">
+            <div class="waH" id="wa-seg-titulo"><i class="bi bi-shield-check"></i>{{ 'whatsapp.codigo_do_dia.titulo'|trans }}</div>
+            <div class="wa-seg-corpo">
+                <div class="wa-seg-topo">
+                    <div>
+                        <div class="waCodM" data-wa-seg-codigo></div>
+                        <div class="waNota wa-seg-troca">{{ 'whatsapp.codigo_do_dia.de_hoje'|trans }}</div>
+                    </div>
+                    <div class="wa-seg-explica">{{ 'whatsapp.codigo_do_dia.explicacao'|trans }}<div class="waNota wa-seg-nao-publique">{{ 'whatsapp.codigo_do_dia.nao_publique'|trans }}</div></div>
+                </div>
+                <form class="waLin wa-seg-campo" data-wa-seg-form>
+                    <label class="wa-seg-rotulo" for="wa-seg-informado">{{ 'whatsapp.codigo_do_dia.campo'|trans }}</label>
+                    <input id="wa-seg-informado" class="wa-seg-informado" name="codigo" maxlength="40" autocomplete="off" placeholder="{{ 'whatsapp.codigo_do_dia.exemplo'|trans }}">
+                    <button type="submit" class="waB1"><i class="bi bi-search"></i>{{ 'whatsapp.codigo_do_dia.verificar'|trans }}</button>
+                </form>
+                <div class="waNota wa-seg-erro" data-wa-seg-erro aria-live="polite" hidden></div>
+                <div data-wa-seg-resultado hidden>
+                    <div class="wa-seg-res" data-wa-seg-res><i class="bi" data-wa-seg-icone></i><span class="wa-seg-res-texto"><b data-wa-seg-res-titulo></b><span data-wa-seg-res-descricao></span></span></div>
+                    <div class="wa-seg-pronto-rotulo">{{ 'whatsapp.codigo_do_dia.texto_pronto'|trans }}</div>
+                    <div class="waCp" data-wa-seg-pronto></div>
+                    <div class="waLin wa-seg-acoes-res">
+                        <button type="button" class="waB2" data-wa-seg-copiar><i class="bi bi-clipboard"></i>{{ 'whatsapp.codigo_do_dia.copiar'|trans }}</button>
+                    </div>
+                </div>
+                <div class="wa-seg-roteiro">
+                    <div class="wa-seg-roteiro-titulo">{{ 'whatsapp.codigo_do_dia.roteiro.titulo'|trans }}</div>
+                    {% for _n in 1..3 %}
+                        <div class="waRot"><span class="waRotN">{{ _n }}</span><span class="wa-seg-passo"><b>{{ ('whatsapp.codigo_do_dia.roteiro.passo' ~ _n)|trans }}</b><div class="wa-seg-passo-detalhe">{{ ('whatsapp.codigo_do_dia.roteiro.passo' ~ _n ~ '_detalhe')|trans }}</div></span></div>
+                    {% endfor %}
+                </div>
+                <div class="waLin wa-seg-rodape">
+                    <span class="wa-seg-espaco"></span>
+                    <button type="button" class="waB2" data-wa-seg-fechar>{{ 'whatsapp.codigo_do_dia.fechar'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

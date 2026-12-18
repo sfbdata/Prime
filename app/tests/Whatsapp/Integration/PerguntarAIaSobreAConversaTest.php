@@ -445,7 +445,7 @@ final class PerguntarAIaSobreAConversaTest extends KernelTestCase
     {
         $c = static::getContainer();
         $primario = $c->get(PrimarioDoWhatsapp::class);
-        $visibilidade = new VisibilidadeDasConversas($primario, $c->get(PermissionChecker::class), $c->get(AcessoAPasta::class));
+        $visibilidade = new VisibilidadeDasConversas($primario, $c->get(PermissionChecker::class), $c->get(AcessoAPasta::class), $this->em);
         $portao = new PortaoDasConversasParaAIa(
             $c->get(RecursosDoSistema::class),
             $c->get(ConfiguracaoDoWhatsappRepository::class),

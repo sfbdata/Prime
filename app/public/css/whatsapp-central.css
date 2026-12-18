@@ -119,6 +119,7 @@
 .wa-tela .waLocS { display:block; font-size:12px; color:#5b7383; }
 .wa-tela .waCttB a { flex:1; border-right:1px solid rgba(18,36,47,.07); background:rgba(18,36,47,.03); font:inherit; font-size:12.5px; color:#0a6fa0; padding:7px 4px; display:flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; }
 .wa-tela .waCttB a:hover { background:rgba(10,111,160,.12); }
+.wa-tela .waCttB a:last-child { border-right:0; }
 .wa-tela .waFig { width:128px; height:128px; object-fit:contain; display:block; }
 .wa-tela .waFigOff { width:128px; height:128px; background:#dceaf3; border-radius:7px; display:flex; align-items:center; justify-content:center; color:#5b7383; font-size:12px; text-align:center; padding:8px; box-sizing:border-box; }
 .wa-tela .waBfig { background:transparent; box-shadow:none; padding:0; border-radius:0; }
