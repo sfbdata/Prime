@@ -1,0 +1,42 @@
+{# Plano B do WhatsApp no Painel do Master (PR 1.2; spec whatsapp-api-oficial-1812, §2.2 e B5). Incluído no fim de
+   master/_whatsapp.html.twig (PR 1.1). O Master escolhe o escritório, cola o token, o ID da conta (WABA) e o ID do
+   número, e liga (ou liga de novo); vê o estado e desconecta, com a confirmação interna do painel (BJMasterConf).
+   B5: aqui só estado, origem, número, ids e datas; nada de mensagem, conversa ou anexo.
+   Nenhum desenho tem esta tela: componentes do painel (.mp-card, .mp-cab-roxo, .mp-btn-roxo, .mp-btn-cinza) e o
+   arranjo em public/css/master-whatsapp-plano-b.css. CSP estrita do painel: só script externo, sem evento inline.
+   A lista de escritórios vem do JSON da aba do PR 1.1 (`data-url-dados` de [data-mp-whatsapp]); sem ela, o campo do id.
+   O token não volta do servidor e o campo é limpo depois de cada envio. Comportamento em
+   public/js/master/whatsapp-plano-b.js; textos em whatsapp.plano_b.*. #}
+<link rel="stylesheet" href="{{ asset('css/master-whatsapp-plano-b.css') }}">
+<section class="mp-card mp-whatsapp-pb" aria-labelledby="mp-whatsapp-pb-titulo" data-mp-whatsapp-pb
+         data-url-ver="{{ path('master_whatsapp_conexao_ver', {tenantId: 0}) }}"
+         data-url-manual="{{ path('master_whatsapp_conexao_manual', {tenantId: 0}) }}"
+         data-url-desconectar="{{ path('master_whatsapp_conexao_desconectar', {tenantId: 0}) }}"
+         data-token="{{ csrf_token('master_whatsapp') }}">
+    <div class="mp-cab-roxo"><i class="bi bi-plug"></i><b id="mp-whatsapp-pb-titulo">{{ 'whatsapp.plano_b.titulo'|trans }}</b></div>
+    <p class="mp-whatsapp-pb-nota">{{ 'whatsapp.plano_b.nota'|trans }}</p>
+    <div class="mp-whatsapp-pb-msg" data-pb-msg role="status" hidden></div>
+    <div class="mp-whatsapp-pb-campos">
+        <label class="mp-whatsapp-pb-campo" data-pb-lista hidden><span>{{ 'whatsapp.plano_b.escritorio'|trans }}</span>
+            <select data-pb-escritorio-lista><option value="">{{ 'whatsapp.plano_b.escritorio_escolha'|trans }}</option></select></label>
+        <label class="mp-whatsapp-pb-campo" data-pb-id><span>{{ 'whatsapp.plano_b.escritorio_id'|trans }}</span>
+            <input type="number" min="1" step="1" inputmode="numeric" autocomplete="off" data-pb-escritorio-id></label>
+        <label class="mp-whatsapp-pb-campo"><span>{{ 'whatsapp.plano_b.token'|trans }}</span>
+            <input type="password" autocomplete="off" spellcheck="false" data-pb-token></label>
+        <label class="mp-whatsapp-pb-campo"><span>{{ 'whatsapp.plano_b.waba_id'|trans }}</span>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="32" data-pb-waba></label>
+        <label class="mp-whatsapp-pb-campo"><span>{{ 'whatsapp.plano_b.phone_number_id'|trans }}</span>
+            <input type="text" inputmode="numeric" autocomplete="off" maxlength="32" data-pb-numero></label>
+    </div>
+    <div class="mp-whatsapp-pb-acoes">
+        <button type="button" class="mp-btn-cinza" data-pb-ver><i class="bi bi-search" aria-hidden="true"></i>{{ 'whatsapp.plano_b.ver'|trans }}</button>
+        <button type="button" class="mp-btn-roxo" data-pb-conectar><i class="bi bi-plug" aria-hidden="true"></i>{{ 'whatsapp.plano_b.conectar'|trans }}</button>
+        <button type="button" class="mp-btn-cinza" data-pb-desconectar><i class="bi bi-x-circle" aria-hidden="true"></i>{{ 'whatsapp.plano_b.desconectar'|trans }}</button>
+    </div>
+    <div class="mp-whatsapp-pb-estado" data-pb-estado hidden>
+        <b class="mp-whatsapp-pb-estado-t">{{ 'whatsapp.plano_b.estado_titulo'|trans }}</b>
+        <dl class="mp-whatsapp-pb-dl" data-pb-dl></dl>
+    </div>
+</section>
+{{ catalogo_js('whatsapp.plano_b.js') }}
+<script src="{{ asset('js/master/whatsapp-plano-b.js') }}" defer></script>

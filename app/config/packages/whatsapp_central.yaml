@@ -1,0 +1,9 @@
+# Central de atendimento do WhatsApp (PR 2.2): limite de respostas por pessoa e conversa, contra um clique repetido ou
+# um script que dispare mensagens ao cliente (cada uma é cobrada pela Meta e conta na qualidade do número). 20 por
+# minuto cobre quem responde rápido. Bloco próprio, fora do framework.yaml (arquivo quente entre sessões).
+framework:
+    rate_limiter:
+        whatsapp_responder:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'

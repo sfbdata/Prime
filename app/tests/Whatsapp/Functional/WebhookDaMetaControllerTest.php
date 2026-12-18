@@ -13,6 +13,9 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
 /**
  * O endereço público que a Meta chama (spec whatsapp-api-oficial-1812.md, seção 3.1): verificação do cadastro,
@@ -43,6 +46,38 @@ final class WebhookDaMetaControllerTest extends WebTestCase
         $this->client->request('GET', self::URL . '?hub.mode=subscribe&hub.verify_token=errado&hub.challenge=1158201444');
         self::assertResponseStatusCodeSame(403);
         self::assertSame('', $this->client->getResponse()->getContent());
+    }
+
+    #[TestDox('GET de verificação: acima de 10 por minuto do mesmo IP, 429 sem conferir o token')]
+    public function testVerificacaoTemLimite(): void
+    {
+        // No teste o cache dos limitadores é um array que zera a cada pedido; aqui a cota guardada fica viva entre eles.
+        static::getContainer()->set('limiter.webhook_whatsapp_verificacao', new RateLimiterFactory(
+            ['id' => 'webhook_whatsapp_verificacao', 'policy' => 'sliding_window', 'limit' => 10, 'interval' => '1 minute'],
+            new InMemoryStorage(),
+        ));
+        for ($i = 1; $i <= 10; ++$i) {
+            $this->client->request('GET', self::URL . '?hub.mode=subscribe&hub.verify_token=chute-' . $i . '&hub.challenge=1');
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->client->request('GET', self::URL . '?hub.mode=subscribe&hub.verify_token=token-de-verificacao&hub.challenge=1');
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('', $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', self::URL . '?hub.mode=subscribe&hub.verify_token=token-de-verificacao&hub.challenge=7', [], [], ['REMOTE_ADDR' => '203.0.113.9']);
+        self::assertResponseStatusCodeSame(200, 'outro IP tem a própria cota');
+    }
+
+    #[TestDox('o limitador do GET de verificação está configurado com 10 por minuto')]
+    public function testLimiteConfigurado(): void
+    {
+        $fabrica = static::getContainer()->get('limiter.webhook_whatsapp_verificacao');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $fabrica);
+        $limite = $fabrica->create('198.51.100.1');
+
+        self::assertTrue($limite->consume(10)->isAccepted());
+        self::assertFalse($limite->consume()->isAccepted());
     }
 
     #[TestDox('POST com assinatura certa: 200 e o corpo bruto, byte a byte, na fila whatsapp')]

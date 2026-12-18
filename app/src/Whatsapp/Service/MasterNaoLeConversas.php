@@ -27,9 +27,15 @@ final readonly class MasterNaoLeConversas
     ) {
     }
 
+    /** O acesso ao escritório vem só do papel de Master, sem vínculo ativo de membro. */
+    public function soMaster(User $usuario, Tenant $tenant): bool
+    {
+        return $this->regraDosMasters->ehMaster($usuario) && null === $this->vinculos->findAtivoPorUserETenant($usuario, $tenant);
+    }
+
     public function exigirQueNaoSejaSoMaster(User $usuario, Tenant $tenant): void
     {
-        if ($this->regraDosMasters->ehMaster($usuario) && null === $this->vinculos->findAtivoPorUserETenant($usuario, $tenant)) {
+        if ($this->soMaster($usuario, $tenant)) {
             throw new AccessDeniedException('O Master da plataforma não lê as conversas de um escritório do qual não é membro.');
         }
     }

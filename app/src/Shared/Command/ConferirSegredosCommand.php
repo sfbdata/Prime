@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Command;
 
 use App\Shared\Service\ConferenteDeSegredos;
+use App\Shared\Service\SegredosDoWhatsappNoAmbiente;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -16,13 +17,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Falha (código 1) quando um segredo de produção é fraco ou o do modelo público (auditoria 4.11). Chamado pelo
- * scripts/go-live-check.sh. O que é só aviso (o token do validador de PDF, o token do serviço facial do Ponto, a
- * chave do template facial ou a chave do WhatsApp vazios) aparece sem mudar o código de saída.
- * Nunca imprime valor de segredo: só o nome e o que está errado.
+ * scripts/go-live-check.sh. O que é só aviso (o token do validador de PDF, o token do serviço facial do Ponto, a chave
+ * do template facial ou os segredos do WhatsApp vazios) aparece sem mudar o código de saída.
+ * Nunca imprime valor de segredo: só o nome e o que está errado. Os do WhatsApp chegam pelo
+ * {@see SegredosDoWhatsappNoAmbiente} (spec whatsapp-api-oficial-1812, §3.3).
  */
 #[AsCommand(
     name: 'app:conferir-segredos',
-    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN, PONTO_FACIAL_CHAVE, WHATSAPP_CRYPTO_KEY, a senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET e VOTO_APP_SECRET sem mostrar os valores',
+    description: 'Confere APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN, PONTO_FACIAL_CHAVE, a senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET, VOTO_APP_SECRET e os segredos do WhatsApp sem mostrar os valores',
 )]
 final class ConferirSegredosCommand extends Command
 {
@@ -62,6 +64,7 @@ final class ConferirSegredosCommand extends Command
         // Nulo = lê do ambiente (a execução de verdade); os testes passam o array.
         #[\SensitiveParameter]
         private readonly ?array $ambiente = null,
+        private readonly ?SegredosDoWhatsappNoAmbiente $segredosDoWhatsapp = null,
     ) {
         parent::__construct();
     }
@@ -101,7 +104,7 @@ final class ConferirSegredosCommand extends Command
             return Command::FAILURE;
         }
 
-        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN, PONTO_FACIAL_CHAVE e WHATSAPP_CRYPTO_KEY conferidos, além da senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET e VOTO_APP_SECRET.' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
+        $io->success('APP_SECRET, SYNC_CRYPTO_KEY, CONTRIBUA_CRYPTO_KEY, ASSINATURA_SEGREDO, ASSINATURA_SELFIE_CHAVE, ASSINATURA_SELO_SEGREDO, ASSINATURA_VALIDADOR_TOKEN, PONTO_FACIAL_TOKEN e PONTO_FACIAL_CHAVE conferidos, além da senha do banco, DATAJUD_API_KEY, MAILER_DSN, PONTO_HMAC_SECRET, VOTO_APP_SECRET e os segredos do WhatsApp (WHATSAPP_CRYPTO_KEY, META_APP_ID, META_APP_SECRET, META_CONFIG_ID e WHATSAPP_VERIFY_TOKEN).' . ($avisos !== [] ? ' Veja o aviso acima.' : ''));
 
         return Command::SUCCESS;
     }
@@ -122,6 +125,7 @@ final class ConferirSegredosCommand extends Command
             $this->conferente->conferirSelo($this->segredoDoSelo, $this->segredoDaAssinatura, $this->segredoDaAplicacao, $modelo),
             $this->problemasDosServicosInternos($modelo),
             $this->conferente->conferirAmbiente($this->valoresDoAmbiente(), $modelo),
+            $this->problemasDoWhatsapp($modelo),
         );
     }
 
@@ -159,7 +163,38 @@ final class ConferirSegredosCommand extends Command
             ...$this->conferente->avisosDoFacial($this->tokenDoFacial),
             ...$this->conferente->avisosDaChaveDoFacial($this->chaveDoFacial),
             ...$this->conferente->avisosDaChaveDoWhatsapp($this->chaveDoWhatsapp()),
+            ...$this->conferente->avisosDoWhatsapp($this->valoresDoWhatsapp()),
         ];
+    }
+
+    /**
+     * Os segredos do WhatsApp comparados com todas as outras chaves que este comando lê: cada um precisa ser próprio.
+     *
+     * @return list<string>
+     */
+    private function problemasDoWhatsapp(string $modelo): array
+    {
+        return $this->conferente->conferirWhatsapp(
+            $this->valoresDoWhatsapp(),
+            [
+                'APP_SECRET' => $this->segredoDaAplicacao,
+                'SYNC_CRYPTO_KEY' => $this->chaveDeCifraDoSync,
+                'CONTRIBUA_CRYPTO_KEY' => $this->chaveDeCifraDoContribua,
+                'ASSINATURA_SEGREDO' => $this->segredoDaAssinatura,
+                'ASSINATURA_SELFIE_CHAVE' => $this->chaveDaSelfie,
+                'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
+                'ASSINATURA_VALIDADOR_TOKEN' => $this->tokenDoValidador,
+                'PONTO_FACIAL_TOKEN' => $this->tokenDoFacial,
+                'PONTO_FACIAL_CHAVE' => $this->chaveDoFacial,
+            ],
+            $modelo,
+        );
+    }
+
+    /** @return array<string, string> NOME => valor das cinco variáveis do WhatsApp (sem o leitor, todas vazias) */
+    private function valoresDoWhatsapp(): array
+    {
+        return $this->segredosDoWhatsapp?->valores() ?? array_fill_keys(ConferenteDeSegredos::VARIAVEIS_DO_WHATSAPP, '');
     }
 
     /**
