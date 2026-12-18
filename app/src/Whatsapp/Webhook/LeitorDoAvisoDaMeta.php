@@ -75,6 +75,7 @@ final class LeitorDoAvisoDaMeta
         $situacoes = [];
         foreach (self::lista($aviso['entry'] ?? null) as $entry) {
             $wabaId = self::texto($entry['id'] ?? null, 32);
+            $momento = self::momento($entry['time'] ?? null);
             foreach (self::lista($entry['changes'] ?? null) as $change) {
                 $valor = $change['value'] ?? null;
                 if (null === $wabaId || 'message_template_status_update' !== ($change['field'] ?? null) || !\is_array($valor)) {
@@ -83,7 +84,7 @@ final class LeitorDoAvisoDaMeta
                 $metaId = self::texto($valor['message_template_id'] ?? null, 32);
                 $evento = self::texto($valor['event'] ?? null, 32);
                 if (null !== $metaId && null !== $evento) {
-                    $situacoes[] = new SituacaoDeModeloRecebida($wabaId, $metaId, strtoupper($evento), self::texto($valor['reason'] ?? null, 255));
+                    $situacoes[] = new SituacaoDeModeloRecebida($wabaId, $metaId, strtoupper($evento), self::texto($valor['reason'] ?? null, 255), $momento);
                 }
             }
         }

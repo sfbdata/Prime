@@ -319,6 +319,25 @@ final class ModelosDoWhatsappTest extends KernelTestCase
         self::assertCount(1, $this->modelos()->doEscritorio($outro));
     }
 
+    #[TestDox('Aviso fora de ordem: o mais velho que a última situação que valeu é descartado')]
+    public function testAvisoForaDeOrdem(): void
+    {
+        $modelo = ModeloDoWhatsapp::daMeta($this->tenant, '7001', 'aviso_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, SituacaoDoModelo::Pendente, self::CORPO, [], new \DateTimeImmutable('2026-12-18 08:00:00'));
+        $this->em->persist($modelo);
+        $this->em->flush();
+        $aprovadoEm = (new \DateTimeImmutable('2026-12-18 10:00:00'))->getTimestamp();
+
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'APPROVED', 'NONE', $aprovadoEm));
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'REJECTED', 'INVALID_FORMAT', $aprovadoEm - 60));
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'PAUSED', null, $aprovadoEm));
+
+        self::assertSame(SituacaoDoModelo::Aprovado, $modelo->getSituacao(), 'o REJECTED atrasado e o de mesmo instante não desfazem o APPROVED');
+        self::assertSame($aprovadoEm, $modelo->getSituacaoDaMetaEm()?->getTimestamp());
+
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'PAUSED', null, $aprovadoEm + 60));
+        self::assertSame(SituacaoDoModelo::Pausado, $modelo->getSituacao(), 'o aviso mais novo vale');
+    }
+
     private static function input(): ModeloInput
     {
         return new ModeloInput('aviso_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, self::CORPO, ['Maria', '15/01']);
@@ -333,10 +352,11 @@ final class ModelosDoWhatsappTest extends KernelTestCase
         return $modelo;
     }
 
-    private static function avisoDeModelo(string $wabaId, string $metaId, string $evento, ?string $motivo): string
+    private static function avisoDeModelo(string $wabaId, string $metaId, string $evento, ?string $motivo, ?int $time = null): string
     {
-        return (string) json_encode(['object' => 'whatsapp_business_account', 'entry' => [[
+        return (string) json_encode(['object' => 'whatsapp_business_account', 'entry' => [array_filter([
             'id' => $wabaId,
+            'time' => $time,
             'changes' => [['field' => 'message_template_status_update', 'value' => array_filter([
                 'event' => $evento,
                 'message_template_id' => (int) $metaId,
@@ -344,7 +364,7 @@ final class ModelosDoWhatsappTest extends KernelTestCase
                 'message_template_language' => 'pt_BR',
                 'reason' => $motivo,
             ], static fn ($v): bool => null !== $v)]],
-        ]]]);
+        ], static fn ($v): bool => null !== $v)]]);
     }
 
     private function processar(string $corpo): void

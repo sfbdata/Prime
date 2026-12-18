@@ -65,6 +65,13 @@ class ModeloDoWhatsapp implements TenantAware
     #[ORM\Column(name: 'sincronizado_em', type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $sincronizadoEm = null;
 
+    /**
+     * Momento da última situação que valeu: o do aviso da Meta, ou o da edição e da sincronização (que leem ou mudam a
+     * situação na hora). Aviso mais velho que este é descartado (mesmo padrão da conexão, na 1.1).
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $situacaoDaMetaEm = null;
+
     /** @var list<string>|null Um exemplo para cada variável, na ordem. */
     #[ORM\Column(type: 'json', nullable: true)]
     private ?array $exemplos = null;
@@ -172,6 +179,7 @@ class ModeloDoWhatsapp implements TenantAware
         $this->situacao = SituacaoDoModelo::Pendente;
         $this->motivoDaRejeicao = null;
         $this->atualizadoEm = $agora;
+        $this->situacaoDaMetaEm = $agora;
     }
 
     /**
@@ -195,6 +203,7 @@ class ModeloDoWhatsapp implements TenantAware
         $this->componentes = $componentes;
         $this->motivoDaRejeicao = SituacaoDoModelo::Rejeitado === $situacao ? $motivoDaRejeicao : null;
         $this->sincronizadoEm = $agora;
+        $this->situacaoDaMetaEm = $agora;
     }
 
     /** O aviso `message_template_status_update` da Meta. */
@@ -205,6 +214,32 @@ class ModeloDoWhatsapp implements TenantAware
             ? mb_substr($motivo, 0, 255)
             : null;
         $this->sincronizadoEm = $agora;
+    }
+
+    /**
+     * O aviso `message_template_status_update`, que chega fora de ordem: o mais velho que a última situação que valeu é
+     * descartado, para um PENDING atrasado não desfazer o APPROVED. Aviso sem momento (a Meta sempre manda `time`) vale
+     * sem mexer na marca. Devolve se a situação mudou.
+     */
+    public function aplicarAvisoDaMeta(SituacaoDoModelo $situacao, ?string $motivo, ?\DateTimeImmutable $avisoEm, \DateTimeImmutable $agora): bool
+    {
+        if (null !== $avisoEm && null !== $this->situacaoDaMetaEm && $avisoEm <= $this->situacaoDaMetaEm) {
+            return false;
+        }
+        if (null !== $avisoEm) {
+            $this->situacaoDaMetaEm = $avisoEm;
+        }
+        if ($situacao === $this->situacao) {
+            return false;
+        }
+        $this->mudarSituacao($situacao, $motivo, $agora);
+
+        return true;
+    }
+
+    public function getSituacaoDaMetaEm(): ?\DateTimeImmutable
+    {
+        return $this->situacaoDaMetaEm;
     }
 
     /** Quantas variáveis `{{n}}` o texto tem (a maior delas: a Meta numera de 1 sem pular). */

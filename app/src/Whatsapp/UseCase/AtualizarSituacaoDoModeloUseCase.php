@@ -52,10 +52,9 @@ final readonly class AtualizarSituacaoDoModeloUseCase
                     continue;
                 }
                 $nova = 'REINSTATED' === $aviso->evento ? SituacaoDoModelo::Aprovado : SituacaoDoModelo::daMeta($aviso->evento);
-                if ($nova === $modelo->getSituacao()) {
+                if (!$modelo->aplicarAvisoDaMeta($nova, $aviso->motivo, $aviso->momento, $agora)) {
                     continue;
                 }
-                $modelo->mudarSituacao($nova, $aviso->motivo, $agora);
                 $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Configuracao, 'modelo_avaliado', [
                     'modelo_id' => $modelo->getId(),
                     'nome' => $modelo->getNome(),

@@ -29,6 +29,7 @@ final class LeitorDeSituacaoDeModeloTest extends TestCase
         self::assertSame('555', $situacoes[0]->metaId);
         self::assertSame('REJECTED', $situacoes[0]->evento);
         self::assertSame('INVALID_FORMAT', $situacoes[0]->motivo);
+        self::assertSame(1766059200, $situacoes[0]->momento?->getTimestamp(), 'o time da entrada ordena os avisos');
     }
 
     #[TestDox('Corpo quebrado, de outro objeto ou sem id do modelo não gera nada')]
@@ -44,6 +45,6 @@ final class LeitorDeSituacaoDeModeloTest extends TestCase
     /** @param list<array<string, mixed>> $mudancas */
     private static function corpo(array $mudancas): string
     {
-        return (string) json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => 'WABA1', 'changes' => $mudancas]]]);
+        return (string) json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => 'WABA1', 'time' => 1766059200, 'changes' => $mudancas]]]);
     }
 }
