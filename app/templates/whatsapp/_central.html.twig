@@ -1,10 +1,14 @@
 {#
-    Central de atendimento do WhatsApp (PR 2.2). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista, os
-    KPIs, os chips e a conversa a partir do JSON. Marcação e classes do desenho (22 - WhatsApp - VS 17.12.26.dc.html,
-    L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
-    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota, urlSeguranca com __ID__, csrf, eu,
-    ehPrimario).
-    Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
+    Central de atendimento do WhatsApp (PR 2.2 e 2.3). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista,
+    os KPIs, os chips, a conversa, os menus e as janelas a partir do JSON. Marcação e classes do desenho (22 - WhatsApp -
+    VS 17.12.26.dc.html, L260-267 splash, L276 abas, L301-429 KPIs e Central, L365-367 menu dos três pontinhos, L615-618
+    menu da conversa, L686-697 janela `mdTem`); CSS em css/whatsapp-central.css.
+    Contexto: `central` (URLs com __ID__ e __ACAO__, urlSeguranca, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
+    Código do dia: escudo no cabeçalho (F54) e data-url-seguranca (F120).
+    PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
+    respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
+    Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
+    (2.6), itens da engrenagem de envio e contatos (3.1).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -13,6 +17,16 @@
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
      data-url-seguranca="{{ central.urlSeguranca }}"
+     data-url-acao="{{ central.urlAcao }}"
+     data-url-transferir="{{ central.urlTransferir }}"
+     data-url-etiquetar-conversa="{{ central.urlEtiquetarConversa }}"
+     data-url-todas-lidas="{{ central.urlTodasLidas }}"
+     data-url-etiquetas="{{ central.urlEtiquetas }}"
+     data-url-respostas="{{ central.urlRespostas }}"
+     data-url-resposta="{{ central.urlResposta }}"
+     data-url-resposta-excluir="{{ central.urlRespostaExcluir }}"
+     data-url-equipe="{{ central.urlEquipe }}"
+     data-escritorio="{{ central.escritorio }}"
      data-csrf="{{ central.csrf }}"
      data-eu="{{ central.eu|json_encode }}">
 
@@ -42,6 +56,23 @@
             <aside class="waLista" data-lista>
                 <div class="waBusca">
                     <input type="text" data-busca placeholder="Buscar por nome, telefone ou mensagem" autocomplete="off" aria-label="Buscar por nome, telefone ou mensagem">
+                    <button type="button" class="waIc" aria-label="Opções da central" aria-haspopup="menu" aria-expanded="false" data-tip="Opções da central" title="Opções da central" data-cfg-abrir><i class="bi bi-gear"></i></button>
+                    <div class="waCapt" data-cfg-capt hidden></div>
+                    <div class="waMenu waMenuCfg" role="menu" data-cfg-menu hidden>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="som" data-rotulo="Som de mensagem nova" data-tip="Toca um aviso curto quando chega mensagem de cliente" title="Toca um aviso curto quando chega mensagem de cliente"><i class="bi bi-volume-up"></i><span class="waMenuItT">Som de mensagem nova</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="lidas" data-rotulo="Marcar todas como lidas" data-tip="Zera o contador de mensagens novas" title="Zera o contador de mensagens novas"><i class="bi bi-check2-all"></i><span class="waMenuItT">Marcar todas como lidas</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="ord" data-rotulo="Não respondidas primeiro" data-tip="Dentro do mesmo dia, sobem as conversas em que a última mensagem é do cliente" title="Dentro do mesmo dia, sobem as conversas em que a última mensagem é do cliente"><i class="bi bi-sort-down"></i><span class="waMenuItT">Não respondidas primeiro</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="verfim" data-rotulo="Mostrar finalizadas" data-tip="Esconde da lista o que já foi encerrado" title="Esconde da lista o que já foi encerrado"><i class="bi bi-archive"></i><span class="waMenuItT">Mostrar finalizadas</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="etq" data-rotulo="Etiquetas da conversa aberta" data-tip="Criar e aplicar etiquetas, que viram filtros" title="Criar e aplicar etiquetas, que viram filtros"><i class="bi bi-tags"></i><span class="waMenuItT">Etiquetas da conversa aberta</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="prev" data-rotulo="Mostrar prévia da mensagem" data-tip="Linha com o começo da última mensagem embaixo do nome" title="Linha com o começo da última mensagem embaixo do nome"><i class="bi bi-text-left"></i><span class="waMenuItT">Mostrar prévia da mensagem</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="arq" data-rotulo="Mostrar arquivadas" data-tip="Conversas arquivadas voltam a aparecer na lista" title="Conversas arquivadas voltam a aparecer na lista"><i class="bi bi-archive"></i><span class="waMenuItT">Mostrar arquivadas</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="semnome" data-rotulo="Contatos sem nome" data-tip="Mostra só quem está salvo pelo número, para organizar a base" title="Mostra só quem está salvo pelo número, para organizar a base"><i class="bi bi-person-exclamation"></i><span class="waMenuItT">Contatos sem nome</span></button>
+                        <button type="button" role="menuitem" class="waMenuIt" data-cfg="rap" data-rotulo="Respostas rápidas" data-tip="Ver os atalhos disponíveis" title="Ver os atalhos disponíveis"><i class="bi bi-lightning-charge"></i><span class="waMenuItT">Respostas rápidas</span></button>
+                        {% if central.ehPrimario %}
+                            <button type="button" role="menuitem" class="waMenuIt" data-cfg="horario" data-rotulo="Horário e mensagens automáticas" data-tip="Expediente, boas-vindas e aviso de ausência" title="Expediente, boas-vindas e aviso de ausência"><i class="bi bi-clock"></i><span class="waMenuItT">Horário e mensagens automáticas</span></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="conexao" data-rotulo="Conexão e conformidade" data-tip="Número, termos, janela de 24 horas e sigilo" title="Número, termos, janela de 24 horas e sigilo"><i class="bi bi-shield-check"></i><span class="waMenuItT">Conexão e conformidade</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                        {% endif %}
+                    </div>
                 </div>
                 <div data-filtro-faixa style="display:flex; align-items:center; gap:7px; padding:7px 10px; border-bottom:1px solid #e6edf2; background:#e9f3f9; font-size:12.5px; color:#0b3550;" hidden>
                     <i class="bi bi-funnel-fill" style="color:#0a6fa0;"></i><span style="flex:1;" data-filtro-txt></span>
@@ -70,6 +101,14 @@
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
                     <button type="button" class="waIc" data-wa-seg-abrir data-tip="Verificar código e orientar o cliente contra golpe" title="Verificar código e orientar o cliente contra golpe" aria-label="Verificação de segurança"><i class="bi bi-shield-check"></i></button>
+                    <button type="button" class="waIc" data-tip="Transferir atendimento" title="Transferir atendimento" aria-label="Transferir atendimento" data-topo-transferir><i class="bi bi-arrow-left-right"></i></button>
+                    <button type="button" class="waIc" data-tip="Finalizar atendimento" title="Finalizar atendimento" aria-label="Finalizar atendimento" data-topo-finalizar><i class="bi bi-check2-circle"></i></button>
+                    <button type="button" class="waIc" data-tip="Mais opções" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false" data-keb-abrir><i class="bi bi-three-dots-vertical"></i></button>
+                </div>
+                <div class="waCapt" data-keb-capt hidden></div>
+                <div class="waMenu" role="menu" data-keb-menu hidden>
+                    <button type="button" role="menuitem" class="waMenuIt" data-keb="nao-lida"><i class="bi bi-envelope"></i><span class="waMenuItT">Marcar como não lida</span></button>
+                    <button type="button" role="menuitem" class="waMenuIt" data-keb="finalizar"><i class="bi bi-check2-circle"></i><span class="waMenuItT">Finalizar atendimento</span></button>
                 </div>
                 <div class="waMsgs" data-msgs hidden></div>
                 <div class="waEnv" data-env hidden>
@@ -87,6 +126,67 @@
         </div>
     </div>
 
+    <div data-cv-menu hidden>
+        <div class="waCapt waCaptCv" data-cv-capt></div>
+        <div class="waMenu waMenuCv" role="menu">
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="fixar" data-tip="Mantém a conversa no alto da lista" title="Mantém a conversa no alto da lista"><i class="bi bi-pin-angle-fill"></i><span class="waMenuItT">Fixar no topo</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="lida" data-tip="Controla o contador de mensagens novas" title="Controla o contador de mensagens novas"><i class="bi bi-envelope"></i><span class="waMenuItT">Marcar como lida</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="assumir" data-tip="Define quem responde esta conversa" title="Define quem responde esta conversa"><i class="bi bi-person-check"></i><span class="waMenuItT">Assumir o atendimento</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="transferir" data-tip="Passar para outra pessoa da equipe" title="Passar para outra pessoa da equipe"><i class="bi bi-arrow-left-right"></i><span class="waMenuItT">Transferir atendimento</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="finalizar" data-tip="Encerra ou retoma o atendimento" title="Encerra ou retoma o atendimento"><i class="bi bi-check2-circle"></i><span class="waMenuItT">Finalizar atendimento</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="arquivar" data-tip="Some da lista sem apagar nada" title="Some da lista sem apagar nada"><i class="bi bi-archive"></i><span class="waMenuItT">Arquivar conversa</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="etiquetas" data-tip="A etiqueta vira filtro na lista" title="A etiqueta vira filtro na lista"><i class="bi bi-tags"></i><span class="waMenuItT">Etiquetas da conversa</span></button>
+        </div>
+    </div>
+    <div class="waMdFundo" data-md="rap" hidden>
+        <div class="waC waMdCaixa" role="dialog" aria-modal="true" aria-label="Respostas rápidas">
+            <div class="waH"><i class="bi bi-lightning-charge"></i>Respostas rápidas</div>
+            <div class="waMdCorpo">
+                <div class="waMdSub">Escolha para inserir o texto na conversa aberta. O atalho também aparece no sinal de mais, ao lado da caixa de mensagem.</div>
+                <div data-md-aviso></div>
+                <div data-md-opc></div>
+                {% if central.ehPrimario %}
+                    <button type="button" class="waB2 waMdOpc" data-rap-nova><b>+ Nova resposta rápida</b><div>O novo atalho passa a valer para toda a equipe</div></button>
+                    <form class="waRapForm" data-rap-form hidden>
+                        <label class="waL" for="wa-rap-atalho">Atalho</label>
+                        <input class="waIn" id="wa-rap-atalho" data-rap-atalho maxlength="30" autocomplete="off" placeholder="/atalho">
+                        <label class="waL" for="wa-rap-titulo">Título</label>
+                        <input class="waIn" id="wa-rap-titulo" data-rap-titulo maxlength="80" autocomplete="off">
+                        <label class="waL" for="wa-rap-texto">Texto</label>
+                        <textarea class="waTa" id="wa-rap-texto" data-rap-texto maxlength="4096"></textarea>
+                        <div class="waNota">Na hora de inserir, {escritorio} vira o nome do escritório e {nome}, o nome do contato.</div>
+                        <div class="waRapAcoes"><button type="submit" class="waB1" data-rap-salvar>Salvar</button><button type="button" class="waB2" data-rap-cancelar>Cancelar</button></div>
+                    </form>
+                {% endif %}
+                <div class="waMdPe"><button type="button" class="waB2" data-md-fechar>Fechar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="waMdFundo" data-md="etq" hidden>
+        <div class="waC waMdCaixa" role="dialog" aria-modal="true" aria-label="Etiquetas da conversa">
+            <div class="waH"><i class="bi bi-tags"></i>Etiquetas da conversa</div>
+            <div class="waMdCorpo">
+                <div class="waMdSub">Cada etiqueta vira um filtro na lista de conversas, ao lado de Todas e Não lidas. Clique para marcar ou desmarcar.</div>
+                <div data-md-aviso></div>
+                <div data-md-opc></div>
+                <div class="waMdPe"><button type="button" class="waB2" data-md-fechar>Fechar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="waMdFundo" data-md="trans" hidden>
+        <div class="waC waMdCaixa" role="dialog" aria-modal="true" aria-label="Transferir atendimento">
+            <div class="waH"><i class="bi bi-arrow-left-right"></i>Transferir atendimento</div>
+            <div class="waMdCorpo">
+                <div class="waMdSub">A conversa inteira vai junto, com o histórico e as notas internas. A troca fica registrada.</div>
+                <div data-md-aviso></div>
+                <div data-md-opc></div>
+                <div class="waMdPe"><button type="button" class="waB2" data-md-fechar>Fechar</button></div>
+            </div>
+        </div>
+    </div>
+
     {% if central.ehPrimario %}
         <div data-aba-painel="con" hidden>
             {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
@@ -94,4 +194,5 @@
     {% endif %}
 
     {% include 'whatsapp/_modelos.html.twig' %}
+    {% include 'whatsapp/_registro.html.twig' %}
 </div>

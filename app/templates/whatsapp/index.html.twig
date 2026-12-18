@@ -22,7 +22,7 @@
 {% block stylesheets %}
 {{ parent() }}
 <link rel="stylesheet" href="{{ asset('css/whatsapp.css') }}">
-{% if central %}<link rel="stylesheet" href="{{ asset('css/whatsapp-central.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-codigo-do-dia.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-modelos.css') }}">{% endif %}
+{% if central %}<link rel="stylesheet" href="{{ asset('css/whatsapp-central.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-codigo-do-dia.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-modelos.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-registro.css') }}">{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -85,5 +85,5 @@
 {% block javascripts %}
 {{ parent() }}
 <script src="{{ asset('js/whatsapp/conectar.js') }}" defer></script>
-{% if central %}<script src="{{ asset('js/central-dica.js') }}" defer></script><script src="{{ asset('js/whatsapp/codigo-do-dia.js') }}" defer></script><script src="{{ asset('js/whatsapp/modelos.js') }}" defer></script><script src="{{ asset('js/whatsapp/central.js') }}" defer></script>{% endif %}
+{% if central %}<script src="{{ asset('js/central-dica.js') }}" defer></script><script src="{{ asset('js/whatsapp/codigo-do-dia.js') }}" defer></script><script src="{{ asset('js/whatsapp/modelos.js') }}" defer></script><script src="{{ asset('js/whatsapp/registro.js') }}" defer></script><script src="{{ asset('js/whatsapp/central.js') }}" defer></script>{% endif %}
 {% endblock %}

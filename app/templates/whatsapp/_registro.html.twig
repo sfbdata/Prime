@@ -1,0 +1,63 @@
+{#
+    Registro de atendimento do WhatsApp (PR 2.6, telas). Três janelas do desenho 22 (WhatsApp - VS 17.12.26): "Exportar
+    conversa" (mdTit/mdSub/mdOpc, L1612-1635), "Enviar vários arquivos" (opção "Pacote com link seguro", L1632) e
+    "Auditoria e registro de uso" (L663-682). Todas com `.waC` e `.waH`; o JS (js/whatsapp/registro.js) preenche o que
+    vem do servidor. CSS em css/whatsapp-registro.css. O token é o do ExportacaoDoWhatsappController (`whatsapp_exportar`).
+#}
+<div data-registro
+     data-csrf="{{ csrf_token('whatsapp_exportar') }}"
+     data-url-exportar="{{ path('whatsapp_conversa_exportar', {id: 999999999})|replace({'999999999': '__ID__'}) }}"
+     data-url-pacote="{{ path('whatsapp_conversa_pacote', {id: 999999999})|replace({'999999999': '__ID__'}) }}"
+     data-url-auditoria="{{ path('whatsapp_auditoria') }}">
+    <div class="wr" data-wr="exp" hidden>
+        <div class="waC wrCaixa" role="dialog" aria-modal="true" aria-labelledby="wr-exp-titulo">
+            <div class="waH"><i class="bi bi-download"></i><span id="wr-exp-titulo">Exportar conversa</span></div>
+            <div class="wrCorpo">
+                <div class="wrSub">Gera um documento com cabeçalho do escritório, transcrição, selo e código de validação. Abre para conferência e baixa o arquivo, que imprime ou salva em PDF.</div>
+                <div data-wr-estado></div>
+                <div data-wr-opcoes>
+                    <button type="button" class="waB2 wrItem" data-wr-notas="1"><b>Documento completo</b><div class="wrDesc">Mensagens, horários, autores e notas internas da equipe</div></button>
+                    <button type="button" class="waB2 wrItem" data-wr-notas="0"><b>Documento sem notas internas</b><div class="wrDesc">Somente o que foi trocado com o contato</div></button>
+                </div>
+                <div class="wrRodape"><button type="button" class="waB2" data-wr-fechar>Fechar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wr" data-wr="pac" hidden>
+        <div class="waC wrCaixa" role="dialog" aria-modal="true" aria-labelledby="wr-pac-titulo">
+            <div class="waH"><i class="bi bi-files"></i><span id="wr-pac-titulo">Enviar vários arquivos</span></div>
+            <div class="wrCorpo">
+                <div class="wrSub">A Meta entrega um arquivo por mensagem. Mandar dezenas de arquivos seguidos enche o telefone do cliente e derruba a qualidade do número. Por isso o caminho recomendado é o pacote com link.</div>
+                <div data-wr-estado></div>
+                <div class="wrLista" data-wr-lista></div>
+                <div class="waNota wrContagem" data-wr-contagem></div>
+                <div data-wr-opcoes>
+                    <button type="button" class="waB2 wrItem" data-wr-enviar disabled><b>Pacote com link seguro (recomendado)</b><div class="wrDesc">Uma única mensagem com link para a área de download do escritório. Prazo de validade, registro de quem abriu e nada ocupa a memória do telefone do cliente.</div></button>
+                </div>
+                <div class="wrRodape"><button type="button" class="waB2" data-wr-fechar>Fechar</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wr wrAud" data-wr="aud" hidden>
+        <div class="waC wrCaixa wrLarga" role="dialog" aria-modal="true" aria-labelledby="wr-aud-titulo">
+            <div class="waH"><i class="bi bi-shield-lock"></i><span id="wr-aud-titulo">Auditoria e registro de uso</span></div>
+            <div class="wrCorpo wrCorpoAud">
+                <div data-wr-estado></div>
+                <div data-wr-conteudo hidden>
+                    <div class="wrAviso" data-wr-aviso><i class="bi" data-wr-aviso-ic></i><span><b data-wr-aviso-t></b><span data-wr-aviso-x></span></span></div>
+                    <div class="wrChips"><span data-wr-chips></span><span class="waNota wrQuem" data-wr-quem></span></div>
+                    <div class="waKpis wrKpis" data-wr-kpis></div>
+                    <div class="waNota wrVazio" data-wr-vazio hidden>Nenhum registro ainda.</div>
+                    <div class="waAudT">
+                        <div class="waAudH"><span class="wrCQuando">Quando</span><span class="wrCQuem">Quem</span><span class="wrCTexto">O que foi feito</span></div>
+                        <div data-wr-linhas></div>
+                    </div>
+                    <div class="waNota wrRod" data-wr-rodape></div>
+                    <div class="wrRodape wrRodapeAud"><button type="button" class="waB2" data-wr-fechar>Fechar</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

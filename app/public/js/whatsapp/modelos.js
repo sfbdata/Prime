@@ -528,7 +528,7 @@
   document.addEventListener('keydown', function (e) {
     if (est.aberto && e.key === 'Escape') {
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation();
       fechar(null);
     }
   }, true);
