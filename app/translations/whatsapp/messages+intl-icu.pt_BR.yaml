@@ -202,3 +202,44 @@ whatsapp:
             desconectar_titulo: Desconectar o WhatsApp
             desconectar_texto: 'O escritório {nome} deixa de enviar e receber mensagens pelo WhatsApp. As conversas ficam preservadas.'
             desconectar_botao: Desconectar
+    # Código do dia (F09, F120, C27; PR 5.1). Textos do modal "Verificação de segurança do cliente" e dos resultados
+    # (SEGM do desenho). Os passos do roteiro estão sem acento no protótipo; aqui, com acento.
+    codigo_do_dia:
+        titulo: Verificação de segurança do cliente
+        de_hoje: Código de hoje · troca às 00:00
+        explicacao: O código é sorteado todo dia para este escritório e só quem fala pelo nosso canal oficial sabe qual é. Peça ao cliente que exija o código de quem estiver cobrando em nosso nome e escreva aqui o que ele recebeu.
+        nao_publique: Não publique o código em grupo nem envie sem o cliente pedir.
+        campo: Código informado ao cliente
+        exemplo: 'Ex.: KP 482'
+        verificar: Verificar
+        texto_pronto: Texto pronto para o cliente
+        copiar: Copiar
+        fechar: Fechar
+        # Estados do sistema que o protótipo não tem (ele confere no navegador, sem limite nem rede).
+        limite: Muitas conferências seguidas. Espere alguns minutos e tente de novo.
+        falha: Não foi possível falar com o servidor agora. Tente de novo.
+        roteiro:
+            titulo: Como tirar o golpista do ar
+            passo1: Quem foi abordado denuncia no próprio aparelho
+            passo1_detalhe: Abrir a conversa com o número no celular, tocar no nome, descer até Denunciar contato e marcar também bloquear. O WhatsApp recebe as cinco últimas mensagens daquele número e analisa. Não precisa de formulário.
+            passo2: Denúncia de marca, feita pelo escritório
+            passo2_detalhe: Quando o golpista usa o nome, a logo ou a foto do escritório, o caminho mais forte é o formulário de marca registrada do WhatsApp, que não depende de volume de denúncias.
+            passo3: Aviso aos clientes
+            passo3_detalhe: Pela aba Alerta, avise a sua base para que quem for abordado denuncie. Volume de denúncia real, de quem de fato recebeu o golpe, é o que acelera a retirada do número.
+        resultado:
+            confere:
+                titulo: Código confere com o de hoje.
+                descricao: Quem passou esse código ao cliente tem o código de hoje, que só circula no nosso canal. Mesmo assim, confirme internamente quem está conduzindo a cobrança antes de liberar qualquer pagamento.
+                texto_pronto: 'Conferência feita aqui no sistema do escritório: o código informado confere com o código de hoje. Ainda assim, qualquer pagamento só deve ser feito depois de confirmarmos por esta conversa o valor e a forma. Nunca pagamos por chave PIX enviada em outro número.'
+            vencido:
+                titulo: Esse código venceu à meia-noite.
+                descricao: Era o código de ontem. Pode ser atraso do cliente, mas também pode ser alguém que conseguiu o código anterior. Peça o código de hoje antes de qualquer pagamento.
+                texto_pronto: 'Conferimos aqui: esse código era o de ontem e venceu à meia-noite. Por favor, peça de novo o código de hoje a quem está falando com o senhor ou a senhora e nos envie aqui. Até lá, não faça nenhum pagamento e não clique em links.'
+            nao_confere:
+                titulo: Código não confere. Trate como golpe.
+                descricao: Nenhum código com esses caracteres foi gerado hoje para o escritório. Oriente o cliente a parar o pagamento, guarde os prints e registre a denúncia.
+                texto_pronto: 'Conferimos aqui no sistema do escritório e esse código não é o nosso. Não faça nenhum pagamento, não envie dados e não clique em links desse contato. O nosso único número é o desta conversa, e qualquer valor devido ao escritório é tratado por aqui. Por favor, não apague as mensagens e nos envie os prints: vamos denunciar o número e orientar os demais clientes.'
+            formato_invalido:
+                titulo: Formato inválido.
+                descricao: 'O código tem duas letras e três números, como {exemplo}. Peça ao cliente que copie exatamente o que recebeu.'
+                texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?

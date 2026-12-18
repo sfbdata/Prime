@@ -1,0 +1,51 @@
+/* WhatsApp, modal "Verificação de segurança do cliente" (F120), desenho docs/design/whatsapp-17-12-26/22 - WhatsApp -
+   VS 17.12.26.dc.html. Valores copiados do CSS e dos style="" do desenho. Escopo .wa-seg, para não vazar nem herdar
+   do CSS global (o modal pode ser incluído fora da .wa-tela). */
+.wa-seg { font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.wa-seg[hidden] { display: none; }
+.wa-seg-fundo { position: fixed; inset: 0; background: rgba(8,24,34,.55); z-index: 202; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.wa-seg .waC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }
+.wa-seg .wa-seg-caixa { width: min(620px, 100%); max-height: 88vh; overflow: auto; }
+.wa-seg .waH { background: #0a6fa0; color: #fff; padding: 10px 14px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.wa-seg .wa-seg-corpo { padding: 13px 16px; }
+.wa-seg .wa-seg-topo { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.wa-seg .waCodM { font: bold 30px/1 'Courier New', monospace; letter-spacing: 4px; color: #0b3550; background: #f3f8fb; border: 1px dashed #b7d6ea; border-radius: 6px; padding: 12px 16px; text-align: center; }
+.wa-seg .waNota { font-size: 11.5px; color: #5b7383; }
+.wa-seg .wa-seg-troca { text-align: center; margin-top: 4px; }
+.wa-seg .wa-seg-explica { flex: 1 1 240px; font-size: 13px; color: #12242f; }
+.wa-seg .wa-seg-nao-publique { margin-top: 6px; }
+.wa-seg .waLin { padding: 11px 14px; border-bottom: 1px solid #eef3f6; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0; }
+.wa-seg .wa-seg-rotulo { font-size: 13px; font-weight: bold; color: #0b3550; margin: 0; }
+.wa-seg .wa-seg-informado { flex: 1 1 150px; max-width: 190px; text-transform: uppercase; letter-spacing: 2px; font-weight: bold; }
+.wa-seg .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-seg .waB1:hover { background: #0b5f86; }
+.wa-seg .waB1:disabled { opacity: .45; cursor: not-allowed; }
+.wa-seg .waB2 { height: 34px; padding: 0 12px; border: 1px solid #d3dde4; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wa-seg .waB2:hover { border-color: #0a6fa0; color: #0a6fa0; }
+
+/* Resultado (SEGM do desenho): fundo, borda, cor e ícone por resultado */
+.wa-seg .wa-seg-res { display: flex; gap: 9px; align-items: flex-start; border: 1px solid; border-radius: 5px; padding: 10px 12px; font-size: 13px; margin: 10px 0; }
+.wa-seg .wa-seg-res > i { font-size: 15px; }
+.wa-seg .wa-seg-res-texto { flex: 1; }
+.wa-seg .wa-seg-res-texto b { display: block; margin-bottom: 2px; }
+.wa-seg .wa-seg-res--confere { background: #eef7f1; border-color: #c3e0cf; color: #15603c; }
+.wa-seg .wa-seg-res--vencido { background: #fdf6e6; border-color: #e8d19a; color: #7a5a07; }
+.wa-seg .wa-seg-res--nao_confere { background: #fdecee; border-color: #f1c4c9; color: #7f1c23; }
+.wa-seg .wa-seg-res--formato_invalido { background: #f3f6f8; border-color: #d3dde4; color: #5b7383; }
+.wa-seg .wa-seg-pronto-rotulo { font-size: 12px; color: #5b7383; margin-bottom: 5px; }
+.wa-seg .waCp { font-size: 13px; color: #12242f; background: #f7fafc; border: 1px solid #e6edf2; border-radius: 5px; padding: 9px 11px; white-space: pre-wrap; max-height: 190px; overflow: auto; }
+.wa-seg .wa-seg-acoes-res { border: 0; padding-left: 0; padding-right: 0; }
+
+/* Como tirar o golpista do ar */
+.wa-seg .wa-seg-roteiro { border-top: 1px solid #e6edf2; margin-top: 12px; padding-top: 10px; }
+.wa-seg .wa-seg-roteiro-titulo { font-size: 13px; font-weight: bold; color: #0b3550; margin-bottom: 6px; }
+.wa-seg .waRot { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid #f0f5f8; font-size: 13px; }
+.wa-seg .waRotN { width: 20px; height: 20px; border-radius: 50%; background: #0a6fa0; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; flex: 0 0 auto; }
+.wa-seg .wa-seg-passo { flex: 1; }
+.wa-seg .wa-seg-passo-detalhe { color: #5b7383; margin-top: 1px; }
+.wa-seg .wa-seg-rodape { margin-top: 10px; padding-left: 0; padding-right: 0; flex-wrap: wrap; }
+.wa-seg .wa-seg-espaco { flex: 1; }
+
+/* Estado do sistema que o protótipo não tem: limite de conferências e falha de rede (mesma cor da recusa da tela) */
+.wa-seg .wa-seg-erro { color: #a3232b; margin-top: 6px; }
+
