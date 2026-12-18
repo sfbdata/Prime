@@ -397,3 +397,4 @@ whatsapp:
             categoria: Escolha a categoria do modelo, Marketing ou Utilidade.
             desconectado: O WhatsApp deste escritório não está conectado.
             muitos_envios: Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.
+            muitos_pedidos: Muitas alterações seguidas nos modelos. Aguarde um instante e tente de novo.

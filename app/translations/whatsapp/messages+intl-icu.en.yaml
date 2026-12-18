@@ -379,3 +379,4 @@ whatsapp:
             categoria: Choose the template category, Marketing or Utility.
             desconectado: This firm's WhatsApp is not connected.
             muitos_envios: Too many replies in a row in this conversation. Wait a moment and try again.
+            muitos_pedidos: Too many template changes in a row. Wait a moment and try again.
