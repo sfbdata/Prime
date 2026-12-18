@@ -1,0 +1,172 @@
+/* WhatsApp, Central de atendimento (PR 2.2). Valores copiados do <style> do desenho
+   docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, com os nomes de classe do desenho, todos sob
+   `.wa-tela`. Reaproveita do whatsapp.css (1.1): waC, waAviso, waB1, waNota. Fora do 2.2 (outros PRs): painel Dados
+   do contato, engrenagem, menus de conversa e de mensagem, emoji, etiquetas, "digitando", selo do codigo do dia. */
+
+.wa-tela [hidden] { display:none !important; }
+
+/* Faixa de abas do desenho (Atendimento e Conexao) */
+.wa-tela .waAbas { display:flex; gap:2px; background:#eef3f6; border:1px solid #d3dde4; border-radius:3px; overflow-x:auto; }
+.wa-tela .waAba { border:0; background:transparent; font:inherit; font-size:13px; color:#34505f; padding:10px 14px; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; display:flex; align-items:center; gap:7px; }
+.wa-tela .waAba:hover { color:#0a6fa0; }
+.wa-tela .waAbaOn { background:#fff; color:#0a6fa0; font-weight:bold; border-bottom-color:#0a6fa0; }
+.wa-tela .waKpis { display:flex; gap:0; flex-wrap:wrap; margin:0 0 10px; }
+.wa-tela .waKpi { flex:1 1 150px; padding:6px 14px; border:0; border-right:1px solid #e6edf2; border-bottom:2px solid transparent; background:#fff; font:inherit; text-align:left; cursor:pointer; min-width:0; display:flex; align-items:baseline; gap:7px; white-space:nowrap; overflow:hidden; }
+.wa-tela .waKpi:hover { background:#f3f8fb; }
+.wa-tela .waKpiOn { background:#e9f3f9; border-bottom-color:#0a6fa0; }
+.wa-tela .waKpiOn .waKpiR { color:#0b4f75; font-weight:bold; }
+.wa-tela .waKpi:last-child { border-right:0; }
+.wa-tela .waKpiV { font-size:16px; font-weight:bold; color:#0b3550; line-height:1.3; }
+.wa-tela .waKpiR { font-size:12px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; }
+.wa-tela .waCentral { display:flex; gap:0; height:min(72vh, 720px); min-height:460px; overflow:hidden; }
+.wa-tela .waLista { flex:0 0 auto; min-width:240px; max-width:560px; display:flex; flex-direction:column; border-right:1px solid #d3dde4; background:#fff; }
+.wa-tela .waBusca { padding:9px 10px; border-bottom:1px solid #e6edf2; display:flex; align-items:center; gap:4px; position:relative; }
+.wa-tela .waBusca input { flex:1; min-width:0; box-sizing:border-box; height:34px; border:1px solid #d3dde4; border-radius:17px; padding:0 12px 0 32px; font:inherit; font-size:13px; background:#f3f6f8 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%235b7383'%3E%3Cpath d='M11.74 10.34A6 6 0 1 0 10.34 11.74l3.46 3.46 1.4-1.4-3.46-3.46ZM6 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z'/%3E%3C/svg%3E") no-repeat 10px center/14px; }
+.wa-tela .waFilW { display:flex; align-items:center; gap:2px; padding:7px 6px; border-bottom:1px solid #e6edf2; }
+.wa-tela .waFil { display:flex; gap:5px; overflow-x:auto; flex:1; min-width:0; scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth; }
+.wa-tela .waFil::-webkit-scrollbar { display:none; }
+.wa-tela .waSeta { flex:0 0 auto; width:20px; height:24px; border:0; background:transparent; color:#5b7383; cursor:pointer; padding:0; font-size:13px; border-radius:3px; }
+.wa-tela .waSeta:hover { background:#eef3f6; color:#0a6fa0; }
+.wa-tela .waF { border:1px solid #d3dde4; background:#fff; color:#34505f; font:inherit; font-size:12px; padding:4px 10px; border-radius:13px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+.wa-tela .waF:hover { border-color:#0a6fa0; color:#0a6fa0; }
+.wa-tela .waFOn { background:#0a6fa0; border-color:#0a6fa0; color:#fff; }
+.wa-tela .waFN { font-size:10.5px; background:rgba(10,111,160,.12); color:#0a6fa0; border-radius:9px; padding:0 5px; font-weight:bold; }
+.wa-tela .waFOn .waFN { background:rgba(255,255,255,.25); color:#fff; }
+.wa-tela .waConvs { flex:1; overflow-y:auto; }
+.wa-tela .waGrpT { display:flex; align-items:center; gap:7px; padding:9px 12px 5px; font-size:11px; letter-spacing:.4px; text-transform:uppercase; color:#5b7383; background:#f8fbfd; border-bottom:1px solid #eef3f6; }
+.wa-tela .waGrpN { background:#e5f1f7; color:#0b4f75; border-radius:9px; padding:0 6px; font-size:10.5px; font-weight:bold; letter-spacing:0; }
+.wa-tela .waRes { width:100%; box-sizing:border-box; border:0; border-bottom:1px solid #eef3f6; background:#fff; font:inherit; text-align:left; padding:9px 12px; cursor:pointer; display:flex; gap:10px; align-items:center; }
+.wa-tela .waRes:hover { background:#f3f8fb; }
+.wa-tela .waResIc { width:30px; height:30px; border-radius:4px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.wa-tela .waResT { display:block; font-size:13.5px; font-weight:bold; color:#12242f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wa-tela .waResS { display:block; font-size:12px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wa-tela .waConv { width:100%; border:0; border-bottom:1px solid #eef3f6; background:#fff; font:inherit; text-align:left; padding:10px 12px; cursor:pointer; display:flex; gap:10px; align-items:flex-start; }
+.wa-tela .waConv:hover { background:#f3f8fb; }
+.wa-tela .waConvOn { background:#e9f3f9; border-left:3px solid #0a6fa0; padding-left:9px; }
+.wa-tela .waAv { width:38px; height:38px; border-radius:50%; object-fit:cover; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13.5px; font-weight:bold; }
+.wa-tela .waConvTxt { flex:1; min-width:0; }
+.wa-tela .waConvL1 { display:flex; align-items:center; gap:6px; }
+.wa-tela .waConvN { font-size:14px; font-weight:bold; color:#12242f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.wa-tela .waConvH { font-size:11px; color:#5b7383; white-space:nowrap; }
+.wa-tela .waConvP { font-size:12.5px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }
+.wa-tela .waConvL3 { display:flex; align-items:center; gap:6px; margin-top:5px; }
+.wa-tela .waTag { font-size:10.5px; border-radius:3px; padding:1px 6px; white-space:nowrap; }
+.wa-tela .waNL { margin-left:auto; min-width:18px; height:18px; border-radius:9px; background:#1e7b45; color:#fff; font-size:11px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; padding:0 5px; }
+.wa-tela .waDiv { flex:0 0 6px; cursor:col-resize; background:transparent; border-right:1px solid #d3dde4; position:relative; }
+.wa-tela .waDiv:hover, .wa-tela .waDivAt { background:rgba(10,111,160,.16); }
+.wa-tela .waDiv::after { content:""; position:absolute; top:50%; left:1px; width:3px; height:34px; margin-top:-17px; border-radius:2px; background:#c3d2dc; }
+.wa-tela .waDiv:hover::after { background:#0a6fa0; }
+.wa-tela .waChat { flex:1; min-width:0; display:flex; flex-direction:column; background:#e7eff5; position:relative; }
+.wa-tela .waMenu { position:absolute; top:46px; right:10px; z-index:41; background:#fff; border:1px solid #d3dde4; border-radius:4px; box-shadow:0 10px 26px rgba(18,36,47,.2); min-width:262px; max-width:330px; padding:5px 0; }
+.wa-tela .waMenuIt { width:100%; box-sizing:border-box; border:0; background:transparent; font:inherit; font-size:13.5px; color:#12242f; text-align:left; padding:9px 15px; display:flex; align-items:center; gap:11px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wa-tela .waMenuIt:hover { background:#eef3f6; color:#0a6fa0; }
+.wa-tela .waMenuIt i { font-size:15px; color:#5b7383; width:18px; }
+.wa-tela .waMenuIt:hover i { color:#0a6fa0; }
+.wa-tela .waNotaMod { display:flex; gap:9px; align-items:center; background:#fff6d8; border:1px solid #e8d79a; border-radius:3px; padding:5px 7px 5px 11px; font-size:12.5px; color:#5a4100; margin:0 0 8px; }
+.wa-tela .waChatH { background:#f3f6f8; border-bottom:1px solid #d3dde4; padding:8px 12px; display:flex; align-items:center; gap:10px; }
+.wa-tela .waChatN { font-size:15px; font-weight:bold; line-height:1.2; }
+.wa-tela .waChatS { font-size:11.5px; color:#5b7383; }
+.wa-tela .waIc { width:32px; height:32px; border:0; border-radius:3px; background:transparent; color:#34505f; font-size:16px; cursor:pointer; }
+.wa-tela .waIc:hover { background:#e2eaef; color:#0a6fa0; }
+.wa-tela .waMsgs { flex:1; overflow-y:auto; padding:16px 18px; background-color:#e7eff5; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'><g fill='none' stroke='%230a6fa0' stroke-opacity='0.085' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><g transform='translate(14,16) rotate(-8)'><rect x='0' y='0' width='22' height='28' rx='2'/><path d='M5 7h12M5 13h12M5 19h8'/></g><g transform='translate(74,30) rotate(10)'><path d='M0 6h9l3 4h14v18H0z'/></g><g transform='translate(140,14) rotate(-5)'><rect x='0' y='0' width='28' height='19' rx='2'/><path d='M0 2l14 10L28 2'/></g><g transform='translate(204,26) rotate(8)'><path d='M2 2h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H11l-6 6v-6H2a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z'/></g><g transform='translate(256,16) rotate(-12)'><circle cx='12' cy='12' r='12'/><path d='M12 5v8l6 3'/></g><g transform='translate(24,78) rotate(14)'><path d='M20 4L8 16a4 4 0 0 0 6 6L26 10a7 7 0 0 0-10-10L4 12'/></g><g transform='translate(92,86) rotate(-6)'><path d='M14 2v24M4 9h20M4 9l-4 9a5 5 0 0 0 8 0zM24 9l4 9a5 5 0 0 1-8 0z'/></g><g transform='translate(160,80) rotate(12)'><path d='M2 24l3-8L21 0l5 5L10 21z'/><path d='M18 3l5 5'/></g><g transform='translate(226,88) rotate(-9)'><rect x='0' y='3' width='26' height='23' rx='2'/><path d='M0 11h26M7 0v6M19 0v6'/><circle cx='8' cy='17' r='1.6'/><circle cx='18' cy='17' r='1.6'/></g><g transform='translate(18,146) rotate(6)'><circle cx='7' cy='7' r='7'/><path d='M12 11l14 14M20 19l4 4M24 23l3 3'/></g><g transform='translate(80,150) rotate(-14)'><circle cx='13' cy='13' r='13'/><path d='M7 13l4 4 8-8'/></g><g transform='translate(146,152) rotate(9)'><circle cx='13' cy='13' r='13'/><circle cx='13' cy='13' r='8'/><path d='M13 0v4M13 22v4M0 13h4M22 13h4'/></g><g transform='translate(214,146) rotate(-7)'><path d='M3 2h20a3 3 0 0 1 3 3v22H6a3 3 0 0 1-3-3z'/><path d='M3 24h23'/></g><g transform='translate(34,212) rotate(-10)'><rect x='0' y='0' width='24' height='24' rx='4'/><path d='M6 12h12M12 6v12'/></g><g transform='translate(100,218) rotate(8)'><path d='M0 18l7-7 5 5 9-11 7 8'/><rect x='0' y='-4' width='28' height='26' rx='2'/></g><g transform='translate(166,214) rotate(-12)'><path d='M13 0l13 7v8c0 7-5 12-13 14C5 27 0 22 0 15V7z'/></g><g transform='translate(230,220) rotate(5)'><path d='M4 4h18M4 11h18M4 18h12'/><rect x='-2' y='-2' width='26' height='26' rx='3'/></g><g transform='translate(66,262) rotate(-6)'><circle cx='10' cy='10' r='10'/><path d='M10 4v6l4 2'/></g><g transform='translate(136,266) rotate(11)'><path d='M0 8h8V0h12v8h8v12h-8v8H8v-8H0z'/></g><g transform='translate(208,264) rotate(-9)'><rect x='0' y='0' width='24' height='17' rx='2'/><path d='M4 21h16M8 17v4M16 17v4'/></g></g></svg>"); background-size:300px 300px; background-repeat:repeat; }
+.wa-tela .waDia { text-align:center; margin:4px 0 14px; }
+.wa-tela .waDia span { background:#dceaf3; color:#34505f; font-size:11px; padding:3px 10px; border-radius:11px; box-shadow:0 1px 1px rgba(18,36,47,.08); }
+.wa-tela .waLinhaMsg { display:flex; gap:7px; align-items:flex-end; }
+.wa-tela .waLadoNos { flex-direction:row-reverse; }
+.wa-tela .waAvM { width:22px; height:22px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; font-size:8.5px; font-weight:bold; object-fit:cover; margin-bottom:11px; opacity:.8; }
+.wa-tela .waLinhaMsg:hover .waAvM { opacity:1; }
+.wa-tela .waAvOff { background:transparent; }
+.wa-tela .waB { max-width:min(74%, 540px); border-radius:7px; padding:6px 9px 5px; margin-bottom:9px; box-shadow:0 1px .5px rgba(18,36,47,.14); font-size:14px; line-height:1.42; position:relative; word-wrap:break-word; }
+.wa-tela .waBc { background:#fff; border-top-left-radius:0; }
+.wa-tela .waBn { background:#d8eefb; border-top-right-radius:0; }
+.wa-tela .waBdel { background:#f3f6f8 !important; color:#5b7383; font-style:italic; box-shadow:0 1px .5px rgba(18,36,47,.1) !important; }
+.wa-tela .waBi { background:#fff6d8; border:1px solid #e8d79a; max-width:min(74%, 540px); }
+.wa-tela .waBh { display:flex; align-items:center; justify-content:flex-end; gap:5px; font-size:10.5px; color:#5b7383; margin-top:2px; }
+.wa-tela .waAut { font-size:11px; font-weight:bold; color:#0b4f75; margin-bottom:2px; }
+.wa-tela .waCtt { display:flex; gap:9px; align-items:center; background:rgba(18,36,47,.05); border:1px solid rgba(18,36,47,.07); border-radius:5px 5px 0 0; padding:8px 9px; }
+.wa-tela .waCttB { display:flex; border:1px solid rgba(18,36,47,.07); border-top:0; border-radius:0 0 5px 5px; margin-bottom:4px; overflow:hidden; }
+.wa-tela .waCttB button { flex:1; border:0; border-right:1px solid rgba(18,36,47,.07); background:rgba(18,36,47,.03); font:inherit; font-size:12.5px; color:#0a6fa0; padding:7px 4px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+.wa-tela .waCttB button:last-child { border-right:0; }
+.wa-tela .waCttB button:hover { background:rgba(10,111,160,.12); }
+.wa-tela .waAnx { width:100%; box-sizing:border-box; display:flex; align-items:center; gap:8px; background:rgba(18,36,47,.05); border:1px solid rgba(18,36,47,.07); border-radius:5px; padding:7px 9px; margin-bottom:4px; font:inherit; font-size:13px; cursor:pointer; }
+.wa-tela .waAnx:hover { background:rgba(10,111,160,.12); border-color:#9fc3d8; }
+.wa-tela .waEnv { background:#f3f6f8; border-top:1px solid #d3dde4; padding:8px 10px; }
+.wa-tela .waEnvB { display:flex; gap:7px; align-items:flex-end; position:relative; }
+.wa-tela .waEnvT { flex:1; min-height:42px; height:42px; max-height:min(42vh, 340px); overflow-y:auto; border:1px solid #d3dde4; border-radius:19px; padding:11px 14px; font:inherit; font-size:14px; line-height:1.4; resize:none; box-sizing:border-box; transition:height .08s linear; }
+.wa-tela .waEnvT:focus { outline:2px solid rgba(10,111,160,.3); outline-offset:-1px; }
+.wa-tela .waTrava { display:flex; gap:9px; align-items:center; background:#e5f1f7; border:1px solid #9fc3d8; border-radius:3px; padding:8px 11px; font-size:12.5px; color:#0b3550; margin:0 0 8px; }
+.wa-tela .waVazio { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#5b7383; font-size:14px; text-align:center; padding:30px; }
+
+/* Anexo e mapa como link: o desenho usa <button>; aqui precisa abrir em nova aba */
+.wa-tela a.waAnx { color:inherit; text-decoration:none; }
+.wa-tela a.waAnx:hover { color:inherit; }
+.wa-tela .waAnxOff { cursor:default; color:#5b7383; }
+.wa-tela .waAnxOff:hover { background:rgba(18,36,47,.05); border-color:rgba(18,36,47,.07); }
+.wa-tela .waBc .waAnx, .wa-tela .waBn .waAnx { text-align:left; }
+.wa-tela .waTxt { white-space:pre-wrap; }
+
+/* Itens sem desenho (decisao B10), com os tokens do desenho: audio, localizacao, figurinha, reacao */
+.wa-tela .waAudio { display:flex; align-items:center; gap:9px; min-width:220px; padding:4px 0; }
+.wa-tela .waAudioPlay { width:34px; height:34px; flex:0 0 auto; border:0; border-radius:50%; background:#0a6fa0; color:#fff; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+.wa-tela .waAudioPlay:hover { background:#0b5f86; }
+.wa-tela .waAudioTrilho { flex:1; min-width:70px; height:3px; border-radius:2px; background:#c3d2dc; cursor:pointer; position:relative; }
+.wa-tela .waAudioTrilho::before { content:""; position:absolute; left:0; right:0; top:-8px; bottom:-8px; }
+.wa-tela .waAudioCheio { display:block; height:3px; border-radius:2px; background:#0a6fa0; width:0; }
+.wa-tela .waAudioT { font-size:10.5px; color:#5b7383; min-width:30px; text-align:right; }
+.wa-tela .waAudioOff { font-size:12.5px; color:#5b7383; }
+.wa-tela .waLocPino { width:34px; height:34px; flex:0 0 auto; border-radius:50%; background:#fdecee; color:#a3232b; font-size:18px; display:flex; align-items:center; justify-content:center; }
+.wa-tela .waLocT { display:block; font-size:13.5px; font-weight:bold; }
+.wa-tela .waLocS { display:block; font-size:12px; color:#5b7383; }
+.wa-tela .waCttB a { flex:1; border-right:1px solid rgba(18,36,47,.07); background:rgba(18,36,47,.03); font:inherit; font-size:12.5px; color:#0a6fa0; padding:7px 4px; display:flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; }
+.wa-tela .waCttB a:hover { background:rgba(10,111,160,.12); }
+.wa-tela .waFig { width:128px; height:128px; object-fit:contain; display:block; }
+.wa-tela .waFigOff { width:128px; height:128px; background:#dceaf3; border-radius:7px; display:flex; align-items:center; justify-content:center; color:#5b7383; font-size:12px; text-align:center; padding:8px; box-sizing:border-box; }
+.wa-tela .waBfig { background:transparent; box-shadow:none; padding:0; border-radius:0; }
+.wa-tela .waBfig .waBh { margin-top:2px; }
+.wa-tela .waBrea { margin-bottom:18px; }
+.wa-tela .waRea { position:absolute; bottom:-10px; background:#fff; border:1px solid #d3dde4; border-radius:11px; padding:0 6px; font-size:13px; line-height:20px; box-shadow:0 1px 2px rgba(18,36,47,.12); white-space:nowrap; }
+.wa-tela .waBc .waRea { left:8px; }
+.wa-tela .waBn .waRea, .wa-tela .waBi .waRea { right:8px; }
+.wa-tela .waRea small { font-size:10.5px; color:#5b7383; margin-left:3px; }
+
+/* Aviso vermelho (V6) e erro de envio: mesmo estilo do desenho (style em linha do aviso de bloqueio) */
+.wa-tela .waAvisoRed { background:#fdecee; border-color:#f1c4c9; color:#7f1c23; }
+.wa-tela .waAvisoRed span { flex:1; }
+.wa-tela .waAviso span, .wa-tela .waTrava span { flex:1; }
+.wa-tela .waNotaMod span { flex:1; }
+.wa-tela .waMenuMais { top:auto; bottom:40px; right:auto; left:0; }
+.wa-tela .waMaisW { position:relative; }
+.wa-tela .waCapt { position:fixed; inset:0; z-index:40; }
+.wa-tela .waEnvT:disabled { background:#f3f6f8; cursor:not-allowed; }
+.wa-tela .waIc:disabled { opacity:.45; cursor:not-allowed; }
+.wa-tela .waChatBtn { flex:1; min-width:0; border:0; background:transparent; font:inherit; text-align:left; cursor:default; padding:2px 0; color:inherit; }
+.wa-tela .waChatBtn .waChatN, .wa-tela .waChatBtn .waChatS { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wa-tela .waAbasL { margin:0 0 14px; }
+
+/* Arranjo estreito do desenho (celular) */
+@media (max-width:860px) {
+  .wa-tela .waDiv { display:none; }
+  .wa-tela .waCentral { height:auto; flex-direction:column; }
+  .wa-tela .waLista { border-right:0; border-bottom:1px solid #d3dde4; }
+  .wa-tela .waConvs { max-height:40vh; }
+  .wa-tela .waChat { min-height:58vh; }
+}
+
+/* Splash de carregamento */
+.wa-tela .waLoad { position:fixed; inset:0; z-index:400; background:#0f1b22; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; animation:waSai .55s ease forwards; }
+.wa-tela .waLoadRap { animation-delay:.9s; }
+.wa-tela .waLoadLento { animation-delay:2.4s; }
+@keyframes waSai { to { opacity:0; visibility:hidden; pointer-events:none; } }
+.wa-tela .waLoadIc { width:66px; height:66px; border-radius:50%; background:rgba(255,255,255,.07); display:flex; align-items:center; justify-content:center; color:#cfd9e0; font-size:32px; }
+.wa-tela .waLoadN { position:relative; height:27px; width:260px; }
+.wa-tela .waLoadN span { position:absolute; left:0; right:0; text-align:center; font-size:20px; letter-spacing:.4px; color:#eef3f6; }
+.wa-tela .waLoadN span:nth-child(1) { animation:waTrocaA 2.4s ease-in-out infinite; }
+.wa-tela .waLoadN span:nth-child(2) { animation:waTrocaB 2.4s ease-in-out infinite; }
+@keyframes waTrocaA { 0%, 38% { opacity:1; } 50%, 88% { opacity:0; } 100% { opacity:1; } }
+@keyframes waTrocaB { 0%, 38% { opacity:0; } 50%, 88% { opacity:1; } 100% { opacity:0; } }
+.wa-tela .waLoadBar { width:230px; height:3px; border-radius:2px; background:rgba(255,255,255,.14); overflow:hidden; }
+.wa-tela .waLoadBar i { display:block; height:3px; background:#2f9e6b; width:30%; animation:waAnda 1.15s ease-in-out infinite; }
+@keyframes waAnda { 0% { margin-left:-32%; } 100% { margin-left:102%; } }
+.wa-tela .waLoadT { font-size:12px; color:#9fb2bd; display:flex; align-items:center; gap:6px; }
+@media (prefers-reduced-motion:reduce) { .wa-tela .waLoad, .wa-tela .waLoadN span, .wa-tela .waLoadBar i { animation-duration:.01s; animation-iteration-count:1; } }
+.wa-tela .waCtt.waCttSo { border-radius:5px; margin-bottom:4px; }
