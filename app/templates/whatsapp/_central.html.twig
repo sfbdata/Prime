@@ -2,7 +2,8 @@
     Central de atendimento do WhatsApp (PR 2.2). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista, os
     KPIs, os chips e a conversa a partir do JSON. Marcação e classes do desenho (22 - WhatsApp - VS 17.12.26.dc.html,
     L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
-    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario).
+    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario,
+    vendoComo e as urls do "Ver como colaborador").
     Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
 #}
 <div data-whatsapp-central
@@ -12,7 +13,11 @@
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
      data-csrf="{{ central.csrf }}"
-     data-eu="{{ central.eu|json_encode }}">
+     data-eu="{{ central.eu|json_encode }}"
+     data-ver-como="{{ central.vendoComo is not null ? '1' : '' }}"
+     data-url-ver-como="{{ central.urlVerComo }}"
+     data-url-ver-como-colaboradores="{{ central.urlVerComoColaboradores }}"
+     data-url-ver-como-sair="{{ central.urlVerComoSair }}">
 
     <div class="waLoad waLoadLento" aria-live="polite">
         <div class="waLoadIc"><i class="bi bi-whatsapp"></i></div>
@@ -27,6 +32,16 @@
             <button type="button" class="waAba" data-aba="con"><i class="bi bi-shield-check"></i>Conexão</button>
         {% endif %}
     </nav>
+
+    {% if central.vendoComo is not null %}
+        {# "Ver como colaborador" (F41, desenho L1308): a central como o colaborador a vê, só para leitura. #}
+        <form class="waAviso" data-ver-como-faixa method="post" action="{{ central.urlVerComoSair }}">
+            <i class="bi bi-eyeglasses"></i>
+            <span>Você está vendo a central como {{ central.vendoComo }}, só para leitura. As mensagens e as ações ficam travadas.</span>
+            <input type="hidden" name="_token" value="{{ central.csrf }}">
+            <button type="submit" class="waB2"><i class="bi bi-x-lg"></i>Voltar à minha visão</button>
+        </form>
+    {% endif %}
 
     <div data-aba-painel="at">
         <div class="waC waKpis">

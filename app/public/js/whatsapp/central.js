@@ -17,6 +17,8 @@
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
   const CSRF = raiz.dataset.csrf;
+  // "Ver como colaborador" (F41, js/whatsapp/ver-como.js): a tela é a do colaborador, só para leitura.
+  const VENDO_COMO = raiz.dataset.verComo === '1';
   let EU = { id: 0, nome: '', primario: false };
   try {
     EU = JSON.parse(raiz.dataset.eu || '{}') || EU;
@@ -814,7 +816,7 @@
   }
   function travas() {
     const c = estado.conv;
-    if (!c) {
+    if (!c || VENDO_COMO) {
       return { semNota: true, travado: true };
     }
     const bq = c.bloqueio || null;
@@ -847,7 +849,7 @@
         ? 'O cliente ainda não escreveu. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.'
         : 'A última mensagem do cliente foi há ' + c.horasDesdeCliente + ' horas. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.';
       const avJan = aviso('waAviso', 'bi-clock-history', txt);
-      if (window.BJWhatsappModelos) {
+      if (window.BJWhatsappModelos && !VENDO_COMO) {
         const bm = el('button', 'waB2');
         bm.type = 'button';
         bm.appendChild(icone('bi-file-earmark-text'));
@@ -971,6 +973,9 @@
     $('[data-chat-sub]').textContent = partes.filter(function (p) { return p !== ''; }).join(' · ');
   }
   function postarLida(id) {
+    if (VENDO_COMO) {
+      return Promise.resolve(); // só leitura: a conversa não fica lida para ninguém
+    }
     return postar(urlDe(URL_LIDA, id)).catch(function () { /* o próximo ciclo tenta de novo */ });
   }
   function carregarConversa(id, aoAbrir) {

@@ -16,6 +16,7 @@ use App\Whatsapp\Service\DadosDaCentralParaATela;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
 use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
+use App\Whatsapp\Service\VerComoColaborador;
 use App\Whatsapp\UseCase\AceitarTermosDoWhatsappUseCase;
 use App\Whatsapp\UseCase\ObterTelaDoWhatsappUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -51,6 +52,7 @@ final class WhatsappController extends AbstractController
         private readonly TranslatorInterface $tradutor,
         private readonly MasterNaoLeConversas $masterNaoLe,
         private readonly DadosDaCentralParaATela $dadosDaCentral,
+        private readonly VerComoColaborador $verComo,
     ) {
     }
 
@@ -139,10 +141,18 @@ final class WhatsappController extends AbstractController
     /** @param array<string, mixed> $preenchido */
     private function tela(User $usuario, Tenant $tenant, int $status = Response::HTTP_OK, array $preenchido = []): Response
     {
-        $tela = $this->obterTela->executar($usuario, $tenant);
+        // "Ver como colaborador" (F41): a tela sai como o colaborador escolhido a veria, sem os itens do primário.
+        $visto = $this->verComo->colaboradorVisto($usuario, $tenant);
+        $tela = $this->obterTela->executar($visto ?? $usuario, $tenant);
+        if (null !== $visto && !$tela->conectada()) {
+            // Sem a central não há a faixa para sair: o número caiu e a visão acaba, a tela volta a ser do primário.
+            $this->verComo->sair($tenant);
+            $visto = null;
+            $tela = $this->obterTela->executar($usuario, $tenant);
+        }
         // A central (PR 2.2) só com o número conectado, e nunca para o Master que não é membro do escritório (B5).
         $central = $tela->conectada() && !$this->masterNaoLe->soMaster($usuario, $tenant)
-            ? $this->dadosDaCentral->para($usuario, $tela->ehPrimario)
+            ? $this->dadosDaCentral->para($visto ?? $usuario, $tela->ehPrimario, null !== $visto)
             : null;
 
         return $this->render('whatsapp/index.html.twig', [

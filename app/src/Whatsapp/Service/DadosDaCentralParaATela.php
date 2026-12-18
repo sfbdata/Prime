@@ -24,9 +24,11 @@ final readonly class DadosDaCentralParaATela
     }
 
     /**
-     * @return array{urlConversas: string, urlConversa: string, urlLida: string, urlResponder: string, urlNota: string, csrf: string, eu: array{id: ?int, nome: string, primario: bool}, ehPrimario: bool}
+     * `$vendoComo`: a tela é a do colaborador que o primário escolheu no "Ver como colaborador" (F41); `eu` é ele.
+     *
+     * @return array{urlConversas: string, urlConversa: string, urlLida: string, urlResponder: string, urlNota: string, csrf: string, eu: array{id: ?int, nome: string, primario: bool}, ehPrimario: bool, vendoComo: ?string, urlVerComo: string, urlVerComoColaboradores: string, urlVerComoSair: string}
      */
-    public function para(User $usuario, bool $ehPrimario): array
+    public function para(User $usuario, bool $ehPrimario, bool $vendoComo = false): array
     {
         return [
             'urlConversas' => $this->urls->generate('whatsapp_central_conversas'),
@@ -37,6 +39,10 @@ final readonly class DadosDaCentralParaATela
             'csrf' => $this->csrf->getToken(CentralDoWhatsappController::CSRF)->getValue(),
             'eu' => ['id' => $usuario->getId(), 'nome' => (string) $usuario->getFullName(), 'primario' => $ehPrimario],
             'ehPrimario' => $ehPrimario,
+            'vendoComo' => $vendoComo ? (string) $usuario->getFullName() : null,
+            'urlVerComo' => $this->urls->generate('whatsapp_central_ver_como'),
+            'urlVerComoColaboradores' => $this->urls->generate('whatsapp_central_ver_como_colaboradores'),
+            'urlVerComoSair' => $this->urls->generate('whatsapp_central_ver_como_sair'),
         ];
     }
 
