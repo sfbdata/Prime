@@ -14,6 +14,7 @@ use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Service\AvisoDePastaAcompanhada;
 use App\Pasta\Service\RegistroDoSistemaNaPasta;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\Exception\ArquivoNaoEncontrado;
 use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Sync\Service\SincronizacaoPastaDispatcher;
@@ -64,6 +65,7 @@ final readonly class GuardarArquivoNaPastaUseCase
      * @throws ConversaNaoEncontrada conversa que a pessoa não vê ou arquivo de outra conversa, indisponível ou apagado
      * @throws ConversaDeOutroResponsavel
      * @throws PastaRecusadaNaConversa
+     * @throws \InvalidArgumentException o arquivo não existe mais no armazenamento
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, int $anexoId): PastaDocumento
     {
@@ -86,10 +88,10 @@ final readonly class GuardarArquivoNaPastaUseCase
     /** A cópia por chave e o documento da pasta, ainda não persistido. O código DOC sai antes: se falhar, não sobra arquivo. */
     private function copiar(AnexoDoWhatsapp $anexo, Pasta $pasta, User $usuario, Tenant $tenant): PastaDocumento
     {
+        $origem = $this->abrirOrigem($anexo);
         $documento = (new PastaDocumento())->setTenant($tenant);
         $codigo = $this->codigos->gerar((int) $tenant->getId());
         $extensao = pathinfo((string) $anexo->getChave(), \PATHINFO_EXTENSION) ?: 'bin';
-        $origem = $this->armazenamento->abrir(ChavesDeWhatsapp::anexo($anexo));
         try {
             $gravado = $this->armazenamento->gravar(ChavesDePasta::novoDocumento($documento, $extensao), FonteDeConteudo::deStream($origem));
         } finally {
@@ -103,6 +105,21 @@ final readonly class GuardarArquivoNaPastaUseCase
             ->setCaminhoArquivo($gravado->chave->nome)->setMimeType($anexo->getMime())->setTamanhoBytes($gravado->tamanhoBytes)
             ->setSha256($anexo->getSha256())->setEnviadoPor($usuario)
             ->setArquivo(new ArquivoArmazenado($tenant, $codigo, $gravado->chave->nome, $gravado->tamanhoBytes, $anexo->getSha256()));
+    }
+
+    /**
+     * O arquivo da conversa, aberto para a cópia. Se ele não existe mais no armazenamento (a ausência provada), a tela
+     * recebe a frase em vez de erro 500; falha do armazenamento continua subindo (D10).
+     *
+     * @return resource
+     */
+    private function abrirOrigem(AnexoDoWhatsapp $anexo): mixed
+    {
+        try {
+            return $this->armazenamento->abrir(ChavesDeWhatsapp::anexo($anexo));
+        } catch (ArquivoNaoEncontrado $e) {
+            throw new \InvalidArgumentException('Este arquivo não está mais disponível para guardar na pasta.', 0, $e);
+        }
     }
 
     private function guardar(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa, Pasta $pasta, AnexoDoWhatsapp $anexo, PastaDocumento $documento): void

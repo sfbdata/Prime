@@ -20,6 +20,7 @@ use App\Pasta\Entity\PastaDocumento;
 use App\Pasta\Entity\PastaMensagem;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Shared\Telefone\NormalizadorDeTelefone;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tenant\Enum\SituacaoNaEquipe;
 use App\Tests\Factory\Auth\UserFactory;
@@ -37,8 +38,12 @@ use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\TipoDeMensagem;
+use App\Whatsapp\Repository\ContatoDoWhatsappRepository;
+use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\ConversaDoPainelDoContato;
+use App\Whatsapp\Service\PapelNaTrilha;
 use App\Whatsapp\Service\PastaDaConversa;
+use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\BuscarPastasParaAConversaUseCase;
 use App\Whatsapp\UseCase\EditarContatoDoWhatsappUseCase;
 use App\Whatsapp\UseCase\GuardarArquivoNaPastaUseCase;
@@ -48,9 +53,12 @@ use App\Whatsapp\UseCase\RegistrarMensagemNaPastaUseCase;
 use App\Whatsapp\UseCase\SalvarObservacoesDoContatoUseCase;
 use App\Whatsapp\UseCase\TrocarFotoDoContatoUseCase;
 use App\Whatsapp\UseCase\VincularConversaAPastaUseCase;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Zenstruck\Foundry\Test\Factories;
@@ -148,6 +156,48 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
         self::assertTrue($painel['podeMudar']);
         self::assertTrue($painel['podePasta']);
         self::assertSame(['total' => 0, 'itens' => []], $painel['arquivos']);
+    }
+
+    #[TestDox('Guardar na pasta com o arquivo sumido do armazenamento: 422 com a frase da tela, sem documento novo na pasta')]
+    public function testGuardarArquivoQueSumiu(): void
+    {
+        $this->entrar($this->usuario(primario: true));
+        $conversa = $this->conversa('5561988880019', 'Maria Souza');
+        $anexo = $this->anexo($conversa, 'sumiu.pdf');
+        $pasta = $this->pasta('1364', 'Execução');
+        $this->json('POST', $this->url($conversa, '/pasta'), ['_token' => $this->token(), 'pastaId' => $pasta->getId()]);
+        static::getContainer()->get(ArmazenamentoDeArquivos::class)->excluir(ChavesDeWhatsapp::anexo($anexo));
+
+        $erro = $this->json('POST', $this->url($conversa, '/guardar'), ['_token' => $this->token(), 'anexoId' => $anexo->getId()]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Este arquivo não está mais disponível para guardar na pasta.', $erro['erro']);
+        self::assertNull($this->em->getRepository(PastaDocumento::class)->findOneBy(['pasta' => $pasta, 'nomeOriginal' => 'sumiu.pdf']));
+    }
+
+    #[TestDox('Telefone dado a dois contatos ao mesmo tempo: quem perde no índice único recebe a frase de telefone de outro contato, não erro 500')]
+    public function testTelefoneAoMesmoTempo(): void
+    {
+        $primario = $this->usuario(primario: true);
+        $conversa = $this->conversa('5561988880021', 'Maria Souza');
+        $this->conversa('5561977770021', 'Outra pessoa');
+        // A outra tela gravou o telefone depois que esta consultou: a consulta não vê e o índice recusa a gravação.
+        $consultaAtrasada = new class (static::getContainer()->get(ManagerRegistry::class)) extends ContatoDoWhatsappRepository {
+            public function doEscritorio(Tenant $tenant, ?string $telefoneE164, ?string $bsuid): ?ContatoDoWhatsapp
+            {
+                return null;
+            }
+        };
+        $c = static::getContainer();
+        $editar = new EditarContatoDoWhatsappUseCase($this->em, $c->get(ConversaDoPainelDoContato::class), $consultaAtrasada, $c->get(NormalizadorDeTelefone::class), $c->get(ApresentacaoDaCentral::class), $c->get(TrilhaDoWhatsapp::class), $c->get(PapelNaTrilha::class), $c->get(ClockInterface::class));
+
+        try {
+            $editar->executar($primario, $this->escritorio, (int) $conversa->getId(), 'Maria Souza', '+55 61 97777-0021');
+            self::fail('O telefone de outro contato é recusado.');
+        } catch (\InvalidArgumentException $e) {
+            self::assertSame('Este telefone já é de outro contato do escritório.', $e->getMessage());
+            self::assertInstanceOf(UniqueConstraintViolationException::class, $e->getPrevious());
+        }
     }
 
     #[TestDox('Editar contato: nome e telefone mudam, a correção vira nota na conversa e a trilha guarda só os campos')]

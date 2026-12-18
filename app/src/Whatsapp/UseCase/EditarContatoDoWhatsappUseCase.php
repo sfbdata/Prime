@@ -20,6 +20,7 @@ use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\ConversaDoPainelDoContato;
 use App\Whatsapp\Service\PapelNaTrilha;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -60,10 +61,15 @@ final readonly class EditarContatoDoWhatsappUseCase
             return;
         }
 
-        $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $contato, $nome, $novo, $antes, $campos): void {
-            $contato->corrigir($nome, $novo);
-            $this->registrar($usuario, $tenant, $conversa, $antes, $campos);
-        });
+        try {
+            $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $contato, $nome, $novo, $antes, $campos): void {
+                $contato->corrigir($nome, $novo);
+                $this->registrar($usuario, $tenant, $conversa, $antes, $campos);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Outra pessoa deu o mesmo telefone a outro contato entre a consulta e a gravação: o índice único decide.
+            throw new \InvalidArgumentException('Este telefone já é de outro contato do escritório.', 0, $e);
+        }
     }
 
     /** O telefone digitado em E.164, ou nulo quando ficou vazio ou igual ao atual. */
