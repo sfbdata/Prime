@@ -32,7 +32,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     public function trocarCodigoPorToken(#[\SensitiveParameter] string $codigo): ConexaoConcedida
     {
         if ('' === (string) $this->appId || '' === (string) $this->appSecret) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'META_APP_ID ou META_APP_SECRET não configurado.');
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_CONFIGURACAO, 'META_APP_ID ou META_APP_SECRET não configurado.');
         }
         $dados = $this->json($this->http->request('GET', self::GRAPH . 'oauth/access_token', [
             'query' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
@@ -94,7 +94,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int
     {
         if (null !== $midia->tamanhoBytes && $midia->tamanhoBytes > $limiteBytes) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+            throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
         }
         $arquivo = fopen($destino, 'wb') ?: throw new \RuntimeException('Não foi possível abrir o temporário da mídia.');
         try {
@@ -116,7 +116,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
             foreach ($this->http->stream($resposta) as $pedaco) {
                 $gravados += \strlen($pedaco->getContent());
                 if ($gravados > $limiteBytes) {
-                    throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+                    throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
                 }
                 fwrite($arquivo, $pedaco->getContent());
             }

@@ -229,6 +229,55 @@ final class ConferenteDeSegredos
     }
 
     /**
+     * A chave que cifra o token da Meta de cada escritório no WhatsApp (spec whatsapp-api-oficial-1812, §3.3), com a
+     * regra de quem a usa (`CofreDoWhatsapp`): 64 hexadecimais e nada antes nem depois. Vazia é um estado válido
+     * enquanto nenhum escritório conectou (o cofre recusa guardar e ler token): não é problema, é aviso
+     * (`avisosDaChaveDoWhatsapp()`). Nunca igual à do modelo nem a nenhum dos outros segredos; a comparação ignora
+     * maiúsculas, porque o hexadecimal vale o mesmo nos dois jeitos.
+     *
+     * @param array<string, string> $outrosSegredos NOME => valor dos outros segredos, só para comparar (nunca é devolvido)
+     * @param string                $modelo         conteúdo do .env.prod.example, só para comparar (nunca é devolvido)
+     *
+     * @return list<string> os problemas achados, sem os valores; vazio quando está tudo certo ou a chave está vazia
+     */
+    public function conferirChaveDoWhatsapp(
+        #[\SensitiveParameter] string $chave,
+        #[\SensitiveParameter] array $outrosSegredos,
+        string $modelo,
+    ): array {
+        if ($chave === '') {
+            return [];
+        }
+        if (preg_match('/^[0-9a-fA-F]{64}\z/', $chave) !== 1) {
+            return ['WHATSAPP_CRYPTO_KEY fora do formato: precisa de 64 caracteres hexadecimais, sem espaço nem quebra de linha. Gere outra com: openssl rand -hex 32'];
+        }
+        if (self::igualAoModelo(strtolower($chave), strtolower(self::valoresDoModelo($modelo)['WHATSAPP_CRYPTO_KEY'] ?? ''))) {
+            return ['WHATSAPP_CRYPTO_KEY é a mesma do .env.prod.example (pública no repositório). Gere outra.'];
+        }
+        foreach ($outrosSegredos as $outroNome => $outro) {
+            if (hash_equals(strtolower($outro), strtolower($chave))) {
+                return [sprintf('WHATSAPP_CRYPTO_KEY repete o valor de %s: precisa ser própria. Gere outra com: openssl rand -hex 32', $outroNome)];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * A chave do WhatsApp vazia deixa a conexão do número com a Meta indisponível. Não muda o código de saída.
+     *
+     * @return list<string> os avisos, sem valores; vazio quando não há o que avisar
+     */
+    public function avisosDaChaveDoWhatsapp(#[\SensitiveParameter] string $chave): array
+    {
+        if ($chave !== '') {
+            return [];
+        }
+
+        return ['WHATSAPP_CRYPTO_KEY não está definida: o WhatsApp não guarda nem lê o token da Meta, e nenhum escritório conecta o número. Para ligar, gere com: openssl rand -hex 32'];
+    }
+
+    /**
      * As regras do token Bearer de um serviço interno (validador de PDF, serviço facial): vazio não é problema; senão,
      * ao menos 32 caracteres, só os do token Bearer (RFC 6750) e nada antes nem depois, nunca igual ao do modelo nem a
      * nenhum dos outros segredos.

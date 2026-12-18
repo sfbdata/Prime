@@ -87,6 +87,21 @@
                     </li>
                 {% endif %}
 
+                {# WhatsApp pela API oficial da Meta (spec whatsapp-api-oficial-1812): logo abaixo do Trabalho Externo. Três
+                   travas: a chave `whatsapp` do catálogo do Master (nasce desligada; `recurso_marca` mostra ao Master),
+                   a liberação do escritório (`whatsapp_liberado()`, o Master passa sempre) e o módulo. Sem produto
+                   próprio nem módulo de Configurações (A18). #}
+                {% if can_access_module('whatsapp') and recurso_visivel('whatsapp') and whatsapp_liberado() %}
+                    <li class="pje-menu-item {{ recurso_marca('whatsapp') }}">
+                        <a href="{{ path('whatsapp_index') }}"
+                           data-busca-alias="whatsapp atendimento conversas mensagens"
+                           class="pje-menu-link {{ currentRoute starts with 'whatsapp_' ? 'active' : '' }}">
+                            <i class="bi bi-whatsapp pje-nav-icon"></i>
+                            <span>{{ 'moldura.menu_lateral.whatsapp'|trans }}</span>
+                        </a>
+                    </li>
+                {% endif %}
+
                 {% if produto_inclui('cobrancas') and can_access_module('cobrancas') and modulo_ligado('cobrancas') %}
                     <li class="pje-menu-item" data-modulo="cobrancas">
                         <a href="{{ path('cobranca_carteira_index') }}"
