@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * "Anexar documento ou foto" (F90) e "Enviar vários arquivos, um a um, em fila" (F92 b), na central (PR 2.4a).
  *
  * 1. De 1 a 5 arquivos (a tela manda um por vez, na fila do navegador). Documento nos tipos que a Meta mostra (PDF,
- *    Word, Excel, PowerPoint, texto) até 60 MB (o servidor não recebe mais que isso; a Meta aceitaria 100); imagem JPG
+ *    Word, Excel, PowerPoint, texto) até 60 MB, limite decidido pelo Samuel em 18/12; imagem JPG
  *    ou PNG até 5 MB (limite da Cloud API). O tipo é medido pelo CONTEÚDO, não pelo nome.
  * 2. A conversa passa pelas regras de envio ({@see SaidaDaCentral}): visível, não de outro responsável, janela aberta.
  * 3. Cada arquivo vira uma mensagem `pendente` com o anexo guardado (chave do escritório), na ordem (o id desempata o
@@ -39,7 +39,7 @@ final readonly class EnviarArquivosDaCentralUseCase
 {
     private const DOCUMENTO_GRANDE = 'O documento deve ter no máximo 60 MB.';
     public const MAXIMO_EM_FILA = 5;
-    /** A Meta aceita 100 MB; o PHP e o nginx do servidor param antes (65 e 70 MB): subir é pendência de infraestrutura. */
+    /** Limite definitivo (decisão de 18/12): o PHP e o nginx do servidor param em 65 e 70 MB, acima dele. */
     public const LIMITE_DOCUMENTO = 60 * 1024 * 1024;
     public const LIMITE_IMAGEM = 5 * 1024 * 1024;
     private const CONTEXTO = 'whatsapp: arquivo enviado pela central';
