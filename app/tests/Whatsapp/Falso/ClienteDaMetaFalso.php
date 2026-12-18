@@ -79,7 +79,7 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         $this->registrar('baixarMidia', $acesso->phoneNumberId);
         $bytes = ($this->midias[$midia->mediaId] ?? null)['bytes'] ?? throw new FalhaNaMeta(100, 'Mídia inexistente.', 404);
         if (\strlen($bytes) > $limiteBytes) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+            throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
         }
         file_put_contents($destino, $bytes);
 

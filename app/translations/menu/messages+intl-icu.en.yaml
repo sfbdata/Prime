@@ -659,3 +659,6 @@ menu:
             acao_erro: Could not complete right now.
             ajuda: 'Shortcuts: right-click a row for actions, Esc closes windows, the three lines open the system menu.'
             confirmar_sair: Sign out of BlueJus?
+    # ---- WhatsApp (spec whatsapp-api-oficial-1812, PR 1.1): bloco próprio no fim do arquivo, porque outro PR mexe no
+    # meio dele. Chave com pontos, como em translations/voto (`assembleia.portal`).
+    usuario.configuracoes.atalho.whatsapp: WhatsApp
