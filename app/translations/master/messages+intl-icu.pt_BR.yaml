@@ -23,6 +23,7 @@ master:
             recursos: Telas e recursos
             ia: Configurações da I.A.
             voto: Voto
+            whatsapp: WhatsApp
             ferramentas: Ferramentas
         faixa: Painel exclusivo do Master. Mostra metadados das contas (quantidades, consumo, situação), nunca o conteúdo jurídico dos escritórios.
         carregando: Carregando o painel…
@@ -540,6 +541,19 @@ master:
             token_invalido: Token CSRF inválido. Recarregue a página.
             informe_liberado: Informe se o escritório fica liberado ou bloqueado.
             categoria_invalida: Escolha uma categoria da lista.
+            escritorio_nao_encontrado: Escritório não encontrado.
+    # Aba "WhatsApp" (master/_whatsapp, spec whatsapp-api-oficial-1812 A17) e as recusas do WhatsappDoMasterController.
+    whatsapp:
+        liberacao:
+            titulo: Liberação por escritório
+            nota: O WhatsApp só aparece para o escritório liberado aqui. A conexão do número é feita pelo próprio escritório.
+            col_nome: Escritório
+            col_liberado: Liberado
+            liberar_todos: Liberar todos
+            bloquear_todos: Bloquear todos
+        recusa:
+            token_invalido: Token CSRF inválido. Recarregue a página.
+            informe_liberado: Informe se o escritório fica liberado ou bloqueado.
             escritorio_nao_encontrado: Escritório não encontrado.
     # Aba "Ferramentas" (master/_ferramentas, spec multiproduto-contratacao-e-voto §10) e as recusas do FerramentasDoMasterController.
     produtos:
@@ -1592,6 +1606,26 @@ master:
             est_historico_excluido: Histórico excluído
             est_numeros_quorum: '{n} de {m} votaram ({pc}) · Quórum: {quorum}'
             est_erro_carregar: Não foi possível carregar as estatísticas. Recarregue a página.
+        # Aba "WhatsApp" (public/js/master/whatsapp.js).
+        whatsapp:
+            contagem: '{n} ativo(s)'
+            liberado: Liberado
+            bloqueado: Bloqueado
+            chave_rotulo: 'Liberar o WhatsApp para {nome}'
+            liberou: 'O WhatsApp foi liberado para "{nome}".'
+            bloqueou: 'O WhatsApp foi bloqueado para "{nome}".'
+            vazio: Nenhum escritório ativo.
+            erro_carregar: Não foi possível carregar a liberação do WhatsApp. Recarregue a página.
+            erro_salvar: Não foi possível salvar.
+            todos_liberar_titulo: Liberar o WhatsApp para todos
+            todos_liberar_botao: Liberar todos
+            todos_liberar_texto: 'Liberar o WhatsApp para {n} escritório(s) ativo(s) que hoje estão bloqueados? Escritórios criados depois não entram: libere pela chave deles.'
+            todos_bloquear_titulo: Bloquear o WhatsApp para todos
+            todos_bloquear_botao: Bloquear todos
+            todos_bloquear_texto: 'Bloquear o WhatsApp para {n} escritório(s) ativo(s) que hoje estão liberados? O que eles já configuraram fica guardado.'
+            todos_liberou: 'WhatsApp liberado para {n} escritório(s).'
+            todos_bloqueou: 'WhatsApp bloqueado para {n} escritório(s).'
+            todos_nenhum: Nenhum escritório precisou mudar.
         # P3: masters.js (Masters do sistema e a confirmação que o painel.js também usa). A palavra digitada vem de
         # quem abre a confirmação (EXCLUIR, que não se traduz).
         masters:

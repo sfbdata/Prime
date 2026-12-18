@@ -87,6 +87,7 @@
         <button type="button" class="mp-aba" data-aba="rec" role="tab" aria-selected="false"><i class="bi bi-toggles"></i>{{ 'master.painel.aba.recursos'|trans }}</button>
         <button type="button" class="mp-aba" data-aba="ia" role="tab" aria-selected="false"><i class="bi bi-stars"></i>{{ 'master.painel.aba.ia'|trans }}</button>
         <button type="button" class="mp-aba" data-aba="voto" role="tab" aria-selected="false"><i class="bi bi-archive"></i>{{ 'master.painel.aba.voto'|trans }}</button>
+        <button type="button" class="mp-aba" data-aba="whatsapp" role="tab" aria-selected="false"><i class="bi bi-whatsapp"></i>{{ 'master.painel.aba.whatsapp'|trans }}</button>
         <button type="button" class="mp-aba" data-aba="ferramentas" role="tab" aria-selected="false"><i class="bi bi-grid"></i>{{ 'master.painel.aba.ferramentas'|trans }}</button>
     </div>
 
@@ -259,6 +260,12 @@
        próprio painel, como na aba da I.A.). O parcial traz o próprio <link> e <script> e lê a grade por JSON. #}
     <div class="mp-voto" data-painel-aba="voto" hidden>
         {% include 'master/_voto.html.twig' %}
+    </div>
+
+    {# Aba "WhatsApp" (spec whatsapp-api-oficial-1812.md, A17; nenhum desenho tem esta tela, então os componentes são os do
+       próprio painel, como na aba do Voto). O parcial traz o próprio <link> e <script> e lê a grade por JSON. #}
+    <div class="mp-whatsapp" data-painel-aba="whatsapp" hidden>
+        {% include 'master/_whatsapp.html.twig' %}
     </div>
 
     {# Aba "Ferramentas" (spec multiproduto-contratacao-e-voto.md, §10; nenhum desenho tem esta tela, então os componentes são
