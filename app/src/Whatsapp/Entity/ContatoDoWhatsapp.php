@@ -100,6 +100,15 @@ class ContatoDoWhatsapp implements TenantAware
         }
     }
 
+    /** O nome que o escritório deu na "Nova conversa": só entra se o contato ainda não tem um (nunca troca o que existe). */
+    public function nomearSeSemNome(string $nome): void
+    {
+        $nome = trim($nome);
+        if (null === $this->nome && '' !== $nome) {
+            $this->nome = mb_substr($nome, 0, 120);
+        }
+    }
+
     /**
      * O escritório bloqueou o número: ele deixa de mandar mensagens ao escritório e o escritório não manda para ele
      * (§9 O2). A regra de quem pode bloquear e a da janela da Meta ficam no caso de uso; aqui só a situação.

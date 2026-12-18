@@ -1260,6 +1260,14 @@
     });
   }
 
+  // "Nova conversa" (nova-conversa.js) pede para abrir a conversa criada ou a que já existia
+  raiz.addEventListener('whatsapp:abrir', function (e) {
+    const id = e.detail ? Number(e.detail.id) : 0;
+    if (id > 0) {
+      abrir(id);
+    }
+  });
+
   mostrarPainel(false);
   pintarLista();
   carregarLista();
