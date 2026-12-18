@@ -50,6 +50,49 @@ class EventoDaTrilhaDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
+     * Os eventos mais recentes do escritório (janela "Auditoria e registro de uso"), do mais novo para o mais antigo. Com
+     * `$usuarioRef`, só os daquela pessoa (escopo "Meus registros").
+     *
+     * @return list<EventoDaTrilhaDoWhatsapp>
+     */
+    public function recentes(Tenant $tenant, ?int $usuarioRef, int $limite = 60): array
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->leftJoin('e.usuario', 'u')
+            ->addSelect('u')
+            ->andWhere('e.tenant = :tenant')
+            ->setParameter('tenant', $tenant)
+            ->orderBy('e.id', 'DESC')
+            ->setMaxResults($limite);
+        if (null !== $usuarioRef) {
+            $qb->andWhere('e.usuarioRef = :usuario')->setParameter('usuario', $usuarioRef);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Quantos eventos o escritório tem em cada categoria (valor curto da coluna), com o mesmo filtro de pessoa.
+     *
+     * @return array<string, int>
+     */
+    public function contarPorCategoria(Tenant $tenant, ?int $usuarioRef): array
+    {
+        $sql = 'SELECT categoria, COUNT(*) AS total FROM whatsapp_trilha WHERE tenant_id = ?';
+        $parametros = [$tenant->getId()];
+        if (null !== $usuarioRef) {
+            $sql .= ' AND usuario_ref = ?';
+            $parametros[] = $usuarioRef;
+        }
+        $contagens = [];
+        foreach ($this->getEntityManager()->getConnection()->fetchAllAssociative($sql . ' GROUP BY categoria', $parametros) as $linha) {
+            $contagens[(string) $linha['categoria']] = (int) $linha['total'];
+        }
+
+        return $contagens;
+    }
+
+    /**
      * Confere a corrente do escritório inteira, da primeira à última linha, e devolve o id do primeiro evento que
      * não bate (o próprio hash ou o elo com o anterior), ou nulo se a corrente está íntegra.
      */

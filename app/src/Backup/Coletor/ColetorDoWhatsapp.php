@@ -79,6 +79,8 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
     public const TABELAS_FORA_DO_BACKUP = [
         'whatsapp_trilha' => 'trilha de auditoria do escritório: o backup não leva registro de auditoria (spec backup-e-exportacao-de-dados, §2)',
         'whatsapp_evento_recebido' => 'só os ids dos avisos da Meta, para não gravar duas vezes; apagados depois de 30 dias',
+        'whatsapp_registro_exportado' => 'registro de quem exportou o quê (código, impressões e o PDF), que serve à validação pública e à auditoria; o conteúdo dele são as conversas, que o backup já leva',
+        'whatsapp_link_de_download' => 'links do pacote com prazo de 7 dias e só a impressão do token: vencidos ou inúteis fora do sistema',
     ];
 
     public function __construct(
