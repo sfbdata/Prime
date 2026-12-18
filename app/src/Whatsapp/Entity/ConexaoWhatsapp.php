@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Termo\Entity\AceiteTermo;
 use App\Whatsapp\Enum\OrigemDaConexao;
@@ -23,8 +24,11 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: ConexaoWhatsappRepository::class)]
 #[ORM\Table(name: 'whatsapp_conexao')]
-#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'])]
-class ConexaoWhatsapp implements TenantAware
+// O mesmo número (e a mesma conta) não fica conectado em dois escritórios ao mesmo tempo. A linha desconectada (ou que
+// recomeçou o aceite e ainda guarda o número antigo) não ocupa o número, que fica livre para outro escritório.
+#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
+#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_waba_id', columns: ['waba_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
+class ConexaoWhatsapp implements TenantAware, Auditavel
 {
     /** Limite de envio "sem teto" (nível TIER_UNLIMITED da Meta), no mesmo -1 que a Meta usa. */
     public const LIMITE_SEM_TETO = -1;
@@ -81,6 +85,10 @@ class ConexaoWhatsapp implements TenantAware
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $atualizadaEm;
+
+    /** Momento (da Meta) do último aviso de situação aplicado: o aviso mais velho que este é descartado. */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $situacaoDaMetaEm = null;
 
     public function __construct(
         #[ORM\OneToOne(targetEntity: Tenant::class)]
@@ -164,21 +172,6 @@ class ConexaoWhatsapp implements TenantAware
         $this->tocar();
     }
 
-    /**
-     * A Meta reativou a conta (`account_update`, REINSTATE): a conexão suspensa volta a conectada, se o token ainda
-     * está guardado. Desconectada pelo escritório não volta por aviso.
-     */
-    public function reativar(): bool
-    {
-        if (SituacaoDaConexao::Suspensa !== $this->situacao || null === $this->tokenCifrado) {
-            return false;
-        }
-        $this->situacao = SituacaoDaConexao::Conectada;
-        $this->tocar();
-
-        return true;
-    }
-
     public function pedirNome(?string $nome): void
     {
         $this->nomeEmAnalise = $nome;
@@ -199,6 +192,33 @@ class ConexaoWhatsapp implements TenantAware
     public function recebeAvisos(): bool
     {
         return \in_array($this->situacao, [SituacaoDaConexao::Conectada, SituacaoDaConexao::Suspensa], true) && null !== $this->tokenCifrado;
+    }
+
+    /**
+     * Aviso de situação da Meta (`account_update`: DISABLE suspende, REINSTATE reativa). Os avisos chegam fora de ordem:
+     * o que for mais velho que o último aplicado é descartado, para um DISABLE atrasado não derrubar o REINSTATE que já
+     * valeu. Só mexe em número conectado ou suspenso. Devolve se aplicou.
+     */
+    public function aplicarAvisoDaMeta(bool $suspensa, \DateTimeImmutable $avisoEm): bool
+    {
+        if (!\in_array($this->situacao, [SituacaoDaConexao::Conectada, SituacaoDaConexao::Suspensa], true) || !$this->avisoMaisNovo($avisoEm)) {
+            return false;
+        }
+        $this->situacao = $suspensa ? SituacaoDaConexao::Suspensa : SituacaoDaConexao::Conectada;
+        $this->situacaoDaMetaEm = $avisoEm;
+        $this->tocar();
+
+        return true;
+    }
+
+    private function avisoMaisNovo(\DateTimeImmutable $avisoEm): bool
+    {
+        return null === $this->situacaoDaMetaEm || $avisoEm > $this->situacaoDaMetaEm;
+    }
+
+    public function getSituacaoDaMetaEm(): ?\DateTimeImmutable
+    {
+        return $this->situacaoDaMetaEm;
     }
 
     public function estaConectada(): bool
