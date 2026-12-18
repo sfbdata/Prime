@@ -98,6 +98,8 @@ final readonly class ResolvedorDeCaminhoLocal
             CategoriaComIsolamentoFisico::BACKUP_ZIP => $this->raiz($this->uploadsDir) . '/backups',
             // Irmã de `backups`: a foto cifrada da batida facial do Ponto de cada escritório.
             CategoriaComIsolamentoFisico::PONTO_FOTO_FACIAL => $this->raiz($this->uploadsDir) . '/ponto-facial',
+            // Irmã de `ponto-facial`: os arquivos que os clientes mandam pelo WhatsApp de cada escritório.
+            CategoriaComIsolamentoFisico::WHATSAPP_ANEXO => $this->raiz($this->uploadsDir) . '/whatsapp',
         };
 
         return ['raiz' => $raiz, 'prefixo' => $raiz . '/' . $escopo->tenantIdObrigatorio()];
@@ -214,7 +216,7 @@ final readonly class ResolvedorDeCaminhoLocal
             // Subpasta da mesma raiz: as selfies cifradas do aceite da folha do Ponto não se misturam com os documentos da pasta.
             CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE => $this->raiz($this->uploadsDir) . '/ponto-selfies',
             CategoriaDeArquivo::PASTA_IMAGEM_EDITOR, CategoriaDeArquivo::COBRANCA_DOCUMENTO, CategoriaDeArquivo::PONTO_FOTO_FACIAL,
-            CategoriaDeArquivo::ASSINATURA_DOCUMENTO, CategoriaDeArquivo::BACKUP_ZIP => throw new \LogicException('resolvidas por prefixoDe()'),
+            CategoriaDeArquivo::ASSINATURA_DOCUMENTO, CategoriaDeArquivo::BACKUP_ZIP, CategoriaDeArquivo::WHATSAPP_ANEXO => throw new \LogicException('resolvidas por prefixoDe()'),
         };
     }
 

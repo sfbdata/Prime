@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Whatsapp\Entity;
+
+use App\Cliente\Entity\Cliente;
+use App\Entity\Auth\User;
+use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\TenantAware;
+use App\Shared\Telefone\TelefoneE164;
+use App\Whatsapp\Enum\SituacaoDoConsentimento;
+use App\Whatsapp\Repository\ContatoDoWhatsappRepository;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * Uma pessoa com quem o escritório conversa pelo WhatsApp. É achada pelo telefone (E.164, só dígitos) ou pelo
+ * identificador de usuário da Meta (BSUID), um por escritório; ao menos um dos dois existe.
+ *
+ * Não é `Auditavel` de propósito: o `audit_log` sobrevive à purga do escritório e copiaria o nome e o telefone. O que
+ * acontece com o contato vai para a trilha do WhatsApp, que sai junto com o escritório.
+ */
+#[ORM\Entity(repositoryClass: ContatoDoWhatsappRepository::class)]
+#[ORM\Table(name: 'whatsapp_contato')]
+#[ORM\UniqueConstraint(name: 'uniq_whatsapp_contato_telefone', columns: ['tenant_id', 'telefone_e164'])]
+#[ORM\UniqueConstraint(name: 'uniq_whatsapp_contato_bsuid', columns: ['tenant_id', 'bsuid'])]
+#[ORM\Index(name: 'idx_whatsapp_contato_cliente', columns: ['cliente_id'])]
+class ContatoDoWhatsapp implements TenantAware
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(name: 'tenant_id', nullable: false)]
+    private Tenant $tenant;
+
+    /** Só dígitos, com o código do país (`5561999998888`). */
+    #[ORM\Column(name: 'telefone_e164', length: 16, nullable: true)]
+    private ?string $telefoneE164;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $bsuid;
+
+    /** O nome que o escritório deu. Vazio: a tela usa o do WhatsApp. */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $nome = null;
+
+    #[ORM\Column(name: 'nome_no_whatsapp', length: 120, nullable: true)]
+    private ?string $nomeNoWhatsapp = null;
+
+    #[ORM\ManyToOne(targetEntity: Cliente::class)]
+    #[ORM\JoinColumn(name: 'cliente_id', nullable: true, onDelete: 'SET NULL')]
+    private ?Cliente $cliente = null;
+
+    #[ORM\Column(name: 'foto_chave', length: 255, nullable: true)]
+    private ?string $fotoChave = null;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $observacoes = null;
+
+    #[ORM\Column(length: 12, enumType: SituacaoDoConsentimento::class)]
+    private SituacaoDoConsentimento $consentimento = SituacaoDoConsentimento::Sem;
+
+    #[ORM\Column(name: 'bloqueado_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $bloqueadoEm = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'bloqueado_por_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $bloqueadoPor = null;
+
+    #[ORM\Column(name: 'criado_em', type: 'datetime_immutable')]
+    private \DateTimeImmutable $criadoEm;
+
+    public function __construct(Tenant $tenant, ?TelefoneE164 $telefone, ?string $bsuid, \DateTimeImmutable $criadoEm)
+    {
+        if (null === $telefone && (null === $bsuid || '' === $bsuid)) {
+            throw new \InvalidArgumentException('O contato precisa do telefone ou do identificador da Meta.');
+        }
+        $this->tenant = $tenant;
+        $this->telefoneE164 = $telefone?->digitos;
+        $this->bsuid = $bsuid;
+        $this->criadoEm = $criadoEm;
+    }
+
+    /**
+     * Completa o que a Meta mandou de novo: o nome do perfil (que a pessoa troca quando quer) e o identificador ou o
+     * telefone que ainda faltava. Nunca troca um telefone ou BSUID que já existe.
+     */
+    public function atualizarDoWhatsapp(?string $nomeNoWhatsapp, ?TelefoneE164 $telefone, ?string $bsuid): void
+    {
+        if (null !== $nomeNoWhatsapp && '' !== $nomeNoWhatsapp) {
+            $this->nomeNoWhatsapp = mb_substr($nomeNoWhatsapp, 0, 120);
+        }
+        $this->telefoneE164 ??= $telefone?->digitos;
+        if (null === $this->bsuid && null !== $bsuid && '' !== $bsuid) {
+            $this->bsuid = $bsuid;
+        }
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getTenant(): ?Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function getTelefoneE164(): ?string
+    {
+        return $this->telefoneE164;
+    }
+
+    public function getBsuid(): ?string
+    {
+        return $this->bsuid;
+    }
+
+    public function getNome(): ?string
+    {
+        return $this->nome;
+    }
+
+    public function getNomeNoWhatsapp(): ?string
+    {
+        return $this->nomeNoWhatsapp;
+    }
+
+    /** O nome para mostrar: o do escritório, senão o do WhatsApp, senão o telefone. */
+    public function getNomeParaMostrar(): string
+    {
+        return $this->nome ?? $this->nomeNoWhatsapp ?? ('+' . $this->telefoneE164);
+    }
+
+    public function getCliente(): ?Cliente
+    {
+        return $this->cliente;
+    }
+
+    public function getFotoChave(): ?string
+    {
+        return $this->fotoChave;
+    }
+
+    public function getObservacoes(): ?string
+    {
+        return $this->observacoes;
+    }
+
+    public function getConsentimento(): SituacaoDoConsentimento
+    {
+        return $this->consentimento;
+    }
+
+    public function getBloqueadoEm(): ?\DateTimeImmutable
+    {
+        return $this->bloqueadoEm;
+    }
+
+    public function getBloqueadoPor(): ?User
+    {
+        return $this->bloqueadoPor;
+    }
+
+    public function estaBloqueado(): bool
+    {
+        return null !== $this->bloqueadoEm;
+    }
+
+    public function getCriadoEm(): \DateTimeImmutable
+    {
+        return $this->criadoEm;
+    }
+}

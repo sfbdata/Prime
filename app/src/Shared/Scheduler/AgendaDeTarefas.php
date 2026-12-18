@@ -92,6 +92,12 @@ final class AgendaDeTarefas implements ScheduleProviderInterface
             'comando' => 'app:ponto:limpar-redes --no-interaction',
             'cron'    => '40 1 * * *',
         ],
+        // 1h50: os ids de aviso da Meta já tratados (docs/specs/whatsapp-api-oficial-1812.md, 3.1). Apaga os com mais de 30
+        // dias; a Meta só reenvia por 7. Não guardam conteúdo nenhum; rodar de novo apaga 0.
+        'app:whatsapp:limpar-avisos' => [
+            'comando' => 'app:whatsapp:limpar-avisos --no-interaction',
+            'cron'    => '50 1 * * *',
+        ],
         // Dias 1 e 11, 1h: importação dos índices do BCB (INPC, IPCA, taxa legal, Selic, IPCA-E, IGP-M, IGP-DI e
         // INCC), como no DEPLOY.md (04h UTC). Ligada por decisão do dono em 23/10/2026. O dia 11 pega o INPC e o
         // IPCA; o dia 1 pega o IGP-M e o IPCA-E, que saem no fim do mês. Série que falha não impede as outras.

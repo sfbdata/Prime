@@ -122,6 +122,7 @@ final class LayoutDeChaveRemota
             CategoriaDeArquivo::ASSINATURA_DOCUMENTO => 'pastas/assinatura/' . $tenant,
             CategoriaDeArquivo::BACKUP_ZIP => 'pastas/backups/' . $tenant,
             CategoriaDeArquivo::PONTO_FOTO_FACIAL => 'pastas/ponto-facial/' . $tenant,
+            CategoriaDeArquivo::WHATSAPP_ANEXO => 'pastas/whatsapp/' . $tenant,
             CategoriaDeArquivo::FOTO_PERFIL,
             CategoriaDeArquivo::TRABALHO_EXTERNO_CURRICULO,
             CategoriaDeArquivo::COMERCIAL_IMAGEM,

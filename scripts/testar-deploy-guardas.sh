@@ -252,8 +252,8 @@ comando_do_servico() {   # $1 = serviço; imprime a linha `command:` dele
 }
 cmd_worker="$(comando_do_servico worker)"
 cmd_scheduler="$(comando_do_servico scheduler)"
-[[ "$cmd_worker" == *'"messenger:consume", "scheduler_cadeias", "comercial", "async"'* ]] \
-    && verde "o worker consome scheduler_cadeias, comercial e async (nesta ordem)" \
+[[ "$cmd_worker" == *'"messenger:consume", "scheduler_cadeias", "whatsapp", "comercial", "async"'* ]] \
+    && verde "o worker consome scheduler_cadeias, whatsapp, comercial e async (nesta ordem)" \
     || vermelho "o worker não consome o scheduler_cadeias: $cmd_worker"
 [[ "$cmd_scheduler" == *'"messenger:consume", "scheduler_default", "--time-limit'* && "$cmd_scheduler" != *scheduler_cadeias* ]] \
     && verde "o agendador consome só o scheduler_default" \

@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Whatsapp\Entity;
+
+use App\Entity\Auth\User;
+use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\TenantAware;
+use App\Whatsapp\Enum\DirecaoDaMensagem;
+use App\Whatsapp\Enum\SituacaoDaMensagem;
+use App\Whatsapp\Enum\TipoDeMensagem;
+use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
+use Doctrine\ORM\Mapping as ORM;
+
+/**
+ * Uma mensagem da conversa: recebida do cliente, enviada pelo escritório ou nota interna (que nunca sai do BlueJus).
+ * `wamid` é o id da Meta, único quando existe: é por ele que o carimbo de entregue ou lida acha a mensagem.
+ *
+ * Não é `Auditavel` de propósito: o `audit_log` sobrevive à purga do escritório e copiaria o texto. Apagar a mensagem
+ * limpa o texto aqui e deixa só o registro na trilha do WhatsApp.
+ */
+#[ORM\Entity(repositoryClass: MensagemDoWhatsappRepository::class)]
+#[ORM\Table(name: 'whatsapp_mensagem')]
+#[ORM\UniqueConstraint(name: 'uniq_whatsapp_mensagem_wamid', columns: ['wamid'])]
+#[ORM\Index(name: 'idx_whatsapp_mensagem_conversa_momento', columns: ['conversa_id', 'momento'])]
+#[ORM\Index(name: 'idx_whatsapp_mensagem_tenant', columns: ['tenant_id'])]
+class MensagemDoWhatsapp implements TenantAware
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(name: 'tenant_id', nullable: false)]
+    private Tenant $tenant;
+
+    #[ORM\ManyToOne(targetEntity: ConversaDoWhatsapp::class)]
+    #[ORM\JoinColumn(name: 'conversa_id', nullable: false, onDelete: 'CASCADE')]
+    private ConversaDoWhatsapp $conversa;
+
+    #[ORM\ManyToOne(targetEntity: AtendimentoDoWhatsapp::class)]
+    #[ORM\JoinColumn(name: 'atendimento_id', nullable: true, onDelete: 'SET NULL')]
+    private ?AtendimentoDoWhatsapp $atendimento;
+
+    #[ORM\Column(length: 8, enumType: DirecaoDaMensagem::class)]
+    private DirecaoDaMensagem $direcao;
+
+    #[ORM\Column(length: 12, enumType: TipoDeMensagem::class)]
+    private TipoDeMensagem $tipo;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $texto;
+
+    #[ORM\Column(length: 128, nullable: true)]
+    private ?string $wamid;
+
+    /** Só nas que o escritório envia; as recebidas e as notas não têm situação. */
+    #[ORM\Column(length: 10, nullable: true, enumType: SituacaoDaMensagem::class)]
+    private ?SituacaoDaMensagem $situacao = null;
+
+    #[ORM\Column(name: 'erro_codigo', type: 'integer', nullable: true)]
+    private ?int $erroCodigo = null;
+
+    #[ORM\Column(name: 'erro_texto', length: 200, nullable: true)]
+    private ?string $erroTexto = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'autor_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $autor = null;
+
+    /** A hora da mensagem: a do WhatsApp nas recebidas, a do envio nas nossas. */
+    #[ORM\Column(type: 'datetime_immutable')]
+    private \DateTimeImmutable $momento;
+
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'responde_a_id', nullable: true, onDelete: 'SET NULL')]
+    private ?self $respondeA = null;
+
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'encaminhada_de_id', nullable: true, onDelete: 'SET NULL')]
+    private ?self $encaminhadaDe = null;
+
+    /** @var list<array{nome: string, telefones: list<string>}>|null */
+    #[ORM\Column(name: 'contato_compartilhado', type: 'json', nullable: true)]
+    private ?array $contatoCompartilhado = null;
+
+    /**
+     * O lugar que o cliente mandou (B10), para o cartão com "Abrir no mapa".
+     *
+     * @var array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $localizacao = null;
+
+    /** Na reação, o wamid da mensagem a que ela se refere (B10): a ligação vale mesmo sem a mensagem no BlueJus. */
+    #[ORM\Column(name: 'reage_a_wamid', length: 128, nullable: true)]
+    private ?string $reageAWamid = null;
+
+    #[ORM\Column(type: 'boolean')]
+    private bool $importante = false;
+
+    #[ORM\Column(name: 'de_seguranca', type: 'boolean')]
+    private bool $deSeguranca = false;
+
+    #[ORM\Column(name: 'apagada_em', type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $apagadaEm = null;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(name: 'apagada_por_id', nullable: true, onDelete: 'SET NULL')]
+    private ?User $apagadaPor = null;
+
+    #[ORM\Column(name: 'criada_em', type: 'datetime_immutable')]
+    private \DateTimeImmutable $criadaEm;
+
+    private function __construct(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        DirecaoDaMensagem $direcao,
+        TipoDeMensagem $tipo,
+        ?string $texto,
+        ?string $wamid,
+        \DateTimeImmutable $momento,
+        \DateTimeImmutable $criadaEm,
+    ) {
+        $tenant = $conversa->getTenant();
+        \assert($tenant instanceof Tenant);
+        if (null !== $atendimento && $atendimento->getConversa() !== $conversa) {
+            throw new \InvalidArgumentException('O atendimento é de outra conversa.');
+        }
+        $this->tenant = $tenant;
+        $this->conversa = $conversa;
+        $this->atendimento = $atendimento;
+        $this->direcao = $direcao;
+        $this->tipo = $tipo;
+        $this->texto = $texto;
+        $this->wamid = $wamid;
+        $this->momento = $momento;
+        $this->criadaEm = $criadaEm;
+    }
+
+    /**
+     * Uma mensagem que o cliente mandou, como veio da Meta.
+     *
+     * @param list<array{nome: string, telefones: list<string>}>|null                      $contatoCompartilhado
+     * @param array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null $localizacao
+     */
+    public static function recebida(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        string $wamid,
+        TipoDeMensagem $tipo,
+        ?string $texto,
+        \DateTimeImmutable $momento,
+        \DateTimeImmutable $agora,
+        ?self $respondeA = null,
+        ?array $contatoCompartilhado = null,
+        ?array $localizacao = null,
+        ?string $reageAWamid = null,
+    ): self {
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Entrada, $tipo, $texto, $wamid, $momento, $agora);
+        $mensagem->respondeA = $respondeA;
+        $mensagem->contatoCompartilhado = $contatoCompartilhado;
+        $mensagem->localizacao = $localizacao;
+        $mensagem->reageAWamid = $reageAWamid;
+
+        return $mensagem;
+    }
+
+    /**
+     * Aplica o carimbo que a Meta mandou (enviada, entregue, lida, falha), só para a frente: o carimbo atrasado de
+     * "entregue" não desfaz o "lida" que chegou antes. Devolve se mudou alguma coisa.
+     */
+    public function aplicarSituacao(SituacaoDaMensagem $nova, ?int $erroCodigo = null, ?string $erroTexto = null): bool
+    {
+        if (DirecaoDaMensagem::Saida !== $this->direcao) {
+            return false;
+        }
+        if (null !== $this->situacao && !$this->situacao->podeIrPara($nova)) {
+            return false;
+        }
+        $this->situacao = $nova;
+        if (SituacaoDaMensagem::Falha === $nova) {
+            $this->erroCodigo = $erroCodigo;
+            $this->erroTexto = null === $erroTexto ? null : mb_substr($erroTexto, 0, 200);
+        }
+
+        return true;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getTenant(): ?Tenant
+    {
+        return $this->tenant;
+    }
+
+    public function getConversa(): ConversaDoWhatsapp
+    {
+        return $this->conversa;
+    }
+
+    public function getAtendimento(): ?AtendimentoDoWhatsapp
+    {
+        return $this->atendimento;
+    }
+
+    public function getDirecao(): DirecaoDaMensagem
+    {
+        return $this->direcao;
+    }
+
+    public function getTipo(): TipoDeMensagem
+    {
+        return $this->tipo;
+    }
+
+    public function getTexto(): ?string
+    {
+        return $this->texto;
+    }
+
+    public function getWamid(): ?string
+    {
+        return $this->wamid;
+    }
+
+    public function getSituacao(): ?SituacaoDaMensagem
+    {
+        return $this->situacao;
+    }
+
+    public function getErroCodigo(): ?int
+    {
+        return $this->erroCodigo;
+    }
+
+    public function getErroTexto(): ?string
+    {
+        return $this->erroTexto;
+    }
+
+    public function getAutor(): ?User
+    {
+        return $this->autor;
+    }
+
+    public function getMomento(): \DateTimeImmutable
+    {
+        return $this->momento;
+    }
+
+    public function getRespondeA(): ?self
+    {
+        return $this->respondeA;
+    }
+
+    public function getEncaminhadaDe(): ?self
+    {
+        return $this->encaminhadaDe;
+    }
+
+    /** @return list<array{nome: string, telefones: list<string>}>|null */
+    public function getContatoCompartilhado(): ?array
+    {
+        return $this->contatoCompartilhado;
+    }
+
+    /** @return array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null */
+    public function getLocalizacao(): ?array
+    {
+        return $this->localizacao;
+    }
+
+    public function getReageAWamid(): ?string
+    {
+        return $this->reageAWamid;
+    }
+
+    public function isImportante(): bool
+    {
+        return $this->importante;
+    }
+
+    public function isDeSeguranca(): bool
+    {
+        return $this->deSeguranca;
+    }
+
+    public function getApagadaEm(): ?\DateTimeImmutable
+    {
+        return $this->apagadaEm;
+    }
+
+    public function getApagadaPor(): ?User
+    {
+        return $this->apagadaPor;
+    }
+
+    public function getCriadaEm(): \DateTimeImmutable
+    {
+        return $this->criadaEm;
+    }
+}

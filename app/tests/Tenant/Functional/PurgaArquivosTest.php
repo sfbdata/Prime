@@ -701,6 +701,7 @@ final class PurgaArquivosTest extends KernelTestCase
                 EscopoDeArquivo::deTenant($a)->comoTexto() . '/assinatura_documento',
                 EscopoDeArquivo::deTenant($a)->comoTexto() . '/backup_zip',
                 EscopoDeArquivo::deTenant($a)->comoTexto() . '/ponto_foto_facial',
+                EscopoDeArquivo::deTenant($a)->comoTexto() . '/whatsapp_anexo',
             ],
             $memoria->prefixosExcluidos,
         );

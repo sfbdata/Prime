@@ -90,6 +90,10 @@ enum CategoriaDeArquivo: string
     // `AAAA-MM-r<registro>.cifrado` (`ChavesDePonto::fotoFacial`) leva o mês, e a purga dos meses vencidos lista o
     // diretório do escritório; a purga do escritório leva o diretório inteiro.
     case PONTO_FOTO_FACIAL = 'ponto_foto_facial';
+    // Os arquivos que os clientes mandam pelo WhatsApp do escritório (spec whatsapp-api-oficial-1812.md, PR 2.1), baixados da
+    // Meta pelo worker. ISOLADA por escritório em disco (`uploads/pastas/whatsapp/<tenantId>/`), no enum restrito
+    // `CategoriaComIsolamentoFisico`: a purga do escritório leva o diretório inteiro. Chave só pela `ChavesDeWhatsapp`.
+    case WHATSAPP_ANEXO = 'whatsapp_anexo';
 
     /**
      * Existe para leitura e diagnóstico — NÃO é o guarda de D7.

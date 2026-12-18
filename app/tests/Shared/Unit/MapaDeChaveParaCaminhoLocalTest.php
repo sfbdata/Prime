@@ -135,6 +135,10 @@ final class MapaDeChaveParaCaminhoLocalTest extends TestCase
             CategoriaDeArquivo::PONTO_FOTO_FACIAL, $tenant, '2026-12-r42.cifrado',
             $raiz . '/pastas/ponto-facial/7/2026-12-r42.cifrado',
         ];
+        yield 'whatsapp_anexo (subpasta do tenant)' => [
+            CategoriaDeArquivo::WHATSAPP_ANEXO, $tenant, 'a1b2.jpg',
+            $raiz . '/pastas/whatsapp/7/a1b2.jpg',
+        ];
         // E2.7: o caminho que `TarefaController::uploadFiles()` montava — `kernel.project_dir` +
         // `/public/uploads/tarefas/chat/` + nome — e que `CaminhoDeAnexoDeTarefa` resolvia.
         yield 'tarefa_anexo (plano, subpasta chat)' => [

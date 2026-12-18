@@ -166,6 +166,10 @@ final class CatalogoDeRecursos
         'trabalho_externo_convite_aceitar',
         // Webhook do banco (Contribua): pagamento confirmado não pode ser recusado por uma tela desligada.
         'contribua_webhook_cora',
+        // Aviso da Meta (WhatsApp 2.1): a Meta desativa o webhook que falha muito, e o escritório já conectado não pode
+        // perder mensagem porque uma chave foi desligada. Quem prova a origem é a assinatura.
+        'whatsapp_webhook_verificar',
+        'whatsapp_webhook_receber',
         // Revogar o link externo do Push: tirar acesso nunca pode ficar travado por uma tela desligada.
         // Gerar e renovar seguem a chave `pushpub`.
         'pasta_push_links_revogar',

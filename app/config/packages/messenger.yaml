@@ -37,6 +37,16 @@ framework:
                     delay: 30000       # 30 s, dobrando: o SMTP costuma voltar em minutos
                     multiplier: 2
                     max_delay: 600000
+            # WhatsApp (spec whatsapp-api-oficial-1812.md, seção 3.2): fila própria, para os avisos da Meta e os downloads de
+            # mídia não esperarem um lote de e-mails nem um backup. O worker consome `whatsapp` logo depois do `scheduler_cadeias`. Repetição curta: a
+            # Meta reenvia o aviso por até 7 dias e o endereço da mídia vale 5 minutos (cada tentativa pede outro).
+            whatsapp:
+                dsn: 'doctrine://default?queue_name=whatsapp'
+                retry_strategy:
+                    max_retries: 4
+                    delay: 5000        # 5 s, dobrando: cobre a Meta fora do ar por alguns minutos
+                    multiplier: 2
+                    max_delay: 120000
             failed: 'doctrine://default?queue_name=failed'
 
         routing:
@@ -56,6 +66,9 @@ framework:
             # Backup: montar o ZIP de uma pessoa leva minutos e arquivos grandes, então vai para o worker. Fica no `async`
             # (que também leva o Drive e a IA) porque o backup aceita atraso.
             App\Backup\Message\GerarBackup: async
+            # WhatsApp: o aviso da Meta (o webhook só enfileira e responde 200) e o download de cada mídia recebida.
+            App\Whatsapp\Message\ProcessarAvisoDaMeta: whatsapp
+            App\Whatsapp\Message\BaixarMidiaDoWhatsapp: whatsapp
 
 # Nos testes: transport em memória — nada toca o banco de fila nem o Drive; o dispatch é inspecionável.
 when@test:
@@ -64,4 +77,5 @@ when@test:
             transports:
                 async: 'in-memory://'
                 comercial: 'in-memory://'
+                whatsapp: 'in-memory://'
                 failed: 'in-memory://'
