@@ -396,7 +396,10 @@ class MensagemDoWhatsapp implements TenantAware
         return $this->deSeguranca;
     }
 
-    /** A mensagem traz um código com cara de código do dia (F64): a tela mostra se confere, venceu ou é golpe. */
+    /**
+     * Mensagem de segurança: a recebida traz um código com cara de código do dia (F64); a enviada é a orientação ou o
+     * aviso do modal do código do dia (F120).
+     */
     public function marcarDeSeguranca(): void
     {
         $this->deSeguranca = true;

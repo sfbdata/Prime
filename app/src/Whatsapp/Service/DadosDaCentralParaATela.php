@@ -24,7 +24,7 @@ final readonly class DadosDaCentralParaATela
     }
 
     /**
-     * @return array{urlConversas: string, urlConversa: string, urlLida: string, urlResponder: string, urlNota: string, csrf: string, eu: array{id: ?int, nome: string, primario: bool}, ehPrimario: bool}
+     * @return array{urlConversas: string, urlConversa: string, urlLida: string, urlResponder: string, urlNota: string, urlSeguranca: string, csrf: string, eu: array{id: ?int, nome: string, primario: bool}, ehPrimario: bool}
      */
     public function para(User $usuario, bool $ehPrimario): array
     {
@@ -34,6 +34,7 @@ final readonly class DadosDaCentralParaATela
             'urlLida' => $this->modelo('whatsapp_central_lida'),
             'urlResponder' => $this->modelo('whatsapp_central_responder'),
             'urlNota' => $this->modelo('whatsapp_central_nota'),
+            'urlSeguranca' => $this->modelo('whatsapp_central_seguranca'),
             'csrf' => $this->csrf->getToken(CentralDoWhatsappController::CSRF)->getValue(),
             'eu' => ['id' => $usuario->getId(), 'nome' => (string) $usuario->getFullName(), 'primario' => $ehPrimario],
             'ehPrimario' => $ehPrimario,

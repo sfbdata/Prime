@@ -1,7 +1,8 @@
 /* WhatsApp, Central de atendimento (PR 2.2). O Twig (_central.html.twig) traz o esqueleto; aqui a tela busca o JSON
    do servidor e preenche lista, KPIs, chips, busca e conversa. Comportamento tirado do JS do desenho (22 - WhatsApp -
    VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do JSON entra
-   por textContent (nunca innerHTML com dado). Fora deste PR: engrenagem, emoji, menus de conversa e de mensagem,
+   por textContent (nunca innerHTML com dado). Código do dia: o selo do balão (F64) e os dois envios do modal (F120,
+   evento whatsapp:seguranca). Fora deste PR: engrenagem, emoji, menus de conversa e de mensagem,
    painel Dados do contato, etiquetas, "digitando". */
 (function () {
   'use strict';
@@ -16,6 +17,7 @@
   const URL_LIDA = raiz.dataset.urlLida;
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
+  const URL_SEGURANCA = raiz.dataset.urlSeguranca;
   const CSRF = raiz.dataset.csrf;
   let EU = { id: 0, nome: '', primario: false };
   try {
@@ -708,6 +710,7 @@
       balao.appendChild(el('div', null, 'Mensagem apagada por ' + quem + (em ? ' em ' + em : '')));
     } else {
       corpoMensagem(balao, m);
+      seloDoCodigo(balao, m);
     }
     const bh = el('div', 'waBh');
     bh.appendChild(document.createTextNode(hm(m.momento)));
@@ -763,6 +766,25 @@
     if (m.texto && m.tipo !== 'audio') {
       balao.appendChild(el('div', 'waTxt', m.texto));
     }
+  }
+
+  // Selo do código do dia no balão do cliente (F64, CODR do desenho L1114); o resultado vem do servidor.
+  const SELO_DO_CODIGO = {
+    confere: ['#eef7f1', '#15603c', 'bi-patch-check-fill', 'Código confere com o de hoje'],
+    vencido: ['#fdf6e6', '#7a5a07', 'bi-exclamation-triangle-fill', 'Código venceu à meia-noite, peça o de hoje'],
+    nao_confere: ['#fdecee', '#7f1c23', 'bi-x-octagon-fill', 'Código não confere, trate como golpe']
+  };
+  function seloDoCodigo(balao, m) {
+    const v = m.direcao === 'entrada' && m.codigo ? SELO_DO_CODIGO[m.codigo] : null;
+    if (!v) {
+      return;
+    }
+    const selo = el('div', 'waVer');
+    selo.style.background = v[0];
+    selo.style.color = v[1];
+    selo.appendChild(icone(v[2]));
+    selo.appendChild(document.createTextNode(v[3]));
+    balao.appendChild(selo);
   }
 
   function pintarMensagens(forcarFim) {
@@ -1066,6 +1088,36 @@
       }
     });
   }
+
+  // ---------- código do dia (F120): os dois envios do modal vão para a conversa aberta ----------
+  // O modal (js/whatsapp/codigo-do-dia.js) pergunta se há conversa aberta ao abrir e pede o envio por evento.
+  document.addEventListener('whatsapp:seguranca-conversa', function (e) {
+    e.detail.temConversa = estado.selId !== null;
+  });
+  document.addEventListener('whatsapp:seguranca', function (e) {
+    const pedido = e.detail;
+    const id = estado.selId;
+    if (id === null) {
+      pedido.concluir(false, 'Abra uma conversa para enviar.');
+      return;
+    }
+    postar(urlDe(URL_SEGURANCA, id), { tipo: pedido.tipo, resultado: pedido.resultado || '' }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok, d: d }; });
+    }).then(function (res) {
+      if (!res.ok || !res.d || !res.d.ok) {
+        pedido.concluir(false, (res.d && res.d.erro) ? res.d.erro : 'Não foi possível enviar. Tente de novo.');
+        return;
+      }
+      if (estado.selId === id && res.d.mensagem && !estado.msgs.some(function (m) { return m.id === res.d.mensagem.id; })) {
+        estado.msgs.push(res.d.mensagem);
+        pintarMensagens(true);
+      }
+      carregarLista();
+      pedido.concluir(true, '');
+    }).catch(function () {
+      pedido.concluir(false, 'Não foi possível enviar. Verifique a conexão e tente de novo.');
+    });
+  });
 
   // ---------- eventos ----------
   elConvs.addEventListener('click', function (e) {

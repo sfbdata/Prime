@@ -34,6 +34,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *    B15); o handler da fila confere de novo antes de chamar a Meta.
  * 3. Conversa sem responsável passa a ser de quem respondeu (como no desenho), com registro na trilha.
  * 4. A trilha registra o envio sem o texto (O4).
+ * 5. A mensagem de segurança do modal do código do dia (F120) passa por aqui com `$seguranca` ('orientacao' ou
+ *    'aviso'): fica marcada como de segurança e a trilha diz qual foi.
  */
 final readonly class ResponderConversaUseCase
 {
@@ -58,7 +60,7 @@ final readonly class ResponderConversaUseCase
      * @throws ConversaJaAssumida outra pessoa assumiu a conversa livre ao mesmo tempo
      * @throws \InvalidArgumentException texto vazio ou longo demais
      */
-    public function executar(User $usuario, Tenant $tenant, int $conversaId, string $texto): MensagemDoWhatsapp
+    public function executar(User $usuario, Tenant $tenant, int $conversaId, string $texto, ?string $seguranca = null): MensagemDoWhatsapp
     {
         $conversa = $this->conversaQuePodeResponder($usuario, $tenant, $conversaId);
         // O texto antes da guarda e fora da transação: vazio é "mensagem vazia", não "fora da janela", e a exceção não
@@ -66,9 +68,12 @@ final readonly class ResponderConversaUseCase
         MensagemDoWhatsapp::textoValido($texto);
         $this->guarda->exigirTexto($conversa);
 
-        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto): MensagemDoWhatsapp {
+        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto, $seguranca): MensagemDoWhatsapp {
             $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
             $mensagem = MensagemDoWhatsapp::enviada($conversa, $conversa->getAtendimentoAtual(), $texto, $usuario, $agora);
+            if (null !== $seguranca) {
+                $mensagem->marcarDeSeguranca();
+            }
             $this->em->persist($mensagem);
             $conversa->responder($agora, (string) $mensagem->getTexto());
             $conversa->getAtendimentoAtual()?->registrarResposta($agora);
@@ -84,7 +89,7 @@ final readonly class ResponderConversaUseCase
                 $tenant,
                 CategoriaDaTrilha::Responsavel, // 'resp': "Mensagens respondidas" no desenho
                 'mensagem_respondida',
-                ['mensagem_id' => $mensagem->getId()],
+                null === $seguranca ? ['mensagem_id' => $mensagem->getId()] : ['mensagem_id' => $mensagem->getId(), 'seguranca' => $seguranca],
                 $usuario,
                 $papel,
                 $conversa->getId(),

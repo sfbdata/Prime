@@ -171,3 +171,11 @@
 .wa-tela .waLoadT { font-size:12px; color:#9fb2bd; display:flex; align-items:center; gap:6px; }
 @media (prefers-reduced-motion:reduce) { .wa-tela .waLoad, .wa-tela .waLoadN span, .wa-tela .waLoadBar i { animation-duration:.01s; animation-iteration-count:1; } }
 .wa-tela .waCtt.waCttSo { border-radius:5px; margin-bottom:4px; }
+
+/* Código do dia na central (desenho L114-L120): botão do topo (F09) e selo do balão do cliente (F64) */
+.wa-tela .waAud { display:flex; align-items:center; gap:5px; font-size:11.5px; color:#0b3550; background:#eef3f6; border:1px solid #d3dde4; border-radius:11px; padding:2px 9px; cursor:pointer; white-space:nowrap; font-family:inherit; }
+.wa-tela .waAud:hover { background:#e2eef6; border-color:#b7d6ea; }
+.wa-tela .waCod { background:#eef7f1; border-color:#c3e0cf; color:#15603c; }
+.wa-tela .waCod:hover { background:#e2f1e8; border-color:#a8d3bc; }
+.wa-tela .waCod b { letter-spacing:.8px; }
+.wa-tela .waVer { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:bold; border-radius:3px; padding:2px 7px; margin-top:5px; }

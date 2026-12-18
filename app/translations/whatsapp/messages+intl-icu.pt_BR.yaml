@@ -215,6 +215,12 @@ whatsapp:
         texto_pronto: Texto pronto para o cliente
         copiar: Copiar
         fechar: Fechar
+        # Ligação com a central (F09 no topo, F54 no cabeçalho da conversa, os dois envios do modal).
+        botao: Código do dia
+        botao_dica: Código de verificação do dia. Muda às 00:00 e serve para o cliente conferir qualquer cobrança feita em nome do escritório.
+        enviar_na_conversa: Enviar nesta conversa
+        enviar_aviso: Enviar aviso ao cliente
+        enviar_aviso_dica: Manda o texto padrão que explica ao cliente como conferir qualquer cobrança
         # Estados do sistema que o protótipo não tem (ele confere no navegador, sem limite nem rede).
         limite: Muitas conferências seguidas. Espere alguns minutos e tente de novo.
         falha: Não foi possível falar com o servidor agora. Tente de novo.

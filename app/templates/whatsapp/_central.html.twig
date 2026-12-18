@@ -2,7 +2,8 @@
     Central de atendimento do WhatsApp (PR 2.2). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista, os
     KPIs, os chips e a conversa a partir do JSON. Marcação e classes do desenho (22 - WhatsApp - VS 17.12.26.dc.html,
     L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
-    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario).
+    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota, urlSeguranca com __ID__, csrf, eu,
+    ehPrimario).
     Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
 #}
 <div data-whatsapp-central
@@ -11,6 +12,7 @@
      data-url-lida="{{ central.urlLida }}"
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
+     data-url-seguranca="{{ central.urlSeguranca }}"
      data-csrf="{{ central.csrf }}"
      data-eu="{{ central.eu|json_encode }}">
 
@@ -67,6 +69,7 @@
                 <div class="waChatH" data-chat-topo hidden>
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                    <button type="button" class="waIc" data-wa-seg-abrir data-tip="Verificar código e orientar o cliente contra golpe" title="Verificar código e orientar o cliente contra golpe" aria-label="Verificação de segurança"><i class="bi bi-shield-check"></i></button>
                 </div>
                 <div class="waMsgs" data-msgs hidden></div>
                 <div class="waEnv" data-env hidden>
