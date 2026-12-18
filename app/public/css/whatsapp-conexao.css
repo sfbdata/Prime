@@ -1,0 +1,78 @@
+/* WhatsApp, aba "Conexão e conformidade" e janela do PIN do cadastro na Meta (PR 1.2).
+   Desenho: docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, linhas 541 a 569, e o modal das linhas
+   686 a 697. Valores copiados do <style> do desenho (.waC :43, .waH :207, .waLin :206, .waL :202, .waIn/.waSel :203,
+   .waTa :204, .waCheck :208-209, .waNota :210, .waAv :77, .waB1 :189-191, .waB2 :192-193, .waB2.waMas :113) e dos
+   estilos em linha das mesmas linhas. Tudo sob a raiz da aba (`.wa-cx`) ou da janela do PIN (`.wa-cm`): nada global,
+   nada herdado do AdminLTE. */
+
+.wa-cx, .wa-cm { font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+/* .waAv e as linhas são display:flex: o atributo hidden precisa vencer. */
+.wa-cx [hidden], .wa-cm [hidden] { display: none !important; }
+
+/* Caixa (.waC) e faixa de título (.waH) */
+.wa-cx, .wa-cx .waC, .wa-cm .waC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }
+.wa-cx { overflow: hidden; max-width: 900px; }
+.wa-cx .waH, .wa-cm .waH { background: #0a6fa0; color: #fff; padding: 10px 14px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.wa-cx .wa-cx-h2 { background: #eef3f6; color: #0b3550; }
+
+/* Linha (.waLin) e a tabela rótulo/valor (conLin) */
+.wa-cx .waLin { padding: 11px 14px; border-bottom: 1px solid #eef3f6; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.wa-cx .wa-cx-rot { flex: 0 0 220px; font-size: 12.5px; color: #5b7383; }
+.wa-cx .wa-cx-val { flex: 1; min-width: 200px; font-size: 13.5px; }
+.wa-cx .wa-cx-nota { background: #f8fbfd; }
+.wa-cx .wa-cx-nota-txt { font-size: 12.5px; color: #5b7383; line-height: 1.6; }
+
+/* Campos (.waL, .waIn, .waSel, .waTa, .waCheck) */
+.wa-cx .waL, .wa-cm .waL { display: block; font-size: 12px; color: #34505f; margin: 0 0 4px; font-weight: normal; }
+.wa-cx .waIn, .wa-cx .waSel, .wa-cm .waIn { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid #d3dde4; border-radius: 3px; padding: 0 9px; font: inherit; font-size: 13px; background: #fff; color: #12242f; }
+.wa-cx .waTa { width: 100%; box-sizing: border-box; min-height: 62px; border: 1px solid #d3dde4; border-radius: 3px; padding: 8px 9px; font: inherit; font-size: 13px; resize: vertical; color: #12242f; }
+.wa-cx .waCheck { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; padding: 0; margin: 0; font-weight: normal; cursor: pointer; }
+.wa-cx .waCheck input { margin: 3px 0 0; width: 16px; height: 16px; flex: 0 0 auto; cursor: pointer; }
+.wa-cx .waNota, .wa-cm .waNota { font-size: 11.5px; color: #5b7383; }
+
+/* Horário: a linha alinha pela base; 200px, 110px, 110px e o texto do expediente (expTip) */
+.wa-cx .wa-cx-horario { align-items: flex-end; }
+.wa-cx .wa-cx-dias { flex: 0 0 200px; margin: 0; font-weight: normal; }
+.wa-cx .wa-cx-hora { flex: 0 0 110px; margin: 0; font-weight: normal; }
+.wa-cx .wa-cx-exp { flex: 1 1 240px; font-size: 12.5px; color: #5b7383; }
+
+/* Mensagens automáticas: coluna, a caixa das chaves e a prévia */
+.wa-cx .wa-cx-auto { flex-direction: column; align-items: stretch; gap: 7px; }
+.wa-cx .wa-cx-chaves { background: #f3f8fb; border: 1px solid #d3dde4; border-radius: 3px; padding: 8px 10px; margin-top: 4px; }
+.wa-cx .wa-cx-chaves-l { font-size: 12px; color: #0b3550; }
+.wa-cx .wa-cx-previa { font-size: 12px; color: #5b7383; margin-top: 5px; }
+
+/* Foto e nome do perfil comercial */
+.wa-cx .waAv { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13.5px; font-weight: bold; }
+.wa-cx .wa-cx-av { width: 52px; height: 52px; }
+.wa-cx .wa-cx-ini { font-size: 17px; background: #0a6fa0; }
+.wa-cx .wa-cx-txt { flex: 1 1 220px; min-width: 0; }
+.wa-cx .wa-cx-b { font-size: 13.5px; }
+.wa-cx .wa-cx-arquivo { cursor: pointer; margin: 0; font-weight: normal; }
+.wa-cx .wa-cx-arquivo input { display: none; }
+.wa-cx .wa-cx-nome-v { font-size: 13.5px; font-weight: bold; color: #0b3550; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Botões (.waB1, .waB2, .waB2.waMas) */
+.wa-cx .waB2, .wa-cm .waB2 { height: 34px; padding: 0 12px; border: 1px solid #d3dde4; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wa-cx .waB2:hover, .wa-cm .waB2:hover { border-color: #0a6fa0; color: #0a6fa0; }
+.wa-cx .waB2.waMas { background: #e9f3fb; border-color: #b7d6ea; }
+.wa-cx .waB2:disabled, .wa-cm .waB2:disabled { opacity: .45; cursor: not-allowed; }
+/* O "Cancelar" vermelho do desenho (linha 530): o botão que confirma a desconexão. */
+.wa-cx .wa-cx-perigo { border-color: #f1c4c9; color: #7f1c23; }
+.wa-cm .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-cm .waB1:hover { background: #0b5f86; }
+.wa-cm .waB1:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Retorno de cada ação, na própria linha (o desenho grava sem aviso; a convenção do sistema mostra o resultado). */
+.wa-cx .wa-cx-msg, .wa-cm .wa-cm-msg { flex: 1 1 100%; font-size: 12px; }
+.wa-cx .wa-cx-msg.is-erro, .wa-cm .wa-cm-msg.is-erro { color: #a3232b; }
+
+/* Janela (modal do desenho, linhas 686 a 697): fundo escuro, caixa de até 520px, corpo 14px 16px */
+.wa-cx .wa-cx-fundo, .wa-cm .wa-cm-fundo { position: fixed; inset: 0; background: rgba(8,24,34,.55); z-index: 1060; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.wa-cx .wa-cx-caixa, .wa-cm .wa-cm-caixa { width: min(520px, 100%); max-height: 86vh; overflow: auto; outline: none; }
+.wa-cx .wa-cx-caixa-corpo, .wa-cm .wa-cm-caixa-corpo { padding: 14px 16px; }
+.wa-cx .wa-cx-caixa-sub, .wa-cm .wa-cm-caixa-sub { font-size: 13px; color: #5b7383; margin-bottom: 10px; }
+.wa-cx .wa-cx-caixa-acoes, .wa-cm .wa-cm-caixa-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.wa-cm .wa-cm-pin { max-width: 190px; letter-spacing: 6px; font-weight: bold; text-align: center; }
+.wa-cm .wa-cm-aviso { display: block; margin-top: 6px; }
+.wa-cm .wa-cm-aviso.is-erro { color: #a3232b; }

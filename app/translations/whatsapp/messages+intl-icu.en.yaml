@@ -35,3 +35,134 @@ whatsapp:
             foto_formato: The photo must be JPG or PNG.
             foto_grande: The photo can be up to 5 MB.
             escritorio_nao_encontrado: Office not found.
+        # PR 1.2, screens: "Connection and compliance" tab (whatsapp/_aba_conexao_conteudo, design 22 lines 541 to 569; C01 to C12).
+        aba:
+            titulo: Connection, terms and compliance
+            nao_informado: Not provided
+            linha:
+                numero: Connected number
+                forma: Integration method
+                aceite: Terms acceptance
+                versao: Terms version
+                conta: Account
+                janela: Service window
+                descadastramento: Unsubscriptions
+                verificada: Verified account
+                protocolo: Protocol
+                perfil: Profile in use
+                bloqueios: Blocks
+                horario: Service hours
+                sigilo: Professional secrecy
+            valor:
+                forma: WhatsApp Business Platform (Meta official API) or authorized provider
+                aceite: '{nome} · {data}'
+                versao: 'BlueJus WhatsApp Terms v{versao} · {data}'
+                janela: Free replies for 24 hours after the contact's last message. Outside it, only approved templates.
+                verificada_sim: 'Yes. Meta recognized the number as an Official Business Account: the contact sees the blue badge next to the office name.'
+                verificada_pendente: Pending. The Official Business Account is requested in WhatsApp Manager and requires the business verified by Meta, 30 days on the platform, two-step verification on the number and an approved display name.
+                protocolo: Each conversation gets a number, cited in the folder and in the reports.
+                perfil: 'Master manager: sees all conversations, replies even when someone else is in charge, exports, blocks and configures. Every step is logged.'
+                bloqueios: Not provided. Meta only allows blocking people who wrote in the last 24 hours, and the list is limited to 64 thousand numbers.
+                horario_com_aviso: '{dias}, from {inicio} to {fim}. Outside it, automatic away message.'
+                horario_sem_aviso: '{dias}, from {inicio} to {fim}. No automatic message outside it.'
+                sigilo: 'The conversation is an office record: access by profile, everything audited and nothing deleted without a trace.'
+            nota: 'The acceptance does not replace each contact''s permission to receive messages. Indiscriminate mass sending is not offered: the module was designed for customer service, and proactive sending depends on an approved template and on recording where the consent came from.'
+            horario:
+                titulo: Service hours and automatic messages
+                dias: Service days
+                inicio: Start
+                fim: End
+                seg_sex: Monday to Friday
+                seg_sab: Monday to Saturday
+                todos: Every day
+                aberto: '{dias}, from {inicio} to {fim}. Service is open now.'
+                fechado: '{dias}, from {inicio} to {fim}. Outside this period, whoever writes gets the away message, if it is on.'
+            automaticas:
+                boas_vindas: Welcome
+                boas_vindas_resto: on the first contact, identifying the office
+                ausencia: Away message
+                ausencia_resto: for messages received outside service hours
+                chaves: 'Keys the system replaces with the real data:'
+                previa: 'Preview:'
+                nota: 'Both reply within the 24-hour window, so they do not depend on an approved template. They do not replace the service: the conversation stays in the queue until someone takes it.'
+            foto:
+                titulo: Business profile photo
+                nota: It is the image the contact sees next to the office name. The same photo goes up to the WhatsApp Business profile through the API.
+                enviar: Upload photo
+            nome:
+                titulo: Display name on WhatsApp
+                nota: It is the name the contact sees next to the photo. By default it is the BlueJus user's name. Changed here, it goes up to the business profile on the next sync.
+                alterar: Change
+                dica: Only the primary user changes the office's public name
+                em_analise: 'Under review by Meta: {nome}'
+            desconectar:
+                botao: Disconnect number
+                nota: Conversations and records are kept. It only stops sending and receiving.
+                janela_titulo: Disconnect number
+                janela_texto: The number {numero} stops sending and receiving messages through BlueJus. Conversations and records are kept.
+                cancelar: Cancel
+                confirmar: Disconnect number
+        cadastro:
+            pin_titulo: Number PIN
+            pin_texto: Create a 6-digit PIN for the number's two-step verification on WhatsApp. Keep the PIN; Meta may ask for it again. It is not saved in BlueJus.
+            pin_rotulo: 6-digit PIN
+            cancelar: Cancel
+            concluir: Finish connecting
+        js:
+            falha: Could not reach the server. Try again.
+            salvando: Saving...
+            nao_informado: Not provided
+            horario_aberto: '{dias}, from {inicio} to {fim}. Service is open now.'
+            horario_fechado: '{dias}, from {inicio} to {fim}. Outside this period, whoever writes gets the away message, if it is on.'
+            linha_horario_com_aviso: '{dias}, from {inicio} to {fim}. Outside it, automatic away message.'
+            linha_horario_sem_aviso: '{dias}, from {inicio} to {fim}. No automatic message outside it.'
+            previa_sem_pasta: no linked folder
+            previa_horario: '{inicio} to {fim}'
+            foto_enviar: Upload photo
+            foto_trocar: Change photo
+            foto_enviando: Sending the photo to Meta...
+            nome_pergunta: 'Name the contact sees on WhatsApp:'
+            nome_em_analise: 'Under review by Meta: {nome}'
+            desconectando: Disconnecting the number...
+            cadastro_preparando: Opening the Meta window...
+            cadastro_sdk_falhou: Could not open the Meta window. Check your internet and try again.
+            cadastro_cancelado: The Meta signup was cancelled. Click the button to try again.
+            cadastro_erro_meta: Meta did not complete the signup in its window. Click the button to try again.
+            cadastro_sem_numero: The Meta window did not return the account and the number. Click the button to try again.
+            cadastro_pin_invalido: The PIN must have 6 digits.
+            cadastro_concluindo: Connecting the number...
+    plano_b:
+        titulo: 'Plan B: connect with the token'
+        nota: For when the signup through the Meta window does not work. Paste the access token, the account ID (WABA) and the number ID, which the office gets from WhatsApp Manager. The Master only sees the connection state, never the conversations.
+        escritorio: Office
+        escritorio_escolha: Choose the office
+        escritorio_id: Office number (id)
+        token: Meta access token
+        waba_id: Account ID (WABA)
+        phone_number_id: Number ID (phone_number_id)
+        ver: See state
+        conectar: Connect
+        desconectar: Disconnect
+        estado_titulo: Connection state
+        js:
+            escolha: Choose the office.
+            falha: Could not reach the server. Try again.
+            sem_conexao: This office has no WhatsApp connection.
+            nao_informado: Not provided
+            situacao: Status
+            origem: Origin
+            numero: Number
+            phone_number_id: Number ID
+            waba_id: Account ID (WABA)
+            conectada_em: Connected at
+            desconectada_em: Disconnected at
+            atualizada_em: Updated at
+            situacao_conectando: Connecting
+            situacao_conectada: Connected
+            situacao_desconectada: Disconnected
+            situacao_suspensa: Suspended
+            origem_cadastro_meta: Signup through the Meta window
+            origem_manual: Plan B, by the Master
+            desconectar_titulo: Disconnect WhatsApp
+            desconectar_texto: 'The office {nome} stops sending and receiving WhatsApp messages. Conversations are kept.'
+            desconectar_botao: Disconnect

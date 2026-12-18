@@ -1,0 +1,112 @@
+{#
+    Aba "Conexão e conformidade" do WhatsApp (PR 1.2), devolvida pela rota whatsapp_conexao_aba.
+    Desenho: docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, linhas 541 a 569 (C01 a C12 do
+    mapa-funcional.md) e a tabela `conLin` do JS (13 linhas, textos literais). Componentes e valores do CSS do desenho em
+    public/css/whatsapp-conexao.css, sob a raiz `.wa-cx`; nunca os do AdminLTE.
+    Diferenças pedidas pela spec (whatsapp-api-oficial-1812): A15 (travessão vira "Não informado"; desconectar pede
+    confirmação), A3 (texto da Conta verificada), A5 (nome em análise), A20 (foto lida na Meta na hora, pelo JS).
+    Descadastramento e Bloqueios dependem de PRs seguintes: a contagem fica "Não informado".
+    Contexto: `aba` (AbaDaConexaoOutput). Comportamento em public/js/whatsapp/conexao.js.
+#}
+{% set _ni = 'whatsapp.conexao.aba.nao_informado'|trans %}
+{% set _cfg = aba.configuracao %}
+{% set _dias = ('whatsapp.conexao.aba.horario.' ~ _cfg.dias)|trans %}
+{% set _horario = {dias: _dias, inicio: _cfg.inicio, fim: _cfg.fim} %}
+{% if aba.versaoNumero %}
+    {% set _versao = 'whatsapp.conexao.aba.valor.versao'|trans({versao: aba.versaoNumero, data: aba.versaoData}) %}
+{% else %}
+    {% set _versao = aba.versaoGravada ?: _ni %}
+{% endif %}
+{% set _linhas = [
+    {k: 'numero', r: 'whatsapp.conexao.aba.linha.numero'|trans, v: aba.numeroParaExibir ?: _ni},
+    {k: 'forma', r: 'whatsapp.conexao.aba.linha.forma'|trans, v: 'whatsapp.conexao.aba.valor.forma'|trans},
+    {k: 'aceite', r: 'whatsapp.conexao.aba.linha.aceite'|trans, v: aba.aceitoEm ? 'whatsapp.conexao.aba.valor.aceite'|trans({nome: aba.aceitoPor ?: _ni, data: aba.aceitoEm|date('d/m/Y H:i')}) : _ni},
+    {k: 'versao', r: 'whatsapp.conexao.aba.linha.versao'|trans, v: _versao},
+    {k: 'conta', r: 'whatsapp.conexao.aba.linha.conta'|trans, v: aba.escritorio ?: _ni},
+    {k: 'janela', r: 'whatsapp.conexao.aba.linha.janela'|trans, v: 'whatsapp.conexao.aba.valor.janela'|trans},
+    {k: 'descadastramento', r: 'whatsapp.conexao.aba.linha.descadastramento'|trans, v: _ni},
+    {k: 'verificada', r: 'whatsapp.conexao.aba.linha.verificada'|trans, v: (aba.conexao and aba.conexao.contaVerificada) ? 'whatsapp.conexao.aba.valor.verificada_sim'|trans : 'whatsapp.conexao.aba.valor.verificada_pendente'|trans},
+    {k: 'protocolo', r: 'whatsapp.conexao.aba.linha.protocolo'|trans, v: 'whatsapp.conexao.aba.valor.protocolo'|trans},
+    {k: 'perfil', r: 'whatsapp.conexao.aba.linha.perfil'|trans, v: 'whatsapp.conexao.aba.valor.perfil'|trans},
+    {k: 'bloqueios', r: 'whatsapp.conexao.aba.linha.bloqueios'|trans, v: 'whatsapp.conexao.aba.valor.bloqueios'|trans},
+    {k: 'horario', r: 'whatsapp.conexao.aba.linha.horario'|trans, v: (_cfg.ausenciaLigada ? 'whatsapp.conexao.aba.valor.horario_com_aviso' : 'whatsapp.conexao.aba.valor.horario_sem_aviso')|trans(_horario)},
+    {k: 'sigilo', r: 'whatsapp.conexao.aba.linha.sigilo'|trans, v: 'whatsapp.conexao.aba.valor.sigilo'|trans},
+] %}
+<link rel="stylesheet" href="{{ asset('css/whatsapp-conexao.css') }}">
+<section class="waC wa-cx" id="wa-conexao" data-wa-conexao
+         data-url-horario="{{ path('whatsapp_conexao_horario') }}"
+         data-url-automaticas="{{ path('whatsapp_conexao_automaticas') }}"
+         data-url-nome="{{ path('whatsapp_conexao_nome') }}"
+         data-url-foto="{{ path('whatsapp_conexao_foto') }}"
+         data-url-perfil="{{ path('whatsapp_conexao_perfil') }}"
+         data-url-desconectar="{{ path('whatsapp_conexao_desconectar') }}"
+         data-token="{{ csrf_token('whatsapp_conexao') }}"
+         data-escritorio="{{ aba.escritorio }}"
+         data-usuario="{{ aba.usuario }}"
+         data-fuso="{{ aba.fuso }}">
+    <div class="waH"><i class="bi bi-shield-check"></i>{{ 'whatsapp.conexao.aba.titulo'|trans }}</div>
+    {% for l in _linhas %}
+        <div class="waLin wa-cx-linha" data-cx-linha="{{ l.k }}"><div class="wa-cx-rot">{{ l.r }}</div><div class="wa-cx-val" data-cx-valor>{{ l.v }}</div></div>
+    {% endfor %}
+    <div class="waLin wa-cx-nota"><div class="wa-cx-nota-txt">{{ 'whatsapp.conexao.aba.nota'|trans }}</div></div>
+
+    <div class="waH wa-cx-h2"><i class="bi bi-clock"></i>{{ 'whatsapp.conexao.aba.horario.titulo'|trans }}</div>
+    <div class="waLin wa-cx-horario" data-cx-horario>
+        <label class="wa-cx-dias"><span class="waL">{{ 'whatsapp.conexao.aba.horario.dias'|trans }}</span><select class="waSel" name="dias" data-cx-dias>
+            {% for _d in ['seg_sex', 'seg_sab', 'todos'] %}
+                <option value="{{ _d }}"{{ _d == _cfg.dias ? ' selected' : '' }}>{{ ('whatsapp.conexao.aba.horario.' ~ _d)|trans }}</option>
+            {% endfor %}
+        </select></label>
+        <label class="wa-cx-hora"><span class="waL">{{ 'whatsapp.conexao.aba.horario.inicio'|trans }}</span><input class="waIn" type="time" name="inicio" value="{{ _cfg.inicio }}" data-cx-inicio></label>
+        <label class="wa-cx-hora"><span class="waL">{{ 'whatsapp.conexao.aba.horario.fim'|trans }}</span><input class="waIn" type="time" name="fim" value="{{ _cfg.fim }}" data-cx-fim></label>
+        <div class="wa-cx-exp" data-cx-exp>{{ (aba.abertoAgora ? 'whatsapp.conexao.aba.horario.aberto' : 'whatsapp.conexao.aba.horario.fechado')|trans(_horario) }}</div>
+        <span class="waNota wa-cx-msg" data-cx-msg="horario" role="status" hidden></span>
+    </div>
+    <div class="waLin wa-cx-auto" data-cx-auto="boas_vindas">
+        <label class="waCheck"><input type="checkbox" data-cx-ligada{{ _cfg.boasVindasLigada ? ' checked' : '' }}><span><b>{{ 'whatsapp.conexao.aba.automaticas.boas_vindas'|trans }}</b> {{ 'whatsapp.conexao.aba.automaticas.boas_vindas_resto'|trans }}</span></label>
+        <textarea class="waTa" maxlength="1000" aria-label="{{ 'whatsapp.conexao.aba.automaticas.boas_vindas'|trans }}" data-cx-texto>{{ _cfg.boasVindasTexto }}</textarea>
+    </div>
+    <div class="waLin wa-cx-auto" data-cx-auto="ausencia">
+        <label class="waCheck"><input type="checkbox" data-cx-ligada{{ _cfg.ausenciaLigada ? ' checked' : '' }}><span><b>{{ 'whatsapp.conexao.aba.automaticas.ausencia'|trans }}</b> {{ 'whatsapp.conexao.aba.automaticas.ausencia_resto'|trans }}</span></label>
+        <textarea class="waTa" maxlength="1000" aria-label="{{ 'whatsapp.conexao.aba.automaticas.ausencia'|trans }}" data-cx-texto>{{ _cfg.ausenciaTexto }}</textarea>
+        <div class="wa-cx-chaves"><div class="wa-cx-chaves-l"><b>{{ 'whatsapp.conexao.aba.automaticas.chaves'|trans }}</b> {{ '{nome}, {primeiro_nome}, {telefone}, {escritorio}, {advogado}, {responsavel}, {pasta}, {data}, {hora}, {horario}' }}</div><div class="wa-cx-previa"><b>{{ 'whatsapp.conexao.aba.automaticas.previa'|trans }}</b> <span data-cx-previa></span></div></div>
+        <div class="waNota">{{ 'whatsapp.conexao.aba.automaticas.nota'|trans }}</div>
+        <span class="waNota wa-cx-msg" data-cx-msg="automaticas" role="status" hidden></span>
+    </div>
+    <div class="waLin wa-cx-foto" data-cx-foto>
+        <img class="waAv wa-cx-av" src="data:," alt="" data-cx-foto-img hidden>
+        <span class="waAv wa-cx-av wa-cx-ini" data-cx-foto-ini>{{ aba.iniciais }}</span>
+        <div class="wa-cx-txt"><b class="wa-cx-b">{{ 'whatsapp.conexao.aba.foto.titulo'|trans }}</b><div class="waNota">{{ 'whatsapp.conexao.aba.foto.nota'|trans }}</div></div>
+        <label class="waB2 wa-cx-arquivo"><input type="file" accept="image/jpeg,image/png" data-cx-foto-arquivo><i class="bi bi-camera"></i><span data-cx-foto-txt>{{ 'whatsapp.conexao.aba.foto.enviar'|trans }}</span></label>
+        <span class="waNota wa-cx-msg" data-cx-msg="foto" role="status" hidden></span>
+    </div>
+    <div class="waLin wa-cx-nome" data-cx-nome>
+        <div class="wa-cx-txt"><b class="wa-cx-b">{{ 'whatsapp.conexao.aba.nome.titulo'|trans }}</b><div class="waNota">{{ 'whatsapp.conexao.aba.nome.nota'|trans }}</div></div>
+        <span class="wa-cx-nome-v" data-cx-nome-valor>{{ (aba.conexao ? aba.conexao.nomeExibido : null) ?: _ni }}</span>
+        <button type="button" class="waB2 waMas" title="{{ 'whatsapp.conexao.aba.nome.dica'|trans }}" data-cx-nome-alterar><i class="bi bi-pencil"></i>{{ 'whatsapp.conexao.aba.nome.alterar'|trans }}</button>
+        {% set _analise = aba.conexao ? aba.conexao.nomeEmAnalise : null %}
+        <span class="waNota wa-cx-analise" data-cx-nome-analise{{ _analise ? '' : ' hidden' }}>{{ _analise ? 'whatsapp.conexao.aba.nome.em_analise'|trans({nome: _analise}) : '' }}</span>
+        <span class="waNota wa-cx-msg" data-cx-msg="nome" role="status" hidden></span>
+    </div>
+    <div class="waLin wa-cx-rodape">
+        <button type="button" class="waB2" data-cx-desconectar><i class="bi bi-x-circle"></i>{{ 'whatsapp.conexao.aba.desconectar.botao'|trans }}</button>
+        <span class="waNota">{{ 'whatsapp.conexao.aba.desconectar.nota'|trans }}</span>
+        <span class="waNota wa-cx-msg" data-cx-msg="desconectar" role="status" hidden></span>
+    </div>
+
+    {# Confirmação do desconectar (A15). O desenho desliga direto; a janela segue o modal do desenho (linhas 686 a 697). #}
+    <div class="wa-cx-fundo" data-cx-janela hidden>
+        <div class="waC wa-cx-caixa" role="dialog" aria-modal="true" aria-labelledby="wa-cx-janela-titulo" tabindex="-1">
+            <div class="waH"><i class="bi bi-x-circle"></i><span id="wa-cx-janela-titulo">{{ 'whatsapp.conexao.aba.desconectar.janela_titulo'|trans }}</span></div>
+            <div class="wa-cx-caixa-corpo">
+                <div class="wa-cx-caixa-sub">{{ 'whatsapp.conexao.aba.desconectar.janela_texto'|trans({numero: aba.numeroParaExibir ?: _ni}) }}</div>
+                <div class="wa-cx-caixa-acoes">
+                    <button type="button" class="waB2" data-cx-janela-cancelar>{{ 'whatsapp.conexao.aba.desconectar.cancelar'|trans }}</button>
+                    <button type="button" class="waB2 wa-cx-perigo" data-cx-janela-confirmar><i class="bi bi-x-circle"></i>{{ 'whatsapp.conexao.aba.desconectar.confirmar'|trans }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{{ catalogo_js('whatsapp.conexao.js') }}
+<script src="{{ asset('js/whatsapp/conexao.js') }}" defer></script>

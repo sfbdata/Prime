@@ -21,6 +21,7 @@ use App\Whatsapp\UseCase\DefinirHorarioDoWhatsappUseCase;
 use App\Whatsapp\UseCase\DesconectarWhatsappUseCase;
 use App\Whatsapp\UseCase\EnviarFotoDoPerfilUseCase;
 use App\Whatsapp\UseCase\LerPerfilDoWhatsappUseCase;
+use App\Whatsapp\UseCase\ObterAbaDaConexaoUseCase;
 use App\Whatsapp\UseCase\ObterCadastroNaMetaUseCase;
 use App\Whatsapp\UseCase\PedirNomeDoPerfilUseCase;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -50,6 +51,18 @@ final class ConexaoDoWhatsappController extends AbstractController
         private readonly RecusaDaConexaoEmJson $recusas,
         private readonly TranslatorInterface $tradutor,
     ) {
+    }
+
+    /**
+     * O HTML da aba "Conexão e conformidade" (C01 a C12), pedido pelo `whatsapp/_aba_conexao.html.twig` com
+     * `render()`. As mesmas travas e o primário das outras rotas; a recusa é o mesmo JSON `{erro}` (403 ao colaborador).
+     */
+    #[Route('/aba', name: 'whatsapp_conexao_aba', methods: ['GET'])]
+    public function aba(ObterAbaDaConexaoUseCase $obter): Response
+    {
+        return $this->proteger(null, fn (User $u, Tenant $t): Response => $this->render('whatsapp/_aba_conexao_conteudo.html.twig', [
+            'aba' => $obter->executar($u, $t),
+        ]));
     }
 
     /** `{appId, configId, versao}` para o SDK da Meta abrir o Embedded Signup. Nunca o App Secret. */
