@@ -101,6 +101,36 @@ class ContatoDoWhatsapp implements TenantAware
     }
 
     /**
+     * O escritório corrigiu o cadastro pelo painel "Dados do contato" (F77, PR 2.4b): o nome vazio volta ao nome do
+     * WhatsApp; o telefone nulo mantém o atual (como no desenho, campo vazio não apaga o número). A unicidade do
+     * telefone no escritório e a forma E.164 são conferidas no caso de uso.
+     */
+    public function corrigir(?string $nome, ?TelefoneE164 $telefone): void
+    {
+        $nome = null === $nome ? '' : trim($nome);
+        $this->nome = '' === $nome ? null : mb_substr($nome, 0, 120);
+        if (null !== $telefone) {
+            $this->telefoneE164 = $telefone->digitos;
+        }
+    }
+
+    /** A foto escolhida pela equipe (F78): a chave do arquivo novo; devolve a anterior, para sair depois do COMMIT. */
+    public function trocarFoto(string $chave): ?string
+    {
+        $anterior = $this->fotoChave;
+        $this->fotoChave = $chave;
+
+        return $anterior;
+    }
+
+    /** As observações internas do painel (F83): só a equipe vê. Vazio apaga. */
+    public function anotar(?string $observacoes): void
+    {
+        $observacoes = null === $observacoes ? '' : trim($observacoes);
+        $this->observacoes = '' === $observacoes ? null : $observacoes;
+    }
+
+    /**
      * O escritório bloqueou o número: ele deixa de mandar mensagens ao escritório e o escritório não manda para ele
      * (§9 O2). A regra de quem pode bloquear e a da janela da Meta ficam no caso de uso; aqui só a situação.
      */

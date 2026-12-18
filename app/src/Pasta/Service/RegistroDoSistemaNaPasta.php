@@ -36,6 +36,8 @@ final class RegistroDoSistemaNaPasta
         'controladoria' => 'Controladoria',
         // Documento assinado salvo pelo vínculo da Assinatura de documentos (spec assinatura-documentos-etapa-3, E3-11).
         'assinatura' => 'Assinatura',
+        // Conversa do WhatsApp vinculada, mensagem registrada e arquivo guardado (spec whatsapp-api-oficial-1812, PR 2.4).
+        'whatsapp' => 'WhatsApp',
     ];
 
     /**

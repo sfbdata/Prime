@@ -114,6 +114,11 @@ final class FabricasDeArquivoNovoTest extends TestCase
             },
             CategoriaDeArquivo::WHATSAPP_ANEXO,
         ];
+        yield ChavesDeWhatsapp::class . '::novaFotoDoContato' => [
+            ChavesDeWhatsapp::class . '::novaFotoDoContato',
+            static fn (?Tenant $t): object => new ContatoDoWhatsapp($t ?? new Tenant(), null, 'BR.1', new \DateTimeImmutable()),
+            CategoriaDeArquivo::WHATSAPP_ANEXO,
+        ];
         yield ChavesDeChatIa::class . '::novoAnexo' => [
             ChavesDeChatIa::class . '::novoAnexo',
             static fn (?Tenant $t): object => new ConversaDeChat($t ?? new Tenant(), new User(), ModeloDeIa::PADRAO, new \DateTimeImmutable()),
