@@ -96,7 +96,7 @@ final readonly class ReceberAvisoDaMetaUseCase
     private function conexaoDe(EntradaDoAviso $entrada): ?ConexaoWhatsapp
     {
         $conexao = $this->conexoes->buscarPorPhoneNumberId($entrada->phoneNumberId);
-        if (null === $conexao || $conexao->getWabaId() !== $entrada->wabaId || !$conexao->estaConectada()) {
+        if (null === $conexao || $conexao->getWabaId() !== $entrada->wabaId || !$conexao->recebeAvisos()) {
             $this->logger->notice('Aviso do WhatsApp para número sem conexão ativa descartado.', [
                 'phone_number_id' => $entrada->phoneNumberId,
             ]);

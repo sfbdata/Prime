@@ -38,7 +38,7 @@ framework:
                     multiplier: 2
                     max_delay: 600000
             # WhatsApp (spec whatsapp-api-oficial-1812.md, seção 3.2): fila própria, para os avisos da Meta e os downloads de
-            # mídia não esperarem um lote de e-mails nem um backup. O worker consome `whatsapp` primeiro. Repetição curta: a
+            # mídia não esperarem um lote de e-mails nem um backup. O worker consome `whatsapp` logo depois do `scheduler_cadeias`. Repetição curta: a
             # Meta reenvia o aviso por até 7 dias e o endereço da mídia vale 5 minutos (cada tentativa pede outro).
             whatsapp:
                 dsn: 'doctrine://default?queue_name=whatsapp'
@@ -69,6 +69,7 @@ framework:
             # WhatsApp: o aviso da Meta (o webhook só enfileira e responde 200) e o download de cada mídia recebida.
             App\Whatsapp\Message\ProcessarAvisoDaMeta: whatsapp
             App\Whatsapp\Message\BaixarMidiaDoWhatsapp: whatsapp
+            App\Whatsapp\Message\EnviarMensagemDoWhatsapp: whatsapp
 
 # Nos testes: transport em memória — nada toca o banco de fila nem o Drive; o dispatch é inspecionável.
 when@test:

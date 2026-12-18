@@ -16,7 +16,9 @@ enum CategoriaDaTrilha: string
     case Download = 'down';
     case Encaminhamento = 'enc';
     case Bloqueio = 'bloq';
+    /** "Envios" no desenho: o envio em massa (campanhas), não a resposta numa conversa. */
     case Envio = 'env';
+    /** "Mensagens respondidas" no desenho (`resp`). A troca de responsável fica em {@see self::Geral}. */
     case Responsavel = 'resp';
     case Pasta = 'pasta';
     case Configuracao = 'conf';

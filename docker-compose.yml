@@ -63,7 +63,7 @@ services:
       - .:/var/www
     entrypoint: []
     # scheduler_cadeias: as varreduras periódicas (push, Google Agenda, Comercial), como no worker de produção.
-    command: ["php", "-d", "memory_limit=256M", "bin/console", "messenger:consume", "scheduler_cadeias", "comercial", "async", "whatsapp", "--time-limit=3600", "--memory-limit=192M", "-v"]
+    command: ["php", "-d", "memory_limit=256M", "bin/console", "messenger:consume", "scheduler_cadeias", "whatsapp", "comercial", "async", "--time-limit=3600", "--memory-limit=192M", "-v"]
     # Sem depends_on do validador_pdf: ele é opcional e fica "unhealthy" enquanto as âncoras não chegam.
     depends_on:
       - php

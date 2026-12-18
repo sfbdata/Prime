@@ -69,13 +69,14 @@ final class GuardaDeEnvioDoWhatsappTest extends TestCase
         self::assertNull($this->guarda()->motivoParaTexto($this->conversa));
     }
 
-    public function testDescadastradoNadaSaiNemNaJanela(): void
+    public function testDescadastradoNaoTravaAConversa(): void
     {
-        $this->clienteEscreveu('-1 hour');
         $this->contato->mudarConsentimento(TipoDeConsentimento::Retirado);
+        self::assertTrue($this->contato->estaDescadastrado());
 
-        self::assertSame(MotivoDaRecusaDoEnvio::Descadastrado, $this->guarda()->motivoParaTexto($this->conversa));
-        self::assertSame(MotivoDaRecusaDoEnvio::Descadastrado, $this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
+        $this->clienteEscreveu('-1 hour');
+        self::assertNull($this->guarda()->motivoParaTexto($this->conversa), 'B15: o descadastro só tira do envio em massa');
+        self::assertNull($this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
     }
 
     /** @return iterable<string, array{SituacaoDoModelo}> */
@@ -93,25 +94,21 @@ final class GuardaDeEnvioDoWhatsappTest extends TestCase
         self::assertSame(MotivoDaRecusaDoEnvio::ModeloNaoAprovado, $this->guarda()->motivoParaModelo($this->conversa, $situacao));
     }
 
-    public function testModeloNaJanelaNaoPedeConsentimentoNemVaga(): void
+    public function testModeloNaJanelaNaoPedeVaga(): void
     {
         $this->clienteEscreveu('-1 hour');
         self::assertNull($this->guarda(limite: 1, ocupadas: 5)->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
     }
 
-    public function testModeloForaDaJanelaPedeConsentimento(): void
+    public function testConsentimentoNaoTravaOModeloForaDaJanela(): void
     {
         $this->clienteEscreveu('-3 days');
-        self::assertSame(MotivoDaRecusaDoEnvio::SemConsentimento, $this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
-
-        $this->contato->mudarConsentimento(TipoDeConsentimento::Concedido);
-        self::assertNull($this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
+        self::assertNull($this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado), 'B14: sem consentimento registrado, o modelo sai');
+        self::assertNull($this->guarda()->motivoParaModelo(new ConversaDoWhatsapp($this->tenant, $this->contato), SituacaoDoModelo::Aprovado), 'cliente nunca escreveu');
     }
 
     public function testModeloForaDaJanelaRespeitaOLimiteDeDestinatarios(): void
     {
-        $this->contato->mudarConsentimento(TipoDeConsentimento::Concedido);
-
         self::assertNull($this->guarda(limite: 250, ocupadas: 249)->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
         self::assertSame(
             MotivoDaRecusaDoEnvio::CotaEsgotada,

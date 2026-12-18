@@ -130,7 +130,7 @@ class ContatoDoWhatsapp implements TenantAware
             : SituacaoDoConsentimento::Retirado;
     }
 
-    /** O contato pediu para não receber mensagens (descadastro, "SAIR"): nenhum envio sai para ele (§9 O2). */
+    /** O contato pediu ao escritório para não receber mensagens: sai do envio em massa (3.1); a conversa segue (B15). */
     public function estaDescadastrado(): bool
     {
         return SituacaoDoConsentimento::Retirado === $this->consentimento;

@@ -195,6 +195,7 @@ moldura:
             ponto_limpar_redes: Cleanup of time clock office networks (14 days)
             backup_vencer: Expired backups cleanup
             master_med_conferir: Daily check of the Med mirror
+            whatsapp_limpar_avisos: Cleanup of received WhatsApp notices (30 days)
             outra: Scheduled task
         dispensar: Dismiss
     # Email sending quota notice (layout/_globais/aviso_cota_de_envio)
