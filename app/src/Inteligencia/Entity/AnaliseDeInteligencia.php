@@ -60,6 +60,9 @@ class AnaliseDeInteligencia implements TenantAware, Auditavel, ConteudoParticula
      */
     public const ALVO_IMPORTACAO_LOTE = 'importacao_lote';
 
+    /** "Perguntar ao Claude" no WhatsApp (PR 2.7): `alvo_id` é o id da conversa do WhatsApp, não de uma pasta. */
+    public const ALVO_CONVERSA_WHATSAPP = 'conversa_whatsapp';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -400,7 +403,8 @@ class AnaliseDeInteligencia implements TenantAware, Auditavel, ConteudoParticula
     {
         return $this->tipo === TipoDeAnalise::PerguntaLivre
             || $this->tipo === TipoDeAnalise::ChatDaCentral
-            || $this->tipo === TipoDeAnalise::AgrupamentoDoLote;
+            || $this->tipo === TipoDeAnalise::AgrupamentoDoLote
+            || $this->tipo === TipoDeAnalise::PerguntaDoWhatsapp;
     }
 
     /** O texto do modelo, em todas as formas em que a linha o guarda. */
