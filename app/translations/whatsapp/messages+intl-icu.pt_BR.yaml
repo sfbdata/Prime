@@ -389,3 +389,26 @@ whatsapp:
                 titulo: Formato inválido.
                 descricao: 'O código tem duas letras e três números, como {exemplo}. Peça ao cliente que copie exatamente o que recebeu.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+
+    # ---- PR 2.5b (modelos de mensagem): rótulos e recusas das rotas /whatsapp/modelos, texto do desenho 22 onde existe.
+    modelos:
+        situacao:
+            APPROVED: Aprovado
+            PENDING: Em análise
+            REJECTED: Rejeitado
+            PAUSED: Pausado
+            DISABLED: Desativado
+        categoria:
+            MARKETING: Marketing
+            UTILITY: Utilidade
+            AUTHENTICATION: Autenticação
+        idioma:
+            pt_BR: Português (Brasil)
+            en_US: Inglês (EUA)
+            es: Espanhol
+        recusa:
+            so_primario: Só o usuário primário do escritório gerencia os modelos de mensagem.
+            nao_encontrado: Modelo não encontrado.
+            categoria: Escolha a categoria do modelo, Marketing ou Utilidade.
+            desconectado: O WhatsApp deste escritório não está conectado.
+            muitos_envios: Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.

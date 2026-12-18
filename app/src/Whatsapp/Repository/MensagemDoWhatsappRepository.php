@@ -6,6 +6,7 @@ namespace App\Whatsapp\Repository;
 
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
@@ -55,6 +56,26 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
     public function porWamid(Tenant $tenant, string $wamid): ?MensagemDoWhatsapp
     {
         return $this->findOneBy(['tenant' => $tenant, 'wamid' => $wamid]);
+    }
+
+    /**
+     * Quantas mensagens o cliente mandou no atendimento, sem contar as reações. A primeira abre a boas-vindas; uma
+     * reação sozinha não é conversa.
+     */
+    public function entradasNoAtendimento(AtendimentoDoWhatsapp $atendimento): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.atendimento = :atendimento')
+            ->andWhere('m.direcao = :entrada')
+            ->andWhere('m.tipo <> :reacao')
+            ->setParameter('tenant', $atendimento->getTenant())
+            ->setParameter('atendimento', $atendimento)
+            ->setParameter('entrada', DirecaoDaMensagem::Entrada)
+            ->setParameter('reacao', TipoDeMensagem::Reacao)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**

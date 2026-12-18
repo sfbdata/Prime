@@ -21,6 +21,7 @@ use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\EventoRecebidoDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\CodigoDoDia;
+use App\Whatsapp\Service\MensagensAutomaticas;
 use App\Whatsapp\Service\NumeracaoDeAtendimentos;
 use App\Whatsapp\Webhook\EntradaDoAviso;
 use App\Whatsapp\Webhook\MensagemRecebida;
@@ -43,7 +44,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *    (abrir um atendimento reabre a conversa), grava a mensagem e, se tem arquivo, o anexo `baixando` e o pedido de
  *    download na fila. O pedido vai pelo transporte doctrine, na MESMA transação: só existe se a mensagem existir.
  *    Texto com um código do dia (CodigoDoDia::estaNoTexto) marca a mensagem de segurança (F64).
- * 4. Carimbo (enviada, entregue, lida, falha): só na mensagem do mesmo escritório, e só para a frente.
+ * 4. Depois da mensagem gravada, as automáticas (boas-vindas e ausência, {@see MensagensAutomaticas}) na mesma transação.
+ * 5. Carimbo (enviada, entregue, lida, falha): só na mensagem do mesmo escritório, e só para a frente.
  *
  * O escritório vai explícito em toda consulta: o worker não tem sessão e o filtro de tenant está desligado.
  */
@@ -62,6 +64,7 @@ final readonly class ReceberAvisoDaMetaUseCase
         private ClockInterface $relogio,
         private LoggerInterface $logger,
         private CodigoDoDia $codigoDoDia,
+        private MensagensAutomaticas $automaticas,
     ) {
     }
 
@@ -142,6 +145,7 @@ final readonly class ReceberAvisoDaMetaUseCase
         $conversa->receberDoCliente($recebida->momento, $this->resumo($recebida));
 
         $this->guardarComAnexo($tenant, $mensagem, $recebida->midia);
+        $this->automaticas->responder($tenant, $conversa, $atendimento, $recebida->tipo, $recebida->momento);
     }
 
     /** Grava a mensagem e, se ela trouxe arquivo, cria o anexo e pede o download na mesma transação (fila whatsapp). */
