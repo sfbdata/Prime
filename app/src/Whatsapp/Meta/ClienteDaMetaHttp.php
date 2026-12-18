@@ -34,7 +34,8 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         if ('' === (string) $this->appId || '' === (string) $this->appSecret) {
             throw new FalhaNaMeta(FalhaNaMeta::SEM_CONFIGURACAO, 'META_APP_ID ou META_APP_SECRET não configurado.');
         }
-        // No corpo, não na URL: a URL entra na mensagem das exceções do HttpClient e o segredo iria junto para o log.
+        // POST com corpo de formulário, nunca GET com query: o HttpClient registra no log o método e a URL inteira,
+        // e o App Secret e o código de uso único não podem ir para lá. Conferir com o número de teste da Meta.
         $dados = $this->json($this->http->request('POST', self::GRAPH . 'oauth/access_token', [
             'body' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
             'timeout' => self::TEMPO_LIMITE,
@@ -103,6 +104,64 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         } finally {
             fclose($arquivo);
         }
+    }
+
+    /**
+     * `POST /{phone_number_id}?new_display_name=...`. O endpoint não está confirmado na documentação oficial que a spec
+     * leu (spec whatsapp-api-oficial-1812, PR 1.2): conferir com o número de teste da Meta antes de abrir ao escritório.
+     */
+    public function pedirNomeExibido(AcessoAMeta $acesso, string $nome): void
+    {
+        $this->chamar('POST', $acesso->phoneNumberId, $acesso, ['query' => ['new_display_name' => $nome]]);
+    }
+
+    /**
+     * Resumable Upload: `POST /{app_id}/uploads?file_length&file_type` abre a sessão; `POST /{sessão}` com
+     * `Authorization: OAuth <token>` e `file_offset: 0` leva os bytes e devolve o identificador `h`;
+     * `POST /{phone_number_id}/whatsapp_business_profile` grava a foto com esse identificador.
+     */
+    public function trocarFotoDoPerfil(AcessoAMeta $acesso, string $caminho, string $mime): void
+    {
+        if ('' === (string) $this->appId) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'META_APP_ID não configurado.');
+        }
+        $bytes = @file_get_contents($caminho);
+        if (false === $bytes || '' === $bytes) {
+            throw new \RuntimeException('Não foi possível ler a imagem da foto do perfil.');
+        }
+        $sessao = $this->chamar('POST', $this->appId . '/uploads', $acesso, ['query' => ['file_length' => \strlen($bytes), 'file_type' => $mime]]);
+        $idDaSessao = $sessao['id'] ?? null;
+        if (!\is_string($idDaSessao) || !str_starts_with($idDaSessao, 'upload:')) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não abriu o envio da foto.');
+        }
+        $this->chamar('POST', $acesso->phoneNumberId . '/whatsapp_business_profile', $acesso, [
+            'json' => ['messaging_product' => 'whatsapp', 'profile_picture_handle' => $this->enviarBytes($acesso, $idDaSessao, $bytes)],
+        ]);
+    }
+
+    /** A Meta responde `{"data": [{"profile_picture_url": "...", ...}]}`; sem foto, sem o campo. */
+    public function lerPerfil(AcessoAMeta $acesso): PerfilComercial
+    {
+        $resposta = $this->chamar('GET', $acesso->phoneNumberId . '/whatsapp_business_profile', $acesso, ['query' => ['fields' => 'profile_picture_url']]);
+        $perfil = \is_array($resposta['data'] ?? null) && \is_array($resposta['data'][0] ?? null) ? $resposta['data'][0] : [];
+        $url = $perfil['profile_picture_url'] ?? null;
+
+        return new PerfilComercial(\is_string($url) ? $url : null);
+    }
+
+    /** O segundo passo do Resumable Upload: os bytes na sessão aberta; devolve o identificador `h` da imagem. */
+    private function enviarBytes(AcessoAMeta $acesso, string $idDaSessao, string $bytes): string
+    {
+        $resposta = $this->json($this->http->request('POST', self::GRAPH . $idDaSessao, [
+            'headers' => ['Authorization' => 'OAuth ' . $acesso->token, 'file_offset' => '0'],
+            'body' => $bytes,
+            'timeout' => 60,
+        ]));
+        $identificador = $resposta['h'] ?? null;
+
+        return \is_string($identificador) && '' !== $identificador
+            ? $identificador
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o identificador da foto.');
     }
 
     /** @param resource $arquivo */
