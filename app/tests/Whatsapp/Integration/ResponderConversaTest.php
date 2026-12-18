@@ -19,7 +19,6 @@ use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
-use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\EventListener\EnvioDesistidoListener;
@@ -102,9 +101,9 @@ final class ResponderConversaTest extends KernelTestCase
         self::assertNotNull($atendimento?->getPrimeiraRespostaEm());
 
         $assumida = $this->evento('conversa_assumida');
-        self::assertSame(CategoriaDaTrilha::Responsavel, $assumida?->getCategoria());
+        self::assertSame('geral', $assumida?->getCategoria()->value, 'no desenho, "Responsável alterado" fica em Geral');
         $respondida = $this->evento('mensagem_respondida');
-        self::assertSame(CategoriaDaTrilha::Envio, $respondida?->getCategoria());
+        self::assertSame('resp', $respondida?->getCategoria()->value, 'no desenho, "resp" é "Mensagens respondidas"; "env" é o envio em massa');
         self::assertSame(['mensagem_id' => $mensagem->getId()], $respondida?->getDados(), 'a trilha não guarda o texto');
 
         $enviados = $this->fila()->getSent();

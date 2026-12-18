@@ -75,11 +75,12 @@ final readonly class ResponderConversaUseCase
             $this->em->flush();
             $papel = $this->papel->de($usuario, $tenant);
             if ($assumiu) {
-                $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Responsavel, 'conversa_assumida', ['ao_responder' => true], $usuario, $papel, $conversa->getId());
+                // "Responsável alterado" fica em Geral no filtro do desenho.
+                $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Geral, 'conversa_assumida', ['ao_responder' => true], $usuario, $papel, $conversa->getId());
             }
             $this->trilha->acrescentar(
                 $tenant,
-                CategoriaDaTrilha::Envio,
+                CategoriaDaTrilha::Responsavel, // 'resp': "Mensagens respondidas" no desenho
                 'mensagem_respondida',
                 ['mensagem_id' => $mensagem->getId()],
                 $usuario,
