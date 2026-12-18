@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1, B2 e B3 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B4 aprovadas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -373,8 +373,8 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
   botão some no Twig, e o servidor responde 403 mesmo assim.
-- **Regra de visibilidade** (o desenho diz "vê as conversas permitidas pelo seu perfil" e não define): recomendação na
-  §10 B4.
+- **Regra de visibilidade** (o desenho diz "vê as conversas permitidas pelo seu perfil" e não define): §10 B4,
+  aprovada. Vale no repositório das conversas (filtro por usuário) a partir do PR que lista as conversas.
 - O desenho chama de "master" quem a lógica trata como primário. Na tela fica o texto do desenho; no código, primário.
 
 ## 6. Reúso (o que não se reescreve)
@@ -387,8 +387,10 @@ importação com prévia (molde `ImportarCadastroCondominosUseCase::prever/confi
 (`AudioContext` de `lembretes.js`), IA (`DisponibilidadeDeInteligencia` com as 5 portas e `confirmar_acao`). Endereços
 exatos em `reuso-1812-whatsapp.md`.
 
-**Telefone:** serviço único `NumeroDeWhatsapp` (normaliza para E.164 com o 55; aceita 10 ou 11 dígitos com DDD) e a
-coluna `telefone_e164`. Achar o cliente pelo número compara só os dígitos dos campos do `Cliente`, pelo mesmo serviço.
+**Telefone:** serviço único `App\Shared\Telefone\NormalizadorDeTelefone` (implementação
+`NormalizadorDeTelefoneDoBrasil`, valor `TelefoneE164`, erro `TelefoneInvalidoException`; vem do PR #1210 e vale também
+para o fixo e a busca do Cliente: normaliza para E.164 com o 55, aceita 10 ou 11 dígitos com DDD) e a coluna
+`telefone_e164`. Achar o cliente pelo número compara só os dígitos dos campos do `Cliente`, pelo mesmo serviço.
 
 ## 7. O que a Meta exige e quem faz
 
@@ -492,7 +494,9 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    titular. **Aprovada pelo Samuel em 18/12:** as funções "do primário" valem para qualquer usuário primário do
    escritório (`RegraDosPrimarios::ehPrimario`), não só para o titular. Entra no PR 1.1 (permissão).
 4. **Quem o colaborador vê.** Recomendo: as conversas sem responsável, as dele e as ligadas a pastas que ele já vê; o
-   primário vê todas.
+   primário vê todas. **Aprovada pelo Farlei em 18/12:** o colaborador vê as conversas sem responsável, as atribuídas a
+   ele e as ligadas a pastas que ele pode ver; o primário vê todas. A regra vale no repositório das conversas (filtro
+   por usuário) a partir do PR que lista as conversas.
 5. **O Master da plataforma lê conversas?** Recomendo **não**: o acesso dele para em ligar, liberar e o plano B.
 6. **Apagar as mensagens de um contato a pedido dele (LGPD).** Recomendo sim, ação do primário, com o prazo de retenção
    por sigilo no pacote jurídico.
