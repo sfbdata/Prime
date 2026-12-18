@@ -13,6 +13,7 @@ use App\Cliente\UseCase\CriarClienteDaPastaUseCase;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Service\PermissionChecker;
+use App\Shared\Telefone\NormalizadorDeTelefone;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
@@ -31,7 +32,7 @@ use Psr\Clock\ClockInterface;
  *
  * 1. A mensagem é um cartão que o contato mandou, numa conversa que a pessoa vê e pode mudar (B4, V4).
  * 2. Criar cliente exige a permissão "Criar e editar cliente" (`resources.cliente.edit`).
- * 3. O cliente nasce sem pasta, com o nome do cartão, o primeiro telefone como celular e WhatsApp, e o Histórico do
+ * 3. O cliente nasce sem pasta, com o nome do cartão, o primeiro telefone (normalizado; incompleto é recusado) como celular e WhatsApp, e o Histórico do
  *    cadastro ganha "criou o cadastro". Sem CPF, não há duplicidade a conferir (a única proibida é por CPF).
  * 4. A conversa ganha a nota "Contato salvo no sistema: {nome}, {telefone}." do desenho; a trilha registra o fato sem
  *    nome nem número (O4).
@@ -40,6 +41,7 @@ final readonly class SalvarContatoRecebidoUseCase
 {
     public const CAPACIDADE = 'resources.cliente.edit';
     public const NOTA = 'Contato salvo no sistema: %s, %s.';
+    public const TELEFONE_INCOMPLETO = 'O telefone deste contato não está completo (falta o DDD ou o código do país). Cadastre o cliente pela tela de clientes.';
 
     public function __construct(
         private MensagemNaCentral $mensagens,
@@ -50,6 +52,7 @@ final readonly class SalvarContatoRecebidoUseCase
         private PapelNaTrilha $papel,
         private EntityManagerInterface $em,
         private ClockInterface $relogio,
+        private NormalizadorDeTelefone $normalizador,
     ) {
     }
 
@@ -66,7 +69,7 @@ final readonly class SalvarContatoRecebidoUseCase
         if (!$this->permissionChecker->hasPermission($usuario, $tenant, self::CAPACIDADE)) {
             throw new SemPermissaoParaEditarClienteException('Sem permissão para cadastrar cliente.');
         }
-        ['nome' => $nome, 'telefone' => $telefone] = self::cartao($mensagem, $cartao);
+        ['nome' => $nome, 'telefone' => $telefone] = $this->cartao($mensagem, $cartao);
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $mensagem, $nome, $telefone): Cliente {
             $cliente = CriarClienteDaPastaUseCase::pfEmBranco();
@@ -96,7 +99,7 @@ final readonly class SalvarContatoRecebidoUseCase
     }
 
     /** @return array{nome: string, telefone: string} */
-    private static function cartao(MensagemDoWhatsapp $mensagem, int $indice): array
+    private function cartao(MensagemDoWhatsapp $mensagem, int $indice): array
     {
         $cartoes = $mensagem->getContatoCompartilhado();
         if (DirecaoDaMensagem::Entrada !== $mensagem->getDirecao() || TipoDeMensagem::Contato !== $mensagem->getTipo() || $mensagem->estaApagada() || null === $cartoes) {
@@ -107,8 +110,13 @@ final readonly class SalvarContatoRecebidoUseCase
         if (null === $cartao || '' === $digitos) {
             throw new \InvalidArgumentException('Este contato não tem telefone para salvar.');
         }
+        // O cartão traz o telefone como o remetente escreveu ("(61) 98888-7777"): sem o normalizador, viraria outro país.
+        $telefone = $this->normalizador->tentarNormalizar((string) $cartao['telefones'][0]);
+        if (null === $telefone) {
+            throw new \InvalidArgumentException(self::TELEFONE_INCOMPLETO);
+        }
         $nome = trim($cartao['nome']);
 
-        return ['nome' => '' === $nome ? '+' . $digitos : $nome, 'telefone' => '+' . $digitos];
+        return ['nome' => '' === $nome ? $telefone->comMais() : $nome, 'telefone' => $telefone->comMais()];
     }
 }

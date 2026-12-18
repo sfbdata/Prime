@@ -590,6 +590,26 @@ final class MensagensDaCentralTest extends KernelTestCase
         $salvar->executar($this->usuario(primario: false, permissoes: [SalvarContatoRecebidoUseCase::CAPACIDADE]), $this->tenant, (int) $texto->getId());
     }
 
+    #[TestDox('Salvar no sistema: telefone do cartão sem o 55 vira o do Brasil; sem DDD é recusado')]
+    public function testSalvarContatoNormalizaOTelefone(): void
+    {
+        $momento = new \DateTimeImmutable('-3 minutes');
+        $cartao = MensagemDoWhatsapp::recebida($this->conversa, $this->conversa->getAtendimentoAtual(), 'wamid.' . uniqid(), TipoDeMensagem::Contato, null, $momento, $momento, null, [
+            ['nome' => 'Ana', 'telefones' => ['(61) 98888-7777']],
+            ['nome' => 'Bia', 'telefones' => ['98888-7777']],
+        ]);
+        $this->em->persist($cartao);
+        $this->em->flush();
+        $salvar = $this->servico(SalvarContatoRecebidoUseCase::class);
+        $quem = $this->usuario(primario: false, permissoes: [SalvarContatoRecebidoUseCase::CAPACIDADE]);
+
+        $cliente = $salvar->executar($quem, $this->tenant, (int) $cartao->getId(), 0);
+        self::assertSame('+5561988887777', $cliente->getTelefoneCelular());
+
+        $this->expectExceptionObject(new \InvalidArgumentException(SalvarContatoRecebidoUseCase::TELEFONE_INCOMPLETO));
+        $salvar->executar($quem, $this->tenant, (int) $cartao->getId(), 1);
+    }
+
     #[TestDox('B6: conversa de outro escritório não existe')]
     public function testApagarMensagensDeOutroEscritorio(): void
     {

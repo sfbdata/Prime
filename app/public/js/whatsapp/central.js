@@ -663,20 +663,23 @@
     }
     raiz.dispatchEvent(new CustomEvent('whatsapp:conversar', { detail: { nome: nome, telefone: telefone } }));
   }
+  // Cartão já salvo nesta tela: o botão fica desligado (cada clique criaria outro cliente).
+  const cartoesSalvos = new Set();
   function salvarContatoRecebido(m, indice, botao) {
     if (botao.disabled) {
       return;
     }
     botao.disabled = true;
     chamar(urlDe(URL_SALVAR_CONTATO, m.id), { cartao: indice }).then(function (res) {
-      botao.disabled = false;
       if (res.ok && res.d.cliente) {
+        cartoesSalvos.add(m.id + ':' + indice);
         mostrarInfo({ texto: 'Contato salvo no sistema: ', url: res.d.cliente.url, nome: res.d.cliente.nome || '' });
         if (estado.selId !== null) {
           carregarConversa(estado.selId, false);
         }
         return;
       }
+      botao.disabled = false;
       mostrarErro(erroDe(res, 'Não foi possível salvar o contato. Tente de novo.'));
     }).catch(function () {
       botao.disabled = false;
@@ -710,7 +713,7 @@
       b.style.cssText = 'display:block; font-size:13.5px;';
       t.appendChild(b);
       const telefone = (ct.telefones || [])[0] || '';
-      const tel = el('span', null, telefone);
+      const tel = el('span', null, (ct.telefones || []).join(', '));
       tel.style.cssText = 'font-size:12px; color:#5b7383;';
       t.appendChild(tel);
       c.appendChild(t);
@@ -720,9 +723,11 @@
         conversarCom(nome, telefone);
       }));
       if (m.direcao === 'entrada' && !m.apagada) {
-        barra.appendChild(botaoDoCartao('bi-person-plus', 'Salvar no sistema', 'Registrar o contato na pasta', function (botao) {
+        const salvar = botaoDoCartao('bi-person-plus', 'Salvar no sistema', 'Registrar o contato na pasta', function (botao) {
           salvarContatoRecebido(m, indice, botao);
-        }));
+        });
+        salvar.disabled = cartoesSalvos.has(m.id + ':' + indice);
+        barra.appendChild(salvar);
       }
       frag.appendChild(barra);
     });
@@ -1102,8 +1107,19 @@
         estado.msgs.push(nova);
       }
     });
+    podarSelecao();
     pintarMensagens(false);
     carregarLista();
+  }
+  // Tira da seleção o que sumiu ou foi apagado (por outra pessoa ou pelo polling).
+  function podarSelecao() {
+    if (estado.selMsgs === null) {
+      return;
+    }
+    estado.selMsgs = estado.selMsgs.filter(function (sid) {
+      return estado.msgs.some(function (x) { return x.id === sid && selecionavel(x); });
+    });
+    pintarBarraSelecao();
   }
   function pintarCompositor() {
     const t = travas();
@@ -1356,6 +1372,7 @@
       }
       estado.conv = d.conversa;
       estado.msgs = Array.isArray(d.mensagens) ? d.mensagens : [];
+      podarSelecao();
       pintarTopo();
       pintarMensagens(aoAbrir);
       pintarCompositor();
@@ -1554,6 +1571,13 @@
       }
       carregarLista();
     }
+    // A fila para no primeiro erro: diz quantos ficaram para trás.
+    function ficaramSemEnviar(i) {
+      const faltam = arquivos.length - i - 1;
+      if (faltam > 0) {
+        erros.push(faltam === 1 ? '1 arquivo ficou sem enviar.' : faltam + ' arquivos ficaram sem enviar.');
+      }
+    }
     function passo(i) {
       if (i >= arquivos.length) {
         fim();
@@ -1566,6 +1590,10 @@
         return;
       }
       if (estado.selId === id) {
+        if (timerInfo) {
+          clearTimeout(timerInfo);
+          timerInfo = null;
+        }
         estado.info = { texto: 'Enviando arquivo ' + (i + 1) + ' de ' + arquivos.length + '.' };
         pintarAvisos();
       }
@@ -1577,6 +1605,7 @@
       }).then(function (res) {
         if (!res.ok) {
           erros.push(erroDe(res, 'Não foi possível enviar o arquivo ' + f.name + '. Tente de novo.'));
+          ficaramSemEnviar(i);
           fim();
           return;
         }
@@ -1591,6 +1620,7 @@
         passo(i + 1);
       }).catch(function () {
         erros.push('Não foi possível enviar o arquivo ' + f.name + '. Verifique a conexão e tente de novo.');
+        ficaramSemEnviar(i);
         fim();
       });
     }
@@ -1784,6 +1814,9 @@
 
   // ---------- menu do botão direito na mensagem (F69) ----------
   let menuMsg = null;
+  const pastasDaConversa = new Map();
+  // O painel do contato mudou o contato ou a pasta: a pasta guardada deixa de valer.
+  raiz.addEventListener('whatsapp:recarregar', function () { pastasDaConversa.clear(); });
   function fecharMenuMensagem() {
     if (menuMsg) {
       menuMsg.captura.remove();
@@ -1825,6 +1858,10 @@
     l.click();
     l.remove();
   }
+  // O polling pode ter trocado a mensagem com o menu aberto: vale a versão de agora.
+  function mensagemAtual(m) {
+    return estado.msgs.find(function (x) { return x.id === m.id; }) || m;
+  }
   function itensDoMenu(m) {
     if (m.apagada) {
       const em = m.apagada.em ? dt(m.apagada.em).toLocaleString('pt-BR') : '';
@@ -1852,19 +1889,21 @@
     if (texto !== '') {
       itens.push({ r: 'Copiar texto', ic: 'bi-clipboard', tip: 'Copia a mensagem para a área de transferência', on: function () { copiarParaAreaDeTransferencia(texto); } });
     }
-    itens.push({ r: m.destacada ? 'Tirar o destaque' : 'Destacar em amarelo', ic: 'bi-highlighter', tip: 'Realça a mensagem na conversa, para a equipe toda', on: function () { marcarMensagem(URL_DESTAQUE, m, !m.destacada); } });
-    itens.push({ r: m.importante ? 'Tirar de importantes' : 'Marcar como importante', ic: m.importante ? 'bi-star-fill' : 'bi-star', tip: 'Fica com estrela, para achar depois', on: function () { marcarMensagem(URL_IMPORTANTE, m, !m.importante); } });
+    itens.push({ r: m.destacada ? 'Tirar o destaque' : 'Destacar em amarelo', ic: 'bi-highlighter', tip: 'Realça a mensagem na conversa, para a equipe toda', on: function () { const a = mensagemAtual(m); marcarMensagem(URL_DESTAQUE, a, !a.destacada); } });
+    itens.push({ r: m.importante ? 'Tirar de importantes' : 'Marcar como importante', ic: m.importante ? 'bi-star-fill' : 'bi-star', tip: 'Fica com estrela, para achar depois', on: function () { const a = mensagemAtual(m); marcarMensagem(URL_IMPORTANTE, a, !a.importante); } });
     if (m.tipo !== 'sistema') {
       itens.push({ r: 'Apagar aqui, para a equipe', ic: 'bi-trash3', tip: 'Some da conversa no BlueJus, com registro de quem apagou', on: function () { apagarMensagem(m); } });
     }
     if (!nota && selecionavel(m)) {
       itens.push({ r: 'Encaminhar para outra conversa', ic: 'bi-arrow-right-short', tip: 'Envia este texto para outro contato', on: function () { abrirEncaminhar([m.id]); } });
     }
+    // Pasta da conversa aberta: vem do painel do contato (pastaDaConversa, PR 2.4b) e fica guardada por conversa.
+    // Pasta que a pessoa não acessa (numero nulo): nem Registrar nem Vincular.
     const painel = window.BJWhatsappPainel;
-    if (painel && m.tipo !== 'sistema') {
-      const pasta = pastaDe(estado.conv);
-      if (pasta && typeof painel.registrarNaPasta === 'function') {
-        itens.push({ r: 'Registrar na pasta ' + pasta.split(' ')[0], ic: 'bi-folder-plus', tip: 'Deixa registrado na pasta que esta mensagem foi juntada', on: function () {
+    if (painel && m.tipo !== 'sistema' && pastasDaConversa.has(estado.selId)) {
+      const pasta = pastasDaConversa.get(estado.selId);
+      if (pasta && pasta.numero && typeof painel.registrarNaPasta === 'function') {
+        itens.push({ r: 'Registrar na pasta ' + pasta.numero, ic: 'bi-folder-plus', tip: 'Deixa registrado na pasta que esta mensagem foi juntada', on: function () {
           Promise.resolve(painel.registrarNaPasta(m.id)).then(function () {
             if (estado.selId !== null) {
               carregarConversa(estado.selId, false);
@@ -1894,15 +1933,37 @@
     const menu = el('div', 'waMenu');
     menu.setAttribute('role', 'menu');
     menu.style.cssText = 'position:fixed; z-index:121; top:' + y + 'px; left:' + x + 'px; right:auto; bottom:auto;';
+    preencherMenu(menu, m);
+    raiz.appendChild(captura);
+    raiz.appendChild(menu);
+    menuMsg = { captura: captura, menu: menu };
+    buscarPastaDoMenu(menu, m);
+  }
+  function preencherMenu(menu, m) {
+    menu.textContent = '';
     itensDoMenu(m).forEach(function (o) {
       menu.appendChild(itemDeMenu(o.ic, o.r, o.tip, function () {
         fecharMenuMensagem();
         o.on();
       }));
     });
-    raiz.appendChild(captura);
-    raiz.appendChild(menu);
-    menuMsg = { captura: captura, menu: menu };
+  }
+  // Primeira vez nesta conversa: pergunta a pasta ao painel e, se o menu ainda estiver aberto, refaz os itens.
+  function buscarPastaDoMenu(menu, m) {
+    const painel = window.BJWhatsappPainel;
+    const convId = estado.selId;
+    if (!painel || typeof painel.pastaDaConversa !== 'function' || m.apagada || m.tipo === 'sistema' || pastasDaConversa.has(convId)) {
+      return;
+    }
+    Promise.resolve(painel.pastaDaConversa()).then(function (pasta) {
+      if (estado.selId !== convId) {
+        return;
+      }
+      pastasDaConversa.set(convId, pasta || null);
+      if (menuMsg && menuMsg.menu === menu) {
+        preencherMenu(menu, m);
+      }
+    }).catch(function () { /* sem a pasta, o menu fica sem o item */ });
   }
 
   // Para a janela do arquivo (F86, da frente do painel do contato): botão "Apagar" do arquivo da conversa.
