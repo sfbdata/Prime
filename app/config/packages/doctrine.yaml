@@ -277,6 +277,13 @@ doctrine:
                 dir: '%kernel.project_dir%/src/Produto/Entity'
                 prefix: 'App\Produto\Entity'
                 alias: AppProduto
+            # WhatsApp pela API oficial da Meta (docs/specs/whatsapp-api-oficial-1812.md, §4).
+            AppWhatsapp:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Whatsapp/Entity'
+                prefix: 'App\Whatsapp\Entity'
+                alias: AppWhatsapp
         controller_resolver:
             auto_mapping: false
         dql:
