@@ -8,7 +8,7 @@ namespace App\Whatsapp\Meta;
  * A única porta do BlueJus para a Graph API do WhatsApp (spec whatsapp-api-oficial-1812, §3). Nenhum outro código chama
  * `graph.facebook.com` para o WhatsApp. Implementação: {@see ClienteDaMetaHttp}; nos testes, o falso
  * `App\Tests\Whatsapp\Falso\ClienteDaMetaFalso`. Cada método lança {@see FalhaNaMeta} quando a Meta recusa ou não
- * responde. O envio de texto entra no PR 2.2.
+ * responde. O envio de texto entra no PR 2.2; o de modelo, os modelos e o bloqueio, no 2.5.
  */
 interface ClienteDaMeta
 {
@@ -41,6 +41,36 @@ interface ClienteDaMeta
      * `$respondeAWamid`, a mensagem sai como resposta àquela. Devolve o wamid que a Meta deu.
      */
     public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string;
+
+    /**
+     * Todos os modelos da conta (`GET /{waba_id}/message_templates`, seguindo as páginas).
+     *
+     * @return list<ModeloNaMeta>
+     */
+    public function listarModelos(AcessoAMeta $acesso): array;
+
+    /** Manda um modelo novo para a Meta avaliar (`POST /{waba_id}/message_templates`, B8). */
+    public function criarModelo(AcessoAMeta $acesso, PedidoDeModelo $pedido): ModeloCriadoNaMeta;
+
+    /** Troca a categoria e o corpo de um modelo (`POST /{template_id}`); a Meta avalia de novo. */
+    public function editarModelo(AcessoAMeta $acesso, string $metaId, PedidoDeModelo $pedido): void;
+
+    /** Apaga o modelo da conta (`DELETE /{waba_id}/message_templates?hsm_id=&name=`). */
+    public function excluirModelo(AcessoAMeta $acesso, string $metaId, string $nome): void;
+
+    /**
+     * Envia um modelo aprovado (`POST /{phone_number_id}/messages`, `type = template`) com os valores das variáveis
+     * do corpo, na ordem. Devolve o wamid. Quem chama passou antes pela guarda de envio (§9 O2).
+     *
+     * @param list<string> $valores
+     */
+    public function enviarModelo(AcessoAMeta $acesso, DestinoNaMeta $destino, string $nome, string $idioma, array $valores): string;
+
+    /** Bloqueia o número na conta (`POST /{phone_number_id}/block_users`). A Meta só aceita quem escreveu em 24 horas. */
+    public function bloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void;
+
+    /** Desbloqueia (`DELETE /{phone_number_id}/block_users`). */
+    public function desbloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void;
 
     /**
      * Pede à Meta o nome de exibição novo do número (A5): a Meta analisa antes de aprovar, e até lá o nome continua o
