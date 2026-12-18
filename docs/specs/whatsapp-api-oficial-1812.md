@@ -6,8 +6,8 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B11 decididas
-  pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B13 decididas (todas)
+  pelo Samuel (B4 pelo Farlei); PR 1.1 em andamento; 1.2 na sessão Auditoria; 2.1 na bluejus-b3 (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
 - Inventário item a item (bluejus-70, `bluejus-coordenacao/inventario-1812-whatsapp.md`): é a lista da conferência ✓/✗ de
@@ -432,7 +432,8 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6); só "Apagar aqui, para a equipe", com teste de que "Apagar no celular do contato" continua fora (B7) | nenhuma |
 | 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
 | 2.6 | M1.2 | Exportar conversa em PDF com selo e validação pública, pacote com link seguro, modal Auditoria | M5: registro exportado, link de download |
-| 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico) | nenhuma |
+| 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico), escopo por usuário (B4) e nunca para o Master (B5) (B12) | nenhuma |
+| 2.8 | M1.2 | Ferramentas MCP do WhatsApp (B12): ler, resumir, rascunhar, nota interna, vincular pasta, enviar só com `confirmar_acao`, exportar; pelo MCP que já existe, com escopo e permissão por usuário (B4) e nunca para o Master (B5) | nenhuma |
 | 3.1 | M1.3 | Aba **Envios**: público, modelo, prévia, KPIs, fora da lista, teste, agendar, importar e exportar contatos, fila com ritmo e cota | M6: campanha, campanha_destino |
 | 4.1 | M1.4 | Conformidade: qualidade e limite vindos da Meta (`account_update`, `phone_number_quality_update`, situação dos modelos), coletor de backup, teste de arquitetura que obriga o coletor | nenhuma |
 | 5.1 | M1.5 | Código do dia, modal de verificação (F120), detecção do código nas mensagens (F64); texto único da B11 na boas-vindas e no aviso de segurança, com teste de que "não pedimos código" saiu | nenhuma |
@@ -543,7 +544,13 @@ Uma por vez, nesta ordem. Recomendação primeiro.
 12. **IA lendo conversas.** "Perguntar ao Claude" e as 9 ferramentas MCP do JS (que a tela não mostra). Recomendo: só
     "Perguntar ao Claude", depois da versão nova do aceite da IA (pacote jurídico); as ferramentas MCP ficam para outra
     frente.
+    **Decidida pelo Samuel em 18/12:** implementar TUDO: o "Perguntar ao Claude" e as 9 ferramentas MCP do WhatsApp
+    (ler, resumir, rascunhar, nota interna, vincular pasta, enviar só com `confirmar_acao`, exportar). Usa o MCP e a
+    cadeia da IA que já existem, com escopo e permissão por usuário (B4) e nunca para o Master (B5). O termo da IA está
+    no pacote jurídico e não trava a implementação. PR 2.7 = "Perguntar ao Claude"; PR 2.8 = ferramentas MCP, sem
+    migration.
 13. **Faixa "Apoio colaborativo da sua base"** (só título, sem regra). Recomendo deixar de fora até o Farlei dizer o que é.
+    **Aprovada pelo Samuel em 18/12:** a faixa fica de fora até o Farlei explicar; depois entra em PR próprio.
 
 ## 11. Testes
 
