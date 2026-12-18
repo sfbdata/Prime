@@ -100,6 +100,13 @@ class ContatoDoWhatsapp implements TenantAware
         }
     }
 
+    /** O nome que o escritório deu ao contato (a planilha importada, a tela). Vazio volta a usar o do WhatsApp. */
+    public function definirNome(?string $nome): void
+    {
+        $nome = null === $nome ? '' : trim((string) preg_replace('/\s+/u', ' ', $nome));
+        $this->nome = '' === $nome ? null : mb_substr($nome, 0, 120);
+    }
+
     /**
      * O escritório bloqueou o número: ele deixa de mandar mensagens ao escritório e o escritório não manda para ele
      * (§9 O2). A regra de quem pode bloquear e a da janela da Meta ficam no caso de uso; aqui só a situação.

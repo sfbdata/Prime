@@ -37,6 +37,23 @@ final class ChavesDeWhatsapp
         return new NovoArquivo(self::escopoDe($anexo->getTenant()), CategoriaDeArquivo::WHATSAPP_ANEXO, $extensao);
     }
 
+    /**
+     * A planilha de contatos importada (3.1), guardada como prova do consentimento: o nome vai para
+     * `whatsapp_consentimento.importacao_chave`. Recebe o escritório por fora porque, na hora da gravação, ainda não
+     * existe a entidade dona: os registros de consentimento nascem depois, apontando para o arquivo. Mesma categoria
+     * dos anexos, isolada por escritório (sai na purga).
+     */
+    public static function novaPlanilhaDeImportacao(Tenant $tenant): NovoArquivo
+    {
+        return new NovoArquivo(self::escopoDe($tenant), CategoriaDeArquivo::WHATSAPP_ANEXO, 'csv');
+    }
+
+    /** A planilha importada já guardada, pelo nome gravado em `whatsapp_consentimento.importacao_chave`. */
+    public static function planilhaDeImportacao(Tenant $tenant, string $chave): ChaveDeArquivo
+    {
+        return new ChaveDeArquivo(self::escopoDe($tenant), CategoriaDeArquivo::WHATSAPP_ANEXO, $chave);
+    }
+
     /** O PDF de uma conversa exportada (PR 2.6): mesma pasta do escritório no WhatsApp. */
     public static function registroExportado(RegistroExportadoDoWhatsapp $registro): ChaveDeArquivo
     {
