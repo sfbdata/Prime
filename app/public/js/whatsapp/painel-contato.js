@@ -649,6 +649,14 @@
       });
     },
     vincularPasta: janelaPasta,
+    // Para o 2.4a (F69, Enviar contato, Encaminhar): a pasta da conversa aberta, carregando os dados se o painel ainda
+    // não os tem. Resolve { id, numero, texto, url } (id, numero e url nulos quando a pasta existe mas a pessoa não a
+    // acessa; numero é o NUP, "Registrar na pasta 1361") ou null quando a conversa não tem pasta.
+    pastaDaConversa: function () {
+      return (estado.dados ? Promise.resolve() : carregar()).then(function () {
+        return estado.dados && estado.dados.pasta ? estado.dados.pasta : null;
+      });
+    },
     // Para o 2.4a: o balão de arquivo da conversa (F62) abre a mesma janela. f = { id (do anexo), mensagemId, nome,
     // mime, url, quando (ISO 8601), quem }, o formato dos arquivos do painel.
     // Com o painel fechado, os dados da conversa (pasta, permissões) vêm antes, para a ficha e o "Guardar na pasta".

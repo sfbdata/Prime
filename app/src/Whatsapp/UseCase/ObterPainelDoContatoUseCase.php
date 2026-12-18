@@ -95,10 +95,12 @@ final readonly class ObterPainelDoContatoUseCase
             return null;
         }
         if (!$this->pastaDaConversa->podeVer($usuario, $pasta)) {
-            return ['id' => null, 'texto' => 'Vinculada a uma pasta que você não acessa', 'url' => null];
+            return ['id' => null, 'numero' => null, 'texto' => 'Vinculada a uma pasta que você não acessa', 'url' => null];
         }
 
-        return ['id' => $pasta->getId(), 'texto' => PastaDaConversa::texto($pasta), 'url' => $this->urls->generate('pasta_show', ['id' => $pasta->getId()])];
+        $nup = trim((string) $pasta->getNup());
+
+        return ['id' => $pasta->getId(), 'numero' => '' === $nup ? null : $nup, 'texto' => PastaDaConversa::texto($pasta), 'url' => $this->urls->generate('pasta_show', ['id' => $pasta->getId()])];
     }
 
     /** @return array<string, mixed> */

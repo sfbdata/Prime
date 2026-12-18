@@ -274,7 +274,7 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
         $r = $this->json('POST', $this->url($conversa, '/pasta'), ['_token' => $this->token(), 'pastaId' => $pasta->getId()]);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['id' => $pasta->getId(), 'texto' => '1361 · INDENIZATÓRIA', 'url' => '/pasta/' . $pasta->getId()], $r['painel']['pasta']);
+        self::assertSame(['id' => $pasta->getId(), 'numero' => '1361', 'texto' => '1361 · INDENIZATÓRIA', 'url' => '/pasta/' . $pasta->getId()], $r['painel']['pasta']);
         $cartao = $this->em->getRepository(PastaMensagem::class)->findOneBy(['pasta' => $pasta, 'sistema' => 'whatsapp']);
         self::assertNotNull($cartao);
         self::assertStringContainsString('Conversa do WhatsApp com Maria Souza ((61) 98888-0005) vinculada a esta pasta.', (string) $cartao->getConteudo());
