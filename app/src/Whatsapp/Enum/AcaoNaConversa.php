@@ -25,7 +25,8 @@ enum AcaoNaConversa: string
     public const ROTA = 'fixar|desafixar|lida|nao-lida|assumir|liberar|finalizar|reabrir|arquivar|desarquivar';
 
     /**
-     * A categoria da trilha (C29). Responsável: assumir e liberar; geral: o resto, inclusive finalizar e reabrir (o
+     * A categoria da trilha (C29). Geral para todas, inclusive assumir e liberar: a categoria resp é "Mensagens
+     * respondidas", e a troca de responsável vai para geral, como no 2.2. Finalizar e reabrir também vão para geral (o
      * desenho não tem categoria de encerramento e põe "Atendimento finalizado" em geral). Lida e não lida não vão para
      * a trilha.
      */
@@ -33,7 +34,6 @@ enum AcaoNaConversa: string
     {
         return match ($this) {
             self::Lida, self::NaoLida => null,
-            self::Assumir, self::Liberar => CategoriaDaTrilha::Responsavel,
             default => CategoriaDaTrilha::Geral,
         };
     }

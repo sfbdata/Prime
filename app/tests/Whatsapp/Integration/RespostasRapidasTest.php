@@ -14,14 +14,20 @@ use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Exception\ItemNaoEncontradoNoWhatsapp;
 use App\Whatsapp\Exception\SoOPrimarioEditaException;
 use App\Whatsapp\Repository\RespostaRapidaDoWhatsappRepository;
+use App\Whatsapp\Service\PapelNaTrilha;
+use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\Service\RespostasRapidasPadrao;
+use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\CriarRespostaRapidaUseCase;
 use App\Whatsapp\UseCase\EditarRespostaRapidaUseCase;
 use App\Whatsapp\UseCase\ExcluirRespostaRapidaUseCase;
 use App\Whatsapp\UseCase\ListarRespostasRapidasUseCase;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -131,6 +137,34 @@ final class RespostasRapidasTest extends KernelTestCase
 
         $outro = TenantFactory::createOne()->_real();
         self::assertSame('/oi', $this->criar()->executar($this->pessoa($outro, 'primario'), $outro, '/oi', 'Oi', 'Olá!')->atalho);
+    }
+
+    #[TestDox('Criar o mesmo atalho ao mesmo tempo: quem perde no índice único recebe a recusa de atalho repetido, não erro 500')]
+    public function testCriarAtalhoAoMesmoTempo(): void
+    {
+        $primario = $this->pessoa($this->tenant, 'primario');
+        $conexao = $this->em->getConnection();
+        $tenantId = $this->tenant->getId();
+        // A outra tela gravou "/prazo" depois que esta consultou o atalho: a consulta não viu e o índice recusa a gravação.
+        $conexao->executeStatement("INSERT INTO whatsapp_resposta_rapida (tenant_id, atalho, titulo, texto, atualizada_em) VALUES (?, '/prazo', 'Prazo', 'Texto', NOW())", [$tenantId]);
+        $consultaAtrasada = new class (static::getContainer()->get(ManagerRegistry::class)) extends RespostaRapidaDoWhatsappRepository {
+            public function atalhoEmUso(Tenant $tenant, string $atalho, ?RespostaRapidaDoWhatsapp $exceto = null): bool
+            {
+                return false;
+            }
+        };
+        $container = static::getContainer();
+        $criar = new CriarRespostaRapidaUseCase($this->em, $consultaAtrasada, $container->get(PrimarioDoWhatsapp::class), $container->get(TrilhaDoWhatsapp::class), $container->get(PapelNaTrilha::class), $container->get(ClockInterface::class));
+
+        try {
+            $criar->executar($primario, $this->tenant, '/prazo', 'Prazo de novo', 'Outro texto');
+            self::fail('O segundo atalho igual é recusado.');
+        } catch (DadoInvalidoNoWhatsappException $e) {
+            self::assertSame('whatsapp.recusa.resposta_atalho_repetido', $e->getMessage());
+            self::assertInstanceOf(UniqueConstraintViolationException::class, $e->getPrevious());
+        }
+        self::assertSame(1, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_resposta_rapida WHERE tenant_id = ?', [$tenantId]));
+        self::assertSame(0, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE tenant_id = ? AND acao = 'resposta_rapida_criada'", [$tenantId]), 'a trilha não registra o que não foi gravado');
     }
 
     #[TestDox('Resposta de outro escritório: não encontrada para editar nem excluir')]

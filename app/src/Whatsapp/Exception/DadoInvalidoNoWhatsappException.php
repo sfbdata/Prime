@@ -11,8 +11,8 @@ namespace App\Whatsapp\Exception;
  */
 final class DadoInvalidoNoWhatsappException extends \DomainException
 {
-    public function __construct(string $chave)
+    public function __construct(string $chave, ?\Throwable $anterior = null)
     {
-        parent::__construct($chave);
+        parent::__construct($chave, 0, $anterior);
     }
 }

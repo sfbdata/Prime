@@ -15,6 +15,7 @@ use App\Whatsapp\Repository\RespostaRapidaDoWhatsappRepository;
 use App\Whatsapp\Service\PapelNaTrilha;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
@@ -50,19 +51,24 @@ final readonly class CriarRespostaRapidaUseCase
             throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.resposta_atalho_repetido');
         }
 
-        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $resposta): RespostaRapidaOutput {
-            $this->respostas->salvar($resposta, flush: true);
-            $this->trilha->acrescentar(
-                $tenant,
-                CategoriaDaTrilha::Configuracao,
-                'resposta_rapida_criada',
-                ['resposta_id' => $resposta->getId(), 'atalho' => $resposta->getAtalho()],
-                $usuario,
-                $this->papel->de($usuario, $tenant),
-            );
-            $this->em->flush();
+        try {
+            return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $resposta): RespostaRapidaOutput {
+                $this->respostas->salvar($resposta, flush: true);
+                $this->trilha->acrescentar(
+                    $tenant,
+                    CategoriaDaTrilha::Configuracao,
+                    'resposta_rapida_criada',
+                    ['resposta_id' => $resposta->getId(), 'atalho' => $resposta->getAtalho()],
+                    $usuario,
+                    $this->papel->de($usuario, $tenant),
+                );
+                $this->em->flush();
 
-            return RespostaRapidaOutput::daResposta($resposta);
-        });
+                return RespostaRapidaOutput::daResposta($resposta);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // Outra tela gravou o mesmo atalho entre a consulta e a gravação: o índice único decide, sem erro 500.
+            throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.resposta_atalho_repetido', $e);
+        }
     }
 }

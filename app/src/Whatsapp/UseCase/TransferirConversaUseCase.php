@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 /**
  * "Transferir atendimento" (F45; desenho: "A conversa inteira vai junto, com o histórico e as notas internas. A troca
  * fica registrada."). Quem vê a conversa (B4) pode transferi-la para alguém da equipe com vínculo ativo no escritório e
- * acesso ao WhatsApp ({@see EquipeDoWhatsapp}). A troca vai para a trilha, na categoria do responsável.
+ * acesso ao WhatsApp ({@see EquipeDoWhatsapp}). A troca vai para a trilha, na categoria geral (a resp é "Mensagens respondidas").
  */
 final readonly class TransferirConversaUseCase
 {
@@ -52,7 +52,7 @@ final readonly class TransferirConversaUseCase
             $this->em->flush();
             $this->trilha->acrescentar(
                 $tenant,
-                CategoriaDaTrilha::Responsavel,
+                CategoriaDaTrilha::Geral,
                 'conversa_transferida',
                 ['de_id' => $de, 'para_id' => $para->getId()],
                 $usuario,

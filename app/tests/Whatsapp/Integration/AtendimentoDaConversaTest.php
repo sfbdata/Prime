@@ -75,7 +75,7 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         $this->conversa = $this->conversaAberta($this->tenant);
     }
 
-    #[TestDox('Assumir: a pessoa vira a responsável e a trilha registra na categoria do responsável, sem texto')]
+    #[TestDox('Assumir: a pessoa vira a responsável e a trilha registra na categoria geral, sem texto')]
     public function testAssumir(): void
     {
         $colaborador = $this->pessoa($this->tenant, 'colaborador');
@@ -85,7 +85,7 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         self::assertSame($colaborador->getId(), $saida->responsavelId);
         self::assertSame($colaborador, $this->conversa->getAtendimentoAtual()?->getResponsavel());
         [$evento] = $this->eventosDaTrilha($this->tenant, 'conversa_assumida');
-        self::assertSame(CategoriaDaTrilha::Responsavel, $evento->getCategoria());
+        self::assertSame(CategoriaDaTrilha::Geral, $evento->getCategoria());
         self::assertSame(['responsavel_antes_id' => null], $evento->getDados());
         self::assertSame($this->conversa->getId(), $evento->getConversaRef());
         self::assertSame('Colaborador', $evento->getPapel());
@@ -170,7 +170,7 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         self::assertSame([], $this->eventosDaTrilha($this->tenant, 'conversa_transferida'));
     }
 
-    #[TestDox('Transferir: só para quem tem vínculo ativo e o módulo; a troca vai para a trilha do responsável')]
+    #[TestDox('Transferir: só para quem tem vínculo ativo e o módulo; a troca vai para a trilha geral')]
     public function testTransferir(): void
     {
         $primario = $this->pessoa($this->tenant, 'primario');
@@ -181,7 +181,7 @@ final class AtendimentoDaConversaTest extends KernelTestCase
 
         self::assertSame($colaborador->getId(), $saida->responsavelId);
         $evento = $this->eventosDaTrilha($this->tenant, 'conversa_transferida')[0];
-        self::assertSame(CategoriaDaTrilha::Responsavel, $evento->getCategoria());
+        self::assertSame(CategoriaDaTrilha::Geral, $evento->getCategoria());
         self::assertEquals(['de_id' => null, 'para_id' => $colaborador->getId()], $evento->getDados());
 
         $semModulo = $this->pessoa($this->tenant, 'sem_modulo');
