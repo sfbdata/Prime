@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Termo\Entity\AceiteTermo;
 use App\Whatsapp\Enum\OrigemDaConexao;
@@ -27,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 // recomeçou o aceite e ainda guarda o número antigo) não ocupa o número, que fica livre para outro escritório.
 #[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
 #[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_waba_id', columns: ['waba_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
-class ConexaoWhatsapp implements TenantAware
+class ConexaoWhatsapp implements TenantAware, Auditavel
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
