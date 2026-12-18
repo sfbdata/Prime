@@ -65,7 +65,7 @@ final readonly class BaixarMidiaDoWhatsappUseCase
         }
         $tenant = $anexo->getTenant();
         $conexao = null === $tenant ? null : $this->conexoes->doEscritorio($tenant);
-        if (null === $conexao || !$conexao->estaConectada()) {
+        if (null === $conexao || !$conexao->recebeAvisos()) {
             $this->recusar($anexo, 'sem_conexao');
 
             return;

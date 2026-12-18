@@ -6,10 +6,12 @@ namespace App\Whatsapp\Service;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Pasta\Entity\Pasta;
 use App\Pasta\Service\AcessoAPasta;
 use App\Service\PermissionChecker;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDaConversa;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 
 /**
@@ -23,7 +25,39 @@ final readonly class VisibilidadeDasConversas
         private PrimarioDoWhatsapp $primario,
         private PermissionChecker $permissionChecker,
         private AcessoAPasta $acessoAPasta,
+        private EntityManagerInterface $em,
     ) {
+    }
+
+    /**
+     * Os ids das conversas que a pessoa vê, na ordem da consulta, sem carregar as conversas: a consulta corta pela
+     * {@see restringir()} e a conversa que entrou só pela pasta passa pelo {@see AcessoAPasta}, como no
+     * {@see podeVer()}. É a base dos KPIs e da busca da central, que contam todas as conversas e não só as da tela.
+     *
+     * @return list<int>
+     */
+    public function idsVisiveis(QueryBuilder $qb, string $c, User $usuario, Tenant $tenant): array
+    {
+        $this->restringir($qb, $c, $usuario, $tenant);
+        /** @var list<array{conversa_id: int|string, pasta_id: int|string|null, responsavel_id: int|string|null}> $linhas */
+        $linhas = $qb->select($c . '.id AS conversa_id', 'IDENTITY(' . $c . '.pasta) AS pasta_id', 'IDENTITY(' . $c . '.responsavel) AS responsavel_id')
+            ->getQuery()->getArrayResult();
+        $primario = $this->primario->ehPrimario($usuario, $tenant);
+        $pastasQueVe = [];
+        $ids = [];
+        foreach ($linhas as $linha) {
+            $pelaPasta = !$primario && null !== $linha['responsavel_id'] && (int) $linha['responsavel_id'] !== $usuario->getId();
+            if ($pelaPasta) {
+                $pasta = (int) $linha['pasta_id'];
+                $pastasQueVe[$pasta] ??= $this->acessoAPasta->podeVer($usuario, $this->em->getReference(Pasta::class, $pasta));
+                if (!$pastasQueVe[$pasta]) {
+                    continue;
+                }
+            }
+            $ids[] = (int) $linha['conversa_id'];
+        }
+
+        return $ids;
     }
 
     public function podeVer(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa): bool

@@ -53,6 +53,7 @@ final class GruposDePermissaoDoPerfil
             'modules.servicedesk.view'  => 'Service Desk (usuário)',
             'modules.tarefas.view'      => 'Tarefas (visão do usuário)',
             'modules.voto.view'         => 'Voto (eleições e votações)',
+            'modules.whatsapp.view'     => 'WhatsApp (atendimento pelo número do escritório)',
         ]],
         'Recursos · Cliente' => ['bi-people', [
             'resources.cliente.view'   => 'Visualizar',

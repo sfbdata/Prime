@@ -20,10 +20,10 @@ use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
-use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\EventListener\EnvioDesistidoListener;
+use App\Whatsapp\Exception\ConversaJaAssumida;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Message\EnviarMensagemDoWhatsapp;
@@ -103,9 +103,9 @@ final class ResponderConversaTest extends KernelTestCase
         self::assertNotNull($atendimento?->getPrimeiraRespostaEm());
 
         $assumida = $this->evento('conversa_assumida');
-        self::assertSame(CategoriaDaTrilha::Responsavel, $assumida?->getCategoria());
+        self::assertSame('geral', $assumida?->getCategoria()->value, 'no desenho, "Responsável alterado" fica em Geral');
         $respondida = $this->evento('mensagem_respondida');
-        self::assertSame(CategoriaDaTrilha::Envio, $respondida?->getCategoria());
+        self::assertSame('resp', $respondida?->getCategoria()->value, 'no desenho, "resp" é "Mensagens respondidas"; "env" é o envio em massa');
         self::assertSame(['mensagem_id' => $mensagem->getId()], $respondida?->getDados(), 'a trilha não guarda o texto');
 
         $enviados = $this->fila()->getSent();
@@ -127,6 +127,29 @@ final class ResponderConversaTest extends KernelTestCase
 
         self::assertSame($outro, $this->conversa->getResponsavel());
         self::assertNull($this->evento('conversa_assumida'));
+    }
+
+    #[TestDox('Corrida ao assumir: outra pessoa assumiu entre a leitura e a resposta; a segunda recebe a recusa e nada é gravado nem enviado')]
+    public function testCorridaAoAssumir(): void
+    {
+        $primeira = $this->usuario(primario: false);
+        $segunda = $this->usuario(primario: false);
+        self::assertNull($this->conversa->getResponsavel(), 'a segunda pessoa leu a conversa ainda livre');
+        // A primeira assumiu e confirmou por fora desta unidade de trabalho, como numa outra requisição.
+        $conexao = $this->em->getConnection();
+        $conexao->executeStatement('UPDATE whatsapp_conversa SET responsavel_id = ? WHERE id = ?', [$primeira->getId(), $this->conversa->getId()]);
+
+        try {
+            $this->responder()->executar($segunda, $this->tenant, (int) $this->conversa->getId(), 'Oi');
+            self::fail('A segunda resposta deveria ser recusada.');
+        } catch (ConversaJaAssumida $e) {
+            self::assertStringStartsWith('Outra pessoa já assumiu este atendimento.', $e->getMessage());
+        }
+
+        self::assertSame($primeira->getId(), (int) $conexao->fetchOne('SELECT responsavel_id FROM whatsapp_conversa WHERE id = ?', [$this->conversa->getId()]));
+        self::assertSame(0, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_mensagem WHERE conversa_id = ? AND direcao = 'saida'", [$this->conversa->getId()]));
+        self::assertSame(0, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE conversa_ref = ? AND acao = 'conversa_assumida'", [$this->conversa->getId()]));
+        self::assertCount(0, $this->fila()->getSent());
     }
 
     #[TestDox('Fora da janela de 24 horas: recusa da guarda e nada gravado')]
@@ -349,7 +372,7 @@ final class ResponderConversaTest extends KernelTestCase
     {
         $c = static::getContainer();
 
-        return new VisibilidadeDasConversas($this->primario(), $c->get(PermissionChecker::class), $c->get(AcessoAPasta::class));
+        return new VisibilidadeDasConversas($this->primario(), $c->get(PermissionChecker::class), $c->get(AcessoAPasta::class), $this->em);
     }
 
     private function primario(): PrimarioDoWhatsapp

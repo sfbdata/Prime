@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Service;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
+use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 
 /**
@@ -19,61 +22,59 @@ final readonly class BuscaDaCentral
 {
     public const POR_GRUPO = 14;
 
-    public function __construct(private MensagemDoWhatsappRepository $mensagens)
-    {
+    public function __construct(
+        private MensagemDoWhatsappRepository $mensagens,
+        private ConversaDoWhatsappRepository $conversas,
+        private ApresentacaoDaCentral $apresentacao,
+    ) {
     }
 
     /**
-     * @param list<array<string, mixed>> $itens as conversas visíveis, já no formato da lista
+     * @param list<int> $ids as conversas que a pessoa vê, todas (a busca não para nas 300 da tela)
      *
      * @return array<string, array{total: int, itens: list<array<string, mixed>>}>
      */
-    public function buscar(Tenant $tenant, array $itens, string $termo): array
+    public function buscar(Tenant $tenant, User $eu, array $ids, string $termo): array
     {
-        $porId = [];
-        foreach ($itens as $item) {
-            $porId[(int) $item['id']] = $item;
-        }
-        $mensagens = $this->mensagens->comOTexto($tenant, array_keys($porId), $termo, self::POR_GRUPO);
-        [$documentos, $fotos] = $this->anexos($tenant, $porId, $termo);
+        $conversas = $this->conversas->comONomeOuTelefone($tenant, $ids, $termo, self::POR_GRUPO);
+        $mensagens = $this->mensagens->comOTexto($tenant, $ids, $termo, self::POR_GRUPO);
+        [$documentos, $fotos] = $this->anexos($tenant, $eu, $ids, $termo);
 
         return [
-            'conversas' => self::grupo($this->conversas($itens, $termo)),
+            'conversas' => [
+                'total' => $conversas['total'],
+                'itens' => array_map(fn (ConversaDoWhatsapp $c): array => $this->conversa($c, $eu), $conversas['itens']),
+            ],
             'mensagens' => [
                 'total' => $mensagens['total'],
-                'itens' => array_map(fn (MensagemDoWhatsapp $m): array => $this->mensagem($m, $porId, $termo), $mensagens['itens']),
+                'itens' => array_map(fn (MensagemDoWhatsapp $m): array => $this->mensagem($m, $eu, $termo), $mensagens['itens']),
             ],
             'documentos' => self::grupo($documentos),
             'fotos' => self::grupo($fotos),
         ];
     }
 
-    /**
-     * @param list<array<string, mixed>> $itens
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function conversas(array $itens, string $termo): array
+    /** @return array<string, mixed> */
+    private function conversa(ConversaDoWhatsapp $conversa, User $eu): array
     {
-        $minusculo = mb_strtolower($termo);
-        $digitos = (string) preg_replace('/\D/', '', $termo);
-        $achadas = array_filter($itens, static fn (array $c): bool => str_contains(mb_strtolower((string) $c['nome']), $minusculo)
-            || (\strlen($digitos) > 3 && str_contains((string) preg_replace('/\D/', '', (string) $c['telefone']), $digitos)));
+        $item = $this->apresentacao->item($conversa, $eu, null, 0);
 
-        return array_values(array_map(static fn (array $c): array => [
-            'conversaId' => $c['id'],
-            'titulo' => $c['nome'],
-            'sub' => $c['telefone'],
-            'momento' => $c['ultimaEm'],
-        ], $achadas));
+        return [
+            'conversaId' => $item['id'],
+            'titulo' => $item['nome'],
+            'sub' => $item['telefone'],
+            'momento' => $item['ultimaEm'],
+        ];
     }
 
-    /**
-     * @param array<int, array<string, mixed>> $porId
-     *
-     * @return array<string, mixed>
-     */
-    private function mensagem(MensagemDoWhatsapp $mensagem, array $porId, string $termo): array
+    /** O nome que a lista mostra para a conversa. */
+    private function nome(ConversaDoWhatsapp $conversa, User $eu): string
+    {
+        return (string) $this->apresentacao->item($conversa, $eu, null, 0)['nome'];
+    }
+
+    /** @return array<string, mixed> */
+    private function mensagem(MensagemDoWhatsapp $mensagem, User $eu, string $termo): array
     {
         $conversaId = (int) $mensagem->getConversa()->getId();
         $prefixo = match ($mensagem->getDirecao()) {
@@ -85,7 +86,7 @@ final readonly class BuscaDaCentral
         return [
             'conversaId' => $conversaId,
             'mensagemId' => $mensagem->getId(),
-            'titulo' => $porId[$conversaId]['nome'] ?? '',
+            'titulo' => $this->nome($mensagem->getConversa(), $eu),
             'sub' => $prefixo . self::corte((string) $mensagem->getTexto(), $termo),
             'momento' => $mensagem->getMomento()->format(\DATE_ATOM),
             'nota' => DirecaoDaMensagem::Nota === $mensagem->getDirecao(),
@@ -93,16 +94,16 @@ final readonly class BuscaDaCentral
     }
 
     /**
-     * @param array<int, array<string, mixed>> $porId
+     * @param list<int> $ids
      *
      * @return array{list<array<string, mixed>>, list<array<string, mixed>>}
      */
-    private function anexos(Tenant $tenant, array $porId, string $termo): array
+    private function anexos(Tenant $tenant, User $eu, array $ids, string $termo): array
     {
         $documentos = [];
         $fotos = [];
-        foreach ($this->mensagens->anexosComONome($tenant, array_keys($porId), $termo) as $anexo) {
-            $item = self::anexo($anexo, $porId);
+        foreach ($this->mensagens->anexosComONome($tenant, $ids, $termo) as $anexo) {
+            $item = $this->anexo($anexo, $eu);
             if (str_starts_with($anexo->getMime(), 'image/') || str_starts_with($anexo->getMime(), 'video/')) {
                 $fotos[] = $item;
                 continue;
@@ -113,12 +114,8 @@ final readonly class BuscaDaCentral
         return [$documentos, $fotos];
     }
 
-    /**
-     * @param array<int, array<string, mixed>> $porId
-     *
-     * @return array<string, mixed>
-     */
-    private static function anexo(AnexoDoWhatsapp $anexo, array $porId): array
+    /** @return array<string, mixed> */
+    private function anexo(AnexoDoWhatsapp $anexo, User $eu): array
     {
         $mensagem = $anexo->getMensagem();
         $conversaId = (int) $mensagem->getConversa()->getId();
@@ -127,7 +124,7 @@ final readonly class BuscaDaCentral
         return [
             'conversaId' => $conversaId,
             'titulo' => $anexo->getNomeOriginal() ?? 'arquivo',
-            'sub' => ($porId[$conversaId]['nome'] ?? '') . ' · ' . $sentido,
+            'sub' => $this->nome($mensagem->getConversa(), $eu) . ' · ' . $sentido,
             'momento' => $mensagem->getMomento()->format(\DATE_ATOM),
         ];
     }

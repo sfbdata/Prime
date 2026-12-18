@@ -1,0 +1,10 @@
+# Webhook da Meta (spec whatsapp-api-oficial-1812, §3.1). Bloco próprio, fora do framework.yaml (arquivo quente entre
+# sessões); o Symfony junta os limitadores dos arquivos.
+framework:
+    rate_limiter:
+        # GET de verificação do cadastro (GET /api/webhooks/whatsapp-meta, sem login): chave = IP pela RedeDoCliente. A
+        # Meta só chama ao cadastrar ou trocar o webhook; 10 por minuto sobra para isso e trava o chute do verify_token.
+        webhook_whatsapp_verificacao:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'

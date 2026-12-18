@@ -69,4 +69,22 @@ interface ClienteDaMeta
      * @param list<array{nome: string, telefones: list<string>}> $cartoes
      */
     public function enviarContatos(AcessoAMeta $acesso, string $paraE164Digitos, array $cartoes, ?string $respondeAWamid = null): string;
+
+    /**
+     * Pede à Meta o nome de exibição novo do número (A5): a Meta analisa antes de aprovar, e até lá o nome continua o
+     * antigo. Quem chama guarda o pedido como "em análise".
+     */
+    public function pedirNomeExibido(AcessoAMeta $acesso, string $nome): void;
+
+    /**
+     * Troca a foto do perfil do número pela imagem em `$caminho` (JPEG ou PNG, `$mime`), pelo Resumable Upload da Meta:
+     * abre a sessão no app, envia os bytes, recebe o identificador e o grava no perfil do WhatsApp Business.
+     */
+    public function trocarFotoDoPerfil(AcessoAMeta $acesso, string $caminho, string $mime): void;
+
+    /**
+     * Lê o perfil do WhatsApp Business do número (`GET /{phone_number_id}/whatsapp_business_profile`), hoje só a URL da
+     * foto (decisão A20). A URL expira: quem chama não guarda nem registra em log.
+     */
+    public function lerPerfil(AcessoAMeta $acesso): PerfilComercial;
 }

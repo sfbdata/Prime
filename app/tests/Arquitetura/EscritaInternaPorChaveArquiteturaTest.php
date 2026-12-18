@@ -75,6 +75,9 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
      *    (`public/images/assinatura/logo-bluejus.png`) para o cabeçalho do PDF com selo; não é arquivo do usuário;
      *  - `GuiaDoEleitor` (Voto, 14/12): lê os dois guias em PDF versionados da APLICAÇÃO (`resources/voto`), anexos do
      *    e-mail do link de votar; não é arquivo do usuário.
+     *  - `ClienteDaMetaHttp` (WhatsApp, PR 1.2, 18/12): lê a foto do perfil na área temporária privada de quem chama
+     *    (`EnviarFotoDoPerfilUseCase`), para subir à Meta pelo Resumable Upload; a foto mora só na Meta (A20), nunca no
+     *    armazenamento.
      */
     private const QUEM_LE_CRU = [
         'src/AssinaturaEletronica/Service/LogoDaBluejusNoPdf.php',
@@ -93,6 +96,7 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
         'src/Shared/EspelhoRemoto/CacheDeLeituraDoEspelho.php',
         'src/Shared/Service/GeradorDePdfComDompdf.php',
         'src/Voto/Service/GuiaDoEleitor.php',
+        'src/Whatsapp/Meta/ClienteDaMetaHttp.php',
     ];
 
     /**
