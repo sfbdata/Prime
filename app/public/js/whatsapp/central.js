@@ -1,7 +1,8 @@
 /* WhatsApp, Central de atendimento (PR 2.2). O Twig (_central.html.twig) traz o esqueleto; aqui a tela busca o JSON
    do servidor e preenche lista, KPIs, chips, busca e conversa. Comportamento tirado do JS do desenho (22 - WhatsApp -
    VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do JSON entra
-   por textContent (nunca innerHTML com dado). Fora deste PR: engrenagem, emoji, menus de conversa e de mensagem,
+   por textContent (nunca innerHTML com dado). PR 2.4a: anexo, cartão de contato, encaminhar, seleção, destaque,
+   estrela, menu do botão direito, emoji, menu "+" e as janelas de envio. Fora deste PR: engrenagem, menus de conversa,
    painel Dados do contato, etiquetas, "digitando". */
 (function () {
   'use strict';
@@ -16,6 +17,16 @@
   const URL_LIDA = raiz.dataset.urlLida;
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
+  const URL_ARQUIVOS = raiz.dataset.urlArquivos;
+  const URL_CONTATO = raiz.dataset.urlContato;
+  const URL_ENCAMINHAR = raiz.dataset.urlEncaminhar;
+  const URL_IMPORTANTE = raiz.dataset.urlImportante;
+  const URL_DESTAQUE = raiz.dataset.urlDestaque;
+  const URL_APAGAR = raiz.dataset.urlApagar;
+  const URL_SALVAR_CONTATO = raiz.dataset.urlSalvarContato;
+  const URL_APAGAR_ARQUIVO = raiz.dataset.urlApagarArquivo;
+  // O limite do documento vem do servidor (em bytes): o mesmo número que ele usa para recusar o arquivo.
+  const LIMITE_ARQUIVO = Number(raiz.dataset.limiteArquivo) || 0;
   const CSRF = raiz.dataset.csrf;
   let EU = { id: 0, nome: '', primario: false };
   try {
@@ -27,7 +38,8 @@
     rasc: 'bj-wa-rascunhos',
     prev: 'bj-wa-prev',
     ord: 'bj-wa-ord',
-    verfim: 'bj-wa-verfim'
+    verfim: 'bj-wa-verfim',
+    emo: 'bj-wa-emo'
   };
   const LARG_PADRAO = 324;
   const INTERVALO_MS = 5000;
@@ -67,6 +79,8 @@
   const elTexto = $('[data-texto]');
   const elEnviar = $('[data-enviar]');
   const elMais = $('[data-mais]');
+  const elEmoji = $('[data-emoji]');
+  const elBarraSel = $('[data-barra-sel]');
 
   function el(tag, cls, texto) {
     const n = document.createElement(tag);
@@ -113,7 +127,9 @@
     verfim: ler(K.verfim, true) !== false,
     larg: LARG_PADRAO,
     aba: 'at',
-    visiveis: []
+    visiveis: [],
+    selMsgs: null, // null fora do modo seleção; senão a lista de ids marcados
+    info: null // aviso azul curto: { texto, url?, nome? }
   };
   let seqLista = 0;
   let seqConversa = 0;
@@ -121,6 +137,14 @@
   let assinaturaAvisos = '';
   let nosMsgs = new Map();
   let timerBusca = null;
+
+  // Lista de emojis do desenho (96 pares, copiados literais): [nome da aba, ícone, [[emoji, palavras de busca]]]
+  const EMO = [
+    ['Usados', 'bi-clock-history', []],
+    ['Rostos', 'bi-emoji-smile', [['😀','sorriso feliz'],['🙂','leve sorriso'],['😊','contente'],['😉','piscada'],['😅','alívio riso'],['😂','rindo'],['🥲','emocionado'],['😌','tranquilo'],['🤔','pensando dúvida'],['😐','neutro'],['😕','confuso'],['😟','preocupado'],['😞','triste'],['😢','chorando'],['😮','surpreso'],['😳','espanto'],['😴','sono'],['🤐','silêncio'],['😎','tranquilo óculos'],['🤝','acordo aperto de mão'],['🙏','obrigado por favor'],['👋','olá tchau'],['👍','positivo ok joia'],['👎','negativo'],['👏','parabéns palmas'],['💪','força'],['✍️','assinar escrever'],['🫡','à disposição']]],
+    ['Trabalho', 'bi-briefcase', [['📄','documento papel'],['📑','documentos anexos'],['📋','lista prancheta'],['📁','pasta'],['📂','pasta aberta'],['🗂️','pastas arquivo'],['📎','anexo clipe'],['🖇️','anexos'],['✅','feito concluído ok'],['☑️','marcado'],['❌','errado cancelado'],['⚠️','atenção aviso'],['❗','importante'],['❓','dúvida'],['📅','agenda data'],['🗓️','calendário'],['⏰','prazo alarme'],['⏳','aguardando prazo'],['🕐','horário'],['⚖️','justiça direito'],['🏛️','tribunal fórum'],['👨‍⚖️','juiz'],['📌','fixar importante'],['🔔','lembrete aviso'],['🔒','sigilo seguro'],['🔑','acesso chave'],['💼','trabalho escritório'],['🖊️','caneta assinatura'],['🧾','recibo nota'],['💰','dinheiro pagamento'],['💳','cartão pagamento'],['🏦','banco'],['📊','relatório gráfico'],['📈','aumento'],['📉','queda'],['🧮','cálculo'],['🏠','imóvel casa'],['🏢','prédio condomínio'],['🚗','veículo carro'],['📍','endereço local'],['📞','telefone ligação'],['📱','celular'],['💻','computador'],['📧','e-mail'],['🖨️','impressora imprimir'],['🔍','buscar consulta']]],
+    ['Símbolos', 'bi-star', [['❤️','coração'],['🧡','coração laranja'],['💙','coração azul'],['⭐','estrela favorito'],['🌟','destaque'],['🔥','urgente quente'],['💡','ideia'],['🎯','meta objetivo'],['🚀','rápido lançamento'],['🎉','comemoração parabéns'],['🎊','festa'],['☕','café'],['🙌','comemorar'],['🤞','torcendo'],['👌','ok certo'],['➡️','seta direita'],['⬅️','seta esquerda'],['🔄','atualizar'],['♻️','reaproveitar'],['🆗','ok'],['🆘','socorro urgente'],['🔝','topo']]]
+  ];
 
   // ---------- formatação (helpers do desenho) ----------
   function dt(iso) {
@@ -177,6 +201,17 @@
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ _token: CSRF }, corpo || {}))
     });
+  }
+  // POST de ação: devolve { ok, d, status }; ok só quando o servidor respondeu {ok:true}.
+  function chamar(url, corpo) {
+    return postar(url, corpo).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        return { ok: r.ok && !!d && d.ok === true, d: d, status: r.status };
+      });
+    });
+  }
+  function erroDe(res, padrao) {
+    return (res && res.d && res.d.erro) ? res.d.erro : padrao;
   }
   function urlDe(modelo, id) {
     return modelo.replace('__ID__', encodeURIComponent(String(id)));
@@ -604,10 +639,70 @@
     return frag;
   }
 
+  function soDigitos(t) {
+    return String(t || '').replace(/\D/g, '');
+  }
+  // "Conversar": abre a conversa que já tem esse telefone; sem ela, avisa a tela (a ligação com a pasta vem depois).
+  function conversarCom(nome, telefone) {
+    const dig = soDigitos(telefone);
+    const achada = dig === '' ? null : estado.conversas.find(function (c) {
+      const outro = soDigitos(c.telefone);
+      if (outro === '') {
+        return false;
+      }
+      if (outro === dig) {
+        return true;
+      }
+      const curto = outro.length < dig.length ? outro : dig;
+      const longo = outro.length < dig.length ? dig : outro;
+      return curto.length >= 10 && longo.endsWith(curto);
+    });
+    if (achada) {
+      abrirOuRecarregar(achada.id);
+      return;
+    }
+    raiz.dispatchEvent(new CustomEvent('whatsapp:conversar', { detail: { nome: nome, telefone: telefone } }));
+  }
+  // Cartão já salvo nesta tela: o botão fica desligado (cada clique criaria outro cliente).
+  const cartoesSalvos = new Set();
+  function salvarContatoRecebido(m, indice, botao) {
+    if (botao.disabled) {
+      return;
+    }
+    botao.disabled = true;
+    chamar(urlDe(URL_SALVAR_CONTATO, m.id), { cartao: indice }).then(function (res) {
+      if (res.ok && res.d.cliente) {
+        cartoesSalvos.add(m.id + ':' + indice);
+        mostrarInfo({ texto: 'Contato salvo no sistema: ', url: res.d.cliente.url, nome: res.d.cliente.nome || '' });
+        if (estado.selId !== null) {
+          carregarConversa(estado.selId, false);
+        }
+        return;
+      }
+      botao.disabled = false;
+      mostrarErro(erroDe(res, 'Não foi possível salvar o contato. Tente de novo.'));
+    }).catch(function () {
+      botao.disabled = false;
+      mostrarErro('Não foi possível salvar o contato. Verifique a conexão e tente de novo.');
+    });
+  }
+  function botaoDoCartao(icone_, rotulo, tip, ao) {
+    const b = el('button');
+    b.type = 'button';
+    b.appendChild(icone(icone_));
+    b.appendChild(document.createTextNode(rotulo));
+    dica(b, tip);
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      ao(b);
+    });
+    return b;
+  }
+
   function cartaoContato(m) {
     const frag = document.createDocumentFragment();
-    (m.contato || []).forEach(function (ct) {
-      const c = el('div', 'waCtt waCttSo');
+    (m.contato || []).forEach(function (ct, indice) {
+      const c = el('div', 'waCtt');
       const nome = String(ct.nome || '');
       const av = el('span', 'waAv', nome.trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0); }).join('').toUpperCase());
       av.style.cssText = 'width:34px; height:34px; font-size:12.5px; background:#0a6fa0;';
@@ -617,11 +712,24 @@
       const b = el('b', null, nome);
       b.style.cssText = 'display:block; font-size:13.5px;';
       t.appendChild(b);
+      const telefone = (ct.telefones || [])[0] || '';
       const tel = el('span', null, (ct.telefones || []).join(', '));
       tel.style.cssText = 'font-size:12px; color:#5b7383;';
       t.appendChild(tel);
       c.appendChild(t);
       frag.appendChild(c);
+      const barra = el('div', 'waCttB');
+      barra.appendChild(botaoDoCartao('bi-chat-dots', 'Conversar', 'Abrir ou iniciar a conversa com este contato', function () {
+        conversarCom(nome, telefone);
+      }));
+      if (m.direcao === 'entrada' && !m.apagada) {
+        const salvar = botaoDoCartao('bi-person-plus', 'Salvar no sistema', 'Registrar o contato na pasta', function (botao) {
+          salvarContatoRecebido(m, indice, botao);
+        });
+        salvar.disabled = cartoesSalvos.has(m.id + ':' + indice);
+        barra.appendChild(salvar);
+      }
+      frag.appendChild(barra);
     });
     return frag;
   }
@@ -636,6 +744,25 @@
       no.target = '_blank';
       no.rel = 'noopener noreferrer';
       dica(no, info[2] + ' · clique para abrir');
+      no.addEventListener('click', function (e) {
+        if (estado.selMsgs !== null) {
+          e.preventDefault(); // em modo seleção o clique só marca a mensagem
+          return;
+        }
+        const painel = window.BJWhatsappPainel;
+        if (painel && typeof painel.abrirArquivo === 'function') {
+          e.preventDefault();
+          painel.abrirArquivo({
+            id: a.id,
+            mensagemId: m.id,
+            nome: a.nome,
+            mime: a.mime,
+            url: a.url,
+            quando: m.momento,
+            quem: m.direcao === 'entrada' ? nomeDe(estado.conv || {}) : ((m.autor && m.autor.nome) || 'Escritório')
+          });
+        }
+      });
     }
     no.appendChild(icone(info[0], 'font-size:20px; color:' + info[1] + ';'));
     const nome = el('span', null, disponivel ? (a.nome || info[2]) : 'Arquivo indisponível');
@@ -665,6 +792,25 @@
     }
   }
 
+  function selecionavel(m) {
+    return m.direcao !== 'nota' && !m.apagada && m.tipo !== 'sistema';
+  }
+  function marcadaNaSelecao(m) {
+    return estado.selMsgs !== null && estado.selMsgs.indexOf(m.id) >= 0;
+  }
+  function botaoEncaminhar(m) {
+    const b = el('button', 'waFw');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Encaminhar mensagem');
+    dica(b, 'Encaminhar');
+    b.appendChild(icone('bi-reply-fill', 'display:inline-block; transform:scaleX(-1);'));
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      abrirEncaminhar([m.id]);
+    });
+    return b;
+  }
+
   function noMensagem(m, novoDia, mesmo) {
     const saiu = m.direcao !== 'entrada';
     const embrulho = el('div');
@@ -686,10 +832,29 @@
         linha.appendChild(av);
       }
     }
+    const podeMarcar = estado.selMsgs !== null && selecionavel(m);
+    if (podeMarcar) {
+      const marcada = marcadaNaSelecao(m);
+      const sb = el('button', 'waSel1' + (marcada ? ' waSel1On' : ''));
+      sb.type = 'button';
+      sb.setAttribute('aria-label', 'Selecionar mensagem');
+      sb.appendChild(icone(marcada ? 'bi-check-circle-fill' : 'bi-circle'));
+      sb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        alternarSelecao(m.id);
+      });
+      linha.appendChild(sb);
+    }
     const figurinha = m.tipo === 'figurinha' && !m.apagada;
     const balao = el('div', 'waB ' + (m.direcao === 'nota' ? 'waBi' : (saiu ? 'waBn' : 'waBc')));
     if (m.apagada) {
       balao.classList.add('waBdel');
+    }
+    if (m.destacada && !m.apagada) {
+      balao.classList.add('waBdest');
+    }
+    if (podeMarcar && marcadaNaSelecao(m)) {
+      balao.classList.add('waBsel');
     }
     if (figurinha) {
       balao.classList.add('waBfig');
@@ -697,6 +862,14 @@
     if (m.reacoes && m.reacoes.length) {
       balao.classList.add('waBrea');
     }
+    balao.addEventListener('contextmenu', function (e) {
+      abrirMenuMensagem(e, m);
+    });
+    balao.addEventListener('click', function () {
+      if (podeMarcar) {
+        alternarSelecao(m.id);
+      }
+    });
     if (m.direcao === 'nota') {
       balao.appendChild(el('div', 'waAut', 'Nota interna' + (m.autor && m.autor.nome ? ' · ' + m.autor.nome : '')));
     } else if (m.direcao === 'saida' && m.autor && m.autor.nome) {
@@ -710,6 +883,12 @@
       corpoMensagem(balao, m);
     }
     const bh = el('div', 'waBh');
+    if (!m.apagada && m.direcao !== 'nota' && m.tipo !== 'sistema') {
+      bh.appendChild(botaoEncaminhar(m));
+    }
+    if (m.importante && !m.apagada) {
+      bh.appendChild(dica(icone('bi-star-fill', 'color:#c18a16; font-size:11px;'), 'Marcada como importante'));
+    }
     bh.appendChild(document.createTextNode(hm(m.momento)));
     const tq = tique(m);
     if (tq) {
@@ -778,7 +957,7 @@
       diaAnterior = dia;
       const ant = lista[i - 1];
       const mesmo = !!ant && !novoDia && ant.direcao === m.direcao && ((ant.autor && ant.autor.nome) || '') === ((m.autor && m.autor.nome) || '');
-      const assin = JSON.stringify([m, novoDia, mesmo]);
+      const assin = JSON.stringify([m, novoDia, mesmo, estado.selMsgs !== null, marcadaNaSelecao(m)]);
       const velho = nosMsgs.get(m.id);
       let no;
       if (velho && velho.assin === assin) {
@@ -833,7 +1012,7 @@
     if (!c) {
       return;
     }
-    const chave = JSON.stringify([c.bloqueio, c.trava, c.horasDesdeCliente, c.foraDoHorario, estado.nota, estado.erro, EU.primario]);
+    const chave = JSON.stringify([c.bloqueio, c.trava, c.horasDesdeCliente, c.foraDoHorario, estado.nota, estado.erro, estado.info, EU.primario]);
     if (chave === assinaturaAvisos) {
       return;
     }
@@ -881,12 +1060,75 @@
       f.appendChild(x);
       itens.push(f);
     }
+    if (estado.info) {
+      const i = el('div', 'waTrava');
+      i.setAttribute('role', 'status');
+      i.appendChild(icone('bi-check-circle'));
+      const t = el('span', null, estado.info.texto);
+      if (estado.info.url) {
+        const l = el('a', null, estado.info.nome);
+        l.href = estado.info.url;
+        l.target = '_blank';
+        l.rel = 'noopener noreferrer';
+        t.appendChild(l);
+        t.appendChild(document.createTextNode('.'));
+      }
+      i.appendChild(t);
+      itens.push(i);
+    }
     if (estado.erro) {
       const e = aviso('waAviso waAvisoRed', 'bi-exclamation-circle', estado.erro);
       e.setAttribute('role', 'alert');
       itens.push(e);
     }
     elAvisos.replaceChildren.apply(elAvisos, itens);
+  }
+  let timerInfo = null;
+  function mostrarInfo(info) {
+    estado.info = info;
+    pintarAvisos();
+    if (timerInfo) {
+      clearTimeout(timerInfo);
+    }
+    timerInfo = setTimeout(function () {
+      estado.info = null;
+      pintarAvisos();
+    }, info.url ? 10000 : 4000);
+  }
+  function limparInfo() {
+    if (timerInfo) {
+      clearTimeout(timerInfo);
+    }
+    timerInfo = null;
+    estado.info = null;
+  }
+  function mostrarErro(texto) {
+    estado.erro = texto;
+    pintarAvisos();
+  }
+  // Troca (ou acrescenta) no estado as mensagens que o servidor devolveu e repinta.
+  function atualizarMensagens(lista) {
+    (lista || []).forEach(function (nova) {
+      const i = estado.msgs.findIndex(function (x) { return x.id === nova.id; });
+      if (i >= 0) {
+        estado.msgs[i] = nova;
+      } else {
+        estado.msgs.push(nova);
+      }
+    });
+    podarSelecao();
+    pintarMensagens(false);
+    carregarLista();
+  }
+  // Tira da seleção o que sumiu ou foi apagado (por outra pessoa ou pelo polling).
+  function podarSelecao() {
+    if (estado.selMsgs === null) {
+      return;
+    }
+    estado.selMsgs = estado.selMsgs.filter(function (sid) {
+      return estado.msgs.some(function (x) { return x.id === sid && selecionavel(x); });
+    });
+    pintarBarraSelecao();
   }
   function pintarCompositor() {
     const t = travas();
@@ -901,6 +1143,10 @@
     elEnviar.querySelector('i').className = 'bi ' + (estado.nota ? 'bi-sticky' : 'bi-send');
     elEnviar.querySelector('span').textContent = estado.nota ? 'Registrar' : 'Enviar';
     elMais.disabled = t.semNota;
+    elEmoji.disabled = t.travado;
+    if (t.travado) {
+      fecharEmoji();
+    }
     pintarAvisos();
   }
   function ajustarAltura() {
@@ -908,7 +1154,7 @@
     elTexto.style.height = Math.max(42, elTexto.scrollHeight + 2) + 'px';
   }
 
-  // menu "+": só "Nota interna" neste PR
+  // menu "+": Nota interna e, fora do modo nota, os envios (anexo, contato, vários arquivos)
   let menuMais = null;
   function fecharMais() {
     if (menuMais) {
@@ -924,28 +1170,180 @@
     pintarCompositor();
     elTexto.focus();
   }
+  function itemDeMenu(icone_, rotulo, tip, ao, classe) {
+    const item = el('button', 'waMenuIt' + (classe ? ' ' + classe : ''));
+    item.type = 'button';
+    item.setAttribute('role', 'menuitem');
+    item.title = tip;
+    item.appendChild(icone(icone_));
+    item.appendChild(document.createTextNode(rotulo));
+    item.addEventListener('click', ao);
+    return item;
+  }
   function abrirMais() {
     if (menuMais) {
       fecharMais();
       return;
     }
+    fecharEmoji();
     const captura = el('div', 'waCapt');
     captura.addEventListener('click', fecharMais);
     const menu = el('div', 'waMenu waMenuMais');
     menu.setAttribute('role', 'menu');
-    const item = el('button', 'waMenuIt');
-    item.type = 'button';
-    item.setAttribute('role', 'menuitem');
-    const txt = 'A nota fica registrada na conversa e não é enviada ao cliente';
-    item.title = txt;
-    item.appendChild(icone(estado.nota ? 'bi-reply' : 'bi-sticky'));
-    item.appendChild(document.createTextNode(estado.nota ? 'Voltar à resposta ao cliente' : 'Nota interna'));
-    item.addEventListener('click', function () { alternarNota(!estado.nota); });
-    menu.appendChild(item);
+    menu.appendChild(itemDeMenu(
+      estado.nota ? 'bi-reply' : 'bi-sticky',
+      estado.nota ? 'Voltar à resposta ao cliente' : 'Nota interna',
+      'A nota fica registrada na conversa e não é enviada ao cliente',
+      function () { alternarNota(!estado.nota); }
+    ));
+    if (!estado.nota && !travas().travado) {
+      menu.appendChild(itemDeMenu('bi-paperclip', 'Anexar documento ou foto', 'Enviar um arquivo pela conversa', function () { fecharMais(); abrirJanelaAnexo(); }));
+      menu.appendChild(itemDeMenu('bi-person-vcard', 'Enviar um contato', 'Compartilha nome e telefone, como cartão', function () { fecharMais(); abrirJanelaContato(); }));
+      menu.appendChild(itemDeMenu('bi-files', 'Enviar vários arquivos', 'Muitos arquivos de uma vez, por pacote com link ou em fila', function () { fecharMais(); abrirJanelaLote(); }));
+    }
     elMais.parentNode.appendChild(captura);
     elMais.parentNode.appendChild(menu);
     menuMais = { captura: captura, menu: menu };
     elMais.setAttribute('aria-expanded', 'true');
+  }
+
+  // ---------- emoji (F72) ----------
+  const emo = { painel: null, busca: '', cat: 1 };
+  function emojisUsados() {
+    const u = ler(K.emo, []);
+    return Array.isArray(u) ? u : [];
+  }
+  function listaDeEmojis() {
+    const q = emo.busca.trim().toLowerCase();
+    if (q) {
+      const L = [];
+      EMO.forEach(function (g) {
+        g[2].forEach(function (e) {
+          if (e[1].indexOf(q) >= 0 && !L.some(function (x) { return x[0] === e[0]; })) {
+            L.push(e);
+          }
+        });
+      });
+      return L;
+    }
+    if (emo.cat === 0) {
+      return emojisUsados().map(function (u) {
+        let achado = null;
+        EMO.forEach(function (g) {
+          g[2].forEach(function (e) {
+            if (e[0] === u) {
+              achado = e;
+            }
+          });
+        });
+        return achado || [u, 'emoji'];
+      });
+    }
+    return EMO[emo.cat][2];
+  }
+  function inserirEmoji(e) {
+    gravar(K.emo, [e].concat(emojisUsados().filter(function (x) { return x !== e; })).slice(0, 24));
+    const v = elTexto.value;
+    const a = elTexto.selectionStart;
+    const b = elTexto.selectionEnd;
+    let pos;
+    if (typeof a === 'number') {
+      elTexto.value = v.slice(0, a) + e + v.slice(b);
+      pos = a + e.length;
+    } else {
+      elTexto.value = v + e;
+      pos = elTexto.value.length;
+    }
+    elTexto.dispatchEvent(new Event('input')); // salva o rascunho, ajusta a altura e habilita o Enviar
+    elTexto.focus();
+    try {
+      elTexto.setSelectionRange(pos, pos);
+    } catch (x) { /* sem seleção: segue */ }
+    renderEmoji(); // a aba Usados muda
+  }
+  function renderEmoji() {
+    if (!emo.painel) {
+      return;
+    }
+    const p = emo.painel;
+    p.abas.forEach(function (b, i) { b.classList.toggle('waEmoCOn', emo.cat === i); });
+    const buscando = emo.busca.trim() !== '';
+    p.titulo.textContent = buscando ? 'Resultado da busca' : EMO[emo.cat][0];
+    const L = listaDeEmojis();
+    const botoes = L.map(function (e) {
+      const b = el('button', 'waEmoB', e[0]);
+      b.type = 'button';
+      dica(b, e[1]);
+      b.addEventListener('click', function () { inserirEmoji(e[0]); });
+      return b;
+    });
+    p.grade.replaceChildren.apply(p.grade, botoes);
+    p.vazio.hidden = L.length > 0;
+  }
+  function fecharEmoji() {
+    if (emo.painel) {
+      emo.painel.captura.remove();
+      emo.painel.no.remove();
+      emo.painel = null;
+    }
+    elEmoji.setAttribute('aria-expanded', 'false');
+  }
+  function abrirEmoji() {
+    if (emo.painel) {
+      fecharEmoji();
+      return;
+    }
+    fecharMais();
+    emo.busca = '';
+    emo.cat = 1;
+    const captura = el('div', 'waCapt');
+    captura.addEventListener('click', fecharEmoji);
+    const no = el('div', 'waEmo');
+    no.setAttribute('role', 'dialog');
+    no.setAttribute('aria-label', 'Emojis');
+    const buscaCx = el('div', 'waEmoBusca');
+    const campo = document.createElement('input');
+    campo.type = 'text';
+    campo.placeholder = 'Pesquisar emoji';
+    campo.setAttribute('aria-label', 'Pesquisar emoji');
+    campo.autocomplete = 'off';
+    campo.addEventListener('input', function () {
+      emo.busca = campo.value;
+      renderEmoji();
+    });
+    buscaCx.appendChild(campo);
+    no.appendChild(buscaCx);
+    const cats = el('div', 'waEmoCat');
+    const abas = EMO.map(function (g, i) {
+      const b = el('button', 'waEmoC');
+      b.type = 'button';
+      dica(b, g[0]);
+      b.setAttribute('aria-label', g[0]);
+      b.appendChild(icone(g[1]));
+      b.addEventListener('click', function () {
+        emo.cat = i;
+        emo.busca = '';
+        campo.value = '';
+        renderEmoji();
+      });
+      cats.appendChild(b);
+      return b;
+    });
+    no.appendChild(cats);
+    const titulo = el('div', 'waEmoT');
+    no.appendChild(titulo);
+    const grade = el('div', 'waEmoG');
+    no.appendChild(grade);
+    const vazio = el('div', null, 'Nenhum emoji para esta busca.');
+    vazio.style.cssText = 'padding:14px; text-align:center; font-size:12.5px; color:#5b7383;';
+    vazio.hidden = true;
+    no.appendChild(vazio);
+    elEmoji.parentNode.appendChild(captura);
+    elEmoji.parentNode.appendChild(no);
+    emo.painel = { captura: captura, no: no, abas: abas, titulo: titulo, grade: grade, vazio: vazio };
+    elEmoji.setAttribute('aria-expanded', 'true');
+    renderEmoji();
+    campo.focus();
   }
 
   // ---------- abrir conversa ----------
@@ -983,6 +1381,7 @@
       }
       estado.conv = d.conversa;
       estado.msgs = Array.isArray(d.mensagens) ? d.mensagens : [];
+      podarSelecao();
       pintarTopo();
       pintarMensagens(aoAbrir);
       pintarCompositor();
@@ -1000,6 +1399,12 @@
     }
     pararAudios();
     fecharMais();
+    fecharEmoji();
+    fecharMenuMensagem();
+    fecharJanela();
+    estado.selMsgs = null;
+    pintarBarraSelecao();
+    limparInfo();
     estado.selId = id;
     estado.conv = null;
     estado.msgs = [];
@@ -1075,6 +1480,542 @@
       }
     });
   }
+
+  // ---------- janelas do desenho (F90 a F93): uma moldura só ----------
+  let janela = null;
+  function fecharJanela() {
+    if (janela) {
+      janela.remove();
+      janela = null;
+    }
+  }
+  // opcoes: [{ r, d, ao }]. A moldura é a do desenho (L686-696): fundo escuro, caixa waC, título waH, opções waB2.
+  function abrirJanela(cfg) {
+    fecharJanela();
+    fecharMais();
+    fecharEmoji();
+    const fundo = el('div');
+    fundo.style.cssText = 'position:fixed; inset:0; background:rgba(8,24,34,.55); z-index:200; display:flex; align-items:center; justify-content:center; padding:18px;';
+    fundo.addEventListener('click', fecharJanela);
+    const caixa = el('div', 'waC');
+    caixa.style.cssText = 'width:min(520px, 100%); max-height:86vh; overflow:auto;';
+    caixa.setAttribute('role', 'dialog');
+    caixa.setAttribute('aria-modal', 'true');
+    caixa.setAttribute('aria-label', cfg.titulo);
+    caixa.addEventListener('click', function (e) { e.stopPropagation(); });
+    const h = el('div', 'waH');
+    h.appendChild(icone(cfg.icone));
+    h.appendChild(document.createTextNode(cfg.titulo));
+    caixa.appendChild(h);
+    const corpo = el('div');
+    corpo.style.cssText = 'padding:14px 16px;';
+    const sub = el('div', null, cfg.sub);
+    sub.style.cssText = 'font-size:13px; color:#5b7383; margin-bottom:10px;';
+    corpo.appendChild(sub);
+    if (!cfg.opcoes.length) {
+      const vz = el('div', null, 'Nenhuma outra conversa para escolher.');
+      vz.style.cssText = 'font-size:13px; color:#5b7383; margin-bottom:7px;';
+      corpo.appendChild(vz);
+    }
+    cfg.opcoes.forEach(function (o) {
+      const b = el('button', 'waB2');
+      b.type = 'button';
+      b.style.cssText = 'width:100%; height:auto; padding:9px 11px; text-align:left; margin-bottom:7px; display:block;';
+      b.appendChild(el('b', null, o.r));
+      const d = el('div', null, o.d);
+      d.style.cssText = 'font-size:12px; color:#5b7383;';
+      b.appendChild(d);
+      b.addEventListener('click', o.ao);
+      corpo.appendChild(b);
+    });
+    const rodape = el('div');
+    rodape.style.cssText = 'display:flex; justify-content:flex-end; margin-top:6px;';
+    const fechar = el('button', 'waB2', 'Fechar');
+    fechar.type = 'button';
+    fechar.addEventListener('click', fecharJanela);
+    rodape.appendChild(fechar);
+    corpo.appendChild(rodape);
+    caixa.appendChild(corpo);
+    fundo.appendChild(caixa);
+    raiz.appendChild(fundo);
+    janela = fundo;
+  }
+
+  function pastaDe(c) {
+    const p = c && c.pasta;
+    if (!p) {
+      return '';
+    }
+    return typeof p === 'string' ? p : String(p.numero || p.nome || '');
+  }
+  // As outras conversas da lista, para "Enviar um contato" e "Encaminhar".
+  function opcoesDeConversa(ao) {
+    return ordenar(estado.conversas.filter(function (c) { return c.id !== estado.selId; })).map(function (c) {
+      const pasta = pastaDe(c);
+      return { r: nomeDe(c), d: (c.telefone || '') + (pasta ? ' · ' + pasta : ''), ao: function () { ao(c); } };
+    });
+  }
+
+  // Um arquivo por requisição, em sequência: cada um só sai depois que o anterior respondeu.
+  let enviandoArquivos = false;
+  function enviarArquivos(arquivos) {
+    const id = estado.selId;
+    if (id === null || !arquivos.length || enviandoArquivos) {
+      return;
+    }
+    enviandoArquivos = true;
+    estado.erro = '';
+    const erros = [];
+    const limiteMb = Math.floor(LIMITE_ARQUIVO / 1048576);
+    function fim() {
+      enviandoArquivos = false;
+      if (timerInfo) {
+        clearTimeout(timerInfo);
+        timerInfo = null;
+      }
+      estado.info = null;
+      if (estado.selId === id) {
+        estado.erro = erros.join(' ');
+        pintarAvisos();
+      }
+      carregarLista();
+    }
+    // A fila para no primeiro erro: diz quantos ficaram para trás.
+    function ficaramSemEnviar(i) {
+      const faltam = arquivos.length - i - 1;
+      if (faltam > 0) {
+        erros.push(faltam === 1 ? '1 arquivo ficou sem enviar.' : faltam + ' arquivos ficaram sem enviar.');
+      }
+    }
+    function passo(i) {
+      if (i >= arquivos.length) {
+        fim();
+        return;
+      }
+      const f = arquivos[i];
+      if (LIMITE_ARQUIVO > 0 && f.size > LIMITE_ARQUIVO) {
+        erros.push('O arquivo ' + f.name + ' passa do limite de ' + limiteMb + ' MB.');
+        passo(i + 1);
+        return;
+      }
+      if (estado.selId === id) {
+        if (timerInfo) {
+          clearTimeout(timerInfo);
+          timerInfo = null;
+        }
+        estado.info = { texto: 'Enviando arquivo ' + (i + 1) + ' de ' + arquivos.length + '.' };
+        pintarAvisos();
+      }
+      const corpo = new FormData();
+      corpo.append('arquivos[]', f);
+      corpo.append('_token', CSRF);
+      pedir(urlDe(URL_ARQUIVOS, id), { method: 'POST', body: corpo }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok && !!d && d.ok === true, d: d }; });
+      }).then(function (res) {
+        if (!res.ok) {
+          erros.push(erroDe(res, 'Não foi possível enviar o arquivo ' + f.name + '. Tente de novo.'));
+          ficaramSemEnviar(i);
+          fim();
+          return;
+        }
+        if (estado.selId === id) {
+          (res.d.mensagens || []).forEach(function (m) {
+            if (!estado.msgs.some(function (x) { return x.id === m.id; })) {
+              estado.msgs.push(m);
+            }
+          });
+          pintarMensagens(true);
+        }
+        passo(i + 1);
+      }).catch(function () {
+        erros.push('Não foi possível enviar o arquivo ' + f.name + '. Verifique a conexão e tente de novo.');
+        ficaramSemEnviar(i);
+        fim();
+      });
+    }
+    passo(0);
+  }
+  // Seletor de arquivos escondido; um só, reaproveitado.
+  let elArquivo = null;
+  function escolherArquivos(accept, varios) {
+    if (!elArquivo) {
+      elArquivo = document.createElement('input');
+      elArquivo.type = 'file';
+      elArquivo.hidden = true;
+      raiz.appendChild(elArquivo);
+    }
+    elArquivo.value = '';
+    elArquivo.multiple = varios;
+    if (accept) {
+      elArquivo.setAttribute('accept', accept);
+    } else {
+      elArquivo.removeAttribute('accept');
+    }
+    elArquivo.onchange = function () {
+      const lista = Array.from(elArquivo.files || []);
+      elArquivo.value = '';
+      enviarArquivos(lista);
+    };
+    elArquivo.click();
+  }
+  function abrirJanelaAnexo() {
+    const mb = Math.floor(LIMITE_ARQUIVO / 1048576);
+    abrirJanela({
+      icone: 'bi-paperclip',
+      titulo: 'Anexar arquivo',
+      sub: 'No sistema, o arquivo é enviado pela API e fica guardado junto da conversa.',
+      opcoes: [
+        { r: 'Documento (PDF, DOCX)', d: 'Até ' + mb + ' MB por arquivo', ao: function () { fecharJanela(); escolherArquivos('.pdf,.doc,.docx', false); } },
+        { r: 'Imagem', d: 'JPG ou PNG', ao: function () { fecharJanela(); escolherArquivos('image/jpeg,image/png', false); } }
+      ]
+    });
+  }
+  function abrirJanelaLote() {
+    abrirJanela({
+      icone: 'bi-files',
+      titulo: 'Enviar vários arquivos',
+      sub: 'A Meta entrega um arquivo por mensagem. Mandar dezenas de arquivos seguidos enche o telefone do cliente e derruba a qualidade do número. Por isso o caminho recomendado é o pacote com link.',
+      opcoes: [
+        { r: 'Enviar um a um, em fila', d: 'O sistema envia com intervalo entre as mensagens, para não disparar o controle de qualidade da Meta. Use para poucos arquivos, até cinco.', ao: function () { fecharJanela(); escolherArquivos('', true); } }
+      ]
+    });
+  }
+  function abrirJanelaContato() {
+    abrirJanela({
+      icone: 'bi-person-vcard',
+      titulo: 'Enviar um contato',
+      sub: 'O contato vai como cartão, com nome e telefone. Quem recebe pode salvar com um toque.',
+      opcoes: opcoesDeConversa(function (c) {
+        const id = estado.selId;
+        fecharJanela();
+        if (id === null) {
+          return;
+        }
+        chamar(urlDe(URL_CONTATO, id), { conversaDoContato: c.id }).then(function (res) {
+          if (!res.ok) {
+            mostrarErro(erroDe(res, 'Não foi possível enviar o contato. Tente de novo.'));
+            return;
+          }
+          if (estado.selId === id) {
+            (res.d.mensagens || []).forEach(function (m) {
+              if (!estado.msgs.some(function (x) { return x.id === m.id; })) {
+                estado.msgs.push(m);
+              }
+            });
+            pintarMensagens(true);
+          }
+          carregarLista();
+        }).catch(function () {
+          mostrarErro('Não foi possível enviar o contato. Verifique a conexão e tente de novo.');
+        });
+      })
+    });
+  }
+  // F93: ids das mensagens desta conversa; o destino é escolhido na janela.
+  function abrirEncaminhar(ids) {
+    if (!ids.length) {
+      return;
+    }
+    abrirJanela({
+      icone: 'bi-arrow-right-short',
+      titulo: 'Encaminhar mensagem',
+      sub: 'O texto é enviado como mensagem sua, e o encaminhamento fica registrado nas duas conversas.',
+      opcoes: opcoesDeConversa(function (c) {
+        const origem = estado.selId;
+        fecharJanela();
+        chamar(urlDe(URL_ENCAMINHAR, c.id), { mensagens: ids }).then(function (res) {
+          if (!res.ok) {
+            mostrarErro(erroDe(res, 'Não foi possível encaminhar. Tente de novo.'));
+            return;
+          }
+          if (estado.selMsgs !== null) {
+            sairSelecao();
+          }
+          carregarLista();
+          if (estado.selId === origem) {
+            carregarConversa(origem, false);
+          }
+        }).catch(function () {
+          mostrarErro('Não foi possível encaminhar. Verifique a conexão e tente de novo.');
+        });
+      })
+    });
+  }
+
+  // ---------- seleção de mensagens (F70) ----------
+  function textoDaSelecao(n) {
+    if (n === 0) {
+      return 'Toque nas mensagens que quer encaminhar';
+    }
+    return n === 1 ? '1 mensagem selecionada' : n + ' mensagens selecionadas';
+  }
+  function pintarBarraSelecao() {
+    if (estado.selMsgs === null) {
+      elBarraSel.replaceChildren();
+      return;
+    }
+    const n = estado.selMsgs.length;
+    const barra = el('div', 'waBarSel');
+    barra.appendChild(icone('bi-check2-square'));
+    const t = el('span', null, textoDaSelecao(n));
+    t.style.flex = '1';
+    barra.appendChild(t);
+    const enc = el('button', 'waB2');
+    enc.type = 'button';
+    enc.disabled = n === 0;
+    enc.appendChild(icone('bi-reply-fill', 'display:inline-block; transform:scaleX(-1);'));
+    enc.appendChild(document.createTextNode('Encaminhar'));
+    enc.addEventListener('click', function () { abrirEncaminhar(estado.selMsgs.slice()); });
+    barra.appendChild(enc);
+    const cop = el('button', 'waB2');
+    cop.type = 'button';
+    cop.disabled = n === 0;
+    cop.appendChild(icone('bi-clipboard'));
+    cop.appendChild(document.createTextNode('Copiar'));
+    cop.addEventListener('click', copiarSelecao);
+    barra.appendChild(cop);
+    const can = el('button', 'waB2', 'Cancelar');
+    can.type = 'button';
+    can.addEventListener('click', sairSelecao);
+    barra.appendChild(can);
+    elBarraSel.replaceChildren(barra);
+  }
+  function entrarSelecao(idInicial) {
+    estado.selMsgs = idInicial === undefined ? [] : [idInicial];
+    pintarBarraSelecao();
+    pintarMensagens(false);
+  }
+  function sairSelecao() {
+    estado.selMsgs = null;
+    pintarBarraSelecao();
+    pintarMensagens(false);
+  }
+  function alternarSelecao(id) {
+    if (estado.selMsgs === null) {
+      return;
+    }
+    const i = estado.selMsgs.indexOf(id);
+    if (i >= 0) {
+      estado.selMsgs.splice(i, 1);
+    } else {
+      estado.selMsgs.push(id);
+    }
+    pintarBarraSelecao();
+    pintarMensagens(false);
+  }
+  function copiarParaAreaDeTransferencia(texto) {
+    try {
+      const p = navigator.clipboard.writeText(texto);
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () { /* sem permissão da área de transferência: segue */ });
+      }
+    } catch (e) { /* sem área de transferência: segue */ }
+  }
+  function copiarSelecao() {
+    const marcadas = estado.msgs.filter(function (m) { return estado.selMsgs !== null && estado.selMsgs.indexOf(m.id) >= 0; });
+    const texto = marcadas.map(function (m) {
+      const quem = m.direcao === 'entrada' ? nomeDe(estado.conv || {}) : ((m.autor && m.autor.nome) || 'Escritório');
+      return quem + ' · ' + dt(m.momento).toLocaleString('pt-BR') + '\n' + (m.texto || '');
+    }).join('\n\n');
+    copiarParaAreaDeTransferencia(texto);
+    sairSelecao();
+  }
+
+  // ---------- menu do botão direito na mensagem (F69) ----------
+  let menuMsg = null;
+  const pastasDaConversa = new Map();
+  // O painel do contato mudou o contato ou a pasta: a pasta guardada deixa de valer.
+  raiz.addEventListener('whatsapp:recarregar', function () { pastasDaConversa.clear(); });
+  function fecharMenuMensagem() {
+    if (menuMsg) {
+      menuMsg.captura.remove();
+      menuMsg.menu.remove();
+      menuMsg = null;
+    }
+  }
+  function marcarMensagem(url, m, valor) {
+    chamar(urlDe(url, m.id), { valor: valor }).then(function (res) {
+      if (!res.ok) {
+        mostrarErro(erroDe(res, 'Não foi possível atualizar a mensagem. Tente de novo.'));
+        return;
+      }
+      atualizarMensagens(res.d.mensagens);
+    }).catch(function () {
+      mostrarErro('Não foi possível atualizar a mensagem. Verifique a conexão e tente de novo.');
+    });
+  }
+  function apagarMensagem(m) {
+    if (!window.confirm('Apagar esta mensagem no BlueJus?\n\nO texto deixa de aparecer na conversa e fica no lugar o registro de quem apagou e quando, para a auditoria.\n\nO que já chegou ao celular do contato não sai por aqui.')) {
+      return;
+    }
+    chamar(urlDe(URL_APAGAR, m.id), {}).then(function (res) {
+      if (!res.ok) {
+        mostrarErro(erroDe(res, 'Não foi possível apagar a mensagem. Tente de novo.'));
+        return;
+      }
+      atualizarMensagens(res.d.mensagens);
+    }).catch(function () {
+      mostrarErro('Não foi possível apagar a mensagem. Verifique a conexão e tente de novo.');
+    });
+  }
+  function baixarAnexo(a) {
+    const l = document.createElement('a');
+    l.href = a.url;
+    l.download = a.nome || '';
+    l.rel = 'noopener noreferrer';
+    document.body.appendChild(l);
+    l.click();
+    l.remove();
+  }
+  // O polling pode ter trocado a mensagem com o menu aberto: vale a versão de agora.
+  function mensagemAtual(m) {
+    return estado.msgs.find(function (x) { return x.id === m.id; }) || m;
+  }
+  function itensDoMenu(m) {
+    if (m.apagada) {
+      const em = m.apagada.em ? dt(m.apagada.em).toLocaleString('pt-BR') : '';
+      return [{ r: 'Mensagem apagada por ' + (m.apagada.por || ''), ic: 'bi-trash3', tip: em, on: function () {} }];
+    }
+    const nota = m.direcao === 'nota';
+    const texto = m.texto || '';
+    const itens = [];
+    if (texto !== '' && !nota && !elTexto.disabled) {
+      const curto = texto.slice(0, 90) + (texto.length > 90 ? '…' : '');
+      itens.push({ r: 'Responder', ic: 'bi-reply', tip: 'Cita este trecho na sua resposta', on: function () {
+        elTexto.value = '"' + curto + '"\n' + elTexto.value;
+        elTexto.dispatchEvent(new Event('input'));
+        ajustarAltura();
+        elTexto.focus();
+      } });
+    }
+    if (m.anexo && m.anexo.url) {
+      itens.push({ r: 'Baixar ' + (m.anexo.nome || 'arquivo'), ic: 'bi-download', tip: 'No sistema, o arquivo vem do servidor', on: function () { baixarAnexo(m.anexo); } });
+    }
+    // 2.4b: aqui entra "Incluir na agenda" (calendar-plus), entre "Baixar" e "Selecionar mensagens".
+    if (selecionavel(m)) {
+      itens.push({ r: 'Selecionar mensagens', ic: 'bi-check2-square', tip: 'Marcar várias para encaminhar de uma vez', on: function () { entrarSelecao(m.id); } });
+    }
+    if (texto !== '') {
+      itens.push({ r: 'Copiar texto', ic: 'bi-clipboard', tip: 'Copia a mensagem para a área de transferência', on: function () { copiarParaAreaDeTransferencia(texto); } });
+    }
+    itens.push({ r: m.destacada ? 'Tirar o destaque' : 'Destacar em amarelo', ic: 'bi-highlighter', tip: 'Realça a mensagem na conversa, para a equipe toda', on: function () { const a = mensagemAtual(m); marcarMensagem(URL_DESTAQUE, a, !a.destacada); } });
+    itens.push({ r: m.importante ? 'Tirar de importantes' : 'Marcar como importante', ic: m.importante ? 'bi-star-fill' : 'bi-star', tip: 'Fica com estrela, para achar depois', on: function () { const a = mensagemAtual(m); marcarMensagem(URL_IMPORTANTE, a, !a.importante); } });
+    if (m.tipo !== 'sistema') {
+      itens.push({ r: 'Apagar aqui, para a equipe', ic: 'bi-trash3', tip: 'Some da conversa no BlueJus, com registro de quem apagou', on: function () { apagarMensagem(m); } });
+    }
+    if (!nota && selecionavel(m)) {
+      itens.push({ r: 'Encaminhar para outra conversa', ic: 'bi-arrow-right-short', tip: 'Envia este texto para outro contato', on: function () { abrirEncaminhar([m.id]); } });
+    }
+    // Pasta da conversa aberta: vem do painel do contato (pastaDaConversa, PR 2.4b) e fica guardada por conversa.
+    // Pasta que a pessoa não acessa (numero nulo): nem Registrar nem Vincular.
+    const painel = window.BJWhatsappPainel;
+    if (painel && m.tipo !== 'sistema' && pastasDaConversa.has(estado.selId)) {
+      const pasta = pastasDaConversa.get(estado.selId);
+      if (pasta && pasta.numero && typeof painel.registrarNaPasta === 'function') {
+        itens.push({ r: 'Registrar na pasta ' + pasta.numero, ic: 'bi-folder-plus', tip: 'Deixa registrado na pasta que esta mensagem foi juntada', on: function () {
+          Promise.resolve(painel.registrarNaPasta(m.id)).then(function () {
+            if (estado.selId !== null) {
+              carregarConversa(estado.selId, false);
+            }
+          });
+        } });
+      } else if (!pasta && typeof painel.vincularPasta === 'function') {
+        itens.push({ r: 'Vincular a uma pasta', ic: 'bi-folder-plus', tip: 'Deixa registrado na pasta que esta mensagem foi juntada', on: function () { painel.vincularPasta(); } });
+      }
+    }
+    return itens;
+  }
+  function abrirMenuMensagem(e, m) {
+    e.preventDefault();
+    fecharMais();
+    fecharEmoji();
+    fecharMenuMensagem();
+    const captura = el('div');
+    captura.style.cssText = 'position:fixed; inset:0; z-index:120;';
+    captura.addEventListener('click', fecharMenuMensagem);
+    captura.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      fecharMenuMensagem();
+    });
+    const x = Math.min(e.clientX, Math.max(10, window.innerWidth - 282));
+    const y = Math.min(e.clientY, Math.max(10, window.innerHeight - 250));
+    const menu = el('div', 'waMenu');
+    menu.setAttribute('role', 'menu');
+    menu.style.cssText = 'position:fixed; z-index:121; top:' + y + 'px; left:' + x + 'px; right:auto; bottom:auto;';
+    preencherMenu(menu, m);
+    raiz.appendChild(captura);
+    raiz.appendChild(menu);
+    menuMsg = { captura: captura, menu: menu };
+    buscarPastaDoMenu(menu, m);
+  }
+  function preencherMenu(menu, m) {
+    menu.textContent = '';
+    itensDoMenu(m).forEach(function (o) {
+      menu.appendChild(itemDeMenu(o.ic, o.r, o.tip, function () {
+        fecharMenuMensagem();
+        o.on();
+      }));
+    });
+  }
+  // Primeira vez nesta conversa: pergunta a pasta ao painel e, se o menu ainda estiver aberto, refaz os itens.
+  function buscarPastaDoMenu(menu, m) {
+    const painel = window.BJWhatsappPainel;
+    const convId = estado.selId;
+    if (!painel || typeof painel.pastaDaConversa !== 'function' || m.apagada || m.tipo === 'sistema' || pastasDaConversa.has(convId)) {
+      return;
+    }
+    Promise.resolve(painel.pastaDaConversa()).then(function (pasta) {
+      if (estado.selId !== convId) {
+        return;
+      }
+      pastasDaConversa.set(convId, pasta || null);
+      if (menuMsg && menuMsg.menu === menu) {
+        preencherMenu(menu, m);
+      }
+    }).catch(function () { /* sem a pasta, o menu fica sem o item */ });
+  }
+
+  // Para a janela do arquivo (F86, da frente do painel do contato): botão "Apagar" do arquivo da conversa.
+  window.BJWhatsappMensagens = {
+    botaoApagarArquivo: function (f, fecharJanelaDoArquivo) {
+      const c = estado.conv;
+      if (!c || !f || !f.mensagemId || (c.trava && !EU.primario)) {
+        return null; // conversa de outro responsável: só o primário apaga
+      }
+      const b = el('button', 'waB2');
+      b.type = 'button';
+      b.style.cssText = 'border-color:#f1c4c9; color:#7f1c23;';
+      b.appendChild(icone('bi-trash3'));
+      b.appendChild(document.createTextNode('Apagar'));
+      b.addEventListener('click', function () {
+        if (b.disabled) {
+          return;
+        }
+        if (!window.confirm('Apagar o arquivo ' + (f.nome || '') + ' da conversa?\n\nO arquivo deixa de existir no BlueJus e fica uma nota na conversa. O que já chegou ao celular do contato não sai por aqui.')) {
+          return;
+        }
+        b.disabled = true;
+        chamar(urlDe(URL_APAGAR_ARQUIVO, f.mensagemId), {}).then(function (res) {
+          b.disabled = false;
+          if (!res.ok) {
+            mostrarErro(erroDe(res, 'Não foi possível apagar o arquivo. Tente de novo.'));
+            return;
+          }
+          atualizarMensagens(res.d.mensagens);
+          if (estado.selId !== null) {
+            carregarConversa(estado.selId, false); // traz a nota que o servidor deixa na conversa
+          }
+          if (typeof fecharJanelaDoArquivo === 'function') {
+            fecharJanelaDoArquivo();
+          }
+        }).catch(function () {
+          b.disabled = false;
+          mostrarErro('Não foi possível apagar o arquivo. Verifique a conexão e tente de novo.');
+        });
+      });
+      return b;
+    }
+  };
 
   // Modelo aprovado (PR 2.5b): o escolher (js/whatsapp/modelos.js) devolve os valores e a central envia e põe a mensagem.
   function usarModelo() {
@@ -1181,6 +2122,7 @@
   });
   elEnviar.addEventListener('click', enviar);
   elMais.addEventListener('click', abrirMais);
+  elEmoji.addEventListener('click', abrirEmoji);
 
   // divisor da largura da lista
   function aplicarLargura(w) {
@@ -1239,8 +2181,15 @@
       return;
     }
     if (e.key === 'Escape') {
-      if (menuMais) {
+      if (menuMsg) {
+        fecharMenuMensagem();
+      } else if (menuMais || emo.painel) {
         fecharMais();
+        fecharEmoji();
+      } else if (janela) {
+        fecharJanela();
+      } else if (estado.selMsgs !== null) {
+        sairSelecao();
       } else if (estado.termo !== '') {
         elBusca.value = '';
         estado.termo = '';

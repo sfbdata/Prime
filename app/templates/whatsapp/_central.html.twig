@@ -2,8 +2,9 @@
     Central de atendimento do WhatsApp (PR 2.2). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista, os
     KPIs, os chips e a conversa a partir do JSON. Marcação e classes do desenho (22 - WhatsApp - VS 17.12.26.dc.html,
     L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
-    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario).
-    Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
+    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota, urlArquivos, urlContato, urlEncaminhar, urlImportante, urlDestaque, urlApagar,
+    urlSalvarContato, urlApagarArquivo com __ID__, limiteArquivo em bytes, csrf, eu, ehPrimario).
+    Fora deste PR: engrenagem, botões do cabeçalho, painel Dados do contato, etiquetas.
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -11,6 +12,15 @@
      data-url-lida="{{ central.urlLida }}"
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
+     data-url-arquivos="{{ central.urlArquivos }}"
+     data-url-contato="{{ central.urlContato }}"
+     data-url-encaminhar="{{ central.urlEncaminhar }}"
+     data-url-importante="{{ central.urlImportante }}"
+     data-url-destaque="{{ central.urlDestaque }}"
+     data-url-apagar="{{ central.urlApagar }}"
+     data-url-salvar-contato="{{ central.urlSalvarContato }}"
+     data-url-apagar-arquivo="{{ central.urlApagarArquivo }}"
+     data-limite-arquivo="{{ central.limiteArquivo }}"
      data-csrf="{{ central.csrf }}"
      data-eu="{{ central.eu|json_encode }}">
 
@@ -71,8 +81,10 @@
                 <div class="waMsgs" data-msgs hidden></div>
                 <div class="waEnv" data-env hidden>
                     <div data-avisos></div>
+                    <div data-barra-sel></div>
                     <div class="waEnvB">
                         <span class="waMaisW">
+                            <button type="button" class="waIc" data-tip="Inserir emoji" title="Inserir emoji" aria-label="Emoji" aria-haspopup="menu" aria-expanded="false" data-emoji><i class="bi bi-emoji-smile"></i></button>
                             <button type="button" class="waIc" data-tip="Mais ações" title="Mais ações" aria-label="Mais ações" aria-haspopup="menu" aria-expanded="false" data-mais><i class="bi bi-plus-lg"></i></button>
                         </span>
                         <textarea class="waEnvT" data-texto placeholder="Digite uma mensagem" rows="1"></textarea>

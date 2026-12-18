@@ -43,6 +43,34 @@ interface ClienteDaMeta
     public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string;
 
     /**
+     * Sobe um arquivo do escritório para a Meta (`POST /{phone_number_id}/media`, multipart) e devolve o id da mídia,
+     * que vale 30 dias. `$caminhoLocal` é um temporário de quem chama (ex.: AreaTemporariaPrivada).
+     */
+    public function subirMidia(AcessoAMeta $acesso, string $caminhoLocal, string $mime, string $nomeDoArquivo): string;
+
+    /**
+     * Envia a mídia já subida (dentro da janela; quem chama confere na guarda). `$tipoNaMeta` é `image`, `document`,
+     * `audio`, `video` ou `sticker`; a legenda vale só em imagem, documento e vídeo, e o nome do arquivo só em documento.
+     * Devolve o wamid.
+     */
+    public function enviarMidia(
+        AcessoAMeta $acesso,
+        string $paraE164Digitos,
+        string $tipoNaMeta,
+        string $mediaId,
+        ?string $legenda,
+        ?string $nomeDoArquivo,
+        ?string $respondeAWamid = null,
+    ): string;
+
+    /**
+     * Envia cartões de contato (`type: contacts`): nome e telefones em E.164 com "+". Devolve o wamid.
+     *
+     * @param list<array{nome: string, telefones: list<string>}> $cartoes
+     */
+    public function enviarContatos(AcessoAMeta $acesso, string $paraE164Digitos, array $cartoes, ?string $respondeAWamid = null): string;
+
+    /**
      * Todos os modelos da conta (`GET /{waba_id}/message_templates`, seguindo as páginas).
      *
      * @return list<ModeloNaMeta>

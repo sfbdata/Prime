@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Whatsapp\Integration;
 
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Shared\Armazenamento\RemocaoAposTransacao;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Tests\Whatsapp\Apoio\AvisoDaMeta;
 use App\Tests\Whatsapp\Apoio\CenarioDoWhatsapp;
@@ -70,7 +71,28 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
         self::assertSame($anexo->getTenant()?->getId(), $chave->escopo->tenantIdOuNull());
         $armazenamento = static::getContainer()->get(ArmazenamentoDeArquivos::class);
         self::assertSame(self::PNG, $armazenamento->ler($chave));
+        self::assertCount(1, $this->arquivosDoEscritorio($anexo), 'o arquivo está na pasta do escritório');
         $armazenamento->excluir($chave);
+    }
+
+    #[TestDox('Anexo apagado enquanto baixava (PR 2.4a): continua apagado e o arquivo baixado não fica no armazenamento')]
+    public function testApagadoDuranteODownloadNaoVolta(): void
+    {
+        $anexo = $this->anexoRecebido('MID-APAGADO');
+        $this->meta->prepararMidia('MID-APAGADO', self::PNG, 'image/png');
+        $id = (int) $anexo->getId();
+        $this->meta->aoBaixar = fn () => $this->em->getConnection()->executeStatement(
+            "UPDATE whatsapp_anexo SET situacao = 'apagado', apagado_em = NOW() WHERE id = :id",
+            ['id' => $id],
+        );
+        $antes = $this->arquivosDoEscritorio($anexo);
+
+        $this->baixar()->executar($id);
+
+        $anexo = $this->recarregar($anexo);
+        self::assertSame(SituacaoDoAnexo::Apagado, $anexo->getSituacao());
+        self::assertNull($anexo->getChave());
+        self::assertSame($antes, $this->arquivosDoEscritorio($anexo), 'o arquivo novo saiu do armazenamento');
     }
 
     #[TestDox('HTML disfarçado de imagem: recusado, anexo em falha e registro na trilha sem conteúdo')]
@@ -150,6 +172,17 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
         return $anexo;
     }
 
+    /** @return list<string> os arquivos do WhatsApp do escritório no disco (categoria isolada por escritório) */
+    private function arquivosDoEscritorio(AnexoDoWhatsapp $anexo): array
+    {
+        $uploads = static::getContainer()->getParameter('uploads_dir');
+        self::assertIsString($uploads);
+        $arquivos = glob($uploads . '/whatsapp/' . $anexo->getTenant()?->getId() . '/*') ?: [];
+        sort($arquivos);
+
+        return $arquivos;
+    }
+
     private function recarregar(AnexoDoWhatsapp $anexo): AnexoDoWhatsapp
     {
         $this->em->clear();
@@ -172,6 +205,7 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
             $c->get(TransacaoComArquivoNovo::class),
             $c->get(TrilhaDoWhatsapp::class),
             new NullLogger(),
+            $c->get(RemocaoAposTransacao::class),
         );
     }
 }

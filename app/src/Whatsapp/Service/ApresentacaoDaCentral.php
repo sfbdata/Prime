@@ -106,6 +106,9 @@ final readonly class ApresentacaoDaCentral
             'contato' => $mensagem->getContatoCompartilhado(),
             'reacoes' => null === $reacao ? [] : [['emoji' => $reacao, 'n' => 1]],
             'lidaPelaEquipe' => DirecaoDaMensagem::Entrada === $mensagem->getDirecao() && $lidaPelaEquipe,
+            'importante' => $mensagem->isImportante(),
+            'destacada' => $mensagem->isDestacada(),
+            'encaminhada' => null !== $mensagem->getEncaminhadaDe(),
         ];
     }
 
@@ -149,6 +152,7 @@ final readonly class ApresentacaoDaCentral
             'situacao' => match ($anexo->getSituacao()) {
                 SituacaoDoAnexo::Disponivel => 'disponivel',
                 SituacaoDoAnexo::Baixando => 'pendente',
+                SituacaoDoAnexo::Apagado => 'apagado',
                 default => 'falha',
             },
             'url' => $disponivel ? $this->urls->generate('whatsapp_central_anexo', ['id' => $anexo->getId()]) : null,

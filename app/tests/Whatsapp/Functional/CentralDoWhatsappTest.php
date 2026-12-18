@@ -33,6 +33,7 @@ use App\Whatsapp\Service\DadosDaCentralParaATela;
 use App\Whatsapp\Service\FiltrosDaCentral;
 use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\UseCase\AbrirConversaDaCentralUseCase;
+use App\Whatsapp\UseCase\EnviarArquivosDaCentralUseCase;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
 use App\Whatsapp\UseCase\MarcarConversaLidaUseCase;
 use App\Whatsapp\UseCase\ObterAnexoDaCentralUseCase;
@@ -103,6 +104,45 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         self::assertCount(7, $tela->filter('.waFil > .waF'));
         self::assertCount(0, $tela->filter('.wa-tela .card, .wa-tela .modal, .wa-tela .btn'), 'nada de componente do sistema');
         self::assertCount(0, $tela->filter('.wa-conectar'), 'conectado, a tela Conectar sai');
+    }
+
+    #[TestDox('2.4a: a raiz traz as URLs novas e o limite do arquivo, e o compositor tem emoji e "+" como filhos diretos')]
+    public function testTelasDoPr24a(): void
+    {
+        $this->entrar($this->usuario(primario: true));
+
+        $tela = $this->client->request('GET', '/whatsapp');
+
+        self::assertResponseIsSuccessful();
+        $raiz = $tela->filter('.wa-tela > [data-whatsapp-central]');
+        self::assertSame('/whatsapp/central/conversas/__ID__/arquivos', $raiz->attr('data-url-arquivos'));
+        self::assertSame('/whatsapp/central/conversas/__ID__/contato', $raiz->attr('data-url-contato'));
+        self::assertSame('/whatsapp/central/conversas/__ID__/encaminhar', $raiz->attr('data-url-encaminhar'));
+        self::assertSame('/whatsapp/central/mensagens/__ID__/importante', $raiz->attr('data-url-importante'));
+        self::assertSame('/whatsapp/central/mensagens/__ID__/destaque', $raiz->attr('data-url-destaque'));
+        self::assertSame('/whatsapp/central/mensagens/__ID__/apagar', $raiz->attr('data-url-apagar'));
+        self::assertSame('/whatsapp/central/mensagens/__ID__/salvar-contato', $raiz->attr('data-url-salvar-contato'));
+        self::assertSame('/whatsapp/central/mensagens/__ID__/apagar-arquivo', $raiz->attr('data-url-apagar-arquivo'));
+        self::assertSame((string) EnviarArquivosDaCentralUseCase::LIMITE_DOCUMENTO, $raiz->attr('data-limite-arquivo'), 'o limite vem da constante do servidor');
+        self::assertCount(1, $tela->filter('.waEnv > .waEnvB > .waMaisW > .waIc[data-emoji][aria-label="Emoji"]'));
+        self::assertCount(1, $tela->filter('.waEnv > .waEnvB > .waMaisW > .waIc[data-mais][aria-label="Mais ações"]'));
+        self::assertCount(1, $tela->filter('.waEnv > [data-barra-sel]'));
+        self::assertStringNotContainsString('Apagar no celular do contato', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[TestDox('2.4a: o JS da central não tem "Apagar no celular do contato" nem usa a rota de apagar do contato, e não fixa o limite em MB')]
+    public function testJsSemApagarNoCelular(): void
+    {
+        $js = (string) file_get_contents(\dirname(__DIR__, 3) . '/public/js/whatsapp/central.js');
+
+        self::assertNotSame('', $js);
+        self::assertStringNotContainsString('Apagar no celular do contato', $js);
+        self::assertStringNotContainsString('apagar-mensagens-do-contato', $js);
+        self::assertStringNotContainsString('apagar_do_contato', $js);
+        self::assertStringNotContainsString('60 MB', $js, 'o limite vem do data-limite-arquivo');
+        self::assertSame(1, preg_match('/dataset\.limiteArquivo/', $js));
+        self::assertSame(0, preg_match('/[—–]/u', $js), 'sem travessão no texto da tela');
+        self::assertSame(96, preg_match_all("/\['[^'\[\]]+','[^']+'\]/u", (string) preg_replace('/^.*const EMO = \[(.*?)\n  \];.*$/su', '$1', $js)), 'os 96 emojis do desenho');
     }
 
     #[TestDox('Lista: o colaborador vê as livres e as dele; o primário vê todas; KPIs e contadores contam o que cada um vê')]

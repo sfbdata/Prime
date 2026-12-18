@@ -23,6 +23,7 @@ use Doctrine\ORM\Mapping as ORM;
 class ConversaDoWhatsapp implements TenantAware
 {
     public const TAMANHO_DO_RESUMO = 140;
+    public const RESUMO_DA_APAGADA = 'Mensagem apagada';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -124,6 +125,21 @@ class ConversaDoWhatsapp implements TenantAware
         $this->atendimentoAtual?->assumir($usuario, $momento);
 
         return true;
+    }
+
+    /** As mensagens foram apagadas a pedido do contato (B6): a lista não mostra mais o começo da última. */
+    public function esquecerResumo(): void
+    {
+        $this->ultimaMensagemResumo = null;
+    }
+
+    /** A mensagem apagada era a última da lista ("Apagar aqui", PR 2.4a): o começo dela some da lista. */
+    public function esquecerResumoSeForDa(\DateTimeImmutable $momento): void
+    {
+        $segundo = 'Y-m-d H:i:s';
+        if (null !== $this->ultimaMensagemEm && $momento->format($segundo) === $this->ultimaMensagemEm->format($segundo)) {
+            $this->ultimaMensagemResumo = self::RESUMO_DA_APAGADA;
+        }
     }
 
     /** Alguém da equipe abriu a conversa. */
