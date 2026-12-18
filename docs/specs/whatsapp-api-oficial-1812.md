@@ -2,12 +2,12 @@
 
 Risco **ALTO**: dado de cliente de escritório (sigilo profissional), token de terceiro, webhook público multi-escritório e envio
 que custa dinheiro ao escritório. Pedido do Farlei (18/12, M1 de `pedidos-farlei-1812.md`): **tudo do desenho**, inclusive
-funções, configurações, menus e botão direito. Nenhum código antes de o Samuel aprovar as tabelas (§4 e §10 B2).
+funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samuel em 18/12 (§10 B2).
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1 aprovada.
-  Esperando as outras decisões da §10 B; nenhum código antes da B2 (tabelas).
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1 e B2 aprovadas
+  pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
 - Inventário item a item (bluejus-70, `bluejus-coordenacao/inventario-1812-whatsapp.md`): é a lista da conferência ✓/✗ de
@@ -115,7 +115,7 @@ usuário primário. Antes de conectar, só aparece a tela **Conectar WhatsApp**,
   I e O e 3 dígitos. Não fica no navegador nem no banco. A conferência de um código (F120) tem limite de tentativas por
   usuário.
 
-## 4. Tabelas (para o Samuel aprovar)
+## 4. Tabelas (aprovadas pelo Samuel em 18/12)
 
 Todas com `id` inteiro gerado e `tenant_id` (FK para `tenant`, NOT NULL), salvo onde dito. Datas em `datetime_immutable`,
 como o resto do sistema. Cada tabela entra na `ORDEM_DELECAO` da purga no mesmo PR que a cria. "Usuário" é FK para
@@ -484,7 +484,7 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    Review (§7). **Aprovada pelo Samuel em 18/12:** Tech Provider com Embedded Signup; o plano B do token colado fica só no
    Master.
 2. **Tabelas da §4.** Recomendo aprovar como estão: 19 tabelas com prefixo `whatsapp_`, telefone em E.164 numa coluna
-   própria com um serviço único de normalização.
+   própria com um serviço único de normalização. **Aprovada pelo Samuel em 18/12:** as 19 tabelas como estão.
 3. **Quem é o "usuário primário".** Recomendo: o primário do BlueJus (qualquer sócio com perfil de sistema), não só o
    titular.
 4. **Quem o colaborador vê.** Recomendo: as conversas sem responsável, as dele e as ligadas a pastas que ele já vê; o
