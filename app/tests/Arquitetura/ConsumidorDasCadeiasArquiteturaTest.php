@@ -16,6 +16,10 @@ use Symfony\Component\Yaml\Yaml;
  * que sobe em todo deploy; o serviço `scheduler` pode ficar desligado pela trava do crontab
  * (`SEM_AGENDADOR=1`, `--scale scheduler=0`) e não pode levar as varreduras junto.
  *
+ * A regra é só "cadeias primeiro" (o schedule é leve e uma fila longa não pode atrasar o relógio das varreduras). A
+ * fila `whatsapp` vem logo depois (spec whatsapp-api-oficial-1812, §3.2, decisão do Coordenador em 18/12): o aviso da
+ * Meta e a resposta da central não esperam um lote de e-mails do `comercial`.
+ *
  * O deploy em si é provado em scripts/testar-deploy-guardas.sh e scripts/testar-deploy-automatico.sh; aqui, só o
  * docker-compose.prod.yml.
  */
@@ -28,9 +32,9 @@ final class ConsumidorDasCadeiasArquiteturaTest extends TestCase
         $worker = $this->servicos()['worker'];
 
         self::assertSame(
-            ['messenger:consume', 'scheduler_' . AgendaDasCadeias::NOME, 'comercial', 'async'],
-            \array_slice($worker['command'], 4, 4),
-            'command do worker: bin/console messenger:consume scheduler_cadeias comercial async',
+            ['messenger:consume', 'scheduler_' . AgendaDasCadeias::NOME, 'whatsapp', 'comercial', 'async'],
+            \array_slice($worker['command'], 4, 5),
+            'command do worker: bin/console messenger:consume scheduler_cadeias whatsapp comercial async',
         );
         self::assertSame('unless-stopped', $worker['restart']);
         self::assertArrayNotHasKey('profiles', $worker, 'worker em profile não sobe no `up -d` do deploy');
