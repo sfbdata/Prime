@@ -6,11 +6,15 @@ namespace App\Tests\Whatsapp\Functional;
 
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
+use App\Entity\Permission\Permission;
 use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
+use App\Entity\Tenant\TenantRolePermission;
 use App\Master\Service\RegraDosMasters;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tenant\Enum\SituacaoNaEquipe;
+use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
+use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Whatsapp\Controller\ModelosDoWhatsappController;
 use App\Whatsapp\DTO\ModeloSaida;
@@ -431,7 +435,93 @@ final class ModelosDoWhatsappControllerTest extends JusPrimeWebTestCase
         self::assertSame([], $this->meta->modelosEnviados);
     }
 
+    #[TestDox('Limite de envios: a chave é a pessoa e a conversa')]
+    public function testLimiteDeEnvios(): void
+    {
+        $espiao = new RateLimiterFactoryEspiao(aceita: true);
+        static::getContainer()->set('limiter.whatsapp_responder', $espiao);
+        $eu = $this->entrarComoPrimario($this->tenant);
+        $modelo = $this->modelo('aviso', SituacaoDoModelo::Aprovado);
+        $conversa = $this->conversa('5561911110001', antiga: true);
+
+        $this->chamar('POST', '/whatsapp/conversas/' . $conversa->getId() . '/modelo', ['modeloId' => $modelo->getId(), 'variaveis' => ['a', 'b']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$eu->getId() . '-' . $conversa->getId()], $espiao->chavesConsumidas);
+
+    }
+
+    #[TestDox('Limite de envios: acima do limite, 429 com o texto e nada vai à Meta')]
+    public function testLimiteDeEnviosRecusa(): void
+    {
+        static::getContainer()->set('limiter.whatsapp_responder', new RateLimiterFactoryEspiao(aceita: false));
+        $this->entrarComoPrimario($this->tenant);
+        $modelo = $this->modelo('aviso', SituacaoDoModelo::Aprovado);
+        $conversa = $this->conversa('5561911110001', antiga: true);
+
+        $resposta = $this->chamar('POST', '/whatsapp/conversas/' . $conversa->getId() . '/modelo', ['modeloId' => $modelo->getId(), 'variaveis' => ['a', 'b']]);
+
+        self::assertResponseStatusCodeSame(429);
+        self::assertNotSame('', (string) ($resposta['erro'] ?? ''));
+        self::assertSame([], $this->meta->modelosEnviados);
+    }
+
+    #[TestDox('B4: o colaborador que vê pela pasta a conversa de outro responsável recebe 403 e nada é enviado')]
+    public function testColaboradorQueVePelaPastaNaoEnviaModelo(): void
+    {
+        $dono = $this->colaboradorSemLogin($this->tenant);
+        $modelo = $this->modelo('aviso', SituacaoDoModelo::Aprovado);
+        $conversa = $this->conversa('5561911110004', antiga: true);
+        $conversa->assumirSeLivre($dono, new \DateTimeImmutable());
+        $this->em->flush();
+        $pasta = PastaFactory::createOne(['tenant' => $this->tenant])->_real();
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_conversa SET pasta_id = ? WHERE id = ?', [$pasta->getId(), $conversa->getId()]);
+        $this->em->refresh($conversa);
+        $colaborador = $this->entrarComoColaborador($this->tenant);
+        $this->concederPermissoes($colaborador, ['modules.pastas.view', 'resources.pasta.view']);
+
+        $resposta = $this->chamar('POST', '/whatsapp/conversas/' . $conversa->getId() . '/modelo', ['modeloId' => $modelo->getId(), 'variaveis' => ['a', 'b']]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString((string) $dono->getFullName(), (string) $resposta['erro']);
+        self::assertSame([], $this->meta->modelosEnviados);
+    }
+
+    #[TestDox('WhatsApp desconectado no envio: 409 com o texto e nada vai à Meta')]
+    public function testEnvioComWhatsappDesconectado(): void
+    {
+        $this->entrarComoPrimario($this->tenant);
+        $modelo = $this->modelo('aviso', SituacaoDoModelo::Aprovado);
+        $conversa = $this->conversa('5561911110005', antiga: true);
+        $conexao = $this->conexaoDo($this->tenant);
+        self::assertNotNull($conexao);
+        $this->em->remove($conexao);
+        $this->em->flush();
+
+        $resposta = $this->chamar('POST', '/whatsapp/conversas/' . $conversa->getId() . '/modelo', ['modeloId' => $modelo->getId(), 'variaveis' => ['a', 'b']]);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertNotSame('', (string) ($resposta['erro'] ?? ''));
+        self::assertSame([], $this->meta->modelosEnviados);
+    }
+
     // ---- apoio
+
+    /** @param list<string> $codigos */
+    private function concederPermissoes(User $usuario, array $codigos): void
+    {
+        $vinculo = $this->em->getRepository(UserTenant::class)->findOneBy(['user' => $usuario, 'tenant' => $this->tenant]);
+        $papel = $vinculo?->getTenantRole();
+        self::assertNotNull($papel);
+        foreach ($codigos as $codigo) {
+            $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => $codigo])
+                ?? (new Permission())->setCode($codigo)->setDescription($codigo)->setGroup(explode('.', $codigo)[0]);
+            $this->em->persist($permissao);
+            $concessao = (new TenantRolePermission())->setTenantRole($papel)->setPermission($permissao);
+            $this->em->persist($concessao);
+            $papel->getTenantRolePermissions()->add($concessao);
+        }
+        $this->em->flush();
+    }
 
     /**
      * @param array<string, mixed>|null $corpo

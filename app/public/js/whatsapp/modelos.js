@@ -524,12 +524,14 @@
       }
     });
   }
+  // Na captura, antes do Esc da central: com a janela aberta, o Esc só fecha a janela (não limpa a busca por trás).
   document.addEventListener('keydown', function (e) {
     if (est.aberto && e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       fechar(null);
     }
-  });
+  }, true);
 
   // ---------- envio numa conversa existente (a central chama depois do escolher) ----------
   function enviar(conversaId, r) {

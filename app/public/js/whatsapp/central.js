@@ -1079,11 +1079,17 @@
   // Modelo aprovado (PR 2.5b): o escolher (js/whatsapp/modelos.js) devolve os valores e a central envia e põe a mensagem.
   function usarModelo() {
     const id = estado.selId;
-    if (id === null || !window.BJWhatsappModelos) {
+    if (id === null || !window.BJWhatsappModelos || estado.enviandoModelo) {
       return;
     }
     window.BJWhatsappModelos.escolher({ conversaId: id, contato: null }).then(function (r) {
-      return r ? window.BJWhatsappModelos.enviar(id, r) : null;
+      if (!r || estado.enviandoModelo) {
+        return null;
+      }
+      // Um envio de modelo por vez: um segundo clique durante o POST não manda de novo.
+      estado.enviandoModelo = true;
+
+      return window.BJWhatsappModelos.enviar(id, r).finally(function () { estado.enviandoModelo = false; });
     }).then(function (res) {
       if (!res) {
         return;
