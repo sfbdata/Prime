@@ -22,6 +22,7 @@ use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDeAlerta;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDoModelo;
 use App\Whatsapp\Enum\OrigemDaConexao;
@@ -86,6 +87,8 @@ final class ColetorDoWhatsappTest extends KernelTestCase
 
         $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t1, 'lembrete_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO LEMBRETE {{1}}', ['EXEMPLO DO LEMBRETE'], $this->a, new \DateTimeImmutable('2026-12-10 10:00')));
         $this->em()->persist(ModeloDoWhatsapp::daMeta($this->t1, 'META-ID-DO-MODELO', 'boas_vindas', 'pt_BR', CategoriaDoModelo::Marketing, SituacaoDoModelo::Aprovado, 'CORPO DA META', [['type' => 'HEADER', 'example' => ['header_handle' => ['https://midia.da.meta/temporaria']]]], new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(new ModeloDeAlerta($this->t1, 'Prazo vencendo', 'TEXTO DO ALERTA DE PRAZO', $this->a, new \DateTimeImmutable('2026-12-10 10:00')));
+        $this->em()->persist(new ModeloDeAlerta($this->t2, 'Alerta do Beto', 'ALERTA DO BETO', $this->b, new \DateTimeImmutable('2026-12-10 10:00')));
         $this->em()->persist(ModeloDoWhatsapp::criadoNoBluejus($this->t2, 'modelo_do_beto', 'pt_BR', CategoriaDoModelo::Utilidade, 'CORPO DO BETO', [], $this->b, new \DateTimeImmutable('2026-12-10 10:00')));
 
         $this->conversa($this->t2, 'Beto', '5561999990007', 'TEXTO DO BETO', null, null);
@@ -126,8 +129,9 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertSame(['EXEMPLO DO LEMBRETE'], $dados['modelos'][1]['exemplos']);
         self::assertSame('PENDING', $dados['modelos'][1]['situacao']);
         self::assertSame('APPROVED', $dados['modelos'][0]['situacao']);
+        self::assertSame([['nome' => 'Prazo vencendo', 'texto' => 'TEXTO DO ALERTA DE PRAZO']], array_map(static fn (array $a): array => ['nome' => $a['nome'], 'texto' => $a['texto']], $dados['modelos_de_alerta']));
         self::assertSame('BYTES DO ANEXO DA MARIA', self::entradaCom($zip, 'anexos/foto'));
-        foreach (['TEXTO DO BETO', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO'] as $fora) {
+        foreach (['TEXTO DO BETO', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO', 'ALERTA DO BETO'] as $fora) {
             self::assertStringNotContainsString($fora, $tudo, $fora);
         }
     }
@@ -148,6 +152,7 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertArrayNotHasKey('conexao', $dados);
         self::assertArrayNotHasKey('configuracao', $dados);
         self::assertArrayNotHasKey('modelos', $dados);
+        self::assertArrayNotHasKey('modelos_de_alerta', $dados);
         self::assertSame(['Maria', 'Joao', 'Pedro'], array_column($dados['conversas'], 'contato'));
     }
 
