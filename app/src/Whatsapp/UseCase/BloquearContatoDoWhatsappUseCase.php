@@ -57,7 +57,7 @@ final readonly class BloquearContatoDoWhatsappUseCase
         try {
             $this->meta->bloquearUsuario($this->conexao->acessoDe($tenant), DestinoNaMeta::doContato($contato));
         } catch (FalhaNaMeta $e) {
-            throw new PedidoRecusadoNoWhatsapp(131047 === $e->codigo ? self::FORA_DA_JANELA : 'A Meta não bloqueou o contato: ' . $e->getMessage(), 0, $e);
+            throw new PedidoRecusadoNoWhatsapp(131047 === $e->codigo ? self::FORA_DA_JANELA : \sprintf('A Meta não bloqueou o contato (código %d). Tente de novo em instantes.', $e->codigo), 0, $e);
         }
         $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $contato): void {
             $contato->bloquear($usuario, \DateTimeImmutable::createFromInterface($this->relogio->now()));
@@ -78,7 +78,7 @@ final readonly class BloquearContatoDoWhatsappUseCase
         try {
             $this->meta->desbloquearUsuario($this->conexao->acessoDe($tenant), DestinoNaMeta::doContato($contato));
         } catch (FalhaNaMeta $e) {
-            throw new PedidoRecusadoNoWhatsapp('A Meta não desbloqueou o contato: ' . $e->getMessage(), 0, $e);
+            throw new PedidoRecusadoNoWhatsapp(\sprintf('A Meta não desbloqueou o contato (código %d). Tente de novo em instantes.', $e->codigo), 0, $e);
         }
         $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $contato): void {
             $contato->desbloquear();

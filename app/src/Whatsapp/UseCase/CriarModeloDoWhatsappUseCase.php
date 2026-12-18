@@ -60,7 +60,7 @@ final readonly class CriarModeloDoWhatsappUseCase
         try {
             $criado = $this->meta->criarModelo($acesso, new PedidoDeModelo($input->nome, $input->idioma, $input->categoria->value, $corpo, $input->exemplos));
         } catch (FalhaNaMeta $e) {
-            throw new PedidoRecusadoNoWhatsapp('A Meta recusou o modelo: ' . $e->getMessage(), 0, $e);
+            throw new PedidoRecusadoNoWhatsapp(\sprintf('A Meta recusou o modelo (código %d). Confira o nome, o texto e os exemplos.', $e->codigo), 0, $e);
         }
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $input, $corpo, $criado): ModeloDoWhatsapp {

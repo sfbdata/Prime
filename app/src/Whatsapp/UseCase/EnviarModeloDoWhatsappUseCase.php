@@ -10,6 +10,8 @@ use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Enum\MotivoDaRecusaDoEnvio;
+use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
 use App\Whatsapp\Meta\ClienteDaMeta;
@@ -28,17 +30,22 @@ use Psr\Clock\ClockInterface;
  * da janela de 24 horas (§9 O2).
  *
  * 1. A conversa e o modelo são do escritório; cada variável do corpo recebe um valor (até 1.024 caracteres).
- * 2. A guarda de envio confere bloqueio, descadastro, modelo aprovado e, fora da janela, consentimento e o limite de
- *    destinatários. Recusou: nada é gravado e o motivo volta (EnvioRecusado).
- * 3. A mensagem é gravada pendente (com o texto já preenchido) antes de chamar a Meta; a guarda roda de novo logo
- *    antes da chamada, com o estado gravado. A Meta aceitou: a mensagem ganha o wamid. Recusou: fica com o erro, em
- *    texto simples, e a trilha registra a falha.
+ * 2. A guarda de envio confere o bloqueio pelo escritório, o modelo aprovado e, fora da janela, o limite de
+ *    destinatários. Consentimento e descadastro não travam (decisões B14 e B15). Recusou: nada é gravado e o motivo
+ *    volta (EnvioRecusado).
+ * 3. A mensagem é gravada pendente (com o texto já preenchido) antes de chamar a Meta; logo antes da chamada, o
+ *    bloqueio é conferido de novo com o contato relido do banco. A cota não é conferida de novo: a própria pendente já
+ *    conta, e a Meta segura o excesso do limite dela. A Meta aceitou: a mensagem ganha o wamid. Recusou: fica com o
+ *    erro, em texto simples, e a trilha registra a falha. A Meta não respondeu: fica em falha com a frase que manda
+ *    conferir antes de reenviar, porque o modelo pode ter saído.
  *
  * A permissão do módulo e a regra de quem responde a conversa ficam no controller (PR 2.2 e 2.3).
  */
 final readonly class EnviarModeloDoWhatsappUseCase
 {
     private const TAMANHO_DO_VALOR = 1024;
+
+    public const SEM_CONFIRMACAO = 'A Meta não confirmou o envio. O modelo pode ter chegado ao cliente: confira antes de mandar de novo.';
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -73,20 +80,21 @@ final readonly class EnviarModeloDoWhatsappUseCase
 
         $mensagem = $this->gravarPendente($usuario, $conversa, $modelo, $valores);
 
-        // De novo, com o estado já gravado: o bloqueio pode ter chegado entre a tela e aqui.
+        // O bloqueio pode ter chegado entre a tela e aqui: relê o contato antes de chamar a Meta.
         $this->em->refresh($conversa->getContato());
-        $motivo = $this->guarda->motivoParaModelo($conversa, $modelo->getSituacao());
-        if (null !== $motivo) {
-            $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, null, null, $motivo->texto());
+        if ($conversa->getContato()->estaBloqueado()) {
+            $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, null, null, MotivoDaRecusaDoEnvio::Bloqueado->texto());
 
-            throw new EnvioRecusado($motivo);
+            throw new EnvioRecusado(MotivoDaRecusaDoEnvio::Bloqueado);
         }
         try {
             $wamid = $this->meta->enviarModelo($acesso, DestinoNaMeta::doContato($conversa->getContato()), $modelo->getNome(), $modelo->getIdioma(), $valores);
-            $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, $wamid, null);
         } catch (FalhaNaMeta $e) {
             $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, null, $e);
+
+            return $mensagem;
         }
+        $this->confirmar($usuario, $tenant, $conversa, $mensagem, $modelo, $wamid);
 
         return $mensagem;
     }
@@ -111,6 +119,24 @@ final readonly class EnviarModeloDoWhatsappUseCase
         });
     }
 
+    /**
+     * A Meta já aceitou: o wamid não pode se perder, senão a pendente fica órfã e os carimbos de entrega não a acham.
+     * Se a gravação normal falhar, grava só o wamid e a situação direto no banco e devolve o erro.
+     */
+    private function confirmar(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa, MensagemDoWhatsapp $mensagem, ModeloDoWhatsapp $modelo, string $wamid): void
+    {
+        try {
+            $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, $wamid, null);
+        } catch (\Throwable $erro) {
+            $this->em->getConnection()->executeStatement(
+                'UPDATE whatsapp_mensagem SET wamid = :wamid, situacao = :situacao WHERE id = :id AND wamid IS NULL',
+                ['wamid' => mb_substr($wamid, 0, 128), 'situacao' => SituacaoDaMensagem::Enviada->value, 'id' => $mensagem->getId()],
+            );
+
+            throw $erro;
+        }
+    }
+
     private function concluir(
         User $usuario,
         Tenant $tenant,
@@ -125,7 +151,7 @@ final readonly class EnviarModeloDoWhatsappUseCase
             if (null !== $wamid) {
                 $mensagem->confirmarNaMeta($wamid);
             } else {
-                $mensagem->falharNoEnvio($falha?->codigo, $falha?->textoSimples() ?? (string) $recusa);
+                $mensagem->falharNoEnvio($falha?->codigo, null === $falha ? (string) $recusa : self::textoDaFalha($falha));
             }
             $this->trilha->acrescentar(
                 $tenant,
@@ -157,6 +183,12 @@ final readonly class EnviarModeloDoWhatsappUseCase
         }
 
         return $valores;
+    }
+
+    /** Sem resposta da Meta, o modelo pode ter saído: a frase manda conferir em vez de reenviar às cegas. */
+    private static function textoDaFalha(FalhaNaMeta $falha): string
+    {
+        return FalhaNaMeta::SEM_RESPOSTA === $falha->codigo ? self::SEM_CONFIRMACAO : $falha->textoSimples();
     }
 
     private function agora(): \DateTimeImmutable

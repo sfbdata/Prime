@@ -46,8 +46,9 @@ final readonly class ExcluirModeloDoWhatsappUseCase
             try {
                 $this->meta->excluirModelo($acesso, $metaId, $modelo->getNome());
             } catch (FalhaNaMeta $e) {
-                if (100 !== $e->codigo && 404 !== $e->status) {
-                    throw new PedidoRecusadoNoWhatsapp('A Meta não excluiu o modelo: ' . $e->getMessage(), 0, $e);
+                // Só o 404 garante que a Meta não tem mais o modelo; outro erro deixa o local, e a sincronização acerta.
+                if (404 !== $e->status) {
+                    throw new PedidoRecusadoNoWhatsapp(\sprintf('A Meta não excluiu o modelo (código %d). Tente de novo ou sincronize os modelos.', $e->codigo), 0, $e);
                 }
             }
         }

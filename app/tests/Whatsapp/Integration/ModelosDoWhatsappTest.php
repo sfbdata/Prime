@@ -273,6 +273,52 @@ final class ModelosDoWhatsappTest extends KernelTestCase
 
     private const CORPO = 'Olá, {{1}}. Sua audiência é dia {{2}}.';
 
+    #[TestDox('Erro da Meta que não é 404 não apaga o modelo local: a sincronização acerta depois')]
+    public function testExcluirComOutroErroMantemOModelo(): void
+    {
+        $modelo = $this->modeloAprovado();
+        $this->meta->falha = new FalhaNaMeta(100, 'Invalid parameter', 400);
+
+        try {
+            $this->excluir()->executar($this->primarioDe($this->tenant), $this->tenant, (int) $modelo->getId());
+            self::fail('Deveria recusar.');
+        } catch (PedidoRecusadoNoWhatsapp $e) {
+            self::assertStringNotContainsString('Invalid parameter', $e->getMessage(), 'a frase da Meta, em inglês, não vai para a tela');
+        }
+        self::assertCount(1, $this->modelos()->doEscritorio($this->tenant));
+    }
+
+    #[TestDox('A Meta recusou a edição: o modelo local continua como estava')]
+    public function testMetaRecusaEdicao(): void
+    {
+        $modelo = $this->modeloAprovado();
+        $modelo->mudarSituacao(SituacaoDoModelo::Rejeitado, 'INVALID_FORMAT', new \DateTimeImmutable());
+        $this->em->flush();
+        $this->meta->falha = new FalhaNaMeta(100, 'Invalid parameter', 400);
+
+        try {
+            $this->editar()->executar($this->primarioDe($this->tenant), $this->tenant, (int) $modelo->getId(), new ModeloInput('aviso_audiencia', 'pt_BR', CategoriaDoModelo::Marketing, 'Novo texto para {{1}} hoje.', ['Ana']));
+            self::fail('Deveria recusar.');
+        } catch (PedidoRecusadoNoWhatsapp) {
+        }
+        self::assertSame(SituacaoDoModelo::Rejeitado, $modelo->getSituacao());
+        self::assertSame(CategoriaDoModelo::Utilidade, $modelo->getCategoria());
+    }
+
+    #[TestDox('A sincronização de um escritório não toca nos modelos de outro')]
+    public function testSincronizarNaoVazaEntreEscritorios(): void
+    {
+        [$outro] = $this->escritorioConectado('PN-OUTRO', 'WABA-OUTRO');
+        $doOutro = ModeloDoWhatsapp::daMeta($outro, '8001', 'do_outro', 'pt_BR', CategoriaDoModelo::Utilidade, SituacaoDoModelo::Aprovado, self::CORPO, [], new \DateTimeImmutable());
+        $this->em->persist($doOutro);
+        $this->em->flush();
+
+        $this->sincronizar()->executar($this->tenant, null);
+
+        self::assertSame([], $this->modelos()->doEscritorio($this->tenant));
+        self::assertCount(1, $this->modelos()->doEscritorio($outro));
+    }
+
     private static function input(): ModeloInput
     {
         return new ModeloInput('aviso_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, self::CORPO, ['Maria', '15/01']);

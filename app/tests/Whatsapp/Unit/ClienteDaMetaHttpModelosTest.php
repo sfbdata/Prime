@@ -51,6 +51,15 @@ final class ClienteDaMetaHttpModelosTest extends TestCase
         self::assertStringNotContainsString('token-x', $this->pedidos[0]['url']);
     }
 
+    #[TestDox('Lista pela metade (há próxima página sem cursor) falha, para a sincronização não apagar o que não veio')]
+    public function testListaSemCursorFalha(): void
+    {
+        $cliente = $this->cliente([['data' => [self::bruto('1', 'aviso')], 'paging' => ['next' => 'https://x']]]);
+
+        $this->expectException(FalhaNaMeta::class);
+        $cliente->listarModelos(self::acesso());
+    }
+
     #[TestDox('Cria o modelo com o corpo e os exemplos e devolve o id da Meta')]
     public function testCriarModelo(): void
     {

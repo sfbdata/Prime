@@ -16,7 +16,8 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * "Registrar descadastramento" (menu da conversa, desenho 22): o cliente pediu ao escritório para não receber mais
  * mensagens. Qualquer pessoa com o módulo registra (§5). O consentimento fica retirado, com origem
- * `pedido_do_cliente` e quem registrou, e a guarda de envio para de mandar para o contato.
+ * `pedido_do_cliente` e quem registrou, e o contato sai do envio em massa (3.1). A conversa individual segue normal,
+ * com texto e modelo (decisão B15).
  *
  * Só conversa do escritório. Registrar de novo quem já está descadastrado não grava nada. O consentimento dado só
  * entra pela planilha do 3.1 (decisão B14), nunca por aqui.

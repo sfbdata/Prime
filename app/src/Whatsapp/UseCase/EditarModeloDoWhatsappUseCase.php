@@ -59,7 +59,7 @@ final readonly class EditarModeloDoWhatsappUseCase
         try {
             $this->meta->editarModelo($acesso, $metaId, new PedidoDeModelo($modelo->getNome(), $modelo->getIdioma(), $input->categoria->value, $corpo, $input->exemplos));
         } catch (FalhaNaMeta $e) {
-            throw new PedidoRecusadoNoWhatsapp('A Meta recusou a alteração: ' . $e->getMessage(), 0, $e);
+            throw new PedidoRecusadoNoWhatsapp(\sprintf('A Meta recusou a alteração (código %d). Confira o texto e os exemplos.', $e->codigo), 0, $e);
         }
 
         $this->em->wrapInTransaction(function () use ($usuario, $tenant, $modelo, $input, $corpo): void {

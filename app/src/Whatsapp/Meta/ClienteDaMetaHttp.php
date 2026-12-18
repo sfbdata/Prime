@@ -123,13 +123,17 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
             }
             $paginacao = \is_array($dados['paging'] ?? null) ? $dados['paging'] : [];
             $cursores = \is_array($paginacao['cursors'] ?? null) ? $paginacao['cursors'] : [];
-            $depois = isset($paginacao['next'], $cursores['after']) && \is_string($cursores['after']) ? $cursores['after'] : null;
+            if (!isset($paginacao['next'])) {
+                return $modelos;
+            }
+            $depois = \is_string($cursores['after'] ?? null) && '' !== $cursores['after'] ? $cursores['after'] : null;
+            // Lista pela metade não pode seguir: a sincronização apagaria os modelos que não vieram.
             if (null === $depois) {
-                break;
+                throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta indicou mais modelos sem o cursor da próxima página.');
             }
         }
 
-        return $modelos;
+        throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A lista de modelos da Meta passou do teto de páginas.');
     }
 
     public function criarModelo(AcessoAMeta $acesso, PedidoDeModelo $pedido): ModeloCriadoNaMeta

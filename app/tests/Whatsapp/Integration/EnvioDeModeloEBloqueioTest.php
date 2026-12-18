@@ -274,6 +274,65 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         self::assertFalse($conversa->getContato()->estaBloqueado());
     }
 
+    #[TestDox('Modelo de outro escritório não é achado, mesmo com a conversa do próprio')]
+    public function testModeloDeOutroEscritorio(): void
+    {
+        $conversa = $this->conversa('-1 hour');
+        [$outro] = $this->escritorioConectado('PN-OUTRO', 'WABA-OUTRO');
+        $modelo = ModeloDoWhatsapp::daMeta($outro, '8001', 'do_outro', 'pt_BR', CategoriaDoModelo::Utilidade, SituacaoDoModelo::Aprovado, self::CORPO, [], $this->relogio->now());
+        $this->em->persist($modelo);
+        $this->em->flush();
+
+        $this->expectException(PedidoRecusadoNoWhatsapp::class);
+        $this->enviar()->executar($this->colaboradorDe($this->tenant), $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+    }
+
+    #[TestDox('A Meta não respondeu: a mensagem fica em falha com a frase que manda conferir antes de reenviar')]
+    public function testSemRespostaDaMeta(): void
+    {
+        $conversa = $this->conversa('-1 hour');
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        $this->meta->falha = new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'timeout');
+
+        $mensagem = $this->enviar()->executar($this->colaboradorDe($this->tenant), $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+
+        self::assertSame(SituacaoDaMensagem::Falha, $mensagem->getSituacao());
+        self::assertSame(EnviarModeloDoWhatsappUseCase::SEM_CONFIRMACAO, $mensagem->getErroTexto());
+    }
+
+    #[TestDox('Modelo que falhou na Meta não ocupa vaga na cota do dia')]
+    public function testFalhaNaoOcupaACota(): void
+    {
+        $this->conexao->atualizarDaMeta('Escritório', 'GREEN', 1, false);
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        $usuario = $this->colaboradorDe($this->tenant);
+        $this->meta->falha = new FalhaNaMeta(131026, 'undeliverable', 400);
+        $this->enviar()->executar($usuario, $this->tenant, (int) $this->conversa('-3 days', '5561999990001')->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+        $this->meta->falha = null;
+
+        $mensagem = $this->enviar()->executar($usuario, $this->tenant, (int) $this->conversa('-3 days', '5561999990002')->getId(), (int) $modelo->getId(), ['Bia', '21/12']);
+
+        self::assertSame(SituacaoDaMensagem::Enviada, $mensagem->getSituacao());
+    }
+
+    #[TestDox('Conversa de outro escritório não é bloqueada nem desbloqueada')]
+    public function testBloqueioDeOutroEscritorio(): void
+    {
+        $conversa = $this->conversa('-1 hour');
+        [$outro] = $this->escritorioConectado('PN-OUTRO', 'WABA-OUTRO');
+        $primarioDoOutro = $this->primarioDe($outro);
+
+        foreach (['bloquear', 'desbloquear'] as $acao) {
+            try {
+                $this->bloqueio()->{$acao}($primarioDoOutro, $outro, (int) $conversa->getId());
+                self::fail('Deveria recusar: ' . $acao);
+            } catch (PedidoRecusadoNoWhatsapp) {
+            }
+        }
+        self::assertSame([], $this->meta->chamadas);
+        self::assertFalse($conversa->getContato()->estaBloqueado());
+    }
+
     private function assertRecusado(MotivoDaRecusaDoEnvio $motivo, callable $envio): void
     {
         try {
