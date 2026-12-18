@@ -162,6 +162,28 @@ final class MensagensDaCentralControllerTest extends JusPrimeWebTestCase
         self::assertSame(['ok' => true, 'mensagens' => 1, 'arquivos' => 0], $resposta);
     }
 
+    #[TestDox('Salvar no sistema: o primário cria o cliente do cartão; sem a permissão de cliente é 403')]
+    public function testSalvarContato(): void
+    {
+        $conversa = $this->conversa('5561912340000', 'Maria Souza');
+        $momento = new \DateTimeImmutable('-1 minute');
+        $cartao = MensagemDoWhatsapp::recebida($conversa, $conversa->getAtendimentoAtual(), 'wamid.' . uniqid(), TipoDeMensagem::Contato, null, $momento, $momento, null, [['nome' => 'Pedro Alves', 'telefones' => ['+5561977776666']]]);
+        $this->em->persist($cartao);
+        $this->em->flush();
+        $url = '/whatsapp/central/mensagens/' . $cartao->getId() . '/salvar-contato';
+
+        $this->entrar($this->usuario(primario: false));
+        $this->json('POST', $url, ['_token' => $this->token()]);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->entrar($this->usuario(primario: true));
+        $resposta = $this->json('POST', $url, ['_token' => $this->token(), 'cartao' => 0]);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($resposta['ok']);
+        self::assertSame('PEDRO ALVES', $resposta['cliente']['nome']);
+        self::assertSame('/clientes/' . $resposta['cliente']['id'] . '/cadastro', $resposta['cliente']['url']);
+    }
+
     #[TestDox('Conversa e mensagem de outro escritório: 404 em todas as rotas, nada muda')]
     public function testOutroEscritorioNaoExiste(): void
     {
@@ -186,6 +208,7 @@ final class MensagensDaCentralControllerTest extends JusPrimeWebTestCase
             [$m . '/destaque', ['valor' => true]],
             [$m . '/apagar', []],
             [$m . '/apagar-arquivo', []],
+            [$m . '/salvar-contato', []],
         ];
         foreach ($pedidos as [$url, $corpo]) {
             $this->json('POST', $url, ['_token' => $token] + $corpo);
@@ -224,7 +247,7 @@ final class MensagensDaCentralControllerTest extends JusPrimeWebTestCase
         $sessaoExpirada = static::getContainer()->get(TranslatorInterface::class)->trans('whatsapp.recusa.sessao_expirada');
         self::assertNotSame('whatsapp.recusa.sessao_expirada', $sessaoExpirada);
         $c = '/whatsapp/central/conversas/' . $conversa->getId();
-        foreach ([$c . '/arquivos', $c . '/contato', $c . '/encaminhar', $c . '/apagar-mensagens-do-contato', '/whatsapp/central/mensagens/1/importante', '/whatsapp/central/mensagens/1/destaque', '/whatsapp/central/mensagens/1/apagar', '/whatsapp/central/mensagens/1/apagar-arquivo'] as $url) {
+        foreach ([$c . '/arquivos', $c . '/contato', $c . '/encaminhar', $c . '/apagar-mensagens-do-contato', '/whatsapp/central/mensagens/1/importante', '/whatsapp/central/mensagens/1/destaque', '/whatsapp/central/mensagens/1/apagar', '/whatsapp/central/mensagens/1/apagar-arquivo', '/whatsapp/central/mensagens/1/salvar-contato'] as $url) {
             $this->client->request('POST', $url, [], [], ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], '{}');
             self::assertResponseStatusCodeSame(403, $url);
             self::assertStringNotContainsString($sessaoExpirada, (string) $this->client->getResponse()->getContent(), 'barrado pela guarda da B5, antes do token: ' . $url);

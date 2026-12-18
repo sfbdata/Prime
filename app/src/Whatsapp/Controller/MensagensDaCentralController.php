@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Controller;
 
+use App\Cliente\Exception\CadastroInvalidoException;
+use App\Cliente\Exception\SemPermissaoParaEditarClienteException;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Exception\ConversaDeOutroResponsavel;
@@ -21,6 +23,7 @@ use App\Whatsapp\UseCase\EncaminharMensagensDaCentralUseCase;
 use App\Whatsapp\UseCase\EnviarArquivosDaCentralUseCase;
 use App\Whatsapp\UseCase\EnviarContatoDaCentralUseCase;
 use App\Whatsapp\UseCase\MarcarMensagemDaCentralUseCase;
+use App\Whatsapp\UseCase\SalvarContatoRecebidoUseCase;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -129,6 +132,37 @@ final class MensagensDaCentralController extends AbstractController
         }
 
         return $this->responder($tenant, static fn (): array => [$apagar->mensagem($usuario, $tenant, $id)]);
+    }
+
+    /** "Salvar no sistema" do cartão de contato recebido (F63): a pessoa do cartão vira cliente do escritório. */
+    #[Route('/mensagens/{id}/salvar-contato', name: 'whatsapp_central_salvar_contato', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function salvarContato(int $id, Request $request, SalvarContatoRecebidoUseCase $salvar): JsonResponse
+    {
+        [$usuario, $tenant] = $this->acesso->exigir();
+        $corpo = $this->corpo($request);
+        if (null === $corpo) {
+            return $this->sessaoExpirada();
+        }
+
+        try {
+            $cliente = $salvar->executar($usuario, $tenant, $id, (int) ($corpo['cartao'] ?? 0));
+        } catch (MensagemNaoEncontrada $e) {
+            return self::erro($e->getMessage(), Response::HTTP_NOT_FOUND);
+        } catch (ConversaDeOutroResponsavel|SemPermissaoParaEditarClienteException $e) {
+            return self::erro($e->getMessage(), Response::HTTP_FORBIDDEN);
+        } catch (CadastroInvalidoException|\InvalidArgumentException $e) {
+            if ($e instanceof ORMInvalidArgumentException) {
+                throw $e;
+            }
+
+            return self::erro($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return new JsonResponse(['ok' => true, 'cliente' => [
+            'id' => $cliente->getId(),
+            'nome' => $cliente->getNomeExibicao(),
+            'url' => $this->generateUrl('cliente_cadastro', ['id' => $cliente->getId()]),
+        ]]);
     }
 
     #[Route('/mensagens/{id}/apagar-arquivo', name: 'whatsapp_central_apagar_arquivo', requirements: ['id' => '\d+'], methods: ['POST'])]

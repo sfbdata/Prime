@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Whatsapp\Integration;
 
+use App\Cliente\Exception\SemPermissaoParaEditarClienteException;
 use App\Entity\Auth\User;
 use App\Entity\Auth\UserTenant;
 use App\Entity\Tenant\Tenant;
@@ -46,6 +47,7 @@ use App\Whatsapp\UseCase\EnviarArquivosDaCentralUseCase;
 use App\Whatsapp\UseCase\EnviarContatoDaCentralUseCase;
 use App\Whatsapp\UseCase\EnviarMensagemDoWhatsappUseCase;
 use App\Whatsapp\UseCase\MarcarMensagemDaCentralUseCase;
+use App\Whatsapp\UseCase\SalvarContatoRecebidoUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -65,6 +67,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[CoversClass(EnviarContatoDaCentralUseCase::class)]
 #[CoversClass(EncaminharMensagensDaCentralUseCase::class)]
 #[CoversClass(MarcarMensagemDaCentralUseCase::class)]
+#[CoversClass(SalvarContatoRecebidoUseCase::class)]
 #[CoversClass(ApagarMensagemDaCentralUseCase::class)]
 #[CoversClass(ApagarMensagensDoContatoUseCase::class)]
 #[CoversClass(SaidaDaCentral::class)]
@@ -544,6 +547,47 @@ final class MensagensDaCentralTest extends KernelTestCase
         $notas = $this->mensagensDe($destino, DirecaoDaMensagem::Nota);
         self::assertCount(1, $notas);
         self::assertSame(ApagarMensagemDaCentralUseCase::NOTA_DO_ARQUIVO_ENCAMINHADO_APAGADO, $notas[0]->getTexto());
+    }
+
+    #[TestDox('Salvar no sistema (F63): o cartão recebido vira cliente, com nota na conversa e trilha sem nome nem número')]
+    public function testSalvarContatoRecebido(): void
+    {
+        $primario = $this->usuario(primario: true);
+        $momento = new \DateTimeImmutable('-3 minutes');
+        $cartao = MensagemDoWhatsapp::recebida($this->conversa, $this->conversa->getAtendimentoAtual(), 'wamid.' . uniqid(), TipoDeMensagem::Contato, null, $momento, $momento, null, [['nome' => 'João da Silva', 'telefones' => ['+55 61 98888-7777']]]);
+        $this->em->persist($cartao);
+        $this->em->flush();
+
+        $cliente = $this->servico(SalvarContatoRecebidoUseCase::class)->executar($primario, $this->tenant, (int) $cartao->getId());
+
+        self::assertSame('JOÃO DA SILVA', $cliente->getNomeExibicao(), 'o cadastro guarda o nome em maiúsculas, como os outros');
+        self::assertSame('+5561988887777', $cliente->getTelefoneCelular());
+        self::assertSame('+5561988887777', $cliente->getWhatsapp());
+        self::assertSame($this->tenant->getId(), $cliente->getTenant()?->getId());
+        $notas = $this->mensagensDe($this->conversa, DirecaoDaMensagem::Nota);
+        self::assertCount(1, $notas);
+        self::assertSame('Contato salvo no sistema: João da Silva, +5561988887777.', $notas[0]->getTexto());
+        self::assertSame(['mensagem_id' => $cartao->getId(), 'cliente_id' => $cliente->getId()], $this->evento('contato_salvo_no_sistema')?->getDados());
+    }
+
+    #[TestDox('Salvar no sistema: sem a permissão de criar cliente é recusado; mensagem que não é cartão também')]
+    public function testSalvarContatoRecusado(): void
+    {
+        $momento = new \DateTimeImmutable('-3 minutes');
+        $cartao = MensagemDoWhatsapp::recebida($this->conversa, $this->conversa->getAtendimentoAtual(), 'wamid.' . uniqid(), TipoDeMensagem::Contato, null, $momento, $momento, null, [['nome' => 'João', 'telefones' => ['+5561988887777']]]);
+        $this->em->persist($cartao);
+        $this->em->flush();
+        $salvar = $this->servico(SalvarContatoRecebidoUseCase::class);
+
+        try {
+            $salvar->executar($this->usuario(primario: false), $this->tenant, (int) $cartao->getId());
+            self::fail('Sem permissão de cliente não cria.');
+        } catch (SemPermissaoParaEditarClienteException) {
+        }
+
+        $texto = $this->recebida($this->conversa, 'Oi', '-1 minute');
+        $this->expectExceptionObject(new \InvalidArgumentException('Esta mensagem não traz um contato para salvar.'));
+        $salvar->executar($this->usuario(primario: false, permissoes: [SalvarContatoRecebidoUseCase::CAPACIDADE]), $this->tenant, (int) $texto->getId());
     }
 
     #[TestDox('B6: conversa de outro escritório não existe')]
