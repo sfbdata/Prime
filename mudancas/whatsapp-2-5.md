@@ -8,6 +8,7 @@ tipo: interno
 - Tabela nova `whatsapp_modelo` e coluna `whatsapp_mensagem.modelo_id` (migration `Version20261218140000`), apagadas na purga do escritório.
 - Inclui o contrato do envio de texto do PR 2.2 (commit escolhido do `whatsapp-2-2`).
 - O modelo de mensagem do WhatsApp entra na auditoria (`Auditavel`), como a conexão: edição e situação dada pela Meta; os carimbos `situacaoDaMetaEm`, `sincronizadoEm` e `atualizadoEm` ficam de fora.
+- A tabela `whatsapp_modelo` fica fora do backup do escritório: é cópia da conta na Meta, e a sincronização a traz de volta. O aviso de situação do modelo atualiza o modelo guardado e também entra na trilha da conta (PR 4.1).
 
 ## Para o cliente
 - Preparação dos modelos de mensagem do WhatsApp: o sistema já sabe criar os modelos que a Meta aprova, enviar um modelo para retomar a conversa depois de 24 horas, bloquear um contato e registrar quem pediu para sair das mensagens em massa. As telas para usar isso chegam numa próxima versão.

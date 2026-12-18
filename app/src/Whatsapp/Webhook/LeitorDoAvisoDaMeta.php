@@ -13,7 +13,8 @@ use App\Whatsapp\Enum\TipoDeMensagem;
  *
  * Tudo vem de fora: cada campo é conferido pelo tipo e cortado no tamanho da coluna, e o que não tem a forma esperada é
  * ignorado sem derrubar o resto do corpo. A situação dos modelos (`message_template_status_update`, PR 2.5) sai por
- * {@see self::lerSituacoesDeModelo()}; os outros campos (`account_update`, qualidade) são do PR 4.1 e aqui são ignorados.
+ * {@see self::lerSituacoesDeModelo()}, que atualiza o modelo guardado; os campos da conta (`account_update`, limite e os
+ * mesmos avisos de modelo, para a trilha) são lidos pelo {@see LeitorDosAvisosDaConta} (PR 4.1).
  */
 final class LeitorDoAvisoDaMeta
 {
