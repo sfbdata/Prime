@@ -6,20 +6,26 @@
 {% set _df = 'menu.usuario.configuracoes.duas_etapas.' %}
 {% set _ativa = app.user.temDoisFatores %}
 {% set _restam = app.user.quantosCodigosDeRecuperacao %}
+{# Forma da segunda etapa (spec entrada-google-apple-codigo-por-email): o Master só usa o aplicativo e não vê a escolha. #}
+{% set _forma = app.user.formaDaSegundaEtapa.value %}
+{% set _master = 'ROLE_SUPER_ADMIN' in app.user.roles %}
 {# Partes da frase em volta do número que o JS troca (o § marca o lugar do {n}). #}
 {% set _partes = (_df ~ 'restantes')|trans({n: '§'})|split('§', 2) %}
+{% set _partes_email = (_df ~ 'restantes_email')|trans({n: '§'})|split('§', 2) %}
 <div class="bjcf-sec" data-bjcf-sec="entrada">
     <div class="bjcf-t">{{ (_df ~ 'titulo')|trans }}</div>
     <div class="bjcf-fb-texto">{{ (_df ~ 'texto')|trans }}</div>
     <div class="bjcf-fb" data-df-cartao data-email="{{ app.user.email }}" data-estado="{{ _ativa ? 'ativa' : 'desativada' }}"
          data-url-ativacao="{{ path('app_profile_duas_etapas_ativacao') }}" data-url-confirmar="{{ path('app_profile_duas_etapas_ativacao_confirmar') }}"
-         data-url-desativar="{{ path('app_profile_duas_etapas_desativar') }}" data-url-codigos="{{ path('app_profile_duas_etapas_codigos') }}">
+         data-url-desativar="{{ path('app_profile_duas_etapas_desativar') }}" data-url-codigos="{{ path('app_profile_duas_etapas_codigos') }}"
+         data-forma="{{ _forma }}" data-master="{{ _master ? '1' : '0' }}"
+         data-url-email-enviar="{{ path('app_profile_duas_etapas_email_enviar') }}" data-url-email-confirmar="{{ path('app_profile_duas_etapas_email_confirmar') }}">
         <div class="bjcf-fb-cab">
             <span class="bjcf-fb-icone" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
             <div class="bjcf-fb-nome">
                 <b>{{ (_df ~ 'nome')|trans }}</b>
                 <div class="bjcf-fb-estado">
-                    <span data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-df-quando>{{ _ativa ? (_df ~ 'ativada_em')|trans({data: app.user.doisFatoresAtivadoEm|data}) : '' }}</span></span>
+                    <span data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}><i class="bi bi-check-circle" aria-hidden="true"></i> <span data-df-quando>{{ _ativa ? (_df ~ 'ativada_em')|trans({data: app.user.doisFatoresAtivadoEm|data}) : '' }}</span> <span data-df-forma-nome>{{ _ativa ? (_df ~ 'forma_' ~ _forma)|trans : '' }}</span></span>
                     <span data-df-mostra="desativada"{{ _ativa ? ' hidden' : '' }}>{{ (_df ~ 'desativada')|trans }}</span>
                 </div>
             </div>
@@ -27,7 +33,7 @@
             <button type="button" class="bjcf-fb-b bjcf-fb-azul" data-df="ativar" data-df-mostra="desativada"{{ _ativa ? ' hidden' : '' }}><i class="bi bi-shield-check" aria-hidden="true"></i>{{ (_df ~ 'ativar')|trans }}</button>
         </div>
         <div class="bjcf-df-codigos" data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}>
-            <span class="bjcf-df-restam">{{ _partes[0] }}<b data-df-restam class="{{ _restam > 2 ? '' : 'bjcf-df-poucos' }}">{{ _restam }}</b>{{ _partes[1] ?? '' }}</span>
+            <span class="bjcf-df-restam">{{ _partes[0] }}<b data-df-restam class="{{ _restam > 2 ? '' : 'bjcf-df-poucos' }}">{{ _restam }}</b><span data-df-sufixo data-aplicativo="{{ _partes[1] ?? '' }}" data-email="{{ _partes_email[1] ?? '' }}">{{ _forma == 'email' ? (_partes_email[1] ?? '') : (_partes[1] ?? '') }}</span></span>
             <button type="button" class="bjcf-fb-b" data-df="novos"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ (_df ~ 'novos')|trans }}</button>
         </div>
         <div class="bjcf-fb-msg" role="status" data-df-msg hidden></div>

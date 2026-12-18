@@ -122,6 +122,10 @@ perfil:
         sem_ativacao: Comece a ativação de novo.
         tentativas: 'Muitas tentativas. Tente de novo em {minutos, plural, one {# minuto} other {# minutos}}.'
         indisponivel: A verificação em duas etapas está indisponível no momento. Tente mais tarde.
+        so_aplicativo: 'Na conta do Master, a verificação em duas etapas é só pelo aplicativo autenticador.'
+        outra_forma: 'Esta conta usa o aplicativo autenticador: use o código do aplicativo.'
+        envio_limite: 'Limite de códigos por e-mail alcançado. Tente de novo em {minutos, plural, one {# minuto} other {# minutos}}.'
+        envio_falhou: 'Não conseguimos enviar o código agora. Tente reenviar em instantes.'
     # Modal de confirmação do "Sair de todos os aparelhos" (sem desenho; aprovado pelo Samuel em 05/11/2026).
     sair_todos:
         titulo: Sair de todos os aparelhos

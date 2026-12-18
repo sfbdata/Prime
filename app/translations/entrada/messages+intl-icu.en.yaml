@@ -27,13 +27,23 @@ entrada:
         token: The page was open for too long. Try again.
         google_falhou: Could not sign in with Google. Try again.
         indisponivel: Two-step verification is unavailable right now. Try again later.
+        # Code by email (spec entrada-google-apple-codigo-por-email).
+        codigo_errado_email: Incorrect or expired code. Use the latest code sent to your email.
+        reenviado: 'We sent a new code to {destino}. The previous one no longer works.'
+        envio_espere: 'Wait {segundos, plural, one {# second} other {# seconds}} to ask for another code.'
+        envio_limite: 'Email code limit reached. Use a recovery code or try again in {minutos, plural, one {# minute} other {# minutes}}.'
+        envio_falhou: 'We could not send the code to your email. Try resending or use a recovery code.'
         # The code window (design 10 - Login - VS 11.12.26, BJ2FA.pedir).
         janela:
             titulo: Two-step verification
             sub_senha: Password checked. Now the code from your authenticator app.
             sub_google: Google account checked. Now the code from your authenticator app.
+            sub_senha_email: Password checked. Now the code we sent to your email.
+            sub_google_email: Google account checked. Now the code we sent to your email.
             sub: One more step to confirm it is you.
             texto_codigo: Open the authenticator app and type the six-digit code for the BlueJus account.
+            texto_email: 'We sent a six-digit code to {destino}. It is valid for up to 10 minutes.'
+            reenviar: Resend code
             rotulo_codigo: SIX-DIGIT CODE
             texto_recuperacao: Type one of the recovery codes you saved when turning verification on. Each code works once.
             rotulo_recuperacao: RECOVERY CODE
@@ -166,6 +176,9 @@ entrada:
             troca_em_um: The code changes in 1 second.
             usar_recuperacao: 'I do not have my phone: use a recovery code'
             voltar_ao_codigo: Back to the app code
+            voltar_ao_codigo_email: Back to the email code
+            reenviar_em: 'You can ask for another code in {segundos} s.'
+            sem_reenvio: 'You already asked for every code allowed for this sign-in. Use the latest one or a recovery code.'
         passo:
             recuperar: Recover password
             enviar_codigo: Send code

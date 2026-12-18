@@ -14,7 +14,7 @@ function elemento(extra = {}) {
 
     return {
         value: '', textContent: '', hidden: false, disabled: false, offsetParent: {}, dataset: {}, isConnected: true, focado: 0,
-        classes: [], get classList() { return { add: (c) => this.classes.push(c) }; },
+        classes: [], get classList() { return { add: (c) => this.classes.push(c), remove: (c) => { this.classes = this.classes.filter((k) => k !== c); } }; },
         addEventListener(tipo, f) { (ouvintes[tipo] ||= []).push(f); },
         async disparar(tipo, evento = {}) {
             const e = { impedido: false, parado: false, preventDefault() { this.impedido = true; }, stopImmediatePropagation() { this.parado = true; }, ...evento };
@@ -29,17 +29,18 @@ function elemento(extra = {}) {
     };
 }
 
-function ambiente(respostas = [], segundo = 1000) {
+// `email`: o dataset da janela na forma e-mail (spec entrada-google-apple-codigo-por-email).
+function ambiente(respostas = [], segundo = 1000, email = null) {
     const blocoCodigo = elemento(); blocoCodigo.setAttribute('data-2f-modo', 'codigo');
     const blocoRecuperacao = elemento({ hidden: true }); blocoRecuperacao.setAttribute('data-2f-modo', 'recuperacao');
     const relogio = elemento(); relogio.setAttribute('data-2f-modo', 'codigo');
     const x = elemento(); const cancelar = elemento();
     const ids = {
         lg2fCodigo: elemento(), lg2fRecuperacao: elemento(), lg2fErro: elemento({ hidden: true }), lg2fRelogio: relogio,
-        lg2fTroca: elemento(), lg2fEntrar: elemento(), lgErro: elemento({ hidden: true }), lgSenha: elemento(), lgCartao: elemento(), lg2fCancelar: elemento(),
+        lg2fTroca: elemento(), lg2fEntrar: elemento(), lg2fReenviar: email ? elemento() : undefined, lg2fReenviarForm: elemento(), lgErro: elemento({ hidden: true }), lgSenha: elemento(), lgCartao: elemento(), lg2fCancelar: elemento(),
         lg2fForm: elemento({ action: '/login/segunda-etapa', querySelector: () => ({ value: 'token-ficticio' }) }),
         lg2f: elemento({
-            dataset: { cancelar: '/login/segunda-etapa/cancelar' },
+            dataset: { cancelar: '/login/segunda-etapa/cancelar', ...(email || {}) },
             querySelectorAll: (s) => ({ '[data-2f-modo]': [blocoCodigo, blocoRecuperacao, relogio], '[data-2f-cancelar]': [x, cancelar] }[s] || [x, ids.lg2fCodigo, cancelar, ids.lg2fEntrar]),
         }),
     };
@@ -227,4 +228,64 @@ test('voltar do navegador com a página do cache pergunta de novo ao servidor', 
     assert.deepEqual(a.destinos, []);
     await a.janela.disparar('pageshow', { persisted: true });
     assert.deepEqual(a.destinos, ['recarregou']);
+});
+
+/* ----------------------------------- forma e-mail (spec entrada-google-apple-codigo-por-email) ----- */
+const EMAIL = (falta = '60', pode = '1') => ({ forma: 'email', reenviar: '/login/segunda-etapa/reenviar', reenvioFalta: falta, podeReenviar: pode });
+
+test('forma e-mail: sem o contador de trinta segundos; o reenvio espera o que o servidor disse', () => {
+    const a = ambiente([], 1000, EMAIL('42'));
+    assert.equal(a.ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.reenviar_em:{"segundos":42}');
+    assert.equal(a.ids.lg2fReenviar.disabled, true);
+    assert.equal(a.ids.lg2fReenviar.hidden, false);
+    const livre = ambiente([], 1000, EMAIL('0'));
+    assert.equal(livre.ids.lg2fRelogio.textContent, '');
+    assert.equal(livre.ids.lg2fReenviar.disabled, false);
+});
+
+test('forma e-mail: sem reenvios restantes, o botão some e o relógio explica', () => {
+    const a = ambiente([], 1000, EMAIL('0', '0'));
+    assert.equal(a.ids.lg2fReenviar.hidden, true);
+    assert.equal(a.ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.sem_reenvio');
+});
+
+test('forma e-mail: reenviar manda outro código, avisa e volta a esperar', async () => {
+    const a = ambiente([{ ok: true, mensagem: 'Enviamos um código novo', reenvioFalta: 60, podeReenviar: true }], 1000, EMAIL('0'));
+    a.ids.lg2fCodigo.value = '12';
+    const e = await a.ids.lg2fReenviar.disparar('click');
+    assert.ok(e.impedido, 'sem JavaScript seria o formulário; com ele, o envio é por aqui');
+    assert.deepEqual(a.envios, [{ url: '/login/segunda-etapa/reenviar', corpo: '', token: 'token-ficticio' }]);
+    assert.equal(a.ids.lg2fErro.textContent, 'Enviamos um código novo');
+    assert.ok(a.ids.lg2fErro.classes.includes('bj2f__erro--aviso'));
+    assert.equal(a.ids.lg2fCodigo.value, '');
+    assert.equal(a.ids.lg2fReenviar.disabled, true);
+    assert.equal(a.ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.reenviar_em:{"segundos":60}');
+});
+
+test('forma e-mail: a recusa do reenvio não fecha a janela; o limite esconde o botão', async () => {
+    const a = ambiente([{ erro: 'espere', mensagem: 'Aguarde', reenvioFalta: 30 }, { erro: 'limite', mensagem: 'Limite' }], 1000, EMAIL('0'));
+    await a.ids.lg2fReenviar.disparar('click');
+    assert.equal(a.ids.lg2fErro.textContent, 'Aguarde');
+    assert.ok(!a.ids.lg2fErro.classes.includes('bj2f__erro--aviso'));
+    assert.equal(a.ids.lg2fRelogio.textContent, 'entrada.js.duas_etapas.reenviar_em:{"segundos":30}');
+    assert.ok(a.ids.lg2f.isConnected);
+    a.ids.lg2fReenviar.disabled = false;
+    await a.ids.lg2fReenviar.disparar('click');
+    assert.equal(a.ids.lg2fErro.textContent, 'Limite');
+    assert.equal(a.ids.lg2fReenviar.hidden, true);
+});
+
+test('forma e-mail: pendência vencida no reenvio fecha a janela e avisa no cartão', async () => {
+    const a = ambiente([{ erro: 'expirada', mensagem: 'Entre com a senha de novo.' }], 1000, EMAIL('0'));
+    await a.ids.lg2fReenviar.disparar('click');
+    assert.equal(a.ids.lg2f.isConnected, false);
+    assert.equal(a.ids.lgErro.textContent, 'Entre com a senha de novo.');
+});
+
+test('forma e-mail: na recuperação, o link de volta fala do código do e-mail', async () => {
+    const a = ambiente([], 1000, EMAIL());
+    await a.ids.lg2fTroca.disparar('click');
+    await a.ids.lg2fTroca.disparar('click');
+    await a.ids.lg2fTroca.disparar('click');
+    assert.equal(a.ids.lg2fTroca.textContent, 'entrada.js.duas_etapas.voltar_ao_codigo_email');
 });

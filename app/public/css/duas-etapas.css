@@ -25,6 +25,10 @@
 .bj2f__entrada:focus-visible{border-color:#0a6fa0; box-shadow:0 0 0 2px rgba(10,111,160,.25)}
 .bj2f__entrada[aria-invalid="true"]{border-color:#a3232b}
 .bj2f__erro{font-size:13px; color:#a3232b; font-weight:bold; margin-top:8px}
+.bj2f__erro--aviso{color:#1e7b45}
+.bj2f__reenviar{display:inline-flex; align-items:center; gap:6px}
+.bj2f__reenviar:disabled{color:#8aa0ad; cursor:default}
+.bj2f__reenviar[hidden]{display:none}
 .bj2f__relogio{font-size:12.5px; color:#4a6373; margin-top:10px}
 .bj2f__troca{margin-top:12px; border:none; background:none; padding:0; font:inherit; font-size:13px; font-weight:bold; color:#0a6fa0; cursor:pointer; text-align:left}
 
@@ -52,3 +56,10 @@
 .bj2f__guarde{font-size:14px; color:#1f3644; margin:0 0 10px}
 .bj2f__codigos{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; background:#f7f9fb; border:1px solid #e3eaef; border-radius:4px; padding:12px}
 .bj2f__codigos > span{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; letter-spacing:.06em; text-align:center; color:#1f3644}
+
+/* Escolha da forma na ativação (spec entrada-google-apple-codigo-por-email): sem desenho próprio, com os valores da janela. */
+.bj2f__formas{display:flex; flex-direction:column; gap:8px}
+.bj2f__forma{display:flex; gap:10px; align-items:flex-start; border:1px solid #d6e0e7; border-radius:4px; padding:10px 12px; cursor:pointer; font-size:13.5px; color:#34505f; line-height:1.45}
+.bj2f__forma:has(input:checked){border-color:#0a6fa0; background:#f2f8fb}
+.bj2f__forma input{margin-top:3px; accent-color:#0a6fa0}
+.bj2f__forma b{display:block; font-size:14px; color:#1f3644; margin-bottom:2px}
