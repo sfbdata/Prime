@@ -233,3 +233,15 @@ whatsapp:
                 titulo: Invalid format.
                 descricao: 'The code has two letters and three digits, like {exemplo}. Ask the client to copy exactly what they received.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+    # Alert tab (F121, F122, C28; PR 5.2). Notices and refusals of the tab's JSON routes.
+    alerta:
+        aviso:
+            mais_antigo_substituido: 'The oldest template, {nome}, was replaced.'
+        recusa:
+            so_primario: Only the office's WhatsApp owner can use the Alert tab.
+            modelo_nao_encontrado: Template not found.
+            nome_vazio: Give the template a name.
+            nome_longo: 'The template name has at most {maximo} characters.'
+            texto_vazio: Write the alert text.
+            texto_longo: 'The alert text has at most {maximo} characters.'
+            numero_invalido: Invalid scammer number. Check the area code and digits.

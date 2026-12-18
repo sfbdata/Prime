@@ -490,6 +490,7 @@ final class PurgarEscritorioUseCase
         // antes da conexão; os arquivos saem com o diretório do escritório (`uploads/pastas/whatsapp/<tenantId>/`): a
         // categoria é isolada. A trilha e os ids de aviso recebidos saem junto (nenhum dos dois guarda texto de mensagem).
         ['whatsapp_trilha', 'tenant_id = :tenant'],
+        ['whatsapp_modelo_de_alerta', 'tenant_id = :tenant'],
         ['whatsapp_anexo', 'tenant_id = :tenant'],
         ['whatsapp_mensagem', 'tenant_id = :tenant'],
         // Os modelos (PR 2.5) depois das mensagens, que apontam para eles.
