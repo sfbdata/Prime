@@ -30,7 +30,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * 1. Boas-vindas: na primeira mensagem do cliente no atendimento (reação não conta), se ligada; uma por atendimento.
  * 2. Aviso de ausência: se ligado e a mensagem chegou fora do horário, no fuso do escritório; uma vez por atendimento
  *    (a trilha guarda o atendimento, conferido com a corrente do escritório travada).
- * 3. Nada sai para contato bloqueado ou descadastrado, nem em resposta a uma reação. A janela de 24 horas está aberta
+ * 3. Nada sai para contato bloqueado, nem em resposta a uma reação. O descadastrado recebe: o descadastro só o tira
+ *    dos envios em massa, a conversa individual segue (B15). A janela de 24 horas está aberta
  *    (o cliente acabou de escrever), então não dependem de modelo aprovado.
  * 4. As duas saem como texto do escritório, sem autor, pela fila de envio; a segunda uns segundos depois. Não contam
  *    como resposta da equipe: a conversa continua na fila até alguém assumir.
@@ -60,8 +61,7 @@ final readonly class MensagensAutomaticas
     public function responder(Tenant $tenant, ConversaDoWhatsapp $conversa, AtendimentoDoWhatsapp $atendimento, TipoDeMensagem $tipo, \DateTimeImmutable $momento): void
     {
         $configuracao = $this->configuracoes->doEscritorio($tenant);
-        $contato = $conversa->getContato();
-        if (null === $configuracao || TipoDeMensagem::Reacao === $tipo || $contato->estaDescadastrado() || null !== $this->guarda->motivoParaTexto($conversa)) {
+        if (null === $configuracao || TipoDeMensagem::Reacao === $tipo || null !== $this->guarda->motivoParaTexto($conversa)) {
             return;
         }
 

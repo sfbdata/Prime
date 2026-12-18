@@ -100,8 +100,8 @@ final class MensagensAutomaticasTest extends KernelTestCase
         self::assertCount(1, $this->saidas($tenant));
     }
 
-    #[TestDox('Contato descadastrado não recebe automática, nem a boas-vindas nem a ausência')]
-    public function testDescadastradoNaoRecebe(): void
+    #[TestDox('Contato descadastrado recebe a automática: o descadastro só vale para o envio em massa (B15)')]
+    public function testDescadastradoRecebe(): void
     {
         [$tenant] = $this->escritorioConectado('PN-A', 'WABA-A');
         $this->configurar($tenant, DiasDeAtendimento::SegundaASexta, '09:00', '18:00', ligadas: false);
@@ -115,10 +115,11 @@ final class MensagensAutomaticasTest extends KernelTestCase
         $this->em->flush();
         $this->receber('wamid.2', 'Oi de novo', $hora + 60);
 
-        self::assertSame([], $this->saidas($tenant));
+        self::assertSame([MensagensAutomaticas::AUSENCIA], $this->acoesDaTrilha($tenant), 'a boas-vindas já passou (primeira mensagem, desligada); a ausência sai');
+        self::assertCount(1, $this->saidas($tenant));
     }
 
-    #[TestDox('Desligadas, ou contato bloqueado ou descadastrado: nada sai')]
+    #[TestDox('Desligadas, ou contato bloqueado: nada sai')]
     public function testDesligadasOuContatoBloqueado(): void
     {
         [$tenant] = $this->escritorioConectado('PN-A', 'WABA-A');
