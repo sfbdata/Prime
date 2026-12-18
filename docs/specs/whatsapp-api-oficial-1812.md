@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1, B2 e B3 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1, B2 e B3 aprovadas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -158,6 +158,7 @@ sobrevive à troca de número.
 | `boas_vindas_ligada`, `ausencia_ligada` | bool | C10, C11 |
 | `boas_vindas_texto`, `ausencia_texto` | text | C10, C11, com as 10 variáveis de C12 |
 | `atualizada_por_id`, `atualizada_em` | usuário, data | trilha |
+| `liberado_pelo_master` | bool, padrão false | A17: a liberação por escritório (o Master liga) |
 
 ### 4.2 Contato, conversa e mensagens (PR 2.1)
 
@@ -454,7 +455,7 @@ Achados graves do protótipo. A implementação corrige sempre, e a conferência
 
 ### A. O Coordenador decide pela recomendação (implementação, segurança, regra da Meta)
 
-A1 a A16 decididas pelo Coordenador em 18/12, como recomendado (registro em `bluejus-coordenacao/decisoes-whatsapp-1812.md`).
+A1 a A18 decididas pelo Coordenador em 18/12 (A17 e A18 no PR 1.1), como recomendado (registro em `bluejus-coordenacao/decisoes-whatsapp-1812.md`).
 
 | # | Assunto | Recomendação | Origem |
 |---|---|---|---|
@@ -474,6 +475,8 @@ A1 a A16 decididas pelo Coordenador em 18/12, como recomendado (registro em `blu
 | A14 | Etiqueta criada e equipe fixa | etiqueta fica salva; equipe = usuários ativos do escritório | mapa 3.7, 3.8 |
 | A15 | Defeitos pequenos | filtros "Em atendimento" e "Aguardando" com regras diferentes; confirmação para desconectar, descadastrar e apagar arquivo; dica de "Mostrar finalizadas", "Nunca pagamos por chave PIX" e "Alerta de segurança concluída" corrigidos; acentos; travessão como vazio vira "Não informado"; `K.almod`; classe `waIn`; largura da lista no `@media 860px`; busca filtra ao digitar; "Horário e mensagens automáticas" só para o primário | inventário, mapa 5.2 |
 | A16 | Preferências e rascunho | ficam no navegador, como no desenho | §4.7 |
+| A17 | Onde mora a liberação por escritório | coluna `liberado_pelo_master` em `whatsapp_configuracao` (molde `ConfiguracaoDeInteligencia::liberadaPeloMaster`), sem tabela nova; o Master liga numa aba "WhatsApp" do painel, no molde da aba Voto | §4.1, PR 1.1 |
+| A18 | Produto das rotas `whatsapp_` | `'whatsapp_' => ['expediente']` no `CatalogoDeProdutos`, sem produto novo e sem mexer no CHECK da `contratacao`; quem trava é a chave do Master com a liberação. Se o WhatsApp virar plano pago à parte, é decisão comercial do Samuel depois | PR 1.1 |
 
 ### B. Vai ao Samuel (regra de negócio, desvio do desenho, tabelas, custo e conta na Meta)
 
