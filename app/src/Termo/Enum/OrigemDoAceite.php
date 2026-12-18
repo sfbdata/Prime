@@ -29,4 +29,10 @@ enum OrigemDoAceite: string
      * não vale como aceite; na primeira entrada, a dona do e-mail passa pelo gate dos Termos.
      */
     case CadastroNaoRatificado = 'cadastro_nao_ratificado';
+
+    /**
+     * Os quatro termos da tela "Conectar WhatsApp" (spec whatsapp-api-oficial-1812, F11 a F13, C02), com versão própria
+     * (`whatsapp-...`): não vale como aceite dos Termos de Uso, porque a versão nunca é a vigente deles.
+     */
+    case Whatsapp = 'whatsapp';
 }

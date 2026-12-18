@@ -16,11 +16,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CatalogoDeRecursos::class)]
 final class CatalogoDeRecursosTest extends TestCase
 {
-    #[TestDox('41 linhas, 40 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
+    #[TestDox('42 linhas, 41 chaves (Contribua e o atalho dividem a chave) e 2 essenciais')]
     public function testTamanhoDoCatalogo(): void
     {
-        self::assertCount(41, CatalogoDeRecursos::LINHAS);
-        self::assertCount(40, CatalogoDeRecursos::chaves());
+        self::assertCount(42, CatalogoDeRecursos::LINHAS);
+        self::assertCount(41, CatalogoDeRecursos::chaves());
         self::assertSame(2, count(array_filter(CatalogoDeRecursos::LINHAS, static fn (array $l): bool => $l['base'])));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('lista'));
         self::assertTrue(CatalogoDeRecursos::ehEssencial('meuperfil'));
@@ -41,16 +41,16 @@ final class CatalogoDeRecursosTest extends TestCase
         )));
     }
 
-    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto, a assinatura com selfie (M16.1), a facial do Ponto e o conector de I.A.: 13 Telas, 7 Menu do usuário, 13 Funções e 8 da Tela Contribuição')]
+    #[TestDox('grupos e ordem do bj-recursos.js, mais a Assinatura, o Ponto, o comprovante, os alertas, a E8, o aceite do Ponto, a assinatura com selfie (M16.1), a facial do Ponto e o conector de I.A., mais o WhatsApp: 14 Telas, 7 Menu do usuário, 13 Funções e 8 da Tela Contribuição')]
     public function testGruposEOrdem(): void
     {
         $porGrupo = array_count_values(array_column(CatalogoDeRecursos::LINHAS, 'g'));
-        self::assertSame(['Telas' => 13, 'Menu do usuário' => 7, 'Funções' => 13, 'Tela Contribuição' => 8], $porGrupo);
+        self::assertSame(['Telas' => 14, 'Menu do usuário' => 7, 'Funções' => 13, 'Tela Contribuição' => 8], $porGrupo);
         self::assertSame('dashboard', CatalogoDeRecursos::LINHAS[0]['chave']);
         self::assertSame('assinatura', CatalogoDeRecursos::LINHAS[12]['chave']);
         self::assertSame('Assinatura de documentos', CatalogoDeRecursos::titulo('assinatura'));
-        self::assertSame('assistente', CatalogoDeRecursos::LINHAS[22]['chave']);
-        self::assertSame(['Funções', 'indique', 'Indique e ganhe (recompensa por indicação)', 'bi-share', 'Painel de cupom e recompensa na tela Contribua e botão de indicação na barra', false, false], [CatalogoDeRecursos::LINHAS[20]['g'], CatalogoDeRecursos::LINHAS[20]['chave'], CatalogoDeRecursos::LINHAS[20]['t'], CatalogoDeRecursos::LINHAS[20]['ic'], CatalogoDeRecursos::LINHAS[20]['d'], CatalogoDeRecursos::LINHAS[20]['tela'], CatalogoDeRecursos::LINHAS[20]['base']], 'Indique e ganhe vem antes do Chat I.A, como no bj-recursos.js');
+        self::assertSame('assistente', CatalogoDeRecursos::LINHAS[23]['chave']);
+        self::assertSame(['Funções', 'indique', 'Indique e ganhe (recompensa por indicação)', 'bi-share', 'Painel de cupom e recompensa na tela Contribua e botão de indicação na barra', false, false], [CatalogoDeRecursos::LINHAS[21]['g'], CatalogoDeRecursos::LINHAS[21]['chave'], CatalogoDeRecursos::LINHAS[21]['t'], CatalogoDeRecursos::LINHAS[21]['ic'], CatalogoDeRecursos::LINHAS[21]['d'], CatalogoDeRecursos::LINHAS[21]['tela'], CatalogoDeRecursos::LINHAS[21]['base']], 'Indique e ganhe vem antes do Chat I.A, como no bj-recursos.js');
         self::assertSame('ponto', CatalogoDeRecursos::LINHAS[8]['chave'], 'Ponto entra nas Telas, antes do Voto');
         self::assertSame('Ponto Eletrônico', CatalogoDeRecursos::titulo('ponto'));
         self::assertTrue(CatalogoDeRecursos::LINHAS[8]['tela']);
@@ -71,12 +71,12 @@ final class CatalogoDeRecursosTest extends TestCase
             ],
             array_map(
                 static fn (array $l): array => [$l['g'], $l['chave'], $l['t'], $l['ic'], $l['d'], $l['tela'], $l['base']],
-                array_slice(CatalogoDeRecursos::LINHAS, 23, 9),
+                array_slice(CatalogoDeRecursos::LINHAS, 24, 9),
             ),
         );
         self::assertSame(
             ['Funções', 'conector_ia', 'Conector de I.A.', false, false],
-            [CatalogoDeRecursos::LINHAS[32]['g'], CatalogoDeRecursos::LINHAS[32]['chave'], CatalogoDeRecursos::LINHAS[32]['t'], CatalogoDeRecursos::LINHAS[32]['tela'], CatalogoDeRecursos::LINHAS[32]['base']],
+            [CatalogoDeRecursos::LINHAS[33]['g'], CatalogoDeRecursos::LINHAS[33]['chave'], CatalogoDeRecursos::LINHAS[33]['t'], CatalogoDeRecursos::LINHAS[33]['tela'], CatalogoDeRecursos::LINHAS[33]['base']],
             'o conector de I.A. entra por último nas Funções, depois do Ponto (spec mcp-remoto-oauth, 14.a)',
         );
         self::assertSame('Contribua', CatalogoDeRecursos::titulo('contribua'), 'título da primeira linha da chave');
@@ -123,6 +123,7 @@ final class CatalogoDeRecursosTest extends TestCase
         yield 'demais rotas de vagas seguem trabalho' => ['trabalho_externo_vagas', 'trabalho'];
         yield 'página do Contribua' => ['contribua_index', 'contribua'];
         yield 'tela do Voto' => ['voto_index', 'voto'];
+        yield 'tela do WhatsApp' => ['whatsapp_index', 'whatsapp'];
         yield 'tela do Ponto' => ['ponto_index', 'ponto'];
         yield 'batida do Ponto cai com a tela' => ['ponto_batida', 'ponto'];
         yield 'chave Escritório do Ponto cai com a tela' => ['ponto_configuracao_funcao', 'ponto'];
@@ -143,7 +144,7 @@ final class CatalogoDeRecursosTest extends TestCase
     #[TestDox('Os 8 blocos da tela Contribuição (pedido de 01/12, M1) fecham o catálogo, na ordem do desenho, sem rota e sem essencial')]
     public function testBlocosDaTelaContribuicao(): void
     {
-        $linhas = array_slice(CatalogoDeRecursos::LINHAS, 33);
+        $linhas = array_slice(CatalogoDeRecursos::LINHAS, 34);
 
         self::assertSame(['ctb-black', 'ctb-convenio', 'ctb-faq', 'ctb-quem', 'ctb-espaco', 'ctb-sug', 'ctb-apoie', 'ctb-suporte'], array_column($linhas, 'chave'));
         self::assertSame([CatalogoDeRecursos::GRUPO_CONTRIBUICAO], array_values(array_unique(array_column($linhas, 'g'))));
