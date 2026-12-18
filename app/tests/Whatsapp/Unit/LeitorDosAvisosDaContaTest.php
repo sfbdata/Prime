@@ -50,6 +50,7 @@ final class LeitorDosAvisosDaContaTest extends TestCase
         $travada = $leitor->ler(AvisoDaContaDaMeta::contaTravada('W1'))[0];
         self::assertInstanceOf(MudancaNaConta::class, $travada);
         self::assertSame(['DISABLED_UPDATE', 'DISABLE'], [$travada->evento, $travada->estadoDoBanimento]);
+        self::assertEquals(new \DateTimeImmutable('@' . AvisoDaContaDaMeta::HORA), $travada->avisoEm, 'a hora do aviso vem do entry.time');
 
         $reativada = $leitor->ler(AvisoDaContaDaMeta::contaTravada('W1', 'REINSTATE'))[0];
         self::assertInstanceOf(MudancaNaConta::class, $reativada);

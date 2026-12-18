@@ -105,14 +105,29 @@ final class ReceberAvisoDaContaTest extends KernelTestCase
         $this->em->refresh($conexao);
         self::assertSame(SituacaoDaConexao::Suspensa, $conexao->getSituacao());
 
-        $this->processar(AvisoDaContaDaMeta::contaTravada('WABA-A', 'REINSTATE'));
+        $this->processar(AvisoDaContaDaMeta::contaTravada('WABA-A', 'REINSTATE', AvisoDaContaDaMeta::HORA + 60));
         $this->em->refresh($conexao);
         self::assertSame(SituacaoDaConexao::Conectada, $conexao->getSituacao());
 
-        $this->processar(AvisoDaContaDaMeta::contaApagada('WABA-A'));
+        $this->processar(AvisoDaContaDaMeta::contaApagada('WABA-A', AvisoDaContaDaMeta::HORA + 120));
         $this->em->refresh($conexao);
         self::assertSame(SituacaoDaConexao::Suspensa, $conexao->getSituacao());
         self::assertSame(['conta_travada_pela_meta', 'conta_reativada_pela_meta', 'conta_travada_pela_meta'], $this->acoesDaTrilha($a));
+    }
+
+    #[TestDox('Aviso fora de ordem: a trava atrasada não derruba a reativação que já valeu (regra da M1)')]
+    public function testTravaAtrasadaNaoDerrubaAReativacao(): void
+    {
+        [$a, $conexao] = $this->escritorioConectado('PN-A', 'WABA-A');
+
+        $this->processar(AvisoDaContaDaMeta::contaTravada('WABA-A', 'DISABLE', AvisoDaContaDaMeta::HORA));
+        $this->processar(AvisoDaContaDaMeta::contaTravada('WABA-A', 'REINSTATE', AvisoDaContaDaMeta::HORA + 120));
+        $this->processar(AvisoDaContaDaMeta::contaTravada('WABA-A', 'DISABLE', AvisoDaContaDaMeta::HORA + 60));
+
+        $this->em->refresh($conexao);
+        self::assertSame(SituacaoDaConexao::Conectada, $conexao->getSituacao());
+        self::assertEquals(new \DateTimeImmutable('@' . (AvisoDaContaDaMeta::HORA + 120)), $conexao->getSituacaoDaMetaEm());
+        self::assertSame(['conta_travada_pela_meta', 'conta_reativada_pela_meta', 'aviso_da_meta'], $this->acoesDaTrilha($a), 'o atrasado só fica na trilha');
     }
 
     #[TestDox('O mesmo aviso reenviado pela Meta não grava duas vezes na trilha')]

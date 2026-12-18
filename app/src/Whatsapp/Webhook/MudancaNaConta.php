@@ -23,6 +23,8 @@ final readonly class MudancaNaConta
         public array $restricoes = [],
         /** `violation_info.violation_type`. */
         public ?string $violacao = null,
+        /** `entry.time` do aviso: a ordem em que a Meta mandou (os avisos chegam fora de ordem). */
+        public ?\DateTimeImmutable $avisoEm = null,
     ) {
     }
 }

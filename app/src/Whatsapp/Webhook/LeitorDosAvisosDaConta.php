@@ -48,7 +48,7 @@ final class LeitorDosAvisosDaConta
                     continue;
                 }
                 $idDoAviso = hash('sha256', json_encode([$change['field'], $wabaId, $entry['time'] ?? null, $valor], \JSON_THROW_ON_ERROR));
-                $mudanca = $this->mudanca($wabaId, $idDoAviso, $change['field'], $valor);
+                $mudanca = $this->mudanca($wabaId, $idDoAviso, $change['field'], $valor, self::hora($entry['time'] ?? null));
                 if (null !== $mudanca) {
                     $mudancas[] = $mudanca;
                 }
@@ -59,7 +59,7 @@ final class LeitorDosAvisosDaConta
     }
 
     /** @param array<mixed> $valor */
-    private function mudanca(string $wabaId, string $idDoAviso, string $campo, array $valor): MudancaDeLimite|MudancaNaConta|MudancaNoModelo|null
+    private function mudanca(string $wabaId, string $idDoAviso, string $campo, array $valor, ?\DateTimeImmutable $hora): MudancaDeLimite|MudancaNaConta|MudancaNoModelo|null
     {
         return match ($campo) {
             'phone_number_quality_update', 'business_capability_update' => new MudancaDeLimite(
@@ -69,7 +69,7 @@ final class LeitorDosAvisosDaConta
                 self::texto($valor['event'] ?? null, 40),
                 self::limite($valor),
             ),
-            'account_update' => $this->conta($wabaId, $idDoAviso, $valor),
+            'account_update' => $this->conta($wabaId, $idDoAviso, $valor, $hora),
             MudancaNoModelo::SITUACAO => $this->modelo($wabaId, $idDoAviso, $campo, $valor, 'event', 'reason'),
             MudancaNoModelo::QUALIDADE => $this->modelo($wabaId, $idDoAviso, $campo, $valor, 'new_quality_score', 'previous_quality_score'),
             MudancaNoModelo::CATEGORIA => $this->modelo($wabaId, $idDoAviso, $campo, $valor, 'new_category', 'previous_category'),
@@ -78,7 +78,7 @@ final class LeitorDosAvisosDaConta
     }
 
     /** @param array<mixed> $valor */
-    private function conta(string $wabaId, string $idDoAviso, array $valor): ?MudancaNaConta
+    private function conta(string $wabaId, string $idDoAviso, array $valor, ?\DateTimeImmutable $hora): ?MudancaNaConta
     {
         $evento = self::texto($valor['event'] ?? null, 60);
         if (null === $evento) {
@@ -94,7 +94,7 @@ final class LeitorDosAvisosDaConta
         }
         $violacao = \is_array($valor['violation_info'] ?? null) ? self::texto($valor['violation_info']['violation_type'] ?? null, 80) : null;
 
-        return new MudancaNaConta($wabaId, $idDoAviso, $evento, $banimento, $restricoes, $violacao);
+        return new MudancaNaConta($wabaId, $idDoAviso, $evento, $banimento, $restricoes, $violacao, $hora);
     }
 
     /** @param array<mixed> $valor */
@@ -161,6 +161,16 @@ final class LeitorDosAvisosDaConta
     private static function lista(mixed $valor): array
     {
         return \is_array($valor) ? array_values(array_filter($valor, 'is_array')) : [];
+    }
+
+    /** A hora do aviso (`entry.time`, segundos desde 1970), para descartar o aviso da conta que chega fora de ordem. */
+    private static function hora(mixed $valor): ?\DateTimeImmutable
+    {
+        if (!\is_int($valor) && !(\is_string($valor) && ctype_digit($valor))) {
+            return null;
+        }
+
+        return (new \DateTimeImmutable('@' . (int) $valor))->setTimezone(new \DateTimeZone(date_default_timezone_get()));
     }
 
     private static function texto(mixed $valor, int $maximo): ?string

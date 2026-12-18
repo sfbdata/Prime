@@ -31,7 +31,8 @@ use Psr\Log\LoggerInterface;
  * 2. Limite de envio: grava o número novo e, no aviso do número (`phone_number_quality_update`), lê a qualidade na Meta
  *    ANTES da transação (a qualidade do número não vem por aviso). Falha na leitura não impede o limite.
  * 3. Conta: travada (DISABLED_UPDATE com DISABLE, ou ACCOUNT_DELETED) suspende a conexão; reativada (REINSTATE) volta a
- *    conectada se o token ainda existe; restrição, violação e trava agendada só entram na trilha.
+ *    conectada. Pela regra da M1 ({@see ConexaoWhatsapp::aplicarAvisoDaMeta()}): o aviso mais velho que o último
+ *    aplicado (pela hora do aviso) é descartado. Restrição, violação e trava agendada só entram na trilha.
  * 4. Modelos: a situação, a qualidade e a categoria entram na trilha. A tabela dos modelos é do PR 2.5, que passa a
  *    gravar ali também.
  *
@@ -113,12 +114,9 @@ final readonly class ReceberAvisoDaContaUseCase
                 'violacao' => $mudanca->violacao,
             ], static fn (mixed $v): bool => null !== $v && [] !== $v);
             $acao = 'aviso_da_meta';
-            if ($travada && SituacaoDaConexao::Conectada === $conexao->getSituacao()) {
-                $conexao->suspender();
-                $acao = 'conta_travada_pela_meta';
-            }
-            if ($reativada && $conexao->reativar()) {
-                $acao = 'conta_reativada_pela_meta';
+            $antes = $conexao->getSituacao();
+            if (($travada || $reativada) && $conexao->aplicarAvisoDaMeta($travada, $mudanca->avisoEm ?? $this->relogio->now()) && $antes !== $conexao->getSituacao()) {
+                $acao = $travada ? 'conta_travada_pela_meta' : 'conta_reativada_pela_meta';
             }
             $this->trilha->acrescentar($conexao->getTenant(), CategoriaDaTrilha::Configuracao, $acao, $dados);
         });

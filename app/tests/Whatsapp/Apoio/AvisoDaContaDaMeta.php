@@ -11,12 +11,15 @@ namespace App\Tests\Whatsapp\Apoio;
  */
 final class AvisoDaContaDaMeta
 {
+    /** O `entry.time` padrão dos avisos de exemplo (segundos desde 1970). */
+    public const HORA = 1748454394;
+
     /** @param array<string, mixed> $valor */
-    public static function corpo(string $wabaId, string $campo, array $valor): string
+    public static function corpo(string $wabaId, string $campo, array $valor, int $hora = self::HORA): string
     {
         return json_encode([
             'object' => 'whatsapp_business_account',
-            'entry' => [['id' => $wabaId, 'time' => 1748454394, 'changes' => [['value' => $valor, 'field' => $campo]]]],
+            'entry' => [['id' => $wabaId, 'time' => $hora, 'changes' => [['value' => $valor, 'field' => $campo]]]],
         ], \JSON_THROW_ON_ERROR);
     }
 
@@ -37,17 +40,17 @@ final class AvisoDaContaDaMeta
         ]);
     }
 
-    public static function contaTravada(string $wabaId, string $estado = 'DISABLE'): string
+    public static function contaTravada(string $wabaId, string $estado = 'DISABLE', int $hora = self::HORA): string
     {
         return self::corpo($wabaId, 'account_update', [
             'event' => 'DISABLED_UPDATE',
             'ban_info' => ['waba_ban_state' => $estado, 'waba_ban_date' => 'April 17, 2025'],
-        ]);
+        ], $hora);
     }
 
-    public static function contaApagada(string $wabaId): string
+    public static function contaApagada(string $wabaId, int $hora = self::HORA): string
     {
-        return self::corpo($wabaId, 'account_update', ['event' => 'ACCOUNT_DELETED']);
+        return self::corpo($wabaId, 'account_update', ['event' => 'ACCOUNT_DELETED'], $hora);
     }
 
     public static function contaRestringida(string $wabaId): string
