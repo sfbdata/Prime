@@ -53,6 +53,7 @@ final readonly class RegistroDeAuditoriaOutput
             TipoDeAnalise::ResumoDocumento => 'Resumo de documento',
             TipoDeAnalise::ChatDaCentral => 'Chat com a IA',
             TipoDeAnalise::AgrupamentoDoLote => 'Agrupamento do lote',
+            TipoDeAnalise::PerguntaDoWhatsapp => 'Pergunta sobre conversa do WhatsApp',
         };
     }
 
