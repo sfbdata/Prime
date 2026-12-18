@@ -37,4 +37,10 @@ class ContatoDoWhatsappRepository extends ServiceEntityRepository
 
         return null;
     }
+
+    /** Pelo id, só se for do escritório (o worker e o caso de uso não contam com o filtro de tenant). */
+    public function doEscritorioPorId(Tenant $tenant, int $id): ?ContatoDoWhatsapp
+    {
+        return $this->findOneBy(['tenant' => $tenant, 'id' => $id]);
+    }
 }

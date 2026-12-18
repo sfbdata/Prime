@@ -114,6 +114,11 @@ class MensagemDoWhatsapp implements TenantAware
     #[ORM\Column(name: 'criada_em', type: 'datetime_immutable')]
     private \DateTimeImmutable $criadaEm;
 
+    /** O modelo aprovado que a mensagem usou (fora da janela, só modelo: §9 O2). O texto guardado é o já preenchido. */
+    #[ORM\ManyToOne(targetEntity: ModeloDoWhatsapp::class)]
+    #[ORM\JoinColumn(name: 'modelo_id', nullable: true, onDelete: 'SET NULL')]
+    private ?ModeloDoWhatsapp $modelo = null;
+
     private function __construct(
         ConversaDoWhatsapp $conversa,
         ?AtendimentoDoWhatsapp $atendimento,
@@ -164,6 +169,29 @@ class MensagemDoWhatsapp implements TenantAware
         $mensagem->contatoCompartilhado = $contatoCompartilhado;
         $mensagem->localizacao = $localizacao;
         $mensagem->reageAWamid = $reageAWamid;
+
+        return $mensagem;
+    }
+
+    /**
+     * Um modelo que o escritório manda ao cliente, pendente até a Meta aceitar. `texto` é o corpo já preenchido, para
+     * a conversa mostrar o que o cliente recebeu.
+     */
+    public static function modeloEnviado(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        ModeloDoWhatsapp $modelo,
+        string $texto,
+        ?User $autor,
+        \DateTimeImmutable $agora,
+    ): self {
+        if ($modelo->getTenant() !== $conversa->getTenant()) {
+            throw new \InvalidArgumentException('O modelo é de outro escritório.');
+        }
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Modelo, $texto, null, $agora, $agora);
+        $mensagem->modelo = $modelo;
+        $mensagem->autor = $autor;
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
 
         return $mensagem;
     }
@@ -299,6 +327,11 @@ class MensagemDoWhatsapp implements TenantAware
     public function getApagadaPor(): ?User
     {
         return $this->apagadaPor;
+    }
+
+    public function getModelo(): ?ModeloDoWhatsapp
+    {
+        return $this->modelo;
     }
 
     public function getCriadaEm(): \DateTimeImmutable

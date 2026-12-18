@@ -12,8 +12,8 @@ use App\Whatsapp\Enum\TipoDeMensagem;
  * BlueJus usa: as mensagens recebidas e os carimbos das nossas. Roda no worker, depois de a assinatura conferir.
  *
  * Tudo vem de fora: cada campo é conferido pelo tipo e cortado no tamanho da coluna, e o que não tem a forma esperada é
- * ignorado sem derrubar o resto do corpo. Os outros campos do webhook (`account_update`, qualidade, modelos) são do
- * PR 4.1 e aqui são ignorados.
+ * ignorado sem derrubar o resto do corpo. A situação dos modelos (`message_template_status_update`, PR 2.5) sai por
+ * {@see self::lerSituacoesDeModelo()}; os outros campos (`account_update`, qualidade) são do PR 4.1 e aqui são ignorados.
  */
 final class LeitorDoAvisoDaMeta
 {
@@ -54,6 +54,41 @@ final class LeitorDoAvisoDaMeta
         }
 
         return $entradas;
+    }
+
+    /**
+     * Os avisos de situação de modelo (`field = message_template_status_update`, B8) do mesmo corpo. Vêm por conta
+     * (`entry.id` é o `waba_id`), sem número: quem grava acha o escritório pela conta e pelo id do modelo.
+     *
+     * @return list<SituacaoDeModeloRecebida>
+     */
+    public function lerSituacoesDeModelo(string $corpo): array
+    {
+        try {
+            $aviso = json_decode($corpo, true, 64, \JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+        if (!\is_array($aviso) || 'whatsapp_business_account' !== ($aviso['object'] ?? null)) {
+            return [];
+        }
+        $situacoes = [];
+        foreach (self::lista($aviso['entry'] ?? null) as $entry) {
+            $wabaId = self::texto($entry['id'] ?? null, 32);
+            foreach (self::lista($entry['changes'] ?? null) as $change) {
+                $valor = $change['value'] ?? null;
+                if (null === $wabaId || 'message_template_status_update' !== ($change['field'] ?? null) || !\is_array($valor)) {
+                    continue;
+                }
+                $metaId = self::texto($valor['message_template_id'] ?? null, 32);
+                $evento = self::texto($valor['event'] ?? null, 32);
+                if (null !== $metaId && null !== $evento) {
+                    $situacoes[] = new SituacaoDeModeloRecebida($wabaId, $metaId, strtoupper($evento), self::texto($valor['reason'] ?? null, 255));
+                }
+            }
+        }
+
+        return $situacoes;
     }
 
     /** @param array<mixed> $valor */

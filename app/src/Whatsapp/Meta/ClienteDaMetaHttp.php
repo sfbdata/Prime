@@ -104,6 +104,151 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         }
     }
 
+    public function listarModelos(AcessoAMeta $acesso): array
+    {
+        $modelos = [];
+        $depois = null;
+        // A Meta pagina de 100 em 100; o teto de páginas protege de um cursor que nunca acaba (6.000 é o máximo da conta).
+        for ($pagina = 0; $pagina < 60; ++$pagina) {
+            $query = ['fields' => 'id,name,language,status,category,quality_score,components,rejected_reason', 'limit' => 100];
+            if (null !== $depois) {
+                $query['after'] = $depois;
+            }
+            $dados = $this->chamar('GET', $acesso->wabaId . '/message_templates', $acesso, ['query' => $query]);
+            foreach (\is_array($dados['data'] ?? null) ? $dados['data'] : [] as $bruto) {
+                $modelo = \is_array($bruto) ? self::modelo($bruto) : null;
+                if (null !== $modelo) {
+                    $modelos[] = $modelo;
+                }
+            }
+            $paginacao = \is_array($dados['paging'] ?? null) ? $dados['paging'] : [];
+            $cursores = \is_array($paginacao['cursors'] ?? null) ? $paginacao['cursors'] : [];
+            $depois = isset($paginacao['next'], $cursores['after']) && \is_string($cursores['after']) ? $cursores['after'] : null;
+            if (null === $depois) {
+                break;
+            }
+        }
+
+        return $modelos;
+    }
+
+    public function criarModelo(AcessoAMeta $acesso, PedidoDeModelo $pedido): ModeloCriadoNaMeta
+    {
+        $dados = $this->chamar('POST', $acesso->wabaId . '/message_templates', $acesso, ['json' => [
+            'name' => $pedido->nome,
+            'language' => $pedido->idioma,
+            'category' => $pedido->categoria,
+            'components' => $pedido->componentes(),
+        ]]);
+        $id = $dados['id'] ?? null;
+        if (!\is_string($id) && !\is_int($id)) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id do modelo.');
+        }
+
+        return new ModeloCriadoNaMeta((string) $id, \is_string($dados['status'] ?? null) ? $dados['status'] : 'PENDING');
+    }
+
+    public function editarModelo(AcessoAMeta $acesso, string $metaId, PedidoDeModelo $pedido): void
+    {
+        $this->chamar('POST', rawurlencode($metaId), $acesso, ['json' => [
+            'category' => $pedido->categoria,
+            'components' => $pedido->componentes(),
+        ]]);
+    }
+
+    public function excluirModelo(AcessoAMeta $acesso, string $metaId, string $nome): void
+    {
+        $this->chamar('DELETE', $acesso->wabaId . '/message_templates', $acesso, ['query' => ['hsm_id' => $metaId, 'name' => $nome]]);
+    }
+
+    public function enviarModelo(AcessoAMeta $acesso, DestinoNaMeta $destino, string $nome, string $idioma, array $valores): string
+    {
+        $modelo = ['name' => $nome, 'language' => ['code' => $idioma]];
+        if ([] !== $valores) {
+            $modelo['components'] = [[
+                'type' => 'body',
+                'parameters' => array_map(static fn (string $v): array => ['type' => 'text', 'text' => $v], $valores),
+            ]];
+        }
+        $dados = $this->chamar('POST', $acesso->phoneNumberId . '/messages', $acesso, ['json' => [
+            'messaging_product' => 'whatsapp',
+            ...self::para($destino, 'to', 'recipient'),
+            'type' => 'template',
+            'template' => $modelo,
+        ]]);
+        $mensagens = \is_array($dados['messages'] ?? null) ? $dados['messages'] : [];
+        $wamid = \is_array($mensagens[0] ?? null) ? ($mensagens[0]['id'] ?? null) : null;
+
+        return \is_string($wamid) && '' !== $wamid
+            ? $wamid
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id da mensagem.');
+    }
+
+    public function bloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void
+    {
+        $this->bloqueio('POST', $acesso, $destino);
+    }
+
+    public function desbloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void
+    {
+        $this->bloqueio('DELETE', $acesso, $destino);
+    }
+
+    /** A Meta responde 200 mesmo quando o número falhou: o que falhou vem em `failed_users`. */
+    private function bloqueio(string $metodo, AcessoAMeta $acesso, DestinoNaMeta $destino): void
+    {
+        $dados = $this->chamar($metodo, $acesso->phoneNumberId . '/block_users', $acesso, ['json' => [
+            'messaging_product' => 'whatsapp',
+            'block_users' => [self::para($destino, 'user', 'user_id')],
+        ]]);
+        $resultado = \is_array($dados['block_users'] ?? null) ? $dados['block_users'] : $dados;
+        $falhas = \is_array($resultado['failed_users'] ?? null) ? $resultado['failed_users'] : [];
+        if ([] !== $falhas) {
+            $erro = \is_array($falhas[0]) && \is_array($falhas[0]['errors'][0] ?? null) ? $falhas[0]['errors'][0] : [];
+            throw new FalhaNaMeta((int) ($erro['code'] ?? FalhaNaMeta::SEM_RESPOSTA), (string) ($erro['message'] ?? 'A Meta não aplicou o bloqueio.'));
+        }
+    }
+
+    /** @return array<string, string> */
+    private static function para(DestinoNaMeta $destino, string $campoDoTelefone, string $campoDoBsuid): array
+    {
+        return null !== $destino->telefone
+            ? [$campoDoTelefone => $destino->telefone]
+            : [$campoDoBsuid => (string) $destino->bsuid];
+    }
+
+    /** @param array<mixed> $bruto */
+    private static function modelo(array $bruto): ?ModeloNaMeta
+    {
+        $id = $bruto['id'] ?? null;
+        $nome = $bruto['name'] ?? null;
+        $idioma = $bruto['language'] ?? null;
+        if ((!\is_string($id) && !\is_int($id)) || !\is_string($nome) || !\is_string($idioma)) {
+            return null;
+        }
+        $componentes = \is_array($bruto['components'] ?? null) ? array_values(array_filter($bruto['components'], 'is_array')) : [];
+        $corpo = '';
+        foreach ($componentes as $componente) {
+            if ('BODY' === strtoupper((string) ($componente['type'] ?? '')) && \is_string($componente['text'] ?? null)) {
+                $corpo = $componente['text'];
+            }
+        }
+        $qualidade = \is_array($bruto['quality_score'] ?? null) ? ($bruto['quality_score']['score'] ?? null) : null;
+        $motivo = $bruto['rejected_reason'] ?? null;
+
+        return new ModeloNaMeta(
+            (string) $id,
+            mb_substr($nome, 0, 512),
+            mb_substr($idioma, 0, 10),
+            \is_string($bruto['category'] ?? null) ? $bruto['category'] : 'UTILITY',
+            \is_string($bruto['status'] ?? null) ? $bruto['status'] : 'PENDING',
+            \is_string($qualidade) && 'UNKNOWN' !== $qualidade ? mb_substr($qualidade, 0, 10) : null,
+            $corpo,
+            $componentes,
+            \is_string($motivo) && 'NONE' !== $motivo ? mb_substr($motivo, 0, 255) : null,
+        );
+    }
+
     /** @param resource $arquivo */
     private function copiar(AcessoAMeta $acesso, string $url, $arquivo, int $limiteBytes): int
     {

@@ -8,8 +8,12 @@ use App\Whatsapp\Meta\AcessoAMeta;
 use App\Whatsapp\Meta\ClienteDaMeta;
 use App\Whatsapp\Meta\ConexaoConcedida;
 use App\Whatsapp\Meta\DadosDoNumero;
+use App\Whatsapp\Meta\DestinoNaMeta;
 use App\Whatsapp\Meta\FalhaNaMeta;
 use App\Whatsapp\Meta\MidiaNaMeta;
+use App\Whatsapp\Meta\ModeloCriadoNaMeta;
+use App\Whatsapp\Meta\ModeloNaMeta;
+use App\Whatsapp\Meta\PedidoDeModelo;
 
 /**
  * {@see ClienteDaMeta} de memória para os testes: nada sai para a rede. Guarda cada chamada em `$chamadas`
@@ -24,6 +28,26 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
     public DadosDoNumero $numero;
     /** @var array<string, array{midia: MidiaNaMeta, bytes: string}> */
     public array $midias = [];
+
+    /** @var list<ModeloNaMeta> O que a "conta na Meta" tem; `listarModelos` devolve isto. */
+    public array $modelosNaMeta = [];
+
+    /** @var list<PedidoDeModelo> */
+    public array $modelosCriados = [];
+
+    /** @var list<array{metaId: string, pedido: PedidoDeModelo}> */
+    public array $modelosEditados = [];
+
+    /** @var list<array{metaId: string, nome: string}> */
+    public array $modelosExcluidos = [];
+
+    /** @var list<array{destino: string, nome: string, idioma: string, valores: list<string>}> */
+    public array $modelosEnviados = [];
+
+    /** @var list<string> */
+    public array $bloqueados = [];
+
+    private int $sequencia = 0;
 
     public function __construct()
     {
@@ -84,6 +108,53 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         file_put_contents($destino, $bytes);
 
         return \strlen($bytes);
+    }
+
+    public function listarModelos(AcessoAMeta $acesso): array
+    {
+        $this->registrar('listarModelos', $acesso->phoneNumberId);
+
+        return $this->modelosNaMeta;
+    }
+
+    public function criarModelo(AcessoAMeta $acesso, PedidoDeModelo $pedido): ModeloCriadoNaMeta
+    {
+        $this->registrar('criarModelo', $acesso->phoneNumberId);
+        $this->modelosCriados[] = $pedido;
+
+        return new ModeloCriadoNaMeta('9000' . ++$this->sequencia, 'PENDING');
+    }
+
+    public function editarModelo(AcessoAMeta $acesso, string $metaId, PedidoDeModelo $pedido): void
+    {
+        $this->registrar('editarModelo', $acesso->phoneNumberId);
+        $this->modelosEditados[] = ['metaId' => $metaId, 'pedido' => $pedido];
+    }
+
+    public function excluirModelo(AcessoAMeta $acesso, string $metaId, string $nome): void
+    {
+        $this->registrar('excluirModelo', $acesso->phoneNumberId);
+        $this->modelosExcluidos[] = ['metaId' => $metaId, 'nome' => $nome];
+    }
+
+    public function enviarModelo(AcessoAMeta $acesso, DestinoNaMeta $destino, string $nome, string $idioma, array $valores): string
+    {
+        $this->registrar('enviarModelo', $acesso->phoneNumberId);
+        $this->modelosEnviados[] = ['destino' => $destino->identificador(), 'nome' => $nome, 'idioma' => $idioma, 'valores' => $valores];
+
+        return 'wamid.falso.' . ++$this->sequencia;
+    }
+
+    public function bloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void
+    {
+        $this->registrar('bloquearUsuario', $acesso->phoneNumberId);
+        $this->bloqueados[] = $destino->identificador();
+    }
+
+    public function desbloquearUsuario(AcessoAMeta $acesso, DestinoNaMeta $destino): void
+    {
+        $this->registrar('desbloquearUsuario', $acesso->phoneNumberId);
+        $this->bloqueados = array_values(array_diff($this->bloqueados, [$destino->identificador()]));
     }
 
     private function registrar(string $metodo, ?string $phoneNumberId): void
