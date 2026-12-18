@@ -38,7 +38,7 @@ framework:
                     multiplier: 2
                     max_delay: 600000
             # WhatsApp (spec whatsapp-api-oficial-1812.md, seção 3.2): fila própria, para os avisos da Meta e os downloads de
-            # mídia não esperarem um lote de e-mails nem um backup. O worker consome `whatsapp` primeiro. Repetição curta: a
+            # mídia não esperarem um lote de e-mails nem um backup. O worker consome `whatsapp` logo depois do `scheduler_cadeias`. Repetição curta: a
             # Meta reenvia o aviso por até 7 dias e o endereço da mídia vale 5 minutos (cada tentativa pede outro).
             whatsapp:
                 dsn: 'doctrine://default?queue_name=whatsapp'
