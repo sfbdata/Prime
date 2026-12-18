@@ -23,8 +23,10 @@ use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -74,6 +76,10 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_atendimento',
         'whatsapp_mensagem',
         'whatsapp_anexo',
+        // PR 2.3: as respostas rápidas vão com a configuração (só para o primário); as etiquetas, pelo nome, em cada conversa.
+        'whatsapp_resposta_rapida',
+        'whatsapp_etiqueta',
+        'whatsapp_conversa_etiqueta',
         'whatsapp_modelo',
         'whatsapp_campanha',
     ];
@@ -83,6 +89,8 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_trilha' => 'trilha de auditoria do escritório: o backup não leva registro de auditoria (spec backup-e-exportacao-de-dados, §2)',
         'whatsapp_campanha_destino' => 'a fila de cada envio em massa, contato a contato: as mensagens que saíram já vão em cada conversa, e a campanha leva quantos ficaram em cada situação',
         'whatsapp_evento_recebido' => 'só os ids dos avisos da Meta, para não gravar duas vezes; apagados depois de 30 dias',
+        'whatsapp_registro_exportado' => 'registro de quem exportou o quê (código, impressões e o PDF), que serve à validação pública e à auditoria; o conteúdo dele são as conversas, que o backup já leva',
+        'whatsapp_link_de_download' => 'links do pacote com prazo de 7 dias e só a impressão do token: vencidos ou inúteis fora do sistema',
     ];
 
     public function __construct(
@@ -110,6 +118,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         if ($primario) {
             $dados['conexao'] = $this->conexao($tenantId);
             $dados['configuracao'] = $this->configuracao($tenantId);
+            $dados['respostas_rapidas'] = $this->respostasRapidas($tenantId);
             $dados['modelos'] = $this->modelos($tenantId);
             $dados['campanhas'] = $this->campanhas($tenantId);
         }
@@ -297,6 +306,27 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
     }
 
     /**
+     * As respostas rápidas do escritório (PR 2.3), que só o primário edita: atalho, título e texto.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function respostasRapidas(int $tenantId): array
+    {
+        /** @var list<RespostaRapidaDoWhatsapp> $respostas */
+        $respostas = $this->em->createQueryBuilder()
+            ->select('r')->from(RespostaRapidaDoWhatsapp::class, 'r')
+            ->andWhere('IDENTITY(r.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('r.atalho')->getQuery()->getResult();
+
+        return array_map(static fn (RespostaRapidaDoWhatsapp $r): array => [
+            'atalho' => $r->getAtalho(),
+            'titulo' => $r->getTitulo(),
+            'texto' => $r->getTexto(),
+            'atualizada_em' => ValoresDoBackup::data($r->getAtualizadaEm()),
+        ], $respostas);
+    }
+
+    /**
      * @param array{usuario: int, pastas: list<int>}|null $filtro nulo = todas (primário)
      *
      * @return list<array{id: int, contato_id: int, contato: string}&array<string, mixed>>
@@ -329,6 +359,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
                     'arquivada' => $c->isArquivada(),
                     'pasta' => $this->pastaVisivel($c, $filtro) ? $c->getPasta()?->getNup() : null,
                     'responsavel' => $c->getResponsavel()?->getFullName(),
+                    'etiquetas' => array_map(static fn (EtiquetaDoWhatsapp $e): string => $e->getNome(), $c->getEtiquetas()),
                     'ultima_mensagem_em' => ValoresDoBackup::data($c->getUltimaMensagemEm()),
                     'atendimentos' => $this->atendimentos($tenantId, $c),
                 ];

@@ -10,6 +10,7 @@ use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Armazenamento\EscopoDeArquivo;
 use App\Shared\Armazenamento\NovoArquivo;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\RegistroExportadoDoWhatsapp;
 
 /**
  * As chaves dos arquivos recebidos pelo WhatsApp. O escopo sai da ENTIDADE (o anexo): a chave de um escritório nunca
@@ -51,6 +52,23 @@ final class ChavesDeWhatsapp
     public static function planilhaDeImportacao(Tenant $tenant, string $chave): ChaveDeArquivo
     {
         return new ChaveDeArquivo(self::escopoDe($tenant), CategoriaDeArquivo::WHATSAPP_ANEXO, $chave);
+    }
+
+    /** O PDF de uma conversa exportada (PR 2.6): mesma pasta do escritório no WhatsApp. */
+    public static function registroExportado(RegistroExportadoDoWhatsapp $registro): ChaveDeArquivo
+    {
+        $chave = $registro->getArquivoChave();
+        if ('' === $chave) {
+            throw new \LogicException('Registro exportado do WhatsApp ainda sem arquivo.');
+        }
+
+        return new ChaveDeArquivo(self::escopoDe($registro->getTenant()), CategoriaDeArquivo::WHATSAPP_ANEXO, $chave);
+    }
+
+    /** O arquivo novo do PDF de uma conversa exportada: o nome é cunhado pelo storage (D8). */
+    public static function novoRegistroExportado(RegistroExportadoDoWhatsapp $registro): NovoArquivo
+    {
+        return new NovoArquivo(self::escopoDe($registro->getTenant()), CategoriaDeArquivo::WHATSAPP_ANEXO, 'pdf');
     }
 
     private static function escopoDe(?Tenant $tenant): EscopoDeArquivo

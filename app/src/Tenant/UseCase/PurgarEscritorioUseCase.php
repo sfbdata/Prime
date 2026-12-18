@@ -490,6 +490,10 @@ final class PurgarEscritorioUseCase
         // antes da conexão; os arquivos saem com o diretório do escritório (`uploads/pastas/whatsapp/<tenantId>/`): a
         // categoria é isolada. A trilha e os ids de aviso recebidos saem junto (nenhum dos dois guarda texto de mensagem).
         ['whatsapp_trilha', 'tenant_id = :tenant'],
+        // PR 2.6: o registro exportado e o link do pacote apontam para a conversa (CASCADE), mas a FK de tenant é NO ACTION.
+        // O PDF sai com o diretório do escritório, como os anexos.
+        ['whatsapp_registro_exportado', 'tenant_id = :tenant'],
+        ['whatsapp_link_de_download', 'tenant_id = :tenant'],
         ['whatsapp_anexo', 'tenant_id = :tenant'],
         // As campanhas de envio em massa (PR 3.1); os destinos caem pela CASCADE da campanha.
         ['whatsapp_campanha', 'tenant_id = :tenant'],
@@ -497,10 +501,16 @@ final class PurgarEscritorioUseCase
         // Os modelos (PR 2.5) depois das mensagens, que apontam para eles.
         ['whatsapp_modelo', 'tenant_id = :tenant'],
         ['whatsapp_atendimento', 'tenant_id = :tenant'],
+        // PR 2.3 (§4.3): a ponte conversa-etiqueta não tem tenant_id e sai pela conversa, antes dela; a etiqueta logo
+        // depois da ponte (a FK de tenant é NO ACTION).
+        ['whatsapp_conversa_etiqueta', 'conversa_id IN (SELECT id FROM whatsapp_conversa WHERE tenant_id = :tenant)'],
+        ['whatsapp_etiqueta', 'tenant_id = :tenant'],
         ['whatsapp_conversa', 'tenant_id = :tenant'],
         ['whatsapp_consentimento', 'tenant_id = :tenant'],
         ['whatsapp_contato', 'tenant_id = :tenant'],
         ['whatsapp_evento_recebido', 'tenant_id = :tenant'],
+        // PR 2.3 (§4.3): as respostas rápidas, antes da configuração (FK de tenant NO ACTION).
+        ['whatsapp_resposta_rapida', 'tenant_id = :tenant'],
         // WhatsApp (spec whatsapp-api-oficial-1812, §4.1): FK de tenant CASCADE, mas a conferência roda antes do DELETE
         // FROM tenant (mesmo motivo do `voto.liberacao`). As tabelas filhas da conexão (§4.2 em diante) vêm antes desta
         // linha; a conexão por último, porque elas apontam para ela.

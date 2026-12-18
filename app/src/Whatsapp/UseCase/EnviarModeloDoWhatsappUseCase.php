@@ -39,6 +39,8 @@ use Psr\Clock\ClockInterface;
  *    conta, e a Meta segura o excesso do limite dela. A Meta aceitou: a mensagem ganha o wamid. Recusou: fica com o
  *    erro, em texto simples, e a trilha registra a falha. A Meta não respondeu: fica em falha com a frase que manda
  *    conferir antes de reenviar, porque o modelo pode ter saído.
+ * 4. Junto com a pendente, a conversa fica respondida e ganha a hora e o resumo da última mensagem (o texto
+ *    preenchido), como na resposta de texto: é o que a lista da central mostra, inclusive na conversa nova (2.5c).
  *
  * A permissão do módulo e a regra de quem responde a conversa ficam no controller (PR 2.2 e 2.3).
  */
@@ -103,15 +105,18 @@ final readonly class EnviarModeloDoWhatsappUseCase
     {
         return $this->em->wrapInTransaction(function () use ($usuario, $conversa, $modelo, $valores): MensagemDoWhatsapp {
             $atendimento = $conversa->getAtendimentoAtual();
+            $agora = $this->agora();
             $mensagem = MensagemDoWhatsapp::modeloEnviado(
                 $conversa,
                 null !== $atendimento && $atendimento->estaAberto() ? $atendimento : null,
                 $modelo,
                 $modelo->preencher($valores),
                 $usuario,
-                $this->agora(),
+                $agora,
             );
             $this->em->persist($mensagem);
+            // Como na resposta de texto: a conversa sobe na lista da central com o texto preenchido como resumo.
+            $conversa->responder($agora, (string) $mensagem->getTexto());
             $this->em->flush();
 
             return $mensagem;

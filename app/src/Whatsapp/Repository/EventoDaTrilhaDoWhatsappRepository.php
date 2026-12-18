@@ -57,11 +57,74 @@ class EventoDaTrilhaDoWhatsappRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * Se a trilha já registra a ação para o atendimento da conversa (as mensagens automáticas: uma de cada por
+     * atendimento). A conversa entra no filtro pelo índice dela; o atendimento fica nos dados do evento.
+     * Trava a corrente do escritório antes de olhar, como {@see ultimoHashTravando()}: dois avisos da Meta ao mesmo
+     * tempo não enxergam os dois "ainda não". Exige transação aberta.
+     */
+    public function registrouNoAtendimento(Tenant $tenant, int $conversaId, string $acao, int $atendimentoId): bool
+    {
+        $conexao = $this->getEntityManager()->getConnection();
+        if (!$conexao->isTransactionActive()) {
+            throw new \LogicException('A trilha do WhatsApp só é conferida dentro de uma transação.');
+        }
+        $conexao->executeStatement('SELECT pg_advisory_xact_lock(?, ?)', [self::CLASSE_TRAVA, $tenant->getId()]);
+
+        return false !== $conexao->fetchOne(
+            "SELECT 1 FROM whatsapp_trilha WHERE conversa_ref = ? AND tenant_id = ? AND acao = ? AND dados->>'atendimento_id' = ? LIMIT 1",
+            [$conversaId, $tenant->getId(), $acao, (string) $atendimentoId],
+        );
+    }
+
     public function salvar(EventoDaTrilhaDoWhatsapp $evento): void
     {
         $em = $this->getEntityManager();
         $em->persist($evento);
         $em->flush();
+    }
+
+    /**
+     * Os eventos mais recentes do escritório (janela "Auditoria e registro de uso"), do mais novo para o mais antigo. Com
+     * `$usuarioRef`, só os daquela pessoa (escopo "Meus registros").
+     *
+     * @return list<EventoDaTrilhaDoWhatsapp>
+     */
+    public function recentes(Tenant $tenant, ?int $usuarioRef, int $limite = 60): array
+    {
+        $qb = $this->createQueryBuilder('e')
+            ->leftJoin('e.usuario', 'u')
+            ->addSelect('u')
+            ->andWhere('e.tenant = :tenant')
+            ->setParameter('tenant', $tenant)
+            ->orderBy('e.id', 'DESC')
+            ->setMaxResults($limite);
+        if (null !== $usuarioRef) {
+            $qb->andWhere('e.usuarioRef = :usuario')->setParameter('usuario', $usuarioRef);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Quantos eventos o escritório tem em cada categoria (valor curto da coluna), com o mesmo filtro de pessoa.
+     *
+     * @return array<string, int>
+     */
+    public function contarPorCategoria(Tenant $tenant, ?int $usuarioRef): array
+    {
+        $sql = 'SELECT categoria, COUNT(*) AS total FROM whatsapp_trilha WHERE tenant_id = ?';
+        $parametros = [$tenant->getId()];
+        if (null !== $usuarioRef) {
+            $sql .= ' AND usuario_ref = ?';
+            $parametros[] = $usuarioRef;
+        }
+        $contagens = [];
+        foreach ($this->getEntityManager()->getConnection()->fetchAllAssociative($sql . ' GROUP BY categoria', $parametros) as $linha) {
+            $contagens[(string) $linha['categoria']] = (int) $linha['total'];
+        }
+
+        return $contagens;
     }
 
     /**

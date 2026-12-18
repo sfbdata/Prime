@@ -52,8 +52,8 @@ final class GuardaDaAcaoDoConectorTest extends TestCase
     private User $pessoa;
     private Pasta $pasta;
 
-    /** @var list<string> */
-    private array $modulos = ['pastas', 'expediente', 'agenda', 'tarefas', 'processos', 'clientes'];
+    /** @var list<string> O `whatsapp` entrou com as 7 ferramentas do WhatsApp (6.10, PR 2.8). */
+    private array $modulos = ['pastas', 'expediente', 'agenda', 'tarefas', 'processos', 'clientes', 'whatsapp'];
     /** @var array<string, RecursoEstado> */
     private array $chavesGravadas = [];
     /** @var list<AbaOcultaDaPasta> */
