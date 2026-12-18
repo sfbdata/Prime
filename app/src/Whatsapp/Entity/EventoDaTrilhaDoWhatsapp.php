@@ -121,7 +121,8 @@ class EventoDaTrilhaDoWhatsapp implements TenantAware
             $this->criadoEm->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM),
         ];
 
-        return hash('sha256', implode('|', $partes));
+        // Lista em JSON, não texto juntado por um separador: nenhum campo consegue imitar a fronteira de outro.
+        return hash('sha256', json_encode($partes, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR));
     }
 
     public function getId(): ?int

@@ -14,8 +14,13 @@ use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
+use App\Whatsapp\EventListener\DownloadDesistidoListener;
+use App\Whatsapp\Message\BaixarMidiaDoWhatsapp;
 use App\Whatsapp\Message\ProcessarAvisoDaMeta;
 use App\Whatsapp\MessageHandler\ProcessarAvisoDaMetaHandler;
+use App\Whatsapp\Meta\ClienteDaMeta;
+use App\Whatsapp\Meta\FalhaNaMeta;
+use App\Whatsapp\Meta\MidiaNaMeta;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\BaixarMidiaDoWhatsappUseCase;
@@ -24,6 +29,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 
 /**
  * O worker baixa a mídia recebida e a guarda no armazenamento do escritório, com o tipo medido pelo conteúdo e o hash
@@ -93,6 +100,44 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
         self::assertCount(1, $this->em->getRepository(EventoDaTrilhaDoWhatsapp::class)->findBy(['acao' => 'anexo_recusado']));
     }
 
+    #[TestDox('Hash diferente do que a Meta informou: recusado, nada guardado')]
+    public function testRecusaHashDiferente(): void
+    {
+        $anexo = $this->anexoRecebido('MID-HASH');
+        $this->meta->prepararMidia('MID-HASH', self::PNG, 'image/png');
+        $original = $this->meta->midias['MID-HASH']['midia'];
+        $this->meta->midias['MID-HASH']['midia'] = new MidiaNaMeta('MID-HASH', $original->url, 'image/png', str_repeat('0', 64), \strlen(self::PNG));
+
+        $this->baixar()->executar((int) $anexo->getId());
+
+        self::assertSame(SituacaoDoAnexo::Falha, $this->recarregar($anexo)->getSituacao());
+        $evento = $this->em->getRepository(EventoDaTrilhaDoWhatsapp::class)->findOneBy(['acao' => 'anexo_recusado']);
+        self::assertSame('hash_diferente', $evento?->getDados()['motivo'] ?? null);
+    }
+
+    #[TestDox('Meta fora do ar: a falha sobe para a fila tentar de novo; quando a fila desiste, o anexo vira falha')]
+    public function testFalhaPassageiraSobeEDesistenciaMarcaFalha(): void
+    {
+        $anexo = $this->anexoRecebido('MID-FORA');
+        $foraDoAr = $this->createStub(ClienteDaMeta::class);
+        $foraDoAr->method('localizarMidia')->willThrowException(new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'Sem resposta.'));
+
+        try {
+            $this->baixar($foraDoAr)->executar((int) $anexo->getId());
+            self::fail('A falha passageira tinha de subir para a fila.');
+        } catch (FalhaNaMeta $falha) {
+            self::assertTrue($falha->passageira());
+        }
+        self::assertSame(SituacaoDoAnexo::Baixando, $this->recarregar($anexo)->getSituacao());
+
+        $listener = static::getContainer()->get(DownloadDesistidoListener::class);
+        $listener(new WorkerMessageFailedEvent(new Envelope(new BaixarMidiaDoWhatsapp((int) $anexo->getId())), 'whatsapp', new \RuntimeException('fim')));
+
+        self::assertSame(SituacaoDoAnexo::Falha, $this->recarregar($anexo)->getSituacao());
+        $evento = $this->em->getRepository(EventoDaTrilhaDoWhatsapp::class)->findOneBy(['acao' => 'anexo_recusado']);
+        self::assertSame('tentativas_esgotadas', $evento?->getDados()['motivo'] ?? null);
+    }
+
     private function anexoRecebido(string $mediaId): AnexoDoWhatsapp
     {
         [$tenant] = $this->escritorioConectado('PN-' . $mediaId, 'WABA-' . $mediaId);
@@ -114,7 +159,7 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
         return $recarregado;
     }
 
-    private function baixar(): BaixarMidiaDoWhatsappUseCase
+    private function baixar(?ClienteDaMeta $meta = null): BaixarMidiaDoWhatsappUseCase
     {
         $c = static::getContainer();
 
@@ -122,7 +167,7 @@ final class BaixarMidiaDoWhatsappTest extends KernelTestCase
             $this->em,
             $c->get(ConexaoWhatsappRepository::class),
             self::cofreDeTeste(),
-            $this->meta,
+            $meta ?? $this->meta,
             $c->get(ArmazenamentoDeArquivos::class),
             $c->get(TransacaoComArquivoNovo::class),
             $c->get(TrilhaDoWhatsapp::class),
