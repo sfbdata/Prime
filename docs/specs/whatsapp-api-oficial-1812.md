@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR #1209. A1 a A18 decididas pelo Coordenador. B1 a B14 decididas (todas)
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR #1209. A1 a A18 decididas pelo Coordenador. B1 a B15 decididas (todas)
   pelo Samuel (B4 pelo Farlei); PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`); 1.2 na sessão Auditoria; 2.1 na bluejus-b3.
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -178,17 +178,18 @@ sobrevive à troca de número.
 | `criado_em` | data | "Desde" no painel |
 
 **`whatsapp_consentimento`**: prova de opt-in e de descadastramento. Só acréscimo (molde `FatoDeConsentimento`).
-O consentimento é gravado quando existe (coluna da planilha de importar e exportar, PR 3.1) e não trava nada; só o
-descadastro (`retirado`) e o bloqueio travam o envio (B14).
+O consentimento é gravado quando existe (coluna da planilha de importar e exportar, PR 3.1) e não trava nada (B14). O
+descadastro (`retirado`, "Registrar descadastramento") só tira o contato do envio em massa e nunca trava a conversa
+individual; o "SAIR" do cliente é mensagem comum e não grava nada sozinho (B15).
 
 | Coluna | Tipo | Motivo |
 |---|---|---|
 | `contato_id` | FK | de quem |
 | `tipo` | varchar(10): `concedido`, `retirado` | opt-in ou descadastro (F47 do menu, "Registrar descadastramento") |
-| `origem` | varchar(20): `declaracao`, `importacao`, `pedido_do_cliente`, `palavra_chave` | "Origem do consentimento" (painel) e a regra da Meta |
+| `origem` | varchar(20): `declaracao`, `importacao`, `pedido_do_cliente` | "Origem do consentimento" (painel) e a regra da Meta; sem `palavra_chave`, porque o "SAIR" não registra nada sozinho (B15) |
 | `texto_da_declaracao` | text, nulo | o que foi declarado na importação (`impDecl`) |
 | `importacao_chave` | varchar(255), nulo | a planilha importada, como prova |
-| `registrado_por_id` | usuário, nulo | nulo quando veio do cliente ("SAIR") |
+| `registrado_por_id` | usuário, nulo | quem registrou; nulo só no que veio de importação sem usuário identificado (o "SAIR" não grava nada, B15) |
 | `registrado_em` | data | prova |
 
 **`whatsapp_conversa`**: uma por contato.
@@ -432,11 +433,11 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem; mostrar áudio (play, barra e duração), localização (cartão com alfinete e "Abrir no mapa", sem miniatura), figurinha solta e reação no canto do balão (B10) | nenhuma |
 | 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa**; respostas rápidas criadas, editadas e excluídas no próprio modal só pelo primário, e o atalho `/` na caixa de texto abrindo a lista que filtra ao digitar, para todos (B9) | M3: etiqueta, conversa_etiqueta, resposta_rapida |
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6); só "Apagar aqui, para a equipe", com teste de que "Apagar no celular do contato" continua fora (B7) | nenhuma |
-| 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela (sem exigir consentimento: só bloqueio e descadastro travam, B14), mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
+| 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela (a guarda trava só bloqueado pelo escritório, texto fora da janela, modelo não aprovado e cota: B14 e B15), mensagens automáticas disparando, "Registrar descadastramento" (só tira do envio em massa; o "SAIR" é mensagem comum, sem efeito automático, B15), bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
 | 2.6 | M1.2 | Exportar conversa em PDF com selo e validação pública, pacote com link seguro, modal Auditoria | M5: registro exportado, link de download |
 | 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico), escopo por usuário (B4) e nunca para o Master (B5) (B12) | nenhuma |
 | 2.8 | M1.2 | Ferramentas MCP do WhatsApp (B12): ler, resumir, rascunhar, nota interna, vincular pasta, enviar só com `confirmar_acao`, exportar; pelo MCP que já existe, com escopo e permissão por usuário (B4) e nunca para o Master (B5) | nenhuma |
-| 3.1 | M1.3 | Aba **Envios**: público, modelo, prévia, KPIs, fora da lista (só descadastrado, bloqueado e sem número), teste, agendar, importar e exportar contatos (consentimento como coluna da planilha, gravado e sem travar; a importação não exclui quem vem sem ele, B14), fila com ritmo e cota; sem aviso de opt-in (B14) | M6: campanha, campanha_destino |
+| 3.1 | M1.3 | Aba **Envios**: público, modelo, prévia, KPIs, fora da lista (só descadastrado, bloqueado e sem número; o descadastro vale só aqui, no envio em massa, B15), teste, agendar, importar e exportar contatos (consentimento como coluna da planilha, gravado e sem travar; a importação não exclui quem vem sem ele, B14), fila com ritmo e cota; sem aviso de opt-in (B14) | M6: campanha, campanha_destino |
 | 4.1 | M1.4 | Conformidade: qualidade e limite vindos da Meta (`account_update`, `phone_number_quality_update`, situação dos modelos), coletor de backup, teste de arquitetura que obriga o coletor | nenhuma |
 | 5.1 | M1.5 | Código do dia, modal de verificação (F120), detecção do código nas mensagens (F64); texto único da B11 na boas-vindas e no aviso de segurança, com teste de que "não pedimos código" saiu | nenhuma |
 | 5.2 | M1.5 | Aba **Alerta** e "Escolher quem recebe" (F121, F122), modelos de alerta | M7: modelo_de_alerta |
@@ -454,7 +455,7 @@ Achados graves do protótipo. A implementação corrige sempre, e a conferência
 | # | No protótipo | O que a implementação faz |
 |---|---|---|
 | O1 | Papel não é checado: transferir, apagar, exportar, conectar e mudar o nome do perfil valem para todos; o papel "primário" do código é o contrário do texto | tabela da §5, conferida no servidor ação por ação (controller, caso de uso e fila); o botão também some |
-| O2 | Texto livre fora da janela de 24 h (alerta, aviso de segurança, encaminhar, nova conversa, envio em massa) | antes de **cada** envio, inclusive na fila: janela aberta ou modelo aprovado, sem bloqueio, sem descadastro. O consentimento não entra na conferência (B14) |
+| O2 | Texto livre fora da janela de 24 h (alerta, aviso de segurança, encaminhar, nova conversa, envio em massa) | antes de **cada** envio, inclusive na fila, a guarda trava só: contato bloqueado pelo escritório, texto livre fora da janela, modelo não aprovado e cota. O consentimento (B14) e o descadastro (B15) não travam a conversa individual; o descadastro só tira o contato do envio em massa |
 | O3 | Código do dia calculado no navegador, sem segredo e igual entre escritórios | HMAC com segredo do servidor, por escritório e por dia (§3.3), com limite de tentativas na conferência |
 | O4 | Auditoria no navegador, editável, com teto de 400 linhas | `whatsapp_trilha` no servidor, só acréscimo, com corrente de hash e sem o texto da mensagem |
 | O5 | "PDF" que é HTML, hash calculado no navegador, código de 32 bits e endereço de validação inexistente | PDF no servidor, hash guardado, QR com token longo, rota pública com limite por IP que mostra só hash, data e escritório |
@@ -555,12 +556,17 @@ Uma por vez, nesta ordem. Recomendação primeiro.
     **Aprovada pelo Samuel em 18/12:** a faixa fica de fora até o Farlei explicar; depois entra em PR próprio.
 14. **Consentimento (opt-in) trava o envio?** **Decidida pelo Samuel em 18/12:** não trava envio nenhum, nem o modelo
     fora da janela nem o envio em massa. O escritório trata do interesse do próprio cliente, e a base na LGPD é a
-    execução do contrato. Travam só o que o contato pediu: o bloqueio e o descadastro ("SAIR", "Registrar
-    descadastramento"). O consentimento fica só onde o desenho 22 mostra, como coluna da planilha de importar e exportar
+    execução do contrato. O que trava cada envio está na B15. O consentimento fica só onde o desenho 22 mostra, como coluna da planilha de importar e exportar
     contatos (PR 3.1): é gravado na `whatsapp_consentimento` quando vem, e não trava nada. Sem aviso de opt-in ao
     administrador, nem na aba Conexão nem na aba Envios (ajuste do Samuel no mesmo dia), e sem "Registrar consentimento"
     no Editar contato. Desvio do desenho 22, aprovado pelo Samuel: a importação não exclui quem vem sem consentimento, e a
     lista "Fora da lista" não tem o motivo "sem consentimento". Vale nos PRs 2.5 (modelo fora da janela) e 3.1 (Envios).
+15. **"SAIR" e descadastro.** **Decidida pelo Samuel em 18/12:** o "SAIR" não faz nada automático; é mensagem comum. O
+    cliente tem contrato com o escritório: quem não quer mais contato encerra o contrato ou bloqueia o escritório no
+    celular. "Registrar descadastramento" (item do desenho 22) continua, mas só tira o contato do envio em massa (PR
+    3.1, "Fora da lista"); nunca trava a conversa individual. A guarda de envio trava só: contato bloqueado pelo
+    escritório, texto livre fora da janela de 24 h, modelo não aprovado e cota. Vale nos PRs 2.5 e 3.1 e na correção
+    O2.
 
 ## 11. Testes
 
