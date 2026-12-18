@@ -6,7 +6,8 @@ funções, configurações, menus e botão direito. Nenhum código antes de o Sa
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, sem PR. Esperando: as decisões da §10 B (as tabelas são a B2).
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. Esperando as
+  decisões da §10 B; nenhum código antes da B1 (conta na Meta) e da B2 (tabelas).
 - Caminho da conexão: **Tech Provider com Embedded Signup** (padrão desta spec); o caminho (b), token colado, é plano B.
   Pergunta feita ao Samuel pelo Coordenador em 18/12; resposta ainda não chegou.
 - Inventário item a item (bluejus-70, `bluejus-coordenacao/inventario-1812-whatsapp.md`): é a lista da conferência ✓/✗ de
@@ -452,6 +453,8 @@ Achados graves do protótipo. A implementação corrige sempre, e a conferência
 ## 10. Decisões
 
 ### A. O Coordenador decide pela recomendação (implementação, segurança, regra da Meta)
+
+A1 a A16 decididas pelo Coordenador em 18/12, como recomendado (registro em `bluejus-coordenacao/decisoes-whatsapp-1812.md`).
 
 | # | Assunto | Recomendação | Origem |
 |---|---|---|---|
