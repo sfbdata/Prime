@@ -176,3 +176,4 @@
 .wa-tela .waDigIc { color:#1e7b45; font-size:10px; animation:waPisca 1.1s ease-in-out infinite; }
 .wa-tela .waDig::after { content:"▪▪▪"; margin-left:4px; letter-spacing:1px; animation:waPisca 1.1s steps(3) infinite; }
 @keyframes waPisca { 0% { opacity:.25; } 50% { opacity:1; } 100% { opacity:.25; } }
+@media (prefers-reduced-motion:reduce) { .wa-tela .waDigIc, .wa-tela .waDig::after { animation:none; } }

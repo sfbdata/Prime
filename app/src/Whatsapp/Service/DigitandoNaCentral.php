@@ -14,11 +14,15 @@ use Psr\Clock\ClockInterface;
  * E21, decisão A6). A Meta não entrega o "digitando" do cliente: aqui é só de colega do escritório.
  *
  * Presença passageira, fora do banco: uma entrada de cache por escritório com o que cada pessoa digita, cada marca
- * valendo {@see self::VALIDADE_EM_SEGUNDOS} segundos. Ninguém vê o próprio "digitando".
+ * valendo {@see self::VALIDADE_EM_SEGUNDOS} segundos (os 7 s do desenho; a tela renova a marca a cada 1,2 s enquanto a
+ * pessoa escreve). Ninguém vê o próprio "digitando".
+ *
+ * Sem trava de propósito: duas gravações ao mesmo tempo fazem a segunda guardar a marca anterior da primeira pessoa
+ * (ainda válida), e a próxima renovação, 1,2 s depois, põe a nova. No pior caso a primeira marca de alguém atrasa 1,2 s.
  */
 final readonly class DigitandoNaCentral
 {
-    public const VALIDADE_EM_SEGUNDOS = 10;
+    public const VALIDADE_EM_SEGUNDOS = 7;
 
     public function __construct(
         private CacheItemPoolInterface $cache,
