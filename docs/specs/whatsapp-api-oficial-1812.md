@@ -421,8 +421,8 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 |---|---|---|---|
 | 1.1 | M1.1 | Domínio, chave do Master desligada, liberação por escritório, módulo e permissão, aba no topo e menu lateral, `CofreDoWhatsapp`, `ClienteDaMeta` (interface e falso), tela **Conectar WhatsApp** (F11 a F13) com o aceite | M1: `whatsapp_conexao`, `whatsapp_configuracao`, permissão |
 | 1.2 | M1.1 e M1.4 | Embedded Signup de verdade, plano B no Master, desconectar, aba **Conexão** (C01 a C12: tabela só leitura, horário, automáticas, foto e nome do perfil) | nenhuma |
-| 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
-| 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado | nenhuma |
+| 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 na rota de baixar mídia ou anexo, se houver | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
+| 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem | nenhuma |
 | 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa** | M3: etiqueta, conversa_etiqueta, resposta_rapida |
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente | nenhuma |
 | 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear | M4: modelo |
@@ -501,6 +501,8 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    **Aprovada pelo Samuel em 18/12:** o Master não lê as conversas. Vê só o estado, o número, as contagens de mensagens
    e os erros de envio; o acesso dele termina em ligar, liberar e no plano B. A aba do Master (PR 1.1) não tem link nem
    consulta para mensagens.
+   Atenção para quem implementa: a `LiberacaoDoWhatsappNoEscritorio` deixa o Master passar, e o `PermissionChecker`
+   também (super admin). As rotas de conversa, mensagem e mídia precisam de uma guarda própria que recuse o Master.
 6. **Apagar as mensagens de um contato a pedido dele (LGPD).** Recomendo sim, ação do primário, com o prazo de retenção
    por sigilo no pacote jurídico.
 7. **Tirar "Apagar no celular do contato".** Recomendo sim (a Meta não apaga); fica "Apagar aqui, para a equipe".
