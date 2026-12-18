@@ -12,6 +12,7 @@ use App\Shared\Http\EntregaDeArquivo;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Exception\ConversaDeOutroResponsavel;
+use App\Whatsapp\Exception\ConversaJaAssumida;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
@@ -27,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -49,6 +51,7 @@ final class CentralDoWhatsappController extends AbstractController
         private readonly LiberacaoDoWhatsappNoEscritorio $liberacao,
         private readonly MasterNaoLeConversas $masterNaoLe,
         private readonly TranslatorInterface $tradutor,
+        private readonly RateLimiterFactoryInterface $whatsappResponderLimiter,
     ) {
     }
 
@@ -57,7 +60,7 @@ final class CentralDoWhatsappController extends AbstractController
     {
         [$usuario, $tenant] = $this->assertAcesso();
 
-        return new JsonResponse($listar->executar($usuario, $tenant, $request->query->getString('busca')));
+        return new JsonResponse($listar->executar($usuario, $tenant, mb_substr($request->query->getString('busca'), 0, ListarConversasDaCentralUseCase::TAMANHO_DA_BUSCA)));
     }
 
     #[Route('/conversas/{id}', name: 'whatsapp_central_conversa', requirements: ['id' => '\d+'], methods: ['GET'])]
@@ -97,6 +100,11 @@ final class CentralDoWhatsappController extends AbstractController
         $corpo = $this->corpo($request);
         if (null === $corpo) {
             return $this->sessaoExpirada();
+        }
+        // Por pessoa e conversa (config/packages/whatsapp_central.yaml): o limite vem depois do token, para o pedido
+        // forjado não gastar a cota de quem é atacado.
+        if (!$this->whatsappResponderLimiter->create($usuario->getId() . '-' . $id)->consume()->isAccepted()) {
+            return self::erro('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         return $this->escrever(static fn () => $responder->executar($usuario, $tenant, $id, self::texto($corpo)), $apresentacao);
@@ -139,6 +147,8 @@ final class CentralDoWhatsappController extends AbstractController
             return self::erro($e->getMessage(), Response::HTTP_FORBIDDEN);
         } catch (EnvioRecusado|\InvalidArgumentException $e) {
             return self::erro($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (ConversaJaAssumida $e) {
+            return self::erro($e->getMessage(), Response::HTTP_CONFLICT);
         }
 
         return new JsonResponse(['ok' => true, 'mensagem' => $apresentacao->mensagem($mensagem, null, null, true)]);

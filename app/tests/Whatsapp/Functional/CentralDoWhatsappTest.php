@@ -14,6 +14,7 @@ use App\Master\Entity\RecursoEstado;
 use App\Master\Service\RegraDosMasters;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tenant\Enum\SituacaoNaEquipe;
+use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
@@ -276,9 +277,41 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         $this->em->flush();
         $this->client->request('GET', '/whatsapp/central/anexos/' . $pendente->getId());
         self::assertResponseStatusCodeSame(404, 'anexo ainda não baixado');
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_anexo SET apagado_em = NOW() WHERE id = ?', [$apagado->getId()]);
+        $this->client->request('GET', '/whatsapp/central/anexos/' . $apagado->getId());
+        self::assertResponseStatusCodeSame(404, 'anexo apagado não é entregue');
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_anexo SET apagado_em = NULL WHERE id = ?', [$apagado->getId()]);
         $this->em->getConnection()->executeStatement('UPDATE whatsapp_mensagem SET apagada_em = NOW() WHERE id = ?', [$mensagem->getId()]);
         $this->client->request('GET', '/whatsapp/central/anexos/' . $apagado->getId());
         self::assertResponseStatusCodeSame(404, 'mensagem apagada não entrega o anexo');
+    }
+
+    #[TestDox('Limite de respostas: a chave é a pessoa e a conversa')]
+    public function testLimiteDeRespostasUsaPessoaEConversa(): void
+    {
+        $espiao = new RateLimiterFactoryEspiao(aceita: true);
+        static::getContainer()->set('limiter.whatsapp_responder', $espiao);
+        $eu = $this->usuario(primario: true);
+        $this->entrar($eu);
+        $conversa = $this->conversa('5561955559999', 'Maria Souza');
+        $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $this->token(), 'texto' => 'Oi']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$eu->getId() . '-' . $conversa->getId()], $espiao->chavesConsumidas);
+    }
+
+    #[TestDox('Limite de respostas: acima do limite, 429 e nada vai para a fila')]
+    public function testLimiteDeRespostasRecusa(): void
+    {
+        static::getContainer()->set('limiter.whatsapp_responder', new RateLimiterFactoryEspiao(aceita: false));
+        $eu = $this->usuario(primario: true);
+        $this->entrar($eu);
+        $conversa = $this->conversa('5561955559999', 'Maria Souza');
+        $recusa = $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $this->token(), 'texto' => 'Oi']);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', $recusa['erro']);
+        $fila = static::getContainer()->get('messenger.transport.whatsapp');
+        self::assertInstanceOf(InMemoryTransport::class, $fila);
+        self::assertCount(0, $fila->getSent(), 'a resposta recusada não vai para a fila');
     }
 
     #[TestDox('B5: o Master membro do escritório usa a central; o Master que não é membro recebe 403 em toda rota de conversa')]
@@ -310,8 +343,10 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
             $this->client->request($metodo, $url, [], [], ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], '{"texto":"Oi"}');
             self::assertResponseStatusCodeSame(403, $metodo . ' ' . $url);
         }
-        $tela = $this->client->request('GET', '/whatsapp');
-        self::assertCount(0, $tela->filter('[data-whatsapp-central]'), 'a tela não monta a central para o Master de fora');
+        $this->client->request('GET', '/whatsapp');
+        self::assertResponseStatusCodeSame(403, 'a área inteira, com a aba Conexão: o Master de fora usa o painel do Master');
+        $this->client->request('POST', '/whatsapp/aceite');
+        self::assertResponseStatusCodeSame(403, 'nem o aceite dos termos');
     }
 
     #[TestDox('Outro escritório: a conversa não existe (404), nem para o primário de lá')]

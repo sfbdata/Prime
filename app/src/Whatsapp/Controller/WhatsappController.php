@@ -166,6 +166,9 @@ final class WhatsappController extends AbstractController
         if (!$this->liberacao->liberadoParaOUsuarioAtual()) {
             throw $this->createAccessDeniedException($this->tradutor->trans('whatsapp.recusa.nao_liberado'));
         }
+        // B5 na área inteira: o Master que não é membro do escritório não abre a tela nem a aba Conexão daqui; ele
+        // acompanha o escritório pela aba WhatsApp do painel do Master.
+        $this->masterNaoLe->exigirQueNaoSejaSoMaster($usuario, $tenant);
 
         return [$usuario, $tenant];
     }
