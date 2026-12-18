@@ -4,6 +4,7 @@
     L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
     Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario).
     Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
+    PR 2.4b: painel Dados do contato (`_painel_contato`) e os botões do cabeçalho que levam a ele (`_painel_contato_topo`).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -67,6 +68,7 @@
                 <div class="waChatH" data-chat-topo hidden>
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                    {% include 'whatsapp/_painel_contato_topo.html.twig' %}
                 </div>
                 <div class="waMsgs" data-msgs hidden></div>
                 <div class="waEnv" data-env hidden>
@@ -81,6 +83,8 @@
                 </div>
                 <div class="waVazio" data-vazio><i class="bi bi-chat-dots" style="font-size:34px; color:#9fb6c4;"></i><div>Escolha uma conversa à esquerda para começar o atendimento.</div></div>
             </section>
+
+            {% include 'whatsapp/_painel_contato.html.twig' %}
         </div>
     </div>
 

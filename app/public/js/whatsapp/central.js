@@ -282,13 +282,23 @@
     }
     return c.resumo;
   }
+  // Avatar do desenho: a foto que a equipe escolheu (img.waAv, PR 2.4b) ou as iniciais na cor do contato.
+  function avatarDe(c) {
+    if (c.foto) {
+      const img = el('img', 'waAv');
+      img.src = c.foto;
+      img.alt = '';
+      return img;
+    }
+    const av = el('span', 'waAv', c.iniciais || '');
+    av.style.background = c.cor || '#0a6fa0';
+    return av;
+  }
   function itemConversa(c) {
     const b = el('button', 'waConv' + (c.id === estado.selId ? ' waConvOn' : ''));
     b.type = 'button';
     b.dataset.id = String(c.id);
-    const av = el('span', 'waAv', c.iniciais || '');
-    av.style.background = c.cor || '#0a6fa0';
-    b.appendChild(av);
+    b.appendChild(avatarDe(c));
     const txt = el('span', 'waConvTxt');
     const l1 = el('span', 'waConvL1');
     if (c.semNome) {
@@ -952,14 +962,20 @@
       return;
     }
     const av = $('[data-chat-av]');
-    av.textContent = c.iniciais || '';
-    av.style.background = c.cor || '#0a6fa0';
+    const novoAv = avatarDe(c);
+    novoAv.setAttribute('style', 'width:34px; height:34px; font-size:12.5px;' + (c.foto ? '' : ' background:' + (c.cor || '#0a6fa0') + ';'));
+    novoAv.setAttribute('data-chat-av', '');
+    if (av.tagName !== novoAv.tagName || av.getAttribute('src') !== novoAv.getAttribute('src') || av.textContent !== novoAv.textContent || av.style.background !== novoAv.style.background) {
+      av.replaceWith(novoAv);
+    }
     $('[data-chat-nome]').textContent = nomeDe(c);
     const partes = [c.telefone || '', (c.situacao && c.situacao.texto) || ''];
     if (c.responsavel && c.responsavel.nome) {
       partes.push(c.responsavel.nome);
     }
     $('[data-chat-sub]').textContent = partes.filter(function (p) { return p !== ''; }).join(' · ');
+    // Gancho do painel "Dados do contato" (js/whatsapp/painel-contato.js, PR 2.4b): a conversa aberta mudou ou recarregou.
+    raiz.dispatchEvent(new CustomEvent('whatsapp:conversa', { detail: c }));
   }
   function postarLida(id) {
     return postar(urlDe(URL_LIDA, id)).catch(function () { /* o próximo ciclo tenta de novo */ });
@@ -1244,6 +1260,8 @@
     }
   }
   setInterval(atualizarAoVivo, INTERVALO_MS);
+  // O painel "Dados do contato" (PR 2.4b) mudou o contato ou a pasta: lista e conversa recarregam já.
+  raiz.addEventListener('whatsapp:recarregar', atualizarAoVivo);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
       atualizarAoVivo();
