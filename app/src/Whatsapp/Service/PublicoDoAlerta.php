@@ -41,7 +41,6 @@ final readonly class PublicoDoAlerta
         $fora = [
             PublicoDoAlertaOutput::BLOQUEADO => 0,
             PublicoDoAlertaOutput::DESCADASTRADO => 0,
-            PublicoDoAlertaOutput::SEM_NUMERO => 0,
             PublicoDoAlertaOutput::ACIMA_DO_LIMITE => 0,
         ];
         $elegiveis = [];
@@ -55,14 +54,17 @@ final readonly class PublicoDoAlerta
                 ++$fora[PublicoDoAlertaOutput::ACIMA_DO_LIMITE];
                 continue;
             }
-            $elegiveis[] = new DestinatarioDoAlertaOutput((int) $contato->getId(), $contato->getNomeParaMostrar(), self::telefone((string) $contato->getTelefoneE164()));
+            $elegiveis[] = new DestinatarioDoAlertaOutput((int) $contato->getId(), $contato->getNomeParaMostrar(), self::telefone($contato->getTelefoneE164()));
         }
 
         return new PublicoDoAlertaOutput($elegiveis, $fora, $limite, null !== $limiteDaMeta);
     }
 
-    private static function telefone(string $digitos): string
+    private static function telefone(?string $digitos): ?string
     {
+        if (null === $digitos) {
+            return null;
+        }
         try {
             return TelefoneE164::deDigitos($digitos)->formatado();
         } catch (TelefoneInvalidoException) {
@@ -70,13 +72,12 @@ final readonly class PublicoDoAlerta
         }
     }
 
-    /** Na ordem do desenho: bloqueado, descadastrado, sem número. */
+    /** Na ordem do desenho: bloqueado, descadastrado (B15). Sem telefone não tira: a Meta aceita o BSUID. */
     private static function motivoDeFora(ContatoDoWhatsapp $contato): ?string
     {
         return match (true) {
             null !== $contato->getBloqueadoEm() => PublicoDoAlertaOutput::BLOQUEADO,
             SituacaoDoConsentimento::Retirado === $contato->getConsentimento() => PublicoDoAlertaOutput::DESCADASTRADO,
-            null === $contato->getTelefoneE164() => PublicoDoAlertaOutput::SEM_NUMERO,
             default => null,
         };
     }

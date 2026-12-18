@@ -7,6 +7,7 @@ namespace App\Whatsapp\UseCase;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\DTO\ModeloDeAlertaOutput;
+use App\Whatsapp\DTO\ModeloDeAlertaSalvoOutput;
 use App\Whatsapp\Entity\ModeloDeAlerta;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Exception\AlertaRecusado;
@@ -20,10 +21,10 @@ use Psr\Clock\ClockInterface;
  * "Salvar este texto como modelo" (menu Modelos da aba Alerta, C28), só do primário (§5).
  *
  * 1. Nome de 1 a 80 caracteres e texto de 1 a 1.024 (o corpo de um modelo na Meta), sem espaço nas pontas.
- * 2. Com o mesmo nome de um modelo do escritório, troca o texto (o desenho substitui). Senão, cria; se o escritório já
- *    tem 30, recusa. O desenho descartava o mais antigo sem avisar: aqui ninguém perde modelo sem querer.
+ * 2. Com o mesmo nome de um modelo do escritório, troca o texto no lugar (como o desenho). Senão, cria; se o escritório
+ *    já tem 30, o mais antigo sai para dar lugar ao novo (o `slice(0, 30)` do desenho) e a resposta diz qual saiu.
  * 3. Tudo numa transação travada por escritório (dois cliques não passam do teto) e com o registro na trilha (nome,
- *    nunca o texto).
+ *    nunca o texto), inclusive do modelo que saiu.
  */
 final readonly class SalvarModeloDeAlertaUseCase
 {
@@ -36,7 +37,7 @@ final readonly class SalvarModeloDeAlertaUseCase
     ) {
     }
 
-    public function executar(User $usuario, Tenant $tenant, string $nome, string $texto): ModeloDeAlertaOutput
+    public function executar(User $usuario, Tenant $tenant, string $nome, string $texto): ModeloDeAlertaSalvoOutput
     {
         if (!$this->primario->ehPrimario($usuario, $tenant)) {
             throw AlertaRecusado::soPrimario();
@@ -45,18 +46,18 @@ final readonly class SalvarModeloDeAlertaUseCase
         $texto = trim($texto);
         self::validar($nome, $texto);
 
-        // A recusa pelo teto sai fora da transação: exceção dentro do wrapInTransaction fecha o EntityManager.
-        $salvo = $this->em->wrapInTransaction(function () use ($usuario, $tenant, $nome, $texto): ?ModeloDeAlertaOutput {
+        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $nome, $texto): ModeloDeAlertaSalvoOutput {
             $this->modelos->travarDoEscritorio($tenant);
             $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
 
             $modelo = $this->modelos->doEscritorioPorNome($tenant, $nome);
             $substituido = null !== $modelo;
+            $saiu = null;
             if (null !== $modelo) {
                 $modelo->substituirTexto($texto, $usuario, $agora);
             } else {
                 if ($this->modelos->contar($tenant) >= ModeloDeAlerta::MAXIMO_POR_ESCRITORIO) {
-                    return null;
+                    $saiu = $this->tirarOMaisAntigo($usuario, $tenant);
                 }
                 $modelo = new ModeloDeAlerta($tenant, $nome, $texto, $usuario, $agora);
             }
@@ -67,13 +68,27 @@ final readonly class SalvarModeloDeAlertaUseCase
                 'substituido' => $substituido,
             ], $usuario);
 
-            return ModeloDeAlertaOutput::de($modelo);
+            return new ModeloDeAlertaSalvoOutput(ModeloDeAlertaOutput::de($modelo), $saiu);
         });
-        if (null === $salvo) {
-            throw AlertaRecusado::limiteDeModelos();
-        }
+    }
 
-        return $salvo;
+    /** Apaga o primeiro modelo criado do escritório e registra na trilha. Devolve o nome dele. */
+    private function tirarOMaisAntigo(User $usuario, Tenant $tenant): ?string
+    {
+        $maisAntigo = $this->modelos->maisAntigo($tenant);
+        if (null === $maisAntigo) {
+            return null;
+        }
+        $id = $maisAntigo->getId();
+        $nome = $maisAntigo->getNome();
+        $this->modelos->remover($maisAntigo);
+        $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Configuracao, 'modelo_de_alerta_removido', [
+            'modelo_id' => $id,
+            'nome' => $nome,
+            'motivo' => 'limite',
+        ], $usuario);
+
+        return $nome;
     }
 
     private static function validar(string $nome, string $texto): void

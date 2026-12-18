@@ -21,7 +21,7 @@ class ModeloDeAlertaRepository extends ServiceEntityRepository
     }
 
     /**
-     * Os modelos do escritório, o salvo por último primeiro (o desenho põe o novo no topo).
+     * Os modelos do escritório, o criado por último primeiro (o desenho põe o novo no topo e troca o texto no lugar).
      *
      * @return list<ModeloDeAlerta>
      */
@@ -31,8 +31,7 @@ class ModeloDeAlertaRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->andWhere('m.tenant = :tenant')
             ->setParameter('tenant', $tenant)
-            ->orderBy('m.criadoEm', 'DESC')
-            ->addOrderBy('m.id', 'DESC')
+            ->orderBy('m.id', 'DESC')
             ->getQuery()
             ->getResult();
     }
@@ -45,6 +44,12 @@ class ModeloDeAlertaRepository extends ServiceEntityRepository
     public function doEscritorioPorNome(Tenant $tenant, string $nome): ?ModeloDeAlerta
     {
         return $this->findOneBy(['tenant' => $tenant, 'nome' => $nome]);
+    }
+
+    /** O que sai quando o escritório passa de 30: o primeiro criado (trocar o texto não muda a vez, como no desenho). */
+    public function maisAntigo(Tenant $tenant): ?ModeloDeAlerta
+    {
+        return $this->findOneBy(['tenant' => $tenant], ['id' => 'ASC']);
     }
 
     public function contar(Tenant $tenant): int

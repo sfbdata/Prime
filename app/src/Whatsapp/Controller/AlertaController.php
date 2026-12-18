@@ -101,7 +101,10 @@ final class AlertaController extends AbstractController
         return $this->responder(fn (): array => ['previa' => $this->prever->executar($usuario, $tenant, $texto)]);
     }
 
-    /** "Salvar este texto como modelo": cria, ou troca o texto do modelo de mesmo nome. */
+    /**
+     * "Salvar este texto como modelo": cria, ou troca o texto do modelo de mesmo nome. Com 30 salvos, o mais antigo sai
+     * e `aviso` diz qual.
+     */
     #[Route('/modelos', name: 'whatsapp_alerta_modelo_salvar', methods: ['POST'])]
     public function salvarModelo(Request $request): JsonResponse
     {
@@ -112,9 +115,16 @@ final class AlertaController extends AbstractController
         $nome = $request->request->getString('nome');
         $texto = $request->request->getString('texto');
 
-        return $this->responder(fn (): array => [
-            'modelo' => $this->salvar->executar($usuario, $tenant, $nome, $texto)->paraJson(),
-        ]);
+        return $this->responder(function () use ($usuario, $tenant, $nome, $texto): array {
+            $salvo = $this->salvar->executar($usuario, $tenant, $nome, $texto);
+
+            return [
+                'modelo' => $salvo->modelo->paraJson(),
+                'aviso' => null === $salvo->maisAntigoSubstituido
+                    ? null
+                    : $this->tradutor->trans('whatsapp.alerta.aviso.mais_antigo_substituido', ['nome' => $salvo->maisAntigoSubstituido]),
+            ];
+        });
     }
 
     /** A lixeira de um modelo. */

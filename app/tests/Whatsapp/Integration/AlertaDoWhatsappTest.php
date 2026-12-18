@@ -53,7 +53,7 @@ final class AlertaDoWhatsappTest extends KernelTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
     }
 
-    #[TestDox('público: bloqueado, descadastrado e sem número ficam de fora; os outros por nome, com o limite inicial de 250')]
+    #[TestDox('público: todos os contatos menos bloqueado e descadastrado (B15); consentimento e falta de telefone não tiram (B14); por nome, limite inicial de 250')]
     public function testPublicoPorMotivo(): void
     {
         $tenant = TenantFactory::createOne()->_real();
@@ -68,12 +68,13 @@ final class AlertaDoWhatsappTest extends KernelTestCase
 
         $publico = static::getContainer()->get(PublicoDoAlerta::class)->doEscritorio($tenant);
 
-        self::assertSame(['Ângela Reis', 'Bia Concedeu', 'Zeca Lima'], array_map(static fn (DestinatarioDoAlertaOutput $d): string => $d->nome, $publico->elegiveis));
+        self::assertSame(['Ângela Reis', 'Bia Concedeu', 'Sem Número', 'Zeca Lima'], array_map(static fn (DestinatarioDoAlertaOutput $d): string => $d->nome, $publico->elegiveis));
         self::assertSame('(61) 99999-0002', $publico->elegiveis[0]->telefone);
-        self::assertSame(['bloqueado' => 1, 'descadastrado' => 1, 'sem_numero' => 1, 'acima_do_limite' => 0], $publico->fora);
+        self::assertNull($publico->elegiveis[2]->telefone, 'só com o BSUID: recebe pelo identificador da Meta');
+        self::assertSame(['bloqueado' => 1, 'descadastrado' => 1, 'acima_do_limite' => 0], $publico->fora);
         self::assertSame(250, $publico->limite);
         self::assertFalse($publico->limiteDaMeta);
-        self::assertSame(['elegiveis' => 3, 'fora' => 3, 'foraPorMotivo' => $publico->fora, 'limite' => 250, 'limiteDaMeta' => false], $publico->resumoParaJson());
+        self::assertSame(['elegiveis' => 4, 'fora' => 2, 'foraPorMotivo' => $publico->fora, 'limite' => 250, 'limiteDaMeta' => false], $publico->resumoParaJson());
     }
 
     #[TestDox('público: o limite da Meta corta os excedentes (A7); -1 é sem teto')]
@@ -137,8 +138,8 @@ final class AlertaDoWhatsappTest extends KernelTestCase
         $tenant = TenantFactory::createOne()->_real();
         $primario = $this->usuario($tenant, true);
 
-        $criado = $this->salvar()->executar($primario, $tenant, '  Golpe   do PIX ', "  Texto um\n ");
-        $trocado = $this->salvar()->executar($primario, $tenant, 'Golpe do PIX', 'Texto dois');
+        $criado = $this->salvar()->executar($primario, $tenant, '  Golpe   do PIX ', "  Texto um\n ")->modelo;
+        $trocado = $this->salvar()->executar($primario, $tenant, 'Golpe do PIX', 'Texto dois')->modelo;
 
         self::assertSame('Golpe do PIX', $criado->nome);
         self::assertSame('Texto um', $criado->texto);
@@ -168,20 +169,30 @@ final class AlertaDoWhatsappTest extends KernelTestCase
         self::assertCount(1, $this->em->getRepository(ModeloDeAlerta::class)->findBy(['tenant' => $tenant]));
     }
 
-    #[TestDox('o 31º modelo é recusado (o desenho apagava o mais antigo); trocar o texto de um existente continua valendo')]
+    #[TestDox('com 30 salvos, o novo entra e o mais antigo sai (desenho), com o nome dele na resposta e na trilha; trocar o texto de um existente não tira ninguém')]
     public function testLimiteDeTrintaModelos(): void
     {
         $tenant = TenantFactory::createOne()->_real();
         $primario = $this->usuario($tenant, true);
         for ($i = 1; $i <= 30; ++$i) {
             $this->em->persist(new ModeloDeAlerta($tenant, 'Modelo ' . $i, 'Texto', $primario, new \DateTimeImmutable()));
+            $this->em->flush();
         }
-        $this->em->flush();
 
-        $this->expectRecusa('whatsapp.alerta.recusa.limite_de_modelos', 422, fn () => $this->salvar()->executar($primario, $tenant, 'Modelo 31', 'Texto'));
-        $this->salvar()->executar($primario, $tenant, 'Modelo 1', 'Texto novo');
+        $trocado = $this->salvar()->executar($primario, $tenant, 'Modelo 1', 'Texto novo');
+        self::assertNull($trocado->maisAntigoSubstituido);
 
-        self::assertSame(30, \count($this->em->getRepository(ModeloDeAlerta::class)->findBy(['tenant' => $tenant])));
+        $novo = $this->salvar()->executar($primario, $tenant, 'Modelo 31', 'Texto');
+        self::assertSame('Modelo 1', $novo->maisAntigoSubstituido, 'trocar o texto não muda a vez do mais antigo');
+
+        $nomes = array_map(static fn ($m): string => $m->nome, $this->obter()->executar($primario, $tenant)->modelos);
+        self::assertCount(30, $nomes);
+        self::assertSame('Modelo 31', $nomes[0]);
+        self::assertNotContains('Modelo 1', $nomes);
+        $removido = array_values(array_filter($this->eventos($tenant), static fn (EventoDaTrilhaDoWhatsapp $e): bool => 'modelo_de_alerta_removido' === $e->getAcao()));
+        self::assertCount(1, $removido);
+        self::assertSame('Modelo 1', $removido[0]->getDados()['nome']);
+        self::assertSame('limite', $removido[0]->getDados()['motivo']);
     }
 
     #[TestDox('excluir: só modelo do escritório; o de outro dá "não encontrado" e continua lá')]
@@ -190,8 +201,8 @@ final class AlertaDoWhatsappTest extends KernelTestCase
         $tenant = TenantFactory::createOne()->_real();
         $outro = TenantFactory::createOne()->_real();
         $primario = $this->usuario($tenant, true);
-        $doOutro = $this->salvar()->executar($this->usuario($outro, true), $outro, 'Do outro', 'Texto');
-        $meu = $this->salvar()->executar($primario, $tenant, 'Meu', 'Texto');
+        $doOutro = $this->salvar()->executar($this->usuario($outro, true), $outro, 'Do outro', 'Texto')->modelo;
+        $meu = $this->salvar()->executar($primario, $tenant, 'Meu', 'Texto')->modelo;
 
         $this->expectRecusa('whatsapp.alerta.recusa.modelo_nao_encontrado', 404, fn () => $this->excluir()->executar($primario, $tenant, $doOutro->id));
         $this->excluir()->executar($primario, $tenant, $meu->id);
@@ -209,7 +220,7 @@ final class AlertaDoWhatsappTest extends KernelTestCase
     {
         $tenant = TenantFactory::createOne()->_real();
         $colaborador = $this->usuario($tenant, false);
-        $modelo = $this->salvar()->executar($this->usuario($tenant, true), $tenant, 'Modelo', 'Texto');
+        $modelo = $this->salvar()->executar($this->usuario($tenant, true), $tenant, 'Modelo', 'Texto')->modelo;
         $prever = static::getContainer()->get(PreverAlertaUseCase::class);
         $listar = static::getContainer()->get(ListarDestinatariosDoAlertaUseCase::class);
 

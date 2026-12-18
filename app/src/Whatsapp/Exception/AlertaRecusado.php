@@ -50,11 +50,6 @@ final class AlertaRecusado extends \DomainException
         return new self('whatsapp.alerta.recusa.texto_longo', Response::HTTP_UNPROCESSABLE_ENTITY, ['maximo' => ModeloDeAlerta::TEXTO_MAXIMO]);
     }
 
-    public static function limiteDeModelos(): self
-    {
-        return new self('whatsapp.alerta.recusa.limite_de_modelos', Response::HTTP_UNPROCESSABLE_ENTITY, ['maximo' => ModeloDeAlerta::MAXIMO_POR_ESCRITORIO]);
-    }
-
     public static function numeroInvalido(): self
     {
         return new self('whatsapp.alerta.recusa.numero_invalido', Response::HTTP_UNPROCESSABLE_ENTITY);

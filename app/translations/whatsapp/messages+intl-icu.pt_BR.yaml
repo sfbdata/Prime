@@ -70,8 +70,10 @@ whatsapp:
                 titulo: Formato inválido.
                 descricao: 'O código tem duas letras e três números, como {exemplo}. Peça ao cliente que copie exatamente o que recebeu.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
-    # Aba Alerta (F121, F122, C28; PR 5.2). Recusas das rotas JSON da aba.
+    # Aba Alerta (F121, F122, C28; PR 5.2). Avisos e recusas das rotas JSON da aba.
     alerta:
+        aviso:
+            mais_antigo_substituido: 'O modelo mais antigo, {nome}, foi substituído.'
         recusa:
             so_primario: Só o responsável pelo WhatsApp do escritório usa a aba Alerta.
             modelo_nao_encontrado: Modelo não encontrado.
@@ -79,5 +81,4 @@ whatsapp:
             nome_longo: 'O nome do modelo tem no máximo {maximo} caracteres.'
             texto_vazio: Escreva o texto do alerta.
             texto_longo: 'O texto do alerta tem no máximo {maximo} caracteres.'
-            limite_de_modelos: 'O escritório já tem {maximo} modelos salvos. Exclua um para salvar outro.'
             numero_invalido: Número do golpista inválido. Confira o DDD e os dígitos.

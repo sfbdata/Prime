@@ -80,6 +80,7 @@ final class AlertaControllerTest extends JusPrimeWebTestCase
         $modelo = $this->json()['modelo'];
         self::assertSame('Golpe do PIX', $modelo['nome']);
         self::assertNull($modelo['situacaoNaMeta']);
+        self::assertNull($this->json()['aviso']);
 
         $this->client->request('POST', '/whatsapp/alerta/modelos/' . $modelo['id'] . '/excluir', ['_token' => $token]);
         self::assertSame(['ok' => true], $this->json());
@@ -109,6 +110,23 @@ final class AlertaControllerTest extends JusPrimeWebTestCase
         self::assertSame(['ok' => false, 'erro' => 'Modelo não encontrado.'], $this->json());
         // O filtro de tenant esconde o modelo do outro escritório no ORM: confere direto no banco.
         self::assertSame(1, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM whatsapp_modelo_de_alerta WHERE id = ?', [$doOutro->getId()]));
+    }
+
+    #[TestDox('com 30 modelos salvos, o novo entra e a resposta avisa qual saiu')]
+    public function testAvisoDoMaisAntigo(): void
+    {
+        for ($i = 1; $i <= 30; ++$i) {
+            $this->em->persist(new ModeloDeAlerta($this->escritorio, 'Modelo ' . $i, 'Texto', null, new \DateTimeImmutable()));
+            $this->em->flush();
+        }
+        $this->entrar($this->usuario(true, true));
+        $this->client->request('GET', '/whatsapp/alerta');
+
+        $this->client->request('POST', '/whatsapp/alerta/modelos', ['_token' => $this->tokenCsrf(), 'nome' => 'Golpe novo', 'texto' => 'Texto']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('O modelo mais antigo, Modelo 1, foi substituído.', $this->json()['aviso']);
+        self::assertSame('Golpe novo', $this->json()['modelo']['nome']);
     }
 
     #[TestDox('CSRF inválido: 403 com o aviso de sessão expirada, sem salvar')]
