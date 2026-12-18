@@ -498,10 +498,6 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // ressalva ao audit_log lido por quem administra.
         \App\Ponto\Entity\FolhaEmitidaDoPonto::class,
         \App\Ponto\Entity\AceiteDaFolhaDoPonto::class,
-        // WhatsApp (spec whatsapp-api-oficial-1812, §3.3): a conexão guarda o token da Meta cifrado, que nunca entra em log,
-        // trilha nem backup. O rastro dela é o aceite dos termos (`aceite_termo`, origem whatsapp) e a `whatsapp_trilha`
-        // do PR 2.1 (conectar, desconectar, suspensão pela Meta), sem o token. A configuração do escritório é Auditavel.
-        \App\Whatsapp\Entity\ConexaoWhatsapp::class,
         // Conversas do WhatsApp (spec whatsapp-api-oficial-1812, §3.3 e O4): o `audit_log` sobrevive à purga do escritório
         // e copiaria nome, telefone e texto de quem escreveu ao escritório. O rastro é a `whatsapp_trilha` encadeada, que
         // guarda só ids e motivos. O aviso cru da Meta e a própria trilha também ficam fora (a trilha é o registro).
