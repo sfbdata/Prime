@@ -6,6 +6,7 @@ namespace App\Tests\Shared\Functional;
 
 use App\Shared\Command\ConferirSegredosCommand;
 use App\Shared\Service\ConferenteDeSegredos;
+use App\Shared\Service\SegredosDoWhatsappNoAmbiente;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -287,7 +288,40 @@ final class ConferirSegredosCommandTest extends KernelTestCase
      * @param string|null                $tokenDoFacial nulo = um token bom e próprio (sem aviso do facial)
      * @param string|null                $chaveDoFacial nulo = uma chave boa e própria do template facial (sem aviso)
      */
-    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null, ?string $tokenDoFacial = null, ?string $chaveDoFacial = null): ConferirSegredosCommand
+    #[TestDox('WhatsApp: o comando lê as cinco variáveis; chave de cifra fora do formato falha sem mostrar o valor; tudo vazio é só aviso')]
+    public function testWhatsappConferidoPeloComando(): void
+    {
+        $segredos = self::segredosBons();
+        $chaveRuim = str_repeat('zz', 32);
+        $comando = new ConferirSegredosCommand(
+            new ConferenteDeSegredos(),
+            $segredos['APP_SECRET'],
+            $segredos['SYNC_CRYPTO_KEY'],
+            $segredos['CONTRIBUA_CRYPTO_KEY'],
+            $segredos['ASSINATURA_SEGREDO'],
+            $segredos['ASSINATURA_SELFIE_CHAVE'],
+            $segredos['ASSINATURA_SELO_SEGREDO'],
+            bin2hex(random_bytes(32)),
+            bin2hex(random_bytes(32)),
+            bin2hex(random_bytes(32)),
+            sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
+            [],
+            new SegredosDoWhatsappNoAmbiente($chaveRuim, '1234567890123456', bin2hex(random_bytes(16)), '9876543210987654', bin2hex(random_bytes(32))),
+        );
+        $tester = new CommandTester($comando);
+        $tester->setInputs(["APP_ENV=prod\n"]);
+
+        self::assertSame(Command::FAILURE, $tester->execute(['--modelo' => '-']));
+        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY fora do formato', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertFalse(str_contains($tester->getDisplay(), $chaveRuim), 'O valor da chave não pode aparecer na saída.');
+
+        $desligado = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, null, null, ''));
+        $desligado->setInputs(["APP_ENV=prod\n"]);
+        self::assertSame(Command::SUCCESS, $desligado->execute(['--modelo' => '-']));
+        self::assertStringContainsString('fica desligado neste servidor', (string) preg_replace('/\s+/', ' ', $desligado->getDisplay()));
+    }
+
+    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null, ?string $tokenDoFacial = null, ?string $chaveDoFacial = null, ?string $chaveDoWhatsapp = null): ConferirSegredosCommand
     {
         $segredos ??= self::segredosBons();
 
@@ -304,6 +338,15 @@ final class ConferirSegredosCommandTest extends KernelTestCase
             $chaveDoFacial ?? bin2hex(random_bytes(32)),
             sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
             [],
+            // WhatsApp (spec whatsapp-api-oficial-1812, §3.3) configurado e próprio: sem o aviso de desligado.
+            // $chaveDoWhatsapp === '' desliga as cinco variáveis (o estado de quem ainda não usa o WhatsApp).
+            $chaveDoWhatsapp === '' ? new SegredosDoWhatsappNoAmbiente() : new SegredosDoWhatsappNoAmbiente(
+                $chaveDoWhatsapp ?? bin2hex(random_bytes(32)),
+                '1234567890123456',
+                bin2hex(random_bytes(16)),
+                '9876543210987654',
+                bin2hex(random_bytes(32)),
+            ),
         );
     }
 

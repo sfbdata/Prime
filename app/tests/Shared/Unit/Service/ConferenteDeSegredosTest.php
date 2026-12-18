@@ -457,4 +457,78 @@ final class ConferenteDeSegredosTest extends TestCase
         self::assertCount(1, $problemas);
         self::assertStringContainsString('VOTO_DATABASE_URL', $problemas[0]);
     }
+
+    /** @return array<string, string> as cinco variáveis do WhatsApp, válidas e próprias */
+    private static function whatsappValido(): array
+    {
+        return [
+            'WHATSAPP_CRYPTO_KEY' => str_repeat('c7', 32),
+            'META_APP_ID' => '1234567890123456',
+            'META_APP_SECRET' => str_repeat('d8', 16),
+            'META_CONFIG_ID' => '9876543210987654',
+            'WHATSAPP_VERIFY_TOKEN' => str_repeat('v', 40),
+        ];
+    }
+
+    #[TestDox('WhatsApp: as cinco variáveis válidas e próprias, nenhum problema nem aviso; as cinco vazias, só o aviso de desligado')]
+    public function testWhatsappOkEDesligado(): void
+    {
+        $conferente = new ConferenteDeSegredos();
+        self::assertSame([], $conferente->conferirWhatsapp(self::whatsappValido(), self::outrosSegredos(), $this->modelo));
+        self::assertSame([], $conferente->avisosDoWhatsapp(self::whatsappValido()));
+
+        $vazias = array_fill_keys(ConferenteDeSegredos::VARIAVEIS_DO_WHATSAPP, '');
+        self::assertSame([], $conferente->conferirWhatsapp($vazias, self::outrosSegredos(), $this->modelo));
+        self::assertCount(1, $conferente->avisosDoWhatsapp($vazias));
+        self::assertStringContainsString('desligado', $conferente->avisosDoWhatsapp($vazias)[0]);
+    }
+
+    #[TestDox('WhatsApp pela metade: o aviso diz o que falta')]
+    public function testWhatsappPelaMetade(): void
+    {
+        $avisos = (new ConferenteDeSegredos())->avisosDoWhatsapp(['META_CONFIG_ID' => ''] + self::whatsappValido());
+
+        self::assertCount(1, $avisos);
+        self::assertStringContainsString('falta META_CONFIG_ID', $avisos[0]);
+    }
+
+    /** @return iterable<string, array{string, string, string}> variável, valor ruim, nome que o problema cita */
+    public static function whatsappRecusado(): iterable
+    {
+        yield 'chave de cifra curta' => ['WHATSAPP_CRYPTO_KEY', str_repeat('a', 63), 'WHATSAPP_CRYPTO_KEY'];
+        yield 'chave de cifra que não é hexadecimal' => ['WHATSAPP_CRYPTO_KEY', str_repeat('zz', 32), 'WHATSAPP_CRYPTO_KEY'];
+        yield 'chave de cifra igual a outro segredo' => ['WHATSAPP_CRYPTO_KEY', strtoupper(str_repeat('ab', 32)), 'WHATSAPP_CRYPTO_KEY'];
+        yield 'App Secret fora do formato' => ['META_APP_SECRET', 'segredo-da-meta', 'META_APP_SECRET'];
+        yield 'App Secret igual à chave de cifra' => ['META_APP_SECRET', str_repeat('c7', 16) . str_repeat('c7', 16), 'WHATSAPP_CRYPTO_KEY'];
+        yield 'App ID com letras' => ['META_APP_ID', 'app-123', 'META_APP_ID'];
+        yield 'ID da configuração com letras' => ['META_CONFIG_ID', 'config-123', 'META_CONFIG_ID'];
+        yield 'token do webhook curto' => ['WHATSAPP_VERIFY_TOKEN', 'curto-demais', 'WHATSAPP_VERIFY_TOKEN'];
+    }
+
+    #[DataProvider('whatsappRecusado')]
+    #[TestDox('WhatsApp: $_dataName é recusado sem mostrar o valor')]
+    public function testWhatsappRecusado(string $variavel, string $valor, string $citado): void
+    {
+        $problemas = (new ConferenteDeSegredos())->conferirWhatsapp([$variavel => $valor] + self::whatsappValido(), self::outrosSegredos(), $this->modelo);
+
+        self::assertNotSame([], $problemas);
+        self::assertStringContainsString($citado, implode(' ', $problemas));
+        self::assertStringNotContainsString($valor, implode(' ', $problemas));
+    }
+
+    #[TestDox('WhatsApp: valor igual ao do .env.prod.example é recusado')]
+    public function testWhatsappIgualAoModelo(): void
+    {
+        $chave = str_repeat('e1', 32);
+        $modelo = "WHATSAPP_CRYPTO_KEY={$chave}\nMETA_APP_ID=1111111111111111\n";
+        $problemas = (new ConferenteDeSegredos())->conferirWhatsapp(
+            ['WHATSAPP_CRYPTO_KEY' => strtoupper($chave), 'META_APP_ID' => '1111111111111111'] + self::whatsappValido(),
+            self::outrosSegredos(),
+            $modelo,
+        );
+
+        self::assertCount(2, $problemas);
+        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY', $problemas[0]);
+        self::assertStringContainsString('META_APP_ID', $problemas[1]);
+    }
 }

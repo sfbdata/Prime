@@ -1,0 +1,37 @@
+# ---- WhatsApp (whatsapp/*), spec docs/specs/whatsapp-api-oficial-1812.md
+# PR 1.2: mensagens do servidor da aba Conexão e do plano B do Master (rotas whatsapp_conexao_* e master_whatsapp_conexao_*).
+whatsapp:
+    conexao:
+        ok:
+            conectado: Número conectado.
+            desconectado: Número desconectado. As conversas e os registros ficam preservados.
+            horario: Horário de atendimento salvo.
+            automaticas: Mensagens automáticas salvas.
+            nome: Nome enviado à Meta. Ele fica em análise até a Meta aprovar.
+            foto: Foto do perfil atualizada.
+        recusa:
+            sem_acesso: Você não tem acesso ao WhatsApp deste escritório.
+            so_primario: Só o usuário primário do escritório altera a conexão do WhatsApp.
+            token_invalido: Token CSRF inválido. Recarregue a página.
+            nao_configurado: A conexão com a Meta ainda não está configurada neste servidor.
+            meta: A Meta não concluiu o pedido. Tente de novo em alguns minutos.
+            sem_aceite: Aceite os termos do WhatsApp antes de conectar o número.
+            numero_de_outro_escritorio: Este número já está conectado a outro escritório.
+            trocar_numero: Para trocar o número, desconecte o atual antes.
+            nao_conectada: O WhatsApp deste escritório não está conectado.
+            reconectar: O acesso guardado do WhatsApp não pôde ser lido. Conecte o número de novo.
+            codigo_invalido: A janela da Meta não devolveu o código do cadastro. Abra a janela de novo.
+            identificadores_invalidos: Os identificadores da conta e do número na Meta não são válidos.
+            pin_invalido: O PIN precisa ter 6 dígitos.
+            token_da_meta_invalido: Informe o token de acesso da Meta, sem espaços.
+            dias_invalidos: Escolha os dias de atendimento.
+            horario_invalido: Informe o início e o fim no formato hora:minuto.
+            horario_fim_antes: O fim do atendimento precisa ser depois do início.
+            automaticas_invalidas: Informe se cada mensagem automática fica ligada e o texto dela.
+            texto_vazio: Escreva o texto da mensagem automática que está ligada.
+            texto_longo: O texto de cada mensagem automática pode ter até 1000 caracteres.
+            nome_tamanho: O nome precisa ter de 3 a 120 caracteres.
+            foto_ausente: Escolha uma imagem para a foto do perfil.
+            foto_formato: A foto precisa ser JPG ou PNG.
+            foto_grande: A foto pode ter até 5 MB.
+            escritorio_nao_encontrado: Escritório não encontrado.

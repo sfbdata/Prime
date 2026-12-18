@@ -1,0 +1,37 @@
+# ---- WhatsApp (whatsapp/*), spec docs/specs/whatsapp-api-oficial-1812.md
+# PR 1.2: mensagens do servidor da aba Conexão e do plano B do Master (rotas whatsapp_conexao_* e master_whatsapp_conexao_*).
+whatsapp:
+    conexao:
+        ok:
+            conectado: Number connected.
+            desconectado: Number disconnected. Conversations and records are kept.
+            horario: Service hours saved.
+            automaticas: Automatic messages saved.
+            nome: Name sent to Meta. It stays under review until Meta approves it.
+            foto: Profile photo updated.
+        recusa:
+            sem_acesso: You do not have access to this office's WhatsApp.
+            so_primario: Only the office's primary user changes the WhatsApp connection.
+            token_invalido: Invalid CSRF token. Reload the page.
+            nao_configurado: The connection with Meta is not configured on this server yet.
+            meta: Meta did not complete the request. Try again in a few minutes.
+            sem_aceite: Accept the WhatsApp terms before connecting the number.
+            numero_de_outro_escritorio: This number is already connected to another office.
+            trocar_numero: To change the number, disconnect the current one first.
+            nao_conectada: This office's WhatsApp is not connected.
+            reconectar: The stored WhatsApp access could not be read. Connect the number again.
+            codigo_invalido: The Meta window did not return the signup code. Open the window again.
+            identificadores_invalidos: The Meta account and number identifiers are not valid.
+            pin_invalido: The PIN must have 6 digits.
+            token_da_meta_invalido: Enter the Meta access token, without spaces.
+            dias_invalidos: Choose the service days.
+            horario_invalido: Enter the start and the end as hour:minute.
+            horario_fim_antes: The end of service must be after the start.
+            automaticas_invalidas: Say whether each automatic message is on and give its text.
+            texto_vazio: Write the text of the automatic message that is on.
+            texto_longo: Each automatic message can have up to 1000 characters.
+            nome_tamanho: The name must have 3 to 120 characters.
+            foto_ausente: Choose an image for the profile photo.
+            foto_formato: The photo must be JPG or PNG.
+            foto_grande: The photo can be up to 5 MB.
+            escritorio_nao_encontrado: Office not found.

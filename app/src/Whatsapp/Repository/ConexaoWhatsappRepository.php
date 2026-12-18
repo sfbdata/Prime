@@ -40,6 +40,38 @@ class ConexaoWhatsappRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * O número já é de OUTRO escritório? SQL direto, de propósito: o filtro de tenant da sessão esconderia a linha do
+     * outro escritório, e a recusa só apareceria no flush, como violação do índice único. Sai só o sim ou não.
+     */
+    public function phoneNumberIdEmUsoPorOutroEscritorio(string $phoneNumberId, Tenant $tenant): bool
+    {
+        return false !== $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT 1 FROM whatsapp_conexao WHERE phone_number_id = ? AND tenant_id <> ?',
+            [$phoneNumberId, (int) $tenant->getId()],
+        );
+    }
+
+    /**
+     * A conexão de um escritório QUALQUER, para o Master (plano B, spec whatsapp-api-oficial-1812, §2.2). O TenantFilter
+     * do escritório em que o Master está é suspenso só durante a consulta. Quem chama já exigiu o Master.
+     */
+    public function doEscritorioParaOMaster(Tenant $tenant): ?ConexaoWhatsapp
+    {
+        $filtros = $this->getEntityManager()->getFilters();
+        $estavaLigado = $filtros->isEnabled('tenant');
+        if ($estavaLigado) {
+            $filtros->suspend('tenant');
+        }
+        try {
+            return $this->findOneBy(['tenant' => $tenant]);
+        } finally {
+            if ($estavaLigado) {
+                $filtros->restore('tenant');
+            }
+        }
+    }
+
     public function salvar(ConexaoWhatsapp $conexao, bool $flush = false): void
     {
         $this->getEntityManager()->persist($conexao);

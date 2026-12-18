@@ -119,6 +119,7 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         'src/Voto/Service/DocxDaMinuta.php' => 'ZipArchive e leitura do .docx da minuta só dentro da AreaTemporariaPrivada (apagada no finally); o modelo do usuário chega em bytes e nunca é guardado',
         'src/Voto/Service/JuntadorDoEditalAoPdf.php' => 'Ghostscript (ExecucaoDoGhostscript) e leitura do PDF juntado só dentro da AreaTemporariaPrivada (apagada no finally); o edital sai do armazenamento por chave e o resultado nunca é guardado',
         'src/Voto/Service/GuiaDoEleitor.php' => 'só lê os dois guias em PDF do repositório (resources/voto), anexos do e-mail do link; não é arquivo de usuário',
+        'src/Whatsapp/Meta/ClienteDaMetaHttp.php' => 'baixa a mídia da Meta no temporário que o chamador entrega (AreaTemporariaPrivada) e lê a foto do perfil na AreaTemporariaPrivada do chamador para subir à Meta (a foto mora só na Meta, A20); quem grava no acervo é o armazenamento',
         'src/Voto/Service/ImagemDoResumoDoResultado.php' => 'PNG em memória (imagepng sem caminho, capturado por buffer) e fontes do sistema, sem arquivo do usuário',
         // Falso positivo do regex: método chamado `link()`, que casa com a função `link(` do PHP. Não tocam o disco.
         'src/Agenda/Service/AvisoDoCompromisso.php'                => 'falso positivo: método link()',
