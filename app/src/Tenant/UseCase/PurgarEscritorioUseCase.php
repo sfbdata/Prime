@@ -485,6 +485,11 @@ final class PurgarEscritorioUseCase
         // Vínculos do escritório com os convênios (spec convenios, §3.2): FK de tenant CASCADE, mas a conferência roda
         // antes do DELETE FROM tenant (mesmo motivo do `voto.liberacao`). O convênio em si é global e fica.
         ['convenio_vinculo', 'tenant_id = :tenant'],
+        // WhatsApp (spec whatsapp-api-oficial-1812, §4.1): FK de tenant CASCADE, mas a conferência roda antes do DELETE
+        // FROM tenant (mesmo motivo do `voto.liberacao`). As tabelas filhas da conexão (§4.2 em diante) vêm antes desta
+        // linha; a conexão por último, porque elas apontam para ela.
+        ['whatsapp_configuracao', 'tenant_id = :tenant'],
+        ['whatsapp_conexao', 'tenant_id = :tenant'],
     ];
 
     /**

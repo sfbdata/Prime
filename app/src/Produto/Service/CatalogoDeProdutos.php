@@ -68,6 +68,8 @@ final class CatalogoDeProdutos
         // Telas do Conector: usam a I.A. da conta da pessoa e leem pastas e clientes (D11).
         'conector_admin_' => ['expediente'],
         'conector_perfil_' => ['expediente'],
+        // WhatsApp (spec whatsapp-api-oficial-1812, A18): sem produto próprio; travam a chave do Master e a liberação.
+        'whatsapp_' => ['expediente'],
 
         'inteligencia_' => ['ia'],
         'chat_ia_' => ['ia'],

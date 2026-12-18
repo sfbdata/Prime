@@ -58,6 +58,10 @@ class ConfiguracaoDoWhatsapp implements TenantAware
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $atualizadaEm;
 
+    /** A17: o Master libera o WhatsApp para este escritório (o piloto). Sem a liberação, a aba e as rotas não abrem. */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $liberadoPeloMaster = false;
+
     public function __construct(
         #[ORM\OneToOne(targetEntity: Tenant::class)]
         #[ORM\JoinColumn(nullable: false, unique: true, onDelete: 'CASCADE')]
@@ -97,6 +101,22 @@ class ConfiguracaoDoWhatsapp implements TenantAware
         return $this->dias->inclui((int) $local->format('N'))
             && $hora >= $this->horaInicio->format('H:i:s')
             && $hora < $this->horaFim->format('H:i:s');
+    }
+
+    public function liberarPeloMaster(): void
+    {
+        $this->liberadoPeloMaster = true;
+    }
+
+    /** Bloquear não mexe na conexão nem nas conversas: elas voltam se o Master liberar de novo. */
+    public function bloquearPeloMaster(): void
+    {
+        $this->liberadoPeloMaster = false;
+    }
+
+    public function isLiberadoPeloMaster(): bool
+    {
+        return $this->liberadoPeloMaster;
     }
 
     public function getId(): ?int
