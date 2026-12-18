@@ -26,6 +26,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'])]
 class ConexaoWhatsapp implements TenantAware
 {
+    /** Limite de envio "sem teto" (nível TIER_UNLIMITED da Meta), no mesmo -1 que a Meta usa. */
+    public const LIMITE_SEM_TETO = -1;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
@@ -147,6 +150,35 @@ class ConexaoWhatsapp implements TenantAware
         $this->tocar();
     }
 
+    /** O limite de envio que a Meta mandou por aviso; {@see self::LIMITE_SEM_TETO} quando não há teto. */
+    public function registrarLimite(?int $limiteDeDestinatarios): void
+    {
+        $this->limiteDeDestinatarios = $limiteDeDestinatarios;
+        $this->tocar();
+    }
+
+    /** A qualidade do número lida na Meta (GREEN, YELLOW, RED, UNKNOWN). */
+    public function registrarQualidade(?string $qualidade): void
+    {
+        $this->qualidade = null === $qualidade ? null : mb_substr($qualidade, 0, 10);
+        $this->tocar();
+    }
+
+    /**
+     * A Meta reativou a conta (`account_update`, REINSTATE): a conexão suspensa volta a conectada, se o token ainda
+     * está guardado. Desconectada pelo escritório não volta por aviso.
+     */
+    public function reativar(): bool
+    {
+        if (SituacaoDaConexao::Suspensa !== $this->situacao || null === $this->tokenCifrado) {
+            return false;
+        }
+        $this->situacao = SituacaoDaConexao::Conectada;
+        $this->tocar();
+
+        return true;
+    }
+
     public function pedirNome(?string $nome): void
     {
         $this->nomeEmAnalise = $nome;
@@ -157,6 +189,16 @@ class ConexaoWhatsapp implements TenantAware
     {
         $this->situacao = SituacaoDaConexao::Suspensa;
         $this->tocar();
+    }
+
+    /**
+     * Se os avisos da Meta (mensagens, carimbos, mídia) desta conexão são gravados: conectada ou suspensa pela Meta, com o
+     * token guardado. A suspensão trava o envio, não o recebimento: com a conta travada a Meta pode ainda entregar, e
+     * uma suspensão que não foi desfeita (aviso de reativação perdido) não pode fazer o escritório perder mensagens.
+     */
+    public function recebeAvisos(): bool
+    {
+        return \in_array($this->situacao, [SituacaoDaConexao::Conectada, SituacaoDaConexao::Suspensa], true) && null !== $this->tokenCifrado;
     }
 
     public function estaConectada(): bool

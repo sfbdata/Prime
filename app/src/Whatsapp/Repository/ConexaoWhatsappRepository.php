@@ -40,6 +40,26 @@ class ConexaoWhatsappRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * As conexões da conta da Meta (`waba_id`) que o aviso da conta citou (`entry.id`), de qualquer escritório: os
+     * avisos de conta, limite e modelos não trazem o `phone_number_id`. Mesma razão do {@see self::buscarPorPhoneNumberId()}:
+     * o webhook não tem sessão nem filtro de tenant, e o escritório sai da própria conexão.
+     *
+     * @return list<ConexaoWhatsapp>
+     */
+    public function daContaNaMeta(string $wabaId): array
+    {
+        /** @var list<ConexaoWhatsapp> $conexoes */
+        $conexoes = $this->createQueryBuilder('c')
+            ->andWhere('c.wabaId = :waba')
+            ->setParameter('waba', $wabaId)
+            ->orderBy('c.id')
+            ->getQuery()
+            ->getResult();
+
+        return $conexoes;
+    }
+
     public function salvar(ConexaoWhatsapp $conexao, bool $flush = false): void
     {
         $this->getEntityManager()->persist($conexao);
