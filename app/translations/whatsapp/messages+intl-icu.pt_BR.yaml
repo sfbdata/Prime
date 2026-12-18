@@ -29,6 +29,7 @@ whatsapp:
         numero: Informe o número que será conectado, com DDD.
         termos: Marque as quatro declarações para continuar.
         ja_conectado: O escritório já tem um número conectado. Para trocar, desconecte o atual antes.
+        em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.
         # Atendimento da central (PR 2.3): ações da conversa, etiquetas e respostas rápidas.
         nao_encontrado: Não encontrado. A lista pode estar desatualizada; recarregue a página.
         so_primario_edita: Só o usuário primário do escritório cria, edita e exclui respostas rápidas.

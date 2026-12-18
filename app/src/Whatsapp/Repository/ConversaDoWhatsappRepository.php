@@ -68,4 +68,21 @@ class ConversaDoWhatsappRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['id' => $id, 'tenant' => $tenant]);
     }
+
+    /**
+     * A consulta da lista da central: conversas do escritório não arquivadas, com o contato e o responsável, fixadas
+     * primeiro e depois a última mensagem mais recente. Quem chama aplica a visibilidade (B4) antes de executar.
+     */
+    public function consultaDaCentral(Tenant $tenant): QueryBuilder
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.contato', 'contato')->addSelect('contato')
+            ->leftJoin('c.responsavel', 'responsavel')->addSelect('responsavel')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('c.arquivada = false')
+            ->setParameter('tenant', $tenant)
+            ->orderBy('c.fixada', 'DESC')
+            ->addOrderBy('c.ultimaMensagemEm', 'DESC')
+            ->addOrderBy('c.id', 'DESC');
+    }
 }

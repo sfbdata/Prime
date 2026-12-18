@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Whatsapp\Repository;
 
 use App\Entity\Tenant\Tenant;
+use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -67,5 +69,209 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * As últimas mensagens da conversa, em ordem cronológica, para a central (reação nunca vira linha: entra no balão
+     * que ela marca).
+     *
+     * @return list<MensagemDoWhatsapp>
+     */
+    public function ultimasDaConversa(ConversaDoWhatsapp $conversa, int $limite): array
+    {
+        /** @var list<MensagemDoWhatsapp> $mensagens */
+        $mensagens = $this->createQueryBuilder('m')
+            ->leftJoin('m.autor', 'autor')->addSelect('autor')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->andWhere('m.tipo <> :reacao')
+            ->setParameter('tenant', $conversa->getTenant())
+            ->setParameter('conversa', $conversa)
+            ->setParameter('reacao', TipoDeMensagem::Reacao)
+            ->orderBy('m.momento', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+
+        return array_reverse($mensagens);
+    }
+
+    /**
+     * A reação que vale em cada mensagem da conversa: a mais recente do cliente para aquele wamid (a Meta manda a nova
+     * reação no lugar da antiga, e a reação sem emoji tira a anterior).
+     *
+     * @return array<string, string> wamid da mensagem marcada => emoji
+     */
+    public function reacoesDaConversa(ConversaDoWhatsapp $conversa): array
+    {
+        /** @var list<array{alvo: string, texto: ?string}> $linhas */
+        $linhas = $this->createQueryBuilder('m')
+            ->select('m.reageAWamid AS alvo', 'm.texto AS texto')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->andWhere('m.tipo = :reacao')
+            ->andWhere('m.reageAWamid IS NOT NULL')
+            ->setParameter('tenant', $conversa->getTenant())
+            ->setParameter('conversa', $conversa)
+            ->setParameter('reacao', TipoDeMensagem::Reacao)
+            ->orderBy('m.momento', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+        $reacoes = [];
+        foreach ($linhas as $linha) {
+            $reacoes[$linha['alvo']] = $linha['texto'];
+        }
+
+        return array_filter($reacoes, static fn (?string $emoji): bool => null !== $emoji && '' !== $emoji);
+    }
+
+    /**
+     * Os anexos das mensagens, pelo id da mensagem.
+     *
+     * @param list<int> $mensagemIds
+     *
+     * @return array<int, AnexoDoWhatsapp>
+     */
+    public function anexosDas(Tenant $tenant, array $mensagemIds): array
+    {
+        if ([] === $mensagemIds) {
+            return [];
+        }
+        /** @var list<AnexoDoWhatsapp> $anexos */
+        $anexos = $this->getEntityManager()->createQueryBuilder()
+            ->select('a')->from(AnexoDoWhatsapp::class, 'a')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('a.mensagem IN (:ids)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $mensagemIds)
+            ->getQuery()
+            ->getResult();
+        $porMensagem = [];
+        foreach ($anexos as $anexo) {
+            $porMensagem[(int) $anexo->getMensagem()->getId()] = $anexo;
+        }
+
+        return $porMensagem;
+    }
+
+    /**
+     * De quem é a última mensagem de verdade de cada conversa (reação não conta): `entrada`, `saida` ou `nota`.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return array<int, string>
+     */
+    public function direcaoDaUltima(Tenant $tenant, array $conversaIds): array
+    {
+        if ([] === $conversaIds) {
+            return [];
+        }
+        $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            "SELECT DISTINCT ON (conversa_id) conversa_id, direcao FROM whatsapp_mensagem
+             WHERE tenant_id = :tenant AND conversa_id IN (:ids) AND tipo <> 'reacao'
+             ORDER BY conversa_id, momento DESC, id DESC",
+            ['tenant' => $tenant->getId(), 'ids' => $conversaIds],
+            ['ids' => ArrayParameterType::INTEGER],
+        );
+        $direcoes = [];
+        foreach ($linhas as $linha) {
+            $direcoes[(int) $linha['conversa_id']] = (string) $linha['direcao'];
+        }
+
+        return $direcoes;
+    }
+
+    /**
+     * Quantas mensagens do cliente chegaram depois da última resposta do escritório, por conversa (o contador verde da
+     * lista). Quem chama passa só as conversas não lidas.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return array<int, int>
+     */
+    public function naoLidasPorConversa(Tenant $tenant, array $conversaIds): array
+    {
+        if ([] === $conversaIds) {
+            return [];
+        }
+        $linhas = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            "SELECT m.conversa_id, COUNT(*) AS n FROM whatsapp_mensagem m
+             WHERE m.tenant_id = :tenant AND m.conversa_id IN (:ids) AND m.direcao = 'entrada' AND m.tipo <> 'reacao'
+               AND m.momento > COALESCE((SELECT MAX(s.momento) FROM whatsapp_mensagem s
+                                         WHERE s.conversa_id = m.conversa_id AND s.direcao = 'saida'), '-infinity')
+             GROUP BY m.conversa_id",
+            ['tenant' => $tenant->getId(), 'ids' => $conversaIds],
+            ['ids' => ArrayParameterType::INTEGER],
+        );
+        $contagem = [];
+        foreach ($linhas as $linha) {
+            $contagem[(int) $linha['conversa_id']] = (int) $linha['n'];
+        }
+
+        return $contagem;
+    }
+
+    /**
+     * Mensagens das conversas visíveis com o termo no texto (cliente, nossas e notas), da mais recente para a mais
+     * antiga.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return array{total: int, itens: list<MensagemDoWhatsapp>}
+     */
+    public function comOTexto(Tenant $tenant, array $conversaIds, string $termo, int $limite): array
+    {
+        if ([] === $conversaIds) {
+            return ['total' => 0, 'itens' => []];
+        }
+        $qb = $this->createQueryBuilder('m')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa IN (:ids)')
+            ->andWhere('m.tipo <> :reacao')
+            ->andWhere('m.apagadaEm IS NULL')
+            ->andWhere('LOWER(m.texto) LIKE :termo')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $conversaIds)
+            ->setParameter('reacao', TipoDeMensagem::Reacao)
+            ->setParameter('termo', '%' . addcslashes(mb_strtolower($termo), '%_\\') . '%');
+        $total = (int) (clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();
+        /** @var list<MensagemDoWhatsapp> $itens */
+        $itens = $qb->orderBy('m.momento', 'DESC')->addOrderBy('m.id', 'DESC')->setMaxResults($limite)->getQuery()->getResult();
+
+        return ['total' => $total, 'itens' => $itens];
+    }
+
+    /**
+     * Anexos das conversas visíveis com o termo no nome do arquivo, separados em fotos e vídeos e documentos.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return list<AnexoDoWhatsapp>
+     */
+    public function anexosComONome(Tenant $tenant, array $conversaIds, string $termo): array
+    {
+        if ([] === $conversaIds) {
+            return [];
+        }
+
+        /** @var list<AnexoDoWhatsapp> $anexos */
+        $anexos = $this->getEntityManager()->createQueryBuilder()
+            ->select('a', 'm')->from(AnexoDoWhatsapp::class, 'a')
+            ->join('a.mensagem', 'm')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('m.conversa IN (:ids)')
+            ->andWhere('a.apagadoEm IS NULL')
+            ->andWhere('LOWER(a.nomeOriginal) LIKE :termo')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $conversaIds)
+            ->setParameter('termo', '%' . addcslashes(mb_strtolower($termo), '%_\\') . '%')
+            ->orderBy('m.momento', 'DESC')
+            ->setMaxResults(200)
+            ->getQuery()
+            ->getResult();
+
+        return $anexos;
     }
 }

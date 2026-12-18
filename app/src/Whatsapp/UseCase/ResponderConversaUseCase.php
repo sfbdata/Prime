@@ -6,8 +6,11 @@ namespace App\Whatsapp\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Enum\SituacaoDaConversa;
+use App\Whatsapp\Exception\ConversaDeOutroResponsavel;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Message\EnviarMensagemDoWhatsapp;
@@ -33,6 +36,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class ResponderConversaUseCase
 {
+    public const NOTA_DO_PRIMARIO = 'Resposta enviada pelo gestor master, com o atendimento sob responsabilidade de %s.';
+
     public function __construct(
         private EntityManagerInterface $em,
         private ConversaDoWhatsappRepository $conversas,
@@ -47,6 +52,7 @@ final readonly class ResponderConversaUseCase
 
     /**
      * @throws ConversaNaoEncontrada
+     * @throws ConversaDeOutroResponsavel
      * @throws EnvioRecusado
      * @throws \InvalidArgumentException texto vazio ou longo demais
      */
@@ -56,6 +62,9 @@ final readonly class ResponderConversaUseCase
         if (null === $conversa || !$this->visibilidade->podeVer($usuario, $tenant, $conversa)) {
             throw new ConversaNaoEncontrada();
         }
+        if ($this->visibilidade->ehDeOutro($usuario, $tenant, $conversa)) {
+            throw new ConversaDeOutroResponsavel($conversa->getResponsavel()?->getFullName() ?? '');
+        }
         $this->guarda->exigirTexto($conversa);
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto): MensagemDoWhatsapp {
@@ -64,6 +73,7 @@ final readonly class ResponderConversaUseCase
             $this->em->persist($mensagem);
             $conversa->responder($agora, (string) $mensagem->getTexto());
             $conversa->getAtendimentoAtual()?->registrarResposta($agora);
+            $this->anotarRespostaDoPrimario($usuario, $conversa, $agora);
             $assumiu = $conversa->assumirSeLivre($usuario, $agora);
             $this->em->flush();
             $papel = $this->papel->de($usuario, $tenant);
@@ -84,5 +94,19 @@ final readonly class ResponderConversaUseCase
 
             return $mensagem;
         });
+    }
+
+    /**
+     * O primário respondeu a conversa que outra pessoa conduz (aviso V4): a conversa ganha a nota do desenho, logo depois
+     * da resposta, para a equipe ver quem entrou no atendimento.
+     */
+    private function anotarRespostaDoPrimario(User $usuario, ConversaDoWhatsapp $conversa, \DateTimeImmutable $agora): void
+    {
+        $responsavel = $conversa->getResponsavel();
+        if (null === $responsavel || $responsavel->getId() === $usuario->getId() || SituacaoDaConversa::Aberta !== $conversa->getSituacao()) {
+            return;
+        }
+        $texto = \sprintf(self::NOTA_DO_PRIMARIO, $responsavel->getFullName() ?? '');
+        $this->em->persist(MensagemDoWhatsapp::nota($conversa, $conversa->getAtendimentoAtual(), $texto, $usuario, $agora->modify('+1 millisecond')));
     }
 }

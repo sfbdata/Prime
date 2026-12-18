@@ -25,6 +25,7 @@ whatsapp:
         numero: Enter the number to be connected, with the area code.
         termos: Check the four statements to continue.
         ja_conectado: The office already has a connected number. To change it, disconnect the current one first.
+        em_andamento: Another acceptance for this office was just recorded. Reload the page to see the connection.
         # Central service (PR 2.3): conversation actions, labels and quick replies.
         nao_encontrado: Not found. The list may be out of date; reload the page.
         so_primario_edita: Only a primary user of the office can create, edit and delete quick replies.
