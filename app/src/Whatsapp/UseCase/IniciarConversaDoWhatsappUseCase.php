@@ -10,6 +10,8 @@ use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Enum\MotivoDaRecusaDoEnvio;
+use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Exception\ConversaCriadaSemEnvio;
 use App\Whatsapp\Exception\ConversaJaExisteNoWhatsapp;
 use App\Whatsapp\Exception\EnvioRecusado;
@@ -30,13 +32,15 @@ use Psr\Clock\ClockInterface;
  * está fora da janela de 24 horas, a primeira mensagem é um modelo aprovado.
  *
  * 1. Recusas de dado antes de gravar (a exceção dentro da transação fecha o EntityManager): nome de 1 a 120
- *    caracteres, telefone que fecha em E.164 e modelo do escritório.
+ *    caracteres, telefone que fecha em E.164, modelo do escritório que já chegou à Meta e está aprovado, um valor para
+ *    cada variável, e contato que não está bloqueado. Assim a recusa do envio não deixa conversa vazia.
  * 2. Já existe conversa com o telefone: {@see ConversaJaExisteNoWhatsapp} (409), sem criar nem enviar nada.
  * 3. Numa transação: acha o contato do telefone (sem conversa) ou cria; o nome só entra se o contato não tinha;
  *    cria a conversa, com quem iniciou como responsável, e registra `conversa_iniciada` na trilha. Corrida (outra
  *    pessoa criou o mesmo contato ou conversa ao mesmo tempo): o índice único recusa e vira a mesma 409.
  * 4. Depois do COMMIT, o envio é o do {@see EnviarModeloDoWhatsappUseCase} (guarda de envio, Meta, trilha). Se ele
- *    recusar, a conversa criada FICA e a recusa sobe como {@see ConversaCriadaSemEnvio}, com o id, para a tela abri-la.
+ *    recusar (o que sobra depois do passo 1 é a cota de destinatários da Meta, ou um bloqueio no meio do caminho), a
+ *    conversa criada FICA e a recusa sobe como {@see ConversaCriadaSemEnvio}, com o id, para a tela abri-la.
  *
  * A permissão do módulo fica no controller.
  */
@@ -64,6 +68,7 @@ final readonly class IniciarConversaDoWhatsappUseCase
      * @return array{conversaId: int, mensagemId: int}
      *
      * @throws PedidoRecusadoNoWhatsapp nome, telefone ou modelo inválido (nada foi criado)
+     * @throws EnvioRecusado             modelo não aprovado ou contato bloqueado (nada foi criado)
      * @throws ConversaJaExisteNoWhatsapp
      * @throws ConversaCriadaSemEnvio a conversa existe, o modelo não saiu
      */
@@ -71,10 +76,14 @@ final readonly class IniciarConversaDoWhatsappUseCase
     {
         $nome = self::nomeValido($nome);
         $tel = $this->telefones->normalizar($telefone);
-        $this->modelos->doEscritorioPorId($tenant, $modeloId) ?? throw new PedidoRecusadoNoWhatsapp('Modelo não encontrado.');
+        $this->exigirModeloQueSai($tenant, $modeloId, $valores);
         $contato = $this->contatos->doEscritorio($tenant, $tel->digitos, null);
         if (null !== $contato) {
             $this->recusarSeTemConversa($usuario, $tenant, $contato);
+            // O contato bloqueado pelo escritório não recebe nada: recusa antes, para não sobrar conversa vazia.
+            if ($contato->estaBloqueado()) {
+                throw new EnvioRecusado(MotivoDaRecusaDoEnvio::Bloqueado);
+            }
         }
 
         try {
@@ -84,6 +93,31 @@ final readonly class IniciarConversaDoWhatsappUseCase
         }
 
         return $this->enviar($usuario, $tenant, $conversaId, $modeloId, $valores);
+    }
+
+    /**
+     * O que o envio recusaria só pelo modelo é conferido antes de criar a conversa, para a recusa não deixar uma
+     * conversa vazia: o modelo é do escritório, já chegou à Meta, está aprovado e cada variável tem valor. As frases são
+     * as do envio ({@see EnviarModeloDoWhatsappUseCase}), que confere tudo de novo.
+     *
+     * @param list<string> $valores
+     *
+     * @throws PedidoRecusadoNoWhatsapp
+     * @throws EnvioRecusado
+     */
+    private function exigirModeloQueSai(Tenant $tenant, int $modeloId, array $valores): void
+    {
+        $modelo = $this->modelos->doEscritorioPorId($tenant, $modeloId) ?? throw new PedidoRecusadoNoWhatsapp('Modelo não encontrado.');
+        if (null === $modelo->getMetaId()) {
+            throw new PedidoRecusadoNoWhatsapp('Este modelo ainda não chegou à Meta. Sincronize os modelos e tente de novo.');
+        }
+        if (SituacaoDoModelo::Aprovado !== $modelo->getSituacao()) {
+            throw new EnvioRecusado(MotivoDaRecusaDoEnvio::ModeloNaoAprovado);
+        }
+        $preenchidos = array_filter($valores, static fn (string $v): bool => '' !== trim($v));
+        if (\count($preenchidos) !== $modelo->quantidadeDeVariaveis() || \count($valores) !== \count($preenchidos)) {
+            throw new PedidoRecusadoNoWhatsapp('Preencha cada campo do modelo.');
+        }
     }
 
     private function recusarSeTemConversa(User $usuario, Tenant $tenant, ContatoDoWhatsapp $contato): void

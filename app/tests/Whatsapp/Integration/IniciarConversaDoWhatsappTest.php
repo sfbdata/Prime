@@ -243,11 +243,12 @@ final class IniciarConversaDoWhatsappTest extends KernelTestCase
         self::assertSame(0, (int) $conexaoDoBanco->fetchOne('SELECT COUNT(*) FROM whatsapp_conversa WHERE tenant_id = ?', [$tenantId]));
     }
 
-    #[TestDox('A guarda recusou o envio: a conversa criada fica, com o responsável, e o erro carrega o id para a tela abri-la')]
+    #[TestDox('Cota de destinatários esgotada: a conversa criada fica, com o responsável, e o erro carrega o id para a tela abri-la')]
     public function testRecusaDoEnvioMantemAConversa(): void
     {
+        $this->conexao->atualizarDaMeta('Escritório', 'GREEN', 0, false);
         $usuario = $this->colaboradorDe($this->tenant);
-        $modelo = $this->modelo(SituacaoDoModelo::Pendente);
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
 
         try {
             $this->iniciar()->executar($usuario, $this->tenant, 'Ana', self::TELEFONE, (int) $modelo->getId(), ['Ana', '20/12']);
@@ -256,18 +257,44 @@ final class IniciarConversaDoWhatsappTest extends KernelTestCase
             $conversa = $this->em->getRepository(ConversaDoWhatsapp::class)->find($e->conversaId);
             self::assertSame($usuario->getId(), $conversa?->getResponsavel()?->getId());
             self::assertInstanceOf(EnvioRecusado::class, $e->getPrevious());
-            self::assertSame(MotivoDaRecusaDoEnvio::ModeloNaoAprovado->texto(), $e->getMessage());
+            self::assertSame(MotivoDaRecusaDoEnvio::CotaEsgotada->texto(), $e->getMessage());
         }
         self::assertSame([], $this->meta->chamadas);
     }
 
-    #[TestDox('Valores do modelo que não fecham: a conversa fica e o erro carrega o id')]
-    public function testValoresIncompletosMantemAConversa(): void
+    #[TestDox('Modelo não aprovado, valores que não fecham ou contato bloqueado: recusa antes, sem criar contato nem conversa')]
+    public function testRecusasDoModeloAntesDeCriar(): void
     {
-        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        $usuario = $this->colaboradorDe($this->tenant);
+        $pendente = $this->modelo(SituacaoDoModelo::Pendente);
+        $aprovado = $this->modelo(SituacaoDoModelo::Aprovado, 'lembrete_aprovado');
+        $casos = [
+            'pendente' => [(int) $pendente->getId(), ['Ana', '20/12'], EnvioRecusado::class],
+            'falta valor' => [(int) $aprovado->getId(), ['Ana'], PedidoRecusadoNoWhatsapp::class],
+            'valor vazio' => [(int) $aprovado->getId(), ['Ana', '  '], PedidoRecusadoNoWhatsapp::class],
+            'valor a mais' => [(int) $aprovado->getId(), ['Ana', '20/12', 'x'], PedidoRecusadoNoWhatsapp::class],
+        ];
+        foreach ($casos as $nome => [$modeloId, $valores, $esperada]) {
+            try {
+                $this->iniciar()->executar($usuario, $this->tenant, 'Ana', self::TELEFONE, $modeloId, $valores);
+                self::fail($nome . ': deveria recusar.');
+            } catch (EnvioRecusado|PedidoRecusadoNoWhatsapp $e) {
+                self::assertInstanceOf($esperada, $e, $nome);
+            }
+        }
+        $this->assertNadaCriadoNemEnviado(0);
 
-        $this->expectException(ConversaCriadaSemEnvio::class);
-        $this->iniciar()->executar($this->colaboradorDe($this->tenant), $this->tenant, 'Ana', self::TELEFONE, (int) $modelo->getId(), ['Ana']);
+        $bloqueado = new ContatoDoWhatsapp($this->tenant, TelefoneE164::deDigitos(self::DIGITOS), null, $this->relogio->now());
+        $bloqueado->bloquear($usuario, $this->relogio->now());
+        $this->em->persist($bloqueado);
+        $this->em->flush();
+        try {
+            $this->iniciar()->executar($usuario, $this->tenant, 'Ana', self::TELEFONE, (int) $aprovado->getId(), ['Ana', '20/12']);
+            self::fail('contato bloqueado: deveria recusar.');
+        } catch (EnvioRecusado $e) {
+            self::assertSame(MotivoDaRecusaDoEnvio::Bloqueado->texto(), $e->getMessage());
+        }
+        self::assertSame(0, $this->em->getRepository(ConversaDoWhatsapp::class)->count(['tenant' => $this->tenant]));
     }
 
     #[TestDox('Procurar: conversa que a pessoa vê devolve o id; telefone escrito de outro jeito acha a mesma')]
@@ -338,9 +365,9 @@ final class IniciarConversaDoWhatsappTest extends KernelTestCase
         return $conversa;
     }
 
-    private function modelo(SituacaoDoModelo $situacao): ModeloDoWhatsapp
+    private function modelo(SituacaoDoModelo $situacao, string $nome = 'lembrete_audiencia'): ModeloDoWhatsapp
     {
-        $modelo = ModeloDoWhatsapp::daMeta($this->tenant, '777' . random_int(1000, 9999), 'lembrete_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, $situacao, self::CORPO, [], $this->relogio->now());
+        $modelo = ModeloDoWhatsapp::daMeta($this->tenant, '777' . random_int(1000, 9999), $nome, 'pt_BR', CategoriaDoModelo::Utilidade, $situacao, self::CORPO, [], $this->relogio->now());
         $this->em->persist($modelo);
         $this->em->flush();
 

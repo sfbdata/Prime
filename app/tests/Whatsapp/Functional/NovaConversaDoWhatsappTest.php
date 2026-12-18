@@ -109,7 +109,7 @@ final class NovaConversaDoWhatsappTest extends JusPrimeWebTestCase
         self::assertSame([], $this->meta->chamadas);
     }
 
-    #[TestDox('422: telefone inválido, nome vazio, modelo de outro escritório, e modelo não aprovado (esse deixa a conversa e devolve o id)')]
+    #[TestDox('422: telefone inválido, nome vazio, modelo de outro escritório, e modelo não aprovado, todos sem criar conversa')]
     public function testRecusas(): void
     {
         $modelo = $this->modelo($this->escritorio, SituacaoDoModelo::Aprovado);
@@ -134,7 +134,8 @@ final class NovaConversaDoWhatsappTest extends JusPrimeWebTestCase
         $r = $this->json('POST', '/whatsapp/central/nova-conversa', $this->pedido($pendente));
         self::assertResponseStatusCodeSame(422);
         self::assertFalse($r['ok']);
-        self::assertNotNull($this->em->getRepository(ConversaDoWhatsapp::class)->find($r['conversaId']));
+        self::assertArrayNotHasKey('conversaId', $r);
+        self::assertSame(0, $this->em->getRepository(ConversaDoWhatsapp::class)->count(['tenant' => $this->escritorio]));
         self::assertSame([], $this->meta->chamadas);
     }
 
