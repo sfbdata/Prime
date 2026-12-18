@@ -10,6 +10,7 @@ use App\Service\PermissionChecker;
 use App\Service\Tenant\TenantContext;
 use App\Whatsapp\DTO\AceitarTermosDoWhatsappInput;
 use App\Whatsapp\Exception\AceiteDoWhatsappRecusadoException;
+use App\Whatsapp\Exception\ConexaoDoWhatsappEmAndamentoException;
 use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
@@ -81,6 +82,8 @@ final class WhatsappController extends AbstractController
             return $this->recusa($request, $usuario, $tenant, $e->getMessage(), Response::HTTP_FORBIDDEN, $json);
         } catch (AceiteDoWhatsappRecusadoException $e) {
             return $this->recusa($request, $usuario, $tenant, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, $json);
+        } catch (ConexaoDoWhatsappEmAndamentoException $e) {
+            return $this->corridaPerdida($e, $json);
         }
 
         return $json ? new JsonResponse(['ok' => true]) : $this->redirectToRoute('whatsapp_index');
@@ -99,6 +102,19 @@ final class WhatsappController extends AbstractController
             (string) $request->getClientIp(),
             $agente === null ? null : mb_substr($agente, 0, 255),
         );
+    }
+
+    /**
+     * O outro aceite ganhou e o EntityManager desta requisição fechou: a tela não é montada aqui. O formulário volta
+     * para a tela, que já mostra a conexão do outro aceite; o fetch recebe 409 com o aviso.
+     */
+    private function corridaPerdida(ConexaoDoWhatsappEmAndamentoException $e, bool $json): Response
+    {
+        if ($json) {
+            return new JsonResponse(['ok' => false, 'erro' => $this->tradutor->trans($e->getMessage())], Response::HTTP_CONFLICT);
+        }
+
+        return $this->redirectToRoute('whatsapp_index');
     }
 
     /** A recusa vai na nota ao lado do botão (`.waNota` do desenho), com o que a pessoa já tinha preenchido. */

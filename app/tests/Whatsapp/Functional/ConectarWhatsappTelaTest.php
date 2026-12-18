@@ -20,6 +20,7 @@ use App\Whatsapp\Controller\WhatsappController;
 use App\Whatsapp\DTO\TelaDoWhatsappOutput;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
+use App\Whatsapp\Enum\OrigemDaConexao;
 use App\Whatsapp\Enum\SituacaoDaConexao;
 use App\Whatsapp\Service\VersaoDoAceiteDoWhatsapp;
 use App\Whatsapp\Twig\WhatsappExtension;
@@ -279,6 +280,48 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
         self::assertCount(0, $crawler->filter('.wa-tela .waAbas'), 'as abas chegam nos PRs seguintes');
     }
 
+    #[TestDox('isolamento: a conexão de outro escritório não aparece nem muda quando o primário deste escritório conecta')]
+    public function testConexaoDeOutroEscritorioNaoInterfere(): void
+    {
+        $this->ligar();
+        $this->liberarOEscritorio();
+        $outro = TenantFactory::createOne(['name' => 'Outro escritório do WhatsApp ' . uniqid()])->_real();
+        $doOutro = new ConexaoWhatsapp($outro, OrigemDaConexao::Manual, null, null);
+        $this->em->persist($doOutro);
+        $this->em->flush();
+        $idDoOutro = $doOutro->getId();
+        $this->entrar($this->usuario('sistema', false));
+
+        $crawler = $this->client->request('GET', '/whatsapp');
+        self::assertCount(1, $crawler->filter('.wa-acoes > button.waB1[data-whatsapp-cadastro]'), 'a conexão do outro escritório não conta como deste');
+        $this->postarAceite($crawler);
+
+        self::assertResponseRedirects('/whatsapp');
+        self::assertInstanceOf(ConexaoWhatsapp::class, $this->conexao());
+        // Pelo SQL: o filtro de escritório da sessão logada esconde a linha do outro, que é justamente o isolamento.
+        $outraDepois = $this->em->getConnection()->fetchAssociative('SELECT tenant_id, origem, aceite_id FROM whatsapp_conexao WHERE id = ?', [$idDoOutro]);
+        self::assertSame(['tenant_id' => $outro->getId(), 'origem' => OrigemDaConexao::Manual->value, 'aceite_id' => null], $outraDepois);
+    }
+
+    #[TestDox('Master logado no escritório sem perfil de primário: vê a tela, mas o aceite dá 403 e não grava nada (B3, B5)')]
+    public function testMasterSemPrimarioNaoConecta(): void
+    {
+        $this->ligar();
+        $this->liberarOEscritorio();
+        $master = $this->usuario('comum', false, ['ROLE_SUPER_ADMIN', 'ROLE_MASTER_PRIMARIO']);
+        $this->entrar($master);
+        $this->client->request('GET', '/whatsapp');
+
+        $this->client->request('POST', '/whatsapp/aceite', [
+            '_token' => 'qualquer',
+            'numero' => '+55 61 98256-9322',
+            'termos' => AceitarTermosDoWhatsappUseCase::TERMOS,
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->conexao());
+    }
+
     /** @param list<string>|null $termos */
     private function postarAceite(Crawler $tela, string $numero = '+55 61 98256-9322', ?array $termos = null, bool $json = false): Crawler
     {
@@ -329,9 +372,10 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
     }
 
     /** @param 'sistema'|'comum' $perfil 'sistema' é o primário (e passa pelo bypass do PermissionChecker) */
-    private function usuario(string $perfil, bool $comPermissao): User
+    /** @param list<string> $papeis */
+    private function usuario(string $perfil, bool $comPermissao, array $papeis = ['ROLE_USER']): User
     {
-        $user = UserFactory::createOne(['fullName' => 'Usuário do WhatsApp', 'roles' => ['ROLE_USER']])->_real();
+        $user = UserFactory::createOne(['fullName' => 'Usuário do WhatsApp', 'roles' => $papeis])->_real();
         $papel = (new TenantRole())->setTenant($this->escritorio)->setName('Perfil do WhatsApp ' . uniqid())->setIsSystem($perfil === 'sistema');
         $this->em->persist($papel);
         if ($comPermissao) {

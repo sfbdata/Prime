@@ -18,11 +18,14 @@ use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Enum\OrigemDaConexao;
 use App\Whatsapp\Enum\SituacaoDaConexao;
 use App\Whatsapp\Exception\AceiteDoWhatsappRecusadoException;
+use App\Whatsapp\Exception\ConexaoDoWhatsappEmAndamentoException;
 use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\Service\VersaoDoAceiteDoWhatsapp;
 use App\Whatsapp\UseCase\AceitarTermosDoWhatsappUseCase;
+use Doctrine\DBAL\Driver\Exception as DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -38,6 +41,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AceitarTermosDoWhatsappInput::class)]
 #[CoversClass(AceiteDoWhatsappRecusadoException::class)]
 #[CoversClass(SoOPrimarioConectaOWhatsappException::class)]
+#[CoversClass(ConexaoDoWhatsappEmAndamentoException::class)]
 final class AceitarTermosDoWhatsappUseCaseTest extends TestCase
 {
     private AceiteTermoRepository&MockObject $aceites;
@@ -148,6 +152,24 @@ final class AceitarTermosDoWhatsappUseCaseTest extends TestCase
         $this->conexoes->expects($this->once())->method('salvar');
 
         $this->sut()->executar($this->input());
+    }
+
+    #[TestDox('dois aceites ao mesmo tempo no escritório: o índice único recusa o segundo, que vira "em andamento" e não 500')]
+    public function testCorridaEntreDoisAceites(): void
+    {
+        $this->vinculo(true);
+        $this->conexoes->method('doEscritorio')->willReturn(null);
+        $this->aceites->method('doUsuarioNaVersaoEOrigem')->willReturn(null);
+        $violacao = new UniqueConstraintViolationException($this->createStub(DriverException::class), null);
+        $this->conexoes->method('salvar')->willThrowException($violacao);
+
+        try {
+            $this->sut()->executar($this->input());
+            self::fail('a corrida perdida tinha que virar ConexaoDoWhatsappEmAndamentoException');
+        } catch (ConexaoDoWhatsappEmAndamentoException $e) {
+            self::assertSame('whatsapp.recusa.em_andamento', $e->getMessage());
+            self::assertSame($violacao, $e->getPrevious());
+        }
     }
 
     private static function versaoDoEscritorio7(): string

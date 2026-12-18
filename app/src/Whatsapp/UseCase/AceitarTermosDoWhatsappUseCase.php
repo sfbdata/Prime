@@ -12,10 +12,12 @@ use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Enum\OrigemDaConexao;
 use App\Whatsapp\Enum\SituacaoDaConexao;
 use App\Whatsapp\Exception\AceiteDoWhatsappRecusadoException;
+use App\Whatsapp\Exception\ConexaoDoWhatsappEmAndamentoException;
 use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\Service\VersaoDoAceiteDoWhatsapp;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 
 /**
  * "Li e aceito. Conectar WhatsApp." (F13 do desenho 22, spec whatsapp-api-oficial-1812 §2.1): o primário aceita os
@@ -46,6 +48,7 @@ final class AceitarTermosDoWhatsappUseCase
      * @throws SoOPrimarioConectaOWhatsappException quem pede não é primário do escritório
      * @throws AceiteDoWhatsappRecusadoException     número curto, declaração faltando, ou número já
      *                                               conectado
+     * @throws ConexaoDoWhatsappEmAndamentoException outro aceite do mesmo escritório gravou antes, ao mesmo tempo
      */
     public function executar(AceitarTermosDoWhatsappInput $input): void
     {
@@ -64,7 +67,17 @@ final class AceitarTermosDoWhatsappUseCase
             $conexao->recomecar(OrigemDaConexao::CadastroMeta, $aceite, $input->usuario);
         }
 
-        $this->conexoes->salvar($conexao, flush: true);
+        $this->gravar($conexao);
+    }
+
+    /** O índice único por escritório decide a corrida entre dois aceites simultâneos; o perdedor não vira 500. */
+    private function gravar(ConexaoWhatsapp $conexao): void
+    {
+        try {
+            $this->conexoes->salvar($conexao, flush: true);
+        } catch (UniqueConstraintViolationException $e) {
+            throw new ConexaoDoWhatsappEmAndamentoException($e);
+        }
     }
 
     private static function exigirTermosENumero(AceitarTermosDoWhatsappInput $input): void
