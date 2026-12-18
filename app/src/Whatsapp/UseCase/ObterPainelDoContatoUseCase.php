@@ -109,6 +109,7 @@ final readonly class ObterPainelDoContatoUseCase
 
         return [
             'id' => $anexo->getId(),
+            'mensagemId' => $mensagem->getId(),
             'nome' => $anexo->getNomeOriginal() ?? 'arquivo',
             'mime' => $anexo->getMime(),
             'url' => $this->urls->generate('whatsapp_central_anexo', ['id' => $anexo->getId()]),

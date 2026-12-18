@@ -346,6 +346,7 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
         self::assertSame(1, $painel['arquivos']['total']);
         self::assertSame('peticao.pdf', $painel['arquivos']['itens'][0]['nome']);
         self::assertSame('Maria Souza', $painel['arquivos']['itens'][0]['quem']);
+        self::assertIsInt($painel['arquivos']['itens'][0]['mensagemId'], 'o "Apagar" da janela do arquivo (2.4a) usa o id da mensagem');
 
         $this->json('POST', $this->url($conversa, '/guardar'), ['_token' => $this->token(), 'anexoId' => $anexo->getId()]);
 

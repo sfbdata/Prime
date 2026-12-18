@@ -498,6 +498,12 @@
     if (d && d.podePasta && d.podeMudar) {
       barra.appendChild(botaoGuardar(f, d));
     }
+    // Gancho do 2.4a: o "Apagar" do arquivo (F86) vem de lá, quando a tela tem o módulo das mensagens.
+    const apagar = window.BJWhatsappMensagens && window.BJWhatsappMensagens.botaoApagarArquivo
+      ? window.BJWhatsappMensagens.botaoApagarArquivo(f, fecharJanela) : null;
+    if (apagar) {
+      barra.appendChild(apagar);
+    }
     const nota = el('div', 'waLin waNota');
     nota.setAttribute('style', 'background:#f8fbfd; font-size:12px; color:#5b7383;');
     nota.hidden = true;
@@ -643,6 +649,12 @@
       });
     },
     vincularPasta: janelaPasta,
+    // Para o 2.4a: o balão de arquivo da conversa (F62) abre a mesma janela. f = { id (do anexo), mensagemId, nome,
+    // mime, url, quando (ISO 8601), quem }, o formato dos arquivos do painel.
+    // Com o painel fechado, os dados da conversa (pasta, permissões) vêm antes, para a ficha e o "Guardar na pasta".
+    abrirArquivo: function (f) {
+      (estado.dados ? Promise.resolve() : carregar()).then(function () { janelaArquivo(f); });
+    },
     abrir: function () { abrir(false); }
   };
 })();
