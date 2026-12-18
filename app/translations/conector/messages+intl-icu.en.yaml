@@ -99,6 +99,13 @@ conector:
             atualizar_cliente: 'Register, complete and update clients, link the client to the matter and delete a record or document'
             processos_da_pasta: Link and update the cases of the matter
             gravar_na_agenda: Create and change your appointments on the calendar and notify colleagues
+            ler_conversas: 'List the WhatsApp conversations with status, owner, matter and pending items'
+            ler_conversa: 'Open the history of a WhatsApp conversation, with internal notes and attachments'
+            buscar_mensagens: 'Search WhatsApp by text, contact, file or period'
+            resumir_atendimento: 'Summarize the WhatsApp service: what was promised and what is pending'
+            rascunhar_resposta: 'Write a draft reply on WhatsApp, without sending it'
+            registrar_nota_interna: 'Note in the WhatsApp conversation what was found, visible only to the team'
+            enviar_mensagem: 'Send a message to the client on WhatsApp, only after your confirmation'
             confirmar_acao: Confirm the proposed action
         desconectar:
             titulo: Disconnect

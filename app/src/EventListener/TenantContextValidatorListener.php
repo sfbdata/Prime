@@ -115,6 +115,12 @@ final class TenantContextValidatorListener
         // Validação da lista de presença (Voto, M6): o QR do documento, aberto a quem está logado sem escritório ou sem aceite.
         'validacao_lista_de_presenca',
         'validacao_lista_de_presenca_codigo',
+        // WhatsApp (PR 2.6): a validação do registro exportado e o download do pacote, abertos a quem está logado
+        // sem escritório ou sem aceite como a quem não tem conta.
+        'publico_whatsapp_validar',
+        'publico_whatsapp_validar_consulta',
+        'publico_whatsapp_validar_token',
+        'publico_whatsapp_pacote',
         // Servidor de autorização do conector de I.A. (spec mcp-remoto-oauth 8). No /oauth/authorize a pessoa ainda não
         // escolheu o escritório da conexão: a própria tela o escolhe, e as barreiras do escritório escolhido são as do
         // PortaoDoConector::conferir. Token e metadado são chamados de servidor para servidor; ficam aqui para que uma
