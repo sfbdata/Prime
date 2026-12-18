@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B4 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B5 aprovadas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -369,7 +369,7 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 |---|---|
 | Todos com `modules.whatsapp.view` | aba Atendimento: ver as conversas que a regra de visibilidade deixa, assumir, responder **depois de assumir**, nota interna, etiquetas, vincular pasta, finalizar, arquivar, descadastrar, transferir, exportar conversa, código do dia, a própria auditoria |
 | Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador" |
-| Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas (recomendação; §10 B5) |
+| Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas: vê só estado, número, contagens de mensagens e erros de envio (§10 B5, aprovada) |
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
   botão some no Twig, e o servidor responde 403 mesmo assim.
@@ -498,6 +498,9 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    ele e as ligadas a pastas que ele pode ver; o primário vê todas. A regra vale no repositório das conversas (filtro
    por usuário) a partir do PR que lista as conversas.
 5. **O Master da plataforma lê conversas?** Recomendo **não**: o acesso dele para em ligar, liberar e o plano B.
+   **Aprovada pelo Samuel em 18/12:** o Master não lê as conversas. Vê só o estado, o número, as contagens de mensagens
+   e os erros de envio; o acesso dele termina em ligar, liberar e no plano B. A aba do Master (PR 1.1) não tem link nem
+   consulta para mensagens.
 6. **Apagar as mensagens de um contato a pedido dele (LGPD).** Recomendo sim, ação do primário, com o prazo de retenção
    por sigilo no pacote jurídico.
 7. **Tirar "Apagar no celular do contato".** Recomendo sim (a Meta não apaga); fica "Apagar aqui, para a equipe".
