@@ -19,6 +19,14 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     private const GRAPH = 'https://graph.facebook.com/' . self::VERSAO . '/';
     private const TEMPO_LIMITE = 20;
 
+    /**
+     * Os únicos hosts que recebem o token no download de mídia. A URL vem da resposta da Graph API (`GET /{media-id}`)
+     * e a documentação não lista o host (mostra só `<MEDIA_URL>`); na prática é `lookaside.fbsbx.com`. Host fora da
+     * lista: o download nem começa, para o token do escritório não sair da Meta. Se a Meta trocar o host, a mídia falha
+     * (passageira, com o host na mensagem da falha, que a fila registra) até a lista ser atualizada.
+     */
+    public const HOSTS_DA_MIDIA = ['lookaside.fbsbx.com', 'graph.facebook.com'];
+
     public function __construct(
         private HttpClientInterface $http,
         #[Autowire(env: 'default::META_APP_ID')]
@@ -83,6 +91,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         if (!\is_string($url) || !str_starts_with($url, 'https://')) {
             throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o endereço da mídia.');
         }
+        self::exigirHostDaMeta($url);
 
         return new MidiaNaMeta(
             $mediaId,
@@ -316,9 +325,15 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     /** @param resource $arquivo */
     private function copiar(AcessoAMeta $acesso, string $url, $arquivo, int $limiteBytes): int
     {
+        self::exigirHostDaMeta($url);
         $gravados = 0;
         try {
-            $resposta = $this->http->request('GET', $url, ['headers' => ['Authorization' => 'Bearer ' . $acesso->token], 'timeout' => 60]);
+            // Sem redirecionamento: o token vai só para o host conferido; um 3xx não é 200 e vira falha abaixo.
+            $resposta = $this->http->request('GET', $url, [
+                'headers' => ['Authorization' => 'Bearer ' . $acesso->token],
+                'timeout' => 60,
+                'max_redirects' => 0,
+            ]);
             if (200 !== $resposta->getStatusCode()) {
                 throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não entregou a mídia.', $resposta->getStatusCode());
             }
@@ -356,6 +371,22 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         return \is_string($wamid) && '' !== $wamid
             ? $wamid
             : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id da mensagem.');
+    }
+
+    /** HTTPS, porta padrão, sem usuário na URL e o host exatamente um dos {@see self::HOSTS_DA_MIDIA}. */
+    private static function exigirHostDaMeta(string $url): void
+    {
+        $partes = parse_url($url);
+        $host = \is_array($partes) ? strtolower((string) ($partes['host'] ?? '')) : '';
+        $valida = \is_array($partes)
+            && 'https' === strtolower((string) ($partes['scheme'] ?? ''))
+            && !isset($partes['user'])
+            && !isset($partes['pass'])
+            && (!isset($partes['port']) || 443 === $partes['port'])
+            && \in_array($host, self::HOSTS_DA_MIDIA, true);
+        if (!$valida) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, sprintf('A Meta devolveu a mídia num endereço fora da Meta (host "%s").', mb_substr($host, 0, 100)));
+        }
     }
 
     /**
