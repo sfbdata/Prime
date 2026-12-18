@@ -1,0 +1,59 @@
+{#
+    Painel lateral "Dados do contato" da central (PR 2.4b). Desenho 22 - WhatsApp - VS 17.12.26.dc.html, L432-485
+    (inventário, seção 10; F76 a F84), com as classes do desenho; CSS em css/whatsapp-painel-contato.css e o
+    comportamento em js/whatsapp/painel-contato.js (que também monta as janelas "Vincular a uma pasta" e do arquivo).
+    Fechado no começo, como no desenho (`info:false`). Seções deste PR: cabeçalho, edição, foto, identificação, pasta,
+    observações, mídia e a ação "Vincular a uma pasta". Responsável, etiquetas, importantes, histórico e as demais ações
+    entram nos PRs delas.
+#}
+{% set _id = 987654321 %}
+<link rel="stylesheet" href="{{ asset('css/whatsapp-painel-contato.css') }}">
+<aside class="waInfo" data-painel-contato hidden
+       data-url-painel="{{ path('whatsapp_painel', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-editar="{{ path('whatsapp_painel_editar', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-observacoes="{{ path('whatsapp_painel_observacoes', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-foto="{{ path('whatsapp_painel_trocar_foto', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-pastas="{{ path('whatsapp_painel_pastas') }}"
+       data-url-vincular="{{ path('whatsapp_painel_vincular_pasta', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-registrar="{{ path('whatsapp_painel_registrar', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}"
+       data-url-guardar="{{ path('whatsapp_painel_guardar', {id: _id})|replace({(_id ~ ''): '__ID__'}) }}">
+    <div class="waInfoX"><span style="flex:1;">Dados do contato</span><button type="button" class="waIc" aria-label="Editar contato" data-tip="Corrigir nome ou telefone" title="Corrigir nome ou telefone" data-painel-editar><i class="bi bi-pencil"></i></button><button type="button" class="waIc" aria-label="Fechar painel" data-tip="Fechar painel" title="Fechar painel" data-painel-fechar><i class="bi bi-x-lg"></i></button></div>
+    <div class="waSec" style="background:#f8fbfd;" data-painel-edicao hidden>
+        <label class="waL" for="wa-painel-nome">Nome</label>
+        <input class="waIn" id="wa-painel-nome" placeholder="Nome do contato" maxlength="120" autocomplete="off" data-painel-nome>
+        <label class="waL" style="margin-top:8px;" for="wa-painel-tel">Telefone</label>
+        <input class="waIn" id="wa-painel-tel" placeholder="+55 61 90000-0000" inputmode="tel" maxlength="30" autocomplete="off" data-painel-tel>
+        <div style="display:flex; gap:7px; margin-top:10px;"><button type="button" class="waB1" style="height:34px; font-size:13px;" data-painel-salvar><i class="bi bi-check2"></i>Salvar</button><button type="button" class="waB2" data-painel-cancelar>Cancelar</button></div>
+        <div class="waNota" style="margin-top:7px;">A correção fica registrada na conversa, com autor e horário, para constar na auditoria.</div>
+        <div class="waNota waPainelErro" data-painel-erro-edicao hidden></div>
+    </div>
+    <div class="waInfoH">
+        <span data-painel-avatar></span>
+        <label class="waB2" style="cursor:pointer; margin:0 auto 6px;" data-tip="Usar uma foto do computador para este contato" title="Usar uma foto do computador para este contato"><input type="file" accept="image/*" style="display:none;" data-painel-foto><i class="bi bi-camera"></i><span data-painel-foto-txt>Adicionar foto</span></label>
+        <div class="waNota waPainelErro" data-painel-erro-foto hidden></div>
+        <div style="font-size:15px; font-weight:bold;" data-painel-nome-txt></div>
+        <div style="font-size:12.5px; color:#5b7383;" data-painel-tel-txt></div>
+        <div style="font-size:11.5px; color:#5b7383; margin-top:3px;" data-painel-desde></div>
+        <div style="font-size:11.5px; color:#0b4f75; margin-top:4px;" data-tip="Número do atendimento, para citar em e-mail, na pasta e no relatório" title="Número do atendimento, para citar em e-mail, na pasta e no relatório" data-painel-protocolo hidden></div>
+    </div>
+    <div class="waSec" data-painel-secao-pasta>
+        <div class="waSecT">Pasta do BlueJus</div>
+        <div style="font-size:13px;" data-painel-pasta-tem hidden><i class="bi bi-folder2-open" style="color:#0a6fa0;"></i> <a data-painel-pasta-link></a><span data-painel-pasta-txt></span></div>
+        <button type="button" class="waB2" data-painel-pasta-nao hidden><i class="bi bi-folder-plus"></i>Vincular a uma pasta</button>
+    </div>
+    <div class="waSec">
+        <div class="waSecT">Observações internas</div>
+        <textarea class="waTa" placeholder="Visível apenas para a equipe" maxlength="4000" data-painel-obs></textarea>
+        <div class="waNota waPainelErro" data-painel-erro-obs hidden></div>
+    </div>
+    <div class="waSec">
+        <div class="waSecT">Mídia, links e docs<span class="waGrpN" style="margin-left:6px;" data-painel-arq-n>0</span></div>
+        <div class="waMidGrid" data-painel-arq></div>
+        <div style="font-size:12.5px; color:#5b7383;" data-painel-arq-vazio hidden>Nenhum arquivo nesta conversa.</div>
+    </div>
+    <div class="waSec" data-painel-acoes>
+        <div class="waSecT">Ações</div>
+        <button type="button" class="waAcBt" data-painel-acao-pasta><i class="bi bi-folder-plus"></i>Vincular a uma pasta</button>
+    </div>
+</aside>
+<script src="{{ asset('js/whatsapp/painel-contato.js') }}" defer></script>

@@ -1,0 +1,9 @@
+{#
+    Botões do cabeçalho da conversa que levam ao painel "Dados do contato" (PR 2.4b; desenho 22, L357-364, itens 5.8,
+    5.12 e 5.14 do inventário): "Nomear contato" (só com contato sem nome), o ícone de pasta e os três pontinhos.
+    Os ícones de escudo, transferir e finalizar entram nos PRs deles, entre o "Nomear contato" e o de pasta.
+    Quem liga os cliques é js/whatsapp/painel-contato.js.
+#}
+<button type="button" class="waB2" style="height:28px; font-size:12px;" data-tip="Dar nome a este contato para a lista ficar organizada" title="Dar nome a este contato para a lista ficar organizada" data-painel-nomear hidden><i class="bi bi-person-badge"></i>Nomear contato</button>
+<button type="button" class="waIc" data-tip="Vincular a uma pasta" aria-label="Vincular a uma pasta" title="Vincular a uma pasta" data-painel-pasta-abrir><i class="bi bi-folder-plus"></i></button>
+<button type="button" class="waIc" data-tip="Mais opções" aria-label="Mais opções" title="Mais opções" aria-haspopup="menu" aria-expanded="false" data-painel-kebab><i class="bi bi-three-dots-vertical"></i></button>

@@ -11,6 +11,7 @@ use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDaMensagem;
+use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -323,6 +324,76 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->getResult();
 
         return $anexos;
+    }
+
+    /**
+     * Os arquivos da conversa para o painel "Dados do contato" (F84, PR 2.4b): só os já baixados, não apagados e de
+     * mensagem que não foi apagada, do mais novo ao mais antigo.
+     *
+     * @return list<AnexoDoWhatsapp>
+     */
+    public function anexosDoPainel(ConversaDoWhatsapp $conversa, int $limite): array
+    {
+        /** @var list<AnexoDoWhatsapp> $anexos */
+        $anexos = $this->consultaDosAnexosDoPainel($conversa)
+            ->select('a', 'm')
+            ->orderBy('m.momento', 'DESC')
+            ->addOrderBy('a.id', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+
+        return $anexos;
+    }
+
+    /** Quantos arquivos a conversa tem, pelo mesmo critério de {@see self::anexosDoPainel()}. */
+    public function contarAnexosDoPainel(ConversaDoWhatsapp $conversa): int
+    {
+        return (int) $this->consultaDosAnexosDoPainel($conversa)->select('COUNT(a.id)')->getQuery()->getSingleScalarResult();
+    }
+
+    /** Um arquivo disponível desta conversa, de mensagem viva; nulo se for de outra conversa ou não servir. */
+    public function anexoDoPainel(ConversaDoWhatsapp $conversa, int $anexoId): ?AnexoDoWhatsapp
+    {
+        /** @var AnexoDoWhatsapp|null $anexo */
+        $anexo = $this->consultaDosAnexosDoPainel($conversa)
+            ->select('a', 'm')
+            ->andWhere('a.id = :anexo')
+            ->setParameter('anexo', $anexoId)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $anexo;
+    }
+
+    /** Uma mensagem desta conversa, não apagada; nulo se for de outra conversa. */
+    public function vivaDaConversa(ConversaDoWhatsapp $conversa, int $mensagemId): ?MensagemDoWhatsapp
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->andWhere('m.id = :id')
+            ->andWhere('m.apagadaEm IS NULL')
+            ->setParameter('tenant', $conversa->getTenant())
+            ->setParameter('conversa', $conversa)
+            ->setParameter('id', $mensagemId)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    private function consultaDosAnexosDoPainel(ConversaDoWhatsapp $conversa): QueryBuilder
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->from(AnexoDoWhatsapp::class, 'a')
+            ->join('a.mensagem', 'm')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->andWhere('m.apagadaEm IS NULL')
+            ->andWhere('a.apagadoEm IS NULL')
+            ->andWhere('a.situacao = :disponivel')
+            ->setParameter('tenant', $conversa->getTenant())
+            ->setParameter('conversa', $conversa)
+            ->setParameter('disponivel', SituacaoDoAnexo::Disponivel);
     }
 
     /**

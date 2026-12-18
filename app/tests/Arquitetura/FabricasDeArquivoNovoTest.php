@@ -115,6 +115,11 @@ final class FabricasDeArquivoNovoTest extends TestCase
             },
             CategoriaDeArquivo::WHATSAPP_ANEXO,
         ];
+        yield ChavesDeWhatsapp::class . '::novaFotoDoContato' => [
+            ChavesDeWhatsapp::class . '::novaFotoDoContato',
+            static fn (?Tenant $t): object => new ContatoDoWhatsapp($t ?? new Tenant(), null, 'BR.1', new \DateTimeImmutable()),
+            CategoriaDeArquivo::WHATSAPP_ANEXO,
+        ];
         yield ChavesDeWhatsapp::class . '::novoRegistroExportado' => [
             ChavesDeWhatsapp::class . '::novoRegistroExportado',
             static function (?Tenant $t): object {

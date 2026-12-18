@@ -126,6 +126,16 @@ class ConversaDoWhatsapp implements TenantAware
         return true;
     }
 
+    /** A conversa passa a ser da pasta (F46, F82): trocar a pasta vinculada é vincular outra. */
+    public function vincularPasta(Pasta $pasta): void
+    {
+        $escritorio = $pasta->getTenant();
+        if ($escritorio !== $this->tenant && (null === $escritorio?->getId() || $escritorio->getId() !== $this->tenant->getId())) {
+            throw new \InvalidArgumentException('A pasta é de outro escritório.');
+        }
+        $this->pasta = $pasta;
+    }
+
     /** Alguém da equipe abriu a conversa. */
     public function marcarLida(): void
     {
