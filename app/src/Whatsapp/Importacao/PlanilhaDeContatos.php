@@ -42,20 +42,21 @@ final class PlanilhaDeContatos
         if (\strlen($csv) > self::BYTES) {
             throw new PedidoRecusadoNoWhatsapp(self::GRANDE);
         }
-        $linhas = self::linhasDoTexto($csv);
-        $primeira = array_key_first($linhas);
+        $csv = self::emUtf8($csv);
+        $separador = self::separador($csv);
+        $registros = self::registros($csv, $separador);
+        $primeira = array_key_first($registros);
         if (null === $primeira) {
             throw new PedidoRecusadoNoWhatsapp(self::VAZIA);
         }
-        $separador = substr_count($linhas[$primeira], ';') > 0 ? ';' : ',';
-        $colunas = self::colunasDoCabecalho(self::celulas($linhas[$primeira], $separador));
+        $colunas = self::colunasDoCabecalho($registros[$primeira]);
         if (null !== $colunas) {
-            unset($linhas[$primeira]);
+            unset($registros[$primeira]);
         }
 
         $uteis = [];
-        foreach ($linhas as $indice => $texto) {
-            $uteis[] = self::linha($indice + 1, self::celulas($texto, $separador), $colunas ?? self::ORDEM_PADRAO);
+        foreach ($registros as $indice => $celulas) {
+            $uteis[] = self::linha($indice + 1, $celulas, $colunas ?? self::ORDEM_PADRAO);
         }
         $uteis = array_values(array_filter($uteis));
         if ([] === $uteis) {
@@ -68,27 +69,57 @@ final class PlanilhaDeContatos
         return $uteis;
     }
 
-    /**
-     * As linhas não vazias, pelo índice no arquivo (0 = a primeira), sem o BOM e já em UTF-8.
-     *
-     * @return array<int, string>
-     */
-    private static function linhasDoTexto(string $csv): array
+    /** O texto em UTF-8 (arquivo do Excel antigo vem em Windows-1252), sem o BOM. */
+    private static function emUtf8(string $csv): string
     {
         if (!mb_check_encoding($csv, 'UTF-8')) {
             $csv = (string) mb_convert_encoding($csv, 'UTF-8', 'Windows-1252');
         }
-        if (str_starts_with($csv, "\u{FEFF}")) {
-            $csv = substr($csv, 3);
-        }
 
-        return array_filter(preg_split('/\r\n|\n|\r/', $csv) ?: [], static fn (string $l): bool => '' !== trim($l));
+        return str_starts_with($csv, "\u{FEFF}") ? substr($csv, 3) : $csv;
     }
 
-    /** @return list<string> */
-    private static function celulas(string $linha, string $separador): array
+    /** `;` se a primeira linha com conteúdo tiver um; senão `,`. */
+    private static function separador(string $csv): string
     {
-        return array_map(self::celula(...), str_getcsv($linha, $separador, '"', ''));
+        foreach (preg_split('/\r\n|\n|\r/', $csv) ?: [] as $linha) {
+            if ('' !== trim($linha)) {
+                return str_contains($linha, ';') ? ';' : ',';
+            }
+        }
+
+        return ';';
+    }
+
+    /**
+     * Os registros não vazios, já em células, pelo índice no arquivo (0 = o primeiro). Linha física com aspas abertas
+     * (número ímpar de `"`; a aspa escapada `""` conta par) continua na seguinte: a quebra de linha dentro de uma
+     * célula entre aspas não parte o registro.
+     *
+     * @return array<int, list<string>>
+     */
+    private static function registros(string $csv, string $separador): array
+    {
+        $registros = [];
+        $indice = 0;
+        $aberto = null;
+        $fisicas = preg_split('/\r\n|\n|\r/', $csv) ?: [];
+        $ultima = array_key_last($fisicas);
+        foreach ($fisicas as $n => $linha) {
+            $aberto = null === $aberto ? $linha : $aberto . "\n" . $linha;
+            // Aspas que nunca fecham: a última linha fecha o registro assim mesmo, para nada sumir calado.
+            if (1 === substr_count($aberto, '"') % 2 && $n !== $ultima) {
+                continue;
+            }
+            $celulas = array_map(self::celula(...), str_getcsv($aberto, $separador, '"', ''));
+            if ('' !== implode('', $celulas)) {
+                $registros[$indice] = $celulas;
+            }
+            ++$indice;
+            $aberto = null;
+        }
+
+        return $registros;
     }
 
     /**
@@ -132,8 +163,9 @@ final class PlanilhaDeContatos
             str_contains($celula, 'origem') => 'origem',
             str_contains($celula, 'consent') => 'consentimento',
             str_contains($celula, 'etiqueta') => 'etiqueta',
-            str_contains($celula, 'fone') || str_contains($celula, 'celular') || str_contains($celula, 'whatsapp') => 'telefone',
+            // "Nome no WhatsApp" é o nome: a palavra "nome" vale antes de "whatsapp".
             str_contains($celula, 'nome') => 'nome',
+            str_contains($celula, 'fone') || str_contains($celula, 'celular') || str_contains($celula, 'whatsapp') => 'telefone',
             default => null,
         };
     }

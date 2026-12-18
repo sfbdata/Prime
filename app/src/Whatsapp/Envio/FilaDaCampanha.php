@@ -54,10 +54,13 @@ final readonly class FilaDaCampanha
         return \count($ids);
     }
 
-    /** Devolve um contato à fila depois da espera da cota. */
-    public function esperarACota(int $destinoId): void
+    /**
+     * Devolve um contato à fila depois da espera da cota, mantendo o ritmo pela posição (os que voltam juntos não
+     * saem todos no mesmo segundo).
+     */
+    public function esperarACota(int $destinoId, int $posicao): void
     {
-        $this->bus->dispatch(new EnviarDestinoDaCampanha($destinoId), [new DelayStamp(self::ESPERA_DA_COTA_MS)]);
+        $this->bus->dispatch(new EnviarDestinoDaCampanha($destinoId), [new DelayStamp(self::ESPERA_DA_COTA_MS + $posicao * self::RITMO_MS)]);
     }
 
     /** Marca o início da campanha para `$quando` (ou a próxima abertura do horário de atendimento depois dele). */

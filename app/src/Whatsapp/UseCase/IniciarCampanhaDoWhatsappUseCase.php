@@ -51,6 +51,7 @@ final readonly class IniciarCampanhaDoWhatsappUseCase
 
             return;
         }
+        $this->campanhas->travarAFilaDoEscritorio($campanha->getTenant());
         $outra = $this->campanhas->ativaDoEscritorio($campanha->getTenant());
         if (null !== $outra && $outra !== $campanha) {
             $this->fila->adiarInicio($campanha, FilaDaCampanha::ESPERA_DA_OUTRA_MS);

@@ -42,10 +42,18 @@ use Psr\Clock\ClockInterface;
  *    wamid; recusou: falha com a frase simples; não respondeu (ou 5xx): falha com a frase de conferir antes de
  *    reenviar. O último contato da fila conclui a campanha.
  *
- * Sem conexão ativa, ou com o modelo indisponível, a campanha pausa (o primário retoma depois de resolver).
+ * Sem conexão ativa, ou com o modelo indisponível, a campanha pausa (o primário retoma depois de resolver). Se o worker
+ * morrer entre a Meta e a gravação do resultado (processo morto, banco fora), a mensagem fica pendente: nunca é
+ * reenviada sozinha, para o cliente não receber duas vezes.
  */
 final readonly class EnviarDestinoDaCampanhaUseCase
 {
+    /**
+     * Recusas da Meta que valem para todos os contatos (a conexão expirou, o número foi limitado pela qualidade):
+     * a campanha pausa em vez de queimar a fila inteira em falha. O primário retoma depois de resolver.
+     */
+    private const PAUSAM_A_CAMPANHA = [FalhaNaMeta::TOKEN_INVALIDO, 131048];
+
     public function __construct(
         private EntityManagerInterface $em,
         private DestinoDaCampanhaRepository $destinos,
@@ -71,32 +79,68 @@ final readonly class EnviarDestinoDaCampanhaUseCase
         try {
             $acesso = $this->conexao->acessoDe($preparo->getCampanha()->getTenant());
             $wamid = $this->meta->enviarModelo($acesso, DestinoNaMeta::doContato($preparo->getContato()), $modelo->getNome(), $modelo->getIdioma(), $preparo->getCampanha()->valoresPara($preparo->getContato()));
-        } catch (FalhaNaMeta $e) {
-            $this->concluir($preparo, $mensagem, null, $e);
+        } catch (FalhaNaMeta|WhatsappDesconectado $e) {
+            $falha = $e instanceof FalhaNaMeta ? $e : new FalhaNaMeta(FalhaNaMeta::TOKEN_INVALIDO, 'Sem conexão ativa.');
+            $this->concluir($preparo, $mensagem, null, $falha);
+            if (\in_array($falha->codigo, self::PAUSAM_A_CAMPANHA, true)) {
+                $this->pausarDepois($preparo->getCampanha(), 'meta_' . $falha->codigo);
+            }
 
             return;
-        } catch (WhatsappDesconectado) {
-            $this->concluir($preparo, $mensagem, null, new FalhaNaMeta(FalhaNaMeta::TOKEN_INVALIDO, 'Sem conexão ativa.'));
-
-            return;
+        } catch (\Throwable $erro) {
+            $this->falharSemConfirmacao($preparo, $mensagem, $erro);
         }
         $this->confirmar($preparo, $mensagem, $wamid);
     }
 
-    /** Dentro da transação: trava o destino, confere tudo e grava a mensagem pendente. */
+    /**
+     * Um erro qualquer entre a gravação da pendente e a resposta da Meta (o cofre, a rede, um defeito): a mensagem
+     * fica em falha com a frase de conferir antes de reenviar, porque o modelo pode ter saído, e o erro sobe para o
+     * registro. A fila não tenta de novo: o contato já saiu dela.
+     */
+    private function falharSemConfirmacao(DestinoDaCampanha $destino, MensagemDoWhatsapp $mensagem, \Throwable $erro): never
+    {
+        try {
+            $this->concluir($destino, $mensagem, null, new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'Erro antes da resposta da Meta.', null, $erro));
+        } catch (\Throwable) {
+            // O banco caiu de vez: o erro que vale é o primeiro, que sobe abaixo.
+        }
+
+        throw $erro;
+    }
+
+    /**
+     * Dentro da transação: trava o destino e a campanha (o cancelar do primário não cruza com o worker), confere tudo
+     * e grava a mensagem pendente.
+     */
     private function preparar(int $destinoId): ?DestinoDaCampanha
     {
         $destino = $this->destinos->travado($destinoId);
-        if (null === $destino || !$destino->estaNaFila() || SituacaoDaCampanha::Enviando !== $destino->getCampanha()->getSituacao()) {
+        if (null === $destino || !$destino->estaNaFila()) {
             return null;
         }
         $campanha = $destino->getCampanha();
+        $this->em->refresh($campanha, LockMode::PESSIMISTIC_WRITE);
+        if (SituacaoDaCampanha::Enviando !== $campanha->getSituacao()) {
+            return null;
+        }
         $motivoDaPausa = $this->motivoDaPausa($campanha);
         if (null !== $motivoDaPausa) {
             $this->pausar($campanha, $motivoDaPausa);
 
             return null;
         }
+
+        return $this->conferirContato($destino);
+    }
+
+    /**
+     * O contato de novo, na hora: fora da lista (com o motivo), de volta à fila pela cota, ou a mensagem pendente
+     * gravada (o destino sai da fila na mesma transação).
+     */
+    private function conferirContato(DestinoDaCampanha $destino): ?DestinoDaCampanha
+    {
+        $campanha = $destino->getCampanha();
         $modelo = $campanha->getModelo();
         \assert(null !== $modelo);
         $contato = $destino->getContato();
@@ -110,7 +154,7 @@ final readonly class EnviarDestinoDaCampanhaUseCase
         $recusa = $this->guarda->motivoParaModelo($conversa, $modelo->getSituacao());
         if (MotivoDaRecusaDoEnvio::CotaEsgotada === $recusa) {
             // A fila mora no mesmo banco: a volta do contato entra nesta transação.
-            $this->fila->esperarACota($destinoId);
+            $this->fila->esperarACota((int) $destino->getId(), (int) $destino->getPosicao());
 
             return null;
         }
@@ -226,6 +270,15 @@ final readonly class EnviarDestinoDaCampanhaUseCase
             $this->trilha->acrescentar($campanha->getTenant(), CategoriaDaTrilha::Envio, 'campanha_pausada', ['campanha_id' => $campanha->getId(), 'motivo' => $motivo]);
         }
         $this->em->flush();
+    }
+
+    /** Depois da resposta da Meta, fora da transação do preparo: trava e relê a campanha antes de pausar. */
+    private function pausarDepois(CampanhaDoWhatsapp $campanha, string $motivo): void
+    {
+        $this->em->wrapInTransaction(function () use ($campanha, $motivo): void {
+            $this->em->refresh($campanha, LockMode::PESSIMISTIC_WRITE);
+            $this->pausar($campanha, $motivo);
+        });
     }
 
     private function agora(): \DateTimeImmutable

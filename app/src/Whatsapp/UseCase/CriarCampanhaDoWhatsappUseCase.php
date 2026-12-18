@@ -8,9 +8,11 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\DTO\CampanhaInput;
 use App\Whatsapp\Entity\CampanhaDoWhatsapp;
+use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Enum\MotivoForaDoEnvio;
 use App\Whatsapp\Envio\FilaDaCampanha;
 use App\Whatsapp\Envio\PublicoDoEnvio;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
@@ -29,7 +31,8 @@ use Psr\Clock\ClockInterface;
  * 1. Só o primário (§5), com o WhatsApp conectado e um modelo aprovado que já está na Meta. Cada variável recebe um
  *    valor (até 1.024 caracteres; `{nome}` vira o nome de cada contato). A data do agendamento fica no futuro.
  * 2. O escritório tem uma fila por vez: com outra campanha enviando ou pausada, o envio imediato é recusado (o
- *    agendado espera a vez sozinho).
+ *    agendado espera a vez sozinho). A fila do escritório fica travada na transação, para duas requisições juntas
+ *    (o clique duplo) não abrirem dois envios.
  * 3. Cada contato vira um destino: na fila, ou fora com o motivo (descadastro, bloqueio, sem número, conversa
  *    arquivada). O consentimento não tira ninguém (B14). Ninguém elegível: nada é gravado.
  * 4. A trilha registra (sem o texto) e a fila recebe os contatos com o ritmo, ou a mensagem do agendamento, na mesma
@@ -67,36 +70,44 @@ final readonly class CriarCampanhaDoWhatsappUseCase
             throw new PedidoRecusadoNoWhatsapp('Escolha uma data e hora no futuro para agendar.');
         }
 
-        // As recusas vêm antes da transação: exceção dentro dela fecha o EntityManager da requisição.
-        if (null === $input->agendadaPara && null !== $this->campanhas->ativaDoEscritorio($tenant)) {
-            throw new PedidoRecusadoNoWhatsapp(self::EM_ANDAMENTO);
-        }
-        if (0 === $this->publico->contar($tenant)['elegiveis']) {
-            throw new PedidoRecusadoNoWhatsapp(self::NINGUEM_ELEGIVEL);
-        }
+        // A recusa sai depois da transação: exceção dentro dela fecha o EntityManager da requisição.
+        $criada = $this->em->wrapInTransaction(fn (): CampanhaDoWhatsapp|string => $this->criar($usuario, $tenant, $modelo, $valores, $input->agendadaPara, $agora));
 
-        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $modelo, $valores, $input, $agora): CampanhaDoWhatsapp {
-            $campanha = CampanhaDoWhatsapp::nova($tenant, $modelo, $valores, ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], $usuario, $agora, $input->agendadaPara);
-            $this->em->persist($campanha);
-            $this->em->flush();
-            $naFila = $this->gravarDestinos($campanha, $agora);
-            if (0 === $naFila) {
-                throw new PedidoRecusadoNoWhatsapp(self::NINGUEM_ELEGIVEL);
-            }
-            $campanha->definirTotal($naFila);
-            $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Envio, 'campanha_criada', array_filter([
-                'campanha_id' => $campanha->getId(),
-                'modelo_id' => $modelo->getId(),
-                'total' => $naFila,
-                'agendada_para' => $input->agendadaPara?->format(\DATE_ATOM),
-            ], static fn ($v): bool => null !== $v), $usuario);
-            $this->em->flush();
-            null === $input->agendadaPara
-                ? $this->fila->enfileirar($campanha)
-                : $this->fila->agendarInicio($campanha, $input->agendadaPara, $agora);
+        return $criada instanceof CampanhaDoWhatsapp ? $criada : throw new PedidoRecusadoNoWhatsapp($criada);
+    }
 
-            return $campanha;
-        });
+    /**
+     * Dentro da transação, com a fila do escritório travada (duas requisições juntas não abrem dois envios). Devolve a
+     * campanha, ou o texto da recusa sem gravar nada.
+     *
+     * @param list<string> $valores
+     */
+    private function criar(User $usuario, Tenant $tenant, ModeloDoWhatsapp $modelo, array $valores, ?\DateTimeImmutable $agendadaPara, \DateTimeImmutable $agora): CampanhaDoWhatsapp|string
+    {
+        $this->campanhas->travarAFilaDoEscritorio($tenant);
+        if (null === $agendadaPara && null !== $this->campanhas->ativaDoEscritorio($tenant)) {
+            return self::EM_ANDAMENTO;
+        }
+        $avaliados = $this->publico->avaliar($tenant);
+        if ([] === array_filter($avaliados, static fn (array $a): bool => null === $a['motivo'])) {
+            return self::NINGUEM_ELEGIVEL;
+        }
+        $campanha = CampanhaDoWhatsapp::nova($tenant, $modelo, $valores, ['tipo' => CampanhaDoWhatsapp::PUBLICO_TODOS], $usuario, $agora, $agendadaPara);
+        $this->em->persist($campanha);
+        $this->em->flush();
+        $campanha->definirTotal($this->gravarDestinos($campanha, $avaliados, $agora));
+        $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Envio, 'campanha_criada', array_filter([
+            'campanha_id' => $campanha->getId(),
+            'modelo_id' => $modelo->getId(),
+            'total' => $campanha->getTotal(),
+            'agendada_para' => $agendadaPara?->format(\DATE_ATOM),
+        ], static fn ($v): bool => null !== $v), $usuario);
+        $this->em->flush();
+        null === $agendadaPara
+            ? $this->fila->enfileirar($campanha)
+            : $this->fila->agendarInicio($campanha, $agendadaPara, $agora);
+
+        return $campanha;
     }
 
     private function modeloParaEnviar(Tenant $tenant, int $modeloId): ModeloDoWhatsapp
@@ -110,12 +121,16 @@ final readonly class CriarCampanhaDoWhatsappUseCase
         return $modelo;
     }
 
-    /** Grava um destino para cada contato, em lotes. Devolve quantos entraram na fila. */
-    private function gravarDestinos(CampanhaDoWhatsapp $campanha, \DateTimeImmutable $agora): int
+    /**
+     * Grava um destino para cada contato, em lotes. Devolve quantos entraram na fila.
+     *
+     * @param list<array{contato: ContatoDoWhatsapp, motivo: ?MotivoForaDoEnvio}> $avaliados
+     */
+    private function gravarDestinos(CampanhaDoWhatsapp $campanha, array $avaliados, \DateTimeImmutable $agora): int
     {
         $naFila = 0;
         $gravados = 0;
-        foreach ($this->publico->avaliar($campanha->getTenant()) as ['contato' => $contato, 'motivo' => $motivo]) {
+        foreach ($avaliados as ['contato' => $contato, 'motivo' => $motivo]) {
             $this->em->persist(null === $motivo
                 ? DestinoDaCampanha::naFila($campanha, $contato, $naFila++, $agora)
                 : DestinoDaCampanha::fora($campanha, $contato, $motivo, $agora));

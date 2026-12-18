@@ -42,6 +42,24 @@ final class PlanilhaDeContatosTest extends TestCase
         self::assertSame(['Davi', '61999990004', true], [$linhas[0]->nome, $linhas[0]->telefone, $linhas[0]->consentimento]);
     }
 
+    #[TestDox('"Nome no WhatsApp" é a coluna do nome, não a do telefone')]
+    public function testNomeNoWhatsapp(): void
+    {
+        $linhas = PlanilhaDeContatos::ler("Telefone;Nome no WhatsApp\n61999990006;Fábio");
+
+        self::assertSame(['Fábio', '61999990006'], [$linhas[0]->nome, $linhas[0]->telefone]);
+    }
+
+    #[TestDox('Quebra de linha dentro de uma célula entre aspas não parte o contato em dois')]
+    public function testQuebraDeLinhaEntreAspas(): void
+    {
+        $linhas = PlanilhaDeContatos::ler("Nome;Telefone\n\"Gabi\nSouza\";61999990007\nHelo;61999990008");
+
+        self::assertCount(2, $linhas);
+        self::assertSame(["Gabi\nSouza", '61999990007'], [$linhas[0]->nome, $linhas[0]->telefone]);
+        self::assertSame('61999990008', $linhas[1]->telefone);
+    }
+
     /** @return iterable<string, array{string, bool}> */
     public static function respostasDeConsentimento(): iterable
     {

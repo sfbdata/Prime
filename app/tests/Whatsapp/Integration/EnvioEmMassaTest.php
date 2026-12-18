@@ -54,6 +54,7 @@ use App\Whatsapp\UseCase\ConsultarCampanhaDoWhatsappUseCase;
 use App\Whatsapp\UseCase\ControlarCampanhaDoWhatsappUseCase;
 use App\Whatsapp\UseCase\CriarCampanhaDoWhatsappUseCase;
 use App\Whatsapp\UseCase\EnviarDestinoDaCampanhaUseCase;
+use App\Whatsapp\UseCase\EnviarModeloDoWhatsappUseCase;
 use App\Whatsapp\UseCase\EnviarTesteDoModeloDoWhatsappUseCase;
 use App\Whatsapp\UseCase\IniciarCampanhaDoWhatsappUseCase;
 use App\Whatsapp\UseCase\PreverEnvioDoWhatsappUseCase;
@@ -239,7 +240,7 @@ final class EnvioEmMassaTest extends KernelTestCase
 
         self::assertSame([], $this->meta->modelosEnviados);
         self::assertSame(SituacaoDoDestino::NaFila, $this->destino($campanha, $ana)->getSituacao());
-        self::assertSame([['id' => $id, 'espera' => FilaDaCampanha::ESPERA_DA_COTA_MS]], array_map(static fn (array $e): array => ['id' => $e['mensagem']->destinoId, 'espera' => $e['espera']], $this->fila->doTipo(EnviarDestinoDaCampanha::class)));
+        self::assertSame([['id' => $id, 'espera' => FilaDaCampanha::ESPERA_DA_COTA_MS + 0 * FilaDaCampanha::RITMO_MS]], array_map(static fn (array $e): array => ['id' => $e['mensagem']->destinoId, 'espera' => $e['espera']], $this->fila->doTipo(EnviarDestinoDaCampanha::class)));
     }
 
     #[TestDox('Worker: o modelo deixou de estar aprovado, a campanha pausa e a trilha registra; ninguém mais sai')]
@@ -257,6 +258,72 @@ final class EnvioEmMassaTest extends KernelTestCase
         self::assertSame([], $this->meta->modelosEnviados);
         self::assertSame(SituacaoDaCampanha::Pausada, $campanha->getSituacao());
         self::assertSame('modelo_indisponivel', $this->evento('campanha_pausada')?->getDados()['motivo']);
+    }
+
+    #[TestDox('Worker: a conexão com a Meta expirou no meio da fila, o contato fica em falha e a campanha pausa em vez de queimar a fila')]
+    public function testWorkerPausaComTokenInvalido(): void
+    {
+        $ana = $this->contato('5561999990001', 'Ana');
+        $bia = $this->contato('5561999990002', 'Bia');
+        $this->em->flush();
+        $campanha = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $this->modelo()->getId(), ['Oi', 'mês']));
+        $this->meta->falha = new FalhaNaMeta(FalhaNaMeta::TOKEN_INVALIDO, 'Error validating access token');
+
+        $this->rodarAFila();
+
+        self::assertSame(SituacaoDoDestino::Falha, $this->destino($campanha, $ana)->getSituacao());
+        self::assertSame(SituacaoDoDestino::NaFila, $this->destino($campanha, $bia)->getSituacao());
+        self::assertSame(SituacaoDaCampanha::Pausada, $campanha->getSituacao());
+        self::assertSame('meta_190', $this->evento('campanha_pausada')?->getDados()['motivo']);
+    }
+
+    #[TestDox('Worker: erro qualquer antes da resposta da Meta deixa a mensagem em falha com a frase de conferir, e o erro sobe')]
+    public function testWorkerErroInesperado(): void
+    {
+        $ana = $this->contato('5561999990001', 'Ana');
+        $this->em->flush();
+        $campanha = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $this->modelo()->getId(), ['Oi', 'mês']));
+        $this->meta->depoisDeEnviarModelo = static fn () => throw new \RuntimeException('rede caiu');
+
+        try {
+            $this->rodarAFila();
+            self::fail('O erro deveria subir.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('rede caiu', $e->getMessage());
+        }
+
+        $destino = $this->destino($campanha, $ana);
+        self::assertSame(SituacaoDoDestino::Falha, $destino->getSituacao());
+        self::assertSame(EnviarModeloDoWhatsappUseCase::SEM_CONFIRMACAO, $destino->getMensagem()?->getErroTexto());
+    }
+
+    #[TestDox('Outro escritório não vê, pausa nem cancela a campanha; quem não é primário não usa a aba Envios')]
+    public function testOutroEscritorioENaoPrimario(): void
+    {
+        $this->contato('5561999990001', 'Ana');
+        $this->em->flush();
+        $campanha = $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $this->modelo()->getId(), ['Oi', 'mês']));
+        [$outro] = $this->escritorioConectado('PN-OUTRO', 'WABA-OUTRO');
+        $primarioDoOutro = $this->primarioDe($outro);
+
+        $this->assertRecusado('Envio não encontrado.', fn () => $this->controlar()->cancelar($primarioDoOutro, $outro, (int) $campanha->getId()));
+        $this->assertRecusado('Envio não encontrado.', fn () => $this->consultar()->executar($primarioDoOutro, $outro, (int) $campanha->getId()));
+        self::assertSame(SituacaoDaCampanha::Enviando, $campanha->getSituacao());
+
+        $colaborador = $this->colaboradorDe($this->tenant);
+        foreach ([
+            fn () => $this->controlar()->pausar($colaborador, $this->tenant, (int) $campanha->getId()),
+            fn () => $this->consultar()->executar($colaborador, $this->tenant, (int) $campanha->getId()),
+            fn () => $this->prever()->executar($colaborador, $this->tenant),
+            fn () => $this->teste()->executar($colaborador, $this->tenant, 1, ['a', 'b'], '61988887777'),
+        ] as $acao) {
+            try {
+                $acao();
+                self::fail('Só o primário.');
+            } catch (SomenteOPrimario) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     #[TestDox('Pausar segura a fila; retomar põe de novo quem ficou, e o envio termina')]

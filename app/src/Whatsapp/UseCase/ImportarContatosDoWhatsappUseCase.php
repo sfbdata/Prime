@@ -19,7 +19,6 @@ use App\Whatsapp\DTO\ResultadoDaImportacao;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\OrigemDoConsentimento;
-use App\Whatsapp\Enum\TipoDeConsentimento;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
 use App\Whatsapp\Exception\SomenteOPrimario;
 use App\Whatsapp\Importacao\PlanilhaDeContatos;
@@ -175,20 +174,15 @@ final readonly class ImportarContatosDoWhatsappUseCase
     {
         $resultado = ResultadoDaImportacao::doPlano($plano);
         $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
+        $consentimentos = [];
         foreach ($plano->validas as $item) {
             $contato = $item['contato'] ?? $this->criarContato($tenant, $item['linha'], $item['telefone'], $agora);
             if (PlanoDaImportacao::registraConsentimento($item)) {
-                $this->consentimentos->registrar(
-                    $contato,
-                    TipoDeConsentimento::Concedido,
-                    OrigemDoConsentimento::Importacao,
-                    $usuario,
-                    self::declaracaoDa($item['linha']),
-                    $planilha?->nome,
-                );
+                $consentimentos[] = ['contato' => $contato, 'declaracao' => self::declaracaoDa($item['linha'])];
             }
         }
         $this->em->flush();
+        $this->consentimentos->concederEmLote($consentimentos, OrigemDoConsentimento::Importacao, $usuario, $planilha?->nome);
         $this->registrarNaTrilha($usuario, $tenant, $resultado, $planilha);
 
         return $resultado;

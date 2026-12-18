@@ -19,6 +19,9 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class CampanhaDoWhatsappRepository extends ServiceEntityRepository
 {
+    /** A trava da fila de envio do escritório (`pg_advisory_xact_lock(classe, tenant)`). */
+    public const CLASSE_TRAVA = 6203;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, CampanhaDoWhatsapp::class);
@@ -27,6 +30,19 @@ class CampanhaDoWhatsappRepository extends ServiceEntityRepository
     public function doEscritorioPorId(Tenant $tenant, int $id): ?CampanhaDoWhatsapp
     {
         return $this->findOneBy(['tenant' => $tenant, 'id' => $id]);
+    }
+
+    /**
+     * Trava a fila de envio do escritório até o fim da transação: criar e iniciar campanha passam por aqui, para o
+     * escritório ter um envio por vez mesmo com duas requisições ao mesmo tempo. Exige transação aberta.
+     */
+    public function travarAFilaDoEscritorio(Tenant $tenant): void
+    {
+        $conexao = $this->getEntityManager()->getConnection();
+        if (!$conexao->isTransactionActive()) {
+            throw new \LogicException('A fila de envio do WhatsApp só é travada dentro de uma transação.');
+        }
+        $conexao->executeStatement('SELECT pg_advisory_xact_lock(?, ?)', [self::CLASSE_TRAVA, $tenant->getId()]);
     }
 
     /** Para o worker: a campanha travada até o fim da transação (o agendamento pode chegar duas vezes). */
