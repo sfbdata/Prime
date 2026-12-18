@@ -320,18 +320,19 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
-     * Trava (FOR UPDATE, em ordem de id) as mensagens da conversa até o fim da transação: o B6 e o encaminhamento
-     * travam as mesmas linhas e passam um depois do outro. Dentro da transação.
+     * Trava (FOR UPDATE, em ordem de id) as mensagens da conversa e as cópias encaminhadas delas até o fim da transação,
+     * antes de qualquer anexo: o B6, o encaminhamento e o "Apagar aqui" travam mensagem antes de anexo e em ordem de id,
+     * então passam um depois do outro sem travar em cruz. Dentro da transação.
      */
     public function travarMensagensDaConversa(ConversaDoWhatsapp $conversa): void
     {
-        $this->createQueryBuilder('m')
-            ->select('m.id')
-            ->andWhere('m.tenant = :tenant')
-            ->andWhere('m.conversa = :conversa')
+        $this->createQueryBuilder('m2')
+            ->select('m2.id')
+            ->andWhere('m2.tenant = :tenant')
+            ->andWhere('(' . self::DO_CONTATO_OU_COPIA . ')')
             ->setParameter('tenant', $conversa->getTenant())
             ->setParameter('conversa', $conversa)
-            ->orderBy('m.id')
+            ->orderBy('m2.id')
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getArrayResult();

@@ -67,8 +67,8 @@ final readonly class ApagarMensagensDoContatoUseCase
         $mensagens = 0;
         $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, &$chaves, &$mensagens): void {
             $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
-            // Primeiro trava as mensagens da conversa: o encaminhamento em andamento termina antes (e a cópia dele entra
-            // no apagamento) ou espera e encontra o original apagado.
+            // Primeiro trava as mensagens da conversa e as cópias delas: o encaminhamento em andamento termina antes
+            // (e a cópia dele entra no apagamento) ou espera e encontra o original apagado.
             $this->mensagens->travarMensagensDaConversa($conversa);
             $chaves = $this->mensagens->apagarAnexosDaConversa($conversa, $usuario, $agora);
             $mensagens = $this->mensagens->apagarTodasDaConversa($conversa, $usuario, $agora);
