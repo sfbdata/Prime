@@ -126,6 +126,7 @@ whatsapp:
             desconectando: Disconnecting the number...
             cadastro_preparando: Opening the Meta window...
             cadastro_sdk_falhou: Could not open the Meta window. Check your internet and try again.
+            cadastro_carregando: The Meta window is still loading. Wait a moment and click again.
             cadastro_cancelado: The Meta signup was cancelled. Click the button to try again.
             cadastro_erro_meta: Meta did not complete the signup in its window. Click the button to try again.
             cadastro_sem_numero: The Meta window did not return the account and the number. Click the button to try again.

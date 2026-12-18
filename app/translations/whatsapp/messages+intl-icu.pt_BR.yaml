@@ -129,6 +129,7 @@ whatsapp:
             desconectando: Desconectando o número...
             cadastro_preparando: Abrindo a janela da Meta...
             cadastro_sdk_falhou: Não foi possível abrir a janela da Meta. Confira a internet e tente de novo.
+            cadastro_carregando: A janela da Meta ainda está carregando. Aguarde um instante e clique de novo.
             cadastro_cancelado: O cadastro na Meta foi cancelado. Clique no botão para tentar de novo.
             cadastro_erro_meta: A Meta não concluiu o cadastro na janela dela. Clique no botão para tentar de novo.
             cadastro_sem_numero: A janela da Meta não devolveu a conta e o número. Clique no botão para tentar de novo.

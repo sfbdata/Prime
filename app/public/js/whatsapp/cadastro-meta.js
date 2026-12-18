@@ -1,13 +1,16 @@
 /* WhatsApp, cadastro do número na Meta pelo Embedded Signup (PR 1.2; spec whatsapp-api-oficial-1812, B1 e §2.1).
    Marcação em templates/whatsapp/_cadastro_meta.html.twig; o botão F13 é da tela do PR 1.1.
-   1. Clique em "Li e aceito. Conectar WhatsApp.": o aceite vai por POST (data-url-aceite, Accept: application/json),
-      com o formulário da tela.
-   2. GET whatsapp_conexao_cadastro: {appId, configId, versao}. 503 é o servidor sem configuração: aviso simples.
-   3. O SDK da Meta (connect.facebook.net) só carrega agora, na primeira vez; FB.init sem xfbml.
-   4. A janela da Meta avisa por postMessage (origem *.facebook.com, type WA_EMBEDDED_SIGNUP): FINISH traz waba_id e
+   1. Ao carregar a página (o script é defer): GET whatsapp_conexao_cadastro ({appId, configId, versao}), o SDK da Meta
+      (connect.facebook.net) e FB.init sem xfbml. Falha de rede ou do SDK tenta de novo no foco ou no mouseover do
+      botão; 503 é o servidor sem configuração e não tenta de novo.
+   2. Clique em "Li e aceito. Conectar WhatsApp.": FB.login é chamado no próprio clique (síncrono, senão o navegador
+      barra a janela da Meta) e, junto, o aceite vai por POST (data-url-aceite, Accept: application/json) com o
+      formulário da tela. Se o SDK ainda não está pronto, só um aviso: nada abre e o aceite não vai.
+   3. A janela da Meta avisa por postMessage (origem *.facebook.com, type WA_EMBEDDED_SIGNUP): FINISH traz waba_id e
       phone_number_id; CANCEL e ERROR viram aviso. FB.login devolve o código de uso único.
-   5. Com o código e os dois ids, a janela do PIN pede os 6 dígitos; POST whatsapp_conexao_concluir com os quatro
-      campos e o token `whatsapp_conexao` no X-CSRF-Token. Deu certo: a página recarrega já conectada.
+   4. Com o código e os dois ids, espera o aceite terminar. Aceite recusado: aviso, sem PIN e sem conclusão. Aceite
+      gravado: a janela do PIN pede os 6 dígitos; POST whatsapp_conexao_concluir com os quatro campos e o token
+      `whatsapp_conexao` no X-CSRF-Token. Deu certo: a página recarrega já conectada.
    O PIN só existe no campo da janela e no corpo desse POST: nunca no console, no armazenamento ou no endereço. Ao fechar
    a janela, o campo é limpo. Textos em whatsapp.conexao.js.* (BJ_T), na tela por textContent. */
 (() => {
@@ -30,9 +33,12 @@
     const concluir = raiz.querySelector('[data-cm-concluir]');
 
     let carregando = null; // a promessa do SDK
-    let iniciado = false;
+    let preparando = null; // a promessa da preparação (configuração + SDK + FB.init)
+    let pronto = null; // o FB já iniciado
+    let config = null; // {appId, configId, versao}
+    let erroDaPreparacao = ''; // texto do servidor quando ele recusou a configuração (503)
     let ocupado = false;
-    let sessao = null; // {code, waba, numero, encerrada} da janela da Meta em curso
+    let sessao = null; // {code, waba, numero, aceite, encerrada} da janela da Meta em curso
 
     const avisar = (texto, erro) => {
         elAviso.textContent = texto || '';
@@ -112,11 +118,25 @@
         mostrarErro('');
     };
 
-    const talvezPedirPin = () => {
-        if (sessao && !sessao.encerrada && sessao.code && sessao.waba && sessao.numero && janela.hidden) {
-            avisar('');
-            abrirJanela();
+    const talvezPedirPin = async () => {
+        const desta = sessao;
+        if (!desta || desta.encerrada || desta.esperandoAceite || !desta.code || !desta.waba || !desta.numero || !janela.hidden) {
+            return;
         }
+        // O aceite saiu junto com a janela da Meta: o PIN só é pedido depois que ele foi gravado.
+        desta.esperandoAceite = true;
+        const aceite = await desta.aceite;
+        desta.esperandoAceite = false;
+        if (sessao !== desta || desta.encerrada) {
+            return;
+        }
+        if (!aceite.ok) {
+            parar(aceite.erro || T('falha'));
+
+            return;
+        }
+        avisar('');
+        abrirJanela();
     };
 
     const enviarPin = async () => {
@@ -228,56 +248,72 @@
         }, ESPERA_DOS_IDS);
     };
 
-    botao.addEventListener('click', async (e) => {
+    /* ------------------------------------------ preparação, antes do clique ---- */
+    const preparar = () => {
+        if (pronto || preparando || erroDaPreparacao) {
+            return preparando;
+        }
+        preparando = (async () => {
+            try {
+                const resposta = await fetch(raiz.dataset.urlCadastro, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                const dados = await lerJson(resposta);
+                if (!resposta.ok) {
+                    // O servidor respondeu (503 sem configuração): o mesmo aviso no clique, sem tentar de novo.
+                    erroDaPreparacao = dados.erro || T('falha');
+
+                    return;
+                }
+                config = dados;
+                const FB = await carregarSdk();
+                FB.init({ appId: config.appId, autoLogAppEvents: true, xfbml: false, version: config.versao });
+                pronto = FB;
+            } catch (x) {
+                // Rede ou SDK: tenta de novo no próximo foco, mouseover ou clique.
+            } finally {
+                preparando = null;
+            }
+        })();
+
+        return preparando;
+    };
+
+    preparar();
+    botao.addEventListener('focus', preparar);
+    botao.addEventListener('mouseover', preparar);
+
+    const enviarAceite = () => fetch(botao.dataset.urlAceite, {
+        method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: new FormData(formulario),
+    }).then(
+        async (r) => (r.ok ? { ok: true } : { ok: false, erro: (await lerJson(r)).erro || '' }),
+        () => ({ ok: false, erro: '' }),
+    );
+
+    // Síncrono de propósito: FB.login precisa sair dentro do clique, senão o navegador barra a janela da Meta.
+    botao.addEventListener('click', (e) => {
         e.preventDefault();
         if (ocupado || botao.disabled) {
             return;
         }
+        if (!pronto) {
+            avisar(erroDaPreparacao || T('cadastro_carregando'), true);
+            preparar();
+
+            return;
+        }
         ocupado = true;
         botao.disabled = true;
+        sessao = { code: '', waba: '', numero: '', aceite: enviarAceite(), esperandoAceite: false, encerrada: false };
         avisar(T('cadastro_preparando'));
         try {
-            const aceite = await fetch(botao.dataset.urlAceite, {
-                method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: new FormData(formulario),
-            });
-            if (!aceite.ok) {
-                parar((await lerJson(aceite)).erro || T('falha'));
-
-                return;
-            }
-            const cadastro = await fetch(raiz.dataset.urlCadastro, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-            const config = await lerJson(cadastro);
-            if (!cadastro.ok) {
-                parar(config.erro || T('falha'));
-
-                return;
-            }
-            let FB = null;
-            try {
-                FB = await carregarSdk();
-            } catch (x) {
-                FB = null;
-            }
-            if (!FB) {
-                parar(T('cadastro_sdk_falhou'));
-
-                return;
-            }
-            if (!iniciado) {
-                FB.init({ appId: config.appId, autoLogAppEvents: true, xfbml: false, version: config.versao });
-                iniciado = true;
-            }
-            sessao = { code: '', waba: '', numero: '', encerrada: false };
             // O SDK recusa função async como callback do login.
-            FB.login(function (resposta) { aoVoltarDaMeta(resposta); }, {
+            pronto.login(function (resposta) { aoVoltarDaMeta(resposta); }, {
                 config_id: config.configId,
                 response_type: 'code',
                 override_default_response_type: true,
                 extras: { setup: {} },
             });
-            avisar('');
         } catch (x) {
-            parar(T('falha'));
+            parar(T('cadastro_sdk_falhou'));
         }
     });
 })();
