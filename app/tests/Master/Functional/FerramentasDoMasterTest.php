@@ -451,7 +451,7 @@ final class FerramentasDoMasterTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    #[TestDox('tela: a aba "Ferramentas" é a sexta do painel e o parcial é filho direto do painel da aba, com a grade e o token')]
+    #[TestDox('tela: a aba "Ferramentas" é a sétima do painel e o parcial é filho direto do painel da aba, com a grade e o token')]
     public function testAbaNoPainel(): void
     {
         $this->comoMaster();
@@ -460,10 +460,10 @@ final class FerramentasDoMasterTest extends JusPrimeWebTestCase
 
         self::assertResponseIsSuccessful();
         $abas = $crawler->filter('div.mp-abas > button.mp-aba');
-        self::assertCount(6, $abas);
-        self::assertSame('ferramentas', $abas->eq(5)->attr('data-aba'));
-        self::assertSame('Ferramentas', trim($abas->eq(5)->text()));
-        self::assertCount(1, $crawler->filter('div.mp-abas > button.mp-aba[data-aba="voto"] + button.mp-aba[data-aba="ferramentas"]'), 'depois do Voto');
+        self::assertCount(7, $abas);
+        self::assertSame('ferramentas', $abas->eq(6)->attr('data-aba'));
+        self::assertSame('Ferramentas', trim($abas->eq(6)->text()));
+        self::assertCount(1, $crawler->filter('div.mp-abas > button.mp-aba[data-aba="whatsapp"] + button.mp-aba[data-aba="ferramentas"]'), 'depois do WhatsApp');
 
         $painel = $crawler->filter('#master-painel > div.mp-ferramentas[data-painel-aba="ferramentas"]');
         self::assertCount(1, $painel);
