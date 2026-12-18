@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B7 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B8 decididas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -292,7 +292,8 @@ Motivo: várias etiquetas por conversa.
 
 ### 4.4 Modelos aprovados (PR 2.5)
 
-**`whatsapp_modelo`**: cópia dos modelos da conta na Meta, sincronizada.
+**`whatsapp_modelo`**: cópia dos modelos da conta na Meta, sincronizada. Desde a B8, também os modelos criados no
+BlueJus (colunas abaixo da linha `sincronizado_em`).
 
 | Coluna | Tipo | Motivo |
 |---|---|---|
@@ -304,6 +305,10 @@ Motivo: várias etiquetas por conversa.
 | `corpo` | text | prévia (F108) |
 | `componentes` | json | variáveis e botões, como a Meta devolve |
 | `sincronizado_em` | data | "atualizado há" |
+| `meta_id` passa a aceitar nulo | | modelo criado no BlueJus antes de a Meta devolver o id (B8) |
+| `exemplos` | json, nulo | valores de exemplo das variáveis `{{1}}`, que a Meta exige no envio (B8) |
+| `motivo_da_rejeicao` | varchar(255), nulo | o motivo do webhook `message_template_status_update` (B8) |
+| `criado_por_id`, `criado_em`, `atualizado_em` | usuário, datas | quem criou ou editou no BlueJus (B8) |
 
 ### 4.5 Exportação e link seguro (PR 2.6)
 
@@ -368,7 +373,7 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 | Quem | Pode |
 |---|---|
 | Todos com `modules.whatsapp.view` | aba Atendimento: ver as conversas que a regra de visibilidade deixa, assumir, responder **depois de assumir**, nota interna, etiquetas, vincular pasta, finalizar, arquivar, descadastrar, transferir, exportar conversa, código do dia, a própria auditoria |
-| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador"; apagar as mensagens e os anexos de um contato a pedido dele (B6) |
+| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador"; apagar as mensagens e os anexos de um contato a pedido dele (B6); criar, editar e excluir modelos (B8) |
 | Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas: vê só estado, número, contagens de mensagens e erros de envio (§10 B5, aprovada) |
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
@@ -425,7 +430,7 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem | nenhuma |
 | 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa** | M3: etiqueta, conversa_etiqueta, resposta_rapida |
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6); só "Apagar aqui, para a equipe", com teste de que "Apagar no celular do contato" continua fora (B7) | nenhuma |
-| 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear | M4: modelo |
+| 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
 | 2.6 | M1.2 | Exportar conversa em PDF com selo e validação pública, pacote com link seguro, modal Auditoria | M5: registro exportado, link de download |
 | 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico) | nenhuma |
 | 3.1 | M1.3 | Aba **Envios**: público, modelo, prévia, KPIs, fora da lista, teste, agendar, importar e exportar contatos, fila com ritmo e cota | M6: campanha, campanha_destino |
@@ -512,6 +517,12 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    **Aprovada pelo Samuel em 18/12:** sai "Apagar no celular do contato" e fica só "Apagar aqui, para a equipe". O
    PR 2.4 leva um teste de que o texto antigo continua fora da tela.
 8. **Modelos.** Recomendo: a lista vem da conta na Meta, e "Criar modelo" abre o WhatsApp Manager, sem tela própria.
+   **Decidida pelo Samuel em 18/12, ao contrário da recomendação:** o modelo é criado DENTRO do BlueJus, sem abrir o
+   WhatsApp Manager. Tela de criar (nome, categoria, idioma, texto com variáveis `{{1}}`, prévia); envio à Meta por
+   `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update` (em análise, aprovado,
+   rejeitado com motivo); editar e excluir; lista sincronizada. Quem cria, edita e exclui: o primário. Sem desenho:
+   usa os componentes do desenho 22 (modal, campos, botões). Colunas novas na `whatsapp_modelo` (M4) aprovadas pelo
+   Coordenador. Entra no PR 2.5, ou num 2.5b se o PR ficar grande.
 9. **Respostas rápidas editáveis** (criar, editar, excluir no próprio modal, só o primário) e o atalho `/` na caixa de
    texto. Recomendo sim para os dois (o `/` confirmar com o Farlei).
 10. **Mostrar áudio, localização, figurinha e reação recebidos** (o desenho não tem tela). Recomendo sim: áudio com
