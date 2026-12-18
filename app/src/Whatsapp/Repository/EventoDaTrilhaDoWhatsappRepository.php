@@ -42,6 +42,26 @@ class EventoDaTrilhaDoWhatsappRepository extends ServiceEntityRepository
         return \is_string($hash) ? $hash : null;
     }
 
+    /**
+     * Se a trilha já registra a ação para o atendimento da conversa (as mensagens automáticas: uma de cada por
+     * atendimento). A conversa entra no filtro pelo índice dela; o atendimento fica nos dados do evento.
+     * Trava a corrente do escritório antes de olhar, como {@see ultimoHashTravando()}: dois avisos da Meta ao mesmo
+     * tempo não enxergam os dois "ainda não". Exige transação aberta.
+     */
+    public function registrouNoAtendimento(Tenant $tenant, int $conversaId, string $acao, int $atendimentoId): bool
+    {
+        $conexao = $this->getEntityManager()->getConnection();
+        if (!$conexao->isTransactionActive()) {
+            throw new \LogicException('A trilha do WhatsApp só é conferida dentro de uma transação.');
+        }
+        $conexao->executeStatement('SELECT pg_advisory_xact_lock(?, ?)', [self::CLASSE_TRAVA, $tenant->getId()]);
+
+        return false !== $conexao->fetchOne(
+            "SELECT 1 FROM whatsapp_trilha WHERE conversa_ref = ? AND tenant_id = ? AND acao = ? AND dados->>'atendimento_id' = ? LIMIT 1",
+            [$conversaId, $tenant->getId(), $acao, (string) $atendimentoId],
+        );
+    }
+
     public function salvar(EventoDaTrilhaDoWhatsapp $evento): void
     {
         $em = $this->getEntityManager();

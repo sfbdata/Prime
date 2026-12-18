@@ -196,6 +196,18 @@ class MensagemDoWhatsapp implements TenantAware
         return $mensagem;
     }
 
+    /**
+     * Mensagem automática (boas-vindas ou aviso de ausência, C10 e C11): sai como texto do escritório, sem autor, e
+     * segue para a Meta pela mesma fila das respostas.
+     */
+    public static function automatica(ConversaDoWhatsapp $conversa, ?AtendimentoDoWhatsapp $atendimento, string $texto, \DateTimeImmutable $agora): self
+    {
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Texto, self::textoValido($texto), null, $agora, $agora);
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+
+        return $mensagem;
+    }
+
     /** Nota interna (F65): só a equipe vê, nunca vai para a Meta e não tem carimbo. */
     public static function nota(
         ConversaDoWhatsapp $conversa,
