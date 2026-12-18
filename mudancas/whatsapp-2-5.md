@@ -7,6 +7,7 @@ tipo: interno
 - Envio de modelo numa conversa, também fora da janela, com a mensagem gravada antes da Meta e o resultado (enviada ou falha com frase simples) depois; bloquear e desbloquear o contato na Meta (só o primário, dentro da janela); registrar descadastramento, que só tira o contato do envio em massa. Tudo na trilha, sem o texto da mensagem.
 - Tabela nova `whatsapp_modelo` e coluna `whatsapp_mensagem.modelo_id` (migration `Version20261218140000`), apagadas na purga do escritório.
 - Inclui o contrato do envio de texto do PR 2.2 (commit escolhido do `whatsapp-2-2`).
+- O modelo de mensagem do WhatsApp entra na auditoria (`Auditavel`), como a conexão: edição e situação dada pela Meta; os carimbos `situacaoDaMetaEm`, `sincronizadoEm` e `atualizadoEm` ficam de fora.
 
 ## Para o cliente
 - Preparação dos modelos de mensagem do WhatsApp: o sistema já sabe criar os modelos que a Meta aprova, enviar um modelo para retomar a conversa depois de 24 horas, bloquear um contato e registrar quem pediu para sair das mensagens em massa. As telas para usar isso chegam numa próxima versão.

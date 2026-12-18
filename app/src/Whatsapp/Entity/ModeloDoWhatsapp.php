@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Whatsapp\Enum\CategoriaDoModelo;
 use App\Whatsapp\Enum\SituacaoDoModelo;
@@ -23,7 +24,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'whatsapp_modelo')]
 #[ORM\UniqueConstraint(name: 'uniq_whatsapp_modelo_meta', columns: ['tenant_id', 'meta_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_whatsapp_modelo_nome_idioma', columns: ['tenant_id', 'nome', 'idioma'])]
-class ModeloDoWhatsapp implements TenantAware
+class ModeloDoWhatsapp implements TenantAware, Auditavel
 {
     /** As variáveis do texto, como a Meta escreve: `{{1}}`, `{{2}}`... */
     public const VARIAVEL = '/\{\{(\d+)\}\}/';
