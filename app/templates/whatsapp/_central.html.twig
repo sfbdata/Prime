@@ -3,7 +3,7 @@
     os KPIs, os chips, a conversa, os menus e as janelas a partir do JSON. Marcação e classes do desenho (22 - WhatsApp -
     VS 17.12.26.dc.html, L260-267 splash, L276 abas, L301-429 KPIs e Central, L365-367 menu dos três pontinhos, L615-618
     menu da conversa, L686-697 janela `mdTem`); CSS em css/whatsapp-central.css.
-    Contexto: `central` (URLs com __ID__ e __ACAO__, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
+    Contexto: `central` (URLs com __ID__ e __ACAO__, urlDigitando, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
     PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
@@ -15,6 +15,7 @@
      data-url-lida="{{ central.urlLida }}"
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
+     data-url-digitando="{{ central.urlDigitando }}"
      data-url-acao="{{ central.urlAcao }}"
      data-url-transferir="{{ central.urlTransferir }}"
      data-url-etiquetar-conversa="{{ central.urlEtiquetarConversa }}"

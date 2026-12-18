@@ -15,6 +15,13 @@
 /* Topo do módulo */
 .wa-tela .waTopo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
 .wa-tela .waTopo h1 { margin: 0; font-size: clamp(24px, 3.2vw, 34px); font-weight: normal; color: #12242f; }
+/* Selos do topo com o número conectado (desenho 22, linhas 34 a 38 do <style> e 1205 a 1218 do JS) */
+.wa-tela .waOn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #1e7b45; font-weight: bold; }
+.wa-tela .waOn i { font-size: 9px; }
+.wa-tela .waSelo { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: bold; color: #0b4f75; cursor: help; }
+.wa-tela .waExp { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: bold; border: 1px solid; border-radius: 3px; padding: 2px 7px; cursor: help; }
+.wa-tela .waExp.waExpAb { background: #e8f5ee; color: #1e7b45; border-color: #a9d8bf; }
+.wa-tela .waExp.waExpFe { background: #fff3cd; color: #7a5200; border-color: #e0c36a; }
 
 /* Caixa e faixa de título */
 .wa-tela .waC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }

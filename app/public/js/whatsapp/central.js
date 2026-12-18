@@ -18,6 +18,7 @@
   const URL_LIDA = raiz.dataset.urlLida;
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
+  const URL_DIGITANDO = raiz.dataset.urlDigitando;
   const URL_ACAO = raiz.dataset.urlAcao;
   const URL_TRANSFERIR = raiz.dataset.urlTransferir;
   const URL_ETIQUETAR = raiz.dataset.urlEtiquetarConversa;
@@ -44,6 +45,8 @@
   };
   const LARG_PADRAO = 324;
   const INTERVALO_MS = 5000;
+  // "digitando…" dos colegas (desenho 22, F74): no máximo um aviso a cada 1,2 s enquanto a pessoa escreve
+  const DIGITANDO_MS = 1200;
   const ESPERA_BUSCA_MS = 300;
 
   // ---------- localStorage ----------
@@ -350,6 +353,9 @@
     if (c.semNome) {
       l1.appendChild(dica(icone('bi-person-exclamation', 'color:#c18a16; font-size:12px;'), 'Contato sem nome. Clique na conversa e use o lápis em Dados do contato para nomear.'));
     }
+    if (c.digitando) {
+      l1.appendChild(dica(icone('bi-chat-dots-fill waDigIc'), c.digitando + ' está digitando nesta conversa'));
+    }
     if (c.fixada) {
       l1.appendChild(dica(icone('bi-pin-angle-fill', 'color:#5b7383; font-size:11px;'), 'Fixada no topo'));
     }
@@ -361,9 +367,9 @@
     }
     const l3 = el('span', 'waConvL3');
     const sit = c.situacao || {};
-    const tag = el('span', 'waTag', sit.texto || '');
-    tag.style.background = sit.fundo || '#eef3f6';
-    tag.style.color = sit.cor || '#34505f';
+    const tag = el('span', 'waTag', c.digitando ? c.digitando + ' digitando…' : (sit.texto || ''));
+    tag.style.background = c.digitando ? '#e8f5ee' : (sit.fundo || '#eef3f6');
+    tag.style.color = c.digitando ? '#1e7b45' : (sit.cor || '#34505f');
     l3.appendChild(tag);
     if (c.etiquetas && c.etiquetas.length) {
       const etq = el('span', 'waTag', c.etiquetas[0].nome);
@@ -1052,7 +1058,9 @@
     if (c.responsavel && c.responsavel.nome) {
       partes.push(c.responsavel.nome);
     }
-    $('[data-chat-sub]').textContent = partes.filter(function (p) { return p !== ''; }).join(' · ');
+    const sub = $('[data-chat-sub]');
+    sub.classList.toggle('waDig', !!c.digitando);
+    sub.textContent = c.digitando ? c.digitando + ' está digitando…' : partes.filter(function (p) { return p !== ''; }).join(' · ');
     $('[data-topo-transferir]').hidden = deOutra(c);
     $('[data-topo-finalizar]').hidden = deOutra(c);
   }
@@ -1894,6 +1902,15 @@
     timerBusca = setTimeout(carregarLista, ESPERA_BUSCA_MS);
   });
 
+  let digitandoEm = 0;
+  function avisarDigitando() {
+    const agora = Date.now();
+    if (estado.selId === null || elTexto.value.trim() === '' || agora - digitandoEm < DIGITANDO_MS) {
+      return;
+    }
+    digitandoEm = agora;
+    postar(urlDe(URL_DIGITANDO, estado.selId)).catch(function () { /* aviso de presença: perder um não faz falta */ });
+  }
   function guardarRascunho() {
     const rasc = ler(K.rasc, {});
     if (estado.selId !== null) {
@@ -1906,6 +1923,7 @@
     }
   }
   elTexto.addEventListener('input', function () {
+    avisarDigitando();
     guardarRascunho();
     ajustarAltura();
     if (estado.erro) {

@@ -2,6 +2,15 @@
 # Textos literais do desenho. Spec: docs/specs/whatsapp-api-oficial-1812.md.
 whatsapp:
     titulo: WhatsApp
+    # Selos do topo com o número conectado (desenho 22, linhas 271 e 272). A dica da conta usa os textos da A3 da aba
+    # Conexão (whatsapp.conexao.aba.valor.verificada_*), e a do expediente os de whatsapp.conexao.aba.horario.
+    topo:
+        conectado: 'Conectado · {numero}'
+        conectado_dica: Número conectado pela API oficial da Meta. Quem responde é identificado no sistema, sem compartilhar o aparelho.
+        verificada: Conta verificada
+        pendente: Verificação pendente
+        aberto: Atendimento aberto
+        fechado: Fora do horário
     # Tela "Conectar WhatsApp" (`semLigar`): F11, F12, F13 e os quatro termos de C02.
     conectar:
         titulo: Conecte seu WhatsApp ao BlueJus

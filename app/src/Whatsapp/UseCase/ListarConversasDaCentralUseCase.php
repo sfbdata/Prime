@@ -11,6 +11,7 @@ use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\BuscaDaCentral;
+use App\Whatsapp\Service\DigitandoNaCentral;
 use App\Whatsapp\Service\VisibilidadeDasConversas;
 use Psr\Clock\ClockInterface;
 
@@ -38,6 +39,7 @@ final readonly class ListarConversasDaCentralUseCase
         private VisibilidadeDasConversas $visibilidade,
         private ApresentacaoDaCentral $apresentacao,
         private BuscaDaCentral $busca,
+        private DigitandoNaCentral $digitando,
         private ClockInterface $relogio,
     ) {
     }
@@ -75,13 +77,15 @@ final readonly class ListarConversasDaCentralUseCase
         /** @var list<ConversaDoWhatsapp> $conversas */
         $conversas = $this->conversas->consultaDaCentral($tenant, true)->andWhere('c.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->getResult();
         $direcoes = $this->mensagens->direcaoDaUltima($tenant, $ids);
+        $digitando = $this->digitando->porConversa($tenant, $usuario);
         $naoLidas = $this->mensagens->naoLidasPorConversa($tenant, array_values(array_map(
             static fn (ConversaDoWhatsapp $c): int => (int) $c->getId(),
             array_filter($conversas, static fn (ConversaDoWhatsapp $c): bool => !$c->isLida()),
         )));
 
         return array_map(
-            fn (ConversaDoWhatsapp $c): array => $this->apresentacao->item($c, $usuario, $direcoes[(int) $c->getId()] ?? null, $naoLidas[(int) $c->getId()] ?? 0),
+            fn (ConversaDoWhatsapp $c): array => $this->apresentacao->item($c, $usuario, $direcoes[(int) $c->getId()] ?? null, $naoLidas[(int) $c->getId()] ?? 0)
+                + ['digitando' => $digitando[(int) $c->getId()] ?? null],
             $conversas,
         );
     }

@@ -31,6 +31,14 @@
 <div class="wa-tela" id="whatsapp">
     <div class="waTopo">
         <h1>{{ 'whatsapp.titulo'|trans }}</h1>
+        {% if tela.topo %}
+            {% set _topo = tela.topo %}
+            {% set _horario = {dias: ('whatsapp.conexao.aba.horario.' ~ _topo.dias)|trans, inicio: _topo.inicio, fim: _topo.fim} %}
+            {% set _conta = _topo.verificada ? 'verificada' : 'pendente' %}
+            <span class="waOn" data-tip="{{ 'whatsapp.topo.conectado_dica'|trans }}" title="{{ 'whatsapp.topo.conectado_dica'|trans }}"><i class="bi bi-circle-fill"></i>{{ 'whatsapp.topo.conectado'|trans({numero: _topo.numero ?? ''}) }}</span>
+            <span class="waSelo" data-wa-selo="{{ _conta }}" data-tip="{{ ('whatsapp.conexao.aba.valor.verificada_' ~ (_topo.verificada ? 'sim' : 'pendente'))|trans }}" title="{{ ('whatsapp.conexao.aba.valor.verificada_' ~ (_topo.verificada ? 'sim' : 'pendente'))|trans }}"><i class="bi bi-patch-check-fill"></i>{{ ('whatsapp.topo.' ~ _conta)|trans }}</span>
+            <span class="waExp {{ _topo.abertoAgora ? 'waExpAb' : 'waExpFe' }}" data-tip="{{ ('whatsapp.conexao.aba.horario.' ~ (_topo.abertoAgora ? 'aberto' : 'fechado'))|trans(_horario) }}" title="{{ ('whatsapp.conexao.aba.horario.' ~ (_topo.abertoAgora ? 'aberto' : 'fechado'))|trans(_horario) }}"><i class="bi bi-clock"></i>{{ ('whatsapp.topo.' ~ (_topo.abertoAgora ? 'aberto' : 'fechado'))|trans }}</span>
+        {% endif %}
     </div>
 
     {% if tela.semLigar %}
