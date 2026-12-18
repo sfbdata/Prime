@@ -92,34 +92,68 @@ final class PlanilhaDeContatos
     }
 
     /**
-     * Os registros não vazios, já em células, pelo índice no arquivo (0 = o primeiro). Linha física com aspas abertas
-     * (número ímpar de `"`; a aspa escapada `""` conta par) continua na seguinte: a quebra de linha dentro de uma
-     * célula entre aspas não parte o registro.
+     * Os registros não vazios, já em células, pelo número da linha física em que começam (0 = a primeira). A quebra
+     * de linha dentro de uma célula entre aspas não parte o registro; aspa no meio de uma célula sem aspas é texto,
+     * como no `str_getcsv`. Aspas que nunca fecham: o registro termina no fim do arquivo.
      *
      * @return array<int, list<string>>
      */
     private static function registros(string $csv, string $separador): array
     {
         $registros = [];
-        $indice = 0;
-        $aberto = null;
-        $fisicas = preg_split('/\r\n|\n|\r/', $csv) ?: [];
-        $ultima = array_key_last($fisicas);
-        foreach ($fisicas as $n => $linha) {
-            $aberto = null === $aberto ? $linha : $aberto . "\n" . $linha;
-            // Aspas que nunca fecham: a última linha fecha o registro assim mesmo, para nada sumir calado.
-            if (1 === substr_count($aberto, '"') % 2 && $n !== $ultima) {
+        $inicio = null;
+        $texto = '';
+        $dentro = false;
+        foreach (preg_split('/\r\n|\n|\r/', $csv) ?: [] as $n => $linha) {
+            $inicio ??= $n;
+            $texto = $n === $inicio ? $linha : $texto . "\n" . $linha;
+            $dentro = self::terminaDentroDeAspas($linha, $separador, $dentro);
+            if ($dentro) {
                 continue;
             }
-            $celulas = array_map(self::celula(...), str_getcsv($aberto, $separador, '"', ''));
-            if ('' !== implode('', $celulas)) {
-                $registros[$indice] = $celulas;
-            }
-            ++$indice;
-            $aberto = null;
+            self::guardar($registros, $inicio, $texto, $separador);
+            $inicio = null;
+        }
+        if (null !== $inicio) {
+            self::guardar($registros, $inicio, $texto, $separador);
         }
 
         return $registros;
+    }
+
+    /** @param array<int, list<string>> $registros */
+    private static function guardar(array &$registros, int $inicio, string $texto, string $separador): void
+    {
+        $celulas = array_map(self::celula(...), str_getcsv($texto, $separador, '"', ''));
+        if ('' !== implode('', $celulas)) {
+            $registros[$inicio] = $celulas;
+        }
+    }
+
+    /**
+     * Lê só esta linha física e diz se ela termina dentro de uma célula entre aspas. A aspa só abre no começo da
+     * célula; dentro, `""` é a aspa escrita e `"` sozinha fecha.
+     */
+    private static function terminaDentroDeAspas(string $linha, string $separador, bool $dentro): bool
+    {
+        $comecoDaCelula = !$dentro;
+        for ($i = 0, $tamanho = \strlen($linha); $i < $tamanho; ++$i) {
+            $c = $linha[$i];
+            if ($dentro) {
+                if ('"' === $c && '"' === ($linha[$i + 1] ?? '')) {
+                    ++$i;
+                } elseif ('"' === $c) {
+                    $dentro = false;
+                }
+                continue;
+            }
+            if ('"' === $c && $comecoDaCelula) {
+                $dentro = true;
+            }
+            $comecoDaCelula = $c === $separador;
+        }
+
+        return $dentro;
     }
 
     /**

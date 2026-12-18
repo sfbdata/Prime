@@ -60,6 +60,25 @@ final class PlanilhaDeContatosTest extends TestCase
         self::assertSame('61999990008', $linhas[1]->telefone);
     }
 
+    #[TestDox('Aspa no meio de uma célula sem aspas é texto: não junta o contato seguinte, e o número da linha é o do arquivo')]
+    public function testAspaNoMeioDaCelula(): void
+    {
+        $linhas = PlanilhaDeContatos::ler("Nome;Telefone\n\"Gabi\nSouza\";61999990007\nJoao 5\" tela;61999990009\nIris;61999990010");
+
+        self::assertSame(['Joao 5" tela', 4], [$linhas[1]->nome, $linhas[1]->numero]);
+        self::assertSame(['Iris', 5], [$linhas[2]->nome, $linhas[2]->numero]);
+    }
+
+    #[TestDox('Aspa que nunca fecha numa planilha longa não trava a leitura')]
+    public function testAspaQueNuncaFecha(): void
+    {
+        $inicio = microtime(true);
+        $linhas = PlanilhaDeContatos::ler("\"Ana;61999990001\n" . str_repeat("Bia;61999990002\n", 40000));
+
+        self::assertCount(1, $linhas);
+        self::assertLessThan(5.0, microtime(true) - $inicio);
+    }
+
     /** @return iterable<string, array{string, bool}> */
     public static function respostasDeConsentimento(): iterable
     {
