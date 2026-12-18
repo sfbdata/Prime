@@ -167,11 +167,8 @@
         aba.location.href = res.d.url;
       }
       baixar(res.d.url, 'registro-atendimento-' + res.d.codigo + '.pdf');
-      j.querySelector('[data-wr-opcoes]').hidden = true;
-      const ok = aviso('ok', 'bi-check-circle', 'Registro de atendimento exportado. Código de validação ');
-      ok.lastChild.appendChild(el('span', 'wrCodigo', res.d.codigo));
-      ok.lastChild.appendChild(document.createTextNode('.'));
-      caixa.appendChild(ok);
+      // Como no desenho: a janela fecha e o documento abre para conferência; o código aparece na nota da conversa.
+      fechar();
     }).catch(function () {
       if (aba) { aba.close(); }
       est.ocupado = false;
@@ -254,23 +251,14 @@
         return;
       }
       est.valor = { url: res.d.url, expiraEm: res.d.expiraEm || null, mensagemId: res.d.mensagemId || null };
-      j.querySelector('[data-wr-opcoes]').hidden = true;
-      j.querySelector('[data-wr-lista]').hidden = true;
-      j.querySelector('[data-wr-contagem]').hidden = true;
-      caixa.appendChild(aviso('ok', 'bi-check-circle', 'Pacote enviado em uma única mensagem com link seguro' + prazo(res.d.expiraEm) + '.'));
+      // Como no desenho: a janela fecha; a mensagem com o link aparece na conversa.
+      fechar();
     }).catch(function () {
       est.ocupado = false;
       limpar(caixa);
       caixa.appendChild(aviso('erro', 'bi-exclamation-circle', ERRO_REDE));
       j._atualizar();
     });
-  }
-  function prazo(iso) {
-    const d = iso ? new Date(iso) : null;
-    if (!d || isNaN(d.getTime())) {
-      return '';
-    }
-    return '. O acesso vale até ' + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
   // ---------- Auditoria e registro de uso ----------
