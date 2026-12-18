@@ -493,10 +493,16 @@ final class PurgarEscritorioUseCase
         ['whatsapp_anexo', 'tenant_id = :tenant'],
         ['whatsapp_mensagem', 'tenant_id = :tenant'],
         ['whatsapp_atendimento', 'tenant_id = :tenant'],
+        // PR 2.3 (§4.3): a ponte conversa-etiqueta não tem tenant_id e sai pela conversa, antes dela; a etiqueta logo
+        // depois da ponte (a FK de tenant é NO ACTION).
+        ['whatsapp_conversa_etiqueta', 'conversa_id IN (SELECT id FROM whatsapp_conversa WHERE tenant_id = :tenant)'],
+        ['whatsapp_etiqueta', 'tenant_id = :tenant'],
         ['whatsapp_conversa', 'tenant_id = :tenant'],
         ['whatsapp_consentimento', 'tenant_id = :tenant'],
         ['whatsapp_contato', 'tenant_id = :tenant'],
         ['whatsapp_evento_recebido', 'tenant_id = :tenant'],
+        // PR 2.3 (§4.3): as respostas rápidas, antes da configuração (FK de tenant NO ACTION).
+        ['whatsapp_resposta_rapida', 'tenant_id = :tenant'],
         // WhatsApp (spec whatsapp-api-oficial-1812, §4.1): FK de tenant CASCADE, mas a conferência roda antes do DELETE
         // FROM tenant (mesmo motivo do `voto.liberacao`). As tabelas filhas da conexão (§4.2 em diante) vêm antes desta
         // linha; a conexão por último, porque elas apontam para ela.
