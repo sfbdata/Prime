@@ -6,7 +6,6 @@ namespace App\Whatsapp\Service;
 
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Enum\MotivoDaRecusaDoEnvio;
-use App\Whatsapp\Enum\SituacaoDoConsentimento;
 use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
@@ -24,7 +23,10 @@ use Psr\Clock\ClockInterface;
  * 2. Contato descadastrado (pediu para sair ou mandou "SAIR"): nada sai, nem resposta na janela (desenho 22).
  * 3. Texto livre (resposta, arquivo, contato, encaminhar, mensagem automática): só com a janela de 24 horas aberta.
  * 4. Modelo: só aprovado pela Meta. Com a janela aberta, sai como resposta. Fora dela, é o escritório quem abre a
- *    conversa: precisa do consentimento registrado e de vaga no limite de destinatários em 24 horas da conta.
+ *    conversa: precisa de vaga no limite de destinatários em 24 horas da conta.
+ *
+ * O consentimento registrado não trava envio nenhum (decisão B14 do Samuel, 18/12/2026): fica gravado quando existe,
+ * como prova, mas quem segura é o descadastro.
  *
  * Não confere a conexão, a chave do Master nem a permissão de quem envia: isso é de quem chama.
  */
@@ -74,10 +76,6 @@ final readonly class GuardaDeEnvioDoWhatsapp
         if ($this->janelaAberta($conversa)) {
             return null;
         }
-        if (SituacaoDoConsentimento::Concedido !== $conversa->getContato()->getConsentimento()) {
-            return MotivoDaRecusaDoEnvio::SemConsentimento;
-        }
-
         return $this->temVagaNoLimite($conversa) ? null : MotivoDaRecusaDoEnvio::CotaEsgotada;
     }
 
