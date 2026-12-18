@@ -74,9 +74,18 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         return ($this->midias[$mediaId] ?? null)['midia'] ?? throw new FalhaNaMeta(100, 'Mídia inexistente.', 404);
     }
 
+    /** O que acontece no sistema enquanto o arquivo baixa (por exemplo, alguém apaga o anexo). */
+    public ?\Closure $aoBaixar = null;
+
+    /** Roda no meio da subida da mídia (o arquivo apagado enquanto subia para a Meta). */
+    public ?\Closure $aoSubir = null;
+
     public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int
     {
         $this->registrar('baixarMidia', $acesso->phoneNumberId);
+        if (null !== $this->aoBaixar) {
+            ($this->aoBaixar)();
+        }
         $bytes = ($this->midias[$midia->mediaId] ?? null)['bytes'] ?? throw new FalhaNaMeta(100, 'Mídia inexistente.', 404);
         if (\strlen($bytes) > $limiteBytes) {
             throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
@@ -102,6 +111,52 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         $this->registrar('enviarTexto', $acesso->phoneNumberId);
         $wamid = 'wamid.enviada.' . (\count($this->textosEnviados) + 1);
         $this->textosEnviados[] = ['para' => $paraE164Digitos, 'texto' => $texto, 'respondeA' => $respondeAWamid, 'wamid' => $wamid];
+
+        return $wamid;
+    }
+
+    /** @var list<array{caminho: string, mime: string, nome: string, bytes: string, mediaId: string}> o que subiu para a Meta */
+    public array $midiasSubidas = [];
+
+    /** @var list<array{para: string, tipo: string, mediaId: string, legenda: ?string, nome: ?string, respondeA: ?string, wamid: string}> */
+    public array $midiasEnviadas = [];
+
+    /** @var list<array{para: string, cartoes: list<array{nome: string, telefones: list<string>}>, wamid: string}> */
+    public array $contatosEnviados = [];
+
+    public function subirMidia(AcessoAMeta $acesso, string $caminhoLocal, string $mime, string $nomeDoArquivo): string
+    {
+        $this->registrar('subirMidia', $acesso->phoneNumberId);
+        $mediaId = 'midia.subida.' . (\count($this->midiasSubidas) + 1);
+        $this->midiasSubidas[] = ['caminho' => $caminhoLocal, 'mime' => $mime, 'nome' => $nomeDoArquivo, 'bytes' => (string) file_get_contents($caminhoLocal), 'mediaId' => $mediaId];
+        if (null !== $this->aoSubir) {
+            ($this->aoSubir)();
+        }
+
+        return $mediaId;
+    }
+
+    public function enviarMidia(
+        AcessoAMeta $acesso,
+        string $paraE164Digitos,
+        string $tipoNaMeta,
+        string $mediaId,
+        ?string $legenda,
+        ?string $nomeDoArquivo,
+        ?string $respondeAWamid = null,
+    ): string {
+        $this->registrar('enviarMidia', $acesso->phoneNumberId);
+        $wamid = 'wamid.midia.' . (\count($this->midiasEnviadas) + 1);
+        $this->midiasEnviadas[] = ['para' => $paraE164Digitos, 'tipo' => $tipoNaMeta, 'mediaId' => $mediaId, 'legenda' => $legenda, 'nome' => $nomeDoArquivo, 'respondeA' => $respondeAWamid, 'wamid' => $wamid];
+
+        return $wamid;
+    }
+
+    public function enviarContatos(AcessoAMeta $acesso, string $paraE164Digitos, array $cartoes, ?string $respondeAWamid = null): string
+    {
+        $this->registrar('enviarContatos', $acesso->phoneNumberId);
+        $wamid = 'wamid.contato.' . (\count($this->contatosEnviados) + 1);
+        $this->contatosEnviados[] = ['para' => $paraE164Digitos, 'cartoes' => $cartoes, 'wamid' => $wamid];
 
         return $wamid;
     }

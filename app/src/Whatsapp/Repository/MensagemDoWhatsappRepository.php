@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Repository;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
+use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -19,6 +22,13 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class MensagemDoWhatsappRepository extends ServiceEntityRepository
 {
+    /**
+     * B6 (alias `m2`): as mensagens da conversa do contato e as cópias encaminhadas delas para outras conversas (um
+     * nível, pela `encaminhada_de`; decisão do Coordenador em 18/12). Usa os parâmetros `:conversa` e `:tenant`.
+     */
+    private const DO_CONTATO_OU_COPIA = 'm2.conversa = :conversa OR m2.encaminhadaDe IN (SELECT m3.id FROM '
+        . MensagemDoWhatsapp::class . ' m3 WHERE m3.conversa = :conversa AND m3.tenant = :tenant)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MensagemDoWhatsapp::class);
@@ -273,5 +283,157 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->getResult();
 
         return $anexos;
+    }
+
+    /** A mensagem pelo id, só se for do escritório (a visibilidade da conversa fica com quem chama). */
+    public function doEscritorio(Tenant $tenant, int $id): ?MensagemDoWhatsapp
+    {
+        return $this->findOneBy(['id' => $id, 'tenant' => $tenant]);
+    }
+
+    /**
+     * As mensagens do escritório com esses ids, na ordem em que aconteceram (encaminhar em lote, F70 e F93).
+     *
+     * @param list<int> $ids
+     *
+     * @return list<MensagemDoWhatsapp>
+     */
+    public function doEscritorioNaOrdem(Tenant $tenant, array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        /** @var list<MensagemDoWhatsapp> $mensagens */
+        $mensagens = $this->createQueryBuilder('m')
+            ->join('m.conversa', 'c')->addSelect('c')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.id IN (:ids)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $ids)
+            ->orderBy('m.momento', 'ASC')
+            ->addOrderBy('m.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $mensagens;
+    }
+
+    /**
+     * Trava (FOR UPDATE, em ordem de id) as mensagens da conversa até o fim da transação: o B6 e o encaminhamento
+     * travam as mesmas linhas e passam um depois do outro. Dentro da transação.
+     */
+    public function travarMensagensDaConversa(ConversaDoWhatsapp $conversa): void
+    {
+        $this->createQueryBuilder('m')
+            ->select('m.id')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->setParameter('tenant', $conversa->getTenant())
+            ->setParameter('conversa', $conversa)
+            ->orderBy('m.id')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+    }
+
+    /**
+     * Apagar as mensagens de um contato a pedido dele (B6): os arquivos da conversa e das cópias encaminhadas deixam
+     * de existir no banco (chave, nome, hash e id da Meta somem) e devolvem as chaves antigas, para quem chama tirar do armazenamento DEPOIS do commit.
+     *
+     * @return list<string> as chaves que estavam guardadas
+     */
+    public function apagarAnexosDaConversa(ConversaDoWhatsapp $conversa, ?User $por, \DateTimeImmutable $em): array
+    {
+        $tenant = $conversa->getTenant();
+        $dasMensagens = 'SELECT m2.id FROM ' . MensagemDoWhatsapp::class . ' m2 WHERE m2.tenant = :tenant AND ('
+            . self::DO_CONTATO_OU_COPIA . ')';
+
+        // As linhas ficam travadas até o fim da transação: o download que termina agora espera e encontra o anexo
+        // apagado; as chaves saem exatamente das linhas que o UPDATE vai atingir.
+        /** @var list<array{id: int, chave: ?string}> $linhas */
+        $linhas = $this->getEntityManager()->createQueryBuilder()
+            ->select('a.id', 'a.chave')->from(AnexoDoWhatsapp::class, 'a')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('a.situacao <> :apagado')
+            ->andWhere('a.mensagem IN (' . $dasMensagens . ')')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('conversa', $conversa)
+            ->setParameter('apagado', SituacaoDoAnexo::Apagado->value)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getArrayResult();
+        if ([] === $linhas) {
+            return [];
+        }
+        $this->marcarAnexosApagados($tenant, array_column($linhas, 'id'), $por, $em);
+
+        return array_values(array_filter(array_column($linhas, 'chave'), static fn (?string $chave): bool => null !== $chave && '' !== $chave));
+    }
+
+    /** @param list<int> $ids */
+    private function marcarAnexosApagados(?Tenant $tenant, array $ids, ?User $por, \DateTimeImmutable $em): void
+    {
+        $this->getEntityManager()->createQueryBuilder()
+            ->update(AnexoDoWhatsapp::class, 'a')
+            ->set('a.chave', 'NULL')
+            ->set('a.nomeOriginal', 'NULL')
+            ->set('a.mediaIdMeta', 'NULL')
+            ->set('a.sha256', 'NULL')
+            ->set('a.situacao', ':apagado')
+            ->set('a.apagadoEm', ':em')
+            ->set('a.apagadoPor', ':por')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('a.id IN (:ids)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $ids)
+            ->setParameter('apagado', SituacaoDoAnexo::Apagado->value)
+            ->setParameter('em', $em, 'datetime_immutable')
+            ->setParameter('por', $por)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
+     * Apagar as mensagens de um contato a pedido dele (B6): o conteúdo de todas as mensagens da conversa some (texto,
+     * cartão de contato, lugar, estrela e destaque), inclusive as notas internas, que falam do contato, e as cópias
+     * encaminhadas delas para outras conversas. Fica quem apagou e quando. Devolve quantas foram apagadas agora.
+     */
+    public function apagarTodasDaConversa(ConversaDoWhatsapp $conversa, ?User $por, \DateTimeImmutable $em): int
+    {
+        $tenant = $conversa->getTenant();
+        // A cópia encaminhada que era a última de outra conversa também sai da lista.
+        $this->getEntityManager()->createQueryBuilder()
+            ->update(ConversaDoWhatsapp::class, 'c')
+            ->set('c.ultimaMensagemResumo', ':apagada')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('c <> :conversa')
+            ->andWhere('EXISTS (SELECT m4.id FROM ' . MensagemDoWhatsapp::class . ' m4 WHERE m4.conversa = c AND m4.momento = c.ultimaMensagemEm'
+                . ' AND m4.encaminhadaDe IN (SELECT m3.id FROM ' . MensagemDoWhatsapp::class . ' m3 WHERE m3.conversa = :conversa))')
+            ->setParameter('apagada', ConversaDoWhatsapp::RESUMO_DA_APAGADA)
+            ->setParameter('tenant', $tenant)
+            ->setParameter('conversa', $conversa)
+            ->getQuery()
+            ->execute();
+
+        return (int) $this->getEntityManager()->createQueryBuilder()
+            ->update(MensagemDoWhatsapp::class, 'm2')
+            ->set('m2.texto', 'NULL')
+            ->set('m2.contatoCompartilhado', 'NULL')
+            ->set('m2.localizacao', 'NULL')
+            ->set('m2.importante', ':nao')
+            ->set('m2.destacada', ':nao')
+            ->set('m2.apagadaEm', ':em')
+            ->set('m2.apagadaPor', ':por')
+            ->andWhere('m2.tenant = :tenant')
+            ->andWhere(self::DO_CONTATO_OU_COPIA)
+            ->andWhere('m2.apagadaEm IS NULL')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('conversa', $conversa)
+            ->setParameter('nao', false)
+            ->setParameter('em', $em, 'datetime_immutable')
+            ->setParameter('por', $por)
+            ->getQuery()
+            ->execute();
     }
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Whatsapp\Meta;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -18,6 +20,8 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     public const VERSAO = 'v24.0';
     private const GRAPH = 'https://graph.facebook.com/' . self::VERSAO . '/';
     private const TEMPO_LIMITE = 20;
+    /** Subir um documento de até 100 MB leva mais que uma chamada comum. */
+    private const TEMPO_DE_SUBIDA = 300;
 
     public function __construct(
         private HttpClientInterface $http,
@@ -136,6 +140,82 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
             'type' => 'text',
             'text' => ['preview_url' => false, 'body' => $texto],
         ];
+        if (null !== $respondeAWamid) {
+            $corpo['context'] = ['message_id' => $respondeAWamid];
+        }
+        $dados = $this->chamar('POST', $acesso->phoneNumberId . '/messages', $acesso, ['json' => $corpo]);
+        $mensagens = \is_array($dados['messages'] ?? null) ? $dados['messages'] : [];
+        $primeira = \is_array($mensagens[0] ?? null) ? $mensagens[0] : [];
+        $wamid = $primeira['id'] ?? null;
+
+        return \is_string($wamid) && '' !== $wamid
+            ? $wamid
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id da mensagem.');
+    }
+
+    public function subirMidia(AcessoAMeta $acesso, string $caminhoLocal, string $mime, string $nomeDoArquivo): string
+    {
+        $formulario = new FormDataPart([
+            'messaging_product' => 'whatsapp',
+            'type' => $mime,
+            'file' => DataPart::fromPath($caminhoLocal, $nomeDoArquivo, $mime),
+        ]);
+        $cabecalhos = $formulario->getPreparedHeaders()->toArray();
+        $cabecalhos[] = 'Authorization: Bearer ' . $acesso->token;
+        try {
+            $resposta = $this->http->request('POST', self::GRAPH . $acesso->phoneNumberId . '/media', [
+                'headers' => $cabecalhos,
+                'body' => $formulario->bodyToIterable(),
+                'timeout' => self::TEMPO_DE_SUBIDA,
+            ]);
+        } catch (ExceptionInterface $e) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não respondeu.', null, $e);
+        }
+        $id = $this->json($resposta)['id'] ?? null;
+
+        return \is_string($id) && '' !== $id
+            ? $id
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id do arquivo.');
+    }
+
+    public function enviarMidia(
+        AcessoAMeta $acesso,
+        string $paraE164Digitos,
+        string $tipoNaMeta,
+        string $mediaId,
+        ?string $legenda,
+        ?string $nomeDoArquivo,
+        ?string $respondeAWamid = null,
+    ): string {
+        $midia = ['id' => $mediaId];
+        if (null !== $legenda && '' !== $legenda && \in_array($tipoNaMeta, ['image', 'document', 'video'], true)) {
+            $midia['caption'] = $legenda;
+        }
+        if (null !== $nomeDoArquivo && '' !== $nomeDoArquivo && 'document' === $tipoNaMeta) {
+            $midia['filename'] = $nomeDoArquivo;
+        }
+
+        return $this->enviarMensagem($acesso, $paraE164Digitos, $tipoNaMeta, [$tipoNaMeta => $midia], $respondeAWamid);
+    }
+
+    public function enviarContatos(AcessoAMeta $acesso, string $paraE164Digitos, array $cartoes, ?string $respondeAWamid = null): string
+    {
+        $contatos = array_map(static fn (array $cartao): array => [
+            'name' => ['formatted_name' => $cartao['nome'], 'first_name' => explode(' ', trim($cartao['nome']))[0]],
+            'phones' => array_map(static fn (string $telefone): array => ['phone' => $telefone, 'type' => 'CELL', 'wa_id' => (string) preg_replace('/\D+/', '', $telefone)], $cartao['telefones']),
+        ], $cartoes);
+
+        return $this->enviarMensagem($acesso, $paraE164Digitos, 'contacts', ['contacts' => $contatos], $respondeAWamid);
+    }
+
+    /**
+     * O envelope comum de `POST /{phone_number_id}/messages` e o wamid da resposta.
+     *
+     * @param array<string, mixed> $conteudo
+     */
+    private function enviarMensagem(AcessoAMeta $acesso, string $para, string $tipo, array $conteudo, ?string $respondeAWamid): string
+    {
+        $corpo = ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $para, 'type' => $tipo] + $conteudo;
         if (null !== $respondeAWamid) {
             $corpo['context'] = ['message_id' => $respondeAWamid];
         }

@@ -30,6 +30,12 @@ final class ChavesDeWhatsapp
         return new ChaveDeArquivo(self::escopoDe($anexo->getTenant()), CategoriaDeArquivo::WHATSAPP_ANEXO, $chave);
     }
 
+    /** O arquivo de um anexo do escritório pelo nome guardado (apagamento em lote, B6: a linha já não tem a chave). */
+    public static function guardadaNoEscritorio(Tenant $tenant, string $chave): ChaveDeArquivo
+    {
+        return new ChaveDeArquivo(self::escopoDe($tenant), CategoriaDeArquivo::WHATSAPP_ANEXO, $chave);
+    }
+
     /** O arquivo novo de um anexo que o worker baixou da Meta: o nome é cunhado pelo storage (D8). */
     public static function novoAnexo(AnexoDoWhatsapp $anexo, string $extensao): NovoArquivo
     {

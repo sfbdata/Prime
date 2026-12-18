@@ -119,6 +119,10 @@ final class EntregaDeArquivoArquiteturaTest extends TestCase
         'src/Shared/Http/EntregaDeArquivo.php',
         'src/Shared/Service/CompressaoDeArquivoArmazenado.php',
         'src/Sync/Service/ReconciliadorDePasta.php',
+        // O arquivo que a central envia (PR 2.4a do WhatsApp): o upload para a Meta é multipart por caminho local
+        // (`DataPart::fromPath`); o arquivo é EMPRESTADO (`paraLeitura`, cópia zero, sem posse), nada é apagado nem
+        // reescrito.
+        'src/Whatsapp/UseCase/EnviarMensagemDoWhatsappUseCase.php',
     ];
 
     #[TestDox('fora do núcleo, só quem está na lista pede caminho materializado (D11)')]

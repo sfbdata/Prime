@@ -81,6 +81,34 @@ class AnexoDoWhatsapp implements TenantAware
         $this->situacao = SituacaoDoAnexo::Falha;
     }
 
+    /** O arquivo que o escritório envia já subiu para a Meta: o id serve para reenviar sem subir de novo (vale 30 dias). */
+    public function registrarNaMeta(string $mediaId): void
+    {
+        $this->mediaIdMeta = mb_substr($mediaId, 0, 64);
+    }
+
+    /**
+     * Apagar o arquivo da conversa (F86), junto com a mensagem (F69) ou a pedido do contato (B6): some a chave, o nome
+     * e o hash, fica quem apagou e quando. Devolve a chave antiga, para quem chama remover o arquivo DEPOIS do commit
+     * ({@see \App\Shared\Armazenamento\RemocaoAposTransacao}); nulo se não havia arquivo guardado.
+     */
+    public function apagar(?User $por, \DateTimeImmutable $em): ?string
+    {
+        if (SituacaoDoAnexo::Apagado === $this->situacao) {
+            return null;
+        }
+        $chave = $this->chave;
+        $this->chave = null;
+        $this->nomeOriginal = null;
+        $this->mediaIdMeta = null;
+        $this->sha256 = null;
+        $this->situacao = SituacaoDoAnexo::Apagado;
+        $this->apagadoEm = $em;
+        $this->apagadoPor = $por;
+
+        return $chave;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

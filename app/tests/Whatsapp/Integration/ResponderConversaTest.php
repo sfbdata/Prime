@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Entity\Tenant\TenantRole;
 use App\Pasta\Service\AcessoAPasta;
 use App\Service\PermissionChecker;
+use App\Shared\Armazenamento\MaterializadorDeArquivo;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Whatsapp\Apoio\CenarioDoWhatsapp;
@@ -409,6 +410,8 @@ final class ResponderConversaTest extends KernelTestCase
             $this->meta,
             $this->guarda(),
             new NullLogger(),
+            $c->get(MensagemDoWhatsappRepository::class),
+            $c->get(MaterializadorDeArquivo::class),
         );
     }
 }

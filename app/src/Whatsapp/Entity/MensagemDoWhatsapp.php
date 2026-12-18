@@ -101,6 +101,10 @@ class MensagemDoWhatsapp implements TenantAware
     #[ORM\Column(type: 'boolean')]
     private bool $importante = false;
 
+    /** "Destacar em amarelo" (F69): o balão fica marcado para a equipe toda (PR 2.4a, migration M8). */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $destacada = false;
+
     #[ORM\Column(name: 'de_seguranca', type: 'boolean')]
     private bool $deSeguranca = false;
 
@@ -189,6 +193,122 @@ class MensagemDoWhatsapp implements TenantAware
         $mensagem->respondeA = $respondeA;
 
         return $mensagem;
+    }
+
+    /** A maior legenda que a Cloud API aceita num documento ou numa imagem. */
+    public const MAX_LEGENDA = 1024;
+
+    /**
+     * Um arquivo que o escritório envia (F90, F92): documento ou imagem, com legenda opcional. Nasce `pendente`; o
+     * arquivo vai no anexo e a fila sobe para a Meta antes de enviar.
+     */
+    public static function comArquivo(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        TipoDeMensagem $tipo,
+        ?string $legenda,
+        User $autor,
+        \DateTimeImmutable $agora,
+        ?self $encaminhadaDe = null,
+    ): self {
+        if (!$tipo->enviavelComArquivo()) {
+            throw new \InvalidArgumentException('Este tipo de arquivo não pode ser enviado.');
+        }
+        $legenda = null === $legenda || !$tipo->aceitaLegenda() ? null : trim($legenda);
+        if (null !== $legenda && mb_strlen($legenda) > self::MAX_LEGENDA) {
+            throw new \InvalidArgumentException('A legenda passa de 1024 caracteres.');
+        }
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, $tipo, '' === $legenda ? null : $legenda, null, $agora, $agora);
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+        $mensagem->autor = $autor;
+        $mensagem->encaminhadaDe = $encaminhadaDe;
+
+        return $mensagem;
+    }
+
+    /**
+     * Um cartão de contato que o escritório envia (F91) ou encaminha: nome e telefones, sem texto.
+     *
+     * @param list<array{nome: string, telefones: list<string>}> $cartoes
+     */
+    public static function contatoEnviado(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        array $cartoes,
+        User $autor,
+        \DateTimeImmutable $agora,
+        ?self $encaminhadaDe = null,
+    ): self {
+        if ([] === $cartoes) {
+            throw new \InvalidArgumentException('Escolha um contato com telefone.');
+        }
+        foreach ($cartoes as $cartao) {
+            if ('' === trim($cartao['nome']) || [] === $cartao['telefones']) {
+                throw new \InvalidArgumentException('Escolha um contato com telefone.');
+            }
+        }
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Contato, null, null, $agora, $agora);
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+        $mensagem->autor = $autor;
+        $mensagem->contatoCompartilhado = $cartoes;
+        $mensagem->encaminhadaDe = $encaminhadaDe;
+
+        return $mensagem;
+    }
+
+    /** Um texto encaminhado de outra conversa (F93): vai como "Encaminhado: {texto}", como mensagem de quem encaminhou. */
+    public static function textoEncaminhado(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        self $original,
+        User $autor,
+        \DateTimeImmutable $agora,
+    ): self {
+        $texto = mb_substr(self::PREFIXO_DO_ENCAMINHADO . (string) $original->getTexto(), 0, self::MAX_TEXTO);
+        $mensagem = self::enviada($conversa, $atendimento, $texto, $autor, $agora);
+        $mensagem->encaminhadaDe = $original;
+
+        return $mensagem;
+    }
+
+    /** O começo do texto encaminhado, como no desenho (`enc`). */
+    public const PREFIXO_DO_ENCAMINHADO = 'Encaminhado: ';
+
+    /** Estrela "importante" (F67, F69): vale para a equipe. Mensagem apagada não muda. */
+    public function marcarImportante(bool $importante): void
+    {
+        if (null === $this->apagadaEm) {
+            $this->importante = $importante;
+        }
+    }
+
+    /** "Destacar em amarelo" (F69): vale para a equipe toda. Mensagem apagada não muda. */
+    public function destacar(bool $destacada): void
+    {
+        if (null === $this->apagadaEm) {
+            $this->destacada = $destacada;
+        }
+    }
+
+    /**
+     * "Apagar aqui, para a equipe" (F68, F69; B7: a Meta não apaga no celular do contato) e o apagamento a pedido do
+     * contato (B6): o conteúdo some (texto, cartão de contato, lugar), a estrela e o destaque também; fica quem apagou e
+     * quando. Devolve falso se já estava apagada.
+     */
+    public function apagarNoSistema(?User $por, \DateTimeImmutable $em): bool
+    {
+        if (null !== $this->apagadaEm) {
+            return false;
+        }
+        $this->texto = null;
+        $this->contatoCompartilhado = null;
+        $this->localizacao = null;
+        $this->importante = false;
+        $this->destacada = false;
+        $this->apagadaEm = $em;
+        $this->apagadaPor = $por;
+
+        return true;
     }
 
     /** Nota interna (F65): só a equipe vê, nunca vai para a Meta e não tem carimbo. */
@@ -303,6 +423,16 @@ class MensagemDoWhatsapp implements TenantAware
     public function getSituacao(): ?SituacaoDaMensagem
     {
         return $this->situacao;
+    }
+
+    public function isDestacada(): bool
+    {
+        return $this->destacada;
+    }
+
+    public function estaApagada(): bool
+    {
+        return null !== $this->apagadaEm;
     }
 
     public function getErroCodigo(): ?int
