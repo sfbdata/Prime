@@ -487,7 +487,7 @@
         quando.hidden = true;
         resultado('');
         estado.agendadas = estado.agendadas.concat([r.dados.andamento])
-            .sort((x, y) => String(x.agendadaPara).localeCompare(String(y.agendadaPara)) || x.id - y.id);
+            .sort((x, y) => Date.parse(x.agendadaPara) - Date.parse(y.agendadaPara) || x.id - y.id);
         pintarAgendadas();
         acompanharAgendadas();
     });
