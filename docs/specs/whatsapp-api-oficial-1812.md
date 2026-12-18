@@ -6,8 +6,8 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B13 decididas (todas)
-  pelo Samuel (B4 pelo Farlei); PR 1.1 em andamento; 1.2 na sessão Auditoria; 2.1 na bluejus-b3 (branch `whatsapp-1-1`, migration `Version20261218110000`).
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR #1209. A1 a A18 decididas pelo Coordenador. B1 a B13 decididas (todas)
+  pelo Samuel (B4 pelo Farlei); PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`); 1.2 na sessão Auditoria; 2.1 na bluejus-b3.
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
 - Inventário item a item (bluejus-70, `bluejus-coordenacao/inventario-1812-whatsapp.md`): é a lista da conferência ✓/✗ de
