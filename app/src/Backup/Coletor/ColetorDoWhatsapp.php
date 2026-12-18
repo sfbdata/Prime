@@ -21,8 +21,10 @@ use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -72,6 +74,10 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_atendimento',
         'whatsapp_mensagem',
         'whatsapp_anexo',
+        // PR 2.3: as respostas rápidas vão com a configuração (só para o primário); as etiquetas, pelo nome, em cada conversa.
+        'whatsapp_resposta_rapida',
+        'whatsapp_etiqueta',
+        'whatsapp_conversa_etiqueta',
         'whatsapp_modelo',
     ];
 
@@ -108,6 +114,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         if ($primario) {
             $dados['conexao'] = $this->conexao($tenantId);
             $dados['configuracao'] = $this->configuracao($tenantId);
+            $dados['respostas_rapidas'] = $this->respostasRapidas($tenantId);
             $dados['modelos'] = $this->modelos($tenantId);
         }
         // Lidas antes das páginas: cada página solta o EntityManager.
@@ -230,6 +237,27 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
     }
 
     /**
+     * As respostas rápidas do escritório (PR 2.3), que só o primário edita: atalho, título e texto.
+     *
+     * @return list<array<string, string|null>>
+     */
+    private function respostasRapidas(int $tenantId): array
+    {
+        /** @var list<RespostaRapidaDoWhatsapp> $respostas */
+        $respostas = $this->em->createQueryBuilder()
+            ->select('r')->from(RespostaRapidaDoWhatsapp::class, 'r')
+            ->andWhere('IDENTITY(r.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('r.atalho')->getQuery()->getResult();
+
+        return array_map(static fn (RespostaRapidaDoWhatsapp $r): array => [
+            'atalho' => $r->getAtalho(),
+            'titulo' => $r->getTitulo(),
+            'texto' => $r->getTexto(),
+            'atualizada_em' => ValoresDoBackup::data($r->getAtualizadaEm()),
+        ], $respostas);
+    }
+
+    /**
      * @param array{usuario: int, pastas: list<int>}|null $filtro nulo = todas (primário)
      *
      * @return list<array{id: int, contato_id: int, contato: string}&array<string, mixed>>
@@ -262,6 +290,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
                     'arquivada' => $c->isArquivada(),
                     'pasta' => $this->pastaVisivel($c, $filtro) ? $c->getPasta()?->getNup() : null,
                     'responsavel' => $c->getResponsavel()?->getFullName(),
+                    'etiquetas' => array_map(static fn (EtiquetaDoWhatsapp $e): string => $e->getNome(), $c->getEtiquetas()),
                     'ultima_mensagem_em' => ValoresDoBackup::data($c->getUltimaMensagemEm()),
                     'atendimentos' => $this->atendimentos($tenantId, $c),
                 ];

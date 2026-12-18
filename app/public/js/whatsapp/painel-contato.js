@@ -1,8 +1,8 @@
 // Painel "Dados do contato" da central do WhatsApp (PR 2.4b). Desenho 22 - WhatsApp - VS 17.12.26.dc.html, L432-485
 // (inventário, seção 10; F76 a F88): dados do contato, editar nome e telefone, foto, pasta, observações, mídia, e as
-// janelas "Vincular a uma pasta" (L686-697) e do arquivo (L589-609). Os botões do cabeçalho ("Nomear contato", pasta,
-// três pontinhos) vêm de _painel_contato_topo.html.twig. A conversa aberta chega pelo evento `whatsapp:conversa` que o
-// central.js dispara. Para o 2.4a (botão direito da mensagem): window.BJWhatsappPainel.registrarNaPasta(mensagemId).
+// janelas "Vincular a uma pasta" (L686-697) e do arquivo (L589-609). "Nomear contato" vem de _painel_contato_topo.html.twig
+// e o ícone de pasta do _central; o item "Dados do contato" dos três pontinhos (2.3) chama
+// window.BJWhatsappPainel.abrir. A conversa aberta chega pelo evento `whatsapp:conversa` que o central.js dispara. Para o 2.4a (botão direito da mensagem): window.BJWhatsappPainel.registrarNaPasta(mensagemId).
 (function () {
   'use strict';
 
@@ -18,11 +18,9 @@
   const btNome = topo ? topo.querySelector('.waChatBtn') : null;
   const btNomear = raiz.querySelector('[data-painel-nomear]');
   const btPastaTopo = raiz.querySelector('[data-painel-pasta-abrir]');
-  const btKebab = raiz.querySelector('[data-painel-kebab]');
   const chat = raiz.querySelector('.waChat');
 
   const estado = { aberto: false, convId: null, conv: null, dados: null, seq: 0 };
-  let menu = null;
   let janela = null;
 
   // ---------- helpers ----------
@@ -538,43 +536,6 @@
     return b;
   }
 
-  // ---------- menu dos três pontinhos (5.15, 5.16): "Dados do contato" neste PR ----------
-  function fecharMenu() {
-    if (menu) {
-      menu.captura.remove();
-      menu.menu.remove();
-      menu = null;
-    }
-    if (btKebab) {
-      btKebab.setAttribute('aria-expanded', 'false');
-    }
-  }
-  function abrirMenu() {
-    if (menu) {
-      fecharMenu();
-      return;
-    }
-    const captura = el('div', 'waCapt');
-    captura.addEventListener('click', fecharMenu);
-    const m = el('div', 'waMenu');
-    m.setAttribute('role', 'menu');
-    m.setAttribute('data-menu-keb', '');
-    const item = el('button', 'waMenuIt');
-    item.type = 'button';
-    item.setAttribute('role', 'menuitem');
-    item.appendChild(icone('bi-person-vcard'));
-    item.appendChild(document.createTextNode('Dados do contato'));
-    item.addEventListener('click', function () {
-      fecharMenu();
-      abrir(false);
-    });
-    m.appendChild(item);
-    chat.appendChild(captura);
-    chat.appendChild(m);
-    menu = { captura: captura, menu: m };
-    btKebab.setAttribute('aria-expanded', 'true');
-  }
-
   // ---------- ligações ----------
   raiz.addEventListener('whatsapp:conversa', function (e) {
     const c = e.detail || {};
@@ -584,7 +545,6 @@
     if (estado.convId !== c.id) {
       estado.convId = c.id;
       estado.dados = null;
-      fecharMenu();
       fecharJanela();
       fecharEdicao();
       if (estado.aberto) {
@@ -602,9 +562,6 @@
   }
   if (btPastaTopo) {
     btPastaTopo.addEventListener('click', janelaPasta);
-  }
-  if (btKebab) {
-    btKebab.addEventListener('click', abrirMenu);
   }
   $('[data-painel-fechar]').addEventListener('click', fechar);
   $('[data-painel-editar]').addEventListener('click', abrirEdicao);

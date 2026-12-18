@@ -133,7 +133,22 @@ final class PainelDoContatoTest extends JusPrimeWebTestCase
         self::assertStringContainsString('Vincular a uma pasta', $tela->filter('.waInfo > .waSec > .waAcBt')->text());
         self::assertSame('Nomear contato', trim($tela->filter('.waChatH > button.waB2[data-painel-nomear]')->text()));
         self::assertSame('Vincular a uma pasta', $tela->filter('.waChatH > .waIc[data-painel-pasta-abrir]')->attr('aria-label'));
-        self::assertSame('Mais opções', $tela->filter('.waChatH > .waIc[data-painel-kebab]')->attr('aria-label'));
+        self::assertSame(
+            ['data-painel-nomear', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'],
+            $tela->filter('.waChatH > button:not(.waChatBtn)')->each(static function ($n): string {
+                foreach (['data-painel-nomear', 'data-topo-transferir', 'data-painel-pasta-abrir', 'data-topo-finalizar', 'data-keb-abrir'] as $atributo) {
+                    if (null !== $n->attr($atributo)) {
+                        return $atributo;
+                    }
+                }
+
+                return '?';
+            }),
+            'a ordem do cabeçalho do desenho (L357-364), sem o escudo do 5.1',
+        );
+        self::assertSame('Dados do contato', trim($tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt')->first()->text()));
+        self::assertCount(1, $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt[data-keb="dados"] > i.bi-person-vcard'));
+        self::assertCount(0, $tela->filter('[data-painel-kebab]'), 'um só menu dos três pontinhos');
         self::assertCount(0, $tela->filter('.wa-tela .card, .wa-tela .modal, .wa-tela .btn'), 'nada de componente do sistema');
     }
 
