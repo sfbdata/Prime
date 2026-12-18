@@ -38,6 +38,7 @@ whatsapp:
         transferir_quem: Escolha alguém da equipe com acesso ao WhatsApp.
         transferir_mesmo: A conversa já está com essa pessoa.
         etiqueta_nome: O nome da etiqueta precisa ter de 1 a 40 caracteres.
+        etiqueta_em_andamento: Outra pessoa acabou de criar esta etiqueta. Abra as etiquetas de novo para marcar a conversa.
         resposta_atalho: 'O atalho começa com / e tem de 2 a 30 caracteres: letras minúsculas, números, - e _.'
         resposta_atalho_repetido: Já existe uma resposta rápida com este atalho.
         resposta_titulo: O título precisa ter de 1 a 80 caracteres.

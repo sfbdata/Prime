@@ -11,15 +11,20 @@ use App\Tests\Factory\Tenant\TenantFactory;
 use App\Tests\Whatsapp\Apoio\AtendimentoDeTeste;
 use App\Whatsapp\DTO\ConversaNoAtendimentoOutput;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDaConversa;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
+use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
 use App\Whatsapp\Exception\ItemNaoEncontradoNoWhatsapp;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
+use App\Whatsapp\Repository\EtiquetaDoWhatsappRepository;
 use App\Whatsapp\Service\ConversaVisivel;
 use App\Whatsapp\Service\EquipeDoWhatsapp;
+use App\Whatsapp\Service\PapelNaTrilha;
+use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\AgirNaConversaUseCase;
 use App\Whatsapp\UseCase\CriarEtiquetaUseCase;
 use App\Whatsapp\UseCase\ListarEquipeDoWhatsappUseCase;
@@ -29,8 +34,10 @@ use App\Whatsapp\UseCase\MarcarTodasComoLidasUseCase;
 use App\Whatsapp\UseCase\TransferirConversaUseCase;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 
@@ -50,6 +57,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[CoversClass(ConversaDoWhatsappRepository::class)]
 #[CoversClass(ConversaNoAtendimentoOutput::class)]
 #[CoversClass(AcaoNaConversa::class)]
+#[CoversClass(EtiquetaCriadaAoMesmoTempoException::class)]
 final class AtendimentoDaConversaTest extends KernelTestCase
 {
     use AtendimentoDeTeste;
@@ -268,6 +276,34 @@ final class AtendimentoDaConversaTest extends KernelTestCase
             $conexao->rollBack();
         }
         self::assertSame(1, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_etiqueta WHERE tenant_id = ?', [$tenantId]));
+    }
+
+    #[TestDox('Criar a mesma etiqueta ao mesmo tempo: quem perde no índice único recebe a recusa traduzível, não erro 500')]
+    public function testCriarEtiquetaAoMesmoTempo(): void
+    {
+        $colaborador = $this->pessoa($this->tenant, 'colaborador');
+        $conexao = $this->em->getConnection();
+        $tenantId = $this->tenant->getId();
+        // A outra tela gravou "Prazo" depois que esta consultou o nome: a consulta não viu e o índice recusa a gravação.
+        $conexao->executeStatement("INSERT INTO whatsapp_etiqueta (tenant_id, nome, criada_em) VALUES (?, 'Prazo', NOW())", [$tenantId]);
+        $consultaAtrasada = new class(static::getContainer()->get(ManagerRegistry::class)) extends EtiquetaDoWhatsappRepository {
+            public function peloNome(Tenant $tenant, string $nome): ?EtiquetaDoWhatsapp
+            {
+                return null;
+            }
+        };
+        $container = static::getContainer();
+        $criar = new CriarEtiquetaUseCase($this->em, $consultaAtrasada, $container->get(TrilhaDoWhatsapp::class), $container->get(PapelNaTrilha::class), $container->get(ClockInterface::class));
+
+        try {
+            $criar->executar($colaborador, $this->tenant, 'PRAZO');
+            self::fail('A segunda criação do mesmo nome é recusada.');
+        } catch (EtiquetaCriadaAoMesmoTempoException $e) {
+            self::assertSame('whatsapp.recusa.etiqueta_em_andamento', $e->getMessage());
+            self::assertInstanceOf(UniqueConstraintViolationException::class, $e->getPrevious());
+        }
+        self::assertSame(1, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_etiqueta WHERE tenant_id = ?', [$tenantId]));
+        self::assertSame(0, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE tenant_id = ? AND acao = 'etiqueta_criada'", [$tenantId]), 'a trilha não registra o que não foi gravado');
     }
 
     #[TestDox('Etiquetar a conversa: marca, desmarca e grava na trilha geral; etiqueta de outro escritório não é encontrada')]

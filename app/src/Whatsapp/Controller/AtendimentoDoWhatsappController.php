@@ -14,6 +14,7 @@ use App\Whatsapp\DTO\RespostaRapidaOutput;
 use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
+use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
 use App\Whatsapp\Exception\ItemNaoEncontradoNoWhatsapp;
 use App\Whatsapp\Exception\SoOPrimarioEditaException;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
@@ -45,8 +46,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * guarda da B5 (o Master da plataforma sem vínculo de membro não entra em nada do atendimento); depois, nas mutações, o
  * CSRF `whatsapp_central` no cabeçalho `X-CSRF-Token`. A visibilidade da conversa (B4) e o "só o primário edita" (B9)
  * ficam nos casos de uso. Respostas: 200 com o estado novo; 403 (`{ok: false, erro}`) para CSRF e "só o primário"; 404
- * para conversa, etiqueta ou resposta que não existe ou que a pessoa não vê; 422 para dado inválido, com o texto do
- * catálogo.
+ * para conversa, etiqueta ou resposta que não existe ou que a pessoa não vê; 409 para a etiqueta criada por outra pessoa
+ * no mesmo instante; 422 para dado inválido, com o texto do catálogo.
  */
 #[Route('/whatsapp')]
 final class AtendimentoDoWhatsappController extends AbstractController
@@ -198,6 +199,8 @@ final class AtendimentoDoWhatsappController extends AbstractController
             return $this->recusa('whatsapp.recusa.nao_encontrado', Response::HTTP_NOT_FOUND);
         } catch (SoOPrimarioEditaException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_FORBIDDEN);
+        } catch (EtiquetaCriadaAoMesmoTempoException $e) {
+            return $this->recusa($e->getMessage(), Response::HTTP_CONFLICT);
         } catch (DadoInvalidoNoWhatsappException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
