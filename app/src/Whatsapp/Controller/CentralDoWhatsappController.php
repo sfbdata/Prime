@@ -18,6 +18,7 @@ use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
 use App\Whatsapp\Service\MasterNaoLeConversas;
+use App\Whatsapp\Service\VerComoColaborador;
 use App\Whatsapp\UseCase\AbrirConversaDaCentralUseCase;
 use App\Whatsapp\UseCase\EscreverNotaInternaUseCase;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
@@ -38,6 +39,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Cada rota passa pelas três travas da tela (chave do Master, liberação do escritório e `modules.whatsapp.view`) e
  * pela guarda da B5 ({@see MasterNaoLeConversas}): o Master que não é membro do escritório recebe 403.
+ *
+ * A lista, a conversa e o anexo mostram o que vê o colaborador escolhido no "Ver como colaborador" do primário (F41,
+ * {@see VerComoColaborador}); as travas acima valem sempre para quem está logado.
  */
 #[Route('/whatsapp/central')]
 final class CentralDoWhatsappController extends AbstractController
@@ -56,17 +60,19 @@ final class CentralDoWhatsappController extends AbstractController
     }
 
     #[Route('/conversas', name: 'whatsapp_central_conversas', methods: ['GET'])]
-    public function conversas(Request $request, ListarConversasDaCentralUseCase $listar): JsonResponse
+    public function conversas(Request $request, ListarConversasDaCentralUseCase $listar, VerComoColaborador $verComo): JsonResponse
     {
         [$usuario, $tenant] = $this->assertAcesso();
+        $usuario = $verComo->quemVe($usuario, $tenant);
 
         return new JsonResponse($listar->executar($usuario, $tenant, mb_substr($request->query->getString('busca'), 0, ListarConversasDaCentralUseCase::TAMANHO_DA_BUSCA), $request->query->getBoolean('arquivadas')));
     }
 
     #[Route('/conversas/{id}', name: 'whatsapp_central_conversa', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function conversa(int $id, AbrirConversaDaCentralUseCase $abrir): JsonResponse
+    public function conversa(int $id, AbrirConversaDaCentralUseCase $abrir, VerComoColaborador $verComo): JsonResponse
     {
         [$usuario, $tenant] = $this->assertAcesso();
+        $usuario = $verComo->quemVe($usuario, $tenant);
 
         try {
             return new JsonResponse($abrir->executar($usuario, $tenant, $id));
@@ -123,9 +129,10 @@ final class CentralDoWhatsappController extends AbstractController
     }
 
     #[Route('/anexos/{id}', name: 'whatsapp_central_anexo', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function anexo(int $id, ObterAnexoDaCentralUseCase $obter, EntregaDeArquivo $entrega): Response
+    public function anexo(int $id, ObterAnexoDaCentralUseCase $obter, EntregaDeArquivo $entrega, VerComoColaborador $verComo): Response
     {
         [$usuario, $tenant] = $this->assertAcesso();
+        $usuario = $verComo->quemVe($usuario, $tenant);
 
         try {
             $anexo = $obter->executar($usuario, $tenant, $id);
