@@ -29,3 +29,15 @@ whatsapp:
         numero: Informe o número que será conectado, com DDD.
         termos: Marque as quatro declarações para continuar.
         ja_conectado: O escritório já tem um número conectado. Para trocar, desconecte o atual antes.
+        # Atendimento da central (PR 2.3): ações da conversa, etiquetas e respostas rápidas.
+        nao_encontrado: Não encontrado. A lista pode estar desatualizada; recarregue a página.
+        so_primario_edita: Só o usuário primário do escritório cria, edita e exclui respostas rápidas.
+        atendimento_finalizado: Este atendimento já foi finalizado.
+        atendimento_aberto: Este atendimento já está aberto.
+        transferir_quem: Escolha alguém da equipe com acesso ao WhatsApp.
+        transferir_mesmo: A conversa já está com essa pessoa.
+        etiqueta_nome: O nome da etiqueta precisa ter de 1 a 40 caracteres.
+        resposta_atalho: 'O atalho começa com / e tem de 2 a 30 caracteres: letras minúsculas, números, - e _.'
+        resposta_atalho_repetido: Já existe uma resposta rápida com este atalho.
+        resposta_titulo: O título precisa ter de 1 a 80 caracteres.
+        resposta_texto: Escreva o texto da resposta, com até 4096 caracteres.
