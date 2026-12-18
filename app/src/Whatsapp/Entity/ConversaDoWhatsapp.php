@@ -111,6 +111,21 @@ class ConversaDoWhatsapp implements TenantAware
         }
     }
 
+    /**
+     * Quem responde primeiro uma conversa sem responsável passa a ser o responsável (como no desenho, decisão do
+     * Coordenador para o PR 2.2). Devolve verdadeiro só quando a conversa mudou de mãos agora, para a trilha registrar.
+     */
+    public function assumirSeLivre(User $usuario, \DateTimeImmutable $momento): bool
+    {
+        if (null !== $this->responsavel) {
+            return false;
+        }
+        $this->responsavel = $usuario;
+        $this->atendimentoAtual?->assumir($usuario, $momento);
+
+        return true;
+    }
+
     /** Alguém da equipe abriu a conversa. */
     public function marcarLida(): void
     {

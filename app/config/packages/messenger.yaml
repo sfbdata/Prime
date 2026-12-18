@@ -69,6 +69,7 @@ framework:
             # WhatsApp: o aviso da Meta (o webhook só enfileira e responde 200) e o download de cada mídia recebida.
             App\Whatsapp\Message\ProcessarAvisoDaMeta: whatsapp
             App\Whatsapp\Message\BaixarMidiaDoWhatsapp: whatsapp
+            App\Whatsapp\Message\EnviarMensagemDoWhatsapp: whatsapp
 
 # Nos testes: transport em memória — nada toca o banco de fila nem o Drive; o dispatch é inspecionável.
 when@test:
