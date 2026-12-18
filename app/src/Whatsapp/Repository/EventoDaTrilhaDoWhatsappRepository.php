@@ -43,23 +43,28 @@ class EventoDaTrilhaDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
-     * Se a trilha já registra a ação para o atendimento da conversa (as mensagens automáticas: uma de cada por
-     * atendimento). A conversa entra no filtro pelo índice dela; o atendimento fica nos dados do evento.
-     * Trava a corrente do escritório antes de olhar, como {@see ultimoHashTravando()}: dois avisos da Meta ao mesmo
+     * Se a automática já saiu para esta conversa (um contato tem uma conversa só): no mesmo atendimento, ou em qualquer
+     * atendimento desde `$desde` (no máximo uma de cada tipo por contato a cada 24 horas, para um robô do outro lado
+     * não entrar em laço depois do Finalizar). A conversa entra no filtro pelo índice dela; o atendimento fica nos dados.
+     *
+     * Primeiro olha sem trava: se já saiu, o webhook segue sem esperar ninguém. Só quando ainda não saiu (vai sair agora)
+     * trava a corrente do escritório, como {@see ultimoHashTravando()}, e olha de novo: dois avisos da Meta ao mesmo
      * tempo não enxergam os dois "ainda não". Exige transação aberta.
      */
-    public function registrouNoAtendimento(Tenant $tenant, int $conversaId, string $acao, int $atendimentoId): bool
+    public function enviouAutomatica(Tenant $tenant, int $conversaId, string $acao, int $atendimentoId, \DateTimeImmutable $desde): bool
     {
         $conexao = $this->getEntityManager()->getConnection();
         if (!$conexao->isTransactionActive()) {
             throw new \LogicException('A trilha do WhatsApp só é conferida dentro de uma transação.');
         }
+        $sql = "SELECT 1 FROM whatsapp_trilha WHERE conversa_ref = ? AND tenant_id = ? AND acao = ? AND (dados->>'atendimento_id' = ? OR criado_em >= ?) LIMIT 1";
+        $parametros = [$conversaId, $tenant->getId(), $acao, (string) $atendimentoId, $desde->format('Y-m-d H:i:s')];
+        if (false !== $conexao->fetchOne($sql, $parametros)) {
+            return true;
+        }
         $conexao->executeStatement('SELECT pg_advisory_xact_lock(?, ?)', [self::CLASSE_TRAVA, $tenant->getId()]);
 
-        return false !== $conexao->fetchOne(
-            "SELECT 1 FROM whatsapp_trilha WHERE conversa_ref = ? AND tenant_id = ? AND acao = ? AND dados->>'atendimento_id' = ? LIMIT 1",
-            [$conversaId, $tenant->getId(), $acao, (string) $atendimentoId],
-        );
+        return false !== $conexao->fetchOne($sql, $parametros);
     }
 
     public function salvar(EventoDaTrilhaDoWhatsapp $evento): void
