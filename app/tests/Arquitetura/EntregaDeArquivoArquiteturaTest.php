@@ -119,6 +119,10 @@ final class EntregaDeArquivoArquiteturaTest extends TestCase
         'src/Shared/Http/EntregaDeArquivo.php',
         'src/Shared/Service/CompressaoDeArquivoArmazenado.php',
         'src/Sync/Service/ReconciliadorDePasta.php',
+        // O pacote de documentos do WhatsApp (PR 2.6): `ZipArchive::addFile` só lê por caminho local; cada anexo
+        // entra EMPRESTADO (`paraLeitura`, cópia zero) até o `close()`. Nada é apagado nem reescrito; o .zip nasce
+        // numa área temporária própria (molde: `MontarZipDeDocumentosUseCase`).
+        'src/Whatsapp/Service/ZipDoPacote.php',
     ];
 
     #[TestDox('fora do núcleo, só quem está na lista pede caminho materializado (D11)')]

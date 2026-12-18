@@ -53,6 +53,7 @@ use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\RegistroExportadoDoWhatsapp;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use App\TrabalhoExterno\Entity\DemandaExterna;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,6 +118,16 @@ final class FabricasDeArquivoNovoTest extends TestCase
         yield ChavesDeWhatsapp::class . '::novaFotoDoContato' => [
             ChavesDeWhatsapp::class . '::novaFotoDoContato',
             static fn (?Tenant $t): object => new ContatoDoWhatsapp($t ?? new Tenant(), null, 'BR.1', new \DateTimeImmutable()),
+            CategoriaDeArquivo::WHATSAPP_ANEXO,
+        ];
+        yield ChavesDeWhatsapp::class . '::novoRegistroExportado' => [
+            ChavesDeWhatsapp::class . '::novoRegistroExportado',
+            static function (?Tenant $t): object {
+                $t ??= new Tenant();
+                $conversa = new ConversaDoWhatsapp($t, new ContatoDoWhatsapp($t, null, 'BR.1', new \DateTimeImmutable()));
+
+                return new RegistroExportadoDoWhatsapp($conversa, 'WA-2026-ABCDEFGH', str_repeat('a', 64), str_repeat('b', 64), false, new User(), new \DateTimeImmutable());
+            },
             CategoriaDeArquivo::WHATSAPP_ANEXO,
         ];
         yield ChavesDeChatIa::class . '::novoAnexo' => [
