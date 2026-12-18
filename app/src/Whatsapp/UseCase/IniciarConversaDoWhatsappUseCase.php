@@ -16,9 +16,13 @@ use App\Whatsapp\Exception\ConversaCriadaSemEnvio;
 use App\Whatsapp\Exception\ConversaJaExisteNoWhatsapp;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
+use App\Whatsapp\Exception\TokenIlegivel;
+use App\Whatsapp\Exception\WhatsappDesconectado;
+use App\Whatsapp\Exception\WhatsappSemChave;
 use App\Whatsapp\Repository\ContatoDoWhatsappRepository;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\ModeloDoWhatsappRepository;
+use App\Whatsapp\Service\ConexaoAtivaDoWhatsapp;
 use App\Whatsapp\Service\PapelNaTrilha;
 use App\Whatsapp\Service\TelefoneDaNovaConversa;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
@@ -33,7 +37,7 @@ use Psr\Clock\ClockInterface;
  *
  * 1. Recusas de dado antes de gravar (a exceção dentro da transação fecha o EntityManager): nome de 1 a 120
  *    caracteres, telefone que fecha em E.164, modelo do escritório que já chegou à Meta e está aprovado, um valor para
- *    cada variável, e contato que não está bloqueado. Assim a recusa do envio não deixa conversa vazia.
+ *    cada variável (até 1.024 caracteres), número conectado com o acesso legível, e contato que não está bloqueado. Assim a recusa do envio não deixa conversa vazia.
  * 2. Já existe conversa com o telefone: {@see ConversaJaExisteNoWhatsapp} (409), sem criar nem enviar nada.
  * 3. Numa transação: acha o contato do telefone (sem conversa) ou cria; o nome só entra se o contato não tinha;
  *    cria a conversa, com quem iniciou como responsável, e registra `conversa_iniciada` na trilha. Corrida (outra
@@ -47,6 +51,8 @@ use Psr\Clock\ClockInterface;
 final readonly class IniciarConversaDoWhatsappUseCase
 {
     private const TAMANHO_DO_NOME = 120;
+    /** O mesmo teto por valor do {@see EnviarModeloDoWhatsappUseCase}. */
+    private const TAMANHO_DO_VALOR = 1024;
 
     public function __construct(
         private EntityManagerInterface $em,
@@ -56,6 +62,7 @@ final readonly class IniciarConversaDoWhatsappUseCase
         private ModeloDoWhatsappRepository $modelos,
         private VisibilidadeDasConversas $visibilidade,
         private EnviarModeloDoWhatsappUseCase $envio,
+        private ConexaoAtivaDoWhatsapp $conexao,
         private TrilhaDoWhatsapp $trilha,
         private PapelNaTrilha $papel,
         private ClockInterface $relogio,
@@ -77,6 +84,7 @@ final readonly class IniciarConversaDoWhatsappUseCase
         $nome = self::nomeValido($nome);
         $tel = $this->telefones->normalizar($telefone);
         $this->exigirModeloQueSai($tenant, $modeloId, $valores);
+        $this->exigirConexao($tenant);
         $contato = $this->contatos->doEscritorio($tenant, $tel->digitos, null);
         if (null !== $contato) {
             $this->recusarSeTemConversa($usuario, $tenant, $contato);
@@ -118,6 +126,26 @@ final readonly class IniciarConversaDoWhatsappUseCase
         if (\count($preenchidos) !== $modelo->quantidadeDeVariaveis() || \count($valores) !== \count($preenchidos)) {
             throw new PedidoRecusadoNoWhatsapp('Preencha cada campo do modelo.');
         }
+        foreach ($valores as $valor) {
+            if (mb_strlen(trim($valor)) > self::TAMANHO_DO_VALOR) {
+                throw new PedidoRecusadoNoWhatsapp(\sprintf('Cada campo do modelo tem de 1 a %d caracteres.', self::TAMANHO_DO_VALOR));
+            }
+        }
+    }
+
+    /**
+     * O número conectado e o acesso guardado são lidos antes de criar a conversa: desconectado, acesso ilegível ou
+     * servidor sem a chave de cifra recusam sem deixar conversa vazia.
+     *
+     * @throws PedidoRecusadoNoWhatsapp
+     */
+    private function exigirConexao(Tenant $tenant): void
+    {
+        try {
+            $this->conexao->acessoDe($tenant);
+        } catch (\RuntimeException $e) {
+            throw self::ehDaConexao($e) ? new PedidoRecusadoNoWhatsapp($e->getMessage(), 0, $e) : $e;
+        }
     }
 
     private function recusarSeTemConversa(User $usuario, Tenant $tenant, ContatoDoWhatsapp $contato): void
@@ -157,11 +185,20 @@ final readonly class IniciarConversaDoWhatsappUseCase
     {
         try {
             $mensagem = $this->envio->executar($usuario, $tenant, $conversaId, $modeloId, $valores);
-        } catch (EnvioRecusado|PedidoRecusadoNoWhatsapp $recusa) {
-            throw new ConversaCriadaSemEnvio($conversaId, $recusa);
+        } catch (\RuntimeException $e) {
+            // Recusa do envio, ou a conexão caiu entre a conferência e o envio: a conversa já existe, e a tela a abre
+            // com o motivo.
+            $recusa = $e instanceof EnvioRecusado || $e instanceof PedidoRecusadoNoWhatsapp || self::ehDaConexao($e);
+            throw $recusa ? new ConversaCriadaSemEnvio($conversaId, $e) : $e;
         }
 
         return ['conversaId' => $conversaId, 'mensagemId' => (int) $mensagem->getId()];
+    }
+
+    /** Número desconectado, acesso guardado ilegível ou servidor sem a chave de cifra. */
+    private static function ehDaConexao(\RuntimeException $e): bool
+    {
+        return $e instanceof WhatsappDesconectado || $e instanceof TokenIlegivel || $e instanceof WhatsappSemChave;
     }
 
     private static function nomeValido(string $nome): string

@@ -21,6 +21,7 @@ use App\Tests\Whatsapp\Falso\ClienteDaMetaFalso;
 use App\Whatsapp\Controller\NovaConversaDoWhatsappController;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
+use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDoModelo;
@@ -136,6 +137,24 @@ final class NovaConversaDoWhatsappTest extends JusPrimeWebTestCase
         self::assertFalse($r['ok']);
         self::assertArrayNotHasKey('conversaId', $r);
         self::assertSame(0, $this->em->getRepository(ConversaDoWhatsapp::class)->count(['tenant' => $this->escritorio]));
+        self::assertSame([], $this->meta->chamadas);
+    }
+
+    #[TestDox('Cota de destinatários esgotada: 422 com o id da conversa criada, para a tela abri-la')]
+    public function testCotaEsgotadaDevolveOId(): void
+    {
+        $conexao = $this->em->getRepository(ConexaoWhatsapp::class)->findOneBy(['tenant' => $this->escritorio]);
+        self::assertNotNull($conexao);
+        $conexao->atualizarDaMeta('Escritório', 'GREEN', 0, false);
+        $this->em->flush();
+        $modelo = $this->modelo($this->escritorio, SituacaoDoModelo::Aprovado);
+        $this->entrar($this->usuario(primario: false));
+
+        $r = $this->json('POST', '/whatsapp/central/nova-conversa', $this->pedido($modelo));
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($r['ok']);
+        self::assertNotNull($this->em->getRepository(ConversaDoWhatsapp::class)->find($r['conversaId']));
         self::assertSame([], $this->meta->chamadas);
     }
 

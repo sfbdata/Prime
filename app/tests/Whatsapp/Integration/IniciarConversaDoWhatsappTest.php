@@ -297,6 +297,30 @@ final class IniciarConversaDoWhatsappTest extends KernelTestCase
         self::assertSame(0, $this->em->getRepository(ConversaDoWhatsapp::class)->count(['tenant' => $this->tenant]));
     }
 
+    #[TestDox('Valor do modelo acima de 1.024 caracteres ou número desconectado: recusa antes, sem criar contato nem conversa')]
+    public function testValorLongoEConexaoAntesDeCriar(): void
+    {
+        $usuario = $this->colaboradorDe($this->tenant);
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+
+        try {
+            $this->iniciar()->executar($usuario, $this->tenant, 'Ana', self::TELEFONE, (int) $modelo->getId(), ['Ana', str_repeat('a', 1025)]);
+            self::fail('valor longo: deveria recusar.');
+        } catch (PedidoRecusadoNoWhatsapp $e) {
+            self::assertSame('Cada campo do modelo tem de 1 a 1024 caracteres.', $e->getMessage());
+        }
+
+        $this->conexao->desconectar(null);
+        $this->em->flush();
+        try {
+            $this->iniciar()->executar($usuario, $this->tenant, 'Ana', self::TELEFONE, (int) $modelo->getId(), ['Ana', '20/12']);
+            self::fail('desconectado: deveria recusar.');
+        } catch (PedidoRecusadoNoWhatsapp $e) {
+            self::assertInstanceOf(\RuntimeException::class, $e->getPrevious());
+        }
+        $this->assertNadaCriadoNemEnviado(0);
+    }
+
     #[TestDox('Procurar: conversa que a pessoa vê devolve o id; telefone escrito de outro jeito acha a mesma')]
     public function testProcurarVisivel(): void
     {
@@ -402,6 +426,7 @@ final class IniciarConversaDoWhatsappTest extends KernelTestCase
             $c->get(ModeloDoWhatsappRepository::class),
             $c->get(VisibilidadeDasConversas::class),
             $envio,
+            $conexaoAtiva,
             $trilha,
             $c->get(PapelNaTrilha::class),
             $this->relogio,
