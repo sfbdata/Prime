@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * Etiqueta das conversas do escritório (C23 do desenho, "+ Criar etiqueta"; spec whatsapp-api-oficial-1812, §4.3).
  * O nome é único no escritório sem diferença de maiúscula: o índice único funcional `(tenant_id, lower(nome))` vem da
- * migration Version20261218130000, por SQL cru, porque o Doctrine não mapeia índice funcional.
+ * migration Version20261218155000, por SQL cru, porque o Doctrine não mapeia índice funcional.
  */
 #[ORM\Entity(repositoryClass: EtiquetaDoWhatsappRepository::class)]
 #[ORM\Table(name: 'whatsapp_etiqueta')]

@@ -22,7 +22,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Peso: só tabelas novas, e o INSERT lê a `whatsapp_configuracao`, que tem no máximo uma linha por escritório. O sistema
  * da versão anterior funciona com o banco novo. O down apaga as três tabelas e o que foi gravado nelas.
  */
-final class Version20261218130000 extends AbstractMigration
+final class Version20261218155000 extends AbstractMigration
 {
     public function getDescription(): string
     {

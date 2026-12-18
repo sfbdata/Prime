@@ -13,7 +13,7 @@ use Psr\Clock\ClockInterface;
  * As cinco respostas rápidas com que o escritório começa (C22 do desenho, `RAP0`; spec whatsapp-api-oficial-1812, §4.3).
  * Semeadas só quando a configuração do WhatsApp do escritório NASCE ({@see \App\Whatsapp\UseCase\AlterarLiberacaoDoWhatsappUseCase}):
  * se o escritório apagar alguma depois, ela não volta. Os escritórios que já tinham configuração ganharam as cinco pela
- * migration Version20261218130000, com os mesmos textos.
+ * migration Version20261218155000, com os mesmos textos.
  *
  * Na `/bemvindo`, a razão social fixa do desenho virou a variável `{escritorio}`, trocada pelo nome do escritório quando a
  * resposta é usada.
