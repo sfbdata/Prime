@@ -48,6 +48,12 @@ use App\Voto\Armazenamento\ChavesDoVoto;
 use App\Voto\Entity\Assembleia;
 use App\Voto\Entity\PautaDaAssembleia;
 use App\Voto\Enum\PesoDoVoto;
+use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
+use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\ContatoDoWhatsapp;
+use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Enum\TipoDeMensagem;
 use App\TrabalhoExterno\Entity\DemandaExterna;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -96,6 +102,17 @@ final class FabricasDeArquivoNovoTest extends TestCase
             ChavesDoVoto::class . '::novoEdital',
             static fn (?Tenant $t): object => new Assembleia($t ?? new Tenant(), 'AGO', PesoDoVoto::Fracao, 'Gestora'),
             CategoriaDeArquivo::VOTO_EDITAL,
+        ];
+        yield ChavesDeWhatsapp::class . '::novoAnexo' => [
+            ChavesDeWhatsapp::class . '::novoAnexo',
+            static function (?Tenant $t): object {
+                $t ??= new Tenant();
+                $conversa = new ConversaDoWhatsapp($t, new ContatoDoWhatsapp($t, null, 'BR.1', new \DateTimeImmutable()));
+                $mensagem = MensagemDoWhatsapp::recebida($conversa, null, 'wamid.1', TipoDeMensagem::Imagem, null, new \DateTimeImmutable(), new \DateTimeImmutable());
+
+                return new AnexoDoWhatsapp($t, $mensagem, 'MID1', 'image/jpeg');
+            },
+            CategoriaDeArquivo::WHATSAPP_ANEXO,
         ];
         yield ChavesDeChatIa::class . '::novoAnexo' => [
             ChavesDeChatIa::class . '::novoAnexo',

@@ -485,6 +485,18 @@ final class PurgarEscritorioUseCase
         // Vínculos do escritório com os convênios (spec convenios, §3.2): FK de tenant CASCADE, mas a conferência roda
         // antes do DELETE FROM tenant (mesmo motivo do `voto.liberacao`). O convênio em si é global e fica.
         ['convenio_vinculo', 'tenant_id = :tenant'],
+        // Central de WhatsApp (spec whatsapp-api-oficial-1812.md, PR 2.1): anexo, mensagem e atendimento caem pela CASCADE da
+        // conversa, e o consentimento pela do contato, mas as FKs de tenant são NO ACTION. Deleção explícita de baixo para cima,
+        // antes da conexão; os arquivos saem com o diretório do escritório (`uploads/pastas/whatsapp/<tenantId>/`): a
+        // categoria é isolada. A trilha e os ids de aviso recebidos saem junto (nenhum dos dois guarda texto de mensagem).
+        ['whatsapp_trilha', 'tenant_id = :tenant'],
+        ['whatsapp_anexo', 'tenant_id = :tenant'],
+        ['whatsapp_mensagem', 'tenant_id = :tenant'],
+        ['whatsapp_atendimento', 'tenant_id = :tenant'],
+        ['whatsapp_conversa', 'tenant_id = :tenant'],
+        ['whatsapp_consentimento', 'tenant_id = :tenant'],
+        ['whatsapp_contato', 'tenant_id = :tenant'],
+        ['whatsapp_evento_recebido', 'tenant_id = :tenant'],
         // WhatsApp (spec whatsapp-api-oficial-1812, §4.1): FK de tenant CASCADE, mas a conferência roda antes do DELETE
         // FROM tenant (mesmo motivo do `voto.liberacao`). As tabelas filhas da conexão (§4.2 em diante) vêm antes desta
         // linha; a conexão por último, porque elas apontam para ela.

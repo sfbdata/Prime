@@ -57,6 +57,8 @@ final class FontesDeReferencia implements FonteDeReferencias
         // A selfie cifrada do aceite da folha do Ponto (M16.1): o espelho copia o arquivo cifrado como está.
         'ponto_selfie_do_aceite' => ['sql' => 'SELECT id, tenant_id AS tenant, selfie_chave AS valor FROM ponto_folha_aceite WHERE selfie_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::PONTO_SELFIE_DO_ACEITE],
         'voto_edital' => ['sql' => 'SELECT id, tenant_id AS tenant, edital_chave AS valor FROM voto.assembleia WHERE edital_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::VOTO_EDITAL],
+        // O arquivo que o cliente mandou pelo WhatsApp, já baixado da Meta (o anexo ainda baixando não tem chave).
+        'whatsapp_anexo' => ['sql' => 'SELECT id, tenant_id AS tenant, chave AS valor FROM whatsapp_anexo WHERE chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
         'chat_ia_anexo' => ['sql' => 'SELECT id, tenant_id AS tenant, chave AS valor FROM chat_ia_anexo ORDER BY id', 'categoria' => CategoriaDeArquivo::CHAT_IA_ANEXO],
         'inteligencia_documento_juridico_versao' => ['sql' => 'SELECT id, NULL AS tenant, nome_arquivo AS valor FROM inteligencia_documento_juridico_versao ORDER BY id', 'categoria' => CategoriaDeArquivo::INTELIGENCIA_DOCUMENTO_JURIDICO],
         'lancamento_de_recompensa' => ['sql' => 'SELECT id, NULL AS tenant, comprovante_chave AS valor FROM lancamento_de_recompensa WHERE comprovante_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::RECOMPENSA_COMPROVANTE],

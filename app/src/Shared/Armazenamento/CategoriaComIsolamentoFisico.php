@@ -16,6 +16,7 @@ namespace App\Shared\Armazenamento;
  *  - `ASSINATURA_DOCUMENTO` → `uploads/pastas/assinatura/<tenantId>/`
  *  - `BACKUP_ZIP` → `uploads/pastas/backups/<tenantId>/`
  *  - `PONTO_FOTO_FACIAL` → `uploads/pastas/ponto-facial/<tenantId>/`
+ *  - `WHATSAPP_ANEXO` → `uploads/pastas/whatsapp/<tenantId>/`
  *
  * Nas outras categorias, o diretório é **compartilhado por todos os escritórios**
  * (`uploads/clientes`, `uploads/justificativas`, …). Um "apagar o prefixo do tenant 5" ali
@@ -37,6 +38,7 @@ enum CategoriaComIsolamentoFisico: string
     case ASSINATURA_DOCUMENTO = 'assinatura_documento';
     case BACKUP_ZIP = 'backup_zip';
     case PONTO_FOTO_FACIAL = 'ponto_foto_facial';
+    case WHATSAPP_ANEXO = 'whatsapp_anexo';
 
     public function paraCategoria(): CategoriaDeArquivo
     {
@@ -46,6 +48,7 @@ enum CategoriaComIsolamentoFisico: string
             self::ASSINATURA_DOCUMENTO => CategoriaDeArquivo::ASSINATURA_DOCUMENTO,
             self::BACKUP_ZIP => CategoriaDeArquivo::BACKUP_ZIP,
             self::PONTO_FOTO_FACIAL => CategoriaDeArquivo::PONTO_FOTO_FACIAL,
+            self::WHATSAPP_ANEXO => CategoriaDeArquivo::WHATSAPP_ANEXO,
         };
     }
 

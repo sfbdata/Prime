@@ -82,7 +82,7 @@ final class NucleoDeArmazenamentoArquiteturaTest extends TestCase
         );
 
         self::assertEqualsCanonicalizing(
-            [CategoriaDeArquivo::PASTA_IMAGEM_EDITOR, CategoriaDeArquivo::COBRANCA_DOCUMENTO, CategoriaDeArquivo::ASSINATURA_DOCUMENTO, CategoriaDeArquivo::BACKUP_ZIP, CategoriaDeArquivo::PONTO_FOTO_FACIAL],
+            [CategoriaDeArquivo::PASTA_IMAGEM_EDITOR, CategoriaDeArquivo::COBRANCA_DOCUMENTO, CategoriaDeArquivo::ASSINATURA_DOCUMENTO, CategoriaDeArquivo::BACKUP_ZIP, CategoriaDeArquivo::PONTO_FOTO_FACIAL, CategoriaDeArquivo::WHATSAPP_ANEXO],
             $restritas,
         );
     }

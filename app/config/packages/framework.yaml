@@ -253,6 +253,13 @@ framework:
             policy: sliding_window
             limit: 60
             interval: '1 minute'
+        # Aviso da Meta (POST /api/webhooks/whatsapp-meta, spec whatsapp-api-oficial-1812 §3.1): chave = IP. A Meta manda
+        # os avisos de TODOS os escritórios de poucos IPs, então o teto é alto; ele só segura um laço contra a rota.
+        # Acima dele a rota responde 429 sem enfileirar: a Meta reenvia o que não recebeu 200, então nada se perde.
+        webhook_whatsapp:
+            policy: sliding_window
+            limit: 1200
+            interval: '1 minute'
         # Conector de I.A., /oauth/token (spec mcp-remoto-oauth 8): chave = client_id + IP. O tráfego do Claude sai de
         # 160.79.104.0/21 e o de cada app vem de poucos IPs, então o par divide a cota entre as pessoas do mesmo app.
         # 60 por minuto cobre a troca do código e as renovações do piloto (uma por hora por conexão, mais as repetições

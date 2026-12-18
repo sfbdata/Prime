@@ -50,6 +50,8 @@ final class AgendaDeTarefasTest extends TestCase
             'app:ponto:limpar-recusas' => ['app:ponto:limpar-recusas --no-interaction', '30 1 * * *', '30 4 * * *'],
             // Nova (ponto, rede do escritório): guarda de 14 dias das redes vistas nas sedes, 1h40 de Brasília.
             'app:ponto:limpar-redes' => ['app:ponto:limpar-redes --no-interaction', '40 1 * * *', '40 4 * * *'],
+            // Nova (WhatsApp 2.1): os ids de aviso da Meta com mais de 30 dias, 1h50 de Brasília.
+            'app:whatsapp:limpar-avisos' => ['app:whatsapp:limpar-avisos --no-interaction', '50 1 * * *', '50 4 * * *'],
             'app:importar-indices-monetarios' => ['app:importar-indices-monetarios --no-interaction', '0 1 1,11 * *', '0 4 1,11 * *'],
             // Nova (convênios, PR 3): o "UTC antigo" é a mesma hora em UTC, para a prova do fuso.
             'app:convenios:sincronizar-vinculos' => ['app:convenios:sincronizar-vinculos --no-interaction', '10 2 * * *', '10 5 * * *'],
