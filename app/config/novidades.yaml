@@ -1,6 +1,25 @@
 # Gerado pelo scripts/mudancas.py no PR de release: o texto vem da seção
 # "## Para o cliente" dos arquivos em mudancas/. Lido pela página Novidades.
 versoes:
+- versao: "3.44.0"
+  data: "2026-12-18"
+  itens:
+    - "O botão \"Entrar com o Google\" ganhou um visual mais leve na tela de entrada. Ele funciona do mesmo jeito."
+    - "Se você usa a verificação em duas etapas e entra pelo Google, a janela do código agora avisa que a sua conta do Google já foi conferida e que falta só o código do aplicativo."
+    - "O endereço da pasta no navegador agora mostra o número da pasta (por exemplo, `/pasta/numero/1465`), e não mais um número interno do sistema. Fica fácil achar a aba certa quando há várias pastas abertas."
+    - "Links antigos de pastas, enviados por e-mail ou guardados nos favoritos, continuam funcionando e abrem a mesma pasta."
+    - "No Peticionar, o título da aba agora começa pelo número da pasta."
+    - "No Voto, se uma pessoa tenta apagar a assembleia no mesmo momento em que outra abre a votação, a votação aberta é preservada e o sistema avisa quem tentou apagar."
+    - "Quando duas pessoas mexem na mesma assembleia ao mesmo tempo, vale o que foi gravado primeiro, e a segunda recebe um aviso."
+    - "Ao devolver uma pauta retirada, o aviso agora diz que a pauta voltou à ordem do dia."
+    - "No Voto, se uma pessoa arquiva a assembleia no mesmo momento em que outra abre uma votação, o sistema agora respeita o arquivamento e avisa quem tentou abrir."
+    - "Voto: ao criar uma assembleia, o sistema agora diz com clareza o que falta em cada etapa, por exemplo \"Informe a entidade.\" ou \"Confira o início e o encerramento.\". Ao publicar várias pautas, ele mostra quantas foram publicadas."
+    - "Na Gestão eleitoral do Voto, os botões principais (Nova assembleia, Perfis e papel timbrado) agora ficam no topo da tela."
+    - "Os passos de cada assembleia (Criar, Lista de aptos, Publicar e assim por diante) agora servem de atalho: clique em um passo sublinhado para abrir a tela dele."
+    - "O link e o QR Code da votação estão à mão, na linha de botões da assembleia."
+    - "O resultado de cada pauta encerrada aparece em verde, logo abaixo da participação."
+    - "A minuta de ata de uma pauta só continua disponível: está nos três pontos ao lado do nome da pauta."
+    - "Agora dá para testar a urna de uma pauta direto da Gestão eleitoral: abra os três pontos ao lado do nome da pauta e clique em \"Testar na urna (simulação)\". É só um teste: nenhum voto é registrado."
 - versao: "3.43.0"
   data: "2026-12-17"
   itens:

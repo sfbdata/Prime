@@ -8,6 +8,34 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.44.0] - 2026-12-18
+
+### Adicionado
+
+- Voto, Gestão eleitoral e mesa: novo item "Testar na urna (simulação)" no menu de três pontos de cada pauta, do rascunho até o encerramento. Abre a urna de treino com as opções daquela pauta. Nenhum voto é registrado.
+
+### Alterado
+
+- Entrada: o botão "Entrar com o Google" e a linha "ou" seguem o desenho novo (VS 16.12.26).
+- Verificação em duas etapas: quem entra pelo Google lê "Conta do Google conferida. Falta o código do seu aplicativo autenticador." na janela do código.
+- Pasta: o endereço da tela da pasta passa a mostrar o número da pasta (`/pasta/numero/1465`) em vez do id interno. A rota nova usa as mesmas permissões, cadeado, somente leitura e travas da `/pasta/{id}`, que continua abrindo a mesma pasta de sempre (links de e-mail, notificações e favoritos não mudam).
+- Pasta: ao abrir por `/pasta/{id}`, a barra de endereço troca para o número da pasta sem recarregar, só quando o número é único e vivo no escritório. Peticionar e a folha do resumo seguem a mesma regra.
+- Pasta: número repetido entre pastas vivas não abre pelo número (o link por id segue valendo). O título da aba do Peticionar passa a começar pelo número da pasta.
+- Voto: a criação da assembleia mostra as frases do desenho quando falta um campo ou o horário não confere, a orientação da lista de aptos, "Já nesta assembleia" na revisão e quantas pautas foram publicadas.
+- Voto, Gestão eleitoral: a barra com Nova assembleia, Perfis e papel timbrado fica no topo da tela, antes dos números. "Mostrar arquivadas", a seleção em lote e os filtros ficam juntos no cartão "Votações".
+- Voto, Gestão eleitoral: "Link e QR Code" entra na linha de ações de cada assembleia, ao lado de "Conduzir no telão". Com tudo encerrado, os dois ficam no menu de três pontos.
+- Voto: a régua de etapas do cartão da assembleia é clicável para quem opera a votação. Lista de aptos abre a lista; com tudo encerrado, Apuração abre o resultado e Relatório abre o relatório.
+- Voto: o resultado de cada pauta encerrada aparece em verde logo abaixo da participação. A minuta de ata de uma pauta só passa para o menu de três pontos dela, em Word e em PDF.
+- Voto: novo item "Lista de aptos desta votação" no menu de três pontos da pauta.
+- Voto: a aba Perfis só aparece quando a tela Perfis está aberta. A entrada é o botão Perfis do topo da Gestão eleitoral.
+
+### Corrigido
+
+- Voto: apagar a assembleia no mesmo instante em que uma votação dela abre agora é recusado. Antes, a votação recém-aberta podia ser apagada junto.
+- Voto: retirar ou cancelar uma pauta durante o arquivamento da assembleia é recusado, e dois arquivamentos ao mesmo tempo guardam o motivo do primeiro.
+- Voto: ao devolver uma pauta retirada, o aviso passa a ser "Pauta devolvida à ordem do dia.".
+- Voto: uma pauta não abre mais, nem volta à ordem do dia, quando a assembleia é arquivada no mesmo instante. Antes, se as duas ações caíssem juntas, a votação podia ficar aberta numa assembleia arquivada.
+
 ## [3.43.0] - 2026-12-17
 
 ### Adicionado
@@ -3484,7 +3512,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.43.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.44.0...HEAD
+[3.44.0]: https://github.com/sfbdata/Prime/compare/v3.43.0...v3.44.0
 [3.43.0]: https://github.com/sfbdata/Prime/compare/v3.42.0...v3.43.0
 [3.42.0]: https://github.com/sfbdata/Prime/compare/v3.41.1...v3.42.0
 [3.41.1]: https://github.com/sfbdata/Prime/compare/v3.41.0...v3.41.1
