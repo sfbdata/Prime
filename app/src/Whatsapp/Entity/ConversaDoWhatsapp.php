@@ -100,6 +100,38 @@ class ConversaDoWhatsapp implements TenantAware
         }
     }
 
+    /** O escritório respondeu: a conversa sai de "não respondida" e mostra a resposta na lista. */
+    public function responder(\DateTimeImmutable $momento, string $resumo): void
+    {
+        $this->naoRespondida = false;
+        $this->lida = true;
+        if (null === $this->ultimaMensagemEm || $momento >= $this->ultimaMensagemEm) {
+            $this->ultimaMensagemEm = $momento;
+            $this->ultimaMensagemResumo = mb_substr($resumo, 0, self::TAMANHO_DO_RESUMO);
+        }
+    }
+
+    /**
+     * Quem responde primeiro uma conversa sem responsável passa a ser o responsável (como no desenho, decisão do
+     * Coordenador para o PR 2.2). Devolve verdadeiro só quando a conversa mudou de mãos agora, para a trilha registrar.
+     */
+    public function assumirSeLivre(User $usuario, \DateTimeImmutable $momento): bool
+    {
+        if (null !== $this->responsavel) {
+            return false;
+        }
+        $this->responsavel = $usuario;
+        $this->atendimentoAtual?->assumir($usuario, $momento);
+
+        return true;
+    }
+
+    /** Alguém da equipe abriu a conversa. */
+    public function marcarLida(): void
+    {
+        $this->lida = true;
+    }
+
     /** Um atendimento novo começa: a conversa reabre e passa a apontar para ele. */
     public function comecarAtendimento(AtendimentoDoWhatsapp $atendimento): void
     {

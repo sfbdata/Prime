@@ -10,6 +10,7 @@ use App\Entity\Tenant\Tenant;
 use App\Shared\Contract\TenantAware;
 use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Enum\SituacaoDoConsentimento;
+use App\Whatsapp\Enum\TipoDeConsentimento;
 use App\Whatsapp\Repository\ContatoDoWhatsappRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -97,6 +98,42 @@ class ContatoDoWhatsapp implements TenantAware
         if (null === $this->bsuid && null !== $bsuid && '' !== $bsuid) {
             $this->bsuid = $bsuid;
         }
+    }
+
+    /**
+     * O escritório bloqueou o número: ele deixa de mandar mensagens ao escritório e o escritório não manda para ele
+     * (§9 O2). A regra de quem pode bloquear e a da janela da Meta ficam no caso de uso; aqui só a situação.
+     */
+    public function bloquear(?User $por, \DateTimeImmutable $em): void
+    {
+        if (null !== $this->bloqueadoEm) {
+            return;
+        }
+        $this->bloqueadoEm = $em;
+        $this->bloqueadoPor = $por;
+    }
+
+    public function desbloquear(): void
+    {
+        $this->bloqueadoEm = null;
+        $this->bloqueadoPor = null;
+    }
+
+    /**
+     * A situação atual do consentimento. Quem chama grava também o registro em `whatsapp_consentimento` (a prova),
+     * na mesma transação.
+     */
+    public function mudarConsentimento(TipoDeConsentimento $tipo): void
+    {
+        $this->consentimento = TipoDeConsentimento::Concedido === $tipo
+            ? SituacaoDoConsentimento::Concedido
+            : SituacaoDoConsentimento::Retirado;
+    }
+
+    /** O contato pediu ao escritório para não receber mensagens: sai do envio em massa (3.1); a conversa segue (B15). */
+    public function estaDescadastrado(): bool
+    {
+        return SituacaoDoConsentimento::Retirado === $this->consentimento;
     }
 
     public function getId(): ?int
