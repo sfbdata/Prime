@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B9 decididas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B10 decididas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -426,8 +426,8 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 |---|---|---|---|
 | 1.1 | M1.1 | Domínio, chave do Master desligada, liberação por escritório, módulo e permissão, aba no topo e menu lateral, `CofreDoWhatsapp`, `ClienteDaMeta` (interface e falso), tela **Conectar WhatsApp** (F11 a F13) com o aceite | M1: `whatsapp_conexao`, `whatsapp_configuracao`, permissão |
 | 1.2 | M1.1 e M1.4 | Embedded Signup de verdade, plano B no Master, desconectar, aba **Conexão** (C01 a C12: tabela só leitura, horário, automáticas, foto e nome do perfil) | nenhuma |
-| 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 na rota de baixar mídia ou anexo, se houver | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
-| 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem | nenhuma |
+| 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 na rota de baixar mídia ou anexo, se houver; receber áudio, localização, figurinha e reação (B10) | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
+| 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem; mostrar áudio (play, barra e duração), localização (cartão com alfinete e "Abrir no mapa", sem miniatura), figurinha solta e reação no canto do balão (B10) | nenhuma |
 | 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa**; respostas rápidas criadas, editadas e excluídas no próprio modal só pelo primário, e o atalho `/` na caixa de texto abrindo a lista que filtra ao digitar, para todos (B9) | M3: etiqueta, conversa_etiqueta, resposta_rapida |
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6); só "Apagar aqui, para a equipe", com teste de que "Apagar no celular do contato" continua fora (B7) | nenhuma |
 | 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
@@ -529,6 +529,10 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    de texto, o atalho `/` abre a lista, que filtra enquanto a pessoa digita. Todos usam; só o primário edita.
 10. **Mostrar áudio, localização, figurinha e reação recebidos** (o desenho não tem tela). Recomendo sim: áudio com
     player, localização como link, figurinha como imagem, reação como marca no balão.
+    **Aprovada pelo Samuel em 18/12, "como o WhatsApp mostra no celular":** áudio com botão play, barra de progresso
+    e duração; localização num cartão com alfinete, nome ou endereço e "Abrir no mapa" (sem miniatura de mapa, para
+    não depender de serviço externo); figurinha como imagem solta, sem balão; reação como emoji no canto de baixo do
+    balão. O recebimento entra no PR 2.1, e a exibição, no 2.2.
 11. **Texto do código do dia.** A boas-vindas diz "não pedimos código" e o aviso de segurança pede o código. Recomendo:
     "Nunca pedimos senha ou código de banco. O código do dia serve só para você conferir que é o escritório." (confirmar
     com o Farlei).
