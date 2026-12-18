@@ -25,7 +25,8 @@ use Psr\Clock\ClockInterface;
 /**
  * O primário troca a categoria e o texto de um modelo (B8). O nome e o idioma não mudam (a Meta não deixa).
  *
- * 1. Só o primário, só modelo do escritório e já registrado na Meta. Em análise não se edita (a Meta recusa).
+ * 1. Só o primário, só modelo do escritório e já registrado na Meta. Em análise não se edita (a Meta recusa). Modelo com
+ *    cabeçalho, rodapé ou botões também não: a edição manda só o texto e a Meta apagaria o resto.
  * 2. A Meta recebe primeiro; recusou, nada muda aqui. Aceitou, o modelo volta a pendente até a nova avaliação, e
  *    deixa de ser enviado até lá.
  */
@@ -48,6 +49,9 @@ final readonly class EditarModeloDoWhatsappUseCase
         $modelo = $this->modelos->doEscritorioPorId($tenant, $modeloId)
             ?? throw new PedidoRecusadoNoWhatsapp('Modelo não encontrado.');
         $metaId = $modelo->getMetaId() ?? throw new PedidoRecusadoNoWhatsapp('Este modelo ainda não chegou à Meta. Sincronize os modelos e tente de novo.');
+        if (!$modelo->temSoCorpo()) {
+            throw new PedidoRecusadoNoWhatsapp('Este modelo tem cabeçalho, rodapé ou botões, que só o WhatsApp Manager edita. Altere por lá e sincronize os modelos.');
+        }
         if (SituacaoDoModelo::Pendente === $modelo->getSituacao()) {
             throw new PedidoRecusadoNoWhatsapp('O modelo está em análise na Meta. Espere a resposta para editar.');
         }

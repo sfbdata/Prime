@@ -509,6 +509,12 @@ final class AuditavelCoberturaTest extends KernelTestCase
         \App\Whatsapp\Entity\ConsentimentoDoWhatsapp::class,
         \App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp::class,
         \App\Whatsapp\Entity\EventoRecebidoDoWhatsapp::class,
+        // Registro exportado e link do pacote do WhatsApp (PR 2.6): o registro já é o próprio rastro da exportação,
+        // gravado uma vez só (código, impressões, quem e quando), e cada exportação, pacote e download vai para a
+        // `whatsapp_trilha` no mesmo COMMIT. No audit_log, que sobrevive à purga, copiaria dado do contato (como no
+        // ContatoDoWhatsapp); o link guarda só a impressão do token e o contador de downloads.
+        \App\Whatsapp\Entity\RegistroExportadoDoWhatsapp::class,
+        \App\Whatsapp\Entity\LinkDeDownloadDoWhatsapp::class,
         // Cadastro facial do Ponto (M19.1): guarda o template biométrico cifrado, o IP e o navegador do aceite, que não
         // podem ir para o audit_log lido por quem administra, e os contadores de tentativa mudam a cada batida facial.
         // O rastro é a trilha encadeada do Ponto (facial_autorizada, facial_nao_autorizada, cadastro_facial_excluido),
