@@ -852,7 +852,16 @@
       const txt = (c.horasDesdeCliente === null || c.horasDesdeCliente === undefined)
         ? 'O cliente ainda não escreveu. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.'
         : 'A última mensagem do cliente foi há ' + c.horasDesdeCliente + ' horas. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.';
-      itens.push(aviso('waAviso', 'bi-clock-history', txt));
+      const avJan = aviso('waAviso', 'bi-clock-history', txt);
+      if (window.BJWhatsappModelos) {
+        const bm = el('button', 'waB2');
+        bm.type = 'button';
+        bm.appendChild(icone('bi-file-earmark-text'));
+        bm.appendChild(document.createTextNode('Usar modelo aprovado'));
+        bm.addEventListener('click', usarModelo);
+        avJan.appendChild(bm);
+      }
+      itens.push(avJan);
     }
     if (c.foraDoHorario) {
       // V5: só informa, não bloqueia o envio.
@@ -1070,6 +1079,37 @@
       estado.enviando = false;
       if (estado.selId === id) {
         estado.erro = 'Não foi possível enviar. Verifique a conexão e tente de novo.';
+        pintarCompositor();
+      }
+    });
+  }
+
+  // Modelo aprovado (PR 2.5b): o escolher (js/whatsapp/modelos.js) devolve os valores e a central envia e põe a mensagem.
+  function usarModelo() {
+    const id = estado.selId;
+    if (id === null || !window.BJWhatsappModelos || estado.enviandoModelo) {
+      return;
+    }
+    window.BJWhatsappModelos.escolher({ conversaId: id, contato: null }).then(function (r) {
+      if (!r || estado.enviandoModelo) {
+        return null;
+      }
+      // Um envio de modelo por vez: um segundo clique durante o POST não manda de novo.
+      estado.enviandoModelo = true;
+
+      return window.BJWhatsappModelos.enviar(id, r).finally(function () { estado.enviandoModelo = false; });
+    }).then(function (res) {
+      if (!res) {
+        return;
+      }
+      if (res.ok) {
+        if (estado.selId === id && res.mensagem && !estado.msgs.some(function (m) { return m.id === res.mensagem.id; })) {
+          estado.msgs.push(res.mensagem);
+          pintarMensagens(true);
+        }
+        carregarLista();
+      } else if (estado.selId === id) {
+        estado.erro = res.erro || 'Não foi possível enviar o modelo. Tente de novo.';
         pintarCompositor();
       }
     });

@@ -96,6 +96,11 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         self::assertNotNull($evento);
         self::assertSame(CategoriaDaTrilha::Envio, $evento->getCategoria());
         self::assertStringNotContainsString('Ana', (string) json_encode($evento->getDados()));
+        // A conversa sobe na lista da central com o texto preenchido, como na resposta de texto.
+        $this->em->refresh($conversa);
+        self::assertSame('Olá, Ana. Sua audiência é em 20/12.', $conversa->getUltimaMensagemResumo());
+        self::assertEquals($mensagem->getCriadaEm(), $conversa->getUltimaMensagemEm());
+        self::assertFalse($conversa->isNaoRespondida());
     }
 
     #[TestDox('Fora da janela, o modelo aprovado ainda sai: é ele que reabre a conversa')]
