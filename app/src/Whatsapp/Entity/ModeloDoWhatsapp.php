@@ -66,8 +66,9 @@ class ModeloDoWhatsapp implements TenantAware
     private ?\DateTimeImmutable $sincronizadoEm = null;
 
     /**
-     * Momento da última situação que valeu: o do aviso da Meta, ou o da edição e da sincronização (que leem ou mudam a
-     * situação na hora). Aviso mais velho que este é descartado (mesmo padrão da conexão, na 1.1).
+     * Momento (da Meta) do último aviso de situação aplicado: o aviso mais velho que este é descartado (mesmo padrão da
+     * conexão, na 1.1). Só o aviso grava a marca: a edição e a sincronização usam o relógio do servidor, que não se
+     * compara com o da Meta.
      */
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $situacaoDaMetaEm = null;
@@ -179,7 +180,6 @@ class ModeloDoWhatsapp implements TenantAware
         $this->situacao = SituacaoDoModelo::Pendente;
         $this->motivoDaRejeicao = null;
         $this->atualizadoEm = $agora;
-        $this->situacaoDaMetaEm = $agora;
     }
 
     /**
@@ -203,7 +203,6 @@ class ModeloDoWhatsapp implements TenantAware
         $this->componentes = $componentes;
         $this->motivoDaRejeicao = SituacaoDoModelo::Rejeitado === $situacao ? $motivoDaRejeicao : null;
         $this->sincronizadoEm = $agora;
-        $this->situacaoDaMetaEm = $agora;
     }
 
     /** O aviso `message_template_status_update` da Meta. */
