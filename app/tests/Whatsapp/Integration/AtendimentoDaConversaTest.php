@@ -327,6 +327,32 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         $marcar->executar($colaborador, $this->tenant, $id, $deLa->id, true);
     }
 
+    #[TestDox('Marcar a etiqueta já marcada não grava de novo; duas marcações ao mesmo tempo devolvem o estado pedido, sem erro 500')]
+    public function testMarcarEtiquetaDuasVezes(): void
+    {
+        $colaborador = $this->pessoa($this->tenant, 'colaborador');
+        $etiqueta = static::getContainer()->get(CriarEtiquetaUseCase::class)->executar($colaborador, $this->tenant, 'Prazo');
+        $marcar = static::getContainer()->get(MarcarEtiquetaNaConversaUseCase::class);
+        $id = (int) $this->conversa->getId();
+
+        $marcar->executar($colaborador, $this->tenant, $id, $etiqueta->id, true);
+        $marcar->executar($colaborador, $this->tenant, $id, $etiqueta->id, true);
+        $marcar->executar($colaborador, $this->tenant, $id, $etiqueta->id, false);
+        $marcar->executar($colaborador, $this->tenant, $id, $etiqueta->id, false);
+        self::assertCount(1, $this->eventosDaTrilha($this->tenant, 'etiqueta_aplicada'), 'marcar de novo não vira evento');
+        self::assertCount(1, $this->eventosDaTrilha($this->tenant, 'etiqueta_removida'), 'desmarcar de novo não vira evento');
+
+        // A outra tela marcou depois que esta carregou a conversa: a chave da ponte recusa a segunda gravação.
+        $conexao = $this->em->getConnection();
+        $conexao->executeStatement('INSERT INTO whatsapp_conversa_etiqueta (conversa_id, etiqueta_id) VALUES (?, ?)', [$id, $etiqueta->id]);
+
+        $saida = $marcar->executar($colaborador, $this->tenant, $id, $etiqueta->id, true);
+
+        self::assertSame([['id' => $etiqueta->id, 'nome' => 'Prazo']], $saida->paraJson()['etiquetas']);
+        self::assertSame(1, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_conversa_etiqueta WHERE conversa_id = ?', [$id]));
+        self::assertSame(1, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE tenant_id = ? AND acao = 'etiqueta_aplicada'", [$this->tenant->getId()]), 'a trilha não registra o que não foi gravado');
+    }
+
     private function agir(): AgirNaConversaUseCase
     {
         return static::getContainer()->get(AgirNaConversaUseCase::class);

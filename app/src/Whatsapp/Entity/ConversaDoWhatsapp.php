@@ -233,18 +233,24 @@ class ConversaDoWhatsapp implements TenantAware
      *
      * @throws \InvalidArgumentException a etiqueta é de outro escritório
      */
-    public function aplicarEtiqueta(EtiquetaDoWhatsapp $etiqueta): void
+    /** Devolve se a conversa mudou: marcar o que já está marcado não muda nada. */
+    public function aplicarEtiqueta(EtiquetaDoWhatsapp $etiqueta): bool
     {
         $this->exigirDoMesmoEscritorio($etiqueta);
-        if (!$this->etiquetas->contains($etiqueta)) {
-            $this->etiquetas->add($etiqueta);
+        if ($this->etiquetas->contains($etiqueta)) {
+            return false;
         }
+        $this->etiquetas->add($etiqueta);
+
+        return true;
     }
 
-    public function removerEtiqueta(EtiquetaDoWhatsapp $etiqueta): void
+    /** Devolve se a conversa mudou: desmarcar o que não está marcado não muda nada. */
+    public function removerEtiqueta(EtiquetaDoWhatsapp $etiqueta): bool
     {
         $this->exigirDoMesmoEscritorio($etiqueta);
-        $this->etiquetas->removeElement($etiqueta);
+
+        return $this->etiquetas->removeElement($etiqueta);
     }
 
     private function exigirAberta(): void
