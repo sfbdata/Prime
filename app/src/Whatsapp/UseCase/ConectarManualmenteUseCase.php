@@ -54,7 +54,7 @@ final class ConectarManualmenteUseCase
         $this->exigirPedidoValido($token, $wabaId, $phoneNumberId);
         $tenant = $this->escritorios->ativo($tenantId);
         $conexao = $this->conexoes->doEscritorioParaOMaster($tenant);
-        $this->passos->exigirNumeroDisponivel($tenant, $conexao, $phoneNumberId);
+        $this->passos->exigirNumeroDisponivel($tenant, $conexao, $phoneNumberId, $wabaId);
         $this->passos->exigirCofre();
 
         $acesso = new AcessoAMeta($phoneNumberId, $wabaId, $token);

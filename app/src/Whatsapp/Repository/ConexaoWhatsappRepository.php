@@ -43,12 +43,22 @@ class ConexaoWhatsappRepository extends ServiceEntityRepository
     /**
      * O número já é de OUTRO escritório? SQL direto, de propósito: o filtro de tenant da sessão esconderia a linha do
      * outro escritório, e a recusa só apareceria no flush, como violação do índice único. Sai só o sim ou não.
+     * Conexão desconectada não prende o número (o índice único da M1 vale só para as não desconectadas).
      */
     public function phoneNumberIdEmUsoPorOutroEscritorio(string $phoneNumberId, Tenant $tenant): bool
     {
         return false !== $this->getEntityManager()->getConnection()->fetchOne(
-            'SELECT 1 FROM whatsapp_conexao WHERE phone_number_id = ? AND tenant_id <> ?',
+            "SELECT 1 FROM whatsapp_conexao WHERE phone_number_id = ? AND tenant_id <> ? AND situacao <> 'desconectada'",
             [$phoneNumberId, (int) $tenant->getId()],
+        );
+    }
+
+    /** A conta (WABA) já está ligada a OUTRO escritório? Mesmo motivo e mesma regra da consulta do número. */
+    public function wabaIdEmUsoPorOutroEscritorio(string $wabaId, Tenant $tenant): bool
+    {
+        return false !== $this->getEntityManager()->getConnection()->fetchOne(
+            "SELECT 1 FROM whatsapp_conexao WHERE waba_id = ? AND tenant_id <> ? AND situacao <> 'desconectada'",
+            [$wabaId, (int) $tenant->getId()],
         );
     }
 

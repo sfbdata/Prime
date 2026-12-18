@@ -59,7 +59,7 @@ final class ConcluirCadastroNaMetaUseCase
         $this->primario->exigir($usuario, $tenant);
         $this->exigirPedidoValido($codigo, $wabaId, $phoneNumberId, $pin);
         $conexao = $this->conexaoAguardandoOCadastro($tenant);
-        $this->passos->exigirNumeroDisponivel($tenant, $conexao, $phoneNumberId);
+        $this->passos->exigirNumeroDisponivel($tenant, $conexao, $phoneNumberId, $wabaId);
         $this->passos->exigirCofre();
 
         $concedida = $this->passos->naMeta('trocarCodigoPorToken', fn (): ConexaoConcedida => $this->meta->trocarCodigoPorToken($codigo));

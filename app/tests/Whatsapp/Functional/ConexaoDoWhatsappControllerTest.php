@@ -127,6 +127,44 @@ final class ConexaoDoWhatsappControllerTest extends JusPrimeWebTestCase
         self::assertNull($this->conexaoDo($tenant)?->getTokenCifrado());
     }
 
+    #[TestDox('conta (WABA) que já é de outro escritório: 409 com a mensagem da conta, sem chamar a Meta')]
+    public function testContaDeOutroEscritorio(): void
+    {
+        $outro = $this->escritorio();
+        $this->conexaoConectada($outro, '3003');
+        $tenant = $this->escritorio();
+        $this->conexaoConectando($tenant, $this->entrarComoPrimario($tenant));
+
+        $this->postar('/whatsapp/conexao/concluir', self::CONCLUIR);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('Esta conta do WhatsApp Business já está conectada a outro escritório. Use a conta do seu escritório.', $this->json()['erro'] ?? null);
+        self::assertSame([], $this->meta->chamadas);
+        self::assertNull($this->conexaoDo($tenant)?->getTokenCifrado());
+    }
+
+    #[TestDox('número e conta de um escritório que já desconectou ficam livres: o outro escritório conecta com o falso da Meta')]
+    public function testNumeroDeEscritorioDesconectadoFicaLivre(): void
+    {
+        // O índice único do número só deixa de valer para as desconectadas quando a M1 do 1.1 ganhar a condição
+        // (pedido do Coordenador, 18/12). Até lá o banco recusa e o teste espera; depois ele passa a valer sozinho.
+        $definicao = (string) $this->em->getConnection()->fetchOne("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_whatsapp_conexao_phone_number_id'");
+        if (!str_contains(strtolower($definicao), 'desconectada')) {
+            self::markTestSkipped('O índice único do número ainda vale para as conexões desconectadas (M1 do 1.1).');
+        }
+        $outro = $this->escritorio();
+        $antiga = $this->conexaoConectada($outro);
+        $antiga->desconectar(null);
+        $this->em->flush();
+        $tenant = $this->escritorio();
+        $this->conexaoConectando($tenant, $this->entrarComoPrimario($tenant));
+
+        $this->postar('/whatsapp/conexao/concluir', self::CONCLUIR);
+
+        self::assertResponseIsSuccessful();
+        self::assertTrue((bool) $this->conexaoDo($tenant)?->estaConectada());
+    }
+
     #[TestDox('sem o aceite do termo (nenhuma conexão "conectando"): 409')]
     public function testSemAceite(): void
     {

@@ -56,13 +56,16 @@ final class PassosDaConexaoNaMeta
     }
 
     /**
-     * O número já é de outro escritório, ou esta conexão ainda guarda o token de OUTRO número (trocar o número é
-     * desconectar e conectar de novo): recusa antes de qualquer chamada à Meta.
+     * O número ou a conta (WABA) já está ligado a outro escritório, ou esta conexão ainda guarda o token de OUTRO
+     * número (trocar o número é desconectar e conectar de novo): recusa antes de qualquer chamada à Meta.
      */
-    public function exigirNumeroDisponivel(Tenant $tenant, ?ConexaoWhatsapp $conexao, string $phoneNumberId): void
+    public function exigirNumeroDisponivel(Tenant $tenant, ?ConexaoWhatsapp $conexao, string $phoneNumberId, string $wabaId): void
     {
         if ($this->conexoes->phoneNumberIdEmUsoPorOutroEscritorio($phoneNumberId, $tenant)) {
             throw new ConexaoNaoPermiteAAcao('whatsapp.conexao.recusa.numero_de_outro_escritorio');
+        }
+        if ($this->conexoes->wabaIdEmUsoPorOutroEscritorio($wabaId, $tenant)) {
+            throw new ConexaoNaoPermiteAAcao('whatsapp.conexao.recusa.conta_de_outro_escritorio');
         }
         if (null !== $conexao && null !== $conexao->getTokenCifrado() && $conexao->getPhoneNumberId() !== $phoneNumberId) {
             throw new ConexaoNaoPermiteAAcao('whatsapp.conexao.recusa.trocar_numero');

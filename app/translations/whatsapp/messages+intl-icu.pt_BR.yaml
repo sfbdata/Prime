@@ -17,6 +17,7 @@ whatsapp:
             meta: A Meta não concluiu o pedido. Tente de novo em alguns minutos.
             sem_aceite: Aceite os termos do WhatsApp antes de conectar o número.
             numero_de_outro_escritorio: Este número já está conectado a outro escritório.
+            conta_de_outro_escritorio: Esta conta do WhatsApp Business já está conectada a outro escritório. Use a conta do seu escritório.
             trocar_numero: Para trocar o número, desconecte o atual antes.
             nao_conectada: O WhatsApp deste escritório não está conectado.
             reconectar: O acesso guardado do WhatsApp não pôde ser lido. Conecte o número de novo.

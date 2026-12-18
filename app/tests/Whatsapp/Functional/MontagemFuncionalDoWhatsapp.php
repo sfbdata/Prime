@@ -153,11 +153,11 @@ trait MontagemFuncionalDoWhatsapp
         return $conexao;
     }
 
-    private function conexaoConectada(Tenant $tenant, string $phoneNumberId = '1001'): ConexaoWhatsapp
+    private function conexaoConectada(Tenant $tenant, string $phoneNumberId = '1001', string $wabaId = '2002'): ConexaoWhatsapp
     {
         $conexao = new ConexaoWhatsapp($tenant, OrigemDaConexao::CadastroMeta, null, null);
         $cifrado = $this->cofre->cifrar(self::TOKEN_DA_META, (int) $tenant->getId(), $phoneNumberId);
-        $conexao->concluir('+5561900000000', $phoneNumberId, '2002', $cifrado, CofreDoWhatsapp::VERSAO, 'Escritório de Teste');
+        $conexao->concluir('+5561900000000', $phoneNumberId, $wabaId, $cifrado, CofreDoWhatsapp::VERSAO, 'Escritório de Teste');
         $this->em->persist($conexao);
         $this->em->flush();
 
