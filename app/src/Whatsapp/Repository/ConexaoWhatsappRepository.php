@@ -46,6 +46,26 @@ class ConexaoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
+     * As conexões da conta da Meta (`waba_id`) que o aviso da conta citou (`entry.id`), de qualquer escritório: os
+     * avisos de conta, limite e modelos não trazem o `phone_number_id`. Mesma razão do {@see self::buscarPorPhoneNumberId()}:
+     * o webhook não tem sessão nem filtro de tenant, e o escritório sai da própria conexão.
+     *
+     * @return list<ConexaoWhatsapp>
+     */
+    public function daContaNaMeta(string $wabaId): array
+    {
+        /** @var list<ConexaoWhatsapp> $conexoes */
+        $conexoes = $this->createQueryBuilder('c')
+            ->andWhere('c.wabaId = :waba')
+            ->setParameter('waba', $wabaId)
+            ->orderBy('c.id')
+            ->getQuery()
+            ->getResult();
+
+        return $conexoes;
+    }
+
+    /**
      * O número já é de OUTRO escritório? SQL direto, de propósito: o filtro de tenant da sessão esconderia a linha do
      * outro escritório, e a recusa só apareceria no flush, como violação do índice único. Sai só o sim ou não.
      * Só conexão conectada ou suspensa prende o número: a mesma condição do índice único parcial da M1.
