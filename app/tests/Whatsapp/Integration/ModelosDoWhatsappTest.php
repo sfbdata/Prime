@@ -17,7 +17,7 @@ use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\CategoriaDoModelo;
 use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Exception\WhatsappDesconectado;
 use App\Whatsapp\Meta\FalhaNaMeta;
 use App\Whatsapp\Meta\ModeloNaMeta;
@@ -101,7 +101,7 @@ final class ModelosDoWhatsappTest extends KernelTestCase
             try {
                 $acao();
                 self::fail('Colaborador não pode mexer em modelo.');
-            } catch (SomenteOPrimario) {
+            } catch (SoOPrimarioConectaOWhatsappException) {
             }
         }
         self::assertSame([], $this->meta->chamadas);

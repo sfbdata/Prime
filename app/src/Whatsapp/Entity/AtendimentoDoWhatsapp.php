@@ -71,6 +71,22 @@ class AtendimentoDoWhatsapp implements TenantAware
         return null === $this->finalizadoEm;
     }
 
+    /** Quem pega o atendimento: só o primeiro conta (o "Assumir" e a troca de responsável são do PR 2.3). */
+    public function assumir(User $responsavel, \DateTimeImmutable $momento): void
+    {
+        if (null !== $this->responsavel) {
+            return;
+        }
+        $this->responsavel = $responsavel;
+        $this->assumidoEm ??= $momento;
+    }
+
+    /** A primeira resposta do escritório marca o tempo de resposta do atendimento; as seguintes não mudam nada. */
+    public function registrarResposta(\DateTimeImmutable $momento): void
+    {
+        $this->primeiraRespostaEm ??= $momento;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

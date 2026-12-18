@@ -220,6 +220,12 @@ class ConfiguracaoDeInteligencia implements TenantAware, Auditavel
         return $this->consentimentoEnvioExternoEm !== null && VersaoDoAceiteDaIa::cobreDocumentos($this->consentimentoVersao);
     }
 
+    /** O aceite foi dado com o texto que cita as conversas do WhatsApp (PR 2.7)? Sem aceite, não. */
+    public function aceiteCobreConversasDoWhatsapp(): bool
+    {
+        return $this->consentimentoEnvioExternoEm !== null && VersaoDoAceiteDaIa::cobreConversasDoWhatsapp($this->consentimentoVersao);
+    }
+
     public function getConsentimentoVersao(): int
     {
         return $this->consentimentoVersao;

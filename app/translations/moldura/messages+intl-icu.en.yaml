@@ -35,6 +35,7 @@ moldura:
             assinatura: Signature
             agenda: Calendar
             trabalho_externo: Field Work
+            whatsapp: WhatsApp
             painel: Dashboard
             ponto: Time Clock
             voto: Voting
@@ -75,6 +76,7 @@ moldura:
         push_processual: Case Push
         processos: Cases
         trabalho_externo: Field Work
+        whatsapp: WhatsApp
         selo_novo: NEW
         calculo: Calculation
         cobrancas: Collections
@@ -193,6 +195,7 @@ moldura:
             ponto_limpar_redes: Cleanup of time clock office networks (14 days)
             backup_vencer: Expired backups cleanup
             master_med_conferir: Daily check of the Med mirror
+            whatsapp_limpar_avisos: Cleanup of received WhatsApp notices (30 days)
             outra: Scheduled task
         dispensar: Dismiss
     # Email sending quota notice (layout/_globais/aviso_cota_de_envio)

@@ -49,6 +49,7 @@ final class VisibilidadeDaAnaliseDaPasta
             TipoDeAnalise::PerguntaLivre   => self::abasDoAgente($analise),
             TipoDeAnalise::ChatDaCentral   => [],
             TipoDeAnalise::AgrupamentoDoLote => [],
+            TipoDeAnalise::PerguntaDoWhatsapp => [],
         };
     }
 

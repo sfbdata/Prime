@@ -1,0 +1,48 @@
+/* WhatsApp, tela do escritório (desenho docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html). Valores
+   copiados do <style> e dos estilos em linha do desenho. Tudo vive sob `.wa-tela` / `.wa-body`, com os nomes de classe
+   do desenho: nenhum seletor global, nada herdado de .card/.btn do AdminLTE. Cada PR do WhatsApp acrescenta aqui os
+   componentes do desenho que passa a usar. */
+
+/* body do desenho: fundo #f3f6f8, Arial, texto #12242f */
+.wa-body .app-main { background: #f3f6f8; }
+.wa-body .app-content,
+.wa-body .app-content-header { background: transparent; }
+
+/* main do desenho: até 1560px, 18px em cima e 36px embaixo; o respiro lateral é o da moldura do sistema */
+.wa-tela { max-width: 1560px; margin: 0 auto; padding: 18px 0 36px; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.wa-tela a { color: #0a6fa0; }
+
+/* Topo do módulo */
+.wa-tela .waTopo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.wa-tela .waTopo h1 { margin: 0; font-size: clamp(24px, 3.2vw, 34px); font-weight: normal; color: #12242f; }
+
+/* Caixa e faixa de título */
+.wa-tela .waC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }
+.wa-tela .waH { background: #0a6fa0; color: #fff; padding: 10px 14px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+
+/* Conectar WhatsApp (section style="max-width:760px; overflow:hidden;") */
+.wa-tela .wa-conectar { max-width: 760px; overflow: hidden; }
+.wa-tela .wa-conectar-corpo { padding: 15px 18px; font-size: 13.5px; line-height: 1.6; color: #2a4150; }
+.wa-tela .wa-paragrafo { margin: 0 0 10px; }
+.wa-tela .wa-paragrafo-ultimo { margin: 0 0 14px; }
+.wa-tela .waL { display: block; font-size: 12px; color: #34505f; margin: 0 0 4px; }
+.wa-tela .wa-rotulo-numero { font-weight: bold; }
+.wa-tela .waIn { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid #d3dde4; border-radius: 3px; padding: 0 9px; font: inherit; font-size: 13px; background: #fff; color: #12242f; }
+.wa-tela .wa-numero { max-width: 300px; }
+.wa-tela .wa-termos { margin: 14px 0 4px; border-top: 1px solid #eef3f6; padding-top: 10px; }
+.wa-tela .waCheck { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; padding: 7px 0; margin: 0; font-weight: normal; cursor: pointer; }
+.wa-tela .waCheck input { margin: 3px 0 0; width: 16px; height: 16px; flex: 0 0 auto; cursor: pointer; }
+.wa-tela .waCheck input:disabled { cursor: not-allowed; }
+.wa-tela .waAviso { display: flex; gap: 9px; align-items: flex-start; background: #fff3cd; border: 1px solid #e0c36a; border-radius: 3px; padding: 9px 11px; font-size: 12.5px; color: #5a4100; margin: 0 0 8px; }
+.wa-tela .waAviso i { font-size: 15px; }
+.wa-tela .wa-aviso-aceite { margin-top: 12px; }
+.wa-tela .wa-acoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.wa-tela .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-tela .waB1:hover { background: #0b5f86; }
+.wa-tela .waB1:disabled { opacity: .45; cursor: not-allowed; }
+.wa-tela .waNota { font-size: 11.5px; color: #5b7383; }
+
+/* Estados do sistema que o desenho não tem (o protótipo não recusa e vai direto ao Atendimento): a recusa do servidor
+   e o aceite já registrado, esperando o cadastro na Meta. Mesma nota do desenho, com a cor do texto de alerta. */
+.wa-tela .wa-nota-erro { color: #a3232b; }
+.wa-tela .wa-registrado { display: flex; gap: 6px; align-items: center; margin-top: 10px; }

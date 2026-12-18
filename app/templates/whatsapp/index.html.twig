@@ -1,0 +1,83 @@
+{% extends 'base.html.twig' %}
+
+{#
+    WhatsApp pela API oficial da Meta, tela do escritório.
+    Desenho: docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html (spec docs/specs/whatsapp-api-oficial-1812.md;
+    mapa funcional e inventário na mesma pasta). O cabeçalho azul e a faixa de navegação do desenho são a moldura do
+    sistema (base.html.twig). Componentes e valores vêm do CSS do desenho (public/css/whatsapp.css), com os nomes de
+    classe do desenho sob `.wa-tela`, nunca do AdminLTE.
+    PR 1.1: o topo com o título e a tela "Conectar WhatsApp" (`semLigar`: F11, F12, F13 e os quatro termos de C02).
+    Os ganchos do PR 1.2 entram por include opcional: `_cadastro_meta` junto do botão F13 e `_aba_conexao` com o
+    número conectado.
+    PR 2.2: com o número conectado, a central de atendimento (`_central`, com a aba Conexão dentro dela).
+    Contexto: `central` (DadosDaCentralParaATela, nulo sem conexão ou para o Master que não é membro), `tela` (TelaDoWhatsappOutput), `termos` (chaves das 4 declarações), `erro`, `numero`, `termosMarcados`.
+#}
+
+{% block title %}{{ 'whatsapp.titulo'|trans }}{% endblock %}
+
+{% block body_class %}wa-body{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<link rel="stylesheet" href="{{ asset('css/whatsapp.css') }}">
+{% if central %}<link rel="stylesheet" href="{{ asset('css/whatsapp-central.css') }}">{% endif %}
+{% endblock %}
+
+{% block body %}
+{% set _digitos = numero|replace({' ': '', '+': '', '-': '', '(': '', ')': '', '.': ''})|length %}
+{% set _todos = true %}
+{% for _t in termos %}{% if _t not in termosMarcados %}{% set _todos = false %}{% endif %}{% endfor %}
+{% set _falta = not _todos ? 'whatsapp.conectar.falta_termos'|trans : (_digitos < 10 ? 'whatsapp.conectar.falta_numero'|trans : '') %}
+<div class="wa-tela" id="whatsapp">
+    <div class="waTopo">
+        <h1>{{ 'whatsapp.titulo'|trans }}</h1>
+    </div>
+
+    {% if tela.semLigar %}
+        <section class="waC wa-conectar">
+            <div class="waH"><i class="bi bi-whatsapp"></i>{{ 'whatsapp.conectar.titulo'|trans }}</div>
+            <form class="wa-conectar-corpo" method="post" action="{{ path('whatsapp_aceite') }}" data-whatsapp-conectar
+                  data-falta-termos="{{ 'whatsapp.conectar.falta_termos'|trans }}"
+                  data-falta-numero="{{ 'whatsapp.conectar.falta_numero'|trans }}">
+                <p class="wa-paragrafo">{{ 'whatsapp.conectar.paragrafo_finalidade'|trans }}</p>
+                <p class="wa-paragrafo">{{ 'whatsapp.conectar.paragrafo_termos'|trans }}</p>
+                <p class="wa-paragrafo wa-paragrafo-ultimo">{{ 'whatsapp.conectar.paragrafo_responsabilidade'|trans }}</p>
+                <label class="waL wa-rotulo-numero" for="wa-numero">{{ 'whatsapp.conectar.numero'|trans }}</label>
+                <input class="waIn wa-numero" id="wa-numero" name="numero" value="{{ numero }}" placeholder="+55 61 99999-0000"
+                       inputmode="tel" autocomplete="tel" maxlength="30"{{ tela.ehPrimario ? '' : ' disabled' }}>
+                <div class="wa-termos">
+                    {% for _t in termos %}
+                        <label class="waCheck"><input type="checkbox" name="termos[]" value="{{ _t }}"{{ _t in termosMarcados ? ' checked' : '' }}{{ tela.ehPrimario ? '' : ' disabled' }}><span>{{ ('whatsapp.conectar.termo.' ~ _t)|trans }}</span></label>
+                    {% endfor %}
+                </div>
+                <div class="waAviso wa-aviso-aceite"><i class="bi bi-info-circle"></i><span>{{ 'whatsapp.conectar.aviso'|trans }}</span></div>
+                <div class="wa-acoes">
+                    {% if tela.ehPrimario %}
+                        <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_aceite') }}">
+                        <button type="submit" class="waB1" data-whatsapp-cadastro data-url-aceite="{{ path('whatsapp_aceite') }}"{{ _falta is empty ? '' : ' disabled' }}><i class="bi bi-shield-check"></i>{{ 'whatsapp.conectar.botao'|trans }}</button>
+                        <span class="waNota{{ erro ? ' wa-nota-erro' : '' }}" data-whatsapp-falta aria-live="polite">{{ erro ?? _falta }}</span>
+                    {% else %}
+                        <span class="waNota{{ erro ? ' wa-nota-erro' : '' }}">{{ erro ?? 'whatsapp.conectar.so_primario'|trans }}</span>
+                    {% endif %}
+                </div>
+                {% if tela.conectando and tela.aceitoEm %}
+                    <div class="waNota wa-registrado"><i class="bi bi-check-circle"></i><span>{{ 'whatsapp.conectar.registrado'|trans({data: tela.aceitoEm|date('d/m/Y H:i'), nome: tela.aceitoPor ?? ''}) }}</span></div>
+                {% endif %}
+                {% if tela.ehPrimario %}
+                    {% include 'whatsapp/_cadastro_meta.html.twig' ignore missing %}
+                {% endif %}
+            </form>
+        </section>
+    {% elseif central %}
+        {% include 'whatsapp/_central.html.twig' %}
+    {% elseif tela.conectada and tela.ehPrimario %}
+        {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script src="{{ asset('js/whatsapp/conectar.js') }}" defer></script>
+{% if central %}<script src="{{ asset('js/central-dica.js') }}" defer></script><script src="{{ asset('js/whatsapp/central.js') }}" defer></script>{% endif %}
+{% endblock %}

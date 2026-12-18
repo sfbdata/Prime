@@ -231,7 +231,13 @@ class MensagemDoWhatsapp implements TenantAware
         }
     }
 
-    private static function textoValido(string $texto): string
+    /**
+     * O texto que a equipe escreveu, sem espaço nas pontas. Público para o UseCase recusar antes de abrir a transação:
+     * a exceção dentro dela fecharia o EntityManager da requisição.
+     *
+     * @throws \InvalidArgumentException vazio ou com mais de 4096 caracteres
+     */
+    public static function textoValido(string $texto): string
     {
         $texto = trim($texto);
         if ('' === $texto) {
@@ -388,6 +394,12 @@ class MensagemDoWhatsapp implements TenantAware
     public function isDeSeguranca(): bool
     {
         return $this->deSeguranca;
+    }
+
+    /** A mensagem traz um código com cara de código do dia (F64): a tela mostra se confere, venceu ou é golpe. */
+    public function marcarDeSeguranca(): void
+    {
+        $this->deSeguranca = true;
     }
 
     public function getApagadaEm(): ?\DateTimeImmutable

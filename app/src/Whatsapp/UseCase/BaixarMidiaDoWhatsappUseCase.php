@@ -60,7 +60,7 @@ final readonly class BaixarMidiaDoWhatsappUseCase
         }
         $tenant = $anexo->getTenant();
         $conexao = null === $tenant ? null : $this->conexoes->doEscritorio($tenant);
-        if (null === $conexao || !$conexao->estaConectada()) {
+        if (null === $conexao || !$conexao->recebeAvisos()) {
             $this->recusar($anexo, 'sem_conexao');
 
             return;
@@ -124,6 +124,18 @@ final readonly class BaixarMidiaDoWhatsappUseCase
             $this->recusar($anexo, 'meta_' . $falha->codigo);
 
             return null;
+        }
+    }
+
+    /**
+     * A fila desistiu do download (as tentativas acabaram, por exemplo com a Meta fora do ar): o anexo que ainda está
+     * baixando vira `falha`, com o motivo na trilha, em vez de ficar baixando para sempre.
+     */
+    public function desistir(int $anexoId): void
+    {
+        $anexo = $this->em->find(AnexoDoWhatsapp::class, $anexoId);
+        if ($anexo instanceof AnexoDoWhatsapp && SituacaoDoAnexo::Baixando === $anexo->getSituacao()) {
+            $this->recusar($anexo, 'tentativas_esgotadas');
         }
     }
 

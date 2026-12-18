@@ -8,18 +8,19 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Repository\UserTenantRepository;
 use App\Tenant\Service\RegraDosPrimarios;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 
 /**
- * A regra "só o primário" do WhatsApp (spec whatsapp-api-oficial-1812, §5): qualquer primário do escritório, com
- * vínculo ativo (B3), não só o titular. Sem sessão: serve o controller, o caso de uso e o worker. Molde:
+ * A guarda das ações "do primário" no WhatsApp (spec whatsapp-api-oficial-1812, §5 e B3): qualquer usuário primário do
+ * escritório, com vínculo ativo ({@see RegraDosPrimarios::ehPrimario()}), não só o titular. O Master sem vínculo de
+ * primário não passa: o papel dele no WhatsApp para em ligar a chave e liberar o escritório. Molde:
  * {@see \App\Integracao\Service\PrimarioDoEscritorio}.
  */
-final readonly class PrimarioDoWhatsapp
+final class PrimarioDoWhatsapp
 {
     public function __construct(
-        private UserTenantRepository $vinculos,
-        private RegraDosPrimarios $regraDosPrimarios,
+        private readonly UserTenantRepository $vinculos,
+        private readonly RegraDosPrimarios $regraDosPrimarios,
     ) {
     }
 
@@ -27,14 +28,14 @@ final readonly class PrimarioDoWhatsapp
     {
         $vinculo = $this->vinculos->findAtivoPorUserETenant($usuario, $tenant);
 
-        return null !== $vinculo && $this->regraDosPrimarios->ehPrimario($vinculo);
+        return $vinculo !== null && $this->regraDosPrimarios->ehPrimario($vinculo);
     }
 
-    /** @throws SomenteOPrimario */
+    /** @throws SoOPrimarioConectaOWhatsappException */
     public function exigir(User $usuario, Tenant $tenant): void
     {
         if (!$this->ehPrimario($usuario, $tenant)) {
-            throw new SomenteOPrimario();
+            throw new SoOPrimarioConectaOWhatsappException();
         }
     }
 }

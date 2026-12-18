@@ -175,8 +175,10 @@ inteligencia:
             push: 'no Resumir com IA do Push: as publicações do DJEN e as movimentações do Datajud dos processos vinculados (data, tipo, tribunal, órgão e texto);'
             analise_anterior: o resumo da análise anterior feita pela própria IA na mesma pasta, reenviado para que ela não se repita;
             documentos: 'no Ler documentos da pasta: o conteúdo dos arquivos PDF e imagem que a pessoa escolher, até 3 por vez, com o nome de cada um.'
+            whatsapp: 'no Perguntar ao Claude do WhatsApp: as mensagens recentes da conversa aberta (texto do contato e do escritório, com o primeiro nome do contato), sem as notas internas e sem os anexos.'
             fim: 'O financeiro só é enviado quando quem pede a análise pode vê-lo. Dados pessoais (CPF, CNPJ, telefone e e-mail) são mascarados por padrão. Processos em segredo de justiça nunca são enviados.'
         aceite_documentos: 'O texto do aceite mudou em 24/10/2026 e passou a citar a leitura dos documentos escolhidos. Salve com a IA ligada para renovar o aceite; até lá, a IA não lê documentos.'
+        aceite_whatsapp: 'O texto do aceite mudou em 18/12/2026 e passou a citar as conversas do WhatsApp. Salve com a IA ligada para renovar o aceite; até lá, a IA não lê conversas do WhatsApp.'
         consentimento: 'Aceite registrado em {quando}.'
         consentimento_por: 'Aceite registrado em {quando} por {nome}.'
         cotas: As cotas contam todo pedido feito no escritório, inclusive os que falharam.

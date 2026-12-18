@@ -26,7 +26,7 @@ use App\Whatsapp\Enum\SituacaoDoConsentimento;
 use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Meta\FalhaNaMeta;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
@@ -241,7 +241,7 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
     {
         $conversa = $this->conversa('-1 hour');
 
-        $this->expectException(SomenteOPrimario::class);
+        $this->expectException(SoOPrimarioConectaOWhatsappException::class);
         $this->bloqueio()->bloquear($this->colaboradorDe($this->tenant), $this->tenant, (int) $conversa->getId());
     }
 

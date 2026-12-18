@@ -72,6 +72,7 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         'src/AssinaturaEletronica/Service/PdfNoTemporario.php'     => 'grava os pedaços do PDF final num arquivo da AreaTemporariaPrivada (liberada no finally) e, para o selo, mede, lê e regrava só esse arquivo da área; quem guarda é o armazenamento',
         'src/AssinaturaEletronica/Service/LogoDaBluejusNoPdf.php'  => 'logo estático da BlueJus no PDF com selo (public/images/assinatura), não arquivo de usuário',
         'src/Ponto/Service/ImagemDoComprovante/TelaDoComprovante.php' => 'GD gera os bytes em memória (destino null); o comprovante não é gravado, sai direto na resposta do download',
+        'src/Whatsapp/Meta/ClienteDaMetaHttp.php'                  => 'baixa a mídia da Meta por stream para o temporário que quem chama entrega (com limite de bytes); quem guarda é o armazenamento',
         'src/Comercial/Controller/CampanhaDoMasterController.php'  => 'só lê o upload em trânsito da imagem; quem grava é o armazenamento',
         'src/Inteligencia/Juridico/CatalogoDeQuestoesJuridicas.php' => 'catálogo do repositório (config/inteligencia), não arquivo de usuário',
         'src/Inteligencia/Juridico/DocumentosJuridicosAtuais.php'   => 'modelos do repositório (resources/legal), não arquivo de usuário',
@@ -119,8 +120,8 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         'src/Voto/Service/DocxDaMinuta.php' => 'ZipArchive e leitura do .docx da minuta só dentro da AreaTemporariaPrivada (apagada no finally); o modelo do usuário chega em bytes e nunca é guardado',
         'src/Voto/Service/JuntadorDoEditalAoPdf.php' => 'Ghostscript (ExecucaoDoGhostscript) e leitura do PDF juntado só dentro da AreaTemporariaPrivada (apagada no finally); o edital sai do armazenamento por chave e o resultado nunca é guardado',
         'src/Voto/Service/GuiaDoEleitor.php' => 'só lê os dois guias em PDF do repositório (resources/voto), anexos do e-mail do link; não é arquivo de usuário',
+        'src/Whatsapp/Meta/ClienteDaMetaHttp.php' => 'baixa a mídia da Meta no temporário que o chamador entrega (AreaTemporariaPrivada) e lê a foto do perfil na AreaTemporariaPrivada do chamador para subir à Meta (a foto mora só na Meta, A20); quem grava no acervo é o armazenamento',
         'src/Voto/Service/ImagemDoResumoDoResultado.php' => 'PNG em memória (imagepng sem caminho, capturado por buffer) e fontes do sistema, sem arquivo do usuário',
-        'src/Whatsapp/Meta/ClienteDaMetaHttp.php' => 'baixa a mídia da Meta em pedaços para o caminho que o BaixarMidiaDoWhatsappUseCase dá, dentro da AreaTemporariaPrivada (apagada no finally); o arquivo guardado sai do armazenamento por chave',
         // Falso positivo do regex: método chamado `link()`, que casa com a função `link(` do PHP. Não tocam o disco.
         'src/Agenda/Service/AvisoDoCompromisso.php'                => 'falso positivo: método link()',
         'src/Auth/Controller/SuporteEntradaController.php'         => 'falso positivo: método link()',

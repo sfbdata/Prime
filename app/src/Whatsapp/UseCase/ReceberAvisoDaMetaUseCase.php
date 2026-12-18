@@ -20,6 +20,7 @@ use App\Whatsapp\Repository\ContatoDoWhatsappRepository;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\EventoRecebidoDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
+use App\Whatsapp\Service\CodigoDoDia;
 use App\Whatsapp\Service\NumeracaoDeAtendimentos;
 use App\Whatsapp\Webhook\EntradaDoAviso;
 use App\Whatsapp\Webhook\MensagemRecebida;
@@ -41,6 +42,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * 3. Mensagem do cliente: acha ou cria o contato (telefone normalizado ou BSUID), a conversa e o atendimento aberto
  *    (abrir um atendimento reabre a conversa), grava a mensagem e, se tem arquivo, o anexo `baixando` e o pedido de
  *    download na fila. O pedido vai pelo transporte doctrine, na MESMA transação: só existe se a mensagem existir.
+ *    Texto com um código do dia (CodigoDoDia::estaNoTexto) marca a mensagem de segurança (F64).
  * 4. Carimbo (enviada, entregue, lida, falha): só na mensagem do mesmo escritório, e só para a frente.
  *
  * O escritório vai explícito em toda consulta: o worker não tem sessão e o filtro de tenant está desligado.
@@ -59,6 +61,7 @@ final readonly class ReceberAvisoDaMetaUseCase
         private MessageBusInterface $bus,
         private ClockInterface $relogio,
         private LoggerInterface $logger,
+        private CodigoDoDia $codigoDoDia,
     ) {
     }
 
@@ -93,7 +96,7 @@ final readonly class ReceberAvisoDaMetaUseCase
     private function conexaoDe(EntradaDoAviso $entrada): ?ConexaoWhatsapp
     {
         $conexao = $this->conexoes->buscarPorPhoneNumberId($entrada->phoneNumberId);
-        if (null === $conexao || $conexao->getWabaId() !== $entrada->wabaId || !$conexao->estaConectada()) {
+        if (null === $conexao || $conexao->getWabaId() !== $entrada->wabaId || !$conexao->recebeAvisos()) {
             $this->logger->notice('Aviso do WhatsApp para número sem conexão ativa descartado.', [
                 'phone_number_id' => $entrada->phoneNumberId,
             ]);
@@ -132,6 +135,9 @@ final readonly class ReceberAvisoDaMetaUseCase
             $recebida->localizacao,
             $recebida->reageAWamid,
         );
+        if (null !== $recebida->texto && $this->codigoDoDia->estaNoTexto($tenant, $recebida->texto, $recebida->momento)) {
+            $mensagem->marcarDeSeguranca();
+        }
         $this->em->persist($mensagem);
         $conversa->receberDoCliente($recebida->momento, $this->resumo($recebida));
 
