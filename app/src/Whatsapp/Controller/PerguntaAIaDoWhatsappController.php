@@ -29,10 +29,19 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * As travas do WhatsApp (chave, liberação, módulo e a B5, sem passe de Master) e a visibilidade da conversa (B4) ficam no
  * UseCase, que as confere com o escritório explícito; aqui só a sessão, o CSRF e a tradução das recusas em status.
+ *
+ * `pergunta` e `_token` que não são texto (um JSON com lista ou objeto no lugar) respondem 422 antes de tudo (auditoria
+ * de 18/12/2026, B13): a conversão para texto daria "Array to string conversion" e 500.
+ *
+ * A tela que vier a mostrar a `resposta` e os `pontos` desta rota (o botão ainda não existe) tem de pô-los com
+ * `textContent`, nunca com `innerHTML`: são texto do modelo de I.A., que leu mensagens escritas pelo cliente (B14).
  */
 #[Route('/whatsapp/central')]
 final class PerguntaAIaDoWhatsappController extends AbstractController
 {
+    /** O motivo da recusa de `pergunta` ou `_token` que não são texto (B13). */
+    public const ENTRADA_INVALIDA = 'entrada_invalida';
+
     public function __construct(
         private readonly TenantContext $tenantContext,
         private readonly RateLimiterFactoryInterface $inteligenciaSolicitarLimiter,
@@ -47,13 +56,16 @@ final class PerguntaAIaDoWhatsappController extends AbstractController
         if (!$usuario instanceof User || null === $tenant) {
             throw $this->createAccessDeniedException();
         }
-        $corpo = $this->corpo($request);
+        $corpo = self::corpo($request);
         if (null === $corpo) {
+            return self::recusa(self::ENTRADA_INVALIDA, 'Pedido inválido. Recarregue a página e tente de novo.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if (!$this->isCsrfTokenValid(CentralDoWhatsappController::CSRF, $corpo['_token'] ?? '')) {
             return self::recusa('sessao_expirada', 'Sua sessão expirou. Recarregue a página.', Response::HTTP_FORBIDDEN);
         }
 
         try {
-            $resposta = $perguntar->executar($usuario, $tenant, $id, (string) ($corpo['pergunta'] ?? ''), $this->limitadorDe($usuario));
+            $resposta = $perguntar->executar($usuario, $tenant, $id, $corpo['pergunta'] ?? '', $this->limitadorDe($usuario));
         } catch (\Throwable $e) {
             return self::recusaDe($e);
         }
@@ -99,18 +111,28 @@ final class PerguntaAIaDoWhatsappController extends AbstractController
     }
 
     /**
-     * O corpo JSON do POST, com o token CSRF da central conferido; `null` quando o token não vale.
+     * O token e a pergunta do corpo do POST (JSON ou formulário); `null` quando um dos dois veio sem ser texto (B13).
      *
-     * @return array<string, mixed>|null
+     * @return array{_token?: string, pergunta?: string}|null
      */
-    private function corpo(Request $request): ?array
+    private static function corpo(Request $request): ?array
     {
         try {
             $corpo = $request->toArray();
         } catch (\Throwable) {
             $corpo = $request->request->all();
         }
+        $lido = [];
+        foreach (['_token', 'pergunta'] as $campo) {
+            if (!\array_key_exists($campo, $corpo)) {
+                continue;
+            }
+            if (!\is_string($corpo[$campo])) {
+                return null;
+            }
+            $lido[$campo] = $corpo[$campo];
+        }
 
-        return $this->isCsrfTokenValid(CentralDoWhatsappController::CSRF, (string) ($corpo['_token'] ?? '')) ? $corpo : null;
+        return $lido;
     }
 }

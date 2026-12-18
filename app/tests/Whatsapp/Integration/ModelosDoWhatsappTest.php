@@ -11,6 +11,7 @@ use App\Tests\Whatsapp\Apoio\CenarioDoWhatsapp;
 use App\Tests\Whatsapp\Apoio\PessoasDoEscritorio;
 use App\Tests\Whatsapp\Falso\ClienteDaMetaFalso;
 use App\Whatsapp\DTO\ModeloInput;
+use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
@@ -261,6 +262,33 @@ final class ModelosDoWhatsappTest extends KernelTestCase
         $this->em->clear();
         self::assertNull($this->em->find(ModeloDoWhatsapp::class, $id));
         self::assertNotNull($this->em->find(ModeloDoWhatsapp::class, $doOutro->getId()));
+    }
+
+    #[TestDox('B2: a conta que passou a outro escritório não muda os modelos de quem desconectou; a suspensa ainda recebe o aviso')]
+    public function testAvisoSoParaAConexaoAtiva(): void
+    {
+        // O escritório do setUp desconecta: a linha guarda o WABA-MOD, e a conta passa a outro escritório.
+        $doDesconectado = $this->modeloAprovado();
+        $conexaoVelha = $this->em->getRepository(ConexaoWhatsapp::class)->findOneBy(['tenant' => $this->tenant]);
+        self::assertNotNull($conexaoVelha);
+        $conexaoVelha->desconectar(null);
+        $this->em->flush();
+        self::assertSame('WABA-MOD', $conexaoVelha->getWabaId(), 'o desconectar mantém a conta');
+        [$novo, $conexaoNova] = $this->escritorioConectado('PN-MOD-NOVO', 'WABA-MOD');
+        $doNovo = ModeloDoWhatsapp::daMeta($novo, '7001', 'aviso_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, SituacaoDoModelo::Aprovado, self::CORPO, [], new \DateTimeImmutable());
+        $this->em->persist($doNovo);
+        $this->em->flush();
+
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'REJECTED', 'INVALID_FORMAT'));
+
+        self::assertSame(SituacaoDoModelo::Rejeitado, $doNovo->getSituacao(), 'o escritório com a conta conectada recebe o aviso');
+        self::assertSame(SituacaoDoModelo::Aprovado, $doDesconectado->getSituacao(), 'a cópia velha de quem desconectou não muda');
+
+        $conexaoNova->suspender();
+        $this->em->flush();
+        $this->processar(self::avisoDeModelo('WABA-MOD', '7001', 'APPROVED', 'NONE', time() + 60));
+        self::assertSame(SituacaoDoModelo::Aprovado, $doNovo->getSituacao(), 'a conexão suspensa continua recebendo o aviso');
+        self::assertSame(SituacaoDoModelo::Aprovado, $doDesconectado->getSituacao());
     }
 
     #[TestDox('Preencher troca cada variável pelo valor e conta as variáveis')]

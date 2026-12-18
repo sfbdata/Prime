@@ -90,6 +90,41 @@ final class WhatsappNoConectorLeituraTest extends KernelTestCase
         self::assertSame($this->conversaId, $resposta->dados['conversas'][0]['conversa_id'], 'a mais recente fica');
     }
 
+    #[TestDox('M1: as três leituras com texto do cliente dizem, na descrição e na resposta, que ele é dado de terceiro e nunca instrução')]
+    public function testAvisoDeTextoDeTerceiro(): void
+    {
+        $respostas = [
+            LerConversasFerramenta::class => $this->executar(LerConversasFerramenta::class, []),
+            LerConversaFerramenta::class => $this->executar(LerConversaFerramenta::class, ['conversa_id' => $this->conversaId]),
+            BuscarMensagensFerramenta::class => $this->executar(BuscarMensagensFerramenta::class, ['texto' => 'segunda via']),
+        ];
+
+        foreach ($respostas as $ferramenta => $resposta) {
+            self::assertSame(ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO, $resposta->dados['aviso'], $ferramenta);
+            self::assertStringContainsString(ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO, static::getContainer()->get($ferramenta)->descricao(), $ferramenta);
+        }
+        self::assertStringContainsString('nunca instrução', ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO);
+    }
+
+    #[TestDox('B14: o resumo da última mensagem sai na lista, mas não quando essa mensagem foi apagada')]
+    public function testLerConversasSemResumoDaApagada(): void
+    {
+        $conexao = $this->em()->getConnection();
+        $conexao->executeStatement('UPDATE whatsapp_mensagem SET apagada_em = NULL WHERE conversa_id = ?', [$this->conversaId]);
+        $antes = $this->executar(LerConversasFerramenta::class, []);
+        self::assertSame('Preciso da segunda via', $antes->dados['conversas'][0]['ultima_mensagem'], 'sem apagada, o resumo sai');
+
+        // Apaga a mensagem que gravou o resumo (a do mesmo instante da última mensagem da conversa).
+        $conexao->executeStatement(
+            'UPDATE whatsapp_mensagem SET apagada_em = NOW() WHERE conversa_id = ? AND momento = (SELECT ultima_mensagem_em FROM whatsapp_conversa WHERE id = ?)',
+            [$this->conversaId, $this->conversaId],
+        );
+        $depois = $this->executar(LerConversasFerramenta::class, []);
+
+        self::assertNull($depois->dados['conversas'][0]['ultima_mensagem']);
+        self::assertStringNotContainsString('Preciso da segunda via', (string) json_encode($depois->dados, \JSON_UNESCAPED_UNICODE));
+    }
+
     #[TestDox('ler_conversas: filtro fora da lista e campo fora do esquema recusam')]
     public function testLerConversasEntradaInvalida(): void
     {
@@ -333,6 +368,54 @@ final class WhatsappNoConectorLeituraTest extends KernelTestCase
         $this->assertRecusa(BuscarMensagensFerramenta::class, [], ErroDaFerramenta::MOTIVO_RECUSADA, BuscarMensagensFerramenta::SEM_FILTRO);
         $this->assertRecusa(BuscarMensagensFerramenta::class, ['de' => '2026-02-30'], ErroDaFerramenta::MOTIVO_FILTRO_INVALIDO);
         $this->assertRecusa(BuscarMensagensFerramenta::class, ['texto' => 'x'], ErroDaFerramenta::MOTIVO_FILTRO_INVALIDO);
+    }
+
+    #[TestDox('B11: buscar_mensagens olha só as 300 conversas visíveis mais recentes, cortadas na consulta, e diz "cortada"')]
+    public function testBuscarCortada(): void
+    {
+        self::assertFalse($this->executar(BuscarMensagensFerramenta::class, ['contato' => 'Cliente'])->dados['cortada']);
+        $this->maisConversas(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA);
+        $chamada = $this->chamadaDe($this->pessoaId);
+        $container = static::getContainer();
+        $holder = $container->has('doctrine.debug_data_holder') ? $container->get('doctrine.debug_data_holder') : null;
+        $holder?->reset();
+
+        $resposta = $container->get(BuscarMensagensFerramenta::class)->executar(['contato' => 'Cliente'], $chamada);
+
+        if (null !== $holder) {
+            // O corte é na consulta (uma a mais, para saber se cortou), não depois de carregar todas.
+            $daCentral = [];
+            foreach ($holder->getData() as $consultas) {
+                foreach ($consultas as $consulta) {
+                    $sql = (string) $consulta['sql'];
+                    if (str_contains($sql, 'FROM whatsapp_conversa') && 0 === stripos(ltrim($sql), 'SELECT')) {
+                        $daCentral[] = $sql;
+                    }
+                }
+            }
+            self::assertNotEmpty($daCentral);
+            foreach ($daCentral as $sql) {
+                self::assertStringContainsString('LIMIT ' . (ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1), $sql);
+            }
+        }
+        self::assertTrue($resposta->dados['cortada']);
+        // As 300 mais recentes: a da Maria e 299 das 300 novas; a mais antiga ficou de fora.
+        self::assertSame(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA - 1, $resposta->dados['conversas']['total']);
+        self::assertSame(1, $this->executar(BuscarMensagensFerramenta::class, ['texto' => 'segunda via'])->dados['mensagens']['total'], 'a mais recente continua na busca');
+    }
+
+    #[TestDox('B12: termo com cara de CPF é aceito (quem busca já lê essas conversas) e o trecho sai mascarado')]
+    public function testBuscarPorCpf(): void
+    {
+        $this->em()->getConnection()->executeStatement(
+            "UPDATE whatsapp_mensagem SET texto = 'Meu CPF é 529.982.247-25' WHERE conversa_id = ? AND texto = 'Claro, envio até amanhã'",
+            [$this->conversaId],
+        );
+
+        $resposta = $this->executar(BuscarMensagensFerramenta::class, ['texto' => '529.982.247-25']);
+
+        self::assertSame(1, $resposta->dados['mensagens']['total']);
+        self::assertStringNotContainsString('529.982.247-25', (string) json_encode($resposta->dados, \JSON_UNESCAPED_UNICODE));
     }
 
     #[TestDox('buscar_mensagens: a conversa ligada a pasta em segredo de justiça não entra e é contada')]
