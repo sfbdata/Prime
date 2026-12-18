@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Whatsapp\UseCase;
+
+use App\Entity\Auth\User;
+use App\Entity\Tenant\Tenant;
+use App\Whatsapp\DTO\RespostaRapidaOutput;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
+use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
+use App\Whatsapp\Exception\SoOPrimarioEditaException;
+use App\Whatsapp\Repository\RespostaRapidaDoWhatsappRepository;
+use App\Whatsapp\Service\PapelNaTrilha;
+use App\Whatsapp\Service\PrimarioDoWhatsapp;
+use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Criar resposta rápida no modal "Respostas rápidas" (B9): só o primário. O atalho começa com a barra, tem de 2 a 30
+ * caracteres (letras minúsculas, números, hífen e sublinhado) e é único no escritório; título de 1 a 80 caracteres;
+ * texto não vazio. A criação vai para a trilha, na categoria de configuração, sem o texto.
+ */
+final readonly class CriarRespostaRapidaUseCase
+{
+    public function __construct(
+        private EntityManagerInterface $em,
+        private RespostaRapidaDoWhatsappRepository $respostas,
+        private PrimarioDoWhatsapp $primario,
+        private TrilhaDoWhatsapp $trilha,
+        private PapelNaTrilha $papel,
+        private ClockInterface $relogio,
+    ) {
+    }
+
+    /**
+     * @throws SoOPrimarioEditaException
+     * @throws DadoInvalidoNoWhatsappException
+     */
+    public function executar(User $usuario, Tenant $tenant, string $atalho, string $titulo, string $texto): RespostaRapidaOutput
+    {
+        if (!$this->primario->ehPrimario($usuario, $tenant)) {
+            throw new SoOPrimarioEditaException();
+        }
+        $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
+        $resposta = new RespostaRapidaDoWhatsapp($tenant, $atalho, $titulo, $texto, $usuario, $agora);
+        if ($this->respostas->atalhoEmUso($tenant, $resposta->getAtalho())) {
+            throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.resposta_atalho_repetido');
+        }
+
+        return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $resposta): RespostaRapidaOutput {
+            $this->respostas->salvar($resposta, flush: true);
+            $this->trilha->acrescentar(
+                $tenant,
+                CategoriaDaTrilha::Configuracao,
+                'resposta_rapida_criada',
+                ['resposta_id' => $resposta->getId(), 'atalho' => $resposta->getAtalho()],
+                $usuario,
+                $this->papel->de($usuario, $tenant),
+            );
+            $this->em->flush();
+
+            return RespostaRapidaOutput::daResposta($resposta);
+        });
+    }
+}

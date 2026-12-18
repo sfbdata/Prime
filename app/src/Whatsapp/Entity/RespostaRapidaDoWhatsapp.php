@@ -64,12 +64,19 @@ class RespostaRapidaDoWhatsapp implements TenantAware, Auditavel
         $this->editar($atalho, $titulo, $texto, $por, $momento);
     }
 
-    /** @throws DadoInvalidoNoWhatsappException */
+    /**
+     * Confere os três campos antes de trocar qualquer um: a recusa não deixa a resposta pela metade.
+     *
+     * @throws DadoInvalidoNoWhatsappException
+     */
     public function editar(string $atalho, string $titulo, string $texto, ?User $por, \DateTimeImmutable $momento): void
     {
-        $this->atalho = self::normalizarAtalho($atalho);
-        $this->titulo = self::exigirTitulo($titulo);
-        $this->texto = self::exigirTexto($texto);
+        $atalho = self::normalizarAtalho($atalho);
+        $titulo = self::exigirTitulo($titulo);
+        $texto = self::exigirTexto($texto);
+        $this->atalho = $atalho;
+        $this->titulo = $titulo;
+        $this->texto = $texto;
         $this->atualizadaPor = $por;
         $this->atualizadaEm = $momento;
     }

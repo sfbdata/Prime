@@ -8,6 +8,7 @@ use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -24,6 +25,42 @@ class ConversaDoWhatsappRepository extends ServiceEntityRepository
     public function doContato(ContatoDoWhatsapp $contato): ?ConversaDoWhatsapp
     {
         return $this->findOneBy(['contato' => $contato, 'tenant' => $contato->getTenant()]);
+    }
+
+    /**
+     * Os ids das conversas não lidas do escritório (alias `$c`), para quem chama restringir à visibilidade da pessoa
+     * ({@see \App\Whatsapp\Service\VisibilidadeDasConversas::restringir()}) antes de executar (PR 2.3).
+     */
+    public function consultaDasNaoLidas(Tenant $tenant, string $c): QueryBuilder
+    {
+        return $this->createQueryBuilder($c)
+            ->select($c . '.id')
+            ->andWhere($c . '.tenant = :tenant')
+            ->andWhere($c . '.lida = false')
+            ->setParameter('tenant', $tenant);
+    }
+
+    /**
+     * Marca como lidas as conversas da lista, só se forem do escritório. Devolve quantas mudaram.
+     *
+     * @param list<int> $ids
+     */
+    public function marcarLidas(Tenant $tenant, array $ids): int
+    {
+        if ([] === $ids) {
+            return 0;
+        }
+
+        return (int) $this->getEntityManager()->createQueryBuilder()
+            ->update(ConversaDoWhatsapp::class, 'c')
+            ->set('c.lida', 'true')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('c.id IN (:ids)')
+            ->andWhere('c.lida = false')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->execute();
     }
 
     /** A conversa pelo id, só se for do escritório (o filtro de tenant não basta no worker). */

@@ -25,9 +25,12 @@ class RespostaRapidaDoWhatsappRepository extends ServiceEntityRepository
         return $this->findOneBy(['id' => $id, 'tenant' => $tenant]);
     }
 
-    public function peloAtalho(Tenant $tenant, string $atalho): ?RespostaRapidaDoWhatsapp
+    /** O atalho já é de outra resposta do escritório (a `$exceto` é a que está sendo editada). */
+    public function atalhoEmUso(Tenant $tenant, string $atalho, ?RespostaRapidaDoWhatsapp $exceto = null): bool
     {
-        return $this->findOneBy(['tenant' => $tenant, 'atalho' => $atalho]);
+        $dona = $this->findOneBy(['tenant' => $tenant, 'atalho' => $atalho]);
+
+        return null !== $dona && $dona !== $exceto;
     }
 
     /**
