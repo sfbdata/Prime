@@ -286,7 +286,7 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         $tenantId = $this->tenant->getId();
         // A outra tela gravou "Prazo" depois que esta consultou o nome: a consulta não viu e o índice recusa a gravação.
         $conexao->executeStatement("INSERT INTO whatsapp_etiqueta (tenant_id, nome, criada_em) VALUES (?, 'Prazo', NOW())", [$tenantId]);
-        $consultaAtrasada = new class(static::getContainer()->get(ManagerRegistry::class)) extends EtiquetaDoWhatsappRepository {
+        $consultaAtrasada = new class (static::getContainer()->get(ManagerRegistry::class)) extends EtiquetaDoWhatsappRepository {
             public function peloNome(Tenant $tenant, string $nome): ?EtiquetaDoWhatsapp
             {
                 return null;
