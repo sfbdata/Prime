@@ -28,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -55,17 +56,22 @@ final class ConexaoDoWhatsappController extends AbstractController
 
     /**
      * O HTML da aba "Conexão e conformidade" (C01 a C12), pedido pelo `whatsapp/_aba_conexao.html.twig` com
-     * `render()`. As mesmas travas e o primário das outras rotas; a recusa sai com o status e o corpo vazio.
+     * `render()`. As mesmas travas e o primário das outras rotas; a recusa sai com o corpo vazio.
      */
     #[Route('/aba', name: 'whatsapp_conexao_aba', methods: ['GET'])]
-    public function aba(ObterAbaDaConexaoUseCase $obter): Response
+    public function aba(ObterAbaDaConexaoUseCase $obter, RequestStack $pilha): Response
     {
         $resposta = $this->proteger(null, fn (User $u, Tenant $t): Response => $this->render('whatsapp/_aba_conexao_conteudo.html.twig', [
             'aba' => $obter->executar($u, $t),
         ]));
+        if ($resposta->isSuccessful()) {
+            return $resposta;
+        }
 
-        // Recusada, a aba sai vazia: o JSON `{erro}` não pode cair cru dentro da página que fez o render().
-        return $resposta->isSuccessful() ? $resposta : new Response('', $resposta->getStatusCode());
+        // Recusada, a aba sai vazia: o JSON `{erro}` não pode cair cru dentro da página. Dentro do render() da página
+        // (sub-pedido) sai com 200, porque o FragmentHandler transforma qualquer status fora de 2xx em exceção e a
+        // página inteira daria erro 500; pedida direto, mantém o status da recusa.
+        return new Response('', null !== $pilha->getParentRequest() ? Response::HTTP_OK : $resposta->getStatusCode());
     }
 
     /** `{appId, configId, versao}` para o SDK da Meta abrir o Embedded Signup. Nunca o App Secret. */

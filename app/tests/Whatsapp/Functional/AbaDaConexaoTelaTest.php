@@ -17,6 +17,11 @@ use App\Whatsapp\UseCase\ObterAbaDaConexaoUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Fragment\FragmentHandler;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
@@ -181,6 +186,31 @@ final class AbaDaConexaoTelaTest extends JusPrimeWebTestCase
 
         self::assertResponseStatusCodeSame(403);
         self::assertStringNotContainsString('wa-cx', (string) $this->client->getResponse()->getContent());
+    }
+
+    #[TestDox('recusada dentro do render() da página: a aba sai vazia com 200, sem derrubar a página (o FragmentHandler lança em status fora de 2xx)')]
+    public function testRecusaDentroDaPagina(): void
+    {
+        $tenant = $this->escritorio();
+        $this->conexaoConectada($tenant);
+        $this->entrarComoColaborador($tenant);
+        $this->client->request('GET', '/whatsapp/conexao/aba');
+        self::assertResponseStatusCodeSame(403);
+
+        $pilha = static::getContainer()->get('request_stack');
+        self::assertInstanceOf(RequestStack::class, $pilha);
+        $fragmentos = static::getContainer()->get('fragment.handler');
+        self::assertInstanceOf(FragmentHandler::class, $fragmentos);
+        $pagina = Request::create('/whatsapp');
+        $pagina->setSession(new Session(new MockArraySessionStorage()));
+        $pilha->push($pagina);
+        try {
+            $html = $fragmentos->render('/whatsapp/conexao/aba');
+        } finally {
+            $pilha->pop();
+        }
+
+        self::assertSame('', $html);
     }
 
     #[TestDox('o partial incluído pela página do PR 1.1 só pede a rota da aba')]

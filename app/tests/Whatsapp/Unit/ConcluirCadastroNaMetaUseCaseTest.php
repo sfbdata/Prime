@@ -20,6 +20,8 @@ use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\CofreDoWhatsapp;
 use App\Whatsapp\Service\PassosDaConexaoNaMeta;
 use App\Whatsapp\UseCase\ConcluirCadastroNaMetaUseCase;
+use Doctrine\DBAL\Driver\PDO\Exception as ExcecaoDoPdo;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -146,6 +148,30 @@ final class ConcluirCadastroNaMetaUseCaseTest extends TestCase
         } finally {
             self::assertSame([], $this->meta->chamadas);
         }
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function corridasNoIndice(): iterable
+    {
+        yield 'número' => ['uq_whatsapp_conexao_phone_number_id', 'Key (phone_number_id)=(1001) already exists.', 'whatsapp.conexao.recusa.numero_de_outro_escritorio'];
+        yield 'conta' => ['uq_whatsapp_conexao_waba_id', 'Key (waba_id)=(2002) already exists.', 'whatsapp.conexao.recusa.conta_de_outro_escritorio'];
+    }
+
+    #[DataProvider('corridasNoIndice')]
+    #[TestDox('corrida com outro escritório na gravação: o índice único recusa e a mensagem diz se foi o número ou a conta')]
+    public function testCorridaNoIndiceUnico(string $indice, string $detalhe, string $chave): void
+    {
+        $tenant = self::escritorio();
+        $this->conexoes->method('doEscritorio')->willReturn(self::conexaoConectando($tenant));
+        $violacao = new UniqueConstraintViolationException(
+            ExcecaoDoPdo::new(new \PDOException('SQLSTATE[23505]: Unique violation: 7 ERROR:  duplicate key value violates unique constraint "' . $indice . '" DETAIL:  ' . $detalhe)),
+            null,
+        );
+        $this->conexoes->method('salvar')->willThrowException($violacao);
+
+        $this->expectException(ConexaoNaoPermiteAAcao::class);
+        $this->expectExceptionMessage($chave);
+        $this->useCase()->executar(self::pessoa(), $tenant, 'codigo', '2002', '1001', '123456');
     }
 
     #[TestDox('sem a WHATSAPP_CRYPTO_KEY: 503 antes de chamar a Meta (o token não teria onde ficar)')]

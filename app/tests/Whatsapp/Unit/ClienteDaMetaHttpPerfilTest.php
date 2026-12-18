@@ -25,6 +25,21 @@ final class ClienteDaMetaHttpPerfilTest extends TestCase
     /** @var list<array{metodo: string, url: string, opcoes: array<string, mixed>}> */
     private array $pedidos = [];
 
+    #[TestDox('troca do código: POST com o App Secret e o código no corpo, nunca na URL (o HttpClient loga a URL)')]
+    public function testTrocarCodigoSemSegredoNaUrl(): void
+    {
+        $concedida = $this->cliente([new MockResponse('{"access_token":"' . self::TOKEN . '"}')])->trocarCodigoPorToken('codigo-de-uso-unico');
+
+        self::assertSame(self::TOKEN, $concedida->token);
+        self::assertSame('POST', $this->pedidos[0]['metodo']);
+        self::assertSame('https://graph.facebook.com/' . ClienteDaMetaHttp::VERSAO . '/oauth/access_token', $this->pedidos[0]['url']);
+        self::assertStringNotContainsString('segredo-do-app', $this->pedidos[0]['url']);
+        self::assertStringNotContainsString('codigo-de-uso-unico', $this->pedidos[0]['url']);
+        $corpo = (string) $this->pedidos[0]['opcoes']['body'];
+        self::assertStringContainsString('client_secret=segredo-do-app', $corpo);
+        self::assertStringContainsString('code=codigo-de-uso-unico', $corpo);
+    }
+
     #[TestDox('nome: POST no número com new_display_name, token só no cabeçalho')]
     public function testPedirNome(): void
     {

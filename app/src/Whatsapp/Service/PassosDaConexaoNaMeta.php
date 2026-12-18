@@ -133,9 +133,11 @@ final class PassosDaConexaoNaMeta
         $conexao->atualizarDaMeta($numero->nomeVerificado, $numero->qualidade, $conexao->getLimiteDeDestinatarios(), $numero->contaComercialOficial);
         try {
             $this->conexoes->salvar($conexao, flush: true);
-        } catch (UniqueConstraintViolationException) {
-            // Outro escritório ganhou a corrida pelo mesmo número entre a conferência e a gravação.
-            throw new ConexaoNaoPermiteAAcao('whatsapp.conexao.recusa.numero_de_outro_escritorio');
+        } catch (UniqueConstraintViolationException $e) {
+            // Outro escritório ganhou a corrida pelo mesmo número (ou pela mesma conta) entre a conferência e a gravação.
+            throw new ConexaoNaoPermiteAAcao(str_contains($e->getMessage(), 'waba_id')
+                ? 'whatsapp.conexao.recusa.conta_de_outro_escritorio'
+                : 'whatsapp.conexao.recusa.numero_de_outro_escritorio');
         }
     }
 
