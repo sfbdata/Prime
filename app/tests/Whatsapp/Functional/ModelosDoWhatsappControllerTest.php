@@ -435,6 +435,53 @@ final class ModelosDoWhatsappControllerTest extends JusPrimeWebTestCase
         self::assertSame([], $this->meta->modelosEnviados);
     }
 
+    #[TestDox('Limite da gestão: a chave é o escritório; acima do limite, 429 com o texto e a Meta não é chamada')]
+    public function testLimiteDaGestao(): void
+    {
+        $espiao = new RateLimiterFactoryEspiao(aceita: true);
+        static::getContainer()->set('limiter.whatsapp_modelos', $espiao);
+        $this->entrarComoPrimario($this->tenant);
+
+        $this->chamar('POST', '/whatsapp/modelos/sincronizar', []);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([(string) $this->tenant->getId()], $espiao->chavesConsumidas);
+    }
+
+    #[TestDox('Limite da gestão: acima do limite, sincronizar, criar, editar e excluir dão 429 e nada vai à Meta')]
+    public function testLimiteDaGestaoRecusa(): void
+    {
+        static::getContainer()->set('limiter.whatsapp_modelos', new RateLimiterFactoryEspiao(aceita: false));
+        $this->entrarComoPrimario($this->tenant);
+        $modelo = $this->modelo('aviso', SituacaoDoModelo::Aprovado);
+        $pedidos = [
+            ['/whatsapp/modelos/sincronizar', []],
+            ['/whatsapp/modelos', ['nome' => 'novo_modelo', 'idioma' => 'pt_BR', 'categoria' => 'UTILITY', 'texto' => 'Oi', 'exemplos' => []]],
+            ['/whatsapp/modelos/' . $modelo->getId() . '/editar', ['categoria' => 'UTILITY', 'texto' => 'Oi de novo', 'exemplos' => []]],
+            ['/whatsapp/modelos/' . $modelo->getId() . '/excluir', []],
+        ];
+
+        foreach ($pedidos as [$url, $corpo]) {
+            $resposta = $this->chamar('POST', $url, $corpo);
+            self::assertResponseStatusCodeSame(429, $url);
+            self::assertSame('Muitas alterações seguidas nos modelos. Aguarde um instante e tente de novo.', $resposta['erro'] ?? null, $url);
+        }
+        self::assertSame([], $this->meta->chamadas);
+    }
+
+    #[TestDox('Limite da gestão: o colaborador recebe 403 antes e não gasta o limite do escritório')]
+    public function testColaboradorNaoGastaOLimite(): void
+    {
+        $espiao = new RateLimiterFactoryEspiao(aceita: true);
+        static::getContainer()->set('limiter.whatsapp_modelos', $espiao);
+        $this->entrarComoColaborador($this->tenant);
+
+        $this->chamar('POST', '/whatsapp/modelos/sincronizar', []);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $espiao->chavesConsumidas);
+    }
+
     #[TestDox('Limite de envios: a chave é a pessoa e a conversa')]
     public function testLimiteDeEnvios(): void
     {
