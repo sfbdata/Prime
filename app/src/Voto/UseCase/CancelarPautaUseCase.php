@@ -29,6 +29,8 @@ final class CancelarPautaUseCase
             ?? throw new AssembleiaNaoEncontradaException();
         $this->transacao->executar(function () use ($assembleia, $pautaId, $motivo, $por, $agora): void {
             $pauta = $this->pautas->buscarTravadaDaAssembleia($pautaId, $assembleia) ?? throw new AssembleiaNaoEncontradaException();
+            // Um arquivamento pode ter confirmado enquanto esta transação esperava a trava da pauta.
+            $this->assembleias->reler($assembleia);
             $pauta->cancelar($motivo, $por, $agora);
         });
     }

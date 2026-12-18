@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * A mesa do InclusaoContraEncerramentoTest e do AberturaContraArquivamentoTest, num processo e numa conexão só dela:
- * trava a linha da pauta, avisa o teste, espera até ver a conexão dele parada nessa trava, encerra a pauta (ou arquiva a
- * assembleia, com `arquivar`) e confirma.
+ * A mesa dos testes de duas conexões do Voto, num processo e numa conexão só dela: trava a linha da pauta, avisa o
+ * teste, espera até ver a conexão dele parada nessa trava, faz a `acao` (encerrar, que é o padrão, arquivar ou abrir) e
+ * confirma. `primeira`, com abrir, grava também a hora da lista na assembleia, como na primeira abertura.
  *
  * Os parâmetros chegam em JSON pela variável VOTO_TRAVA (conexão, ids e o pid da conexão do teste). Saída:
  * "pauta" com a trava na mão e, no fim, "confirmou" ou o motivo da falha.
@@ -39,8 +39,14 @@ do {
     $parado->execute([$p['pid']]);
 } while (false === $parado->fetchColumn());
 
-if ($p['arquivar'] ?? false) {
+$acao = $p['acao'] ?? 'encerrar';
+if ('arquivar' === $acao) {
     $mesa->prepare("UPDATE voto.assembleia SET arquivada_em = now(), arquivada_motivo = 'Criada em duplicidade', arquivada_por_nome = 'Mesa' WHERE id = ?")->execute([$p['assembleiaId']]);
+} elseif ('abrir' === $acao) {
+    if ($p['primeira'] ?? false) {
+        $mesa->prepare("UPDATE voto.assembleia SET lista_travada_em = now(), hash_da_lista = repeat('a', 64) WHERE id = ?")->execute([$p['assembleiaId']]);
+    }
+    $mesa->prepare("UPDATE voto.assembleia_pauta SET estado = 'aberta', aberta_em = now(), aberta_por_nome = 'Mesa', convocacao = 1 WHERE id = ?")->execute([$p['pautaId']]);
 } else {
     $mesa->prepare("UPDATE voto.assembleia_pauta SET estado = 'encerrada', encerrada_em = now(), encerrada_por_nome = 'Mesa' WHERE id = ?")->execute([$p['pautaId']]);
 }

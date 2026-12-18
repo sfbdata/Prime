@@ -134,7 +134,7 @@ final class CicloDaPautaControllerTest extends JusPrimeWebTestCase
         self::assertNull($linha['retirada_motivo']);
         self::assertNull($linha['retirada_por_nome']);
         self::assertSame('aguardando', $linha['estado']);
-        self::assertSame('Votação desarquivada.', $this->avisoDoPainel());
+        self::assertSame('Pauta devolvida à ordem do dia.', $this->avisoDoPainel());
 
         $this->postar('pautas/' . $aguardando->getId() . '/devolver');
         self::assertSame('A pauta não está retirada.', $this->avisoDoPainel());

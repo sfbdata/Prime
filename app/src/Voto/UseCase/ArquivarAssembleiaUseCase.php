@@ -30,8 +30,11 @@ final class ArquivarAssembleiaUseCase
             ?? throw new AssembleiaNaoEncontradaException();
         $this->transacao->executar(function () use ($assembleia, $motivo, $por, $agora): void {
             foreach ($assembleia->pautasNaOrdemDaTrava() as $pauta) {
-                $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia);
+                // Sumiu durante a espera: a assembleia foi apagada por outra pessoa.
+                $this->pautas->buscarTravadaDaAssembleia((int) $pauta->getId(), $assembleia) ?? throw new AssembleiaNaoEncontradaException();
             }
+            // Outro arquivamento pode ter confirmado durante a espera: o motivo dele não é trocado pelo deste.
+            $this->assembleias->reler($assembleia);
             $assembleia->arquivar($motivo, $por, $agora);
         });
     }

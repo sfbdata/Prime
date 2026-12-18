@@ -15,8 +15,10 @@ use App\Voto\Exception\AssembleiaNaoEncontradaException;
 use App\Voto\Repository\AssembleiaRepository;
 use App\Voto\Repository\PautaDaAssembleiaRepository;
 use App\Voto\Service\LoteDePautas;
+use App\Voto\Service\SerializacaoDaConfiguracao;
 use App\Voto\Service\TransacaoDoVoto;
 use App\Voto\UseCase\AbrirPautaUseCase;
+use App\Voto\UseCase\ApagarAssembleiaUseCase;
 use App\Voto\UseCase\ArquivarAssembleiaUseCase;
 use App\Voto\UseCase\EncerrarPautaPorPrazoVencidoUseCase;
 use App\Voto\UseCase\EncerrarPautasUseCase;
@@ -28,12 +30,15 @@ use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Lock\Store\InMemoryStore;
 
 /**
  * Quem trava várias pautas trava em id crescente, a mesma ordem da inclusão de participante. Na ordem da tela, que muda
  * quando a mesa move uma pauta, os dois fluxos se bloqueariam (40P01).
  */
 #[CoversClass(EncerrarPautaPorPrazoVencidoUseCase::class)]
+#[CoversClass(ApagarAssembleiaUseCase::class)]
 #[CoversClass(ArquivarAssembleiaUseCase::class)]
 #[CoversClass(LoteDePautas::class)]
 #[CoversClass(LiberarPautasUseCase::class)]
@@ -41,6 +46,8 @@ use Psr\Log\NullLogger;
 #[Group('voto')]
 final class OrdemDaTravaDasPautasTest extends TestCase
 {
+    use ComFotosDasCandidaturas;
+
     private Assembleia $assembleia;
 
     /** @var list<int> ids travados, na ordem */
@@ -87,6 +94,24 @@ final class OrdemDaTravaDasPautasTest extends TestCase
         self::assertSame([30, 31, 32], $this->travadas);
         self::assertTrue($this->assembleia->arquivada());
         self::assertSame([32, 30, 31], array_map(static fn (PautaDaAssembleia $p): ?int => $p->getId(), $this->assembleia->getPautas()->getValues()));
+    }
+
+    #[TestDox('Apagar a assembleia trava as pautas em id crescente antes de remover')]
+    public function testApagar(): void
+    {
+        $assembleias = $this->createMock(AssembleiaRepository::class);
+        $assembleias->method('buscarDoEscritorio')->willReturn($this->assembleia);
+        $assembleias->expects(self::once())->method('remover')->willReturnCallback(function (): void {
+            self::assertSame([30, 31, 32], $this->travadas);
+        });
+
+        (new ApagarAssembleiaUseCase(
+            $assembleias,
+            $this->pautas(),
+            new SerializacaoDaConfiguracao(new LockFactory(new InMemoryStore())),
+            $this->transacao(),
+            $this->fotosDasCandidaturas(),
+        ))->executar(new Tenant(), 9, 'APAGAR');
     }
 
     #[TestDox('Liberar e encerrar em lote pela mesa tratam as pautas em id crescente, e a recusada não segura as outras')]

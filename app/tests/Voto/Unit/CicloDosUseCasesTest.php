@@ -78,6 +78,7 @@ final class CicloDosUseCasesTest extends TestCase
         $this->tenant = new Tenant();
         $this->assembleia = new Assembleia($this->tenant, 'AGO', PesoDoVoto::Unidade, 'G');
         $this->pauta = new PautaDaAssembleia($this->assembleia, 1, 'Contas');
+        (new \ReflectionProperty(PautaDaAssembleia::class, 'id'))->setValue($this->pauta, 7);
         new OpcaoDaPauta($this->pauta, 1, 'Sim');
         new OpcaoDaPauta($this->pauta, 2, 'Não');
         new UnidadeDaAssembleia($this->assembleia, '101', str_repeat('a', 32), str_repeat('b', 64));
@@ -182,6 +183,16 @@ final class CicloDosUseCasesTest extends TestCase
             self::assertSame('Encerre a votação antes de arquivar.', $recusa->getMessage());
         }
         self::assertFalse($this->assembleia->arquivada());
+    }
+
+    #[TestDox('Arquivar a assembleia que outra pessoa apagou durante a espera dá "não encontrada"')]
+    public function testArquivarApagadaDuranteAEspera(): void
+    {
+        $this->pautas = $this->createStub(PautaDaAssembleiaRepository::class);
+        $this->assembleias->expects(self::never())->method('reler');
+
+        $this->expectException(AssembleiaNaoEncontradaException::class);
+        (new ArquivarAssembleiaUseCase($this->assembleias, $this->pautas, $this->transacao))->executar($this->tenant, 5, 'Motivo válido', 'Maria');
     }
 
     #[TestDox('Excluir rascunho remove com flush; publicada é recusada e não remove; outro escritório dá "não encontrada"')]
