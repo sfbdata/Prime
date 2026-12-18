@@ -69,13 +69,14 @@ final class GuardaDeEnvioDoWhatsappTest extends TestCase
         self::assertNull($this->guarda()->motivoParaTexto($this->conversa));
     }
 
-    public function testDescadastradoNadaSaiNemNaJanela(): void
+    public function testDescadastradoNaoTravaAConversa(): void
     {
-        $this->clienteEscreveu('-1 hour');
         $this->contato->mudarConsentimento(TipoDeConsentimento::Retirado);
+        self::assertTrue($this->contato->estaDescadastrado());
 
-        self::assertSame(MotivoDaRecusaDoEnvio::Descadastrado, $this->guarda()->motivoParaTexto($this->conversa));
-        self::assertSame(MotivoDaRecusaDoEnvio::Descadastrado, $this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
+        $this->clienteEscreveu('-1 hour');
+        self::assertNull($this->guarda()->motivoParaTexto($this->conversa), 'B15: o descadastro só tira do envio em massa');
+        self::assertNull($this->guarda()->motivoParaModelo($this->conversa, SituacaoDoModelo::Aprovado));
     }
 
     /** @return iterable<string, array{SituacaoDoModelo}> */
