@@ -65,7 +65,7 @@ final class CentralDoWhatsappController extends AbstractController
         [$usuario, $tenant] = $this->assertAcesso();
         $usuario = $verComo->quemVe($usuario, $tenant);
 
-        return new JsonResponse($listar->executar($usuario, $tenant, mb_substr($request->query->getString('busca'), 0, ListarConversasDaCentralUseCase::TAMANHO_DA_BUSCA)));
+        return new JsonResponse($listar->executar($usuario, $tenant, mb_substr($request->query->getString('busca'), 0, ListarConversasDaCentralUseCase::TAMANHO_DA_BUSCA), $request->query->getBoolean('arquivadas')));
     }
 
     #[Route('/conversas/{id}', name: 'whatsapp_central_conversa', requirements: ['id' => '\d+'], methods: ['GET'])]

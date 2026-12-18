@@ -7,6 +7,7 @@ namespace App\Whatsapp\Entity;
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Contract\TenantAware;
+use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -79,6 +80,41 @@ class AtendimentoDoWhatsapp implements TenantAware
         }
         $this->responsavel = $responsavel;
         $this->assumidoEm ??= $momento;
+    }
+
+    /**
+     * "Finalizar atendimento" (F47): grava quando e quem. O protocolo fica com este atendimento; a próxima mensagem do
+     * cliente abre outro, com protocolo novo, salvo se a equipe reabrir este antes.
+     *
+     * @throws DadoInvalidoNoWhatsappException o atendimento já está finalizado
+     */
+    public function finalizar(User $por, \DateTimeImmutable $momento): void
+    {
+        $this->exigirAberto();
+        $this->finalizadoEm = $momento;
+        $this->finalizadoPor = $por;
+    }
+
+    /**
+     * "Reabrir atendimento": o MESMO atendimento volta a ficar aberto e mantém o protocolo (decisão do Coordenador para o
+     * PR 2.3). A regra fica toda aqui: se um dia reabrir passar a abrir protocolo novo, só este método muda.
+     *
+     * @throws DadoInvalidoNoWhatsappException o atendimento não está finalizado
+     */
+    public function reabrir(): void
+    {
+        if ($this->estaAberto()) {
+            throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.atendimento_aberto');
+        }
+        $this->finalizadoEm = null;
+        $this->finalizadoPor = null;
+    }
+
+    private function exigirAberto(): void
+    {
+        if (!$this->estaAberto()) {
+            throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.atendimento_finalizado');
+        }
     }
 
     /** A primeira resposta do escritório marca o tempo de resposta do atendimento; as seguintes não mudam nada. */

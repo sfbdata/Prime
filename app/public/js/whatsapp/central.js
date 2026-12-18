@@ -1,8 +1,10 @@
-/* WhatsApp, Central de atendimento (PR 2.2). O Twig (_central.html.twig) traz o esqueleto; aqui a tela busca o JSON
-   do servidor e preenche lista, KPIs, chips, busca e conversa. Comportamento tirado do JS do desenho (22 - WhatsApp -
-   VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do JSON entra
-   por textContent (nunca innerHTML com dado). Fora deste PR: engrenagem, emoji, menus de conversa e de mensagem,
-   painel Dados do contato, etiquetas, "digitando". */
+/* WhatsApp, Central de atendimento (PR 2.2 e 2.3). O Twig (_central.html.twig) traz o esqueleto; aqui a tela busca o
+   JSON do servidor e preenche lista, KPIs, chips, busca e conversa. Comportamento tirado do JS do desenho (22 -
+   WhatsApp - VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do
+   JSON entra por textContent (nunca innerHTML com dado). PR 2.3: engrenagem (cfgItens L1269), botão direito da
+   conversa (cvMenuItens L1415), três pontinhos (keb L1476), transferir e finalizar no cabeçalho, etiquetas, respostas
+   rápidas (no "+", na janela e no atalho / da caixa, B9) e as janelas rap, etq e trans (mdOpc L1614). Fora: emoji,
+   menu de mensagem, painel Dados do contato, pasta, bloquear, exportar, auditoria, "digitando". */
 (function () {
   'use strict';
 
@@ -16,6 +18,16 @@
   const URL_LIDA = raiz.dataset.urlLida;
   const URL_RESPONDER = raiz.dataset.urlResponder;
   const URL_NOTA = raiz.dataset.urlNota;
+  const URL_ACAO = raiz.dataset.urlAcao;
+  const URL_TRANSFERIR = raiz.dataset.urlTransferir;
+  const URL_ETIQUETAR = raiz.dataset.urlEtiquetarConversa;
+  const URL_TODAS_LIDAS = raiz.dataset.urlTodasLidas;
+  const URL_ETIQUETAS = raiz.dataset.urlEtiquetas;
+  const URL_RESPOSTAS = raiz.dataset.urlRespostas;
+  const URL_RESPOSTA = raiz.dataset.urlResposta;
+  const URL_RESPOSTA_EXCLUIR = raiz.dataset.urlRespostaExcluir;
+  const URL_EQUIPE = raiz.dataset.urlEquipe;
+  const ESCRITORIO = raiz.dataset.escritorio || '';
   const CSRF = raiz.dataset.csrf;
   // "Ver como colaborador" (F41, js/whatsapp/ver-como.js): a tela é a do colaborador, só para leitura.
   const VENDO_COMO = raiz.dataset.verComo === '1';
@@ -29,7 +41,8 @@
     rasc: 'bj-wa-rascunhos',
     prev: 'bj-wa-prev',
     ord: 'bj-wa-ord',
-    verfim: 'bj-wa-verfim'
+    verfim: 'bj-wa-verfim',
+    som: 'bj-wa-som'
   };
   const LARG_PADRAO = 324;
   const INTERVALO_MS = 5000;
@@ -115,7 +128,13 @@
     verfim: ler(K.verfim, true) !== false,
     larg: LARG_PADRAO,
     aba: 'at',
-    visiveis: []
+    visiveis: [],
+    verArq: false,
+    som: ler(K.som, true) !== false,
+    etiquetas: [],
+    respostas: [],
+    equipe: [],
+    naoLidaManual: null
   };
   let seqLista = 0;
   let seqConversa = 0;
@@ -183,6 +202,21 @@
   function urlDe(modelo, id) {
     return modelo.replace('__ID__', encodeURIComponent(String(id)));
   }
+  // Rotas do atendimento (PR 2.3): o token vai no cabeçalho X-CSRF-Token; a resposta vem como { ok, d }.
+  function enviarAtendimento(url, corpo) {
+    return pedir(url, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
+      body: JSON.stringify(corpo || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) { return { ok: r.ok && !!d && d.ok === true, d: d }; });
+    }).catch(function () {
+      return { ok: false, d: { erro: 'Não foi possível concluir. Verifique a conexão e tente de novo.' } };
+    });
+  }
+  function erroDe(res) {
+    return (res.d && res.d.erro) ? res.d.erro : 'Não foi possível concluir. Tente de novo.';
+  }
 
   // ---------- filtros ----------
   function passa(c, f) {
@@ -196,7 +230,11 @@
       case 'abertas': return !c.finalizada;
       case 'naoresp': return !c.finalizada && c.ultimaDe === 'cli';
       case 'semnome': return !!c.semNome;
-      default: return true;
+      default:
+        if (String(f).indexOf('etq:') === 0) {
+          return (c.etiquetas || []).some(function (e) { return 'etq:' + e.id === f; });
+        }
+        return true;
     }
   }
   function ordenar(lista) {
@@ -248,6 +286,7 @@
     elFaixa.hidden = !(rot && !buscando);
     elFaixaTxt.textContent = rot;
     elChipsBarra.hidden = buscando || !!rot;
+    pintarChipsDeEtiqueta();
     $$('[data-chip]').forEach(function (b) {
       const chave = b.dataset.chip;
       b.classList.toggle('waFOn', estado.filtro === chave);
@@ -264,6 +303,23 @@
       } else if (fn) {
         fn.remove();
       }
+    });
+  }
+
+  // Um chip por etiqueta do escritório, depois dos fixos (desenho 2.7: chave etq:, texto = nome da etiqueta).
+  let assinaturaChipsEtq = '';
+  function pintarChipsDeEtiqueta() {
+    const assin = JSON.stringify(estado.etiquetas);
+    if (assin === assinaturaChipsEtq) {
+      return;
+    }
+    assinaturaChipsEtq = assin;
+    $$('[data-chip^="etq:"]').forEach(function (b) { b.remove(); });
+    estado.etiquetas.forEach(function (e) {
+      const b = el('button', 'waF', e.nome);
+      b.type = 'button';
+      b.dataset.chip = 'etq:' + e.id;
+      elChips.appendChild(b);
     });
   }
 
@@ -311,6 +367,12 @@
     tag.style.background = sit.fundo || '#eef3f6';
     tag.style.color = sit.cor || '#34505f';
     l3.appendChild(tag);
+    if (c.etiquetas && c.etiquetas.length) {
+      const etq = el('span', 'waTag', c.etiquetas[0].nome);
+      etq.style.background = '#eef3f6';
+      etq.style.color = '#34505f';
+      l3.appendChild(etq);
+    }
     if (c.naoLidas > 0) {
       l3.appendChild(el('span', 'waNL', String(c.naoLidas)));
     }
@@ -398,7 +460,14 @@
   function carregarLista() {
     const eu = ++seqLista;
     const termo = estado.termo.trim();
-    const url = URL_CONVERSAS + (termo ? (URL_CONVERSAS.indexOf('?') >= 0 ? '&' : '?') + 'busca=' + encodeURIComponent(termo) : '');
+    const params = [];
+    if (termo) {
+      params.push('busca=' + encodeURIComponent(termo));
+    }
+    if (estado.verArq) {
+      params.push('arquivadas=1');
+    }
+    const url = URL_CONVERSAS + (params.length ? (URL_CONVERSAS.indexOf('?') >= 0 ? '&' : '?') + params.join('&') : '');
     return pedir(url).then(function (r) {
       return r.ok ? r.json() : null;
     }).then(function (d) {
@@ -406,6 +475,7 @@
         return;
       }
       estado.conversas = Array.isArray(d.conversas) ? d.conversas : [];
+      avisarMensagemNova(estado.conversas, d.agora);
       estado.kpis = d.kpis || estado.kpis;
       estado.contadores = d.contadores || estado.contadores;
       estado.busca = termo ? (d.busca || null) : null;
@@ -910,7 +980,8 @@
     elTexto.style.height = Math.max(42, elTexto.scrollHeight + 2) + 'px';
   }
 
-  // menu "+": só "Nota interna" neste PR
+  // menu "+": "Nota interna" (2.2) e, desde o 2.3, uma linha por resposta rápida (desenho mais L1495); anexar, contato e
+  // vários arquivos chegam no 2.4
   let menuMais = null;
   function fecharMais() {
     if (menuMais) {
@@ -944,6 +1015,19 @@
     item.appendChild(document.createTextNode(estado.nota ? 'Voltar à resposta ao cliente' : 'Nota interna'));
     item.addEventListener('click', function () { alternarNota(!estado.nota); });
     menu.appendChild(item);
+    estado.respostas.forEach(function (r, i) {
+      const it = el('button', 'waMenuIt' + (i === 0 ? ' waMenuSep' : ''));
+      it.type = 'button';
+      it.setAttribute('role', 'menuitem');
+      it.title = r.texto;
+      it.appendChild(icone('bi-lightning-charge'));
+      it.appendChild(document.createTextNode(r.atalho + ' · ' + r.titulo));
+      it.addEventListener('click', function () {
+        fecharMais();
+        inserirNoTexto((elTexto.value ? elTexto.value + ' ' : '') + preencher(r.texto));
+      });
+      menu.appendChild(it);
+    });
     elMais.parentNode.appendChild(captura);
     elMais.parentNode.appendChild(menu);
     menuMais = { captura: captura, menu: menu };
@@ -971,6 +1055,8 @@
       partes.push(c.responsavel.nome);
     }
     $('[data-chat-sub]').textContent = partes.filter(function (p) { return p !== ''; }).join(' · ');
+    $('[data-topo-transferir]').hidden = deOutra(c);
+    $('[data-topo-finalizar]').hidden = deOutra(c);
   }
   function postarLida(id) {
     if (VENDO_COMO) {
@@ -981,6 +1067,10 @@
   function carregarConversa(id, aoAbrir) {
     const eu = ++seqConversa;
     return pedir(urlDe(URL_CONVERSA, id)).then(function (r) {
+      // 404: a conversa saiu do que a pessoa vê (transferida para outra pessoa, PR 2.3); o painel volta ao vazio.
+      if (r.status === 404 && eu === seqConversa && estado.selId === id) {
+        fecharConversa();
+      }
       return r.ok ? r.json() : null;
     }).then(function (d) {
       if (!d || eu !== seqConversa || estado.selId !== id || !d.conversa) {
@@ -994,17 +1084,34 @@
       if (aoAbrir) {
         ajustarAltura();
       }
-      if (d.conversa.naoLidas > 0 && !document.hidden) {
+      // "Marcar como não lida" (PR 2.3) vale até a pessoa clicar de novo na conversa: o ciclo ao vivo não a lê sozinho.
+      if (d.conversa.naoLidas > 0 && !document.hidden && estado.naoLidaManual !== id) {
         postarLida(id).then(carregarLista);
       }
     }).catch(function () { /* mantém a conversa como está */ });
+  }
+  function fecharConversa() {
+    pararAudios();
+    fecharMenus();
+    fecharModal();
+    estado.selId = null;
+    estado.conv = null;
+    estado.msgs = [];
+    estado.erro = '';
+    assinaturaAvisos = '';
+    nosMsgs = new Map();
+    elMsgs.replaceChildren();
+    mostrarPainel(false);
+    assinaturaLista = '';
+    pintarLista();
   }
   function abrir(id) {
     if (estado.selId === id) {
       return;
     }
     pararAudios();
-    fecharMais();
+    fecharMenus();
+    estado.naoLidaManual = null;
     estado.selId = id;
     estado.conv = null;
     estado.msgs = [];
@@ -1081,6 +1188,631 @@
     });
   }
 
+  // ---------- atendimento (PR 2.3) ----------
+  // Som de mensagem nova (engrenagem): o aviso curto do desenho (tocar() L938), quando o ciclo ao vivo traz conversa
+  // cuja última mensagem é do cliente e chegou depois da consulta anterior.
+  let audioCtx = null;
+  let agoraAnterior = null;
+  function tocar() {
+    if (!estado.som) {
+      return;
+    }
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) {
+        return;
+      }
+      audioCtx = audioCtx || new A();
+      const t = audioCtx.currentTime;
+      [[880, 0], [1245, 0.09]].forEach(function (n) {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t + n[1]);
+        g.gain.exponentialRampToValueAtTime(0.07, t + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.16);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(t + n[1]);
+        o.stop(t + n[1] + 0.2);
+      });
+    } catch (e) { /* sem áudio no navegador: segue em silêncio */ }
+  }
+  function avisarMensagemNova(conversas, agora) {
+    if (agoraAnterior !== null) {
+      const desde = ts(agoraAnterior);
+      if (conversas.some(function (c) { return c.ultimaDe === 'cli' && ts(c.ultimaEm) > desde; })) {
+        tocar();
+      }
+    }
+    if (agora) {
+      agoraAnterior = agora;
+    }
+  }
+
+  // Marcadores das respostas rápidas (desenho preencher() L860): trocados na hora de inserir, com o que a tela sabe.
+  function preencher(texto) {
+    const c = estado.conv || {};
+    const nome = (c.semNome ? '' : c.nome) || 'Cliente';
+    const agora = new Date();
+    const M = {
+      nome: nome,
+      primeiro_nome: String(nome).replace(/·.*/, '').trim().split(/\s+/)[0],
+      telefone: c.telefone || '',
+      escritorio: ESCRITORIO,
+      advogado: EU.nome || '',
+      responsavel: (c.responsavel && c.responsavel.nome) || EU.nome || '',
+      data: agora.toLocaleDateString('pt-BR'),
+      hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    };
+    return String(texto || '').replace(/\{\s*([a-zA-Z_]+)\s*\}/g, function (t, k) {
+      const v = M[k.toLowerCase()];
+      return v !== undefined && v !== null ? v : t;
+    });
+  }
+  function inserirNoTexto(valor) {
+    if (estado.selId === null) {
+      return;
+    }
+    elTexto.value = valor;
+    guardarRascunho();
+    ajustarAltura();
+    estado.erro = '';
+    pintarCompositor();
+    elTexto.focus();
+    elTexto.setSelectionRange(valor.length, valor.length);
+  }
+
+  // Dados do atendimento: etiquetas e respostas do escritório, equipe para transferir.
+  function carregarDados(url, chave) {
+    return pedir(url).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (d && Array.isArray(d[chave])) {
+        return d[chave];
+      }
+      return null;
+    }).catch(function () { return null; });
+  }
+  function carregarEtiquetas() {
+    return carregarDados(URL_ETIQUETAS, 'etiquetas').then(function (l) {
+      if (l) {
+        estado.etiquetas = l;
+        pintarFiltros();
+      }
+    });
+  }
+  function carregarRespostas() {
+    return carregarDados(URL_RESPOSTAS, 'respostas').then(function (l) {
+      if (l) {
+        estado.respostas = l;
+      }
+    });
+  }
+  function carregarEquipe() {
+    return carregarDados(URL_EQUIPE, 'equipe').then(function (l) {
+      if (l) {
+        estado.equipe = l;
+      }
+    });
+  }
+
+  // Depois de cada ação, a lista e o cabeçalho refletem o estado novo (a central recarrega como no ciclo ao vivo).
+  function depoisDaAcao() {
+    const p = [carregarLista()];
+    if (estado.selId !== null) {
+      p.push(carregarConversa(estado.selId, false));
+    }
+    return Promise.all(p).then(function () {
+      if (modal) {
+        pintarModal();
+      }
+    });
+  }
+  // Erro do servidor: no aviso da janela aberta ou, sem janela, no aviso da conversa (o mesmo componente da central).
+  function mostrarErro(texto) {
+    if (modal) {
+      avisoNoModal(texto);
+      return;
+    }
+    estado.erro = texto;
+    pintarCompositor();
+  }
+  function executarAcao(id, acao) {
+    if (!id) {
+      return Promise.resolve();
+    }
+    return enviarAtendimento(URL_ACAO.replace('__ID__', encodeURIComponent(String(id))).replace('__ACAO__', acao)).then(function (res) {
+      if (!res.ok) {
+        mostrarErro(erroDe(res));
+        return;
+      }
+      if (acao === 'nao-lida') {
+        estado.naoLidaManual = id;
+      } else if (acao === 'lida' && estado.naoLidaManual === id) {
+        estado.naoLidaManual = null;
+      }
+      estado.erro = '';
+      assinaturaAvisos = '';
+      return depoisDaAcao();
+    });
+  }
+  function conversaPorId(id) {
+    if (estado.conv && estado.conv.id === id) {
+      return estado.conv;
+    }
+    return estado.conversas.find(function (x) { return x.id === id; }) || null;
+  }
+
+  // ---------- menus: engrenagem, três pontinhos, botão direito da conversa ----------
+  const elCfgMenu = $('[data-cfg-menu]');
+  const elCfgCapt = $('[data-cfg-capt]');
+  const elCfgAbrir = $('[data-cfg-abrir]');
+  const elKebMenu = $('[data-keb-menu]');
+  const elKebCapt = $('[data-keb-capt]');
+  const elKebAbrir = $('[data-keb-abrir]');
+  const elCvMenu = $('[data-cv-menu]');
+  let cvId = null;
+
+  function mostrarMenu(menu, capt, botao, aberto) {
+    menu.hidden = !aberto;
+    capt.hidden = !aberto;
+    if (botao) {
+      botao.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    }
+  }
+  function fecharCvMenu() {
+    elCvMenu.hidden = true;
+    cvId = null;
+  }
+  function fecharMenus() {
+    fecharMais();
+    fecharBarra();
+    fecharCvMenu();
+    mostrarMenu(elCfgMenu, elCfgCapt, elCfgAbrir, false);
+    mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, false);
+  }
+  // Aviso V4 nas ações: na conversa aberta de outra pessoa, só o primário assume, deixa sem responsável, transfere,
+  // finaliza ou arquiva. O servidor também recusa; aqui os botões somem.
+  function deOutra(c) {
+    return !EU.primario && !!c && !!c.responsavel && !c.ehMinha && !c.finalizada;
+  }
+  function rotular(botao, texto, iconeNome) {
+    botao.querySelector('.waMenuItT').textContent = texto;
+    if (iconeNome) {
+      botao.querySelector('i').className = 'bi ' + iconeNome;
+    }
+  }
+
+  // Engrenagem (desenho cfgItens L1269): as opções ligadas ganham "✓ " no começo.
+  const LIGADAS = {
+    som: function () { return estado.som; },
+    ord: function () { return estado.ord; },
+    verfim: function () { return estado.verfim; },
+    prev: function () { return estado.prev; },
+    arq: function () { return estado.verArq; }
+  };
+  function abrirCfg() {
+    const abrir = elCfgMenu.hidden;
+    fecharMenus();
+    if (!abrir) {
+      return;
+    }
+    $$('[data-cfg]').forEach(function (b) {
+      const ligada = LIGADAS[b.dataset.cfg];
+      if (ligada) {
+        rotular(b, (ligada() ? '✓ ' : '') + b.dataset.rotulo, b.dataset.cfg === 'som' ? (estado.som ? 'bi-volume-up' : 'bi-volume-mute') : null);
+      }
+    });
+    mostrarMenu(elCfgMenu, elCfgCapt, elCfgAbrir, true);
+  }
+  function alternarPreferencia(campo, chave) {
+    estado[campo] = !estado[campo];
+    gravar(chave, estado[campo]);
+    assinaturaLista = '';
+    pintarLista();
+  }
+  const ACOES_CFG = {
+    som: function () {
+      estado.som = !estado.som;
+      gravar(K.som, estado.som);
+      if (estado.som) {
+        setTimeout(tocar, 60);
+      }
+    },
+    lidas: function () {
+      enviarAtendimento(URL_TODAS_LIDAS).then(function (res) {
+        if (!res.ok) {
+          mostrarErro(erroDe(res));
+          return;
+        }
+        depoisDaAcao();
+      });
+    },
+    ord: function () { alternarPreferencia('ord', K.ord); },
+    verfim: function () { alternarPreferencia('verfim', K.verfim); },
+    prev: function () { alternarPreferencia('prev', K.prev); },
+    arq: function () {
+      estado.verArq = !estado.verArq;
+      carregarLista();
+    },
+    semnome: function () { mudarFiltro(estado.filtro === 'semnome' ? 'todas' : 'semnome'); },
+    etq: function () { abrirModal('etq'); },
+    rap: function () { abrirModal('rap'); },
+    horario: function () { irParaConexao(); },
+    conexao: function () { irParaConexao(); }
+  };
+  function irParaConexao() {
+    const aba = $('[data-aba="con"]');
+    if (aba) {
+      aba.click();
+    }
+  }
+
+  // Três pontinhos do cabeçalho (desenho keb L1476): itens do 2.3.
+  function abrirKeb() {
+    const abrir = elKebMenu.hidden;
+    fecharMenus();
+    if (!abrir || !estado.conv) {
+      return;
+    }
+    const fim = !!estado.conv.finalizada;
+    rotular($('[data-keb="finalizar"]'), fim ? 'Reabrir atendimento' : 'Finalizar atendimento');
+    $('[data-keb="finalizar"]').hidden = deOutra(estado.conv);
+    mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, true);
+  }
+
+  // Botão direito da conversa (desenho cvMenuItens L1415): o texto de cada item muda com a conversa.
+  function abrirCvMenu(id, x, y) {
+    fecharMenus();
+    const c = conversaPorId(id);
+    if (!c) {
+      return;
+    }
+    cvId = id;
+    const naoLida = c.naoLidas > 0 || c.lida === false;
+    rotular(elCvMenu.querySelector('[data-cv="fixar"]'), c.fixada ? 'Desafixar' : 'Fixar no topo', c.fixada ? 'bi-pin-angle' : 'bi-pin-angle-fill');
+    rotular(elCvMenu.querySelector('[data-cv="lida"]'), naoLida ? 'Marcar como lida' : 'Marcar como não lida');
+    rotular(elCvMenu.querySelector('[data-cv="assumir"]'), c.ehMinha ? 'Deixar sem responsável' : 'Assumir o atendimento');
+    rotular(elCvMenu.querySelector('[data-cv="finalizar"]'), c.finalizada ? 'Reabrir atendimento' : 'Finalizar atendimento');
+    rotular(elCvMenu.querySelector('[data-cv="arquivar"]'), c.arquivada ? 'Desarquivar' : 'Arquivar conversa');
+    const travada = deOutra(c);
+    ['assumir', 'transferir', 'finalizar'].forEach(function (k) { elCvMenu.querySelector('[data-cv="' + k + '"]').hidden = travada; });
+    elCvMenu.querySelector('[data-cv="arquivar"]').hidden = travada && !c.arquivada;
+    const menu = elCvMenu.querySelector('.waMenuCv');
+    menu.style.left = Math.min(x, Math.max(10, window.innerWidth - 282)) + 'px';
+    menu.style.top = Math.min(y, Math.max(10, window.innerHeight - 330)) + 'px';
+    elCvMenu.hidden = false;
+  }
+  function acaoDoCvMenu(item) {
+    const id = cvId;
+    const c = conversaPorId(id);
+    fecharCvMenu();
+    if (!c) {
+      return;
+    }
+    switch (item) {
+      case 'fixar': executarAcao(id, c.fixada ? 'desafixar' : 'fixar'); break;
+      case 'lida': executarAcao(id, (c.naoLidas > 0 || c.lida === false) ? 'lida' : 'nao-lida'); break;
+      case 'assumir': executarAcao(id, c.ehMinha ? 'liberar' : 'assumir'); break;
+      case 'finalizar': executarAcao(id, c.finalizada ? 'reabrir' : 'finalizar'); break;
+      case 'arquivar': executarAcao(id, c.arquivada ? 'desarquivar' : 'arquivar'); break;
+      case 'transferir':
+      case 'etiquetas':
+        abrir(id);
+        abrirModal(item === 'transferir' ? 'trans' : 'etq');
+        break;
+      default: break;
+    }
+  }
+
+  // ---------- janelas do desenho (mdTem L686): Respostas rápidas, Etiquetas da conversa, Transferir atendimento ----------
+  let modal = null;
+  let rapEditando = null;
+  function caixaDoModal() {
+    return modal ? $('[data-md="' + modal.tipo + '"]') : null;
+  }
+  function avisoNoModal(texto) {
+    const caixa = caixaDoModal();
+    if (!caixa) {
+      return;
+    }
+    const alvo = caixa.querySelector('[data-md-aviso]');
+    if (!texto) {
+      alvo.replaceChildren();
+      return;
+    }
+    const a = aviso('waAviso waAvisoRed', 'bi-exclamation-circle', texto);
+    a.setAttribute('role', 'alert');
+    alvo.replaceChildren(a);
+  }
+  function abrirModal(tipo) {
+    fecharMenus();
+    fecharModal();
+    modal = { tipo: tipo, convId: estado.selId };
+    const caixa = caixaDoModal();
+    caixa.hidden = false;
+    avisoNoModal('');
+    pintarModal();
+    const carga = tipo === 'rap' ? carregarRespostas() : (tipo === 'etq' ? carregarEtiquetas() : carregarEquipe());
+    carga.then(function () {
+      if (modal && modal.tipo === tipo) {
+        pintarModal();
+      }
+    });
+  }
+  function fecharModal() {
+    const caixa = caixaDoModal();
+    if (caixa) {
+      caixa.hidden = true;
+    }
+    modal = null;
+    mostrarFormResposta(null);
+  }
+  function opcao(titulo, descricao, aoClicar) {
+    const b = el('button', 'waB2 waMdOpc');
+    b.type = 'button';
+    b.appendChild(el('b', null, titulo));
+    b.appendChild(el('div', null, descricao));
+    b.addEventListener('click', aoClicar);
+    return b;
+  }
+  function pintarModal() {
+    const caixa = caixaDoModal();
+    if (!caixa) {
+      return;
+    }
+    let itens = [];
+    if (modal.tipo === 'rap') {
+      itens = opcoesDeResposta();
+    } else if (modal.tipo === 'etq') {
+      itens = opcoesDeEtiqueta();
+    } else if (modal.tipo === 'trans') {
+      itens = estado.equipe.map(function (m) {
+        return opcao(m.nome, 'Transferir para ' + m.nome, function () { transferir(m); });
+      });
+    }
+    caixa.querySelector('[data-md-opc]').replaceChildren.apply(caixa.querySelector('[data-md-opc]'), itens);
+  }
+
+  // Respostas rápidas: escolher insere o texto; o primário também cria, edita e exclui (B9; o servidor recusa os outros).
+  const elRapForm = $('[data-rap-form]');
+  const elRapNova = $('[data-rap-nova]');
+  const PODE_EDITAR_RESPOSTA = !!elRapForm && !!EU.primario;
+  function opcoesDeResposta() {
+    return estado.respostas.map(function (r) {
+      const b = opcao(r.atalho + ' · ' + r.titulo, r.texto, function () {
+        const c = estado.conv;
+        fecharModal();
+        if (c) {
+          inserirNoTexto((elTexto.value ? elTexto.value + ' ' : '') + preencher(r.texto));
+        }
+      });
+      if (!PODE_EDITAR_RESPOSTA) {
+        return b;
+      }
+      const linha = el('div', 'waRapLin');
+      linha.appendChild(b);
+      const ed = el('button', 'waIc');
+      ed.type = 'button';
+      ed.setAttribute('aria-label', 'Editar resposta rápida');
+      dica(ed, 'Editar resposta rápida');
+      ed.appendChild(icone('bi-pencil'));
+      ed.addEventListener('click', function () { mostrarFormResposta(r); });
+      const ex = el('button', 'waIc');
+      ex.type = 'button';
+      ex.setAttribute('aria-label', 'Excluir resposta rápida');
+      dica(ex, 'Excluir resposta rápida');
+      ex.appendChild(icone('bi-trash3'));
+      ex.addEventListener('click', function () { excluirResposta(r); });
+      linha.appendChild(ed);
+      linha.appendChild(ex);
+      return linha;
+    });
+  }
+  function mostrarFormResposta(r) {
+    if (!elRapForm) {
+      return;
+    }
+    rapEditando = r;
+    elRapForm.hidden = r === null;
+    elRapNova.hidden = r !== null;
+    if (r !== null) {
+      elRapForm.querySelector('[data-rap-atalho]').value = r.atalho || '/';
+      elRapForm.querySelector('[data-rap-titulo]').value = r.titulo || '';
+      elRapForm.querySelector('[data-rap-texto]').value = r.texto || '';
+      elRapForm.querySelector('[data-rap-atalho]').focus();
+    }
+  }
+  function salvarResposta() {
+    const r = rapEditando;
+    const corpo = {
+      atalho: elRapForm.querySelector('[data-rap-atalho]').value,
+      titulo: elRapForm.querySelector('[data-rap-titulo]').value,
+      texto: elRapForm.querySelector('[data-rap-texto]').value
+    };
+    enviarAtendimento(r && r.id ? urlDe(URL_RESPOSTA, r.id) : URL_RESPOSTAS, corpo).then(function (res) {
+      if (!res.ok) {
+        avisoNoModal(erroDe(res));
+        return;
+      }
+      avisoNoModal('');
+      mostrarFormResposta(null);
+      carregarRespostas().then(pintarModal);
+    });
+  }
+  function excluirResposta(r) {
+    if (!window.confirm('Excluir a resposta rápida ' + r.atalho + '? A equipe deixa de ver este atalho.')) {
+      return;
+    }
+    enviarAtendimento(urlDe(URL_RESPOSTA_EXCLUIR, r.id)).then(function (res) {
+      if (!res.ok) {
+        avisoNoModal(erroDe(res));
+        return;
+      }
+      avisoNoModal('');
+      if (rapEditando && rapEditando.id === r.id) {
+        mostrarFormResposta(null);
+      }
+      carregarRespostas().then(pintarModal);
+    });
+  }
+
+  // Etiquetas da conversa: clicar marca ou desmarca; "+ Criar etiqueta" pergunta o nome e já marca a conversa.
+  function opcoesDeEtiqueta() {
+    const c = modal ? conversaPorId(modal.convId) : null;
+    if (!c) {
+      return [];
+    }
+    const minhas = (c.etiquetas || []).map(function (e) { return e.id; });
+    const itens = estado.etiquetas.map(function (e) {
+      const marcada = minhas.indexOf(e.id) >= 0;
+      const n = (estado.contadores && estado.contadores['etq:' + e.id]) || 0;
+      return opcao((marcada ? '✓ ' : '') + e.nome, n + ' conversa(s) com esta etiqueta', function () { etiquetar(c.id, e.id, !marcada); });
+    });
+    itens.push(opcao('+ Criar etiqueta', 'A nova etiqueta passa a valer como filtro para toda a equipe', function () { criarEtiqueta(c.id); }));
+    return itens;
+  }
+  function etiquetar(convId, etiquetaId, marcar) {
+    return enviarAtendimento(urlDe(URL_ETIQUETAR, convId), { etiquetaId: etiquetaId, marcar: marcar }).then(function (res) {
+      if (!res.ok) {
+        avisoNoModal(erroDe(res));
+        return;
+      }
+      avisoNoModal('');
+      const c = conversaPorId(convId);
+      if (c && res.d.conversa) {
+        c.etiquetas = res.d.conversa.etiquetas || [];
+      }
+      pintarModal();
+      return depoisDaAcao();
+    });
+  }
+  function criarEtiqueta(convId) {
+    const t = String(window.prompt('Nome da etiqueta:', '') || '').trim();
+    if (!t) {
+      return;
+    }
+    enviarAtendimento(URL_ETIQUETAS, { nome: t }).then(function (res) {
+      if (!res.ok) {
+        avisoNoModal(erroDe(res));
+        return;
+      }
+      const nova = res.d.etiqueta;
+      const c = conversaPorId(convId);
+      const ja = c && (c.etiquetas || []).some(function (e) { return e.id === nova.id; });
+      carregarEtiquetas().then(function () {
+        if (ja) {
+          pintarModal();
+          return null;
+        }
+        return etiquetar(convId, nova.id, true);
+      });
+    });
+  }
+
+  // Transferir atendimento: a lista da equipe vem do servidor; a troca fecha a janela.
+  function transferir(m) {
+    const id = modal ? modal.convId : null;
+    if (!id) {
+      return;
+    }
+    enviarAtendimento(urlDe(URL_TRANSFERIR, id), { usuarioId: m.id }).then(function (res) {
+      if (!res.ok) {
+        avisoNoModal(erroDe(res));
+        return;
+      }
+      fecharModal();
+      depoisDaAcao();
+    });
+  }
+
+  // ---------- atalho / na caixa de texto (B9): a lista das respostas rápidas filtra ao digitar ----------
+  let barra = null;
+  function fecharBarra() {
+    if (barra) {
+      barra.menu.remove();
+      barra = null;
+    }
+  }
+  function filtrarBarra() {
+    const antes = elTexto.value.slice(0, elTexto.selectionStart);
+    const m = /^\/(\S*)$/.exec(antes);
+    if (!m || elTexto.disabled) {
+      fecharBarra();
+      return;
+    }
+    const q = m[1].toLowerCase();
+    const lista = estado.respostas.filter(function (r) {
+      return r.atalho.toLowerCase().indexOf(q) >= 0 || r.titulo.toLowerCase().indexOf(q) >= 0;
+    });
+    if (!lista.length) {
+      fecharBarra();
+      return;
+    }
+    if (!barra) {
+      const menu = el('div', 'waMenu waMenuBarra');
+      menu.setAttribute('role', 'listbox');
+      menu.setAttribute('aria-label', 'Respostas rápidas');
+      elTexto.parentNode.appendChild(menu);
+      barra = { menu: menu, lista: [], ativo: 0 };
+    }
+    barra.lista = lista;
+    barra.ativo = Math.min(barra.ativo, lista.length - 1);
+    pintarBarra();
+  }
+  function pintarBarra() {
+    const itens = barra.lista.map(function (r, i) {
+      const it = el('button', 'waMenuIt' + (i === barra.ativo ? ' waMenuItOn' : ''));
+      it.type = 'button';
+      it.setAttribute('role', 'option');
+      it.setAttribute('aria-selected', i === barra.ativo ? 'true' : 'false');
+      it.title = r.texto;
+      it.appendChild(icone('bi-lightning-charge'));
+      it.appendChild(document.createTextNode(r.atalho + ' · ' + r.titulo));
+      it.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      it.addEventListener('click', function () { escolherNaBarra(r); });
+      return it;
+    });
+    barra.menu.replaceChildren.apply(barra.menu, itens);
+    const on = barra.menu.children[barra.ativo];
+    if (on && on.scrollIntoView) {
+      on.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  function escolherNaBarra(r) {
+    const depois = elTexto.value.slice(elTexto.selectionStart);
+    fecharBarra();
+    const texto = preencher(r.texto);
+    inserirNoTexto(texto + depois);
+    elTexto.setSelectionRange(texto.length, texto.length);
+  }
+  function teclaNaBarra(e) {
+    if (!barra) {
+      return false;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = barra.lista.length;
+      barra.ativo = (barra.ativo + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      pintarBarra();
+      return true;
+    }
+    if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+      e.preventDefault();
+      escolherNaBarra(barra.lista[barra.ativo]);
+      return true;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      fecharBarra();
+      return true;
+    }
+    return false;
+  }
+
   // Modelo aprovado (PR 2.5b): o escolher (js/whatsapp/modelos.js) devolve os valores e a central envia e põe a mensagem.
   function usarModelo() {
     const id = estado.selId;
@@ -1125,6 +1857,7 @@
   });
   function abrirOuRecarregar(id) {
     if (estado.selId === id) {
+      estado.naoLidaManual = null;
       postarLida(id).then(carregarLista);
       return;
     }
@@ -1137,8 +1870,12 @@
       mudarFiltro(estado.filtro === k ? 'todas' : k);
     });
   });
-  $$('[data-chip]').forEach(function (b) {
-    b.addEventListener('click', function () { mudarFiltro(b.dataset.chip); });
+  // Delegado: os chips de etiqueta entram e saem com a lista de etiquetas.
+  elChips.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-chip]');
+    if (b && elChips.contains(b)) {
+      mudarFiltro(b.dataset.chip);
+    }
   });
   $('[data-filtro-limpar]').addEventListener('click', function () { mudarFiltro('todas'); });
   $$('[data-seta]').forEach(function (b) {
@@ -1162,7 +1899,7 @@
     timerBusca = setTimeout(carregarLista, ESPERA_BUSCA_MS);
   });
 
-  elTexto.addEventListener('input', function () {
+  function guardarRascunho() {
     const rasc = ler(K.rasc, {});
     if (estado.selId !== null) {
       if (elTexto.value.trim() !== '') {
@@ -1172,13 +1909,20 @@
       }
       gravar(K.rasc, rasc);
     }
+  }
+  elTexto.addEventListener('input', function () {
+    guardarRascunho();
     ajustarAltura();
     if (estado.erro) {
       estado.erro = '';
     }
     pintarCompositor();
+    filtrarBarra();
   });
   elTexto.addEventListener('keydown', function (e) {
+    if (teclaNaBarra(e)) {
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.isComposing) {
       e.preventDefault();
       enviar();
@@ -1186,6 +1930,67 @@
   });
   elEnviar.addEventListener('click', enviar);
   elMais.addEventListener('click', abrirMais);
+
+  // atendimento (PR 2.3): engrenagem, três pontinhos, botão direito, cabeçalho e janelas
+  elCfgAbrir.addEventListener('click', abrirCfg);
+  elCfgCapt.addEventListener('click', fecharMenus);
+  $$('[data-cfg]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      fecharMenus();
+      const acao = ACOES_CFG[b.dataset.cfg];
+      if (acao) {
+        acao();
+      }
+    });
+  });
+  elKebAbrir.addEventListener('click', abrirKeb);
+  elKebCapt.addEventListener('click', fecharMenus);
+  $$('[data-keb]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const c = estado.conv;
+      fecharMenus();
+      if (!c) {
+        return;
+      }
+      executarAcao(c.id, b.dataset.keb === 'finalizar' ? (c.finalizada ? 'reabrir' : 'finalizar') : 'nao-lida');
+    });
+  });
+  $('[data-topo-transferir]').addEventListener('click', function () { abrirModal('trans'); });
+  $('[data-topo-finalizar]').addEventListener('click', function () { executarAcao(estado.selId, 'finalizar'); });
+  elConvs.addEventListener('contextmenu', function (e) {
+    const b = e.target.closest('.waConv');
+    if (!b || !elConvs.contains(b)) {
+      return;
+    }
+    e.preventDefault();
+    abrirCvMenu(Number(b.dataset.id), e.clientX, e.clientY);
+  });
+  function fecharCvMenuPeloFundo(e) {
+    e.preventDefault();
+    fecharCvMenu();
+  }
+  $('[data-cv-capt]').addEventListener('click', fecharCvMenuPeloFundo);
+  $('[data-cv-capt]').addEventListener('contextmenu', fecharCvMenuPeloFundo);
+  $$('[data-cv]').forEach(function (b) {
+    b.addEventListener('click', function () { acaoDoCvMenu(b.dataset.cv); });
+  });
+  $$('[data-md]').forEach(function (fundo) {
+    fundo.addEventListener('click', function (e) {
+      if (e.target === fundo) {
+        fecharModal();
+      }
+    });
+    fundo.querySelector('[data-md-fechar]').addEventListener('click', fecharModal);
+  });
+  if (elRapForm) {
+    elRapNova.addEventListener('click', function () { mostrarFormResposta({ id: null, atalho: '/', titulo: '', texto: '' }); });
+    elRapForm.querySelector('[data-rap-cancelar]').addEventListener('click', function () { mostrarFormResposta(null); });
+    elRapForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      salvarResposta();
+    });
+  }
+  elTexto.addEventListener('blur', function () { setTimeout(fecharBarra, 120); });
 
   // divisor da largura da lista
   function aplicarLargura(w) {
@@ -1244,8 +2049,13 @@
       return;
     }
     if (e.key === 'Escape') {
-      if (menuMais) {
-        fecharMais();
+      // Ordem do desenho (L1036): menu da conversa, menus abertos, janela, busca, filtro.
+      if (!$('[data-cv-menu]').hidden) {
+        fecharCvMenu();
+      } else if (menuMais || !$('[data-cfg-menu]').hidden || !$('[data-keb-menu]').hidden) {
+        fecharMenus();
+      } else if (modal) {
+        fecharModal();
       } else if (estado.termo !== '') {
         elBusca.value = '';
         estado.termo = '';
@@ -1257,7 +2067,7 @@
       }
       return;
     }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !modal) {
       const alvo = e.target;
       const tag = alvo && alvo.tagName ? alvo.tagName : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) {
@@ -1308,4 +2118,6 @@
   mostrarPainel(false);
   pintarLista();
   carregarLista();
+  carregarEtiquetas();
+  carregarRespostas();
 })();

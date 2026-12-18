@@ -152,7 +152,7 @@ final class WhatsappController extends AbstractController
         }
         // A central (PR 2.2) só com o número conectado, e nunca para o Master que não é membro do escritório (B5).
         $central = $tela->conectada() && !$this->masterNaoLe->soMaster($usuario, $tenant)
-            ? $this->dadosDaCentral->para($visto ?? $usuario, $tela->ehPrimario, null !== $visto)
+            ? $this->dadosDaCentral->para($visto ?? $usuario, $tela->ehPrimario, $tenant, null !== $visto)
             : null;
 
         return $this->render('whatsapp/index.html.twig', [
