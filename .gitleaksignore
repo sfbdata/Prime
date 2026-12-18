@@ -51,6 +51,12 @@ dfdadc2a771e3b5ae4375266aba3a285bd36363d:scripts/testar-deploy-guardas.sh:github
 74a9dcc46ef501f1294436f2cb9f09dde0e6e1d8:docs/design/trabalho-externo/bluejus-central.js:generic-api-key:11
 74a9dcc46ef501f1294436f2cb9f09dde0e6e1d8:docs/design/trabalho-externo/bluejus-central.js:generic-api-key:150
 
+# docs/design/whatsapp-17-12-26/bluejus-central.js (WhatsApp, 17/12/2026): cópia fiel do protótipo do Designer.
+# As linhas citam, entre aspas, NOMES de chaves de localStorage, não segredos; a regra generic-api-key confunde
+# (mesmo caso do trabalho-externo). Conferido no PR #1209; o arquivo é referência de desenho e não deve ser editado.
+d78293eae3e1a6e6cdcca60c885428c6fb19c6ec:docs/design/whatsapp-17-12-26/bluejus-central.js:generic-api-key:11
+d78293eae3e1a6e6cdcca60c885428c6fb19c6ec:docs/design/whatsapp-17-12-26/bluejus-central.js:generic-api-key:152
+
 # docs/design/meu-perfil-18-10/bluejus-central.js (commit do PR #53, arquivo já removido no commit seguinte):
 # nomes de chave de localStorage do protótipo ('bj-central-v1', 'bj-pasta-acesso-pedidos-v1'), conferidos em 19/10/2026
 6b6bcff1522da57dee4e607afe9653fb44596f8d:docs/design/meu-perfil-18-10/bluejus-central.js:generic-api-key:11
@@ -85,6 +91,8 @@ f1067afb967b75cc4363c1852b938a89864bdd91:app/tests/Shared/Unit/Service/Conferent
 # Não libera o caminho inteiro: só a ocorrência histórica exata de cada variável.
 dec1ad624157d3a0ef467d4970f42c4f4f81b078:app/.env.test:segredo-em-variavel-pt:16
 853ce3a99e38b2b84de560ab31c19bb0f5265991:app/.env.test:segredo-em-variavel-pt:14
+# WHATSAPP_CRYPTO_KEY do ambiente test (PR 1.1 do WhatsApp, 18/12/2026): chave fictícia só dos testes, anotada segredo:permitido.
+51d907078c5a038eaa8737e07d3a8cf7fc3843c1:app/.env.test:generic-api-key:18
 
 # Comprovante do Voto (13/11/2026): token fictício sequencial do teste unitário, igual ao cenário de registro do voto.
 13734e54c378b1d367c175020eef60ea06a4c35c:app/tests/Voto/Unit/EnviarComprovantePorEmailUseCaseTest.php:generic-api-key:42
@@ -104,6 +112,7 @@ c37632c44d33ee4ca1f8deec400a80c6032eb27a:app/.env.test:segredo-em-variavel-pt:14
 app/.env.dev:generic-api-key:3
 app/.env.test:segredo-em-variavel-pt:14
 app/.env.test:segredo-em-variavel-pt:16
+app/.env.test:generic-api-key:18
 app/.env:generic-api-key:58
 app/tests/AssinaturaEletronica/Unit/ChaveDaAssinaturaTest.php:generic-api-key:25
 app/tests/AssinaturaEletronica/Unit/ChaveDaAssinaturaTest.php:generic-api-key:26
@@ -117,6 +126,8 @@ app/tests/Voto/Unit/EnviarComprovantePorEmailUseCaseTest.php:generic-api-key:42
 app/tests/Voto/Unit/RegistrarVotoUseCaseTest.php:generic-api-key:53
 docs/design/trabalho-externo/bluejus-central.js:generic-api-key:11
 docs/design/trabalho-externo/bluejus-central.js:generic-api-key:150
+docs/design/whatsapp-17-12-26/bluejus-central.js:generic-api-key:11
+docs/design/whatsapp-17-12-26/bluejus-central.js:generic-api-key:152
 scripts/testar-deploy-guardas.sh:github-pat:61
 scripts/testar-deploy-guardas.sh:github-pat:74
 scripts/testar-deploy-guardas.sh:github-pat:86

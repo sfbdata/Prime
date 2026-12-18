@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Whatsapp\Enum\DiasDeAtendimento;
 use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
@@ -17,9 +18,10 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: ConfiguracaoDoWhatsappRepository::class)]
 #[ORM\Table(name: 'whatsapp_configuracao')]
-class ConfiguracaoDoWhatsapp implements TenantAware
+class ConfiguracaoDoWhatsapp implements TenantAware, Auditavel
 {
-    public const BOAS_VINDAS_PADRAO = 'Olá, {primeiro_nome}! Aqui é o escritório {escritorio}. Recebemos a sua mensagem e em instantes um de nós responde. Para a sua segurança, não pedimos senha, código ou dados bancários por este canal.';
+    /** O fim é o texto único da B11 (spec whatsapp-api-oficial-1812), igual ao do aviso de segurança. */
+    public const BOAS_VINDAS_PADRAO = 'Olá, {primeiro_nome}! Aqui é o escritório {escritorio}. Recebemos a sua mensagem e em instantes um de nós responde. Nunca pedimos senha ou código de banco. O código do dia serve só para você conferir que é o escritório.';
     public const AUSENCIA_PADRAO = 'Olá, {primeiro_nome}. Recebemos a sua mensagem fora do horário de atendimento. O expediente é de {horario}. Retornamos no próximo dia útil, e a sua mensagem já está registrada no sistema do escritório.';
 
     #[ORM\Id]

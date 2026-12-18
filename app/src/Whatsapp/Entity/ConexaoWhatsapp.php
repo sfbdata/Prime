@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Termo\Entity\AceiteTermo;
 use App\Whatsapp\Enum\OrigemDaConexao;
@@ -23,8 +24,11 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: ConexaoWhatsappRepository::class)]
 #[ORM\Table(name: 'whatsapp_conexao')]
-#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'])]
-class ConexaoWhatsapp implements TenantAware
+// O mesmo número (e a mesma conta) não fica conectado em dois escritórios ao mesmo tempo. A linha desconectada (ou que
+// recomeçou o aceite e ainda guarda o número antigo) não ocupa o número, que fica livre para outro escritório.
+#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_phone_number_id', columns: ['phone_number_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
+#[ORM\UniqueConstraint(name: 'uq_whatsapp_conexao_waba_id', columns: ['waba_id'], options: ['where' => "(situacao IN ('conectada', 'suspensa'))"])]
+class ConexaoWhatsapp implements TenantAware, Auditavel
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -57,9 +61,6 @@ class ConexaoWhatsapp implements TenantAware
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $nomeEmAnalise = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $fotoChave = null;
-
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $contaVerificada = false;
 
@@ -82,11 +83,15 @@ class ConexaoWhatsapp implements TenantAware
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $atualizadaEm;
 
+    /** Momento (da Meta) do último aviso de situação aplicado: o aviso mais velho que este é descartado. */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $situacaoDaMetaEm = null;
+
     public function __construct(
         #[ORM\OneToOne(targetEntity: Tenant::class)]
         #[ORM\JoinColumn(nullable: false, unique: true, onDelete: 'CASCADE')]
         private Tenant $tenant,
-        #[ORM\Column(length: 12, enumType: OrigemDaConexao::class)]
+        #[ORM\Column(length: 16, enumType: OrigemDaConexao::class)]
         private OrigemDaConexao $origem,
         #[ORM\ManyToOne(targetEntity: AceiteTermo::class)]
         #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -156,16 +161,37 @@ class ConexaoWhatsapp implements TenantAware
         $this->tocar();
     }
 
-    public function trocarFoto(?string $fotoChave): void
-    {
-        $this->fotoChave = $fotoChave;
-        $this->tocar();
-    }
-
     public function suspender(): void
     {
         $this->situacao = SituacaoDaConexao::Suspensa;
         $this->tocar();
+    }
+
+    /**
+     * Aviso de situação da Meta (`account_update`: DISABLE suspende, REINSTATE reativa). Os avisos chegam fora de ordem:
+     * o que for mais velho que o último aplicado é descartado, para um DISABLE atrasado não derrubar o REINSTATE que já
+     * valeu. Só mexe em número conectado ou suspenso. Devolve se aplicou.
+     */
+    public function aplicarAvisoDaMeta(bool $suspensa, \DateTimeImmutable $avisoEm): bool
+    {
+        if (!\in_array($this->situacao, [SituacaoDaConexao::Conectada, SituacaoDaConexao::Suspensa], true) || !$this->avisoMaisNovo($avisoEm)) {
+            return false;
+        }
+        $this->situacao = $suspensa ? SituacaoDaConexao::Suspensa : SituacaoDaConexao::Conectada;
+        $this->situacaoDaMetaEm = $avisoEm;
+        $this->tocar();
+
+        return true;
+    }
+
+    private function avisoMaisNovo(\DateTimeImmutable $avisoEm): bool
+    {
+        return null === $this->situacaoDaMetaEm || $avisoEm > $this->situacaoDaMetaEm;
+    }
+
+    public function getSituacaoDaMetaEm(): ?\DateTimeImmutable
+    {
+        return $this->situacaoDaMetaEm;
     }
 
     public function estaConectada(): bool
@@ -227,11 +253,6 @@ class ConexaoWhatsapp implements TenantAware
     public function getNomeEmAnalise(): ?string
     {
         return $this->nomeEmAnalise;
-    }
-
-    public function getFotoChave(): ?string
-    {
-        return $this->fotoChave;
     }
 
     public function isContaVerificada(): bool

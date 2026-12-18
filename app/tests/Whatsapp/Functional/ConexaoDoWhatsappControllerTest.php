@@ -146,12 +146,6 @@ final class ConexaoDoWhatsappControllerTest extends JusPrimeWebTestCase
     #[TestDox('número e conta de um escritório que já desconectou ficam livres: o outro escritório conecta com o falso da Meta')]
     public function testNumeroDeEscritorioDesconectadoFicaLivre(): void
     {
-        // O índice único do número só deixa de valer para as desconectadas quando a M1 do 1.1 ganhar a condição
-        // (pedido do Coordenador, 18/12). Este pulo SAI antes de o PR deixar o rascunho, depois do merge do master.
-        $definicao = (string) $this->em->getConnection()->fetchOne("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_whatsapp_conexao_phone_number_id'");
-        if (!str_contains(strtolower($definicao), ' where ')) {
-            self::markTestSkipped('O índice único do número ainda vale para as conexões desconectadas (M1 do 1.1).');
-        }
         $outro = $this->escritorio();
         $antiga = $this->conexaoConectada($outro);
         $antiga->desconectar(null);

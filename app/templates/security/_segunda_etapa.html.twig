@@ -3,19 +3,21 @@
  # segunda etapa vale (spec docs/specs/duas-etapas.md). São formulários de verdade: sem JavaScript o código também
  # entra, e a recusa volta aqui dentro (`recusa`). Com ele, quem cuida é o js/auth/segunda-etapa.js.
  #}
-<div class="bj2f" id="lg2f" data-cancelar="{{ path('app_login_segunda_etapa_cancelar') }}">
+{% set _email = (segundaEtapa.forma ?? 'aplicativo') == 'email' %}
+<div class="bj2f" id="lg2f" data-cancelar="{{ path('app_login_segunda_etapa_cancelar') }}"
+     data-forma="{{ _email ? 'email' : 'aplicativo' }}"{% if _email %} data-reenviar="{{ path('app_login_segunda_etapa_reenviar') }}" data-reenvio-falta="{{ segundaEtapa.reenvioFalta }}" data-pode-reenviar="{{ segundaEtapa.podeReenviar ? '1' : '0' }}"{% endif %}>
     <div class="bj2f__janela bj2f__janela--codigo" role="dialog" aria-modal="true" aria-labelledby="lg2fTitulo">
     <form id="lg2fForm" method="post" action="{{ path('app_login_segunda_etapa') }}" novalidate>
         <div class="bj2f__topo">
             <div class="bj2f__titulos">
                 <b class="bj2f__titulo" id="lg2fTitulo">{{ 'entrada.duas_etapas.janela.titulo'|trans }}</b>
-                <span class="bj2f__sub">{{ ({senha: 'entrada.duas_etapas.janela.sub_senha', google: 'entrada.duas_etapas.janela.sub_google'}[segundaEtapa.provedor] ?? 'entrada.duas_etapas.janela.sub')|trans }}</span>
+                <span class="bj2f__sub">{{ (segundaEtapa.provedor in ['senha', 'google'] ? 'entrada.duas_etapas.janela.sub_' ~ segundaEtapa.provedor ~ (_email ? '_email' : '') : 'entrada.duas_etapas.janela.sub')|trans }}</span>
             </div>
             <button type="submit" class="bj2f__x" form="lg2fCancelar" data-2f-cancelar aria-label="{{ 'entrada.duas_etapas.janela.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
         <div class="bj2f__corpo">
             <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
-            {% include 'security/_corpo_do_codigo.html.twig' with {id: 'lg2f', recusa: recusa, autofoco: true} only %}
+            {% include 'security/_corpo_do_codigo.html.twig' with {id: 'lg2f', recusa: recusa, autofoco: true, forma: _email ? 'email' : 'aplicativo', destino: segundaEtapa.destino ?? '', reenviar: _email and segundaEtapa.podeReenviar ? 'lg2fReenviarForm' : null} only %}
         </div>
         <div class="bj2f__acoes">
             <button type="submit" class="bj2f__bt" form="lg2fCancelar" data-2f-cancelar>{{ 'entrada.duas_etapas.janela.cancelar'|trans }}</button>
@@ -26,4 +28,9 @@
     <form id="lg2fCancelar" method="post" action="{{ path('app_login_segunda_etapa_cancelar') }}" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
     </form>
+    {% if _email %}
+    <form id="lg2fReenviarForm" method="post" action="{{ path('app_login_segunda_etapa_reenviar') }}" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Auth\\Controller\\SegundaEtapaController::TOKEN')) }}">
+    </form>
+    {% endif %}
 </div>

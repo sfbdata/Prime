@@ -33,6 +33,7 @@ emails:
         titulo: Aviso de segurança do BlueJus
         ola: 'Olá, {nome}!'
         ativada: A verificação em duas etapas foi ativada na sua conta do BlueJus. A partir de agora, a entrada pede a senha e o código do aplicativo.
+        ativada_email: A verificação em duas etapas foi ativada na sua conta do BlueJus. A partir de agora, a entrada pede a senha e um código enviado a este e-mail.
         desativada: A verificação em duas etapas foi desativada na sua conta do BlueJus. A entrada volta a pedir somente a senha.
         codigos_novos: Foram gerados novos códigos de recuperação para a sua conta do BlueJus. Os anteriores deixaram de valer.
         recuperacao_usada: 'Um código de recuperação foi usado para entrar na sua conta do BlueJus. {restantes, plural, =0 {Não resta nenhum: gere novos nas Configurações.} one {Resta # código.} other {Restam # códigos.}}'
@@ -41,6 +42,15 @@ emails:
         se_nao_foi: 'Se não foi você, alguém pode estar com a sua senha: crie uma senha nova agora e fale com o suporte do BlueJus.'
         botao: Criar senha nova
         nao_funcionar: 'Se o botão não funcionar, copie e cole este endereço no navegador:'
+    # Código da verificação em duas etapas pela forma e-mail (App\Auth\DoisFatores\CodigoPorEmail).
+    codigo_dois_fatores:
+        titulo: 'Código de verificação do BlueJus: {codigo}'
+        ola: 'Olá, {nome}!'
+        para_entrada: 'Use este código para concluir a entrada no BlueJus:'
+        para_ativacao: 'Use este código para ativar a verificação em duas etapas por e-mail no BlueJus:'
+        para_confirmacao: 'Use este código para confirmar a mudança na verificação em duas etapas do BlueJus:'
+        vale: Ele vale por 10 minutos e só uma vez.
+        nao_foi_voce: 'Se não foi você, alguém pode estar com a sua senha: crie uma senha nova e fale com o suporte do BlueJus. Não passe este código a ninguém.'
     codigo_exclusao_conta:
         titulo: Código para excluir a conta
         ola: 'Olá, {nome}!'

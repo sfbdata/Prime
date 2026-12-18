@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Auth\DoisFatores;
 
+use App\Auth\Enum\FormaDaSegundaEtapa;
 use App\Entity\Auth\User;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
- * Confere um código contra o usuário: o do aplicativo (TOTP, com anti-reuso) ou um de recuperação (vale uma vez).
+ * Confere um código contra o usuário, pela forma da conta: o do aplicativo (TOTP, com anti-reuso) ou o enviado por
+ * e-mail ({@see CodigoPorEmail}, vale uma vez); ou um de recuperação (vale uma vez), que serve às duas formas. Conta no
+ * aplicativo nunca aceita código de e-mail, e o contrário também não.
  * Os casos de uso chamam com a linha do usuário travada (lock pessimista), então dois pedidos com o mesmo código não
  * passam os dois, e a contagem do limitador também fica em fila por usuário.
  *
@@ -24,6 +27,7 @@ final class ConferenciaDoCodigo
         private readonly Totp $totp,
         private readonly SegredoDoUsuario $segredo,
         private readonly CodigosDeRecuperacao $codigos,
+        private readonly CodigoPorEmail $codigoPorEmail,
         private readonly ClockInterface $relogio,
         #[Autowire(service: 'limiter.dois_fatores_por_usuario')]
         private readonly RateLimiterFactoryInterface $limites,
@@ -56,13 +60,48 @@ final class ConferenciaDoCodigo
     }
 
     /**
-     * O código do aplicativo ou um de recuperação, como a janela do código deixa escolher (entrada e Configurações).
+     * O código da forma da conta ou um de recuperação, como a janela do código deixa escolher (entrada e
+     * Configurações). `$finalidade` diz qual código por e-mail vale: o da entrada ou o da confirmação nas
+     * Configurações; não pesa na forma aplicativo.
      *
      * @throws TentativasDemais quando o erro gastou a última
      */
-    public function conferir(User $usuario, string $codigo, bool $porRecuperacao): bool
+    public function conferir(User $usuario, string $codigo, bool $porRecuperacao, string $finalidade = CodigoPorEmail::CONFIRMACAO): bool
     {
-        return $porRecuperacao ? $this->conferirDeRecuperacao($usuario, $codigo) : $this->conferirDoAplicativo($usuario, $codigo);
+        if ($porRecuperacao) {
+            return $this->conferirDeRecuperacao($usuario, $codigo);
+        }
+
+        return FormaDaSegundaEtapa::Email === $usuario->getFormaDaSegundaEtapa()
+            ? $this->conferirDoEmail($usuario, $codigo, $finalidade)
+            : $this->conferirDoAplicativo($usuario, $codigo);
+    }
+
+    /**
+     * O código que prova, na ativação pela forma e-mail, que a pessoa recebe o e-mail da conta. O errado gasta
+     * tentativa do mesmo limitador: seis dígitos não ficam livres para tentar.
+     *
+     * @throws TentativasDemais quando o erro gastou a última
+     */
+    public function conferirAtivacaoPorEmail(User $usuario, string $codigo): bool
+    {
+        return $this->conferirDoEmail($usuario, $codigo, CodigoPorEmail::ATIVACAO);
+    }
+
+    /**
+     * O código enviado por e-mail nesta sessão (para esta finalidade). Recusado: gasta uma tentativa, como o do
+     * aplicativo.
+     *
+     * @throws TentativasDemais quando o erro gastou a última
+     */
+    private function conferirDoEmail(User $usuario, string $codigo, string $finalidade): bool
+    {
+        if ($this->codigoPorEmail->conferir($usuario, $codigo, $finalidade)) {
+            return true;
+        }
+        $this->gastarTentativa($usuario);
+
+        return false;
     }
 
     /**

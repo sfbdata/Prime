@@ -2,6 +2,7 @@
 
 namespace App\Entity\Auth;
 
+use App\Auth\Enum\FormaDaSegundaEtapa;
 use App\Auth\Enum\StatusOab;
 use App\Profile\Entity\UserProfile;
 use App\Repository\UserRepository;
@@ -118,6 +119,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
      */
     #[ORM\Column(name: 'codigos_de_recuperacao', type: 'json', options: ['default' => '[]'])]
     private array $codigosDeRecuperacao = [];
+
+    /**
+     * Forma da segunda etapa (spec entrada-google-apple-codigo-por-email): o aplicativo (com o segredo acima) ou o
+     * código por e-mail (sem segredo). Volta ao padrão quando a verificação é desligada.
+     */
+    #[ORM\Column(name: 'dois_fatores_metodo', length: 12, enumType: FormaDaSegundaEtapa::class, options: ['default' => 'aplicativo'])]
+    private FormaDaSegundaEtapa $doisFatoresMetodo = FormaDaSegundaEtapa::Aplicativo;
 
     // -------------------------
     // Construtor
@@ -301,9 +309,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
     // Verificação em duas etapas
     // -------------------------
 
+    /** Ativa: com a data da ativação e, no aplicativo, com o segredo; no e-mail não há segredo. */
     public function temDoisFatores(): bool
     {
-        return null !== $this->doisFatoresAtivadoEm && null !== $this->doisFatoresSegredo;
+        return null !== $this->doisFatoresAtivadoEm
+            && (FormaDaSegundaEtapa::Email === $this->doisFatoresMetodo || null !== $this->doisFatoresSegredo);
+    }
+
+    public function getFormaDaSegundaEtapa(): FormaDaSegundaEtapa
+    {
+        return $this->doisFatoresMetodo;
     }
 
     public function getDoisFatoresAtivadoEm(): ?\DateTimeImmutable
@@ -334,6 +349,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
     {
         $this->exigirDoisFatoresDesligados();
         $this->doisFatoresSegredo = $segredoCifrado;
+        $this->doisFatoresMetodo = FormaDaSegundaEtapa::Aplicativo;
         $this->doisFatoresUltimoPasso = null;
         $this->codigosDeRecuperacao = [];
     }
@@ -349,14 +365,32 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Auditav
         if (null === $this->doisFatoresSegredo) {
             throw new \LogicException('Ativação sem segredo.');
         }
+        $this->doisFatoresMetodo = FormaDaSegundaEtapa::Aplicativo;
         $this->doisFatoresAtivadoEm = $agora;
         $this->doisFatoresUltimoPasso = $passo;
+        $this->codigosDeRecuperacao = $resumosDosCodigos;
+    }
+
+    /**
+     * Liga a verificação pelo código por e-mail, depois de a pessoa provar que recebe o e-mail da conta. Sem segredo
+     * do aplicativo: um segredo de ativação em curso é descartado. `$agora` sem fração de segundo.
+     *
+     * @param list<string> $resumosDosCodigos
+     */
+    public function ativarDoisFatoresPorEmail(array $resumosDosCodigos, \DateTimeImmutable $agora): void
+    {
+        $this->exigirDoisFatoresDesligados();
+        $this->doisFatoresSegredo = null;
+        $this->doisFatoresMetodo = FormaDaSegundaEtapa::Email;
+        $this->doisFatoresAtivadoEm = $agora;
+        $this->doisFatoresUltimoPasso = null;
         $this->codigosDeRecuperacao = $resumosDosCodigos;
     }
 
     public function desligarDoisFatores(): void
     {
         $this->doisFatoresSegredo = null;
+        $this->doisFatoresMetodo = FormaDaSegundaEtapa::Aplicativo;
         $this->doisFatoresAtivadoEm = null;
         $this->doisFatoresUltimoPasso = null;
         $this->codigosDeRecuperacao = [];

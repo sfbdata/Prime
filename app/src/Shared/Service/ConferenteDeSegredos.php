@@ -230,6 +230,55 @@ final class ConferenteDeSegredos
     }
 
     /**
+     * A chave que cifra o token da Meta de cada escritório no WhatsApp (spec whatsapp-api-oficial-1812, §3.3), com a
+     * regra de quem a usa (`CofreDoWhatsapp`): 64 hexadecimais e nada antes nem depois. Vazia é um estado válido
+     * enquanto nenhum escritório conectou (o cofre recusa guardar e ler token): não é problema, é aviso
+     * (`avisosDaChaveDoWhatsapp()`). Nunca igual à do modelo nem a nenhum dos outros segredos; a comparação ignora
+     * maiúsculas, porque o hexadecimal vale o mesmo nos dois jeitos.
+     *
+     * @param array<string, string> $outrosSegredos NOME => valor dos outros segredos, só para comparar (nunca é devolvido)
+     * @param string                $modelo         conteúdo do .env.prod.example, só para comparar (nunca é devolvido)
+     *
+     * @return list<string> os problemas achados, sem os valores; vazio quando está tudo certo ou a chave está vazia
+     */
+    public function conferirChaveDoWhatsapp(
+        #[\SensitiveParameter] string $chave,
+        #[\SensitiveParameter] array $outrosSegredos,
+        string $modelo,
+    ): array {
+        if ($chave === '') {
+            return [];
+        }
+        if (preg_match('/^[0-9a-fA-F]{64}\z/', $chave) !== 1) {
+            return ['WHATSAPP_CRYPTO_KEY fora do formato: precisa de 64 caracteres hexadecimais, sem espaço nem quebra de linha. Gere outra com: openssl rand -hex 32'];
+        }
+        if (self::igualAoModelo(strtolower($chave), strtolower(self::valoresDoModelo($modelo)['WHATSAPP_CRYPTO_KEY'] ?? ''))) {
+            return ['WHATSAPP_CRYPTO_KEY é a mesma do .env.prod.example (pública no repositório). Gere outra.'];
+        }
+        foreach ($outrosSegredos as $outroNome => $outro) {
+            if (hash_equals(strtolower($outro), strtolower($chave))) {
+                return [sprintf('WHATSAPP_CRYPTO_KEY repete o valor de %s: precisa ser própria. Gere outra com: openssl rand -hex 32', $outroNome)];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * A chave do WhatsApp vazia deixa a conexão do número com a Meta indisponível. Não muda o código de saída.
+     *
+     * @return list<string> os avisos, sem valores; vazio quando não há o que avisar
+     */
+    public function avisosDaChaveDoWhatsapp(#[\SensitiveParameter] string $chave): array
+    {
+        if ($chave !== '') {
+            return [];
+        }
+
+        return ['WHATSAPP_CRYPTO_KEY não está definida: o WhatsApp não guarda nem lê o token da Meta, e nenhum escritório conecta o número. Para ligar, gere com: openssl rand -hex 32'];
+    }
+
+    /**
      * As regras do token Bearer de um serviço interno (validador de PDF, serviço facial): vazio não é problema; senão,
      * ao menos 32 caracteres, só os do token Bearer (RFC 6750) e nada antes nem depois, nunca igual ao do modelo nem a
      * nenhum dos outros segredos.
@@ -268,10 +317,13 @@ final class ConferenteDeSegredos
     /** As variáveis do WhatsApp pela API oficial da Meta (spec whatsapp-api-oficial-1812, §3.3), na ordem do aviso. */
     public const VARIAVEIS_DO_WHATSAPP = ['WHATSAPP_CRYPTO_KEY', 'META_APP_ID', 'META_APP_SECRET', 'META_CONFIG_ID', 'WHATSAPP_VERIFY_TOKEN'];
 
+    /** As quatro do cadastro na Meta. A WHATSAPP_CRYPTO_KEY tem conferência e aviso próprios ({@see conferirChaveDoWhatsapp()}). */
+    public const VARIAVEIS_DA_META = ['META_APP_ID', 'META_APP_SECRET', 'META_CONFIG_ID', 'WHATSAPP_VERIFY_TOKEN'];
+
     /**
-     * Os segredos do WhatsApp (spec whatsapp-api-oficial-1812, §3.3), com as regras de quem os usa. Vazio é um estado
-     * válido (o WhatsApp fica desligado neste servidor): não é problema, é aviso (`avisosDoWhatsapp()`). Preenchidos:
-     *  - `WHATSAPP_CRYPTO_KEY`: 64 hexadecimais e nada antes nem depois (`CofreDoWhatsapp`), própria;
+     * Os segredos do cadastro na Meta (spec whatsapp-api-oficial-1812, §3.3), com as regras de quem os usa. Vazio é um
+     * estado válido (o cadastro fica desligado neste servidor): não é problema, é aviso (`avisosDoWhatsapp()`). A
+     * `WHATSAPP_CRYPTO_KEY` é conferida por {@see conferirChaveDoWhatsapp()}; aqui ela só entra na comparação. Preenchidos:
      *  - `META_APP_ID` e `META_CONFIG_ID`: só dígitos, como a Meta os cria, e nunca o exemplo do modelo;
      *  - `META_APP_SECRET`: 32 hexadecimais (o formato do App Secret da Meta), próprio;
      *  - `WHATSAPP_VERIFY_TOKEN`: as regras do token de serviço (32 caracteres ou mais, sem espaço), próprio.
@@ -292,7 +344,6 @@ final class ConferenteDeSegredos
         $outros = $outrosSegredos + ['WHATSAPP_CRYPTO_KEY' => $chave, 'META_APP_SECRET' => $segredo];
 
         return [
-            ...self::problemaDaChaveHexadecimal('WHATSAPP_CRYPTO_KEY', $chave, 64, $doModelo, $outros),
             ...self::problemaDaChaveHexadecimal('META_APP_SECRET', $segredo, 32, $doModelo, $outros),
             ...self::problemasDosIdsDaMeta($valores, $doModelo),
             ...self::problemasDoTokenDeServico('WHATSAPP_VERIFY_TOKEN', $valores['WHATSAPP_VERIFY_TOKEN'] ?? '', $outros, $modelo),
@@ -300,24 +351,24 @@ final class ConferenteDeSegredos
     }
 
     /**
-     * Sem as cinco variáveis o WhatsApp fica desligado neste servidor; com só algumas, o cadastro na Meta quebra no meio.
-     * Não muda o código de saída.
+     * Sem as quatro variáveis da Meta o cadastro fica desligado neste servidor; com só algumas, ele quebra no meio. A
+     * falta da `WHATSAPP_CRYPTO_KEY` tem aviso próprio ({@see avisosDaChaveDoWhatsapp()}). Não muda o código de saída.
      *
      * @param array<string, string> $valores NOME => valor das cinco variáveis
      *
-     * @return list<string> os avisos, sem valores; vazio quando as cinco estão preenchidas
+     * @return list<string> os avisos, sem valores; vazio quando as quatro estão preenchidas
      */
     public function avisosDoWhatsapp(#[\SensitiveParameter] array $valores): array
     {
-        $faltando = array_values(array_filter(self::VARIAVEIS_DO_WHATSAPP, static fn (string $nome): bool => trim($valores[$nome] ?? '') === ''));
+        $faltando = array_values(array_filter(self::VARIAVEIS_DA_META, static fn (string $nome): bool => trim($valores[$nome] ?? '') === ''));
         if ($faltando === []) {
             return [];
         }
-        if (\count($faltando) === \count(self::VARIAVEIS_DO_WHATSAPP)) {
-            return ['WHATSAPP_CRYPTO_KEY, META_APP_ID, META_APP_SECRET, META_CONFIG_ID e WHATSAPP_VERIFY_TOKEN não estão definidas: o WhatsApp pela API oficial da Meta fica desligado neste servidor.'];
+        if (\count($faltando) === \count(self::VARIAVEIS_DA_META)) {
+            return ['META_APP_ID, META_APP_SECRET, META_CONFIG_ID e WHATSAPP_VERIFY_TOKEN não estão definidas: o cadastro do WhatsApp pela API oficial da Meta fica desligado neste servidor.'];
         }
 
-        return [sprintf('WhatsApp configurado pela metade: falta %s. O cadastro na Meta não termina sem as cinco variáveis.', implode(', ', $faltando))];
+        return [sprintf('WhatsApp configurado pela metade: falta %s. O cadastro na Meta não termina sem as quatro variáveis.', implode(', ', $faltando))];
     }
 
     /**

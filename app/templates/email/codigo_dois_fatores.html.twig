@@ -1,0 +1,23 @@
+{# Código da verificação em duas etapas pela forma e-mail (spec entrada-google-apple-codigo-por-email,
+   App\Auth\DoisFatores\CodigoPorEmail). `para` já vem traduzido pelo PHP (entrada, ativação ou confirmação). #}
+{% extends 'email/_moldura.html.twig' %}
+
+{% block titulo_documento %}{{ 'emails.codigo_dois_fatores.titulo'|trans({codigo: codigo}) }}{% endblock %}
+
+{% block corpo %}
+<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#12242f;">{{ 'emails.codigo_dois_fatores.ola'|trans({nome: nome}) }}</p>
+
+<p style="margin:0 0 16px;font-size:15px;color:#34505f;line-height:1.6;">
+    {{ para }}
+</p>
+
+<p style="margin:0 0 16px;font-size:32px;font-weight:bold;letter-spacing:8px;color:#12242f;font-family:'Courier New',Courier,monospace;">{{ codigo }}</p>
+
+<p style="margin:0 0 16px;font-size:15px;color:#34505f;line-height:1.6;">
+    {{ 'emails.codigo_dois_fatores.vale'|trans }}
+</p>
+
+<p style="margin:24px 0 0;font-size:13px;color:#7a8e9b;line-height:1.6;">
+    {{ 'emails.codigo_dois_fatores.nao_foi_voce'|trans }}
+</p>
+{% endblock %}

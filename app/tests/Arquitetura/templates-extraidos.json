@@ -341,6 +341,7 @@
             "master/_recompensas.html.twig",
             "master/mapa_mundo.html.twig",
             "master/_voto.html.twig",
+            "master/_whatsapp.html.twig",
             "master/med/painel.html.twig",
             "master/med/_blocos.html.twig"
         ],
@@ -355,7 +356,8 @@
             "master/recursos.js",
             "master/mapa-mundo.js",
             "master/bj-dica.js",
-            "master/voto.js"
+            "master/voto.js",
+            "master/whatsapp.js"
         ],
         "permitidos": [
             "App\\\\MasterMed\\\\Enum\\\\SegmentoDoPatrocinio",

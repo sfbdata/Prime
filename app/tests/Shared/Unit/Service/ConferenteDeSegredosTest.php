@@ -495,11 +495,7 @@ final class ConferenteDeSegredosTest extends TestCase
     /** @return iterable<string, array{string, string, string}> variável, valor ruim, nome que o problema cita */
     public static function whatsappRecusado(): iterable
     {
-        yield 'chave de cifra curta' => ['WHATSAPP_CRYPTO_KEY', str_repeat('a', 63), 'WHATSAPP_CRYPTO_KEY'];
-        yield 'chave de cifra que não é hexadecimal' => ['WHATSAPP_CRYPTO_KEY', str_repeat('zz', 32), 'WHATSAPP_CRYPTO_KEY'];
-        yield 'chave de cifra igual a outro segredo' => ['WHATSAPP_CRYPTO_KEY', strtoupper(str_repeat('ab', 32)), 'WHATSAPP_CRYPTO_KEY'];
         yield 'App Secret fora do formato' => ['META_APP_SECRET', 'segredo-da-meta', 'META_APP_SECRET'];
-        yield 'App Secret igual à chave de cifra' => ['META_APP_SECRET', str_repeat('c7', 16) . str_repeat('c7', 16), 'WHATSAPP_CRYPTO_KEY'];
         yield 'App ID com letras' => ['META_APP_ID', 'app-123', 'META_APP_ID'];
         yield 'ID da configuração com letras' => ['META_CONFIG_ID', 'config-123', 'META_CONFIG_ID'];
         yield 'token do webhook curto' => ['WHATSAPP_VERIFY_TOKEN', 'curto-demais', 'WHATSAPP_VERIFY_TOKEN'];
@@ -527,8 +523,8 @@ final class ConferenteDeSegredosTest extends TestCase
             $modelo,
         );
 
-        self::assertCount(2, $problemas);
-        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY', $problemas[0]);
-        self::assertStringContainsString('META_APP_ID', $problemas[1]);
+        // A WHATSAPP_CRYPTO_KEY tem conferência própria (conferirChaveDoWhatsapp, do 1.1): aqui só as da Meta.
+        self::assertCount(1, $problemas);
+        self::assertStringContainsString('META_APP_ID', $problemas[0]);
     }
 }

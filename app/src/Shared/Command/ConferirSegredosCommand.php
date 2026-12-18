@@ -60,7 +60,7 @@ final class ConferirSegredosCommand extends Command
         private readonly string $chaveDoFacial,
         #[Autowire('%kernel.project_dir%/../.env.prod.example')]
         private readonly string $caminhoDoModelo,
-        // NOME => valor da senha do banco, da chave da Datajud, do DSN do e-mail e dos segredos do Ponto e do Voto.
+        // NOME => valor da senha do banco, da Datajud, do DSN do e-mail, dos segredos do Ponto e do Voto e do WhatsApp.
         // Nulo = lê do ambiente (a execução de verdade); os testes passam o array.
         #[\SensitiveParameter]
         private readonly ?array $ambiente = null,
@@ -142,7 +142,7 @@ final class ConferirSegredosCommand extends Command
         }
 
         $valores = [];
-        foreach (['POSTGRES_PASSWORD', 'DATABASE_URL', 'VOTO_DATABASE_URL', 'DATAJUD_API_KEY', 'MAILER_DSN', 'PONTO_HMAC_SECRET', 'VOTO_APP_SECRET'] as $nome) {
+        foreach (['POSTGRES_PASSWORD', 'DATABASE_URL', 'VOTO_DATABASE_URL', 'DATAJUD_API_KEY', 'MAILER_DSN', 'PONTO_HMAC_SECRET', 'VOTO_APP_SECRET', 'WHATSAPP_CRYPTO_KEY'] as $nome) {
             $valor = $_SERVER[$nome] ?? $_ENV[$nome] ?? getenv($nome);
             $valores[$nome] = \is_string($valor) ? $valor : '';
         }
@@ -162,6 +162,7 @@ final class ConferirSegredosCommand extends Command
             ...$this->conferente->avisosDoValidador($this->tokenDoValidador),
             ...$this->conferente->avisosDoFacial($this->tokenDoFacial),
             ...$this->conferente->avisosDaChaveDoFacial($this->chaveDoFacial),
+            ...$this->conferente->avisosDaChaveDoWhatsapp($this->chaveDoWhatsapp()),
             ...$this->conferente->avisosDoWhatsapp($this->valoresDoWhatsapp()),
         ];
     }
@@ -197,13 +198,19 @@ final class ConferirSegredosCommand extends Command
     }
 
     /**
-     * Os tokens dos serviços internos (validador de PDF e serviço facial do Ponto) e a chave do template facial.
+     * Os tokens dos serviços internos (validador de PDF e serviço facial do Ponto), a chave do template facial e a
+     * chave do WhatsApp.
      *
      * @return list<string>
      */
     private function problemasDosServicosInternos(string $modelo): array
     {
-        return [...$this->problemasDoValidador($modelo), ...$this->problemasDoFacial($modelo), ...$this->problemasDaChaveDoFacial($modelo)];
+        return [
+            ...$this->problemasDoValidador($modelo),
+            ...$this->problemasDoFacial($modelo),
+            ...$this->problemasDaChaveDoFacial($modelo),
+            ...$this->problemasDaChaveDoWhatsapp($modelo),
+        ];
     }
 
     /**
@@ -225,6 +232,39 @@ final class ConferirSegredosCommand extends Command
                 'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
                 'ASSINATURA_VALIDADOR_TOKEN' => $this->tokenDoValidador,
                 'PONTO_FACIAL_TOKEN' => $this->tokenDoFacial,
+            ],
+            $modelo,
+        );
+    }
+
+    /**
+     * A chave do token da Meta no WhatsApp (spec whatsapp-api-oficial-1812, §3.3), lida do ambiente como a senha do
+     * banco: a mesma variável que o CofreDoWhatsapp lê. Ausente vale vazia (só aviso).
+     */
+    private function chaveDoWhatsapp(): string
+    {
+        return $this->valoresDoAmbiente()['WHATSAPP_CRYPTO_KEY'] ?? '';
+    }
+
+    /**
+     * A chave do WhatsApp comparada com todas as outras chaves que este comando lê: ela só cifra o token da Meta.
+     *
+     * @return list<string>
+     */
+    private function problemasDaChaveDoWhatsapp(string $modelo): array
+    {
+        return $this->conferente->conferirChaveDoWhatsapp(
+            $this->chaveDoWhatsapp(),
+            [
+                'APP_SECRET' => $this->segredoDaAplicacao,
+                'SYNC_CRYPTO_KEY' => $this->chaveDeCifraDoSync,
+                'CONTRIBUA_CRYPTO_KEY' => $this->chaveDeCifraDoContribua,
+                'ASSINATURA_SEGREDO' => $this->segredoDaAssinatura,
+                'ASSINATURA_SELFIE_CHAVE' => $this->chaveDaSelfie,
+                'ASSINATURA_SELO_SEGREDO' => $this->segredoDoSelo,
+                'ASSINATURA_VALIDADOR_TOKEN' => $this->tokenDoValidador,
+                'PONTO_FACIAL_TOKEN' => $this->tokenDoFacial,
+                'PONTO_FACIAL_CHAVE' => $this->chaveDoFacial,
             ],
             $modelo,
         );

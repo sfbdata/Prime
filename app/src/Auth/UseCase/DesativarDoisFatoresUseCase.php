@@ -50,8 +50,9 @@ final class DesativarDoisFatoresUseCase
             if (!$this->conferencia->conferir($u, $codigo, $porRecuperacao)) {
                 throw new CodigoRecusado();
             }
+            $forma = $u->getFormaDaSegundaEtapa()->value;
             $u->desligarDoisFatores();
-            $this->trilha->registrar(TrilhaDosDoisFatores::DESATIVOU, $u, ['codigo' => $porRecuperacao ? 'recuperacao' : 'aplicativo']);
+            $this->trilha->registrar(TrilhaDosDoisFatores::DESATIVOU, $u, ['codigo' => $porRecuperacao ? 'recuperacao' : $forma, 'forma' => $forma]);
         });
         $this->aviso->enviar($usuario, AvisoDeSeguranca::DESATIVADA);
 
