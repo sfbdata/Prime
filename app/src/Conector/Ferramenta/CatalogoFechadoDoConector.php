@@ -11,7 +11,8 @@ use Mcp\Server\Transport\Http\OAuth\ScopePolicy;
 
 /**
  * A lista fechada das ferramentas do conector de I.A. (`docs/specs/mcp-remoto-oauth.md`, 6 e 6.3, item 1): 7 de
- * leitura (6.4), 9 de gravação (6.6) e a `confirmar_acao` (6.7). Nenhuma outra existe; ferramenta nova entra aqui e na
+ * leitura (6.4), 9 de gravação (6.6), a `confirmar_acao` (6.7), as do Painel do Master (6.9) e as 7 do WhatsApp (6.10).
+ * Nenhuma outra existe; ferramenta nova entra aqui e na
  * spec antes do código, e o teste de arquitetura derruba a que não estiver nesta lista.
  *
  * Fonte única do que é fixo por ferramenta, para não haver dois textos que precisam ser iguais:
@@ -25,7 +26,10 @@ use Mcp\Server\Transport\Http\OAuth\ScopePolicy;
  */
 final class CatalogoFechadoDoConector
 {
-    /** As ferramentas e o tipo de cada uma, na ordem da spec: 17 de escritório e as do Painel do Master que já entraram. */
+    /**
+     * As ferramentas e o tipo de cada uma, na ordem da spec: 17 de escritório, as do Painel do Master que já entraram e
+     * as 7 do WhatsApp (6.10).
+     */
     public const FERRAMENTAS = [
         // Leitura (6.4).
         'quem_sou_eu' => TipoDeFerramenta::Leitura,
@@ -50,6 +54,15 @@ final class CatalogoFechadoDoConector
         'atualizar_cliente' => TipoDeFerramenta::Gravacao,
         'processos_da_pasta' => TipoDeFerramenta::Gravacao,
         'gravar_na_agenda' => TipoDeFerramenta::Gravacao,
+        // WhatsApp (6.10, PR 2.8 da spec whatsapp-api-oficial-1812): 5 de leitura (a `rascunhar_resposta` não grava nada) e 2
+        // de gravação (a `enviar_mensagem` sempre por proposta).
+        'ler_conversas' => TipoDeFerramenta::Leitura,
+        'ler_conversa' => TipoDeFerramenta::Leitura,
+        'buscar_mensagens' => TipoDeFerramenta::Leitura,
+        'resumir_atendimento' => TipoDeFerramenta::Leitura,
+        'rascunhar_resposta' => TipoDeFerramenta::Leitura,
+        'registrar_nota_interna' => TipoDeFerramenta::Gravacao,
+        'enviar_mensagem' => TipoDeFerramenta::Gravacao,
         // Confirmação (6.7).
         'confirmar_acao' => TipoDeFerramenta::Confirmacao,
     ];
@@ -76,6 +89,13 @@ final class CatalogoFechadoDoConector
         'atualizar_cliente' => 'Atualizar cliente',
         'processos_da_pasta' => 'Processos da pasta',
         'gravar_na_agenda' => 'Gravar na agenda',
+        'ler_conversas' => 'Ler as conversas do WhatsApp',
+        'ler_conversa' => 'Ler uma conversa do WhatsApp',
+        'buscar_mensagens' => 'Buscar mensagens do WhatsApp',
+        'resumir_atendimento' => 'Resumir o atendimento do WhatsApp',
+        'rascunhar_resposta' => 'Rascunhar a resposta do WhatsApp',
+        'registrar_nota_interna' => 'Registrar nota interna no WhatsApp',
+        'enviar_mensagem' => 'Enviar mensagem pelo WhatsApp',
         'confirmar_acao' => 'Confirmar a ação proposta',
     ];
 
