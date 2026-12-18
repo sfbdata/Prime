@@ -29,7 +29,138 @@ whatsapp:
         numero: Informe o número que será conectado, com DDD.
         termos: Marque as quatro declarações para continuar.
         ja_conectado: O escritório já tem um número conectado. Para trocar, desconecte o atual antes.
+        # PR 2.6: a conversa não existe no escritório ou a pessoa não a vê (B4).
+        conversa_nao_encontrada: Conversa não encontrada.
         em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.
+    # PR 2.6: a folha do PDF "Registro de atendimento por WhatsApp" (desenho 22, T7; inventário 1734 a 1741).
+    registro:
+        titulo: Registro de atendimento por WhatsApp
+        gerado_pelo_bluejus: Documento gerado pelo BlueJus
+        rotulo:
+            protocolo: Protocolo
+            contato: Contato
+            pasta: Pasta vinculada
+            responsavel: Responsável
+            numero: Número do escritório
+            periodo: Período
+            mensagens: Mensagens
+            emitido_por: Emitido por
+        sem_protocolo: Sem protocolo
+        sem_pasta: Sem pasta vinculada
+        pasta_sem_nup: 'Pasta {id}'
+        sem_responsavel: Sem responsável definido
+        numero: '{numero} · integração oficial WhatsApp Business Platform'
+        sem_numero: Sem número conectado
+        periodo: '{de} a {ate}'
+        sem_periodo: sem mensagens
+        mensagens_com_notas: '{n}, incluídas as notas internas'
+        mensagens_sem_notas: '{n}, excluídas as notas internas'
+        emitido_por: '{nome}, em {data}'
+        transcricao: Transcrição
+        coluna:
+            data_hora: Data e hora
+            autor: Autor
+            conteudo: Conteúdo
+        sem_mensagens: Sem mensagens no período.
+        arquivo_anexado: 'Arquivo anexado: {nome}'
+        apagada: Mensagem apagada no sistema
+        escritorio: Escritório
+        nota_de: 'Nota interna · {autor}'
+        situacao:
+            recebida: Recebida
+            interna: Interna
+            lida: Enviada e lida
+            entregue: Enviada e entregue
+            enviada: Enviada
+            falha: Não entregue
+        # Mensagem sem texto e sem arquivo (o desenho não mostra estes tipos na transcrição).
+        tipo:
+            texto: Mensagem sem texto
+            imagem: Imagem
+            documento: Documento
+            audio: Áudio
+            video: Vídeo
+            figurinha: Figurinha
+            contato: Contato compartilhado
+            localizacao: Localização compartilhada
+            reacao: Reação
+        selo: SELO BLUEJUS
+        codigo_de_validacao: Código de validação
+        confira_em: 'Confira em {url}'
+        rodape_legal: 'Este documento reproduz as mensagens trocadas pelo número do escritório, conforme registro mantido no BlueJus. A impressão digital SHA-256 acima é calculada sobre o conteúdo transcrito: qualquer alteração em data, autor ou texto produz uma impressão diferente, o que permite verificar a integridade. O código de validação permite confirmar a emissão junto ao sistema. As notas internas, quando incluídas, são registros da equipe e não foram enviadas ao contato.'
+    exportar:
+        erro:
+            notas: Escolha se o documento leva as notas internas.
+    # PR 2.6: validação pública do registro exportado (§9 O5), sem login.
+    validar:
+        titulo_da_pagina: Validar registro de atendimento | BlueJus
+        titulo: Validar registro de atendimento
+        explicacao: Confira se o registro de atendimento por WhatsApp foi emitido pelo BlueJus.
+        campo: Código de validação
+        botao: Validar
+        limite: Muitas tentativas. Aguarde um minuto e tente de novo.
+        autentico: Registro autêntico.
+        nao_encontrado: Código não localizado.
+        nao_encontrado_texto: Confira a digitação. Registro sem emissão correspondente não é válido.
+        rotulo:
+            codigo: Código de validação
+            emitido_em: Emitido em
+            escritorio: Escritório
+            notas: Notas internas
+            sha256_conteudo: SHA-256 do conteúdo transcrito
+            sha256_arquivo: SHA-256 do arquivo PDF
+        com_notas: Incluídas
+        sem_notas: Não incluídas
+    # PR 2.6: "Pacote com link seguro (recomendado)".
+    pacote:
+        titulo_da_pagina: Pacote de documentos | BlueJus
+        expirado: Este link expirou. Peça ao escritório um novo envio.
+        limite: Muitas tentativas. Aguarde um minuto e tente de novo.
+        erro:
+            nenhum: Escolha pelo menos um arquivo da conversa.
+            demais: O pacote leva no máximo 50 arquivos.
+            indisponivel: Algum arquivo escolhido não está disponível nesta conversa.
+    # PR 2.6: janela "Auditoria e registro de uso" (desenho 22, inventário 7.6 e T5).
+    auditoria:
+        equipe_inteira: Equipe inteira
+        aviso:
+            primario:
+                titulo: Você é o usuário primário desta central.
+                texto: 'Vê o registro de todo mundo. As suas próprias ações também ficam gravadas aqui e seguem a mesma regra: ninguém apaga, nem você.'
+            colaborador:
+                titulo: Você é usuário secundário desta central e todas as suas ações são monitoradas.
+                texto: 'Cada mensagem enviada, apagada ou encaminhada, cada arquivo baixado e cada exportação ficam registrados com o seu nome, a data e a hora. O registro é definitivo: não pode ser apagado nem alterado por nenhum usuário, inclusive por quem o gerou, e fica disponível ao usuário primário e à auditoria do escritório. As conversas são documento de trabalho sujeito a sigilo profissional: use a central apenas para o atendimento do escritório.'
+        rodape:
+            primario: No sistema, o registro fica no servidor, fora do alcance de quem usa a central, e acompanha a conversa quando ela é juntada à pasta.
+            colaborador: Exportar lista de contatos, importar planilha, disparar mensagem em massa e configurar o número são funções do usuário primário. Elas não aparecem no seu menu.
+        categoria:
+            resp: Mensagens respondidas
+            apag: Mensagens apagadas
+            exp: Exportações
+            down: Arquivos baixados
+            enc: Encaminhamentos
+            imp: Importações
+            env: Disparos em massa
+            bloq: Bloqueios e baixas
+            pasta: Guardado em pasta
+            conf: Mudanças de configuração
+            geral: Outros registros
+        erro:
+            so_primario: A auditoria da equipe é do usuário primário.
+            escopo: Escolha "Meus registros" ou "Equipe".
+    # PR 2.6: o texto de cada linha da auditoria, pela ação gravada na trilha (os parâmetros são os `dados` do evento;
+    # nunca texto de mensagem).
+    trilha:
+        acao:
+            anexo_recusado: Arquivo recebido recusado pelo sistema
+            conversa_assumida: Assumiu o atendimento
+            mensagem_respondida: Mensagem enviada
+            nota_interna: Nota interna registrada
+            registro_exportado: 'Registro exportado · {codigo}'
+            registro_baixado: Registro exportado baixado
+            pacote_enviado: '{anexos, plural, one {Pacote de arquivos enviado (# arquivo)} other {Pacote de arquivos enviado (# arquivos)}}'
+            pacote_baixado: Pacote de arquivos baixado pelo contato
+            outro: Outro registro
     # ---- PR 1.2 (aba Conexão e plano B do Master)
     conexao:
         ok:

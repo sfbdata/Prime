@@ -1,0 +1,17 @@
+# Rotas públicas do WhatsApp (spec whatsapp-api-oficial-1812, PR 2.6, §9 O5). Bloco próprio, fora do framework.yaml
+# (arquivo quente entre sessões); o Symfony junta os limitadores dos arquivos.
+framework:
+    rate_limiter:
+        # Validação pública do registro exportado (GET /validar/whatsapp com código, a consulta JSON e o endereço do QR;
+        # sem login): chave = IP pela RedeDoCliente. O código tem 32^8 combinações por ano e o token 64 hexadecimais; o
+        # limite torna inviável varrê-los. A página vazia não gasta.
+        whatsapp_validacao:
+            policy: sliding_window
+            limit: 30
+            interval: '1 minute'
+        # Download do "Pacote com link seguro" (GET /pacote/whatsapp/{token}, sem login): chave = IP. O token tem 64
+        # hexadecimais; o limite freia a varredura e o laço de download.
+        whatsapp_pacote:
+            policy: sliding_window
+            limit: 20
+            interval: '1 minute'

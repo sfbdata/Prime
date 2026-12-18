@@ -27,6 +27,28 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
     }
 
     /**
+     * As mensagens da conversa na ordem da transcrição (momento, depois id), só do escritório. Sem notas, as de direção
+     * `nota` ficam de fora (exportação "Documento sem notas internas").
+     *
+     * @return list<MensagemDoWhatsapp>
+     */
+    public function daConversaEmOrdem(Tenant $tenant, ConversaDoWhatsapp $conversa, bool $comNotas): array
+    {
+        $qb = $this->createQueryBuilder('m')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('conversa', $conversa)
+            ->orderBy('m.momento', 'ASC')
+            ->addOrderBy('m.id', 'ASC');
+        if (!$comNotas) {
+            $qb->andWhere('m.direcao <> :nota')->setParameter('nota', DirecaoDaMensagem::Nota);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * A mensagem pelo id da Meta, só se for do escritório: o `wamid` é único no banco, mas um aviso forjado de um
      * escritório não pode carimbar a mensagem de outro.
      */
