@@ -99,7 +99,7 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         foreach (['.waLista', '.waDiv', '.waChat'] as $coluna) {
             self::assertCount(1, $tela->filter('.waCentral > ' . $coluna), $coluna . ' é filho direto da moldura');
         }
-        self::assertCount(4, $tela->filter('.waKpis > .waKpi'));
+        self::assertCount(4, $tela->filter('[data-aba-painel="at"] > .waKpis > .waKpi'), 'a aba Envios tem KPIs próprios');
         self::assertCount(7, $tela->filter('.waFil > .waF'));
         self::assertCount(0, $tela->filter('.wa-tela .card, .wa-tela .modal, .wa-tela .btn'), 'nada de componente do sistema');
         self::assertCount(0, $tela->filter('.wa-conectar'), 'conectado, a tela Conectar sai');

@@ -1,0 +1,125 @@
+{#
+    Aba "Envios" do WhatsApp (PR 3.1), devolvida pela rota whatsapp_envios_aba.
+    Desenho: docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, linhas 490 a 540 (F105 a F115 e F113 do
+    mapa-funcional.md), com os textos do JS do desenho (regras L1223, envAviso L1551, filaTxt L1555, impTxt L1535).
+    Componentes e valores do CSS do desenho em public/css/whatsapp-envios.css, sob a raiz `.wa-ev`; nunca os do AdminLTE.
+    Diferenças aprovadas: B14 (o consentimento não tira ninguém do envio: sem "com consentimento" e sem "Sem
+    consentimento registrado"), B15 (o descadastro só tira do envio em massa), público só "Todos os contatos" (etiquetas
+    no PR 2.3), agendar de verdade com campo de data e hora no lugar do prompt, fila do servidor.
+    Campos das variáveis (aprovado pelo coordenador, fora do desenho): um campo por variável {{n}} do modelo, abaixo de "Modelo
+    aprovado", no mesmo jeito do vistaPreencher de public/js/whatsapp/modelos.js (PR 2.5b, #1233). O JS remonta os campos
+    a cada troca de modelo; aqui saem os do primeiro modelo.
+    Contexto: `aba` (AbaDeEnviosOutput). Comportamento em public/js/whatsapp/envios.js.
+#}
+{% set _p = aba.previa %}
+{% set _a = aba.andamento %}
+{% set _modelo = aba.modelos|first %}
+{% set _limite = _p.limite is null ? 'Não informado' : (_p.limite == -1 ? 'Ilimitado' : _p.limite|number_format(0, ',', '.')) %}
+{% set _regras = [
+    'Só vai quem está na lista: ficam fora quem pediu descadastramento, os contatos bloqueados, quem não tem número e as conversas arquivadas. Mensagem que o cliente não espera derruba a qualidade do número e pode restringir a conta.',
+    'Fora da janela de 24 horas, só modelo aprovado pela Meta, na categoria certa: marketing, utilidade ou autenticação.',
+    'O limite conta destinatários únicos em 24 horas, não mensagens. Começa em 250 e sobe para 2.000, 10.000, 100.000 e ilimitado, conforme verificação e qualidade.',
+    'Desde outubro de 2025 o limite é do portfólio de negócios da Meta e vale para todos os números dele, não para cada número separado.',
+    'Cada mensagem entregue é cobrada pela Meta. Quem tem o descadastramento registrado sai da lista na hora e não entra em nenhum envio em massa.',
+    'Quem responde à campanha abre uma conversa e cai na fila de atendimento como qualquer outro cliente.',
+] %}
+{% if _p.elegiveis > 0 %}
+    {% set _aviso = 'Serão ' ~ _p.elegiveis ~ ' destinatários únicos, ' ~ (_p.limite is null or _p.limite == -1 ? '' : 'dentro do limite de ' ~ _limite ~ ' em 24 horas, ') ~ 'enviados em fila com intervalo. Tudo fica registrado com autor, modelo e horário.' %}
+{% else %}
+    {% set _aviso = 'Nenhum contato elegível neste público. Ajuste o público ou importe contatos.' %}
+{% endif %}
+{% set _pausada = _a and _a.situacao == 'pausada' %}
+{# Agendada (F112): a mesma barra da fila mostra o texto do agendamento do desenho, só com Cancelar; ao disparar, vira a fila. #}
+{% set _agendada = _a and _a.situacao == 'agendada' %}
+{% if _agendada %}
+    {% set _filaTxt = 'Campanha agendada para ' ~ _a.agendadaPara|date('d/m/Y H:i') ~ ', com ' ~ _a.total ~ ' destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.' %}
+    {% set _filaPct = 0 %}
+{% elseif _a %}
+    {% set _filaTxt = _pausada ? 'Pausado em ' ~ _a.feitos ~ ' de ' ~ _a.total : 'Enviando ' ~ min(_a.feitos + 1, _a.total) ~ ' de ' ~ _a.total ~ ' · próxima em ' ~ aba.ritmoEmSegundos ~ 's' %}
+    {% set _filaPct = _a.total > 0 ? (_a.feitos * 100 / _a.total)|round : 0 %}
+{% endif %}
+<link rel="stylesheet" href="{{ asset('css/whatsapp-envios.css') }}">
+<section class="waC wa-ev" data-screen-label="Envio em massa" data-wa-envios
+         data-url-previa="{{ path('whatsapp_envios_previa') }}"
+         data-url-criar="{{ path('whatsapp_envios_criar') }}"
+         data-url-campanha="{{ path('whatsapp_envios_campanha', {id: 999999999})|replace({'999999999': '__ID__'}) }}"
+         data-url-controlar="{{ path('whatsapp_envios_controlar', {id: 999999999, acao: 'pausar'})|replace({'999999999': '__ID__', 'pausar': '__ACAO__'}) }}"
+         data-url-teste="{{ path('whatsapp_envios_teste') }}"
+         data-url-importar="{{ path('whatsapp_envios_importar') }}"
+         data-url-modelo-planilha="{{ path('whatsapp_envios_exportar', {tipo: 'modelo'}) }}"
+         data-token="{{ csrf_token('whatsapp_envios') }}"
+         data-ritmo="{{ aba.ritmoEmSegundos }}"
+         data-limite="{{ _p.limite is null ? '' : _p.limite }}"
+         data-contato="{{ _p.contato_da_previa ?? 'Cliente' }}"
+         data-andamento="{{ (_a ? _a.paraArray() : null)|json_encode|e('html_attr') }}">
+    <div class="waH"><i class="bi bi-megaphone"></i>Envio em massa, pelas regras da Meta</div>
+    <div class="waLin wa-ev-regras">
+        <b class="wa-ev-regras-t">Antes de disparar, confira</b>
+        <div class="wa-ev-regras-l">{% for _r in _regras %}<div>· {{ _r }}</div>{% endfor %}</div>
+    </div>
+    <div class="waLin wa-ev-escolha">
+        <label class="wa-ev-publico"><span class="waL">Público</span><select class="waSel" data-ev-publico><option value="todos">Todos os contatos</option></select></label>
+        <label class="wa-ev-modelo"><span class="waL">Modelo aprovado</span><select class="waSel" data-ev-modelo>
+            {% for _m in aba.modelos %}
+                <option value="{{ _m.id }}" data-categoria="{{ _m.categoria|lower }}" data-texto="{{ _m.texto }}" data-variaveis="{{ _m.variaveis }}" data-exemplos="{{ _m.exemplos|json_encode|e('html_attr') }}">{{ _m.nome }}</option>
+            {% else %}
+                <option value="">Nenhum modelo aprovado pela Meta</option>
+            {% endfor %}
+        </select></label>
+        <div class="wa-ev-cat" data-ev-categoria>{{ _modelo ? 'Categoria ' ~ _modelo.categoria|lower ~ '.' : '' }}</div>
+    </div>
+    {% set _variaveis = _modelo ? _modelo.variaveis : 0 %}
+    <div class="waLin wa-ev-campos" data-ev-campos{{ _variaveis == 0 ? ' hidden' }}>
+        <div class="wa-ev-campos-l" data-ev-campos-l>
+            {% if _variaveis > 0 %}{% for _i in 1.._variaveis %}
+                <div class="wa-ev-campo"><label class="waL" for="wa-ev-var-{{ _i }}">Campo {{ _i }} ({{ '{{' ~ _i ~ '}}' }})</label><input class="waIn" type="text" maxlength="1024" id="wa-ev-var-{{ _i }}" data-ev-var{% if _modelo.exemplos[_i - 1] ?? '' %} placeholder="Por exemplo: {{ _modelo.exemplos[_i - 1] }}"{% endif %}></div>
+            {% endfor %}{% endif %}
+        </div>
+        <div class="waNota wa-ev-campos-nota">Escreva {nome} num campo e ele vira o nome de cada contato.</div>
+    </div>
+    <div class="waLin wa-ev-previa">
+        <div class="waSecT">Prévia da mensagem</div>
+        <div class="wa-ev-previa-txt" data-ev-previa>{{ _p.previa }}</div>
+    </div>
+    <div class="waKpis wa-ev-kpis">
+        <div class="waKpi" data-ev-kpi="elegiveis"><span class="waKpiV">{{ _p.elegiveis }}</span><span class="waKpiR">Destinatários elegíveis</span></div>
+        <div class="waKpi" data-ev-kpi="fora"><span class="waKpiV">{{ _p.fora }}</span><span class="waKpiR">Fora da lista</span></div>
+        <div class="waKpi" data-ev-kpi="limite"><span class="waKpiV">{{ _limite }}</span><span class="waKpiR">Limite em 24h (faixa atual)</span></div>
+        <div class="waKpi wa-ev-acoes">
+            <button type="button" class="waB2" data-ev-teste data-ev-sem-fila data-tip="Manda só para o número do escritório, para conferir o texto antes" title="Manda só para o número do escritório, para conferir o texto antes"{{ _a ? ' hidden' : '' }}><i class="bi bi-eyeglasses"></i>Enviar teste</button>
+            <button type="button" class="waB2" data-ev-agendar data-ev-sem-fila data-tip="O servidor dispara no dia e hora marcados, dentro do horário de atendimento" title="O servidor dispara no dia e hora marcados, dentro do horário de atendimento"{{ _a ? ' hidden' : '' }}><i class="bi bi-calendar-check"></i>Agendar envio</button>
+        </div>
+    </div>
+    {# O desenho pergunta com prompt(); aqui o mesmo pedido vira um campo de data e hora dentro da caixa (decisão do 3.1). #}
+    <div class="waLin wa-ev-quando" data-ev-quando hidden>
+        <label class="wa-ev-quando-l"><span class="waL">Agendar para quando?</span><input class="waIn" type="datetime-local" data-ev-quando-valor></label>
+        <button type="button" class="waB2" data-ev-quando-ok><i class="bi bi-calendar-check"></i>Agendar</button>
+        <button type="button" class="waB2" data-ev-quando-nao>Cancelar</button>
+    </div>
+    {% for _f in _p.fora_por_motivo %}
+        <div class="waLin wa-ev-fora" data-ev-fora><i class="bi bi-slash-circle"></i><span class="wa-ev-fora-r">{{ _f.rotulo }}</span><span class="wa-ev-fora-n">{{ _f.quantos }} contato(s)</span></div>
+    {% endfor %}
+    <div class="waH wa-ev-h2" data-ev-imp-h><i class="bi bi-upload"></i>Importar lista de contatos</div>
+    <div class="waLin wa-ev-imp">
+        <div class="wa-ev-imp-txt">Planilha em CSV com as colunas <b>Nome; Telefone; Etiqueta; Consentimento; Origem do consentimento</b>. Telefone com DDD. Consentimento aceita sim ou não, e o sim fica registrado no contato.</div>
+        <label class="waCheck wa-ev-decl"><input type="checkbox" data-ev-decl><span>Declaro que os contatos desta lista autorizaram receber mensagens do escritório, e que a origem dessa autorização está indicada na planilha.</span></label>
+        <div class="wa-ev-imp-acoes">
+            <label class="waB1 wa-ev-escolher" data-ev-escolher><input type="file" accept=".csv,.txt" data-ev-arquivo disabled hidden><i class="bi bi-filetype-csv"></i>Escolher a planilha</label>
+            <button type="button" class="waB2" data-ev-modelo-planilha><i class="bi bi-download"></i>Baixar modelo da planilha</button>
+            <span class="waNota wa-ev-imp-nota" data-ev-imp-txt aria-live="polite">Marque a declaração para liberar a importação.</span>
+        </div>
+    </div>
+    <div class="waLin wa-ev-fila" data-ev-fila{{ _a ? '' : ' hidden' }}>
+        <div class="wa-ev-fila-topo">
+            <b class="wa-ev-fila-txt" data-ev-fila-txt>{{ _a ? _filaTxt : '' }}</b><span class="wa-ev-fila-esp"></span>
+            <button type="button" class="waB2" data-ev-pausar{{ _agendada ? ' hidden' }}><i class="bi {{ _pausada ? 'bi-play-fill' : 'bi-pause-fill' }}" data-ev-pausar-ic></i><span data-ev-pausar-txt>{{ _pausada ? 'Retomar' : 'Pausar' }}</span></button>
+            <button type="button" class="waB2 wa-ev-cancelar" data-ev-cancelar><i class="bi bi-x-circle"></i>Cancelar</button>
+        </div>
+        <div class="wa-ev-barra" data-ev-barra-caixa{{ _agendada ? ' hidden' }}><div class="wa-ev-barra-v" data-ev-barra style="width:{{ _a ? _filaPct : 0 }}%;"></div></div>
+    </div>
+    <div class="waLin wa-ev-final">
+        <button type="button" class="waB1" data-ev-enviar{{ _p.elegiveis > 0 and _modelo ? '' : ' disabled' }}{{ _a ? ' hidden' : '' }}><i class="bi bi-send"></i>Enviar em fila</button>
+        <span class="waNota wa-ev-aviso" data-ev-aviso aria-live="polite">{{ _aviso }}</span>
+    </div>
+</section>
+<script src="{{ asset('js/whatsapp/envios.js') }}" defer></script>

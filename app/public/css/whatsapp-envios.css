@@ -1,0 +1,88 @@
+/* WhatsApp, aba "Envios" (PR 3.1). Desenho: docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, linhas
+   490 a 540. Valores copiados do <style> do desenho (.waC :43, .waH :207, .waLin :206, .waL :202, .waIn/.waSel :203,
+   .waSecT :201, .waCheck :208-209, .waNota :210, .waB1 :189-191, .waB2 :192-193, .waKpis/.waKpi :44-51) e dos estilos
+   em linha das mesmas linhas. Tudo sob a raiz da aba (`.wa-ev`): nada global, nada herdado do AdminLTE. Os KPIs usam as
+   regras .waKpis/.waKpi da central (whatsapp-central.css), as mesmas do desenho. */
+
+.wa-ev { font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.wa-ev [hidden] { display: none !important; }
+
+/* Caixa (section style="overflow:hidden; max-width:940px;") e faixas de título */
+.wa-ev { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); overflow: hidden; max-width: 940px; }
+.wa-ev .waH { background: #0a6fa0; color: #fff; padding: 10px 14px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.wa-ev .wa-ev-h2 { background: #eef3f6; color: #0b3550; }
+
+/* Linha (.waLin) */
+.wa-ev .waLin { padding: 11px 14px; border-bottom: 1px solid #eef3f6; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* F105: "Antes de disparar, confira" */
+.wa-ev .wa-ev-regras { background: #fff3cd; border-bottom: 1px solid #e0c36a; display: block; }
+.wa-ev .wa-ev-regras-t { font-size: 13px; color: #5a4100; }
+.wa-ev .wa-ev-regras-l { font-size: 12.5px; color: #5a4100; line-height: 1.65; margin-top: 5px; }
+
+/* F106 e F107: Público, Modelo aprovado e a categoria */
+.wa-ev .wa-ev-escolha { align-items: flex-end; }
+.wa-ev .wa-ev-publico { flex: 1 1 200px; margin: 0; font-weight: normal; }
+.wa-ev .wa-ev-modelo { flex: 1 1 230px; margin: 0; font-weight: normal; }
+.wa-ev .wa-ev-cat { flex: 1 1 220px; font-size: 12px; color: #5b7383; }
+.wa-ev .waL { display: block; font-size: 12px; color: #34505f; margin: 0 0 4px; font-weight: normal; }
+.wa-ev .waIn, .wa-ev .waSel { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid #d3dde4; border-radius: 3px; padding: 0 9px; font: inherit; font-size: 13px; background: #fff; color: #12242f; }
+
+/* Campos das variáveis {{n}} (fora do desenho, aprovado pelo coordenador): o mesmo campo do vistaPreencher do PR 2.5b
+   (#1233, .wmCampo em whatsapp-modelos.css: margem 0 0 10px e nota a 3px). Largura igual à da caixa da prévia. */
+.wa-ev .wa-ev-campos { display: block; }
+.wa-ev .wa-ev-campo { margin: 0 0 10px; max-width: 460px; }
+.wa-ev .wa-ev-campos-nota { margin-top: 3px; }
+
+/* F108: prévia */
+.wa-ev .wa-ev-previa { display: block; background: #f8fbfd; }
+.wa-ev .waSecT { font-size: 11px; letter-spacing: .4px; color: #5b7383; text-transform: uppercase; margin: 0 0 6px; }
+.wa-ev .wa-ev-previa-txt { background: #fff; border: 1px solid #d3dde4; border-radius: 5px; padding: 9px 11px; font-size: 13.5px; max-width: 460px; min-height: 1.5em; white-space: pre-wrap; }
+
+/* F109: KPIs, com a célula de ações (Enviar teste e Agendar envio) */
+.wa-ev .wa-ev-kpis { border-top: 1px solid #eef3f6; border-bottom: 1px solid #eef3f6; }
+.wa-ev .wa-ev-kpis > .waKpi { cursor: default; }
+.wa-ev .wa-ev-kpis > .wa-ev-acoes { align-items: center; justify-content: flex-end; gap: 8px; padding: 4px 12px; flex: 1 1 300px; }
+
+/* F112: o campo de data e hora no lugar do prompt do desenho */
+.wa-ev .wa-ev-quando { align-items: flex-end; }
+.wa-ev .wa-ev-quando-l { flex: 0 0 220px; margin: 0; font-weight: normal; }
+
+/* F110: Fora da lista */
+.wa-ev .wa-ev-fora { font-size: 12.5px; }
+.wa-ev .wa-ev-fora > i { color: #a3232b; }
+.wa-ev .wa-ev-fora-r { flex: 1; }
+.wa-ev .wa-ev-fora-n { color: #5b7383; }
+
+/* F113: importar */
+.wa-ev .wa-ev-imp { display: block; }
+.wa-ev .wa-ev-imp-txt { font-size: 12.5px; color: #5b7383; line-height: 1.6; margin-bottom: 8px; }
+.wa-ev .waCheck { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; margin: 0; font-weight: normal; cursor: pointer; }
+.wa-ev .waCheck input { margin: 3px 0 0; width: 16px; height: 16px; flex: 0 0 auto; cursor: pointer; }
+.wa-ev .wa-ev-decl { padding: 0 0 8px; }
+.wa-ev .wa-ev-imp-acoes { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.wa-ev .wa-ev-escolher { height: 34px; font-size: 13px; cursor: pointer; margin: 0; opacity: .5; }
+.wa-ev .wa-ev-escolher.is-liberado { opacity: 1; }
+.wa-ev .wa-ev-imp-nota { flex: 1 1 240px; }
+
+/* F115: fila de envio */
+.wa-ev .wa-ev-fila { display: block; background: #f3f8fb; }
+.wa-ev .wa-ev-fila-topo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 7px; }
+.wa-ev .wa-ev-fila-txt { font-size: 13.5px; color: #0b3550; }
+.wa-ev .wa-ev-fila-esp { flex: 1; }
+.wa-ev .wa-ev-barra { height: 8px; background: #e6edf2; border-radius: 4px; overflow: hidden; }
+.wa-ev .wa-ev-barra-v { height: 8px; background: #1e7b45; transition: width .3s; }
+
+/* F114: Enviar em fila e o aviso */
+.wa-ev .wa-ev-aviso { flex: 1 1 300px; }
+
+/* Botões e nota */
+.wa-ev .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-ev .waB1:hover { background: #0b5f86; }
+.wa-ev .waB1:disabled { opacity: .45; cursor: not-allowed; }
+.wa-ev .wa-ev-escolher.waB1 { height: 34px; font-size: 13px; }
+.wa-ev .waB2 { height: 34px; padding: 0 12px; border: 1px solid #d3dde4; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wa-ev .waB2:hover { border-color: #0a6fa0; color: #0a6fa0; }
+.wa-ev .wa-ev-cancelar, .wa-ev .wa-ev-cancelar:hover { border-color: #f1c4c9; color: #7f1c23; }
+.wa-ev .waNota { font-size: 11.5px; color: #5b7383; }
+.wa-ev .waNota.is-erro { color: #a3232b; }

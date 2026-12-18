@@ -1,0 +1,4 @@
+{# Aba "Envios" do WhatsApp (PR 3.1), incluída pela central (whatsapp/_central.html.twig) só para o primário. O HTML vem
+   da rota whatsapp_envios_aba (EnviosDoWhatsappController::aba), que confere de novo as travas e o primário: este
+   partial não depende das variáveis da página (o mesmo molde da aba Conexão). #}
+{{ render(path('whatsapp_envios_aba')) }}
