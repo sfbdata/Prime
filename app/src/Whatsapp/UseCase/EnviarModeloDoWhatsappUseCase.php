@@ -71,23 +71,9 @@ final readonly class EnviarModeloDoWhatsappUseCase
         $this->guarda->exigirModelo($conversa, $modelo->getSituacao());
         $acesso = $this->conexao->acessoDe($tenant);
 
-        $mensagem = $this->em->wrapInTransaction(function () use ($usuario, $conversa, $modelo, $valores): MensagemDoWhatsapp {
-            $atendimento = $conversa->getAtendimentoAtual();
-            $mensagem = MensagemDoWhatsapp::modeloEnviado(
-                $conversa,
-                null !== $atendimento && $atendimento->estaAberto() ? $atendimento : null,
-                $modelo,
-                $modelo->preencher($valores),
-                $usuario,
-                $this->agora(),
-            );
-            $this->em->persist($mensagem);
-            $this->em->flush();
+        $mensagem = $this->gravarPendente($usuario, $conversa, $modelo, $valores);
 
-            return $mensagem;
-        });
-
-        // De novo, com o estado já gravado: o "SAIR" ou o bloqueio pode ter chegado entre a tela e aqui.
+        // De novo, com o estado já gravado: o bloqueio pode ter chegado entre a tela e aqui.
         $this->em->refresh($conversa->getContato());
         $motivo = $this->guarda->motivoParaModelo($conversa, $modelo->getSituacao());
         if (null !== $motivo) {
@@ -103,6 +89,26 @@ final readonly class EnviarModeloDoWhatsappUseCase
         }
 
         return $mensagem;
+    }
+
+    /** @param list<string> $valores */
+    private function gravarPendente(User $usuario, ConversaDoWhatsapp $conversa, ModeloDoWhatsapp $modelo, array $valores): MensagemDoWhatsapp
+    {
+        return $this->em->wrapInTransaction(function () use ($usuario, $conversa, $modelo, $valores): MensagemDoWhatsapp {
+            $atendimento = $conversa->getAtendimentoAtual();
+            $mensagem = MensagemDoWhatsapp::modeloEnviado(
+                $conversa,
+                null !== $atendimento && $atendimento->estaAberto() ? $atendimento : null,
+                $modelo,
+                $modelo->preencher($valores),
+                $usuario,
+                $this->agora(),
+            );
+            $this->em->persist($mensagem);
+            $this->em->flush();
+
+            return $mensagem;
+        });
     }
 
     private function concluir(
@@ -140,7 +146,7 @@ final readonly class EnviarModeloDoWhatsappUseCase
      */
     private static function conferirValores(ModeloDoWhatsapp $modelo, array $valores): array
     {
-        $valores = array_values(array_map(static fn (string $v): string => trim($v), $valores));
+        $valores = array_map(static fn (string $v): string => trim($v), $valores);
         if (\count($valores) !== $modelo->quantidadeDeVariaveis()) {
             throw new PedidoRecusadoNoWhatsapp('Preencha cada campo do modelo.');
         }

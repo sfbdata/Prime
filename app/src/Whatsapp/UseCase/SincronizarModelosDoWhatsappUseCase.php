@@ -54,45 +54,63 @@ final readonly class SincronizarModelosDoWhatsappUseCase
         }
 
         return $this->em->wrapInTransaction(function () use ($tenant, $usuario, $daMeta): array {
-            $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
-            $contagem = ['novos' => 0, 'atualizados' => 0, 'removidos' => 0];
-            $vistos = [];
-            foreach ($daMeta as $remoto) {
-                $vistos[$remoto->metaId] = true;
-                $local = $this->modelos->porMetaId($tenant, $remoto->metaId)
-                    ?? $this->modelos->porNomeEIdioma($tenant, $remoto->nome, $remoto->idioma);
-                if (null === $local) {
-                    $this->em->persist(self::novo($tenant, $remoto, $agora));
-                    ++$contagem['novos'];
-                    continue;
-                }
-                if ($local->getMetaId() !== $remoto->metaId) {
-                    $local->registrarNaMeta($remoto->metaId, SituacaoDoModelo::daMeta($remoto->situacao), $agora);
-                }
-                $local->sincronizar(
-                    CategoriaDoModelo::daMeta($remoto->categoria),
-                    SituacaoDoModelo::daMeta($remoto->situacao),
-                    $remoto->qualidade,
-                    $remoto->corpo,
-                    $remoto->componentes,
-                    $remoto->motivoDaRejeicao,
-                    $agora,
-                );
-                ++$contagem['atualizados'];
-            }
-            foreach ($this->modelos->doEscritorio($tenant) as $local) {
-                $metaId = $local->getMetaId();
-                if (null !== $metaId && !isset($vistos[$metaId])) {
-                    $this->em->remove($local);
-                    ++$contagem['removidos'];
-                }
-            }
+            $contagem = $this->aplicar($tenant, $daMeta, \DateTimeImmutable::createFromInterface($this->relogio->now()));
             $this->em->flush();
             $this->trilha->acrescentar($tenant, CategoriaDaTrilha::Configuracao, 'modelos_sincronizados', $contagem, $usuario);
             $this->em->flush();
 
             return $contagem;
         });
+    }
+
+    /**
+     * Casa cada modelo da Meta com o local (pelo id dela, depois por nome e idioma) e apaga o local que a Meta não tem mais.
+     *
+     * @param list<ModeloNaMeta> $daMeta
+     *
+     * @return array{novos: int, atualizados: int, removidos: int}
+     */
+    private function aplicar(Tenant $tenant, array $daMeta, \DateTimeImmutable $agora): array
+    {
+        $contagem = ['novos' => 0, 'atualizados' => 0, 'removidos' => 0];
+        $vistos = [];
+        foreach ($daMeta as $remoto) {
+            $vistos[$remoto->metaId] = true;
+            $local = $this->modelos->porMetaId($tenant, $remoto->metaId)
+                ?? $this->modelos->porNomeEIdioma($tenant, $remoto->nome, $remoto->idioma);
+            if (null === $local) {
+                $this->em->persist(self::novo($tenant, $remoto, $agora));
+                ++$contagem['novos'];
+                continue;
+            }
+            self::atualizar($local, $remoto, $agora);
+            ++$contagem['atualizados'];
+        }
+        foreach ($this->modelos->doEscritorio($tenant) as $local) {
+            $metaId = $local->getMetaId();
+            if (null !== $metaId && !isset($vistos[$metaId])) {
+                $this->em->remove($local);
+                ++$contagem['removidos'];
+            }
+        }
+
+        return $contagem;
+    }
+
+    private static function atualizar(ModeloDoWhatsapp $local, ModeloNaMeta $remoto, \DateTimeImmutable $agora): void
+    {
+        if ($local->getMetaId() !== $remoto->metaId) {
+            $local->registrarNaMeta($remoto->metaId, SituacaoDoModelo::daMeta($remoto->situacao), $agora);
+        }
+        $local->sincronizar(
+            CategoriaDoModelo::daMeta($remoto->categoria),
+            SituacaoDoModelo::daMeta($remoto->situacao),
+            $remoto->qualidade,
+            $remoto->corpo,
+            $remoto->componentes,
+            $remoto->motivoDaRejeicao,
+            $agora,
+        );
     }
 
     private static function novo(Tenant $tenant, ModeloNaMeta $remoto, \DateTimeImmutable $agora): ModeloDoWhatsapp
