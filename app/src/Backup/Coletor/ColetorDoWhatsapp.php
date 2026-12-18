@@ -16,10 +16,12 @@ use App\Service\PermissionChecker;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
+use App\Whatsapp\Entity\CampanhaDoWhatsapp;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
+use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
@@ -35,9 +37,9 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  *
  * Só roda para quem tem o módulo `whatsapp`. Entra o que a pessoa vê (§10 B4):
  * - Primário do escritório ({@see PrimarioDoWhatsapp}): todas as conversas e todos os contatos, mais a conexão, a
- *   configuração e os modelos de mensagem (abas que só o primário abre). Hoje o backup só é pedido pelo dono, que é
- *   primário. O modelo entra porque o texto dele é escrito pelo escritório no BlueJus (B8): se o número ou a conta na
- *   Meta mudar, a sincronização não o traz de volta.
+ *   configuração, os modelos de mensagem e os envios em massa (abas que só o primário abre). Hoje o backup só é
+ *   pedido pelo dono, que é primário. O modelo entra porque o texto dele é escrito pelo escritório no BlueJus (B8): se
+ *   o número ou a conta na Meta mudar, a sincronização não o traz de volta.
  * - Os demais (para o dia em que o backup abrir a outros): as conversas sem responsável, as dele e as ligadas a pastas
  *   que ele pode ver (fora da lixeira, fora das ocultas e dentro do escopo, como o {@see ColetorDePastas}); só os
  *   contatos dessas conversas, sem o cliente ligado (o {@see ColetorDeClientes} confere cliente a cliente).
@@ -73,11 +75,13 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_mensagem',
         'whatsapp_anexo',
         'whatsapp_modelo',
+        'whatsapp_campanha',
     ];
 
     /** As tabelas do WhatsApp que o backup não leva, com o motivo. */
     public const TABELAS_FORA_DO_BACKUP = [
         'whatsapp_trilha' => 'trilha de auditoria do escritório: o backup não leva registro de auditoria (spec backup-e-exportacao-de-dados, §2)',
+        'whatsapp_campanha_destino' => 'a fila de cada envio em massa, contato a contato: as mensagens que saíram já vão em cada conversa, e a campanha leva quantos ficaram em cada situação',
         'whatsapp_evento_recebido' => 'só os ids dos avisos da Meta, para não gravar duas vezes; apagados depois de 30 dias',
     ];
 
@@ -107,6 +111,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             $dados['conexao'] = $this->conexao($tenantId);
             $dados['configuracao'] = $this->configuracao($tenantId);
             $dados['modelos'] = $this->modelos($tenantId);
+            $dados['campanhas'] = $this->campanhas($tenantId);
         }
         // Lidas antes das páginas: cada página solta o EntityManager.
         $conversas = $this->conversas($tenantId, $filtro, $zip);
@@ -225,6 +230,70 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             'criado_em' => ValoresDoBackup::data($m->getCriadoEm()),
             'atualizado_em' => ValoresDoBackup::data($m->getAtualizadoEm()),
         ], $modelos);
+    }
+
+    /**
+     * Os envios em massa (aba Envios, só o primário), com quantos contatos ficaram em cada situação; a fila contato a
+     * contato fica fora (as mensagens que saíram vão em cada conversa).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function campanhas(int $tenantId): array
+    {
+        /** @var list<CampanhaDoWhatsapp> $campanhas */
+        $campanhas = $this->em->createQueryBuilder()
+            ->select('c')->from(CampanhaDoWhatsapp::class, 'c')
+            ->andWhere('IDENTITY(c.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('c.id')->getQuery()->getResult();
+        if ([] === $campanhas) {
+            return [];
+        }
+
+        $contagem = $this->contagemDosDestinos($campanhas);
+
+        return array_map(static fn (CampanhaDoWhatsapp $c): array => [
+            'tipo' => $c->getTipo()->value,
+            'modelo' => null === $c->getModelo() ? null : $c->getModelo()->getNome() . ' (' . $c->getModelo()->getIdioma() . ')',
+            'variaveis' => $c->getVariaveis(),
+            'publico' => $c->getPublico(),
+            'situacao' => $c->getSituacao()->value,
+            'total' => $c->getTotal(),
+            'contatos_por_situacao' => $contagem[(int) $c->getId()] ?? [],
+            'agendada_para' => ValoresDoBackup::data($c->getAgendadaPara()),
+            'criada_por' => $c->getCriadaPor()?->getFullName(),
+            'criada_em' => ValoresDoBackup::data($c->getCriadaEm()),
+            'iniciada_em' => ValoresDoBackup::data($c->getIniciadaEm()),
+            'concluida_em' => ValoresDoBackup::data($c->getConcluidaEm()),
+        ], $campanhas);
+    }
+
+    /**
+     * Quantos contatos de cada campanha estão em cada situação da fila.
+     *
+     * @param list<CampanhaDoWhatsapp> $campanhas
+     *
+     * @return array<int, array<string, int>> por id da campanha
+     */
+    private function contagemDosDestinos(array $campanhas): array
+    {
+        /** @var list<array{campanha: int|string, situacao: mixed, n: int|string}> $linhas */
+        $linhas = $this->em->createQueryBuilder()
+            ->select('IDENTITY(d.campanha) AS campanha', 'd.situacao AS situacao', 'COUNT(d.id) AS n')
+            ->from(DestinoDaCampanha::class, 'd')
+            ->andWhere('d.campanha IN (:campanhas)')->setParameter('campanhas', $campanhas)
+            ->groupBy('d.campanha', 'd.situacao')
+            ->getQuery()->getArrayResult();
+        $contagem = [];
+        foreach ($linhas as $linha) {
+            $situacao = $linha['situacao'] instanceof \BackedEnum ? (string) $linha['situacao']->value : (string) $linha['situacao'];
+            $contagem[(int) $linha['campanha']][$situacao] = (int) $linha['n'];
+        }
+        foreach ($contagem as &$porSituacao) {
+            ksort($porSituacao);
+        }
+        unset($porSituacao);
+
+        return $contagem;
     }
 
     /**
