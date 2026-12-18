@@ -6,10 +6,10 @@ funções, configurações, menus e botão direito. Nenhum código antes de o Sa
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. Esperando as
-  decisões da §10 B; nenhum código antes da B1 (conta na Meta) e da B2 (tabelas).
-- Caminho da conexão: **Tech Provider com Embedded Signup** (padrão desta spec); o caminho (b), token colado, é plano B.
-  Pergunta feita ao Samuel pelo Coordenador em 18/12; resposta ainda não chegou.
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1 aprovada.
+  Esperando as outras decisões da §10 B; nenhum código antes da B2 (tabelas).
+- Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
+  B, só no Master.
 - Inventário item a item (bluejus-70, `bluejus-coordenacao/inventario-1812-whatsapp.md`): é a lista da conferência ✓/✗ de
   cada PR de tela, com o mapa funcional (`docs/design/whatsapp-17-12-26/mapa-funcional.md`, F01 a F122 e C01 a C33).
 - Migrations: nenhuma criada. O número de cada uma vem do Coordenador, uma por vez (§8).
@@ -32,7 +32,7 @@ usuário primário. Antes de conectar, só aparece a tela **Conectar WhatsApp**,
 
 ## 2. Como o escritório conecta o número
 
-### 2.1 Padrão: BlueJus como Tech Provider, com Embedded Signup
+### 2.1 Padrão: BlueJus como Tech Provider, com Embedded Signup (aprovado, B1 de 18/12)
 
 - O escritório clica em "Li e aceito. Conectar WhatsApp." (F13), aceita os 4 termos (C02) e abre o Embedded Signup da Meta
   numa janela. Lá ele entra com o Facebook, escolhe ou cria o portfólio e a conta, e confirma o número por SMS ou ligação.
@@ -481,7 +481,8 @@ Uma por vez, nesta ordem. Recomendação primeiro.
 
 1. **Conta na Meta e custo.** BlueJus como Tech Provider com Embedded Signup; o escritório paga a Meta direto, em reais,
    e o BlueJus cobra só o serviço. Plano B: token colado pelo Master. Exige a verificação da empresa BlueJus e o App
-   Review (§7). (Já perguntado pelo Coordenador.)
+   Review (§7). **Aprovada pelo Samuel em 18/12:** Tech Provider com Embedded Signup; o plano B do token colado fica só no
+   Master.
 2. **Tabelas da §4.** Recomendo aprovar como estão: 19 tabelas com prefixo `whatsapp_`, telefone em E.164 numa coluna
    própria com um serviço único de normalização.
 3. **Quem é o "usuário primário".** Recomendo: o primário do BlueJus (qualquer sócio com perfil de sistema), não só o
