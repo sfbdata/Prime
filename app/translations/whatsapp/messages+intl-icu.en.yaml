@@ -233,3 +233,26 @@ whatsapp:
                 titulo: Invalid format.
                 descricao: 'The code has two letters and three digits, like {exemplo}. Ask the client to copy exactly what they received.'
                 texto_pronto: Para conferirmos, o código tem duas letras e três números. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+
+    # ---- PR 2.5b (message templates): labels and refusals of the /whatsapp/modelos routes.
+    modelos:
+        situacao:
+            APPROVED: Approved
+            PENDING: In review
+            REJECTED: Rejected
+            PAUSED: Paused
+            DISABLED: Disabled
+        categoria:
+            MARKETING: Marketing
+            UTILITY: Utility
+            AUTHENTICATION: Authentication
+        idioma:
+            pt_BR: Portuguese (Brazil)
+            en_US: English (US)
+            es: Spanish
+        recusa:
+            so_primario: Only the primary user of the firm manages message templates.
+            nao_encontrado: Template not found.
+            categoria: Choose the template category, Marketing or Utility.
+            desconectado: This firm's WhatsApp is not connected.
+            muitos_envios: Too many replies in a row in this conversation. Wait a moment and try again.
