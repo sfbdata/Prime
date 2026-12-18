@@ -1,0 +1,92 @@
+{#
+    Central de atendimento do WhatsApp (PR 2.2). Esqueleto da tela: o JS (js/whatsapp/central.js) preenche a lista, os
+    KPIs, os chips e a conversa a partir do JSON. Marcação e classes do desenho (22 - WhatsApp - VS 17.12.26.dc.html,
+    L260-267 splash, L276 abas, L301-429 KPIs e Central); CSS em css/whatsapp-central.css.
+    Contexto: `central` (urlConversas, urlConversa, urlLida, urlResponder, urlNota com __ID__, csrf, eu, ehPrimario).
+    Fora deste PR: engrenagem, emoji, botões do cabeçalho, painel Dados do contato, etiquetas.
+#}
+<div data-whatsapp-central
+     data-url-conversas="{{ central.urlConversas }}"
+     data-url-conversa="{{ central.urlConversa }}"
+     data-url-lida="{{ central.urlLida }}"
+     data-url-responder="{{ central.urlResponder }}"
+     data-url-nota="{{ central.urlNota }}"
+     data-csrf="{{ central.csrf }}"
+     data-eu="{{ central.eu|json_encode }}">
+
+    <div class="waLoad waLoadLento" aria-live="polite">
+        <div class="waLoadIc"><i class="bi bi-whatsapp"></i></div>
+        <div class="waLoadN"><span>BlueJus</span><span>WhatsApp</span></div>
+        <div class="waLoadBar"><i></i></div>
+        <div class="waLoadT"><i class="bi bi-shield-lock"></i>Carregando as conversas do escritório</div>
+    </div>
+
+    <nav class="waAbas waAbasL">
+        <button type="button" class="waAba waAbaOn" data-aba="at"><i class="bi bi-chat-dots"></i>Atendimento</button>
+        {% if central.ehPrimario %}
+            <button type="button" class="waAba" data-aba="con"><i class="bi bi-shield-check"></i>Conexão</button>
+        {% endif %}
+    </nav>
+
+    <div data-aba-painel="at">
+        <div class="waC waKpis">
+            <button type="button" class="waKpi" data-kpi="abertas" data-tip="Clique para filtrar a lista por conversas abertas" title="Clique para filtrar a lista por conversas abertas"><span class="waKpiV">0</span><span class="waKpiR">Conversas abertas</span></button>
+            <button type="button" class="waKpi" data-kpi="naoresp" data-tip="Clique para filtrar a lista por não respondidas" title="Clique para filtrar a lista por não respondidas"><span class="waKpiV">0</span><span class="waKpiR">Não respondidas</span></button>
+            <button type="button" class="waKpi" data-kpi="sem" data-tip="Clique para filtrar a lista por sem responsável" title="Clique para filtrar a lista por sem responsável"><span class="waKpiV">0</span><span class="waKpiR">Sem responsável</span></button>
+            <button type="button" class="waKpi" data-kpi="minhas" data-tip="Clique para filtrar a lista por minhas conversas" title="Clique para filtrar a lista por minhas conversas"><span class="waKpiV">0</span><span class="waKpiR">Minhas conversas</span></button>
+        </div>
+
+        <div class="waC waCentral" data-screen-label="Central de atendimento">
+            <aside class="waLista" data-lista>
+                <div class="waBusca">
+                    <input type="text" data-busca placeholder="Buscar por nome, telefone ou mensagem" autocomplete="off" aria-label="Buscar por nome, telefone ou mensagem">
+                </div>
+                <div data-filtro-faixa style="display:flex; align-items:center; gap:7px; padding:7px 10px; border-bottom:1px solid #e6edf2; background:#e9f3f9; font-size:12.5px; color:#0b3550;" hidden>
+                    <i class="bi bi-funnel-fill" style="color:#0a6fa0;"></i><span style="flex:1;" data-filtro-txt></span>
+                    <button type="button" class="waIc" style="width:26px; height:26px; font-size:13px;" aria-label="Limpar filtro" data-tip="Limpar filtro" title="Limpar filtro" data-filtro-limpar><i class="bi bi-x-lg"></i></button>
+                </div>
+                <div class="waFilW" data-chips-barra>
+                    <button type="button" class="waSeta" aria-label="Filtros anteriores" data-tip="Ver filtros anteriores" title="Ver filtros anteriores" data-seta="-1"><i class="bi bi-chevron-left"></i></button>
+                    <div class="waFil" data-chips>
+                        <button type="button" class="waF waFOn" data-chip="todas">Todas</button>
+                        <button type="button" class="waF" data-chip="nlidas">Não lidas</button>
+                        <button type="button" class="waF" data-chip="minhas">Minhas</button>
+                        <button type="button" class="waF" data-chip="sem">Sem responsável</button>
+                        <button type="button" class="waF" data-chip="atend">Em atendimento</button>
+                        <button type="button" class="waF" data-chip="aguard">Aguardando</button>
+                        <button type="button" class="waF" data-chip="fim">Finalizadas</button>
+                    </div>
+                    <button type="button" class="waSeta" aria-label="Próximos filtros" data-tip="Ver os próximos filtros" title="Ver os próximos filtros" data-seta="1"><i class="bi bi-chevron-right"></i></button>
+                </div>
+                <div class="waConvs" data-convs></div>
+            </aside>
+
+            <div class="waDiv" role="separator" aria-label="Ajustar a largura da lista" data-tip="Arraste para ajustar. Dois cliques voltam ao padrão." title="Arraste para ajustar. Dois cliques voltam ao padrão." data-divisor></div>
+
+            <section class="waChat">
+                <div class="waChatH" data-chat-topo hidden>
+                    <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
+                    <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                </div>
+                <div class="waMsgs" data-msgs hidden></div>
+                <div class="waEnv" data-env hidden>
+                    <div data-avisos></div>
+                    <div class="waEnvB">
+                        <span class="waMaisW">
+                            <button type="button" class="waIc" data-tip="Mais ações" title="Mais ações" aria-label="Mais ações" aria-haspopup="menu" aria-expanded="false" data-mais><i class="bi bi-plus-lg"></i></button>
+                        </span>
+                        <textarea class="waEnvT" data-texto placeholder="Digite uma mensagem" rows="1"></textarea>
+                        <button type="button" class="waB1" data-enviar disabled><i class="bi bi-send"></i><span>Enviar</span></button>
+                    </div>
+                </div>
+                <div class="waVazio" data-vazio><i class="bi bi-chat-dots" style="font-size:34px; color:#9fb6c4;"></i><div>Escolha uma conversa à esquerda para começar o atendimento.</div></div>
+            </section>
+        </div>
+    </div>
+
+    {% if central.ehPrimario %}
+        <div data-aba-painel="con" hidden>
+            {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
+        </div>
+    {% endif %}
+</div>
