@@ -12,6 +12,7 @@ use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\TenantRolePermission;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tests\Factory\Auth\UserFactory;
+use App\Tests\Factory\Pasta\PastaFactory;
 use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
@@ -68,6 +69,28 @@ trait AtendimentoDeTeste
     protected function eventosDaTrilha(Tenant $tenant, string $acao): array
     {
         return $this->emDoAtendimento()->getRepository(EventoDaTrilhaDoWhatsapp::class)->findBy(['acao' => $acao, 'tenant' => $tenant], ['id' => 'ASC']);
+    }
+
+    /**
+     * O colaborador passa a ver a conversa pela pasta (B4): ganha o módulo de pastas e a permissão de ver pasta, e a
+     * conversa fica ligada a uma pasta do escritório. A conversa ganha pasta no PR 2.4; até lá, o teste liga direto no
+     * campo.
+     */
+    protected function verPelaPasta(User $pessoa, Tenant $tenant, ConversaDoWhatsapp $conversa): void
+    {
+        $em = $this->emDoAtendimento();
+        $perfil = $em->getRepository(UserTenant::class)->findOneBy(['user' => $pessoa, 'tenant' => $tenant])?->getTenantRole();
+        \assert($perfil instanceof TenantRole);
+        foreach (['modules.pastas.view' => 'modules', 'resources.pasta.view' => 'resources'] as $codigo => $grupo) {
+            $permissao = $em->getRepository(Permission::class)->findOneBy(['code' => $codigo])
+                ?? (new Permission())->setCode($codigo)->setDescription('Ver pastas')->setGroup($grupo);
+            $em->persist($permissao);
+            $concessao = (new TenantRolePermission())->setTenantRole($perfil)->setPermission($permissao);
+            $em->persist($concessao);
+            $perfil->getTenantRolePermissions()->add($concessao);
+        }
+        (new \ReflectionProperty(ConversaDoWhatsapp::class, 'pasta'))->setValue($conversa, PastaFactory::createOne(['tenant' => $tenant])->_real());
+        $em->flush();
     }
 
     private function concederOWhatsapp(TenantRole $perfil): void

@@ -173,6 +173,24 @@ final class AtendimentoDoWhatsappControllerTest extends JusPrimeWebTestCase
         self::assertSame([$criada], $this->obter('/whatsapp/respostas-rapidas')['respostas']);
     }
 
+    #[TestDox('V4 nas ações: o colaborador que vê pela pasta a conversa de outra pessoa recebe 403 em assumir, liberar, transferir, finalizar e arquivar; fixar segue livre')]
+    public function testAcoesNaConversaDeOutraPessoa(): void
+    {
+        $this->conversa->assumir($this->pessoa($this->escritorio, 'colaborador'), new \DateTimeImmutable());
+        $colega = $this->pessoa($this->escritorio, 'colaborador');
+        $this->verPelaPasta($colega, $this->escritorio, $this->conversa);
+        $id = $this->conversa->getId();
+
+        $this->entrar($colega);
+        foreach (['/assumir', '/liberar', '/transferir', '/finalizar', '/arquivar'] as $acao) {
+            $resposta = $this->postar('/whatsapp/conversas/' . $id . $acao, ['usuarioId' => $colega->getId()]);
+            self::assertResponseStatusCodeSame(403, $acao);
+            self::assertSame('Este atendimento está com outra pessoa da equipe. Só o usuário primário assume, transfere, finaliza ou arquiva o atendimento de outra pessoa.', $resposta['erro'], $acao);
+        }
+        $this->postar('/whatsapp/conversas/' . $id . '/fixar');
+        self::assertResponseIsSuccessful();
+    }
+
     #[TestDox('404: conversa de outro escritório e conversa de outro colaborador sem pasta (B4), sem mudar nada')]
     public function testConversaQueNaoSeVe(): void
     {

@@ -1038,6 +1038,8 @@
       partes.push(c.responsavel.nome);
     }
     $('[data-chat-sub]').textContent = partes.filter(function (p) { return p !== ''; }).join(' · ');
+    $('[data-topo-transferir]').hidden = deOutra(c);
+    $('[data-topo-finalizar]').hidden = deOutra(c);
   }
   function postarLida(id) {
     return postar(urlDe(URL_LIDA, id)).catch(function () { /* o próximo ciclo tenta de novo */ });
@@ -1351,6 +1353,11 @@
     mostrarMenu(elCfgMenu, elCfgCapt, elCfgAbrir, false);
     mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, false);
   }
+  // Aviso V4 nas ações: na conversa aberta de outra pessoa, só o primário assume, deixa sem responsável, transfere,
+  // finaliza ou arquiva. O servidor também recusa; aqui os botões somem.
+  function deOutra(c) {
+    return !EU.primario && !!c && !!c.responsavel && !c.ehMinha && !c.finalizada;
+  }
   function rotular(botao, texto, iconeNome) {
     botao.querySelector('.waMenuItT').textContent = texto;
     if (iconeNome) {
@@ -1432,6 +1439,7 @@
     }
     const fim = !!estado.conv.finalizada;
     rotular($('[data-keb="finalizar"]'), fim ? 'Reabrir atendimento' : 'Finalizar atendimento');
+    $('[data-keb="finalizar"]').hidden = deOutra(estado.conv);
     mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, true);
   }
 
@@ -1449,6 +1457,9 @@
     rotular(elCvMenu.querySelector('[data-cv="assumir"]'), c.ehMinha ? 'Deixar sem responsável' : 'Assumir o atendimento');
     rotular(elCvMenu.querySelector('[data-cv="finalizar"]'), c.finalizada ? 'Reabrir atendimento' : 'Finalizar atendimento');
     rotular(elCvMenu.querySelector('[data-cv="arquivar"]'), c.arquivada ? 'Desarquivar' : 'Arquivar conversa');
+    const travada = deOutra(c);
+    ['assumir', 'transferir', 'finalizar'].forEach(function (k) { elCvMenu.querySelector('[data-cv="' + k + '"]').hidden = travada; });
+    elCvMenu.querySelector('[data-cv="arquivar"]').hidden = travada && !c.arquivada;
     const menu = elCvMenu.querySelector('.waMenuCv');
     menu.style.left = Math.min(x, Math.max(10, window.innerWidth - 282)) + 'px';
     menu.style.top = Math.min(y, Math.max(10, window.innerHeight - 330)) + 'px';

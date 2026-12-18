@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Whatsapp\DTO\ConversaNoAtendimentoOutput;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Enum\AcaoNaConversa;
+use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Service\ConversaVisivel;
@@ -21,7 +22,8 @@ use Psr\Clock\ClockInterface;
  * As ações de um clique do botão direito da conversa (PR 2.3, spec whatsapp-api-oficial-1812 §5): fixar, lida e não
  * lida, assumir, deixar sem responsável, finalizar e reabrir o atendimento, arquivar e desarquivar.
  *
- * 1. A conversa tem de ser do escritório e visível para a pessoa (B4); senão, "não encontrada".
+ * 1. A conversa tem de ser do escritório e visível para a pessoa (B4); senão, "não encontrada". Assumir, deixar sem
+ *    responsável, finalizar e arquivar a conversa aberta de outra pessoa: só o primário (aviso V4).
  * 2. A regra de cada ação mora na entidade (não finaliza duas vezes; reabrir mantém o protocolo) e é aplicada antes da
  *    transação, para a recusa não fechar o EntityManager.
  * 3. A trilha registra a ação, sem texto de mensagem, na mesma transação; lida e não lida não vão para a trilha.
@@ -39,11 +41,14 @@ final readonly class AgirNaConversaUseCase
 
     /**
      * @throws ConversaNaoEncontrada
+     * @throws AtendimentoDeOutraPessoaException a conversa aberta é de outra pessoa e quem pede não é o primário
      * @throws DadoInvalidoNoWhatsappException a ação não cabe no estado da conversa
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, AcaoNaConversa $acao): ConversaNoAtendimentoOutput
     {
-        $conversa = $this->conversaVisivel->buscar($usuario, $tenant, $conversaId);
+        $conversa = $acao->mexeNoAtendimento()
+            ? $this->conversaVisivel->buscarParaMudarOAtendimento($usuario, $tenant, $conversaId)
+            : $this->conversaVisivel->buscar($usuario, $tenant, $conversaId);
         // A recusa da entidade vem antes da transação: dentro dela, a exceção fecharia o EntityManager.
         $dados = $this->aplicar($acao, $conversa, $usuario);
 

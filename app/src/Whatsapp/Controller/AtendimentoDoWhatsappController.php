@@ -14,6 +14,7 @@ use App\Whatsapp\DTO\RespostaRapidaOutput;
 use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
+use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
 use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
 use App\Whatsapp\Exception\ItemNaoEncontradoNoWhatsapp;
 use App\Whatsapp\Exception\SoOPrimarioEditaException;
@@ -197,7 +198,7 @@ final class AtendimentoDoWhatsappController extends AbstractController
             return new JsonResponse(['ok' => true] + $acao($usuario, $tenant));
         } catch (ConversaNaoEncontrada|ItemNaoEncontradoNoWhatsapp) {
             return $this->recusa('whatsapp.recusa.nao_encontrado', Response::HTTP_NOT_FOUND);
-        } catch (SoOPrimarioEditaException $e) {
+        } catch (SoOPrimarioEditaException|AtendimentoDeOutraPessoaException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_FORBIDDEN);
         } catch (EtiquetaCriadaAoMesmoTempoException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_CONFLICT);

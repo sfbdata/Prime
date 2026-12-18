@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\DTO\ConversaNoAtendimentoOutput;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Service\ConversaVisivel;
@@ -36,11 +37,12 @@ final readonly class TransferirConversaUseCase
 
     /**
      * @throws ConversaNaoEncontrada
+     * @throws AtendimentoDeOutraPessoaException a conversa aberta é de outra pessoa e quem pede não é o primário (V4)
      * @throws DadoInvalidoNoWhatsappException quem receberia não é da equipe do WhatsApp ou já é o responsável
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, int $paraUsuarioId): ConversaNoAtendimentoOutput
     {
-        $conversa = $this->conversaVisivel->buscar($usuario, $tenant, $conversaId);
+        $conversa = $this->conversaVisivel->buscarParaMudarOAtendimento($usuario, $tenant, $conversaId);
         $para = $this->equipe->membro($tenant, $paraUsuarioId)
             ?? throw new DadoInvalidoNoWhatsappException('whatsapp.recusa.transferir_quem');
 

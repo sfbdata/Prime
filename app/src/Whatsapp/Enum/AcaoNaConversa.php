@@ -38,6 +38,19 @@ enum AcaoNaConversa: string
         };
     }
 
+    /**
+     * A ação mexe no atendimento (aviso V4): na conversa aberta de outra pessoa, só o primário assume, deixa sem
+     * responsável, finaliza ou arquiva. Lida e não lida, fixar e etiquetas continuam livres; reabrir só cabe em
+     * conversa finalizada, que não tem dono.
+     */
+    public function mexeNoAtendimento(): bool
+    {
+        return match ($this) {
+            self::Assumir, self::Liberar, self::Finalizar, self::Arquivar => true,
+            default => false,
+        };
+    }
+
     /** O código da ação na trilha; o texto da tela sai da tradução. */
     public function codigoNaTrilha(): string
     {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Whatsapp\Integration;
 
+use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Master\Service\RegraDosMasters;
 use App\Tests\Factory\Auth\UserFactory;
@@ -15,6 +16,7 @@ use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDaConversa;
+use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
@@ -25,6 +27,7 @@ use App\Whatsapp\Service\ConversaVisivel;
 use App\Whatsapp\Service\EquipeDoWhatsapp;
 use App\Whatsapp\Service\PapelNaTrilha;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use App\Whatsapp\Service\VisibilidadeDasConversas;
 use App\Whatsapp\UseCase\AgirNaConversaUseCase;
 use App\Whatsapp\UseCase\CriarEtiquetaUseCase;
 use App\Whatsapp\UseCase\ListarEquipeDoWhatsappUseCase;
@@ -58,6 +61,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[CoversClass(ConversaNoAtendimentoOutput::class)]
 #[CoversClass(AcaoNaConversa::class)]
 #[CoversClass(EtiquetaCriadaAoMesmoTempoException::class)]
+#[CoversClass(AtendimentoDeOutraPessoaException::class)]
 final class AtendimentoDaConversaTest extends KernelTestCase
 {
     use AtendimentoDeTeste;
@@ -351,6 +355,54 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         self::assertSame([['id' => $etiqueta->id, 'nome' => 'Prazo']], $saida->paraJson()['etiquetas']);
         self::assertSame(1, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_conversa_etiqueta WHERE conversa_id = ?', [$id]));
         self::assertSame(1, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE tenant_id = ? AND acao = 'etiqueta_aplicada'", [$this->tenant->getId()]), 'a trilha não registra o que não foi gravado');
+    }
+
+    #[TestDox('V4 nas ações: o colaborador que vê pela pasta a conversa aberta de outra pessoa não assume, não libera, não transfere, não finaliza nem arquiva; lida, fixar e etiquetas seguem livres; o primário age')]
+    public function testAcoesNaConversaDeOutraPessoa(): void
+    {
+        $dona = $this->pessoa($this->tenant, 'colaborador', 'Ana Dona');
+        $this->conversa->assumir($dona, new \DateTimeImmutable());
+        $colega = $this->colaboradorQueVePelaPasta();
+        $id = (int) $this->conversa->getId();
+
+        $recusadas = [
+            'assumir' => fn () => $this->agir()->executar($colega, $this->tenant, $id, AcaoNaConversa::Assumir),
+            'liberar' => fn () => $this->agir()->executar($colega, $this->tenant, $id, AcaoNaConversa::Liberar),
+            'transferir' => fn () => $this->transferir()->executar($colega, $this->tenant, $id, (int) $colega->getId()),
+            'finalizar' => fn () => $this->agir()->executar($colega, $this->tenant, $id, AcaoNaConversa::Finalizar),
+            'arquivar' => fn () => $this->agir()->executar($colega, $this->tenant, $id, AcaoNaConversa::Arquivar),
+        ];
+        foreach ($recusadas as $nome => $tentativa) {
+            try {
+                $tentativa();
+                self::fail($nome . ': só o primário mexe no atendimento de outra pessoa.');
+            } catch (AtendimentoDeOutraPessoaException $e) {
+                self::assertSame('whatsapp.recusa.atendimento_de_outro', $e->getMessage(), $nome);
+            }
+        }
+        self::assertSame($dona, $this->conversa->getResponsavel());
+        self::assertSame(SituacaoDaConversa::Aberta, $this->conversa->getSituacao());
+        self::assertFalse($this->conversa->isArquivada());
+
+        foreach ([AcaoNaConversa::NaoLida, AcaoNaConversa::Lida, AcaoNaConversa::Fixar, AcaoNaConversa::Desafixar] as $livre) {
+            $this->agir()->executar($colega, $this->tenant, $id, $livre);
+        }
+        $etiqueta = static::getContainer()->get(CriarEtiquetaUseCase::class)->executar($colega, $this->tenant, 'Prazo');
+        $saida = static::getContainer()->get(MarcarEtiquetaNaConversaUseCase::class)->executar($colega, $this->tenant, $id, $etiqueta->id, true);
+        self::assertSame([['id' => $etiqueta->id, 'nome' => 'Prazo']], $saida->paraJson()['etiquetas']);
+
+        $primario = $this->pessoa($this->tenant, 'primario');
+        $this->transferir()->executar($primario, $this->tenant, $id, (int) $colega->getId());
+        self::assertSame($colega, $this->conversa->getResponsavel(), 'o primário mexe no atendimento de qualquer pessoa');
+    }
+
+    private function colaboradorQueVePelaPasta(): User
+    {
+        $colega = $this->pessoa($this->tenant, 'colaborador', 'Bia Colega');
+        $this->verPelaPasta($colega, $this->tenant, $this->conversa);
+        self::assertTrue(static::getContainer()->get(VisibilidadeDasConversas::class)->podeVer($colega, $this->tenant, $this->conversa), 'o colega vê a conversa pela pasta');
+
+        return $colega;
     }
 
     private function agir(): AgirNaConversaUseCase

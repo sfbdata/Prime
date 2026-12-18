@@ -35,6 +35,7 @@ whatsapp:
         transferir_mesmo: The conversation is already assigned to this person.
         etiqueta_nome: The label name must have 1 to 40 characters.
         etiqueta_em_andamento: Someone else just created this label. Open the labels again to mark the conversation.
+        atendimento_de_outro: "This ticket is assigned to another team member. Only a primary user can take over, transfer, close or archive another person's ticket."
         resposta_atalho: 'The shortcut starts with / and has 2 to 30 characters: lowercase letters, numbers, - and _.'
         resposta_atalho_repetido: A quick reply with this shortcut already exists.
         resposta_titulo: The title must have 1 to 80 characters.
