@@ -28,7 +28,7 @@ use App\Whatsapp\Enum\TipoDeConsentimento;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use App\Whatsapp\Envio\PublicoDoEnvio;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Importacao\PlanilhaDeContatos;
 use App\Whatsapp\Importacao\PlanoDaImportacao;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
@@ -261,7 +261,7 @@ final class ImportarEExportarContatosTest extends KernelTestCase
             try {
                 $passo();
                 self::fail('Deveria exigir o primário.');
-            } catch (SomenteOPrimario) {
+            } catch (SoOPrimarioConectaOWhatsappException) {
             }
         }
         self::assertSame(0, $this->em->getRepository(ContatoDoWhatsapp::class)->count(['tenant' => $this->tenant]));
@@ -272,7 +272,7 @@ final class ImportarEExportarContatosTest extends KernelTestCase
     {
         $outro = TenantFactory::createOne()->_real();
 
-        $this->expectException(SomenteOPrimario::class);
+        $this->expectException(SoOPrimarioConectaOWhatsappException::class);
         $this->importar()->confirmar($this->primarioDe($outro), $this->tenant, self::CABECALHO . "Ana;(61) 99999-0001;;;\n", true);
     }
 
@@ -386,7 +386,7 @@ final class ImportarEExportarContatosTest extends KernelTestCase
             try {
                 $this->exportar()->{$tipo}($colaborador, $this->tenant);
                 self::fail('Deveria exigir o primário: ' . $tipo);
-            } catch (SomenteOPrimario) {
+            } catch (SoOPrimarioConectaOWhatsappException) {
             }
         }
         self::assertNull($this->evento(ExportarContatosDoWhatsappUseCase::ACAO_NA_TRILHA));

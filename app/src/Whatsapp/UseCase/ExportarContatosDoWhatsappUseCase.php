@@ -18,7 +18,7 @@ use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDaConversa;
 use App\Whatsapp\Enum\SituacaoDoConsentimento;
 use App\Whatsapp\Envio\PublicoDoEnvio;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,7 +58,7 @@ final readonly class ExportarContatosDoWhatsappUseCase
     ) {
     }
 
-    /** @throws SomenteOPrimario */
+    /** @throws SoOPrimarioConectaOWhatsappException */
     public function contatos(User $usuario, Tenant $tenant): PlanilhaExportada
     {
         $this->primario->exigir($usuario, $tenant);
@@ -85,7 +85,7 @@ final readonly class ExportarContatosDoWhatsappUseCase
         return $this->entregar($usuario, $tenant, 'contatos', 'contatos-whatsapp', self::CABECALHO_DOS_CONTATOS, $linhas);
     }
 
-    /** @throws SomenteOPrimario */
+    /** @throws SoOPrimarioConectaOWhatsappException */
     public function elegiveis(User $usuario, Tenant $tenant): PlanilhaExportada
     {
         $this->primario->exigir($usuario, $tenant);
@@ -110,7 +110,7 @@ final readonly class ExportarContatosDoWhatsappUseCase
         return $this->entregar($usuario, $tenant, 'elegiveis', 'envio-elegiveis', self::CABECALHO_DOS_ELEGIVEIS, $linhas);
     }
 
-    /** @throws SomenteOPrimario */
+    /** @throws SoOPrimarioConectaOWhatsappException */
     public function excluidos(User $usuario, Tenant $tenant): PlanilhaExportada
     {
         $this->primario->exigir($usuario, $tenant);

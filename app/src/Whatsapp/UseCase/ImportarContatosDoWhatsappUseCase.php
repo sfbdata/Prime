@@ -20,7 +20,7 @@ use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\OrigemDoConsentimento;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Importacao\PlanilhaDeContatos;
 use App\Whatsapp\Importacao\PlanoDaImportacao;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
@@ -69,7 +69,7 @@ final readonly class ImportarContatosDoWhatsappUseCase
     }
 
     /**
-     * @throws SomenteOPrimario
+     * @throws SoOPrimarioConectaOWhatsappException
      * @throws PedidoRecusadoNoWhatsapp planilha grande, longa ou vazia
      */
     public function prever(User $usuario, Tenant $tenant, string $csv): PreviaDaImportacao
@@ -80,7 +80,7 @@ final readonly class ImportarContatosDoWhatsappUseCase
     }
 
     /**
-     * @throws SomenteOPrimario
+     * @throws SoOPrimarioConectaOWhatsappException
      * @throws PedidoRecusadoNoWhatsapp declaração não marcada; planilha grande, longa ou vazia
      */
     public function confirmar(User $usuario, Tenant $tenant, string $csv, bool $declaracaoAceita): ResultadoDaImportacao

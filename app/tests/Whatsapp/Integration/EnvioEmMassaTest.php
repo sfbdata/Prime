@@ -34,7 +34,7 @@ use App\Whatsapp\Enum\TipoDeConsentimento;
 use App\Whatsapp\Envio\FilaDaCampanha;
 use App\Whatsapp\Envio\PublicoDoEnvio;
 use App\Whatsapp\Exception\PedidoRecusadoNoWhatsapp;
-use App\Whatsapp\Exception\SomenteOPrimario;
+use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
 use App\Whatsapp\Message\EnviarDestinoDaCampanha;
 use App\Whatsapp\Message\IniciarCampanhaDoWhatsapp;
 use App\Whatsapp\Meta\FalhaNaMeta;
@@ -152,7 +152,7 @@ final class EnvioEmMassaTest extends KernelTestCase
         $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
         $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::EM_ANDAMENTO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b'])));
 
-        $this->expectException(SomenteOPrimario::class);
+        $this->expectException(SoOPrimarioConectaOWhatsappException::class);
         $this->criar()->executar($this->colaboradorDe($this->tenant), $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
     }
 
@@ -320,7 +320,7 @@ final class EnvioEmMassaTest extends KernelTestCase
             try {
                 $acao();
                 self::fail('Só o primário.');
-            } catch (SomenteOPrimario) {
+            } catch (SoOPrimarioConectaOWhatsappException) {
                 self::addToAssertionCount(1);
             }
         }
