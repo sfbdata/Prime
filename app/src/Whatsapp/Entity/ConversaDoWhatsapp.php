@@ -100,6 +100,23 @@ class ConversaDoWhatsapp implements TenantAware
         }
     }
 
+    /** O escritório respondeu: a conversa sai de "não respondida" e mostra a resposta na lista. */
+    public function responder(\DateTimeImmutable $momento, string $resumo): void
+    {
+        $this->naoRespondida = false;
+        $this->lida = true;
+        if (null === $this->ultimaMensagemEm || $momento >= $this->ultimaMensagemEm) {
+            $this->ultimaMensagemEm = $momento;
+            $this->ultimaMensagemResumo = mb_substr($resumo, 0, self::TAMANHO_DO_RESUMO);
+        }
+    }
+
+    /** Alguém da equipe abriu a conversa. */
+    public function marcarLida(): void
+    {
+        $this->lida = true;
+    }
+
     /** Um atendimento novo começa: a conversa reabre e passa a apontar para ele. */
     public function comecarAtendimento(AtendimentoDoWhatsapp $atendimento): void
     {

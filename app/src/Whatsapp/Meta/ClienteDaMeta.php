@@ -36,6 +36,13 @@ interface ClienteDaMeta
     public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int;
 
     /**
+     * Envia uma mensagem de texto livre (só dentro da janela de 24 horas; quem chama confere antes na
+     * `GuardaDeEnvioDoWhatsapp`) para o número em E.164 só com dígitos (`POST /{phone_number_id}/messages`). Com
+     * `$respondeAWamid`, a mensagem sai como resposta àquela. Devolve o wamid que a Meta deu.
+     */
+    public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string;
+
+    /**
      * Todos os modelos da conta (`GET /{waba_id}/message_templates`, seguindo as páginas).
      *
      * @return list<ModeloNaMeta>

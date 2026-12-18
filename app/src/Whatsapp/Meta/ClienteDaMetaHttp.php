@@ -272,6 +272,28 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         return $gravados;
     }
 
+    public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string
+    {
+        $corpo = [
+            'messaging_product' => 'whatsapp',
+            'recipient_type' => 'individual',
+            'to' => $paraE164Digitos,
+            'type' => 'text',
+            'text' => ['preview_url' => false, 'body' => $texto],
+        ];
+        if (null !== $respondeAWamid) {
+            $corpo['context'] = ['message_id' => $respondeAWamid];
+        }
+        $dados = $this->chamar('POST', $acesso->phoneNumberId . '/messages', $acesso, ['json' => $corpo]);
+        $mensagens = \is_array($dados['messages'] ?? null) ? $dados['messages'] : [];
+        $primeira = \is_array($mensagens[0] ?? null) ? $mensagens[0] : [];
+        $wamid = $primeira['id'] ?? null;
+
+        return \is_string($wamid) && '' !== $wamid
+            ? $wamid
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o id da mensagem.');
+    }
+
     /**
      * @param array<string, mixed> $opcoes
      *
