@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1 e B2 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A16 decididas pelo Coordenador. B1, B2 e B3 aprovadas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -367,7 +367,7 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 | Quem | Pode |
 |---|---|
 | Todos com `modules.whatsapp.view` | aba Atendimento: ver as conversas que a regra de visibilidade deixa, assumir, responder **depois de assumir**, nota interna, etiquetas, vincular pasta, finalizar, arquivar, descadastrar, transferir, exportar conversa, código do dia, a própria auditoria |
-| Usuário primário (`RegraDosPrimarios::ehPrimario`) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador" |
+| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador" |
 | Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas (recomendação; §10 B5) |
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
@@ -486,7 +486,8 @@ Uma por vez, nesta ordem. Recomendação primeiro.
 2. **Tabelas da §4.** Recomendo aprovar como estão: 19 tabelas com prefixo `whatsapp_`, telefone em E.164 numa coluna
    própria com um serviço único de normalização. **Aprovada pelo Samuel em 18/12:** as 19 tabelas como estão.
 3. **Quem é o "usuário primário".** Recomendo: o primário do BlueJus (qualquer sócio com perfil de sistema), não só o
-   titular.
+   titular. **Aprovada pelo Samuel em 18/12:** as funções "do primário" valem para qualquer usuário primário do
+   escritório (`RegraDosPrimarios::ehPrimario`), não só para o titular. Entra no PR 1.1 (permissão).
 4. **Quem o colaborador vê.** Recomendo: as conversas sem responsável, as dele e as ligadas a pastas que ele já vê; o
    primário vê todas.
 5. **O Master da plataforma lê conversas?** Recomendo **não**: o acesso dele para em ligar, liberar e o plano B.
