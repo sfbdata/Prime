@@ -9,7 +9,7 @@ use App\Whatsapp\Enum\SituacaoDaConexao;
 
 /**
  * O que a tela /whatsapp precisa saber da conexão do escritório e de quem olha. `situacao` é o valor do
- * {@see SituacaoDaConexao}, ou `sem_conexao` quando o escritório nunca deu o aceite.
+ * {@see SituacaoDaConexao}, ou `sem_conexao` quando o escritório nunca deu o aceite. `topo` só com o número conectado.
  */
 final readonly class TelaDoWhatsappOutput
 {
@@ -20,10 +20,11 @@ final readonly class TelaDoWhatsappOutput
         public bool $ehPrimario,
         public ?\DateTimeImmutable $aceitoEm = null,
         public ?string $aceitoPor = null,
+        public ?TopoDoWhatsappOutput $topo = null,
     ) {
     }
 
-    public static function de(?ConexaoWhatsapp $conexao, bool $ehPrimario): self
+    public static function de(?ConexaoWhatsapp $conexao, bool $ehPrimario, ?TopoDoWhatsappOutput $topo = null): self
     {
         if ($conexao === null) {
             return new self(self::SEM_CONEXAO, $ehPrimario);
@@ -35,6 +36,7 @@ final readonly class TelaDoWhatsappOutput
             $ehPrimario,
             $aceite?->getAceitoEm(),
             $aceite?->getUser()->getFullName(),
+            $topo,
         );
     }
 

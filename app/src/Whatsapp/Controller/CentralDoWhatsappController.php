@@ -21,6 +21,7 @@ use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\UseCase\AbrirConversaDaCentralUseCase;
 use App\Whatsapp\UseCase\EscreverNotaInternaUseCase;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
+use App\Whatsapp\UseCase\MarcarDigitandoUseCase;
 use App\Whatsapp\UseCase\MarcarConversaLidaUseCase;
 use App\Whatsapp\UseCase\ObterAnexoDaCentralUseCase;
 use App\Whatsapp\UseCase\ResponderConversaUseCase;
@@ -120,6 +121,24 @@ final class CentralDoWhatsappController extends AbstractController
         }
 
         return $this->escrever(static fn () => $escrever->executar($usuario, $tenant, $id, self::texto($corpo)), $apresentacao);
+    }
+
+    /** "{quem} digitando…" para os colegas (desenho 22, F74): a tela avisa no máximo a cada 1,2 s enquanto a pessoa escreve. */
+    #[Route('/conversas/{id}/digitando', name: 'whatsapp_central_digitando', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function digitando(int $id, Request $request, MarcarDigitandoUseCase $marcar): Response
+    {
+        [$usuario, $tenant] = $this->assertAcesso();
+        if (null === $this->corpo($request)) {
+            return $this->sessaoExpirada();
+        }
+
+        try {
+            $marcar->executar($usuario, $tenant, $id);
+        } catch (ConversaNaoEncontrada $e) {
+            return self::erro($e->getMessage(), Response::HTTP_NOT_FOUND);
+        }
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/anexos/{id}', name: 'whatsapp_central_anexo', requirements: ['id' => '\d+'], methods: ['GET'])]

@@ -83,6 +83,7 @@ final class ConectarWhatsappTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $botao);
         self::assertSame('/whatsapp/aceite', $botao->attr('data-url-aceite'));
         self::assertNotNull($botao->attr('disabled'), 'desabilitado até as quatro declarações e o número (F13)');
+        self::assertCount(0, $crawler->filter('.waTopo > .waOn, .waTopo > .waSelo, .waTopo > .waExp'), 'sem número conectado, o topo não tem os selos');
         self::assertSame('Marque as quatro declarações para continuar.', trim($crawler->filter('.wa-acoes > .waNota')->text()));
 
         $this->postarAceite($crawler);
