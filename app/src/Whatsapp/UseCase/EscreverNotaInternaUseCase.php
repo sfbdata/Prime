@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
+use App\Whatsapp\Exception\ConversaDeOutroResponsavel;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Service\PapelNaTrilha;
@@ -34,6 +35,7 @@ final readonly class EscreverNotaInternaUseCase
 
     /**
      * @throws ConversaNaoEncontrada
+     * @throws ConversaDeOutroResponsavel
      * @throws \InvalidArgumentException texto vazio ou longo demais
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, string $texto): MensagemDoWhatsapp
@@ -41,6 +43,9 @@ final readonly class EscreverNotaInternaUseCase
         $conversa = $this->conversas->doEscritorio($tenant, $conversaId);
         if (null === $conversa || !$this->visibilidade->podeVer($usuario, $tenant, $conversa)) {
             throw new ConversaNaoEncontrada();
+        }
+        if ($this->visibilidade->ehDeOutro($usuario, $tenant, $conversa)) {
+            throw new ConversaDeOutroResponsavel($conversa->getResponsavel()?->getFullName() ?? '');
         }
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto): MensagemDoWhatsapp {

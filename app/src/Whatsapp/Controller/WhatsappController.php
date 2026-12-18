@@ -11,7 +11,9 @@ use App\Service\Tenant\TenantContext;
 use App\Whatsapp\DTO\AceitarTermosDoWhatsappInput;
 use App\Whatsapp\Exception\AceiteDoWhatsappRecusadoException;
 use App\Whatsapp\Exception\SoOPrimarioConectaOWhatsappException;
+use App\Whatsapp\Service\DadosDaCentralParaATela;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
+use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
 use App\Whatsapp\UseCase\AceitarTermosDoWhatsappUseCase;
 use App\Whatsapp\UseCase\ObterTelaDoWhatsappUseCase;
@@ -46,6 +48,8 @@ final class WhatsappController extends AbstractController
         private readonly ObterTelaDoWhatsappUseCase $obterTela,
         private readonly AceitarTermosDoWhatsappUseCase $aceitarTermos,
         private readonly TranslatorInterface $tradutor,
+        private readonly MasterNaoLeConversas $masterNaoLe,
+        private readonly DadosDaCentralParaATela $dadosDaCentral,
     ) {
     }
 
@@ -119,8 +123,15 @@ final class WhatsappController extends AbstractController
     /** @param array<string, mixed> $preenchido */
     private function tela(User $usuario, Tenant $tenant, int $status = Response::HTTP_OK, array $preenchido = []): Response
     {
+        $tela = $this->obterTela->executar($usuario, $tenant);
+        // A central (PR 2.2) só com o número conectado, e nunca para o Master que não é membro do escritório (B5).
+        $central = $tela->conectada() && !$this->masterNaoLe->soMaster($usuario, $tenant)
+            ? $this->dadosDaCentral->para($usuario, $tela->ehPrimario)
+            : null;
+
         return $this->render('whatsapp/index.html.twig', [
-            'tela' => $this->obterTela->executar($usuario, $tenant),
+            'tela' => $tela,
+            'central' => $central,
             'termos' => AceitarTermosDoWhatsappUseCase::TERMOS,
             'erro' => $preenchido['erro'] ?? null,
             'numero' => $preenchido['numero'] ?? '',

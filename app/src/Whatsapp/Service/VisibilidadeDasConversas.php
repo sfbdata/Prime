@@ -9,6 +9,7 @@ use App\Entity\Tenant\Tenant;
 use App\Pasta\Service\AcessoAPasta;
 use App\Service\PermissionChecker;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Enum\SituacaoDaConversa;
 use Doctrine\ORM\QueryBuilder;
 
 /**
@@ -40,6 +41,20 @@ final readonly class VisibilidadeDasConversas
         $pasta = $conversa->getPasta();
 
         return null !== $pasta && $this->permissionChecker->canAccessModule($usuario, $tenant, 'pastas') && $this->acessoAPasta->podeVer($usuario, $pasta);
+    }
+
+    /**
+     * A conversa aberta está com outra pessoa e quem pergunta não é o primário (aviso V4): o colaborador não responde
+     * nem anota nela. Conversa finalizada ou sem responsável não tem dono.
+     */
+    public function ehDeOutro(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa): bool
+    {
+        $responsavel = $conversa->getResponsavel();
+
+        return null !== $responsavel
+            && $responsavel->getId() !== $usuario->getId()
+            && SituacaoDaConversa::Aberta === $conversa->getSituacao()
+            && !$this->primario->ehPrimario($usuario, $tenant);
     }
 
     /**
