@@ -15,6 +15,7 @@ use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
+use App\Whatsapp\Exception\ConversaJaAssumida;
 use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
 use App\Whatsapp\Exception\ItemNaoEncontradoNoWhatsapp;
 use App\Whatsapp\Exception\SoOPrimarioEditaException;
@@ -202,6 +203,8 @@ final class AtendimentoDoWhatsappController extends AbstractController
             return $this->recusa($e->getMessage(), Response::HTTP_FORBIDDEN);
         } catch (EtiquetaCriadaAoMesmoTempoException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_CONFLICT);
+        } catch (ConversaJaAssumida) {
+            return $this->recusa('whatsapp.recusa.ja_assumida', Response::HTTP_CONFLICT);
         } catch (DadoInvalidoNoWhatsappException $e) {
             return $this->recusa($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         }

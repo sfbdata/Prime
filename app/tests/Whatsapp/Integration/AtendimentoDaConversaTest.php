@@ -17,6 +17,7 @@ use App\Whatsapp\Enum\AcaoNaConversa;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDaConversa;
 use App\Whatsapp\Exception\AtendimentoDeOutraPessoaException;
+use App\Whatsapp\Exception\ConversaJaAssumida;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\DadoInvalidoNoWhatsappException;
 use App\Whatsapp\Exception\EtiquetaCriadaAoMesmoTempoException;
@@ -62,6 +63,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[CoversClass(AcaoNaConversa::class)]
 #[CoversClass(EtiquetaCriadaAoMesmoTempoException::class)]
 #[CoversClass(AtendimentoDeOutraPessoaException::class)]
+#[CoversClass(ConversaJaAssumida::class)]
 final class AtendimentoDaConversaTest extends KernelTestCase
 {
     use AtendimentoDeTeste;
@@ -97,6 +99,29 @@ final class AtendimentoDaConversaTest extends KernelTestCase
         $this->agir()->executar($colaborador, $this->tenant, (int) $this->conversa->getId(), AcaoNaConversa::Liberar);
         self::assertNull($this->conversa->getResponsavel());
         self::assertSame(['responsavel_antes_id' => $colaborador->getId()], $this->eventosDaTrilha($this->tenant, 'conversa_liberada')[0]->getDados());
+    }
+
+    #[TestDox('Assumir ao mesmo tempo: quem chega depois recebe "já assumida" e a conversa fica com quem assumiu primeiro')]
+    public function testAssumirAoMesmoTempo(): void
+    {
+        $primeira = $this->pessoa($this->tenant, 'colaborador', 'Ana Primeira');
+        $segunda = $this->pessoa($this->tenant, 'primario');
+        // A primeira assumiu direto no banco: a conversa que a segunda tem na mão ainda está sem responsável. A segunda é
+        // a primária, que vê tudo, para a recusa vir do UPDATE condicional e não da visibilidade.
+        $this->em->getConnection()->executeStatement(
+            'UPDATE whatsapp_conversa SET responsavel_id = :usuario WHERE id = :id',
+            ['usuario' => $primeira->getId(), 'id' => $this->conversa->getId()],
+        );
+
+        try {
+            $this->agir()->executar($segunda, $this->tenant, (int) $this->conversa->getId(), AcaoNaConversa::Assumir);
+            self::fail('A segunda pessoa não pode tomar a conversa que acabou de ser assumida.');
+        } catch (ConversaJaAssumida) {
+        }
+
+        $responsavel = $this->em->getConnection()->fetchOne('SELECT responsavel_id FROM whatsapp_conversa WHERE id = :id', ['id' => $this->conversa->getId()]);
+        self::assertSame($primeira->getId(), (int) $responsavel);
+        self::assertSame([], $this->eventosDaTrilha($this->tenant, 'conversa_assumida'));
     }
 
     #[TestDox('Fixar, arquivar e as volta vão para a trilha geral; lida e não lida mudam a conversa sem trilha')]
