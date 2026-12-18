@@ -63,6 +63,8 @@ final class FontesDeReferencia implements FonteDeReferencias
         // pasta do escritório no WhatsApp (as colunas existem desde o 2.1; quem grava o arquivo chega em PRs seguintes).
         'whatsapp_contato_foto' => ['sql' => 'SELECT id, tenant_id AS tenant, foto_chave AS valor FROM whatsapp_contato WHERE foto_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
         'whatsapp_consentimento_importacao' => ['sql' => 'SELECT id, tenant_id AS tenant, importacao_chave AS valor FROM whatsapp_consentimento WHERE importacao_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
+        // O PDF de uma conversa exportada (PR 2.6): mesma pasta do escritório no WhatsApp.
+        'whatsapp_registro_exportado' => ['sql' => 'SELECT id, tenant_id AS tenant, arquivo_chave AS valor FROM whatsapp_registro_exportado ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
         'chat_ia_anexo' => ['sql' => 'SELECT id, tenant_id AS tenant, chave AS valor FROM chat_ia_anexo ORDER BY id', 'categoria' => CategoriaDeArquivo::CHAT_IA_ANEXO],
         'inteligencia_documento_juridico_versao' => ['sql' => 'SELECT id, NULL AS tenant, nome_arquivo AS valor FROM inteligencia_documento_juridico_versao ORDER BY id', 'categoria' => CategoriaDeArquivo::INTELIGENCIA_DOCUMENTO_JURIDICO],
         'lancamento_de_recompensa' => ['sql' => 'SELECT id, NULL AS tenant, comprovante_chave AS valor FROM lancamento_de_recompensa WHERE comprovante_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::RECOMPENSA_COMPROVANTE],

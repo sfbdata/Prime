@@ -1,0 +1,97 @@
+{#
+    Folha do PDF "Registro de atendimento por WhatsApp" (desenho 22, T7; inventário 1734 a 1741): cabeçalho, tabela do
+    atendimento, transcrição, selo com código, QR e SHA-256 do conteúdo, e o rodapé legal. Gerada no servidor (spec
+    whatsapp-api-oficial-1812, §9 O5) pela FolhaDoRegistroDeAtendimento. Contexto: `folha` (RegistroDeAtendimentoParaPdf).
+    Margens A4 do desenho: 16 mm, 14 mm e 20 mm.
+#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'whatsapp.registro.titulo'|trans }}</title>
+    <style>
+        @page { margin:16mm 14mm 20mm 14mm; }
+        body { font-family:DejaVu Sans,sans-serif; color:#12242f; font-size:10.5px; margin:0; }
+        .topo td { vertical-align:top; padding:0; }
+        h1 { color:#0b3550; font-size:17px; margin:0 0 3px; }
+        .sub { color:#4a6373; font-size:10px; margin:0; }
+        h2 { color:#0b3550; font-size:12.5px; border-bottom:1px solid #d3dde4; padding-bottom:4px; margin:16px 0 6px; }
+        table { width:100%; border-collapse:collapse; }
+        .meta td { padding:4px 6px; border-bottom:1px solid #e6edf2; }
+        .meta .rotulo { color:#4a6373; font-weight:bold; width:150px; }
+        .transcricao th { background:#d6e3ec; color:#0b3550; font-size:10px; text-align:left; padding:5px 6px; }
+        .transcricao td { padding:5px 6px; border-bottom:1px solid #e6edf2; vertical-align:top; }
+        .quando { width:92px; color:#4a6373; white-space:nowrap; }
+        .autor { width:150px; font-weight:bold; }
+        .situacao { display:block; font-weight:normal; color:#5b7383; font-size:9px; margin-top:2px; }
+        .apagada { color:#5b7383; font-style:italic; }
+        .anexo { color:#34505f; font-size:9.5px; margin-top:2px; }
+        .vazio { color:#5b7383; padding:8px 6px; }
+        .selo { margin-top:18px; border:1px solid #b7d6ea; background:#f4f9fc; }
+        .selo td { vertical-align:top; padding:10px; }
+        .marca { color:#0a6fa0; font-weight:bold; letter-spacing:1px; font-size:10px; }
+        .cod { color:#a3232b; font-family:DejaVu Sans Mono,monospace; font-size:16px; font-weight:bold; }
+        .hash { font-family:DejaVu Sans Mono,monospace; font-size:8.5px; color:#34505f; word-break:break-all; }
+        .legal { color:#34505f; font-size:9px; line-height:1.5; margin-top:14px; }
+    </style>
+</head>
+<body>
+    <table class="topo">
+        <tr>
+            <td>
+                <h1>{{ 'whatsapp.registro.titulo'|trans }}</h1>
+                <p class="sub"><b>{{ folha.escritorio }}</b></p>
+                <p class="sub">{{ 'whatsapp.registro.gerado_pelo_bluejus'|trans }} · {{ folha.geradoEm }}</p>
+            </td>
+            <td style="width:60px; text-align:right;">{% if folha.logo %}<img src="{{ folha.logo }}" alt="" style="height:34px;">{% endif %}</td>
+        </tr>
+    </table>
+
+    <table class="meta" style="margin-top:12px;">
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.protocolo'|trans }}</td><td>{{ folha.protocolo }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.contato'|trans }}</td><td>{{ folha.contato }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.pasta'|trans }}</td><td>{{ folha.pasta }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.responsavel'|trans }}</td><td>{{ folha.responsavel }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.numero'|trans }}</td><td>{{ folha.numero }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.periodo'|trans }}</td><td>{{ folha.periodo }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.mensagens'|trans }}</td><td>{{ folha.mensagens }}</td></tr>
+        <tr><td class="rotulo">{{ 'whatsapp.registro.rotulo.emitido_por'|trans }}</td><td>{{ folha.emitidoPor }}</td></tr>
+    </table>
+
+    <h2>{{ 'whatsapp.registro.transcricao'|trans }}</h2>
+    <table class="transcricao">
+        <tr>
+            <th>{{ 'whatsapp.registro.coluna.data_hora'|trans }}</th>
+            <th>{{ 'whatsapp.registro.coluna.autor'|trans }}</th>
+            <th>{{ 'whatsapp.registro.coluna.conteudo'|trans }}</th>
+        </tr>
+        {% for l in folha.linhas %}
+            <tr>
+                <td class="quando">{{ l.dataHora }}</td>
+                <td class="autor" style="color:{{ l.cor|e('css') }};">{{ l.autor }}<span class="situacao">{{ l.situacao }}</span></td>
+                <td>
+                    {% if l.apagada %}<span class="apagada">{{ l.conteudo }}</span>{% else %}{{ l.conteudo|nl2br }}{% endif %}
+                    {% for a in l.anexos %}<div class="anexo">{{ a }}</div>{% endfor %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="3" class="vazio">{{ 'whatsapp.registro.sem_mensagens'|trans }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <table class="selo">
+        <tr>
+            <td style="width:120px;"><img src="{{ folha.qr }}" alt="" style="width:110px; height:110px;"></td>
+            <td>
+                <div class="marca">{{ 'whatsapp.registro.selo'|trans }}</div>
+                <div style="margin-top:6px;">{{ 'whatsapp.registro.codigo_de_validacao'|trans }}</div>
+                <div class="cod">{{ folha.codigo }}</div>
+                <div style="margin-top:6px;">{{ 'whatsapp.registro.confira_em'|trans({url: folha.urlDeValidacao}) }}</div>
+                <div class="hash" style="margin-top:6px;">SHA-256: {{ folha.sha256Conteudo }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <p class="legal">{{ 'whatsapp.registro.rodape_legal'|trans }}</p>
+</body>
+</html>

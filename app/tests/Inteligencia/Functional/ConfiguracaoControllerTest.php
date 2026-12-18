@@ -7,6 +7,7 @@ namespace App\Tests\Inteligencia\Functional;
 use App\Entity\Audit\AuditLog;
 use App\Inteligencia\Controller\ConfiguracaoController;
 use App\Inteligencia\Entity\ConfiguracaoDeInteligencia;
+use App\Inteligencia\Enum\VersaoDoAceiteDaIa;
 use App\Inteligencia\Enum\SecaoDoContexto;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Inteligencia\Support\CriaFixturesInteligenciaTrait;
@@ -257,6 +258,37 @@ final class ConfiguracaoControllerTest extends JusPrimeWebTestCase
         self::assertNotNull($relida);
         self::assertTrue($relida->aceiteCobreDocumentos());
         self::assertSame($admin->getId(), $relida->getConsentimentoPor()?->getId());
+    }
+
+    #[TestDox('PR 2.7 do WhatsApp: o aviso cita as conversas; aceite na versão 2 mostra o alerta próprio e salvar ligada renova')]
+    public function testAceiteSemWhatsappRenovadoAoSalvar(): void
+    {
+        $client = static::createClient();
+        [$admin, $tenant] = $this->criarAdmin();
+        $configuracao = $this->ligarIaNoTenant($tenant, $admin);
+        (new \ReflectionProperty(ConfiguracaoDeInteligencia::class, 'consentimentoVersao'))->setValue($configuracao, VersaoDoAceiteDaIa::ComDocumentos->value);
+        $this->em()->flush();
+        $this->logarComTenant($client, $admin, $tenant);
+
+        $crawler = $client->request('GET', '/admin/inteligencia');
+        self::assertResponseIsSuccessful();
+        $item = $crawler->filter('#ia-aviso-envio #ia-aviso-envio-whatsapp');
+        self::assertSame(1, $item->count());
+        self::assertStringContainsString('sem as notas internas', $item->text());
+        self::assertSame(0, $crawler->filter('#ia-aceite-documentos')->count(), 'a versão 2 já cobre os documentos');
+        $alerta = $crawler->filter('#ia-aceite-whatsapp');
+        self::assertSame(1, $alerta->count());
+        self::assertStringNotContainsString('—', $alerta->text());
+
+        $client->submit($crawler->selectButton('Salvar')->form());
+        self::assertResponseRedirects('/admin/inteligencia');
+        $crawler = $client->followRedirect();
+        self::assertSame(0, $crawler->filter('#ia-aceite-whatsapp')->count(), 'renovado, o alerta some');
+
+        $this->em()->clear();
+        $relida = $this->em()->find(ConfiguracaoDeInteligencia::class, $configuracao->getId());
+        self::assertTrue($relida?->aceiteCobreConversasDoWhatsapp());
+        self::assertSame(VersaoDoAceiteDaIa::ComConversasDoWhatsapp->value, $relida?->getConsentimentoVersao());
     }
 
     #[TestDox('limite negativo é recusado pelo formulário, nada gravado')]

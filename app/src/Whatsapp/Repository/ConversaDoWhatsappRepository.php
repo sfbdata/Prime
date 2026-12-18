@@ -65,6 +65,12 @@ class ConversaDoWhatsappRepository extends ServiceEntityRepository
             ->execute();
     }
 
+    /** Pelo id, só se for do escritório (o worker e o caso de uso não contam com o filtro de tenant). */
+    public function doEscritorioPorId(Tenant $tenant, int $id): ?ConversaDoWhatsapp
+    {
+        return $this->findOneBy(['tenant' => $tenant, 'id' => $id]);
+    }
+
     /** A conversa pelo id, só se for do escritório (o filtro de tenant não basta no worker). */
     public function doEscritorio(Tenant $tenant, int $id): ?ConversaDoWhatsapp
     {

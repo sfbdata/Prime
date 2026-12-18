@@ -115,6 +115,12 @@ final class TermoAceiteListener
         // Validação da lista de presença (Voto, M6): o QR do documento, aberto a quem está logado sem escritório ou sem aceite.
         'validacao_lista_de_presenca',
         'validacao_lista_de_presenca_codigo',
+        // WhatsApp (PR 2.6): a validação do registro exportado e o download do pacote, abertos a quem está logado
+        // sem escritório ou sem aceite como a quem não tem conta.
+        'publico_whatsapp_validar',
+        'publico_whatsapp_validar_consulta',
+        'publico_whatsapp_validar_token',
+        'publico_whatsapp_pacote',
         // Token e metadado do conector de I.A. (spec mcp-remoto-oauth 8): servidor para servidor, sem sessão; um 302
         // para termo_aceite quebraria a conexão. O /oauth/authorize NÃO entra: quem não aceitou os Termos aceita antes de
         // conectar.

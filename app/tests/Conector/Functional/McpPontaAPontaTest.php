@@ -9,17 +9,21 @@ use App\Conector\Entity\ConsentimentoDoConector;
 use App\Conector\Ferramenta\AtualizarClienteFerramenta;
 use App\Conector\Ferramenta\AtualizarPastaFerramenta;
 use App\Conector\Ferramenta\AutomacoesDeEmailFerramenta;
+use App\Conector\Ferramenta\BuscarMensagensFerramenta;
 use App\Conector\Ferramenta\CampanhasDeEmailFerramenta;
 use App\Conector\Ferramenta\ModelosDeEmailFerramenta;
 use App\Conector\Ferramenta\BuscarPastasFerramenta;
 use App\Conector\Ferramenta\CatalogoFechadoDoConector;
 use App\Conector\Ferramenta\ConfirmarAcaoFerramenta;
 use App\Conector\Ferramenta\DocumentosEPecasFerramenta;
+use App\Conector\Ferramenta\EnviarMensagemFerramenta;
 use App\Conector\Ferramenta\FinanceiroDaPastaFerramenta;
 use App\Conector\Ferramenta\GravarNaAgendaFerramenta;
 use App\Conector\Ferramenta\LerAgendaFerramenta;
 use App\Conector\Ferramenta\LerClientesFerramenta;
 use App\Conector\Ferramenta\LerComercialFerramenta;
+use App\Conector\Ferramenta\LerConversaFerramenta;
+use App\Conector\Ferramenta\LerConversasFerramenta;
 use App\Conector\Ferramenta\LerDocumentosEModelosFerramenta;
 use App\Conector\Ferramenta\LerPastaFerramenta;
 use App\Conector\Ferramenta\LerProcessosFerramenta;
@@ -27,7 +31,10 @@ use App\Conector\Ferramenta\MudarAndamentoFerramenta;
 use App\Conector\Ferramenta\PrazosEMetasDaPastaFerramenta;
 use App\Conector\Ferramenta\ProcessosDaPastaFerramenta;
 use App\Conector\Ferramenta\QuemSouEuFerramenta;
+use App\Conector\Ferramenta\RascunharRespostaFerramenta;
 use App\Conector\Ferramenta\RegistrarNaPastaFerramenta;
+use App\Conector\Ferramenta\RegistrarNotaInternaFerramenta;
+use App\Conector\Ferramenta\ResumirAtendimentoFerramenta;
 use App\Conector\Mcp\RegistroDaChamadaMiddleware;
 use App\Conector\Mcp\ServidorMcpDoConector;
 use App\Conector\Service\ServidorDeAutorizacao;
@@ -65,13 +72,17 @@ final class McpPontaAPontaTest extends JusPrimeWebTestCase
     private const REGISTRADAS = [
         AtualizarClienteFerramenta::NOME,
         AtualizarPastaFerramenta::NOME,
+        BuscarMensagensFerramenta::NOME,
         BuscarPastasFerramenta::NOME,
         ConfirmarAcaoFerramenta::NOME,
         DocumentosEPecasFerramenta::NOME,
+        EnviarMensagemFerramenta::NOME,
         FinanceiroDaPastaFerramenta::NOME,
         GravarNaAgendaFerramenta::NOME,
         LerAgendaFerramenta::NOME,
         LerClientesFerramenta::NOME,
+        LerConversaFerramenta::NOME,
+        LerConversasFerramenta::NOME,
         LerDocumentosEModelosFerramenta::NOME,
         LerPastaFerramenta::NOME,
         LerProcessosFerramenta::NOME,
@@ -79,7 +90,10 @@ final class McpPontaAPontaTest extends JusPrimeWebTestCase
         PrazosEMetasDaPastaFerramenta::NOME,
         ProcessosDaPastaFerramenta::NOME,
         QuemSouEuFerramenta::NOME,
+        RascunharRespostaFerramenta::NOME,
         RegistrarNaPastaFerramenta::NOME,
+        RegistrarNotaInternaFerramenta::NOME,
+        ResumirAtendimentoFerramenta::NOME,
     ];
 
     use CenarioDaAutorizacaoTrait;

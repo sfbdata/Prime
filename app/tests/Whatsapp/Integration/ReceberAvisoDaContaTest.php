@@ -20,6 +20,7 @@ use App\Whatsapp\Meta\FalhaNaMeta;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Repository\EventoRecebidoDoWhatsappRepository;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use App\Whatsapp\UseCase\AtualizarSituacaoDoModeloUseCase;
 use App\Whatsapp\UseCase\ReceberAvisoDaContaUseCase;
 use App\Whatsapp\UseCase\ReceberAvisoDaMetaUseCase;
 use App\Whatsapp\Webhook\LeitorDoAvisoDaMeta;
@@ -222,6 +223,7 @@ final class ReceberAvisoDaContaTest extends KernelTestCase
                 new NullLogger(),
                 $c->get(ClockInterface::class),
             ),
+            $c->get(AtualizarSituacaoDoModeloUseCase::class),
         );
         $handler(new ProcessarAvisoDaMeta($corpo));
     }

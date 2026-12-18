@@ -23,6 +23,7 @@ use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Service\PrimarioDoWhatsapp;
@@ -35,15 +36,18 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
  * `whatsapp/<contato> (<id>)/mensagens.json` com os anexos em `anexos/`.
  *
  * Só roda para quem tem o módulo `whatsapp`. Entra o que a pessoa vê (§10 B4):
- * - Primário do escritório ({@see PrimarioDoWhatsapp}): todas as conversas e todos os contatos, mais a conexão e a
- *   configuração (abas que só o primário abre). Hoje o backup só é pedido pelo dono, que é primário.
+ * - Primário do escritório ({@see PrimarioDoWhatsapp}): todas as conversas e todos os contatos, mais a conexão, a
+ *   configuração e os modelos de mensagem (abas que só o primário abre). Hoje o backup só é pedido pelo dono, que é
+ *   primário. O modelo entra porque o texto dele é escrito pelo escritório no BlueJus (B8): se o número ou a conta na
+ *   Meta mudar, a sincronização não o traz de volta.
  * - Os demais (para o dia em que o backup abrir a outros): as conversas sem responsável, as dele e as ligadas a pastas
  *   que ele pode ver (fora da lixeira, fora das ocultas e dentro do escopo, como o {@see ColetorDePastas}); só os
  *   contatos dessas conversas, sem o cliente ligado (o {@see ColetorDeClientes} confere cliente a cliente).
  *
  * Mensagem apagada não leva texto, contato, localização nem anexo; anexo apagado não leva o arquivo nem o nome.
  *
- * Nunca entram o token, a chave da cifra nem os ids da Meta. Ficam fora a trilha (auditoria do escritório, como o
+ * Nunca entram o token, a chave da cifra nem os ids da Meta. Do modelo também não entram os componentes como a Meta
+ * os devolve (podem trazer endereço temporário de mídia da Meta): o corpo e os exemplos bastam para recriá-lo. Ficam fora a trilha (auditoria do escritório, como o
  * audit_log, que o backup nunca leva) e os avisos recebidos (só ids técnicos). Toda tabela `whatsapp_*` precisa estar
  * em {@see self::TABELAS_NO_BACKUP} ou em {@see self::TABELAS_FORA_DO_BACKUP}: o teste de arquitetura confere.
  *
@@ -74,12 +78,15 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_resposta_rapida',
         'whatsapp_etiqueta',
         'whatsapp_conversa_etiqueta',
+        'whatsapp_modelo',
     ];
 
     /** As tabelas do WhatsApp que o backup não leva, com o motivo. */
     public const TABELAS_FORA_DO_BACKUP = [
         'whatsapp_trilha' => 'trilha de auditoria do escritório: o backup não leva registro de auditoria (spec backup-e-exportacao-de-dados, §2)',
         'whatsapp_evento_recebido' => 'só os ids dos avisos da Meta, para não gravar duas vezes; apagados depois de 30 dias',
+        'whatsapp_registro_exportado' => 'registro de quem exportou o quê (código, impressões e o PDF), que serve à validação pública e à auditoria; o conteúdo dele são as conversas, que o backup já leva',
+        'whatsapp_link_de_download' => 'links do pacote com prazo de 7 dias e só a impressão do token: vencidos ou inúteis fora do sistema',
     ];
 
     public function __construct(
@@ -108,13 +115,14 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             $dados['conexao'] = $this->conexao($tenantId);
             $dados['configuracao'] = $this->configuracao($tenantId);
             $dados['respostas_rapidas'] = $this->respostasRapidas($tenantId);
+            $dados['modelos'] = $this->modelos($tenantId);
         }
         // Lidas antes das páginas: cada página solta o EntityManager.
         $conversas = $this->conversas($tenantId, $filtro, $zip);
         $contatoIds = $primario ? null : array_values(array_unique(array_column($conversas, 'contato_id')));
         $dados['contatos'] = $this->contatos($tenantId, $contatoIds, $primario, $zip);
         $dados['conversas'] = $conversas;
-        if ([] === $dados['contatos'] && null === ($dados['conexao'] ?? null)) {
+        if ([] === $dados['contatos'] && null === ($dados['conexao'] ?? null) && [] === ($dados['modelos'] ?? [])) {
             return;
         }
 
@@ -201,6 +209,31 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             'ausencia_ligada' => $c->isAusenciaLigada(),
             'ausencia' => $c->getAusenciaTexto(),
         ];
+    }
+
+    /** @return list<array<string, mixed>> os modelos de mensagem, sem o id da Meta e sem os componentes da Meta */
+    private function modelos(int $tenantId): array
+    {
+        /** @var list<ModeloDoWhatsapp> $modelos */
+        $modelos = $this->em->createQueryBuilder()
+            ->select('m')->from(ModeloDoWhatsapp::class, 'm')
+            ->andWhere('IDENTITY(m.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('m.nome')->addOrderBy('m.idioma')->addOrderBy('m.id')
+            ->getQuery()->getResult();
+
+        return array_map(static fn (ModeloDoWhatsapp $m): array => [
+            'nome' => $m->getNome(),
+            'idioma' => $m->getIdioma(),
+            'categoria' => $m->getCategoria()->value,
+            'situacao' => $m->getSituacao()->value,
+            'qualidade' => $m->getQualidade(),
+            'corpo' => $m->getCorpo(),
+            'exemplos' => $m->getExemplos(),
+            'motivo_da_rejeicao' => $m->getMotivoDaRejeicao(),
+            'criado_por' => $m->getCriadoPor()?->getFullName(),
+            'criado_em' => ValoresDoBackup::data($m->getCriadoEm()),
+            'atualizado_em' => ValoresDoBackup::data($m->getAtualizadoEm()),
+        ], $modelos);
     }
 
     /**
