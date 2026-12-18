@@ -318,7 +318,7 @@ e a primeira era semeada por comando, pela tela da Agenda ou pela confirmação 
 - **Quem consome: o `worker`** (`jusprime_worker_prod`), não o contêiner `scheduler`. O worker sobe em todo deploy;
   o `scheduler` fica desligado quando o crontab do host ainda tem as tarefas (`SEM_AGENDADOR=1`, `--scale
   scheduler=0`) e as varreduras não podem parar por isso. Comando do worker: `messenger:consume scheduler_cadeias
-  comercial async`. O `scheduler_cadeias` vem primeiro porque é leve (só põe uma mensagem na fila, no máximo uma por
+  whatsapp comercial async` (a fila `whatsapp` entrou em 18/12, spec whatsapp-api-oficial-1812 §3.2). O `scheduler_cadeias` vem primeiro porque é leve (só põe uma mensagem na fila, no máximo uma por
   minuto) e uma fila longa de e-mails não pode atrasar o relógio das varreduras. O `scheduler` continua só com o
   `scheduler_default`. O worker de DEV (`docker-compose.yml`, profile `worker`) consome o mesmo.
 - **Os handlers não se reagendam.** A trava no banco (`UPDATE ... WHERE ultima_em < agora - janela` no push e no

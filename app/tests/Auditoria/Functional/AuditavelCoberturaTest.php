@@ -498,6 +498,17 @@ final class AuditavelCoberturaTest extends KernelTestCase
         // ressalva ao audit_log lido por quem administra.
         \App\Ponto\Entity\FolhaEmitidaDoPonto::class,
         \App\Ponto\Entity\AceiteDaFolhaDoPonto::class,
+        // Conversas do WhatsApp (spec whatsapp-api-oficial-1812, §3.3 e O4): o `audit_log` sobrevive à purga do escritório
+        // e copiaria nome, telefone e texto de quem escreveu ao escritório. O rastro é a `whatsapp_trilha` encadeada, que
+        // guarda só ids e motivos. O aviso cru da Meta e a própria trilha também ficam fora (a trilha é o registro).
+        \App\Whatsapp\Entity\ContatoDoWhatsapp::class,
+        \App\Whatsapp\Entity\ConversaDoWhatsapp::class,
+        \App\Whatsapp\Entity\AtendimentoDoWhatsapp::class,
+        \App\Whatsapp\Entity\MensagemDoWhatsapp::class,
+        \App\Whatsapp\Entity\AnexoDoWhatsapp::class,
+        \App\Whatsapp\Entity\ConsentimentoDoWhatsapp::class,
+        \App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp::class,
+        \App\Whatsapp\Entity\EventoRecebidoDoWhatsapp::class,
         // Cadastro facial do Ponto (M19.1): guarda o template biométrico cifrado, o IP e o navegador do aceite, que não
         // podem ir para o audit_log lido por quem administra, e os contadores de tentativa mudam a cada batida facial.
         // O rastro é a trilha encadeada do Ponto (facial_autorizada, facial_nao_autorizada, cadastro_facial_excluido),

@@ -114,6 +114,11 @@ class MensagemDoWhatsapp implements TenantAware
     #[ORM\Column(name: 'criada_em', type: 'datetime_immutable')]
     private \DateTimeImmutable $criadaEm;
 
+    /** O modelo aprovado que a mensagem usou (fora da janela, só modelo: §9 O2). O texto guardado é o já preenchido. */
+    #[ORM\ManyToOne(targetEntity: ModeloDoWhatsapp::class)]
+    #[ORM\JoinColumn(name: 'modelo_id', nullable: true, onDelete: 'SET NULL')]
+    private ?ModeloDoWhatsapp $modelo = null;
+
     private function __construct(
         ConversaDoWhatsapp $conversa,
         ?AtendimentoDoWhatsapp $atendimento,
@@ -226,7 +231,13 @@ class MensagemDoWhatsapp implements TenantAware
         }
     }
 
-    private static function textoValido(string $texto): string
+    /**
+     * O texto que a equipe escreveu, sem espaço nas pontas. Público para o UseCase recusar antes de abrir a transação:
+     * a exceção dentro dela fecharia o EntityManager da requisição.
+     *
+     * @throws \InvalidArgumentException vazio ou com mais de 4096 caracteres
+     */
+    public static function textoValido(string $texto): string
     {
         $texto = trim($texto);
         if ('' === $texto) {
@@ -237,6 +248,29 @@ class MensagemDoWhatsapp implements TenantAware
         }
 
         return $texto;
+    }
+
+    /**
+     * Um modelo que o escritório manda ao cliente, pendente até a Meta aceitar. `texto` é o corpo já preenchido, para
+     * a conversa mostrar o que o cliente recebeu.
+     */
+    public static function modeloEnviado(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        ModeloDoWhatsapp $modelo,
+        string $texto,
+        ?User $autor,
+        \DateTimeImmutable $agora,
+    ): self {
+        if ($modelo->getTenant() !== $conversa->getTenant()) {
+            throw new \InvalidArgumentException('O modelo é de outro escritório.');
+        }
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Modelo, $texto, null, $agora, $agora);
+        $mensagem->modelo = $modelo;
+        $mensagem->autor = $autor;
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+
+        return $mensagem;
     }
 
     /**
@@ -376,6 +410,11 @@ class MensagemDoWhatsapp implements TenantAware
     public function getApagadaPor(): ?User
     {
         return $this->apagadaPor;
+    }
+
+    public function getModelo(): ?ModeloDoWhatsapp
+    {
+        return $this->modelo;
     }
 
     public function getCriadaEm(): \DateTimeImmutable

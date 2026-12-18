@@ -22,6 +22,8 @@ use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\ConteudoParticular;
 use App\TrabalhoExterno\Entity\TermoDeVoluntariado;
+use App\Whatsapp\Entity\ConexaoWhatsapp;
+use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityNotFoundException;
@@ -92,6 +94,13 @@ class AuditLogSubscriber
         // token nunca vão para o audit_log; a validade do código e a última consulta do FinBlue (a cada busca) só fariam
         // ruído. A trilha guarda o estado, o evento, a organização e quem vinculou.
         IntegracaoFinblue::class => ['codigoResumo', 'tokenResumo', 'codigoValidoAte', 'ultimaConsultaEm', 'ultimaConsultaPastas'],
+        // Conexão do WhatsApp (spec whatsapp-api-oficial-1812, §3.3): o token da Meta, mesmo cifrado, nunca vai para o
+        // audit_log. Conectar, desconectar, suspender e reativar entram pela situação, por quem e quando.
+        ConexaoWhatsapp::class => ['tokenCifrado', 'atualizadaEm'],
+        // Modelo de mensagem do WhatsApp (PR 2.5): configuração do escritório, auditada como a conexão. Criar, editar, excluir
+        // e a situação que a Meta dá (aprovado, rejeitado, pausado) entram; os carimbos que mudam sozinhos a cada aviso ou
+        // sincronização da Meta só fariam ruído.
+        ModeloDoWhatsapp::class => ['situacaoDaMetaEm', 'sincronizadoEm', 'atualizadoEm'],
     ];
 
     /**

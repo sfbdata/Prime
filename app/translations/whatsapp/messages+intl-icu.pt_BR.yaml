@@ -29,6 +29,179 @@ whatsapp:
         numero: Informe o número que será conectado, com DDD.
         termos: Marque as quatro declarações para continuar.
         ja_conectado: O escritório já tem um número conectado. Para trocar, desconecte o atual antes.
+        em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.
+    # ---- PR 1.2 (aba Conexão e plano B do Master)
+    conexao:
+        ok:
+            conectado: Número conectado.
+            desconectado: Número desconectado. As conversas e os registros ficam preservados.
+            horario: Horário de atendimento salvo.
+            automaticas: Mensagens automáticas salvas.
+            nome: Nome enviado à Meta. Ele fica em análise até a Meta aprovar.
+            foto: Foto do perfil atualizada.
+        recusa:
+            sem_acesso: Você não tem acesso ao WhatsApp deste escritório.
+            so_primario: Só o usuário primário do escritório altera a conexão do WhatsApp.
+            token_invalido: Token CSRF inválido. Recarregue a página.
+            nao_configurado: A conexão com a Meta ainda não está configurada neste servidor.
+            meta: A Meta não concluiu o pedido. Tente de novo em alguns minutos.
+            sem_aceite: Aceite os termos do WhatsApp antes de conectar o número.
+            numero_de_outro_escritorio: Este número já está conectado a outro escritório.
+            conta_de_outro_escritorio: Esta conta do WhatsApp Business já está conectada a outro escritório. Use a conta do seu escritório.
+            trocar_numero: Para trocar o número, desconecte o atual antes.
+            nao_conectada: O WhatsApp deste escritório não está conectado.
+            reconectar: O acesso guardado do WhatsApp não pôde ser lido. Conecte o número de novo.
+            codigo_invalido: A janela da Meta não devolveu o código do cadastro. Abra a janela de novo.
+            identificadores_invalidos: Os identificadores da conta e do número na Meta não são válidos.
+            pin_invalido: O PIN precisa ter 6 dígitos.
+            token_da_meta_invalido: Informe o token de acesso da Meta, sem espaços.
+            dias_invalidos: Escolha os dias de atendimento.
+            horario_invalido: Informe o início e o fim no formato hora:minuto.
+            horario_fim_antes: O fim do atendimento precisa ser depois do início.
+            automaticas_invalidas: Informe se cada mensagem automática fica ligada e o texto dela.
+            texto_vazio: Escreva o texto da mensagem automática que está ligada.
+            texto_longo: O texto de cada mensagem automática pode ter até 1000 caracteres.
+            nome_tamanho: O nome precisa ter de 3 a 120 caracteres.
+            foto_ausente: Escolha uma imagem para a foto do perfil.
+            foto_formato: A foto precisa ser JPG ou PNG.
+            foto_grande: A foto pode ter até 5 MB.
+            escritorio_nao_encontrado: Escritório não encontrado.
+        # PR 1.2, telas: aba "Conexão e conformidade" (whatsapp/_aba_conexao_conteudo, desenho 22 linhas 541 a 569; C01 a C12).
+        aba:
+            titulo: Conexão, termos e conformidade
+            nao_informado: Não informado
+            linha:
+                numero: Número conectado
+                forma: Forma de integração
+                aceite: Aceite dos termos
+                versao: Versão dos termos
+                conta: Conta
+                janela: Janela de atendimento
+                descadastramento: Descadastramento
+                verificada: Conta verificada
+                protocolo: Protocolo
+                perfil: Perfil em uso
+                bloqueios: Bloqueios
+                horario: Horário de atendimento
+                sigilo: Sigilo profissional
+            valor:
+                forma: WhatsApp Business Platform (API oficial da Meta) ou provedor autorizado
+                aceite: '{nome} · {data}'
+                versao: 'Termos BlueJus WhatsApp v{versao} · {data}'
+                janela: Respostas livres por 24 horas após a última mensagem do contato. Fora dela, apenas modelos aprovados.
+                # A3: texto da Conta Comercial Oficial, sem prometer o nome no lugar do número.
+                verificada_sim: 'Sim. A Meta reconheceu o número como Conta Comercial Oficial: o contato vê o selo azul junto do nome do escritório.'
+                verificada_pendente: Pendente. A Conta Comercial Oficial é pedida no WhatsApp Manager e exige a empresa verificada pela Meta, 30 dias na plataforma, a verificação em duas etapas no número e o nome exibido aprovado.
+                protocolo: Cada atendimento recebe um número, citado na pasta e nos relatórios.
+                perfil: 'Gestor master: vê todas as conversas, responde mesmo quando outra pessoa é a responsável, exporta, bloqueia e configura. Cada passo fica no registro.'
+                bloqueios: Não informado. A Meta só permite bloquear quem escreveu nas últimas 24 horas, e o limite da lista é de 64 mil números.
+                horario_com_aviso: '{dias}, das {inicio} às {fim}. Fora dele, aviso de ausência automático.'
+                horario_sem_aviso: '{dias}, das {inicio} às {fim}. Sem aviso automático fora dele.'
+                sigilo: 'A conversa é registro de escritório: acesso por perfil, tudo auditado e nada apagado sem rastro.'
+            nota: 'O aceite não substitui a autorização de cada contato para receber mensagens. Disparo em massa indiscriminado não é oferecido: o módulo foi desenhado para atendimento, e o envio proativo depende de modelo aprovado e de registro da origem do consentimento.'
+            horario:
+                titulo: Horário de atendimento e mensagens automáticas
+                dias: Dias de atendimento
+                inicio: Início
+                fim: Fim
+                seg_sex: Segunda a sexta
+                seg_sab: Segunda a sábado
+                todos: Todos os dias
+                aberto: '{dias}, das {inicio} às {fim}. O expediente está aberto agora.'
+                fechado: '{dias}, das {inicio} às {fim}. Fora desse período, quem escrever recebe o aviso de ausência, se estiver ligado.'
+            automaticas:
+                boas_vindas: Boas-vindas
+                boas_vindas_resto: no primeiro contato, identificando o escritório
+                ausencia: Aviso de ausência
+                ausencia_resto: para mensagens recebidas fora do horário
+                chaves: 'Chaves que o sistema troca pelo dado real:'
+                previa: 'Prévia:'
+                nota: 'As duas respondem dentro da janela de 24 horas, então não dependem de modelo aprovado. Elas não substituem o atendimento: a conversa continua na fila até alguém assumir.'
+            foto:
+                titulo: Foto do perfil comercial
+                nota: É a imagem que o contato vê ao lado do nome do escritório. A mesma foto sobe para o perfil do WhatsApp Business pela API.
+                enviar: Enviar foto
+            nome:
+                titulo: Nome exibido no WhatsApp
+                nota: É o nome que aparece para o contato junto da foto. O nome novo vai para a análise da Meta e só aparece depois de aprovado.
+                alterar: Alterar
+                dica: Só o usuário primário altera o nome público do escritório
+                em_analise: 'Em análise na Meta: {nome}'
+            desconectar:
+                botao: Desconectar número
+                nota: As conversas e os registros ficam preservados. Só deixa de enviar e receber.
+                janela_titulo: Desconectar número
+                janela_texto: O número {numero} deixa de enviar e receber mensagens pelo BlueJus. As conversas e os registros ficam preservados.
+                cancelar: Cancelar
+                confirmar: Desconectar número
+        # PR 1.2, telas: cadastro na Meta (Embedded Signup) e a janela do PIN (whatsapp/_cadastro_meta; sem desenho).
+        cadastro:
+            pin_titulo: PIN do número
+            pin_texto: Crie um PIN de 6 dígitos para a verificação em duas etapas do número no WhatsApp. Guarde o PIN; a Meta pode pedi-lo de novo. Ele não fica salvo no BlueJus.
+            pin_rotulo: PIN de 6 dígitos
+            cancelar: Cancelar
+            concluir: Concluir a conexão
+        # Textos de public/js/whatsapp/conexao.js e cadastro-meta.js (catalogo_js('whatsapp.conexao.js')).
+        js:
+            falha: Não foi possível falar com o servidor. Tente de novo.
+            salvando: Salvando...
+            nao_informado: Não informado
+            horario_aberto: '{dias}, das {inicio} às {fim}. O expediente está aberto agora.'
+            horario_fechado: '{dias}, das {inicio} às {fim}. Fora desse período, quem escrever recebe o aviso de ausência, se estiver ligado.'
+            linha_horario_com_aviso: '{dias}, das {inicio} às {fim}. Fora dele, aviso de ausência automático.'
+            linha_horario_sem_aviso: '{dias}, das {inicio} às {fim}. Sem aviso automático fora dele.'
+            previa_sem_pasta: sem pasta vinculada
+            previa_horario: '{inicio} às {fim}'
+            foto_enviar: Enviar foto
+            foto_trocar: Trocar foto
+            foto_enviando: Enviando a foto para a Meta...
+            nome_pergunta: 'Nome que o contato vê no WhatsApp:'
+            nome_em_analise: 'Em análise na Meta: {nome}'
+            desconectando: Desconectando o número...
+            cadastro_preparando: Abrindo a janela da Meta...
+            cadastro_sdk_falhou: Não foi possível abrir a janela da Meta. Confira a internet e tente de novo.
+            cadastro_carregando: A janela da Meta ainda está carregando. Aguarde um instante e clique de novo.
+            cadastro_cancelado: O cadastro na Meta foi cancelado. Clique no botão para tentar de novo.
+            cadastro_erro_meta: A Meta não concluiu o cadastro na janela dela. Clique no botão para tentar de novo.
+            cadastro_sem_numero: A janela da Meta não devolveu a conta e o número. Clique no botão para tentar de novo.
+            cadastro_pin_invalido: O PIN precisa ter 6 dígitos.
+            cadastro_concluindo: Conectando o número...
+    # PR 1.2, telas: plano B no Painel do Master (master/_whatsapp_plano_b; sem desenho, componentes do painel). B5: nada de mensagem.
+    plano_b:
+        titulo: 'Plano B: ligar pelo token'
+        nota: Para quando o cadastro pela janela da Meta não serve. Cole o token de acesso, o ID da conta (WABA) e o ID do número, que o escritório tira do WhatsApp Manager. O Master vê só o estado da conexão, nunca as conversas.
+        escritorio: Escritório
+        escritorio_escolha: Escolha o escritório
+        escritorio_id: Número do escritório (id)
+        token: Token de acesso da Meta
+        waba_id: ID da conta (WABA)
+        phone_number_id: ID do número (phone_number_id)
+        ver: Ver estado
+        conectar: Conectar
+        desconectar: Desconectar
+        estado_titulo: Estado da conexão
+        js:
+            escolha: Escolha o escritório.
+            falha: Não foi possível falar com o servidor. Tente de novo.
+            sem_conexao: Este escritório não tem conexão do WhatsApp.
+            nao_informado: Não informado
+            situacao: Situação
+            origem: Origem
+            numero: Número
+            phone_number_id: ID do número
+            waba_id: ID da conta (WABA)
+            conectada_em: Conectada em
+            desconectada_em: Desconectada em
+            atualizada_em: Atualizada em
+            situacao_conectando: Conectando
+            situacao_conectada: Conectada
+            situacao_desconectada: Desconectada
+            situacao_suspensa: Suspensa
+            origem_cadastro_meta: Cadastro pela janela da Meta
+            origem_manual: Plano B, pelo Master
+            desconectar_titulo: Desconectar o WhatsApp
+            desconectar_texto: 'O escritório {nome} deixa de enviar e receber mensagens pelo WhatsApp. As conversas ficam preservadas.'
+            desconectar_botao: Desconectar
     # Código do dia (F09, F120, C27; PR 5.1). Textos do modal "Verificação de segurança do cliente" e dos resultados
     # (SEGM do desenho). Os passos do roteiro estão sem acento no protótipo; aqui, com acento.
     codigo_do_dia:

@@ -6,7 +6,6 @@ namespace App\Whatsapp\Service;
 
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Enum\MotivoDaRecusaDoEnvio;
-use App\Whatsapp\Enum\SituacaoDoConsentimento;
 use App\Whatsapp\Enum\SituacaoDoModelo;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
@@ -20,11 +19,14 @@ use Psr\Clock\ClockInterface;
  *
  * A ordem das recusas é a da tela: primeiro o que trava a conversa inteira, depois o que depende do tipo do envio.
  *
- * 1. Contato bloqueado: nada sai.
- * 2. Contato descadastrado (pediu para sair ou mandou "SAIR"): nada sai, nem resposta na janela (desenho 22).
- * 3. Texto livre (resposta, arquivo, contato, encaminhar, mensagem automática): só com a janela de 24 horas aberta.
- * 4. Modelo: só aprovado pela Meta. Com a janela aberta, sai como resposta. Fora dela, é o escritório quem abre a
- *    conversa: precisa do consentimento registrado e de vaga no limite de destinatários em 24 horas da conta.
+ * 1. Contato bloqueado pelo escritório: nada sai.
+ * 2. Texto livre (resposta, arquivo, contato, encaminhar, mensagem automática): só com a janela de 24 horas aberta.
+ * 3. Modelo: só aprovado pela Meta. Com a janela aberta, sai como resposta. Fora dela, é o escritório quem abre a
+ *    conversa: precisa de vaga no limite de destinatários em 24 horas da conta.
+ *
+ * O consentimento e o descadastro não travam a conversa individual (decisões B14 e B15 do Samuel, 18/12/2026: o
+ * cliente tem contrato com o escritório). O descadastro só tira o contato do envio em massa (3.1), e "SAIR" é uma
+ * mensagem comum.
  *
  * Não confere a conexão, a chave do Master nem a permissão de quem envia: isso é de quem chama.
  */
@@ -64,18 +66,15 @@ final readonly class GuardaDeEnvioDoWhatsapp
     /** Por que o modelo, na situação que tem agora, não pode sair, ou nulo se pode. */
     public function motivoParaModelo(ConversaDoWhatsapp $conversa, SituacaoDoModelo $situacao): ?MotivoDaRecusaDoEnvio
     {
-        $motivo = $this->motivoDaConversa($conversa);
-        if (null !== $motivo) {
-            return $motivo;
+        $bloqueio = $this->motivoDaConversa($conversa);
+        if (null !== $bloqueio) {
+            return $bloqueio;
         }
         if (!$situacao->podeSerEnviado()) {
             return MotivoDaRecusaDoEnvio::ModeloNaoAprovado;
         }
         if ($this->janelaAberta($conversa)) {
             return null;
-        }
-        if (SituacaoDoConsentimento::Concedido !== $conversa->getContato()->getConsentimento()) {
-            return MotivoDaRecusaDoEnvio::SemConsentimento;
         }
 
         return $this->temVagaNoLimite($conversa) ? null : MotivoDaRecusaDoEnvio::CotaEsgotada;
@@ -101,12 +100,7 @@ final readonly class GuardaDeEnvioDoWhatsapp
 
     private function motivoDaConversa(ConversaDoWhatsapp $conversa): ?MotivoDaRecusaDoEnvio
     {
-        $contato = $conversa->getContato();
-        if ($contato->estaBloqueado()) {
-            return MotivoDaRecusaDoEnvio::Bloqueado;
-        }
-
-        return $contato->estaDescadastrado() ? MotivoDaRecusaDoEnvio::Descadastrado : null;
+        return $conversa->getContato()->estaBloqueado() ? MotivoDaRecusaDoEnvio::Bloqueado : null;
     }
 
     /**

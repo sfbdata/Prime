@@ -45,7 +45,8 @@ final class DuasEtapasPorEmailNoPerfilTest extends JusPrimeWebTestCase
         $envio = $this->postar($client, '/email/enviar', ['finalidade' => 'ativacao']);
         self::assertResponseIsSuccessful();
         self::assertSame(CodigoPorEmail::mascarar((string) $user->getEmail()), $envio['destino']);
-        self::assertSame(60, $envio['reenvioFalta']);
+        // O segundo do relógio pode virar entre o envio e o cálculo da espera: 59 também é certo.
+        self::assertContains($envio['reenvioFalta'], [59, 60]);
         self::assertEmailCount(1);
         $codigo = $this->codigoDoEmail();
         self::assertFalse($this->recarregar($user)->temDoisFatores(), 'mandar o código não liga');

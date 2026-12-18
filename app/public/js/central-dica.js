@@ -21,7 +21,8 @@
     if (window.__bjCentralDica) { return; }
     window.__bjCentralDica = true;
 
-    var RAIZES = '[data-central], [data-central-flutuante], [data-flutuante-janela]';
+    // A Central de atendimento do WhatsApp (PR 2.2) usa o mesmo balão: o desenho dela carrega o mesmo bj-dica.js.
+    var RAIZES = '[data-central], [data-central-flutuante], [data-flutuante-janela], [data-whatsapp-central]';
     var ATRASO_MS = 280;
     var MARGEM = 8;
 
