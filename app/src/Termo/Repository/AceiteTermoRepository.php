@@ -54,6 +54,16 @@ class AceiteTermoRepository extends ServiceEntityRepository
     }
 
     /**
+     * O aceite que o usuário já deu nesta versão e origem, se houver. O índice único é (user, versao, origem), sem o
+     * escritório: por isso a busca também não filtra por tenant, e quem chama confere de que escritório ele é (o
+     * reaceite do WhatsApp depois de desconectar reaproveita a linha em vez de violar o índice).
+     */
+    public function doUsuarioNaVersaoEOrigem(User $user, string $versao, OrigemDoAceite $origem): ?AceiteTermo
+    {
+        return $this->findOneBy(['user' => $user, 'versao' => $versao, 'origem' => $origem]);
+    }
+
+    /**
      * D2b: o aceite do cadastro deixa de valer (vira cadastro_nao_ratificado), sem apagar a linha. Roda na conexão
      * corrente, dentro da transação de quem chama.
      *

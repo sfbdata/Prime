@@ -679,3 +679,6 @@ menu:
             acao_erro: Não foi possível concluir agora.
             ajuda: 'Atalhos: clique direito numa linha para ações, Esc fecha janelas, as três linhas abrem o menu do sistema.'
             confirmar_sair: Sair do BlueJus?
+    # ---- WhatsApp (spec whatsapp-api-oficial-1812, PR 1.1): bloco próprio no fim do arquivo, porque outro PR mexe no
+    # meio dele. Chave com pontos, como em translations/voto (`assembleia.portal`).
+    usuario.configuracoes.atalho.whatsapp: WhatsApp

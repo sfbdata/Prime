@@ -31,7 +31,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
     private const PAGINA = self::MODAL . ' > .bjcf-grade > .bjcf-painel > .bjcf-pagina';
 
     /** Ordem padrão do desenho (spec §3). */
-    private const ORDEM_PADRAO = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
+    private const ORDEM_PADRAO = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'whatsapp', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -143,7 +143,7 @@ final class ModalDeConfiguracoesTest extends JusPrimeWebTestCase
         self::assertContains('agenda', $chaves, 'o perfil de sistema abre os módulos');
 
         $marcados = $itens->filter('.bjcf-item > label > input[type="checkbox"][checked]')->each(static fn (Crawler $c): string => (string) $c->attr('data-on'));
-        self::assertSame(array_values(array_intersect(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'], $chaves)), $marcados, 'marcados por padrão: os 7 do desenho');
+        self::assertSame(array_values(array_intersect(['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'whatsapp'], $chaves)), $marcados, 'marcados por padrão: os 7 do desenho e o WhatsApp');
         self::assertCount(0, $itens->filter('.bjcf-item > label > i.bi'), 'desenho: só caixa e nome, sem ícone');
         self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-up] > i.bi-chevron-up'));
         self::assertCount(count($chaves), $itens->filter('.bjcf-item > button[data-dn] > i.bi-chevron-down'));

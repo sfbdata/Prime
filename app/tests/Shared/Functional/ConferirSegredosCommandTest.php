@@ -222,6 +222,36 @@ final class ConferirSegredosCommandTest extends KernelTestCase
         }
     }
 
+    #[TestDox('chave do WhatsApp vazia com os outros segredos bons: só aviso, sai com sucesso')]
+    public function testChaveDoWhatsappVaziaEhAviso(): void
+    {
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, null, null, ''));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        $codigo = $tester->execute(['--modelo' => '-']);
+
+        self::assertSame(Command::SUCCESS, $codigo, $tester->getDisplay());
+        $saida = (string) preg_replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('[WARNING]', $saida);
+        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY não está definida', $saida);
+    }
+
+    #[TestDox('chave do WhatsApp fora do formato ou repetindo a chave da selfie: falha pelo nome, sem mostrar o valor')]
+    public function testChaveDoWhatsappRecusada(): void
+    {
+        $curta = bin2hex(random_bytes(31));
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), null, null, null, $curta));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        self::assertSame(Command::FAILURE, $tester->execute(['--modelo' => '-']));
+        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY fora do formato', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertFalse(str_contains($tester->getDisplay(), $curta), 'O valor da chave não pode aparecer na saída.');
+
+        $segredos = self::segredosBons();
+        $tester = new CommandTester($this->comandoComSegredosBons(bin2hex(random_bytes(32)), $segredos, null, null, $segredos['ASSINATURA_SELFIE_CHAVE']));
+        $tester->setInputs(["APP_ENV=prod\n"]);
+        self::assertSame(Command::FAILURE, $tester->execute(['--modelo' => '-']));
+        self::assertStringContainsString('WHATSAPP_CRYPTO_KEY repete o valor de ASSINATURA_SELFIE_CHAVE', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+    }
+
     #[TestDox('PONTO_HMAC_SECRET curto no ambiente falha o comando sem mostrar o valor; senha do banco igual à do modelo também')]
     public function testAmbienteComSegredoCurtoEPlaceholderFalhaSemMostrarOValor(): void
     {
@@ -286,8 +316,9 @@ final class ConferirSegredosCommandTest extends KernelTestCase
      * @param array<string, string>|null $segredos
      * @param string|null                $tokenDoFacial nulo = um token bom e próprio (sem aviso do facial)
      * @param string|null                $chaveDoFacial nulo = uma chave boa e própria do template facial (sem aviso)
+     * @param string|null                $chaveDoWhatsapp nulo = uma chave boa e própria do WhatsApp (sem aviso)
      */
-    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null, ?string $tokenDoFacial = null, ?string $chaveDoFacial = null): ConferirSegredosCommand
+    private function comandoComSegredosBons(string $tokenDoValidador, ?array $segredos = null, ?string $tokenDoFacial = null, ?string $chaveDoFacial = null, ?string $chaveDoWhatsapp = null): ConferirSegredosCommand
     {
         $segredos ??= self::segredosBons();
 
@@ -303,7 +334,8 @@ final class ConferirSegredosCommandTest extends KernelTestCase
             $tokenDoFacial ?? bin2hex(random_bytes(32)),
             $chaveDoFacial ?? bin2hex(random_bytes(32)),
             sys_get_temp_dir() . '/nao-usado-' . bin2hex(random_bytes(6)),
-            [],
+            // A chave do WhatsApp vem do ambiente, como a senha do banco; vazia, fica de fora (como no servidor sem ela).
+            $chaveDoWhatsapp === '' ? [] : ['WHATSAPP_CRYPTO_KEY' => $chaveDoWhatsapp ?? bin2hex(random_bytes(32))],
         );
     }
 

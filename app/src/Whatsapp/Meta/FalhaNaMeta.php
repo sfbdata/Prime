@@ -6,12 +6,16 @@ namespace App\Whatsapp\Meta;
 
 /**
  * A Graph API respondeu erro ou não respondeu. `codigo` é o `error.code` da Meta (ex.: 131047 fora da janela, 130429
- * vazão, 190 token inválido) ou 0 sem resposta. A mensagem é a da Meta, sem token: pode ir para o log.
+ * vazão, 190 token inválido) ou 0 sem resposta. Os códigos negativos são nossos, nunca vêm da Meta: mídia acima do
+ * limite e app da Meta sem configuração, que tentar de novo não resolve. A mensagem é a da Meta, sem token: pode ir
+ * para o log.
  */
 final class FalhaNaMeta extends \RuntimeException
 {
     public const SEM_RESPOSTA = 0;
     public const TOKEN_INVALIDO = 190;
+    public const MIDIA_GRANDE_DEMAIS = -1;
+    public const SEM_CONFIGURACAO = -2;
 
     public function __construct(
         public readonly int $codigo,
