@@ -116,6 +116,7 @@ final class EntrarComGoogleTest extends JusPrimeWebTestCase
 
         self::assertCount(1, $crawler->filter('form#lgForm > .lg-cartao__corpo > #lgEntrar + .lg-ou + a#lgGoogle.lg-google + button.lg-selo'));
         self::assertStringContainsString('Entrar com o Google', $crawler->filter('#lgGoogle')->text());
+        self::assertSame('Entrar com a conta Google', $crawler->filter('#lgGoogle')->attr('title'));
         self::assertStringStartsWith('/login/google?_token=', (string) $crawler->filter('#lgGoogle')->attr('href'));
         self::assertCount(1, $crawler->filter('#lgCdSoc > a#lgCdGoogle[href^="/login/google?"][href*="origem=cadastro"]'), 'o Continuar com Google do Criar conta');
         self::assertCount(1, $crawler->filter('form#lgForm button#lgEntrar > i.bi-box-arrow-in-right'));

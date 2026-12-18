@@ -31,6 +31,7 @@ entrada:
         janela:
             titulo: Verificação em duas etapas
             sub_senha: Senha conferida. Falta o código do seu aplicativo autenticador.
+            sub_google: Conta do Google conferida. Falta o código do seu aplicativo autenticador.
             sub: Mais um passo para confirmar que é você.
             texto_codigo: Abra o aplicativo autenticador e digite o código de seis dígitos da conta do BlueJus.
             rotulo_codigo: CÓDIGO DE SEIS DÍGITOS
@@ -63,6 +64,7 @@ entrada:
         entrar: Entrar
         ou: ou
         entrar_google: Entrar com o Google
+        entrar_google_dica: Entrar com a conta Google
         google_nao_configurado: O acesso pelo Google ainda não está configurado neste ambiente. Use o e-mail.
         selo_texto: O BlueJus não tem acesso aos seus arquivos nem ao conteúdo das pastas.
         sem_conta: Não tem conta?

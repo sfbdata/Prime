@@ -9,7 +9,7 @@
         <div class="bj2f__topo">
             <div class="bj2f__titulos">
                 <b class="bj2f__titulo" id="lg2fTitulo">{{ 'entrada.duas_etapas.janela.titulo'|trans }}</b>
-                <span class="bj2f__sub">{{ (segundaEtapa.porSenha ? 'entrada.duas_etapas.janela.sub_senha' : 'entrada.duas_etapas.janela.sub')|trans }}</span>
+                <span class="bj2f__sub">{{ ({senha: 'entrada.duas_etapas.janela.sub_senha', google: 'entrada.duas_etapas.janela.sub_google'}[segundaEtapa.provedor] ?? 'entrada.duas_etapas.janela.sub')|trans }}</span>
             </div>
             <button type="submit" class="bj2f__x" form="lg2fCancelar" data-2f-cancelar aria-label="{{ 'entrada.duas_etapas.janela.fechar'|trans }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
         </div>
