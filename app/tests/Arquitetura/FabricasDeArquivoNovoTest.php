@@ -81,6 +81,8 @@ final class FabricasDeArquivoNovoTest extends TestCase
         ChavesDePonto::class . '::novoAnexoDeLote',
         // O próprio Tenant É a entidade dona da logo (a chave nasce de `tenant.logo_chave`), não um escritório solto.
         ChavesDeTenant::class . '::novaLogo',
+        // A planilha importada de contatos do WhatsApp nasce antes dos registros de consentimento que apontam para ela.
+        ChavesDeWhatsapp::class . '::novaPlanilhaDeImportacao',
     ];
 
     /**
@@ -378,6 +380,24 @@ final class FabricasDeArquivoNovoTest extends TestCase
         ChavesDeBackup::novoZip(self::pedido(new Tenant()));
     }
 
+    #[TestDox('planilha nova de contatos do WhatsApp: escopo do escritório, categoria dos anexos, sempre csv')]
+    public function testPlanilhaNovaDoWhatsappSaiDoEscritorio(): void
+    {
+        $novo = ChavesDeWhatsapp::novaPlanilhaDeImportacao(self::tenant(7));
+
+        self::assertSame(CategoriaDeArquivo::WHATSAPP_ANEXO, $novo->categoria);
+        self::assertSame(7, $novo->escopo->tenantIdOuNull());
+        self::assertSame('csv', $novo->extensao);
+        self::assertSame(7, ChavesDeWhatsapp::planilhaDeImportacao(self::tenant(7), 'abc.csv')->escopo->tenantIdOuNull());
+    }
+
+    #[TestDox('planilha nova de contatos do WhatsApp sem escritório salvo é recusada')]
+    public function testPlanilhaNovaDoWhatsappSemTenantEhRecusada(): void
+    {
+        $this->expectException(ChaveDeArquivoInvalida::class);
+        ChavesDeWhatsapp::novaPlanilhaDeImportacao(new Tenant());
+    }
+
     private static function pedido(Tenant $tenant): PedidoDeBackup
     {
         return new PedidoDeBackup($tenant, new User(), new \DateTimeImmutable());
@@ -394,6 +414,7 @@ final class FabricasDeArquivoNovoTest extends TestCase
         $cobertas[] = ChavesDeRecompensa::class . '::novoComprovante';
         $cobertas[] = ChavesDoBlog::class . '::novaImagem';
         $cobertas[] = ChavesDeBackup::class . '::novoZip';
+        $cobertas[] = ChavesDeWhatsapp::class . '::novaPlanilhaDeImportacao';
 
         $encontradas = [];
 
