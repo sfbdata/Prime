@@ -1,0 +1,32 @@
+# ---- WhatsApp pela API oficial da Meta (whatsapp/*), desenho docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html
+# Textos literais do desenho. Spec: docs/specs/whatsapp-api-oficial-1812.md.
+whatsapp:
+    titulo: WhatsApp
+    # Tela "Conectar WhatsApp" (`semLigar`): F11, F12, F13 e os quatro termos de C02.
+    conectar:
+        titulo: Conecte seu WhatsApp ao BlueJus
+        paragrafo_finalidade: A integração centraliza o atendimento do WhatsApp no BlueJus, permitindo que integrantes autorizados da equipe visualizem e respondam às conversas pelo sistema, sem compartilhar o aparelho.
+        paragrafo_termos: A utilização observa os Termos de Uso da WhatsApp Business Platform, as políticas da Meta e a legislação aplicável, especialmente a LGPD.
+        paragrafo_responsabilidade: O usuário é responsável por possuir autorização para utilizar o número conectado e por assegurar que as comunicações respeitem as regras da plataforma e os direitos dos titulares dos dados.
+        numero: Número que será conectado
+        termo:
+            responsavel: Declaro que sou responsável pelo número ou possuo autorização para conectá-lo.
+            servicos_oficiais: Estou ciente de que a integração utilizará os serviços oficiais ou provedores autorizados do WhatsApp.
+            politicas_da_meta: Comprometo-me a observar as políticas de utilização da Meta e a legislação aplicável.
+            tratamento_de_dados: Autorizo o tratamento dos dados necessários à prestação do serviço, conforme a política de privacidade.
+        aviso: O aceite registra usuário, data e hora, conta, número e versão dos termos. Ele não substitui as autorizações que cada contato precisa dar para receber mensagens.
+        botao: Li e aceito. Conectar WhatsApp.
+        falta_termos: Marque as quatro declarações para continuar.
+        falta_numero: Informe o número que será conectado.
+        # O desenho não mostra a tela ao colaborador (o protótipo não confere papel). Texto do rodapé da Auditoria do desenho.
+        so_primario: Configurar o número é função do usuário primário.
+        # O protótipo vai direto ao Atendimento; no sistema, o cadastro na Meta vem depois do aceite.
+        registrado: 'Aceite registrado em {data} por {nome}. A conexão com a Meta é o próximo passo.'
+    recusa:
+        nao_liberado: O WhatsApp ainda não foi liberado para este escritório.
+        so_primario: Só o usuário primário do escritório conecta o número.
+        sessao_expirada: Sua sessão expirou. Recarregue a página e tente de novo.
+        numero: Informe o número que será conectado, com DDD.
+        termos: Marque as quatro declarações para continuar.
+        ja_conectado: O escritório já tem um número conectado. Para trocar, desconecte o atual antes.
+        em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.

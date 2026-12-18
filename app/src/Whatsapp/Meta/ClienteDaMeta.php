@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Whatsapp\Meta;
+
+/**
+ * A única porta do BlueJus para a Graph API do WhatsApp (spec whatsapp-api-oficial-1812, §3). Nenhum outro código chama
+ * `graph.facebook.com` para o WhatsApp. Implementação: {@see ClienteDaMetaHttp}; nos testes, o falso
+ * `App\Tests\Whatsapp\Falso\ClienteDaMetaFalso`. Cada método lança {@see FalhaNaMeta} quando a Meta recusa ou não
+ * responde. O envio de mensagens entra no PR 2.2.
+ */
+interface ClienteDaMeta
+{
+    /** Troca o `code` devolvido pelo Embedded Signup pelo token de negócio do escritório. */
+    public function trocarCodigoPorToken(#[\SensitiveParameter] string $codigo): ConexaoConcedida;
+
+    /** Assina o app do BlueJus nos webhooks da conta do escritório (`POST /{waba_id}/subscribed_apps`). */
+    public function assinarWebhooks(AcessoAMeta $acesso): void;
+
+    /** Tira a assinatura ao desconectar (`DELETE /{waba_id}/subscribed_apps`). */
+    public function removerAssinatura(AcessoAMeta $acesso): void;
+
+    /** Registra o número na Cloud API com o PIN de duas etapas escolhido pelo escritório (`POST /{id}/register`). */
+    public function registrarNumero(AcessoAMeta $acesso, #[\SensitiveParameter] string $pin): void;
+
+    public function lerNumero(AcessoAMeta $acesso): DadosDoNumero;
+
+    /** Onde baixar a mídia que o cliente mandou (`GET /{media_id}`). */
+    public function localizarMidia(AcessoAMeta $acesso, string $mediaId): MidiaNaMeta;
+
+    /**
+     * Baixa a mídia para o arquivo `$destino` (um temporário de quem chama, ex.: AreaTemporariaPrivada), sem passar de
+     * `$limiteBytes`. Devolve quantos bytes gravou.
+     */
+    public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int;
+}

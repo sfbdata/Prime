@@ -35,6 +35,7 @@ moldura:
             assinatura: Signature
             agenda: Calendar
             trabalho_externo: Field Work
+            whatsapp: WhatsApp
             painel: Dashboard
             ponto: Time Clock
             voto: Voting
@@ -75,6 +76,7 @@ moldura:
         push_processual: Case Push
         processos: Cases
         trabalho_externo: Field Work
+        whatsapp: WhatsApp
         selo_novo: NEW
         calculo: Calculation
         cobrancas: Collections

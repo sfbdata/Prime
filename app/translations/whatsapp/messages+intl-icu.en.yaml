@@ -1,0 +1,28 @@
+# ---- WhatsApp through Meta's official API (whatsapp/*), design docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html
+whatsapp:
+    titulo: WhatsApp
+    conectar:
+        titulo: Connect your WhatsApp to BlueJus
+        paragrafo_finalidade: The integration brings WhatsApp service into BlueJus, so authorized team members can see and answer conversations through the system, without sharing the phone.
+        paragrafo_termos: Use follows the WhatsApp Business Platform Terms of Use, Meta's policies and the applicable law, especially the LGPD.
+        paragrafo_responsabilidade: The user is responsible for being authorized to use the connected number and for making sure communications respect the platform rules and the rights of data subjects.
+        numero: Number to be connected
+        termo:
+            responsavel: I declare that I am responsible for the number or authorized to connect it.
+            servicos_oficiais: I am aware that the integration will use the official WhatsApp services or authorized providers.
+            politicas_da_meta: I commit to following Meta's usage policies and the applicable law.
+            tratamento_de_dados: I authorize the processing of the data needed to provide the service, according to the privacy policy.
+        aviso: The acceptance records user, date and time, account, number and terms version. It does not replace the authorization each contact must give to receive messages.
+        botao: I have read and accept. Connect WhatsApp.
+        falta_termos: Check the four statements to continue.
+        falta_numero: Enter the number to be connected.
+        so_primario: Setting up the number is a task for the primary user.
+        registrado: 'Acceptance recorded on {data} by {nome}. Connecting with Meta is the next step.'
+    recusa:
+        nao_liberado: WhatsApp has not been enabled for this office yet.
+        so_primario: Only a primary user of the office can connect the number.
+        sessao_expirada: Your session has expired. Reload the page and try again.
+        numero: Enter the number to be connected, with the area code.
+        termos: Check the four statements to continue.
+        ja_conectado: The office already has a connected number. To change it, disconnect the current one first.
+        em_andamento: Another acceptance for this office was just recorded. Reload the page to see the connection.

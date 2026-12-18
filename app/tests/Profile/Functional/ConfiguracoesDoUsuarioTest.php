@@ -94,7 +94,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         self::assertSame(0, $this->linhas($a));
     }
 
-    #[TestDox('atalhos: grava e lê de volta (12, ordem gravada); null restaura o padrão e apaga a linha')]
+    #[TestDox('atalhos: grava e lê de volta (13, ordem gravada); null restaura o padrão e apaga a linha')]
     public function testAtalhosGravarERestaurar(): void
     {
         [$a, $tenant] = $this->cenario();
@@ -104,7 +104,7 @@ final class ConfiguracoesDoUsuarioTest extends JusPrimeWebTestCase
         self::assertResponseIsSuccessful();
         $resposta = $this->resposta();
         self::assertTrue($resposta['ok']);
-        self::assertCount(12, $resposta['atalhos']);
+        self::assertCount(13, $resposta['atalhos']);
         self::assertSame(['voto', 'agenda'], array_column(array_slice($resposta['atalhos'], 0, 2), 'k'));
         self::assertSame([true, false], array_column(array_slice($resposta['atalhos'], 0, 2), 'on'));
         self::assertSame($resposta['atalhos'], $this->atalhosGravados($a, $tenant));

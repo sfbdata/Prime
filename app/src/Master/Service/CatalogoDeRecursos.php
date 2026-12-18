@@ -59,6 +59,9 @@ final class CatalogoDeRecursos
         ['g' => self::GRUPO_TELAS, 'chave' => 'vagaspub', 't' => 'Vagas públicas (link)', 'ic' => 'bi-megaphone', 'd' => null, 'tela' => true, 'base' => false],
         // Nasce desligada (a M1 grava `ativo = false`) até a etapa 3 da Assinatura.
         ['g' => self::GRUPO_TELAS, 'chave' => 'assinatura', 't' => 'Assinatura de documentos', 'ic' => 'bi-pen', 'd' => null, 'tela' => true, 'base' => false],
+        // WhatsApp pela API oficial da Meta (docs/specs/whatsapp-api-oficial-1812.md, A8): nasce desligada pela
+        // Version20261218110000; soma-se à liberação por escritório e à permissão `modules.whatsapp.view`.
+        ['g' => self::GRUPO_TELAS, 'chave' => 'whatsapp', 't' => 'WhatsApp', 'ic' => 'bi-whatsapp', 'd' => null, 'tela' => true, 'base' => false],
         ['g' => self::GRUPO_MENU, 'chave' => 'instalar', 't' => 'Instalar aplicativo', 'ic' => 'bi-download', 'd' => null, 'tela' => false, 'base' => false],
         ['g' => self::GRUPO_MENU, 'chave' => 'idioma', 't' => 'Idioma', 'ic' => 'bi-translate', 'd' => null, 'tela' => false, 'base' => false],
         ['g' => self::GRUPO_MENU, 'chave' => 'tema', 't' => 'Tema escuro', 'ic' => 'bi-moon-stars', 'd' => null, 'tela' => false, 'base' => false],
@@ -141,6 +144,8 @@ final class CatalogoDeRecursos
         'contribua'   => ['contribua_'],
         // BlueJus Voto: toda rota do domínio começa com `voto_`.
         'voto'        => ['voto_'],
+        // WhatsApp: toda rota do domínio começa com `whatsapp_`.
+        'whatsapp'    => ['whatsapp_'],
         // Assinatura de documentos: a página, o JSON e os arquivos da tela.
         'assinatura'  => ['assinatura_eletronica_'],
         // Ponto Eletrônico: a tela, a batida e o resto do domínio (menos as três rotas globais, abaixo).
