@@ -136,6 +136,7 @@ menu:
                 ativar: Ativar verificação em duas etapas
                 desativar: Desativar
                 restantes: 'Códigos de recuperação disponíveis: {n}. Cada um serve uma vez, para entrar sem o celular.'
+                restantes_email: 'Códigos de recuperação disponíveis: {n}. Cada um serve uma vez, para entrar sem o código do e-mail.'
                 novos: Gerar novos códigos
                 info: 'Vale para a sua conta de acesso. No sistema, a chave fica no servidor e a conferência acontece no momento da entrada.'
                 janela:
@@ -172,6 +173,7 @@ menu:
                     ativada_texto_email: A próxima entrada vai pedir a senha e o código enviado ao seu e-mail.
                     guarde: Guarde estes códigos de recuperação.
                     guarde_texto: 'Cada um serve uma vez e é a única forma de entrar se você perder o aparelho. Eles não voltam a ser exibidos.'
+                    guarde_texto_email: 'Cada um serve uma vez e é a única forma de entrar se você perder o acesso ao seu e-mail. Eles não voltam a ser exibidos.'
                     desativar_titulo: Desativar a verificação em duas etapas
                     desativar_sub: 'Confirme com o código do aplicativo. Depois disso, a entrada volta a pedir só a senha.'
                     gerar_titulo: Gerar novos códigos de recuperação
@@ -181,6 +183,7 @@ menu:
                     novos_titulo: Novos códigos de recuperação
                     novos_guarde: Guarde estes códigos.
                     novos_texto: 'Cada um serve uma vez e é a única forma de entrar sem o celular. Os códigos anteriores deixaram de valer.'
+                    novos_texto_email: 'Cada um serve uma vez e é a única forma de entrar sem o código do e-mail. Os códigos anteriores deixaram de valer.'
                 js:
                     falha: Não foi possível concluir. Tente de novo.
                     ativada_em: 'Ativada em {data}'

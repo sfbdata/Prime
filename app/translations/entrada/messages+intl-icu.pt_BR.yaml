@@ -42,7 +42,7 @@ entrada:
             sub_google_email: Conta do Google conferida. Falta o código que enviamos ao seu e-mail.
             sub: Mais um passo para confirmar que é você.
             texto_codigo: Abra o aplicativo autenticador e digite o código de seis dígitos da conta do BlueJus.
-            texto_email: 'Enviamos um código de seis dígitos para {destino}. Ele vale por 10 minutos.'
+            texto_email: 'Enviamos um código de seis dígitos para {destino}. Ele vale por até 10 minutos.'
             reenviar: Reenviar código
             rotulo_codigo: CÓDIGO DE SEIS DÍGITOS
             texto_recuperacao: Digite um dos códigos de recuperação que você guardou ao ativar a verificação. Cada código serve uma vez.

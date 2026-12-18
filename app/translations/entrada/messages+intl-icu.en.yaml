@@ -42,7 +42,7 @@ entrada:
             sub_google_email: Google account checked. Now the code we sent to your email.
             sub: One more step to confirm it is you.
             texto_codigo: Open the authenticator app and type the six-digit code for the BlueJus account.
-            texto_email: 'We sent a six-digit code to {destino}. It is valid for 10 minutes.'
+            texto_email: 'We sent a six-digit code to {destino}. It is valid for up to 10 minutes.'
             reenviar: Resend code
             rotulo_codigo: SIX-DIGIT CODE
             texto_recuperacao: Type one of the recovery codes you saved when turning verification on. Each code works once.

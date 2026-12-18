@@ -283,3 +283,16 @@ O código por e-mail não precisa de tabela: fica na sessão, só como resumo, e
   - `POST /perfil/seguranca/duas-etapas/email/enviar`, com `finalidade` `ativacao` ou `confirmacao`;
   - `POST /perfil/seguranca/duas-etapas/email/confirmar`.
 - Trocar de forma é desativar e ativar de novo: os dois passos já pedem o código e encerram as outras sessões.
+- Nova entrada anula o código da entrada anterior, mesmo quando o envio novo é recusado pelo limite.
+- Para quem usa o e-mail, os textos dos códigos de recuperação falam do código do e-mail, não do celular.
+
+### Casos aceitos neste PR (revisão de 18/12)
+
+- **Master promovido depois de ativar por e-mail.** O servidor recusa o e-mail para o Master na ativação, e nenhuma
+  tela deixa o Master escolher a forma. Quem recebe o papel de Master já usando o e-mail continua entrando pelo e-mail
+  até desativar e ativar de novo com o aplicativo. Recusar o e-mail na entrada deixaria essa pessoa sem acesso
+  (só o código de recuperação). Se o papel passar a ser dado pela tela, conferir a forma nesse momento.
+- **Dois "Reenviar" ao mesmo tempo.** Sem trava de sessão, os dois pedidos podem passar pela espera de 60 s e pelo
+  limite de 3 por entrada. Os limitadores por usuário (5 por hora, 10 por dia) seguram o total.
+- **Envio que falha na entrada.** A janela abre com o texto de envio e, acima, o aviso da falha com o caminho do
+  reenvio e do código de recuperação.

@@ -97,7 +97,8 @@
                     <i class="bi bi-shield-check" aria-hidden="true"></i>
                     <div><b>{{ (_j ~ 'ativada')|trans }}</b><div data-df-forma="aplicativo">{{ (_j ~ 'ativada_texto')|trans }}</div><div data-df-forma="email" hidden>{{ (_j ~ 'ativada_texto_email')|trans }}</div></div>
                 </div>
-                <p class="bj2f__guarde"><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto')|trans }}</p>
+                <p class="bj2f__guarde" data-df-forma="aplicativo"><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto')|trans }}</p>
+                <p class="bj2f__guarde" data-df-forma="email" hidden><b>{{ (_j ~ 'guarde')|trans }}</b> {{ (_j ~ 'guarde_texto_email')|trans }}</p>
                 {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
             </div>
             <div class="bj2f__acoes">
@@ -128,7 +129,9 @@
     <div class="bj2f__janela bj2f__janela--codigos" role="dialog" aria-modal="true" aria-labelledby="dfNovosTitulo" tabindex="-1">
         {{ _self.topo('dfNovosTitulo', (_j ~ 'novos_titulo')|trans, null, (_j ~ 'fechar')|trans) }}
         <div class="bj2f__corpo">
-            <p class="bj2f__guarde"><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto')|trans }}</p>
+            {% set _novos_email = app.user.formaDaSegundaEtapa.value == 'email' %}
+            <p class="bj2f__guarde" data-df-forma="aplicativo"{{ _novos_email ? ' hidden' : '' }}><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto')|trans }}</p>
+            <p class="bj2f__guarde" data-df-forma="email"{{ _novos_email ? '' : ' hidden' }}><b>{{ (_j ~ 'novos_guarde')|trans }}</b> {{ (_j ~ 'novos_texto_email')|trans }}</p>
             {{ _self.codigos((_j ~ 'copiar')|trans, (_j ~ 'baixar')|trans) }}
         </div>
         <div class="bj2f__acoes">

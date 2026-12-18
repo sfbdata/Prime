@@ -156,6 +156,46 @@ final class CodigoPorEmailNaEntradaTest extends JusPrimeWebTestCase
         self::assertSame('/login/entrando', $this->destino($client));
     }
 
+    #[TestDox('Cinco códigos errados apagam a pendência e o código do e-mail; o certo não entra depois')]
+    public function testCincoErrosApagamACodigo(): void
+    {
+        $client = $this->cliente();
+        $this->entrarComSenha($client, $this->contaPorEmail());
+        $codigo = $this->codigoDoEmail();
+
+        for ($i = 1; $i <= 5; ++$i) {
+            $this->enviarCodigo($client, ['codigo' => $this->outroCodigo($codigo)]);
+        }
+
+        self::assertNull($this->pendencia($client));
+        self::assertNull($client->getSession()?->get(CodigoPorEmail::SESSAO), 'sem pendência, o código da entrada sai junto');
+        $client->request('GET', '/login');
+        self::assertAnySelectorTextContains('.lg-flash--error', 'Muitas tentativas. Entre com a senha de novo em 15 minutos.');
+        $this->postarJson($client, '/login/segunda-etapa', ['codigo' => $codigo]);
+        self::assertFalse($this->logado($client));
+    }
+
+    #[TestDox('O código de uma entrada anterior não vale na nova, mesmo quando o envio novo é recusado pelo limite')]
+    public function testCodigoDaEntradaAnteriorNaoVale(): void
+    {
+        $client = $this->cliente();
+        $user = $this->contaPorEmail();
+        for ($i = 0; $i < 5; ++$i) {
+            $this->entrarComSenha($client, $user);
+            self::assertEmailCount(1);
+        }
+        $anterior = $this->codigoDoEmail();
+
+        $this->entrarComSenha($client, $user);
+        self::assertEmailCount(0);
+        self::assertNotNull($this->pendencia($client));
+        self::assertNull($client->getSession()?->get(CodigoPorEmail::SESSAO));
+
+        $this->postarJson($client, '/login/segunda-etapa', ['codigo' => $anterior]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertFalse($this->logado($client));
+    }
+
     #[TestDox('Código vencido não entra, mesmo certo')]
     public function testCodigoVencido(): void
     {

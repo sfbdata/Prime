@@ -136,6 +136,7 @@ menu:
                 ativar: Turn on two-step verification
                 desativar: Turn off
                 restantes: 'Recovery codes available: {n}. Each one works once, to sign in without your phone.'
+                restantes_email: 'Recovery codes available: {n}. Each one works once, to sign in without the email code.'
                 novos: Generate new codes
                 info: 'Applies to your sign-in account. In the system, the key stays on the server and the check happens at sign-in.'
                 janela:
@@ -172,6 +173,7 @@ menu:
                     ativada_texto_email: The next sign-in will ask for the password and the code sent to your email.
                     guarde: Keep these recovery codes.
                     guarde_texto: 'Each one works once and is the only way to sign in if you lose your device. They will not be shown again.'
+                    guarde_texto_email: 'Each one works once and is the only way to sign in if you lose access to your email. They will not be shown again.'
                     desativar_titulo: Turn off two-step verification
                     desativar_sub: 'Confirm with the app code. After that, sign-in goes back to asking only for the password.'
                     gerar_titulo: Generate new recovery codes
@@ -181,6 +183,7 @@ menu:
                     novos_titulo: New recovery codes
                     novos_guarde: Keep these codes.
                     novos_texto: 'Each one works once and is the only way to sign in without your phone. The previous codes no longer work.'
+                    novos_texto_email: 'Each one works once and is the only way to sign in without the email code. The previous codes no longer work.'
                 js:
                     falha: Could not complete. Try again.
                     ativada_em: 'On since {data}'

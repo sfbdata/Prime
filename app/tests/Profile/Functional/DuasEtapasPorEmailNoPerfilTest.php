@@ -201,6 +201,9 @@ final class DuasEtapasPorEmailNoPerfilTest extends JusPrimeWebTestCase
         self::assertSame('(código por e-mail)', $cartao->filter('[data-df-forma-nome]')->text());
         self::assertCount(2, $pagina->filter('#dfAtivar [data-df-passo="0"] [name="dfForma"]'));
         self::assertCount(1, $pagina->filter('#dfConfirmar p[data-2f-forma="email"]:not([hidden])'));
+        self::assertSame('Códigos de recuperação disponíveis: 8. Cada um serve uma vez, para entrar sem o código do e-mail.', $cartao->filter('.bjcf-df-restam')->text());
+        self::assertStringContainsString('sem o código do e-mail', $pagina->filter('#dfNovos .bj2f__guarde[data-df-forma="email"]:not([hidden])')->text());
+        self::assertCount(1, $pagina->filter('#dfNovos .bj2f__guarde[data-df-forma="aplicativo"][hidden]'));
     }
 
     private function entrarSemVerificacao(KernelBrowser $client, bool $manter = false): User

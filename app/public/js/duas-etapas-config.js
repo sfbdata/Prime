@@ -54,6 +54,11 @@
     const pintarForma = (forma) => {
         cartao.dataset.forma = forma === 'email' ? 'email' : 'aplicativo';
         cartao.querySelector('[data-df-forma-nome]').textContent = cartao.dataset.estado === 'ativa' ? T(cartao.dataset.forma === 'email' ? 'forma_email' : 'forma_aplicativo') : '';
+        const sufixo = cartao.querySelector('[data-df-sufixo]');
+        if (sufixo) {
+            sufixo.textContent = sufixo.getAttribute('data-' + cartao.dataset.forma) || '';
+        }
+        novos.querySelectorAll('[data-df-forma]').forEach((el) => { el.hidden = el.getAttribute('data-df-forma') !== cartao.dataset.forma; });
     };
     const pintarEstado = ({ ativa, ativadaEm, restantes, forma }) => {
         cartao.querySelector('[data-df-quando]').textContent = ativa ? T('ativada_em', { data: window.BJFormato.data(ativadaEm) }) : '';

@@ -119,6 +119,8 @@ final class SegundaEtapaNaEntradaListener
             $usuario->getFormaDaSegundaEtapa(),
             $porEmail ? CodigoPorEmail::mascarar((string) $usuario->getEmail()) : '',
         );
+        // O código de uma entrada anterior não vale nesta, mesmo que o envio novo seja recusado.
+        CodigoPorEmail::esquecerDaEntrada($sessao);
         $pendencia->guardar($sessao);
         if ($porEmail) {
             $this->enviarCodigoDaEntrada($request, $usuario, $pendencia);

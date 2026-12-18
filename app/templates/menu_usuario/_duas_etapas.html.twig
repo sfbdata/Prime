@@ -11,6 +11,7 @@
 {% set _master = 'ROLE_SUPER_ADMIN' in app.user.roles %}
 {# Partes da frase em volta do número que o JS troca (o § marca o lugar do {n}). #}
 {% set _partes = (_df ~ 'restantes')|trans({n: '§'})|split('§', 2) %}
+{% set _partes_email = (_df ~ 'restantes_email')|trans({n: '§'})|split('§', 2) %}
 <div class="bjcf-sec" data-bjcf-sec="entrada">
     <div class="bjcf-t">{{ (_df ~ 'titulo')|trans }}</div>
     <div class="bjcf-fb-texto">{{ (_df ~ 'texto')|trans }}</div>
@@ -32,7 +33,7 @@
             <button type="button" class="bjcf-fb-b bjcf-fb-azul" data-df="ativar" data-df-mostra="desativada"{{ _ativa ? ' hidden' : '' }}><i class="bi bi-shield-check" aria-hidden="true"></i>{{ (_df ~ 'ativar')|trans }}</button>
         </div>
         <div class="bjcf-df-codigos" data-df-mostra="ativa"{{ _ativa ? '' : ' hidden' }}>
-            <span class="bjcf-df-restam">{{ _partes[0] }}<b data-df-restam class="{{ _restam > 2 ? '' : 'bjcf-df-poucos' }}">{{ _restam }}</b>{{ _partes[1] ?? '' }}</span>
+            <span class="bjcf-df-restam">{{ _partes[0] }}<b data-df-restam class="{{ _restam > 2 ? '' : 'bjcf-df-poucos' }}">{{ _restam }}</b><span data-df-sufixo data-aplicativo="{{ _partes[1] ?? '' }}" data-email="{{ _partes_email[1] ?? '' }}">{{ _forma == 'email' ? (_partes_email[1] ?? '') : (_partes[1] ?? '') }}</span></span>
             <button type="button" class="bjcf-fb-b" data-df="novos"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ (_df ~ 'novos')|trans }}</button>
         </div>
         <div class="bjcf-fb-msg" role="status" data-df-msg hidden></div>
