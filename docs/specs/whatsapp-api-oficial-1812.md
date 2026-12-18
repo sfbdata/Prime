@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B5 aprovadas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B6 aprovadas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -368,7 +368,7 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 | Quem | Pode |
 |---|---|
 | Todos com `modules.whatsapp.view` | aba Atendimento: ver as conversas que a regra de visibilidade deixa, assumir, responder **depois de assumir**, nota interna, etiquetas, vincular pasta, finalizar, arquivar, descadastrar, transferir, exportar conversa, código do dia, a própria auditoria |
-| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador" |
+| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador"; apagar as mensagens e os anexos de um contato a pedido dele (B6) |
 | Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas: vê só estado, número, contagens de mensagens e erros de envio (§10 B5, aprovada) |
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
@@ -424,7 +424,7 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 na rota de baixar mídia ou anexo, se houver | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
 | 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem | nenhuma |
 | 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa** | M3: etiqueta, conversa_etiqueta, resposta_rapida |
-| 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente | nenhuma |
+| 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6) | nenhuma |
 | 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear | M4: modelo |
 | 2.6 | M1.2 | Exportar conversa em PDF com selo e validação pública, pacote com link seguro, modal Auditoria | M5: registro exportado, link de download |
 | 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico) | nenhuma |
@@ -504,7 +504,10 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    Atenção para quem implementa: a `LiberacaoDoWhatsappNoEscritorio` deixa o Master passar, e o `PermissionChecker`
    também (super admin). As rotas de conversa, mensagem e mídia precisam de uma guarda própria que recuse o Master.
 6. **Apagar as mensagens de um contato a pedido dele (LGPD).** Recomendo sim, ação do primário, com o prazo de retenção
-   por sigilo no pacote jurídico.
+   por sigilo no pacote jurídico. **Aprovada pelo Samuel em 18/12:** só o primário apaga as mensagens e os anexos de um
+   contato, a pedido dele. O conteúdo some (texto e arquivos, inclusive no armazenamento); fica só o registro do
+   pedido, de quem apagou e de quando, sem texto, na `whatsapp_trilha`. O prazo de guarda por sigilo profissional segue
+   no pacote jurídico, item 4. Entra no PR 2.4.
 7. **Tirar "Apagar no celular do contato".** Recomendo sim (a Meta não apaga); fica "Apagar aqui, para a equipe".
 8. **Modelos.** Recomendo: a lista vem da conta na Meta, e "Criar modelo" abre o WhatsApp Manager, sem tela própria.
 9. **Respostas rápidas editáveis** (criar, editar, excluir no próprio modal, só o primário) e o atalho `/` na caixa de
