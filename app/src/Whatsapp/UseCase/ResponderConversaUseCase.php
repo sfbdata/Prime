@@ -58,13 +58,10 @@ final readonly class ResponderConversaUseCase
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, string $texto): MensagemDoWhatsapp
     {
-        $conversa = $this->conversas->doEscritorio($tenant, $conversaId);
-        if (null === $conversa || !$this->visibilidade->podeVer($usuario, $tenant, $conversa)) {
-            throw new ConversaNaoEncontrada();
-        }
-        if ($this->visibilidade->ehDeOutro($usuario, $tenant, $conversa)) {
-            throw new ConversaDeOutroResponsavel($conversa->getResponsavel()?->getFullName() ?? '');
-        }
+        $conversa = $this->conversaQuePodeResponder($usuario, $tenant, $conversaId);
+        // O texto antes da guarda e fora da transação: vazio é "mensagem vazia", não "fora da janela", e a exceção não
+        // fecha o EntityManager.
+        MensagemDoWhatsapp::textoValido($texto);
         $this->guarda->exigirTexto($conversa);
 
         return $this->em->wrapInTransaction(function () use ($usuario, $tenant, $conversa, $texto): MensagemDoWhatsapp {
@@ -94,6 +91,23 @@ final readonly class ResponderConversaUseCase
 
             return $mensagem;
         });
+    }
+
+    /**
+     * @throws ConversaNaoEncontrada
+     * @throws ConversaDeOutroResponsavel
+     */
+    private function conversaQuePodeResponder(User $usuario, Tenant $tenant, int $conversaId): ConversaDoWhatsapp
+    {
+        $conversa = $this->conversas->doEscritorio($tenant, $conversaId);
+        if (null === $conversa || !$this->visibilidade->podeVer($usuario, $tenant, $conversa)) {
+            throw new ConversaNaoEncontrada();
+        }
+        if ($this->visibilidade->ehDeOutro($usuario, $tenant, $conversa)) {
+            throw new ConversaDeOutroResponsavel($conversa->getResponsavel()?->getFullName() ?? '');
+        }
+
+        return $conversa;
     }
 
     /**

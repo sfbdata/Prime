@@ -24,6 +24,12 @@ final readonly class ListarConversasDaCentralUseCase
 {
     public const LIMITE_DA_LISTA = 300;
 
+    /**
+     * Teto da consulta, que roda a cada 5 segundos por aba aberta: as conversas mais recentes até este número entram
+     * nos KPIs, nos contadores e na busca. Acima dele, as mais antigas ficam fora até a agregação ir para o SQL.
+     */
+    public const LIMITE_DA_CONSULTA = 2000;
+
     public function __construct(
         private ConversaDoWhatsappRepository $conversas,
         private MensagemDoWhatsappRepository $mensagens,
@@ -72,7 +78,7 @@ final readonly class ListarConversasDaCentralUseCase
         $qb = $this->conversas->consultaDaCentral($tenant);
         $this->visibilidade->restringir($qb, 'c', $usuario, $tenant);
         /** @var list<ConversaDoWhatsapp> $conversas */
-        $conversas = $qb->getQuery()->getResult();
+        $conversas = $qb->setMaxResults(self::LIMITE_DA_CONSULTA)->getQuery()->getResult();
 
         return array_values(array_filter($conversas, fn (ConversaDoWhatsapp $c): bool => $this->visibilidade->podeVer($usuario, $tenant, $c)));
     }

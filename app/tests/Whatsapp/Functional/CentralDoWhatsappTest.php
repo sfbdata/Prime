@@ -15,9 +15,11 @@ use App\Master\Service\RegraDosMasters;
 use App\Shared\Telefone\TelefoneE164;
 use App\Tenant\Enum\SituacaoNaEquipe;
 use App\Tests\Factory\Auth\UserFactory;
+use App\Tests\Factory\Pasta\PastaFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Whatsapp\Apoio\CenarioDoWhatsapp;
 use App\Whatsapp\Controller\CentralDoWhatsappController;
+use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
@@ -32,6 +34,7 @@ use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\UseCase\AbrirConversaDaCentralUseCase;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
 use App\Whatsapp\UseCase\MarcarConversaLidaUseCase;
+use App\Whatsapp\UseCase\ObterAnexoDaCentralUseCase;
 use App\Whatsapp\UseCase\ResponderConversaUseCase;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,6 +58,7 @@ use Zenstruck\Foundry\Test\Factories;
 #[CoversClass(DadosDaCentralParaATela::class)]
 #[CoversClass(MasterNaoLeConversas::class)]
 #[CoversClass(FiltrosDaCentral::class)]
+#[CoversClass(ObterAnexoDaCentralUseCase::class)]
 final class CentralDoWhatsappTest extends JusPrimeWebTestCase
 {
     use CenarioDoWhatsapp;
@@ -166,6 +170,7 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         self::assertNull($aberta['conversa']['bloqueio']);
         self::assertTrue($aberta['conversa']['podeEnviar']);
         self::assertSame(0, $aberta['conversa']['horasDesdeCliente']);
+        self::assertIsBool($aberta['conversa']['foraDoHorario'], 'o aviso V5 depende do relógio; aqui só o contrato');
 
         $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/lida', ['_token' => $this->token()]);
         self::assertResponseIsSuccessful();
@@ -225,6 +230,55 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         $this->entrar($colaborador);
         $this->json('GET', '/whatsapp/central/conversas/' . $conversa->getId());
         self::assertResponseStatusCodeSame(404, 'sem pasta, o colaborador nem vê a conversa de outro (B4)');
+    }
+
+    #[TestDox('O colaborador que vê a conversa de outro responsável pela pasta tem o compositor travado e recebe 403 ao responder e ao anotar')]
+    public function testColaboradorQueVePelaPastaNaoEscreve(): void
+    {
+        $outro = $this->usuario(primario: false);
+        $colaborador = $this->usuario(primario: false, permissoes: ['modules.whatsapp.view', 'modules.pastas.view', 'resources.pasta.view']);
+        $conversa = $this->conversa('5561955557777', 'Maria Souza');
+        $conversa->assumirSeLivre($outro, new \DateTimeImmutable());
+        $this->em->flush();
+        $pasta = PastaFactory::createOne(['tenant' => $this->escritorio])->_real();
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_conversa SET pasta_id = ? WHERE id = ?', [$pasta->getId(), $conversa->getId()]);
+        $this->em->refresh($conversa);
+
+        $this->entrar($colaborador);
+        $aberta = $this->json('GET', '/whatsapp/central/conversas/' . $conversa->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSame(['responsavel' => (string) $outro->getFullName()], $aberta['conversa']['trava']);
+        foreach (['responder', 'nota'] as $acao) {
+            $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/' . $acao, ['_token' => $this->token(), 'texto' => 'Oi']);
+            self::assertResponseStatusCodeSame(403, $acao);
+        }
+    }
+
+    #[TestDox('Entradas ruins: token inválido em lida e nota dá 403, texto que não é string dá 422, anexo pendente ou de mensagem apagada dá 404')]
+    public function testEntradasRuins(): void
+    {
+        $this->entrar($this->usuario(primario: true));
+        $conversa = $this->conversa('5561955558888', 'Maria Souza');
+        foreach (['lida', 'nota'] as $acao) {
+            $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/' . $acao, ['_token' => 'errado', 'texto' => 'Oi']);
+            self::assertResponseStatusCodeSame(403, $acao);
+        }
+        $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $this->token(), 'texto' => ['Oi']]);
+        self::assertResponseStatusCodeSame(422);
+
+        $mensagem = $this->em->getRepository(MensagemDoWhatsapp::class)->findOneBy(['conversa' => $conversa]);
+        self::assertNotNull($mensagem);
+        $pendente = new AnexoDoWhatsapp($mensagem->getTenant(), $mensagem, 'MID-' . uniqid(), 'application/pdf', 'peticao.pdf');
+        $apagado = new AnexoDoWhatsapp($mensagem->getTenant(), $mensagem, 'MID-' . uniqid(), 'application/pdf', 'contrato.pdf');
+        $apagado->disponibilizar('chave-que-nao-existe.pdf', 10, 'application/pdf', str_repeat('a', 64));
+        $this->em->persist($pendente);
+        $this->em->persist($apagado);
+        $this->em->flush();
+        $this->client->request('GET', '/whatsapp/central/anexos/' . $pendente->getId());
+        self::assertResponseStatusCodeSame(404, 'anexo ainda não baixado');
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_mensagem SET apagada_em = NOW() WHERE id = ?', [$mensagem->getId()]);
+        $this->client->request('GET', '/whatsapp/central/anexos/' . $apagado->getId());
+        self::assertResponseStatusCodeSame(404, 'mensagem apagada não entrega o anexo');
     }
 
     #[TestDox('B5: o Master membro do escritório usa a central; o Master que não é membro recebe 403 em toda rota de conversa')]
@@ -295,21 +349,26 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         return $conversa;
     }
 
-    /** @param list<string> $papeis */
-    private function usuario(bool $primario, array $papeis = ['ROLE_USER']): User
+    /**
+     * @param list<string> $papeis
+     * @param list<string> $permissoes
+     */
+    private function usuario(bool $primario, array $papeis = ['ROLE_USER'], array $permissoes = ['modules.whatsapp.view']): User
     {
         $this->escritorio = $this->em->getReference(Tenant::class, $this->escritorio->getId());
         $user = UserFactory::createOne(['fullName' => 'Pessoa ' . uniqid(), 'roles' => $papeis])->_real();
         $papel = (new TenantRole())->setTenant($this->escritorio)->setName('Perfil ' . uniqid())->setIsSystem($primario);
         $this->em->persist($papel);
-        $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => 'modules.whatsapp.view']);
-        if (null === $permissao) {
-            $permissao = (new Permission())->setCode('modules.whatsapp.view')->setDescription('Acesso ao módulo WhatsApp')->setGroup('modules');
-            $this->em->persist($permissao);
+        foreach ($permissoes as $codigo) {
+            $permissao = $this->em->getRepository(Permission::class)->findOneBy(['code' => $codigo]);
+            if (null === $permissao) {
+                $permissao = (new Permission())->setCode($codigo)->setDescription('Acesso ao módulo')->setGroup('modules');
+                $this->em->persist($permissao);
+            }
+            $concessao = (new TenantRolePermission())->setTenantRole($papel)->setPermission($permissao);
+            $this->em->persist($concessao);
+            $papel->getTenantRolePermissions()->add($concessao);
         }
-        $concessao = (new TenantRolePermission())->setTenantRole($papel)->setPermission($permissao);
-        $this->em->persist($concessao);
-        $papel->getTenantRolePermissions()->add($concessao);
         $this->em->persist((new UserTenant($user, $this->escritorio))->setTenantRole($papel));
         $this->em->flush();
 

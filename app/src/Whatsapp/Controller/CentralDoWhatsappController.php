@@ -99,7 +99,7 @@ final class CentralDoWhatsappController extends AbstractController
             return $this->sessaoExpirada();
         }
 
-        return $this->escrever(static fn () => $responder->executar($usuario, $tenant, $id, (string) ($corpo['texto'] ?? '')), $apresentacao);
+        return $this->escrever(static fn () => $responder->executar($usuario, $tenant, $id, self::texto($corpo)), $apresentacao);
     }
 
     #[Route('/conversas/{id}/nota', name: 'whatsapp_central_nota', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -111,7 +111,7 @@ final class CentralDoWhatsappController extends AbstractController
             return $this->sessaoExpirada();
         }
 
-        return $this->escrever(static fn () => $escrever->executar($usuario, $tenant, $id, (string) ($corpo['texto'] ?? '')), $apresentacao);
+        return $this->escrever(static fn () => $escrever->executar($usuario, $tenant, $id, self::texto($corpo)), $apresentacao);
     }
 
     #[Route('/anexos/{id}', name: 'whatsapp_central_anexo', requirements: ['id' => '\d+'], methods: ['GET'])]
@@ -157,7 +157,21 @@ final class CentralDoWhatsappController extends AbstractController
             $corpo = $request->request->all();
         }
 
-        return $this->isCsrfTokenValid(self::CSRF, (string) ($corpo['_token'] ?? '')) ? $corpo : null;
+        $token = $corpo['_token'] ?? null;
+
+        return \is_string($token) && $this->isCsrfTokenValid(self::CSRF, $token) ? $corpo : null;
+    }
+
+    /**
+     * O texto do corpo JSON. Outro tipo (lista, número) vale como vazio, e o UseCase recusa com 422.
+     *
+     * @param array<mixed> $corpo
+     */
+    private static function texto(array $corpo): string
+    {
+        $texto = $corpo['texto'] ?? null;
+
+        return \is_string($texto) ? $texto : '';
     }
 
     private function sessaoExpirada(): JsonResponse

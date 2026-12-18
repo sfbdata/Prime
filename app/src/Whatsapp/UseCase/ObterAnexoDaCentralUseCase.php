@@ -24,12 +24,13 @@ final readonly class ObterAnexoDaCentralUseCase
     ) {
     }
 
-    /** @throws ConversaNaoEncontrada anexo inexistente, de outro escritório, de conversa que a pessoa não vê ou indisponível */
+    /** @throws ConversaNaoEncontrada anexo inexistente, de outro escritório, de conversa que a pessoa não vê, indisponível ou de mensagem apagada */
     public function executar(User $usuario, Tenant $tenant, int $anexoId): AnexoDoWhatsapp
     {
         $anexo = $this->em->getRepository(AnexoDoWhatsapp::class)->findOneBy(['id' => $anexoId, 'tenant' => $tenant]);
         if (!$anexo instanceof AnexoDoWhatsapp
             || SituacaoDoAnexo::Disponivel !== $anexo->getSituacao()
+            || null !== $anexo->getMensagem()->getApagadaEm()
             || !$this->visibilidade->podeVer($usuario, $tenant, $anexo->getMensagem()->getConversa())) {
             throw new ConversaNaoEncontrada();
         }

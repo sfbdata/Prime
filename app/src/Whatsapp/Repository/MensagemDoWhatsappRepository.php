@@ -263,6 +263,7 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->andWhere('a.tenant = :tenant')
             ->andWhere('m.conversa IN (:ids)')
             ->andWhere('a.apagadoEm IS NULL')
+            ->andWhere('m.apagadaEm IS NULL')
             ->andWhere('LOWER(a.nomeOriginal) LIKE :termo')
             ->setParameter('tenant', $tenant)
             ->setParameter('ids', $conversaIds)
