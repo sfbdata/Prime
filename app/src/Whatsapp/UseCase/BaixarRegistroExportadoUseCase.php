@@ -6,6 +6,8 @@ namespace App\Whatsapp\UseCase;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
+use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Entity\RegistroExportadoDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Exception\RegistroExportadoNaoEncontrado;
@@ -18,7 +20,8 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Baixar de novo o PDF de um registro exportado (PR 2.6). As mesmas guardas da exportação: o registro do escritório e a
  * conversa dele visível para a pessoa (B4); senão, "não encontrado". Cada download entra na trilha (categoria
- * Download), sem texto de mensagem. Quem entrega o arquivo é o controller, pela chave.
+ * Download), sem texto de mensagem. Quem entrega o arquivo é o controller, pela chave. O arquivo é conferido no
+ * armazenamento ANTES da trilha: PDF que sumiu é "não encontrado" e não vira registro de download.
  */
 final readonly class BaixarRegistroExportadoUseCase
 {
@@ -26,6 +29,7 @@ final readonly class BaixarRegistroExportadoUseCase
         private EntityManagerInterface $em,
         private RegistroExportadoDoWhatsappRepository $registros,
         private VisibilidadeDasConversas $visibilidade,
+        private ArmazenamentoDeArquivos $armazenamento,
         private TrilhaDoWhatsapp $trilha,
         private PapelNaTrilha $papel,
     ) {
@@ -36,6 +40,9 @@ final readonly class BaixarRegistroExportadoUseCase
     {
         $registro = $this->registros->doEscritorio($tenant, $registroId);
         if (null === $registro || !$this->visibilidade->podeVer($usuario, $tenant, $registro->getConversa())) {
+            throw new RegistroExportadoNaoEncontrado();
+        }
+        if (!$this->armazenamento->existe(ChavesDeWhatsapp::registroExportado($registro))) {
             throw new RegistroExportadoNaoEncontrado();
         }
 

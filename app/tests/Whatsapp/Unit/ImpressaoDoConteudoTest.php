@@ -122,6 +122,22 @@ final class ImpressaoDoConteudoTest extends TestCase
         self::assertStringNotContainsString(base64_encode('segredo'), $texto);
     }
 
+    #[TestDox('O link do pacote entra mascarado no texto transcrito; outro hexadecimal e outro caminho ficam como estão')]
+    public function testLinkDoPacoteMascarado(): void
+    {
+        $token = str_repeat('ab', 32);
+        $texto = "Pacote 2026-1.\nhttps://app.bluejus.com.br/pacote/whatsapp/" . $token . ' e /validar/whatsapp/' . $token;
+
+        self::assertSame(
+            "Pacote 2026-1.\nhttps://app.bluejus.com.br/pacote/whatsapp/[link protegido] e /validar/whatsapp/" . $token,
+            ImpressaoDoConteudo::textoTranscrito($texto),
+        );
+        self::assertNull(ImpressaoDoConteudo::textoTranscrito(null));
+
+        $linha = ImpressaoDoConteudo::texto($this->conversa, [$this->recebida(1, $texto, '2026-12-01 10:00:00 UTC')], [], false);
+        self::assertStringEndsWith('|' . base64_encode((string) ImpressaoDoConteudo::textoTranscrito($texto)), $linha);
+    }
+
     private function recebida(int $id, string $texto, string $momento): MensagemDoWhatsapp
     {
         $quando = new \DateTimeImmutable($momento);

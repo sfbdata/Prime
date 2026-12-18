@@ -20,13 +20,17 @@ use App\Whatsapp\Exception\RegistroExportadoNaoEncontrado;
 use App\Whatsapp\Service\CodigoDoRegistroExportado;
 use App\Whatsapp\Service\FolhaDoRegistroDeAtendimento;
 use App\Whatsapp\Service\ImpressaoDoConteudo;
+use App\Whatsapp\Repository\AnexoDoWhatsappRepository;
+use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\UseCase\BaixarRegistroExportadoUseCase;
+use App\Whatsapp\UseCase\CriarPacoteDoWhatsappUseCase;
 use App\Whatsapp\UseCase\ExportarConversaDoWhatsappUseCase;
 use App\Whatsapp\UseCase\ValidarRegistroDoWhatsappUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Twig\Environment;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -180,6 +184,49 @@ final class ExportarConversaTest extends KernelTestCase
         self::assertNull($validar->porCodigo('WA-2026-AAAAAAAA'));
         self::assertNull($validar->porToken(str_repeat('0', 64)));
         self::assertNull($validar->porToken('curto'));
+    }
+
+    #[TestDox('Pacote enviado e depois exportado: nem o HTML da folha nem o PDF têm o token; o hash é o do texto mascarado')]
+    public function testLinkDoPacoteSaiMascarado(): void
+    {
+        $primario = $this->usuario(primario: true);
+        $anexo = $this->anexoGuardado($this->conversa, 'rg.pdf', 'conteudo-rg');
+        $pacote = static::getContainer()->get(CriarPacoteDoWhatsappUseCase::class)->executar($primario, $this->tenant, (int) $this->conversa->getId(), [(int) $anexo->getId()]);
+        $token = substr($pacote->url, -64);
+        $enviada = $this->em->find(MensagemDoWhatsapp::class, $pacote->mensagemId);
+        self::assertStringContainsString($token, (string) $enviada?->getTexto(), 'a mensagem ao contato leva o link');
+
+        $registro = $this->exportar()->executar($primario, $this->tenant, (int) $this->conversa->getId(), false);
+
+        $mensagens = static::getContainer()->get(MensagemDoWhatsappRepository::class)->daConversaEmOrdem($this->tenant, $this->conversa, false);
+        $anexos = static::getContainer()->get(AnexoDoWhatsappRepository::class)->dasMensagens($this->tenant, $mensagens);
+        $folha = static::getContainer()->get(FolhaDoRegistroDeAtendimento::class)->montar($registro, $mensagens, $anexos);
+        $html = static::getContainer()->get(Environment::class)->render('whatsapp/pdf/registro_de_atendimento.html.twig', ['folha' => $folha]);
+        self::assertStringNotContainsString($token, $html);
+        self::assertStringContainsString('/pacote/whatsapp/[link protegido]', $html);
+        self::assertStringNotContainsString($token, $this->armazenamento()->ler(ChavesDeWhatsapp::registroExportado($registro)));
+
+        $mascarado = str_replace('/pacote/whatsapp/' . $token, '/pacote/whatsapp/[link protegido]', (string) $enviada?->getTexto());
+        $texto = ImpressaoDoConteudo::texto($this->conversa, $mensagens, $anexos, false);
+        self::assertStringContainsString('|' . base64_encode($mascarado), $texto);
+        self::assertStringNotContainsString(base64_encode((string) $enviada?->getTexto()), $texto);
+        self::assertSame(hash('sha256', $texto), $registro->getSha256Conteudo());
+    }
+
+    #[TestDox('PDF que sumiu do armazenamento: não encontrado e nenhum registro_baixado na trilha')]
+    public function testBaixarSemArquivo(): void
+    {
+        $primario = $this->usuario(primario: true);
+        $registro = $this->exportar()->executar($primario, $this->tenant, (int) $this->conversa->getId(), false);
+        $this->armazenamento()->excluir(ChavesDeWhatsapp::registroExportado($registro));
+
+        try {
+            $this->baixar()->executar($primario, $this->tenant, (int) $registro->getId());
+            self::fail('Sem arquivo não há download.');
+        } catch (RegistroExportadoNaoEncontrado) {
+        }
+
+        self::assertNull($this->evento('registro_baixado'));
     }
 
     /** @return list<MensagemDoWhatsapp> */

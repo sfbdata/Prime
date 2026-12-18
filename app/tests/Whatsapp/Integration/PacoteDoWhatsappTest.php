@@ -19,13 +19,26 @@ use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Exception\PacoteIndisponivel;
 use App\Whatsapp\Exception\PedidoDePacoteInvalido;
+use App\Whatsapp\Repository\AnexoDoWhatsappRepository;
+use App\Whatsapp\Repository\ConexaoWhatsappRepository;
+use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
+use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
+use App\Whatsapp\Service\GuardaDeEnvioDoWhatsapp;
+use App\Whatsapp\Service\PapelNaTrilha;
+use App\Whatsapp\Service\TrilhaDoWhatsapp;
+use App\Whatsapp\Service\VisibilidadeDasConversas;
 use App\Whatsapp\Service\ZipDoPacote;
 use App\Whatsapp\UseCase\BaixarPacoteDoWhatsappUseCase;
 use App\Whatsapp\UseCase\CriarPacoteDoWhatsappUseCase;
+use App\Whatsapp\UseCase\ResponderConversaUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Zenstruck\Foundry\Test\Factories;
 
 /**
@@ -125,6 +138,24 @@ final class PacoteDoWhatsappTest extends KernelTestCase
 
         self::assertSame([], $this->links());
         self::assertNull($this->evento('pacote_enviado'));
+    }
+
+    #[TestDox('Recusa DENTRO do responder, depois do flush do link: a transação desfaz o link e a trilha do pacote')]
+    public function testRecusaDentroDoResponderDesfazOLink(): void
+    {
+        $anexo = $this->anexoGuardado($this->conversa, 'rg.pdf', 'rg');
+        // A pré-checagem do pacote vê a janela aberta (agora); a guarda do responder roda dois dias depois e recusa.
+        $criar = $this->criarComGuardas(new MockClock(), new MockClock('+2 days'));
+
+        try {
+            $criar->executar($this->usuario(primario: true), $this->tenant, (int) $this->conversa->getId(), [(int) $anexo->getId()]);
+            self::fail('O responder deveria recusar.');
+        } catch (EnvioRecusado) {
+        }
+
+        $conexao = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        self::assertSame(0, (int) $conexao->fetchOne('SELECT COUNT(*) FROM whatsapp_link_de_download WHERE tenant_id = ?', [$this->tenant->getId()]));
+        self::assertSame(0, (int) $conexao->fetchOne("SELECT COUNT(*) FROM whatsapp_trilha WHERE tenant_id = ? AND acao = 'pacote_enviado'", [$this->tenant->getId()]));
     }
 
     #[TestDox('B4: colaborador que não vê a conversa não cria pacote')]
@@ -257,6 +288,27 @@ final class PacoteDoWhatsappTest extends KernelTestCase
     private function evento(string $acao): ?EventoDaTrilhaDoWhatsapp
     {
         return $this->em->getRepository(EventoDaTrilhaDoWhatsapp::class)->findOneBy(['tenant' => $this->tenant, 'acao' => $acao], ['id' => 'DESC']);
+    }
+
+    /** O pacote com uma guarda (pré-checagem) e o responder com outra, cada uma no seu relógio. */
+    private function criarComGuardas(ClockInterface $doPacote, ClockInterface $doResponder): CriarPacoteDoWhatsappUseCase
+    {
+        $c = static::getContainer();
+        $guarda = static fn (ClockInterface $relogio): GuardaDeEnvioDoWhatsapp => new GuardaDeEnvioDoWhatsapp($c->get(MensagemDoWhatsappRepository::class), $c->get(ConexaoWhatsappRepository::class), $relogio);
+        $responder = new ResponderConversaUseCase($this->em, $c->get(ConversaDoWhatsappRepository::class), $c->get(VisibilidadeDasConversas::class), $guarda($doResponder), $c->get(TrilhaDoWhatsapp::class), $c->get(PapelNaTrilha::class), $c->get(MessageBusInterface::class), $doResponder);
+
+        return new CriarPacoteDoWhatsappUseCase(
+            $this->em,
+            $c->get(ConversaDoWhatsappRepository::class),
+            $c->get(AnexoDoWhatsappRepository::class),
+            $c->get(VisibilidadeDasConversas::class),
+            $guarda($doPacote),
+            $responder,
+            $c->get(TrilhaDoWhatsapp::class),
+            $c->get(PapelNaTrilha::class),
+            $c->get(UrlGeneratorInterface::class),
+            $doPacote,
+        );
     }
 
     private function criar(): CriarPacoteDoWhatsappUseCase

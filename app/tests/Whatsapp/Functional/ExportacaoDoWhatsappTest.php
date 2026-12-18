@@ -6,14 +6,20 @@ namespace App\Tests\Whatsapp\Functional;
 
 use App\Master\Service\RegraDosMasters;
 use App\Entity\Auth\User;
+use App\Entity\Auth\UserTenant;
+use App\Entity\Tenant\TenantRole;
 use App\Entity\Tenant\Tenant;
+use App\Tenant\Enum\SituacaoNaEquipe;
+use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Whatsapp\Apoio\AcessoAoWhatsappNaTela;
 use App\Tests\Whatsapp\Apoio\CenarioDaExportacao;
 use App\Tests\Whatsapp\Apoio\CenarioDoWhatsapp;
+use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Controller\ExportacaoDoWhatsappController;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EventoDaTrilhaDoWhatsapp;
 use App\Whatsapp\Entity\LinkDeDownloadDoWhatsapp;
 use App\Whatsapp\Entity\RegistroExportadoDoWhatsapp;
 use App\Whatsapp\Service\ApresentacaoDaAuditoria;
@@ -78,6 +84,21 @@ final class ExportacaoDoWhatsappTest extends JusPrimeWebTestCase
         self::assertStringStartsWith('%PDF', $this->conteudoDaResposta());
     }
 
+    #[TestDox('PDF que sumiu do armazenamento: 404 e nenhum registro_baixado na trilha')]
+    public function testPdfSemArquivo(): void
+    {
+        $this->entrar($this->usuario(primario: true));
+        $url = $this->postar('/whatsapp/conversas/' . $this->conversa->getId() . '/exportar', ['notas' => false])['url'];
+        $registro = $this->em->getRepository(RegistroExportadoDoWhatsapp::class)->findOneBy(['conversa' => $this->conversa]);
+        self::assertNotNull($registro);
+        static::getContainer()->get(ArmazenamentoDeArquivos::class)->excluir(ChavesDeWhatsapp::registroExportado($registro));
+
+        $this->client->request('GET', $url);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame([], $this->em->getRepository(EventoDaTrilhaDoWhatsapp::class)->findBy(['tenant' => $this->tenant->getId(), 'acao' => 'registro_baixado']));
+    }
+
     #[TestDox('Exportar: sem CSRF 403; "notas" ausente 422; nada gravado')]
     public function testExportarPedidoRuim(): void
     {
@@ -111,7 +132,7 @@ final class ExportacaoDoWhatsappTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    #[TestDox('B5: o Master sem vínculo com o escritório (a seleção não o deixa entrar) recebe 403, sem consulta')]
+    #[TestDox('Master sem vínculo nenhum e sem escritório na sessão: 403 já na falta de escritório (a B5 está no teste acima)')]
     public function testMasterSemVinculo(): void
     {
         $master = UserFactory::createOne(['roles' => [RegraDosMasters::PAPEL_MASTER]])->_real();
@@ -121,6 +142,31 @@ final class ExportacaoDoWhatsappTest extends JusPrimeWebTestCase
         $this->postar('/whatsapp/conversas/' . $this->conversa->getId() . '/exportar', ['notas' => false]);
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/whatsapp/auditoria?escopo=equipe');
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame([], $this->em->getRepository(RegistroExportadoDoWhatsapp::class)->findBy(['conversa' => $this->conversa]));
+    }
+
+    /**
+     * O caminho por HTTP em que só a B5 segura: o Master com o escritório na sessão e o vínculo SUSPENSO (inativo). A
+     * barreira da situação deixa o Master passar (passe do navegador), a permissão e a liberação também; a conversa está
+     * livre, então a B4 deixaria exportar. Quem recusa é o `exigirQueNaoSejaSoMaster` do `guardas()`.
+     */
+    #[TestDox('B5: o Master com o escritório na sessão e sem vínculo ativo chega ao controller e recebe 403, sem gravar')]
+    public function testMasterComVinculoInativoParaNaB5(): void
+    {
+        $master = UserFactory::createOne(['fullName' => 'Master da Plataforma', 'roles' => [RegraDosMasters::PAPEL_MASTER]])->_real();
+        $papel = (new TenantRole())->setTenant($this->tenant)->setName('Perfil ' . uniqid())->setIsSystem(false);
+        $vinculo = (new UserTenant($master, $this->tenant))->setTenantRole($papel);
+        $vinculo->alterarSituacao(SituacaoNaEquipe::Suspenso);
+        $this->em->persist($papel);
+        $this->em->persist($vinculo);
+        $this->em->flush();
+        self::assertFalse($vinculo->isActive());
+        $this->entrar($master);
+
+        $this->postar('/whatsapp/conversas/' . $this->conversa->getId() . '/exportar', ['notas' => false]);
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('GET', '/whatsapp/auditoria?escopo=meu');
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->em->getRepository(RegistroExportadoDoWhatsapp::class)->findBy(['conversa' => $this->conversa]));
     }

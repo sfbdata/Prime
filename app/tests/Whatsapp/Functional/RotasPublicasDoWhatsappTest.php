@@ -6,6 +6,7 @@ namespace App\Tests\Whatsapp\Functional;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Http\RedeDoCliente;
 use App\Tests\Auth\Doubles\RateLimiterFactoryEspiao;
 use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Whatsapp\Apoio\AcessoAoWhatsappNaTela;
@@ -131,6 +132,46 @@ final class RotasPublicasDoWhatsappTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(429);
     }
 
+    #[TestDox('Limite por IP: a chave consumida é a RedeDoCliente::chaveDoPedido do pedido (IPv6 vira a rede), na validação e no pacote')]
+    public function testChaveDoLimiteEhARedeDoCliente(): void
+    {
+        [$validacao, $pacote] = $this->limites(aceita: true);
+        $ip = '2001:db8:abcd:12:1:2:3:4';
+        $esperada = RedeDoCliente::chave($ip);
+        self::assertNotSame($ip, $esperada, 'o IPv6 inteiro não é a chave');
+        $registro = $this->exportar();
+
+        $this->client->request('GET', '/validar/whatsapp?codigo=' . $registro->getCodigo(), server: ['REMOTE_ADDR' => $ip]);
+        $this->client->request('GET', '/validar/whatsapp/consulta?codigo=' . $registro->getCodigo(), server: ['REMOTE_ADDR' => $ip]);
+        $this->client->request('GET', '/validar/whatsapp/' . $registro->getTokenValidacao(), server: ['REMOTE_ADDR' => $ip]);
+        $this->client->request('GET', '/pacote/whatsapp/' . str_repeat('d', 64), server: ['REMOTE_ADDR' => $ip]);
+
+        self::assertSame([$esperada, $esperada, $esperada], $validacao->chavesConsumidas);
+        self::assertSame([$esperada], $pacote->chavesConsumidas);
+    }
+
+    #[TestDox('Logado no escritório A, a pessoa valida (código e token) e baixa o pacote de um registro e de um link do escritório B')]
+    public function testLogadoEmOutroEscritorioUsaAsRotasPublicas(): void
+    {
+        $this->limites(aceita: true);
+        $registro = $this->exportar();
+        $token = $this->tokenDoPacote();
+        [$escritorioA] = $this->escritorioConectado('PN-PUB-A', 'WABA-PUB-A');
+        $this->logarComTenant($this->client, $this->usuario(primario: true, tenant: $escritorioA, nome: 'Pessoa do A'), $escritorioA);
+
+        foreach (['/validar/whatsapp?codigo=' . $registro->getCodigo(), '/validar/whatsapp/' . $registro->getTokenValidacao()] as $endereco) {
+            $crawler = $this->client->request('GET', $endereco);
+            self::assertResponseIsSuccessful($endereco);
+            self::assertCount(1, $crawler->filter('.pv-ok'), $endereco);
+            self::assertStringContainsString($registro->getSha256(), $crawler->filter('.pv-ok')->text());
+        }
+        $this->client->request('GET', '/validar/whatsapp/consulta?codigo=' . $registro->getCodigo());
+        self::assertTrue(json_decode((string) $this->client->getResponse()->getContent(), true)['encontrado']);
+        $this->client->request('GET', '/pacote/whatsapp/' . $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('application/zip', $this->client->getInternalResponse()->getHeader('Content-Type'));
+    }
+
     #[TestDox('Pacote: dois downloads dão o ZIP, downloads=2 e dois eventos pacote_baixado')]
     public function testPacoteDoisDownloads(): void
     {
@@ -194,10 +235,22 @@ final class RotasPublicasDoWhatsappTest extends JusPrimeWebTestCase
     }
 
     /** Os dois limitadores por IP trocados por dublês antes da primeira requisição (a cota real é de todos os testes). */
-    private function limites(bool $aceita): void
+    /** @return array{RateLimiterFactoryEspiao, RateLimiterFactoryEspiao} o da validação e o do pacote */
+    private function limites(bool $aceita): array
     {
-        static::getContainer()->set('limiter.whatsapp_validacao', new RateLimiterFactoryEspiao($aceita));
-        static::getContainer()->set('limiter.whatsapp_pacote', new RateLimiterFactoryEspiao($aceita));
+        $validacao = new RateLimiterFactoryEspiao($aceita);
+        $pacote = new RateLimiterFactoryEspiao($aceita);
+        static::getContainer()->set('limiter.whatsapp_validacao', $validacao);
+        static::getContainer()->set('limiter.whatsapp_pacote', $pacote);
+
+        return [$validacao, $pacote];
+    }
+
+    private function tokenDoPacote(): string
+    {
+        $anexo = $this->anexoGuardado($this->conversa, 'rg.pdf', 'conteudo-rg');
+
+        return substr(static::getContainer()->get(CriarPacoteDoWhatsappUseCase::class)->executar($this->primario, $this->tenant, (int) $this->conversa->getId(), [(int) $anexo->getId()])->url, -64);
     }
 
     private function exportar(): RegistroExportadoDoWhatsapp

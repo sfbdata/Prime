@@ -24,14 +24,21 @@ use App\Whatsapp\Enum\SituacaoDoAnexo;
  *
  * e uma linha por mensagem transcrita, na ordem (momento, depois id):
  *
- *     <id>|<momento em UTC, Y-m-d\TH:i:s\Z>|<direção>|<tipo>|<id do autor ou vazio>|<situação ou vazio>|<apagada 1/0>|<sha256 dos anexos disponíveis, em ordem de id do anexo, unidos por ",", ou vazio>|<texto em base64, ou vazio se nulo ou apagada>
+ *     <id>|<momento em UTC, Y-m-d\TH:i:s\Z>|<direção>|<tipo>|<id do autor ou vazio>|<situação ou vazio>|<apagada 1/0>|<sha256 dos anexos disponíveis, em ordem de id do anexo, unidos por ",", ou vazio>|<texto transcrito em base64, ou vazio se nulo ou apagada>
  *
- * O momento vai em UTC: o fuso do servidor não muda a impressão. O texto em base64 não deixa o "|" ou a quebra de linha
- * de uma mensagem imitar a fronteira de outro campo.
+ * O texto transcrito é o texto da mensagem com cada link de pacote (`/pacote/whatsapp/<64 hexadecimais>`) trocado por
+ * `/pacote/whatsapp/[link protegido]` ({@see self::textoTranscrito()}): o token do pacote abre os anexos e não sai no
+ * documento exportado. O PDF mostra o mesmo texto mascarado, então a impressão é a do texto como aparece no papel.
+ *
+ * Fuso: a coluna `momento` é gravada sem fuso; o Doctrine a lê no fuso padrão do PHP (America/Sao_Paulo no BlueJus) e
+ * aqui ela é convertida para UTC. Recalcular a impressão direto do banco exige ler o `momento` no mesmo fuso
+ * (America/Sao_Paulo) antes de converter para UTC. O texto em base64 não deixa o "|" ou a quebra de linha de uma
+ * mensagem imitar a fronteira de outro campo.
  */
 final class ImpressaoDoConteudo
 {
     public const CABECALHO = 'BLUEJUS-WA-TRANSCRICAO|v1';
+    public const LINK_PROTEGIDO = '/pacote/whatsapp/[link protegido]';
 
     private function __construct()
     {
@@ -67,11 +74,20 @@ final class ImpressaoDoConteudo
         return implode("\n", $linhas);
     }
 
+    /**
+     * O texto da mensagem como vai para o registro exportado (PDF e impressão): o link do pacote sai sem o token. Nulo
+     * continua nulo.
+     */
+    public static function textoTranscrito(?string $texto): ?string
+    {
+        return null === $texto ? null : (string) preg_replace('#/pacote/whatsapp/[a-f0-9]{64}#', self::LINK_PROTEGIDO, $texto);
+    }
+
     /** @param list<AnexoDoWhatsapp> $anexos */
     private static function linha(MensagemDoWhatsapp $mensagem, array $anexos): string
     {
         $apagada = null !== $mensagem->getApagadaEm();
-        $texto = $mensagem->getTexto();
+        $texto = self::textoTranscrito($mensagem->getTexto());
         usort($anexos, static fn (AnexoDoWhatsapp $a, AnexoDoWhatsapp $b): int => (int) $a->getId() <=> (int) $b->getId());
         $hashes = [];
         foreach ($anexos as $anexo) {

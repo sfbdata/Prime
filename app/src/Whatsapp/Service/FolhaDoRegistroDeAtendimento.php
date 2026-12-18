@@ -106,7 +106,7 @@ final readonly class FolhaDoRegistroDeAtendimento
             autor: $autor,
             cor: $cor,
             situacao: $this->t('situacao.' . self::situacao($mensagem)),
-            conteudo: $apagada ? $this->t('apagada') : ($mensagem->getTexto() ?? ([] === $nomes ? $this->t('tipo.' . $mensagem->getTipo()->value) : '')),
+            conteudo: $apagada ? $this->t('apagada') : (ImpressaoDoConteudo::textoTranscrito($mensagem->getTexto()) ?? ([] === $nomes ? $this->t('tipo.' . $mensagem->getTipo()->value) : '')),
             anexos: $nomes,
             apagada: $apagada,
         );
