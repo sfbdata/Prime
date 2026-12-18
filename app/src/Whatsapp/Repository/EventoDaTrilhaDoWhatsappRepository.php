@@ -42,6 +42,21 @@ class EventoDaTrilhaDoWhatsappRepository extends ServiceEntityRepository
         return \is_string($hash) ? $hash : null;
     }
 
+    /** Quantos eventos desta ação o escritório teve desde o momento (o teto dos envios de teste usa). */
+    public function quantasDesde(Tenant $tenant, string $acao, \DateTimeImmutable $desde): int
+    {
+        return (int) $this->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->andWhere('e.tenant = :tenant')
+            ->andWhere('e.acao = :acao')
+            ->andWhere('e.criadoEm >= :desde')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('acao', $acao)
+            ->setParameter('desde', $desde)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function salvar(EventoDaTrilhaDoWhatsapp $evento): void
     {
         $em = $this->getEntityManager();

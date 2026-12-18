@@ -7,6 +7,7 @@ namespace App\Whatsapp\Repository;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\CampanhaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDaCampanha;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -26,6 +27,12 @@ class CampanhaDoWhatsappRepository extends ServiceEntityRepository
     public function doEscritorioPorId(Tenant $tenant, int $id): ?CampanhaDoWhatsapp
     {
         return $this->findOneBy(['tenant' => $tenant, 'id' => $id]);
+    }
+
+    /** Para o worker: a campanha travada até o fim da transação (o agendamento pode chegar duas vezes). */
+    public function travada(int $id): ?CampanhaDoWhatsapp
+    {
+        return $this->find($id, LockMode::PESSIMISTIC_WRITE);
     }
 
     /** A que está enviando ou pausada: o escritório tem uma fila por vez. */

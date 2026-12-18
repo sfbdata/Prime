@@ -92,7 +92,8 @@ class CampanhaDoWhatsapp implements TenantAware
         $this->publico = $publico;
         $this->criadaPor = $criadaPor;
         $this->criadaEm = $agora;
-        $this->agendadaPara = $agendadaPara;
+        // A coluna não guarda o fuso: a hora vai no fuso do sistema, para voltar do banco no mesmo instante.
+        $this->agendadaPara = $agendadaPara?->setTimezone(new \DateTimeZone(date_default_timezone_get()));
         $this->situacao = null === $agendadaPara ? SituacaoDaCampanha::Enviando : SituacaoDaCampanha::Agendada;
         $this->iniciadaEm = null === $agendadaPara ? $agora : null;
     }
@@ -162,9 +163,19 @@ class CampanhaDoWhatsapp implements TenantAware
      */
     public function valoresPara(ContatoDoWhatsapp $contato): array
     {
-        $nome = $contato->getNomeParaMostrar();
+        return self::comNome($this->variaveis, $contato->getNomeParaMostrar());
+    }
 
-        return array_map(static fn (string $valor): string => str_replace(self::NOME_DO_CONTATO, $nome, $valor), $this->variaveis);
+    /**
+     * Troca `{nome}` pelo nome em cada valor (a prévia e o envio de teste usam o mesmo caminho).
+     *
+     * @param list<string> $variaveis
+     *
+     * @return list<string>
+     */
+    public static function comNome(array $variaveis, string $nome): array
+    {
+        return array_map(static fn (string $valor): string => str_replace(self::NOME_DO_CONTATO, $nome, $valor), $variaveis);
     }
 
     private function mudar(SituacaoDaCampanha $de, SituacaoDaCampanha $para): bool

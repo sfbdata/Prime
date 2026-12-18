@@ -69,6 +69,9 @@ framework:
             # WhatsApp: o aviso da Meta (o webhook só enfileira e responde 200) e o download de cada mídia recebida.
             App\Whatsapp\Message\ProcessarAvisoDaMeta: whatsapp
             App\Whatsapp\Message\BaixarMidiaDoWhatsapp: whatsapp
+            # Envio em massa (PR 3.1): o início do agendado e cada contato da fila, com o ritmo da DelayStamp.
+            App\Whatsapp\Message\IniciarCampanhaDoWhatsapp: whatsapp
+            App\Whatsapp\Message\EnviarDestinoDaCampanha: whatsapp
 
 # Nos testes: transport em memória — nada toca o banco de fila nem o Drive; o dispatch é inspecionável.
 when@test:
