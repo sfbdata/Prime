@@ -127,9 +127,11 @@ menu:
             trocar_conta: Trocar de conta
             duas_etapas:
                 titulo: SEGURANÇA DA ENTRADA
-                texto: 'Um código de seis dígitos, que troca a cada trinta segundos, pedido na entrada junto com a senha. Serve para a senha sozinha não abrir a conta.'
+                texto: 'Um código de seis dígitos pedido na entrada junto com a senha: do aplicativo autenticador, que troca a cada trinta segundos, ou enviado ao seu e-mail. Serve para a senha sozinha não abrir a conta.'
                 nome: Verificação em duas etapas
                 ativada_em: 'Ativada em {data}'
+                forma_aplicativo: (aplicativo autenticador)
+                forma_email: (código por e-mail)
                 desativada: 'Desativada: a entrada pede somente a senha.'
                 ativar: Ativar verificação em duas etapas
                 desativar: Desativar
@@ -145,6 +147,14 @@ menu:
                     concluir: Concluir
                     ativar_titulo: Ativar a verificação em duas etapas
                     ativar_sub: 'Depois de ativada, a entrada passa a pedir um código de seis dígitos, além da senha.'
+                    escolha_texto: Escolha como receber o código na entrada.
+                    forma_aplicativo_nome: Aplicativo autenticador (mais seguro)
+                    forma_aplicativo_texto: 'Um código no celular, que troca a cada trinta segundos. Continua protegendo mesmo se alguém entrar no seu e-mail.'
+                    forma_email_nome: Código por e-mail
+                    forma_email_texto: 'A cada entrada, enviamos um código de seis dígitos para {email}. Protege contra senha vazada, mas não contra quem entrar no seu e-mail.'
+                    email_digite: 'Enviamos um código de seis dígitos para {destino}. Digite-o para ativar. Ele vale por 10 minutos.'
+                    continuar_escolha: Continuar
+                    email_conferir: Conferir e ativar
                     passo_instalar: 'Instale um aplicativo autenticador no celular, como Google Authenticator, Microsoft Authenticator ou Authy.'
                     passo_adicionar: 'No aplicativo, escolha adicionar conta e depois inserir chave manualmente.'
                     passo_copiar: Informe o nome da conta e copie a chave abaixo.
@@ -159,12 +169,15 @@ menu:
                     conferir: Conferir e ativar
                     ativada: Verificação ativada
                     ativada_texto: A próxima entrada vai pedir a senha e o código do aplicativo.
+                    ativada_texto_email: A próxima entrada vai pedir a senha e o código enviado ao seu e-mail.
                     guarde: Guarde estes códigos de recuperação.
                     guarde_texto: 'Cada um serve uma vez e é a única forma de entrar se você perder o aparelho. Eles não voltam a ser exibidos.'
                     desativar_titulo: Desativar a verificação em duas etapas
                     desativar_sub: 'Confirme com o código do aplicativo. Depois disso, a entrada volta a pedir só a senha.'
                     gerar_titulo: Gerar novos códigos de recuperação
                     gerar_sub: 'Confirme com o código do aplicativo. Os códigos antigos deixam de valer.'
+                    desativar_sub_email: 'Confirme com o código que enviamos ao seu e-mail. Depois disso, a entrada volta a pedir só a senha.'
+                    gerar_sub_email: 'Confirme com o código que enviamos ao seu e-mail. Os códigos antigos deixam de valer.'
                     novos_titulo: Novos códigos de recuperação
                     novos_guarde: Guarde estes códigos.
                     novos_texto: 'Cada um serve uma vez e é a única forma de entrar sem o celular. Os códigos anteriores deixaram de valer.'
@@ -172,6 +185,10 @@ menu:
                     falha: Não foi possível concluir. Tente de novo.
                     ativada_em: 'Ativada em {data}'
                     ativada: 'Verificação em duas etapas ativada. A próxima entrada vai pedir o código.'
+                    ativada_email: 'Verificação em duas etapas ativada. A próxima entrada vai pedir o código enviado ao seu e-mail.'
+                    reenviado: Enviamos um código novo. O anterior deixou de valer.
+                    forma_aplicativo: (aplicativo autenticador)
+                    forma_email: (código por e-mail)
                     desativada: Verificação desativada. A entrada volta a pedir somente a senha.
                     novos: Novos códigos gerados. Os anteriores não valem mais.
                     copiado: Copiado

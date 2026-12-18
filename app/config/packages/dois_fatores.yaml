@@ -8,3 +8,14 @@ framework:
             policy: sliding_window
             limit: 5
             interval: '15 minutes'
+        # Código por e-mail (spec entrada-google-apple-codigo-por-email, "Regras do código"): envios por usuário, de
+        # qualquer sessão (App\Auth\DoisFatores\CodigoPorEmail). Só gasta quem já acertou a senha ou o provedor, ou está
+        # logado; sem o limite, a caixa da pessoa e a cota de e-mail do sistema ficariam à mercê de quem tem a senha.
+        dois_fatores_envio_por_hora:
+            policy: sliding_window
+            limit: 5
+            interval: '1 hour'
+        dois_fatores_envio_por_dia:
+            policy: sliding_window
+            limit: 10
+            interval: '1 day'

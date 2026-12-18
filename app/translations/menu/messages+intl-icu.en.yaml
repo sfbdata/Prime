@@ -127,9 +127,11 @@ menu:
             trocar_conta: Switch account
             duas_etapas:
                 titulo: SIGN-IN SECURITY
-                texto: 'A six-digit code that changes every thirty seconds, asked at sign-in together with the password. It keeps the password alone from opening the account.'
+                texto: 'A six-digit code asked at sign-in together with the password: from the authenticator app, changing every thirty seconds, or sent to your email. It keeps the password alone from opening the account.'
                 nome: Two-step verification
                 ativada_em: 'On since {data}'
+                forma_aplicativo: (authenticator app)
+                forma_email: (code by email)
                 desativada: 'Off: sign-in asks only for the password.'
                 ativar: Turn on two-step verification
                 desativar: Turn off
@@ -145,6 +147,14 @@ menu:
                     concluir: Done
                     ativar_titulo: Turn on two-step verification
                     ativar_sub: 'Once it is on, sign-in also asks for a six-digit code, besides the password.'
+                    escolha_texto: Choose how to get the code at sign-in.
+                    forma_aplicativo_nome: Authenticator app (more secure)
+                    forma_aplicativo_texto: 'A code on your phone that changes every thirty seconds. It still protects you if someone gets into your email.'
+                    forma_email_nome: Code by email
+                    forma_email_texto: 'At each sign-in, we send a six-digit code to {email}. It protects against a leaked password, but not against someone who gets into your email.'
+                    email_digite: 'We sent a six-digit code to {destino}. Type it to turn verification on. It is valid for 10 minutes.'
+                    continuar_escolha: Continue
+                    email_conferir: Check and turn on
                     passo_instalar: 'Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or Authy.'
                     passo_adicionar: 'In the app, choose to add an account and then to enter a setup key.'
                     passo_copiar: Enter the account name and copy the key below.
@@ -159,12 +169,15 @@ menu:
                     conferir: Check and turn on
                     ativada: Verification is on
                     ativada_texto: The next sign-in will ask for the password and the app code.
+                    ativada_texto_email: The next sign-in will ask for the password and the code sent to your email.
                     guarde: Keep these recovery codes.
                     guarde_texto: 'Each one works once and is the only way to sign in if you lose your device. They will not be shown again.'
                     desativar_titulo: Turn off two-step verification
                     desativar_sub: 'Confirm with the app code. After that, sign-in goes back to asking only for the password.'
                     gerar_titulo: Generate new recovery codes
                     gerar_sub: 'Confirm with the app code. The old codes stop working.'
+                    desativar_sub_email: 'Confirm with the code we sent to your email. After that, sign-in goes back to asking only for the password.'
+                    gerar_sub_email: 'Confirm with the code we sent to your email. The old codes stop working.'
                     novos_titulo: New recovery codes
                     novos_guarde: Keep these codes.
                     novos_texto: 'Each one works once and is the only way to sign in without your phone. The previous codes no longer work.'
@@ -172,6 +185,10 @@ menu:
                     falha: Could not complete. Try again.
                     ativada_em: 'On since {data}'
                     ativada: 'Two-step verification is on. The next sign-in will ask for the code.'
+                    ativada_email: 'Two-step verification is on. The next sign-in will ask for the code sent to your email.'
+                    reenviado: We sent a new code. The previous one no longer works.
+                    forma_aplicativo: (authenticator app)
+                    forma_email: (code by email)
                     desativada: Verification is off. Sign-in goes back to asking only for the password.
                     novos: New codes generated. The previous ones no longer work.
                     copiado: Copied

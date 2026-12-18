@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Auth\UseCase;
 
 use App\Auth\DoisFatores\AvisoDeSeguranca;
+use App\Auth\DoisFatores\CodigoPorEmail;
 use App\Auth\DoisFatores\ConferenciaDoCodigo;
 use App\Auth\DoisFatores\ForaDeOrdem;
 use App\Auth\DoisFatores\TentativasDemais;
@@ -15,7 +16,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * História: na entrada, depois da senha certa, quem tem a verificação ativa digita o código de seis dígitos do
- * aplicativo; quem está sem o celular usa um dos códigos de recuperação, que vale uma vez só (spec duas-etapas).
+ * aplicativo (ou o que chegou por e-mail, na forma e-mail); quem está sem o celular usa um dos códigos de recuperação,
+ * que vale uma vez só (spec duas-etapas e entrada-google-apple-codigo-por-email).
  *
  * Fluxo, numa transação com a linha travada (dois pedidos com o mesmo código não passam os dois): confere que a
  * verificação segue ativa e que há tentativa livre; confere o código (o do aplicativo não vale duas vezes; o de
@@ -57,7 +59,7 @@ final class ConferirSegundaEtapaUseCase
             throw new ForaDeOrdem(ForaDeOrdem::NAO_ATIVA);
         }
         $this->conferencia->exigirTentativaLivre($usuario);
-        $valeu = $this->conferencia->conferir($usuario, $codigo, $porRecuperacao);
+        $valeu = $this->conferencia->conferir($usuario, $codigo, $porRecuperacao, CodigoPorEmail::ENTRADA);
         if ($valeu && $porRecuperacao) {
             $this->trilha->registrar(TrilhaDosDoisFatores::RECUPERACAO_USADA, $usuario, ['restantes' => $usuario->quantosCodigosDeRecuperacao()]);
         }

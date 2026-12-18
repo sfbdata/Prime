@@ -27,13 +27,23 @@ entrada:
         token: A página ficou aberta por muito tempo. Tente de novo.
         google_falhou: Não foi possível entrar com o Google. Tente de novo.
         indisponivel: A verificação em duas etapas está indisponível no momento. Tente mais tarde.
+        # Código por e-mail (spec entrada-google-apple-codigo-por-email).
+        codigo_errado_email: Código incorreto ou já expirado. Use o último código enviado ao seu e-mail.
+        reenviado: 'Enviamos um código novo para {destino}. O anterior deixou de valer.'
+        envio_espere: 'Aguarde {segundos, plural, one {# segundo} other {# segundos}} para pedir outro código.'
+        envio_limite: 'Limite de códigos por e-mail alcançado. Use um código de recuperação ou tente de novo em {minutos, plural, one {# minuto} other {# minutos}}.'
+        envio_falhou: 'Não conseguimos enviar o código ao seu e-mail. Tente reenviar ou use um código de recuperação.'
         # A janela do código (desenho 10 - Login - VS 11.12.26, BJ2FA.pedir).
         janela:
             titulo: Verificação em duas etapas
             sub_senha: Senha conferida. Falta o código do seu aplicativo autenticador.
             sub_google: Conta do Google conferida. Falta o código do seu aplicativo autenticador.
+            sub_senha_email: Senha conferida. Falta o código que enviamos ao seu e-mail.
+            sub_google_email: Conta do Google conferida. Falta o código que enviamos ao seu e-mail.
             sub: Mais um passo para confirmar que é você.
             texto_codigo: Abra o aplicativo autenticador e digite o código de seis dígitos da conta do BlueJus.
+            texto_email: 'Enviamos um código de seis dígitos para {destino}. Ele vale por 10 minutos.'
+            reenviar: Reenviar código
             rotulo_codigo: CÓDIGO DE SEIS DÍGITOS
             texto_recuperacao: Digite um dos códigos de recuperação que você guardou ao ativar a verificação. Cada código serve uma vez.
             rotulo_recuperacao: CÓDIGO DE RECUPERAÇÃO
@@ -166,6 +176,9 @@ entrada:
             troca_em_um: O código troca em 1 segundo.
             usar_recuperacao: 'Não estou com o celular: usar código de recuperação'
             voltar_ao_codigo: Voltar ao código do aplicativo
+            voltar_ao_codigo_email: Voltar ao código do e-mail
+            reenviar_em: 'Você pode pedir outro código em {segundos} s.'
+            sem_reenvio: 'Você já pediu todos os códigos desta entrada. Use o último que chegou ou um código de recuperação.'
         passo:
             recuperar: Recuperar senha
             enviar_codigo: Enviar código
