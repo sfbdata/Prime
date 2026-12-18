@@ -118,6 +118,11 @@ class MensagemDoWhatsapp implements TenantAware
     #[ORM\Column(name: 'criada_em', type: 'datetime_immutable')]
     private \DateTimeImmutable $criadaEm;
 
+    /** O modelo aprovado que a mensagem usou (fora da janela, só modelo: §9 O2). O texto guardado é o já preenchido. */
+    #[ORM\ManyToOne(targetEntity: ModeloDoWhatsapp::class)]
+    #[ORM\JoinColumn(name: 'modelo_id', nullable: true, onDelete: 'SET NULL')]
+    private ?ModeloDoWhatsapp $modelo = null;
+
     private function __construct(
         ConversaDoWhatsapp $conversa,
         ?AtendimentoDoWhatsapp $atendimento,
@@ -222,6 +227,18 @@ class MensagemDoWhatsapp implements TenantAware
         $mensagem->situacao = SituacaoDaMensagem::Pendente;
         $mensagem->autor = $autor;
         $mensagem->encaminhadaDe = $encaminhadaDe;
+
+        return $mensagem;
+    }
+
+    /**
+     * Mensagem automática (boas-vindas ou aviso de ausência, C10 e C11): sai como texto do escritório, sem autor, e
+     * segue para a Meta pela mesma fila das respostas.
+     */
+    public static function automatica(ConversaDoWhatsapp $conversa, ?AtendimentoDoWhatsapp $atendimento, string $texto, \DateTimeImmutable $agora): self
+    {
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Texto, self::textoValido($texto), null, $agora, $agora);
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
 
         return $mensagem;
     }
@@ -366,6 +383,29 @@ class MensagemDoWhatsapp implements TenantAware
     }
 
     /**
+     * Um modelo que o escritório manda ao cliente, pendente até a Meta aceitar. `texto` é o corpo já preenchido, para
+     * a conversa mostrar o que o cliente recebeu.
+     */
+    public static function modeloEnviado(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        ModeloDoWhatsapp $modelo,
+        string $texto,
+        ?User $autor,
+        \DateTimeImmutable $agora,
+    ): self {
+        if ($modelo->getTenant() !== $conversa->getTenant()) {
+            throw new \InvalidArgumentException('O modelo é de outro escritório.');
+        }
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Modelo, $texto, null, $agora, $agora);
+        $mensagem->modelo = $modelo;
+        $mensagem->autor = $autor;
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+
+        return $mensagem;
+    }
+
+    /**
      * Aplica o carimbo que a Meta mandou (enviada, entregue, lida, falha), só para a frente: o carimbo atrasado de
      * "entregue" não desfaz o "lida" que chegou antes. Devolve se mudou alguma coisa.
      */
@@ -498,6 +538,12 @@ class MensagemDoWhatsapp implements TenantAware
         return $this->deSeguranca;
     }
 
+    /** A mensagem traz um código com cara de código do dia (F64): a tela mostra se confere, venceu ou é golpe. */
+    public function marcarDeSeguranca(): void
+    {
+        $this->deSeguranca = true;
+    }
+
     public function getApagadaEm(): ?\DateTimeImmutable
     {
         return $this->apagadaEm;
@@ -506,6 +552,11 @@ class MensagemDoWhatsapp implements TenantAware
     public function getApagadaPor(): ?User
     {
         return $this->apagadaPor;
+    }
+
+    public function getModelo(): ?ModeloDoWhatsapp
+    {
+        return $this->modelo;
     }
 
     public function getCriadaEm(): \DateTimeImmutable

@@ -585,7 +585,7 @@ menos as funções de administrador, mais as partes de outros módulos que a dec
 comum nos quatro módulos (51 de leitura, 136 de gravação), mais 13 de administrador (seção 5 dele) e 24 de outros módulos
 que aparecem dentro da pasta (seção 1.13 dele).
 
-**17 ferramentas, não 187** (mais as quatro só do Master, 6.9). Clientes de I.A. escolhem pior com dezenas de ferramentas (inventário, seção 6, item 9), então
+**17 ferramentas, não 187** (mais as quatro só do Master, 6.9, e as sete do WhatsApp, 6.10). Clientes de I.A. escolhem pior com dezenas de ferramentas (inventário, seção 6, item 9), então
 as ações se agrupam pelo que o advogado pede, com um parâmetro `acao`. Duas regras dos clientes decidem o corte:
 
 - **Leitura e gravação nunca na mesma ferramenta.** O diretório da Anthropic exige `title` e as anotações em toda
@@ -730,7 +730,7 @@ esse passe entre as funções de administrador ("Ver e mexer em qualquer pasta, 
 no piloto isso pesa já, porque o Farlei é Master. Pela decisão 14.b, o teto vale **mesmo para Master e primário**, em
 quatro partes:
 
-1. **Lista fechada.** Só existem as 17 ferramentas desta seção (21 com as quatro do Master, 6.9, que são a exceção da decisão 34), e nenhuma ação delas chama um UseCase da lista de
+1. **Lista fechada.** Só existem as 17 ferramentas desta seção (21 com as quatro do Master, 6.9, que são a exceção da decisão 34; 28 com as sete do WhatsApp, 6.10), e nenhuma ação delas chama um UseCase da lista de
    administrador da 6.1. Teste de arquitetura: nenhuma classe do conector depende desses UseCases, e ferramenta nova sem
    linha na tabela da 6.6 (ou da 6.9, para as do Master) derruba o teste.
 2. **Modo do conector: sem os bypasses, para a pessoa do token.** Um serviço por requisição (nome sugerido `ModoDoConector`,
@@ -1601,6 +1601,49 @@ ação pela tela sai com a rota do controller; criar campanha, ligar automação
 não gravam sem a confirmação; criar campanha com corpo livre recusa, e com o modelo mudado entre propor e confirmar
 também; o resumo da proposta traz o corpo do modelo; com `ChaveDasCampanhas::ligada()` falso, criar campanha recusa; o
 teste de arquitetura da 6.3 (item 1) aceita as quatro ferramentas pela tabela da 6.9.
+
+### 6.10 WhatsApp (PR 2.8 da spec whatsapp-api-oficial-1812)
+
+**Origem:** a spec `whatsapp-api-oficial-1812.md`, PR 2.8, e o desenho 22 do WhatsApp (`docs/design/whatsapp-17-12-26/`,
+lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, todas na tabela da 6.3 (item 1) com o módulo
+`whatsapp`, sem abas, e a chave `whatsapp` do Master (`TabelaDeAbaEChave`, ação `unica`). `exportar_registro` e
+`vincular_pasta` ficam para o PR 2.8b.
+
+| Ferramenta | Tipo | O que faz |
+|---|---|---|
+| `ler_conversas` | Leitura | Lista só as conversas que a pessoa vê (B4), com filtros simples (os chips da central). |
+| `ler_conversa` | Leitura | O histórico de uma conversa, com as notas internas e os anexos (só nome, tipo e tamanho). |
+| `buscar_mensagens` | Leitura | Busca por texto, contato (só pelo nome), arquivo ou período, só nas conversas visíveis. |
+| `resumir_atendimento` | Leitura | Não chama a I.A. do BlueJus: devolve os dados do atendimento atual e uma instrução curta para o cliente de I.A. resumir. |
+| `rascunhar_resposta` | Leitura | Confere o texto e diz se a janela de 24 horas deixa enviar; não grava nada. |
+| `registrar_nota_interna` | Gravação | Grava a nota direto, pelo `EscreverNotaInternaUseCase`. |
+| `enviar_mensagem` | Gravação | Sempre proposta (6.7); a confirmação põe a mensagem na fila pelo `ResponderConversaUseCase`. |
+
+**Regras das sete:**
+
+1. **Antes de qualquer consulta**, a `GuardaDaAcaoDoConector::exigir` (chave desligada: "função desligada"; sem o módulo:
+   "sem permissão") e o `PortaoDasConversasParaAIa` (escritório não liberado pelo Master, ou o Master sem vínculo de
+   membro, B5: recusa com a mesma frase fixa, sem dizer se a conversa existe). Escritório e pessoa vêm só da chamada.
+2. **B4:** conversa de outro escritório ou fora do alcance da pessoa é "não encontrado". Pelo conector o primário não tem
+   o passe (6.3, item 2): vê como colaborador.
+3. **Segredo de justiça:** conversa ligada a pasta em segredo sai das listas e da busca (só a contagem aparece); por id,
+   toda ferramenta recusa com "em segredo".
+4. **Dado do contato:** do contato sai só o primeiro nome; o telefone nunca sai e a busca não procura por ele. Todo texto
+   passa pela `ProtecaoDoTextoDoChat` (máscara de CPF e afins). Do anexo saem só nome, tipo, tamanho e situação, nunca o
+   endereço nem o conteúdo. A pasta ligada aparece só para quem a vê.
+5. **Teto de 50 mil caracteres** (6.2): as listas paginam (`ler_conversas` olha as 300 mais recentes, como a central, e
+   diz `cortada` quando há mais); o histórico pagina do fim (página 1 = as mais novas); o resumo
+   leva as mensagens mais novas que cabem e conta as que ficaram de fora.
+6. **Gravação:** as duas exigem o escopo `mcp:escrita`. Conversa conduzida por outra pessoa recusa com frase fixa (a
+   mesma regra da central). `enviar_mensagem` confere a janela de 24 horas (`GuardaDeEnvioDoWhatsapp::motivoParaTexto`)
+   antes de propor; o resumo da proposta mostra o primeiro nome do contato e o texto mascarado. O `reconferir` repete o
+   portão, o B4, o "outro responsável", a guarda de envio e o segredo; a janela que fechou entre propor e confirmar recusa
+   com o texto da central.
+
+**Testes:** `tests/Conector/Integration/WhatsappNoConectorLeituraTest.php` e `WhatsappNoConectorGravacaoTest.php`
+(caminho feliz, B4, sem módulo, chave desligada, escritório não liberado, Master de fora, outro escritório, segredo, nota
+no histórico, anexo sem endereço, rascunho sem gravar e com a janela fechada, proposta e confirmação com a fila,
+reconferência com a janela fechada, nota gravada).
 
 ---
 

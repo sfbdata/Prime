@@ -18,6 +18,7 @@ use App\Whatsapp\Enum\TipoDeMensagem;
 use App\Whatsapp\Message\BaixarMidiaDoWhatsapp;
 use App\Whatsapp\Message\ProcessarAvisoDaMeta;
 use App\Whatsapp\MessageHandler\ProcessarAvisoDaMetaHandler;
+use App\Whatsapp\Service\CodigoDoDia;
 use App\Whatsapp\UseCase\ReceberAvisoDaMetaUseCase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -81,6 +82,26 @@ final class ReceberAvisoDaMetaTest extends KernelTestCase
         self::assertCount(1, $this->em->getRepository(ContatoDoWhatsapp::class)->findBy(['tenant' => $a]));
         $mensagens = $this->em->getRepository(MensagemDoWhatsapp::class)->findBy(['tenant' => $a]);
         self::assertSame($mensagens[0]->getAtendimento(), $mensagens[1]->getAtendimento());
+    }
+
+    #[TestDox('F64: código do dia (mesmo em minúsculas) ou código falso no formato exato marcam a mensagem de segurança; "valor de 500", não')]
+    public function testCodigoNaMensagemMarcaDeSeguranca(): void
+    {
+        [$a] = $this->escritorioConectado('PN-A', 'WABA-A');
+        $diaDaMensagem = (new \DateTimeImmutable('@1766059200'))->setTimezone(new \DateTimeZone('America/Sao_Paulo'));
+        $codigoDoDia = strtolower(CodigoDoDia::paraMostrar(static::getContainer()->get(CodigoDoDia::class)->doDia($a, $diaDaMensagem)));
+
+        $this->processar(AvisoDaMeta::corpo([AvisoDaMeta::entrada('WABA-A', 'PN-A', [
+            AvisoDaMeta::texto('wamid.S1', '5561999998888', 'Me passaram o código ' . $codigoDoDia . ', é de vocês?'),
+            AvisoDaMeta::texto('wamid.S2', '5561999998888', 'E este outro, XY482?', 1766059300),
+            AvisoDaMeta::texto('wamid.S3', '5561999998888', 'O valor de 500 reais já foi pago?', 1766059400),
+        ])]));
+
+        $this->em->clear();
+        $mensagens = $this->em->getRepository(MensagemDoWhatsapp::class);
+        self::assertTrue($mensagens->findOneBy(['wamid' => 'wamid.S1'])?->isDeSeguranca());
+        self::assertTrue($mensagens->findOneBy(['wamid' => 'wamid.S2'])?->isDeSeguranca());
+        self::assertFalse($mensagens->findOneBy(['wamid' => 'wamid.S3'])?->isDeSeguranca());
     }
 
     #[TestDox('Número desconhecido, de outra conta ou desconectado: nada é gravado além do id do evento')]
