@@ -241,7 +241,20 @@
   function fecharEdicao() {
     $('[data-painel-edicao]').hidden = true;
   }
+  // Trocar o telefone muda para onde vão as próximas mensagens: pede confirmação antes (confirm, como no desenho 22).
+  function confirmaTrocaDeTelefone() {
+    const d = estado.dados;
+    const digitos = function (t) { return String(t || '').replace(/\D/g, ''); };
+    const novo = $('[data-painel-tel]').value;
+    if (!d || digitos(novo) === digitos(d.contato.telefone)) {
+      return true;
+    }
+    return confirm('Trocar o telefone do contato para ' + novo.trim() + '?\n\nAs próximas mensagens desta conversa vão para o número novo. A troca fica registrada na conversa e na auditoria do WhatsApp.');
+  }
   function salvarEdicao() {
+    if (!confirmaTrocaDeTelefone()) {
+      return;
+    }
     const id = estado.convId;
     const bt = $('[data-painel-salvar]');
     bt.disabled = true;
