@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B10 decididas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B11 decididas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -435,7 +435,7 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 2.7 | M1.2 | "Perguntar ao Claude" pela cadeia da IA que já existe, com a versão nova do aceite (pacote jurídico) | nenhuma |
 | 3.1 | M1.3 | Aba **Envios**: público, modelo, prévia, KPIs, fora da lista, teste, agendar, importar e exportar contatos, fila com ritmo e cota | M6: campanha, campanha_destino |
 | 4.1 | M1.4 | Conformidade: qualidade e limite vindos da Meta (`account_update`, `phone_number_quality_update`, situação dos modelos), coletor de backup, teste de arquitetura que obriga o coletor | nenhuma |
-| 5.1 | M1.5 | Código do dia, modal de verificação (F120), detecção do código nas mensagens (F64) | nenhuma |
+| 5.1 | M1.5 | Código do dia, modal de verificação (F120), detecção do código nas mensagens (F64); texto único da B11 na boas-vindas e no aviso de segurança, com teste de que "não pedimos código" saiu | nenhuma |
 | 5.2 | M1.5 | Aba **Alerta** e "Escolher quem recebe" (F121, F122), modelos de alerta | M7: modelo_de_alerta |
 
 As etapas E1 a E7 do inventário cabem aqui: E1 = 1.1 e parte do 2.1 (trilha); E2 = 1.2 e 2.1; E3 = 2.2, 2.3 e 2.5; E4 = 2.4 e 2.6; E5 = 3.1; E6 = 5.1 e 5.2; E7 = 2.7.
@@ -536,6 +536,10 @@ Uma por vez, nesta ordem. Recomendação primeiro.
 11. **Texto do código do dia.** A boas-vindas diz "não pedimos código" e o aviso de segurança pede o código. Recomendo:
     "Nunca pedimos senha ou código de banco. O código do dia serve só para você conferir que é o escritório." (confirmar
     com o Farlei).
+    **Aprovada pelo Samuel em 18/12:** o texto único, na boas-vindas e no aviso de segurança, é "Nunca pedimos senha
+    ou código de banco. O código do dia serve só para você conferir que é o escritório." O PR 5.1 leva um teste de que
+    o texto antigo ("não pedimos código") saiu. O padrão da boas-vindas na `whatsapp_configuracao` já nasce com o
+    texto novo no PR 1.1.
 12. **IA lendo conversas.** "Perguntar ao Claude" e as 9 ferramentas MCP do JS (que a tela não mostra). Recomendo: só
     "Perguntar ao Claude", depois da versão nova do aceite da IA (pacote jurídico); as ferramentas MCP ficam para outra
     frente.
