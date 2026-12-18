@@ -490,6 +490,10 @@ final class PurgarEscritorioUseCase
         // antes da conexão; os arquivos saem com o diretório do escritório (`uploads/pastas/whatsapp/<tenantId>/`): a
         // categoria é isolada. A trilha e os ids de aviso recebidos saem junto (nenhum dos dois guarda texto de mensagem).
         ['whatsapp_trilha', 'tenant_id = :tenant'],
+        // PR 2.6: o registro exportado e o link do pacote apontam para a conversa (CASCADE), mas a FK de tenant é NO ACTION.
+        // O PDF sai com o diretório do escritório, como os anexos.
+        ['whatsapp_registro_exportado', 'tenant_id = :tenant'],
+        ['whatsapp_link_de_download', 'tenant_id = :tenant'],
         ['whatsapp_anexo', 'tenant_id = :tenant'],
         ['whatsapp_mensagem', 'tenant_id = :tenant'],
         ['whatsapp_atendimento', 'tenant_id = :tenant'],
