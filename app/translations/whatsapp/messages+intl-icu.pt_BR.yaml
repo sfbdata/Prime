@@ -41,6 +41,21 @@ whatsapp:
         # PR 2.6: a conversa não existe no escritório ou a pessoa não a vê (B4).
         conversa_nao_encontrada: Conversa não encontrada.
         em_andamento: Outro aceite deste escritório acabou de ser registrado. Recarregue a página para ver a conexão.
+        # Atendimento da central (PR 2.3): ações da conversa, etiquetas e respostas rápidas.
+        nao_encontrado: Não encontrado. A lista pode estar desatualizada; recarregue a página.
+        so_primario_edita: Só o usuário primário do escritório cria, edita e exclui respostas rápidas.
+        atendimento_finalizado: Este atendimento já foi finalizado.
+        atendimento_aberto: Este atendimento já está aberto.
+        transferir_quem: Escolha alguém da equipe com acesso ao WhatsApp.
+        transferir_mesmo: A conversa já está com essa pessoa.
+        etiqueta_nome: O nome da etiqueta precisa ter de 1 a 40 caracteres.
+        etiqueta_em_andamento: Outra pessoa acabou de criar esta etiqueta. Abra as etiquetas de novo para marcar a conversa.
+        atendimento_de_outro: Este atendimento está com outra pessoa da equipe. Só o usuário primário assume, transfere, finaliza ou arquiva o atendimento de outra pessoa.
+        ja_assumida: Outra pessoa da equipe assumiu este atendimento agora. Atualize a lista para ver quem está com ele.
+        resposta_atalho: 'O atalho começa com / e tem de 2 a 30 caracteres: letras minúsculas, números, - e _.'
+        resposta_atalho_repetido: Já existe uma resposta rápida com este atalho.
+        resposta_titulo: O título precisa ter de 1 a 80 caracteres.
+        resposta_texto: Escreva o texto da resposta, com até 4096 caracteres.
     # PR 2.6: a folha do PDF "Registro de atendimento por WhatsApp" (desenho 22, T7; inventário 1734 a 1741).
     registro:
         titulo: Registro de atendimento por WhatsApp

@@ -1,7 +1,8 @@
-/* WhatsApp, Central de atendimento (PR 2.2). Valores copiados do <style> do desenho
+/* WhatsApp, Central de atendimento (PR 2.2 e 2.3). Valores copiados do <style> do desenho
    docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html, com os nomes de classe do desenho, todos sob
-   `.wa-tela`. Reaproveita do whatsapp.css (1.1): waC, waAviso, waB1, waNota. Fora do 2.2 (outros PRs): painel Dados
-   do contato, engrenagem, menus de conversa e de mensagem, emoji, etiquetas, "digitando", selo do codigo do dia. */
+   `.wa-tela`. Reaproveita do whatsapp.css (1.1): waC, waH, waAviso, waB1, waIn, waL, waNota. O 2.3 traz a engrenagem,
+   o menu da conversa, os tres pontinhos e a janela `mdTem` (fim do arquivo). Fora (outros PRs): painel Dados do
+   contato, menu de mensagem, emoji, "digitando", selo do codigo do dia. */
 
 .wa-tela [hidden] { display:none !important; }
 
@@ -177,3 +178,39 @@
 .wa-tela .waDig::after { content:"▪▪▪"; margin-left:4px; letter-spacing:1px; animation:waPisca 1.1s steps(3) infinite; }
 @keyframes waPisca { 0% { opacity:.25; } 50% { opacity:1; } 100% { opacity:.25; } }
 @media (prefers-reduced-motion:reduce) { .wa-tela .waDigIc, .wa-tela .waDig::after { animation:none; } }
+
+/* PR 2.3: botao secundario, campo de texto e itens de menu do desenho (L111-113, L132, L192-193, L204) */
+.wa-tela .waB2 { height:34px; padding:0 12px; border:1px solid #d3dde4; border-radius:3px; background:#fff; color:#12242f; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.wa-tela .waB2:hover { border-color:#0a6fa0; color:#0a6fa0; }
+.wa-tela .waTa { width:100%; box-sizing:border-box; min-height:62px; border:1px solid #d3dde4; border-radius:3px; padding:8px 9px; font:inherit; font-size:13px; resize:vertical; }
+.wa-tela .waMenuIt.waMenuMas { background:#e9f3fb; }
+.wa-tela .waMenuIt.waMenuMas:hover { background:#d9ecf8; }
+.wa-tela .waMenuSep { border-top:1px solid #eef3f6; margin:4px 0; padding-top:4px; }
+.wa-tela .waMenuItT { flex:1; overflow:hidden; text-overflow:ellipsis; }
+.wa-tela .waMenuIt i.waMenuCad { font-size:11px; width:auto; color:#0a6fa0; }
+
+/* Engrenagem (L309-312: menu em top 44px, right 6px) e menu da conversa (L615-618: camada z 120, menu fixo z 121) */
+.wa-tela .waMenuCfg { top:44px; right:6px; }
+.wa-tela .waCaptCv { z-index:120; }
+.wa-tela .waMenuCv { position:fixed; z-index:121; right:auto; bottom:auto; }
+
+/* Janela do desenho (`mdTem`, L686-697): fundo, caixa, subtitulo, opcoes e rodape */
+.wa-tela .waMdFundo { position:fixed; inset:0; background:rgba(8,24,34,.55); z-index:200; display:flex; align-items:center; justify-content:center; padding:18px; }
+.wa-tela .waMdCaixa { width:min(520px, 100%); max-height:86vh; overflow:auto; }
+.wa-tela .waMdCorpo { padding:14px 16px; }
+.wa-tela .waMdSub { font-size:13px; color:#5b7383; margin-bottom:10px; }
+.wa-tela .waMdOpc { width:100%; height:auto; padding:9px 11px; text-align:left; margin-bottom:7px; display:block; }
+.wa-tela .waMdOpc div { font-size:12px; color:#5b7383; }
+.wa-tela .waMdPe { display:flex; justify-content:flex-end; margin-top:6px; }
+.wa-tela .waMdCorpo .waAviso { margin:0 0 8px; }
+
+/* Sem desenho (B9: editar resposta rapida so o primario; lista do atalho / na caixa), com os tokens do desenho */
+.wa-tela .waRapLin { display:flex; gap:4px; align-items:flex-start; }
+.wa-tela .waRapLin .waMdOpc { flex:1; min-width:0; }
+.wa-tela .waRapForm { border:1px solid #e6edf2; border-radius:3px; background:#f8fbfd; padding:10px 11px; margin-bottom:7px; }
+.wa-tela .waRapForm .waIn, .wa-tela .waRapForm .waTa, .wa-tela .waRapForm .waNota { display:block; margin-bottom:8px; }
+.wa-tela .waRapAcoes { display:flex; gap:7px; }
+.wa-tela .waRapAcoes .waB1 { height:34px; font-size:13px; }
+.wa-tela .waMenuBarra { top:auto; bottom:46px; right:auto; left:39px; max-height:260px; overflow-y:auto; }
+.wa-tela .waMenuItOn { background:#eef3f6; color:#0a6fa0; }
+.wa-tela .waMenuItOn i { color:#0a6fa0; }

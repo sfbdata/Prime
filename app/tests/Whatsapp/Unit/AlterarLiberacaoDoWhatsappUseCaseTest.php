@@ -9,13 +9,17 @@ use App\Entity\Tenant\Tenant;
 use App\Repository\TenantRepository;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Exception\EscritorioNaoEncontradoException;
 use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
+use App\Whatsapp\Repository\RespostaRapidaDoWhatsappRepository;
+use App\Whatsapp\Service\RespostasRapidasPadrao;
 use App\Whatsapp\UseCase\AlterarLiberacaoDoWhatsappUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
@@ -24,12 +28,14 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  */
 #[CoversClass(AlterarLiberacaoDoWhatsappUseCase::class)]
 #[CoversClass(EscritorioNaoEncontradoException::class)]
+#[CoversClass(RespostasRapidasPadrao::class)]
 final class AlterarLiberacaoDoWhatsappUseCaseTest extends TestCase
 {
     private const ID_DO_ESCRITORIO = 7;
 
     private TenantRepository&MockObject $tenants;
     private ConfiguracaoDoWhatsappRepository&MockObject $configuracoes;
+    private RespostaRapidaDoWhatsappRepository&MockObject $respostas;
     private EscopoDeAuditoriaDePlataforma $escopo;
     private Tenant $tenant;
     private User $master;
@@ -41,13 +47,14 @@ final class AlterarLiberacaoDoWhatsappUseCaseTest extends TestCase
         $this->tenants = $this->createMock(TenantRepository::class);
         $this->tenants->method('find')->willReturnCallback(fn (mixed $id): ?Tenant => $id === self::ID_DO_ESCRITORIO ? $this->tenant : null);
         $this->configuracoes = $this->createMock(ConfiguracaoDoWhatsappRepository::class);
+        $this->respostas = $this->createMock(RespostaRapidaDoWhatsappRepository::class);
         $this->escopo = new EscopoDeAuditoriaDePlataforma();
         $this->master = (new User())->setRoles(['ROLE_SUPER_ADMIN']);
     }
 
     private function sut(): AlterarLiberacaoDoWhatsappUseCase
     {
-        return new AlterarLiberacaoDoWhatsappUseCase($this->tenants, $this->configuracoes, $this->escopo);
+        return new AlterarLiberacaoDoWhatsappUseCase($this->tenants, $this->configuracoes, $this->escopo, new RespostasRapidasPadrao($this->respostas, new MockClock()));
     }
 
     #[TestDox('escritório sem configuração: ela nasce aqui, liberada, e é gravada no escopo de auditoria do escritório alterado')]
@@ -62,8 +69,14 @@ final class AlterarLiberacaoDoWhatsappUseCaseTest extends TestCase
             $contaDoEscopo = $this->escopo->estaLigado() ? $this->escopo->contaAlvo() : 'fora do escopo';
         });
 
+        $semeadas = [];
+        $this->respostas->expects($this->exactly(5))->method('salvar')->willReturnCallback(static function (RespostaRapidaDoWhatsapp $r) use (&$semeadas): void {
+            $semeadas[] = $r->getAtalho();
+        });
+
         $this->sut()->executar(self::ID_DO_ESCRITORIO, true, $this->master);
 
+        self::assertSame(['/documentos', '/recebido', '/andamento', '/reuniao', '/bemvindo'], $semeadas, 'as cinco do desenho, na ordem, quando a configuração nasce');
         self::assertInstanceOf(ConfiguracaoDoWhatsapp::class, $salva);
         self::assertSame($this->tenant, $salva->getTenant());
         self::assertTrue($salva->isLiberadoPeloMaster());
@@ -71,13 +84,14 @@ final class AlterarLiberacaoDoWhatsappUseCaseTest extends TestCase
         self::assertFalse($this->escopo->estaLigado(), 'o escopo fecha depois de gravar');
     }
 
-    #[TestDox('configuração existente liberada: bloquear grava a mesma linha, sem criar outra')]
+    #[TestDox('configuração existente liberada: bloquear grava a mesma linha, sem criar outra nem semear as respostas de novo')]
     public function testBloqueiaAExistente(): void
     {
         $existente = new ConfiguracaoDoWhatsapp($this->tenant);
         $existente->liberarPeloMaster();
         $this->configuracoes->method('doEscritorioParaOMaster')->with($this->tenant)->willReturn($existente);
         $this->configuracoes->expects($this->once())->method('salvar')->with($existente, true);
+        $this->respostas->expects($this->never())->method('salvar');
 
         $this->sut()->executar(self::ID_DO_ESCRITORIO, false, $this->master);
 

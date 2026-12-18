@@ -19,7 +19,8 @@ use Psr\Clock\ClockInterface;
  * A lista da central (PR 2.2), consultada a cada 5 segundos (A11): as conversas que a pessoa vê (B4), os KPIs e os
  * contadores dos chips contados no banco sobre todas elas (sem teto), e só as 300 primeiras carregadas, na ordem do
  * desenho. Com busca, também os
- * quatro grupos de resultados (conversas, mensagens, documentos, fotos e vídeos).
+ * quatro grupos de resultados (conversas, mensagens, documentos, fotos e vídeos). PR 2.3: as arquivadas entram só com
+ * "Mostrar arquivadas", e os contadores trazem também um chip por etiqueta usada (`etq:<id>`), contado no banco.
  */
 final readonly class ListarConversasDaCentralUseCase
 {
@@ -46,16 +47,16 @@ final readonly class ListarConversasDaCentralUseCase
     /**
      * @return array<string, mixed>
      */
-    public function executar(User $usuario, Tenant $tenant, ?string $termo): array
+    public function executar(User $usuario, Tenant $tenant, ?string $termo, bool $comArquivadas = false): array
     {
-        $ids = $this->visibilidade->idsVisiveis($this->conversas->consultaDaCentral($tenant), 'c', $usuario, $tenant);
+        $ids = $this->visibilidade->idsVisiveis($this->conversas->consultaDaCentral($tenant, $comArquivadas), 'c', $usuario, $tenant);
         $contagem = $this->conversas->contagemDaCentral($tenant, $ids, $usuario);
         $termo = trim(mb_substr((string) $termo, 0, self::TAMANHO_DA_BUSCA));
 
         return [
             'agora' => $this->relogio->now()->format(\DATE_ATOM),
             'kpis' => self::escolher($contagem, self::KPIS),
-            'contadores' => self::escolher($contagem, self::CHIPS),
+            'contadores' => [...self::escolher($contagem, self::CHIPS), ...$this->conversas->contagemPorEtiqueta($tenant, $ids)],
             'conversas' => $this->itens($usuario, $tenant, \array_slice($ids, 0, self::LIMITE_DA_LISTA)),
             'busca' => '' === $termo ? null : $this->busca->buscar($tenant, $usuario, $ids, $termo),
         ];
@@ -74,7 +75,7 @@ final readonly class ListarConversasDaCentralUseCase
             return [];
         }
         /** @var list<ConversaDoWhatsapp> $conversas */
-        $conversas = $this->conversas->consultaDaCentral($tenant)->andWhere('c.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->getResult();
+        $conversas = $this->conversas->consultaDaCentral($tenant, true)->andWhere('c.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->getResult();
         $direcoes = $this->mensagens->direcaoDaUltima($tenant, $ids);
         $digitando = $this->digitando->porConversa($tenant, $usuario);
         $naoLidas = $this->mensagens->naoLidasPorConversa($tenant, array_values(array_map(

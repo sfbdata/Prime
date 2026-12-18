@@ -12,11 +12,14 @@ use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Exception\EscritorioNaoEncontradoException;
 use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
+use App\Whatsapp\Service\RespostasRapidasPadrao;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * O Master libera (ou bloqueia) o WhatsApp para UM escritório (spec whatsapp-api-oficial-1812, A17). Liberar não liga
- * nada sozinho: só abre a tela de conexão para o escritório. Sem linha de configuração, ela nasce aqui.
+ * nada sozinho: só abre a tela de conexão para o escritório. Sem linha de configuração, ela nasce aqui, com as cinco
+ * respostas rápidas padrão ({@see RespostasRapidasPadrao}, PR 2.3); a configuração que já existe não ganha as respostas de
+ * novo (o escritório pode ter apagado alguma). O "Liberar todos" passa por aqui, escritório a escritório.
  *
  * Escritório inexistente, suspenso ou excluído: {@see EscritorioNaoEncontradoException} (404). A auditoria vai para o
  * escritório alterado, não para o da sessão do Master.
@@ -27,6 +30,7 @@ final class AlterarLiberacaoDoWhatsappUseCase
         private readonly TenantRepository $tenants,
         private readonly ConfiguracaoDoWhatsappRepository $configuracoes,
         private readonly EscopoDeAuditoriaDePlataforma $escopoDePlataforma,
+        private readonly RespostasRapidasPadrao $respostasPadrao,
     ) {
     }
 
@@ -45,7 +49,11 @@ final class AlterarLiberacaoDoWhatsappUseCase
 
     private function gravar(Tenant $tenant, bool $liberado): void
     {
-        $configuracao = $this->configuracoes->doEscritorioParaOMaster($tenant) ?? new ConfiguracaoDoWhatsapp($tenant);
+        $configuracao = $this->configuracoes->doEscritorioParaOMaster($tenant);
+        if ($configuracao === null) {
+            $configuracao = new ConfiguracaoDoWhatsapp($tenant);
+            $this->respostasPadrao->semear($tenant);
+        }
         if ($liberado) {
             $configuracao->liberarPeloMaster();
         } else {
