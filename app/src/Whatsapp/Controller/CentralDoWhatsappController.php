@@ -19,6 +19,7 @@ use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\LiberacaoDoWhatsappNoEscritorio;
 use App\Whatsapp\Service\MasterNaoLeConversas;
 use App\Whatsapp\UseCase\AbrirConversaDaCentralUseCase;
+use App\Whatsapp\UseCase\EnviarMensagemDeSegurancaUseCase;
 use App\Whatsapp\UseCase\EscreverNotaInternaUseCase;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
 use App\Whatsapp\UseCase\MarcarConversaLidaUseCase;
@@ -103,11 +104,30 @@ final class CentralDoWhatsappController extends AbstractController
         }
         // Por pessoa e conversa (config/packages/whatsapp_central.yaml): o limite vem depois do token, para o pedido
         // forjado não gastar a cota de quem é atacado.
-        if (!$this->whatsappResponderLimiter->create($usuario->getId() . '-' . $id)->consume()->isAccepted()) {
+        if ($this->passouDoLimite($usuario, $id)) {
             return self::erro('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         return $this->escrever(static fn () => $responder->executar($usuario, $tenant, $id, self::texto($corpo)), $apresentacao);
+    }
+
+    /**
+     * "Enviar nesta conversa" e "Enviar aviso ao cliente" do modal do código do dia (F120): `tipo` é `orientacao` (com o
+     * `resultado` da conferência) ou `aviso`. O texto sai do servidor; o limite é o mesmo da resposta comum.
+     */
+    #[Route('/conversas/{id}/seguranca', name: 'whatsapp_central_seguranca', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function seguranca(int $id, Request $request, EnviarMensagemDeSegurancaUseCase $enviar, ApresentacaoDaCentral $apresentacao): JsonResponse
+    {
+        [$usuario, $tenant] = $this->assertAcesso();
+        $corpo = $this->corpo($request);
+        if (null === $corpo) {
+            return $this->sessaoExpirada();
+        }
+        if ($this->passouDoLimite($usuario, $id)) {
+            return self::erro('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        return $this->escrever(static fn () => $enviar->executar($usuario, $tenant, $id, self::texto($corpo, 'tipo'), self::texto($corpo, 'resultado')), $apresentacao);
     }
 
     #[Route('/conversas/{id}/nota', name: 'whatsapp_central_nota', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -173,15 +193,21 @@ final class CentralDoWhatsappController extends AbstractController
     }
 
     /**
-     * O texto do corpo JSON. Outro tipo (lista, número) vale como vazio, e o UseCase recusa com 422.
+     * Um campo de texto do corpo JSON (por padrão, `texto`). Outro tipo (lista, número) vale como vazio, e o UseCase
+     * recusa com 422.
      *
      * @param array<mixed> $corpo
      */
-    private static function texto(array $corpo): string
+    private static function texto(array $corpo, string $campo = 'texto'): string
     {
-        $texto = $corpo['texto'] ?? null;
+        $texto = $corpo[$campo] ?? null;
 
         return \is_string($texto) ? $texto : '';
+    }
+
+    private function passouDoLimite(User $usuario, int $conversaId): bool
+    {
+        return !$this->whatsappResponderLimiter->create($usuario->getId() . '-' . $conversaId)->consume()->isAccepted();
     }
 
     private function sessaoExpirada(): JsonResponse

@@ -10,6 +10,8 @@
     Os ganchos do PR 1.2 entram por include opcional: `_cadastro_meta` junto do botão F13 e `_aba_conexao` com o
     número conectado.
     PR 2.2: com o número conectado, a central de atendimento (`_central`, com a aba Conexão dentro dela).
+    Código do dia na central (F09 no topo, F54 no cabeçalho da conversa, F64 no balão, os envios do F120): o botão do
+    topo abre o modal `_codigo_do_dia` (PR 5.1); o código do botão vem pelo JS, nunca no HTML.
     Contexto: `central` (DadosDaCentralParaATela, nulo sem conexão ou para o Master que não é membro), `tela` (TelaDoWhatsappOutput), `termos` (chaves das 4 declarações), `erro`, `numero`, `termosMarcados`.
 #}
 
@@ -20,7 +22,7 @@
 {% block stylesheets %}
 {{ parent() }}
 <link rel="stylesheet" href="{{ asset('css/whatsapp.css') }}">
-{% if central %}<link rel="stylesheet" href="{{ asset('css/whatsapp-central.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-modelos.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-registro.css') }}">{% endif %}
+{% if central %}<link rel="stylesheet" href="{{ asset('css/whatsapp-central.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-codigo-do-dia.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-modelos.css') }}"><link rel="stylesheet" href="{{ asset('css/whatsapp-registro.css') }}">{% endif %}
 {% endblock %}
 
 {% block body %}
@@ -31,6 +33,9 @@
 <div class="wa-tela" id="whatsapp">
     <div class="waTopo">
         <h1>{{ 'whatsapp.titulo'|trans }}</h1>
+        {% if central %}
+            <button type="button" class="waAud waCod" data-wa-seg-abrir data-wa-cod-topo data-tip="{{ 'whatsapp.codigo_do_dia.botao_dica'|trans }}" title="{{ 'whatsapp.codigo_do_dia.botao_dica'|trans }}"><i class="bi bi-key"></i>{{ 'whatsapp.codigo_do_dia.botao'|trans }} <b data-wa-cod-dia></b></button>
+        {% endif %}
     </div>
 
     {% if tela.semLigar %}
@@ -70,6 +75,7 @@
         </section>
     {% elseif central %}
         {% include 'whatsapp/_central.html.twig' %}
+        {% include 'whatsapp/_codigo_do_dia.html.twig' %}
     {% elseif tela.conectada and tela.ehPrimario %}
         {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
     {% endif %}
@@ -79,5 +85,5 @@
 {% block javascripts %}
 {{ parent() }}
 <script src="{{ asset('js/whatsapp/conectar.js') }}" defer></script>
-{% if central %}<script src="{{ asset('js/central-dica.js') }}" defer></script><script src="{{ asset('js/whatsapp/modelos.js') }}" defer></script><script src="{{ asset('js/whatsapp/registro.js') }}" defer></script><script src="{{ asset('js/whatsapp/central.js') }}" defer></script>{% endif %}
+{% if central %}<script src="{{ asset('js/central-dica.js') }}" defer></script><script src="{{ asset('js/whatsapp/codigo-do-dia.js') }}" defer></script><script src="{{ asset('js/whatsapp/modelos.js') }}" defer></script><script src="{{ asset('js/whatsapp/registro.js') }}" defer></script><script src="{{ asset('js/whatsapp/central.js') }}" defer></script>{% endif %}
 {% endblock %}

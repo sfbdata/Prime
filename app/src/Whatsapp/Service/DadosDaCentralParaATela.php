@@ -39,6 +39,7 @@ final readonly class DadosDaCentralParaATela
             'urlLida' => $this->modelo('whatsapp_central_lida'),
             'urlResponder' => $this->modelo('whatsapp_central_responder'),
             'urlNota' => $this->modelo('whatsapp_central_nota'),
+            'urlSeguranca' => $this->modelo('whatsapp_central_seguranca'),
             'csrf' => $this->csrf->getToken(CentralDoWhatsappController::CSRF)->getValue(),
             'eu' => ['id' => $usuario->getId(), 'nome' => (string) $usuario->getFullName(), 'primario' => $ehPrimario],
             'ehPrimario' => $ehPrimario,

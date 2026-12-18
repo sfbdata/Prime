@@ -3,11 +3,12 @@
     os KPIs, os chips, a conversa, os menus e as janelas a partir do JSON. Marcação e classes do desenho (22 - WhatsApp -
     VS 17.12.26.dc.html, L260-267 splash, L276 abas, L301-429 KPIs e Central, L365-367 menu dos três pontinhos, L615-618
     menu da conversa, L686-697 janela `mdTem`); CSS em css/whatsapp-central.css.
-    Contexto: `central` (URLs com __ID__ e __ACAO__, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
+    Contexto: `central` (URLs com __ID__ e __ACAO__, urlSeguranca, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
+    Código do dia: escudo no cabeçalho (F54) e data-url-seguranca (F120).
     PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
-    (2.6), verificação de segurança (5.1), itens da engrenagem de envio e contatos (3.1).
+    (2.6), itens da engrenagem de envio e contatos (3.1).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -15,6 +16,7 @@
      data-url-lida="{{ central.urlLida }}"
      data-url-responder="{{ central.urlResponder }}"
      data-url-nota="{{ central.urlNota }}"
+     data-url-seguranca="{{ central.urlSeguranca }}"
      data-url-acao="{{ central.urlAcao }}"
      data-url-transferir="{{ central.urlTransferir }}"
      data-url-etiquetar-conversa="{{ central.urlEtiquetarConversa }}"
@@ -98,6 +100,7 @@
                 <div class="waChatH" data-chat-topo hidden>
                     <span class="waAv" style="width:34px; height:34px; font-size:12.5px;" data-chat-av></span>
                     <button type="button" class="waChatBtn"><span class="waChatN" data-chat-nome></span><span class="waChatS" data-chat-sub></span></button>
+                    <button type="button" class="waIc" data-wa-seg-abrir data-tip="Verificar código e orientar o cliente contra golpe" title="Verificar código e orientar o cliente contra golpe" aria-label="Verificação de segurança"><i class="bi bi-shield-check"></i></button>
                     <button type="button" class="waIc" data-tip="Transferir atendimento" title="Transferir atendimento" aria-label="Transferir atendimento" data-topo-transferir><i class="bi bi-arrow-left-right"></i></button>
                     <button type="button" class="waIc" data-tip="Finalizar atendimento" title="Finalizar atendimento" aria-label="Finalizar atendimento" data-topo-finalizar><i class="bi bi-check2-circle"></i></button>
                     <button type="button" class="waIc" data-tip="Mais opções" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false" data-keb-abrir><i class="bi bi-three-dots-vertical"></i></button>
