@@ -8,6 +8,74 @@ cada nível e o procedimento de release estão em [docs/versionamento.md](docs/v
 
 ## [Não lançado]
 
+## [3.45.0] - 2026-12-18
+
+### Adicionado
+
+- Verificação em duas etapas por código enviado ao e-mail, como segunda forma além do aplicativo autenticador (coluna `user.dois_fatores_metodo`, migration Version20261218100000).
+- O código por e-mail vale 10 minutos, serve uma vez e só para a finalidade pedida (entrada, ativação ou confirmação); fica guardado como resumo HMAC na sessão.
+- Limites de envio: espera de 60 segundos para reenviar, 3 envios por entrada, 5 por hora e 10 por dia por usuário; erros de código seguem a mesma janela de tentativas do aplicativo.
+- O Master continua só com o aplicativo autenticador; os códigos de recuperação valem para as duas formas.
+- WhatsApp (API oficial da Meta), etapa 1.2, ainda atrás da chave do Master, que fica desligada: conexão do número pelo Embedded Signup. O código da Meta vira token, que é cifrado no `CofreDoWhatsapp`; os avisos da conta são assinados e o número é registrado com o PIN de duas etapas.
+- Plano B no painel do Master: ligar, ligar de novo e desconectar o número de um escritório com o token colado. O Master vê só o estado, o número e os ids, nunca mensagens.
+- Aba Conexão, só para o usuário primário: dados do número e do aceite, nome exibido (pedido à Meta), foto do perfil (enviada à Meta e lida na hora), horário de atendimento, mensagens automáticas com prévia das variáveis e desconectar com confirmação.
+- Conferente de segredos passa a checar `META_APP_ID`, `META_APP_SECRET`, `META_CONFIG_ID` e `WHATSAPP_VERIFY_TOKEN`.
+- WhatsApp pela API oficial, PR 2.2 (spec `docs/specs/whatsapp-api-oficial-1812.md`, §5): central de atendimento na tela `/whatsapp` com o número conectado, no desenho "22 - WhatsApp - VS 17.12.26": abas Atendimento e Conexão, KPIs, lista de conversas com filtros, busca em conversas, mensagens e anexos, conversa aberta, resposta dentro da janela de 24 horas e nota interna; a lista se atualiza a cada 5 segundos.
+- Rotas JSON em `/whatsapp/central` (listar, abrir, marcar lida, responder, nota, anexo). A resposta vai pela fila `whatsapp` (`EnviarMensagemDoWhatsapp`), passa pela guarda de envio e, se a Meta recusar depois das novas tentativas, a mensagem fica como falha (`EnvioDesistidoListener`).
+- Quem responde primeiro assume o atendimento (registrado na trilha). Resposta e nota na conversa de outro responsável são recusadas (403), exceto para o gestor principal, cuja resposta deixa uma nota automática na conversa.
+- Visibilidade da B4 em todas as rotas; guarda da B5: o Master da plataforma sem vínculo ativo de membro recebe 403 em toda rota de conversa, mensagem e anexo.
+- Regra dos filtros "Em atendimento" e "Aguardando" num lugar só (`FiltrosDaCentral::passa`), reaproveitada pelos KPIs e pelos contadores.
+- Exibição de áudio (duração lida pelo navegador), localização, figurinha e reação na conversa.
+- WhatsApp pela API oficial, PR 2.3 (spec `docs/specs/whatsapp-api-oficial-1812.md`, §4.3, §5, B4, B5 e B9): rotas JSON do atendimento em `AtendimentoDoWhatsappController` (fixar, lida e não lida, assumir, deixar sem responsável, transferir, finalizar e reabrir com o mesmo protocolo, arquivar, etiquetas da conversa, marcar todas como lidas, etiquetas, respostas rápidas e a equipe do "Transferir atendimento"). Toda ação confere a visibilidade da conversa (B4), recusa o Master da plataforma sem vínculo (B5) e grava na trilha do WhatsApp sem texto de mensagem. Na conversa aberta de outra pessoa, só o primário assume, deixa sem responsável, transfere, finaliza ou arquiva (aviso V4, 403); a etiqueta ou o atalho gravados duas vezes ao mesmo tempo viram recusa, não erro 500, e duas pessoas assumindo a mesma conversa livre ao mesmo tempo usam o UPDATE condicional do PR 2.2 (a segunda recebe 409). Os chips de etiqueta são contados no banco sobre todas as conversas visíveis, como os demais chips.
+- Tela da central (`_central.html.twig`, `central.js`, `whatsapp-central.css`): botão direito da conversa, menu da engrenagem, três pontinhos e botões Transferir e Finalizar do cabeçalho, janelas Respostas rápidas, Etiquetas da conversa e Transferir atendimento, chips e selo de etiqueta na lista, "Mostrar arquivadas" e o atalho `/` na caixa de texto (B9). Itens do desenho que dependem dos PRs 2.4, 2.5, 2.6 e 3.1 ficam para eles.
+- Tabelas novas (migration `Version20261218155000`): etiqueta (nome único no escritório sem diferença de maiúscula, por índice funcional), ponte conversa e etiqueta, e resposta rápida (atalho único no escritório), todas apagadas na purga do escritório e levadas no backup (as respostas rápidas para o primário, as etiquetas pelo nome em cada conversa). Os escritórios que já têm configuração do WhatsApp ganham as cinco respostas rápidas padrão do desenho; os liberados depois ganham na liberação.
+- WhatsApp, PR 2.5b, tela dos modelos (desenho 22): botão "Usar modelo aprovado" no aviso de janela fechada, janela "Modelos aprovados" com um campo por variável e a prévia preenchida, e, só para o primário, "Gerenciar modelos" (sincronizar, novo modelo, editar, excluir com confirmação, selo da situação e motivo da rejeição). Globais `window.BJWhatsappModelos.escolher` e `window.BlueJusWhatsapp.modelos.abrir` para a "Nova conversa" (2.5c); nenhum dos dois envia.
+- Enviar um modelo agora atualiza a lista da central: a conversa sobe, mostra o texto preenchido como última mensagem e deixa de aparecer como não respondida.
+- WhatsApp, PR 2.5b, back-end dos modelos de mensagem: rotas JSON `whatsapp_modelos_listar`, `whatsapp_modelos_sincronizar`, `whatsapp_modelo_criar`, `whatsapp_modelo_editar`, `whatsapp_modelo_excluir` e `whatsapp_conversa_enviar_modelo`, com as mesmas travas da central (chave do Master, liberação do escritório, permissão do módulo e a regra B5 do Master) e o token CSRF `whatsapp_central` no corpo.
+- A lista traz os rótulos em português (situação, categoria, idioma), a cor do selo e o motivo da rejeição; o colaborador recebe só os modelos aprovados e o primário recebe todos, com a gestão (sincronizar, criar, editar, excluir).
+- Enviar um modelo numa conversa passa pela mesma regra de visibilidade do responder (conversa que a pessoa não vê não existe para ela) e pelo mesmo limite de envios seguidos; os valores das variáveis `{{1}}`, `{{2}}` vão no corpo do pedido.
+- Editar um modelo que tem cabeçalho, rodapé ou botões agora é recusado com explicação, em vez de a Meta apagar esses blocos. Os exemplos das variáveis que a Meta devolve na sincronização passam a ser guardados, e a edição de um modelo vindo da Meta usa esses exemplos.
+- WhatsApp pela API oficial, PR 2.6 (spec `docs/specs/whatsapp-api-oficial-1812.md`, §4.5), só o servidor: exportar a conversa em PDF gerado no servidor, com cabeçalho do escritório, transcrição, selo com código `WA-<ano>-XXXXXXXX`, QR Code da validação e impressão SHA-256 do conteúdo; o PDF fica guardado por chave para baixar de novo; a exportação vira nota na conversa e registro na trilha.
+- Validação pública sem login em `/validar/whatsapp` (pelo código ou pelo QR), com limite por endereço: mostra só o código, a data, o escritório e as impressões SHA-256 do arquivo e do conteúdo, nunca o contato nem as mensagens.
+- Pacote com link seguro: um link de 7 dias para o contato baixar vários anexos num ZIP (`/pacote/whatsapp/<token>`), em que o link guarda só a impressão do token; a mensagem ao contato leva o link, enviada como uma única mensagem pela fila que já existe; contagem de downloads e cada download na trilha. No registro exportado (PDF e impressão do conteúdo), o link do pacote aparece como `/pacote/whatsapp/[link protegido]`, sem o token.
+- Dados da janela "Auditoria e registro de uso" (`/whatsapp/auditoria`): os registros do próprio usuário ou da equipe (só o usuário primário), com as contagens por tipo e os 60 mais recentes, sem texto de mensagem.
+- Tabelas novas (migration `Version20261218150000`): registro exportado e link de download do WhatsApp, apagadas na purga do escritório.
+- WhatsApp, PR 2.6 (telas, desenho 22): janelas "Exportar conversa" (documento completo ou sem notas internas; gera o PDF com selo e código, abre para conferência e baixa), "Pacote com link seguro" (escolha de 1 a 50 arquivos da conversa, envio de uma única mensagem com o link) e "Auditoria e registro de uso" (meus registros e, só para o primário, a equipe, com as contagens por tipo).
+- Módulo próprio (`registro.js`, `_registro.html.twig`, `whatsapp-registro.css`), aberto pelos globais `BJWhatsappRegistro.exportar(conversaId)`, `BJWhatsappRegistro.pacote(conversaId, anexos)` e `BJWhatsappRegistro.auditoria()`. Os itens de menu que abrem as janelas entram em PRs pequenos, junto com os menus da central (#1224, #1228, #1231).
+- WhatsApp pela API oficial, PR 2.8 (ferramentas do conector MCP, spec `docs/specs/whatsapp-api-oficial-1812.md` §8 linha 2.8 e §10 B12; `docs/specs/mcp-remoto-oauth.md` §6.10): sete ferramentas novas no catálogo fechado do conector, todas na aba e na chave `whatsapp`.
+- Leitura: `ler_conversas` (lista com os filtros da central), `ler_conversa` (histórico com notas internas e anexos só por nome, tipo e tamanho), `buscar_mensagens` (texto, contato pelo nome, arquivo ou período), `resumir_atendimento` (dados do atendimento atual para o cliente de I.A. resumir, sem chamar a I.A. do BlueJus) e `rascunhar_resposta` (confere o texto e a janela de 24 horas, sem gravar).
+- Gravação, com o escopo `mcp:escrita`: `registrar_nota_interna` (grava direto pelo `EscreverNotaInternaUseCase`) e `enviar_mensagem` (sempre proposta; só o `confirmar_acao` põe a mensagem na fila, pelo `ResponderConversaUseCase`, depois de reconferir portão, alcance, responsável, guarda de envio e segredo).
+- Guardas em toda chamada: chave `whatsapp` ligada, módulo `whatsapp`, escritório liberado pelo Master, nunca o Master sem vínculo (B5), conversa no alcance da pessoa (B4; pelo conector o primário vê como colaborador, regra 6.3). Conversa ligada a pasta em segredo sai das listas e da busca e é recusada por id. Do contato sai só o primeiro nome; o telefone nunca sai. Textos mascarados pela `ProtecaoDoTextoDoChat`. Sem migration.
+- Ficam para o 2.8b: `exportar_registro` e `vincular_pasta`.
+- WhatsApp (PR 5.1): código do dia do escritório (F09, C27), duas letras e três números tirados de um HMAC com o segredo do servidor sobre escritório e data, no fuso do escritório; não fica no banco nem no navegador. Trocar o `kernel.secret` (APP_SECRET) troca o código de todos os escritórios na hora.
+- Conferência do código (F120) em rota JSON com limite de 20 por hora por usuário (`whatsapp_codigo_do_dia`) e registro na trilha do WhatsApp (só o resultado, nunca o código digitado).
+- Mensagem recebida com o código do dia (hoje ou ontem, em qualquer grafia) ou com um código falso no formato exato do gerado ("XY482") fica marcada de segurança (`de_seguranca`, F64). Correção de defeito do desenho: "valor de 500" não vira mais o código "DE 500".
+- Modal "Verificação de segurança do cliente" pronto (partial, CSS e JS), para a central de atendimento incluir.
+- Aviso de segurança ao cliente com a frase única da B11, e teste de que o texto antigo "não pedimos código" não volta.
+- WhatsApp: as mensagens automáticas da aba Conexão passam a ser enviadas (spec `docs/specs/whatsapp-api-oficial-1812.md`, correção O7 e decisão A9; lacuna 24 do levantamento de 18/12). Antes eram só configuradas.
+- Boas-vindas: na primeira mensagem do cliente no atendimento, se ligada; uma reação sozinha não conta nem gasta a boas-vindas. Aviso de ausência: se ligado e a mensagem chegou fora do horário de atendimento, no fuso do escritório, uma vez por atendimento, uns segundos depois da boas-vindas para chegar na ordem (`MensagensAutomaticas`, chamado pelo `ReceberAvisoDaMetaUseCase` na mesma transação).
+- As chaves do texto (C12) são trocadas como na prévia da aba: {nome}, {primeiro_nome}, {telefone}, {escritorio}, {advogado}, {responsavel}, {pasta}, {data}, {hora}, {horario}; sem diferença de maiúsculas, a desconhecida fica como está. Sem responsável, {advogado} e {responsavel} levam o nome do escritório.
+- Nada sai para contato bloqueado, em resposta a uma reação, ou quando o aviso chega depois da janela de 24 horas. As automáticas saem como mensagem do escritório, sem autor, pela fila de envio; não contam como resposta da equipe (a conversa segue na fila até alguém assumir). Cada envio fica na trilha do WhatsApp (`boas_vindas_enviada`, `ausencia_enviada`, com o atendimento), conferida com a corrente do escritório travada para dois avisos simultâneos não mandarem duas ausências. O contato descadastrado recebe: o descadastro só o tira dos envios em massa, a conversa individual segue (B15). Um texto que não monta vai para o registro de erros e não desfaz a mensagem recebida.
+
+### Alterado
+
+- WhatsApp pela API oficial, PR 2.7 ("Perguntar ao Claude", spec `docs/specs/whatsapp-api-oficial-1812.md`, §8 linha 2.7 e §10 B12), só o back-end: rota `POST /whatsapp/central/conversas/{id}/ia` (`whatsapp_central_ia_perguntar`), resposta na hora (sem fila), uma pergunta por vez por pessoa (a que ficou presa mais de 5 minutos vira falha e libera). O botão entra depois da tela da central (2.2).
+- Guardas, na ordem: chave `whatsapp` ligada, escritório liberado pelo Master, módulo `whatsapp`, nunca o Master (B5), a conversa no alcance da pessoa (B4), sem segredo de justiça na pasta ligada, a disponibilidade da IA e o aceite na versão nova.
+- Para a IA vão só as 40 mensagens mais recentes (texto do contato e do escritório, até 600 caracteres cada) e o primeiro nome do contato. Notas internas, mensagens apagadas, conteúdo de anexo (só o tipo e a legenda), telefone e documentos não vão. Texto neutralizado, CPF e CNPJ mascarados, blocos `<contato>` e `<conversa_whatsapp>` novos no `NeutralizadorDeConteudo`.
+- Análise nova do tipo `pergunta_whatsapp` (particular, como o chat da Central): guarda só hash e contagens do contexto, e a resposta. A trilha da conversa ganha "ia_consultada" com o id da análise, gravada junto com a análise, antes do provedor (fica também quando ele falha).
+- Aceite da IA na versão 3 (`VersaoDoAceiteDaIa::ComConversasDoWhatsapp`): a tela da IA cita as conversas do WhatsApp no aviso de envio e pede para renovar o aceite a quem está na versão 2. Até renovar, o resto da IA segue igual e só o WhatsApp fica de fora. Sem migration.
+
+### Corrigido
+
+- WhatsApp: a boas-vindas e o aviso de ausência saem no máximo uma vez de cada tipo por contato a cada 24 horas, além de uma por atendimento (auditoria de 18/12, M2). Antes, cada atendimento novo repetia as duas: com um robô do outro lado, o Finalizar virava laço.
+- A trilha é conferida primeiro sem trava; a trava da corrente do escritório (`pg_advisory_xact_lock`) só é tomada quando a automática vai sair, e a boas-vindas só chega à trilha na primeira mensagem do atendimento (auditoria de 18/12, B9: o webhook não fica em fila atrás da trava a cada mensagem). `EventoDaTrilhaDoWhatsappRepository::enviouAutomatica` substitui o `registrouNoAtendimento`.
+
+### Segurança
+
+- WhatsApp (auditoria de segurança do PR 2.1): o download de mídia só manda o token do escritório para os hosts da Meta (`lookaside.fbsbx.com` e `graph.facebook.com`), por HTTPS na porta padrão, sem usuário na URL e sem seguir redirecionamento. Endereço fora da lista falha antes de qualquer pedido, com o host na mensagem da falha.
+- O GET de verificação do webhook (`/api/webhooks/whatsapp-meta`) ganhou limite de 10 pedidos por minuto por IP (limitador `webhook_whatsapp_verificacao`, em `config/packages/whatsapp_webhook.yaml`): acima dele, 429 antes de conferir o token.
+- WhatsApp, modelos de mensagem: limite de 10 pedidos por minuto por escritório nas rotas de gestão (sincronizar, criar, editar, excluir), com 429 e texto simples acima dele (`config/packages/whatsapp_modelos.yaml`, limiter `whatsapp_modelos`). Achado B1 da auditoria de 18/12: sincronizar chamava a Meta até 60 vezes por clique, sem trava. O colaborador continua recebendo 403 antes, sem gastar o limite.
+
 ## [3.44.0] - 2026-12-18
 
 ### Adicionado
@@ -3512,7 +3580,8 @@ justificativa está em `docs/versionamento.md`.
 Primeira versão marcada no repositório (tag `v1.0.0`, commit `4940cc87`). Não há registro
 detalhado do que ela continha.
 
-[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.44.0...HEAD
+[Não lançado]: https://github.com/sfbdata/Prime/compare/v3.45.0...HEAD
+[3.45.0]: https://github.com/sfbdata/Prime/compare/v3.44.0...v3.45.0
 [3.44.0]: https://github.com/sfbdata/Prime/compare/v3.43.0...v3.44.0
 [3.43.0]: https://github.com/sfbdata/Prime/compare/v3.42.0...v3.43.0
 [3.42.0]: https://github.com/sfbdata/Prime/compare/v3.41.1...v3.42.0
