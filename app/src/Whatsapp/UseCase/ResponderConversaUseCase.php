@@ -11,6 +11,7 @@ use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDaConversa;
 use App\Whatsapp\Exception\ConversaDeOutroResponsavel;
+use App\Whatsapp\Exception\ConversaJaAssumida;
 use App\Whatsapp\Exception\ConversaNaoEncontrada;
 use App\Whatsapp\Exception\EnvioRecusado;
 use App\Whatsapp\Message\EnviarMensagemDoWhatsapp;
@@ -54,6 +55,7 @@ final readonly class ResponderConversaUseCase
      * @throws ConversaNaoEncontrada
      * @throws ConversaDeOutroResponsavel
      * @throws EnvioRecusado
+     * @throws ConversaJaAssumida outra pessoa assumiu a conversa livre ao mesmo tempo
      * @throws \InvalidArgumentException texto vazio ou longo demais
      */
     public function executar(User $usuario, Tenant $tenant, int $conversaId, string $texto): MensagemDoWhatsapp
@@ -71,7 +73,7 @@ final readonly class ResponderConversaUseCase
             $conversa->responder($agora, (string) $mensagem->getTexto());
             $conversa->getAtendimentoAtual()?->registrarResposta($agora);
             $this->anotarRespostaDoPrimario($usuario, $conversa, $agora);
-            $assumiu = $conversa->assumirSeLivre($usuario, $agora);
+            $assumiu = $this->assumirSeLivre($usuario, $conversa, $agora);
             $this->em->flush();
             $papel = $this->papel->de($usuario, $tenant);
             if ($assumiu) {
@@ -92,6 +94,24 @@ final readonly class ResponderConversaUseCase
 
             return $mensagem;
         });
+    }
+
+    /**
+     * Quem responde a conversa sem responsável a assume, no UPDATE condicional do repositório: se outra pessoa assumiu
+     * entre a leitura e agora, a transação inteira desiste (a resposta não é gravada nem enviada).
+     *
+     * @throws ConversaJaAssumida
+     */
+    private function assumirSeLivre(User $usuario, ConversaDoWhatsapp $conversa, \DateTimeImmutable $agora): bool
+    {
+        if (null !== $conversa->getResponsavel()) {
+            return false;
+        }
+        if (!$this->conversas->assumirSeLivre($conversa, $usuario)) {
+            throw new ConversaJaAssumida();
+        }
+
+        return $conversa->assumirSeLivre($usuario, $agora);
     }
 
     /**

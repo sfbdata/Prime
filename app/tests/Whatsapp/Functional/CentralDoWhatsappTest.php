@@ -276,9 +276,31 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
         $this->em->flush();
         $this->client->request('GET', '/whatsapp/central/anexos/' . $pendente->getId());
         self::assertResponseStatusCodeSame(404, 'anexo ainda não baixado');
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_anexo SET apagado_em = NOW() WHERE id = ?', [$apagado->getId()]);
+        $this->client->request('GET', '/whatsapp/central/anexos/' . $apagado->getId());
+        self::assertResponseStatusCodeSame(404, 'anexo apagado não é entregue');
+        $this->em->getConnection()->executeStatement('UPDATE whatsapp_anexo SET apagado_em = NULL WHERE id = ?', [$apagado->getId()]);
         $this->em->getConnection()->executeStatement('UPDATE whatsapp_mensagem SET apagada_em = NOW() WHERE id = ?', [$mensagem->getId()]);
         $this->client->request('GET', '/whatsapp/central/anexos/' . $apagado->getId());
         self::assertResponseStatusCodeSame(404, 'mensagem apagada não entrega o anexo');
+    }
+
+    #[TestDox('Limite de respostas por pessoa e conversa: depois de 20 no minuto, 429 sem gravar; outra conversa segue livre')]
+    public function testLimiteDeRespostas(): void
+    {
+        $this->entrar($this->usuario(primario: true));
+        $conversa = $this->conversa('5561955559999', 'Maria Souza');
+        $outra = $this->conversa('5561955550000', 'José Souza');
+        $token = $this->token();
+        for ($i = 1; $i <= 20; ++$i) {
+            $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi ' . $i]);
+            self::assertResponseIsSuccessful((string) $i);
+        }
+        $recusa = $this->json('POST', '/whatsapp/central/conversas/' . $conversa->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi 21']);
+        self::assertResponseStatusCodeSame(429);
+        self::assertSame('Muitas respostas seguidas nesta conversa. Aguarde um instante e tente de novo.', $recusa['erro']);
+        $this->json('POST', '/whatsapp/central/conversas/' . $outra->getId() . '/responder', ['_token' => $token, 'texto' => 'Oi']);
+        self::assertResponseIsSuccessful();
     }
 
     #[TestDox('B5: o Master membro do escritório usa a central; o Master que não é membro recebe 403 em toda rota de conversa')]
@@ -310,8 +332,10 @@ final class CentralDoWhatsappTest extends JusPrimeWebTestCase
             $this->client->request($metodo, $url, [], [], ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], '{"texto":"Oi"}');
             self::assertResponseStatusCodeSame(403, $metodo . ' ' . $url);
         }
-        $tela = $this->client->request('GET', '/whatsapp');
-        self::assertCount(0, $tela->filter('[data-whatsapp-central]'), 'a tela não monta a central para o Master de fora');
+        $this->client->request('GET', '/whatsapp');
+        self::assertResponseStatusCodeSame(403, 'a área inteira, com a aba Conexão: o Master de fora usa o painel do Master');
+        $this->client->request('POST', '/whatsapp/aceite');
+        self::assertResponseStatusCodeSame(403, 'nem o aceite dos termos');
     }
 
     #[TestDox('Outro escritório: a conversa não existe (404), nem para o primário de lá')]

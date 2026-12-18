@@ -11,24 +11,25 @@ use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
 use App\Whatsapp\Service\BuscaDaCentral;
-use App\Whatsapp\Service\FiltrosDaCentral;
 use App\Whatsapp\Service\VisibilidadeDasConversas;
 use Psr\Clock\ClockInterface;
 
 /**
  * A lista da central (PR 2.2), consultada a cada 5 segundos (A11): as conversas que a pessoa vê (B4), os KPIs e os
- * contadores dos chips calculados sobre todas elas, e as 300 primeiras na ordem do desenho. Com busca, também os
+ * contadores dos chips contados no banco sobre todas elas (sem teto), e só as 300 primeiras carregadas, na ordem do
+ * desenho. Com busca, também os
  * quatro grupos de resultados (conversas, mensagens, documentos, fotos e vídeos).
  */
 final readonly class ListarConversasDaCentralUseCase
 {
     public const LIMITE_DA_LISTA = 300;
 
-    /**
-     * Teto da consulta, que roda a cada 5 segundos por aba aberta: as conversas mais recentes até este número entram
-     * nos KPIs, nos contadores e na busca. Acima dele, as mais antigas ficam fora até a agregação ir para o SQL.
-     */
-    public const LIMITE_DA_CONSULTA = 2000;
+    /** O termo da busca vai inteiro a três LIKE: acima disto ele é cortado (nenhum nome ou trecho útil passa daqui). */
+    public const TAMANHO_DA_BUSCA = 100;
+
+    /** Os KPIs do desenho e os chips da lista, contados no banco ({@see ConversaDoWhatsappRepository::contagemDaCentral()}). */
+    private const KPIS = ['abertas', 'naoresp', 'sem', 'minhas'];
+    private const CHIPS = ['todas', 'nlidas', 'minhas', 'sem', 'atend', 'aguard', 'fim'];
 
     public function __construct(
         private ConversaDoWhatsappRepository $conversas,
@@ -45,41 +46,53 @@ final readonly class ListarConversasDaCentralUseCase
      */
     public function executar(User $usuario, Tenant $tenant, ?string $termo): array
     {
-        $visiveis = $this->visiveis($usuario, $tenant);
-        $ids = array_map(static fn (ConversaDoWhatsapp $c): int => (int) $c->getId(), $visiveis);
-        $direcoes = $this->mensagens->direcaoDaUltima($tenant, $ids);
-        $naoLidas = $this->mensagens->naoLidasPorConversa($tenant, array_values(array_map(
-            static fn (ConversaDoWhatsapp $c): int => (int) $c->getId(),
-            array_filter($visiveis, static fn (ConversaDoWhatsapp $c): bool => !$c->isLida()),
-        )));
-        $itens = array_map(
-            fn (ConversaDoWhatsapp $c): array => $this->apresentacao->item($c, $usuario, $direcoes[(int) $c->getId()] ?? null, $naoLidas[(int) $c->getId()] ?? 0),
-            $visiveis,
-        );
-        $termo = trim((string) $termo);
+        $ids = $this->visibilidade->idsVisiveis($this->conversas->consultaDaCentral($tenant), 'c', $usuario, $tenant);
+        $contagem = $this->conversas->contagemDaCentral($tenant, $ids, $usuario);
+        $termo = trim(mb_substr((string) $termo, 0, self::TAMANHO_DA_BUSCA));
 
         return [
             'agora' => $this->relogio->now()->format(\DATE_ATOM),
-            'kpis' => FiltrosDaCentral::contar($itens, FiltrosDaCentral::KPIS),
-            'contadores' => FiltrosDaCentral::contar($itens, FiltrosDaCentral::CHIPS),
-            'conversas' => \array_slice($itens, 0, self::LIMITE_DA_LISTA),
-            'busca' => '' === $termo ? null : $this->busca->buscar($tenant, $itens, $termo),
+            'kpis' => self::escolher($contagem, self::KPIS),
+            'contadores' => self::escolher($contagem, self::CHIPS),
+            'conversas' => $this->itens($usuario, $tenant, \array_slice($ids, 0, self::LIMITE_DA_LISTA)),
+            'busca' => '' === $termo ? null : $this->busca->buscar($tenant, $usuario, $ids, $termo),
         ];
     }
 
     /**
-     * As conversas que a pessoa vê, na ordem da consulta. A consulta já corta pela regra B4; a conversa que entrou só
-     * pela pasta passa de novo pelo cadeado da pasta.
+     * As primeiras conversas da lista, no formato da tela, na ordem dos ids.
      *
-     * @return list<ConversaDoWhatsapp>
+     * @param list<int> $ids
+     *
+     * @return list<array<string, mixed>>
      */
-    private function visiveis(User $usuario, Tenant $tenant): array
+    private function itens(User $usuario, Tenant $tenant, array $ids): array
     {
-        $qb = $this->conversas->consultaDaCentral($tenant);
-        $this->visibilidade->restringir($qb, 'c', $usuario, $tenant);
+        if ([] === $ids) {
+            return [];
+        }
         /** @var list<ConversaDoWhatsapp> $conversas */
-        $conversas = $qb->setMaxResults(self::LIMITE_DA_CONSULTA)->getQuery()->getResult();
+        $conversas = $this->conversas->consultaDaCentral($tenant)->andWhere('c.id IN (:ids)')->setParameter('ids', $ids)->getQuery()->getResult();
+        $direcoes = $this->mensagens->direcaoDaUltima($tenant, $ids);
+        $naoLidas = $this->mensagens->naoLidasPorConversa($tenant, array_values(array_map(
+            static fn (ConversaDoWhatsapp $c): int => (int) $c->getId(),
+            array_filter($conversas, static fn (ConversaDoWhatsapp $c): bool => !$c->isLida()),
+        )));
 
-        return array_values(array_filter($conversas, fn (ConversaDoWhatsapp $c): bool => $this->visibilidade->podeVer($usuario, $tenant, $c)));
+        return array_map(
+            fn (ConversaDoWhatsapp $c): array => $this->apresentacao->item($c, $usuario, $direcoes[(int) $c->getId()] ?? null, $naoLidas[(int) $c->getId()] ?? 0),
+            $conversas,
+        );
+    }
+
+    /**
+     * @param array<string, int> $contagem
+     * @param list<string>       $chaves
+     *
+     * @return array<string, int>
+     */
+    private static function escolher(array $contagem, array $chaves): array
+    {
+        return array_combine($chaves, array_map(static fn (string $chave): int => $contagem[$chave] ?? 0, $chaves));
     }
 }
