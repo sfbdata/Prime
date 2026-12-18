@@ -102,7 +102,7 @@ final class DuasEtapasDoPerfilControllerTest extends JusPrimeWebTestCase
         $recusa = $this->postar($client, '/desativar', ['codigo' => '123456']);
 
         self::assertResponseStatusCodeSame(409);
-        self::assertSame(['ativa' => false, 'ativadaEm' => null, 'restantes' => 0], $recusa['estado']);
+        self::assertSame(['ativa' => false, 'ativadaEm' => null, 'restantes' => 0, 'forma' => 'aplicativo'], $recusa['estado']);
     }
 
     #[TestDox('Campo de recuperação enviado vazio: a recusa fala do código de recuperação')]
