@@ -6,7 +6,7 @@ funções, configurações, menus e botão direito. Tabelas aprovadas pelo Samue
 
 ## Estado da frente (atualizar a cada PR, decisão ou contrato; reler depois de compactação)
 
-- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B8 decididas
+- 18/12: spec escrita na branch `whatsapp-spec-1812`, PR em rascunho. A1 a A18 decididas pelo Coordenador. B1 a B9 decididas
   pelo Samuel; PR 1.1 em andamento (branch `whatsapp-1-1`, migration `Version20261218110000`).
 - Caminho da conexão: **Tech Provider com Embedded Signup**, aprovado pelo Samuel em 18/12 (B1). O token colado é plano
   B, só no Master.
@@ -373,7 +373,7 @@ escritório (C28; no desenho cada usuário guardava no navegador).
 | Quem | Pode |
 |---|---|
 | Todos com `modules.whatsapp.view` | aba Atendimento: ver as conversas que a regra de visibilidade deixa, assumir, responder **depois de assumir**, nota interna, etiquetas, vincular pasta, finalizar, arquivar, descadastrar, transferir, exportar conversa, código do dia, a própria auditoria |
-| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador"; apagar as mensagens e os anexos de um contato a pedido dele (B6); criar, editar e excluir modelos (B8) |
+| Usuário primário (`RegraDosPrimarios::ehPrimario`; qualquer primário do escritório, não só o titular: B3 aprovada) | tudo acima, mais: abas Envios, Conexão e Alerta; importar e exportar contatos; bloquear e desbloquear; nome e foto do perfil; desconectar; responder conversa de outro responsável; auditoria da equipe; "Ver como colaborador"; apagar as mensagens e os anexos de um contato a pedido dele (B6); criar, editar e excluir modelos (B8); criar, editar e excluir respostas rápidas (B9; usar, todos) |
 | Master da plataforma | ligar a chave, liberar o escritório e o plano B. **Não** lê conversas: vê só estado, número, contagens de mensagens e erros de envio (§10 B5, aprovada) |
 
 - Toda ação do primário é conferida no controller, no caso de uso e no handler da fila (molde `DonoDoEscritorio`). O
@@ -428,7 +428,7 @@ coletor de backup (PR 4.1 cria o coletor) e as traduções.
 | 1.2 | M1.1 e M1.4 | Embedded Signup de verdade, plano B no Master, desconectar, aba **Conexão** (C01 a C12: tabela só leitura, horário, automáticas, foto e nome do perfil) | nenhuma |
 | 2.1 | M1.2 | Webhook, fila `whatsapp`, receber texto, mídia e status, baixar mídia, idempotência, trilha. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 na rota de baixar mídia ou anexo, se houver | M2: contato, consentimento, conversa, atendimento, mensagem, anexo, evento recebido, trilha |
 | 2.2 | M1.2 | Central: 3 colunas, KPIs, filtros, busca, lista ao vivo, abrir conversa, responder texto na janela, nota interna, carimbos, splash, divisor, atalhos de teclado. **Obrigatório (B5):** teste funcional em que a sessão de Master da plataforma recebe 403 nas rotas de conversa e mensagem | nenhuma |
-| 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa** | M3: etiqueta, conversa_etiqueta, resposta_rapida |
+| 2.3 | M1.2 | Atendimento: assumir, transferir, finalizar e reabrir com protocolo, arquivar, fixar, lida, etiquetas, respostas rápidas, menu da engrenagem e **botão direito da conversa**; respostas rápidas criadas, editadas e excluídas no próprio modal só pelo primário, e o atalho `/` na caixa de texto abrindo a lista que filtra ao digitar, para todos (B9) | M3: etiqueta, conversa_etiqueta, resposta_rapida |
 | 2.4 | M1.2 | Mensagens: enviar arquivo, vários arquivos em fila, contato, encaminhar, importante, apagar aqui, seleção, emoji, **botão direito da mensagem**, painel Dados do contato, editar contato, pasta (vincular, abrir, registrar, guardar arquivo), agenda, salvar cliente; apagar as mensagens e os anexos de um contato a pedido dele, só o primário, com registro sem texto na trilha (B6); só "Apagar aqui, para a equipe", com teste de que "Apagar no celular do contato" continua fora (B7) | nenhuma |
 | 2.5 | M1.2 | Modelos sincronizados e envio de modelo fora da janela, mensagens automáticas disparando, "SAIR" e descadastro, bloquear e desbloquear; criar, editar e excluir modelo dentro do BlueJus (tela com nome, categoria, idioma, texto com `{{1}}` e prévia; `POST /{WABA}/message_templates`; situação pelo webhook `message_template_status_update`), só o primário (B8; pode virar um 2.5b) | M4: modelo |
 | 2.6 | M1.2 | Exportar conversa em PDF com selo e validação pública, pacote com link seguro, modal Auditoria | M5: registro exportado, link de download |
@@ -525,6 +525,8 @@ Uma por vez, nesta ordem. Recomendação primeiro.
    Coordenador. Entra no PR 2.5, ou num 2.5b se o PR ficar grande.
 9. **Respostas rápidas editáveis** (criar, editar, excluir no próprio modal, só o primário) e o atalho `/` na caixa de
    texto. Recomendo sim para os dois (o `/` confirmar com o Farlei).
+   **Aprovada pelo Samuel em 18/12:** o primário cria, edita e exclui as respostas rápidas no próprio modal. Na caixa
+   de texto, o atalho `/` abre a lista, que filtra enquanto a pessoa digita. Todos usam; só o primário edita.
 10. **Mostrar áudio, localização, figurinha e reação recebidos** (o desenho não tem tela). Recomendo sim: áudio com
     player, localização como link, figurinha como imagem, reação como marca no balão.
 11. **Texto do código do dia.** A boas-vindas diz "não pedimos código" e o aviso de segurança pede o código. Recomendo:
