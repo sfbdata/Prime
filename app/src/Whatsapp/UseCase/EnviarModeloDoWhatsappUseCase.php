@@ -128,10 +128,14 @@ final readonly class EnviarModeloDoWhatsappUseCase
         try {
             $this->concluir($usuario, $tenant, $conversa, $mensagem, $modelo, $wamid, null);
         } catch (\Throwable $erro) {
-            $this->em->getConnection()->executeStatement(
-                'UPDATE whatsapp_mensagem SET wamid = :wamid, situacao = :situacao WHERE id = :id AND wamid IS NULL',
-                ['wamid' => mb_substr($wamid, 0, 128), 'situacao' => SituacaoDaMensagem::Enviada->value, 'id' => $mensagem->getId()],
-            );
+            try {
+                $this->em->getConnection()->executeStatement(
+                    'UPDATE whatsapp_mensagem SET wamid = :wamid, situacao = :situacao WHERE id = :id AND wamid IS NULL',
+                    ['wamid' => mb_substr($wamid, 0, 128), 'situacao' => SituacaoDaMensagem::Enviada->value, 'id' => $mensagem->getId()],
+                );
+            } catch (\Throwable) {
+                // O banco caiu de vez: o erro que vale é o primeiro, que sobe abaixo.
+            }
 
             throw $erro;
         }
@@ -185,10 +189,10 @@ final readonly class EnviarModeloDoWhatsappUseCase
         return $valores;
     }
 
-    /** Sem resposta da Meta, o modelo pode ter saído: a frase manda conferir em vez de reenviar às cegas. */
+    /** Sem resposta ou com erro 5xx da Meta, o modelo pode ter saído: a frase manda conferir em vez de reenviar às cegas. */
     private static function textoDaFalha(FalhaNaMeta $falha): string
     {
-        return FalhaNaMeta::SEM_RESPOSTA === $falha->codigo ? self::SEM_CONFIRMACAO : $falha->textoSimples();
+        return FalhaNaMeta::SEM_RESPOSTA === $falha->codigo || ($falha->status ?? 0) >= 500 ? self::SEM_CONFIRMACAO : $falha->textoSimples();
     }
 
     private function agora(): \DateTimeImmutable

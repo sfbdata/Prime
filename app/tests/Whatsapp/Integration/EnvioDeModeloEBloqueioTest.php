@@ -40,6 +40,7 @@ use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\BloquearContatoDoWhatsappUseCase;
 use App\Whatsapp\UseCase\EnviarModeloDoWhatsappUseCase;
 use App\Whatsapp\UseCase\RegistrarDescadastroDoWhatsappUseCase;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -298,6 +299,10 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
 
         self::assertSame(SituacaoDaMensagem::Falha, $mensagem->getSituacao());
         self::assertSame(EnviarModeloDoWhatsappUseCase::SEM_CONFIRMACAO, $mensagem->getErroTexto());
+
+        $this->meta->falha = new FalhaNaMeta(131000, 'Something went wrong', 502);
+        $outra = $this->enviar()->executar($this->colaboradorDe($this->tenant), $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+        self::assertSame(EnviarModeloDoWhatsappUseCase::SEM_CONFIRMACAO, $outra->getErroTexto(), 'erro 5xx também pode ter saído');
     }
 
     #[TestDox('Modelo que falhou na Meta não ocupa vaga na cota do dia')]
@@ -331,6 +336,26 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         }
         self::assertSame([], $this->meta->chamadas);
         self::assertFalse($conversa->getContato()->estaBloqueado());
+    }
+
+    #[TestDox('A Meta aceitou e a gravação falhou: o erro sobe, mas o wamid e a situação enviada ficam no banco')]
+    public function testMetaAceitouEAGravacaoFalhou(): void
+    {
+        $conversa = $this->conversa('-1 hour');
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        // Um modelo repetido (mesmo nome e idioma) faz o flush da conclusão bater no índice único.
+        $this->meta->depoisDeEnviarModelo = fn () => $this->em->persist(ModeloDoWhatsapp::daMeta($this->tenant, '9999', 'lembrete_audiencia', 'pt_BR', CategoriaDoModelo::Utilidade, SituacaoDoModelo::Aprovado, self::CORPO, [], $this->relogio->now()));
+        $ids = $this->em->getConnection()->fetchFirstColumn('SELECT id FROM whatsapp_mensagem WHERE conversa_id = ?', [$conversa->getId()]);
+        self::assertSame([], $ids);
+
+        try {
+            $this->enviar()->executar($this->colaboradorDe($this->tenant), $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+            self::fail('A falha da gravação tem de subir.');
+        } catch (UniqueConstraintViolationException) {
+        }
+
+        $linha = $this->em->getConnection()->fetchAssociative('SELECT wamid, situacao FROM whatsapp_mensagem WHERE conversa_id = ?', [$conversa->getId()]);
+        self::assertSame(['wamid' => 'wamid.falso.1', 'situacao' => 'enviada'], $linha);
     }
 
     private function assertRecusado(MotivoDaRecusaDoEnvio $motivo, callable $envio): void

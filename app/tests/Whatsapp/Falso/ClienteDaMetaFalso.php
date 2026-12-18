@@ -47,6 +47,9 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
     /** @var list<string> */
     public array $bloqueados = [];
 
+    /** Roda depois de a Meta "aceitar" o modelo: o teste provoca ali a falha da gravação local. */
+    public ?\Closure $depoisDeEnviarModelo = null;
+
     private int $sequencia = 0;
 
     public function __construct()
@@ -141,6 +144,9 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
     {
         $this->registrar('enviarModelo', $acesso->phoneNumberId);
         $this->modelosEnviados[] = ['destino' => $destino->identificador(), 'nome' => $nome, 'idioma' => $idioma, 'valores' => $valores];
+        if (null !== $this->depoisDeEnviarModelo) {
+            ($this->depoisDeEnviarModelo)();
+        }
 
         return 'wamid.falso.' . ++$this->sequencia;
     }
