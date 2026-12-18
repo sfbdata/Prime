@@ -168,6 +168,77 @@ class MensagemDoWhatsapp implements TenantAware
         return $mensagem;
     }
 
+    /** O maior texto que a Cloud API aceita numa mensagem de texto. */
+    public const MAX_TEXTO = 4096;
+
+    /**
+     * Uma resposta do escritório, digitada na central: nasce `pendente`, sem wamid, e vai para a fila de envio. O wamid
+     * e o carimbo `enviada` chegam quando a Meta aceita ({@see confirmarEnvio()}).
+     */
+    public static function enviada(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        string $texto,
+        User $autor,
+        \DateTimeImmutable $agora,
+        ?self $respondeA = null,
+    ): self {
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Saida, TipoDeMensagem::Texto, self::textoValido($texto), null, $agora, $agora);
+        $mensagem->situacao = SituacaoDaMensagem::Pendente;
+        $mensagem->autor = $autor;
+        $mensagem->respondeA = $respondeA;
+
+        return $mensagem;
+    }
+
+    /** Nota interna (F65): só a equipe vê, nunca vai para a Meta e não tem carimbo. */
+    public static function nota(
+        ConversaDoWhatsapp $conversa,
+        ?AtendimentoDoWhatsapp $atendimento,
+        string $texto,
+        User $autor,
+        \DateTimeImmutable $agora,
+    ): self {
+        $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Nota, TipoDeMensagem::Texto, self::textoValido($texto), null, $agora, $agora);
+        $mensagem->autor = $autor;
+
+        return $mensagem;
+    }
+
+    /** A Meta aceitou o envio: guarda o wamid (uma vez só) e a mensagem pendente vira `enviada`. */
+    public function confirmarNaMeta(string $wamid): void
+    {
+        if (DirecaoDaMensagem::Saida !== $this->direcao || null !== $this->wamid) {
+            return;
+        }
+        $this->wamid = mb_substr($wamid, 0, 128);
+        $this->aplicarSituacao(SituacaoDaMensagem::Enviada);
+    }
+
+    /**
+     * O envio não saiu (recusa da guarda, da Meta, ou a fila desistiu): `falha`, com o código da Meta quando houver e a
+     * frase para a tela. Não mexe numa mensagem que a Meta já confirmou.
+     */
+    public function falharNoEnvio(?int $codigo, string $texto): void
+    {
+        if (null === $this->wamid) {
+            $this->aplicarSituacao(SituacaoDaMensagem::Falha, $codigo, $texto);
+        }
+    }
+
+    private static function textoValido(string $texto): string
+    {
+        $texto = trim($texto);
+        if ('' === $texto) {
+            throw new \InvalidArgumentException('A mensagem está vazia.');
+        }
+        if (mb_strlen($texto) > self::MAX_TEXTO) {
+            throw new \InvalidArgumentException('A mensagem passa de 4096 caracteres.');
+        }
+
+        return $texto;
+    }
+
     /**
      * Aplica o carimbo que a Meta mandou (enviada, entregue, lida, falha), só para a frente: o carimbo atrasado de
      * "entregue" não desfaz o "lida" que chegou antes. Devolve se mudou alguma coisa.

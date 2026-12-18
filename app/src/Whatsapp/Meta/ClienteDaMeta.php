@@ -8,7 +8,7 @@ namespace App\Whatsapp\Meta;
  * A única porta do BlueJus para a Graph API do WhatsApp (spec whatsapp-api-oficial-1812, §3). Nenhum outro código chama
  * `graph.facebook.com` para o WhatsApp. Implementação: {@see ClienteDaMetaHttp}; nos testes, o falso
  * `App\Tests\Whatsapp\Falso\ClienteDaMetaFalso`. Cada método lança {@see FalhaNaMeta} quando a Meta recusa ou não
- * responde. O envio de mensagens entra no PR 2.2.
+ * responde. O envio de texto entra no PR 2.2.
  */
 interface ClienteDaMeta
 {
@@ -34,4 +34,11 @@ interface ClienteDaMeta
      * `$limiteBytes`. Devolve quantos bytes gravou.
      */
     public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int;
+
+    /**
+     * Envia uma mensagem de texto livre (só dentro da janela de 24 horas; quem chama confere antes na
+     * `GuardaDeEnvioDoWhatsapp`) para o número em E.164 só com dígitos (`POST /{phone_number_id}/messages`). Com
+     * `$respondeAWamid`, a mensagem sai como resposta àquela. Devolve o wamid que a Meta deu.
+     */
+    public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string;
 }

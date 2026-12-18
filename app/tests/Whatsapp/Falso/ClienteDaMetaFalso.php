@@ -93,4 +93,16 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         }
         $this->chamadas[] = [$metodo, $phoneNumberId];
     }
+
+    /** @var list<array{para: string, texto: string, respondeA: ?string, wamid: string}> o que o envio de texto mandou */
+    public array $textosEnviados = [];
+
+    public function enviarTexto(AcessoAMeta $acesso, string $paraE164Digitos, string $texto, ?string $respondeAWamid = null): string
+    {
+        $this->registrar('enviarTexto', $acesso->phoneNumberId);
+        $wamid = 'wamid.enviada.' . (\count($this->textosEnviados) + 1);
+        $this->textosEnviados[] = ['para' => $paraE164Digitos, 'texto' => $texto, 'respondeA' => $respondeAWamid, 'wamid' => $wamid];
+
+        return $wamid;
+    }
 }
