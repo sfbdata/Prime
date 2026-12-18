@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Service;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Exception\ConexaoNaoPermiteAAcao;
@@ -130,7 +131,12 @@ final class PassosDaConexaoNaMeta
         $cifrado = $this->cofre->cifrar($acesso->token, (int) $conexao->getTenant()->getId(), $acesso->phoneNumberId);
         $conexao->concluir($e164, $acesso->phoneNumberId, $acesso->wabaId, $cifrado, CofreDoWhatsapp::VERSAO, $numero->nomeVerificado);
         $conexao->atualizarDaMeta($numero->nomeVerificado, $numero->qualidade, $conexao->getLimiteDeDestinatarios(), $numero->contaComercialOficial);
-        $this->conexoes->salvar($conexao, flush: true);
+        try {
+            $this->conexoes->salvar($conexao, flush: true);
+        } catch (UniqueConstraintViolationException) {
+            // Outro escritório ganhou a corrida pelo mesmo número entre a conferência e a gravação.
+            throw new ConexaoNaoPermiteAAcao('whatsapp.conexao.recusa.numero_de_outro_escritorio');
+        }
     }
 
     /** "+55 61 90000-0000" vira "+5561900000000". Sem 8 a 15 dígitos, a Meta não devolveu um número utilizável. */

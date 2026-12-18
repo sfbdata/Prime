@@ -79,7 +79,8 @@ final class ConectarManualmenteUseCase
         if (null === $conexao) {
             return new ConexaoWhatsapp($tenant, OrigemDaConexao::Manual, null, $master);
         }
-        $conexao->recomecar(OrigemDaConexao::Manual, null, $master);
+        // O aceite que o escritório já deu continua valendo: o Master só troca a forma de ligar.
+        $conexao->recomecar(OrigemDaConexao::Manual, $conexao->getAceite(), $master);
 
         return $conexao;
     }

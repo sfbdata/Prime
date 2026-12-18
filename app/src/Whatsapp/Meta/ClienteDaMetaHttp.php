@@ -34,8 +34,10 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         if ('' === (string) $this->appId || '' === (string) $this->appSecret) {
             throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'META_APP_ID ou META_APP_SECRET não configurado.');
         }
-        $dados = $this->json($this->http->request('GET', self::GRAPH . 'oauth/access_token', [
-            'query' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
+        // POST com corpo de formulário, nunca GET com query: o HttpClient registra no log o método e a URL inteira,
+        // e o App Secret e o código de uso único não podem ir para lá. Conferir com o número de teste da Meta.
+        $dados = $this->json($this->http->request('POST', self::GRAPH . 'oauth/access_token', [
+            'body' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
             'timeout' => self::TEMPO_LIMITE,
         ]));
         $token = $dados['access_token'] ?? null;

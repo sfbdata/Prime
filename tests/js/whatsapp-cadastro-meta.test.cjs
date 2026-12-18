@@ -96,7 +96,7 @@ test('clique: FB.login no mesmo tick do clique e o aceite sai junto, por JSON co
     const evento = a.botao.click(); // sem await: tudo abaixo tem de ter acontecido dentro do próprio clique
 
     assert.equal(a.logins.length, 1, 'FB.login dentro do clique, senão o navegador barra a janela');
-    assert.deepEqual(JSON.parse(JSON.stringify(a.logins[0].opcoes)), { config_id: '222', response_type: 'code', override_default_response_type: true, extras: { setup: {} } });
+    assert.deepEqual(JSON.parse(JSON.stringify(a.logins[0].opcoes)), { config_id: '222', response_type: 'code', override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: '3' } });
     assert.deepEqual(a.envios.map((e) => [e.url, e.metodo, e.cabecalhos.Accept]), [['/cad', 'GET', 'application/json'], ['/whatsapp/aceite', 'POST', 'application/json']]);
     assert.equal(a.envios[1].corpo.form, a.form, 'o aceite leva o formulário da tela (termos, número e token do aceite)');
     assert.equal((await evento).padraoImpedido, true, 'o formulário não é enviado do jeito comum');

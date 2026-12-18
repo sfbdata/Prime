@@ -55,14 +55,17 @@ final class ConexaoDoWhatsappController extends AbstractController
 
     /**
      * O HTML da aba "Conexão e conformidade" (C01 a C12), pedido pelo `whatsapp/_aba_conexao.html.twig` com
-     * `render()`. As mesmas travas e o primário das outras rotas; a recusa é o mesmo JSON `{erro}` (403 ao colaborador).
+     * `render()`. As mesmas travas e o primário das outras rotas; a recusa sai com o status e o corpo vazio.
      */
     #[Route('/aba', name: 'whatsapp_conexao_aba', methods: ['GET'])]
     public function aba(ObterAbaDaConexaoUseCase $obter): Response
     {
-        return $this->proteger(null, fn (User $u, Tenant $t): Response => $this->render('whatsapp/_aba_conexao_conteudo.html.twig', [
+        $resposta = $this->proteger(null, fn (User $u, Tenant $t): Response => $this->render('whatsapp/_aba_conexao_conteudo.html.twig', [
             'aba' => $obter->executar($u, $t),
         ]));
+
+        // Recusada, a aba sai vazia: o JSON `{erro}` não pode cair cru dentro da página que fez o render().
+        return $resposta->isSuccessful() ? $resposta : new Response('', $resposta->getStatusCode());
     }
 
     /** `{appId, configId, versao}` para o SDK da Meta abrir o Embedded Signup. Nunca o App Secret. */

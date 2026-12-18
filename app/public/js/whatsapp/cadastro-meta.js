@@ -310,7 +310,7 @@
                 config_id: config.configId,
                 response_type: 'code',
                 override_default_response_type: true,
-                extras: { setup: {} },
+                extras: { setup: {}, sessionInfoVersion: '3' },
             });
         } catch (x) {
             parar(T('cadastro_sdk_falhou'));

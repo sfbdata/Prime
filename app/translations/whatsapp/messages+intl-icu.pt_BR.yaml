@@ -93,7 +93,7 @@ whatsapp:
                 enviar: Enviar foto
             nome:
                 titulo: Nome exibido no WhatsApp
-                nota: É o nome que aparece para o contato junto da foto. Por padrão vem o nome do usuário do BlueJus. Mudou aqui, sobe para o perfil comercial na próxima sincronização.
+                nota: É o nome que aparece para o contato junto da foto. O nome novo vai para a análise da Meta e só aparece depois de aprovado.
                 alterar: Alterar
                 dica: Só o usuário primário altera o nome público do escritório
                 em_analise: 'Em análise na Meta: {nome}'

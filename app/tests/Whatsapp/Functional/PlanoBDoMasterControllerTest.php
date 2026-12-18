@@ -77,6 +77,23 @@ final class PlanoBDoMasterControllerTest extends JusPrimeWebTestCase
         self::assertSame(OrigemDaConexao::Manual, $depois->getOrigem());
     }
 
+    #[TestDox('número ou conta já conectados em outro escritório: 409 sem chamar a Meta')]
+    public function testNumeroOuContaDeOutroEscritorio(): void
+    {
+        $this->entrarComoMaster();
+        $outro = $this->escritorio();
+        $this->conexaoConectada($outro, '1001', '2002');
+        $tenant = $this->escritorio();
+
+        $this->postar($this->url($tenant->getId(), 'conexao-manual'), ['token' => self::TOKEN_MANUAL, 'waba_id' => '9009', 'phone_number_id' => '1001'], self::TOKEN_CSRF);
+        self::assertResponseStatusCodeSame(409);
+        $this->postar($this->url($tenant->getId(), 'conexao-manual'), ['token' => self::TOKEN_MANUAL, 'waba_id' => '2002', 'phone_number_id' => '8008'], self::TOKEN_CSRF);
+        self::assertResponseStatusCodeSame(409);
+
+        self::assertSame([], $this->meta->chamadas);
+        self::assertNull($this->conexaoDo($tenant));
+    }
+
     #[TestDox('Meta recusa o token: 502 e nada é gravado')]
     public function testMetaRecusa(): void
     {

@@ -147,9 +147,9 @@ final class ConexaoDoWhatsappControllerTest extends JusPrimeWebTestCase
     public function testNumeroDeEscritorioDesconectadoFicaLivre(): void
     {
         // O índice único do número só deixa de valer para as desconectadas quando a M1 do 1.1 ganhar a condição
-        // (pedido do Coordenador, 18/12). Até lá o banco recusa e o teste espera; depois ele passa a valer sozinho.
+        // (pedido do Coordenador, 18/12). Este pulo SAI antes de o PR deixar o rascunho, depois do merge do master.
         $definicao = (string) $this->em->getConnection()->fetchOne("SELECT indexdef FROM pg_indexes WHERE indexname = 'uq_whatsapp_conexao_phone_number_id'");
-        if (!str_contains(strtolower($definicao), 'desconectada')) {
+        if (!str_contains(strtolower($definicao), ' where ')) {
             self::markTestSkipped('O índice único do número ainda vale para as conexões desconectadas (M1 do 1.1).');
         }
         $outro = $this->escritorio();
@@ -347,6 +347,21 @@ final class ConexaoDoWhatsappControllerTest extends JusPrimeWebTestCase
         $this->entrarComoPrimario($tenant);
         $caminho = sys_get_temp_dir() . '/whatsapp-foto-' . bin2hex(random_bytes(6)) . '.png';
         file_put_contents($caminho, 'isto não é uma imagem');
+
+        $this->enviarFoto($caminho);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->meta->fotosEnviadas);
+    }
+
+    #[TestDox('foto acima de 5 MB: 422 sem chamar a Meta')]
+    public function testFotoGrandeDemais(): void
+    {
+        $tenant = $this->escritorio();
+        $this->conexaoConectada($tenant);
+        $this->entrarComoPrimario($tenant);
+        $caminho = $this->imagem('png');
+        file_put_contents($caminho, str_repeat("\0", 5 * 1024 * 1024 + 1), \FILE_APPEND);
 
         $this->enviarFoto($caminho);
 

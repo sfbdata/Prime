@@ -73,6 +73,7 @@ final class ConectarManualmenteUseCaseTest extends TestCase
     {
         $conexao = self::conexaoConectada($this->tenant);
         $conexao->desconectar(null);
+        $aceite = $conexao->getAceite();
         $this->conexoes->method('doEscritorioParaOMaster')->willReturn($conexao);
         $this->conexoes->expects(self::once())->method('salvar')->with($conexao, true);
 
@@ -80,7 +81,8 @@ final class ConectarManualmenteUseCaseTest extends TestCase
 
         self::assertSame(SituacaoDaConexao::Conectada, $conexao->getSituacao());
         self::assertSame(OrigemDaConexao::Manual, $conexao->getOrigem());
-        self::assertNull($conexao->getAceite());
+        self::assertNotNull($aceite);
+        self::assertSame($aceite, $conexao->getAceite(), 'o aceite que o escritório deu continua valendo');
     }
 
     #[TestDox('quem não é Master: AccessDenied, sem chamar a Meta')]

@@ -92,7 +92,7 @@ whatsapp:
                 enviar: Upload photo
             nome:
                 titulo: Display name on WhatsApp
-                nota: It is the name the contact sees next to the photo. By default it is the BlueJus user's name. Changed here, it goes up to the business profile on the next sync.
+                nota: It is the name the contact sees next to the photo. The new name goes to Meta's review and only shows after it is approved.
                 alterar: Change
                 dica: Only the primary user changes the office's public name
                 em_analise: 'Under review by Meta: {nome}'
