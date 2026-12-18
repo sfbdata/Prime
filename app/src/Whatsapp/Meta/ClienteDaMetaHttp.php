@@ -32,10 +32,12 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     public function trocarCodigoPorToken(#[\SensitiveParameter] string $codigo): ConexaoConcedida
     {
         if ('' === (string) $this->appId || '' === (string) $this->appSecret) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'META_APP_ID ou META_APP_SECRET não configurado.');
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_CONFIGURACAO, 'META_APP_ID ou META_APP_SECRET não configurado.');
         }
-        $dados = $this->json($this->http->request('GET', self::GRAPH . 'oauth/access_token', [
-            'query' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
+        // POST com corpo de formulário, nunca GET com query: o HttpClient registra no log o método e a URL inteira,
+        // e o App Secret e o código de uso único não podem ir para lá. Conferir com o número de teste da Meta.
+        $dados = $this->json($this->http->request('POST', self::GRAPH . 'oauth/access_token', [
+            'body' => ['client_id' => $this->appId, 'client_secret' => $this->appSecret, 'code' => $codigo],
             'timeout' => self::TEMPO_LIMITE,
         ]));
         $token = $dados['access_token'] ?? null;
@@ -94,7 +96,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
     public function baixarMidia(AcessoAMeta $acesso, MidiaNaMeta $midia, string $destino, int $limiteBytes): int
     {
         if (null !== $midia->tamanhoBytes && $midia->tamanhoBytes > $limiteBytes) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+            throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
         }
         $arquivo = fopen($destino, 'wb') ?: throw new \RuntimeException('Não foi possível abrir o temporário da mídia.');
         try {
@@ -253,6 +255,64 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
         );
     }
 
+    /**
+     * `POST /{phone_number_id}?new_display_name=...`. O endpoint não está confirmado na documentação oficial que a spec
+     * leu (spec whatsapp-api-oficial-1812, PR 1.2): conferir com o número de teste da Meta antes de abrir ao escritório.
+     */
+    public function pedirNomeExibido(AcessoAMeta $acesso, string $nome): void
+    {
+        $this->chamar('POST', $acesso->phoneNumberId, $acesso, ['query' => ['new_display_name' => $nome]]);
+    }
+
+    /**
+     * Resumable Upload: `POST /{app_id}/uploads?file_length&file_type` abre a sessão; `POST /{sessão}` com
+     * `Authorization: OAuth <token>` e `file_offset: 0` leva os bytes e devolve o identificador `h`;
+     * `POST /{phone_number_id}/whatsapp_business_profile` grava a foto com esse identificador.
+     */
+    public function trocarFotoDoPerfil(AcessoAMeta $acesso, string $caminho, string $mime): void
+    {
+        if ('' === (string) $this->appId) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'META_APP_ID não configurado.');
+        }
+        $bytes = @file_get_contents($caminho);
+        if (false === $bytes || '' === $bytes) {
+            throw new \RuntimeException('Não foi possível ler a imagem da foto do perfil.');
+        }
+        $sessao = $this->chamar('POST', $this->appId . '/uploads', $acesso, ['query' => ['file_length' => \strlen($bytes), 'file_type' => $mime]]);
+        $idDaSessao = $sessao['id'] ?? null;
+        if (!\is_string($idDaSessao) || !str_starts_with($idDaSessao, 'upload:')) {
+            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não abriu o envio da foto.');
+        }
+        $this->chamar('POST', $acesso->phoneNumberId . '/whatsapp_business_profile', $acesso, [
+            'json' => ['messaging_product' => 'whatsapp', 'profile_picture_handle' => $this->enviarBytes($acesso, $idDaSessao, $bytes)],
+        ]);
+    }
+
+    /** A Meta responde `{"data": [{"profile_picture_url": "...", ...}]}`; sem foto, sem o campo. */
+    public function lerPerfil(AcessoAMeta $acesso): PerfilComercial
+    {
+        $resposta = $this->chamar('GET', $acesso->phoneNumberId . '/whatsapp_business_profile', $acesso, ['query' => ['fields' => 'profile_picture_url']]);
+        $perfil = \is_array($resposta['data'] ?? null) && \is_array($resposta['data'][0] ?? null) ? $resposta['data'][0] : [];
+        $url = $perfil['profile_picture_url'] ?? null;
+
+        return new PerfilComercial(\is_string($url) ? $url : null);
+    }
+
+    /** O segundo passo do Resumable Upload: os bytes na sessão aberta; devolve o identificador `h` da imagem. */
+    private function enviarBytes(AcessoAMeta $acesso, string $idDaSessao, string $bytes): string
+    {
+        $resposta = $this->json($this->http->request('POST', self::GRAPH . $idDaSessao, [
+            'headers' => ['Authorization' => 'OAuth ' . $acesso->token, 'file_offset' => '0'],
+            'body' => $bytes,
+            'timeout' => 60,
+        ]));
+        $identificador = $resposta['h'] ?? null;
+
+        return \is_string($identificador) && '' !== $identificador
+            ? $identificador
+            : throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A Meta não devolveu o identificador da foto.');
+    }
+
     /** @param resource $arquivo */
     private function copiar(AcessoAMeta $acesso, string $url, $arquivo, int $limiteBytes): int
     {
@@ -265,7 +325,7 @@ final readonly class ClienteDaMetaHttp implements ClienteDaMeta
             foreach ($this->http->stream($resposta) as $pedaco) {
                 $gravados += \strlen($pedaco->getContent());
                 if ($gravados > $limiteBytes) {
-                    throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+                    throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
                 }
                 fwrite($arquivo, $pedaco->getContent());
             }

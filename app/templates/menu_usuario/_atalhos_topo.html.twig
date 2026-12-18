@@ -16,6 +16,7 @@
     assinatura: produto_inclui('assinatura') and can_access_module('assinatura_eletronica') and recurso_visivel('assinatura') and modulo_ligado('assinatura'),
     agenda: can_access_module('agenda') and modulo_ligado('agenda'),
     trabalho: can_access_module('trabalho_externo') and recurso_visivel('trabalho') and modulo_ligado('trabalho'),
+    whatsapp: can_access_module('whatsapp') and recurso_visivel('whatsapp') and whatsapp_liberado(),
     painel: can_access_module('bi') and recurso_visivel('dashboard'),
     ponto: produto_inclui('ponto') and can_access_module('ponto') and recurso_visivel('ponto') and modulo_ligado('ponto'),
     voto: produto_inclui('voto') and can_access_module('voto') and recurso_visivel('voto') and voto_liberado() and modulo_ligado('voto'),
@@ -32,6 +33,7 @@
         assinatura: {rota: 'assinatura_eletronica_index', ativo: _rota starts with 'assinatura_eletronica_', nome: 'moldura.cabecalho.subnav.assinatura', dica: 'moldura.cabecalho.subnav.dica_assinatura', marca: 'assinatura'},
         agenda: {rota: 'agenda_index', ativo: _rota starts with 'agenda_', nome: 'moldura.cabecalho.subnav.agenda', dica: 'moldura.cabecalho.subnav.dica_agenda'},
         trabalho: {rota: 'trabalho_externo_index', ativo: _rota starts with 'trabalho_externo_', nome: 'moldura.cabecalho.subnav.trabalho_externo', dica: 'moldura.cabecalho.subnav.dica_trabalho_externo', marca: 'trabalho'},
+        whatsapp: {rota: 'whatsapp_index', ativo: _rota starts with 'whatsapp_', nome: 'moldura.cabecalho.subnav.whatsapp', marca: 'whatsapp'},
         painel: {rota: 'dashboard_index', ativo: _rota starts with 'dashboard_', nome: 'moldura.cabecalho.subnav.painel', marca: 'dashboard'},
         ponto: {rota: 'ponto_index', ativo: _rota starts with 'ponto_', nome: 'moldura.cabecalho.subnav.ponto', marca: 'ponto'},
         voto: {rota: 'voto_index', ativo: _rota starts with 'voto_', nome: 'moldura.cabecalho.subnav.voto', marca: 'voto'},
@@ -42,7 +44,7 @@
     {% for _a in atalhos_do_topo() %}{% if _a.on and (_acesso[_a.k] ?? false) %}{% set _mostrar = _mostrar|merge([_a.k]) %}{% endif %}{% endfor %}
     {# Todos os ligados ficaram sem acesso (permissão tirada depois): a barra volta aos marcados do padrão que a pessoa abre. #}
     {% if _mostrar is empty %}
-        {% for _k in ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho'] %}{% if _acesso[_k] %}{% set _mostrar = _mostrar|merge([_k]) %}{% endif %}{% endfor %}
+        {% for _k in ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'whatsapp'] %}{% if _acesso[_k] %}{% set _mostrar = _mostrar|merge([_k]) %}{% endif %}{% endfor %}
     {% endif %}
     {# Os acessíveis desligados também vão, escondidos: o modal liga, desliga e reordena na hora (desenho bj-config.js). #}
     {% for _a in atalhos_do_topo() %}{% if _acesso[_a.k] ?? false %}

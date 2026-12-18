@@ -1,0 +1,37 @@
+{# Aba "WhatsApp" do /master (spec docs/specs/whatsapp-api-oficial-1812.md, A17): o Master libera o WhatsApp por
+   escritório. Nenhum desenho tem esta tela: os componentes são os que o painel já usa (.mp-card, .mp-cab-roxo, a chave
+   do .mp-rec-item com role="switch", a grade com .mp-lin), como na aba do Voto.
+   Incluída pelo painel.html.twig dentro de <div class="mp-whatsapp" data-painel-aba="whatsapp">. A grade vem por JSON
+   quando a aba abre (public/js/master/whatsapp.js); clicar na chave grava na hora, sem botão Salvar. "Liberar todos" e
+   "Bloquear todos" aplicam o estado aos escritórios ativos de uma vez, depois da confirmação interna do painel. As
+   regras moram nos UseCases do domínio Whatsapp.
+   Textos no catálogo (master.whatsapp.*; os do JS em master.js.whatsapp.*, entregues pelo catalogo_js do painel). #}
+<link rel="stylesheet" href="{{ asset('css/master-whatsapp.css') }}">
+<div class="mp-whatsapp-raiz" data-mp-whatsapp
+     data-url-dados="{{ path('master_whatsapp_dados') }}"
+     data-url-escritorio="{{ path('master_whatsapp_escritorio', {tenantId: 0}) }}"
+     data-url-todos="{{ path('master_whatsapp_todos') }}"
+     data-token="{{ csrf_token('master_whatsapp') }}">
+
+    <div class="mp-whatsapp-msg" data-mp-whatsapp-msg role="status" hidden></div>
+
+    <section class="mp-card mp-whatsapp-card" aria-labelledby="mp-whatsapp-liberacao">
+        <div class="mp-cab-roxo"><i class="bi bi-whatsapp"></i><b id="mp-whatsapp-liberacao">{{ 'master.whatsapp.liberacao.titulo'|trans }}</b><span data-mp-whatsapp-contagem></span></div>
+        <p class="mp-whatsapp-nota">{{ 'master.whatsapp.liberacao.nota'|trans }}</p>
+        <div class="mp-whatsapp-acoes">
+            <button type="button" class="mp-btn-roxo" id="mp-whatsapp-liberar-todos" data-mp-whatsapp-todos="1" disabled><i class="bi bi-unlock" aria-hidden="true"></i>{{ 'master.whatsapp.liberacao.liberar_todos'|trans }}</button>
+            <button type="button" class="mp-btn-cinza" id="mp-whatsapp-bloquear-todos" data-mp-whatsapp-todos="0" disabled><i class="bi bi-lock" aria-hidden="true"></i>{{ 'master.whatsapp.liberacao.bloquear_todos'|trans }}</button>
+        </div>
+        <div class="mp-rolagem">
+            <div class="mp-whatsapp-grade">
+                <div class="mp-whatsapp-cab">
+                    <div>{{ 'master.whatsapp.liberacao.col_nome'|trans }}</div>
+                    <div>{{ 'master.whatsapp.liberacao.col_liberado'|trans }}</div>
+                </div>
+                <div data-mp-whatsapp-linhas><div class="mp-carregando">{{ 'master.painel.carregando'|trans }}</div></div>
+            </div>
+        </div>
+    </section>
+</div>
+<script src="{{ asset('js/master/whatsapp.js') }}"></script>
+{% include 'master/_whatsapp_plano_b.html.twig' ignore missing %}

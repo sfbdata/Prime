@@ -16,6 +16,7 @@ master:
             recursos: Screens and features
             ia: AI settings
             voto: Voting
+            whatsapp: WhatsApp
             ferramentas: Tools
         faixa: Master-only dashboard. It shows account metadata (counts, usage, status), never the legal content of the firms.
         carregando: Loading the dashboard…
@@ -508,6 +509,18 @@ master:
             token_invalido: Invalid CSRF token. Reload the page.
             informe_liberado: Indicate whether the firm is enabled or blocked.
             categoria_invalida: Choose a category from the list.
+            escritorio_nao_encontrado: Firm not found.
+    whatsapp:
+        liberacao:
+            titulo: Enablement per firm
+            nota: WhatsApp only appears for the firm enabled here. The number is connected by the firm itself.
+            col_nome: Firm
+            col_liberado: Enabled
+            liberar_todos: Enable all
+            bloquear_todos: Block all
+        recusa:
+            token_invalido: Invalid CSRF token. Reload the page.
+            informe_liberado: Indicate whether the firm is enabled or blocked.
             escritorio_nao_encontrado: Firm not found.
     produtos:
         titulo: Tools by firm
@@ -1537,6 +1550,25 @@ master:
             est_historico_excluido: History deleted
             est_numeros_quorum: '{n} of {m} voted ({pc}) · Quorum: {quorum}'
             est_erro_carregar: Could not load the statistics. Reload the page.
+        whatsapp:
+            contagem: '{n} active'
+            liberado: Enabled
+            bloqueado: Blocked
+            chave_rotulo: 'Enable WhatsApp for {nome}'
+            liberou: 'WhatsApp was enabled for "{nome}".'
+            bloqueou: 'WhatsApp was blocked for "{nome}".'
+            vazio: No active firm.
+            erro_carregar: Could not load the WhatsApp enablement. Reload the page.
+            erro_salvar: Could not save.
+            todos_liberar_titulo: Enable WhatsApp for all
+            todos_liberar_botao: Enable all
+            todos_liberar_texto: 'Enable WhatsApp for {n} active firm(s) that are blocked now? Firms created later are not included: enable them with their own switch.'
+            todos_bloquear_titulo: Block WhatsApp for all
+            todos_bloquear_botao: Block all
+            todos_bloquear_texto: 'Block WhatsApp for {n} active firm(s) that are enabled now? What they already set up is kept.'
+            todos_liberou: 'WhatsApp enabled for {n} firm(s).'
+            todos_bloqueou: 'WhatsApp blocked for {n} firm(s).'
+            todos_nenhum: No firm needed to change.
         masters:
             digite: 'Type {palavra} to confirm'
             escolha: Choose a registered user.

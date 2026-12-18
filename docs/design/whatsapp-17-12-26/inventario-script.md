@@ -1,0 +1,1968 @@
+# Inventário de `22 - WhatsApp - VS 17.12.26.dc.html`
+
+Cada linha é um item da conferência ✓/✗. Nada aqui é opcional: o que está no desenho entra.
+
+## Dependências (helmet, scripts e folhas) (13)
+
+- [ ] ./support.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/contribua-16-11-26/support.js, ../../bluejus-med-vhost/docs/design/contribua-19-11-26/support.js, ../../bluejus-med-vhost/docs/design/design_handoff_carteira_show/support.js, ../../bluejus-med-vhost/docs/design/design_handoff_objeto_show/support.js (confirmar se é a mesma versão)
+- [ ] ./bj-monitor.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/app/public/js/bj-monitor.js, ../../bluejus-med-vhost/docs/design/redesign-25-10-26/bj-monitor.js, ../../bluejus-memoria-partida/app/public/js/bj-monitor.js, ../../bluejus-memoria-partida/docs/design/redesign-25-10-26/bj-monitor.js (confirmar se é a mesma versão)
+- [ ] ./bj-lembretes.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/meu-perfil-18-10/bj-lembretes.js, ../../bluejus-memoria-partida/docs/design/meu-perfil-18-10/bj-lembretes.js, ../../bluejus-simulacao-voto/docs/design/meu-perfil-18-10/bj-lembretes.js, ../../bluejus-trava-main/docs/design/meu-perfil-18-10/bj-lembretes.js (confirmar se é a mesma versão)
+- [ ] ./bj-recursos-v3.js  ⚠ NÃO ENCONTRADO: o comportamento que ele traz (tema, idioma, dicas...) pode estar faltando; pedir ao usuário
+- [ ] ./bj-tema.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus/docs/design/redesign-04-11-26/bj-tema.js, ../../bluejus/docs/design/redesign-08-11-26/bj-tema.js, ../../bluejus/docs/design/redesign-23-10-26/bj-tema.js, ../../bluejus/docs/design/redesign-25-10-26/bj-tema.js (confirmar se é a mesma versão)
+- [ ] ./bj-plano.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/contribua-16-11-26/bj-plano.js, ../../bluejus-med-vhost/docs/design/contribua-19-11-26/bj-plano.js, ../../bluejus-med-vhost/docs/design/contribua-v136-02-12-26/bj-plano.js, ../../bluejus-med-vhost/docs/design/meu-perfil-18-10/bj-plano.js (confirmar se é a mesma versão)
+- [ ] ./bj-idioma.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/meu-perfil-18-10/bj-idioma.js, ../../bluejus-memoria-partida/docs/design/meu-perfil-18-10/bj-idioma.js, ../../bluejus-simulacao-voto/docs/design/meu-perfil-18-10/bj-idioma.js, ../../bluejus-trava-main/docs/design/meu-perfil-18-10/bj-idioma.js (confirmar se é a mesma versão)
+- [ ] ./bj-dica.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/meu-perfil-18-10/bj-dica.js, ../../bluejus-med-vhost/docs/design/trabalho-externo/bj-dica.js, ../../bluejus-memoria-partida/docs/design/meu-perfil-18-10/bj-dica.js, ../../bluejus-memoria-partida/docs/design/trabalho-externo/bj-dica.js (confirmar se é a mesma versão)
+- [ ] ./bootstrap-icons/bootstrap-icons.min.css  ⚠ não está na pasta do desenho; há cópia(s) em: ../copia-desenhos-08-11-26/bootstrap-icons/bootstrap-icons.min.css (confirmar se é a mesma versão)
+- [ ] ./bj-contas.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/meu-perfil-18-10/bj-contas.js, ../../bluejus-med-vhost/docs/design/redesign-25-10-26/bj-contas.js, ../../bluejus-memoria-partida/docs/design/meu-perfil-18-10/bj-contas.js, ../../bluejus-memoria-partida/docs/design/redesign-25-10-26/bj-contas.js (confirmar se é a mesma versão)
+- [ ] ./bj-compartilhar.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/contribua-16-11-26/bj-compartilhar.js, ../../bluejus-med-vhost/docs/design/contribua-19-11-26/bj-compartilhar.js, ../../bluejus-med-vhost/docs/design/redesign-25-10-26/bj-compartilhar.js, ../../bluejus-memoria-partida/docs/design/contribua-16-11-26/bj-compartilhar.js (confirmar se é a mesma versão)
+- [ ] ./bj-wa-preload.js  ⚠ NÃO ENCONTRADO: o comportamento que ele traz (tema, idioma, dicas...) pode estar faltando; pedir ao usuário
+- [ ] ./bluejus-central.js  ⚠ não está na pasta do desenho; há cópia(s) em: ../../bluejus-med-vhost/docs/design/trabalho-externo/bluejus-central.js, ../../bluejus-memoria-partida/docs/design/trabalho-externo/bluejus-central.js, ../../bluejus-simulacao-voto/docs/design/trabalho-externo/bluejus-central.js, ../../bluejus-trava-main/docs/design/trabalho-externo/bluejus-central.js (confirmar se é a mesma versão)
+
+## Regras do <style> (inclui @media, :hover, :focus) (207)
+
+- [ ] `/* BlueJus · WhatsApp (central de atendimento). Protótipo: estado em localStorage (bj-wa-*). Sistema real: integração pela WhatsApp Business Platform (Cloud API da Meta) ou provedor oficial (BSP). As mensagens chegam por webhook e ficam no banco do BlueJus, por isso a caixa abre carregada, sem a sincronização do aparelho que o WhatsApp Web precisa fazer. Tabelas: wa_conta, wa_numero, wa_conversa, wa_mensagem, wa_contato, wa_etiqueta, wa_resposta_rapida, wa_aceite, wa_log, wa_optout. Multiempresa: toda tabela com org_id e isolamento por linha. */ body { margin:0; background:#f3f6f8; font-family:Arial, Helvetica, sans-serif; color:#12242f; }`
+- [ ] `a { color:#0a6fa0; }`
+- [ ] `.waTopo { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }`
+- [ ] `.waTopo h1 { margin:0; font-size:clamp(24px, 3.2vw, 34px); font-weight:normal; }`
+- [ ] `.waOn { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:#1e7b45; font-weight:bold; }`
+- [ ] `.waOn i { font-size:9px; }`
+- [ ] `.waCache { font-size:12px; color:#5b7383; }`
+- [ ] `.waExp { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:bold; border:1px solid; border-radius:3px; padding:2px 7px; cursor:help; }`
+- [ ] `.waSelo { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:bold; color:#0b4f75; cursor:help; }`
+- [ ] `.waAbas { display:flex; gap:2px; background:#eef3f6; border:1px solid #d3dde4; border-radius:3px; overflow-x:auto; }`
+- [ ] `.waAba { border:0; background:transparent; font:inherit; font-size:13px; color:#34505f; padding:10px 14px; cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; display:flex; align-items:center; gap:7px; }`
+- [ ] `.waAba:hover { color:#0a6fa0; }`
+- [ ] `.waAbaOn { background:#fff; color:#0a6fa0; font-weight:bold; border-bottom-color:#0a6fa0; }`
+- [ ] `.waC { background:#fff; border:1px solid #d3dde4; border-radius:3px; box-shadow:0 1px 3px rgba(18,36,47,.06); }`
+- [ ] `.waKpis { display:flex; gap:0; flex-wrap:wrap; margin:0 0 10px; }`
+- [ ] `.waKpi { flex:1 1 150px; padding:6px 14px; border:0; border-right:1px solid #e6edf2; border-bottom:2px solid transparent; background:#fff; font:inherit; text-align:left; cursor:pointer; min-width:0; display:flex; align-items:baseline; gap:7px; white-space:nowrap; overflow:hidden; }`
+- [ ] `.waKpi:hover { background:#f3f8fb; }`
+- [ ] `.waKpiOn { background:#e9f3f9; border-bottom-color:#0a6fa0; }`
+- [ ] `.waKpiOn .waKpiR { color:#0b4f75; font-weight:bold; }`
+- [ ] `.waKpi:last-child { border-right:0; }`
+- [ ] `.waKpiV { font-size:16px; font-weight:bold; color:#0b3550; line-height:1.3; }`
+- [ ] `.waKpiR { font-size:12px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; }`
+- [ ] `.waCentral { display:flex; gap:0; height:min(72vh, 720px); min-height:460px; overflow:hidden; }`
+- [ ] `.waLista { flex:0 0 auto; min-width:240px; max-width:560px; display:flex; flex-direction:column; border-right:1px solid #d3dde4; background:#fff; }`
+- [ ] `.waBusca { padding:9px 10px; border-bottom:1px solid #e6edf2; display:flex; align-items:center; gap:4px; position:relative; }`
+- [ ] `.waBusca input { flex:1; min-width:0; box-sizing:border-box; height:34px; border:1px solid #d3dde4; border-radius:17px; padding:0 12px 0 32px; font:inherit; font-size:13px; background:#f3f6f8 url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%235b7383'%3E%3Cpath d='M11.74 10.34A6 6 0 1 0 10.34 11.74l3.46 3.46 1.4-1.4-3.46-3.46ZM6 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z'/%3E%3C/svg%3E") no-repeat 10px center/14px; }`
+- [ ] `.waFilW { display:flex; align-items:center; gap:2px; padding:7px 6px; border-bottom:1px solid #e6edf2; }`
+- [ ] `.waFil { display:flex; gap:5px; overflow-x:auto; flex:1; min-width:0; scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth; }`
+- [ ] `.waFil::-webkit-scrollbar { display:none; }`
+- [ ] `.waSeta { flex:0 0 auto; width:20px; height:24px; border:0; background:transparent; color:#5b7383; cursor:pointer; padding:0; font-size:13px; border-radius:3px; }`
+- [ ] `.waSeta:hover { background:#eef3f6; color:#0a6fa0; }`
+- [ ] `.waF { border:1px solid #d3dde4; background:#fff; color:#34505f; font:inherit; font-size:12px; padding:4px 10px; border-radius:13px; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }`
+- [ ] `.waF:hover { border-color:#0a6fa0; color:#0a6fa0; }`
+- [ ] `.waFOn { background:#0a6fa0; border-color:#0a6fa0; color:#fff; }`
+- [ ] `.waFN { font-size:10.5px; background:rgba(10,111,160,.12); color:#0a6fa0; border-radius:9px; padding:0 5px; font-weight:bold; }`
+- [ ] `.waFOn .waFN { background:rgba(255,255,255,.25); color:#fff; }`
+- [ ] `.waConvs { flex:1; overflow-y:auto; }`
+- [ ] `.waGrpT { display:flex; align-items:center; gap:7px; padding:9px 12px 5px; font-size:11px; letter-spacing:.4px; text-transform:uppercase; color:#5b7383; background:#f8fbfd; border-bottom:1px solid #eef3f6; }`
+- [ ] `.waGrpN { background:#e5f1f7; color:#0b4f75; border-radius:9px; padding:0 6px; font-size:10.5px; font-weight:bold; letter-spacing:0; }`
+- [ ] `.waRes { width:100%; box-sizing:border-box; border:0; border-bottom:1px solid #eef3f6; background:#fff; font:inherit; text-align:left; padding:9px 12px; cursor:pointer; display:flex; gap:10px; align-items:center; }`
+- [ ] `.waRes:hover { background:#f3f8fb; }`
+- [ ] `.waResIc { width:30px; height:30px; border-radius:4px; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; }`
+- [ ] `.waResT { display:block; font-size:13.5px; font-weight:bold; color:#12242f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }`
+- [ ] `.waResS { display:block; font-size:12px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }`
+- [ ] `.waConv { width:100%; border:0; border-bottom:1px solid #eef3f6; background:#fff; font:inherit; text-align:left; padding:10px 12px; cursor:pointer; display:flex; gap:10px; align-items:flex-start; }`
+- [ ] `.waConv:hover { background:#f3f8fb; }`
+- [ ] `.waConvOn { background:#e9f3f9; border-left:3px solid #0a6fa0; padding-left:9px; }`
+- [ ] `.waAv { width:38px; height:38px; border-radius:50%; object-fit:cover; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13.5px; font-weight:bold; }`
+- [ ] `.waConvTxt { flex:1; min-width:0; }`
+- [ ] `.waConvL1 { display:flex; align-items:center; gap:6px; }`
+- [ ] `.waConvN { font-size:14px; font-weight:bold; color:#12242f; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }`
+- [ ] `.waConvH { font-size:11px; color:#5b7383; white-space:nowrap; }`
+- [ ] `.waConvP { font-size:12.5px; color:#5b7383; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px; }`
+- [ ] `.waConvL3 { display:flex; align-items:center; gap:6px; margin-top:5px; }`
+- [ ] `.waTag { font-size:10.5px; border-radius:3px; padding:1px 6px; white-space:nowrap; }`
+- [ ] `.waNL { margin-left:auto; min-width:18px; height:18px; border-radius:9px; background:#1e7b45; color:#fff; font-size:11px; font-weight:bold; display:inline-flex; align-items:center; justify-content:center; padding:0 5px; }`
+- [ ] `.waDiv { flex:0 0 6px; cursor:col-resize; background:transparent; border-right:1px solid #d3dde4; position:relative; }`
+- [ ] `.waDiv:hover, .waDivAt { background:rgba(10,111,160,.16); }`
+- [ ] `.waDiv::after { content:""; position:absolute; top:50%; left:1px; width:3px; height:34px; margin-top:-17px; border-radius:2px; background:#c3d2dc; }`
+- [ ] `.waDiv:hover::after { background:#0a6fa0; }`
+- [ ] `@media (max-width:860px) { .waDiv { display:none; } }`
+- [ ] `.waChat { flex:1; min-width:0; display:flex; flex-direction:column; background:#e7eff5; position:relative; }`
+- [ ] `.waMenu { position:absolute; top:46px; right:10px; z-index:41; background:#fff; border:1px solid #d3dde4; border-radius:4px; box-shadow:0 10px 26px rgba(18,36,47,.2); min-width:262px; max-width:330px; padding:5px 0; }`
+- [ ] `.waMenuIt { width:100%; box-sizing:border-box; border:0; background:transparent; font:inherit; font-size:13.5px; color:#12242f; text-align:left; padding:9px 15px; display:flex; align-items:center; gap:11px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }`
+- [ ] `.waMenuIt:hover { background:#eef3f6; color:#0a6fa0; }`
+- [ ] `.waMenuIt i { font-size:15px; color:#5b7383; width:18px; }`
+- [ ] `.waMenuIt:hover i { color:#0a6fa0; }`
+- [ ] `.waMidGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }`
+- [ ] `.waMidTile { border:1px solid #e6edf2; background:#fff; border-radius:6px; padding:0; cursor:pointer; overflow:hidden; display:flex; flex-direction:column; align-items:stretch; font:inherit; }`
+- [ ] `.waMidTile:hover { border-color:#b7d6ea; box-shadow:0 2px 8px rgba(18,36,47,.08); }`
+- [ ] `.waMidThumb { height:66px; display:flex; align-items:center; justify-content:center; position:relative; }`
+- [ ] `.waMidThumb i { font-size:27px; }`
+- [ ] `.waMidThumb img { width:100%; height:100%; object-fit:cover; }`
+- [ ] `.waMidDoc { background:#f7fafc; }`
+- [ ] `.waMidBadge { position:absolute; left:5px; bottom:5px; font-size:9px; font-weight:bold; letter-spacing:.3px; color:#fff; padding:1px 5px; border-radius:3px; }`
+- [ ] `.waMidN { font-size:10.5px; color:#34505f; padding:4px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-top:1px solid #eef3f6; text-align:left; }`
+- [ ] `.waAcBt { width:100%; display:flex; align-items:center; gap:10px; border:0; background:transparent; font:inherit; font-size:13px; color:#12242f; text-align:left; padding:8px 4px; cursor:pointer; border-radius:4px; }`
+- [ ] `.waAcBt:hover { background:#f3f6f8; }`
+- [ ] `.waAcBt i { font-size:15px; color:#5b7383; width:18px; }`
+- [ ] `.waAcBt.waAcRed { color:#a3232b; }`
+- [ ] `.waAcBt.waAcRed i { color:#a3232b; }`
+- [ ] `.waMenuIt.waMenuMas { background:#e9f3fb; }`
+- [ ] `.waMenuIt.waMenuMas:hover { background:#d9ecf8; }`
+- [ ] `.waB2.waMas { background:#e9f3fb; border-color:#b7d6ea; }`
+- [ ] `.waAud { display:flex; align-items:center; gap:5px; font-size:11.5px; color:#0b3550; background:#eef3f6; border:1px solid #d3dde4; border-radius:11px; padding:2px 9px; cursor:pointer; white-space:nowrap; font-family:inherit; }`
+- [ ] `.waAud:hover { background:#e2eef6; border-color:#b7d6ea; }`
+- [ ] `.waCod { background:#eef7f1; border-color:#c3e0cf; color:#15603c; }`
+- [ ] `.waCod:hover { background:#e2f1e8; border-color:#a8d3bc; }`
+- [ ] `.waCod b { letter-spacing:.8px; }`
+- [ ] `.waCodM { font:bold 30px/1 'Courier New', monospace; letter-spacing:4px; color:#0b3550; background:#f3f8fb; border:1px dashed #b7d6ea; border-radius:6px; padding:12px 16px; text-align:center; }`
+- [ ] `.waVer { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:bold; border-radius:3px; padding:2px 7px; margin-top:5px; }`
+- [ ] `.waPas { display:flex; gap:7px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }`
+- [ ] `.waPasI { display:flex; align-items:center; gap:6px; font-size:12px; color:#5b7383; }`
+- [ ] `.waPasN { width:21px; height:21px; border-radius:50%; background:#e6edf2; color:#5b7383; display:flex; align-items:center; justify-content:center; font-size:11.5px; font-weight:bold; }`
+- [ ] `.waPasOn .waPasN { background:#0a6fa0; color:#fff; }`
+- [ ] `.waPasOn { color:#0b3550; font-weight:bold; }`
+- [ ] `.waCp { font-size:13px; color:#12242f; background:#f7fafc; border:1px solid #e6edf2; border-radius:5px; padding:9px 11px; white-space:pre-wrap; max-height:190px; overflow:auto; }`
+- [ ] `.waRot { display:flex; gap:9px; align-items:flex-start; padding:7px 0; border-bottom:1px solid #f0f5f8; font-size:13px; }`
+- [ ] `.waRotN { width:20px; height:20px; border-radius:50%; background:#0a6fa0; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold; flex:0 0 auto; }`
+- [ ] `.waAudT { font-size:12.5px; }`
+- [ ] `.waAudH { display:flex; gap:8px; font-size:11px; letter-spacing:.4px; text-transform:uppercase; color:#5b7383; border-bottom:1px solid #e6edf2; padding:5px 4px; font-weight:bold; }`
+- [ ] `.waAudL { display:flex; gap:8px; border-bottom:1px solid #f0f5f8; padding:6px 4px; align-items:flex-start; }`
+- [ ] `.waMenuSep { border-top:1px solid #eef3f6; margin:4px 0; padding-top:4px; }`
+- [ ] `.waNotaMod { display:flex; gap:9px; align-items:center; background:#fff6d8; border:1px solid #e8d79a; border-radius:3px; padding:5px 7px 5px 11px; font-size:12.5px; color:#5a4100; margin:0 0 8px; }`
+- [ ] `.waChatH { background:#f3f6f8; border-bottom:1px solid #d3dde4; padding:8px 12px; display:flex; align-items:center; gap:10px; }`
+- [ ] `.waChatN { font-size:15px; font-weight:bold; line-height:1.2; }`
+- [ ] `.waChatS { font-size:11.5px; color:#5b7383; }`
+- [ ] `.waDig { color:#1e7b45; font-weight:bold; }`
+- [ ] `.waDigIc { color:#1e7b45; font-size:10px; animation:waPisca 1.1s ease-in-out infinite; }`
+- [ ] `.waDig::after { content:"▪▪▪"; margin-left:4px; letter-spacing:1px; animation:waPisca 1.1s steps(3) infinite; }`
+- [ ] `0% { opacity:.25; }`
+- [ ] `50% { opacity:1; }`
+- [ ] `100% { opacity:.25; }`
+- [ ] `.waIc { width:32px; height:32px; border:0; border-radius:3px; background:transparent; color:#34505f; font-size:16px; cursor:pointer; }`
+- [ ] `.waIc:hover { background:#e2eaef; color:#0a6fa0; }`
+- [ ] `.waMsgs { flex:1; overflow-y:auto; padding:16px 18px; background-color:#e7eff5; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'><g fill='none' stroke='%230a6fa0' stroke-opacity='0.085' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><g transform='translate(14,16) rotate(-8)'><rect x='0' y='0' width='22' height='28' rx='2'/><path d='M5 7h12M5 13h12M5 19h8'/></g><g transform='translate(74,30) rotate(10)'><path d='M0 6h9l3 4h14v18H0z'/></g><g transform='translate(140,14) rotate(-5)'><rect x='0' y='0' width='28' height='19' rx='2'/><path d='M0 2l14 10L28 2'/></g><g transform='translate(204,26) rotate(8)'><path d='M2 2h24a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H11l-6 6v-6H2a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z'/></g><g transform='translate(256,16) rotate(-12)'><circle cx='12' cy='12' r='12'/><path d='M12 5v8l6 3'/></g><g transform='translate(24,78) rotate(14)'><path d='M20 4L8 16a4 4 0 0 0 6 6L26 10a7 7 0 0 0-10-10L4 12'/></g><g transform='translate(92,86) rotate(-6)'><path d='M14 2v24M4 9h20M4 9l-4 9a5 5 0 0 0 8 0zM24 9l4 9a5 5 0 0 1-8 0z'/></g><g transform='translate(160,80) rotate(12)'><path d='M2 24l3-8L21 0l5 5L10 21z'/><path d='M18 3l5 5'/></g><g transform='translate(226,88) rotate(-9)'><rect x='0' y='3' width='26' height='23' rx='2'/><path d='M0 11h26M7 0v6M19 0v6'/><circle cx='8' cy='17' r='1.6'/><circle cx='18' cy='17' r='1.6'/></g><g transform='translate(18,146) rotate(6)'><circle cx='7' cy='7' r='7'/><path d='M12 11l14 14M20 19l4 4M24 23l3 3'/></g><g transform='translate(80,150) rotate(-14)'><circle cx='13' cy='13' r='13'/><path d='M7 13l4 4 8-8'/></g><g transform='translate(146,152) rotate(9)'><circle cx='13' cy='13' r='13'/><circle cx='13' cy='13' r='8'/><path d='M13 0v4M13 22v4M0 13h4M22 13h4'/></g><g transform='translate(214,146) rotate(-7)'><path d='M3 2h20a3 3 0 0 1 3 3v22H6a3 3 0 0 1-3-3z'/><path d='M3 24h23'/></g><g transform='translate(34,212) rotate(-10)'><rect x='0' y='0' width='24' height='24' rx='4'/><path d='M6 12h12M12 6v12'/></g><g transform='translate(100,218) rotate(8)'><path d='M0 18l7-7 5 5 9-11 7 8'/><rect x='0' y='-4' width='28' height='26' rx='2'/></g><g transform='translate(166,214) rotate(-12)'><path d='M13 0l13 7v8c0 7-5 12-13 14C5 27 0 22 0 15V7z'/></g><g transform='translate(230,220) rotate(5)'><path d='M4 4h18M4 11h18M4 18h12'/><rect x='-2' y='-2' width='26' height='26' rx='3'/></g><g transform='translate(66,262) rotate(-6)'><circle cx='10' cy='10' r='10'/><path d='M10 4v6l4 2'/></g><g transform='translate(136,266) rotate(11)'><path d='M0 8h8V0h12v8h8v12h-8v8H8v-8H0z'/></g><g transform='translate(208,264) rotate(-9)'><rect x='0' y='0' width='24' height='17' rx='2'/><path d='M4 21h16M8 17v4M16 17v4'/></g></g></svg>"); background-size:300px 300px; background-repeat:repeat; }`
+- [ ] `.waDia { text-align:center; margin:4px 0 14px; }`
+- [ ] `.waDia span { background:#dceaf3; color:#34505f; font-size:11px; padding:3px 10px; border-radius:11px; box-shadow:0 1px 1px rgba(18,36,47,.08); }`
+- [ ] `.waLinhaMsg { display:flex; gap:7px; align-items:flex-end; }`
+- [ ] `.waSel1 { width:22px; height:22px; border:0; background:transparent; color:#5b7383; cursor:pointer; padding:0; font-size:17px; margin-bottom:11px; flex:0 0 auto; }`
+- [ ] `.waSel1On { color:#0a6fa0; }`
+- [ ] `.waBsel { outline:2px solid #0a6fa0; outline-offset:1px; }`
+- [ ] `.waBarSel { display:flex; gap:8px; align-items:center; background:#e9f3f9; border:1px solid #9fc3d8; border-radius:3px; padding:7px 10px; font-size:13px; color:#0b3550; margin:0 0 8px; flex-wrap:wrap; }`
+- [ ] `.waLadoNos { flex-direction:row-reverse; }`
+- [ ] `.waAvM { width:22px; height:22px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; color:#fff; font-size:8.5px; font-weight:bold; object-fit:cover; margin-bottom:11px; opacity:.8; }`
+- [ ] `.waLinhaMsg:hover .waAvM { opacity:1; }`
+- [ ] `.waAvOff { background:transparent; }`
+- [ ] `.waB { max-width:min(74%, 540px); border-radius:7px; padding:6px 9px 5px; margin-bottom:9px; box-shadow:0 1px .5px rgba(18,36,47,.14); font-size:14px; line-height:1.42; position:relative; word-wrap:break-word; }`
+- [ ] `.waBc { background:#fff; border-top-left-radius:0; }`
+- [ ] `.waBn { background:#d8eefb; border-top-right-radius:0; }`
+- [ ] `.waBdel { background:#f3f6f8 !important; color:#5b7383; font-style:italic; box-shadow:0 1px .5px rgba(18,36,47,.1) !important; }`
+- [ ] `.waBdest { background:#fff3b0 !important; box-shadow:0 1px .5px rgba(18,36,47,.14), inset 0 0 0 1.5px #e0c36a !important; }`
+- [ ] `.waBi { background:#fff6d8; border:1px solid #e8d79a; max-width:min(74%, 540px); }`
+- [ ] `.waBh { display:flex; align-items:center; justify-content:flex-end; gap:5px; font-size:10.5px; color:#5b7383; margin-top:2px; }`
+- [ ] `.waFw { opacity:0; border:0; background:transparent; color:#5b7383; cursor:pointer; padding:0; font-size:12px; line-height:1; transition:opacity .12s; }`
+- [ ] `.waB:hover .waFw { opacity:1; }`
+- [ ] `.waFw:hover { color:#0a6fa0; }`
+- [ ] `@media (hover:none) { .waFw { opacity:.55; } }`
+- [ ] `.waAut { font-size:11px; font-weight:bold; color:#0b4f75; margin-bottom:2px; }`
+- [ ] `.waCtt { display:flex; gap:9px; align-items:center; background:rgba(18,36,47,.05); border:1px solid rgba(18,36,47,.07); border-radius:5px 5px 0 0; padding:8px 9px; }`
+- [ ] `.waCttB { display:flex; border:1px solid rgba(18,36,47,.07); border-top:0; border-radius:0 0 5px 5px; margin-bottom:4px; overflow:hidden; }`
+- [ ] `.waCttB button { flex:1; border:0; border-right:1px solid rgba(18,36,47,.07); background:rgba(18,36,47,.03); font:inherit; font-size:12.5px; color:#0a6fa0; padding:7px 4px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }`
+- [ ] `.waCttB button:last-child { border-right:0; }`
+- [ ] `.waCttB button:hover { background:rgba(10,111,160,.12); }`
+- [ ] `.waAnx { width:100%; box-sizing:border-box; display:flex; align-items:center; gap:8px; background:rgba(18,36,47,.05); border:1px solid rgba(18,36,47,.07); border-radius:5px; padding:7px 9px; margin-bottom:4px; font:inherit; font-size:13px; cursor:pointer; }`
+- [ ] `.waAnx:hover { background:rgba(10,111,160,.12); border-color:#9fc3d8; }`
+- [ ] `.waEnv { background:#f3f6f8; border-top:1px solid #d3dde4; padding:8px 10px; }`
+- [ ] `.waEnvB { display:flex; gap:7px; align-items:flex-end; position:relative; }`
+- [ ] `.waEmo { position:absolute; bottom:46px; left:0; z-index:41; width:min(330px, calc(100vw - 40px)); background:#fff; border:1px solid #d3dde4; border-radius:5px; box-shadow:0 10px 26px rgba(18,36,47,.2); overflow:hidden; }`
+- [ ] `.waEmoBusca { padding:8px; border-bottom:1px solid #eef3f6; }`
+- [ ] `.waEmoBusca input { width:100%; box-sizing:border-box; height:32px; border:1px solid #d3dde4; border-radius:16px; padding:0 12px; font:inherit; font-size:13px; }`
+- [ ] `.waEmoCat { display:flex; gap:2px; padding:5px 7px; border-bottom:1px solid #eef3f6; background:#f8fbfd; }`
+- [ ] `.waEmoC { flex:1; height:28px; border:0; background:transparent; color:#5b7383; cursor:pointer; border-radius:3px; font-size:14px; border-bottom:2px solid transparent; }`
+- [ ] `.waEmoC:hover { background:#eef3f6; color:#0a6fa0; }`
+- [ ] `.waEmoCOn { color:#0a6fa0; border-bottom-color:#0a6fa0; }`
+- [ ] `.waEmoT { padding:7px 10px 3px; font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; color:#5b7383; }`
+- [ ] `.waEmoG { display:grid; grid-template-columns:repeat(8, 1fr); gap:1px; padding:3px 7px 9px; max-height:210px; overflow-y:auto; }`
+- [ ] `.waEmoB { height:33px; border:0; background:transparent; font-size:19px; line-height:1; cursor:pointer; border-radius:4px; padding:0; }`
+- [ ] `.waEmoB:hover { background:#eef3f6; }`
+- [ ] `.waEnvT { flex:1; min-height:42px; height:42px; max-height:min(42vh, 340px); overflow-y:auto; border:1px solid #d3dde4; border-radius:19px; padding:11px 14px; font:inherit; font-size:14px; line-height:1.4; resize:none; box-sizing:border-box; transition:height .08s linear; }`
+- [ ] `.waEnvT:focus { outline:2px solid rgba(10,111,160,.3); outline-offset:-1px; }`
+- [ ] `.waB1 { height:40px; padding:0 16px; border:1px solid #0a6fa0; border-radius:3px; background:#0a6fa0; color:#fff; font:inherit; font-size:14px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }`
+- [ ] `.waB1:hover { background:#0b5f86; }`
+- [ ] `.waB1:disabled { opacity:.45; cursor:not-allowed; }`
+- [ ] `.waB2 { height:34px; padding:0 12px; border:1px solid #d3dde4; border-radius:3px; background:#fff; color:#12242f; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }`
+- [ ] `.waB2:hover { border-color:#0a6fa0; color:#0a6fa0; }`
+- [ ] `.waBar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:0 0 7px; }`
+- [ ] `.waAviso { display:flex; gap:9px; align-items:flex-start; background:#fff3cd; border:1px solid #e0c36a; border-radius:3px; padding:9px 11px; font-size:12.5px; color:#5a4100; margin:0 0 8px; }`
+- [ ] `.waAviso i { font-size:15px; }`
+- [ ] `.waTrava { display:flex; gap:9px; align-items:center; background:#e5f1f7; border:1px solid #9fc3d8; border-radius:3px; padding:8px 11px; font-size:12.5px; color:#0b3550; margin:0 0 8px; }`
+- [ ] `.waInfo { width:290px; min-width:240px; border-left:1px solid #d3dde4; background:#fff; overflow-y:auto; }`
+- [ ] `.waInfoH { padding:14px; text-align:center; border-bottom:1px solid #eef3f6; }`
+- [ ] `.waSec { padding:11px 14px; border-bottom:1px solid #eef3f6; }`
+- [ ] `.waSecT { font-size:11px; letter-spacing:.4px; color:#5b7383; text-transform:uppercase; margin:0 0 6px; }`
+- [ ] `.waL { display:block; font-size:12px; color:#34505f; margin:0 0 4px; }`
+- [ ] `.waIn, .waSel { width:100%; box-sizing:border-box; height:34px; border:1px solid #d3dde4; border-radius:3px; padding:0 9px; font:inherit; font-size:13px; background:#fff; }`
+- [ ] `.waTa { width:100%; box-sizing:border-box; min-height:62px; border:1px solid #d3dde4; border-radius:3px; padding:8px 9px; font:inherit; font-size:13px; resize:vertical; }`
+- [ ] `.waVazio { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:#5b7383; font-size:14px; text-align:center; padding:30px; }`
+- [ ] `.waLin { padding:11px 14px; border-bottom:1px solid #eef3f6; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }`
+- [ ] `.waH { background:#0a6fa0; color:#fff; padding:10px 14px; font-size:14px; font-weight:bold; display:flex; align-items:center; gap:8px; }`
+- [ ] `.waCheck { display:flex; gap:9px; align-items:flex-start; font-size:13.5px; line-height:1.5; padding:7px 0; cursor:pointer; }`
+- [ ] `.waCheck input { margin:3px 0 0; width:16px; height:16px; flex:0 0 auto; cursor:pointer; }`
+- [ ] `.waNota { font-size:11.5px; color:#5b7383; }`
+- [ ] `.waInfoX { display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid #e6edf2; background:#f3f6f8; font-size:13px; font-weight:bold; color:#0b3550; }`
+- [ ] `@media (max-width:1180px) { .waInfo { width:262px; } }`
+- [ ] `@media (max-width:860px) { .waInfo { width:auto; border-left:0; border-top:1px solid #d3dde4; } .waCentral { height:auto; flex-direction:column; } .waLista { width:auto; border-right:0; border-bottom:1px solid #d3dde4; } .waConvs { max-height:40vh; } .waChat { min-height:58vh; } }`
+- [ ] `.waLoad { position:fixed; inset:0; z-index:400; background:#0f1b22; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; animation:waSai .55s ease forwards; }`
+- [ ] `.waLoadRap { animation-delay:.9s; }`
+- [ ] `.waLoadLento { animation-delay:2.4s; }`
+- [ ] `to { opacity:0; visibility:hidden; pointer-events:none; }`
+- [ ] `.waLoadIc { width:66px; height:66px; border-radius:50%; background:rgba(255,255,255,.07); display:flex; align-items:center; justify-content:center; color:#cfd9e0; font-size:32px; }`
+- [ ] `.waLoadN { position:relative; height:27px; width:260px; }`
+- [ ] `.waLoadN span { position:absolute; left:0; right:0; text-align:center; font-size:20px; letter-spacing:.4px; color:#eef3f6; }`
+- [ ] `.waLoadN span:nth-child(1) { animation:waTrocaA 2.4s ease-in-out infinite; }`
+- [ ] `.waLoadN span:nth-child(2) { animation:waTrocaB 2.4s ease-in-out infinite; }`
+- [ ] `0%, 38% { opacity:1; }`
+- [ ] `50%, 88% { opacity:0; }`
+- [ ] `100% { opacity:1; }`
+- [ ] `0%, 38% { opacity:0; }`
+- [ ] `50%, 88% { opacity:1; }`
+- [ ] `100% { opacity:0; }`
+- [ ] `.waLoadBar { width:230px; height:3px; border-radius:2px; background:rgba(255,255,255,.14); overflow:hidden; }`
+- [ ] `.waLoadBar i { display:block; height:3px; background:#2f9e6b; width:30%; animation:waAnda 1.15s ease-in-out infinite; }`
+- [ ] `0% { margin-left:-32%; }`
+- [ ] `100% { margin-left:102%; }`
+- [ ] `.waLoadT { font-size:12px; color:#9fb2bd; display:flex; align-items:center; gap:6px; }`
+- [ ] `@media (prefers-reduced-motion:reduce) { .waLoad, .waLoadN span, .waLoadBar i { animation-duration:.01s; animation-iteration-count:1; } }`
+
+## Pseudo-classes e pseudo-elementos usados (cada um é um estado ou detalhe a reproduzir) (5)
+
+- [ ] `:after`
+- [ ] `:disabled`
+- [ ] `:focus`
+- [ ] `:hover`
+- [ ] `:last-child`
+
+## Pontos de responsivo (@media): cada um é requisito (4)
+
+- [ ] `@media (hover:none)`
+- [ ] `@media (max-width:1180px)`
+- [ ] `@media (max-width:860px)`
+- [ ] `@media (prefers-reduced-motion:reduce)`
+
+## Seções (data-screen-label) (6)
+
+- [ ] Cabeçalho
+- [ ] Conectar WhatsApp
+- [ ] Central de atendimento
+- [ ] Envio em massa
+- [ ] Conexão e conformidade
+- [ ] Alerta de golpista
+
+## Condicionais sc-if: cada uma é um estado que pode estar escondido no print (92)
+
+- [ ] {{ carregando }}
+- [ ] {{ ligado }}
+- [ ] {{ ligado }}
+- [ ] {{ ligado }}
+- [ ] {{ ligado }}
+- [ ] {{ semLigar }}
+- [ ] {{ abaAt }}
+- [ ] {{ cfgAb }}
+- [ ] {{ o.masTem }}
+- [ ] {{ kpiFil }}
+- [ ] {{ semBusca }}
+- [ ] {{ f.nTem }}
+- [ ] {{ listaAb }}
+- [ ] {{ c.fotoTem }}
+- [ ] {{ c.fotoNao }}
+- [ ] {{ c.semNomeTem }}
+- [ ] {{ c.digTem }}
+- [ ] {{ c.fix }}
+- [ ] {{ verPrev }}
+- [ ] {{ c.etqTem }}
+- [ ] {{ c.nlTem }}
+- [ ] {{ semConv }}
+- [ ] {{ buscando }}
+- [ ] {{ semResultado }}
+- [ ] {{ temSel }}
+- [ ] {{ selFotoTem }}
+- [ ] {{ selFotoNao }}
+- [ ] {{ selSemNome }}
+- [ ] {{ kebAb }}
+- [ ] {{ m.diaTem }}
+- [ ] {{ m.avFoto }}
+- [ ] {{ m.avLetra }}
+- [ ] {{ m.avVazio }}
+- [ ] {{ m.selMod }}
+- [ ] {{ m.autTem }}
+- [ ] {{ m.cttTem }}
+- [ ] {{ m.anxTem }}
+- [ ] {{ m.codTem }}
+- [ ] {{ m.dtTem }}
+- [ ] {{ m.viva }}
+- [ ] {{ m.fav }}
+- [ ] {{ m.tickTem }}
+- [ ] {{ travaTem }}
+- [ ] {{ janFec }}
+- [ ] {{ ausAviso }}
+- [ ] {{ optTem }}
+- [ ] {{ selMod }}
+- [ ] {{ notaMod }}
+- [ ] {{ emoAb }}
+- [ ] {{ emoVazio }}
+- [ ] {{ maisAb }}
+- [ ] {{ semSel }}
+- [ ] {{ infoAb }}
+- [ ] {{ temSel }}
+- [ ] {{ edAb }}
+- [ ] {{ selFotoTem }}
+- [ ] {{ selFotoNao }}
+- [ ] {{ pastaTem }}
+- [ ] {{ pastaNao }}
+- [ ] {{ f.fotoTem }}
+- [ ] {{ f.ehImg }}
+- [ ] {{ f.ehDoc }}
+- [ ] {{ anxVazio }}
+- [ ] {{ favVazio }}
+- [ ] {{ acDescadTem }}
+- [ ] {{ acBloqMostra }}
+- [ ] {{ abaEnv }}
+- [ ] {{ filaNao }}
+- [ ] {{ filaTem }}
+- [ ] {{ filaNao }}
+- [ ] {{ abaCon }}
+- [ ] {{ nossaTem }}
+- [ ] {{ nossaNao }}
+- [ ] {{ masterSim }}
+- [ ] {{ abaAlerta }}
+- [ ] {{ almodAb }}
+- [ ] {{ almodTemLista }}
+- [ ] {{ almodVazio }}
+- [ ] {{ filaTem }}
+- [ ] {{ alertaFeito }}
+- [ ] {{ arqTem }}
+- [ ] {{ cvMenuTem }}
+- [ ] {{ o.masTem }}
+- [ ] {{ msgMenuTem }}
+- [ ] {{ segAb }}
+- [ ] {{ segRes }}
+- [ ] {{ segGolpe }}
+- [ ] {{ masterSim }}
+- [ ] {{ alertaPop }}
+- [ ] {{ audAb }}
+- [ ] {{ audVazio }}
+- [ ] {{ mdTem }}
+
+## Repetições sc-for (35)
+
+- [ ] {{ abas }} como `a` (exemplo: 4 itens)
+- [ ] {{ termos }} como `t` (exemplo: 4 itens)
+- [ ] {{ kpis }} como `k` (exemplo: 4 itens)
+- [ ] {{ cfgItens }} como `o` (exemplo: 6 itens)
+- [ ] {{ filtros }} como `f` (exemplo: 7 itens)
+- [ ] {{ convs }} como `c` (exemplo: 6 itens)
+- [ ] {{ grupos }} como `g` (exemplo: 4 itens)
+- [ ] {{ g.itens }} como `z` (exemplo: 3 itens)
+- [ ] {{ keb }} como `k` (exemplo: 5 itens)
+- [ ] {{ msgs }} como `m` (exemplo: 6 itens)
+- [ ] {{ emoCats }} como `g` (exemplo: 4 itens)
+- [ ] {{ emoLista }} como `e` (exemplo: 24 itens)
+- [ ] {{ mais }} como `k` (exemplo: 6 itens)
+- [ ] {{ equipe }} como `e` (exemplo: 5 itens)
+- [ ] {{ selEtqs }} como `t` (exemplo: 2 itens)
+- [ ] {{ etqOpc }} como `o` (exemplo: 6 itens)
+- [ ] {{ anxL }} como `f` (exemplo: 3 itens)
+- [ ] {{ favL }} como `f` (exemplo: 2 itens)
+- [ ] {{ hist }} como `h` (exemplo: 4 itens)
+- [ ] {{ regras }} como `r` (exemplo: 5 itens)
+- [ ] {{ envPubs }} como `o` (exemplo: 4 itens)
+- [ ] {{ envMods }} como `o` (exemplo: 3 itens)
+- [ ] {{ envKpis }} como `k` (exemplo: 3 itens)
+- [ ] {{ envFora }} como `f` (exemplo: 3 itens)
+- [ ] {{ conLin }} como `l` (exemplo: 6 itens)
+- [ ] {{ diasOpc }} como `d` (exemplo: 3 itens)
+- [ ] {{ almodLista }} como `m` (exemplo: 3 itens)
+- [ ] {{ cvMenuItens }} como `o` (exemplo: 7 itens)
+- [ ] {{ msgMenuItens }} como `o` (exemplo: 5 itens)
+- [ ] {{ segRoteiro }} como `r` (exemplo: 3 itens)
+- [ ] {{ alertaLista }} como `c` (exemplo: 6 itens)
+- [ ] {{ audChips }} como `c` (exemplo: 2 itens)
+- [ ] {{ audKpis }} como `k` (exemplo: 8 itens)
+- [ ] {{ audLinhas }} como `l` (exemplo: 6 itens)
+- [ ] {{ mdOpc }} como `o` (exemplo: 4 itens)
+
+## Eventos: cada um é um comportamento (10)
+
+- [ ] onclick (button) ×92
+- [ ] onclick (div) ×18
+- [ ] onchange (input) ×17
+- [ ] onchange (textarea) ×5
+- [ ] onchange (select) ×5
+- [ ] oncontextmenu (div) ×3
+- [ ] oncontextmenu (button) ×1
+- [ ] onmousedown (div) ×1
+- [ ] ondoubleclick (div) ×1
+- [ ] onkeydown (textarea) ×1
+
+## Cores (inline, <style> e JS), por frequência (89)
+
+- [ ] `#5b7383` ×66
+- [ ] `#0a6fa0` ×51
+- [ ] `#eef3f6` ×35
+- [ ] `#fff` ×33
+- [ ] `#d3dde4` ×28
+- [ ] `#34505f` ×21
+- [ ] `#0b3550` ×21
+- [ ] `#1e7b45` ×17
+- [ ] `#e6edf2` ×14
+- [ ] `#6a3f9c` ×12
+- [ ] `#7a5200` ×10
+- [ ] `#f8fbfd` ×9
+- [ ] `#12242f` ×9
+- [ ] `#f3f6f8` ×9
+- [ ] `#7f1c23` ×8
+- [ ] `#0b4f75` ×8
+- [ ] `#a3232b` ×8
+- [ ] `#f3f8fb` ×6
+- [ ] `#fdecee` ×5
+- [ ] `#eef7f1` ×5
+- [ ] `#15603c` ×5
+- [ ] `rgba(8,24,34,.55)` ×5
+- [ ] `#b7d6ea` ×5
+- [ ] `#8a5a00` ×5
+- [ ] `#e9f3f9` ×4
+- [ ] `#c18a16` ×4
+- [ ] `#f1c4c9` ×4
+- [ ] `#fff3cd` ×4
+- [ ] `#e0c36a` ×4
+- [ ] `#5a4100` ×4
+- [ ] `#e5f1f7` ×4
+- [ ] `rgba(18,36,47,.07)` ×4
+- [ ] `rgba(18,36,47,.08)` ×3
+- [ ] `#c3e0cf` ×3
+- [ ] `#e9f3fb` ×3
+- [ ] `rgba(10,111,160,.12)` ×3
+- [ ] `#fff6d8` ×3
+- [ ] `#9fc3d8` ×3
+- [ ] `#1f6f8a` ×3
+- [ ] `#e7eff5` ×2
+- [ ] `rgba(18,36,47,.2)` ×2
+- [ ] `#f7fafc` ×2
+- [ ] `#f0f5f8` ×2
+- [ ] `#e8d79a` ×2
+- [ ] `rgba(18,36,47,.14)` ×2
+- [ ] `rgba(18,36,47,.05)` ×2
+- [ ] `#1f8a5f` ×2
+- [ ] `#8a5a1f` ×2
+- [ ] `#a33a4a` ×2
+- [ ] `#1b5fb4` ×2
+- [ ] `#c2410c` ×2
+- [ ] `#fdf6e6` ×2
+- [ ] `#7a5a07` ×2
+- [ ] `#e8f5ee` ×2
+- [ ] `#0a76a8` ×1
+- [ ] `rgba(255,255,255,.45)` ×1
+- [ ] `#d9a3a3` ×1
+- [ ] `#62798a` ×1
+- [ ] `#2a4150` ×1
+- [ ] `#9fb6c4` ×1
+- [ ] `#e2b4b9` ×1
+- [ ] `rgba(18,36,47,.06)` ×1
+- [ ] `rgba(255,255,255,.25)` ×1
+- [ ] `rgba(10,111,160,.16)` ×1
+- [ ] `#c3d2dc` ×1
+- [ ] `#d9ecf8` ×1
+- [ ] `#e2eef6` ×1
+- [ ] `#e2f1e8` ×1
+- [ ] `#a8d3bc` ×1
+- [ ] `#e2eaef` ×1
+- [ ] `#dceaf3` ×1
+- [ ] `#d8eefb` ×1
+- [ ] `rgba(18,36,47,.1)` ×1
+- [ ] `#fff3b0` ×1
+- [ ] `rgba(18,36,47,.03)` ×1
+- [ ] `rgba(10,111,160,.3)` ×1
+- [ ] `#0b5f86` ×1
+- [ ] `#0f1b22` ×1
+- [ ] `rgba(255,255,255,.07)` ×1
+- [ ] `#cfd9e0` ×1
+- [ ] `rgba(255,255,255,.14)` ×1
+- [ ] `#2f9e6b` ×1
+- [ ] `#9fb2bd` ×1
+- [ ] `#1b7a4b` ×1
+- [ ] `#b3261e` ×1
+- [ ] `#f6fafc` ×1
+- [ ] `#e8d19a` ×1
+- [ ] `#a9d8bf` ×1
+- [ ] `#f1e9f8` ×1
+
+## Medidas e propriedades (inline, <style> e JS), por frequência (435)
+
+- [ ] `font-weight: bold` ×45
+- [ ] `font-size: 13px` ×42
+- [ ] `font-size: 12px` ×26
+- [ ] `font-size: 12.5px` ×21
+- [ ] `border-radius: 3px` ×20
+- [ ] `min-width: 0` ×18
+- [ ] `border: 1px solid #d3dde4` ×18
+- [ ] `background: #fff` ×17
+- [ ] `border: 0` ×17
+- [ ] `font-size: 11px` ×15
+- [ ] `gap: 7px` ×15
+- [ ] `background: transparent` ×14
+- [ ] `width: 100%` ×13
+- [ ] `font-size: 13.5px` ×13
+- [ ] `border-bottom: 1px solid #eef3f6` ×12
+- [ ] `height: 34px` ×11
+- [ ] `background: #eef3f6` ×11
+- [ ] `gap: 6px` ×11
+- [ ] `gap: 8px` ×10
+- [ ] `gap: 9px` ×10
+- [ ] `font-size: 15px` ×9
+- [ ] `letter-spacing: .3px` ×9
+- [ ] `background: #f8fbfd` ×9
+- [ ] `border-radius: 5px` ×9
+- [ ] `background: #0a6fa0` ×9
+- [ ] `border-bottom: 3px solid transparent` ×8
+- [ ] `border-radius: 4px` ×8
+- [ ] `font-size: 11.5px` ×8
+- [ ] `gap: 5px` ×8
+- [ ] `font-size: 14px` ×8
+- [ ] `font-size: 10.5px` ×7
+- [ ] `padding: 15px 12px 12px` ×7
+- [ ] `border-top: 1px solid #eef3f6` ×7
+- [ ] `gap: 10px` ×7
+- [ ] `padding: 0` ×7
+- [ ] `background: #f3f8fb` ×6
+- [ ] `border-radius: 50%` ×6
+- [ ] `opacity: 1` ×6
+- [ ] `border-bottom: 1px solid #e6edf2` ×5
+- [ ] `padding: 9px 11px` ×5
+- [ ] `background: rgba(8,24,34,.55)` ×5
+- [ ] `padding: 18px` ×5
+- [ ] `text-transform: uppercase` ×5
+- [ ] `margin: 0` ×5
+- [ ] `background: #f3f6f8` ×5
+- [ ] `letter-spacing: .4px` ×5
+- [ ] `opacity: 0` ×5
+- [ ] `font-size: 9.5pt` ×5
+- [ ] `height: 22px` ×4
+- [ ] `font-size: 17px` ×4
+- [ ] `width: 34px` ×4
+- [ ] `margin-top: 12px` ×4
+- [ ] `background: #e9f3f9` ×4
+- [ ] `height: 28px` ×4
+- [ ] `margin-top: 4px` ×4
+- [ ] `margin-top: 5px` ×4
+- [ ] `padding: 10px 12px` ×4
+- [ ] `margin: 0 0 8px` ×4
+- [ ] `height: 30px` ×3
+- [ ] `line-height: 1.6` ×3
+- [ ] `margin: 0 0 10px` ×3
+- [ ] `width: auto` ×3
+- [ ] `margin-top: 10px` ×3
+- [ ] `margin-bottom: 7px` ×3
+- [ ] `margin-top: 2px` ×3
+- [ ] `height: 8px` ×3
+- [ ] `background: #e6edf2` ×3
+- [ ] `background: #eef7f1` ×3
+- [ ] `width: 22px` ×3
+- [ ] `max-height: 88vh` ×3
+- [ ] `gap: 14px` ×3
+- [ ] `margin-bottom: 10px` ×3
+- [ ] `margin-top: 6px` ×3
+- [ ] `margin-bottom: 2px` ×3
+- [ ] `padding-left: 0` ×3
+- [ ] `padding-right: 0` ×3
+- [ ] `background: #e9f3fb` ×3
+- [ ] `margin-bottom: 12px` ×3
+- [ ] `gap: 2px` ×3
+- [ ] `border-right: 0` ×3
+- [ ] `background: rgba(10,111,160,.12)` ×3
+- [ ] `border-radius: 9px` ×3
+- [ ] `border: 1px solid #e6edf2` ×3
+- [ ] `border-bottom: 1px solid #d3dde4` ×3
+- [ ] `border: 1px solid rgba(18,36,47,.07)` ×3
+- [ ] `padding: 11px 14px` ×3
+- [ ] `font-size: 9pt` ×3
+- [ ] `font-size: 10pt` ×3
+- [ ] `font-size: 24px` ×2
+- [ ] `line-height: 1.2` ×2
+- [ ] `gap: 4px` ×2
+- [ ] `margin: 0 0 14px` ×2
+- [ ] `padding-top: 10px` ×2
+- [ ] `padding: 7px 10px` ×2
+- [ ] `background: {{ c.cor }}` ×2
+- [ ] `padding: 22px 16px` ×2
+- [ ] `background: {{ selCor }}` ×2
+- [ ] `font-size: 20px` ×2
+- [ ] `transform: scaleX(-1)` ×2
+- [ ] `padding: 14px` ×2
+- [ ] `width: 72px` ×2
+- [ ] `height: 72px` ×2
+- [ ] `margin: 0 auto 8px` ×2
+- [ ] `margin-top: 3px` ×2
+- [ ] `margin-left: 6px` ×2
+- [ ] `background: {{ f.cor }}` ×2
+- [ ] `padding: 3px 0` ×2
+- [ ] `background: #fff3cd` ×2
+- [ ] `padding: 4px 12px` ×2
+- [ ] `background: #1e7b45` ×2
+- [ ] `max-width: 900px` ×2
+- [ ] `padding: 8px 10px` ×2
+- [ ] `width: 52px` ×2
+- [ ] `height: 52px` ×2
+- [ ] `max-width: 260px` ×2
+- [ ] `font-size: 10px` ×2
+- [ ] `margin: 4px 0` ×2
+- [ ] `margin-bottom: 5px` ×2
+- [ ] `height: 100%` ×2
+- [ ] `width: min(520px, 100%)` ×2
+- [ ] `gap: 16px` ×2
+- [ ] `padding: 12px 16px` ×2
+- [ ] `padding: 13px 16px` ×2
+- [ ] `border-top: 1px solid #e6edf2` ×2
+- [ ] `margin-bottom: 9px` ×2
+- [ ] `width: 30px` ×2
+- [ ] `width: 88px` ×2
+- [ ] `width: 140px` ×2
+- [ ] `height: auto` ×2
+- [ ] `gap: 12px` ×2
+- [ ] `font-weight: normal` ×2
+- [ ] `font-size: 9px` ×2
+- [ ] `padding: 2px 7px` ×2
+- [ ] `padding: 10px 14px` ×2
+- [ ] `gap: 0` ×2
+- [ ] `border-bottom: 2px solid transparent` ×2
+- [ ] `font-size: 16px` ×2
+- [ ] `min-width: 240px` ×2
+- [ ] `border-right: 1px solid #d3dde4` ×2
+- [ ] `width: 20px` ×2
+- [ ] `padding: 0 5px` ×2
+- [ ] `background: #e5f1f7` ×2
+- [ ] `padding: 9px 12px` ×2
+- [ ] `margin-left: auto` ×2
+- [ ] `border-radius: 2px` ×2
+- [ ] `box-shadow: 0 10px 26px rgba(18,36,47,.2)` ×2
+- [ ] `width: 18px` ×2
+- [ ] `border-radius: 6px` ×2
+- [ ] `height: 66px` ×2
+- [ ] `background: #f7fafc` ×2
+- [ ] `border-radius: 11px` ×2
+- [ ] `padding: 7px 0` ×2
+- [ ] `border-bottom: 1px solid #f0f5f8` ×2
+- [ ] `background: #fff6d8` ×2
+- [ ] `border: 1px solid #e8d79a` ×2
+- [ ] `letter-spacing: 1px` ×2
+- [ ] `opacity: .25` ×2
+- [ ] `height: 32px` ×2
+- [ ] `margin-bottom: 11px` ×2
+- [ ] `border: 1px solid #9fc3d8` ×2
+- [ ] `max-width: min(74%, 540px)` ×2
+- [ ] `line-height: 1` ×2
+- [ ] `background: rgba(18,36,47,.05)` ×2
+- [ ] `padding: 8px 9px` ×2
+- [ ] `margin-bottom: 4px` ×2
+- [ ] `border-top: 1px solid #d3dde4` ×2
+- [ ] `padding: 0 12px` ×2
+- [ ] `height: 3px` ×2
+- [ ] `font-size: 10.5pt` ×2
+- [ ] `padding: 6px 8px` ×2
+- [ ] `font-size: 8.5pt` ×2
+- [ ] `min-height: 100vh` ×1
+- [ ] `background: #0a76a8` ×1
+- [ ] `height: 64px` ×1
+- [ ] `gap: clamp(8px, 1.6vw, 18px)` ×1
+- [ ] `padding: 0 clamp(10px, 2vw, 24px)` ×1
+- [ ] `width: 1px` ×1
+- [ ] `background: rgba(255,255,255,.45)` ×1
+- [ ] `max-width: 230px` ×1
+- [ ] `border: none` ×1
+- [ ] `font-size: clamp(12px, 1.5vw, 15px)` ×1
+- [ ] `max-width: 44vw` ×1
+- [ ] `letter-spacing: .5px` ×1
+- [ ] `opacity: .9` ×1
+- [ ] `padding: 0 clamp(8px, 2vw, 22px)` ×1
+- [ ] `box-shadow: 0 1px 3px rgba(18,36,47,.08)` ×1
+- [ ] `margin: 5px 0 5px 4px` ×1
+- [ ] `border: 1px dashed #d9a3a3` ×1
+- [ ] `max-width: 1560px` ×1
+- [ ] `margin: 0 auto` ×1
+- [ ] `padding: 18px clamp(10px, 2vw, 24px) 36px` ×1
+- [ ] `background: {{ expBg }}` ×1
+- [ ] `max-width: 760px` ×1
+- [ ] `padding: 15px 18px` ×1
+- [ ] `max-width: 300px` ×1
+- [ ] `margin: 14px 0 4px` ×1
+- [ ] `width: {{ largPx }}` ×1
+- [ ] `width: 26px` ×1
+- [ ] `height: 26px` ×1
+- [ ] `background: {{ c.stBg }}` ×1
+- [ ] `background: {{ z.icBg }}` ×1
+- [ ] `padding: 2px 0` ×1
+- [ ] `background: {{ m.avCor }}` ×1
+- [ ] `background: {{ m.cttCor }}` ×1
+- [ ] `background: {{ m.codBg }}` ×1
+- [ ] `background: #fdecee` ×1
+- [ ] `font-size: 34px` ×1
+- [ ] `margin-top: 8px` ×1
+- [ ] `margin-top: 7px` ×1
+- [ ] `margin: 0 auto 6px` ×1
+- [ ] `background: {{ f.cor }}14` ×1
+- [ ] `padding: 4px 0` ×1
+- [ ] `border-bottom: 1px dotted #eef3f6` ×1
+- [ ] `max-width: 940px` ×1
+- [ ] `border-bottom: 1px solid #e0c36a` ×1
+- [ ] `line-height: 1.65` ×1
+- [ ] `max-width: 460px` ×1
+- [ ] `margin-bottom: 8px` ×1
+- [ ] `padding: 0 0 8px` ×1
+- [ ] `opacity: {{ impOp }}` ×1
+- [ ] `width: {{ filaPct }}%` ×1
+- [ ] `transition: width .3s` ×1
+- [ ] `min-width: 200px` ×1
+- [ ] `border: 1px solid #c3e0cf` ×1
+- [ ] `margin: 11px` ×1
+- [ ] `padding: 6px 15px` ×1
+- [ ] `min-height: 230px` ×1
+- [ ] `margin: 0 14px 11px` ×1
+- [ ] `margin: 0 14px 10px` ×1
+- [ ] `width: {{ filaLarg }}` ×1
+- [ ] `margin: 0 14px 12px` ×1
+- [ ] `padding: 16px` ×1
+- [ ] `width: 84px` ×1
+- [ ] `height: 96px` ×1
+- [ ] `font-size: 40px` ×1
+- [ ] `line-height: 1.7` ×1
+- [ ] `width: min(620px, 100%)` ×1
+- [ ] `max-width: 190px` ×1
+- [ ] `letter-spacing: 2px` ×1
+- [ ] `background: {{ segBg }}` ×1
+- [ ] `border: 1px solid {{ segBd }}` ×1
+- [ ] `margin: 10px 0` ×1
+- [ ] `margin-bottom: 6px` ×1
+- [ ] `margin-top: 1px` ×1
+- [ ] `width: min(560px, 100%)` ×1
+- [ ] `padding: 12px 16px 0` ×1
+- [ ] `padding: 4px 16px` ×1
+- [ ] `padding: 11px 16px` ×1
+- [ ] `width: min(760px, 100%)` ×1
+- [ ] `border: 1px solid #b7d6ea` ×1
+- [ ] `padding: 14px 0` ×1
+- [ ] `margin-right: 6px` ×1
+- [ ] `max-height: 86vh` ×1
+- [ ] `padding: 14px 16px` ×1
+- [ ] `font-size: clamp(24px, 3.2vw, 34px)` ×1
+- [ ] `border: 1px solid` ×1
+- [ ] `box-shadow: 0 1px 3px rgba(18,36,47,.06)` ×1
+- [ ] `padding: 6px 14px` ×1
+- [ ] `border-right: 1px solid #e6edf2` ×1
+- [ ] `line-height: 1.3` ×1
+- [ ] `height: min(72vh, 720px)` ×1
+- [ ] `min-height: 460px` ×1
+- [ ] `max-width: 560px` ×1
+- [ ] `padding: 9px 10px` ×1
+- [ ] `border-radius: 17px` ×1
+- [ ] `padding: 0 12px 0 32px` ×1
+- [ ] `background: #f3f6f8 url(` ×1
+- [ ] `padding: 7px 6px` ×1
+- [ ] `width: none` ×1
+- [ ] `height: 24px` ×1
+- [ ] `padding: 4px 10px` ×1
+- [ ] `border-radius: 13px` ×1
+- [ ] `background: rgba(255,255,255,.25)` ×1
+- [ ] `padding: 9px 12px 5px` ×1
+- [ ] `padding: 0 6px` ×1
+- [ ] `letter-spacing: 0` ×1
+- [ ] `border-left: 3px solid #0a6fa0` ×1
+- [ ] `padding-left: 9px` ×1
+- [ ] `width: 38px` ×1
+- [ ] `height: 38px` ×1
+- [ ] `padding: 1px 6px` ×1
+- [ ] `min-width: 18px` ×1
+- [ ] `height: 18px` ×1
+- [ ] `background: rgba(10,111,160,.16)` ×1
+- [ ] `width: 3px` ×1
+- [ ] `margin-top: -17px` ×1
+- [ ] `background: #c3d2dc` ×1
+- [ ] `max-width: 860px) { .waDiv { display:none` ×1
+- [ ] `background: #e7eff5` ×1
+- [ ] `min-width: 262px` ×1
+- [ ] `max-width: 330px` ×1
+- [ ] `padding: 5px 0` ×1
+- [ ] `padding: 9px 15px` ×1
+- [ ] `gap: 11px` ×1
+- [ ] `grid-template-columns: repeat(3,1fr)` ×1
+- [ ] `box-shadow: 0 2px 8px rgba(18,36,47,.08)` ×1
+- [ ] `font-size: 27px` ×1
+- [ ] `padding: 1px 5px` ×1
+- [ ] `padding: 4px 6px` ×1
+- [ ] `padding: 8px 4px` ×1
+- [ ] `background: #d9ecf8` ×1
+- [ ] `padding: 2px 9px` ×1
+- [ ] `background: #e2eef6` ×1
+- [ ] `background: #e2f1e8` ×1
+- [ ] `letter-spacing: .8px` ×1
+- [ ] `letter-spacing: 4px` ×1
+- [ ] `border: 1px dashed #b7d6ea` ×1
+- [ ] `width: 21px` ×1
+- [ ] `height: 21px` ×1
+- [ ] `max-height: 190px` ×1
+- [ ] `height: 20px` ×1
+- [ ] `padding: 5px 4px` ×1
+- [ ] `padding: 6px 4px` ×1
+- [ ] `padding-top: 4px` ×1
+- [ ] `padding: 5px 7px 5px 11px` ×1
+- [ ] `padding: 8px 12px` ×1
+- [ ] `animation: waPisca 1.1s ease-in-out infinite` ×1
+- [ ] `margin-left: 4px` ×1
+- [ ] `animation: waPisca 1.1s steps(3) infinite` ×1
+- [ ] `width: 32px` ×1
+- [ ] `background: #e2eaef` ×1
+- [ ] `padding: 16px 18px` ×1
+- [ ] `background-color: #e7eff5` ×1
+- [ ] `margin: 4px 0 14px` ×1
+- [ ] `background: #dceaf3` ×1
+- [ ] `padding: 3px 10px` ×1
+- [ ] `box-shadow: 0 1px 1px rgba(18,36,47,.08)` ×1
+- [ ] `outline: 2px solid #0a6fa0` ×1
+- [ ] `font-size: 8.5px` ×1
+- [ ] `opacity: .8` ×1
+- [ ] `border-radius: 7px` ×1
+- [ ] `padding: 6px 9px 5px` ×1
+- [ ] `box-shadow: 0 1px .5px rgba(18,36,47,.14)` ×1
+- [ ] `line-height: 1.42` ×1
+- [ ] `background: #d8eefb` ×1
+- [ ] `background: #f3f6f8 !important` ×1
+- [ ] `box-shadow: 0 1px .5px rgba(18,36,47,.1) !important` ×1
+- [ ] `background: #fff3b0 !important` ×1
+- [ ] `box-shadow: 0 1px .5px rgba(18,36,47,.14), inset 0 0 0 1.5px #e0c36a !important` ×1
+- [ ] `transition: opacity .12s` ×1
+- [ ] `opacity: .55` ×1
+- [ ] `border-radius: 5px 5px 0 0` ×1
+- [ ] `border-top: 0` ×1
+- [ ] `border-radius: 0 0 5px 5px` ×1
+- [ ] `border-right: 1px solid rgba(18,36,47,.07)` ×1
+- [ ] `background: rgba(18,36,47,.03)` ×1
+- [ ] `padding: 7px 4px` ×1
+- [ ] `padding: 7px 9px` ×1
+- [ ] `width: min(330px, calc(100vw - 40px))` ×1
+- [ ] `padding: 8px` ×1
+- [ ] `border-radius: 16px` ×1
+- [ ] `padding: 5px 7px` ×1
+- [ ] `padding: 7px 10px 3px` ×1
+- [ ] `grid-template-columns: repeat(8, 1fr)` ×1
+- [ ] `gap: 1px` ×1
+- [ ] `padding: 3px 7px 9px` ×1
+- [ ] `max-height: 210px` ×1
+- [ ] `height: 33px` ×1
+- [ ] `font-size: 19px` ×1
+- [ ] `min-height: 42px` ×1
+- [ ] `height: 42px` ×1
+- [ ] `max-height: min(42vh, 340px)` ×1
+- [ ] `border-radius: 19px` ×1
+- [ ] `line-height: 1.4` ×1
+- [ ] `transition: height .08s linear` ×1
+- [ ] `outline: 2px solid rgba(10,111,160,.3)` ×1
+- [ ] `height: 40px` ×1
+- [ ] `padding: 0 16px` ×1
+- [ ] `border: 1px solid #0a6fa0` ×1
+- [ ] `background: #0b5f86` ×1
+- [ ] `opacity: .45` ×1
+- [ ] `padding: 0 0 7px` ×1
+- [ ] `border: 1px solid #e0c36a` ×1
+- [ ] `padding: 8px 11px` ×1
+- [ ] `width: 290px` ×1
+- [ ] `border-left: 1px solid #d3dde4` ×1
+- [ ] `margin: 0 0 6px` ×1
+- [ ] `margin: 0 0 4px` ×1
+- [ ] `padding: 0 9px` ×1
+- [ ] `min-height: 62px` ×1
+- [ ] `padding: 30px` ×1
+- [ ] `line-height: 1.5` ×1
+- [ ] `margin: 3px 0 0` ×1
+- [ ] `width: 16px` ×1
+- [ ] `height: 16px` ×1
+- [ ] `max-width: 1180px) { .waInfo { width:262px` ×1
+- [ ] `max-width: 860px) {
+  .waInfo { width:auto` ×1
+- [ ] `border-left: 0` ×1
+- [ ] `max-height: 40vh` ×1
+- [ ] `min-height: 58vh` ×1
+- [ ] `background: #0f1b22` ×1
+- [ ] `animation: waSai .55s ease forwards` ×1
+- [ ] `width: 66px` ×1
+- [ ] `background: rgba(255,255,255,.07)` ×1
+- [ ] `font-size: 32px` ×1
+- [ ] `height: 27px` ×1
+- [ ] `width: 260px` ×1
+- [ ] `animation: waTrocaA 2.4s ease-in-out infinite` ×1
+- [ ] `animation: waTrocaB 2.4s ease-in-out infinite` ×1
+- [ ] `width: 230px` ×1
+- [ ] `background: rgba(255,255,255,.14)` ×1
+- [ ] `background: #2f9e6b` ×1
+- [ ] `width: 30%` ×1
+- [ ] `animation: waAnda 1.15s ease-in-out infinite` ×1
+- [ ] `margin-left: -32%` ×1
+- [ ] `margin-left: 102%` ×1
+- [ ] `margin: 16mm 14mm 20mm` ×1
+- [ ] `font-size: 11.5pt` ×1
+- [ ] `line-height: 1.45` ×1
+- [ ] `border-bottom: 2.5px solid #0a6fa0` ×1
+- [ ] `padding-bottom: 10px` ×1
+- [ ] `margin-bottom: 16px` ×1
+- [ ] `font-size: 15pt` ×1
+- [ ] `font-size: 12pt` ×1
+- [ ] `margin: 18px 0 7px` ×1
+- [ ] `padding-bottom: 4px` ×1
+- [ ] `width: 170px` ×1
+- [ ] `width: 120px` ×1
+- [ ] `width: 150px` ×1
+- [ ] `margin-top: 22px` ×1
+- [ ] `border: 1.5px solid #0a6fa0` ×1
+- [ ] `padding: 12px 14px` ×1
+- [ ] `background: #f6fafc` ×1
+- [ ] `width: 54px` ×1
+- [ ] `height: 54px` ×1
+- [ ] `border: 2px solid #0a6fa0` ×1
+- [ ] `line-height: 1.1` ×1
+- [ ] `font-size: 14pt` ×1
+- [ ] `font-size: 8pt` ×1
+- [ ] `margin-top: 14px` ×1
+- [ ] `padding: 9px 14px` ×1
+- [ ] `padding: 5px 12px` ×1
+- [ ] `border: 1px solid #fff` ×1
+- [ ] `padding-top: 52px` ×1
+- [ ] `padding-top: 0` ×1
+
+## Textos visíveis na marcação (137)
+
+- [ ] WhatsApp  _(html>head>title)_
+- [ ] WhatsApp  _(div>header>span)_
+- [ ] EXPEDIENTE  _(div>nav>a)_
+- [ ] DEMANDAS  _(div>nav>a)_
+- [ ] MINHAS METAS  _(div>nav>a)_
+- [ ] PUSH PROCESSUAL  _(div>nav>a)_
+- [ ] ASSINATURA  _(div>nav>a)_
+- [ ] AGENDA  _(div>nav>a)_
+- [ ] TRABALHO EXTERNO  _(div>nav>a)_
+- [ ] BlueJus  _(div>div>span)_
+- [ ] WhatsApp  _(div>div>span)_
+- [ ] WhatsApp  _(main>div>h1)_
+- [ ] Código do dia  _(main>div>button)_
+- [ ] Conecte seu WhatsApp ao BlueJus  _(sc-if>section>div)_
+- [ ] A integração centraliza o atendimento do WhatsApp no BlueJus, permitindo que integrantes autorizados da equipe visualizem e respondam às conversas pelo sistema, sem compartilhar o aparelho.  _(section>div>p)_
+- [ ] A utilização observa os Termos de Uso da WhatsApp Business Platform, as políticas da Meta e a legislação aplicável, especialmente a LGPD.  _(section>div>p)_
+- [ ] O usuário é responsável por possuir autorização para utilizar o número conectado e por assegurar que as comunicações respeitem as regras da plataforma e os direitos dos titulares dos dados.  _(section>div>p)_
+- [ ] Número que será conectado  _(section>div>label)_
+- [ ] O aceite registra usuário, data e hora, conta, número e versão dos termos. Ele não substitui as autorizações que cada contato precisa dar para receber mensagens.  _(div>div>span)_
+- [ ] Li e aceito. Conectar WhatsApp.  _(div>div>button)_
+- [ ] Nenhuma conversa neste filtro.  _(sc-if>sc-if>div)_
+- [ ] Nada encontrado para esta busca, em conversas, mensagens, documentos ou fotos.  _(sc-if>sc-if>div)_
+- [ ] Nomear contato  _(div>sc-if>button)_
+- [ ] Conversar  _(sc-if>div>button)_
+- [ ] Salvar no sistema  _(sc-if>div>button)_
+- [ ] Assumir conversa  _(sc-if>div>button)_
+- [ ] Usar modelo aprovado  _(sc-if>div>button)_
+- [ ] Encaminhar  _(sc-if>div>button)_
+- [ ] Copiar  _(sc-if>div>button)_
+- [ ] Cancelar  _(sc-if>div>button)_
+- [ ] Nota interna: fica registrada na conversa e não é enviada ao cliente.  _(sc-if>div>span)_
+- [ ] Nenhum emoji para esta busca.  _(div>sc-if>div)_
+- [ ] Escolha uma conversa à esquerda para começar o atendimento.  _(sc-if>div>div)_
+- [ ] Dados do contato  _(sc-if>div>span)_
+- [ ] Nome  _(sc-if>div>label)_
+- [ ] Telefone  _(sc-if>div>label)_
+- [ ] Salvar  _(div>div>button)_
+- [ ] Cancelar  _(div>div>button)_
+- [ ] A correção fica registrada na conversa, com autor e horário, para constar na auditoria.  _(sc-if>div>div)_
+- [ ] Responsável  _(sc-if>div>div)_
+- [ ] Etiquetas  _(sc-if>div>div)_
+- [ ] Pasta do BlueJus  _(sc-if>div>div)_
+- [ ] Vincular a uma pasta  _(div>sc-if>button)_
+- [ ] Observações internas  _(sc-if>div>div)_
+- [ ] Mídia, links e docs  _(sc-if>div>div)_
+- [ ] Nenhum arquivo nesta conversa.  _(div>sc-if>div)_
+- [ ] Mensagens importantes  _(sc-if>div>div)_
+- [ ] Marque uma mensagem como importante pelo botão direito.  _(div>sc-if>div)_
+- [ ] Histórico  _(sc-if>div>div)_
+- [ ] Ações  _(sc-if>div>div)_
+- [ ] Transferir atendimento  _(sc-if>div>button)_
+- [ ] Vincular a uma pasta  _(sc-if>div>button)_
+- [ ] Exportar conversa  _(sc-if>div>button)_
+- [ ] Registrar descadastramento  _(div>sc-if>button)_
+- [ ] Envio em massa, pelas regras da Meta  _(sc-if>section>div)_
+- [ ] Antes de disparar, confira  _(section>div>b)_
+- [ ] Público  _(div>label>span)_
+- [ ] Modelo aprovado  _(div>label>span)_
+- [ ] Prévia da mensagem  _(section>div>div)_
+- [ ] Enviar teste  _(div>sc-if>button)_
+- [ ] Agendar envio  _(div>sc-if>button)_
+- [ ] Importar lista de contatos  _(sc-if>section>div)_
+- [ ] Planilha em CSV com as colunas  _(section>div>div)_
+- [ ] Nome; Telefone; Etiqueta; Consentimento; Origem do consentimento  _(div>div>b)_
+- [ ] . Telefone com DDD. Consentimento aceita sim ou não; sem sim, o contato entra na central mas fica fora de qualquer envio.  _(section>div>div)_
+- [ ] Declaro que os contatos desta lista autorizaram receber mensagens do escritório, e que a origem dessa autorização está indicada na planilha.  _(div>label>span)_
+- [ ] Escolher a planilha  _(div>div>label)_
+- [ ] Baixar modelo da planilha  _(div>div>button)_
+- [ ] Cancelar  _(div>div>button)_
+- [ ] Enviar em fila  _(div>sc-if>button)_
+- [ ] Conexão, termos e conformidade  _(sc-if>section>div)_
+- [ ] Horário de atendimento e mensagens automáticas  _(sc-if>section>div)_
+- [ ] Dias de atendimento  _(div>label>span)_
+- [ ] Início  _(div>label>span)_
+- [ ] Fim  _(div>label>span)_
+- [ ] Boas-vindas  _(label>span>b)_
+- [ ] no primeiro contato, identificando o escritório  _(div>label>span)_
+- [ ] Aviso de ausência  _(label>span>b)_
+- [ ] para mensagens recebidas fora do horário  _(div>label>span)_
+- [ ] Chaves que o sistema troca pelo dado real:  _(div>div>b)_
+- [ ] Prévia:  _(div>div>b)_
+- [ ] As duas respondem dentro da janela de 24 horas, então não dependem de modelo aprovado. Elas não substituem o atendimento: a conversa continua na fila até alguém assumir.  _(section>div>div)_
+- [ ] Foto do perfil comercial  _(div>div>b)_
+- [ ] É a imagem que o contato vê ao lado do nome do escritório. A mesma foto sobe para o perfil do WhatsApp Business pela API.  _(div>div>div)_
+- [ ] Nome exibido no WhatsApp  _(div>div>b)_
+- [ ] É o nome que aparece para o contato junto da foto. Por padrão vem o nome do usuário do BlueJus. Mudou aqui, sobe para o perfil comercial na próxima sincronização.  _(div>div>div)_
+- [ ] Alterar  _(div>sc-if>button)_
+- [ ] Desconectar número  _(section>div>button)_
+- [ ] As conversas e os registros ficam preservados. Só deixa de enviar e receber.  _(section>div>span)_
+- [ ] Alerta de golpista aos clientes  _(sc-if>section>div)_
+- [ ] Apoio colaborativo da sua base.  _(div>span>b)_
+- [ ] Número do golpista  _(section>div>span)_
+- [ ] Entra no texto do aviso. Pode deixar em branco se ainda não tem o número.  _(section>div>span)_
+- [ ] Texto do alerta  _(div>div>span)_
+- [ ] Texto padrão  _(div>div>button)_
+- [ ] Modelos  _(div>div>button)_
+- [ ] Salvar este texto como modelo  _(sc-if>div>button)_
+- [ ] Nenhum modelo salvo ainda.  _(div>sc-if>div)_
+- [ ] Use {primeiro_nome} e {nome} para chamar cada cliente pelo nome. O sistema troca na hora do envio.  _(section>div>div)_
+- [ ] Prévia  _(section>div>div)_
+- [ ] Clientes elegíveis  _(div>div>span)_
+- [ ] Fora (sem consentimento ou bloqueados)  _(div>div>span)_
+- [ ] 250  _(div>div>span)_
+- [ ] Limite em 24h (faixa atual)  _(div>div>span)_
+- [ ] Escolher destinatários e disparar  _(div>div>button)_
+- [ ] Cancelar  _(div>div>button)_
+- [ ] O alerta respeita o consentimento, o limite de 250 por 24h e o ritmo automático entre as mensagens, as mesmas regras da aba Envios. Quem respondê-lo cai na fila de atendimento como qualquer cliente.  _(sc-if>section>div)_
+- [ ] Baixar  _(div>div>button)_
+- [ ] Copiar nome  _(div>div>button)_
+- [ ] Guardar na pasta  _(div>div>button)_
+- [ ] Apagar  _(div>div>button)_
+- [ ] Verificação de segurança do cliente  _(div>div>div)_
+- [ ] Código de hoje · troca às 00:00  _(div>div>div)_
+- [ ] O código é sorteado todo dia para este escritório e só quem fala pelo nosso canal oficial sabe qual é. Peça ao cliente que exija o código de quem estiver cobrando em nosso nome e escreva aqui o que ele recebeu.  _(div>div>div)_
+- [ ] Não publique o código em grupo nem envie sem o cliente pedir.  _(div>div>div)_
+- [ ] Código informado ao cliente  _(div>div>span)_
+- [ ] Verificar  _(div>div>button)_
+- [ ] Texto pronto para o cliente  _(div>sc-if>div)_
+- [ ] Enviar nesta conversa  _(sc-if>div>button)_
+- [ ] Copiar  _(sc-if>div>button)_
+- [ ] Avisar meus clientes  _(div>sc-if>button)_
+- [ ] Como tirar o golpista do ar  _(div>div>div)_
+- [ ] Enviar aviso ao cliente  _(div>div>button)_
+- [ ] Avisar toda a base (Alerta)  _(div>sc-if>button)_
+- [ ] Fechar  _(div>div>button)_
+- [ ] Escolher quem recebe o alerta  _(div>div>div)_
+- [ ] Marcados recebem o alerta. Desmarque quem você não quer incomodar. Só aparecem clientes que deram consentimento.  _(div>div>div)_
+- [ ] Marcar todos  _(div>div>button)_
+- [ ] Limpar  _(div>div>button)_
+- [ ] Cancelar  _(div>div>button)_
+- [ ] Auditoria e registro de uso  _(div>div>div)_
+- [ ] Nenhum registro ainda.  _(div>sc-if>div)_
+- [ ] Quando  _(div>div>span)_
+- [ ] Quem  _(div>div>span)_
+- [ ] O que foi feito  _(div>div>span)_
+- [ ] Fechar  _(div>div>button)_
+- [ ] Fechar  _(div>div>button)_
+
+## Textos que vêm do estado ({{ }}) (117)
+
+- [ ] Conectado · {{ numero }}
+- [ ] Disparar para {{ alertaSelN }}
+- [ ] Enviado por {{ arqQuem }}
+- [ ] Protocolo {{ selProt }}
+- [ ] {{ a.r }}
+- [ ] {{ acArquivarTxt }}
+- [ ] {{ acBloqTxt }}
+- [ ] {{ acFinalizarTxt }}
+- [ ] {{ alertaAviso }}
+- [ ] {{ alertaElegN }}
+- [ ] {{ alertaFeitoTxt }}
+- [ ] {{ alertaForaN }}
+- [ ] {{ alertaPrev }}
+- [ ] {{ alertaSelN }} de {{ alertaElegN }}
+- [ ] {{ anxN }}
+- [ ] {{ arqNome }}
+- [ ] {{ arqNota }}
+- [ ] {{ arqPasta }}
+- [ ] {{ arqQuando }}
+- [ ] {{ arqTipo }}
+- [ ] {{ audAviso }}
+- [ ] {{ audAvisoT }}
+- [ ] {{ audQuem }} · {{ audTotal }} registros
+- [ ] {{ audRodape }}
+- [ ] {{ audSelo }}
+- [ ] {{ ausTxt }}
+- [ ] {{ c.etq }}
+- [ ] {{ c.h }}
+- [ ] {{ c.ini }}
+- [ ] {{ c.nl }}
+- [ ] {{ c.nome }}
+- [ ] {{ c.prev }}
+- [ ] {{ c.r }}
+- [ ] {{ c.st }}
+- [ ] {{ c.tel }}{{ c.etqTxt }}
+- [ ] {{ cFalta }}
+- [ ] {{ cacheTxt }}
+- [ ] {{ chaves }}
+- [ ] {{ codDia }}
+- [ ] {{ conNota }}
+- [ ] {{ d.r }}
+- [ ] {{ e.e }}
+- [ ] {{ e.r }}
+- [ ] {{ emoTit }}
+- [ ] {{ envAviso }}
+- [ ] {{ envCat }}
+- [ ] {{ envPrev }}
+- [ ] {{ envTxt }}
+- [ ] {{ escritorio }}
+- [ ] {{ expCurto }}
+- [ ] {{ expTip }}
+- [ ] {{ f.ext }}
+- [ ] {{ f.h }}
+- [ ] {{ f.n }}
+- [ ] {{ f.r }}
+- [ ] {{ favN }}
+- [ ] {{ filaBt }}
+- [ ] {{ filaTxt }}
+- [ ] {{ fotoTxt }}
+- [ ] {{ g.n }}
+- [ ] {{ g.r }}
+- [ ] {{ h.q }}
+- [ ] {{ h.r }}
+- [ ] {{ impTxt }}
+- [ ] {{ janTxt }}
+- [ ] {{ k.r }}
+- [ ] {{ k.v }}
+- [ ] {{ kpiFilTxt }}
+- [ ] {{ l.h }}
+- [ ] {{ l.por }}
+- [ ] {{ l.r }}
+- [ ] {{ l.t }}
+- [ ] {{ l.v }}
+- [ ] {{ loadTxt }}
+- [ ] {{ m.anx }}
+- [ ] {{ m.aut }}
+- [ ] {{ m.avIni }}
+- [ ] {{ m.codTxt }}
+- [ ] {{ m.cttIni }}
+- [ ] {{ m.cttNome }}
+- [ ] {{ m.cttTel }}
+- [ ] {{ m.dia }}
+- [ ] {{ m.h }}
+- [ ] {{ m.r }}
+- [ ] {{ m.t }}
+- [ ] {{ mdSub }}
+- [ ] {{ mdTit }}
+- [ ] {{ nomeExib }}
+- [ ] {{ nossaIni }}
+- [ ] {{ nossaTxt }}
+- [ ] {{ o.d }}
+- [ ] {{ o.r }}
+- [ ] {{ optTxt }}
+- [ ] {{ papelTxt }}
+- [ ] {{ pasta }}
+- [ ] {{ previaBv }}
+- [ ] {{ r.d }}
+- [ ] {{ r.n }}
+- [ ] {{ r.r }}
+- [ ] {{ segDesc }}
+- [ ] {{ segMsg }}
+- [ ] {{ segTit }}
+- [ ] {{ selDesde }}
+- [ ] {{ selIni }}
+- [ ] {{ selNome }}
+- [ ] {{ selSub }}
+- [ ] {{ selTel }}
+- [ ] {{ selTxt }}
+- [ ] {{ seloTxt }}
+- [ ] {{ t.r }}
+- [ ] {{ t.r }} ×
+- [ ] {{ travaTxt }}
+- [ ] {{ usuario }}
+- [ ] {{ z.h }}
+- [ ] {{ z.s }}
+- [ ] {{ z.t }}
+- [ ] · {{ r.r }}
+
+## Textos de atributo (title, placeholder, aria-label...) (59)
+
+- [ ] img[alt]: BlueJus
+- [ ] button[aria-label]: Tela cheia
+- [ ] input[value]: {{ cNum }}
+- [ ] input[placeholder]: +55 61 99999-0000
+- [ ] input[value]: {{ busca }}
+- [ ] input[placeholder]: Buscar por nome, telefone ou mensagem
+- [ ] button[aria-label]: Opções da central
+- [ ] button[aria-label]: Limpar filtro
+- [ ] button[aria-label]: Filtros anteriores
+- [ ] button[aria-label]: Próximos filtros
+- [ ] div[aria-label]: Ajustar a largura da lista
+- [ ] button[aria-label]: Verificação de segurança
+- [ ] button[aria-label]: Transferir atendimento
+- [ ] button[aria-label]: Vincular a uma pasta
+- [ ] button[aria-label]: Finalizar atendimento
+- [ ] button[aria-label]: Mais opções
+- [ ] button[aria-label]: Selecionar mensagem
+- [ ] button[aria-label]: Incluir na agenda
+- [ ] button[aria-label]: Encaminhar mensagem
+- [ ] button[aria-label]: Sair da nota interna
+- [ ] button[aria-label]: Emoji
+- [ ] div[aria-label]: Emojis
+- [ ] input[value]: {{ emoBusca }}
+- [ ] input[placeholder]: Pesquisar emoji
+- [ ] button[aria-label]: {{ g.r }}
+- [ ] button[aria-label]: Mais ações
+- [ ] button[title]: {{ k.tip }}
+- [ ] textarea[value]: {{ txt }}
+- [ ] textarea[placeholder]: {{ ph }}
+- [ ] button[aria-label]: Editar contato
+- [ ] button[aria-label]: Fechar painel
+- [ ] input[value]: {{ edNome }}
+- [ ] input[placeholder]: Nome do contato
+- [ ] input[value]: {{ edTel }}
+- [ ] input[placeholder]: +55 61 90000-0000
+- [ ] select[value]: {{ selResp }}
+- [ ] option[value]: {{ e.v }}
+- [ ] select[value]: {{ etqNova }}
+- [ ] option[value]: {{ o.v }}
+- [ ] textarea[value]: {{ obs }}
+- [ ] textarea[placeholder]: Visível apenas para a equipe
+- [ ] select[value]: {{ envPub }}
+- [ ] option[value]: {{ o.v }}
+- [ ] select[value]: {{ envMod }}
+- [ ] option[value]: {{ o.v }}
+- [ ] select[value]: {{ hDias }}
+- [ ] option[value]: {{ d.v }}
+- [ ] input[value]: {{ hIni }}
+- [ ] input[value]: {{ hFim }}
+- [ ] textarea[value]: {{ msgBv }}
+- [ ] textarea[value]: {{ msgAus }}
+- [ ] input[value]: {{ alertaNum }}
+- [ ] input[placeholder]: +55 61 90000-0000 (opcional)
+- [ ] button[aria-label]: Apagar modelo
+- [ ] textarea[value]: {{ alertaTxt }}
+- [ ] button[aria-label]: Fechar
+- [ ] button[title]: {{ o.tip }}
+- [ ] input[value]: {{ segTxt }}
+- [ ] input[placeholder]: Ex.: KP 482
+
+## Imagens e links para outros desenhos (marcação e JS) (15)
+
+- [ ] ./bluejus-favicons/bluejus-logo-nav-branco.png  ⚠ NÃO ESTÁ NA PASTA
+- [ ] {{ c.foto }}  ⚠ NÃO ESTÁ NA PASTA
+- [ ] {{ selFoto }}  ⚠ NÃO ESTÁ NA PASTA
+- [ ] {{ m.avSrc }}  ⚠ NÃO ESTÁ NA PASTA
+- [ ] {{ f.foto }}  ⚠ NÃO ESTÁ NA PASTA
+- [ ] {{ nossaFoto }}  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./03 - EXPEDIENTE - VS 09.12.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./15 - Demandas - VS 30.10.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./04 - Minhas Metas - VS 29.10.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./11 - Push Processual - VS 25.10.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./17 - Assinatura - VS 08.11.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./09 - Agenda - VS 18.10.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] ./06 - Trabalho Externo -25.10.26.dc.html  ⚠ NÃO ESTÁ NA PASTA
+- [ ] cracha-empresa.jpg  ⚠ NÃO ESTÁ NA PASTA
+- [ ] imagem.jpg  ⚠ NÃO ESTÁ NA PASTA
+
+## Animações e transições (CSS e JS) (14)
+
+- [ ] `@keyframes waAnda`
+- [ ] `@keyframes waPisca`
+- [ ] `@keyframes waSai`
+- [ ] `@keyframes waTrocaA`
+- [ ] `@keyframes waTrocaB`
+- [ ] `animation:waAnda 1.15s ease-in-out infinite`
+- [ ] `animation:waPisca 1.1s ease-in-out infinite`
+- [ ] `animation:waPisca 1.1s steps(3) infinite`
+- [ ] `animation:waSai .55s ease forwards`
+- [ ] `animation:waTrocaA 2.4s ease-in-out infinite`
+- [ ] `animation:waTrocaB 2.4s ease-in-out infinite`
+- [ ] `transition:height .08s linear`
+- [ ] `transition:opacity .12s`
+- [ ] `transition:width .3s`
+
+## Sons, vibração e fala (1)
+
+- [ ] AudioContext
+
+## Persistência no navegador (no sistema real, decidir onde grava: servidor, por usuário...) (0)
+
+(nenhum)
+
+## Teclado (atalhos e teclas tratadas) (11)
+
+- [ ] altKey
+- [ ] ctrlKey
+- [ ] e.key === 'Enter'
+- [ ] ev.key === 'ArrowDown'
+- [ ] ev.key === 'ArrowUp'
+- [ ] ev.key === 'Escape'
+- [ ] ev.key === 'K'
+- [ ] ev.key === 'bj-wa-digitando'
+- [ ] ev.key === 'k'
+- [ ] metaKey
+- [ ] shiftKey
+
+## Artefato React: estados (useState) e condicionais (`cond &&`) (0)
+
+(nenhum)
+
+## Estado inicial do componente (trecho; leia o original) (1)
+
+- [ ] `state = { aba: 'at', audEsc: 'meu', alertaSel: null, verColab: Component.ler('bj-wa-vercolab', false), convs: Component.ler(Component.K.conv, null) || (() => { const z = Component.semente(); Component.grav(Component.K.conv, z); return z; })(), cfg: Object.assign({ ligado: false, num: '', aceite: null, verificada: false, hDias: '1-5', hIni: '09:00', hFim: '18:00', bvOn: true, ausOn: true,`
+
+## Textos que só existem no JavaScript (mensagens, toasts, vazios, tooltips, rótulos calculados) (648)
+
+- [ ]  a conversa de 
+- [ ]  apagado da conversa.
+- [ ]  com notas internas
+- [ ]  contato(s) com consentimento registrado?\n\nCada mensagem entregue é cobrada pela Meta e conta no limite de destinatários únicos em 24 horas.
+- [ ]  contato(s) com envio bloqueado a pedido
+- [ ]  conversa(s) com esta etiqueta
+- [ ]  destinatário(s). O servidor dispara no horário, respeitando o expediente e o limite de 24 horas.
+- [ ]  destinatários únicos, dentro do limite de 
+- [ ]  do atendimento de 
+- [ ]  em 24 horas, enviados em fila com intervalo. Tudo fica registrado com autor, modelo e horário.
+- [ ]  enviado em campanha. No sistema, o texto aprovado é preenchido com os dados do contato.
+- [ ]  enviado para 
+- [ ]  está conduzindo este atendimento. Como gestor master você pode responder assim mesmo, e a sua entrada fica registrada no histórico da conversa.
+- [ ]  está conduzindo este atendimento. Fale com a pessoa antes de responder, para o cliente não receber duas respostas.
+- [ ]  está digitando nesta conversa
+- [ ]  está digitando…
+- [ ]  foi identificado se passando pelo escritório.\n
+- [ ]  guardado na pasta 
+- [ ]  horas. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.
+- [ ]  mensagens encaminhadas para 
+- [ ]  mensagens enviadas em fila.
+- [ ]  na conversa de 
+- [ ]  número(s) bloqueado(s). A Meta só permite bloquear quem escreveu nas últimas 24 horas, e o limite da lista é de 64 mil números.
+- [ ]  o atendimento de 
+- [ ]  sem consentimento, fora dos envios.
+- [ ]  sem consentimento. Declarado por 
+- [ ]  sem notas internas
+- [ ]  · atualizada às 
+- [ ]  · clique para abrir
+- [ ]  · próxima em 
+- [ ] + Criar etiqueta
+- [ ] , excluídas as notas internas
+- [ ] , incluídas as notas internas
+- [ ] , todos os arquivos que chegaram por esta conversa, com registro na auditoria.
+- [ ] , usando nomes e dados de processos para solicitar pagamentos.\n\n
+- [ ] . Código de validação 
+- [ ] . Este \u00e9 o nosso \u00fanico canal de WhatsApp: 
+- [ ] . Fora dele, aviso de ausência automático.
+- [ ] . Fora desse período, quem escrever recebe o aviso de ausência, se estiver ligado.
+- [ ] . N\u00e3o pedimos pagamento, PIX, senha ou c\u00f3digo por outro n\u00famero, e n\u00e3o mudamos de n\u00famero sem avisar por aqui. Por causa dos golpes aplicados em nome de escrit\u00f3rios, adotamos uma confer\u00eancia simples: se algu\u00e9m falar com o senhor ou a senhora em nome do escrit\u00f3rio pedindo qualquer pagamento, pe\u00e7a a essa pessoa o c\u00f3digo de verifica\u00e7\u00e3o do dia e escreva esse c\u00f3digo aqui nesta conversa. Respondemos na hora se \u00e9 verdadeiro ou falso. At\u00e9 essa resposta, n\u00e3o fa\u00e7a nenhum pagamento e n\u00e3o clique em links.
+- [ ] . No sistema, o texto aprovado é preenchido com os dados do contato.
+- [ ] . Não usamos outro número sem avisar por aqui.\n
+- [ ] . O expediente está aberto agora.
+- [ ] . Origem: mensagem de 
+- [ ] . Pe\u00e7a ao cliente que copie exatamente o que recebeu.
+- [ ] . Sem aviso automático fora dele.
+- [ ] .waBusca input
+- [ ] 1360 · Contrato de locação residencial
+- [ ] 1363 · Cumprimento de sentença
+- [ ] 1365 · Revisional de alimentos
+- [ ] 1ª resposta em:
+- [ ] ?\n\nO número deixa de conseguir enviar mensagens ao escritório. A conversa e o histórico continuam guardados, e o bloqueio pode ser desfeito.
+- [ ] ?\n\nO número deixa de conseguir enviar mensagens ao escritório. A conversa e o histórico continuam guardados.
+- [ ] A API oficial da Meta não remove mensagem já entregue
+- [ ] A API oficial do WhatsApp não apaga uma mensagem que já foi entregue ao celular do contato. Isso vale para qualquer sistema que use a integração oficial.\n\nO caminho possível é enviar uma correção, dizendo para desconsiderar a mensagem anterior.\n\nQuer que eu prepare essa correção agora?
+- [ ] A Meta entrega um arquivo por mensagem. Mandar dezenas de arquivos seguidos enche o telefone do cliente e derruba a qualidade do número. Por isso o caminho recomendado é o pacote com link.
+- [ ] A Meta só permite bloquear quem escreveu ao escritório nas últimas 24 horas, e este contato não escreveu nesse período.\n\nAlternativa: registre o descadastramento e arquive a conversa.
+- [ ] A Meta só permite bloquear quem escreveu ao escritório nas últimas 24 horas, e este contato não escreveu nesse período.\n\nO que resolve agora: registrar o descadastramento, que impede o escritório de enviar, e arquivar a conversa. Se a pessoa voltar a escrever, o bloqueio fica disponível.
+- [ ] A conversa inteira vai junto, com o histórico e as notas internas. A troca fica registrada.
+- [ ] A conversa é registro de escritório: acesso por perfil, tudo auditado e nada apagado sem rastro.
+- [ ] A etiqueta vira filtro na lista
+- [ ] A impressão digital SHA-256 acima é calculada sobre o conteúdo transcrito: qualquer alteração em data, autor ou texto produz uma impressão diferente, o que permite verificar a integridade. 
+- [ ] A nota fica registrada na conversa e não é enviada ao cliente
+- [ ] A nova etiqueta passa a valer como filtro para toda a equipe
+- [ ] A pré-visualização do conteúdo aparece aqui no sistema, com o arquivo vindo do servidor. Apagar remove o arquivo da conversa e deixa registro de quem apagou e quando, para a auditoria.
+- [ ] A última mensagem do cliente foi há 
+- [ ] ABCDEFGHJKLMNPQRSTUVWXYZ
+- [ ] Abre o histórico de uma conversa, com notas internas e anexos
+- [ ] Abrir a conversa com o numero no celular, tocar no nome, descer ate Denunciar contato e marcar tambem bloquear. O WhatsApp recebe as cinco ultimas mensagens daquele numero e analisa. Nao precisa de formulario.
+- [ ] Aceite dos termos
+- [ ] Adicionar etiqueta…
+- [ ] Adicionar foto
+- [ ] Agendamento de reunião
+- [ ] Agendar para quando? Use o formato dd/mm/aaaa hh:mm
+- [ ] Aguardando
+- [ ] Alerta
+- [ ] Alerta de golpe
+- [ ] Alerta de golpista disparado para 
+- [ ] Alerta de segurança
+- [ ] Ana Dias
+- [ ] Ana Souza
+- [ ] Anexar arquivo
+- [ ] Anexar documento ou foto
+- [ ] Anota na conversa o que foi apurado, visível só para a equipe
+- [ ] Antônio Carlos Restich · em andamento
+- [ ] Apagar aqui, para a equipe
+- [ ] Apagar esta mensagem no BlueJus?\n\nO texto deixa de aparecer na conversa e fica no lugar o registro de quem apagou e quando, para a auditoria.\n\nO que já chegou ao celular do contato não sai por aqui.
+- [ ] Apagar no celular do contato
+- [ ] Apenas para demonstração e treinamento da equipe
+- [ ] Apresentação
+- [ ] Aproveito para pedir os contracheques de agosto a outubro, se puder enviar por aqui mesmo.
+- [ ] Arquivar conversa
+- [ ] Arquivo
+- [ ] Arquivo anexado:
+- [ ] Arquivo apagado: 
+- [ ] Arquivo baixado: 
+- [ ] Arquivo baixado: contrato-locacao.pdf
+- [ ] Arquivo compactado
+- [ ] Arquivo do atendimento: 
+- [ ] Arquivo enviado.
+- [ ] Arquivo guardado na pasta 1361 · Indenizatória
+- [ ] Arquivo guardado na pasta: 
+- [ ] Arquivos baixados
+- [ ] Arquivos guardados na pasta 
+- [ ] Arquivou
+- [ ] Assumir o atendimento
+- [ ] Assumiu
+- [ ] Assumiu o atendimento de 
+- [ ] Atendimento
+- [ ] Atendimento aberto
+- [ ] Atendimento transferido para 
+- [ ] Atualização processual
+- [ ] Até 100 MB, conforme o limite da Meta
+- [ ] Auditoria
+- [ ] Auditoria e registro de uso
+- [ ] Autorizo o tratamento dos dados necessários à prestação do serviço, conforme a política de privacidade.
+- [ ] Aviso aos clientes
+- [ ] Aviso de seguran\u00e7a do escrit\u00f3rio 
+- [ ] Aviso de seguran\u00e7a enviado para 
+- [ ] Bloqueado
+- [ ] Bloquear contato
+- [ ] Bloqueios
+- [ ] Bloqueios e baixas
+- [ ] Boa tarde. Recebi o contrato, vou ler com calma e retorno.
+- [ ] Bom dia! Fui indicado por um amigo. Preciso de orientação sobre uma cobrança de condomínio que considero indevida.
+- [ ] Bruno Lima
+- [ ] Buscar entre as pastas do escritório. O vínculo deixa a conversa visível no histórico da pasta.
+- [ ] COLABORADOR · ACESSO MONITORADO
+- [ ] C\u00f3digo confere com o de hoje
+- [ ] C\u00f3digo confere com o de hoje.
+- [ ] C\u00f3digo n\u00e3o confere, trate como golpe
+- [ ] C\u00f3digo n\u00e3o confere. Trate como golpe.
+- [ ] C\u00f3digo venceu \u00e0 meia-noite, pe\u00e7a o de hoje
+- [ ] Cada atendimento recebe um número, citado na pasta e nos relatórios.
+- [ ] Cada etiqueta vira um filtro na lista de conversas, ao lado de Todas e Não lidas. Clique para marcar ou desmarcar.
+- [ ] Cada mensagem entregue é cobrada pela Meta. Quem pede descadastramento sai da lista na hora e não entra em envio nenhum.
+- [ ] Cada mensagem enviada, apagada ou encaminhada, cada arquivo baixado e cada exportação ficam registrados com o seu nome, a data e a hora. O registro é definitivo: não pode ser apagado nem alterado por nenhum usuário, inclusive por quem o gerou, e fica disponível ao usuário primário e à auditoria do escritório. As conversas são documento de trabalho sujeito a sigilo profissional: use a central apenas para o atendimento do escritório.
+- [ ] Cadastro do contato corrigido: 
+- [ ] Caixa carregada na entrada do sistema
+- [ ] Campanha
+- [ ] Campanha agendada para 
+- [ ] Campanha cancelada em 
+- [ ] Campanha cancelada. O que já saiu permanece registrado.
+- [ ] Campanha concluída: aviso de recesso
+- [ ] Campanha iniciada: 
+- [ ] Campanha pausada em 
+- [ ] Carla Mendes
+- [ ] Carregando as conversas do escritório
+- [ ] Categoria utilidade. 
+- [ ] Cita este trecho na sua resposta
+- [ ] Cliente
+- [ ] Clique para filtrar a lista por 
+- [ ] Codigo de seguranca verificado
+- [ ] Codigo de verificacao do dia. Muda as 00:00 e serve para o cliente conferir qualquer cobranca feita em nome do escritorio.
+- [ ] Colaborador: vê as conversas permitidas pelo seu perfil e precisa assumir o atendimento antes de responder.
+- [ ] Combinado, Rogério. Qualquer dúvida estou à disposição.
+- [ ] Começar um atendimento informando nome e telefone
+- [ ] Compartilha nome e telefone, como cartão
+- [ ] Comprometo-me a observar as políticas de utilização da Meta e a legislação aplicável.
+- [ ] Compromisso enviado para a Agenda: 
+- [ ] Compromisso na agenda: 
+- [ ] Condomínio
+- [ ] Conexão
+- [ ] Conexão e conformidade
+- [ ] Confer\u00eancia feita aqui no sistema do escrit\u00f3rio: o c\u00f3digo informado confere com o c\u00f3digo de hoje. Ainda assim, qualquer pagamento s\u00f3 deve ser feito depois de confirmarmos por esta conversa o valor e a forma. Nunca pagamos por chave PIX enviada em outro n\u00famero.
+- [ ] Conferimos aqui no sistema do escrit\u00f3rio e esse c\u00f3digo n\u00e3o \u00e9 o nosso. N\u00e3o fa\u00e7a nenhum pagamento, n\u00e3o envie dados e n\u00e3o clique em links desse contato. O nosso \u00fanico n\u00famero \u00e9 o desta conversa, e qualquer valor devido ao escrit\u00f3rio \u00e9 tratado por aqui. Por favor, n\u00e3o apague as mensagens e nos envie os prints: vamos denunciar o n\u00famero e orientar os demais clientes.
+- [ ] Conferimos aqui: esse c\u00f3digo era o de ontem e venceu \u00e0 meia-noite. Por favor, pe\u00e7a de novo o c\u00f3digo de hoje a quem est\u00e1 falando com o senhor ou a senhora e nos envie aqui. At\u00e9 l\u00e1, n\u00e3o fa\u00e7a nenhum pagamento e n\u00e3o clique em links.
+- [ ] Conferir se a convenção exige quórum qualificado para a pauta 2.
+- [ ] Confira em www.bluejus.com.br/validar
+- [ ] Confirmação de recebimento
+- [ ] Consentimento
+- [ ] Conta
+- [ ] Conta comercial verificada pela Meta: o cliente vê o nome do escritório no lugar do número, como acontece com os bancos.
+- [ ] Conta verificada
+- [ ] Contato
+- [ ] Contato bloqueado
+- [ ] Contato bloqueado: 
+- [ ] Contato bloqueado: este número não consegue enviar mensagens ao escritório, e o escritório não envia para ele. Pelo menu da conversa é possível desbloquear.
+- [ ] Contato bloqueado: número de divulgação
+- [ ] Contato corrigido: 
+- [ ] Contato desbloqueado: 
+- [ ] Contato salvo no sistema: 
+- [ ] Contato salvo: 
+- [ ] Contato sem nome. Clique na conversa e use o lápis em Dados do contato para nomear.
+- [ ] Contatos sem nome
+- [ ] Contrato de honorários assinado em 10/11/2026
+- [ ] Controla o contador de mensagens novas
+- [ ] Conversa arquivada
+- [ ] Conversa iniciada com 
+- [ ] Conversa já existente aberta: 
+- [ ] Conversa sem pasta vinculada
+- [ ] Conversa usada para conferir modelos antes do envio.
+- [ ] Conversas
+- [ ] Conversas abertas
+- [ ] Conversas arquivadas voltam a aparecer na lista
+- [ ] Conversas já carregadas na entrada do sistema
+- [ ] Copia a mensagem para a área de transferência
+- [ ] Copiar texto
+- [ ] Cria o compromisso e registra a origem na conversa
+- [ ] Criar e aplicar etiquetas, que viram filtros
+- [ ] Dados do contato
+- [ ] Declaro que sou responsável pelo número ou possuo autorização para conectá-lo.
+- [ ] Define quem responde esta conversa
+- [ ] Deixa registrado na pasta que esta mensagem foi juntada
+- [ ] Deixar sem responsável
+- [ ] Dentro do mesmo dia, sobem as conversas em que a última mensagem é do cliente
+- [ ] Denuncia de marca, feita pelo escritorio
+- [ ] Desafixar
+- [ ] Desarquivar
+- [ ] Desarquivar conversa
+- [ ] Desarquivou
+- [ ] Desbloquear contato
+- [ ] Descadastrado
+- [ ] Descadastramento
+- [ ] Descadastramento registrado para 
+- [ ] Desde outubro de 2025 o limite é do portfólio de negócios da Meta e vale para todos os números dele, não para cada número separado.
+- [ ] Destacar em amarelo
+- [ ] Destinatários elegíveis
+- [ ] Diego Rocha
+- [ ] Digite uma mensagem
+- [ ] Disparos em massa
+- [ ] Documento PDF
+- [ ] Documento com selo e código de validação, que fica registrado na auditoria
+- [ ] Documento completo
+- [ ] Documento do Word
+- [ ] Documento gerado pelo BlueJus
+- [ ] Documento gerado. Use Imprimir e escolha Salvar como PDF. Imprimir ou salvar em PDF
+- [ ] Documento sem notas internas
+- [ ] Documentos
+- [ ] Doutor, a assembleia ficou para o dia 20. Já posso mandar a lista de condôminos?
+- [ ] Doutor, acabei de ver a mensagem. Pode me confirmar o horário?
+- [ ] Doutor, um número falando em nome do escritório me pediu um PIX urgente das custas e passou o código XR 740 dizendo que era de verificação. Confere?
+- [ ] Dr. Farlei, saiu alguma novidade da audiência?
+- [ ] E a foto do crachá, como o senhor pediu.
+- [ ] Elisa Prado
+- [ ] Emitido por
+- [ ] Encaminhamentos
+- [ ] Encaminhar mensagem
+- [ ] Encaminhar para outra conversa
+- [ ] Encerra ou retoma o atendimento
+- [ ] Encerramento
+- [ ] Encerramento do atendimento de 
+- [ ] Enquanto a verificação não sai, o cliente vê o número. A verificação é pedida no Gerenciador de Negócios da Meta, com CNPJ e site do escritório.
+- [ ] Enter
+- [ ] Entregue
+- [ ] Envia ao cliente. Exige confirmação de uma pessoa, pelo confirmar_acao
+- [ ] Envia este texto para outro contato
+- [ ] Enviada
+- [ ] Enviada e entregue
+- [ ] Enviada e lida
+- [ ] Enviar
+- [ ] Enviar foto
+- [ ] Enviar o modelo 
+- [ ] Enviar um a um, em fila
+- [ ] Enviar um arquivo pela conversa
+- [ ] Enviar um contato
+- [ ] Enviar vários arquivos
+- [ ] Enviei os documentos em um pacote único, pelo link seguro abaixo. O acesso vale por 7 dias e registra a data do download. Pacote 
+- [ ] Envio bloqueado
+- [ ] Envio de teste do modelo 
+- [ ] Envios
+- [ ] Equipe
+- [ ] Equipe inteira
+- [ ] Era o c\u00f3digo de ontem. Pode ser atraso do cliente, mas tamb\u00e9m pode ser algu\u00e9m que conseguiu o c\u00f3digo anterior. Pe\u00e7a o c\u00f3digo de hoje antes de qualquer pagamento.
+- [ ] Escape
+- [ ] Escolha para inserir o texto na conversa aberta. O atalho também aparece no sinal de mais, ao lado da caixa de mensagem.
+- [ ] Esconde da lista o que já foi encerrado
+- [ ] Escreve a resposta e deixa na caixa de mensagem, sem enviar
+- [ ] Escritório
+- [ ] Esse c\u00f3digo venceu \u00e0 meia-noite.
+- [ ] Este contato pediu para não receber mensagens. O envio está bloqueado, conforme a política da Meta e a LGPD.
+- [ ] Este documento reproduz as mensagens trocadas pelo número do escritório, conforme registro mantido no BlueJus.
+- [ ] Estou ciente de que a integração utilizará os serviços oficiais ou provedores autorizados do WhatsApp.
+- [ ] Etiqueta
+- [ ] Etiquetas
+- [ ] Etiquetas da conversa
+- [ ] Etiquetas da conversa aberta
+- [ ] Expediente, boas-vindas e aviso de ausência
+- [ ] Exportar contatos da central
+- [ ] Exportar conversa
+- [ ] Exportar elegíveis do envio
+- [ ] Exportar excluídos do envio
+- [ ] Exportar lista de contatos, importar planilha, disparar mensagem em massa e configurar o número são funções do usuário primário. Elas não aparecem no seu menu.
+- [ ] Exportações
+- [ ] Falta um documento para dar andamento ao seu caso. Pode nos enviar por este canal?
+- [ ] Farlei A. Rocha
+- [ ] Farlei Assis da Rocha
+- [ ] Farlei Assis da Rocha Sociedade Individual de Advocacia
+- [ ] Fica com estrela, para achar depois
+- [ ] Fila de 3 arquivos enviada para 
+- [ ] Filtro aplicado. Clique para ver todas.
+- [ ] Finalizada
+- [ ] Finalizadas
+- [ ] Finalizar atendimento
+- [ ] Financeiro
+- [ ] Fixar no topo
+- [ ] Fora da janela de 24 horas, a Meta só permite iniciar a conversa com um modelo previamente aprovado.
+- [ ] Fora da janela de 24 horas, só modelo aprovado pela Meta, na categoria certa: marketing, utilidade ou autenticação.
+- [ ] Fora da lista
+- [ ] Fora do horário
+- [ ] Fora do horário de atendimento. Quem escrever agora recebe automaticamente o aviso de ausência, e a conversa fica na fila para o próximo dia útil.
+- [ ] Forma de integração
+- [ ] Formato inv\u00e1lido.
+- [ ] Formulário do site, 02/12/2026
+- [ ] Foto do contato atualizada: 
+- [ ] Foto do perfil comercial atualizada
+- [ ] Fotos e vídeos
+- [ ] Francisca Maria de Sousa · em andamento
+- [ ] Gera o documento com selo e código de validação para juntar à pasta
+- [ ] Gera um PDF com as mensagens, horários e autores, para juntar à pasta.
+- [ ] Gera um documento com cabeçalho do escritório, transcrição, selo e código de validação. Abre para conferência e baixa o arquivo, que imprime ou salva em PDF.
+- [ ] Gestor master: vê todas as conversas, responde mesmo quando outra pessoa é a responsável, exporta, bloqueia e configura. Cada passo fica no registro.
+- [ ] Guardado em pasta
+- [ ] Guardar na pasta os 
+- [ ] Helena Prado · Síndica Residencial Jardins
+- [ ] Hoje
+- [ ] Hoje vinculada à pasta 
+- [ ] Horário de atendimento
+- [ ] Horário e mensagens automáticas
+- [ ] Há movimentação no seu processo e preparamos um resumo. Posso enviar por aqui?
+- [ ] Imagem
+- [ ] Impede que este número envie mensagens ao escritório
+- [ ] Importar contatos
+- [ ] Importar lista de contatos.\n\nDeclaro que os contatos desta planilha autorizaram receber mensagens do escritório, e que a origem dessa autorização está indicada na coluna própria.\n\nQuem vier sem consentimento entra na central, mas fica fora de qualquer envio.
+- [ ] Importações
+- [ ] Incluir na agenda: 
+- [ ] Informe o número que será conectado.
+- [ ] Interna
+- [ ] JPG ou PNG
+- [ ] Janela de 24h:
+- [ ] Janela de atendimento
+- [ ] Joaquim Ferreira · Zelador
+- [ ] João Lima
+- [ ] Liberou
+- [ ] Lida
+- [ ] Lida pela equipe
+- [ ] Liga a conversa a uma pasta do escritório
+- [ ] Liga a conversa à pasta certa, pelo telefone ou pelo nome do cliente
+- [ ] Limite em 24h (faixa atual)
+- [ ] Linha com o começo da última mensagem embaixo do nome
+- [ ] Link seguro
+- [ ] Lista as conversas com situação, responsável, etiquetas, pasta e pendências
+- [ ] Lista exportada: 
+- [ ] Lista exportada: contatos da central
+- [ ] MASTER · USUÁRIO PRIMÁRIO
+- [ ] Mantém a conversa no alto da lista
+- [ ] Marcar como importante
+- [ ] Marcar como lida
+- [ ] Marcar como não lida
+- [ ] Marcar todas como lidas
+- [ ] Marcar várias para encaminhar de uma vez
+- [ ] Marcos Andrade
+- [ ] Maria Souza
+- [ ] Marque a declaração para liberar a importação.
+- [ ] Marque as quatro declarações para continuar.
+- [ ] Master respondeu conversa de 
+- [ ] Mensagem apagada no sistema · 
+- [ ] Mensagem apagada no sistema · conversa de Juliana Reis
+- [ ] Mensagem apagada por 
+- [ ] Mensagem encaminhada para 
+- [ ] Mensagem encaminhada para Carla Mendes
+- [ ] Mensagem enviada para 
+- [ ] Mensagem enviada para Condominio Rio Negro
+- [ ] Mensagem enviada para Juliana Reis
+- [ ] Mensagem enviada para Marcos Vinícius Dantas
+- [ ] Mensagem enviada para Pedro Henrique Alves
+- [ ] Mensagem registrada na pasta 
+- [ ] Mensagens
+- [ ] Mensagens apagadas
+- [ ] Mensagens respondidas
+- [ ] Mensagens, horários, autores e notas internas da equipe
+- [ ] Meus registros
+- [ ] Minhas
+- [ ] Minhas conversas
+- [ ] Modelo aprovado: aviso de movimentação processual. Reabre a janela de atendimento.
+- [ ] Modelo aprovado: lembrete de documento pendente.
+- [ ] Modelo aprovado: retomada de contato após 24 horas.
+- [ ] Modelo de alerta removido: 
+- [ ] Modelo de alerta salvo: 
+- [ ] Modelo enviado: 
+- [ ] Modelos aprovados
+- [ ] Mostra a central como ela aparece para quem não é o usuário primário
+- [ ] Mostra só quem está salvo pelo número, para organizar a base
+- [ ] Mostrar arquivadas
+- [ ] Mostrar finalizadas
+- [ ] Mostrar prévia da mensagem
+- [ ] Motivo da exclusão
+- [ ] Mudanças de configuração
+- [ ] Muitos arquivos de uma vez, por pacote com link ou em fila
+- [ ] Nenhum c\u00f3digo com esses caracteres foi gerado hoje para o escrit\u00f3rio. Oriente o cliente a parar o pagamento, guarde os prints e registre a den\u00fancia.
+- [ ] Nenhum contato elegível neste público. Sem consentimento registrado, não há envio.
+- [ ] No sistema, o arquivo vem do servidor
+- [ ] No sistema, o arquivo é enviado pela API e fica guardado junto da conversa.
+- [ ] No sistema, o registro fica no servidor, fora do alcance de quem usa a central, e acompanha a conversa quando ela é juntada à pasta.
+- [ ] Nome
+- [ ] Nome da etiqueta:
+- [ ] Nome do contato:
+- [ ] Nome do modelo:
+- [ ] Nome do perfil comercial alterado para 
+- [ ] Nome que o contato vê no WhatsApp:
+- [ ] Nota interna
+- [ ] Nota interna de 
+- [ ] Nota interna em 
+- [ ] Nota interna · 
+- [ ] Nota interna: fica registrada e não é enviada ao cliente
+- [ ] Notas internas:
+- [ ] Nova conversa
+- [ ] Nova conversa: 
+- [ ] Não entregue
+- [ ] Não lidas
+- [ ] Não respondida
+- [ ] Não respondidas
+- [ ] Não respondidas primeiro
+- [ ] Nós que agradecemos, Sandra. Atendimento encerrado por aqui, qualquer coisa é só chamar.
+- [ ] Número conectado
+- [ ] Número conectado pela API oficial da Meta. Quem responde é identificado no sistema, sem compartilhar o aparelho.
+- [ ] Número conectado: 
+- [ ] Número desconectado
+- [ ] Número do escritório
+- [ ] Número, termos, janela de 24 horas e sigilo
+- [ ] O aceite não substitui a autorização de cada contato para receber mensagens. Disparo em massa indiscriminado não é oferecido: o módulo foi desenhado para atendimento, e o envio proativo depende de modelo aprovado e de registro da origem do consentimento.
+- [ ] O c\u00f3digo tem duas letras e tr\u00eas n\u00fameros, como 
+- [ ] O contato vai como cartão, com nome e telefone. Quem recebe pode salvar com um toque.
+- [ ] O código de validação permite confirmar a emissão junto ao sistema. As notas internas, quando incluídas, são registros da equipe e não foram enviadas ao contato.
+- [ ] O limite conta destinatários únicos em 24 horas, não mensagens. Começa em 250 e sobe para 2.000, 10.000, 100.000 e ilimitado, conforme verificação e qualidade.
+- [ ] O que fica gravado do uso da central, com autor e horário
+- [ ] O sistema envia com intervalo entre as mensagens, para não disparar o controle de qualidade da Meta. Use para poucos arquivos, até cinco.
+- [ ] O texto é enviado como mensagem sua, e o encaminhamento fica registrado nas duas conversas.
+- [ ] Olá! Aqui é do escritório Farlei Assis da Rocha Sociedade Individual de Advocacia. Recebemos o seu contato e já estamos verificando. Em que posso ajudar?
+- [ ] Ontem
+- [ ] Orientacao de seguranca enviada para 
+- [ ] Origem do consentimento
+- [ ] Outros registros
+- [ ] Pacote com link seguro (recomendado)
+- [ ] Pacote de arquivos enviado para 
+- [ ] Para conferirmos, o c\u00f3digo tem duas letras e tr\u00eas n\u00fameros. Pode copiar e colar aqui exatamente como o senhor ou a senhora recebeu?
+- [ ] Para dar andamento, preciso dos seguintes documentos: documento de identidade, comprovante de endereço e o contrato assinado. Pode enviar por aqui mesmo.
+- [ ] Passando para atualizar: houve movimentação no processo e estou preparando a manifestação. Assim que protocolar, aviso por aqui.
+- [ ] Passar para outra pessoa da equipe
+- [ ] Pasta
+- [ ] Pasta vinculada
+- [ ] Patrícia Nunes
+- [ ] Patrícia, a audiência foi redesignada para 09/02. Assim que o juízo publicar a ata eu envio aqui.
+- [ ] Pausado em 
+- [ ] Pausar
+- [ ] Pediu descadastramento
+- [ ] Pediu para não receber mais avisos.
+- [ ] Pela aba Alerta, avise a sua base para que quem for abordado denuncie. Volume de denuncia real, de quem de fato recebeu o golpe, e o que acelera a retirada do numero.
+- [ ] Pendente. Pedida no Gerenciador de Negócios da Meta, com CNPJ e site.
+- [ ] Perfeito. Vou pedir para a administradora gerar hoje ainda.
+- [ ] Perfil em uso
+- [ ] Período
+- [ ] Peço desconsiderar a mensagem anterior, enviada por engano. Retorno em seguida com a informação correta.
+- [ ] Planilha CSV
+- [ ] Planilha CSV com nome, telefone, etiqueta e consentimento
+- [ ] Planilha com todos os contatos, situação, consentimento e pasta
+- [ ] Planilha do Excel
+- [ ] Planilha vazia.
+- [ ] Pode sim, Helena. Mande em planilha com unidade, nome e e-mail que eu subo direto no sistema de votação.
+- [ ] Podemos conversar melhor em uma reunião. Tenho disponibilidade nos próximos dias. Qual período fica melhor para você?
+- [ ] Por favor, não quero mais receber mensagens neste número.
+- [ ] Posso enviar o boleto e a convenção para análise?
+- [ ] Prefere atendimento depois das 14h.
+- [ ] Primeiro contato
+- [ ] Primeiro contato em 
+- [ ] Primeiro contato:
+- [ ] Procura por texto, contato, arquivo ou período
+- [ ] Pronto para importar.
+- [ ] Prospecto
+- [ ] Protocolo
+- [ ] Quando o golpista usa o nome, a logo ou a foto do escritorio, o caminho mais forte e o formulario de marca registrada do WhatsApp, que nao depende de volume de denuncias.
+- [ ] Quem ficou de fora e o motivo
+- [ ] Quem foi abordado denuncia no proprio aparelho
+- [ ] Quem passou esse c\u00f3digo ao cliente tem o c\u00f3digo de hoje, que s\u00f3 circula no nosso canal. Mesmo assim, confirme internamente quem est\u00e1 conduzindo a cobran\u00e7a antes de liberar qualquer pagamento.
+- [ ] Quem pode receber no público escolhido na aba Envios
+- [ ] Quem responde à campanha abre uma conversa e cai na fila de atendimento como qualquer outro cliente.
+- [ ] Reabertura
+- [ ] Reabrir atendimento
+- [ ] Realça a mensagem na conversa, para a equipe toda
+- [ ] Recebi a certidão, muito obrigada pela agilidade!
+- [ ] Recebi o material, obrigado. Vou analisar e retorno com o posicionamento.
+- [ ] Recebida
+- [ ] Registrado na pasta 
+- [ ] Registrado, Tiago. O número foi retirado dos envios.
+- [ ] Registrar
+- [ ] Registrar descadastramento
+- [ ] Registrar na pasta 
+- [ ] Registro de atendimento
+- [ ] Registro de atendimento exportado
+- [ ] Registro de atendimento por WhatsApp
+- [ ] Registro exportado · 
+- [ ] Registro exportado · atendimento de Marcos Vinícius Dantas
+- [ ] Responder
+- [ ] Responsável
+- [ ] Responsável alterado para 
+- [ ] Resposta enviada pelo gestor master, com o atendimento sob responsabilidade de 
+- [ ] Respostas livres por 24 horas após a última mensagem do contato. Fora dela, apenas modelos aprovados.
+- [ ] Respostas rápidas
+- [ ] Resultado da busca
+- [ ] Resume o caso, lista o que foi prometido e o que está pendente
+- [ ] Retomando o nosso contato: seguimos à disposição para continuar o atendimento.
+- [ ] Retomar
+- [ ] Rogério Belmonte
+- [ ] Rostos
+- [ ] SELO BLUEJUS Código de validação
+- [ ] Salva de uma vez, na pasta 
+- [ ] Sandra Vilela
+- [ ] Sandra, segue a certidão assinada.
+- [ ] Segue a lista de condôminos para a assembleia.
+- [ ] Segue o boleto de novembro.
+- [ ] Segue o contato do zelador, que acompanha a obra.
+- [ ] Segue o contato:
+- [ ] Segue o contracheque de agosto.
+- [ ] Segunda a sexta
+- [ ] Segunda a sábado
+- [ ] Selecionar mensagens
+- [ ] Sem consentimento registrado
+- [ ] Sem mensagens
+- [ ] Sem mensagens no período.
+- [ ] Sem pasta vinculada
+- [ ] Sem responsável
+- [ ] Sem responsável definido
+- [ ] Sigilo profissional
+- [ ] Sim. O cliente vê o nome do escritório no lugar do número.
+- [ ] Simone Moura · em andamento
+- [ ] Simular mensagem recebida
+- [ ] Situação
+- [ ] Solicitação de documentos
+- [ ] Som de mensagem nova
+- [ ] Some da conversa no BlueJus, com registro de quem apagou
+- [ ] Some da lista sem apagar nada
+- [ ] Somente o que foi trocado com o contato
+- [ ] Símbolos
+- [ ] Só quem está marcado recebe. Os demais ficam de fora deste alerta.
+- [ ] Só vai quem autorizou receber (opt-in registrado). Mandar para quem não pediu derruba a qualidade do número e pode restringir a conta.
+- [ ] Telefone
+- [ ] Telefone com DDD:
+- [ ] Termos BlueJus WhatsApp v1.0 · 17/12/2026
+- [ ] Teste
+- [ ] Teste interno · 
+- [ ] Texto
+- [ ] Tiago Moreira
+- [ ] Tiago, segue o aviso de vencimento do acordo.
+- [ ] Tirar de importantes
+- [ ] Tirar o destaque
+- [ ] Toca um aviso curto quando chega mensagem de cliente
+- [ ] Todas
+- [ ] Todos os contatos com consentimento
+- [ ] Todos os dias
+- [ ] Toque nas mensagens que quer encaminhar
+- [ ] Trabalhista
+- [ ] Trabalho
+- [ ] Transcrição Data e hora Autor Conteúdo
+- [ ] Transferir atendimento
+- [ ] Transferir para 
+- [ ] Trocar a pasta vinculada
+- [ ] Trocar foto
+- [ ] USUÁRIO PRIMÁRIO
+- [ ] Uma única mensagem com link para a área de download do escritório. Prazo de validade, registro de quem abriu e nada ocupa a memória do telefone do cliente.
+- [ ] Urgente
+- [ ] Usados
+- [ ] Uso monitorado
+- [ ] Ver como colaborador
+- [ ] Ver os atalhos disponíveis
+- [ ] Verificação pendente
+- [ ] Versão dos termos
+- [ ] Vincular a uma pasta
+- [ ] Vincule a conversa a uma pasta primeiro.
+- [ ] Você é o usuário primário desta central.
+- [ ] Você é usuário secundário desta central e todas as suas ações são monitoradas.
+- [ ] Volta a receber mensagens deste número
+- [ ] Voltar à resposta ao cliente
+- [ ] Vê o registro de todo mundo. As suas próprias ações também ficam gravadas aqui e seguem a mesma regra: ninguém apaga, nem você.
+- [ ] Vídeo
+- [ ] Wellington de Sousa Oliveira · em andamento
+- [ ] WhatsApp Business Platform (API oficial da Meta) ou provedor autorizado
+- [ ] Zera o contador de mensagens novas
+- [ ] \nBaixado em: 
+- [ ] \n\nNo sistema, este download entrega o arquivo original guardado no servidor, e o acesso fica registrado na auditoria da conversa.
+- [ ] aberta, resposta livre
+- [ ] acesso chave
+- [ ] acordo aperto de mão
+- [ ] agenda data
+- [ ] aguardando prazo
+- [ ] alívio riso
+- [ ] anexo clipe
+- [ ] assinar escrever
+- [ ] atenção aviso
+- [ ] buscar consulta
+- [ ] caneta assinatura
+- [ ] cartão pagamento
+- [ ] comemoração parabéns
+- [ ] coração azul
+- [ ] coração laranja
+- [ ] dinheiro pagamento
+- [ ] documento papel
+- [ ] documentos anexos
+- [ ] endereço local
+- [ ] errado cancelado
+- [ ] estrela favorito
+- [ ] fechada, apenas modelo aprovado
+- [ ] feito concluído ok
+- [ ] fixar importante
+- [ ] formato invalido
+- [ ] impressora imprimir
+- [ ] imóvel casa
+- [ ] justiça direito
+- [ ] lembrete aviso
+- [ ] leve sorriso
+- [ ] lista prancheta
+- [ ] meta objetivo
+- [ ] nao confere
+- [ ] nome de "
+- [ ] nosso número oficial
+- [ ] obrigado por favor
+- [ ] olá tchau
+- [ ] parabéns palmas
+- [ ] pasta aberta
+- [ ] pastas arquivo
+- [ ] pensando dúvida
+- [ ] positivo ok joia
+- [ ] prazo alarme
+- [ ] prédio condomínio
+- [ ] recibo nota
+- [ ] relatório gráfico
+- [ ] rápido lançamento
+- [ ] sem mensagens
+- [ ] sem pasta vinculada
+- [ ] seta direita
+- [ ] seta esquerda
+- [ ] sigilo seguro
+- [ ] socorro urgente
+- [ ] sorriso feliz
+- [ ] telefone de 
+- [ ] telefone ligação
+- [ ] trabalho escritório
+- [ ] tranquilo óculos
+- [ ] tribunal fórum
+- [ ] urgente quente
+- [ ] veículo carro
+- [ ] · integração oficial WhatsApp Business Platform
+- [ ] Áudio
+- [ ] Última mensagem
+- [ ] Última mensagem:
+- [ ] • Na dúvida, peça o *código de segurança do dia* e envie aqui para a nossa equipe confirmar.\n
+- [ ] • Não faça pagamentos ou transferências, e não clique em links, sem confirmar a autenticidade do contato conosco.\n\n
+- [ ] • O nosso único WhatsApp é 
+- [ ] ⚠️ ATENÇÃO: GOLPE DO FALSO ADVOGADO\n\n

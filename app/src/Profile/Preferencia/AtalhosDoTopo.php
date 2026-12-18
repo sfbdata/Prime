@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Profile\Preferencia;
 
 /**
- * Catálogo dos 12 atalhos da barra do topo (Configurações, "Menu superior"; spec menu-config-guia-m11-m12, §3).
+ * Catálogo dos 13 atalhos da barra do topo (Configurações, "Menu superior"; spec menu-config-guia-m11-m12, §3).
  * Quem decide chave, ordem padrão e quais vêm ligados é este catálogo; o repositório de preferências não valida.
  */
 final class AtalhosDoTopo
 {
-    /** As chaves, na ordem padrão do desenho. */
-    public const CHAVES = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
+    /**
+     * As chaves, na ordem padrão do desenho. O WhatsApp (spec whatsapp-api-oficial-1812, §3) fica ao lado do Trabalho
+     * Externo e entra ligado no padrão; só aparece para quem passa pelas três travas dele.
+     */
+    public const CHAVES = ['expediente', 'demandas', 'metas', 'push', 'assinatura', 'agenda', 'trabalho', 'whatsapp', 'painel', 'ponto', 'voto', 'calculo', 'servicedesk'];
 
-    /** Ligados no padrão: os 7 primeiros. */
-    public const LIGADOS_NO_PADRAO = 7;
+    /** Ligados no padrão: os 8 primeiros (os 7 do desenho e o WhatsApp). */
+    public const LIGADOS_NO_PADRAO = 8;
 
     /** @return list<array{k: string, on: bool}> */
     public static function padrao(): array

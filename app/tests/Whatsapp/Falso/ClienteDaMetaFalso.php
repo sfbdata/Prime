@@ -14,16 +14,26 @@ use App\Whatsapp\Meta\MidiaNaMeta;
 use App\Whatsapp\Meta\ModeloCriadoNaMeta;
 use App\Whatsapp\Meta\ModeloNaMeta;
 use App\Whatsapp\Meta\PedidoDeModelo;
+use App\Whatsapp\Meta\PerfilComercial;
 
 /**
  * {@see ClienteDaMeta} de memória para os testes: nada sai para a rede. Guarda cada chamada em `$chamadas`
- * (`['metodo', 'phoneNumberId']`), devolve o que o teste preparou e lança `$falha` quando definida.
+ * (`['metodo', 'phoneNumberId']`), devolve o que o teste preparou e lança `$falha` quando definida (em qualquer
+ * método) ou `$falhaEm[metodo]` (só naquele passo).
  */
 final class ClienteDaMetaFalso implements ClienteDaMeta
 {
     /** @var list<array{0: string, 1: ?string}> */
     public array $chamadas = [];
     public ?FalhaNaMeta $falha = null;
+    /** @var array<string, FalhaNaMeta> o nome do método => a falha que ele lança */
+    public array $falhaEm = [];
+    /** @var list<string> */
+    public array $nomesPedidos = [];
+    /** @var list<array{mime: string, bytes: int}> */
+    public array $fotosEnviadas = [];
+    /** A URL que `lerPerfil()` devolve (o valor de objeto descarta o que não é https). */
+    public ?string $fotoUrl = 'https://pps.whatsapp.net/v/foto-de-teste.jpg';
     public string $tokenConcedido = 'token-falso-de-teste';
     public DadosDoNumero $numero;
     /** @var array<string, array{midia: MidiaNaMeta, bytes: string}> */
@@ -106,7 +116,7 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         $this->registrar('baixarMidia', $acesso->phoneNumberId);
         $bytes = ($this->midias[$midia->mediaId] ?? null)['bytes'] ?? throw new FalhaNaMeta(100, 'Mídia inexistente.', 404);
         if (\strlen($bytes) > $limiteBytes) {
-            throw new FalhaNaMeta(FalhaNaMeta::SEM_RESPOSTA, 'A mídia passa do limite de tamanho.');
+            throw new FalhaNaMeta(FalhaNaMeta::MIDIA_GRANDE_DEMAIS, 'A mídia passa do limite de tamanho.');
         }
         file_put_contents($destino, $bytes);
 
@@ -163,10 +173,36 @@ final class ClienteDaMetaFalso implements ClienteDaMeta
         $this->bloqueados = array_values(array_diff($this->bloqueados, [$destino->identificador()]));
     }
 
+    public function pedirNomeExibido(AcessoAMeta $acesso, string $nome): void
+    {
+        $this->registrar('pedirNomeExibido', $acesso->phoneNumberId);
+        $this->nomesPedidos[] = $nome;
+    }
+
+    public function trocarFotoDoPerfil(AcessoAMeta $acesso, string $caminho, string $mime): void
+    {
+        $this->registrar('trocarFotoDoPerfil', $acesso->phoneNumberId);
+        $bytes = file_get_contents($caminho);
+        if (false === $bytes || '' === $bytes) {
+            throw new \RuntimeException('O falso recebeu um caminho sem a imagem.');
+        }
+        $this->fotosEnviadas[] = ['mime' => $mime, 'bytes' => \strlen($bytes)];
+    }
+
+    public function lerPerfil(AcessoAMeta $acesso): PerfilComercial
+    {
+        $this->registrar('lerPerfil', $acesso->phoneNumberId);
+
+        return new PerfilComercial($this->fotoUrl);
+    }
+
     private function registrar(string $metodo, ?string $phoneNumberId): void
     {
         if (null !== $this->falha) {
             throw $this->falha;
+        }
+        if (isset($this->falhaEm[$metodo])) {
+            throw $this->falhaEm[$metodo];
         }
         $this->chamadas[] = [$metodo, $phoneNumberId];
     }
