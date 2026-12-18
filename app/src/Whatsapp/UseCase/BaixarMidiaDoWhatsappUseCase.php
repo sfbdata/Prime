@@ -12,10 +12,12 @@ use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Whatsapp\Armazenamento\ChavesDeWhatsapp;
 use App\Whatsapp\Armazenamento\TiposDeArquivoRecebido;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDaTrilha;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
 use App\Whatsapp\Meta\ClienteDaMeta;
 use App\Whatsapp\Meta\FalhaNaMeta;
+use App\Whatsapp\Meta\MidiaNaMeta;
 use App\Whatsapp\Repository\ConexaoWhatsappRepository;
 use App\Whatsapp\Service\CofreDoWhatsapp;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
@@ -66,43 +68,62 @@ final readonly class BaixarMidiaDoWhatsappUseCase
 
         $area = AreaTemporariaPrivada::criar('whatsappmidia');
         try {
-            $destino = $area->caminho() . '/midia';
-            try {
-                $acesso = $this->cofre->acessoDe($conexao);
-                $midia = $this->meta->localizarMidia($acesso, $anexo->getMediaIdMeta());
-                $this->meta->baixarMidia($acesso, $midia, $destino, TiposDeArquivoRecebido::LIMITE_BYTES);
-            } catch (FalhaNaMeta $falha) {
-                if ($falha->passageira()) {
-                    throw $falha;
-                }
-                $this->logger->warning('Mídia do WhatsApp não baixada.', ['anexo' => $anexoId, 'codigo' => $falha->codigo]);
-                $this->recusar($anexo, 'meta_' . $falha->codigo);
-
-                return;
-            }
-
-            $sha256 = Sha256DeArquivo::deArquivoLocal($destino);
-            if (null !== $midia->sha256 && !self::mesmoHash($midia->sha256, $sha256)) {
-                $this->recusar($anexo, 'hash_diferente');
-
-                return;
-            }
-            $mime = TiposDeArquivoRecebido::medir($destino);
-            $extensao = TiposDeArquivoRecebido::extensaoDe($mime);
-            if (null === $mime || null === $extensao) {
-                $this->recusar($anexo, 'tipo_recusado', $mime);
-
-                return;
-            }
-
-            $armazenado = $this->armazenamento->gravar(
-                ChavesDeWhatsapp::novoAnexo($anexo, $extensao),
-                FonteDeConteudo::deArquivoLocal($destino, consumirOrigem: true),
-            );
-            $anexo->disponibilizar($armazenado->chave->nome, $armazenado->tamanhoBytes, $mime, $sha256);
-            $this->transacao->confirmar(static fn (): array => [$armazenado->chave], 'whatsapp: anexo recebido');
+            $this->baixarEGuardar($anexo, $conexao, $area->caminho() . '/midia');
         } finally {
             $area->liberar();
+        }
+    }
+
+    /** Confere o arquivo baixado (hash da Meta e tipo pelo conteúdo) e só então o guarda por chave. */
+    private function baixarEGuardar(AnexoDoWhatsapp $anexo, ConexaoWhatsapp $conexao, string $destino): void
+    {
+        $midia = $this->baixar($anexo, $conexao, $destino);
+        if (null === $midia) {
+            return;
+        }
+
+        $sha256 = Sha256DeArquivo::deArquivoLocal($destino);
+        if (null !== $midia->sha256 && !self::mesmoHash($midia->sha256, $sha256)) {
+            $this->recusar($anexo, 'hash_diferente');
+
+            return;
+        }
+        $mime = TiposDeArquivoRecebido::medir($destino);
+        $extensao = TiposDeArquivoRecebido::extensaoDe($mime);
+        if (null === $mime || null === $extensao) {
+            $this->recusar($anexo, 'tipo_recusado', $mime);
+
+            return;
+        }
+
+        $armazenado = $this->armazenamento->gravar(
+            ChavesDeWhatsapp::novoAnexo($anexo, $extensao),
+            FonteDeConteudo::deArquivoLocal($destino, consumirOrigem: true),
+        );
+        $anexo->disponibilizar($armazenado->chave->nome, $armazenado->tamanhoBytes, $mime, $sha256);
+        $this->transacao->confirmar(static fn (): array => [$armazenado->chave], 'whatsapp: anexo recebido');
+    }
+
+    /**
+     * Pede a URL à Meta e baixa para `$destino`. Falha passageira sobe (a fila tenta de novo); a definitiva recusa o
+     * anexo e devolve nulo.
+     */
+    private function baixar(AnexoDoWhatsapp $anexo, ConexaoWhatsapp $conexao, string $destino): ?MidiaNaMeta
+    {
+        try {
+            $acesso = $this->cofre->acessoDe($conexao);
+            $midia = $this->meta->localizarMidia($acesso, (string) $anexo->getMediaIdMeta());
+            $this->meta->baixarMidia($acesso, $midia, $destino, TiposDeArquivoRecebido::LIMITE_BYTES);
+
+            return $midia;
+        } catch (FalhaNaMeta $falha) {
+            if ($falha->passageira()) {
+                throw $falha;
+            }
+            $this->logger->warning('Mídia do WhatsApp não baixada.', ['anexo' => $anexo->getId(), 'codigo' => $falha->codigo]);
+            $this->recusar($anexo, 'meta_' . $falha->codigo);
+
+            return null;
         }
     }
 

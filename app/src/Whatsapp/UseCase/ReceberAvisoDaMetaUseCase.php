@@ -23,6 +23,7 @@ use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\NumeracaoDeAtendimentos;
 use App\Whatsapp\Webhook\EntradaDoAviso;
 use App\Whatsapp\Webhook\MensagemRecebida;
+use App\Whatsapp\Webhook\MidiaRecebida;
 use App\Whatsapp\Webhook\StatusRecebido;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -128,13 +129,21 @@ final readonly class ReceberAvisoDaMetaUseCase
             $agora,
             null === $recebida->respondeAWamid ? null : $this->mensagens->porWamid($tenant, $recebida->respondeAWamid),
             $recebida->contatos,
+            $recebida->localizacao,
+            $recebida->reageAWamid,
         );
         $this->em->persist($mensagem);
         $conversa->receberDoCliente($recebida->momento, $this->resumo($recebida));
 
+        $this->guardarComAnexo($tenant, $mensagem, $recebida->midia);
+    }
+
+    /** Grava a mensagem e, se ela trouxe arquivo, cria o anexo e pede o download na mesma transação (fila whatsapp). */
+    private function guardarComAnexo(Tenant $tenant, MensagemDoWhatsapp $mensagem, ?MidiaRecebida $midia): void
+    {
         $anexo = null;
-        if (null !== $recebida->midia) {
-            $anexo = new AnexoDoWhatsapp($tenant, $mensagem, $recebida->midia->mediaId, $recebida->midia->mime, $recebida->midia->nomeDoArquivo);
+        if (null !== $midia) {
+            $anexo = new AnexoDoWhatsapp($tenant, $mensagem, $midia->mediaId, $midia->mime, $midia->nomeDoArquivo);
             $this->em->persist($anexo);
         }
         $this->em->flush();
@@ -184,7 +193,7 @@ final readonly class ReceberAvisoDaMetaUseCase
     private function resumo(MensagemRecebida $mensagem): string
     {
         if (TipoDeMensagem::Reacao === $mensagem->tipo) {
-            return 'Reagiu com ' . ($mensagem->texto ?? '');
+            return null === $mensagem->texto ? 'Tirou a reação' : 'Reagiu com ' . $mensagem->texto;
         }
         if (null !== $mensagem->texto) {
             return $mensagem->texto;
@@ -192,7 +201,7 @@ final readonly class ReceberAvisoDaMetaUseCase
 
         return match ($mensagem->tipo) {
             TipoDeMensagem::Imagem => 'Foto',
-            TipoDeMensagem::Documento => $mensagem->midia?->nomeDoArquivo ?? 'Documento',
+            TipoDeMensagem::Documento => $mensagem->midia->nomeDoArquivo ?? 'Documento',
             TipoDeMensagem::Audio => 'Áudio',
             TipoDeMensagem::Video => 'Vídeo',
             TipoDeMensagem::Figurinha => 'Figurinha',

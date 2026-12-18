@@ -86,6 +86,18 @@ class MensagemDoWhatsapp implements TenantAware
     #[ORM\Column(name: 'contato_compartilhado', type: 'json', nullable: true)]
     private ?array $contatoCompartilhado = null;
 
+    /**
+     * O lugar que o cliente mandou (B10), para o cartão com "Abrir no mapa".
+     *
+     * @var array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $localizacao = null;
+
+    /** Na reação, o wamid da mensagem a que ela se refere (B10): a ligação vale mesmo sem a mensagem no BlueJus. */
+    #[ORM\Column(name: 'reage_a_wamid', length: 128, nullable: true)]
+    private ?string $reageAWamid = null;
+
     #[ORM\Column(type: 'boolean')]
     private bool $importante = false;
 
@@ -131,7 +143,8 @@ class MensagemDoWhatsapp implements TenantAware
     /**
      * Uma mensagem que o cliente mandou, como veio da Meta.
      *
-     * @param list<array{nome: string, telefones: list<string>}>|null $contatoCompartilhado
+     * @param list<array{nome: string, telefones: list<string>}>|null                      $contatoCompartilhado
+     * @param array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null $localizacao
      */
     public static function recebida(
         ConversaDoWhatsapp $conversa,
@@ -143,10 +156,14 @@ class MensagemDoWhatsapp implements TenantAware
         \DateTimeImmutable $agora,
         ?self $respondeA = null,
         ?array $contatoCompartilhado = null,
+        ?array $localizacao = null,
+        ?string $reageAWamid = null,
     ): self {
         $mensagem = new self($conversa, $atendimento, DirecaoDaMensagem::Entrada, $tipo, $texto, $wamid, $momento, $agora);
         $mensagem->respondeA = $respondeA;
         $mensagem->contatoCompartilhado = $contatoCompartilhado;
+        $mensagem->localizacao = $localizacao;
+        $mensagem->reageAWamid = $reageAWamid;
 
         return $mensagem;
     }
@@ -251,6 +268,17 @@ class MensagemDoWhatsapp implements TenantAware
     public function getContatoCompartilhado(): ?array
     {
         return $this->contatoCompartilhado;
+    }
+
+    /** @return array{latitude: float, longitude: float, nome: ?string, endereco: ?string}|null */
+    public function getLocalizacao(): ?array
+    {
+        return $this->localizacao;
+    }
+
+    public function getReageAWamid(): ?string
+    {
+        return $this->reageAWamid;
     }
 
     public function isImportante(): bool

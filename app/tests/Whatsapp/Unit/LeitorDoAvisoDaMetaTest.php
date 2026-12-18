@@ -9,6 +9,7 @@ use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use App\Whatsapp\Webhook\LeitorDoAvisoDaMeta;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(LeitorDoAvisoDaMeta::class)]
@@ -16,7 +17,9 @@ final class LeitorDoAvisoDaMetaTest extends TestCase
 {
     public function testTextoComNomeDoPerfilEBsuid(): void
     {
-        $corpo = AvisoDaMeta::corpo([AvisoDaMeta::entrada('WABA1', 'PN1',
+        $corpo = AvisoDaMeta::corpo([AvisoDaMeta::entrada(
+            'WABA1',
+            'PN1',
             [AvisoDaMeta::texto('wamid.A', '5561999998888', 'Bom dia, doutor')],
             contatos: [AvisoDaMeta::contato('5561999998888', 'Maria', 'BR.123')],
         )]);
@@ -51,7 +54,9 @@ final class LeitorDoAvisoDaMetaTest extends TestCase
 
     public function testImagemComLegendaEStatusComErro(): void
     {
-        $corpo = AvisoDaMeta::corpo([AvisoDaMeta::entrada('WABA1', 'PN1',
+        $corpo = AvisoDaMeta::corpo([AvisoDaMeta::entrada(
+            'WABA1',
+            'PN1',
             [AvisoDaMeta::imagem('wamid.I', '5561999998888', 'MID1', 'O contrato')],
             [AvisoDaMeta::status('wamid.S', 'failed', 131047)],
         )]);
@@ -83,11 +88,40 @@ final class LeitorDoAvisoDaMetaTest extends TestCase
 
         self::assertSame(TipoDeMensagem::Reacao, $reacao->tipo);
         self::assertSame('👍', $reacao->texto);
-        self::assertSame('wamid.X', $reacao->respondeAWamid);
+        self::assertSame('wamid.X', $reacao->reageAWamid, 'a reação liga à mensagem de origem pelo wamid (B10)');
+        self::assertNull($reacao->respondeAWamid);
         self::assertSame(TipoDeMensagem::Localizacao, $local->tipo);
-        self::assertSame("Escritório\n-15.790000,-47.880000", $local->texto);
+        self::assertSame('Escritório', $local->texto);
+        self::assertSame(['latitude' => -15.79, 'longitude' => -47.88, 'nome' => 'Escritório', 'endereco' => null], $local->localizacao);
         self::assertSame(TipoDeMensagem::Sistema, $outro->tipo);
         self::assertNull($outro->texto);
+    }
+
+    #[TestDox('B10: áudio e figurinha são mídia; reação sem emoji é a reação tirada; coordenada fora da faixa não vira lugar')]
+    public function testAudioFigurinhaReacaoTiradaELugarInvalido(): void
+    {
+        $base = ['from' => '5561999998888', 'timestamp' => '1766059200'];
+        $corpo = AvisoDaMeta::corpo([AvisoDaMeta::entrada('WABA1', 'PN1', [
+            $base + ['id' => 'wamid.A', 'type' => 'audio', 'audio' => ['id' => 'MIDA', 'mime_type' => 'audio/ogg; codecs=opus', 'voice' => true]],
+            $base + ['id' => 'wamid.F', 'type' => 'sticker', 'sticker' => ['id' => 'MIDF', 'mime_type' => 'image/webp', 'animated' => false]],
+            $base + ['id' => 'wamid.R', 'type' => 'reaction', 'reaction' => ['message_id' => 'wamid.X', 'emoji' => '']],
+            $base + ['id' => 'wamid.L', 'type' => 'location', 'location' => ['latitude' => 95, 'longitude' => '-47.88', 'address' => 'SCS Quadra 1']],
+            $base + ['id' => 'wamid.S', 'type' => 'location', 'location' => ['latitude' => '-15.5', 'longitude' => 47]],
+        ])]);
+
+        [$audio, $figurinha, $tirada, $fora, $semNome] = (new LeitorDoAvisoDaMeta())->ler($corpo)[0]->mensagens;
+
+        self::assertSame(TipoDeMensagem::Audio, $audio->tipo);
+        self::assertSame('MIDA', $audio->midia?->mediaId);
+        self::assertSame(TipoDeMensagem::Figurinha, $figurinha->tipo);
+        self::assertSame('image/webp', $figurinha->midia?->mime);
+        self::assertSame(TipoDeMensagem::Reacao, $tirada->tipo);
+        self::assertNull($tirada->texto);
+        self::assertSame('wamid.X', $tirada->reageAWamid);
+        self::assertNull($fora->localizacao);
+        self::assertSame('SCS Quadra 1', $fora->texto);
+        self::assertSame(['latitude' => -15.5, 'longitude' => 47.0, 'nome' => null, 'endereco' => null], $semNome->localizacao);
+        self::assertNull($semNome->texto);
     }
 
     public function testCorpoInvalidoOutroObjetoOuOutroCampoNaoDaNada(): void

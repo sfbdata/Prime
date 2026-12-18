@@ -59,6 +59,11 @@ final class FontesDeReferencia implements FonteDeReferencias
         'voto_edital' => ['sql' => 'SELECT id, tenant_id AS tenant, edital_chave AS valor FROM voto.assembleia WHERE edital_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::VOTO_EDITAL],
         // O arquivo que o cliente mandou pelo WhatsApp, já baixado da Meta (o anexo ainda baixando não tem chave).
         'whatsapp_anexo' => ['sql' => 'SELECT id, tenant_id AS tenant, chave AS valor FROM whatsapp_anexo WHERE chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
+        // A foto do perfil do cliente e a do número do escritório, e a planilha de uma importação de consentimentos: mesma
+        // pasta do escritório no WhatsApp (as colunas existem desde o 2.1; quem grava o arquivo chega em PRs seguintes).
+        'whatsapp_contato_foto' => ['sql' => 'SELECT id, tenant_id AS tenant, foto_chave AS valor FROM whatsapp_contato WHERE foto_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
+        'whatsapp_conexao_foto' => ['sql' => 'SELECT id, tenant_id AS tenant, foto_chave AS valor FROM whatsapp_conexao WHERE foto_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
+        'whatsapp_consentimento_importacao' => ['sql' => 'SELECT id, tenant_id AS tenant, importacao_chave AS valor FROM whatsapp_consentimento WHERE importacao_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::WHATSAPP_ANEXO],
         'chat_ia_anexo' => ['sql' => 'SELECT id, tenant_id AS tenant, chave AS valor FROM chat_ia_anexo ORDER BY id', 'categoria' => CategoriaDeArquivo::CHAT_IA_ANEXO],
         'inteligencia_documento_juridico_versao' => ['sql' => 'SELECT id, NULL AS tenant, nome_arquivo AS valor FROM inteligencia_documento_juridico_versao ORDER BY id', 'categoria' => CategoriaDeArquivo::INTELIGENCIA_DOCUMENTO_JURIDICO],
         'lancamento_de_recompensa' => ['sql' => 'SELECT id, NULL AS tenant, comprovante_chave AS valor FROM lancamento_de_recompensa WHERE comprovante_chave IS NOT NULL ORDER BY id', 'categoria' => CategoriaDeArquivo::RECOMPENSA_COMPROVANTE],

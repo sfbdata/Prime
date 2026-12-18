@@ -121,66 +121,74 @@ final class LeitorDoAvisoDaMeta
             return null;
         }
         $perfil = $perfis[$telefone ?? ''] ?? $perfis[$bsuid ?? ''] ?? ['nome' => null, 'bsuid' => null];
-        $bsuid ??= $perfil['bsuid'];
 
         $tipoDaMeta = \is_string($bruta['type'] ?? null) ? $bruta['type'] : '';
         $corpo = \is_array($bruta[$tipoDaMeta] ?? null) ? $bruta[$tipoDaMeta] : [];
         $contexto = \is_array($bruta['context'] ?? null) ? $bruta['context'] : [];
-        $midia = null;
-        $contatos = null;
-        $respondeA = self::texto($contexto['id'] ?? null, 128);
-
-        if (isset(self::TIPOS_DE_MIDIA[$tipoDaMeta])) {
-            $tipo = self::TIPOS_DE_MIDIA[$tipoDaMeta];
-            $mediaId = self::texto($corpo['id'] ?? null, 64);
-            if (null === $mediaId) {
-                return null;
-            }
-            $midia = new MidiaRecebida(
-                $mediaId,
-                self::texto($corpo['mime_type'] ?? null, 100) ?? 'application/octet-stream',
-                self::texto($corpo['filename'] ?? null, 255),
-                self::texto($corpo['sha256'] ?? null, 100),
-            );
-            $texto = self::texto($corpo['caption'] ?? null, self::MAX_TEXTO);
-        } else {
-            [$tipo, $texto, $contatos, $alvo] = $this->semMidia($tipoDaMeta, $bruta, $corpo);
-            $respondeA = $alvo ?? $respondeA;
+        $conteudo = isset(self::TIPOS_DE_MIDIA[$tipoDaMeta])
+            ? $this->comMidia(self::TIPOS_DE_MIDIA[$tipoDaMeta], $corpo)
+            : $this->semMidia($tipoDaMeta, $bruta, $corpo);
+        if (null === $conteudo) {
+            return null;
         }
 
         return new MensagemRecebida(
             $wamid,
             $telefone,
-            $bsuid,
+            $bsuid ?? $perfil['bsuid'],
             $perfil['nome'],
             $momento,
-            $tipo,
-            $texto,
-            $midia,
-            $respondeA,
+            $conteudo,
+            self::texto($contexto['id'] ?? null, 128),
             true === ($contexto['forwarded'] ?? false) || true === ($contexto['frequently_forwarded'] ?? false),
-            $contatos,
         );
+    }
+
+    /**
+     * Foto, documento, áudio, vídeo e figurinha: só a referência da Meta (o arquivo é baixado depois). Sem o id da
+     * mídia não há o que baixar, e a mensagem é descartada.
+     *
+     * @param array<mixed> $corpo
+     */
+    private function comMidia(TipoDeMensagem $tipo, array $corpo): ?ConteudoDaMensagem
+    {
+        $mediaId = self::texto($corpo['id'] ?? null, 64);
+        if (null === $mediaId) {
+            return null;
+        }
+        $midia = new MidiaRecebida(
+            $mediaId,
+            self::texto($corpo['mime_type'] ?? null, 100) ?? 'application/octet-stream',
+            self::texto($corpo['filename'] ?? null, 255),
+            self::texto($corpo['sha256'] ?? null, 100),
+        );
+
+        return new ConteudoDaMensagem($tipo, self::texto($corpo['caption'] ?? null, self::MAX_TEXTO), $midia);
     }
 
     /**
      * Texto, contato, localização, reação, botão e o que o BlueJus ainda não mostra.
      *
+     * A reação guarda o emoji no texto e o wamid da mensagem a que se refere (B10); emoji vazio é a pessoa tirando a
+     * reação, e fica guardado assim (texto nulo).
+     *
      * @param array<mixed> $bruta
      * @param array<mixed> $corpo
-     *
-     * @return array{TipoDeMensagem, ?string, ?list<array{nome: string, telefones: list<string>}>, ?string}
      */
-    private function semMidia(string $tipoDaMeta, array $bruta, array $corpo): array
+    private function semMidia(string $tipoDaMeta, array $bruta, array $corpo): ConteudoDaMensagem
     {
         return match ($tipoDaMeta) {
-            'text' => [TipoDeMensagem::Texto, self::texto($corpo['body'] ?? null, self::MAX_TEXTO), null, null],
-            'contacts' => [TipoDeMensagem::Contato, null, $this->contatos(self::lista($bruta['contacts'] ?? null)), null],
-            'location' => [TipoDeMensagem::Localizacao, $this->localizacao($corpo), null, null],
-            'reaction' => [TipoDeMensagem::Reacao, self::texto($corpo['emoji'] ?? null, 32), null, self::texto($corpo['message_id'] ?? null, 128)],
-            'button' => [TipoDeMensagem::Texto, self::texto($corpo['text'] ?? null, self::MAX_TEXTO), null, null],
-            'interactive' => [TipoDeMensagem::Texto, $this->respostaInterativa($corpo), null, null],
-            default => [TipoDeMensagem::Sistema, null, null, null],
+            'text' => new ConteudoDaMensagem(TipoDeMensagem::Texto, self::texto($corpo['body'] ?? null, self::MAX_TEXTO)),
+            'contacts' => new ConteudoDaMensagem(TipoDeMensagem::Contato, contatos: $this->contatos(self::lista($bruta['contacts'] ?? null))),
+            'location' => $this->localizacao($corpo),
+            'reaction' => new ConteudoDaMensagem(
+                TipoDeMensagem::Reacao,
+                self::texto($corpo['emoji'] ?? null, 32),
+                reageAWamid: self::texto($corpo['message_id'] ?? null, 128),
+            ),
+            'button' => new ConteudoDaMensagem(TipoDeMensagem::Texto, self::texto($corpo['text'] ?? null, self::MAX_TEXTO)),
+            'interactive' => new ConteudoDaMensagem(TipoDeMensagem::Texto, $this->respostaInterativa($corpo)),
+            default => new ConteudoDaMensagem(TipoDeMensagem::Sistema),
         };
     }
 
@@ -209,18 +217,26 @@ final class LeitorDoAvisoDaMeta
         return \array_slice($contatos, 0, 20);
     }
 
-    /** @param array<mixed> $corpo */
-    private function localizacao(array $corpo): ?string
+    /**
+     * O lugar que o cliente mandou (B10): latitude e longitude, nome e endereço, guardados à parte para o cartão com
+     * "Abrir no mapa". Coordenada fora da faixa ou ausente não vira lugar; o nome e o endereço vão também para o texto,
+     * onde a busca da central os acha.
+     *
+     * @param array<mixed> $corpo
+     */
+    private function localizacao(array $corpo): ConteudoDaMensagem
     {
-        $lat = $corpo['latitude'] ?? null;
-        $lng = $corpo['longitude'] ?? null;
-        $linhas = [self::texto($corpo['name'] ?? null, 200), self::texto($corpo['address'] ?? null, 300)];
-        if ((\is_int($lat) || \is_float($lat)) && (\is_int($lng) || \is_float($lng))) {
-            $linhas[] = \sprintf('%.6F,%.6F', $lat, $lng);
+        $nome = self::texto($corpo['name'] ?? null, 200);
+        $endereco = self::texto($corpo['address'] ?? null, 300);
+        $lat = self::numero($corpo['latitude'] ?? null);
+        $lng = self::numero($corpo['longitude'] ?? null);
+        $lugar = null;
+        if (null !== $lat && null !== $lng && abs($lat) <= 90.0 && abs($lng) <= 180.0) {
+            $lugar = ['latitude' => $lat, 'longitude' => $lng, 'nome' => $nome, 'endereco' => $endereco];
         }
-        $texto = implode("\n", array_filter($linhas, static fn (?string $l): bool => null !== $l));
+        $texto = implode("\n", array_filter([$nome, $endereco], static fn (?string $l): bool => null !== $l));
 
-        return '' === $texto ? null : $texto;
+        return new ConteudoDaMensagem(TipoDeMensagem::Localizacao, '' === $texto ? null : $texto, localizacao: $lugar);
     }
 
     /** @param array<mixed> $corpo */
@@ -275,6 +291,15 @@ final class LeitorDoAvisoDaMeta
         $texto = trim((string) $valor);
 
         return '' === $texto ? null : mb_substr($texto, 0, $maximo);
+    }
+
+    private static function numero(mixed $valor): ?float
+    {
+        if (\is_int($valor) || \is_float($valor)) {
+            return is_finite((float) $valor) ? (float) $valor : null;
+        }
+
+        return \is_string($valor) && is_numeric($valor) ? (float) $valor : null;
     }
 
     /** O `wa_id` vem só com dígitos; qualquer outra coisa é recusada (o normalizador confere o resto). */

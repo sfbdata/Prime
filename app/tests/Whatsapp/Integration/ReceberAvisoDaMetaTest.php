@@ -14,6 +14,7 @@ use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
+use App\Whatsapp\Enum\TipoDeMensagem;
 use App\Whatsapp\Message\BaixarMidiaDoWhatsapp;
 use App\Whatsapp\Message\ProcessarAvisoDaMeta;
 use App\Whatsapp\MessageHandler\ProcessarAvisoDaMetaHandler;
@@ -119,6 +120,34 @@ final class ReceberAvisoDaMetaTest extends KernelTestCase
         ));
         self::assertCount(1, $pedidos);
         self::assertSame($anexo?->getId(), $pedidos[0]->anexoId);
+    }
+
+    #[TestDox('B10: áudio e figurinha pedem o download; o lugar fica guardado; a reação liga à origem pelo wamid')]
+    public function testAudioFigurinhaLocalizacaoEReacao(): void
+    {
+        [$a] = $this->escritorioConectado('PN-A', 'WABA-A');
+        $base = ['from' => '5561999998888', 'timestamp' => '1766059200'];
+
+        $this->processar(AvisoDaMeta::corpo([AvisoDaMeta::entrada('WABA-A', 'PN-A', [
+            AvisoDaMeta::texto('wamid.O1', '5561999998888', 'Segue o endereço'),
+            $base + ['id' => 'wamid.AU', 'type' => 'audio', 'audio' => ['id' => 'MID-AU', 'mime_type' => 'audio/ogg; codecs=opus', 'voice' => true]],
+            $base + ['id' => 'wamid.FI', 'type' => 'sticker', 'sticker' => ['id' => 'MID-FI', 'mime_type' => 'image/webp']],
+            $base + ['id' => 'wamid.LO', 'type' => 'location', 'location' => ['latitude' => -15.7942, 'longitude' => -47.8822, 'name' => 'Fórum', 'address' => 'SAUS Quadra 4']],
+            $base + ['id' => 'wamid.RE', 'type' => 'reaction', 'reaction' => ['message_id' => 'wamid.O1', 'emoji' => '❤️']],
+        ])]));
+
+        $repositorio = $this->em->getRepository(MensagemDoWhatsapp::class);
+        self::assertSame(TipoDeMensagem::Audio, $repositorio->findOneBy(['wamid' => 'wamid.AU'])?->getTipo());
+        self::assertSame(TipoDeMensagem::Figurinha, $repositorio->findOneBy(['wamid' => 'wamid.FI'])?->getTipo());
+        self::assertSame(2, $this->contar("SELECT COUNT(*) FROM whatsapp_anexo WHERE media_id_meta IN ('MID-AU', 'MID-FI') AND situacao = 'baixando'"));
+        $lugar = $repositorio->findOneBy(['wamid' => 'wamid.LO']);
+        self::assertSame(['latitude' => -15.7942, 'longitude' => -47.8822, 'nome' => 'Fórum', 'endereco' => 'SAUS Quadra 4'], $lugar?->getLocalizacao());
+        self::assertSame("Fórum\nSAUS Quadra 4", $lugar?->getTexto());
+        $reacao = $repositorio->findOneBy(['wamid' => 'wamid.RE']);
+        self::assertSame(TipoDeMensagem::Reacao, $reacao?->getTipo());
+        self::assertSame('❤️', $reacao?->getTexto());
+        self::assertSame('wamid.O1', $reacao?->getReageAWamid());
+        self::assertSame('Reagiu com ❤️', $this->em->getRepository(ConversaDoWhatsapp::class)->findOneBy(['tenant' => $a])?->getUltimaMensagemResumo());
     }
 
     #[TestDox('O carimbo só anda para a frente e só vale para a mensagem do mesmo escritório')]
