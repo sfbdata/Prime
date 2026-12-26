@@ -33,6 +33,8 @@ final readonly class VisibilidadeDasConversas
      * Os ids das conversas que a pessoa vê, na ordem da consulta, sem carregar as conversas: a consulta corta pela
      * {@see restringir()} e a conversa que entrou só pela pasta passa pelo {@see AcessoAPasta}, como no
      * {@see podeVer()}. É a base dos KPIs e da busca da central, que contam todas as conversas e não só as da tela.
+     * Cada conversa sai uma vez só: a consulta da central junta as etiquetas, e a conversa com duas etiquetas vem em
+     * duas linhas (sem isso, os 300 ids da lista teriam repetição e menos de 300 conversas).
      *
      * @return list<int>
      */
@@ -46,6 +48,9 @@ final readonly class VisibilidadeDasConversas
         $pastasQueVe = [];
         $ids = [];
         foreach ($linhas as $linha) {
+            if (isset($ids[(int) $linha['conversa_id']])) {
+                continue;
+            }
             $pelaPasta = !$primario && null !== $linha['responsavel_id'] && (int) $linha['responsavel_id'] !== $usuario->getId();
             if ($pelaPasta) {
                 $pasta = (int) $linha['pasta_id'];
@@ -54,10 +59,10 @@ final readonly class VisibilidadeDasConversas
                     continue;
                 }
             }
-            $ids[] = (int) $linha['conversa_id'];
+            $ids[(int) $linha['conversa_id']] = (int) $linha['conversa_id'];
         }
 
-        return $ids;
+        return array_values($ids);
     }
 
     public function podeVer(User $usuario, Tenant $tenant, ConversaDoWhatsapp $conversa): bool

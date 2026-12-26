@@ -19,6 +19,7 @@ final readonly class ConexaoDriveOutput
         public ?string $rootFolderId,
         public ?\DateTimeImmutable $conectadoEm,
         public ?string $reconhecimento = null,
+        public bool $precisaReconectar = false,
     ) {
     }
 
@@ -35,6 +36,7 @@ final readonly class ConexaoDriveOutput
             rootFolderId: $conexao->getRootFolderId(),
             conectadoEm: $conexao->getConectadoEm(),
             reconhecimento: $conexao->getReconhecimento(),
+            precisaReconectar: $conexao->precisaReconectar(),
         );
     }
 }

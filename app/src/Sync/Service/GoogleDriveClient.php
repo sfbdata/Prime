@@ -523,4 +523,9 @@ final class GoogleDriveClient implements GoogleDriveClientInterface
             ]);
         });
     }
+
+    public function tokenRecusado(): ?TokenDoDriveRecusadoException
+    {
+        return $this->recusa;
+    }
 }

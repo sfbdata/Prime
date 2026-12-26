@@ -105,7 +105,8 @@ final readonly class ConversaParaAIa
         return mb_strlen($texto) > self::TAMANHO_MAXIMO ? mb_substr($texto, 0, self::TAMANHO_MAXIMO - 1) . '…' : $texto;
     }
 
-    private static function primeiroNome(ConversaDoWhatsapp $conversa): string
+    /** Do contato, só o primeiro nome (nunca o telefone; sem nome, "Contato"). Também usado pelo conector de I.A. (PR 2.8). */
+    public static function primeiroNome(ConversaDoWhatsapp $conversa): string
     {
         $contato = $conversa->getContato();
         $nome = trim((string) ($contato->getNome() ?? $contato->getNomeNoWhatsapp()));

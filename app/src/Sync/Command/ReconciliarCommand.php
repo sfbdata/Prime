@@ -15,11 +15,13 @@ use App\Sync\DTO\DriveDoTenant;
 use App\Sync\DTO\ResultadoReconciliacaoPasta;
 use App\Sync\Enum\ModoSincronizacao;
 use App\Sync\Exception\TenantSemDriveException;
+use App\Sync\Exception\TokenDoDriveRecusadoException;
 use App\Sync\Repository\ReconhecimentoPendenteRepository;
 use App\Sync\Repository\TenantDriveConexaoRepository;
 use App\Sync\Service\GoogleDriveClientFactoryInterface;
 use App\Sync\Service\GoogleDriveClientInterface;
 use App\Sync\Service\ReconciliadorDePasta;
+use App\Sync\UseCase\MarcarDrivePrecisaReconectarUseCase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -56,6 +58,7 @@ final class ReconciliarCommand extends Command
         private readonly ReconciliadorDePasta $reconciliador,
         private readonly ReconhecimentoPendenteRepository $reconhecimentos,
         private readonly UserTenantRepository $vinculos,
+        private readonly MarcarDrivePrecisaReconectarUseCase $precisaReconectar,
     ) {
         parent::__construct();
     }
@@ -138,7 +141,7 @@ final class ReconciliarCommand extends Command
                 (bool) $input->getOption('dry-run') ? ' <comment>(dry-run)</comment>' : '',
             ));
 
-            if ($this->processarTenant($tenant, $drive, $usuario, $input, $modo, $totais, $io)) {
+            if ($this->processarTenantSemDerrubarARodada($tenant, $drive, $usuario, $input, $modo, $totais, $io)) {
                 $fatal = true;
                 break; // EM fechou — aborta a rodada inteira (idempotente na reexecução)
             }
@@ -156,6 +159,45 @@ final class ReconciliarCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * {@see processarTenant()} com a recusa do token tratada: o Google recusou o token DESTE escritório, os outros
+     * seguem, a rodada não falha (nada de alerta e e-mail do agendador por hora) e a conexão fica "precisa
+     * reconectar", com um aviso só. Os laços do reconciliador contam a falha de cada item e seguem: a recusa que
+     * eles engolem vem pelo próprio client. Devolve true se o EM fechou (fatal).
+     *
+     * @param array<string, int> $totais
+     */
+    private function processarTenantSemDerrubarARodada(Tenant $tenant, DriveDoTenant $drive, User $usuario, InputInterface $input, ModoSincronizacao $modo, array &$totais, SymfonyStyle $io): bool
+    {
+        $recusa = null;
+        try {
+            $fatal = $this->processarTenant($tenant, $drive, $usuario, $input, $modo, $totais, $io);
+        } catch (TokenDoDriveRecusadoException $e) {
+            $recusa = $e;
+            $fatal = false;
+        }
+        $recusa ??= $drive->client->tokenRecusado();
+        if ($recusa !== null) {
+            $this->tratarRecusaDoToken($tenant, $recusa, (bool) $input->getOption('dry-run'), $io);
+        }
+
+        return $fatal;
+    }
+
+    /** Recusa do token de um escritório: marca a conexão (fora do dry-run) e avisa na saída, sem derrubar a rodada. */
+    private function tratarRecusaDoToken(Tenant $tenant, TokenDoDriveRecusadoException $recusa, bool $dryRun, SymfonyStyle $io): void
+    {
+        $io->warning(sprintf('Tenant %d: %s', (int) $tenant->getId(), $recusa->getMessage()));
+        if ($dryRun || !$this->em->isOpen()) {
+            return;
+        }
+        $this->em->clear();
+        $tenant = $this->em->getReference(Tenant::class, (int) $tenant->getId());
+        if ($this->precisaReconectar->executar($tenant, $recusa)) {
+            $io->writeln(sprintf('  Tenant %d marcado como "precisa reconectar": o escritório e o Master foram avisados.', (int) $tenant->getId()));
+        }
     }
 
     /**

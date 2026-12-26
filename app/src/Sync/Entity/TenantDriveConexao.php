@@ -97,11 +97,22 @@ class TenantDriveConexao implements TenantAware, Auditavel
         $this->contaEmail = $contaEmail;
         $this->escopo = $escopo;
         $this->conectadoPor = $por;
+        // Reconexão depois de o Google recusar o token ({@see marcarPrecisaReconectar()}): a pasta-raiz já está
+        // escolhida, então a credencial nova basta para voltar a sincronizar.
+        if ($this->rootFolderId !== null && $this->rootFolderId !== '' && $refreshTokenCifrado !== '') {
+            $this->ativo = true;
+        }
     }
 
     /** Define a pasta-raiz e ativa a conexão (token já presente é pré-condição). */
     public function definirRootFolder(string $rootFolderId): void
     {
+        // Trocar a pasta não ressuscita um token que o Google recusou: só reconectar a conta reativa.
+        if ($this->precisaReconectar()) {
+            $this->rootFolderId = $rootFolderId;
+
+            return;
+        }
         $this->rootFolderId = $rootFolderId;
         $this->ativo = $this->refreshTokenCifrado !== '' && $rootFolderId !== '';
         if ($this->ativo) {
@@ -136,6 +147,27 @@ class TenantDriveConexao implements TenantAware, Auditavel
         if ($this->reconhecimento !== self::RECONHECIMENTO_CONCLUIDO) {
             $this->reconhecimento = self::RECONHECIMENTO_FALHOU;
         }
+    }
+
+    /**
+     * O Google recusou o token na renovação (revogado, expirado, conta mudou): a sincronização para até o
+     * escritório reconectar, sem apagar a pasta-raiz nem o reconhecimento. Devolve true só na primeira vez
+     * (a conexão estava ativa), para o aviso sair uma vez e não a cada hora.
+     */
+    public function marcarPrecisaReconectar(): bool
+    {
+        if (!$this->ativo) {
+            return false;
+        }
+        $this->ativo = false;
+
+        return true;
+    }
+
+    /** Parada porque o Google recusou o token: tem credencial e pasta-raiz, mas não está ativa. */
+    public function precisaReconectar(): bool
+    {
+        return !$this->ativo && $this->refreshTokenCifrado !== '' && $this->rootFolderId !== null && $this->rootFolderId !== '';
     }
 
     /** Desconecta: some com o token e desativa. Mantém a linha para histórico de quem/quando. */

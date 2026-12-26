@@ -60,7 +60,7 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         // Zip da aba Documentos: lock por escritório e o tamanho do .zip gerado.
         'src/Pasta/Service/VagasDeZipDoEscritorio.php'             => 'lock files das vagas de zip',
         'src/Pasta/UseCase/MontarZipDeDocumentosUseCase.php'       => 'monta e mede o .zip gerado (ZipArchive), na área temporária',
-        'src/Pasta/UseCase/UploadPecaUseCase.php'                  => 'só lê: abre o upload em trânsito com ZipArchive para conferir o DOCX',
+        'src/Shared/Service/ConferenteDeTipoDeArquivo.php'         => 'só lê: abre o upload em trânsito (ZipArchive e os primeiros bytes) para provar o tipo que o finfo deu como genérico',
         'src/Pasta/Service/PreviaDeDocumentoOffice.php'            => 'só lê: ZipArchive somente leitura confere o índice do pacote (zip bomb) do arquivo já materializado na área temporária',
         'src/Shared/Texto/ExtratorDeTextoDocx.php'                 => 'só lê: ZipArchive somente leitura abre o DOCX materializado na AreaTemporariaPrivada (apagada no finally)',
         'src/Shared/Texto/LeitorDeTextoDoOdt.php'                  => 'só lê: ZipArchive somente leitura abre o ODT materializado na AreaTemporariaPrivada (apagada no finally)',
@@ -72,6 +72,7 @@ final class AcessoDiretoAoDiscoArquiteturaTest extends TestCase
         'src/AssinaturaEletronica/Service/PdfNoTemporario.php'     => 'grava os pedaços do PDF final num arquivo da AreaTemporariaPrivada (liberada no finally) e, para o selo, mede, lê e regrava só esse arquivo da área; quem guarda é o armazenamento',
         'src/AssinaturaEletronica/Service/LogoDaBluejusNoPdf.php'  => 'logo estático da BlueJus no PDF com selo (public/images/assinatura), não arquivo de usuário',
         'src/Ponto/Service/ImagemDoComprovante/TelaDoComprovante.php' => 'GD gera os bytes em memória (destino null); o comprovante não é gravado, sai direto na resposta do download',
+        'src/Whatsapp/Service/ZipDoPacote.php'                     => 'monta o .zip do pacote com link seguro (ZipArchive), na área temporária, com os anexos emprestados por chave',
         'src/Whatsapp/Meta/ClienteDaMetaHttp.php'                  => 'baixa a mídia da Meta por stream para o temporário que quem chama entrega (com limite de bytes); quem guarda é o armazenamento',
         'src/Comercial/Controller/CampanhaDoMasterController.php'  => 'só lê o upload em trânsito da imagem; quem grava é o armazenamento',
         'src/Inteligencia/Juridico/CatalogoDeQuestoesJuridicas.php' => 'catálogo do repositório (config/inteligencia), não arquivo de usuário',

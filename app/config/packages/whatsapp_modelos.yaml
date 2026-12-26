@@ -1,0 +1,9 @@
+# Modelos de mensagem do WhatsApp (PR 2.5b): limite das rotas de gestão (sincronizar, criar, editar, excluir) por
+# escritório. Cada uma chama a Meta, e sincronizar pagina até 60 vezes; sem limite, clique repetido queima a vazão da
+# conta (erro 130429) e atrapalha os envios. Bloco próprio, fora do framework.yaml (arquivo quente entre sessões).
+framework:
+    rate_limiter:
+        whatsapp_modelos:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'

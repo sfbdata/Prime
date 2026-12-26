@@ -10,12 +10,15 @@ use App\Repository\TenantRepository;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Whatsapp\Entity\ConfiguracaoDoWhatsapp;
 use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
+use App\Whatsapp\Repository\RespostaRapidaDoWhatsappRepository;
+use App\Whatsapp\Service\RespostasRapidasPadrao;
 use App\Whatsapp\UseCase\AlterarLiberacaoDoWhatsappParaTodosUseCase;
 use App\Whatsapp\UseCase\AlterarLiberacaoDoWhatsappUseCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
@@ -27,16 +30,18 @@ final class AlterarLiberacaoDoWhatsappParaTodosUseCaseTest extends TestCase
 {
     private TenantRepository&MockObject $tenants;
     private ConfiguracaoDoWhatsappRepository&MockObject $configuracoes;
+    private RespostaRapidaDoWhatsappRepository&MockObject $respostas;
 
     protected function setUp(): void
     {
         $this->tenants = $this->createMock(TenantRepository::class);
         $this->configuracoes = $this->createMock(ConfiguracaoDoWhatsappRepository::class);
+        $this->respostas = $this->createMock(RespostaRapidaDoWhatsappRepository::class);
     }
 
     private function sut(): AlterarLiberacaoDoWhatsappParaTodosUseCase
     {
-        $porEscritorio = new AlterarLiberacaoDoWhatsappUseCase($this->tenants, $this->configuracoes, new EscopoDeAuditoriaDePlataforma());
+        $porEscritorio = new AlterarLiberacaoDoWhatsappUseCase($this->tenants, $this->configuracoes, new EscopoDeAuditoriaDePlataforma(), new RespostasRapidasPadrao($this->respostas, new MockClock()));
 
         return new AlterarLiberacaoDoWhatsappParaTodosUseCase($this->configuracoes, $porEscritorio);
     }
@@ -50,7 +55,7 @@ final class AlterarLiberacaoDoWhatsappParaTodosUseCaseTest extends TestCase
         return $tenant;
     }
 
-    #[TestDox('só muda quem está no estado oposto; quem foi suspenso no meio do laço é pulado e não conta')]
+    #[TestDox('só muda quem está no estado oposto; quem foi suspenso no meio do laço é pulado e não conta; cada configuração nova nasce com as cinco respostas padrão')]
     public function testSoMudaOsDiferentes(): void
     {
         $this->configuracoes->method('listarEscritoriosParaOMaster')->willReturn([
@@ -66,6 +71,8 @@ final class AlterarLiberacaoDoWhatsappParaTodosUseCaseTest extends TestCase
         $this->configuracoes->method('salvar')->willReturnCallback(static function (ConfiguracaoDoWhatsapp $c) use (&$salvas): void {
             $salvas[(int) $c->getTenant()->getId()] = $c->isLiberadoPeloMaster();
         });
+
+        $this->respostas->expects($this->exactly(10))->method('salvar');
 
         $alterados = $this->sut()->executar(true, (new User())->setRoles(['ROLE_SUPER_ADMIN']));
 
