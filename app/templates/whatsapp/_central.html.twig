@@ -3,7 +3,8 @@
     os KPIs, os chips, a conversa, os menus e as janelas a partir do JSON. Marcação e classes do desenho (22 - WhatsApp -
     VS 17.12.26.dc.html, L260-267 splash, L276 abas, L301-429 KPIs e Central, L365-367 menu dos três pontinhos, L615-618
     menu da conversa, L686-697 janela `mdTem`); CSS em css/whatsapp-central.css.
-    Contexto: `central` (URLs com __ID__ e __ACAO__, csrf, eu, ehPrimario, escritorio; DadosDaCentralParaATela).
+    Contexto: `central` (URLs com __ID__ e __ACAO__, csrf, eu, ehPrimario, escritorio, vendoComo e as urls do "Ver como
+    colaborador"; DadosDaCentralParaATela).
     PR 2.3: engrenagem, botão direito da conversa, três pontinhos, transferir e finalizar no cabeçalho, etiquetas,
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     PR 2.4b: painel Dados do contato (`_painel_contato`) e os botões do cabeçalho que levam a ele (`_painel_contato_topo`).
@@ -27,7 +28,11 @@
      data-url-equipe="{{ central.urlEquipe }}"
      data-escritorio="{{ central.escritorio }}"
      data-csrf="{{ central.csrf }}"
-     data-eu="{{ central.eu|json_encode }}">
+     data-eu="{{ central.eu|json_encode }}"
+     data-ver-como="{{ central.vendoComo is not null ? '1' : '' }}"
+     data-url-ver-como="{{ central.urlVerComo }}"
+     data-url-ver-como-colaboradores="{{ central.urlVerComoColaboradores }}"
+     data-url-ver-como-sair="{{ central.urlVerComoSair }}">
 
     <div class="waLoad waLoadLento" aria-live="polite">
         <div class="waLoadIc"><i class="bi bi-whatsapp"></i></div>
@@ -42,6 +47,16 @@
             <button type="button" class="waAba" data-aba="con"><i class="bi bi-shield-check"></i>Conexão</button>
         {% endif %}
     </nav>
+
+    {% if central.vendoComo is not null %}
+        {# "Ver como colaborador" (F41, desenho L1308): a central como o colaborador a vê, só para leitura. #}
+        <form class="waAviso" data-ver-como-faixa method="post" action="{{ central.urlVerComoSair }}">
+            <i class="bi bi-eyeglasses"></i>
+            <span>Você está vendo a central como {{ central.vendoComo }}, só para leitura. As mensagens e as ações ficam travadas.</span>
+            <input type="hidden" name="_token" value="{{ central.csrf }}">
+            <button type="submit" class="waB2"><i class="bi bi-x-lg"></i>Voltar à minha visão</button>
+        </form>
+    {% endif %}
 
     <div data-aba-painel="at">
         <div class="waC waKpis">
@@ -110,6 +125,7 @@
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="dados"><i class="bi bi-person-vcard"></i><span class="waMenuItT">Dados do contato</span></button>
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="nao-lida"><i class="bi bi-envelope"></i><span class="waMenuItT">Marcar como não lida</span></button>
                     <button type="button" role="menuitem" class="waMenuIt" data-keb="finalizar"><i class="bi bi-check2-circle"></i><span class="waMenuItT">Finalizar atendimento</span></button>
+                    <button type="button" role="menuitem" class="waMenuIt" data-keb="exportar"><i class="bi bi-download"></i><span class="waMenuItT">Exportar conversa</span></button>
                 </div>
                 <div class="waMsgs" data-msgs hidden></div>
                 <div class="waEnv" data-env hidden>
@@ -139,6 +155,7 @@
             <button type="button" role="menuitem" class="waMenuIt" data-cv="finalizar" data-tip="Encerra ou retoma o atendimento" title="Encerra ou retoma o atendimento"><i class="bi bi-check2-circle"></i><span class="waMenuItT">Finalizar atendimento</span></button>
             <button type="button" role="menuitem" class="waMenuIt" data-cv="arquivar" data-tip="Some da lista sem apagar nada" title="Some da lista sem apagar nada"><i class="bi bi-archive"></i><span class="waMenuItT">Arquivar conversa</span></button>
             <button type="button" role="menuitem" class="waMenuIt" data-cv="etiquetas" data-tip="A etiqueta vira filtro na lista" title="A etiqueta vira filtro na lista"><i class="bi bi-tags"></i><span class="waMenuItT">Etiquetas da conversa</span></button>
+            <button type="button" role="menuitem" class="waMenuIt" data-cv="exportar" data-tip="Documento com selo e código de validação, que fica registrado na auditoria" title="Documento com selo e código de validação, que fica registrado na auditoria"><i class="bi bi-download"></i><span class="waMenuItT">Exportar conversa</span></button>
         </div>
     </div>
     <div class="waMdFundo" data-md="rap" hidden>
