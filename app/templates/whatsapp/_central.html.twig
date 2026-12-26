@@ -10,6 +10,7 @@
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
     (2.6), itens da engrenagem de envio e contatos (3.1).
+    PR 3.1: a aba Envios (só o primário), pelo mesmo molde da Conexão (`_aba_envios`, rota whatsapp_envios_aba).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -47,6 +48,7 @@
     <nav class="waAbas waAbasL">
         <button type="button" class="waAba waAbaOn" data-aba="at"><i class="bi bi-chat-dots"></i>Atendimento</button>
         {% if central.ehPrimario %}
+            <button type="button" class="waAba" data-aba="env"><i class="bi bi-megaphone"></i>Envios</button>
             <button type="button" class="waAba" data-aba="con"><i class="bi bi-shield-check"></i>Conexão</button>
         {% endif %}
     </nav>
@@ -212,6 +214,9 @@
     </div>
 
     {% if central.ehPrimario %}
+        <div data-aba-painel="env" hidden>
+            {% include 'whatsapp/_aba_envios.html.twig' ignore missing %}
+        </div>
         <div data-aba-painel="con" hidden>
             {% include 'whatsapp/_aba_conexao.html.twig' ignore missing %}
         </div>

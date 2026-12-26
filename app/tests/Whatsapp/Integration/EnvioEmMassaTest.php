@@ -156,6 +156,31 @@ final class EnvioEmMassaTest extends KernelTestCase
         $this->criar()->executar($this->colaboradorDe($this->tenant), $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
     }
 
+    #[TestDox('Agendadas: duas diferentes passam; a repetida (mesmo modelo, valores e horário) é recusada; com a fila andando, o envio imediato segue recusado')]
+    public function testAgendadasDiferentesERepetida(): void
+    {
+        $this->contato('5561999990001', 'Ana');
+        $modelo = $this->modelo();
+        $amanha = $this->relogio->now()->modify('+1 day');
+        $agendar = fn (array $valores, \DateTimeImmutable $quando): CampanhaDoWhatsapp => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), $valores, $quando));
+
+        $primeira = $agendar(['Oi', 'mês'], $amanha);
+        $outroHorario = $agendar(['Oi', 'mês'], $amanha->modify('+1 hour'));
+        $outrosValores = $agendar(['Olá', 'mês'], $amanha);
+        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::REPETIDO, fn () => $agendar(['Oi', 'mês'], $amanha));
+
+        self::assertSame(
+            [$primeira, $outrosValores, $outroHorario],
+            static::getContainer()->get(CampanhaDoWhatsappRepository::class)->agendadasDoEscritorio($this->tenant),
+            'da mais próxima para a mais distante',
+        );
+
+        $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b']));
+        $this->assertRecusado(CriarCampanhaDoWhatsappUseCase::EM_ANDAMENTO, fn () => $this->criar()->executar($this->primario, $this->tenant, new CampanhaInput((int) $modelo->getId(), ['a', 'b'])));
+        $agendar(['Oi', 'mês'], $amanha->modify('+2 hours'));
+        self::assertCount(4, static::getContainer()->get(CampanhaDoWhatsappRepository::class)->agendadasDoEscritorio($this->tenant), 'agendar não espera a fila');
+    }
+
     #[TestDox('Worker: o modelo sai com o nome de cada contato; a mensagem fica na conversa e o último da fila conclui a campanha')]
     public function testWorkerEnviaEConclui(): void
     {
