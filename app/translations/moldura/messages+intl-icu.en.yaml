@@ -242,6 +242,14 @@ moldura:
         fechar: Close
         informe: Select your gender.
         sessao_expirada: Session expired. Reload the page.
+    janela_oab:
+        titulo: Register your OAB in Push Processual
+        destaque: Get your publications without having to search.
+        texto: With your OAB registered, BlueJus follows the Electronic Court Gazette (DJEN) and shows new publications and summons in Push Processual.
+        perfil: 'The OAB {numero}/{uf} on your profile is not yet monitored by the office.'
+        agora_nao: Not now
+        cadastrar: Register now
+        fechar: Close
     js:
         busca_sem_resultado: No results
         instalar_sem_pedido: 'To install: in Chrome or Edge, use the install icon in the address bar. On mobile, "Add to Home Screen".'
