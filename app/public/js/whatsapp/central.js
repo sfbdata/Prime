@@ -31,6 +31,8 @@
   const URL_EQUIPE = raiz.dataset.urlEquipe;
   const ESCRITORIO = raiz.dataset.escritorio || '';
   const CSRF = raiz.dataset.csrf;
+  // "Ver como colaborador" (F41, js/whatsapp/ver-como.js): a tela é a do colaborador, só para leitura.
+  const VENDO_COMO = raiz.dataset.verComo === '1';
   let EU = { id: 0, nome: '', primario: false };
   try {
     EU = JSON.parse(raiz.dataset.eu || '{}') || EU;
@@ -906,7 +908,7 @@
   }
   function travas() {
     const c = estado.conv;
-    if (!c) {
+    if (!c || VENDO_COMO) {
       return { semNota: true, travado: true };
     }
     const bq = c.bloqueio || null;
@@ -939,7 +941,7 @@
         ? 'O cliente ainda não escreveu. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.'
         : 'A última mensagem do cliente foi há ' + c.horasDesdeCliente + ' horas. Fora da janela de 24 horas da Meta, só é possível iniciar com um modelo aprovado.';
       const avJan = aviso('waAviso', 'bi-clock-history', txt);
-      if (window.BJWhatsappModelos) {
+      if (window.BJWhatsappModelos && !VENDO_COMO) {
         const bm = el('button', 'waB2');
         bm.type = 'button';
         bm.appendChild(icone('bi-file-earmark-text'));
@@ -1079,6 +1081,9 @@
     $('[data-topo-finalizar]').hidden = deOutra(c);
   }
   function postarLida(id) {
+    if (VENDO_COMO) {
+      return Promise.resolve(); // só leitura: a conversa não fica lida para ninguém
+    }
     return postar(urlDe(URL_LIDA, id)).catch(function () { /* o próximo ciclo tenta de novo */ });
   }
   function carregarConversa(id, aoAbrir) {
@@ -1506,6 +1511,7 @@
     const fim = !!estado.conv.finalizada;
     rotular($('[data-keb="finalizar"]'), fim ? 'Reabrir atendimento' : 'Finalizar atendimento');
     $('[data-keb="finalizar"]').hidden = deOutra(estado.conv);
+    $('[data-keb="exportar"]').hidden = !temRegistro();
     mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, true);
   }
 
@@ -1526,10 +1532,30 @@
     const travada = deOutra(c);
     ['assumir', 'transferir', 'finalizar'].forEach(function (k) { elCvMenu.querySelector('[data-cv="' + k + '"]').hidden = travada; });
     elCvMenu.querySelector('[data-cv="arquivar"]').hidden = travada && !c.arquivada;
+    elCvMenu.querySelector('[data-cv="exportar"]').hidden = !temRegistro();
     const menu = elCvMenu.querySelector('.waMenuCv');
     menu.style.left = Math.min(x, Math.max(10, window.innerWidth - 282)) + 'px';
     menu.style.top = Math.min(y, Math.max(10, window.innerHeight - 330)) + 'px';
     elCvMenu.hidden = false;
+  }
+  // Exportar conversa (desenho keb L1480 e cvMenuItens L1437): abre a janela do registro (PR 2.6, registro.js).
+  // O servidor grava a nota na conversa; ao concluir, a conversa e a lista recarregam para mostrá-la.
+  function temRegistro() {
+    return !!(window.BJWhatsappRegistro && typeof window.BJWhatsappRegistro.exportar === 'function');
+  }
+  function exportarConversa(id) {
+    if (!temRegistro()) {
+      return;
+    }
+    window.BJWhatsappRegistro.exportar(id).then(function (r) {
+      if (!r) {
+        return;
+      }
+      if (estado.selId === id) {
+        carregarConversa(id);
+      }
+      carregarLista();
+    }).catch(function () { /* a janela já mostrou o erro */ });
   }
   function acaoDoCvMenu(item) {
     const id = cvId;
@@ -1548,6 +1574,10 @@
       case 'etiquetas':
         abrir(id);
         abrirModal(item === 'transferir' ? 'trans' : 'etq');
+        break;
+      case 'exportar':
+        abrir(id);
+        exportarConversa(id);
         break;
       default: break;
     }
@@ -1996,6 +2026,10 @@
       const c = estado.conv;
       fecharMenus();
       if (!c) {
+        return;
+      }
+      if (b.dataset.keb === 'exportar') {
+        exportarConversa(c.id);
         return;
       }
       executarAcao(c.id, b.dataset.keb === 'finalizar' ? (c.finalizada ? 'reabrir' : 'finalizar') : 'nao-lida');

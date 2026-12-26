@@ -134,7 +134,7 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertTrue(json_decode((string) $tela->filter('[data-whatsapp-central]')->attr('data-eu'), true)['primario']);
     }
 
-    #[TestDox('Botão direito da conversa: menu fixo filho direto da central, com os itens do 2.3 e as dicas do desenho; pasta, bloquear e exportar ficam para os PRs deles')]
+    #[TestDox('Botão direito da conversa: menu fixo filho direto da central, com os itens do 2.3, Exportar conversa (2.6) e as dicas do desenho; pasta e bloquear ficam para os PRs deles')]
     public function testMenuDaConversa(): void
     {
         $tela = $this->tela($this->usuario(primario: true));
@@ -145,20 +145,21 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $raiz->filter('[data-cv-menu] > .waCapt.waCaptCv'));
         $itens = $raiz->filter('[data-cv-menu] > .waMenu.waMenuCv[role="menu"] > button.waMenuIt[role="menuitem"]');
         self::assertSame(
-            ['Fixar no topo', 'Marcar como lida', 'Assumir o atendimento', 'Transferir atendimento', 'Finalizar atendimento', 'Arquivar conversa', 'Etiquetas da conversa'],
+            ['Fixar no topo', 'Marcar como lida', 'Assumir o atendimento', 'Transferir atendimento', 'Finalizar atendimento', 'Arquivar conversa', 'Etiquetas da conversa', 'Exportar conversa'],
             $itens->each(static fn (Crawler $n): string => $n->filter('.waMenuItT')->text()),
         );
         self::assertSame(
-            ['Mantém a conversa no alto da lista', 'Controla o contador de mensagens novas', 'Define quem responde esta conversa', 'Passar para outra pessoa da equipe', 'Encerra ou retoma o atendimento', 'Some da lista sem apagar nada', 'A etiqueta vira filtro na lista'],
+            ['Mantém a conversa no alto da lista', 'Controla o contador de mensagens novas', 'Define quem responde esta conversa', 'Passar para outra pessoa da equipe', 'Encerra ou retoma o atendimento', 'Some da lista sem apagar nada', 'A etiqueta vira filtro na lista', 'Documento com selo e código de validação, que fica registrado na auditoria'],
             $itens->each(static fn (Crawler $n): string => (string) $n->attr('data-tip')),
         );
         $texto = $raiz->text();
-        foreach (['Vincular a uma pasta', 'Bloquear contato', 'Exportar conversa'] as $deOutroPr) {
+        self::assertCount(1, $raiz->filter('[data-cv="exportar"] > i.bi.bi-download'));
+        foreach (['Vincular a uma pasta', 'Bloquear contato'] as $deOutroPr) {
             self::assertStringNotContainsString($deOutroPr, $texto);
         }
     }
 
-    #[TestDox('Cabeçalho da conversa: transferir, finalizar e três pontinhos como filhos diretos; o menu dos três pontinhos com os itens do 2.3')]
+    #[TestDox('Cabeçalho da conversa: transferir, finalizar e três pontinhos como filhos diretos; o menu dos três pontinhos com os itens do 2.3 e Exportar conversa (2.6)')]
     public function testCabecalhoDaConversa(): void
     {
         $tela = $this->tela($this->usuario(primario: false));
@@ -170,9 +171,10 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $topo->filter('.waChatH > button.waIc[data-topo-finalizar] > i.bi-check2-circle'));
         self::assertSame('Mais opções', $topo->filter('.waChatH > button.waIc[data-keb-abrir]')->attr('aria-label'));
         self::assertSame(
-            ['Marcar como não lida', 'Finalizar atendimento'],
+            ['Marcar como não lida', 'Finalizar atendimento', 'Exportar conversa'],
             $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt')->each(static fn (Crawler $n): string => $n->text()),
         );
+        self::assertCount(1, $tela->filter('.waChat > .waMenu[data-keb-menu] > .waMenuIt[data-keb="exportar"] > i.bi.bi-download'));
         self::assertCount(1, $tela->filter('.waChat > .waCapt[data-keb-capt]'));
     }
 
