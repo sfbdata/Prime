@@ -14,6 +14,7 @@ use App\Inteligencia\MessageHandler\ProcessarAnaliseDeInteligenciaHandler;
 use App\Pasta\Service\AvisoDoChecklist;
 use App\Pasta\UseCase\EnviarRelatorioPastasParadasUseCase;
 use App\Pasta\UseCase\EnviarRelatorioSemProcessoUseCase;
+use App\Sync\UseCase\MarcarDrivePrecisaReconectarUseCase;
 use App\Tarefa\UseCase\AlertarResponsavelDaMetaUseCase;
 use App\Tarefa\UseCase\LembrarMetaUseCase;
 use App\Tarefa\UseCase\RedistribuirMetasDaPessoaUseCase;
@@ -96,6 +97,14 @@ final class TiposDeAvisoDaCentral
     ];
 
     /**
+     * O Google recusou o token do Drive do escritório: reconectar é com o escritório (link para a tela do Drive).
+     * Mesmo selo do "Alerta" do `match`; fora dele pelo limite de linhas.
+     */
+    private const DO_DRIVE = [
+        MarcarDrivePrecisaReconectarUseCase::TIPO_NOTIFICACAO => ['grupo' => 'urgente', 'rotulo' => 'Alerta', 'icone' => 'bi-bell-fill', 'cor' => '#e8590c', 'nivel' => 3],
+    ];
+
+    /**
      * Rótulo da ação de abrir o aviso, quando o desenho dá um próprio: os avisos do Contribua ao Master usam
      * "Ver sugestão" (desenho 08, `avisaMaster`: `acao: 'Ver sugestão'`). Os demais ficam com o "Abrir" genérico (null).
      */
@@ -121,7 +130,7 @@ final class TiposDeAvisoDaCentral
     {
         // O legado tem tipos gravados em maiúsculas (ex.: EVENTO_CRIADO): o mapa compara sem diferenciar.
         $tipo = strtolower($tipo);
-        $doMapa = self::DO_TRABALHO_EXTERNO[$tipo] ?? self::DOS_PERFIS_E_DA_CENTRAL_DO_MASTER[$tipo] ?? self::DAS_METAS[$tipo] ?? self::DO_DASHBOARD[$tipo] ?? self::DA_PASTA_ACOMPANHADA[$tipo] ?? self::DO_GATEWAY[$tipo] ?? null;
+        $doMapa = self::DO_TRABALHO_EXTERNO[$tipo] ?? self::DOS_PERFIS_E_DA_CENTRAL_DO_MASTER[$tipo] ?? self::DAS_METAS[$tipo] ?? self::DO_DASHBOARD[$tipo] ?? self::DA_PASTA_ACOMPANHADA[$tipo] ?? self::DO_GATEWAY[$tipo] ?? self::DO_DRIVE[$tipo] ?? null;
         if ($doMapa !== null) {
             return $doMapa;
         }
