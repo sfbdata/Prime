@@ -11,6 +11,7 @@ use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Service\FiltrosDaCentral;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -211,9 +212,11 @@ class ConversaDoWhatsappRepository extends ServiceEntityRepository
             $qb->setParameter('digitos', '%' . $digitos . '%');
         }
         $qb->andWhere('(' . $criterio . ')');
-        $total = (int) (clone $qb)->select('COUNT(c.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
+        // A consulta junta as etiquetas (uma linha por etiqueta): o total conta conversas distintas e o Paginator corta
+        // por conversa, não por linha.
+        $total = (int) (clone $qb)->select('COUNT(DISTINCT c.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
         /** @var list<ConversaDoWhatsapp> $itens */
-        $itens = $qb->setMaxResults($limite)->getQuery()->getResult();
+        $itens = iterator_to_array(new Paginator($qb->setMaxResults($limite), fetchJoinCollection: true), false);
 
         return ['total' => $total, 'itens' => $itens];
     }
