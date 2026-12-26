@@ -282,6 +282,9 @@ pasta_scripts:
             ren_nome_pasta: Folder name
             falha_renomear: Failed to rename.
             falha_criar_pasta: Failed to create the folder.
+            falha_criar_pasta_do_envio: 'Could not create the folder "{nome}": {erro}. Its files went to the folder above.'
+            falha_ler_arquivos: '{n, plural, one {One file could not be read and was left out.} other {# files could not be read and were left out.}}'
+            falha_ler_pastas: 'Could not read the dropped folders. Try again.'
             sem_extensao: '(no extension)'
             falha_salvar: Failed to save.
             documento_atualizado: 'Document updated: {nome}'
