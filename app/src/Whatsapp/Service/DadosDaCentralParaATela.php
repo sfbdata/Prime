@@ -29,9 +29,11 @@ final readonly class DadosDaCentralParaATela
     }
 
     /**
+     * `$vendoComo`: a tela é a do colaborador que o primário escolheu no "Ver como colaborador" (F41); `eu` é ele.
+     *
      * @return array<string, mixed>
      */
-    public function para(User $usuario, bool $ehPrimario, Tenant $tenant): array
+    public function para(User $usuario, bool $ehPrimario, Tenant $tenant, bool $vendoComo = false): array
     {
         return [
             'urlConversas' => $this->urls->generate('whatsapp_central_conversas'),
@@ -42,6 +44,10 @@ final readonly class DadosDaCentralParaATela
             'csrf' => $this->csrf->getToken(CentralDoWhatsappController::CSRF)->getValue(),
             'eu' => ['id' => $usuario->getId(), 'nome' => (string) $usuario->getFullName(), 'primario' => $ehPrimario],
             'ehPrimario' => $ehPrimario,
+            'vendoComo' => $vendoComo ? (string) $usuario->getFullName() : null,
+            'urlVerComo' => $this->urls->generate('whatsapp_central_ver_como'),
+            'urlVerComoColaboradores' => $this->urls->generate('whatsapp_central_ver_como_colaboradores'),
+            'urlVerComoSair' => $this->urls->generate('whatsapp_central_ver_como_sair'),
             'escritorio' => (string) $tenant->getName(),
         ] + $this->doAtendimento();
     }
