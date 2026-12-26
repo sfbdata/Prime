@@ -38,8 +38,11 @@ final class ExpedienteQueriesDaPaginaTest extends JusPrimeWebTestCase
      * +1 em 02/12/2026: os Módulos do escritório leem os módulos desligados do escritório uma vez por tela (memorizados
      * na requisição; o menu lateral, a barra do topo e o modal leem dela). Guardar entre requisições deixaria aberto
      * por um tempo o módulo que o primário acabou de desligar.
+     * +1 no primário em 26/12/2026: a janela que pede a OAB do Push Processual lê as OABs ativas do escritório uma vez
+     * por tela (só para quem vê o Push no menu; o colaborador deste cenário não vê). Guardar entre requisições faria a
+     * janela voltar depois de a OAB já estar cadastrada.
      */
-    private const TETO = ['primario' => 33, 'colaborador' => 29];
+    private const TETO = ['primario' => 34, 'colaborador' => 29];
 
     /** @return iterable<string, array{string}> */
     public static function personas(): iterable
