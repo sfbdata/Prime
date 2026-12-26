@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Whatsapp\Repository\ModeloDeAlertaRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -18,11 +19,13 @@ use Doctrine\ORM\Mapping as ORM;
  * `modelo_id` liga ao modelo de utilidade enviado à Meta por este texto (decisão A23: cada modelo de alerta vira um
  * modelo da Meta pelo fluxo da B8, com {{1}} = primeiro nome e {{2}} = número do golpista). Fica nulo até o PR 5.2b,
  * que cria o modelo na Meta e põe a chave estrangeira para `whatsapp_modelo` (PR 2.5).
+ *
+ * Auditado como o {@see ModeloDoWhatsapp}: é configuração do escritório, e criar, trocar o texto e excluir entram na trilha.
  */
 #[ORM\Entity(repositoryClass: ModeloDeAlertaRepository::class)]
 #[ORM\Table(name: 'whatsapp_modelo_de_alerta')]
 #[ORM\UniqueConstraint(name: 'uniq_whatsapp_modelo_de_alerta_nome', columns: ['tenant_id', 'nome'])]
-class ModeloDeAlerta implements TenantAware
+class ModeloDeAlerta implements TenantAware, Auditavel
 {
     public const MAXIMO_POR_ESCRITORIO = 30;
     public const NOME_MAXIMO = 80;
