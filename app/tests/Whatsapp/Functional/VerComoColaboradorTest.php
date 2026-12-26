@@ -121,6 +121,9 @@ final class VerComoColaboradorTest extends JusPrimeWebTestCase
         self::assertCount(1, $faixa);
         self::assertStringContainsString('Ana Colaboradora, só para leitura', $faixa->text());
         self::assertCount(0, $tela->filter('[data-aba="con"]'), 'a aba Conexão é do primário');
+        $engrenagem = $tela->filter('[data-cfg-menu] > button.waMenuIt');
+        self::assertCount(1, $engrenagem->filter('[data-cfg="vercolab"]'), 'vendo como, a engrenagem guarda o item para sair do modo');
+        self::assertCount(0, $engrenagem->filter('[data-cfg="conexao"], [data-cfg="horario"]'), 'os outros itens do primário continuam fora');
         $raiz = $tela->filter('[data-whatsapp-central]');
         self::assertSame('1', $raiz->attr('data-ver-como'));
         self::assertSame(['id' => $ana->getId(), 'nome' => 'Ana Colaboradora', 'primario' => false], json_decode((string) $raiz->attr('data-eu'), true));
