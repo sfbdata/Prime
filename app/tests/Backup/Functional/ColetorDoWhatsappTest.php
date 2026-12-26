@@ -23,6 +23,8 @@ use App\Whatsapp\Entity\ConsentimentoDoWhatsapp;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
+use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Enum\CategoriaDoModelo;
@@ -82,6 +84,11 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         $this->conversa($this->t1, 'Joao', '5561999990002', 'TEXTO DO JOAO', $this->c, null);
         $pedro = $this->conversa($this->t1, 'Pedro', '5561999990003', 'TEXTO DO PEDRO', $this->a, $this->p1);
         $this->apagada($pedro, 'TEXTO APAGADO DO PEDRO');
+        $etiqueta = new EtiquetaDoWhatsapp($this->t1, 'ETIQUETA DO PEDRO', $this->a, new \DateTimeImmutable('2026-12-01 10:00'));
+        $this->em()->persist($etiqueta);
+        $pedro->aplicarEtiqueta($etiqueta);
+        $this->em()->persist(new RespostaRapidaDoWhatsapp($this->t1, '/prazo', 'Prazo', 'RESPOSTA RAPIDA DO T1', $this->a, new \DateTimeImmutable('2026-12-01 10:00')));
+        $this->em()->persist(new RespostaRapidaDoWhatsapp($this->t2, '/outro', 'Outro', 'RESPOSTA RAPIDA DO T2', $this->b, new \DateTimeImmutable('2026-12-01 10:00')));
         $this->conversa($this->t1, 'Ana', '5561999990004', 'TEXTO DA ANA', $this->a, $this->p2);
         $this->conversa($this->t1, 'Ze', '5561999990005', 'TEXTO DO ZE', $this->a, null);
         $solto = $this->contato($this->t1, 'Contato Solto', '5561999990006');
@@ -129,6 +136,8 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertSame('+556130000000', $dados['conexao']['numero']);
         self::assertSame('09:00', $dados['configuracao']['hora_inicio']);
         self::assertCount(5, $dados['conversas']);
+        self::assertSame([['atalho' => '/prazo', 'titulo' => 'Prazo', 'texto' => 'RESPOSTA RAPIDA DO T1', 'atualizada_em' => (new \DateTimeImmutable('2026-12-01 10:00'))->format(\DATE_ATOM)]], $dados['respostas_rapidas']);
+        self::assertSame(['ETIQUETA DO PEDRO'], array_column($dados['conversas'], 'etiquetas', 'contato')['Pedro']);
         self::assertSame(['boas_vindas', 'lembrete_audiencia'], array_column($dados['modelos'], 'nome'));
         self::assertSame('CORPO DO LEMBRETE {{1}}', $dados['modelos'][1]['corpo']);
         self::assertSame(['EXEMPLO DO LEMBRETE'], $dados['modelos'][1]['exemplos']);
@@ -139,7 +148,7 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         self::assertSame(['VALOR DA CAMPANHA'], $dados['campanhas'][0]['variaveis']);
         self::assertSame(['fora' => 1, 'na_fila' => 1], $dados['campanhas'][0]['contatos_por_situacao']);
         self::assertSame('BYTES DO ANEXO DA MARIA', self::entradaCom($zip, 'anexos/foto'));
-        foreach (['TEXTO DO BETO', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO'] as $fora) {
+        foreach (['TEXTO DO BETO', 'RESPOSTA RAPIDA DO T2', 'TEXTO APAGADO DO PEDRO', 'BYTES APAGADOS DO PEDRO', 'recibo-apagado.pdf', 'token-de-teste', 'PN-T1', 'WABA-T1', 'META-ID-DO-MODELO', 'midia.da.meta', 'CORPO DO BETO'] as $fora) {
             self::assertStringNotContainsString($fora, $tudo, $fora);
         }
     }
@@ -159,6 +168,8 @@ final class ColetorDoWhatsappTest extends KernelTestCase
         $dados = self::json($zip, 'dados/whatsapp.json');
         self::assertArrayNotHasKey('conexao', $dados);
         self::assertArrayNotHasKey('configuracao', $dados);
+        self::assertArrayNotHasKey('respostas_rapidas', $dados);
+        self::assertSame(['ETIQUETA DO PEDRO'], array_column($dados['conversas'], 'etiquetas', 'contato')['Pedro']);
         self::assertArrayNotHasKey('modelos', $dados);
         self::assertArrayNotHasKey('campanhas', $dados);
         self::assertSame(['Maria', 'Joao', 'Pedro'], array_column($dados['conversas'], 'contato'));

@@ -147,6 +147,8 @@ final class CatalogoDeProdutos
         'contribua_webhook_cora', 'contribua_webhook_gateway',
         // Aviso da Meta (WhatsApp 2.1): servidor para servidor, sem pessoa; quem prova a origem é a assinatura.
         'whatsapp_webhook_verificar', 'whatsapp_webhook_receber',
+        // WhatsApp (PR 2.6): validação do registro exportado e download do pacote, sem login.
+        'publico_whatsapp_validar', 'publico_whatsapp_validar_consulta', 'publico_whatsapp_validar_token', 'publico_whatsapp_pacote',
         'indicacao_link_curto',
         // API para o FinBlue (spec configuracoes-m8-secoes-e-finblue 4.1): servidor para servidor, sem pessoa; o
         // escritório vem do token. Nenhuma guarda de produto, módulo ou "Telas e recursos" a fecha.

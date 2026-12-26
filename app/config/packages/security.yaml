@@ -105,6 +105,8 @@ security:
         - { path: ^/vagas/?$,       roles: PUBLIC_ACCESS }  # atalho bluejus.com.br/vagas: 301 para /vagas-juridicas (AtalhoDasVagasController)
         - { path: ^/calculo/verificar, roles: PUBLIC_ACCESS }  # verificação do código do PDF do Cálculo (sem login; só o que o PDF já mostra)
         - { path: ^/ponto/validar(/|$), roles: PUBLIC_ACCESS }  # validação do comprovante do ponto (sem login; o QR Code da imagem)
+        - { path: ^/validar/whatsapp(/|$), roles: PUBLIC_ACCESS }  # WhatsApp: validação do registro exportado (sem login; o QR do PDF)
+        - { path: ^/pacote/whatsapp/, roles: PUBLIC_ACCESS }  # WhatsApp: download do pacote com link seguro (token; sem login)
         - { path: ^/email/descadastro, roles: PUBLIC_ACCESS }  # "Não quero mais receber estes avisos": link assinado, sem login
         - { path: ^/e/a/,             roles: PUBLIC_ACCESS }  # Comercial: pixel de abertura dos e-mails (sem login, sem sessão)
         - { path: ^/e/c/,             roles: PUBLIC_ACCESS }  # Comercial: link rastreado dos e-mails (assinado; sem login)

@@ -1,0 +1,33 @@
+{#
+    Modelos de mensagem do WhatsApp (PR 2.5b). Janela "Modelos aprovados" do desenho 22 (marcação L686-699: fundo, `.waC`,
+    `.waH`, subtítulo, itens `.waB2` e rodapé "Fechar"); o JS (js/whatsapp/modelos.js) preenche a lista e monta as outras
+    vistas (valores das variáveis, gestão, criar e editar) com os componentes do desenho. CSS em css/whatsapp-modelos.css.
+    A gestão (botão "Gerenciar modelos") só existe para o usuário primário. Contexto: `central` (csrf, ehPrimario).
+#}
+<div class="wm" data-modelos hidden
+     data-pode-gerenciar="{{ central.ehPrimario ? '1' : '0' }}"
+     data-csrf="{{ central.csrf }}"
+     data-url-lista="{{ path('whatsapp_modelos_listar') }}"
+     data-url-criar="{{ path('whatsapp_modelo_criar') }}"
+     data-url-sincronizar="{{ path('whatsapp_modelos_sincronizar') }}"
+     data-url-editar="{{ path('whatsapp_modelo_editar', {id: 999999999})|replace({'999999999': '__ID__'}) }}"
+     data-url-excluir="{{ path('whatsapp_modelo_excluir', {id: 999999999})|replace({'999999999': '__ID__'}) }}"
+     data-url-enviar="{{ path('whatsapp_conversa_enviar_modelo', {id: 999999999})|replace({'999999999': '__ID__'}) }}">
+    <div class="waC wmCaixa" role="dialog" aria-modal="true" aria-labelledby="wm-titulo" data-wm-caixa>
+        <div class="waH"><i class="bi bi-file-earmark-text"></i><span id="wm-titulo" data-wm-titulo>Modelos aprovados</span></div>
+        <div class="wmCorpo">
+            <div data-wm-vista="lista">
+                <div class="wmSub">Fora da janela de 24 horas, a Meta só permite iniciar a conversa com um modelo previamente aprovado.</div>
+                <div data-wm-estado></div>
+                <div data-wm-itens></div>
+                <div class="wmRodape">
+                    {% if central.ehPrimario %}
+                        <button type="button" class="waB2 wmGerenciar" data-wm-gerenciar><i class="bi bi-gear"></i>Gerenciar modelos</button>
+                    {% endif %}
+                    <button type="button" class="waB2" data-wm-fechar>Fechar</button>
+                </div>
+            </div>
+            <div data-wm-vista="outra" hidden></div>
+        </div>
+    </div>
+</div>
