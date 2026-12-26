@@ -14,6 +14,7 @@ use App\Whatsapp\Repository\ConfiguracaoDoWhatsappRepository;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\ApresentacaoDaCentral;
+use App\Whatsapp\Service\DigitandoNaCentral;
 use App\Whatsapp\Service\GuardaDeEnvioDoWhatsapp;
 use App\Whatsapp\Service\VisibilidadeDasConversas;
 use Psr\Clock\ClockInterface;
@@ -35,6 +36,7 @@ final readonly class AbrirConversaDaCentralUseCase
         private ApresentacaoDaCentral $apresentacao,
         private ClockInterface $relogio,
         private ConfiguracaoDoWhatsappRepository $configuracoes,
+        private DigitandoNaCentral $digitando,
     ) {
     }
 
@@ -57,7 +59,9 @@ final readonly class AbrirConversaDaCentralUseCase
         $ultima = $this->mensagens->direcaoDaUltima($tenant, [$id])[$id] ?? null;
 
         return [
-            'conversa' => $this->apresentacao->item($conversa, $usuario, $ultima, $naoLidas[$id] ?? 0) + $this->compositor($usuario, $tenant, $conversa),
+            'conversa' => $this->apresentacao->item($conversa, $usuario, $ultima, $naoLidas[$id] ?? 0)
+                + ['digitando' => $this->digitando->porConversa($tenant, $usuario)[$id] ?? null]
+                + $this->compositor($usuario, $tenant, $conversa),
             'mensagens' => array_map(fn (MensagemDoWhatsapp $m): array => $this->apresentacao->mensagem(
                 $m,
                 $anexos[(int) $m->getId()] ?? null,

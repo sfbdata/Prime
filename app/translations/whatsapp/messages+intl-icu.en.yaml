@@ -1,6 +1,13 @@
 # ---- WhatsApp through Meta's official API (whatsapp/*), design docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html
 whatsapp:
     titulo: WhatsApp
+    topo:
+        conectado: 'Connected · {numero}'
+        conectado_dica: Number connected through the official Meta API. Whoever replies is identified in the system, without sharing the phone.
+        verificada: Verified account
+        pendente: Verification pending
+        aberto: Service open
+        fechado: Outside business hours
     conectar:
         titulo: Connect your WhatsApp to BlueJus
         paragrafo_finalidade: The integration brings WhatsApp service into BlueJus, so authorized team members can see and answer conversations through the system, without sharing the phone.
