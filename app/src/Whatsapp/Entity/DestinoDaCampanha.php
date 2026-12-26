@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Entity;
 
+use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\TenantAware;
 use App\Whatsapp\Enum\MotivoForaDoEnvio;
 use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDoDestino;
@@ -11,8 +13,8 @@ use App\Whatsapp\Repository\DestinoDaCampanhaRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Um contato numa campanha (spec §4.6): na fila, enviado (com a mensagem que saiu) ou fora, com o motivo. Sem
- * `tenant_id`: o escritório é o da campanha, e toda consulta passa por ela.
+ * Um contato numa campanha (spec §4.6): na fila, enviado (com a mensagem que saiu) ou fora, com o motivo. O
+ * `tenant_id` é sempre o da campanha (gravado no construtor), para o filtro do escritório e a purga alcançarem a linha.
  *
  * `posicao` é a ordem na fila (1, 2, 3...), que dá o "Enviando i de N" e o intervalo crescente entre os envios.
  */
@@ -20,12 +22,16 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'whatsapp_campanha_destino')]
 #[ORM\UniqueConstraint(name: 'uniq_whatsapp_campanha_destino', columns: ['campanha_id', 'contato_id'])]
 #[ORM\Index(name: 'idx_whatsapp_campanha_destino_situacao', columns: ['campanha_id', 'situacao'])]
-class DestinoDaCampanha
+class DestinoDaCampanha implements TenantAware
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]
     private ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Tenant::class)]
+    #[ORM\JoinColumn(name: 'tenant_id', nullable: false)]
+    private Tenant $tenant;
 
     #[ORM\ManyToOne(targetEntity: CampanhaDoWhatsapp::class)]
     #[ORM\JoinColumn(name: 'campanha_id', nullable: false, onDelete: 'CASCADE')]
@@ -56,6 +62,7 @@ class DestinoDaCampanha
         if ($contato->getTenant() !== $campanha->getTenant()) {
             throw new \LogicException('O contato é de outro escritório.');
         }
+        $this->tenant = $campanha->getTenant();
         $this->campanha = $campanha;
         $this->contato = $contato;
         $this->posicao = $posicao;
@@ -101,6 +108,11 @@ class DestinoDaCampanha
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getTenant(): Tenant
+    {
+        return $this->tenant;
     }
 
     public function getCampanha(): CampanhaDoWhatsapp
