@@ -51,4 +51,39 @@ final class AuditoriaDoModeloTest extends KernelTestCase
             self::assertStringNotContainsString($campo, $texto, $campo . ' não é diff útil');
         }
     }
+
+    #[TestDox('B3: os exemplos das variáveis (podem ser dado de cliente) nunca vão ao audit_log, nem ao criar, editar ou excluir; o corpo vai')]
+    public function testExemplosForaDoAuditLog(): void
+    {
+        self::bootKernel();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $escritorio = TenantFactory::createOne(['name' => 'Escritório dos exemplos ' . uniqid()])->_real();
+        $agora = new \DateTimeImmutable('2026-12-18 10:00:00');
+        $antes = (int) $em->getConnection()->fetchOne('SELECT COALESCE(MAX(id), 0) FROM audit_log');
+
+        $modelo = ModeloDoWhatsapp::criadoNoBluejus($escritorio, 'lembrete_exemplo', 'pt_BR', CategoriaDoModelo::Utilidade, 'Olá {{1}}, processo {{2}}', ['Maria Cliente Real', '0701134-57.2025.8.07.0001'], null, $agora);
+        $em->persist($modelo);
+        $em->flush();
+        $modelo->registrarNaMeta('9101', SituacaoDoModelo::Pendente, $agora->modify('+1 minute'));
+        $em->flush();
+        $modelo->editar(CategoriaDoModelo::Utilidade, 'Bom dia {{1}}, audiência em {{2}}', ['Joana Cliente Real', '20/01/2027'], $agora->modify('+2 minutes'));
+        $em->flush();
+        $em->remove($modelo);
+        $em->flush();
+
+        $em->clear();
+        /** @var list<AuditLog> $logs */
+        $logs = $em->getRepository(AuditLog::class)->createQueryBuilder('a')
+            ->andWhere('a.id > :antes')->andWhere('a.entityClass = :classe')
+            ->setParameter('antes', $antes)->setParameter('classe', ModeloDoWhatsapp::class)
+            ->getQuery()->getResult();
+        $acoes = array_map(static fn (AuditLog $l): string => $l->getAction(), $logs);
+        sort($acoes);
+        self::assertSame(['create', 'delete', 'update', 'update'], $acoes, 'o modelo continua auditado');
+        $texto = (string) json_encode(array_map(static fn (AuditLog $l): ?array => $l->getChanges(), $logs), JSON_UNESCAPED_UNICODE);
+        self::assertStringContainsString('audiência em', $texto, 'o corpo editado entra');
+        foreach (['Maria Cliente Real', 'Joana Cliente Real', '0701134-57.2025.8.07.0001', '20/01/2027', 'exemplos'] as $proibido) {
+            self::assertStringNotContainsString($proibido, $texto, $proibido . ' não pode ir ao audit_log');
+        }
+    }
 }

@@ -236,6 +236,26 @@ trait CenarioDoWhatsappNoConectorTrait
     }
 
     /**
+     * Etiquetas na conversa do cenário, gravadas direto no banco: a consulta da central junta as etiquetas, e cada uma
+     * vira uma linha a mais da mesma conversa.
+     */
+    private function etiquetarAConversa(int $quantas): void
+    {
+        $conexao = $this->em()->getConnection();
+        for ($i = 1; $i <= $quantas; ++$i) {
+            $conexao->executeStatement(
+                "INSERT INTO whatsapp_etiqueta (nome, criada_em, tenant_id) SELECT ?, NOW(), tenant_id FROM whatsapp_conversa WHERE id = ?",
+                ['Etiqueta ' . $i, $this->conversaId],
+            );
+            $conexao->executeStatement(
+                'INSERT INTO whatsapp_conversa_etiqueta (conversa_id, etiqueta_id) VALUES (?, ?)',
+                [$this->conversaId, (int) $conexao->lastInsertId()],
+            );
+        }
+        $this->em()->clear();
+    }
+
+    /**
      * B5: a chamada do Master sem vínculo de membro no escritório do cenário (o portão do conector já exige vínculo
      * ativo; a chamada é montada à mão para provar a segunda trava, a da ferramenta).
      *

@@ -7,6 +7,7 @@ namespace App\Whatsapp\Repository;
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\ConexaoWhatsapp;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
+use App\Whatsapp\Enum\SituacaoDaConexao;
 use App\Whatsapp\Enum\SituacaoDoModelo;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -55,6 +56,10 @@ class ModeloDoWhatsappRepository extends ServiceEntityRepository
      * O modelo pelo id da Meta, só nos escritórios cuja conexão é da conta `wabaId` que mandou o aviso: um aviso de
      * outra conta não muda modelo nenhum daqui. O worker não tem sessão; a conta é o filtro.
      *
+     * Só a conexão conectada ou suspensa conta (as mesmas do índice único do `waba_id`): o `desconectar()` mantém o
+     * `wabaId`, e a conta que passou a outro escritório não pode mexer na cópia velha dos modelos de quem desconectou
+     * (auditoria de 18/12/2026, B2).
+     *
      * @return list<ModeloDoWhatsapp>
      */
     public function daContaPorMetaId(string $wabaId, string $metaId): array
@@ -62,8 +67,10 @@ class ModeloDoWhatsappRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->innerJoin(ConexaoWhatsapp::class, 'c', 'WITH', 'c.tenant = m.tenant')
             ->andWhere('c.wabaId = :waba')
+            ->andWhere('c.situacao IN (:ocupam)')
             ->andWhere('m.metaId = :meta')
             ->setParameter('waba', $wabaId)
+            ->setParameter('ocupam', [SituacaoDaConexao::Conectada->value, SituacaoDaConexao::Suspensa->value])
             ->setParameter('meta', $metaId)
             ->getQuery()
             ->getResult();
