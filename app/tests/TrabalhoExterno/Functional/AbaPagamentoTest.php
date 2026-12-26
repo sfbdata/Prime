@@ -210,6 +210,20 @@ final class AbaPagamentoTest extends JusPrimeWebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    #[TestDox('comprovante: o PDF com bytes antes do %PDF- (o finfo lê como genérico) entra como PDF')]
+    public function testPdfComBytesAntesDoCabecalho(): void
+    {
+        [$client, $codigo, $master, $central, $solicitante, $escritorio] = $this->demandaAceita();
+        $this->logarComTenant($client, $solicitante, $escritorio);
+
+        $caminho = tempnam(sys_get_temp_dir(), 'te');
+        file_put_contents($caminho, str_repeat("\0", 20) . "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n");
+        $this->comprovante($client, $codigo, new UploadedFile($caminho, 'pix.pdf', 'application/pdf', null, true));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->contar("trabalho_externo_documento WHERE comprovante = true AND mime_type = 'application/pdf'"));
+    }
+
     #[TestDox('Enviar no chat: só o interno; grava o aviso do desenho com o valor da proposta e o código da demanda; o Solicitante lê e o Convidado, não')]
     public function testEnviarNoChat(): void
     {

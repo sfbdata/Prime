@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\AssinaturaEletronica\Service;
 
 use App\AssinaturaEletronica\Exception\AcaoRecusada;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -26,7 +27,7 @@ final class ConferenciaDeUpload
     {
         self::exigirRecebido($arquivo);
 
-        if ($arquivo->getMimeType() !== 'application/pdf') {
+        if (ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $arquivo->getClientOriginalName()) !== 'application/pdf') {
             throw new AcaoRecusada('assinatura_eletronica.erro.arquivo_invalido');
         }
 

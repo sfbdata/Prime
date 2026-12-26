@@ -21,6 +21,7 @@ use App\Shared\Armazenamento\ChaveDeArquivo;
 use App\Shared\Audit\EscopoDeAuditoriaDePlataforma;
 use App\Shared\Doctrine\Transacao\TransacaoComArquivoNovo;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -235,7 +236,7 @@ final class DarBaixaDeRecompensaUseCase
             throw new RecompensaRecusada('O comprovante está vazio.');
         }
         $extensao = strtolower(pathinfo($arquivo->getClientOriginalName(), \PATHINFO_EXTENSION));
-        $mime = strtolower((string) $arquivo->getMimeType());
+        $mime = strtolower(ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $arquivo->getClientOriginalName()));
         if (!in_array($mime, self::COMPROVANTE_TIPOS_POR_EXTENSAO[$extensao] ?? [], true)) {
             throw new RecompensaRecusada('Anexe o comprovante em PDF, PNG, JPG ou WEBP; o conteúdo precisa ser do tipo da extensão.');
         }
