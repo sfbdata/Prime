@@ -21,6 +21,7 @@ use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\ModeloDoWhatsappRepository;
 use App\Whatsapp\Service\ConexaoAtivaDoWhatsapp;
 use App\Whatsapp\Service\GuardaDeEnvioDoWhatsapp;
+use App\Whatsapp\Service\RegrasDoModelo;
 use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -45,8 +46,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class EnviarModeloDoWhatsappUseCase
 {
-    private const TAMANHO_DO_VALOR = 1024;
-
     public const SEM_CONFIRMACAO = 'A Meta não confirmou o envio. O modelo pode ter chegado ao cliente: confira antes de mandar de novo.';
 
     public function __construct(
@@ -76,7 +75,7 @@ final readonly class EnviarModeloDoWhatsappUseCase
         if (null === $modelo->getMetaId()) {
             throw new PedidoRecusadoNoWhatsapp('Este modelo ainda não chegou à Meta. Sincronize os modelos e tente de novo.');
         }
-        $valores = self::conferirValores($modelo, $valores);
+        $valores = RegrasDoModelo::conferirValores($modelo, $valores);
         $this->guarda->exigirModelo($conversa, $modelo->getSituacao());
         $acesso = $this->conexao->acessoDe($tenant);
 
@@ -172,26 +171,6 @@ final readonly class EnviarModeloDoWhatsappUseCase
             );
             $this->em->flush();
         });
-    }
-
-    /**
-     * @param list<string> $valores
-     *
-     * @return list<string>
-     */
-    private static function conferirValores(ModeloDoWhatsapp $modelo, array $valores): array
-    {
-        $valores = array_map(static fn (string $v): string => trim($v), $valores);
-        if (\count($valores) !== $modelo->quantidadeDeVariaveis()) {
-            throw new PedidoRecusadoNoWhatsapp('Preencha cada campo do modelo.');
-        }
-        foreach ($valores as $valor) {
-            if ('' === $valor || mb_strlen($valor) > self::TAMANHO_DO_VALOR) {
-                throw new PedidoRecusadoNoWhatsapp(\sprintf('Cada campo do modelo tem de 1 a %d caracteres.', self::TAMANHO_DO_VALOR));
-            }
-        }
-
-        return $valores;
     }
 
     /** Sem resposta ou com erro 5xx da Meta, o modelo pode ter saído: a frase manda conferir em vez de reenviar às cegas. */

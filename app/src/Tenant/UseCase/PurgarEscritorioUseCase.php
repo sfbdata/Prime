@@ -495,6 +495,10 @@ final class PurgarEscritorioUseCase
         ['whatsapp_registro_exportado', 'tenant_id = :tenant'],
         ['whatsapp_link_de_download', 'tenant_id = :tenant'],
         ['whatsapp_anexo', 'tenant_id = :tenant'],
+        // As campanhas de envio em massa (PR 3.1): os destinos cairiam pela CASCADE da campanha, mas levam o tenant_id
+        // (FK NO ACTION), então saem antes, de forma explícita.
+        ['whatsapp_campanha_destino', 'tenant_id = :tenant'],
+        ['whatsapp_campanha', 'tenant_id = :tenant'],
         ['whatsapp_mensagem', 'tenant_id = :tenant'],
         // Os modelos (PR 2.5) depois das mensagens, que apontam para eles.
         ['whatsapp_modelo', 'tenant_id = :tenant'],
