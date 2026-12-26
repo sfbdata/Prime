@@ -115,6 +115,17 @@ final class EditalDaAssembleiaUseCaseTest extends TestCase
         self::assertTrue($this->armazenamento->existe(ChavesDoVoto::edital($this->assembleia)));
     }
 
+    #[TestDox('Aceita o PDF com bytes antes do %PDF- (o finfo lê como application/octet-stream)')]
+    public function testAnexaPdfComBytesAntesDoCabecalho(): void
+    {
+        $pdf = str_repeat("\0", 20) . $this->pdf();
+
+        $this->anexar($this->upload($pdf, 'edital.pdf'));
+
+        self::assertSame(hash('sha256', $pdf), $this->assembleia->getEditalSha256());
+        self::assertStringEndsWith('.pdf', (string) $this->assembleia->getEditalChave());
+    }
+
     #[TestDox('Recusa o que não é PDF mesmo com extensão .pdf, e nada é gravado')]
     public function testRecusaNaoPdf(): void
     {
