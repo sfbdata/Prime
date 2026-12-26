@@ -18,6 +18,7 @@ use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\VisibilidadeDasConversas;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 
 /**
  * `buscar_mensagens` (`docs/specs/mcp-remoto-oauth.md`, 6.10; PR 2.8 da spec whatsapp-api-oficial-1812, B12). Só
@@ -193,7 +194,8 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
         $qb = $this->conversas->consultaDaCentral($escritorio);
         $this->visibilidade->restringir($qb, 'c', $pessoa, $escritorio);
         /** @var list<ConversaDoWhatsapp> $conversas */
-        $conversas = $qb->setMaxResults(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1)->getQuery()->getResult();
+        // A consulta da central junta as etiquetas (uma linha por etiqueta): o Paginator corta por conversa, não por linha.
+        $conversas = iterator_to_array(new Paginator($qb->setMaxResults(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1), fetchJoinCollection: true), false);
         $cortada = \count($conversas) > ListarConversasDaCentralUseCase::LIMITE_DA_LISTA;
         $conversas = \array_slice($conversas, 0, ListarConversasDaCentralUseCase::LIMITE_DA_LISTA);
 

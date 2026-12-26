@@ -375,6 +375,8 @@ final class WhatsappNoConectorLeituraTest extends KernelTestCase
     {
         self::assertFalse($this->executar(BuscarMensagensFerramenta::class, ['contato' => 'Cliente'])->dados['cortada']);
         $this->maisConversas(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA);
+        // Duas etiquetas na conversa mais recente: duas linhas a mais na consulta, que não podem tomar a vaga de conversas.
+        $this->etiquetarAConversa(2);
         $chamada = $this->chamadaDe($this->pessoaId);
         $container = static::getContainer();
         $holder = $container->has('doctrine.debug_data_holder') ? $container->get('doctrine.debug_data_holder') : null;
@@ -393,9 +395,14 @@ final class WhatsappNoConectorLeituraTest extends KernelTestCase
                     }
                 }
             }
+            // O Paginator corta os ids das conversas na consulta e depois carrega só esses: nenhuma consulta das
+            // conversas sai sem o LIMIT ou sem a lista de ids.
             self::assertNotEmpty($daCentral);
             foreach ($daCentral as $sql) {
-                self::assertStringContainsString('LIMIT ' . (ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1), $sql);
+                self::assertTrue(
+                    str_contains($sql, 'LIMIT ' . (ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1)) || str_contains($sql, ' IN ('),
+                    'consulta das conversas sem corte: ' . mb_substr($sql, -300),
+                );
             }
         }
         self::assertTrue($resposta->dados['cortada']);
