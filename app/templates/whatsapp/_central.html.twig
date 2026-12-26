@@ -10,7 +10,8 @@
     respostas rápidas (editar só o primário) e as janelas Respostas rápidas, Etiquetas da conversa e Transferir.
     Fora deste PR: emoji, painel Dados do contato, pasta (2.4), bloquear e descadastrar (2.5), exportar e auditoria
     (2.6), itens da engrenagem de envio e contatos (3.1).
-    PR 3.1: a aba Envios (só o primário), pelo mesmo molde da Conexão (`_aba_envios`, rota whatsapp_envios_aba).
+    PR 3.1: a aba Envios (só o primário), pelo mesmo molde da Conexão (`_aba_envios`, rota whatsapp_envios_aba), e na
+    engrenagem, só do primário, Importar contatos e as três planilhas (F34 a F37, desenho cfgItens L1295-1304).
 #}
 <div data-whatsapp-central
      data-url-conversas="{{ central.urlConversas }}"
@@ -84,6 +85,12 @@
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="prev" data-rotulo="Mostrar prévia da mensagem" data-tip="Linha com o começo da última mensagem embaixo do nome" title="Linha com o começo da última mensagem embaixo do nome"><i class="bi bi-text-left"></i><span class="waMenuItT">Mostrar prévia da mensagem</span></button>
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="arq" data-rotulo="Mostrar arquivadas" data-tip="Conversas arquivadas voltam a aparecer na lista" title="Conversas arquivadas voltam a aparecer na lista"><i class="bi bi-archive"></i><span class="waMenuItT">Mostrar arquivadas</span></button>
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="semnome" data-rotulo="Contatos sem nome" data-tip="Mostra só quem está salvo pelo número, para organizar a base" title="Mostra só quem está salvo pelo número, para organizar a base"><i class="bi bi-person-exclamation"></i><span class="waMenuItT">Contatos sem nome</span></button>
+                        {% if central.ehPrimario %}
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="importar" data-rotulo="Importar contatos" data-tip="Planilha CSV com nome, telefone, etiqueta e consentimento" title="Planilha CSV com nome, telefone, etiqueta e consentimento"><i class="bi bi-upload"></i><span class="waMenuItT">Importar contatos</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar contatos da central" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'contatos'}) }}" data-tip="Planilha com todos os contatos, situação, consentimento e pasta" title="Planilha com todos os contatos, situação, consentimento e pasta"><i class="bi bi-people"></i><span class="waMenuItT">Exportar contatos da central</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar elegíveis do envio" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'elegiveis'}) }}" data-tip="Quem pode receber no público escolhido na aba Envios" title="Quem pode receber no público escolhido na aba Envios"><i class="bi bi-filetype-csv"></i><span class="waMenuItT">Exportar elegíveis do envio</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                            <button type="button" role="menuitem" class="waMenuIt waMenuMas" data-cfg="exportar" data-rotulo="Exportar excluídos do envio" data-url="{{ path('whatsapp_envios_exportar', {tipo: 'excluidos'}) }}" data-tip="Quem ficou de fora e o motivo" title="Quem ficou de fora e o motivo"><i class="bi bi-filetype-csv"></i><span class="waMenuItT">Exportar excluídos do envio</span><i class="bi bi-shield-lock waMenuCad"></i></button>
+                        {% endif %}
                         <button type="button" role="menuitem" class="waMenuIt" data-cfg="rap" data-rotulo="Respostas rápidas" data-tip="Ver os atalhos disponíveis" title="Ver os atalhos disponíveis"><i class="bi bi-lightning-charge"></i><span class="waMenuItT">Respostas rápidas</span></button>
                         {% if central.ehPrimario %}
                             <button type="button" role="menuitem" class="waMenuIt" data-cfg="horario" data-rotulo="Horário e mensagens automáticas" data-tip="Expediente, boas-vindas e aviso de ausência" title="Expediente, boas-vindas e aviso de ausência"><i class="bi bi-clock"></i><span class="waMenuItT">Horário e mensagens automáticas</span></button>
