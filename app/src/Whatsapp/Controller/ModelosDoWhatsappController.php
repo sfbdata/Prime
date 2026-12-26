@@ -62,6 +62,7 @@ final class ModelosDoWhatsappController extends AbstractController
         private readonly RecusaDaConexaoEmJson $recusas,
         private readonly TranslatorInterface $tradutor,
         private readonly RateLimiterFactoryInterface $whatsappResponderLimiter,
+        private readonly RateLimiterFactoryInterface $whatsappModelosLimiter,
     ) {
     }
 
@@ -227,6 +228,10 @@ final class ModelosDoWhatsappController extends AbstractController
 
         try {
             $this->primario->exigir($usuario, $tenant);
+            // Por escritório, depois do token e do primário: cada ação chama a Meta (config/packages/whatsapp_modelos.yaml).
+            if (!$this->whatsappModelosLimiter->create((string) $tenant->getId())->consume()->isAccepted()) {
+                return $this->erro($this->tradutor->trans('whatsapp.modelos.recusa.muitos_pedidos'), Response::HTTP_TOO_MANY_REQUESTS);
+            }
 
             return $acao($corpo);
         } catch (SoOPrimarioConectaOWhatsappException) {

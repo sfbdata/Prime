@@ -8,6 +8,7 @@ use App\Entity\Auth\User;
 use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
+use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Enum\SituacaoDaConversa;
@@ -59,6 +60,8 @@ final readonly class ApresentacaoDaCentral
             'lida' => $conversa->isLida(),
             'finalizada' => $finalizada,
             'fixada' => $conversa->isFixada(),
+            'arquivada' => $conversa->isArquivada(),
+            'etiquetas' => array_map(static fn (EtiquetaDoWhatsapp $e): array => ['id' => (int) $e->getId(), 'nome' => $e->getNome()], $conversa->getEtiquetas()),
             'responsavel' => null === $responsavel ? null : ['id' => $responsavel->getId(), 'nome' => (string) $responsavel->getFullName()],
             'ehMinha' => null !== $responsavel && $responsavel->getId() === $eu->getId(),
             'bloqueado' => $contato->estaBloqueado(),
