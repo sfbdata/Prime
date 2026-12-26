@@ -111,6 +111,16 @@ final class EnviarVersaoDeDocumentoJuridicoUseCaseTest extends TestCase
         self::assertStringEndsWith('.md', $md->getNomeArquivo());
     }
 
+    #[TestDox('pdf com bytes antes do %PDF- (o finfo lê como application/octet-stream) entra como application/pdf')]
+    public function testPdfComBytesAntesDoCabecalho(): void
+    {
+        $conteudo = str_repeat("\0", 20) . "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n";
+
+        $pdf = $this->sut()->executar(DocumentoJuridico::PoliticaDePrivacidade, null, $this->upload($conteudo, 'politica.pdf'), self::master());
+
+        self::assertSame('application/pdf', $pdf->getMimeType());
+    }
+
     /** @return iterable<string, array{string, string, string}> */
     public static function recusados(): iterable
     {
@@ -119,6 +129,7 @@ final class EnviarVersaoDeDocumentoJuridicoUseCaseTest extends TestCase
         yield 'sem extensão' => ["texto\n", 'politica', 'Envie um arquivo .docx, .pdf, .md, .txt ou .odt; o conteúdo precisa ser do tipo da extensão.'];
         yield 'PDF com extensão .docx' => ["%PDF-1.4\n%%EOF\n", 'termos.docx', 'Envie um arquivo .docx, .pdf, .md, .txt ou .odt; o conteúdo precisa ser do tipo da extensão.'];
         yield 'formato antigo .doc' => ["texto qualquer\n", 'termos.doc', 'Envie um arquivo .docx, .pdf, .md, .txt ou .odt; o conteúdo precisa ser do tipo da extensão.'];
+        yield 'binário com extensão .pdf' => [str_repeat("\0\x01\x02", 40), 'politica.pdf', 'Envie um arquivo .docx, .pdf, .md, .txt ou .odt; o conteúdo precisa ser do tipo da extensão.'];
         yield 'vazio' => ['', 'aceite.txt', 'O arquivo está vazio.'];
     }
 
