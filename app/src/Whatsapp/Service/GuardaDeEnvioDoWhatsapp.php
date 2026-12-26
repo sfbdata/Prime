@@ -98,6 +98,18 @@ final readonly class GuardaDeEnvioDoWhatsapp
         }
     }
 
+    /**
+     * Trava a cota de destinatários do escritório da conversa até o fim da transação aberta por quem chama (B5): a
+     * conferência da vaga ({@see motivoParaModelo()}) e a gravação da pendente ficam sob a mesma trava.
+     */
+    public function travarACota(ConversaDoWhatsapp $conversa): void
+    {
+        $tenant = $conversa->getTenant();
+        if (null !== $tenant) {
+            $this->mensagens->travarACotaDoEscritorio($tenant);
+        }
+    }
+
     private function motivoDaConversa(ConversaDoWhatsapp $conversa): ?MotivoDaRecusaDoEnvio
     {
         return $conversa->getContato()->estaBloqueado() ? MotivoDaRecusaDoEnvio::Bloqueado : null;

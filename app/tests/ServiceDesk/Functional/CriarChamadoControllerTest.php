@@ -144,6 +144,61 @@ final class CriarChamadoControllerTest extends JusPrimeWebTestCase
         self::assertSame('application/pdf', $anexo->getMimeType());
     }
 
+    #[TestDox('POST /servicedesk/novo com .docx que o finfo lê como genérico (docProps/ antes de word/): entra com a extensão .docx')]
+    public function testAnexoDocxQueOFinfoLeComoGenericoEntra(): void
+    {
+        $client = static::createClient();
+        $tenant = $this->criarTenant();
+        $solicitante = $this->criarUsuario($tenant, 'solic_' . uniqid() . '@test.com');
+
+        $this->logarComTenant($client, $solicitante, $tenant);
+
+        $crawler = $client->request('GET', '/servicedesk/novo');
+        self::assertResponseIsSuccessful();
+
+        $form = $crawler->selectButton('Abrir Chamado')->form([
+            'chamado[titulo]'     => 'Impressora não imprime',
+            'chamado[descricao]'  => 'Segue o manual em anexo',
+            'chamado[categoria]'  => Chamado::CATEGORIA_SOFTWARE,
+            'chamado[prioridade]' => Chamado::PRIORIDADE_MEDIA,
+        ]);
+
+        $diretorio = (string) static::getContainer()->getParameter('chamados_uploads_dir');
+        $antes     = $this->arquivosEm($diretorio);
+
+        $origem = sys_get_temp_dir() . '/chamado_anexo_' . bin2hex(random_bytes(6));
+        file_put_contents($origem, self::docxComDocPropsAntes());
+        $this->arquivosCriados[] = $origem;
+
+        $client->request('POST', $form->getUri(), $form->getPhpValues(), [
+            'chamado' => ['anexos' => [new UploadedFile($origem, 'manual.docx', 'application/octet-stream', null, true)]],
+        ]);
+
+        // Todo arquivo que surgir no diretório durante a requisição é deste teste — inclusive o
+        // órfão que sobraria se a requisição quebrasse depois da gravação.
+        foreach (array_diff($this->arquivosEm($diretorio), $antes) as $novo) {
+            $this->arquivosCriados[] = $diretorio . '/' . $novo;
+        }
+
+        self::assertResponseRedirects();
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        $chamados = $em->getRepository(Chamado::class)->findAll();
+        self::assertCount(1, $chamados, 'o chamado deve ter sido criado');
+
+        $anexos = $em->getRepository(ChamadoAnexo::class)->findBy(['chamado' => $chamados[0]]);
+        self::assertCount(1, $anexos, 'o anexo deve ter sido registrado');
+
+        $anexo   = $anexos[0];
+        $caminho = $diretorio . '/' . $anexo->getNomeArquivo();
+
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}\.docx$/', $anexo->getNomeArquivo());
+        self::assertFileExists($caminho, 'o anexo tem de estar em %chamados_uploads_dir%');
+        self::assertSame('manual.docx', $anexo->getNomeOriginal());
+    }
+
     /**
      * R1: no disco o escopo da chave não aparece (a categoria é plana). Contra o dublê em memória,
      * a chave gravada tem de ser exatamente a que a leitura monta a partir do anexo persistido.
@@ -213,6 +268,29 @@ final class CriarChamadoControllerTest extends JusPrimeWebTestCase
             'chamado' => ['anexos' => [new UploadedFile($origem, 'manual.pdf', 'application/pdf', null, true)]],
         ]);
     }
+
+    /** O .docx que o finfo 5.46 lê como application/octet-stream: `docProps/` entre o `[Content_Types].xml` e `word/`. */
+    private static function docxComDocPropsAntes(): string
+    {
+        $propriedades = '<?xml version="1.0"?><cp:coreProperties>' . str_repeat('x', 5000) . '</cp:coreProperties>';
+        $caminho = (string) tempnam(sys_get_temp_dir(), 'chamado_docx_');
+        $zip = new \ZipArchive();
+        if ($zip->open($caminho, \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('não foi possível montar a amostra ZIP');
+        }
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Override PartName="/x.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0"?><Relationships/>');
+        $zip->addFromString('docProps/core.xml', $propriedades);
+        $zip->addFromString('docProps/app.xml', $propriedades);
+        $zip->addFromString('word/document.xml', '<?xml version="1.0"?><x/>');
+        $zip->close();
+        $bytes = (string) file_get_contents($caminho);
+        @unlink($caminho);
+
+        return $bytes;
+    }
+
 
     /** @return list<string> */
     private function arquivosEm(string $diretorio): array

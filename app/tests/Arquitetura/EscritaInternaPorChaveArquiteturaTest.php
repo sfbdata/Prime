@@ -78,6 +78,9 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
      *  - `ClienteDaMetaHttp` (WhatsApp, PR 1.2, 18/12): lê a foto do perfil na área temporária privada de quem chama
      *    (`EnviarFotoDoPerfilUseCase`), para subir à Meta pelo Resumable Upload; a foto mora só na Meta (A20), nunca no
      *    armazenamento.
+     *  - `ConferenteDeTipoDeArquivo` (upload de .docx genérico, 26/12): lê os primeiros bytes e o índice do pacote do
+     *    upload AINDA em trânsito (o temporário do PHP) para provar o tipo que o finfo deu como genérico; não é arquivo
+     *    do armazenamento.
      */
     private const QUEM_LE_CRU = [
         'src/AssinaturaEletronica/Service/LogoDaBluejusNoPdf.php',
@@ -94,6 +97,7 @@ final class EscritaInternaPorChaveArquiteturaTest extends TestCase
         // Auditoria 4.11: lê o .env.prod.example do go-live (modelo de configuração, não arquivo de usuário).
         'src/Shared/Command/ConferirSegredosCommand.php',
         'src/Shared/EspelhoRemoto/CacheDeLeituraDoEspelho.php',
+        'src/Shared/Service/ConferenteDeTipoDeArquivo.php',
         'src/Shared/Service/GeradorDePdfComDompdf.php',
         'src/Voto/Service/GuiaDoEleitor.php',
         'src/Whatsapp/Meta/ClienteDaMetaHttp.php',

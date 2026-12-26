@@ -132,6 +132,26 @@ final class DriveConexaoControllerTest extends JusPrimeWebTestCase
         self::assertSelectorTextContains('h1', 'Conectar meu Drive');
     }
 
+    #[TestDox('Drive parado pela recusa do token: a tela diz "Precisa reconectar" e mantém o botão Reconectar conta')]
+    public function testTelaMostraPrecisaReconectar(): void
+    {
+        $client = static::createClient();
+        $tenant = $this->criarTenant();
+        $user   = $this->criarUsuarioComVinculo($tenant, admin: true);
+        $conexao = $this->criarConexao($tenant, comPastaRaiz: true);
+        $conexao->marcarPrecisaReconectar();
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->logarComTenant($client, $user, $tenant);
+        $crawler = $client->request('GET', '/sync/drive/conexao');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Precisa reconectar', trim($crawler->filter('[data-drive-precisa-reconectar]')->text()));
+        self::assertStringContainsString('O Google deixou de aceitar o acesso a esta conta', $crawler->filter('.bjp-painel-corpo')->text());
+        self::assertStringNotContainsString('Falta a pasta-raiz', $crawler->filter('.bjp-painel-corpo')->text());
+        self::assertCount(1, $crawler->filter('a[href="/sync/drive/conexao/iniciar"]'));
+    }
+
     #[TestDox('iniciar redireciona ao Google e guarda o state na sessão')]
     public function testIniciarRedirecionaEGuardaState(): void
     {

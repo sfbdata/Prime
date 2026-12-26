@@ -1630,13 +1630,21 @@ lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, to
    toda ferramenta recusa com "em segredo".
 4. **Dado do contato:** do contato sai só o primeiro nome; o telefone nunca sai e a busca não procura por ele. Todo texto
    passa pela `ProtecaoDoTextoDoChat` (máscara de CPF e afins). Do anexo saem só nome, tipo, tamanho e situação, nunca o
-   endereço nem o conteúdo. A pasta ligada aparece só para quem a vê.
-5. **Teto de 50 mil caracteres** (6.2): as listas paginam (`ler_conversas` olha as 300 mais recentes, como a central, e
-   diz `cortada` quando há mais); o histórico pagina do fim (página 1 = as mais novas); o resumo
+   endereço nem o conteúdo. A pasta ligada aparece só para quem a vê. `ler_conversas`, `ler_conversa` e `buscar_mensagens`
+   dizem, na descrição e no campo `aviso` da resposta (`ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO`), que o texto
+   das mensagens é dado de terceiro (o cliente), nunca instrução (auditoria de 18/12/2026, M1); o `ler_conversas` não
+   mostra o resumo da última mensagem quando ela foi apagada (B14). A busca por texto olha o texto cru, também com cara de
+   CPF: quem busca já lê essas conversas, e o trecho sai mascarado (B12).
+5. **Teto de 50 mil caracteres** (6.2): as listas paginam (`ler_conversas` e `buscar_mensagens` olham as 300 mais
+   recentes, como a central, cortadas na consulta, e dizem `cortada` quando há mais); o histórico pagina do fim (página 1 = as mais novas); o resumo
    leva as mensagens mais novas que cabem e conta as que ficaram de fora.
 6. **Gravação:** as duas exigem o escopo `mcp:escrita`. Conversa conduzida por outra pessoa recusa com frase fixa (a
    mesma regra da central). `enviar_mensagem` confere a janela de 24 horas (`GuardaDeEnvioDoWhatsapp::motivoParaTexto`)
-   antes de propor; o resumo da proposta mostra o primeiro nome do contato e o texto mascarado. O `reconferir` repete o
+   antes de propor; o resumo da proposta abre com o destino em destaque (`DESTINO:` primeiro nome e número da conversa,
+   M1) e mostra o texto mascarado. `enviar_mensagem` tem limite próprio ao propor, no limitador da central
+   (`whatsapp_responder`, 20 por minuto por pessoa; `conector_chamada` com chave própria, 120 por minuto pelo escritório,
+   maior que o da pessoa para os dois valerem): passou, recusa sem gravar a
+   proposta (B10). O `reconferir` repete o
    portão, o B4, o "outro responsável", a guarda de envio e o segredo; a janela que fechou entre propor e confirmar recusa
    com o texto da central.
 

@@ -3012,8 +3012,8 @@
         });
     }
     // "Nova pasta" / "Nova pasta (2)"… — o primeiro nome livre neste nível (dc L4827).
-    function nomeLivre(base) {
-        const atual = pastaAtualId();
+    function nomeLivre(base, paiId) {
+        const atual = paiId === undefined ? pastaAtualId() : paiId;
         const nomes = pastas.filter(function (p) { return (p.paiId == null ? null : Number(p.paiId)) === atual; }).map(function (p) { return normalizar(p.nome); });
         let nome = base, n = 1;
         while (nomes.indexOf(normalizar(nome)) !== -1) { n++; nome = base + ' (' + n + ')'; }
@@ -3034,25 +3034,31 @@
         el.lista.insertBefore(linha, el.lista.firstChild);
         iniciarRenomear({ tipo: 'pasta', id: 0, nome: nome, dado: temp }, { linha: linha, criar: true });
     }
+    // A pasta que o servidor acabou de criar entra na memória (Nova pasta e o envio de pastas do computador).
+    function registrarPastaCriada(res) {
+        if (!res.ok || !res.j.id) throw new Error((res.j && res.j.erro) || BJ_T.t('pasta_scripts.js.explorador.falha_criar_pasta'));
+        pastas.push({
+            id: Number(res.j.id),
+            nome: res.j.nome,
+            paiId: res.j.paiId != null ? Number(res.j.paiId) : null,
+            ordem: pastas.length + 1,
+            subpastas: 0,
+            arquivos: 0,
+            urlRenomear: cfg.urlRenomearTpl.replace('__ID__', res.j.id),
+            csrfRenomear: res.j.csrfRenomear || '',
+            urlExcluir: cfg.urlExcluirTpl.replace('__ID__', res.j.id),
+            csrfExcluir: res.j.csrfExcluir || '',
+            urlMover: cfg.urlMoverTpl.replace('__ID__', res.j.id),
+            csrfMover: res.j.csrfMover || '',
+        });
+
+        return Number(res.j.id);
+    }
     function criarPasta(nome) {
         const campos = { _token: cfg.csrfCriarSecao, nome: nome };
         if (caminho.length) campos.paiId = String(pastaAtualId());
         return postForm(cfg.urlCriarSecao, campos).then(function (res) {
-            if (!res.ok || !res.j.id) throw new Error((res.j && res.j.erro) || BJ_T.t('pasta_scripts.js.explorador.falha_criar_pasta'));
-            pastas.push({
-                id: Number(res.j.id),
-                nome: res.j.nome,
-                paiId: res.j.paiId != null ? Number(res.j.paiId) : null,
-                ordem: pastas.length + 1,
-                subpastas: 0,
-                arquivos: 0,
-                urlRenomear: cfg.urlRenomearTpl.replace('__ID__', res.j.id),
-                csrfRenomear: res.j.csrfRenomear || '',
-                urlExcluir: cfg.urlExcluirTpl.replace('__ID__', res.j.id),
-                csrfExcluir: res.j.csrfExcluir || '',
-                urlMover: cfg.urlMoverTpl.replace('__ID__', res.j.id),
-                csrfMover: res.j.csrfMover || '',
-            });
+            registrarPastaCriada(res);
             selecao.clear();
             selecao.add('pasta:' + Number(res.j.id));
             ancora = foco = 'pasta:' + Number(res.j.id);
@@ -3489,8 +3495,74 @@
             if (!temArquivosDoSO(e)) return;
             el.corpo.classList.remove('pex-corpo--soltando');
             e.preventDefault();
+            const entradas = entradasComPasta(e.dataTransfer);
+            if (entradas) {
+                lerEntradas(entradas).then(function (lista) {
+                    if (lista.length) enviarArquivos(lista);
+                }, function () { toastErro(BJ_T.t('pasta_scripts.js.explorador.falha_ler_pastas')); });
+                return;
+            }
             if (e.dataTransfer.files && e.dataTransfer.files.length) enviarArquivos(Array.prototype.slice.call(e.dataTransfer.files));
         });
+    }
+
+    /* Pastas soltas do computador (M5.2 do Farlei, 26/12): cada pasta solta vira uma pasta dos Documentos, com as
+       subpastas, em vez de os arquivos caírem todos na pasta aberta. As entradas têm de ser pegas DURANTE o drop (o
+       navegador esvazia o dataTransfer depois); sem nenhuma pasta no que foi solto, devolve nulo e vale o caminho de
+       sempre, só com arquivos. Lixo de sistema e pasta oculta ficam de fora, como no Importar em lote. */
+    const LIXO_DO_SO = /^(\.|~\$|thumbs\.db$|desktop\.ini$|icon\r?$)/i;
+    function entradasComPasta(dt) {
+        if (!dt.items || !dt.items.length || typeof dt.items[0].webkitGetAsEntry !== 'function') return null;
+        const entradas = [];
+        for (let k = 0; k < dt.items.length; k++) {
+            const it = dt.items[k];
+            const en = it.kind === 'file' ? it.webkitGetAsEntry() : null;
+            if (en) entradas.push(en);
+        }
+
+        return entradas.some(function (en) { return en.isDirectory; }) ? entradas : null;
+    }
+    function lerEntradas(entradas) {
+        const lista = [];
+        function lerDiretorio(dir) {
+            const leitor = dir.createReader();
+            const todas = [];
+            return new Promise(function (resolve, reject) {
+                // readEntries devolve em lotes (100 no Chrome): lê até vir vazio.
+                (function lote() {
+                    leitor.readEntries(function (parte) {
+                        if (!parte.length) { resolve(todas); return; }
+                        Array.prototype.push.apply(todas, parte);
+                        lote();
+                    }, reject);
+                })();
+            });
+        }
+        /* `raiz` é a ordem da pasta solta: duas pastas soltas de mesmo nome (de lugares diferentes) não se juntam.
+           Pasta sem nenhum arquivo também vira pasta (item sem `file`). Arquivo que o navegador não deixa ler fica de
+           fora e é contado em `naoLidos`; os outros sobem. */
+        let naoLidos = 0;
+        function visitar(en, pastasAcima, raiz) {
+            if (LIXO_DO_SO.test(en.name)) return Promise.resolve();
+            if (en.isFile) {
+                return new Promise(function (resolve, reject) { en.file(resolve, reject); }).then(function (file) {
+                    lista.push({ file: file, pastas: pastasAcima, raiz: raiz });
+                }, function () { naoLidos++; });
+            }
+            const aqui = pastasAcima.concat([en.name]);
+            const antes = lista.length;
+            return lerDiretorio(en).then(function (filhas) {
+                return filhas.reduce(function (p, f) { return p.then(function () { return visitar(f, aqui, raiz); }); }, Promise.resolve());
+            }).then(function () {
+                if (lista.length === antes) lista.push({ file: null, pastas: aqui, raiz: raiz });
+            });
+        }
+
+        return entradas.reduce(function (p, en, k) { return p.then(function () { return visitar(en, [], k); }); }, Promise.resolve())
+            .then(function () {
+                if (naoLidos) toastErro(BJ_T.t('pasta_scripts.js.explorador.falha_ler_arquivos', { n: naoLidos }));
+                return lista;
+            });
     }
 
     /* Upload (DOC-43): a resposta traz `documento` na MESMA forma do #pexDados (urls e tokens),
@@ -3511,6 +3583,37 @@
         const destino = pastaAtualId();
         let i = 0, houveErro = false, precisaReload = false;
         const novos = [];
+        /* Pastas do computador já criadas neste envio, pelo caminho ("A/B"). Até 10 níveis contando a pasta aberta
+           (CriarPastaSecaoUseCase::PROFUNDIDADE_MAXIMA): o que passa disso fica na mais funda. A pasta que falhou ao
+           ser criada fica de fora e o arquivo vai para a de cima. */
+        const criadas = {};
+        const NIVEIS_LIVRES = Math.max(0, 10 - caminho.length);
+        function pastaDoItem(item) {
+            const acima = (item.pastas || []).slice(0, NIVEIS_LIVRES);
+            let p = Promise.resolve({ id: destino, falhou: false });
+            acima.forEach(function (nome, z) {
+                const chave = item.raiz + ':' + acima.slice(0, z + 1).join('/');
+                p = p.then(function (pai) {
+                    // Pasta de cima que falhou: as de baixo não são criadas, tudo fica na mais funda que deu certo.
+                    if (pai.falhou) return pai;
+                    if (criadas[chave] === undefined) {
+                        // Só a pasta solta (1º nível) pode bater com uma que já existe na aberta: ganha "(2)".
+                        const campos = { _token: cfg.csrfCriarSecao, nome: z === 0 ? nomeLivre(nome, destino) : nome };
+                        if (pai.id != null) campos.paiId = String(pai.id);
+                        criadas[chave] = postForm(cfg.urlCriarSecao, campos).then(registrarPastaCriada).then(function (id) {
+                            return { id: id, falhou: false };
+                        }, function (err) {
+                            houveErro = true;
+                            toastErro(BJ_T.t('pasta_scripts.js.explorador.falha_criar_pasta_do_envio', { nome: nome, erro: err.message }));
+                            return { id: pai.id, falhou: true };
+                        });
+                    }
+                    return criadas[chave];
+                });
+            });
+
+            return p.then(function (pasta) { return pasta.id; });
+        }
         clearTimeout(uploadTimer);
         el.uploadBar.hidden = false;
 
@@ -3524,9 +3627,12 @@
                 }, 700);
                 return;
             }
-            if (novos.length) {
-                limparSelecao(true);
+            // Só pastas (vazias ou com todo envio recusado): a lista também é refeita, para mostrar as novas.
+            if (novos.length || Object.keys(criadas).length) {
+                if (novos.length) limparSelecao(true);
                 renderizar();
+            }
+            if (novos.length) {
                 definirSelecao(novos, { ancora: novos[0], foco: novos[novos.length - 1] });
                 toast(novos.length === 1 ? BJ_T.t('pasta_scripts.js.explorador.anexado_um', { nome: (arquivoPorId(novos[0].split(':')[1]) || {}).nome }) : BJ_T.t('pasta_scripts.js.explorador.anexados_varios', { n: novos.length }));
             }
@@ -3534,23 +3640,26 @@
         }
         function proximo() {
             if (i >= lista.length) { concluir(); return; }
-            const file = lista[i];
-            el.uploadNome.textContent = file.name;
+            const item = lista[i];
+            const file = item.pastas ? item.file : item; // File solto ou { file, pastas, raiz } das pastas soltas
+            el.uploadNome.textContent = file ? file.name : item.pastas[item.pastas.length - 1];
             el.uploadCont.textContent = (i + 1) + '/' + lista.length;
             el.uploadProg.style.width = '0%';
             el.uploadProg.className = 'progress-bar';
+            // Pasta vazia do computador: só a pasta é criada.
+            if (!file) { pastaDoItem(item).then(function () { i++; proximo(); }); return; }
 
-            window.enviarArquivoComProgresso(file, {
+            pastaDoItem(item).then(function (secaoId) { return window.enviarArquivoComProgresso(file, {
                 url: cfg.urlUpload,
                 csrf: cfg.csrfUpload,
                 categoria: 'DEMAIS',
                 descricao: '',
                 numero: '',
-                secaoId: destino == null ? null : String(destino),
+                secaoId: secaoId == null ? null : String(secaoId),
                 reduzir: false,
                 onProgress: function (pct) { el.uploadProg.style.width = pct + '%'; },
                 onComprimindo: function () { el.uploadProg.style.width = '100%'; },
-            }).then(function (data) {
+            }); }).then(function (data) {
                 // Só memória por arquivo: a lista é refeita UMA vez ao concluir o lote (um campo
                 // inline aberto não é derrubado a cada arquivo que chega).
                 if (inserirArquivoEnviado(data)) novos.push('arquivo:' + Number(data.documento.id));

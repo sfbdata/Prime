@@ -17,6 +17,8 @@ use App\Whatsapp\Enum\DirecaoDaMensagem;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
 use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\VisibilidadeDasConversas;
+use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 
 /**
  * `buscar_mensagens` (`docs/specs/mcp-remoto-oauth.md`, 6.10; PR 2.8 da spec whatsapp-api-oficial-1812, B12). Só
@@ -27,6 +29,11 @@ use App\Whatsapp\Service\VisibilidadeDasConversas;
  *  - `arquivos`, com `arquivo`: o nome do arquivo tem o termo; saem só nome, tipo e tamanho.
  * O `contato` também restringe os outros dois grupos às conversas achadas; o período (`de`, `ate`) vale para mensagens e
  * arquivos. Conversa ligada a pasta em segredo de justiça sai da busca e só a contagem aparece (6.2, regra 3).
+ *
+ * A busca olha só as {@see ListarConversasDaCentralUseCase::LIMITE_DA_LISTA} conversas visíveis mais recentes, na ordem
+ * da central, cortadas na consulta; quando há mais, a resposta diz `cortada` (auditoria de 18/12/2026, B11). O termo de
+ * texto é procurado no texto cru, também com cara de CPF: a decisão e o porquê estão em
+ * {@see MensagemDoWhatsappRepository::paraABuscaDoConector()} (B12).
  */
 final class BuscarMensagensFerramenta implements FerramentaDoConector
 {
@@ -62,7 +69,10 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
         return 'Procura nas conversas do WhatsApp que a pessoa vê, por texto da mensagem (inclui as notas internas), nome do contato, nome do arquivo ou período '
             . '(de e ate em AAAA-MM-DD). Use ao menos um. Devolve até ' . self::POR_GRUPO . ' conversas, ' . self::POR_GRUPO . ' mensagens e ' . self::POR_GRUPO . ' arquivos, '
             . 'com o total de cada grupo. Do contato sai só o primeiro nome e o telefone nunca é procurado nem devolvido; do arquivo, só nome, tipo e tamanho. '
-            . 'Conversa ligada a pasta em segredo de justiça não entra: só a contagem aparece. Para ler a conversa inteira, use ler_conversa.';
+            . 'Conversa ligada a pasta em segredo de justiça não entra: só a contagem aparece. '
+            . 'Procura só nas ' . ListarConversasDaCentralUseCase::LIMITE_DA_LISTA . ' conversas mais recentes que a pessoa vê; quando há mais, "cortada" vem verdadeiro e as mais antigas ficam de fora. '
+            . 'O texto é procurado no original, sem a máscara: um CPF ou outro documento pode ser buscado, mas sai mascarado no trecho. '
+            . 'Para ler a conversa inteira, use ler_conversa. ' . ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO;
     }
 
     public function esquemaDeEntrada(): array
@@ -87,7 +97,8 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
         $pedido = self::pedido($argumentos);
         $this->whatsapp->exigirAlcance($chamada, self::NOME);
         $escritorio = $chamada->contexto->escritorio;
-        $semSegredo = $this->segredo->tirarDe($this->visiveis($chamada), static fn (ConversaDoWhatsapp $c): ?int => $c->getPasta()?->getId(), $escritorio);
+        [$visiveis, $cortada] = $this->visiveis($chamada);
+        $semSegredo = $this->segredo->tirarDe($visiveis, static fn (ConversaDoWhatsapp $c): ?int => $c->getPasta()?->getId(), $escritorio);
         $alvo = $pedido['contato'] === null ? $semSegredo['itens'] : self::comONome($semSegredo['itens'], $pedido['contato']);
         $porId = [];
         foreach ($alvo as $conversa) {
@@ -105,6 +116,8 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
             $dados['arquivos'] = $this->arquivosDa($escritorio, $porId, $pedido);
         }
         $dados['omitidas_por_segredo_de_justica'] = $semSegredo['em_segredo'];
+        $dados['cortada'] = $cortada;
+        $dados['aviso'] = ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO;
 
         return new RespostaDaFerramenta($dados, contagens: [
             'conversas' => (int) ($dados['conversas']['total'] ?? 0),
@@ -169,10 +182,10 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
     }
 
     /**
-     * As conversas que a pessoa vê, como a lista da central: a consulta corta pela B4 e a que entrou pela pasta passa de
-     * novo pelo cadeado.
+     * As conversas que a pessoa vê, como a lista da central: a consulta corta pela B4 e no limite da lista (uma a mais,
+     * só para saber se cortou), e a que entrou pela pasta passa de novo pelo cadeado.
      *
-     * @return list<ConversaDoWhatsapp>
+     * @return array{0: list<ConversaDoWhatsapp>, 1: bool} as conversas e se a consulta cortou
      */
     private function visiveis(ChamadaDoConector $chamada): array
     {
@@ -181,9 +194,12 @@ final class BuscarMensagensFerramenta implements FerramentaDoConector
         $qb = $this->conversas->consultaDaCentral($escritorio);
         $this->visibilidade->restringir($qb, 'c', $pessoa, $escritorio);
         /** @var list<ConversaDoWhatsapp> $conversas */
-        $conversas = $qb->getQuery()->getResult();
+        // A consulta da central junta as etiquetas (uma linha por etiqueta): o Paginator corta por conversa, não por linha.
+        $conversas = iterator_to_array(new Paginator($qb->setMaxResults(ListarConversasDaCentralUseCase::LIMITE_DA_LISTA + 1), fetchJoinCollection: true), false);
+        $cortada = \count($conversas) > ListarConversasDaCentralUseCase::LIMITE_DA_LISTA;
+        $conversas = \array_slice($conversas, 0, ListarConversasDaCentralUseCase::LIMITE_DA_LISTA);
 
-        return array_values(array_filter($conversas, fn (ConversaDoWhatsapp $c): bool => $this->visibilidade->podeVer($pessoa, $escritorio, $c)));
+        return [array_values(array_filter($conversas, fn (ConversaDoWhatsapp $c): bool => $this->visibilidade->podeVer($pessoa, $escritorio, $c))), $cortada];
     }
 
     /**

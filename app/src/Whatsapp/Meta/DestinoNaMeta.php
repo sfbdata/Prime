@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Whatsapp\Meta;
 
+use App\Shared\Telefone\TelefoneE164;
 use App\Whatsapp\Entity\ContatoDoWhatsapp;
 
 /**
@@ -23,6 +24,12 @@ final readonly class DestinoNaMeta
         $telefone = $contato->getTelefoneE164();
 
         return null !== $telefone ? new self($telefone, null) : new self(null, $contato->getBsuid());
+    }
+
+    /** Um número avulso, sem contato: o envio de teste da aba Envios vai para o celular de quem testa. */
+    public static function doTelefone(TelefoneE164 $telefone): self
+    {
+        return new self($telefone->digitos, null);
     }
 
     /** O identificador para log e para o falso dos testes, nunca para a tela. */

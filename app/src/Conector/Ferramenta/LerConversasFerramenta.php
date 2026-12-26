@@ -11,6 +11,7 @@ use App\Conector\Service\ConversasDoWhatsappNoConector;
 use App\Conector\Service\SegredoNasListas;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Repository\ConversaDoWhatsappRepository;
+use App\Whatsapp\Repository\MensagemDoWhatsappRepository;
 use App\Whatsapp\Service\FiltrosDaCentral;
 use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
 
@@ -24,6 +25,9 @@ use App\Whatsapp\UseCase\ListarConversasDaCentralUseCase;
  * vê) e as pendências (não lidas, não respondida, sem responsável). A conversa ligada a pasta em segredo de justiça sai
  * e só a contagem aparece ({@see SegredoNasListas}, 6.2, regra 3). A lista é paginada. Quando a pessoa vê mais conversas
  * do que o limite da lista, as mais antigas ficam de fora e a resposta diz isso em `cortada`.
+ *
+ * O resumo da última mensagem não sai quando ela foi apagada: a central grava o resumo com a mensagem e não o refaz
+ * quando ela é apagada ({@see MensagemDoWhatsappRepository::conversasComAUltimaApagada()}; auditoria de 18/12/2026, B14).
  */
 final class LerConversasFerramenta implements FerramentaDoConector
 {
@@ -48,6 +52,7 @@ final class LerConversasFerramenta implements FerramentaDoConector
         private readonly ListarConversasDaCentralUseCase $listar,
         private readonly ConversaDoWhatsappRepository $conversas,
         private readonly SegredoNasListas $segredo,
+        private readonly MensagemDoWhatsappRepository $mensagens,
     ) {
     }
 
@@ -67,7 +72,8 @@ final class LerConversasFerramenta implements FerramentaDoConector
             . 'Só as conversas que a pessoa vê, até as ' . ListarConversasDaCentralUseCase::LIMITE_DA_LISTA . ' mais recentes; quando há mais, "cortada" vem verdadeiro e as mais antigas ficam de fora. '
             . 'O filtro é o mesmo dos botões da central: todas (padrão), nao_lidas, minhas, sem_responsavel, em_atendimento, aguardando ou finalizadas. '
             . 'Do contato sai só o primeiro nome, nunca o telefone. Conversa ligada a pasta em segredo de justiça não sai: só a contagem aparece. '
-            . 'Para ler uma conversa, use ler_conversa com o conversa_id. Quando a lista for longa, peça a página seguinte em "pagina".';
+            . 'Para ler uma conversa, use ler_conversa com o conversa_id. Quando a lista for longa, peça a página seguinte em "pagina". '
+            . ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO;
     }
 
     public function esquemaDeEntrada(): array
@@ -103,7 +109,8 @@ final class LerConversasFerramenta implements FerramentaDoConector
             static fn (array $item): ?int => $porId[(int) $item['id']]->getPasta()?->getId(),
             $escritorio,
         );
-        $todos = array_map(fn (array $item): array => $this->item($item, $porId[(int) $item['id']], $chamada), $semSegredo['itens']);
+        $comApagada = array_flip($this->mensagens->conversasComAUltimaApagada($escritorio, array_map(static fn (array $item): int => (int) $item['id'], $semSegredo['itens'])));
+        $todos = array_map(fn (array $item): array => $this->item($item, $porId[(int) $item['id']], $chamada, isset($comApagada[(int) $item['id']])), $semSegredo['itens']);
         [$daPagina, $proxima] = ConversasDoWhatsappNoConector::pagina($todos, $pagina, self::ORCAMENTO_POR_PAGINA, self::ITENS_POR_PAGINA);
 
         return new RespostaDaFerramenta(
@@ -114,6 +121,7 @@ final class LerConversasFerramenta implements FerramentaDoConector
                 'conversas' => $daPagina,
                 'omitidas_por_segredo_de_justica' => $semSegredo['em_segredo'],
                 'cortada' => $cortada,
+                'aviso' => ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO,
             ],
             $proxima,
             ['conversas' => \count($todos), 'em_segredo' => $semSegredo['em_segredo']],
@@ -149,11 +157,11 @@ final class LerConversasFerramenta implements FerramentaDoConector
      *
      * @return array<string, mixed>
      */
-    private function item(array $item, ConversaDoWhatsapp $conversa, ChamadaDoConector $chamada): array
+    private function item(array $item, ConversaDoWhatsapp $conversa, ChamadaDoConector $chamada, bool $ultimaApagada): array
     {
         $escritorio = $chamada->contexto->escritorio;
         $responsavel = $item['responsavel'];
-        $resumo = $conversa->getUltimaMensagemResumo();
+        $resumo = $ultimaApagada ? null : $conversa->getUltimaMensagemResumo();
 
         return [
             'conversa_id' => (int) $conversa->getId(),

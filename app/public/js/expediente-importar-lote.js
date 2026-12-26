@@ -319,7 +319,9 @@
     /* Nível em que mora a pasta do cliente, descoberto pela árvore (desenho 03 de 09/12, bj-lote.js `nivelCliente`;
        M1 do Farlei, 11/12). Nível 0 é a própria pasta escolhida: nome de gente ou empresa, com arquivo solto ou só com
        subpastas internas (Anexos, Petições, Processo 1). Senão desce enquanto o nível de baixo for só divisória (ano,
-       letra, área, Clientes, Acervo) e ainda houver pastas abaixo dele. Para no 5º nível, o último do seletor. */
+       letra, área, Clientes, Acervo) e ainda houver pastas abaixo dele. Para no 5º nível, o último do seletor.
+       Arquivo solto na escolhida só a faz pasta de um cliente quando abaixo dela não há duas ou mais pastas com nome de
+       cliente (M5.2 do Farlei, 26/12): a planilha ou o leia-me na pasta de vários clientes juntava todos numa só. */
     function nivelDoCliente(files) {
         var porNivel = [], soltos = false;
         files.forEach(function (fl) {
@@ -335,7 +337,7 @@
         if (!N.length) { return 0; }
         var raiz = N[0][0] || '';
         if (raiz && !ehOrganizacional(raiz)) {
-            if (soltos) { return 0; }
+            if (soltos && (N[1] || []).filter(pareceCliente).length < 2) { return 0; }
             var n1 = N[1] || [];
             var clientesAbaixo = !!(N[2] && N[2].length && !N[2].every(ehOrganizacional));
             if (n1.length && n1.every(ehOrganizacional) && !clientesAbaixo) { return 0; }
@@ -344,6 +346,23 @@
         while (N[d + 1] && N[d + 1].length && N[d + 1].every(ehOrganizacional) && N[d + 2] && N[d + 2].length) { d++; }
 
         return Math.min(d + 1, 5);
+    }
+
+    /* Pasta com nome de cliente (M5.2): fora divisória e pasta interna (`ehOrganizacional`), com nome que sobra da leitura
+       e que não começa por divisória, pasta interna, matéria, peça ou bem ("Documentos pessoais", "Divórcio", "Ação de
+       despejo", "Recurso", "Imóvel Rua X"). Só desempata o arquivo solto: na dúvida que sobra, separa (o erro que o Farlei
+       relatou foi juntar) e o seletor "Cada pasta nova vem de:" volta para uma pasta só. */
+    var PECAS = ['ACAO', 'PROCESSO', 'PROC', 'RECURSO', 'AGRAVO', 'APELACAO', 'RECLAMACAO', 'MANDADO', 'PEDIDO', 'REQUERIMENTO',
+        'CONTRATO', 'CONTRATOS', 'PETICAO', 'PETICOES', 'MODELO', 'MODELOS', 'CERTIDAO', 'CERTIDOES', 'IMOVEL', 'IMOVEIS',
+        'VEICULO', 'VEICULOS', 'CARRO', 'PENSAO', 'BENEFICIO', 'LAUDO', 'LAUDOS', 'EXAMES', 'PROVA'];
+    function pareceCliente(nome) {
+        if (ehOrganizacional(nome)) { return false; }
+        var lido = lerNome(nome);
+        if (lido.semNome) { return false; }
+        var primeira = normal(lido.nome).split(' ')[0];
+
+        return MATERIAS.indexOf(normal(lido.nome)) < 0 && MATERIAS.indexOf(primeira) < 0 && PECAS.indexOf(primeira) < 0
+            && !ehOrganizacional(primeira);
     }
 
     /* Pasta nova de cada arquivo no nível `nivel`: a pasta daquele nível, ou a do pai quando o arquivo está mais raso. */
