@@ -4,7 +4,7 @@ tipo: seguranca
 ## Changelog
 - Conector de I.A. (`ler_conversas`, `ler_conversa`, `buscar_mensagens`): aviso fixo de que o texto das mensagens é dado do cliente, nunca instrução, na descrição e no campo `aviso` da resposta (`ConversasDoWhatsappNoConector::AVISO_DE_TERCEIRO`). O resumo da proposta do `enviar_mensagem` abre com o destino em destaque (primeiro nome e número da conversa).
 - `enviar_mensagem` com limite próprio ao propor, de 20 por minuto por pessoa (limitador `whatsapp_responder`) e 120 por minuto pelo escritório inteiro (limitador `conector_chamada`, chave própria); passou, recusa sem gravar a proposta.
-- `buscar_mensagens` olha só as 300 conversas visíveis mais recentes, cortadas na consulta, e diz `cortada`. A busca por texto com cara de CPF continua aceita e documentada.
+- `buscar_mensagens` olha só as 300 conversas visíveis mais recentes, cortadas na consulta por conversa (o Paginator não deixa as etiquetas, uma linha cada, tomarem a vaga), e diz `cortada`. A busca por texto com cara de CPF continua aceita e documentada.
 - `ler_conversas` não mostra o resumo da última mensagem quando ela foi apagada.
 - Aviso de modelo da Meta só muda os modelos de escritório com a conexão conectada ou suspensa (`ModeloDoWhatsappRepository::daContaPorMetaId`).
 - Os exemplos das variáveis do modelo saem do `audit_log`; o corpo continua auditado.
