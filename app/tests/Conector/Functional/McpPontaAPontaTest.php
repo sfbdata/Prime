@@ -17,6 +17,7 @@ use App\Conector\Ferramenta\CatalogoFechadoDoConector;
 use App\Conector\Ferramenta\ConfirmarAcaoFerramenta;
 use App\Conector\Ferramenta\DocumentosEPecasFerramenta;
 use App\Conector\Ferramenta\EnviarMensagemFerramenta;
+use App\Conector\Ferramenta\ExportarRegistroFerramenta;
 use App\Conector\Ferramenta\FinanceiroDaPastaFerramenta;
 use App\Conector\Ferramenta\GravarNaAgendaFerramenta;
 use App\Conector\Ferramenta\LerAgendaFerramenta;
@@ -77,6 +78,7 @@ final class McpPontaAPontaTest extends JusPrimeWebTestCase
         ConfirmarAcaoFerramenta::NOME,
         DocumentosEPecasFerramenta::NOME,
         EnviarMensagemFerramenta::NOME,
+        ExportarRegistroFerramenta::NOME,
         FinanceiroDaPastaFerramenta::NOME,
         GravarNaAgendaFerramenta::NOME,
         LerAgendaFerramenta::NOME,
