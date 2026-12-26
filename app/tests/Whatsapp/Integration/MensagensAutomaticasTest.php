@@ -84,6 +84,29 @@ final class MensagensAutomaticasTest extends KernelTestCase
         self::assertSame([0, 3000], $this->esperasNaFila(), 'a ausência sai depois da boas-vindas');
     }
 
+    #[TestDox('No máximo uma de cada tipo por contato a cada 24 horas: o atendimento novo depois do Finalizar não repete; passadas 24 horas, repete')]
+    public function testNoMaximoUmaPorContatoEm24Horas(): void
+    {
+        [$tenant] = $this->escritorioConectado('PN-A', 'WABA-A');
+        $this->configurar($tenant, DiasDeAtendimento::SegundaASexta, '09:00', '18:00');
+        $hora = self::madrugadaRecente();
+        $banco = static::getContainer()->get(Connection::class);
+        $finalizar = static fn () => $banco->executeStatement('UPDATE whatsapp_atendimento SET finalizado_em = NOW() WHERE tenant_id = ? AND finalizado_em IS NULL', [$tenant->getId()]);
+
+        $this->receber('wamid.1', 'Oi', $hora);
+        $finalizar();
+        $this->receber('wamid.2', 'Oi de novo', $hora + 60);
+
+        self::assertSame([MensagensAutomaticas::BOAS_VINDAS, MensagensAutomaticas::AUSENCIA], $this->acoesDaTrilha($tenant), 'o atendimento novo, dentro de 24 horas, não recebe outra');
+        self::assertSame(2, (int) $banco->fetchOne('SELECT COUNT(*) FROM whatsapp_atendimento WHERE tenant_id = ?', [$tenant->getId()]));
+
+        $banco->executeStatement("UPDATE whatsapp_trilha SET criado_em = criado_em - INTERVAL '25 hours' WHERE tenant_id = ?", [$tenant->getId()]);
+        $finalizar();
+        $this->receber('wamid.3', 'Oi, ainda aí?', $hora + 120);
+
+        self::assertSame([MensagensAutomaticas::BOAS_VINDAS, MensagensAutomaticas::AUSENCIA, MensagensAutomaticas::BOAS_VINDAS, MensagensAutomaticas::AUSENCIA], $this->acoesDaTrilha($tenant));
+    }
+
     #[TestDox('Reação como primeira mensagem do atendimento não responde nem gasta a boas-vindas: ela vai com o texto seguinte')]
     public function testReacaoPrimeiroNaoGastaABoasVindas(): void
     {
