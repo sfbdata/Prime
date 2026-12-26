@@ -86,3 +86,33 @@ test('lixo de sistema não decide o nível nem entra na lista', () => {
     assert.equal(r.nivel, 0);
     assert.deepEqual(r.clientes, ['MARIA DA SILVA']);
 });
+
+// M5.2 do Farlei (26/12): "ao subir várias pastas ele está unificando em vez de subir individualmente". Pasta de
+// vários clientes com um arquivo solto na raiz (uma planilha, um leia-me) não pode virar uma pasta só.
+test('pasta de vários clientes com arquivo solto na raiz: uma pasta por cliente, 1º nível', () => {
+    const r = ler(['MIGRACAO ESCRITORIO/lista de clientes.xlsx', 'MIGRACAO ESCRITORIO/MARIA DA SILVA/rg.jpg',
+        'MIGRACAO ESCRITORIO/JOAO SOUZA/Anexos/a.pdf', 'MIGRACAO ESCRITORIO/ANA LIMA/b.pdf']);
+    assert.equal(r.nivel, 1);
+    // O arquivo solto fica na linha da própria pasta escolhida (regra do arquivo mais raso), que a pessoa desmarca.
+    assert.deepEqual(r.clientes.slice().sort(), ['ANA LIMA', 'JOAO SOUZA', 'MARIA DA SILVA', 'MIGRACAO ESCRITORIO']);
+});
+
+test('pasta de um cliente com arquivo solto e subpastas de matéria ou peça: continua uma pasta só', () => {
+    const r = ler(['MARIA DA SILVA/rg.jpg', 'MARIA DA SILVA/Ação de despejo/inicial.pdf', 'MARIA DA SILVA/Divórcio/acordo.pdf',
+        'MARIA DA SILVA/Recurso/apelacao.pdf']);
+    assert.equal(r.nivel, 0);
+    assert.deepEqual(r.clientes, ['MARIA DA SILVA']);
+});
+
+test('pasta de um cliente com arquivo solto e uma subpasta com nome de gente: continua uma pasta só', () => {
+    const r = ler(['MARIA DA SILVA/rg.jpg', 'MARIA DA SILVA/JOAO SOUZA (filho)/certidao.pdf']);
+    assert.equal(r.nivel, 0);
+    assert.deepEqual(r.clientes, ['MARIA DA SILVA']);
+});
+
+test('pasta de um cliente com arquivo solto e subpastas de documento ou bem: continua uma pasta só', () => {
+    const r = ler(['MARIA SILVA/rg.jpg', 'MARIA SILVA/Documentos pessoais/cnh.pdf', 'MARIA SILVA/Documentos do processo/a.pdf',
+        'MARIA SILVA/Imóvel Rua X/escritura.pdf', 'MARIA SILVA/Certidões/nascimento.pdf']);
+    assert.equal(r.nivel, 0);
+    assert.deepEqual(r.clientes, ['MARIA SILVA']);
+});

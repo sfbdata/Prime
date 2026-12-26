@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Sync\Service;
 
+use App\Sync\Exception\TokenDoDriveRecusadoException;
+
 interface GoogleDriveClientInterface
 {
     /** Cria uma pasta filha de $parentId no Shared Drive. Retorna o ID da pasta criada. */
@@ -60,4 +62,11 @@ interface GoogleDriveClientInterface
      * desperdício e risco de rate limit (D12.3).
      */
     public function renomearPasta(string $folderId, string $novoNome): void;
+
+    /**
+     * A recusa do token que esta instância já viu (o Google não renovou a credencial), ou null. Os laços do
+     * reconciliador contam a falha de cada item e seguem; é por aqui que a rodada sabe que o escritório precisa
+     * reconectar o Drive.
+     */
+    public function tokenRecusado(): ?TokenDoDriveRecusadoException;
 }

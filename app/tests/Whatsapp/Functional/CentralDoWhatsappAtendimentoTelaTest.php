@@ -99,14 +99,20 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu);
         self::assertNotNull($menu->attr('hidden'), 'o menu começa fechado');
         self::assertSame(
-            [...\array_slice(self::ITENS_DA_ENGRENAGEM, 0, 8), ...array_keys(self::PLANILHAS_DA_ENGRENAGEM), 'Respostas rápidas', 'Horário e mensagens automáticas', 'Conexão e conformidade'],
+            [...\array_slice(self::ITENS_DA_ENGRENAGEM, 0, 8), ...array_keys(self::PLANILHAS_DA_ENGRENAGEM), 'Respostas rápidas', 'Horário e mensagens automáticas', 'Conexão e conformidade', 'Ver como colaborador'],
             $menu->filter('.waMenu > .waMenuIt > .waMenuItT')->each(static fn (Crawler $n): string => $n->text()),
         );
         self::assertSame('Zera o contador de mensagens novas', $menu->filter('[data-cfg="lidas"]')->attr('data-tip'));
         self::assertSame('Ver os atalhos disponíveis', $menu->filter('[data-cfg="rap"]')->attr('data-tip'));
         $doPrimario = $menu->filter('.waMenu > .waMenuIt.waMenuMas');
-        self::assertCount(5, $doPrimario);
-        self::assertCount(5, $doPrimario->filter('i.bi-shield-lock.waMenuCad'));
+        self::assertCount(6, $doPrimario);
+        self::assertCount(6, $doPrimario->filter('i.bi-shield-lock.waMenuCad'));
+        // F41 (desenho L1308): o último item da engrenagem, só do primário, liga o "Ver como colaborador".
+        $verComo = $menu->filter('.waMenu > .waMenuIt.waMenuMas[data-cfg="vercolab"]');
+        self::assertCount(1, $verComo);
+        self::assertSame('Ver como colaborador', $verComo->attr('data-rotulo'));
+        self::assertSame('Mostra a central como ela aparece para quem não é o usuário primário', $verComo->attr('data-tip'));
+        self::assertCount(1, $verComo->filter('i.bi-eyeglasses'));
     }
 
     #[TestDox('Engrenagem do primário (F34 a F37): Importar contatos e as três planilhas, com ícone, dica e o endereço de cada uma')]

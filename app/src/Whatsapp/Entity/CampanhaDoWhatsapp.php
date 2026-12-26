@@ -6,6 +6,7 @@ namespace App\Whatsapp\Entity;
 
 use App\Entity\Auth\User;
 use App\Entity\Tenant\Tenant;
+use App\Shared\Contract\Auditavel;
 use App\Shared\Contract\TenantAware;
 use App\Whatsapp\Enum\SituacaoDaCampanha;
 use App\Whatsapp\Enum\TipoDeCampanha;
@@ -23,7 +24,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: CampanhaDoWhatsappRepository::class)]
 #[ORM\Table(name: 'whatsapp_campanha')]
 #[ORM\Index(name: 'idx_whatsapp_campanha_situacao', columns: ['tenant_id', 'situacao'])]
-class CampanhaDoWhatsapp implements TenantAware
+class CampanhaDoWhatsapp implements TenantAware, Auditavel
 {
     /** O marcador que, dentro do valor de uma variável, vira o nome do contato. */
     public const NOME_DO_CONTATO = '{nome}';

@@ -14,6 +14,7 @@ use App\Cobranca\Repository\CarteiraDocumentoRepository;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -49,7 +50,7 @@ final class EnviarDocumentoCarteiraUseCase
             throw new AccessDeniedException('Carteira não pertence ao tenant do usuário.');
         }
 
-        $mimeType = $file->getMimeType() ?? '';
+        $mimeType = ConferenteDeTipoDeArquivo::tipoDoArquivo($file->getPathname(), $file->getMimeType() ?? '', $file->getClientOriginalName());
 
         if (!array_key_exists($mimeType, EnviarDocumentoUseCase::MIME_LIMITS)) {
             throw new TipoArquivoNaoPermitidoException($mimeType);

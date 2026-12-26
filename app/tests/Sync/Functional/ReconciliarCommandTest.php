@@ -11,7 +11,10 @@ use App\Pasta\Entity\PastaSecao;
 use App\Pasta\Armazenamento\ChavesDePasta;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\FonteDeConteudo;
+use App\Entity\Notificacao;
 use App\Sync\Command\ReconciliarCommand;
+use App\Sync\Entity\TenantDriveConexao;
+use App\Sync\UseCase\MarcarDrivePrecisaReconectarUseCase;
 use App\Sync\Service\GoogleDriveClientFactoryInterface;
 use App\Tests\Factory\Auth\UserFactory;
 use App\Tests\Factory\Pasta\PastaFactory;
@@ -35,15 +38,145 @@ final class ReconciliarCommandTest extends KernelTestCase
 
     private const ROOT = 'ROOT'; // == GOOGLE_DRIVE_SHARED_DRIVE_ID no .env.test (commitado)
 
-    private function tester(FakeGoogleDriveClient $fake): CommandTester
+    /** @param array<int, FakeGoogleDriveClient> $porTenant */
+    private function tester(FakeGoogleDriveClient $fake, array $porTenant = []): CommandTester
     {
         // A fábrica de teste devolve o fake + raiz 'ROOT' para qualquer tenant (sem tocar o banco/OAuth).
         self::getContainer()->set(
             GoogleDriveClientFactoryInterface::class,
-            new FakeGoogleDriveClientFactory($fake, self::ROOT),
+            new FakeGoogleDriveClientFactory($fake, self::ROOT, $porTenant),
         );
 
         return new CommandTester((new Application(self::$kernel))->find('app:sync:reconciliar'));
+    }
+
+    /** Conexão ativa de verdade (a fábrica fake ignora o token; a marcação e o aviso leem esta linha). */
+    private function conexaoAtiva(object $tenant, object $quemConectou): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $conexao = new TenantDriveConexao($em->getReference(\App\Entity\Tenant\Tenant::class, $tenant->getId()));
+        $conexao->registrarCredenciais('blob-cifrado', 'dono@escritorio.com', 'drive', $em->getReference(\App\Entity\Auth\User::class, $quemConectou->getId()));
+        $conexao->definirRootFolder(self::ROOT);
+        $em->persist($conexao);
+        $em->flush();
+    }
+
+    /** Sem o 1º reconhecimento concluído, pasta nova não vai ao Drive (a trava do reconhecimento). */
+    private function reconhecimentoConcluido(object $tenant): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(TenantDriveConexao::class)->findOneBy(['tenant' => $tenant->getId()])->concluirReconhecimento();
+        $em->flush();
+    }
+
+    /** @return array{ativo: bool, avisos: int, falhas: int} */
+    private function estadoDaRecusa(object $tenant, object $quemConectou): array
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $conn = $em->getConnection();
+
+        return [
+            'ativo' => (bool) $conn->fetchOne('SELECT ativo FROM sync_drive_conexao WHERE tenant_id = :t', ['t' => $tenant->getId()]),
+            'avisos' => (int) $conn->fetchOne('SELECT COUNT(*) FROM notificacao WHERE tenant_id = :t AND usuario_id = :u AND tipo = :tipo AND url = :url', [
+                't' => $tenant->getId(), 'u' => $quemConectou->getId(), 'tipo' => MarcarDrivePrecisaReconectarUseCase::TIPO_NOTIFICACAO, 'url' => '/sync/drive/conexao',
+            ]),
+            'falhas' => (int) $conn->fetchOne('SELECT COUNT(*) FROM falha_agendada WHERE comando = :c', ['c' => 'app:sync:reconciliar --tenant-id=' . $tenant->getId()]),
+        ];
+    }
+
+    #[TestDox('o Google recusa o token: a rodada não falha, a conexão para e o escritório e o Master recebem um aviso só, mesmo rodando de novo')]
+    public function testRecusaDoTokenNaoDerrubaARodadaEAvisaUmaVez(): void
+    {
+        self::bootKernel();
+        $tenant = TenantFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
+        PastaFactory::createOne(['tenant' => $tenant, 'nup' => '555', 'nomeCliente' => 'RECUSA']);
+        $this->conexaoAtiva($tenant, $user);
+
+        $fake = new FakeGoogleDriveClient();
+        $fake->recusarToken();
+        $tester = $this->tester($fake);
+        $argumentos = ['--tenant-id' => (string) $tenant->getId(), '--usuario-id' => (string) $user->getId()];
+
+        $tester->execute($argumentos);
+
+        $tester->assertCommandIsSuccessful('a recusa de um escritório não pode virar falha da tarefa (alerta e e-mail por hora)');
+        self::assertStringContainsString('precisa reconectar', $tester->getDisplay());
+        self::assertSame(['ativo' => false, 'avisos' => 1, 'falhas' => 1], $this->estadoDaRecusa($tenant, $user));
+
+        $tester->execute($argumentos);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertSame(['ativo' => false, 'avisos' => 1, 'falhas' => 1], $this->estadoDaRecusa($tenant, $user), 'a segunda rodada não avisa de novo');
+    }
+
+    #[TestDox('dois escritórios na mesma rodada: o que teve o token recusado para, o outro continua enviando')]
+    public function testRecusaDeUmEscritorioNaoParaOOutro(): void
+    {
+        self::bootKernel();
+        $recusado = TenantFactory::createOne();
+        $saudavel = TenantFactory::createOne();
+        $user     = $this->usuarioDoEscritorio($recusado);
+        $outro    = $this->usuarioDoEscritorio($saudavel);
+        PastaFactory::createOne(['tenant' => $recusado, 'nup' => '777', 'nomeCliente' => 'RECUSADO']);
+        $pastaSaudavel = PastaFactory::createOne(['tenant' => $saudavel, 'nup' => '888', 'nomeCliente' => 'SAUDAVEL']);
+        $this->conexaoAtiva($recusado, $user);
+        $this->conexaoAtiva($saudavel, $outro);
+        $this->reconhecimentoConcluido($recusado);
+        $this->reconhecimentoConcluido($saudavel);
+
+        $morto = new FakeGoogleDriveClient();
+        $morto->recusarToken();
+        $vivo = new FakeGoogleDriveClient();
+        $tester = $this->tester($vivo, [(int) $recusado->getId() => $morto, (int) $saudavel->getId() => $vivo]);
+        $tester->execute(['--usuario-id' => (string) $user->getId()]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertSame(['ativo' => false, 'avisos' => 1, 'falhas' => 1], $this->estadoDaRecusa($recusado, $user));
+        self::assertSame(['ativo' => true, 'avisos' => 0, 'falhas' => 0], $this->estadoDaRecusa($saudavel, $outro));
+        $folderId = self::getContainer()->get(EntityManagerInterface::class)->getConnection()
+            ->fetchOne('SELECT drive_folder_id FROM pasta WHERE id = :id', ['id' => $pastaSaudavel->getId()]);
+        self::assertNotEmpty($folderId, 'a pasta do escritório saudável foi criada no Drive dele, depois da recusa do outro');
+    }
+
+    #[TestDox('sem --tenant-id (o jeito do agendador), a conexão marcada sai da rodada: nada é tentado até reconectar')]
+    public function testConexaoMarcadaSaiDaRodada(): void
+    {
+        self::bootKernel();
+        $tenant = TenantFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
+        $this->conexaoAtiva($tenant, $user);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(TenantDriveConexao::class)->findOneBy(['tenant' => $tenant->getId()])->marcarPrecisaReconectar();
+        $em->flush();
+
+        $fake = new FakeGoogleDriveClient();
+        $fake->recusarToken();
+        $tester = $this->tester($fake);
+        $tester->execute(['--usuario-id' => (string) $user->getId()]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertStringNotContainsString('Tenant ' . $tenant->getId() . ':', $tester->getDisplay());
+        self::assertSame(['ativo' => false, 'avisos' => 0, 'falhas' => 0], $this->estadoDaRecusa($tenant, $user));
+    }
+
+    #[TestDox('dry-run com o token recusado só avisa na saída: não marca a conexão nem avisa ninguém')]
+    public function testDryRunNaoMarca(): void
+    {
+        self::bootKernel();
+        $tenant = TenantFactory::createOne();
+        $user   = $this->usuarioDoEscritorio($tenant);
+        PastaFactory::createOne(['tenant' => $tenant, 'nup' => '556', 'nomeCliente' => 'SIMULA']);
+        $this->conexaoAtiva($tenant, $user);
+
+        $fake = new FakeGoogleDriveClient();
+        $fake->recusarToken();
+        $tester = $this->tester($fake);
+        $tester->execute(['--tenant-id' => (string) $tenant->getId(), '--usuario-id' => (string) $user->getId(), '--dry-run' => true]);
+
+        $tester->assertCommandIsSuccessful();
+        self::assertSame(['ativo' => true, 'avisos' => 0, 'falhas' => 0], $this->estadoDaRecusa($tenant, $user));
     }
 
     #[TestDox('pasta do sistema sem vínculo ganha pasta no Drive e grava o drive_folder_id')]

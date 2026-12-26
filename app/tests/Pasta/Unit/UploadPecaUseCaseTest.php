@@ -511,6 +511,67 @@ final class UploadPecaUseCaseTest extends TestCase
         self::assertSame([], $this->armazenamento->gravadas);
     }
 
+    /** @return iterable<string, array{string, string, string}> nome, conteúdo, MIME que fica */
+    public static function genericoQueOConteudoProva(): iterable
+    {
+        $ole = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1" . str_repeat("\0", 504);
+        yield 'DOCX' => ['contrato.docx', self::zip(['[Content_Types].xml' => '<Types><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>']), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        yield 'XLSX' => ['calculo.xlsx', self::zip(['[Content_Types].xml' => '<Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>']), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+        yield 'PPTX' => ['sustentacao.pptx', self::zip(['[Content_Types].xml' => self::TIPOS_PPTX]), 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
+        yield 'ODT'  => ['parecer.odt', self::odf('application/vnd.oasis.opendocument.text'), 'application/vnd.oasis.opendocument.text'];
+        yield 'PDF com bytes antes do cabeçalho' => ['peticao.pdf', str_repeat("\0", 20) . self::PDF, 'application/pdf'];
+        yield 'DOC' => ['parecer.doc', $ole, 'application/msword'];
+        yield 'XLS' => ['calculo.xls', $ole, 'application/vnd.ms-excel'];
+        yield 'PPT' => ['audiencia.ppt', $ole, 'application/vnd.ms-powerpoint'];
+        yield 'CSV em UTF-16' => ['clientes.csv', mb_convert_encoding("nome;valor\nJoão;2\n", 'UTF-16LE', 'UTF-8'), 'text/csv'];
+    }
+
+    #[DataProvider('genericoQueOConteudoProva')]
+    #[TestDox('Falha de 26/12: application/octet-stream com extensão de documento entra quando o conteúdo prova o tipo, gravado com a extensão')]
+    public function testOctetStreamComConteudoQueProvaEntra(string $nome, string $conteudo, string $mimeFinal): void
+    {
+        $this->em->expects($this->once())->method('flush');
+
+        $resultado = $this->useCase->executar($this->pasta, null, $this->upload('application/octet-stream', 2048, $nome, $conteudo), 'DEMAIS', null, null, $this->tenant);
+
+        self::assertSame($mimeFinal, $resultado->documento->getMimeType());
+        self::assertStringEndsWith('.' . pathinfo($nome, PATHINFO_EXTENSION), (string) $resultado->documento->getCaminhoArquivo());
+    }
+
+    #[TestDox('Falha de 26/12: application/octet-stream com .docx que não é pacote de Word é recusado antes de gravar')]
+    public function testOctetStreamComPacoteIncoerenteERecusado(): void
+    {
+        $this->em->expects($this->never())->method('flush');
+
+        try {
+            $this->useCase->executar($this->pasta, null, $this->upload('application/octet-stream', 2048, 'contrato.docx', self::zip(['[Content_Types].xml' => self::TIPOS_PPTX])), 'DEMAIS', null, null, $this->tenant);
+            self::fail('pacote de outro tipo com .docx não pode entrar');
+        } catch (\InvalidArgumentException $e) {
+            self::assertStringContainsString('o conteúdo não é um arquivo .docx válido', $e->getMessage());
+        }
+
+        self::assertSame([], $this->armazenamento->gravadas);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function binarioComExtensaoDeDocumento(): iterable
+    {
+        foreach (['peticao.pdf', 'parecer.doc', 'calculo.xls', 'notas.txt', 'clientes.csv', 'foto.jpg', 'arquivos.zip', 'dados.rtf'] as $nome) {
+            yield $nome => [$nome];
+        }
+    }
+
+    #[DataProvider('binarioComExtensaoDeDocumento')]
+    #[TestDox('Falha de 26/12: binário qualquer com extensão de documento segue recusado; a extensão sozinha não prova nada')]
+    public function testOctetStreamSemProvaSegueRecusado(string $nome): void
+    {
+        $this->em->expects($this->never())->method('flush');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Tipo de arquivo não permitido: application/octet-stream.');
+
+        $this->useCase->executar($this->pasta, null, $this->upload('application/octet-stream', 2048, $nome, "\x00\x01\x02\xFF" . str_repeat("\x00\x9C", 40)), 'DEMAIS', null, null, $this->tenant);
+    }
+
     #[TestDox('DOC-115: executável ou HTML com nome .odt seguem recusados — o MIME é do conteúdo, não da extensão')]
     public function testExecutavelEHtmlRenomeadosSeguemRecusados(): void
     {

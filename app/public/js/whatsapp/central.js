@@ -1443,7 +1443,8 @@
     ord: function () { return estado.ord; },
     verfim: function () { return estado.verfim; },
     prev: function () { return estado.prev; },
-    arq: function () { return estado.verArq; }
+    arq: function () { return estado.verArq; },
+    vercolab: function () { return !!window.BJWhatsappVerComo && window.BJWhatsappVerComo.ativo(); }
   };
   function abrirCfg() {
     const abrir = elCfgMenu.hidden;
@@ -1500,7 +1501,13 @@
     horario: function () { irParaConexao(); },
     conexao: function () { irParaConexao(); },
     importar: importarContatos,
-    exportar: function (b) { window.location.href = b.dataset.url; }
+    exportar: function (b) { window.location.href = b.dataset.url; },
+    // "Ver como colaborador" (F41, desenho L1308): a escolha do colaborador e a saída ficam em js/whatsapp/ver-como.js.
+    vercolab: function () {
+      if (window.BJWhatsappVerComo) {
+        window.BJWhatsappVerComo.alternar();
+      }
+    }
   };
   // Importar contatos (F34, desenho L1297): o confirm() com a declaração, depois a planilha; ela vai para a aba Envios,
   // que importa e mostra o resultado na nota. A última frase do confirm() do desenho (quem vem sem consentimento sai
