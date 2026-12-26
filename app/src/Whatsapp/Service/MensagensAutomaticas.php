@@ -27,9 +27,11 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * O disparo das mensagens automáticas da aba Conexão (C10, C11; spec whatsapp-api-oficial-1812.md, correção O7 e
  * decisão A9), chamado pelo recebimento da mensagem do cliente, na mesma transação.
  *
- * 1. Boas-vindas: na primeira mensagem do cliente no atendimento (reação não conta), se ligada; uma por atendimento.
+ * 1. Boas-vindas: na primeira mensagem do cliente no atendimento (reação não conta), se ligada; uma por atendimento e,
+ *    como a ausência, no máximo uma por contato a cada 24 horas (com um robô do outro lado, o Finalizar não vira laço).
  * 2. Aviso de ausência: se ligado e a mensagem chegou fora do horário, no fuso do escritório; uma vez por atendimento
- *    (a trilha guarda o atendimento, conferido com a corrente do escritório travada).
+ *    e no máximo uma por contato a cada 24 horas. A trilha guarda o atendimento e a hora; é lida primeiro sem trava, e
+ *    a corrente do escritório só é travada (e a trilha relida) quando a automática vai sair (B9).
  * 3. Nada sai para contato bloqueado, nem em resposta a uma reação. O descadastrado recebe: o descadastro só o tira
  *    dos envios em massa, a conversa individual segue (B15). A janela de 24 horas está aberta
  *    (o cliente acabou de escrever), então não dependem de modelo aprovado.
@@ -43,6 +45,8 @@ final readonly class MensagensAutomaticas
     public const BOAS_VINDAS = 'boas_vindas_enviada';
     public const AUSENCIA = 'ausencia_enviada';
     private const ESPERA_DA_SEGUNDA_MS = 3000;
+    /** No máximo uma automática de cada tipo por contato neste intervalo (auditoria de 18/12, M2). */
+    private const INTERVALO_POR_CONTATO = '24 hours';
 
     public function __construct(
         private ConfiguracaoDoWhatsappRepository $configuracoes,
@@ -82,8 +86,9 @@ final readonly class MensagensAutomaticas
     }
 
     /**
-     * Quais automáticas esta mensagem pede, com o modelo de texto de cada uma. A trilha é conferida antes da contagem:
-     * ela trava a corrente do escritório, e dois avisos ao mesmo tempo não enxergam os dois "ainda não".
+     * Quais automáticas esta mensagem pede, com o modelo de texto de cada uma. A trilha (que trava a corrente do
+     * escritório só quando a automática vai sair) é a última conferência: a contagem e o horário, que não travam, vêm
+     * antes. Uma de cada tipo por atendimento e, no máximo, uma de cada tipo por contato a cada 24 horas.
      *
      * @return array<string, string> modelo por ação da trilha
      */
@@ -91,14 +96,15 @@ final readonly class MensagensAutomaticas
     {
         $conversaId = (int) $conversa->getId();
         $atendimentoId = (int) $atendimento->getId();
+        $desde = \DateTimeImmutable::createFromInterface($this->relogio->now())->modify('-' . self::INTERVALO_POR_CONTATO);
         $enviar = [];
         if ($configuracao->isBoasVindasLigada()
-            && !$this->eventos->registrouNoAtendimento($tenant, $conversaId, self::BOAS_VINDAS, $atendimentoId)
-            && 1 === $this->mensagens->entradasNoAtendimento($atendimento)) {
+            && 1 === $this->mensagens->entradasNoAtendimento($atendimento)
+            && !$this->eventos->enviouAutomatica($tenant, $conversaId, self::BOAS_VINDAS, $atendimentoId, $desde)) {
             $enviar[self::BOAS_VINDAS] = $configuracao->getBoasVindasTexto();
         }
         if ($configuracao->isAusenciaLigada() && !$configuracao->estaNoHorario($momento)
-            && !$this->eventos->registrouNoAtendimento($tenant, $conversaId, self::AUSENCIA, $atendimentoId)) {
+            && !$this->eventos->enviouAutomatica($tenant, $conversaId, self::AUSENCIA, $atendimentoId, $desde)) {
             $enviar[self::AUSENCIA] = $configuracao->getAusenciaTexto();
         }
 

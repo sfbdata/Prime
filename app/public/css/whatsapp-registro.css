@@ -1,0 +1,73 @@
+/*
+   Registro de atendimento do WhatsApp (PR 2.6, telas). Desenho 22 (WhatsApp - VS 17.12.26): janelas de exportar e de
+   pacote (mdTem, L690-699), auditoria (L663-682); .waC :43, .waH :202, .waNota :205, .waB1/.waB2 :184-188,
+   .waRot :120, .waF :54, .waKpi(s) :37-44, .waAudT/H/L :122-124. Tudo sob `.wa-tela .wr` (a janela), sem vazar.
+*/
+.wa-tela .wr[hidden] { display: none; }
+.wa-tela .wr { position: fixed; inset: 0; background: rgba(8,24,34,.55); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 18px; font-family: Arial, Helvetica, sans-serif; color: #12242f; }
+.wa-tela .wr.wrAud { z-index: 201; }
+.wa-tela .wr .waC { background: #fff; border: 1px solid #d3dde4; border-radius: 3px; box-shadow: 0 1px 3px rgba(18,36,47,.06); }
+.wa-tela .wr .wrCaixa { width: min(520px, 100%); max-height: 86vh; overflow: auto; }
+.wa-tela .wr .wrCaixa.wrLarga { width: min(760px, 100%); max-height: 88vh; }
+.wa-tela .wr .waH { background: #0a6fa0; color: #fff; padding: 10px 14px; font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+.wa-tela .wr .wrCorpo { padding: 14px 16px; font-size: 13px; }
+.wa-tela .wr .wrCorpo.wrCorpoAud { padding: 13px 16px; }
+.wa-tela .wr .wrCorpo [hidden] { display: none; }
+.wa-tela .wr .wrSub { font-size: 13px; color: #5b7383; margin-bottom: 10px; }
+.wa-tela .wr .wrRodape { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; margin-top: 6px; }
+.wa-tela .wr .wrRodape.wrRodapeAud { margin-top: 10px; }
+.wa-tela .wr .waNota { font-size: 11.5px; color: #5b7383; }
+
+.wa-tela .wr .waB2 { height: 34px; padding: 0 12px; border: 1px solid #d3dde4; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wa-tela .wr .waB2:hover { border-color: #0a6fa0; color: #0a6fa0; }
+.wa-tela .wr .waB2:disabled { opacity: .45; cursor: not-allowed; }
+.wa-tela .wr .waB2:disabled:hover { border-color: #d3dde4; color: #12242f; }
+.wa-tela .wr .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-tela .wr .waB1:hover { background: #0b5f86; }
+.wa-tela .wr .waB1:disabled { opacity: .45; cursor: not-allowed; }
+.wa-tela .wr .waB2.wrItem { width: 100%; height: auto; padding: 9px 11px; text-align: left; margin-bottom: 7px; display: block; }
+.wa-tela .wr .wrItem .wrDesc { font-size: 12px; color: #5b7383; font-weight: normal; }
+
+/* Aviso (.waAviso do desenho, amarelo e vermelho) */
+.wa-tela .wr .waAviso { display: flex; gap: 9px; align-items: flex-start; background: #fff3cd; border: 1px solid #e0c36a; border-radius: 3px; padding: 9px 11px; font-size: 12.5px; color: #5a4100; margin: 0 0 8px; }
+.wa-tela .wr .waAviso i { font-size: 15px; }
+.wa-tela .wr .waAviso span { flex: 1; }
+.wa-tela .wr .waAviso.waAvisoRed { background: #fdecee; border-color: #f1c4c9; color: #7f1c23; }
+.wa-tela .wr .waAviso.waAvisoOk { background: #e8f5ee; border-color: #b8dec8; color: #1e7b45; }
+
+/* Escolha dos arquivos do pacote (.waRot) */
+.wa-tela .wr .wrLista { max-height: 260px; overflow: auto; margin: 0 0 6px; }
+.wa-tela .wr .waRot { display: flex; gap: 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid #f0f5f8; font-size: 13px; cursor: pointer; }
+.wa-tela .wr .waRot span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-tela .wr .wrContagem { margin: 0 0 8px; }
+
+/* Auditoria */
+.wa-tela .wr .wrAviso { display: flex; gap: 9px; align-items: flex-start; background: #e9f3fb; border: 1px solid #b7d6ea; border-radius: 5px; padding: 10px 12px; font-size: 13px; color: #0b3550; margin-bottom: 12px; }
+.wa-tela .wr .wrAviso > i { color: #0a6fa0; font-size: 15px; }
+.wa-tela .wr .wrAviso > span { flex: 1; }
+.wa-tela .wr .wrAviso b { display: block; margin-bottom: 2px; }
+.wa-tela .wr .wrChips { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.wa-tela .wr .wrChips > span:first-child { display: contents; }
+.wa-tela .wr .wrChips .wrQuem { flex: 1 1 160px; }
+.wa-tela .wr .waF { border: 1px solid #d3dde4; background: #fff; color: #34505f; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.wa-tela .wr .waF:hover { border-color: #0a6fa0; color: #0a6fa0; }
+.wa-tela .wr .waF.waFOn { background: #0a6fa0; border-color: #0a6fa0; color: #fff; }
+.wa-tela .wr .waKpis { display: flex; gap: 0; flex-wrap: wrap; margin: 0 0 10px; }
+.wa-tela .wr .waKpis.wrKpis { border-top: 1px solid #eef3f6; border-bottom: 1px solid #eef3f6; margin-bottom: 12px; }
+.wa-tela .wr .waKpi { flex: 1 1 170px; padding: 6px 14px; border: 0; border-right: 1px solid #e6edf2; border-bottom: 2px solid transparent; background: #fff; font: inherit; text-align: left; cursor: default; min-width: 0; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; overflow: hidden; }
+.wa-tela .wr .waKpi:last-child { border-right: 0; }
+.wa-tela .wr .waKpi > i { font-size: 13px; }
+.wa-tela .wr .waKpiV { font-size: 16px; font-weight: bold; color: #0b3550; line-height: 1.3; }
+.wa-tela .wr .waKpiR { font-size: 12px; color: #5b7383; overflow: hidden; text-overflow: ellipsis; }
+.wa-tela .wr .wrVazio { padding: 14px 0; }
+.wa-tela .wr .waAudT { font-size: 12.5px; }
+.wa-tela .wr .waAudH { display: flex; gap: 8px; font-size: 11px; letter-spacing: .4px; text-transform: uppercase; color: #5b7383; border-bottom: 1px solid #e6edf2; padding: 5px 4px; font-weight: bold; }
+.wa-tela .wr .waAudL { display: flex; gap: 8px; border-bottom: 1px solid #f0f5f8; padding: 6px 4px; align-items: flex-start; }
+.wa-tela .wr .wrCQuando { width: 88px; }
+.wa-tela .wr .wrCQuem { width: 140px; }
+.wa-tela .wr .wrCTexto { flex: 1; }
+.wa-tela .wr .waAudL .wrCQuando { color: #5b7383; white-space: nowrap; }
+.wa-tela .wr .waAudL .wrCQuem { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-tela .wr .waAudL .wrCTexto { min-width: 0; }
+.wa-tela .wr .waAudL .wrCTexto i { font-size: 12px; margin-right: 6px; }
+.wa-tela .wr .wrRod { margin-top: 12px; }
