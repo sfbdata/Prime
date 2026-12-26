@@ -1442,7 +1442,8 @@
     ord: function () { return estado.ord; },
     verfim: function () { return estado.verfim; },
     prev: function () { return estado.prev; },
-    arq: function () { return estado.verArq; }
+    arq: function () { return estado.verArq; },
+    vercolab: function () { return !!window.BJWhatsappVerComo && window.BJWhatsappVerComo.ativo(); }
   };
   function abrirCfg() {
     const abrir = elCfgMenu.hidden;
@@ -1492,7 +1493,13 @@
     etq: function () { abrirModal('etq'); },
     rap: function () { abrirModal('rap'); },
     horario: function () { irParaConexao(); },
-    conexao: function () { irParaConexao(); }
+    conexao: function () { irParaConexao(); },
+    // "Ver como colaborador" (F41, desenho L1308): a escolha do colaborador e a saída ficam em js/whatsapp/ver-como.js.
+    vercolab: function () {
+      if (window.BJWhatsappVerComo) {
+        window.BJWhatsappVerComo.alternar();
+      }
+    }
   };
   function irParaConexao() {
     const aba = $('[data-aba="con"]');
