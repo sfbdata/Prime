@@ -8,6 +8,7 @@ use App\AssinaturaEletronica\Exception\AcaoRecusada;
 use App\AssinaturaEletronica\Service\ConferenciaDePdf\LimitesDaConferencia;
 use App\AssinaturaEletronica\Service\ResultadoDoPdfAssinado;
 use App\Shared\Http\NomeSeguroDeArquivo;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
@@ -35,7 +36,11 @@ final readonly class PdfAssinadoEnviado
     /** @throws AcaoRecusada `ilegivel`: upload que falhou, que não é PDF ou que passa de 20 MB */
     public static function de(UploadedFile $pdf): self
     {
-        if (!$pdf->isValid() || (int) $pdf->getSize() > LimitesDaConferencia::PDF_MAXIMO_EM_BYTES || $pdf->getMimeType() !== self::TIPO_DO_PDF) {
+        if (
+            !$pdf->isValid()
+            || (int) $pdf->getSize() > LimitesDaConferencia::PDF_MAXIMO_EM_BYTES
+            || ConferenteDeTipoDeArquivo::tipoDoArquivo($pdf->getPathname(), $pdf->getMimeType() ?? '', $pdf->getClientOriginalName()) !== self::TIPO_DO_PDF
+        ) {
             throw new AcaoRecusada(ResultadoDoPdfAssinado::chave(ResultadoDoPdfAssinado::ILEGIVEL));
         }
         $bytes = $pdf->getContent();

@@ -138,6 +138,25 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertStringContainsString("raiz.addEventListener('wa-ev:importar'", $envios, 'a aba Envios recebe a planilha da engrenagem');
     }
 
+    #[TestDox('Pré-carregamento (A10, C33): texto de cache no topo (F07) e o splash pronto para a variante rápida')]
+    public function testTopoESplashDoPreCarregamento(): void
+    {
+        $tela = $this->tela($this->usuario(primario: false));
+
+        $cache = $tela->filter('.wa-tela > .waTopo > span.waCache[data-wa-cache]');
+        self::assertCount(1, $cache);
+        self::assertSame('Caixa carregada na entrada do sistema', $cache->text());
+        self::assertSame('Caixa carregada na entrada do sistema', $cache->attr('data-texto'));
+        self::assertSame(' · atualizada às {hora}', $cache->attr('data-atualizada'));
+        self::assertSame('A caixa é carregada no login e atualizada em segundo plano. Não existe a sincronização com o aparelho que o WhatsApp Web precisa fazer a cada abertura.', $cache->attr('data-tip'));
+
+        $splash = $tela->filter('[data-whatsapp-central] > .waLoad.waLoadLento');
+        self::assertCount(1, $splash, 'o lento é o padrão; o rápido é decidido no navegador');
+        self::assertSame('Conversas já carregadas na entrada do sistema', $splash->attr('data-texto-rapido'));
+        self::assertSame('Carregando as conversas do escritório', $splash->filter('.waLoadT > span[data-load-txt]')->text());
+        self::assertCount(1, $tela->filter('#bjWhatsappPrecarga'), 'a central também define o window.BJWA');
+    }
+
     #[TestDox('Colaborador: a engrenagem só com os itens de todos e sem os controles de editar resposta rápida')]
     public function testColaborador(): void
     {

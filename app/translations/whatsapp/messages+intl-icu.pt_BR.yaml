@@ -2,6 +2,11 @@
 # Textos literais do desenho. Spec: docs/specs/whatsapp-api-oficial-1812.md.
 whatsapp:
     titulo: WhatsApp
+    # Topo do módulo, F07 (desenho L271, C33): a hora vem do pré-carregamento (A10).
+    topo:
+        cache: Caixa carregada na entrada do sistema
+        cache_atualizada: ' · atualizada às {hora}'
+        cache_dica: A caixa é carregada no login e atualizada em segundo plano. Não existe a sincronização com o aparelho que o WhatsApp Web precisa fazer a cada abertura.
     # Tela "Conectar WhatsApp" (`semLigar`): F11, F12, F13 e os quatro termos de C02.
     conectar:
         titulo: Conecte seu WhatsApp ao BlueJus

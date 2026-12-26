@@ -37,11 +37,13 @@
      data-url-ver-como-colaboradores="{{ central.urlVerComoColaboradores }}"
      data-url-ver-como-sair="{{ central.urlVerComoSair }}">
 
-    <div class="waLoad waLoadLento" aria-live="polite">
+    {# Splash (C33): o lento é o padrão; com a caixa carregada na entrada do sistema há menos de 1 h (precarga.js), o
+       central.js troca para o rápido (waLoadRap, some em 0,9 s) e para o texto de data-texto-rapido. #}
+    <div class="waLoad waLoadLento" aria-live="polite" data-texto-rapido="Conversas já carregadas na entrada do sistema">
         <div class="waLoadIc"><i class="bi bi-whatsapp"></i></div>
         <div class="waLoadN"><span>BlueJus</span><span>WhatsApp</span></div>
         <div class="waLoadBar"><i></i></div>
-        <div class="waLoadT"><i class="bi bi-shield-lock"></i>Carregando as conversas do escritório</div>
+        <div class="waLoadT"><i class="bi bi-shield-lock"></i><span data-load-txt>Carregando as conversas do escritório</span></div>
     </div>
 
     <nav class="waAbas waAbasL">
