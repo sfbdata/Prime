@@ -10,6 +10,7 @@ use App\Shared\Armazenamento\ArquivoTemporarioPossuido;
 use App\Shared\Armazenamento\DiretorioTemporarioPrivado;
 use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Armazenamento\NovoArquivo;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -83,7 +84,9 @@ final class FonteDeUploadHttp
      * Confere o upload e lê o que precisa ser lido antes de mover.
      *
      * A extensão é `guessExtension() ?? 'bin'` — exatamente o que o `ArquivoStorageService::salvar()`
-     * usava. É adivinhada do **conteúdo**, nunca do nome enviado pelo cliente. `NovoArquivo` ainda
+     * usava. É adivinhada do **conteúdo**, nunca do nome enviado pelo cliente, com uma exceção: quando o
+     * finfo devolve um genérico e o conteúdo prova o tipo da extensão do nome
+     * ({@see ConferenteDeTipoDeArquivo::tipoProvado()}), vale a extensão do nome. `NovoArquivo` ainda
      * a saneia (D8).
      *
      * @param string|null $diretorioTemporario onde o upload espera a gravação; o padrão é o
@@ -103,7 +106,12 @@ final class FonteDeUploadHttp
             throw new FileException($arquivo->getErrorMessage());
         }
 
-        return new self($arquivo, $arquivo->guessExtension() ?? 'bin', $diretorioTemporario);
+        // O tipo genérico que o conteúdo prova para a extensão do nome (o .docx que o finfo lê como
+        // `application/octet-stream`) é gravado com ela, não como .bin.
+        $extensao = ConferenteDeTipoDeArquivo::extensao($arquivo->getClientOriginalName());
+        $provado = ConferenteDeTipoDeArquivo::tipoProvado($arquivo->getPathname(), $arquivo->getMimeType() ?? '', $extensao);
+
+        return new self($arquivo, $provado !== null ? $extensao : ($arquivo->guessExtension() ?? 'bin'), $diretorioTemporario);
     }
 
     /**
