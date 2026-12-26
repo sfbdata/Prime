@@ -8,6 +8,7 @@ use App\Shared\Armazenamento\AreaTemporariaPrivada;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Armazenamento\FonteDeConteudo;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use App\TrabalhoExterno\Armazenamento\ChavesDeTrabalhoExterno;
 use App\TrabalhoExterno\Enum\TipoArquivoDoCurriculo;
 use App\TrabalhoExterno\Exception\DadosInvalidos;
@@ -43,7 +44,7 @@ final class ArmazenadorDeArquivosDoCurriculo
         if ($tamanho > $tipo->limiteEmBytes()) {
             throw new DadosInvalidos($tipo->mensagemDeTamanho());
         }
-        $mime = strtolower((string) (new \finfo(\FILEINFO_MIME_TYPE))->file($arquivo->getPathname()));
+        $mime = strtolower(ConferenteDeTipoDeArquivo::tipoDoArquivo($arquivo->getPathname(), (string) (new \finfo(\FILEINFO_MIME_TYPE))->file($arquivo->getPathname()), $arquivo->getClientOriginalName()));
         $extensao = $tipo->tiposAceitos()[$mime] ?? throw new DadosInvalidos($tipo->mensagemDeTipo());
 
         if ($tipo === TipoArquivoDoCurriculo::Foto) {
