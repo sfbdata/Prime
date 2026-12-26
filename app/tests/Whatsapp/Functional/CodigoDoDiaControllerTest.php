@@ -132,7 +132,7 @@ final class CodigoDoDiaControllerTest extends JusPrimeWebTestCase
         self::assertStringNotContainsString(static::getContainer()->get(CodigoDoDia::class)->deHoje($this->escritorio), (string) $this->client->getResponse()->getContent());
     }
 
-    #[TestDox('modal F120 pronto: textos do desenho, arranjo por filho direto, nada dos botões que ficam para depois, e sem o código no HTML')]
+    #[TestDox('modal F120 pronto: textos do desenho, arranjo por filho direto, os dois envios na conversa, nada dos avisos do 5.2, e sem o código no HTML')]
     public function testModalDoDesenho(): void
     {
         $this->entrar($this->usuario('sistema', false));
@@ -153,9 +153,11 @@ final class CodigoDoDiaControllerTest extends JusPrimeWebTestCase
             ['Quem foi abordado denuncia no próprio aparelho', 'Denúncia de marca, feita pelo escritório', 'Aviso aos clientes'],
             $modal->filter('.wa-seg-roteiro > .waRot > .wa-seg-passo > b')->each(static fn (Crawler $b): string => $b->text()),
         );
-        self::assertSame('Fechar', trim($modal->filter('.wa-seg-corpo > .waLin.wa-seg-rodape > button.waB2')->text()));
+        self::assertSame('Fechar', trim($modal->filter('.wa-seg-corpo > .waLin.wa-seg-rodape > button.waB2[data-wa-seg-fechar]')->text()));
+        self::assertSame('Enviar nesta conversa', trim($modal->filter('[data-wa-seg-resultado] > .waLin > button.waB1[data-wa-seg-enviar]')->text()));
+        self::assertSame('Enviar aviso ao cliente', trim($modal->filter('.wa-seg-corpo > .waLin.wa-seg-rodape > button.waB2[data-wa-seg-aviso]')->text()));
         self::assertSame('', $modal->filter('[data-wa-seg-codigo]')->text(), 'o código vem do servidor a cada abertura');
-        foreach (['Enviar nesta conversa', 'Enviar aviso ao cliente', 'Avisar meus clientes', 'Avisar toda a base'] as $depois) {
+        foreach (['Avisar meus clientes', 'Avisar toda a base'] as $depois) {
             self::assertStringNotContainsString($depois, $modal->html());
         }
         self::assertCount(0, $modal->filter('.modal, .card, .btn'));
