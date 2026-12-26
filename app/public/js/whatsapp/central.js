@@ -1455,6 +1455,7 @@
     const fim = !!estado.conv.finalizada;
     rotular($('[data-keb="finalizar"]'), fim ? 'Reabrir atendimento' : 'Finalizar atendimento');
     $('[data-keb="finalizar"]').hidden = deOutra(estado.conv);
+    $('[data-keb="exportar"]').hidden = !temRegistro();
     mostrarMenu(elKebMenu, elKebCapt, elKebAbrir, true);
   }
 
@@ -1475,10 +1476,30 @@
     const travada = deOutra(c);
     ['assumir', 'transferir', 'finalizar'].forEach(function (k) { elCvMenu.querySelector('[data-cv="' + k + '"]').hidden = travada; });
     elCvMenu.querySelector('[data-cv="arquivar"]').hidden = travada && !c.arquivada;
+    elCvMenu.querySelector('[data-cv="exportar"]').hidden = !temRegistro();
     const menu = elCvMenu.querySelector('.waMenuCv');
     menu.style.left = Math.min(x, Math.max(10, window.innerWidth - 282)) + 'px';
     menu.style.top = Math.min(y, Math.max(10, window.innerHeight - 330)) + 'px';
     elCvMenu.hidden = false;
+  }
+  // Exportar conversa (desenho keb L1480 e cvMenuItens L1437): abre a janela do registro (PR 2.6, registro.js).
+  // O servidor grava a nota na conversa; ao concluir, a conversa e a lista recarregam para mostrá-la.
+  function temRegistro() {
+    return !!(window.BJWhatsappRegistro && typeof window.BJWhatsappRegistro.exportar === 'function');
+  }
+  function exportarConversa(id) {
+    if (!temRegistro()) {
+      return;
+    }
+    window.BJWhatsappRegistro.exportar(id).then(function (r) {
+      if (!r) {
+        return;
+      }
+      if (estado.selId === id) {
+        carregarConversa(id);
+      }
+      carregarLista();
+    }).catch(function () { /* a janela já mostrou o erro */ });
   }
   function acaoDoCvMenu(item) {
     const id = cvId;
@@ -1497,6 +1518,10 @@
       case 'etiquetas':
         abrir(id);
         abrirModal(item === 'transferir' ? 'trans' : 'etq');
+        break;
+      case 'exportar':
+        abrir(id);
+        exportarConversa(id);
         break;
       default: break;
     }
@@ -1945,6 +1970,10 @@
       const c = estado.conv;
       fecharMenus();
       if (!c) {
+        return;
+      }
+      if (b.dataset.keb === 'exportar') {
+        exportarConversa(c.id);
         return;
       }
       executarAcao(c.id, b.dataset.keb === 'finalizar' ? (c.finalizada ? 'reabrir' : 'finalizar') : 'nao-lida');
