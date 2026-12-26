@@ -7,7 +7,9 @@ namespace App\Tests\Inteligencia\Functional;
 use App\Inteligencia\Contexto\MontadorDeContextoDaPasta;
 use App\Inteligencia\Contexto\MontadorDeContextoDoPush;
 use App\Inteligencia\Controller\ConfiguracaoController;
+use App\Inteligencia\DTO\ConversaDoWhatsappParaAIa;
 use App\Inteligencia\Enum\Agente;
+use App\Inteligencia\Prompt\PromptDaConversaDoWhatsapp;
 use App\Inteligencia\Prompt\PromptDoAgente;
 use App\Inteligencia\Prompt\PromptResumoDoPush;
 use App\Pasta\Entity\PrioridadePasta;
@@ -15,6 +17,7 @@ use App\Tests\Functional\JusPrimeWebTestCase;
 use App\Tests\Inteligencia\Support\CriaFixturesInteligenciaTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -120,6 +123,14 @@ final class AvisoDeEnvioCobreOContextoTest extends JusPrimeWebTestCase
         }
         $pedidoDoPush = (new PromptResumoDoPush())->montar($contextoDoPush, 'Resumo da análise anterior.');
         $tagsEnviadas = array_merge($tagsEnviadas, $this->tagsDe($pedidoDoPush->textoDoUsuario()));
+
+        // ---- Perguntar ao Claude do WhatsApp (PR 2.7): contato e conversa ---------------------
+        $conversa = new ConversaDoWhatsappParaAIa(1, 'Maria', [['de' => 'contato', 'quando' => '18/12/2026 10:00', 'texto' => 'Olá']], null);
+        $pedidoDoWhatsapp = (new PromptDaConversaDoWhatsapp(new NativeClock()))->montar($conversa, 'Resuma');
+        // A <pergunta> é o texto que a própria pessoa digitou na hora, não dado do escritório: o aviso não a cita.
+        $tagsDoWhatsapp = array_values(array_diff($this->tagsDe($pedidoDoWhatsapp->textoDoUsuario()), ['pergunta']));
+        self::assertContains('conversa_whatsapp', $tagsDoWhatsapp, 'sanidade: o bloco <conversa_whatsapp> sai no prompt do WhatsApp');
+        $tagsEnviadas = array_merge($tagsEnviadas, $tagsDoWhatsapp);
 
         // ---- Cada bloco que sai tem menção -------------------------------------------------
         $tagsEnviadas = array_values(array_unique($tagsEnviadas));

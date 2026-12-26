@@ -37,6 +37,8 @@ final class NeutralizadorDeConteudo
         'prazos_e_metas',
         // Importar pastas em lote (etapa 2): a árvore de nomes de pasta e arquivo do computador.
         'arvore_do_lote',
+        // "Perguntar ao Claude" no WhatsApp (PR 2.7): o primeiro nome do contato e as mensagens da conversa aberta.
+        'contato', 'conversa_whatsapp',
     ];
 
     /** Controle C0/C1 (menos \t \n \r, que viram espaço depois), zero-width, bidi e BOM. */

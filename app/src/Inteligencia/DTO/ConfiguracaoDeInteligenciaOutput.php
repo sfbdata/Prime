@@ -33,6 +33,8 @@ final readonly class ConfiguracaoDeInteligenciaOutput
         public int $gastoMesCentavos = 0,
         /** O aceite já cobre a leitura de documentos (PR F)? Falso = a tela pede a renovação. */
         public bool $aceiteCobreDocumentos = false,
+        /** O aceite já cita as conversas do WhatsApp (PR 2.7)? Falso = a tela pede a renovação. */
+        public bool $aceiteCobreConversasDoWhatsapp = false,
     ) {
     }
 
@@ -63,6 +65,7 @@ final readonly class ConfiguracaoDeInteligenciaOutput
             orcamentoMensalCentavos: $configuracao?->getOrcamentoMensalCentavos(),
             gastoMesCentavos: $gastoMesCentavos,
             aceiteCobreDocumentos: $configuracao?->aceiteCobreDocumentos() ?? false,
+            aceiteCobreConversasDoWhatsapp: $configuracao?->aceiteCobreConversasDoWhatsapp() ?? false,
         );
     }
 

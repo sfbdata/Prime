@@ -43,9 +43,11 @@ final class TabelaDeAbaEChave
     private const CLIENTES = ['clientes'];
     private const AGENDA = ['agenda'];
     private const TAREFAS = ['tarefas'];
+    private const WHATSAPP = ['whatsapp'];
     private const NENHUM = [];
 
     private const EXPEDIENTES = ['expedientes'];
+    private const CHAVE_WHATSAPP = ['whatsapp'];
     private const NENHUMA = [];
 
     private const DADOS = [AbaDaPasta::Dados];
@@ -264,6 +266,16 @@ final class TabelaDeAbaEChave
             'status' => ['modulos' => self::AGENDA, 'abas' => [], 'chaves' => self::NENHUMA],
             'avisar' => ['modulos' => self::AGENDA, 'abas' => [], 'chaves' => self::NENHUMA],
         ],
+
+        // WhatsApp (6.10, PR 2.8): módulo `whatsapp`, nenhuma aba (a conversa não é tela da pasta) e a chave `whatsapp` do
+        // Master. O `PortaoDasConversasParaAIa` confere de novo a chave e o módulo, mais a liberação do escritório e a B5.
+        'ler_conversas' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'ler_conversa' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'buscar_mensagens' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'resumir_atendimento' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'rascunhar_resposta' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'registrar_nota_interna' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
+        'enviar_mensagem' => [self::UNICA => ['modulos' => self::WHATSAPP, 'abas' => [], 'chaves' => self::CHAVE_WHATSAPP]],
 
         // Confirmação (6.7): vale a linha da ação confirmada, conferida de novo ao executar.
         'confirmar_acao' => [

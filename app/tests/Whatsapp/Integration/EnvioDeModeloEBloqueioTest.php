@@ -40,8 +40,11 @@ use App\Whatsapp\Service\TrilhaDoWhatsapp;
 use App\Whatsapp\UseCase\BloquearContatoDoWhatsappUseCase;
 use App\Whatsapp\UseCase\EnviarModeloDoWhatsappUseCase;
 use App\Whatsapp\UseCase\RegistrarDescadastroDoWhatsappUseCase;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -96,6 +99,11 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         self::assertNotNull($evento);
         self::assertSame(CategoriaDaTrilha::Envio, $evento->getCategoria());
         self::assertStringNotContainsString('Ana', (string) json_encode($evento->getDados()));
+        // A conversa sobe na lista da central com o texto preenchido, como na resposta de texto.
+        $this->em->refresh($conversa);
+        self::assertSame('Olá, Ana. Sua audiência é em 20/12.', $conversa->getUltimaMensagemResumo());
+        self::assertEquals($mensagem->getCriadaEm(), $conversa->getUltimaMensagemEm());
+        self::assertFalse($conversa->isNaoRespondida());
     }
 
     #[TestDox('Fora da janela, o modelo aprovado ainda sai: é ele que reabre a conversa')]
@@ -119,6 +127,73 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
 
         $this->assertRecusado(MotivoDaRecusaDoEnvio::CotaEsgotada, fn () => $this->enviar()->executar($usuario, $this->tenant, (int) $this->conversa('-3 days', '5561999990002')->getId(), (int) $modelo->getId(), ['Bia', '21/12']));
         self::assertCount(1, $this->meta->modelosEnviados);
+    }
+
+    #[TestDox('B5: a vaga da cota é conferida de novo sob a trava; um envio que entrou antes dela ocupa a última vaga e este recusa sem gravar')]
+    public function testCotaConferidaDentroDaTrava(): void
+    {
+        $this->conexao->atualizarDaMeta('Escritório', 'GREEN', 1, false);
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        $usuario = $this->colaboradorDe($this->tenant);
+        $conversa = $this->conversa('-3 days', '5561999990001');
+        $outra = $this->conversa('-3 days', '5561999990002');
+        // O envio concorrente grava a pendente dele depois da primeira conferência da guarda e antes da trava: o gancho
+        // roda quando o UseCase lê a conexão para chamar a Meta, entre uma coisa e outra.
+        $concorrente = function () use ($outra, $modelo, $usuario): void {
+            $this->em->persist(MensagemDoWhatsapp::modeloEnviado($outra, null, $modelo, 'Olá, Bia.', $usuario, $this->relogio->now()));
+            $this->em->flush();
+        };
+
+        $this->assertRecusado(MotivoDaRecusaDoEnvio::CotaEsgotada, fn () => $this->enviar($this->conexaoAtiva($concorrente))->executar($usuario, $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']));
+
+        self::assertSame([], $this->meta->modelosEnviados);
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM whatsapp_mensagem WHERE conversa_id = ?', [$conversa->getId()]), 'a recusa dentro da trava não grava a pendente');
+    }
+
+    #[TestDox('B5: o envio de modelo espera a trava da cota do escritório antes de gravar a pendente')]
+    public function testEnvioEsperaATravaDaCota(): void
+    {
+        $conversa = $this->conversa('-3 days');
+        $modelo = $this->modelo(SituacaoDoModelo::Aprovado);
+        $usuario = $this->colaboradorDe($this->tenant);
+        $parametros = array_intersect_key($this->em->getConnection()->getParams(), array_flip(['driver', 'host', 'port', 'dbname', 'user', 'password', 'charset', 'serverVersion']));
+        $fora = DriverManager::getConnection($parametros);
+        try {
+            // Outro envio do mesmo escritório segura a trava (de sessão, para a conexão de fora não precisar de transação).
+            $fora->executeQuery('SELECT pg_advisory_lock(?, ?)', [MensagemDoWhatsappRepository::CLASSE_TRAVA_DA_COTA, $this->tenant->getId()]);
+            $this->em->getConnection()->executeStatement("SET LOCAL lock_timeout = '400ms'");
+
+            try {
+                $this->enviar()->executar($usuario, $this->tenant, (int) $conversa->getId(), (int) $modelo->getId(), ['Ana', '20/12']);
+                self::fail('o envio passou sem esperar a trava da cota');
+            } catch (DriverException $erro) {
+                self::assertSame('55P03', $erro->getSQLState(), 'só o lock_not_available prova que o envio esperou a trava');
+            }
+        } finally {
+            $fora->executeQuery('SELECT pg_advisory_unlock_all()');
+            $fora->close();
+        }
+        self::assertSame([], $this->meta->chamadas);
+        self::assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM whatsapp_mensagem WHERE conversa_id = ? AND direcao = ?', [$conversa->getId(), 'saida']));
+    }
+
+    #[TestDox('B5: a trava da cota segura só o escritório dela, até o fim da transação')]
+    public function testTravaDaCotaPorEscritorio(): void
+    {
+        $repositorio = static::getContainer()->get(MensagemDoWhatsappRepository::class);
+        $conexao = $this->em->getConnection();
+        $outra = DriverManager::getConnection(array_intersect_key($conexao->getParams(), array_flip(['driver', 'host', 'port', 'dbname', 'user', 'password', 'charset', 'serverVersion'])));
+        try {
+            $conexao->beginTransaction();
+            $repositorio->travarACotaDoEscritorio($this->tenant);
+            self::assertFalse((bool) $outra->fetchOne('SELECT pg_try_advisory_lock(?, ?)', [MensagemDoWhatsappRepository::CLASSE_TRAVA_DA_COTA, $this->tenant->getId()]), 'outra conexão não pega a trava do mesmo escritório');
+            self::assertTrue((bool) $outra->fetchOne('SELECT pg_try_advisory_lock(?, ?)', [MensagemDoWhatsappRepository::CLASSE_TRAVA_DA_COTA, (int) $this->tenant->getId() + 1_000_000]), 'outro escritório não espera');
+            $conexao->rollBack();
+            self::assertTrue((bool) $outra->fetchOne('SELECT pg_try_advisory_lock(?, ?)', [MensagemDoWhatsappRepository::CLASSE_TRAVA_DA_COTA, $this->tenant->getId()]), 'o fim da transação solta a trava');
+        } finally {
+            $outra->executeQuery('SELECT pg_advisory_unlock_all()');
+            $outra->close();
+        }
     }
 
     #[TestDox('Modelo que a Meta ainda não aprovou não sai, e nada fica gravado')]
@@ -402,9 +477,31 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         return new GuardaDeEnvioDoWhatsapp($c->get(MensagemDoWhatsappRepository::class), $c->get(ConexaoWhatsappRepository::class), $this->relogio);
     }
 
-    private function conexaoAtiva(): ConexaoAtivaDoWhatsapp
+    /** @param (\Closure(): void)|null $aoLer roda uma vez, quando o UseCase lê a conexão (simula o que acontece entre a guarda e a trava) */
+    private function conexaoAtiva(?\Closure $aoLer = null): ConexaoAtivaDoWhatsapp
     {
-        return new ConexaoAtivaDoWhatsapp(static::getContainer()->get(ConexaoWhatsappRepository::class), self::cofreDeTeste());
+        $repositorio = static::getContainer()->get(ConexaoWhatsappRepository::class);
+        if (null !== $aoLer) {
+            $repositorio = new class(static::getContainer()->get('doctrine'), $aoLer) extends ConexaoWhatsappRepository {
+                public function __construct(ManagerRegistry $registry, private ?\Closure $aoLer)
+                {
+                    parent::__construct($registry);
+                }
+
+                public function doEscritorio(Tenant $tenant): ?ConexaoWhatsapp
+                {
+                    $aoLer = $this->aoLer;
+                    $this->aoLer = null;
+                    if (null !== $aoLer) {
+                        $aoLer();
+                    }
+
+                    return parent::doEscritorio($tenant);
+                }
+            };
+        }
+
+        return new ConexaoAtivaDoWhatsapp($repositorio, self::cofreDeTeste());
     }
 
     private function trilha(): TrilhaDoWhatsapp
@@ -412,11 +509,11 @@ final class EnvioDeModeloEBloqueioTest extends KernelTestCase
         return static::getContainer()->get(TrilhaDoWhatsapp::class);
     }
 
-    private function enviar(): EnviarModeloDoWhatsappUseCase
+    private function enviar(?ConexaoAtivaDoWhatsapp $conexao = null): EnviarModeloDoWhatsappUseCase
     {
         $c = static::getContainer();
 
-        return new EnviarModeloDoWhatsappUseCase($this->em, $c->get(ConversaDoWhatsappRepository::class), $c->get(ModeloDoWhatsappRepository::class), $this->conexaoAtiva(), $this->meta, $this->guarda(), $this->trilha(), $this->relogio);
+        return new EnviarModeloDoWhatsappUseCase($this->em, $c->get(ConversaDoWhatsappRepository::class), $c->get(ModeloDoWhatsappRepository::class), $conexao ?? $this->conexaoAtiva(), $this->meta, $this->guarda(), $this->trilha(), $this->relogio);
     }
 
     private function bloqueio(): BloquearContatoDoWhatsappUseCase

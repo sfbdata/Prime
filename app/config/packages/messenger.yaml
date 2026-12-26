@@ -70,6 +70,9 @@ framework:
             App\Whatsapp\Message\ProcessarAvisoDaMeta: whatsapp
             App\Whatsapp\Message\BaixarMidiaDoWhatsapp: whatsapp
             App\Whatsapp\Message\EnviarMensagemDoWhatsapp: whatsapp
+            # Envio em massa (PR 3.1): o início do agendado e cada contato da fila, com o ritmo da DelayStamp.
+            App\Whatsapp\Message\IniciarCampanhaDoWhatsapp: whatsapp
+            App\Whatsapp\Message\EnviarDestinoDaCampanha: whatsapp
 
 # Nos testes: transport em memória — nada toca o banco de fila nem o Drive; o dispatch é inspecionável.
 when@test:

@@ -22,4 +22,9 @@ enum TipoDeAnalise: string
      * sem pasta; o alvo é {@see \App\Inteligencia\Entity\AnaliseDeInteligencia::ALVO_IMPORTACAO_LOTE}.
      */
     case AgrupamentoDoLote = 'agrupamento_lote';
+    /**
+     * "Perguntar ao Claude" na conversa do WhatsApp (PR 2.7, spec whatsapp-api-oficial-1812, B12): síncrono, sem pasta;
+     * o alvo é {@see \App\Inteligencia\Entity\AnaliseDeInteligencia::ALVO_CONVERSA_WHATSAPP}.
+     */
+    case PerguntaDoWhatsapp = 'pergunta_whatsapp';
 }

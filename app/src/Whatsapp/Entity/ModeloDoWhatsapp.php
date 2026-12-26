@@ -150,7 +150,7 @@ class ModeloDoWhatsapp implements TenantAware, Auditavel
         array $componentes,
         \DateTimeImmutable $agora,
     ): self {
-        $modelo = new self($tenant, $nome, $idioma, $categoria, $situacao, $corpo, null, $agora);
+        $modelo = new self($tenant, $nome, $idioma, $categoria, $situacao, $corpo, self::exemplosDosComponentes($componentes), $agora);
         $modelo->metaId = $metaId;
         $modelo->componentes = $componentes;
         $modelo->sincronizadoEm = $agora;
@@ -202,6 +202,8 @@ class ModeloDoWhatsapp implements TenantAware, Auditavel
         $this->qualidade = $qualidade;
         $this->corpo = $corpo;
         $this->componentes = $componentes;
+        // A Meta devolve os exemplos no componente BODY: o que ela diz vale; sem exemplo nos componentes, fica o que havia.
+        $this->exemplos = self::exemplosDosComponentes($componentes) ?? $this->exemplos;
         $this->motivoDaRejeicao = SituacaoDoModelo::Rejeitado === $situacao ? $motivoDaRejeicao : null;
         $this->sincronizadoEm = $agora;
     }
@@ -240,6 +242,46 @@ class ModeloDoWhatsapp implements TenantAware, Auditavel
     public function getSituacaoDaMetaEm(): ?\DateTimeImmutable
     {
         return $this->situacaoDaMetaEm;
+    }
+
+    /**
+     * O modelo só tem o texto (componente `BODY`), sem cabeçalho, rodapé nem botões. Só esse o BlueJus edita: a edição
+     * manda à Meta apenas o texto, e o resto seria apagado. Modelo criado aqui (sem componentes guardados) conta como só texto.
+     */
+    public function temSoCorpo(): bool
+    {
+        foreach ($this->componentes as $componente) {
+            if (!\is_array($componente) || 'BODY' !== strtoupper((string) ($componente['type'] ?? ''))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Os exemplos das variáveis, como a Meta os devolve no `BODY` (`example.body_text[0]`); nulo quando não vieram.
+     *
+     * @param array<mixed> $componentes
+     *
+     * @return list<string>|null
+     */
+    public static function exemplosDosComponentes(array $componentes): ?array
+    {
+        foreach ($componentes as $componente) {
+            if (!\is_array($componente) || 'BODY' !== strtoupper((string) ($componente['type'] ?? ''))) {
+                continue;
+            }
+            $linha = $componente['example']['body_text'][0] ?? null;
+            if (!\is_array($linha) || [] === $linha) {
+                return null;
+            }
+            $exemplos = array_values(array_filter($linha, '\is_string'));
+
+            return \count($exemplos) === \count($linha) ? $exemplos : null;
+        }
+
+        return null;
     }
 
     /** Quantas variáveis `{{n}}` o texto tem (a maior delas: a Meta numera de 1 sem pular). */

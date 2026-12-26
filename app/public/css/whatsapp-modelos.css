@@ -1,0 +1,64 @@
+/*
+   Modelos de mensagem do WhatsApp (PR 2.5b). Desenho 22 (WhatsApp - VS 17.12.26): janela do L686-699 e componentes
+   .waC :43, .waH :207, .waL :202, .waIn/.waSel :203, .waTa :204, .waNota :210, .waB1 :189-191, .waB2 :192-193,
+   .waTag :794, .waSecT, bolha .waBn. Tudo sob `.wa-tela .wm` (a janela) ou no botão do aviso, para não vazar.
+*/
+.wa-tela .wm[hidden] { display: none; }
+.wa-tela .wm { position: fixed; inset: 0; background: rgba(8,24,34,.55); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.wa-tela .wm .wmCaixa { width: min(520px, 100%); max-height: 86vh; overflow: auto; }
+.wa-tela .wm .wmCaixa.wmLarga { width: min(640px, 100%); }
+.wa-tela .wm .wmCorpo { padding: 14px 16px; font-size: 13px; color: #12242f; }
+.wa-tela .wm .wmCorpo [hidden] { display: none; }
+.wa-tela .wm .wmSub { font-size: 13px; color: #5b7383; margin-bottom: 10px; }
+.wa-tela .wm .wmRodape { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; margin-top: 6px; }
+.wa-tela .wm .wmRodape .wmGerenciar { margin-right: auto; }
+
+/* Botão secundário (.waB2) */
+.wa-tela .wm .waB2, .wa-tela .waAviso .waB2 { height: 34px; padding: 0 12px; border: 1px solid #d3dde4; border-radius: 3px; background: #fff; color: #12242f; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.wa-tela .wm .waB2:hover, .wa-tela .waAviso .waB2:hover { border-color: #0a6fa0; color: #0a6fa0; }
+.wa-tela .wm .waB2:disabled { opacity: .45; cursor: not-allowed; }
+.wa-tela .wm .waB2:disabled:hover { border-color: #d3dde4; color: #12242f; }
+.wa-tela .wm .waB2.wmPerigo { border-color: #f1c4c9; color: #7f1c23; }
+.wa-tela .wm .waB2.wmPerigo:hover { border-color: #a3232b; color: #a3232b; }
+.wa-tela .wm .waB1 { height: 40px; padding: 0 16px; border: 1px solid #0a6fa0; border-radius: 3px; background: #0a6fa0; color: #fff; font: inherit; font-size: 14px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.wa-tela .wm .waB1:hover { background: #0b5f86; }
+.wa-tela .wm .waB1:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Item da lista (.waB2 esticado) */
+.wa-tela .wm .wmItem { width: 100%; height: auto; padding: 9px 11px; text-align: left; margin-bottom: 7px; display: block; }
+.wa-tela .wm .wmItem .wmDesc { font-size: 12px; color: #5b7383; font-weight: normal; }
+
+/* Campos */
+.wa-tela .wm .waL { display: block; font-size: 12px; color: #34505f; margin: 0 0 4px; }
+.wa-tela .wm .waIn, .wa-tela .wm .waSel { width: 100%; box-sizing: border-box; height: 34px; border: 1px solid #d3dde4; border-radius: 3px; padding: 0 9px; font: inherit; font-size: 13px; background: #fff; color: #12242f; }
+.wa-tela .wm .waTa { width: 100%; box-sizing: border-box; min-height: 62px; border: 1px solid #d3dde4; border-radius: 3px; padding: 8px 9px; font: inherit; font-size: 13px; resize: vertical; color: #12242f; }
+.wa-tela .wm .waIn:disabled, .wa-tela .wm .waSel:disabled { background: #f3f6f8; color: #5b7383; }
+.wa-tela .wm .wmCampo { margin: 0 0 10px; }
+.wa-tela .wm .waNota { font-size: 11.5px; color: #5b7383; }
+.wa-tela .wm .wmCampo .waNota { margin-top: 3px; }
+.wa-tela .wm .waAviso { margin: 0 0 10px; }
+.wa-tela .wm .waAviso span { flex: 1; }
+.wa-tela .wm .waAvisoRed { background: #fdecee; border-color: #f1c4c9; color: #7f1c23; }
+
+/* Prévia (.waSecT + caixa branca do desenho) */
+.wa-tela .wm .waSecT { font-size: 11px; letter-spacing: .4px; color: #5b7383; text-transform: uppercase; margin: 0 0 6px; }
+.wa-tela .wm .wmPrevia { background: #f8fbfd; border: 1px solid #eef3f6; padding: 9px 11px; margin: 0 0 10px; }
+.wa-tela .wm .wmPreviaCaixa { background: #fff; border: 1px solid #d3dde4; border-radius: 5px; padding: 9px 11px; font-size: 13.5px; max-width: 460px; white-space: pre-wrap; word-wrap: break-word; }
+
+/* Selos de situação (.waTag, paleta do desenho) */
+.wa-tela .wm .waTag { font-size: 10.5px; border-radius: 3px; padding: 1px 6px; white-space: nowrap; background: #eef3f6; color: #5b7383; }
+.wa-tela .wm .waTag.waTag-verde { background: #e8f5ee; color: #1e7b45; }
+.wa-tela .wm .waTag.waTag-amarelo { background: #fff3cd; color: #7a5200; }
+.wa-tela .wm .waTag.waTag-vermelho { background: #fdecee; color: #7f1c23; }
+.wa-tela .wm .waTag.waTag-azul { background: #e5f1f7; color: #0b4f75; }
+.wa-tela .wm .waTag.waTag-cinza { background: #eef3f6; color: #5b7383; }
+
+/* Gestão: uma linha por modelo */
+.wa-tela .wm .wmBarra { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; margin: 0 0 10px; }
+.wa-tela .wm .wmBarra .waNota { flex: 1 1 160px; }
+.wa-tela .wm .wmLinha { border: 1px solid #d3dde4; border-radius: 3px; padding: 9px 11px; margin: 0 0 7px; }
+.wa-tela .wm .wmLinhaTop { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.wa-tela .wm .wmLinhaTop b { margin-right: 4px; word-break: break-all; }
+.wa-tela .wm .wmLinhaTexto { font-size: 12px; color: #5b7383; margin: 4px 0 6px; white-space: pre-wrap; word-wrap: break-word; }
+.wa-tela .wm .wmLinhaAcoes { display: flex; gap: 7px; justify-content: flex-end; }
+.wa-tela .wm .wmLinha .waAviso { margin: 6px 0; }

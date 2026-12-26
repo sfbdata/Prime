@@ -14,6 +14,7 @@ use App\Cobranca\Repository\AcordoDocumentoRepository;
 use App\Entity\Tenant\Tenant;
 use App\Shared\Armazenamento\ArmazenamentoDeArquivos;
 use App\Shared\Http\FonteDeUploadHttp;
+use App\Shared\Service\ConferenteDeTipoDeArquivo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -49,7 +50,7 @@ final class EnviarDocumentoAcordoUseCase
             throw new AccessDeniedException('Acordo não pertence ao tenant do usuário.');
         }
 
-        $mimeType = $file->getMimeType() ?? '';
+        $mimeType = ConferenteDeTipoDeArquivo::tipoDoArquivo($file->getPathname(), $file->getMimeType() ?? '', $file->getClientOriginalName());
 
         if (!array_key_exists($mimeType, EnviarDocumentoUseCase::MIME_LIMITS)) {
             throw new TipoArquivoNaoPermitidoException($mimeType);

@@ -234,6 +234,27 @@ class AnaliseDeInteligenciaRepository extends ServiceEntityRepository
         return $qb->getQuery()->getOneOrNullResult();
     }
 
+    /**
+     * As perguntas do WhatsApp ainda abertas (pendente ou processando) da pessoa no escritório, em qualquer conversa: a
+     * regra é uma pergunta por vez por pessoa (PR 2.7), não por conversa.
+     *
+     * @return list<AnaliseDeInteligencia>
+     */
+    public function perguntasDoWhatsappAbertasDe(Tenant $tenant, User $solicitante): array
+    {
+        return $this->createQueryBuilder('a')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('a.solicitante = :solicitante')
+            ->andWhere('a.tipo = :tipo')
+            ->andWhere('a.status IN (:emAndamento)')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('solicitante', $solicitante)
+            ->setParameter('tipo', TipoDeAnalise::PerguntaDoWhatsapp)
+            ->setParameter('emAndamento', [StatusDaAnalise::Pendente, StatusDaAnalise::Processando])
+            ->getQuery()
+            ->getResult();
+    }
+
     /** A última concluída do alvo/tipo/agente/comando — base do "nada novo desde a última" e do [NOVA] do prompt. */
     public function findUltimaConcluidaDoAlvo(
         Tenant $tenant,

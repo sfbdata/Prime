@@ -143,11 +143,17 @@
                                     <li id="ia-aviso-envio-documentos" data-ia-bloco="documentos_anexados">
                                         {{ 'inteligencia.admin.envio.documentos'|trans }}
                                     </li>
+                                    {# PR 2.7 do WhatsApp: o texto do aceite cita as conversas desde VersaoDoAceiteDaIa::ComConversasDoWhatsapp (3). #}
+                                    <li id="ia-aviso-envio-whatsapp" data-ia-bloco="contato conversa_whatsapp">
+                                        {{ 'inteligencia.admin.envio.whatsapp'|trans }}
+                                    </li>
                                 </ul>
                                 {{ 'inteligencia.admin.envio.fim'|trans }}
                             </div>
                             {% if configuracao.habilitada and not configuracao.aceiteCobreDocumentos %}
                                 <div class="form-text text-warning" id="ia-aceite-documentos">{{ 'inteligencia.admin.aceite_documentos'|trans }}</div>
+                            {% elseif configuracao.habilitada and not configuracao.aceiteCobreConversasDoWhatsapp %}
+                                <div class="form-text text-warning" id="ia-aceite-whatsapp">{{ 'inteligencia.admin.aceite_whatsapp'|trans }}</div>
                             {% endif %}
                             {% if configuracao.consentimentoEnvioExternoEm %}
                                 <div class="form-text" id="ia-consentimento">

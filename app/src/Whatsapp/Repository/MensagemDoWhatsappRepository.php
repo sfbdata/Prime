@@ -6,6 +6,7 @@ namespace App\Whatsapp\Repository;
 
 use App\Entity\Tenant\Tenant;
 use App\Whatsapp\Entity\AnexoDoWhatsapp;
+use App\Whatsapp\Entity\AtendimentoDoWhatsapp;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
 use App\Whatsapp\Enum\DirecaoDaMensagem;
@@ -13,6 +14,7 @@ use App\Whatsapp\Enum\SituacaoDaMensagem;
 use App\Whatsapp\Enum\TipoDeMensagem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -20,9 +22,37 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class MensagemDoWhatsappRepository extends ServiceEntityRepository
 {
+    /**
+     * Classe da trava consultiva da cota de destinatários de modelo (`pg_advisory_xact_lock(6203, tenant_id)`; 6201 é a
+     * corrente da trilha e 6202 a numeração dos atendimentos).
+     */
+    public const CLASSE_TRAVA_DA_COTA = 6203;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MensagemDoWhatsapp::class);
+    }
+
+    /**
+     * As mensagens da conversa na ordem da transcrição (momento, depois id), só do escritório. Sem notas, as de direção
+     * `nota` ficam de fora (exportação "Documento sem notas internas").
+     *
+     * @return list<MensagemDoWhatsapp>
+     */
+    public function daConversaEmOrdem(Tenant $tenant, ConversaDoWhatsapp $conversa, bool $comNotas): array
+    {
+        $qb = $this->createQueryBuilder('m')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa = :conversa')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('conversa', $conversa)
+            ->orderBy('m.momento', 'ASC')
+            ->addOrderBy('m.id', 'ASC');
+        if (!$comNotas) {
+            $qb->andWhere('m.direcao <> :nota')->setParameter('nota', DirecaoDaMensagem::Nota);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
     /**
@@ -32,6 +62,26 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
     public function porWamid(Tenant $tenant, string $wamid): ?MensagemDoWhatsapp
     {
         return $this->findOneBy(['tenant' => $tenant, 'wamid' => $wamid]);
+    }
+
+    /**
+     * Quantas mensagens o cliente mandou no atendimento, sem contar as reações. A primeira abre a boas-vindas; uma
+     * reação sozinha não é conversa.
+     */
+    public function entradasNoAtendimento(AtendimentoDoWhatsapp $atendimento): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.id)')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.atendimento = :atendimento')
+            ->andWhere('m.direcao = :entrada')
+            ->andWhere('m.tipo <> :reacao')
+            ->setParameter('tenant', $atendimento->getTenant())
+            ->setParameter('atendimento', $atendimento)
+            ->setParameter('entrada', DirecaoDaMensagem::Entrada)
+            ->setParameter('reacao', TipoDeMensagem::Reacao)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     /**
@@ -54,6 +104,20 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->setParameter('desde', $desde)
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Trava a cota de destinatários do escritório até o fim da transação (auditoria de 18/12/2026, B5): quem confere a
+     * vaga e grava a pendente segura a trava entre uma coisa e outra, e o envio concorrente do mesmo escritório espera e
+     * conta a pendente do primeiro. Só segura até o commit: sem transação aberta, recusa.
+     */
+    public function travarACotaDoEscritorio(Tenant $tenant): void
+    {
+        $conexao = $this->getEntityManager()->getConnection();
+        if (!$conexao->isTransactionActive()) {
+            throw new \LogicException('A trava da cota de modelos exige uma transação aberta: ela só segura até o commit.');
+        }
+        $conexao->executeStatement('SELECT pg_advisory_xact_lock(?, ?)', [self::CLASSE_TRAVA_DA_COTA, $tenant->getId()]);
     }
 
     /** Se a conversa já recebeu modelo desde `$desde` (o que falhou não conta): um modelo a mais para ela não ocupa vaga nova. */
@@ -279,5 +343,117 @@ class MensagemDoWhatsappRepository extends ServiceEntityRepository
             ->getResult();
 
         return $anexos;
+    }
+
+    /**
+     * A busca do conector de I.A. (`buscar_mensagens`, PR 2.8): mensagens das conversas passadas (quem chama já aplicou
+     * a B4), com o termo no texto quando há termo e dentro do período quando há período, da mais recente para a mais
+     * antiga. Reação e mensagem apagada ficam de fora, como na busca da central.
+     *
+     * O termo é procurado no texto cru, sem máscara, e isso é de propósito (auditoria de 18/12/2026, B12): buscar um CPF
+     * diz se ele aparece nas conversas, mas quem busca já pode ler essas mesmas conversas, então não revela nada novo; o
+     * advogado procura o cliente pelo CPF. Recusar termo com cara de documento seria trava inventada. A saída continua
+     * mascarada por quem chama.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return array{total: int, itens: list<MensagemDoWhatsapp>}
+     */
+    public function paraABuscaDoConector(Tenant $tenant, array $conversaIds, ?string $termo, ?\DateTimeImmutable $de, ?\DateTimeImmutable $ate, int $limite): array
+    {
+        if ([] === $conversaIds) {
+            return ['total' => 0, 'itens' => []];
+        }
+        $qb = $this->createQueryBuilder('m')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('m.conversa IN (:ids)')
+            ->andWhere('m.tipo <> :reacao')
+            ->andWhere('m.apagadaEm IS NULL')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $conversaIds)
+            ->setParameter('reacao', TipoDeMensagem::Reacao);
+        if (null !== $termo) {
+            $qb->andWhere('LOWER(m.texto) LIKE :termo')->setParameter('termo', '%' . addcslashes(mb_strtolower($termo), '%_\\') . '%');
+        }
+        self::noPeriodo($qb, 'm.momento', $de, $ate);
+        $total = (int) (clone $qb)->select('COUNT(m.id)')->getQuery()->getSingleScalarResult();
+        /** @var list<MensagemDoWhatsapp> $itens */
+        $itens = $qb->orderBy('m.momento', 'DESC')->addOrderBy('m.id', 'DESC')->setMaxResults($limite)->getQuery()->getResult();
+
+        return ['total' => $total, 'itens' => $itens];
+    }
+
+    /**
+     * Das conversas passadas, as que têm mensagem apagada no instante do resumo da lista ou depois dele
+     * (`ultimaMensagemEm`): o resumo (`ultimaMensagemResumo`) é gravado com a mensagem e não muda quando ela é apagada,
+     * então pode ser o texto da apagada. O `ler_conversas` do conector não o mostra nessas (auditoria de 18/12/2026,
+     * B14). Na dúvida (duas mensagens no mesmo instante), esconde.
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return list<int>
+     */
+    public function conversasComAUltimaApagada(Tenant $tenant, array $conversaIds): array
+    {
+        if ([] === $conversaIds) {
+            return [];
+        }
+        $ids = $this->createQueryBuilder('m')
+            ->select('DISTINCT IDENTITY(m.conversa) AS conversa_id')
+            ->join('m.conversa', 'c')
+            ->andWhere('m.tenant = :tenant')
+            ->andWhere('c.tenant = :tenant')
+            ->andWhere('c.id IN (:ids)')
+            ->andWhere('m.apagadaEm IS NOT NULL')
+            ->andWhere('c.ultimaMensagemEm IS NOT NULL')
+            ->andWhere('m.momento >= c.ultimaMensagemEm')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $conversaIds)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_values(array_map('intval', $ids));
+    }
+
+    /**
+     * Os anexos não apagados das conversas passadas com o termo no nome do arquivo, dentro do período quando há, do mais
+     * recente para o mais antigo (conector de I.A., `buscar_mensagens`, PR 2.8).
+     *
+     * @param list<int> $conversaIds
+     *
+     * @return array{total: int, itens: list<AnexoDoWhatsapp>}
+     */
+    public function anexosParaABuscaDoConector(Tenant $tenant, array $conversaIds, string $termo, ?\DateTimeImmutable $de, ?\DateTimeImmutable $ate, int $limite): array
+    {
+        if ([] === $conversaIds) {
+            return ['total' => 0, 'itens' => []];
+        }
+        $qb = $this->getEntityManager()->createQueryBuilder()
+            ->select('a', 'm')->from(AnexoDoWhatsapp::class, 'a')
+            ->join('a.mensagem', 'm')
+            ->andWhere('a.tenant = :tenant')
+            ->andWhere('m.conversa IN (:ids)')
+            ->andWhere('a.apagadoEm IS NULL')
+            ->andWhere('m.apagadaEm IS NULL')
+            ->andWhere('LOWER(a.nomeOriginal) LIKE :termo')
+            ->setParameter('tenant', $tenant)
+            ->setParameter('ids', $conversaIds)
+            ->setParameter('termo', '%' . addcslashes(mb_strtolower($termo), '%_\\') . '%');
+        self::noPeriodo($qb, 'm.momento', $de, $ate);
+        $total = (int) (clone $qb)->select('COUNT(a.id)')->getQuery()->getSingleScalarResult();
+        /** @var list<AnexoDoWhatsapp> $itens */
+        $itens = $qb->orderBy('m.momento', 'DESC')->addOrderBy('a.id', 'DESC')->setMaxResults($limite)->getQuery()->getResult();
+
+        return ['total' => $total, 'itens' => $itens];
+    }
+
+    private static function noPeriodo(QueryBuilder $qb, string $campo, ?\DateTimeImmutable $de, ?\DateTimeImmutable $ate): void
+    {
+        if (null !== $de) {
+            $qb->andWhere($campo . ' >= :de')->setParameter('de', $de);
+        }
+        if (null !== $ate) {
+            $qb->andWhere($campo . ' < :ate')->setParameter('ate', $ate);
+        }
     }
 }

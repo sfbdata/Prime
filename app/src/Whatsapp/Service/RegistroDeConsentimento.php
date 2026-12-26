@@ -22,6 +22,8 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class RegistroDeConsentimento
 {
+    private const LOTE = 500;
+
     public function __construct(
         private EntityManagerInterface $em,
         private TrilhaDoWhatsapp $trilha,
@@ -58,5 +60,32 @@ final readonly class RegistroDeConsentimento
         );
 
         return true;
+    }
+
+    /**
+     * Consentimentos de muitos contatos de uma vez (a importação por planilha do 3.1): um registro de prova para cada
+     * contato, a situação atual no contato, gravados em lotes. Sem uma linha de trilha por contato: quem chama
+     * registra a importação inteira numa linha só (com a quantidade e a chave da planilha), para 5.000 linhas não
+     * virarem 5.000 gravações encadeadas na mesma transação.
+     *
+     * @param list<array{contato: ContatoDoWhatsapp, declaracao: string}> $itens
+     *
+     * @return int quantos gravou
+     */
+    public function concederEmLote(array $itens, OrigemDoConsentimento $origem, ?User $por, ?string $importacaoChave): int
+    {
+        $agora = \DateTimeImmutable::createFromInterface($this->relogio->now());
+        foreach ($itens as $i => ['contato' => $contato, 'declaracao' => $declaracao]) {
+            $tenant = $contato->getTenant();
+            \assert(null !== $tenant);
+            $this->em->persist(new ConsentimentoDoWhatsapp($tenant, $contato, TipoDeConsentimento::Concedido, $origem, $agora, $declaracao, $importacaoChave, $por));
+            $contato->mudarConsentimento(TipoDeConsentimento::Concedido);
+            if (0 === ($i + 1) % self::LOTE) {
+                $this->em->flush();
+            }
+        }
+        $this->em->flush();
+
+        return \count($itens);
     }
 }
