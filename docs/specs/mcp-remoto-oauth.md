@@ -730,7 +730,7 @@ esse passe entre as funções de administrador ("Ver e mexer em qualquer pasta, 
 no piloto isso pesa já, porque o Farlei é Master. Pela decisão 14.b, o teto vale **mesmo para Master e primário**, em
 quatro partes:
 
-1. **Lista fechada.** Só existem as 17 ferramentas desta seção (21 com as quatro do Master, 6.9, que são a exceção da decisão 34; 28 com as sete do WhatsApp, 6.10), e nenhuma ação delas chama um UseCase da lista de
+1. **Lista fechada.** Só existem as 17 ferramentas desta seção (21 com as quatro do Master, 6.9, que são a exceção da decisão 34; 29 com as oito do WhatsApp, 6.10), e nenhuma ação delas chama um UseCase da lista de
    administrador da 6.1. Teste de arquitetura: nenhuma classe do conector depende desses UseCases, e ferramenta nova sem
    linha na tabela da 6.6 (ou da 6.9, para as do Master) derruba o teste.
 2. **Modo do conector: sem os bypasses, para a pessoa do token.** Um serviço por requisição (nome sugerido `ModoDoConector`,
@@ -1605,9 +1605,10 @@ teste de arquitetura da 6.3 (item 1) aceita as quatro ferramentas pela tabela da
 ### 6.10 WhatsApp (PR 2.8 da spec whatsapp-api-oficial-1812)
 
 **Origem:** a spec `whatsapp-api-oficial-1812.md`, PR 2.8, e o desenho 22 do WhatsApp (`docs/design/whatsapp-17-12-26/`,
-lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, todas na tabela da 6.3 (item 1) com o módulo
-`whatsapp`, sem abas, e a chave `whatsapp` do Master (`TabelaDeAbaEChave`, ação `unica`). `exportar_registro` e
-`vincular_pasta` ficam para o PR 2.8b.
+lista `mcpL`). Sete ferramentas novas no PR 2.8, cinco de leitura e duas de gravação, todas na tabela da 6.3 (item 1) com o módulo
+`whatsapp`, sem abas, e a chave `whatsapp` do Master (`TabelaDeAbaEChave`, ação `unica`). O PR 2.8b acrescenta
+`exportar_registro` (gravação, na mesma tabela e com as mesmas regras); `vincular_pasta` espera o painel Dados do
+contato (2.4b), que traz o `VincularConversaAPastaUseCase`.
 
 | Ferramenta | Tipo | O que faz |
 |---|---|---|
@@ -1618,8 +1619,9 @@ lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, to
 | `rascunhar_resposta` | Leitura | Confere o texto e diz se a janela de 24 horas deixa enviar; não grava nada. |
 | `registrar_nota_interna` | Gravação | Grava a nota direto, pelo `EscreverNotaInternaUseCase`. |
 | `enviar_mensagem` | Gravação | Sempre proposta (6.7); a confirmação põe a mensagem na fila pelo `ResponderConversaUseCase`. |
+| `exportar_registro` | Gravação | PR 2.8b. Direto (acrescenta, 6.6): o `ExportarConversaDoWhatsappUseCase` do "Exportar" da central gera o PDF com selo, o registro, a nota "Registro exportado" e a trilha. Notas internas só com `com_notas` verdadeiro (padrão falso). Devolve o código, o endereço público de validação e o de baixar no BlueJus (com login); nunca o PDF. Como na central, exportar não é escrever na conversa: a de outro responsável vista pela pasta é exportada. |
 
-**Regras das sete:**
+**Regras das oito** (as sete do PR 2.8 e o `exportar_registro`)**:**
 
 1. **Antes de qualquer consulta**, a `GuardaDaAcaoDoConector::exigir` (chave desligada: "função desligada"; sem o módulo:
    "sem permissão") e o `PortaoDasConversasParaAIa` (escritório não liberado pelo Master, ou o Master sem vínculo de
@@ -1638,8 +1640,11 @@ lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, to
 5. **Teto de 50 mil caracteres** (6.2): as listas paginam (`ler_conversas` e `buscar_mensagens` olham as 300 mais
    recentes, como a central, cortadas na consulta, e dizem `cortada` quando há mais); o histórico pagina do fim (página 1 = as mais novas); o resumo
    leva as mensagens mais novas que cabem e conta as que ficaram de fora.
-6. **Gravação:** as duas exigem o escopo `mcp:escrita`. Conversa conduzida por outra pessoa recusa com frase fixa (a
-   mesma regra da central). `enviar_mensagem` confere a janela de 24 horas (`GuardaDeEnvioDoWhatsapp::motivoParaTexto`)
+6. **Gravação:** as três exigem o escopo `mcp:escrita`. Conversa conduzida por outra pessoa recusa com frase fixa (a
+   mesma regra da central) na nota e no envio; o `exportar_registro` é a exceção, como o "Exportar" da central: a
+   conversa de outro responsável vista pela pasta é exportada. O `exportar_registro` tem limite próprio no limitador da
+   central (`whatsapp_responder`, chave `conector-exportar-<escritório>-<pessoa>`, 20 por minuto por pessoa): passou,
+   recusa sem gerar o PDF nem gravar o registro. `enviar_mensagem` confere a janela de 24 horas (`GuardaDeEnvioDoWhatsapp::motivoParaTexto`)
    antes de propor; o resumo da proposta abre com o destino em destaque (`DESTINO:` primeiro nome e número da conversa,
    M1) e mostra o texto mascarado. `enviar_mensagem` tem limite próprio ao propor, no limitador da central
    (`whatsapp_responder`, 20 por minuto por pessoa; `conector_chamada` com chave própria, 120 por minuto pelo escritório,
@@ -1648,7 +1653,8 @@ lista `mcpL`). Sete ferramentas novas, cinco de leitura e duas de gravação, to
    portão, o B4, o "outro responsável", a guarda de envio e o segredo; a janela que fechou entre propor e confirmar recusa
    com o texto da central.
 
-**Testes:** `tests/Conector/Integration/WhatsappNoConectorLeituraTest.php` e `WhatsappNoConectorGravacaoTest.php`
+**Testes:** `tests/Conector/Integration/WhatsappNoConectorLeituraTest.php`, `WhatsappNoConectorGravacaoTest.php` e
+`WhatsappNoConectorExportacaoTest.php` (2.8b)
 (caminho feliz, B4, sem módulo, chave desligada, escritório não liberado, Master de fora, outro escritório, segredo, nota
 no histórico, anexo sem endereço, rascunho sem gravar e com a janela fechada, proposta e confirmação com a fila,
 reconferência com a janela fechada, nota gravada).
