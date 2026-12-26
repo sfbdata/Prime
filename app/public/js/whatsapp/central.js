@@ -481,7 +481,32 @@
       estado.busca = termo ? (d.busca || null) : null;
       estado.carregouLista = true;
       pintarLista();
+      marcarCaixaAtualizada();
     }).catch(function () { /* falha de rede: mantém o que está na tela */ });
+  }
+
+  // Pré-carregamento (A10, C33; precarga.js): a lista carregada marca a hora da caixa, e o topo (F07) mostra
+  // "Caixa carregada na entrada do sistema · atualizada às HH:MM". Sem o precarga.js na página, nada muda.
+  function horaDaCaixa() {
+    return (window.BJWA && typeof window.BJWA.quando === 'function' && window.BJWA.quando()) || 0;
+  }
+
+  function pintarCache() {
+    const cache = document.querySelector('[data-wa-cache]');
+    const em = horaDaCaixa();
+    if (!cache) {
+      return;
+    }
+    const d = new Date(em);
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    cache.textContent = (cache.dataset.texto || '') + (em ? String(cache.dataset.atualizada || '').replace('{hora}', hm) : '');
+  }
+
+  function marcarCaixaAtualizada() {
+    if (window.BJWA && typeof window.BJWA.preload === 'function') {
+      window.BJWA.preload('central');
+    }
+    pintarCache();
   }
 
   function mudarFiltro(f) {
@@ -2134,8 +2159,19 @@
     }
   });
 
-  // splash: some pela animação; depois sai do DOM
+  // splash: some pela animação; depois sai do DOM. Caixa carregada na entrada do sistema há menos de 1 h (C33, L1203):
+  // o rápido, que some em 0,9 s, com o texto do desenho. A hora é lida antes de a primeira lista remarcá-la.
   const splash = $('.waLoad');
+  const caixaEm = horaDaCaixa();
+  if (splash && caixaEm && Date.now() - caixaEm >= 0 && Date.now() - caixaEm < 3600000) {
+    splash.classList.remove('waLoadLento');
+    splash.classList.add('waLoadRap');
+    const txt = splash.querySelector('[data-load-txt]');
+    if (txt && splash.dataset.textoRapido) {
+      txt.textContent = splash.dataset.textoRapido;
+    }
+  }
+  pintarCache();
   if (splash) {
     splash.addEventListener('animationend', function (e) {
       if (e.target === splash) {

@@ -31,6 +31,13 @@
 <div class="wa-tela" id="whatsapp">
     <div class="waTopo">
         <h1>{{ 'whatsapp.titulo'|trans }}</h1>
+        {% if central %}
+            {# F07 (desenho L271): o central.js completa com " · atualizada às HH:MM" (data-atualizada) pela hora do precarga.js. #}
+            <span class="waCache" data-wa-cache
+                  data-texto="{{ 'whatsapp.topo.cache'|trans }}"
+                  data-atualizada="{{ 'whatsapp.topo.cache_atualizada'|trans({hora: '{hora}'}) }}"
+                  data-tip="{{ 'whatsapp.topo.cache_dica'|trans }}" title="{{ 'whatsapp.topo.cache_dica'|trans }}">{{ 'whatsapp.topo.cache'|trans }}</span>
+        {% endif %}
     </div>
 
     {% if tela.semLigar %}

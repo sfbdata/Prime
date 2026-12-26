@@ -1,6 +1,10 @@
 # ---- WhatsApp through Meta's official API (whatsapp/*), design docs/design/whatsapp-17-12-26/22 - WhatsApp - VS 17.12.26.dc.html
 whatsapp:
     titulo: WhatsApp
+    topo:
+        cache: Inbox loaded when you signed in
+        cache_atualizada: ' · updated at {hora}'
+        cache_dica: The inbox is loaded at sign-in and updated in the background. There is none of the phone sync that WhatsApp Web needs every time it opens.
     conectar:
         titulo: Connect your WhatsApp to BlueJus
         paragrafo_finalidade: The integration brings WhatsApp service into BlueJus, so authorized team members can see and answer conversations through the system, without sharing the phone.
