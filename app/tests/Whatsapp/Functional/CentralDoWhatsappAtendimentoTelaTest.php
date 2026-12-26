@@ -62,6 +62,14 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         'Respostas rápidas',
     ];
 
+    /** Rótulo => [data-cfg, ícone, dica, data-url], na ordem do desenho (cfgItens L1295-1304). */
+    private const PLANILHAS_DA_ENGRENAGEM = [
+        'Importar contatos' => ['importar', 'bi-upload', 'Planilha CSV com nome, telefone, etiqueta e consentimento', null],
+        'Exportar contatos da central' => ['exportar', 'bi-people', 'Planilha com todos os contatos, situação, consentimento e pasta', '/whatsapp/envios/exportar/contatos'],
+        'Exportar elegíveis do envio' => ['exportar', 'bi-filetype-csv', 'Quem pode receber no público escolhido na aba Envios', '/whatsapp/envios/exportar/elegiveis'],
+        'Exportar excluídos do envio' => ['exportar', 'bi-filetype-csv', 'Quem ficou de fora e o motivo', '/whatsapp/envios/exportar/excluidos'],
+    ];
+
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private Tenant $escritorio;
@@ -91,20 +99,43 @@ final class CentralDoWhatsappAtendimentoTelaTest extends JusPrimeWebTestCase
         self::assertCount(1, $menu);
         self::assertNotNull($menu->attr('hidden'), 'o menu começa fechado');
         self::assertSame(
-            [...self::ITENS_DA_ENGRENAGEM, 'Horário e mensagens automáticas', 'Conexão e conformidade', 'Ver como colaborador'],
+            [...\array_slice(self::ITENS_DA_ENGRENAGEM, 0, 8), ...array_keys(self::PLANILHAS_DA_ENGRENAGEM), 'Respostas rápidas', 'Horário e mensagens automáticas', 'Conexão e conformidade', 'Ver como colaborador'],
             $menu->filter('.waMenu > .waMenuIt > .waMenuItT')->each(static fn (Crawler $n): string => $n->text()),
         );
         self::assertSame('Zera o contador de mensagens novas', $menu->filter('[data-cfg="lidas"]')->attr('data-tip'));
         self::assertSame('Ver os atalhos disponíveis', $menu->filter('[data-cfg="rap"]')->attr('data-tip'));
         $doPrimario = $menu->filter('.waMenu > .waMenuIt.waMenuMas');
-        self::assertCount(2, $doPrimario);
-        self::assertCount(2, $doPrimario->filter('i.bi-shield-lock.waMenuCad'));
+        self::assertCount(6, $doPrimario);
+        self::assertCount(6, $doPrimario->filter('i.bi-shield-lock.waMenuCad'));
         // F41 (desenho L1308): o último item da engrenagem, só do primário, liga o "Ver como colaborador".
         $verComo = $menu->filter('.waMenu > .waMenuIt.waMenuMas[data-cfg="vercolab"]');
         self::assertCount(1, $verComo);
         self::assertSame('Ver como colaborador', $verComo->attr('data-rotulo'));
         self::assertSame('Mostra a central como ela aparece para quem não é o usuário primário', $verComo->attr('data-tip'));
         self::assertCount(1, $verComo->filter('i.bi-eyeglasses'));
+    }
+
+    #[TestDox('Engrenagem do primário (F34 a F37): Importar contatos e as três planilhas, com ícone, dica e o endereço de cada uma')]
+    public function testPlanilhasNaEngrenagem(): void
+    {
+        $menu = $this->tela($this->usuario(primario: true))->filter('.waBusca > .waMenuCfg[data-cfg-menu]');
+
+        foreach (self::PLANILHAS_DA_ENGRENAGEM as $rotulo => [$cfg, $icone, $dica, $url]) {
+            $item = $menu->filter('.waMenuCfg > .waMenuIt.waMenuMas')->reduce(static fn (Crawler $n): bool => $rotulo === $n->filter('.waMenuItT')->text());
+            self::assertCount(1, $item, $rotulo);
+            self::assertSame($cfg, $item->attr('data-cfg'), $rotulo);
+            self::assertSame($rotulo, $item->attr('data-rotulo'), $rotulo);
+            self::assertSame($dica, $item->attr('data-tip'), $rotulo);
+            self::assertSame($dica, $item->attr('title'), $rotulo);
+            self::assertCount(1, $item->filter('.waMenuIt > i.bi.' . $icone), $rotulo);
+            self::assertSame($url, $item->attr('data-url'), $rotulo);
+        }
+        $js = (string) file_get_contents(\dirname(__DIR__, 3) . '/public/js/whatsapp/central.js');
+        self::assertStringContainsString("'Importar lista de contatos.\\n\\nDeclaro que os contatos desta planilha autorizaram '", $js);
+        self::assertStringNotContainsString('fica fora de qualquer envio', $js, 'consentimento não tira ninguém do envio (B14)');
+        self::assertStringContainsString("dispatchEvent(new CustomEvent('wa-ev:importar'", $js);
+        $envios = (string) file_get_contents(\dirname(__DIR__, 3) . '/public/js/whatsapp/envios.js');
+        self::assertStringContainsString("raiz.addEventListener('wa-ev:importar'", $envios, 'a aba Envios recebe a planilha da engrenagem');
     }
 
     #[TestDox('Pré-carregamento (A10, C33): texto de cache no topo (F07) e o splash pronto para a variante rápida')]

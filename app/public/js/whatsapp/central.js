@@ -3,7 +3,8 @@
    WhatsApp - VS 17.12.26.dc.html): filtros, ordenação, divisor, atalhos, rascunhos, compositor. Todo texto vindo do
    JSON entra por textContent (nunca innerHTML com dado). PR 2.3: engrenagem (cfgItens L1269), botão direito da
    conversa (cvMenuItens L1415), três pontinhos (keb L1476), transferir e finalizar no cabeçalho, etiquetas, respostas
-   rápidas (no "+", na janela e no atalho / da caixa, B9) e as janelas rap, etq e trans (mdOpc L1614). Código do
+   rápidas (no "+", na janela e no atalho / da caixa, B9) e as janelas rap, etq e trans (mdOpc L1614). PR 3.1: na
+   engrenagem, só do primário, Importar contatos (entrega a planilha à aba Envios) e as três planilhas. Código do
    dia: o selo do balão (F64) e os dois envios do modal (F120, evento whatsapp:seguranca). Fora: emoji,
    menu de mensagem, painel Dados do contato, pasta, bloquear, exportar, auditoria, "digitando". */
 (function () {
@@ -1482,6 +1483,11 @@
         rotular(b, (ligada() ? '✓ ' : '') + b.dataset.rotulo, b.dataset.cfg === 'som' ? (estado.som ? 'bi-volume-up' : 'bi-volume-mute') : null);
       }
     });
+    // sem a aba Envios na página (o servidor a recusou), não há onde importar
+    const importar = $('[data-cfg="importar"]');
+    if (importar) {
+      importar.hidden = !document.querySelector('[data-wa-envios]');
+    }
     mostrarMenu(elCfgMenu, elCfgCapt, elCfgAbrir, true);
   }
   function alternarPreferencia(campo, chave) {
@@ -1519,6 +1525,8 @@
     rap: function () { abrirModal('rap'); },
     horario: function () { irParaConexao(); },
     conexao: function () { irParaConexao(); },
+    importar: importarContatos,
+    exportar: function (b) { window.location.href = b.dataset.url; },
     // "Ver como colaborador" (F41, desenho L1308): a escolha do colaborador e a saída ficam em js/whatsapp/ver-como.js.
     vercolab: function () {
       if (window.BJWhatsappVerComo) {
@@ -1526,6 +1534,35 @@
       }
     }
   };
+  // Importar contatos (F34, desenho L1297): o confirm() com a declaração, depois a planilha; ela vai para a aba Envios,
+  // que importa e mostra o resultado na nota. A última frase do confirm() do desenho (quem vem sem consentimento sai
+  // dos envios) não entra: consentimento não tira ninguém do envio (B14).
+  const DECLARACAO_DA_IMPORTACAO = 'Importar lista de contatos.\n\nDeclaro que os contatos desta planilha autorizaram ' +
+    'receber mensagens do escritório, e que a origem dessa autorização está indicada na coluna própria.';
+  function importarContatos() {
+    const envios = document.querySelector('[data-wa-envios]');
+    if (!envios || !window.confirm(DECLARACAO_DA_IMPORTACAO)) {
+      return;
+    }
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.csv,.txt';
+    inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      const arquivo = inp.files && inp.files[0];
+      if (arquivo) {
+        const aba = $('[data-aba="env"]');
+        if (aba) {
+          aba.click();
+        }
+        envios.dispatchEvent(new CustomEvent('wa-ev:importar', { detail: { arquivo: arquivo } }));
+      }
+      inp.remove();
+    });
+    inp.addEventListener('cancel', function () { inp.remove(); });
+    document.body.appendChild(inp);
+    inp.click();
+  }
   function irParaConexao() {
     const aba = $('[data-aba="con"]');
     if (aba) {
@@ -2047,7 +2084,7 @@
       fecharMenus();
       const acao = ACOES_CFG[b.dataset.cfg];
       if (acao) {
-        acao();
+        acao(b);
       }
     });
   });

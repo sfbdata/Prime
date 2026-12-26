@@ -13,6 +13,7 @@
    - Enviar teste (F111): o modelo vai ao número do escritório; o resultado aparece na nota, como no desenho.
    - Agendar envio (F112): o prompt() do desenho vira um campo de data e hora na própria caixa; o servidor agenda.
    - Importar (F113): a declaração libera "Escolher a planilha"; a planilha sobe e as contagens voltam na nota.
+     A engrenagem (F34) entrega a planilha pelo evento `wa-ev:importar` na raiz, com a declaração já aceita.
    Como no desenho, o resultado das ações aparece na nota da importação (impTxt). Tudo entra por textContent.
    POST com o token `whatsapp_envios` no cabeçalho X-CSRF-Token. */
 (() => {
@@ -502,8 +503,7 @@
         pintarNota(false);
     };
     decl.addEventListener('change', liberar);
-    arquivo.addEventListener('change', async () => {
-        const f = arquivo.files && arquivo.files[0];
+    const importarArquivo = async (f) => {
         if (!f || !decl.checked) {
             return;
         }
@@ -520,6 +520,14 @@
         const x = r.dados.resultado || {};
         resultado((x.importados || 0) + ' importado(s) · ' + (x.jaExistiam || 0) + ' já existiam · ' + (x.totalDeInvalidos || 0) + ' inválido(s).');
         carregarPrevia();
+    };
+    arquivo.addEventListener('change', () => importarArquivo(arquivo.files && arquivo.files[0]));
+    // "Importar contatos" da engrenagem (F34): quem aceitou a declaração no confirm() já escolheu a planilha; como no
+    // desenho (impDecl: true, aba 'env', importarArquivo), a declaração fica marcada e o resultado sai na nota.
+    raiz.addEventListener('wa-ev:importar', (ev) => {
+        decl.checked = true;
+        liberar();
+        importarArquivo(ev.detail && ev.detail.arquivo);
     });
     $('[data-ev-modelo-planilha]').addEventListener('click', () => {
         window.location.href = D.urlModeloPlanilha;
