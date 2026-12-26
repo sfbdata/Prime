@@ -31,6 +31,10 @@
 <div class="wa-tela" id="whatsapp">
     <div class="waTopo">
         <h1>{{ 'whatsapp.titulo'|trans }}</h1>
+        {% if central %}
+            {# PR 2.6: selo da auditoria (desenho 22, L273): abre a janela "Auditoria e registro de uso" (registro.js). #}
+            <button type="button" class="waAud" data-wr-aud-abrir data-tip="{{ 'whatsapp.auditoria.botao.dica'|trans }}" title="{{ 'whatsapp.auditoria.botao.dica'|trans }}"><i class="bi bi-shield-lock"></i>{{ (tela.ehPrimario ? 'whatsapp.auditoria.botao.primario' : 'whatsapp.auditoria.botao.colaborador')|trans }}</button>
+        {% endif %}
     </div>
 
     {% if tela.semLigar %}

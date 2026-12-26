@@ -137,6 +137,10 @@ whatsapp:
             indisponivel: Algum arquivo escolhido não está disponível nesta conversa.
     # PR 2.6: janela "Auditoria e registro de uso" (desenho 22, inventário 7.6 e T5).
     auditoria:
+        botao:
+            primario: Auditoria
+            colaborador: Uso monitorado
+            dica: Ver o que fica registrado do uso da central
         equipe_inteira: Equipe inteira
         aviso:
             primario:

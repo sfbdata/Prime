@@ -382,4 +382,9 @@
   }, true);
 
   window.BJWhatsappRegistro = { exportar: exportar, pacote: pacote, auditoria: auditoria };
+
+  // Selo "Auditoria" / "Uso monitorado" no topo da tela (desenho 22, L273: audAbrir).
+  document.querySelectorAll('[data-wr-aud-abrir]').forEach(function (b) {
+    b.addEventListener('click', function () { auditoria(); });
+  });
 })();
