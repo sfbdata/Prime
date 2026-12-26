@@ -25,6 +25,7 @@ use App\Whatsapp\Entity\DestinoDaCampanha;
 use App\Whatsapp\Entity\ConversaDoWhatsapp;
 use App\Whatsapp\Entity\EtiquetaDoWhatsapp;
 use App\Whatsapp\Entity\MensagemDoWhatsapp;
+use App\Whatsapp\Entity\ModeloDeAlerta;
 use App\Whatsapp\Entity\ModeloDoWhatsapp;
 use App\Whatsapp\Entity\RespostaRapidaDoWhatsapp;
 use App\Whatsapp\Enum\SituacaoDoAnexo;
@@ -81,6 +82,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
         'whatsapp_etiqueta',
         'whatsapp_conversa_etiqueta',
         'whatsapp_modelo',
+        'whatsapp_modelo_de_alerta',
         'whatsapp_campanha',
     ];
 
@@ -120,6 +122,7 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             $dados['configuracao'] = $this->configuracao($tenantId);
             $dados['respostas_rapidas'] = $this->respostasRapidas($tenantId);
             $dados['modelos'] = $this->modelos($tenantId);
+            $dados['modelos_de_alerta'] = $this->modelosDeAlerta($tenantId);
             $dados['campanhas'] = $this->campanhas($tenantId);
         }
         // Lidas antes das páginas: cada página solta o EntityManager.
@@ -239,6 +242,29 @@ final class ColetorDoWhatsapp implements ColetorDoBackup
             'criado_em' => ValoresDoBackup::data($m->getCriadoEm()),
             'atualizado_em' => ValoresDoBackup::data($m->getAtualizadoEm()),
         ], $modelos);
+    }
+
+    /**
+     * Os textos de alerta do escritório (PR 5.2), como o primário os escreveu. A ligação com o modelo da Meta fica fora:
+     * é id técnico, e o modelo aprovado se recria pelo corpo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function modelosDeAlerta(int $tenantId): array
+    {
+        /** @var list<ModeloDeAlerta> $alertas */
+        $alertas = $this->em->createQueryBuilder()
+            ->select('a')->from(ModeloDeAlerta::class, 'a')
+            ->andWhere('IDENTITY(a.tenant) = :tenant')->setParameter('tenant', $tenantId)
+            ->orderBy('a.nome')->addOrderBy('a.id')
+            ->getQuery()->getResult();
+
+        return array_map(static fn (ModeloDeAlerta $a): array => [
+            'nome' => $a->getNome(),
+            'texto' => $a->getTexto(),
+            'criado_por' => $a->getCriadoPor()?->getFullName(),
+            'criado_em' => ValoresDoBackup::data($a->getCriadoEm()),
+        ], $alertas);
     }
 
     /**
